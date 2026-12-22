@@ -25,20 +25,21 @@
       {
         "id": "boden",
         "at": [14, 26],
+        "stock": { "brador": 50, "sten": 25, "knackebrod": 20, "ved": 30, "kaffe": 16, "verktyg": 8, "rafsa": 10, "jarn": 10 }
+      },
+      {
+        "id": "boden",
+        "at": [28, 31],
         "stock": {
-          "brador": 80,
-          "sten": 50,
-          "knackebrod": 30,
-          "ved": 30,
-          "kaffe": 24,
-          "verktyg": 8,
+          "brador": 20,
+          "sten": 15,
+          "knackebrod": 40,
+          "kaffe": 4,
           "lader": 6,
           "kart": 8,
-          "rafsa": 10,
           "stickad_mossa": 6,
           "kastrullock": 6,
           "hogaffel": 6,
-          "jarn": 10,
           "agg": 10
         }
       },
@@ -50,7 +51,9 @@
       { "id": "honshuset", "at": [10, 21] },
       { "id": "skogshuggarkojan", "at": [7, 22] },
       { "id": "vedboden", "at": [12, 27] },
+      { "id": "vedboden", "at": [12, 32] },
       { "id": "kafferepet", "at": [19, 26], "in": { "knackebrod": 36 } },
+      { "id": "kafferepet", "at": [33, 31], "in": { "knackebrod": 36 } },
       { "id": "sagboden", "at": [9, 26] },
       { "id": "lillstugan", "at": [29, 26] },
       { "id": "snickarboden", "at": [18, 31], "recipe": 1 },
@@ -84,7 +87,7 @@
   "neighbour": {
     "kind": "computer",
     "hero": true,
-    "difficulty": "normal",
+    "difficulty": "easy",
     "stock": { "brador": 6, "knackebrod": 6, "ved": 6 },
     "people": { "barare": 8, "hantlangare": 3, "skogshuggare": 1, "stenrojare": 1, "handlare": 1 },
     "buildings": [

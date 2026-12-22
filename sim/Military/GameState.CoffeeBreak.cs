@@ -30,12 +30,23 @@ public sealed partial class GameState
         return tick - start < Data.Combat.BreakTicks ? start : -1;
     }
 
+    /// <summary>
+    /// Rasten gäller den som kan rusta en kaffedräng. I kampanjens första strider är han låst, och då finns ingen
+    /// som kan komma med kaffet.
+    /// </summary>
+    public bool HasCoffeeBreak(byte player)
+    {
+        foreach (var u in Data.Units)
+            if (u.Server && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u)) return true;
+        return false;
+    }
+
     /// <summary>Djur, gubben och drängen själv dricker inget kaffe.</summary>
     private bool DrinksCoffee(Person p)
     {
         if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Group < 0) return false;
         var u = Data.Units[p.Unit];
-        return u.Recruits > 0 && !u.Hero && !u.Server;
+        return u.Recruits > 0 && !u.Hero && !u.Server && HasCoffeeBreak(p.Owner);
     }
 
     private void CoffeeBreak()

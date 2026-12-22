@@ -92,6 +92,28 @@ public class CampaignTests
         Assert.Empty(player.Problems);
         Assert.Equal(MissionOutcome.Won, s.Mission.Outcome);
         if (limit > 0) Assert.True(s.TickCount <= limit * 3 / 4, $"{s.TickCount / 600} av {limit / 600} minuter");
+        // En knapp seger för spelplanen är en förlust för en människa.
+        if (s.Mission.Mission.Neighbour is not null)
+            Assert.True(s.ArmySize(0) > s.Players[0].SoldiersLost, $"{s.ArmySize(0)} soldater kvar, {s.Players[0].SoldiersLost} gav upp");
+    }
+
+    /// <summary>
+    /// Speltestet: den som följde råden i uppdrag 5 vann på fjärde försöket. En ny spelare är sen, tittar till armén
+    /// ibland och slutar utbilda för tidigt, och ska ändå klara uppdragen med mycket strid, med vilket frö som helst.
+    /// </summary>
+    [Theory, InlineData("gassen"), InlineData("flaskkavalleriet"), InlineData("mobilisering")]
+    public void ANewPlayerWhoFollowsTheAdviceWins(string id)
+    {
+        foreach (ulong seed in new ulong[] { Campaign.Find(id)!.Seed, 7, 23 })
+        {
+            var s = GameState.NewMatch(MatchSetup.ForMission(Campaign.Find(id)!, TestData.Game, seed));
+            var player = new MissionPlanPlayer(Plan(id + "_ny"));
+            while (s.Mission!.Outcome == MissionOutcome.Ongoing && s.TickCount < 100 * 600) s.Tick(player.Next(s));
+            _out.WriteLine($"{id}, frö {seed}: {s.Mission.Outcome} efter {s.TickCount / 600} minuter, {s.ArmySize(0)} kvar, {s.Players[0].SoldiersLost} gav upp");
+            Assert.Empty(player.Problems);
+            Assert.Equal(MissionOutcome.Won, s.Mission.Outcome);
+            Assert.True(s.ArmySize(0) >= 8, $"frö {seed}: bara {s.ArmySize(0)} soldater kvar");
+        }
     }
 
     /// <summary>Den som inte gör något förlorar, utom på midsommar, som inte går att förlora.</summary>

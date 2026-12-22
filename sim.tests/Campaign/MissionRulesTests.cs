@@ -43,6 +43,20 @@ public class MissionRulesTests
         Assert.Equal(2, s.Buildings.Count);
     }
 
+    /// <summary>Innan kaffedrängen finns i kampanjen kan ingen komma med kaffet, och då är det ingen rast.</summary>
+    [Theory, InlineData("", false), InlineData(", \"kaffedrangen\"", true)]
+    public void TheCoffeeBreakComesWithTheCoffeeHand(string more, bool expected)
+    {
+        var s = TestMission.Start($$"""
+            "start": { "fed": true, "soldiers": [ { "unit": "rafsbrigaden", "count": 1, "at": [15, 15] } ] },
+            "units": ["rafsbrigaden"{{more}}], "goals": [ { "make": "agg" } ]
+            """);
+        var man = s.People.Single(p => p.Role == Hallonkriget.Sim.People.PersonRole.Soldier);
+        s.Run(10 * Minute + 5);
+        Assert.Equal(expected, man.CoffeeDue);
+        Assert.Equal(expected, s.HasCoffeeBreak(0));
+    }
+
     [Fact]
     public void OnlyUnlockedUnitsAreMadeAndTheBarnFetchesNothingElse()
     {

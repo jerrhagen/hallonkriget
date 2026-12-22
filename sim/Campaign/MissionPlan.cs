@@ -19,7 +19,8 @@ namespace Hallonkriget.Sim.Campaign;
 ///
 /// Utöver byggordningens fält: "army", enheterna logen ska göra och hur många, i den ordningen; "stand", rutan
 /// där armén väntar; "guard", hur nära ett eget hus eller stand en fiende får komma innan armén går emot;
-/// "attack", huset som ska tas och hur många soldater som behövs först; "traps", råttfällor.
+/// "attack", huset som ska tas och hur många soldater som behövs först; "traps", råttfällor; "look_seconds", hur ofta
+/// spelaren tittar till logen och armén. En van spelare gör det hela tiden (1), en ny har annat att titta på.
 /// </summary>
 public sealed class MissionPlan
 {
@@ -30,6 +31,7 @@ public sealed class MissionPlan
     public int Attack { get; }
     public int AttackWith { get; }
     public TilePoint[] Traps { get; }
+    public int LookSeconds { get; private init; } = 1;
 
     private MissionPlan(BuildOrder order, (int, int)[] army, TilePoint? stand, int guard, int attack, int attackWith, TilePoint[] traps) =>
         (Order, Army, Stand, Guard, Attack, AttackWith, Traps) = (order, army, stand, guard, attack, attackWith, traps);
@@ -50,7 +52,10 @@ public sealed class MissionPlan
             root.TryGetProperty("stand", out var stand) ? At(stand) : null,
             root.TryGetProperty("guard", out var guard) ? guard.GetInt32() : 10,
             attacks ? data.Building(attack.GetProperty("building").GetString()!).Index : -1,
-            attacks ? attack.GetProperty("with").GetInt32() : 0, traps.ToArray());
+            attacks ? attack.GetProperty("with").GetInt32() : 0, traps.ToArray())
+        {
+            LookSeconds = root.TryGetProperty("look_seconds", out var look) ? IntMath.Max(1, look.GetInt32()) : 1,
+        };
     }
 }
 
@@ -75,7 +80,7 @@ public sealed class MissionPlanPlayer
     public List<Command> Next(GameState state)
     {
         var commands = _builder.Next(state);
-        if (state.TickCount % GameState.TicksPerSecond != 0) return commands;
+        if (state.TickCount % (_plan.LookSeconds * GameState.TicksPerSecond) != 0) return commands;
         Arm(state, commands);
         Lead(state, commands);
         if (!_trapped && _plan.Traps.Length > 0)
@@ -94,10 +99,11 @@ public sealed class MissionPlanPlayer
             foreach (var (unit, count) in _plan.Army)
             {
                 var u = state.Data.Units[unit];
-                if (Alive(state, unit) + u.Squad > count) continue;
+                int missing = count - Alive(state, unit);
+                if (missing < u.Squad) continue;
                 if (state.CanEquip(b, u))
                 {
-                    commands.Add(new Command(state.TickCount, Me, CommandType.Equip, b.Id, unit, 1));
+                    commands.Add(new Command(state.TickCount, Me, CommandType.Equip, b.Id, unit, _plan.LookSeconds == 1 ? 1 : missing / u.Squad));
                     return;
                 }
             }
