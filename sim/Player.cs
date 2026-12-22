@@ -13,8 +13,9 @@ public sealed class Player
 {
     public byte Id { get; }
     public Faction Faction { get; }
-    public bool IsComputer { get; }
-    public Difficulty Difficulty { get; }
+    /// <summary>Datorn styr gården, från början eller sedan den tog över efter en människa.</summary>
+    public bool IsComputer { get; internal set; }
+    public Difficulty Difficulty { get; internal set; }
 
     /// <summary>Hur många av varje vara spelarens byggnader har tillverkat under matchen.</summary>
     public int[] Produced { get; }

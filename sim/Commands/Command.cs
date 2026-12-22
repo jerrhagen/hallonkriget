@@ -60,6 +60,12 @@ public enum CommandType : byte
 
     /// <summary>Lägg ut en råttfälla. A och B: rutan. En hantlangare gillrar den.</summary>
     PlaceTrap = 18,
+
+    /// <summary>
+    /// Lämna över den egna gården till datorspelaren, för gott. A: svårighetsgraden (Difficulty). I multiplayer
+    /// lägger värden kommandot i den försvunna spelarens namn, så att alla kör det i samma steg.
+    /// </summary>
+    ComputerTakeover = 19,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>
