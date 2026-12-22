@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Kartbladet: marken ritad som en skifteskarta från 1889, med laverad färg (skifteskarta.gdshader) och
+/// tecken, stigar och tomtgränser i bläck. Minikartan och menyns kartbilder ligger på samma blad och ritar
+/// själva det som står ovanpå. Bladet ritas bara om när marken har ändrats.
+/// </summary>
+public partial class MapSheet : Control
+{
+    public static readonly Color Sepia = new("4a3828");
+    private static readonly Color Border = new("7a2f22");
+
+    private readonly int _w, _h;
+    private readonly byte[] _washA, _washB;
+    private readonly ImageTexture _textureA, _textureB;
+    private readonly Control _ink = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly Terrain[] _terrain;
+    private readonly List<(Vector2 A, Vector2 B)> _paths = new(), _borders = new();
+
+    /// <summary>En rutas storlek på bladet.</summary>
+    public float Tile { get; }
+
+    public MapSheet(int width, int height, float tile)
+    {
+        (_w, _h, Tile) = (width, height, tile);
+        Size = CustomMinimumSize = new Vector2(width, height) * tile;
+        MouseFilter = MouseFilterEnum.Ignore;
+        _terrain = new Terrain[width * height];
+        _washA = new byte[width * height * 4];
+        _washB = new byte[width * height * 4];
+        _textureA = ImageTexture.CreateFromImage(ToImage(_washA));
+        _textureB = ImageTexture.CreateFromImage(ToImage(_washB));
+
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/skifteskarta.gdshader") };
+        material.SetShaderParameter("falt_a", _textureA);
+        material.SetShaderParameter("falt_b", _textureB);
+        material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
+        material.SetShaderParameter("papper", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        material.SetShaderParameter("karta", new Vector2(width, height));
+        material.SetShaderParameter("storlek", Size);
+        AddChild(new ColorRect { Material = material, Size = Size, MouseFilter = MouseFilterEnum.Ignore });
+        _ink.Size = Size;
+        _ink.Draw += DrawInk;
+        AddChild(_ink);
+    }
+
+    /// <summary>
+    /// Målar om bladet. isPath säger vilka rutor som är stig och ownerAt vems tomt rutan hör till; det är
+    /// gränsen mellan två ägare som ritas.
+    /// </summary>
+    public void Paint(Func<TilePoint, Terrain> terrainAt, Func<int, int, bool>? isPath, Func<TilePoint, byte> ownerAt)
+    {
+        Array.Clear(_washA);
+        Array.Clear(_washB);
+        for (int y = 0; y < _h; y++)
+        for (int x = 0; x < _w; x++)
+        {
+            int i = y * _w + x;
+            var t = _terrain[i] = terrainAt(new TilePoint(x, y));
+            var (wash, channel) = t switch
+            {
+                Terrain.Forest => (_washA, 0),
+                Terrain.Meadow => (_washA, 1),
+                Terrain.Water => (_washA, 2),
+                Terrain.Bog => (_washA, 3),
+                Terrain.Stony => (_washB, 0),
+                Terrain.RaspberryThicket => (_washB, 1),
+                Terrain.Field => (_washB, 2),
+                Terrain.Road => (_washB, 3),
+                _ => (null, 0),
+            };
+            if (wash is not null) wash[i * 4 + channel] = 255;
+        }
+        _textureA.Update(ToImage(_washA));
+        _textureB.Update(ToImage(_washB));
+        FindPaths(isPath);
+        FindBorders(ownerAt);
+        _ink.QueueRedraw();
+    }
+
+    private Image ToImage(byte[] wash) => Image.CreateFromData(_w, _h, false, Image.Format.Rgba8, wash);
+
+    private void FindPaths(Func<int, int, bool>? isPath)
+    {
+        _paths.Clear();
+        if (isPath is null) return;
+        bool Path(int x, int y) => x >= 0 && y >= 0 && x < _w && y < _h && isPath(x, y);
+        // Mitten av rutan, lite vid sidan om: en penna går inte efter rutnätet.
+        Vector2 Spot(int x, int y)
+        {
+            var r = new TileRandom(x, y, 70);
+            return new Vector2(x + r.Range(0.25f, 0.75f), y + r.Range(0.25f, 0.75f)) * Tile;
+        }
+        for (int y = 0; y < _h; y++)
+        for (int x = 0; x < _w; x++)
+        {
+            if (!Path(x, y)) continue;
+            bool east = Path(x + 1, y), south = Path(x, y + 1);
+            if (east) _paths.Add((Spot(x, y), Spot(x + 1, y)));
+            if (south) _paths.Add((Spot(x, y), Spot(x, y + 1)));
+            if (!east && !south && Path(x + 1, y + 1)) _paths.Add((Spot(x, y), Spot(x + 1, y + 1)));
+            if (!south && !Path(x - 1, y) && Path(x - 1, y + 1)) _paths.Add((Spot(x, y), Spot(x - 1, y + 1)));
+        }
+    }
+
+    /// <summary>Raka sträckor där rutorna på var sin sida har olika ägare.</summary>
+    private void FindBorders(Func<TilePoint, byte> ownerAt)
+    {
+        _borders.Clear();
+        for (int x = 1; x < _w; x++) Along(_h, i => ownerAt(new TilePoint(x - 1, i)) != ownerAt(new TilePoint(x, i)), i => new Vector2(x, i));
+        for (int y = 1; y < _h; y++) Along(_w, i => ownerAt(new TilePoint(i, y - 1)) != ownerAt(new TilePoint(i, y)), i => new Vector2(i, y));
+
+        void Along(int length, Func<int, bool> border, Func<int, Vector2> at)
+        {
+            int from = -1;
+            for (int i = 0; i <= length; i++)
+            {
+                bool here = i < length && border(i);
+                if (here && from < 0) from = i;
+                if (here || from < 0) continue;
+                _borders.Add((at(from) * Tile, at(i) * Tile));
+                from = -1;
+            }
+        }
+    }
+
+    // ---- Bläcket ----
+
+    private void DrawInk()
+    {
+        DrawSigns();
+        foreach (var (a, b) in _paths) _ink.DrawLine(a, b, new Color(Sepia, 0.6f), 0.35f, true);
+        foreach (var (a, b) in _borders) _ink.DrawDashedLine(a, b, new Color(Border, 0.7f), 0.6f, 3.2f, true, true);
+        _ink.DrawRect(new Rect2(Vector2.Zero, Size), new Color(Sepia, 0.9f), false, 1);
+    }
+
+    /// <summary>
+    /// Kartans tecken: små granar, tuvor, prickar och streck, ett per bit av bladet. De är lika stora hur
+    /// stor kartan än är, så på en stor karta står de glesare i terrängen.
+    /// </summary>
+    private void DrawSigns()
+    {
+        const float step = 6.4f;
+        var ink = new Color(Sepia, 0.6f);
+        int row = 0;
+        for (float y = step * 0.6f; y < Size.Y; y += step * 0.8f, row++)
+        for (float x = step * (row % 2 == 0 ? 0.4f : 0.9f); x < Size.X; x += step)
+        {
+            var r = new TileRandom((int)(x * 10), (int)(y * 10), 71);
+            var at = new Vector2(x + r.Range(-1.4f, 1.4f), y + r.Range(-1.2f, 1.2f));
+            var sort = At(at);
+            // Skrot och plommon täcker någon enstaka ruta och får sina tecken för sig.
+            if (sort is not (Terrain.Forest or Terrain.Meadow or Terrain.Bog or Terrain.Stony or Terrain.RaspberryThicket or Terrain.Field)) continue;
+            // Tecknet ska rymmas i sin terräng.
+            if (At(at + new Vector2(2.6f, 0)) != sort || At(at - new Vector2(2.6f, 0)) != sort || At(at - new Vector2(0, 3)) != sort || At(at + new Vector2(0, 2)) != sort) continue;
+            switch (sort)
+            {
+                case Terrain.Forest:
+                    Spruce(at, r.Range(0.85f, 1.15f));
+                    break;
+                case Terrain.Meadow when r.Chance(0.5f):
+                    foreach (float d in new[] { -1.3f, 0, 1.3f }) Stroke(at + new Vector2(d * 0.4f, 1), at + new Vector2(d, -1.2f - (d == 0 ? 0.5f : 0)), ink, 0.6f);
+                    break;
+                case Terrain.Bog when r.Chance(0.75f):
+                    Stroke(at + new Vector2(-2.4f, 0), at + new Vector2(2.4f, 0), ink, 0.7f);
+                    Stroke(at + new Vector2(-1.1f, 1.5f), at + new Vector2(1.3f, 1.5f), ink, 0.7f);
+                    break;
+                case Terrain.Stony:
+                    _ink.DrawArc(at, r.Range(0.9f, 1.5f), 0, Mathf.Tau, 8, ink, 0.6f, true);
+                    break;
+                case Terrain.RaspberryThicket:
+                    _ink.DrawCircle(at, 0.7f, new Color("98363a"), true, -1, true);
+                    break;
+                case Terrain.Field:
+                    foreach (float d in new[] { -1.4f, 0.6f }) Stroke(at + new Vector2(-2.6f, d), at + new Vector2(2.6f, d), new Color(Sepia, 0.35f), 0.6f);
+                    break;
+            }
+        }
+        for (int y = 0; y < _h; y++)
+        for (int x = 0; x < _w; x++)
+        {
+            var t = _terrain[y * _w + x];
+            if (t is not (Terrain.ScrapHeap or Terrain.PlumTree) || (x > 0 && _terrain[y * _w + x - 1] == t) || (y > 0 && _terrain[(y - 1) * _w + x] == t)) continue;
+            // Ett tecken mitt i högen eller dungen.
+            int right = x, down = y;
+            while (right + 1 < _w && _terrain[y * _w + right + 1] == t) right++;
+            while (down + 1 < _h && _terrain[(down + 1) * _w + x] == t) down++;
+            var at = new Vector2(x + right + 1, y + down + 1) / 2 * Tile;
+            if (t == Terrain.PlumTree)
+            {
+                Stroke(at + new Vector2(0, 0.5f), at + new Vector2(0, 3.2f), ink, 0.8f);
+                _ink.DrawCircle(at - new Vector2(0, 1), 2.3f, new Color("9aa86a"), true, -1, true);
+                _ink.DrawArc(at - new Vector2(0, 1), 2.3f, 0, Mathf.Tau, 12, ink, 0.7f, true);
+                continue;
+            }
+            var rust = new Color("8a4f2c");
+            foreach (float a in new[] { 0.3f, 1.35f, 2.4f }) Stroke(at - Vector2.FromAngle(a) * 2.4f, at + Vector2.FromAngle(a) * 2.4f, rust, 0.8f);
+        }
+    }
+
+    private void Spruce(Vector2 at, float size)
+    {
+        var ink = new Color("33452f", 0.85f);
+        Stroke(at + new Vector2(0, 2.4f) * size, at - new Vector2(0, 3) * size, ink, 0.7f);
+        foreach (var (y, w) in new[] { (-1.3f, 1.2f), (0.6f, 2f) })
+        {
+            Stroke(at + new Vector2(0, y - 1) * size, at + new Vector2(-w, y + 0.5f) * size, ink, 0.7f);
+            Stroke(at + new Vector2(0, y - 1) * size, at + new Vector2(w, y + 0.5f) * size, ink, 0.7f);
+        }
+    }
+
+    private void Stroke(Vector2 a, Vector2 b, Color color, float width) => _ink.DrawLine(a, b, color, width, true);
+
+    private Terrain? At(Vector2 p)
+    {
+        int x = Mathf.FloorToInt(p.X / Tile), y = Mathf.FloorToInt(p.Y / Tile);
+        return x < 0 || y < 0 || x >= _w || y >= _h ? null : _terrain[y * _w + x];
+    }
+
+    // ---- Det som sätts på kartan ----
+
+    /// <summary>Ett knappnålshuvud: ett av de egna husen, eller en gård i menyn.</summary>
+    public static void Pin(CanvasItem on, Vector2 at, Color color, float radius = 2)
+    {
+        on.DrawCircle(at + new Vector2(0.6f, 0.8f), radius + 0.3f, new Color(Sepia, 0.35f), true, -1, true);
+        on.DrawCircle(at, radius + 0.3f, Style.Ink, true, -1, true);
+        on.DrawCircle(at, radius, color, true, -1, true);
+        on.DrawCircle(at - Vector2.One * radius * 0.35f, radius * 0.28f, new Color(Style.PaperLight, 0.85f), true, -1, true);
+    }
+
+    /// <summary>Ett litet kryss med blyerts: ett av grannens hus.</summary>
+    public static void Cross(CanvasItem on, Vector2 at, Color color, float radius = 1.9f)
+    {
+        on.DrawLine(at - Vector2.One * radius, at + new Vector2(radius, radius * 0.8f), color, 0.55f, true);
+        on.DrawLine(at + new Vector2(-radius * 0.9f, radius), at + new Vector2(radius, -radius), color, 0.55f, true);
+    }
+}
+
+/// <summary>
+/// En karta i litet format i menyn: samma blad som minikartan, med en knappnål för varje gård i samma
+/// färger som på minikartan.
+/// </summary>
+public partial class MapThumb : Control
+{
+    /// <summary>own är startplatsen som är spelarens egen.</summary>
+    public MapThumb(MapDef map, Vector2 room, int own = 0)
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        float tile = Mathf.Min(room.X / map.Width, room.Y / map.Height);
+        CustomMinimumSize = new Vector2(map.Width, map.Height) * tile;
+        SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+
+        var terrain = new Terrain[map.Width * map.Height];
+        foreach (var a in map.Areas)
+        for (int y = a.Y0; y <= a.Y1; y++)
+            Array.Fill(terrain, a.Terrain, y * map.Width + a.X0, a.X1 - a.X0 + 1);
+        var owner = new byte[terrain.Length];
+        for (int i = 0; i < map.Territories.Length; i++)
+        for (int y = map.Territories[i].Y0; y <= map.Territories[i].Y1; y++)
+            Array.Fill(owner, (byte)(i + 1), y * map.Width + map.Territories[i].X0, map.Territories[i].X1 - map.Territories[i].X0 + 1);
+
+        var sheet = new MapSheet(map.Width, map.Height, tile);
+        sheet.Paint(p => terrain[p.Y * map.Width + p.X], null, p => owner[p.Y * map.Width + p.X]);
+        AddChild(sheet);
+        var pins = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        pins.Draw += () =>
+        {
+            for (int i = 0; i < map.Starts.Length; i++)
+                MapSheet.Pin(pins, new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile, Minimap.ColorOf(i, own, map.Starts.Length), 3.6f);
+        };
+        AddChild(pins);
+    }
+}

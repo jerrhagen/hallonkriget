@@ -1,31 +1,40 @@
+using System;
 using Godot;
 using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
-using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Minikartan: marken i dämpade färger, egna hus i rött och grannens i bläck, soldaterna som små
-/// prickar och kamerans ruta. Med fler än två gårdar har var och en samma färg som sina flaggor.
+/// Minikartan: en skifteskarta i laverad färg och bläck (MapSheet) med egna hus som knappnålar och
+/// grannens som små kryss med blyerts. Soldaterna är prickar, med en vimpel för varje grupp, och det som
+/// syns på skärmen har en tunn ram. Med fler än två gårdar har var och en samma färg som sina flaggor.
 /// Klick och drag flyttar kameran.
+///
+/// Fyra lager, så att bara det som ändrats ritas om: marken, husen, soldaterna och kamerans ram.
 /// </summary>
 public partial class Minimap : Control
 {
     private const float Frame = 12;
 
+    /// <summary>Tomterna kan växa utan att kartans Version ökar, så bladet ses över så här ofta.</summary>
+    private const int OwnerTicks = 100;
+
     private readonly Hud _hud;
     private readonly StyleBoxTexture _back = Style.Nine("panel"), _frame = Style.Nine("ram_karta");
-    private Image _ground = null!;
-    private ImageTexture _texture = null!;
-    private int _version = -1;
-    private Rect2 _paper;
+    private readonly Control _houses, _soldiers, _view;
+    private MapSheet? _sheet;
+    private int _version = -1, _ownersAt;
+    private ulong _owners, _houseLook;
+    private int _drawnTick = -1;
+    private Rect2 _paper, _drawnView;
     private float _tile = 1;
 
     public static readonly Color Own = new("a8402c");
     public static readonly Color Enemy = new("2b2119");
-    private static readonly Color Path = new("cdb48a");
+    private static readonly Color Pencil = new("3d3b3c");
 
     /// <summary>En gårds färg på kartorna och i dagboken.</summary>
     public static Color ColorOf(int player, int me, int players) =>
@@ -35,86 +44,139 @@ public partial class Minimap : Control
     {
         _hud = hud;
         _frame.DrawCenter = false;
-        TextureFilter = TextureFilterEnum.Nearest;
+        ClipContents = true;
+        _houses = Layer(DrawHouses);
+        _soldiers = Layer(DrawSoldiers);
+        _view = Layer(DrawView);
+        Layer(DrawFrame);
+
+        Control Layer(Action<Control> draw)
+        {
+            var layer = new Control { MouseFilter = MouseFilterEnum.Ignore };
+            layer.SetAnchorsPreset(LayoutPreset.FullRect);
+            layer.Draw += () => draw(layer);
+            AddChild(layer);
+            return layer;
+        }
     }
+
+    private GameState State => _hud.State;
 
     /// <summary>En ny match: en ny karta att rita.</summary>
     public void Attach()
     {
-        var map = _hud.State.Map;
-        _ground = Image.CreateEmpty(map.Width, map.Height, false, Image.Format.Rgb8);
-        _texture = ImageTexture.CreateFromImage(_ground);
-        _version = -1;
+        var map = State.Map;
         // Kartan får plats i ramen med samma skala på höjden och bredden, mitt i.
         var room = Size - Vector2.One * Frame * 2;
         _tile = Mathf.Min(room.X / map.Width, room.Y / map.Height);
         var size = new Vector2(map.Width, map.Height) * _tile;
         _paper = new Rect2(((Size - size) / 2).Round(), size);
+        _sheet?.QueueFree();
+        _sheet = new MapSheet(map.Width, map.Height, _tile) { Position = _paper.Position };
+        AddChild(_sheet);
+        MoveChild(_sheet, 0);
+        (_version, _houseLook, _drawnTick, _drawnView) = (-1, 0, -1, default);
         Refresh();
     }
 
-    /// <summary>Marken målas bara om när kartan har ändrats.</summary>
+    /// <summary>Marken målas bara om när kartan har ändrats, och husen när något av dem har det.</summary>
     public void Refresh()
     {
-        var map = _hud.State.Map;
-        if (map.Version == _version) return;
-        _version = map.Version;
-        foreach (var p in map.AllTiles())
-            _ground.SetPixel(p.X, p.Y, map.PathAt(p) == PathState.Trodden ? Path : Ground(map.TerrainAt(p)));
-        _texture.Update(_ground);
+        if (_sheet is null) return;
+        var map = State.Map;
+        if (map.Version != _version || State.TickCount - _ownersAt >= OwnerTicks)
+        {
+            ulong owners = 14695981039346656037;
+            foreach (var p in map.AllTiles()) owners = (owners ^ map.OwnerAt(p)) * 1099511628211;
+            if (map.Version != _version || owners != _owners) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt);
+            (_version, _ownersAt, _owners) = (map.Version, State.TickCount, owners);
+        }
+        ulong look = (ulong)State.Buildings.Count + 1;
+        foreach (var b in State.Buildings) look = (look ^ ((ulong)b.Stage + (b.IsTaken ? 16ul + (ulong)b.TakenBy : 0))) * 1099511628211;
+        if (look == _houseLook) return;
+        _houseLook = look;
+        _houses.QueueRedraw();
     }
 
-    public static Color Ground(Terrain t) => t switch
+    public override void _Process(double delta)
     {
-        Terrain.Forest => new Color("5e7350"),
-        Terrain.Meadow => new Color("c0bd72"),
-        Terrain.Bog => new Color("8b8557"),
-        Terrain.Water => new Color("8caabb"),
-        Terrain.Stony => new Color("a9a493"),
-        Terrain.ScrapHeap => new Color("a27a5b"),
-        Terrain.RaspberryThicket => new Color("a86f70"),
-        Terrain.PlumTree => new Color("7f9150"),
-        Terrain.Road => new Color("d9c39a"),
-        Terrain.Field => new Color("c2a56b"),
-        _ => new Color("a3b076"),
-    };
-
-    // Kameran och soldaterna rör sig hela tiden.
-    public override void _Process(double delta) => QueueRedraw();
-
-    public override void _Draw()
-    {
-        DrawStyleBox(_back, new Rect2(Vector2.Zero, Size));
-        DrawTextureRect(_texture, _paper, false);
-        int players = _hud.State.Players.Count;
-        foreach (var b in _hud.State.Buildings)
+        if (_sheet is null) return;
+        if (_drawnTick != State.TickCount)
         {
-            if (b.Stage == BuildingStage.Ruined) continue;
-            var color = ColorOf(b.Owner, _hud.Me, players);
-            var rect = new Rect2(_paper.Position + new Vector2(b.Origin.X, b.Origin.Y) * _tile, new Vector2(b.Def.Width, b.Def.Height) * _tile);
-            // En byggplats är bara konturen.
-            if (b.Stage == BuildingStage.Construction && !b.Def.IsWall) DrawRect(rect.Grow(-0.5f), color, false, 1);
-            else DrawRect(rect, color);
+            _drawnTick = State.TickCount;
+            _soldiers.QueueRedraw();
         }
-        foreach (var p in _hud.State.People)
+        var view = View();
+        if (view == _drawnView) return;
+        _drawnView = view;
+        _view.QueueRedraw();
+    }
+
+    public override void _Draw() => DrawStyleBox(_back, new Rect2(Vector2.Zero, Size));
+
+    private void DrawFrame(Control on) => on.DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
+
+    private Vector2 OnPaper(float x, float y) => _paper.Position + new Vector2(x, y) * _tile;
+
+    private void DrawHouses(Control on)
+    {
+        int players = State.Players.Count;
+        foreach (var b in State.Buildings)
+        {
+            if (b.Stage == BuildingStage.Ruined || b.Demolished) continue;
+            var color = ColorOf(b.Owner, _hud.Me, players);
+            var at = OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f);
+            // Gärdsgården är en rad prickar, som tillsammans blir ett streck.
+            if (b.Def.IsWall)
+            {
+                on.DrawCircle(at, 0.8f, new Color(MapSheet.Sepia, 0.85f), true, -1, true);
+                continue;
+            }
+            float size = b.Def.Width >= 3 ? 2.2f : b.Def.Width == 2 ? 1.7f : 1.35f;
+            if (b.Owner != _hud.Me) MapSheet.Cross(on, at, players > 2 ? color.Darkened(0.15f) : Pencil, size);
+            // En byggplats är nålen som inte är satt än.
+            else if (b.Stage == BuildingStage.Construction) on.DrawArc(at, size, 0, Mathf.Tau, 12, color, 1, true);
+            else MapSheet.Pin(on, at, color, size);
+        }
+    }
+
+    private void DrawSoldiers(Control on)
+    {
+        int players = State.Players.Count;
+        foreach (var p in State.People)
         {
             if (p.Role != PersonRole.Soldier || p.Inside) continue;
-            var at = _paper.Position + new Vector2(p.Tile.X + 0.5f, p.Tile.Y + 0.5f) * _tile;
-            DrawCircle(at, 2.2f, Style.PaperLight);
-            DrawCircle(at, 1.6f, ColorOf(p.Owner, _hud.Me, players));
+            var at = OnPaper(p.Tile.X + 0.5f, p.Tile.Y + 0.5f);
+            on.DrawCircle(at, 1.7f, Style.PaperLight, true, -1, true);
+            on.DrawCircle(at, 1.1f, ColorOf(p.Owner, _hud.Me, players), true, -1, true);
         }
-        DrawView();
-        DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
+        foreach (var g in State.Groups)
+        {
+            if (g.IsEmpty) continue;
+            var tile = State.GroupCenter(g);
+            var foot = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
+            var top = foot - new Vector2(0, 9.5f);
+            on.DrawLine(foot, top, Style.Ink, 0.5f, true);
+            var cloth = new[] { top, top + new Vector2(7.5f, 2.3f), top + new Vector2(0, 4.6f) };
+            on.DrawColoredPolygon(cloth, ColorOf(g.Owner, _hud.Me, players));
+            on.DrawPolyline(new[] { cloth[0], cloth[1], cloth[2] }, Style.Ink, 0.3f, true);
+        }
     }
 
     /// <summary>Den del av kartan som syns bredvid panelen.</summary>
-    private void DrawView()
+    private Rect2 View()
     {
         var screen = GetViewportRect().Size;
         var zoom = _hud.Camera.Zoom.X;
         var corner = _hud.Camera.GetScreenCenterPosition() - screen / 2 / zoom + new Vector2(Hud.PanelWidth / zoom, 0);
-        var view = new Rect2(ToMap(corner), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
-        if (view.HasArea()) DrawRect(view.Grow(-1), Style.PaperLight, false, 2);
+        return new Rect2(ToMap(corner), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
+    }
+
+    private void DrawView(Control on)
+    {
+        if (!_drawnView.HasArea()) return;
+        on.DrawRect(_drawnView.Grow(-0.5f), new Color(Style.PaperLight, 0.7f), false, 2.6f);
+        on.DrawRect(_drawnView.Grow(-0.5f), Style.Ink, false, 1.1f);
     }
 
     private Vector2 ToMap(Vector2 world) => _paper.Position + world / WorldView.Tile * _tile;

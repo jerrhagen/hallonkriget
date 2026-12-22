@@ -57,6 +57,9 @@ public partial class WorldView : Node2D
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
+    /// <summary>Ritas rutan som stig? Minikartan drar sina streck längs samma nät.</summary>
+    public bool IsPath(int x, int y) => _field.IsPath(x, y);
+
     public IEnumerable<PersonView> People => _people.Values;
 
     public void Attach(IMatch match)
