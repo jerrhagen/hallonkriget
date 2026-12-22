@@ -399,7 +399,10 @@ public partial class Hud : CanvasLayer
             bool Chosen() => Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index);
             bool here = c.Kind switch
             {
-                ConditionKind.Made => !b.Def.IsTrade && b.Def.Recipes.Count(r => r.Out.Any(a => IsUseful(a.Good))) > 1 && b.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index)) && !Chosen(),
+                // Det som köps görs också, men bara i Lanthandeln när inget eget hus gör det.
+                ConditionKind.Made when b.Def.IsTrade => !Chosen() && b.Def.Recipes.Any(r => Catalog.AllowedFor(r, Faction) && r.Out.Any(a => a.Good == c.Index)) &&
+                    !MyBuildings.Any(o => !o.Def.IsTrade && o.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index))),
+                ConditionKind.Made => b.Def.Recipes.Count(r => r.Out.Any(a => IsUseful(a.Good))) > 1 && b.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index)) && !Chosen(),
                 ConditionKind.Trades => b.Def.IsTrade && !Chosen(),
                 ConditionKind.Equipped => b.Def.Barracks && Waiting.CanEquip(b, Data.Units[c.Index]),
                 _ => false,

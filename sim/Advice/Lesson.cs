@@ -38,6 +38,18 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     {
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("uppdrag", out var all) || !all.TryGetProperty(mission, out var list)) return Array.Empty<Lesson>();
+        return Read(list, data);
+    }
+
+    /// <summary>Råden i en vanlig match, från "match": fram till de första bröden och de första soldaterna.</summary>
+    public static Lesson[] ParseMatch(string json, Faction faction, GameData data)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data);
+    }
+
+    private static Lesson[] Read(JsonElement list, GameData data)
+    {
         var lessons = new List<Lesson>();
         foreach (var e in list.EnumerateArray())
         {

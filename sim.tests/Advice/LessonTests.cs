@@ -95,6 +95,19 @@ public class LessonTests
     [Fact]
     public void AnOrdinaryMatchHasNoAdvice() => Assert.Empty(Of("hemmanet"));
 
+    /// <summary>Den som börjar med en vanlig match får veta vad som ska göras. Det som nämns går att bygga i det lägret.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void AMatchStartsWithAdvice(Faction faction)
+    {
+        var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
+        Assert.InRange(lessons.Length, 10, 20);
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
+        foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))
+            Assert.True(TestData.Game.Buildings[c.Index].AllowedFor(faction), TestData.Game.Buildings[c.Index].Id);
+        Assert.Equal(lessons[0].Text, Listen(farm.State, Teacher(lessons), 100)[0].Text);
+    }
+
     /// <summary>Varje uppdrag börjar med ett råd om något som inte är gjort, och råden handlar bara om det som är upplåst.</summary>
     [Theory, MemberData(nameof(CampaignTests.All), MemberType = typeof(CampaignTests))]
     public void EveryMissionHasATeacher(string id)

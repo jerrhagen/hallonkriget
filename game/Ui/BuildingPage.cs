@@ -233,7 +233,7 @@ public partial class BuildingPage : Page
             int recruits = Hud.Waiting.Recruits(b);
             return (recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
         }
-        if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), Style.Faded);
+        if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);
@@ -259,8 +259,9 @@ public partial class BuildingPage : Page
     private string SchoolStatus(Building b)
     {
         if (b.TrainingQueue.Count == 0) return "Ingen i kön";
-        return Hud.State.Population(Hud.Me) >= Hud.State.Beds(Hud.Me) ? "Ingen ledig säng"
-            : b.TrainingQueue[0].Tool is >= 0 and var tool && b.InputCount(tool) == 0 ? "Väntar på ett verktyg" : "Väntar på kaffe";
+        if (Hud.State.Population(Hud.Me) >= Hud.State.Beds(Hud.Me)) return "Ingen ledig säng";
+        if (b.TrainingQueue[0].Tool is >= 0 and var tool && b.InputCount(tool) == 0) return Hud.InStorage(tool) > 0 ? "Väntar på ett verktyg" : "Slut på verktyg";
+        return b.Def.School!.Pay.Any(way => way.All(a => Hud.InStorage(a.Good) >= a.Count)) ? "Väntar på kaffe" : "Slut på kaffe";
     }
 
     /// <summary>Samlaren eller bonden, när arbetet görs ute på kartan.</summary>

@@ -21,6 +21,8 @@ public sealed partial class MapOverlay : Node2D
 
     private readonly Hud _hud;
     private readonly Dictionary<string, Texture2D?> _houses = new();
+    private readonly List<TilePoint> _planned = new();
+    private int _seen = -1;
 
     public MapOverlay(Hud hud)
     {
@@ -48,7 +50,6 @@ public sealed partial class MapOverlay : Node2D
         {
             case MapTools.Tool.Path:
                 // Rutan där det redan är en stig är inget fel: man drar över den.
-                DrawPlannedPaths();
                 DrawLooseDoors();
                 Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None) || _hud.Waiting.Paths.Contains(hover));
                 break;
@@ -86,9 +87,11 @@ public sealed partial class MapOverlay : Node2D
             foreach (var p in Building.FieldTiles(def, origin)) Mark(p, true);
             DrawHouse(def, origin, new Color(1, 1, 1, 0.75f));
         }
+        // Tydligare medan man drar stigar, annars bara så att det syns att de väntar på en hantlangare.
+        DrawPlannedPaths(_hud.Tools.Current == MapTools.Tool.Path ? 0.55f : 0.25f);
         foreach (var p in _hud.Waiting.Paths)
         {
-            Plank(p);
+            Plank(p, 0.55f);
             Peg(p);
         }
         foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
@@ -102,15 +105,26 @@ public sealed partial class MapOverlay : Node2D
     }
 
     /// <summary>Var stigen ska gå. Pinnarna syns knappt när man har zoomat ut.</summary>
-    private void Plank(TilePoint p) => DrawRect(new Rect2(p.X * T + 14, p.Y * T + 14, T - 28, T - 28), new Color(Trail, 0.55f));
+    private void Plank(TilePoint p, float alpha) => DrawRect(new Rect2(p.X * T + 14, p.Y * T + 14, T - 28, T - 28), new Color(Trail, alpha));
 
-    /// <summary>Medan man drar stigar: alla rutor som är planerade men inte trampade.</summary>
-    private void DrawPlannedPaths()
+    /// <summary>De egna stigrutorna som är planerade men inte trampade. De letas upp på nytt bara när kartan har ändrats.</summary>
+    private void DrawPlannedPaths(float alpha)
     {
         var map = _hud.State.Map;
+        if (_seen != map.Version)
+        {
+            _seen = map.Version;
+            _planned.Clear();
+            FindPlannedPaths(map);
+        }
+        foreach (var p in _planned) Plank(p, alpha);
+    }
+
+    private void FindPlannedPaths(GameMap map)
+    {
         for (int y = 0; y < map.Height; y++)
         for (int x = 0; x < map.Width; x++)
-            if (new TilePoint(x, y) is var p && map.PathAt(p) == PathState.Planned && map.OwnerAt(p) == _hud.Me) Plank(p);
+            if (new TilePoint(x, y) is var p && map.PathAt(p) == PathState.Planned && map.OwnerAt(p) == _hud.Me) _planned.Add(p);
     }
 
     /// <summary>Samma pinnar som marken får när stigen är planerad.</summary>

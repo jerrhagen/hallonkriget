@@ -46,7 +46,7 @@ public partial class AdvisorCorner : CanvasLayer
         _match = match;
         var faction = match.State.Players[match.LocalPlayer].Faction;
         string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
-        var lessons = match.State.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, match.Data) : System.Array.Empty<Lesson>();
+        var lessons = match.State.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, match.Data) : Lesson.ParseMatch(file, faction, match.Data);
         _advisor = new Advisor(AdvisorLines.Parse(file, faction), match.LocalPlayer) { Chatter = Settings.Chatter, Lessons = lessons };
         _last = null;
         _hushed = false;

@@ -19,6 +19,7 @@ public enum WarningKind : byte
     CarriersBusy,
     StorageFull,
     NoBeds,
+    SchoolWaits,
 }
 
 /// <summary>En pratbubbla. Warning är null för pratet.</summary>
@@ -30,7 +31,7 @@ public sealed class AdvisorLines
     public static readonly string[] WarningIds =
     {
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
-        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar",
+        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar",
     };
 
     public string Name { get; }
@@ -236,6 +237,8 @@ public sealed class Advisor
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
         if (extra >= 0 && kind == WarningKind.NoWorker)
             text = text.Replace("{yrke}", s.Data.Professions[extra].Name.ToLowerInvariant());
+        if (extra >= 0 && kind == WarningKind.SchoolWaits)
+            text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant());
         return new Remark(s.TickCount, text, kind);
     }
 
@@ -353,6 +356,42 @@ public sealed class Advisor
         foreach (var b in s.Buildings)
             if (b.Owner == _player && b.TrainingQueue.Count > 0) queued = true;
         if (queued && s.Population(_player) >= s.Beds(_player)) found[(int)WarningKind.NoBeds] = (true, 0, -1, -1);
+        else if (WaitingSchool(s) is { School: >= 0 } waits) found[(int)WarningKind.SchoolWaits] = (true, 1, waits.School, waits.Good);
+    }
+
+    /// <summary>
+    /// Lillstugan har någon i kön men saknar kaffe eller verktyg, förråden är tomma på det, och ingen handlar med det.
+    /// Den som köper det ena och glömmer det andra står annars still utan att förstå varför.
+    /// </summary>
+    private (int School, int Good) WaitingSchool(GameState s)
+    {
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.School is not { } school || b.Training >= 0 || b.TrainingQueue.Count == 0) continue;
+            int tool = b.TrainingQueue[0].Tool;
+            if (tool >= 0 && b.InputCount(tool) == 0 && !IsComing(s, tool)) return (b.Id, tool);
+            bool paid = false;
+            foreach (var pay in school.Pay)
+            {
+                bool all = true;
+                foreach (var a in pay) if (b.InputCount(a.Good) < a.Count && !IsComing(s, a.Good)) all = false;
+                if (all) paid = true;
+            }
+            if (!paid) return (b.Id, school.Pay[0][0].Good);
+        }
+        return (-1, -1);
+    }
+
+    /// <summary>Finns varan i ett förråd eller färdig i ett hus, eller är den vald i Lanthandeln?</summary>
+    private bool IsComing(GameState s, int good)
+    {
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            if (b.OutputCount(good) > 0) return true;
+            if (b.Def.IsTrade && b.WorkerId >= 0 && b.SelectedRecipe >= 0 && b.Def.Recipes[b.SelectedRecipe].Out[0].Good == good) return true;
+        }
+        return false;
     }
 
     /// <summary>Finns ett sådant hus på gården, eller går det att bygga ett?</summary>
