@@ -239,7 +239,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 ### V: Vyn
 
 - [x] V1 Riktiga bilder för allt, byggfaser, varor som ligger vid husen, arbetsanimationer
-- [ ] V2 Strid och enheter i vyn: formationer, skott, den som ger upp
+- [x] V2 Strid och enheter i vyn: formationer, skott, den som ger upp
 
 ### K: Innehållet
 
