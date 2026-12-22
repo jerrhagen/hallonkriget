@@ -47,6 +47,7 @@ dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två re
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
 python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)
 python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py)
+python tools/exportera.py           # exporterar till Windows och Mac i bygge/ (kräver Godots exportmallar)
 python3 art/ljud/render.py [namn]   # ljud och musik -> WAV i game/Audio (kräver: pip install numpy scipy)
 python3 art/ljud/check.py           # kontrollerar nivåer, toppar och skarvar, ritar spektrogram i art/out/ljud (kräver också pillow)
 ```

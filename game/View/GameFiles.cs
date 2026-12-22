@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Speldatan i data/ och sparfilerna. Från editorn ligger data/ bredvid game/; i ett exporterat
-/// spel ligger den bredvid programfilen.
+/// spel ligger den bredvid programfilen (Windows) eller i programpaketet (Mac), se tools/exportera.py.
 /// </summary>
 public static class GameFiles
 {
@@ -20,6 +20,8 @@ public static class GameFiles
             {
                 Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "data"),
                 Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "data"),
+                // Mac: programfilen ligger i Hallonkriget.app/Contents/MacOS, datan i Contents/Resources.
+                Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "..", "Resources", "data"),
             };
             foreach (var dir in candidates)
                 if (File.Exists(Path.Combine(dir, "goods.json"))) return Path.GetFullPath(dir);
