@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Speltestet
+
+Vad som hittades står i `docs/speltest.md`.
+
+- **Rådet står kvar tills det är följt**, och det rådet handlar om är inringat med rödpenna: knappen, fliken eller huset. Ett klick på Sixten viker undan bubblan eller tar fram den. Pratet slås av i inställningarna, inte genom att klicka på honom: den som ville höra rådet igen stängde av sin lärare.
+- **En vanlig match har också råd**, för båda lägren, fram till de första soldaterna. De hör till pratet och tystnar med det.
+- **Ett råd som har sagts två gånger släpper fram nästa**, så att den som inte vill dra en stig ändå får höra resten.
+- **Varningar ska gå att göra något åt.** Fler bärare nämns inte där ingen kan utbildas, och ett fullt förråd inte medan ett annat har plats.
+- **Raden vid musen** på kartan säger varför ett hus inte går att ställa där, och annars vad huset under musen heter och hur det är med det.
+
 ## 2026-12-22: Kommandon och händelser (O4)
 
 **Riva.** Som i Knights and Merchants: inget material tillbaka. Byggplatser, gärdsgårdar, staket och stigrutor försvinner genast. Ett färdigt hus tar en halv minut och ritas som ett bygge baklänges. Arbetaren går genast till ett annat hus av sitt slag eller väntar, och bärarna går före allt annat och hämtar det som ligger kvar. Det de inte hinner med är borta. Den som redan bär något till huset bär det till ett förråd. Stugan och mangårdsbyggnaden går inte att riva, och inte heller ett hus som fienden har tagit. En stigruta som någon planerar blir hens egen mark, annars kunde en granne riva den.

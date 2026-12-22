@@ -83,6 +83,10 @@ public partial class GoalNote : PanelContainer
                 var p = _hud.State.Progress(i);
                 c.Line($"{m.Goals[i].Text}." + (p.Met && m.Goals[i].Kind != GoalKind.Keep ? " Klart." : ""), p.Failed ? Style.Red : p.Met ? Style.Green : null);
             }
+            // Talet på lappen står länge still: varje ruta är många turer.
+            foreach (var g in m.Goals.Where(g => g.Kind == GoalKind.Clear))
+                if (_hud.Data.Buildings.FirstOrDefault(b => b.Gather is { PerTile: > 0 } x && (int)x.Terrain == g.Index) is { Gather: { } gather } house)
+                    c.Line($"En ruta är {gather.PerTile} turer. {house.Name} gör en tur på {house.Recipes[0].Ticks / GameState.TicksPerSecond} sekunder, och fler bodar gör flera på en gång.");
             if (m.TimeLimit > 0) c.Line($"{Goals.Clock(_hud.State.Mission!.TimeLeft(_hud.State.TickCount))} av {Goals.Clock(m.TimeLimit)} är kvar.");
         });
     }

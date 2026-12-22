@@ -12,7 +12,7 @@ public partial class IconButton : Button
     private string? _path;
     private string _mark = "";
     private Color _markColor = Style.Ink;
-    private bool _dim, _bright;
+    private bool _dim, _bright, _circled;
     private Control? _picture;
 
     /// <summary>Ikonens sida. Marginalen i materialet avgör var den hamnar.</summary>
@@ -43,6 +43,9 @@ public partial class IconButton : Button
 
     /// <summary>Ikonen behåller färgen fast knappen är avstängd: yrken som finns på gården men inte kan utbildas nu.</summary>
     public bool Bright { get => _bright; set => Set(ref _bright, value); }
+
+    /// <summary>Inringad med rödpenna: det är den här rådgivaren talar om.</summary>
+    public bool Circled { get => _circled; set => Set(ref _circled, value); }
 
     private void Set<T>(ref T field, T value)
     {
@@ -94,6 +97,7 @@ public partial class IconButton : Button
         AddChild(top);
         top.Draw += () =>
         {
+            if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             if (_mark == "") return;
             var font = GetThemeDefaultFont();
             const int size = 13;

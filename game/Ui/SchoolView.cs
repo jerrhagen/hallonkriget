@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.People;
@@ -121,6 +122,7 @@ public partial class SchoolView : VBoxContainer
             b.Mark = count > 0 || Vacant(profession) > 0 ? count.ToString() : "";
             b.MarkColor = Vacant(profession) > 0 ? Style.Red : Style.Ink;
             b.Bright = count > 0;
+            b.Circled = _hud.IsAdvised(ConditionKind.Profession, profession.Index);
             b.Disabled = WithRoom(_hud, Schools()) is null;
         });
         _hud.Card.Explain(b, c =>
@@ -129,6 +131,7 @@ public partial class SchoolView : VBoxContainer
             int vacant = Vacant(profession);
             if (vacant > 0) c.Line(vacant == 1 ? "Ett hus står utan." : $"{vacant} hus står utan.", Style.Red);
             c.Line(Task(profession));
+            if (Schools().Count > 0 && WithRoom(_hud, Schools()) is null) c.Line("Kön är full. Den blir kortare när någon är utlärd.", Style.Red);
             if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
         });
         return b;

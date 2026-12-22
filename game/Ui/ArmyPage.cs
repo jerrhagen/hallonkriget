@@ -77,7 +77,14 @@ public partial class ArmyPage : Page
             // Skift lägger till eller tar bort en grupp ur valet.
             var now = Hud.SelectedGroups;
             if (Input.IsKeyPressed(Key.Shift)) Hud.SelectGroups(now.Contains(g.Id) ? now.Where(i => i != g.Id).ToList() : now.Append(g.Id).ToList());
-            else Hud.SelectGroups(now.Count == 1 && now[0] == g.Id ? Array.Empty<int>() : new[] { g.Id });
+            else if (now.Count == 1 && now[0] == g.Id) Hud.SelectGroups(Array.Empty<int>());
+            else
+            {
+                Hud.SelectGroup(g.Id);
+                // En grupp man inte ser går inte att ge order.
+                var at = WorldView.TileCenter(Hud.State.GroupCenter(g));
+                if (!Hud.Sees(at)) Hud.LookAt(at);
+            }
         });
         var row = Row(6);
         row.MouseFilter = MouseFilterEnum.Ignore;

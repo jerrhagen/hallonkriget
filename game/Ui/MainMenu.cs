@@ -64,9 +64,9 @@ public partial class MainMenu : Node
         go.Disabled = latest is null;
         if (latest is not null)
         {
-            var what = Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}");
+            // Uppdragens namn är för långa för en rad.
+            var what = Style.Wrapped(Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}"), Hud.InnerWidth);
             what.HorizontalAlignment = HorizontalAlignment.Center;
-            what.ClipText = true;
             rows.With(what);
         }
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));

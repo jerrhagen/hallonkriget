@@ -103,6 +103,21 @@ public static class Catalog
         return $"Behöver {string.Join(" eller ", gathers.Select(x => TerrainName(x.Terrain)))} inom {gathers.Max(x => x.Radius)} rutor.";
     }
 
+    /// <summary>Marken går inte att bygga på.</summary>
+    public static string InTheWay(Terrain t) => t switch
+    {
+        Terrain.Stony => "Marken är för stenig. En stenröjare kan röja den.",
+        Terrain.Forest => "Skogen står i vägen.",
+        Terrain.Meadow => "Det går inte att bygga på ängen.",
+        Terrain.Bog => "Myren bär inget hus.",
+        Terrain.Water => "Det går inte att bygga i vattnet.",
+        Terrain.ScrapHeap => "Skrothögen ligger i vägen.",
+        Terrain.RaspberryThicket => "Hallonsnåret är i vägen.",
+        Terrain.PlumTree => "Plommonträden står i vägen.",
+        Terrain.Road => "Landsvägen ska vara fri.",
+        _ => "Åkern är i vägen.",
+    };
+
     private static string TerrainName(Terrain t) => t switch
     {
         Terrain.Clearing => "glänta",

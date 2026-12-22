@@ -1,4 +1,5 @@
 using System.Linq;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 
 namespace Hallonkriget.Game.Ui;
@@ -22,8 +23,12 @@ public partial class BuildPage : Page
         var tools = Grid(Columns);
         var path = new IconButton(Icons.Symbol("stig"), Cell, Style.BigButton) { IconSize = IconSize };
         path.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Path));
-        Live(() => path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path));
-        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen."));
+        Live(() =>
+        {
+            path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path);
+            path.Circled = Hud.IsPathAdvised;
+        });
+        Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen, från pilen vid husets dörr till en stig som redan finns."));
         tools.AddChild(path);
         foreach (var id in Catalog.Walls.Where(id => Hud.State.IsUnlocked(Hud.Me, Hud.Data.Building(id)))) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
         var demolish = new IconButton(Icons.Symbol("riv"), Cell, Style.BigButton) { IconSize = IconSize };
@@ -49,7 +54,11 @@ public partial class BuildPage : Page
         // Ett hus utan bild får en blek ritning tills bilden finns.
         var b = new IconButton(icon ?? Icons.Symbol("bygg"), Cell, Style.BigButton) { IconSize = IconSize, Dim = icon is null };
         b.OnPress(() => Hud.Tools.Place(Hud.Tools.Placing == def ? null : def));
-        Live(() => b.SetChosen(Hud.Tools.Placing == def));
+        Live(() =>
+        {
+            b.SetChosen(Hud.Tools.Placing == def);
+            b.Circled = Hud.IsAdvised(ConditionKind.Placed, def.Index);
+        });
         Hud.Card.Explain(b, c =>
         {
             c.Title(def.Name).Cost(def.Cost).Line(Catalog.Describe(def)).Line(Catalog.Needs(def));

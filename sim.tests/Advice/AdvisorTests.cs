@@ -1,6 +1,8 @@
 using Hallonkriget.Sim.Advice;
+using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
+using Hallonkriget.Sim.Tests.Campaign;
 
 namespace Hallonkriget.Sim.Tests.Advice;
 
@@ -111,6 +113,24 @@ public class AdvisorTests
     }
 
     [Fact]
+    public void AQueueWithoutCoffeeIsPointedOut()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0);
+        SetMood(farm, 100);
+        var school = farm.PlaceDone("lillstugan", 20, 20);
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        // Kaffet som finns räcker: då är det bara att vänta på bärarna.
+        Assert.DoesNotContain(Run(farm, advisor, 50), r => r.Warning == WarningKind.SchoolWaits);
+        while (farm.Home.OutputCount(farm.G("kaffe")) > 0) farm.Home.TakeOutput(farm.G("kaffe"));
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        var said = Run(farm, advisor, 2000);
+        Assert.Contains("kaffe", said.First(r => r.Warning == WarningKind.SchoolWaits).Text);
+    }
+
+    [Fact]
     public void TwoCoffeeOnSaturday()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
@@ -157,5 +177,23 @@ public class AdvisorTests
         SetMood(farm, 25);
         var said = Run(farm, advisor, Advisor.Grace + 100);
         Assert.Contains(said, r => r.Warning == WarningKind.NoTable);
+    }
+
+    [Fact]
+    public void BusyCarriersAreOnlyAProblemWhenGoodsPileUp()
+    {
+        // Att alla bärare har något att göra är som det ska. Varningen kommer först när varor blir liggande.
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0);
+        farm.Place("sagboden", 12, 5);
+        farm.Place("vedboden", 16, 5);
+        var said = Run(farm, advisor, Advisor.Grace + 300);
+        Assert.DoesNotContain(said, r => r.Warning == WarningKind.CarriersBusy);
+
+        var heaps = new[] { farm.Place("skogshuggarkojan", 9, 12), farm.Place("skogshuggarkojan", 12, 12), farm.Place("skogshuggarkojan", 15, 12) };
+        foreach (var b in heaps)
+            b.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("timmer"), 40) });
+        said = Run(farm, advisor, Advisor.Grace + 600);
+        Assert.Contains(said, r => r.Warning == WarningKind.CarriersBusy);
     }
 }

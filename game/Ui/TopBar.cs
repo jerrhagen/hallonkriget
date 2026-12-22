@@ -77,9 +77,19 @@ public partial class TopBar : PanelContainer
         // Mot andra går det inte att pausa eller byta fart.
         _speedRow.Visible = !_hud.Match.IsNetwork;
         _clock.Text = Catalog.Clock(_hud.State.TickCount);
+        // Klockan är röd när den står still, så att den som har råkat pausa ser det.
+        _clock.AddThemeColorOverride("font_color", _hud.Match.Speed == 0 && !_hud.Match.IsNetwork ? Style.Red : Style.Ink);
         foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
         _people.Set(people.ToString());
-        _beds.Set(beds.ToString(), people >= beds ? Style.Red : Style.Ink);
+        // Rött först när det hindrar något: fler än sängarna, eller fullt medan någon väntar i Lillstugans kö.
+        _beds.Set(beds.ToString(), people > beds || people == beds && SomeoneWaitsForABed() ? Style.Red : Style.Ink);
+    }
+
+    private bool SomeoneWaitsForABed()
+    {
+        foreach (var b in _hud.State.Buildings)
+            if (b.Owner == _hud.Me && b.Def.School is not null && b.TrainingQueue.Count > 0) return true;
+        return false;
     }
 }
