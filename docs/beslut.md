@@ -26,6 +26,13 @@ Vad man känner igen varje hus på:
 - **Mjölkpallen:** bara pallen och kannorna, inget tak, så att den inte blir en vedbod till.
 
 Glöd i ässjan och under grytorna är målad som liggande kol. Lågor och rök är inte ritade, så spelet kan lägga dem ovanpå.
+## 2026-12-22: G3a, husen i gruppen hem, trä och sten
+
+- Varje hus har en stor sak som skiljer det från de andra: boden står på stenar och har loft med hissbom, Lillstugan har vällingklocka på nocken, lanthandeln markis och skyltfönster, sågboden en sågklinga, skogshuggarkojan är nästan bara tak, stenröjarboden har en stenbock med ett block i kedja, brunnen en vipp, vedtraven är ett runt torn.
+- Kafferepet är inget hus: ett dukat långbord under ett träd, äppelträd på Torpet och lind på Storgården. Trädet finns redan i stommen.
+- Bensinpumpen står bara vid Storgårdens lanthandel, eftersom bara de köper bensin. Torpets har en cykel.
+- Vedkastaren och hunden ritas av spelet. Mått från bildens underkant, i pixlar vid 128 px per ruta: vedkastaren står i (64, 110) på vedtraven, hundens plats är runt (80, 32) vid hundkojan.
+- Småsaker som bara de här husen använder ligger i `art/husdelar_g3a.py`. Kitet är oförändrat.
 
 ## 2026-12-22: Omtaget
 
