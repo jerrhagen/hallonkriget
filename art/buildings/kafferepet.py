@@ -1,6 +1,4 @@
 """Kafferepet, 2×2: långbordet dukat under trädet, med pannan, koppar åt alla och stolar från hela gården."""
-import math
-
 from husdelar_g3a import APEL, LIND, chair, coffee_pot, crown, cup, ground_plane, jug, plane, plate, stool, stump
 from kit import *
 

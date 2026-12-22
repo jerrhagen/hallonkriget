@@ -10,7 +10,6 @@ import math
 from svglib import Point, densify, ellipse_points, wobble
 from terrain.rit import group_wash, leaf
 
-from kit import props
 from kit.house import KX, KY, House, ribbon
 from kit.props import Pen, prop
 from kit.sheet import Sheet, Surface
