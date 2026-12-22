@@ -195,7 +195,7 @@ public sealed class TerrainProps
                 }
                 break;
             case Terrain.Stony:
-                if (_map.TakenAt(p) < 6) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("block", r.Next()), At(p, r.Range(0.3f, 0.7f), r.Range(0.4f, 0.8f)), r.Range(0.6f, 0.95f)));
+                if (_map.TakenAt(p) < 6 && Block(p) is var (block, at, size)) sprites.Add(TerrainArt.Stand(block, at, size));
                 break;
             case Terrain.Bog:
                 if (r.Chance(0.20f)) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("torrtall", r.Next()), At(p, r.Range(0.15f, 0.85f), r.Range(0.2f, 0.9f)), r.Range(0.75f, 1.1f)));
@@ -242,7 +242,7 @@ public sealed class TerrainProps
     /// <summary>En punkt på rutan eller strax utanför (i rutor), så att inget slutar vid rutans kant.</summary>
     private static Vector2 Spot(TilePoint p, ref TileRandom r) => new(p.X + r.Range(-0.12f, 1.12f), p.Y + r.Range(-0.12f, 1.12f));
 
-    private static (Vector2 Foot, float Scale) TreeSpot(TilePoint p, int slot)
+    public static (Vector2 Foot, float Scale) TreeSpot(TilePoint p, int slot)
     {
         // En fjärdedel av rutan var, rejält skakade så att raderna försvinner.
         var r = new TileRandom(p.X, p.Y, 20 + slot);
@@ -250,7 +250,7 @@ public sealed class TerrainProps
         return (At(p, x, y), 0.62f + 0.40f * r.Next());
     }
 
-    private static IEnumerable<(Vector2 Foot, float Scale, float Pick)> Bushes(TilePoint p)
+    public static IEnumerable<(Vector2 Foot, float Scale, float Pick)> Bushes(TilePoint p)
     {
         var r = new TileRandom(p.X, p.Y, 30);
         int n = r.Chance(0.45f) ? 3 : 2;
@@ -258,7 +258,30 @@ public sealed class TerrainProps
             yield return (At(p, (i + 0.5f) / n + r.Range(-0.24f, 0.24f), r.Range(0.02f, 1.05f)), r.Range(0.8f, 1.2f), r.Next());
     }
 
-    private static Vector2 PlumFoot(TilePoint p)
+    /// <summary>Blocket på en stenig ruta: var det står och hur brett det är åt varje håll.</summary>
+    public static (Vector2 Foot, float Half) Stone(TilePoint p)
+    {
+        var (sprite, foot, scale) = Block(p);
+        return (foot, sprite.Size.X * scale / 2);
+    }
+
+    private static (TerrainSprite Sprite, Vector2 Foot, float Scale) Block(TilePoint p)
+    {
+        var r = new TileRandom(p.X, p.Y, 2);
+        var sprite = TerrainArt.Pick("block", r.Next());
+        var foot = At(p, r.Range(0.3f, 0.7f), r.Range(0.4f, 0.8f));
+        return (sprite, foot, r.Range(0.6f, 0.95f));
+    }
+
+    /// <summary>Var skrothögen på rutan står.</summary>
+    public static Vector2 Heap(TilePoint p)
+    {
+        var r = new TileRandom(p.X, p.Y, 2);
+        r.Next();
+        return At(p, r.Range(0.22f, 0.78f), r.Range(0.30f, 0.98f));
+    }
+
+    public static Vector2 PlumFoot(TilePoint p)
     {
         var r = new TileRandom(p.X, p.Y, 31);
         return At(p, r.Range(0.3f, 0.7f), r.Range(0.45f, 0.95f));

@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Arbetet ute på en ruta, som det syns: var hen ställer sig, åt vilket håll, vilken rörelse, och vad som
+/// händer varje gång yxan, lien eller handen är framme. Simuleringen säger bara att någon arbetar på
+/// rutan och hur länge till; allt annat följer av rutans koordinat, så det ser likadant ut varje gång.
+///
+/// Arbetet är delat i stopp. Mellan två stopp går figuren på vanligt sätt, så att fötterna aldrig glider.
+/// </summary>
+public sealed class FieldWork
+{
+    private const float T = WorldView.Tile;
+
+    /// <summary>Så många tick före slutet drar fiskaren upp det som nappade.</summary>
+    private const int CatchTicks = 15;
+
+    /// <summary>Så länge stannar hen minst på varje ställe.</summary>
+    private const int StopTicks = 24;
+
+    /// <summary>En plats att arbeta på. Side är 1 åt höger och -1 åt vänster, Aim det som arbetet görs med: stammen, stenen eller flötet.</summary>
+    private readonly record struct Stop(Vector2 At, int Side, string Motion, Vector2 Aim);
+
+    private readonly Person _person;
+    private readonly WorldView _world;
+    private readonly GameMap _map;
+    private readonly TilePoint _tile;
+    private readonly List<Stop> _stops = new();
+    private readonly bool _big;
+    private readonly int _ticks;
+    private int _slot = -1, _now, _hits;
+    private bool _caught, _ripe;
+
+    public FieldWork(Person person, WorldView world, bool big)
+    {
+        (_person, _world, _big) = (person, world, big);
+        _map = world.Match.State.Map;
+        _tile = person.TargetTile;
+        _ticks = Mathf.Max(1, person.Timer);
+        FindStops();
+        if (_stops.Count == 0) _stops.Add(new Stop(WorldView.TileCenter(_tile), 1, "", WorldView.TileCenter(_tile)));
+        // Med kort om tid stannar hen på färre ställen, jämnt fördelade, så att det blir mer arbete än spring.
+        int most = Mathf.Max(1, _ticks / StopTicks), all = _stops.Count;
+        if (most >= all) return;
+        var few = new List<Stop>();
+        for (int i = 0; i < most; i++) few.Add(_stops[(int)((i + 0.5f) * all / most)]);
+        _stops.Clear();
+        _stops.AddRange(few);
+    }
+
+    public Vector2 At => _stops[_now].At;
+    public int Side => _stops[_now].Side;
+
+    /// <summary>Rörelsens namn, eller "" för yrkets vanliga.</summary>
+    public string Motion => _stops[_now].Motion;
+
+    /// <summary>Hur långt framför fötterna något når, i världspixlar: verktygen är större på Storgården.</summary>
+    private float Reach(float pyssling, float dräng) => _big ? dräng : pyssling;
+
+    private Vector2 In(float x, float y) => new((_tile.X + x) * T, (_tile.Y + y) * T);
+
+    private void FindStops()
+    {
+        switch (_map.TerrainAt(_tile))
+        {
+            case Terrain.Forest:
+                for (int slot = 0; slot < GameMap.TreesPerTile && _slot < 0; slot++)
+                    if (_map.TreeAt(_tile, slot) == TreeStage.Grown) _slot = slot;
+                if (_slot >= 0) Beside(TerrainProps.TreeSpot(_tile, _slot).Foot, Reach(29, 41), "falla");
+                break;
+            case Terrain.Stony when TerrainProps.Stone(_tile) is var (foot, half):
+                Beside(foot + new Vector2(0, 5), half * 0.72f + Reach(24, 30), "bryta");
+                var first = _stops[0];
+                _stops.Add(first with { At = new Vector2(2 * foot.X - first.At.X, first.At.Y), Side = -first.Side });
+                break;
+            case Terrain.Meadow:
+                foreach (float x in new[] { 0.10f, 0.36f, 0.62f }) _stops.Add(new Stop(In(x, 0.38f), 1, "meja", In(x, 0.38f)));
+                foreach (float x in new[] { 0.90f, 0.64f, 0.38f }) _stops.Add(new Stop(In(x, 0.80f), -1, "meja", In(x, 0.80f)));
+                break;
+            case Terrain.RaspberryThicket:
+                foreach (var (foot, scale, _) in TerrainProps.Bushes(_tile)) Beside(foot + new Vector2(0, 5), 34 * scale + 10, "plocka");
+                break;
+            case Terrain.PlumTree:
+                var trunk = TerrainProps.PlumFoot(_tile);
+                Beside(trunk + new Vector2(0, 3), Reach(20, 27), "skaka");
+                _stops.Add(new Stop(trunk + new Vector2(-40, 14), -1, "plocka", trunk));
+                _stops.Add(new Stop(trunk + new Vector2(34, 18), 1, "plocka", trunk));
+                break;
+            case Terrain.ScrapHeap:
+                Beside(TerrainProps.Heap(_tile) + new Vector2(0, 5), 52, "");
+                break;
+            case Terrain.Field:
+                TendField();
+                break;
+            default:
+                Shore();
+                break;
+        }
+    }
+
+    /// <summary>På den sida av något där hen syns bäst, eller annars på den sida hen kom ifrån.</summary>
+    private void Beside(Vector2 what, float distance, string motion)
+    {
+        int Hidden(int side)
+        {
+            var at = what - new Vector2(side * distance, 0);
+            int trees = 0;
+            for (int dy = 0; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                var q = new TilePoint(_tile.X + dx, _tile.Y + dy);
+                if (!_map.Inside(q) || _map.TerrainAt(q) != Terrain.Forest) continue;
+                for (int slot = 0; slot < GameMap.TreesPerTile; slot++)
+                {
+                    var (foot, scale) = TerrainProps.TreeSpot(q, slot);
+                    var stage = _map.TreeAt(q, slot);
+                    if (stage is TreeStage.Stump or TreeStage.Seedling || foot.Y <= at.Y + 2) continue;
+                    if (Mathf.Abs(foot.X - at.X) < (stage == TreeStage.Grown ? 52 : 26) * scale) trees++;
+                }
+            }
+            return trees;
+        }
+        int near = what.X >= WorldView.TileCenter(_tile).X ? 1 : -1;
+        int side = Hidden(-near) < Hidden(near) ? -near : near;
+        _stops.Add(new Stop(what + new Vector2(-side * distance, 4), side, motion, what));
+    }
+
+    private void TendField()
+    {
+        _ripe = _map.CropAt(_tile) == CropStage.Ripe;
+        bool potato = _map.CropKindAt(_tile) == 1;
+        if (!_ripe)
+        {
+            // Grödan som ska i jorden är husets recept; rutan vet bara vad som växte sist.
+            potato = _person.Target >= 0 && _world.Match.State.Buildings[_person.Target].CurrentRecipe == 1;
+            string sow = potato ? "satta" : "sa";
+            foreach (float x in new[] { 0.12f, 0.40f, 0.68f }) _stops.Add(new Stop(In(x, 0.36f), 1, sow, In(x, 0.36f)));
+            foreach (float x in new[] { 0.88f, 0.60f, 0.32f }) _stops.Add(new Stop(In(x, 0.80f), -1, sow, In(x, 0.80f)));
+            return;
+        }
+        // En rad i taget, nerifrån, från vänster till höger framför raden.
+        string reap = potato ? "hacka_jord" : "skorda";
+        for (int row = 2; row >= 0; row--)
+            foreach (float x in new[] { -0.04f, 0.28f, 0.60f }) _stops.Add(new Stop(In(x, (row + 0.85f) / 3) + new Vector2(0, 6), 1, reap, new Vector2(x, row)));
+    }
+
+    /// <summary>
+    /// Vid strandkanten, där linan når ut i vattnet. Stranden följer det målade vattnet och inte rutorna, så
+    /// platsen letas upp: så nära rutans mitt som det går, helst inte i vassen.
+    /// </summary>
+    private void Shore()
+    {
+        float reach = Reach(45, 58) / T;
+        Stop? best = null;
+        float bestScore = float.MaxValue;
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            var water = new TilePoint(_tile.X + dx, _tile.Y + dy);
+            if (!_map.Inside(water) || _map.TerrainAt(water) != Terrain.Water) continue;
+            for (float t = 0; t < 1.3f; t += 0.08f)
+            for (float along = -0.9f; along < 0.95f; along += 0.15f)
+            foreach (int side in new[] { 1, -1 })
+            {
+                var feet = new Vector2(_tile.X + 0.5f + dx * t + dy * along, _tile.Y + 0.5f + dy * t + dx * along);
+                var bob = feet + new Vector2(side * reach, 0);
+                if (_world.Field.Sample(bob, Ground.Water) < 0.56f || _world.Field.Sample(feet, Ground.Water) > 0.52f) continue;
+                float score = t + Mathf.Abs(along) * 0.5f + (Reedy(feet) ? 1.2f : 0) + (Reedy(bob) ? 1 : 0);
+                if (score >= bestScore) continue;
+                (bestScore, best) = (score, new Stop(feet * T, side, "fiska", bob * T));
+            }
+        }
+        if (best is { } stop) _stops.Add(stop);
+
+        // Vassen står i vattenbrynet (TerrainProps.Reeds) och skymmer det som är strax ovanför den.
+        bool Reedy(Vector2 p)
+        {
+            for (float down = 0; down < 0.5f; down += 0.12f)
+            {
+                var q = p + new Vector2(0, down);
+                if (_world.Field.Sample(q, Ground.Water) is > 0.42f and < 0.62f && _world.Field.Noise(q / 11).X > 0.49f) return true;
+            }
+            return false;
+        }
+    }
+
+    // ---- Medan arbetet pågår ----
+
+    /// <summary>Varje tick. Svarar med en rörelse som ska spelas en gång, eller null.</summary>
+    public string? Tick(int tick)
+    {
+        float done = 1 - _person.Timer / (float)_ticks;
+        _now = Mathf.Clamp((int)(done * _stops.Count), 0, _stops.Count - 1);
+        if (_ripe) _world.Reap(_tile, Mathf.Max(0, 2 - (int)(done * 3)), (int)(done * 9) % 3 * 0.32f);
+        if (Motion != "fiska") return null;
+        if (!_caught && (tick + _person.Id * 5) % 17 == 0) _world.Effects.Ripple(_stops[_now].Aim);
+        if (_caught || _person.Timer > CatchTicks) return null;
+        _caught = true;
+        _world.Effects.Ripple(_stops[_now].Aim, 1.5f);
+        return "napp";
+    }
+
+    /// <summary>Rörelsen är framme vid sitt slag.</summary>
+    public void Hit()
+    {
+        var stop = _stops[_now];
+        var tip = stop.At + new Vector2(stop.Side * Reach(28, 38), 2);
+        _hits++;
+        switch (stop.Motion)
+        {
+            case "falla":
+                _world.Effects.Chips(stop.Aim - new Vector2(stop.Side * 3, -4), Reach(15, 26), -stop.Side, 3);
+                _world.Tremble(_tile, _slot, 0.022f, stop.Side);
+                break;
+            case "bryta":
+                _world.Effects.Puff(tip, 4, 0.4f, exhaust: false);
+                _world.Tremble(_tile, 0, 0.03f, stop.Side);
+                break;
+            case "meja" or "skorda":
+                _world.Effects.Straws(tip, stop.Side, 4, dry: stop.Motion == "skorda");
+                break;
+            case "sa":
+                _world.Effects.Seeds(stop.At + new Vector2(stop.Side * Reach(16, 24), 1), Reach(18, 34), stop.Side);
+                break;
+            case "satta" or "hacka_jord":
+                _world.Effects.Puff(tip, 2, 0.32f, exhaust: false);
+                break;
+            case "skaka":
+                _world.Tremble(_tile, 0, 0.012f, stop.Side);
+                if (_hits % 2 == 0) _world.Effects.Drop(stop.Aim + new Vector2((_hits * 37 % 90) - 45, 6 + _hits * 5 % 12), 74);
+                break;
+        }
+    }
+}

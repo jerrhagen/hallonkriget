@@ -57,6 +57,9 @@ public partial class WorldView : Node2D
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
+    /// <summary>Markens fält, för den som ska veta var stranden går.</summary>
+    public MarkField Field => _field;
+
     /// <summary>Ritas rutan som stig? Minikartan drar sina streck längs samma nät.</summary>
     public bool IsPath(int x, int y) => _field.IsPath(x, y);
 
@@ -72,6 +75,11 @@ public partial class WorldView : Node2D
         _traps.Clear();
         _runaways.Clear();
         _springing.Clear();
+        _trembling.Clear();
+        _falling.Clear();
+        _reaped.Clear();
+        _reaping.Clear();
+        _chopped.Clear();
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
 
@@ -112,11 +120,14 @@ public partial class WorldView : Node2D
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
         bool dabs = Underfoot.ShowsDabs(zoom);
+        var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
+        // Lite utanför kanten, så att den som är på väg in redan är ritad.
+        var near = view.Grow(Tile);
         _clouds.Clear();
         _underfoot.Feet.Clear();
         foreach (var p in _people.Values)
         {
-            p.Interpolate(alpha, seconds, zoom);
+            p.Interpolate(alpha, seconds, zoom, near);
             if (!p.Visible) continue;
             if (p.Sulking || p.Sour) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.75f));
             bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
@@ -130,9 +141,9 @@ public partial class WorldView : Node2D
             _runaways[i].QueueFree();
             _runaways.RemoveAt(i);
         }
-        var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         foreach (var b in _buildings) b.Animate(seconds, view);
         foreach (var w in _walls) w.Advance(seconds);
+        AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);
         Effects.Advance(seconds);
         Effects.Marks.Advance(seconds);
@@ -198,6 +209,7 @@ public partial class WorldView : Node2D
             _buildings.Add(view);
             _objects.AddChild(view);
         }
+        StandUpAgain();
         foreach (var b in _buildings) b.Sync();
         foreach (var w in _walls) w.Sync();
         ClearDemolished(snap);
@@ -369,6 +381,7 @@ public partial class WorldView : Node2D
                 + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
             if (_drawn[i] == look) continue;
+            if (_drawn[i] != 0) FellTrees(p, _drawn[i] - 1);
             _drawn[i] = look;
             _changed.Add(p);
         }
@@ -393,6 +406,95 @@ public partial class WorldView : Node2D
             _props.AddStanding(map.PointOf(i), sprites);
             foreach (var sprite in sprites) _objects.AddChild(sprite);
             _standing[i] = sprites.Count > 0 ? sprites : null;
+        }
+    }
+
+    // ---- Träd som skakar och faller, och säd som skördas ----
+
+    private readonly List<(Sprite2D Sprite, float Size, float Age)> _trembling = new();
+    private readonly List<FallingTree> _falling = new();
+
+    /// <summary>Åt vilket håll det höggs på rutan senast; dit faller trädet.</summary>
+    private readonly Dictionary<TilePoint, int> _chopped = new();
+
+    /// <summary>Rader som är tagna på en ruta som skördas just nu: raden som är på gång och hur långt den är tagen.</summary>
+    private readonly Dictionary<TilePoint, (int Row, float Cut)> _reaped = new(), _reaping = new();
+
+    private Sprite2D? StandingAt(TilePoint p, int index) => _standing[_match.State.Map.Index(p)] is { } s && index >= 0 && index < s.Count && IsInstanceValid(s[index]) ? s[index] : null;
+
+    /// <summary>Det som står på rutan (trädet på platsen index, eller blocket) darrar av ett slag från sidan.</summary>
+    public void Tremble(TilePoint p, int index, float size, int side)
+    {
+        _chopped[p] = side;
+        if (StandingAt(p, index) is not { } sprite) return;
+        _trembling.RemoveAll(t => t.Sprite == sprite);
+        _trembling.Add((sprite, size * side, 0));
+    }
+
+    private void AdvanceTrees(float seconds)
+    {
+        for (int i = _trembling.Count - 1; i >= 0; i--)
+        {
+            var (sprite, size, age) = _trembling[i];
+            age += seconds;
+            bool over = !IsInstanceValid(sprite) || age > 0.7f;
+            if (IsInstanceValid(sprite)) sprite.Rotation = over ? 0 : Mathf.Sin(age * 24) * size * Mathf.Exp(-age * 6);
+            if (over) _trembling.RemoveAt(i);
+            else _trembling[i] = (sprite, size, age);
+        }
+        for (int i = _falling.Count - 1; i >= 0; i--)
+        {
+            if (_falling[i].Advance(seconds)) continue;
+            _falling[i].QueueFree();
+            _falling.RemoveAt(i);
+        }
+    }
+
+    /// <summary>Granarna som var fullvuxna på rutan och är stubbar nu faller. before är rutans signatur innan (SyncMap).</summary>
+    private void FellTrees(TilePoint p, ulong before)
+    {
+        if ((Terrain)(before & 0xff) != Terrain.Forest) return;
+        var map = _match.State.Map;
+        bool forest = map.TerrainAt(p) == Terrain.Forest;
+        for (int slot = 0; slot < GameMap.TreesPerTile; slot++)
+        {
+            if ((TreeStage)(before >> (48 + slot * 2) & 3) != TreeStage.Grown || (forest && map.TreeAt(p, slot) == TreeStage.Grown)) continue;
+            if (StandingAt(p, slot) is not { } sprite) continue;
+            var falling = new FallingTree((Sprite2D)sprite.Duplicate(), _chopped.GetValueOrDefault(p, slot % 2 == 0 ? 1 : -1), this);
+            _falling.Add(falling);
+            _objects.AddChild(falling);
+        }
+        _chopped.Remove(p);
+    }
+
+    /// <summary>Den som skördar rutan är på raden row (0–2) och har tagit den fram till cut (0–1). Raderna nedanför är redan tagna.</summary>
+    public void Reap(TilePoint p, int row, float cut) => _reaping[p] = (row, cut);
+
+    /// <summary>Tar bort det som är skördat ur bilden, och reser det igen där skörden avbröts.</summary>
+    private void StandUpAgain()
+    {
+        foreach (var (p, now) in _reaping)
+            if (!_reaped.TryGetValue(p, out var before) || before != now) Cut(p, now.Row, now.Cut);
+        foreach (var p in _reaped.Keys)
+            if (!_reaping.ContainsKey(p)) Cut(p, 3, 0);
+        _reaped.Clear();
+        foreach (var (p, now) in _reaping) _reaped[p] = now;
+        _reaping.Clear();
+
+        void Cut(TilePoint p, int row, float cut)
+        {
+            if (_match.State.Map.TerrainAt(p) != Terrain.Field) return;
+            for (int i = 0; i < 3; i++)
+            {
+                if (StandingAt(p, i) is not { } sprite) return;
+                sprite.Visible = i <= row;
+                if (i != row && row < 3) continue;
+                // Raden kortas från vänster: samma bild, men den börjar längre in i arket.
+                float all = sprite.HasMeta("bredd") ? (float)sprite.GetMeta("bredd") : sprite.RegionRect.Size.X, left = all * cut, had = all - sprite.RegionRect.Size.X;
+                sprite.SetMeta("bredd", all);
+                sprite.RegionRect = new Rect2(sprite.RegionRect.Position + new Vector2(left - had, 0), new Vector2(all - left, sprite.RegionRect.Size.Y));
+                sprite.Offset += new Vector2(left - had, 0);
+            }
         }
     }
 

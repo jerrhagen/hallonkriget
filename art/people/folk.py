@@ -298,7 +298,7 @@ def _samla() -> None:
 
     # Lösa delar som spelet sätter dit
     RIGG.del_("vara_agg", A.stort_agg, 100)
-    for n in ("kopp", "slangbella_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare"):
+    for n in ("kopp", "slangbella_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare", "lie", "skoppa", "spett", "metspo_ute", "metspo_ute_lang", "metspo_fisk"):
         RIGG.del_(n, A.VERKTYG[n], 100)
 
 

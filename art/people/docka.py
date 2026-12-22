@@ -218,6 +218,7 @@ class Rorelse:
     humor: str = ""
     verktyg: str | None = None  # annan del i handen, "" för tom hand
     verktyg_till: int = -1    # till den bildrutan; sedan det egna verktyget igen
+    andra: str | None = None  # annan del i den andra handen
     tappar: int = -1          # från den bildrutan är handen tom: det är kastat
     slag: int = -1            # bildrutan där slaget träffar eller skottet går
     vyer: tuple = VYER
@@ -288,6 +289,8 @@ class Rigg:
                     q["verktyg"] = r.verktyg
                 if r.verktyg_till >= 0:
                     q["verktyg_till"] = r.verktyg_till
+                if r.andra is not None:
+                    q["andra"] = r.andra
                 if r.tappar >= 0:
                     q["tappar"] = r.tappar
                 if r.slag >= 0:
@@ -385,6 +388,8 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
         spec = spec or delar.get(plats)
         if plats == "verktyg" and r.verktyg is not None and (r.verktyg_till < 0 or bild % r.bilder < r.verktyg_till):
             spec = (r.verktyg, spec[1] if spec else 1, 0, 0) if r.verktyg else None
+        if plats == "andra" and r.andra is not None:
+            spec = (r.andra, spec[1] if spec else 1 if sk.namn == "pyssling" else 1.28, 0, 0) if r.andra else None
         if plats == "verktyg" and 0 <= r.tappar <= bild % r.bilder:
             spec = None
         if plats == "vara" and vara:

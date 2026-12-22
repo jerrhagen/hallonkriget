@@ -1,0 +1,45 @@
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>En gran som har fällts: den lutar, faller från den som högg, slår i och ligger kvar en stund innan den kapas och är borta.</summary>
+public partial class FallingTree : Node2D
+{
+    private const float Fall = 1.15f, Lie = 2.4f, Fade = 0.8f, Flat = 1.5f;
+
+    private readonly Sprite2D _tree;
+    private readonly WorldView _world;
+    private readonly int _side;
+    private readonly float _tall;
+    private float _age, _clock;
+    private bool _down;
+
+    public FallingTree(Sprite2D tree, int side, WorldView world)
+    {
+        (_tree, _side, _world) = (tree, side, world);
+        _tall = tree.RegionRect.Size.Y * tree.Scale.Y;
+        Position = tree.Position;
+        // Ovanför stubben, som står på samma ställe
+        _tree.Position = new Vector2(0, -5);
+        _tree.Rotation = 0;
+        AddChild(_tree);
+    }
+
+    /// <summary>Svarar false när den är borta.</summary>
+    public bool Advance(float seconds)
+    {
+        _age += seconds;
+        _clock += seconds * Klippdocka.Fps;
+        if (_age > Fall + Lie + Fade) return false;
+        if (_clock < 1) return true;
+        _clock -= (int)_clock;
+        float t = Mathf.Min(1, _age / Fall);
+        float bounce = _age > Fall ? Mathf.Max(0, Mathf.Sin((_age - Fall) * 14)) * Mathf.Exp(-(_age - Fall) * 9) * 0.1f : 0;
+        _tree.Rotation = _side * (Flat * Mathf.Pow(t, 2.6f) - bounce);
+        _tree.SelfModulate = new Color(1, 1, 1, Mathf.Clamp((Fall + Lie + Fade - _age) / Fade, 0, 1));
+        if (_down || _age < Fall) return true;
+        _down = true;
+        foreach (float along in new[] { 0.3f, 0.55f, 0.72f, 0.95f }) _world.Effects.Puff(Position + new Vector2(_side * _tall * along, 8), 2, 0.55f, exhaust: false);
+        return true;
+    }
+}

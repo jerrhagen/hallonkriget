@@ -125,6 +125,7 @@ public static class DollLibrary
             Loop = !e.TryGetProperty("om", out var o) || o.GetBoolean(),
             Mood = e.TryGetProperty("humor", out var h) ? h.GetString()! : "",
             Tool = e.TryGetProperty("verktyg", out var t) ? t.GetString() : null,
+            Other = e.TryGetProperty("andra", out var an) ? an.GetString() : null,
             ToolUntil = e.TryGetProperty("verktyg_till", out var tt) ? tt.GetInt32() : int.MaxValue,
             Drops = e.TryGetProperty("tappar", out var d) ? d.GetInt32() : int.MaxValue,
             Hit = e.TryGetProperty("slag", out var s) ? s.GetInt32() : -1,
@@ -226,6 +227,9 @@ public sealed class DollMotion
     /// <summary>En annan del i handen än figurens egen, "" för tom hand, null för den egna.</summary>
     public string? Tool { get; init; }
     public int ToolUntil { get; init; }
+
+    /// <summary>Det som hålls i den andra handen under rörelsen, som såskäppan. Null för figurens eget.</summary>
+    public string? Other { get; init; }
 
     /// <summary>Från den bildrutan är handen tom: det som hölls är kastat.</summary>
     public int Drops { get; init; }
