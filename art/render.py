@@ -32,11 +32,13 @@ GAME_ART = ROOT / "game" / "art"
 
 sys.path.insert(0, str(ART))
 
-# (kategori, modul). Varje modul har build() -> {namn: svg}; klippdockor har även rig().
+# (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna har i stället bygg(mapp), som
+# skriver en atlas och en rigg (se art/people/README.md).
 # ZOOMS i modulen säger vilka storlekar som behövs, om det inte är både 1× och 2×.
 ASSETS = [
     *(("buildings", f"buildings.{p.stem}") for p in sorted((ART / "buildings").glob("*.py")) if p.stem != "__init__"),
-    ("people", "people.pyssling"),
+    ("people", "people.folk"),
+    ("animals", "animals.djur"),
     ("terrain", "terrain.ang"),
     ("terrain", "terrain.ang_ton"),
     ("terrain", "terrain.stig_prov"),
@@ -99,6 +101,9 @@ def main() -> None:
         if only and not any(o in module_name for o in only):
             continue
         module = importlib.import_module(module_name)
+        if hasattr(module, "bygg"):
+            module.bygg(GAME_ART / category)
+            continue
         svgs = module.build()
         only_2x = getattr(module, "ONLY_2X", False)
         (OUT_SVG / category).mkdir(parents=True, exist_ok=True)
@@ -114,10 +119,6 @@ def main() -> None:
             meta_name = module_name.split(".")[-1]
             (GAME_ART / category / f"{meta_name}.json").write_text(
                 json.dumps(module.meta(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        if hasattr(module, "rig"):
-            rig_name = module_name.split(".")[-1]
-            (GAME_ART / category / f"{rig_name}_rig.json").write_text(
-                json.dumps(module.rig(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     # Bilderna är oberoende av varandra, så de renderas i flera processer.
     with ProcessPoolExecutor(max(1, min(8, (os.cpu_count() or 2) // 2, len(jobs) or 1))) as pool:

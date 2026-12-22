@@ -1,0 +1,497 @@
+"""
+Det figurerna håller i och bär: verktyg, vapen, korgar, ok och bördor.
+
+Verktygens origo är greppet, med skaftet lodrätt och huvudet uppåt; det som hänger (hinkar, korgar)
+har greppet i handtaget. Det som bärs på ryggen har origo där det vilar mot ryggen.
+"""
+from __future__ import annotations
+
+import math
+
+from people.dockstil import (Duk, flera, ljusare, morkare, oval, prickigt, randigt, tvarrandigt)
+
+JARN = "#8d9096"
+JARN_MORK = "#5c5f66"
+TRA = "#b08a5c"
+KORG = "#cfa857"
+EMALJ = "#5d7ea6"
+
+
+# --- skaftade verktyg ---------------------------------------------------------
+
+def yxa(c: Duk):
+    c.skaft((0, 20), (0, -36), 3.4)
+    c.form([(-4, -38, 1), (5, -39, 1), (17, -45), (19, -33), (15, -23), (5, -29, 1), (-4, -29, 1)], JARN, 1.5)
+    c.strek([(15.5, -42), (16.6, -33), (13.5, -26)], 1.2, "#e9e9e6")
+
+
+def klyvyxa(c: Duk):
+    c.skaft((0, 22), (0, -36), 4.2)
+    c.form([(-11, -42, 1), (4, -43, 1), (16, -38, 1), (16, -33, 1), (4, -28, 1), (-11, -29, 1)], "falurott", 1.6)
+    c.form([(6, -42, 1), (16, -38, 1), (16, -33, 1), (6, -29, 1)], JARN, 1.2, skugga=0.1)
+
+
+def slagga(c: Duk):
+    c.skaft((0, 20), (0, -34), 3.6)
+    c.form([(-12, -44, 1), (12, -44, 1), (13, -30, 1), (-13, -30, 1)], JARN_MORK, 1.6)
+    c.strek([(-8, -41), (8, -41)], 1.2, "#b9bcc0")
+
+
+def hammare(c: Duk):
+    c.skaft((0, 9), (0, -20), 3.4)
+    c.form([(-6, -27, 1), (8, -28, 1), (9, -17, 1), (-5, -18, 1)], JARN_MORK, 1.4)
+    c.form([(-5, -26), (-12, -21), (-11, -18), (-5, -20)], JARN_MORK, 1.2)
+
+
+def hacka(c: Duk):
+    c.skaft((0, 24), (0, -38), 3.6)
+    c.form([(-23, -28, 1), (-14, -38), (0, -42.5), (14, -38), (23, -28, 1), (12, -33.5), (0, -36), (-12, -33.5)], JARN, 1.5)
+
+
+def jordhacka(c: Duk):
+    c.skaft((0, 32), (0, -44), 3.2)
+    c.form([(-3.5, -39, 1), (-3.5, -49, 1), (5, -50), (22, -38, 1), (17, -30, 1), (5, -40)], JARN, 1.5)
+    c.strek([(20, -36.5), (16.6, -32)], 1.1, "#e9e9e6")
+
+
+def spade(c: Duk):
+    c.skaft((0, 26), (0, -26), 3.4)
+    c.form([(-5, 25), (5, 25), (5, 30), (-5, 30)], TRA, 1.3)
+    c.form([(-9, -26, 1), (9, -26, 1), (9, -40), (0, -50), (-9, -40)], JARN, 1.5)
+    c.strek([(0, -28), (0, -42)], 0.9, opacity=0.5)
+
+
+def rafsa(c: Duk):
+    c.skaft((0, 42), (0, -48), 3.4)
+    c.strek([(-10, -50), (0, -38), (10, -50)], 1.8)
+    for x in (-16, -8, 0, 8, 16):
+        c.skaft((x, -51), (x + 0.5, -63), 2.6, "#c9a878")
+    c.skaft((-20, -51), (20, -51), 4.8, "#a4502f")
+
+
+def hogaffel(c: Duk):
+    c.skaft((0, 42), (0, -36), 3.6)
+    for x in (-9, 0, 9):
+        c.band([(0, -36), (x * 0.95, -42), (x, -50), (x * 0.96, -66)], 2.2, JARN, 1.0)
+    c.form([(-3, -30, 1), (3, -30, 1), (3, -38, 1), (-3, -38, 1)], JARN_MORK, 1.2)
+
+
+def lie(c: Duk):
+    c.skaft((0, 36), (0, -46), 3.4)
+    c.skaft((0, 8), (9, 6), 3.0)
+    c.form([(-3, -48, 1), (6, -50), (22, -48), (36, -40), (45, -27, 1), (30, -38), (14, -42), (-2, -42, 1)], JARN, 1.5)
+    c.strek([(4, -43), (20, -41.5), (34, -36)], 1.0, "#eef0ee")
+
+
+def bagsag(c: Duk):
+    """Bågsågen hålls i ena sidan; bladet ligger längs skaftet."""
+    c.band([(0, 8), (12, 6), (17, -14), (12, -36), (0, -40)], 3.4, "#a4502f", 1.1)
+    c.form([(-2.5, 8, 1), (1.5, 8, 1), (1.5, -40, 1), (-2.5, -40, 1)], "#c6c9cc", 1.2, skugga=0.1)
+    for y in range(-37, 8, 4):
+        c.strek([(-2.5, y), (-5, y + 2), (-2.5, y + 4)], 0.9)
+
+
+def brodspade(c: Duk):
+    c.skaft((0, 36), (0, -34), 3.2)
+    c.form([(-4, -32), (-12, -40), (-12, -58), (0, -64), (12, -58), (12, -40), (4, -32)], "#d3ab73", 1.5)
+    c.form(oval(0, -49, 10.5, 9), "#b9793c", 1.4)
+    for x in (-5, 0, 5):
+        c.strek([(x - 1.5, -53), (x + 1.5, -46)], 1.1, "#7a4a22")
+
+
+def slev(c: Duk):
+    c.skaft((0, 10), (0, -26), 3.0, "#c79c66")
+    c.form(oval(1, -31, 7.5, 8.5), "#c79c66", 1.5)
+    c.form(oval(1.6, -31.5, 4.4, 5.4), "hallon", 0.8, skugga=0)
+
+
+def metspo(c: Duk):
+    c.skaft((0, 16), (3, -88), 2.4, "#c9a65c")
+    c.strek([(3, -88), (18, -72), (22, -44)], 0.8)
+    c.form([(22, -46), (27, -39), (25, -28), (22, -24), (19, -29), (17.5, -39)], "vatten", 1.3)
+    c.form([(22, -25), (28, -16), (16, -16)], "vatten_mork", 1.1, skugga=0)
+    c.dot(23.6, -41, 0.9)
+
+
+def herdestav(c: Duk):
+    c.band([(0, 44), (0, -20), (-0.5, -48), (4, -60), (14, -61), (17, -52), (12, -47)], 3.6, TRA, 1.1)
+
+
+def vidja(c: Duk):
+    """Gåsvaktarens långa björkris."""
+    c.band([(0, 34), (1, -10), (-1, -50), (3, -68)], 2.6, "#d9d2c2", 1.0)
+    for y in (-30, -14, 4, 20):
+        c.strek([(-1.2, y), (1.2, y)], 1.2, spets=False)
+    for x, y, r in ((7, -66, .7), (-5, -58, -.8), (8, -52, .5), (0, -76, 0)):
+        c.form(oval(x, y, 3.4, 5.4, r), "mossgront", 1.0, skugga=0.1)
+
+
+def rostpanna(c: Duk):
+    """Rostarens långskaftade panna med bönor, och röken."""
+    c.skaft((0, 14), (0, -28), 3.4, "#4a433d")
+    c.form([(-13, -31), (0, -27), (13, -31), (12, -40), (0, -44), (-12, -40)], "#3d3a3a", 1.6)
+    c.form(oval(0, -38, 10, 4.4), "#5a3823", 1.0, monster=prickigt("#2c1a10", 3.2, 0.9), skugga=0)
+    c.strek([(-3, -46), (-7, -53), (-2, -59), (-5, -66)], 1.6, "#cfc7ba", 0.9)
+    c.strek([(5, -46), (2, -52), (6, -58)], 1.4, "#cfc7ba", 0.9)
+
+
+def magnet(c: Duk):
+    """Skrotsamlarens hästskomagnet på käpp, med en mutter som fastnat."""
+    c.skaft((0, 32), (0, -32), 3.4)
+    c.band([(-10, -56), (-11, -42), (0, -33), (11, -42), (10, -56)], 6.4, "#b8402f", 1.2)
+    for x in (-10, 10):
+        c.form([(x - 4, -52, 1), (x + 4, -52, 1), (x + 4, -60, 1), (x - 4, -60, 1)], "#d5d5d2", 1.2, skugga=0.1)
+    c.form(oval(12, -65, 5, 4.6, n=6), JARN_MORK, 1.2, skugga=0)
+    c.dot(12, -65, 1.6, "#d9cdb4")
+
+
+def bylte(c: Duk):
+    """Rekrytens knyte på en pinne."""
+    c.skaft((0, 14), (0, -40), 3.0)
+    c.form([(-2, -38), (-12, -33), (-15, -20), (-7, -10), (6, -10), (14, -20), (11, -33), (2, -38)], "#b8402f", 1.5, monster=prickigt("#fbf3e2", 6, 1.4))
+    c.form([(0, -38), (-7, -45), (-9, -39)], "#b8402f", 1.2, skugga=0)
+    c.form([(0, -38), (7, -45), (9, -39)], "#b8402f", 1.2, skugga=0)
+
+
+def vedtra(c: Duk):
+    c.form([(-6, 12, 1), (6, 12, 1), (6.5, -28, 1), (-6, -28, 1)], "#8c6844", 1.6, monster=randigt("#5a4028", 4, 0.9, 0.6))
+    c.form(oval(0.2, -28, 6.4, 3.2), "#e0bd86", 1.3, skugga=0)
+    c.ink(oval(0.2, -28, 3, 1.4), closed=True, width=0.6, opacity=0.6)
+
+
+def skiftnyckel(c: Duk):
+    c.form([(-3, 12), (3, 12), (3, -16), (10, -22), (10, -32, 1), (4, -30, 1), (3.4, -24), (-3, -24), (-4, -33, 1), (-10, -30, 1), (-9, -20), (-3, -15)], JARN, 1.5)
+
+
+def tralans(c: Duk):
+    """Fläskkavalleriets lans av trä, med rödmålad spets och en vimpel."""
+    c.skaft((0, 40), (0, -92), 4.6, "#c49a62")
+    c.form([(-5, -90, 1), (0, -108, 1), (5, -90, 1)], "#b8402f", 1.5)
+    c.form([(2, -84, 1), (27, -77, 1), (18, -72, 1), (27, -65, 1), (2, -62, 1)], "#f1ead8", 1.4, monster=tvarrandigt("#4f77a5", 12, 5))
+
+
+# --- små saker i handen -------------------------------------------------------
+
+def tumstock(c: Duk):
+    for a, b in (((0, 6), (-3, -14)), ((-3, -14), (9, -28)), ((9, -28), (0, -42))):
+        c.band([a, b], 4.2, "#e6bf45", 1.1)
+        for t in (0.25, 0.5, 0.75):
+            c.dot(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.7)
+
+
+def kniv(c: Duk):
+    """Slaktarens breda kniv."""
+    c.skaft((0, 7), (0, -7), 4.4, "#6b4630")
+    c.form([(-3, -7, 1), (11, -8, 1), (12, -27, 1), (-3, -28, 1)], "#c6c9cc", 1.5)
+    c.dot(8, -24, 1.3)
+
+
+def bagge(c: Duk):
+    """Bryggarens träsejdel med skum."""
+    c.band([(7, -9), (14, -8), (14, 3), (7, 5)], 2.8, TRA, 1.0)
+    c.form([(-9, 9, 1), (9, 9, 1), (8, -12, 1), (-8, -12, 1)], TRA, 1.5, monster=randigt("#7a5a38", 5, 0.9, 0.7))
+    c.strek([(-9, 4), (9, 4)], 1.8, JARN_MORK, spets=False)
+    c.strek([(-8.4, -6), (8.4, -6)], 1.8, JARN_MORK, spets=False)
+    c.form([(-10, -11), (-9, -18), (-3, -20), (3, -18), (9, -19), (10, -11), (5, -8), (-4, -9)], "#fbf5e6", 1.3, skugga=0.1)
+
+
+def kaffepanna(c: Duk):
+    """Den stora blå emaljpannan. Greppet är i handtaget ovanpå."""
+    c.band([(-12, 9), (-8, 0), (8, 0), (12, 9)], 2.8, "#3c352f", 1.0)
+    c.form([(12, 24), (22, 15), (27, 9), (29, 13), (22, 25), (13, 34)], EMALJ, 1.4)
+    c.form([(-11, 10), (11, 10), (16, 36), (0, 39), (-16, 36)], EMALJ, 1.7)
+    c.form([(-11, 11), (-7, 5), (7, 5), (11, 11), (0, 13)], ljusare(EMALJ, 0.2), 1.3, skugga=0.1)
+    c.dot(0, 4, 2, "#3c352f")
+    c.strek([(-8, 16), (-11, 30)], 2.2, "#d9e4ea", 0.8)
+    c.strek([(29, 5), (33, -1), (29, -6), (33, -12)], 1.5, "#d6cec0", 0.9)
+
+
+def stickning(c: Duk):
+    """Stickor med en halv randig strumpa, och garnet."""
+    c.band([(-9, 4), (12, -15)], 1.8, "#d9c08a", 0.8)
+    c.band([(9, 5), (-10, -15)], 1.8, "#d9c08a", 0.8)
+    c.form([(-7, -5, 1), (7, -5, 1), (6, 10), (13, 16), (10, 22), (-2, 20), (-7, 10)], "#b8402f", 1.4, monster=tvarrandigt("#f3ead6", 7, 2.8))
+
+
+def slangbella(c: Duk):
+    c.band([(0, 10), (0, -6), (-8, -13), (-9, -23)], 3.6, TRA, 1.1)
+    c.band([(0, -6), (8, -13), (9, -23)], 3.6, TRA, 1.1)
+    c.strek([(-9, -22), (-3, -12), (0, -11), (3, -12), (9, -22)], 1.6, "#8a3326", spets=False)
+
+
+def slangbella_spand(c: Duk):
+    """Spänd: gummit dras bakåt till andra handen, 30 px bort."""
+    c.band([(0, 10), (0, -6), (-3, -13), (-3, -23)], 3.6, TRA, 1.1)
+    c.band([(0, -6), (4, -13), (5, -23)], 3.6, TRA, 1.1)
+    c.strek([(-3, -22), (-30, -13)], 1.4, "#8a3326", spets=False)
+    c.strek([(5, -22), (-30, -12)], 1.4, "#8a3326", spets=False)
+    c.form(oval(-30, -12.5, 4, 3.6), "kart", 1.1, skugga=0.1)
+
+
+def bossa(c: Duk):
+    """Salthagelbössan: kort, vid mynning, lagad med ståltråd. Pipan pekar uppåt längs skaftet."""
+    c.form([(-4, -6, 1), (4, -6, 1), (4, 8), (9, 22), (8, 31, 1), (-5, 31, 1), (-3, 16)], "#7a4a2c", 1.6)
+    c.form([(-3.4, -4, 1), (3.4, -4, 1), (3.6, -48), (7, -58, 1), (-7, -58, 1), (-3.6, -48)], JARN_MORK, 1.6)
+    c.strek([(-1.5, -8), (-1.7, -46)], 1.1, "#b9bcc0", 0.9)
+    for y in (-14, -17, -20):
+        c.strek([(-4, y), (4, y - 1)], 1.3, "#d0a64a", spets=False)
+    c.band([(4, 3), (9, 5), (7, 11), (3, 10)], 1.4, "#c9a24a", 0.7)
+    c.form([(3, -4), (8, -9), (9, -5), (4, 0)], JARN, 1.0, skugga=0)
+
+
+def kopp(c: Duk):
+    c.band([(5, -4), (10, -3), (9, 3), (5, 4)], 1.8, "#f7f1e2", 0.9)
+    c.form([(-6, -7, 1), (6, -7, 1), (5, 5), (-5, 5)], "#f7f1e2", 1.4, monster=tvarrandigt(EMALJ, 20, 1.8))
+    c.strek([(-1, -9), (2, -14), (-1, -18)], 1.3, "#d6cec0", 0.9)
+
+
+def agg(c: Duk):
+    c.form(oval(0, 0, 4.6, 5.8), "agg", 1.2, skugga=0.15)
+
+
+
+# --- det som hänger i handen --------------------------------------------------
+
+def _hink(c, farg, innehall=None, w=11, h=22):
+    c.strek([(-w, h * 0.5), (-w * 0.6, 2), (0, 0), (w * 0.6, 2), (w, h * 0.5)], 1.6, spets=False)
+    y = h * 0.5
+    c.form([(-w, y, 1), (w, y, 1), (w * 0.76, y + h, 1), (0, y + h + 1.5), (-w * 0.76, y + h, 1)], farg, 1.6)
+    c.form(oval(0, y, w, 3.4), innehall or morkare(farg, 0.45), 1.3, skugga=0)
+    c.strek([(-w * 0.9, y + h * 0.42), (0, y + h * 0.5), (w * 0.9, y + h * 0.42)], 1.1, opacity=0.7)
+
+
+def hink_skulor(c: Duk):
+    _hink(c, "#8f8a80", "#b58a4a")
+    c.form(oval(-3, 9.5, 3.4, 2.6), "kart", 0.9, skugga=0)
+    c.form(oval(4, 9, 3, 2.4), "#c9743c", 0.9, skugga=0)
+
+
+def mjolkkanna(c: Duk):
+    """Ladugårdspigans blänkande kanna."""
+    c.strek([(-7, 9), (-5, 1), (5, 1), (7, 9)], 1.7, spets=False)
+    c.form([(-7, 8, 1), (7, 8, 1), (6, 14), (11, 19), (11.5, 36, 1), (-11.5, 36, 1), (-11, 19), (-6, 14)], "#c3c7ca", 1.7)
+    c.form([(-8, 5), (8, 5), (8, 9.5), (-8, 9.5)], "#aab0b4", 1.3, skugga=0)
+    c.strek([(-6, 20), (-6.5, 33)], 2.2, "#ffffff", 0.8)
+
+
+def korg(c: Duk, vad=None):
+    c.band([(-14, 15), (-10, 1), (0, -1), (10, 1), (14, 15)], 2.8, "#a57f3c", 1.0)
+    if vad:
+        vad(c)
+    c.form([(-17, 15, 1), (17, 15, 1), (13, 32), (0, 34), (-13, 32)], KORG, 1.6, monster=flera(tvarrandigt("#8d6a2c", 4.5, 0.9, 0.7), randigt("#8d6a2c", 5, 0.8, 0.5)))
+    c.band([(-17.5, 15.5), (0, 17), (17.5, 15.5)], 2.8, "#b38c42", 1.0)
+
+
+def korg_hona(c: Duk):
+    def hona(k):
+        k.form([(-10, 18), (-15, 6), (-11, 5), (-5, 10), (2, 9), (5, 1), (9, -3), (13, 1), (12, 8), (10, 18)], "hona_vit", 1.5)
+        k.form([(7, -3), (7.5, -8), (10, -5.5), (12.5, -8), (12.5, -2)], "kam", 1.0, skugga=0)
+        k.form([(13, 1, 1), (18, 3.5, 1), (12.5, 5, 1)], "nabb", 1.0, skugga=0)
+        k.dot(10.6, 0.6, 1.1)
+    korg(c, hona)
+
+
+def korg_kaffe(c: Duk):
+    """Kaffedrängens korg: koppar och bullar under en rutig duk."""
+    def fika(k):
+        k.form(oval(-7, 12, 6, 5), "#c08544", 1.2)
+        k.form(oval(8, 12, 6, 5), "#c08544", 1.2)
+        k.form([(-4, 5, 1), (5, 5, 1), (4, 15), (-3, 15)], "#f7f1e2", 1.2, skugga=0.1)
+    korg(c, fika)
+    c.form([(-15, 15), (-3, 16), (-5, 25), (-13, 24)], "#f3ead6", 1.1, monster=flera(randigt("#b8402f", 4, 1.2), tvarrandigt("#b8402f", 4, 1.2)), skugga=0.1)
+
+
+def skoppa(c: Duk):
+    """Bondens såskäppa: en rund ask med säd."""
+    c.form([(-15, 2, 1), (15, 2, 1), (14, 17, 1), (0, 19), (-14, 17, 1)], "#c49a62", 1.6, monster=tvarrandigt("#8a6438", 8, 1.2, 0.7))
+    c.form(oval(0, 2, 15, 4.4), "halmgult", 1.4, monster=prickigt("#a27a2c", 3, 0.8), skugga=0)
+
+
+def vag(c: Duk):
+    """Handlarens våg i mässing."""
+    c.strek([(0, -2), (0, 8)], 1.8)
+    c.band([(-17, 9), (0, 7), (17, 9)], 2.4, "#d0a64a", 0.9)
+    for s in (-1, 1):
+        x = 17 * s
+        for dx in (-7, 7):
+            c.strek([(x, 9), (x + dx, 23)], 0.9)
+        c.form([(x - 9, 23, 1), (x + 9, 23, 1), (x + 5, 29), (x - 5, 29)], "#d0a64a", 1.4)
+    c.form([(12, 23), (13, 15), (17, 13), (21, 15), (22, 23)], "#6b4630", 1.1, skugga=0.1)
+
+
+def skinn(c: Duk):
+    """Garvarens hud, hängande över armen."""
+    c.form([(-9, -5), (0, -8), (9, -5), (14, 8), (10, 13), (13, 28), (6, 24), (1, 35), (-4, 25), (-12, 29), (-10, 13), (-14, 9)], "#a56c3c", 1.6)
+    c.form([(-3, 2), (4, 3), (4, 12), (-2, 13)], "#f1e6cf", 0.8, skugga=0)
+    c.form([(3, 17), (8, 16), (7, 22)], "#f1e6cf", 0.8, skugga=0)
+
+
+def oljekanna(c: Duk):
+    c.band([(-9, 12), (-14, 6), (-8, 0), (0, 1)], 2.4, JARN_MORK, 0.9)
+    c.form([(3, 12), (13, 3), (24, -8), (25, -5), (15, 8), (8, 17)], JARN, 1.3)
+    c.form([(-11, 26, 1), (11, 26, 1), (9, 14), (3, 6), (-3, 6), (-9, 14)], "#5b7a4c", 1.6)
+    c.strek([(-5, 14), (-6.5, 23)], 1.8, "#cfdcc4", 0.8)
+
+
+def baerhink(c: Duk):
+    _hink(c, EMALJ, "hallon", w=10, h=17)
+    for x, y in ((-5, 7), (0, 6), (5, 7), (-2, 9.5), (3, 9.5)):
+        c.form(oval(x, y, 2.6, 2.4), "hallon", 0.8, skugga=0)
+
+
+# --- sköld och annat i andra handen -------------------------------------------
+
+def kastrullock(c: Duk):
+    c.form(oval(0, 0, 15, 16.5), "#b9bdc0", 1.8)
+    c.ink(oval(0, 0, 11, 12.4), closed=True, width=1.0, opacity=0.6)
+    c.form(oval(0, 0, 3.8, 3.8), "#3c352f", 1.2, skugga=0)
+    c.strek([(-7, -8), (-3, -11)], 2.4, "#ffffff", 0.8)
+
+
+# --- på ryggen och över axlarna -----------------------------------------------
+
+def mes(vy):
+    """Bärarens mes: en träställning med hylla. Bördan ritas ovanpå hyllan."""
+    def rita(c: Duk):
+        if vy == "sida":
+            c.skaft((-2, -26), (-4, 19), 3.2)
+            c.skaft((-2, 17), (-27, 19), 3.6)
+            c.strek([(-3, 6), (-22, 17)], 1.2)
+        else:
+            for s in (-1, 1):
+                c.skaft((s * 12, -26), (s * 12, 18), 3.2)
+            for y in (-18, -4, 9):
+                c.skaft((-13, y), (13, y), 2.8)
+            if vy == "bak":
+                c.skaft((-17, 18), (17, 18), 4.2)
+    return rita
+
+
+def rem(vy, m):
+    """Bärremmarna över bröstet."""
+    def rita(c: Duk):
+        y0, y1 = m.topp, m.topp + (m.fall - m.topp) * 0.6
+        if vy == "sida":
+            c.band([(-m.bak * 0.55, y0 + 3), (m.fram * 0.2, y0), (m.fram * 0.62, y0 + 12), (m.fram * 0.1, y1), (-m.bak * 0.85, y1 + 2)], 3.0, "#7f6142", 1.0)
+        elif vy == "fram":
+            for s in (-1, 1):
+                c.band([(s * m.axelbredd * 0.62, y0 + 1), (s * m.axelbredd * 0.5, y0 + 14), (s * m.axelbredd * 0.95, y1 + 2)], 3.0, "#7f6142", 1.0)
+        else:
+            c.dot(0, y0, 0.2, opacity=0.01)
+    return rita
+
+
+def hallonkorg(vy):
+    """Bärplockarens näverkont, full av hallon."""
+    def rita(c: Duk):
+        dx = -15 if vy == "sida" else 0
+        for x, y in ((-9, -15), (-3, -18), (4, -18), (10, -15), (-6, -12), (1, -13), (7, -12)):
+            c.form(oval(dx + x, y, 4.6, 4.3), "hallon", 1.0, skugga=0.15)
+        c.form([(dx - 15, -11, 1), (dx + 15, -11, 1), (dx + 12, 17), (dx, 19), (dx - 12, 17)], "#d8b77e", 1.6,
+               monster=flera(tvarrandigt("#8d6a3a", 7, 1.0, 0.7), randigt("#8d6a3a", 7.5, 1.0, 0.6)))
+        c.band([(dx - 15.5, -11), (dx, -9.5), (dx + 15.5, -11)], 2.8, "#a9824a", 1.0)
+    return rita
+
+
+def vedknippe(vy):
+    """Vedhuggarens bunt."""
+    def rita(c: Duk):
+        if vy == "sida":
+            for x, y in ((-7, 6), (-17, 7), (-12, -2), (-22, -2), (-6, -11), (-16, -11)):
+                c.form(oval(x, y, 5.8, 5.4), "#e0bd86", 1.4, skugga=0.12)
+                c.ink(oval(x, y, 2.6, 2.4), closed=True, width=0.7, opacity=0.6)
+            c.strek([(-1, 12), (-26, 10)], 1.6, "#6b4a2c")
+        else:
+            for y, w in ((8, 22), (-1, 24), (-10, 21)):
+                c.form([(-w, y - 5, 1), (w, y - 5.5, 1), (w, y + 4.5, 1), (-w, y + 5, 1)], "#8c6844", 1.5, monster=tvarrandigt("#5a4028", 3.4, 0.8, 0.5))
+                c.form(oval(w, y - 0.4, 2.8, 5), "#e0bd86", 1.1, skugga=0)
+            for x in (-10, 10):
+                c.band([(x, -17), (x + 1, 0), (x, 14)], 2, "#cdb27a", 0.8)
+    return rita
+
+
+def skrotsack(vy):
+    """Säck med rör och ett kugghjul som sticker upp."""
+    def rita(c: Duk):
+        dx = -14 if vy == "sida" else 0
+        c.band([(dx + 5, -8), (dx + 9, -31)], 4.4, JARN, 1.1)
+        c.form(oval(dx + 9.4, -32, 4, 2.4), "#3a3d42", 1.0, skugga=0)
+        kugg = []
+        for i in range(16):
+            r = 10.5 if i % 4 < 2 else 7.6
+            a = math.tau * i / 16
+            kugg.append((dx - 6 + r * math.cos(a), -17 + r * math.sin(a), 1))
+        c.form(kugg, "#a4633a", 1.4)
+        c.dot(dx - 6, -17, 2.4)
+        c.form([(dx - 13, -8), (dx, -5), (dx + 12, -8), (dx + 15, 8), (dx + 9, 19), (dx - 8, 19), (dx - 15, 8)], "#a99a7a", 1.6,
+               monster=flera(randigt("#7f7257", 3.6, 0.6, 0.5), tvarrandigt("#7f7257", 3.6, 0.6, 0.5)))
+    return rita
+
+
+def ok(vy):
+    """Oket med två vattenhinkar. Origo är där det vilar på axlarna."""
+    def rita(c: Duk):
+        w = 30 if vy == "sida" else 33
+        for s in (-1, 1):
+            x = s * w
+            c.strek([(x, 0), (x, 12)], 1.3, spets=False)
+            with c.group(f"translate({x},11)"):
+                _hink(c, "#a98458", "vatten", w=9.5, h=17)
+        c.form([(-w - 3, -1), (-w * 0.5, -5), (-6, -2.5), (6, -2.5), (w * 0.5, -5), (w + 3, -1), (w * 0.5, 0.8), (0, 3), (-w * 0.5, 0.8)], TRA, 1.5)
+    return rita
+
+
+def korvband(vy, m):
+    """Slaktarens korvar i en krans om halsen."""
+    def rita(c: Duk):
+        y = m.topp
+        pts = {"sida": [(-9, y + 4), (-2, y + 11), (6, y + 15), (12, y + 10)],
+               "fram": [(-12, y + 3), (-9, y + 12), (0, y + 16.5), (9, y + 12), (12, y + 3)],
+               "bak": [(-7, y + 3), (0, y + 5), (7, y + 3)]}[vy]
+        for i in range(len(pts)):
+            a = pts[max(0, i - 1)]
+            b = pts[min(len(pts) - 1, i + 1)]
+            rot = math.atan2(b[1] - a[1], b[0] - a[0])
+            c.form(oval(*pts[i], 5.6, 3.3, rot), "#b5553a", 1.2, skugga=0.12)
+    return rita
+
+
+# --- bördor -------------------------------------------------------------------
+
+def sack(c: Duk):
+    """Den neutrala säcken, tills varan har en egen bild. Origo är mitt på undersidan."""
+    c.form([(-4, -33), (-9, -39), (0, -37), (8, -40), (5, -33)], "#cdbb94", 1.3, skugga=0.1)
+    c.form([(-5, -33), (5, -33), (15, -24), (18, -9), (14, 0), (0, 1.5), (-14, 0), (-18, -9), (-15, -24)], "#cdbb94", 1.7,
+           monster=flera(randigt("#9d8c67", 4, 0.6, 0.45), tvarrandigt("#9d8c67", 4, 0.6, 0.45)))
+    c.strek([(-6, -32.5), (0, -31), (6, -32.5)], 2.2, "#8a3326", spets=False)
+
+
+def stort_agg(c: Duk):
+    """Ägget som är större än pysslingen, i en näverkorg. Från det första stilprovet."""
+    c.form(oval(0, -24, 13.5, 17), "agg", 1.7, skugga=0.18)
+    c.strek([(-6, -33), (-7, -27)], 2.6, "#ffffff", 0.9)
+    c.form([(-17, -20, 1), (17, -20, 1), (14, 0), (0, 1.5), (-14, 0)], KORG, 1.6, monster=flera(tvarrandigt("#8d6a2c", 4.5, 0.9, 0.7), randigt("#8d6a2c", 5, 0.8, 0.5)))
+    c.band([(-17.5, -20), (0, -18.5), (17.5, -20)], 2.8, "#b38c42", 1.0)
+
+
+def vimpel(c: Duk):
+    """Gruppledarens vimpel. Duken är vit och färgas i spelet; stången ritas för sig."""
+    c.form([(0, -98, 1), (18, -95), (42, -88, 1), (19, -78), (0, -72, 1)], "#ffffff", 1.8, skugga=0.12)
+
+
+def vimpelstang(c: Duk):
+    c.skaft((0, 0), (0, -101), 3)
+    c.dot(0, -103, 3.4, "#d0a64a", 1)
+
+
+def medalj(c: Duk):
+    """Korken på ett snöre."""
+    c.strek([(-5, -10), (0, 0), (5, -10)], 1.1, "#8a3326", spets=False)
+    c.form([(-3.4, 0, 1), (3.4, 0, 1), (4, 7.5, 1), (-4, 7.5, 1)], "#d2a56a", 1.2, monster=prickigt("#7a5230", 3, 0.6), skugga=0.1)
+
+
+VERKTYG = {f.__name__: f for f in (
+    yxa, klyvyxa, slagga, hammare, hacka, jordhacka, spade, rafsa, hogaffel, lie, bagsag, brodspade, slev, metspo, herdestav,
+    vidja, rostpanna, magnet, bylte, vedtra, skiftnyckel, tralans, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
+    slangbella_spand, bossa, kopp, agg, hink_skulor, mjolkkanna, korg_hona, korg_kaffe, skoppa, vag, skinn, oljekanna, baerhink,
+    kastrullock, sack, vimpel, vimpelstang, medalj)}

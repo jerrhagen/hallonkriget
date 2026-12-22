@@ -1,0 +1,47 @@
+# Klippdockorna
+
+Folk, djur och maskiner är klippdockor: varje kroppsdel ritas för sig i Python, delarna packas i en atlas och poserna
+räknas ut i förväg till en rigg i JSON. Godot (`game/View/Klippdocka.cs`) spelar bara upp.
+
+```
+python art/render.py folk            # game/art/people/folk@2x.png och folk_rig.json (cirka 10 s, snabbare med varm cache)
+python art/render.py djur            # game/art/animals/djur@2x.png och djur_rig.json
+python art/people/ritark.py          # docs/stilprov/figurer-ritark.jpg och figurer-rorelser.jpg
+godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|match
+```
+
+`--visa=match` spelar dator mot dator på `grannarna` och stannar vid första slaget. `--fro=2` ger en annan match.
+`.import`-filen för atlaserna ska ha `mipmaps/generate=true`.
+
+## Filerna
+
+| Fil | Innehåll |
+|---|---|
+| `dockstil.py` | `Duk`: rita med bläck och akvarell runt en vridpunkt, plus mönster (rutigt, randigt, stickat) |
+| `kroppsdelar.py` | Mått (`Matt`), kläder (`Drakt`), ansikte (`Ansikte`) och kroppens delar |
+| `hattar.py`, `attribut.py` | Huvudbonader per vy; verktyg, bördor, vimpel och medalj |
+| `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
+| `rorelser.py` | Folkets skelett och alla rörelser |
+| `folk.py` | Alla figurer: `t_` Torpet (pysslingar), `s_` Storgården (drängar och pigor) |
+| `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
+
+## Lägga till
+
+- **Ett yrke**: rita hatten i `hattar.py` och verktyget i `attribut.py`, lägg en rad i tabellen `YRKEN` i `folk.py`.
+  Figuren heter `t_<yrkets id>` och `s_<yrkets id>`. Spelet hittar den på namnet; saknas den ritas en bärare.
+- **En enhet**: `t_<enhetens id>` och `s_<enhetens id>`, eller bara `<enhetens id>` om den ser likadan ut i båda lägren.
+- **En rörelse**: en funktion `(Pose, t)` i `rorelser.py`, in i `rorelser()`. `na` lägger handen på en punkt, `rikta` vrider
+  verktyget i världen och `marken` ställer fötterna på marken. Arbete och strid ritas bara från sidan.
+
+## Riggens format
+
+- `atlas`, `zoom` (2: atlasen är dubbelt så stor som världen) och `delar`: `{namn: [x, y, bredd, höjd, vridpunkt x, vridpunkt y]}` i atlasens pixlar.
+- `skelett`: per vy (`sida` tittar åt höger, `fram`, `bak`) `ben` `[namn, förälder, x, y]` och `ordning` (platserna bakifrån och fram). `plats` säger
+  vilket ben en plats hänger på när namnen skiljer sig.
+- `rorelser`: `bilder`; `langd` = världspixlar per varv (gångarter räknas på sträckan, annat på klockan); `fart` (bilder per sekund, 12 om inget står);
+  `om: false` spelas en gång; `slag` = bildrutan som träffar; `tappar` = från den är handen tom; `verktyg` byter det som hålls, tills `verktyg_till`;
+  `humor` väljer delar som slutar på `:ledsen` eller `:arg`. Sedan bildrutorna per vy: ett värde per ben, `0` eller `[grader, dx, dy, skala x, skala y]`.
+- `figurer`: `skelett`, `hojd`, `hall` (hur verktyget hålls: `ga_<hall>` och `vila_<hall>`), `arbete`, `slag`, `gang`, `mes`, `skugga` och `delar`
+  `{vy: {plats: [del, skala, x, y]}}`. `barn` är andra figurer som sitter på den här (ryttaren, föraren, katapultens två).
+
+Platserna `mes`, `rem` och `vara` syns när figuren bär något. Varan är `game/art/goods/<id>_bars.png`, annars `<id>.png`, annars säcken i atlasen.
