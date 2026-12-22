@@ -29,10 +29,10 @@ Lägren delar cirka 90 procent av ekonomin. Skillnaden ligger i bärarna, två e
 
 |  | Torpet | Storgården |
 | --- | --- | --- |
-| Startbyggnad | Stugan: liten, röd, sned skorsten. Rymmer 4 personer och ett litet förråd | Mangårdsbyggnaden: vit, två våningar. Rymmer 6 personer och ett större förråd |
+| Startbyggnad | Stugan: liten, röd, sned skorsten. Rymmer 14 personer och ett litet förråd | Mangårdsbyggnaden: vit, två våningar. Rymmer 16 personer och ett lika stort förråd |
 | Ledare (hjälte) | Algot med salthagelbössan. Långsam, träffar sällan, men den som träffas springer hem direkt | Holger med salthagelbössan. Samma vapen, men Holger bär också en visselpipa som samlar hundar |
 | Sidekick | Sixten: spejare. Snabb, ser långt, kan inte slåss, ger råd i panelen | Major: spejare och väktare. Ser långt, kan bita, skrämmer höns |
-| Bärare | Pysslingar. Små, snabba (1,2 rutor per sekund) och bär en vara i taget. Syns bara i ögonvrån, som en skugga under golvet | Drängar. Långsamma (0,8 rutor per sekund) men bär två varor i taget. Stannar och röker ibland |
+| Bärare | Pysslingar. Små, snabba (1,5 rutor per sekund) och bär en vara i taget. Syns bara i ögonvrån, som en skugga under golvet | Drängar. Långsamma (1,1 rutor per sekund) men bär två varor i taget. Stannar och röker ibland |
 | Egna byggnader | Uppfinnarverkstan (vedkatapult), Rosteriet (surrogatkaffe) | Maskinhallen (traktor), Mjölkpallen (säljer mjölk till mejeribilen för kaffe) |
 | Egna enheter | Höns-chocktruppen, Vedkatapulten, Sixten | Fläskkavalleriet, Traktorn, Major och hundkopplet |
 | Styrka | Billiga svärmar, uppfinningar, kan klara sig utan lanthandeln | Tunga enheter, starkt försvar, mycket mjölk och fläsk |
@@ -69,7 +69,7 @@ Kartan är ett fyrkantigt rutnät, som i KaM. En vanlig skirmishkarta är 96×96
 
 ## Gårdens grundloop
 
-En match börjar med stugan, gubben, katten eller hunden, tre bärare, två hantlangare och ett litet startförråd: 10 brädor, 6 sten, 4 ved, 6 knäckebröd och 2 kaffe. Allt annat måste byggas, odlas, huggas eller plockas.
+En match börjar med stugan, gubben, katten eller hunden, fem bärare, två hantlangare, sju arbetare för de första husen och ett litet startförråd: 16 brädor, 9 sten, 4 ved, 6 knäckebröd, 2 kaffe och 2 verktyg. Allt annat måste byggas, odlas, huggas eller plockas.
 
 Loopen är KaM:s, i fem steg som upprepas i större och större skala:
 
@@ -104,7 +104,7 @@ Bärarna är spelets hjärta, precis som i KaM. Inget flyttas utan att någon b�
 
 **Stigar.** Bärare går 2× så fort på stig som på gräs, 4× så fort som i skog. Två bärare kan mötas på en stigruta, tre kan inte: den tredje väntar. Det är här proppar uppstår, och det är avsiktligt. En gård med en enda stig genom allt stannar vid 15 byggnader. Spelaren lär sig bygga rundslingor och parallella stigar.
 
-**Boden.** Spelets förrådshus. Stugan rymmer 30 varor totalt, en bod 200. Flera bodar ger kortare vägar. Det är boden grannen måste ta för att vinna.
+**Boden.** Spelets förrådshus. Stugan rymmer 50 varor totalt, en bod 200. Flera bodar ger kortare vägar. Det är boden grannen måste ta för att vinna.
 
 **Hantlangare** är bärarnas kusiner: de trampar stigar, röjer byggplatser, bygger hus och flyttar gärdsgården. De bär inte.
 
@@ -116,7 +116,7 @@ Bärarna är spelets hjärta, precis som i KaM. Inget flyttas utan att någon b�
 
 ## Mat och humör
 
-Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter både hunger och hälsa. Humöret sjunker 1 enhet var 6:e sekund (100 till 0 på 10 minuter), snabbare i strid. När det når 30 går personen till närmaste kafferep och äter. Når det 0 ger personen upp: släpper allt den bär, går hem till stugan och lägger sig i tre minuter, och kommer sedan tillbaka som en ny, oerfaren person utan utrustning.
+Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter både hunger och hälsa. Humöret sjunker 1 enhet var 12:e sekund (100 till 0 på 20 minuter), snabbare i strid. När det når 30 går personen till närmaste kafferep och äter. Når det 0 ger personen upp: släpper allt den bär, går hem till stugan och lägger sig i tre minuter, och kommer sedan tillbaka som en ny, oerfaren person utan utrustning.
 
 **Kafferepet** är spelets värdshus. Det lagrar mat och dryck. Den som kommer dit äter det bästa som finns, och återställer humör enligt tabellen. Flera saker på bordet läggs ihop.
 
@@ -158,7 +158,7 @@ Alla andra yrken (skogshuggare, mjölnare, smed, stickerska och så vidare) finn
 
 **Djur** utbildas inte. Höns, gäss och grisar föds upp i sina hus av foder och går sedan till logen som rekryter när spelaren beställer det. Ett djur som gett upp i strid går hem till sitt hus, inte till stugan.
 
-**Befolkningstak.** Varje byggnad ger sovplatser: stugan 4, mangårdsbyggnaden 6, varje annan byggnad 1 för sin arbetare, logen 20 och varje bod 10. En gård med 30 byggnader och två bodar rymmer alltså ungefär 75 personer plus djuren. Det håller matchen inom ramen och gör att fler bodar också betyder större armé.
+**Befolkningstak.** Varje byggnad ger sovplatser: stugan 14, mangårdsbyggnaden 16, varje annan byggnad 1 för sin arbetare, logen 20 och varje bod 10. En gård med 30 byggnader och två bodar rymmer alltså ungefär 75 personer plus djuren. Det håller matchen inom ramen och gör att fler bodar också betyder större armé.
 
 ## Kaffeekonomin och lanthandeln
 
@@ -170,7 +170,7 @@ Kaffe är spelets guld. Det krävs för att utbilda folk, för soldaternas kaffe
 | --- | --- |
 | Kaffe (1 kopp) | 3 ägg, eller 2 ved, eller 1 korv, eller 2 mjölk |
 | Bensin (1 dunk, bara Storgården) | 4 ägg, eller 2 korv |
-| Verktyg | 3 ved (dyrt, men räddar en start utan smedja) |
+| Verktyg | 2 ved (räddar en start utan smedja) |
 
 **Söndagsstängt.** Spelets klocka går en vecka per speltimme. På söndagen (var sjunde speldag, cirka 8 minuter lång) är lanthandeln stängd. Spelaren måste bunkra. En kyrkklocka ringer när det är söndag.
 
@@ -187,16 +187,16 @@ Tolv stridsenheter, varav sju gemensamma, två per läger och en hjälte per sid
 | Enhet | Läger | Anfall | Försvar | Humör | Fart | Roll |
 | --- | --- | --- | --- | --- | --- | --- |
 | Räfsbrigaden | Båda | 4 | 1 | 60 | 1,0 | Billigt infanteri. Fyller linjen |
-| Högaffelgardet | Båda | 6 | 4 | 90 | 0,8 | Tungt infanteri. Håller linjen, stoppar kavalleri |
-| Slangbellepojkarna | Båda | 3 på avstånd | 0 | 50 | 1,1 | Skjuter kårt 6 rutor. Bra bakom gardet |
-| Gåsskvadronen | Båda | 2, plus skräms | 0 | 40 | 1,5 | Väsande svärm. Fiender inom 2 rutor tappar 5 humör extra per sekund |
+| Högaffelgardet | Båda | 7 | 4 | 90 | 0,8 | Tungt infanteri. Håller linjen, stoppar kavalleri |
+| Slangbellepojkarna | Båda | 13 på avstånd, 3 utan skott | 0 | 50 | 1,1 | Skjuter kårt 6 rutor. Bra bakom gardet |
+| Gåsskvadronen | Båda | 2, plus skräms | 0 | 40 | 1,5 | Väsande svärm. Fiender inom 2 rutor tappar 3 humör extra per sekund, oavsett hur många gäss det är |
 | Kaffedrängen | Båda | 0 | 0 | 60 | 1,0 | Bär en bricka med 4 koppar och 4 portioner mat till fältet |
 | Vedtraven (fast) | Båda | 5 på avstånd | 6 | 100 | 0 | Försvarstorn med en gubbe som kastar vedträn 5 rutor. Kräver ved |
 | Hundkojan (fast) | Båda | 6 | 3 | 80 | 0 | Hund i kedja, en på Torpet och högst tre på Storgården. Anfaller allt inom 2 rutor. Skrämmer höns och pysslingar |
-| Höns-chocktruppen | Torpet | 2 på avstånd | 1 | 30 | 1,3 | Grupp om 10 hönor med syfingerborgar. Kastar ägg 3 rutor. Svärmar runt flankerna |
-| Vedkatapulten | Torpet | 20 på avstånd | 2 | 100 | 0,4 | Belägring. Skjuter vedträn 8 rutor, slår sönder gärdsgård och vedtravar. Besättning 2 |
+| Höns-chocktruppen | Torpet | 14 på avstånd, 2 utan ägg | 1 | 50 | 1,3 | Grupp om 10 hönor med syfingerborgar. Kastar ägg 3 rutor. Svärmar runt flankerna |
+| Vedkatapulten | Torpet | 20 på avstånd | 2 | 100 | 0,5 | Belägring. Skjuter vedlass 8 rutor som träffar alla inom en ruta från nedslaget, men inget närmare än 3 rutor. Slår sönder gärdsgård och vedtravar. Besättning 2 |
 | Fläskkavalleriet | Storgården | 8 | 3 | 100 | 1,4 | Dräng på sugga med trälans. Trampar ner gärdsgård. Stannar för potatis |
-| Traktorn | Storgården | 15 | 8 | 150 | 0,6 | Belägring. Rammar allt. Förbrukar en dunk bensin per 3 minuter. Bullret skrämmer höns |
+| Traktorn | Storgården | 12 | 6 | 150 | 0,6 | Belägring. Rammar allt. Förbrukar en dunk bensin per 3 minuter. Bullret skrämmer höns |
 | Gubben (hjälte) | En per sida | 15 på avstånd | 2 | 120 | 0,7 | Salthagelbössan. Träffar en av tre gånger, men den som träffas springer hem direkt. Sex skott, sedan hem till stugan och ladda om |
 
 **Spejare.** Sixten och Major är inte stridsenheter utan spejare. De är snabba (1,8), ser 12 rutor i stället för 6 och kan gå in på grannens tomt utan att någon reagerar. Major kan dessutom bita (anfall 5) och skrämmer pysslingar så att de tappar varor. Sixten kan inte slåss, men kan stjäla en vara från grannens utlager en gång per minut.
@@ -260,9 +260,9 @@ Datorspelaren är en byggordning plus tre reflexer. Det räcker långt, eftersom
 - **Byggordning.** En lista per läger och svårighetsgrad: vilka byggnader i vilken ordning, var i förhållande till stugan, och när logen ska börja. Listan ligger i en datafil, inte i kod, så den kan justeras utan att kompilera.
 - **Reflex 1: mat.** Om kafferepets lager sjunker under 10 portioner får matkedjan högre prioritet och logen pausar.
 - **Reflex 2: försvar.** Om fiender syns inom 15 rutor från en egen byggnad skickas närmaste grupp dit.
-- **Reflex 3: anfall.** När armén når ett tröskelvärde (20 man på lätt, 40 på svår) och kaffe finns för nästa rast, anfalls den närmaste fiendebyggnaden, höns och gäss först som störning, tunga enheter efter.
+- **Reflex 3: anfall.** När armén är 26 soldater och kaffe finns för nästa rast går den till en samlingsplats utom synhåll, väntar in de långsamma och anfaller den närmaste grannens loge, och sedan förråden. Djuren är snabbast och kommer fram först. När striden har börjat räcker 20 soldater, och hälften mot en granne som är hälften så stark. Lätt anfaller bara sedan den själv har blivit anfallen, och ingen före minut 20 (svår) eller 25 (normal).
 
-**Svårighetsgrader:** Lätt (långsam byggordning, anfaller aldrig först), Normal, Svår (snabbare byggordning, bättre formationer, håller reservtrupp). Datorspelaren fuskar inte med resurser, eftersom spelaren då skulle märka det på bärarna.
+**Svårighetsgrader:** Lätt (långsam byggordning, tio bärare, anfaller aldrig först), Normal (20 bärare), Svår (snabbare byggordning, 50 bärare, armén före nya hus, bredare formationer, anfaller bara när den är starkare och håller reservtrupp av det som blir över). Datorspelaren fuskar inte med resurser, eftersom spelaren då skulle märka det på bärarna.
 
 **Personlighet.** Holger som datorspelare skriver insändare i panelen när han förlorar en byggnad. Algot som datorspelare skickar Sixten för att stjäla varor i onödan. Det är inte strategi, det är karaktär, och det kostar nästan inget att bygga.
 

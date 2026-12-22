@@ -42,7 +42,8 @@ Speldatan läses av `sim/Data` till `GameData`. Varje mapp under `sim/` är en m
 dotnet test                         # alla tester, ska alltid vara gröna
 dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och svarar på fas 1:s kontrollfråga
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
-dotnet run --project sim.cli -c Release -- dator 1000 normal --minuter=120   # dator mot dator, vinstandel per läger (--visa för en match)
+dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, arméer och vad som används (--visa för en match, --karta=slatten)
+dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
 python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)
