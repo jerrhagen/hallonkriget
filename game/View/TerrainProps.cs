@@ -112,7 +112,8 @@ public sealed class TerrainProps
                 break;
             case Terrain.Bog:
                 if (r.Chance(0.55f)) Scatter(p, ref r, items, "pol", 1, 0.8f, 1.35f, layer: 0);
-                Scatter(p, ref r, items, "starr", 2 + (int)(r.Next() * 2.5f), 0.8f, 1.25f);
+                Scatter(p, ref r, items, "starr", 4 + (int)(r.Next() * 3), 0.7f, 1.35f);
+                Scatter(p, ref r, items, "tuva", 2, 0.9f, 1.3f);
                 if (r.Chance(0.55f)) Scatter(p, ref r, items, "angsull", 1, 0.85f, 1.2f);
                 if (r.Chance(0.12f)) Scatter(p, ref r, items, "sten", 1, 0.9f, 1.1f);
                 if (r.Chance(0.12f)) Scatter(p, ref r, items, "ris", 1, 0.8f, 1.0f);
@@ -166,14 +167,14 @@ public sealed class TerrainProps
         switch (_map.TerrainAt(p))
         {
             case Terrain.Clearing:
-                if (!empty || Near(p, 2) || !r.Chance(0.0035f)) break;
-                sprites.Add(TerrainArt.Stand(TerrainArt.Get(r.Chance(0.5f) ? "karra" : "cykel"), TileCenter(p)));
+                if (empty && BigRelic(p) is { } relic && !Near(p, 2)) sprites.Add(TerrainArt.Stand(TerrainArt.Get(relic), TileCenter(p)));
                 break;
             case Terrain.Forest:
                 for (int i = 0; i < TreesPerTile; i++)
                 {
                     var (foot, scale) = TreeSpot(p, i);
-                    string? name = TreeAt(p, i) switch
+                    var stage = TreeAt(p, i);
+                    string? name = stage switch
                     {
                         TreeStage.Seedling => "gran_planta",
                         TreeStage.Young => "gran_ung",
@@ -182,7 +183,15 @@ public sealed class TerrainProps
                         _ => null,
                     };
                     if (name is null) continue;
-                    sprites.Add(TerrainArt.Stand(TerrainArt.Pick(name, new TileRandom(p.X, p.Y, 40 + i).Next()), foot, scale));
+                    var tone = new TileRandom(p.X, p.Y, 40 + i);
+                    var tree = TerrainArt.Stand(TerrainArt.Pick(name, tone.Next()), foot, scale);
+                    // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
+                    if (stage != TreeStage.Stump)
+                    {
+                        float t = Mathf.Clamp(tone.Next() * 0.55f + _field.Noise(foot / Tile / 9).Y * 1.3f - 0.4f, 0, 1);
+                        tree.Modulate = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
+                    }
+                    sprites.Add(tree);
                 }
                 break;
             case Terrain.Stony:
@@ -202,7 +211,7 @@ public sealed class TerrainProps
             case Terrain.ScrapHeap:
                 // Högen sjunker ihop när skrotsamlaren har tagit sitt: rutan rymmer tolv skrot.
                 float left = 1 - _map.TakenAt(p) / 12f;
-                sprites.Add(TerrainArt.Stand(TerrainArt.Pick("skrothog", r.Next()), At(p, r.Range(0.42f, 0.58f), r.Range(0.6f, 0.85f)), 0.62f + 0.36f * left));
+                sprites.Add(TerrainArt.Stand(TerrainArt.Pick("skrothog", r.Next()), At(p, r.Range(0.22f, 0.78f), r.Range(0.30f, 0.98f)), (0.66f + 0.40f * left) * r.Range(0.9f, 1.12f)));
                 break;
             case Terrain.RaspberryThicket:
                 foreach (var (foot, scale, pick) in Bushes(p)) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("hallon", pick), foot, scale));
@@ -238,7 +247,7 @@ public sealed class TerrainProps
         // En fjärdedel av rutan var, rejält skakade så att raderna försvinner.
         var r = new TileRandom(p.X, p.Y, 20 + slot);
         float x = 0.25f + 0.5f * (slot % 2) + r.Range(-0.22f, 0.22f), y = 0.27f + 0.5f * (slot / 2) + r.Range(-0.20f, 0.20f);
-        return (At(p, x, y), r.Range(0.74f, 1.04f));
+        return (At(p, x, y), 0.62f + 0.40f * r.Next());
     }
 
     private static IEnumerable<(Vector2 Foot, float Scale, float Pick)> Bushes(TilePoint p)
@@ -255,6 +264,19 @@ public sealed class TerrainProps
         return At(p, r.Range(0.3f, 0.7f), r.Range(0.45f, 0.95f));
     }
 
+    /// <summary>
+    /// En trasig kärra eller en cykel utan framhjul, högst en per fjorton gånger fjorton rutor och
+    /// varannan av varje, så att man aldrig ser två likadana bredvid varandra.
+    /// </summary>
+    private static string? BigRelic(TilePoint p)
+    {
+        const int area = 14;
+        int ax = p.X / area, ay = p.Y / area;
+        var r = new TileRandom(ax, ay, 50);
+        bool here = p.X % area == (int)(r.Next() * area) && p.Y % area == (int)(r.Next() * area);
+        return here ? (ax + ay) % 2 == 0 ? "karra" : "cykel" : null;
+    }
+
     private static readonly string[] Forgotten = { "hink", "hink_valt", "vagnshjul", "raefsa", "vedklabb", "stovel", "mjolkkanna" };
     private static readonly string[] Junk = { "hink_valt", "vagnshjul", "stovel", "hink" };
 
@@ -266,14 +288,15 @@ public sealed class TerrainProps
         _ => "blaklocka",
     };
 
-    /// <summary>Finns stig eller hus inom så många rutor? Där har någon städat undan bråten.</summary>
+    /// <summary>Finns stig, hus eller tomtgräns inom så många rutor? Där har någon städat undan bråten.</summary>
     private bool Near(TilePoint p, int d)
     {
         for (int y = -d; y <= d; y++)
         for (int x = -d; x <= d; x++)
         {
             var q = new TilePoint(p.X + x, p.Y + y);
-            if (_map.Inside(q) && (_map.OccupantAt(q) != 0 || _map.PathAt(q) != PathState.None)) return true;
+            if (!_map.Inside(q)) continue;
+            if (_map.OccupantAt(q) != 0 || _map.PathAt(q) != PathState.None || _map.OwnerAt(q) != _map.OwnerAt(p)) return true;
         }
         return false;
     }
@@ -281,7 +304,7 @@ public sealed class TerrainProps
     /// <summary>Är platsen gräs på riktigt, eller har stigen, vattnet, vägen, åkern eller gårdsplanen tagit den?</summary>
     private bool Open(Vector2 q) =>
         _field.Sample(q, Ground.Water) < 0.30f && _field.Sample(q, Ground.Path) < 0.50f && _field.Sample(q, Ground.Road) < 0.30f
-        && _field.Sample(q, Ground.Field) < 0.35f && _field.Sample(q, Ground.Yard) < 0.38f
+        && _field.Sample(q, Ground.Field) < 0.16f && _field.Sample(q, Ground.Yard) < 0.38f
         && q.X > 0 && q.Y > 0 && q.X < _map.Width && q.Y < _map.Height;
 
     private void Scatter(TilePoint p, ref TileRandom r, List<GroundItem> items, string name, int count, float min, float max, int layer = 1, float upTo = 1)
@@ -316,9 +339,9 @@ public sealed class TerrainProps
         {
             var q = Spot(p, ref r);
             float v = _field.Sample(q, Ground.Road), pick = r.Next(), scale = r.Range(0.7f, 1.0f);
-            if (v is > 0.31f and < 0.39f) items.Add(new GroundItem(TerrainArt.Pick(r.Chance(0.3f) ? "hogt_gras" : "tuva", pick), q * Tile, scale, 1));
+            if (v is > 0.35f and < 0.43f) items.Add(new GroundItem(TerrainArt.Pick(r.Chance(0.3f) ? "hogt_gras" : "tuva", pick), q * Tile, scale, 1));
             else if (v > 0.65f && i < 9) items.Add(new GroundItem(TerrainArt.Pick("tuva", pick), q * Tile, scale * 0.8f, 1));
-            else if (v > 0.4f && i < 3) items.Add(new GroundItem(TerrainArt.Pick("sten", pick * 0.2f), q * Tile, scale * 0.6f, 1));
+            else if (v > 0.44f && i < 3) items.Add(new GroundItem(TerrainArt.Pick("sten", pick * 0.2f), q * Tile, scale * 0.6f, 1));
         }
     }
 
@@ -396,7 +419,7 @@ public sealed class TerrainProps
             var n2 = _field.Noise(q / 9);
             float wave = (n2.X - 0.5f) * 0.3f, state = n2.Y;
             q += vertical ? new Vector2(wave, 0) : new Vector2(0, wave);
-            float pick = r.Next(), scale = r.Range(0.85f, 1.2f);
+            float pick = r.Next(), scale = 0.75f + 0.6f * r.Next() * r.Next() + 0.1f;
             bool stone = r.Next() < (state < 0.36f ? 0.15f : state < 0.44f ? 0.6f : 0.97f);
             if (stone) items.Add(new GroundItem(TerrainArt.Pick("sten", 0.26f + pick * 0.74f), q * Tile, scale, 1));
             if (i % 3 == side) items.Add(new GroundItem(TerrainArt.Pick(r.Chance(0.35f) ? "hogt_gras" : "tuva", pick), q * Tile + new Vector2(side == 0 ? -14 : 16, 10), scale, 1));

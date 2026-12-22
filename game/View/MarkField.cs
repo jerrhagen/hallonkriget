@@ -104,7 +104,7 @@ public sealed class MarkField
     public float Sample(Vector2 p, Ground kind)
     {
         var n = Noise(p / 16);
-        float warp = kind is Ground.Field or Ground.Yard ? 0.25f : Warp;
+        float warp = kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, _ => Warp };
         var q = p + new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp - new Vector2(0.5f, 0.5f);
         int ix = Mathf.FloorToInt(q.X), iy = Mathf.FloorToInt(q.Y);
         Span<float> wx = stackalloc float[4], wy = stackalloc float[4];

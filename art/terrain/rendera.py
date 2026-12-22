@@ -71,7 +71,7 @@ def main() -> None:
             ark.paste(images[s.name], (x * 2, y * 2))
         ark.save(OUT / f"{name}@2x.png", optimize=True)
         print(f"  terrain/{name}: {len(placed)} bilder, {ark.width}×{ark.height}")
-    (OUT / "terrang.json").write_text(json.dumps(terrang.meta(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (OUT / "terrang.json").write_text(json.dumps(terrang.meta(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

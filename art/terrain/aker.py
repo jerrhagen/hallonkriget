@@ -38,10 +38,15 @@ def _sad(c: Canvas, w: float, foot: float, h: float, ripe: bool) -> None:
     r = c.rng
     cols = ["#d3b45a", "#c4a04a", "#e2c876", "#b8923f"] if ripe else ["#8ea04c", "#7b9040", "#a5b260", "#6b8038"]
     n = int(w / 1.9)
-    c.raw(f'<path d="M4,{foot + 1} L{w - 4},{foot + 1} L{w - 6},{foot - h * .42} L6,{foot - h * .42} Z" fill="{"#8f6f34" if ripe else "#5d7033"}" opacity="0.5"/>')
+    botten = [(12, foot + 1), (w - 12, foot + 1), (w - 16, foot - h * .36), (w * .7, foot - h * .44), (w * .3, foot - h * .38), (16, foot - h * .42)]
+    c.glaze(botten, "#8f6f34" if ripe else "#5d7033", opacity=0.6, blur=2.5)
     for i in range(n):
         x = 3 + (w - 8) * (i + r.random()) / n
-        ln = h * r.uniform(0.74, 1.0)
+        # Raden glesnar mot ändarna, där den möter nästa ruta eller åkerkanten.
+        ut = min(x, w - 5 - x) / (OVER * 1.6)
+        if ut < 1 and r.random() > ut * 0.8 + 0.12:
+            continue
+        ln = h * r.uniform(0.74, 1.0) * (1 if ut >= 1 else 0.72 + 0.28 * ut)
         lean = r.uniform(1, 7) if ripe else r.uniform(-4, 5)
         color = r.choice(cols)
         y = foot + r.uniform(-3, 3)
@@ -104,7 +109,7 @@ def sheet() -> Sheet:
             c = s.new(f"aker_{kind}_{v}", TILE + 2 * OVER, TILE + 12, (TILE / 2 + OVER, TILE + 6), seed=9400 + v * 10 + len(kind))
             for k in range(6):
                 y = 6 + (k + 0.62) * TILE / 6
-                _fara(c, 6, TILE + 2 * OVER - 6, y)
+                _fara(c, c.rng.uniform(3, 15), TILE + 2 * OVER - c.rng.uniform(3, 15), y)
                 if kind == "sadd":
                     for i in range(13):
                         x = 12 + i * 10.6 + c.rng.uniform(-2, 2)

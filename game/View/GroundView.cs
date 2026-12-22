@@ -8,12 +8,12 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Marken: en enda yta som mark.gdshader målar, och ovanpå den allt som ligger platt (tuvor, blommor,
-/// stenar, skuggor). Det platta byggs i bitar om 8×8 rutor, en triangellista per bit och ark, så att
-/// en hel karta är ett hundratal ritanrop och bara de bitar som syns och har ändrats räknas om.
+/// stenar, skuggor). Det platta byggs i bitar om 4×4 rutor, en triangellista per bit och ark, så att
+/// en hel karta är några hundra ritanrop och bara de bitar som har ändrats räknas om.
 /// </summary>
 public partial class GroundView : Node2D
 {
-    private const int Chunk = 8;
+    private const int Chunk = 4;
     private const int Margin = 2 * WorldView.Tile;
 
     private GameMap _map = null!;
@@ -51,8 +51,8 @@ public partial class GroundView : Node2D
     {
         var dirty = new bool[_chunks.Length];
         foreach (var p in changed)
-        for (int dy = -2; dy <= 2; dy += 2)
-        for (int dx = -2; dx <= 2; dx += 2)
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
         {
             int cx = Math.Clamp(p.X + dx, 0, _map.Width - 1) / Chunk, cy = Math.Clamp(p.Y + dy, 0, _map.Height - 1) / Chunk;
             dirty[cy * _cw + cx] = true;

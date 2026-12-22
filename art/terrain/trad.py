@@ -141,7 +141,7 @@ def kottar(c: Canvas, cx: float, foot: float, h: float, w: float, n: int) -> Non
         x = cx + c.rng.uniform(-1, 1) * w * 0.42 * (1 - t)
         y = foot - h * t
         p = ellipse_points(x, y + 3, 1.5, 3.6, n=8)
-        flat(c, p, "#9a6a3c", 0.95)
+        flat(c, p, "#7d5c3a", 0.95)
         c.ink(p, closed=True, width=0.5, opacity=0.6, amp=0.2)
 
 
@@ -355,8 +355,8 @@ def sheet() -> Sheet:
         W, H = w + 34, h + 18
         c = s.new(f"gran_full_{i}", W, H, (W / 2, H - 8), seed=8100 + i)
         gran(c, W / 2, H - 8, h, w, tiers, lean, thin, dead)
-        if i in (0, 4):
-            kottar(c, W / 2 + lean, H - 8, h, w, 9)
+        if i == 4:
+            kottar(c, W / 2 + lean, H - 8, h, w, 7)
     for i, (h, w, tiers, lean) in enumerate([(118, 72, 7, 2), (98, 66, 6, -3), (132, 74, 7, 4)]):
         W, H = w + 26, h + 16
         c = s.new(f"gran_ung_{i}", W, H, (W / 2, H - 7), seed=8200 + i)
