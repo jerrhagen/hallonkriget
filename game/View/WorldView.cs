@@ -164,6 +164,9 @@ public partial class WorldView : Node2D
         return best;
     }
 
+    /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
+    public Vector2? PositionOf(Person p) => _people.TryGetValue(p.Id, out var view) && view.Visible ? view.Position : null;
+
     /// <summary>
     /// Letar upp rutorna som ändrats sedan sist och ritar om dem. Kartans Version räcker inte som
     /// signal: den ökar inte när ett träd fälls eller en sten tas ur en ruta.

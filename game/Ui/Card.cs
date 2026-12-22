@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Sim.Data;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Rutan som visas när musen hålls över något: namn, kostnad och en rad om vad det är. Den står
+/// utanför panelen, i höjd med det man pekar på, och följer med när talen i spelet ändras.
+/// </summary>
+public partial class Card : PanelContainer
+{
+    private const float TextWidth = 216;
+
+    private readonly VBoxContainer _rows = new();
+    private readonly Hud _hud;
+    private Control? _target;
+    private Action<Card>? _fill;
+    private double _age;
+
+    public Card(Hud hud)
+    {
+        _hud = hud;
+        Visible = false;
+        MouseFilter = MouseFilterEnum.Ignore;
+        ZIndex = 10;
+    }
+
+    public override void _Ready()
+    {
+        AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
+        _rows.AddThemeConstantOverride("separation", 2);
+        AddChild(_rows);
+    }
+
+    /// <summary>Kopplar rutan till en kontroll. Innehållet byggs varje gång den visas.</summary>
+    public void Explain(Control target, Action<Card> fill)
+    {
+        target.MouseEntered += () => Open(target, fill);
+        target.MouseExited += () => Close(target);
+        target.TreeExiting += () => Close(target);
+    }
+
+    private void Open(Control target, Action<Card> fill)
+    {
+        (_target, _fill) = (target, fill);
+        Rebuild();
+        Visible = true;
+    }
+
+    private void Close(Control target)
+    {
+        if (_target != target) return;
+        (_target, _fill) = (null, null);
+        Visible = false;
+    }
+
+    private void Rebuild()
+    {
+        _age = 0;
+        _rows.Clear();
+        _fill?.Invoke(this);
+        Size = Vector2.Zero;
+        Place();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_target is null) return;
+        _age += delta;
+        if (_age > 0.5) Rebuild();
+        else Place();
+    }
+
+    private void Place()
+    {
+        if (_target is null) return;
+        Size = GetCombinedMinimumSize();
+        var target = _target.GetGlobalRect();
+        var screen = GetViewportRect().Size;
+        Vector2 at;
+        if (target.Position.X < Hud.PanelWidth) at = new Vector2(Hud.PanelWidth + 4, target.Position.Y - 4);
+        else if (target.Position.Y < screen.Y / 2) at = new Vector2(target.Position.X, target.End.Y + 8);
+        else at = new Vector2(target.Position.X - Size.X - 8, target.Position.Y);
+        Position = at.Clamp(new Vector2(4, 4), (screen - Size - new Vector2(4, 4)).Max(new Vector2(4, 4)));
+    }
+
+    // ---- Innehållet ----
+
+    public Card Title(string text)
+    {
+        _rows.AddChild(Style.Heading(text));
+        return this;
+    }
+
+    public Card Line(string text, Color? color = null)
+    {
+        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, 13, color ?? Style.Faded), TextWidth));
+        return this;
+    }
+
+    /// <summary>Varor med antal på en rad. Det som inte finns i förrådet är rött.</summary>
+    public Card Cost(IEnumerable<GoodAmount> cost)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        foreach (var c in cost)
+        {
+            var item = new IconCount(Icons.Good(_hud.Data, c.Good), 26, c.Count.ToString());
+            if (_hud.InStorage(c.Good) < c.Count) item.Set(c.Count.ToString(), Style.Red);
+            row.AddChild(item);
+        }
+        if (row.GetChildCount() > 0) _rows.AddChild(row);
+        else row.QueueFree();
+        return this;
+    }
+
+    /// <summary>Ett recept: det som går åt, en pil och det som blir.</summary>
+    public Card Recipe(Recipe recipe)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        foreach (var a in recipe.In) row.AddChild(Amount(a));
+        if (recipe.In.Length > 0) row.AddChild(Style.Text("→"));
+        foreach (var a in recipe.Out) row.AddChild(Amount(a));
+        _rows.AddChild(row);
+        return this;
+    }
+
+    private IconCount Amount(GoodAmount a) => new(Icons.Good(_hud.Data, a.Good), 26, a.Count > 1 ? a.Count.ToString() : "");
+}

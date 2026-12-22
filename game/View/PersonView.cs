@@ -53,7 +53,8 @@ public partial class PersonView : Node2D
         _data = data;
         Name = $"person_{person.Id}";
         // Två på samma ruta ska inte stå i varandra. Samma person hamnar alltid på samma ställe.
-        _spread = new Vector2((person.Id * 37 % 5 - 2) * 6, (person.Id * 53 % 5 - 2) * 5);
+        _spread = new Vector2(person.Id % 5 - 2, (person.Id / 5 + person.Id * 2) % 5 - 2);
+        _spread *= new Vector2(7, 5);
         _offset = _spread;
         _doll = new Klippdocka("t_barare");
         _doll.SetPhase(person.Id * 0.377f);
@@ -122,6 +123,8 @@ public partial class PersonView : Node2D
     private Vector2 WantedOffset(GameState state)
     {
         bool hammering = IsHammering(Person);
+        // De som väntar på arbete ställer sig glest över rutan i stället för i en klunga.
+        if (Person.Job == PersonJob.Idle && !Person.IsMoving) return _spread * 3.2f;
         if (Person.Role != PersonRole.Soldier && !hammering) return _spread;
         int before = 0, count = 0;
         foreach (var p in state.People)
@@ -141,6 +144,7 @@ public partial class PersonView : Node2D
     {
         var state = State;
         var sim = SimPosition();
+        var before = _offset;
         if (state is not null) _offset = snap ? WantedOffset(state) : _offset.MoveToward(WantedOffset(state), 5);
         var move = snap ? Vector2.Zero : sim - _lastSim;
         _lastSim = sim;
@@ -160,6 +164,8 @@ public partial class PersonView : Node2D
         _doll.SetFlag(group is not null && group.Members.Count > 1 && group.Members[0] == Person.Id ? PlayerColors[Person.Owner % PlayerColors.Length] : null);
         _doll.SetMedal(Person.Medal);
 
+        // Att gå till sin plats på rutan är också att gå.
+        if (move.LengthSquared() <= 0.01f && !snap) move = _offset - before;
         bool walking = move.LengthSquared() > 0.01f || Person.StepProgress < Person.StepTotal;
         if (walking) _doll.Face(move);
         else FaceStanding(state, group);

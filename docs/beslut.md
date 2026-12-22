@@ -124,6 +124,20 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Varuikoner, symboler och gränssnittets material ligger i `game/art/goods/` och `game/art/ui/`, med måtten i `art/ui/MATERIAL.md`.
 - Kvar att rätta, sett vid granskningen: människorna är för stora mot husen, stigarna flyter ihop till jordytor kring en tät gård, och räfsbrigaden dominerar eftersom den bara kostar en bräda.
 
+## 2026-12-22: Gränssnittet (steg U1)
+
+- **Panelen** är 288 enheter bred längs hela vänsterkanten: minikartan, fyra flikar och innehållet. Den är gjord så att varje sida får plats utan rullist i 1280×720. Armélistan kan rulla när grupperna är många.
+- **Byggfliken** har fem rutor per rad och ett slags hus per rad, utan rubriker. Rosteriet och mjölkpallen står i hemmets rad, för de ger kaffe.
+- **Husens ikoner** är husens egna bilder, förminskade. Ett nytt hus utan bild visas som en blek ritning tills `<id>_<läger>.png` finns.
+- **Spärren i förrådsfliken** spärrar varan i alla hus som använder den, så att den blir kvar i förrådet. Byggplatser får den ändå. Kärnan kan inte spärra vad ett förråd tar emot.
+- **Sängar:** rött tal när folket är minst lika många som sängarna. Förklaringen står i rutan: alla får bo kvar, men ingen ny kan utbildas.
+- **Humöret** räknas i procent av vad var och en kan ha, så att gubben (120) inte drar snittet över 100.
+- **Knapparna för prioritet och riv** har sin plats men är avstängda tills kommandona finns (`game/Ui/Missing.cs`).
+- **Ett klick på ett valt recept** gör att huset turas om mellan alla, och ett klick på ett valt byte slutar handla.
+- **Papperslagret** ligger under gränssnittet i stället för över det. Panelens material har eget papper, och texten blir lättare att läsa.
+- **Escape** öppnar menyn när det inte finns något att avbryta. Spelet står still medan menyn är öppen.
+- **Ny symbol:** `sang`, för sovplatserna.
+
 ## 2026-10-08: Snabbare ekonomi och större startförråd (fas 3)
 
 - **Aron valde snabbare ekonomi (8 oktober)** efter att tusen matcher dator mot dator med specens tider tog runt två timmar och tre av fyra blev oavgjorda. Ändrat mot designdokumentet och Produktionskedjor:
