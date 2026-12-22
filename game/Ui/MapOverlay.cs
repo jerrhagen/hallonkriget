@@ -47,7 +47,7 @@ public sealed partial class MapOverlay : Node2D
                 // Rutan där det redan är en stig är inget fel: man drar över den.
                 DrawPlannedPaths();
                 DrawLooseDoors();
-                Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None));
+                Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None) || _hud.Waiting.Paths.Contains(hover));
                 break;
             case MapTools.Tool.Demolish:
                 if (_hud.Tools.CanRemovePath(hover)) Mark(hover, false);

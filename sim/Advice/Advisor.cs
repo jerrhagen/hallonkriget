@@ -101,6 +101,7 @@ public sealed class Advisor
     private readonly int[] _since = new int[WarningCount];   // ticket läget började, eller -1
     private readonly bool[] _said = new bool[WarningCount];  // varnat för det här läget redan
     private readonly int[] _subject = new int[WarningCount]; // byggnaden varningen gällde
+    private readonly int[] _spoken = new int[WarningCount], _spokenOf = new int[WarningCount]; // när varningen sades senast, och om vilket hus
     private readonly int[] _lineIndex = new int[WarningCount];
     private int _chatterIndex;
     private int _lastBubble;
@@ -167,7 +168,9 @@ public sealed class Advisor
             bool instant = kind is WarningKind.GaveUp;
             if (!instant && tick - _since[k] < Grace) continue;
             Active.Add(kind);
-            if (!_said[k] && fresh is null)
+            // Ett läge som kommer och går är inte nytt varje gång.
+            bool again = !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
+            if (!_said[k] && fresh is null && !again)
             {
                 _said[k] = true;
                 fresh = Say(s, kind, found[k].Count, found[k].Subject, found[k].Extra);
@@ -223,6 +226,7 @@ public sealed class Advisor
 
     private Remark Say(GameState s, WarningKind kind, int count, int subject, int extra)
     {
+        (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         var options = _lines.Warnings[(int)kind];
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", count.ToString());
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);

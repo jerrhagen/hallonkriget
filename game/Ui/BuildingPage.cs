@@ -478,7 +478,7 @@ public partial class BuildingPage : Page
 
     /// <summary>Varan behövs för det som ska göras och är slut här.</summary>
     private bool Lacks(Building b, int good) =>
-        b.InputCount(good) == 0 && !Hud.Waiting.IsBlocked(b, good) && b.CurrentRecipe < 0 &&
+        b.InputCount(good) == 0 && (b.Def.Table == 0 || b.InputTotal == 0) && !Hud.Waiting.IsBlocked(b, good) && b.CurrentRecipe < 0 &&
         (b.SelectedRecipe < 0 ? !b.Def.IsTrade : b.Def.Recipes[b.SelectedRecipe].In.Any(a => a.Good == good));
 
     // ---- Recepten och bytena ----
