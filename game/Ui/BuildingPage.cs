@@ -141,18 +141,27 @@ public partial class BuildingPage : Page
         });
     }
 
-    /// <summary>Staplarna: låg, vanlig eller hög. Ett klick höjer, och från hög börjar det om.</summary>
+    /// <summary>
+    /// Staplarna: låg, vanlig eller hög. De är bleka så länge huset har sin egen prioritet och fyllda när spelaren
+    /// har valt. Det första klicket ger hög, och sedan låg, vanlig och hög igen.
+    /// </summary>
     private IconButton PriorityButton(Building b)
     {
         var button = new IconButton(Icons.Symbol("prioritet_2"), 32) { IconSize = 24 };
-        button.OnPress(() => Hud.Submit(CommandType.SetPriority, b.Id, ((int)Hud.Waiting.PriorityOf(b) + 1) % 3));
-        Live(() => button.Path = Icons.Symbol($"prioritet_{(int)Hud.Waiting.PriorityOf(b) + 1}"));
+        button.OnPress(() => Hud.Submit(CommandType.SetPriority, b.Id,
+            Hud.Waiting.IsPriorityChosen(b) ? ((int)Hud.Waiting.PriorityOf(b) + 1) % 3 : (int)Priority.High));
+        Live(() =>
+        {
+            button.Path = Icons.Symbol($"prioritet_{(int)Hud.Waiting.PriorityOf(b) + 1}");
+            button.Dim = !Hud.Waiting.IsPriorityChosen(b);
+        });
         Hud.Card.Explain(button, c =>
         {
             var (title, line) = Hud.Waiting.PriorityOf(b) switch
             {
-                // Högt från början är inte lika högt som det spelaren väljer, och staplarna ser likadana ut.
-                Priority.High when b.Def.HighPriority => ("Hög prioritet", "Så är det från början här, men byggena går ändå före. Klicka runt till hög igen, så går huset före dem också."),
+                Priority.High when !Hud.Waiting.IsPriorityChosen(b) && b.Def.School is not null =>
+                    ("Hög från början", "Kaffet och verktyget till nästa elev bärs hit före allt annat. Resten kommer efter byggena. Klicka, så går det också före."),
+                Priority.High when !Hud.Waiting.IsPriorityChosen(b) => ("Hög från början", "Bärarna går hit före andra hus, men efter byggena. Klicka, så går huset före dem också."),
                 Priority.High => ("Hög prioritet", "Bärarna går hit först. Klicka för låg."),
                 Priority.Low => ("Låg prioritet", "Bärarna går hit när inget annat väntar. Klicka för vanlig."),
                 _ => ("Vanlig prioritet", "Bärarna går hit i tur och ordning. Klicka för hög."),

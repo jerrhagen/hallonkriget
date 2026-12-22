@@ -36,6 +36,64 @@ public class PriorityAndLockTests
     }
 
     [Fact]
+    public void TheHouseTellsWhoChoseThePriority()
+    {
+        var farm = Home();
+        var barn = farm.PlaceDone("logen", 14, 5);
+        Assert.False(barn.IsPriorityChosen);
+        farm.Command(CommandType.SetPriority, barn.Id, (int)Priority.High);
+        Assert.Equal(Priority.High, barn.Priority);
+        Assert.True(barn.IsPriorityChosen);
+    }
+
+    /// <summary>
+    /// Speltestet: med flera byggen låg kaffet och verktyget kvar i stugan i över tre minuter. Betalningen för
+    /// nästa i kön går före byggplatserna, men inte det som de andra ska ha.
+    /// </summary>
+    [Fact]
+    public void TheFirstInTheQueueIsPaidForBeforeTheSites()
+    {
+        var farm = Home();
+        KeepOneCarrier(farm);
+        farm.Put(farm.Home, "kaffe", 2);
+        var school = farm.PlaceDone("lillstugan", 14, 5);
+        farm.PlaceDone("boden", 24, 12);
+        farm.Place("sagboden", 18, 5);
+        farm.Place("kvarnen", 21, 5);
+        int trader = farm.Data.ProfessionIndex("handlare");
+        for (int i = 0; i < 3; i++) farm.Command(CommandType.Train, school.Id, trader);
+        var carried = new List<(int Good, int To)>();
+        int last = -1, atStart = -1;
+        farm.RunUntil(() =>
+        {
+            foreach (var d in farm.State.Deliveries)
+                if (d.Id > last) { last = d.Id; carried.Add((d.Good, d.To)); }
+            if (school.Training >= 0 && atStart < 0) atStart = carried.Count(c => c == (farm.G("kaffe"), school.Id));
+            return carried.Count >= 7;
+        }, 3000, "den första lärs upp och bygget går vidare");
+        int coffee = farm.G("kaffe"), tool = farm.G("verktyg");
+        // Kommandona gavs efter det att bäraren gick med sin första bräda.
+        Assert.Contains((coffee, school.Id), carried.Take(3));
+        Assert.Contains((tool, school.Id), carried.Take(3));
+        // Bara en betalning i taget går före, så att byggena får sitt emellan.
+        Assert.Equal(1, atStart);
+        Assert.Contains(carried, c => c.Good == farm.G("brador") && c.To != school.Id);
+    }
+
+    [Fact]
+    public void AQueueInAHouseSetLowDoesNotGoFirst()
+    {
+        var farm = Home();
+        KeepOneCarrier(farm);
+        var school = farm.PlaceDone("lillstugan", 14, 5);
+        farm.Command(CommandType.SetPriority, school.Id, (int)Priority.Low);
+        farm.Place("sagboden", 18, 5);
+        farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("barare"));
+        farm.RunUntil(() => farm.State.Buildings[^1].MaterialNeeded(farm.G("brador")) == 0, 6000, "brädorna till sågboden");
+        Assert.Equal(0, school.InputCount(farm.G("kaffe")));
+    }
+
+    [Fact]
     public void TheHouseWithHighPriorityGetsItsGoodsFirst()
     {
         var farm = Home();

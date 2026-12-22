@@ -136,6 +136,9 @@ public sealed class Waiting
         return priority;
     }
 
+    /// <summary>Har spelaren valt prioriteten, eller är det husets egen?</summary>
+    public bool IsPriorityChosen(Building b) => b.IsPriorityChosen || Of(CommandType.SetPriority).Any(g => g.A == b.Id);
+
     public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
 
     /// <summary>Lillstugans kö med det som är beställt och borttaget.</summary>
