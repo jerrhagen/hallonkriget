@@ -10,6 +10,7 @@
   <!-- Spelet läser simuleringskärnan; kärnan vet ingenting om spelet. -->
   <ItemGroup>
     <ProjectReference Include="..\sim\Hallonkriget.Sim.csproj" />
+    <ProjectReference Include="..\net\Hallonkriget.Net.csproj" />
   </ItemGroup>
 
 </Project>

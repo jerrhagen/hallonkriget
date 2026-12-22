@@ -15,7 +15,7 @@ namespace Hallonkriget.Game.Net;
 /// kommando i kön, och kommandona körs i nästa tick. I enspelarläge är "nätverket" bara den här
 /// kön. Allt som körs spelas in i en repris, som också är sparfilen.
 /// </summary>
-public sealed class LocalMatch
+public sealed class LocalMatch : IMatch
 {
     public const double TickSeconds = 1.0 / GameState.TicksPerSecond;
 
@@ -26,6 +26,8 @@ public sealed class LocalMatch
     public GameData Data { get; }
     public SimReplay Replay { get; private set; }
     public byte LocalPlayer { get; }
+    public bool IsNetwork => false;
+    public string? Notice => null;
 
     /// <summary>0 är paus, 1 normal och 2 dubbel hastighet.</summary>
     public int Speed { get; set; } = 1;
