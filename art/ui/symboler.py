@@ -333,10 +333,32 @@ def sang(c: Ikon) -> None:
     c.form("M108,44 Q115,38 121,44 L122,114 L109,114 Z", TRA, 3.8, skugga=(-3, 0))
 
 
+def medalj(c: Ikon) -> None:
+    # Korken på ett snöre: den som har klarat tre sammanstötningar.
+    c.streck("M30,4 C36,30 50,46 64,60 C78,46 92,30 98,4", 8.5, spets=False)
+    c.streck("M30,4 C36,30 50,46 64,60 C78,46 92,30 98,4", 4.4, ROD, spets=False)
+    c.form("M42,58 Q64,50 86,58 L92,112 Q64,124 36,112 Z", "#cf9f63", skugga=(-10, -6))
+    c.form(oval(64, 59, 22, 7), "#e2bd86", 2.8, skugga=None)
+    for x, y in ((52, 78), (66, 90), (54, 100), (76, 74), (80, 102)):
+        c.prick(x, y, 2.8, "#7a5230")
+
+
+def tidning(c: Ikon) -> None:
+    # Bygdens tidning, vikt på mitten.
+    c.form("M12,22 L108,14 L118,104 L22,116 Z", mork("papper", .18), 3.4, skugga=None)
+    c.form("M8,16 L104,10 L111,98 L16,108 Z", "papper", skugga=(-5, -6))
+    c.fargfalt("M17,24 L96,18 L97,32 L18,38 Z", "#3a302a")
+    c.fargfalt("M20,48 L55,45 L58,76 L23,79 Z", "granit")
+    c.streck("M20,48 L55,45 L58,76 L23,79 Z", 2.0, slut=True)
+    for i, y in enumerate((46, 56, 66, 76)):
+        c.streck([(65, y - 1), (100 if i < 3 else 88, y - 4)], 2.6, "#6a5a4a")
+    c.streck([(24, 90), (102, 84)], 2.6, "#6a5a4a")
+
+
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang]
+    dela, sla_ihop, mata, varning, sang, medalj, tidning]
 
 ZOOMS = (1,)
 

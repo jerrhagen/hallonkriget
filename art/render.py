@@ -50,6 +50,8 @@ ASSETS = [
     ("goods", "goods.bars"),
     ("ui", "ui.symboler"),
     ("ui", "ui.material"),
+    ("ui", "ui.slutscen"),
+    ("ui", "ui.skylt"),
 ]
 
 # Rutor läggs dessutom ihop till en atlas per terräng, för Godots TileSet.

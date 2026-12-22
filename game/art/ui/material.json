@@ -269,6 +269,24 @@
       10
     ]
   },
+  "falt": {
+    "size": [
+      48,
+      48
+    ],
+    "texture_margins": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "content_margins": [
+      9,
+      4,
+      9,
+      5
+    ]
+  },
   "avdelare": {
     "size": [
       80,
