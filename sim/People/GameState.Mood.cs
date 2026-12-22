@@ -144,6 +144,7 @@ public sealed partial class GameState
         if (p.Role == PersonRole.Soldier) SoldierGivesUp(p);
         if (_leaving.Contains(p.Id)) return;
         LeaveBuilding(p);
+        LeaveTrip(p);
         // Leveransen släpps, men varan följer med hem och läggs i stugan (beslut 2026-10-08).
         if (p.Job is PersonJob.ToPickup or PersonJob.ToDropoff && FindDelivery(p.Target) is { } d) CancelDelivery(d, p);
         MakeIdle(p);

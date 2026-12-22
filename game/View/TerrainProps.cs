@@ -9,9 +9,6 @@ namespace Hallonkriget.Game.View;
 /// <summary>En bild som ligger platt på marken. Layer 0 är skuggor och pölar, 1 resten.</summary>
 public readonly record struct GroundItem(TerrainSprite Sprite, Vector2 Position, float Scale, int Layer);
 
-/// <summary>Granens steg. Bilderna heter gran_planta, gran_ung, gran_full och gran_stubbe.</summary>
-public enum TreeStage { None, Seedling, Young, Grown, Stump }
-
 /// <summary>Åkerrutans steg. Bilderna heter aker_plojd, aker_sadd, aker_vaxande, aker_sad, aker_potatis och aker_stubb.</summary>
 public enum FieldStage { Plowed, Sown, Growing, RipeGrain, GrowingPotato, RipePotato, Stubble }
 
@@ -33,23 +30,26 @@ public sealed class TerrainProps
         _field = field;
     }
 
-    // ---- Steg som O2 kopplar till simuleringen ----
+    // ---- Steg ur simuleringen ----
 
     /// <summary>
-    /// Vilket steg ett av rutans fyra träd är i. Tills simuleringen låter träden växa räknas det ur
-    /// TakenAt: de fällda är stubbar, resten fullvuxna.
+    /// Vilket steg ett av rutans fyra träd är i (Hallonkriget.Sim.Map.TreeStage). Bilderna heter
+    /// gran_planta, gran_ung, gran_full och gran_stubbe.
     /// </summary>
-    private TreeStage TreeAt(TilePoint p, int slot) => slot < _map.TakenAt(p) ? TreeStage.Stump : TreeStage.Grown;
+    private TreeStage TreeAt(TilePoint p, int slot) => _map.TreeAt(p, slot);
 
-    /// <summary>
-    /// Vilket steg en åkerruta är i. Tills simuleringen har steg får varje rad i åkern ett eget, så att
-    /// alla bilder syns.
-    /// </summary>
+    /// <summary>Vilket steg en åkerruta är i: vad som är sått och hur långt det har kommit.</summary>
     private FieldStage FieldAt(TilePoint p)
     {
-        int x = p.X;
-        while (x > 0 && _map.TerrainAt(new TilePoint(x - 1, p.Y)) == Terrain.Field) x--;
-        return (FieldStage)(int)(new TileRandom(x, p.Y, 77).Next() * 7);
+        bool potato = _map.CropKindAt(p) == 1;
+        return _map.CropAt(p) switch
+        {
+            CropStage.Sown => FieldStage.Sown,
+            CropStage.Growing => potato ? FieldStage.GrowingPotato : FieldStage.Growing,
+            CropStage.Ripe => potato ? FieldStage.RipePotato : FieldStage.RipeGrain,
+            CropStage.Stubble => FieldStage.Stubble,
+            _ => FieldStage.Plowed,
+        };
     }
 
     // ---- Det som ligger på marken ----
@@ -91,7 +91,7 @@ public sealed class TerrainProps
                 {
                     var (foot, scale) = TreeSpot(p, i);
                     var stage = TreeAt(p, i);
-                    if (stage is TreeStage.None or TreeStage.Stump) continue;
+                    if (stage == TreeStage.Stump) continue;
                     items.Add(new GroundItem(TerrainArt.Get(stage == TreeStage.Grown ? "skugga_0" : "skugga_1"), foot + new Vector2(16, 2) * scale, scale * 0.95f, 0));
                 }
                 Scatter(p, ref r, items, "ris", 1 + (int)(r.Next() * 2), 0.8f, 1.15f);

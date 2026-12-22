@@ -2,6 +2,38 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Steg G3b, husen för odling och djur
+
+- Varje hus har en stor sak som skiljer det från de andra: fågelskrämman och skylarna (åkern), hässjan (ängen), vingarna (kvarnen), bakugnen med skorsten (bagarstugan), jättetunnan (bryggstugan), baljan och risgården (gåshagen), lerpölen (grisstian), silon (ladugården), vindskyddet och gärdsgården (fårhagen), ekan som är tak (fiskeboden) och bärkorgarna (bärplockarstugan).
+- Kvarnen är en stubbkvarn. Vingarna är ritade i husbilden och står stilla.
+- Hagarnas öppna grind sitter i dörrutans kolumn. Djuren ritas av spelet; hagarna är tomma.
+- Fiskeboden har ingen brygga, eftersom sjön kan ligga åt vilket håll som helst.
+- Delarna som bara de här husen använder ligger i `art/husdelar_g3b.py`.
+
+## 2026-12-22: Husen för mat, hantverk och lägrens egna hus (G3c)
+
+Vad man känner igen varje hus på:
+
+- **Köket:** öppen lucka med järnspis, en hög pannkakor på disken och syltkok i kopparkittel på gården.
+- **Slakteriet:** högt rökhus med rökhuv bredvid boden, och korv på tork.
+- **Skrotboden:** plåtskjul fullt av rost. Torpet har en cykel på taket, Storgården sorterar rören.
+- **Smedjan:** bred stenskorsten, glöd i ässjan och ett stort städ. Grästak på Torpet, plåt på Storgården.
+- **Stickstugan:** en mösstork, en kvistad gran med en mössa på varje kvist.
+- **Garveriet:** högt och smalt med hudar i det öppna torkloftet och på spännramar.
+- **Uppfinnarverkstan:** tak av gamla fönster, där katapultens arm sticker upp ur en öppen ruta.
+- **Rosteriet:** en kaffepanna till skorstenshatt och en kulrost över elden.
+- **Maskinhallen:** välvt plåttak, det enda på gårdarna, med traktorn i porten.
+- **Mjölkpallen:** bara pallen och kannorna, inget tak, så att den inte blir en vedbod till.
+
+Glöd i ässjan och under grytorna är målad som liggande kol. Lågor och rök är inte ritade, så spelet kan lägga dem ovanpå.
+## 2026-12-22: G3a, husen i gruppen hem, trä och sten
+
+- Varje hus har en stor sak som skiljer det från de andra: boden står på stenar och har loft med hissbom, Lillstugan har vällingklocka på nocken, lanthandeln markis och skyltfönster, sågboden en sågklinga, skogshuggarkojan är nästan bara tak, stenröjarboden har en stenbock med ett block i kedja, brunnen en vipp, vedtraven är ett runt torn.
+- Kafferepet är inget hus: ett dukat långbord under ett träd, äppelträd på Torpet och lind på Storgården. Trädet finns redan i stommen.
+- Bensinpumpen står bara vid Storgårdens lanthandel, eftersom bara de köper bensin. Torpets har en cykel.
+- Vedkastaren och hunden ritas av spelet. Mått från bildens underkant, i pixlar vid 128 px per ruta: vedkastaren står i (64, 110) på vedtraven, hundens plats är runt (80, 32) vid hundkojan.
+- Småsaker som bara de här husen använder ligger i `art/husdelar_g3a.py`. Kitet är oförändrat.
+
 ## 2026-12-22: Omtaget
 
 Aron gick igenom läget den 22 december och gav mandat att frångå tidigare beslut där det behövs. Målet är tre saker: spelmekaniken ska vara så lik Knights and Merchants att den som har spelat det känner igen sig direkt (utan att vara en kopia), gränssnittet ska vara bra och enkelt, och gården ska kännas som en svensk bilderboksgård där man bygger ut med uthus och småhus. Där det här avsnittet säger emot designdokumentet, Produktionskedjor eller äldre beslut gäller det här.
@@ -62,6 +94,16 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 **Ordningen** står i implementationsplanen under Omtaget: mekanik och balans, gränssnitt, grafik, datorspelare med kartor och kampanj, multiplayer, ljud och export. Kontrollfrågan för fas 3 besvaras i steg O3.
 
 **Arbetssättet.** Claude kör självständigt: en session styr och startar andra sessioner för avgränsade steg, högst en som skriver per mapp åt gången. Varje steg är en gren och en pull request. Den styrande sessionen slår ihop till `main` när testerna är gröna, datormatcherna ser rimliga ut och skärmbilderna är granskade. Aron godkände detta den 22 december.
+
+## 2026-12-22: Synligt arbete (O2)
+
+- Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamlaren och bonden går ut till en ruta, arbetar där och bär hem varan (`sim/People/GameState.Outdoor.cs`). Huset står med receptet som pågående tills arbetaren är hemma, och äter gör hen mellan två turer.
+- Receptets sekunder är hela turen. Arbetet på rutan kortas med gångtiden fram och tillbaka, men är aldrig kortare än 3 sekunder, så en samlare nära sin terräng gör lika mycket som förr och en som har långt att gå gör mindre.
+- En skogsruta har fyra granar, var och en planta, ungträd, fullvuxen eller stubbe. Bara fullvuxna fälls. En gran växer ett steg per 150 sekunder, och varje ruta har sin egen tur inom perioden. Skogen på en karta börjar med blandade åldrar, mest fullvuxna.
+- Bonden sår en ruta i taget och skördar de mogna först. Grödan växer ett steg per 30 sekunder (sådd, växande, mogen), och en skördad ruta är stubb tills den sås igen. Bonden gör två turer per skörd, så varje tur är halva receptets tid.
+- Fiskaren står på närmaste strandkant inom 3 rutor. Två samlare går aldrig till samma ruta.
+- Reglerna står under `outdoor` i `data/buildings.json`.
+- 200 matcher dator mot dator efter ändringen: Torpet 52 %, Storgården 48 %, snitt 67 minuter, 90 % inom 45–75. Samma som före.
 
 ## 2026-12-22: Första omgången i omtaget sammanslagen
 

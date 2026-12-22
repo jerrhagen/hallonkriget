@@ -372,51 +372,19 @@ public sealed partial class GameState
     private void UpdateProduction()
     {
         bool sunday = GameClock.IsSunday(TickCount);
+        Map.Grow(TickCount, Data.Outdoor.TreeGrowTicks, Data.Outdoor.CropGrowTicks);
         UpdateSchools();
         foreach (var b in _buildings)
         {
             if (b.IsTaken) continue;
             int bonus = b.HasWorker && FindPerson(b.WorkerId) is { WorkBonusTicks: > 0 } ? Data.BonusPercent(FoodBonus.Work) : 0;
-            var done = b.UpdateProduction(TickCount, _gather ??= TryGather, closed: sunday, workBonus: bonus);
+            var done = b.UpdateProduction(TickCount, NoGather, closed: sunday, workBonus: bonus);
             if (done is null) continue;
             foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count;
         }
     }
-    private Func<Building, GatherDef, bool>? _gather;
-
-    /// <summary>
-    /// En samlare börjar en omgång: närmaste ruta med terrängen inom räckhåll, räknat från dörren.
-    /// Det som tar slut (sten, träd, skrot) räknas av, och en tom ruta blir glänta. Skogshuggaren
-    /// planterar en gran per PlantEvery fällda: på en glesnad ruta i skogen, annars på en glänta intill.
-    /// </summary>
-    private bool TryGather(Building b, GatherDef g)
-    {
-        var tile = NearestTile(b.Entrance, g.Radius, p => Map.TerrainAt(p) == g.Terrain);
-        if (tile is not { } t) return false;
-        if (g.PerTile == 0) return true;
-
-        if (Map.TakenAt(t) + 1 >= g.PerTile) Map.SetTerrain(t, Terrain.Clearing);
-        else Map.SetTaken(t, Map.TakenAt(t) + 1);
-
-        b.Gathered++;
-        if (g.PlantEvery > 0 && b.Gathered % g.PlantEvery == 0) Plant(b, g);
-        return true;
-    }
-
-    private void Plant(Building b, GatherDef g)
-    {
-        var thinned = NearestTile(b.Entrance, g.Radius, p => Map.TerrainAt(p) == g.Terrain && Map.TakenAt(p) > 0);
-        if (thinned is { } t)
-        {
-            Map.SetTaken(t, Map.TakenAt(t) - 1);
-            return;
-        }
-        // En ny gran på en glänta intill skogen, eller intill platsen där den sista fälldes.
-        var clearing = NearestTile(b.Entrance, g.Radius, p => CanPlantOn(b.Owner, p) && NextToTerrainOrClearedForest(p, g.Terrain));
-        if (clearing is not { } c) return;
-        Map.SetTerrain(c, g.Terrain);
-        Map.SetTaken(c, g.PerTile - 1);
-    }
+    // Samlarna går själva ut på kartan (sim/People/GameState.Outdoor.cs), så husen samlar inget.
+    private static readonly Func<Building, GatherDef, bool> NoGather = (_, _) => false;
 
     private bool CanPlantOn(byte owner, TilePoint p)
     {
