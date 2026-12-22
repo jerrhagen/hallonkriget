@@ -83,6 +83,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         return e.GetString() switch
         {
             "mirror" => MapSymmetry.Mirror,
+            "mirror_both" => MapSymmetry.MirrorBoth,
             "half_turn" => MapSymmetry.HalfTurn,
             "quarter_turn" => MapSymmetry.QuarterTurn,
             var other => throw new GameDataException($"{id}: okänd symmetri {other}"),
