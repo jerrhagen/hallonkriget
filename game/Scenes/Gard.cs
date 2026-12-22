@@ -21,8 +21,8 @@ namespace Hallonkriget.Game;
 /// hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
-/// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --spola=minuter
-/// spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --dator låter datorn
+/// spela båda gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --slut=vinst|forlust visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
@@ -54,7 +54,7 @@ public partial class Gard : Node2D
     {
         if (Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
         var data = Loaded?.Data ?? GameFiles.LoadData();
-        _match = Loaded ?? (Choice ?? FromArgs()).Start(data);
+        _match = Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
         if (Args.TryGetValue("byggordning", out var order))
             _match.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
         _advisor.Attach(_match);

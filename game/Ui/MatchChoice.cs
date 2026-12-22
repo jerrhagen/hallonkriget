@@ -17,6 +17,28 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 {
     public LocalMatch Start(GameData data) => new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty);
 
+    /// <summary>
+    /// Datorn spelar båda gårdarna, för skärmbilder och för att titta på. En sparfil utan ett enda tick är en
+    /// match som just ska börja, så uppsättningen går samma väg som en laddad match.
+    /// </summary>
+    public LocalMatch StartWithComputer(GameData data)
+    {
+        var map = GameFiles.LoadMap(Map);
+        var other = Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        var players = new List<PlayerSetup> { new(Faction, true, map.Starts[0], Difficulty) };
+        if (map.Starts.Length > 1) players.Add(new PlayerSetup(other, true, map.Starts[1], Difficulty));
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(file, new SimReplay(Seed, map, players, data.Fingerprint).ToBytes());
+            return LocalMatch.Load(file, data);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     /// <summary>Samma karta, läger och svårighetsgrad som i en match, med ett nytt frö.</summary>
     public static MatchChoice Again(SimReplay replay) => new(replay.Map.Id, replay.Players[0].Faction,
         replay.Players.Count > 1 ? replay.Players[1].Difficulty : Difficulty.Normal, RandomSeed());

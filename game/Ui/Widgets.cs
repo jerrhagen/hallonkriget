@@ -187,6 +187,14 @@ public static class ControlExtensions
         return button;
     }
 
+    /// <summary>Luft till höger i en lista som kan rulla: rullisten ligger annars ovanpå raderna.</summary>
+    public static MarginContainer BesideScrollbar(this Control list)
+    {
+        var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Pass }.Fill();
+        margin.AddThemeConstantOverride("margin_right", 17);
+        return margin.With(list);
+    }
+
     public static T Fill<T>(this T control) where T : Control
     {
         control.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

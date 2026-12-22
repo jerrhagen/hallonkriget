@@ -135,7 +135,9 @@ public partial class Narrator : PanelContainer
         var foe = _hud.State.People.FirstOrDefault(p => p.Id == front.Foe) ?? _hud.State.People
             .Where(p => p.Owner != _hud.Me && p.Unit >= 0 && !p.Inside)
             .MinBy(p => Math.Max(Math.Abs(p.Tile.X - front.Tile.X), Math.Abs(p.Tile.Y - front.Tile.Y)));
-        string Unit(Person? p) => p is { Unit: >= 0 } ? NarratorLines.Small(_hud.Data.Units[p.Unit].Name) : "";
+        // Gubbarna har namn.
+        string Unit(Person? p) => p is not { Unit: >= 0 } ? "" : !_hud.Data.Units[p.Unit].Hero ? NarratorLines.Small(_hud.Data.Units[p.Unit].Name)
+            : _hud.State.Players[p.Owner].Faction == Faction.Torpet ? "Algot" : "Holger";
         string clock = Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
         string key = Unit(foe) == "" ? "sammanstotning_okand" : front.Unit < 0 ? "overfall" : "sammanstotning";
         Tell(key, front.Tile, ("tid", clock), ("plats", NarratorLines.PlaceOf(_hud.State, front.Tile, _hud.Me)),
@@ -161,6 +163,12 @@ public partial class Narrator : PanelContainer
 
     public override void _Process(double delta)
     {
+        // Loggen ligger på samma ställe och har redan raden.
+        if (_hud.NewsOpen && _waiting.All(n => n.At is not null))
+        {
+            _waiting.Clear();
+            _left = 0;
+        }
         _left -= delta;
         if (_left > 0) return;
         Visible = _waiting.Count > 0;
@@ -171,15 +179,26 @@ public partial class Narrator : PanelContainer
         _left = Seconds;
     }
 
-    /// <summary>En lång rad bryts, så att den inte går ut över kartans kanter.</summary>
+    /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>
     private void Fit()
     {
-        float room = Mathf.Min(640, GetViewportRect().Size.X - Hud.PanelWidth - 60);
-        float width = GetThemeDefaultFont().GetStringSize(_text.Text, HorizontalAlignment.Left, -1, 16).X + 2;
-        _text.AutowrapMode = width > room ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-        _text.CustomMinimumSize = new Vector2(Mathf.Min(width, room), 0);
-        _text.Size = _text.CustomMinimumSize;
+        var font = GetThemeDefaultFont();
+        float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, 16).X;
+        float room = Mathf.Min(620, GetViewportRect().Size.X - Hud.PanelWidth - 60), whole = Measure(_text.Text);
+        if (whole > room)
+        {
+            float line = whole / Mathf.Ceil(whole / room) * 1.06f;
+            string done = "", now = "";
+            foreach (var word in _text.Text.Split(' '))
+            {
+                if (now != "" && Measure($"{now} {word}") > Mathf.Min(line, room)) (done, now) = (done + now + "\n", word);
+                else now = now == "" ? word : $"{now} {word}";
+            }
+            _text.Text = done + now;
+        }
+        // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
         Size = Vector2.Zero;
+        OffsetLeft = OffsetRight = Hud.PanelWidth / 2;
     }
 
     public override void _GuiInput(InputEvent e)
@@ -216,7 +235,7 @@ public partial class NewsPanel : PanelContainer
     {
         _list.AddThemeConstantOverride("separation", 0);
         _scroll.GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
-        AddChild(_scroll.With(_list));
+        AddChild(_scroll.With(_list.BesideScrollbar()));
     }
 
     public void Toggle()
@@ -249,7 +268,7 @@ public partial class NewsPanel : PanelContainer
     private Button Row(NewsItem item)
     {
         const int size = 14;
-        const float left = 92, textWidth = Width - 14 - left - 14;
+        const float left = 92, textWidth = Width - 17 - left - 12;
         var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None };
         var time = Style.Text(Catalog.ShortClock(item.Tick), 13, Style.Faded);
         time.Position = new Vector2(6, 5);

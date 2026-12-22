@@ -45,18 +45,26 @@ public partial class ArmyPage : Page
         if (!Hud.MyGroups.Any()) list.AddChild(Style.Wrapped(Style.Small("Inga soldater. Rekryter får utrustning i logen."), Hud.InnerWidth - 20));
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         scroll.GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
-        scroll.AddChild(list);
+        scroll.AddChild(list.BesideScrollbar());
         AddChild(scroll);
 
+        // Med en vald grupp står fällan sist bland kommandona, så att listan får plats.
+        if (chosen.Count > 0) return;
         AddChild(Style.Divider());
-        var trap = IconButton.WithPicture(new TrapIcon(), Cell, Style.BigButton);
+        var trap = TrapButton();
         trap.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        AddChild(trap);
+    }
+
+    private IconButton TrapButton()
+    {
+        var trap = IconButton.WithPicture(new TrapIcon(), Cell, Style.BigButton);
         trap.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Trap));
         Live(() => trap.SetChosen(Hud.Tools.Current == MapTools.Tool.Trap));
         Hud.Card.Explain(trap, c => c.Title("Råttfälla")
             .Line("Läggs ut på en ruta och gillras av en hantlangare. Fienden ser den inte.")
             .Line($"{Hud.State.Traps.Count(t => t.Owner == Hud.Me)} av högst {GameState.MaxTraps}."));
-        AddChild(trap);
+        return trap;
     }
 
     private IEnumerable<Person> Members(Group g) => Hud.State.People.Where(p => p.Group == g.Id);
@@ -157,13 +165,11 @@ public partial class ArmyPage : Page
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", 0);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        AddChild(head.With(words.With(name, status)));
-
         var mood = new Meter("gron");
-        var moodRow = Row(6);
-        moodRow.MouseFilter = MouseFilterEnum.Stop;
+        var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop };
         Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. Den som når noll går hem."));
-        AddChild(moodRow.With(mood));
+        words.With(name, status, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
+        AddChild(head.With(words));
 
         // Antalet och det gruppen har med sig, i en rad.
         var facts = Row(12);
@@ -252,6 +258,7 @@ public partial class ArmyPage : Page
         {
             foreach (var (into, from) in Merges(chosen)) Hud.Submit(CommandType.MergeGroups, into.Id, from.Id);
         });
+        grid.AddChild(TrapButton());
         Live(() =>
         {
             attack.SetChosen(Hud.Tools.Current == MapTools.Tool.Attack);

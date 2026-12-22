@@ -83,6 +83,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Menyn eller slutscenen ligger över spelet: tangenterna gäller inte kartan.</summary>
     public bool Blocked => _menu.Visible || _end is not null;
 
+    public bool NewsOpen => _news.Visible;
+
     public Hud()
     {
         Layer = 5;

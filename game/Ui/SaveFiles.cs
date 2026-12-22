@@ -36,6 +36,8 @@ public static class SaveFiles
         var list = new List<SaveFile>();
         foreach (var path in Directory.GetFiles(GameFiles.SaveDir, "*.hkr"))
         {
+            // Nätspelet lägger matcher som gått isär här, för felsökning. De är inga sparade spel.
+            if (Path.GetFileName(path).StartsWith("avvikelse_")) continue;
             try
             {
                 var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
