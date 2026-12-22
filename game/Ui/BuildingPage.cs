@@ -12,7 +12,8 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Ett valt hus: namnet, arbetaren och vad som görs just nu överst, sedan det som är eget för huset
-/// (recept, byten, utbildning, utrustning) och sist lagren med spärrar.
+/// (recept, byten, utbildning, utrustning) och sist lagren med spärrar. Vid mätaren sitter prioriteten och
+/// rivknappen, som frågar en gång innan den river.
 /// </summary>
 public partial class BuildingPage : Page
 {
@@ -24,9 +25,17 @@ public partial class BuildingPage : Page
     /// <summary>Fler varor än så här visas som ett rutnät utan namn.</summary>
     private const int MostLines = 4;
 
+    /// <summary>Huset som rivs vid nästa klick på rivknappen, eller -1.</summary>
+    private int _asked = -1;
+
+    /// <summary>Klicken i ett förråd gäller det som lämnas ut, inte det som tas emot.</summary>
+    private bool _locksOut;
+
     public BuildingPage(Hud hud) : base(hud)
     {
     }
+
+    public void AskToDemolish() => _asked = Hud.SelectedBuilding;
 
     private Building Selected => Hud.State.Buildings[Hud.SelectedBuilding];
     private GameData Data => Hud.Data;
@@ -34,7 +43,7 @@ public partial class BuildingPage : Page
     protected override string Shape()
     {
         var b = Selected;
-        string stock = b.Def.IsStorage ? string.Join(",", Stored(b)) : "";
+        string stock = b.Def.IsStorage || b.Stage == BuildingStage.Demolishing ? string.Join(",", Stored(b)) : "";
         return $"{b.Id}/{b.Stage}/{b.IsTaken}/{b.WorkerId >= 0}/{stock}";
     }
 
@@ -52,6 +61,10 @@ public partial class BuildingPage : Page
         if (b.Stage == BuildingStage.Construction)
         {
             AddMaterials(b);
+        }
+        else if (b.Stage == BuildingStage.Demolishing)
+        {
+            AddLeft(b);
         }
         else if (b.Def.IsStorage)
         {
@@ -107,7 +120,12 @@ public partial class BuildingPage : Page
             var row = Row(3);
             row.With(Row(0).Fill().With(meter), new Control { CustomMinimumSize = new Vector2(4, 0) });
             if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
-            if (b.Def.Buildable) row.With(Missing.Priority(Hud, 32, 24), Missing.Demolish(Hud, 32, 24));
+            if (b.Stage != BuildingStage.Demolishing)
+            {
+                // Ett hus som inget bärs till har ingen nytta av prioriteten.
+                if (b.Stage == BuildingStage.Construction || (!b.Def.IsStorage && Catalog.Inputs(Data, b, Hud.Faction).Count > 0)) row.AddChild(PriorityButton(b));
+                if (b.Def.Buildable) row.AddChild(DemolishButton(b));
+            }
             AddChild(row);
         }
         Live(() =>
@@ -120,6 +138,50 @@ public partial class BuildingPage : Page
             meter.SetColor(kind);
             meter.Value = percent;
         });
+    }
+
+    /// <summary>Staplarna: låg, vanlig eller hög. Ett klick höjer, och från hög börjar det om.</summary>
+    private IconButton PriorityButton(Building b)
+    {
+        var button = new IconButton(Icons.Symbol("prioritet_2"), 32) { IconSize = 24 };
+        button.OnPress(() => Hud.Submit(CommandType.SetPriority, b.Id, ((int)Hud.Waiting.PriorityOf(b) + 1) % 3));
+        Live(() => button.Path = Icons.Symbol($"prioritet_{(int)Hud.Waiting.PriorityOf(b) + 1}"));
+        Hud.Card.Explain(button, c =>
+        {
+            var (title, line) = Hud.Waiting.PriorityOf(b) switch
+            {
+                Priority.High => ("Hög prioritet", "Bärarna går hit först. Klicka för låg."),
+                Priority.Low => ("Låg prioritet", "Bärarna går hit när inget annat väntar. Klicka för vanlig."),
+                _ => ("Vanlig prioritet", "Bärarna går hit i tur och ordning. Klicka för hög."),
+            };
+            c.Title(title).Line(line);
+        });
+        return button;
+    }
+
+    /// <summary>Första klicket frågar och det andra river. Frågan glöms när musen lämnar knappen.</summary>
+    private IconButton DemolishButton(Building b)
+    {
+        var button = new IconButton(Icons.Symbol("riv"), 32) { IconSize = 24 };
+        button.OnPress(() =>
+        {
+            if (_asked == b.Id) Hud.Submit(CommandType.Demolish, b.Id);
+            _asked = _asked == b.Id ? -1 : b.Id;
+            Hud.RefreshSoon();
+        });
+        button.MouseExited += () => _asked = -1;
+        Live(() =>
+        {
+            button.SetChosen(_asked == b.Id);
+            button.Disabled = Hud.Waiting.IsDemolishing(b) || !Hud.State.CanDemolish(Hud.Me, b);
+        });
+        Hud.Card.Explain(button, c =>
+        {
+            if (_asked == b.Id) c.Title($"Riv {b.Def.Name.ToLowerInvariant()}?").Line("Klicka en gång till.", Style.Red);
+            else c.Title("Riv").Line(b.Stage == BuildingStage.Construction || b.Def.IsWall ? "Försvinner genast. Materialet kommer inte tillbaka."
+                : "Tar en halv minut. Bärarna hinner hämta en del av det som ligger här. Materialet kommer inte tillbaka.");
+        });
+        return button;
     }
 
     /// <summary>De längsta namnen får lite mindre text i stället för att huggas av.</summary>
@@ -153,6 +215,8 @@ public partial class BuildingPage : Page
         if (b.Owner != Hud.Me) return ("Grannens", Style.Faded);
         if (b.IsTaken) return ("Taget av grannen", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
+        if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
+        if (Hud.Waiting.IsDemolishing(b)) return ("Rivs", Style.Red);
         if (b.Stage == BuildingStage.Construction)
         {
             if (b.WorkDone < b.WorkAllowed) return ("Byggs", Style.Faded);
@@ -228,6 +292,7 @@ public partial class BuildingPage : Page
     {
         double Of(double part, double whole) => whole <= 0 ? 0 : Math.Clamp(part * 100 / whole, 0, 100);
         if (b.Stage == BuildingStage.Construction) return (Of(b.WorkDone, b.Def.BuildTicks), "gul");
+        if (b.Stage == BuildingStage.Demolishing) return (Of(b.WorkDone, b.Def.BuildTicks), "rod");
         if (b.Stage != BuildingStage.Done) return (-1, "gul");
         if (b.Def.IsStorage) return (Of(b.StoredTotal, b.Def.Storage), "gul");
         if (b.Def.Table > 0) return (Of(b.InputTotal, b.Def.Table), "gul");
@@ -264,7 +329,8 @@ public partial class BuildingPage : Page
         AddChild(list);
     }
 
-    private void AddStorage(Building b)
+    /// <summary>Det som ligger kvar i ett hus som rivs.</summary>
+    private void AddLeft(Building b)
     {
         var grid = Grid(4);
         foreach (int good in Stored(b))
@@ -272,6 +338,63 @@ public partial class BuildingPage : Page
             var cell = new GoodCell(Icons.Good(Data, good), pressable: false);
             Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name));
             Live(() => cell.Set(b.OutputCount(good)));
+            grid.AddChild(cell);
+        }
+        AddChild(grid);
+    }
+
+    /// <summary>
+    /// Förrådets varor med två spärrar var: det som inte tas emot och det som inte lämnas ut. De två knapparna
+    /// överst väljer vilken av dem ett klick på en vara gäller.
+    /// </summary>
+    private void AddStorage(Building b)
+    {
+        var row = Row(3);
+        IconButton Side(bool outward, string symbol, string title, string line)
+        {
+            var side = new IconButton(Icons.Symbol(symbol), 36, Style.BigButton) { IconSize = 28 };
+            side.OnPress(() =>
+            {
+                _locksOut = outward;
+                Hud.RefreshSoon();
+            });
+            Live(() => side.SetChosen(_locksOut == outward));
+            Hud.Card.Explain(side, c => c.Title(title).Line(line));
+            row.AddChild(side);
+            return side;
+        }
+        Side(false, "ej_in", "Ta inte emot", "Klicka sedan på varorna som inte ska bäras hit.");
+        Side(true, "ej_ut", "Lämna inte ut", "Klicka sedan på varorna som ska ligga kvar här.");
+        var what = Style.Small("");
+        (what.SizeFlagsVertical, what.ClipText) = (SizeFlags.ShrinkCenter, true);
+        what.Fill();
+        Live(() => what.Text = _locksOut ? "Lämnas inte ut" : "Tas inte emot");
+        AddChild(row.With(new Control { CustomMinimumSize = new Vector2(3, 0) }, what));
+
+        var shown = new List<int>();
+        foreach (var id in Catalog.GoodGroups.SelectMany(g => g))
+            if (Data.GoodIndex(id) is var good && (Hud.IsUseful(good) || b.OutputCount(good) > 0)) shown.Add(good);
+        // Fem i bredd, så att alla varor får plats utan att rulla.
+        var grid = Grid(5);
+        grid.AddThemeConstantOverride("h_separation", 0);
+        grid.AddThemeConstantOverride("v_separation", 3);
+        foreach (int good in shown)
+        {
+            var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { FontSize = 13, CustomMinimumSize = new Vector2(Hud.InnerWidth / 5, GoodCell.Height) };
+            cell.OnPress(() =>
+            {
+                if (_locksOut) Hud.Submit(CommandType.HoldGood, b.Id, good, Hud.Waiting.IsHeld(b, good) ? 0 : 1);
+                else ToggleBlock(b, good);
+            });
+            Live(() => cell.SetStored(b.OutputCount(good), Hud.Waiting.IsBlocked(b, good), Hud.Waiting.IsHeld(b, good)));
+            Hud.Card.Explain(cell, c =>
+            {
+                c.Title(Data.Goods[good].Name);
+                if (Hud.Waiting.IsBlocked(b, good)) c.Line("Tas inte emot här.", Style.Red);
+                if (Hud.Waiting.IsHeld(b, good)) c.Line("Lämnas inte ut härifrån.", Style.Red);
+                bool set = _locksOut ? Hud.Waiting.IsHeld(b, good) : Hud.Waiting.IsBlocked(b, good);
+                c.Line(set ? "Klicka för att häva spärren." : _locksOut ? "Klicka: då ligger den kvar här." : "Klicka: då bärs den till ett annat förråd.");
+            });
             grid.AddChild(cell);
         }
         AddChild(grid);

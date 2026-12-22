@@ -7,6 +7,7 @@ using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -25,13 +26,11 @@ public enum SoundKind
 public readonly record struct SoundSource(string Name, Vector2 Position, SoundKind Kind);
 
 /// <summary>
-/// Läser GameState efter varje tick och märker vad som har hänt sedan förra: ett bygge blev klart, ett
-/// slag föll, någon gav upp, söndagen eller rasten började. Ändrar aldrig matchen.
+/// Läser händelserna i GameState efter varje tick: ett bygge blev klart, ett slag föll, någon gav upp. Söndagen
+/// och rasten syns på klockan. Ändrar aldrig matchen.
 /// </summary>
 public sealed class MatchListener
 {
-    private readonly record struct Seen(int StrikeTimer, PersonJob Job, int Unit, TilePoint Tile, int Tick);
-
     /// <summary>Så många slag inom FightWindow räknas som en strid, och så länge efter det sista varar den.</summary>
     private const int FightStrikes = 3;
     private const int FightWindow = 8 * GameState.TicksPerSecond;
@@ -39,10 +38,7 @@ public sealed class MatchListener
 
     private readonly IMatch _match;
     private readonly Advisor _advisor;
-    private readonly Dictionary<int, Seen> _people = new();
-    private readonly List<int> _gone = new();
     private readonly List<BuildingStage> _stages = new();
-    private readonly List<int> _buildingStrikes = new();
     private readonly Queue<int> _strikes = new();
     private bool _sunday, _break, _fighting;
     private int _lastStrike;
@@ -76,7 +72,8 @@ public sealed class MatchListener
     {
         var s = _match.State;
         WatchBuildings(s, silent);
-        bool army = WatchPeople(s, silent);
+        if (!silent) HearEvents(s);
+        bool army = HasArmy(s);
 
         bool sunday = GameClock.IsSunday(s.TickCount), coffee = s.IsCoffeeBreak;
         if (!silent && sunday && !_sunday) Announced?.Invoke("kyrkklocka");
@@ -90,6 +87,7 @@ public sealed class MatchListener
         Mode = _fighting ? MusicMode.Battle : army ? MusicMode.Mobilising : MusicMode.Farm;
     }
 
+    /// <summary>Husen som ställs ut och det som slås i bitar: sådant som syns på gården men inte är en händelse.</summary>
     private void WatchBuildings(GameState s, bool silent)
     {
         for (int i = 0; i < s.Buildings.Count; i++)
@@ -99,62 +97,68 @@ public sealed class MatchListener
             if (i >= _stages.Count)
             {
                 _stages.Add(b.Stage);
-                _buildingStrikes.Add(b.StrikeTimer);
                 if (!silent && own) Announced?.Invoke("placera");
                 continue;
             }
-            if (_stages[i] != b.Stage)
-            {
-                _stages[i] = b.Stage;
-                // Gärdsgården byggs ruta för ruta: bara hammaren hörs.
-                if (b.Stage == BuildingStage.Done) Emit(silent, b.Def.IsWall ? "hammare" : "klart", Center(b), SoundKind.Event, own);
-                if (b.Stage == BuildingStage.Ruined) Emit(silent, "vedtra", Center(b), SoundKind.Combat, own);
-            }
-            // Vedtraven och hunden i kojan slår själva.
-            if (b.StrikeTimer > _buildingStrikes[i])
-            {
-                Emit(silent, b.Def.Id == "hundkojan" ? "hund" : "vedtra", Center(b), SoundKind.Combat, own);
-                if (own) CountStrike(s.TickCount);
-            }
-            _buildingStrikes[i] = b.StrikeTimer;
+            if (_stages[i] == b.Stage) continue;
+            _stages[i] = b.Stage;
+            if (b.Stage == BuildingStage.Ruined && !b.Demolished) Emit(silent, "vedtra", Center(b), SoundKind.Combat, own);
         }
     }
 
-    /// <summary>Slagen, och de som ger upp. Svarar om spelaren har en armé (gubben räknas inte).</summary>
-    private bool WatchPeople(GameState s, bool silent)
+    private void HearEvents(GameState s)
     {
-        bool army = false;
-        int tick = s.TickCount;
-        foreach (var p in s.People)
+        int shooter = -1;
+        foreach (var e in s.Events)
         {
-            bool own = p.Owner == _match.LocalPlayer;
-            bool soldier = p.Role == PersonRole.Soldier && p.Unit >= 0;
-            if (own && soldier && !s.Data.Units[p.Unit].Hero) army = true;
-            if (_people.TryGetValue(p.Id, out var before))
+            bool own = e.Player == _match.LocalPlayer;
+            switch (e.Kind)
             {
-                if (soldier && p.StrikeTimer > before.StrikeTimer)
-                {
-                    Emit(silent, StrikeSound(s.Data.Units[p.Unit].Id, p.FoeBuilding >= 0), WorldView.TileCenter(p.Tile), SoundKind.Combat, own);
-                    if (own || AimsAtLocal(s, p)) CountStrike(tick);
-                }
-                if (p.Job == PersonJob.ToHome && before.Job != PersonJob.ToHome)
-                    Emit(silent, "suck", WorldView.TileCenter(p.Tile), SoundKind.Event, own);
+                case GameEventKind.Built:
+                    // Gärdsgården byggs ruta för ruta: bara hammaren hörs.
+                    Hear(s.Buildings[e.Building].Def.IsWall ? "hammare" : "klart", Center(s.Buildings[e.Building]), SoundKind.Event, own);
+                    break;
+                case GameEventKind.Demolished:
+                    Hear("hammare", Center(s.Buildings[e.Building]), SoundKind.Event, own);
+                    break;
+                case GameEventKind.Strike or GameEventKind.Shot:
+                    if (own || AimsAtLocal(s, e)) CountStrike(s.TickCount);
+                    // Ett vedlass som träffar flera är ett skott.
+                    if (e.Kind == GameEventKind.Shot && e.Person == shooter) break;
+                    shooter = e.Kind == GameEventKind.Shot ? e.Person : -1;
+                    if (Find(s, e.Person) is { Unit: >= 0 } p)
+                        Hear(StrikeSound(s.Data.Units[p.Unit].Id, e.Building >= 0), WorldView.TileCenter(p.Tile), SoundKind.Combat, own);
+                    break;
+                // Vedtraven och hunden i kojan slår själva.
+                case GameEventKind.HouseStrike:
+                    if (own || AimsAtLocal(s, e)) CountStrike(s.TickCount);
+                    Hear(s.Buildings[e.Building].Def.Id == "hundkojan" ? "hund" : "vedtra", Center(s.Buildings[e.Building]), SoundKind.Combat, own);
+                    break;
+                case GameEventKind.GaveUp when e.Unit >= 0 && s.Data.Units[e.Unit] is { Recruits: 0, Hero: false } animal:
+                    Hear(animal.Timid ? "hona" : "gas", WorldView.TileCenter(e.At), SoundKind.Combat, own);
+                    break;
+                case GameEventKind.GaveUp or GameEventKind.NoCoffee:
+                    Hear("suck", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
             }
-            _people[p.Id] = new Seen(p.StrikeTimer, p.Job, soldier ? p.Unit : -1, p.Tile, tick);
         }
+    }
 
-        // Djuren som ger upp går hem till sitt hus och försvinner ur listan.
-        _gone.Clear();
-        foreach (var (id, seen) in _people)
-            if (seen.Tick != tick) _gone.Add(id);
-        foreach (int id in _gone)
-        {
-            var seen = _people[id];
-            _people.Remove(id);
-            if (seen.Unit < 0 || s.Data.Units[seen.Unit].Recruits > 0) continue;
-            Emit(silent, s.Data.Units[seen.Unit].Timid ? "hona" : "gas", WorldView.TileCenter(seen.Tile), SoundKind.Combat, false);
-        }
-        return army;
+    private void Hear(string name, Vector2 at, SoundKind kind, bool own) => Emit(false, name, at, kind, own);
+
+    private static Person? Find(GameState s, int id)
+    {
+        foreach (var p in s.People)
+            if (p.Id == id) return p;
+        return null;
+    }
+
+    /// <summary>Har spelaren en armé? Gubben räknas inte.</summary>
+    private bool HasArmy(GameState s)
+    {
+        foreach (var p in s.People)
+            if (p.Owner == _match.LocalPlayer && p.Role == PersonRole.Soldier && p.Unit >= 0 && !s.Data.Units[p.Unit].Hero) return true;
+        return false;
     }
 
     private static string StrikeSound(string unit, bool building) => unit switch
@@ -167,14 +171,9 @@ public sealed class MatchListener
         _ => building ? "vedtra" : "traff",
     };
 
-    private bool AimsAtLocal(GameState s, Person p)
-    {
-        if (p.FoeBuilding >= 0) return s.Buildings[p.FoeBuilding].Owner == _match.LocalPlayer;
-        if (p.Foe < 0) return false;
-        foreach (var q in s.People)
-            if (q.Id == p.Foe) return q.Owner == _match.LocalPlayer;
-        return false;
-    }
+    private bool AimsAtLocal(GameState s, GameEvent e) =>
+        (e.Kind != GameEventKind.HouseStrike && e.Building >= 0 && s.Buildings[e.Building].Owner == _match.LocalPlayer)
+        || (e.Target >= 0 && Find(s, e.Target)?.Owner == _match.LocalPlayer);
 
     private void CountStrike(int tick)
     {

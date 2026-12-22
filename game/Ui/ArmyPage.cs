@@ -119,7 +119,8 @@ public partial class ArmyPage : Page
         }
         if (unit.Fuel is not null && members.All(p => p.Fuel <= 0)) return ("Slut på bensin.", Style.Red);
         if (unit.IsRanged && members.All(p => p.Shots == 0)) return (unit.Hero ? "Slut på skott. Går hem och laddar." : "Slut på skott. Hämtar i logen.", Style.Red);
-        if (members.Count > 0 && members.All(p => p.Job == PersonJob.ToEat)) return ("Går och äter.", Style.Faded);
+        if (members.Any(p => p.Job == PersonJob.ToEat)) return (members.All(p => p.Job == PersonJob.ToEat) ? "Går och äter." : "En del har gått för att äta.", Style.Faded);
+        if (members.Any(p => p.MealDue)) return ("Väntar på maten.", Style.Faded);
         return (Hud.Waiting.Order(g) switch
         {
             GroupOrder.Move => "Går dit den blev skickad.",
@@ -151,7 +152,7 @@ public partial class ArmyPage : Page
         var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = 20;
-        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - 70) size--;
+        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - (alone ? 128 : 70 + 48)) size--;
         name.AddThemeFontSizeOverride("font_size", size);
         if (alone)
         {
@@ -164,10 +165,10 @@ public partial class ArmyPage : Page
         words.AddThemeConstantOverride("separation", 0);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mood = new Meter("gron");
-        var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop };
+        var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
         Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. Den som når noll går hem."));
         words.With(name, status, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
-        AddChild(head.With(words));
+        AddChild(head.With(words, FeedButton(chosen)));
 
         // Antalet och det gruppen har med sig, i en rad.
         var facts = Row(12);
@@ -215,6 +216,27 @@ public partial class ArmyPage : Page
             medals.Visible = brave > 0;
             medals.Set(brave.ToString());
         });
+    }
+
+    /// <summary>Skålen bredvid humöret: mata de valda.</summary>
+    private IconButton FeedButton(List<Group> chosen)
+    {
+        var feed = new IconButton(Icons.Symbol("mata"), Cell, Style.BigButton) { IconSize = 36, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        feed.OnPress(() =>
+        {
+            foreach (var g in chosen.Where(g => Hud.State.CanFeed(Hud.Me, g.Id))) Hud.Submit(CommandType.FeedGroup, g.Id);
+        });
+        Live(() =>
+        {
+            feed.Disabled = !chosen.Any(g => Hud.State.CanFeed(Hud.Me, g.Id));
+            feed.SetChosen(chosen.Any(g => Hud.Waiting.IsFeeding(g) || Members(g).Any(p => p.MealDue)));
+        });
+        Hud.Card.Explain(feed, c =>
+        {
+            c.Title("Mata").Line("Kaffedrängen går till dem med mat. Utan dräng går de själva till kafferepet och kommer sedan tillbaka.");
+            if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Hero) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
+        });
+        return feed;
     }
 
     /// <summary>Flera grupper: det de gör om det är samma, annars bara vilka det är.</summary>

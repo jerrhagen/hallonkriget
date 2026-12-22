@@ -4,6 +4,7 @@ using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -150,8 +151,6 @@ public partial class WorldView : Node2D
     {
         var state = _match.State;
         SyncMap();
-        foreach (var view in _people.Values) view.ReadMood();
-        SyncTraps(snap);
         Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
 
         foreach (var person in state.People)
@@ -166,6 +165,9 @@ public partial class WorldView : Node2D
             }
             view.Sync(snap);
         }
+        // Efter att alla har flyttat sig men innan de som är borta plockas bort: den slagne ska gå att träffa.
+        if (!snap) ShowEvents(state);
+        SyncTraps();
 
         // Soldater som gett upp och djur som sprungit hem finns inte längre i tillståndet.
         if (_people.Count > state.People.Count)
@@ -174,11 +176,7 @@ public partial class WorldView : Node2D
             foreach (var p in state.People) alive.Add(p.Id);
             foreach (var id in _people.Keys.Where(id => !alive.Contains(id)).ToList())
             {
-                var gone = _people[id];
-                // Djuren tas bort när de ger upp. Här får man se dem springa hem.
-                if (gone.Person.Unit >= 0 && _match.Data.Units[gone.Person.Unit].Recruits == 0 && gone.Visible)
-                    RunHome(gone.Figure, gone.Position, gone.Person.Owner, 190);
-                gone.QueueFree();
+                _people[id].QueueFree();
                 _people.Remove(id);
             }
         }
@@ -199,7 +197,81 @@ public partial class WorldView : Node2D
         }
         foreach (var b in _buildings) b.Sync();
         foreach (var w in _walls) w.Sync();
+        ClearDemolished(snap);
     }
+
+    /// <summary>Det rivna är borta. Dammet ligger kvar en stund.</summary>
+    private void ClearDemolished(bool snap)
+    {
+        void Dust(Building b)
+        {
+            if (snap) return;
+            for (int x = 0; x < b.Def.Width; x++) Effects.Thud(TileCenter(new TilePoint(b.Origin.X + x, b.Origin.Y + b.Def.Height - 1)), 1.3f, splinters: x == 0);
+        }
+        for (int i = _buildings.Count - 1; i >= 0; i--)
+        {
+            if (!_buildings[i].Building.Demolished) continue;
+            Dust(_buildings[i].Building);
+            _buildings[i].Remove();
+            _buildings.RemoveAt(i);
+        }
+        for (int i = _walls.Count - 1; i >= 0; i--)
+        {
+            if (!_walls[i].Building.Demolished) continue;
+            Dust(_walls[i].Building);
+            _walls[i].QueueFree();
+            _walls.RemoveAt(i);
+        }
+    }
+
+    // ---- Händelserna ----
+
+    /// <summary>
+    /// Det som hände i ticket, ur simuleringens egen lista. Den som står inomhus eller inte har någon bild
+    /// hoppas över.
+    /// </summary>
+    private void ShowEvents(GameState state)
+    {
+        for (int i = 0; i < state.Events.Count; i++)
+        {
+            var e = state.Events[i];
+            switch (e.Kind)
+            {
+                case GameEventKind.Strike:
+                    ViewOf(e.Person)?.Strike(e, Hit(e));
+                    break;
+                case GameEventKind.Shot:
+                    // Ett vedlass kan träffa flera: de står efter varandra i listan med samma skytt.
+                    var hit = Hit(e);
+                    while (i + 1 < state.Events.Count && state.Events[i + 1] is { Kind: GameEventKind.Shot } next && next.Person == e.Person) hit.AddRange(Hit(state.Events[++i]));
+                    ViewOf(e.Person)?.Strike(e, hit);
+                    break;
+                case GameEventKind.HouseStrike when ViewOf(e.Target) is { } target:
+                    HouseOf(e.Building)?.Strike(target);
+                    break;
+                case GameEventKind.Trap when ViewOf(e.Target) is { } caught:
+                    caught.Caught();
+                    _caughtAt[e.At] = caught;
+                    break;
+                // Djuren tas bort när de ger upp. Här får man se dem springa hem.
+                case GameEventKind.GaveUp when e.Unit >= 0 && _match.Data.Units[e.Unit] is { Recruits: 0, Hero: false } && ViewOf(e.Person) is { Visible: true } animal:
+                    RunHome(animal.Figure, animal.Position, e.Player, 190);
+                    break;
+                case GameEventKind.NoCoffee:
+                    ViewOf(e.Person)?.WentWithout();
+                    break;
+                case GameEventKind.Served when ViewOf(e.Target) is { } guest:
+                    guest.GotServed(e.Good);
+                    ViewOf(e.Person)?.Serve(guest);
+                    break;
+                case GameEventKind.Ate:
+                    ViewOf(e.Person)?.SitDownToEat();
+                    break;
+            }
+        }
+    }
+
+    private List<PersonView> Hit(GameEvent e) => ViewOf(e.Target) is { } v ? new List<PersonView> { v } : new List<PersonView>();
 
     public Person? PersonById(int id) => _people.TryGetValue(id, out var view) ? view.Person : null;
     public PersonView? ViewOf(int id) => _people.GetValueOrDefault(id);
@@ -235,11 +307,16 @@ public partial class WorldView : Node2D
         _objects.AddChild(r);
     }
 
-    /// <summary>Ett skott har kommit fram, till någon eller i gräset bredvid.</summary>
-    public void MissileLanded(Missile kind, Vector2 at, PersonView? victim)
+    /// <summary>Ett skott har kommit fram, till någon (ett vedlass till flera) eller i gräset.</summary>
+    public void MissileLanded(Missile kind, Vector2 at, IReadOnlyList<PersonView> victims)
     {
-        if (victim is not null && !IsInstanceValid(victim)) victim = null;
-        victim?.Struck(null);
+        PersonView? victim = null;
+        foreach (var v in victims)
+        {
+            if (!IsInstanceValid(v)) continue;
+            victim ??= v;
+            v.Struck(null);
+        }
         switch (kind)
         {
             case Missile.Egg:
@@ -333,7 +410,7 @@ public partial class WorldView : Node2D
     /// Spelarens egna råttfällor. En planerad fälla ritas blek tills den är gillrad. Fiendens syns inte
     /// förrän någon har klivit i dem. En gillrad fälla som är borta ur tillståndet har slagit igen.
     /// </summary>
-    private void SyncTraps(bool snap)
+    private void SyncTraps()
     {
         var gone = new HashSet<TilePoint>(_traps.Keys);
         foreach (var trap in _match.State.Traps)
@@ -355,9 +432,9 @@ public partial class WorldView : Node2D
         }
         foreach (var tile in gone)
         {
-            var (armed, owner, sprite) = _traps[tile];
+            var (armed, _, sprite) = _traps[tile];
             _traps.Remove(tile);
-            if (armed && !snap) Spring(tile, owner, sprite);
+            if (armed && _caughtAt.Remove(tile, out var caught)) _springing.Add((tile, sprite, caught, _match.State.TickCount + 14));
             else sprite?.QueueFree();
         }
 
@@ -379,12 +456,6 @@ public partial class WorldView : Node2D
 
     private readonly List<(TilePoint Tile, Sprite2D? Sprite, PersonView? Caught, int Until)> _springing = new();
 
-    private void Spring(TilePoint tile, byte owner, Sprite2D? sprite)
-    {
-        PersonView? caught = null;
-        foreach (var v in _people.Values)
-            if (v.Person.Owner != owner && v.Person.Tile == tile && v.Dropped > 0 && (caught is null || v.Dropped > caught.Dropped)) caught = v;
-        caught?.Caught();
-        _springing.Add((tile, sprite, caught, _match.State.TickCount + 14));
-    }
+    /// <summary>Den som klev i fällan på rutan i det här ticket.</summary>
+    private readonly Dictionary<TilePoint, PersonView> _caughtAt = new();
 }

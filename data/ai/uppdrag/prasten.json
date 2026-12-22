@@ -11,6 +11,7 @@
     { "train": "skola", "profession": "slatterkarl" },
     { "train": "skola", "profession": "ladugardspiga" },
     { "train": "skola", "profession": "kokerska" },
-    { "trade": "handel", "buy": "kaffe", "pay": "ved", "when_done": "handel" }
+    { "trade": "handel", "buy": "kaffe", "pay": "ved", "when_done": "handel" },
+    { "priority": "handel", "level": "low", "when_produced": { "kaffe": 6 } }
   ]
 }
