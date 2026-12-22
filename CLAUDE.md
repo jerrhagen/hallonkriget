@@ -71,7 +71,7 @@ Argument för gården (se `Gard.cs` och `Regi.cs`): `--karta=hemmanet` (mot dato
 
 Granska gården utan gränssnitt med `res://Scenes/Vyprov.tscn`: dator mot dator på `grannarna`, `--spola=40 --vyer=14,26,0.5;84,26,1 --skarmbild=gard.png`, `--spola=0 --alla=klara|byggen|tagna` ställer upp alla hus, `--matt=5` mäter bilder per sekund.
 
-I spelet: vänsterklick väljer och bygger, och ett drag väljer alla grupper i rutan (skift lägger till). Högerklick ger de valda grupperna order: gå dit, anfall gruppen eller ta huset; dra för att välja åt vilket håll de ska stå. Utan vald grupp avbryter högerklick. Escape avbryter och öppnar menyn när inget är valt. Pilar, WASD, musen mot kanten eller mittenknappen flyttar kartan, hjulet zoomar mot pekaren, H visar gården. Q är stigen, F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer hastighet, F5 sparar och F9 laddar snabbsparet i `user://spara/`. Den som lämnar en match fortsätter den med Fortsätt i huvudmenyn. Inställningarna ligger i `user://installningar.cfg` och volymen i `user://ljud.cfg`.
+I spelet: vänsterklick väljer och bygger, och ett drag väljer alla grupper i rutan (skift lägger till). Högerklick ger de valda grupperna order: gå dit, anfall gruppen eller ta huset; dra för att välja åt vilket håll de ska stå. Utan vald grupp avbryter högerklick. Escape avbryter och öppnar menyn när inget är valt. Pilar, WASD, musen mot kanten eller mittenknappen flyttar kartan, hjulet zoomar mot pekaren, H visar gården. Q är stigen, F1–F4 flikarna. Kofoten i byggfliken river: dra över stigar och murar, eller klicka på ett hus och svara i panelen. Mellanslag pausar, 1 och 2 väljer hastighet, F5 sparar och F9 laddar snabbsparet i `user://spara/`. Den som lämnar en match fortsätter den med Fortsätt i huvudmenyn. Inställningarna ligger i `user://installningar.cfg` och volymen i `user://ljud.cfg`.
 
 Gränssnittet ligger i `game/Ui/`; vad varje fil gör står överst i `Hud.cs`. Berättarens texter står i `data/berattaren.json`. Det mäts i enheter där fönstret är 720 högt, och ikonerna räknas om till skärmens punkter av `Icons`.
 
@@ -88,7 +88,8 @@ Kärnan är `GameState.Tick(kommandon)`. Samma tillstånd och samma kommandon ge
 3. Ingen iteration över `Dictionary` eller `HashSet` där ordningen påverkar resultatet. Använd listor och arrayer med fasta id-nummer.
 4. Ingen klocka, ingen `DateTime`, `Stopwatch`, `Environment.TickCount`, inga trådar eller `Task`. Tiden är tickräknaren.
 5. Ingen referens till Godot.
-6. `Hash()` täcker hela tillståndet. Lägger du till ett fält i tillståndet ska det in i `Hash()`.
+6. Händelserna till vyn och ljudet (`GameState.Events`) är inte tillstånd: simuleringen läser dem aldrig. Vyn läser dem i stället för att gissa.
+7. `Hash()` täcker hela tillståndet. Lägger du till ett fält i tillståndet ska det in i `Hash()`.
 
 Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer, produktion, leveranser, humör, strid, datorspelare, uppdraget, öka tickräknaren.
 

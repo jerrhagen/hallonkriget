@@ -2,6 +2,7 @@
 
 Leveranssystemet (`GameState.Deliveries.cs`), som i designdokumentet: begäran, erbjudande och bärare. Var 5:e tick:
 
+0. Det som ligger i hus som rivs bärs undan först. Sedan går punkt 1–3 ett varv för varje steg i turordningen (`Building.Turn`): det spelaren satt högt, byggplatser, hus som är höga från början, andra hus, och sist det som är satt lågt.
 1. Byggplatser i den ordning de placerades får sitt material, hela vägen för den första innan nästa.
 2. Färdiga byggnader begär det inlagret har plats för. De tas i omgångar, en vara per byggnad och omgång, och den som börjar flyttas ett steg varje gång, så att en knapp vara delas.
 3. Varje begäran får närmaste erbjudande (producenter före förråd) och den lediga bärare som står närmast varan.
@@ -11,6 +12,8 @@ En `Delivery` reserverar varan i avsändaren (`Outgoing`) och platsen hos mottag
 
 Kafferepet och Lillstugan tar emot varor som en vanlig byggnad. Bordet rymmer 40 portioner av all mat tillsammans. Lanthandeln är en byggnad vars recept är byten från `trade.json`; den gör ingenting förrän spelaren valt ett, och är stängd på söndagar (`GameClock`).
 
-En byggnad kan spärra en vara (`BlockGood`), så att den inte begärs. Kaffet är spärrat på kafferepet från början.
+Husen turas om att bli av med sitt överskott.
 
-Inte här än: prioritet per byggnad, spärrar i boden (att inte lämna ut), vägar som cachas mellan byggnader.
+En byggnad kan spärra en vara (`BlockGood`), så att den inte begärs. I ett förråd betyder det att den inte tas emot, och `HoldGood` att den inte lämnas ut. Kaffet är spärrat på kafferepet från början.
+
+Inte här än: vägar som cachas mellan byggnader.

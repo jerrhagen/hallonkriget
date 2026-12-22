@@ -8,4 +8,5 @@ Byggnader på kartan: byggplats, byggande, in- och utlager och recept. Se docs/p
 - Åkern har sex odlingsrutor till höger om huset (`field`). De går att gå över men inte att bygga eller lägga stig på.
 - Placering och kommandon (`PlaceBuilding`, `SelectRecipe`) ligger i `GameState`. Reglerna för var man får bygga står i `GameState.CanPlace`.
 
-Inte här än: rivning, prioritet.
+- Rivning (`GameState.Demolish.cs`): byggplatser och murar är borta genast (`Vanish`). Ett färdigt hus får steget `Demolishing` i 30 sekunder, där `WorkDone` räknas ner och bärarna tömmer det. Ett rivet hus ligger kvar i listan som `Ruined` med `Demolished` satt, så att numren inte ändras.
+- Prioritet: `Priority` är det spelaren ser, och `Turn` turordningen hos bärarna.

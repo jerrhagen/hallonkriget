@@ -213,7 +213,12 @@ public sealed partial class GameState
     private void HaltGroup(byte player, int id)
     {
         if (OwnGroup(player, id) is not { } g) return;
-        g.Anchor = GroupCenter(g);
+        // Ledaren står längst ut på flanken. Med ankaret där skulle hela gruppen kliva åt sidan.
+        var leader = GroupCenter(g);
+        var (fx, fy) = Group.Directions[g.Facing];
+        int side = (IntMath.Max(1, IntMath.Min(g.Columns, g.Members.Count)) - 1) / 2;
+        var middle = new TilePoint(leader.X - side * fy, leader.Y + side * fx);
+        g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;
         g.Order = GroupOrder.Idle;
         g.Target = -1;
     }
@@ -339,7 +344,8 @@ public sealed partial class GameState
                     break;
                 case GroupOrder.AttackBuilding:
                     // Med fler än två spelare kan någon annan ha hunnit före.
-                    if (_buildings[g.Target].IsTaken) HaltAfterFight(g);
+                    // Huset kan också vara slaget i bitar eller rivet av ägaren.
+                    if (_buildings[g.Target] is { IsTaken: true } or { Stage: BuildingStage.Ruined }) HaltAfterFight(g);
                     break;
                 case GroupOrder.Move:
                     if (AllInPlace(g)) g.Order = GroupOrder.Idle;
@@ -475,6 +481,7 @@ public sealed partial class GameState
             return;
         }
 
+        if (p.MealDue && p.Foe < 0 && GoForMeal(p)) return;
         if (p.Foe < 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
         var slot = SlotFor(g, g.Members.IndexOf(p.Id), p);

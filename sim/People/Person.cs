@@ -115,6 +115,9 @@ public sealed class Person
     /// <summary>Kafferasten pågår och soldaten har inte fått sin kopp än.</summary>
     public bool CoffeeDue { get; internal set; }
 
+    /// <summary>Spelaren har sagt att gruppen ska matas, och soldaten har inte ätit än.</summary>
+    public bool MealDue { get; internal set; }
+
     /// <summary>Kaffedrängens bricka: koppar kaffe, portioner mat och vilken mat.</summary>
     public int TrayCoffee { get; internal set; }
     public int TrayFood { get; internal set; }
@@ -229,6 +232,7 @@ public sealed class Person
         h.Add(Foe);
         h.Add(FoeBuilding);
         h.Add(CoffeeDue);
+        h.Add(MealDue);
         h.Add(TrayCoffee);
         h.Add(TrayFood);
         h.Add(TrayFoodGood);

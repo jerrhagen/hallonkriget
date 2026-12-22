@@ -51,7 +51,6 @@ public partial class BuildingView : Node2D
     private Klippdocka? _worker;
     private GroupFlag? _flag;
     private float _raise, _shake;
-    private int _strikeTimer;
     private ChainDog? _dog;
     private Action? _onThrow;
     private readonly List<YardAnimal> _animals = new();
@@ -68,7 +67,6 @@ public partial class BuildingView : Node2D
         Building = building;
         _data = data;
         _world = world;
-        _strikeTimer = building.StrikeTimer;
         _flat = flat;
         _seed = building.Id * 31 + 7;
         _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
@@ -97,7 +95,7 @@ public partial class BuildingView : Node2D
     public void Sync()
     {
         if (Building.Stage != _stage) SetStage();
-        if (Building.Stage == BuildingStage.Construction && Building.WorkDone != _work) SetProgress();
+        if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing && Building.WorkDone != _work) SetProgress();
         SyncPiles();
         if (Building.Stage == BuildingStage.Done)
         {
@@ -106,8 +104,6 @@ public partial class BuildingView : Node2D
             SyncWork();
             SyncAnimals();
             SyncDog();
-            if (Building.StrikeTimer > _strikeTimer && !_firstSync) Strike();
-            _strikeTimer = Building.StrikeTimer;
         }
         _firstSync = false;
     }
@@ -123,7 +119,9 @@ public partial class BuildingView : Node2D
         _smoke = Array.Empty<Smoke>();
         switch (_stage)
         {
-            case BuildingStage.Construction:
+            // Ett hus som rivs är ett bygge baklänges.
+            case BuildingStage.Construction or BuildingStage.Demolishing:
+                if (_stage == BuildingStage.Demolishing) SendEveryoneAway();
                 if (HouseArt.Site(Building.Def.Width) is { } site)
                 {
                     _site = Picture(site, 0);
@@ -181,6 +179,27 @@ public partial class BuildingView : Node2D
         _building.SetShaderParameter("hus", done <= FrameShare ? 0 : Mathf.Lerp(floor, 1.1f, (done - FrameShare) / (1 - FrameShare)));
     }
 
+    /// <summary>Rivningen har börjat: arbetaren, djuren, hunden och flaggan hör inte till huset längre.</summary>
+    private void SendEveryoneAway()
+    {
+        if (_worker is not null) _worker.Visible = false;
+        foreach (var a in _animals) a.QueueFree();
+        _animals.Clear();
+        _dog?.QueueFree();
+        _dog = null;
+        _prey = null;
+        _flag?.QueueFree();
+        _flag = null;
+    }
+
+    /// <summary>Huset är rivet. Tomten och kritringen ligger i lagret under och tas bort för sig.</summary>
+    public void Remove()
+    {
+        _site?.QueueFree();
+        _ring.QueueFree();
+        QueueFree();
+    }
+
     private void SetTaken()
     {
         _takenBy = Building.TakenBy;
@@ -197,22 +216,13 @@ public partial class BuildingView : Node2D
         float share = Building.CaptureTicks / (float)Mathf.Max(1, _data.Combat.CaptureTicks);
         _raise = Building.IsTaken ? 1 - share : share;
         if (_raise <= 0 || _flag is not null) return;
-        int by = Building.IsTaken ? Building.TakenBy : AtTheDoor();
-        if (by < 0) return;
+        int by = Building.IsTaken ? Building.TakenBy : Building.CaptureBy;
+        if (by >= _world.Match.State.Players.Count) return;
         _flag = new GroupFlag(_world.Match.State.Players[by].Faction, PersonView.PlayerColors[by % PersonView.PlayerColors.Length], Building.Id * 0.3f)
         {
             Position = new Vector2(DoorX + 34, -_foot + 14), Scale = new Vector2(1.45f, 1.45f), Raised = _firstSync ? _raise : 0,
         };
         AddChild(_flag);
-    }
-
-    /// <summary>Spelaren som har en soldat vid dörren. Tillståndet säger bara hur länge, inte vem.</summary>
-    private int AtTheDoor()
-    {
-        foreach (var p in _world.Match.State.People)
-            if (p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Owner != Building.Owner
-                && Mathf.Abs(p.Tile.X - Building.Entrance.X) <= 1 && Mathf.Abs(p.Tile.Y - Building.Entrance.Y) <= 1) return p.Owner;
-        return -1;
     }
 
     private void RaiseFlag(float seconds)
@@ -251,8 +261,8 @@ public partial class BuildingView : Node2D
     {
         var def = Building.Def;
         bool site = Building.Stage == BuildingStage.Construction;
-        // Bodens och stugans förråd ligger inne.
-        bool shows = site || (Building.Stage == BuildingStage.Done && !def.IsStorage);
+        // Bodens och stugans förråd ligger inne, utom när huset rivs och allt är utburet på gården.
+        bool shows = site || (Building.Stage == BuildingStage.Done && !def.IsStorage) || Building.Stage == BuildingStage.Demolishing;
         // Ett hus som inte lämnar ut något har hela gården till det som kommer in.
         bool onlyIn = site || def.Recipes.Length == 0;
         for (int g = 0; g < _data.Goods.Count; g++)
@@ -331,7 +341,7 @@ public partial class BuildingView : Node2D
     {
         bool busy = Building.CurrentRecipe >= 0 || Building.Training >= 0;
         var person = Building.WorkerId >= 0 ? _world.PersonById(Building.WorkerId) : null;
-        bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken;
+        bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken && _world.ViewOf(person.Id) is not { Late: true };
         if (here && _worker is null)
         {
             string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
@@ -454,19 +464,10 @@ public partial class BuildingView : Node2D
         v.Visible && v.Person.Job is not (PersonJob.ToHome or PersonJob.Resting) && Away(v) <= (unit.IsRanged ? unit.Range : unit.Reach);
 
     /// <summary>
-    /// Simuleringen har slagit härifrån. Vem det gällde står inte i tillståndet, men regeln är den närmaste
-    /// fienden inom räckhåll, och hen har just tappat humör.
+    /// Vedkastaren kastade på målet, eller hunden bet.
     /// </summary>
-    private void Strike()
+    public void Strike(PersonView target)
     {
-        var unit = _data.Units[Building.Def.FixedUnit];
-        PersonView? target = null;
-        foreach (var v in _world.People)
-        {
-            if (v.Person.Owner == Building.Owner || v.Dropped < 1 || Away(v) > (unit.IsRanged ? unit.Range : unit.Reach)) continue;
-            if (target is null || Away(v) < Away(target)) target = v;
-        }
-        if (target is null) return;
         if (_dog is not null)
         {
             _prey = target;
@@ -484,7 +485,7 @@ public partial class BuildingView : Node2D
             var ground = new Vector2(Position.X + WorkPlace().X, Position.Y - _foot + 8);
             float height = ground.Y - (Position.Y + WorkPlace().Y) + 34;
             var to = GodotObject.IsInstanceValid(target) ? target.Position : at;
-            _world.Effects.Shoot(Missile.Wood, ground, height, to, 14, () => _world.MissileLanded(Missile.Wood, to, target));
+            _world.Effects.Shoot(Missile.Wood, ground, height, to, 14, () => _world.MissileLanded(Missile.Wood, to, new[] { target }));
         };
     }
 
@@ -503,7 +504,7 @@ public partial class BuildingView : Node2D
     {
         _onScreen = view.Intersects(Bounds);
         if (Visible != _onScreen) Visible = _onScreen;
-        if (!_onScreen || _stage != BuildingStage.Done) return;
+        if (!_onScreen || _stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
         RaiseFlag(seconds);
         if (_shake > 0)
         {

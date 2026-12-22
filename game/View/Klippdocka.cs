@@ -37,6 +37,7 @@ public partial class Klippdocka : Node2D
     private int _drawnFrame = -1;
     private DollMotion? _drawnMotion;
     private string? _good;
+    private int _goodCount = 1;
     private Texture2D? _goodTexture;
     private DollPart? _goodPart;
     private Color? _flag;
@@ -117,12 +118,13 @@ public partial class Klippdocka : Node2D
     public void Strike() => PlayOnce(_figure.Strike);
 
     /// <summary>
-    /// Varan figuren bär, eller null. Bilden är art/goods/&lt;id&gt;_bars.png eller &lt;id&gt;.png; saknas den blir det en säck.
+    /// Varan figuren bär, eller null, och hur många: drängen orkar två och har den andra ovanpå. Bilden är art/goods/&lt;id&gt;_bars.png eller &lt;id&gt;.png; saknas den blir det en säck.
     /// </summary>
-    public void SetGood(string? id)
+    public void SetGood(string? id, int count = 1)
     {
-        if (_good == id) return;
+        if (_good == id && _goodCount == count) return;
         _good = id;
+        _goodCount = count;
         _goodTexture = id is null ? null : GoodTexture(id);
         _goodPart = id is null || _goodTexture is not null ? null : DollLibrary.Part($"vara_{id}") ?? DollLibrary.Part("sack");
         QueueRedraw();
@@ -342,6 +344,13 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Varan vilar med underkanten på mesens hylla eller på axeln. G5:s bilder är 128 px med nederkanten på 122.</summary>
     private void DrawGood(Transform2D at)
+    {
+        // Den bortre först: lite bakåt och uppåt, så att båda syns.
+        if (_goodCount > 1) DrawOneGood(at * new Transform2D(0.1f, new Vector2(-8, -19)));
+        DrawOneGood(at);
+    }
+
+    private void DrawOneGood(Transform2D at)
     {
         if (_goodTexture is { } texture)
         {

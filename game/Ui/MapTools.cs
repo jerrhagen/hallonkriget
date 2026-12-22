@@ -23,7 +23,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed class MapTools
 {
-    public enum Tool { None, Build, Path, Trap, March, Attack }
+    public enum Tool { None, Build, Path, Demolish, Trap, March, Attack }
 
     /// <summary>Kortare än så (i skärmens enheter) är ett klick och inget drag.</summary>
     private const float DragLength = 10;
@@ -112,6 +112,13 @@ public sealed class MapTools
         (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me) &&
         !_hud.Waiting.IsUnderHouse(p) && !_hud.Waiting.Paths.Contains(p);
 
+    /// <summary>Det rivverktyget tar på rutan: en mur, en stig eller ett hus. Null när det inte finns något eget där.</summary>
+    public Building? DemolishAt(TilePoint p) =>
+        BuildingAt(p) is { } b && State.CanDemolish(_hud.Me, b) && !_hud.Waiting.IsDemolishing(b) ? b : null;
+
+    public bool CanRemovePath(TilePoint p) =>
+        State.Map.Inside(p) && ((State.CanRemovePath(_hud.Me, p) && !_hud.Waiting.RemovedPaths.Contains(p)) || _hud.Waiting.Paths.Contains(p));
+
     private bool IsDrag(Vector2 from) => from.DistanceTo(Mouse) * _hud.Camera.Zoom.X > DragLength;
 
     private int FacingFrom(Vector2 from)
@@ -148,6 +155,9 @@ public sealed class MapTools
         if (Current == Tool.Path && CanLayPath(tile)) _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
+        if (Current != Tool.Demolish) return;
+        if (CanRemovePath(tile)) _hud.Submit(CommandType.RemovePath, tile.X, tile.Y);
+        else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
     }
 
     public void Left(bool pressed, Vector2 world, bool shift)
@@ -196,6 +206,15 @@ public sealed class MapTools
         {
             case Tool.Path:
                 Drag(tile);
+                return;
+            case Tool.Demolish:
+                // Ett hus öppnas i panelen med frågan ställd. Murar och stigar rivs direkt.
+                if (!CanRemovePath(tile) && DemolishAt(tile) is { Def.IsWall: false } house)
+                {
+                    Use(Tool.None);
+                    _hud.AskToDemolish(house.Id);
+                }
+                else Drag(tile);
                 return;
             case Tool.Trap:
                 if (!State.Map.Inside(tile)) return;

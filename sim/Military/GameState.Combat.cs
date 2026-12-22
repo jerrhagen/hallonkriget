@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -39,6 +40,7 @@ public sealed partial class GameState
                 if (p.FoeBuilding < 0) continue;
                 var b = _buildings[p.FoeBuilding];
                 if (!CanHit(p, u, b) || Chebyshev(p.Tile, b.Origin) > (u.IsRanged ? u.Range : u.Reach) || (u.IsRanged && p.Shots <= 0)) continue;
+                Emit(new GameEvent(u.IsRanged ? GameEventKind.Shot : GameEventKind.Strike, p.Owner, p.Id, Building: b.Id, At: b.Origin));
                 HitBuilding(p, u, b);
                 p.StrikeTimer = Data.Combat.StrikeTicks;
                 BurnFuel(p, u);
@@ -55,6 +57,7 @@ public sealed partial class GameState
             {
                 int attack = u.IsRanged ? u.Melee : u.Attack;
                 if (attack == 0 || d > u.Reach || !HasFooting(p)) continue;
+                Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 Hurt(foe, Damage(p, attack, foe, flank: true), p);
             }
             p.StrikeTimer = Data.Combat.StrikeTicks;
@@ -98,16 +101,22 @@ public sealed partial class GameState
         p.Shots--;
         if (u.HitOneIn > 0)
         {
-            if (Rng.Next(u.HitOneIn) == 0) Hurt(foe, foe.Mood, p);
+            bool hit = Rng.Next(u.HitOneIn) == 0;
+            Emit(new GameEvent(GameEventKind.Shot, p.Owner, p.Id, hit ? foe.Id : -1, At: foe.Tile));
+            if (hit) Hurt(foe, foe.Mood, p);
             return;
         }
+        bool hitAny = false;
         var tile = new TilePoint(foe.Tile.X + Rng.Range(-1, 1), foe.Tile.Y + Rng.Range(-1, 1));
         foreach (var q in _people)
         {
             if (Chebyshev(q.Tile, tile) > u.Splash || !IsTarget(p, q)) continue;
+            Emit(new GameEvent(GameEventKind.Shot, p.Owner, p.Id, q.Id, At: tile));
+            hitAny = true;
             Hurt(q, Damage(p, u.Attack, q, flank: false), p);
             if (u.Splash == 0) return;
         }
+        if (!hitAny) Emit(new GameEvent(GameEventKind.Shot, p.Owner, p.Id, At: tile));
     }
 
     /// <summary>Drar humör. En soldat som blir slagen slår tillbaka. Vid noll ger man upp.</summary>

@@ -12,8 +12,22 @@ public enum BuildingStage : byte
     Construction,
     Done,
 
-    /// <summary>Gärdsgård, staket eller vedtrave som har slagits sönder. Rutan går att gå på igen.</summary>
+    /// <summary>
+    /// Gärdsgård, staket eller vedtrave som har slagits sönder, eller ett rivet hus (Demolished).
+    /// Rutan går att gå på igen.
+    /// </summary>
     Ruined,
+
+    /// <summary>Rivs: ingen arbetar där, och bärarna hämtar det som ligger kvar tills huset är borta.</summary>
+    Demolishing,
+}
+
+/// <summary>Husets plats i kön hos bärarna.</summary>
+public enum Priority : byte
+{
+    Low,
+    Normal,
+    High,
 }
 
 /// <summary>
@@ -63,6 +77,38 @@ public sealed class Building
     /// <summary>Hur länge fienden har stått vid dörren utan motstånd, eller (för en tagen byggnad) hur länge den varit fri.</summary>
     public int CaptureTicks { get; internal set; }
 
+    /// <summary>Spelaren som står vid dörren och håller på att ta byggnaden, eller 255.</summary>
+    public byte CaptureBy { get; internal set; } = Map.GameMap.NoOwner;
+
+    /// <summary>
+    /// Bärarna går till hus med hög prioritet först, med varor och med byggmaterial. Det spelaren har valt
+    /// gäller. Annars är en byggplats vanlig, så att de byggs i den ordning de ställdes ut, och det färdiga
+    /// huset det som står i datan (hög för logen och kafferepet).
+    /// </summary>
+    public Priority Priority =>
+        _priority ?? (Def.HighPriority && Stage != BuildingStage.Construction ? Priority.High : Priority.Normal);
+
+    private Priority? _priority;
+
+    /// <summary>
+    /// Turen hos bärarna, den högsta först: 4 det spelaren har satt högt, 3 byggplatser, 2 hus som är höga från
+    /// början, 1 andra hus och 0 det som är satt lågt. Bygget går före logens och kafferepets förråd om
+    /// spelaren inte säger något annat; annars räcker bärarna inte till att gården växer.
+    /// </summary>
+    internal int Turn => _priority switch
+    {
+        Priority.High => HighestTurn,
+        Priority.Low => 0,
+        _ when Stage == BuildingStage.Construction => 3,
+        null when Def.HighPriority => 2,
+        _ => 1,
+    };
+
+    internal const int HighestTurn = 4;
+
+    /// <summary>Ägaren har rivit huset. Det ligger kvar i listan som en ruin, men inget av det syns.</summary>
+    public bool Demolished { get; private set; }
+
     /// <summary>Skada på gärdsgården, staketet, vedtraven eller hunden i kojan. Noll är helt.</summary>
     public int Damage { get; internal set; }
 
@@ -97,6 +143,7 @@ public sealed class Building
 
     private readonly List<ProfessionDef> _queue = new();
     private readonly bool[] _blocked;    // per vara: spelaren har spärrat den
+    private readonly bool[] _held;       // per vara: ett förråd lämnar inte ut den
     private readonly int[] _delivered;   // material per rad i Def.Cost
     private readonly int[] _input;       // per vara
     private readonly int[] _output;      // per vara; för förråd är det hela lagret
@@ -117,6 +164,7 @@ public sealed class Building
         Outgoing = new int[goodCount];
         _blocked = new bool[goodCount];
         foreach (int g in def.Blocked) _blocked[g] = true;
+        _held = new bool[goodCount];
         SelectedRecipe = def.DefaultRecipe;
     }
 
@@ -185,10 +233,52 @@ public sealed class Building
     /// <summary>Slagen sönder: står kvar som en ruin.</summary>
     internal void Ruin() => Stage = BuildingStage.Ruined;
 
+    /// <summary>
+    /// Ägaren river. Det som pågår avbryts, kön i Lillstugan är borta, och allt i lagren läggs fram så att
+    /// bärarna kan hämta det.
+    /// </summary>
+    internal void BeginDemolition(int ticks)
+    {
+        Stage = BuildingStage.Demolishing;
+        CycleTicksLeft = ticks;
+        CurrentRecipe = -1;
+        Training = -1;
+        _queue.Clear();
+        CaptureTicks = 0;
+        CaptureBy = Map.GameMap.NoOwner;
+        for (int g = 0; g < _input.Length; g++)
+        {
+            _output[g] += _input[g];
+            _input[g] = 0;
+        }
+    }
+
+    /// <summary>Ett tick rivning av ticks. WorkDone räknas ner som ett bygge baklänges. Svarar true när inget är kvar.</summary>
+    internal bool AddDemolition(int ticks)
+    {
+        CycleTicksLeft--;
+        WorkDone = (int)((long)Def.BuildTicks * IntMath.Max(0, CycleTicksLeft) / ticks);
+        return CycleTicksLeft <= 0;
+    }
+
+    /// <summary>Riven: borta från kartan, och det som var kvar i lagren också.</summary>
+    internal void Vanish()
+    {
+        Stage = BuildingStage.Ruined;
+        Demolished = true;
+        WorkDone = 0;
+        CycleTicksLeft = 0;
+        WorkerId = -1;
+        HasWorker = false;
+        Array.Clear(_input);
+        Array.Clear(_output);
+    }
+
     /// <summary>Tagen av fienden: allt i lagren hamnar på marken och är borta, och det som pågår avbryts.</summary>
     internal void Plunder(byte by)
     {
         TakenBy = by;
+        CaptureBy = Map.GameMap.NoOwner;
         CaptureTicks = 0;
         Array.Clear(_input);
         Array.Clear(_output);
@@ -256,7 +346,24 @@ public sealed class Building
 
     public bool IsBlocked(int good) => _blocked[good];
 
-    /// <summary>Spärrar en vara så att byggnaden inte begär den, eller häver spärren.</summary>
+    /// <summary>Förrådet lämnar inte ut varan: den blir kvar där.</summary>
+    public bool IsHeld(int good) => _held[good];
+
+    internal void SetHeld(int good, bool held)
+    {
+        if (Def.IsStorage && good >= 0 && good < _held.Length) _held[good] = held;
+    }
+
+    internal void SetPriority(int priority)
+    {
+        if (priority is >= (int)Priority.Low and <= (int)Priority.High) _priority = (Priority)priority;
+    }
+
+    /// <summary>Hur många av varan som får hämtas härifrån. Den som river får ut allt.</summary>
+    internal int CanGive(int good) =>
+        Stage == BuildingStage.Demolishing || (Stage == BuildingStage.Done && !_held[good]) ? _output[good] : 0;
+
+    /// <summary>Spärrar en vara så att byggnaden inte begär den, eller häver spärren. Ett förråd tar då inte emot den.</summary>
     public void SetBlocked(int good, bool blocked)
     {
         if (good >= 0 && good < _blocked.Length) _blocked[good] = blocked;
@@ -428,11 +535,11 @@ public sealed class Building
         return true;
     }
 
-    /// <summary>Tar bort det sista i kön som inte har börjat.</summary>
-    internal void CancelLast()
+    /// <summary>Tar bort en plats i kön, räknad från 1, eller den sista med 0. Den som redan utbildas står kvar.</summary>
+    internal void CancelTraining(int place)
     {
-        int first = Training >= 0 ? 1 : 0;
-        if (_queue.Count > first) _queue.RemoveAt(_queue.Count - 1);
+        int index = place == 0 ? _queue.Count - 1 : place - 1;
+        if (index >= (Training >= 0 ? 1 : 0) && index < _queue.Count) _queue.RemoveAt(index);
     }
 
     /// <summary>Kaffe eller surrogat och verktyget för den som står näst på tur, så länge någon väntar.</summary>
@@ -515,6 +622,10 @@ public sealed class Building
         h.Add(_queue.Count);
         foreach (var q in _queue) h.Add(q.Index);
         h.AddSparse(_blocked);
+        h.AddSparse(_held);
+        h.Add(_priority is { } chosen ? 1 + (int)chosen : 0);
+        h.Add(Demolished);
+        h.Add(CaptureBy);
         h.Add(SelectedRecipe);
         h.Add(CurrentRecipe);
         h.Add(CycleTicksLeft);

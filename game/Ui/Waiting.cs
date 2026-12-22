@@ -52,7 +52,27 @@ public sealed class Waiting
     public IEnumerable<(BuildingDef Def, TilePoint Origin)> Houses =>
         Of(CommandType.PlaceBuilding).Select(g => (State.Data.Buildings[g.A], new TilePoint(g.B, g.C)));
 
-    public IEnumerable<TilePoint> Paths => Of(CommandType.PlanPath).Select(g => new TilePoint(g.A, g.B));
+    /// <summary>Stigrutor som är planerade och inte borttagna igen.</summary>
+    public IEnumerable<TilePoint> Paths => PathsLeft(CommandType.PlanPath);
+
+    /// <summary>Stigrutor på kartan som ska bort.</summary>
+    public IEnumerable<TilePoint> RemovedPaths => PathsLeft(CommandType.RemovePath);
+
+    /// <summary>Rutorna där det sista som sades om stigen var det här kommandot.</summary>
+    private List<TilePoint> PathsLeft(CommandType wanted)
+    {
+        var tiles = new List<TilePoint>();
+        foreach (var g in _given)
+        {
+            if (g.Type is not (CommandType.PlanPath or CommandType.RemovePath)) continue;
+            var tile = new TilePoint(g.A, g.B);
+            tiles.Remove(tile);
+            if (g.Type == wanted) tiles.Add(tile);
+        }
+        return tiles;
+    }
+
+    public bool IsDemolishing(Building b) => b.Stage == BuildingStage.Demolishing || Of(CommandType.Demolish).Any(g => g.A == b.Id);
 
     public IEnumerable<TilePoint> Traps => Of(CommandType.PlaceTrap).Select(g => new TilePoint(g.A, g.B));
 
@@ -99,6 +119,25 @@ public sealed class Waiting
         return blocked;
     }
 
+    /// <summary>Förrådet lämnar inte ut varan.</summary>
+    public bool IsHeld(Building b, int good)
+    {
+        bool held = b.IsHeld(good);
+        foreach (var g in Of(CommandType.HoldGood))
+            if (g.A == b.Id && g.B == good) held = g.C != 0;
+        return held;
+    }
+
+    public Priority PriorityOf(Building b)
+    {
+        var priority = b.Priority;
+        foreach (var g in Of(CommandType.SetPriority))
+            if (g.A == b.Id) priority = (Priority)g.B;
+        return priority;
+    }
+
+    public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
+
     /// <summary>Lillstugans kö med det som är beställt och borttaget.</summary>
     public IReadOnlyList<ProfessionDef> Queue(Building b)
     {
@@ -109,7 +148,9 @@ public sealed class Waiting
             if (g.A != b.Id) continue;
             if (g.Type == CommandType.Train && queue.Count < b.Def.School!.QueueLimit) queue.Add(State.Data.Professions[g.B]);
             // Den som redan lärs upp står först och går inte att ta bort.
-            if (g.Type == CommandType.CancelTraining && queue.Count > (b.Training >= 0 ? 1 : 0)) queue.RemoveAt(queue.Count - 1);
+            if (g.Type != CommandType.CancelTraining) continue;
+            int place = g.B == 0 ? queue.Count - 1 : g.B - 1;
+            if (place >= (b.Training >= 0 ? 1 : 0) && place < queue.Count) queue.RemoveAt(place);
         }
         return queue;
     }

@@ -11,7 +11,8 @@ namespace Hallonkriget.Sim;
 /// Leveranssystemet, som i designdokumentet: byggnader med plats i inlagret (och byggplatser som
 /// saknar material) begär varor, byggnader med något i utlagret erbjuder dem. Var 5:e tick paras
 /// de ihop: för varje begäran, närmaste erbjudande och den lediga bärare som står närmast varan.
-/// Producenter går före förråd. Det som ingen begär bärs till närmaste förråd med plats.
+/// Producenter går före förråd. Det som ingen begär bärs till närmaste förråd med plats. Hus med hög
+/// prioritet får sitt först, och ett förråd kan spärra varor in (IsBlocked) och ut (IsHeld).
 /// </summary>
 public sealed partial class GameState
 {
@@ -43,7 +44,10 @@ public sealed partial class GameState
         if (TickCount % DeliveryInterval != 0) return;
         for (byte owner = 0; owner < _players.Count; owner++)
         {
-            if (!HasIdleCarrier(owner) || !MatchRequests(owner)) continue;
+            if (!HasIdleCarrier(owner)) continue;
+            // Det som ligger i ett hus som rivs är borta om en halv minut.
+            if (!EmptyDemolished(owner)) continue;
+            if (!MatchRequests(owner)) continue;
             // I ett uppdrag bärs det som målen räknar undan först, så att bärarna inte fyller boden med vatten i stället.
             if (HasWantedGoods(owner) && !MoveSurplusToStorage(owner, IsWantedGood)) continue;
             MoveSurplusToStorage(owner, null);
@@ -51,18 +55,26 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Byggplatser först, i den ordning de placerades: hela materialet till den första innan nästa
-    /// får något, annars kan brädorna spridas ut så att inget bygge blir klart (och sågboden aldrig
-    /// kommer igång). Sedan färdiga byggnader i omgångar, en vara per byggnad och omgång, så att två
-    /// som vill ha samma knappa vara (sågboden och vedboden vill båda ha timmer) delar på den.
-    /// Returnerar false när det tog slut på lediga bärare.
+    /// Husen i turordning efter prioriteten, se Building.Turn. Returnerar false när det tog slut
+    /// på lediga bärare: då får resten vänta.
     /// </summary>
     private bool MatchRequests(byte owner)
     {
         var goods = new List<int>();
+        for (int turn = Building.HighestTurn; turn >= 0; turn--)
+            if (!MatchSites(owner, turn, goods) || !MatchHouses(owner, turn, goods)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Byggplatserna i den ordning de placerades: hela materialet till den första innan nästa får något,
+    /// annars kan brädorna spridas ut så att inget bygge blir klart (och sågboden aldrig kommer igång).
+    /// </summary>
+    private bool MatchSites(byte owner, int turn, List<int> goods)
+    {
         foreach (var site in _buildings)
         {
-            if (site.Owner != owner || site.Stage != BuildingStage.Construction) continue;
+            if (site.Owner != owner || site.Turn != turn || site.Stage != BuildingStage.Construction) continue;
             RequestedGoods(site, goods);
             foreach (int good in goods)
             {
@@ -77,12 +89,14 @@ public sealed partial class GameState
                 }
             }
         }
-
-        // Hus med hög prioritet (kafferepet, logen, Lillstugan, lanthandeln) får sitt före de andra.
-        return MatchHouses(owner, first: true, goods) && MatchHouses(owner, first: false, goods);
+        return true;
     }
 
-    private bool MatchHouses(byte owner, bool first, List<int> goods)
+    /// <summary>
+    /// Färdiga byggnader i omgångar, en vara per byggnad och omgång, så att två som vill ha samma knappa
+    /// vara (sågboden och vedboden vill båda ha timmer) delar på den.
+    /// </summary>
+    private bool MatchHouses(byte owner, int turn, List<int> goods)
     {
         int n = _buildings.Count;
         if (n == 0) return true;
@@ -94,7 +108,7 @@ public sealed partial class GameState
             for (int k = 0; k < n; k++)
             {
                 var to = _buildings[(start + k) % n];
-                if (to.Owner != owner || to.Stage != BuildingStage.Done || to.Def.HighPriority != first) continue;
+                if (to.Owner != owner || to.Turn != turn || to.Stage != BuildingStage.Done) continue;
                 RequestedGoods(to, goods);
                 foreach (int good in goods)
                 {
@@ -110,21 +124,25 @@ public sealed partial class GameState
         return true;
     }
 
-    /// <summary>Svarar false när det tog slut på lediga bärare. Med only bara de varor som den säger ja till.</summary>
+    /// <summary>
+    /// Husen turas om, annars går de äldsta alltid först och med få bärare töms de nyaste aldrig.
+    /// Svarar false när det tog slut på lediga bärare. Med only bara de varor som den säger ja till.
+    /// </summary>
     private bool MoveSurplusToStorage(byte owner, System.Func<int, bool>? only)
     {
-        // Husen turas om i ett uppdrag. Annars går de äldsta alltid först, och med få bärare töms de nyaste aldrig.
-        int n = _buildings.Count, first = Mission is null || n == 0 ? 0 : TickCount / DeliveryInterval % n;
-        for (int k = 0; k < n; k++)
+        // Bara de egna räknas i turordningen, annars får den som står efter grannens hus i listan fler turer.
+        var houses = new List<Building>();
+        foreach (var b in _buildings)
+            if (b.Owner == owner && b.Stage == BuildingStage.Done && !b.Def.IsStorage) houses.Add(b);
+        for (int k = 0; k < houses.Count; k++)
         {
-            var from = _buildings[(first + k) % n];
-            if (from.Owner != owner || from.Stage != BuildingStage.Done || from.Def.IsStorage) continue;
+            var from = houses[(TickCount / DeliveryInterval + k) % houses.Count];
             for (int good = 0; good < Data.Goods.Count; good++)
             {
                 if (only is not null && !only(good)) continue;
                 while (Available(from, good) is var left and > 0 && (only is not null || left >= SurplusFrom || from.IsHeldUpBy(good)))
                 {
-                    var to = FindStorageWithSpace(owner, from.Entrance, except: -1, surplusOf: good);
+                    var to = FindStorageWithSpace(owner, from.Entrance, good, except: -1, surplus: true);
                     if (to is null) break; // inget förråd vill ha mer av den här varan
                     var carrier = FindIdleCarrier(owner, from);
                     if (carrier is null) return false;
@@ -153,8 +171,7 @@ public sealed partial class GameState
     private static int Wanted(Building b, int good) =>
         b.Stage == BuildingStage.Construction ? b.MaterialNeeded(good) - b.Incoming[good] : b.RequestSpace(good);
 
-    private static int Available(Building b, int good) =>
-        b.Stage == BuildingStage.Done ? b.OutputCount(good) - b.Outgoing[good] : 0;
+    private static int Available(Building b, int good) => IntMath.Max(0, b.CanGive(good) - b.Outgoing[good]);
 
     private static int StorageFree(Building b)
     {
@@ -184,16 +201,18 @@ public sealed partial class GameState
         return producer ?? storage;
     }
 
-    private Building? FindStorageWithSpace(byte owner, TilePoint near, int except, int surplusOf = -1)
+    /// <summary>Närmaste förråd som tar emot varan. surplus: bara upp till sin andel av den, se SurplusShareDivisor.</summary>
+    private Building? FindStorageWithSpace(byte owner, TilePoint near, int good, int except, bool surplus = false, bool evenIfBlocked = false)
     {
         Building? best = null;
         int bestDistance = int.MaxValue;
         // Det ett uppdrag räknar får ta sin fjärdedel, hur stort förrådet än är.
-        int most = surplusOf >= 0 && HasWantedGoods(owner) && IsWantedGood(surplusOf) ? int.MaxValue : SurplusMax;
+        int most = surplus && HasWantedGoods(owner) && IsWantedGood(good) ? int.MaxValue : SurplusMax;
         foreach (var b in _buildings)
         {
             if (b.Owner != owner || b.Id == except || !b.Def.IsStorage || b.Stage != BuildingStage.Done || StorageFree(b) <= 0) continue;
-            if (surplusOf >= 0 && b.OutputCount(surplusOf) + b.Incoming[surplusOf] >= IntMath.Min(most, b.Def.Storage / SurplusShareDivisor)) continue;
+            if (b.IsBlocked(good) && !evenIfBlocked) continue;
+            if (surplus && b.OutputCount(good) + b.Incoming[good] >= IntMath.Min(most, b.Def.Storage / SurplusShareDivisor)) continue;
             int d = Distance(near, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
         }
@@ -315,11 +334,23 @@ public sealed partial class GameState
         MakeIdle(carrier);
     }
 
-    /// <summary>Mottagaren tar inte emot varan längre. Bär den till närmaste förråd, eller vänta och försök igen.</summary>
+    /// <summary>
+    /// Mottagaren tar inte emot varan längre. Bär den till närmaste förråd som vill ha den, annars till ett som
+    /// har plats fast varan är spärrad där. Är allt fullt: vänta och försök igen.
+    /// </summary>
     private void Redirect(Delivery d, Person carrier)
     {
-        var storage = FindStorageWithSpace(carrier.Owner, carrier.Tile, except: d.To);
-        if (storage is null) return; // står kvar och försöker igen nästa tick
+        var storage = FindStorageWithSpace(carrier.Owner, carrier.Tile, d.Good, except: d.To)
+            ?? FindStorageWithSpace(carrier.Owner, carrier.Tile, d.Good, except: d.To, evenIfBlocked: true);
+        if (storage is null)
+        {
+            // Står kvar och försöker igen nästa tick. Skulle varan till ett hus som är rivet är den borta med huset.
+            if (!_buildings[d.To].Demolished) return;
+            carrier.Carrying = -1;
+            carrier.CarryingCount = 0;
+            CancelDelivery(d, carrier);
+            return;
+        }
         _buildings[d.To].Incoming[d.Good] -= d.Count;
         d.To = storage.Id;
         storage.Incoming[d.Good] += d.Count;

@@ -94,6 +94,7 @@ public sealed partial class GameState
     /// </summary>
     public void Tick(IReadOnlyList<Command> commands)
     {
+        _events.Clear();
         ApplyCommands(commands);
         MoveWalkers();
         UpdatePeople();
@@ -163,7 +164,7 @@ public sealed partial class GameState
                     Train(c.Player, c.A, c.B);
                     break;
                 case CommandType.CancelTraining:
-                    if (OwnBuilding(c.Player, c.A) is { } school) school.CancelLast();
+                    if (OwnBuilding(c.Player, c.A) is { } school) school.CancelTraining(c.B);
                     break;
                 case CommandType.BlockGood:
                     if (OwnBuilding(c.Player, c.A) is { } blocked) blocked.SetBlocked(c.B, c.C != 0);
@@ -200,6 +201,21 @@ public sealed partial class GameState
                     break;
                 case CommandType.ComputerTakeover:
                     HandOverToComputer(c.Player, c.A);
+                    break;
+                case CommandType.Demolish:
+                    Demolish(c.Player, c.A);
+                    break;
+                case CommandType.RemovePath:
+                    RemovePath(c.Player, new TilePoint(c.A, c.B));
+                    break;
+                case CommandType.SetPriority:
+                    if (OwnBuilding(c.Player, c.A) is { } ranked) ranked.SetPriority(c.B);
+                    break;
+                case CommandType.HoldGood:
+                    if (OwnBuilding(c.Player, c.A) is { } store) store.SetHeld(c.B, c.C != 0);
+                    break;
+                case CommandType.FeedGroup:
+                    FeedGroup(c.Player, c.A);
                     break;
             }
         }
@@ -393,6 +409,7 @@ public sealed partial class GameState
     {
         Map.Grow(TickCount, Data.Outdoor.TreeGrowTicks, Data.Outdoor.CropGrowTicks);
         UpdateSchools();
+        UpdateDemolitions();
         foreach (var b in _buildings)
         {
             if (b.IsTaken) continue;

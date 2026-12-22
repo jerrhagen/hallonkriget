@@ -26,7 +26,11 @@ public partial class BuildPage : Page
         Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen."));
         tools.AddChild(path);
         foreach (var id in Catalog.Walls.Where(id => Hud.State.IsUnlocked(Hud.Me, Hud.Data.Building(id)))) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
-        tools.AddChild(Missing.Demolish(Hud, Cell, IconSize));
+        var demolish = new IconButton(Icons.Symbol("riv"), Cell, Style.BigButton) { IconSize = IconSize };
+        demolish.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Demolish));
+        Live(() => demolish.SetChosen(Hud.Tools.Current == MapTools.Tool.Demolish));
+        Hud.Card.Explain(demolish, c => c.Title("Riv").Line("Stigar, gärdsgårdar och staket: dra över dem. Ett hus: klicka på det. Materialet kommer inte tillbaka."));
+        tools.AddChild(demolish);
         AddChild(tools);
 
         foreach (var ids in Catalog.BuildingRows)
