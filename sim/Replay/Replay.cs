@@ -30,8 +30,11 @@ public sealed class Replay
     /// </summary>
     public const int RulesVersion = 9;
 
-    /// <summary>Så här ofta sparas en kontrollsumma, i tick.</summary>
+    /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
+
+    /// <summary>Hur ofta den här inspelningen sparar en kontrollsumma. Multiplayer sparar tätare.</summary>
+    public int Interval { get; init; } = ChecksumInterval;
 
     public int Rules { get; }
     public ulong DataFingerprint { get; }
@@ -42,7 +45,7 @@ public sealed class Replay
     /// <summary>Alla kommandon, sorterade på tick, i den ordning de gavs inom samma tick.</summary>
     public IReadOnlyList<Command> Commands => _commands;
 
-    /// <summary>Kontrollsumman efter varje ChecksumInterval:e tick: (tick, summa).</summary>
+    /// <summary>Kontrollsumman efter varje Interval:e tick: (tick, summa).</summary>
     public IReadOnlyList<(int Tick, ulong Hash)> Checksums => _checksums;
 
     /// <summary>Hur många tick matchen kom fram till.</summary>
@@ -78,7 +81,7 @@ public sealed class Replay
     public void AfterTick(GameState state)
     {
         EndTick = state.TickCount;
-        if (state.TickCount % ChecksumInterval == 0) _checksums.Add((state.TickCount, state.Hash()));
+        if (state.TickCount % Interval == 0) _checksums.Add((state.TickCount, state.Hash()));
     }
 
     /// <summary>

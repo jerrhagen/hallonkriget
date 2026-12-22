@@ -188,6 +188,9 @@ public sealed partial class GameState
                 case CommandType.PlaceTrap:
                     PlanTrap(c.Player, new TilePoint(c.A, c.B));
                     break;
+                case CommandType.ComputerTakeover:
+                    HandOverToComputer(c.Player, c.A);
+                    break;
             }
         }
     }

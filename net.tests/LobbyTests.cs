@@ -1,0 +1,111 @@
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Replay;
+
+namespace Hallonkriget.Net.Tests;
+
+/// <summary>Handskakningen och lobbyn.</summary>
+public class LobbyTests
+{
+    private static GoodbyeReason AnswerTo(Hello hello)
+    {
+        var table = new Table(1, TestData.FourFarms);
+        var client = table.Network.CreateClient();
+        client.Connect();
+        for (int i = 0; i < 50; i++)
+        {
+            table.Run(16);
+            while (client.TryReceive(out var e))
+            {
+                if (e.Kind == TransportEventKind.Connected) client.Send(0, NetCodec.Encode(hello));
+                if (e.Kind != TransportEventKind.Message) continue;
+                Assert.Equal(hello.Protocol == NetCodec.ProtocolVersion && hello.Rules == Replay.RulesVersion
+                    && hello.DataFingerprint == TestData.Game.Fingerprint ? 2 : 1, table.Host.Lobby.Slots.Count);
+                return NetCodec.Decode(e.Data) is Goodbye g ? g.Reason : GoodbyeReason.None;
+            }
+        }
+        throw new InvalidOperationException("Inget svar");
+    }
+
+    private static readonly Hello Good = new(NetCodec.ProtocolVersion, Replay.RulesVersion, TestData.Game.Fingerprint, "Kalle", 0, 0);
+
+    [Fact]
+    public void OtherVersionsAndOtherDataAreRefused()
+    {
+        Assert.Equal(GoodbyeReason.None, AnswerTo(Good));
+        Assert.Equal(GoodbyeReason.OtherProtocol, AnswerTo(Good with { Protocol = NetCodec.ProtocolVersion + 1 }));
+        Assert.Equal(GoodbyeReason.OtherRules, AnswerTo(Good with { Rules = Replay.RulesVersion + 1 }));
+        Assert.Equal(GoodbyeReason.OtherData, AnswerTo(Good with { DataFingerprint = TestData.Game.Fingerprint + 1 }));
+    }
+
+    [Fact]
+    public void EveryoneSeesTheSameLobby()
+    {
+        var table = new Table(2, TestData.FourFarms) { Network = { Reorder = true, MaxDelayMs = 100 } };
+        table.Join("Kalle");
+        table.Run(500);
+        table.Join("Kalle");
+        table.Run(1000);
+        var kalle = (ClientSession)table.Seats[1].Session;
+        Assert.Equal(new[] { "Värden", "Kalle", "Kalle 2" }, table.Host.Lobby.Slots.Select(s => s.Name));
+        Assert.False(table.Host.CanStart);
+
+        // Flera ändringar i rad: den sista gäller, även om de kommer i fel ordning.
+        for (int i = 0; i < 9; i++) kalle.Choose(i % 2 == 0 ? Faction.Storgarden : Faction.Torpet, i % 2 == 0);
+        ((ClientSession)table.Seats[2].Session).Choose(Faction.Torpet, true);
+        table.Run(1000);
+        Assert.Equal(Faction.Storgarden, table.Host.Lobby.Slots[1].Faction);
+        Assert.True(table.Host.CanStart);
+        foreach (var seat in table.Seats)
+        {
+            Assert.Equal(table.Host.Lobby.Slots, seat.Session.Lobby.Slots);
+            Assert.Equal("fyra", seat.Session.Lobby.MapId);
+            Assert.Equal(table.Seats.IndexOf(seat), seat.Session.Lobby.You);
+        }
+    }
+
+    [Fact]
+    public void TheMapDecidesHowManyFit()
+    {
+        var table = new Table(3, TestData.Neighbours);
+        table.Join("Kalle");
+        table.Run(500);
+        Assert.False(table.Host.AddComputer(Faction.Torpet));
+        var third = table.Join("Lisa");
+        table.Run(500);
+        Assert.Equal(GoodbyeReason.LobbyFull, third.Session.EndReason);
+        Assert.True(table.Host.SetMap(TestData.FourFarms));
+        Assert.True(table.Host.AddComputer(Faction.Torpet));
+        Assert.False(table.Host.SetMap(TestData.Neighbours));
+    }
+
+    [Fact]
+    public void PlayersCanLeaveAndBeRemoved()
+    {
+        var table = new Table(4, TestData.FourFarms);
+        var kalle = table.Join("Kalle");
+        table.Run(500);
+        var lisa = table.Join("Lisa");
+        table.Run(500);
+        kalle.Session.Leave();
+        table.Run(500);
+        Assert.Equal(new[] { "Värden", "Lisa" }, table.Host.Lobby.Slots.Select(s => s.Name));
+        Assert.Equal(1, lisa.Session.Lobby.You);
+        table.Host.Remove(1);
+        table.Run(500);
+        Assert.Equal(GoodbyeReason.Removed, lisa.Session.EndReason);
+        Assert.Single(table.Host.Lobby.Slots);
+    }
+
+    [Fact]
+    public void AStrangerCannotJoinARunningMatch()
+    {
+        var table = Table.Playing(2, seed: 6);
+        table.Run(5000);
+        var stranger = table.Join("Någon annan");
+        var impostor = table.Join("Spelare 1");
+        table.Run(1000);
+        Assert.Equal(GoodbyeReason.MatchRunning, stranger.Session.EndReason);
+        Assert.Equal(GoodbyeReason.MatchRunning, impostor.Session.EndReason);
+        Assert.Equal(SessionPhase.Playing, table.Seats[1].Session.Phase);
+    }
+}
