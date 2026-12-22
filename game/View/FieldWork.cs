@@ -61,7 +61,7 @@ public sealed class FieldWork
     public string Motion => _stops[_now].Motion;
 
     /// <summary>Hur långt framför fötterna något når, i världspixlar: verktygen är större på Storgården.</summary>
-    private float Reach(float pyssling, float dräng) => _big ? dräng : pyssling;
+    private float Reach(float small, float big) => _big ? big : small;
 
     private Vector2 In(float x, float y) => new((_tile.X + x) * T, (_tile.Y + y) * T);
 

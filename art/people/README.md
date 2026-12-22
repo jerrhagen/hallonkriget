@@ -33,13 +33,18 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 - **En rörelse**: en funktion `(Pose, t)` i `rorelser.py`, in i `rorelser()`. `na` lägger handen på en punkt, `rikta` vrider
   verktyget i världen och `marken` ställer fötterna på marken. Arbete och strid ritas bara från sidan.
 
+- **En gångart**: `Takt` i `rorelser.py`. Foten som är nere flyttas rakt bakåt i markens fart, så att den står still när figuren går.
+  `ga_`, `lunka_` och `spring_` finns för varje sätt att hålla händerna; `Klippdocka.Walk(fart)` väljer.
+- **Arbete ute på kartan**: rörelsen här, och i `game/View/FieldWork.cs` var figuren ställer sig och vad som händer vid slaget. Titta på det med
+  `godot --path game --fixed-fps 60 res://View/Putsprov.tscn -- --yrke=skogshuggare --ark=ut.png` (argumenten står i `Putsprov.cs`).
+
 ## Riggens format
 
 - `atlas`, `zoom` (2: atlasen är dubbelt så stor som världen) och `delar`: `{namn: [x, y, bredd, höjd, vridpunkt x, vridpunkt y]}` i atlasens pixlar.
 - `skelett`: per vy (`sida` tittar åt höger, `fram`, `bak`) `ben` `[namn, förälder, x, y]` och `ordning` (platserna bakifrån och fram). `plats` säger
   vilket ben en plats hänger på när namnen skiljer sig.
-- `rorelser`: `bilder`; `langd` = världspixlar per varv (gångarter räknas på sträckan, annat på klockan); `fart` (bilder per sekund, 12 om inget står);
-  `om: false` spelas en gång; `slag` = bildrutan som träffar; `tappar` = från den är handen tom; `verktyg` byter det som hålls (`""` är tom hand), tills `verktyg_till`;
+- `rorelser`: `bilder`; `langd` = figurens pixlar per varv (gångarter räknas på sträckan, annat på klockan); `fart` (bilder per sekund, 12 om inget står);
+  `om: false` spelas en gång; `slag` = bildrutan som träffar; `tappar` = från den är handen tom; `verktyg` byter det som hålls (`""` är tom hand), tills `verktyg_till`; `andra` byter det som hålls i den andra handen;
   `humor` väljer delar som slutar på `:ledsen` eller `:arg`. Sedan bildrutorna per vy: ett värde per ben, `0` eller `[grader, dx, dy, skala x, skala y]`.
 - `figurer`: `skelett`, `hojd`, `hall` (hur verktyget hålls: `ga_<hall>` och `vila_<hall>`), `arbete`, `slag`, `gang`, `mes`, `skugga` och `delar`
   `{vy: {plats: [del, skala, x, y]}}`. `barn` är andra figurer som sitter på den här (ryttaren, föraren, katapultens två).

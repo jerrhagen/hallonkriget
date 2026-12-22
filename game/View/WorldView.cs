@@ -91,6 +91,7 @@ public partial class WorldView : Node2D
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
+        HouseArt.PrepareSites();
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];

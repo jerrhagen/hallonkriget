@@ -85,6 +85,14 @@ public sealed class HouseArt
         return Cache[name] = Load(name, tiles);
     }
 
+    /// <summary>De utstakade tomterna visas i samma ögonblick som någon ställer ut ett hus, så de läses när matchen börjar.</summary>
+    public static void PrepareSites()
+    {
+        for (int tiles = 1; tiles <= 3; tiles++) Sites[tiles - 1] = Site(tiles);
+    }
+
+    private static readonly Texture2D?[] Sites = new Texture2D?[3];
+
     public static Texture2D? Site(int tiles) => Exists($"byggplats_{tiles}x{tiles}") ? GD.Load<Texture2D>(PathOf($"byggplats_{tiles}x{tiles}")) : null;
 
     private static string PathOf(string name) => $"res://art/buildings/{name}.png";
