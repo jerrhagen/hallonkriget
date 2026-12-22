@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oicliwhlssod"
-path="res://.godot/imported/terrang_atlas@2x.png-d0ccd72c56b11cae73dec4e80eea74b2.ctex"
+uid="uid://dvcfsd1jes2ep"
+path="res://.godot/imported/mark_skog@2x.png-34153e757fd4b647094a570af7880372.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/terrain/terrang_atlas@2x.png"
-dest_files=["res://.godot/imported/terrang_atlas@2x.png-d0ccd72c56b11cae73dec4e80eea74b2.ctex"]
+source_file="res://art/terrain/mark_skog@2x.png"
+dest_files=["res://.godot/imported/mark_skog@2x.png-34153e757fd4b647094a570af7880372.ctex"]
 
 [params]
 
