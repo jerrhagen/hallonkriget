@@ -1,0 +1,22 @@
+{
+  "_kommentar": "Högt läge. Fårens äng ligger i öster, och dit kommer Holgers folk först.",
+  "id": "kalla_natter",
+  "name": "Höjden",
+  "size": [60, 42],
+  "starts": [[14, 12]],
+  "terrain": [
+    { "terrain": "forest", "ellipse": [0, 16, 5, 19], "rough": 1 },
+    { "terrain": "forest", "band": [[-2, 1], [16, 2], [34, 1], [63, 3]], "width": 5, "rough": 2 },
+    { "terrain": "forest", "ellipse": [57, 38, 8, 6], "rough": 2 },
+    { "terrain": "meadow", "ellipse": [42, 12, 6, 4], "rough": 2 },
+    { "terrain": "meadow", "ellipse": [46, 20, 4, 3], "rough": 2 },
+    { "terrain": "stony", "ellipse": [35, 8, 2, 2], "rough": 1 },
+    { "terrain": "stony", "ellipse": [54, 14, 2, 3], "rough": 1 },
+    { "terrain": "scrap_heap", "ellipse": [37, 31, 1, 1] },
+    { "terrain": "scrap_heap", "ellipse": [48, 31, 2, 1] },
+    { "terrain": "water", "ellipse": [43, 26, 3, 2], "rough": 1 },
+    { "terrain": "plum_tree", "ellipse": [38, 25, 1, 1] },
+    { "terrain": "forest", "ellipse": [4, 41, 10, 3], "rough": 1 },
+    { "terrain": "road", "band": [[-3, 34], [12, 34], [26, 33], [42, 35], [63, 33]] }
+  ]
+}

@@ -20,7 +20,14 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 {
     public const int Everyone = 99;
 
-    public LocalMatch Start(GameData data) => new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty, Neighbours);
+    /// <summary>Uppdraget i kampanjen. Då kommer resten ur uppdragets fil.</summary>
+    public string? Mission { get; init; }
+
+    public static MatchChoice ForMission(string id) => new("", Faction.Torpet, Difficulty.Normal, 1) { Mission = id };
+
+    public LocalMatch Start(GameData data) => Mission is not null
+        ? new(data, data.Campaign.Find(Mission) ?? throw new KeyNotFoundException($"Inget uppdrag heter {Mission}"))
+        : new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty, Neighbours);
 
     /// <summary>
     /// Datorn spelar alla gårdarna, för skärmbilder och för att titta på. En sparfil utan ett enda tick är en
@@ -43,7 +50,7 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
     }
 
     /// <summary>Samma karta, läger, grannar och svårighetsgrad som i en match, med ett nytt frö.</summary>
-    public static MatchChoice Again(SimReplay replay) => new(replay.Map.Id, replay.Players[0].Faction,
+    public static MatchChoice Again(SimReplay replay) => replay.MissionId.Length > 0 ? ForMission(replay.MissionId) : new(replay.Map.Id, replay.Players[0].Faction,
         replay.Players.Count > 1 ? replay.Players[1].Difficulty : Difficulty.Normal, RandomSeed(), replay.Players.Count - 1);
 
     public static ulong RandomSeed() => (ulong)Random.Shared.Next(1, 10000);

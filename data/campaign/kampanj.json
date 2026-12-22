@@ -1,0 +1,16 @@
+{
+  "_kommentar": "Kampanjen Grannfejden 1958: uppdragen i ordning och epilogen. Fälten i ett uppdrag står i sim/Campaign/README.md.",
+  "missions": [
+    "midsommar", "prasten", "stenbacken", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist",
+    "mobilisering"
+  ],
+  "epilogue": {
+    "kind": "epilog",
+    "title": "Skördefesten, den 20 september 1958",
+    "text": [
+      "Skörden är bärgad på båda sidor. Folket från Torpet och folket från Storgården satt vid samma bord, eftersom det bara fanns ett som var långt nog.",
+      "Algot höll ett kort tal om vädret. Holger instämde. Ingen nämnde kriget. Major och Sixten sov i samma korg, och den som gick förbi gick tyst.",
+      "Hallonsnåret står kvar där det står."
+    ]
+  }
+}

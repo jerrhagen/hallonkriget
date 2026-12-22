@@ -20,6 +20,7 @@ public partial class MainMenu : Node
 
     public event Action<MatchChoice>? StartRequested;
     public event Action<string>? LoadRequested;
+    public event Action? CampaignRequested;
 
     /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
     public event Action? NetMatchStarted;
@@ -56,6 +57,7 @@ public partial class MainMenu : Node
         };
         rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14) });
 
+        Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
         var latest = SaveFiles.Latest(_data);
         var go = Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest!.Path));

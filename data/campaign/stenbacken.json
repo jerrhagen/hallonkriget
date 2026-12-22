@@ -1,0 +1,69 @@
+{
+  "id": "stenbacken",
+  "name": "Stenbacken",
+  "date": "Lördagen den 5 juli 1958",
+  "map": "stenbacken",
+  "seed": 1960,
+  "pin": [430, 300],
+  "before": [
+    "Kommunalnämnden har beslutat att stenbacken norr om Torpet ska tillfalla den som röjer den. Ordförande i nämnden är Holger på Storgården. Han har redan mätt upp var hans havre ska stå.",
+    "Beslutet gäller till veckans slut. Tolv rutor mark ska bli fria från sten, och stenen ska ligga någonstans. En bod till behövs."
+  ],
+  "after": {
+    "kind": "insandare",
+    "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
+    "text": [
+      "Undertecknad har med förvåning sett att en backe som legat orörd i tiotusen år nu är borta. Den röjdes på en eftermiddag, av personer som inte vill träda fram.",
+      "Vart är vi på väg. Sten är en resurs.",
+      "Holger, Storgården."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 10, "hantlangare": 3, "stenrojare": 1 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [12, 16],
+        "stock": { "brador": 24, "sten": 7, "knackebrod": 16, "ved": 14, "kaffe": 4, "verktyg": 4, "agg": 6 }
+      },
+      { "id": "brunnen", "at": [16, 12] },
+      { "id": "kvarnen", "at": [18, 10] },
+      { "id": "bagarstugan", "at": [21, 11] },
+      { "id": "akern", "at": [24, 11] },
+      { "id": "akern", "at": [21, 16] },
+      { "id": "honshuset", "at": [8, 11] },
+      { "id": "skogshuggarkojan", "at": [5, 12] },
+      { "id": "vedboden", "at": [10, 17] },
+      { "id": "kafferepet", "at": [17, 16], "in": { "knackebrod": 14 } },
+      { "id": "sagboden", "at": [7, 16] },
+      { "id": "lillstugan", "at": [27, 16] },
+      { "id": "lanthandeln", "at": [16, 26] }
+    ],
+    "paths": [
+      [[5, 13], [29, 13]],
+      [[7, 18], [29, 18]],
+      [[16, 13], [16, 18]],
+      [[24, 13], [24, 18]],
+      [[19, 12], [19, 13]],
+      [[29, 18], [30, 22]],
+      [[17, 28], [17, 18]]
+    ]
+  },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden"
+  ],
+  "new": ["stenrojarboden", "boden"],
+  "minutes": 30,
+  "goals": [
+    { "clear": "stony", "rect": [34, 6, 48, 19], "count": 12, "text": "Röj tolv rutor av stenbacken" },
+    { "build": "boden", "count": 2, "text": "En bod till" }
+  ],
+  "events": [
+    { "when": { "built": "stenrojarboden" }, "say": "Röjningen av stenbacken har inletts. Stenen gör motstånd." },
+    { "when": { "built": { "boden": 2 } }, "say": "Boden är rest. Den är tom, men det går över." },
+    { "minute": 20, "say": "Holger har setts vid stenbacken med ett måttband. Han mätte ingenting." },
+    { "minute": 25, "say": "Fem minuter återstår av nämndens frist. Holger har satt sig på en stol vid gränsen." }
+  ]
+}

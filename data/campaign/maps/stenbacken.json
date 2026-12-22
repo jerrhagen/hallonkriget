@@ -1,0 +1,19 @@
+{
+  "_kommentar": "Stenbacken i nordost, på båda sidor om det som Holger kallar gränsen.",
+  "id": "stenbacken",
+  "name": "Stenbacken",
+  "size": [50, 36],
+  "starts": [[12, 10]],
+  "terrain": [
+    { "terrain": "forest", "ellipse": [-1, 13, 5, 14], "rough": 1 },
+    { "terrain": "forest", "band": [[-2, 1], [12, 2], [24, 2], [31, 0]], "width": 4, "rough": 1 },
+    { "terrain": "forest", "ellipse": [48, 2, 8, 4], "rough": 2 },
+    { "terrain": "stony", "ellipse": [40, 11, 4, 3], "rough": 1 },
+    { "terrain": "stony", "ellipse": [45, 16, 2, 2], "rough": 1 },
+    { "terrain": "meadow", "ellipse": [41, 24, 5, 3], "rough": 2 },
+    { "terrain": "water", "ellipse": [28, 34, 7, 3], "rough": 1 },
+    { "terrain": "bog", "ellipse": [36, 32, 3, 2], "rough": 1 },
+    { "terrain": "forest", "ellipse": [5, 34, 8, 3], "rough": 1 },
+    { "terrain": "road", "band": [[-3, 29], [10, 29], [24, 28], [36, 27], [53, 29]] }
+  ]
+}

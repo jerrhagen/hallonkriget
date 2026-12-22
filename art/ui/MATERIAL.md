@@ -70,6 +70,7 @@ Varor: `game/art/goods/<id>.png`, 128×128, för 24–64 px. Symboler: `game/art
 | Bygga | `stig`, `gardsgard`, `staket`, `riv` |
 | Lager och byggnad | `sparra` (varan är spärrad), `oppna` (varan släpps in), `prioritet_1`–`prioritet_3`, `utbilda`, `sang` (sovplatser) |
 | Spelet | `paus`, `hastighet_1`, `hastighet_2`, `spara`, `ladda`, `meny`, `stang`, `varning` |
+| Kampanjen | `klart` (målet är nått), `klocka` (tiden som är kvar) |
 | Berättaren och gruppen | `tidning` (loggen), `medalj`, `patron` (gubbens skott) |
 | Armén | `anfall`, `ga`, `halt`, `vand_vanster`, `vand_hoger`, `fler_rader`, `farre_rader`, `dela`, `sla_ihop`, `mata` |
 
@@ -89,4 +90,7 @@ Målade bilder som visas i en enda storlek. En enhet i gränssnittet är två bi
 | `dagbok` | 640×560 | `skylt.py` | Statistiken. Linjernas läge står i `dagbok.json` |
 | `slutscen` | 800×400 | `slutscen.py` | Gärdsgården. Husen är spelets egna bilder, så de ska ritas först |
 | `slutscen_algot`, `slutscen_holger` | 6 bilder à 200×240 | `slutscen.py` | Gubbarna tar en klunk. Var de sitter och var kopparna står finns i `slutscen.json` |
+| `kartbord_*` | se `kartbord.json` | `kartbord.py` | Kampanjens kartbord. `kartbord_bord` upprepar sig i sidled. Husen på kartan är spelets egna bilder |
+| `papper_dagbok`, `papper_brev`, `papper_tidning` | 480×330 | `kartbord.py` | Texten efter ett uppdrag |
+| `skordefest` | 800×400 | `skordefest.py` | Epilogen |
 | `slutscen_kopp` | 22×22 | `slutscen.py` | En kopp |

@@ -1,0 +1,44 @@
+{
+  "id": "midsommar",
+  "name": "Midsommar",
+  "date": "Midsommarafton, den 20 juni 1958",
+  "map": "midsommar",
+  "seed": 1958,
+  "pin": [250, 560],
+  "before": [
+    "Midsommarafton 1958. Över Småland råder högtryck. På Torpet, en gård om en gubbe, en katt och ett mindre antal pysslingar, återstår förberedelserna.",
+    "Bordet ska stå dukat när kvällen kommer. Till det krävs tolv ägg och sex knäckebröd. Hönorna är beredda. Hönshuset är det inte."
+  ],
+  "after": {
+    "kind": "dagbok",
+    "title": "Sixtens dagbok, midsommardagen",
+    "text": [
+      "Tolv ägg. Sex knäckebröd. Algot spelade fiol till klockan tio, sedan spelade fiolen Algot.",
+      "Holger på Storgården gick förbi på vägen och såg in över grinden. Han sade att det såg trevligt ut. Jag har skrivit upp det."
+    ]
+  },
+  "start": {
+    "stock": { "knackebrod": 4, "ved": 3 },
+    "people": { "barare": 5, "hantlangare": 2, "skogshuggare": 1, "vedhuggare": 1, "honsvakterska": 1, "bagare": 1 },
+    "buildings": [
+      { "id": "boden", "at": [10, 14], "stock": { "brador": 60, "sten": 30, "knackebrod": 10 } },
+      { "id": "brunnen", "at": [14, 10] },
+      { "id": "kvarnen", "at": [16, 8] },
+      { "id": "akern", "at": [22, 9] },
+      { "id": "akern", "at": [19, 14] }
+    ],
+    "paths": [[[7, 11], [24, 11]], [[9, 16], [21, 16]], [[14, 11], [14, 16]], [[17, 10], [17, 11]]]
+  },
+  "buildings": ["skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan"],
+  "new": ["skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan"],
+  "goals": [
+    { "make": "agg", "count": 12, "text": "Tolv ägg till midsommarbordet" },
+    { "make": "knackebrod", "count": 6, "text": "Sex knäckebröd till midsommarbordet" }
+  ],
+  "events": [
+    { "when": { "built": "honshuset" }, "say": "Hönsen har flyttat in. De har ännu inte uttalat sig." },
+    { "when": { "made": { "agg": 1 } }, "say": "Det första ägget är lagt. Elva återstår." },
+    { "when": { "made": { "agg": 12 } }, "say": "Tolv ägg ligger i förrådet. Hönorna har fått ledigt, men stannar kvar." },
+    { "when": { "made": { "knackebrod": 6 } }, "say": "Brödet är bakat. Det är hårt, som det ska vara." }
+  ]
+}

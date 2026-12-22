@@ -38,9 +38,17 @@ public partial class SchoolView : VBoxContainer
         if (only is null) AddChild(_progress);
 
         var grid = new GridContainer { Columns = Columns };
-        foreach (var p in Catalog.Professions(hud.Data, hud.Faction)) grid.AddChild(ProfessionButton(p));
+        foreach (var p in Catalog.Professions(hud.Data, hud.Faction).Where(HasUse)) grid.AddChild(ProfessionButton(p));
         AddChild(grid);
     }
+
+    /// <summary>Finns det något hus för yrket i den här matchen? I ett uppdrag är en del av dem låsta.</summary>
+    private bool HasUse(ProfessionDef p) => p.Role switch
+    {
+        PersonRole.Worker => _hud.Data.Buildings.Any(b => b.Worker == p.Id && _hud.InPlay(b)),
+        PersonRole.Recruit => _hud.Data.Buildings.Any(b => b.Barracks && _hud.InPlay(b)),
+        _ => true,
+    };
 
     private List<Building> Schools() => _only is not null
         ? new List<Building> { _only }

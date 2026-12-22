@@ -60,6 +60,7 @@ public sealed partial class GameState
             state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty));
         }
         setup.Map?.ApplyTerritories(state.Map, setup.Players.Count);
+        if (setup.Mission is { } mission) state.Mission = new Campaign.MissionState(mission);
         for (int i = 0; i < setup.Players.Count; i++)
         {
             if (setup.Players[i].Start is not { } start) continue;
@@ -67,18 +68,21 @@ public sealed partial class GameState
             if (!state.CanPlace((byte)i, def, start, ignoreBuildable: true))
                 throw new ArgumentException($"Spelare {i} kan inte börja på {start}");
             var home = state.AddBuilding((byte)i, def, start);
-            home.CompleteAtOnce(def.StartStock);
-            if (def.StartPeople.Length == 0)
+            var side = state.SideOf(i);
+            home.CompleteAtOnce(side?.Stock ?? def.StartStock);
+            var startPeople = side?.People ?? def.StartPeople;
+            if (startPeople.Length == 0 && side is null)
             {
                 // Designdokumentet: tre bärare och två hantlangare från start.
                 for (int k = 0; k < 3; k++) state.SpawnPerson((byte)i, PersonRole.Carrier, home.Entrance);
                 for (int k = 0; k < 2; k++) state.SpawnPerson((byte)i, PersonRole.Laborer, home.Entrance);
             }
-            foreach (var group in def.StartPeople)
+            foreach (var group in startPeople)
                 for (int k = 0; k < group.Count; k++)
                     state.SpawnProfession((byte)i, state.Data.Professions[group.Profession], home.Entrance);
-            state.SpawnHero((byte)i, home);
+            if (side?.Hero ?? true) state.SpawnHero((byte)i, home);
         }
+        if (state.Mission is not null) state.SetUpMission();
         return state;
     }
 
@@ -96,6 +100,7 @@ public sealed partial class GameState
         UpdateMood();
         ResolveCombat();
         RunComputerPlayers();
+        UpdateMission();
         TickCount++;
     }
 
@@ -116,6 +121,7 @@ public sealed partial class GameState
         AddMilitaryToHash(ref h);
         AddDefenceToHash(ref h);
         AddComputersToHash(ref h);
+        Mission?.AddToHash(ref h);
         h.Add(_nextWalkerId);
         h.Add(_walkers.Count);
         foreach (var w in _walkers) w.AddToHash(ref h);
@@ -209,6 +215,7 @@ public sealed partial class GameState
             var rule = b.Def.Recipes[recipe].Faction;
             if (rule == FactionRule.Torpet && _players[player].Faction != Faction.Torpet) return;
             if (rule == FactionRule.Storgarden && _players[player].Faction != Faction.Storgarden) return;
+            if (b.Def.IsTrade && !IsSold(player, b.Def.Recipes[recipe])) return;
         }
         b.SelectRecipe(recipe);
     }
@@ -247,7 +254,7 @@ public sealed partial class GameState
     public bool CanPlace(byte player, BuildingDef def, TilePoint origin, bool ignoreBuildable = false)
     {
         if (player >= _players.Count || !def.AllowedFor(_players[player].Faction)) return false;
-        if (!def.Buildable && !ignoreBuildable) return false;
+        if (!ignoreBuildable && !(def.Buildable && IsUnlocked(player, def))) return false;
 
         for (int y = origin.Y; y < origin.Y + def.Height; y++)
         for (int x = origin.X; x < origin.X + def.Width; x++)
@@ -307,6 +314,7 @@ public sealed partial class GameState
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }
+        if (Mission is not null) BlockUselessGear(building);
         return building;
     }
 
@@ -376,14 +384,13 @@ public sealed partial class GameState
     // Stegen nedan fylls i under fas 1 och 3. Ordningen är fast och står i CLAUDE.md.
     private void UpdateProduction()
     {
-        bool sunday = GameClock.IsSunday(TickCount);
         Map.Grow(TickCount, Data.Outdoor.TreeGrowTicks, Data.Outdoor.CropGrowTicks);
         UpdateSchools();
         foreach (var b in _buildings)
         {
             if (b.IsTaken) continue;
             int bonus = b.HasWorker && FindPerson(b.WorkerId) is { WorkBonusTicks: > 0 } ? Data.BonusPercent(FoodBonus.Work) : 0;
-            var done = b.UpdateProduction(TickCount, NoGather, closed: sunday, workBonus: bonus);
+            var done = b.UpdateProduction(TickCount, NoGather, closed: IsTradeClosed(b.Owner), workBonus: bonus);
             if (done is null) continue;
             foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count;
         }

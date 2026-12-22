@@ -40,6 +40,9 @@ public partial class Narrator : PanelContainer
     private int _out;
     private readonly Dictionary<int, int> _taken = new();
 
+    /// <summary>Uppdragets händelser som redan är berättade.</summary>
+    private readonly HashSet<int> _told = new();
+
     public NarratorLines Lines { get; } = NarratorLines.Load();
 
     /// <summary>Det som har hänt, äldst först.</summary>
@@ -80,6 +83,9 @@ public partial class Narrator : PanelContainer
         _lastClash = Fighters().Any() ? _hud.State.TickCount : -CalmTicks;
         _day = GameClock.Day(_hud.State.TickCount);
         _out = NeighboursOut();
+        _told.Clear();
+        if (_hud.State.Mission is { } mission)
+            for (int i = 0; i < mission.FiredAt.Length; i++) if (mission.FiredAt[i] >= 0) _told.Add(i);
     }
 
     private int NeighboursOut() => _hud.State.Players.Count(p => p.Id != _hud.Me && p.Defeated);
@@ -100,10 +106,12 @@ public partial class Narrator : PanelContainer
         int tick = _hud.State.TickCount;
         if (tick % GameState.TicksPerSecond != 0) return;
 
+        TellMission();
         if (!_anyHouse && FirstHouse() is { } house)
         {
             _anyHouse = true;
-            Tell("forsta_huset", house.Entrance, ("hus", NarratorLines.Small(house.Def.Name)));
+            // Ett uppdrag börjar med hus som redan står, och har sina egna rader.
+            if (_hud.Mission is null) Tell("forsta_huset", house.Entrance, ("hus", NarratorLines.Small(house.Def.Name)));
         }
         if (!_anySoldier && Soldiers().FirstOrDefault() is { } soldier)
         {
@@ -138,6 +146,17 @@ public partial class Narrator : PanelContainer
         }
     }
 
+    /// <summary>Det som har hänt i uppdraget sedan sist, med raderna ur dess fil.</summary>
+    private void TellMission()
+    {
+        if (_hud.State.Mission is not { } mission) return;
+        for (int i = 0; i < mission.FiredAt.Length; i++)
+        {
+            if (mission.FiredAt[i] < 0 || !_told.Add(i) || mission.Mission.Events[i] is not { Say.Length: > 0 } e) continue;
+            Add(new NewsItem(_hud.State.TickCount, e.Say, e.Wave.Length > 0 ? e.Wave[0].At : null));
+        }
+    }
+
     private void TellClash(Person ours)
     {
         // Helst en soldat: en bärare som blir jagad är ett överfall, inte en sammanstötning.
@@ -156,7 +175,11 @@ public partial class Narrator : PanelContainer
 
     private void Tell(string key, TilePoint? at, params (string, string)[] fill)
     {
-        var item = new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at);
+        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at));
+    }
+
+    private void Add(NewsItem item)
+    {
         _news.Add(item);
         if (_news.Count > MostNews) _news.RemoveAt(0);
         // Mer än två i kö hinner bli gammalt.

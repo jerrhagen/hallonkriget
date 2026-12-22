@@ -1,6 +1,7 @@
 using System.IO;
 using Godot;
 using Hallonkriget.Sim.Ai;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 
@@ -39,6 +40,9 @@ public static class GameFiles
 
     public static BuildOrder LoadBuildOrder(string id, GameData data) =>
         BuildOrder.Parse(File.ReadAllText(Path.Combine(DataDir, "ai", id + ".json")), data);
+
+    public static MissionPlan LoadMissionPlan(string id, GameData data) =>
+        MissionPlan.Parse(File.ReadAllText(Path.Combine(DataDir, "ai", "uppdrag", id + ".json")), data);
 
     /// <summary>Sparfilerna ligger i användarens Godot-mapp, user://spara/.</summary>
     public static string SaveDir

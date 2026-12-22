@@ -1,0 +1,26 @@
+{
+  "id": "hallonsnaret",
+  "map": "hallonsnaret",
+  "army": [{ "hogaffelgardet": 8 }, { "rafsbrigaden": 10 }],
+  "stand": [45, 20],
+  "guard": 10,
+  "steps": [
+    { "place": "barplockarstugan", "at": [39, 20], "name": "bar" },
+    { "path": [[39, 21], [33, 22]] },
+    { "recipe": "bar", "index": 0 },
+    { "place": "barplockarstugan", "at": [40, 22], "name": "bar2" },
+    { "recipe": "bar2", "index": 0 },
+    { "path": [[40, 23], [39, 21]] },
+    { "block": "kafferepet", "good": "sylt" },
+    { "place": "koket", "name": "kok" },
+    { "recipe": "kok", "index": 1 },
+    { "recipe": "smedjan", "index": -1 },
+    { "train": "lillstugan", "profession": "barplockare", "count": 2 },
+    { "train": "lillstugan", "profession": "kokerska" },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3 },
+    { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved" },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 5 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 9 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 14 }
+  ]
+}

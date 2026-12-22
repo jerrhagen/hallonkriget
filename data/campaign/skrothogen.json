@@ -1,0 +1,69 @@
+{
+  "id": "skrothogen",
+  "name": "Skrothögen",
+  "date": "Lördagen den 12 juli 1958",
+  "map": "skrothogen",
+  "seed": 1961,
+  "pin": [560, 640],
+  "before": [
+    "Lanthandeln har slut på verktyg. Holger på Storgården har köpt allt, även handsågen som hängde på väggen som prydnad. Han har inte sagt varför.",
+    "Algot har förklarat att ett verktyg är järn och trä, och att det finns järn i skrothögen bakom myren. Sex verktyg ska tillverkas. Algot har börjat rita."
+  ],
+  "after": {
+    "kind": "dagbok",
+    "title": "Sixtens dagbok, söndag",
+    "text": [
+      "Sex verktyg. Ett av dem vet ingen vad det är till, men det är välgjort.",
+      "Algot är nöjd. Han säger att den som kan göra en hammare kan göra vad som helst. Jag bad honom utveckla det. Han hämtade papper.",
+      "På måndag fyller jag år. Det ska vara hallon på pannkakorna."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 10, "hantlangare": 3 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [12, 16],
+        "stock": { "brador": 36, "sten": 18, "knackebrod": 16, "ved": 16, "kaffe": 5, "verktyg": 4, "agg": 6 }
+      },
+      { "id": "brunnen", "at": [16, 12] },
+      { "id": "kvarnen", "at": [18, 10] },
+      { "id": "bagarstugan", "at": [21, 11] },
+      { "id": "akern", "at": [24, 11] },
+      { "id": "akern", "at": [21, 16] },
+      { "id": "honshuset", "at": [8, 11] },
+      { "id": "skogshuggarkojan", "at": [5, 12] },
+      { "id": "vedboden", "at": [10, 17] },
+      { "id": "kafferepet", "at": [17, 16], "in": { "knackebrod": 14 } },
+      { "id": "sagboden", "at": [7, 16] },
+      { "id": "lillstugan", "at": [27, 16] },
+      { "id": "lanthandeln", "at": [16, 29] },
+      { "id": "stenrojarboden", "at": [31, 11] }
+    ],
+    "paths": [
+      [[5, 13], [29, 13]],
+      [[7, 18], [29, 18]],
+      [[16, 13], [16, 18]],
+      [[24, 13], [24, 18]],
+      [[19, 12], [19, 13]],
+      [[29, 18], [30, 22]],
+      [[17, 31], [17, 18]],
+      [[31, 12], [29, 13]]
+    ]
+  },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden", "skrotboden", "smedjan", "snickarboden"
+  ],
+  "new": ["skrotboden", "smedjan", "snickarboden"],
+  "sold_out": ["verktyg"],
+  "minutes": 30,
+  "goals": [{ "make": "verktyg", "count": 6, "text": "Sex verktyg ur snickarboden" }],
+  "events": [
+    { "when": { "built": "skrotboden" }, "say": "Skrotsamlaren har gett sig ut. Han har fått med sig en säck och en varning." },
+    { "when": { "made": { "jarn": 1 } }, "say": "Det första järnet är smält. Det var tidigare en spis." },
+    { "when": { "made": { "verktyg": 1 } }, "say": "Ett verktyg har lämnat snickarboden. Storgården har underrättats av vinden." },
+    { "minute": 24, "say": "Holger har frågat i lanthandeln om det går att lämna tillbaka en handsåg. Det går inte." }
+  ]
+}

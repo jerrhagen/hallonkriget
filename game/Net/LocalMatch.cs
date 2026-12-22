@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Ai;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
@@ -41,6 +42,9 @@ public sealed class LocalMatch : IMatch
     /// <summary>En datorspelare som spelar en byggordning åt någon, till exempel i en visning.</summary>
     public BuildOrderPlayer? Autopilot { get; set; }
 
+    /// <summary>Likadant i ett uppdrag, med dess spelplan.</summary>
+    public MissionPlanPlayer? MissionPilot { get; set; }
+
     private readonly List<Command> _pending = new();
     private readonly List<Command> _tickCommands = new();
     private double _accumulator;
@@ -56,6 +60,15 @@ public sealed class LocalMatch : IMatch
         var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false));
         State = GameState.NewMatch(setup);
         Replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
+    }
+
+    /// <summary>Ett uppdrag i kampanjen.</summary>
+    public LocalMatch(GameData data, Mission mission)
+    {
+        Data = data;
+        var setup = MatchSetup.ForMission(mission, data);
+        State = GameState.NewMatch(setup);
+        Replay = SimReplay.For(setup);
     }
 
     private LocalMatch(GameData data, SimReplay replay, GameState state)
@@ -102,6 +115,7 @@ public sealed class LocalMatch : IMatch
         foreach (var c in _pending) _tickCommands.Add(c with { Tick = State.TickCount });
         _pending.Clear();
         if (Autopilot is not null) _tickCommands.AddRange(Autopilot.Next(State));
+        if (MissionPilot is not null) _tickCommands.AddRange(MissionPilot.Next(State));
         Replay.Record(State.TickCount, _tickCommands);
         State.Tick(_tickCommands);
         Replay.AfterTick(State);
@@ -111,7 +125,7 @@ public sealed class LocalMatch : IMatch
     /// <summary>Spolar fram utan att rita, till exempel för en skärmbild.</summary>
     public void FastForward(int ticks)
     {
-        for (int i = 0; i < ticks; i++) Step();
+        for (int i = 0; i < ticks && State.Mission is not { Outcome: not MissionOutcome.Ongoing }; i++) Step();
     }
 
     public void Save(string path) => File.WriteAllBytes(path, Replay.ToBytes());

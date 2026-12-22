@@ -31,7 +31,7 @@ public sealed partial class GameState
         if (OwnBuilding(player, building) is not { Def.Barracks: true, Stage: BuildingStage.Done } b) return;
         if (unit < 0 || unit >= Data.Units.Count) return;
         var u = Data.Units[unit];
-        if (u.Fixed is not null || u.Hero || !u.AllowedFor(_players[player].Faction)) return;
+        if (u.Fixed is not null || u.Hero || !u.AllowedFor(_players[player].Faction) || !IsUnlocked(player, u)) return;
         for (int k = 0; k < count; k++)
             if (!EquipOne(b, u)) break;
     }

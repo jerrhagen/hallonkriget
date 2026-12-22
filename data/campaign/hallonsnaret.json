@@ -1,0 +1,116 @@
+{
+  "id": "hallonsnaret",
+  "name": "Hallonsnåret",
+  "date": "Lördagen den 9 augusti 1958",
+  "map": "hallonsnaret",
+  "seed": 1964,
+  "pin": [500, 500],
+  "before": [
+    "Hallonen är mogna. Skifteskartan från 1889 har lagts fram och befunnits visa en kaffefläck på det ställe som saken gäller.",
+    "Tio burkar sylt ska stå i förrådet, och Torpets folk ska synas vid snåret i sammanlagt åtta minuter utan att någon annan syns där. Holger har samma plan, frånsett sylten."
+  ],
+  "after": {
+    "kind": "dagbok",
+    "title": "Sixtens dagbok, söndag",
+    "text": [
+      "Tio burkar. Etiketterna är skrivna för hand. Det står Hallon 1958 på nio och Bevismaterial på en.",
+      "Major satt på andra sidan snåret hela eftermiddagen. Vi såg på varandra. Ingen av oss sade något om svansen."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 14, "hantlangare": 4 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [14, 20],
+        "stock": {
+          "brador": 46,
+          "sten": 30,
+          "knackebrod": 30,
+          "ved": 26,
+          "kaffe": 10,
+          "verktyg": 6,
+          "jarn": 3,
+          "rafsa": 3,
+          "stickad_mossa": 2,
+          "kastrullock": 2,
+          "hogaffel": 2
+        }
+      },
+      { "id": "brunnen", "at": [18, 16] },
+      { "id": "kvarnen", "at": [20, 14] },
+      { "id": "bagarstugan", "at": [23, 15] },
+      { "id": "akern", "at": [26, 15] },
+      { "id": "akern", "at": [23, 20] },
+      { "id": "honshuset", "at": [10, 15] },
+      { "id": "skogshuggarkojan", "at": [7, 16] },
+      { "id": "vedboden", "at": [12, 21] },
+      { "id": "kafferepet", "at": [19, 20], "in": { "knackebrod": 36 } },
+      { "id": "sagboden", "at": [9, 20] },
+      { "id": "lillstugan", "at": [29, 20] },
+      { "id": "snickarboden", "at": [18, 25], "recipe": 1 },
+      { "id": "smedjan", "at": [14, 25] },
+      { "id": "logen", "at": [22, 24] },
+      { "id": "lanthandeln", "at": [20, 33] },
+      { "id": "skrotboden", "at": [35, 31] },
+      { "id": "angen", "at": [35, 16] },
+      { "id": "farhagen", "at": [31, 12] },
+      { "id": "stickstugan", "at": [33, 21] }
+    ],
+    "soldiers": [{ "unit": "rafsbrigaden", "count": 3, "at": [34, 24], "facing": 2 }],
+    "paths": [
+      [[7, 17], [31, 17]],
+      [[9, 22], [31, 22]],
+      [[18, 17], [18, 22]],
+      [[26, 17], [26, 22]],
+      [[10, 27], [31, 27]],
+      [[17, 22], [17, 27]],
+      [[26, 22], [26, 27]],
+      [[21, 16], [21, 17]],
+      [[21, 35], [21, 27]],
+      [[35, 32], [31, 27]],
+      [[35, 17], [31, 17]],
+      [[32, 14], [31, 17]],
+      [[33, 22], [31, 22]]
+    ]
+  },
+  "neighbour": { "kind": "raiders", "fed": true },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "logen", "staket", "farhagen", "stickstugan", "barplockarstugan", "fiskeboden", "gardsgard"
+  ],
+  "units": ["rafsbrigaden", "hogaffelgardet"],
+  "new": ["barplockarstugan", "fiskeboden", "gardsgard"],
+  "minutes": 40,
+  "goals": [
+    { "have": "sylt", "count": 10, "text": "Tio burkar sylt i förrådet" },
+    { "hold": [46, 20], "radius": 7, "minutes": 8, "text": "Håll snåret i åtta minuter" }
+  ],
+  "events": [
+    {
+      "when": { "built": "barplockarstugan" },
+      "say": "Bärplockaren har gått ut till snåret. Korgen är märkt med namn, för säkerhets skull."
+    },
+    {
+      "second": 20,
+      "say": "Storgårdens drängar har ställt sig vid snåret. De säger att de väntar på bussen.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [62, 20], "go_to": [48, 20] }]
+    },
+    { "when": { "have": { "sylt": 1 } }, "say": "Den första burken sylt är inburen. Locket sitter åt." },
+    {
+      "minute": 18,
+      "say": "Nya drängar är på väg mot snåret. Det går ingen buss där.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 6, "at": [62, 20], "go_to": [48, 20] }]
+    },
+    {
+      "minute": 28,
+      "say": "Holger skickar sitt garde till snåret. De har kastrullock.",
+      "wave": [
+        { "unit": "hogaffelgardet", "count": 4, "at": [62, 20], "go_to": [48, 20] },
+        { "unit": "rafsbrigaden", "count": 4, "at": [62, 24], "go_to": [48, 23] }
+      ]
+    }
+  ]
+}

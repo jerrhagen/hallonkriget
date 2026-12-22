@@ -292,10 +292,31 @@ public sealed class GameData
     }
 
     /// <summary>Läser alla datafiler med readFile("goods.json") och så vidare.</summary>
-    public static GameData FromFiles(Func<string, string> readFile) => Parse(
-        readFile("goods.json"), readFile("buildings.json"),
-        readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-        readFile("ai/dator.json"));
+    public static GameData FromFiles(Func<string, string> readFile)
+    {
+        var data = Parse(
+            readFile("goods.json"), readFile("buildings.json"),
+            readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
+            readFile("ai/dator.json"));
+        data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
+        return data;
+    }
+
+    /// <summary>Kampanjens uppdrag. Tom när datan inte är läst med FromFiles.</summary>
+    public Sim.Campaign.CampaignDef Campaign { get; private set; } = Sim.Campaign.CampaignDef.Empty;
+
+    /// <summary>
+    /// Kontrollsumman för en match: speldatan, och uppdraget om det är ett. Uppdragen ingår inte i Fingerprint, så att
+    /// en ändring i ett av dem bara gör det uppdragets sparfiler och repriser ogiltiga.
+    /// </summary>
+    public ulong FingerprintFor(Sim.Campaign.Mission? mission)
+    {
+        if (mission is null) return Fingerprint;
+        var h = new StateHasher();
+        h.Add(Fingerprint);
+        h.Add(mission.Fingerprint);
+        return h.Value;
+    }
 
     public UnitDef Unit(string id)
     {

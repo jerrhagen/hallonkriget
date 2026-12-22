@@ -11,9 +11,8 @@ using SimReplay = Hallonkriget.Sim.Replay.Replay;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>En sparfil: vad det är för match och hur långt den har kommit.</summary>
-public sealed record SaveFile(string Path, DateTime Saved, string Map, Faction Faction, int Tick, bool Playable)
+public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, bool Playable)
 {
-    public string Title => $"{Map}, {Catalog.Name(Faction)}";
     public string Progress => Catalog.Clock(Tick);
 }
 
@@ -41,8 +40,9 @@ public static class SaveFiles
             try
             {
                 var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), MapInfo.NameOf(replay.Map.Id), replay.Players[0].Faction, replay.EndTick,
-                    replay.Rules == SimReplay.RulesVersion && replay.DataFingerprint == data.Fingerprint));
+                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}"
+                    : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, replay.Fits(data)));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or OverflowException)
             {

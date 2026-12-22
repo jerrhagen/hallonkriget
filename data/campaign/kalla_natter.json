@@ -1,0 +1,91 @@
+{
+  "id": "kalla_natter",
+  "name": "Kalla nätter",
+  "date": "Fredagen den 1 augusti 1958",
+  "map": "kalla_natter",
+  "seed": 1963,
+  "pin": [380, 150],
+  "before": [
+    "Meteorologerna talar om järnnätter på höglandet. På Torpet talar man om mössor. Ett garde som fryser om öronen håller ingen linje.",
+    "Fem man ska stå rustade i logen inom trettio minuter: högaffel, kastrullock och mössa på varje. Får finns att tillgå. Holger lär ha uttalat sig nedsättande om stickning."
+  ],
+  "after": {
+    "kind": "brev",
+    "title": "Brev från Algots syster i Norrköping",
+    "text": [
+      "Käre bror. Du skriver att du behöver mönstret till vår mors mössa, i fem storlekar, varav en för en person på elva centimeter. Jag lägger med det.",
+      "Du skriver ingenting om varför du också behöver kastrullock. Jag frågar inte. Jag nämner det bara.",
+      "Din Elsa."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 13, "hantlangare": 4 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [14, 18],
+        "stock": { "brador": 50, "sten": 26, "knackebrod": 28, "ved": 26, "kaffe": 10, "verktyg": 6, "jarn": 4, "rafsa": 2 }
+      },
+      { "id": "brunnen", "at": [18, 14] },
+      { "id": "kvarnen", "at": [20, 12] },
+      { "id": "bagarstugan", "at": [23, 13] },
+      { "id": "akern", "at": [26, 13] },
+      { "id": "akern", "at": [23, 18] },
+      { "id": "honshuset", "at": [10, 13] },
+      { "id": "skogshuggarkojan", "at": [7, 14] },
+      { "id": "vedboden", "at": [12, 19] },
+      { "id": "kafferepet", "at": [19, 18], "in": { "knackebrod": 34 } },
+      { "id": "sagboden", "at": [9, 18] },
+      { "id": "lillstugan", "at": [29, 18] },
+      { "id": "snickarboden", "at": [18, 23], "recipe": 1 },
+      { "id": "smedjan", "at": [14, 23] },
+      { "id": "logen", "at": [22, 22] },
+      { "id": "lanthandeln", "at": [20, 31] },
+      { "id": "stenrojarboden", "at": [34, 11] },
+      { "id": "skrotboden", "at": [34, 29] },
+      { "id": "angen", "at": [36, 14] }
+    ],
+    "soldiers": [{ "unit": "rafsbrigaden", "count": 5, "at": [32, 20], "facing": 2 }],
+    "paths": [
+      [[7, 15], [31, 15]],
+      [[9, 20], [31, 20]],
+      [[18, 15], [18, 20]],
+      [[26, 15], [26, 20]],
+      [[10, 25], [31, 25]],
+      [[17, 20], [17, 25]],
+      [[26, 20], [26, 25]],
+      [[21, 14], [21, 15]],
+      [[21, 33], [21, 25]],
+      [[34, 12], [31, 15]],
+      [[34, 30], [31, 25]],
+      [[36, 15], [31, 15]]
+    ]
+  },
+  "neighbour": { "kind": "raiders" },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "logen", "staket", "farhagen", "stickstugan"
+  ],
+  "units": ["rafsbrigaden", "hogaffelgardet"],
+  "new": ["farhagen", "stickstugan"],
+  "new_units": ["hogaffelgardet"],
+  "minutes": 30,
+  "goals": [{ "equip": "hogaffelgardet", "count": 5, "text": "Fem man högaffelgarde ur logen" }],
+  "events": [
+    { "when": { "built": "farhagen" }, "say": "Fåren har kommit till gården. De ser varandra och är nöjda med det." },
+    { "when": { "made": { "stickad_mossa": 1 } }, "say": "Den första mössan är stickad. Den är röd. Det var det garn som fanns." },
+    {
+      "minute": 10,
+      "say": "Räfsor har siktats i öster. Holgers drängar säger att de bara ska titta på ängen.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 4, "at": [58, 19], "targets": ["farhagen", "angen"] }]
+    },
+    {
+      "minute": 20,
+      "say": "Drängarna är tillbaka, och de är fler. Ängen är tydligen sevärd.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 7, "at": [58, 19], "targets": ["farhagen", "angen", "stickstugan"] }]
+    },
+    { "minute": 25, "say": "Termometern vid Storgården visar sex grader. Holger har tagit på sig en mössa. Den är köpt." }
+  ]
+}

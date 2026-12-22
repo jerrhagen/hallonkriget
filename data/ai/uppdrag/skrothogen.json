@@ -1,0 +1,12 @@
+{
+  "id": "skrothogen",
+  "map": "skrothogen",
+  "steps": [
+    { "place": "skrotboden" },
+    { "place": "smedjan" },
+    { "place": "snickarboden" },
+    { "train": "lillstugan", "profession": "skrotsamlare" },
+    { "train": "lillstugan", "profession": "smed" },
+    { "train": "lillstugan", "profession": "snickare" }
+  ]
+}

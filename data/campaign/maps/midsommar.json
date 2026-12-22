@@ -1,0 +1,17 @@
+{
+  "_kommentar": "Torpet före kriget: skogen i väster, sjön i sydöst och hallonsnåret på gränsen i öster. Landsvägen går förbi i söder.",
+  "id": "midsommar",
+  "name": "Torpet",
+  "size": [38, 30],
+  "starts": [[10, 8]],
+  "terrain": [
+    { "terrain": "forest", "ellipse": [1, 9, 4, 11], "rough": 2 },
+    { "terrain": "forest", "band": [[-2, 1], [10, 2], [22, 1], [33, 2]], "width": 3, "rough": 1 },
+    { "terrain": "forest", "ellipse": [3, 25, 5, 4], "rough": 2 },
+    { "terrain": "meadow", "ellipse": [28, 20, 4, 3], "rough": 2 },
+    { "terrain": "water", "ellipse": [35, 24, 5, 4], "rough": 2 },
+    { "terrain": "raspberry_thicket", "ellipse": [35, 10, 2, 3], "rough": 1 },
+    { "terrain": "plum_tree", "ellipse": [30, 5, 1, 1] },
+    { "terrain": "road", "band": [[-3, 28], [10, 27], [24, 28], [41, 29]] }
+  ]
+}

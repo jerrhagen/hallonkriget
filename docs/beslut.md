@@ -2,6 +2,24 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Kampanjen (K3)
+
+- **Uppdragen är data** (`data/campaign/`, formatet i `sim/Campaign/README.md`). Målen och händelserna räknas i simuleringen. Uppdragets kontrollsumma är för sig och läggs till speldatans bara när uppdraget spelas, så att en rättning i ett uppdrag inte gör andra sparfiler ogiltiga. Vanliga matcher är oförändrade.
+- **Ändrat mot designdokumentets tabell:**
+  - 1 Midsommar går inte att förlora. Åkrarna, kvarnen, brunnen och en bod står från början, så att det är fem hus att bygga.
+  - 2 Prästen kommer: de tjugo pannkakorna räknas när de gräddas, inte i förrådet. Kaffet ska finnas i förrådet.
+  - 3 Stenbacken: en bod till, eftersom den första blir full. Prioriteter finns inte i spelet och är inte med. Trettio minuter.
+  - 4 Skrothögen: lanthandeln har slut på verktyg, annars går de att köpa. Trettio minuter.
+  - 6 Kalla nätter: kylan är struken. Målet är fem man högaffelgarde ur logen, med mössor av egen ull. Gardet kommer alltså här och inte i 7.
+  - 7 Hallonsnåret: tomtgränsen flyttas inte. Snåret hålls genom att ha folk där när grannen inte har det, i åtta minuter sammanlagt.
+  - 9 Kaffebrist: grannens gård sköter sig själv men bygger inte. Femtio minuter.
+  - 10 Total mobilisering: Storgården är datorspelaren på normal med en färdig gård, och får förstärkning tre gånger.
+- **I ett uppdrag bär bärarna undan målens varor först**, och husen turas om. I vanliga matcher töms de äldsta husen alltid först; det bör prövas där också.
+- **Ett uppdrag har alltid samma frö**, så att det som är bevisat vinnbart är det som spelas.
+- **Sixten är läraren.** Hans råd går igenom uppdraget steg för steg och upprepas tills det är gjort. De tystnar med pratet. Varningen om hunger kommer inte medan någon slåss.
+- **Kartbordet** har en nål per klarat uppdrag och ett snöre mellan dem. Klarade uppdrag sparas i `user://kampanj.json`.
+- **Texterna** är högst nittio ord. Efter ett förlorat uppdrag kommer bara beskedet, inte texten.
+
 ## 2026-12-22: Skirmishkartorna (K1)
 
 - **Fyra nya kartor:** Slätten (96×64, öppen, ont om skog), Skogstjärnen (80×80, två gläntor med en tjärn emellan och en smal väg på var sida), Myrbäcken (96×72, en bäck med myr och tre vägar över) och Hallonbacken (128×128, fyra gårdar och ett hallonsnår i mitten). De för två är mindre än designdokumentets 96×96: då är det ungefär lika långt till grannen som på Grannarna (kortare på Skogstjärnen), och de flesta matcher mellan två datorer tar 45 till 75 minuter.

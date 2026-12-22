@@ -38,8 +38,9 @@ public partial class AdvisorCorner : CanvasLayer
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
         var faction = match.State.Players[match.LocalPlayer].Faction;
-        var lines = AdvisorLines.Parse(File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json")), faction);
-        _advisor = new Advisor(lines, match.LocalPlayer) { Chatter = Settings.Chatter };
+        string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
+        var lessons = match.State.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, match.Data) : System.Array.Empty<Lesson>();
+        _advisor = new Advisor(AdvisorLines.Parse(file, faction), match.LocalPlayer) { Chatter = Settings.Chatter, Lessons = lessons };
         _last = null;
         match.Ticked += OnTick;
         if (IsInsideTree()) Refresh();

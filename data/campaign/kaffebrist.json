@@ -1,0 +1,144 @@
+{
+  "id": "kaffebrist",
+  "name": "Kaffebrist",
+  "date": "Fredagen den 29 augusti 1958",
+  "map": "kaffebrist",
+  "seed": 1966,
+  "pin": [790, 560],
+  "before": [
+    "Lanthandeln är stängd. Holger har talat med handlaren, som har åkt till Öland. Kaffet på Torpet räcker till på söndag, om ingen dricker något.",
+    "Rosteriet kan göra kaffe av säd. Det smakar som det låter. Riktigt kaffe finns på ett ställe, Storgårdens mjölkpall, dit mejeribilen kommer om femtio minuter. Den ska tas."
+  ],
+  "after": {
+    "kind": "dagbok",
+    "title": "Sixtens dagbok, lördag",
+    "text": [
+      "Vi har tagit en mjölkpall. Jag vill att det står så, eftersom jag misstänker att eftervärlden kommer att fråga.",
+      "Mejeribilen kom klockan sex. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe och körde."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 15, "hantlangare": 4 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [14, 20],
+        "stock": {
+          "brador": 50,
+          "sten": 34,
+          "knackebrod": 30,
+          "ved": 30,
+          "kaffe": 6,
+          "verktyg": 7,
+          "lader": 8,
+          "kart": 10,
+          "rafsa": 3,
+          "stickad_mossa": 3,
+          "jarn": 6,
+          "agg": 10
+        }
+      },
+      { "id": "brunnen", "at": [18, 16] },
+      { "id": "kvarnen", "at": [20, 14] },
+      { "id": "bagarstugan", "at": [23, 15] },
+      { "id": "akern", "at": [26, 15] },
+      { "id": "akern", "at": [23, 20] },
+      { "id": "honshuset", "at": [10, 15] },
+      { "id": "skogshuggarkojan", "at": [7, 16] },
+      { "id": "vedboden", "at": [12, 21] },
+      { "id": "kafferepet", "at": [19, 20], "in": { "knackebrod": 36 } },
+      { "id": "sagboden", "at": [9, 20] },
+      { "id": "lillstugan", "at": [29, 20] },
+      { "id": "snickarboden", "at": [18, 25], "recipe": 1 },
+      { "id": "smedjan", "at": [14, 25] },
+      { "id": "logen", "at": [22, 24] },
+      { "id": "skrotboden", "at": [35, 32] },
+      { "id": "angen", "at": [35, 14] },
+      { "id": "farhagen", "at": [31, 12] },
+      { "id": "stickstugan", "at": [33, 21] },
+      { "id": "barplockarstugan", "at": [34, 24], "recipe": 1 }
+    ],
+    "soldiers": [{ "unit": "rafsbrigaden", "count": 4, "at": [35, 19], "facing": 2 }],
+    "paths": [
+      [[7, 17], [31, 17]],
+      [[9, 22], [31, 22]],
+      [[18, 17], [18, 22]],
+      [[26, 17], [26, 22]],
+      [[10, 27], [31, 27]],
+      [[17, 22], [17, 27]],
+      [[26, 22], [26, 27]],
+      [[21, 16], [21, 17]],
+      [[35, 33], [31, 27]],
+      [[35, 15], [31, 17]],
+      [[32, 14], [31, 17]],
+      [[33, 22], [31, 22]],
+      [[34, 25], [31, 22]]
+    ]
+  },
+  "neighbour": {
+    "kind": "farm",
+    "fed": true,
+    "stock": { "brador": 10, "knackebrod": 10, "ved": 8 },
+    "people": { "barare": 6 },
+    "buildings": [
+      { "id": "brunnen", "at": [66, 20] },
+      { "id": "kvarnen", "at": [68, 18] },
+      { "id": "bagarstugan", "at": [71, 19] },
+      { "id": "akern", "at": [74, 19] },
+      { "id": "akern", "at": [71, 24] },
+      { "id": "kafferepet", "at": [67, 24] },
+      { "id": "ladugarden", "at": [75, 28] },
+      { "id": "sagboden", "at": [57, 24] },
+      { "id": "boden", "at": [62, 24] },
+      { "id": "mjolkpallen", "at": [70, 34] },
+      { "id": "hundkojan", "at": [68, 33], "in": { "korv": 4 } },
+      { "id": "vedtraven", "at": [57, 29], "in": { "ved": 5 } }
+    ],
+    "soldiers": [
+      { "unit": "rafsbrigaden", "count": 6, "at": [66, 36], "facing": 6 },
+      { "unit": "hogaffelgardet", "count": 4, "at": [71, 37], "facing": 6 }
+    ],
+    "paths": [
+      [[55, 21], [79, 21]],
+      [[57, 26], [79, 26]],
+      [[66, 21], [66, 26]],
+      [[74, 21], [74, 26]],
+      [[58, 31], [79, 31]],
+      [[65, 26], [65, 31]],
+      [[74, 26], [74, 31]],
+      [[69, 20], [69, 21]],
+      [[70, 35], [66, 31]]
+    ]
+  },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "logen", "staket", "farhagen", "stickstugan", "barplockarstugan", "fiskeboden", "gardsgard", "vedtraven", "hundkojan",
+    "grisstian", "slakteriet", "garveriet", "rosteriet", "bryggstugan"
+  ],
+  "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "kaffedrangen", "honschocktruppen"],
+  "new": ["rosteriet", "bryggstugan"],
+  "new_units": ["honschocktruppen"],
+  "trade_closed": true,
+  "minutes": 50,
+  "goals": [{ "take": "mjolkpallen", "text": "Ta Storgårdens mjölkpall" }],
+  "events": [
+    { "when": { "built": "rosteriet" }, "say": "Rosteriet är igång. Röken är brun. Folket säger att man vänjer sig." },
+    {
+      "minute": 14,
+      "say": "Räfsor har siktats på landsvägen. Holger skickar dem för att se om vi har kaffe.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
+    },
+    {
+      "when": { "equipped": { "honschocktruppen": 10 } },
+      "say": "Tio höns med syfingerborg står uppställda på gården. Det är första gången i svensk historia."
+    },
+    {
+      "minute": 28,
+      "say": "Drängarna kommer igen. De har fortfarande inte fått svar om kaffet.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 8, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
+    },
+    { "minute": 42, "say": "Mejeribilen har lämnat Vimmerby. Åtta minuter återstår." }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "prasten",
+  "map": "prasten",
+  "steps": [
+    { "place": "lillstugan", "name": "skola" },
+    { "place": "lanthandeln", "name": "handel" },
+    { "place": "angen" },
+    { "place": "ladugarden" },
+    { "place": "koket" },
+    { "train": "skola", "profession": "handlare", "when_done": "skola" },
+    { "train": "skola", "profession": "slatterkarl" },
+    { "train": "skola", "profession": "ladugardspiga" },
+    { "train": "skola", "profession": "kokerska" },
+    { "trade": "handel", "buy": "kaffe", "pay": "ved", "when_done": "handel" }
+  ]
+}

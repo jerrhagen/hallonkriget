@@ -49,7 +49,11 @@ public partial class GameMenu : Control
             MenuParts.Button("Spara").OnPress(() => { Close(); _hud.SaveRequested?.Invoke(SaveFiles.Fresh); }),
             MenuParts.Button("Ladda").OnPress(() => ShowPage(new LoadPage(_hud.Data, path => { Close(); _hud.LoadRequested?.Invoke(path); }, ShowButtons))),
             MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
-            Style.Divider(),
+            Style.Divider());
+        if (_hud.Mission is not null) rows.With(
+            MenuParts.Button("Börja om uppdraget").OnPress(() => _hud.AgainRequested?.Invoke()),
+            MenuParts.Button("Till kartbordet").OnPress(() => _hud.TableRequested?.Invoke()));
+        rows.With(
             MenuParts.Button("Till huvudmenyn").OnPress(() => _hud.LeaveRequested?.Invoke()),
             MenuParts.Button("Avsluta").OnPress(() => _hud.QuitRequested?.Invoke()));
     }
