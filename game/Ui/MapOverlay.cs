@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Buildings;
@@ -14,9 +16,13 @@ public sealed partial class MapOverlay : Node2D
 {
     private const int T = WorldView.Tile;
     private static readonly Color Good = new(0.36f, 0.45f, 0.2f);
+    private static readonly Color Trail = new(0.62f, 0.47f, 0.29f);
     private static readonly Color Bad = new(0.62f, 0.18f, 0.12f);
 
     private readonly Hud _hud;
+    private readonly Dictionary<string, Texture2D?> _houses = new();
+    private readonly List<TilePoint> _planned = new();
+    private int _seen = -1;
 
     public MapOverlay(Hud hud)
     {
@@ -36,6 +42,7 @@ public sealed partial class MapOverlay : Node2D
     public override void _Draw()
     {
         DrawWaiting();
+        foreach (var b in _hud.AdvisedHouses()) Circle(b);
         DrawBox();
         DrawOrders();
         var hover = _hud.Tools.Hover;
@@ -43,7 +50,8 @@ public sealed partial class MapOverlay : Node2D
         {
             case MapTools.Tool.Path:
                 // Rutan där det redan är en stig är inget fel: man drar över den.
-                Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None));
+                DrawLooseDoors();
+                Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None) || _hud.Waiting.Paths.Contains(hover));
                 break;
             case MapTools.Tool.Demolish:
                 if (_hud.Tools.CanRemovePath(hover)) Mark(hover, false);
@@ -79,7 +87,13 @@ public sealed partial class MapOverlay : Node2D
             foreach (var p in Building.FieldTiles(def, origin)) Mark(p, true);
             DrawHouse(def, origin, new Color(1, 1, 1, 0.75f));
         }
-        foreach (var p in _hud.Waiting.Paths) Peg(p);
+        // Tydligare medan man drar stigar, annars bara så att det syns att de väntar på en hantlangare.
+        DrawPlannedPaths(_hud.Tools.Current == MapTools.Tool.Path ? 0.55f : 0.4f);
+        foreach (var p in _hud.Waiting.Paths)
+        {
+            Plank(p, 0.55f);
+            Peg(p);
+        }
         foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
         foreach (var b in _hud.MyBuildings)
             if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
@@ -88,6 +102,29 @@ public sealed partial class MapOverlay : Node2D
             var s = TerrainArt.Get("rattfalla_planerad");
             DrawTextureRectRegion(s.Texture, new Rect2(WorldView.TileCenter(p) - s.Foot, s.Size), s.Region, new Color(1, 1, 1, 0.55f));
         }
+    }
+
+    /// <summary>Var stigen ska gå. Pinnarna syns knappt när man har zoomat ut.</summary>
+    private void Plank(TilePoint p, float alpha) => DrawRect(new Rect2(p.X * T + 14, p.Y * T + 14, T - 28, T - 28), new Color(Trail, alpha));
+
+    /// <summary>De egna stigrutorna som är planerade men inte trampade. De letas upp på nytt bara när kartan har ändrats.</summary>
+    private void DrawPlannedPaths(float alpha)
+    {
+        var map = _hud.State.Map;
+        if (_seen != map.Version)
+        {
+            _seen = map.Version;
+            _planned.Clear();
+            FindPlannedPaths(map);
+        }
+        foreach (var p in _planned) Plank(p, alpha);
+    }
+
+    private void FindPlannedPaths(GameMap map)
+    {
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+            if (new TilePoint(x, y) is var p && map.PathAt(p) == PathState.Planned && map.OwnerAt(p) == _hud.Me) _planned.Add(p);
     }
 
     /// <summary>Samma pinnar som marken får när stigen är planerad.</summary>
@@ -126,6 +163,13 @@ public sealed partial class MapOverlay : Node2D
             return;
         }
         Frame(_hud.State.Buildings[target.Building]);
+    }
+
+    /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
+    private void Circle(Building b)
+    {
+        var middle = new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f - 0.15f) * T;
+        DrawPolyline(Style.PencilRing(middle, new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
     }
 
     /// <summary>En röd ram runt huset: det som ska anfallas eller rivas.</summary>
@@ -174,18 +218,40 @@ public sealed partial class MapOverlay : Node2D
     private void DrawPlacing(BuildingDef def, TilePoint origin)
     {
         bool can = _hud.Tools.CanPlace(def, origin);
-        foreach (var p in Building.FieldTiles(def, origin)) Mark(p, can);
+        // Det huset hämtar syns inom räckvidden: ängen och den steniga marken är annars svåra att skilja från gräset.
+        foreach (var p in _hud.Tools.Harvest(def, origin)) DrawRect(new Rect2(p.X * T, p.Y * T, T, T), new Color(Style.PaperLight, 0.22f));
+        var tiles = Building.FieldTiles(def, origin).ToList();
         for (int y = 0; y < def.Height; y++)
         for (int x = 0; x < def.Width; x++)
-            Mark(new TilePoint(origin.X + x, origin.Y + y), can);
+            tiles.Add(new TilePoint(origin.X + x, origin.Y + y));
+        // Bara de rutor som är i vägen blir röda. Är det något annat än en ruta som hindrar är alla röda.
+        bool doorFree = def.IsWall || _hud.Tools.IsDoorFree(def, origin);
+        bool some = !can && (!doorFree || tiles.Any(p => _hud.Tools.Obstacle(p) is not null));
+        foreach (var p in tiles) Mark(p, some ? _hud.Tools.Obstacle(p) is null : can);
+        if (!doorFree) Mark(Building.EntranceFor(def, origin), false);
 
         DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.6f, 0.55f, 0.6f));
         if (def.IsWall) return;
 
         var door = WorldView.TileCenter(Building.EntranceFor(def, origin));
-        // En pil in mot dörren: hit ska stigen gå.
-        DrawColoredPolygon(new[] { door + new Vector2(-20, 14), door + new Vector2(0, -20), door + new Vector2(20, 14) }, new Color(Style.Ink, 0.75f));
+        DrawDoor(door);
         if (def.Gather is { } g) DrawArc(door, g.Radius * T, 0, Mathf.Tau, 96, new Color(Style.Ink, 0.45f), 5);
+    }
+
+    /// <summary>En pil in mot dörren: hit ska stigen gå.</summary>
+    private void DrawDoor(Vector2 at)
+    {
+        DrawColoredPolygon(new[] { at + new Vector2(-34, 26), at + new Vector2(0, -34), at + new Vector2(34, 26) }, Style.Ink);
+        DrawColoredPolygon(new[] { at + new Vector2(-21, 18), at + new Vector2(0, -20), at + new Vector2(21, 18) }, Style.PaperLight);
+    }
+
+    /// <summary>Medan man drar stigar: dörrarna som ingen stig går till.</summary>
+    private void DrawLooseDoors()
+    {
+        var doors = _hud.MyBuildings.Where(b => !b.Def.IsWall && b.Stage != BuildingStage.Demolishing).Select(b => b.Entrance)
+            .Concat(_hud.Waiting.Houses.Where(h => !h.Def.IsWall).Select(h => Building.EntranceFor(h.Def, h.Origin)));
+        foreach (var door in doors)
+            if (_hud.Tools.CanLayPath(door)) DrawDoor(WorldView.TileCenter(door));
     }
 
     /// <summary>Husets bild, genomskinlig. Bredden och underkanten är fotavtryckets.</summary>
@@ -198,8 +264,8 @@ public sealed partial class MapOverlay : Node2D
             return;
         }
         string art = Icons.House(def, _hud.Faction) ?? $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png";
-        if (!ResourceLoader.Exists(art)) return;
-        var texture = GD.Load<Texture2D>(art);
+        if (!_houses.TryGetValue(art, out var texture)) _houses[art] = texture = ResourceLoader.Exists(art) ? GD.Load<Texture2D>(art) : null;
+        if (texture is null) return;
         float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
         DrawTextureRect(texture, new Rect2(origin.X * T, (origin.Y + def.Height) * T - height, width, height), false, tone);
     }

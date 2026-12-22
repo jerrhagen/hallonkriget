@@ -421,11 +421,13 @@ public sealed class TerrainProps
     /// </summary>
     private void Border(TilePoint p, List<GroundItem> items)
     {
+        // Mark utan ägare har ingen gräns. En stig som planeras där blir spelarens, men ingen reser en mur för det.
         byte mine = _map.OwnerAt(p);
+        if (mine == GameMap.NoOwner) return;
         var east = new TilePoint(p.X + 1, p.Y);
         var south = new TilePoint(p.X, p.Y + 1);
-        if (_map.Inside(east) && _map.OwnerAt(east) != mine) Wall(p, east, true, items);
-        if (_map.Inside(south) && _map.OwnerAt(south) != mine) Wall(p, south, false, items);
+        if (_map.Inside(east) && _map.OwnerAt(east) is var e && e != mine && e != GameMap.NoOwner) Wall(p, east, true, items);
+        if (_map.Inside(south) && _map.OwnerAt(south) is var s && s != mine && s != GameMap.NoOwner) Wall(p, south, false, items);
     }
 
     private void Wall(TilePoint a, TilePoint b, bool vertical, List<GroundItem> items)

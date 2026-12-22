@@ -5,6 +5,7 @@ using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -87,6 +88,12 @@ public partial class Hud : CanvasLayer
     public Action<string>? SaveRequested, LoadRequested;
     public Action? LeaveRequested, QuitRequested, AgainRequested;
 
+    /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
+    public event Action<string>? Spoken;
+
+    /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
+    public Func<Lesson?>? Advice;
+
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -163,11 +170,12 @@ public partial class Hud : CanvasLayer
 
         _menu = new GameMenu(this) { Name = "Meny" };
         _narrator = new Narrator(this) { Name = "Berattare" };
+        _narrator.Spoken += line => Spoken?.Invoke(line);
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
         _notice = new NoticeSign(this) { Name = "Besked" };
         _goals = new GoalNote(this) { Name = "Mal" };
-        root.With(_goals, _narrator, _news, _bar, _notice, _menu, Card);
+        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -223,6 +231,7 @@ public partial class Hud : CanvasLayer
         _notice.Refresh();
         _goals.Refresh();
         _minimap.Refresh();
+        CircleTab();
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -295,6 +304,8 @@ public partial class Hud : CanvasLayer
         SelectedBuilding = -1;
         World.SetSelected(-1);
         if (tab != Tab.Army) DropGroup();
+        // Byggflikens verktyg hör till den: den som har gått vidare ska inte råka ställa ut ett hus.
+        if (tab != Tab.Build && Tools.Current is MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Demolish) Tools.Use(MapTools.Tool.None);
         ShowPages();
     }
 
@@ -371,6 +382,69 @@ public partial class Hud : CanvasLayer
         else if (!Cancel()) _menu.Open();
     }
 
+    // ---- Rådet ----
+
+    /// <summary>Handlar rådet som väntar om det här huset eller yrket, och är det inte gjort än?</summary>
+    public bool IsAdvised(ConditionKind kind, int index) =>
+        Advice?.Invoke() is { } advice && (kind == ConditionKind.Profession && advice.Recruits > 0 && Data.Professions[index].Role == Hallonkriget.Sim.People.PersonRole.Recruit || advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c)));
+
+    /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
+    public IEnumerable<Building> AdvisedHouses()
+    {
+        if (Advice?.Invoke() is not { } advice) yield break;
+        foreach (var c in advice.Until.Where(c => !State.Meets(Me, c)))
+        foreach (var b in MyBuildings)
+        {
+            if (b.Id == SelectedBuilding || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            bool Chosen() => Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index);
+            bool here = c.Kind switch
+            {
+                // Det som köps görs också, men bara i Lanthandeln när inget eget hus gör det.
+                ConditionKind.Made when b.Def.IsTrade => !Chosen() && b.Def.Recipes.Any(r => Catalog.AllowedFor(r, Faction) && r.Out.Any(a => a.Good == c.Index)) &&
+                    !MyBuildings.Any(o => !o.Def.IsTrade && o.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index))),
+                ConditionKind.Made => b.Def.Recipes.Count(r => r.Out.Any(a => IsUseful(a.Good))) > 1 && b.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index)) && !Chosen(),
+                ConditionKind.Trades => b.Def.IsTrade && !Chosen(),
+                ConditionKind.Equipped => b.Def.Barracks && Waiting.CanEquip(b, Data.Units[c.Index]),
+                _ => false,
+            };
+            if (here) yield return b;
+        }
+    }
+
+    /// <summary>Namnet på huset under musen och hur det är med det, för raden vid musen.</summary>
+    public (string Name, string Status, Color Color)? Hovered()
+    {
+        if (Tools.Current != MapTools.Tool.None || Tools.Box is not null || Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
+        var (status, color) = _buildingPage.Status(b);
+        return (b.Def.Name, status, color);
+    }
+
+    /// <summary>Är det redan gjort men inte kört, i paus?</summary>
+    private bool IsGiven(MissionCondition c) => c.Kind switch
+    {
+        ConditionKind.Placed => Waiting.Houses.Any(h => h.Def.Index == c.Index),
+        ConditionKind.Profession => MyBuildings.Any(b => b.Def.School is not null && Waiting.Queue(b).Any(p => p.Index == c.Index)),
+        _ => false,
+    };
+
+    /// <summary>Handlar rådet om att dra en stig?</summary>
+    public bool IsPathAdvised => Advice?.Invoke() is { PathTo: >= 0 };
+
+    /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
+    private void CircleTab()
+    {
+        Tab? wanted = null;
+        if (Advice?.Invoke() is { } advice)
+        {
+            if (advice.PathTo >= 0) wanted = Tab.Build;
+            else if (advice.Recruits > 0) wanted = Tab.People;
+            foreach (var c in advice.Until)
+                if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
+                    wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, _ => null };
+        }
+        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
+    }
+
     // ---- Det sidorna behöver ----
 
     public void Submit(CommandType type, int a = 0, int b = 0, int c = 0)
@@ -389,8 +463,12 @@ public partial class Hud : CanvasLayer
         (Mission is null || State.IsUnlocked(Me, def) || State.Buildings.Any(b => b.Owner == Me && b.Def == def));
 
     /// <summary>Kan varan komma till gården och göra nytta? I ett uppdrag räknas bara husen och enheterna som är med.</summary>
-    public bool IsUseful(int good) => Catalog.IsUseful(Data, good, Faction) && (Mission is null || InStorage(good) > 0 || Data.Buildings.Any(b => InPlay(b) &&
-        (b.Cost.Any(c => c.Good == good) || (b.Barracks ? State.IsGear(Me, good) : Catalog.UsesGood(Data, b, good, Faction)))));
+    public bool IsUseful(int good) => Catalog.IsUseful(Data, good, Faction) && (Mission is null || InStorage(good) > 0 || (CanGet(good) && Data.Buildings.Any(b => InPlay(b) &&
+        (b.Cost.Any(c => c.Good == good) || (b.Barracks ? State.IsGear(Me, good) : Catalog.UsesGood(Data, b, good, Faction))))));
+
+    /// <summary>Finns varan, eller gör något av husen i matchen den?</summary>
+    public bool CanGet(int good) => Mission is null || InStorage(good) > 0 ||
+        Data.Buildings.Any(b => InPlay(b) && b.Recipes.Any(r => Catalog.AllowedFor(r, Faction) && r.Out.Any(a => a.Good == good)));
 
     /// <summary>Hur mycket av varan som ligger i stugan och bodarna.</summary>
     public int InStorage(int good)
@@ -411,6 +489,14 @@ public partial class Hud : CanvasLayer
             sum += p.Mood * 100 / Math.Max(1, State.MaxMood(p));
         }
         return n == 0 ? 0 : Math.Min(100, sum / n);
+    }
+
+    /// <summary>Syns platsen på skärmen, bredvid panelen?</summary>
+    public bool Sees(Vector2 world)
+    {
+        var at = GetViewport().GetCanvasTransform() * world;
+        var screen = GetViewport().GetVisibleRect().Size;
+        return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>

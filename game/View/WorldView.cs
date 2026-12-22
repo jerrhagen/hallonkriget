@@ -63,7 +63,7 @@ public partial class WorldView : Node2D
     /// <summary>Markens fält, för den som ska veta var stranden går.</summary>
     public MarkField Field => _field;
 
-    /// <summary>Ritas rutan som stig? Minikartan drar sina streck längs samma nät.</summary>
+    /// <summary>Ritas rutan som stig? Frågas av minikartan.</summary>
     public bool IsPath(int x, int y) => _field.IsPath(x, y);
 
     public IEnumerable<PersonView> People => _people.Values;

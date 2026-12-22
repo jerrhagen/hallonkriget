@@ -1,6 +1,8 @@
 using Hallonkriget.Sim.Advice;
+using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
+using Hallonkriget.Sim.Tests.Campaign;
 
 namespace Hallonkriget.Sim.Tests.Advice;
 
@@ -108,6 +110,24 @@ public class AdvisorTests
         farm.State.SpawnPerson(0, PersonRole.Worker, farm.Home.Entrance, "bagare");
         Run(farm, advisor, 20);
         Assert.DoesNotContain(WarningKind.NoWorker, advisor.Active);
+    }
+
+    [Fact]
+    public void AQueueWithoutCoffeeIsPointedOut()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0);
+        SetMood(farm, 100);
+        var school = farm.PlaceDone("lillstugan", 20, 20);
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        // Kaffet som finns räcker: då är det bara att vänta på bärarna.
+        Assert.DoesNotContain(Run(farm, advisor, 50), r => r.Warning == WarningKind.SchoolWaits);
+        while (farm.Home.OutputCount(farm.G("kaffe")) > 0) farm.Home.TakeOutput(farm.G("kaffe"));
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
+        var said = Run(farm, advisor, 2000);
+        Assert.Contains("kaffe", said.First(r => r.Warning == WarningKind.SchoolWaits).Text);
     }
 
     [Fact]

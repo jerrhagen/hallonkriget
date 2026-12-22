@@ -123,12 +123,13 @@ public partial class MapSheet : Control
         }
     }
 
-    /// <summary>Raka sträckor där rutorna på var sin sida har olika ägare.</summary>
+    /// <summary>Raka sträckor där rutorna på var sin sida har olika ägare. Mark utan ägare har ingen gräns.</summary>
     private void FindBorders(Func<TilePoint, byte> ownerAt)
     {
         _borders.Clear();
-        for (int x = 1; x < _w; x++) Along(_h, i => ownerAt(new TilePoint(x - 1, i)) != ownerAt(new TilePoint(x, i)), i => new Vector2(x, i));
-        for (int y = 1; y < _h; y++) Along(_w, i => ownerAt(new TilePoint(i, y - 1)) != ownerAt(new TilePoint(i, y)), i => new Vector2(i, y));
+        bool Apart(TilePoint a, TilePoint b) => ownerAt(a) is var p && ownerAt(b) is var q && p != q && p != GameMap.NoOwner && q != GameMap.NoOwner;
+        for (int x = 1; x < _w; x++) Along(_h, i => Apart(new TilePoint(x - 1, i), new TilePoint(x, i)), i => new Vector2(x, i));
+        for (int y = 1; y < _h; y++) Along(_w, i => Apart(new TilePoint(i, y - 1), new TilePoint(i, y)), i => new Vector2(i, y));
 
         void Along(int length, Func<int, bool> border, Func<int, Vector2> at)
         {
@@ -274,9 +275,10 @@ public partial class MapThumb : Control
         for (int y = a.Y0; y <= a.Y1; y++)
             Array.Fill(terrain, a.Terrain, y * map.Width + a.X0, a.X1 - a.X0 + 1);
         var owner = new byte[terrain.Length];
+        Array.Fill(owner, GameMap.NoOwner);
         for (int i = 0; i < map.Territories.Length; i++)
         for (int y = map.Territories[i].Y0; y <= map.Territories[i].Y1; y++)
-            Array.Fill(owner, (byte)(i + 1), y * map.Width + map.Territories[i].X0, map.Territories[i].X1 - map.Territories[i].X0 + 1);
+            Array.Fill(owner, (byte)i, y * map.Width + map.Territories[i].X0, map.Territories[i].X1 - map.Territories[i].X0 + 1);
 
         var sheet = new MapSheet(map.Width, map.Height, tile);
         sheet.Paint(p => terrain[p.Y * map.Width + p.X], null, p => owner[p.Y * map.Width + p.X]);

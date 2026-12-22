@@ -6,6 +6,7 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -26,6 +27,9 @@ public partial class Narrator : PanelContainer
     /// <summary>Så lång speltid ska det ha varit lugnt innan en ny sammanstötning är värd en rad.</summary>
     private const int CalmTicks = 60 * GameState.TicksPerSecond;
 
+    /// <summary>Så långt bort kan den stå som man slåss med: vedkatapulten når längst, åtta rutor.</summary>
+    private const int FoeReach = 10;
+
     private const int MostNews = 60;
 
     private readonly Hud _hud;
@@ -42,6 +46,9 @@ public partial class Narrator : PanelContainer
 
     /// <summary>Uppdragets händelser som redan är berättade.</summary>
     private readonly HashSet<int> _told = new();
+
+    /// <summary>Varje rad, för den som spelar genom Regi.cs.</summary>
+    public event Action<string>? Spoken;
 
     public NarratorLines Lines { get; } = NarratorLines.Load();
 
@@ -99,11 +106,25 @@ public partial class Narrator : PanelContainer
 
     private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Hero);
 
-    private IEnumerable<Person> Fighters() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.CombatTicks > 0);
+    private IEnumerable<Person> Fighters() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.CombatTicks > 0 && IsNearFoe(p));
+
+    /// <summary>
+    /// Finns det någon att slåss med? Den som blir utan kaffe räknas av kärnan som slagen en stund, fast ingen
+    /// fiende är i närheten.
+    /// </summary>
+    private bool IsNearFoe(Person p) => p.Foe >= 0 || _hud.State.People.Any(q => q.Owner != _hud.Me && q.Unit >= 0 && !q.Inside &&
+        Math.Max(Math.Abs(q.Tile.X - p.Tile.X), Math.Abs(q.Tile.Y - p.Tile.Y)) <= FoeReach);
 
     private void OnTick()
     {
         int tick = _hud.State.TickCount;
+        // Händelserna finns bara i ticket då de sker. Alla som blev utan kaffe blir det i samma tick.
+        foreach (var e in _hud.State.Events)
+        {
+            if (e.Kind != GameEventKind.NoCoffee || e.Player != _hud.Me) continue;
+            Tell("utan_kaffe", e.At);
+            break;
+        }
         if (tick % GameState.TicksPerSecond != 0) return;
 
         TellMission();
@@ -207,6 +228,7 @@ public partial class Narrator : PanelContainer
         Visible = _waiting.Count > 0;
         if (!Visible) return;
         _shown = _waiting.Dequeue();
+        Spoken?.Invoke($"{Catalog.ShortClock(_shown.Tick)} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         Fit();
         _left = Seconds;

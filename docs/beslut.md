@@ -12,7 +12,18 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 **Efter ett tick** flyttas folket i samma bildruta. Marken och husen tas i nästa, och högar och djur ses över var tredje tick, så de kan släpa några tiondelar. Husens bilder läses i bakgrunden när bygget ställs ut.
 
+**Stigar och murar.** Varje upptrampad ruta ritas som stig. Det glesa nätet från V1 är borta: stigar nära nätet blev osynliga, och den som hade dragit dem såg pinnar och sedan ingenting. Kring en tät gård ser det nästan likadant ut som förut. Stengärdsgården ritas bara mellan två ägares mark, inte mot mark utan ägare; en planerad stig byter ägare och fick annars en mur runt sig.
+
 **Husen som liknade varandra:** snickarboden är omålad med tegeltak och en jättestor stol på nocken, skrotboden på Storgården har rostigt tak med ett kugghjul. Stommarna har fått en sak från det färdiga huset, som markisen, sågklingan eller en höna på nocken.
+## 2026-12-22: Speltestet
+
+Vad som hittades står i `docs/speltest.md`.
+
+- **Rådet står kvar tills det är följt**, och det rådet handlar om är inringat med rödpenna: knappen, fliken eller huset. Ett klick på Sixten viker undan bubblan eller tar fram den. Pratet slås av i inställningarna, inte genom att klicka på honom: den som ville höra rådet igen stängde av sin lärare.
+- **En vanlig match har också råd**, för båda lägren, fram till de första soldaterna. De hör till pratet och tystnar med det.
+- **Ett råd som har sagts två gånger släpper fram nästa**, så att den som inte vill dra en stig ändå får höra resten.
+- **Varningar ska gå att göra något åt.** Fler bärare nämns inte där ingen kan utbildas, och ett fullt förråd inte medan ett annat har plats.
+- **Raden vid musen** på kartan säger varför ett hus inte går att ställa där, och annars vad huset under musen heter och hur det är med det.
 
 ## 2026-12-22: Kommandon och händelser (O4)
 

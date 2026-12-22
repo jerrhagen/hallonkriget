@@ -5,20 +5,15 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Vilka av de upptrampade rutorna som är själva stigen. Kring en tät gård ligger stigrutor sida vid
-/// sida, och ritades alla som bar jord blev gården en enda jordyta. Här väljs ett glest nät: från varje
-/// dörr den kortaste vägen till resten av nätet. De andra rutorna ritas som slitet gräs.
+/// Stigen som den ritas: ett fält med flera punkter per ruta (Field), räknat på avståndet till närmaste
+/// streck mellan två upptrampade rutor. Då är stigen lika smal i ett hörn och en korsning som på en
+/// raksträcka, och mellan stigrutor som ligger tätt står gräset kvar i fläckar.
 ///
-/// Nätet blir ett fält med flera punkter per ruta (Field), räknat på avståndet till närmaste streck
-/// mellan två rutor. Då är stigen lika smal i ett hörn och en korsning som på en raksträcka.
+/// Varje upptrampad ruta syns. Förut ritades bara ett glest nät mellan dörrarna, men då försvann stigar som
+/// spelaren själv hade dragit.
 /// </summary>
 public sealed class PathNet
 {
-    private static readonly (int X, int Y, int Cost)[] Steps =
-    {
-        (0, -1, 10), (1, 0, 10), (0, 1, 10), (-1, 0, 10), (1, -1, 15), (1, 1, 15), (-1, 1, 15), (-1, -1, 15),
-    };
-
     /// <summary>Punkter per ruta i fältet.</summary>
     public const int Fine = 8;
 
@@ -29,13 +24,11 @@ public sealed class PathNet
     private const float Edge = 0.585f;
 
     private readonly int _w, _h;
-    private readonly bool[] _trodden, _before;
-    private readonly int[] _cost, _from;
-    private readonly PriorityQueue<int, long> _queue = new();
+    private readonly bool[] _before;
     private readonly List<int> _doors = new(), _doorsBefore = new();
     private ulong _signature;
 
-    /// <summary>Per ruta: hör den till nätet?</summary>
+    /// <summary>Per ruta: är den upptrampad?</summary>
     public bool[] Main { get; }
 
     /// <summary>Stigen i fina punkter, 0..255: över Edge är det stig.</summary>
@@ -45,41 +38,35 @@ public sealed class PathNet
     {
         (_w, _h) = (width, height);
         int n = width * height;
-        (Main, _trodden, _before, _cost, _from) = (new bool[n], new bool[n], new bool[n], new int[n], new int[n]);
+        (Main, _before) = (new bool[n], new bool[n]);
         Field = new byte[n * Fine * Fine];
     }
 
-    /// <summary>Räknar om nätet om någon stig eller dörr har ändrats, och svarar om det gjorde det.</summary>
+    /// <summary>Ritar om fältet om någon stig eller dörr har ändrats, och svarar om det gjorde det.</summary>
     public bool Update(GameMap map, Func<TilePoint, bool> isDoorAbove)
     {
         ulong signature = 14695981039346656037;
         _doorsBefore.Clear();
         _doorsBefore.AddRange(_doors);
         _doors.Clear();
-        for (int i = 0; i < _trodden.Length; i++)
+        Main.CopyTo(_before, 0);
+        for (int i = 0; i < Main.Length; i++)
         {
             var p = map.PointOf(i);
-            _trodden[i] = map.PathAt(p) == PathState.Trodden;
-            bool door = p.Y > 0 && _trodden[i] && isDoorAbove(new TilePoint(p.X, p.Y - 1));
+            Main[i] = map.PathAt(p) == PathState.Trodden;
+            bool door = p.Y > 0 && Main[i] && isDoorAbove(new TilePoint(p.X, p.Y - 1));
             if (door) _doors.Add(i);
-            signature = (signature ^ (_trodden[i] ? door ? 2u : 1u : 0u)) * 1099511628211;
+            signature = (signature ^ (Main[i] ? door ? 2u : 1u : 0u)) * 1099511628211;
         }
         if (signature == _signature) return false;
         _signature = signature;
 
-        Main.CopyTo(_before, 0);
-        Array.Clear(Main);
-        foreach (int door in _doors) Join(door);
-        // Stigar som går bort från gården, till en åker eller en väg, hör också till nätet. Det som ligger
-        // närmare än tre rutor är bara gårdens bredd.
-        for (int i = 0; i < _trodden.Length; i++)
-            if (_trodden[i] && !NearMain(i)) Join(i);
         Draw();
         return true;
     }
 
     /// <summary>
-    /// Ritar om fältet där nätet har ändrats. En ny stigruta rör några få rutor, och hela fältet tar längre
+    /// Ritar om fältet där stigarna har ändrats. En ny stigruta rör några få rutor, och hela fältet tar längre
     /// tid än en bildruta har.
     /// </summary>
     private void Draw()
@@ -147,45 +134,4 @@ public sealed class PathNet
     }
 
     private int At(int x, int y) => Field[Math.Clamp(y, 0, _h * Fine - 1) * _w * Fine + Math.Clamp(x, 0, _w * Fine - 1)];
-
-    private bool NearMain(int i)
-    {
-        for (int y = Math.Max(0, i / _w - 2); y <= Math.Min(_h - 1, i / _w + 2); y++)
-        for (int x = Math.Max(0, i % _w - 2); x <= Math.Min(_w - 1, i % _w + 2); x++)
-            if (Main[y * _w + x]) return true;
-        return false;
-    }
-
-    /// <summary>Kortaste vägen längs stigrutorna till nätet. Finns inget att nå blir rutan nätets början.</summary>
-    private void Join(int start)
-    {
-        if (Main[start]) return;
-        Array.Fill(_cost, int.MaxValue);
-        _queue.Clear();
-        _cost[start] = 0;
-        _from[start] = -1;
-        _queue.Enqueue(start, start);
-        while (_queue.TryDequeue(out int at, out long priority))
-        {
-            if (priority >> 32 > _cost[at]) continue;
-            if (Main[at])
-            {
-                for (int i = at; i >= 0; i = _from[i]) Main[i] = true;
-                return;
-            }
-            foreach (var (dx, dy, step) in Steps)
-            {
-                int x = at % _w + dx, y = at / _w + dy;
-                if (x < 0 || y < 0 || x >= _w || y >= _h) continue;
-                int next = y * _w + x;
-                if (!_trodden[next]) continue;
-                // Det gamla nätet är lite billigare, så att stigarna inte byter plats när gården växer.
-                int cost = _cost[at] + step - (_before[next] ? 2 : 0);
-                if (cost >= _cost[next]) continue;
-                (_cost[next], _from[next]) = (cost, at);
-                _queue.Enqueue(next, ((long)cost << 32) + next);
-            }
-        }
-        Main[start] = true;
-    }
 }
