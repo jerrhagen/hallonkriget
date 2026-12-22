@@ -1,0 +1,40 @@
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Någon som simuleringen redan har tagit bort: gåsen eller hönan som springer hem, suggan utan ryttare,
+/// och traktorn eller katapulten som blir stående. Bara ett efterspel; bleknar bort efter några sekunder.
+/// </summary>
+public partial class Runaway : Node2D
+{
+    private const float Fade = 1.2f;
+
+    private readonly Klippdocka _doll;
+    private readonly Vector2 _velocity;
+    private float _left;
+
+    /// <summary>home är vart den springer, eller null för den som blir stående.</summary>
+    public Runaway(string figure, Vector2 at, Vector2? home, float speed, float seconds)
+    {
+        Position = at;
+        _left = seconds;
+        _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure), Crewless = true };
+        AddChild(_doll);
+        if (home is not { } goal || goal.DistanceTo(at) < 8) return;
+        _velocity = (goal - at).Normalized() * speed;
+        _left = Mathf.Min(seconds, goal.DistanceTo(at) / speed + 0.2f);
+        _doll.Face(_velocity);
+        _doll.Walk();
+    }
+
+    /// <summary>Svarar false när den är borta.</summary>
+    public bool Advance(float seconds)
+    {
+        _left -= seconds;
+        Position += _velocity * seconds;
+        _doll.Advance(seconds, _velocity.Length() * seconds / _doll.Scale.X * 0.6f);
+        Modulate = new Color(1, 1, 1, Mathf.Clamp(_left / Fade, 0, 1));
+        return _left > 0;
+    }
+}
