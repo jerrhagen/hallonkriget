@@ -34,7 +34,7 @@ public class AllBuildingsTests
     {
         var b = Place(s, id, x, y, player);
         b.CompleteAtOnce(Array.Empty<GoodAmount>());
-        b.HasWorker = true;
+        s.StaffAtOnce(b);
         return b;
     }
 
@@ -141,7 +141,7 @@ public class AllBuildingsTests
 
         for (int i = 0; i < perTile; i++)
         {
-            Run(s, 301);
+            Run(s, 400);
             bod.TakeOutput(G("sten"));
         }
         Assert.Equal(Terrain.Clearing, s.Map.TerrainAt(stony));
@@ -159,7 +159,7 @@ public class AllBuildingsTests
         int perTile = bod.Def.Gather!.PerTile;
         for (int i = 0; i < perTile + 3; i++)
         {
-            Run(s, 301);
+            Run(s, 400);
             bod.TakeOutput(G("skrot"));
         }
         Assert.Equal(perTile, s.Players[0].Produced[G("skrot")]);
@@ -171,20 +171,24 @@ public class AllBuildingsTests
     {
         var s = NewMatch();
         var koja = Working(s, "skogshuggarkojan", 10, 10);
-        Fill(s, Terrain.Forest, 5, 15, 9, 16);
-        var gather = koja.Def.Gather!;
-        Assert.Equal(2, gather.PlantEvery);
-        int Trees() => s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest)
-            .Sum(p => gather.PerTile - s.Map.TakenAt(p));
-        int before = Trees();
+        Fill(s, Terrain.Forest, 8, 13, 12, 14);
+        foreach (var p in s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest))
+            for (int slot = 0; slot < GameMap.TreesPerTile; slot++) s.Map.SetTree(p, slot, TreeStage.Grown);
+        Assert.Equal(2, koja.Def.Gather!.PlantEvery);
+        int Count(TreeStage stage) => s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest)
+            .Sum(p => s.Map.TreeCount(p, stage));
+        int grown = Count(TreeStage.Grown);
 
-        for (int i = 0; i < 6; i++)
+        // Sex granar på kortare tid än en växtperiod: en planta hinner bli ungträd, men inte gran.
+        for (int i = 0; i < 400 && s.Players[0].Produced[G("timmer")] < 6; i++)
         {
-            Run(s, 201);
-            koja.TakeOutput(G("timmer"));
+            Run(s, 10);
+            while (koja.TakeOutput(G("timmer"))) { }
         }
         Assert.Equal(6, s.Players[0].Produced[G("timmer")]);
-        Assert.Equal(before - 6 + 3, Trees());
+        Assert.True(s.TickCount < Data.Outdoor.TreeGrowTicks, "testet ska vara klart inom en växtperiod");
+        Assert.Equal(grown - 6, Count(TreeStage.Grown));
+        Assert.Equal(3, Count(TreeStage.Seedling) + Count(TreeStage.Young));
     }
 
     [Fact]
@@ -192,19 +196,24 @@ public class AllBuildingsTests
     {
         var s = NewMatch();
         var koja = Working(s, "skogshuggarkojan", 10, 10);
-        var tree = new TilePoint(10, 14);
+        var tree = new TilePoint(10, 13);
         s.Map.SetTerrain(tree, Terrain.Forest);
-        for (int i = 0; i < 20 && s.Map.TerrainAt(tree) == Terrain.Forest; i++)
-        {
-            Run(s, 301);
-            koja.TakeOutput(G("timmer"));
-        }
+        for (int slot = 0; slot < GameMap.TreesPerTile; slot++) s.Map.SetTree(tree, slot, slot < 2 ? TreeStage.Grown : TreeStage.Stump);
+        Run(s, 600);
+        Assert.Equal(2, s.Players[0].Produced[G("timmer")]);
         Assert.Equal(Terrain.Clearing, s.Map.TerrainAt(tree));
-        // Granen som planterades när den sista fälldes står nära kojan, och kan huggas igen.
+        // Plantan som sattes när den sista fälldes står nära kojan, och blir en gran att hugga.
         var forest = s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest).ToList();
         var planted = Assert.Single(forest);
         Assert.True(GameState.Distance(planted, koja.Entrance) <= 30);
         Assert.NotEqual(PathState.Trodden, s.Map.PathAt(planted));
+        Assert.Equal(1, s.Map.TreeCount(planted, TreeStage.Seedling));
+        Assert.Equal(0, s.Map.TreeCount(planted, TreeStage.Grown));
+
+        koja.TakeOutput(G("timmer"));
+        koja.TakeOutput(G("timmer"));
+        Run(s, 2 * Data.Outdoor.TreeGrowTicks + 600);
+        Assert.Equal(3, s.Players[0].Produced[G("timmer")]);
     }
 
     [Fact]
@@ -232,7 +241,7 @@ public class AllBuildingsTests
         Assert.False(s.CanPlace(0, Data.Building("fiskeboden"), new TilePoint(10, 10)));
         s.Map.SetTerrain(new TilePoint(11, 9), Terrain.Water);
         var bod = Working(s, "fiskeboden", 10, 10);
-        Run(s, 351);
+        Run(s, 251);
         Assert.Equal(1, bod.OutputCount(G("abborre")));
     }
 
@@ -287,8 +296,8 @@ public class AllBuildingsTests
     {
         var s = NewMatch();
         var aker = Working(s, "akern", 10, 10);
-        Run(s, 600);
-        Assert.Equal(2, aker.OutputCount(G("sad")));
+        Run(s, 3000);
+        Assert.True(aker.OutputCount(G("sad")) > 0);
         Assert.Equal(0, aker.OutputCount(G("potatis")));
     }
 

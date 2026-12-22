@@ -201,7 +201,7 @@ public partial class PersonView : Node2D
             case PersonJob.Treading:
                 _doll.Play("stampa");
                 break;
-            case PersonJob.AtWork:
+            case PersonJob.AtWork or PersonJob.Gathering:
                 _doll.Work();
                 break;
             case PersonJob.Soldiering when group is not null && group.StillUntil > state.TickCount && DrinksCoffee():

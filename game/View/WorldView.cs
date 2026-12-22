@@ -173,7 +173,7 @@ public partial class WorldView : Node2D
             var p = new TilePoint(x, y);
             // Plus ett, så att en ruta som aldrig ritats alltid räknas som ändrad.
             ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)map.OwnerAt(p) << 16)
-                + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32);
+                + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
             if (_drawn[i] == look) continue;
             _drawn[i] = look;

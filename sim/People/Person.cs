@@ -57,6 +57,15 @@ public enum PersonJob : byte
 
     /// <summary>Hantlangaren går och gillrar en råttfälla på TargetTile.</summary>
     ToTrap,
+
+    /// <summary>Samlaren eller bonden går ut till sin ruta (TargetTile).</summary>
+    ToField,
+
+    /// <summary>Arbetar på rutan: fäller, röjer, slår, fiskar, plockar, sår eller skördar.</summary>
+    Gathering,
+
+    /// <summary>Går hem till sitt hus med det hen har hämtat.</summary>
+    FromField,
 }
 
 /// <summary>
@@ -131,6 +140,9 @@ public sealed class Person
 
     public int Timer { get; internal set; }
 
+    /// <summary>Hur länge samlaren gick ut till sin ruta. Arbetet där kortas med gångtiden fram och tillbaka.</summary>
+    public int TripTicks { get; internal set; }
+
     /// <summary>Varan personen bär, eller -1.</summary>
     public int Carrying { get; internal set; } = -1;
 
@@ -188,6 +200,7 @@ public sealed class Person
         h.Add(TargetTile.X);
         h.Add(TargetTile.Y);
         h.Add(Timer);
+        h.Add(TripTicks);
         h.Add(Carrying);
         h.Add(WaitTicks);
         h.Add(Inside);

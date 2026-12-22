@@ -84,7 +84,11 @@ public sealed partial class GameState
         {
             if (p.Inside)
             {
-                if (p.Job == PersonJob.AtWork) LeaveWorkToEat(p);
+                if (p.Job == PersonJob.AtWork)
+                {
+                    LeaveWorkToEat(p);
+                    if (p.Inside) WorkOutdoors(p);
+                }
                 else if (p.Job == PersonJob.InBarracks) LeaveBarracksToEat(p);
                 continue;
             }
@@ -96,6 +100,7 @@ public sealed partial class GameState
             if (p.IsMoving)
             {
                 Step(p);
+                if (p.Job == PersonJob.ToField) p.TripTicks++;
                 if (p.IsMoving) continue;
             }
             Act(p);
@@ -257,6 +262,18 @@ public sealed partial class GameState
 
             case PersonJob.ToHome:
                 LieDown(p);
+                break;
+
+            case PersonJob.ToField:
+                ArriveOutdoors(p);
+                break;
+
+            case PersonJob.Gathering:
+                WorkOnTile(p);
+                break;
+
+            case PersonJob.FromField:
+                ComeHome(p);
                 break;
         }
     }
