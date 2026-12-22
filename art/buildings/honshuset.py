@@ -23,6 +23,10 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        # Hönsen har redan flyttat in
+        rx, ry = house.ridge(0.36)
+        draw_hen(c, rx, ry + 1, scale=1.1, facing=1, color="hona_brun")
+        draw_hen(c, 116, b - 30, scale=1.25, facing=-1, pecking=True)
         return c
     # Vindflöjeln: en tupp av plåt längst bak på nocken
     vx, vy = house.ridge(0.93)
