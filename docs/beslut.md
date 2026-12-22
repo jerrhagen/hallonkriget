@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Multiplayerns kärna (M1, M3, delar av M2 och M4)
+
+- Låstegslogiken ligger i ett eget projekt, `net/`, utan Godot. `game/Net` har bara ENet och matchen som spelscenen kör.
+- Ett kommando som ges medan steg N pågår skickas när steg N är kört och körs i steg N+2. Listan har alltså 300 ms på sig, och spelaren väntar 300–500 ms på sin order.
+- Datorns övertagande är ett kommando, `ComputerTakeover`, i den försvunna spelarens namn. Husen som redan står räknas av mot byggordningen, så att datorn inte bygger gården en gång till. Datorn spelar på normal svårighet.
+- De 30 sekunderna räknas från det att matchen stannar och gäller också den som är ansluten men inte svarar. Den som lämnar med flit tas över genast. Efter övertagandet går det inte att komma tillbaka.
+- Den som har startat om spelet känns igen på namnet. Därför får två i samma lobby inte heta lika.
+- Försvinner värden är matchen slut. Ingen annan tar över som värd.
+- Ett spel som gått isär går inte att fortsätta. Alla sparar sin repris, med en kontrollsumma var 10:e tick.
+
 ## 2026-12-22: Husen för mat, hantverk och lägrens egna hus (G3c)
 
 Vad man känner igen varje hus på:

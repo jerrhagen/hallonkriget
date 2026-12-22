@@ -27,6 +27,8 @@ data/        speldata i JSON (varor, byggnader, enheter, mat, kartor, kampanj)
 sim/         simuleringskärnan, rent C#, inga Godot-beroenden
 sim.tests/   xUnit: determinism, beroenden, enhetstester per modul
 sim.cli/     kör matcher utan grafik
+net/         multiplayer i låsteg, rent C# utan Godot (net/README.md)
+net.tests/   xUnit: hela matcher över ett nät i minnet
 game/        Godot 4.4-projektet (C#), läser GameState och ritar
 art/         SVG-källor, palette.json, svg-biblioteket och render.py
 docs/        designdokumentet och beslut
@@ -41,6 +43,8 @@ dotnet test                         # alla tester, ska alltid vara gröna
 dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och svarar på fas 1:s kontrollfråga
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal --minuter=120   # dator mot dator, vinstandel per läger (--visa för en match)
+dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
+python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
 python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py)
 ```
 
