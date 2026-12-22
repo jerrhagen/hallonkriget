@@ -2,6 +2,54 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Omtaget
+
+Aron gick igenom läget den 22 december och gav mandat att frångå tidigare beslut där det behövs. Målet är tre saker: spelmekaniken ska vara så lik Knights and Merchants att den som har spelat det känner igen sig direkt (utan att vara en kopia), gränssnittet ska vara bra och enkelt, och gården ska kännas som en svensk bilderboksgård där man bygger ut med uthus och småhus. Där det här avsnittet säger emot designdokumentet, Produktionskedjor eller äldre beslut gäller det här.
+
+**Det som var fel.** Samlarna stod inne i husen och varan dök upp. Trädet (54 varor, 45 byggnader) var större än förebildens och datorn använde 19 av varorna. Gränssnittet var en rullista med 45 textknappar utan minikarta och ikoner. Bara hönshuset var ritat. Ingen hade spelat spelet på riktigt.
+
+**Trädet krymps till 36 byggnader och runt 40 varor.**
+
+- Strukna byggnader: kolmilan, mejeristugan, syltkoket, rökeriet, plåtslageriet, spinnstugan, sadelmakeriet, bikuporna, hundgården.
+- Strukna varor: träkol, honung, socker, kött, hårdkokta ägg, smör, bricka, hjul, garn, lovikkavantar, sadel, salt, saltpatroner. Vete och råg blir en vara, säd (`sad`), och mjöl och rågmjöl blir mjöl (`mjol`).
+- Nya varor: vedkatapult och traktor, som görs i uppfinnarverkstan och maskinhallen och blir enheter i logen.
+- Bygdegården heter Lillstugan (`lillstugan`): en liten stuga på gården, inte en samlingslokal i bygden.
+- Recept som ändras:
+  - Smedjan: skrot + ved → järn. Järn + brädor → högaffel. Järn → kastrullock. Järn → syfingerborgar ×10.
+  - Slakteriet: gris + ved → korv ×2 + skinn.
+  - Köket: mjöl + ägg + mjölk + ved → pannkakor ×2. Hallon ×2 + ved → sylt ×2.
+  - Stickstugan: ull → stickad mössa.
+  - Garveriet: skinn + ved → läder.
+  - Snickarboden: verktyg, räfsa, trälans, slangbella.
+  - Åkern: säd eller potatis. Kvarnen: säd → mjöl. Bagarstugan: mjöl + vatten + ved → knäckebröd ×3. Bryggstugan och rosteriet tar säd. Hönshuset och gåshagen tar säd.
+  - Uppfinnarverkstan (Torpet): brädor ×3 + järn ×2 → vedkatapult. Maskinhallen (Storgården): järn ×6 + brädor ×2 → traktor.
+- Lanthandeln: kaffe för 3 ägg, 2 ved, 1 korv eller 2 mjölk. Bensin (Storgården) för 4 ägg eller 2 korv. Verktyg för 3 ved.
+- Enheternas utrustning:
+  - Räfsbrigaden: rekryt + räfsa.
+  - Högaffelgardet: rekryt + högaffel + kastrullock + mössa.
+  - Slangbellepojkarna: rekryt + slangbella, skjuter kårt.
+  - Gåsskvadronen: gås ×5.
+  - Kaffedrängen: rekryt, ingen bricka.
+  - Höns-chocktruppen (Torpet): höna ×10 + syfingerborgar ×10, kastar ägg (ett ägg räcker till tio kast).
+  - Vedkatapulten (Torpet): vedkatapult + 2 rekryter, skjuter ved.
+  - Fläskkavalleriet (Storgården): rekryt + sugga + trälans + läder + mössa.
+  - Traktorn (Storgården): traktor + rekryt, går på bensin.
+  - Gubben laddar om hemma i stugan utan patroner.
+  - Hundkojan: Torpet får bygga en, Storgården tre. Hunden äter korv.
+- Kylan stryks.
+
+**Synligt arbete.** Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren och skrotsamlaren går ut till sin ruta, arbetar där och bär hem varan. Bonden sår åkerns rutor, grödan växer i steg och skördas. Träd växer i steg från planta till gran. Vyn ritar varorna som ligger vid husen, byggena i faser och arbetet.
+
+**En gård, inte en by.** På Torpet gör småfolket (pysslingarna) allt arbete, med yrkeshatt och verktyg. Storgården har drängar och pigor. Husen ritas som uthus i gårdsskala med bråte omkring.
+
+**Egna figurer.** Stämning, material och myller hämtas från svenska bilderböcker om livet på landet, men Algot, Sixten, Holger, Major och pysslingarna har egen form. Inget lånas från någon annans figurer: ingen katt i randiga byxor, ingen gubbe som går att förväxla med en känd bilderboksgubbe.
+
+**Gränssnittet** får förebildens layout: minikarta överst till vänster, under den ett ikonrutnät per kategori, varuikoner i alla lager, kostnad och beskrivning när man håller musen över. Inga namnskyltar på husen. Ingenting som bara är pynt.
+
+**Ordningen** står i implementationsplanen under Omtaget: mekanik och balans, gränssnitt, grafik, datorspelare med kartor och kampanj, multiplayer, ljud och export. Kontrollfrågan för fas 3 besvaras i steg O3.
+
+**Arbetssättet.** Claude kör självständigt: en session styr och startar andra sessioner för avgränsade steg, högst en som skriver per mapp åt gången. Varje steg är en gren och en pull request. Den styrande sessionen slår ihop till `main` när testerna är gröna, datormatcherna ser rimliga ut och skärmbilderna är granskade. Aron godkände detta den 22 december.
+
 ## 2026-10-08: Snabbare ekonomi och större startförråd (fas 3)
 
 - **Aron valde snabbare ekonomi (8 oktober)** efter att tusen matcher dator mot dator med specens tider tog runt två timmar och tre av fyra blev oavgjorda. Ändrat mot designdokumentet och Produktionskedjor:
