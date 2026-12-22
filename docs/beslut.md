@@ -2,6 +2,12 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Läget efter andra omgången
+
+- Sammanslaget: O2 (synligt arbete), G3 (alla 36 hus), U1 (gränssnittet), V1 (byggnadsvyn) och L1 (ljud och musik).
+- Ljudet är syntetiserat av kod i `art/ljud/` och har bara kontrollerats med mätningar och spektrogram. Ingen har lyssnat på det. Aron behöver lyssna; det som låter fel sänks i `art/ljud/catalog.py` eller stängs av i `game/Audio/GameAudio.cs`.
+- Kärnan saknar kommandon som gränssnittet har knappar för: riv, prioritet per hus, spärr i förråd, mata en grupp, ta bort en viss i Lillstugans kö. De läggs till när O3 är sammanslaget.
+
 ## 2026-12-22: Ljud och musik (L1)
 
 - Allt ljud görs av kod i `art/ljud/` (numpy och scipy), inget är inspelat eller hämtat. Designdokumentets förslag om Freesound används inte. Filerna är WAV, eftersom numpy och scipy inte kan skriva OGG; Godot packar dem till QOA vid importen.
