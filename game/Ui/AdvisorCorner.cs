@@ -23,6 +23,7 @@ public partial class AdvisorCorner : CanvasLayer
     private Remark? _last;
     private double _shown;
     private bool _hushed;
+    private string? _hushedText;
     private Control _root = null!;
     private PanelContainer _bubble = null!;
     private TextureRect _tail = null!;
@@ -35,6 +36,9 @@ public partial class AdvisorCorner : CanvasLayer
 
     /// <summary>Gränssnittets ruta med förklaringar. Sätts innan noden hamnar i trädet.</summary>
     public Card? Card { get; set; }
+
+    /// <summary>Ligger menyn över spelet? Då tiger bubblan, som annars hamnar ovanpå menyns sidor.</summary>
+    public System.Func<bool>? Covered { get; set; }
 
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
     public Lesson? Advice => _advisor?.Current;
@@ -59,6 +63,8 @@ public partial class AdvisorCorner : CanvasLayer
         // Den som är ute och tittar på har inget att göra åt saken.
         if (_match!.State.Players[_match.LocalPlayer].Defeated) return;
         if (_advisor!.Update(_match!.State) is not { } remark) return;
+        // Ett råd som spelaren har vikt undan kommer inte tillbaka av sig självt. Ett nytt gör det, och varningarna.
+        if (_hushed && remark.Warning is null && remark.Text == _hushedText) return;
         _last = remark;
         _shown = 0;
         _hushed = false;
@@ -81,6 +87,7 @@ public partial class AdvisorCorner : CanvasLayer
         {
             // Den som inte hann läsa får höra det igen.
             _hushed = _bubble.Visible;
+            _hushedText = Advice?.Text;
             if (!_hushed) _shown = 0;
             Refresh();
         });
@@ -131,14 +138,14 @@ public partial class AdvisorCorner : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (_last is null || _match is null || _match.Speed == 0) return;
-        _shown += delta;
+        if (_last is null || _match is null) return;
+        if (_match.Speed > 0) _shown += delta;
         // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
         if (Said() != _text.Text || _bubble.Visible != (Said() is not null)) Refresh();
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed ? null : _last is not null && _shown <= BubbleSeconds ? _last.Text : Advice?.Text;
+    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds ? _last.Text : Advice?.Text;
 
     private void Refresh()
     {

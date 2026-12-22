@@ -88,7 +88,7 @@ public sealed partial class MapOverlay : Node2D
             DrawHouse(def, origin, new Color(1, 1, 1, 0.75f));
         }
         // Tydligare medan man drar stigar, annars bara så att det syns att de väntar på en hantlangare.
-        DrawPlannedPaths(_hud.Tools.Current == MapTools.Tool.Path ? 0.55f : 0.25f);
+        DrawPlannedPaths(_hud.Tools.Current == MapTools.Tool.Path ? 0.55f : 0.4f);
         foreach (var p in _hud.Waiting.Paths)
         {
             Plank(p, 0.55f);

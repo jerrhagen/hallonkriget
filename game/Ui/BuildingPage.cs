@@ -151,6 +151,8 @@ public partial class BuildingPage : Page
         {
             var (title, line) = Hud.Waiting.PriorityOf(b) switch
             {
+                // Högt från början är inte lika högt som det spelaren väljer, och staplarna ser likadana ut.
+                Priority.High when b.Def.HighPriority => ("Hög prioritet", "Så är det från början här, men byggena går ändå före. Klicka runt till hög igen, så går huset före dem också."),
                 Priority.High => ("Hög prioritet", "Bärarna går hit först. Klicka för låg."),
                 Priority.Low => ("Låg prioritet", "Bärarna går hit när inget annat väntar. Klicka för vanlig."),
                 _ => ("Vanlig prioritet", "Bärarna går hit i tur och ordning. Klicka för hög."),
@@ -251,6 +253,9 @@ public partial class BuildingPage : Page
         if (Hud.State.Mission is { TradeClosed: true } && b.Def.IsTrade) return ("Stängt tills vidare", Style.Red);
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
+        // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
+        if (b.Def.Recipes.Length > 0 && b.Def.Recipes[Math.Max(0, b.SelectedRecipe)].In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good)) is { Count: > 0 } locked)
+            return ($"Spärrat: {Named(locked.Good)}", Style.Red);
         return (Idle(b, who), Style.Faded);
     }
 

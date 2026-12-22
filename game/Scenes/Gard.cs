@@ -101,6 +101,7 @@ public partial class Gard : Node2D
         AddChild(_hud);
         _hud.Attach(_match, _world, _camera);
         _advisor.Card = _hud.Card;
+        _advisor.Covered = () => _hud.Blocked;
         _hud.Advice = () => _advisor.Advice;
         AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
