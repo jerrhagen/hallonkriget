@@ -1,0 +1,128 @@
+{
+  "id": "mobilisering",
+  "name": "Total mobilisering",
+  "date": "Lördagen den 6 september 1958",
+  "map": "mobilisering",
+  "seed": 1967,
+  "pin": [850, 330],
+  "before": [
+    "Hela bygden är uppställd. Kyrkoherden ber för båda sidor, i tur och ordning. Algot har tagit ner salthagelbössan från väggen och torkat av den.",
+    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står bakom lanthandelsvägen, vaktad av allt vad Holger har."
+  ],
+  "after": {
+    "kind": "notis",
+    "title": "Ur bygdens tidning, sidan fyra",
+    "text": [
+      "Kriget mellan Torpet och Storgården är över. Boden togs på lördagen. Ingen kom till skada, men flera var sura.",
+      "Parterna sågs på kvällen vid gärdsgården med en termos. På frågan om vad saken hade gällt svarade båda att de inte mindes."
+    ]
+  },
+  "start": {
+    "hero": true,
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 16, "hantlangare": 4 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [14, 26],
+        "stock": {
+          "brador": 60,
+          "sten": 40,
+          "knackebrod": 30,
+          "ved": 30,
+          "kaffe": 10,
+          "verktyg": 8,
+          "lader": 6,
+          "kart": 8,
+          "rafsa": 3,
+          "stickad_mossa": 3,
+          "jarn": 8,
+          "agg": 10
+        }
+      },
+      { "id": "brunnen", "at": [18, 22] },
+      { "id": "kvarnen", "at": [20, 20] },
+      { "id": "bagarstugan", "at": [23, 21] },
+      { "id": "akern", "at": [26, 21] },
+      { "id": "akern", "at": [23, 26] },
+      { "id": "honshuset", "at": [10, 21] },
+      { "id": "skogshuggarkojan", "at": [7, 22] },
+      { "id": "vedboden", "at": [12, 27] },
+      { "id": "kafferepet", "at": [19, 26], "in": { "knackebrod": 36 } },
+      { "id": "sagboden", "at": [9, 26] },
+      { "id": "lillstugan", "at": [29, 26] },
+      { "id": "snickarboden", "at": [18, 31], "recipe": 1 },
+      { "id": "smedjan", "at": [14, 31] },
+      { "id": "logen", "at": [22, 30] },
+      { "id": "lanthandeln", "at": [20, 40] },
+      { "id": "skrotboden", "at": [37, 36] },
+      { "id": "angen", "at": [35, 20] },
+      { "id": "farhagen", "at": [31, 18] },
+      { "id": "stickstugan", "at": [33, 27] },
+      { "id": "stenrojarboden", "at": [36, 39] }
+    ],
+    "soldiers": [{ "unit": "rafsbrigaden", "count": 6, "at": [36, 27], "facing": 2 }],
+    "paths": [
+      [[7, 23], [31, 23]],
+      [[9, 28], [31, 28]],
+      [[18, 23], [18, 28]],
+      [[26, 23], [26, 28]],
+      [[10, 33], [31, 33]],
+      [[17, 28], [17, 33]],
+      [[26, 28], [26, 33]],
+      [[21, 22], [21, 23]],
+      [[21, 42], [21, 33]],
+      [[37, 37], [31, 33]],
+      [[35, 21], [31, 23]],
+      [[32, 20], [31, 23]],
+      [[33, 28], [31, 28]],
+      [[36, 40], [37, 37]]
+    ]
+  },
+  "neighbour": {
+    "kind": "computer",
+    "hero": true,
+    "difficulty": "normal",
+    "stock": { "brador": 6, "knackebrod": 6, "ved": 6 },
+    "people": { "barare": 8, "hantlangare": 3, "skogshuggare": 1, "stenrojare": 1, "handlare": 1 },
+    "buildings": [
+      { "id": "brunnen", "at": [78, 18] },
+      { "id": "kvarnen", "at": [80, 16] },
+      { "id": "bagarstugan", "at": [83, 17] },
+      { "id": "akern", "at": [86, 17] },
+      { "id": "akern", "at": [83, 22] },
+      { "id": "kafferepet", "at": [79, 22], "in": { "knackebrod": 30 } },
+      { "id": "ladugarden", "at": [87, 26] },
+      { "id": "sagboden", "at": [69, 22] },
+      { "id": "boden", "at": [74, 22], "stock": { "brador": 30, "sten": 20, "kaffe": 8, "verktyg": 6, "ved": 20, "knackebrod": 20 } },
+      { "id": "vedboden", "at": [72, 23] },
+      { "id": "lillstugan", "at": [89, 22] },
+      { "id": "logen", "at": [82, 26] }
+    ],
+    "soldiers": [{ "unit": "rafsbrigaden", "count": 8, "at": [69, 26], "facing": 6 }],
+    "paths": [
+      [[67, 19], [91, 19]],
+      [[69, 24], [91, 24]],
+      [[78, 19], [78, 24]],
+      [[86, 19], [86, 24]],
+      [[70, 29], [91, 29]],
+      [[77, 24], [77, 29]],
+      [[86, 24], [86, 29]],
+      [[81, 18], [81, 19]]
+    ]
+  },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "akern", "brunnen", "kvarnen", "lillstugan",
+    "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "sagboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "logen", "staket", "farhagen", "stickstugan", "barplockarstugan", "fiskeboden", "gardsgard", "vedtraven", "hundkojan",
+    "grisstian", "slakteriet", "garveriet", "rosteriet", "bryggstugan", "gashagen", "uppfinnarverkstan"
+  ],
+  "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "gasskvadronen", "kaffedrangen", "honschocktruppen", "vedkatapulten"],
+  "new": ["uppfinnarverkstan", "gashagen"],
+  "new_units": ["vedkatapulten"],
+  "goals": [{ "take": "boden", "text": "Ta Storgårdens bod" }],
+  "events": [
+    { "minute": 2, "say": "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket." },
+    { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Den är ritad på ett kuvert." }
+  ]
+}

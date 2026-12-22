@@ -98,8 +98,11 @@ public sealed partial class GameState
     /// <summary>Svarar false när det tog slut på lediga bärare. Med only bara de varor som den säger ja till.</summary>
     private bool MoveSurplusToStorage(byte owner, System.Func<int, bool>? only)
     {
-        foreach (var from in _buildings)
+        // Husen turas om i ett uppdrag. Annars går de äldsta alltid först, och med få bärare töms de nyaste aldrig.
+        int n = _buildings.Count, first = Mission is null || n == 0 ? 0 : TickCount / DeliveryInterval % n;
+        for (int k = 0; k < n; k++)
         {
+            var from = _buildings[(first + k) % n];
             if (from.Owner != owner || from.Stage != BuildingStage.Done || from.Def.IsStorage) continue;
             for (int good = 0; good < Data.Goods.Count; good++)
             {

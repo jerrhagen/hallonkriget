@@ -314,6 +314,7 @@ public sealed partial class GameState
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }
+        if (Mission is not null) BlockUselessGear(building);
         return building;
     }
 

@@ -1,0 +1,23 @@
+{
+  "_kommentar": "Två gårdar med landsvägen emellan. Mjölkpallen står vid vägen utanför Storgården, framför ladugården.",
+  "id": "kaffebrist",
+  "name": "Landsvägen",
+  "size": [86, 50],
+  "starts": [[14, 14], [62, 18]],
+  "territories": [[0, 0, 46, 49], [47, 0, 85, 49]],
+  "terrain": [
+    { "terrain": "forest", "ellipse": [0, 18, 5, 22], "rough": 1 },
+    { "terrain": "forest", "band": [[-2, 1], [20, 3], [44, 2], [66, 3], [89, 1]], "width": 6, "rough": 2 },
+    { "terrain": "forest", "ellipse": [85, 28, 4, 18], "rough": 2 },
+    { "terrain": "forest", "ellipse": [46, 10, 4, 6], "rough": 3 },
+    { "terrain": "raspberry_thicket", "ellipse": [46, 24, 3, 3], "rough": 1 },
+    { "terrain": "meadow", "ellipse": [37, 11, 4, 3], "rough": 2 },
+    { "terrain": "meadow", "ellipse": [74, 40, 6, 3], "rough": 2 },
+    { "terrain": "stony", "ellipse": [38, 41, 3, 2], "rough": 1 },
+    { "terrain": "scrap_heap", "ellipse": [38, 33, 1, 1] },
+    { "terrain": "water", "ellipse": [48, 45, 7, 4], "rough": 2 },
+    { "terrain": "plum_tree", "ellipse": [38, 21, 1, 2] },
+    { "terrain": "forest", "ellipse": [5, 49, 11, 3], "rough": 1 },
+    { "terrain": "road", "band": [[-3, 37], [12, 37], [26, 36], [44, 36], [60, 35], [89, 37]] }
+  ]
+}

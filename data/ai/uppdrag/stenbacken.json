@@ -1,0 +1,16 @@
+{
+  "id": "stenbacken",
+  "map": "stenbacken",
+  "steps": [
+    { "place": "stenrojarboden", "at": [36, 14] },
+    { "path": [[36, 15], [30, 15]] },
+    { "path": [[30, 15], [29, 18]] },
+    { "place": "stenrojarboden", "at": [38, 16] },
+    { "path": [[38, 17], [36, 15]] },
+    { "place": "boden", "at": [33, 17] },
+    { "path": [[34, 19], [29, 18]] },
+    { "place": "stenrojarboden", "at": [42, 16] },
+    { "path": [[42, 17], [38, 17]] },
+    { "train": "lillstugan", "profession": "stenrojare", "count": 2 }
+  ]
+}

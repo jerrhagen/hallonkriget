@@ -1,0 +1,109 @@
+{
+  "id": "flaskkavalleriet",
+  "name": "Fläskkavalleriet kommer",
+  "date": "Söndagen den 17 augusti 1958",
+  "map": "flaskkavalleriet",
+  "seed": 1965,
+  "pin": [700, 260],
+  "before": [
+    "Marken skakar. Från Storgården rapporteras drängar till sugga, med lans och i samlad trupp. Suggorna är välfödda och går rakt fram.",
+    "Tre anfall väntas. Torpet har ved, hund, råttfällor och läder till slangbellor. Boden ska stå kvar när dammet lägger sig."
+  ],
+  "after": {
+    "kind": "insandare",
+    "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
+    "text": [
+      "Det har kommit till min kännedom att någon lagt ut råttfällor på öppen mark. En sugga är en känslig individ. Tre av dem vägrar numera att gå över gräs.",
+      "Jag har väckt frågan i nämnden, där den bifölls av mig. Holger, Storgården."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 4, "vatten": 4 },
+    "people": { "barare": 14, "hantlangare": 4 },
+    "buildings": [
+      {
+        "id": "boden",
+        "at": [14, 20],
+        "stock": {
+          "brador": 50,
+          "sten": 34,
+          "knackebrod": 30,
+          "ved": 30,
+          "kaffe": 14,
+          "verktyg": 6,
+          "lader": 12,
+          "kart": 10,
+          "korv": 4,
+          "rafsa": 3,
+          "stickad_mossa": 3,
+          "kastrullock": 3,
+          "hogaffel": 3
+        }
+      },
+      { "id": "brunnen", "at": [18, 16] },
+      { "id": "kvarnen", "at": [20, 14] },
+      { "id": "bagarstugan", "at": [23, 15] },
+      { "id": "akern", "at": [26, 15] },
+      { "id": "akern", "at": [23, 20] },
+      { "id": "honshuset", "at": [10, 15] },
+      { "id": "skogshuggarkojan", "at": [7, 16] },
+      { "id": "vedboden", "at": [12, 21] },
+      { "id": "kafferepet", "at": [19, 20], "in": { "knackebrod": 36 } },
+      { "id": "sagboden", "at": [9, 20] },
+      { "id": "lillstugan", "at": [29, 20] },
+      { "id": "snickarboden", "at": [18, 25], "recipe": 3 },
+      { "id": "smedjan", "at": [14, 25] },
+      { "id": "logen", "at": [22, 24] },
+      { "id": "lanthandeln", "at": [20, 34] },
+      { "id": "skrotboden", "at": [35, 32] },
+      { "id": "angen", "at": [35, 14] },
+      { "id": "farhagen", "at": [31, 12] },
+      { "id": "stickstugan", "at": [33, 21] },
+      { "id": "barplockarstugan", "at": [34, 24], "recipe": 1 }
+    ],
+    "soldiers": [{ "unit": "hogaffelgardet", "count": 4, "at": [35, 19], "facing": 2 }],
+    "paths": [
+      [[7, 17], [31, 17]],
+      [[9, 22], [31, 22]],
+      [[18, 17], [18, 22]],
+      [[26, 17], [26, 22]],
+      [[10, 27], [31, 27]],
+      [[17, 22], [17, 27]],
+      [[26, 22], [26, 27]],
+      [[21, 16], [21, 17]],
+      [[21, 36], [21, 27]],
+      [[35, 33], [31, 27]],
+      [[35, 15], [31, 17]],
+      [[32, 14], [31, 17]],
+      [[33, 22], [31, 22]],
+      [[34, 25], [31, 22]]
+    ]
+  },
+  "neighbour": { "kind": "raiders" },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "akern", "brunnen", "kvarnen", "lillstugan",
+    "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "sagboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "logen", "staket", "farhagen", "stickstugan", "barplockarstugan", "fiskeboden", "gardsgard", "vedtraven", "hundkojan",
+    "grisstian", "slakteriet", "garveriet"
+  ],
+  "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "kaffedrangen"],
+  "new": ["vedtraven", "hundkojan"],
+  "new_units": ["slangbellepojkarna", "kaffedrangen"],
+  "goals": [{ "repel": 3, "text": "Slå tillbaka tre anfall" }, { "keep": "boden", "text": "Boden får inte falla" }],
+  "events": [
+    { "when": { "built": "vedtraven" }, "say": "Vedtraven är bemannad. Vedkastaren har kastat ett provträ. Det räckte." },
+    { "when": { "built": "hundkojan" }, "say": "Hundkojan har fått en hund. Den är lånad och vet inte om det." },
+    { "minute": 10, "second": 30, "say": "Damm syns i öster. Det är inte väder." },
+    { "minute": 11, "wave": [{ "unit": "flaskkavalleriet", "count": 2, "at": [64, 18], "targets": ["boden"] }] },
+    {
+      "minute": 18,
+      "say": "Kavalleriet kommer tillbaka, och har tagit med sig släktingar.",
+      "wave": [{ "unit": "flaskkavalleriet", "count": 4, "at": [64, 18], "targets": ["boden"] }]
+    },
+    {
+      "minute": 26,
+      "say": "Allt fläsk som Storgården har är nu på väg hit.",
+      "wave": [{ "unit": "flaskkavalleriet", "count": 6, "at": [64, 18], "targets": ["boden"] }]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "prasten",
+  "name": "Prästen kommer",
+  "date": "Söndagen den 29 juni 1958",
+  "map": "prasten",
+  "seed": 1959,
+  "pin": [330, 740],
+  "before": [
+    "Prosten har låtit meddela att han ämnar besöka Torpet efter högmässan. Beskedet kom med kort varsel. Prosten äter pannkakor.",
+    "Beräkningar visar att det går åt tjugo. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln. Klockan är redan mycket."
+  ],
+  "after": {
+    "kind": "brev",
+    "title": "Brev från Algots syster i Norrköping",
+    "text": [
+      "Käre bror. Prosten skriver till mig att han blev väl mottagen och att han fick ligga en stund på soffan efteråt. Han skriver också att det satt en katt mitt emot honom och räknade.",
+      "Jag undrar vem som gräddar åt dig. Du har aldrig kunnat grädda. Din Elsa."
+    ]
+  },
+  "start": {
+    "stock": { "ved": 3, "vatten": 2 },
+    "people": { "barare": 10, "hantlangare": 3 },
+    "buildings": [
+      { "id": "boden", "at": [12, 15], "stock": { "brador": 56, "sten": 30, "knackebrod": 12, "ved": 10, "kaffe": 3, "verktyg": 4 } },
+      { "id": "brunnen", "at": [16, 11] },
+      { "id": "kvarnen", "at": [18, 9] },
+      { "id": "bagarstugan", "at": [21, 10] },
+      { "id": "akern", "at": [24, 10] },
+      { "id": "akern", "at": [21, 15] },
+      { "id": "honshuset", "at": [8, 10], "stock": { "agg": 2 } },
+      { "id": "skogshuggarkojan", "at": [5, 11] },
+      { "id": "vedboden", "at": [10, 16] },
+      { "id": "kafferepet", "at": [17, 15], "in": { "knackebrod": 10 } },
+      { "id": "sagboden", "at": [7, 15] }
+    ],
+    "paths": [[[5, 12], [29, 12]], [[7, 17], [29, 17]], [[16, 12], [16, 17]], [[24, 12], [24, 17]], [[19, 11], [19, 12]]]
+  },
+  "buildings": [
+    "skogshuggarkojan", "vedboden", "sagboden", "kafferepet", "honshuset", "bagarstugan", "akern", "kvarnen", "brunnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket"
+  ],
+  "new": ["lillstugan", "lanthandeln", "angen", "ladugarden", "koket"],
+  "minutes": 25,
+  "goals": [
+    { "make": "pannkakor", "count": 20, "text": "Tjugo pannkakor ur köket" },
+    { "have": "kaffe", "count": 4, "text": "Fyra kaffe i förrådet" }
+  ],
+  "events": [
+    {
+      "when": { "built": "lanthandeln" },
+      "say": "Lanthandeln har slagit upp portarna. Den tar emot ved, ägg och mjölk. Kredit lämnas inte."
+    },
+    { "when": { "built": "ladugarden" }, "say": "En ko har anlänt till Torpet. Hon ser ut att ha väntat sig mer." },
+    { "when": { "made": { "pannkakor": 2 } }, "say": "De första pannkakorna är gräddade. Arton återstår." },
+    { "minute": 15, "say": "Högmässan har börjat. Prosten är på plats i kyrkan och har tio minuter kvar av predikan." },
+    { "minute": 21, "say": "Prosten har satt på sig hatten. Han cyklar inte fort, men han cyklar." }
+  ]
+}

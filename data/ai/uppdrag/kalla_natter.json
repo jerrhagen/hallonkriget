@@ -1,0 +1,21 @@
+{
+  "id": "kalla_natter",
+  "map": "kalla_natter",
+  "army": [{ "hogaffelgardet": 5 }, { "rafsbrigaden": 10 }],
+  "stand": [36, 19],
+  "guard": 10,
+  "steps": [
+    { "place": "farhagen" },
+    { "place": "stickstugan" },
+    { "place": "smedjan", "name": "andra" },
+    { "recipe": "andra", "index": 1 },
+    { "train": "lillstugan", "profession": "faraherde" },
+    { "train": "lillstugan", "profession": "stickerska" },
+    { "train": "lillstugan", "profession": "smed" },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3 },
+    { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved" },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 5 },
+    { "recipe": "andra", "index": 2, "when_produced": { "hogaffel": 5 } },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 9 }
+  ]
+}

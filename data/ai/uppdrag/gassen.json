@@ -1,0 +1,16 @@
+{
+  "id": "gassen",
+  "map": "gassen",
+  "army": [{ "rafsbrigaden": 14 }],
+  "stand": [12, 15],
+  "guard": 9,
+  "steps": [
+    { "recipe": "snickarboden", "index": 1 },
+    { "place": "logen", "name": "loge" },
+    { "train": "lillstugan", "profession": "rekryt", "count": 5 },
+    { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved" },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 2 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 4 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 6 }
+  ]
+}

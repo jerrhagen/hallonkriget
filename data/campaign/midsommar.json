@@ -19,7 +19,7 @@
   },
   "start": {
     "stock": { "knackebrod": 4, "ved": 3 },
-    "people": { "barare": 4, "hantlangare": 2, "skogshuggare": 1, "vedhuggare": 1, "honsvakterska": 1, "bagare": 1 },
+    "people": { "barare": 5, "hantlangare": 2, "skogshuggare": 1, "vedhuggare": 1, "honsvakterska": 1, "bagare": 1 },
     "buildings": [
       { "id": "boden", "at": [10, 14], "stock": { "brador": 60, "sten": 30, "knackebrod": 10 } },
       { "id": "brunnen", "at": [14, 10] },

@@ -69,7 +69,9 @@ public sealed class BuildOrder
         var root = doc.RootElement;
         string id = root.GetProperty("id").GetString() ?? "";
         string map = root.TryGetProperty("map", out var m) ? m.GetString() ?? "" : "";
+        // Husen som står från början i ett uppdrag heter som sitt slag.
         var names = new List<string>();
+        foreach (var b in data.Buildings) names.Add(b.Id);
         var steps = new List<BuildStep>();
         int n = 0;
         foreach (var s in root.GetProperty("steps").EnumerateArray())
@@ -187,9 +189,18 @@ public sealed class BuildOrderPlayer
         return -1;
     }
 
+    /// <summary>Ett hus som står från början i ett uppdrag heter som sitt slag: det första av varje.</summary>
+    private void NameStandingBuildings(GameState state)
+    {
+        if (state.Mission is null || state.TickCount > 0) return;
+        foreach (var b in state.Buildings)
+            if (b.Owner == _player && BuildingId(b.Def.Id) < 0) _named.Add((b.Def.Id, b.Id));
+    }
+
     public List<Command> Next(GameState state)
     {
         var commands = new List<Command>();
+        NameStandingBuildings(state);
         int buildings = state.Buildings.Count;
         if (_withoutPath >= 0 && _withoutPath < buildings)
         {

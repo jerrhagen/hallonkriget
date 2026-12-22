@@ -1,0 +1,20 @@
+{
+  "_kommentar": "Torpet i väster och tomtgränsen med snåret i öster. Gässen kommer in över gränsen vid grinden, rutan [55, 17].",
+  "id": "gassen",
+  "name": "Vid grinden",
+  "size": [56, 40],
+  "starts": [[14, 11]],
+  "terrain": [
+    { "terrain": "forest", "ellipse": [0, 15, 5, 17], "rough": 1 },
+    { "terrain": "forest", "band": [[-2, 1], [14, 2], [30, 2], [42, 0]], "width": 4, "rough": 1 },
+    { "terrain": "forest", "ellipse": [52, 4, 6, 5], "rough": 2 },
+    { "terrain": "raspberry_thicket", "ellipse": [52, 13, 2, 3], "rough": 1 },
+    { "terrain": "meadow", "ellipse": [42, 9, 5, 4], "rough": 2 },
+    { "terrain": "stony", "ellipse": [36, 7, 2, 2], "rough": 1 },
+    { "terrain": "water", "ellipse": [47, 28, 6, 4], "rough": 2 },
+    { "terrain": "plum_tree", "ellipse": [37, 25, 1, 1] },
+    { "terrain": "scrap_heap", "ellipse": [36, 30, 1, 1] },
+    { "terrain": "forest", "ellipse": [4, 38, 9, 3], "rough": 1 },
+    { "terrain": "road", "band": [[-3, 33], [12, 32], [26, 32], [40, 34], [59, 36]] }
+  ]
+}
