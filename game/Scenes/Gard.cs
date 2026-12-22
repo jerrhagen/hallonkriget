@@ -12,7 +12,7 @@ namespace Hallonkriget.Game;
 
 /// <summary>
 /// En match på gården: kartan, kameran, gränssnittet och tangenterna. Spel.cs skapar den med ett val från
-/// menyn, en laddad match eller argumenten på kommandoraden.
+/// menyn, en laddad match, matchen från lobbyn (NetGame.TakeNext) eller argumenten på kommandoraden.
 ///
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
@@ -29,7 +29,7 @@ namespace Hallonkriget.Game;
 /// </summary>
 public partial class Gard : Node2D
 {
-    private LocalMatch _match = null!;
+    private IMatch _match = null!;
     private WorldView _world = null!;
     private Camera2D _camera = null!;
     private Hud _hud = null!;
@@ -49,20 +49,23 @@ public partial class Gard : Node2D
     public event System.Action<MatchChoice>? StartRequested;
     public event System.Action<string>? LoadRequested;
 
-    public LocalMatch Match => _match;
+    public IMatch Match => _match;
     public WorldView World => _world;
     public Camera2D Camera => _camera;
 
     public override void _Ready()
     {
-        if (Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
-        var data = Loaded?.Data ?? GameFiles.LoadData();
-        _match = Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
-        if (Args.TryGetValue("byggordning", out var order))
-            _match.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
+        // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
+        var net = NetGame.TakeNext();
+        if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
+        var data = net?.Data ?? Loaded?.Data ?? GameFiles.LoadData();
+        var local = net is not null ? null : Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
+        _match = (IMatch?)net ?? local!;
+        if (local is not null && Args.TryGetValue("byggordning", out var order))
+            local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
         _advisor.Attach(_match);
-        if (Args.TryGetValue("spola", out var minutes))
-            _match.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
+        if (local is not null && Args.TryGetValue("spola", out var minutes))
+            local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
 
         _world = new WorldView { Name = "Varld" };
         AddChild(_world);
@@ -123,6 +126,8 @@ public partial class Gard : Node2D
     public override void _ExitTree()
     {
         if (Open == this) Open = null;
+        // Så att de andra slipper vänta på den som har gått.
+        (_match as NetMatch)?.Dispose();
     }
 
     private MatchChoice FromArgs() => new(
@@ -137,7 +142,7 @@ public partial class Gard : Node2D
         Args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1958_07_14UL);
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
-    public void Replace(LocalMatch match)
+    public void Replace(IMatch match)
     {
         _match = match;
         _world.Attach(match);
@@ -159,10 +164,13 @@ public partial class Gard : Node2D
         }
     }
 
-    /// <summary>Den som lämnar en match mitt i kan fortsätta den från menyn. En avgjord match sparas inte.</summary>
+    /// <summary>
+    /// Den som lämnar en match mitt i kan fortsätta den från menyn. En avgjord match sparas inte, och en match
+    /// mot andra går inte att fortsätta ensam.
+    /// </summary>
     private void SaveOnLeaving()
     {
-        if (_match.State.Winner < 0) Save(SaveFiles.Auto);
+        if (!_match.IsNetwork && _match.State.Winner < 0) Save(SaveFiles.Auto);
     }
 
     /// <summary>Den laddade filen gick inte att spela upp.</summary>
@@ -213,8 +221,8 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.H) ShowHome();
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
-            if (key.Keycode == Key.F5) Save(SaveFiles.Quick);
-            if (key.Keycode == Key.F9 && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
+            if (key.Keycode == Key.F5 && !_match.IsNetwork) Save(SaveFiles.Quick);
+            if (key.Keycode == Key.F9 && !_match.IsNetwork && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
         }
         if (e is InputEventMouseButton mb)
         {

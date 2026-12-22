@@ -21,6 +21,9 @@ public partial class MainMenu : Node
     public event Action<MatchChoice>? StartRequested;
     public event Action<string>? LoadRequested;
 
+    /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
+    public event Action? NetMatchStarted;
+
     /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera eller installningar.</summary>
     public MainMenu(GameData data, string first)
     {
@@ -96,7 +99,7 @@ public partial class MainMenu : Node
         {
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
             "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
-            "flera" => new LobbyPage(Close),
+            "flera" => new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close),
             "installningar" => new SettingsPage(Close),
             _ => null,
         };

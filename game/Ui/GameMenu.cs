@@ -5,6 +5,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Menyn under spelet: fortsätt, spara, ladda, inställningar, huvudmenyn och avsluta. Spelet står still
 /// medan den är öppen. Den som lämnar matchen behöver inte spara först: den ligger kvar under Fortsätt.
+/// Mot andra går matchen vidare bakom menyn, och det finns inget att spara eller ladda.
 /// </summary>
 public partial class GameMenu : Control
 {
@@ -35,8 +36,16 @@ public partial class GameMenu : Control
         var rows = new VBoxContainer { CustomMinimumSize = new Vector2(230, 0) };
         rows.AddThemeConstantOverride("separation", 6);
         _place.AddChild(new PanelContainer().With(rows));
+        rows.AddChild(MenuParts.Button("Fortsätt").OnPress(Close));
+        if (_hud.Match.IsNetwork)
+        {
+            rows.With(
+                MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
+                Style.Divider(),
+                MenuParts.Button("Lämna matchen").OnPress(() => _hud.LeaveRequested?.Invoke()));
+            return;
+        }
         rows.With(
-            MenuParts.Button("Fortsätt").OnPress(Close),
             MenuParts.Button("Spara").OnPress(() => { Close(); _hud.SaveRequested?.Invoke(SaveFiles.Fresh); }),
             MenuParts.Button("Ladda").OnPress(() => ShowPage(new LoadPage(_hud.Data, path => { Close(); _hud.LoadRequested?.Invoke(path); }, ShowButtons))),
             MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),

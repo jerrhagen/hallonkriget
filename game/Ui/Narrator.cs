@@ -32,7 +32,7 @@ public partial class Narrator : PanelContainer
     private readonly Label _text = Style.Heading("");
     private readonly Queue<NewsItem> _waiting = new();
     private readonly List<NewsItem> _news = new();
-    private LocalMatch? _match;
+    private IMatch? _match;
     private NewsItem? _shown;
     private double _left;
     private bool _anyHouse, _anySoldier;

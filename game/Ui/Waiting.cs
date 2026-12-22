@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
@@ -12,26 +13,35 @@ using Hallonkriget.Sim.Military;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Kommandona som är givna men inte körda. Under spel är det en tiondels sekund, i paus tills spelet går
+/// Kommandona som är givna men inte körda. Under spel är det några tiondels sekunder, i paus tills spelet går
 /// igen. Sidorna och kartan frågar här i stället för tillståndet, så att ett klick i paus syns direkt.
 /// Bara gränssnittets bild av det: kärnan avgör vad som blir av när ticket körs.
 /// </summary>
 public sealed class Waiting
 {
-    private readonly record struct Given(CommandType Type, int A, int B, int C);
+    /// <summary>Until: när tickräknaren har kommit så långt har kommandot körts.</summary>
+    private readonly record struct Given(CommandType Type, int A, int B, int C, int Until);
 
     private readonly List<Given> _given = new();
-    private LocalMatch? _match;
+    private IMatch? _match;
 
-    public void Attach(LocalMatch match)
+    public void Attach(IMatch match)
     {
-        if (_match is not null) _match.Ticked -= _given.Clear;
+        if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
         _given.Clear();
-        match.Ticked += _given.Clear;
+        match.Ticked += OnTick;
     }
 
-    public void Add(CommandType type, int a, int b, int c) => _given.Add(new Given(type, a, b, c));
+    private void OnTick() => _given.RemoveAll(g => State.TickCount >= g.Until);
+
+    /// <summary>I en egen match körs kommandot i nästa tick, mot andra i första ticket två steg senare.</summary>
+    public void Add(CommandType type, int a, int b, int c)
+    {
+        int now = State.TickCount;
+        int runs = _match!.IsNetwork ? (now / Lockstep.TicksPerStep + Lockstep.Delay) * Lockstep.TicksPerStep : now;
+        _given.Add(new Given(type, a, b, c, runs + 1));
+    }
 
     private GameState State => _match!.State;
 

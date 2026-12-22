@@ -56,7 +56,7 @@ public static class SaveFiles
     public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Playable);
 
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
-    public static void Save(LocalMatch match, string path)
+    public static void Save(IMatch match, string path)
     {
         string half = path + ".ny";
         match.Save(half);

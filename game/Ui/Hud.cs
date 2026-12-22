@@ -22,11 +22,12 @@ namespace Hallonkriget.Game.Ui;
 ///     BuildingPage                                  ett valt hus
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
+///     NoticeSign                                    beskedet om förbindelsen i en match mot andra
 ///     EndScene, DiaryPage                           slutscenen och statistiken
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
-/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages och MenuWidgets dess sidor (Inställningar
-/// och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de läser och ger ifrån sig.
+/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
+/// (Inställningar och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de läser och ger ifrån sig.
 ///
 /// Gränssnittet läser bara tillståndet. Allt spelaren gör blir kommandon genom Submit.
 /// </summary>
@@ -52,11 +53,12 @@ public partial class Hud : CanvasLayer
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
     private NewsPanel _news = null!;
+    private NoticeSign _notice = null!;
     private MapOverlay? _overlay;
     private EndScene? _end;
     private double _refresh;
 
-    public LocalMatch Match { get; private set; } = null!;
+    public IMatch Match { get; private set; } = null!;
     public WorldView World { get; private set; } = null!;
     public Camera2D Camera { get; private set; } = null!;
     public MapTools Tools { get; }
@@ -94,7 +96,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Kopplar gränssnittet till en match. Görs om när ett sparat spel laddas.</summary>
-    public void Attach(LocalMatch match, WorldView world, Camera2D camera)
+    public void Attach(IMatch match, WorldView world, Camera2D camera)
     {
         (Match, World, Camera) = (match, world, camera);
         SelectedBuilding = -1;
@@ -150,7 +152,8 @@ public partial class Hud : CanvasLayer
         _narrator = new Narrator(this) { Name = "Berattare" };
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
-        root.With(_narrator, _news, _bar, _menu, Card);
+        _notice = new NoticeSign(this) { Name = "Besked" };
+        root.With(_narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -203,6 +206,7 @@ public partial class Hud : CanvasLayer
         _selectedGroups.RemoveAll(id => State.Groups[id].IsEmpty || State.Groups[id].Owner != Me);
         _bar.Refresh();
         _news.Refresh();
+        _notice.Refresh();
         _minimap.Refresh();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -213,6 +217,7 @@ public partial class Hud : CanvasLayer
     public void ShowEnd(int winner)
     {
         if (_end is not null) return;
+        // Mot andra fortsätter matchen bakom slutscenen; det är bara den egna som stannar.
         _menu.Close();
         Match.Speed = 0;
         _end = new EndScene(this, _narrator.Lines, (byte)winner) { Name = "Slutscen" };

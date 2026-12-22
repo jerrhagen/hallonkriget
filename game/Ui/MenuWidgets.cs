@@ -41,7 +41,7 @@ public partial class Choice<T> : HBoxContainer where T : notnull
         foreach (var (option, text) in options)
         {
             var b = MenuParts.Button(text, 34);
-            b.CustomMinimumSize = new Vector2(92, 34);
+            b.CustomMinimumSize = new Vector2(100, 34);
             b.OnPress(() =>
             {
                 Value = option;
@@ -117,8 +117,12 @@ public partial class MapThumb : Control
     private readonly ImageTexture _texture;
     private readonly MapDef _map;
 
-    public MapThumb(MapDef map, Vector2 room)
+    private readonly int _own;
+
+    /// <summary>own är startplatsen som är spelarens egen.</summary>
+    public MapThumb(MapDef map, Vector2 room, int own = 0)
     {
+        _own = own;
         _map = map;
         MouseFilter = MouseFilterEnum.Ignore;
         TextureFilter = TextureFilterEnum.Nearest;
@@ -143,7 +147,7 @@ public partial class MapThumb : Control
         {
             var at = new Rect2(_map.Starts[i].X * tile - 2, _map.Starts[i].Y * tile - 2, 3 * tile + 4, 3 * tile + 4);
             DrawRect(at, Style.PaperLight);
-            DrawRect(at.Grow(-2), i == 0 ? Minimap.Own : Minimap.Enemy);
+            DrawRect(at.Grow(-2), i == _own ? Minimap.Own : Minimap.Enemy);
         }
         DrawRect(new Rect2(Vector2.Zero, Size), Style.Ink, false, 1.5f);
     }

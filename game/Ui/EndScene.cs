@@ -66,7 +66,10 @@ public partial class EndScene : CanvasLayer
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         row.AddThemeConstantOverride("separation", 8);
-        foreach (var (text, press) in new[] { first, ("Spela igen", () => _hud.AgainRequested?.Invoke()), ("Till huvudmenyn", () => _hud.LeaveRequested?.Invoke()) })
+        var again = ("Spela igen", (Action)(() => _hud.AgainRequested?.Invoke()));
+        var leave = ("Till huvudmenyn", (Action)(() => _hud.LeaveRequested?.Invoke()));
+        // Mot andra börjar en ny match i lobbyn.
+        foreach (var (text, press) in _hud.Match.IsNetwork ? new[] { first, leave } : new[] { first, again, leave })
         {
             var b = MenuParts.Button(text);
             b.CustomMinimumSize = new Vector2(168, 40);

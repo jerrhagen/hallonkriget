@@ -18,7 +18,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     private const float PortraitSize = 120, BubbleWidth = 280;
 
-    private LocalMatch? _match;
+    private IMatch? _match;
     private Advisor? _advisor;
     private Remark? _last;
     private double _shown;
@@ -33,7 +33,7 @@ public partial class AdvisorCorner : CanvasLayer
     public Card? Card { get; set; }
 
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
-    public void Attach(LocalMatch match)
+    public void Attach(IMatch match)
     {
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;

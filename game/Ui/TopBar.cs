@@ -11,6 +11,7 @@ public partial class TopBar : PanelContainer
     private readonly NewsPanel _news;
     private readonly IconButton _log = new(Icons.Symbol("tidning"), 32) { IconSize = 24 };
     private readonly Dictionary<int, IconButton> _speeds = new();
+    private readonly HBoxContainer _speedRow = new();
     private readonly Label _clock = Style.Text("");
     private readonly IconCount _people = new(Icons.Symbol("folk"), 28), _beds = new(Icons.Symbol("sang"), 28);
 
@@ -36,7 +37,7 @@ public partial class TopBar : PanelContainer
         _clock.CustomMinimumSize = new Vector2(108, 0);
         row.AddChild(_clock);
 
-        var speeds = new HBoxContainer();
+        var speeds = _speedRow;
         speeds.AddThemeConstantOverride("separation", 2);
         foreach (var (speed, symbol, name) in new[] { (0, "paus", "Paus (mellanslag)"), (1, "hastighet_1", "Vanlig fart (1)"), (2, "hastighet_2", "Dubbel fart (2)") })
         {
@@ -73,6 +74,8 @@ public partial class TopBar : PanelContainer
     public void Refresh()
     {
         _log.SetChosen(_news.Visible);
+        // Mot andra går det inte att pausa eller byta fart.
+        _speedRow.Visible = !_hud.Match.IsNetwork;
         _clock.Text = Catalog.Clock(_hud.State.TickCount);
         foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);

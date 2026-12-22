@@ -14,6 +14,7 @@ namespace Hallonkriget.Game;
 ///
 /// Med argument på kommandoraden (efter "--") hoppar spelet över menyn och startar i en gård; de står i
 /// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|installningar öppnar en av dess sidor.
+/// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
 /// </summary>
 public partial class Spel : Node
@@ -32,7 +33,7 @@ public partial class Spel : Node
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
         _data = GameFiles.LoadData();
 
-        if (args.Count == 0 || args.ContainsKey("meny")) ShowMenu(args.GetValueOrDefault("meny", ""));
+        if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else ShowFarm(new Gard { Name = "Gard", Args = args });
         if (staged) AddChild(new Regi(args) { Name = "Regi" });
     }
@@ -49,6 +50,8 @@ public partial class Spel : Node
         var menu = new MainMenu(_data, page) { Name = "Huvudmeny" };
         menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
         menu.LoadRequested += Load;
+        // Lobbyn har lagt matchen i NetGame, där gården hämtar den.
+        menu.NetMatchStarted += () => ShowFarm(new Gard { Name = "Gard" });
         Show(menu);
     }
 

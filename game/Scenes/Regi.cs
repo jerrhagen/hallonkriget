@@ -12,7 +12,8 @@ namespace Hallonkriget.Game;
 /// --skarmbild=fil.png tar en bild och avslutar, efter --vanta=30 bildrutor. --filma=bilder tar i stället en
 /// bild var tredje bildruta till fil_000.png och framåt.
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
-/// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, och ett ord en tangent (Escape, Space).
+/// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
+/// 90 bildrutor och ett ord en tangent (Escape, Space).
 /// </summary>
 public partial class Regi : Node
 {
@@ -21,7 +22,7 @@ public partial class Regi : Node
     private readonly Queue<string> _script = new();
     private readonly Queue<Action> _steps = new();
     private readonly Vector2? _point;
-    private int _wait = 30, _filmed, _frame, _filmFrame;
+    private int _wait = 30, _pause, _filmed, _frame, _filmFrame;
 
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
@@ -61,6 +62,7 @@ public partial class Regi : Node
     /// <summary>Ett steg var femte bildruta, så att spelet hinner svara emellan. Sedan musen dit den ska stå.</summary>
     private void PlayMouse()
     {
+        if (_pause > 0 && --_pause > 0) return;
         if (++_frame % 5 != 0) return;
         if (_steps.Count == 0 && _script.Count > 0) Prepare(_script.Dequeue());
         if (_steps.Count > 0) _steps.Dequeue()();
@@ -69,6 +71,11 @@ public partial class Regi : Node
 
     private void Prepare(string step)
     {
+        if (step[0] == 'v' && int.TryParse(step[1..], out int frames))
+        {
+            _steps.Enqueue(() => _pause = frames);
+            return;
+        }
         if (char.IsLetter(step[0]) && !(step[0] == 'h' && step.Length > 1 && char.IsDigit(step[1])))
         {
             var key = OS.FindKeycodeFromString(step);

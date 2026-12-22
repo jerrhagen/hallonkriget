@@ -284,7 +284,7 @@ public partial class GameAudio : Node
         if (_recorder is not null && (_recordLeft -= delta) <= 0) FinishRecording();
     }
 
-    private void Follow(LocalMatch? match)
+    private void Follow(IMatch? match)
     {
         _listener?.Detach();
         _listener = null;

@@ -19,7 +19,7 @@ public partial class WorldView : Node2D
 {
     public const int Tile = 128;
 
-    private LocalMatch _match = null!;
+    private IMatch _match = null!;
     private MarkField _field = null!;
     private TerrainProps _props = null!;
     private GroundView _ground = null!;
@@ -39,9 +39,9 @@ public partial class WorldView : Node2D
     private readonly Dictionary<TilePoint, (bool Armed, Sprite2D Sprite)> _traps = new();
     private readonly Dictionary<int, PersonView> _people = new();
 
-    public LocalMatch Match => _match;
+    public IMatch Match => _match;
 
-    public void Attach(LocalMatch match)
+    public void Attach(IMatch match)
     {
         _match = match;
         foreach (var child in GetChildren()) child.QueueFree();
