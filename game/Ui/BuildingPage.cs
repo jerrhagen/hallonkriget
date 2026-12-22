@@ -80,16 +80,20 @@ public partial class BuildingPage : Page
 
     private void AddHeader(Building b)
     {
+        bool hasFigure = b.Owner == Hud.Me && b.Stage == BuildingStage.Done && Worker(b) is not null;
         var close = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         close.OnPress(Hud.CloseBuilding);
         Hud.Card.Explain(close, c => c.Title("Stäng (Esc)"));
         var name = Style.Title(b.Def.Name).Fill();
         name.ClipText = true;
+        FitName(name, b.Def.Name, Hud.InnerWidth - 38 - (hasFigure ? 48 : 0));
         var status = Style.Small("");
+        // En text får aldrig göra panelen bredare.
+        status.ClipText = true;
         var texts = new VBoxContainer().Fill();
         texts.AddThemeConstantOverride("separation", 0);
         var header = Row(6);
-        if (b.Owner == Hud.Me && b.Stage == BuildingStage.Done && Worker(b) is { } profession)
+        if (hasFigure && Worker(b) is { } profession)
         {
             var figure = new DollIcon(Icons.Figure(profession, Hud.Faction), 42);
             header.AddChild(figure);
@@ -101,9 +105,9 @@ public partial class BuildingPage : Page
         if (b.Owner == Hud.Me && !b.IsTaken)
         {
             var row = Row(3);
-            var line = Row(0).Fill().With(meter);
-            row.AddChild(line);
-            if (b.Def.Buildable) row.With(new Control { CustomMinimumSize = new Vector2(4, 0) }, Missing.Priority(Hud, 32, 24), Missing.Demolish(Hud, 32, 24));
+            row.With(Row(0).Fill().With(meter), new Control { CustomMinimumSize = new Vector2(4, 0) });
+            if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
+            if (b.Def.Buildable) row.With(Missing.Priority(Hud, 32, 24), Missing.Demolish(Hud, 32, 24));
             AddChild(row);
         }
         Live(() =>
@@ -116,18 +120,28 @@ public partial class BuildingPage : Page
             meter.SetColor(kind);
             meter.Value = percent;
         });
+    }
 
-        // Saknas arbetaren går det att ställa en i kön direkt härifrån.
-        if (b.Owner != Hud.Me || b.IsTaken || b.Stage != BuildingStage.Done || b.WorkerId >= 0 || Worker(b) is not { } missing) return;
-        var train = new IconButton(Icons.Symbol("utbilda"), 32) { IconSize = 24, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+    /// <summary>De längsta namnen får lite mindre text i stället för att huggas av.</summary>
+    private void FitName(Label label, string name, float room)
+    {
+        int size = 20;
+        while (size > 15 && GetThemeDefaultFont().GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
+        label.AddThemeFontSizeOverride("font_size", size);
+    }
+
+    /// <summary>Saknas arbetaren går det att ställa en i kön direkt härifrån.</summary>
+    private IconButton TrainButton(ProfessionDef missing)
+    {
+        var train = new IconButton(Icons.Symbol("utbilda"), 32) { IconSize = 24 };
         train.OnPress(() =>
         {
             if (FreeSchool() is { } school) Hud.Submit(CommandType.Train, school.Id, missing.Index);
         });
         Live(() => train.Disabled = FreeSchool() is null || Hud.MyBuildings.Any(s => s.TrainingQueue.Contains(missing)));
-        Hud.Card.Explain(train, c => c.Title($"Utbilda en {missing.Name.ToLowerInvariant()}").Line(FreeSchool() is null ? "Det finns ingen ledig plats i en Lillstuga." : "Ställer yrket i Lillstugans kö."));
-        header.AddChild(train);
-        header.MoveChild(train, header.GetChildCount() - 2);
+        Hud.Card.Explain(train, c => c.Title($"Utbilda en {missing.Name.ToLowerInvariant()}")
+            .Line(FreeSchool() is null ? "Det finns ingen ledig plats i en Lillstuga." : "Ställer yrket i Lillstugans kö."));
+        return train;
     }
 
     private Building? FreeSchool() => SchoolView.WithRoom(Hud.MyBuildings.Where(s => s.Def.School is not null && s.Stage == BuildingStage.Done && !s.IsTaken));
@@ -157,7 +171,15 @@ public partial class BuildingPage : Page
         string who = Catalog.Definite(worker.Name);
         if (b.WorkerId < 0) return ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
         if (!b.HasWorker) return ($"{who} är ute", Style.Faded);
-        if (b.CurrentRecipe >= 0) return ($"{who} arbetar", Style.Faded);
+        if (b.CurrentRecipe >= 0)
+        {
+            return (Outside(b)?.Job switch
+            {
+                PersonJob.ToField => "På väg ut",
+                PersonJob.FromField => "På väg hem",
+                _ => $"{who} arbetar",
+            }, Style.Faded);
+        }
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
         return (Idle(b, who), Style.Faded);
@@ -170,14 +192,34 @@ public partial class BuildingPage : Page
             : b.TrainingQueue[0].Tool is >= 0 and var tool && b.InputCount(tool) == 0 ? "Väntar på ett verktyg" : "Väntar på kaffe";
     }
 
+    /// <summary>Samlaren eller bonden, när arbetet görs ute på kartan.</summary>
+    private Person? Outside(Building b) => b.Def.WorksOutside && b.WorkerId >= 0 ? Hud.State.People.FirstOrDefault(p => p.Id == b.WorkerId) : null;
+
+    /// <summary>
+    /// Hur långt turen ut och hem har kommit. Receptets tid är hela turen, och bonden gör två turer per
+    /// skörd. Vägen hem är lika lång som vägen ut.
+    /// </summary>
+    private static double TripTicks(Building b, Person p, out int whole)
+    {
+        whole = b.Def.Recipes[b.CurrentRecipe].Ticks / (b.Def.FieldWidth > 0 ? 2 : 1);
+        return p.Job switch
+        {
+            PersonJob.ToField => p.TripTicks,
+            PersonJob.Gathering => whole - p.TripTicks - p.Timer,
+            PersonJob.FromField => whole - p.TripTicks,
+            _ => 0,
+        };
+    }
+
     /// <summary>Varför arbetaren står still: utlagret är fullt, eller så saknas en vara.</summary>
     private string Idle(Building b, string who)
     {
         if (b.Def.Recipes.Length == 0) return $"{who} är på plats";
         var recipe = b.Def.Recipes[Math.Max(0, b.SelectedRecipe)];
         if (recipe.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))) return "Utlagret är fullt";
-        if (recipe.In.Any(a => b.InputCount(a.Good) < a.Count)) return $"{who} väntar på varor";
-        return (recipe.Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar att hämta i närheten";
+        if (recipe.In.Any(a => b.InputCount(a.Good) < a.Count)) return "Väntar på varor";
+        if (b.Def.FieldWidth > 0) return "Grödan växer";
+        return (recipe.Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
     }
 
     /// <summary>Mätaren under namnet, i procent, eller -1 när huset inte har någon.</summary>
@@ -190,6 +232,7 @@ public partial class BuildingPage : Page
         if (b.Def.Table > 0) return (Of(b.InputTotal, b.Def.Table), "gul");
         if (b.Def.School is { } school) return (b.Training >= 0 ? 100 - Of(b.CycleTicksLeft, school.Ticks) : 0, "gul");
         if (Hud.State.MaxStrength(b) is > 0 and var strength) return (Of(strength - b.Damage, strength), "gron");
+        if (b.CurrentRecipe >= 0 && Outside(b) is { } outside) return (Of(TripTicks(b, outside, out int whole), whole), "gul");
         if (b.CurrentRecipe >= 0) return (100 - Of(b.CycleTicksLeft, b.Def.Recipes[b.CurrentRecipe].Ticks), "gul");
         return (b.Def.Recipes.Length > 0 ? 0 : -1, "gul");
     }

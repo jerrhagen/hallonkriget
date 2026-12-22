@@ -7,7 +7,7 @@ namespace Hallonkriget.Game.Ui;
 public partial class BuildPage : Page
 {
     private const int Columns = 5;
-    private const float Cell = 48, IconSize = 38;
+    private const float Cell = 48, IconSize = 40;
 
     public BuildPage(Hud hud) : base(hud)
     {
@@ -39,11 +39,8 @@ public partial class BuildPage : Page
 
     private IconButton House(BuildingDef def, string? icon)
     {
-        var b = new IconButton(icon, Cell, Style.BigButton)
-        {
-            IconSize = IconSize,
-            Placeholder = icon is null ? Purpose(def) : null,
-        };
+        // Ett hus utan bild får en blek ritning tills bilden finns.
+        var b = new IconButton(icon ?? Icons.Symbol("bygg"), Cell, Style.BigButton) { IconSize = IconSize, Dim = icon is null };
         b.OnPress(() => Hud.Tools.Place(Hud.Tools.Placing == def ? null : def));
         Live(() => b.SetChosen(Hud.Tools.Placing == def));
         Hud.Card.Explain(b, c =>
@@ -54,17 +51,4 @@ public partial class BuildPage : Page
         });
         return b;
     }
-
-    /// <summary>Tills huset är ritat: varan det ger, eller en symbol för det som görs där.</summary>
-    private string Purpose(BuildingDef def) => def.Id switch
-    {
-        "boden" => Icons.Symbol("forrad"),
-        "lillstugan" => Icons.Symbol("utbilda"),
-        "kafferepet" => Icons.Symbol("mata"),
-        "hundkojan" => Icons.Symbol("major@2x"),
-        "mjolkpallen" => Icons.Good(Hud.Data, def.Recipes[0].In[0].Good),
-        "logen" => Icons.Symbol("arme"),
-        _ when def.Recipes.Length > 0 => Icons.Good(Hud.Data, def.Recipes[System.Math.Max(0, def.DefaultRecipe)].Out[0].Good),
-        _ => Icons.Good(Hud.Data, def.Cost[0].Good),
-    };
 }

@@ -118,7 +118,7 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 
 - **Panelen** är 288 enheter bred längs hela vänsterkanten: minikartan, fyra flikar och innehållet. Den är gjord så att varje sida får plats utan rullist i 1280×720. Armélistan kan rulla när grupperna är många.
 - **Byggfliken** har fem rutor per rad och ett slags hus per rad, utan rubriker. Rosteriet och mjölkpallen står i hemmets rad, för de ger kaffe.
-- **Ett hus utan bild** visas som en blek ritning med varan det ger ovanpå. Bilden `<id>_<läger>.png` tar över så fort den finns.
+- **Husens ikoner** är husens egna bilder, förminskade. Ett nytt hus utan bild visas som en blek ritning tills `<id>_<läger>.png` finns.
 - **Spärren i förrådsfliken** spärrar varan i alla hus som använder den, så att den blir kvar i förrådet. Byggplatser får den ändå. Kärnan kan inte spärra vad ett förråd tar emot.
 - **Sängar:** rött tal när folket är minst lika många som sängarna. Förklaringen står i rutan: alla får bo kvar, men ingen ny kan utbildas.
 - **Humöret** räknas i procent av vad var och en kan ha, så att gubben (120) inte drar snittet över 100.

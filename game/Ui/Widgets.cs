@@ -5,12 +5,11 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// En knapp med en ikon. Ikonen följer med ner när knappen trycks in, och bleknar när den är avstängd.
-/// Mark är ett litet tal i hörnet, Badge en liten symbol i det andra.
+/// Mark är ett litet tal i hörnet.
 /// </summary>
 public partial class IconButton : Button
 {
     private string? _path;
-    private string? _badge;
     private string _mark = "";
     private Color _markColor = Style.Ink;
     private bool _dim, _bright;
@@ -18,9 +17,6 @@ public partial class IconButton : Button
 
     /// <summary>Ikonens sida. Marginalen i materialet avgör var den hamnar.</summary>
     public float IconSize { get; init; } = 24;
-
-    /// <summary>Ett hus som inte är ritat: en blek ritning, med det huset ger ovanpå.</summary>
-    public string? Placeholder { get; init; }
 
     public IconButton(string? path, float side, string variation = "")
     {
@@ -39,7 +35,6 @@ public partial class IconButton : Button
     }
 
     public string? Path { get => _path; set => Set(ref _path, value); }
-    public string? Badge { get => _badge; set => Set(ref _badge, value); }
     public string Mark { get => _mark; set => Set(ref _mark, value); }
     public Color MarkColor { get => _markColor; set => Set(ref _markColor, value); }
 
@@ -89,12 +84,6 @@ public partial class IconButton : Button
             _picture.Modulate = new Color(1, 1, 1, alpha);
         }
         if (_path is not null) Icons.Draw(this, _path, new Rect2(at, IconSize, IconSize), alpha);
-        else if (_picture is null)
-        {
-            Icons.Draw(this, Icons.Symbol("bygg"), new Rect2(at, IconSize, IconSize), alpha * 0.3f);
-            if (Placeholder is not null) Icons.Draw(this, Placeholder, new Rect2(inner.GetCenter() - Vector2.One * IconSize * 0.32f, Vector2.One * IconSize * 0.64f), alpha);
-        }
-        if (_badge is not null) Icons.Draw(this, _badge, new Rect2(Size.X - 21, 1, 20, 20));
     }
 
     /// <summary>Talet i hörnet ritas av ett eget lager, så att det hamnar ovanpå klippdockan.</summary>
