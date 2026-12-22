@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Utbildningen: kön med sex platser och ett rutnät med alla yrken. Används både i folkfliken, för alla
+/// Lillstugor tillsammans, och när en Lillstuga är vald.
+/// </summary>
+public partial class SchoolView : VBoxContainer
+{
+    private const int Columns = 6;
+    private const float Cell = 39.5f, FigureSize = 34;
+
+    private readonly Hud _hud;
+    private readonly Building? _only;
+    private readonly HBoxContainer _queue = new();
+    private readonly Meter _progress = new("gul");
+    private readonly List<Action> _live = new();
+    private string _queueShape = "-";
+
+    public SchoolView(Hud hud, Building? only)
+    {
+        _hud = hud;
+        _only = only;
+        SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        AddThemeConstantOverride("separation", 6);
+        _queue.AddThemeConstantOverride("separation", 3);
+        _queue.CustomMinimumSize = new Vector2(0, Cell);
+        AddChild(_queue);
+        // I folkfliken står mätaren här. En vald Lillstuga har den under namnet.
+        if (only is null) AddChild(_progress);
+
+        var grid = new GridContainer { Columns = Columns };
+        foreach (var p in Catalog.Professions(hud.Data, hud.Faction)) grid.AddChild(ProfessionButton(p));
+        AddChild(grid);
+    }
+
+    private List<Building> Schools() => _only is not null
+        ? new List<Building> { _only }
+        : _hud.MyBuildings.Where(b => b.Def.School is not null && b.Stage == BuildingStage.Done && !b.IsTaken).ToList();
+
+    /// <summary>Lillstugan med kortast kö, eller null när ingen finns eller alla köer är fulla.</summary>
+    public static Building? WithRoom(IEnumerable<Building> schools) =>
+        schools.Where(b => b.TrainingQueue.Count < b.Def.School!.QueueLimit).MinBy(b => b.TrainingQueue.Count);
+
+    public void Refresh()
+    {
+        var schools = Schools();
+        var waiting = schools.SelectMany(s => s.TrainingQueue).ToList();
+        string shape = string.Join(",", waiting.Select(p => p.Id)) + schools.Count;
+        if (shape != _queueShape)
+        {
+            _queueShape = shape;
+            BuildQueue(schools, waiting);
+        }
+        _progress.Visible = schools.Count > 0;
+        var busy = schools.FirstOrDefault(s => s.Training >= 0);
+        _progress.Value = busy is null ? 0 : 100 - busy.CycleTicksLeft * 100.0 / busy.Def.School!.Ticks;
+        foreach (var update in _live) update();
+    }
+
+    private void BuildQueue(List<Building> schools, List<ProfessionDef> waiting)
+    {
+        _queue.Clear();
+        if (schools.Count == 0)
+        {
+            _queue.AddChild(Style.Text("Ingen Lillstuga än", 13, Style.Red));
+            return;
+        }
+        for (int i = 0; i < Columns; i++)
+        {
+            // En plats i kön: tom ruta tills någon väntar på den.
+            if (i >= waiting.Count)
+            {
+                var empty = new Panel { CustomMinimumSize = new Vector2(Cell, Cell), Modulate = new Color(1, 1, 1, 0.45f), MouseFilter = MouseFilterEnum.Ignore };
+                empty.AddThemeStyleboxOverride("panel", Style.Nine("knapp_liten_avstangd"));
+                _queue.AddChild(empty);
+                continue;
+            }
+            var b = IconButton.WithPicture(new DollIcon(Icons.Figure(waiting[i], _hud.Faction), FigureSize), Cell);
+            string name = waiting[i].Name;
+            if (i == Columns - 1 && waiting.Count > Columns) b.Mark = $"+{waiting.Count - Columns}";
+            b.OnPress(CancelLast);
+            _hud.Card.Explain(b, c => c.Title(name).Line("Klicka för att ta bort den sista i kön."));
+            _queue.AddChild(b);
+        }
+    }
+
+    private void CancelLast()
+    {
+        var last = Schools().Where(s => s.TrainingQueue.Count > (s.Training >= 0 ? 1 : 0)).MaxBy(s => s.TrainingQueue.Count);
+        if (last is not null) _hud.Submit(CommandType.CancelTraining, last.Id);
+    }
+
+    private IconButton ProfessionButton(ProfessionDef profession)
+    {
+        var b = IconButton.WithPicture(new DollIcon(Icons.Figure(profession, _hud.Faction), FigureSize), Cell);
+        b.OnPress(() =>
+        {
+            if (WithRoom(Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
+        });
+        _live.Add(() =>
+        {
+            int count = Count(profession);
+            b.Mark = count > 0 || Vacant(profession) > 0 ? count.ToString() : "";
+            b.MarkColor = Vacant(profession) > 0 ? Style.Red : Style.Ink;
+            b.Bright = count > 0;
+            b.Disabled = WithRoom(Schools()) is null;
+        });
+        _hud.Card.Explain(b, c =>
+        {
+            c.Title(profession.Name).Cost(Price(profession));
+            int vacant = Vacant(profession);
+            if (vacant > 0) c.Line(vacant == 1 ? "Ett hus står utan." : $"{vacant} hus står utan.", Style.Red);
+            c.Line(Task(profession));
+            if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
+        });
+        return b;
+    }
+
+    /// <summary>Kaffe, eller surrogat om det bara finns det, och ett verktyg för den som behöver.</summary>
+    private IEnumerable<GoodAmount> Price(ProfessionDef profession)
+    {
+        var ways = _hud.Data.Buildings.First(b => b.School is not null).School!.Pay;
+        var way = ways.FirstOrDefault(w => w.All(a => _hud.InStorage(a.Good) >= a.Count)) ?? ways[0];
+        return profession.Tool < 0 ? way : way.Append(new GoodAmount(profession.Tool, 1));
+    }
+
+    private string Task(ProfessionDef profession) => profession.Role switch
+    {
+        PersonRole.Carrier => "Bär varor mellan husen.",
+        PersonRole.Laborer => "Bygger hus och trampar stigar.",
+        PersonRole.Recruit => "Väntar i logen på utrustning.",
+        _ => $"Arbetar i {string.Join(" och ", _hud.Data.Buildings.Where(d => d.Worker == profession.Id && d.AllowedFor(_hud.Faction)).Select(d => d.Name))}.",
+    };
+
+    private int Count(ProfessionDef profession) => _hud.State.People.Count(p => p.Owner == _hud.Me && p.Role == profession.Role &&
+        (profession.Role != PersonRole.Worker || p.Profession == profession.Id));
+
+    /// <summary>Färdiga hus som saknar arbetaren, utöver dem som någon i kön eller någon ledig kan ta.</summary>
+    private int Vacant(ProfessionDef profession)
+    {
+        if (profession.Role != PersonRole.Worker) return 0;
+        int houses = _hud.MyBuildings.Count(b => b.Def.Worker == profession.Id && b.Stage == BuildingStage.Done);
+        int coming = _hud.MyBuildings.Sum(b => b.TrainingQueue.Count(q => q == profession));
+        return Math.Max(0, houses - Count(profession) - coming);
+    }
+}

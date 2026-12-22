@@ -1,0 +1,74 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>Raden överst: veckodag och klocka, paus och hastighet, folket och sängarna, och menyn.</summary>
+public partial class TopBar : PanelContainer
+{
+    private readonly Hud _hud;
+    private readonly GameMenu _menu;
+    private readonly Dictionary<int, IconButton> _speeds = new();
+    private readonly Label _clock = Style.Text("");
+    private readonly IconCount _people = new(Icons.Symbol("folk"), 28), _beds = new(Icons.Symbol("sang"), 28);
+
+    public TopBar(Hud hud, GameMenu menu)
+    {
+        _hud = hud;
+        _menu = menu;
+    }
+
+    public override void _Ready()
+    {
+        // Raden är smal, så ramen får mindre luft innanför än panelen.
+        var box = Style.Nine("panel");
+        box.ContentMarginTop = box.ContentMarginBottom = 12;
+        box.ContentMarginLeft = box.ContentMarginRight = 20;
+        AddThemeStyleboxOverride("panel", box);
+
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 20);
+        AddChild(row);
+
+        _clock.CustomMinimumSize = new Vector2(108, 0);
+        row.AddChild(_clock);
+
+        var speeds = new HBoxContainer();
+        speeds.AddThemeConstantOverride("separation", 2);
+        foreach (var (speed, symbol, name) in new[] { (0, "paus", "Paus (mellanslag)"), (1, "hastighet_1", "Vanlig fart (1)"), (2, "hastighet_2", "Dubbel fart (2)") })
+        {
+            var b = new IconButton(Icons.Symbol(symbol), 32) { IconSize = 20 };
+            b.OnPress(() => _hud.Match.Speed = speed);
+            _hud.Card.Explain(b, c => c.Title(name));
+            _speeds[speed] = b;
+            speeds.AddChild(b);
+        }
+        row.AddChild(speeds);
+
+        var folk = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop };
+        folk.AddThemeConstantOverride("separation", 12);
+        folk.With(_people, _beds);
+        row.AddChild(folk);
+        _hud.Card.Explain(folk, c =>
+        {
+            int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
+            c.Title("Folk och sängar").Line(people >= beds
+                ? $"{people} i folket och {beds} sängar. Alla får bo kvar, men ingen ny kan utbildas förrän det finns en ledig säng. En bod har tio."
+                : $"{people} i folket och {beds} sängar. {beds - people} till kan utbildas.");
+        });
+
+        var menu = new IconButton(Icons.Symbol("meny"), 32) { IconSize = 20 };
+        menu.OnPress(_menu.Open);
+        _hud.Card.Explain(menu, c => c.Title("Meny (Esc)"));
+        row.AddChild(menu);
+    }
+
+    public void Refresh()
+    {
+        _clock.Text = Catalog.Clock(_hud.State.TickCount);
+        foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);
+        int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
+        _people.Set(people.ToString());
+        _beds.Set(beds.ToString(), people >= beds ? Style.Red : Style.Ink);
+    }
+}

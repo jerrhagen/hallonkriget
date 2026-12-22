@@ -22,6 +22,9 @@ public partial class GroundView : Node2D
     private Node2D[] _chunks = Array.Empty<Node2D>();
     private readonly List<GroundItem> _items = new();
 
+    /// <summary>Bitar som ska räknas om, en per bildruta.</summary>
+    private readonly Queue<int> _waiting = new();
+
     public void Attach(GameMap map, MarkField field, TerrainProps props)
     {
         _map = map;
@@ -30,6 +33,7 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("falt_a", field.Texture(0));
         material.SetShaderParameter("falt_b", field.Texture(1));
         material.SetShaderParameter("falt_c", field.Texture(2));
+        material.SetShaderParameter("falt_stig", field.Paths);
         material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
         material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
         foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "jord" })
@@ -57,8 +61,21 @@ public partial class GroundView : Node2D
             int cx = Math.Clamp(p.X + dx, 0, _map.Width - 1) / Chunk, cy = Math.Clamp(p.Y + dy, 0, _map.Height - 1) / Chunk;
             dirty[cy * _cw + cx] = true;
         }
+        // Hela kartan ritas på en gång när den är ny. Sedan tas en bit per bildruta: ett fällt träd kan
+        // röra fyra bitar, och tillsammans tar de längre tid än en bildruta har.
+        int count = 0;
+        foreach (bool d in dirty) if (d) count++;
         for (int i = 0; i < dirty.Length; i++)
-            if (dirty[i]) BuildChunk(i);
+        {
+            if (!dirty[i]) continue;
+            if (count > 16) BuildChunk(i);
+            else if (!_waiting.Contains(i)) _waiting.Enqueue(i);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_waiting.TryDequeue(out int chunk)) BuildChunk(chunk);
     }
 
     private void BuildChunk(int index)

@@ -6,7 +6,7 @@ Kontaktarket: alla ritade byggnader på äng, som de syns i spelet. För den som
     python art/kontaktark.py --kit              # väggar, tak och småsaker -> art/kit/provkarta.jpg
 
 Bilderna läses ur game/art/buildings/, så kör art/render.py först. Varje byggnad står i normal zoom
-(64 px per ruta) och under den i dubbel skala (128 px per ruta), med ett folk bredvid som mått.
+(64 px per ruta) och under den i dubbel skala (128 px per ruta), med en stolpe så hög som en pyssling bredvid som mått.
 Rutnätet under husen visar fotavtrycket; den ljusa rutan är dörrutan.
 """
 from __future__ import annotations
@@ -66,7 +66,8 @@ def entries(only: list[str]) -> list[tuple[str, Path, int, int]]:
 def place(sheet: Image.Image, items, tile: int, x0: int, y0: int, width: int) -> int:
     """Ställer ut husen rad för rad i given skala. Ger y för nästa rad."""
     draw = ImageDraw.Draw(sheet, "RGBA")
-    folk = Image.open(IMAGES / "people" / "pyssling@2x.png").convert("RGBA")
+    # En pyssling är 102 px hög i 2× (256 px per ruta), se game/art/people/folk_rig.json.
+    pyssling = 102 / 256
     rows, row, x = [], [], x0
     for name, path, w, h in items:
         im = Image.open(path).convert("RGBA")
@@ -90,8 +91,10 @@ def place(sheet: Image.Image, items, tile: int, x0: int, y0: int, width: int) ->
             d = x + (w // 2) * tile
             draw.rectangle((d, base, d + tile, base + tile // 2), fill=(240, 225, 180, 70), outline=(60, 50, 30, 60))
             sheet.paste(im, (x, base - im.height), im)
-            f = folk.resize((round(folk.width * tile / 256), round(folk.height * tile / 256)), Image.LANCZOS)
-            sheet.paste(f, (x + im.width - round(tile * 0.1), base - f.height + 4), f)
+            # En stolpe så hög som en pyssling, som mått.
+            fx, fh = x + im.width + round(tile * 0.05), round(pyssling * tile)
+            draw.rectangle((fx, base - fh, fx + max(2, tile // 24), base), fill=(120, 60, 50, 230))
+            draw.ellipse((fx - tile // 20, base - fh - tile // 10, fx + tile // 20 + max(2, tile // 24), base - fh + tile // 20), fill=(190, 70, 60, 240))
             draw.text((x + 2, base + tile // 2 + 2), name.replace("_stomme", "\nstomme").replace("_", " "), fill=(40, 30, 20, 255), font=font(11 if tile < 100 else 15))
         y = base + tile // 2 + 38
     return y

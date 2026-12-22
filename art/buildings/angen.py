@@ -1,0 +1,33 @@
+"""Ängen, 1×1: slåtterkarlens bod, så full att höet väller ut, med hässja bredvid och lien mot väggen."""
+from husdelar_g3b import hassja, hotapp, lie
+from kit import *
+
+ONLY_2X = True
+
+
+def _ho(c, s, u0, u1, v0, v1):
+    x, y = s.at((u0 + u1) / 2, v0)
+    hotapp(c, x + 3, y, w=u1 - u0 + 8, h=(v1 - v0) * 0.80)
+
+
+def draw(faction: str, frame: bool):
+    c = Sheet(1, 1, over=52, seed=133, faction=faction, frame=frame)
+    b = c.height
+    y = b - 38
+    c.ground(66, y + 7, 58, 22)
+    bod = House(x=47, y=y, w=52, d=42, wall=48, rise=36, form="gavel", walls="gles",
+                roof={"torpet": "brader", "storgarden": "plat"}, base=3, overhang=6,
+                openings=[Gate(25, 28, 36, leaves=0, inside=_ho)])
+    bod.render(c, clad=0.0)
+    if frame:
+        site_clutter(c)
+        return c
+    x, fy = bod.front().at(25, 0)
+    hotapp(c, x + 3, fy + 4, w=30, h=10)
+    lie(c, 103, y + 7, s=1.0, h=60)
+    hassja(c, 33, b - 13, s=0.95, w=41, h=50, rows=4)
+    return c
+
+
+def build() -> dict[str, str]:
+    return variants("angen", draw)
