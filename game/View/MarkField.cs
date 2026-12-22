@@ -85,11 +85,23 @@ public sealed class MarkField
                 Terrain.Field => Ground.Field,
                 _ => null,
             };
-            if (kind is { } g) Set(x, y, g, 1);
+            if (kind is { } g) Set(x, y, g, g == Ground.Road && IsBend(map, p) ? BendWeight : 1);
             if (isHouse(p)) Set(x, y, Ground.Yard, 1);
             if (map.PathAt(p) == PathState.Trodden) Set(x, y, Ground.Worn, 1);
         }
         for (int i = 0; i < 3; i++) _textures[i].Update(ToImage(i));
+    }
+
+    /// <summary>
+    /// En sned väg är en trappa av rutor. Med full vikt på varje ruta blir den bredare än en rak, och
+    /// grässträngen i mitten tar över.
+    /// </summary>
+    private const float BendWeight = 0.8f;
+
+    private static bool IsBend(GameMap map, TilePoint p)
+    {
+        bool Road(int dx, int dy) => new TilePoint(p.X + dx, p.Y + dy) is var q && map.Inside(q) && map.TerrainAt(q) == Terrain.Road;
+        return (Road(-1, 0) || Road(1, 0)) && (Road(0, -1) || Road(0, 1));
     }
 
     private void Set(int x, int y, Ground kind, float weight) =>

@@ -1,0 +1,191 @@
+using Hallonkriget.Sim.Ai;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Sim.Tests.Map;
+
+/// <summary>
+/// Skirmishkartorna i data/maps: lika för alla, med allt en gård behöver inom räckhåll, och datorn klarar att
+/// bygga en gård på dem. Klarar den inte en karta ska kartan ändras, inte datorn.
+/// </summary>
+public class SkirmishMapTests
+{
+    public static readonly TheoryData<string, int> Maps = new()
+    {
+        { "slatten", 2 }, { "skogstjarnen", 2 }, { "myrbacken", 2 }, { "hallonbacken", 4 },
+    };
+
+    private static GameState Start(string id, ulong seed = 1)
+    {
+        var def = TestData.Map(id);
+        var players = def.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), true)).ToArray();
+        return GameState.NewMatch(MatchSetup.OnMap(seed, def, TestData.Game, players));
+    }
+
+    private static TilePoint Middle(TilePoint start) => new(start.X + MapPainter.HouseSize / 2, start.Y + MapPainter.HouseSize / 2);
+
+    private static int Distance(TilePoint a, TilePoint b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    /// <summary>Hur mycket spelaren har av terrängen på sin egen tomt inom så många rutor från stugan.</summary>
+    private static int Own(GameState s, int player, Terrain terrain, int within) => s.Map.AllTiles().Count(p =>
+        s.Map.TerrainAt(p) == terrain && s.Map.OwnerAt(p) == player && Distance(p, HomeMiddle(s, player)) <= within);
+
+    private static Building Home(GameState s, int player) => s.Buildings.First(b => b.Owner == player);
+    private static TilePoint HomeMiddle(GameState s, int player) => Middle(Home(s, player).Origin);
+
+    [Theory, MemberData(nameof(Maps))]
+    public void TheMapHasANameAndRoomForEveryone(string id, int farms)
+    {
+        var def = TestData.Map(id);
+        Assert.Equal(id, def.Id);
+        Assert.Equal(farms, def.Starts.Length);
+        Assert.NotEmpty(def.Name);
+        Assert.NotEmpty(def.About);
+        // Tomterna täcker kartan: det finns ingen ruta utan ägare och ingen med två.
+        Assert.Equal(def.Width * def.Height, def.Territories.Sum(t => (t.X1 - t.X0 + 1) * (t.Y1 - t.Y0 + 1)));
+        var map = Start(id).Map;
+        Assert.DoesNotContain(map.AllTiles(), p => map.OwnerAt(p) == GameMap.NoOwner);
+        foreach (var b in TestData.Game.Buildings.Where(b => !b.Buildable)) Assert.Equal((MapPainter.HouseSize, MapPainter.HouseSize), (b.Width, b.Height));
+    }
+
+    [Theory, MemberData(nameof(Maps))]
+    public void EveryFarmHasTheSameLand(string id, int farms)
+    {
+        var s = Start(id);
+        foreach (int within in new[] { 8, 12, 16, 20, 25, 30, 40, 60 })
+        foreach (var terrain in Enum.GetValues<Terrain>())
+        {
+            int All(int player) => s.Map.AllTiles().Count(p => s.Map.TerrainAt(p) == terrain && Distance(p, HomeMiddle(s, player)) <= within);
+            for (int i = 1; i < farms; i++)
+            {
+                Assert.True(All(0) == All(i), $"{terrain} inom {within}: gård 0 har {All(0)}, gård {i} har {All(i)}");
+                Assert.Equal(Own(s, 0, terrain, within), Own(s, i, terrain, within));
+            }
+        }
+    }
+
+    [Theory, MemberData(nameof(Maps))]
+    public void EverythingAFarmNeedsIsWithinReach(string id, int farms)
+    {
+        var s = Start(id);
+        foreach (var (terrain, within, least) in new[]
+        {
+            (Terrain.Clearing, 25, 900), (Terrain.Forest, 20, 60), (Terrain.Stony, 25, 30), (Terrain.Water, 20, 45),
+            (Terrain.Meadow, 25, 25), (Terrain.Road, 16, 20), (Terrain.ScrapHeap, 40, 8), (Terrain.PlumTree, 32, 4), (Terrain.RaspberryThicket, 40, 6),
+        })
+        {
+            int have = Own(s, 0, terrain, within);
+            Assert.True(have >= least, $"{terrain}: {have} rutor inom {within}, det ska vara minst {least}");
+        }
+
+        // Hallon och plommon står vid gränsen, så att grannen också kan gå dit.
+        foreach (var terrain in new[] { Terrain.RaspberryThicket, Terrain.PlumTree })
+        foreach (var p in s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == terrain))
+            Assert.True(ToBorder(s.Map, p) <= 20, $"{terrain} på {p} är {ToBorder(s.Map, p)} rutor från gränsen");
+        Assert.Contains(s.Map.AllTiles(), p => s.Map.TerrainAt(p) == Terrain.RaspberryThicket && ToBorder(s.Map, p) <= 5);
+
+        var paths = new Pathfinder(s.Map);
+        for (int i = 1; i < farms; i++)
+        foreach (var move in new[] { MoveClass.Foot, MoveClass.Vehicle })
+            Assert.True(paths.FindPath(Home(s, 0).Entrance, Home(s, i).Entrance, move, new List<TilePoint>()), $"{move} kommer inte från gård 0 till {i}");
+    }
+
+    private static int ToBorder(GameMap map, TilePoint p) =>
+        map.AllTiles().Where(q => map.OwnerAt(q) != map.OwnerAt(p)).Min(q => Distance(p, q));
+
+    /// <summary>
+    /// Två saker lurar både datorn och en ny spelare: en liten skogsplätt som skogshuggaren hugger slut på, och
+    /// en vik som är en ruta bred, där en fiskebod stänger in sin egen dörr.
+    /// </summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void NoTinyGrovesAndNoNarrowInlets(string id, int farms)
+    {
+        var map = Start(id).Map;
+        Assert.True(farms > 0);
+        var seen = new HashSet<TilePoint>();
+        foreach (var p in map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Forest))
+        {
+            if (!seen.Add(p)) continue;
+            int size = 1;
+            var queue = new Queue<TilePoint>(new[] { p });
+            while (queue.TryDequeue(out var q))
+                for (int k = 0; k < 9; k++)
+                {
+                    var n = new TilePoint(q.X - 1 + k % 3, q.Y - 1 + k / 3);
+                    if (!map.Inside(n) || map.TerrainAt(n) != Terrain.Forest || !seen.Add(n)) continue;
+                    queue.Enqueue(n);
+                    size++;
+                }
+            Assert.True(size >= 12, $"Skogen vid {p} är bara {size} rutor");
+        }
+
+        bool Water(int x, int y) => map.Inside(new TilePoint(x, y)) && map.TerrainAt(new TilePoint(x, y)) == Terrain.Water;
+        foreach (var p in map.AllTiles())
+            if (map.TerrainAt(p) is not (Terrain.Water or Terrain.Road or Terrain.Bog))
+                Assert.False((Water(p.X - 1, p.Y) && Water(p.X + 1, p.Y)) || (Water(p.X, p.Y - 1) && Water(p.X, p.Y + 1)), $"Trång vik vid {p}");
+    }
+
+    /// <summary>Bäcken går inte att korsa någon annanstans än på de tre ställena.</summary>
+    [Fact]
+    public void MyrbackenHasThreeCrossings()
+    {
+        var crossings = new[] { (Y0: 10, Y1: 17), (Y0: 32, Y1: 39), (Y0: 54, Y1: 61) };
+        for (int open = -1; open < crossings.Length; open++)
+        {
+            var s = Start("myrbacken");
+            for (int i = 0; i < crossings.Length; i++)
+            {
+                if (i == open) continue;
+                for (int y = crossings[i].Y0; y <= crossings[i].Y1; y++)
+                for (int x = 36; x < 60; x++)
+                    s.Map.SetTerrain(new TilePoint(x, y), Terrain.Water);
+            }
+            foreach (var move in new[] { MoveClass.Foot, MoveClass.Vehicle })
+                Assert.Equal(open >= 0, new Pathfinder(s.Map).FindPath(Home(s, 0).Entrance, Home(s, 1).Entrance, move, new List<TilePoint>()));
+        }
+    }
+
+    /// <summary>Datorn mot datorn i 40 minuter: alla har mat på bordet, alla hus fick plats och ingen dörr är instängd.</summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void TheComputerBuildsAWorkingFarm(string id, int farms)
+    {
+        var s = Start(id);
+        var none = Array.Empty<Command>();
+        var eaten = new int[farms];
+        for (int t = 0; t < 40 * 60 * GameState.TicksPerSecond; t++)
+        {
+            if (t == 30 * 60 * GameState.TicksPerSecond) for (int i = 0; i < farms; i++) eaten[i] = s.Players[i].Eaten.Sum();
+            s.Tick(none);
+        }
+
+        var plan = s.Data.Computer!;
+        var paths = new Pathfinder(s.Map);
+        foreach (var player in s.Players)
+        {
+            string who = $"{id}, gård {player.Id}";
+            var home = Home(s, player.Id);
+            var mine = s.Buildings.Where(b => b.Owner == player.Id && !b.Def.IsWall).ToList();
+            int people = s.People.Count(p => p.Owner == player.Id), meals = player.Eaten.Sum() - eaten[player.Id];
+            Assert.True(meals >= people / 2, $"{who}: {meals} måltider de sista tio minuterna på {people} personer");
+            Assert.True(people >= 25, $"{who}: bara {people} personer");
+            foreach (var bread in new[] { "kafferepet", "bagarstugan", "fiskeboden", "lanthandeln", "lillstugan" })
+                Assert.True(mine.Any(b => b.Def.Id == bread && b.Stage == BuildingStage.Done), $"{who} saknar {bread}");
+
+            foreach (var step in plan.Steps.Take(s.Computer(player.Id)!.NextStep).GroupBy(x => x.Building))
+            {
+                var def = s.Data.Buildings[step.Key];
+                if (def.IsWall || !def.AllowedFor(player.Faction)) continue;
+                Assert.True(mine.Count(b => b.Def == def) >= step.Count(), $"{who}: {def.Id} fick inte plats, {mine.Count(b => b.Def == def)} av {step.Count()}");
+            }
+            foreach (int building in plan.Steps.Select(x => x.Building).Distinct())
+            {
+                var def = s.Data.Buildings[building];
+                if (def.IsWall || !def.AllowedFor(player.Faction) || def.MaxFor(player.Faction) > 0) continue;
+                Assert.True(s.FindSpot(player.Id, def, home) is not null, $"{who}: ingen plats kvar för {def.Id}");
+            }
+            foreach (var b in mine)
+                Assert.True(paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, new List<TilePoint>()), $"{who}: dörren till {b.Def.Id} på {b.Origin} är instängd");
+        }
+    }
+}

@@ -7,6 +7,31 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 - `PathState`: en stig planeras av spelaren och trampas upp av en hantlangare. Bara upptrampad stig är snabb.
 - `Pathfinder`: A* i åtta riktningar, inga diagonaler över stängda hörn. Byggnader stänger sin ruta men kan vara mål. Samma fråga ger alltid samma väg. Inte en del av tillståndet.
 
-Inte här än: att två bärare får mötas på en stigruta men inte tre (People), cachning av vägar mellan byggnader (Economy), kartor från `data/maps/`.
+Inte här än: att två bärare får mötas på en stigruta men inte tre (People), cachning av vägar mellan byggnader (Economy).
 
-`MapDef` läser en karta från data/maps: storlek, startplatser och terräng som rektanglar. `MatchSetup.OnMap` startar en match på den.
+## Kartorna
+
+`MapDef` läser en karta från `data/maps`. `MatchSetup.OnMap` startar en match på den. Fälten i filen:
+
+| Fält | Vad det är |
+| --- | --- |
+| `id`, `name`, `about` | id utan å, ä och ö; namnet och en mening eller två som menyn visar |
+| `size` | bredd och höjd, 8 till 128 rutor |
+| `symmetry` | utelämnat, `half_turn` (två gårdar) eller `quarter_turn` (fyra, kvadratisk karta) |
+| `starts` | övre vänstra rutan för stugan, en per gård |
+| `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
+| `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
+
+Med `symmetry` beskriver filen bara den första gården. Starter, tomter och former vrids runt kartans mitt till de andra, medurs, så att alla får exakt lika mycket.
+
+En form har `terrain` och en av:
+
+- `"rect": [x0, y0, x1, y1]`, hörnen inräknade
+- `"ellipse": [x, y, rx, ry]`, mitten och halva bredden och höjden
+- `"band": [[x, y], ...]` med `"width"` i rutor (1 om inget sägs): en mjuk kurva genom punkterna, för vägar och bäckar. Punkterna får ligga utanför kartan, så att vägen går ut ur den
+
+och, om man vill, `"rough"`: hur många rutor kanten högst flyttas in eller ut, och `"seed"` för en annan kant med samma form. En ojämnhet på ungefär halva radien ser naturlig ut; mer än så river sönder formen i småbitar. `clearing` är också en terräng: hugg en glänta ur skogen eller ett vad över bäcken med den.
+
+Formerna räknas i heltal av `MapPainter` när filen läses, och resultatet är rektanglar (`MapDef.Areas`). Därför är reprisfilerna, nätmatcherna och menyns kartbild oförändrade: de känner bara till rektanglar. En karta med bara rektanglar går igenom som den står i filen.
+
+Vad en ny skirmishkarta ska klara står i `sim.tests/Map/SkirmishMapTests.cs`: lägg till den i listan `Maps`.

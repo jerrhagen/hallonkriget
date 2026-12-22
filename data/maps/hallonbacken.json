@@ -1,0 +1,30 @@
+{
+  "_kommentar": "Fyra gårdar i var sitt hörn med hallonsnåren i mitten. Filen beskriver gården i nordväst; quarter_turn vrider den ett kvarts varv medurs i taget till de tre andra.",
+  "id": "hallonbacken",
+  "name": "Hallonbacken",
+  "about": "Fyra gårdar i var sitt hörn och ett enda stort hallonsnår i mitten.",
+  "size": [128, 128],
+  "symmetry": "quarter_turn",
+  "starts": [[28, 26]],
+  "territories": [[0, 0, 63, 63]],
+  "terrain": [
+    { "terrain": "meadow", "ellipse": [37, 40, 7, 4], "rough": 3 },
+    { "terrain": "meadow", "ellipse": [15, 57, 9, 4], "rough": 3 },
+    { "terrain": "forest", "ellipse": [5, 5, 14, 9], "rough": 5 },
+    { "terrain": "forest", "ellipse": [16, 32, 5, 7], "rough": 5 },
+    { "terrain": "forest", "ellipse": [39, 17, 4, 5], "rough": 4 },
+    { "terrain": "forest", "ellipse": [63, 30, 6, 11], "rough": 5 },
+    { "terrain": "stony", "ellipse": [19, 19, 4, 3], "rough": 3 },
+    { "terrain": "stony", "ellipse": [47, 53, 5, 3], "rough": 3 },
+    { "terrain": "bog", "ellipse": [31, 53, 6, 4], "rough": 3 },
+    { "terrain": "water", "ellipse": [30, 13, 6, 3], "rough": 2 },
+    { "terrain": "water", "ellipse": [25, 11, 4, 4], "rough": 2 },
+    { "terrain": "water", "ellipse": [25, 42, 5, 3], "rough": 2 },
+    { "terrain": "plum_tree", "ellipse": [57, 46, 2, 2], "rough": 2 },
+    { "terrain": "scrap_heap", "ellipse": [56, 10, 1, 1] },
+    { "terrain": "scrap_heap", "ellipse": [6, 47, 1, 1] },
+    { "terrain": "raspberry_thicket", "ellipse": [61, 60, 5, 4], "rough": 2, "seed": 4 },
+    { "terrain": "road", "band": [[52, -3], [49, 10], [44, 23], [42, 33], [49, 45], [54, 55]] },
+    { "terrain": "road", "band": [[51, 63], [53, 56], [58, 52], [64, 51]] }
+  ]
+}
