@@ -234,8 +234,7 @@ public partial class NewsPanel : PanelContainer
     public override void _Ready()
     {
         _list.AddThemeConstantOverride("separation", 0);
-        _scroll.GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
-        AddChild(_scroll.With(_list.BesideScrollbar()));
+        AddChild(_scroll.Rolling(_list));
     }
 
     public void Toggle()

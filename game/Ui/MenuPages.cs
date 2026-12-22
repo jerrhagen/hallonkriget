@@ -137,8 +137,7 @@ public partial class LoadPage : Sheet
         (_data, _load) = (data, load);
         _list.AddThemeConstantOverride("separation", 3);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        scroll.GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
-        Rows.AddChild(scroll.With(_list.BesideScrollbar()));
+        Rows.AddChild(scroll.Rolling(_list));
         Fill();
     }
 

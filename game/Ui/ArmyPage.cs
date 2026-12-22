@@ -44,9 +44,7 @@ public partial class ArmyPage : Page
         foreach (var g in Hud.MyGroups) list.AddChild(GroupRow(g));
         if (!Hud.MyGroups.Any()) list.AddChild(Style.Wrapped(Style.Small("Inga soldater. Rekryter får utrustning i logen."), Hud.InnerWidth - 20));
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        scroll.GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
-        scroll.AddChild(list.BesideScrollbar());
-        AddChild(scroll);
+        AddChild(scroll.Rolling(list));
 
         // Med en vald grupp står fällan sist bland kommandona, så att listan får plats.
         if (chosen.Count > 0) return;
