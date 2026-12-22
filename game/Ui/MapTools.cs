@@ -107,6 +107,65 @@ public sealed class MapTools
     private bool IsOneTooMany(BuildingDef def) => def.MaxFor(_hud.Faction) is > 0 and var most &&
         _hud.MyBuildings.Count(b => b.Def == def) + _hud.Waiting.Houses.Count(h => h.Def == def) >= most;
 
+    /// <summary>Vad som hindrar att huset står just här på rutan, eller null.</summary>
+    public string? Obstacle(TilePoint p)
+    {
+        var map = State.Map;
+        if (!map.Inside(p)) return "Utanför kartan.";
+        if (_hud.Waiting.IsUnderHouse(p)) return "Här ska det redan stå ett hus.";
+        if (map.OwnerAt(p) != GameMap.NoOwner && map.OwnerAt(p) != _hud.Me) return "Det här är grannens mark.";
+        if (map.OccupantAt(p) != 0) return "Det står redan något här.";
+        if (!TerrainRules.IsBuildable(map.TerrainAt(p))) return Catalog.InTheWay(map.TerrainAt(p));
+        return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && b.Stage != BuildingStage.Ruined) ? "Här går folk in och ut." : null;
+    }
+
+    /// <summary>Kommer någon fram till dörren?</summary>
+    public bool IsDoorFree(BuildingDef def, TilePoint origin)
+    {
+        var door = Building.EntranceFor(def, origin);
+        return State.Map.Inside(door) && State.Map.IsWalkable(door, MoveClass.Foot) && !_hud.Waiting.IsUnderHouse(door);
+    }
+
+    /// <summary>Raden vid musen när ett hus ska placeras: varför det inte går, eller vad som saknas i närheten. Tom när allt är bra.</summary>
+    public string PlacingHint()
+    {
+        if (Current != Tool.Build || Placing is not { } def) return "";
+        var origin = OriginFor(def, Hover);
+        if (!CanPlace(def, origin))
+        {
+            for (int y = 0; y < def.Height; y++)
+            for (int x = 0; x < def.Width; x++)
+            {
+                var p = new TilePoint(origin.X + x, origin.Y + y);
+                if (Obstacle(p) is not { } why) continue;
+                bool wanted = State.Map.Inside(p) && State.Map.OccupantAt(p) == 0 && (def.NextTo == State.Map.TerrainAt(p) || Gathers(def).Any(g => g.Terrain == State.Map.TerrainAt(p)));
+                return wanted ? $"{why} Ställ huset bredvid." : why;
+            }
+            if (Building.FieldTiles(def, origin).Any(p => Obstacle(p) is not null)) return "Åkern får inte plats här.";
+            if (IsOneTooMany(def)) return "Det går inte att bygga fler av det här huset.";
+            if (!IsDoorFree(def, origin)) return "Ingen kommer fram till dörren.";
+            return def.NextTo is not null ? Catalog.Needs(def) : "Här går det inte att bygga.";
+        }
+        // Det går att bygga ändå, men då står arbetaren still.
+        return !Gathers(def).Any() || Harvest(def, origin).Any() ? "" : Catalog.Needs(def);
+    }
+
+    private static IEnumerable<GatherDef> Gathers(BuildingDef def) =>
+        def.Gather is { } own ? new[] { own } : def.Recipes.Where(r => r.Gather is not null).Select(r => r.Gather!);
+
+    /// <summary>Rutorna som huset skulle kunna hämta från om det stod här.</summary>
+    public IEnumerable<TilePoint> Harvest(BuildingDef def, TilePoint origin)
+    {
+        var door = Building.EntranceFor(def, origin);
+        foreach (var g in Gathers(def))
+        for (int dy = -g.Radius; dy <= g.Radius; dy++)
+        for (int dx = -g.Radius; dx <= g.Radius; dx++)
+        {
+            var p = new TilePoint(door.X + dx, door.Y + dy);
+            if (dx * dx + dy * dy <= g.Radius * g.Radius && State.Map.Inside(p) && State.Map.TerrainAt(p) == g.Terrain) yield return p;
+        }
+    }
+
     public bool CanLayPath(TilePoint p) =>
         State.Map.Inside(p) && State.Map.CanLayPath(p) && State.Map.PathAt(p) == PathState.None &&
         (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me) &&
@@ -318,6 +377,9 @@ public sealed class MapTools
         if (BuildingAt(tile) is { } b && b.Owner != _hud.Me && b.TakenBy != _hud.Me) return (-1, b.Id);
         return null;
     }
+
+    /// <summary>Huset under musen, eller null.</summary>
+    public Building? HoveredHouse => BuildingAt(Hover);
 
     private Building? BuildingAt(TilePoint tile)
     {

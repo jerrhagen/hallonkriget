@@ -71,6 +71,8 @@ Argument för gården (se `Gard.cs` och `Regi.cs`): `--karta=hemmanet` (mot dato
 
 Granska gården utan gränssnitt med `res://Scenes/Vyprov.tscn`: dator mot dator på `grannarna`, `--spola=40 --vyer=14,26,0.5;84,26,1 --skarmbild=gard.png`, `--spola=0 --alla=klara|byggen|tagna` ställer upp alla hus, `--matt=5` mäter bilder per sekund.
 
+För att provspela klick för klick medan spelet är igång: `python tools/spela.py start --uppdrag=midsommar`, sedan `python tools/spela.py "42,387;@7,13;t30" bild.png` så många gånger man vill, och `slut`. Stegen står i `game/Scenes/Regi.cs` (`@x,y` är en ruta på kartan, `t30` låter 30 sekunder gå). Kräver `$GODOT`. Spelet får en egen användarmapp, så riktiga sparfiler rörs inte.
+
 I spelet: vänsterklick väljer och bygger, och ett drag väljer alla grupper i rutan (skift lägger till). Högerklick ger de valda grupperna order: gå dit, anfall gruppen eller ta huset; dra för att välja åt vilket håll de ska stå. Utan vald grupp avbryter högerklick. Escape avbryter och öppnar menyn när inget är valt. Pilar, WASD, musen mot kanten eller mittenknappen flyttar kartan, hjulet zoomar mot pekaren, H visar gården. Q är stigen, F1–F4 flikarna. Kofoten i byggfliken river: dra över stigar och murar, eller klicka på ett hus och svara i panelen. Mellanslag pausar, 1 och 2 väljer hastighet, F5 sparar och F9 laddar snabbsparet i `user://spara/`. Den som lämnar en match fortsätter den med Fortsätt i huvudmenyn. Inställningarna ligger i `user://installningar.cfg` och volymen i `user://ljud.cfg`.
 
 Gränssnittet ligger i `game/Ui/`; vad varje fil gör står överst i `Hud.cs`. Berättarens texter står i `data/berattaren.json`. Det mäts i enheter där fönstret är 720 högt, och ikonerna räknas om till skärmens punkter av `Icons`.

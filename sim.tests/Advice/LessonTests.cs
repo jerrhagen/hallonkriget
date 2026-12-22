@@ -48,10 +48,65 @@ public class LessonTests
     }
 
     [Fact]
+    public void ThePathIsDrawnWhenTheDoorReachesTheStorage()
+    {
+        var s = Empty();
+        int well = TestData.Game.Building("brunnen").Index;
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Dra en stig.", well);
+        Assert.False(advice.Once);
+        Assert.False(advice.IsFollowed(s, 0));
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        s.Run(1);
+        var b = s.Buildings.Single(x => x.Def.Index == well);
+        s.Give(CommandType.PlanPath, b.Entrance.X, b.Entrance.Y);
+        s.Run(1);
+        Assert.False(advice.IsFollowed(s, 0));
+        foreach (var p in s.PathHome(b)) s.Give(CommandType.PlanPath, p.X, p.Y);
+        s.Run(1);
+        Assert.True(advice.IsFollowed(s, 0));
+    }
+
+    [Fact]
+    public void RecruitsAreCountedFromTheQueueToTheUnit()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Folk.", Recruits: 2);
+        Assert.False(advice.Once);
+        farm.State.SpawnPerson(0, Hallonkriget.Sim.People.PersonRole.Recruit, farm.Home.Entrance);
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        farm.State.Players[0].Equipped[TestData.Game.Unit("rafsbrigaden").Index]++;
+        Assert.True(advice.IsFollowed(farm.State, 0));
+    }
+
+    [Fact]
+    public void AnIgnoredAdviceLetsTheNextOneThrough()
+    {
+        var never = new[] { new MissionCondition(ConditionKind.Traps, -1, 1) };
+        var other = new[] { new MissionCondition(ConditionKind.Traps, -1, 2) };
+        var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), never, "Ett."), new(Array.Empty<MissionCondition>(), other, "Två.") });
+        var said = Listen(Empty(), advisor, 4 * Advisor.LessonRepeat + 50).Where(r => r.Warning is null).Select(r => r.Text).ToList();
+        Assert.Equal(new[] { "Ett.", "Ett.", "Två.", "Två.", "Ett." }, said.Take(5));
+        Assert.Equal("Ett.", advisor.Current!.Text);
+    }
+
+    [Fact]
     public void AdviceGoesSilentWithTheChatter() => Assert.Empty(Listen(Empty(), Teacher(Two, chatter: false), 600));
 
     [Fact]
     public void AnOrdinaryMatchHasNoAdvice() => Assert.Empty(Of("hemmanet"));
+
+    /// <summary>Den som börjar med en vanlig match får veta vad som ska göras. Det som nämns går att bygga i det lägret.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void AMatchStartsWithAdvice(Faction faction)
+    {
+        var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
+        Assert.InRange(lessons.Length, 10, 24);
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
+        foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))
+            Assert.True(TestData.Game.Buildings[c.Index].AllowedFor(faction), TestData.Game.Buildings[c.Index].Id);
+        Assert.Equal(lessons[0].Text, Listen(farm.State, Teacher(lessons), 100)[0].Text);
+    }
 
     /// <summary>Varje uppdrag börjar med ett råd om något som inte är gjort, och råden handlar bara om det som är upplåst.</summary>
     [Theory, MemberData(nameof(CampaignTests.All), MemberType = typeof(CampaignTests))]
@@ -61,7 +116,7 @@ public class LessonTests
         var lessons = Of(id);
         Assert.InRange(lessons.Length, 5, 12);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
-        foreach (var l in lessons.Where(l => l.Until.Length > 0)) Assert.False(s.MeetsAll(0, l.Until), $"redan gjort från början: {l.Text}");
+        foreach (var l in lessons) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))
         {
             if (c.Kind is ConditionKind.Placed or ConditionKind.Built) Assert.True(mission.Unlocked[c.Index], TestData.Game.Buildings[c.Index].Id);

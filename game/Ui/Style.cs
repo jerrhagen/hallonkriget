@@ -16,6 +16,25 @@ public static class Style
     public static readonly Color Red = new("8a2f20");
     public static readonly Color Green = new("46542a");
 
+    /// <summary>Rödpennan på kartbordet. Bara för ringen runt det rådgivaren talar om.</summary>
+    public static readonly Color Pencil = new("b5301f");
+
+    /// <summary>Ett varv och lite till, inte riktigt runt, som när man ringar in något i en katalog. Runt en knapp är
+    /// ringen fyrkantig: en rund ring över en sned räfsa ser ut som en förbudsskylt.</summary>
+    public static Vector2[] PencilRing(Vector2 middle, Vector2 radius, bool square = false)
+    {
+        const int steps = 44;
+        var points = new Vector2[steps + 1];
+        for (int i = 0; i <= steps; i++)
+        {
+            float turn = i / (float)steps, angle = -2.2f + turn * Mathf.Tau * 1.09f;
+            var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            if (square) way /= Mathf.Pow(Mathf.Pow(Mathf.Abs(way.X), 7) + Mathf.Pow(Mathf.Abs(way.Y), 7), 1 / 7f);
+            points[i] = middle + way * radius * (1.03f - 0.09f * turn + 0.015f * Mathf.Sin(angle * 3));
+        }
+        return points;
+    }
+
     // Ytor.
     public static readonly Color Paper = new("e6d9ba");
     public static readonly Color PaperLight = new("fbf5e6");
