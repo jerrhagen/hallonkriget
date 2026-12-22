@@ -24,6 +24,8 @@ Ett hus som är högt från början går alltså inte före byggplatserna förr�
 
 **Överskottet** hämtas från husen i tur och ordning i alla matcher, inte bara i kampanjen. Bara de egna husen räknas i turordningen.
 
+**Halt** får inte längre gruppen att kliva åt sidan: ankaret sätts mitt i främsta raden och inte hos ledaren på flanken.
+
 **Händelserna** (`GameState.Events`, `sim/Events/README.md`) säger vad som hände i det senaste ticket. De är inte en del av tillståndet och inte med i `Hash()`, men lika på alla datorer. Vem som står vid dörren till ett hus som håller på att tas är däremot tillstånd (`Building.CaptureBy`), för den som laddar ett sparat spel ska också se det.
 
 **Den som äter** sitter kvar vid kafferepet i drygt två sekunder i vyn och kommer sedan ikapp. I simuleringen tar måltiden ingen tid, som förut.

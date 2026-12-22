@@ -213,7 +213,12 @@ public sealed partial class GameState
     private void HaltGroup(byte player, int id)
     {
         if (OwnGroup(player, id) is not { } g) return;
-        g.Anchor = GroupCenter(g);
+        // Ledaren står längst ut på flanken. Med ankaret där skulle hela gruppen kliva åt sidan.
+        var leader = GroupCenter(g);
+        var (fx, fy) = Group.Directions[g.Facing];
+        int side = (IntMath.Max(1, IntMath.Min(g.Columns, g.Members.Count)) - 1) / 2;
+        var middle = new TilePoint(leader.X - side * fy, leader.Y + side * fx);
+        g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;
         g.Order = GroupOrder.Idle;
         g.Target = -1;
     }
