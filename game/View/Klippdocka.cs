@@ -40,7 +40,9 @@ public partial class Klippdocka : Node2D
     private Texture2D? _goodTexture;
     private DollPart? _goodPart;
     private Color? _flag;
-    private bool _medal;
+    private bool _medal, _emptyHanded, _crewless;
+    private float _slump;
+    private Color _team = Colors.White;
 
     public Klippdocka(string figure)
     {
@@ -100,6 +102,9 @@ public partial class Klippdocka : Node2D
         _motion = m;
     }
 
+    /// <summary>Har figurens skelett den rörelsen?</summary>
+    public bool Can(string motion) => _figure.Skeleton.Motions.ContainsKey(motion);
+
     /// <summary>Spelar en rörelse en gång och går sedan tillbaka till den förra.</summary>
     public void PlayOnce(string motion)
     {
@@ -135,6 +140,41 @@ public partial class Klippdocka : Node2D
     {
         if (_medal == medal) return;
         _medal = medal;
+        QueueRedraw();
+    }
+
+    /// <summary>Hur mycket huvudet hänger, i grader. Den som slokar har också det ledsna ansiktet.</summary>
+    public float Slump
+    {
+        get => _slump;
+        set => Change(ref _slump, value);
+    }
+
+    /// <summary>Har inget kvar att skjuta: skeden på katapulten är tom.</summary>
+    public bool EmptyHanded
+    {
+        get => _emptyHanded;
+        set => Change(ref _emptyHanded, value);
+    }
+
+    /// <summary>Utan ryttare, förare och besättning.</summary>
+    public bool Crewless
+    {
+        get => _crewless;
+        set => Change(ref _crewless, value);
+    }
+
+    /// <summary>Spelarens färg, på halsduken som stridsgässen har.</summary>
+    public Color Team
+    {
+        get => _team;
+        set => Change(ref _team, value);
+    }
+
+    private void Change<T>(ref T field, T value)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        field = value;
         QueueRedraw();
     }
 
@@ -222,10 +262,12 @@ public partial class Klippdocka : Node2D
         foreach (int i in bones.Order)
         {
             var b = pose[i];
-            var local = new Transform2D(b.Rotation, b.Scale, 0, bones.Rest[i] + b.Offset);
+            float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(view == 0 ? _slump : _slump * 0.4f) : 0;
+            var local = new Transform2D(b.Rotation + hang, b.Scale, 0, bones.Rest[i] + b.Offset);
             world[i] = (bones.Parents[i] < 0 ? root : world[bones.Parents[i]]) * local;
         }
 
+        string mood = motion.Mood == "" && _slump > 0 ? "ledsen" : motion.Mood;
         foreach (var slot in bones.Slots)
         {
             if (slot.Name.StartsWith("barn"))
@@ -243,7 +285,6 @@ public partial class Klippdocka : Node2D
                 case "vimpelstang":
                     continue;
                 case "medalj":
-                    if (_medal && DollLibrary.Part("medalj") is { } medal) DrawPiece(at, new DollPiece(medal, 1, Vector2.Zero), Colors.White);
                     continue;
                 case "vara" when carrying:
                     DrawGood(at);
@@ -257,22 +298,29 @@ public partial class Klippdocka : Node2D
             }
 
             DollPiece piece;
-            if (motion.Mood == "" || !pieces.TryGetValue($"{slot.Name}:{motion.Mood}", out piece))
+            if (mood == "" || !pieces.TryGetValue($"{slot.Name}:{mood}", out piece))
                 pieces.TryGetValue(slot.Name, out piece);
             if (slot.Name == "verktyg")
             {
                 if (frame >= motion.Drops) continue;
-                if (motion.Tool == "") continue;
-                if (motion.Tool is not null && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
+                if (motion.Tool == "" && frame < motion.ToolUntil) continue;
+                if (_emptyHanded && figure == _figure) continue;
+                if (motion.Tool is not (null or "") && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
                     piece = new DollPiece(tool, piece.Part is null ? 1 : piece.Scale, Vector2.Zero);
             }
             if (piece.Part is null) continue;
-            DrawPiece(at, piece, slot.Far ? FarTone : Colors.White);
+            DrawPiece(at, piece, slot.Name == "band" ? _team : slot.Far ? FarTone : Colors.White);
         }
+
+        // Korken på snöret ritas sist och stor, annars försvinner den bakom skägg och skaft. Djuren har den om halsen.
+        if (!_medal || figure != _figure || view == (int)DollView.Back || DollLibrary.Part("medalj") is not { } cork) return;
+        if (bones.Index.TryGetValue("medalj", out int chest)) DrawPiece(world[chest], new DollPiece(cork, 2.1f, new Vector2(0, 6)), Colors.White);
+        else if (bones.Index.TryGetValue("huvud", out int neck)) DrawPiece(world[neck], new DollPiece(cork, 1.6f, new Vector2(3, 4)), Colors.White);
     }
 
     private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, DollBones bones, System.Span<Transform2D> world)
     {
+        if (_crewless) return;
         foreach (var c in figure.Children)
         {
             if (c.Slot != slot) continue;

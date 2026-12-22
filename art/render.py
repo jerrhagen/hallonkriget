@@ -32,7 +32,7 @@ GAME_ART = ROOT / "game" / "art"
 
 sys.path.insert(0, str(ART))
 
-# (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna har i stället bygg(mapp), som
+# (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna och effekterna har i stället bygg(mapp), som
 # skriver en atlas och en rigg (se art/people/README.md).
 # ZOOMS i modulen säger vilka storlekar som behövs, om det inte är både 1× och 2×.
 ASSETS = [
@@ -49,6 +49,7 @@ ASSETS = [
     ("goods", "goods.varor"),
     ("goods", "goods.bars"),
     ("effects", "effects.rok"),
+    ("effekter", "effekter.effekter"),
     ("ui", "ui.symboler"),
     ("ui", "ui.material"),
     ("ui", "ui.slutscen"),

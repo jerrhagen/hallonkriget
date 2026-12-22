@@ -597,6 +597,43 @@ def fika(p: Pose, t: float):
     na_rel(p, "B", 0.42, 0.6)
 
 
+def sitta(p: Pose, t: float):
+    """Kafferasten har börjat men koppen har inte kommit: sitter, tittar efter pannan och trummar på knät."""
+    _sitt(p)
+    titt = nyckla(t, (0, 0.0), (0.2, 0.0), (0.32, 1.0), (0.6, 1.0), (0.72, 0.0))
+    p.vrid("kropp", -2 + 2 * titt)
+    p.vrid("huvud", 2 - 11 * titt)
+    trum = max(0, math.sin(TAU * t * 6)) if t > 0.72 else 0
+    na_rel(p, "F", 0.62, 0.5 - 0.09 * trum)
+    na_rel(p, "B", 0.46, 0.62)
+
+
+def hoppa(p: Pose, t: float):
+    """Har klivit i råttfällan: tappar verktyget, hoppar på ena benet och håller om foten."""
+    a = abs(math.sin(TAU * t))
+    p.vrid("benB_o", -6)
+    p.vrid("benB_u", 8 * (1 - a))
+    p.vrid("benF_o", -82)
+    p.vrid("benF_u", 96)
+    marken(p, hopp=11 * a)
+    p.vrid("kropp", 12 + 5 * math.sin(TAU * t))
+    p.vrid("huvud", -12 + 8 * math.sin(TAU * t + 1))
+    p.vrid("hatt", 9 * math.sin(TAU * t + 2))
+    x, y = _fotpunkter(p, "F")[1]
+    na(p, "F", x, y - 3)
+    na_rel(p, "B", 0.7, 0.55)
+
+
+def veva(p: Pose, t: float):
+    """Drar ner katapultens arm: hugger tag högt upp och hänger sig bakåt, två tag per varv."""
+    a = 0.5 - 0.5 * math.cos(TAU * t * 2)
+    sta(p, 17, 4 + 13 * a)
+    p.vrid("kropp", 9 - 26 * a)
+    p.vrid("huvud", -7 + 9 * a)
+    na_rel(p, "F", 0.82 - 0.12 * a, -0.28 + 0.55 * a)
+    na_rel(p, "B", 0.88 - 0.12 * a, -0.4 + 0.55 * a)
+
+
 # --- ovanpå och bakom fordon --------------------------------------------------
 
 def _grensle(p, larvinkel=-58, knavinkel=62):
@@ -712,6 +749,9 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "ge_upp": Rorelse(ge_upp, 10, varv * 0.52, humor="ledsen", verktyg=""),
         "sur": Rorelse(sur, 24, humor="ledsen", verktyg="", vyer=SIDA, fart=8),
         "fika": Rorelse(fika, 24, verktyg="kopp", vyer=SIDA, fart=8),
+        "sitta": Rorelse(sitta, 24, verktyg="", vyer=SIDA, fart=8),
+        "hoppa": Rorelse(hoppa, 10, humor="ledsen", verktyg="", vyer=SIDA),
+        "veva": Rorelse(veva, 14, vyer=SIDA),
         "rida": Rorelse(rida, 8, vyer=SIDA),
         "rida_still": Rorelse(rida_still, 12, vyer=SIDA, fart=8),
         "rida_sla": Rorelse(rida_sla, 10, om=False, humor="arg", slag=5, vyer=SIDA),

@@ -176,6 +176,11 @@ def _gas():
         c.dot(24.5, -64.5, 1.8)
         c.strek([(21, -69), (27, -68)], 1.3)
 
+    def band(c):
+        """Halsduken som stridsgässen har: vit här, färgas i spelet så att man ser vems de är."""
+        c.form([(10, -44, 1), (18, -41), (26, -45, 1), (26, -38, 1), (18, -34), (11, -37, 1)], "#ffffff", 1.5, skugga=0.12)
+        c.form([(12, -39, 1), (4, -34), (-2, -25, 1), (6, -24, 1), (12, -31), (17, -36, 1)], "#ffffff", 1.4, skugga=0.12)
+
     def ga(p, t):
         _fagel_ga(1.0, 28, 4)(p, t)
         p.v["kropp"][0] = 6 * math.sin(TAU * t)
@@ -205,10 +210,11 @@ def _gas():
         "ben2": ("kropp", (-4, -14), _fagelben(-4, "#e08a3a", -14, 1.4)),
         "huvud": ("kropp", (15, -28), huvud),
         "vinge": ("kropp", (10, -30), vinge),
+        "band": ("huvud", (18, -40), None),
     }
-    docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "vinge"],
+    docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "band", "vinge"],
           {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}, 72,
-          {"gas": {}, "gasskvadronen": {}}, skugga=66)
+          {"gas": {}, "gasskvadronen": {"band": band}}, skugga=66)
 
 
 # ---------------------------------------------------------------------------

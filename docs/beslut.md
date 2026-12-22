@@ -15,6 +15,16 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Gränssnittets storlek** är 85, 100 eller 115 %. På 115 % i ett litet fönster rullar en del sidor.
 - **Flera spelare:** den som blir värd ser sin adress på nätet att läsa upp. I en match mot andra finns varken fart, spara eller ladda. Beskedet "Väntar på Kalle, 22 s" står mitt på kartan.
 
+## 2026-12-22: Striden i vyn (V2)
+
+- **Uppställningen** räknas ut av `game/View/BattleOrder.cs` och bara ur tillståndet. En grupp ritas i sina rader och kolumner (`Group.SlotTile`), men tätare än en ruta per man, med ledaren och flaggan ett halvt steg framför. Soldater som slår på varandra ställs i två led: fronten går mitt emellan de två sidornas rutor, och ingen ritas längre bort än 1,6 rutor från sin egen.
+- **Skotten** ritas när simuleringen redan har räknat dem. Vem som träffades står inte i tillståndet; vyn gissar på den intill målet som tappade humör i samma tick, annars slår skottet ner bredvid. Murens skada visas först när vedträet har landat.
+- **Lägren** skiljs åt på både färg och form: Torpet har en trekantig vimpel, Storgården en tvåtungad fana. Stridsgässen har en halsduk i spelarens färg. När kartan ses på långt håll växer flaggorna, och varje soldat får en färgdutt under fötterna.
+- **Humöret:** under 35 procent slokar huvudet och ett litet moln hänger över soldaten. Den som ger upp släpper sitt verktyg i gräset och går hem; djuren springer och maskinen blir stående en stund.
+- **Ett hus som tas:** fienden hissar sin flagga vid dörren i takt med simuleringens räkning. I toppen är huset taget. När ägaren tar tillbaka det går den ner.
+- **Gärdsgård och staket** går sönder i tre steg före ruinen. **Katapulten** har armen uppe efter skottet och dras ner och laddas medan nästa slag räknas ner.
+- **Effekterna** ligger i `art/effekter/` och i en egen atlas. Inget blod och inga mätare. Provscenen `Scenes/Stridsprov.tscn` ställer upp alla slags strider.
+
 ## 2026-12-22: Läget efter andra omgången
 
 - Sammanslaget: O2 (synligt arbete), G3 (alla 36 hus), U1 (gränssnittet), V1 (byggnadsvyn) och L1 (ljud och musik).

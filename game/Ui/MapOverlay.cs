@@ -7,8 +7,8 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Det som ritas ovanpå kartan medan man arbetar: huset som ska placeras, stigrutan, de valda grupperna,
-/// givna order och det som väntar på att spelet ska gå vidare.
+/// Det som ritas ovanpå kartan medan man arbetar: huset som ska placeras, stigrutan, rutan som väljer
+/// grupper, givna order och det som väntar på att spelet ska gå vidare.
 /// </summary>
 public sealed partial class MapOverlay : Node2D
 {
@@ -36,7 +36,7 @@ public sealed partial class MapOverlay : Node2D
     public override void _Draw()
     {
         DrawWaiting();
-        DrawGroups();
+        DrawBox();
         DrawOrders();
         var hover = _hud.Tools.Hover;
         switch (_hud.Tools.Current)
@@ -93,12 +93,8 @@ public sealed partial class MapOverlay : Node2D
         }
     }
 
-    private void DrawGroups()
+    private void DrawBox()
     {
-        foreach (int id in _hud.SelectedGroups)
-        foreach (var p in _hud.State.People)
-            if (p.Group == id && _hud.World.PositionOf(p) is { } feet) Ring(feet, new Color(Style.PaperLight, 0.95f));
-
         if (_hud.Tools.Box is not { } box) return;
         DrawRect(box, new Color(Style.PaperLight, 0.15f));
         DrawRect(box, Style.Ink, false, Pen(3));

@@ -36,10 +36,27 @@ public partial class WorldView : Node2D
     private int _seenBuildings;
     private readonly List<BuildingView> _buildings = new();
     private readonly List<WallView> _walls = new();
-    private readonly Dictionary<TilePoint, (bool Armed, Sprite2D Sprite)> _traps = new();
+    private readonly Dictionary<TilePoint, (bool Armed, byte Owner, Sprite2D? Sprite)> _traps = new();
     private readonly Dictionary<int, PersonView> _people = new();
+    private readonly List<Runaway> _runaways = new();
+    private readonly List<(Vector2 At, float Scale)> _clouds = new();
+    private Underfoot _underfoot = null!;
 
     public IMatch Match => _match;
+
+    /// <summary>Var soldaterna står i sina led.</summary>
+    public BattleOrder Order { get; private set; } = null!;
+
+    /// <summary>Det som flyger, puffar och låter, och det som blir liggande i gräset.</summary>
+    public Effects Effects { get; private set; } = null!;
+
+    /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
+    public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
+
+    /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
+    public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
+
+    public IEnumerable<PersonView> People => _people.Values;
 
     public void Attach(IMatch match)
     {
@@ -49,7 +66,10 @@ public partial class WorldView : Node2D
         _walls.Clear();
         _people.Clear();
         _traps.Clear();
+        _runaways.Clear();
+        _springing.Clear();
         _seenBuildings = 0;
+        Order = new BattleOrder(match.Data);
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
@@ -63,8 +83,12 @@ public partial class WorldView : Node2D
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
         AddChild(_trapLayer);
+        var marks = new GroundMarks();
+        AddChild(marks);
+        AddChild(_underfoot = new Underfoot());
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
+        AddChild(Effects = new Effects(marks));
 
         _match.Ticked += OnTicked;
         SyncAll(snap: true);
@@ -81,10 +105,33 @@ public partial class WorldView : Node2D
     {
         if (_match is null) return;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
-        foreach (var p in _people.Values) p.Interpolate(alpha);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
+        float zoom = GetCanvasTransform().X.Length();
+        bool dabs = Underfoot.ShowsDabs(zoom);
+        _clouds.Clear();
+        _underfoot.Feet.Clear();
+        foreach (var p in _people.Values)
+        {
+            p.Interpolate(alpha, seconds, zoom);
+            if (!p.Visible) continue;
+            if (p.Sulking || p.Sour) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.75f));
+            bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
+            if (selected || (dabs && p.Person.Unit >= 0))
+                _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
+        }
+        _underfoot.Show(zoom);
+        for (int i = _runaways.Count - 1; i >= 0; i--)
+        {
+            if (_runaways[i].Advance(seconds)) continue;
+            _runaways[i].QueueFree();
+            _runaways.RemoveAt(i);
+        }
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         foreach (var b in _buildings) b.Animate(seconds, view);
+        foreach (var w in _walls) w.Advance(seconds);
+        Effects.SetClouds(_clouds);
+        Effects.Advance(seconds);
+        Effects.Marks.Advance(seconds);
     }
 
     /// <summary>Markerar den valda byggnaden, eller ingen med -1.</summary>
@@ -103,13 +150,15 @@ public partial class WorldView : Node2D
     {
         var state = _match.State;
         SyncMap();
-        SyncTraps();
+        foreach (var view in _people.Values) view.ReadMood();
+        SyncTraps(snap);
+        Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
 
         foreach (var person in state.People)
         {
             if (!_people.TryGetValue(person.Id, out var view))
             {
-                view = new PersonView(person, _match.Data);
+                view = new PersonView(person, this, _match.Data);
                 _people[person.Id] = view;
                 _objects.AddChild(view);
                 view.Sync(snap: true);
@@ -125,7 +174,11 @@ public partial class WorldView : Node2D
             foreach (var p in state.People) alive.Add(p.Id);
             foreach (var id in _people.Keys.Where(id => !alive.Contains(id)).ToList())
             {
-                _people[id].QueueFree();
+                var gone = _people[id];
+                // Djuren tas bort när de ger upp. Här får man se dem springa hem.
+                if (gone.Person.Unit >= 0 && _match.Data.Units[gone.Person.Unit].Recruits == 0 && gone.Visible)
+                    RunHome(gone.Figure, gone.Position, gone.Person.Owner, 190);
+                gone.QueueFree();
                 _people.Remove(id);
             }
         }
@@ -140,7 +193,7 @@ public partial class WorldView : Node2D
                 _objects.AddChild(wall);
                 continue;
             }
-            var view = new BuildingView(building, state, _match.Data, _flat, PersonById);
+            var view = new BuildingView(building, state, _match.Data, _flat, this);
             _buildings.Add(view);
             _objects.AddChild(view);
         }
@@ -148,7 +201,59 @@ public partial class WorldView : Node2D
         foreach (var w in _walls) w.Sync();
     }
 
-    private Person? PersonById(int id) => _people.TryGetValue(id, out var view) ? view.Person : null;
+    public Person? PersonById(int id) => _people.TryGetValue(id, out var view) ? view.Person : null;
+    public PersonView? ViewOf(int id) => _people.GetValueOrDefault(id);
+    public WallView? WallOf(int building) => _walls.Find(w => w.Building.Id == building);
+    public BuildingView? HouseOf(int building) => _buildings.Find(b => b.Building.Id == building);
+
+    // ---- Efterspelet i striden ----
+
+    /// <summary>Djuret springer mot sitt hus, eller mot stugan, och försvinner på vägen.</summary>
+    public void RunHome(string figure, Vector2 from, byte owner, float speed)
+    {
+        string? house = figure.StartsWith("hon") ? "honshuset" : figure.StartsWith("gas") ? "gashagen" : "grisstian";
+        Building? home = null;
+        foreach (var b in _match.State.Buildings)
+        {
+            if (b.Owner != owner || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            if (b.Def.Id == house) home = b;
+            else if (b.Def.StartPeople.Length > 0) home ??= b;
+        }
+        AddRunaway(new Runaway(figure, from, home is null ? null : TileCenter(home.Entrance), speed, 7));
+    }
+
+    /// <summary>Maskinen som föraren har gått ifrån.</summary>
+    public void LeaveStanding(string figure, Vector2 at)
+    {
+        AddRunaway(new Runaway(figure, at, null, 0, 14));
+        Effects.Puff(at, 40, 0.8f, exhaust: true);
+    }
+
+    private void AddRunaway(Runaway r)
+    {
+        _runaways.Add(r);
+        _objects.AddChild(r);
+    }
+
+    /// <summary>Ett skott har kommit fram, till någon eller i gräset bredvid.</summary>
+    public void MissileLanded(Missile kind, Vector2 at, PersonView? victim)
+    {
+        if (victim is not null && !IsInstanceValid(victim)) victim = null;
+        victim?.Struck(null);
+        switch (kind)
+        {
+            case Missile.Egg:
+                Effects.Marks.Add(EffectArt.Pick("skvatt", at.X % 2 < 1 ? 0 : 0.6f), at + new Vector2(0, victim is null ? 0 : 7), 9);
+                break;
+            case Missile.Wood:
+                Effects.Thud(at);
+                Effects.Marks.Add(EffectArt.Pick("vedspill", at.X % 2 < 1 ? 0 : 0.6f), at + new Vector2(0, 8), 14);
+                break;
+            case Missile.Kart when victim is null:
+                Effects.Puff(at, 2, 0.35f, exhaust: false);
+                break;
+        }
+    }
 
     /// <summary>Den synliga person som står närmast punkten, inom en halv ruta.</summary>
     public Person? PersonAt(Vector2 world)
@@ -158,7 +263,7 @@ public partial class WorldView : Node2D
         foreach (var view in _people.Values)
         {
             if (!view.Visible) continue;
-            float d = (view.Position + new Vector2(0, -Tile * 0.2f)).DistanceTo(world);
+            float d = (view.Position - new Vector2(0, view.Tall * 0.45f)).DistanceTo(world);
             if (d < bestDistance) (bestDistance, best) = (d, view.Person);
         }
         return best;
@@ -224,28 +329,62 @@ public partial class WorldView : Node2D
             && _match.State.Buildings[map.OccupantAt(p) - 1].Entrance == below;
     }
 
-    /// <summary>Spelarens egna råttfällor. Fiendens syns inte. En planerad fälla ritas blek tills den är gillrad.</summary>
-    private void SyncTraps()
+    /// <summary>
+    /// Spelarens egna råttfällor. En planerad fälla ritas blek tills den är gillrad. Fiendens syns inte
+    /// förrän någon har klivit i dem. En gillrad fälla som är borta ur tillståndet har slagit igen.
+    /// </summary>
+    private void SyncTraps(bool snap)
     {
         var gone = new HashSet<TilePoint>(_traps.Keys);
         foreach (var trap in _match.State.Traps)
         {
-            if (trap.Owner != _match.LocalPlayer) continue;
             gone.Remove(trap.Tile);
             if (_traps.TryGetValue(trap.Tile, out var seen))
             {
                 if (seen.Armed == trap.Armed) continue;
-                seen.Sprite.QueueFree();
+                seen.Sprite?.QueueFree();
             }
-            var sprite = TerrainArt.Stand(TerrainArt.Get(trap.Armed ? "rattfalla_gillrad" : "rattfalla_planerad"), TileCenter(trap.Tile));
-            if (!trap.Armed) sprite.Modulate = new Color(1, 1, 1, 0.55f);
-            _trapLayer.AddChild(sprite);
-            _traps[trap.Tile] = (trap.Armed, sprite);
+            Sprite2D? sprite = null;
+            if (trap.Owner == _match.LocalPlayer)
+            {
+                sprite = TerrainArt.Stand(TerrainArt.Get(trap.Armed ? "rattfalla_gillrad" : "rattfalla_planerad"), TileCenter(trap.Tile));
+                if (!trap.Armed) sprite.Modulate = new Color(1, 1, 1, 0.55f);
+                _trapLayer.AddChild(sprite);
+            }
+            _traps[trap.Tile] = (trap.Armed, trap.Owner, sprite);
         }
         foreach (var tile in gone)
         {
-            _traps[tile].Sprite.QueueFree();
+            var (armed, owner, sprite) = _traps[tile];
             _traps.Remove(tile);
+            if (armed && !snap) Spring(tile, owner, sprite);
+            else sprite?.QueueFree();
         }
+
+        // Simuleringen räknar steget in på rutan; fällan syns slå igen först när foten är framme.
+        for (int i = _springing.Count - 1; i >= 0; i--)
+        {
+            var (tile, sprite, caught, until) = _springing[i];
+            var at = TileCenter(tile);
+            bool there = caught is null || !IsInstanceValid(caught) || caught.Reached(at);
+            if (!there && _match.State.TickCount < until) continue;
+            _springing.RemoveAt(i);
+            sprite?.QueueFree();
+            Effects.Marks.Add(EffectArt.Get("falla"), at, 16);
+            Effects.Smack(at, 12);
+            Effects.Puff(at, 2, 0.6f, exhaust: false);
+            if (caught is not null && IsInstanceValid(caught)) caught.Hop();
+        }
+    }
+
+    private readonly List<(TilePoint Tile, Sprite2D? Sprite, PersonView? Caught, int Until)> _springing = new();
+
+    private void Spring(TilePoint tile, byte owner, Sprite2D? sprite)
+    {
+        PersonView? caught = null;
+        foreach (var v in _people.Values)
+            if (v.Person.Owner != owner && v.Person.Tile == tile && v.Dropped > 0 && (caught is null || v.Dropped > caught.Dropped)) caught = v;
+        caught?.Caught();
+        _springing.Add((tile, sprite, caught, _match.State.TickCount + 14));
     }
 }

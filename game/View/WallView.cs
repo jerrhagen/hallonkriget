@@ -17,7 +17,10 @@ public partial class WallView : Node2D
     private readonly GameState _state;
     private readonly string _kind;
     private readonly int _variant;
-    private int _look = -1;
+    private readonly EffectSprite _rubble;
+    private int _look = -1, _damage, _holdUntil;
+    private BuildingStage _stage;
+    private float _shake;
     private bool _selected;
 
     /// <summary>Kritstrecket runt rutan när muren är vald, räknat från rutans mitt.</summary>
@@ -29,6 +32,8 @@ public partial class WallView : Node2D
         _state = state;
         _kind = building.Def.Id == "staket" ? "staket" : "mur";
         _variant = new TileRandom(building.Origin.X, building.Origin.Y, 9).Next() < 0.5f ? 0 : 1;
+        (_damage, _stage) = (building.Damage, building.Stage);
+        _rubble = EffectArt.Pick(_kind == "staket" ? "brador" : "stenar", _variant * 0.6f);
         Name = $"{building.Def.Id}_{building.Id}";
         Position = WorldView.TileCenter(building.Origin);
         _ring = ChalkRing.Line(new Rect2(-WorldView.Tile / 2f, -WorldView.Tile / 2f, WorldView.Tile, WorldView.Tile), building.Id);
@@ -45,12 +50,32 @@ public partial class WallView : Node2D
         }
     }
 
-    private bool Damaged => Building.Damage * 3 >= Building.Def.Wall;
+    /// <summary>Hur illa det är, 0 till 3: först rasar mitten, sedan ena sidan med det som ligger i gräset, sedan allt.</summary>
+    private int Broken => _damage <= 0 ? 0 : Mathf.Clamp(1 + _damage * 3 / Mathf.Max(1, Building.Def.Wall), 1, 3);
+
+    /// <summary>Skottet är på väg: vänta med att visa skadan tills det har landat, eller till det här ticket.</summary>
+    public void Hold(int tick) => _holdUntil = tick;
+
+    /// <summary>Vedträet slog ner, eller traktorn körde på. Skadan är den muren hade när slaget räknades.</summary>
+    public void Land(int damage, BuildingStage stage)
+    {
+        (_damage, _stage, _shake) = (damage, stage, 0.35f);
+        if (damage >= Building.Damage) _holdUntil = 0;
+        Sync();
+    }
+
+    public void Advance(float seconds)
+    {
+        if (_shake <= 0) return;
+        _shake = Mathf.Max(0, _shake - seconds);
+        Position = WorldView.TileCenter(Building.Origin) + new Vector2(Mathf.Sin(_shake * 70) * 9 * _shake, 0);
+    }
 
     /// <summary>Allt utseendet beror på i ett tal, så att bilden bara ritas om när något har ändrats.</summary>
     public void Sync()
     {
-        int look = (int)Building.Stage * 64 + (Damaged ? 32 : 0);
+        if (_state.TickCount >= _holdUntil) (_damage, _stage) = (Building.Damage, Building.Stage);
+        int look = (int)_stage * 256 + Broken * 32;
         for (int i = 0; i < Order.Length; i++)
             if (Order[i].Part == "mitt" || Joins(Order[i].Dx, Order[i].Dy)) look |= 1 << i;
         if (look == _look) return;
@@ -69,15 +94,19 @@ public partial class WallView : Node2D
     public override void _Draw()
     {
         if (_selected) ChalkRing.Stroke(this, _ring);
-        switch (Building.Stage)
+        switch (_stage)
         {
             case BuildingStage.Ruined:
                 Piece($"{_kind}_ruin_{_variant}");
                 break;
             case BuildingStage.Done:
-                string state = Damaged ? "skadad" : "hel";
+                int broken = Broken;
+                // Mitten går först, sedan den ena sidan och till sist den andra.
                 for (int i = 0; i < Order.Length; i++)
-                    if ((_look & 1 << i) != 0) Piece($"{_kind}_{Order[i].Part}_{state}_{_variant}");
+                    if ((_look & 1 << i) != 0) Piece($"{_kind}_{Order[i].Part}_{(broken > (Order[i].Part switch { "mitt" => 0, "o" or "n" => 1, _ => 2 }) ? "skadad" : "hel")}_{_variant}");
+                if (broken < 2) break;
+                DrawSetTransform(new Vector2(broken == 2 ? 8 : -4, 24));
+                EffectArt.Draw(this, _rubble, Colors.White);
                 break;
             default:
                 Piece($"{_kind}_bygge");

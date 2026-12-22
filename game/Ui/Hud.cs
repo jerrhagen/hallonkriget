@@ -99,6 +99,8 @@ public partial class Hud : CanvasLayer
     public void Attach(IMatch match, WorldView world, Camera2D camera)
     {
         (Match, World, Camera) = (match, world, camera);
+        // Vyn ritar kritringarna och läser samma lista som sidorna.
+        World.SelectedGroups = _selectedGroups;
         SelectedBuilding = -1;
         _selectedGroups.Clear();
         Waiting.Attach(match);
