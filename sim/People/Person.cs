@@ -6,7 +6,7 @@ namespace Hallonkriget.Sim.People;
 
 public enum PersonRole : byte
 {
-    /// <summary>Bär en vara i taget mellan byggnaderna.</summary>
+    /// <summary>Bär varor mellan byggnaderna, en sort åt gången: pysslingen en, drängen två.</summary>
     Carrier,
 
     /// <summary>Hantlangare: bygger hus och trampar upp stigar. Bär inte.</summary>
@@ -146,6 +146,12 @@ public sealed class Person
     /// <summary>Varan personen bär, eller -1.</summary>
     public int Carrying { get; internal set; } = -1;
 
+    /// <summary>Hur många av varan personen bär. Drängen tar två åt gången. Noll när hen inte bär något.</summary>
+    public int CarryingCount { get; internal set; }
+
+    /// <summary>Så många av samma vara bäraren orkar på en tur.</summary>
+    public int Load { get; internal set; } = 1;
+
     /// <summary>Hur länge personen väntat på en full stigruta.</summary>
     public int WaitTicks { get; internal set; }
 
@@ -202,6 +208,8 @@ public sealed class Person
         h.Add(Timer);
         h.Add(TripTicks);
         h.Add(Carrying);
+        h.Add(CarryingCount);
+        h.Add(Load);
         h.Add(WaitTicks);
         h.Add(Inside);
         h.Add(Mood);

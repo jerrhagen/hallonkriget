@@ -39,6 +39,23 @@ public class DefenceTests
         farm.RunUntil(() => tractor.Tile.X < 20, 1000, "traktorn kommer igenom");
     }
 
+    /// <summary>En fiende som syns bakom en stängd mur får inte låsa den som kan slå sönder muren.</summary>
+    [Theory]
+    [InlineData("traktorn")]
+    [InlineData("flaskkavalleriet")]
+    public void AWallBreakerThatSeesAnEnemyBehindTheWallBreaksThrough(string unit)
+    {
+        var farm = new Farm(width: 40, height: 12);
+        var wall = Wall(farm, 20, 12);
+        var target = Soldier(farm, 0, "hogaffelgardet", 16, 6);
+        var breaker = Soldier(farm, 1, unit, 22, 6);
+        farm.Run(2);
+        farm.Command(CommandType.HaltGroup, target.Group);
+        farm.Command(CommandType.AttackGroup, breaker.Group, target.Group, player: 1);
+        farm.RunUntil(() => wall.Any(w => w.Stage == BuildingStage.Ruined), 2000, $"{unit} slår sönder muren");
+        farm.RunUntil(() => target.CombatTicks > 0, 1000, $"{unit} når fienden");
+    }
+
     [Fact]
     public void LaborersMendTheWall()
     {
@@ -93,12 +110,14 @@ public class DefenceTests
     public void ARatTrapCatchesTheFirstEnemy()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
-        farm.Command(CommandType.PlaceTrap, 14, 14);
+        farm.Command(CommandType.PlaceTrap, 24, 20);
         farm.RunUntil(() => farm.State.Traps.Single().Armed, 2000, "fällan är gillrad");
-        var rake = Soldier(farm, 1, "rafsbrigaden", 20, 14);
+        var rake = Soldier(farm, 1, "rafsbrigaden", 30, 20);
         rake.MoodTimer = 10_000;
         farm.Run(2);
-        farm.Command(CommandType.MoveGroup, rake.Group, 10, 14, player: 1);
+        farm.Command(CommandType.MoveGroup, rake.Group, 30, 20, player: 1);
+        farm.RunUntil(() => farm.State.Groups[rake.Group].Order == Hallonkriget.Sim.Military.GroupOrder.Idle, 200, "räfsan står rakt framför fällan");
+        farm.Command(CommandType.MoveGroup, rake.Group, 20, 20, player: 1);
         farm.RunUntil(() => farm.State.Traps.Count == 0, 600, "fällan slår igen");
         Assert.Equal(60 - 15, rake.Mood);
     }

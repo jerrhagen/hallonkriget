@@ -67,10 +67,10 @@ public class CrispbreadFarmTests
         int built = farm.RunUntil(() => farm.State.Buildings.All(b => b.Stage == BuildingStage.Done), 30 * 600, "allt byggt");
         _out.WriteLine($"Allt byggt efter {built / 600.0:F1} min");
 
-        // Gården har gått hungrig medan den byggdes. Låt den komma i gång i tio minuter, kör sedan
+        // Gården har gått hungrig medan den byggdes. Låt den komma i gång i tjugo minuter, kör sedan
         // 30 minuter och räkna knäckebröd per 5 minuter. Ingen ska behöva ge upp av hunger.
         farm.RunUntil(() => Bread(farm) > 0, 30 * 600, "första knäckebrödet");
-        farm.Run(10 * 600);
+        farm.Run(20 * 600);
         var perWindow = new List<int>();
         int last = Bread(farm), gaveUp = farm.State.Players[0].GaveUp;
         for (int w = 0; w < 6; w++)
@@ -84,8 +84,8 @@ public class CrispbreadFarmTests
         _out.WriteLine("Knäckebröd per 5 min: " + string.Join(", ", perWindow));
         _out.WriteLine($"På bordet: {table.InputCount(farm.G("knackebrod"))}, medelhumör {farm.State.People.Average(p => p.Mood):F0}");
 
-        // Sedan humöret sjunker var 9:e sekund (2026-10-08) äter gården mindre och bagar efter det.
-        Assert.All(perWindow, n => Assert.True(n >= 15, $"för lite knäckebröd: {string.Join(", ", perWindow)}"));
+        // Humöret sjunker var 12:e sekund (O3), och bordet tar tio knäckebröd: gården bakar det den äter.
+        Assert.All(perWindow, n => Assert.True(n >= 12, $"för lite knäckebröd: {string.Join(", ", perWindow)}"));
         Assert.True(perWindow.Min() * 2 >= perWindow.Max(), $"ojämn takt: {string.Join(", ", perWindow)}");
         Assert.Equal(gaveUp, farm.State.Players[0].GaveUp);
     }

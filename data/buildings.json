@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Byggnaderna i docs/produktionskedjor.md, alla 36 (stugan och mangårdsbyggnaden är en rad där). Tider i sekunder i normal hastighet. build_seconds saknas: 60/90/120 s för 1x1/2x2/3x3. beds saknas: 1 sovplats. start_people: de som finns från start (Arons beslut 2026-10-08). default_recipe: receptet som är valt från början, annars turas byggnaden om. field: odlingsrutor till höger om byggnaden. daily: ett recept per speldag, på morgonen, inte på söndagar. gathers i ett recept gäller bara det receptet. wall: gärdsgård och staket, en ruta i taget, med hållfastheten. barracks: logen, som tar emot utrustningen i units.json och gör soldater av rekryter. per_tile i gathers: så mycket ger en ruta innan den blir glänta. plant_every: skogshuggaren planterar en gran per så många fällda. max_per_player: högst så många per spelare, för varje läger.",
+  "_kommentar": "Byggnaderna i docs/produktionskedjor.md, alla 36 (stugan och mangårdsbyggnaden är en rad där). Tider i sekunder i normal hastighet. build_seconds saknas: 60/90/120 s för 1x1/2x2/3x3. beds saknas: 1 sovplats. start_people: de som finns från start (Arons beslut 2026-10-08). default_recipe: receptet som är valt från början, annars turas byggnaden om. field: odlingsrutor till höger om byggnaden. daily: ett recept per speldag, på morgonen, inte på söndagar. gathers i ett recept gäller bara det receptet. wall: gärdsgård och staket, en ruta i taget, med hållfastheten. per_food: högst så många portioner av samma mat på bordet. high_priority: får sina varor före andra hus. barracks: logen, som tar emot utrustningen i units.json och gör soldater av rekryter. per_tile i gathers: så mycket ger en ruta innan den blir glänta. plant_every: skogshuggaren planterar en gran per så många fällda. max_per_player: högst så många per spelare, för varje läger.",
   "outdoor": {
     "_kommentar": "Arbete ute på kartan. En gran växer ett steg per tree_grow_seconds (planta, ungträd, fullvuxen) och en gröda ett steg per crop_grow_seconds (sådd, växande, mogen); varje ruta har sin egen tur inom perioden. Receptets sekunder är hela turen ut och hem, men arbetet på rutan är aldrig kortare än min_work_seconds. En samlare utan något att hämta letar igen efter retry_seconds.",
     "tree_grow_seconds": 150,
@@ -17,7 +17,7 @@
       ],
       "faction": "torpet",
       "buildable": false,
-      "storage": 30,
+      "storage": 50,
       "start_stock": {
         "brador": 16,
         "sten": 9,
@@ -26,16 +26,17 @@
         "kaffe": 2,
         "verktyg": 2
       },
-      "beds": 4,
+      "beds": 14,
       "start_people": {
-        "barare": 3,
+        "barare": 5,
         "hantlangare": 2,
         "skogshuggare": 1,
         "sagare": 1,
         "vedhuggare": 1,
         "stenrojare": 1,
         "bonde": 1,
-        "vattenbarare": 1
+        "vattenbarare": 1,
+        "fiskare": 1
       }
     },
     {
@@ -47,7 +48,7 @@
       ],
       "faction": "storgarden",
       "buildable": false,
-      "storage": 30,
+      "storage": 50,
       "start_stock": {
         "brador": 16,
         "sten": 9,
@@ -56,16 +57,17 @@
         "kaffe": 2,
         "verktyg": 2
       },
-      "beds": 6,
+      "beds": 16,
       "start_people": {
-        "barare": 3,
+        "barare": 5,
         "hantlangare": 2,
         "skogshuggare": 1,
         "sagare": 1,
         "vedhuggare": 1,
         "stenrojare": 1,
         "bonde": 1,
-        "vattenbarare": 1
+        "vattenbarare": 1,
+        "fiskare": 1
       }
     },
     {
@@ -100,7 +102,7 @@
         "terrain": "forest",
         "radius": 8,
         "per_tile": 4,
-        "plant_every": 2
+        "plant_every": 1
       },
       "recipes": [
         {
@@ -133,7 +135,7 @@
           "out": {
             "brador": 2
           },
-          "seconds": 25
+          "seconds": 20
         }
       ]
     },
@@ -156,7 +158,7 @@
             "timmer": 1
           },
           "out": {
-            "ved": 3
+            "ved": 4
           },
           "seconds": 20
         }
@@ -178,7 +180,7 @@
       "gathers": {
         "terrain": "stony",
         "radius": 8,
-        "per_tile": 6
+        "per_tile": 12
       },
       "recipes": [
         {
@@ -186,7 +188,7 @@
           "out": {
             "sten": 1
           },
-          "seconds": 30
+          "seconds": 25
         }
       ]
     },
@@ -307,12 +309,14 @@
         2,
         2
       ],
+      "high_priority": true,
       "faction": "both",
       "cost": {
         "brador": 6,
         "sten": 3
       },
       "table": 40,
+      "per_food": 10,
       "blocked": [
         "kaffe"
       ]
@@ -324,6 +328,7 @@
         2,
         2
       ],
+      "high_priority": true,
       "faction": "both",
       "cost": {
         "brador": 6,
@@ -349,6 +354,7 @@
         2,
         2
       ],
+      "high_priority": true,
       "faction": "both",
       "worker": "handlare",
       "cost": {
@@ -379,7 +385,7 @@
             "ved": 1
           },
           "out": {
-            "surrogatkaffe": 2
+            "surrogatkaffe": 4
           },
           "seconds": 18
         }
@@ -437,12 +443,12 @@
         },
         {
           "in": {
-            "sad": 3
+            "sad": 2
           },
           "out": {
-            "hona": 1
+            "hona": 2
           },
-          "seconds": 30
+          "seconds": 20
         }
       ],
       "default_recipe": 0
@@ -494,7 +500,7 @@
           "out": {
             "gris": 1
           },
-          "seconds": 45
+          "seconds": 30
         },
         {
           "in": {
@@ -504,7 +510,7 @@
           "out": {
             "sugga": 1
           },
-          "seconds": 45
+          "seconds": 30
         }
       ],
       "default_recipe": 0
@@ -648,7 +654,7 @@
             "ved": 1
           },
           "out": {
-            "pannkakor": 2
+            "pannkakor": 3
           },
           "seconds": 30
         },
@@ -685,8 +691,8 @@
             "ved": 1
           },
           "out": {
-            "korv": 2,
-            "skinn": 1
+            "korv": 3,
+            "skinn": 2
           },
           "seconds": 30
         }
@@ -738,13 +744,13 @@
           "out": {
             "skrot": 1
           },
-          "seconds": 30
+          "seconds": 25
         }
       ],
       "gathers": {
         "terrain": "scrap_heap",
         "radius": 8,
-        "per_tile": 12
+        "per_tile": 20
       }
     },
     {
@@ -769,7 +775,7 @@
           "out": {
             "jarn": 1
           },
-          "seconds": 35
+          "seconds": 25
         },
         {
           "in": {
@@ -779,7 +785,7 @@
           "out": {
             "hogaffel": 1
           },
-          "seconds": 35
+          "seconds": 25
         },
         {
           "in": {
@@ -788,7 +794,7 @@
           "out": {
             "kastrullock": 1
           },
-          "seconds": 30
+          "seconds": 20
         },
         {
           "in": {
@@ -797,7 +803,7 @@
           "out": {
             "syfingerborgar": 10
           },
-          "seconds": 30
+          "seconds": 20
         }
       ],
       "default_recipe": 0
@@ -833,7 +839,7 @@
           "out": {
             "rafsa": 1
           },
-          "seconds": 30
+          "seconds": 20
         },
         {
           "in": {
@@ -842,7 +848,7 @@
           "out": {
             "tralans": 1
           },
-          "seconds": 30
+          "seconds": 20
         },
         {
           "in": {
@@ -850,9 +856,9 @@
             "lader": 1
           },
           "out": {
-            "slangbella": 1
+            "slangbella": 2
           },
-          "seconds": 30
+          "seconds": 20
         }
       ],
       "default_recipe": 0
@@ -904,7 +910,7 @@
           "out": {
             "lader": 1
           },
-          "seconds": 40
+          "seconds": 25
         }
       ]
     },
@@ -915,6 +921,7 @@
         3,
         3
       ],
+      "high_priority": true,
       "faction": "both",
       "cost": {
         "brador": 10,
@@ -995,6 +1002,7 @@
         2,
         2
       ],
+      "high_priority": true,
       "faction": "torpet",
       "worker": "uppfinnare",
       "cost": {
@@ -1010,7 +1018,7 @@
           "out": {
             "vedkatapult": 1
           },
-          "seconds": 90
+          "seconds": 60
         }
       ]
     },
@@ -1021,6 +1029,7 @@
         3,
         3
       ],
+      "high_priority": true,
       "faction": "storgarden",
       "worker": "maskinist",
       "cost": {
@@ -1030,13 +1039,13 @@
       "recipes": [
         {
           "in": {
-            "jarn": 6,
+            "jarn": 4,
             "brador": 2
           },
           "out": {
             "traktor": 1
           },
-          "seconds": 120
+          "seconds": 90
         }
       ]
     },

@@ -222,18 +222,18 @@ public sealed class Building
         if (Stage != BuildingStage.Done || IsTaken) return 0;
         if (Def.IsStorage) return Def.Storage - StoredTotal;
         if (!Uses(good)) return 0;
-        if (Def.Table > 0) return Def.Table - InputTotal;
+        if (Def.Table > 0) return IntMath.Min(Def.Table - InputTotal, Def.PerFood - _input[good]);
         if (Def.School is { } school) return SchoolSpace(school, good);
         return Def.StockLimit - _input[good];
     }
 
-    /// <summary>Hur många till som kan begäras, med det som redan är på väg. Bordet delas av all mat.</summary>
+    /// <summary>Hur många till som kan begäras, med det som redan är på väg. Bordet delas av all mat, och varje sort har sin gräns.</summary>
     internal int RequestSpace(int good)
     {
         if (Def.Table == 0) return InputSpace(good) - Incoming[good];
         int incoming = 0;
         foreach (int c in Incoming) incoming += c;
-        return InputSpace(good) - incoming;
+        return IntMath.Min(Def.Table - InputTotal - incoming, InputSpace(good) - Incoming[good]);
     }
 
     public int InputTotal
@@ -372,6 +372,18 @@ public sealed class Building
             if (SelectedRecipe >= 0) break;
         }
         return -1;
+    }
+
+    /// <summary>Ligger det så mycket av varan i utlagret att nästa omgång inte får plats?</summary>
+    internal bool IsHeldUpBy(int good)
+    {
+        for (int r = 0; r < Def.Recipes.Length; r++)
+        {
+            if (SelectedRecipe >= 0 && r != SelectedRecipe) continue;
+            foreach (var a in Def.Recipes[r].Out)
+                if (a.Good == good && _output[good] + a.Count > IntMath.Max(StockLimit, a.Count)) return true;
+        }
+        return false;
     }
 
     /// <summary>Kan en omgång till av receptet få plats i utlagret?</summary>

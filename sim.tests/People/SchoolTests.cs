@@ -12,13 +12,15 @@ public class SchoolTests
     [Fact]
     public void MatchStartsWithTheStartCrew()
     {
-        // Beslut 2026-10-08: tre bärare, två hantlangare och sex arbetare för de första husen.
+        // Fem bärare, två hantlangare och sju arbetare för de första husen (O3; före det tre och sex).
         var farm = new Farm(start: new TilePoint(5, 5));
-        Assert.Equal(11, farm.State.People.Count(p => p.Owner == 0 && p.Role != PersonRole.Soldier));
+        Assert.Equal(14, farm.State.People.Count(p => p.Owner == 0 && p.Role != PersonRole.Soldier));
         // Och gubben, som bor i stugan och inte räknas i befolkningen.
         Assert.Single(farm.State.People, p => p.Owner == 0 && p.Role == PersonRole.Soldier);
-        Assert.Equal(11, farm.State.Population(0));
-        foreach (var job in new[] { "skogshuggare", "sagare", "vedhuggare", "stenrojare", "bonde", "vattenbarare" })
+        Assert.Equal(14, farm.State.Population(0));
+        // Alla från start har en säng, så att raden överst inte är röd från första sekunden.
+        Assert.Equal(14, farm.State.Beds(0));
+        foreach (var job in new[] { "skogshuggare", "sagare", "vedhuggare", "stenrojare", "bonde", "vattenbarare", "fiskare" })
             Assert.Equal(1, Count(farm, job));
     }
 
@@ -43,14 +45,15 @@ public class SchoolTests
     [Fact]
     public void NoTrainingWithoutBeds()
     {
-        // Stugan har 4 sovplatser, Lillstugan 1, och gården har redan 11 personer.
+        // Stugan har 14 sovplatser, Lillstugan 1, och gården har redan 14 personer: en får plats, inte två.
         var farm = new Farm(start: new TilePoint(5, 5));
         var school = farm.PlaceDone("lillstugan", 12, 5);
-        Assert.Equal(5, farm.State.Beds(0));
-        farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("barare"));
+        Assert.Equal(15, farm.State.Beds(0));
+        for (int i = 0; i < 2; i++) farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("barare"));
         farm.Run(1500);
         Assert.Equal(-1, school.Training);
-        Assert.Equal(11, farm.State.Population(0));
+        Assert.Equal(15, farm.State.Population(0));
+        Assert.Single(school.TrainingQueue);
     }
 
     [Fact]

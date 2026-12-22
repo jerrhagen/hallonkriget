@@ -45,8 +45,8 @@ public class DeterminismTests
     // Ändrad när humör, kafferepet, Lillstugan och lanthandeln kom in (fas 1), och när alla byggnaderna,
     // odlingsrutorna, terräng som tar slut och matens bonusar kom in (fas 2), och när logen, grupperna
     // och gubben, och gärdsgården, råttfällorna, segern och kafferasten kom in (fas 3), och när trädet
-    // krymptes till 41 varor och samlarna började gå ut till sina rutor (omtaget 2026-12-22).
-    private const ulong GoldenHash = 16043686017143180203UL;
+    // krymptes till 41 varor och samlarna började gå ut till sina rutor (omtaget 2026-12-22), och när balansen ställdes om (O3).
+    private const ulong GoldenHash = 13000705222446157914UL;
 
     [Fact]
     public void ReplayThroughByteFormatGivesSameHash()

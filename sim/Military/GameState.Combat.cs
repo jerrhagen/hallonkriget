@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
@@ -44,15 +46,16 @@ public sealed partial class GameState
             }
             if (FindPerson(p.Foe) is not { } foe || !IsTarget(p, foe)) continue;
             int d = Chebyshev(p.Tile, foe.Tile);
-            if (u.IsRanged)
+            if (u.IsRanged && p.Shots > 0)
             {
-                if (p.Shots <= 0 || d > u.Range) continue;
+                if (d > u.Range) continue;
                 Shoot(p, u, foe);
             }
             else
             {
-                if (d > u.Reach) continue;
-                Hurt(foe, Damage(p, u, foe, flank: true), p);
+                int attack = u.IsRanged ? u.Melee : u.Attack;
+                if (attack == 0 || d > u.Reach || !HasFooting(p)) continue;
+                Hurt(foe, Damage(p, attack, foe, flank: true), p);
             }
             p.StrikeTimer = Data.Combat.StrikeTicks;
             p.CombatTicks = CombatHold;
@@ -71,9 +74,9 @@ public sealed partial class GameState
     }
 
     /// <summary>Anfall minus försvar, minst 1. Medaljen och syltens bonus lägger till. Flank och rygg ger dubbelt.</summary>
-    private int Damage(Person attacker, UnitDef u, Person target, bool flank)
+    private int Damage(Person attacker, int strength, Person target, bool flank)
     {
-        int attack = u.Attack + (attacker.Medal ? 1 : 0) + (attacker.AttackBonusTicks > 0 ? Data.BonusPercent(FoodBonus.Attack) : 0);
+        int attack = strength + (attacker.Medal ? 1 : 0) + (attacker.AttackBonusTicks > 0 ? Data.BonusPercent(FoodBonus.Attack) : 0);
         int defence = target.Unit >= 0 ? Data.Units[target.Unit].Defence : 0;
         int damage = IntMath.Max(1, attack - defence);
         if (flank && target.Group >= 0)
@@ -87,6 +90,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// Ett skott: träffar en slumpad ruta inom en ruta från målet, och den första fienden som står där.
+    /// Katapultens vedlass sprider sig och träffar alla fiender inom Splash rutor från nedslaget.
     /// Salthagelbössan träffar målet en gång av tre, och då ger den träffade upp direkt.
     /// </summary>
     private void Shoot(Person p, UnitDef u, Person foe)
@@ -97,12 +101,12 @@ public sealed partial class GameState
             if (Rng.Next(u.HitOneIn) == 0) Hurt(foe, foe.Mood, p);
             return;
         }
-        var tile = new Map.TilePoint(foe.Tile.X + Rng.Range(-1, 1), foe.Tile.Y + Rng.Range(-1, 1));
+        var tile = new TilePoint(foe.Tile.X + Rng.Range(-1, 1), foe.Tile.Y + Rng.Range(-1, 1));
         foreach (var q in _people)
         {
-            if (q.Tile != tile || !IsTarget(p, q)) continue;
-            Hurt(q, Damage(p, u, q, flank: false), p);
-            return;
+            if (Chebyshev(q.Tile, tile) > u.Splash || !IsTarget(p, q)) continue;
+            Hurt(q, Damage(p, u.Attack, q, flank: false), p);
+            if (u.Splash == 0) return;
         }
     }
 
@@ -119,39 +123,29 @@ public sealed partial class GameState
         if (target.Mood <= 0) GiveUp(target);
     }
 
-    /// <summary>Gäss väser, traktorn bullrar och hunden skäller, en gång per sekund.</summary>
+    /// <summary>
+    /// Gäss väser, traktorn bullrar och hunden i kojan skäller, en gång per sekund. Den som hör flera
+    /// blir lika rädd som av den värsta av dem: tio gäss skrämmer fler, men inte var och en mer.
+    /// </summary>
     private void Scare()
     {
+        var sources = new List<(byte Owner, TilePoint Tile, ScareDef Scare)>();
         foreach (var p in _people)
-        {
-            if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering) continue;
-            if (Data.Units[p.Unit].Scare is not { } scare) continue;
-            foreach (var q in _people)
-            {
-                if (!IsTarget(p, q) || Chebyshev(p.Tile, q.Tile) > scare.Radius) continue;
-                bool timid = IsTimid(q);
-                if (scare.TimidOnly && !timid) continue;
-                Hurt(q, timid ? scare.PerSecond * 2 : scare.PerSecond, null);
-            }
-        }
-        ScareFromDogs();
-    }
-
-    /// <summary>Hunden i kojan skäller på höns och pysslingar.</summary>
-    private void ScareFromDogs()
-    {
+            if (p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && Data.Units[p.Unit].Scare is { } s) sources.Add((p.Owner, p.Tile, s));
         foreach (var b in _buildings)
+            if (b.Def.FixedUnit >= 0 && b.Stage == BuildingStage.Done && b.AwayUntil == 0 && !b.IsTaken
+                && Data.Units[b.Def.FixedUnit].Scare is { } s) sources.Add((b.Owner, b.Origin, s));
+        if (sources.Count == 0) return;
+        foreach (var q in _people)
         {
-            if (b.Def.FixedUnit < 0 || b.Stage != BuildingStage.Done || b.AwayUntil > 0 || b.IsTaken) continue;
-            if (Data.Units[b.Def.FixedUnit].Scare is not { } scare) continue;
-            foreach (var q in _people)
-            {
-                if (q.Owner == b.Owner || q.Inside || q.Job is PersonJob.Resting or PersonJob.ToHome || q.Mood <= 0) continue;
-                if (Chebyshev(b.Origin, q.Tile) > scare.Radius) continue;
-                bool timid = IsTimid(q);
-                if (scare.TimidOnly && !timid) continue;
-                Hurt(q, timid ? scare.PerSecond * 2 : scare.PerSecond, null);
-            }
+            if (q.Inside || q.Mood <= 0 || q.Job is PersonJob.Resting or PersonJob.ToHome) continue;
+            bool timid = IsTimid(q);
+            int worst = 0;
+            foreach (var (owner, tile, scare) in sources)
+                if (owner != q.Owner && scare.PerSecond > worst && (timid || !scare.TimidOnly) && Chebyshev(tile, q.Tile) <= scare.Radius)
+                    worst = scare.PerSecond;
+            // Hönsen tappar dubbelt. Pysslingarna hör det andra inte bryr sig om (hunden, traktorn), men tappar inte mer än andra.
+            if (worst > 0) Hurt(q, q.Unit >= 0 && timid ? worst * 2 : worst, null);
         }
     }
 

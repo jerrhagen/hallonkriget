@@ -77,9 +77,11 @@ public sealed partial class GameState
                 for (int k = 0; k < 3; k++) state.SpawnPerson((byte)i, PersonRole.Carrier, home.Entrance);
                 for (int k = 0; k < 2; k++) state.SpawnPerson((byte)i, PersonRole.Laborer, home.Entrance);
             }
+            // De som finns från start är olika hungriga, så att inte alla går till kafferepet samtidigt.
+            int seated = 0;
             foreach (var group in startPeople)
                 for (int k = 0; k < group.Count; k++)
-                    state.SpawnProfession((byte)i, state.Data.Professions[group.Profession], home.Entrance);
+                    state.SpawnProfession((byte)i, state.Data.Professions[group.Profession], home.Entrance).Mood -= state.Data.Mood.StartSpread * seated++;
             if (side?.Hero ?? true) state.SpawnHero((byte)i, home);
         }
         if (state.Mission is not null) state.SetUpMission();
@@ -296,10 +298,15 @@ public sealed partial class GameState
         if (CanPlace(player, def, origin)) AddBuilding(player, def, origin);
     }
 
+    /// <summary>För tester: ställer ut en byggnad utan att fråga om platsen.</summary>
+    internal Building PlaceForTest(byte player, BuildingDef def, TilePoint origin) => AddBuilding(player, def, origin);
+
     private Building AddBuilding(byte player, BuildingDef def, TilePoint origin)
     {
         var building = new Building(_buildings.Count, def, player, _players[player].Faction, origin, Data.Goods.Count);
         _buildings.Add(building);
+        if (!def.IsWall) Doors[Map.Index(building.Entrance)] = true;
+        if (def.IsWall || def.FixedUnit >= 0) _targets.Add(building);
         for (int y = origin.Y; y < origin.Y + def.Height; y++)
         for (int x = origin.X; x < origin.X + def.Width; x++)
         {
