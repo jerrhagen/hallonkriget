@@ -80,6 +80,14 @@ public partial class TopBar : PanelContainer
         foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
         _people.Set(people.ToString());
-        _beds.Set(beds.ToString(), people >= beds ? Style.Red : Style.Ink);
+        // Rött först när det hindrar något: fler än sängarna, eller fullt medan någon väntar i Lillstugans kö.
+        _beds.Set(beds.ToString(), people > beds || people == beds && SomeoneWaitsForABed() ? Style.Red : Style.Ink);
+    }
+
+    private bool SomeoneWaitsForABed()
+    {
+        foreach (var b in _hud.State.Buildings)
+            if (b.Owner == _hud.Me && b.Def.School is not null && b.TrainingQueue.Count > 0) return true;
+        return false;
     }
 }

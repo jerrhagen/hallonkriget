@@ -213,6 +213,32 @@ public sealed class Advisor
         return new Remark(s.TickCount, text, kind);
     }
 
+    /// <summary>Så många hus med fullt utlager, medan ingen bärare är ledig, innan rådgivaren säger att bärarna inte hinner.</summary>
+    public const int BusyWhenFull = 3;
+
+    /// <summary>
+    /// Hus där något ligger och väntar på att bli hämtat tills utlagret är fullt eller nästan fullt. Att alla bärare har
+    /// något att göra är som det ska vara; först när varorna blir liggande behövs det fler.
+    /// </summary>
+    private int FullOutputs(GameState s)
+    {
+        int full = 0;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.IsStorage || b.IsTaken) continue;
+            foreach (var r in b.Def.Recipes)
+            {
+                bool waiting = false;
+                foreach (var a in r.Out)
+                    if (b.OutputCount(a.Good) >= Building.StockLimit - 1) waiting = true;
+                if (!waiting) continue;
+                full++;
+                break;
+            }
+        }
+        return full;
+    }
+
     private void Check(GameState s, (bool On, int Count, int Subject, int Extra)[] found)
     {
         var data = s.Data;
@@ -278,7 +304,7 @@ public sealed class Advisor
 
         // Bärarna.
         if (carriers == 0) found[(int)WarningKind.NoCarriers] = (true, 0, -1, -1);
-        else if (idleCarriers == 0) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
+        else if (idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
 
         // Förråden och sängarna.
         foreach (var b in s.Buildings)

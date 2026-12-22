@@ -158,4 +158,22 @@ public class AdvisorTests
         var said = Run(farm, advisor, Advisor.Grace + 100);
         Assert.Contains(said, r => r.Warning == WarningKind.NoTable);
     }
+
+    [Fact]
+    public void BusyCarriersAreOnlyAProblemWhenGoodsPileUp()
+    {
+        // Att alla bärare har något att göra är som det ska. Varningen kommer först när varor blir liggande.
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0);
+        farm.Place("sagboden", 12, 5);
+        farm.Place("vedboden", 16, 5);
+        var said = Run(farm, advisor, Advisor.Grace + 300);
+        Assert.DoesNotContain(said, r => r.Warning == WarningKind.CarriersBusy);
+
+        var heaps = new[] { farm.Place("skogshuggarkojan", 9, 12), farm.Place("skogshuggarkojan", 12, 12), farm.Place("skogshuggarkojan", 15, 12) };
+        foreach (var b in heaps)
+            b.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("timmer"), 40) });
+        said = Run(farm, advisor, Advisor.Grace + 600);
+        Assert.Contains(said, r => r.Warning == WarningKind.CarriersBusy);
+    }
 }
