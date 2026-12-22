@@ -156,6 +156,8 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Porträttet i sin ram. Ett kryss i hörnet när pratet är avslaget.</summary>
     private sealed partial class Portrait : BaseButton
     {
+        // Hålls kvar: en ram som bara finns medan den ritas städas bort, och då blir rutan vit.
+        private readonly StyleBox _frame = Style.Nine("ram_radgivare");
         private string _picture = "sixten@2x";
         private bool _chatter = true;
 
@@ -167,7 +169,7 @@ public partial class AdvisorCorner : CanvasLayer
 
         public override void _Draw()
         {
-            DrawStyleBox(Style.Nine("ram_radgivare"), new Rect2(Vector2.Zero, Size));
+            DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
             Icons.Draw(this, Icons.Symbol(_picture), new Rect2(Vector2.One * 14, Size - Vector2.One * 28));
             if (!_chatter) Icons.Draw(this, Icons.Symbol("stang"), new Rect2(Size.X - 38, 14, 24, 24));
         }

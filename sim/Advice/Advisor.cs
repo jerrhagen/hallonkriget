@@ -96,6 +96,9 @@ public sealed class Advisor
     /// <summary>Humöret där en person räknas som nära att ge upp.</summary>
     public const int StarvingMood = 10;
 
+    /// <summary>Så länge efter en strid är ett lågt humör inte hungern.</summary>
+    public const int FightMemory = 60 * GameState.TicksPerSecond;
+
     private readonly AdvisorLines _lines;
     private readonly byte _player;
     private readonly int[] _since = new int[WarningCount];   // ticket läget började, eller -1
@@ -106,6 +109,7 @@ public sealed class Advisor
     private int _chatterIndex;
     private int _lastBubble;
     private int _gaveUpSeen;
+    private int _lastFight = -1;
     private bool _firstCheck = true;
     private int _lastCheck = -CheckInterval;
 
@@ -297,9 +301,13 @@ public sealed class Advisor
         if (hungry > 0 && anyTable && !anyFood) found[(int)WarningKind.EmptyTable] = (true, hungry, -1, -1);
         if (starving > 0) found[(int)WarningKind.Starving] = (true, starving, -1, -1);
 
+        // Den som har slagits har lågt humör en stund utan att vara hungrig.
+        if (IsAttacked(s)) _lastFight = s.TickCount;
+        if (HasJustFought(s)) found[(int)WarningKind.Starving] = default;
+
         // Någon gav upp sedan sist. Räknas som ett nytt läge varje gång. När fienden är på gården är det inte hungern.
         // Det som hände innan rådgivaren kom, i ett laddat spel, är redan sagt.
-        if (IsAttacked(s) || (_firstCheck && s.TickCount > CheckInterval)) _gaveUpSeen = player.GaveUp;
+        if (HasJustFought(s) || (_firstCheck && s.TickCount > CheckInterval)) _gaveUpSeen = player.GaveUp;
         _firstCheck = false;
         if (player.GaveUp > _gaveUpSeen)
         {
@@ -356,6 +364,8 @@ public sealed class Advisor
             if (d.Buildable && wanted(d) && d.AllowedFor(s.Players[_player].Faction) && s.IsUnlocked(_player, d)) return true;
         return false;
     }
+
+    private bool HasJustFought(GameState s) => _lastFight >= 0 && s.TickCount - _lastFight < FightMemory;
 
     /// <summary>Slåss någon fiende just nu, var som helst?</summary>
     private bool IsAttacked(GameState s)

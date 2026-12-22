@@ -97,7 +97,7 @@ public partial class IconButton : Button
         AddChild(top);
         top.Draw += () =>
         {
-            if (_circled) DrawCircle(top);
+            if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             if (_mark == "") return;
             var font = GetThemeDefaultFont();
             const int size = 13;
@@ -107,20 +107,6 @@ public partial class IconButton : Button
             top.DrawString(font, at, _mark, HorizontalAlignment.Left, -1, size, _markColor);
         };
         Draw += top.QueueRedraw;
-    }
-
-    /// <summary>Ett varv och lite till, inte riktigt runt, som när man ringar in något i en katalog.</summary>
-    private void DrawCircle(Control on)
-    {
-        const int steps = 44;
-        var points = new Vector2[steps + 1];
-        for (int i = 0; i <= steps; i++)
-        {
-            float turn = i / (float)steps, angle = -2.2f + turn * Mathf.Tau * 1.09f;
-            var radius = (Size / 2 - Vector2.One * 1.5f) * (1.03f - 0.09f * turn + 0.015f * Mathf.Sin(angle * 3));
-            points[i] = Size / 2 + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-        }
-        on.DrawPolyline(points, new Color(Style.Pencil, 0.9f), 2.6f, true);
     }
 }
 

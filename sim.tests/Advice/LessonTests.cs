@@ -67,6 +67,18 @@ public class LessonTests
     }
 
     [Fact]
+    public void RecruitsAreCountedFromTheQueueToTheUnit()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Folk.", Recruits: 2);
+        Assert.False(advice.Once);
+        farm.State.SpawnPerson(0, Hallonkriget.Sim.People.PersonRole.Recruit, farm.Home.Entrance);
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        farm.State.Players[0].Equipped[TestData.Game.Unit("rafsbrigaden").Index]++;
+        Assert.True(advice.IsFollowed(farm.State, 0));
+    }
+
+    [Fact]
     public void AnIgnoredAdviceLetsTheNextOneThrough()
     {
         var never = new[] { new MissionCondition(ConditionKind.Traps, -1, 1) };

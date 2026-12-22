@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
@@ -19,6 +20,7 @@ public sealed partial class MapOverlay : Node2D
     private static readonly Color Bad = new(0.62f, 0.18f, 0.12f);
 
     private readonly Hud _hud;
+    private readonly Dictionary<string, Texture2D?> _houses = new();
 
     public MapOverlay(Hud hud)
     {
@@ -38,6 +40,7 @@ public sealed partial class MapOverlay : Node2D
     public override void _Draw()
     {
         DrawWaiting();
+        foreach (var b in _hud.AdvisedHouses()) Circle(b);
         DrawBox();
         DrawOrders();
         var hover = _hud.Tools.Hover;
@@ -148,6 +151,13 @@ public sealed partial class MapOverlay : Node2D
         Frame(_hud.State.Buildings[target.Building]);
     }
 
+    /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
+    private void Circle(Building b)
+    {
+        var middle = new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f - 0.15f) * T;
+        DrawPolyline(Style.PencilRing(middle, new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
+    }
+
     /// <summary>En röd ram runt huset: det som ska anfallas eller rivas.</summary>
     private void Frame(Building b) =>
         DrawRect(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(-4), Bad, false, 7);
@@ -240,8 +250,8 @@ public sealed partial class MapOverlay : Node2D
             return;
         }
         string art = Icons.House(def, _hud.Faction) ?? $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png";
-        if (!ResourceLoader.Exists(art)) return;
-        var texture = GD.Load<Texture2D>(art);
+        if (!_houses.TryGetValue(art, out var texture)) _houses[art] = texture = ResourceLoader.Exists(art) ? GD.Load<Texture2D>(art) : null;
+        if (texture is null) return;
         float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
         DrawTextureRect(texture, new Rect2(origin.X * T, (origin.Y + def.Height) * T - height, width, height), false, tone);
     }

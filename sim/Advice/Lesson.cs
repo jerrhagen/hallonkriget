@@ -3,20 +3,35 @@ using System.Collections.Generic;
 using System.Text.Json;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim.Advice;
 
 /// <summary>
 /// Ett råd i ett uppdrag, från "uppdrag" i data/radgivare.json. Rådgivaren går igenom listan uppifrån och ger det
 /// första rådet som är aktuellt: After gäller och Until gäller inte än. Ett råd utan Until sägs en gång.
-/// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd.
+/// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd. Recruits är så många
+/// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
-    public bool Once => Until.Length == 0 && PathTo < 0;
+    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0;
 
-    public bool IsFollowed(GameState s, byte player) => !Once && s.MeetsAll(player, Until) && (PathTo < 0 || Roads.Reaches(s, player, PathTo));
+    public bool IsFollowed(GameState s, byte player) => !Once && s.MeetsAll(player, Until) && (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits;
+
+    private static int CalledUp(GameState s, byte player)
+    {
+        int n = 0;
+        for (int u = 0; u < s.Data.Units.Count; u++) n += s.Players[player].Equipped[u] * s.Data.Units[u].Recruits;
+        foreach (var p in s.People) if (p.Owner == player && p.Role == PersonRole.Recruit) n++;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != player) continue;
+            foreach (var q in b.TrainingQueue) if (q.Role == PersonRole.Recruit) n++;
+        }
+        return n;
+    }
 
     /// <summary>Råden för uppdraget, eller inga om filen inte har några.</summary>
     public static Lesson[] Parse(string json, string mission, GameData data)
@@ -29,7 +44,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             MissionCondition[] Conditions(string name) =>
                 e.TryGetProperty(name, out var c) ? MissionReader.ParseConditions(data, c) : Array.Empty<MissionCondition>();
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, e.TryGetProperty("rekryter", out var men) ? men.GetInt32() : 0));
         }
         return lessons.ToArray();
     }

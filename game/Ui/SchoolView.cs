@@ -131,6 +131,7 @@ public partial class SchoolView : VBoxContainer
             int vacant = Vacant(profession);
             if (vacant > 0) c.Line(vacant == 1 ? "Ett hus står utan." : $"{vacant} hus står utan.", Style.Red);
             c.Line(Task(profession));
+            if (Schools().Count > 0 && WithRoom(_hud, Schools()) is null) c.Line("Kön är full. Den blir kortare när någon är utlärd.", Style.Red);
             if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
         });
         return b;

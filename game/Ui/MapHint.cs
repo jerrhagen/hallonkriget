@@ -2,11 +2,18 @@ using Godot;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>En kort rad vid musen medan ett hus ska placeras: varför det inte går att ställa där, eller vad som saknas.</summary>
+/// <summary>
+/// Raden vid musen på kartan. Medan ett hus ska placeras säger den varför det inte går att ställa där, eller vad som
+/// saknas. Annars säger den vad huset under musen heter och hur det är med det, när musen har stått still en stund.
+/// </summary>
 public partial class MapHint : PanelContainer
 {
+    private const double Rest = 0.35;
+
     private readonly Hud _hud;
-    private readonly Label _text = Style.Text("", 13, Style.Red);
+    private readonly Label _name = Style.Text("", 15), _text = Style.Text("", 13);
+    private Vector2 _at;
+    private double _still;
 
     public MapHint(Hud hud)
     {
@@ -18,19 +25,41 @@ public partial class MapHint : PanelContainer
     public override void _Ready()
     {
         AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
-        AddChild(_text);
+        var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        rows.AddThemeConstantOverride("separation", 0);
+        AddChild(rows.With(_name, _text));
     }
 
     public override void _Process(double delta)
     {
-        string hint = _hud.Blocked ? "" : _hud.Tools.PlacingHint();
-        Visible = hint != "";
-        if (!Visible) return;
-        _text.Text = hint;
+        // Raden hör till kartan: ligger panelen, menyn eller Sixten under musen säger den inget.
+        bool onMap = !_hud.Blocked && GetViewport().GuiGetHoveredControl() is null;
+        _still = onMap && _hud.Tools.Mouse == _at ? _still + delta : 0;
+        _at = _hud.Tools.Mouse;
+        if (!onMap || !Fill())
+        {
+            Visible = false;
+            return;
+        }
+        Visible = true;
         Size = GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
-        var at = GetViewport().GetCanvasTransform() * _hud.Tools.Mouse + new Vector2(18, 26);
-        // Musen är över panelen eller utanför: då finns inget hus att säga något om.
+        var at = GetViewport().GetCanvasTransform() * _at + new Vector2(18, 26);
         Position = at.Clamp(new Vector2(Hud.PanelWidth + 4, 4), (screen - Size - Vector2.One * 4).Max(new Vector2(Hud.PanelWidth + 4, 4)));
+    }
+
+    private bool Fill()
+    {
+        if (_hud.Tools.PlacingHint() is { Length: > 0 } hint) return Set("", hint, Style.Red);
+        // Rutan får inte hoppa fram över varje hus man far förbi.
+        return (Visible || _still > Rest) && _hud.Hovered() is { } house && Set(house.Name, house.Status, house.Color);
+    }
+
+    private bool Set(string name, string text, Color color)
+    {
+        (_name.Visible, _text.Visible) = (name != "", text != "");
+        (_name.Text, _text.Text) = (name, text);
+        _text.AddThemeColorOverride("font_color", color);
+        return true;
     }
 }

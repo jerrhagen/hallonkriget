@@ -12,8 +12,8 @@
         "Kafferepet är dukat med ingenting. Folk går dit och tittar."
       ],
       "svalt": [
-        "{antal} av vårt folk är så hungriga att de snart lägger sig.",
-        "{antal} går omkring och ser ut som om de tänkte på pannkakor. Det gör de."
+        "Vi har folk som är så hungriga att de snart lägger sig. Jag räknar till {antal}.",
+        "Jag räknar till {antal} som ser ut att tänka på pannkakor. Det är inte ett gott tecken."
       ],
       "gav_upp": [
         "{antal} gav upp och gick hem för att lägga sig. Det var hungern.",
@@ -73,8 +73,8 @@
         "Kafferepet saknar förplägnad. Fullständigt saknar."
       ],
       "svalt": [
-        "{antal} man är snart utsvultna. Åtgärd krävs.",
-        "{antal} av folket orkar inte länge till utan mat."
+        "Snart utsvultna: {antal} man. Åtgärd krävs.",
+        "Folket orkar inte länge till utan mat. Antal: {antal}."
       ],
       "gav_upp": [
         "{antal} har lämnat sina poster och gått hem för att vila. Hungern.",
@@ -121,7 +121,7 @@
     ]
   },
   "uppdrag": {
-    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd. Villkoren är de som står i sim/Campaign/README.md.",
+    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd, och rekryter så många som ska ha kallats in sammanlagt. Villkoren är de som står i sim/Campaign/README.md.",
     "midsommar": [
       { "tills": { "placed": "skogshuggarkojan" }, "text": "Det börjar med ved. Välj Skogshuggarkojan till vänster, under Bygg, och ställ den intill skogen. Bärarna sköter resten." },
       { "efter": { "placed": "skogshuggarkojan" }, "stig_till": "skogshuggarkojan", "text": "Dra en stig från kojans dörr till stigen vid stugan. Stigen är den första knappen under Bygg. På en stig går alla dubbelt så fort." },
@@ -163,10 +163,11 @@
     ],
     "gassen": [
       { "tills": { "placed": "logen" }, "text": "Bygg Logen. Utan den har vi inga soldater, bara folk som är arga." },
+      { "rekryter": 10, "text": "Utbilda rekryter i Lillstugan, tio stycken, medan Logen byggs. De kostar kaffe men inga verktyg. Gäss skräms i grupp, och då ska vi också vara en grupp." },
       { "tills": { "made": { "rafsa": 1 } }, "text": "Klicka på Snickarboden och välj räfsor. En man med en räfsa går inte att resonera med. En gås inser det förr eller senare." },
-      { "tills": { "profession": { "rekryt": 4 } }, "text": "Utbilda rekryter i Lillstugan. De kostar kaffe men inga verktyg. Många. Gäss skräms i grupp, och då ska vi också vara en grupp." },
-      { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 1 } }, "text": "Klicka på Logen och beställ Räfsbrigaden. Rekryten väntar där inne och hör allt vi säger." },
-      { "efter": { "equipped": { "rafsbrigaden": 2 } }, "tills": { "minute": 7 }, "text": "Ställ räfsorna vid hönshuset. Välj dem med vänster musknapp och peka ut platsen med höger." },
+      { "efter": { "equipped": { "rafsbrigaden": 6 } }, "tills": { "minute": 7 }, "text": "Ställ räfsorna vid hönshuset, alla på samma ställe. Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger." },
+      { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 10 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. De väntar där inne och hör allt vi säger." },
+      { "efter": { "minute": 7 }, "rekryter": 18, "text": "De kommer tillbaka, och de blir fler. Vi behöver nästan dubbelt så många räfsor. Lanthandeln byter ved mot kaffe till rekryterna." },
       { "efter": { "minute": 11 }, "text": "Gäss är farliga på nära håll. Låt alla gå fram på en gång, inte en i taget." }
     ],
     "kalla_natter": [
@@ -207,7 +208,7 @@
     ],
     "mobilisering": [
       { "tills": { "placed": "uppfinnarverkstan" }, "text": "Uppfinnarverkstan bygger vedkatapulten. Den slår sönder vedtravar och gärdsgårdar från åtta rutors håll. Ritningen är ett kuvert." },
-      { "tills": { "profession": { "rekryt": 4 } }, "text": "Folk. Mat till folket. Räfsor till folket. I den ordningen, och hela tiden." },
+      { "rekryter": 12, "text": "Folk. Mat till folket. Räfsor till folket. I den ordningen, och hela tiden." },
       { "tills": { "equipped": { "hogaffelgardet": 6 } }, "text": "Holgers dörr är vaktad. Vi behöver fler än han har, och de ska ha ätit." },
       { "efter": { "equipped": { "rafsbrigaden": 10 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Ta med en kaffedräng. Klockan tio dricks det kaffe, även om vi är mitt i något." },
       { "efter": { "equipped": { "rafsbrigaden": 20 } }, "tills": { "goal": 1 }, "text": "Boden står mitt på Storgården. Högerklicka på den med alla grupper valda. Gå inte dit en i taget." },

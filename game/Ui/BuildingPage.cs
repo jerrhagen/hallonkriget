@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.People;
@@ -210,7 +211,8 @@ public partial class BuildingPage : Page
 
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
-    private (string Text, Color Color) Status(Building b)
+    /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
+    public (string Text, Color Color) Status(Building b)
     {
         if (b.Owner != Hud.Me) return ("Grannens", Style.Faded);
         if (b.IsTaken) return ("Taget av grannen", Style.Red);
@@ -498,7 +500,11 @@ public partial class BuildingPage : Page
             int index = Array.IndexOf(b.Def.Recipes, recipe);
             var button = new IconButton(Icons.Good(Data, recipe.Out[0].Good), 48, Style.BigButton) { IconSize = 36 };
             button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
-            Live(() => button.SetChosen(Hud.Waiting.Recipe(b) == index));
+            Live(() =>
+            {
+                button.SetChosen(Hud.Waiting.Recipe(b) == index);
+                button.Circled = Hud.Waiting.Recipe(b) != index && Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
+            });
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
                 .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att turas om mellan alla." : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
             row.AddChild(button);
@@ -556,9 +562,14 @@ public partial class BuildingPage : Page
         {
             var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 36), 44);
             button.OnPress(() => Hud.Submit(CommandType.Equip, b.Id, unit.Index, 1));
-            Live(() => button.Disabled = !Hud.Waiting.CanEquip(b, unit));
+            Live(() =>
+            {
+                button.Disabled = !Hud.Waiting.CanEquip(b, unit);
+                button.Circled = !button.Disabled && Hud.IsAdvised(ConditionKind.Equipped, unit.Index);
+            });
             Hud.Card.Explain(button, c => c.Title(unit.Name)
-                .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : ""));
+                .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
+                .Line(Missing(b, unit), Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
             bool narrow = unit.Gear.Length + unit.Recruits >= 5;
             var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
@@ -577,6 +588,15 @@ public partial class BuildingPage : Page
             list.AddChild(row);
         }
         AddChild(list);
+    }
+
+    /// <summary>Vad logen väntar på innan enheten kan beställas, eller en tom rad.</summary>
+    private string Missing(Building b, UnitDef unit)
+    {
+        var lacks = unit.Gear.Where(g => Hud.Waiting.Gear(b, g.Good) < g.Count * unit.Squad).Select(g => Named(g.Good)).ToList();
+        if (Hud.Waiting.Recruits(b) < unit.Recruits) lacks.Insert(0, unit.Recruits > 1 ? "rekryter" : "en rekryt");
+        if (lacks.Count == 0) return "";
+        return "Väntar på " + (lacks.Count == 1 ? lacks[0] : string.Join(", ", lacks.SkipLast(1)) + " och " + lacks[^1]) + ".";
     }
 
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)

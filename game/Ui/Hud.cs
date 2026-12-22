@@ -304,6 +304,8 @@ public partial class Hud : CanvasLayer
         SelectedBuilding = -1;
         World.SetSelected(-1);
         if (tab != Tab.Army) DropGroup();
+        // Byggflikens verktyg hör till den: den som har gått vidare ska inte råka ställa ut ett hus.
+        if (tab != Tab.Build && Tools.Current is MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Demolish) Tools.Use(MapTools.Tool.None);
         ShowPages();
     }
 
@@ -384,7 +386,35 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Handlar rådet som väntar om det här huset eller yrket, och är det inte gjort än?</summary>
     public bool IsAdvised(ConditionKind kind, int index) =>
-        Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c));
+        Advice?.Invoke() is { } advice && (kind == ConditionKind.Profession && advice.Recruits > 0 && Data.Professions[index].Role == Hallonkriget.Sim.People.PersonRole.Recruit || advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c)));
+
+    /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
+    public IEnumerable<Building> AdvisedHouses()
+    {
+        if (Advice?.Invoke() is not { } advice) yield break;
+        foreach (var c in advice.Until.Where(c => !State.Meets(Me, c)))
+        foreach (var b in MyBuildings)
+        {
+            if (b.Id == SelectedBuilding || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            bool Chosen() => Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index);
+            bool here = c.Kind switch
+            {
+                ConditionKind.Made => !b.Def.IsTrade && b.Def.Recipes.Count(r => r.Out.Any(a => IsUseful(a.Good))) > 1 && b.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index)) && !Chosen(),
+                ConditionKind.Trades => b.Def.IsTrade && !Chosen(),
+                ConditionKind.Equipped => b.Def.Barracks && Waiting.CanEquip(b, Data.Units[c.Index]),
+                _ => false,
+            };
+            if (here) yield return b;
+        }
+    }
+
+    /// <summary>Namnet på huset under musen och hur det är med det, för raden vid musen.</summary>
+    public (string Name, string Status, Color Color)? Hovered()
+    {
+        if (Tools.Current != MapTools.Tool.None || Tools.Box is not null || Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
+        var (status, color) = _buildingPage.Status(b);
+        return (b.Def.Name, status, color);
+    }
 
     /// <summary>Är det redan gjort men inte kört, i paus?</summary>
     private bool IsGiven(MissionCondition c) => c.Kind switch
@@ -404,6 +434,7 @@ public partial class Hud : CanvasLayer
         if (Advice?.Invoke() is { } advice)
         {
             if (advice.PathTo >= 0) wanted = Tab.Build;
+            else if (advice.Recruits > 0) wanted = Tab.People;
             foreach (var c in advice.Until)
                 if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
                     wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, _ => null };
@@ -455,6 +486,14 @@ public partial class Hud : CanvasLayer
             sum += p.Mood * 100 / Math.Max(1, State.MaxMood(p));
         }
         return n == 0 ? 0 : Math.Min(100, sum / n);
+    }
+
+    /// <summary>Syns platsen på skärmen, bredvid panelen?</summary>
+    public bool Sees(Vector2 world)
+    {
+        var at = GetViewport().GetCanvasTransform() * world;
+        var screen = GetViewport().GetVisibleRect().Size;
+        return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>

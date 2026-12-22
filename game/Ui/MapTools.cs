@@ -378,6 +378,9 @@ public sealed class MapTools
         return null;
     }
 
+    /// <summary>Huset under musen, eller null.</summary>
+    public Building? HoveredHouse => BuildingAt(Hover);
+
     private Building? BuildingAt(TilePoint tile)
     {
         if (!State.Map.Inside(tile)) return null;
