@@ -223,7 +223,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 - [x] G1 Byggkit och stilguide i `art/`, fyra provbyggnader med byggfaser
 - [x] G2 Terrängen: alla terrängtyper, träd i steg, åker i steg, stigar
-- [ ] G3 Alla byggnader med tre byggfaser
+- [x] G3 Alla byggnader med tre byggfaser
 - [x] G4 Personer, djur och enheter som klippdockor
 - [x] G5 Varuikoner och gränssnittets material
 
