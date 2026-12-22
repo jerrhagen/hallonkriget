@@ -105,12 +105,53 @@ def slev(c: Duk):
     c.form(oval(1.6, -31.5, 4.4, 5.4), "hallon", 0.8, skugga=0)
 
 
+def _flote(c: Duk, x, y, rot=0.0):
+    c.form(oval(x, y, 3.2, 4.8, rot), "#f4efe2", 1.1, skugga=0.1)
+    c.form(oval(x + 1.6 * math.sin(rot), y - 1.6 * math.cos(rot), 2.9, 2.8, rot), "#b8402f", 0.8, skugga=0)
+
+
 def metspo(c: Duk):
+    """Över axeln: linan är virad om spöet och flötet hänger."""
     c.skaft((0, 16), (3, -88), 2.4, "#c9a65c")
-    c.strek([(3, -88), (18, -72), (22, -44)], 0.8)
-    c.form([(22, -46), (27, -39), (25, -28), (22, -24), (19, -29), (17.5, -39)], "vatten", 1.3)
-    c.form([(22, -25), (28, -16), (16, -16)], "vatten_mork", 1.1, skugga=0)
-    c.dot(23.6, -41, 0.9)
+    c.strek([(3, -88), (6, -66), (1, -48)], 0.8)
+    for y in (-48, -45, -42):
+        c.strek([(-1.5, y), (3.5, y - 1.5)], 1.0)
+    _flote(c, 7.5, -60)
+
+
+def _ute(langd: float, fisk: bool = False):
+    """Spöet hålls snett ut och linan hänger rakt ner, langd pixlar från toppen. vinkel är spöets lutning i rörelsen."""
+    vinkel = math.radians(NAPPVINKEL if fisk else FISKEVINKEL)
+
+    def rita(c: Duk):
+        c.band([(0, 16), (0, -30), (1, -62), (5, -90)] if fisk else [(0, 16), (0, -40), (2, -90)], 2.4, "#c9a65c", 1.0)
+        x0, y0 = (5, -90) if fisk else (2, -90)
+        ner = (math.sin(vinkel), math.cos(vinkel))      # rakt ner i världen, i spöets egna mått
+        ut = (math.cos(vinkel), -math.sin(vinkel))
+
+        def p(n, u, *q):
+            return (x0 + ner[0] * n + ut[0] * u, y0 + ner[1] * n + ut[1] * u, *q)
+        if not fisk:
+            c.strek([p(0, 0), p(langd * 0.5, 2), p(langd, 9)], 0.8)
+            _flote(c, *p(langd, 9), rot=-vinkel)
+            return
+        c.strek([p(0, 0), p(langd, 0)], 0.8)
+        n = langd
+        c.form([p(n, 0), p(n + 8, 6), p(n + 20, 5), p(n + 27, 1), p(n + 19, -5), p(n + 7, -5)], "#8fa36a", 1.3)
+        c.form([p(n + 25, 0), p(n + 36, 7), p(n + 36, -7)], "#b8532f", 1.1, skugga=0)
+        for k in (10, 14, 18):
+            c.strek([p(n + k, 5), p(n + k + 1, -1)], 1.0, "#46542a")
+        c.dot(*p(n + 5, 1), 1.0)
+    return rita
+
+
+FISKEVINKEL, NAPPVINKEL = 62, 24
+
+
+def spett(c: Duk):
+    """Järnspettet som stenröjaren bryter med."""
+    c.skaft((0, 34), (0, -54), 3.8, JARN)
+    c.form([(-2.6, -50, 1), (2.6, -50, 1), (1.4, -62, 1), (-1.4, -62, 1)], JARN_MORK, 1.2)
 
 
 def herdestav(c: Duk):
@@ -494,4 +535,6 @@ VERKTYG = {f.__name__: f for f in (
     yxa, klyvyxa, slagga, hammare, hacka, jordhacka, spade, rafsa, hogaffel, lie, bagsag, brodspade, slev, metspo, herdestav,
     vidja, rostpanna, magnet, bylte, vedtra, skiftnyckel, tralans, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
     slangbella_spand, bossa, kopp, agg, hink_skulor, mjolkkanna, korg_hona, korg_kaffe, skoppa, vag, skinn, oljekanna, baerhink,
-    kastrullock, sack, vimpel, vimpelstang, medalj)}
+    kastrullock, sack, vimpel, vimpelstang, medalj, spett)}
+# Linan ska nå ner till vattnet, och en dräng håller spöet högre upp än en pyssling.
+VERKTYG |= {"metspo_ute": _ute(74), "metspo_ute_lang": _ute(101), "metspo_fisk": _ute(26, fisk=True)}

@@ -56,6 +56,9 @@ public sealed class MarkField
     /// <summary>Stigarna, PathNet.Fine bildpunkter per ruta.</summary>
     public Texture2D Paths => _paths;
 
+    /// <summary>Är rutan upptrampad stig?</summary>
+    public bool IsPath(int x, int y) => _net.Main[y * _w + x];
+
     private Image PathImage() => Image.CreateFromData(_w * PathNet.Fine, _h * PathNet.Fine, false, Image.Format.R8, _net.Field);
 
     private Image ToImage(int i) => Image.CreateFromData(_w, _h, false, Image.Format.Rgba8, _data[i]);

@@ -133,6 +133,8 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        awning(c, house.front(), 6, 160, 82, out=19, drop=11, color="mossa_rod" if c.torpet else "emalj_bla")
+        props.crate(c, 91, y + 20, contents="halmgult", s=0.98)
         return c
     s = house.front()
     with c.own_rng("skyltfonster"):

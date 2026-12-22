@@ -73,8 +73,15 @@ public partial class GroundView : Node2D
         }
     }
 
+    /// <summary>I den här bildrutan har simuleringen räknat ett tick. Då får bitarna vänta, men inte hur länge som helst.</summary>
+    public bool Busy { get; set; }
+
+    private int _waited;
+
     public override void _Process(double delta)
     {
+        if (Busy && _waited++ < 3) return;
+        _waited = 0;
         if (_waiting.TryDequeue(out int chunk)) BuildChunk(chunk);
     }
 

@@ -30,12 +30,6 @@ public partial class PersonView : Node2D
     public static float ScaleOf(string figure) =>
         figure.StartsWith("hon") ? 0.56f : figure.StartsWith("gas") ? 0.50f : FigureScale;
 
-    /// <summary>
-    /// Så stor del av sträckan benen räknar med. I full takt mot marken skulle de små stegen flimra i tolv
-    /// bilder per sekund; fötterna glider lite i stället.
-    /// </summary>
-    private const float Stride = 1.35f;
-
     /// <summary>Bärarna har fyra utseenden per läger.</summary>
     private const int CarrierLooks = 4;
 
@@ -50,10 +44,12 @@ public partial class PersonView : Node2D
     private GroupFlag? _flag;
     private Vector2 _offset, _lastSim;
     private Vector2 _from, _to, _drawn, _jolt;
+    private float _pace;
     private int _carrying = -2, _carryingCount;
     private int _unit = -1, _hopUntil, _strikes, _loadedAt, _eatUntil;
     private bool _shuffling, _noCoffee, _caught, _sits;
     private Action? _onHit;
+    private FieldWork? _work;
     private string _figureKey = "";
 
     public PersonView(Person person, WorldView world, GameData data)
@@ -69,6 +65,7 @@ public partial class PersonView : Node2D
         _doll = new Klippdocka("t_barare");
         _doll.SetPhase(person.Id * 0.377f);
         _doll.Hit += () => _onHit?.Invoke();
+        _doll.Worked += () => { if (_doll.OnScreen && Visible) _work?.Hit(); };
         AddChild(_doll);
     }
 
@@ -140,6 +137,7 @@ public partial class PersonView : Node2D
     {
         // Den som klev i en råttfälla gjorde det mitt på rutan.
         if (_caught || _hopUntil > state.TickCount) return Vector2.Zero;
+        if (_work is not null) return _work.At - sim;
         if (Person.Role == PersonRole.Soldier && Person.Job == PersonJob.Soldiering)
         {
             if (_world.Order.InLine(Person.Id) is { } place) return place.At - sim;
@@ -183,6 +181,13 @@ public partial class PersonView : Node2D
         var sim = SimPosition();
         var before = _offset;
         bool stepping = Person.StepProgress < Person.StepTotal;
+        if (Person.Job != PersonJob.Gathering)
+        {
+            if (_work is not null) _world.LookAt(_work.Tile);
+            _work = null;
+        }
+        else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);
+        if (_work?.Tick(state.TickCount) is { } once) _doll.PlayOnce(once);
         var wanted = WantedOffset(state, sim);
         bool eating = _eatUntil > state.TickCount && !snap;
         if (snap) _offset = wanted;
@@ -216,7 +221,11 @@ public partial class PersonView : Node2D
         if (_world.Order.InLine(Person.Id) is { } place) _doll.Face(new Vector2(place.Face.X, 0));
         else if (walking) _doll.Face(move);
         else FaceStanding(state, group);
+        // Farten över några tick: en ryckig gång ska inte byta gångart hela tiden.
+        float pace = _from.DistanceTo(_to) * GameState.TicksPerSecond;
+        _pace = snap || _pace <= 0 ? pace : Mathf.Lerp(_pace, pace, 0.4f);
         ChooseMotion(state, group, walking);
+        _doll.KeepPace(_pace / _doll.Scale.X);
 
         if (!snap && Visible && Person.Unit >= 0) MakeNoise(state, stepping);
     }
@@ -435,7 +444,7 @@ public partial class PersonView : Node2D
     /// <summary>En soldat tittar på sin fiende, annars dit gruppen är vänd.</summary>
     private void FaceStanding(GameState state, Group? group)
     {
-        if (Person.Job == PersonJob.Gathering) FaceWater(state.Map);
+        if (_work is not null) _doll.Face(new Vector2(_work.Side, 0));
         if (IsHammering(Person)) _doll.Face(new Vector2(-_offset.X, 0));
         if (Person.Role != PersonRole.Soldier) return;
         if (Person.Foe >= 0 && _world.PersonById(Person.Foe) is { } foe)
@@ -458,18 +467,6 @@ public partial class PersonView : Node2D
         if (group is null) return;
         var (x, y) = Group.Directions[group.Facing];
         _doll.Face(new Vector2(x, y));
-    }
-
-    /// <summary>Fiskaren står på stranden och ska kasta ut i sjön, inte dit hen senast gick.</summary>
-    private void FaceWater(GameMap map)
-    {
-        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-        {
-            var p = new TilePoint(Person.Tile.X + dx, Person.Tile.Y + dy);
-            if (!map.Inside(p) || map.TerrainAt(p) != Terrain.Water) continue;
-            _doll.Face(new Vector2(dx, dy));
-            return;
-        }
     }
 
     private void ChooseMotion(GameState state, Group? group, bool walking)
@@ -495,7 +492,7 @@ public partial class PersonView : Node2D
         bool still = Person.Job == PersonJob.Soldiering && group is not null && group.StillUntil > state.TickCount;
         if (walking && !(still && !_shuffling))
         {
-            _doll.Walk();
+            _doll.Walk(_pace / _doll.Scale.X);
             return;
         }
         if (Person.Unit >= 0 && _data.Units[Person.Unit].BreaksWalls && _data.Units[Person.Unit].IsRanged)
@@ -521,6 +518,9 @@ public partial class PersonView : Node2D
             case PersonJob.Treading:
                 _doll.Play("stampa");
                 break;
+            case PersonJob.Gathering when _work is { Motion: not "" } && _doll.Can(_work.Motion):
+                _doll.Play(_work.Motion);
+                break;
             case PersonJob.AtWork or PersonJob.Gathering:
                 _doll.Work();
                 break;
@@ -545,12 +545,13 @@ public partial class PersonView : Node2D
     }
 
     /// <summary>zoom är kamerans: flaggan ritas större i världen när kartan ses på långt håll.</summary>
-    public void Interpolate(float alpha, float seconds, float zoom)
+    public void Interpolate(float alpha, float seconds, float zoom, Rect2 view)
     {
         // Speltiden i vyn: i dubbel fart går figurerna dubbelt så fort, i paus står de still.
         if (!Visible) return;
         Position = _from.Lerp(_to, alpha);
-        _doll.Advance(seconds, Position.DistanceTo(_drawn) * Stride);
+        _doll.OnScreen = view.HasPoint(Position);
+        _doll.Advance(seconds, Position.DistanceTo(_drawn) / _doll.Scale.X);
         _drawn = Position;
         if (_jolt != Vector2.Zero)
         {

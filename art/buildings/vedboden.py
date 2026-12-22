@@ -27,6 +27,7 @@ def draw(faction: str, frame: bool):
     shed.render(c, clad=0.0)
     if frame:
         site_clutter(c)
+        props.woodpile(c, 100, y + 8, w=28, h=18, r=3.9)
         return c
     if c.torpet:
         s = shed.slopes()[0][1]

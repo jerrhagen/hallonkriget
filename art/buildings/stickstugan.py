@@ -18,6 +18,7 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        g.cap_tree(c, 28.5, b - 11, h=98, r=9.4)
         return c
     g.cap_tree(c, 28.5, b - 11, h=98, r=9.4)
     g.yarn_basket(c, 100, b - 12, s=1.05)

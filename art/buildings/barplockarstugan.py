@@ -18,6 +18,7 @@ def draw(faction: str, frame: bool):
     hus.render(c, clad=0.0)
     if frame:
         site_clutter(c)
+        barkorg(c, 100, y + 13, s=0.95)
         return c
     kont(c, *hus.front().at(14, 12), s=0.8)
     props.bush(c, 14, y + 4, r=12, berries="hallon")

@@ -48,6 +48,7 @@ public partial class BuildingView : Node2D
     private Node2D _house = null!;
     private ShaderMaterial? _building;
     private Smoke[] _smoke = Array.Empty<Smoke>();
+    private Vanes? _vanes;
     private Klippdocka? _worker;
     private GroupFlag? _flag;
     private float _raise, _shake;
@@ -61,6 +62,8 @@ public partial class BuildingView : Node2D
     private BuildingStage? _stage;
     private int _work = -1, _takenBy = -1;
     private bool _onScreen = true, _firstSync = true;
+    private int _turn;
+    private bool _waitsForArt;
 
     public BuildingView(Building building, GameState state, GameData data, Node2D flat, WorldView world)
     {
@@ -69,6 +72,7 @@ public partial class BuildingView : Node2D
         _world = world;
         _flat = flat;
         _seed = building.Id * 31 + 7;
+        _turn = building.Id;
         _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
         var def = building.Def;
         Name = $"{def.Id}_{building.Id}";
@@ -94,15 +98,25 @@ public partial class BuildingView : Node2D
 
     public void Sync()
     {
-        if (Building.Stage != _stage) SetStage();
+        bool newStage = Building.Stage != _stage;
+        if (newStage) SetStage();
+        if (_waitsForArt && (Building.WorkDone > 0 || _art!.Ready))
+        {
+            _waitsForArt = false;
+            _house.QueueFree();
+            AddChild(_house = Frame());
+            _work = -1;
+        }
         if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing && Building.WorkDone != _work) SetProgress();
-        SyncPiles();
+        // Högarna och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och ändras sällan.
+        bool turn = _firstSync || newStage || ++_turn % 3 == 0;
+        if (turn) SyncPiles();
         if (Building.Stage == BuildingStage.Done)
         {
             if (Building.TakenBy != _takenBy) SetTaken();
             SyncCapture();
             SyncWork();
-            SyncAnimals();
+            if (turn) SyncAnimals();
             SyncDog();
         }
         _firstSync = false;
@@ -115,8 +129,11 @@ public partial class BuildingView : Node2D
         _site?.QueueFree();
         _site = null;
         _building = null;
+        _waitsForArt = false;
         foreach (var s in _smoke) s.QueueFree();
         _smoke = Array.Empty<Smoke>();
+        _vanes?.QueueFree();
+        _vanes = null;
         switch (_stage)
         {
             // Ett hus som rivs är ett bygge baklänges.
@@ -128,20 +145,14 @@ public partial class BuildingView : Node2D
                     _site.Position = Position;
                     _flat.AddChild(_site);
                 }
-                if (_art?.Frame is { } frame)
-                {
-                    var size = frame.GetSize() / 2;
-                    _building = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
-                    _building.SetShaderParameter("fardig", _art.Done);
-                    _building.SetShaderParameter("fot", _foot / size.Y);
-                    _building.SetShaderParameter("storlek", size);
-                    _house = Picture(frame, _foot);
-                    _house.Material = _building;
-                }
-                else _house = new UnpaintedHouse(Building.Def.Width, _foot);
+                // Innan någon har börjat bygga syns bara tomten, så bilderna hinner läsas i bakgrunden.
+                _art?.Prepare();
+                _waitsForArt = _art is not null && Building.WorkDone == 0 && !_art.Ready;
+                _house = _waitsForArt ? new Node2D { Position = new Vector2(0, -_foot) } : Frame();
                 break;
             case BuildingStage.Done when _art is not null:
-                _house = Picture(_art.Done, _foot);
+                _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
+                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot));
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
                 break;
@@ -153,6 +164,20 @@ public partial class BuildingView : Node2D
                 break;
         }
         AddChild(_house);
+    }
+
+    /// <summary>Huset under byggnad: stommen, med det färdiga huset som växer fram över den i husbygge.gdshader.</summary>
+    private Node2D Frame()
+    {
+        if (_art?.Frame is not { } frame) return new UnpaintedHouse(Building.Def.Width, _foot);
+        var size = frame.GetSize() / 2;
+        _building = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
+        _building.SetShaderParameter("fardig", _art.Done);
+        _building.SetShaderParameter("fot", _foot / size.Y);
+        _building.SetShaderParameter("storlek", size);
+        var house = Picture(frame, _foot);
+        house.Material = _building;
+        return house;
     }
 
     /// <summary>En av husets bilder. Den sorteras där framväggen står, foot pixlar upp från bildens underkant.</summary>
@@ -204,7 +229,9 @@ public partial class BuildingView : Node2D
     {
         _takenBy = Building.TakenBy;
         // Tomt och släckt: färgen har gått ur huset.
-        _house.SelfModulate = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
+        var tone = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
+        _house.SelfModulate = tone;
+        if (_vanes is not null) _vanes.Tone = tone;
     }
 
     /// <summary>
@@ -362,6 +389,12 @@ public partial class BuildingView : Node2D
             else _worker.Rest();
         }
 
+        if (_vanes is not null)
+        {
+            _vanes.Turning = busy && here;
+            if (_firstSync && _vanes.Turning) _vanes.StartAtOnce(new TileRandom(_seed, 3, 61).Next() * Mathf.Tau);
+        }
+
         // Hemma eldas det alltid, i de andra husen när någon arbetar eller sitter vid bordet.
         // Samlarna har receptet i gång medan de är ute, så deras skorstenar ryker också då.
         bool fire = !Building.IsTaken && (Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
@@ -515,5 +548,6 @@ public partial class BuildingView : Node2D
         if (_worker is { Visible: true }) _worker.Advance(seconds, 0);
         foreach (var a in _animals) a.Advance(seconds);
         foreach (var s in _smoke) s.Advance(seconds);
+        _vanes?.Advance(seconds);
     }
 }

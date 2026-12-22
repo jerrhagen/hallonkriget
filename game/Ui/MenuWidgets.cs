@@ -115,57 +115,6 @@ public partial class Volume : HBoxContainer
 }
 
 /// <summary>
-/// En karta i litet format: marken i minikartans färger och en ruta för varje gård, i samma färger som på
-/// minikartan.
-/// </summary>
-public partial class MapThumb : Control
-{
-    private readonly ImageTexture _texture;
-    private readonly MapDef _map;
-
-    private readonly int _own;
-
-    /// <summary>own är startplatsen som är spelarens egen.</summary>
-    public MapThumb(MapDef map, Vector2 room, int own = 0)
-    {
-        _own = own;
-        _map = map;
-        MouseFilter = MouseFilterEnum.Ignore;
-        TextureFilter = TextureFilterEnum.Linear;
-        float scale = Mathf.Min(room.X / map.Width, room.Y / map.Height);
-        CustomMinimumSize = new Vector2(map.Width, map.Height) * scale;
-        SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        var image = Image.CreateEmpty(map.Width, map.Height, false, Image.Format.Rgb8);
-        image.Fill(Minimap.Ground(Terrain.Clearing));
-        foreach (var a in map.Areas)
-            image.FillRect(new Rect2I(a.X0, a.Y0, a.X1 - a.X0 + 1, a.Y1 - a.Y0 + 1), Minimap.Ground(a.Terrain));
-        // Fyra gånger så stor med skarpa rutor och sedan mjukt till rätt storlek: annars blir rutorna olika breda.
-        image.Resize(map.Width * 4, map.Height * 4, Image.Interpolation.Nearest);
-        _texture = ImageTexture.CreateFromImage(image);
-    }
-
-    public override void _Draw()
-    {
-        DrawTextureRect(_texture, new Rect2(Vector2.Zero, Size), false);
-        float tile = Size.X / _map.Width;
-        // Tomtgränsen, som på skifteskartan.
-        foreach (var t in _map.Territories)
-        {
-            var line = new Color(Style.Ink, 0.6f);
-            if (t.X0 > 0) DrawDashedLine(new Vector2(t.X0, t.Y0) * tile, new Vector2(t.X0, t.Y1 + 1) * tile, line, 1.5f, 5);
-            if (t.Y0 > 0) DrawDashedLine(new Vector2(t.X0, t.Y0) * tile, new Vector2(t.X1 + 1, t.Y0) * tile, line, 1.5f, 5);
-        }
-        for (int i = 0; i < _map.Starts.Length; i++)
-        {
-            var at = new Rect2(_map.Starts[i].X * tile - 2, _map.Starts[i].Y * tile - 2, 3 * tile + 4, 3 * tile + 4);
-            DrawRect(at, Style.PaperLight);
-            DrawRect(at.Grow(-2), Minimap.ColorOf(i, _own, _map.Starts.Length));
-        }
-        DrawRect(new Rect2(Vector2.Zero, Size), Style.Ink, false, 1.5f);
-    }
-}
-
-/// <summary>
 /// Kartväljaren i Nytt spel och i lobbyn: namnen till vänster, och till höger den valda kartan med en rad om
 /// hur den är. Kartor som inte rymmer alla går inte att välja. Utan changed visas bara den valda.
 /// </summary>
