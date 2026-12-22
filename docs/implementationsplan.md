@@ -231,7 +231,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 ### U: Gränssnittet
 
-- [ ] U1 Layouten: minikarta, ikonrutnät per kategori, statusrad, vald byggnad med varuikoner
+- [x] U1 Layouten: minikarta, ikonrutnät per kategori, statusrad, vald byggnad med varuikoner
 - [ ] U2 Armén, meddelanden, huvudmeny, slutscen och statistik
 
 **Kontrollfråga:** kan någon som har spelat förebilden bygga en gård utan att läsa något?
