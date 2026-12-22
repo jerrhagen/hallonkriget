@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
@@ -7,93 +8,199 @@ using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 /// <summary>
-/// Datorspelare mot datorspelare på en karta för två, implementationsplanens balanstest:
-/// vinstandel per läger (40–60 procent) och matchlängd (45–75 minuter).
+/// Datorspelare mot datorspelare på en karta för två, balanstestet i implementationsplanen:
+/// vinstandel per läger och svårighetsgrad, matchlängd, arméerna när de anfaller och vad i
+/// produktionsträdet som används.
 ///
-///   dotnet run --project sim.cli -- dator [matcher] [svårighet] [--karta=grannarna] [--minuter=100] [--visa]
+///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--visa] [--fro=0]
+///   dotnet run --project sim.cli -c Release -- dator 1000 normal
+///   dotnet run --project sim.cli -c Release -- dator 400 svar normal      (svår mot normal, lägren byts varannan match)
 /// </summary>
 public static class Tournament
 {
-    public sealed record Result(int Seed, Faction? Winner, int Minutes, int[] Army, int[] Lost, int[] Buildings, int[] Taken, int[] Equipped, int[] People, int[] Eaten);
+    /// <summary>Det som mäts för en av spelarna i en match.</summary>
+    public sealed class Side
+    {
+        public Faction Faction;
+        public Difficulty Difficulty;
+        public int Army, Lost, Buildings, Taken, People, Meals, GaveUpAt15, GaveUpAt40, GaveUp;
+        /// <summary>Minuten för det första egna anfallet, eller -1, och soldaterna då.</summary>
+        public int AttackMinute = -1, AttackTick, AttackArmy, AttackKinds;
+        /// <summary>Hus, folk och soldater var tionde minut.</summary>
+        public readonly List<(int Buildings, int People, int Army, int Idle)> Curve = new();
+        public int[] Equipped = Array.Empty<int>(), Produced = Array.Empty<int>(), Built = Array.Empty<int>(), Eaten = Array.Empty<int>();
+    }
+
+    /// <summary>Winner är spelarens nummer, eller -1.</summary>
+    public sealed record Result(int Winner, int Minutes, Side[] Sides);
 
     public static void Run(string[] args, string dataDir)
     {
         var positional = args.Where(a => !a.StartsWith("--")).ToArray();
         int matches = positional.Length > 0 ? int.Parse(positional[0]) : 1000;
-        var difficulty = positional.Length > 1 ? ParseDifficulty(positional[1]) : Difficulty.Normal;
+        var first = positional.Length > 1 ? ParseDifficulty(positional[1]) : Difficulty.Normal;
+        var second = positional.Length > 2 ? ParseDifficulty(positional[2]) : first;
         string mapId = Option(args, "karta") ?? "grannarna";
-        int maxMinutes = int.Parse(Option(args, "minuter") ?? "100");
+        int maxMinutes = int.Parse(Option(args, "minuter") ?? "120");
+        int seedFrom = int.Parse(Option(args, "fro") ?? "0");
         bool show = args.Contains("--visa");
-        if (Option(args, "dumpa") is { } dump) DumpAt = int.Parse(dump);
+        int dumpAt = int.Parse(Option(args, "dumpa") ?? "-1");
 
         var data = GameData.FromFiles(name => File.ReadAllText(Path.Combine(dataDir, name)));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {difficulty}, högst {maxMinutes} minuter");
+        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();
         var results = new Result[matches];
         int done = 0;
         Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
         {
-            results[i] = Play(data, map, i, difficulty, maxMinutes, show && matches == 1);
+            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"));
             int n = Interlocked.Increment(ref done);
-            if (!show && n % 50 == 0) Console.Error.WriteLine($"  {n} klara");
+            if (!show && n % 100 == 0) Console.Error.WriteLine($"  {n} klara");
         });
         sw.Stop();
-
-        int torpet = results.Count(r => r.Winner == Faction.Torpet), storgarden = results.Count(r => r.Winner == Faction.Storgarden);
-        int draws = matches - torpet - storgarden;
-        var decided = results.Where(r => r.Winner is not null).ToList();
-        Console.WriteLine();
-        Console.WriteLine($"Torpet vann {torpet} ({Percent(torpet, matches)}), Storgården {storgarden} ({Percent(storgarden, matches)}), oavgjort efter {maxMinutes} minuter {draws}.");
-        if (decided.Count > 0)
-            Console.WriteLine($"Matchlängd när någon vann: snitt {decided.Average(r => r.Minutes):F0} minuter, " +
-                $"kortast {decided.Min(r => r.Minutes)}, längst {decided.Max(r => r.Minutes)}, " +
-                $"inom 45–75: {Percent(decided.Count(r => r.Minutes is >= 45 and <= 75), decided.Count)}.");
-        Console.WriteLine($"Byggnader i snitt: {results.Average(r => r.Buildings[0]):F0} och {results.Average(r => r.Buildings[1]):F0}. " +
-            $"Soldater som gav upp: {results.Average(r => r.Lost[0] + r.Lost[1]):F0} per match.");
-        Console.WriteLine($"Folk i slutet: {results.Average(r => r.People[0]):F0} och {results.Average(r => r.People[1]):F0}. " +
-            $"Måltider: {results.Average(r => r.Eaten[0]):F0} och {results.Average(r => r.Eaten[1]):F0}. Armé i slutet: {results.Average(r => r.Army[0]):F1} och {results.Average(r => r.Army[1]):F1}.");
-        foreach (var u in data.Units.Where(u => results.Any(r => r.Equipped[u.Index] > 0)))
-            Console.WriteLine($"  {u.Name}: {results.Average(r => r.Equipped[u.Index]):F1} per match");
+        Report(data, results, first, second, maxMinutes);
         Console.WriteLine($"{matches} matcher på {sw.Elapsed.TotalSeconds:F0} s");
     }
 
-    /// <summary>En match. Lägren byter sida varannan match, så att kartan inte avgör.</summary>
-    public static Result Play(GameData data, MapDef map, int index, Difficulty difficulty, int maxMinutes, bool show = false)
+    private static void Report(GameData data, Result[] results, Difficulty first, Difficulty second, int maxMinutes)
     {
-        bool swap = index % 2 == 1;
+        int n = results.Length;
+        int Wins(Func<Side, bool> which) => results.Count(r => r.Winner >= 0 && which(r.Sides[r.Winner]));
+        var decided = results.Where(r => r.Winner >= 0).ToList();
+        Console.WriteLine();
+        Console.WriteLine($"Torpet vann {Percent(Wins(s => s.Faction == Faction.Torpet), n)}, Storgården {Percent(Wins(s => s.Faction == Faction.Storgarden), n)}, " +
+            $"oavgjort efter {maxMinutes} minuter {Percent(n - decided.Count, n)}.");
+        Console.WriteLine($"Startplats 1 vann {Percent(results.Count(r => r.Winner == 0), n)}, startplats 2 {Percent(results.Count(r => r.Winner == 1), n)}.");
+        if (first != second)
+            Console.WriteLine($"{Name(first)} vann {Percent(Wins(s => s.Difficulty == first), n)}, {Name(second)} {Percent(Wins(s => s.Difficulty == second), n)}. " +
+                $"Som Torpet {Name(first)}: {Percent(Wins(s => s.Difficulty == first && s.Faction == Faction.Torpet), results.Count(r => r.Sides.Any(s => s.Difficulty == first && s.Faction == Faction.Torpet)))}, " +
+                $"som Storgården: {Percent(Wins(s => s.Difficulty == first && s.Faction == Faction.Storgarden), results.Count(r => r.Sides.Any(s => s.Difficulty == first && s.Faction == Faction.Storgarden)))}.");
+        if (decided.Count > 0)
+        {
+            var lengths = decided.Select(r => r.Minutes).OrderBy(m => m).ToList();
+            Console.WriteLine($"Matchlängd när någon vann: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), " +
+                $"en fjärdedel under {lengths[lengths.Count / 4]}, en fjärdedel över {lengths[lengths.Count * 3 / 4]}.");
+        }
+        // Vem gick till anfall först, och hjälpte det?
+        var opening = results.Select(r => r.Sides.Where(x => x.AttackMinute >= 0).OrderBy(x => x.AttackTick).FirstOrDefault()).OfType<Side>().ToList();
+        if (opening.Count > 0)
+            Console.WriteLine($"Matchens första anfall: i {Percent(opening.Count, n)} av matcherna, minut {opening.Average(x => x.AttackMinute):F0} i snitt (tidigast {opening.Min(x => x.AttackMinute)}), " +
+                $"med {opening.Average(x => x.AttackArmy):F1} soldater (minst {opening.Min(x => x.AttackArmy)}) av {opening.Average(x => x.AttackKinds):F1} sorter. Över 20 soldater: {Percent(opening.Count(x => x.AttackArmy > 20), opening.Count)}.");
+        var opened = decided.Where(r => r.Sides.Any(x => x.AttackMinute >= 0) && r.Sides[0].AttackTick != r.Sides[1].AttackTick).ToList();
+        int Opener(Result r) => r.Sides[1].AttackMinute < 0 || (r.Sides[0].AttackMinute >= 0 && r.Sides[0].AttackTick < r.Sides[1].AttackTick) ? 0 : 1;
+        Console.WriteLine($"Den som anföll först vann {Percent(opened.Count(r => r.Winner == Opener(r)), opened.Count)}.");
+        Console.WriteLine($"Avgjorda inom 45–75 minuter: {Percent(decided.Count(r => r.Minutes is >= 45 and <= 75), n)} av alla matcher.");
+
+        var slow = results.Select((r, i) => (r, i)).Where(x => x.r.Winner < 0 || x.r.Minutes > 75 || x.r.Minutes < 45).OrderByDescending(x => x.r.Minutes).Take(12).ToList();
+        if (slow.Count > 0) Console.WriteLine("Utanför 45–75 minuter, till exempel (--fro): " + string.Join(", ", slow.Select(x => $"{x.i} ({x.r.Minutes} min)")) + ".");
+
+        foreach (var group in results.SelectMany(r => r.Sides).GroupBy(s => (s.Faction, s.Difficulty)).OrderBy(g => g.Key))
+        {
+            var sides = group.ToList();
+            var attackers = sides.Where(s => s.AttackMinute >= 0).ToList();
+            Console.WriteLine();
+            Console.WriteLine($"{group.Key.Faction}, {Name(group.Key.Difficulty)}: {sides.Average(s => s.Buildings):F0} hus och {sides.Average(s => s.People):F0} personer i slutet, " +
+                $"{sides.Average(s => s.Meals):F0} måltider. Gav upp före minut 15: {sides.Average(s => s.GaveUpAt15):F1}, före minut 40: {sides.Average(s => s.GaveUpAt40):F1}, i allt {sides.Average(s => s.GaveUp):F0}.");
+            for (int k = 0; k < maxMinutes / 10; k++)
+            {
+                var now = sides.Where(s => s.Curve.Count > k).Select(s => s.Curve[k]).ToList();
+                if (now.Count < sides.Count / 4 || now.Count == 0) break;
+                Console.WriteLine($"  minut {10 * (k + 1),3}: {now.Average(c => c.Buildings),4:F0} hus {now.Average(c => c.People),4:F0} folk {now.Average(c => c.Army),5:F1} soldater {now.Average(c => c.Idle),4:F1} lediga bärare");
+            }
+            if (attackers.Count > 0)
+                Console.WriteLine($"  Eget första anfall eller motanfall: i {Percent(attackers.Count, sides.Count)} av matcherna, minut {attackers.Average(s => s.AttackMinute):F0} i snitt (tidigast {attackers.Min(s => s.AttackMinute)}), " +
+                    $"med {attackers.Average(s => s.AttackArmy):F1} soldater (minst {attackers.Min(s => s.AttackArmy)}) av {attackers.Average(s => s.AttackKinds):F1} sorter.");
+            Console.WriteLine($"  Sorters enheter per match: snitt {sides.Average(s => s.Equipped.Count(e => e > 0)):F1}, minst tre i {Percent(sides.Count(s => Kinds(data, s) >= 3), sides.Count)} (utan kaffedrängen).");
+            foreach (var u in data.Units.Where(u => u.Fixed is null && !u.Hero && sides.Any(s => s.Equipped[u.Index] > 0)))
+                Console.WriteLine($"    {u.Name}: {sides.Average(s => s.Equipped[u.Index]):F1} per match, i {Percent(sides.Count(s => s.Equipped[u.Index] > 0), sides.Count)} av matcherna");
+            Console.WriteLine("  Mat: " + string.Join(", ", data.Foods.Select(f => $"{data.Goods[f.Good].Name.ToLowerInvariant()} {sides.Average(s => s.Eaten[f.Good]):F0}")));
+            Console.WriteLine("  Varor: " + string.Join(", ", data.Goods.Select(g => $"{g.Id} {sides.Average(s => s.Produced[g.Index]).ToString("0.#", CultureInfo.InvariantCulture)}")));
+            Console.WriteLine("  Hus: " + string.Join(", ", data.Buildings.Where(b => b.AllowedFor(group.Key.Faction) && b.Buildable)
+                .Select(b => $"{b.Id} {sides.Average(s => s.Built[b.Index]).ToString("0.#", CultureInfo.InvariantCulture)}")));
+        }
+
+        var all = results.SelectMany(r => r.Sides).ToList();
+        var idleBuildings = data.Buildings.Where(b => all.All(s => s.Built[b.Index] == 0)).Select(b => b.Id).ToList();
+        var idleGoods = data.Goods.Where(g => all.All(s => s.Produced[g.Index] == 0)).Select(g => g.Id).ToList();
+        Console.WriteLine();
+        Console.WriteLine($"Används aldrig: byggnader {(idleBuildings.Count == 0 ? "inga" : string.Join(", ", idleBuildings))}; varor {(idleGoods.Count == 0 ? "inga" : string.Join(", ", idleGoods))}.");
+    }
+
+    private static int Kinds(GameData data, Side s) => data.Units.Count(u => !u.Server && s.Equipped[u.Index] > 0);
+
+    /// <summary>En match. Lägren byter sida varannan match, så att kartan inte avgör, och svårigheterna byter läger varannan omgång om två.</summary>
+    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5)
+    {
+        bool swap = index % 2 == 1, swapLevels = index / 2 % 2 == 1;
         var west = swap ? Faction.Storgarden : Faction.Torpet;
         var east = swap ? Faction.Torpet : Faction.Storgarden;
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data,
-            new PlayerSetup(west, true, null, difficulty), new PlayerSetup(east, true, null, difficulty));
+            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second));
         var state = GameState.NewMatch(setup);
+        var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var none = Array.Empty<Command>();
         int minute = 0;
         while (state.Winner < 0 && minute < maxMinutes)
         {
-            for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Winner < 0; t++) state.Tick(none);
+            for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Winner < 0; t++)
+            {
+                state.Tick(none);
+                if (t % GameState.TicksPerSecond != 0) continue;
+                foreach (var p in state.Players)
+                    if (sides[p.Id].AttackMinute < 0 && state.Computer(p.Id)!.Attacking) NoteAttack(state, p, sides[p.Id]);
+            }
             minute++;
-            if (show && minute % 5 == 0) Show(state, minute);
-            if (show && minute == DumpAt) Dump(state);
-        }
-        var winner = state.Winner >= 0 ? state.Players[state.Winner].Faction : (Faction?)null;
-        if (show)
             foreach (var p in state.Players)
-                Console.WriteLine($"  {p.Faction} gjorde " + string.Join(" ", data.Goods.Where(g => p.Produced[g.Index] > 0).Select(g => $"{g.Id}:{p.Produced[g.Index]}")));
-        if (show) Console.WriteLine($"Vinnare: {(winner?.ToString() ?? "ingen")} efter {minute} minuter");
-        var equipped = new int[data.Units.Count];
+            {
+                if (minute == 15) sides[p.Id].GaveUpAt15 = p.GaveUp;
+                if (minute == 40) sides[p.Id].GaveUpAt40 = p.GaveUp;
+            }
+            if (minute % 10 == 0)
+                foreach (var p in state.Players)
+                    sides[p.Id].Curve.Add((state.Buildings.Count(b => b.Owner == p.Id && b.Stage == BuildingStage.Done && !b.Def.IsWall),
+                        state.People.Count(q => q.Owner == p.Id), state.ArmySize(p.Id),
+                        state.People.Count(q => q.Owner == p.Id && q.Role == PersonRole.Carrier && q.Job == PersonJob.Idle)));
+            if (show && minute % showEvery == 0) Show(state, minute);
+            if (show && minute == dumpAt) Dump(state);
+        }
         foreach (var p in state.Players)
-            for (int u = 0; u < equipped.Length; u++) equipped[u] += p.Equipped[u];
-        return new Result(index, winner, minute,
-            state.Players.Select(p => state.ArmySize(p.Id)).ToArray(),
-            state.Players.Select(p => p.SoldiersLost).ToArray(),
-            state.Players.Select(p => state.Buildings.Count(b => b.Owner == p.Id && b.Stage == BuildingStage.Done)).ToArray(),
-            state.Players.Select(p => p.BuildingsTaken).ToArray(),
-            equipped,
-            state.Players.Select(p => state.People.Count(q => q.Owner == p.Id)).ToArray(),
-            state.Players.Select(p => p.Eaten.Sum()).ToArray());
+        {
+            var s = sides[p.Id];
+            s.Army = state.ArmySize(p.Id);
+            s.Lost = p.SoldiersLost;
+            s.Taken = p.BuildingsTaken;
+            s.GaveUp = p.GaveUp;
+            s.Meals = p.Eaten.Sum();
+            s.People = state.People.Count(q => q.Owner == p.Id);
+            s.Equipped = p.Equipped;
+            s.Produced = p.Produced;
+            s.Eaten = p.Eaten;
+            s.Built = new int[data.Buildings.Count];
+            foreach (var b in state.Buildings)
+                if (b.Owner == p.Id && b.Stage != BuildingStage.Construction)
+                {
+                    s.Built[b.Def.Index]++;
+                    if (!b.Def.IsWall) s.Buildings++;
+                }
+        }
+        if (show) ShowEnd(state, minute);
+        return new Result(state.Winner, minute, sides);
     }
+
+    private static void NoteAttack(GameState state, Player p, Side side)
+    {
+        side.AttackTick = state.TickCount;
+        side.AttackMinute = state.TickCount / (60 * GameState.TicksPerSecond);
+        side.AttackArmy = state.ArmySize(p.Id);
+        side.AttackKinds = state.People.Where(q => q.Owner == p.Id && q.Unit >= 0 && !state.Data.Units[q.Unit].Hero && !state.Data.Units[q.Unit].Server)
+            .Select(q => q.Unit).Distinct().Count();
+    }
+
+    private static string Army(GameState state, int player) => string.Join(" ", state.Data.Units
+        .Select(u => (u, n: state.People.Count(q => q.Owner == player && q.Unit == u.Index)))
+        .Where(x => x.n > 0 && !x.u.Hero).Select(x => $"{x.u.Id[..4]}:{x.n}"));
 
     private static void Show(GameState state, int minute)
     {
@@ -104,14 +211,18 @@ public static class Tournament
             var ai = state.Computer(p.Id);
             Console.WriteLine($"{minute,3} {p.Faction,-10} hus {state.Buildings.Count(b => b.Owner == p.Id && b.Stage == BuildingStage.Done),2}/{state.Buildings.Count(b => b.Owner == p.Id),-2}" +
                 $" steg {ai?.NextStep,2} folk {people.Count,3} sov {state.Beds(p.Id),3} arb {people.Count(q => q.Role == PersonRole.Worker),2}" +
-                $" bär {people.Count(q => q.Role == PersonRole.Carrier),2} rek {people.Count(q => q.Role == PersonRole.Recruit),2}" +
-                $" armé {state.ArmySize(p.Id),3} bord {table,3} gav {p.GaveUp,3} förlorade {p.SoldiersLost,3} tog {p.BuildingsTaken,2}" +
-                $" åt {string.Join(",", state.Data.Foods.Where(f => p.Eaten[f.Good] > 0).Select(f => $"{state.Data.Goods[f.Good].Id}:{p.Eaten[f.Good]}"))}" +
-                $" kaffe {state.Stored(p.Id, state.Data.GoodIndex("kaffe")),2} anfall {(ai?.Attacking == true ? "ja" : "nej")}");
+                $" bär {people.Count(q => q.Role == PersonRole.Carrier),2} ({people.Count(q => q.Role == PersonRole.Carrier && q.Job == PersonJob.Idle)} lediga) rek {people.Count(q => q.Role == PersonRole.Recruit),2}" +
+                $" armé {state.ArmySize(p.Id),3} [{Army(state, p.Id)}] bord {table,3} gav {p.GaveUp,3} förl {p.SoldiersLost,3} tog {p.BuildingsTaken,2}" +
+                $" kaffe {state.Stored(p.Id, state.Data.GoodIndex("kaffe")),2} ved {state.Stored(p.Id, state.Data.GoodIndex("ved")),2} brä {state.Stored(p.Id, state.Data.GoodIndex("brador")),2} sten {state.Stored(p.Id, state.Data.GoodIndex("sten")),2} järn {state.Stored(p.Id, state.Data.GoodIndex("jarn")),2}{(ai?.Attacking == true ? " ANFALL" : "")}");
         }
     }
 
-    public static int DumpAt = -1;
+    private static void ShowEnd(GameState state, int minute)
+    {
+        foreach (var p in state.Players)
+            Console.WriteLine($"  {p.Faction} gjorde " + string.Join(" ", state.Data.Goods.Where(g => p.Produced[g.Index] > 0).Select(g => $"{g.Id}:{p.Produced[g.Index]}")));
+        Console.WriteLine($"Vinnare: {(state.Winner >= 0 ? state.Players[state.Winner].Faction.ToString() : "ingen")} efter {minute} minuter");
+    }
 
     private static void Dump(GameState state)
     {
@@ -119,21 +230,22 @@ public static class Tournament
         {
             var inputs = string.Join(" ", state.Data.Goods.Where(g => b.InputCount(g.Index) > 0).Select(g => $"{g.Id}:{b.InputCount(g.Index)}"));
             var outputs = string.Join(" ", state.Data.Goods.Where(g => b.OutputCount(g.Index) > 0).Select(g => $"{g.Id}:{b.OutputCount(g.Index)}"));
-            Console.WriteLine($"  p{b.Owner} {b.Def.Id,-18} {b.Stage,-12} ({b.Origin.X},{b.Origin.Y}) arb {b.WorkerId,4} kö {string.Join(",", b.TrainingQueue.Select(q => q.Id))} in[{inputs}] ut[{outputs}]");
+            Console.WriteLine($"  p{b.Owner} {b.Def.Id,-18} {b.Stage,-12} ({b.Origin.X},{b.Origin.Y}) arb {b.WorkerId,4} recept {b.SelectedRecipe}/{b.CurrentRecipe} kö {string.Join(",", b.TrainingQueue.Select(q => q.Id))} in[{inputs}] ut[{outputs}]");
         }
-        foreach (var p in state.People.Where(q => q.Owner == 0))
-            Console.WriteLine($"  person {p.Id} {p.Role} {p.Profession} {p.Job} ({p.Tile.X},{p.Tile.Y}) humör {p.Mood}");
     }
+
+    private static string Name(Difficulty d) => d switch { Difficulty.Easy => "lätt", Difficulty.Hard => "svår", _ => "normal" };
 
     private static Difficulty ParseDifficulty(string s) => s switch
     {
         "latt" or "easy" => Difficulty.Easy,
         "svar" or "hard" => Difficulty.Hard,
-        _ => Difficulty.Normal,
+        "normal" => Difficulty.Normal,
+        _ => throw new ArgumentException($"Okänd svårighet {s}: latt, normal eller svar"),
     };
 
     private static string? Option(string[] args, string name) =>
         args.FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];
 
-    private static string Percent(int n, int of) => of == 0 ? "-" : $"{100 * n / of} %";
+    private static string Percent(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("0.#", CultureInfo.InvariantCulture) + " %";
 }
