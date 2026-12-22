@@ -49,6 +49,22 @@ public sealed partial class GameState
         }
     }
 
+    /// <summary>
+    /// Datorn tar över en människas gård mitt i matchen. Husen som redan står räknas av mot
+    /// byggordningen, så att den fortsätter där spelaren slutade i stället för att bygga allt en gång till.
+    /// </summary>
+    private void HandOverToComputer(byte player, int difficulty)
+    {
+        var p = _players[player];
+        if (p.IsComputer) return;
+        p.IsComputer = true;
+        p.Difficulty = difficulty is >= (int)Difficulty.Easy and <= (int)Difficulty.Hard ? (Difficulty)difficulty : Difficulty.Normal;
+        var inherited = new int[Data.Buildings.Count];
+        foreach (var b in _buildings)
+            if (b.Owner == player && b.Stage != BuildingStage.Ruined) inherited[b.Def.Index]++;
+        _computers[player] = new ComputerState { Inherited = inherited };
+    }
+
     // ---- Byggordningen ----
 
     private void Build(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
@@ -76,6 +92,7 @@ public sealed partial class GameState
             return;
         }
 
+        while (ai.NextStep < plan.Steps.Length && ai.TakeInherited(plan.Steps[ai.NextStep].Building)) ai.NextStep++;
         if (ai.NextStep >= plan.Steps.Length) return;
         // Inte fler hus än folket hinner med: högst två färdiga byggnader får vänta på sin arbetare.
         int unstaffed = 0;
@@ -546,6 +563,20 @@ public sealed class ComputerState
     public bool Attacking { get; internal set; }
     public int AttackStart { get; internal set; }
 
+    /// <summary>
+    /// Hus av varje slag som stod när datorn tog över efter en människa och som ännu inte räknats av mot
+    /// byggordningen. Null för en datorspelare som varit med från början.
+    /// </summary>
+    internal int[]? Inherited { get; init; }
+
+    /// <summary>Finns steget redan på gården? Då räknas huset av, och steget ska hoppas över.</summary>
+    internal bool TakeInherited(int building)
+    {
+        if (Inherited is null || Inherited[building] == 0) return false;
+        Inherited[building]--;
+        return true;
+    }
+
     internal void AddToHash(ref StateHasher h)
     {
         h.Add(NextStep);
@@ -553,5 +584,6 @@ public sealed class ComputerState
         h.Add(WasAttacked);
         h.Add(Attacking);
         h.Add(AttackStart);
+        if (Inherited is not null) h.AddSparse(Inherited);
     }
 }

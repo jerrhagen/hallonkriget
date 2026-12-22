@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Hallonkriget.Game.Audio;
+
+/// <summary>
+/// Ljudfilerna. Ett ljud heter som i art/ljud/catalog.py och ligger som effects/namn_1.wav,
+/// namn_2.wav och så vidare. Saknas en fil är ljudet tyst; spelet går ändå.
+/// </summary>
+public sealed class SoundBank
+{
+    public static readonly string[] EffectNames =
+    {
+        "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor",
+        "hona", "gas", "gris", "ko", "far", "hund",
+        "klick", "placera", "klart", "varning",
+        "traff", "vedtra", "slangbella", "salthagel", "vas", "traktor", "suck",
+        "kyrkklocka", "kaffepanna",
+    };
+
+    private readonly Dictionary<string, AudioStream[]> _effects = new();
+    private readonly Dictionary<string, int> _last = new();
+    private readonly Random _random;
+
+    public int FileCount { get; private set; }
+
+    /// <summary>Det som skulle ha funnits men inte gick att ladda.</summary>
+    public List<string> Missing { get; } = new();
+
+    public SoundBank(Random random)
+    {
+        _random = random;
+        foreach (var name in EffectNames)
+        {
+            var variants = new List<AudioStream>();
+            for (int i = 1; Load($"effects/{name}_{i}") is { } stream; i++) variants.Add(stream);
+            if (variants.Count == 0) Missing.Add(name);
+            else _effects[name] = variants.ToArray();
+        }
+    }
+
+    /// <summary>En av varianterna, inte samma som sist, eller null.</summary>
+    public AudioStream? Pick(string name)
+    {
+        if (!_effects.TryGetValue(name, out var variants)) return null;
+        if (variants.Length == 1) return variants[0];
+        int last = _last.GetValueOrDefault(name, -1);
+        int i = _random.Next(last < 0 ? variants.Length : variants.Length - 1);
+        if (last >= 0 && i >= last) i++;
+        _last[name] = i;
+        return variants[i];
+    }
+
+    /// <summary>Musiken och bakgrunden: en fil var.</summary>
+    public AudioStream? Track(string path)
+    {
+        var stream = Load(path);
+        if (stream is null) Missing.Add(path);
+        return stream;
+    }
+
+    private AudioStream? Load(string path)
+    {
+        path = $"res://Audio/{path}.wav";
+        if (!ResourceLoader.Exists(path)) return null;
+        if (GD.Load<AudioStream>(path) is not { } stream) return null;
+        FileCount++;
+        return stream;
+    }
+}

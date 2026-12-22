@@ -12,6 +12,34 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - **Gärdsgård och staket** går sönder i tre steg före ruinen. **Katapulten** har armen uppe efter skottet och dras ner och laddas medan nästa slag räknas ner.
 - **Effekterna** ligger i `art/effekter/` och i en egen atlas. Inget blod och inga mätare. Provscenen `Scenes/Stridsprov.tscn` ställer upp alla slags strider.
 
+## 2026-12-22: Läget efter andra omgången
+
+- Sammanslaget: O2 (synligt arbete), G3 (alla 36 hus), U1 (gränssnittet), V1 (byggnadsvyn) och L1 (ljud och musik).
+- Ljudet är syntetiserat av kod i `art/ljud/` och har bara kontrollerats med mätningar och spektrogram. Ingen har lyssnat på det. Aron behöver lyssna; det som låter fel sänks i `art/ljud/catalog.py` eller stängs av i `game/Audio/GameAudio.cs`.
+- Kärnan saknar kommandon som gränssnittet har knappar för: riv, prioritet per hus, spärr i förråd, mata en grupp, ta bort en viss i Lillstugans kö. De läggs till när O3 är sammanslaget.
+
+## 2026-12-22: Ljud och musik (L1)
+
+- Allt ljud görs av kod i `art/ljud/` (numpy och scipy), inget är inspelat eller hämtat. Designdokumentets förslag om Freesound används inte. Filerna är WAV, eftersom numpy och scipy inte kan skriva OGG; Godot packar dem till QOA vid importen.
+- Varje ljud har ett mål för hur starkt det ska höras i `art/ljud/catalog.py`. Det som hörs ofta är svagare än det som hörs sällan. Salthagelbössan är starkast.
+- Gånglåten är egen, i D-dur med höjd kvart på väg upp. De tre lägena är samma melodi.
+- Musiken går inte hela tiden. Gånglåten och marschen spelas ett varv och sedan är det tyst i 100 till 190 sekunder, så att gården hörs. I strid går stridslåten så länge striden varar och 15 sekunder till.
+- Strid är minst tre slag på åtta sekunder där spelarens folk slår eller blir slagna. Gubben räknas inte som armé, eftersom han finns från start.
+- Högst fyra ljud från arbete och djur åt gången, och varje slag av ljud har sin egen takt: tio yxor låter som en eller två. Ju fler slags ljud i bilden, desto glesare kommer vart och ett.
+- Ljud utanför bilden tystnar inom en halv skärm. Spelarens egna färdiga byggen och de som ger upp hörs svagt ändå.
+- Kaffepannan hörs vid rasten bara om spelaren har soldater som dricker kaffe.
+- Rådgivarens varning klämtar högst var 20:e sekund.
+
+## 2026-12-22: Multiplayerns kärna (M1, M3, delar av M2 och M4)
+
+- Låstegslogiken ligger i ett eget projekt, `net/`, utan Godot. `game/Net` har bara ENet och matchen som spelscenen kör.
+- Ett kommando som ges medan steg N pågår skickas när steg N är kört och körs i steg N+2. Listan har alltså 300 ms på sig, och spelaren väntar 300–500 ms på sin order.
+- Datorns övertagande är ett kommando, `ComputerTakeover`, i den försvunna spelarens namn. Husen som redan står räknas av mot byggordningen, så att datorn inte bygger gården en gång till. Datorn spelar på normal svårighet.
+- De 30 sekunderna räknas från det att matchen stannar och gäller också den som är ansluten men inte svarar. Den som lämnar med flit tas över genast. Efter övertagandet går det inte att komma tillbaka.
+- Den som har startat om spelet känns igen på namnet. Därför får två i samma lobby inte heta lika.
+- Försvinner värden är matchen slut. Ingen annan tar över som värd.
+- Ett spel som gått isär går inte att fortsätta. Alla sparar sin repris, med en kontrollsumma var 10:e tick.
+
 ## 2026-12-22: Byggnadsvyn (V1)
 
 - **Skalan:** alla figurer ritas i 0,42 av klippdockans storlek. En dräng blir så hög som en dörr och en pyssling ungefär hälften, toppluvan oräknad.

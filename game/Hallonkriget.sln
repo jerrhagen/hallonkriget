@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget", "Hallonkrige
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget.Sim", "..\sim\Hallonkriget.Sim.csproj", "{26238A3A-13D0-40EB-AE0D-1FE2EA805170}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget.Net", "..\net\Hallonkriget.Net.csproj", "{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,5 +25,11 @@ Global
 		{26238A3A-13D0-40EB-AE0D-1FE2EA805170}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
 		{26238A3A-13D0-40EB-AE0D-1FE2EA805170}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
 		{26238A3A-13D0-40EB-AE0D-1FE2EA805170}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
+		{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{5B0C1F6E-6B1D-4C0B-9B63-7E0D2A5F7958}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

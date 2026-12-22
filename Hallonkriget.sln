@@ -9,6 +9,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget.Sim.Tests", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget.Sim.Cli", "sim.cli\Hallonkriget.Sim.Cli.csproj", "{7D184DB1-140D-4AA6-9376-749FF6628A16}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget.Net", "net\Hallonkriget.Net.csproj", "{584FF9DE-F5E2-45F7-B33B-737536439710}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hallonkriget.Net.Tests", "net.tests\Hallonkriget.Net.Tests.csproj", "{5F9F5C7F-8585-45A4-A2CB-0CF404198B99}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +34,13 @@ Global
 		{7D184DB1-140D-4AA6-9376-749FF6628A16}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7D184DB1-140D-4AA6-9376-749FF6628A16}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7D184DB1-140D-4AA6-9376-749FF6628A16}.Release|Any CPU.Build.0 = Release|Any CPU
+		{584FF9DE-F5E2-45F7-B33B-737536439710}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{584FF9DE-F5E2-45F7-B33B-737536439710}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{584FF9DE-F5E2-45F7-B33B-737536439710}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{584FF9DE-F5E2-45F7-B33B-737536439710}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5F9F5C7F-8585-45A4-A2CB-0CF404198B99}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5F9F5C7F-8585-45A4-A2CB-0CF404198B99}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5F9F5C7F-8585-45A4-A2CB-0CF404198B99}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5F9F5C7F-8585-45A4-A2CB-0CF404198B99}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

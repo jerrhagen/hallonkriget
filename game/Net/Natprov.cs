@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Godot;
+using Hallonkriget.Game.View;
+using Hallonkriget.Net;
+using Hallonkriget.Sim;
+
+namespace Hallonkriget.Game.Net;
+
+/// <summary>
+/// Provet av multiplayer utan fönster: en värd eller en gäst som klickar på måfå, över riktig ENet.
+/// Startas av natprov.py, som jämför det som skrivs i loggen. Se README.md.
+///
+/// Efter "--": --roll=vard|gast, --namn, --logg=fil, --repris=fil, --port, --adress, --karta, --spelare=2 (så
+/// många innan värden startar), --minuter=3 (speltid), --takt=1 (klockans fart), --avvik=tick planterar ett fel,
+/// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas.
+/// </summary>
+public partial class Natprov : Node
+{
+    private readonly Dictionary<string, string> _args = new();
+    private StreamWriter _log = null!;
+    private NetSession _session = null!;
+    private NetMatch? _match;
+    private int _lastTick, _rate, _players;
+    private ulong _quitAt = ulong.MaxValue;
+    private string? _notice;
+
+    private string Arg(string name, string otherwise) => _args.GetValueOrDefault(name, otherwise);
+    private long Clock() => (long)Time.GetTicksMsec() * _rate;
+
+    public override void _Ready()
+    {
+        Engine.MaxFps = 200;
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            var parts = arg.TrimStart('-').Split('=', 2);
+            _args[parts[0]] = parts.Length > 1 ? parts[1] : "";
+        }
+        _log = new StreamWriter(Arg("logg", "natprov.log")) { AutoFlush = true };
+        _rate = int.Parse(Arg("takt", "1"));
+        _players = int.Parse(Arg("spelare", "2"));
+        _lastTick = int.Parse(Arg("minuter", "3")) * 60 * GameState.TicksPerSecond;
+
+        var data = GameFiles.LoadData();
+        int port = int.Parse(Arg("port", NetSession.DefaultPort.ToString()));
+        string name = Arg("namn", Arg("roll", "gast"));
+        _session = Arg("roll", "gast") == "vard"
+            ? NetGame.Host(data, name, GameFiles.LoadMap(Arg("karta", "grannarna")), port: port)
+            : NetGame.Join(data, name, $"{Arg("adress", "127.0.0.1")}:{port}");
+        _session.LobbyChanged += OnLobby;
+        _session.MatchStarted += OnStarted;
+        _session.Desynced += tick => Log($"AVVIKELSE {tick}");
+        _session.TakenOver += p => Log($"OVERTAG {p} {_session.Game!.State.TickCount}");
+        _session.Ended += reason =>
+        {
+            Log($"SLUT {reason}");
+            QuitSoon(0);
+        };
+        Log($"REDO {name}");
+    }
+
+    private void Log(string line) => _log.WriteLine(line);
+
+    private void QuitSoon(ulong ms) => _quitAt = Math.Min(_quitAt, Time.GetTicksMsec() + ms);
+
+    private void OnLobby()
+    {
+        Log($"LOBBY {string.Join(", ", _session.Lobby.Slots.Select(s => $"{s.Name}:{s.Faction}:{(s.Ready ? "klar" : "väntar")}"))}");
+        if (_session is ClientSession client && !_session.Lobby.Slots[_session.Lobby.You].Ready) client.Choose(Faction.Storgarden, ready: true);
+    }
+
+    private void OnStarted()
+    {
+        var game = _session.Game!;
+        Log($"START {game.LocalPlayer}");
+        _match = new NetMatch(_session, Clock);
+        var player = new RandomPlayer(game.LocalPlayer, (ulong)(1958 + game.LocalPlayer)) { Percent = 10 };
+        int wrongAt = int.Parse(Arg("avvik", "-1"));
+        var freeze = Arg("frys", "-1,0").Split(',').Select(int.Parse).ToArray();
+        _session.Ticked += () =>
+        {
+            var state = game.State;
+            if (state.TickCount == wrongAt) state.Rng.NextULong();
+            if (state.TickCount == freeze[0]) OS.DelayMsec(freeze[1] * 1000);
+            if (state.TickCount % Lockstep.ChecksumInterval == 0 && state.TickCount <= _lastTick) Log($"SUMMA {state.TickCount} {state.Hash():x16}");
+            if (state.TickCount == _lastTick)
+            {
+                SaveReplay();
+                Log($"KLART {state.TickCount} {state.Buildings.Count} hus, {_match.Replay.Commands.Count} kommandon");
+                // Gästen går först, så att alla hinner fram till sista ticket.
+                QuitSoon(_session.IsHost ? 4000u : 1500u);
+            }
+            if (state.TickCount < _lastTick) player.Play(state, _match.Submit);
+        };
+    }
+
+    private void SaveReplay()
+    {
+        if (_args.TryGetValue("repris", out var path)) _match!.Save(path);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_match is not null) _match.Update(delta);
+        else NetGame.Update(_session, Clock);
+
+        if (_session is HostSession { CanStart: true } host && host.Lobby.Slots.Count >= _players) host.Start(1958_07_14UL);
+        if (_match?.Notice is var notice && notice != _notice)
+        {
+            _notice = notice;
+            if (notice is not null) Log($"BESKED {notice}");
+        }
+        if (_session.Phase == SessionPhase.Desynced && _quitAt == ulong.MaxValue)
+        {
+            SaveReplay();
+            QuitSoon(2000);
+        }
+        if (Time.GetTicksMsec() < _quitAt) return;
+        SetProcess(false);
+        _session.Dispose();
+        _log.Close();
+        GetTree().Quit();
+    }
+}

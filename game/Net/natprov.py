@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Provar multiplayer med riktig ENet: flera Godot-processer utan fönster på den här datorn.
+
+    python game/Net/natprov.py                         vanlig match, 3 minuter i normal fart
+    python game/Net/natprov.py --fall alla --takt 4    alla fallen, med klockan fyra gånger så fort
+
+Fallen:
+  normal    värd och gäst spelar hela tiden; alla kontrollsummor ska vara lika
+  avvik     ett fel planteras hos gästen; båda ska stanna och säga samma tick
+  ater      gästens process dödas och startas om; den ska räkna ikapp och spela klart
+  frys      gästen står still i 12 sekunder så att förbindelsen bryts; den ska ansluta igen och
+            räkna ikapp. Går alltid i normal fart
+  overtag   gästens process dödas för gott; datorn ska ta över efter 30 sekunder
+
+Kräver Godot 4.4 .NET (--godot eller miljövariabeln GODOT) och dotnet. Svarar med 0 om allt gick bra.
+"""
+import argparse
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+GUESS = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64.exe"
+
+
+class Failure(Exception):
+    pass
+
+
+class Peer:
+    """En Godot-process och det den har skrivit i sin logg."""
+
+    def __init__(self, opts, folder, label, role, **extra):
+        self.label = label
+        self.log = folder / f"{label}.log"
+        self.replay = folder / f"{label}.hkr"
+        args = dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
+                    karta=opts.karta, logg=self.log, repris=self.replay, **extra)
+        command = [str(opts.godot), "--headless", "--path", str(REPO / "game"), "res://Net/Natprov.tscn", "--"]
+        self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
+        self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
+                                        stdout=self.output, stderr=subprocess.STDOUT)
+
+    def lines(self, word):
+        if not self.log.exists():
+            return []
+        text = self.log.read_text(encoding="utf-8", errors="replace")
+        # Den sista raden kan vara halvskriven.
+        return [l.split() for l in text.split("\n")[:-1] if l.startswith(word + " ")]
+
+    def sums(self):
+        return {int(l[1]): l[2] for l in self.lines("SUMMA")}
+
+    def tick(self):
+        return max(self.sums(), default=0)
+
+    def kill(self):
+        self.process.kill()
+        self.process.wait()
+
+    def close(self):
+        if self.process.poll() is None:
+            self.kill()
+        self.output.close()
+
+
+def wait(what, done, seconds, peers):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if done():
+            return
+        for p in peers:
+            if p.process.poll() not in (None, 0):
+                raise Failure(f"{p.label} avslutades med {p.process.returncode}")
+        time.sleep(0.2)
+    raise Failure(f"väntade {seconds:.0f} s på {what}. " + ", ".join(f"{p.label}: tick {p.tick()}" for p in peers))
+
+
+def compare(peers, last):
+    """Alla ska ha räknat fram samma kontrollsumma var tionde tick, hela vägen."""
+    for tick in range(10, last + 1, 10):
+        values = {p.label: p.sums_cache.get(tick) for p in peers}
+        if len(set(values.values())) != 1 or None in values.values():
+            raise Failure(f"kontrollsummorna skiljer sig vid tick {tick}: {values}")
+    return last // 10
+
+
+def compare_replays(a, b):
+    result = subprocess.run(["dotnet", "run", "--project", str(REPO / "sim.cli"), "-c", "Release", "--", "jamfor", str(a.replay), str(b.replay)],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return result.returncode, result.stdout.strip()
+
+
+def run(case, opts, folder):
+    folder.mkdir(parents=True)
+    if case == "frys":
+        opts = argparse.Namespace(**{**vars(opts), "takt": 1})
+    last = opts.minuter * 600
+    playtime = opts.minuter * 60 / opts.takt
+    slack = 60
+    host = Peer(opts, folder, "vard", "vard")
+    peers = [host]
+    try:
+        wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
+        guest = Peer(opts, folder, "gast", "gast", **{"avvik": {"avvik": last // 2 + 4}, "frys": {"frys": f"{last // 3},12"}}.get(case, {}))
+        peers.append(guest)
+        wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), slack, peers)
+        started = time.monotonic()
+
+        if case == "avvik":
+            wait("att spelen går isär", lambda: all(p.lines("AVVIKELSE") for p in peers), playtime + slack, peers)
+            wait("att båda sparar", lambda: all(p.process.poll() == 0 for p in peers), slack, peers)
+            expected = last // 2 + 10
+            found = [int(p.lines("AVVIKELSE")[0][1]) for p in peers]
+            if found != [expected, expected]:
+                raise Failure(f"felet planterades före tick {expected} men spelarna sa {found}")
+            code, text = compare_replays(host, guest)
+            if code != 1 or f"tick {expected}." not in text or "B stämmer inte" not in text:
+                raise Failure(f"jamfor hittade inte felet:\n{text}")
+            return f"planterat vid tick {expected - 6}, upptäckt av båda vid {expected}, och jamfor pekar ut gästen"
+
+        if case in ("ater", "overtag"):
+            wait("en tredjedel av matchen", lambda: guest.tick() >= last // 3, playtime + slack, peers)
+            guest.kill()
+            peers.remove(guest)
+            guest.output.close()
+        if case == "ater":
+            time.sleep(3)
+            guest = Peer(opts, folder, "gast_igen", "gast")
+            peers.append(guest)
+
+        wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), playtime + 2 * slack, peers)
+        seconds = time.monotonic() - started
+        for p in peers:
+            p.sums_cache = p.sums()
+        wait("att processerna avslutas", lambda: all(p.process.poll() == 0 for p in peers), slack, peers)
+
+        if case == "overtag":
+            taken = host.lines("OVERTAG")
+            if len(taken) != 1 or taken[0][1] != "1":
+                raise Failure(f"datorn tog inte över: {taken}")
+            code, text = compare_replays(host, host)
+            if code != 0:
+                raise Failure(f"värdens repris går inte att spela upp:\n{text}")
+            return f"datorn tog över gästens gård vid tick {taken[0][2]} och matchen fortsatte till {last}"
+
+        count = compare(peers, last)
+        code, text = compare_replays(host, guest)
+        if code != 0:
+            raise Failure(f"repriserna skiljer sig:\n{text}")
+        if case == "frys" and not any("Tappade kontakten" in " ".join(l) for l in guest.lines("BESKED")):
+            raise Failure("gästens förbindelse bröts aldrig, så provet prövade ingenting")
+        end = " ".join(host.lines("KLART")[0][1:])
+        return f"{count} kontrollsummor lika hos båda på {seconds:.0f} s, repriserna lika. Slut vid tick {end}"
+    finally:
+        for p in peers:
+            p.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--fall", default="normal", choices=["normal", "avvik", "ater", "frys", "overtag", "alla"])
+    parser.add_argument("--minuter", type=int, default=3, help="speltid")
+    parser.add_argument("--takt", type=int, default=1, help="klockans fart; 1 är som i spelet")
+    parser.add_argument("--port", type=int, default=7958)
+    parser.add_argument("--karta", default="grannarna")
+    parser.add_argument("--godot", default=os.environ.get("GODOT", str(GUESS)))
+    opts = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    # Jämförelsen körs med dotnet run, och ska inte behöva bygga mitt i ett prov.
+    subprocess.run(["dotnet", "build", str(REPO / "sim.cli"), "-c", "Release", "-v", "q", "--nologo"], check=True, stdout=subprocess.DEVNULL)
+    root = pathlib.Path(tempfile.mkdtemp(prefix="hallonkriget_natprov_"))
+    cases = ["normal", "avvik", "ater", "frys", "overtag"] if opts.fall == "alla" else [opts.fall]
+    failed = 0
+    for case in cases:
+        try:
+            print(f"{case}: {run(case, opts, root / case)}", flush=True)
+        except Failure as e:
+            failed += 1
+            print(f"{case}: FEL, {e}", flush=True)
+    print(f"Loggar och repriser: {root}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

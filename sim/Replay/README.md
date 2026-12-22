@@ -4,4 +4,6 @@ Reprisfiler, som också är sparfiler. En `Replay` har matchens uppsättning (fr
 
 Spela in: `Record(tick, kommandon)` före `GameState.Tick`, `AfterTick(state)` efter. Skriv med `Write`/`ToBytes`, läs med `Read`/`FromBytes`.
 
+`ReplayComparison` jämför två repriser av samma match och hittar första tick där de skiljer sig: `dotnet run --project sim.cli -- jamfor a.hkr b.hkr`. En repris från multiplayer har en kontrollsumma var 10:e tick (`Interval`).
+
 `RulesVersion` höjs med flit när simuleringen ändras så att gamla repriser spelas annorlunda. Reprisregressionen i `sim.tests` kräver att sparade repriser i `sim.tests/Replays/` med samma version och samma speldata stämmer. Spela in en ny med `dotnet run --project sim.cli -- brodgarden 10 --spela-in=sim.tests/Replays/brodgarden.hkr`.

@@ -249,16 +249,16 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 ### M: Multiplayer
 
-- [ ] M1 Låstegsloopen i `game/Net`: steg, fördröjning, väntan på kommandon
+- [x] M1 Låstegsloopen i `net/`: steg, fördröjning, väntan på kommandon
 - [ ] M2 ENet: värd och klienter, lobby, val av läger och karta
-- [ ] M3 Kontrollsummor var 10:e tick, paus vid avvikelse, reprisfiler, verktyg som hittar första avvikande tick
+- [x] M3 Kontrollsummor var 10:e tick, paus vid avvikelse, reprisfiler, verktyg som hittar första avvikande tick
 - [ ] M4 Återanslutning och övertagande av datorspelaren
 
 **Kontrollfråga:** håller en match på en timme mellan två datorer utan avvikelse? (Aron provar med en kompis.)
 
 ### L: Ljud och export
 
-- [ ] L1 Ljudeffekter och musik
+- [x] L1 Ljudeffekter och musik
 - [ ] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner
 
 **Kontrollfråga:** vill kompisarna spela igen?
