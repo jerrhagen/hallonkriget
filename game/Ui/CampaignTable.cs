@@ -61,13 +61,16 @@ public partial class CampaignTable : Node
         _over.MouseFilter = Control.MouseFilterEnum.Stop;
         root.AddChild(_over);
         ShowMission();
-        GetTree().Root.SizeChanged += Icons.Forget;
+        GetTree().Root.SizeChanged += ForgetIcons;
 
         // Efter det sista uppdraget kommer skördefesten av sig själv.
         if (came is not null && next is null && came == _data.Campaign.Missions[^1]) ShowEpilogue();
     }
 
-    public override void _ExitTree() => GetTree().Root.SizeChanged -= Icons.Forget;
+    public override void _ExitTree() => GetTree().Root.SizeChanged -= ForgetIcons;
+
+    /// <summary>En egen metod: huvudmenyn kopplar in Icons.Forget själv, och de två avlöser varandra i samma bildruta.</summary>
+    private void ForgetIcons() => Icons.Forget();
 
     // ---- Bladet ----
 
@@ -160,7 +163,8 @@ public partial class CampaignTable : Node
     /// <summary>Epilogen: båda gårdarna vid samma bord.</summary>
     public void ShowEpilogue()
     {
-        const float wide = 800;
+        // Med stort gränssnitt i ett lågt fönster får bilden vara mindre, så att texten och knappen syns.
+        float wide = GetViewport().GetVisibleRect().Size.Y < 680 ? 640 : 800;
         var epilogue = _data.Campaign.Epilogue;
         var picture = new TextureRect
         {

@@ -36,7 +36,7 @@ public partial class MissionPaper : Control
     private const int Size15 = 15;
 
     /// <summary>Så högt över linjen står bokstäverna.</summary>
-    private const float Above = -2;
+    private const float Above = 4;
 
     private readonly Document _document;
 
