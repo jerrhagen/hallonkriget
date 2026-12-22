@@ -99,15 +99,15 @@ public sealed partial class GameState
     {
         if (!b.Def.Barracks || b.Owner != MissionPlayer) return;
         foreach (int good in b.Accepts)
-            if (!IsGear(b, good)) b.SetBlocked(good, true);
+            if (!IsGear(b.Owner, good)) b.SetBlocked(good, true);
     }
 
-    /// <summary>Kan logen använda varan till någon enhet som ägaren får göra?</summary>
-    public bool IsGear(Building barracks, int good)
+    /// <summary>Kan spelarens loge använda varan till någon enhet som får göras?</summary>
+    public bool IsGear(byte player, int good)
     {
         foreach (var u in Data.Units)
         {
-            if (u.Hero || u.Fixed is not null || !u.AllowedFor(_players[barracks.Owner].Faction) || !IsUnlocked(barracks.Owner, u)) continue;
+            if (u.Hero || u.Fixed is not null || !u.AllowedFor(_players[player].Faction) || !IsUnlocked(player, u)) continue;
             if (u.Ammo?.Good == good || u.Fuel?.Good == good) return true;
             foreach (var a in u.Gear) if (a.Good == good) return true;
         }

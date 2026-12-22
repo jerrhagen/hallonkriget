@@ -25,14 +25,17 @@ public partial class BuildPage : Page
         Live(() => path.SetChosen(Hud.Tools.Current == MapTools.Tool.Path));
         Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen."));
         tools.AddChild(path);
-        foreach (var id in Catalog.Walls) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
+        foreach (var id in Catalog.Walls.Where(id => Hud.State.IsUnlocked(Hud.Me, Hud.Data.Building(id)))) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
         tools.AddChild(Missing.Demolish(Hud, Cell, IconSize));
         AddChild(tools);
 
         foreach (var ids in Catalog.BuildingRows)
         {
+            // Ett uppdrag i kampanjen låser upp husen efter hand. De som är låsta syns inte.
+            var houses = Catalog.Buildable(Hud.Data, ids, Hud.Faction).Where(def => Hud.State.IsUnlocked(Hud.Me, def)).ToList();
+            if (houses.Count == 0) continue;
             var row = Grid(Columns);
-            foreach (var def in Catalog.Buildable(Hud.Data, ids, Hud.Faction)) row.AddChild(House(def, Icons.House(def, Hud.Faction)));
+            foreach (var def in houses) row.AddChild(House(def, Icons.House(def, Hud.Faction)));
             AddChild(row);
         }
     }

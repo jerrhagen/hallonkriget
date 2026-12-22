@@ -248,7 +248,8 @@ public sealed class Advisor
         if (hungry > 0 && anyTable && !anyFood) found[(int)WarningKind.EmptyTable] = (true, hungry, -1, -1);
         if (starving > 0) found[(int)WarningKind.Starving] = (true, starving, -1, -1);
 
-        // Någon gav upp sedan sist. Räknas som ett nytt läge varje gång.
+        // Någon gav upp sedan sist. Räknas som ett nytt läge varje gång. När fienden är på gården är det inte hungern.
+        if (IsAttacked(s)) _gaveUpSeen = player.GaveUp;
         if (player.GaveUp > _gaveUpSeen)
         {
             int n = player.GaveUp - _gaveUpSeen;
@@ -289,6 +290,14 @@ public sealed class Advisor
         foreach (var b in s.Buildings)
             if (b.Owner == _player && b.TrainingQueue.Count > 0) queued = true;
         if (queued && s.Population(_player) >= s.Beds(_player)) found[(int)WarningKind.NoBeds] = (true, 0, -1, -1);
+    }
+
+    /// <summary>Slåss någon fiende just nu, var som helst?</summary>
+    private bool IsAttacked(GameState s)
+    {
+        foreach (var p in s.People)
+            if (p.Owner != _player && p.Role == PersonRole.Soldier && (p.Foe >= 0 || p.CombatTicks > 0)) return true;
+        return false;
     }
 
     private bool HasProfession(GameState s, string profession)

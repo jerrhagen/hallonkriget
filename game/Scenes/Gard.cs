@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
-/// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
+/// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
 /// rymmer, --dator låter datorn spela alla gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
@@ -49,6 +49,9 @@ public partial class Gard : Node2D
     public event System.Action<MatchChoice>? StartRequested;
     public event System.Action<string>? LoadRequested;
 
+    /// <summary>Till kampanjens kartbord, från uppdraget med det här id:t.</summary>
+    public event System.Action<string>? TableRequested;
+
     public IMatch Match => _match;
     public WorldView World => _world;
     public Camera2D Camera => _camera;
@@ -62,7 +65,10 @@ public partial class Gard : Node2D
         var local = net is not null ? null : Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
         _match = (IMatch?)net ?? local!;
         if (local is not null && Args.TryGetValue("byggordning", out var order))
-            local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
+        {
+            if (local.State.Mission is { } mission) local.MissionPilot = new Hallonkriget.Sim.Campaign.MissionPlanPlayer(GameFiles.LoadMissionPlan(mission.Mission.Id, data));
+            else local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
+        }
         _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))
             local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
@@ -96,6 +102,7 @@ public partial class Gard : Node2D
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
+        _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel))
             _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
@@ -140,7 +147,10 @@ public partial class Gard : Node2D
             _ => Difficulty.Normal,
         },
         Args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1958_07_14UL,
-        Args.TryGetValue("grannar", out var others) ? int.Parse(others) : MatchChoice.Everyone);
+        Args.TryGetValue("grannar", out var others) ? int.Parse(others) : MatchChoice.Everyone)
+    {
+        Mission = Args.GetValueOrDefault("uppdrag"),
+    };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
     public void Replace(IMatch match)
@@ -173,7 +183,8 @@ public partial class Gard : Node2D
     /// </summary>
     private void SaveOnLeaving()
     {
-        if (!_match.IsNetwork && _match.State.Winner < 0) Save(SaveFiles.Auto);
+        bool going = _match.State.Mission is { } mission ? mission.Outcome == Hallonkriget.Sim.Campaign.MissionOutcome.Ongoing : _match.State.Winner < 0;
+        if (!_match.IsNetwork && going) Save(SaveFiles.Auto);
     }
 
     /// <summary>Den laddade filen gick inte att spela upp.</summary>

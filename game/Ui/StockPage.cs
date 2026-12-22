@@ -22,14 +22,19 @@ public partial class StockPage : Page
         AddThemeConstantOverride("separation", 6);
         for (int i = 0; i < Catalog.GoodGroups.Length; i++)
         {
-            if (i > 0) AddChild(Style.Divider());
             var grid = Grid(4);
             grid.AddThemeConstantOverride("v_separation", 0);
             foreach (var id in Catalog.GoodGroups[i])
             {
                 int good = Hud.Data.GoodIndex(id);
-                if (Catalog.IsUseful(Hud.Data, good, Hud.Faction)) grid.AddChild(Cell(good));
+                if (Hud.IsUseful(good)) grid.AddChild(Cell(good));
             }
+            if (grid.GetChildCount() == 0)
+            {
+                grid.QueueFree();
+                continue;
+            }
+            if (GetChildCount() > 0) AddChild(Style.Divider());
             AddChild(grid);
         }
     }
@@ -46,9 +51,9 @@ public partial class StockPage : Page
         Hud.Card.Explain(cell, c =>
         {
             c.Title(Hud.Data.Goods[good].Name);
-            c.Line(Names("Görs i", Hud.Data.Buildings.Where(d => d.AllowedFor(Hud.Faction) &&
+            c.Line(Names("Görs i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) &&
                 d.Recipes.Any(r => Catalog.AllowedFor(r, Hud.Faction) && r.Out.Any(a => a.Good == good)))));
-            c.Line(Names("Används i", Hud.Data.Buildings.Where(d => d.AllowedFor(Hud.Faction) && Catalog.UsesGood(Hud.Data, d, good, Hud.Faction))));
+            c.Line(Names("Används i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) && Catalog.UsesGood(Hud.Data, d, good, Hud.Faction))));
             if (IsBlocked(good)) c.Line("Spärrad: inget hus hämtar den. Klicka för att släppa.", Style.Red);
             else if (Users(good).Any()) c.Line("Klicka för att spärra: då hämtar inget hus den.");
         });

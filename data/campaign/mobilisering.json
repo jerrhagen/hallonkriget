@@ -7,7 +7,7 @@
   "pin": [850, 330],
   "before": [
     "Hela bygden är uppställd. Kyrkoherden ber för båda sidor, i tur och ordning. Algot har tagit ner salthagelbössan från väggen och torkat av den.",
-    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står bakom lanthandelsvägen, vaktad av allt vad Holger har."
+    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av allt vad Holger har."
   ],
   "after": {
     "kind": "notis",
@@ -26,17 +26,19 @@
         "id": "boden",
         "at": [14, 26],
         "stock": {
-          "brador": 60,
-          "sten": 40,
+          "brador": 80,
+          "sten": 50,
           "knackebrod": 30,
           "ved": 30,
-          "kaffe": 10,
+          "kaffe": 24,
           "verktyg": 8,
           "lader": 6,
           "kart": 8,
-          "rafsa": 3,
-          "stickad_mossa": 3,
-          "jarn": 8,
+          "rafsa": 10,
+          "stickad_mossa": 6,
+          "kastrullock": 6,
+          "hogaffel": 6,
+          "jarn": 10,
           "agg": 10
         }
       },
@@ -123,6 +125,25 @@
   "goals": [{ "take": "boden", "text": "Ta Storgårdens bod" }],
   "events": [
     { "minute": 2, "say": "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket." },
+    {
+      "minute": 26,
+      "say": "Storgårdens drängar är på marsch över gränsen. De sjunger, och de sjunger bra.",
+      "wave": [{ "unit": "rafsbrigaden", "count": 8, "at": [66, 30], "targets": ["boden"] }]
+    },
+    {
+      "minute": 40,
+      "say": "Kavalleriet är ute. Himlen är klar och marken är det inte.",
+      "wave": [{ "unit": "flaskkavalleriet", "count": 5, "at": [66, 30], "targets": ["boden"] }]
+    },
+    {
+      "minute": 54,
+      "say": "Holger har satt sig på traktorn. Han har inte sagt vart han ska, men den går åt vårt håll.",
+      "wave": [
+        { "unit": "traktorn", "count": 1, "at": [66, 30], "targets": ["boden", "stugan"] },
+        { "unit": "flaskkavalleriet", "count": 6, "at": [66, 33], "targets": ["boden", "stugan"] },
+        { "unit": "hogaffelgardet", "count": 6, "at": [66, 27], "targets": ["stugan", "boden"] }
+      ]
+    },
     { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Den är ritad på ett kuvert." }
   ]
 }

@@ -11,6 +11,7 @@
     { "place": "barplockarstugan", "at": [40, 22], "name": "bar2" },
     { "recipe": "bar2", "index": 0 },
     { "path": [[40, 23], [39, 21]] },
+    { "block": "kafferepet", "good": "sylt" },
     { "place": "koket", "name": "kok" },
     { "recipe": "kok", "index": 1 },
     { "recipe": "smedjan", "index": -1 },

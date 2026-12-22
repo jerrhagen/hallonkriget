@@ -355,6 +355,26 @@ def tidning(c: Ikon) -> None:
     c.streck([(24, 90), (102, 84)], 2.6, "#6a5a4a")
 
 
+def klart(c: Ikon) -> None:
+    """Bocken för ett klarat mål, i grönt bläck."""
+    d = "M24,70 C34,78 42,90 50,104 C62,70 80,42 106,22"
+    c.streck(d, 21, "blck", spets=False)
+    c.streck(d, 12.5, "#6f8a45", spets=False)
+
+
+def klocka(c: Ikon) -> None:
+    """Fickuret: tiden som är kvar."""
+    c.streck("M64,30 L64,14", 9, spets=False)
+    c.streck(oval(64, 13, 9, 7), 5, slut=True)
+    c.form(oval(64, 74, 45, 45), "halmgult", 4.6)
+    c.form(oval(64, 74, 34, 34), "#fbf5e6", 3.2, skugga=None)
+    for x, y in ((64, 45), (93, 74), (64, 103), (35, 74)):
+        c.prick(x, y, 3.2)
+    c.streck([(64, 75), (64, 53)], 6, spets=False)
+    c.streck([(64, 75), (80, 84)], 6, spets=False)
+    c.prick(64, 75, 5)
+
+
 def patron(c: Ikon) -> None:
     # Gubbens salthagelpatron: pappershylsa med mässingsbotten, och saltet som rinner ur.
     with c.group("rotate(24 64 64)"):
@@ -369,7 +389,7 @@ def patron(c: Ikon) -> None:
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron]
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka]
 
 ZOOMS = (1,)
 

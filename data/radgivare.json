@@ -182,6 +182,7 @@
       { "tills": { "profession": { "barplockare": 1, "kokerska": 1 } }, "text": "En bärplockare och en kokerska behövs. Två plockare är bättre. Hallon är små." },
       { "tills": { "equipped": { "hogaffelgardet": 2 } }, "text": "Holgers drängar står vid snåret. De ska bort. Rusta högaffelgardet, och skicka alla på en gång." },
       { "tills": { "goal": 2 }, "text": "Snåret räknas som vårt när vi har folk där och Holger inte har det. Tiden läggs ihop, så man får gå hem och äta emellan." },
+      { "efter": { "made": { "sylt": 2 } }, "tills": { "blocked": "sylt" }, "text": "Bärarna ställer sylten på kafferepet om ingen säger ifrån. Öppna Förråd och klicka på sylten, så är den spärrad och blir kvar." },
       { "efter": { "minute": 9 }, "tills": { "placed": "fiskeboden" }, "text": "Fiskeboden ska stå vid vatten. Folket har ätit knäckebröd sedan juni och börjar se ut som det." },
       { "efter": { "goal": 2 }, "tills": { "placed": "gardsgard" }, "text": "En gärdsgård stänger vägen för den som inte har något att slå sönder den med. Den går att lägga som en stig." }
     ],

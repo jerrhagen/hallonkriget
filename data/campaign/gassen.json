@@ -14,7 +14,8 @@
     "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
     "text": [
       "Mina gäss har kommit hem i oordning och vill inte äta. De har enligt uppgift blivit bemötta med räfsa.",
-      "Jag vill understryka att gässen var ute på en promenad. Holger, Storgården."
+      "Jag vill understryka att gässen var ute på en promenad.",
+      "Holger, Storgården."
     ]
   },
   "start": {
@@ -24,7 +25,7 @@
       {
         "id": "boden",
         "at": [14, 17],
-        "stock": { "brador": 44, "sten": 24, "knackebrod": 24, "ved": 20, "kaffe": 14, "verktyg": 4, "rafsa": 4, "jarn": 2 }
+        "stock": { "brador": 44, "sten": 24, "knackebrod": 24, "ved": 20, "kaffe": 14, "verktyg": 4, "rafsa": 6, "jarn": 2 }
       },
       { "id": "brunnen", "at": [18, 13] },
       { "id": "kvarnen", "at": [20, 11] },
@@ -73,15 +74,15 @@
     { "minute": 7, "wave": [{ "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] }] },
     {
       "minute": 10,
-      "say": "En ny flock har lämnat Storgården. Den är större.",
-      "wave": [{ "unit": "gasskvadronen", "count": 3, "at": [54, 17], "targets": ["honshuset"] }]
+      "say": "En ny flock har lämnat Storgården. Den är lika stor men mer bestämd.",
+      "wave": [{ "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] }]
     },
     {
       "minute": 13,
       "say": "Gässen kommer från två håll. Det tyder på planering.",
       "wave": [
         { "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] },
-        { "unit": "gasskvadronen", "count": 2, "at": [30, 38], "targets": ["honshuset"] }
+        { "unit": "gasskvadronen", "count": 1, "at": [30, 38], "targets": ["honshuset"] }
       ]
     }
   ]

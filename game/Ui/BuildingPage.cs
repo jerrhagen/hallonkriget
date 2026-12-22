@@ -180,6 +180,7 @@ public partial class BuildingPage : Page
                 _ => $"{who} arbetar",
             }, Style.Faded);
         }
+        if (Hud.State.Mission is { TradeClosed: true } && b.Def.IsTrade) return ("Stängt tills vidare", Style.Red);
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
         return (Idle(b, who), Style.Faded);
@@ -356,7 +357,7 @@ public partial class BuildingPage : Page
     // ---- Recepten och bytena ----
 
     /// <summary>Recepten lägret har nytta av. Torpet gör till exempel inga trälansar.</summary>
-    private IEnumerable<Recipe> Products(Building b) => b.Def.Recipes.Where(r => r.Out.Any(a => Catalog.IsUseful(Data, a.Good, Hud.Faction)));
+    private IEnumerable<Recipe> Products(Building b) => b.Def.Recipes.Where(r => r.Out.Any(a => Hud.IsUseful(a.Good)));
 
     private void AddRecipes(Building b)
     {
@@ -387,6 +388,12 @@ public partial class BuildingPage : Page
             var row = Row(3);
             var bought = new IconView(Icons.Good(Data, offer.Key), 42);
             row.With(bought, new Control { CustomMinimumSize = new Vector2(4, 0) });
+            if (!Hud.State.IsSold(Hud.Me, offer.First()))
+            {
+                bought.Alpha = Style.Dim;
+                list.AddChild(row.With(Style.Small("Slut i handeln")));
+                continue;
+            }
             foreach (var recipe in offer)
             {
                 int index = Array.IndexOf(b.Def.Recipes, recipe);
@@ -415,7 +422,7 @@ public partial class BuildingPage : Page
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 3);
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
-        foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null))
+        foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
             var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 36), 44);
             button.OnPress(() => Hud.Submit(CommandType.Equip, b.Id, unit.Index, 1));

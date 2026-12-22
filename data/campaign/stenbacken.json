@@ -14,7 +14,8 @@
     "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
     "text": [
       "Undertecknad har med förvåning sett att en backe som legat orörd i tiotusen år nu är borta. Den röjdes på en eftermiddag, av personer som inte vill träda fram.",
-      "Vart är vi på väg. Sten är en resurs. Holger, Storgården."
+      "Vart är vi på väg. Sten är en resurs.",
+      "Holger, Storgården."
     ]
   },
   "start": {
@@ -54,7 +55,7 @@
     "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden"
   ],
   "new": ["stenrojarboden", "boden"],
-  "minutes": 35,
+  "minutes": 30,
   "goals": [
     { "clear": "stony", "rect": [34, 6, 48, 19], "count": 12, "text": "Röj tolv rutor av stenbacken" },
     { "build": "boden", "count": 2, "text": "En bod till" }
@@ -63,6 +64,6 @@
     { "when": { "built": "stenrojarboden" }, "say": "Röjningen av stenbacken har inletts. Stenen gör motstånd." },
     { "when": { "built": { "boden": 2 } }, "say": "Boden är rest. Den är tom, men det går över." },
     { "minute": 20, "say": "Holger har setts vid stenbacken med ett måttband. Han mätte ingenting." },
-    { "minute": 30, "say": "Fem minuter återstår av nämndens frist. Holger har satt sig på en stol vid gränsen." }
+    { "minute": 25, "say": "Fem minuter återstår av nämndens frist. Holger har satt sig på en stol vid gränsen." }
   ]
 }

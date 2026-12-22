@@ -86,5 +86,20 @@
   ],
   "dagbok_moral_lika": [
     "Lika många pannkakor på båda sidor. Det får avgöras en annan gång."
+  ],
+
+  "uppdrag_klart": [
+    "Uppdraget är utfört. Det tog {tid}. Inga tal hölls.",
+    "Uppdraget är utfört efter {tid}. Folket har gått till kafferepet.",
+    "Uppdraget är utfört. Det tog {tid}, inräknat en paus för kaffe."
+  ],
+  "uppdrag_tiden": [
+    "Tiden är ute. Uppdraget är inte utfört, och det har noterats på andra sidan snåret."
+  ],
+  "uppdrag_hus": [
+    "{Hus} är i grannens händer efter {tid}. Uppdraget är inte utfört."
+  ],
+  "uppdrag_garden": [
+    "Gården är i grannens händer efter {tid}. Vi har blivit bjudna på kaffe, vilket gör det värre."
   ]
 }

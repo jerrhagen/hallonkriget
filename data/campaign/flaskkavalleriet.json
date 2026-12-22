@@ -14,7 +14,8 @@
     "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
     "text": [
       "Det har kommit till min kännedom att någon lagt ut råttfällor på öppen mark. En sugga är en känslig individ. Tre av dem vägrar numera att gå över gräs.",
-      "Jag har väckt frågan i nämnden, där den bifölls av mig. Holger, Storgården."
+      "Jag har väckt frågan i nämnden, där den bifölls av mig.",
+      "Holger, Storgården."
     ]
   },
   "start": {
@@ -29,15 +30,16 @@
           "sten": 34,
           "knackebrod": 30,
           "ved": 30,
-          "kaffe": 14,
+          "kaffe": 18,
           "verktyg": 6,
           "lader": 12,
           "kart": 10,
           "korv": 4,
           "rafsa": 3,
-          "stickad_mossa": 3,
-          "kastrullock": 3,
-          "hogaffel": 3
+          "stickad_mossa": 6,
+          "kastrullock": 6,
+          "hogaffel": 6,
+          "jarn": 4
         }
       },
       { "id": "brunnen", "at": [18, 16] },
@@ -91,19 +93,19 @@
   "new_units": ["slangbellepojkarna", "kaffedrangen"],
   "goals": [{ "repel": 3, "text": "Slå tillbaka tre anfall" }, { "keep": "boden", "text": "Boden får inte falla" }],
   "events": [
-    { "when": { "built": "vedtraven" }, "say": "Vedtraven är bemannad. Vedkastaren har kastat ett provträ. Det räckte." },
+    { "when": { "built": "vedtraven" }, "say": "Vedtraven är rest. Ett provträ har kastats. Det räckte." },
     { "when": { "built": "hundkojan" }, "say": "Hundkojan har fått en hund. Den är lånad och vet inte om det." },
     { "minute": 10, "second": 30, "say": "Damm syns i öster. Det är inte väder." },
     { "minute": 11, "wave": [{ "unit": "flaskkavalleriet", "count": 2, "at": [64, 18], "targets": ["boden"] }] },
     {
       "minute": 18,
       "say": "Kavalleriet kommer tillbaka, och har tagit med sig släktingar.",
-      "wave": [{ "unit": "flaskkavalleriet", "count": 4, "at": [64, 18], "targets": ["boden"] }]
+      "wave": [{ "unit": "flaskkavalleriet", "count": 3, "at": [64, 18], "targets": ["boden"] }]
     },
     {
       "minute": 26,
       "say": "Allt fläsk som Storgården har är nu på väg hit.",
-      "wave": [{ "unit": "flaskkavalleriet", "count": 6, "at": [64, 18], "targets": ["boden"] }]
+      "wave": [{ "unit": "flaskkavalleriet", "count": 4, "at": [64, 18], "targets": ["boden"] }]
     }
   ]
 }

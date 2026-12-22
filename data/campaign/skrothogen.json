@@ -58,12 +58,12 @@
   ],
   "new": ["skrotboden", "smedjan", "snickarboden"],
   "sold_out": ["verktyg"],
-  "minutes": 35,
+  "minutes": 30,
   "goals": [{ "make": "verktyg", "count": 6, "text": "Sex verktyg ur snickarboden" }],
   "events": [
     { "when": { "built": "skrotboden" }, "say": "Skrotsamlaren har gett sig ut. Han har fått med sig en säck och en varning." },
     { "when": { "made": { "jarn": 1 } }, "say": "Det första järnet är smält. Det var tidigare en spis." },
     { "when": { "made": { "verktyg": 1 } }, "say": "Ett verktyg har lämnat snickarboden. Storgården har underrättats av vinden." },
-    { "minute": 28, "say": "Holger har frågat i lanthandeln om det går att lämna tillbaka en handsåg. Det går inte." }
+    { "minute": 24, "say": "Holger har frågat i lanthandeln om det går att lämna tillbaka en handsåg. Det går inte." }
   ]
 }

@@ -6,6 +6,7 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Military;
@@ -24,10 +25,11 @@ namespace Hallonkriget.Game.Ui;
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     NoticeSign                                    beskedet om förbindelsen i en match mot andra
 ///     EndScene, DiaryPage                           slutscenen och statistiken
+///     GoalNote, MissionEnd                          kampanjen: målen under spelet och sidan efter ett uppdrag
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
 /// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
-/// (Inställningar och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de läser och ger ifrån sig.
+/// (Inställningar och Ladda används också i GameMenu), CampaignTable och MissionPaper kampanjens kartbord, Settings, SaveFiles och MatchChoice det de läser och ger ifrån sig.
 ///
 /// Gränssnittet läser bara tillståndet. Allt spelaren gör blir kommandon genom Submit.
 /// </summary>
@@ -54,8 +56,10 @@ public partial class Hud : CanvasLayer
     private Narrator _narrator = null!;
     private NewsPanel _news = null!;
     private NoticeSign _notice = null!;
+    private GoalNote _goals = null!;
     private MapOverlay? _overlay;
     private EndScene? _end;
+    private MissionEnd? _missionEnd;
     private bool _watching;
     private double _refresh;
 
@@ -83,8 +87,14 @@ public partial class Hud : CanvasLayer
     public Action<string>? SaveRequested, LoadRequested;
     public Action? LeaveRequested, QuitRequested, AgainRequested;
 
+    /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
+    public Action? TableRequested;
+
+    /// <summary>Uppdraget som spelas, eller null i en vanlig match.</summary>
+    public Mission? Mission => State.Mission?.Mission;
+
     /// <summary>Menyn eller slutscenen ligger över spelet: tangenterna gäller inte kartan.</summary>
-    public bool Blocked => _menu.Visible || _end is not null;
+    public bool Blocked => _menu.Visible || _end is not null || _missionEnd is not null;
 
     public bool NewsOpen => _news.Visible;
 
@@ -156,7 +166,8 @@ public partial class Hud : CanvasLayer
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
         _notice = new NoticeSign(this) { Name = "Besked" };
-        root.With(_narrator, _news, _bar, _notice, _menu, Card);
+        _goals = new GoalNote(this) { Name = "Mal" };
+        root.With(_goals, _narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -210,10 +221,16 @@ public partial class Hud : CanvasLayer
         _bar.Refresh();
         _news.Refresh();
         _notice.Refresh();
+        _goals.Refresh();
         _minimap.Refresh();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
-        if (State.Winner >= 0)
+        if (State.Mission is { } mission)
+        {
+            // I ett uppdrag är det målen som avgör, inte vem som har förråd kvar.
+            if (mission.Outcome != MissionOutcome.Ongoing) ShowMissionEnd();
+        }
+        else if (State.Winner >= 0)
         {
             if (_end is not { Decided: true }) ShowEnd(State.Winner);
         }
@@ -233,8 +250,20 @@ public partial class Hud : CanvasLayer
         AddChild(_end);
     }
 
+    /// <summary>Uppdraget är avgjort: sidan med hur det gick. Matchen stannar.</summary>
+    public void ShowMissionEnd()
+    {
+        if (_missionEnd is not null) return;
+        _menu.Close();
+        Match.Speed = 0;
+        _missionEnd = new MissionEnd(this, _narrator.Lines) { Name = "Efter" };
+        AddChild(_missionEnd);
+    }
+
     private void CloseEnd()
     {
+        _missionEnd?.QueueFree();
+        _missionEnd = null;
         _end?.QueueFree();
         _end = null;
     }
@@ -328,7 +357,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Escape: stänger det som ligger överst, annars avbryter, och öppnar menyn när det inte finns något att avbryta.</summary>
     public void Escape()
     {
-        if (_end is not null) return;
+        if (_end is not null || _missionEnd is not null) return;
         if (_menu.Visible) _menu.Back();
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();
@@ -346,6 +375,14 @@ public partial class Hud : CanvasLayer
     public IEnumerable<Building> MyBuildings => State.Buildings.Where(b => b.Owner == Me && b.Stage != BuildingStage.Ruined);
 
     public IEnumerable<Group> MyGroups => State.Groups.Where(g => g.Owner == Me && !g.IsEmpty);
+
+    /// <summary>Finns huset i den här matchen: går det att bygga, eller står det redan på gården?</summary>
+    public bool InPlay(BuildingDef def) => def.AllowedFor(Faction) &&
+        (Mission is null || State.IsUnlocked(Me, def) || State.Buildings.Any(b => b.Owner == Me && b.Def == def));
+
+    /// <summary>Kan varan komma till gården och göra nytta? I ett uppdrag räknas bara husen och enheterna som är med.</summary>
+    public bool IsUseful(int good) => Catalog.IsUseful(Data, good, Faction) && (Mission is null || InStorage(good) > 0 || Data.Buildings.Any(b => InPlay(b) &&
+        (b.Cost.Any(c => c.Good == good) || (b.Barracks ? State.IsGear(Me, good) : Catalog.UsesGood(Data, b, good, Faction)))));
 
     /// <summary>Hur mycket av varan som ligger i stugan och bodarna.</summary>
     public int InStorage(int good)

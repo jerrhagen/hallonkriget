@@ -12,7 +12,7 @@ Skriver till game/art/ui/, allt i 2× (en enhet i gränssnittet är två bildpun
     kartbord_nal.png         knappnålen, 40 × 44, med spetsen i NAL
     kartbord_torpet.png      träfigurerna, 54 × 76, med foten i FOT
     kartbord_storgarden.png
-    papper_dagbok.png        det som ligger på bordet efter ett uppdrag, 480 × 390: en sida ur Sixtens dagbok,
+    papper_dagbok.png        det som ligger på bordet efter ett uppdrag, 480 × 330: en sida ur Sixtens dagbok,
     papper_brev.png          ett brev och ett urklipp. Dagbokens första linje och radavståndet står i kartbord.json
     papper_tidning.png
     kartbord.json            måtten ovan
@@ -350,7 +350,7 @@ def _figur(torp: bool) -> str:
 
 # ---- Dagboken, brevet och urklippet -----------------------------------------------------------
 
-ARK = (480, 390)
+ARK = (480, 330)
 FORSTA, RAD = 86, 26            # dagbokens linjer
 
 

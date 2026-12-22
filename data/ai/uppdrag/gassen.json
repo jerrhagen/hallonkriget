@@ -1,7 +1,7 @@
 {
   "id": "gassen",
   "map": "gassen",
-  "army": [{ "rafsbrigaden": 14 }],
+  "army": [{ "rafsbrigaden": 18 }],
   "stand": [12, 15],
   "guard": 9,
   "steps": [
@@ -9,8 +9,16 @@
     { "place": "logen", "name": "loge" },
     { "train": "lillstugan", "profession": "rekryt", "count": 5 },
     { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved" },
-    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 2 },
-    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 4 },
-    { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 6 }
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 2 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 3 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 4 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 5 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 6 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 7 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 8 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 9 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 10 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 11 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 2, "minute": 12 }
   ]
 }
