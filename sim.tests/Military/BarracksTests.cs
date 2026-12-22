@@ -15,7 +15,7 @@ public class BarracksTests
         var data = TestData.Game;
         Assert.Equal(12, data.Units.Count);
         var fork = data.Unit("hogaffelgardet");
-        Assert.Equal((6, 4, 90), (fork.Attack, fork.Defence, fork.Mood));
+        Assert.Equal((7, 4, 90), (fork.Attack, fork.Defence, fork.Mood));
         // 0,8 rutor per sekund på gräs, i samma enhet som personernas fart.
         Assert.Equal(64, fork.Speed);
         Assert.Equal(10, data.Unit("honschocktruppen").GroupMax);
@@ -116,6 +116,26 @@ public class BarracksTests
         Assert.Equal(1, farm.State.Players[0].Equipped[U(farm, "vedkatapulten")]);
     }
 
+    /// <summary>Katapultens andra man går inte att använda en gång till i samma tick: då stod han kvar som en död själ i en grupp.</summary>
+    [Fact]
+    public void TheSecondManOfTheCatapultIsNotEquippedAgain()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var barn = farm.PlaceDone("logen", 14, 5);
+        for (int i = 0; i < 3; i++) Recruit(farm, barn);
+        farm.Put(barn, "vedkatapult");
+        farm.Put(barn, "rafsa", 3);
+        farm.State.Tick(new[]
+        {
+            new Command(farm.State.TickCount, 0, CommandType.Equip, barn.Id, U(farm, "vedkatapulten"), 1),
+            new Command(farm.State.TickCount, 0, CommandType.Equip, barn.Id, U(farm, "rafsbrigaden"), 3),
+        });
+        farm.Run(20);
+        Assert.Equal(1, farm.State.Players[0].Equipped[U(farm, "rafsbrigaden")]);
+        var alive = farm.State.People.Select(p => p.Id).ToHashSet();
+        Assert.All(farm.State.Groups.SelectMany(g => g.Members), m => Assert.Contains(m, alive));
+    }
+
     [Fact]
     public void EachSideOnlyAsksForItsOwnGear()
     {
@@ -161,7 +181,7 @@ public class BarracksTests
         Assert.All(hens, h => Assert.Equal(10, h.Shots)); // ett ägg räcker till tio kast
         Assert.Single(hens.Select(h => h.Group).Distinct());
         // Hönsen är inte folk och behöver inga sovplatser.
-        Assert.Equal(11, farm.State.Population(0));
+        Assert.Equal(14, farm.State.Population(0));
     }
 
     [Fact]

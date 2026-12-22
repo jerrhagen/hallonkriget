@@ -11,15 +11,15 @@ public class MoodTests
     private static Farm Empty() => new(width: 30, height: 20);
 
     [Fact]
-    public void MoodDropsOnePointEveryNineSeconds()
+    public void MoodDropsOnePointEveryTwelveSeconds()
     {
         var farm = Empty();
         var p = farm.State.SpawnPerson(0, PersonRole.Worker, new TilePoint(3, 3), "ingen");
         Assert.Equal(100, p.Mood);
-        farm.Run(90);
+        farm.Run(120);
         Assert.Equal(99, p.Mood);
-        farm.Run(90 * 69);
-        Assert.Equal(30, p.Mood); // tio och en halv minut till 30, då man går och äter
+        farm.Run(120 * 69);
+        Assert.Equal(30, p.Mood); // fjorton minuter till 30, då man går och äter
     }
 
     [Fact]
@@ -79,21 +79,23 @@ public class MoodTests
         var farm = Empty();
         var table = farm.PlaceDone("kafferepet", 10, 5);
         Assert.Equal(0, table.InputSpace(farm.G("kaffe")));
-        Assert.Equal(40, table.InputSpace(farm.G("knackebrod")));
+        Assert.Equal(10, table.InputSpace(farm.G("knackebrod"))); // högst tio av varje sort
         farm.Command(CommandType.BlockGood, table.Id, farm.G("kaffe"), 0);
-        Assert.Equal(40, table.InputSpace(farm.G("kaffe")));
+        Assert.Equal(10, table.InputSpace(farm.G("kaffe")));
         farm.Command(CommandType.BlockGood, table.Id, farm.G("knackebrod"), 1);
         Assert.Equal(0, table.InputSpace(farm.G("knackebrod")));
     }
 
     [Fact]
-    public void TheTableHoldsFortyPortionsInTotal()
+    public void TheTableHoldsFortyPortionsInTotalAndTenOfEachFood()
     {
         var farm = Empty();
         var table = farm.PlaceDone("kafferepet", 10, 5);
-        farm.Put(table, "knackebrod", 30);
-        farm.Put(table, "korv", 10);
+        farm.Put(table, "abborre", 10);
+        // Den billiga maten tränger inte ut den bättre.
         Assert.False(table.PutInput(farm.G("abborre")));
+        foreach (var food in new[] { "knackebrod", "korv", "pannkakor" }) farm.Put(table, food, 10);
+        Assert.False(table.PutInput(farm.G("svagdricka")));
     }
 
     [Fact]

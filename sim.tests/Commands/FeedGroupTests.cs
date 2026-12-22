@@ -27,7 +27,7 @@ public class FeedGroupTests
         var farm = new Farm();
         var table = farm.PlaceDone("kafferepet", 10, 10);
         farm.Put(table, "knackebrod", 10);
-        var men = Rakes(farm, 3, mood: 40);
+        var men = Rakes(farm, 3, mood: 45);
         var places = men.Select(m => m.Tile).ToList();
         Assert.True(farm.State.CanFeed(0, men[0].Group));
         farm.Command(CommandType.FeedGroup, men[0].Group);
@@ -46,7 +46,7 @@ public class FeedGroupTests
         var farm = new Farm();
         var table = farm.PlaceDone("kafferepet", 4, 4);
         farm.Put(table, "knackebrod", 10);
-        var men = Rakes(farm, 4, mood: 30);
+        var men = Rakes(farm, 4, mood: 45);
         var hand = farm.State.SpawnSoldier(0, farm.Data.Unit("kaffedrangen"), new TilePoint(8, 12));
         hand.TrayFood = 4;
         hand.TrayFoodGood = farm.G("knackebrod");
@@ -69,7 +69,7 @@ public class FeedGroupTests
     {
         var farm = new Farm();
         farm.PlaceDone("kafferepet", 10, 10);
-        var men = Rakes(farm, 2, mood: 40);
+        var men = Rakes(farm, 2, mood: 45);
         Assert.False(farm.State.CanFeed(0, men[0].Group));
         farm.Command(CommandType.FeedGroup, men[0].Group);
         farm.Run(20);
@@ -83,7 +83,7 @@ public class FeedGroupTests
         var farm = new Farm();
         var table = farm.PlaceDone("kafferepet", 10, 10);
         farm.Put(table, "knackebrod", 10);
-        var men = Rakes(farm, 2, mood: 40);
+        var men = Rakes(farm, 2, mood: 45);
         farm.Command(CommandType.FeedGroup, men[0].Group, player: 1);
         farm.Command(CommandType.FeedGroup, 99);
         Assert.All(men, m => Assert.False(m.MealDue));

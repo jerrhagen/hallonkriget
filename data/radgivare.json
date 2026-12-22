@@ -146,9 +146,10 @@
     ],
     "stenbacken": [
       { "tills": { "placed": "stenrojarboden" }, "text": "Stenröjarboden ska stå högst åtta rutor från stenen. Ställ den vid backen i öster. Vi har en stenröjare som väntar." },
-      { "tills": { "placed": { "stenrojarboden": 2 } }, "text": "En man och tolv rutor. Det blir midsommar igen. Bygg en stenröjarbod till, gärna två." },
+      { "tills": { "placed": { "stenrojarboden": 2 } }, "text": "En man och sex rutor. Det blir midsommar igen. Bygg en stenröjarbod till, gärna två." },
       { "efter": { "placed": { "stenrojarboden": 2 } }, "tills": { "profession": { "stenrojare": 2 } }, "text": "Den nya boden vid backen behöver en stenröjare. Lillstugan lär upp dem. Vi har kaffe till fyra." },
       { "tills": { "placed": { "boden": 2 } }, "text": "Stenen måste ligga någonstans. När Boden är full slutar röjarna, för de har ingenstans att göra av den. Bygg en bod till." },
+      { "efter": { "placed": { "boden": 2 } }, "text": "Bärarna gör allt i tur och ordning, även när det är bråttom. Klicka på den nya boden och sedan på pilen under namnet. Pekar den uppåt går de dit först." },
       { "tills": { "paths": 85 }, "text": "Dra en stig till stenbacken. Bärarna går där hela dagen, och de säger ingenting, men jag ser det på dem." },
       { "efter": { "minute": 12 }, "text": "Holger mäter. Låt honom mäta." }
     ],

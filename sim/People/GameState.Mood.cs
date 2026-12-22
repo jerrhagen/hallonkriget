@@ -175,8 +175,10 @@ public sealed partial class GameState
     {
         if (p.Carrying >= 0)
         {
-            if (p.Target >= 0 && p.Tile == _buildings[p.Target].Entrance) _buildings[p.Target].PutInput(p.Carrying);
+            bool home = p.Target >= 0 && p.Tile == _buildings[p.Target].Entrance;
+            for (int i = 0; home && i < IntMath.Max(1, p.CarryingCount); i++) _buildings[p.Target].PutInput(p.Carrying);
             p.Carrying = -1; // utan plats i stugan är varan borta
+            p.CarryingCount = 0;
         }
         p.Job = PersonJob.Resting;
         p.Timer = Data.Mood.RestTicks;
@@ -225,8 +227,15 @@ public sealed partial class GameState
         }
     }
 
-    private Person SpawnProfession(byte owner, ProfessionDef profession, TilePoint tile) =>
-        SpawnPerson(owner, profession.Role, tile, profession.Role == PersonRole.Worker ? profession.Id : "");
+    private Person SpawnProfession(byte owner, ProfessionDef profession, TilePoint tile)
+    {
+        var p = SpawnPerson(owner, profession.Role, tile, profession.Role == PersonRole.Worker ? profession.Id : "");
+        if (profession.Role != PersonRole.Carrier) return p;
+        var carrier = profession.For(_players[owner].Faction);
+        p.Speed = carrier.Speed;
+        p.Load = carrier.Load;
+        return p;
+    }
 
     private void Train(byte player, int building, int profession)
     {

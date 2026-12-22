@@ -87,15 +87,17 @@ public class EventTests
     [Fact]
     public void TheTrapAndGivingUp()
     {
+        // Långt från stugan, så att gubben inte hinner före fällan.
         var farm = new Farm(start: new TilePoint(5, 5));
-        farm.Command(CommandType.PlaceTrap, 14, 14);
+        farm.Command(CommandType.PlaceTrap, 30, 24);
         farm.RunUntil(() => farm.State.Traps.Single().Armed, 2000, "fällan är gillrad");
-        var rake = Soldier(farm, 1, "rafsbrigaden", 18, 14);
+        foreach (var p in farm.State.People) p.Inside = true; // hantlangaren står annars i vägen på fällan
+        var rake = Soldier(farm, 1, "rafsbrigaden", 34, 24);
         rake.Mood = 10;
         farm.Run(2);
-        farm.Command(CommandType.MoveGroup, rake.Group, 10, 14, player: 1);
+        farm.Command(CommandType.MoveGroup, rake.Group, 30, 24, player: 1);
         var events = Collect(farm, 600, list => list.Any(e => e.Kind == GameEventKind.Trap));
-        Assert.Contains(events, e => e.Kind == GameEventKind.Trap && e.Player == 0 && e.Target == rake.Id && e.At == new TilePoint(14, 14));
+        Assert.Contains(events, e => e.Kind == GameEventKind.Trap && e.Player == 0 && e.Target == rake.Id && e.At == new TilePoint(30, 24));
         Assert.Contains(events, e => e.Kind == GameEventKind.GaveUp && e.Person == rake.Id && e.Player == 1);
     }
 

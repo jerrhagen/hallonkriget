@@ -125,7 +125,7 @@ public class GameDataTests
         // Det bästa står först, så att det äts först.
         Assert.Equal(data.Foods.Where(f => f.With < 0).OrderByDescending(f => f.Mood).Select(f => f.Good),
                      data.Foods.Where(f => f.With < 0).Select(f => f.Good));
-        Assert.Equal(90, data.Mood.TicksPerPoint); // specen säger 6 s, ändrat till 9 s 2026-10-08
+        Assert.Equal(120, data.Mood.TicksPerPoint); // specen säger 6 s; 9 s sedan 2026-10-08, 12 s sedan O3
         Assert.Equal(30, data.Mood.EatAt);
         Assert.Equal(1800, data.Mood.RestTicks);
     }

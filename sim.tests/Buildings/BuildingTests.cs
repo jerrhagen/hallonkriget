@@ -67,14 +67,13 @@ public class BuildingTests
     }
 
     [Fact]
-    public void StorageHoldsThirtyGoodsInTotal()
+    public void StorageHoldsFiftyGoodsInTotal()
     {
         var s = NewMatch(start: new TilePoint(5, 5));
         var stugan = s.Buildings[0];
-        // Stugan rymmer 30, men startförrådet är 39 varor: 16 brädor, 9 sten, 4 ved, 6 knäckebröd, 2 kaffe
-        // och 2 verktyg. Inget tas emot förrän nio av dem är använda.
-        Assert.False(stugan.PutInput(G("timmer")));
-        for (int i = 0; i < 9; i++) Assert.True(stugan.TakeOutput(G("brador")));
+        // Stugan rymmer 50 och startförrådet är 39 varor: 16 brädor, 9 sten, 4 ved, 6 knäckebröd, 2 kaffe
+        // och 2 verktyg. Det som görs den första tiden får alltså plats.
+        for (int i = 0; i < 11; i++) Assert.True(stugan.PutInput(G("timmer")));
         Assert.False(stugan.PutInput(G("timmer")));
         Assert.True(stugan.TakeOutput(G("kaffe")));
         Assert.True(stugan.PutInput(G("timmer")));
@@ -156,7 +155,7 @@ public class BuildingTests
     public void ProductionNeedsWorkerAndInputs()
     {
         var s = NewMatch();
-        var vedboden = Place(s, "vedboden", 10, 10); // timmer -> ved ×3 på 20 s
+        var vedboden = Place(s, "vedboden", 10, 10); // timmer -> ved ×4 på 20 s
         Finish(vedboden);
         Assert.Equal(5, vedboden.InputSpace(G("timmer")));
         Assert.Equal(0, vedboden.InputSpace(G("ved")));
@@ -169,7 +168,7 @@ public class BuildingTests
         Run(s, 200);
         Assert.Equal(0, vedboden.OutputCount(G("ved")));
         Run(s, 1);
-        Assert.Equal(3, vedboden.OutputCount(G("ved")));
+        Assert.Equal(4, vedboden.OutputCount(G("ved")));
         Assert.Equal(0, vedboden.InputCount(G("timmer")));
     }
 
@@ -182,10 +181,10 @@ public class BuildingTests
         vedboden.HasWorker = true;
         for (int i = 0; i < 3; i++) vedboden.PutInput(G("timmer"));
         Run(s, 1000);
-        Assert.Equal(3, vedboden.OutputCount(G("ved"))); // 3 + 3 > 5, så nästa omgång väntar
+        Assert.Equal(4, vedboden.OutputCount(G("ved"))); // 4 + 4 > 5, så nästa omgång väntar
         Assert.Equal(2, vedboden.InputCount(G("timmer")));
 
-        vedboden.TakeOutput(G("ved"));
+        for (int i = 0; i < 3; i++) vedboden.TakeOutput(G("ved"));
         Run(s, 1000);
         Assert.Equal(5, vedboden.OutputCount(G("ved")));
         Assert.Equal(1, vedboden.InputCount(G("timmer")));

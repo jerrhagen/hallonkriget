@@ -5,15 +5,31 @@ using Hallonkriget.Sim.Determinism;
 
 namespace Hallonkriget.Sim.Ai;
 
-/// <summary>Det som skiljer svårighetsgraderna åt. Tider i tick.</summary>
-public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns);
-
-/// <summary>Ett steg i datorns byggordning: byggnaden och receptet den ska börja med (-1: turas om).</summary>
-public sealed record ComputerStep(int Building, int Recipe);
+/// <summary>
+/// Det som skiljer svårighetsgraderna åt. Tider i tick.
+/// StepTicks: tid mellan två byggen. Sites och WarSites: högst så många byggen samtidigt, före och efter
+/// att logen står. Carriers: högst så många bärare. Steps: så många av byggordningens steg som graden gör.
+/// Attacks: anfaller utan att ha blivit anfallen. NotBefore: inget eget anfall före det ticket.
+/// AttackAt och AgainAt: soldater innan armén anfaller första gången, och när striden har börjat.
+/// EdgePercent: så stor ska armén vara, i procent av fiendens. Wave: så många nya soldater samlas hemma
+/// innan de går efter ett anfall som pågår.
+/// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
+/// </summary>
+public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites);
 
 /// <summary>
-/// Datorspelarens plan från data/ai/dator.json: byggordningen, armén och svårighetsgraderna.
-/// Den ingår i speldatan, så att alla datorer i en match har samma datorspelare.
+/// Ett steg i datorns byggordning: byggnaden, receptet den ska börja med (-1: datans val) och hur många
+/// rutor det är (gärdsgård och staket ställs på rad med luckor). From: den lättaste svårighetsgraden som gör steget.
+/// </summary>
+public sealed record ComputerStep(int Building, int Recipe, int Count, Difficulty From);
+
+/// <summary>En enhet datorn gör i logen, och högst så många figurer av den på en gång.</summary>
+public sealed record ComputerUnit(int Unit, int Max);
+
+/// <summary>
+/// Datorspelarens plan från data/ai/dator.json: byggordningen, armén, vad som ska finnas i lager och
+/// svårighetsgraderna. Den ingår i speldatan, så att alla datorer i en match har samma datorspelare.
 /// </summary>
 public sealed class ComputerPlan
 {
@@ -21,14 +37,24 @@ public sealed class ComputerPlan
     public DifficultyPlan Normal { get; init; } = null!;
     public DifficultyPlan Hard { get; init; } = null!;
     public int Laborers { get; init; }
-    public int Carriers { get; init; }
-    public int[] Army { get; init; } = System.Array.Empty<int>();
+    public ComputerUnit[] Army { get; init; } = System.Array.Empty<ComputerUnit>();
     public int Servers { get; init; }
     /// <summary>Byggnaden som byggs när sängarna tar slut.</summary>
     public int House { get; init; }
     /// <summary>Yrken som utbildas före bärarna och de andra arbetarna: maten.</summary>
     public string[] First { get; init; } = System.Array.Empty<string>();
     public ComputerStep[] Steps { get; init; } = System.Array.Empty<ComputerStep>();
+
+    /// <summary>
+    /// Så många av varje vara vill gården ha färdiga, per läger. Hus med flera recept gör det som det är
+    /// ont om, räknat i andel av målet. Noll: varan styr inget, eller så har lägret ingen nytta av den.
+    /// </summary>
+    private int[] _stockTorpet = System.Array.Empty<int>(), _stockStorgarden = System.Array.Empty<int>();
+
+    /// <summary>Platsen i planens lista per vara: när det är lika ont om två går den som står först före.</summary>
+    public int[] StockOrder { get; init; } = System.Array.Empty<int>();
+
+    public int[] StockFor(Faction faction) => faction == Faction.Torpet ? _stockTorpet : _stockStorgarden;
 
     public DifficultyPlan For(Difficulty d) => d switch
     {
@@ -37,7 +63,7 @@ public sealed class ComputerPlan
         _ => Normal,
     };
 
-    internal static ComputerPlan Parse(string json, IReadOnlyList<BuildingDef> buildings, IReadOnlyList<UnitDef> units)
+    internal static ComputerPlan Parse(string json, IReadOnlyList<GoodDef> goods, IReadOnlyList<BuildingDef> buildings, IReadOnlyList<UnitDef> units)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -45,9 +71,9 @@ public sealed class ComputerPlan
         DifficultyPlan Level(string name)
         {
             var e = d.GetProperty(name);
-            return new DifficultyPlan(e.GetProperty("step_seconds").GetInt32() * GameState.TicksPerSecond,
-                e.GetProperty("attack_at").GetInt32(), e.GetProperty("attacks").GetBoolean(),
-                e.GetProperty("reserve").GetInt32(), e.GetProperty("columns").GetInt32());
+            int Int(string property) => e.GetProperty(property).GetInt32();
+            return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
+                Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"));
         }
 
         int Building(string id)
@@ -56,14 +82,14 @@ public sealed class ComputerPlan
             throw new GameDataException($"ai/dator.json: okänd byggnad {id}");
         }
 
-        var army = new List<int>();
+        var army = new List<ComputerUnit>();
         foreach (var a in root.GetProperty("army").EnumerateArray())
         {
-            var id = a.GetString();
-            var unit = units is List<UnitDef> list ? list.Find(u => u.Id == id) : null;
-            if (unit is null)
-                foreach (var u in units) if (u.Id == id) unit = u;
-            army.Add(unit?.Index ?? throw new GameDataException($"ai/dator.json: okänd enhet {id}"));
+            var id = a.GetProperty("unit").GetString();
+            int unit = -1;
+            foreach (var u in units) if (u.Id == id) unit = u.Index;
+            if (unit < 0) throw new GameDataException($"ai/dator.json: okänd enhet {id}");
+            army.Add(new ComputerUnit(unit, a.GetProperty("max").GetInt32()));
         }
 
         var steps = new List<ComputerStep>();
@@ -72,22 +98,66 @@ public sealed class ComputerPlan
             int b = Building(s.GetProperty("build").GetString() ?? "");
             int recipe = s.TryGetProperty("recipe", out var r) ? r.GetInt32() : -1;
             if (recipe >= buildings[b].Recipes.Length) throw new GameDataException($"ai/dator.json: {buildings[b].Id} har inget recept {recipe}");
-            steps.Add(new ComputerStep(b, recipe));
+            steps.Add(new ComputerStep(b, recipe, s.TryGetProperty("count", out var c) ? c.GetInt32() : 1,
+                (s.TryGetProperty("from", out var f) ? f.GetString() : "easy") switch
+                {
+                    "easy" => Difficulty.Easy,
+                    "normal" => Difficulty.Normal,
+                    "hard" => Difficulty.Hard,
+                    var x => throw new GameDataException($"ai/dator.json: okänd svårighetsgrad {x}"),
+                }));
+        }
+
+        int[] Stock(Faction faction)
+        {
+            var stock = new int[goods.Count];
+            foreach (var p in root.GetProperty("stock").EnumerateObject())
+            {
+                int good = -1;
+                foreach (var g in goods) if (g.Id == p.Name) good = g.Index;
+                if (good < 0) throw new GameDataException($"ai/dator.json: okänd vara {p.Name}");
+                if (UsedBy(faction, good, buildings)) stock[good] = p.Value.GetInt32();
+            }
+            return stock;
+        }
+
+        var order = new int[goods.Count];
+        int place = 0;
+        foreach (var p in root.GetProperty("stock").EnumerateObject())
+        {
+            place++;
+            foreach (var g in goods) if (g.Id == p.Name) order[g.Index] = place;
         }
 
         return new ComputerPlan
         {
+            StockOrder = order,
             Easy = Level("easy"),
             Normal = Level("normal"),
             Hard = Level("hard"),
             Laborers = root.GetProperty("laborers").GetInt32(),
-            Carriers = root.GetProperty("carriers").GetInt32(),
             Army = army.ToArray(),
             Servers = root.GetProperty("servers").GetInt32(),
             First = ParseFirst(root),
             House = Building(root.GetProperty("house").GetString() ?? ""),
             Steps = steps.ToArray(),
+            _stockTorpet = Stock(Faction.Torpet),
+            _stockStorgarden = Stock(Faction.Storgarden),
         };
+    }
+
+    /// <summary>Har lägret någon byggnad som tar varan? Suggan går bara till Storgårdens loge.</summary>
+    private static bool UsedBy(Faction faction, int good, IReadOnlyList<BuildingDef> buildings)
+    {
+        foreach (var b in buildings)
+        {
+            if (!b.AllowedFor(faction)) continue;
+            if (System.Array.IndexOf(b.AcceptsFor(faction), good) >= 0) return true;
+            foreach (var r in b.Recipes)
+            foreach (var a in r.In)
+                if (a.Good == good) return true;
+        }
+        return false;
     }
 
     private static string[] ParseFirst(JsonElement root)
@@ -106,9 +176,16 @@ public sealed class ComputerPlan
             h.Add(d.Attacks);
             h.Add(d.Reserve);
             h.Add(d.Columns);
+            h.Add(d.NotBefore);
+            h.Add(d.Wave);
+            h.Add(d.Sites);
+            h.Add(d.Carriers);
+            h.Add(d.Steps);
+            h.Add(d.AgainAt);
+            h.Add(d.EdgePercent);
+            h.Add(d.WarSites);
         }
         h.Add(Laborers);
-        h.Add(Carriers);
         h.Add(Servers);
         h.Add(House);
         h.Add(First.Length);
@@ -118,12 +195,21 @@ public sealed class ComputerPlan
             foreach (char c in f) h.Add((int)c);
         }
         h.Add(Army.Length);
-        foreach (int a in Army) h.Add(a);
+        foreach (var a in Army)
+        {
+            h.Add(a.Unit);
+            h.Add(a.Max);
+        }
         h.Add(Steps.Length);
         foreach (var s in Steps)
         {
             h.Add(s.Building);
             h.Add(s.Recipe);
+            h.Add(s.Count);
+            h.Add((byte)s.From);
         }
+        foreach (int n in StockOrder) h.Add(n);
+        foreach (int n in _stockTorpet) h.Add(n);
+        foreach (int n in _stockStorgarden) h.Add(n);
     }
 }

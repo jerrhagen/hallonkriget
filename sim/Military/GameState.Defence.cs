@@ -69,9 +69,9 @@ public sealed partial class GameState
         if (u.IsRanged && p.Shots <= 0) return null;
         Building? best = null;
         int bestDistance = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in _targets)
         {
-            if (b.Def.Width != 1 || !CanHit(p, u, b)) continue;
+            if (!CanHit(p, u, b)) continue;
             int d = Chebyshev(p.Tile, b.Origin);
             if (d <= reach && d < bestDistance) (bestDistance, best) = (d, b);
         }
@@ -84,7 +84,7 @@ public sealed partial class GameState
         if (!u.BreaksWalls) return false;
         Building? best = null;
         int bestDistance = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in _targets)
         {
             if (!b.Def.IsWall || !CanHit(p, u, b)) continue;
             int d = Distance(p.Tile, b.Origin);

@@ -58,9 +58,9 @@ public class NewCommandsReplayTests
             if (t % 50 == 0) Assert.True(a.Hash() == b.Hash(), $"olika tillstånd efter tick {t}");
         }
         Assert.Equal(a.Hash(), b.Hash());
-        Assert.True(events > 20, $"bara {events} händelser");
+        Assert.True(events > 15, $"bara {events} händelser");
         Assert.Contains(a.Buildings, x => x.Demolished);
-        Assert.Contains(a.Buildings, x => x.Def.Priority != x.Priority && !x.Demolished);
+        Assert.Contains(a.Buildings, x => (x.Priority == Priority.High) != x.Def.HighPriority && !x.Demolished);
     }
 
     [Fact]

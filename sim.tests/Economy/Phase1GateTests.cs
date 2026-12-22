@@ -48,9 +48,12 @@ public class Phase1GateTests
         }
         _out.WriteLine($"Knäckebröd per 5 min: {string.Join(", ", windows)}; längsta leverans {longest / 10} s");
 
-        Assert.All(windows, n => Assert.True(n >= 20, $"för lite knäckebröd: {string.Join(", ", windows)}"));
+        // 24 personer äter knappt fyra knäckebröd i minuten sedan humöret sjunker var 12:e sekund (O3).
+        Assert.All(windows, n => Assert.True(n >= 15, $"för lite knäckebröd: {string.Join(", ", windows)}"));
         Assert.True(windows.Min() * 2 >= windows.Max(), $"ojämn takt: {string.Join(", ", windows)}");
         Assert.Equal(gaveUp, state.Players[0].GaveUp);
+        // En rimligt spelad start: ingen går hem hungrig, varken första kvarten eller senare.
+        Assert.Equal(0, state.Players[0].GaveUp);
         Assert.True(longest < 2 * 600, $"en leverans tog {longest / 10} sekunder");
     }
 }

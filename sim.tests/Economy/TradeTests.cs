@@ -33,7 +33,7 @@ public class TradeTests
     {
         var farm = WithRoad();
         var def = farm.Data.Building("lanthandeln");
-        // Kaffe: 3 ägg, 2 ved, 1 korv eller 2 mjölk. Bensin: 4 ägg eller 2 korv. Verktyg: 3 ved.
+        // Kaffe: 3 ägg, 2 ved, 1 korv eller 2 mjölk. Bensin: 4 ägg eller 2 korv. Verktyg: 2 ved (3 före O3).
         var coffee = def.Recipes.Where(r => r.Out[0].Good == farm.G("kaffe"))
             .Select(r => (farm.Data.Goods[r.In[0].Good].Id, r.In[0].Count)).ToList();
         Assert.Equal(new[] { ("agg", 3), ("ved", 2), ("korv", 1), ("mjolk", 2) }, coffee);
@@ -42,7 +42,7 @@ public class TradeTests
         Assert.Equal(new[] { ("agg", 4), ("korv", 2) }, petrol);
         Assert.Equal(7, def.Recipes.Length);
         var tools = Assert.Single(def.Recipes, r => r.Out[0].Good == farm.G("verktyg"));
-        Assert.Equal(new GoodAmount(farm.G("ved"), 3), Assert.Single(tools.In));
+        Assert.Equal(new GoodAmount(farm.G("ved"), 2), Assert.Single(tools.In));
         Assert.All(def.Recipes, r => Assert.Equal(120, r.Ticks)); // 12 s sedan 2026-10-08
     }
 

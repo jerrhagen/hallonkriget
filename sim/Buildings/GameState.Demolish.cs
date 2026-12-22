@@ -89,6 +89,7 @@ public sealed partial class GameState
         for (int y = b.Origin.Y; y < b.Origin.Y + b.Def.Height; y++)
         for (int x = b.Origin.X; x < b.Origin.X + b.Def.Width; x++)
             Map.SetOccupant(new TilePoint(x, y), 0);
+        if (!b.Def.IsWall) Doors[Map.Index(b.Entrance)] = false;
         foreach (var t in Building.FieldTiles(b.Def, b.Origin)) Map.SetTerrain(t, Terrain.Clearing);
         Emit(new GameEvent(GameEventKind.Demolished, b.Owner, Building: b.Id, At: b.Entrance));
     }
@@ -103,7 +104,7 @@ public sealed partial class GameState
                 while (Available(from, good) > 0 && FindStorageWithSpace(owner, from.Entrance, good, except: from.Id) is { } to)
                 {
                     if (FindIdleCarrier(owner, from) is not { } carrier) return false;
-                    StartDelivery(carrier, good, from, to);
+                    if (!StartDelivery(carrier, good, from, to)) break;
                 }
         }
         return true;

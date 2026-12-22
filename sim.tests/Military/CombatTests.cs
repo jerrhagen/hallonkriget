@@ -42,6 +42,28 @@ public class CombatTests
         }
     }
 
+    /// <summary>Riktningen räknas från gruppens mitt. Ledaren står på flanken, och därifrån ser rakt fram ut som snett.</summary>
+    [Theory]
+    [InlineData(20, 13, 0)]
+    [InlineData(27, 20, 2)]
+    [InlineData(20, 27, 4)]
+    [InlineData(13, 20, 6)]
+    public void AWideGroupThatAttacksStraightAheadFacesStraightAhead(int x, int y, int facing)
+    {
+        var farm = Field();
+        var men = Squad(farm, 0, "rafsbrigaden", 20, 18, 18);
+        var g = GroupOf(farm, men[0]);
+        farm.Command(CommandType.SetFormation, g.Id, 10);
+        farm.Command(CommandType.TurnGroup, g.Id, facing);
+        farm.Command(CommandType.MoveGroup, g.Id, 20, 20);
+        farm.Command(CommandType.TurnGroup, g.Id, facing);
+        farm.RunUntil(() => g.Order == GroupOrder.Idle, 600, "gruppen står");
+        var foe = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(x, y));
+        farm.Run(1);
+        farm.Command(CommandType.AttackGroup, g.Id, foe.Group);
+        Assert.Equal(facing, g.Facing);
+    }
+
     [Fact]
     public void SplitAndMerge()
     {
@@ -77,8 +99,8 @@ public class CombatTests
     private static bool GroupEmpty(Farm farm, Person p) => farm.State.Groups.Where(g => g.Owner == p.Owner && g.Unit == farm.Data.Unit("rafsbrigaden").Index).All(g => g.IsEmpty);
 
     [Theory]
-    [InlineData(19, 2)] // framifrån: 6 - 4
-    [InlineData(21, 4)] // bakifrån: dubbelt
+    [InlineData(19, 3)] // framifrån: 7 - 4
+    [InlineData(21, 6)] // bakifrån: dubbelt
     public void AnAttackFromBehindHurtsTwiceAsMuch(int fromX, int damage)
     {
         var farm = Field();
@@ -111,8 +133,9 @@ public class CombatTests
         var rake = farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(12, 11));
         int henBefore = hen.Mood, rakeBefore = rake.Mood;
         farm.Run(10);
-        Assert.True(henBefore - hen.Mood >= 10, $"hönan tappade {henBefore - hen.Mood}");
-        Assert.True(rakeBefore - rake.Mood >= 5);
+        int perSecond = farm.Data.Unit("gasskvadronen").Scare!.PerSecond;
+        Assert.True(henBefore - hen.Mood >= 2 * perSecond, $"hönan tappade {henBefore - hen.Mood}");
+        Assert.InRange(rakeBefore - rake.Mood, perSecond, 2 * perSecond - 1);
     }
 
     [Fact]

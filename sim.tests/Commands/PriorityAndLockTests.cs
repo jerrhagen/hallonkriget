@@ -25,7 +25,13 @@ public class PriorityAndLockTests
     {
         var farm = Home();
         Assert.Equal(Priority.High, farm.PlaceDone("logen", 14, 5).Priority);
-        Assert.Equal(Priority.High, farm.Place("kafferepet", 20, 5).Priority);
+        Assert.Equal(Priority.High, farm.PlaceDone("kafferepet", 20, 5).Priority);
+        // Byggplatserna byggs i den ordning de ställdes ut tills spelaren säger något annat.
+        var site = farm.Place("kafferepet", 20, 12);
+        Assert.Equal(Priority.Normal, site.Priority);
+        farm.Command(CommandType.SetPriority, site.Id, (int)Priority.Low);
+        site.CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        Assert.Equal(Priority.Low, site.Priority);
         Assert.Equal(Priority.Normal, farm.Place("kvarnen", 25, 5).Priority);
     }
 
@@ -51,12 +57,18 @@ public class PriorityAndLockTests
     public void ASiteWithHighPriorityIsBuiltBeforeAnOlderOne()
     {
         var farm = Home();
+        while (farm.Home.OutputCount(farm.G("brador")) > 8) farm.Home.TakeOutput(farm.G("brador"));
+        KeepOneCarrier(farm);
+        farm.Command(CommandType.HoldGood, farm.Home.Id, farm.G("brador"), 1);
+        farm.Command(CommandType.HoldGood, farm.Home.Id, farm.G("sten"), 1);
         var old = farm.Place("bagarstugan", 14, 5);
         var urgent = farm.Place("kvarnen", 18, 5);
         farm.Command(CommandType.SetPriority, old.Id, (int)Priority.Low);
         farm.Command(CommandType.SetPriority, urgent.Id, (int)Priority.High);
-        farm.RunUntil(() => urgent.MaterialNeeded(farm.G("brador")) == 0 && urgent.MaterialNeeded(farm.G("sten")) == 0, 3000, "materialet till kvarnen");
-        Assert.True(old.MaterialNeeded(farm.G("brador")) > 0);
+        farm.Command(CommandType.HoldGood, farm.Home.Id, farm.G("brador"), 0);
+        farm.Command(CommandType.HoldGood, farm.Home.Id, farm.G("sten"), 0);
+        farm.RunUntil(() => urgent.MaterialNeeded(farm.G("brador")) == 0 && urgent.MaterialNeeded(farm.G("sten")) == 0, 6000, "materialet till kvarnen");
+        Assert.Equal(6, old.MaterialNeeded(farm.G("brador")));
     }
 
     [Fact]

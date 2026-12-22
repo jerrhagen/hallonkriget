@@ -2,6 +2,85 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Balansen och datorspelaren (O3)
+
+**Läget, mätt på `grannarna`** (`dotnet run --project sim.cli -c Release -- dator …`, högst 120 minuter):
+
+| Mått | Mål | Resultat |
+| --- | --- | --- |
+| Vinstandel på normal, 1000 matcher | 45–55 % per läger | Torpet 52,4 %, Storgården 47,4 %, oavgjort 0,2 % |
+| Slut inom 45–75 minuter | tre av fyra | 91,8 %, snitt 62 minuter |
+| Matchens första anfall | över 20 soldater, efter minut 25 | minst 26 soldater av 4,0 sorter, tidigast minut 42 |
+| Lägrets egna enheter | rimlig andel | höns 93 %, katapult 94 %, kavalleri 78 %, traktor 81 % av matcherna |
+| Svår mot normal, 400 matcher | fyra av fem | 83,3 % |
+| Normal mot lätt, 400 matcher | fyra av fem | 99,8 % |
+| Ger upp av hunger före minut 40 | ingen | 0 |
+
+**Fel i striden som avgjorde mer än siffrorna.** De låg i kärnan och är rättade med tester:
+
+- Soldater jagade bärare runt hela gården i stället för att ta den. Nu slås folk bara av den de står intill. Före rättningen slutade 29 procent av 48 matcher inom 45–75 minuter, efter den alla.
+- En hel grupp kunde stå på samma ruta och slå. Nu slåss en soldat per ruta, så bredden på en grupp betyder något.
+- Skrämsel lades ihop per gås. Nu räknas den värsta källan.
+- Den som skjutit slut stod still vid logen. Nu slåss höns och slangbellepojkar på nära håll, och hämtar skott bara om logen är nära och har några.
+- Katapultens andra man kunde få en räfsa i samma tick och lämnade en död själ i gruppen.
+- Den som kan slå sönder murar stod still när en fiende syntes bakom en stängd mur. Nu går den till muren.
+- En grupps riktning räknades från ledaren, som står på flanken. Nu räknas den från mitten.
+- Bärare som inte hittade någon väg kunde låsa simuleringen i en evig slinga.
+
+**Datorspelaren:**
+
+- Hus med flera recept gör det som det är ont om, räknat i andel av ett mål per vara (`stock` i `dator.json`), och stannar när det räcker. Samma regel för alla hus. Lanthandeln betalar med det gården har mest av.
+- Armén har ett tak per enhet, så att räfsorna inte tar alla rekryter. Taket gäller inte när fem rekryter står tomhänta.
+- Anfallet samlas utom synhåll och går mot den närmaste grannens loge först, sedan förråden: utan loge kommer inga nya soldater. En egen loge som är tagen återtas av en grupp hemma, eller av gubben.
+- Datorn bygger också vedtravar, hundkojor och en rad gärdsgård och staket med luckor.
+- Svårighetsgraderna skiljer sig i takt, antal bärare, hur många hus som byggs medan armén rustar, och om datorn räknar fiendens soldater före anfallet. Ingen får varor gratis.
+
+**Ändrat mot designdokumentet**, med skälet. Alla siffror ligger i `data/`:
+
+| Ändring | Före | Nu | Varför |
+| --- | --- | --- | --- |
+| Humöret sjunker en enhet per | 9 s (spec 6) | 12 s | Armén begränsades av maten. En arbetare äter nu ungefär så ofta som balansprincip 4 säger |
+| Startfolk | 3 bärare | 5 bärare och en fiskare | Tre bärare var flaskhalsen de första 20 minuterna; fiskeboden mättar startfolket |
+| Startfolkets humör | alla 100 | 100, 98, 96 … | Annars äter alla samtidigt, och alla går hem samtidigt om bordet är tomt |
+| Sängar i stugan och mangårdsbyggnaden | 4 och 6 | 14 och 16 | De som finns från start ska ha en säng |
+| Stugans förråd | 30 | 50 | Startförrådet låg över taket, så varningen kom innan spelaren gjort något |
+| Kafferepet | 40 av vad som helst | högst 10 av varje sort | Abborren fyllde bordet, och pannkakorna kom aldrig fram |
+| Pannkakor och korv per omgång | 2 | 3 | Den bättre maten ska löna sig: 180 humör per omgång pannkakor mot 90 för knäckebröd |
+| Surrogatkaffe per omgång | 2 | 4 | Rosteriet kostade mer än det gav. Torpet ska klara sig utan lanthandeln |
+| Bärare | alla 1,2 rutor/s, en vara | pyssling 1,5 och en, dräng 1,1 och två | Lägrens olika bärare enligt designdokumentet. Farterna är högre än där, och ställda så att lägren vinner lika ofta |
+| Ved per timmer, verktygets pris | 3, 3 ved | 4, 2 ved | Kaffet och verktygen tog all ved efter minut 50 |
+| Sågboden, stenröjaren, skrotboden | 25, 30, 30 s | 20, 25, 25 s | Brädor och sten höll tillbaka bygget minut 20–35 |
+| En ruta sten, skrot | 6, 12 | 12, 20 | Stenen nära gården tog slut vid minut 60 |
+| Granar per fälld | en per två | en per en | Skogen drog sig undan och timret halverades |
+| Smedjan | 35 och 30 s | 25 och 20 s | Smedjan är fortfarande flaskhalsen, men gardet och hjälmarna hinner fram |
+| Snickarboden (utom verktyg) | 30 s | 20 s | Rekryterna väntade på räfsor |
+| Skinn per gris, slangbellor per läder | 1, 1 | 2, 2 | Läder till både sadlar och slangbellor |
+| Grisstian, garveriet | 45, 40 s | 30, 25 s | Längsta kedjan i spelet |
+| Hönor | en för 3 säd, 30 s | två för 2 säd, 20 s | En trupp är tio hönor |
+| Vedkatapult, traktor | 90 s; 6 järn, 120 s | 60 s; 4 järn, 90 s | De kom aldrig med i en match |
+| Logens lager | 20 av varje | 12 | Tjugo ved och kårt låste varor som gården behövde |
+
+**Enheterna** (anfall/försvar/humör; de andra är oförändrade):
+
+| Enhet | Före | Nu | Varför |
+| --- | --- | --- | --- |
+| Högaffelgardet | 6/4/90 | 7/4/90 | Ska stoppa kavalleriet |
+| Slangbellepojkarna | 3 | 13, och 3 utan skott | Ett skott av nio träffade det man siktade på |
+| Höns-chocktruppen | 2/1/30 | 14/1/50, och 2 utan ägg | Tjugo hönor föll för sexton räfsor, som nästan alla stod kvar |
+| Gåsskvadronen | skräms 5, läggs ihop | skräms 3, läggs inte ihop | Billigast och starkast på samma gång |
+| Vedkatapulten | 20 mot en, fart 0,4 | 20 mot alla inom en ruta, inget närmare än 3 rutor, fart 0,5 | Två rekryter och två järn ska märkas. Den som når fram till den är säker |
+| Traktorn | 15/8/150 | 12/6/150 | Slog allt i närheten |
+
+Räfsbrigaden är oförändrad. Den är fortfarande den vanligaste enheten, men en grupp gardister, kavallerister eller höns för samma arbete slår den. `BattleRulesTests` håller fast vem som slår vem.
+
+**Bärarna:** soldater som står hemma äter vid 60 procent i stället för 30, så att de är mätta när ordern kommer. Hus kan ha hög prioritet (`high_priority`), som designdokumentet säger om logen och kafferepet. Två färdiga varor får ligga kvar vid huset i stället för att bäras till boden och tillbaka.
+
+**Brödgården** har fått en tjärn och en fiskebod. Kontrollfrågan svarar ja, och ingen ger upp av hunger på 90 minuter (förut 24 före minut 40).
+
+**Kampanjen** följde med: uppdrag 3 räknar sex rutor sten i stället för tolv, eftersom en ruta ger dubbelt så mycket, och gässen i uppdrag 5 är 4, 4 och 3 + 2 i stället för 2, 2 och 2 + 1.
+
+**Det som inte är jämnt:** på de vridna kartorna har en startplats en fördel, eftersom dörrarna alltid vetter åt söder. Av 200 matcher på varje karta vann plats 1 70 procent på Slätten, 79 på Myrbäcken och 41 på Skogstjärnen. Torpet vann 58, 57 och 65 procent på dem; lägren är inställda på `grannarna`. Den kartan är speglad i sidled i stället för vriden, och där vinner platserna 49 och 51 procent, så en spegling av de andra bör ta bort skillnaden mellan platserna.
+
 ## 2026-12-22: Kampanjen (K3)
 
 - **Uppdragen är data** (`data/campaign/`, formatet i `sim/Campaign/README.md`). Målen och händelserna räknas i simuleringen. Uppdragets kontrollsumma är för sig och läggs till speldatans bara när uppdraget spelas, så att en rättning i ett uppdrag inte gör andra sparfiler ogiltiga. Vanliga matcher är oförändrade.

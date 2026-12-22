@@ -123,7 +123,7 @@ public sealed partial class GameState
         Person? guest = null;
         if (p.TrayCoffee > 0) guest = NearestOwnSoldier(p, q => q.CoffeeDue, 40);
         if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => q.MealDue && q.Job == PersonJob.Soldiering && !Data.Units[q.Unit].Server && Data.Units[q.Unit].Recruits > 0, int.MaxValue);
-        if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => Hungry(q) && q.Job == PersonJob.Soldiering && Data.Units[q.Unit].Recruits > 0, 20);
+        if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => q.Mood * 100 <= MaxMood(q) * Data.Combat.SoldierEatAt && q.Job == PersonJob.Soldiering && Data.Units[q.Unit].Recruits > 0, 20);
         if (guest is not null)
         {
             if (Chebyshev(guest.Tile, p.Tile) <= 1)

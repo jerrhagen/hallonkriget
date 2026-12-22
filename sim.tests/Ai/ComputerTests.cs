@@ -3,6 +3,7 @@ using System.Linq;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 using Xunit;
 
@@ -60,12 +61,126 @@ public class ComputerTests
         Assert.All(s.Players, p => Assert.Equal(0, p.BuildingsTaken));
     }
 
-    [Fact]
-    public void ANormalComputerEquipsAnArmyAndAttacks()
+    // ---- Vad gården gör: samma regel för alla hus med flera recept ----
+
+    /// <summary>En datorgård utan byggordning kvar, där testet ställer ut husen.</summary>
+    private static (GameState State, Building Store) Workshop(Faction faction)
     {
-        var s = Match(2);
-        RunMinutes(s, 120);
-        Assert.Contains(s.Players, p => p.Equipped[s.Data.Unit("rafsbrigaden").Index] > 0);
-        Assert.Contains(s.Players, p => s.Computer(p.Id)!.Attacking || p.BuildingsTaken > 0 || s.Winner >= 0);
+        var s = GameState.NewMatch(new MatchSetup(5, 60, 40, new[]
+        {
+            new PlayerSetup(faction, true, new TilePoint(5, 5), Difficulty.Normal),
+            new PlayerSetup(faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false),
+        }, TestData.Game));
+        s.Computer(0)!.NextStep = 10_000;
+        return (s, Done(s, "boden", 5, 14));
+    }
+
+    private static Building Done(GameState s, string id, int x, int y)
+    {
+        var b = s.PlaceForTest(0, s.Data.Building(id), new TilePoint(x, y));
+        b.CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        return b;
+    }
+
+    private static string Makes(GameState s, Building b) => s.Data.Goods[b.Def.Recipes[b.SelectedRecipe].Out[0].Good].Id;
+
+    private static void Give(GameState s, Building store, string good, int count)
+    {
+        for (int i = 0; i < count; i++) Assert.True(store.PutInput(s.Data.GoodIndex(good)));
+    }
+
+    private static void RunSeconds(GameState s, int seconds)
+    {
+        for (int t = 0; t < seconds * GameState.TicksPerSecond; t++) s.Tick(Array.Empty<Command>());
+    }
+
+    [Fact]
+    public void TheSmithMakesIronFirstAndThenWhatIsMissing()
+    {
+        var (s, store) = Workshop(Faction.Storgarden);
+        var smith = Done(s, "smedjan", 12, 14);
+        Give(s, store, "skrot", 5);
+        Give(s, store, "ved", 5);
+        RunSeconds(s, 10);
+        Assert.Equal("jarn", Makes(s, smith));
+
+        Give(s, store, "jarn", 5);
+        Give(s, store, "brador", 5);
+        RunSeconds(s, 10);
+        Assert.Equal("hogaffel", Makes(s, smith));
+
+        Give(s, store, "hogaffel", 4);
+        RunSeconds(s, 10);
+        Assert.Equal("kastrullock", Makes(s, smith));
+    }
+
+    [Fact]
+    public void OnlyTheFarmThatCanUseItMakesIt()
+    {
+        foreach (var (faction, animal) in new[] { (Faction.Torpet, "gris"), (Faction.Storgarden, "sugga") })
+        {
+            var (s, store) = Workshop(faction);
+            var sty = Done(s, "grisstian", 12, 14);
+            Give(s, store, "potatis", 5);
+            Give(s, store, "ho", 5);
+            RunSeconds(s, 10);
+            // Suggan behövs bara i Storgårdens loge.
+            Assert.Equal(animal, Makes(s, sty));
+        }
+    }
+
+    [Fact]
+    public void AHouseThatHasMadeEnoughStopsTakingMaterial()
+    {
+        var (s, store) = Workshop(Faction.Torpet);
+        var mill = Done(s, "kvarnen", 12, 14);
+        int grain = s.Data.GoodIndex("sad");
+        RunSeconds(s, 10);
+        Assert.False(mill.IsBlocked(grain));
+        Give(s, store, "mjol", 20);
+        RunSeconds(s, 10);
+        Assert.True(mill.IsBlocked(grain));
+        for (int i = 0; i < 10; i++) store.TakeOutput(s.Data.GoodIndex("mjol"));
+        RunSeconds(s, 10);
+        Assert.False(mill.IsBlocked(grain));
+    }
+
+    // ---- Försvaret efteråt, och vem som anfalls ----
+
+    [Fact]
+    public void TheComputerTakesItsBarnBackWhenTheEnemyHasLeft()
+    {
+        var (s, _) = Workshop(Faction.Torpet);
+        var barn = Done(s, "logen", 20, 14);
+        barn.Plunder(1);
+        RunSeconds(s, 120);
+        Assert.False(barn.IsTaken, "gubben eller en soldat ska ha stått vid logen tills den är gårdens igen");
+    }
+
+    /// <summary>Med fyra gårdar anfalls den närmaste grannen, inte en loge längre bort, och hos grannen logen före förråden.</summary>
+    [Fact]
+    public void TheNearestNeighbourIsAttackedFirst()
+    {
+        var map = TestData.Map("hallonbacken");
+        var s = GameState.NewMatch(MatchSetup.OnMap(4, map, TestData.Game, map.Starts
+            .Select((_, i) => new PlayerSetup(i % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, Difficulty.Normal)).ToArray()));
+        var homes = s.Buildings.ToList();
+        Assert.Equal(4, homes.Count);
+        for (byte p = 0; p < 4; p++)
+        {
+            var others = homes.Where(h => h.Owner != p).OrderBy(h => GameState.Distance(homes[p].Entrance, h.Entrance)).ToList();
+            Assert.Equal(others[0].Owner, s.EnemyBuildingToTake(p, homes[p])!.Owner);
+
+            var far = s.FindSpot(others[^1].Owner, s.Data.Building("logen"), others[^1])!.Value;
+            var barn = s.PlaceForTest(others[^1].Owner, s.Data.Building("logen"), far);
+            barn.CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+            Assert.Equal(others[0].Owner, s.EnemyBuildingToTake(p, homes[p])!.Owner);
+            barn.Plunder(others[0].Owner);
+        }
+        var next = homes[1];
+        var spot = s.FindSpot(1, s.Data.Building("logen"), next)!.Value;
+        s.PlaceForTest(1, s.Data.Building("logen"), spot).CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        var attacker = homes.Where(h => h.Owner != 1).OrderBy(h => GameState.Distance(next.Entrance, h.Entrance)).First();
+        if (s.EnemyBuildingToTake(attacker.Owner, attacker) is { Owner: 1 } target) Assert.True(target.Def.Barracks);
     }
 }

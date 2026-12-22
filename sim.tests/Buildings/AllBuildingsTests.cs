@@ -167,14 +167,14 @@ public class AllBuildingsTests
     }
 
     [Fact]
-    public void WoodcutterPlantsOneSpruceForEveryTwoFelled()
+    public void WoodcutterPlantsOneSpruceForEveryFelled()
     {
         var s = NewMatch();
         var koja = Working(s, "skogshuggarkojan", 10, 10);
         Fill(s, Terrain.Forest, 8, 13, 12, 14);
         foreach (var p in s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest))
             for (int slot = 0; slot < GameMap.TreesPerTile; slot++) s.Map.SetTree(p, slot, TreeStage.Grown);
-        Assert.Equal(2, koja.Def.Gather!.PlantEvery);
+        Assert.Equal(1, koja.Def.Gather!.PlantEvery);
         int Count(TreeStage stage) => s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest)
             .Sum(p => s.Map.TreeCount(p, stage));
         int grown = Count(TreeStage.Grown);
@@ -188,7 +188,7 @@ public class AllBuildingsTests
         Assert.Equal(6, s.Players[0].Produced[G("timmer")]);
         Assert.True(s.TickCount < Data.Outdoor.TreeGrowTicks, "testet ska vara klart inom en växtperiod");
         Assert.Equal(grown - 6, Count(TreeStage.Grown));
-        Assert.Equal(3, Count(TreeStage.Seedling) + Count(TreeStage.Young));
+        Assert.Equal(6, Count(TreeStage.Seedling) + Count(TreeStage.Young));
     }
 
     [Fact]
@@ -198,9 +198,9 @@ public class AllBuildingsTests
         var koja = Working(s, "skogshuggarkojan", 10, 10);
         var tree = new TilePoint(10, 13);
         s.Map.SetTerrain(tree, Terrain.Forest);
-        for (int slot = 0; slot < GameMap.TreesPerTile; slot++) s.Map.SetTree(tree, slot, slot < 2 ? TreeStage.Grown : TreeStage.Stump);
+        for (int slot = 0; slot < GameMap.TreesPerTile; slot++) s.Map.SetTree(tree, slot, slot < 1 ? TreeStage.Grown : TreeStage.Stump);
         Run(s, 600);
-        Assert.Equal(2, s.Players[0].Produced[G("timmer")]);
+        Assert.Equal(1, s.Players[0].Produced[G("timmer")]);
         Assert.Equal(Terrain.Clearing, s.Map.TerrainAt(tree));
         // Plantan som sattes när den sista fälldes står nära kojan, och blir en gran att hugga.
         var forest = s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.Forest).ToList();
@@ -211,9 +211,8 @@ public class AllBuildingsTests
         Assert.Equal(0, s.Map.TreeCount(planted, TreeStage.Grown));
 
         koja.TakeOutput(G("timmer"));
-        koja.TakeOutput(G("timmer"));
         Run(s, 2 * Data.Outdoor.TreeGrowTicks + 600);
-        Assert.Equal(3, s.Players[0].Produced[G("timmer")]);
+        Assert.Equal(2, s.Players[0].Produced[G("timmer")]);
     }
 
     [Fact]
@@ -262,13 +261,13 @@ public class AllBuildingsTests
     [InlineData("akern", "", "potatis:1")]
     [InlineData("kvarnen", "sad:1", "mjol:1")]
     [InlineData("bagarstugan", "mjol:1 vatten:1 ved:1", "knackebrod:3")]
-    [InlineData("koket", "mjol:1 agg:1 mjolk:1 ved:1", "pannkakor:2")]
+    [InlineData("koket", "mjol:1 agg:1 mjolk:1 ved:1", "pannkakor:3")]
     [InlineData("koket", "hallon:2 ved:1", "sylt:2")]
-    [InlineData("slakteriet", "gris:1 ved:1", "korv:2 skinn:1")]
+    [InlineData("slakteriet", "gris:1 ved:1", "korv:3 skinn:2")]
     [InlineData("bryggstugan", "sad:1 vatten:1 ved:1", "svagdricka:3")]
-    [InlineData("rosteriet", "sad:1 ved:1", "surrogatkaffe:2")]
+    [InlineData("rosteriet", "sad:1 ved:1", "surrogatkaffe:4")]
     [InlineData("honshuset", "sad:1", "agg:2")]
-    [InlineData("honshuset", "sad:3", "hona:1")]
+    [InlineData("honshuset", "sad:2", "hona:2")]
     [InlineData("gashagen", "sad:2", "gas:1")]
     [InlineData("smedjan", "skrot:1 ved:1", "jarn:1")]
     [InlineData("smedjan", "jarn:1 brador:1", "hogaffel:1")]
@@ -279,9 +278,9 @@ public class AllBuildingsTests
     [InlineData("snickarboden", "brador:1 jarn:1", "verktyg:1")]
     [InlineData("snickarboden", "brador:1", "rafsa:1")]
     [InlineData("snickarboden", "brador:2", "tralans:1")]
-    [InlineData("snickarboden", "brador:1 lader:1", "slangbella:1")]
+    [InlineData("snickarboden", "brador:1 lader:1", "slangbella:2")]
     [InlineData("uppfinnarverkstan", "brador:3 jarn:2", "vedkatapult:1")]
-    [InlineData("maskinhallen", "jarn:6 brador:2", "traktor:1")]
+    [InlineData("maskinhallen", "jarn:4 brador:2", "traktor:1")]
     public void RecipesFollowTheSmallerTree(string building, string input, string output)
     {
         // beslut.md 2026-12-22, Trädet krymps: recepten som ändras och de som tar säd.
@@ -304,10 +303,10 @@ public class AllBuildingsTests
     [Fact]
     public void TheMachineHallHasRoomForTheIronOfAWholeTractor()
     {
-        // Sex järn i ett recept: inlagret måste rymma en hel omgång, fast det annars tar fem.
+        // Inlagret måste rymma en hel omgång av receptet, också om det tar fler än de vanliga fem.
         var s = NewMatch();
         var hall = Working(s, "maskinhallen", 20, 20, player: 1);
-        for (int i = 0; i < 6; i++) Assert.True(hall.PutInput(G("jarn")), $"järn {i + 1}");
+        for (int i = 0; i < hall.Def.Recipes[0].In[0].Count; i++) Assert.True(hall.PutInput(G("jarn")), $"järn {i + 1}");
         for (int i = 0; i < 2; i++) hall.PutInput(G("brador"));
         Run(s, hall.Def.Recipes[0].Ticks + 1);
         Assert.Equal(1, hall.OutputCount(G("traktor")));

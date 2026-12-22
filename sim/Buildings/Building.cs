@@ -80,8 +80,31 @@ public sealed class Building
     /// <summary>Spelaren som står vid dörren och håller på att ta byggnaden, eller 255.</summary>
     public byte CaptureBy { get; internal set; } = Map.GameMap.NoOwner;
 
-    /// <summary>Bärarna går till hus med hög prioritet först, med varor och med byggmaterial.</summary>
-    public Priority Priority { get; private set; }
+    /// <summary>
+    /// Bärarna går till hus med hög prioritet först, med varor och med byggmaterial. Det spelaren har valt
+    /// gäller. Annars är en byggplats vanlig, så att de byggs i den ordning de ställdes ut, och det färdiga
+    /// huset det som står i datan (hög för logen och kafferepet).
+    /// </summary>
+    public Priority Priority =>
+        _priority ?? (Def.HighPriority && Stage != BuildingStage.Construction ? Priority.High : Priority.Normal);
+
+    private Priority? _priority;
+
+    /// <summary>
+    /// Turen hos bärarna, den högsta först: 4 det spelaren har satt högt, 3 byggplatser, 2 hus som är höga från
+    /// början, 1 andra hus och 0 det som är satt lågt. Bygget går före logens och kafferepets förråd om
+    /// spelaren inte säger något annat; annars räcker bärarna inte till att gården växer.
+    /// </summary>
+    internal int Turn => _priority switch
+    {
+        Priority.High => HighestTurn,
+        Priority.Low => 0,
+        _ when Stage == BuildingStage.Construction => 3,
+        null when Def.HighPriority => 2,
+        _ => 1,
+    };
+
+    internal const int HighestTurn = 4;
 
     /// <summary>Ägaren har rivit huset. Det ligger kvar i listan som en ruin, men inget av det syns.</summary>
     public bool Demolished { get; private set; }
@@ -143,7 +166,6 @@ public sealed class Building
         foreach (int g in def.Blocked) _blocked[g] = true;
         _held = new bool[goodCount];
         SelectedRecipe = def.DefaultRecipe;
-        Priority = def.Priority;
     }
 
     /// <summary>Dörren. En gärdsgård har ingen: materialet lämnas på rutan.</summary>
@@ -290,18 +312,18 @@ public sealed class Building
         if (Stage != BuildingStage.Done || IsTaken) return 0;
         if (Def.IsStorage) return Def.Storage - StoredTotal;
         if (!Uses(good)) return 0;
-        if (Def.Table > 0) return Def.Table - InputTotal;
+        if (Def.Table > 0) return IntMath.Min(Def.Table - InputTotal, Def.PerFood - _input[good]);
         if (Def.School is { } school) return SchoolSpace(school, good);
         return Def.StockLimit - _input[good];
     }
 
-    /// <summary>Hur många till som kan begäras, med det som redan är på väg. Bordet delas av all mat.</summary>
+    /// <summary>Hur många till som kan begäras, med det som redan är på väg. Bordet delas av all mat, och varje sort har sin gräns.</summary>
     internal int RequestSpace(int good)
     {
         if (Def.Table == 0) return InputSpace(good) - Incoming[good];
         int incoming = 0;
         foreach (int c in Incoming) incoming += c;
-        return InputSpace(good) - incoming;
+        return IntMath.Min(Def.Table - InputTotal - incoming, InputSpace(good) - Incoming[good]);
     }
 
     public int InputTotal
@@ -334,7 +356,7 @@ public sealed class Building
 
     internal void SetPriority(int priority)
     {
-        if (priority is >= (int)Priority.Low and <= (int)Priority.High) Priority = (Priority)priority;
+        if (priority is >= (int)Priority.Low and <= (int)Priority.High) _priority = (Priority)priority;
     }
 
     /// <summary>Hur många av varan som får hämtas härifrån. Den som river får ut allt.</summary>
@@ -457,6 +479,18 @@ public sealed class Building
             if (SelectedRecipe >= 0) break;
         }
         return -1;
+    }
+
+    /// <summary>Ligger det så mycket av varan i utlagret att nästa omgång inte får plats?</summary>
+    internal bool IsHeldUpBy(int good)
+    {
+        for (int r = 0; r < Def.Recipes.Length; r++)
+        {
+            if (SelectedRecipe >= 0 && r != SelectedRecipe) continue;
+            foreach (var a in Def.Recipes[r].Out)
+                if (a.Good == good && _output[good] + a.Count > IntMath.Max(StockLimit, a.Count)) return true;
+        }
+        return false;
     }
 
     /// <summary>Kan en omgång till av receptet få plats i utlagret?</summary>
@@ -589,7 +623,7 @@ public sealed class Building
         foreach (var q in _queue) h.Add(q.Index);
         h.AddSparse(_blocked);
         h.AddSparse(_held);
-        h.Add((byte)Priority);
+        h.Add(_priority is { } chosen ? 1 + (int)chosen : 0);
         h.Add(Demolished);
         h.Add(CaptureBy);
         h.Add(SelectedRecipe);

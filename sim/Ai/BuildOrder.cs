@@ -17,6 +17,7 @@ public enum BuildStepKind : byte
     Train,
     Block,
     Unblock,
+    Priority,
 }
 
 /// <summary>
@@ -128,6 +129,12 @@ public sealed class BuildOrder
                 bool isBlock = s.TryGetProperty("block", out _);
                 step = new BuildStep(isBlock ? BuildStepKind.Block : BuildStepKind.Unblock, KnownName(block.GetString(), names, where),
                     Good: Lookup(() => data.GoodIndex(s.GetProperty("good").GetString() ?? ""), where));
+            }
+            else if (s.TryGetProperty("priority", out var ranked))
+            {
+                string level = s.GetProperty("level").GetString() ?? "";
+                int priority = level switch { "low" => 0, "normal" => 1, "high" => 2, _ => throw new GameDataException($"{where}: okänd prioritet {level}") };
+                step = new BuildStep(BuildStepKind.Priority, KnownName(ranked.GetString(), names, where), Index: priority);
             }
             else
             {
@@ -309,6 +316,9 @@ public sealed class BuildOrderPlayer
             case BuildStepKind.Block:
             case BuildStepKind.Unblock:
                 commands.Add(new Command(tick, _player, CommandType.BlockGood, target, step.Good, step.Kind == BuildStepKind.Block ? 1 : 0));
+                break;
+            case BuildStepKind.Priority:
+                commands.Add(new Command(tick, _player, CommandType.SetPriority, target, step.Index));
                 break;
         }
     }
