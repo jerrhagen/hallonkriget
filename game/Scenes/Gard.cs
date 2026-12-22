@@ -152,6 +152,8 @@ public partial class Gard : Node2D
 
     private void Save(string path)
     {
+        // Det som är klickat i paus finns inte i reprisen än. Ett enda tick, så kommer det med.
+        if (_match is LocalMatch local && _hud.Waiting.Any) local.Step();
         try
         {
             SaveFiles.Save(_match, path);

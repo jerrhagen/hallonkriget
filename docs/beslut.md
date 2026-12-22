@@ -2,6 +2,19 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Menyn, slutscenen och armén (U2)
+
+- **Spelet börjar i en meny.** Panelen står till vänster som i spelet och sidorna öppnas bredvid. Bilden bakom är byggd av spelets mark, hus och figurer utan simulering: hallonsnåret mellan gårdarna.
+- **Nytt spel** visar kartorna med två startplatser. En karta heter det som står i `name` i filen, annars id:t. Fröet är slumpat men går att skriva in.
+- **Sparfiler:** Spara i menyn gör en ny fil varje gång. F5 skriver över snabbsparet. En match som man lämnar sparas av sig själv, så ingen fråga behövs. En fil från en äldre version syns i listan men går inte att öppna. Det man tar bort hamnar i papperskorgen. En laddad match börjar i paus.
+- **Styrningen är förebildens:** vänster väljer, höger ger order. Förut gav vänster order när en grupp var vald. Flera grupper ställer sig bredvid varandra.
+- **Paus:** det man klickar syns genast fast det körs först när spelet går igen (`game/Ui/Waiting.cs`): hus, stigar, fällor, order, recept, spärrar, kön i Lillstugan och beställningar i logen. Det som inte går att räkna ut utan kärnan, som hur grupperna ser ut efter en delning, syns på knappen.
+- **Slutscenen:** gubbarna sitter på gärdsgården med termosen och dricker. Kopparna är vinnarens soldater, utan djuren och gubben. Samma bild för vinst och förlust, men olika text.
+- **Dagboken** är Sixtens för Torpet och Majors för Storgården. Flest pannkakor vinner moraliskt.
+- **Loggen** ligger bakom tidningen i raden överst. Den sparas inte, så den är tom efter en laddning.
+- **Gränssnittets storlek** är 85, 100 eller 115 %. På 115 % i ett litet fönster rullar en del sidor.
+- **Flera spelare:** den som blir värd ser sin adress på nätet att läsa upp. I en match mot andra finns varken fart, spara eller ladda. Beskedet "Väntar på Kalle, 22 s" står mitt på kartan.
+
 ## 2026-12-22: Läget efter andra omgången
 
 - Sammanslaget: O2 (synligt arbete), G3 (alla 36 hus), U1 (gränssnittet), V1 (byggnadsvyn) och L1 (ljud och musik).

@@ -42,6 +42,15 @@ dotnet run --project sim.cli -- jamfor a.hkr b.hkr
 
 som säger första tick där de skiljer sig, om det var kommandona eller räkningen, och vilken av filerna som inte stämmer med en uppspelning här.
 
+Lobbyn är `game/Ui/LobbyPage.cs`. Den äger sessionen tills matchen börjar; `Gard` hämtar matchen med `TakeNext` och lämnar den när scenen stängs. Två fönster på samma dator:
+
+```
+godot --path game -- --lobby=vard --namn=Aron
+godot --path game -- --lobby=127.0.0.1 --namn=Kalle
+```
+
+Den som startar om spelet och ansluter med samma namn inom 30 sekunder kommer rakt in i matchen igen.
+
 ## Provet
 
 Två Godot-processer utan fönster spelar mot varandra över localhost och klickar på måfå:
