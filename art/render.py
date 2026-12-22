@@ -48,6 +48,7 @@ ASSETS = [
     ("ui", "ui.radgivare"),
     ("goods", "goods.varor"),
     ("goods", "goods.bars"),
+    ("effects", "effects.rok"),
     ("ui", "ui.symboler"),
     ("ui", "ui.material"),
     ("ui", "ui.slutscen"),
@@ -141,6 +142,10 @@ def main() -> None:
             suffix = "" if z == 1 else f"@{z}x"
             sheet.save(GAME_ART / category / f"{atlas}_atlas{suffix}.png", optimize=True)
         print(f"  {category}/{atlas}_atlas")
+
+    if any(category == "buildings" for category, _, _ in keys):
+        import husmatt
+        husmatt.write()
 
 
 if __name__ == "__main__":

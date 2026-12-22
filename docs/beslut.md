@@ -2,6 +2,34 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Läget efter andra omgången
+
+- Sammanslaget: O2 (synligt arbete), G3 (alla 36 hus), U1 (gränssnittet), V1 (byggnadsvyn) och L1 (ljud och musik).
+- Ljudet är syntetiserat av kod i `art/ljud/` och har bara kontrollerats med mätningar och spektrogram. Ingen har lyssnat på det. Aron behöver lyssna; det som låter fel sänks i `art/ljud/catalog.py` eller stängs av i `game/Audio/GameAudio.cs`.
+- Kärnan saknar kommandon som gränssnittet har knappar för: riv, prioritet per hus, spärr i förråd, mata en grupp, ta bort en viss i Lillstugans kö. De läggs till när O3 är sammanslaget.
+
+## 2026-12-22: Ljud och musik (L1)
+
+- Allt ljud görs av kod i `art/ljud/` (numpy och scipy), inget är inspelat eller hämtat. Designdokumentets förslag om Freesound används inte. Filerna är WAV, eftersom numpy och scipy inte kan skriva OGG; Godot packar dem till QOA vid importen.
+- Varje ljud har ett mål för hur starkt det ska höras i `art/ljud/catalog.py`. Det som hörs ofta är svagare än det som hörs sällan. Salthagelbössan är starkast.
+- Gånglåten är egen, i D-dur med höjd kvart på väg upp. De tre lägena är samma melodi.
+- Musiken går inte hela tiden. Gånglåten och marschen spelas ett varv och sedan är det tyst i 100 till 190 sekunder, så att gården hörs. I strid går stridslåten så länge striden varar och 15 sekunder till.
+- Strid är minst tre slag på åtta sekunder där spelarens folk slår eller blir slagna. Gubben räknas inte som armé, eftersom han finns från start.
+- Högst fyra ljud från arbete och djur åt gången, och varje slag av ljud har sin egen takt: tio yxor låter som en eller två. Ju fler slags ljud i bilden, desto glesare kommer vart och ett.
+- Ljud utanför bilden tystnar inom en halv skärm. Spelarens egna färdiga byggen och de som ger upp hörs svagt ändå.
+- Kaffepannan hörs vid rasten bara om spelaren har soldater som dricker kaffe.
+- Rådgivarens varning klämtar högst var 20:e sekund.
+
+## 2026-12-22: Byggnadsvyn (V1)
+
+- **Skalan:** alla figurer ritas i 0,42 av klippdockans storlek. En dräng blir så hög som en dörr och en pyssling ungefär hälften, toppluvan oräknad.
+- **Byggen:** tomten är utstakad tills någon bygger. Halva byggtiden reser sig stommen, andra halvan kläs den nerifrån. Material som inte är inbyggt än ligger framför.
+- **Varorna vid husen:** inlagret till vänster om dörren och utlagret till höger, en hög per vara och en ikon per sak, högst fem. Bodens och stugans förråd visas inte. Levande varor (höns, gäss, grisar) går omkring i stället för att ligga i hög.
+- **Arbetet:** den som är inne i sitt hus syns vid dörren, i arbete när ett recept pågår och stilla när något fattas eller utlagret är fullt. Skorstenen ryker medan receptet pågår, och alltid hemma i stugan och mangårdsbyggnaden.
+- **Djuren:** hela flocken är ute när djurhuset arbetar, två djur när det väntar och ett när ingen sköter det, plus de djur som är färdiga att hämta.
+- **Taget hus:** färgen går ur bilden och den nya ägarens vimpel står vid dörren. **Valt hus:** ett kritstreck runt fotavtrycket.
+- **Stigarna:** vyn väljer ett glest nät, från varje dörr den kortaste vägen längs stigrutorna, och ritar det som en smal stig. De andra stigrutorna är slitet gräs. Reglerna är oförändrade: alla stigrutor är lika snabba att gå på.
+
 ## 2026-12-22: Steg G3b, husen för odling och djur
 
 - Varje hus har en stor sak som skiljer det från de andra: fågelskrämman och skylarna (åkern), hässjan (ängen), vingarna (kvarnen), bakugnen med skorsten (bagarstugan), jättetunnan (bryggstugan), baljan och risgården (gåshagen), lerpölen (grisstian), silon (ladugården), vindskyddet och gärdsgården (fårhagen), ekan som är tak (fiskeboden) och bärkorgarna (bärplockarstugan).

@@ -15,6 +15,10 @@ config/description="Ett RTS på en småländsk bondgård 1958. Spelet börjar i 
 run/main_scene="res://Scenes/Spel.tscn"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
 
+[autoload]
+
+GameAudio="*res://Audio/GameAudio.cs"
+
 [display]
 
 window/size/viewport_width=1280
