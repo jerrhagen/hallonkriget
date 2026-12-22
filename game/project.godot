@@ -15,6 +15,10 @@ config/description="Fas 2: en gård att bygga i 30 minuter utan strid. Stilprove
 run/main_scene="res://Scenes/Gard.tscn"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
 
+[autoload]
+
+GameAudio="*res://Audio/GameAudio.cs"
+
 [display]
 
 window/size/viewport_width=1280

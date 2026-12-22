@@ -258,7 +258,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 ### L: Ljud och export
 
-- [ ] L1 Ljudeffekter och musik
+- [x] L1 Ljudeffekter och musik
 - [ ] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner
 
 **Kontrollfråga:** vill kompisarna spela igen?

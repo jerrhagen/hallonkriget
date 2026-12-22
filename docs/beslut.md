@@ -2,6 +2,24 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Läget efter andra omgången
+
+- Sammanslaget: O2 (synligt arbete), G3 (alla 36 hus), U1 (gränssnittet), V1 (byggnadsvyn) och L1 (ljud och musik).
+- Ljudet är syntetiserat av kod i `art/ljud/` och har bara kontrollerats med mätningar och spektrogram. Ingen har lyssnat på det. Aron behöver lyssna; det som låter fel sänks i `art/ljud/catalog.py` eller stängs av i `game/Audio/GameAudio.cs`.
+- Kärnan saknar kommandon som gränssnittet har knappar för: riv, prioritet per hus, spärr i förråd, mata en grupp, ta bort en viss i Lillstugans kö. De läggs till när O3 är sammanslaget.
+
+## 2026-12-22: Ljud och musik (L1)
+
+- Allt ljud görs av kod i `art/ljud/` (numpy och scipy), inget är inspelat eller hämtat. Designdokumentets förslag om Freesound används inte. Filerna är WAV, eftersom numpy och scipy inte kan skriva OGG; Godot packar dem till QOA vid importen.
+- Varje ljud har ett mål för hur starkt det ska höras i `art/ljud/catalog.py`. Det som hörs ofta är svagare än det som hörs sällan. Salthagelbössan är starkast.
+- Gånglåten är egen, i D-dur med höjd kvart på väg upp. De tre lägena är samma melodi.
+- Musiken går inte hela tiden. Gånglåten och marschen spelas ett varv och sedan är det tyst i 100 till 190 sekunder, så att gården hörs. I strid går stridslåten så länge striden varar och 15 sekunder till.
+- Strid är minst tre slag på åtta sekunder där spelarens folk slår eller blir slagna. Gubben räknas inte som armé, eftersom han finns från start.
+- Högst fyra ljud från arbete och djur åt gången, och varje slag av ljud har sin egen takt: tio yxor låter som en eller två. Ju fler slags ljud i bilden, desto glesare kommer vart och ett.
+- Ljud utanför bilden tystnar inom en halv skärm. Spelarens egna färdiga byggen och de som ger upp hörs svagt ändå.
+- Kaffepannan hörs vid rasten bara om spelaren har soldater som dricker kaffe.
+- Rådgivarens varning klämtar högst var 20:e sekund.
+
 ## 2026-12-22: Multiplayerns kärna (M1, M3, delar av M2 och M4)
 
 - Låstegslogiken ligger i ett eget projekt, `net/`, utan Godot. `game/Net` har bara ENet och matchen som spelscenen kör.

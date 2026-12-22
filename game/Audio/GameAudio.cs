@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Godot;
+using Hallonkriget.Game.Net;
+
+namespace Hallonkriget.Game.Audio;
+
+/// <summary>
+/// Allt ljud i spelet: gårdens ljud, bakgrunden och musiken. Ligger som autoload (GameAudio i
+/// project.godot) och hittar själv matchen i den öppna scenen. Ingen annan behöver anropa den.
+///
+/// Volymen ställs med SoundVolume, SoundOn, MusicVolume och MusicOn och sparas i user://ljud.cfg.
+/// Ett eget ljud från gränssnittet: GameAudio.Instance?.Play("klick"). Knappar klickar av sig själva.
+///
+/// Från kommandoraden, efter "--": --ljudprov=fil.wav spelar in det som hörs i --ljudsekunder=60,
+/// skriver vad som spelades och avslutar. Spelet är tyst när det tar skärmbilder.
+/// </summary>
+public partial class GameAudio : Node
+{
+    private const string SettingsPath = "user://ljud.cfg";
+    private const string SoundBus = "Ljud", BackgroundBus = "Bakgrund", MusicBus = "Musik";
+
+    /// <summary>Så många ljud från kartan får höras samtidigt, och så många av dem får vara arbete och djur.</summary>
+    private const int MaxVoices = 9, MaxQuiet = 4;
+
+    /// <summary>Filerna är inspelade med god marginal upp till taket; med fullt reglage höjs de så här mycket.</summary>
+    private const float Boost = 5;
+
+    /// <summary>Svagare än så här spelas inte alls.</summary>
+    private const float Inaudible = -26;
+
+    /// <summary>Ett eget bygge eller någon egen som ger upp hörs svagt även utanför bilden.</summary>
+    private const float OwnFloor = -14;
+
+    /// <summary>Kortaste och längsta tid mellan två ljud av samma slag, i sekunder, hur många som än arbetar.</summary>
+    private static readonly Dictionary<string, (double Min, double Max)> Rhythm = new()
+    {
+        ["yxa"] = (1.4, 3.0), ["sag"] = (3.2, 6.5), ["hammare"] = (2.4, 5.0), ["sten"] = (3.0, 5.5), ["lie"] = (1.5, 2.6),
+        ["plask"] = (4, 8), ["kvarn"] = (4, 7), ["stad"] = (1.6, 3.4), ["stickor"] = (5, 10), ["kaffepanna"] = (12, 22),
+        ["hona"] = (7, 16), ["gas"] = (14, 30), ["gris"] = (10, 22), ["ko"] = (22, 50), ["far"] = (16, 36), ["hund"] = (35, 80),
+        ["vas"] = (1.4, 3.0),
+    };
+
+    /// <summary>Kortaste tid mellan två likadana ljud av något som händer: tjugo slag i samma tick blir ett.</summary>
+    private const double EventGap = 0.14;
+
+    /// <summary>Rådgivarens varning klämtar högst så här ofta. I en svält eller en strid kommer de tätt.</summary>
+    private const double WarningGap = 20;
+
+    private sealed class Voice
+    {
+        public required AudioStreamPlayer2D Player;
+        public SoundKind Kind;
+    }
+
+    public static GameAudio? Instance { get; private set; }
+
+    private readonly Random _random = new();
+    private readonly List<Voice> _voices = new();
+    private readonly List<AudioStreamPlayer> _plain = new();
+    private readonly Dictionary<string, double> _next = new();
+    private readonly Dictionary<string, double> _lastEvent = new();
+    private readonly List<SoundSource> _sources = new();
+    private readonly List<Vector2> _tractors = new();
+    private readonly HashSet<string> _audible = new();
+    private readonly SortedDictionary<string, int> _played = new(StringComparer.Ordinal);
+    private SoundBank _bank = null!;
+    private MusicPlayer _music = null!;
+    private AudioStreamPlayer2D _tractor = null!;
+    private MatchListener? _listener;
+    private double _clock, _untilWork, _untilSave;
+    private bool _dirty;
+
+    private float _soundVolume = 0.8f, _musicVolume = 0.6f;
+    private bool _soundOn = true, _musicOn = true;
+
+    private string? _recordPath;
+    private double _recordLeft;
+    private AudioEffectRecord? _recorder;
+
+    // ---- Inställningarna ----
+
+    /// <summary>Volymen för ljud och bakgrund, 0–1.</summary>
+    public float SoundVolume
+    {
+        get => _soundVolume;
+        set => Change(ref _soundVolume, Mathf.Clamp(value, 0, 1));
+    }
+
+    /// <summary>Ljud och bakgrund på eller av. Volymen ligger kvar.</summary>
+    public bool SoundOn
+    {
+        get => _soundOn;
+        set => Change(ref _soundOn, value);
+    }
+
+    /// <summary>Musikens volym, 0–1.</summary>
+    public float MusicVolume
+    {
+        get => _musicVolume;
+        set => Change(ref _musicVolume, Mathf.Clamp(value, 0, 1));
+    }
+
+    public bool MusicOn
+    {
+        get => _musicOn;
+        set => Change(ref _musicOn, value);
+    }
+
+    public MusicMode MusicMode => _music.Mode;
+
+    private void Change<T>(ref T field, T value)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        field = value;
+        ApplyVolumes();
+        // Ett reglage ändras många gånger i sekunden: spara när det har stått still.
+        _dirty = true;
+        _untilSave = 0.5;
+    }
+
+    private void ApplyVolumes()
+    {
+        SetBus(SoundBus, _soundVolume, _soundOn);
+        SetBus(MusicBus, _musicVolume, _musicOn);
+    }
+
+    private static void SetBus(string bus, float volume, bool on)
+    {
+        int i = AudioServer.GetBusIndex(bus);
+        AudioServer.SetBusMute(i, !on || volume <= 0.001f);
+        // Kvadraten gör att halva reglaget låter ungefär hälften så starkt.
+        AudioServer.SetBusVolumeDb(i, Boost + Mathf.LinearToDb(Mathf.Max(volume * volume, 0.0001f)));
+    }
+
+    private void LoadSettings()
+    {
+        var file = new ConfigFile();
+        if (file.Load(SettingsPath) != Error.Ok) return;
+        _soundVolume = Mathf.Clamp((float)file.GetValue("ljud", "volym", _soundVolume).AsDouble(), 0, 1);
+        _soundOn = file.GetValue("ljud", "pa", _soundOn).AsBool();
+        _musicVolume = Mathf.Clamp((float)file.GetValue("musik", "volym", _musicVolume).AsDouble(), 0, 1);
+        _musicOn = file.GetValue("musik", "pa", _musicOn).AsBool();
+    }
+
+    private void SaveSettings()
+    {
+        _dirty = false;
+        var file = new ConfigFile();
+        file.SetValue("ljud", "volym", _soundVolume);
+        file.SetValue("ljud", "pa", _soundOn);
+        file.SetValue("musik", "volym", _musicVolume);
+        file.SetValue("musik", "pa", _musicOn);
+        if (file.Save(SettingsPath) != Error.Ok) GD.PrintErr($"Kunde inte spara {SettingsPath}");
+    }
+
+    // ---- Uppstart ----
+
+    public override void _EnterTree()
+    {
+        Instance = this;
+        ProcessMode = ProcessModeEnum.Always;
+        AddBus(SoundBus, "Master");
+        AddBus(BackgroundBus, SoundBus);
+        AddBus(MusicBus, "Master");
+        // Skyddet om mycket händer samtidigt.
+        AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1 });
+        GetTree().NodeAdded += OnNodeAdded;
+    }
+
+    public override void _ExitTree()
+    {
+        GetTree().NodeAdded -= OnNodeAdded;
+        _listener?.Detach();
+        _listener = null;
+        foreach (var child in FindChildren("*", owned: false))
+        {
+            if (child is AudioStreamPlayer plain) (plain.Playing, plain.Stream) = (false, null);
+            if (child is AudioStreamPlayer2D placed) (placed.Playing, placed.Stream) = (false, null);
+        }
+        if (_dirty) SaveSettings();
+        if (Instance == this) Instance = null;
+    }
+
+    private static void AddBus(string name, string send)
+    {
+        if (AudioServer.GetBusIndex(name) >= 0) return;
+        AudioServer.AddBus();
+        int i = AudioServer.BusCount - 1;
+        AudioServer.SetBusName(i, name);
+        AudioServer.SetBusSend(i, send);
+    }
+
+    public override void _Ready()
+    {
+        _bank = new SoundBank(_random);
+        LoadSettings();
+        ApplyVolumes();
+
+        for (int i = 0; i < MaxVoices; i++)
+        {
+            var player = new AudioStreamPlayer2D { Bus = SoundBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0 };
+            AddChild(player);
+            _voices.Add(new Voice { Player = player });
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            var player = new AudioStreamPlayer { Bus = SoundBus };
+            AddChild(player);
+            _plain.Add(player);
+        }
+        _tractor = new AudioStreamPlayer2D { Bus = SoundBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0, VolumeDb = -60, Stream = _bank.Pick("traktor") };
+        AddChild(_tractor);
+
+        // Bakgrunden är två slingor med olika längd, så att den inte upprepar sig.
+        foreach (var name in new[] { "luft", "faglar" })
+        {
+            var player = new AudioStreamPlayer { Bus = BackgroundBus, Stream = _bank.Track($"background/{name}") };
+            AddChild(player);
+            player.Play();
+        }
+
+        _music = new MusicPlayer { Name = "Musik" };
+        AddChild(_music);
+        _music.Setup(_bank, _random, MusicBus);
+
+        foreach (var name in _bank.Missing) GD.PushWarning($"Ljudet {name} saknas i res://Audio/");
+        ReadArguments();
+    }
+
+    private void ReadArguments()
+    {
+        double seconds = 60;
+        bool still = false;
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg.StartsWith("--ljudprov=")) _recordPath = arg["--ljudprov=".Length..];
+            if (arg.StartsWith("--ljudsekunder=")) seconds = double.Parse(arg["--ljudsekunder=".Length..], CultureInfo.InvariantCulture);
+            if (arg.StartsWith("--skarmbild")) still = true;
+        }
+        if (_recordPath is null)
+        {
+            if (still) AudioServer.SetBusMute(0, true);
+            return;
+        }
+        _recordLeft = seconds;
+        _recorder = new AudioEffectRecord();
+        AudioServer.AddBusEffect(0, _recorder);
+        _recorder.SetRecordingActive(true);
+        GD.Print($"Ljudprov: {_bank.FileCount} filer laddade, {_bank.Missing.Count} saknas");
+    }
+
+    /// <summary>Varje knapp som dyker upp i spelet klickar när den trycks.</summary>
+    private void OnNodeAdded(Node node)
+    {
+        if (node is not BaseButton button) return;
+        var click = new Callable(this, MethodName.Click);
+        if (!button.IsConnected(BaseButton.SignalName.Pressed, click)) button.Connect(BaseButton.SignalName.Pressed, click);
+    }
+
+    private void Click() => Play("klick");
+
+    // ---- Varje bildruta ----
+
+    public override void _Process(double delta)
+    {
+        _clock += delta;
+        if (_dirty && (_untilSave -= delta) <= 0) SaveSettings();
+
+        var match = (GetTree().CurrentScene as Gard)?.Match;
+        if (match != _listener?.Match) Follow(match);
+        if (_listener is not null)
+        {
+            _music.SetMode(_listener.Mode);
+            bool running = _listener.Match.Speed > 0;
+            UpdateTractor(running, delta);
+            if (running && (_untilWork -= delta) <= 0)
+            {
+                _untilWork = 0.12;
+                PlaySomethingNearby();
+            }
+        }
+        if (_recorder is not null && (_recordLeft -= delta) <= 0) FinishRecording();
+    }
+
+    private void Follow(LocalMatch? match)
+    {
+        _listener?.Detach();
+        _listener = null;
+        _next.Clear();
+        _music.Reset();
+        if (match is null) return;
+        _listener = new MatchListener(match);
+        _listener.Happened += OnHappened;
+        _listener.Announced += name => Play(name);
+    }
+
+    private void OnHappened(SoundSource source, bool own)
+    {
+        if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < EventGap) return;
+        float gain = GainAt(source.Position);
+        if (own && source.Kind == SoundKind.Event) gain = Mathf.Max(gain, OwnFloor);
+        if (gain <= Inaudible) return;
+        if (PlayAt(source, gain)) _lastEvent[source.Name] = _clock;
+    }
+
+    /// <summary>
+    /// Ett ljud från gården, om det är dags. Varje slag av ljud har sin egen takt, så tio yxor låter
+    /// som två, och vem av dem som hörs är slumpat bland dem som är i bild.
+    /// </summary>
+    private void PlaySomethingNearby()
+    {
+        _sources.Clear();
+        _listener!.CollectSources(_sources);
+        SoundSource? pick = null;
+        float pickGain = 0;
+        double total = 0;
+        _audible.Clear();
+        foreach (var source in _sources)
+        {
+            float gain = GainAt(source.Position);
+            if (gain <= Inaudible) continue;
+            _audible.Add(source.Name);
+            if (_next.TryGetValue(source.Name, out double next) && next > _clock) continue;
+            double weight = Mathf.DbToLinear(gain);
+            total += weight;
+            if (_random.NextDouble() * total < weight) (pick, pickGain) = (source, gain);
+        }
+        if (pick is not { } chosen) return;
+
+        // Ju fler slags ljud som finns i bilden, desto glesare kommer vart och ett.
+        double calm = 1 + 0.18 * Math.Max(0, _audible.Count - 2);
+        var (min, max) = Rhythm[chosen.Name];
+        // Första gången något syns i bild: vänta en slumpad stund, så att inte allt låter på en gång.
+        bool first = !_next.ContainsKey(chosen.Name);
+        if (!first && !PlayAt(chosen, pickGain)) return;
+        _next[chosen.Name] = _clock + (first ? _random.NextDouble() * min : (min + _random.NextDouble() * (max - min)) * calm);
+    }
+
+    private void UpdateTractor(bool running, double delta)
+    {
+        _tractors.Clear();
+        if (running) _listener!.CollectTractors(_tractors);
+        float best = -60;
+        foreach (var at in _tractors)
+            if (GainAt(at) is var gain && gain > best)
+            {
+                best = gain;
+                _tractor.GlobalPosition = PanPosition(at);
+            }
+        float target = best <= Inaudible ? -60 : best;
+        _tractor.VolumeDb = Mathf.MoveToward(_tractor.VolumeDb, target, 60 * (float)delta);
+        if (_tractor.VolumeDb > -55 && !_tractor.Playing)
+        {
+            _tractor.Play();
+            Count("traktor");
+        }
+        else if (_tractor.VolumeDb <= -59 && _tractor.Playing) _tractor.Stop();
+    }
+
+    // ---- Att spela ----
+
+    /// <summary>Ett ljud utan plats på kartan: gränssnittet, klockan, varningen.</summary>
+    public void Play(string name)
+    {
+        if (_lastEvent.TryGetValue(name, out double last) && _clock - last < (name == "varning" ? WarningGap : EventGap)) return;
+        if (_bank.Pick(name) is not { } stream) return;
+        // Ett ledigt, annars det som har hållit på längst.
+        var player = _plain[0];
+        foreach (var p in _plain)
+        {
+            if (!p.Playing)
+            {
+                player = p;
+                break;
+            }
+            if (p.GetPlaybackPosition() > player.GetPlaybackPosition()) player = p;
+        }
+        player.Stream = stream;
+        player.Play();
+        _lastEvent[name] = _clock;
+        Count(name);
+    }
+
+    private bool PlayAt(SoundSource source, float gain)
+    {
+        bool quiet = source.Kind is SoundKind.Work or SoundKind.Animal;
+        Voice? free = null, replace = null;
+        int busy = 0;
+        foreach (var v in _voices)
+        {
+            if (!v.Player.Playing) free ??= v;
+            else if (v.Kind is SoundKind.Work or SoundKind.Animal)
+            {
+                busy++;
+                replace ??= v;
+            }
+        }
+        if (quiet && busy >= MaxQuiet) return false;
+        // Fullt: striden får ta en plats från arbetet, men inte tvärtom.
+        if ((free ?? (quiet ? null : replace)) is not { } voice) return false;
+        if (_bank.Pick(source.Name) is not { } stream) return false;
+        voice.Kind = source.Kind;
+        voice.Player.Stream = stream;
+        voice.Player.VolumeDb = gain + (float)(_random.NextDouble() * 3 - 2);
+        voice.Player.PitchScale = 1 + (float)(_random.NextDouble() - 0.5) * 0.12f;
+        voice.Player.GlobalPosition = PanPosition(source.Position);
+        voice.Player.Play();
+        Count(source.Name);
+        return true;
+    }
+
+    /// <summary>
+    /// Hur starkt något på kartan hörs, i dB. Fullt mitt i bilden, svagare mot kanten, och tyst en
+    /// halv skärm utanför. Långt utzoomat är allt lite svagare.
+    /// </summary>
+    private float GainAt(Vector2 world)
+    {
+        var (center, half, zoom) = Visible();
+        var d = ((world - center) / half).Abs();
+        float edge = Mathf.Max(d.X, d.Y);
+        float gain = edge <= 1 ? -4 * edge : -4 - 44 * (edge - 1);
+        return gain + Mathf.Clamp(16 * Mathf.Log(zoom / 0.5f) / Mathf.Log(10), -7, 3);
+    }
+
+    private (Vector2 Center, Vector2 Half, float Zoom) Visible()
+    {
+        var viewport = GetViewport();
+        var toWorld = viewport.CanvasTransform.AffineInverse();
+        var size = viewport.GetVisibleRect().Size;
+        return (toWorld * (size / 2), size / 2 * toWorld.Scale, viewport.CanvasTransform.Scale.X);
+    }
+
+    /// <summary>Platsen som ger rätt sida i högtalarna. Styrkan räknas i GainAt, så här räknas zoomen bort.</summary>
+    private Vector2 PanPosition(Vector2 world)
+    {
+        var (center, half, _) = Visible();
+        float side = Mathf.Clamp((world.X - center.X) / half.X, -1, 1);
+        return center + new Vector2(side * GetViewport().GetVisibleRect().Size.X / 2, 0);
+    }
+
+    // ---- Ljudprovet ----
+
+    private void Count(string name)
+    {
+        if (_recorder is null) return;
+        _played[name] = _played.GetValueOrDefault(name) + 1;
+    }
+
+    private void FinishRecording()
+    {
+        _recorder!.SetRecordingActive(false);
+        _recorder.GetRecording()?.SaveToWav(_recordPath);
+        _recorder = null;
+        foreach (var (name, count) in _played) GD.Print($"Ljudprov: {name} {count}");
+        GD.Print($"Ljudprov: musikens läge {_music.Mode}, spelar {_music.Playing?.ToString() ?? "inget"}");
+        GD.Print($"Ljudprov sparat: {_recordPath}");
+        GetTree().Quit();
+    }
+}
