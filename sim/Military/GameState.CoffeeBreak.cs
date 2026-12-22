@@ -69,9 +69,17 @@ public sealed partial class GameState
                 var g = _groups[p.Group];
                 g.StillUntil = IntMath.Max(g.StillUntil, TickCount + 1 + Data.Combat.BreakTicks);
                 Emit(new GameEvent(GameEventKind.NoCoffee, p.Owner, p.Id, At: p.Tile));
-                Hurt(p, Data.Combat.NoCoffeeMood, null);
+                Disappoint(p, Data.Combat.NoCoffeeMood);
             }
         }
+    }
+
+    /// <summary>Drar humör utan att det är en strid: hungern går som vanligt, och ingen får medalj av det.</summary>
+    private void Disappoint(Person p, int mood)
+    {
+        if (p.Mood <= 0) return;
+        p.Mood -= mood;
+        if (p.Mood <= 0) GiveUp(p);
     }
 
     private Building? NearTableWithCoffee(Person p)
