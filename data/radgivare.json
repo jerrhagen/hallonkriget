@@ -167,7 +167,7 @@
       { "tills": { "made": { "rafsa": 1 } }, "text": "Klicka på Snickarboden och välj räfsor. En man med en räfsa går inte att resonera med. En gås inser det förr eller senare." },
       { "efter": { "equipped": { "rafsbrigaden": 6 } }, "tills": { "minute": 7 }, "text": "Ställ räfsorna vid hönshuset, alla på samma ställe. Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger." },
       { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 10 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. De väntar där inne och hör allt vi säger." },
-      { "efter": { "minute": 7 }, "rekryter": 18, "text": "De kommer tillbaka, och de blir fler. Vi behöver nästan dubbelt så många räfsor. Lanthandeln byter ved mot kaffe till rekryterna." },
+      { "efter": { "minute": 7 }, "rekryter": 18, "text": "De kommer tillbaka. Vi behöver nästan dubbelt så många räfsor, och de nya står kvar vid Logen tills någon skickar dem till hönshuset. Lanthandeln byter ved mot kaffe." },
       { "efter": { "minute": 11 }, "text": "Gäss är farliga på nära håll. Låt alla gå fram på en gång, inte en i taget." }
     ],
     "kalla_natter": [

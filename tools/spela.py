@@ -17,12 +17,13 @@ from pathlib import Path
 
 GAME = Path(__file__).resolve().parent.parent / "game"
 ROOM = Path(os.environ.get("SPELA") or Path(tempfile.gettempdir()) / "hallonkriget-spela")
-ORDER, ANSWER = ROOM / "in.txt", ROOM / "ut.txt"
+ORDER, ANSWER, ALIVE = ROOM / "in.txt", ROOM / "ut.txt", ROOM / "lever.txt"
 
 
 def start(args):
     ROOM.mkdir(parents=True, exist_ok=True)
     ORDER.unlink(missing_ok=True)
+    ALIVE.unlink(missing_ok=True)
     home = ROOM / "anvandare"
     home.mkdir(exist_ok=True)
     env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
@@ -46,6 +47,8 @@ def play(steps, picture=None):
             print(ANSWER.read_text(encoding="utf-8") if ANSWER.exists() else "")
             return
         time.sleep(0.1)
+        if ALIVE.exists() and time.time() - ALIVE.stat().st_mtime > 20:
+            break
     ORDER.unlink(missing_ok=True)
     sys.exit("Spelet svarar inte. Se " + str(ROOM / "logg.txt"))
 

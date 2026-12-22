@@ -84,6 +84,7 @@ public partial class Regi : Node
             _listening = Gard.Open;
             if (_listening is { } farm) farm.Spoken += _heard.Add;
         }
+        if (Engine.GetProcessFrames() % 60 == 0) File.WriteAllText(Path.Combine(_live!, "lever.txt"), "");
         string order = Path.Combine(_live!, "in.txt");
         if (_playing)
         {
