@@ -46,17 +46,14 @@ public sealed class LocalMatch : IMatch
     private double _accumulator;
 
     /// <summary>
-    /// En ny match. På en karta med två gårdar får grannen det andra lägret och spelas av datorn,
-    /// med den svårighetsgrad som anges.
+    /// En ny match mot så många grannar som sägs, högst så många som kartan rymmer. De spelas av datorn med
+    /// den svårighetsgrad som anges.
     /// </summary>
-    public LocalMatch(GameData data, MapDef map, ulong seed, Faction faction, Difficulty opponent = Difficulty.Normal)
+    public LocalMatch(GameData data, MapDef map, ulong seed, Faction faction, Difficulty opponent = Difficulty.Normal, int neighbours = 1)
     {
         Data = data;
         LocalPlayer = 0;
-        var other = faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
-        var setup = map.Starts.Length >= 2
-            ? MatchSetup.OnMap(seed, map, data, new PlayerSetup(faction, false), new PlayerSetup(other, true, null, opponent))
-            : MatchSetup.OnMap(seed, map, data, (faction, false));
+        var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false));
         State = GameState.NewMatch(setup);
         Replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
     }
@@ -67,6 +64,16 @@ public sealed class LocalMatch : IMatch
         Replay = replay;
         State = state;
         LocalPlayer = 0;
+    }
+
+    /// <summary>Spelaren först och sedan grannarna. Lägren turas om runt kartan, så att den närmaste har det andra.</summary>
+    public static PlayerSetup[] Players(MapDef map, Faction faction, Difficulty opponent, int neighbours, bool computer)
+    {
+        var other = faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        var players = new PlayerSetup[1 + Math.Clamp(neighbours, 0, map.Starts.Length - 1)];
+        for (int i = 0; i < players.Length; i++) players[i] = new PlayerSetup(i % 2 == 0 ? faction : other, i > 0 || computer, null, opponent);
+        if (!computer) players[0] = new PlayerSetup(faction, false);
+        return players;
     }
 
     /// <summary>Ett kommando från spelaren. Det körs i nästa tick.</summary>

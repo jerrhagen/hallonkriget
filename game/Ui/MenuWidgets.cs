@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Sim.Map;
 
@@ -34,14 +35,16 @@ public partial class Choice<T> : HBoxContainer where T : notnull
 
     public T Value { get; private set; }
 
-    public Choice(T value, Action<T>? changed, params (T Value, string Text)[] options)
+    public Choice(T value, Action<T>? changed, params (T Value, string Text)[] options) : this(value, changed, 100, options) { }
+
+    public Choice(T value, Action<T>? changed, float width, params (T Value, string Text)[] options)
     {
         Value = value;
         AddThemeConstantOverride("separation", 3);
         foreach (var (option, text) in options)
         {
             var b = MenuParts.Button(text, 34);
-            b.CustomMinimumSize = new Vector2(100, 34);
+            b.CustomMinimumSize = new Vector2(width, 34);
             b.OnPress(() =>
             {
                 Value = option;
@@ -111,7 +114,10 @@ public partial class Volume : HBoxContainer
     }
 }
 
-/// <summary>En karta i litet format: marken i minikartans färger och en prick för varje gård, den egna i rött.</summary>
+/// <summary>
+/// En karta i litet format: marken i minikartans färger och en ruta för varje gård, i samma färger som på
+/// minikartan.
+/// </summary>
 public partial class MapThumb : Control
 {
     private readonly ImageTexture _texture;
@@ -125,7 +131,7 @@ public partial class MapThumb : Control
         _own = own;
         _map = map;
         MouseFilter = MouseFilterEnum.Ignore;
-        TextureFilter = TextureFilterEnum.Nearest;
+        TextureFilter = TextureFilterEnum.Linear;
         float scale = Mathf.Min(room.X / map.Width, room.Y / map.Height);
         CustomMinimumSize = new Vector2(map.Width, map.Height) * scale;
         SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
@@ -133,6 +139,8 @@ public partial class MapThumb : Control
         image.Fill(Minimap.Ground(Terrain.Clearing));
         foreach (var a in map.Areas)
             image.FillRect(new Rect2I(a.X0, a.Y0, a.X1 - a.X0 + 1, a.Y1 - a.Y0 + 1), Minimap.Ground(a.Terrain));
+        // Fyra gånger så stor med skarpa rutor och sedan mjukt till rätt storlek: annars blir rutorna olika breda.
+        image.Resize(map.Width * 4, map.Height * 4, Image.Interpolation.Nearest);
         _texture = ImageTexture.CreateFromImage(image);
     }
 
@@ -142,14 +150,76 @@ public partial class MapThumb : Control
         float tile = Size.X / _map.Width;
         // Tomtgränsen, som på skifteskartan.
         foreach (var t in _map.Territories)
-            if (t.X0 > 0) DrawDashedLine(new Vector2(t.X0, 0) * tile, new Vector2(t.X0 * tile, Size.Y), new Color(Style.Ink, 0.7f), 1.5f, 5);
+        {
+            var line = new Color(Style.Ink, 0.6f);
+            if (t.X0 > 0) DrawDashedLine(new Vector2(t.X0, t.Y0) * tile, new Vector2(t.X0, t.Y1 + 1) * tile, line, 1.5f, 5);
+            if (t.Y0 > 0) DrawDashedLine(new Vector2(t.X0, t.Y0) * tile, new Vector2(t.X1 + 1, t.Y0) * tile, line, 1.5f, 5);
+        }
         for (int i = 0; i < _map.Starts.Length; i++)
         {
             var at = new Rect2(_map.Starts[i].X * tile - 2, _map.Starts[i].Y * tile - 2, 3 * tile + 4, 3 * tile + 4);
             DrawRect(at, Style.PaperLight);
-            DrawRect(at.Grow(-2), i == _own ? Minimap.Own : Minimap.Enemy);
+            DrawRect(at.Grow(-2), Minimap.ColorOf(i, _own, _map.Starts.Length));
         }
         DrawRect(new Rect2(Vector2.Zero, Size), Style.Ink, false, 1.5f);
+    }
+}
+
+/// <summary>
+/// Kartväljaren i Nytt spel och i lobbyn: namnen till vänster, och till höger den valda kartan med en rad om
+/// hur den är. Kartor som inte rymmer alla går inte att välja. Utan changed visas bara den valda.
+/// </summary>
+public partial class MapPicker : HBoxContainer
+{
+    private static readonly Vector2 Room = new(300, 150);
+
+    private readonly Dictionary<string, Button> _buttons = new();
+    private readonly CenterContainer _picture = new() { CustomMinimumSize = Room };
+    private readonly Label _about = Style.Small("");
+    private readonly int _own;
+
+    public MapInfo? Chosen { get; private set; }
+
+    public MapPicker(string map, Action<MapInfo>? changed, int own = 0, int needs = 2)
+    {
+        _own = own;
+        AddThemeConstantOverride("separation", 20);
+        var maps = MapInfo.ForMatch();
+        var names = new VBoxContainer().Fill();
+        names.AddThemeConstantOverride("separation", 4);
+        var chosen = maps.FirstOrDefault(m => m.Map.Id == map);
+        if (changed is null) names.With(Style.Heading("Karta"), Style.Text(chosen?.Name ?? MapInfo.NameOf(map)), Players(map.Length > 0 ? chosen : null));
+        else
+        {
+            foreach (var info in maps)
+            {
+                var b = MenuParts.Button("", 34);
+                b.Disabled = info.Map.Starts.Length < needs;
+                var ink = b.Disabled ? Style.Faded : Style.Ink;
+                b.Containing(new HBoxContainer().With(Style.Text(info.Name, 15, ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", 13, Style.Faded)), 8);
+                b.OnPress(() => { Show(info); changed(info); });
+                _buttons[info.Map.Id] = b;
+                names.AddChild(b);
+            }
+        }
+        var right = new VBoxContainer();
+        right.AddThemeConstantOverride("separation", 6);
+        var words = Style.Wrapped(_about, Room.X);
+        words.CustomMinimumSize = new Vector2(Room.X, 38);
+        words.VerticalAlignment = VerticalAlignment.Top;
+        this.With(names, right.With(_picture, words));
+        if ((chosen ?? (changed is null ? null : maps.FirstOrDefault())) is { } first) Show(first);
+    }
+
+    private static Label Players(MapInfo? info) => Style.Small(info is null ? "" : $"{info.Map.Starts.Length} gårdar");
+
+    private void Show(MapInfo info)
+    {
+        Chosen = info;
+        _picture.Clear();
+        _picture.AddChild(new MapThumb(info.Map, Room, _own));
+        _about.Text = info.Map.About;
+        foreach (var (id, b) in _buttons) MenuParts.SetChosen(b, id == info.Map.Id);
     }
 }
 

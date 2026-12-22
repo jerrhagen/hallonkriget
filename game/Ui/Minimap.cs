@@ -8,7 +8,8 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Minikartan: marken i dämpade färger, egna hus i rött och grannens i bläck, soldaterna som små
-/// prickar och kamerans ruta. Klick och drag flyttar kameran.
+/// prickar och kamerans ruta. Med fler än två gårdar har var och en samma färg som sina flaggor.
+/// Klick och drag flyttar kameran.
 /// </summary>
 public partial class Minimap : Control
 {
@@ -25,6 +26,10 @@ public partial class Minimap : Control
     public static readonly Color Own = new("a8402c");
     public static readonly Color Enemy = new("2b2119");
     private static readonly Color Path = new("cdb48a");
+
+    /// <summary>En gårds färg på kartorna och i dagboken.</summary>
+    public static Color ColorOf(int player, int me, int players) =>
+        players > 2 ? PersonView.PlayerColors[player % PersonView.PlayerColors.Length] : player == me ? Own : Enemy;
 
     public Minimap(Hud hud)
     {
@@ -81,10 +86,11 @@ public partial class Minimap : Control
     {
         DrawStyleBox(_back, new Rect2(Vector2.Zero, Size));
         DrawTextureRect(_texture, _paper, false);
+        int players = _hud.State.Players.Count;
         foreach (var b in _hud.State.Buildings)
         {
             if (b.Stage == BuildingStage.Ruined) continue;
-            var color = b.Owner == _hud.Me ? Own : Enemy;
+            var color = ColorOf(b.Owner, _hud.Me, players);
             var rect = new Rect2(_paper.Position + new Vector2(b.Origin.X, b.Origin.Y) * _tile, new Vector2(b.Def.Width, b.Def.Height) * _tile);
             // En byggplats är bara konturen.
             if (b.Stage == BuildingStage.Construction && !b.Def.IsWall) DrawRect(rect.Grow(-0.5f), color, false, 1);
@@ -95,7 +101,7 @@ public partial class Minimap : Control
             if (p.Role != PersonRole.Soldier || p.Inside) continue;
             var at = _paper.Position + new Vector2(p.Tile.X + 0.5f, p.Tile.Y + 0.5f) * _tile;
             DrawCircle(at, 2.2f, Style.PaperLight);
-            DrawCircle(at, 1.6f, p.Owner == _hud.Me ? Own : Enemy);
+            DrawCircle(at, 1.6f, ColorOf(p.Owner, _hud.Me, players));
         }
         DrawView();
         DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));

@@ -56,6 +56,7 @@ public partial class Hud : CanvasLayer
     private NoticeSign _notice = null!;
     private MapOverlay? _overlay;
     private EndScene? _end;
+    private bool _watching;
     private double _refresh;
 
     public IMatch Match { get; private set; } = null!;
@@ -105,8 +106,8 @@ public partial class Hud : CanvasLayer
         _selectedGroups.Clear();
         Waiting.Attach(match);
         Tools.Reset();
-        _end?.QueueFree();
-        _end = null;
+        CloseEnd();
+        _watching = false;
         if (_overlay is not null && IsInstanceValid(_overlay)) _overlay.QueueFree();
         _overlay = new MapOverlay(this);
         World.AddChild(_overlay);
@@ -212,18 +213,38 @@ public partial class Hud : CanvasLayer
         _minimap.Refresh();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
-        if (State.Winner >= 0 && _end is null) ShowEnd(State.Winner);
+        if (State.Winner >= 0)
+        {
+            if (_end is not { Decided: true }) ShowEnd(State.Winner);
+        }
+        else if (State.Players[Me].Defeated && !_watching) ShowEnd(EndScene.Undecided);
     }
 
-    /// <summary>Slutscenen med en vinnare. Matchen stannar.</summary>
+    /// <summary>Slutscenen med en vinnare, eller EndScene.Undecided när bara den egna gården är ute. Matchen stannar.</summary>
     public void ShowEnd(int winner)
     {
+        // Den som satt kvar vid "ute" när kriget tog slut får se hur det gick.
+        if (_end is { Decided: false } && winner != EndScene.Undecided) CloseEnd();
         if (_end is not null) return;
         // Mot andra fortsätter matchen bakom slutscenen; det är bara den egna som stannar.
         _menu.Close();
         Match.Speed = 0;
         _end = new EndScene(this, _narrator.Lines, (byte)winner) { Name = "Slutscen" };
         AddChild(_end);
+    }
+
+    private void CloseEnd()
+    {
+        _end?.QueueFree();
+        _end = null;
+    }
+
+    /// <summary>Den som är ute tittar på medan de andra gör upp.</summary>
+    public void WatchOn()
+    {
+        _watching = true;
+        CloseEnd();
+        Match.Speed = 1;
     }
 
     /// <summary>Statistiken direkt, för skärmbilder.</summary>

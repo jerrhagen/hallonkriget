@@ -21,11 +21,11 @@ namespace Hallonkriget.Game;
 /// hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
-/// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --dator låter datorn
-/// spela båda gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
+/// rymmer, --dator låter datorn spela alla gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
-/// placeras, --slut=vinst|forlust visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// placeras, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// </summary>
 public partial class Gard : Node2D
 {
@@ -118,7 +118,7 @@ public partial class Gard : Node2D
         AddPaper();
         _paper.Visible = !Args.ContainsKey("utan-papper");
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
-        if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end == "forlust" ? 1 : 0);
+        if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
         Open = this;
     }
@@ -139,7 +139,8 @@ public partial class Gard : Node2D
             "svar" => Difficulty.Hard,
             _ => Difficulty.Normal,
         },
-        Args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1958_07_14UL);
+        Args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1958_07_14UL,
+        Args.TryGetValue("grannar", out var others) ? int.Parse(others) : MatchChoice.Everyone);
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
     public void Replace(IMatch match)

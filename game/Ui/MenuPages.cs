@@ -6,55 +6,39 @@ using Hallonkriget.Sim.Data;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Nytt spel: karta, läger, svårighetsgrad och frö.</summary>
+/// <summary>Nytt spel: karta, läger, svårighetsgrad, frö och på de större kartorna hur många grannar.</summary>
 public partial class NewGamePage : Sheet
 {
-    private const float Half = 288;
+    private const float Left = 258;
 
-    private readonly Dictionary<string, Button> _maps = new();
+    private readonly MapPicker _maps;
+    private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
     private readonly Label _about = Style.Small("");
     private readonly LineEdit _seed = new() { MaxLength = 18, CustomMinimumSize = new Vector2(110, 34) };
-    private string _map = "";
+    private int _neighbours = 3;
     private Faction _faction = Faction.Torpet;
     private Difficulty _difficulty = Difficulty.Normal;
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
-        var maps = MapInfo.ForTwo();
-        var top = new HBoxContainer();
-        top.AddThemeConstantOverride("separation", 20);
+        _maps = new MapPicker("", _ => Mark());
+        Rows.AddChild(_maps);
 
-        // Kartorna rullar i sidled när de är fler än en.
-        var strip = new HBoxContainer();
-        strip.AddThemeConstantOverride("separation", 6);
-        foreach (var info in maps)
-        {
-            var b = MenuParts.Button("", 182);
-            b.CustomMinimumSize = new Vector2(Half, 182);
-            var name = Style.Heading(info.Name);
-            name.HorizontalAlignment = HorizontalAlignment.Center;
-            b.Containing(new VBoxContainer().With(new MapThumb(info.Map, new Vector2(Half - 20, 136)), name));
-            b.OnPress(() => { _map = info.Map.Id; Mark(); });
-            _maps[info.Map.Id] = b;
-            strip.AddChild(b);
-        }
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(Half, maps.Count > 1 ? 196 : 182), VerticalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        top.AddChild(scroll.With(strip));
-        if (maps.Count > 0) _map = maps[0].Map.Id;
-
-        var right = new VBoxContainer().Fill();
-        right.AddThemeConstantOverride("separation", 8);
-        right.With(
+        var settings = new HBoxContainer();
+        settings.AddThemeConstantOverride("separation", 20);
+        var left = new VBoxContainer { CustomMinimumSize = new Vector2(Left, 0) };
+        left.AddThemeConstantOverride("separation", 6);
+        left.With(
             Style.Heading("Svårighet"),
-            new Choice<Difficulty>(_difficulty, d => { _difficulty = d; Mark(); }, (Difficulty.Easy, "Lätt"), (Difficulty.Normal, "Normal"), (Difficulty.Hard, "Svår")),
-            Style.Wrapped(_about, Half),
-            new Control { CustomMinimumSize = new Vector2(0, 2) },
-            Style.Heading("Frö"),
-            SeedRow(),
-            Style.Small("Samma frö ger samma match."));
-        top.AddChild(right);
-        Rows.AddChild(top);
+            new Choice<Difficulty>(_difficulty, d => { _difficulty = d; Mark(); }, 84, (Difficulty.Easy, "Lätt"), (Difficulty.Normal, "Normal"), (Difficulty.Hard, "Svår")),
+            Style.Wrapped(_about, Left));
+        var right = new VBoxContainer();
+        right.AddThemeConstantOverride("separation", 6);
+        right.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
+        _several.AddThemeConstantOverride("separation", 6);
+        _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
+        Rows.AddChild(settings.With(left, right, _several));
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
@@ -65,8 +49,8 @@ public partial class NewGamePage : Sheet
         go.AddThemeFontSizeOverride("font_size", 16);
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-        go.Disabled = maps.Count == 0;
-        go.OnPress(() => start(new MatchChoice(_map, _faction, _difficulty, Seed())));
+        go.Disabled = _maps.Chosen is null;
+        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours)));
         Rows.AddChild(go);
         Mark();
     }
@@ -96,13 +80,13 @@ public partial class NewGamePage : Sheet
 
     private Button FactionButton(GameData data, Faction faction)
     {
-        const float height = 214;
+        const float height = 172, house = 80;
         var b = MenuParts.Button("", height);
         b.CustomMinimumSize = new Vector2(298, height);
         string home = faction == Faction.Torpet ? "stugan" : "mangardsbyggnaden";
-        var picture = new Control { CustomMinimumSize = new Vector2(276, 122), MouseFilter = MouseFilterEnum.Ignore };
-        picture.Draw += () => Icons.Draw(picture, Icons.House(data.Building(home), faction)!, new Rect2(18, 0, 122, 122));
-        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 104, whole: true) { Position = new Vector2(156, 18) };
+        var picture = new Control { CustomMinimumSize = new Vector2(276, house), MouseFilter = MouseFilterEnum.Ignore };
+        picture.Draw += () => Icons.Draw(picture, Icons.House(data.Building(home), faction)!, new Rect2(30, 0, house, house));
+        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 72, whole: true) { Position = new Vector2(150, 8) };
         picture.AddChild(hero);
         var words = Style.Wrapped(Style.Small(Catalog.Describe(faction)), 276);
         b.Containing(new VBoxContainer().With(picture, Style.Heading(Catalog.Name(faction)), words));
@@ -113,7 +97,8 @@ public partial class NewGamePage : Sheet
 
     private void Mark()
     {
-        foreach (var (id, b) in _maps) MenuParts.SetChosen(b, id == _map);
+        // På en karta för två finns bara en granne.
+        _several.Visible = _maps.Chosen?.Map.Starts.Length > 2;
         foreach (var (faction, b) in _factions) MenuParts.SetChosen(b, faction == _faction);
         _about.Text = _difficulty switch
         {

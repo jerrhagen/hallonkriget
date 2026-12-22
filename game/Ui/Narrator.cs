@@ -37,6 +37,7 @@ public partial class Narrator : PanelContainer
     private double _left;
     private bool _anyHouse, _anySoldier;
     private int _lastClash = -CalmTicks, _day;
+    private int _out;
     private readonly Dictionary<int, int> _taken = new();
 
     public NarratorLines Lines { get; } = NarratorLines.Load();
@@ -78,7 +79,10 @@ public partial class Narrator : PanelContainer
         _anySoldier = Soldiers().Any();
         _lastClash = Fighters().Any() ? _hud.State.TickCount : -CalmTicks;
         _day = GameClock.Day(_hud.State.TickCount);
+        _out = NeighboursOut();
     }
+
+    private int NeighboursOut() => _hud.State.Players.Count(p => p.Id != _hud.Me && p.Defeated);
 
     public override void _ExitTree()
     {
@@ -115,6 +119,12 @@ public partial class Narrator : PanelContainer
         {
             _day = day;
             if (GameClock.IsSunday(tick)) Tell("sondag", null);
+        }
+        if (NeighboursOut() is var gone && gone != _out)
+        {
+            _out = gone;
+            // När den sista är ute tar slutscenen vid.
+            if (_hud.State.Winner < 0) Tell("granne_ute", null);
         }
         foreach (var b in _hud.State.Buildings)
         {
