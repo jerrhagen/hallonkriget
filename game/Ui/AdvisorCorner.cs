@@ -8,8 +8,8 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Sixten (eller Major) i nedre högra hörnet, med pratbubblan. Rådgivaren i sim/Advice bestämmer
-/// vad som sägs och när; här ritas det. Ett klick på porträttet slår av pratet, men inte varningarna; det är samma
-/// val som i inställningarna.
+/// vad som sägs och när; här ritas det. Ett råd i ett uppdrag står kvar tills det är följt, annat försvinner efter en
+/// stund. Ett klick på porträttet viker undan bubblan eller tar fram den igen. Pratet slås av i inställningarna.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
@@ -22,6 +22,7 @@ public partial class AdvisorCorner : CanvasLayer
     private Advisor? _advisor;
     private Remark? _last;
     private double _shown;
+    private bool _hushed;
     private Control _root = null!;
     private PanelContainer _bubble = null!;
     private TextureRect _tail = null!;
@@ -29,8 +30,14 @@ public partial class AdvisorCorner : CanvasLayer
     private IconView _warning = null!;
     private Portrait _portrait = null!;
 
+    /// <summary>Varje replik, för den som spelar genom Regi.cs.</summary>
+    public event System.Action<string>? Spoken;
+
     /// <summary>Gränssnittets ruta med förklaringar. Sätts innan noden hamnar i trädet.</summary>
     public Card? Card { get; set; }
+
+    /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
+    public Lesson? Advice => _advisor?.Current;
 
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
     public void Attach(IMatch match)
@@ -42,6 +49,7 @@ public partial class AdvisorCorner : CanvasLayer
         var lessons = match.State.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, match.Data) : System.Array.Empty<Lesson>();
         _advisor = new Advisor(AdvisorLines.Parse(file, faction), match.LocalPlayer) { Chatter = Settings.Chatter, Lessons = lessons };
         _last = null;
+        _hushed = false;
         match.Ticked += OnTick;
         if (IsInsideTree()) Refresh();
     }
@@ -53,6 +61,8 @@ public partial class AdvisorCorner : CanvasLayer
         if (_advisor!.Update(_match!.State) is not { } remark) return;
         _last = remark;
         _shown = 0;
+        _hushed = false;
+        Spoken?.Invoke($"{Catalog.ShortClock(remark.Tick)} {_advisor.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
         if (IsInsideTree()) Refresh();
     }
 
@@ -69,10 +79,14 @@ public partial class AdvisorCorner : CanvasLayer
         };
         _portrait.OnPress(() =>
         {
-            if (_advisor is not null) Settings.SetChatter(!_advisor.Chatter);
+            // Den som inte hann läsa får höra det igen.
+            _hushed = _bubble.Visible;
+            if (!_hushed) _shown = 0;
+            Refresh();
         });
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
-            .Line(_advisor?.Chatter != false ? "Klicka för att slippa pratet. Varningarna kommer ändå." : "Säger bara till när något är fel. Klicka för att få tillbaka pratet."));
+            .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
+            .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
         _root.AddChild(_portrait);
 
         // Bubblan står ovanför porträttet och växer uppåt.
@@ -117,19 +131,24 @@ public partial class AdvisorCorner : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (_last is null || !_bubble.Visible || _match is null || _match.Speed == 0) return;
+        if (_last is null || _match is null || _match.Speed == 0) return;
         _shown += delta;
-        if (_shown > BubbleSeconds) _bubble.Visible = _tail.Visible = false;
+        // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
+        if (Said() != _text.Text || _bubble.Visible != (Said() is not null)) Refresh();
     }
+
+    /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
+    private string? Said() => _hushed ? null : _last is not null && _shown <= BubbleSeconds ? _last.Text : Advice?.Text;
 
     private void Refresh()
     {
         if (_advisor is null) return;
         _portrait.Show(_advisor.Name == "Sixten" ? "sixten@2x" : "major@2x", _advisor.Chatter);
-        _bubble.Visible = _tail.Visible = _last is not null && _shown <= BubbleSeconds;
-        if (_last is null) return;
-        _text.Text = _last.Text;
-        _warning.Visible = _last.Warning is not null;
+        string? said = Said();
+        _bubble.Visible = _tail.Visible = said is not null;
+        if (said is null) return;
+        _text.Text = said;
+        _warning.Visible = _last?.Warning is not null && said == _last.Text;
         // Krymp till den nya texten; bubblan växer uppåt från porträttet.
         _bubble.OffsetTop = _bubble.OffsetBottom;
     }

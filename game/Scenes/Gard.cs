@@ -36,6 +36,7 @@ public partial class Gard : Node2D
     private AdvisorCorner _advisor = new() { Name = "Radgivare" };
     private CanvasLayer _paper = null!;
     private bool _dragging, _mouseInside = true;
+    private Vector2 _mouseAt, _cameraAt;
 
     /// <summary>Gården som visas just nu, eller null i huvudmenyn. Ljudet lyssnar på dess match.</summary>
     public static Gard? Open { get; private set; }
@@ -51,6 +52,9 @@ public partial class Gard : Node2D
 
     /// <summary>Till kampanjens kartbord, från uppdraget med det här id:t.</summary>
     public event System.Action<string>? TableRequested;
+
+    /// <summary>Det rådgivaren och berättaren säger, för den som spelar genom Regi.cs.</summary>
+    public event System.Action<string>? Spoken;
 
     public IMatch Match => _match;
     public WorldView World => _world;
@@ -97,7 +101,10 @@ public partial class Gard : Node2D
         AddChild(_hud);
         _hud.Attach(_match, _world, _camera);
         _advisor.Card = _hud.Card;
+        _hud.Advice = () => _advisor.Advice;
         AddChild(_advisor);
+        _advisor.Spoken += line => Spoken?.Invoke(line);
+        _hud.Spoken += line => Spoken?.Invoke(line);
         _hud.SaveRequested = Save;
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
@@ -214,6 +221,9 @@ public partial class Gard : Node2D
         if (!Regi.Active) pan += EdgePan();
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
+        // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
+        if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
+        _cameraAt = _camera.Position;
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -249,11 +259,15 @@ public partial class Gard : Node2D
         if (e is InputEventMouseMotion motion)
         {
             if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
+            _mouseAt = motion.Position;
             _hud.Tools.MouseMoved(ToWorld(motion), motion.ButtonMask);
         }
     }
 
     private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
+
+    /// <summary>Flyttar kameran dit, för den som spelar genom Regi.cs.</summary>
+    public new void LookAt(Vector2 world) => _hud.LookAt(world);
 
     /// <summary>Den egna gården mitt i det som syns bredvid panelen.</summary>
     private void ShowHome()

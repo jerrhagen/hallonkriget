@@ -84,7 +84,7 @@ public partial class BuildingPage : Page
         else
         {
             if (b.Def.IsTrade) AddTrades(b);
-            else if (b.Def.Recipes.Length > 1) AddRecipes(b);
+            else if (Products(b).Count() > 1) AddRecipes(b);
             AddStock(b);
         }
     }
@@ -220,7 +220,9 @@ public partial class BuildingPage : Page
         if (b.Stage == BuildingStage.Construction)
         {
             if (b.WorkDone < b.WorkAllowed) return ("Byggs", Style.Faded);
-            return ("Väntar på material", Style.Faded);
+            var missing = b.Def.Cost.Where(c => b.MaterialNeeded(c.Good) > 0).Select(c => c.Good).ToList();
+            if (missing.FirstOrDefault(g => Hud.InStorage(g) == 0, -1) is >= 0 and var gone) return ($"Slut på {Named(gone)}", Style.Red);
+            return (missing.Count > 0 ? $"Väntar på {Named(missing[0])}" : "Väntar på en hantlangare", Style.Faded);
         }
         if (b.Def.IsStorage) return ($"{b.StoredTotal} av {b.Def.Storage}", b.StoredTotal >= b.Def.Storage ? Style.Red : Style.Faded);
         if (b.Def.Table > 0) return ($"{b.InputTotal} av {b.Def.Table} portioner på bordet", b.InputTotal == 0 ? Style.Red : Style.Faded);
@@ -249,6 +251,8 @@ public partial class BuildingPage : Page
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
         return (Idle(b, who), Style.Faded);
     }
+
+    private string Named(int good) => Data.Goods[good].Name.ToLowerInvariant();
 
     private string SchoolStatus(Building b)
     {
@@ -282,7 +286,7 @@ public partial class BuildingPage : Page
         if (b.Def.Recipes.Length == 0) return $"{who} är på plats";
         var recipe = b.Def.Recipes[Math.Max(0, b.SelectedRecipe)];
         if (recipe.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))) return "Utlagret är fullt";
-        if (recipe.In.Any(a => b.InputCount(a.Good) < a.Count)) return "Väntar på varor";
+        if (recipe.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count) is { Count: > 0 } lacking) return $"Väntar på {Named(lacking.Good)}";
         if (b.Def.FieldWidth > 0) return "Grödan växer";
         return (recipe.Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
     }

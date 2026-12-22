@@ -16,6 +16,9 @@ public static class Style
     public static readonly Color Red = new("8a2f20");
     public static readonly Color Green = new("46542a");
 
+    /// <summary>Rödpennan på kartbordet. Bara för ringen runt det rådgivaren talar om.</summary>
+    public static readonly Color Pencil = new("b5301f");
+
     // Ytor.
     public static readonly Color Paper = new("e6d9ba");
     public static readonly Color PaperLight = new("fbf5e6");

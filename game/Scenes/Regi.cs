@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.Ui;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game;
 
@@ -13,7 +16,13 @@ namespace Hallonkriget.Game;
 /// bild var tredje bildruta till fil_000.png och framåt.
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
-/// 90 bildrutor och ett ord en tangent (Escape, Space).
+/// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
+/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort), titta@24,12 flyttar kameran
+/// och bild:fil.png tar en bild mitt i följden.
+///
+/// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
+/// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är och vad rådgivaren
+/// och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
 /// </summary>
 public partial class Regi : Node
 {
@@ -22,16 +31,24 @@ public partial class Regi : Node
     private readonly Queue<string> _script = new();
     private readonly Queue<Action> _steps = new();
     private readonly Vector2? _point;
-    private int _wait = 30, _pause, _filmed, _frame, _filmFrame;
+    private readonly string? _live;
+    private readonly List<string> _heard = new();
+    private bool _playing;
+    private Gard? _listening;
+    private int _wait = 30, _pause, _filmed, _frame, _filmFrame, _until;
+
+    /// <summary>Så mycket fortare än vanligt går spelet medan ett steg väntar på speltid.</summary>
+    private const double Hurry = 20;
 
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
-    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka" }.Any(args.ContainsKey);
+    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela" }.Any(args.ContainsKey);
 
     public Regi(Dictionary<string, string> args)
     {
-        Active = args.ContainsKey("skarmbild");
+        Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela");
+        _live = args.GetValueOrDefault("spela");
         _picture = args.GetValueOrDefault("skarmbild");
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);
@@ -42,6 +59,7 @@ public partial class Regi : Node
 
     public override void _Process(double delta)
     {
+        if (_live is not null) Listen();
         PlayMouse();
         if (_picture is null || --_wait > 0) return;
         if (_film == 0)
@@ -57,11 +75,56 @@ public partial class Regi : Node
         }
     }
 
+    // ---- Någon annan spelar ----
+
+    private void Listen()
+    {
+        if (_listening != Gard.Open)
+        {
+            _listening = Gard.Open;
+            if (_listening is { } farm) farm.Spoken += _heard.Add;
+        }
+        string order = Path.Combine(_live!, "in.txt");
+        if (_playing)
+        {
+            if (_script.Count > 0 || _steps.Count > 0 || _pause > 0 || _until > 0) return;
+            _playing = false;
+            if (Gard.Open is { } farm) _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.TickCount)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}");
+            File.WriteAllLines(Path.Combine(_live!, "ut.txt"), _heard);
+            _heard.Clear();
+            File.Delete(order);
+        }
+        else if (File.Exists(order))
+        {
+            foreach (var step in File.ReadAllText(order).Split(new[] { ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                _script.Enqueue(step);
+            _playing = true;
+        }
+    }
+
+    /// <summary>Speltiden går fort tills den är framme, eller tills spelet står still.</summary>
+    private bool IsHurrying()
+    {
+        if (_until == 0) return false;
+        if (Gard.Open is { Match: var match } && match.Speed > 0 && match.State.TickCount < _until) return true;
+        _until = 0;
+        Engine.TimeScale = 1;
+        return false;
+    }
+
+    private void Hasten(int seconds)
+    {
+        if (Gard.Open is not { Match: var match }) return;
+        _until = match.State.TickCount + seconds * Sim.GameState.TicksPerSecond;
+        Engine.TimeScale = Hurry;
+    }
+
     private void Save(string path) => GetViewport().GetTexture().GetImage().SavePng(path);
 
     /// <summary>Ett steg var femte bildruta, så att spelet hinner svara emellan. Sedan musen dit den ska stå.</summary>
     private void PlayMouse()
     {
+        if (IsHurrying()) return;
         if (_pause > 0 && --_pause > 0) return;
         if (++_frame % 5 != 0) return;
         if (_steps.Count == 0 && _script.Count > 0) Prepare(_script.Dequeue());
@@ -76,7 +139,33 @@ public partial class Regi : Node
             _steps.Enqueue(() => _pause = frames);
             return;
         }
-        if (char.IsLetter(step[0]) && !(step[0] == 'h' && step.Length > 1 && char.IsDigit(step[1])))
+        if (step[0] == 't' && int.TryParse(step[1..], out int seconds))
+        {
+            _steps.Enqueue(() => Hasten(seconds));
+            return;
+        }
+        if (step.StartsWith("bild:"))
+        {
+            _steps.Enqueue(() => Save(step[5..]));
+            return;
+        }
+        if (step.StartsWith("titta@"))
+        {
+            _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
+            return;
+        }
+        if (step == "slut")
+        {
+            _steps.Enqueue(() => GetTree().Quit());
+            return;
+        }
+        bool isPoint = step.Length > 1 && (char.IsDigit(step[1]) || step[1] == '@');
+        if (step[0] == 'p' && isPoint)
+        {
+            _steps.Enqueue(() => Move(Point(step[1..])));
+            return;
+        }
+        if (char.IsLetter(step[0]) && !(step[0] == 'h' && isPoint))
         {
             var key = OS.FindKeycodeFromString(step);
             _steps.Enqueue(() =>
@@ -86,9 +175,11 @@ public partial class Regi : Node
             return;
         }
         var button = step[0] == 'h' ? MouseButton.Right : MouseButton.Left;
-        var points = step.TrimStart('h').Split('-').Select(Point).ToArray();
-        _steps.Enqueue(() => { Move(points[0]); Press(points[0], button, true); });
-        if (points.Length > 1)
+        var points = Array.Empty<Vector2>();
+        var texts = step.TrimStart('h').Split('-');
+        // Rutorna på kartan räknas om först när steget spelas: kameran kan ha flyttat sig.
+        _steps.Enqueue(() => { points = texts.Select(Point).ToArray(); Move(points[0]); Press(points[0], button, true); });
+        if (texts.Length > 1)
         {
             _steps.Enqueue(() => Move(points[0].Lerp(points[1], 0.5f), button));
             _steps.Enqueue(() => Move(points[1], button));
@@ -107,7 +198,12 @@ public partial class Regi : Node
 
     private Vector2 ToWindow(Vector2 at) => GetViewport().GetFinalTransform() * at;
 
-    private static Vector2 Point(string text)
+    /// <summary>En punkt på skärmen, eller med @ framför mitten av en ruta på kartan.</summary>
+    private Vector2 Point(string text) => text[0] == '@' ? GetViewport().GetCanvasTransform() * Tile(text[1..]) : Numbers(text);
+
+    private static Vector2 Tile(string text) => (Numbers(text) + Vector2.One * 0.5f) * WorldView.Tile;
+
+    private static Vector2 Numbers(string text)
     {
         var xy = text.Split(',');
         return new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture), float.Parse(xy[1], CultureInfo.InvariantCulture));

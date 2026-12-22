@@ -12,7 +12,7 @@ public partial class IconButton : Button
     private string? _path;
     private string _mark = "";
     private Color _markColor = Style.Ink;
-    private bool _dim, _bright;
+    private bool _dim, _bright, _circled;
     private Control? _picture;
 
     /// <summary>Ikonens sida. Marginalen i materialet avgör var den hamnar.</summary>
@@ -43,6 +43,9 @@ public partial class IconButton : Button
 
     /// <summary>Ikonen behåller färgen fast knappen är avstängd: yrken som finns på gården men inte kan utbildas nu.</summary>
     public bool Bright { get => _bright; set => Set(ref _bright, value); }
+
+    /// <summary>Inringad med rödpenna: det är den här rådgivaren talar om.</summary>
+    public bool Circled { get => _circled; set => Set(ref _circled, value); }
 
     private void Set<T>(ref T field, T value)
     {
@@ -94,6 +97,7 @@ public partial class IconButton : Button
         AddChild(top);
         top.Draw += () =>
         {
+            if (_circled) DrawCircle(top);
             if (_mark == "") return;
             var font = GetThemeDefaultFont();
             const int size = 13;
@@ -103,6 +107,20 @@ public partial class IconButton : Button
             top.DrawString(font, at, _mark, HorizontalAlignment.Left, -1, size, _markColor);
         };
         Draw += top.QueueRedraw;
+    }
+
+    /// <summary>Ett varv och lite till, inte riktigt runt, som när man ringar in något i en katalog.</summary>
+    private void DrawCircle(Control on)
+    {
+        const int steps = 44;
+        var points = new Vector2[steps + 1];
+        for (int i = 0; i <= steps; i++)
+        {
+            float turn = i / (float)steps, angle = -2.2f + turn * Mathf.Tau * 1.09f;
+            var radius = (Size / 2 - Vector2.One * 1.5f) * (1.03f - 0.09f * turn + 0.015f * Mathf.Sin(angle * 3));
+            points[i] = Size / 2 + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+        on.DrawPolyline(points, new Color(Style.Pencil, 0.9f), 2.6f, true);
     }
 }
 

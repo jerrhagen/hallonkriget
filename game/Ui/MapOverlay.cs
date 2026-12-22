@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Buildings;
@@ -43,6 +44,7 @@ public sealed partial class MapOverlay : Node2D
         {
             case MapTools.Tool.Path:
                 // Rutan där det redan är en stig är inget fel: man drar över den.
+                DrawLooseDoors();
                 Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None));
                 break;
             case MapTools.Tool.Demolish:
@@ -174,18 +176,37 @@ public sealed partial class MapOverlay : Node2D
     private void DrawPlacing(BuildingDef def, TilePoint origin)
     {
         bool can = _hud.Tools.CanPlace(def, origin);
-        foreach (var p in Building.FieldTiles(def, origin)) Mark(p, can);
+        var tiles = Building.FieldTiles(def, origin).ToList();
         for (int y = 0; y < def.Height; y++)
         for (int x = 0; x < def.Width; x++)
-            Mark(new TilePoint(origin.X + x, origin.Y + y), can);
+            tiles.Add(new TilePoint(origin.X + x, origin.Y + y));
+        // Bara de rutor som är i vägen blir röda. Är det något annat än en ruta som hindrar är alla röda.
+        bool doorFree = def.IsWall || _hud.Tools.IsDoorFree(def, origin);
+        bool some = !can && (!doorFree || tiles.Any(p => _hud.Tools.Obstacle(p) is not null));
+        foreach (var p in tiles) Mark(p, some ? _hud.Tools.Obstacle(p) is null : can);
+        if (!doorFree) Mark(Building.EntranceFor(def, origin), false);
 
         DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.6f, 0.55f, 0.6f));
         if (def.IsWall) return;
 
         var door = WorldView.TileCenter(Building.EntranceFor(def, origin));
-        // En pil in mot dörren: hit ska stigen gå.
-        DrawColoredPolygon(new[] { door + new Vector2(-20, 14), door + new Vector2(0, -20), door + new Vector2(20, 14) }, new Color(Style.Ink, 0.75f));
+        DrawDoor(door);
         if (def.Gather is { } g) DrawArc(door, g.Radius * T, 0, Mathf.Tau, 96, new Color(Style.Ink, 0.45f), 5);
+    }
+
+    /// <summary>En pil in mot dörren: hit ska stigen gå.</summary>
+    private void DrawDoor(Vector2 at)
+    {
+        DrawColoredPolygon(new[] { at + new Vector2(-34, 26), at + new Vector2(0, -34), at + new Vector2(34, 26) }, Style.Ink);
+        DrawColoredPolygon(new[] { at + new Vector2(-21, 18), at + new Vector2(0, -20), at + new Vector2(21, 18) }, Style.PaperLight);
+    }
+
+    /// <summary>Medan man drar stigar: dörrarna som ingen stig går till.</summary>
+    private void DrawLooseDoors()
+    {
+        foreach (var b in _hud.MyBuildings)
+            if (!b.Def.IsWall && b.Stage != BuildingStage.Demolishing && _hud.State.Map.PathAt(b.Entrance) == PathState.None && !_hud.Waiting.Paths.Contains(b.Entrance))
+                DrawDoor(WorldView.TileCenter(b.Entrance));
     }
 
     /// <summary>Husets bild, genomskinlig. Bredden och underkanten är fotavtryckets.</summary>

@@ -48,6 +48,36 @@ public class LessonTests
     }
 
     [Fact]
+    public void ThePathIsDrawnWhenTheDoorReachesTheStorage()
+    {
+        var s = Empty();
+        int well = TestData.Game.Building("brunnen").Index;
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Dra en stig.", well);
+        Assert.False(advice.Once);
+        Assert.False(advice.IsFollowed(s, 0));
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        s.Run(1);
+        var b = s.Buildings.Single(x => x.Def.Index == well);
+        s.Give(CommandType.PlanPath, b.Entrance.X, b.Entrance.Y);
+        s.Run(1);
+        Assert.False(advice.IsFollowed(s, 0));
+        foreach (var p in s.PathHome(b)) s.Give(CommandType.PlanPath, p.X, p.Y);
+        s.Run(1);
+        Assert.True(advice.IsFollowed(s, 0));
+    }
+
+    [Fact]
+    public void AnIgnoredAdviceLetsTheNextOneThrough()
+    {
+        var never = new[] { new MissionCondition(ConditionKind.Traps, -1, 1) };
+        var other = new[] { new MissionCondition(ConditionKind.Traps, -1, 2) };
+        var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), never, "Ett."), new(Array.Empty<MissionCondition>(), other, "Två.") });
+        var said = Listen(Empty(), advisor, 4 * Advisor.LessonRepeat + 50).Where(r => r.Warning is null).Select(r => r.Text).ToList();
+        Assert.Equal(new[] { "Ett.", "Ett.", "Två.", "Två.", "Ett." }, said.Take(5));
+        Assert.Equal("Ett.", advisor.Current!.Text);
+    }
+
+    [Fact]
     public void AdviceGoesSilentWithTheChatter() => Assert.Empty(Listen(Empty(), Teacher(Two, chatter: false), 600));
 
     [Fact]
@@ -61,7 +91,7 @@ public class LessonTests
         var lessons = Of(id);
         Assert.InRange(lessons.Length, 5, 12);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
-        foreach (var l in lessons.Where(l => l.Until.Length > 0)) Assert.False(s.MeetsAll(0, l.Until), $"redan gjort från början: {l.Text}");
+        foreach (var l in lessons) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))
         {
             if (c.Kind is ConditionKind.Placed or ConditionKind.Built) Assert.True(mission.Unlocked[c.Index], TestData.Game.Buildings[c.Index].Id);

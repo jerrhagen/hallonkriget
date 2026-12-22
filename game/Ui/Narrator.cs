@@ -43,6 +43,9 @@ public partial class Narrator : PanelContainer
     /// <summary>Uppdragets händelser som redan är berättade.</summary>
     private readonly HashSet<int> _told = new();
 
+    /// <summary>Varje rad, för den som spelar genom Regi.cs.</summary>
+    public event Action<string>? Spoken;
+
     public NarratorLines Lines { get; } = NarratorLines.Load();
 
     /// <summary>Det som har hänt, äldst först.</summary>
@@ -207,6 +210,7 @@ public partial class Narrator : PanelContainer
         Visible = _waiting.Count > 0;
         if (!Visible) return;
         _shown = _waiting.Dequeue();
+        Spoken?.Invoke($"{Catalog.ShortClock(_shown.Tick)} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         Fit();
         _left = Seconds;

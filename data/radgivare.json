@@ -121,10 +121,10 @@
     ]
   },
   "uppdrag": {
-    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. Villkoren är de som står i sim/Campaign/README.md.",
+    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd. Villkoren är de som står i sim/Campaign/README.md.",
     "midsommar": [
       { "tills": { "placed": "skogshuggarkojan" }, "text": "Det börjar med ved. Välj Skogshuggarkojan till vänster, under Bygg, och ställ den intill skogen. Bärarna sköter resten." },
-      { "tills": { "paths": 40 }, "text": "Dra en stig från kojans dörr till stigen vid stugan. Stigen är den första knappen under Bygg. På en stig går alla dubbelt så fort." },
+      { "efter": { "placed": "skogshuggarkojan" }, "stig_till": "skogshuggarkojan", "text": "Dra en stig från kojans dörr till stigen vid stugan. Stigen är den första knappen under Bygg. På en stig går alla dubbelt så fort." },
       { "tills": { "placed": "vedboden" }, "text": "Nu Vedboden. Där klyvs timret till ved. Ställ den nära stigen, så slipper någon bära långt." },
       { "tills": { "placed": "kafferepet" }, "text": "Folket blir hungrigt av att bygga. Ställ Kafferepet mitt på gården. Alla äter där, även de som inte har gjort något." },
       { "tills": { "placed": "honshuset" }, "text": "Hönshuset. Hönorna får säd från åkern och lämnar ägg. Tolv behövs. Jag har räknat gästerna." },
@@ -150,7 +150,7 @@
       { "efter": { "placed": { "stenrojarboden": 2 } }, "tills": { "profession": { "stenrojare": 2 } }, "text": "Den nya boden vid backen behöver en stenröjare. Lillstugan lär upp dem. Vi har kaffe till fyra." },
       { "tills": { "placed": { "boden": 2 } }, "text": "Stenen måste ligga någonstans. När Boden är full slutar röjarna, för de har ingenstans att göra av den. Bygg en bod till." },
       { "efter": { "placed": { "boden": 2 } }, "text": "Bärarna gör allt i tur och ordning, även när det är bråttom. Klicka på den nya boden och sedan på staplarna under namnet. Är alla tre röda går de dit först." },
-      { "tills": { "paths": 85 }, "text": "Dra en stig till stenbacken. Bärarna går där hela dagen, och de säger ingenting, men jag ser det på dem." },
+      { "efter": { "placed": "stenrojarboden" }, "stig_till": "stenrojarboden", "text": "Dra en stig till stenbacken. Bärarna går där hela dagen, och de säger ingenting, men jag ser det på dem." },
       { "efter": { "minute": 12 }, "text": "Holger mäter. Låt honom mäta." }
     ],
     "skrothogen": [

@@ -5,6 +5,7 @@ using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -87,6 +88,12 @@ public partial class Hud : CanvasLayer
     public Action<string>? SaveRequested, LoadRequested;
     public Action? LeaveRequested, QuitRequested, AgainRequested;
 
+    /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
+    public event Action<string>? Spoken;
+
+    /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
+    public Func<Lesson?>? Advice;
+
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -163,11 +170,12 @@ public partial class Hud : CanvasLayer
 
         _menu = new GameMenu(this) { Name = "Meny" };
         _narrator = new Narrator(this) { Name = "Berattare" };
+        _narrator.Spoken += line => Spoken?.Invoke(line);
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
         _notice = new NoticeSign(this) { Name = "Besked" };
         _goals = new GoalNote(this) { Name = "Mal" };
-        root.With(_goals, _narrator, _news, _bar, _notice, _menu, Card);
+        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -223,6 +231,7 @@ public partial class Hud : CanvasLayer
         _notice.Refresh();
         _goals.Refresh();
         _minimap.Refresh();
+        CircleTab();
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
@@ -369,6 +378,29 @@ public partial class Hud : CanvasLayer
         if (_menu.Visible) _menu.Back();
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();
+    }
+
+    // ---- Rådet ----
+
+    /// <summary>Handlar rådet som väntar om det här huset eller yrket, och är det inte gjort än?</summary>
+    public bool IsAdvised(ConditionKind kind, int index) =>
+        Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c));
+
+    /// <summary>Handlar rådet om att dra en stig?</summary>
+    public bool IsPathAdvised => Advice?.Invoke() is { PathTo: >= 0 };
+
+    /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
+    private void CircleTab()
+    {
+        Tab? wanted = null;
+        if (Advice?.Invoke() is { } advice)
+        {
+            if (advice.PathTo >= 0) wanted = Tab.Build;
+            foreach (var c in advice.Until)
+                if (wanted is null && !State.Meets(Me, c))
+                    wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, _ => null };
+        }
+        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && (SelectedBuilding >= 0 || tab != Current);
     }
 
     // ---- Det sidorna behöver ----

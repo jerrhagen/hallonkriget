@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.People;
@@ -121,6 +122,7 @@ public partial class SchoolView : VBoxContainer
             b.Mark = count > 0 || Vacant(profession) > 0 ? count.ToString() : "";
             b.MarkColor = Vacant(profession) > 0 ? Style.Red : Style.Ink;
             b.Bright = count > 0;
+            b.Circled = _hud.IsAdvised(ConditionKind.Profession, profession.Index);
             b.Disabled = WithRoom(_hud, Schools()) is null;
         });
         _hud.Card.Explain(b, c =>
