@@ -102,6 +102,7 @@ public sealed class Advisor
     private int _chatterIndex;
     private int _lastBubble;
     private int _gaveUpSeen;
+    private bool _firstCheck = true;
     private int _lastCheck = -CheckInterval;
 
     private static readonly int WarningCount = Enum.GetValues<WarningKind>().Length;
@@ -249,7 +250,9 @@ public sealed class Advisor
         if (starving > 0) found[(int)WarningKind.Starving] = (true, starving, -1, -1);
 
         // Någon gav upp sedan sist. Räknas som ett nytt läge varje gång. När fienden är på gården är det inte hungern.
-        if (IsAttacked(s)) _gaveUpSeen = player.GaveUp;
+        // Det som hände innan rådgivaren kom, i ett laddat spel, är redan sagt.
+        if (IsAttacked(s) || (_firstCheck && s.TickCount > CheckInterval)) _gaveUpSeen = player.GaveUp;
+        _firstCheck = false;
         if (player.GaveUp > _gaveUpSeen)
         {
             int n = player.GaveUp - _gaveUpSeen;
