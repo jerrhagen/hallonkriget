@@ -41,17 +41,13 @@ public sealed partial class GameState
 
     // ---- Gärdsgård, vedtrave och hundkoja ----
 
-    /// <summary>Torpet har en lånad hund. Storgården får en hundkoja till för varje färdig hundgård.</summary>
-    private bool DogHouseAllowed(byte player)
+    /// <summary>Spelarens byggnader av slaget, byggplatser inräknade. Hundkojan har en gräns per läger.</summary>
+    private int CountOf(byte player, BuildingDef def)
     {
-        int houses = 0, kennels = 0;
+        int n = 0;
         foreach (var b in _buildings)
-        {
-            if (b.Owner != player || b.Stage == BuildingStage.Ruined) continue;
-            if (b.Def.FixedUnit >= 0 && Data.Units[b.Def.FixedUnit].Eats >= 0) houses++;
-            if (b.Def.Id == "hundgarden" && b.Stage == BuildingStage.Done) kennels++;
-        }
-        return houses < 1 + (_players[player].Faction == Faction.Storgarden ? kennels : 0);
+            if (b.Owner == player && b.Def == def && b.Stage != BuildingStage.Ruined) n++;
+        return n;
     }
 
     /// <summary>Kan soldaten slå på byggnaden? Gärdsgård och vedtrave bara den som slår sönder sånt, hunden alla.</summary>

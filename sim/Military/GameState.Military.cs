@@ -10,7 +10,7 @@ namespace Hallonkriget.Sim;
 
 /// <summary>
 /// Logen, rekryterna, grupperna och hur soldaterna rör sig, designdokumentet (Enheter, Strid).
-/// Rekryter utbildas i bygdegården och väntar inne i logen. Spelaren beställer en enhet i logen,
+/// Rekryter utbildas i Lillstugan och väntar inne i logen. Spelaren beställer en enhet i logen,
 /// som förbrukar rekryter och utrustning ur sitt lager. Soldaten ställer sig i en grupp utanför.
 /// Slagen, skotten och skrämseln ligger i GameState.Combat.cs.
 /// </summary>
@@ -75,6 +75,8 @@ public sealed partial class GameState
                 MakeSoldier(animal, u, b);
             }
         }
+        // Ammunition som logen spärrar från början (katapultens ved) begärs när det finns någon som skjuter den.
+        if (u.Ammo is { } ammo) b.SetBlocked(ammo.Good, false);
         _players[b.Owner].Equipped[u.Index] += u.Squad;
         return true;
     }
@@ -97,13 +99,8 @@ public sealed partial class GameState
         p.Clashes = 0;
         p.Medal = false;
         p.Shots = 0;
-        if (u.Ammo is { } ammo)
-        {
-            foreach (var a in u.Gear)
-                if (a.Good == ammo.Good) p.Shots = IntMath.Min(u.MaxShots, a.Count * ammo.ShotsPerGood);
-            if (at is null) p.Shots = u.MaxShots;
-            else TopUpShots(p, u, at);
-        }
+        if (at is null) p.Shots = u.MaxShots;
+        else TopUpShots(p, u, at);
         if (u.Fuel is { } fuel)
         {
             foreach (var a in u.Gear)
@@ -113,14 +110,19 @@ public sealed partial class GameState
         StopWalking(p);
     }
 
-    /// <summary>Fyller på skotten ur byggnadens lager: logen, eller stugan för gubben.</summary>
+    /// <summary>Fyller på skotten ur logens lager. Gubben laddar om hemma i stugan och tar inget ur lagret.</summary>
     private void TopUpShots(Person p, UnitDef u, Building at)
     {
+        if (u.ReloadsAtHome)
+        {
+            p.Shots = u.MaxShots;
+            p.ReloadTicks = 0;
+            return;
+        }
         if (u.Ammo is not { } ammo) return;
         while (p.Shots + ammo.ShotsPerGood <= u.MaxShots || p.Shots == 0)
         {
-            bool took = at.Def.IsStorage ? at.TakeOutput(ammo.Good) : at.TakeInput(ammo.Good);
-            if (!took) break;
+            if (!at.TakeInput(ammo.Good)) break;
             p.Shots = IntMath.Min(u.MaxShots, p.Shots + ammo.ShotsPerGood);
         }
     }
@@ -432,7 +434,7 @@ public sealed partial class GameState
             return;
         }
 
-        if (u.Ammo is not null && p.Shots == 0)
+        if (u.IsRanged && p.Shots == 0)
         {
             GoForAmmo(p, u);
             return;
@@ -494,7 +496,11 @@ public sealed partial class GameState
         if (p.Tile == place.Entrance)
         {
             StopWalking(p);
-            if ((TickCount + p.Id) % 50 == 0) TopUpShots(p, u, place);
+            if (u.ReloadsAtHome)
+            {
+                if (!place.IsTaken && ++p.ReloadTicks >= u.ReloadAtHomeTicks) TopUpShots(p, u, place);
+            }
+            else if ((TickCount + p.Id) % 50 == 0) TopUpShots(p, u, place);
             return;
         }
         if (PathGoal(p) != place.Entrance && !WalkTo(p, place.Entrance)) return;

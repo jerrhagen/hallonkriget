@@ -17,7 +17,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Gränssnittet, som i KaM: en panel till vänster med flikarna Bygg, Förråd, Folk och Armé, och en
 /// rad överst med klockan och hastigheten. Klickar man på en byggnad visar panelen den: lager,
-/// arbetare, recept, bygdegårdens kö, lanthandelns byten och logens utrustning. Klickar man på en
+/// arbetare, recept, Lillstugans kö, lanthandelns byten och logens utrustning. Klickar man på en
 /// egen soldat väljs hans grupp, och nästa klick på kartan blir en order. Allt blir kommandon.
 /// </summary>
 public partial class Hud : CanvasLayer
@@ -320,7 +320,7 @@ public partial class Hud : CanvasLayer
 
         Add(new HSeparator());
         var schools = State.Buildings.Where(b => b.Owner == Me && b.Def.School is not null && b.Stage == BuildingStage.Done).ToList();
-        if (schools.Count == 0) Add(Style.Small("Bygg en bygdegård för att utbilda folk."));
+        if (schools.Count == 0) Add(Style.Small("Bygg Lillstugan för att utbilda folk."));
         foreach (var school in schools)
         {
             AddButton($"{school.Def.Name}: {school.TrainingQueue.Count} i kön", () => Select(school.Id));
@@ -367,7 +367,7 @@ public partial class Hud : CanvasLayer
             string name = ProfessionName(worker);
             Add(new Label
             {
-                Text = b.HasWorker ? $"{name} arbetar här." : b.WorkerId >= 0 ? $"{name} är ute." : $"Ingen {name.ToLowerInvariant()} än. Utbilda en i bygdegården.",
+                Text = b.HasWorker ? $"{name} arbetar här." : b.WorkerId >= 0 ? $"{name} är ute." : $"Ingen {name.ToLowerInvariant()} än. Utbilda en i Lillstugan.",
             });
         }
 
@@ -395,14 +395,14 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    /// <summary>Inlager med spärrar och utlager. Kafferepets bord och bygdegårdens kaffe också.</summary>
+    /// <summary>Inlager med spärrar och utlager. Kafferepets bord och Lillstugans kaffe också.</summary>
     private void StockList(Building b, bool output)
     {
         Add(new HSeparator());
         var inputs = new List<int>();
         for (int g = 0; g < Data.Goods.Count; g++)
         {
-            bool used = b.Def.Accepts.Contains(g) || b.Def.Recipes.Any(r => r.In.Any(a => a.Good == g));
+            bool used = b.Accepts.Contains(g) || b.Def.Recipes.Any(r => r.In.Any(a => a.Good == g));
             if (!output && used) inputs.Add(g);
         }
         if (inputs.Count > 0)
@@ -511,7 +511,7 @@ public partial class Hud : CanvasLayer
         }
         _group = -1;
         var groups = MyGroups().ToList();
-        if (groups.Count == 0) Add(Style.Small("Inga soldater än. Utbilda rekryter i bygdegården och utrusta dem i logen."));
+        if (groups.Count == 0) Add(Style.Small("Inga soldater än. Utbilda rekryter i Lillstugan och utrusta dem i logen."));
         foreach (var grp in groups)
         {
             int id = grp.Id;
@@ -602,6 +602,7 @@ public partial class Hud : CanvasLayer
         foreach (var u in Data.Units.Where(u => u.AllowedFor(faction) && !u.Hero && u.Fixed is null))
         {
             string gear = string.Join(", ", u.Gear.Select(a => $"{a.Count} {Data.Goods[a.Good].Name.ToLowerInvariant()}"));
+            if (gear == "") gear = "ingen utrustning";
             string who = u.Recruits == 0 ? "inga rekryter" : u.Recruits == 1 ? "1 rekryt" : $"{u.Recruits} rekryter";
             bool can = State.CanEquip(b, u);
             int index = u.Index;

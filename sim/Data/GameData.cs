@@ -44,13 +44,13 @@ public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTi
     public static readonly MoodRules Default = new(100, 6 * GameState.TicksPerSecond, 30, 180 * GameState.TicksPerSecond);
 }
 
-/// <summary>Ett yrke. Tool är verktyget bygdegården förbrukar, eller -1.</summary>
+/// <summary>Ett yrke. Tool är verktyget Lillstugan förbrukar, eller -1.</summary>
 public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole Role, int Tool);
 
 /// <summary>Ett yrke och hur många.</summary>
 public readonly record struct ProfessionAmount(int Profession, int Count);
 
-/// <summary>Bygdegården: tid per utbildning, hur lång kön får vara och vad som betalar (ett av alternativen).</summary>
+/// <summary>Lillstugan: tid per utbildning, hur lång kön får vara och vad som betalar (ett av alternativen).</summary>
 public sealed record SchoolDef(int Ticks, int QueueLimit, GoodAmount[][] Pay);
 
 /// <summary>Avståndsvapnens ammunition: varan och hur många skott en vara ger.</summary>
@@ -111,6 +111,10 @@ public sealed class UnitDef
 
     /// <summary>Gubben: finns från start, en per sida.</summary>
     public bool Hero { get; init; }
+
+    /// <summary>Gubben: så många tick tar det att ladda om vid stugans dörr, utan att det kostar någon vara. Noll för andra.</summary>
+    public int ReloadAtHomeTicks { get; init; }
+    public bool ReloadsAtHome => ReloadAtHomeTicks > 0;
 
     /// <summary>Träffar en gång av så många, och den som träffas ger upp direkt. Noll: vanlig träff.</summary>
     public int HitOneIn { get; init; }
@@ -182,8 +186,20 @@ public sealed class BuildingDef
     /// <summary>Kafferepet: hur många portioner bordet rymmer. Noll för andra byggnader.</summary>
     public int Table { get; init; }
 
-    /// <summary>Varor byggnaden tar emot utöver recepten: maten på kafferepet, kaffet och verktygen i bygdegården.</summary>
+    /// <summary>Varor byggnaden tar emot utöver recepten: maten på kafferepet, kaffet och verktygen i Lillstugan.</summary>
     public int[] Accepts { get; init; } = Array.Empty<int>();
+
+    /// <summary>Logen tar bara emot det ägarens läger kan utrusta med. Annars samma som Accepts.</summary>
+    internal int[] AcceptsTorpet { get; init; } = Array.Empty<int>();
+    internal int[] AcceptsStorgarden { get; init; } = Array.Empty<int>();
+
+    public int[] AcceptsFor(Faction faction) => faction == Sim.Faction.Torpet ? AcceptsTorpet : AcceptsStorgarden;
+
+    /// <summary>Högst så många per spelare i lägret (hundkojan), noll när det inte finns någon gräns.</summary>
+    public int MaxTorpet { get; init; }
+    public int MaxStorgarden { get; init; }
+
+    public int MaxFor(Faction faction) => faction == Sim.Faction.Torpet ? MaxTorpet : MaxStorgarden;
 
     /// <summary>Varor som är spärrade från början (kaffet på kafferepet). Spelaren kan ändra det.</summary>
     public int[] Blocked { get; init; } = Array.Empty<int>();
@@ -201,7 +217,7 @@ public sealed class BuildingDef
     /// <summary>Logen: tar emot utrustningen och gör soldater av rekryter.</summary>
     public bool Barracks { get; init; }
 
-    /// <summary>Hur många av varje vara inlagret rymmer. Fem, utom i logen.</summary>
+    /// <summary>Hur många av varje vara inlagret rymmer. Fem, utom i logen och där ett recept tar fler (traktorns järn).</summary>
     public int StockLimit { get; init; } = Sim.Buildings.Building.StockLimit;
 
     /// <summary>Enheten som sitter i byggnaden (vedtraven, hundkojan), eller -1.</summary>
@@ -408,15 +424,22 @@ public sealed class GameData
         }
 
         var (units, combat) = unitsJson is null ? (new List<UnitDef>(), CombatRules.Default) : ParseUnits(unitsJson, Good, Amounts);
-        // Logen tar emot all utrustning, ammunition och bränsle, utom gubbens patroner som hämtas hemma.
-        var gear = new List<int>();
-        foreach (var u in units)
+        // Logen tar emot utrustning, ammunition och bränsle till de enheter ägarens läger kan göra.
+        List<int> Gear(Func<UnitDef, bool> which)
         {
-            if (u.Hero || u.Fixed is not null) continue;
-            foreach (var a in u.Gear) if (!gear.Contains(a.Good)) gear.Add(a.Good);
-            if (u.Ammo is { } am && !gear.Contains(am.Good)) gear.Add(am.Good);
-            if (u.Fuel is { } fu && !gear.Contains(fu.Good)) gear.Add(fu.Good);
+            var list = new List<int>();
+            foreach (var u in units)
+            {
+                if (u.Hero || u.Fixed is not null || !which(u)) continue;
+                foreach (var a in u.Gear) if (!list.Contains(a.Good)) list.Add(a.Good);
+                if (u.Ammo is { } am && !list.Contains(am.Good)) list.Add(am.Good);
+                if (u.Fuel is { } fu && !list.Contains(fu.Good)) list.Add(fu.Good);
+            }
+            return list;
         }
+        var gear = Gear(_ => true);
+        var gearTorpet = Gear(u => u.AllowedFor(Sim.Faction.Torpet));
+        var gearStorgarden = Gear(u => u.AllowedFor(Sim.Faction.Storgarden));
 
         var buildings = new List<BuildingDef>();
         using (var doc = JsonDocument.Parse(buildingsJson))
@@ -505,6 +528,19 @@ public sealed class GameData
                     if (fieldW is < 1 or > 3 || fieldH < 1 || fieldH > h) throw new GameDataException($"{id}: odlingsrutorna ska vara 1–3 breda och högst lika höga som byggnaden");
                 }
 
+                int maxTorpet = 0, maxStorgarden = 0;
+                if (b.TryGetProperty("max_per_player", out var mp))
+                {
+                    maxTorpet = mp.GetProperty("torpet").GetInt32();
+                    maxStorgarden = mp.GetProperty("storgarden").GetInt32();
+                    if (maxTorpet < 1 || maxStorgarden < 1) throw new GameDataException($"{id}: max_per_player måste vara minst 1");
+                }
+
+                // Inlagret ska rymma en hel omgång av varje recept.
+                int stock = barracks ? combat.BarracksStock : Sim.Buildings.Building.StockLimit;
+                foreach (var r in recipes)
+                    foreach (var a in r.In) stock = IntMath.Max(stock, a.Count);
+
                 var blocked = new List<int>();
                 if (b.TryGetProperty("blocked", out var bl))
                     foreach (var g in bl.EnumerateArray()) blocked.Add(Good(g.GetString()!, id));
@@ -533,6 +569,10 @@ public sealed class GameData
                     StartPeople = startPeople.ToArray(),
                     Table = table,
                     Accepts = accepts.ToArray(),
+                    AcceptsTorpet = (barracks ? gearTorpet : accepts).ToArray(),
+                    AcceptsStorgarden = (barracks ? gearStorgarden : accepts).ToArray(),
+                    MaxTorpet = maxTorpet,
+                    MaxStorgarden = maxStorgarden,
                     Blocked = blocked.ToArray(),
                     NextTo = b.TryGetProperty("next_to", out var nt) ? ParseTerrain(nt.GetString()!, id) : null,
                     IsTrade = isTrade,
@@ -540,7 +580,7 @@ public sealed class GameData
                     School = school,
                     Barracks = barracks,
                     Wall = b.TryGetProperty("wall", out var wl) ? wl.GetInt32() : 0,
-                    StockLimit = barracks ? combat.BarracksStock : Sim.Buildings.Building.StockLimit,
+                    StockLimit = stock,
                 });
             }
         }
@@ -607,7 +647,7 @@ public sealed class GameData
                 GroupMax = Int("group_max", combat.GroupMax),
                 Gear = amounts(u, "gear", id),
                 Ammo = ammo,
-                MaxShots = ammo is null ? 0 : Int("max_shots", combat.MaxShots),
+                MaxShots = ammo is null && Int("reload_at_home_seconds") == 0 ? 0 : Int("max_shots", combat.MaxShots),
                 Scare = scare,
                 Fuel = fuel,
                 Timid = Flag("timid"),
@@ -615,6 +655,7 @@ public sealed class GameData
                 Vehicle = Flag("vehicle"),
                 Server = Flag("server"),
                 Hero = Flag("hero"),
+                ReloadAtHomeTicks = Int("reload_at_home_seconds") * GameState.TicksPerSecond,
                 HitOneIn = Int("hit_one_in"),
                 Fixed = u.TryGetProperty("fixed", out var fx) ? fx.GetString() : null,
                 Eats = u.TryGetProperty("eats", out var ea) ? good(ea.GetString()!, id) : -1,
@@ -741,6 +782,8 @@ public sealed class GameData
             AddString(ref h, b.Worker ?? "");
             h.Add(b.Barracks);
             h.Add(b.StockLimit);
+            h.Add(b.MaxTorpet);
+            h.Add(b.MaxStorgarden);
             h.Add(b.FixedUnit);
             h.Add(b.Wall);
         }
@@ -787,6 +830,7 @@ public sealed class GameData
             h.Add(u.Vehicle);
             h.Add(u.Server);
             h.Add(u.Hero);
+            h.Add(u.ReloadAtHomeTicks);
             h.Add(u.HitOneIn);
             AddString(ref h, u.Fixed ?? "");
             h.Add(u.Eats);

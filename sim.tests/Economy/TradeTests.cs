@@ -33,10 +33,14 @@ public class TradeTests
     {
         var farm = WithRoad();
         var def = farm.Data.Building("lanthandeln");
-        // Kaffe: 3 ägg, 1 smör, 2 ved eller 1 korv. Verktyg: 3 ved.
+        // Kaffe: 3 ägg, 2 ved, 1 korv eller 2 mjölk. Bensin: 4 ägg eller 2 korv. Verktyg: 3 ved.
         var coffee = def.Recipes.Where(r => r.Out[0].Good == farm.G("kaffe"))
             .Select(r => (farm.Data.Goods[r.In[0].Good].Id, r.In[0].Count)).ToList();
-        Assert.Equal(new[] { ("agg", 3), ("smor", 1), ("ved", 2), ("korv", 1) }, coffee);
+        Assert.Equal(new[] { ("agg", 3), ("ved", 2), ("korv", 1), ("mjolk", 2) }, coffee);
+        var petrol = def.Recipes.Where(r => r.Out[0].Good == farm.G("bensin"))
+            .Select(r => (farm.Data.Goods[r.In[0].Good].Id, r.In[0].Count)).ToList();
+        Assert.Equal(new[] { ("agg", 4), ("korv", 2) }, petrol);
+        Assert.Equal(7, def.Recipes.Length);
         var tools = Assert.Single(def.Recipes, r => r.Out[0].Good == farm.G("verktyg"));
         Assert.Equal(new GoodAmount(farm.G("ved"), 3), Assert.Single(tools.In));
         Assert.All(def.Recipes, r => Assert.Equal(120, r.Ticks)); // 12 s sedan 2026-10-08
@@ -66,20 +70,20 @@ public class TradeTests
     }
 
     [Fact]
-    public void SugarAndPetrolAreOnlyForStorgarden()
+    public void PetrolIsOnlyForStorgarden()
     {
         var farm = WithRoad();
         var shop = farm.PlaceDone("lanthandeln", 10, 3); // spelare 0, Torpet
-        farm.Command(CommandType.SelectRecipe, shop.Id, Recipe(farm, shop, "socker", "agg"));
+        farm.Command(CommandType.SelectRecipe, shop.Id, Recipe(farm, shop, "bensin", "agg"));
         Assert.Equal(-1, shop.SelectedRecipe);
-        farm.Command(CommandType.SelectRecipe, shop.Id, Recipe(farm, shop, "salt", "agg"));
+        farm.Command(CommandType.SelectRecipe, shop.Id, Recipe(farm, shop, "kaffe", "agg"));
         Assert.NotEqual(-1, shop.SelectedRecipe);
 
         int count = farm.State.Buildings.Count;
         farm.Command(CommandType.PlaceBuilding, shop.Def.Index, 20, 3, player: 1);
         var theirs = farm.State.Buildings[count];
         Assert.Equal(1, theirs.Owner);
-        farm.Command(CommandType.SelectRecipe, theirs.Id, Recipe(farm, theirs, "socker", "agg"), player: 1);
+        farm.Command(CommandType.SelectRecipe, theirs.Id, Recipe(farm, theirs, "bensin", "agg"), player: 1);
         Assert.NotEqual(-1, theirs.SelectedRecipe);
     }
 

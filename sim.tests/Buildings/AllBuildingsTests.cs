@@ -6,7 +6,7 @@ using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim.Tests.Buildings;
 
-/// <summary>Fas 2: alla 45 byggnader i data, och reglerna de nya byggnaderna behöver.</summary>
+/// <summary>Alla 36 byggnader i data (omtaget 2026-12-22), och reglerna de behöver.</summary>
 public class AllBuildingsTests
 {
     private static GameData Data => TestData.Game;
@@ -53,20 +53,21 @@ public class AllBuildingsTests
     [Fact]
     public void EveryBuildingInTheTableIsInTheData()
     {
-        // Produktionskedjor, Alla byggnader: 45 rader, där stugan och mangårdsbyggnaden delar en.
+        // Produktionskedjor, Alla byggnader: 36 rader, där stugan och mangårdsbyggnaden delar en.
         string[] table =
         {
-            "stugan", "mangardsbyggnaden", "boden", "skogshuggarkojan", "sagboden", "vedboden", "kolmilan",
+            "stugan", "mangardsbyggnaden", "boden", "skogshuggarkojan", "sagboden", "vedboden",
             "stenrojarboden", "brunnen", "akern", "angen", "honshuset", "gashagen", "grisstian", "ladugarden",
-            "farhagen", "fiskeboden", "barplockarstugan", "kvarnen", "bagarstugan", "koket", "mejeristugan",
-            "syltkoket", "slakteriet", "rokeriet", "bryggstugan", "skrotboden", "smedjan", "platslageriet",
-            "snickarboden", "spinnstugan", "stickstugan", "garveriet", "sadelmakeriet", "bygdegarden",
-            "kafferepet", "logen", "lanthandeln", "vedtraven", "hundkojan", "uppfinnarverkstan", "bikuporna",
-            "rosteriet", "maskinhallen", "mjolkpallen", "hundgarden",
+            "farhagen", "fiskeboden", "barplockarstugan", "kvarnen", "bagarstugan", "koket",
+            "slakteriet", "bryggstugan", "skrotboden", "smedjan",
+            "snickarboden", "stickstugan", "garveriet", "lillstugan",
+            "kafferepet", "logen", "lanthandeln", "vedtraven", "hundkojan", "uppfinnarverkstan",
+            "rosteriet", "maskinhallen", "mjolkpallen",
         };
         // Gärdsgård och staket (fas 3) är inte byggnader i tabellen utan försvar som läggs ruta för ruta.
         Assert.Equal(table.Order(), Data.Buildings.Where(b => !b.IsWall).Select(b => b.Id).Order());
-        Assert.Equal(54, Data.Goods.Count);
+        Assert.Equal(36, table.Length - 1);
+        Assert.Equal(41, Data.Goods.Count);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class AllBuildingsTests
         Assert.Equal(3, Data.Building("ladugarden").Width);
         Assert.Equal(3, Data.Building("logen").Width);
         Assert.Equal(3, Data.Building("maskinhallen").Width);
-        Assert.Equal(1, Data.Building("mejeristugan").Width);
+        Assert.Equal(1, Data.Building("stickstugan").Width);
     }
 
     [Fact]
@@ -241,10 +242,66 @@ public class AllBuildingsTests
         var s = NewMatch();
         var hus = Working(s, "honshuset", 10, 10);
         Assert.Equal(0, hus.SelectedRecipe);
-        for (int i = 0; i < 3; i++) hus.PutInput(G("vete"));
+        for (int i = 0; i < 3; i++) hus.PutInput(G("sad"));
         Run(s, 301);
         Assert.Equal(2, hus.OutputCount(G("agg")));
         Assert.Equal(0, hus.OutputCount(G("hona")));
+    }
+
+    [Theory]
+    [InlineData("akern", "", "sad:1")]
+    [InlineData("akern", "", "potatis:1")]
+    [InlineData("kvarnen", "sad:1", "mjol:1")]
+    [InlineData("bagarstugan", "mjol:1 vatten:1 ved:1", "knackebrod:3")]
+    [InlineData("koket", "mjol:1 agg:1 mjolk:1 ved:1", "pannkakor:2")]
+    [InlineData("koket", "hallon:2 ved:1", "sylt:2")]
+    [InlineData("slakteriet", "gris:1 ved:1", "korv:2 skinn:1")]
+    [InlineData("bryggstugan", "sad:1 vatten:1 ved:1", "svagdricka:3")]
+    [InlineData("rosteriet", "sad:1 ved:1", "surrogatkaffe:2")]
+    [InlineData("honshuset", "sad:1", "agg:2")]
+    [InlineData("honshuset", "sad:3", "hona:1")]
+    [InlineData("gashagen", "sad:2", "gas:1")]
+    [InlineData("smedjan", "skrot:1 ved:1", "jarn:1")]
+    [InlineData("smedjan", "jarn:1 brador:1", "hogaffel:1")]
+    [InlineData("smedjan", "jarn:1", "kastrullock:1")]
+    [InlineData("smedjan", "jarn:1", "syfingerborgar:10")]
+    [InlineData("stickstugan", "ull:1", "stickad_mossa:1")]
+    [InlineData("garveriet", "skinn:1 ved:1", "lader:1")]
+    [InlineData("snickarboden", "brador:1 jarn:1", "verktyg:1")]
+    [InlineData("snickarboden", "brador:1", "rafsa:1")]
+    [InlineData("snickarboden", "brador:2", "tralans:1")]
+    [InlineData("snickarboden", "brador:1 lader:1", "slangbella:1")]
+    [InlineData("uppfinnarverkstan", "brador:3 jarn:2", "vedkatapult:1")]
+    [InlineData("maskinhallen", "jarn:6 brador:2", "traktor:1")]
+    public void RecipesFollowTheSmallerTree(string building, string input, string output)
+    {
+        // beslut.md 2026-12-22, Trädet krymps: recepten som ändras och de som tar säd.
+        static (int, int)[] Parse(string s) => s.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => x.Split(':')).Select(x => (G(x[0]), int.Parse(x[1]))).Order().ToArray();
+        static (int, int)[] Have(GoodAmount[] a) => a.Select(x => (x.Good, x.Count)).Order().ToArray();
+        Assert.Contains(Data.Building(building).Recipes, r => Have(r.In).SequenceEqual(Parse(input)) && Have(r.Out).SequenceEqual(Parse(output)));
+    }
+
+    [Fact]
+    public void TheFieldGrowsGrainUnlessPotatoesAreChosen()
+    {
+        var s = NewMatch();
+        var aker = Working(s, "akern", 10, 10);
+        Run(s, 600);
+        Assert.Equal(2, aker.OutputCount(G("sad")));
+        Assert.Equal(0, aker.OutputCount(G("potatis")));
+    }
+
+    [Fact]
+    public void TheMachineHallHasRoomForTheIronOfAWholeTractor()
+    {
+        // Sex järn i ett recept: inlagret måste rymma en hel omgång, fast det annars tar fem.
+        var s = NewMatch();
+        var hall = Working(s, "maskinhallen", 20, 20, player: 1);
+        for (int i = 0; i < 6; i++) Assert.True(hall.PutInput(G("jarn")), $"järn {i + 1}");
+        for (int i = 0; i < 2; i++) hall.PutInput(G("brador"));
+        Run(s, hall.Def.Recipes[0].Ticks + 1);
+        Assert.Equal(1, hall.OutputCount(G("traktor")));
     }
 
     [Fact]

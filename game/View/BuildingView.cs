@@ -28,14 +28,13 @@ public partial class BuildingView : Node2D
     private static readonly Dictionary<string, string> Group = new()
     {
         ["stugan"] = "hem", ["mangardsbyggnaden"] = "hem", ["boden"] = "hem", ["kafferepet"] = "hem",
-        ["bygdegarden"] = "hem", ["lanthandeln"] = "hem", ["mjolkpallen"] = "hem",
+        ["lillstugan"] = "hem", ["lanthandeln"] = "hem", ["mjolkpallen"] = "hem",
         ["skogshuggarkojan"] = "ravara", ["stenrojarboden"] = "ravara", ["brunnen"] = "ravara", ["akern"] = "ravara",
         ["angen"] = "ravara", ["fiskeboden"] = "ravara", ["barplockarstugan"] = "ravara", ["skrotboden"] = "ravara",
-        ["bikuporna"] = "ravara",
         ["honshuset"] = "djur", ["gashagen"] = "djur", ["grisstian"] = "djur", ["ladugarden"] = "djur", ["farhagen"] = "djur",
-        ["kvarnen"] = "mat", ["bagarstugan"] = "mat", ["koket"] = "mat", ["mejeristugan"] = "mat", ["syltkoket"] = "mat",
-        ["slakteriet"] = "mat", ["rokeriet"] = "mat", ["bryggstugan"] = "mat", ["rosteriet"] = "mat",
-        ["logen"] = "krig", ["vedtraven"] = "krig", ["hundkojan"] = "krig", ["hundgarden"] = "krig",
+        ["kvarnen"] = "mat", ["bagarstugan"] = "mat", ["koket"] = "mat",
+        ["slakteriet"] = "mat", ["bryggstugan"] = "mat", ["rosteriet"] = "mat",
+        ["logen"] = "krig", ["vedtraven"] = "krig", ["hundkojan"] = "krig",
     };
 
     private static readonly Dictionary<string, Color> Walls = new()

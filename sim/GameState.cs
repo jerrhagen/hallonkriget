@@ -250,7 +250,7 @@ public sealed partial class GameState
         foreach (var p in Building.FieldTiles(def, origin))
             if (!FreeToBuild(player, p)) return false;
 
-        if (def.FixedUnit >= 0 && Data.Units[def.FixedUnit].Eats >= 0 && !DogHouseAllowed(player)) return false;
+        if (def.MaxFor(_players[player].Faction) is > 0 and var most && CountOf(player, def) >= most) return false;
         var door = Building.EntranceFor(def, origin);
         if (!Map.Inside(door) || !Map.IsWalkable(door, MoveClass.Foot)) return false;
         if (def.NextTo is { } terrain && !TerrainAround(def, origin, terrain)) return false;
@@ -286,7 +286,7 @@ public sealed partial class GameState
 
     private Building AddBuilding(byte player, BuildingDef def, TilePoint origin)
     {
-        var building = new Building(_buildings.Count, def, player, origin, Data.Goods.Count);
+        var building = new Building(_buildings.Count, def, player, _players[player].Faction, origin, Data.Goods.Count);
         _buildings.Add(building);
         for (int y = origin.Y; y < origin.Y + def.Height; y++)
         for (int x = origin.X; x < origin.X + def.Width; x++)

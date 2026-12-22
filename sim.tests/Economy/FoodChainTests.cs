@@ -31,10 +31,10 @@ public class FoodChainTests
         farm.PlaceDone("boden", 8, 10);
         string[] row =
         {
-            "bagarstugan:11,10", "koket:14,10", "kvarnen:17,10", "bryggstugan:20,10", "rokeriet:23,11",
-            "slakteriet:25,10", "syltkoket:28,11", "brunnen:30,11", "vedboden:32,11", "ladugarden:34,9",
+            "bagarstugan:11,10", "koket:14,10", "kvarnen:17,10", "bryggstugan:20,10", "koket:22,10",
+            "slakteriet:25,10", "brunnen:30,11", "vedboden:32,11", "ladugarden:34,9",
             "honshuset:38,10", "grisstian:41,10", "brunnen:46,11",
-            "skogshuggarkojan:4,14", "angen:14,14", "bikuporna:17,16", "barplockarstugan:24,14",
+            "skogshuggarkojan:4,14", "angen:14,14", "barplockarstugan:24,14",
             "fiskeboden:29,16", "lanthandeln:44,45",
         };
         foreach (var spec in row)
@@ -43,13 +43,16 @@ public class FoodChainTests
             var b = farm.PlaceDone(parts[0], int.Parse(parts[1]), int.Parse(parts[2]));
             farm.State.SpawnPerson(0, PersonRole.Worker, farm.Home.Entrance, b.Def.Worker!);
         }
-        // Två åkrar vete (kvarnen och hönshuset), två råg (kvarnen och bryggstugan) och en potatis.
-        foreach (var (x, y, crop) in new[] { (47, 10, 0), (52, 10, 0), (47, 13, 1), (52, 13, 1), (57, 10, 2) })
+        // Fyra åkrar säd (kvarnen, hönshuset och bryggstugan) och en potatis.
+        foreach (var (x, y, crop) in new[] { (47, 10, 0), (52, 10, 0), (47, 13, 0), (52, 13, 0), (57, 10, 1) })
         {
             var aker = farm.PlaceDone("akern", x, y);
-            farm.Command(CommandType.SelectRecipe, aker.Id, crop); // vete, råg, potatis
+            farm.Command(CommandType.SelectRecipe, aker.Id, crop); // säd, potatis
             farm.State.SpawnPerson(0, PersonRole.Worker, farm.Home.Entrance, "bonde");
         }
+
+        // Ett kök gör pannkakor och ett sylt.
+        farm.Command(CommandType.SelectRecipe, farm.State.Buildings.Last(b => b.Def.Id == "koket").Id, 1);
 
         var picker = farm.State.Buildings.Single(b => b.Def.Id == "barplockarstugan");
         farm.Command(CommandType.SelectRecipe, picker.Id, 0); // hallon, inte kårt

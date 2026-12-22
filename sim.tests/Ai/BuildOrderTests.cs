@@ -88,7 +88,7 @@ public class BuildOrderTests
         var farm = new Farm(width: 30, height: 20);
         for (int x = 0; x < 30; x++) farm.State.Map.SetTerrain(new TilePoint(x, 2), Terrain.Road);
         var player = new BuildOrderPlayer(Order("""
-            { "place": "bygdegarden", "at": [3, 8], "name": "bygd" },
+            { "place": "lillstugan", "at": [3, 8], "name": "bygd" },
             { "place": "lanthandeln", "at": [10, 3], "name": "handel" },
             { "trade": "handel", "buy": "kaffe", "pay": "agg" },
             { "unblock": "bygd", "good": "kaffe" },

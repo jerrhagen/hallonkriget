@@ -5,7 +5,7 @@ namespace Hallonkriget.Sim.Tests.Economy;
 
 /// <summary>
 /// Fas 1:s kontrollfråga, samma körning som <c>dotnet run --project sim.cli</c>: byggordningen
-/// data/ai/brodgarden.json på sin karta i 90 minuter. Gården utbildar sitt folk i bygdegården, köper
+/// data/ai/brodgarden.json på sin karta i 90 minuter. Gården utbildar sitt folk i Lillstugan, köper
 /// kaffe och verktyg för ved i lanthandeln, och ska de sista 30 minuterna baka knäckebröd i jämn takt
 /// utan att någon ger upp av hunger och utan att bärarna fastnar.
 /// </summary>

@@ -80,7 +80,7 @@ public sealed class Building
     /// <summary>Varor som en bärare är på väg att hämta härifrån, per vara.</summary>
     internal readonly int[] Outgoing;
 
-    /// <summary>Bygdegårdens kö: yrken som ska utbildas, det första pågår eller väntar på betalning.</summary>
+    /// <summary>Lillstugans kö: yrken som ska utbildas, det första pågår eller väntar på betalning.</summary>
     public IReadOnlyList<ProfessionDef> TrainingQueue => _queue;
 
     /// <summary>Yrket som utbildas just nu, eller -1.</summary>
@@ -92,6 +92,9 @@ public sealed class Building
     /// <summary>Hur mycket byggnaden har tagit från kartan. Skogshuggaren planterar efter det.</summary>
     internal int Gathered;
 
+    /// <summary>Varor byggnaden tar emot utöver recepten. Logen: bara det ägarens läger har användning för.</summary>
+    public IReadOnlyList<int> Accepts { get; }
+
     private readonly List<ProfessionDef> _queue = new();
     private readonly bool[] _blocked;    // per vara: spelaren har spärrat den
     private readonly int[] _delivered;   // material per rad i Def.Cost
@@ -99,8 +102,9 @@ public sealed class Building
     private readonly int[] _output;      // per vara; för förråd är det hela lagret
     private int _nextAutoRecipe;
 
-    internal Building(int id, BuildingDef def, byte owner, TilePoint origin, int goodCount)
+    internal Building(int id, BuildingDef def, byte owner, Faction faction, TilePoint origin, int goodCount)
     {
+        Accepts = def.AcceptsFor(faction);
         Id = id;
         Def = def;
         Owner = owner;
@@ -280,14 +284,14 @@ public sealed class Building
 
     /// <summary>
     /// Vill byggnaden ha varan? Den ska ingå i ett recept som får köras, stå på kafferepets bord, eller
-    /// betala för utbildningen som står först i bygdegårdens kö. Spärrade varor begärs inte.
+    /// betala för utbildningen som står först i Lillstugans kö. Spärrade varor begärs inte.
     /// </summary>
     internal bool Uses(int good)
     {
         if (_blocked[good]) return false;
         if (Def.School is { } school) return SchoolUses(school, good);
-        foreach (int g in Def.Accepts)
-            if (g == good) return true;
+        for (int i = 0; i < Accepts.Count; i++)
+            if (Accepts[i] == good) return true;
         if (Def.IsTrade && SelectedRecipe < 0) return false;
         for (int r = 0; r < Def.Recipes.Length; r++)
         {
@@ -355,14 +359,14 @@ public sealed class Building
     {
         foreach (var a in recipe.In)
             if (_input[a.Good] < a.Count) return false;
-        // Utlagret rymmer 5, men ett recept som ger fler (knäckebröd ×3, hårdkokta ägg ×10)
+        // Utlagret rymmer 5, men ett recept som ger fler (syfingerborgar ×10)
         // får alltid starta när utlagret är tomt nog.
         foreach (var a in recipe.Out)
             if (_output[a.Good] + a.Count > IntMath.Max(StockLimit, a.Count)) return false;
         return true;
     }
 
-    // ---- Bygdegården ----
+    // ---- Lillstugan ----
 
     /// <summary>Ställer ett yrke i kön. Returnerar false om kön är full.</summary>
     internal bool Enqueue(ProfessionDef profession)
@@ -398,7 +402,7 @@ public sealed class Building
     }
 
     /// <summary>
-    /// Bygdegården begär bara det kön behöver: kaffe (eller surrogat) för dem som väntar och ett
+    /// Lillstugan begär bara det kön behöver: kaffe (eller surrogat) för dem som väntar och ett
     /// verktyg i taget, så att kaffet och verktygen inte samlas där i onödan.
     /// </summary>
     private int SchoolSpace(SchoolDef school, int good)
@@ -410,7 +414,7 @@ public sealed class Building
     }
 
     /// <summary>
-    /// Ett tick i bygdegården. Första i kön börjar när betalningen och verktyget finns och det finns
+    /// Ett tick i Lillstugan. Första i kön börjar när betalningen och verktyget finns och det finns
     /// plats för en till (room). Returnerar yrket när en ny person är klar.
     /// </summary>
     internal ProfessionDef? UpdateSchool(bool room)

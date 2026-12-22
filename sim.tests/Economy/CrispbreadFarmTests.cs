@@ -39,19 +39,18 @@ public class CrispbreadFarmTests
         farm.Place("kafferepet", 13, 10);
         farm.Place("boden", 15, 10);
         farm.Place("brunnen", 23, 13);
-        // Tre åkrar med råg och två bagarstugor. En person äter ett knäckebröd var tredje minut, och
+        // Tre åkrar med säd och två bagarstugor. En person äter ett knäckebröd var tredje minut, och
         // en åker räcker till ungefär fyra knäckebröd i minuten. Gården har 19 personer. Varje åker har
         // sina sex odlingsrutor till höger.
         foreach (var (x, y) in new[] { (22, 10), (17, 10), (17, 13) })
         {
-            var aker = farm.Place("akern", x, y);
-            farm.Command(CommandType.SelectRecipe, aker.Id, 1); // råg
+            farm.Place("akern", x, y); // säd om inget annat väljs
         }
         farm.Place("kvarnen", 27, 10);
         farm.Place("bagarstugan", 31, 10);
         farm.Place("bagarstugan", 29, 10);
 
-        // Sex arbetare finns från start. Resten läggs till direkt, i stället för bygdegården.
+        // Sex arbetare finns från start. Resten läggs till direkt, i stället för Lillstugan.
         var door = farm.Home.Entrance;
         foreach (var job in new[] { "bonde", "bonde", "mjolnare", "bagare", "bagare" })
             farm.State.SpawnPerson(0, PersonRole.Worker, door, job);

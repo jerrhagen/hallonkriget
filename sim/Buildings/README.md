@@ -8,4 +8,4 @@ Byggnader på kartan: byggplats, byggande, in- och utlager och recept. Se docs/p
 - Åkern har sex odlingsrutor till höger om huset (`field`). De går att gå över men inte att bygga eller lägga stig på.
 - Placering och kommandon (`PlaceBuilding`, `SelectRecipe`) ligger i `GameState`. Reglerna för var man får bygga står i `GameState.CanPlace`.
 
-Inte här än: rivning, prioritet. Logen, vedtraven, hundkojan och hundgården finns i datan men gör inget förrän striden kommer i fas 3.
+Inte här än: rivning, prioritet.

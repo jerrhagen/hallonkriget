@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Hallonkriget.Sim.Tests.Ai;
 
-/// <summary>Datorspelaren på grannarna: byggordningen, bygdegården, logen och anfallet.</summary>
+/// <summary>Datorspelaren på grannarna: byggordningen, Lillstugan, logen och anfallet.</summary>
 public class ComputerTests
 {
     private static GameState Match(ulong seed, Difficulty difficulty = Difficulty.Normal)
@@ -34,7 +34,7 @@ public class ComputerTests
         RunMinutes(s, 30);
         foreach (byte p in new byte[] { 0, 1 })
         {
-            foreach (var id in new[] { "kafferepet", "bygdegarden", "lanthandeln", "bagarstugan", "fiskeboden" })
+            foreach (var id in new[] { "kafferepet", "lillstugan", "lanthandeln", "bagarstugan", "fiskeboden" })
                 Assert.True(Has(s, p, id), $"spelare {p} saknar {id}");
             Assert.Contains(s.People, q => q.Owner == p && q.Profession == "handlare");
             Assert.True(s.Players[p].Eaten.Sum() > 10, $"spelare {p} har bara ätit {s.Players[p].Eaten.Sum()} gånger");

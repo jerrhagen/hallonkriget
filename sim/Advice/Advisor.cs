@@ -257,7 +257,7 @@ public sealed class Advisor
             found[(int)WarningKind.StorageFull] = (true, 1, b.Id, -1);
             break;
         }
-        // Sängarna spelar roll först när någon står i kö i bygdegården.
+        // Sängarna spelar roll först när någon står i kö i Lillstugan.
         bool queued = false;
         foreach (var b in s.Buildings)
             if (b.Owner == _player && b.TrainingQueue.Count > 0) queued = true;
