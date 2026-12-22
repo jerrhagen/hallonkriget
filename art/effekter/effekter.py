@@ -119,6 +119,42 @@ def anga(c: Duk, i: int):
 
 
 # ---------------------------------------------------------------------------
+# Arbetet på kartan
+
+
+def _stran(c: Duk, i: int, farger):
+    for k in range(3):
+        y, v = (k - 1) * 3.5, (-0.35, 0.1, 0.4)[(k + i) % 3]
+        lang = (17, 13, 15)[(k + 2 * i) % 3]
+        dx, dy = lang * math.cos(v), lang * math.sin(v)
+        c.strek([(-dx, y - dy), (0, y + 1.5), (dx, y + dy)], 2.6, "#5d5a36", 0.7)
+        c.strek([(-dx, y - dy), (0, y + 1.5), (dx, y + dy)], 1.9, farger[k % len(farger)], 1.0)
+
+
+@bild("stra", skala=0.36, antal=3)
+def stra(c: Duk, i: int):
+    """Gräs som lien har tagit."""
+    _stran(c, i, ("#8fa257", "#b3b45f", "#74883f"))
+
+
+@bild("halm", skala=0.36, antal=3)
+def halm(c: Duk, i: int):
+    _stran(c, i, ("#dcb75a", "#c79a3c", "#e8cd7c"))
+
+
+@bild("korn", antal=2)
+def korn(c: Duk, i: int):
+    c.form(oval(0, 0, 3.4, 2.4, 0.5 * i), "#e3bd5c", 1.0, skugga=0)
+
+
+@bild("ring")
+def ring(c: Duk):
+    """En ring på vattnet, sedd snett uppifrån."""
+    c.strek([*oval(0, 0, 25, 9.5, n=28), (25, 0)], 2.2, "#f2f6f0", 0.85, spets=False)
+    c.strek(oval(0, 0, 13, 4.6, n=24)[3:20], 1.6, "#f2f6f0", 0.7)
+
+
+# ---------------------------------------------------------------------------
 # Tecken: bara bläckstreck på papperston, som när man ritar ljud i en bilderbok
 
 

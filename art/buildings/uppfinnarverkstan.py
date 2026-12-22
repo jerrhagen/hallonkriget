@@ -31,6 +31,7 @@ def draw(faction: str = "torpet", frame: bool = False):
     roof = house.slopes()[0][1]
     if frame:
         site_clutter(c)
+        g.catapult_arm(c, *roof.at(50, roof.h * 0.72), ln=104, tilt=0.30)
         return c
     with c.own_rng("glastak"):
         g.glass_roof(c, roof, 5, 3, hole=(1, 2))

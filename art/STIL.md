@@ -98,7 +98,7 @@ Hus med samma form skiljs åt av takets färg och material, tillbygget och den s
 
 ## Stomme och byggplats
 
-`draw(faction, True)` ger bygget halvvägs. `House.draw_frame` ritar grund, stolpar och takstolar i husets egen form; timmer-, sten- och putsväggar visas halvt uppförda. Byggnader som inte är hus (brunnen, hundkojan, en hage) ritar sin egen stomme med `ribbon(c, [a, b], 5, "nytt_tra")` och `site_clutter(c)`. Innan stommen finns ligger `byggplats_<n>x<n>.png` på tomten.
+`draw(faction, True)` ger bygget halvvägs. `House.draw_frame` ritar grund, stolpar och takstolar i husets egen form; timmer-, sten- och putsväggar visas halvt uppförda. Byggnader som inte är hus (brunnen, hundkojan, en hage) ritar sin egen stomme med `ribbon(c, [a, b], 5, "nytt_tra")` och `site_clutter(c)`. Rita gärna in en sak från det färdiga huset i stommen, på samma plats, så att man ser vad det ska bli. Innan stommen finns ligger `byggplats_<n>x<n>.png` på tomten.
 
 Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de främre efter.
 

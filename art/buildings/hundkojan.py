@@ -60,6 +60,7 @@ def draw(faction: str, frame: bool):
     kennel.render(c, clad=0.25)
     if frame:
         site_clutter(c)
+        bone(c, 62, b - 20, rot=-0.3)
         return c
     _arch(c, kennel.front(), 30, 28, 33)
     # Stolpen med ringen, och kedjan som ligger i en båge ut på gården

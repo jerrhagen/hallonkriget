@@ -892,12 +892,12 @@ def batskrov(c: Sheet, x0: float, x1: float, y: float, h: float, d: float) -> No
 # Kvarnen
 
 
-def kvarnvingar(c: Sheet, x: float, y: float, r: float, vinkel: float = 0.35, bredd: float = 25) -> None:
-    """Fyra vingar runt axeln i (x, y): stång, spjälor och segel av det som fanns hemma."""
+def kvarnvingar(c: Sheet, x: float, y: float, r: float, vinkel: float = 0.35, bredd: float = 25, skugga: bool = True) -> None:
+    """Fyra vingar runt axeln i (x, y): stång, spjälor och segel av det som fanns hemma. Vingar som snurrar får sin skugga av spelet."""
     t = c.torpet
     with c.own_rng("vingar", x, y):
         q = c.rng
-        if not c.frame:
+        if not c.frame and skugga:
             c.shade([p for i in range(4) for p in [(x + 6 + math.cos(vinkel + i * TAU / 4 + e) * r * k, y + 9 + math.sin(vinkel + i * TAU / 4 + e) * r * k) for e, k in ((-0.05, 0.12), (0.02, 1), (0.28, 1), (0.6, 0.14))]], opacity=0.28, blur=4)
         segel = ("#efe6d2", "#c9d3d2", "#e3cfa4", "#e8dcc0") if t else ("#f4f0e4",) * 4
         for i in range(4):

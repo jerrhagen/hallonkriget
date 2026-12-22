@@ -17,8 +17,25 @@ def _boards(c, s, u0, u1, v0, v1):
     props.leaning_boards(c, x, y - 1, n=6, h=(v1 - v0) * 0.92, lean=7)
 
 
+def _stol(c, x, y, s=1.0):
+    """Skylten: en jättestor stol på nocken, som syns över hela gården. (x, y) är mitt mellan frambenen."""
+    farg, mork = ("bla_farg", "#46688c") if c.torpet else ("#d9a441", "#a87a2c")
+    if c.frame:
+        farg, mork = "nytt_tra", "nytt_tra_mork"
+    P = lambda a, h, d=0.0: (x + (a + 0.45 * d) * s, y - (h + 0.55 * d) * s)  # noqa: E731
+    for a in (-13, 13):                                     # bakben och ryggstolpar i ett
+        ribbon(c, [P(a, 0, 14), P(a - 1, 34, 14), P(a - 2, 68, 14)], 4.6 * s, mork, ink=1.2)
+    for h in (42, 52, 62):
+        ribbon(c, [P(-14, h, 14), P(12, h + 1, 14)], 5.0 * s, farg, ink=1.1)
+    c.fill([P(-17, 28), P(17, 28), P(16, 28, 15), P(-16, 28, 15)], farg, width=1.4)
+    c.fill([P(-17, 28), P(17, 28), P(17, 23), P(-17, 23)], mork, width=1.2)
+    for a in (-14, 14):
+        ribbon(c, [P(a, 24), P(a, -3)], 5.0 * s, farg, ink=1.2)
+    ribbon(c, [P(-13, 10), P(13, 10)], 3.4 * s, mork, ink=0.9)
+
+
 def draw(faction: str, frame: bool):
-    c = Sheet(2, 2, over=64, seed=231, faction=faction, frame=frame)
+    c = Sheet(2, 2, over=78, seed=231, faction=faction, frame=frame)
     b = c.height
     y = b - 60
     c.ground(128, y + 12, 124, 38)
@@ -26,13 +43,15 @@ def draw(faction: str, frame: bool):
                  roof={"torpet": "brader", "storgarden": "plat"}, base=3, overhang=6, seed="skjul",
                  openings=[Gate(33, 54, 38, leaves=0, inside=_boards)])
     shed.render(c, clad=0)
-    house = House(x=84, y=y, w=116, d=92, wall=72, rise=62, form="gavel",
-                  roof={"torpet": "span", "storgarden": "tegel"},
+    # Omålat, nysågat virke: snickaren har inte hunnit måla sitt eget hus
+    house = House(x=84, y=y, w=116, d=92, wall=72, rise=50, form="gavel", walls="panel", wall_color="#d2ab6b", wall_dark="#a37f48",
+                  roof={"torpet": "tegel", "storgarden": "tegel"},
                   openings=[Gate(62, 58, 58, leaves=2, inside=_workshop),
                             Window(58, 84, 22, 19, panes=(2, 2)),
                             Window(46, 26, 34, 24, panes=(2, 2), wall="side")],
-                  chimneys=[Chimney(0.72, w=11, h=20, d=12, lean={"torpet": 3, "storgarden": 0}, drop=0.25)])
+                  chimneys=[Chimney(0.90, w=11, h=20, d=12, lean={"torpet": 3, "storgarden": 0}, drop=0.25)])
     house.render(c)
+    _stol(c, *house.ridge(0.30), s=1.0)
     if frame:
         site_clutter(c)
         return c

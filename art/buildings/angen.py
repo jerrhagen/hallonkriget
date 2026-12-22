@@ -21,6 +21,7 @@ def draw(faction: str, frame: bool):
     bod.render(c, clad=0.0)
     if frame:
         site_clutter(c)
+        lie(c, 103, y + 7, s=1.0, h=60)
         return c
     x, fy = bod.front().at(25, 0)
     hotapp(c, x + 3, fy + 4, w=30, h=10)

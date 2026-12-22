@@ -2,6 +2,19 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Puts av vyn
+
+**Minikartan** är en skifteskarta: laveringar på papper målade av en shader (`skifteskarta.gdshader`), och tecken, stigar och tomtgränser i bläck (`MapSheet`). Egna hus är knappnålar, grannens kryss i blyerts, varje grupp har en vimpel. Kartbilden i Nytt spel och i lobbyn ligger på samma blad. Marken ses över var 25:e tick och målas bara om när den har ändrats.
+
+**Gången räknas på sträckan, inte på klockan.** Allt annat är tecknat i tolv bilder i sekunden, men en fot som står still i bilden medan kroppen rör sig glider. Därför får benen byta bild så ofta som sträckan kräver. Det finns tre gångarter, `ga`, `lunka` och `spring`, och figuren tar den första där benen inte går fortare än två och ett halvt varv i sekunden. På en stig springer pysslingen och drängen lunkar. Hönsen är för snabba för sina ben och får glida lite.
+
+**Den som arbetar ute** ställs av vyn där arbetet görs (`FieldWork`): vid stammen, stenen, busken eller strandkanten, upp till en ruta från rutans mitt. Simuleringen vet inget om det. En gran som fälls faller från den som högg.
+
+**Efter ett tick** flyttas folket i samma bildruta. Marken och husen tas i nästa, och högar och djur ses över var tredje tick, så de kan släpa några tiondelar. Husens bilder läses i bakgrunden när bygget ställs ut.
+
+**Stigar och murar.** Varje upptrampad ruta ritas som stig. Två stigar tätt intill varandra blir en bred. Det glesa nätet från V1 är borta: stigar nära nätet blev osynliga, och den som hade dragit dem såg pinnar och sedan ingenting. Kring en tät gård ser det nästan likadant ut som förut. Stengärdsgården ritas bara mellan två ägares mark, inte mot mark utan ägare; en planerad stig byter ägare och fick annars en mur runt sig.
+
+**Husen som liknade varandra:** snickarboden är omålad med tegeltak och en jättestor stol på nocken, skrotboden på Storgården har rostigt tak med ett kugghjul. Stommarna har fått en sak från det färdiga huset, som markisen, sågklingan eller en höna på nocken.
 ## 2026-12-22: Speltestet
 
 Vad som hittades står i `docs/speltest.md`.
