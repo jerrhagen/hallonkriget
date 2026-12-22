@@ -134,4 +134,4 @@ Läs kontaktarket och svara ärligt. Ett nej betyder ett varv till.
 - Fönster högt på långsidans gavel hamnar bakom taket.
 - Alla saker i `props` tar `(c, x, y, s=1, flip=1, rot=0)`, där (x, y) är foten. Slumpen beror på läget: flytta en sak en pixel och den ser lite annorlunda ut, men ingen annan sak ändras. Är du missnöjd med ett tak, byt `seed` på huset (`House(seed="b")`).
 - `props.patch`, `boards_nailed`, `climber` och `roof_ladder` ritar på en yta: `house.front()` eller `house.slopes()[i][1]`. För `gavel` är fall 0 det vänstra och 1 det högra; för `langsida` är 1 det främre.
-- `house.ridge(t)` ger en punkt på nocken, till flöjlar och fåglar. `house.smoke` är skorstenens mynning efter `draw`, om spelet ska ha rök därifrån.
+- `house.ridge(t)` ger en punkt på nocken, till flöjlar och fåglar. `house.smoke` är skorstenens mynning efter `draw`; `art/husmatt.py` läser den, så röken kommer av sig själv. Ritar huset sin egen skorsten, en hage eller en annan plats för den som arbetar, skriv måtten i `EGNA` i samma fil.
