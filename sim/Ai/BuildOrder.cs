@@ -37,7 +37,14 @@ public sealed record BuildStep(
     int Minute = 0,
     string WhenDone = "",
     int WhenProducedGood = -1,
-    int WhenProducedCount = 0);
+    int WhenProducedCount = 0)
+{
+    /// <summary>
+    /// Ett hus utan "at" ställs där datorspelaren skulle ställa det, och får en stig till stugan. En byggordning
+    /// i ett uppdrag håller då även när kartan eller gården ändras lite.
+    /// </summary>
+    public static readonly TilePoint Anywhere = new(-1, -1);
+}
 
 /// <summary>
 /// En byggordning från data/ai: en lista med steg som ges i tur och ordning, som om en spelare
@@ -91,7 +98,8 @@ public sealed class BuildOrder
                     if (names.Contains(name)) throw new GameDataException($"{where}: namnet {name} finns redan");
                     names.Add(name);
                 }
-                step = new BuildStep(BuildStepKind.Place, Index: def.Index, Name: name, At: Point(s.GetProperty("at")));
+                step = new BuildStep(BuildStepKind.Place, Index: def.Index, Name: name,
+                    At: s.TryGetProperty("at", out var at) ? Point(at) : BuildStep.Anywhere);
             }
             else if (s.TryGetProperty("path", out var path))
             {
@@ -159,6 +167,7 @@ public sealed class BuildOrderPlayer
     private readonly byte _player;
     private readonly List<(string Name, int Id)> _named = new();
     private int _next;
+    private int _withoutPath = -1;
 
     public BuildOrderPlayer(BuildOrder order, byte player)
     {
@@ -182,6 +191,12 @@ public sealed class BuildOrderPlayer
     {
         var commands = new List<Command>();
         int buildings = state.Buildings.Count;
+        if (_withoutPath >= 0 && _withoutPath < buildings)
+        {
+            foreach (var t in state.PathHome(state.Buildings[_withoutPath]))
+                commands.Add(new Command(state.TickCount, _player, CommandType.PlanPath, t.X, t.Y));
+            _withoutPath = -1;
+        }
         while (_next < _order.Steps.Count)
         {
             var step = _order.Steps[_next];
@@ -196,6 +211,8 @@ public sealed class BuildOrderPlayer
             if (step.WhenProducedGood >= 0 && state.Players[_player].Produced[step.WhenProducedGood] < step.WhenProducedCount) break;
             _next++;
             Issue(state, step, commands, ref buildings);
+            // Nästa plats söks när det här huset står på kartan.
+            if (_withoutPath >= 0) break;
         }
         return commands;
     }
@@ -215,7 +232,18 @@ public sealed class BuildOrderPlayer
             case BuildStepKind.Place:
             {
                 var def = state.Data.Buildings[step.Index];
-                if (!state.CanPlace(_player, def, step.At))
+                var place = step.At;
+                if (place == BuildStep.Anywhere)
+                {
+                    if (state.FindSpot(_player, def) is not { } spot)
+                    {
+                        Problems.Add($"{def.Id}: ingen plats");
+                        return;
+                    }
+                    place = spot;
+                    _withoutPath = buildings;
+                }
+                if (!state.CanPlace(_player, def, place))
                 {
                     Problems.Add($"{def.Id} på {step.At}: får inte plats");
                     return;
@@ -223,7 +251,7 @@ public sealed class BuildOrderPlayer
                 // Kommandona i samma tick placeras i ordning, så id:t är antalet byggnader före.
                 if (step.Name.Length > 0) _named.Add((step.Name, buildings));
                 buildings++;
-                commands.Add(new Command(tick, _player, CommandType.PlaceBuilding, step.Index, step.At.X, step.At.Y));
+                commands.Add(new Command(tick, _player, CommandType.PlaceBuilding, step.Index, place.X, place.Y));
                 break;
             }
             case BuildStepKind.Path:

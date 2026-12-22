@@ -35,7 +35,9 @@ public sealed partial class GameState
         for (byte owner = 0; owner < _players.Count; owner++)
         {
             if (!MatchRequests(owner)) continue;
-            MoveSurplusToStorage(owner);
+            // I ett uppdrag bärs det som målen räknar undan först, så att bärarna inte fyller boden med vatten i stället.
+            if (HasWantedGoods(owner) && !MoveSurplusToStorage(owner, IsWantedGood)) continue;
+            MoveSurplusToStorage(owner, null);
         }
     }
 
@@ -93,23 +95,26 @@ public sealed partial class GameState
         return true;
     }
 
-    private void MoveSurplusToStorage(byte owner)
+    /// <summary>Svarar false när det tog slut på lediga bärare. Med only bara de varor som den säger ja till.</summary>
+    private bool MoveSurplusToStorage(byte owner, System.Func<int, bool>? only)
     {
         foreach (var from in _buildings)
         {
             if (from.Owner != owner || from.Stage != BuildingStage.Done || from.Def.IsStorage) continue;
             for (int good = 0; good < Data.Goods.Count; good++)
             {
+                if (only is not null && !only(good)) continue;
                 while (Available(from, good) > 0)
                 {
                     var to = FindStorageWithSpace(owner, from.Entrance, except: -1, surplusOf: good);
                     if (to is null) break; // inget förråd vill ha mer av den här varan
                     var carrier = FindIdleCarrier(owner, from);
-                    if (carrier is null) return;
+                    if (carrier is null) return false;
                     StartDelivery(carrier, good, from, to);
                 }
             }
         }
+        return true;
     }
 
     private void RequestedGoods(Building b, List<int> goods)

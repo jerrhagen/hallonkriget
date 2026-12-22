@@ -1,0 +1,5 @@
+{
+  "_kommentar": "Kampanjen Grannfejden 1958: uppdragen i ordning och epilogen. Fälten i ett uppdrag står i sim/Campaign/README.md.",
+  "missions": ["midsommar"],
+  "epilogue": { "kind": "epilog", "title": "Skördefesten, den 20 september 1958", "text": ["x"] }
+}

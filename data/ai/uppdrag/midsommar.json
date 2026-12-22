@@ -1,0 +1,11 @@
+{
+  "id": "midsommar",
+  "map": "midsommar",
+  "steps": [
+    { "place": "skogshuggarkojan" },
+    { "place": "vedboden" },
+    { "place": "kafferepet" },
+    { "place": "honshuset" },
+    { "place": "bagarstugan" }
+  ]
+}

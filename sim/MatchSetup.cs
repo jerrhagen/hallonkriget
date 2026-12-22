@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 
@@ -7,10 +8,11 @@ namespace Hallonkriget.Sim;
 /// <summary>
 /// Allt som behövs för att starta en match. Samma uppsättning ger samma match på alla datorer.
 /// Utan data blir det en match utan byggnader, som i determinismtestets äldsta del. Med en karta
-/// läggs dess terräng ut innan startbyggnaderna placeras; storleken ska då stämma med kartans.
+/// läggs dess terräng ut innan startbyggnaderna placeras; storleken ska då stämma med kartans. Med ett uppdrag
+/// gäller dess början, mål och händelser (sim/Campaign).
 /// </summary>
 public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOnlyList<PlayerSetup> Players,
-    GameData? Data = null, MapDef? Map = null)
+    GameData? Data = null, MapDef? Map = null, Mission? Mission = null)
 {
     /// <summary>En match på kartan, med spelarna på kartans startplatser i tur och ordning.</summary>
     public static MatchSetup OnMap(ulong seed, MapDef map, GameData data, params (Faction Faction, bool IsComputer)[] players)
@@ -28,6 +30,15 @@ public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOn
         for (int i = 0; i < players.Length; i++)
             list.Add(players[i] with { Start = i < map.Starts.Length ? map.Starts[i] : null });
         return new MatchSetup(seed, map.Width, map.Height, list, data, map);
+    }
+
+    /// <summary>Ett uppdrag i kampanjen: spelaren på kartans första startplats och grannen på den andra, om han har en gård där.</summary>
+    public static MatchSetup ForMission(Mission mission, GameData data, ulong? seed = null)
+    {
+        var list = new List<PlayerSetup> { new(mission.Player.Faction, false, mission.Map.Starts[0]) };
+        if (mission.Neighbour is { } n)
+            list.Add(new PlayerSetup(n.Faction, n.Kind == NeighbourKind.Computer, n.Kind == NeighbourKind.Raiders ? null : mission.Map.Starts[1], n.Difficulty));
+        return new MatchSetup(seed ?? mission.Seed, mission.Map.Width, mission.Map.Height, list, data, mission.Map, mission);
     }
 }
 

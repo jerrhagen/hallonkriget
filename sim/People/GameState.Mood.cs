@@ -46,7 +46,7 @@ public sealed partial class GameState
                 MakeIdle(p);
                 continue;
             }
-            if (p.Job == PersonJob.ToHome || IsHero(p)) continue;
+            if (p.Job == PersonJob.ToHome || IsHero(p) || IsFed(p.Owner)) continue;
             if (--p.MoodTimer > 0) continue;
             p.MoodTimer = MoodTicks(p);
             if (--p.Mood <= 0) GiveUp(p);
@@ -155,6 +155,11 @@ public sealed partial class GameState
         {
             p.Job = PersonJob.ToHome;
             p.Target = home.Id;
+            return;
+        }
+        if (home is null && WayOut(p) is { } way && WalkTo(p, way))
+        {
+            p.Job = PersonJob.ToHome;
             return;
         }
         LieDown(p);
