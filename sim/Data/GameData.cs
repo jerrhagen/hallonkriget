@@ -44,9 +44,9 @@ public sealed record FoodDef(int Good, int Mood, int With, FoodBonus Bonus, int 
 /// gångtiden har ätit upp resten av receptets tid; RetryTicks är hur länge en samlare utan något att
 /// hämta väntar innan hen letar igen.
 /// </summary>
-public sealed record OutdoorRules(int TreeGrowTicks, int CropGrowTicks, int MinWorkTicks, int RetryTicks)
+public sealed record OutdoorRules(int TreeGrowTicks, int CropGrowTicks, int MinWorkTicks, int RetryTicks, int HandTicks)
 {
-    public static readonly OutdoorRules Default = new(1500, 300, 30, 20);
+    public static readonly OutdoorRules Default = new(1500, 300, 30, 20, 600);
 }
 
 /// <summary>Humörets regler från food.json, i tick. StartSpread: så mycket lägre börjar varje person i startfolket än den före.</summary>
@@ -527,8 +527,8 @@ public sealed class GameData
             {
                 int Seconds(string name) => od.GetProperty(name).GetInt32() * GameState.TicksPerSecond;
                 outdoor = new OutdoorRules(Seconds("tree_grow_seconds"), Seconds("crop_grow_seconds"),
-                    Seconds("min_work_seconds"), Seconds("retry_seconds"));
-                if (outdoor.TreeGrowTicks < 1 || outdoor.CropGrowTicks < 1 || outdoor.MinWorkTicks < 1 || outdoor.RetryTicks < 1
+                    Seconds("min_work_seconds"), Seconds("retry_seconds"), Seconds("hand_seconds"));
+                if (outdoor.TreeGrowTicks < 1 || outdoor.CropGrowTicks < 1 || outdoor.MinWorkTicks < 1 || outdoor.RetryTicks < 1 || outdoor.HandTicks < 1
                     || outdoor.TreeGrowTicks % 7919 == 0 || outdoor.CropGrowTicks % 7919 == 0)
                     throw new GameDataException("buildings.json: outdoor ska ha tider över noll");
             }
@@ -940,6 +940,7 @@ public sealed class GameData
         h.Add(Outdoor.CropGrowTicks);
         h.Add(Outdoor.MinWorkTicks);
         h.Add(Outdoor.RetryTicks);
+        h.Add(Outdoor.HandTicks);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);

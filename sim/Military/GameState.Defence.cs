@@ -203,6 +203,11 @@ public sealed partial class GameState
     private void Repair(Person p)
     {
         var b = _buildings[p.Target];
+        if (b.Def.IsStorage)
+        {
+            WorkByHand(p, b);
+            return;
+        }
         if (b.Stage != BuildingStage.Done || b.Damage == 0)
         {
             MakeIdle(p);

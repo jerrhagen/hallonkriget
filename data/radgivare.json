@@ -46,6 +46,10 @@
       "skolan_vantar": [
         "Det står folk i kö till Lillstugan, men vi har inget mer av det de behöver: {vara}. Klicka på Lanthandeln och byt till det.",
         "Lillstugan väntar på {vara}. Det gör den tills någon säger till Lanthandeln."
+      ],
+      "for_hand": [
+        "Det är slut på {vara} och inget hus gör mer. Hantlangarna klarar det för hand, men det tar en minut styck. Bygg {hus}.",
+        "Hantlangarna gör {vara} för hand. Det går lika fort som när jag städar. Bygg {hus}."
       ]
     },
     "prat": [
@@ -111,6 +115,10 @@
       "skolan_vantar": [
         "Utbildningen står still. Saknas: {vara}. Välj det i Lanthandeln.",
         "Lillstugan väntar på {vara}. Beställ det i Lanthandeln."
+      ],
+      "for_hand": [
+        "Slut på {vara}. Hantlangarna gör det för hand, en minut styck. Bygg {hus}.",
+        "Handarbete är ingen ordning. Vi behöver {vara}, och för det behövs {hus}. Bygg den."
       ]
     },
     "prat": [

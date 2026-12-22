@@ -9,7 +9,7 @@ public enum PersonRole : byte
     /// <summary>Bär varor mellan byggnaderna, en sort åt gången: pysslingen en, drängen två.</summary>
     Carrier,
 
-    /// <summary>Hantlangare: bygger hus och trampar upp stigar. Bär inte.</summary>
+    /// <summary>Hantlangare: bygger hus, trampar upp stigar och gör i nödfall brädor och sten för hand. Bär inte.</summary>
     Laborer,
 
     /// <summary>Arbetar i en byggnad. Yrket står i Profession och ska stämma med byggnadens "worker".</summary>
@@ -49,10 +49,13 @@ public enum PersonJob : byte
     /// <summary>Soldaten är i fält med sin grupp.</summary>
     Soldiering,
 
-    /// <summary>Hantlangaren går till en skadad gärdsgård eller vedtrave.</summary>
+    /// <summary>Hantlangaren går till en skadad gärdsgård eller vedtrave, eller till ett förråd för att arbeta för hand där.</summary>
     ToRepair,
 
-    /// <summary>Hantlangaren lagar, 10 hållfasthet per 10 sekunder.</summary>
+    /// <summary>
+    /// Hantlangaren lagar, 10 hållfasthet per 10 sekunder. Vid ett förråd sågar eller hugger hen för hand det som
+    /// en byggplats väntar på (sim/Economy/GameState.HandWork.cs).
+    /// </summary>
     Repairing,
 
     /// <summary>Hantlangaren går och gillrar en råttfälla på TargetTile.</summary>
