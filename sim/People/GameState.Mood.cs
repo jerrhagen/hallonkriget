@@ -222,9 +222,53 @@ public sealed partial class GameState
         foreach (var b in _buildings)
         {
             if (b.Def.School is null || b.IsTaken) continue;
-            var done = b.UpdateSchool(room: Population(b.Owner) < Beds(b.Owner));
+            var done = b.UpdateSchool(room: Population(b.Owner) < Beds(b.Owner), unpaid: b.Training < 0 ? TraderWithoutPay(b) : -1);
             if (done is not null) SpawnProfession(b.Owner, done, b.Entrance);
         }
+    }
+
+    /// <summary>
+    /// Kaffet och verktygen kommer från handlaren, och handlaren kostar kaffe och ett verktyg. Den som har gjort av
+    /// med startförrådet innan hen har en handlare skulle sitta fast. Därför kommer den första ändå. Svarar platsen i
+    /// kön, eller -1 när ingen handlare väntar, när gården redan har en eller när det finns att betala med.
+    /// </summary>
+    private int TraderWithoutPay(Building school)
+    {
+        for (int i = 0; i < school.TrainingQueue.Count; i++)
+        {
+            var wanted = school.TrainingQueue[i];
+            if (!IsTrader(wanted.Id)) continue;
+            return HasTrader(school.Owner) || CanPayFor(school, wanted) ? -1 : i;
+        }
+        return -1;
+    }
+
+    private bool IsTrader(string profession)
+    {
+        foreach (var d in Data.Buildings) if (d.IsTrade && d.Worker == profession) return true;
+        return false;
+    }
+
+    /// <summary>Finns det en handlare på gården, eller en som lärs upp just nu?</summary>
+    public bool HasTrader(byte player)
+    {
+        foreach (var p in _people) if (p.Owner == player && p.Role == PersonRole.Worker && IsTrader(p.Profession)) return true;
+        foreach (var b in _buildings) if (b.Owner == player && b.Training >= 0 && IsTrader(b.TrainingQueue[0].Id)) return true;
+        return false;
+    }
+
+    /// <summary>Finns kaffet (eller surrogatet) och verktyget någonstans på gården, eller på väg till Lillstugan?</summary>
+    private bool CanPayFor(Building school, ProfessionDef profession)
+    {
+        bool Has(int good, int count) => Available(school.Owner, good) + school.Incoming[good] >= count;
+        if (profession.Tool >= 0 && !Has(profession.Tool, 1)) return false;
+        foreach (var pay in school.Def.School!.Pay)
+        {
+            bool all = true;
+            foreach (var a in pay) if (!Has(a.Good, a.Count)) all = false;
+            if (all) return true;
+        }
+        return false;
     }
 
     private Person SpawnProfession(byte owner, ProfessionDef profession, TilePoint tile)

@@ -112,4 +112,42 @@ public class SchoolTests
         Assert.Equal(2, school.InputSpace(farm.G("kaffe")));
         Assert.Equal(4, school.InputSpace(farm.G("surrogatkaffe")));
     }
+
+    /// <summary>
+    /// Den som ger startförrådets två koppar till bärare har ingen handlare och inget kaffe, och utan handlare
+    /// kommer inget mer. Därför kommer den första handlaren ändå, och går före dem som väntar på kaffe.
+    /// </summary>
+    [Fact]
+    public void TheFirstTraderComesWithoutCoffeeWhenThereIsNone()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var school = farm.PlaceDone("lillstugan", 14, 5);
+        farm.PlaceDone("boden", 20, 5);
+        int Job(string id) => farm.Data.ProfessionIndex(id);
+        int Traders() => farm.State.People.Count(p => p.Profession == "handlare");
+        for (int i = 0; i < 2; i++) farm.Command(CommandType.Train, school.Id, Job("barare"));
+        farm.RunUntil(() => school.TrainingQueue.Count == 0, 3000, "kaffet är slut");
+        farm.Command(CommandType.Train, school.Id, Job("bagare"));
+        farm.Run(1000);
+        Assert.Equal(-1, school.Training);
+        farm.Command(CommandType.Train, school.Id, Job("handlare"));
+        farm.Command(CommandType.Train, school.Id, Job("handlare"));
+        farm.RunUntil(() => Traders() == 1, 1000, "handlaren");
+        // Bara den första. De andra får vänta på kaffet som hen köper.
+        farm.Run(1500);
+        Assert.Equal(1, Traders());
+        Assert.Equal(-1, school.Training);
+    }
+
+    [Fact]
+    public void ATraderPaysAsLongAsThereIsCoffee()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var school = farm.PlaceDone("lillstugan", 14, 5);
+        farm.PlaceDone("boden", 20, 5);
+        farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("handlare"));
+        farm.RunUntil(() => farm.State.People.Any(p => p.Profession == "handlare"), 3000, "handlaren");
+        Assert.Equal(1, farm.State.Stored(0, farm.G("kaffe")));
+        Assert.Equal(1, farm.State.Stored(0, farm.G("verktyg")));
+    }
 }

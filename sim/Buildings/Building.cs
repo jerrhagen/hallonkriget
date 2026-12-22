@@ -600,9 +600,10 @@ public sealed class Building
 
     /// <summary>
     /// Ett tick i Lillstugan. Första i kön börjar när betalningen och verktyget finns och det finns
-    /// plats för en till (room). Returnerar yrket när en ny person är klar.
+    /// plats för en till (room). unpaid: platsen i kön för den som får börja före alla andra utan att betala, eller -1.
+    /// Returnerar yrket när en ny person är klar.
     /// </summary>
-    internal ProfessionDef? UpdateSchool(bool room)
+    internal ProfessionDef? UpdateSchool(bool room, int unpaid = -1)
     {
         if (Def.School is not { } school || Stage != BuildingStage.Done) return null;
 
@@ -616,6 +617,15 @@ public sealed class Building
         }
 
         if (_queue.Count == 0 || !room) return null;
+        if (unpaid >= 0)
+        {
+            var first = _queue[unpaid];
+            _queue.RemoveAt(unpaid);
+            _queue.Insert(0, first);
+            Training = first.Index;
+            CycleTicksLeft = school.Ticks;
+            return null;
+        }
         var next = _queue[0];
         if (next.Tool >= 0 && _input[next.Tool] < 1) return null;
         foreach (var pay in school.Pay)

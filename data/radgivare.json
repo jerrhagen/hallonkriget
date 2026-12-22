@@ -50,6 +50,10 @@
       "for_hand": [
         "Det är slut på {vara} och inget hus gör mer. Hantlangarna klarar det för hand, men det tar en minut styck. Bygg {hus}.",
         "Hantlangarna gör {vara} för hand. Det går lika fort som när jag städar. Bygg {hus}."
+      ],
+      "ingen_handlare": [
+        "Slut på {vara}, och ingen handlare som köper mer. Ställ en handlare i kön. Hen kommer ändå, handlare har eget kaffe med sig.",
+        "Kön till Lillstugan står still, för det finns inget mer av {vara}. En handlare kommer utan betalning, den första i alla fall."
       ]
     },
     "prat": [
@@ -119,6 +123,10 @@
       "for_hand": [
         "Slut på {vara}. Hantlangarna gör det för hand, en minut styck. Bygg {hus}.",
         "Handarbete är ingen ordning. Vi behöver {vara}, och för det behövs {hus}. Bygg den."
+      ],
+      "ingen_handlare": [
+        "Slut på {vara}, och ingen handlare. Ställ en handlare i kön till Lillstugan. Den första tjänstgör utan betalning.",
+        "Utbildningen står still. Saknas: {vara}. Utbilda en handlare, det kostar ingenting nu."
       ]
     },
     "prat": [
