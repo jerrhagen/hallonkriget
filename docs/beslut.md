@@ -12,7 +12,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 **Efter ett tick** flyttas folket i samma bildruta. Marken och husen tas i nästa, och högar och djur ses över var tredje tick, så de kan släpa några tiondelar. Husens bilder läses i bakgrunden när bygget ställs ut.
 
-**Stigar och murar.** Varje upptrampad ruta ritas som stig. Det glesa nätet från V1 är borta: stigar nära nätet blev osynliga, och den som hade dragit dem såg pinnar och sedan ingenting. Kring en tät gård ser det nästan likadant ut som förut. Stengärdsgården ritas bara mellan två ägares mark, inte mot mark utan ägare; en planerad stig byter ägare och fick annars en mur runt sig.
+**Stigar och murar.** Varje upptrampad ruta ritas som stig. Två stigar tätt intill varandra blir en bred. Det glesa nätet från V1 är borta: stigar nära nätet blev osynliga, och den som hade dragit dem såg pinnar och sedan ingenting. Kring en tät gård ser det nästan likadant ut som förut. Stengärdsgården ritas bara mellan två ägares mark, inte mot mark utan ägare; en planerad stig byter ägare och fick annars en mur runt sig.
 
 **Husen som liknade varandra:** snickarboden är omålad med tegeltak och en jättestor stol på nocken, skrotboden på Storgården har rostigt tak med ett kugghjul. Stommarna har fått en sak från det färdiga huset, som markisen, sågklingan eller en höna på nocken.
 ## 2026-12-22: Speltestet

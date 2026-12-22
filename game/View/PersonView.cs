@@ -186,7 +186,7 @@ public partial class PersonView : Node2D
             if (_work is not null) _world.LookAt(_work.Tile);
             _work = null;
         }
-        else _work ??= new FieldWork(Person, _world, big: _doll.Figure.Height > 110);
+        else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);
         if (_work?.Tick(state.TickCount) is { } once) _doll.PlayOnce(once);
         var wanted = WantedOffset(state, sim);
         bool eating = _eatUntil > state.TickCount && !snap;

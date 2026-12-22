@@ -7,7 +7,7 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Stigen som den ritas: ett fält med flera punkter per ruta (Field), räknat på avståndet till närmaste
 /// streck mellan två upptrampade rutor. Då är stigen lika smal i ett hörn och en korsning som på en
-/// raksträcka, och mellan stigrutor som ligger tätt står gräset kvar i fläckar.
+/// raksträcka. Två stigar tätt bredvid varandra blir en bred.
 ///
 /// Varje upptrampad ruta syns. Förut ritades bara ett glest nät mellan dörrarna, men då försvann stigar som
 /// spelaren själv hade dragit.
@@ -91,6 +91,7 @@ public sealed class PathNet
             bool east = IsMain(x + 1, y), south = IsMain(x, y + 1);
             if (east) Stroke(x, y, x + 1, y);
             if (south) Stroke(x, y, x, y + 1);
+            if (east && south && IsMain(x + 1, y + 1)) Fill(x, y);
             // Snett bara där det inte finns en väg runt hörnet.
             if (!east && !south && IsMain(x + 1, y + 1)) Stroke(x, y, x + 1, y + 1);
             if (!south && !IsMain(x - 1, y) && IsMain(x - 1, y + 1)) Stroke(x, y, x - 1, y + 1);
@@ -102,6 +103,15 @@ public sealed class PathNet
     private int _clipX0, _clipY0, _clipX1, _clipY1;
 
     private bool IsMain(int x, int y) => x >= 0 && y >= 0 && x < _w && y < _h && Main[y * _w + x];
+
+    /// <summary>Fyra stigrutor i en fyrkant: allt mellan deras mitt är stig. Två stigar bredvid varandra blir en bred, inte en stege.</summary>
+    private void Fill(int x, int y)
+    {
+        const byte value = (byte)((Edge + Half * Fall) * 255);
+        for (int fy = Math.Max(_clipY0, y * Fine + Fine / 2); fy <= Math.Min(_clipY1, (y + 1) * Fine + Fine / 2); fy++)
+        for (int fx = Math.Max(_clipX0, x * Fine + Fine / 2); fx <= Math.Min(_clipX1, (x + 1) * Fine + Fine / 2); fx++)
+            Field[fy * _w * Fine + fx] = value;
+    }
 
     /// <summary>Ett streck mellan två rutors mitt.</summary>
     private void Stroke(float ax, float ay, float bx, float by)
