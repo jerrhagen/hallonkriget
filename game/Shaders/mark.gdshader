@@ -6,8 +6,9 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
-uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b stig/2, a vatten
-uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus
+uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, a vatten
+uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
+uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, åtta punkter per ruta (PathNet.cs)
 uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
 uniform sampler2D gras : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ang : repeat_enable, filter_linear_mipmap;
@@ -78,9 +79,10 @@ void fragment() {
 	vec4 a = cubic(falt_a, q);
 	vec4 b = cubic(falt_b, q);
 	vec4 c = cubic(falt_c, ruta + stort.rg * 0.25);
-	float snar = cubic(falt_c, q).r;
+	vec4 cq = cubic(falt_c, q);
+	float snar = cq.r;
 	float landsvag = cubic(falt_b, ruta + stort.rg * 0.40).g;
-	float stig = b.b * 2.0;
+	float stig = texture(falt_stig, (ruta + stort.rg * 0.75) / karta).r;
 
 	// e river upp kanterna, i två storlekar. l är stora, lugna skiftningar över hela kartan.
 	float e = (texture(brus, ruta / 6.0).b - 0.5) * 0.75 + (texture(brus, ruta / 2.3 + 0.31).b - 0.5) * 0.4;
@@ -152,6 +154,13 @@ void fragment() {
 	col = mix(col, col * vec3(0.90, 0.85, 0.72), inside(d + 0.09 + e * 0.1, 0.05, px) * 0.7);
 	col = mix(col, vag, m * 0.95);
 	col *= 1.0 - 0.16 * rim(d, 0.05) * m;
+
+	// Slitet gräs: stigrutorna vid sidan av själva stigen. Kort, gulnat gräs med jordfläckar.
+	d = cq.a - 0.44 + e * 0.42;
+	m = inside(d, 0.07, px);
+	col = mix(col, col * vec3(1.00, 0.95, 0.80), m * 0.75);
+	float flack = smoothstep(0.50, 0.66, texture(brus, ruta / 3.7 + 0.43).b * 0.75 + l.b * 0.25 + cq.a * 0.06);
+	col = mix(col, mark * vec3(0.96, 0.94, 0.84), flack * smoothstep(-0.02, 0.25, d) * 0.55);
 
 	// Stigen: trasig jordkant, ljus upptrampad mitt, bläck här och där
 	d = stig - 0.585 + e * 0.17;

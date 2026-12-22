@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Godot;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Commands;
+using SimReplay = Hallonkriget.Sim.Replay.Replay;
+
+namespace Hallonkriget.Game;
+
+/// <summary>
+/// Provscen för byggnadsvyn: dator mot dator på grannarna, utan gränssnitt. Torpet ligger i väster och
+/// Storgården i öster.
+///
+///     godot --path game res://Scenes/Vyprov.tscn -- --spola=40 --skarmbild=gard.png --vyer=11,24,0.5;82,24,1
+///
+/// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
+/// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
+/// --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// </summary>
+public partial class Vyprov : Node2D
+{
+    private LocalMatch _match = null!;
+    private Camera2D _camera = null!;
+    private readonly List<(Vector2 At, float Zoom)> _views = new();
+    private string _screenshot = "";
+    private int _wait, _view;
+    private double _measure, _measured, _worst;
+    private int _frames;
+
+    public override void _Ready()
+    {
+        var args = new Dictionary<string, string>();
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            var a = arg.TrimStart('-').Split('=', 2);
+            args[a[0]] = a.Length > 1 ? a[1] : "";
+        }
+        _match = Play(ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
+            args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal });
+        var world = new WorldView();
+        AddChild(world);
+        world.Attach(_match);
+        if (args.TryGetValue("valj", out var chosen)) world.SetSelected(int.Parse(chosen));
+        if (args.ContainsKey("lista"))
+            foreach (var b in _match.State.Buildings)
+                GD.Print($"{b.Id} {b.Def.Id} ägare {b.Owner} ruta {b.Origin.X},{b.Origin.Y} {b.Stage} arbete {b.WorkDone}/{b.Def.BuildTicks} tagen {b.IsTaken} skada {b.Damage}");
+
+        foreach (var v in args.GetValueOrDefault("vyer", "11,24,0.5").Split(';'))
+        {
+            var n = v.Split(',').Select(Number).ToArray();
+            _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile, n[2]));
+        }
+        AddChild(_camera = new Camera2D());
+        AddPaper();
+        Show(0);
+        _screenshot = args.GetValueOrDefault("skarmbild", "");
+        _wait = int.Parse(args.GetValueOrDefault("vanta", "90"));
+        if (args.TryGetValue("matt", out var seconds))
+        {
+            _measure = Number(seconds);
+            DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        }
+    }
+
+    private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+    /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
+    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty)
+    {
+        var data = GameFiles.LoadData();
+        var map = GameFiles.LoadMap("grannarna");
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, true, null, difficulty), new PlayerSetup(Faction.Storgarden, true, null, difficulty));
+        var state = GameState.NewMatch(setup);
+        var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
+        while (state.TickCount < ticks && state.Winner < 0)
+        {
+            state.Tick(Array.Empty<Command>());
+            replay.AfterTick(state);
+        }
+        GD.Print($"Efter {state.TickCount / 600} minuter: {state.Buildings.Count(b => b.Stage == BuildingStage.Done)} hus, {state.People.Count} personer, vinnare {state.Winner}");
+        var path = Path.Combine(OS.GetUserDataDir(), $"vyprov_{OS.GetProcessId()}.sparat");
+        File.WriteAllBytes(path, replay.ToBytes());
+        var match = LocalMatch.Load(path, data);
+        File.Delete(path);
+        return match;
+    }
+
+    private void Show(int view)
+    {
+        _view = view;
+        _camera.Position = _views[view].At;
+        _camera.Zoom = Vector2.One * _views[view].Zoom;
+    }
+
+    private void AddPaper()
+    {
+        var layer = new CanvasLayer { Layer = 10 };
+        AddChild(layer);
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/papper.gdshader") };
+        material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
+        rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(rect);
+    }
+
+    public override void _Process(double delta)
+    {
+        _match.Update(delta);
+        if (--_wait > 0) return;
+        if (_measure > 0)
+        {
+            _measured += delta;
+            _worst = Math.Max(_worst, delta);
+            _frames++;
+            if (_measured < _measure) return;
+            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, sämsta bildrutan {_worst * 1000:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop");
+            (_measured, _frames, _worst) = (0, 0, 0);
+        }
+        else if (_screenshot != "")
+        {
+            GetViewport().GetTexture().GetImage().SavePng(_views.Count > 1 ? _screenshot.Replace(".png", $"_{_view}.png") : _screenshot);
+        }
+        else return;
+        if (_view + 1 >= _views.Count)
+        {
+            GetTree().Quit();
+            return;
+        }
+        Show(_view + 1);
+        _wait = 12;
+    }
+}

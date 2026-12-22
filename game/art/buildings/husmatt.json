@@ -1,0 +1,11 @@
+{
+  "honshuset_storgarden": {"fot": 62, "rok": [], "hus": [[52, 62, 211, 141]]},
+  "honshuset_torpet": {"fot": 62, "rok": [], "hus": [[52, 62, 211, 141]]},
+  "logen_storgarden": {"fot": 84, "rok": [], "hus": [[14, 88, 122, 186], [86, 84, 356, 204]]},
+  "logen_torpet": {"fot": 84, "rok": [], "hus": [[14, 88, 122, 186], [86, 84, 356, 204]]},
+  "snickarboden_storgarden": {"fot": 60, "rok": [[186, 275]], "hus": [[18, 64, 109, 134], [84, 60, 231, 146]]},
+  "snickarboden_torpet": {"fot": 60, "rok": [[194, 273]], "hus": [[18, 64, 109, 134], [84, 60, 231, 146]]},
+  "stugan_torpet": {"fot": 98, "rok": [[164, 378]], "hus": [[34, 104, 125, 190], [94, 98, 334, 209]]},
+  "vedboden_storgarden": {"fot": 42, "rok": [], "hus": [[13, 42, 113, 85]]},
+  "vedboden_torpet": {"fot": 42, "rok": [], "hus": [[13, 42, 113, 85]]}
+}

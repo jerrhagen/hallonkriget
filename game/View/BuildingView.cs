@@ -1,230 +1,380 @@
+using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// En byggnad. Fas 2 ritar platshållare: ett litet hus i byggnadens färg med namnet på, som
-/// implementationsplanen säger. Hönshuset har sin riktiga bild från stilprovet. Byggplatser ritas
-/// som stolpar och en stomme som växer med bygget.
+/// Ett hus och allt som hör till det på gården: bilden (utstakad tomt, stomme, färdigt hus), högarna av
+/// varor vid dörren, den som arbetar, djuren, röken och flaggan när fienden har tagit det.
 ///
-/// Noden står vid fotavtryckets nederkant, så att den sorteras rätt mot personerna.
+/// Nodens läge är fotavtryckets nedre vänstra hörn, så att bildernas mått (HouseArt) går att använda
+/// rakt av. Noden är Y-sorterad och ritar inget själv: huset sorteras där framväggen står, och högar,
+/// folk och djur var för sig efter sina fötter. Det som ligger platt ritas i lagret under.
 /// </summary>
 public partial class BuildingView : Node2D
 {
     private const int T = WorldView.Tile;
 
+    /// <summary>Så mycket av bygget är stomme; resten av tiden kläs den.</summary>
+    private const float FrameShare = 0.5f;
+
+    /// <summary>Djuren vid varje djurhus och hur många som går ute när allt är som det ska.</summary>
+    private static readonly Dictionary<string, (string Figure, int Count)> Herds = new()
+    {
+        ["honshuset"] = ("hona", 4),
+        ["gashagen"] = ("gas", 4),
+        ["grisstian"] = ("gris", 3),
+        ["ladugarden"] = ("ko", 3),
+        ["farhagen"] = ("far", 4),
+    };
+
     public Building Building { get; }
     private readonly GameData _data;
-    private Sprite2D? _art;
-    private BuildingStage _stage;
-    private int _takenBy = -1, _damage;
-    private int _work = -1;
-    private bool _selected;
+    private readonly Func<int, Person?> _person;
+    private readonly string _faction;
+    private readonly HouseArt? _art;
+    private readonly float _foot;
+    private readonly int _seed;
 
-    /// <summary>Färgen på väggarna efter vad byggnaden gör. Bara utseende, inte speldata.</summary>
-    private static readonly Dictionary<string, string> Group = new()
-    {
-        ["stugan"] = "hem", ["mangardsbyggnaden"] = "hem", ["boden"] = "hem", ["kafferepet"] = "hem",
-        ["lillstugan"] = "hem", ["lanthandeln"] = "hem", ["mjolkpallen"] = "hem",
-        ["skogshuggarkojan"] = "ravara", ["stenrojarboden"] = "ravara", ["brunnen"] = "ravara", ["akern"] = "ravara",
-        ["angen"] = "ravara", ["fiskeboden"] = "ravara", ["barplockarstugan"] = "ravara", ["skrotboden"] = "ravara",
-        ["honshuset"] = "djur", ["gashagen"] = "djur", ["grisstian"] = "djur", ["ladugarden"] = "djur", ["farhagen"] = "djur",
-        ["kvarnen"] = "mat", ["bagarstugan"] = "mat", ["koket"] = "mat",
-        ["slakteriet"] = "mat", ["bryggstugan"] = "mat", ["rosteriet"] = "mat",
-        ["logen"] = "krig", ["vedtraven"] = "krig", ["hundkojan"] = "krig",
-    };
+    private readonly Node2D _flat;
+    private readonly ChalkRing _ring;
+    private Sprite2D? _site;
+    private Node2D _house = null!;
+    private ShaderMaterial? _building;
+    private Smoke[] _smoke = Array.Empty<Smoke>();
+    private Klippdocka? _worker;
+    private Node2D? _flag;
+    private readonly List<YardAnimal> _animals = new();
+    private readonly Dictionary<int, GoodsPile> _in = new(), _out = new();
+    private readonly List<int> _inSlots = new(), _outSlots = new();
+    private readonly List<string> _wanted = new();
 
-    private static readonly Dictionary<string, Color> Walls = new()
-    {
-        ["hem"] = new Color("e9dcc0"),     // knutvirke
-        ["ravara"] = new Color("c9b48a"),  // halm och trä
-        ["djur"] = new Color("d8c9a4"),
-        ["mat"] = new Color("e2c79a"),
-        ["krig"] = new Color("a9a39a"),    // granit
-        ["hantverk"] = new Color("b8a58a"), // patinerat trä
-    };
+    private BuildingStage? _stage;
+    private int _work = -1, _takenBy = -1;
+    private bool _onScreen = true, _firstSync = true;
 
-    public BuildingView(Building building, GameData data)
+    public BuildingView(Building building, GameState state, GameData data, Node2D flat, Func<int, Person?> person)
     {
         Building = building;
         _data = data;
-        Name = $"{building.Def.Id}_{building.Id}";
-        var o = building.Origin;
-        Position = new Vector2((o.X + building.Def.Width / 2f) * T, (o.Y + building.Def.Height) * T);
+        _person = person;
+        _flat = flat;
+        _seed = building.Id * 31 + 7;
+        _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
+        var def = building.Def;
+        Name = $"{def.Id}_{building.Id}";
+        YSortEnabled = true;
+        Position = new Vector2(building.Origin.X * T, (building.Origin.Y + def.Height) * T);
+        _art = HouseArt.Find(def.Id, _faction, def.Width);
+        _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
+        _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
+        _flat.AddChild(_ring);
     }
 
     public bool Selected
     {
-        get => _selected;
-        set
-        {
-            _selected = value;
-            QueueRedraw();
-        }
+        get => _ring.Visible;
+        set => _ring.Visible = value;
     }
+
+    /// <summary>Fotavtrycket och det som sticker upp ovanför, för att veta om huset syns på skärmen.</summary>
+    private Rect2 Bounds => new(Position + new Vector2(-T, -(Building.Def.Height + 1.5f) * T),
+        new Vector2(Building.Def.Width + 2, Building.Def.Height + 2) * T);
+
+    // ---- Varje tick ----
 
     public void Sync()
     {
-        if (Building.Stage == _stage && Building.WorkDone == _work && Building.TakenBy == _takenBy && Building.Damage / 10 == _damage) return;
-        _takenBy = Building.TakenBy;
-        _damage = Building.Damage / 10;
+        if (Building.Stage != _stage) SetStage();
+        if (Building.Stage == BuildingStage.Construction && Building.WorkDone != _work) SetProgress();
+        SyncPiles();
+        if (Building.Stage == BuildingStage.Done)
+        {
+            if (Building.TakenBy != _takenBy) SetTaken();
+            SyncWork();
+            SyncAnimals();
+        }
+        _firstSync = false;
+    }
+
+    private void SetStage()
+    {
         _stage = Building.Stage;
+        _house?.QueueFree();
+        _site?.QueueFree();
+        _site = null;
+        _building = null;
+        foreach (var s in _smoke) s.QueueFree();
+        _smoke = Array.Empty<Smoke>();
+        switch (_stage)
+        {
+            case BuildingStage.Construction:
+                if (HouseArt.Site(Building.Def.Width) is { } site)
+                {
+                    _site = Picture(site, 0);
+                    _site.Position = Position;
+                    _flat.AddChild(_site);
+                }
+                if (_art?.Frame is { } frame)
+                {
+                    var size = frame.GetSize() / 2;
+                    _building = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
+                    _building.SetShaderParameter("fardig", _art.Done);
+                    _building.SetShaderParameter("fot", _foot / size.Y);
+                    _building.SetShaderParameter("storlek", size);
+                    _house = Picture(frame, _foot);
+                    _house.Material = _building;
+                }
+                else _house = new UnpaintedHouse(Building.Def.Width, _foot);
+                break;
+            case BuildingStage.Done when _art is not null:
+                _house = Picture(_art.Done, _foot);
+                _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
+                foreach (var s in _smoke) AddChild(s);
+                break;
+            case BuildingStage.Done:
+                _house = new UnpaintedHouse(Building.Def.Width, _foot);
+                break;
+            default:
+                _house = new Node2D { Position = new Vector2(0, -_foot) };
+                break;
+        }
+        AddChild(_house);
+    }
+
+    /// <summary>En av husets bilder. Den sorteras där framväggen står, foot pixlar upp från bildens underkant.</summary>
+    private static Sprite2D Picture(Texture2D texture, float foot) => new()
+    {
+        Texture = texture,
+        Centered = false,
+        Scale = new Vector2(0.5f, 0.5f),
+        Position = new Vector2(0, -foot),
+        Offset = new Vector2(0, foot * 2 - texture.GetHeight()),
+    };
+
+    /// <summary>Tomten är utstakad tills någon börjar bygga, stommen reser sig och kläs sedan nerifrån.</summary>
+    private void SetProgress()
+    {
         _work = Building.WorkDone;
-        if (_stage == BuildingStage.Done && _art is null && Building.Def.Id == "honshuset")
-        {
-            // Bilden är 256×352; fotavtrycket är de nedersta 256 pixlarna.
-            _art = new Sprite2D
-            {
-                Texture = GD.Load<Texture2D>("res://art/buildings/honshus@2x.png"),
-                Centered = false,
-                Offset = new Vector2(-T, -352) * 2,
-                Scale = new Vector2(0.5f, 0.5f),
-            };
-            AddChild(_art);
-        }
-        QueueRedraw();
+        float done = Building.Def.BuildTicks == 0 ? 1 : _work / (float)Building.Def.BuildTicks;
+        _house.Visible = _work > 0;
+        if (_site is not null && _building is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.6f - done * 6, 0, 1));
+        if (_house is UnpaintedHouse plain) plain.SetProgress(done);
+        if (_building is null) return;
+        float floor = _foot / (_art!.Done.GetHeight() / 2f);
+        _building.SetShaderParameter("stomme", Mathf.Lerp(floor, 1.05f, Mathf.Min(1, done / FrameShare)));
+        _building.SetShaderParameter("hus", done <= FrameShare ? 0 : Mathf.Lerp(floor, 1.1f, (done - FrameShare) / (1 - FrameShare)));
     }
 
-    public override void _Draw()
+    private void SetTaken()
+    {
+        _takenBy = Building.TakenBy;
+        _flag?.QueueFree();
+        _flag = null;
+        // Tomt och släckt: färgen har gått ur huset, och fiendens flagga står vid dörren.
+        _house.SelfModulate = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
+        if (!Building.IsTaken) return;
+        _flag = new TakenFlag(PersonView.PlayerColors[Building.TakenBy % PersonView.PlayerColors.Length]) { Position = new Vector2(DoorX - 30, -_foot + 10) };
+        AddChild(_flag);
+    }
+
+    private float DoorX => (Building.Def.Width / 2 + 0.5f) * T;
+
+    // ---- Varorna ----
+
+    /// <summary>Var högarna ligger, närmast dörren först: inlagret till vänster, utlagret till höger om dörren.</summary>
+    private static Vector2[] InPlaces(int tiles) => tiles switch
+    {
+        1 => new Vector2[] { new(24, -4), new(22, -28), new(66, -30) },
+        2 => new Vector2[] { new(100, -6), new(38, -6), new(70, -30), new(12, -32), new(126, -32) },
+        _ => new Vector2[] { new(122, -8), new(58, -8), new(90, -34), new(26, -36), new(150, -40), new(6, -10) },
+    };
+
+    private static Vector2[] OutPlaces(int tiles) => tiles switch
+    {
+        1 => new Vector2[] { new(104, -4), new(108, -28) },
+        2 => new Vector2[] { new(236, -5), new(240, -31), new(152, -6), new(222, -52) },
+        _ => new Vector2[] { new(262, -8), new(326, -8), new(294, -34), new(358, -36), new(240, -42), new(380, -10) },
+    };
+
+    private void SyncPiles()
     {
         var def = Building.Def;
-        float w = def.Width * T, h = def.Height * T;
-        var ink = new Color("2b2119");
-        var font = ThemeDB.FallbackFont;
-
-        if (_selected)
-            DrawArc(new Vector2(0, -h / 2), Mathf.Max(w, h) * 0.62f, 0, Mathf.Tau, 48, new Color(0.95f, 0.85f, 0.4f, 0.9f), 6);
-
-        // Fotavtrycket som en mörkare fläck på marken.
-        DrawRect(new Rect2(-w / 2 + 6, -h + 6, w - 12, h - 12), new Color(0.3f, 0.25f, 0.18f, 0.18f));
-
-        float progress = def.BuildTicks == 0 ? 1 : Building.WorkDone / (float)def.BuildTicks;
-        if (Building.Stage == BuildingStage.Ruined)
+        bool site = Building.Stage == BuildingStage.Construction;
+        // Bodens och stugans förråd ligger inne.
+        bool shows = site || (Building.Stage == BuildingStage.Done && !def.IsStorage);
+        // Ett hus som inte lämnar ut något har hela gården till det som kommer in.
+        bool onlyIn = site || def.Recipes.Length == 0;
+        for (int g = 0; g < _data.Goods.Count; g++)
         {
-            // En ruin: några stenar och brädbitar i gräset.
-            for (int i = 0; i < 6; i++)
-                DrawRect(new Rect2(-w / 2 + 10 + (i * 37) % (w - 30), -h + 20 + (i * 53) % (h - 40), 16, 9), i % 2 == 0 ? new Color("a29c93") : new Color("8f6a45"));
+            int input = !shows ? 0 : site ? LeftOnSite(g) : Building.InputCount(g);
+            int output = !shows || site ? 0 : Building.OutputCount(g);
+            // Levande varor går omkring i stället (SyncAnimals).
+            if (IsAnimal(g)) input = output = 0;
+            SetPile(_in, _inSlots, g, input, onlyIn, false);
+            SetPile(_out, _outSlots, g, output, false, true);
+        }
+    }
+
+    private bool IsAnimal(int good) => DollLibrary.Has(_data.Goods[good].Id);
+
+    /// <summary>Materialet som har kommit till bygget och inte är inbyggt än.</summary>
+    private int LeftOnSite(int good)
+    {
+        foreach (var c in Building.Def.Cost)
+        {
+            if (c.Good != good) continue;
+            int used = Building.Def.BuildTicks == 0 ? c.Count : (int)((long)c.Count * Building.WorkDone / Building.Def.BuildTicks);
+            return Mathf.Max(0, c.Count - Building.MaterialNeeded(good) - used);
+        }
+        return 0;
+    }
+
+    /// <summary>Varje vara behåller sin plats så länge den ligger kvar, så att högarna inte hoppar.</summary>
+    private void SetPile(Dictionary<int, GoodsPile> piles, List<int> slots, int good, int count, bool wholeYard, bool output)
+    {
+        if (piles.TryGetValue(good, out var pile))
+        {
+            pile.SetCount(count);
+            if (count > 0) return;
+            pile.QueueFree();
+            piles.Remove(good);
+            slots[slots.IndexOf(good)] = -1;
             return;
         }
-        if (def.IsWall && Building.Stage == BuildingStage.Done)
+        if (count <= 0) return;
+        int tiles = Building.Def.Width;
+        var places = output ? OutPlaces(tiles) : InPlaces(tiles);
+        if (wholeYard) places = Interleave(places, OutPlaces(tiles));
+        int slot = slots.IndexOf(-1);
+        if (slot < 0)
         {
-            DrawWall(w, h, ink);
-            return;
+            slot = slots.Count;
+            slots.Add(-1);
         }
-        if (Building.Stage == BuildingStage.Construction)
-        {
-            DrawConstruction(w, h, progress, ink);
-        }
-        else if (_art is null)
-        {
-            DrawHouse(w, h, ink);
-        }
-
-        // En tagen byggnad får fiendens flagga på taket.
-        if (Building.IsTaken)
-        {
-            var color = Building.TakenBy == 0 ? new Color("a8402c") : new Color("3d5a80");
-            DrawLine(new Vector2(0, -h * 1.1f), new Vector2(0, -h * 1.1f - 70), ink, 4);
-            DrawColoredPolygon(new[] { new Vector2(0, -h * 1.1f - 70), new Vector2(60, -h * 1.1f - 56), new Vector2(0, -h * 1.1f - 42) }, color);
-        }
-
-        // Namnet på en lapp under huset.
-        string label = def.Name;
-        int size = def.Width == 1 ? 22 : 28;
-        var textSize = font.GetStringSize(label, HorizontalAlignment.Center, -1, size);
-        var lapp = new Rect2(-textSize.X / 2 - 8, -26 - size, textSize.X + 16, size + 12);
-        DrawRect(lapp, new Color(0.97f, 0.94f, 0.85f, 0.92f));
-        DrawRect(lapp, new Color(ink, 0.6f), false, 2);
-        DrawString(font, new Vector2(-textSize.X / 2, -26 - 6), label, HorizontalAlignment.Left, -1, size, ink);
+        slots[slot] = good;
+        if (slot >= places.Length) return;
+        pile = new GoodsPile(_data.Goods[good].Id, places[slot]);
+        pile.SetCount(count);
+        piles[good] = pile;
+        AddChild(pile);
     }
 
-    private void DrawHouse(float w, float h, Color ink)
+    private static Vector2[] Interleave(Vector2[] a, Vector2[] b)
     {
-        var def = Building.Def;
-        var wall = Walls[Group.TryGetValue(def.Id, out var g) ? g : "hantverk"];
-        // Torpets tak är falurött, Storgårdens grått; byggnader för båda får tegel.
-        var roof = def.Faction switch
+        var all = new List<Vector2>();
+        for (int i = 0; i < Mathf.Max(a.Length, b.Length); i++)
         {
-            FactionRule.Storgarden => new Color("8f897b"),
-            FactionRule.Torpet => new Color("a8402c"),
-            _ => new Color("9b5a3c"),
-        };
-        float margin = 14;
-        float wallTop = -h * 0.62f;
-        var wallRect = new Rect2(-w / 2 + margin, wallTop, w - 2 * margin, h * 0.62f - margin);
-        DrawRect(wallRect, wall);
-        DrawRect(wallRect, ink, false, 3);
-        // Taket: en trapets som sticker upp ovanför fotavtrycket, som i snett ovanifrån.
-        float rise = h * 0.55f;
-        var roofPts = new[]
-        {
-            new Vector2(-w / 2 + margin - 10, wallTop + 4),
-            new Vector2(-w / 2 + margin + w * 0.12f, wallTop - rise),
-            new Vector2(w / 2 - margin - w * 0.12f, wallTop - rise),
-            new Vector2(w / 2 - margin + 10, wallTop + 4),
-        };
-        DrawColoredPolygon(roofPts, roof);
-        DrawPolyline(new[] { roofPts[0], roofPts[1], roofPts[2], roofPts[3], roofPts[0] }, ink, 3);
-        // Dörren mitt på, mot dörrutan under huset.
-        float dw = Mathf.Min(34, w * 0.22f);
-        var door = new Rect2(-dw / 2, -margin - dw * 1.5f, dw, dw * 1.5f);
-        DrawRect(door, new Color("5a4a3b"));
-        DrawRect(door, ink, false, 2);
+            if (i < a.Length) all.Add(a[i]);
+            if (i < b.Length) all.Add(b[i]);
+        }
+        return all.ToArray();
     }
 
-    /// <summary>Gärdsgården som stenar i en rad, staketet som stolpar och slanor. Skadan syns som luckor.</summary>
-    private void DrawWall(float w, float h, Color ink)
+    // ---- Arbetet ----
+
+    /// <summary>
+    /// Den som arbetar inne i huset syns utanför: i arbete när ett recept pågår, stilla när det fattas
+    /// något. Är hen ute på kartan ritas hen av PersonView och inte här.
+    /// </summary>
+    private void SyncWork()
     {
-        var def = Building.Def;
-        int missing = def.Wall == 0 ? 0 : Building.Damage * 4 / def.Wall;
-        bool stone = def.Cost.Length > 0 && def.Cost[0].Good == _data.GoodIndex("sten");
-        for (int i = 0; i < 4; i++)
+        bool busy = Building.CurrentRecipe >= 0 || Building.Training >= 0;
+        var person = Building.WorkerId >= 0 ? _person(Building.WorkerId) : null;
+        bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken;
+        if (here && _worker is null)
         {
-            if (i < missing) continue;
-            float x = -w / 2 + 12 + i * (w - 24) / 4;
-            if (stone)
+            string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
+            if (!DollLibrary.Has(figure)) figure = figure[..2] + "barare";
+            _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = WorkPlace() };
+            _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
+            AddChild(_worker);
+        }
+        if (_worker is not null)
+        {
+            _worker.Visible = here;
+            if (busy) _worker.Work();
+            else _worker.Rest();
+        }
+
+        // Hemma eldas det alltid, i de andra husen när någon arbetar eller sitter vid bordet.
+        bool fire = !Building.IsTaken && (Building.Def.StartPeople.Length > 0 || (busy && (here || Building.Def.Worker is null))
+            || (Building.Def.Table > 0 && Building.InputTotal > 0));
+        foreach (var s in _smoke)
+            if (s.Burning != fire) s.Set(fire, already: _firstSync);
+    }
+
+    /// <summary>Vid dörren, på den sida där inte utlagret ligger.</summary>
+    private Vector2 WorkPlace() => Building.Def.Width switch
+    {
+        1 => new Vector2(58, -14),
+        2 => new Vector2(158, -18),
+        _ => new Vector2(164, -22),
+    };
+
+    /// <summary>
+    /// Djuren på gården. Ett djurhus har en egen flock: hela när arbetet är i gång, ett djur när det
+    /// står still. Till det kommer de levande varor som är färdiga eller har kommit hit, som gässen i logen.
+    /// </summary>
+    private void SyncAnimals()
+    {
+        _wanted.Clear();
+        if (!Building.IsTaken)
+        {
+            if (Herds.TryGetValue(Building.Def.Id, out var herd))
             {
-                DrawCircle(new Vector2(x + 12, -h / 2), 16, new Color("a29c93"));
-                DrawArc(new Vector2(x + 12, -h / 2), 16, 0, Mathf.Tau, 16, ink, 2);
+                int count = !Building.HasWorker ? 1 : Building.CurrentRecipe >= 0 ? herd.Count : 2;
+                for (int i = 0; i < count; i++) _wanted.Add(i % 3 == 2 ? Other(herd.Figure) : herd.Figure);
             }
-            else
-            {
-                DrawLine(new Vector2(x + 12, -h / 2 + 20), new Vector2(x + 12, -h / 2 - 30), new Color("8f6a45"), 7);
-            }
+            if (Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0) _wanted.Add("vakthund");
+            if (!Building.Def.IsStorage)
+                for (int g = 0; g < _data.Goods.Count; g++)
+                {
+                    int count = Building.InputCount(g) + Building.OutputCount(g);
+                    if (count == 0 || !IsAnimal(g)) continue;
+                    for (int i = 0; i < Mathf.Min(count, GoodsPile.Most); i++) _wanted.Add(_data.Goods[g].Id);
+                }
         }
-        if (!stone) DrawLine(new Vector2(-w / 2 + 12, -h / 2 - 10), new Vector2(w / 2 - 12, -h / 2 - 10), new Color("8f6a45"), 5);
+
+        for (int i = _animals.Count - 1; i >= 0; i--)
+        {
+            if (_wanted.Remove(_animals[i].Figure)) continue;
+            _animals[i].QueueFree();
+            _animals.RemoveAt(i);
+        }
+        foreach (var figure in _wanted)
+        {
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13);
+            _animals.Add(animal);
+            AddChild(animal);
+        }
     }
 
-    private void DrawConstruction(float w, float h, float progress, Color ink)
+    private static string Other(string figure) => figure switch { "hona" => "hona_brun", "gris" => "gris_flackig", _ => figure };
+
+    /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
+    private Rect2 AnimalArea()
     {
-        var wood = new Color("8f6a45");
-        float margin = 16;
-        float left = -w / 2 + margin, right = w / 2 - margin, bottom = -margin, top = -h * 0.62f;
-        // Stolpar i hörnen, som växer med bygget, och en stomme när halva bygget är klart.
-        float postTop = bottom + (top - bottom) * Mathf.Clamp(progress * 2, 0.15f, 1f);
-        foreach (float x in new[] { left, right })
-        {
-            DrawLine(new Vector2(x, bottom), new Vector2(x, postTop), wood, 8);
-            DrawLine(new Vector2(x, bottom), new Vector2(x, postTop), ink, 2);
-        }
-        if (progress > 0.5f)
-        {
-            DrawLine(new Vector2(left, top), new Vector2(right, top), wood, 7);
-            DrawLine(new Vector2(left, top), new Vector2(0, top - h * 0.55f * (progress - 0.5f) * 2), wood, 6);
-            DrawLine(new Vector2(right, top), new Vector2(0, top - h * 0.55f * (progress - 0.5f) * 2), wood, 6);
-        }
-        // Hur mycket material som kommit, som högar framför bygget.
-        int delivered = 0;
-        foreach (var c in Building.Def.Cost) delivered += c.Count - Building.MaterialNeeded(c.Good);
-        for (int i = 0; i < delivered; i++)
-            DrawRect(new Rect2(left + 4 + (i % 8) * 12, bottom - 14 - (i / 8) * 8, 10, 6), i % 2 == 0 ? new Color("c9a56f") : new Color("a29c93"));
-        // Förloppet som en tunn stapel.
-        var bar = new Rect2(left, bottom + 6, right - left, 8);
-        DrawRect(bar, new Color(0.95f, 0.92f, 0.82f, 0.9f));
-        DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * progress, bar.Size.Y)), new Color("6c7d3a"));
-        DrawRect(bar, ink, false, 1.5f);
+        float width = Building.Def.Width * T;
+        if (Building.Def.FixedUnit >= 0) return new Rect2(width * 0.5f, -16, 14, 6);
+        return new Rect2(14, -_foot + 16, width - 28, _foot - 12);
+    }
+
+    // ---- Varje bildruta ----
+
+    public void Animate(float seconds, Rect2 view)
+    {
+        _onScreen = view.Intersects(Bounds);
+        if (Visible != _onScreen) Visible = _onScreen;
+        if (!_onScreen || _stage != BuildingStage.Done) return;
+        if (_worker is { Visible: true }) _worker.Advance(seconds, 0);
+        foreach (var a in _animals) a.Advance(seconds);
+        foreach (var s in _smoke) s.Advance(seconds);
     }
 }

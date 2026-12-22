@@ -14,7 +14,19 @@ namespace Hallonkriget.Game.View;
 public partial class PersonView : Node2D
 {
     /// <summary>Spelarnas färger på gruppledarens vimpel.</summary>
-    private static readonly Color[] PlayerColors = { new("c8452f"), new("4f77a5"), new("d9a93a"), new("6c7d3a") };
+    public static readonly Color[] PlayerColors = { new("c8452f"), new("4f77a5"), new("d9a93a"), new("6c7d3a") };
+
+    /// <summary>
+    /// Klippdockorna är ritade större än husen. Med den här skalan är en dräng så hög som en dörr (52–60
+    /// världspixlar) och en pyssling ungefär hälften, toppluvan oräknad. Djur och maskiner följer med.
+    /// </summary>
+    public const float FigureScale = 0.42f;
+
+    /// <summary>
+    /// Så stor del av sträckan benen räknar med. I full takt mot marken skulle de små stegen flimra i tolv
+    /// bilder per sekund; fötterna glider lite i stället.
+    /// </summary>
+    private const float Stride = 1.35f;
 
     /// <summary>Bärarna har fyra utseenden per läger.</summary>
     private const int CarrierLooks = 4;
@@ -36,9 +48,9 @@ public partial class PersonView : Node2D
         _data = data;
         Name = $"person_{person.Id}";
         // Två på samma ruta ska inte stå i varandra. Samma person hamnar alltid på samma ställe.
-        _spread = new Vector2((person.Id * 37 % 5 - 2) * 7, (person.Id * 53 % 5 - 2) * 5);
+        _spread = new Vector2((person.Id * 37 % 5 - 2) * 6, (person.Id * 53 % 5 - 2) * 5);
         _offset = _spread;
-        _doll = new Klippdocka("t_barare");
+        _doll = new Klippdocka("t_barare") { Scale = Vector2.One * FigureScale };
         _doll.SetPhase(person.Id * 0.377f);
         AddChild(_doll);
     }
@@ -112,17 +124,17 @@ public partial class PersonView : Node2D
             if (p.Id < Person.Id) before++;
         }
         // Byggarna står på var sin sida om det de hamrar på
-        if (hammering) return new Vector2((before % 2 == 0 ? -1 : 1) * (44 + before / 2 * 34), before / 2 * 8);
+        if (hammering) return new Vector2((before % 2 == 0 ? -1 : 1) * (24 + before / 2 * 22), before / 2 * 6);
         if (count <= 1) return _spread * 0.5f;
         int row = before / 3, inRow = Mathf.Min(3, count - row * 3), rows = (count + 2) / 3;
-        return new Vector2((before % 3 - (inRow - 1) / 2f) * 44 + row % 2 * 14, (row - (rows - 1) / 2f) * 26 + before % 3 * 5);
+        return new Vector2((before % 3 - (inRow - 1) / 2f) * 30 + row % 2 * 10, (row - (rows - 1) / 2f) * 22 + before % 3 * 4);
     }
 
     public void Sync(bool snap)
     {
         var state = State;
         var sim = SimPosition();
-        if (state is not null) _offset = snap ? WantedOffset(state) : _offset.MoveToward(WantedOffset(state), 6);
+        if (state is not null) _offset = snap ? WantedOffset(state) : _offset.MoveToward(WantedOffset(state), 5);
         var move = snap ? Vector2.Zero : sim - _lastSim;
         _lastSim = sim;
         _from = snap ? sim + _offset : _to;
@@ -227,7 +239,7 @@ public partial class PersonView : Node2D
         float seconds = Mathf.Min((float)GetProcessDeltaTime(), 0.25f);
         Position = _from.Lerp(_to, alpha);
         float speed = GetParent()?.GetParent() is WorldView world ? world.Match.Speed : 1;
-        _doll.Advance(seconds * speed, Position.DistanceTo(_drawn));
+        _doll.Advance(seconds * speed, Position.DistanceTo(_drawn) * Stride);
         _drawn = Position;
     }
 }
