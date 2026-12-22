@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.Audio;
 
 /// <summary>
 /// Allt ljud i spelet: gårdens ljud, bakgrunden och musiken. Ligger som autoload (GameAudio i
-/// project.godot) och hittar själv matchen i den öppna scenen. Ingen annan behöver anropa den.
+/// project.godot) och hittar själv matchen (Gard.Open). Ingen annan behöver anropa den.
 ///
 /// Volymen ställs med SoundVolume, SoundOn, MusicVolume och MusicOn och sparas i user://ljud.cfg.
 /// Ett eget ljud från gränssnittet: GameAudio.Instance?.Play("klick"). Knappar klickar av sig själva.
@@ -268,7 +268,7 @@ public partial class GameAudio : Node
         _clock += delta;
         if (_dirty && (_untilSave -= delta) <= 0) SaveSettings();
 
-        var match = (GetTree().CurrentScene as Gard)?.Match;
+        var match = Gard.Open?.Match;
         if (match != _listener?.Match) Follow(match);
         if (_listener is not null)
         {

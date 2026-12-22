@@ -241,7 +241,7 @@ public sealed class MapTools
         {
             if (p.Owner != _hud.Me || p.Group < 0 || found.Contains(p.Group)) continue;
             // Mitt på kroppen, inte fötterna.
-            if (_hud.World.PositionOf(p) is { } feet && box.HasPoint(feet - new Vector2(0, WorldView.Tile * 0.35f))) found.Add(p.Group);
+            if (_hud.World.PositionOf(p) is { } feet && box.HasPoint(feet - new Vector2(0, WorldView.Tile * 0.2f))) found.Add(p.Group);
         }
         if (found.Count > 0) _hud.SelectGroups(found);
     }

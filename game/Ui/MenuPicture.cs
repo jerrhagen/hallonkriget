@@ -18,12 +18,14 @@ public partial class MenuPicture : Node2D
     private const int Width = 30, Height = 15;
 
     /// <summary>Så många rutor på höjden syns, och vilken ruta som är uppe till vänster.</summary>
-    private const float TilesHigh = 9.6f;
-    private static readonly Vector2 Corner = new(2.2f, 2.1f);
+    private const float TilesHigh = 8.2f;
+    private static readonly Vector2 Corner = new(2.4f, 1.9f);
 
     private readonly GameMap _map = new(Width, Height);
     private readonly HashSet<TilePoint> _doors = new();
-    private readonly List<(string Art, int X, int Y, int Size)> _houses = new();
+    private readonly List<(string Id, string Faction, int X, int Y, int Size)> _houses = new();
+    private readonly List<YardAnimal> _animals = new();
+    private readonly List<Smoke> _smoke = new();
     private readonly List<Stroller> _strollers = new();
     private readonly List<Klippdocka> _standing = new();
     private Node2D _objects = null!;
@@ -32,7 +34,7 @@ public partial class MenuPicture : Node2D
     {
         LayOut();
         var field = new MarkField(Width, Height);
-        field.Read(_map, p => _map.OccupantAt(p) != 0, p => _doors.Contains(new TilePoint(p.X, p.Y + 1)) && _map.OccupantAt(p) != 0);
+        field.Read(_map, p => _map.OccupantAt(p) != 0, p => _doors.Contains(new TilePoint(p.X, p.Y + 1)));
         var props = new TerrainProps(_map, field);
         var ground = new GroundView { Name = "Mark" };
         AddChild(ground);
@@ -44,7 +46,7 @@ public partial class MenuPicture : Node2D
         var sprites = new List<Sprite2D>();
         foreach (var p in _map.AllTiles()) props.AddStanding(p, sprites);
         foreach (var s in sprites) _objects.AddChild(s);
-        foreach (var (art, x, y, size) in _houses) AddHouse(art, x, y, size);
+        foreach (var (id, faction, x, y, size) in _houses) AddHouse(id, faction, x, y, size);
         AddPeople();
         AddPaper();
 
@@ -70,32 +72,32 @@ public partial class MenuPicture : Node2D
             for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++) _map.SetTerrain(new TilePoint(x, y), t);
         }
-        foreach (var p in _map.AllTiles()) _map.SetOwner(p, (byte)(p.X < 14 ? 0 : 1));
+        foreach (var p in _map.AllTiles()) _map.SetOwner(p, (byte)(p.X < 13 ? 0 : 1));
         Area(Terrain.Forest, 0, 0, Width - 1, 1);
-        Area(Terrain.Forest, 0, 2, 5, 3);
-        Area(Terrain.Forest, 22, 2, Width - 1, 4);
-        Area(Terrain.RaspberryThicket, 13, 5, 14, 7);
-        Area(Terrain.RaspberryThicket, 13, 9, 14, 9);
-        Area(Terrain.Meadow, 17, 9, 24, 12);
-        Area(Terrain.Water, 12, 12, 15, 14);
-        Area(Terrain.Field, 9, 9, 11, 10);
-        for (int y = 9; y <= 10; y++)
+        Area(Terrain.Forest, 0, 2, 4, 4);
+        Area(Terrain.Forest, 19, 2, Width - 1, 4);
+        Area(Terrain.RaspberryThicket, 12, 6, 13, 8);
+        Area(Terrain.RaspberryThicket, 13, 3, 13, 3);
+        Area(Terrain.Meadow, 15, 9, 24, 13);
+        Area(Terrain.Water, 11, 11, 14, 14);
+        Area(Terrain.Field, 9, 8, 11, 9);
+        for (int y = 8; y <= 9; y++)
         for (int x = 9; x <= 11; x++) _map.SetCrop(new TilePoint(x, y), CropStage.Ripe, 0);
 
-        House("stugan_torpet", 7, 3, 3);
-        House("honshuset_torpet", 10, 4, 2);
-        House("vedboden_torpet", 6, 6, 1);
-        House("kafferepet_torpet", 6, 9, 2);
-        House("mangardsbyggnaden_storgarden", 16, 3, 3);
-        House("brunnen_storgarden", 18, 9, 1);
+        House("stugan", "torpet", 6, 3, 3);
+        House("honshuset", "torpet", 10, 4, 2);
+        House("vedboden", "torpet", 9, 5, 1);
+        House("kafferepet", "torpet", 6, 8, 2);
+        House("mangardsbyggnaden", "storgarden", 14, 3, 3);
+        House("brunnen", "storgarden", 16, 8, 1);
 
-        Path((8, 6), (8, 7), (5, 7), (6, 7), (7, 7), (9, 7), (10, 7), (11, 7), (11, 6), (7, 8));
-        Path((17, 6), (17, 7), (16, 7), (18, 7), (19, 7), (20, 7), (21, 7), (22, 7), (23, 7), (24, 7));
+        Path((7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (8, 7), (8, 8), (8, 9), (8, 10), (7, 10));
+        Path((15, 6), (15, 7), (16, 7), (17, 7), (18, 7), (19, 7), (20, 7), (21, 7), (22, 7), (16, 9), (15, 8), (15, 9));
     }
 
-    private void House(string art, int x, int y, int size)
+    private void House(string id, string faction, int x, int y, int size)
     {
-        _houses.Add((art, x, y, size));
+        _houses.Add((id, faction, x, y, size));
         for (int j = 0; j < size; j++)
         for (int i = 0; i < size; i++) _map.SetOccupant(new TilePoint(x + i, y + j), _houses.Count);
         _doors.Add(new TilePoint(x + size / 2, y + size));
@@ -107,34 +109,46 @@ public partial class MenuPicture : Node2D
             if (_map.CanLayPath(new TilePoint(x, y))) _map.SetPath(new TilePoint(x, y), PathState.Trodden);
     }
 
-    private void AddHouse(string art, int x, int y, int size)
+    private void AddHouse(string id, string faction, int x, int y, int size)
     {
-        var texture = GD.Load<Texture2D>($"res://art/buildings/{art}.png");
+        if (HouseArt.Find(id, faction, size) is not { } art) return;
+        // Som BuildingView: noden är fotavtryckets nedre vänstra hörn och huset sorteras efter väggens fot.
+        var corner = new Vector2(x, y + size) * Tile;
         _objects.AddChild(new Sprite2D
         {
-            Texture = texture, Centered = false, Scale = new Vector2(0.5f, 0.5f),
-            Offset = new Vector2(-texture.GetWidth() / 2f, -texture.GetHeight()),
-            Position = new Vector2(x + size / 2f, y + size) * Tile,
+            Texture = art.Done, Centered = false, Scale = new Vector2(0.5f, 0.5f),
+            Offset = new Vector2(0, -art.Done.GetHeight() + art.Foot * 2), Position = corner - new Vector2(0, art.Foot),
         });
+        if (id is not ("stugan" or "mangardsbyggnaden")) return;
+        foreach (var at in art.Smoke)
+        {
+            var smoke = new Smoke(corner + at, corner.Y - art.Foot, 0.3f * _smoke.Count);
+            smoke.Set(true, already: true);
+            _smoke.Add(smoke);
+            _objects.AddChild(smoke);
+        }
     }
 
     private void AddPeople()
     {
-        Walk("t_barare", 0, "ved", (6.5f, 7.5f), (8.5f, 7.5f), (8.5f, 6.3f));
-        Walk("t_barare_3", 0.5f, "agg", (11.5f, 6.4f), (11.4f, 7.5f), (7.6f, 7.6f), (7.5f, 8.7f));
-        Walk("s_ladugardspiga", 0.2f, null, (17.5f, 6.4f), (17.5f, 7.5f), (24.5f, 7.6f));
-        Stand("t_bonde", 10.2f, 8.75f, "", 0.1f, left: false);
-        Stand("t_gubben", 8.6f, 8.65f, "fika", 0.3f, left: true);
-        Stand("sixten", 12.55f, 8.1f, "", 0.6f, left: false);
-        Stand("major", 15.7f, 7.55f, "sitta", 0.4f, left: true);
-        Stand("hona", 10.3f, 6.75f, "ata", 0.1f, left: false);
-        Stand("hona_brun", 12.3f, 6.45f, "ata", 0.55f, left: true);
-        Stand("hona", 9.55f, 6.4f, "", 0.8f, left: true);
+        Walk("t_barare", 0, "ved", (9.5f, 6.4f), (7.6f, 6.4f), (7.5f, 6.1f));
+        Walk("t_barare_3", 0.4f, "agg", (11.4f, 6.2f), (11.3f, 6.5f), (8.6f, 6.6f), (8.5f, 9.4f));
+        Walk("s_ladugardspiga", 0.1f, null, (15.5f, 6.2f), (15.5f, 7.4f), (22.5f, 7.5f));
+        Stand("t_bonde", 10.2f, 7.85f, "", 0.1f, left: false);
+        Stand("t_gubben", 7.75f, 7.75f, "fika", 0.3f, left: true);
+        Stand("sixten", 11.75f, 7.1f, "", 0.6f, left: false);
+        Stand("major", 14.35f, 7.3f, "sitta", 0.4f, left: true);
+        for (int i = 0; i < 4; i++)
+        {
+            var hen = new YardAnimal(i == 2 ? "hona_brun" : "hona", new Rect2(9.8f * Tile, 6.05f * Tile, 1.9f * Tile, 0.9f * Tile), 0, 7 + i);
+            _animals.Add(hen);
+            _objects.AddChild(hen);
+        }
     }
 
     private void Stand(string figure, float x, float y, string motion, float phase, bool left)
     {
-        var doll = new Klippdocka(figure) { Position = new Vector2(x, y) * Tile };
+        var doll = new Klippdocka(figure) { Position = new Vector2(x, y) * Tile, Scale = Vector2.One * PersonView.ScaleOf(figure) };
         doll.Face(new Vector2(left ? -1 : 1, 0));
         doll.SetPhase(phase);
         if (motion != "") doll.Play(motion);
@@ -146,7 +160,7 @@ public partial class MenuPicture : Node2D
     {
         var points = new Vector2[way.Length];
         for (int i = 0; i < way.Length; i++) points[i] = new Vector2(way[i].X, way[i].Y) * Tile;
-        var s = new Stroller(new Klippdocka(figure), points, good, start);
+        var s = new Stroller(new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure) }, points, good, start);
         _strollers.Add(s);
         _objects.AddChild(s.Doll);
     }
@@ -168,12 +182,14 @@ public partial class MenuPicture : Node2D
         float seconds = Math.Min((float)delta, 0.1f);
         foreach (var doll in _standing) doll.Advance(seconds, 0);
         foreach (var s in _strollers) s.Advance(seconds);
+        foreach (var hen in _animals) hen.Advance(seconds);
+        foreach (var smoke in _smoke) smoke.Advance(seconds);
     }
 
     /// <summary>Någon som går en väg fram med en vara och tillbaka utan, med en stund vid var ände.</summary>
     private sealed class Stroller
     {
-        private const float Speed = 74, Pause = 4;
+        private const float Speed = 52, Pause = 4;
 
         public Klippdocka Doll { get; }
         private readonly Vector2[] _way;
@@ -215,7 +231,7 @@ public partial class MenuPicture : Node2D
             Doll.Position += to.Normalized() * reach;
             Doll.Face(to);
             Doll.Walk();
-            Doll.Advance(seconds, reach);
+            Doll.Advance(seconds, reach / Doll.Scale.X / 1.35f);
         }
     }
 }

@@ -24,7 +24,7 @@ namespace Hallonkriget.Game;
 /// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --dator låter datorn
 /// spela båda gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
-/// en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
+/// en byggnad, --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --slut=vinst|forlust visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// </summary>
 public partial class Gard : Node2D
@@ -36,6 +36,9 @@ public partial class Gard : Node2D
     private AdvisorCorner _advisor = new() { Name = "Radgivare" };
     private CanvasLayer _paper = null!;
     private bool _dragging, _mouseInside = true;
+
+    /// <summary>Gården som visas just nu, eller null i huvudmenyn. Ljudet lyssnar på dess match.</summary>
+    public static Gard? Open { get; private set; }
 
     /// <summary>Hur matchen börjar: valet i menyn, en laddad match, eller argumenten om inget av dem finns.</summary>
     public MatchChoice? Choice { get; init; }
@@ -95,7 +98,11 @@ public partial class Gard : Node2D
             _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
         if (Args.TryGetValue("flik", out var tab))
             _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
-        if (Args.TryGetValue("grupp", out var grp)) _hud.SelectGroup(int.Parse(grp));
+        if (Args.TryGetValue("grupp", out var grp))
+        {
+            _hud.SelectGroup(int.Parse(grp));
+            if (cam is null) _hud.LookAt(WorldView.TileCenter(_match.State.GroupCenter(_match.State.Groups[int.Parse(grp)])));
+        }
         if (Args.TryGetValue("bygga", out var place)) _hud.Tools.Place(data.Building(place));
         if (Args.TryGetValue("mus", out var mouse))
         {
@@ -110,6 +117,12 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end == "forlust" ? 1 : 0);
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        Open = this;
+    }
+
+    public override void _ExitTree()
+    {
+        if (Open == this) Open = null;
     }
 
     private MatchChoice FromArgs() => new(

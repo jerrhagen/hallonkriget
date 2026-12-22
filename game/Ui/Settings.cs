@@ -1,25 +1,23 @@
 using System;
 using Godot;
+using Hallonkriget.Game.Audio;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Spelarens inställningar, i user://installningar.cfg. Allt som läser en inställning lyssnar på Changed.
 ///
-/// Volymerna är 0–100 och läggs på ljudbussarna "Ljud" och "Musik". Finns inte bussarna händer inget, så
-/// ljudnoden behöver bara skapa dem och sedan anropa ApplySound.
+/// Volymerna, 0–100, är ljudnodens egna (GameAudio), som sparar dem i user://ljud.cfg.
 /// </summary>
 public static class Settings
 {
-    public const string SoundBus = "Ljud", MusicBus = "Musik";
     public const string Path = "user://installningar.cfg";
 
     /// <summary>Gränssnittets storlekar i procent: liten, vanlig och stor.</summary>
     public static readonly int[] Scales = { 85, 100, 115 };
 
-    /// <summary>[ljud] ljud och musik.</summary>
-    public static int Sound { get; private set; } = 80;
-    public static int Music { get; private set; } = 60;
+    public static int Sound => Mathf.RoundToInt((GameAudio.Instance?.SoundVolume ?? 0) * 100);
+    public static int Music => Mathf.RoundToInt((GameAudio.Instance?.MusicVolume ?? 0) * 100);
 
     /// <summary>[spel] prat: rådgivarens prat. Varningarna går inte att slå av.</summary>
     public static bool Chatter { get; private set; } = true;
@@ -43,8 +41,6 @@ public static class Settings
         var file = new ConfigFile();
         if (file.Load(Path) == Error.Ok)
         {
-            Sound = Math.Clamp(file.GetValue("ljud", "ljud", Sound).AsInt32(), 0, 100);
-            Music = Math.Clamp(file.GetValue("ljud", "musik", Music).AsInt32(), 0, 100);
             Chatter = file.GetValue("spel", "prat", Chatter).AsBool();
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
@@ -52,12 +48,21 @@ public static class Settings
             PlayerName = file.GetValue("flera", "namn", "").AsString();
             HostAddress = file.GetValue("flera", "adress", "").AsString();
         }
-        ApplySound();
         ApplyWindow();
     }
 
-    public static void SetSound(int percent) => Store(() => Sound = Math.Clamp(percent, 0, 100));
-    public static void SetMusic(int percent) => Store(() => Music = Math.Clamp(percent, 0, 100));
+    public static void SetSound(int percent)
+    {
+        if (GameAudio.Instance is not { } audio) return;
+        (audio.SoundVolume, audio.SoundOn) = (percent / 100f, percent > 0);
+    }
+
+    public static void SetMusic(int percent)
+    {
+        if (GameAudio.Instance is not { } audio) return;
+        (audio.MusicVolume, audio.MusicOn) = (percent / 100f, percent > 0);
+    }
+
     public static void SetChatter(bool on) => Store(() => Chatter = on);
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
@@ -68,32 +73,14 @@ public static class Settings
     {
         change();
         var file = new ConfigFile();
-        file.SetValue("ljud", "ljud", Sound);
-        file.SetValue("ljud", "musik", Music);
         file.SetValue("spel", "prat", Chatter);
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
         file.SetValue("flera", "namn", PlayerName);
         file.SetValue("flera", "adress", HostAddress);
         file.Save(Path);
-        ApplySound();
         if (window) ApplyWindow();
         Changed?.Invoke();
-    }
-
-    /// <summary>Lägger volymerna på bussarna. Anropas av ljudnoden när den har skapat dem.</summary>
-    public static void ApplySound()
-    {
-        Set(SoundBus, Sound);
-        Set(MusicBus, Music);
-
-        static void Set(string name, int percent)
-        {
-            int bus = AudioServer.GetBusIndex(name);
-            if (bus < 0) return;
-            AudioServer.SetBusMute(bus, percent == 0);
-            AudioServer.SetBusVolumeDb(bus, Mathf.LinearToDb(Mathf.Max(0.01f, percent / 100f)));
-        }
     }
 
     private static void ApplyWindow()

@@ -108,7 +108,7 @@ public sealed partial class MapOverlay : Node2D
     private void Ring(Vector2 feet, Color color)
     {
         DrawSetTransform(feet, 0, new Vector2(1, 0.5f));
-        DrawArc(Vector2.Zero, T * 0.3f, 0, Mathf.Tau, 28, color, 6);
+        DrawArc(Vector2.Zero, T * 0.17f, 0, Mathf.Tau, 24, color, 5);
         DrawSetTransform(Vector2.Zero);
     }
 
