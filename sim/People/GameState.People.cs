@@ -80,6 +80,7 @@ public sealed partial class GameState
     private void UpdatePeople()
     {
         UpdateGroups();
+        NoteStandingSoldiers();
         foreach (var p in _people)
         {
             if (p.Inside)

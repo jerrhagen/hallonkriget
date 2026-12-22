@@ -49,14 +49,26 @@ public sealed record OutdoorRules(int TreeGrowTicks, int CropGrowTicks, int MinW
     public static readonly OutdoorRules Default = new(1500, 300, 30, 20);
 }
 
-/// <summary>Humörets regler från food.json, i tick.</summary>
-public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks)
+/// <summary>Humörets regler från food.json, i tick. StartSpread: så mycket lägre börjar varje person i startfolket än den före.</summary>
+public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks, int StartSpread = 0)
 {
     public static readonly MoodRules Default = new(100, 6 * GameState.TicksPerSecond, 30, 180 * GameState.TicksPerSecond);
 }
 
-/// <summary>Ett yrke. Tool är verktyget Lillstugan förbrukar, eller -1.</summary>
-public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole Role, int Tool);
+/// <summary>Hur ett lägers bärare går och bär: farten i samma enhet som Person.Speed, och hur många av samma vara per tur.</summary>
+public readonly record struct CarrierDef(int Speed, int Load)
+{
+    public static readonly CarrierDef Default = new(GameState.WalkSpeed, 1);
+}
+
+/// <summary>Ett yrke. Tool är verktyget Lillstugan förbrukar, eller -1. Bäraren har en egen fart och last per läger.</summary>
+public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole Role, int Tool)
+{
+    public CarrierDef Torpet { get; init; } = CarrierDef.Default;
+    public CarrierDef Storgarden { get; init; } = CarrierDef.Default;
+
+    public CarrierDef For(Faction faction) => faction == Faction.Torpet ? Torpet : Storgarden;
+}
 
 /// <summary>Ett yrke och hur många.</summary>
 public readonly record struct ProfessionAmount(int Profession, int Count);
@@ -76,7 +88,7 @@ public sealed record FuelDef(int Good, int Ticks);
 /// <summary>Stridens regler från units.json, i tick där det är tid.</summary>
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
-    int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4)
+    int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60)
 {
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
@@ -96,6 +108,15 @@ public sealed class UnitDef
     public int Mood { get; init; }
     public int Speed { get; init; }
     public int Range { get; init; }
+
+    /// <summary>Fiender närmare än så går inte att skjuta på: den som når fram till katapulten är säker.</summary>
+    public int MinRange { get; init; }
+
+    /// <summary>Skottet träffar alla fiender inom så många rutor från nedslaget. Noll: bara en.</summary>
+    public int Splash { get; init; }
+
+    /// <summary>Anfallet på nära håll för den som skjuter men har slut på skott. Noll: slåss inte utan skott.</summary>
+    public int Melee { get; init; }
 
     /// <summary>Hur nära en närstridsenhet når, i rutor. Hundkojans kedja når 2.</summary>
     public int Reach { get; init; } = 1;
@@ -200,6 +221,12 @@ public sealed class BuildingDef
 
     /// <summary>Kafferepet: hur många portioner bordet rymmer. Noll för andra byggnader.</summary>
     public int Table { get; init; }
+
+    /// <summary>Får sina varor före andra hus, designdokumentet (Bärare och logistik).</summary>
+    public bool HighPriority { get; init; }
+
+    /// <summary>Högst så många portioner av samma mat på bordet, så att den billigaste inte tränger ut den bästa.</summary>
+    public int PerFood { get; init; }
 
     /// <summary>Varor byggnaden tar emot utöver recepten: maten på kafferepet, kaffet och verktygen i Lillstugan.</summary>
     public int[] Accepts { get; init; } = Array.Empty<int>();
@@ -398,7 +425,8 @@ public sealed class GameData
                 m.GetProperty("max").GetInt32(),
                 m.GetProperty("seconds_per_point").GetInt32() * GameState.TicksPerSecond,
                 m.GetProperty("eat_at").GetInt32(),
-                m.GetProperty("rest_seconds").GetInt32() * GameState.TicksPerSecond);
+                m.GetProperty("rest_seconds").GetInt32() * GameState.TicksPerSecond,
+                m.TryGetProperty("start_spread", out var ss) ? ss.GetInt32() : 0);
             if (mood.Max <= 0 || mood.TicksPerPoint <= 0 || mood.EatAt <= 0 || mood.EatAt >= mood.Max)
                 throw new GameDataException("food.json: humörets regler går inte ihop");
             foreach (var f in doc.RootElement.GetProperty("food").EnumerateArray())
@@ -433,7 +461,19 @@ public sealed class GameData
                     var r => throw new GameDataException($"{id}: okänd roll {r}"),
                 };
                 int tool = p.TryGetProperty("tool", out var t) ? Good(t.GetString()!, id) : -1;
-                professions.Add(new ProfessionDef(professions.Count, id, RequireString(p, "name", id), role, tool));
+                CarrierDef Carrier(string faction)
+                {
+                    if (!p.TryGetProperty(faction, out var c)) return CarrierDef.Default;
+                    int speed = c.GetProperty("speed").GetInt32(), load = c.GetProperty("load").GetInt32();
+                    if (speed < 1 || load < 1) throw new GameDataException($"{id}: fart och last ska vara minst 1");
+                    // Hundradels rutor per sekund på upptrampad stig.
+                    return new CarrierDef(speed * TerrainRules.PathStepCost * Pathfinder.Straight / (GameState.TicksPerSecond * 10), load);
+                }
+                professions.Add(new ProfessionDef(professions.Count, id, RequireString(p, "name", id), role, tool)
+                {
+                    Torpet = Carrier("torpet"),
+                    Storgarden = Carrier("storgarden"),
+                });
             }
         }
 
@@ -538,6 +578,8 @@ public sealed class GameData
                         startPeople.Add(new ProfessionAmount(Profession(p.Name, id), p.Value.GetInt32()));
 
                 int table = b.TryGetProperty("table", out var tb) ? tb.GetInt32() : 0;
+                int perFood = b.TryGetProperty("per_food", out var pf) ? pf.GetInt32() : table;
+                if (perFood < 0 || perFood > table) throw new GameDataException($"{id}: per_food ska vara mellan 1 och table");
                 var accepts = new List<int>();
                 if (table > 0) foreach (var f in foods) accepts.Add(f.Good);
                 bool barracks = b.TryGetProperty("barracks", out var ba) && ba.GetBoolean();
@@ -616,6 +658,8 @@ public sealed class GameData
                     Beds = b.TryGetProperty("beds", out var bd) ? bd.GetInt32() : 1,
                     StartPeople = startPeople.ToArray(),
                     Table = table,
+                    PerFood = perFood,
+                    HighPriority = b.TryGetProperty("high_priority", out var hp) && hp.GetBoolean(),
                     Accepts = accepts.ToArray(),
                     AcceptsTorpet = (barracks ? gearTorpet : accepts).ToArray(),
                     AcceptsStorgarden = (barracks ? gearStorgarden : accepts).ToArray(),
@@ -638,7 +682,7 @@ public sealed class GameData
             var home = buildings.Find(x => x.Id == u.Fixed) ?? throw new GameDataException($"{u.Id}: okänd byggnad {u.Fixed}");
             home.FixedUnit = u.Index;
         }
-        var computer = computerJson is null ? null : Ai.ComputerPlan.Parse(computerJson, buildings, units);
+        var computer = computerJson is null ? null : Ai.ComputerPlan.Parse(computerJson, goods, buildings, units);
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
             units.ToArray(), combat, computer, outdoor);
     }
@@ -654,7 +698,7 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"));
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0)
             throw new GameDataException("units.json: reglerna går inte ihop");
 
@@ -689,6 +733,9 @@ public sealed class GameData
                 // Tiondels rutor per sekund på gräs, som Person.Speed: gräs kostar 8 per steg, så 80 per ruta och sekund.
                 Speed = Int("speed") * TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot) * Pathfinder.Straight / GameState.TicksPerSecond,
                 Range = Int("range"),
+                Melee = Int("melee"),
+                Splash = Int("splash"),
+                MinRange = Int("min_range"),
                 Reach = Int("reach", 1),
                 Recruits = Int("recruits"),
                 Squad = Int("squad", 1),
@@ -812,6 +859,8 @@ public sealed class GameData
                 h.Add(p.Count);
             }
             h.Add(b.Table);
+            h.Add(b.PerFood);
+            h.Add(b.HighPriority);
             h.Add(b.Accepts.Length);
             foreach (int g in b.Accepts) h.Add(g);
             h.Add(b.Blocked.Length);
@@ -848,6 +897,7 @@ public sealed class GameData
         h.Add(Combat.BreakTicks);
         h.Add(Combat.NoCoffeeMood);
         h.Add(Combat.Tray);
+        h.Add(Combat.SoldierEatAt);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
         h.Add(Units.Count);
@@ -860,6 +910,9 @@ public sealed class GameData
             h.Add(u.Mood);
             h.Add(u.Speed);
             h.Add(u.Range);
+            h.Add(u.Melee);
+            h.Add(u.Splash);
+            h.Add(u.MinRange);
             h.Add(u.Reach);
             h.Add(u.Recruits);
             h.Add(u.Squad);
@@ -891,6 +944,7 @@ public sealed class GameData
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);
         h.Add(Mood.RestTicks);
+        h.Add(Mood.StartSpread);
         h.Add(Foods.Count);
         foreach (var f in Foods)
         {
@@ -907,6 +961,10 @@ public sealed class GameData
             AddString(ref h, p.Id);
             h.Add((byte)p.Role);
             h.Add(p.Tool);
+            h.Add(p.Torpet.Speed);
+            h.Add(p.Torpet.Load);
+            h.Add(p.Storgarden.Speed);
+            h.Add(p.Storgarden.Load);
         }
         return h.Value;
     }

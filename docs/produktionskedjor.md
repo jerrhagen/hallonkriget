@@ -19,7 +19,7 @@
 | Hallon | Bärplockarstugan | Hallonsnår på gränsen | Sylt |
 | Kårt | Bärplockarstugan | Plommonträd | Slangbellornas ammunition |
 | Ägg | Hönshuset | Säd | Pannkakor, hönsens ammunition, betalning i lanthandeln |
-| Höna | Hönshuset | Säd ×3 | Logen: höns-chocktruppen |
+| Höna | Hönshuset | Säd ×2 (ger 2) | Logen: höns-chocktruppen |
 | Gås | Gåshagen | Säd ×2 | Logen: gåsskvadronen |
 | Gris | Grisstian | Potatis + hö | Slakteriet |
 | Sugga | Grisstian | Potatis ×2 + hö ×2 | Logen: fläskkavalleriet |
@@ -35,18 +35,18 @@
 | Svagdricka | Bryggstugan | Säd + vatten + ved | Kafferepet (+10, arbetsbonus) |
 | Surrogatkaffe | Rosteriet (Torpet) | Säd + ved | Lillstugan (2 per utbildning) |
 | Kaffe | Lanthandeln, mjölkpallen (Storgården) | Köps för 3 ägg, 2 ved, 1 korv eller 2 mjölk | Lillstugan, kafferasten, kafferepet (+20) |
-| Verktyg | Snickarboden, lanthandeln | Brädor + järn, eller köps för 3 ved | Lillstugan (alla yrken utom bärare, hantlangare och rekryt) |
+| Verktyg | Snickarboden, lanthandeln | Brädor + järn, eller köps för 2 ved | Lillstugan (alla yrken utom bärare, hantlangare och rekryt) |
 | Räfsa | Snickarboden | Brädor | Logen: räfsbrigaden |
 | Högaffel | Smedjan | Järn + brädor | Logen: högaffelgardet |
 | Trälans | Snickarboden | Brädor ×2 | Logen: fläskkavalleriet |
-| Slangbella | Snickarboden | Brädor + läder | Logen: slangbellepojkarna |
+| Slangbella | Snickarboden | Brädor + läder (ger 2) | Logen: slangbellepojkarna |
 | Kastrullock | Smedjan | Järn | Logen: högaffelgardet (sköld) |
 | Syfingerborgar | Smedjan | Järn (ger 10) | Logen: höns-chocktruppen (hjälmar) |
 | Stickad mössa | Stickstugan | Ull | Logen: högaffelgardet, fläskkavalleriet |
 | Läder | Garveriet | Skinn + ved | Slangbella, logen: fläskkavalleriet (sadel) |
 | Bensin | Lanthandeln (Storgården) | Köps för 4 ägg eller 2 korv | Traktorn, en dunk per 3 minuter |
 | Vedkatapult | Uppfinnarverkstan (Torpet) | Brädor ×3 + järn ×2 | Logen: vedkatapulten |
-| Traktor | Maskinhallen (Storgården) | Järn ×6 + brädor ×2 | Logen: traktorn |
+| Traktor | Maskinhallen (Storgården) | Järn ×4 + brädor ×2 | Logen: traktorn |
 
 ## Alla byggnader
 
@@ -54,41 +54,41 @@ Storlek är i rutor. Cykel är sekunder för en produktionsomgång när allt fin
 
 | Byggnad | Storlek | Läger | Arbetare | In | Ut | Cykel |
 | --- | --- | --- | --- | --- | --- | --- |
-| Stugan / Mangårdsbyggnaden | 3×3 | Torpet / Storgården | Ingen | Allt | Startförråd, 30 varor. Alla som ger upp går hit |  |
+| Stugan / Mangårdsbyggnaden | 3×3 | Torpet / Storgården | Ingen | Allt | Förråd för 50 varor, startförrådet inräknat. Sovplatser: 14 och 16. Alla som ger upp går hit |  |
 | Boden | 2×2 | Båda | Ingen | Allt | Förråd för 200 varor |  |
-| Skogshuggarkojan | 1×1 | Båda | Skogshuggare | Granskog inom 8 rutor | Timmer. Planterar en gran per två fällda | 20 |
-| Sågboden | 2×2 | Båda | Sågare | Timmer | Brädor ×2 | 25 |
-| Vedboden | 1×1 | Båda | Vedhuggare | Timmer | Ved ×3 | 20 |
-| Stenröjarboden | 1×1 | Båda | Stenröjare | Stenig mark inom 8 rutor | Sten. Marken blir glänta | 30 |
+| Skogshuggarkojan | 1×1 | Båda | Skogshuggare | Granskog inom 8 rutor | Timmer. Planterar en gran per fälld | 20 |
+| Sågboden | 2×2 | Båda | Sågare | Timmer | Brädor ×2 | 20 |
+| Vedboden | 1×1 | Båda | Vedhuggare | Timmer | Ved ×4 | 20 |
+| Stenröjarboden | 1×1 | Båda | Stenröjare | Stenig mark inom 8 rutor | Sten, 12 per ruta. Sedan blir marken glänta | 25 |
 | Brunnen | 1×1 | Båda | Vattenbärare | Inget | Vatten | 10 |
 | Åkern | 2×2 plus 6 odlingsrutor | Båda | Bonde | Val av gröda, säd från början | Säd eller potatis | 25 |
 | Kvarnen | 2×2 | Båda | Mjölnare | Säd | Mjöl | 12 |
 | Bagarstugan | 2×2 | Båda | Bagare | Mjöl + vatten + ved | Knäckebröd ×3 | 18 |
-| Kafferepet | 2×2 | Båda | Ingen | All mat och dryck | Humör. Lagrar 40 portioner |  |
+| Kafferepet | 2×2 | Båda | Ingen | All mat och dryck | Humör. Lagrar 40 portioner, högst 10 av varje sort |  |
 | Lillstugan | 2×2 | Båda | Ingen (läraren ingår) | Kaffe eller surrogat ×2, plus verktyg för de flesta yrken | En ny person | 30 |
 | Lanthandeln | 2×2, vid landsväg | Båda | Handlare | Varor att sälja | Kaffe, verktyg, bensin (Storgården). Stängd söndagar | 12 |
-| Rosteriet | 1×1 | Torpet | Rostare | Säd + ved | Surrogatkaffe ×2 | 18 |
+| Rosteriet | 1×1 | Torpet | Rostare | Säd + ved | Surrogatkaffe ×4 | 18 |
 | Ängen | 1×1 | Båda | Slåtterkarl | Äng inom 6 rutor | Hö | 25 |
-| Hönshuset | 2×2 | Båda | Hönsvakterska | Säd, eller säd ×3 | Ägg ×2, eller en höna | 30 |
+| Hönshuset | 2×2 | Båda | Hönsvakterska | Säd, eller säd ×2 | Ägg ×2, eller två hönor | 30 (hönor 20) |
 | Gåshagen | 2×2 | Båda | Gåsvaktare | Säd ×2 | Gås | 45 |
-| Grisstian | 2×2 | Båda | Grisskötare | Potatis + hö, eller dubbelt | Gris, eller sugga för dubbelt | 45 |
+| Grisstian | 2×2 | Båda | Grisskötare | Potatis + hö, eller dubbelt | Gris, eller sugga för dubbelt | 30 |
 | Ladugården | 3×3 | Båda | Ladugårdspiga | Hö + vatten | Mjölk ×2 | 30 |
 | Fårhagen | 2×2 | Båda | Fåraherde | Hö | Ull | 40 |
 | Fiskeboden | 1×1, vid sjö | Båda | Fiskare | Sjö intill | Abborre | 20 |
 | Bärplockarstugan | 1×1 | Båda | Bärplockare | Hallonsnår eller plommonträd inom 10 rutor | Hallon eller kårt | 25 |
-| Köket | 2×2 | Båda | Kokerska | Mjöl + ägg + mjölk + ved, eller hallon ×2 + ved | Pannkakor ×2, eller sylt ×2 | 30 |
-| Slakteriet | 2×2 | Båda | Slaktare | Gris + ved | Korv ×2 + skinn | 30 |
+| Köket | 2×2 | Båda | Kokerska | Mjöl + ägg + mjölk + ved, eller hallon ×2 + ved | Pannkakor ×3, eller sylt ×2 | 30 |
+| Slakteriet | 2×2 | Båda | Slaktare | Gris + ved | Korv ×3 + skinn ×2 | 30 |
 | Bryggstugan | 2×2 | Båda | Bryggare | Säd + vatten + ved | Svagdricka ×3 | 35 |
-| Skrotboden | 1×1 | Båda | Skrotsamlare | Skrothög inom 8 rutor | Skrot | 30 |
-| Smedjan | 2×2 | Båda | Smed | Skrot + ved, eller järn + brädor, eller järn | Järn, eller högaffel, eller kastrullock, eller syfingerborgar ×10 | 35 (lock och syfingerborgar 30) |
-| Snickarboden | 2×2 | Båda | Snickare | Brädor, plus järn eller läder enligt varan | Verktyg, räfsa, trälans, slangbella | 30 |
+| Skrotboden | 1×1 | Båda | Skrotsamlare | Skrothög inom 8 rutor | Skrot, 20 per ruta | 25 |
+| Smedjan | 2×2 | Båda | Smed | Skrot + ved, eller järn + brädor, eller järn | Järn, eller högaffel, eller kastrullock, eller syfingerborgar ×10 | 25 (lock och syfingerborgar 20) |
+| Snickarboden | 2×2 | Båda | Snickare | Brädor, plus järn eller läder enligt varan | Verktyg, räfsa, trälans, slangbellor ×2 | 20 (verktyg 30) |
 | Stickstugan | 1×1 | Båda | Stickerska | Ull | Stickad mössa | 30 |
-| Garveriet | 2×2 | Båda | Garvare | Skinn + ved | Läder | 40 |
+| Garveriet | 2×2 | Båda | Garvare | Skinn + ved | Läder | 25 |
 | Logen | 3×3 | Båda | Ingen | Rekryt eller djur + utrustning | En soldat. 20 sovplatser |  |
 | Vedtraven | 1×1 | Båda | Vedkastare | Ved | Försvarstorn |  |
 | Hundkojan | 1×1. Torpet får bygga en, Storgården tre | Båda | Ingen (hunden) | Korv ibland | Vakthund i kedja |  |
-| Uppfinnarverkstan | 2×2 | Torpet | Uppfinnare | Brädor ×3 + järn ×2 | Vedkatapult | 90 |
-| Maskinhallen | 3×3 | Storgården | Maskinist | Järn ×6 + brädor ×2 | Traktor | 120 |
+| Uppfinnarverkstan | 2×2 | Torpet | Uppfinnare | Brädor ×3 + järn ×2 | Vedkatapult | 60 |
+| Maskinhallen | 3×3 | Storgården | Maskinist | Järn ×4 + brädor ×2 | Traktor | 90 |
 | Mjölkpallen | 1×1, vid landsväg | Storgården | Ingen | Mjölk ×2 | Kaffe, varje morgon utom söndag |  |
 
 ## Arbete ute på kartan
@@ -103,6 +103,16 @@ Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamla
 | Granar per skogsruta | 4 |
 | Fiskaren står på en strandkant inom | 3 rutor |
 | En samlare utan något att hämta letar igen efter | 2 sekunder |
+
+## Bärarna
+
+| Läger | Fart på stig | Last |
+| --- | --- | --- |
+| Torpet, pysslingar | 1,5 rutor per sekund | En vara |
+| Storgården, drängar | 1,1 rutor per sekund | Två av samma vara |
+
+- Byggplatser får sitt material först. Sedan går varorna till husen med hög prioritet: kafferepet, Lillstugan, lanthandeln, logen, uppfinnarverkstan och maskinhallen. Sist de andra.
+- Överskott bärs till ett förråd när tre av samma vara ligger färdiga vid huset, eller när nästa omgång inte får plats. Ett förråd tar högst 25 av varje sort som överskott, stugan 12.
 
 ## Matkedjan
 
@@ -143,4 +153,4 @@ Allt levereras till logen av bärare. *Led* är hur många byggnader den längst
 | Traktorn | Traktor + rekryt + bensin, sedan bensin löpande | 4 | Trä, skrot, lanthandeln |
 | Gubben | Finns från start. Laddar om hemma i stugan, utan patroner | 0 | Inga |
 
-Räknat i bärarturer kostar ett högaffelgarde ungefär 13 leveranser, ett fläskkavalleri ungefär 20 och en höns-chocktrupp på tio hönor ungefär 70. Det är avsiktligt: det dyraste i spelet ska vara det fjantigaste.
+Räknat i bärarturer kostar ett högaffelgarde ungefär 13 leveranser, ett fläskkavalleri ungefär 20 och en höns-chocktrupp på tio hönor ungefär 35. Det är avsiktligt: det dyraste i spelet ska vara det fjantigaste.

@@ -131,7 +131,19 @@ public sealed partial class GameState
     private bool IsWantedGood(int good)
     {
         foreach (var g in Mission!.Mission.Goals)
+        {
             if (g.Kind is GoalKind.Make or GoalKind.Have && g.Index == good) return true;
+            if (g.Kind == GoalKind.Clear && GrowsOn(good, g.Index)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Hämtas varan från terrängen? Den som ska röja stenbacken måste få undan stenen.</summary>
+    private bool GrowsOn(int good, int terrain)
+    {
+        foreach (var b in Data.Buildings)
+        foreach (var r in b.Recipes)
+            if ((r.Gather ?? b.Gather) is { } g && (int)g.Terrain == terrain && r.Out[0].Good == good) return true;
         return false;
     }
 

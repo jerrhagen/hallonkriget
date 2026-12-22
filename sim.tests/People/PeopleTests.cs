@@ -7,10 +7,10 @@ namespace Hallonkriget.Sim.Tests.People;
 public class PeopleTests
 {
     [Fact]
-    public void MatchStartsWithThreeCarriersAndTwoLaborers()
+    public void MatchStartsWithFiveCarriersAndTwoLaborers()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
-        Assert.Equal(3, farm.State.People.Count(p => p.Role == PersonRole.Carrier && p.Owner == 0));
+        Assert.Equal(5, farm.State.People.Count(p => p.Role == PersonRole.Carrier && p.Owner == 0));
         Assert.Equal(2, farm.State.People.Count(p => p.Role == PersonRole.Laborer && p.Owner == 0));
         Assert.All(farm.State.People, p => Assert.Equal(farm.Home.Entrance, p.Tile));
         Assert.DoesNotContain(farm.State.People, p => p.Owner == 1); // spelare 2 har ingen start
