@@ -260,8 +260,8 @@ public partial class GoodCell : Button
     public override void _Draw()
     {
         if (_path is not null) Icons.Draw(this, _path, new Rect2(1, (Size.Y - IconSize) / 2 - 1, IconSize, IconSize), _empty ? Style.Dim : 1);
-        if (_notIn) Icons.Draw(this, Icons.Symbol("ej_in"), new Rect2(-3, Size.Y - 23, 21, 21));
-        if (_notOut) Icons.Draw(this, Icons.Symbol("ej_ut"), new Rect2(IconSize - 13, Size.Y - 23, 21, 21));
+        if (_notIn) Icons.Draw(this, Icons.Symbol("ej_in"), new Rect2(-4, Size.Y - 21, 18, 18));
+        if (_notOut) Icons.Draw(this, Icons.Symbol("ej_ut"), new Rect2(IconSize - 15, Size.Y - 21, 18, 18));
         if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(IconSize - 14, Size.Y - 21, 20, 20));
         var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
         DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < 15 ? 3 : 6), Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, FontSize, color);
