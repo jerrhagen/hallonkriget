@@ -14,7 +14,7 @@ namespace Hallonkriget.Sim;
 /// saker som en spelare kan göra med kommandon, och fuskar inte med varor. Den tänker en gång i sekunden.
 ///
 /// Byggordningen placerar varje byggnad på närmaste lediga plats med en ruta fritt runt om, samlare nära
-/// sin terräng, och lägger stig från dörren till stugan. Bygdegården utbildar arbetare till byggnader
+/// sin terräng, och lägger stig från dörren till stugan. Lillstugan utbildar arbetare till byggnader
 /// som saknar, bärare, hantlangare och rekryter. Lanthandeln köper verktyg och kaffe för ved.
 /// Reflex 1, mat: under 10 portioner på kafferepen utbildas inga rekryter.
 /// Reflex 2, försvar: fiender inom 15 rutor från en egen byggnad anfalls av grupperna som står still.
@@ -67,7 +67,7 @@ public sealed partial class GameState
             if (p.Owner == player.Id && p.Role == PersonRole.Carrier) carriers++;
         if (sites >= IntMath.Clamp(carriers / 3, 1, 3)) return;
 
-        // Fullt i sängarna när bygdegården finns: ett nytt bod före allt annat, annars står bygdegården still.
+        // Fullt i sängarna när Lillstugan finns: ett nytt bod före allt annat, annars står Lillstugan still.
         if (!housing && Population(player.Id) >= Beds(player.Id) - 2
             && NearestOwn(player.Id, b => b.Def.School is not null && b.Stage == BuildingStage.Done) is not null)
         {
@@ -164,10 +164,10 @@ public sealed partial class GameState
             if (Map.PathAt(t) == PathState.None && Map.CanLayPath(t)) PlanPath(player, t);
     }
 
-    // ---- Bygdegården ----
+    // ---- Lillstugan ----
 
     /// <summary>
-    /// Bygdegårdens kö hålls kort, så att det viktigaste kommer först: handlaren (som köper kaffet som
+    /// Lillstugans kö hålls kort, så att det viktigaste kommer först: handlaren (som köper kaffet som
     /// betalar utbildningen), sedan arbetare till byggnader som saknar, bärare, hantlangare och rekryter.
     /// </summary>
     private void Staff(Player player, ComputerPlan plan, DifficultyPlan level)
@@ -334,7 +334,7 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>Varan i förråden, i utlagren där den görs eller köps, och i bygdegården.</summary>
+    /// <summary>Varan i förråden, i utlagren där den görs eller köps, och i Lillstugan.</summary>
     private int Available(byte player, int good)
     {
         int n = 0;
@@ -351,7 +351,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// Turas om som byggordningen brödgården: verktyg när det finns färre än två och inte fler än
-    /// kaffe, annars kaffe. Båda betalas med ved. Det som ligger i handeln och bygdegården räknas med.
+    /// kaffe, annars kaffe. Båda betalas med ved. Det som ligger i handeln och Lillstugan räknas med.
     /// </summary>
     private void Trade(Player player)
     {
@@ -375,21 +375,12 @@ public sealed partial class GameState
 
     // ---- Armén ----
 
-    /// <summary>Logen gör enheterna i planens ordning. Snickarboden gör brickor tills drängarna finns, annars räfsor.</summary>
+    /// <summary>Logen gör enheterna i planens ordning.</summary>
     private void Arm(Player player, ComputerPlan plan, DifficultyPlan level)
     {
         int servers = 0;
         foreach (var p in _people)
             if (p.Owner == player.Id && p.Unit >= 0 && Data.Units[p.Unit].Server) servers++;
-
-        int tray = Data.GoodIndex("bricka"), rake = Data.GoodIndex("rafsa");
-        foreach (var b in _buildings)
-        {
-            if (b.Owner != player.Id || b.Def.Id != "snickarboden" || b.Stage != BuildingStage.Done) continue;
-            int want = servers < plan.Servers && Stored(player.Id, tray) + BarracksStock(player.Id, tray) == 0 ? tray : rake;
-            for (int r = 0; r < b.Def.Recipes.Length; r++)
-                if (b.Def.Recipes[r].Out[0].Good == want && b.SelectedRecipe != r) b.SelectRecipe(r);
-        }
 
         foreach (var barn in _buildings)
         {
@@ -400,6 +391,8 @@ public sealed partial class GameState
                 if (!u.AllowedFor(player.Faction)) continue;
                 // Drängarna först när det finns några att bjuda: fem soldater per dräng.
                 if (u.Server && (servers >= plan.Servers || ArmySize(player.Id) < 5 * (servers + 1))) continue;
+                // Ingen med avståndsvapen utan ammunition, utom den vars ammunition logen börjar ta emot först då.
+                if (u.Ammo is { } ammo && !barn.IsBlocked(ammo.Good) && barn.InputCount(ammo.Good) == 0) continue;
                 if (EquipOne(barn, u) && u.Server) servers++;
             }
         }
@@ -407,14 +400,6 @@ public sealed partial class GameState
         foreach (var g in _groups)
             if (g.Owner == player.Id && !g.IsEmpty && g.Columns != IntMath.Min(level.Columns, Data.Units[g.Unit].GroupMax))
                 g.Columns = IntMath.Min(level.Columns, Data.Units[g.Unit].GroupMax);
-    }
-
-    private int BarracksStock(byte player, int good)
-    {
-        int n = 0;
-        foreach (var b in _buildings)
-            if (b.Owner == player && b.Def.Barracks && b.Stage == BuildingStage.Done) n += b.InputCount(good);
-        return n;
     }
 
     /// <summary>Soldater som kan anfalla: inte gubben och inte kaffedrängarna.</summary>

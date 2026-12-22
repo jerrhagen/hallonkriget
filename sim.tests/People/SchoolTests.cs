@@ -26,7 +26,7 @@ public class SchoolTests
     public void TrainsAWorkerForCoffeeAndATool()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
-        var school = farm.PlaceDone("bygdegarden", 12, 5);
+        var school = farm.PlaceDone("lillstugan", 12, 5);
         farm.PlaceDone("boden", 16, 5); // tio sovplatser till
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("bagare"));
         Assert.Single(school.TrainingQueue);
@@ -43,9 +43,9 @@ public class SchoolTests
     [Fact]
     public void NoTrainingWithoutBeds()
     {
-        // Stugan har 4 sovplatser, bygdegården 1, och gården har redan 11 personer.
+        // Stugan har 4 sovplatser, Lillstugan 1, och gården har redan 11 personer.
         var farm = new Farm(start: new TilePoint(5, 5));
-        var school = farm.PlaceDone("bygdegarden", 12, 5);
+        var school = farm.PlaceDone("lillstugan", 12, 5);
         Assert.Equal(5, farm.State.Beds(0));
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("barare"));
         farm.Run(1500);
@@ -57,7 +57,7 @@ public class SchoolTests
     public void TwoCupsOfSurrogateCountAsOneCupOfCoffee()
     {
         var farm = new Farm(width: 30, height: 20);
-        var school = farm.PlaceDone("bygdegarden", 10, 5);
+        var school = farm.PlaceDone("lillstugan", 10, 5);
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("bagare"));
         farm.Put(school, "surrogatkaffe", 1);
         farm.Put(school, "verktyg");
@@ -72,7 +72,7 @@ public class SchoolTests
     public void CarriersAndLaborersNeedNoTool()
     {
         var farm = new Farm(width: 30, height: 20);
-        var school = farm.PlaceDone("bygdegarden", 10, 5);
+        var school = farm.PlaceDone("lillstugan", 10, 5);
         farm.PlaceDone("boden", 14, 5);
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("barare"));
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("hantlangare"));
@@ -87,7 +87,7 @@ public class SchoolTests
     public void TheQueueHoldsSixAndTheLastCanBeCancelled()
     {
         var farm = new Farm(width: 30, height: 20);
-        var school = farm.PlaceDone("bygdegarden", 10, 5);
+        var school = farm.PlaceDone("lillstugan", 10, 5);
         for (int i = 0; i < 8; i++) farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("barare"));
         Assert.Equal(6, school.TrainingQueue.Count);
         farm.Command(CommandType.CancelTraining, school.Id);
@@ -100,7 +100,7 @@ public class SchoolTests
     public void TheSchoolAsksOnlyForWhatTheQueueNeeds()
     {
         var farm = new Farm(width: 30, height: 20);
-        var school = farm.PlaceDone("bygdegarden", 10, 5);
+        var school = farm.PlaceDone("lillstugan", 10, 5);
         Assert.Equal(0, school.InputSpace(farm.G("kaffe"))); // tom kö: begär inget
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("bagare"));
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("mjolnare"));

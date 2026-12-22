@@ -6,7 +6,7 @@ public enum Terrain : byte
     Clearing,          // glänta (gräs): allt kan byggas här
     Stony,             // stenig mark: sten, blir glänta när den är röjd
     Forest,            // granskog: timmer
-    Meadow,            // äng: hö och honung
+    Meadow,            // äng: hö
     Bog,               // myr: bara gående
     Water,             // sjö och bäck
     ScrapHeap,         // skrothög

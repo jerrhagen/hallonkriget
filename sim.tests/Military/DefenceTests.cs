@@ -75,6 +75,21 @@ public class DefenceTests
     }
 
     [Fact]
+    public void StorgardenMayKeepThreeDogs()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var def = farm.Data.Building("hundkojan");
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.True(farm.State.CanPlace(1, def, new TilePoint(20 + 3 * i, 20)), $"koja {i + 1}");
+            farm.Command(CommandType.PlaceBuilding, def.Index, 20 + 3 * i, 20, player: 1);
+        }
+        Assert.False(farm.State.CanPlace(1, def, new TilePoint(30, 20)));
+        // Torpets egen räknas för sig.
+        Assert.True(farm.State.CanPlace(0, def, new TilePoint(14, 12)));
+    }
+
+    [Fact]
     public void ARatTrapCatchesTheFirstEnemy()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
@@ -93,14 +108,14 @@ public class DefenceTests
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var mill = farm.PlaceDone("kvarnen", 14, 5);
-        farm.Put(mill, "vete", 3);
+        farm.Put(mill, "sad", 3);
         farm.RunUntil(() => mill.HasWorker || farm.State.TickCount > 50, 100, "");
         var men = Enumerable.Range(0, 3).Select(i => Soldier(farm, 1, "hogaffelgardet", 30 + i, 20)).ToList();
         farm.Run(2);
         farm.Command(CommandType.AttackBuilding, men[0].Group, mill.Id, player: 1);
         farm.RunUntil(() => mill.IsTaken, 1500, "kvarnen är tagen");
         Assert.Equal(1, mill.TakenBy);
-        Assert.Equal(0, mill.InputCount(farm.G("vete")));
+        Assert.Equal(0, mill.InputCount(farm.G("sad")));
         Assert.Equal(1, farm.State.Players[1].BuildingsTaken);
 
         // När fienden har gått och en egen soldat kommer blir den ägarens igen.

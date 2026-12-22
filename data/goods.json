@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Alla 54 varor i ordningen i docs/produktionskedjor.md. Ordningen ger varornas nummer i simuleringen: lägg nya varor sist.",
+  "_kommentar": "Alla 41 varor i ordningen i docs/produktionskedjor.md. Ordningen ger varornas nummer i simuleringen: lägg nya varor sist.",
   "goods": [
     {
       "id": "timmer",
@@ -12,10 +12,6 @@
     {
       "id": "ved",
       "name": "Ved"
-    },
-    {
-      "id": "trakol",
-      "name": "Träkol"
     },
     {
       "id": "sten",
@@ -34,12 +30,8 @@
       "name": "Järn"
     },
     {
-      "id": "vete",
-      "name": "Vete"
-    },
-    {
-      "id": "rag",
-      "name": "Råg"
+      "id": "sad",
+      "name": "Säd"
     },
     {
       "id": "potatis",
@@ -56,14 +48,6 @@
     {
       "id": "kart",
       "name": "Kårt"
-    },
-    {
-      "id": "honung",
-      "name": "Honung"
-    },
-    {
-      "id": "socker",
-      "name": "Socker"
     },
     {
       "id": "agg",
@@ -98,10 +82,6 @@
       "name": "Skinn"
     },
     {
-      "id": "kott",
-      "name": "Kött"
-    },
-    {
       "id": "abborre",
       "name": "Abborre"
     },
@@ -110,24 +90,12 @@
       "name": "Mjöl"
     },
     {
-      "id": "ragmjol",
-      "name": "Rågmjöl"
-    },
-    {
       "id": "knackebrod",
       "name": "Knäckebröd"
     },
     {
       "id": "pannkakor",
       "name": "Pannkakor"
-    },
-    {
-      "id": "hardkokta_agg",
-      "name": "Hårdkokta ägg"
-    },
-    {
-      "id": "smor",
-      "name": "Smör"
     },
     {
       "id": "korv",
@@ -166,16 +134,8 @@
       "name": "Trälans"
     },
     {
-      "id": "bricka",
-      "name": "Bricka"
-    },
-    {
       "id": "slangbella",
       "name": "Slangbella"
-    },
-    {
-      "id": "hjul",
-      "name": "Hjul"
     },
     {
       "id": "kastrullock",
@@ -186,36 +146,24 @@
       "name": "Syfingerborgar"
     },
     {
-      "id": "garn",
-      "name": "Garn"
-    },
-    {
       "id": "stickad_mossa",
       "name": "Stickad mössa"
-    },
-    {
-      "id": "lovikkavantar",
-      "name": "Lovikkavantar"
     },
     {
       "id": "lader",
       "name": "Läder"
     },
     {
-      "id": "sadel",
-      "name": "Sadel"
-    },
-    {
-      "id": "salt",
-      "name": "Salt"
-    },
-    {
-      "id": "saltpatroner",
-      "name": "Saltpatroner"
-    },
-    {
       "id": "bensin",
       "name": "Bensin"
+    },
+    {
+      "id": "vedkatapult",
+      "name": "Vedkatapult"
+    },
+    {
+      "id": "traktor",
+      "name": "Traktor"
     }
   ]
 }

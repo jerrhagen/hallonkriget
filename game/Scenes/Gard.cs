@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// en byggordning åt spelaren, --spola=minuter spolar fram, --skarmbild=fil.png tar en bild och
 /// avslutar, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --utan-papper, --provspara, --filma=bilder
 /// (en bild var tredje bildruta till skarmbild_000.png och framåt), --hastighet=2.
-/// För skärmbilder: --valj=bygdegarden (eller byggnadsnummer) öppnar en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y visar en byggnad som ska placeras.
+/// För skärmbilder: --valj=lillstugan (eller byggnadsnummer) öppnar en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y visar en byggnad som ska placeras.
 /// </summary>
 public partial class Gard : Node2D
 {

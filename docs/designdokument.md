@@ -25,7 +25,7 @@ Ingen av gubbarna hade tänkt sig krig. Men när Sixten väl förklarat det, och
 
 ## De två lägren
 
-Lägren delar cirka 90 procent av ekonomin. Skillnaden ligger i bärarna, tre egna byggnader, tre egna enheter och en egen stil. Torpet är självförsörjande och uppfinningsrikt med långa kedjor. Storgården är moderniserad, med kortare kedjor men beroende av lanthandeln.
+Lägren delar cirka 90 procent av ekonomin. Skillnaden ligger i bärarna, två egna byggnader, tre egna enheter och en egen stil. Torpet är självförsörjande och uppfinningsrikt med långa kedjor. Storgården är moderniserad, med kortare kedjor men beroende av lanthandeln.
 
 |  | Torpet | Storgården |
 | --- | --- | --- |
@@ -33,12 +33,12 @@ Lägren delar cirka 90 procent av ekonomin. Skillnaden ligger i bärarna, tre eg
 | Ledare (hjälte) | Algot med salthagelbössan. Långsam, träffar sällan, men den som träffas springer hem direkt | Holger med salthagelbössan. Samma vapen, men Holger bär också en visselpipa som samlar hundar |
 | Sidekick | Sixten: spejare. Snabb, ser långt, kan inte slåss, ger råd i panelen | Major: spejare och väktare. Ser långt, kan bita, skrämmer höns |
 | Bärare | Pysslingar. Små, snabba (1,2 rutor per sekund) och bär en vara i taget. Syns bara i ögonvrån, som en skugga under golvet | Drängar. Långsamma (0,8 rutor per sekund) men bär två varor i taget. Stannar och röker ibland |
-| Egna byggnader | Uppfinnarverkstan (hjul, vedkatapult), Bikupor (honung), Rosteriet (surrogatkaffe) | Maskinhallen (traktor), Mjölkpallen (säljer mjölk till mejeribilen för kaffe), Hundgården (fler hundar) |
+| Egna byggnader | Uppfinnarverkstan (vedkatapult), Rosteriet (surrogatkaffe) | Maskinhallen (traktor), Mjölkpallen (säljer mjölk till mejeribilen för kaffe) |
 | Egna enheter | Höns-chocktruppen, Vedkatapulten, Sixten | Fläskkavalleriet, Traktorn, Major och hundkopplet |
 | Styrka | Billiga svärmar, uppfinningar, kan klara sig utan lanthandeln | Tunga enheter, starkt försvar, mycket mjölk och fläsk |
 | Svaghet | Lågt förråd, allt tar ett led extra | Beroende av bensin och riktigt kaffe. Drängarna skapar lätt köer |
 
-**Torpets stil.** Spelaren måste bygga allt själv och kedjorna är långa. Belöningen är att Torpet aldrig kan svältas ut: surrogatkaffe och honung ersätter det som annars köps. Torpet vinner genom att grannen tröttnar först.
+**Torpets stil.** Spelaren måste bygga allt själv och kedjorna är långa. Belöningen är att Torpet aldrig kan svältas ut: surrogatkaffet ersätter det som annars köps. Torpet vinner genom att grannen tröttnar först.
 
 **Storgårdens stil.** Spelaren kommer snabbt igång med mer folk och förråd, och fläskkavalleriet är spelets starkaste enhet. Men Storgården köper kaffe och bensin i lanthandeln, och lanthandeln är stängd på söndagar. En spelare som glömmer att handla på lördagen får en armé som står still på söndagen.
 
@@ -53,7 +53,7 @@ Kartan är ett fyrkantigt rutnät, som i KaM. En vanlig skirmishkarta är 96×96
 | Glänta (gräs) | Inget, men allt kan byggas här | Ja | Ja |
 | Stenig mark | Sten, när stenröjaren röjt den blir den glänta | Nej förrän röjd | Långsamt |
 | Granskog | Timmer. Skogshuggaren planterar nytt, så skog är förnybar men långsam | Nej | Långsamt |
-| Äng (blommor) | Hö vid slåtter, honung om bikupor står intill | Nej | Ja |
+| Äng (blommor) | Hö vid slåtter | Nej | Ja |
 | Myr | Inget. Hindrar fläskkavalleri och traktor helt | Nej | Bara gående, långsamt |
 | Sjö och bäck | Vatten vid stranden, fisk (abborre, en låg matnivå) | Nej | Nej |
 | Skrothög | Skrot, spelets enda ändliga råvara. 3–6 per karta | Nej | Ja |
@@ -75,7 +75,7 @@ Loopen är KaM:s, i fem steg som upprepas i större och större skala:
 
 1. **Lägg stigar.** Spelaren drar stigar mellan byggnaderna. Hantlangare trampar upp dem, en ruta i taget. Bärare går dubbelt så fort på stig.
 2. **Bygg.** Spelaren placerar en byggnad. Hantlangare röjer platsen, bärare hämtar brädor och sten, hantlangarna bygger. En liten byggnad tar ungefär en minut när materialet finns.
-3. **Bemanna.** Byggnaden behöver en arbetare av rätt yrke. Bygdegården utbildar en arbetare mot en kopp kaffe och ett verktyg.
+3. **Bemanna.** Byggnaden behöver en arbetare av rätt yrke. Lillstugan utbildar en arbetare mot en kopp kaffe och ett verktyg.
 4. **Producera och bär.** Byggnaden begär råvaror, bärare levererar dem, arbetaren producerar, bärare hämtar det färdiga och bär det dit det efterfrågas eller till boden.
 5. **Mata.** Alla äter på kafferepet. Finns det ingen mat stannar allt.
 
@@ -86,9 +86,9 @@ När ekonomin snurrar börjar mobiliseringen: logen bemannas, utrustning bestäl
 | Minut | Vad som händer |
 | --- | --- |
 | 0–5 | Stigar, vedbod, skogshuggarkoja, sågbod, stenröjare. Första åkern |
-| 5–12 | Brunn, bagarstuga, kafferep, bygdegård. Första kaffeköpet i lanthandeln |
+| 5–12 | Brunn, bagarstuga, kafferep, Lillstugan. Första kaffeköpet i lanthandeln |
 | 12–20 | Hönshus, ladugård, kvarn, kök. Första pannkakorna. Skrotbod och smedja |
-| 20–30 | Snickarbod, spinnstuga, stickstuga, garveri. Logen. Första räfsbrigaden |
+| 20–30 | Snickarbod, stickstuga, garveri. Logen. Första räfsbrigaden |
 | 30–45 | Full mobilisering: högaffelgarde, kavalleri eller höns, katapult. Första stöten vid hallonsnåret |
 | 45–60 | Belägring och avgörande. Kaffe vid gränsen |
 
@@ -116,7 +116,7 @@ Bärarna är spelets hjärta, precis som i KaM. Inget flyttas utan att någon b�
 
 ## Mat och humör
 
-Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter både hunger och hälsa. Humöret sjunker 1 enhet var 6:e sekund (100 till 0 på 10 minuter), snabbare i strid och i kyla. När det når 30 går personen till närmaste kafferep och äter. Når det 0 ger personen upp: släpper allt den bär, går hem till stugan och lägger sig i tre minuter, och kommer sedan tillbaka som en ny, oerfaren person utan utrustning.
+Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter både hunger och hälsa. Humöret sjunker 1 enhet var 6:e sekund (100 till 0 på 10 minuter), snabbare i strid. När det når 30 går personen till närmaste kafferep och äter. Når det 0 ger personen upp: släpper allt den bär, går hem till stugan och lägger sig i tre minuter, och kommer sedan tillbaka som en ny, oerfaren person utan utrustning.
 
 **Kafferepet** är spelets värdshus. Det lagrar mat och dryck. Den som kommer dit äter det bästa som finns, och återställer humör enligt tabellen. Flera saker på bordet läggs ihop.
 
@@ -132,8 +132,6 @@ Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter b
 
 **Kafferasten.** Två gånger per speltimme, klockan tio och klockan tre på spelets klocka (var 10:e minut i verklig tid), tar alla soldater rast där de står. En kaffedräng måste komma med kaffe, annars sjunker humöret med 20 på en gång och gruppen står still i en minut. Ett anfall som planeras utan kaffe är ett anfall som stannar mitt på åkern.
 
-**Kyla.** Från uppdrag 6 och i vissa skirmishkartor kommer kalla nätter. Personer utan mössa tappar dubbelt humör på natten. Lovikkavantar skyddar helt.
-
 **Soldater äter mer.** Soldater tappar humör 50 procent fortare än arbetare, och dubbelt i strid. En armé på 40 man kräver en matproduktion som motsvarar en halv gård. Det är KaM:s balans, och det som gör ekonomin viktig ända till slutet.
 
 **Vad som händer när det går fel** är synligt och roligt: arbetare som sätter sig på en sten och suckar, soldater som lägger högaffeln på marken och går hem med hängande huvud, hönor som somnar på stående fot.
@@ -142,7 +140,7 @@ Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter b
 
 Folk kommer till gården för att det bjuds på kaffe. Det är hela förklaringen, och spelet ger ingen annan.
 
-**Bygdegården** är spelets skola, som i KaM. Spelaren väljer ett yrke i panelen. Bygdegården förbrukar en kopp kaffe (eller två koppar surrogat) och, för de flesta yrken, ett verktyg, och efter 30 sekunder kommer en ny person ut genom dörren och går till sin byggnad. Bärare, hantlangare och rekryter behöver inget verktyg.
+**Lillstugan** är spelets skola, som i KaM: en liten stuga på gården. Spelaren väljer ett yrke i panelen. Lillstugan förbrukar en kopp kaffe (eller två koppar surrogat) och, för de flesta yrken, ett verktyg, och efter 30 sekunder kommer en ny person ut genom dörren och går till sin byggnad. Bärare, hantlangare och rekryter behöver inget verktyg.
 
 Varje byggnad har sitt eget yrke, så listan över yrken är listan över byggnader. Det förenklar både spelet och koden. Undantagen är de som inte hör till en byggnad:
 
@@ -170,17 +168,15 @@ Kaffe är spelets guld. Det krävs för att utbilda folk, för soldaternas kaffe
 
 | Till salu | Pris |
 | --- | --- |
-| Kaffe (1 kopp) | 3 ägg, eller 1 smör, eller 2 ved, eller 1 korv |
-| Salt (till saltpatroner) | 2 ägg |
-| Socker (till sylt, bara Storgården) | 2 ägg |
-| Bensin (1 dunk, bara Storgården) | 2 smör, eller 4 ägg |
+| Kaffe (1 kopp) | 3 ägg, eller 2 ved, eller 1 korv, eller 2 mjölk |
+| Bensin (1 dunk, bara Storgården) | 4 ägg, eller 2 korv |
 | Verktyg | 3 ved (dyrt, men räddar en start utan smedja) |
 
 **Söndagsstängt.** Spelets klocka går en vecka per speltimme. På söndagen (var sjunde speldag, cirka 8 minuter lång) är lanthandeln stängd. Spelaren måste bunkra. En kyrkklocka ringer när det är söndag.
 
-**Surrogat.** Torpets rosteri gör surrogatkaffe av rostad råg. Två koppar surrogat motsvarar en kopp kaffe i bygdegården, och soldater som får surrogat på rasten muttrar men står kvar. Storgården föraktar surrogat och kan inte bygga rosteri. I stället har Storgården mjölkpallen: mejeribilen kommer varje morgon och byter mjölk mot kaffe direkt, utan bärare, så länge det inte är söndag.
+**Surrogat.** Torpets rosteri gör surrogatkaffe av rostad säd. Två koppar surrogat motsvarar en kopp kaffe i Lillstugan, och soldater som får surrogat på rasten muttrar men står kvar. Storgården föraktar surrogat och kan inte bygga rosteri. I stället har Storgården mjölkpallen: mejeribilen kommer varje morgon och byter mjölk mot kaffe direkt, utan bärare, så länge det inte är söndag.
 
-**Varför det här är viktigt för balansen.** Kaffe är den enda resurs som båda sidor behöver och ingen kan göra själv till fullo. Det ger en naturlig gräns för hur fort en spelare kan expandera (det tar tid att producera ägg och smör till kaffe), och det ger kampanjen ett tema: i uppdrag 9 stänger lanthandeln helt.
+**Varför det här är viktigt för balansen.** Kaffe är den enda resurs som båda sidor behöver och ingen kan göra själv till fullo. Det ger en naturlig gräns för hur fort en spelare kan expandera (det tar tid att producera ägg och mjölk till kaffe), och det ger kampanjen ett tema: i uppdrag 9 stänger lanthandeln helt.
 
 ## Enheter
 
@@ -196,12 +192,12 @@ Tolv stridsenheter, varav sju gemensamma, två per läger och en hjälte per sid
 | Gåsskvadronen | Båda | 2, plus skräms | 0 | 40 | 1,5 | Väsande svärm. Fiender inom 2 rutor tappar 5 humör extra per sekund |
 | Kaffedrängen | Båda | 0 | 0 | 60 | 1,0 | Bär en bricka med 4 koppar och 4 portioner mat till fältet |
 | Vedtraven (fast) | Båda | 5 på avstånd | 6 | 100 | 0 | Försvarstorn med en gubbe som kastar vedträn 5 rutor. Kräver ved |
-| Hundkojan (fast) | Båda | 6 | 3 | 80 | 0 | Hund i kedja. Anfaller allt inom 2 rutor. Skrämmer höns och pysslingar |
-| Höns-chocktruppen | Torpet | 2 på avstånd | 1 | 30 | 1,3 | Grupp om 10 hönor med syfingerborgar. Kastar hårdkokta ägg 3 rutor. Svärmar runt flankerna |
+| Hundkojan (fast) | Båda | 6 | 3 | 80 | 0 | Hund i kedja, en på Torpet och högst tre på Storgården. Anfaller allt inom 2 rutor. Skrämmer höns och pysslingar |
+| Höns-chocktruppen | Torpet | 2 på avstånd | 1 | 30 | 1,3 | Grupp om 10 hönor med syfingerborgar. Kastar ägg 3 rutor. Svärmar runt flankerna |
 | Vedkatapulten | Torpet | 20 på avstånd | 2 | 100 | 0,4 | Belägring. Skjuter vedträn 8 rutor, slår sönder gärdsgård och vedtravar. Besättning 2 |
 | Fläskkavalleriet | Storgården | 8 | 3 | 100 | 1,4 | Dräng på sugga med trälans. Trampar ner gärdsgård. Stannar för potatis |
 | Traktorn | Storgården | 15 | 8 | 150 | 0,6 | Belägring. Rammar allt. Förbrukar en dunk bensin per 3 minuter. Bullret skrämmer höns |
-| Gubben (hjälte) | En per sida | 15 på avstånd | 2 | 120 | 0,7 | Salthagelbössan. Träffar en av tre gånger, men den som träffas springer hem direkt. Sex patroner, sedan hem och ladda |
+| Gubben (hjälte) | En per sida | 15 på avstånd | 2 | 120 | 0,7 | Salthagelbössan. Träffar en av tre gånger, men den som träffas springer hem direkt. Sex skott, sedan hem till stugan och ladda om |
 
 **Spejare.** Sixten och Major är inte stridsenheter utan spejare. De är snabba (1,8), ser 12 rutor i stället för 6 och kan gå in på grannens tomt utan att någon reagerar. Major kan dessutom bita (anfall 5) och skrämmer pysslingar så att de tappar varor. Sixten kan inte slåss, men kan stjäla en vara från grannens utlager en gång per minut.
 
@@ -215,7 +211,7 @@ Striden är KaM:s: långsam, formationsbunden och avgjord innan den börjar. Mik
 
 **Sammanstötning.** När två grupper möts låser sig de främsta raderna mot varandra. Varje enhet slår var 2:a sekund mot den närmaste fienden. Skada = anfall minus försvar, minst 1, dras från humöret. En grupp kan inte dras tillbaka när den låst sig, bara de bakre raderna lyder order. Flanker och rygg ger dubbel skada. Allt detta är KaM.
 
-**Avståndsenheter** skjuter över egna led men träffar slumpmässigt inom en ruta från målet, så en tät fiendeformation är ett bra mål och ett spritt hönsgäng ett dåligt. Kårt, hårdkokta ägg och ved tar slut: varje enhet bär 10 skott och måste fyllas på av en kaffedräng eller gå hem.
+**Avståndsenheter** skjuter över egna led men träffar slumpmässigt inom en ruta från målet, så en tät fiendeformation är ett bra mål och ett spritt hönsgäng ett dåligt. Kårt, ägg och ved tar slut: varje enhet bär 10 skott och måste fyllas på av en kaffedräng eller gå hem.
 
 **Skräms.** Vissa saker sänker humör utan att slå: gäss som väser, traktorns buller, en hund som skallar. Höns och pysslingar är extra känsliga. Det ger sten-sax-påse: höns slår slangbellepojkar, hundar slår höns, högafflar slår hundar.
 
@@ -241,12 +237,12 @@ Tio uppdrag som Torpet, från midsommar till skördefest. Varje uppdrag inför e
 | Nr | Namn | Mål | Nytt |
 | --- | --- | --- | --- |
 | 1 | Midsommar | 12 ägg och 6 knäckebröd till midsommarbordet | Stigar, vedbod, skogshuggare, hönshus, bagarstuga, kafferepet |
-| 2 | Prästen kommer | 20 pannkakor och 4 koppar kaffe i förrådet innan prästen kommer på besök (25 minuter) | Lanthandeln, ladugård, kvarn, kök, bygdegården |
+| 2 | Prästen kommer | 20 pannkakor och 4 koppar kaffe i förrådet innan prästen kommer på besök (25 minuter) | Lanthandeln, ladugård, kvarn, kök, Lillstugan |
 | 3 | Stenbacken | Röj stenbacken och bygg en bod | Stenröjning, bodar, prioriteter |
-| 4 | Skrothögen | Tillverka 6 verktyg | Skrotbod, kolmila, smedja, snickarbod |
+| 4 | Skrothögen | Tillverka 6 verktyg | Skrotbod, smedja, snickarbod |
 | 5 | Gässen | Holgers gäss anfaller hönshuset. Håll stånd i 15 minuter | Logen, räfsbrigaden, staket, första striden |
-| 6 | Kalla nätter | Alla på gården har mössa innan första frosten (20 minuter) | Får, spinnstuga, stickstuga, kyla |
-| 7 | Hallonsnåret | Ha 10 burkar sylt, och håll snåret | Bärplockare, bikupor, syltkoket, gärdsgård som flyttas, högaffelgardet |
+| 6 | Kalla nätter | Alla på gården har mössa innan första frosten (20 minuter) | Får, stickstuga |
+| 7 | Hallonsnåret | Ha 10 burkar sylt, och håll snåret | Bärplockare, sylt i köket, gärdsgård som flyttas, högaffelgardet |
 | 8 | Fläskkavalleriet kommer | Överlev tre anfallsvågor av kavalleri | Vedtraven, hundkojan, råttfällor, slangbellepojkarna, kaffedrängen |
 | 9 | Kaffebrist | Lanthandeln är stängd hela uppdraget. Ta Holgers mjölkpall | Rosteriet, surrogat, höns-chocktruppen, första anfallet på grannens tomt |
 | 10 | Total mobilisering | Ta Storgårdens bod | Vedkatapulten, Algot i fält, full karta, fullt försvar hos fienden |
@@ -274,7 +270,7 @@ Datorspelaren är en byggordning plus tre reflexer. Det räcker långt, eftersom
 
 Gränssnittet är KaM:s layout med Pettsons material: en panel nere till vänster som ser ut som en sliten trälåda, knappar som är emaljskyltar och burklock, och text i en handtextad stil.
 
-**Panelen** har fyra flikar, som i KaM: Bygg (byggnader och stigar), Förråd (varulager med spärrar), Folk (bygdegårdens kö, befolkning, humör i snitt) och Armé (grupper, formationer, order). Klick på en byggnad visar dess in- och utlager, arbetare och prioritet.
+**Panelen** har fyra flikar, som i KaM: Bygg (byggnader och stigar), Förråd (varulager med spärrar), Folk (Lillstugans kö, befolkning, humör i snitt) och Armé (grupper, formationer, order). Klick på en byggnad visar dess in- och utlager, arbetare och prioritet.
 
 **Minikartan** är ritad som en skifteskarta från 1889 med bläck och lavérad färg. Egna byggnader är knappnålar, fiendens är små kryss med blyerts.
 
@@ -290,7 +286,7 @@ Gränssnittet är KaM:s layout med Pettsons material: en panel nere till vänste
 
 ## Ljud och musik
 
-Ljudet är sommar på landet med ett krig i bakgrunden. Grundlagret är fågelsång, syrsor, en avlägsen kyrkklocka och vinden i granarna. Ovanpå det ligger gårdens ljud: yxhugg, kvarnen, höns, en spinnrock, kaffepannan som puttrar. I strid tillkommer väsande gäss, dova dunsar av vedträn, en traktor på tomgång och ett salthagelskott som låter som en smäll i en plåthink.
+Ljudet är sommar på landet med ett krig i bakgrunden. Grundlagret är fågelsång, syrsor, en avlägsen kyrkklocka och vinden i granarna. Ovanpå det ligger gårdens ljud: yxhugg, kvarnen, höns, stickor, kaffepannan som puttrar. I strid tillkommer väsande gäss, dova dunsar av vedträn, en traktor på tomgång och ett salthagelskott som låter som en smäll i en plåthink.
 
 **Musik.** Dragspel, fiol och en nyckelharpa, i tre lägen: gårdsläge (lugnt, en gånglåt), mobilisering (samma låt i marschtakt med en trumma) och strid (samma låt som ett högtidligt krigstema med blecksektion, fortfarande på dragspel). Att det är samma melodi hela tiden är poängen.
 
@@ -302,19 +298,19 @@ Stilen är bläck och akvarell: skeva konturer, flammig färg, papperstextur och
 
 **Palett.** Falurött, vitt knutvirke, mossgrönt, halmgult, björkvitt, patinerat grått trä, Smålandsgranit. Torpets saker är röda och lappade, Storgårdens vita och nya. Det är lägerfärgen utan att vara en färgkod.
 
-**Skala.** Rutan är 64 px på skärmen vid normal zoom, ritad i 128 px. Gubbar är 48–64 px höga. Byggnader är 1×1 (vedbod, brunn, bikupa), 2×2 (de flesta) eller 3×3 (stugan, ladugården, logen, mangårdsbyggnaden).
+**Skala.** Rutan är 64 px på skärmen vid normal zoom, ritad i 128 px. Gubbar är 48–64 px höga. Byggnader är 1×1 (vedbod, brunn, fiskebod), 2×2 (de flesta) eller 3×3 (stugan, ladugården, logen, mangårdsbyggnaden).
 
 **Vad som ska ritas, räknat:**
 
 | Kategori | Antal | Kommentar |
 | --- | --- | --- |
-| Byggnader | 45, plus 3 byggfaser var | Stolpar, stomme, färdig. Varje byggnad har en arbetande och en vilande animation |
+| Byggnader | 36, plus 3 byggfaser var | Stolpar, stomme, färdig. Varje byggnad har en arbetande och en vilande animation |
 | Markrutor | 10 terrängtyper × 4 varianter | Plus övergångar mellan dem, som ritas automatiskt av motorn |
 | Stigar | 16 varianter | Alla kombinationer av fyra riktningar |
 | Personer | 2 bärartyper, 2 gubbar, 1 katt, 1 hund, 1 generisk arbetare med 12 yrkesattribut | Klippdockor: huvud, kropp, två armar, två ben, ett föremål i handen. 4 riktningar, spegling ger 6 |
 | Djur | Höna, gås, gris, sugga med ryttare, ko, får | Klippdockor med färre delar |
-| Enheter | 12, varav de flesta är en person plus utrustning | Utrustningen är egna lager som läggs på klippdockan: mössa, vantar, högaffel, kastrullock |
-| Varor | 54 ikoner, plus en variant som bärs | Ikonen i panelen och samma ikon på bärarens rygg |
+| Enheter | 12, varav de flesta är en person plus utrustning | Utrustningen är egna lager som läggs på klippdockan: mössa, högaffel, kastrullock |
+| Varor | 41 ikoner, plus en variant som bärs | Ikonen i panelen och samma ikon på bärarens rygg |
 | Gränssnitt | Panel, knappar, kartbord, minikarta, pratbubbla, dagbokssida | Ritade som fysiska föremål på ett bord |
 | Småsaker | 40 dekorationer | Burkar, spik, svampar, stenar, verktyg, en cykel utan framhjul. Strös ut slumpmässigt men deterministiskt |
 

@@ -82,6 +82,9 @@ public sealed class Person
     /// <summary>Skott kvar för avståndsvapen.</summary>
     public int Shots { get; internal set; }
 
+    /// <summary>Hur länge gubben har laddat om vid stugans dörr.</summary>
+    public int ReloadTicks { get; internal set; }
+
     /// <summary>Tick kvar till nästa slag eller skott.</summary>
     public int StrikeTimer { get; internal set; }
 
@@ -196,6 +199,7 @@ public sealed class Person
         h.Add(Unit);
         h.Add(Group);
         h.Add(Shots);
+        h.Add(ReloadTicks);
         h.Add(StrikeTimer);
         h.Add(CombatTicks);
         h.Add(Clashes);

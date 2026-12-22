@@ -36,7 +36,7 @@ var replay = new Hallonkriget.Sim.Replay.Replay(seed, map, setup.Players, data.F
 var player = new BuildOrderPlayer(order, 0);
 
 int bread = data.GoodIndex("knackebrod");
-string[] watch = { "timmer", "brador", "ved", "sten", "vatten", "rag", "ragmjol", "knackebrod", "kaffe", "verktyg" };
+string[] watch = { "timmer", "brador", "ved", "sten", "vatten", "sad", "mjol", "knackebrod", "kaffe", "verktyg" };
 Console.WriteLine($"Byggordning {order.Id} på {map.Id}, {minutes} minuter, frö {seed}");
 Console.WriteLine("Produktion under minuten, och läget när minuten är slut.");
 Console.WriteLine($"{"min",3} {string.Join(" ", watch.Select(w => Short(w)))}  folk sov hum gav bord klart väntar");

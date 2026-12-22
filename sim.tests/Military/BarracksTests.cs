@@ -24,7 +24,9 @@ public class BarracksTests
         Assert.True(barn.Barracks);
         Assert.Contains(data.GoodIndex("rafsa"), barn.Accepts);
         Assert.Contains(data.GoodIndex("hona"), barn.Accepts);
-        Assert.DoesNotContain(data.GoodIndex("saltpatroner"), barn.Accepts);
+        Assert.Contains(data.GoodIndex("vedkatapult"), barn.Accepts);
+        Assert.Contains(data.GoodIndex("agg"), barn.Accepts);
+        Assert.DoesNotContain(data.GoodIndex("brador"), barn.Accepts);
         Assert.Equal(data.Unit("vedtraven").Index, data.Building("vedtraven").FixedUnit);
     }
 
@@ -47,7 +49,7 @@ public class BarracksTests
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var barn = farm.PlaceDone("logen", 14, 5);
-        var school = farm.PlaceDone("bygdegarden", 10, 5);
+        var school = farm.PlaceDone("lillstugan", 10, 5);
         farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("rekryt"));
         farm.Put(school, "kaffe");
         farm.RunUntil(() => farm.State.RecruitsIn(barn).Count == 1, 2000, "rekryten i logen");
@@ -59,7 +61,6 @@ public class BarracksTests
         Assert.Equal(PersonRole.Recruit, recruit.Role);
 
         farm.Put(barn, "rafsa");
-        farm.Put(barn, "stickad_mossa");
         farm.Command(CommandType.Equip, barn.Id, U(farm, "rafsbrigaden"), 1);
         Assert.Equal(PersonRole.Soldier, recruit.Role);
         Assert.Equal(60, recruit.Mood);
@@ -70,17 +71,94 @@ public class BarracksTests
         Assert.Equal(1, farm.State.Players[0].Equipped[U(farm, "rafsbrigaden")]);
     }
 
+    [Theory]
+    [InlineData("rafsbrigaden", 1, "rafsa:1")]
+    [InlineData("hogaffelgardet", 1, "hogaffel:1 kastrullock:1 stickad_mossa:1")]
+    [InlineData("slangbellepojkarna", 1, "slangbella:1")]
+    [InlineData("gasskvadronen", 0, "gas:1")]
+    [InlineData("kaffedrangen", 1, "")]
+    [InlineData("honschocktruppen", 0, "hona:1 syfingerborgar:1")]
+    [InlineData("vedkatapulten", 2, "vedkatapult:1")]
+    [InlineData("flaskkavalleriet", 1, "sugga:1 tralans:1 lader:1 stickad_mossa:1")]
+    [InlineData("traktorn", 1, "traktor:1 bensin:1")]
+    public void GearFollowsTheSmallerTree(string unit, int recruits, string gear)
+    {
+        // beslut.md 2026-12-22, Enheternas utrustning. Utrustningen är per figur.
+        var u = TestData.Game.Unit(unit);
+        Assert.Equal(recruits, u.Recruits);
+        Assert.Equal(gear, string.Join(" ", u.Gear.Select(a => $"{TestData.Game.Goods[a.Good].Id}:{a.Count}")));
+    }
+
+    private static Person Recruit(Farm farm, Hallonkriget.Sim.Buildings.Building barn)
+    {
+        int before = farm.State.RecruitsIn(barn).Count;
+        var p = farm.State.SpawnPerson(barn.Owner, PersonRole.Recruit, barn.Entrance);
+        farm.RunUntil(() => farm.State.RecruitsIn(barn).Count > before, 200, "rekryten i logen");
+        return p;
+    }
+
+    [Fact]
+    public void TheCatapultComesFromTheWorkshopAndUnblocksItsFirewood()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var barn = farm.PlaceDone("logen", 14, 5);
+        Assert.True(barn.IsBlocked(farm.G("ved")), "logen tar ingen ved förrän det finns en katapult");
+        Recruit(farm, barn);
+        Recruit(farm, barn);
+        farm.Put(barn, "vedkatapult");
+        farm.Command(CommandType.Equip, barn.Id, U(farm, "vedkatapulten"), 1);
+        var catapult = Assert.Single(farm.State.People, p => p.Unit == U(farm, "vedkatapulten"));
+        Assert.Equal(0, catapult.Shots);
+        Assert.False(barn.IsBlocked(farm.G("ved")));
+        // Den går tillbaka till logen och laddar när veden har kommit.
+        farm.Put(barn, "ved", 10);
+        farm.RunUntil(() => catapult.Shots == 10, 1500, "katapulten är laddad");
+        Assert.Equal(1, farm.State.Players[0].Equipped[U(farm, "vedkatapulten")]);
+    }
+
+    [Fact]
+    public void EachSideOnlyAsksForItsOwnGear()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var ours = farm.PlaceDone("logen", 14, 5);
+        farm.Command(CommandType.PlaceBuilding, ours.Def.Index, 25, 15, player: 1);
+        var theirs = farm.State.Buildings[^1];
+        theirs.CompleteAtOnce(System.Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        foreach (var good in new[] { "sugga", "tralans", "lader", "traktor", "bensin" })
+        {
+            Assert.Equal(0, ours.InputSpace(farm.G(good)));
+            Assert.True(theirs.InputSpace(farm.G(good)) > 0, good);
+        }
+        foreach (var good in new[] { "hona", "syfingerborgar", "agg", "vedkatapult" })
+        {
+            Assert.True(ours.InputSpace(farm.G(good)) > 0, good);
+            Assert.Equal(0, theirs.InputSpace(farm.G(good)));
+        }
+    }
+
+    [Fact]
+    public void TheOldManReloadsAtHomeWithoutCartridges()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var hero = farm.State.People.Single(p => p.Role == PersonRole.Soldier);
+        Assert.Null(farm.Data.Units[hero.Unit].Ammo);
+        farm.Run(20);
+        hero.Shots = 0;
+        int took = farm.RunUntil(() => hero.Shots == 6, 1000, "gubben har laddat om i stugan");
+        Assert.True(took >= 300, $"omladdningen tar en halv minut vid dörren, inte {took} tick");
+    }
+
     [Fact]
     public void TenHensMakeOneChickenShockTroop()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var barn = farm.PlaceDone("logen", 14, 5);
-        foreach (var good in new[] { "hona", "syfingerborgar", "stickad_mossa", "hardkokta_agg" }) farm.Put(barn, good, 10);
+        foreach (var good in new[] { "hona", "syfingerborgar", "agg" }) farm.Put(barn, good, 10);
         farm.Command(CommandType.Equip, barn.Id, U(farm, "honschocktruppen"), 1);
         farm.Run(5);
         var hens = farm.State.People.Where(p => p.Unit == U(farm, "honschocktruppen")).ToList();
         Assert.Equal(10, hens.Count);
-        Assert.All(hens, h => Assert.Equal(10, h.Shots)); // ett hårdkokt ägg räcker till tio kast
+        Assert.All(hens, h => Assert.Equal(10, h.Shots)); // ett ägg räcker till tio kast
         Assert.Single(hens.Select(h => h.Group).Distinct());
         // Hönsen är inte folk och behöver inga sovplatser.
         Assert.Equal(11, farm.State.Population(0));
@@ -91,7 +169,7 @@ public class BarracksTests
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var barn = farm.PlaceDone("logen", 14, 5);
-        foreach (var good in new[] { "hona", "syfingerborgar", "stickad_mossa", "hardkokta_agg" }) farm.Put(barn, good, 10);
+        foreach (var good in new[] { "hona", "syfingerborgar", "agg" }) farm.Put(barn, good, 10);
         // Spelare 1 är Storgården men logen är spelare 0:s, så kommandot gäller inte.
         farm.Command(CommandType.Equip, barn.Id, U(farm, "honschocktruppen"), 1, player: 1);
         Assert.DoesNotContain(farm.State.People, p => p.Unit == U(farm, "honschocktruppen"));

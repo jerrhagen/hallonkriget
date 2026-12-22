@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Byggnaderna i docs/produktionskedjor.md, alla 45 (stugan och mangårdsbyggnaden är en rad där). Tider i sekunder i normal hastighet. build_seconds saknas: 60/90/120 s för 1x1/2x2/3x3. beds saknas: 1 sovplats. start_people: de som finns från start (Arons beslut 2026-10-08). default_recipe: receptet som är valt från början, annars turas byggnaden om. field: odlingsrutor till höger om byggnaden. daily: ett recept per speldag, på morgonen, inte på söndagar. gathers i ett recept gäller bara det receptet. wall: gärdsgård och staket, en ruta i taget, med hållfastheten. barracks: logen, som tar emot utrustningen i units.json och gör soldater av rekryter. per_tile i gathers: så mycket ger en ruta innan den blir glänta. plant_every: skogshuggaren planterar en gran per så många fällda.",
+  "_kommentar": "Byggnaderna i docs/produktionskedjor.md, alla 36 (stugan och mangårdsbyggnaden är en rad där). Tider i sekunder i normal hastighet. build_seconds saknas: 60/90/120 s för 1x1/2x2/3x3. beds saknas: 1 sovplats. start_people: de som finns från start (Arons beslut 2026-10-08). default_recipe: receptet som är valt från början, annars turas byggnaden om. field: odlingsrutor till höger om byggnaden. daily: ett recept per speldag, på morgonen, inte på söndagar. gathers i ett recept gäller bara det receptet. wall: gärdsgård och staket, en ruta i taget, med hållfastheten. barracks: logen, som tar emot utrustningen i units.json och gör soldater av rekryter. per_tile i gathers: så mycket ger en ruta innan den blir glänta. plant_every: skogshuggaren planterar en gran per så många fällda. max_per_player: högst så många per spelare, för varje läger.",
   "buildings": [
     {
       "id": "stugan",
@@ -223,14 +223,7 @@
         {
           "in": {},
           "out": {
-            "vete": 1
-          },
-          "seconds": 25
-        },
-        {
-          "in": {},
-          "out": {
-            "rag": 1
+            "sad": 1
           },
           "seconds": 25
         },
@@ -245,7 +238,8 @@
       "field": [
         3,
         2
-      ]
+      ],
+      "default_recipe": 0
     },
     {
       "id": "kvarnen",
@@ -263,19 +257,10 @@
       "recipes": [
         {
           "in": {
-            "vete": 1
+            "sad": 1
           },
           "out": {
             "mjol": 1
-          },
-          "seconds": 12
-        },
-        {
-          "in": {
-            "rag": 1
-          },
-          "out": {
-            "ragmjol": 1
           },
           "seconds": 12
         }
@@ -297,7 +282,7 @@
       "recipes": [
         {
           "in": {
-            "ragmjol": 1,
+            "mjol": 1,
             "vatten": 1,
             "ved": 1
           },
@@ -326,8 +311,8 @@
       ]
     },
     {
-      "id": "bygdegarden",
-      "name": "Bygdegården",
+      "id": "lillstugan",
+      "name": "Lillstugan",
       "size": [
         2,
         2
@@ -383,38 +368,13 @@
       "recipes": [
         {
           "in": {
-            "rag": 1,
+            "sad": 1,
             "ved": 1
           },
           "out": {
             "surrogatkaffe": 2
           },
           "seconds": 18
-        }
-      ]
-    },
-    {
-      "id": "kolmilan",
-      "name": "Kolmilan",
-      "size": [
-        2,
-        2
-      ],
-      "faction": "both",
-      "worker": "kolare",
-      "cost": {
-        "brador": 6,
-        "sten": 3
-      },
-      "recipes": [
-        {
-          "in": {
-            "ved": 2
-          },
-          "out": {
-            "trakol": 1
-          },
-          "seconds": 40
         }
       ]
     },
@@ -461,7 +421,7 @@
       "recipes": [
         {
           "in": {
-            "vete": 1
+            "sad": 1
           },
           "out": {
             "agg": 2
@@ -470,7 +430,7 @@
         },
         {
           "in": {
-            "vete": 3
+            "sad": 3
           },
           "out": {
             "hona": 1
@@ -496,7 +456,7 @@
       "recipes": [
         {
           "in": {
-            "vete": 2
+            "sad": 2
           },
           "out": {
             "gas": 1
@@ -683,80 +643,16 @@
         },
         {
           "in": {
-            "agg": 2,
-            "vatten": 1,
+            "hallon": 2,
             "ved": 1
           },
           "out": {
-            "hardkokta_agg": 10
+            "sylt": 2
           },
           "seconds": 30
         }
       ],
       "default_recipe": 0
-    },
-    {
-      "id": "mejeristugan",
-      "name": "Mejeristugan",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "both",
-      "worker": "mejerska",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {
-            "mjolk": 2
-          },
-          "out": {
-            "smor": 1
-          },
-          "seconds": 30
-        }
-      ]
-    },
-    {
-      "id": "syltkoket",
-      "name": "Syltkoket",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "both",
-      "worker": "syltkokerska",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {
-            "hallon": 2,
-            "honung": 1,
-            "ved": 1
-          },
-          "out": {
-            "sylt": 2
-          },
-          "seconds": 30
-        },
-        {
-          "in": {
-            "hallon": 2,
-            "socker": 1,
-            "ved": 1
-          },
-          "out": {
-            "sylt": 2
-          },
-          "seconds": 30
-        }
-      ]
     },
     {
       "id": "slakteriet",
@@ -774,37 +670,12 @@
       "recipes": [
         {
           "in": {
-            "gris": 1
-          },
-          "out": {
-            "kott": 2,
-            "skinn": 1
-          },
-          "seconds": 30
-        }
-      ]
-    },
-    {
-      "id": "rokeriet",
-      "name": "Rökeriet",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "both",
-      "worker": "rokare",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {
-            "kott": 1,
+            "gris": 1,
             "ved": 1
           },
           "out": {
-            "korv": 2
+            "korv": 2,
+            "skinn": 1
           },
           "seconds": 30
         }
@@ -826,7 +697,7 @@
       "recipes": [
         {
           "in": {
-            "rag": 1,
+            "sad": 1,
             "vatten": 1,
             "ved": 1
           },
@@ -882,7 +753,7 @@
         {
           "in": {
             "skrot": 1,
-            "trakol": 1
+            "ved": 1
           },
           "out": {
             "jarn": 1
@@ -901,33 +772,6 @@
         },
         {
           "in": {
-            "salt": 1,
-            "jarn": 1
-          },
-          "out": {
-            "saltpatroner": 6
-          },
-          "seconds": 35
-        }
-      ],
-      "default_recipe": 0
-    },
-    {
-      "id": "platslageriet",
-      "name": "Plåtslageriet",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "both",
-      "worker": "platslagare",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {
             "jarn": 1
           },
           "out": {
@@ -944,7 +788,8 @@
           },
           "seconds": 30
         }
-      ]
+      ],
+      "default_recipe": 0
     },
     {
       "id": "snickarboden",
@@ -990,15 +835,6 @@
         },
         {
           "in": {
-            "brador": 1
-          },
-          "out": {
-            "bricka": 1
-          },
-          "seconds": 30
-        },
-        {
-          "in": {
             "brador": 1,
             "lader": 1
           },
@@ -1009,31 +845,6 @@
         }
       ],
       "default_recipe": 0
-    },
-    {
-      "id": "spinnstugan",
-      "name": "Spinnstugan",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "both",
-      "worker": "spinnerska",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {
-            "ull": 1
-          },
-          "out": {
-            "garn": 2
-          },
-          "seconds": 25
-        }
-      ]
     },
     {
       "id": "stickstugan",
@@ -1051,19 +862,10 @@
       "recipes": [
         {
           "in": {
-            "garn": 1
+            "ull": 1
           },
           "out": {
             "stickad_mossa": 1
-          },
-          "seconds": 30
-        },
-        {
-          "in": {
-            "garn": 2
-          },
-          "out": {
-            "lovikkavantar": 1
           },
           "seconds": 30
         }
@@ -1096,32 +898,6 @@
       ]
     },
     {
-      "id": "sadelmakeriet",
-      "name": "Sadelmakeriet",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "both",
-      "worker": "sadelmakare",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {
-            "lader": 2,
-            "brador": 1
-          },
-          "out": {
-            "sadel": 1
-          },
-          "seconds": 40
-        }
-      ]
-    },
-    {
       "id": "logen",
       "name": "Logen",
       "size": [
@@ -1136,16 +912,20 @@
       "beds": 20,
       "barracks": true,
       "blocked": [
-        "brador",
         "ved"
       ]
     },
     {
       "id": "gardsgard",
       "name": "Gärdsgård",
-      "size": [1, 1],
+      "size": [
+        1,
+        1
+      ],
       "faction": "both",
-      "cost": { "sten": 1 },
+      "cost": {
+        "sten": 1
+      },
       "build_seconds": 20,
       "beds": 0,
       "wall": 60
@@ -1153,9 +933,14 @@
     {
       "id": "staket",
       "name": "Staket",
-      "size": [1, 1],
+      "size": [
+        1,
+        1
+      ],
       "faction": "both",
-      "cost": { "brador": 1 },
+      "cost": {
+        "brador": 1
+      },
       "build_seconds": 10,
       "beds": 0,
       "wall": 30
@@ -1186,7 +971,11 @@
         "brador": 3,
         "sten": 1
       },
-      "beds": 0
+      "beds": 0,
+      "max_per_player": {
+        "torpet": 1,
+        "storgarden": 3
+      }
     },
     {
       "id": "uppfinnarverkstan",
@@ -1204,43 +993,15 @@
       "recipes": [
         {
           "in": {
-            "brador": 1,
-            "jarn": 1
+            "brador": 3,
+            "jarn": 2
           },
           "out": {
-            "hjul": 1
+            "vedkatapult": 1
           },
-          "seconds": 40
+          "seconds": 90
         }
       ]
-    },
-    {
-      "id": "bikuporna",
-      "name": "Bikuporna",
-      "size": [
-        1,
-        1
-      ],
-      "faction": "torpet",
-      "worker": "biodlare",
-      "cost": {
-        "brador": 3,
-        "sten": 1
-      },
-      "recipes": [
-        {
-          "in": {},
-          "out": {
-            "honung": 1
-          },
-          "seconds": 40
-        }
-      ],
-      "next_to": "meadow",
-      "gathers": {
-        "terrain": "meadow",
-        "radius": 4
-      }
     },
     {
       "id": "maskinhallen",
@@ -1258,13 +1019,13 @@
       "recipes": [
         {
           "in": {
-            "brador": 1,
-            "jarn": 1
+            "jarn": 6,
+            "brador": 2
           },
           "out": {
-            "hjul": 1
+            "traktor": 1
           },
-          "seconds": 40
+          "seconds": 120
         }
       ]
     },
@@ -1293,20 +1054,6 @@
       ],
       "next_to": "road",
       "daily": true
-    },
-    {
-      "id": "hundgarden",
-      "name": "Hundgården",
-      "size": [
-        2,
-        2
-      ],
-      "faction": "storgarden",
-      "worker": "hundforare",
-      "cost": {
-        "brador": 6,
-        "sten": 3
-      }
     }
   ]
 }

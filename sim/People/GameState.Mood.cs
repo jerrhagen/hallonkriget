@@ -7,7 +7,7 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim;
 
 /// <summary>
-/// Humör, mat och bygdegården, som i designdokumentet (Mat och humör, Folk och yrken). Humöret
+/// Humör, mat och Lillstugan, som i designdokumentet (Mat och humör, Folk och yrken). Humöret
 /// sjunker en enhet var 6:e sekund. Vid 30 går personen till närmaste kafferep och äter när hen har
 /// gjort klart det hen håller på med. Vid 0 ger hen upp: släpper det hen bär, går hem och vilar i
 /// tre minuter, och kommer sedan tillbaka med fullt humör.
@@ -183,7 +183,7 @@ public sealed partial class GameState
         return null;
     }
 
-    // ---- Befolkningen och bygdegården ----
+    // ---- Befolkningen och Lillstugan ----
 
     /// <summary>Sovplatserna i spelarens färdiga byggnader.</summary>
     public int Beds(byte owner)

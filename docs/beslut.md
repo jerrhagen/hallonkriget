@@ -38,6 +38,19 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
   - Hundkojan: Torpet får bygga en, Storgården tre. Hunden äter korv.
 - Kylan stryks.
 
+**Steg O1, det som avgjordes när trädet krymptes (22 december):**
+
+- Det blev 41 varor. Byggnaderna är 36 med stugan och mangårdsbyggnaden på en rad, plus gärdsgård och staket.
+- Åkern odlar säd om spelaren inte väljer potatis. Förut turades den om mellan alla grödor.
+- Tiderna som beslutet inte sa något om: järn och högaffel 35 sekunder, kastrullock och syfingerborgar 30, korv 30, sylt 30, mössa 30, vedkatapulten 90 och traktorn 120.
+- Ett inlager rymmer alltid en hel omgång av ett recept: maskinhallen tar sex järn, fast gränsen annars är fem.
+- Utrustningen i logen är bara det som står i beslutet. Ammunitionen (kårt, ägg, ved) ligger för sig i logen och fylls på när soldaten ställer upp eller har skjutit slut. Utan ammunition väntar hen vid logen. Traktorn får en dunk bensin med sig från början.
+- Logen begär bara varor som ägarens läger har användning för. Veden är spärrad tills Torpet har fått en vedkatapult; då hävs spärren av sig själv.
+- Gubben laddar om vid stugans dörr på 30 sekunder och får sex skott. Han kan inte ladda om medan stugan är tagen.
+- Gränsen för hundkojor står i `buildings.json` (`max_per_player`), och byggplatser räknas.
+- Räfsbrigaden behöver ingen mössa, så datorn bygger inte längre äng, fårhage och stickstuga. Den gör räfsbrigaden, gåsskvadronen och kaffedrängar; resten av trädet är steg O3.
+- 200 matcher dator mot dator på normal, högst 120 minuter: Torpet 52 %, Storgården 47 %, inga oavgjorda. En match tar i snitt 67 minuter (48–96), och 90 % slutar inom 45–75.
+
 **Synligt arbete.** Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren och skrotsamlaren går ut till sin ruta, arbetar där och bär hem varan. Bonden sår åkerns rutor, grödan växer i steg och skördas. Träd växer i steg från planta till gran. Vyn ritar varorna som ligger vid husen, byggena i faser och arbetet.
 
 **En gård, inte en by.** På Torpet gör småfolket (pysslingarna) allt arbete, med yrkeshatt och verktyg. Storgården har drängar och pigor. Husen ritas som uthus i gårdsskala med bråte omkring.

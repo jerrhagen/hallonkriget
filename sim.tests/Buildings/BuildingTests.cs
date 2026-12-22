@@ -207,36 +207,32 @@ public class BuildingTests
     }
 
     [Fact]
-    public void MillTakesTurnsUnlessARecipeIsChosen()
+    public void CarpenterTakesTurnsUnlessARecipeIsChosen()
     {
         var s = NewMatch();
-        var kvarn = Place(s, "kvarnen", 10, 10); // vete -> mjöl, råg -> rågmjöl, 12 s
-        Finish(kvarn);
-        kvarn.HasWorker = true;
-        for (int i = 0; i < 2; i++)
-        {
-            kvarn.PutInput(G("vete"));
-            kvarn.PutInput(G("rag"));
-        }
-        Run(s, 242);
-        Assert.Equal(1, kvarn.OutputCount(G("mjol")));
-        Assert.Equal(1, kvarn.OutputCount(G("ragmjol")));
+        var bod = Place(s, "snickarboden", 10, 10); // verktyg, räfsa (1 bräda), trälans (2), slangbella, 30 s
+        Finish(bod);
+        bod.HasWorker = true;
+        bod.SelectRecipe(-1);
+        for (int i = 0; i < 5; i++) bod.PutInput(G("brador"));
+        Run(s, 602);
+        Assert.Equal(1, bod.OutputCount(G("rafsa")));
+        Assert.Equal(1, bod.OutputCount(G("tralans")));
 
-        s.Tick(new[] { new Command(s.TickCount, 0, CommandType.SelectRecipe, kvarn.Id, 1) });
-        Assert.Equal(0, kvarn.InputSpace(G("vete"))); // vete behövs inte längre
-        Run(s, 300);
-        Assert.Equal(1, kvarn.OutputCount(G("mjol")));
-        Assert.Equal(2, kvarn.OutputCount(G("ragmjol")));
-        Assert.Equal(1, kvarn.InputCount(G("vete")));
+        s.Tick(new[] { new Command(s.TickCount, 0, CommandType.SelectRecipe, bod.Id, 1) });
+        Assert.Equal(0, bod.InputSpace(G("lader"))); // läder behövs inte för räfsor
+        Run(s, 700);
+        Assert.Equal(1, bod.OutputCount(G("tralans")));
+        Assert.True(bod.OutputCount(G("rafsa")) >= 2);
     }
 
     [Fact]
     public void OnlyTheOwnerCanChooseRecipe()
     {
         var s = NewMatch();
-        var kvarn = Place(s, "kvarnen", 10, 10);
-        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.SelectRecipe, kvarn.Id, 1) });
-        Assert.Equal(-1, kvarn.SelectedRecipe);
+        var bod = Place(s, "snickarboden", 10, 10);
+        s.Tick(new[] { new Command(s.TickCount, 1, CommandType.SelectRecipe, bod.Id, 1) });
+        Assert.Equal(0, bod.SelectedRecipe);
     }
 
     [Fact]
@@ -246,7 +242,7 @@ public class BuildingTests
         var bageri = Place(s, "bagarstugan", 10, 10);
         Finish(bageri);
         bageri.HasWorker = true;
-        foreach (var g in new[] { "ragmjol", "vatten", "ved" }) bageri.PutInput(G(g));
+        foreach (var g in new[] { "mjol", "vatten", "ved" }) bageri.PutInput(G(g));
         Run(s, 301);
         Assert.Equal(3, bageri.OutputCount(G("knackebrod")));
     }

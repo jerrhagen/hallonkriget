@@ -13,7 +13,7 @@ public class GameDataTests
     public void RealDataLoads()
     {
         var data = TestData.Game;
-        Assert.Equal(54, data.Goods.Count);
+        Assert.Equal(41, data.Goods.Count);
         Assert.Equal(data.Goods.Count, data.Goods.Select(g => g.Id).Distinct().Count());
         Assert.Contains(data.Buildings, b => b.Id == "bagarstugan");
         Assert.All(data.Goods, g => Assert.Matches("^[a-z_]+$", g.Id));
@@ -23,14 +23,14 @@ public class GameDataTests
     [Fact]
     public void BakeryMatchesTheTable()
     {
-        // Produktionskedjor: Bagarstugan, 2×2, rågmjöl + vatten + ved ger knäckebröd ×3 på 18 sekunder
+        // Produktionskedjor: Bagarstugan, 2×2, mjöl + vatten + ved ger knäckebröd ×3 på 18 sekunder
         // (specen säger 30, kortat 2026-10-08 för snabbare matcher, se beslut.md).
         var data = TestData.Game;
         var b = data.Building("bagarstugan");
         Assert.Equal((2, 2), (b.Width, b.Height));
         var recipe = Assert.Single(b.Recipes);
         Assert.Equal(180, recipe.Ticks);
-        Assert.Equal(new[] { "ragmjol", "vatten", "ved" }, recipe.In.Select(a => data.Goods[a.Good].Id).Order());
+        Assert.Equal(new[] { "mjol", "vatten", "ved" }, recipe.In.Select(a => data.Goods[a.Good].Id).Order());
         Assert.Equal(new GoodAmount(data.GoodIndex("knackebrod"), 3), Assert.Single(recipe.Out));
         // En 2×2 kostar 6 brädor och 3 sten.
         Assert.Equal(new[] { (data.GoodIndex("brador"), 6), (data.GoodIndex("sten"), 3) },

@@ -24,7 +24,7 @@
         "Lördag, och {antal} kaffe i förrådet. I morgon har lanthandeln stängt."
       ],
       "ingen_arbetare": [
-        "{byggnad} står färdig, men ingen {yrke} finns. Bygdegården kan utbilda en.",
+        "{byggnad} står färdig, men ingen {yrke} finns. Lillstugan kan utbilda en.",
         "{byggnad} väntar på en {yrke}. Den kommer inte av sig själv."
       ],
       "inga_barare": [
@@ -85,7 +85,7 @@
         "Lördag. Kafferesurser: {antal}. Rapporten är slut."
       ],
       "ingen_arbetare": [
-        "{byggnad} är färdig men saknar {yrke}. Utbilda en i bygdegården.",
+        "{byggnad} är färdig men saknar {yrke}. Utbilda en i Lillstugan.",
         "{byggnad} står obemannad. Det behövs en {yrke}."
       ],
       "inga_barare": [
