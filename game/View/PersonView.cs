@@ -181,7 +181,11 @@ public partial class PersonView : Node2D
         var sim = SimPosition();
         var before = _offset;
         bool stepping = Person.StepProgress < Person.StepTotal;
-        if (Person.Job != PersonJob.Gathering) _work = null;
+        if (Person.Job != PersonJob.Gathering)
+        {
+            if (_work is not null) _world.LookAt(_work.Tile);
+            _work = null;
+        }
         else _work ??= new FieldWork(Person, _world, big: _doll.Figure.Height > 110);
         if (_work?.Tick(state.TickCount) is { } once) _doll.PlayOnce(once);
         var wanted = WantedOffset(state, sim);

@@ -32,7 +32,7 @@ public sealed class PathNet
     private readonly bool[] _trodden, _before;
     private readonly int[] _cost, _from;
     private readonly PriorityQueue<int, long> _queue = new();
-    private readonly List<int> _doors = new();
+    private readonly List<int> _doors = new(), _doorsBefore = new();
     private ulong _signature;
 
     /// <summary>Per ruta: hör den till nätet?</summary>
@@ -53,6 +53,8 @@ public sealed class PathNet
     public bool Update(GameMap map, Func<TilePoint, bool> isDoorAbove)
     {
         ulong signature = 14695981039346656037;
+        _doorsBefore.Clear();
+        _doorsBefore.AddRange(_doors);
         _doors.Clear();
         for (int i = 0; i < _trodden.Length; i++)
         {
@@ -76,13 +78,28 @@ public sealed class PathNet
         return true;
     }
 
+    /// <summary>
+    /// Ritar om fältet där nätet har ändrats. En ny stigruta rör några få rutor, och hela fältet tar längre
+    /// tid än en bildruta har.
+    /// </summary>
     private void Draw()
     {
-        Array.Clear(Field);
+        int x0 = _w, y0 = _h, x1 = -1, y1 = -1;
+        void Include(int i) => (x0, y0, x1, y1) = (Math.Min(x0, i % _w), Math.Min(y0, i / _w), Math.Max(x1, i % _w), Math.Max(y1, i / _w));
         for (int i = 0; i < Main.Length; i++)
+            if (Main[i] != _before[i]) Include(i);
+        foreach (int door in _doors) if (!_doorsBefore.Contains(door)) Include(door);
+        foreach (int door in _doorsBefore) if (!_doors.Contains(door)) Include(door);
+        if (x1 < 0) return;
+
+        // Ett streck når en ruta åt varje håll och färgar knappt en till.
+        (x0, y0, x1, y1) = (Math.Max(0, x0 - 2), Math.Max(0, y0 - 2), Math.Min(_w - 1, x1 + 2), Math.Min(_h - 1, y1 + 2));
+        (_clipX0, _clipY0, _clipX1, _clipY1) = (x0 * Fine, y0 * Fine, (x1 + 1) * Fine - 1, (y1 + 1) * Fine - 1);
+        for (int y = _clipY0; y <= _clipY1; y++) Array.Clear(Field, y * _w * Fine + _clipX0, _clipX1 - _clipX0 + 1);
+        for (int y = Math.Max(0, y0 - 2); y <= Math.Min(_h - 1, y1 + 2); y++)
+        for (int x = Math.Max(0, x0 - 2); x <= Math.Min(_w - 1, x1 + 2); x++)
         {
-            if (!Main[i]) continue;
-            int x = i % _w, y = i / _w;
+            if (!Main[y * _w + x]) continue;
             Stroke(x, y, x, y);
             bool east = IsMain(x + 1, y), south = IsMain(x, y + 1);
             if (east) Stroke(x, y, x + 1, y);
@@ -95,6 +112,8 @@ public sealed class PathNet
         foreach (int door in _doors) Stroke(door % _w, door / _w, door % _w, door / _w - 0.8f);
     }
 
+    private int _clipX0, _clipY0, _clipX1, _clipY1;
+
     private bool IsMain(int x, int y) => x >= 0 && y >= 0 && x < _w && y < _h && Main[y * _w + x];
 
     /// <summary>Ett streck mellan två rutors mitt.</summary>
@@ -103,8 +122,8 @@ public sealed class PathNet
         const float reach = Half + Edge / Fall;
         (ax, ay, bx, by) = (ax + 0.5f, ay + 0.5f, bx + 0.5f, by + 0.5f);
         float dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
-        int x0 = Math.Max(0, (int)((Math.Min(ax, bx) - reach) * Fine)), x1 = Math.Min(_w * Fine - 1, (int)((Math.Max(ax, bx) + reach) * Fine));
-        int y0 = Math.Max(0, (int)((Math.Min(ay, by) - reach) * Fine)), y1 = Math.Min(_h * Fine - 1, (int)((Math.Max(ay, by) + reach) * Fine));
+        int x0 = Math.Max(_clipX0, (int)((Math.Min(ax, bx) - reach) * Fine)), x1 = Math.Min(_clipX1, (int)((Math.Max(ax, bx) + reach) * Fine));
+        int y0 = Math.Max(_clipY0, (int)((Math.Min(ay, by) - reach) * Fine)), y1 = Math.Min(_clipY1, (int)((Math.Max(ay, by) + reach) * Fine));
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
         {

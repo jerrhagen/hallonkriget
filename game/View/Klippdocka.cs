@@ -270,6 +270,12 @@ public partial class Klippdocka : Node2D
         return motions.ContainsKey("vila_" + _figure.Hold) ? "vila_" + _figure.Hold : "vila";
     }
 
+    /// <summary>Läser varornas bilder i förväg. Annars läses var och en mitt i en bildruta, första gången någon bär den.</summary>
+    public static void Prepare(IEnumerable<string> goods)
+    {
+        foreach (var id in goods) GoodTexture(id);
+    }
+
     private static Texture2D? GoodTexture(string id)
     {
         if (GoodTextures.TryGetValue(id, out var cached)) return cached;

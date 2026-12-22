@@ -57,6 +57,9 @@ public partial class WorldView : Node2D
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
+    /// <summary>Var fiskaren står på en strandruta, uträknat en gång: vattnet flyttar sig aldrig.</summary>
+    public Dictionary<(TilePoint Tile, bool Big), (Vector2 At, int Side, Vector2 Bob)> Shores { get; } = new();
+
     /// <summary>Markens fält, för den som ska veta var stranden går.</summary>
     public MarkField Field => _field;
 
@@ -80,8 +83,14 @@ public partial class WorldView : Node2D
         _reaped.Clear();
         _reaping.Clear();
         _chopped.Clear();
+        Shores.Clear();
+        _lookAt.Clear();
+        (_scanned, _placeWaits, _tickedNow) = (-1, false, false);
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
+        Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
+        GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
+        _ = EffectArt.Texture;
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
@@ -111,11 +120,32 @@ public partial class WorldView : Node2D
         if (_match is not null) _match.Ticked -= OnTicked;
     }
 
-    private void OnTicked() => SyncAll(snap: false);
+    private void OnTicked()
+    {
+        // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
+        if (_placeWaits) SyncPlace(snap: false);
+        SyncAll(snap: false);
+        _placeWaits = true;
+        _tickedNow = true;
+    }
+
+    /// <summary>
+    /// Folket måste flytta sig i samma bildruta som ticket. Marken och husen kan vänta till nästa, så att ett
+    /// tungt tick inte får allt på en gång: marken letas igenom, husen ses över, och sedan byggs en bit mark
+    /// per bildruta (GroundView).
+    /// </summary>
+    private bool _placeWaits, _tickedNow;
 
     public override void _Process(double delta)
     {
         if (_match is null) return;
+        if (_placeWaits && !_tickedNow)
+        {
+            _placeWaits = false;
+            SyncPlace(snap: false);
+        }
+        _ground.Busy = _tickedNow;
+        _tickedNow = false;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
@@ -164,7 +194,7 @@ public partial class WorldView : Node2D
     private void SyncAll(bool snap)
     {
         var state = _match.State;
-        SyncMap();
+        if (snap) SyncMap(everything: true);
         Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
 
         foreach (var person in state.People)
@@ -195,6 +225,14 @@ public partial class WorldView : Node2D
             }
         }
 
+        if (snap) SyncPlace(snap);
+    }
+
+    /// <summary>Marken, husen och murarna.</summary>
+    private void SyncPlace(bool snap)
+    {
+        var state = _match.State;
+        if (!snap) SyncMap(everything: false);
         while (_seenBuildings < state.Buildings.Count)
         {
             var building = state.Buildings[_seenBuildings++];
@@ -366,21 +404,28 @@ public partial class WorldView : Node2D
 
     /// <summary>
     /// Letar upp rutorna som ändrats sedan sist och ritar om dem. Kartans Version räcker inte som
-    /// signal: den ökar inte när ett träd fälls eller en sten tas ur en ruta.
+    /// signal: den ökar inte när ett träd fälls eller en sten tas ur en ruta. Har den inte ökat är det bara
+    /// det som växer som kan ha ändrats, och då räcker det att gå igenom en fjärdedel av raderna i taget.
     /// </summary>
-    private void SyncMap()
+    private void SyncMap(bool everything)
     {
         var map = _match.State.Map;
         _changed.Clear();
-        for (int y = 0; y < map.Height; y++)
-        for (int x = 0; x < map.Width; x++)
+        everything |= map.Version != _scanned;
+        _scanned = map.Version;
+        _turn = (_turn + 1) % ScanTurns;
+        for (int y = everything ? 0 : _turn; y < map.Height; y += everything ? 1 : ScanTurns)
+        for (int x = 0; x < map.Width; x++) Look(new TilePoint(x, y));
+        foreach (var p in _lookAt) Look(p);
+        _lookAt.Clear();
+
+        void Look(TilePoint p)
         {
-            var p = new TilePoint(x, y);
             // Plus ett, så att en ruta som aldrig ritats alltid räknas som ändrad.
             ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)map.OwnerAt(p) << 16)
                 + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
-            if (_drawn[i] == look) continue;
+            if (_drawn[i] == look) return;
             if (_drawn[i] != 0) FellTrees(p, _drawn[i] - 1);
             _drawn[i] = look;
             _changed.Add(p);
@@ -403,6 +448,7 @@ public partial class WorldView : Node2D
             if (_standing[i] is { } old)
                 foreach (var sprite in old) sprite.QueueFree();
             var sprites = new List<Sprite2D>();
+            _reaped.Remove(map.PointOf(i));
             _props.AddStanding(map.PointOf(i), sprites);
             foreach (var sprite in sprites) _objects.AddChild(sprite);
             _standing[i] = sprites.Count > 0 ? sprites : null;
@@ -460,7 +506,7 @@ public partial class WorldView : Node2D
         {
             if ((TreeStage)(before >> (48 + slot * 2) & 3) != TreeStage.Grown || (forest && map.TreeAt(p, slot) == TreeStage.Grown)) continue;
             if (StandingAt(p, slot) is not { } sprite) continue;
-            var falling = new FallingTree((Sprite2D)sprite.Duplicate(), _chopped.GetValueOrDefault(p, slot % 2 == 0 ? 1 : -1), this);
+            var falling = new FallingTree(sprite, _chopped.GetValueOrDefault(p, slot % 2 == 0 ? 1 : -1), this);
             _falling.Add(falling);
             _objects.AddChild(falling);
         }
@@ -497,6 +543,14 @@ public partial class WorldView : Node2D
             }
         }
     }
+
+    private readonly List<TilePoint> _lookAt = new();
+
+    /// <summary>Någon har arbetat klart på rutan: den har troligen ändrats och ska ritas om med en gång.</summary>
+    public void LookAt(TilePoint tile) => _lookAt.Add(tile);
+
+    private const int ScanTurns = 4;
+    private int _scanned = -1, _turn;
 
     private bool HasHouse(TilePoint p) =>
         _match.State.Map.OccupantAt(p) is > 0 and var id && !_match.State.Buildings[id - 1].Def.IsWall;

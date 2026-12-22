@@ -62,6 +62,8 @@ public partial class BuildingView : Node2D
     private BuildingStage? _stage;
     private int _work = -1, _takenBy = -1;
     private bool _onScreen = true, _firstSync = true;
+    private int _turn;
+    private bool _waitsForArt;
 
     public BuildingView(Building building, GameState state, GameData data, Node2D flat, WorldView world)
     {
@@ -70,6 +72,7 @@ public partial class BuildingView : Node2D
         _world = world;
         _flat = flat;
         _seed = building.Id * 31 + 7;
+        _turn = building.Id;
         _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
         var def = building.Def;
         Name = $"{def.Id}_{building.Id}";
@@ -95,15 +98,25 @@ public partial class BuildingView : Node2D
 
     public void Sync()
     {
-        if (Building.Stage != _stage) SetStage();
+        bool newStage = Building.Stage != _stage;
+        if (newStage) SetStage();
+        if (_waitsForArt && (Building.WorkDone > 0 || _art!.Ready))
+        {
+            _waitsForArt = false;
+            _house.QueueFree();
+            AddChild(_house = Frame());
+            _work = -1;
+        }
         if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing && Building.WorkDone != _work) SetProgress();
-        SyncPiles();
+        // Högarna och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och ändras sällan.
+        bool turn = _firstSync || newStage || ++_turn % 3 == 0;
+        if (turn) SyncPiles();
         if (Building.Stage == BuildingStage.Done)
         {
             if (Building.TakenBy != _takenBy) SetTaken();
             SyncCapture();
             SyncWork();
-            SyncAnimals();
+            if (turn) SyncAnimals();
             SyncDog();
         }
         _firstSync = false;
@@ -116,6 +129,7 @@ public partial class BuildingView : Node2D
         _site?.QueueFree();
         _site = null;
         _building = null;
+        _waitsForArt = false;
         foreach (var s in _smoke) s.QueueFree();
         _smoke = Array.Empty<Smoke>();
         _vanes?.QueueFree();
@@ -131,17 +145,10 @@ public partial class BuildingView : Node2D
                     _site.Position = Position;
                     _flat.AddChild(_site);
                 }
-                if (_art?.Frame is { } frame)
-                {
-                    var size = frame.GetSize() / 2;
-                    _building = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
-                    _building.SetShaderParameter("fardig", _art.Done);
-                    _building.SetShaderParameter("fot", _foot / size.Y);
-                    _building.SetShaderParameter("storlek", size);
-                    _house = Picture(frame, _foot);
-                    _house.Material = _building;
-                }
-                else _house = new UnpaintedHouse(Building.Def.Width, _foot);
+                // Innan någon har börjat bygga syns bara tomten, så bilderna hinner läsas i bakgrunden.
+                _art?.Prepare();
+                _waitsForArt = _art is not null && Building.WorkDone == 0 && !_art.Ready;
+                _house = _waitsForArt ? new Node2D { Position = new Vector2(0, -_foot) } : Frame();
                 break;
             case BuildingStage.Done when _art is not null:
                 _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
@@ -157,6 +164,20 @@ public partial class BuildingView : Node2D
                 break;
         }
         AddChild(_house);
+    }
+
+    /// <summary>Huset under byggnad: stommen, med det färdiga huset som växer fram över den i husbygge.gdshader.</summary>
+    private Node2D Frame()
+    {
+        if (_art?.Frame is not { } frame) return new UnpaintedHouse(Building.Def.Width, _foot);
+        var size = frame.GetSize() / 2;
+        _building = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
+        _building.SetShaderParameter("fardig", _art.Done);
+        _building.SetShaderParameter("fot", _foot / size.Y);
+        _building.SetShaderParameter("storlek", size);
+        var house = Picture(frame, _foot);
+        house.Material = _building;
+        return house;
     }
 
     /// <summary>En av husets bilder. Den sorteras där framväggen står, foot pixlar upp från bildens underkant.</summary>

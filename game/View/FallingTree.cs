@@ -14,14 +14,15 @@ public partial class FallingTree : Node2D
     private float _age, _clock;
     private bool _down;
 
+    /// <summary>tree är trädet där det stod. Det ritas om som stubbe; här används dess bild.</summary>
     public FallingTree(Sprite2D tree, int side, WorldView world)
     {
-        (_tree, _side, _world) = (tree, side, world);
+        (_side, _world) = (side, world);
+        _tree = new Sprite2D { Texture = tree.Texture, RegionEnabled = true, RegionRect = tree.RegionRect, Centered = false, Offset = tree.Offset, Scale = tree.Scale, Modulate = tree.Modulate };
         _tall = tree.RegionRect.Size.Y * tree.Scale.Y;
         Position = tree.Position;
         // Ovanför stubben, som står på samma ställe
         _tree.Position = new Vector2(0, -5);
-        _tree.Rotation = 0;
         AddChild(_tree);
     }
 

@@ -19,9 +19,12 @@ public partial class MapSheet : Control
     private readonly int _w, _h;
     private readonly byte[] _washA, _washB;
     private readonly ImageTexture _textureA, _textureB;
-    private readonly Control _ink = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly Control _signs = new() { MouseFilter = MouseFilterEnum.Ignore }, _ink = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly Terrain[] _terrain;
-    private readonly List<(Vector2 A, Vector2 B)> _paths = new(), _borders = new();
+    private readonly List<(Vector2 A, Vector2 B)> _borders = new();
+
+    /// <summary>Stigarnas streck, två punkter för varje.</summary>
+    private readonly List<Vector2> _paths = new();
 
     /// <summary>En rutas storlek på bladet.</summary>
     public float Tile { get; }
@@ -45,9 +48,13 @@ public partial class MapSheet : Control
         material.SetShaderParameter("karta", new Vector2(width, height));
         material.SetShaderParameter("storlek", Size);
         AddChild(new ColorRect { Material = material, Size = Size, MouseFilter = MouseFilterEnum.Ignore });
-        _ink.Size = Size;
+        _signs.Draw += DrawSigns;
         _ink.Draw += DrawInk;
-        AddChild(_ink);
+        foreach (var layer in new[] { _signs, _ink })
+        {
+            layer.Size = Size;
+            AddChild(layer);
+        }
     }
 
     /// <summary>
@@ -56,13 +63,16 @@ public partial class MapSheet : Control
     /// </summary>
     public void Paint(Func<TilePoint, Terrain> terrainAt, Func<int, int, bool>? isPath, Func<TilePoint, byte> ownerAt)
     {
+        bool changed = false;
         Array.Clear(_washA);
         Array.Clear(_washB);
         for (int y = 0; y < _h; y++)
         for (int x = 0; x < _w; x++)
         {
             int i = y * _w + x;
-            var t = _terrain[i] = terrainAt(new TilePoint(x, y));
+            var t = terrainAt(new TilePoint(x, y));
+            changed |= t != _terrain[i];
+            _terrain[i] = t;
             var (wash, channel) = t switch
             {
                 Terrain.Forest => (_washA, 0),
@@ -77,8 +87,12 @@ public partial class MapSheet : Control
             };
             if (wash is not null) wash[i * 4 + channel] = 255;
         }
-        _textureA.Update(ToImage(_washA));
-        _textureB.Update(ToImage(_washB));
+        if (changed)
+        {
+            _textureA.Update(ToImage(_washA));
+            _textureB.Update(ToImage(_washB));
+            _signs.QueueRedraw();
+        }
         FindPaths(isPath);
         FindBorders(ownerAt);
         _ink.QueueRedraw();
@@ -102,10 +116,10 @@ public partial class MapSheet : Control
         {
             if (!Path(x, y)) continue;
             bool east = Path(x + 1, y), south = Path(x, y + 1);
-            if (east) _paths.Add((Spot(x, y), Spot(x + 1, y)));
-            if (south) _paths.Add((Spot(x, y), Spot(x, y + 1)));
-            if (!east && !south && Path(x + 1, y + 1)) _paths.Add((Spot(x, y), Spot(x + 1, y + 1)));
-            if (!south && !Path(x - 1, y) && Path(x - 1, y + 1)) _paths.Add((Spot(x, y), Spot(x - 1, y + 1)));
+            if (east) _paths.AddRange(new[] { Spot(x, y), Spot(x + 1, y) });
+            if (south) _paths.AddRange(new[] { Spot(x, y), Spot(x, y + 1) });
+            if (!east && !south && Path(x + 1, y + 1)) _paths.AddRange(new[] { Spot(x, y), Spot(x + 1, y + 1) });
+            if (!south && !Path(x - 1, y) && Path(x - 1, y + 1)) _paths.AddRange(new[] { Spot(x, y), Spot(x - 1, y + 1) });
         }
     }
 
@@ -134,8 +148,7 @@ public partial class MapSheet : Control
 
     private void DrawInk()
     {
-        DrawSigns();
-        foreach (var (a, b) in _paths) _ink.DrawLine(a, b, new Color(Sepia, 0.6f), 0.35f, true);
+        if (_paths.Count > 0) _ink.DrawMultiline(_paths.ToArray(), new Color(Sepia, 0.6f), 0.35f, true);
         foreach (var (a, b) in _borders) _ink.DrawDashedLine(a, b, new Color(Border, 0.7f), 0.6f, 3.2f, true, true);
         _ink.DrawRect(new Rect2(Vector2.Zero, Size), new Color(Sepia, 0.9f), false, 1);
     }
@@ -172,10 +185,10 @@ public partial class MapSheet : Control
                     Stroke(at + new Vector2(-1.1f, 1.5f), at + new Vector2(1.3f, 1.5f), ink, 0.7f);
                     break;
                 case Terrain.Stony:
-                    _ink.DrawArc(at, r.Range(0.9f, 1.5f), 0, Mathf.Tau, 8, ink, 0.6f, true);
+                    _signs.DrawArc(at, r.Range(0.9f, 1.5f), 0, Mathf.Tau, 8, ink, 0.6f, true);
                     break;
                 case Terrain.RaspberryThicket:
-                    _ink.DrawCircle(at, 0.7f, new Color("98363a"), true, -1, true);
+                    _signs.DrawCircle(at, 0.7f, new Color("98363a"), true, -1, true);
                     break;
                 case Terrain.Field:
                     foreach (float d in new[] { -1.4f, 0.6f }) Stroke(at + new Vector2(-2.6f, d), at + new Vector2(2.6f, d), new Color(Sepia, 0.35f), 0.6f);
@@ -195,8 +208,8 @@ public partial class MapSheet : Control
             if (t == Terrain.PlumTree)
             {
                 Stroke(at + new Vector2(0, 0.5f), at + new Vector2(0, 3.2f), ink, 0.8f);
-                _ink.DrawCircle(at - new Vector2(0, 1), 2.3f, new Color("9aa86a"), true, -1, true);
-                _ink.DrawArc(at - new Vector2(0, 1), 2.3f, 0, Mathf.Tau, 12, ink, 0.7f, true);
+                _signs.DrawCircle(at - new Vector2(0, 1), 2.3f, new Color("9aa86a"), true, -1, true);
+                _signs.DrawArc(at - new Vector2(0, 1), 2.3f, 0, Mathf.Tau, 12, ink, 0.7f, true);
                 continue;
             }
             var rust = new Color("8a4f2c");
@@ -215,7 +228,7 @@ public partial class MapSheet : Control
         }
     }
 
-    private void Stroke(Vector2 a, Vector2 b, Color color, float width) => _ink.DrawLine(a, b, color, width, true);
+    private void Stroke(Vector2 a, Vector2 b, Color color, float width) => _signs.DrawLine(a, b, color, width, true);
 
     private Terrain? At(Vector2 p)
     {

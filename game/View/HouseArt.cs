@@ -11,10 +11,65 @@ namespace Hallonkriget.Game.View;
 /// Måtten kommer ur art/husmatt.py och är i världspixlar från fotavtryckets nedre vänstra hörn, med y
 /// uppåt som minus, så att de går att använda rakt av som lägen i BuildingView.
 /// </summary>
-public sealed record HouseArt(Texture2D Done, Texture2D? Frame, float Foot, Vector2[] Smoke, Rect2? Pen, Vector2? Work)
+public sealed class HouseArt
 {
+    private readonly string _name;
+    private readonly bool _hasFrame, _isMill;
+    private readonly Vector2 _hub;
+    private readonly Dictionary<string, Texture2D> _loaded = new();
+    private readonly HashSet<string> _asked = new();
+
+    private HouseArt(string name, bool hasFrame, Vector2? hub)
+    {
+        (_name, _hasFrame, _isMill, _hub) = (name, hasFrame, hub is not null && Exists(name + "_vingar"), hub ?? default);
+    }
+
+    public float Foot { get; private init; }
+    public Vector2[] Smoke { get; private init; } = Array.Empty<Vector2>();
+    public Rect2? Pen { get; private init; }
+    public Vector2? Work { get; private init; }
+
+    /// <summary>Det färdiga huset.</summary>
+    public Texture2D Done => Picture("");
+
+    /// <summary>Stommen, medan huset byggs.</summary>
+    public Texture2D? Frame => _hasFrame ? Picture("_stomme") : null;
+
     /// <summary>Kvarnen utan vingar, vingarna och axeln de snurrar kring. Done har vingarna på, för bygget och menyn.</summary>
-    public (Texture2D House, Texture2D Vanes, Vector2 Hub)? Mill { get; private init; }
+    public (Texture2D House, Texture2D Vanes, Vector2 Hub)? Mill => _isMill ? (Picture("_hus"), Picture("_vingar"), _hub) : null;
+
+    private IEnumerable<string> Pictures()
+    {
+        yield return "";
+        if (_hasFrame) yield return "_stomme";
+        if (_isMill) yield return "_hus";
+        if (_isMill) yield return "_vingar";
+    }
+
+    /// <summary>Börjar läsa bilderna i bakgrunden. Ett hus är några megabyte, och det märks om de läses mitt i en bildruta.</summary>
+    public void Prepare()
+    {
+        foreach (var p in Pictures())
+            if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(_name + p));
+    }
+
+    /// <summary>Är allt som Prepare bad om läst?</summary>
+    public bool Ready
+    {
+        get
+        {
+            foreach (var p in _asked)
+                if (!_loaded.ContainsKey(p) && ResourceLoader.LoadThreadedGetStatus(PathOf(_name + p)) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
+            return true;
+        }
+    }
+
+    private Texture2D Picture(string part)
+    {
+        if (_loaded.TryGetValue(part, out var known)) return known;
+        string path = PathOf(_name + part);
+        return _loaded[part] = _asked.Contains(part) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
+    }
 
     private static readonly Dictionary<string, HouseArt?> Cache = new();
     private static JsonDocument? _measures;
@@ -30,18 +85,14 @@ public sealed record HouseArt(Texture2D Done, Texture2D? Frame, float Foot, Vect
         return Cache[name] = Load(name, tiles);
     }
 
-    public static Texture2D? Site(int tiles) => Texture($"byggplats_{tiles}x{tiles}");
+    public static Texture2D? Site(int tiles) => Exists($"byggplats_{tiles}x{tiles}") ? GD.Load<Texture2D>(PathOf($"byggplats_{tiles}x{tiles}")) : null;
 
-    private static Texture2D? Texture(string name)
-    {
-        string path = $"res://art/buildings/{name}.png";
-        return ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
-    }
+    private static string PathOf(string name) => $"res://art/buildings/{name}.png";
+    private static bool Exists(string name) => ResourceLoader.Exists(PathOf(name));
 
     private static HouseArt? Load(string name, int tiles)
     {
-        if (Texture(name) is not { } done) return null;
-        var frame = Texture(name + "_stomme");
+        if (!Exists(name)) return null;
         float foot = UsualFoot(tiles);
         var smoke = Array.Empty<Vector2>();
         Rect2? pen = null;
@@ -56,10 +107,7 @@ public sealed record HouseArt(Texture2D Done, Texture2D? Frame, float Foot, Vect
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
             if (m.TryGetProperty("nav", out var n)) hub = Spot(n);
         }
-        return new HouseArt(done, frame, foot, smoke, pen, work)
-        {
-            Mill = hub is { } at && Texture(name + "_hus") is { } house && Texture(name + "_vingar") is { } vanes ? (house, vanes, at) : null,
-        };
+        return new HouseArt(name, Exists(name + "_stomme"), hub) { Foot = foot, Smoke = smoke, Pen = pen, Work = work };
     }
 
     private static Vector2 Spot(JsonElement e) => new(e[0].GetSingle(), -e[1].GetSingle());

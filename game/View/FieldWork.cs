@@ -53,6 +53,7 @@ public sealed class FieldWork
         _stops.AddRange(few);
     }
 
+    public TilePoint Tile => _tile;
     public Vector2 At => _stops[_now].At;
     public int Side => _stops[_now].Side;
 
@@ -155,6 +156,11 @@ public sealed class FieldWork
     /// </summary>
     private void Shore()
     {
+        if (_world.Shores.TryGetValue((_tile, _big), out var known))
+        {
+            _stops.Add(new Stop(known.At, known.Side, "fiska", known.Bob));
+            return;
+        }
         float reach = Reach(45, 58) / T;
         Stop? best = null;
         float bestScore = float.MaxValue;
@@ -162,10 +168,11 @@ public sealed class FieldWork
         {
             var water = new TilePoint(_tile.X + dx, _tile.Y + dy);
             if (!_map.Inside(water) || _map.TerrainAt(water) != Terrain.Water) continue;
-            for (float t = 0; t < 1.3f; t += 0.08f)
-            for (float along = -0.9f; along < 0.95f; along += 0.15f)
-            foreach (int side in new[] { 1, -1 })
+            for (float t = 0; t < 1.3f && t < bestScore; t += 0.1f)
+            for (float along = -0.9f; along < 0.95f; along += 0.2f)
+            for (int side = -1; side <= 1; side += 2)
             {
+                if (t + Mathf.Abs(along) * 0.5f >= bestScore) continue;
                 var feet = new Vector2(_tile.X + 0.5f + dx * t + dy * along, _tile.Y + 0.5f + dy * t + dx * along);
                 var bob = feet + new Vector2(side * reach, 0);
                 if (_world.Field.Sample(bob, Ground.Water) < 0.56f || _world.Field.Sample(feet, Ground.Water) > 0.52f) continue;
@@ -174,7 +181,9 @@ public sealed class FieldWork
                 (bestScore, best) = (score, new Stop(feet * T, side, "fiska", bob * T));
             }
         }
-        if (best is { } stop) _stops.Add(stop);
+        if (best is not { } stop) return;
+        _stops.Add(stop);
+        _world.Shores[(_tile, _big)] = (stop.At, stop.Side, stop.Aim);
 
         // Vassen står i vattenbrynet (TerrainProps.Reeds) och skymmer det som är strax ovanför den.
         bool Reedy(Vector2 p)

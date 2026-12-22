@@ -3,6 +3,7 @@ using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
@@ -19,15 +20,15 @@ public partial class Minimap : Control
 {
     private const float Frame = 12;
 
-    /// <summary>Tomterna kan växa utan att kartans Version ökar, så bladet ses över så här ofta.</summary>
-    private const int OwnerTicks = 100;
+    /// <summary>Så här ofta ses marken över. En ny stigruta får vänta ett par sekunder på att komma med på kartan.</summary>
+    private const int GroundTicks = 25;
 
     private readonly Hud _hud;
     private readonly StyleBoxTexture _back = Style.Nine("panel"), _frame = Style.Nine("ram_karta");
     private readonly Control _houses, _soldiers, _view;
     private MapSheet? _sheet;
-    private int _version = -1, _ownersAt;
-    private ulong _owners, _houseLook;
+    private int _lookedAt = -1;
+    private ulong _groundLook, _houseLook;
     private int _drawnTick = -1;
     private Rect2 _paper, _drawnView;
     private float _tile = 1;
@@ -75,7 +76,7 @@ public partial class Minimap : Control
         _sheet = new MapSheet(map.Width, map.Height, _tile) { Position = _paper.Position };
         AddChild(_sheet);
         MoveChild(_sheet, 0);
-        (_version, _houseLook, _drawnTick, _drawnView) = (-1, 0, -1, default);
+        (_lookedAt, _groundLook, _houseLook, _drawnTick, _drawnView) = (-1, 0, 0, -1, default);
         Refresh();
     }
 
@@ -84,12 +85,18 @@ public partial class Minimap : Control
     {
         if (_sheet is null) return;
         var map = State.Map;
-        if (map.Version != _version || State.TickCount - _ownersAt >= OwnerTicks)
+        if (_lookedAt < 0 || State.TickCount - _lookedAt >= GroundTicks)
         {
-            ulong owners = 14695981039346656037;
-            foreach (var p in map.AllTiles()) owners = (owners ^ map.OwnerAt(p)) * 1099511628211;
-            if (map.Version != _version || owners != _owners) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt);
-            (_version, _ownersAt, _owners) = (map.Version, State.TickCount, owners);
+            _lookedAt = State.TickCount;
+            ulong ground = 14695981039346656037;
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                var p = new TilePoint(x, y);
+                ground = (ground ^ ((ulong)map.TerrainAt(p) | (_hud.World.IsPath(x, y) ? 256ul : 0) | (ulong)map.OwnerAt(p) << 16)) * 1099511628211;
+            }
+            if (ground != _groundLook) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt);
+            _groundLook = ground;
         }
         ulong look = (ulong)State.Buildings.Count + 1;
         foreach (var b in State.Buildings) look = (look ^ ((ulong)b.Stage + (b.IsTaken ? 16ul + (ulong)b.TakenBy : 0))) * 1099511628211;

@@ -53,6 +53,12 @@ public partial class GoodsPile : Node2D
         _ => 28,
     };
 
+    /// <summary>Läser varornas bilder i förväg, som Klippdocka.Prepare.</summary>
+    public static void Prepare(IEnumerable<string> goods)
+    {
+        foreach (var id in goods) Texture(id);
+    }
+
     private static Texture2D? Texture(string good)
     {
         if (Textures.TryGetValue(good, out var known)) return known;
