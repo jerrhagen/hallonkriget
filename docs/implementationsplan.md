@@ -214,7 +214,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 ### O: Mekaniken
 
 - [x] O1 Trädet krymps till 36 byggnader och runt 40 varor: data, kärna, datorspelare, tester och Produktionskedjor
-- [ ] O2 Synligt arbete: samlare går ut till sin ruta, åkrar och träd växer i steg
+- [x] O2 Synligt arbete: samlare går ut till sin ruta, åkrar och träd växer i steg
 - [ ] O3 Balans: datorn använder hela trädet och bygger arméer över 20, en match tar 45–75 minuter, vinstandelen ligger på 45–55 procent
 
 **Kontrollfråga:** går det att vinna mot datorn på normal, och förlora på svår?

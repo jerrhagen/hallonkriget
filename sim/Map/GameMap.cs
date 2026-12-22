@@ -17,6 +17,11 @@ public sealed class GameMap
     private readonly byte[] _owner;
     private readonly int[] _occupant;
     private readonly byte[] _taken;
+    private readonly byte[] _trees;
+    private readonly byte[] _crop;
+
+    /// <summary>Fyra granar ryms på en skogsruta.</summary>
+    public const int TreesPerTile = 4;
 
     public int Width { get; }
     public int Height { get; }
@@ -38,6 +43,8 @@ public sealed class GameMap
         _owner = new byte[width * height];
         _occupant = new int[width * height];
         _taken = new byte[width * height];
+        _trees = new byte[width * height];
+        _crop = new byte[width * height];
         Array.Fill(_owner, NoOwner);
     }
 
@@ -72,8 +79,111 @@ public sealed class GameMap
         if (_terrain[i] == terrain) return;
         _terrain[i] = terrain;
         _taken[i] = 0;
+        _crop[i] = 0;
+        _trees[i] = terrain == Terrain.Forest ? MixedForest(i) : (byte)0;
         if (!TerrainRules.IsBuildable(terrain)) _path[i] = PathState.None;
         Version++;
+    }
+
+    // ---- Granar ----
+
+    /// <summary>Granen på en av skogsrutans fyra platser.</summary>
+    public TreeStage TreeAt(TilePoint p, int slot) => (TreeStage)(_trees[Index(p)] >> (slot * 2) & 3);
+
+    public void SetTree(TilePoint p, int slot, TreeStage stage)
+    {
+        int i = Index(p), shift = slot * 2;
+        _trees[i] = (byte)(_trees[i] & ~(3 << shift) | (int)stage << shift);
+    }
+
+    /// <summary>Hur många av rutans granar som är i det här steget.</summary>
+    public int TreeCount(TilePoint p, TreeStage stage)
+    {
+        int n = 0;
+        for (int slot = 0; slot < TreesPerTile; slot++)
+            if (TreeAt(p, slot) == stage) n++;
+        return n;
+    }
+
+    /// <summary>Granar som står på rutan, i vilket steg som helst utom stubbe.</summary>
+    public int StandingTrees(TilePoint p) => TreesPerTile - TreeCount(p, TreeStage.Stump);
+
+    /// <summary>
+    /// En skog på kartan börjar med blandade åldrar: de flesta granarna fullvuxna, några unga och
+    /// någon planta. Åldern följer av rutans plats, så att samma karta alltid ger samma skog.
+    /// </summary>
+    private static byte MixedForest(int index)
+    {
+        int trees = 0;
+        for (int slot = 0; slot < TreesPerTile; slot++)
+        {
+            uint h = (uint)(index * 4 + slot) * 2654435761u;
+            h ^= h >> 15;
+            var stage = (h % 10) switch { 0 => TreeStage.Seedling, 1 or 2 => TreeStage.Young, _ => TreeStage.Grown };
+            trees |= (int)stage << (slot * 2);
+        }
+        return (byte)trees;
+    }
+
+    // ---- Åkrar ----
+
+    /// <summary>Hur långt grödan på en åkerruta har kommit.</summary>
+    public CropStage CropAt(TilePoint p) => (CropStage)(_crop[Index(p)] & 7);
+
+    /// <summary>Vad som är sått på rutan: receptets nummer i åkern (0 säd, 1 potatis).</summary>
+    public int CropKindAt(TilePoint p) => _crop[Index(p)] >> 3;
+
+    public void SetCrop(TilePoint p, CropStage stage, int kind) => _crop[Index(p)] = (byte)((int)stage | kind << 3);
+
+    /// <summary>Granarna och grödan på rutan som ett tal, så att vyn ser när något har vuxit.</summary>
+    public int GrowthLook(TilePoint p) => _trees[Index(p)] | _crop[Index(p)] << 8;
+
+    // ---- Det som växer ----
+
+    /// <summary>
+    /// Låter granar och grödor växa. Varje ruta har sin egen tur inom perioden, utspridd över kartan, så
+    /// att en skog eller en åker aldrig byter steg på en gång. En planta blir fullvuxen efter en till
+    /// två trädperioder, och det som är sått är moget efter en till två åkerperioder.
+    /// </summary>
+    internal void Grow(int tick, int treePeriod, int cropPeriod)
+    {
+        for (int i = FirstInTurn(tick, treePeriod); i < _terrain.Length; i += treePeriod)
+        {
+            if (_terrain[i] != Terrain.Forest) continue;
+            int trees = _trees[i];
+            for (int shift = 0; shift < TreesPerTile * 2; shift += 2)
+            {
+                int stage = trees >> shift & 3;
+                if (stage is (int)TreeStage.Seedling or (int)TreeStage.Young) trees += 1 << shift;
+            }
+            _trees[i] = (byte)trees;
+        }
+        for (int i = FirstInTurn(tick, cropPeriod); i < _terrain.Length; i += cropPeriod)
+        {
+            if (_terrain[i] != Terrain.Field) continue;
+            int stage = _crop[i] & 7;
+            if (stage is (int)CropStage.Sown or (int)CropStage.Growing) _crop[i]++;
+        }
+    }
+
+    /// <summary>Den första rutan vars tur det är: i × 7919 + tick ≡ 0 (mod period), med 7919 utbytt mot sin invers.</summary>
+    private static int FirstInTurn(int tick, int period)
+    {
+        long inverse = Inverse(7919 % period, period);
+        return (int)((period - tick % period) % period * inverse % period);
+    }
+
+    /// <summary>Talet som gånger a ger 1 modulo m (Euklides utökade algoritm). a och m ska sakna gemensam delare.</summary>
+    private static long Inverse(long a, long m)
+    {
+        long r0 = a, r1 = m, s0 = 1, s1 = 0;
+        while (r1 != 0)
+        {
+            long q = r0 / r1;
+            (r0, r1) = (r1, r0 - q * r1);
+            (s0, s1) = (s1, s0 - q * s1);
+        }
+        return (s0 % m + m) % m;
     }
 
     public void SetPath(TilePoint p, PathState state)
@@ -120,7 +230,7 @@ public sealed class GameMap
         {
             h.Add((uint)_terrain[i] | (uint)_path[i] << 8 | (uint)_owner[i] << 16);
             h.Add(_occupant[i]);
-            h.Add(_taken[i]);
+            h.Add((uint)_taken[i] | (uint)_trees[i] << 8 | (uint)_crop[i] << 16);
         }
     }
 }
