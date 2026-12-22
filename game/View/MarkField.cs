@@ -24,6 +24,7 @@ public sealed class MarkField
     private const float Warp = 1.25f;  // samma som WARP i shadern
 
     private readonly int _w, _h;
+    private int _read = -1;
     private readonly byte[][] _data = { Array.Empty<byte>(), Array.Empty<byte>(), Array.Empty<byte>() };
     private readonly ImageTexture[] _textures = new ImageTexture[3];
     private readonly PathNet _net;
@@ -62,6 +63,9 @@ public sealed class MarkField
     /// <summary>Läser av kartan. Vad som står på rutan ges av isHouse, eftersom murar inte har någon gårdsplan.</summary>
     public void Read(GameMap map, Func<TilePoint, bool> isHouse, Func<TilePoint, bool> isDoorAbove)
     {
+        // Träd som fälls och säd som växer ändrar inte marken, och de är nästan alla ändringar.
+        if (map.Version == _read) return;
+        _read = map.Version;
         foreach (var d in _data) Array.Clear(d);
         if (_net.Update(map, isDoorAbove)) _paths.Update(PathImage());
         for (int y = 0; y < _h; y++)

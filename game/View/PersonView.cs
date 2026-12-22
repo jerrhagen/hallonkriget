@@ -1,6 +1,7 @@
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
@@ -21,6 +22,10 @@ public partial class PersonView : Node2D
     /// världspixlar) och en pyssling ungefär hälften, toppluvan oräknad. Djur och maskiner följer med.
     /// </summary>
     public const float FigureScale = 0.42f;
+
+    /// <summary>Fåglarna är lite större än så, som de målade hönsen vid hönshuset, för att synas alls.</summary>
+    public static float ScaleOf(string figure) =>
+        figure.StartsWith("hon") ? 0.56f : figure.StartsWith("gas") ? 0.50f : FigureScale;
 
     /// <summary>
     /// Så stor del av sträckan benen räknar med. I full takt mot marken skulle de små stegen flimra i tolv
@@ -50,7 +55,7 @@ public partial class PersonView : Node2D
         // Två på samma ruta ska inte stå i varandra. Samma person hamnar alltid på samma ställe.
         _spread = new Vector2((person.Id * 37 % 5 - 2) * 6, (person.Id * 53 % 5 - 2) * 5);
         _offset = _spread;
-        _doll = new Klippdocka("t_barare") { Scale = Vector2.One * FigureScale };
+        _doll = new Klippdocka("t_barare");
         _doll.SetPhase(person.Id * 0.377f);
         AddChild(_doll);
     }
@@ -73,7 +78,9 @@ public partial class PersonView : Node2D
         string key = $"{prefix}{(int)Person.Role}{Person.Unit}";
         if (key == _figureKey) return;
         _figureKey = key;
-        _doll.SetFigure(FigureFor(prefix));
+        string figure = FigureFor(prefix);
+        _doll.SetFigure(figure);
+        _doll.Scale = Vector2.One * ScaleOf(figure);
         _strikeTimer = Person.StrikeTimer;
     }
 
@@ -169,6 +176,7 @@ public partial class PersonView : Node2D
     /// <summary>En soldat tittar på sin fiende, annars dit gruppen är vänd.</summary>
     private void FaceStanding(GameState state, Group? group)
     {
+        if (Person.Job == PersonJob.Gathering) FaceWater(state.Map);
         if (IsHammering(Person)) _doll.Face(new Vector2(-_offset.X, 0));
         if (Person.Role != PersonRole.Soldier) return;
         if (Person.Foe >= 0)
@@ -188,6 +196,18 @@ public partial class PersonView : Node2D
         if (group is null) return;
         var (x, y) = Group.Directions[group.Facing];
         _doll.Face(new Vector2(x, y));
+    }
+
+    /// <summary>Fiskaren står på stranden och ska kasta ut i sjön, inte dit hen senast gick.</summary>
+    private void FaceWater(GameMap map)
+    {
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            var p = new TilePoint(Person.Tile.X + dx, Person.Tile.Y + dy);
+            if (!map.Inside(p) || map.TerrainAt(p) != Terrain.Water) continue;
+            _doll.Face(new Vector2(dx, dy));
+            return;
+        }
     }
 
     private void ChooseMotion(GameState state, Group? group, bool walking)

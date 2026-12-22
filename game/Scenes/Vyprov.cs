@@ -30,8 +30,8 @@ public partial class Vyprov : Node2D
     private readonly List<(Vector2 At, float Zoom)> _views = new();
     private string _screenshot = "";
     private int _wait, _view;
-    private double _measure, _measured, _worst;
-    private int _frames;
+    private double _measure, _measured, _worst, _slowestTick;
+    private int _frames, _slow;
 
     public override void _Ready()
     {
@@ -112,16 +112,19 @@ public partial class Vyprov : Node2D
 
     public override void _Process(double delta)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         _match.Update(delta);
+        _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
         if (--_wait > 0) return;
         if (_measure > 0)
         {
             _measured += delta;
             _worst = Math.Max(_worst, delta);
             _frames++;
+            if (delta > 1 / 60.0) _slow++;
             if (_measured < _measure) return;
-            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, sämsta bildrutan {_worst * 1000:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop");
-            (_measured, _frames, _worst) = (0, 0, 0);
+            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, {_slow} av {_frames} över 16,7 ms, sämsta {_worst * 1000:F1} ms, sämsta tick {_slowestTick:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop");
+            (_measured, _frames, _worst, _slow, _slowestTick) = (0, 0, 0, 0, 0);
         }
         else if (_screenshot != "")
         {

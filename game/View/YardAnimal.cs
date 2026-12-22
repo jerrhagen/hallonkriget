@@ -24,7 +24,7 @@ public partial class YardAnimal : Node2D
         _area = area;
         _front = front;
         _random = new TileRandom(seed, figure.Length, 60);
-        _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale };
+        _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure) };
         _doll.SetPhase(_random.Next());
         _speed = figure.StartsWith("hon") ? 30 : figure is "ko" or "sugga" ? 14 : 20;
         AddChild(_doll);
@@ -68,6 +68,6 @@ public partial class YardAnimal : Node2D
             Place();
             if (_at.DistanceTo(_goal) < 0.5f) Stop();
         }
-        _doll.Advance(seconds, step / PersonView.FigureScale);
+        _doll.Advance(seconds, step / _doll.Scale.X);
     }
 }

@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.View;
 /// Måtten kommer ur art/husmatt.py och är i världspixlar från fotavtryckets nedre vänstra hörn, med y
 /// uppåt som minus, så att de går att använda rakt av som lägen i BuildingView.
 /// </summary>
-public sealed record HouseArt(Texture2D Done, Texture2D? Frame, float Foot, Vector2[] Smoke, Rect2? Pen)
+public sealed record HouseArt(Texture2D Done, Texture2D? Frame, float Foot, Vector2[] Smoke, Rect2? Pen, Vector2? Work)
 {
     private static readonly Dictionary<string, HouseArt?> Cache = new();
     private static JsonDocument? _measures;
@@ -42,16 +42,20 @@ public sealed record HouseArt(Texture2D Done, Texture2D? Frame, float Foot, Vect
         float foot = UsualFoot(tiles);
         var smoke = Array.Empty<Vector2>();
         Rect2? pen = null;
+        Vector2? work = null;
         _measures ??= JsonDocument.Parse(FileAccess.FileExists("res://art/buildings/husmatt.json")
             ? FileAccess.GetFileAsString("res://art/buildings/husmatt.json") : "{}");
         if (_measures.RootElement.TryGetProperty(name, out var m))
         {
             if (m.TryGetProperty("fot", out var f)) foot = f.GetSingle();
-            if (m.TryGetProperty("rok", out var r)) smoke = r.EnumerateArray().Select(e => new Vector2(e[0].GetSingle(), -e[1].GetSingle())).ToArray();
+            if (m.TryGetProperty("rok", out var r)) smoke = r.EnumerateArray().Select(Spot).ToArray();
             if (m.TryGetProperty("hage", out var p)) pen = Area(p);
+            if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
         }
-        return new HouseArt(done, frame, foot, smoke, pen);
+        return new HouseArt(done, frame, foot, smoke, pen, work);
     }
+
+    private static Vector2 Spot(JsonElement e) => new(e[0].GetSingle(), -e[1].GetSingle());
 
     /// <summary>[x0, y0, x1, y1] med y uppåt blir en rektangel med y nedåt.</summary>
     private static Rect2 Area(JsonElement e) =>

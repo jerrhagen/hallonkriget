@@ -41,6 +41,7 @@ dotnet test                         # alla tester, ska alltid vara gröna
 dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och svarar på fas 1:s kontrollfråga
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal --minuter=120   # dator mot dator, vinstandel per läger (--visa för en match)
+python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)
 python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py)
 ```
 
@@ -56,6 +57,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path game --rendering-driver ope
 ```
 
 Spelets argument efter `--` (se `game/Scenes/Gard.cs`): `--karta=hemmanet` (`grannarna` mot datorn, med `--svarighet=latt|normal|svar`), `--lager=storgarden`, `--byggordning=brodgarden` spelar en byggordning åt spelaren, `--spola=70` spolar fram minuter, `--kamera=24,12` (rutor), `--zoom=0.5`, `--valj=lillstugan` öppnar en byggnad, `--grupp=0` väljer en grupp, `--bygga=vedboden --mus=26,16` visar en byggnad som ska placeras, `--provspara` sparar, laddar och jämför, `--filma=100 --hastighet=1` sparar 100 bilder (en var tredje bildruta; kör Godot med `--fixed-fps 30`), `--utan-papper`.
+
+Granska gården utan gränssnitt med `res://Scenes/Vyprov.tscn`: dator mot dator på `grannarna`, `--spola=40 --vyer=14,26,0.5;84,26,1 --skarmbild=gard.png`, `--spola=0 --alla=klara|byggen|tagna` ställer upp alla hus, `--matt=5` mäter bilder per sekund.
 
 I spelet: vänsterklick väljer och bygger, högerklick eller Escape avbryter, mellanslag pausar, 1 och 2 väljer hastighet, F5 sparar och F9 laddar snabbsparet i `user://spara/`.
 

@@ -11,8 +11,8 @@
   "boden_torpet": {"fot": 76, "rok": []},
   "brunnen_storgarden": {},
   "brunnen_torpet": {},
-  "bryggstugan_storgarden": {"fot": 62, "rok": [[192, 259]]},
-  "bryggstugan_torpet": {"fot": 62, "rok": [[199, 258]]},
+  "bryggstugan_storgarden": {"fot": 62, "rok": [[189, 259]]},
+  "bryggstugan_torpet": {"fot": 62, "rok": [[197, 258]]},
   "farhagen_storgarden": {"fot": 116, "rok": [], "hage": [106, 76, 200, 110]},
   "farhagen_torpet": {"fot": 116, "rok": [], "hage": [106, 76, 200, 110]},
   "fiskeboden_storgarden": {"fot": 42, "rok": []},
@@ -65,6 +65,6 @@
   "uppfinnarverkstan_torpet": {"fot": 62, "rok": [[42, 238]]},
   "vedboden_storgarden": {"fot": 42, "rok": []},
   "vedboden_torpet": {"fot": 42, "rok": []},
-  "vedtraven_storgarden": {},
-  "vedtraven_torpet": {}
+  "vedtraven_storgarden": {"arbete": [64, 111]},
+  "vedtraven_torpet": {"arbete": [64, 111]}
 }

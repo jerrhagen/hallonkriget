@@ -20,7 +20,8 @@ OUT = ART.parent / "game" / "art" / "buildings" / "husmatt.json"
 sys.path.insert(0, str(ART))
 
 # rok: skorstenens mynning. hage: rutan (vänster, ner, höger, upp) där djurens fötter håller sig, innanför
-# staketet så att det främre staketet inte täcks av dem.
+# staketet så att det främre staketet inte täcks av dem. arbete: var den som arbetar står, om det inte är vid
+# dörren.
 EGNA: dict[str, dict] = {
     "bagarstugan": {"rok": [[44, 280]]},
     "smedjan": {"rok": [[147, 283]]},
@@ -30,6 +31,7 @@ EGNA: dict[str, dict] = {
     "grisstian": {"hage": [56, 72, 190, 118]},
     "farhagen": {"hage": [106, 76, 200, 110]},
     "ladugarden": {"hage": [110, 12, 330, 64]},
+    "vedtraven": {"arbete": [64, 111]},
     "hundkojan": {"hage": [78, 34, 86, 38]},
 }
 

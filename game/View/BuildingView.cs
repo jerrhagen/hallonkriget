@@ -292,9 +292,13 @@ public partial class BuildingView : Node2D
         {
             string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
             if (!DollLibrary.Has(figure)) figure = figure[..2] + "barare";
-            _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = WorkPlace() };
+            // Hållaren sorteras framför huset också när arbetaren står uppe på något, som vedkastaren.
+            var at = WorkPlace();
+            var holder = new Node2D { Position = new Vector2(at.X, Mathf.Max(at.Y, -_foot + 1)) };
+            _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y) };
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
-            AddChild(_worker);
+            holder.AddChild(_worker);
+            AddChild(holder);
         }
         if (_worker is not null)
         {
@@ -304,14 +308,15 @@ public partial class BuildingView : Node2D
         }
 
         // Hemma eldas det alltid, i de andra husen när någon arbetar eller sitter vid bordet.
-        bool fire = !Building.IsTaken && (Building.Def.StartPeople.Length > 0 || (busy && (here || Building.Def.Worker is null))
+        // Samlarna har receptet i gång medan de är ute, så deras skorstenar ryker också då.
+        bool fire = !Building.IsTaken && (Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
             || (Building.Def.Table > 0 && Building.InputTotal > 0));
         foreach (var s in _smoke)
             if (s.Burning != fire) s.Set(fire, already: _firstSync);
     }
 
     /// <summary>Vid dörren, på den sida där inte utlagret ligger.</summary>
-    private Vector2 WorkPlace() => Building.Def.Width switch
+    private Vector2 WorkPlace() => _art?.Work ?? Building.Def.Width switch
     {
         1 => new Vector2(58, -14),
         2 => new Vector2(158, -18),

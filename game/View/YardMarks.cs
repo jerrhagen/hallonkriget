@@ -11,12 +11,14 @@ public partial class ChalkRing : Node2D
 
     private readonly Vector2[] _line;
 
-    public ChalkRing(Vector2 size, int seed)
+    public ChalkRing(Vector2 size, int seed) => _line = Line(new Rect2(0, -size.Y, size), seed);
+
+    /// <summary>Strecket strax utanför en ruta, med runda hörn och en hand som darrar.</summary>
+    public static Vector2[] Line(Rect2 around, int seed)
     {
         const float outside = 7, corner = 22;
         var r = new TileRandom(seed, 3, 61);
-        var a = new Vector2(-outside, -size.Y - outside);
-        var b = new Vector2(size.X + outside, outside);
+        var (a, b) = (around.Position - new Vector2(outside, outside), around.End + new Vector2(outside, outside));
         var points = new List<Vector2>();
         void Corner(Vector2 centre, float from)
         {
@@ -37,14 +39,16 @@ public partial class ChalkRing : Node2D
                 line.Add(points[i].Lerp(points[i + 1], k / (float)n) + new Vector2(r.Range(-1.6f, 1.6f), r.Range(-1.6f, 1.6f)));
         }
         line.Add(line[0]);
-        _line = line.ToArray();
+        return line.ToArray();
     }
 
-    public override void _Draw()
+    public static void Stroke(CanvasItem on, Vector2[] line)
     {
-        DrawPolyline(_line, Ink, 5.5f, true);
-        DrawPolyline(_line, Chalk, 3.2f, true);
+        on.DrawPolyline(line, Ink, 5.5f, true);
+        on.DrawPolyline(line, Chalk, 3.2f, true);
     }
+
+    public override void _Draw() => Stroke(this, _line);
 }
 
 /// <summary>Fiendens vimpel, nerstucken vid dörren till ett hus som är taget.</summary>

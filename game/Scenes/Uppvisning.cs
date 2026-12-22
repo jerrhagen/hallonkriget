@@ -79,7 +79,7 @@ internal static class Uppvisning
             for (int i = 0; i < 1 + (n + g) % 5; i++) b.PutInput(g);
         foreach (var r in b.Def.Recipes)
             foreach (var a in r.Out) output[a.Good] = 1 + (n + a.Good) % 5;
-        if (b.Def.IsWall) Set(b, nameof(Building.Damage), n % 2 * b.Def.Wall / 2);
+        if (b.Def.IsWall) Set(b, nameof(Building.Damage), b.Owner * b.Def.Wall / 2);
         if (taken && n % 2 == 0)
         {
             Call(b, "Plunder", (byte)(1 - b.Owner));
