@@ -33,7 +33,8 @@ public sealed partial class MapOverlay : Node2D
         switch (_hud.Tools.Current)
         {
             case MapTools.Tool.Path:
-                Mark(hover, _hud.Tools.CanLayPath(hover));
+                // Rutan där det redan är en stig är inget fel: man drar över den.
+                Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None));
                 break;
             case MapTools.Tool.Trap:
                 Mark(hover, _hud.State.Map.Inside(hover) && _hud.State.Map.OccupantAt(hover) == 0);

@@ -29,15 +29,15 @@ public static class Catalog
     /// <summary>Murarna står bland verktygen, för de läggs ut som en stig.</summary>
     public static readonly string[] Walls = { "gardsgard", "staket" };
 
-    /// <summary>Förrådets rader: material, skörd, djur, mat och redskap.</summary>
+    /// <summary>Förrådets avsnitt: material, skörd, djur, mat och redskap. Högst två rader om fyra var i båda lägren.</summary>
     public static readonly string[][] GoodGroups =
     {
-        new[] { "timmer", "brador", "ved", "sten", "vatten", "skrot", "jarn", "lader" },
-        new[] { "sad", "potatis", "ho", "mjol", "hallon", "kart" },
+        new[] { "timmer", "brador", "ved", "sten", "skrot", "jarn", "lader", "verktyg" },
+        new[] { "sad", "potatis", "ho", "mjol", "hallon", "kart", "vatten" },
         new[] { "agg", "mjolk", "ull", "skinn", "hona", "gas", "gris", "sugga" },
         new[] { "knackebrod", "abborre", "pannkakor", "korv", "sylt", "svagdricka", "kaffe", "surrogatkaffe" },
-        new[] { "verktyg", "rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult",
-            "tralans", "traktor", "bensin" },
+        new[] { "rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans",
+            "traktor", "bensin" },
     };
 
     private static readonly Dictionary<string, string> Lines = new()

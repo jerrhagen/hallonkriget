@@ -13,7 +13,7 @@ public partial class IconButton : Button
     private string? _badge;
     private string _mark = "";
     private Color _markColor = Style.Ink;
-    private bool _dim;
+    private bool _dim, _bright;
     private Control? _picture;
 
     /// <summary>Ikonens sida. Marginalen i materialet avgör var den hamnar.</summary>
@@ -45,6 +45,9 @@ public partial class IconButton : Button
 
     /// <summary>Blek ikon fast knappen går att trycka på, som en vara det finns noll av.</summary>
     public bool Dim { get => _dim; set => Set(ref _dim, value); }
+
+    /// <summary>Ikonen behåller färgen fast knappen är avstängd: yrken som finns på gården men inte kan utbildas nu.</summary>
+    public bool Bright { get => _bright; set => Set(ref _bright, value); }
 
     private void Set<T>(ref T field, T value)
     {
@@ -78,7 +81,7 @@ public partial class IconButton : Button
     public override void _Draw()
     {
         var inner = Inner();
-        float alpha = Disabled || _dim ? Style.Dim : 1;
+        float alpha = _dim || (Disabled && !_bright) ? Style.Dim : 1;
         var at = inner.GetCenter() - Vector2.One * IconSize / 2;
         if (_picture is not null)
         {
@@ -206,7 +209,9 @@ public static class ControlExtensions
 public partial class GoodCell : Button
 {
     public const float Width = 60, Height = 36;
-    private const float IconSize = 28;
+
+    public float IconSize { get; init; } = 28;
+    public int FontSize { get; init; } = 15;
 
     private readonly string? _path;
     private readonly bool _pressable;
@@ -245,9 +250,9 @@ public partial class GoodCell : Button
 
     public override void _Draw()
     {
-        if (_path is not null) Icons.Draw(this, _path, new Rect2(2, (Size.Y - IconSize) / 2 - 1, IconSize, IconSize), _empty ? Style.Dim : 1);
-        if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(14, Size.Y - 21, 20, 20));
+        if (_path is not null) Icons.Draw(this, _path, new Rect2(1, (Size.Y - IconSize) / 2 - 1, IconSize, IconSize), _empty ? Style.Dim : 1);
+        if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(IconSize - 14, Size.Y - 21, 20, 20));
         var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
-        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + 5, Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, 15, color);
+        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < 15 ? 3 : 6), Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, FontSize, color);
     }
 }

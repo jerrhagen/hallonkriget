@@ -60,6 +60,7 @@ public partial class SchoolView : VBoxContainer
             _queueShape = shape;
             BuildQueue(schools, waiting);
         }
+        _progress.Visible = schools.Count > 0;
         var busy = schools.FirstOrDefault(s => s.Training >= 0);
         _progress.Value = busy is null ? 0 : 100 - busy.CycleTicksLeft * 100.0 / busy.Def.School!.Ticks;
         foreach (var update in _live) update();
@@ -110,6 +111,7 @@ public partial class SchoolView : VBoxContainer
             int count = Count(profession);
             b.Mark = count > 0 || Vacant(profession) > 0 ? count.ToString() : "";
             b.MarkColor = Vacant(profession) > 0 ? Style.Red : Style.Ink;
+            b.Bright = count > 0;
             b.Disabled = WithRoom(Schools()) is null;
         });
         _hud.Card.Explain(b, c =>

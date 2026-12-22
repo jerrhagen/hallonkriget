@@ -216,20 +216,20 @@ public partial class Gard : Node2D
         }
         if (e is InputEventMouseButton mb)
         {
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, atMouse: true);
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, atMouse: true);
+            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
+            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.Left) _hud.Tools.LeftClick(MouseTile(), GetGlobalMousePosition(), mb.ShiftPressed);
+            if (mb.Pressed && mb.ButtonIndex == MouseButton.Left) _hud.Tools.LeftClick(WorldView.TileAt(ToWorld(mb)), ToWorld(mb), mb.ShiftPressed);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.Right) _hud.Cancel();
         }
         if (e is InputEventMouseMotion motion)
         {
             if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
-            _hud.Tools.MouseMoved(MouseTile(), (motion.ButtonMask & MouseButtonMask.Left) != 0);
+            _hud.Tools.MouseMoved(WorldView.TileAt(ToWorld(motion)), (motion.ButtonMask & MouseButtonMask.Left) != 0);
         }
     }
 
-    private TilePoint MouseTile() => WorldView.TileAt(GetGlobalMousePosition());
+    private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
 
     /// <summary>Den egna gården mitt i det som syns bredvid panelen.</summary>
     private void ShowHome()
@@ -256,14 +256,14 @@ public partial class Gard : Node2D
         if (what == NotificationWMMouseExit) _mouseInside = false;
     }
 
-    private void ZoomBy(float factor, bool atMouse = false)
+    private void ZoomBy(float factor, Vector2? mouse = null)
     {
         // 0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.
         float z = Mathf.Clamp(_camera.Zoom.X * factor, 0.2f, 2.0f);
-        if (atMouse)
+        if (mouse is { } at)
         {
             // Punkten under muspekaren ska ligga kvar under den.
-            var fromCenter = GetViewport().GetMousePosition() - GetViewportRect().Size / 2;
+            var fromCenter = at - GetViewportRect().Size / 2;
             _camera.Position += fromCenter / _camera.Zoom.X - fromCenter / z;
         }
         _camera.Zoom = new Vector2(z, z);

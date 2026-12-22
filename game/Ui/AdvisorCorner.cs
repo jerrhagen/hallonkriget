@@ -60,7 +60,10 @@ public partial class AdvisorCorner : CanvasLayer
         _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_root);
 
-        _portrait = new Portrait { AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize, OffsetTop = -PortraitSize };
+        _portrait = new Portrait
+        {
+            FocusMode = Control.FocusModeEnum.None, AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize, OffsetTop = -PortraitSize,
+        };
         _portrait.OnPress(() =>
         {
             if (_advisor is null) return;

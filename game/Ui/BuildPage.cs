@@ -62,6 +62,7 @@ public partial class BuildPage : Page
         "lillstugan" => Icons.Symbol("utbilda"),
         "kafferepet" => Icons.Symbol("mata"),
         "hundkojan" => Icons.Symbol("major@2x"),
+        "mjolkpallen" => Icons.Good(Hud.Data, def.Recipes[0].In[0].Good),
         "logen" => Icons.Symbol("arme"),
         _ when def.Recipes.Length > 0 => Icons.Good(Hud.Data, def.Recipes[System.Math.Max(0, def.DefaultRecipe)].Out[0].Good),
         _ => Icons.Good(Hud.Data, def.Cost[0].Good),

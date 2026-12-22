@@ -18,6 +18,9 @@ public partial class BuildingPage : Page
 {
     private const float LineHeight = 34;
 
+    /// <summary>Ikonerna i logens tabell, där en rad kan ha fem.</summary>
+    private const float UnitIcon = 26;
+
     /// <summary>Fler varor än så här visas som ett rutnät utan namn.</summary>
     private const int MostLines = 4;
 
@@ -116,7 +119,7 @@ public partial class BuildingPage : Page
 
         // Saknas arbetaren går det att ställa en i kön direkt härifrån.
         if (b.Owner != Hud.Me || b.IsTaken || b.Stage != BuildingStage.Done || b.WorkerId >= 0 || Worker(b) is not { } missing) return;
-        var train = new IconButton(Icons.Symbol("utbilda"), 32) { IconSize = 24 };
+        var train = new IconButton(Icons.Symbol("utbilda"), 32) { IconSize = 24, SizeFlagsVertical = SizeFlags.ShrinkBegin };
         train.OnPress(() =>
         {
             if (FreeSchool() is { } school) Hud.Submit(CommandType.Train, school.Id, missing.Index);
@@ -376,29 +379,35 @@ public partial class BuildingPage : Page
             Live(() => button.Disabled = !Hud.State.CanEquip(b, unit));
             Hud.Card.Explain(button, c => c.Title(unit.Name)
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : ""));
-            var row = Row(2).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
+            // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
+            bool narrow = unit.Gear.Length + unit.Recruits >= 5;
+            var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
 
             if (unit.Recruits > 0)
             {
-                var cell = new GoodCell(null, pressable: false) { CustomMinimumSize = new Vector2(CellWidth(unit.Recruits), GoodCell.Height), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-                cell.AddChild(new DollIcon(Icons.Figure(recruit, Hud.Faction), 28) { Position = new Vector2(2, 3), Modulate = Colors.White });
+                var cell = UnitCell(null, false, unit.Recruits, narrow);
+                cell.AddChild(new DollIcon(Icons.Figure(recruit, Hud.Faction), UnitIcon) { Position = new Vector2(1, (GoodCell.Height - UnitIcon) / 2 - 1) });
                 Hud.Card.Explain(cell, c => c.Title(unit.Recruits > 1 ? $"{unit.Recruits} rekryter" : "Rekryt").Line("Utbildas i Lillstugan och väntar här."));
                 Live(() => cell.SetNeed(Hud.State.RecruitsIn(b).Count, unit.Recruits));
                 row.AddChild(cell);
             }
-            foreach (var gear in unit.Gear) row.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad));
+            foreach (var gear in unit.Gear) row.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad, narrow));
             // Ammunitionen ligger för sig: den behövs inte för att ställa upp men för att kunna skjuta.
-            if (unit.Ammo is { } ammo) row.AddChild(Gear(b, ammo.Good, 0));
+            if (unit.Ammo is { } ammo) row.AddChild(Gear(b, ammo.Good, 0, narrow));
             list.AddChild(row);
         }
         AddChild(list);
     }
 
-    private static float CellWidth(int need) => need > 1 ? 60 : 46;
-
-    private GoodCell Gear(Building b, int good, int need)
+    private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
     {
-        var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { CustomMinimumSize = new Vector2(CellWidth(need), GoodCell.Height), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        IconSize = UnitIcon, FontSize = 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        CustomMinimumSize = new Vector2(narrow ? 41 : need > 1 ? 64 : 50, GoodCell.Height),
+    };
+
+    private GoodCell Gear(Building b, int good, int need, bool narrow)
+    {
+        var cell = UnitCell(Icons.Good(Data, good), true, need, narrow);
         cell.OnPress(() => ToggleBlock(b, good));
         Live(() => cell.SetNeed(b.InputCount(good), need, b.IsBlocked(good)));
         Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name)
