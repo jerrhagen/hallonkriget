@@ -27,10 +27,12 @@ GAME_ART = ROOT / "game" / "art"
 
 sys.path.insert(0, str(ART))
 
-# (kategori, modul). Varje modul har build() -> {namn: svg}; klippdockor har även rig().
+# (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna har i stället bygg(mapp), som
+# skriver en atlas och en rigg (se art/people/README.md).
 ASSETS = [
     ("buildings", "buildings.honshus"),
-    ("people", "people.pyssling"),
+    ("people", "people.folk"),
+    ("animals", "animals.djur"),
     ("terrain", "terrain.ang"),
     ("terrain", "terrain.ang_ton"),
     ("terrain", "terrain.stig_prov"),
@@ -69,6 +71,9 @@ def main() -> None:
         if only and not any(o in module_name for o in only):
             continue
         module = importlib.import_module(module_name)
+        if hasattr(module, "bygg"):
+            module.bygg(GAME_ART / category)
+            continue
         svgs = module.build()
         (OUT_SVG / category).mkdir(parents=True, exist_ok=True)
         (GAME_ART / category).mkdir(parents=True, exist_ok=True)
@@ -87,10 +92,6 @@ def main() -> None:
             meta_name = module_name.split(".")[-1]
             (GAME_ART / category / f"{meta_name}.json").write_text(
                 json.dumps(module.meta(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        if hasattr(module, "rig"):
-            rig_name = module_name.split(".")[-1]
-            (GAME_ART / category / f"{rig_name}_rig.json").write_text(
-                json.dumps(module.rig(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     for atlas, (category, names) in ATLASES.items():
         if not all(n in rendered for n in names):

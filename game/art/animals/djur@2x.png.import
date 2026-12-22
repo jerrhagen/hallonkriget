@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgp8fowh53a2m"
-path="res://.godot/imported/pyssling_kropp@2x.png-1288229e8374e13dc1aa590090b40c62.ctex"
+uid="uid://chkgyr3su1ohk"
+path="res://.godot/imported/djur@2x.png-c84d5b351c08c764ec73ad88e1e85313.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/people/pyssling_kropp@2x.png"
-dest_files=["res://.godot/imported/pyssling_kropp@2x.png-1288229e8374e13dc1aa590090b40c62.ctex"]
+source_file="res://art/animals/djur@2x.png"
+dest_files=["res://.godot/imported/djur@2x.png-c84d5b351c08c764ec73ad88e1e85313.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bp7ppwx014prl"
-path="res://.godot/imported/pyssling_ben_fram@2x.png-a159b1885e8adf978aeef217881147da.ctex"
+uid="uid://d1hxm2ttmgcwr"
+path="res://.godot/imported/folk@2x.png-7a3c00bb444406ce00b0995d98265dee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/people/pyssling_ben_fram@2x.png"
-dest_files=["res://.godot/imported/pyssling_ben_fram@2x.png-a159b1885e8adf978aeef217881147da.ctex"]
+source_file="res://art/people/folk@2x.png"
+dest_files=["res://.godot/imported/folk@2x.png-7a3c00bb444406ce00b0995d98265dee.ctex"]
 
 [params]
 

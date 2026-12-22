@@ -1,0 +1,315 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Klippdockan: ritar vilken figur som helst ur riggarna (folk, djur, maskiner) i 12 bilder per sekund.
+/// Nodens position är fötterna. Allt ritas i ett enda _Draw ur en atlas, så att hundratals figurer
+/// går att rita på en gång.
+///
+///     var d = new Klippdocka("t_skogshuggare");
+///     d.Walk();            // går, med det sätt figuren håller sitt verktyg
+///     d.Rest();            // står still
+///     d.Work();            // arbetar enligt sitt yrke
+///     d.Play("ge_upp");    // en rörelse vid namn
+///     d.Strike();          // ett slag, sedan tillbaka till det den gjorde
+///     d.Advance(tid, sträcka);   // varje bildruta
+///
+/// Gångarter räknas på sträckan, så att fötterna inte glider. Rörelser som bara finns i sidovy
+/// (arbete och strid) visas alltid från sidan.
+/// </summary>
+public partial class Klippdocka : Node2D
+{
+    /// <summary>Tecknad film: posen byts högst så här många gånger per sekund speltid.</summary>
+    public const float Fps = 12;
+
+    private static readonly Color FarTone = new(0.8f, 0.79f, 0.8f);
+    private static readonly Dictionary<string, Texture2D?> GoodTextures = new();
+
+    private DollFigure _figure = null!;
+    private DollMotion _motion = null!;
+    private DollMotion? _once;
+    private DollView _view = DollView.Side;
+    private bool _mirrored;
+    private float _clock, _distance, _phase;
+    private int _onceFrame;
+    private int _drawnFrame = -1;
+    private DollMotion? _drawnMotion;
+    private string? _good;
+    private Texture2D? _goodTexture;
+    private DollPart? _goodPart;
+    private Color? _flag;
+    private bool _medal;
+
+    public Klippdocka(string figure)
+    {
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        SetFigure(figure);
+    }
+
+    public DollFigure Figure => _figure;
+
+    /// <summary>Rörelsen som visas just nu.</summary>
+    public string Motion => (_once ?? _motion).Name;
+    public bool Striking => _once is not null;
+    public bool Mirrored => _mirrored;
+    public DollView View => _view;
+
+    /// <summary>Ett slag eller skott har nått fram (rörelsens "slag"). Här kan vyn släppa iväg en pil eller ett ljud.</summary>
+    [Signal] public delegate void HitEventHandler();
+
+    public void SetFigure(string figure)
+    {
+        if (_figure is not null && _figure.Name == figure) return;
+        _figure = DollLibrary.Get(figure);
+        _once = null;
+        _motion = _figure.Skeleton.Motions[RestName()];
+        _drawnFrame = -1;
+        QueueRedraw();
+    }
+
+    /// <summary>Var i varvet figuren börjar, så att en rad figurer inte går i takt.</summary>
+    public void SetPhase(float phase) => _phase = phase - Mathf.Floor(phase);
+
+    /// <summary>Vänder figuren efter en riktning. Snett räknas som åt sidan.</summary>
+    public void Face(Vector2 direction)
+    {
+        if (direction.LengthSquared() < 0.0001f) return;
+        bool vertical = Mathf.Abs(direction.Y) > Mathf.Abs(direction.X) * 1.2f;
+        var view = !vertical ? DollView.Side : direction.Y > 0 ? DollView.Front : DollView.Back;
+        bool mirrored = Mathf.Abs(direction.X) > 0.01f ? direction.X < 0 : _mirrored;
+        if (view == _view && mirrored == _mirrored) return;
+        _view = view;
+        _mirrored = mirrored;
+        QueueRedraw();
+    }
+
+    public void Walk() => Play(WalkName());
+    public void Rest() => Play(RestName());
+    public void Work() => Play(_figure.Skeleton.Motions.ContainsKey(_figure.Work) ? _figure.Work : RestName());
+
+    /// <summary>Byter rörelse. Samma rörelse igen gör ingenting, så det går att anropa varje bildruta. Kan figuren den inte står den still.</summary>
+    public void Play(string motion)
+    {
+        if (_motion.Name == motion) return;
+        if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m)) m = _figure.Skeleton.Motions[RestName()];
+        if (m == _motion) return;
+        // Mellan två gångarter behålls steget
+        if (m.Length <= 0 || _motion.Length <= 0) _phase = m.Length > 0 ? _phase : 0;
+        _motion = m;
+    }
+
+    /// <summary>Spelar en rörelse en gång och går sedan tillbaka till den förra.</summary>
+    public void PlayOnce(string motion)
+    {
+        if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m)) return;
+        _once = m;
+        _onceFrame = 0;
+        QueueRedraw();
+    }
+
+    public void Strike() => PlayOnce(_figure.Strike);
+
+    /// <summary>
+    /// Varan figuren bär, eller null. Bilden är art/goods/&lt;id&gt;_bars.png eller &lt;id&gt;.png; saknas den blir det en säck.
+    /// </summary>
+    public void SetGood(string? id)
+    {
+        if (_good == id) return;
+        _good = id;
+        _goodTexture = id is null ? null : GoodTexture(id);
+        _goodPart = id is null || _goodTexture is not null ? null : DollLibrary.Part($"vara_{id}") ?? DollLibrary.Part("sack");
+        QueueRedraw();
+    }
+
+    /// <summary>Gruppledarens vimpel i spelarens färg, eller null.</summary>
+    public void SetFlag(Color? color)
+    {
+        if (_flag == color) return;
+        _flag = color;
+        QueueRedraw();
+    }
+
+    public void SetMedal(bool medal)
+    {
+        if (_medal == medal) return;
+        _medal = medal;
+        QueueRedraw();
+    }
+
+    /// <summary>Speltid i sekunder och sträckan figuren har flyttat sig sedan sist, i världspixlar.</summary>
+    public void Advance(float seconds, float distance)
+    {
+        _clock += seconds * Fps;
+        _distance += distance;
+        if (_clock < 1) return;
+        int steps = Mathf.Min((int)_clock, 4);
+        _clock -= (int)_clock;
+
+        if (_motion.Length > 0) _phase += _distance / _motion.Length;
+        else _phase += steps * _motion.Fps / Fps / _motion.Frames;
+        _phase -= Mathf.Floor(_phase);
+        _distance = 0;
+
+        if (_once is not null)
+        {
+            int before = _onceFrame;
+            _onceFrame += steps;
+            if (_once.Hit > before && _once.Hit <= _onceFrame) EmitSignal(SignalName.Hit);
+            if (_onceFrame >= _once.Frames) _once = null;
+        }
+        if (_drawnMotion != (_once ?? _motion) || _drawnFrame != Frame()) QueueRedraw();
+    }
+
+    private int Frame() => _once is not null ? Mathf.Min(_onceFrame, _once.Frames - 1) : (int)(_phase * _motion.Frames) % _motion.Frames;
+
+    private string WalkName()
+    {
+        var motions = _figure.Skeleton.Motions;
+        if (_good is not null && motions.ContainsKey("ga_bar")) return "ga_bar";
+        if (_figure.Gait != "") return _figure.Gait;
+        return motions.ContainsKey("ga_" + _figure.Hold) ? "ga_" + _figure.Hold : "ga";
+    }
+
+    private string RestName()
+    {
+        var motions = _figure.Skeleton.Motions;
+        if (_good is not null && motions.ContainsKey("vila_bar")) return "vila_bar";
+        return motions.ContainsKey("vila_" + _figure.Hold) ? "vila_" + _figure.Hold : "vila";
+    }
+
+    private static Texture2D? GoodTexture(string id)
+    {
+        if (GoodTextures.TryGetValue(id, out var cached)) return cached;
+        Texture2D? texture = null;
+        foreach (var name in new[] { $"{id}_bars", id })
+        {
+            var path = $"res://art/goods/{name}.png";
+            if (!ResourceLoader.Exists(path)) continue;
+            texture = GD.Load<Texture2D>(path);
+            break;
+        }
+        return GoodTextures[id] = texture;
+    }
+
+    public override void _Draw()
+    {
+        var motion = _once ?? _motion;
+        _drawnMotion = motion;
+        _drawnFrame = Frame();
+        var shadow = new Vector2(_figure.ShadowWidth / 100, _figure.ShadowWidth / 100);
+        DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
+        DrawPart(_figure.Shadow, Colors.White);
+        var root = new Transform2D(0, new Vector2(_mirrored ? -1 : 1, 1), 0, Vector2.Zero);
+        DrawFigure(_figure, motion, _drawnFrame, _view, root, _good is not null);
+
+        // Djur och maskiner har ingen plats på ryggen för vimpeln: den sticker upp bakom dem.
+        if (_flag is { } color && !_figure.Skeleton.Views[0]!.Index.ContainsKey("vimpel"))
+            DrawFlag(root * new Transform2D(-0.12f, new Vector2(-_figure.ShadowWidth * 0.3f, -_figure.Height * 0.45f)), color);
+        DrawSetTransformMatrix(Transform2D.Identity);
+    }
+
+    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, DollView wanted, Transform2D root, bool carrying)
+    {
+        int view = (int)wanted;
+        if (figure.Skeleton.Views[view] is null || motion.Poses[view] is null || figure.Pieces[view] is null) view = 0;
+        var bones = figure.Skeleton.Views[view]!;
+        var pose = motion.Poses[view]![frame]!;
+        var pieces = figure.Pieces[view]!;
+
+        System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
+        foreach (int i in bones.Order)
+        {
+            var b = pose[i];
+            var local = new Transform2D(b.Rotation, b.Scale, 0, bones.Rest[i] + b.Offset);
+            world[i] = (bones.Parents[i] < 0 ? root : world[bones.Parents[i]]) * local;
+        }
+
+        foreach (var slot in bones.Slots)
+        {
+            if (slot.Name.StartsWith("barn"))
+            {
+                DrawChildren(figure, slot.Name, motion, frame, bones, world);
+                continue;
+            }
+            if (slot.Bone < 0) continue;
+            var at = world[slot.Bone];
+            switch (slot.Name)
+            {
+                case "vimpel":
+                    if (_flag is { } color) DrawFlag(at, color);
+                    continue;
+                case "vimpelstang":
+                    continue;
+                case "medalj":
+                    if (_medal && DollLibrary.Part("medalj") is { } medal) DrawPiece(at, new DollPiece(medal, 1, Vector2.Zero), Colors.White);
+                    continue;
+                case "vara" when carrying:
+                    DrawGood(at);
+                    continue;
+                case "mes" or "rem":
+                    if (!carrying && !figure.AlwaysFrame) continue;
+                    break;
+                // Den som bär har händerna fulla: verktyget och den egna bördan är undanlagda.
+                case "verktyg" or "andra" or "rygg" or "over" when carrying:
+                    continue;
+            }
+
+            DollPiece piece;
+            if (motion.Mood == "" || !pieces.TryGetValue($"{slot.Name}:{motion.Mood}", out piece))
+                pieces.TryGetValue(slot.Name, out piece);
+            if (slot.Name == "verktyg")
+            {
+                if (frame >= motion.Drops) continue;
+                if (motion.Tool == "") continue;
+                if (motion.Tool is not null && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
+                    piece = new DollPiece(tool, piece.Part is null ? 1 : piece.Scale, Vector2.Zero);
+            }
+            if (piece.Part is null) continue;
+            DrawPiece(at, piece, slot.Far ? FarTone : Colors.White);
+        }
+    }
+
+    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, DollBones bones, System.Span<Transform2D> world)
+    {
+        foreach (var c in figure.Children)
+        {
+            if (c.Slot != slot) continue;
+            var child = DollLibrary.Get(c.Figure);
+            string name = c.Motions.TryGetValue(motion.Name, out var n) ? n : c.Motions["*"];
+            var childMotion = child.Skeleton.Motions[name];
+            int childFrame = Mathf.Min(frame * childMotion.Frames / motion.Frames, childMotion.Frames - 1);
+            DrawFigure(child, childMotion, childFrame, DollView.Side, world[bones.Index[c.Bone]] * new Transform2D(0, c.Offset), false);
+        }
+    }
+
+    private void DrawPiece(Transform2D at, DollPiece piece, Color tone)
+    {
+        DrawSetTransformMatrix(at * new Transform2D(0, new Vector2(piece.Scale, piece.Scale), 0, piece.Offset));
+        DrawPart(piece.Part, tone);
+    }
+
+    private void DrawPart(DollPart part, Color tone) => DrawTextureRectRegion(part.Texture, part.Target, part.Region, tone);
+
+    /// <summary>Varan vilar med underkanten på mesens hylla eller på axeln. G5:s bilder är 128 px med nederkanten på 122.</summary>
+    private void DrawGood(Transform2D at)
+    {
+        if (_goodTexture is { } texture)
+        {
+            const float size = 54;
+            DrawSetTransformMatrix(at);
+            DrawTextureRect(texture, new Rect2(-size / 2, -size * 122 / 128, size, size), false);
+        }
+        else if (_goodPart is { } part)
+        {
+            DrawPiece(at, new DollPiece(part, 1, Vector2.Zero), Colors.White);
+        }
+    }
+
+    private void DrawFlag(Transform2D at, Color color)
+    {
+        if (DollLibrary.Part("vimpelstang") is { } pole) DrawPiece(at, new DollPiece(pole, 1, Vector2.Zero), Colors.White);
+        if (DollLibrary.Part("vimpel") is { } cloth) DrawPiece(at, new DollPiece(cloth, 1, Vector2.Zero), color);
+    }
+}
