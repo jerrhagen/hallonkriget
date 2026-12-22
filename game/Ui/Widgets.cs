@@ -1,0 +1,253 @@
+using System;
+using Godot;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// En knapp med en ikon. Ikonen följer med ner när knappen trycks in, och bleknar när den är avstängd.
+/// Mark är ett litet tal i hörnet, Badge en liten symbol i det andra.
+/// </summary>
+public partial class IconButton : Button
+{
+    private string? _path;
+    private string? _badge;
+    private string _mark = "";
+    private Color _markColor = Style.Ink;
+    private bool _dim;
+    private Control? _picture;
+
+    /// <summary>Ikonens sida. Marginalen i materialet avgör var den hamnar.</summary>
+    public float IconSize { get; init; } = 24;
+
+    /// <summary>Ett hus som inte är ritat: en blek ritning, med det huset ger ovanpå.</summary>
+    public string? Placeholder { get; init; }
+
+    public IconButton(string? path, float side, string variation = "")
+    {
+        _path = path;
+        CustomMinimumSize = new Vector2(side, side);
+        ThemeTypeVariation = variation;
+        FocusMode = FocusModeEnum.None;
+    }
+
+    /// <summary>En knapp med en egen bild i stället för en ikon: ett yrke, en enhet eller råttfällan.</summary>
+    public static IconButton WithPicture(Control picture, float side, string variation = "")
+    {
+        var b = new IconButton(null, side, variation) { _picture = picture };
+        b.AddChild(picture);
+        return b;
+    }
+
+    public string? Path { get => _path; set => Set(ref _path, value); }
+    public string? Badge { get => _badge; set => Set(ref _badge, value); }
+    public string Mark { get => _mark; set => Set(ref _mark, value); }
+    public Color MarkColor { get => _markColor; set => Set(ref _markColor, value); }
+
+    /// <summary>Blek ikon fast knappen går att trycka på, som en vara det finns noll av.</summary>
+    public bool Dim { get => _dim; set => Set(ref _dim, value); }
+
+    private void Set<T>(ref T field, T value)
+    {
+        if (Equals(field, value)) return;
+        field = value;
+        QueueRedraw();
+    }
+
+    /// <summary>Knappen är vald: stigverktyget, hastigheten, receptet.</summary>
+    public void SetChosen(bool chosen)
+    {
+        ToggleMode = chosen;
+        SetPressedNoSignal(chosen);
+    }
+
+    private Rect2 Inner()
+    {
+        var box = GetThemeStylebox(GetDrawMode() switch
+        {
+            DrawMode.Pressed or DrawMode.HoverPressed => "pressed",
+            DrawMode.Hover => "hover",
+            DrawMode.Disabled => "disabled",
+            _ => "normal",
+        });
+        // Den platta knappen har ingen ram i viloläget; ikonen ska ändå stå på samma ställe som när man pekar.
+        if (box is StyleBoxEmpty) box = GetThemeStylebox("hover");
+        var from = new Vector2(box.GetMargin(Side.Left), box.GetMargin(Side.Top));
+        return new Rect2(from, Size - from - new Vector2(box.GetMargin(Side.Right), box.GetMargin(Side.Bottom)));
+    }
+
+    public override void _Draw()
+    {
+        var inner = Inner();
+        float alpha = Disabled || _dim ? Style.Dim : 1;
+        var at = inner.GetCenter() - Vector2.One * IconSize / 2;
+        if (_picture is not null)
+        {
+            _picture.Position = inner.GetCenter() - _picture.CustomMinimumSize / 2;
+            _picture.Modulate = new Color(1, 1, 1, alpha);
+        }
+        if (_path is not null) Icons.Draw(this, _path, new Rect2(at, IconSize, IconSize), alpha);
+        else if (_picture is null)
+        {
+            Icons.Draw(this, Icons.Symbol("bygg"), new Rect2(at, IconSize, IconSize), alpha * 0.3f);
+            if (Placeholder is not null) Icons.Draw(this, Placeholder, new Rect2(inner.GetCenter() - Vector2.One * IconSize * 0.32f, Vector2.One * IconSize * 0.64f), alpha);
+        }
+        if (_badge is not null) Icons.Draw(this, _badge, new Rect2(Size.X - 21, 1, 20, 20));
+    }
+
+    /// <summary>Talet i hörnet ritas av ett eget lager, så att det hamnar ovanpå klippdockan.</summary>
+    public override void _Ready()
+    {
+        var top = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        top.SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(top);
+        top.Draw += () =>
+        {
+            if (_mark == "") return;
+            var font = GetThemeDefaultFont();
+            const int size = 13;
+            float width = font.GetStringSize(_mark, HorizontalAlignment.Left, -1, size).X;
+            var at = new Vector2(Size.X - width - 5, Size.Y - 7);
+            top.DrawStringOutline(font, at, _mark, HorizontalAlignment.Left, -1, size, 5, Style.PaperLight);
+            top.DrawString(font, at, _mark, HorizontalAlignment.Left, -1, size, _markColor);
+        };
+        Draw += top.QueueRedraw;
+    }
+}
+
+/// <summary>En mätare, 0–100: bygget, det som görs just nu eller humöret.</summary>
+public partial class Meter : TextureProgressBar
+{
+    private string _color = "";
+
+    public Meter(string color, float width = 0)
+    {
+        NinePatchStretch = true;
+        StretchMarginLeft = StretchMarginRight = 8;
+        TextureUnder = GD.Load<Texture2D>(Icons.Symbol("matare_bakgrund"));
+        TextureOver = GD.Load<Texture2D>(Icons.Symbol("matare_ram"));
+        CustomMinimumSize = new Vector2(width, 14);
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        MouseFilter = MouseFilterEnum.Ignore;
+        Step = 0.5;
+        SetColor(color);
+    }
+
+    public void SetColor(string color)
+    {
+        if (_color == color) return;
+        _color = color;
+        TextureProgress = GD.Load<Texture2D>(Icons.Symbol("matare_" + color));
+    }
+
+    /// <summary>Humöret i procent: grönt över 60, gult från 30, rött under.</summary>
+    public void SetMood(int percent)
+    {
+        SetColor(percent > 60 ? "gron" : percent >= 30 ? "gul" : "rod");
+        Value = percent;
+    }
+}
+
+/// <summary>En ikon med ett tal bredvid.</summary>
+public partial class IconCount : HBoxContainer
+{
+    public IconView Icon { get; }
+    private readonly Label _label;
+
+    public IconCount(string path, float size, string text = "", int fontSize = 15)
+    {
+        MouseFilter = MouseFilterEnum.Pass;
+        AddThemeConstantOverride("separation", 4);
+        Icon = new IconView(path, size);
+        AddChild(Icon);
+        _label = Style.Text(text, fontSize);
+        AddChild(_label);
+    }
+
+    public void Set(string text, Color? color = null)
+    {
+        if (_label.Text != text) _label.Text = text;
+        _label.AddThemeColorOverride("font_color", color ?? Style.Ink);
+    }
+}
+
+public static class ControlExtensions
+{
+    public static T With<T>(this T parent, params Node[] children) where T : Node
+    {
+        foreach (var c in children) parent.AddChild(c);
+        return parent;
+    }
+
+    /// <summary>Tar bort alla barn. De kan vara mitt i en signal, så de frigörs först när bildrutan är klar.</summary>
+    public static void Clear(this Node node)
+    {
+        foreach (var child in node.GetChildren())
+        {
+            node.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    public static T OnPress<T>(this T button, Action action) where T : BaseButton
+    {
+        button.Pressed += action;
+        return button;
+    }
+
+    public static T Fill<T>(this T control) where T : Control
+    {
+        control.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        return control;
+    }
+}
+
+/// <summary>En vara i ett rutnät: ikonen, antalet och ett lås om varan är spärrad.</summary>
+public partial class GoodCell : Button
+{
+    public const float Width = 60, Height = 36;
+    private const float IconSize = 28;
+
+    private readonly string? _path;
+    private readonly bool _pressable;
+    private string _count = "";
+    private bool _locked, _short, _empty;
+
+    /// <summary>Utan bild ritas bara talet; då ligger något annat, som en rekryt, på ikonens plats.</summary>
+    public GoodCell(string? path, bool pressable)
+    {
+        _path = path;
+        _pressable = pressable;
+        CustomMinimumSize = new Vector2(Width, Height);
+        ThemeTypeVariation = Style.FlatButton;
+        FocusMode = FocusModeEnum.None;
+    }
+
+    public override void _Ready()
+    {
+        if (_pressable) return;
+        foreach (var state in new[] { "hover", "pressed", "hover_pressed" }) AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+    }
+
+    /// <summary>Noll ritas blekt. Något som saknas och behövs ritas rött.</summary>
+    public void Set(int count, bool locked = false, bool missing = false) => Set(count.ToString(), count == 0, locked, missing);
+
+    public void Set(string text, bool empty, bool locked = false, bool missing = false)
+    {
+        if (_count == text && _locked == locked && _short == missing && _empty == empty) return;
+        (_count, _locked, _short, _empty) = (text, locked, missing, empty);
+        QueueRedraw();
+    }
+
+    /// <summary>Det som finns mot det som går åt: "3/10", eller bara antalet när det går åt högst en.</summary>
+    public void SetNeed(int count, int need, bool locked = false) =>
+        Set(need > 1 ? $"{count}/{need}" : count.ToString(), count == 0, locked, count < need);
+
+    public override void _Draw()
+    {
+        if (_path is not null) Icons.Draw(this, _path, new Rect2(2, (Size.Y - IconSize) / 2 - 1, IconSize, IconSize), _empty ? Style.Dim : 1);
+        if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(14, Size.Y - 21, 20, 20));
+        var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
+        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + 5, Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, 15, color);
+    }
+}

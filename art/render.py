@@ -101,7 +101,8 @@ def main() -> None:
         if only and not any(o in module_name for o in only):
             continue
         module = importlib.import_module(module_name)
-        if hasattr(module, "bygg"):
+        # Symbolerna har en ikon som heter bygg; den som har build() ritas på det vanliga sättet.
+        if hasattr(module, "bygg") and not hasattr(module, "build"):
             module.bygg(GAME_ART / category)
             continue
         svgs = module.build()
