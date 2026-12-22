@@ -384,7 +384,15 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Handlar rådet som väntar om det här huset eller yrket, och är det inte gjort än?</summary>
     public bool IsAdvised(ConditionKind kind, int index) =>
-        Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c));
+        Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c));
+
+    /// <summary>Är det redan gjort men inte kört, i paus?</summary>
+    private bool IsGiven(MissionCondition c) => c.Kind switch
+    {
+        ConditionKind.Placed => Waiting.Houses.Any(h => h.Def.Index == c.Index),
+        ConditionKind.Profession => MyBuildings.Any(b => b.Def.School is not null && Waiting.Queue(b).Any(p => p.Index == c.Index)),
+        _ => false,
+    };
 
     /// <summary>Handlar rådet om att dra en stig?</summary>
     public bool IsPathAdvised => Advice?.Invoke() is { PathTo: >= 0 };
@@ -397,10 +405,10 @@ public partial class Hud : CanvasLayer
         {
             if (advice.PathTo >= 0) wanted = Tab.Build;
             foreach (var c in advice.Until)
-                if (wanted is null && !State.Meets(Me, c))
+                if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
                     wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, _ => null };
         }
-        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && (SelectedBuilding >= 0 || tab != Current);
+        foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
     }
 
     // ---- Det sidorna behöver ----
@@ -421,8 +429,12 @@ public partial class Hud : CanvasLayer
         (Mission is null || State.IsUnlocked(Me, def) || State.Buildings.Any(b => b.Owner == Me && b.Def == def));
 
     /// <summary>Kan varan komma till gården och göra nytta? I ett uppdrag räknas bara husen och enheterna som är med.</summary>
-    public bool IsUseful(int good) => Catalog.IsUseful(Data, good, Faction) && (Mission is null || InStorage(good) > 0 || Data.Buildings.Any(b => InPlay(b) &&
-        (b.Cost.Any(c => c.Good == good) || (b.Barracks ? State.IsGear(Me, good) : Catalog.UsesGood(Data, b, good, Faction)))));
+    public bool IsUseful(int good) => Catalog.IsUseful(Data, good, Faction) && (Mission is null || InStorage(good) > 0 || (CanGet(good) && Data.Buildings.Any(b => InPlay(b) &&
+        (b.Cost.Any(c => c.Good == good) || (b.Barracks ? State.IsGear(Me, good) : Catalog.UsesGood(Data, b, good, Faction))))));
+
+    /// <summary>Finns varan, eller gör något av husen i matchen den?</summary>
+    public bool CanGet(int good) => Mission is null || InStorage(good) > 0 ||
+        Data.Buildings.Any(b => InPlay(b) && b.Recipes.Any(r => Catalog.AllowedFor(r, Faction) && r.Out.Any(a => a.Good == good)));
 
     /// <summary>Hur mycket av varan som ligger i stugan och bodarna.</summary>
     public int InStorage(int good)

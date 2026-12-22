@@ -323,7 +323,8 @@ public sealed class Advisor
         // Bärarna. I ett uppdrag utan Lillstuga går det inte att få fler, och då är det inget att säga.
         bool more = CanBuild(s, d => d.School is not null);
         if (more && carriers == 0) found[(int)WarningKind.NoCarriers] = (true, 0, -1, -1);
-        else if (more && idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
+        // Medan ett råd i ett uppdrag väntar vet det bättre vad som ska göras härnäst.
+        else if (more && Current is null && idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
 
         // Förråden och sängarna. Ett fullt förråd gör inget så länge det finns plats i ett annat.
         int full = -1;

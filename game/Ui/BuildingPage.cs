@@ -406,7 +406,7 @@ public partial class BuildingPage : Page
 
     private void AddStock(Building b)
     {
-        var inputs = Catalog.Inputs(Data, b, Hud.Faction);
+        var inputs = Catalog.Inputs(Data, b, Hud.Faction).Where(g => Hud.IsUseful(g) || b.InputCount(g) > 0).ToList();
         if (inputs.Count > 0)
         {
             AddChild(Style.Divider());
@@ -423,7 +423,7 @@ public partial class BuildingPage : Page
         }
 
         var outputs = b.Def.IsTrade
-            ? b.Def.Recipes.Where(r => Catalog.AllowedFor(r, Hud.Faction)).SelectMany(r => r.Out).Select(a => a.Good).Distinct().ToList()
+            ? Trades(b).SelectMany(r => r.Out).Select(a => a.Good).Distinct().ToList()
             : Products(b).SelectMany(r => r.Out).Select(a => a.Good).Distinct().ToList();
         if (outputs.Count == 0) return;
         AddChild(Style.Divider());
@@ -484,7 +484,10 @@ public partial class BuildingPage : Page
     // ---- Recepten och bytena ----
 
     /// <summary>Recepten lägret har nytta av. Torpet gör till exempel inga trälansar.</summary>
-    private IEnumerable<Recipe> Products(Building b) => b.Def.Recipes.Where(r => r.Out.Any(a => Hud.IsUseful(a.Good)));
+    private IEnumerable<Recipe> Products(Building b) => b.Def.Recipes.Where(r => r.Out.Any(a => Hud.IsUseful(a.Good)) && r.In.All(a => Hud.CanGet(a.Good)));
+
+    /// <summary>Bytena som lägret kan göra. Det som inte finns i uppdraget, som korv, går inte att betala med.</summary>
+    private IEnumerable<Recipe> Trades(Building b) => b.Def.Recipes.Where(r => Catalog.AllowedFor(r, Hud.Faction) && r.In.All(a => Hud.IsUseful(a.Good)));
 
     private void AddRecipes(Building b)
     {
@@ -509,7 +512,7 @@ public partial class BuildingPage : Page
         AddChild(Style.Divider());
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 6);
-        var offers = b.Def.Recipes.Where(r => Catalog.AllowedFor(r, Hud.Faction)).GroupBy(r => r.Out[0].Good);
+        var offers = Trades(b).GroupBy(r => r.Out[0].Good);
         foreach (var offer in offers)
         {
             var row = Row(3);

@@ -135,29 +135,35 @@ public sealed class MapTools
         {
             for (int y = 0; y < def.Height; y++)
             for (int x = 0; x < def.Width; x++)
-                if (Obstacle(new TilePoint(origin.X + x, origin.Y + y)) is { } why) return why;
+            {
+                var p = new TilePoint(origin.X + x, origin.Y + y);
+                if (Obstacle(p) is not { } why) continue;
+                bool wanted = State.Map.Inside(p) && State.Map.OccupantAt(p) == 0 && (def.NextTo == State.Map.TerrainAt(p) || Gathers(def).Any(g => g.Terrain == State.Map.TerrainAt(p)));
+                return wanted ? $"{why} Ställ huset bredvid." : why;
+            }
             if (Building.FieldTiles(def, origin).Any(p => Obstacle(p) is not null)) return "Åkern får inte plats här.";
             if (IsOneTooMany(def)) return "Det går inte att bygga fler av det här huset.";
             if (!IsDoorFree(def, origin)) return "Ingen kommer fram till dörren.";
             return def.NextTo is not null ? Catalog.Needs(def) : "Här går det inte att bygga.";
         }
-        return IsWithinReach(def, origin) ? "" : Catalog.Needs(def);
+        // Det går att bygga ändå, men då står arbetaren still.
+        return !Gathers(def).Any() || Harvest(def, origin).Any() ? "" : Catalog.Needs(def);
     }
 
-    /// <summary>Finns det som huset ska hämta inom räckhåll från dörren? Det går att bygga ändå, men då står arbetaren still.</summary>
-    private bool IsWithinReach(BuildingDef def, TilePoint origin)
+    private static IEnumerable<GatherDef> Gathers(BuildingDef def) =>
+        def.Gather is { } own ? new[] { own } : def.Recipes.Where(r => r.Gather is not null).Select(r => r.Gather!);
+
+    /// <summary>Rutorna som huset skulle kunna hämta från om det stod här.</summary>
+    public IEnumerable<TilePoint> Harvest(BuildingDef def, TilePoint origin)
     {
-        var gathers = def.Gather is { } own ? new List<GatherDef> { own } : def.Recipes.Where(r => r.Gather is not null).Select(r => r.Gather!).ToList();
-        if (gathers.Count == 0) return true;
         var door = Building.EntranceFor(def, origin);
-        foreach (var g in gathers)
+        foreach (var g in Gathers(def))
         for (int dy = -g.Radius; dy <= g.Radius; dy++)
         for (int dx = -g.Radius; dx <= g.Radius; dx++)
         {
             var p = new TilePoint(door.X + dx, door.Y + dy);
-            if (dx * dx + dy * dy <= g.Radius * g.Radius && State.Map.Inside(p) && State.Map.TerrainAt(p) == g.Terrain) return true;
+            if (dx * dx + dy * dy <= g.Radius * g.Radius && State.Map.Inside(p) && State.Map.TerrainAt(p) == g.Terrain) yield return p;
         }
-        return false;
     }
 
     public bool CanLayPath(TilePoint p) =>

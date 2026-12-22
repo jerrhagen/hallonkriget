@@ -25,7 +25,7 @@ public static class Roads
         var goals = new bool[map.TileCount];
         foreach (var b in s.Buildings)
             if (b.Owner == from.Owner && b.Def.IsStorage && b.Stage == BuildingStage.Done && b.Id != from.Id) goals[map.Index(b.Entrance)] = true;
-        if (map.PathAt(from.Entrance) == PathState.None) return false;
+        if (!IsPath(map, from.Entrance)) return false;
         var seen = new bool[map.TileCount];
         var next = new Queue<TilePoint>();
         next.Enqueue(from.Entrance);
@@ -37,11 +37,14 @@ public static class Roads
             for (int dx = -1; dx <= 1; dx++)
             {
                 var p = new TilePoint(at.X + dx, at.Y + dy);
-                if (!map.Inside(p) || seen[map.Index(p)] || map.PathAt(p) == PathState.None) continue;
+                if (!map.Inside(p) || seen[map.Index(p)] || !IsPath(map, p)) continue;
                 seen[map.Index(p)] = true;
                 next.Enqueue(p);
             }
         }
         return false;
     }
+
+    /// <summary>En stig, eller landsvägen: där går det också fort, och där går det inte att lägga en stig.</summary>
+    public static bool IsPath(GameMap map, TilePoint p) => map.PathAt(p) != PathState.None || map.TerrainAt(p) == Terrain.Road;
 }

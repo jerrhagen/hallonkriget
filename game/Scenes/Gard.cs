@@ -135,6 +135,7 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
         Open = this;
+        if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
 
     public override void _ExitTree()
