@@ -1,0 +1,30 @@
+{
+  "_kommentar": "Två gläntor i en stor skog med en sjö emellan. Filen beskriver den västra gården; half_turn ger den östra. Hela kartan börjar som skog, sedan huggs gläntan och de två passen förbi sjön ut.",
+  "id": "skogstjarnen",
+  "name": "Skogstjärnen",
+  "about": "Två gläntor med en tjärn emellan. Trångt, gott om timmer och fisk, och två smala vägar till grannen.",
+  "size": [80, 80],
+  "symmetry": "half_turn",
+  "starts": [[17, 28]],
+  "territories": [[0, 0, 39, 79]],
+  "terrain": [
+    { "terrain": "forest", "rect": [0, 0, 79, 79] },
+    { "terrain": "clearing", "ellipse": [18, 31, 13, 25], "rough": 6 },
+    { "terrain": "clearing", "ellipse": [32, 35, 7, 15], "rough": 3 },
+    { "terrain": "clearing", "band": [[24, 10], [40, 10], [52, 18], [58, 30]], "width": 8, "rough": 3 },
+    { "terrain": "forest", "ellipse": [37, 18, 4, 4], "rough": 3 },
+    { "terrain": "clearing", "band": [[10, -3], [8, 12], [10, 30], [13, 48], [24, 60], [38, 67], [52, 64], [71, 63]], "width": 4, "rough": 1 },
+    { "terrain": "clearing", "ellipse": [18, 11, 10, 5], "rough": 1 },
+    { "terrain": "bog", "ellipse": [33, 58, 3, 5], "rough": 2 },
+    { "terrain": "water", "ellipse": [39, 36, 6, 12], "rough": 2 },
+    { "terrain": "water", "ellipse": [36, 31, 5, 6], "rough": 2 },
+    { "terrain": "meadow", "ellipse": [21, 47, 4, 7], "rough": 3 },
+    { "terrain": "stony", "ellipse": [16, 11, 5, 3], "rough": 2 },
+    { "terrain": "stony", "ellipse": [6, 49, 3, 5], "rough": 2 },
+    { "terrain": "plum_tree", "ellipse": [30, 21, 2, 2], "rough": 1 },
+    { "terrain": "scrap_heap", "ellipse": [4, 36, 1, 1] },
+    { "terrain": "scrap_heap", "ellipse": [21, 63, 1, 1] },
+    { "terrain": "raspberry_thicket", "ellipse": [40, 8, 3, 3], "rough": 2 },
+    { "terrain": "road", "band": [[10, -3], [8, 12], [10, 30], [13, 48], [24, 60], [38, 67], [52, 64], [71, 63]] }
+  ]
+}

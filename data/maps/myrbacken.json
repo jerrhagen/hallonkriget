@@ -1,0 +1,33 @@
+{
+  "_kommentar": "En bäck med myr på båda sidor delar kartan. Tre vägar över: landsvägen i mitten och ett vadställe var i norr och söder. Fordon kommer inte fram i myren. Filen beskriver den västra gården; half_turn ger den östra.",
+  "id": "myrbacken",
+  "name": "Myrbäcken",
+  "about": "En bäck med myr omkring delar bygden. Tre vägar över, lätta att vakta.",
+  "size": [96, 72],
+  "symmetry": "half_turn",
+  "starts": [[12, 29]],
+  "territories": [[0, 0, 47, 71]],
+  "terrain": [
+    { "terrain": "meadow", "ellipse": [24, 50, 9, 4], "rough": 3 },
+    { "terrain": "meadow", "ellipse": [17, 48, 5, 4], "rough": 3 },
+    { "terrain": "forest", "ellipse": [3, 15, 8, 9], "rough": 5 },
+    { "terrain": "forest", "ellipse": [3, 62, 9, 7], "rough": 5 },
+    { "terrain": "forest", "ellipse": [33, 66, 7, 5], "rough": 4 },
+    { "terrain": "forest", "ellipse": [34, 3, 5, 3], "rough": 3 },
+    { "terrain": "stony", "ellipse": [31, 30, 5, 3], "rough": 3 },
+    { "terrain": "stony", "ellipse": [20, 66, 4, 2], "rough": 2 },
+    { "terrain": "water", "ellipse": [21, 20, 5, 3], "rough": 2 },
+    { "terrain": "water", "ellipse": [25, 18, 4, 3], "rough": 2 },
+    { "terrain": "bog", "band": [[54, -3], [44, 7], [52, 18], [44, 28], [48, 36]], "width": 11, "rough": 6 },
+    { "terrain": "water", "band": [[54, -3], [44, 7], [52, 18], [44, 28], [48, 36]], "width": 2 },
+    { "terrain": "clearing", "band": [[36, 15], [49, 13], [61, 15]], "width": 3, "rough": 1 },
+    { "terrain": "stony", "ellipse": [50, 13, 2, 1] },
+    { "terrain": "clearing", "band": [[39, 38], [48, 36]], "width": 3 },
+    { "terrain": "raspberry_thicket", "ellipse": [40, 20, 3, 2], "rough": 2 },
+    { "terrain": "raspberry_thicket", "ellipse": [38, 33, 2, 2], "rough": 2 },
+    { "terrain": "plum_tree", "ellipse": [36, 46, 2, 1], "rough": 2 },
+    { "terrain": "scrap_heap", "ellipse": [35, 9, 1, 1] },
+    { "terrain": "scrap_heap", "ellipse": [14, 58, 1, 1] },
+    { "terrain": "road", "band": [[-3, 44], [12, 41], [26, 38], [38, 40], [48, 36]] }
+  ]
+}

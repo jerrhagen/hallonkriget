@@ -41,7 +41,7 @@ public static class SaveFiles
             try
             {
                 var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), MapInfo.Pretty(replay.Map.Id), replay.Players[0].Faction, replay.EndTick,
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), MapInfo.NameOf(replay.Map.Id), replay.Players[0].Faction, replay.EndTick,
                     replay.Rules == SimReplay.RulesVersion && replay.DataFingerprint == data.Fingerprint));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or OverflowException)

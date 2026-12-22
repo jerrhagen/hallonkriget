@@ -130,6 +130,8 @@ public sealed partial class GameState
             if (c.Tick != TickCount)
                 throw new ArgumentException($"Kommando för tick {c.Tick} kom till tick {TickCount}");
             if (c.Player >= _players.Count) continue;
+            // Den som är ute ger inga fler order. Datorn får ändå ta över platsen, så att nätspelet slipper vänta på den som går.
+            if (_players[c.Player].Defeated && c.Type != CommandType.ComputerTakeover) continue;
 
             switch (c.Type)
             {

@@ -323,7 +323,8 @@ public sealed partial class GameState
                     else if ((TickCount + g.Id) % 10 == 0) AimAtTarget(g);
                     break;
                 case GroupOrder.AttackBuilding:
-                    if (_buildings[g.Target].TakenBy == g.Owner) HaltAfterFight(g);
+                    // Med fler än två spelare kan någon annan ha hunnit före.
+                    if (_buildings[g.Target].IsTaken) HaltAfterFight(g);
                     break;
                 case GroupOrder.Move:
                     if (AllInPlace(g)) g.Order = GroupOrder.Idle;

@@ -10,11 +10,22 @@ public readonly record struct TerrainArea(Terrain Terrain, int X0, int Y0, int X
 /// <summary>
 /// En karta från data/maps: storlek, startplatser och terräng som rektanglar ovanpå glänta.
 /// Rektanglarna läggs i ordning, så en senare skriver över en tidigare.
+///
+/// I filen får terrängen också beskrivas med mjuka former (ellips och band, se README.md) och upprepas runt
+/// mitten ("symmetry"). När filen läses räknas det om till rektanglar.
 /// </summary>
 public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts, TerrainArea[] Areas)
 {
+    public const int MaxSize = 128;
+
     /// <summary>Spelarnas tomter, en rektangel per startplats och i samma ordning. Tomt för kartor utan tomter.</summary>
     public TerrainArea[] Territories { get; init; } = System.Array.Empty<TerrainArea>();
+
+    /// <summary>Namnet som visas, med å, ä och ö. Tomt om filen inte har något. Följer inte med i reprisfilerna.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>En eller två meningar om kartan, för menyn.</summary>
+    public string About { get; init; } = "";
 
     public static MapDef Parse(string json)
     {
@@ -22,38 +33,102 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         var root = doc.RootElement;
         string id = root.GetProperty("id").GetString() ?? "";
         int w = root.GetProperty("size")[0].GetInt32(), h = root.GetProperty("size")[1].GetInt32();
-        if (w is < 8 or > 128 || h is < 8 or > 128) throw new GameDataException($"{id}: kartan ska vara 8–128 rutor");
+        if (w is < 8 or > MaxSize || h is < 8 or > MaxSize) throw new GameDataException($"{id}: kartan ska vara 8–{MaxSize} rutor");
+        var symmetry = ParseSymmetry(root, id);
+        if (symmetry == MapSymmetry.QuarterTurn && w != h) throw new GameDataException($"{id}: quarter_turn kräver en kvadratisk karta");
+        int copies = MapPainter.Copies(symmetry);
 
+        // Med symmetri står bara den första gårdens startplats och tomt i filen.
         var starts = new List<TilePoint>();
         foreach (var s in root.GetProperty("starts").EnumerateArray())
-            starts.Add(new TilePoint(s[0].GetInt32(), s[1].GetInt32()));
+        for (int copy = 0; copy < copies; copy++)
+            starts.Add(MapPainter.TurnStart(new TilePoint(s[0].GetInt32(), s[1].GetInt32()), copy, symmetry, w, h));
 
         var areas = new List<TerrainArea>();
+        var shapes = new List<MapShape>();
+        bool soft = symmetry != MapSymmetry.None;
         if (root.TryGetProperty("terrain", out var ts))
         {
             foreach (var t in ts.EnumerateArray())
             {
-                var terrain = GameData.ParseTerrain(t.GetProperty("terrain").GetString() ?? "", id);
-                var r = t.GetProperty("rect");
-                var area = new TerrainArea(terrain, r[0].GetInt32(), r[1].GetInt32(), r[2].GetInt32(), r[3].GetInt32());
-                if (area.X0 < 0 || area.Y0 < 0 || area.X1 >= w || area.Y1 >= h || area.X0 > area.X1 || area.Y0 > area.Y1)
-                    throw new GameDataException($"{id}: rektangeln {area} ligger utanför kartan");
-                areas.Add(area);
+                var shape = ParseShape(t, id, w, h, areas);
+                shapes.Add(shape);
+                soft |= shape is not RectShape || shape.Rough > 0;
             }
         }
+
         var territories = new List<TerrainArea>();
         if (root.TryGetProperty("territories", out var tr))
         {
             foreach (var r in tr.EnumerateArray())
             {
-                var area = new TerrainArea(Terrain.Clearing, r[0].GetInt32(), r[1].GetInt32(), r[2].GetInt32(), r[3].GetInt32());
-                if (area.X0 < 0 || area.Y0 < 0 || area.X1 >= w || area.Y1 >= h || area.X0 > area.X1 || area.Y0 > area.Y1)
-                    throw new GameDataException($"{id}: tomten {area} ligger utanför kartan");
-                territories.Add(area);
+                var area = ParseRect(r, Terrain.Clearing, id, w, h, "tomten");
+                for (int copy = 0; copy < copies; copy++) territories.Add(MapPainter.TurnArea(area, copy, symmetry, w, h));
             }
             if (territories.Count != starts.Count) throw new GameDataException($"{id}: en tomt per startplats");
         }
-        return new MapDef(id, w, h, starts.ToArray(), areas.ToArray()) { Territories = territories.ToArray() };
+        return new MapDef(id, w, h, starts.ToArray(), soft ? MapPainter.Paint(shapes, symmetry, w, h) : areas.ToArray())
+        {
+            Territories = territories.ToArray(),
+            Name = Text(root, "name"),
+            About = Text(root, "about"),
+        };
+    }
+
+    private static string Text(JsonElement root, string key) => root.TryGetProperty(key, out var e) ? e.GetString() ?? "" : "";
+
+    private static MapSymmetry ParseSymmetry(JsonElement root, string id)
+    {
+        if (!root.TryGetProperty("symmetry", out var e)) return MapSymmetry.None;
+        return e.GetString() switch
+        {
+            "half_turn" => MapSymmetry.HalfTurn,
+            "quarter_turn" => MapSymmetry.QuarterTurn,
+            var other => throw new GameDataException($"{id}: okänd symmetri {other}"),
+        };
+    }
+
+    private static TerrainArea ParseRect(JsonElement r, Terrain terrain, string id, int w, int h, string what)
+    {
+        var area = new TerrainArea(terrain, r[0].GetInt32(), r[1].GetInt32(), r[2].GetInt32(), r[3].GetInt32());
+        if (area.X0 < 0 || area.Y0 < 0 || area.X1 >= w || area.Y1 >= h || area.X0 > area.X1 || area.Y0 > area.Y1)
+            throw new GameDataException($"{id}: {what} {area} ligger utanför kartan");
+        return area;
+    }
+
+    /// <summary>En form ur filen. En rektangel läggs också i areas, som är kartan när den bara har rektanglar.</summary>
+    private static MapShape ParseShape(JsonElement t, string id, int w, int h, List<TerrainArea> areas)
+    {
+        var terrain = GameData.ParseTerrain(t.GetProperty("terrain").GetString() ?? "", id);
+        int rough = t.TryGetProperty("rough", out var ro) ? ro.GetInt32() : 0;
+        uint seed = t.TryGetProperty("seed", out var se) ? se.GetUInt32() : 0;
+        if (rough is < 0 or > 16) throw new GameDataException($"{id}: rough ska vara 0–16 rutor");
+
+        if (t.TryGetProperty("rect", out var r))
+        {
+            var area = ParseRect(r, terrain, id, w, h, "rektangeln");
+            areas.Add(area);
+            return new RectShape(area.X0, area.Y0, area.X1, area.Y1) { Terrain = terrain, Rough = rough, Seed = seed };
+        }
+        if (t.TryGetProperty("ellipse", out var e))
+        {
+            int x = e[0].GetInt32(), y = e[1].GetInt32(), rx = e[2].GetInt32(), ry = e[3].GetInt32();
+            if (rx is < 1 or > MaxSize || ry is < 1 or > MaxSize || !Near(x, y)) throw new GameDataException($"{id}: ellipsen {e} går inte att rita");
+            return new EllipseShape(x, y, rx, ry) { Terrain = terrain, Rough = rough, Seed = seed };
+        }
+        if (t.TryGetProperty("band", out var b))
+        {
+            var points = new List<TilePoint>();
+            foreach (var p in b.EnumerateArray()) points.Add(new TilePoint(p[0].GetInt32(), p[1].GetInt32()));
+            int width = t.TryGetProperty("width", out var wi) ? wi.GetInt32() : 1;
+            if (points.Count < 2 || width is < 1 or > 32 || !points.TrueForAll(p => Near(p.X, p.Y)))
+                throw new GameDataException($"{id}: bandet {b} går inte att rita");
+            return new BandShape(points, width, rough) { Terrain = terrain, Rough = rough, Seed = seed };
+        }
+        throw new GameDataException($"{id}: terrängen behöver rect, ellipse eller band");
+
+        // Mitten eller punkten får ligga en bit utanför, så att en väg eller en skog kan gå ut ur kartan.
+        bool Near(int x, int y) => x >= -MaxSize && y >= -MaxSize && x < w + MaxSize && y < h + MaxSize;
     }
 
     internal void Apply(GameMap map)

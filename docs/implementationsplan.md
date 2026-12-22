@@ -243,7 +243,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 ### K: Innehållet
 
-- [ ] K1 Fyra skirmishkartor
+- [x] K1 Fyra skirmishkartor
 - [ ] K2 Datorspelaren: svårighetsgrader, formationer, reservtrupp
 - [ ] K3 Kampanjens tio uppdrag med kartor, mål, berättartexter och kartbordet
 

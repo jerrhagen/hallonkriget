@@ -11,10 +11,14 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Slutscenen, designdokumentet (Seger och förlust): de två gubbarna på gärdsgården, en termos och en kopp
 /// för varje soldat som vinnaren har kvar, och berättaren som sammanfattar kriget. Därefter statistiken
-/// (DiaryPage). Den visas när matchen har en vinnare, och matchen står stilla.
+/// (DiaryPage). Den visas när matchen har en vinnare, och matchen står stilla. Med fler än två gårdar visas
+/// den också för den som är ute medan de andra håller på (Undecided), och då går det att titta på resten.
 /// </summary>
 public partial class EndScene : CanvasLayer
 {
+    /// <summary>I stället för en vinnare: spelaren är ute men kriget är inte slut.</summary>
+    public const int Undecided = 255;
+
     private readonly Hud _hud;
     private readonly NarratorLines _lines;
     private readonly byte _winner;
@@ -25,6 +29,8 @@ public partial class EndScene : CanvasLayer
         (_hud, _lines, _winner) = (hud, lines, winner);
         Layer = 20;
     }
+
+    public bool Decided => _winner != Undecided;
 
     public override void _Ready()
     {
@@ -69,7 +75,12 @@ public partial class EndScene : CanvasLayer
         var again = ("Spela igen", (Action)(() => _hud.AgainRequested?.Invoke()));
         var leave = ("Till huvudmenyn", (Action)(() => _hud.LeaveRequested?.Invoke()));
         // Mot andra börjar en ny match i lobbyn.
-        foreach (var (text, press) in _hud.Match.IsNetwork ? new[] { first, leave } : new[] { first, again, leave })
+        var watch = ("Titta på", (Action)_hud.WatchOn);
+        var all = new List<(string, Action)> { first };
+        if (!Decided) all.Add(watch);
+        else if (!_hud.Match.IsNetwork) all.Add(again);
+        all.Add(leave);
+        foreach (var (text, press) in all)
         {
             var b = MenuParts.Button(text);
             b.CustomMinimumSize = new Vector2(168, 40);
@@ -82,12 +93,14 @@ public partial class EndScene : CanvasLayer
     private string Story(int cups)
     {
         var state = _hud.State;
+        if (!Decided) return _lines.Say("slut_ute", 0, ("tid_slut", Length(state.TickCount)));
         bool won = _winner == _hud.Me;
-        var other = _hud.Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi.
+        string other = state.Players.Count > 2 ? "" : Catalog.Name(_hud.Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet);
         int animals = state.Players.Sum(p => p.AnimalsLost), men = state.Players.Sum(p => p.SoldiersLost) - animals;
         var parts = new[]
         {
-            _lines.Say(won ? "slut_vinst" : "slut_forlust", 0, ("tid_slut", Length(state.TickCount)), ("fiende", Catalog.Name(other)), ("fiendens", Catalog.Name(other) + "s")),
+            _lines.Say(won ? "slut_vinst" : "slut_forlust", 0, ("tid_slut", Length(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s")),
             _lines.Count("slut_hem", men),
             _lines.Count("slut_djur", animals),
             _lines.Count(won ? "slut_koppar_vinst" : "slut_koppar_forlust", cups),

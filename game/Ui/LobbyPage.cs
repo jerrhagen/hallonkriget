@@ -19,7 +19,7 @@ public partial class LobbyPage : Sheet
     private readonly GameData _data;
     private readonly Action _started;
     private readonly VBoxContainer _body = new();
-    private readonly List<MapInfo> _maps = MapInfo.ForTwo();
+    private readonly IReadOnlyList<MapInfo> _maps = MapInfo.ForMatch();
     private readonly int _port = NetSession.DefaultPort;
     private NetSession? _session;
     private string _error = "";
@@ -158,21 +158,10 @@ public partial class LobbyPage : Sheet
     {
         var lobby = session.Lobby;
         var host = session as HostSession;
-        var top = new HBoxContainer();
-        top.AddThemeConstantOverride("separation", 20);
-        var info = _maps.FirstOrDefault(m => m.Map.Id == lobby.MapId);
-        if (info is not null) top.AddChild(new MapThumb(info.Map, new Vector2(250, 125), lobby.You));
-
-        var right = new VBoxContainer().Fill();
-        right.AddThemeConstantOverride("separation", 8);
-        right.AddChild(Style.Heading("Karta"));
-        if (host is not null)
-            right.AddChild(new Choice<string>(lobby.MapId, id => host.SetMap(_maps.First(m => m.Map.Id == id).Map),
-                _maps.Select(m => (m.Map.Id, m.Name)).ToArray()));
-        else right.AddChild(Style.Text(info?.Name ?? MapInfo.Pretty(lobby.MapId)));
+        Action<MapInfo>? pick = host is null ? null : info => host.SetMap(info.Map);
+        _body.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count)), Style.Divider());
         if (host is not null && OwnAddresses() is { Length: > 0 } own)
-            right.With(Style.Heading("Din adress"), Style.Text(own), Style.Small($"Över internet behöver port {_port} (UDP) vara öppen."));
-        _body.With(top.With(right), Style.Divider());
+            _body.With(MenuParts.Line("Din adress", new HBoxContainer().With(Style.Text(own).Fill(), Style.Small($"Över internet behöver port {_port} (UDP) vara öppen.")).Fill(), 90), Style.Divider());
 
         var table = new VBoxContainer();
         table.AddThemeConstantOverride("separation", 6);
@@ -208,6 +197,9 @@ public partial class LobbyPage : Sheet
         bool computer = slot.Kind == SlotKind.Computer;
         var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
         row.AddThemeConstantOverride("separation", 10);
+        // Med fler än två gårdar: samma färg som på kartan bredvid och på flaggorna.
+        if (lobby.MaxPlayers > 2)
+            row.AddChild(Middle(new ColorRect { Color = Minimap.ColorOf(index, lobby.You, lobby.MaxPlayers), CustomMinimumSize = new Vector2(8, 28) }));
         row.AddChild(new DollIcon(slot.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 38));
         var name = Style.Text(slot.Name).Fill();
         name.ClipText = true;
@@ -242,7 +234,10 @@ public partial class LobbyPage : Sheet
         if (host is null) return row;
         var add = MenuParts.Button("Låt datorn spela", 34);
         add.CustomMinimumSize = new Vector2(160, 34);
-        var other = lobby.Slots[0].Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        // Lägret som färst har, och vid lika det som värden inte har.
+        int torpet = lobby.Slots.Count(s => s.Faction == Faction.Torpet), storgarden = lobby.Slots.Count - torpet;
+        var other = torpet != storgarden ? (torpet < storgarden ? Faction.Torpet : Faction.Storgarden)
+            : lobby.Slots[0].Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
         return row.With(Middle(add.OnPress(() => host.AddComputer(other))));
     }
 

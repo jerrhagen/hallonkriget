@@ -520,7 +520,7 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var b in _buildings)
         {
-            if (b.Owner == player || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.TakenBy == player || _players[b.Owner].Defeated) continue;
+            if (b.Owner == player || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken || _players[b.Owner].Defeated) continue;
             int d = Distance(home.Entrance, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
         }
