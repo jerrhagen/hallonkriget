@@ -23,7 +23,7 @@
     { "terrain": "plum_tree", "ellipse": [57, 46, 2, 2], "rough": 2 },
     { "terrain": "scrap_heap", "ellipse": [56, 10, 1, 1] },
     { "terrain": "scrap_heap", "ellipse": [6, 47, 1, 1] },
-    { "terrain": "raspberry_thicket", "ellipse": [61, 60, 5, 4], "rough": 2, "seed": 4 },
+    { "terrain": "raspberry_thicket", "ellipse": [63, 62, 7, 6], "rough": 3, "seed": 5 },
     { "terrain": "road", "band": [[52, -3], [49, 10], [44, 23], [42, 33], [49, 45], [54, 55]] },
     { "terrain": "road", "band": [[51, 63], [53, 56], [58, 52], [64, 51]] }
   ]

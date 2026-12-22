@@ -96,7 +96,7 @@ public sealed class MarkField
     /// En sned väg är en trappa av rutor. Med full vikt på varje ruta blir den bredare än en rak, och
     /// grässträngen i mitten tar över.
     /// </summary>
-    private const float BendWeight = 0.8f;
+    private const float BendWeight = 0.7f;
 
     private static bool IsBend(GameMap map, TilePoint p)
     {

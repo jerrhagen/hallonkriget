@@ -47,6 +47,8 @@ public partial class AdvisorCorner : CanvasLayer
 
     private void OnTick()
     {
+        // Den som är ute och tittar på har inget att göra åt saken.
+        if (_match!.State.Players[_match.LocalPlayer].Defeated) return;
         if (_advisor!.Update(_match!.State) is not { } remark) return;
         _last = remark;
         _shown = 0;
