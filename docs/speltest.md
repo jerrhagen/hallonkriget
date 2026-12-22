@@ -38,6 +38,6 @@ Simuleringen (`sim/`)
 - **Lillstugan får vänta på kaffe och verktyg som finns.** Med fem bärare och flera byggen tog det över tre minuter innan ett verktyg bars från Stugan. Det följer beslutet att byggplatser går före hus som är höga från början, men den första handlaren är det som allt annat väntar på. Gränssnittet kan inte heller visa skillnaden mellan hög från början och hög av spelaren, för `Building` berättar inte vilket det är; nu står det bara i rutan med förklaringen.
 
 Balansen och uppdragen
-- **Uppdrag 5 är för svårt som första strid.** Första vågen är 20 gäss efter sju minuter. Nio räfsor klarade den, åtta som stod kvar förlorade mot nästa våg vid tio minuter, och tio gjorde det också. Det krävs omkring 18, alltså oavbruten utbildning från första minuten.
+- **Uppdrag 5 är för svårt som första strid.** Första vågen är 20 gäss efter sju minuter. Nio räfsor klarade den, åtta som stod kvar förlorade mot nästa våg vid tio minuter, och tio gjorde det också. Uppdraget gick att vinna först med oavbruten utbildning från första minuten och varje ny man skickad fram genast. Spelplanen siktar på 18.
 - **Startförrådet går att bygga bort.** Den som börjar med Logen (tio brädor, sex sten) har inget kvar till Sågboden. Inget i spelet tar en därifrån.
-- **De första bröden** kom efter 24 minuter i matchen, med flera misstag på vägen. Byggordningen brodgarden får dem efter 25.
+- **De första bröden** kom efter 24 minuter i matchen, med flera misstag på vägen. Byggordningen brodgarden får dem i minut 31, på sin egen karta.
