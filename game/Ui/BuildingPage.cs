@@ -160,7 +160,7 @@ public partial class BuildingPage : Page
             var (title, line) = Hud.Waiting.PriorityOf(b) switch
             {
                 Priority.High when !Hud.Waiting.IsPriorityChosen(b) && b.Def.School is not null =>
-                    ("Hög från början", "Kaffet och verktyget till nästa elev bärs hit före allt annat. Resten kommer efter byggena. Klicka, så går det också före."),
+                    ("Hög från början", "Kaffet och verktyget till nästa elev bärs hit före byggena, och resten efter dem. Klicka, så går allt hit först."),
                 Priority.High when !Hud.Waiting.IsPriorityChosen(b) => ("Hög från början", "Bärarna går hit före andra hus, men efter byggena. Klicka, så går huset före dem också."),
                 Priority.High => ("Hög prioritet", "Bärarna går hit först. Klicka för låg."),
                 Priority.Low => ("Låg prioritet", "Bärarna går hit när inget annat väntar. Klicka för vanlig."),

@@ -4,7 +4,7 @@ Personerna: bärare, hantlangare och arbetare, och hur de går. Se docs/designdo
 
 - `Person`: roll, ruta, steg på väg, jobb och vad den bär. Går längs en väg från `Pathfinder` med 1,2 rutor per sekund på upptrampad stig, hälften så fort på gräs. Det som blir över av ett steg följer med till nästa, så att farten stämmer.
 - Två personer får stå på samma stigruta, den tredje väntar. Efter en sekunds väntan tränger den sig förbi, så att ingen fastnar för alltid.
-- Hantlangare (`GameState.People.cs`): tar närmaste bygge som kan byggas vidare på (högst två per bygge), annars närmaste planerade stigruta, som är upptrampad efter fyra sekunder.
+- Hantlangare (`GameState.People.cs`): en av dem trampar så länge det finns en planerad stig, en ruta på fyra sekunder. De andra tar närmaste bygge som kan byggas vidare på (högst två per bygge), sedan lagning och råttfällor, och sist stigarna de också. Den som inte har något alls att göra arbetar för hand (sim/Economy).
 - Arbetare: går till närmaste byggnad med deras yrke som saknar arbetare och stannar inne.
 - Bärarnas jobb sköts av leveranssystemet i sim/Economy.
 
