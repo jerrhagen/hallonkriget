@@ -14,6 +14,24 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - Kaffepannan hörs vid rasten bara om spelaren har soldater som dricker kaffe.
 - Rådgivarens varning klämtar högst var 20:e sekund.
 
+## 2026-12-22: Byggnadsvyn (V1)
+
+- **Skalan:** alla figurer ritas i 0,42 av klippdockans storlek. En dräng blir så hög som en dörr och en pyssling ungefär hälften, toppluvan oräknad.
+- **Byggen:** tomten är utstakad tills någon bygger. Halva byggtiden reser sig stommen, andra halvan kläs den nerifrån. Material som inte är inbyggt än ligger framför.
+- **Varorna vid husen:** inlagret till vänster om dörren och utlagret till höger, en hög per vara och en ikon per sak, högst fem. Bodens och stugans förråd visas inte. Levande varor (höns, gäss, grisar) går omkring i stället för att ligga i hög.
+- **Arbetet:** den som är inne i sitt hus syns vid dörren, i arbete när ett recept pågår och stilla när något fattas eller utlagret är fullt. Skorstenen ryker medan receptet pågår, och alltid hemma i stugan och mangårdsbyggnaden.
+- **Djuren:** hela flocken är ute när djurhuset arbetar, två djur när det väntar och ett när ingen sköter det, plus de djur som är färdiga att hämta.
+- **Taget hus:** färgen går ur bilden och den nya ägarens vimpel står vid dörren. **Valt hus:** ett kritstreck runt fotavtrycket.
+- **Stigarna:** vyn väljer ett glest nät, från varje dörr den kortaste vägen längs stigrutorna, och ritar det som en smal stig. De andra stigrutorna är slitet gräs. Reglerna är oförändrade: alla stigrutor är lika snabba att gå på.
+
+## 2026-12-22: Steg G3b, husen för odling och djur
+
+- Varje hus har en stor sak som skiljer det från de andra: fågelskrämman och skylarna (åkern), hässjan (ängen), vingarna (kvarnen), bakugnen med skorsten (bagarstugan), jättetunnan (bryggstugan), baljan och risgården (gåshagen), lerpölen (grisstian), silon (ladugården), vindskyddet och gärdsgården (fårhagen), ekan som är tak (fiskeboden) och bärkorgarna (bärplockarstugan).
+- Kvarnen är en stubbkvarn. Vingarna är ritade i husbilden och står stilla.
+- Hagarnas öppna grind sitter i dörrutans kolumn. Djuren ritas av spelet; hagarna är tomma.
+- Fiskeboden har ingen brygga, eftersom sjön kan ligga åt vilket håll som helst.
+- Delarna som bara de här husen använder ligger i `art/husdelar_g3b.py`.
+
 ## 2026-12-22: Husen för mat, hantverk och lägrens egna hus (G3c)
 
 Vad man känner igen varje hus på:
@@ -30,6 +48,13 @@ Vad man känner igen varje hus på:
 - **Mjölkpallen:** bara pallen och kannorna, inget tak, så att den inte blir en vedbod till.
 
 Glöd i ässjan och under grytorna är målad som liggande kol. Lågor och rök är inte ritade, så spelet kan lägga dem ovanpå.
+## 2026-12-22: G3a, husen i gruppen hem, trä och sten
+
+- Varje hus har en stor sak som skiljer det från de andra: boden står på stenar och har loft med hissbom, Lillstugan har vällingklocka på nocken, lanthandeln markis och skyltfönster, sågboden en sågklinga, skogshuggarkojan är nästan bara tak, stenröjarboden har en stenbock med ett block i kedja, brunnen en vipp, vedtraven är ett runt torn.
+- Kafferepet är inget hus: ett dukat långbord under ett träd, äppelträd på Torpet och lind på Storgården. Trädet finns redan i stommen.
+- Bensinpumpen står bara vid Storgårdens lanthandel, eftersom bara de köper bensin. Torpets har en cykel.
+- Vedkastaren och hunden ritas av spelet. Mått från bildens underkant, i pixlar vid 128 px per ruta: vedkastaren står i (64, 110) på vedtraven, hundens plats är runt (80, 32) vid hundkojan.
+- Småsaker som bara de här husen använder ligger i `art/husdelar_g3a.py`. Kitet är oförändrat.
 
 ## 2026-12-22: Omtaget
 
@@ -110,6 +135,20 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 - Figurerna är klippdockor ur `art/people/` och `art/animals/`. Torpets folk är pysslingar, Storgårdens drängar och pigor.
 - Varuikoner, symboler och gränssnittets material ligger i `game/art/goods/` och `game/art/ui/`, med måtten i `art/ui/MATERIAL.md`.
 - Kvar att rätta, sett vid granskningen: människorna är för stora mot husen, stigarna flyter ihop till jordytor kring en tät gård, och räfsbrigaden dominerar eftersom den bara kostar en bräda.
+
+## 2026-12-22: Gränssnittet (steg U1)
+
+- **Panelen** är 288 enheter bred längs hela vänsterkanten: minikartan, fyra flikar och innehållet. Den är gjord så att varje sida får plats utan rullist i 1280×720. Armélistan kan rulla när grupperna är många.
+- **Byggfliken** har fem rutor per rad och ett slags hus per rad, utan rubriker. Rosteriet och mjölkpallen står i hemmets rad, för de ger kaffe.
+- **Husens ikoner** är husens egna bilder, förminskade. Ett nytt hus utan bild visas som en blek ritning tills `<id>_<läger>.png` finns.
+- **Spärren i förrådsfliken** spärrar varan i alla hus som använder den, så att den blir kvar i förrådet. Byggplatser får den ändå. Kärnan kan inte spärra vad ett förråd tar emot.
+- **Sängar:** rött tal när folket är minst lika många som sängarna. Förklaringen står i rutan: alla får bo kvar, men ingen ny kan utbildas.
+- **Humöret** räknas i procent av vad var och en kan ha, så att gubben (120) inte drar snittet över 100.
+- **Knapparna för prioritet och riv** har sin plats men är avstängda tills kommandona finns (`game/Ui/Missing.cs`).
+- **Ett klick på ett valt recept** gör att huset turas om mellan alla, och ett klick på ett valt byte slutar handla.
+- **Papperslagret** ligger under gränssnittet i stället för över det. Panelens material har eget papper, och texten blir lättare att läsa.
+- **Escape** öppnar menyn när det inte finns något att avbryta. Spelet står still medan menyn är öppen.
+- **Ny symbol:** `sang`, för sovplatserna.
 
 ## 2026-10-08: Snabbare ekonomi och större startförråd (fas 3)
 

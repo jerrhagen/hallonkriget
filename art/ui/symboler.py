@@ -321,10 +321,22 @@ def mata(c: Ikon) -> None:
     c.form(oval(58, 56, 9, 4.6), "smorblomma", 2.2, skugga=None)
 
 
+def sang(c: Ikon) -> None:
+    # En utdragssäng från sidan: gavlarna, bolstret, kudden och det randiga täcket.
+    c.form("M18,74 L110,74 L110,100 L18,100 Z", TRA, 3.6, skugga=(0, -6))
+    c.form("M18,58 Q40,52 64,55 L110,58 L110,78 L18,78 Z", "knutvirke", 3.4, skugga=(0, -5))
+    c.form("M20,60 Q18,42 32,41 Q48,40 50,48 Q51,58 46,62 L22,63 Z", "prastkrage", 3.2, skugga=(-4, -4))
+    c.form("M50,52 Q78,44 110,52 L111,86 Q80,90 50,86 Z", ROD, 3.6, skugga=(-4, -7))
+    for x in (66, 82, 98):
+        c.streck([(x, 51), (x + 1, 86)], 4.4, "#efe2c2", spets=False)
+    c.form("M6,26 Q12,20 19,26 L20,114 L7,114 Z", TRA, 3.8, skugga=(-3, 0))
+    c.form("M108,44 Q115,38 121,44 L122,114 L109,114 Z", TRA, 3.8, skugga=(-3, 0))
+
+
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning]
+    dela, sla_ihop, mata, varning, sang]
 
 ZOOMS = (1,)
 

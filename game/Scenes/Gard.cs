@@ -13,15 +13,18 @@ namespace Hallonkriget.Game;
 /// <summary>
 /// Spelet: en gård att bygga på kartan hemmanet, eller på grannarna mot datorn (fas 3).
 ///
-/// Styrning: pilar eller WASD flyttar, mushjulet zoomar, mellersta musknappen drar kartan.
-/// Mellanslag pausar, 1 och 2 väljer hastighet. Vänsterklick väljer och bygger, högerklick eller Escape avbryter.
-/// F5 sparar och F9 laddar snabbsparet.
+/// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
+/// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, högerklick eller
+/// Escape avbryter (Escape öppnar menyn när inget är valt). Q är stigverktyget och F1–F4 flikarna.
+/// Mellanslag pausar, 1 och 2 väljer hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar, --lager=storgarden, --byggordning=namn spelar
 /// en byggordning åt spelaren, --spola=minuter spolar fram, --skarmbild=fil.png tar en bild och
 /// avslutar, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --utan-papper, --provspara, --filma=bilder
 /// (en bild var tredje bildruta till skarmbild_000.png och framåt), --hastighet=2.
-/// För skärmbilder: --valj=lillstugan (eller byggnadsnummer) öppnar en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y visar en byggnad som ska placeras.
+/// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
+/// en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska placeras.
+/// --klicka=x,y;x,y klickar i gränssnittet och --peka=x,y håller musen där (i enheter, fönstret är 720 högt).
 /// </summary>
 public partial class Gard : Node2D
 {
@@ -34,7 +37,10 @@ public partial class Gard : Node2D
     private Dictionary<string, string> _args = new();
     private string? _screenshot;
     private int _framesUntilScreenshot = 30;
-    private bool _dragging;
+    private bool _dragging, _mouseInside = true;
+    private readonly Queue<Vector2> _clicks = new();
+    private Vector2? _point;
+    private int _frame;
     private int _filmFrames, _filmed, _frameCounter;
 
     public LocalMatch Match => _match;
@@ -66,31 +72,37 @@ public partial class Gard : Node2D
 
         _camera = new Camera2D { Name = "Kamera" };
         AddChild(_camera);
-        var home = _match.State.Buildings[0];
-        _camera.Position = WorldView.TileCenter(home.Entrance) + new Vector2(3 * WorldView.Tile, 0);
         _camera.Zoom = Vector2.One * 0.5f;
+        ShowHome();
         if (_args.TryGetValue("kamera", out var cam))
         {
             var xy = cam.Split(',');
             _camera.Position = new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture),
                 float.Parse(xy[1], CultureInfo.InvariantCulture)) * WorldView.Tile;
         }
-        if (_args.TryGetValue("zoom", out var z)) _camera.Zoom = Vector2.One * float.Parse(z, CultureInfo.InvariantCulture);
+        if (_args.TryGetValue("zoom", out var z))
+        {
+            _camera.Zoom = Vector2.One * float.Parse(z, CultureInfo.InvariantCulture);
+            if (cam is null) ShowHome();
+        }
 
         _hud = new Hud { Name = "Hud" };
         AddChild(_hud);
-        _hud.Attach(_match, _world);
+        _hud.Attach(_match, _world, _camera);
+        _advisor.Card = _hud.Card;
         AddChild(_advisor);
         _hud.SaveRequested = Save;
         _hud.LoadRequested = Load;
         if (_args.TryGetValue("valj", out var sel))
-            _hud.Select(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
+            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
+        if (_args.TryGetValue("flik", out var tab))
+            _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (_args.TryGetValue("grupp", out var grp)) _hud.SelectGroup(int.Parse(grp));
-        if (_args.TryGetValue("bygga", out var place)) _hud.StartPlacing(data.Building(place));
+        if (_args.TryGetValue("bygga", out var place)) _hud.Tools.Place(data.Building(place));
         if (_args.TryGetValue("mus", out var mouse))
         {
             var xy = mouse.Split(',');
-            _hud.MouseMoved(new TilePoint(int.Parse(xy[0]), int.Parse(xy[1])), false);
+            _hud.Tools.MouseMoved(new TilePoint(int.Parse(xy[0]), int.Parse(xy[1])), false);
         }
 
         if (_args.ContainsKey("provspara")) TrySaveAndLoad();
@@ -100,6 +112,9 @@ public partial class Gard : Node2D
         if (_args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
         if (_args.TryGetValue("filma", out var film)) _filmFrames = int.Parse(film);
         if (_args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
+        if (_args.TryGetValue("klicka", out var clicks))
+            foreach (var c in clicks.Split(';')) _clicks.Enqueue(ParsePoint(c));
+        if (_args.TryGetValue("peka", out var point)) _point = ParsePoint(point);
         if (_args.TryGetValue("vanta", out var w)) _framesUntilScreenshot = int.Parse(w);
     }
 
@@ -108,7 +123,7 @@ public partial class Gard : Node2D
     {
         _match = match;
         _world.Attach(match);
-        _hud.Attach(match, _world);
+        _hud.Attach(match, _world, _camera);
         _advisor.Attach(match);
     }
 
@@ -157,8 +172,10 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
         if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
-        _camera.Position += pan * 700 * (float)delta / _camera.Zoom.X;
+        if (_screenshot is null) pan += EdgePan();
+        _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
+        PlayMouse();
 
         if (_screenshot is not null && _filmFrames > 0)
         {
@@ -190,45 +207,121 @@ public partial class Gard : Node2D
             if (key.Keycode is Key.Plus or Key.KpAdd or Key.Equal) ZoomBy(1.25f);
             if (key.Keycode is Key.Minus or Key.KpSubtract) ZoomBy(0.8f);
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
-            if (key.Keycode == Key.Escape) _hud.Cancel();
+            if (key.Keycode == Key.Escape) _hud.Escape();
+            if (key.Keycode == Key.H) ShowHome();
+            if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
+            if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
             if (key.Keycode == Key.F5) Save();
             if (key.Keycode == Key.F9) Load();
         }
         if (e is InputEventMouseButton mb)
         {
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f);
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f);
+            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
+            if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.Left) _hud.LeftClick(MouseTile(), GetGlobalMousePosition(), mb.ShiftPressed);
+            if (mb.Pressed && mb.ButtonIndex == MouseButton.Left) _hud.Tools.LeftClick(WorldView.TileAt(ToWorld(mb)), ToWorld(mb), mb.ShiftPressed);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.Right) _hud.Cancel();
         }
         if (e is InputEventMouseMotion motion)
         {
             if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
-            _hud.MouseMoved(MouseTile(), (motion.ButtonMask & MouseButtonMask.Left) != 0);
+            _hud.Tools.MouseMoved(WorldView.TileAt(ToWorld(motion)), (motion.ButtonMask & MouseButtonMask.Left) != 0);
         }
     }
 
-    private TilePoint MouseTile() => WorldView.TileAt(GetGlobalMousePosition());
+    private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
 
+    /// <summary>Den egna gården mitt i det som syns bredvid panelen.</summary>
+    private void ShowHome()
+    {
+        var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
+        var middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
+        _camera.Position = middle - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
+    }
 
-    private void ZoomBy(float factor)
+    /// <summary>Musen mot fönstrets kant rullar kartan, när fönstret är aktivt och musen är i det.</summary>
+    private Vector2 EdgePan()
+    {
+        const float edge = 3;
+        var window = GetWindow();
+        if (_dragging || !window.HasFocus() || !_mouseInside) return Vector2.Zero;
+        var at = window.GetMousePosition();
+        var size = GetViewportRect().Size;
+        return new Vector2(at.X >= size.X - edge ? 1 : at.X <= edge ? -1 : 0, at.Y >= size.Y - edge ? 1 : at.Y <= edge ? -1 : 0);
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMMouseEnter) _mouseInside = true;
+        if (what == NotificationWMMouseExit) _mouseInside = false;
+    }
+
+    private void ZoomBy(float factor, Vector2? mouse = null)
     {
         // 0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.
         float z = Mathf.Clamp(_camera.Zoom.X * factor, 0.2f, 2.0f);
+        if (mouse is { } at)
+        {
+            // Punkten under muspekaren ska ligga kvar under den.
+            var fromCenter = at - GetViewportRect().Size / 2;
+            _camera.Position += fromCenter / _camera.Zoom.X - fromCenter / z;
+        }
         _camera.Zoom = new Vector2(z, z);
     }
 
+    /// <summary>--klicka och --peka: ett klick var femte bildruta, och sedan musen dit den ska stå.</summary>
+    private void PlayMouse()
+    {
+        if (++_frame % 5 != 0) return;
+        if (_clicks.Count > 0)
+        {
+            var at = _clicks.Dequeue();
+            Move(at);
+            foreach (bool down in new[] { true, false })
+                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = ToWindow(at), GlobalPosition = ToWindow(at) });
+        }
+        else if (_point is { } point)
+        {
+            Move(point);
+        }
+
+        void Move(Vector2 at) => Input.ParseInputEvent(new InputEventMouseMotion { Position = ToWindow(at), GlobalPosition = ToWindow(at) });
+        Vector2 ToWindow(Vector2 at) => GetViewport().GetFinalTransform() * at;
+    }
+
+    private static Vector2 ParsePoint(string text)
+    {
+        var xy = text.Split(',');
+        return new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture), float.Parse(xy[1], CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// Kartan fyller det som syns bredvid panelen, med högst en rutas tomt papper utanför kanten. Är
+    /// kartan mindre än så står den mitt i.
+    /// </summary>
     private void ClampCamera()
     {
         var map = _match.State.Map;
         var size = new Vector2(map.Width, map.Height) * WorldView.Tile;
-        _camera.Position = _camera.Position.Clamp(Vector2.Zero, size);
+        if (_args.ContainsKey("kamera"))
+        {
+            // En skärmbild får titta precis dit den vill.
+            _camera.Position = _camera.Position.Clamp(Vector2.Zero, size);
+            return;
+        }
+        var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
+        float panel = Hud.PanelWidth / _camera.Zoom.X;
+        var min = half - new Vector2(panel + WorldView.Tile, WorldView.Tile);
+        var max = size - half + Vector2.One * WorldView.Tile;
+        _camera.Position = new Vector2(
+            min.X > max.X ? (min.X + max.X) / 2 : Mathf.Clamp(_camera.Position.X, min.X, max.X),
+            min.Y > max.Y ? (min.Y + max.Y) / 2 : Mathf.Clamp(_camera.Position.Y, min.Y, max.Y));
     }
 
     private void AddPaper()
     {
-        _paper = new CanvasLayer { Name = "Papper", Layer = 10 };
+        // Under gränssnittet: panelens material har sitt eget papper, och texten ska vara lätt att läsa.
+        _paper = new CanvasLayer { Name = "Papper", Layer = 4 };
         AddChild(_paper);
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/papper.gdshader") };
         material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/ui/papper.png"));

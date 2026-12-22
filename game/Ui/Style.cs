@@ -1,57 +1,145 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using Godot;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Gränssnittets utseende tills det riktiga ritas: papper, bläck och emaljskyltar.
-/// Designdokumentet vill ha en sliten trälåda med emaljskyltar; det kommer i fas 5.
+/// Gränssnittets utseende: temat, färgerna och de niodelade materialen från art/ui/. Måtten läses ur
+/// game/art/ui/material.json. Vad varje material är till för står i art/ui/MATERIAL.md.
 /// </summary>
 public static class Style
 {
+    // Text. Alltid mörk på ljust papper.
     public static readonly Color Ink = new("2b2119");
-    public static readonly Color Paper = new("f4ecd9");
-    public static readonly Color PaperDark = new("e4d6b6");
-    public static readonly Color Wood = new("8f6a45");
-    public static readonly Color Red = new("a8402c");
-    public static readonly Color Green = new("6c7d3a");
-    public static readonly Color Enamel = new("5d7ea6");
+    public static readonly Color Faded = new("5a4a3b");
+    public static readonly Color Red = new("8a2f20");
+    public static readonly Color Green = new("46542a");
+
+    // Ytor.
+    public static readonly Color Paper = new("e6d9ba");
+    public static readonly Color PaperLight = new("fbf5e6");
+
+    /// <summary>Så blek är en ikon på en avstängd knapp, och en vara det finns noll av.</summary>
+    public const float Dim = 0.4f;
+
+    // Knapparnas slag, som ThemeTypeVariation.
+    public const string BigButton = "StorKnapp";
+    public const string TabButton = "Flik";
+    public const string FlatButton = "PlattKnapp";
+
+    private static readonly Dictionary<string, (int[] Texture, int[] Content)> Margins = new();
+
+    private static void LoadMargins()
+    {
+        if (Margins.Count > 0) return;
+        using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/material.json"));
+        foreach (var m in doc.RootElement.EnumerateObject())
+            Margins[m.Name] = (Ints(m.Value.GetProperty("texture_margins")), Ints(m.Value.GetProperty("content_margins")));
+
+        static int[] Ints(JsonElement e)
+        {
+            var result = new int[e.GetArrayLength()];
+            int i = 0;
+            foreach (var v in e.EnumerateArray()) result[i++] = v.GetInt32();
+            return result;
+        }
+    }
+
+    /// <summary>Ett niodelat material, till exempel "panel" eller "knapp_liten_vanlig".</summary>
+    public static StyleBoxTexture Nine(string name)
+    {
+        LoadMargins();
+        var (texture, content) = Margins[name];
+        var box = new StyleBoxTexture
+        {
+            Texture = GD.Load<Texture2D>($"res://art/ui/{name}.png"),
+            AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.TileFit,
+            AxisStretchVertical = StyleBoxTexture.AxisStretchMode.TileFit,
+        };
+        for (int side = 0; side < 4; side++)
+        {
+            box.SetTextureMargin((Side)side, texture[side]);
+            box.SetContentMargin((Side)side, content[side]);
+        }
+        return box;
+    }
 
     public static Theme Build()
     {
         var theme = new Theme { DefaultFontSize = 15 };
         theme.SetColor("font_color", "Label", Ink);
-        theme.SetColor("font_color", "Button", Ink);
-        theme.SetColor("font_hover_color", "Button", Ink);
-        theme.SetColor("font_pressed_color", "Button", Paper);
-        theme.SetColor("font_focus_color", "Button", Ink);
-        theme.SetColor("font_disabled_color", "Button", new Color(Ink, 0.4f));
-        theme.SetStylebox("normal", "Button", Box(PaperDark, 1.5f));
-        theme.SetStylebox("hover", "Button", Box(new Color("efe2c2"), 2));
-        theme.SetStylebox("pressed", "Button", Box(Wood, 2));
-        theme.SetStylebox("disabled", "Button", Box(new Color(PaperDark, 0.5f), 1));
-        theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
-        theme.SetStylebox("panel", "PanelContainer", Box(Paper, 3, 10));
+        foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
+            theme.SetColor(c, "Button", Ink);
+        theme.SetColor("font_disabled_color", "Button", new Color(Ink, 0.45f));
+
+        // Den lilla knappen är den vanliga: textknappar och små ikonknappar.
+        ButtonStyles(theme, "Button", "knapp_liten_vanlig", "knapp_liten_pekad", "knapp_liten_nedtryckt", "knapp_liten_avstangd");
+        theme.SetTypeVariation(BigButton, "Button");
+        ButtonStyles(theme, BigButton, "knapp_stor_vanlig", "knapp_stor_pekad", "knapp_stor_nedtryckt", "knapp_stor_avstangd");
+        theme.SetTypeVariation(TabButton, "Button");
+        ButtonStyles(theme, TabButton, "flik_vanlig", "flik_pekad", "flik_vald", "flik_vanlig");
+        // En rad eller ruta som går att trycka på men som ser ut som panelen tills man pekar på den.
+        theme.SetTypeVariation(FlatButton, "Button");
+        ButtonStyles(theme, FlatButton, null, "knapp_liten_pekad", "knapp_liten_nedtryckt", null);
+
+        theme.SetStylebox("panel", "PanelContainer", Nine("panel"));
+
+        theme.SetStylebox("scroll", "VScrollBar", Nine("rullist_spar"));
+        theme.SetStylebox("scroll_focus", "VScrollBar", Nine("rullist_spar"));
+        theme.SetStylebox("grabber", "VScrollBar", Nine("rullist_grepp_vanlig"));
+        theme.SetStylebox("grabber_highlight", "VScrollBar", Nine("rullist_grepp_pekad"));
+        theme.SetStylebox("grabber_pressed", "VScrollBar", Nine("rullist_grepp_nedtryckt"));
+
         theme.SetConstant("separation", "VBoxContainer", 4);
         theme.SetConstant("separation", "HBoxContainer", 4);
-        theme.SetConstant("h_separation", "GridContainer", 4);
-        theme.SetConstant("v_separation", "GridContainer", 4);
+        theme.SetConstant("h_separation", "GridContainer", 3);
+        theme.SetConstant("v_separation", "GridContainer", 3);
         return theme;
     }
 
-    public static StyleBoxFlat Box(Color fill, float border, int padding = 5)
+    private static void ButtonStyles(Theme theme, string type, string? normal, string hover, string pressed, string? disabled)
     {
-        var box = new StyleBoxFlat
-        {
-            BgColor = fill,
-            BorderColor = Ink,
-            CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4,
-        };
-        box.SetBorderWidthAll((int)Mathf.Ceil(border));
-        box.SetContentMarginAll(padding);
-        return box;
+        StyleBox Box(string? name) => name is null ? new StyleBoxEmpty() : Nine(name);
+        theme.SetStylebox("normal", type, Box(normal));
+        theme.SetStylebox("hover", type, Box(hover));
+        theme.SetStylebox("pressed", type, Box(pressed));
+        theme.SetStylebox("hover_pressed", type, Box(pressed));
+        theme.SetStylebox("disabled", type, Box(disabled));
+        theme.SetStylebox("focus", type, new StyleBoxEmpty());
     }
 
-    public static Label Title(string text) => new() { Text = text, ThemeTypeVariation = "", LabelSettings = new LabelSettings { FontSize = 20, FontColor = Ink } };
+    // ---- Text: 20 för en byggnads namn, 16 för rubriker, 15 för text och siffror, 13 för förklaringar ----
 
-    public static Label Small(string text) => new() { Text = text, LabelSettings = new LabelSettings { FontSize = 13, FontColor = new Color(Ink, 0.8f) }, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    public static Label Text(string text, int size = 15, Color? color = null)
+    {
+        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color ?? Ink);
+        return label;
+    }
+
+    public static Label Title(string text) => Text(text, 20);
+
+    public static Label Heading(string text) => Text(text, 16);
+
+    public static Label Small(string text) => Text(text, 13, Faded);
+
+    /// <summary>En text som bryts på den bredd den får.</summary>
+    public static Label Wrapped(Label label, float width)
+    {
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(width, 0);
+        // Höjden räknas ur bredden den har, så den ska stämma redan innan den hamnar i en behållare.
+        label.Size = new Vector2(width, 0);
+        return label;
+    }
+
+    /// <summary>Strecket mellan två avsnitt.</summary>
+    public static Control Divider()
+    {
+        var line = new Panel { CustomMinimumSize = new Vector2(0, 6), MouseFilter = Control.MouseFilterEnum.Ignore };
+        line.AddThemeStyleboxOverride("panel", Nine("avdelare"));
+        return line;
+    }
 }

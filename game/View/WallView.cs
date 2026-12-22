@@ -20,6 +20,9 @@ public partial class WallView : Node2D
     private int _look = -1;
     private bool _selected;
 
+    /// <summary>Kritstrecket runt rutan när muren är vald, räknat från rutans mitt.</summary>
+    private readonly Vector2[] _ring;
+
     public WallView(Building building, GameState state)
     {
         Building = building;
@@ -28,6 +31,7 @@ public partial class WallView : Node2D
         _variant = new TileRandom(building.Origin.X, building.Origin.Y, 9).Next() < 0.5f ? 0 : 1;
         Name = $"{building.Def.Id}_{building.Id}";
         Position = WorldView.TileCenter(building.Origin);
+        _ring = ChalkRing.Line(new Rect2(-WorldView.Tile / 2f, -WorldView.Tile / 2f, WorldView.Tile, WorldView.Tile), building.Id);
     }
 
     public bool Selected
@@ -64,7 +68,7 @@ public partial class WallView : Node2D
 
     public override void _Draw()
     {
-        if (_selected) DrawArc(Vector2.Zero, WorldView.Tile * 0.55f, 0, Mathf.Tau, 40, new Color(0.95f, 0.85f, 0.4f, 0.9f), 5);
+        if (_selected) ChalkRing.Stroke(this, _ring);
         switch (Building.Stage)
         {
             case BuildingStage.Ruined:

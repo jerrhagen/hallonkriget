@@ -10,7 +10,7 @@ public enum Ground
 {
     Meadow, Stony, Forest, Bog,
     Scrap, Road, Path, Water,
-    Thicket, Field, Yard,
+    Thicket, Field, Yard, Worn,
 }
 
 /// <summary>
@@ -24,8 +24,11 @@ public sealed class MarkField
     private const float Warp = 1.25f;  // samma som WARP i shadern
 
     private readonly int _w, _h;
+    private int _read = -1;
     private readonly byte[][] _data = { Array.Empty<byte>(), Array.Empty<byte>(), Array.Empty<byte>() };
     private readonly ImageTexture[] _textures = new ImageTexture[3];
+    private readonly PathNet _net;
+    private readonly ImageTexture _paths;
     private readonly byte[] _noise;
     private readonly int _noiseSize;
 
@@ -33,11 +36,13 @@ public sealed class MarkField
     {
         _w = width;
         _h = height;
+        _net = new PathNet(width, height);
         for (int i = 0; i < 3; i++)
         {
             _data[i] = new byte[width * height * 4];
             _textures[i] = ImageTexture.CreateFromImage(ToImage(i));
         }
+        _paths = ImageTexture.CreateFromImage(PathImage());
         var noise = GD.Load<Texture2D>("res://art/terrain/mark_brus.png").GetImage();
         if (noise.IsCompressed()) noise.Decompress();
         noise.ClearMipmaps();
@@ -48,12 +53,21 @@ public sealed class MarkField
 
     public Texture2D Texture(int i) => _textures[i];
 
+    /// <summary>Stigarna, PathNet.Fine bildpunkter per ruta.</summary>
+    public Texture2D Paths => _paths;
+
+    private Image PathImage() => Image.CreateFromData(_w * PathNet.Fine, _h * PathNet.Fine, false, Image.Format.R8, _net.Field);
+
     private Image ToImage(int i) => Image.CreateFromData(_w, _h, false, Image.Format.Rgba8, _data[i]);
 
     /// <summary>Läser av kartan. Vad som står på rutan ges av isHouse, eftersom murar inte har någon gårdsplan.</summary>
     public void Read(GameMap map, Func<TilePoint, bool> isHouse, Func<TilePoint, bool> isDoorAbove)
     {
+        // Träd som fälls och säd som växer ändrar inte marken, och de är nästan alla ändringar.
+        if (map.Version == _read) return;
+        _read = map.Version;
         foreach (var d in _data) Array.Clear(d);
+        if (_net.Update(map, isDoorAbove)) _paths.Update(PathImage());
         for (int y = 0; y < _h; y++)
         for (int x = 0; x < _w; x++)
         {
@@ -73,39 +87,22 @@ public sealed class MarkField
             };
             if (kind is { } g) Set(x, y, g, 1);
             if (isHouse(p)) Set(x, y, Ground.Yard, 1);
-            if (map.PathAt(p) == PathState.Trodden) Set(x, y, Ground.Path, PathWeight(map, p));
-            else if (isDoorAbove(p)) Set(x, y, Ground.Path, 0.45f);
+            if (map.PathAt(p) == PathState.Trodden) Set(x, y, Ground.Worn, 1);
         }
         for (int i = 0; i < 3; i++) _textures[i].Update(ToImage(i));
-    }
-
-    /// <summary>
-    /// Utjämningen äter upp det som är smalt. En ensam stigruta och en ände får därför mer vikt, så att
-    /// stigen är lika bred hela vägen. Vikten sparas halverad, eftersom den kan bli större än ett.
-    /// </summary>
-    private float PathWeight(GameMap map, TilePoint p)
-    {
-        int around = 0, next = 0;
-        for (int dy = -1; dy <= 1; dy++)
-        for (int dx = -1; dx <= 1; dx++)
-        {
-            var q = new TilePoint(p.X + dx, p.Y + dy);
-            if ((dx == 0 && dy == 0) || !map.Inside(q) || map.PathAt(q) != PathState.Trodden) continue;
-            around++;
-            if (dx == 0 || dy == 0) next++;
-        }
-        return next switch { 0 when around == 0 => 1.80f, 0 => 1.50f, 1 => 1.30f, 2 => 1.08f, _ => 0.96f } / 2;
     }
 
     private void Set(int x, int y, Ground kind, float weight) =>
         _data[(int)kind / 4][(y * _w + x) * 4 + (int)kind % 4] = (byte)Mathf.Clamp(Mathf.RoundToInt(weight * 255), 0, 255);
 
-    /// <summary>Hur mycket av markslaget som finns i punkten (i rutor), 0..1 som i shadern. Stigen ges i full skala.</summary>
+    /// <summary>Hur mycket av markslaget som finns i punkten (i rutor), 0..1 som i shadern.</summary>
     public float Sample(Vector2 p, Ground kind)
     {
         var n = Noise(p / 16);
-        float warp = kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, _ => Warp };
-        var q = p + new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp - new Vector2(0.5f, 0.5f);
+        float warp = kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, Ground.Path => 0.75f, _ => Warp };
+        var q = p + new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp;
+        if (kind == Ground.Path) return _net.Sample(q);
+        q -= new Vector2(0.5f, 0.5f);
         int ix = Mathf.FloorToInt(q.X), iy = Mathf.FloorToInt(q.Y);
         Span<float> wx = stackalloc float[4], wy = stackalloc float[4];
         Weights(q.X - ix, wx);
@@ -120,7 +117,7 @@ public sealed class MarkField
             for (int i = 0; i < 4; i++) row += wx[i] * data[(y * _w + Math.Clamp(ix - 1 + i, 0, _w - 1)) * 4 + channel];
             sum += wy[j] * row;
         }
-        return sum / 255 * (kind == Ground.Path ? 2 : 1);
+        return sum / 255;
     }
 
     private static void Weights(float f, Span<float> w)

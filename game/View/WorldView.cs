@@ -23,6 +23,7 @@ public partial class WorldView : Node2D
     private MarkField _field = null!;
     private TerrainProps _props = null!;
     private GroundView _ground = null!;
+    private Node2D _flat = null!;
     private Node2D _trapLayer = null!;
     private Node2D _objects = null!;
 
@@ -58,6 +59,8 @@ public partial class WorldView : Node2D
         _ground = new GroundView { Name = "Mark" };
         AddChild(_ground);
         _ground.Attach(map, _field, _props);
+        _flat = new Node2D { Name = "Tomter" };
+        AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
         AddChild(_trapLayer);
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
@@ -79,6 +82,9 @@ public partial class WorldView : Node2D
         if (_match is null) return;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         foreach (var p in _people.Values) p.Interpolate(alpha);
+        float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
+        var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
+        foreach (var b in _buildings) b.Animate(seconds, view);
     }
 
     /// <summary>Markerar den valda byggnaden, eller ingen med -1.</summary>
@@ -98,23 +104,6 @@ public partial class WorldView : Node2D
         var state = _match.State;
         SyncMap();
         SyncTraps();
-
-        while (_seenBuildings < state.Buildings.Count)
-        {
-            var building = state.Buildings[_seenBuildings++];
-            if (building.Def.IsWall)
-            {
-                var wall = new WallView(building, state);
-                _walls.Add(wall);
-                _objects.AddChild(wall);
-                continue;
-            }
-            var view = new BuildingView(building, _match.Data);
-            _buildings.Add(view);
-            _objects.AddChild(view);
-        }
-        foreach (var b in _buildings) b.Sync();
-        foreach (var w in _walls) w.Sync();
 
         foreach (var person in state.People)
         {
@@ -140,21 +129,43 @@ public partial class WorldView : Node2D
                 _people.Remove(id);
             }
         }
+
+        while (_seenBuildings < state.Buildings.Count)
+        {
+            var building = state.Buildings[_seenBuildings++];
+            if (building.Def.IsWall)
+            {
+                var wall = new WallView(building, state);
+                _walls.Add(wall);
+                _objects.AddChild(wall);
+                continue;
+            }
+            var view = new BuildingView(building, state, _match.Data, _flat, PersonById);
+            _buildings.Add(view);
+            _objects.AddChild(view);
+        }
+        foreach (var b in _buildings) b.Sync();
+        foreach (var w in _walls) w.Sync();
     }
+
+    private Person? PersonById(int id) => _people.TryGetValue(id, out var view) ? view.Person : null;
 
     /// <summary>Den synliga person som står närmast punkten, inom en halv ruta.</summary>
     public Person? PersonAt(Vector2 world)
     {
         Person? best = null;
-        float bestDistance = Tile * 0.6f;
+        float bestDistance = Tile * 0.45f;
         foreach (var view in _people.Values)
         {
             if (!view.Visible) continue;
-            float d = (view.Position + new Vector2(0, -Tile * 0.4f)).DistanceTo(world);
+            float d = (view.Position + new Vector2(0, -Tile * 0.2f)).DistanceTo(world);
             if (d < bestDistance) (bestDistance, best) = (d, view.Person);
         }
         return best;
     }
+
+    /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
+    public Vector2? PositionOf(Person p) => _people.TryGetValue(p.Id, out var view) && view.Visible ? view.Position : null;
 
     /// <summary>
     /// Letar upp rutorna som ändrats sedan sist och ritar om dem. Kartans Version räcker inte som

@@ -1,0 +1,55 @@
+"""Ladugården, 3×3: stenfot med stallfönster, panel ovanför, tornsilo, gödselstack och mjölkpall."""
+from husdelar_g3b import godselstack, hotapp, huv, mjolkpall, silo, vattenho
+from kit import *
+
+ONLY_2X = True
+
+
+def _bas(c, s, u0, u1, v0, v1):
+    """Båset innanför porten: krubba med hö och en bom."""
+    x, y = s.at(u0, v0 + 6)
+    w = u1 - u0
+    hotapp(c, x + w * 0.5, y - 14, w=w * 0.8, h=15)
+    p = props.Pen(c, x, y)
+    p.fill([(2, -4), (w - 2, -4), (w - 2, -17), (2, -17)], "#8a7355", width=1.0)
+    for u in (0.2, 0.5, 0.8):
+        p.stick((w * u, 0), (w * u, -46), 3.0, "#8a7355")
+    p.stick((0, -28), (w, -28), 2.6, "#8a7355")
+
+
+def draw(faction: str, frame: bool):
+    c = Sheet(3, 3, over=22, seed=1303, faction=faction, frame=frame)
+    b = c.height
+    y = b - 92
+    c.ground(188, y + 24, 172, 58)
+    silo(c, 50, y - 26, w=62, h=168)
+    house = House(x=88, y=y, w=226, d=130, wall=96, rise=78, form="langsida", walls="g3b_sten_och_panel",
+                  roof={"torpet": "plat", "storgarden": "tegel"}, base=6, overhang=10, corners=False,
+                  openings=[Window(30, 22, 26, 20, panes=(2, 2)), Gate(98, 62, 64, leaves=2, inside=_bas),
+                            Window(158, 22, 26, 20, panes=(2, 2)), Window(198, 22, 26, 20, panes=(2, 2)),
+                            Hatch(179, 60, 26, 24, hay=True), Hatch(30, 62, 20, 20, open=False),
+                            Window(64, 24, 40, 20, panes=(2, 2), wall="side")])
+    house.render(c)
+    if frame:
+        site_clutter(c)
+        return c
+    huv(c, house.ridge(0.28), s=1.0)
+    huv(c, house.ridge(0.70), s=1.0)
+    if c.torpet:
+        fall = house.slopes()[1][1]
+        props.patch(c, fall, 70, 40, 30, 24, "gratt_tra", 0.08)
+        props.weeds(c, 102, y + 9, n=7)
+        props.weeds(c, 296, y + 9, n=5)
+        props.wheel(c, 366, y - 4, s=1.2)
+        props.ladder(c, 259, y + 4, h=66, lean=4, w=13)     # upp till höluckan
+    vattenho(c, 258, y + 25, w=54)
+    mjolkpall(c, 74, b - 34, w=70, cans=4 if c.torpet else 3)
+    godselstack(c, 330, b - 22, w=74)
+    props.wheelbarrow(c, 258, b - 16, load="#6b4d30", s=0.95)
+    props.tool(c, 112, y + 6, kind="hogaffel", h=58, lean=5)
+    props.bucket(c, 136, b - 22)
+    return c
+
+
+def build() -> dict[str, str]:
+    return variants("ladugarden", draw)

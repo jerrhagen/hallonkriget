@@ -8,22 +8,28 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Sixten (eller Major) i nedre högra hörnet, med pratbubblan. Rådgivaren i sim/Advice bestämmer
-/// vad som sägs och när; här ritas det. Pratet kan slås av med knappen, varningarna inte.
+/// vad som sägs och när; här ritas det. Ett klick på porträttet slår av pratet, men inte varningarna.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
     /// <summary>Hur länge bubblan syns, i sekunder.</summary>
     private const double BubbleSeconds = 14;
 
+    private const float PortraitSize = 120, BubbleWidth = 280;
+
     private LocalMatch? _match;
     private Advisor? _advisor;
     private Remark? _last;
     private double _shown;
+    private Control _root = null!;
     private PanelContainer _bubble = null!;
+    private TextureRect _tail = null!;
     private Label _text = null!;
-    private Label _name = null!;
-    private TextureRect _portrait = null!;
-    private Button _mute = null!;
+    private IconView _warning = null!;
+    private Portrait _portrait = null!;
+
+    /// <summary>Gränssnittets ruta med förklaringar. Sätts innan noden hamnar i trädet.</summary>
+    public Card? Card { get; set; }
 
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
     public void Attach(LocalMatch match)
@@ -50,42 +56,47 @@ public partial class AdvisorCorner : CanvasLayer
     public override void _Ready()
     {
         Layer = 5;
-        var root = new Control { Theme = Style.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(root);
+        _root = new Control { Theme = Style.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_root);
 
-        var corner = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, MouseFilter = Control.MouseFilterEnum.Ignore };
-        corner.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
-        corner.GrowHorizontal = Control.GrowDirection.Begin;
-        corner.GrowVertical = Control.GrowDirection.Begin;
-        corner.OffsetRight = -8;
-        corner.OffsetBottom = -8;
-        root.AddChild(corner);
-
-        _bubble = new PanelContainer { CustomMinimumSize = new Vector2(330, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        corner.AddChild(_bubble);
-        _text = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(310, 0) };
-        _bubble.AddChild(_text);
-
-        var right = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
-        corner.AddChild(right);
-        _portrait = new TextureRect
+        _portrait = new Portrait
         {
-            CustomMinimumSize = new Vector2(112, 112),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            FocusMode = Control.FocusModeEnum.None, AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize, OffsetTop = -PortraitSize,
         };
-        right.AddChild(_portrait);
-        _name = new Label { HorizontalAlignment = HorizontalAlignment.Center };
-        right.AddChild(_name);
-        _mute = new Button { ToggleMode = true, TooltipText = "Slår av pratet. Varningarna kommer ändå." };
-        _mute.Toggled += on =>
+        _portrait.OnPress(() =>
         {
-            if (_advisor is not null) _advisor.Chatter = !on;
+            if (_advisor is null) return;
+            _advisor.Chatter = !_advisor.Chatter;
             Refresh();
+        });
+        Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
+            .Line(_advisor?.Chatter != false ? "Klicka för att slippa pratet. Varningarna kommer ändå." : "Säger bara till när något är fel. Klicka för att få tillbaka pratet."));
+        _root.AddChild(_portrait);
+
+        // Bubblan står ovanför porträttet och växer uppåt.
+        _bubble = new PanelContainer
+        {
+            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -8 - BubbleWidth, OffsetRight = -8,
+            OffsetTop = -PortraitSize - 22, OffsetBottom = -PortraitSize - 22, GrowVertical = Control.GrowDirection.Begin,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        right.AddChild(_mute);
+        _bubble.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 8);
+        _warning = new IconView(Icons.Symbol("varning"), 28) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        _text = Style.Text("").Fill();
+        _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _bubble.AddChild(row.With(_warning, _text));
+        _root.AddChild(_bubble);
+
+        _tail = new TextureRect
+        {
+            Texture = GD.Load<Texture2D>(Icons.Symbol("pratbubbla_pil_ner")), MouseFilter = Control.MouseFilterEnum.Ignore,
+            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize / 2 - 14, OffsetTop = -PortraitSize - 26,
+            OffsetRight = -PortraitSize / 2 + 14, OffsetBottom = -PortraitSize + 2,
+        };
+        _root.AddChild(_tail);
         Refresh();
     }
 
@@ -93,22 +104,38 @@ public partial class AdvisorCorner : CanvasLayer
     {
         if (_last is null || !_bubble.Visible || _match is null || _match.Speed == 0) return;
         _shown += delta;
-        if (_shown > BubbleSeconds) _bubble.Visible = false;
+        if (_shown > BubbleSeconds) _bubble.Visible = _tail.Visible = false;
     }
 
     private void Refresh()
     {
         if (_advisor is null) return;
-        bool sixten = _advisor.Name == "Sixten";
-        _portrait.Texture = GD.Load<Texture2D>(sixten ? "res://art/ui/sixten@2x.png" : "res://art/ui/major@2x.png");
-        _name.Text = _advisor.Name;
-        _mute.Text = _advisor.Chatter ? "Prat: på" : "Prat: av";
-        _mute.SetPressedNoSignal(!_advisor.Chatter);
-        _bubble.Visible = _last is not null && _shown <= BubbleSeconds;
+        _portrait.Show(_advisor.Name == "Sixten" ? "sixten@2x" : "major@2x", _advisor.Chatter);
+        _bubble.Visible = _tail.Visible = _last is not null && _shown <= BubbleSeconds;
         if (_last is null) return;
         _text.Text = _last.Text;
-        bool warning = _last.Warning is not null;
-        _bubble.AddThemeStyleboxOverride("panel", Style.Box(warning ? new Color("f6dccb") : Style.Paper, warning ? 3 : 2, 10));
-        _text.AddThemeColorOverride("font_color", warning ? Style.Red.Darkened(0.3f) : Style.Ink);
+        _warning.Visible = _last.Warning is not null;
+        // Krymp till den nya texten; bubblan växer uppåt från porträttet.
+        _bubble.OffsetTop = _bubble.OffsetBottom;
+    }
+
+    /// <summary>Porträttet i sin ram. Ett kryss i hörnet när pratet är avslaget.</summary>
+    private sealed partial class Portrait : BaseButton
+    {
+        private string _picture = "sixten@2x";
+        private bool _chatter = true;
+
+        public void Show(string picture, bool chatter)
+        {
+            (_picture, _chatter) = (picture, chatter);
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            DrawStyleBox(Style.Nine("ram_radgivare"), new Rect2(Vector2.Zero, Size));
+            Icons.Draw(this, Icons.Symbol(_picture), new Rect2(Vector2.One * 14, Size - Vector2.One * 28));
+            if (!_chatter) Icons.Draw(this, Icons.Symbol("stang"), new Rect2(Size.X - 38, 14, 24, 24));
+        }
     }
 }
