@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Steg G3b, husen för odling och djur
+
+- Varje hus har en stor sak som skiljer det från de andra: fågelskrämman och skylarna (åkern), hässjan (ängen), vingarna (kvarnen), bakugnen med skorsten (bagarstugan), jättetunnan (bryggstugan), baljan och risgården (gåshagen), lerpölen (grisstian), silon (ladugården), vindskyddet och gärdsgården (fårhagen), ekan som är tak (fiskeboden) och bärkorgarna (bärplockarstugan).
+- Kvarnen är en stubbkvarn. Vingarna är ritade i husbilden och står stilla.
+- Hagarnas öppna grind sitter i dörrutans kolumn. Djuren ritas av spelet; hagarna är tomma.
+- Fiskeboden har ingen brygga, eftersom sjön kan ligga åt vilket håll som helst.
+- Delarna som bara de här husen använder ligger i `art/husdelar_g3b.py`.
+
 ## 2026-12-22: Husen för mat, hantverk och lägrens egna hus (G3c)
 
 Vad man känner igen varje hus på:
