@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Steg G3b, husen för odling och djur
+
+- Varje hus har en stor sak som skiljer det från de andra: fågelskrämman och skylarna (åkern), hässjan (ängen), vingarna (kvarnen), bakugnen med skorsten (bagarstugan), jättetunnan (bryggstugan), baljan och risgården (gåshagen), lerpölen (grisstian), silon (ladugården), vindskyddet och gärdsgården (fårhagen), ekan som är tak (fiskeboden) och bärkorgarna (bärplockarstugan).
+- Kvarnen är en stubbkvarn. Vingarna är ritade i husbilden och står stilla.
+- Hagarnas öppna grind sitter i dörrutans kolumn. Djuren ritas av spelet; hagarna är tomma.
+- Fiskeboden har ingen brygga, eftersom sjön kan ligga åt vilket håll som helst.
+- Delarna som bara de här husen använder ligger i `art/husdelar_g3b.py`.
+
 ## 2026-12-22: Omtaget
 
 Aron gick igenom läget den 22 december och gav mandat att frångå tidigare beslut där det behövs. Målet är tre saker: spelmekaniken ska vara så lik Knights and Merchants att den som har spelat det känner igen sig direkt (utan att vara en kopia), gränssnittet ska vara bra och enkelt, och gården ska kännas som en svensk bilderboksgård där man bygger ut med uthus och småhus. Där det här avsnittet säger emot designdokumentet, Produktionskedjor eller äldre beslut gäller det här.
