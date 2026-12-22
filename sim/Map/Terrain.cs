@@ -16,6 +16,25 @@ public enum Terrain : byte
     Field,             // odlad åker: hör till en åker, går att gå över men inte att bygga på
 }
 
+/// <summary>En gran på en skogsruta. Skogshuggaren fäller bara fullvuxna, och planterar plantor som växer.</summary>
+public enum TreeStage : byte
+{
+    Stump,
+    Seedling,
+    Young,
+    Grown,
+}
+
+/// <summary>En åkerruta: bonden sår, grödan växer av sig själv, bonden skördar och rutan blir stubb.</summary>
+public enum CropStage : byte
+{
+    Plowed,
+    Sown,
+    Growing,
+    Ripe,
+    Stubble,
+}
+
 /// <summary>Hur något tar sig fram. Fläskkavalleri och traktor kan inte gå i myr.</summary>
 public enum MoveClass : byte
 {

@@ -91,6 +91,19 @@ Storlek är i rutor. Cykel är sekunder för en produktionsomgång när allt fin
 | Maskinhallen | 3×3 | Storgården | Maskinist | Järn ×6 + brädor ×2 | Traktor | 120 |
 | Mjölkpallen | 1×1, vid landsväg | Storgården | Ingen | Mjölk ×2 | Kaffe, varje morgon utom söndag |  |
 
+## Arbete ute på kartan
+
+Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamlaren och bonden arbetar inte inne i huset. De går ut till en ruta inom räckhåll, arbetar där och bär hem varan. Cykeln i tabellen är hela turen när rutan ligger nära; ligger den längre bort tar turen längre tid.
+
+| Regel | Värde |
+| --- | --- |
+| Kortaste arbete på en ruta | 3 sekunder |
+| En gran växer ett steg (planta, ungträd, fullvuxen) | 150 sekunder |
+| En gröda växer ett steg (sådd, växande, mogen) | 30 sekunder |
+| Granar per skogsruta | 4 |
+| Fiskaren står på en strandkant inom | 3 rutor |
+| En samlare utan något att hämta letar igen efter | 2 sekunder |
+
 ## Matkedjan
 
 - Säd → kvarnen → mjöl → bagarstugan → knäckebröd. Bagarstugan tar också vatten och ved.
