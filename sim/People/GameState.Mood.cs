@@ -146,7 +146,7 @@ public sealed partial class GameState
         p.Mood = 0;
         p.MealDue = false;
         _players[p.Owner].GaveUp++;
-        Emit(new GameEvent(GameEventKind.GaveUp, p.Owner, p.Id, At: p.Tile));
+        Emit(new GameEvent(GameEventKind.GaveUp, p.Owner, p.Id, At: p.Tile, Unit: p.Unit));
         if (p.Role == PersonRole.Soldier) SoldierGivesUp(p);
         if (_leaving.Contains(p.Id)) return;
         LeaveBuilding(p);

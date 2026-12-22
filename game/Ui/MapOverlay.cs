@@ -45,6 +45,10 @@ public sealed partial class MapOverlay : Node2D
                 // Rutan där det redan är en stig är inget fel: man drar över den.
                 Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None));
                 break;
+            case MapTools.Tool.Demolish:
+                if (_hud.Tools.CanRemovePath(hover)) Mark(hover, false);
+                else if (_hud.Tools.DemolishAt(hover) is { } old) Frame(old);
+                break;
             case MapTools.Tool.Trap:
                 Mark(hover, _hud.State.Map.Inside(hover) && _hud.State.Map.OccupantAt(hover) == 0);
                 break;
@@ -76,6 +80,9 @@ public sealed partial class MapOverlay : Node2D
             DrawHouse(def, origin, new Color(1, 1, 1, 0.75f));
         }
         foreach (var p in _hud.Waiting.Paths) Peg(p);
+        foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
+        foreach (var b in _hud.MyBuildings)
+            if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
         foreach (var p in _hud.Waiting.Traps)
         {
             var s = TerrainArt.Get("rattfalla_planerad");
@@ -118,9 +125,12 @@ public sealed partial class MapOverlay : Node2D
                 if (p.Group == target.Group && _hud.World.PositionOf(p) is { } feet) Ring(feet, Bad);
             return;
         }
-        var b = _hud.State.Buildings[target.Building];
-        DrawRect(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(-4), Bad, false, 7);
+        Frame(_hud.State.Buildings[target.Building]);
     }
+
+    /// <summary>En röd ram runt huset: det som ska anfallas eller rivas.</summary>
+    private void Frame(Building b) =>
+        DrawRect(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(-4), Bad, false, 7);
 
     /// <summary>Var ordern gavs: ett kryss på marken, och en pil när hållet är utpekat.</summary>
     private void DrawOrders()

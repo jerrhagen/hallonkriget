@@ -61,8 +61,8 @@ public partial class SchoolView : VBoxContainer
     public void Refresh()
     {
         var schools = Schools();
-        var waiting = schools.SelectMany(_hud.Waiting.Queue).ToList();
-        string shape = string.Join(",", waiting.Select(p => p.Id)) + schools.Count;
+        var waiting = schools.SelectMany(s => _hud.Waiting.Queue(s).Select((p, i) => new Place(s, i, p))).ToList();
+        string shape = string.Join(",", waiting.Select(w => $"{w.School.Id}{w.Profession.Id}{w.Taught}")) + schools.Count;
         if (shape != _queueShape)
         {
             _queueShape = shape;
@@ -74,7 +74,13 @@ public partial class SchoolView : VBoxContainer
         foreach (var update in _live) update();
     }
 
-    private void BuildQueue(List<Building> schools, List<ProfessionDef> waiting)
+    /// <summary>En plats i en av köerna. Den första lärs upp just nu om utbildningen har börjat.</summary>
+    private readonly record struct Place(Building School, int Index, ProfessionDef Profession)
+    {
+        public bool Taught => Index == 0 && School.Training >= 0;
+    }
+
+    private void BuildQueue(List<Building> schools, List<Place> waiting)
     {
         _queue.Clear();
         if (schools.Count == 0)
@@ -92,19 +98,14 @@ public partial class SchoolView : VBoxContainer
                 _queue.AddChild(empty);
                 continue;
             }
-            var b = IconButton.WithPicture(new DollIcon(Icons.Figure(waiting[i], _hud.Faction), FigureSize), Cell);
-            string name = waiting[i].Name;
+            var place = waiting[i];
+            var b = IconButton.WithPicture(new DollIcon(Icons.Figure(place.Profession, _hud.Faction), FigureSize), Cell);
             if (i == Columns - 1 && waiting.Count > Columns) b.Mark = $"+{waiting.Count - Columns}";
-            b.OnPress(CancelLast);
-            _hud.Card.Explain(b, c => c.Title(name).Line("Klicka för att ta bort den sista i kön."));
+            (b.Disabled, b.Bright) = (place.Taught, true);
+            b.OnPress(() => _hud.Submit(CommandType.CancelTraining, place.School.Id, place.Index + 1));
+            _hud.Card.Explain(b, c => c.Title(place.Profession.Name).Line(place.Taught ? "Lärs upp just nu." : "Klicka för att ta bort ur kön."));
             _queue.AddChild(b);
         }
-    }
-
-    private void CancelLast()
-    {
-        var last = Schools().Where(s => _hud.Waiting.Queue(s).Count > (s.Training >= 0 ? 1 : 0)).MaxBy(s => _hud.Waiting.Queue(s).Count);
-        if (last is not null) _hud.Submit(CommandType.CancelTraining, last.Id);
     }
 
     private IconButton ProfessionButton(ProfessionDef profession)

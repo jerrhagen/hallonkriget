@@ -223,6 +223,7 @@ public partial class Hud : CanvasLayer
         _notice.Refresh();
         _goals.Refresh();
         _minimap.Refresh();
+        if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
         if (State.Mission is { } mission)
@@ -304,6 +305,13 @@ public partial class Hud : CanvasLayer
         DropGroup();
         World.SetSelected(id);
         ShowPages();
+    }
+
+    /// <summary>Öppnar huset med rivknappen redan tryckt en gång.</summary>
+    public void AskToDemolish(int id)
+    {
+        SelectBuilding(id);
+        _buildingPage.AskToDemolish();
     }
 
     /// <summary>Stänger det valda huset och visar fliken igen.</summary>

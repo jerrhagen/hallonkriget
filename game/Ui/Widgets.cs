@@ -206,7 +206,7 @@ public static class ControlExtensions
     }
 }
 
-/// <summary>En vara i ett rutnät: ikonen, antalet och ett lås om varan är spärrad.</summary>
+/// <summary>En vara i ett rutnät: ikonen, antalet och ett lås om varan är spärrad. I ett förråd har den en pil per spärr.</summary>
 public partial class GoodCell : Button
 {
     public const float Width = 60, Height = 36;
@@ -217,7 +217,7 @@ public partial class GoodCell : Button
     private readonly string? _path;
     private readonly bool _pressable;
     private string _count = "";
-    private bool _locked, _short, _empty;
+    private bool _locked, _short, _empty, _notIn, _notOut;
 
     /// <summary>Utan bild ritas bara talet; då ligger något annat, som en rekryt, på ikonens plats.</summary>
     public GoodCell(string? path, bool pressable)
@@ -245,6 +245,14 @@ public partial class GoodCell : Button
         QueueRedraw();
     }
 
+    /// <summary>I ett förråd: notIn tas inte emot, notOut lämnas inte ut.</summary>
+    public void SetStored(int count, bool notIn, bool notOut)
+    {
+        if (_notIn != notIn || _notOut != notOut) QueueRedraw();
+        (_notIn, _notOut) = (notIn, notOut);
+        Set(count);
+    }
+
     /// <summary>Det som finns mot det som går åt: "3/10", eller bara antalet när det går åt högst en.</summary>
     public void SetNeed(int count, int need, bool locked = false) =>
         Set(need > 1 ? $"{count}/{need}" : count.ToString(), count == 0, locked, count < need);
@@ -252,6 +260,8 @@ public partial class GoodCell : Button
     public override void _Draw()
     {
         if (_path is not null) Icons.Draw(this, _path, new Rect2(1, (Size.Y - IconSize) / 2 - 1, IconSize, IconSize), _empty ? Style.Dim : 1);
+        if (_notIn) Icons.Draw(this, Icons.Symbol("ej_in"), new Rect2(-3, Size.Y - 23, 21, 21));
+        if (_notOut) Icons.Draw(this, Icons.Symbol("ej_ut"), new Rect2(IconSize - 13, Size.Y - 23, 21, 21));
         if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(IconSize - 14, Size.Y - 21, 20, 20));
         var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
         DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < 15 ? 3 : 6), Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, FontSize, color);

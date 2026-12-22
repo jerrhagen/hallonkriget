@@ -20,7 +20,7 @@ public enum GameEventKind : byte
     /// <summary>Target klev i en råttfälla på At. Player är den som lade ut fällan.</summary>
     Trap,
 
-    /// <summary>Person gav upp, av hunger eller stryk, på rutan At.</summary>
+    /// <summary>Person gav upp, av hunger eller stryk, på rutan At. Unit är enheten hen var, eller -1.</summary>
     GaveUp,
 
     /// <summary>Kafferasten är slut och Person fick inget kaffe.</summary>
@@ -52,4 +52,4 @@ public enum GameEventKind : byte
 /// En händelse i det senaste ticket. Player är den som gjorde det, om inget annat står vid slaget.
 /// </summary>
 public readonly record struct GameEvent(GameEventKind Kind, byte Player, int Person = -1, int Target = -1, int Building = -1,
-    TilePoint At = default, int Good = -1);
+    TilePoint At = default, int Good = -1, int Unit = -1);

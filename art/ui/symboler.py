@@ -165,6 +165,18 @@ def oppna(c: Ikon) -> None:
     _las(c, "M92,64 L92,36 C92,2 40,2 38,34", "#d0a24a")
 
 
+def ej_in(c: Ikon) -> None:
+    # Pilen ner stannar mot bommen: tas inte emot.
+    _pil(c, "M64,8 L64,88", GRON, 34, 40)
+    c.form(stav((10, 105), (118, 103), 24), ROD, 5, skugga=(0, -6))
+
+
+def ej_ut(c: Ikon) -> None:
+    # Pilen upp stannar mot bommen: lämnas inte ut.
+    _pil(c, "M64,120 L64,40", GRON, 34, 40)
+    c.form(stav((10, 25), (118, 23), 24), ROD, 5, skugga=(0, -6))
+
+
 def _prio(c: Ikon, n: int) -> None:
     for i in range(3):
         x, topp = 14 + 36 * i, (82, 52, 20)[i]
@@ -389,7 +401,7 @@ def patron(c: Ikon) -> None:
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka]
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut]
 
 ZOOMS = (1,)
 
