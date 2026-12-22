@@ -112,10 +112,10 @@
     ]
   },
   "buildings": [
-    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "akern", "brunnen", "kvarnen", "lillstugan",
-    "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "sagboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden", "skrotboden", "smedjan", "snickarboden",
     "logen", "staket", "farhagen", "stickstugan", "barplockarstugan", "fiskeboden", "gardsgard", "vedtraven", "hundkojan",
-    "grisstian", "slakteriet", "garveriet", "rosteriet", "bryggstugan", "gashagen"
+    "grisstian", "slakteriet", "garveriet", "rosteriet", "bryggstugan"
   ],
   "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "kaffedrangen", "honschocktruppen"],
   "new": ["rosteriet", "bryggstugan"],

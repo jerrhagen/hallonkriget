@@ -87,6 +87,9 @@ public sealed class Advisor
     /// <summary>Varningar kollas inte varje tick.</summary>
     public const int CheckInterval = GameState.TicksPerSecond;
 
+    /// <summary>I ett uppdrag: så länge väntar nästa råd, så att det förra hinner läsas, och så ofta upprepas det som inte är gjort.</summary>
+    public const int LessonPause = 8 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
+
     /// <summary>Humöret där en person räknas som nära att ge upp.</summary>
     public const int StarvingMood = 10;
 
@@ -102,6 +105,11 @@ public sealed class Advisor
     private int _lastCheck = -CheckInterval;
 
     private static readonly int WarningCount = Enum.GetValues<WarningKind>().Length;
+
+    /// <summary>Uppdragets råd. De hör till pratet och tystnar med det.</summary>
+    public IReadOnlyList<Lesson> Lessons { get; init; } = Array.Empty<Lesson>();
+    private readonly List<int> _taught = new(); // råd utan Until som är sagda
+    private int _lesson = -1, _lessonSaid;
 
     /// <summary>Pratet kan slås av. Varningarna kommer ändå.</summary>
     public bool Chatter { get; set; } = true;
@@ -160,6 +168,7 @@ public sealed class Advisor
             _lastBubble = tick;
             return fresh;
         }
+        if (Chatter && Teach(s) is { } advice) return advice;
 
         if (tick - _lastBubble < BubbleInterval) return null;
         _lastBubble = tick;
@@ -173,6 +182,24 @@ public sealed class Advisor
         if (!Chatter || _lines.Chatter.Count == 0) return null;
         var text = _lines.Chatter[_chatterIndex++ % _lines.Chatter.Count];
         return new Remark(tick, text, null);
+    }
+
+    /// <summary>Rådet som är på tur, när det är nytt eller har väntat länge nog på att bli gjort.</summary>
+    private Remark? Teach(GameState s)
+    {
+        int tick = s.TickCount, next = -1;
+        for (int i = 0; i < Lessons.Count && next < 0; i++)
+        {
+            var l = Lessons[i];
+            bool done = l.Until.Length == 0 ? _taught.Contains(i) : s.MeetsAll(_player, l.Until);
+            if (!done && s.MeetsAll(_player, l.After)) next = i;
+        }
+        if (next < 0) return null;
+        bool fresh = next != _lesson;
+        if (fresh ? _lastBubble > 0 && tick - _lastBubble < LessonPause : tick - _lessonSaid < LessonRepeat) return null;
+        (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
+        if (Lessons[next].Until.Length == 0) _taught.Add(next);
+        return new Remark(tick, Lessons[next].Text, null);
     }
 
     private Remark Say(GameState s, WarningKind kind, int count, int subject, int extra)

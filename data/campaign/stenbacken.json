@@ -50,7 +50,7 @@
     ]
   },
   "buildings": [
-    "skogshuggarkojan", "vedboden", "sagboden", "kafferepet", "honshuset", "bagarstugan", "akern", "kvarnen", "brunnen",
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
     "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden"
   ],
   "new": ["stenrojarboden", "boden"],

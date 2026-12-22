@@ -36,7 +36,7 @@
     "paths": [[[5, 12], [29, 12]], [[7, 17], [29, 17]], [[16, 12], [16, 17]], [[24, 12], [24, 17]], [[19, 11], [19, 12]]]
   },
   "buildings": [
-    "skogshuggarkojan", "vedboden", "sagboden", "kafferepet", "honshuset", "bagarstugan", "akern", "kvarnen", "brunnen",
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
     "lillstugan", "lanthandeln", "angen", "ladugarden", "koket"
   ],
   "new": ["lillstugan", "lanthandeln", "angen", "ladugarden", "koket"],

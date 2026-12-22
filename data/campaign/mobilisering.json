@@ -112,14 +112,14 @@
     ]
   },
   "buildings": [
-    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "akern", "brunnen", "kvarnen", "lillstugan",
-    "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "sagboden", "boden", "skrotboden", "smedjan", "snickarboden",
+    "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",
+    "lillstugan", "lanthandeln", "angen", "ladugarden", "koket", "stenrojarboden", "boden", "skrotboden", "smedjan", "snickarboden",
     "logen", "staket", "farhagen", "stickstugan", "barplockarstugan", "fiskeboden", "gardsgard", "vedtraven", "hundkojan",
-    "grisstian", "slakteriet", "garveriet", "rosteriet", "bryggstugan", "gashagen", "uppfinnarverkstan"
+    "grisstian", "slakteriet", "garveriet", "rosteriet", "bryggstugan", "uppfinnarverkstan", "gashagen"
   ],
   "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "gasskvadronen", "kaffedrangen", "honschocktruppen", "vedkatapulten"],
   "new": ["uppfinnarverkstan", "gashagen"],
-  "new_units": ["vedkatapulten"],
+  "new_units": ["vedkatapulten", "gasskvadronen"],
   "goals": [{ "take": "boden", "text": "Ta Storgårdens bod" }],
   "events": [
     { "minute": 2, "say": "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket." },

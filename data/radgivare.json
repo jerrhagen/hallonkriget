@@ -119,5 +119,98 @@
       "Gässen är farligare än de ser ut. Jag har ärr.",
       "Bygg fler bodar. Man kan aldrig ha för många bodar. Man kan ha för många bodar."
     ]
+  },
+  "uppdrag": {
+    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. Villkoren är de som står i sim/Campaign/README.md.",
+    "midsommar": [
+      { "tills": { "placed": "skogshuggarkojan" }, "text": "Det börjar med ved. Välj Skogshuggarkojan till vänster, under Bygg, och ställ den intill skogen. Bärarna sköter resten." },
+      { "tills": { "paths": 40 }, "text": "Dra en stig från kojans dörr till stigen vid stugan. Stigen är den första knappen under Bygg. På en stig går alla dubbelt så fort." },
+      { "tills": { "placed": "vedboden" }, "text": "Nu Vedboden. Där klyvs timret till ved. Ställ den nära stigen, så slipper någon bära långt." },
+      { "tills": { "placed": "kafferepet" }, "text": "Folket blir hungrigt av att bygga. Ställ Kafferepet mitt på gården. Alla äter där, även de som inte har gjort något." },
+      { "tills": { "placed": "honshuset" }, "text": "Hönshuset. Hönorna får säd från åkern och lämnar ägg. Tolv behövs. Jag har räknat gästerna." },
+      { "tills": { "placed": "bagarstugan" }, "text": "Sist Bagarstugan. Den vill ha mjöl, vatten och ved. Mjölet kommer från kvarnen, som redan står här." },
+      { "tills": { "built": { "honshuset": 1, "bagarstugan": 1, "kafferepet": 1, "vedboden": 1, "skogshuggarkojan": 1 } }, "text": "Hantlangarna bygger så fort brädorna kommer fram. Klicka på ett hus för att se vad det väntar på." },
+      { "tills": { "made": { "agg": 1 } }, "text": "Nu gör folket sitt och vi gör vårt. Tvåan på tangentbordet får tiden att gå fortare, mellanslag får den att stanna." },
+      { "efter": { "made": { "agg": 6 } }, "text": "Halva äggen. Jag har granskat dem. De är runda." }
+    ],
+    "prasten": [
+      { "tills": { "placed": "lillstugan" }, "text": "Vi har inget folk som kan sköta en ko. Bygg Lillstugan, där lär de sig. Varje elev kostar en kopp kaffe och ett verktyg." },
+      { "tills": { "placed": "lanthandeln" }, "text": "Kaffe finns i Lanthandeln. Den ska stå intill landsvägen, annars hittar handlaren inte dit." },
+      { "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "Lillstugan är klar. Öppna Folk till vänster och utbilda en handlare. Hen är den i keps." },
+      { "efter": { "built": "lanthandeln" }, "tills": { "trades": "kaffe" }, "text": "Klicka på Lanthandeln och välj kaffe mot ved. Annars står handlaren där och ser vänlig ut." },
+      { "tills": { "placed": "angen" }, "text": "Kon äter hö. Ställ Ängen intill den riktiga ängen i öster, och dra stig dit." },
+      { "tills": { "placed": "ladugarden" }, "text": "Ladugården är stor. Leta upp en plats nära brunnen, för kon dricker också." },
+      { "tills": { "placed": "koket" }, "text": "Köket gräddar pannkakorna. Mjöl, ägg, mjölk och ved. Jag är beredd att provsmaka." },
+      { "efter": { "built": "lillstugan" }, "tills": { "profession": { "slatterkarl": 1, "ladugardspiga": 1, "kokerska": 1 } }, "text": "Det behövs en slåtterkarl, en ladugårdspiga och en kokerska. Ett rött tal under Folk betyder att ett hus står utan." },
+      { "efter": { "made": { "pannkakor": 6 } }, "tills": { "have": { "kaffe": 4 } }, "text": "Glöm inte kaffet. Fyra koppar ska vara kvar i förrådet när prästen kommer. Varje ny elev dricker upp en." }
+    ],
+    "stenbacken": [
+      { "tills": { "placed": "stenrojarboden" }, "text": "Stenröjarboden ska stå högst åtta rutor från stenen. Ställ den vid backen i öster. Vi har en stenröjare som väntar." },
+      { "tills": { "placed": { "stenrojarboden": 2 } }, "text": "En man och tolv rutor. Det blir midsommar igen. Bygg en stenröjarbod till, gärna två." },
+      { "efter": { "placed": { "stenrojarboden": 2 } }, "tills": { "profession": { "stenrojare": 2 } }, "text": "Den nya boden vid backen behöver en stenröjare. Lillstugan lär upp dem. Vi har kaffe till fyra." },
+      { "tills": { "placed": { "boden": 2 } }, "text": "Stenen måste ligga någonstans. När Boden är full slutar röjarna, för de har ingenstans att göra av den. Bygg en bod till." },
+      { "tills": { "paths": 85 }, "text": "Dra en stig till stenbacken. Bärarna går där hela dagen, och de säger ingenting, men jag ser det på dem." },
+      { "efter": { "minute": 12 }, "text": "Holger mäter. Låt honom mäta." }
+    ],
+    "skrothogen": [
+      { "tills": { "placed": "skrotboden" }, "text": "Skrotboden först. Den hämtar skrot inom åtta rutor. Högen ligger bakom myren, så gå runt." },
+      { "tills": { "placed": "smedjan" }, "text": "Smedjan smälter skrotet till järn. Den vill ha ved, och helst inte stå bredvid något som brinner." },
+      { "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör verktyg av järn och brädor. Det är den vi är här för." },
+      { "tills": { "profession": { "skrotsamlare": 1, "smed": 1, "snickare": 1 } }, "text": "Utbilda en skrotsamlare, en smed och en snickare. Det går åt tre av våra fyra verktyg. Lanthandeln har som bekant inga." },
+      { "efter": { "built": { "skrotboden": 1, "smedjan": 1 } }, "tills": { "made": { "jarn": 1 } }, "text": "Är det långt till skrotet hjälper en stig. Är det fortfarande långt hjälper det att vänta." },
+      { "efter": { "made": { "verktyg": 3 } }, "text": "Tre verktyg. Ett av dem liknar en gaffel, men Algot säger att det är meningen." }
+    ],
+    "gassen": [
+      { "tills": { "placed": "logen" }, "text": "Bygg Logen. Utan den har vi inga soldater, bara folk som är arga." },
+      { "tills": { "made": { "rafsa": 1 } }, "text": "Klicka på Snickarboden och välj räfsor. En man med en räfsa går inte att resonera med. En gås inser det förr eller senare." },
+      { "tills": { "profession": { "rekryt": 4 } }, "text": "Utbilda rekryter i Lillstugan. De kostar kaffe men inga verktyg. Många. Gäss skräms i grupp, och då ska vi också vara en grupp." },
+      { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 1 } }, "text": "Klicka på Logen och beställ Räfsbrigaden. Rekryten väntar där inne och hör allt vi säger." },
+      { "efter": { "equipped": { "rafsbrigaden": 2 } }, "tills": { "minute": 7 }, "text": "Ställ räfsorna vid hönshuset. Välj dem med vänster musknapp och peka ut platsen med höger." },
+      { "efter": { "minute": 11 }, "text": "Gäss är farliga på nära håll. Låt alla gå fram på en gång, inte en i taget." }
+    ],
+    "kalla_natter": [
+      { "tills": { "placed": "farhagen" }, "text": "Mössor kommer av får. Bygg Fårhagen. De äter hö från ängen, och ängen har vi." },
+      { "tills": { "placed": "stickstugan" }, "text": "Stickstugan, nära fåren. En mössa per man. Öronen är räknade." },
+      { "tills": { "profession": { "faraherde": 1, "stickerska": 1 } }, "text": "En fåraherde och en stickerska ska läras upp. Jag anmäler mig inte. Jag och garn har en historia." },
+      { "tills": { "made": { "hogaffel": 5 } }, "text": "Högafflar smids i Smedjan. Klicka på den och välj recept: järn först, sedan högaffel och kastrullock. Två smedjor går dubbelt så fort." },
+      { "tills": { "made": { "kastrullock": 5 } }, "text": "Kastrullocken ska också smidas. Ett per man. Den som har en sköld av gjutjärn backar inte i onödan." },
+      { "efter": { "have": { "stickad_mossa": 1 } }, "tills": { "equipped": { "hogaffelgardet": 1 } }, "text": "Mössan är klar. Rekryten ska ha högaffel, lock och mössa på samma gång, sedan kan Logen släppa ut honom." }
+    ],
+    "hallonsnaret": [
+      { "tills": { "placed": "barplockarstugan" }, "text": "Bärplockarstugan ska stå högst tio rutor från snåret. Välj hallon när du klickar på den, annars plockar hen kårt." },
+      { "tills": { "placed": "koket" }, "text": "Köket kokar sylt om man ber det. Klicka på Köket och välj sylt, inte pannkakor. Jag vet hur det låter." },
+      { "tills": { "profession": { "barplockare": 1, "kokerska": 1 } }, "text": "En bärplockare och en kokerska behövs. Två plockare är bättre. Hallon är små." },
+      { "tills": { "equipped": { "hogaffelgardet": 2 } }, "text": "Holgers drängar står vid snåret. De ska bort. Rusta högaffelgardet, och skicka alla på en gång." },
+      { "tills": { "goal": 2 }, "text": "Snåret räknas som vårt när vi har folk där och Holger inte har det. Tiden läggs ihop, så man får gå hem och äta emellan." },
+      { "efter": { "minute": 9 }, "tills": { "placed": "fiskeboden" }, "text": "Fiskeboden ska stå vid vatten. Folket har ätit knäckebröd sedan juni och börjar se ut som det." },
+      { "efter": { "goal": 2 }, "tills": { "placed": "gardsgard" }, "text": "En gärdsgård stänger vägen för den som inte har något att slå sönder den med. Den går att lägga som en stig." }
+    ],
+    "flaskkavalleriet": [
+      { "tills": { "placed": "vedtraven" }, "text": "Bygg Vedtraven där de kommer, åt öster till. Den kastar ved fem rutor och behöver en vedkastare." },
+      { "efter": { "placed": "vedtraven" }, "tills": { "profession": "vedkastare" }, "text": "Vedtraven är bara en hög utan vedkastare. Lillstugan vet hur man gör." },
+      { "tills": { "placed": "hundkojan" }, "text": "Hundkojan. Jag säger det här en gång: det finns en användning för hundar, och det är den." },
+      { "tills": { "traps": 3 }, "text": "Råttfällor finns under Armé. Lägg ut dem i gräset österut. En sugga tittar inte ner." },
+      { "tills": { "equipped": { "slangbellepojkarna": 1 } }, "text": "Slangbellor görs i Snickarboden av läder och brädor. De skjuter kårt över huvudet på gardet. Ställ dem bakom." },
+      { "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Högafflar stoppar suggor. Det är inte vackert men det är beprövat. Fler högafflar." },
+      { "efter": { "minute": 8 }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "En kaffedräng bär kaffe och mat till dem som står ute. Ett garde som har fikat håller dubbelt så länge." }
+    ],
+    "kaffebrist": [
+      { "tills": { "placed": "rosteriet" }, "text": "Lanthandeln är stängd. Bygg Rosteriet. Två koppar surrogat räknas som en riktig, men bara i Lillstugan." },
+      { "tills": { "profession": "rostare" }, "text": "En rostare ska utbildas innan kaffet tar slut. Det är sex koppar kvar. Jag säger inget mer." },
+      { "tills": { "made": { "hona": 1 } }, "text": "Välj höns i Hönshuset i stället för ägg. Tio höns, tio syfingerborg. Algots syster har redan frågat." },
+      { "tills": { "made": { "syfingerborgar": 10 } }, "text": "Syfingerborgarna smids i Smedjan. Man får tio på ett järn." },
+      { "efter": { "made": { "syfingerborgar": 10 } }, "tills": { "equipped": { "honschocktruppen": 10 } }, "text": "Beställ Höns-chocktruppen i Logen. De kastar ägg och tycker inte om hundar. I det avseendet är de som jag." },
+      { "efter": { "minute": 12 }, "tills": { "placed": "bryggstugan" }, "text": "Bryggstugan gör svagdricka av säd, vatten och ved. Den som har druckit svagdricka arbetar fortare. Varför har jag inte frågat." },
+      { "efter": { "equipped": { "rafsbrigaden": 6 } }, "tills": { "goal": 1 }, "text": "Mjölkpallen står vid vägen utanför Storgården. Ta med tjugofem man, högerklicka på pallen och stå där i tjugo sekunder." }
+    ],
+    "mobilisering": [
+      { "tills": { "placed": "uppfinnarverkstan" }, "text": "Uppfinnarverkstan bygger vedkatapulten. Den slår sönder vedtravar och gärdsgårdar från åtta rutors håll. Ritningen är ett kuvert." },
+      { "tills": { "profession": { "rekryt": 4 } }, "text": "Folk. Mat till folket. Räfsor till folket. I den ordningen, och hela tiden." },
+      { "tills": { "equipped": { "hogaffelgardet": 6 } }, "text": "Holgers dörr är vaktad. Vi behöver fler än han har, och de ska ha ätit." },
+      { "efter": { "equipped": { "rafsbrigaden": 10 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Ta med en kaffedräng. Klockan tio dricks det kaffe, även om vi är mitt i något." },
+      { "efter": { "equipped": { "rafsbrigaden": 20 } }, "tills": { "goal": 1 }, "text": "Boden står mitt på Storgården. Högerklicka på den med alla grupper valda. Gå inte dit en i taget." },
+      { "efter": { "minute": 15 }, "tills": { "placed": "gashagen" }, "text": "Gåshagen. Vi har haft gäss emot oss. Det vore intressant att ha dem med oss." },
+      { "efter": { "minute": 40 }, "text": "Major och jag har setts vid gränsen. Vi kom överens om att inte säga något till gubbarna." }
+    ]
   }
 }
