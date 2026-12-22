@@ -6,6 +6,9 @@ till game/art/, där Godot läser dem.
     python3 art/render.py              # allt
     python3 art/render.py honshus      # bara moduler vars namn innehåller "honshus"
 
+Alla moduler i art/buildings/ kommer med av sig själva. En modul med ONLY_2X = True (allt som ritas
+med byggkitet) ger bara 2×-bilden, utan ändelse: game/art/buildings/<id>_<lager>.png.
+
 1× är 128 px per ruta, alltså dubbla skärmstorleken vid normal zoom; 2× är för inzoomning.
 Samma skript ger exakt samma bilder varje gång, eftersom all slump styrs av frön.
 """
@@ -14,7 +17,9 @@ from __future__ import annotations
 import importlib
 import io
 import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import resvg_py
@@ -30,7 +35,7 @@ sys.path.insert(0, str(ART))
 # (kategori, modul). Varje modul har build() -> {namn: svg}; klippdockor har även rig().
 # ZOOMS i modulen säger vilka storlekar som behövs, om det inte är både 1× och 2×.
 ASSETS = [
-    ("buildings", "buildings.honshus"),
+    *(("buildings", f"buildings.{p.stem}") for p in sorted((ART / "buildings").glob("*.py")) if p.stem != "__init__"),
     ("people", "people.pyssling"),
     ("terrain", "terrain.ang"),
     ("terrain", "terrain.ang_ton"),
@@ -63,31 +68,48 @@ ATLAS_ONLY = set(ATLASES["terrang"][1]) | set(ATLASES["stigar"][1])
 ONLY_1X = {"papper", "ang_ton"}
 
 
-def render(svg: str, zoom: int) -> Image.Image:
-    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg, zoom=zoom)))).convert("RGBA")
+def render(svg: str, zoom: float) -> Image.Image:
+    return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg, zoom=zoom, skip_system_fonts=True)))).convert("RGBA")
+
+
+def _job(job: tuple[str, int, Path | None]) -> Image.Image:
+    svg, zoom, out = job
+    img = render(svg, zoom)
+    if out is not None:
+        img.save(out, optimize=True)
+        _mipmaps(out)
+    return img
+
+
+def _mipmaps(png: Path) -> None:
+    """Godot skapar .import-filen vid första importen; här slås mipmaps på, som inzoomningen behöver."""
+    imp = png.with_name(png.name + ".import")
+    if "buildings" in png.parts and imp.exists() and not png.with_name(png.stem + "@2x.png").exists():
+        text = imp.read_text(encoding="utf-8")
+        if "mipmaps/generate=false" in text:
+            imp.write_text(text.replace("mipmaps/generate=false", "mipmaps/generate=true"), encoding="utf-8", newline="\n")
 
 
 def main() -> None:
     only = sys.argv[1:]
     rendered: dict[str, dict[int, Image.Image]] = {}
+    keys: list[tuple[str, str, int]] = []
+    jobs: list[tuple[str, int, Path | None]] = []
     for category, module_name in ASSETS:
         if only and not any(o in module_name for o in only):
             continue
         module = importlib.import_module(module_name)
         svgs = module.build()
+        only_2x = getattr(module, "ONLY_2X", False)
         (OUT_SVG / category).mkdir(parents=True, exist_ok=True)
         (GAME_ART / category).mkdir(parents=True, exist_ok=True)
         for name, svg in svgs.items():
             (OUT_SVG / category / f"{name}.svg").write_text(svg, encoding="utf-8")
-            zooms = (1,) if name in ONLY_1X else getattr(module, "ZOOMS", (1, 2))
-            rendered[name] = {}
+            zooms = (2,) if only_2x else (1,) if name in ONLY_1X else getattr(module, "ZOOMS", (1, 2))
             for z in zooms:
-                img = render(svg, z)
-                rendered[name][z] = img
-                suffix = "" if z == 1 else f"@{z}x"
-                if name not in ATLAS_ONLY:
-                    img.save(GAME_ART / category / f"{name}{suffix}.png", optimize=True)
-            print(f"  {category}/{name}")
+                suffix = "" if z == 1 or only_2x else f"@{z}x"
+                keys.append((category, name, z))
+                jobs.append((svg, z, None if name in ATLAS_ONLY else GAME_ART / category / f"{name}{suffix}.png"))
         if hasattr(module, "meta"):
             meta_name = module_name.split(".")[-1]
             (GAME_ART / category / f"{meta_name}.json").write_text(
@@ -96,6 +118,12 @@ def main() -> None:
             rig_name = module_name.split(".")[-1]
             (GAME_ART / category / f"{rig_name}_rig.json").write_text(
                 json.dumps(module.rig(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    # Bilderna är oberoende av varandra, så de renderas i flera processer.
+    with ProcessPoolExecutor(max(1, min(8, (os.cpu_count() or 2) // 2, len(jobs) or 1))) as pool:
+        for (category, name, z), img in zip(keys, pool.map(_job, jobs)):
+            rendered.setdefault(name, {})[z] = img
+            print(f"  {category}/{name} {z}x", flush=True)
 
     for atlas, (category, names) in ATLASES.items():
         if not all(n in rendered for n in names):

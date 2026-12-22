@@ -1,0 +1,137 @@
+# Stilguide för husen
+
+Så här ritas Hallonkrigets byggnader. Läs den här filen och titta på `art/kontaktark.jpg` (husen) och `art/kit/provkarta.jpg` (alla väggar, tak och småsaker). Förebilden i kod är `art/buildings/stugan.py`, `logen.py`, `snickarboden.py`, `vedboden.py` och `honshuset.py`.
+
+Känslan: en svensk bilderboksgård 1958. Bläck och akvarell, allt lite snett, och någon har just gått ifrån det de höll på med. Egna motiv: kopiera inte figurer, kompositioner eller kännetecken från någon annans bilderböcker.
+
+## Lägg till en byggnad
+
+1. Skriv `art/buildings/<id>.py`. `<id>` är samma som i `data/buildings.json`. `render.py` hittar filen själv; det finns ingen lista att uppdatera.
+
+   ```python
+   """Smedjan, 2×2: vad man ska se på huset, i en mening."""
+   from kit import *
+
+   ONLY_2X = True
+
+
+   def draw(faction: str, frame: bool):
+       c = Sheet(2, 2, over=70, seed=512, faction=faction, frame=frame)   # rutor, pixlar ovanför, eget frö
+       b = c.height
+       y = b - 60                                   # framväggens fot
+       c.ground(128, y + 12, 122, 38)               # gårdsplanen först
+       house = House(x=54, y=y, w=128, d=84, wall=72, rise=56, form="gavel",
+                     walls={"torpet": "sten", "storgarden": "puts"}, roof={"torpet": "torv", "storgarden": "plat"},
+                     openings=[Gate(86, 54, 54, leaves=2), Window(26, 28, 20, 22)],
+                     chimneys=[Chimney(0.6, w=20, h=30, kind="sten", lean={"torpet": -4, "storgarden": 0})])
+       house.render(c)                              # färdig eller stomme, efter vad arket säger
+       if frame:
+           site_clutter(c)                          # virke, sågbock och hink
+           return c
+       props.grindstone(c, 214, b - 18)             # sakerna som säger vad huset är till för
+       return c
+
+
+   def build() -> dict[str, str]:
+       return variants("smedjan", draw)             # factions=("torpet",) om bara ett läger har huset
+   ```
+
+2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png` och `…_stomme.png`.
+3. `python art/kontaktark.py smedjan` skriver `art/out/kontaktark.jpg` (incheckas inte). Läs bilden. Rita om. De flesta hus behöver tre–fem varv.
+4. Kör Godots import så att `.import`-filerna skapas (kommandot står i `CLAUDE.md`), och `python art/render.py buildings.smedjan` en gång till: den slår på mipmaps i dem. Bilderna får inte ändras av den andra körningen på samma dator.
+5. Checka in modulen, 2×-bilderna och deras `.import`-filer. Checka inte in andras bilder: olika datorer ger olika byte. `art/kontaktark.jpg` uppdateras bara av den som slår ihop, annars krockar den i varje gren.
+
+Behöver du en sak som inte finns, skriv den i din egen modul med `props.Pen` och `@props.prop`. Flytta den till `art/kit/props.py` först när två hus vill ha den. Ändra inte utseendet på befintliga funktioner i kitet i en byggnadsgren: då ändras alla andras hus.
+
+## Bilden
+
+- **Skala:** 128 px per ruta i koden (1×), renderat i 2× (256 px per ruta), visat som 64 px per ruta vid normal zoom. Allt i koden är i 1×.
+- **Storlek:** bredden är exakt fotavtryckets bredd, `rutor × 128`. Höjden är fotavtryckets höjd plus `over`. Fotavtrycket är de nedersta pixlarna; taket får sticka upp ovanför. Ingenting får klippas mot en kant utom gårdsplanen nertill.
+- **Dörren:** dörrutan är rutan under byggnaden, kolumn `bredd // 2` räknat från 0 (`Building.EntranceFor`). Mitten står i `c.door_x`: x = 64 för 1×1, **192 för 2×2 (alltså högra halvan)** och 192 för 3×3. Lägg dörren eller porten så nära den som huset tillåter, minst inom samma kolumn, och håll vägen från dörren till bildens nederkant fri. `c.ground` trampar upp gången.
+- **Framväggens fot** (`y`) ligger ungefär 42 px över nederkanten för 1×1, 60 för 2×2 och 85–98 för 3×3. Där framför ligger gårdsplanen med bråten.
+
+## Perspektivet
+
+Snett framifrån och ovanifrån, utan perspektivförkortning. Ett steg bakåt går 0,34 åt höger och 0,94 uppåt; höjder går rakt upp. Alla hus visar framväggen, högra sidan i skugga och hela taket. `House` räknar ut det; ge måtten i `w` (bredd), `d` (djup), `wall` (vägghöjd) och `rise` (takets resning).
+
+| `form` | Passar till |
+| --- | --- |
+| `gavel` | Bodar, lador, verkstäder. Båda takfallen syns |
+| `langsida` | Bostäder och långa längor. Håll `rise` minst 0,55 × `d`, annars blir taket platt |
+| `pulpet` | Öppna skjul. Taket lutar mot betraktaren |
+| `halvtak_v`, `halvtak_h` | Tillbyggen till vänster eller höger om ett större hus |
+
+Riktmärken: dörr 26 × 52, port 58–82 bred, fönster 22–30 × 24–35. Folket är runt 60 px högt med mössan. Vägghöjd 50 (1×1), 72 (2×2), 86–104 (3×3).
+
+Bygg ihop flera `House` till ett hus: rita det som ligger bakom eller till vänster först. Ett tillbygge på 2×2 och 3×3 ger mer gård än ett större huvudhus. `Porch(house, u)` är farstukvisten; rita den efter huset.
+
+## Linje, färg och ljus
+
+- **Bläck:** varmt svartbrunt (`blck`), aldrig rent svart. Konturer 1,3–1,6 px, delar 0,9–1,2, ådring och skrafferingar 0,4–0,7. Linjen darrar och ändrar tjocklek; `ink` och `fill` gör det.
+- **Akvarell:** färgen är genomskinlig på papper, flammar och glider någon pixel utanför linjen. Stora ytor målas med `patch_color` eller `wash`, små med `fill`. Lägg flera närliggande pigment, inte en jämn färg.
+- **Skugga:** `shade` mörknar det som ligger under. Ljuset kommer uppifrån vänster: högra sidan och högra takfallet är mörkare, takfoten kastar skugga på väggen, huset kastar skugga åt höger.
+- **Skevhet:** hela huset vrids av samma mjuka brus (`c.warp`), så fönster och bräder följer med. Rita därför på huset genom `house.front()`, `house.side()` och `house.slopes()` och deras `.at(u, v)`, inte med egna koordinater. Nocken hänger, skorstenen lutar.
+- **Palett:** färger tas ur `art/palette.json` med namn. Falurött, knutvitt, mossgrönt, halmgult, grått trä, granit, tegel. Klara färger bara som små prickar: pelargoner, tvätt, en emaljhink.
+
+## Lägren
+
+Samma beskrivning ger båda. Skillnaden sitter i `art/kit/factions.py`; skriv `{"torpet": …, "storgarden": …}` där huset ska skilja sig, och `if c.torpet:` runt bråte som bara hör hemma på ena stället.
+
+| | Torpet | Storgården |
+| --- | --- | --- |
+| Väggar | Falurött, flagnat nertill, någon omålad bräda | Vitt, helt |
+| Tak | Lertegel, spån, bräder, halm, torv | Skiffergrått tegel, plåt |
+| Knutar och foder | Vita | Grå knutar, vita foder |
+| Dörrar | Grönt, blått eller grått, slitet | Gråblått |
+| Form | Lutar, nocken hänger, lappat | Rakt, men fortfarande handritat |
+| Runt huset | Bråte, ogräs, lagningar, blommor | Få saker, hela och uppställda |
+
+Storgården ska inte bli tråkig. Den har färre saker, men de som finns är lika omsorgsfullt ritade.
+
+## Vad huset är till för
+
+Man ska se det utan skylt, i normal zoom. Välj **en** stor sak som syns i siluetten eller i en öppen port (veden i vedboden, hyvelbänken, höet i logen, hönsen), och tre–fem små runt om som berättar samma sak. Öppna portar är bäst: `Gate(..., leaves=2, inside=fn)` ritar mörkret och låter `fn(c, s, u0, u1, v0, v1)` ställa saker där inne.
+
+Hus med samma form skiljs åt av takets färg och material, tillbygget och den stora saken. Kontrollera mot grannarna på kontaktarket.
+
+**Bråte:** 1×1 har två–fyra saker, 2×2 fem–åtta, 3×3 åtta–fjorton på Torpet och ungefär två tredjedelar på Storgården. Ställ dem i grupper mot väggar och hörn, inte utspridda med jämna mellanrum. Sakerna står på marken: de längre ner i bilden ritas sist.
+
+## Stomme och byggplats
+
+`draw(faction, True)` ger bygget halvvägs. `House.draw_frame` ritar grund, stolpar och takstolar i husets egen form; timmer-, sten- och putsväggar visas halvt uppförda. Byggnader som inte är hus (brunnen, hundkojan, en hage) ritar sin egen stomme med `ribbon(c, [a, b], 5, "nytt_tra")` och `site_clutter(c)`. Innan stommen finns ligger `byggplats_<n>x<n>.png` på tomten.
+
+Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de främre efter.
+
+## Undvik
+
+- Raka linjer, räta vinklar, spegelsymmetri och jämna mellanrum.
+- Jämna färgytor utan ådring, toningar som ser datorgjorda ut, rent svart och rent vitt.
+- Skyltar, text och symboler. Undantag: varor som i verkligheten hänger på väggen.
+- Saker som svävar: allt ska ha skugga eller stå mot något.
+- Ikonkänsla: en ensam sak mitt på en tom vägg.
+- Samma bråte vid varje hus. Hink, tunna och ogräs är kryddor, inte svaret.
+- Djur och folk som ser ut att arbeta: dem ritar spelet. Djur som hör till huset (hönsen) får finnas.
+- Rök, ljus och annat som ska röra sig.
+
+## Granskning
+
+Läs kontaktarket och svara ärligt. Ett nej betyder ett varv till.
+
+1. Normal zoom: ser man vad det är för hus, och går det inte att förväxla med något annat på arket?
+2. Dubbel skala: finns det något roligt att hitta?
+3. Håller det bredvid stugan och logen? Ser något ut som clipart, en ikon eller en platt låda?
+4. Syns lägret direkt, utan att huset blir ett annat?
+5. Ligger dörren i dörrutans kolumn, och är vägen dit fri?
+6. Är något klippt mot bildkanten? Titta på vindskivor, skorsten, skugga och stolpar.
+7. Syns dörrar och fönster under takfoten, eller har kvisten skymt dem?
+8. Har stommen samma form och läge som det färdiga huset?
+9. Är proportionerna rimliga mot folket bredvid?
+
+## Bra att veta om kitet
+
+- `u` i öppningar är **mitten**, i pixlar från väggens vänsterkant; `v` är underkanten. På sidoväggen (`wall="side"`) är `u` djup, som trycks ihop till en tredjedel: ett fönster där behöver `w` 32–44.
+- `Gate.leaves`: 0 öppning utan dörr, 1 stängd, 2 öppen, 3 halvöppen.
+- Fönster högt på långsidans gavel hamnar bakom taket.
+- Alla saker i `props` tar `(c, x, y, s=1, flip=1, rot=0)`, där (x, y) är foten. Slumpen beror på läget: flytta en sak en pixel och den ser lite annorlunda ut, men ingen annan sak ändras. Är du missnöjd med ett tak, byt `seed` på huset (`House(seed="b")`).
+- `props.patch`, `boards_nailed`, `climber` och `roof_ladder` ritar på en yta: `house.front()` eller `house.slopes()[i][1]`. För `gavel` är fall 0 det vänstra och 1 det högra; för `langsida` är 1 det främre.
+- `house.ridge(t)` ger en punkt på nocken, till flöjlar och fåglar. `house.smoke` är skorstenens mynning efter `draw`, om spelet ska ha rök därifrån.
