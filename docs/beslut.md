@@ -63,6 +63,15 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 
 **Arbetssättet.** Claude kör självständigt: en session styr och startar andra sessioner för avgränsade steg, högst en som skriver per mapp åt gången. Varje steg är en gren och en pull request. Den styrande sessionen slår ihop till `main` när testerna är gröna, datormatcherna ser rimliga ut och skärmbilderna är granskade. Aron godkände detta den 22 december.
 
+## 2026-12-22: Första omgången i omtaget sammanslagen
+
+- O1, G1, G2, G4 och G5 är sammanslagna i `main`. Trädet har 36 byggnader och 41 varor.
+- Marken målas av en shader över hela kartan i stället för rutbilder, och stigarna är ett sammanhängande band, inte 16 stigrutor. Träd, åkrar, murar och smått står som egna bilder ovanpå.
+- Byggnader ritas med kitet i `art/kit/`, en fil per hus i `art/buildings/`, i två lägerfärger och som stomme. `art/STIL.md` är stilguiden.
+- Figurerna är klippdockor ur `art/people/` och `art/animals/`. Torpets folk är pysslingar, Storgårdens drängar och pigor.
+- Varuikoner, symboler och gränssnittets material ligger i `game/art/goods/` och `game/art/ui/`, med måtten i `art/ui/MATERIAL.md`.
+- Kvar att rätta, sett vid granskningen: människorna är för stora mot husen, stigarna flyter ihop till jordytor kring en tät gård, och räfsbrigaden dominerar eftersom den bara kostar en bräda.
+
 ## 2026-10-08: Snabbare ekonomi och större startförråd (fas 3)
 
 - **Aron valde snabbare ekonomi (8 oktober)** efter att tusen matcher dator mot dator med specens tider tog runt två timmar och tre av fyra blev oavgjorda. Ändrat mot designdokumentet och Produktionskedjor:

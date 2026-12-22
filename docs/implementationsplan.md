@@ -213,7 +213,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 ### O: Mekaniken
 
-- [ ] O1 Trädet krymps till 36 byggnader och runt 40 varor: data, kärna, datorspelare, tester och Produktionskedjor
+- [x] O1 Trädet krymps till 36 byggnader och runt 40 varor: data, kärna, datorspelare, tester och Produktionskedjor
 - [ ] O2 Synligt arbete: samlare går ut till sin ruta, åkrar och träd växer i steg
 - [ ] O3 Balans: datorn använder hela trädet och bygger arméer över 20, en match tar 45–75 minuter, vinstandelen ligger på 45–55 procent
 
@@ -221,11 +221,11 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 ### G: Grafiken
 
-- [ ] G1 Byggkit och stilguide i `art/`, fyra provbyggnader med byggfaser
-- [ ] G2 Terrängen: alla terrängtyper, träd i steg, åker i steg, stigar
+- [x] G1 Byggkit och stilguide i `art/`, fyra provbyggnader med byggfaser
+- [x] G2 Terrängen: alla terrängtyper, träd i steg, åker i steg, stigar
 - [ ] G3 Alla byggnader med tre byggfaser
-- [ ] G4 Personer, djur och enheter som klippdockor
-- [ ] G5 Varuikoner och gränssnittets material
+- [x] G4 Personer, djur och enheter som klippdockor
+- [x] G5 Varuikoner och gränssnittets material
 
 **Kontrollfråga:** ser en gård med trettio hus ut som ett uppslag i en bilderbok?
 
