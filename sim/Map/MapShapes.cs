@@ -7,6 +7,8 @@ namespace Hallonkriget.Sim.Map;
 public enum MapSymmetry : byte
 {
     None,
+    /// <summary>Två gårdar i väster och öster: allt ritas en gång till, speglat i sidled.</summary>
+    Mirror,
     /// <summary>Två gårdar: allt ritas en gång till, vridet ett halvt varv.</summary>
     HalfTurn,
     /// <summary>Fyra gårdar på en kvadratisk karta: allt ritas fyra gånger, ett kvarts varv medurs i taget.</summary>
@@ -174,11 +176,12 @@ internal static class MapPainter
     /// <summary>Stugan och mangårdsbyggnaden är så här breda och höga. Startplatsen är deras övre vänstra ruta.</summary>
     public const int HouseSize = 3;
 
-    public static int Copies(MapSymmetry s) => s switch { MapSymmetry.HalfTurn => 2, MapSymmetry.QuarterTurn => 4, _ => 1 };
+    public static int Copies(MapSymmetry s) => s switch { MapSymmetry.Mirror or MapSymmetry.HalfTurn => 2, MapSymmetry.QuarterTurn => 4, _ => 1 };
 
-    /// <summary>Rutan vriden till kopia nummer copy. Gäller också punkter utanför kartan.</summary>
+    /// <summary>Rutan speglad eller vriden till kopia nummer copy. Gäller också punkter utanför kartan.</summary>
     public static TilePoint Turn(TilePoint p, int copy, MapSymmetry s, int width, int height)
     {
+        if (s == MapSymmetry.Mirror) return copy == 0 ? p : new TilePoint(width - 1 - p.X, p.Y);
         if (s == MapSymmetry.HalfTurn) return copy == 0 ? p : new TilePoint(width - 1 - p.X, height - 1 - p.Y);
         for (int i = 0; i < copy; i++) p = new TilePoint(width - 1 - p.Y, p.X);
         return p;
@@ -207,7 +210,7 @@ internal static class MapPainter
         for (int x = 0; x < width; x++)
         for (int copy = 0; copy < copies; copy++)
         {
-            // Hela varvet minus kopian vrider tillbaka rutan dit formen är beskriven.
+            // Hela varvet minus kopian för tillbaka rutan dit formen är beskriven.
             var p = Turn(new TilePoint(x, y), (copies - copy) % copies, s, width, height);
             if (!shape.Contains(p.X, p.Y)) continue;
             tiles[y * width + x] = shape.Terrain;
