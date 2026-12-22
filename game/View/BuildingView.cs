@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Ett hus och allt som hör till det på gården: bilden (utstakad tomt, stomme, färdigt hus), högarna av
-/// varor vid dörren, den som arbetar, djuren, röken och flaggan när fienden har tagit det.
+/// varor vid dörren, den som arbetar, djuren, röken och flaggan som fienden hissar när hen tar det.
 ///
 /// Nodens läge är fotavtryckets nedre vänstra hörn, så att bildernas mått (HouseArt) går att använda
 /// rakt av. Noden är Y-sorterad och ritar inget själv: huset sorteras där framväggen står, och högar,
@@ -36,7 +36,7 @@ public partial class BuildingView : Node2D
 
     public Building Building { get; }
     private readonly GameData _data;
-    private readonly Func<int, Person?> _person;
+    private readonly WorldView _world;
     private readonly string _faction;
     private readonly HouseArt? _art;
     private readonly float _foot;
@@ -49,7 +49,11 @@ public partial class BuildingView : Node2D
     private ShaderMaterial? _building;
     private Smoke[] _smoke = Array.Empty<Smoke>();
     private Klippdocka? _worker;
-    private Node2D? _flag;
+    private GroupFlag? _flag;
+    private float _raise, _shake;
+    private int _strikeTimer;
+    private ChainDog? _dog;
+    private Action? _onThrow;
     private readonly List<YardAnimal> _animals = new();
     private readonly Dictionary<int, GoodsPile> _in = new(), _out = new();
     private readonly List<int> _inSlots = new(), _outSlots = new();
@@ -59,11 +63,12 @@ public partial class BuildingView : Node2D
     private int _work = -1, _takenBy = -1;
     private bool _onScreen = true, _firstSync = true;
 
-    public BuildingView(Building building, GameState state, GameData data, Node2D flat, Func<int, Person?> person)
+    public BuildingView(Building building, GameState state, GameData data, Node2D flat, WorldView world)
     {
         Building = building;
         _data = data;
-        _person = person;
+        _world = world;
+        _strikeTimer = building.StrikeTimer;
         _flat = flat;
         _seed = building.Id * 31 + 7;
         _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
@@ -84,8 +89,8 @@ public partial class BuildingView : Node2D
     }
 
     /// <summary>Fotavtrycket och det som sticker upp ovanför, för att veta om huset syns på skärmen.</summary>
-    private Rect2 Bounds => new(Position + new Vector2(-T, -(Building.Def.Height + 1.5f) * T),
-        new Vector2(Building.Def.Width + 2, Building.Def.Height + 2) * T);
+    private Rect2 Bounds => new Rect2(Position + new Vector2(-T, -(Building.Def.Height + 1.5f) * T),
+        new Vector2(Building.Def.Width + 2, Building.Def.Height + 2) * T).Grow(_dog is null ? 0 : 2 * T);
 
     // ---- Varje tick ----
 
@@ -97,8 +102,12 @@ public partial class BuildingView : Node2D
         if (Building.Stage == BuildingStage.Done)
         {
             if (Building.TakenBy != _takenBy) SetTaken();
+            SyncCapture();
             SyncWork();
             SyncAnimals();
+            SyncDog();
+            if (Building.StrikeTimer > _strikeTimer && !_firstSync) Strike();
+            _strikeTimer = Building.StrikeTimer;
         }
         _firstSync = false;
     }
@@ -175,14 +184,49 @@ public partial class BuildingView : Node2D
     private void SetTaken()
     {
         _takenBy = Building.TakenBy;
-        _flag?.QueueFree();
-        _flag = null;
-        // Tomt och släckt: färgen har gått ur huset, och fiendens flagga står vid dörren.
+        // Tomt och släckt: färgen har gått ur huset.
         _house.SelfModulate = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
-        if (!Building.IsTaken) return;
-        _flag = new TakenFlag(PersonView.PlayerColors[Building.TakenBy % PersonView.PlayerColors.Length]) { Position = new Vector2(DoorX - 30, -_foot + 10) };
+    }
+
+    /// <summary>
+    /// Den som håller på att ta huset hissar sin flagga vid dörren, i samma takt som simuleringen räknar.
+    /// Uppe i toppen är huset taget. När ägaren tar tillbaka det går den ner igen.
+    /// </summary>
+    private void SyncCapture()
+    {
+        float share = Building.CaptureTicks / (float)Mathf.Max(1, _data.Combat.CaptureTicks);
+        _raise = Building.IsTaken ? 1 - share : share;
+        if (_raise <= 0 || _flag is not null) return;
+        int by = Building.IsTaken ? Building.TakenBy : AtTheDoor();
+        if (by < 0) return;
+        _flag = new GroupFlag(_world.Match.State.Players[by].Faction, PersonView.PlayerColors[by % PersonView.PlayerColors.Length], Building.Id * 0.3f)
+        {
+            Position = new Vector2(DoorX + 34, -_foot + 14), Scale = new Vector2(1.45f, 1.45f), Raised = _firstSync ? _raise : 0,
+        };
         AddChild(_flag);
     }
+
+    /// <summary>Spelaren som har en soldat vid dörren. Tillståndet säger bara hur länge, inte vem.</summary>
+    private int AtTheDoor()
+    {
+        foreach (var p in _world.Match.State.People)
+            if (p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Owner != Building.Owner
+                && Mathf.Abs(p.Tile.X - Building.Entrance.X) <= 1 && Mathf.Abs(p.Tile.Y - Building.Entrance.Y) <= 1) return p.Owner;
+        return -1;
+    }
+
+    private void RaiseFlag(float seconds)
+    {
+        if (_flag is null) return;
+        _flag.Raised = Mathf.MoveToward(_flag.Raised, _raise, seconds * (_raise > 0 ? 0.12f : 0.7f));
+        _flag.Advance(seconds);
+        if (_raise > 0 || _flag.Raised > 0) return;
+        _flag.QueueFree();
+        _flag = null;
+    }
+
+    /// <summary>Något tungt slog i huset.</summary>
+    public void Shake() => _shake = 0.35f;
 
     private float DoorX => (Building.Def.Width / 2 + 0.5f) * T;
 
@@ -286,7 +330,7 @@ public partial class BuildingView : Node2D
     private void SyncWork()
     {
         bool busy = Building.CurrentRecipe >= 0 || Building.Training >= 0;
-        var person = Building.WorkerId >= 0 ? _person(Building.WorkerId) : null;
+        var person = Building.WorkerId >= 0 ? _world.PersonById(Building.WorkerId) : null;
         bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken;
         if (here && _worker is null)
         {
@@ -297,6 +341,7 @@ public partial class BuildingView : Node2D
             var holder = new Node2D { Position = new Vector2(at.X, Mathf.Max(at.Y, -_foot + 1)) };
             _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y) };
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
+            _worker.Hit += () => _onThrow?.Invoke();
             holder.AddChild(_worker);
             AddChild(holder);
         }
@@ -337,7 +382,6 @@ public partial class BuildingView : Node2D
                 int count = !Building.HasWorker ? 1 : Building.CurrentRecipe >= 0 ? herd.Count : 2;
                 for (int i = 0; i < count; i++) _wanted.Add(i % 3 == 2 ? Other(herd.Figure) : herd.Figure);
             }
-            if (Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0) _wanted.Add("vakthund");
             if (!Building.Def.IsStorage)
                 for (int g = 0; g < _data.Goods.Count; g++)
                 {
@@ -361,6 +405,89 @@ public partial class BuildingView : Node2D
         }
     }
 
+    // ---- Vedtraven och hundkojan slår ----
+
+    private void SyncDog()
+    {
+        bool home = Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0 && !Building.IsTaken;
+        if (home && _dog is null)
+        {
+            var seat = new Vector2(30, Mathf.Max(-22, -_foot + 14));
+            AddChild(_dog = new ChainDog("vakthund", new Vector2(56, -_foot - 4), seat));
+            _dog.Bitten += () =>
+            {
+                if (_prey is not null && GodotObject.IsInstanceValid(_prey)) _prey.Struck(null);
+                _world.Effects.Sound("skall", Position + _dog.Position + new Vector2(_dog.Heading * 24, 0), 24, _dog.Heading);
+            };
+        }
+        if (!home && _dog is not null)
+        {
+            _dog.QueueFree();
+            _dog = null;
+            _prey = null;
+        }
+        if (_dog is null) return;
+        var unit = _data.Units[Building.Def.FixedUnit];
+        _dog.Slump = Building.Damage * 100 >= unit.Mood * 65 ? 26 : 0;
+        if (_prey is not null && (!GodotObject.IsInstanceValid(_prey) || !CanReach(_prey, unit))) _prey = null;
+        _dog.Prey = _prey is null ? null : _prey.Position - Position;
+
+        // Skallet som skrämmer höns och pysslingar, en gång i sekunden.
+        var state = _world.Match.State;
+        if (unit.Scare is not { } scare || (state.TickCount + Building.Id) % 10 != 0) return;
+        foreach (var v in _world.People)
+        {
+            if (v.Person.Owner == Building.Owner || !v.Visible || v.Person.Job is PersonJob.ToHome or PersonJob.Resting || Away(v) > scare.Radius) continue;
+            _world.Effects.Sound("skall", Position + _dog.Position + new Vector2(_dog.Heading * 24, 0), 26, _dog.Heading);
+            return;
+        }
+    }
+
+    private PersonView? _prey;
+
+    /// <summary>Var hunden är just nu, i världen, eller null när ingen hund är hemma.</summary>
+    public Vector2? DogAt => _dog is null ? null : Position + _dog.Position;
+
+    private int Away(PersonView v) => Mathf.Max(Mathf.Abs(v.Person.Tile.X - Building.Origin.X), Mathf.Abs(v.Person.Tile.Y - Building.Origin.Y));
+
+    private bool CanReach(PersonView v, UnitDef unit) =>
+        v.Visible && v.Person.Job is not (PersonJob.ToHome or PersonJob.Resting) && Away(v) <= (unit.IsRanged ? unit.Range : unit.Reach);
+
+    /// <summary>
+    /// Simuleringen har slagit härifrån. Vem det gällde står inte i tillståndet, men regeln är den närmaste
+    /// fienden inom räckhåll, och hen har just tappat humör.
+    /// </summary>
+    private void Strike()
+    {
+        var unit = _data.Units[Building.Def.FixedUnit];
+        PersonView? target = null;
+        foreach (var v in _world.People)
+        {
+            if (v.Person.Owner == Building.Owner || v.Dropped < 1 || Away(v) > (unit.IsRanged ? unit.Range : unit.Reach)) continue;
+            if (target is null || Away(v) < Away(target)) target = v;
+        }
+        if (target is null) return;
+        if (_dog is not null)
+        {
+            _prey = target;
+            _dog.Prey = target.Position - Position;
+            _dog.Bite();
+            return;
+        }
+        if (_worker is not { Visible: true }) return;
+        var at = target.Position;
+        _worker.Face(new Vector2(at.X - Position.X - WorkPlace().X, 0));
+        _worker.Strike();
+        _onThrow = () =>
+        {
+            // Handen är uppe på traven; höjden räknas från marken framför.
+            var ground = new Vector2(Position.X + WorkPlace().X, Position.Y - _foot + 8);
+            float height = ground.Y - (Position.Y + WorkPlace().Y) + 34;
+            var to = GodotObject.IsInstanceValid(target) ? target.Position : at;
+            _world.Effects.Shoot(Missile.Wood, ground, height, to, 14, () => _world.MissileLanded(Missile.Wood, to, target));
+        };
+    }
+
     private static string Other(string figure) => figure switch { "hona" => "hona_brun", "gris" => "gris_flackig", _ => figure };
 
     /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
@@ -377,6 +504,13 @@ public partial class BuildingView : Node2D
         _onScreen = view.Intersects(Bounds);
         if (Visible != _onScreen) Visible = _onScreen;
         if (!_onScreen || _stage != BuildingStage.Done) return;
+        RaiseFlag(seconds);
+        if (_shake > 0)
+        {
+            _shake = Mathf.Max(0, _shake - seconds);
+            _house.Position = new Vector2(Mathf.Sin(_shake * 70) * 8 * _shake, _house.Position.Y);
+        }
+        _dog?.Advance(seconds);
         if (_worker is { Visible: true }) _worker.Advance(seconds, 0);
         foreach (var a in _animals) a.Advance(seconds);
         foreach (var s in _smoke) s.Advance(seconds);

@@ -42,28 +42,13 @@ public partial class ChalkRing : Node2D
         return line.ToArray();
     }
 
-    public static void Stroke(CanvasItem on, Vector2[] line)
+    public static void Stroke(CanvasItem on, Vector2[] line, float thick = 1)
     {
-        on.DrawPolyline(line, Ink, 5.5f, true);
-        on.DrawPolyline(line, Chalk, 3.2f, true);
+        on.DrawPolyline(line, Ink, 5.5f * thick, true);
+        on.DrawPolyline(line, Chalk, 3.2f * thick, true);
     }
 
     public override void _Draw() => Stroke(this, _line);
-}
-
-/// <summary>Fiendens vimpel, nerstucken vid dörren till ett hus som är taget.</summary>
-public partial class TakenFlag : Node2D
-{
-    private readonly Color _color;
-
-    public TakenFlag(Color color) => _color = color;
-
-    public override void _Draw()
-    {
-        DrawSetTransform(Vector2.Zero, 0.06f, new Vector2(1.15f, 1.15f));
-        if (DollLibrary.Part("vimpelstang") is { } pole) DrawTextureRectRegion(pole.Texture, pole.Target, pole.Region);
-        if (DollLibrary.Part("vimpel") is { } cloth) DrawTextureRectRegion(cloth.Texture, cloth.Target, cloth.Region, _color);
-    }
 }
 
 /// <summary>

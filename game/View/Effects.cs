@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>Det som kastas och skjuts.</summary>
+public enum Missile { Kart, Egg, Wood }
+
+/// <summary>
+/// Det som flyger genom luften i striden: skott i en båge, puffar, flisor, tecknen för slag och läten och
+/// de sura molnen. Ett enda lager ovanför gården. Bara utseende: vad som träffade är redan avgjort av
+/// simuleringen när skottet ritas.
+/// </summary>
+public partial class Effects : Node2D
+{
+    private const int MaxBits = 400;
+
+    private struct Bit
+    {
+        public EffectSprite Sprite;
+        public Vector2 At, Velocity;
+        public float Height, Rise, Gravity, Rotation, Spin, From, To, Age, Life, Alpha;
+        public bool Flip;
+    }
+
+    private sealed class Shot
+    {
+        public EffectSprite Sprite = null!;
+        public Vector2 From, To;
+        public float StartHeight, EndHeight, Arc, Age, Time, Scale, Spin;
+        public Action? Landed;
+    }
+
+    private readonly List<Bit> _bits = new();
+    private readonly List<Shot> _shots = new();
+    private readonly List<(Vector2 From, Vector2 To, float Age)> _sprays = new();
+    private readonly List<(float Time, Action Do)> _later = new();
+    private readonly List<(Vector2 At, float Scale)> _clouds = new();
+    private readonly RandomNumberGenerator _random = new() { Seed = 1958 };
+    private float _clock;
+    private bool _drew;
+
+    public GroundMarks Marks { get; }
+
+    public Effects(GroundMarks marks)
+    {
+        Marks = marks;
+        Name = "Effekter";
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    }
+
+    private float R(float a, float b) => _random.RandfRange(a, b);
+
+    // ---- Det vyn ber om ----
+
+    /// <summary>Gör något om en stund, i speltid.</summary>
+    public void Later(float seconds, Action what) => _later.Add((seconds, what));
+
+    /// <summary>
+    /// Ett skott från handen (from på marken, height ovanför den) till målet. Svarar hur länge det flyger.
+    /// </summary>
+    public float Shoot(Missile kind, Vector2 from, float height, Vector2 to, float endHeight, Action landed)
+    {
+        float distance = from.DistanceTo(to);
+        var (name, speed, least, arc, scale, spin) = kind switch
+        {
+            Missile.Wood => ("ved", 640f, 0.55f, 0.32f, 1.15f, 9f),
+            Missile.Egg => ("agg", 620f, 0.35f, 0.24f, 1f, 7f),
+            _ => ("kart", 980f, 0.25f, 0.09f, 1f, 5f),
+        };
+        float time = Mathf.Max(least, distance / speed);
+        _shots.Add(new Shot
+        {
+            Sprite = EffectArt.Get(name), From = from, To = to, StartHeight = height, EndHeight = endHeight, Arc = 12 + distance * arc,
+            Time = time, Scale = scale, Spin = to.X < from.X ? -spin : spin, Landed = landed,
+        });
+        return time;
+    }
+
+    /// <summary>Salthagelskottet: en rökpuff vid pipan och en skur av små korn.</summary>
+    public void Blast(Vector2 muzzle, float height, Vector2 to)
+    {
+        var at = muzzle + new Vector2(0, -height);
+        var ahead = (to - muzzle).Normalized();
+        for (int i = 0; i < 5; i++)
+            Add("krut", muzzle + ahead * (6 + i * 9), height, new Vector2(ahead.X * (54 - i * 6), ahead.Y * 30) + new Vector2(R(-6, 6), R(-4, 4)), 14 + i * 2, 0, 0.35f + i * 0.06f, 1.1f + R(-0.1f, 0.15f), R(1.1f, 1.9f), 0.95f);
+        _sprays.Add((at, to + new Vector2(0, -18), 0));
+    }
+
+    /// <summary>Damm och flisor där ett vedträ slår ner.</summary>
+    public void Thud(Vector2 at, float size = 1, bool splinters = true)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            float side = i % 2 == 0 ? 1 : -1;
+            Add("damm", at + new Vector2(side * R(3, 13), R(-3, 5)) * size, 4, new Vector2(side * R(12, 34), R(-4, 3)) * size, R(8, 20), 0, 0.45f * size, 1.25f * size, R(0.6f, 1.0f), 0.9f);
+        }
+        if (splinters) Splinters(at, 7);
+    }
+
+    public void Splinters(Vector2 at, int count)
+    {
+        for (int i = 0; i < count; i++)
+            Add("flis", at, 6, new Vector2(R(-80, 80), R(-26, 26)), R(70, 170), 330, 1, 1, R(0.8f, 1.3f), 1, R(-12, 12));
+    }
+
+    /// <summary>En liten puff: avgaserna från traktorn, dammet när någon hoppar undan.</summary>
+    public void Puff(Vector2 at, float height, float size, bool exhaust)
+    {
+        Add(exhaust ? "krut" : "damm", at, height, new Vector2(R(-10, 4), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, 0.8f);
+    }
+
+    /// <summary>Strecken där räfsan eller kårten träffar.</summary>
+    public void Smack(Vector2 at, float height) => Add("smack", at, height, Vector2.Zero, 0, 0, 0.75f, 1.05f, 0.24f, 1, 0, R(-0.6f, 0.6f));
+
+    /// <summary>Ett läte åt ett håll: "vas" från gåsen, "skall" från hunden.</summary>
+    public void Sound(string name, Vector2 at, float height, float direction) =>
+        Add(name, at, height, new Vector2(direction * 26, 0), 0, 0, 0.7f, 1.05f, 0.42f, 1, 0, 0, direction < 0);
+
+    public void Steam(Vector2 at, float height) => Add("anga", at, height, Vector2.Zero, 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
+
+    private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false)
+    {
+        if (_bits.Count >= MaxBits) return;
+        _bits.Add(new Bit
+        {
+            Sprite = EffectArt.Pick(name, _random.Randf()), At = at, Height = height, Velocity = velocity, Rise = rise, Gravity = gravity, From = from, To = to,
+            Life = life, Alpha = alpha, Spin = spin, Rotation = rotation, Flip = flip,
+        });
+    }
+
+    /// <summary>De sura molnens platser just nu. Fylls på varje bildruta.</summary>
+    public void SetClouds(List<(Vector2 At, float Scale)> clouds)
+    {
+        _clouds.Clear();
+        _clouds.AddRange(clouds);
+    }
+
+    // ---- Varje bildruta ----
+
+    public void Advance(float seconds)
+    {
+        _clock += seconds;
+        for (int i = _later.Count - 1; i >= 0; i--)
+        {
+            var (time, what) = _later[i];
+            if (time > seconds)
+            {
+                _later[i] = (time - seconds, what);
+                continue;
+            }
+            _later.RemoveAt(i);
+            what();
+        }
+        for (int i = _shots.Count - 1; i >= 0; i--)
+        {
+            var s = _shots[i];
+            if ((s.Age += seconds) < s.Time) continue;
+            _shots.RemoveAt(i);
+            s.Landed?.Invoke();
+        }
+        for (int i = _bits.Count - 1; i >= 0; i--)
+        {
+            var b = _bits[i];
+            b.Age += seconds;
+            if (b.Age >= b.Life)
+            {
+                _bits.RemoveAt(i);
+                continue;
+            }
+            b.At += b.Velocity * seconds;
+            b.Rise -= b.Gravity * seconds;
+            b.Height += b.Rise * seconds;
+            b.Rotation += b.Spin * seconds;
+            if (b.Gravity > 0 && b.Height <= 0) (b.Height, b.Rise, b.Gravity, b.Spin, b.Velocity) = (0, 0, 0, 0, Vector2.Zero);
+            _bits[i] = b;
+        }
+        for (int i = _sprays.Count - 1; i >= 0; i--)
+        {
+            var (from, to, age) = _sprays[i];
+            if (age + seconds > 0.22f) _sprays.RemoveAt(i);
+            else _sprays[i] = (from, to, age + seconds);
+        }
+        bool any = _bits.Count + _shots.Count + _sprays.Count + _clouds.Count > 0;
+        if (any || _drew) QueueRedraw();
+        _drew = any;
+    }
+
+    public override void _Draw()
+    {
+        // Ångan och molnen pulserar i takt med de tecknade figurerna.
+        int beat = (int)(_clock * 3);
+        foreach (var (at, scale) in _clouds) Put(EffectArt.All("moln")[(beat + (int)at.X / 40) & 1], at, 0, new Vector2(scale, scale), Colors.White);
+
+        foreach (var b in _bits)
+        {
+            float t = b.Age / b.Life, size = Mathf.Lerp(b.From, b.To, Mathf.Sqrt(t));
+            float alpha = b.Alpha * (1 - Mathf.SmoothStep(0.55f, 1, t));
+            Put(b.Sprite, b.At - new Vector2(0, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), new Color(1, 1, 1, alpha));
+        }
+
+        foreach (var s in _shots)
+        {
+            float t = s.Age / s.Time;
+            var ground = s.From.Lerp(s.To, t);
+            float height = Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t);
+            // Skuggan på marken säger hur högt det är.
+            Put(EffectArt.Get("dutt"), ground, 0, new Vector2(0.24f, 0.2f) * s.Scale, new Color(0.2f, 0.17f, 0.12f, 0.3f));
+            Put(s.Sprite, ground - new Vector2(0, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White);
+        }
+
+        DrawSetTransformMatrix(Transform2D.Identity);
+        foreach (var (from, to, age) in _sprays)
+        {
+            float t = age / 0.22f;
+            var side = (to - from).Orthogonal().Normalized();
+            for (int i = 0; i < 9; i++)
+            {
+                float spread = (i - 4) * 4.5f, ahead = 0.72f + i * 7 % 9 / 9f * 0.28f;
+                var at = from.Lerp(to + side * spread, Mathf.Min(1, t * ahead + 0.08f));
+                DrawLine(at, at + (to - from).Normalized() * 7, new Color(0.17f, 0.13f, 0.1f, 0.8f), 1.7f, true);
+            }
+        }
+    }
+
+    private void Put(EffectSprite sprite, Vector2 at, float rotation, Vector2 scale, Color color)
+    {
+        DrawSetTransform(at, rotation, scale);
+        EffectArt.Draw(this, sprite, color);
+    }
+}
+
+/// <summary>Det som blir liggande i gräset en stund: vedträn, krossade ägg, en räfsa som någon släppte. Bleknar bort.</summary>
+public partial class GroundMarks : Node2D
+{
+    private const int Most = 90;
+    private const float Fade = 3;
+
+    private sealed class Mark
+    {
+        public Texture2D Texture = null!;
+        public Rect2 Target, Region;
+        public Transform2D At;
+        public float Left;
+    }
+
+    private readonly List<Mark> _marks = new();
+
+    public GroundMarks()
+    {
+        Name = "Spar";
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    }
+
+    public void Add(EffectSprite s, Vector2 at, float seconds, float scale = 1) =>
+        Add(EffectArt.Texture, s.Target, s.Region, new Transform2D(0, new Vector2(scale, scale), 0, at), seconds);
+
+    /// <summary>Ett verktyg ur klippdockornas atlas, slängt i gräset.</summary>
+    public void AddTool(DollPart part, Vector2 at, float scale, bool left, float seconds)
+    {
+        // Liggande: vridet och hoptryckt, som marken ses snett uppifrån.
+        var lying = new Transform2D(0, new Vector2(1, 0.62f), 0, at) * new Transform2D(left ? -1.25f : 1.2f, new Vector2(scale, scale), 0, Vector2.Zero);
+        Add(part.Texture, part.Target, part.Region, lying, seconds);
+    }
+
+    private void Add(Texture2D texture, Rect2 target, Rect2 region, Transform2D at, float seconds)
+    {
+        if (_marks.Count >= Most) _marks.RemoveAt(0);
+        _marks.Add(new Mark { Texture = texture, Target = target, Region = region, At = at, Left = seconds });
+        QueueRedraw();
+    }
+
+    public void Advance(float seconds)
+    {
+        bool fading = false;
+        for (int i = _marks.Count - 1; i >= 0; i--)
+        {
+            var m = _marks[i];
+            m.Left -= seconds;
+            fading |= m.Left < Fade;
+            if (m.Left <= 0) _marks.RemoveAt(i);
+        }
+        if (fading) QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        foreach (var m in _marks)
+        {
+            DrawSetTransformMatrix(m.At);
+            DrawTextureRectRegion(m.Texture, m.Target, m.Region, new Color(1, 1, 1, Mathf.Min(1, m.Left / Fade)));
+        }
+    }
+}

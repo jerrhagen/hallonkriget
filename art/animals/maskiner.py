@@ -82,21 +82,29 @@ def _katapult(rigg) -> None:
         p.vrid("arm", 0.6 * math.sin(TAU * t))
 
     def skjut(p: Pose, t: float):
-        a = nyckla(t, (0, 0.0), (0.3, -0.12), (0.4, -0.12), (0.55, 1.0), (0.64, 0.86), (0.72, 0.96), (0.86, 0.96), (1, 0.0))
+        a = nyckla(t, (0, 0.0), (0.42, -0.12), (0.56, -0.12), (0.8, 1.0), (0.9, 0.86), (1, 0.96))
         p.vrid("arm", 104 * a)
-        studs = nyckla(t, (0, 0), (0.5, 0), (0.57, 1), (0.7, 0), (1, 0))
+        studs = nyckla(t, (0, 0), (0.72, 0), (0.84, 1), (1, 0.15))
         p.v["kropp"][1] = -5 * studs
         p.v["kropp"][0] = -4 * studs
 
-    rigg.rorelser["katapult"] = {"ga": Rorelse(ga, 10, steg * 2), "vila": Rorelse(vila, 24, fart=8), 
-                                 # Vedträet ligger i skeden tills armen slår
-                                 "sla": Rorelse(skjut, 16, om=False, slag=9, tappar=9)}
+    def ladda(p: Pose, t: float):
+        """Armen dras ner i två tag, och sedan läggs ett nytt vedträ i skeden."""
+        a = nyckla(t, (0, 0.96), (0.1, 0.96), (0.34, 0.5), (0.42, 0.55), (0.72, 0.0), (0.8, 0.04), (0.88, 0.0))
+        p.vrid("arm", 104 * a)
+        # Vedträet kommer uppifrån, ur den enes händer
+        p.v["verktyg"][2] = -20 * nyckla(t, (0.74, 1.0), (0.94, 0.0))
+
+    rigg.rorelser["katapult"] = {"ga": Rorelse(ga, 10, steg * 2), "vila": Rorelse(vila, 24, fart=8),
+                                 # Vedträet ligger i skeden tills armen slår, och armen stannar uppe tills någon laddar
+                                 "sla": Rorelse(skjut, 11, om=False, slag=9, tappar=9),
+                                 "ladda": Rorelse(ladda, 14, om=False, verktyg="", verktyg_till=10)}
 
     def d(namn, rita, pv):
         return (rigg.del_(f"katapult_{namn}", rita, 60), 1, -pv[0], -pv[1])
     hjul = rigg.del_("katapult_hjul", _hjul(r), 60)
     delar = {"kropp": d("ram", ram, piv["kropp"]), "arm": d("arm", arm, piv["arm"]), "verktyg": d("ved", ved, piv["verktyg"]), "hjul1": (hjul, 1, 0, 0), "hjul2": (hjul, 1, 0, 0)}
-    ror = {"*": "knuffa_still", "ga": "knuffa", "sla": "heja"}
+    ror = {"*": "knuffa_still", "ga": "knuffa", "sla": "heja", "ladda": "veva"}
     rigg.figurer["vedkatapulten"] = Figur("vedkatapulten", "katapult", {"sida": delar}, "", "vila", "sla", 130, [
         {"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": -8, "y": 4, "rorelser": ror},
         {"plats": "barn2", "ben": "sits2", "figur": "t_skytt_2", "x": -8, "y": -8, "rorelser": ror}], skugga=205, skugga_x=-34)
