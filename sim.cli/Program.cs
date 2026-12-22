@@ -13,6 +13,7 @@ using Hallonkriget.Sim.People;
 //   dotnet run --project sim.cli -- brodgarden 90
 //   dotnet run --project sim.cli -- brodgarden 10 --spela-in=sim.tests/Replays/brodgarden.hkr
 //   dotnet run --project sim.cli -- dator 1000 normal     (datorspelare mot datorspelare, se Tournament.cs)
+//   dotnet run --project sim.cli -- startplatser alla 200 (är kartorna rättvisa? Se StartPositions.cs)
 //   dotnet run --project sim.cli -- uppdrag midsommar     (kampanjens uppdrag, se Missions.cs)
 //   dotnet run --project sim.cli -- jamfor a.hkr b.hkr    (första tick där två repriser skiljer sig, se CompareReplays.cs)
 
@@ -21,6 +22,7 @@ if (args.FirstOrDefault() == "dator")
     Tournament.Run(args[1..], FindDataDir());
     return 0;
 }
+if (args.FirstOrDefault() == "startplatser") return StartPositions.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "uppdrag") return Missions.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "jamfor") return CompareReplays.Run(args[1..], FindDataDir());
 
