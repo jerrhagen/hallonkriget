@@ -17,14 +17,21 @@ Inte här än: att två bärare får mötas på en stigruta men inte tre (People
 | --- | --- |
 | `id`, `name`, `about` | id utan å, ä och ö; namnet och en mening eller två som menyn visar |
 | `size` | bredd och höjd, 8 till 128 rutor |
-| `symmetry` | utelämnat, `mirror` (två gårdar i väster och öster), `half_turn` (två gårdar) eller `quarter_turn` (fyra, kvadratisk karta) |
+| `symmetry` | utelämnat, `mirror` (två gårdar, speglade i sidled), `mirror_both` (fyra, speglade i sidled och i höjdled), `half_turn` (två, vridna) eller `quarter_turn` (fyra, kvadratisk karta) |
 | `starts` | övre vänstra rutan för stugan, en per gård |
 | `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
 | `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
 
 Med `symmetry` beskriver filen bara den första gården. Starter, tomter och former speglas i sidled eller vrids medurs runt kartans mitt till de andra, så att alla får exakt lika mycket.
 
-**Lika mycket mark är inte samma sak som rättvist.** Husens dörrar vetter alltid åt söder. På en vriden karta har den ena gården dörrarna mot grannen och den andra bort från den, och då vinner den ena oftare (70 mot 30 på den vridna Slätten). Använd `mirror` för två gårdar. För att spegelbilden inte ska synas: låt formerna som ligger mitt på växa ihop över linjen, håll dem olika breda uppifrån och ner, och låt vägar och bäckar svänga in mot mitten i stället för att korsa den rakt. En väg som ska över avslutas med två punkter på samma höjd vid mitten, annars blir det en spets.
+**Lika mycket mark är inte samma sak som rättvist.** Husens dörrar vetter alltid åt söder. På en vriden karta har den ena gården dörrarna mot grannen och den andra bort från den, och då vinner den ena oftare. Använd `mirror` för två gårdar och `mirror_both` för fyra, med kortare väg till grannen i sidled än i höjdled: då har alla en närmaste granne som står likadant.
+
+Datorn placerar ändå inte husen spegelvänt: står två platser lika tar den den västra, och åkern ligger alltid till höger om sitt hus. Några rutors flytt av en skog, en äng eller landsvägen kan därför ändra vinstandelen med tio procentenheter eller mer. Mät varje karta och flytta tills den är jämn. Det som har visat sig betyda mest:
+
+- Skog och äng nära stugan (fyra till åtta rutor). Ligger de långt bort vinner Torpet oftare, 66 till 69 procent på Grannarna med skogen eller ängen flyttad.
+- Landsvägen en bit från stugan. Flyttad från sexton till ungefär nio rutor söder om stugorna på Grannarna gav den 76 mot 24 mellan platserna.
+
+För att spegelbilden inte ska synas: låt det som ligger mitt på växa ihop över linjen, gör det olika brett uppifrån och ner, och låt vägar svänga på vägen in mot mitten. En väg som ska över avslutas med två punkter på samma höjd vid mitten, annars blir det en spets. Titta också på hela kartan: två tjärnar och ett hallonsnår blir lätt ett ansikte.
 
 En form har `terrain` och en av:
 
