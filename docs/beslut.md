@@ -2,6 +2,23 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Husen för mat, hantverk och lägrens egna hus (G3c)
+
+Vad man känner igen varje hus på:
+
+- **Köket:** öppen lucka med järnspis, en hög pannkakor på disken och syltkok i kopparkittel på gården.
+- **Slakteriet:** högt rökhus med rökhuv bredvid boden, och korv på tork.
+- **Skrotboden:** plåtskjul fullt av rost. Torpet har en cykel på taket, Storgården sorterar rören.
+- **Smedjan:** bred stenskorsten, glöd i ässjan och ett stort städ. Grästak på Torpet, plåt på Storgården.
+- **Stickstugan:** en mösstork, en kvistad gran med en mössa på varje kvist.
+- **Garveriet:** högt och smalt med hudar i det öppna torkloftet och på spännramar.
+- **Uppfinnarverkstan:** tak av gamla fönster, där katapultens arm sticker upp ur en öppen ruta.
+- **Rosteriet:** en kaffepanna till skorstenshatt och en kulrost över elden.
+- **Maskinhallen:** välvt plåttak, det enda på gårdarna, med traktorn i porten.
+- **Mjölkpallen:** bara pallen och kannorna, inget tak, så att den inte blir en vedbod till.
+
+Glöd i ässjan och under grytorna är målad som liggande kol. Lågor och rök är inte ritade, så spelet kan lägga dem ovanpå.
+
 ## 2026-12-22: Omtaget
 
 Aron gick igenom läget den 22 december och gav mandat att frångå tidigare beslut där det behövs. Målet är tre saker: spelmekaniken ska vara så lik Knights and Merchants att den som har spelat det känner igen sig direkt (utan att vara en kopia), gränssnittet ska vara bra och enkelt, och gården ska kännas som en svensk bilderboksgård där man bygger ut med uthus och småhus. Där det här avsnittet säger emot designdokumentet, Produktionskedjor eller äldre beslut gäller det här.
