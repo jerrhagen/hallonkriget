@@ -8,9 +8,10 @@
   "starts": [[12, 29]],
   "territories": [[0, 0, 47, 71]],
   "terrain": [
+    { "terrain": "meadow", "ellipse": [22, 35, 5, 3], "rough": 2 },
     { "terrain": "meadow", "ellipse": [24, 50, 9, 4], "rough": 3 },
     { "terrain": "meadow", "ellipse": [17, 48, 5, 4], "rough": 3 },
-    { "terrain": "forest", "ellipse": [3, 15, 8, 9], "rough": 5 },
+    { "terrain": "forest", "ellipse": [3, 21, 6, 9], "rough": 3 },
     { "terrain": "forest", "ellipse": [3, 62, 9, 7], "rough": 5 },
     { "terrain": "forest", "ellipse": [31, 66, 7, 5], "rough": 4 },
     { "terrain": "forest", "ellipse": [30, 3, 6, 3], "rough": 3 },
@@ -38,6 +39,6 @@
     { "terrain": "plum_tree", "ellipse": [35, 46, 2, 1], "rough": 2 },
     { "terrain": "scrap_heap", "ellipse": [33, 10, 1, 1] },
     { "terrain": "scrap_heap", "ellipse": [14, 58, 1, 1] },
-    { "terrain": "road", "band": [[-3, 44], [12, 41], [26, 38], [38, 39], [44, 36], [48, 36]] }
+    { "terrain": "road", "band": [[-3, 47], [12, 42], [26, 41], [38, 39], [44, 36], [48, 36]] }
   ]
 }
