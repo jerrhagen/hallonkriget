@@ -28,7 +28,7 @@ sim/         simuleringskärnan, rent C#, inga Godot-beroenden
 sim.tests/   xUnit: determinism, beroenden, enhetstester per modul
 sim.cli/     kör matcher utan grafik
 game/        Godot 4.4-projektet (C#), läser GameState och ritar
-art/         SVG-källor, palette.json, svg-biblioteket och render.py
+art/         SVG-källor, palette.json, svg-biblioteket och render.py; ljudens syntes i art/ljud/
 docs/        designdokumentet och beslut
 ```
 
@@ -42,6 +42,8 @@ dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal --minuter=120   # dator mot dator, vinstandel per läger (--visa för en match)
 python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py)
+python3 art/ljud/render.py [namn]   # ljud och musik -> WAV i game/Audio (kräver: pip install numpy scipy)
+python3 art/ljud/check.py           # kontrollerar nivåer, toppar och skarvar, ritar spektrogram i art/out/ljud (kräver också pillow)
 ```
 
 Godot-projektet öppnas från `game/project.godot` med Godot 4.4 .NET.
@@ -55,7 +57,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path game --rendering-driver ope
     --resolution 1280x720 -- --skarmbild=/tmp/bild.png --zoom=1.0   # skärmbild av spelet
 ```
 
-Spelets argument efter `--` (se `game/Scenes/Gard.cs`): `--karta=hemmanet` (`grannarna` mot datorn, med `--svarighet=latt|normal|svar`), `--lager=storgarden`, `--byggordning=brodgarden` spelar en byggordning åt spelaren, `--spola=70` spolar fram minuter, `--kamera=24,12` (rutor), `--zoom=0.5`, `--valj=lillstugan` öppnar en byggnad, `--grupp=0` väljer en grupp, `--bygga=vedboden --mus=26,16` visar en byggnad som ska placeras, `--provspara` sparar, laddar och jämför, `--filma=100 --hastighet=1` sparar 100 bilder (en var tredje bildruta; kör Godot med `--fixed-fps 30`), `--utan-papper`.
+Spelets argument efter `--` (se `game/Scenes/Gard.cs`): `--karta=hemmanet` (`grannarna` mot datorn, med `--svarighet=latt|normal|svar`), `--lager=storgarden`, `--byggordning=brodgarden` spelar en byggordning åt spelaren, `--spola=70` spolar fram minuter, `--kamera=24,12` (rutor), `--zoom=0.5`, `--valj=lillstugan` öppnar en byggnad, `--grupp=0` väljer en grupp, `--bygga=vedboden --mus=26,16` visar en byggnad som ska placeras, `--provspara` sparar, laddar och jämför, `--filma=100 --hastighet=1` sparar 100 bilder (en var tredje bildruta; kör Godot med `--fixed-fps 30`), `--utan-papper`. Spelet är tyst när det tar skärmbilder. `--ljudprov=fil.wav --ljudsekunder=60` spelar in det som hörs, skriver vilka ljud som spelades och avslutar; det går med `--headless` (se `game/Audio/GameAudio.cs`).
 
 I spelet: vänsterklick väljer och bygger, högerklick eller Escape avbryter, mellanslag pausar, 1 och 2 väljer hastighet, F5 sparar och F9 laddar snabbsparet i `user://spara/`.
 
