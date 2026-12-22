@@ -59,6 +59,8 @@ def measure() -> dict[str, dict]:
             if houses:
                 m["fot"] = round(c.height - max(h.y for h in houses))
                 m["rok"] = [up(h.smoke) for h in houses if getattr(h, "smoke", None)]
+            if hasattr(c, "nav"):           # axeln som kvarnens vingar snurrar kring
+                m["nav"] = up(c.nav)
             out[f"{name}_{f}"] = m | EGNA.get(name, {})
         return {}
 

@@ -48,6 +48,7 @@ public partial class BuildingView : Node2D
     private Node2D _house = null!;
     private ShaderMaterial? _building;
     private Smoke[] _smoke = Array.Empty<Smoke>();
+    private Vanes? _vanes;
     private Klippdocka? _worker;
     private GroupFlag? _flag;
     private float _raise, _shake;
@@ -117,6 +118,8 @@ public partial class BuildingView : Node2D
         _building = null;
         foreach (var s in _smoke) s.QueueFree();
         _smoke = Array.Empty<Smoke>();
+        _vanes?.QueueFree();
+        _vanes = null;
         switch (_stage)
         {
             // Ett hus som rivs är ett bygge baklänges.
@@ -141,7 +144,8 @@ public partial class BuildingView : Node2D
                 else _house = new UnpaintedHouse(Building.Def.Width, _foot);
                 break;
             case BuildingStage.Done when _art is not null:
-                _house = Picture(_art.Done, _foot);
+                _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
+                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot));
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
                 break;
@@ -204,7 +208,9 @@ public partial class BuildingView : Node2D
     {
         _takenBy = Building.TakenBy;
         // Tomt och släckt: färgen har gått ur huset.
-        _house.SelfModulate = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
+        var tone = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
+        _house.SelfModulate = tone;
+        if (_vanes is not null) _vanes.Tone = tone;
     }
 
     /// <summary>
@@ -362,6 +368,12 @@ public partial class BuildingView : Node2D
             else _worker.Rest();
         }
 
+        if (_vanes is not null)
+        {
+            _vanes.Turning = busy && here;
+            if (_firstSync && _vanes.Turning) _vanes.StartAtOnce(new TileRandom(_seed, 3, 61).Next() * Mathf.Tau);
+        }
+
         // Hemma eldas det alltid, i de andra husen när någon arbetar eller sitter vid bordet.
         // Samlarna har receptet i gång medan de är ute, så deras skorstenar ryker också då.
         bool fire = !Building.IsTaken && (Building.Def.StartPeople.Length > 0 || (busy && (Building.HasWorker || Building.Def.Worker is null))
@@ -515,5 +527,6 @@ public partial class BuildingView : Node2D
         if (_worker is { Visible: true }) _worker.Advance(seconds, 0);
         foreach (var a in _animals) a.Advance(seconds);
         foreach (var s in _smoke) s.Advance(seconds);
+        _vanes?.Advance(seconds);
     }
 }

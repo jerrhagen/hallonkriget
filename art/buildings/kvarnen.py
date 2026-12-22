@@ -29,7 +29,10 @@ def _foten(c, x, y, w, d, h):
     ribbon(c, [P(0, 0, 7), P(w, 0, 7)], 5, tra(False), ink=1.0)
 
 
-def draw(faction: str, frame: bool):
+VINGLANGD = 92
+
+
+def draw(faction: str, frame: bool, vingar: bool = True):
     c = Sheet(2, 2, over=62, seed=707, faction=faction, frame=frame)
     b = c.height
     y = b - 58
@@ -50,7 +53,11 @@ def draw(faction: str, frame: bool):
         ribbon(c, hus.front().line((-3, 0), (w + 3, 0)), 6.0, c.f.trim, ink=1.1)
     bod.render(c, clad=0.0)
     nx, ny = hus.front().at(w / 2, 92)
-    kvarnvingar(c, nx - 1, ny, 92, vinkel=0.38)
+    c.nav = (nx - 1, ny)
+    if vingar:
+        kvarnvingar(c, *c.nav, VINGLANGD, vinkel=0.38)
+    else:                                   # axeln sticker ut och väntar på vingarna
+        c.fill(ellipse_points(*c.nav, 7, 7, n=14), "#5d4a36", width=1.2)
     if frame:
         site_clutter(c)
         return c
@@ -69,5 +76,17 @@ def draw(faction: str, frame: bool):
     return c
 
 
+def draw_vingar(faction: str):
+    """Vingarna för sig, med axeln mitt i bilden och samma vinkel som på det färdiga huset."""
+    c = Sheet(2, 2, over=0, seed=707, faction=faction)
+    kvarnvingar(c, 128, 128, VINGLANGD, vinkel=0.38, skugga=False)
+    return c
+
+
 def build() -> dict[str, str]:
-    return variants("kvarnen", draw)
+    """kvarnen_<läger> har vingarna på och används i menyn och medan huset byggs. I spelet ritas _hus med _vingar ovanpå."""
+    ut = variants("kvarnen", draw)
+    for f in ("torpet", "storgarden"):
+        ut[f"kvarnen_{f}_hus"] = draw(f, False, vingar=False).to_svg()
+        ut[f"kvarnen_{f}_vingar"] = draw_vingar(f).to_svg()
+    return ut
