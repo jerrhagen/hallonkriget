@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg0b6cexh3kdv"
-path="res://.godot/imported/stigar_atlas.png-c4eb85dd9632d1781ce2a0d612b553f7.ctex"
+uid="uid://2nrk7jg028dh"
+path="res://.godot/imported/ark_murar@2x.png-b6cd92f6e0cfd577df43dcb918fe3713.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/terrain/stigar_atlas.png"
-dest_files=["res://.godot/imported/stigar_atlas.png-c4eb85dd9632d1781ce2a0d612b553f7.ctex"]
+source_file="res://art/terrain/ark_murar@2x.png"
+dest_files=["res://.godot/imported/ark_murar@2x.png-b6cd92f6e0cfd577df43dcb918fe3713.ctex"]
 
 [params]
 
@@ -21,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

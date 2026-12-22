@@ -10,8 +10,9 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Ritar spelet från GameState: marken, stigarna, byggnaderna och personerna. Vyn läser bara;
-/// allt spelaren gör går som kommandon genom LocalMatch. Personerna ritas mittemellan två tick.
+/// Ritar spelet från GameState: marken och det som växer på den, murarna, byggnaderna och personerna.
+/// Vyn läser bara; allt spelaren gör går som kommandon genom LocalMatch. Personerna ritas mittemellan
+/// två tick. Marken målas av GroundView, och TerrainProps bestämmer vad som står på varje ruta.
 /// En ruta är 128 världspixlar (1×-grafiken); kameran zoomar.
 /// </summary>
 public partial class WorldView : Node2D
@@ -19,14 +20,22 @@ public partial class WorldView : Node2D
     public const int Tile = 128;
 
     private LocalMatch _match = null!;
-    private TileMapLayer _terrain = null!;
-    private TileMapLayer _paths = null!;
-    private PlannedPaths _planned = null!;
+    private MarkField _field = null!;
+    private TerrainProps _props = null!;
+    private GroundView _ground = null!;
+    private Node2D _trapLayer = null!;
     private Node2D _objects = null!;
-    private int _terrainSource, _pathSource;
-    private int _mapVersion = -1;
 
+    /// <summary>Hur varje ruta såg ut när den ritades senast, så att bara det som ändrats ritas om.</summary>
+    private ulong[] _drawn = System.Array.Empty<ulong>();
+    private List<Sprite2D>?[] _standing = System.Array.Empty<List<Sprite2D>?>();
+    private readonly List<TilePoint> _changed = new();
+
+    /// <summary>Hur många av tillståndets byggnader som har fått en vy: antingen ett hus eller en mur.</summary>
+    private int _seenBuildings;
     private readonly List<BuildingView> _buildings = new();
+    private readonly List<WallView> _walls = new();
+    private readonly Dictionary<TilePoint, (bool Armed, Sprite2D Sprite)> _traps = new();
     private readonly Dictionary<int, PersonView> _people = new();
 
     public LocalMatch Match => _match;
@@ -36,14 +45,21 @@ public partial class WorldView : Node2D
         _match = match;
         foreach (var child in GetChildren()) child.QueueFree();
         _buildings.Clear();
+        _walls.Clear();
         _people.Clear();
-        _mapVersion = -1;
+        _traps.Clear();
+        _seenBuildings = 0;
 
-        _terrain = NewLayer("Mark", "res://art/terrain/terrang_atlas@2x.png", 22, out _terrainSource);
-        AddTone();
-        _paths = NewLayer("Stigar", "res://art/terrain/stigar_atlas@2x.png", 16, out _pathSource);
-        _planned = new PlannedPaths { Name = "PlaneradeStigar" };
-        AddChild(_planned);
+        var map = match.State.Map;
+        _drawn = new ulong[map.TileCount];
+        _standing = new List<Sprite2D>?[map.TileCount];
+        _field = new MarkField(map.Width, map.Height);
+        _props = new TerrainProps(map, _field);
+        _ground = new GroundView { Name = "Mark" };
+        AddChild(_ground);
+        _ground.Attach(map, _field, _props);
+        _trapLayer = new Node2D { Name = "Rattfallor" };
+        AddChild(_trapLayer);
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
 
@@ -69,6 +85,7 @@ public partial class WorldView : Node2D
     public void SetSelected(int buildingId)
     {
         foreach (var b in _buildings) b.Selected = b.Building.Id == buildingId;
+        foreach (var w in _walls) w.Selected = w.Building.Id == buildingId;
     }
 
     /// <summary>Världskoordinat för mitten av en ruta.</summary>
@@ -79,15 +96,25 @@ public partial class WorldView : Node2D
     private void SyncAll(bool snap)
     {
         var state = _match.State;
-        if (state.Map.Version != _mapVersion) SyncMap();
+        SyncMap();
+        SyncTraps();
 
-        while (_buildings.Count < state.Buildings.Count)
+        while (_seenBuildings < state.Buildings.Count)
         {
-            var view = new BuildingView(state.Buildings[_buildings.Count], _match.Data);
+            var building = state.Buildings[_seenBuildings++];
+            if (building.Def.IsWall)
+            {
+                var wall = new WallView(building, state);
+                _walls.Add(wall);
+                _objects.AddChild(wall);
+                continue;
+            }
+            var view = new BuildingView(building, _match.Data);
             _buildings.Add(view);
             _objects.AddChild(view);
         }
         foreach (var b in _buildings) b.Sync();
+        foreach (var w in _walls) w.Sync();
 
         foreach (var person in state.People)
         {
@@ -129,96 +156,85 @@ public partial class WorldView : Node2D
         return best;
     }
 
+    /// <summary>
+    /// Letar upp rutorna som ändrats sedan sist och ritar om dem. Kartans Version räcker inte som
+    /// signal: den ökar inte när ett träd fälls eller en sten tas ur en ruta.
+    /// </summary>
     private void SyncMap()
     {
         var map = _match.State.Map;
-        _mapVersion = map.Version;
-        _planned.Tiles.Clear();
+        _changed.Clear();
         for (int y = 0; y < map.Height; y++)
         for (int x = 0; x < map.Width; x++)
         {
             var p = new TilePoint(x, y);
-            int column = (int)map.TerrainAt(p) * 2 + Variant(x, y);
-            _terrain.SetCell(new Vector2I(x, y), _terrainSource, new Vector2I(column, 0));
-            var path = map.PathAt(p);
-            if (path == PathState.Trodden) _paths.SetCell(new Vector2I(x, y), _pathSource, new Vector2I(PathMask(p), 0));
-            else _paths.EraseCell(new Vector2I(x, y));
-            if (path == PathState.Planned) _planned.Tiles.Add(p);
+            // Plus ett, så att en ruta som aldrig ritats alltid räknas som ändrad.
+            ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)map.OwnerAt(p) << 16)
+                + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32);
+            int i = map.Index(p);
+            if (_drawn[i] == look) continue;
+            _drawn[i] = look;
+            _changed.Add(p);
         }
-        _planned.QueueRedraw();
-    }
+        if (_changed.Count == 0) return;
 
-    /// <summary>Vilka grannar som också är stig, eller en dörr som stigen leder till: 1 norr, 2 öster, 4 söder, 8 väster.</summary>
-    private int PathMask(TilePoint p)
-    {
-        var map = _match.State.Map;
-        int mask = 0;
-        (int dx, int dy, int bit)[] dirs = { (0, -1, 1), (1, 0, 2), (0, 1, 4), (-1, 0, 8) };
-        foreach (var (dx, dy, bit) in dirs)
+        _field.Read(map, HasHouse, IsUnderDoor);
+        _ground.Rebuild(_changed);
+        // Det som står på en ruta beror också på grannarna: vassen på vattnet, bråten på husen.
+        var stale = new SortedSet<int>();
+        foreach (var p in _changed)
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
         {
             var q = new TilePoint(p.X + dx, p.Y + dy);
-            if (!map.Inside(q)) continue;
-            if (map.PathAt(q) == PathState.Trodden) mask |= bit;
-            else if (dy == -1 && map.OccupantAt(q) is > 0 and var id && _match.State.Buildings[id - 1].Entrance == p) mask |= bit;
+            if (map.Inside(q)) stale.Add(map.Index(q));
         }
-        return mask;
-    }
-
-    /// <summary>Samma variant på samma ruta varje gång, men utan synligt mönster.</summary>
-    private static int Variant(int x, int y)
-    {
-        uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663);
-        h ^= h >> 13;
-        h *= 0x5bd1e995;
-        return (int)((h >> 9) % 2);
-    }
-
-    private TileMapLayer NewLayer(string name, string texture, int columns, out int sourceId)
-    {
-        // 2×-grafiken skalas ner till hälften, så att den är skarp även inzoomad.
-        var tileSet = new TileSet { TileSize = new Vector2I(Tile * 2, Tile * 2) };
-        var source = new TileSetAtlasSource
+        foreach (int i in stale)
         {
-            Texture = GD.Load<Texture2D>(texture),
-            TextureRegionSize = new Vector2I(Tile * 2, Tile * 2),
-        };
-        for (int v = 0; v < columns; v++) source.CreateTile(new Vector2I(v, 0));
-        sourceId = tileSet.AddSource(source);
-        var layer = new TileMapLayer { Name = name, TileSet = tileSet, Scale = new Vector2(0.5f, 0.5f) };
-        AddChild(layer);
-        return layer;
+            if (_standing[i] is { } old)
+                foreach (var sprite in old) sprite.QueueFree();
+            var sprites = new List<Sprite2D>();
+            _props.AddStanding(map.PointOf(i), sprites);
+            foreach (var sprite in sprites) _objects.AddChild(sprite);
+            _standing[i] = sprites.Count > 0 ? sprites : null;
+        }
     }
 
-    /// <summary>Storskalig ton som multipliceras över marken, så att den inte blir en tapet.</summary>
-    private void AddTone()
+    private bool HasHouse(TilePoint p) =>
+        _match.State.Map.OccupantAt(p) is > 0 and var id && !_match.State.Buildings[id - 1].Def.IsWall;
+
+    /// <summary>Är rutan den nedre husrutan ovanför en stig till dörren? Då går stigen ända fram till väggen.</summary>
+    private bool IsUnderDoor(TilePoint p)
     {
-        var tex = GD.Load<Texture2D>("res://art/terrain/ang_ton.png");
         var map = _match.State.Map;
-        AddChild(new Sprite2D
-        {
-            Name = "Ton",
-            Texture = tex,
-            Centered = false,
-            Scale = new Vector2(map.Width * Tile / (float)tex.GetWidth(), map.Height * Tile / (float)tex.GetHeight()),
-            Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Mul },
-        });
+        if (!HasHouse(p)) return false;
+        var below = new TilePoint(p.X, p.Y + 1);
+        return map.Inside(below) && map.PathAt(below) == PathState.Trodden
+            && _match.State.Buildings[map.OccupantAt(p) - 1].Entrance == below;
     }
 
-    /// <summary>Planerade stigar: en prickad linje i rutans mitt tills en hantlangare trampat upp dem.</summary>
-    private sealed partial class PlannedPaths : Node2D
+    /// <summary>Spelarens egna råttfällor. Fiendens syns inte. En planerad fälla ritas blek tills den är gillrad.</summary>
+    private void SyncTraps()
     {
-        public readonly List<TilePoint> Tiles = new();
-
-        public override void _Draw()
+        var gone = new HashSet<TilePoint>(_traps.Keys);
+        foreach (var trap in _match.State.Traps)
         {
-            var ink = new Color(0.36f, 0.27f, 0.18f, 0.75f);
-            foreach (var p in Tiles)
+            if (trap.Owner != _match.LocalPlayer) continue;
+            gone.Remove(trap.Tile);
+            if (_traps.TryGetValue(trap.Tile, out var seen))
             {
-                var c = TileCenter(p);
-                for (int i = 0; i < 4; i++)
-                    DrawCircle(c + new Vector2(-36 + i * 24, 0), 6, ink);
-                DrawArc(c, 30, 0, Mathf.Tau, 24, new Color(ink, 0.35f), 3);
+                if (seen.Armed == trap.Armed) continue;
+                seen.Sprite.QueueFree();
             }
+            var sprite = TerrainArt.Stand(TerrainArt.Get(trap.Armed ? "rattfalla_gillrad" : "rattfalla_planerad"), TileCenter(trap.Tile));
+            if (!trap.Armed) sprite.Modulate = new Color(1, 1, 1, 0.55f);
+            _trapLayer.AddChild(sprite);
+            _traps[trap.Tile] = (trap.Armed, sprite);
+        }
+        foreach (var tile in gone)
+        {
+            _traps[tile].Sprite.QueueFree();
+            _traps.Remove(tile);
         }
     }
 }

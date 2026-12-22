@@ -1,0 +1,192 @@
+// Marken: hela kartan som en enda målning. Tre små texturer (en bildpunkt per ruta) säger vad som
+// finns var; kubisk utjämning och brus gör om rutorna till mjuka former med trasiga akvarellkanter.
+// Samma utjämning och samma brus räknas i C# av MarkField.cs, så att tuvor och vass hamnar rätt.
+// Ändras WARP eller cubic() här ska MarkField ändras likadant.
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
+uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b stig/2, a vatten
+uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus
+uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
+uniform sampler2D gras : repeat_enable, filter_linear_mipmap;
+uniform sampler2D ang : repeat_enable, filter_linear_mipmap;
+uniform sampler2D skog : repeat_enable, filter_linear_mipmap;
+uniform sampler2D myr : repeat_enable, filter_linear_mipmap;
+uniform sampler2D vatten : repeat_enable, filter_linear_mipmap;
+uniform sampler2D grus : repeat_enable, filter_linear_mipmap;
+uniform sampler2D sten : repeat_enable, filter_linear_mipmap;
+uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
+uniform vec2 karta = vec2(64.0, 48.0);
+
+const float WARP = 1.25;
+const vec3 BLACK = vec3(0.17, 0.13, 0.10);
+
+varying vec2 ruta;
+
+void vertex() {
+	ruta = VERTEX / 128.0;
+}
+
+vec4 cubic(sampler2D t, vec2 p) {
+	vec2 c = p - 0.5;
+	vec2 i = floor(c);
+	vec2 f = c - i;
+	vec2 f2 = f * f;
+	vec2 f3 = f2 * f;
+	vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+	vec2 w3 = f3 / 6.0;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = 1.0 - g0;
+	vec2 h0 = (i - 0.5 + w1 / g0) / karta;
+	vec2 h1 = (i + 1.5 + w3 / g1) / karta;
+	return (textureLod(t, h0, 0.0) * g0.x + textureLod(t, vec2(h1.x, h0.y), 0.0) * g1.x) * g0.y
+		+ (textureLod(t, vec2(h0.x, h1.y), 0.0) * g0.x + textureLod(t, h1, 0.0) * g1.x) * g1.y;
+}
+
+// Två prov ur samma textur, olika stora och förskjutna, blandade i stora fläckar: då syns ingen upprepning.
+vec3 pigment(sampler2D t, vec2 p, float k) {
+	return mix(texture(t, p / 4.0).rgb, texture(t, p / 5.3 + vec2(0.37, 0.61)).rgb, k);
+}
+
+// Skärmpixlar per världspixel. Sätts först i fragment() och används för att kanterna ska bli lagom
+// skarpa. (Skärmderivator av själva fälten ger fyrkanter i de trasiga kanterna på långt håll.)
+const float SLOPE = 0.007; // så mycket ändras ett fält per världspixel vid en kant
+
+// 0 utanför, 1 innanför, med en kant som är lagom mjuk i alla zoomlägen.
+float inside(float d, float soft, float px) {
+	float w = max(SLOPE * 0.75 / px, soft);
+	return smoothstep(-w, w, d);
+}
+
+// Pigmentet som samlas i kanten när färgen torkar.
+float rim(float d, float width) {
+	return smoothstep(0.0, width * 0.25, d) * (1.0 - smoothstep(width * 0.25, width, d));
+}
+
+// Ett bläckstreck där d är noll, thick världspixlar brett. På långt håll bleknar det i stället för att flimra.
+float ink(float d, float px, float thick) {
+	float dist = abs(d) / SLOPE;
+	return (1.0 - smoothstep(thick * 0.5, thick * 0.5 + 0.9 / px, dist)) * smoothstep(0.15, 0.55, px);
+}
+
+void fragment() {
+	float px = 1.0 / max(fwidth(ruta.x) * 128.0, 0.0001); // skärmpixlar per världspixel
+	vec3 stort = textureLod(brus, ruta / 16.0, 0.0).rgb - 0.5;
+	vec2 q = ruta + stort.rg * WARP;
+	vec4 a = cubic(falt_a, q);
+	vec4 b = cubic(falt_b, q);
+	vec4 c = cubic(falt_c, ruta + stort.rg * 0.25);
+	float snar = cubic(falt_c, q).r;
+	float landsvag = cubic(falt_b, ruta + stort.rg * 0.40).g;
+	float stig = b.b * 2.0;
+
+	// e river upp kanterna, i två storlekar. l är stora, lugna skiftningar över hela kartan.
+	float e = (texture(brus, ruta / 6.0).b - 0.5) * 0.75 + (texture(brus, ruta / 2.3 + 0.31).b - 0.5) * 0.4;
+	vec3 l = texture(brus, ruta / 41.0 + 0.17).rgb;
+	float k = smoothstep(0.35, 0.65, texture(brus, ruta / 27.0 + 0.53).g);
+	float tork = texture(brus, ruta / 9.0 + 0.71).r; // var bläck och torkränder syns
+
+	// Gläntan, med solfläckar och svala stråk
+	vec3 col = pigment(gras, ruta, k);
+	col *= mix(vec3(0.86, 0.93, 0.80), vec3(1.05, 1.02, 0.96), smoothstep(0.25, 0.7, l.r));
+	col = mix(col, col * vec3(1.07, 1.00, 0.82), 0.6 * smoothstep(0.50, 0.80, l.g));
+
+	// Ängen
+	float d = a.r - 0.40 + e * 0.22;
+	float m = inside(d, 0.05, px);
+	col = mix(col, pigment(ang, ruta, k) * mix(0.92, 1.05, l.r), m * 0.92);
+
+	// Hallonsnår och plommonträd: frodigare gräs i skugga
+	d = snar - 0.40 + e * 0.5;
+	col = mix(col, col * vec3(0.80, 0.86, 0.70), smoothstep(-0.28, 0.30, d) * 0.8);
+
+	// Stenig mark
+	d = a.g - 0.42 + e * 0.36;
+	m = smoothstep(-0.10, 0.16, d) * 0.45 + inside(d - 0.03, 0.02, px) * 0.25;
+	col = mix(col, pigment(sten, ruta, k), m);
+	col *= 1.0 - 0.10 * rim(d - 0.03, 0.10) * m;
+
+	// Skogen: skuggan når ut i gräset, sedan mossan
+	col *= 1.0 - 0.30 * smoothstep(0.12, 0.60, a.b + e * 0.2) * vec3(1.0, 0.85, 1.0);
+	d = a.b - 0.42 + e * 0.30;
+	m = inside(d, 0.03, px);
+	col = mix(col, pigment(skog, ruta, k) * mix(0.82, 1.0, l.r), m * 0.94);
+	col *= 1.0 - 0.12 * rim(d, 0.10) * m;
+
+	// Myren: gräset gulnar och blir blött innan torven tar vid, med gröna och rostiga stråk
+	d = a.a - 0.42 + e * 0.30;
+	col = mix(col, col * vec3(0.92, 0.84, 0.62), smoothstep(-0.30, 0.02, d));
+	m = inside(d, 0.03, px);
+	vec3 torv = pigment(myr, ruta, k);
+	torv *= mix(vec3(0.90, 1.00, 0.84), vec3(1.07, 0.97, 0.84), smoothstep(0.35, 0.65, texture(brus, ruta / 19.0 + 0.4).r));
+	float blott = smoothstep(0.56, 0.66, texture(brus, ruta / vec2(13.0, 6.5) + 0.77).g + e * 0.12);
+	torv = mix(torv, torv * vec3(0.66, 0.72, 0.70), blott * 0.5);
+	col = mix(col, torv, m * smoothstep(-0.06, 0.16, d) * 0.55 + m * 0.40);
+	col *= 1.0 - 0.10 * rim(d, 0.09) * m;
+
+	// Bar jord: gårdsplanen kring husen, skrothögen och åkern
+	vec3 mark = pigment(jord, ruta, k);
+	d = c.b - 0.30 + e * 0.34;
+	m = inside(d, 0.03, px);
+	col = mix(col, mix(col, mark, 0.5) * vec3(0.98, 1.0, 0.92), m * smoothstep(-0.05, 0.35, d + 0.12));
+	d = b.r - 0.34 + e * 0.24;
+	m = inside(d, 0.03, px);
+	col = mix(col, col * vec3(0.86, 0.82, 0.68), inside(d + 0.10 + e * 0.1, 0.08, px) * 0.7);
+	col = mix(col, mix(col, mark * 0.92, 0.55), m);
+	col = mix(col, mark * 0.80, inside(d - 0.14 + e * 0.2, 0.03, px) * 0.6);
+	d = c.g - 0.21 + e * 0.12;
+	m = inside(d, 0.01, px);
+	col = mix(col, mark * vec3(0.86, 0.82, 0.78), m * 0.96);
+	col *= 1.0 - 0.25 * rim(d, 0.06) * m;
+
+	// Landsvägen: grus med två hjulspår och en grässträng i mitten
+	d = landsvag - 0.40 + e * 0.12;
+	m = inside(d, 0.012, px);
+	vec3 vag = pigment(grus, ruta, k);
+	float spar = smoothstep(0.05, 0.015, abs(landsvag - 0.555 + e * 0.03));
+	vag *= 1.0 - 0.17 * spar;
+	float strang = smoothstep(0.625, 0.655, landsvag + e * 0.07);
+	vag = mix(vag, pigment(gras, ruta, k) * 0.94, strang * 0.62);
+	col = mix(col, col * vec3(0.90, 0.85, 0.72), inside(d + 0.09 + e * 0.1, 0.05, px) * 0.7);
+	col = mix(col, vag, m * 0.95);
+	col *= 1.0 - 0.16 * rim(d, 0.05) * m;
+
+	// Stigen: trasig jordkant, ljus upptrampad mitt, bläck här och där
+	d = stig - 0.585 + e * 0.17;
+	m = inside(d, 0.010, px);
+	col = mix(col, col * vec3(0.88, 0.85, 0.70), inside(d + 0.10 + e * 0.14, 0.07, px) * 0.6);
+	col = mix(col, mark * vec3(0.90, 0.89, 0.80), m * 0.80);
+	col *= 1.0 - 0.13 * rim(d, 0.05) * m;
+	// Där många stigar möts nöts marken ojämnt: gräset står kvar i flikar.
+	float flik = smoothstep(0.80, 0.98, stig) * smoothstep(0.47, 0.72, texture(brus, ruta / 4.7 + 0.23).b * 0.6 + l.g * 0.2 + tork * 0.25);
+	float mitt = stig - 0.672 + e * 0.20 - flik * 0.32;
+	float mm = inside(mitt, 0.010, px);
+	col = mix(col, mix(mark, vec3(0.88, 0.78, 0.54), 0.70), mm * 0.68);
+	col *= 1.0 - 0.09 * rim(mitt, 0.04) * mm;
+	col = mix(col, pigment(gras, ruta, k) * 0.86, smoothstep(0.25, 0.95, flik + e * 0.35) * m * 0.50);
+	col = mix(col, BLACK, ink(d, px, 1.3) * smoothstep(0.57, 0.70, tork) * 0.42 * (1.0 - smoothstep(0.80, 0.95, landsvag + stig)));
+
+	// Vattnet: fuktig strand, grunt ljust vatten, djup och krusningar längs stranden
+	d = b.a - 0.44 + e * 0.19;
+	float strand = inside(d + 0.13 + e * 0.12, 0.05, px);
+	col = mix(col, mix(col, mark * vec3(0.72, 0.72, 0.62), 0.75), strand * 0.72);
+	m = inside(d, 0.008, px);
+	vec3 sjo = pigment(vatten, ruta, k);
+	float djup = smoothstep(0.0, 0.50, d + e * 0.15);
+	sjo = mix(sjo * vec3(1.10, 1.10, 0.96) + vec3(0.03, 0.05, 0.0), sjo * vec3(0.76, 0.84, 0.88), djup);
+	float ring = smoothstep(0.016, 0.004, abs(d - 0.075 + e * 0.06)) * smoothstep(0.42, 0.62, tork)
+		+ smoothstep(0.012, 0.003, abs(d - 0.150 + e * 0.05)) * smoothstep(0.58, 0.70, l.b + tork * 0.35);
+	sjo = mix(sjo, vec3(0.90, 0.94, 0.90), clamp(ring, 0.0, 1.0) * 0.55);
+	col = mix(col, sjo, m);
+	col *= 1.0 - 0.28 * rim(d, 0.035) * m;
+	col = mix(col, BLACK, ink(d, px, 2.0) * smoothstep(0.30, 0.50, tork) * 0.72);
+
+	// Målningens kant: färgen slutar ojämnt mot pappret
+	vec2 ut = min(ruta, karta - ruta);
+	float kant = min(ut.x, ut.y) + 0.45 + e * 0.9;
+	float mal = inside(kant, 0.02, px);
+	col *= 1.0 - 0.14 * rim(kant, 0.18);
+	COLOR = vec4(col, mal);
+}

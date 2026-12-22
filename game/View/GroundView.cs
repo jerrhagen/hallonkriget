@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Marken: en enda yta som mark.gdshader målar, och ovanpå den allt som ligger platt (tuvor, blommor,
+/// stenar, skuggor). Det platta byggs i bitar om 4×4 rutor, en triangellista per bit och ark, så att
+/// en hel karta är några hundra ritanrop och bara de bitar som har ändrats räknas om.
+/// </summary>
+public partial class GroundView : Node2D
+{
+    private const int Chunk = 4;
+    private const int Margin = 2 * WorldView.Tile;
+
+    private GameMap _map = null!;
+    private TerrainProps _props = null!;
+    private int _cw, _ch;
+    private Node2D[] _chunks = Array.Empty<Node2D>();
+    private readonly List<GroundItem> _items = new();
+
+    public void Attach(GameMap map, MarkField field, TerrainProps props)
+    {
+        _map = map;
+        _props = props;
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/mark.gdshader") };
+        material.SetShaderParameter("falt_a", field.Texture(0));
+        material.SetShaderParameter("falt_b", field.Texture(1));
+        material.SetShaderParameter("falt_c", field.Texture(2));
+        material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
+        material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
+        foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "jord" })
+            material.SetShaderParameter(name, GD.Load<Texture2D>($"res://art/terrain/mark_{name}@2x.png"));
+        AddChild(new PaintedGround(new Rect2(-Margin, -Margin, map.Width * WorldView.Tile + 2 * Margin, map.Height * WorldView.Tile + 2 * Margin))
+        {
+            Name = "Malning",
+            Material = material,
+        });
+
+        _cw = (map.Width + Chunk - 1) / Chunk;
+        _ch = (map.Height + Chunk - 1) / Chunk;
+        _chunks = new Node2D[_cw * _ch];
+        for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
+    }
+
+    /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne.</summary>
+    public void Rebuild(IEnumerable<TilePoint> changed)
+    {
+        var dirty = new bool[_chunks.Length];
+        foreach (var p in changed)
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            int cx = Math.Clamp(p.X + dx, 0, _map.Width - 1) / Chunk, cy = Math.Clamp(p.Y + dy, 0, _map.Height - 1) / Chunk;
+            dirty[cy * _cw + cx] = true;
+        }
+        for (int i = 0; i < dirty.Length; i++)
+            if (dirty[i]) BuildChunk(i);
+    }
+
+    private void BuildChunk(int index)
+    {
+        var node = _chunks[index];
+        foreach (var child in node.GetChildren()) child.QueueFree();
+        _items.Clear();
+        int x0 = index % _cw * Chunk, y0 = index / _cw * Chunk;
+        for (int y = y0; y < Math.Min(y0 + Chunk, _map.Height); y++)
+        for (int x = x0; x < Math.Min(x0 + Chunk, _map.Width); x++)
+            _props.AddGround(new TilePoint(x, y), _items);
+        if (_items.Count == 0) return;
+        // Nerifrån och upp på skärmen täcker rätt: det som står närmast ritas sist. Lika läge avgörs av x,
+        // så att ordningen är densamma varje gång.
+        _items.Sort((a, b) => a.Layer != b.Layer ? a.Layer.CompareTo(b.Layer)
+            : a.Position.Y != b.Position.Y ? a.Position.Y.CompareTo(b.Position.Y) : a.Position.X.CompareTo(b.Position.X));
+
+        int start = 0;
+        while (start < _items.Count)
+        {
+            var texture = _items[start].Sprite.Texture;
+            int end = start;
+            while (end < _items.Count && _items[end].Sprite.Texture == texture) end++;
+            node.AddChild(new MeshInstance2D { Mesh = Quads(_items, start, end), Texture = texture });
+            start = end;
+        }
+    }
+
+    private static ArrayMesh Quads(List<GroundItem> items, int start, int end)
+    {
+        int n = end - start;
+        var vertices = new Vector2[n * 4];
+        var uvs = new Vector2[n * 4];
+        var indices = new int[n * 6];
+        for (int i = 0; i < n; i++)
+        {
+            var item = items[start + i];
+            var s = item.Sprite;
+            var at = item.Position - s.Foot * item.Scale;
+            var size = s.Size * item.Scale;
+            var full = s.Texture.GetSize();
+            var uv = new Rect2(s.Region.Position / full, s.Region.Size / full);
+            int v = i * 4, t = i * 6;
+            vertices[v] = at;
+            vertices[v + 1] = at + new Vector2(size.X, 0);
+            vertices[v + 2] = at + size;
+            vertices[v + 3] = at + new Vector2(0, size.Y);
+            uvs[v] = uv.Position;
+            uvs[v + 1] = uv.Position + new Vector2(uv.Size.X, 0);
+            uvs[v + 2] = uv.End;
+            uvs[v + 3] = uv.Position + new Vector2(0, uv.Size.Y);
+            (indices[t], indices[t + 1], indices[t + 2], indices[t + 3], indices[t + 4], indices[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
+        }
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>Ytan som shadern målar på, lite större än kartan så att färgen kan sluta ojämnt.</summary>
+    private sealed partial class PaintedGround : Node2D
+    {
+        private readonly Rect2 _area;
+
+        public PaintedGround(Rect2 area) => _area = area;
+
+        public override void _Draw() => DrawRect(_area, Colors.White);
+    }
+}

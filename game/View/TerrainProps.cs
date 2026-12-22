@@ -1,0 +1,433 @@
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Map;
+using static Hallonkriget.Game.View.WorldView;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>En bild som ligger platt på marken. Layer 0 är skuggor och pölar, 1 resten.</summary>
+public readonly record struct GroundItem(TerrainSprite Sprite, Vector2 Position, float Scale, int Layer);
+
+/// <summary>Granens steg. Bilderna heter gran_planta, gran_ung, gran_full och gran_stubbe.</summary>
+public enum TreeStage { None, Seedling, Young, Grown, Stump }
+
+/// <summary>Åkerrutans steg. Bilderna heter aker_plojd, aker_sadd, aker_vaxande, aker_sad, aker_potatis och aker_stubb.</summary>
+public enum FieldStage { Plowed, Sown, Growing, RipeGrain, GrowingPotato, RipePotato, Stubble }
+
+/// <summary>
+/// Bestämmer vad som står och ligger på varje ruta. Allt följer av kartan och rutans koordinat, så
+/// samma karta ser likadan ut varje gång. Det platta (GroundItem) ritas av GroundView, det som står
+/// (Sprite2D) sorteras mot folk och hus av WorldView.
+/// </summary>
+public sealed class TerrainProps
+{
+    public const int TreesPerTile = 4;
+
+    private readonly GameMap _map;
+    private readonly MarkField _field;
+
+    public TerrainProps(GameMap map, MarkField field)
+    {
+        _map = map;
+        _field = field;
+    }
+
+    // ---- Steg som O2 kopplar till simuleringen ----
+
+    /// <summary>
+    /// Vilket steg ett av rutans fyra träd är i. Tills simuleringen låter träden växa räknas det ur
+    /// TakenAt: de fällda är stubbar, resten fullvuxna.
+    /// </summary>
+    private TreeStage TreeAt(TilePoint p, int slot) => slot < _map.TakenAt(p) ? TreeStage.Stump : TreeStage.Grown;
+
+    /// <summary>
+    /// Vilket steg en åkerruta är i. Tills simuleringen har steg får varje rad i åkern ett eget, så att
+    /// alla bilder syns.
+    /// </summary>
+    private FieldStage FieldAt(TilePoint p)
+    {
+        int x = p.X;
+        while (x > 0 && _map.TerrainAt(new TilePoint(x - 1, p.Y)) == Terrain.Field) x--;
+        return (FieldStage)(int)(new TileRandom(x, p.Y, 77).Next() * 7);
+    }
+
+    // ---- Det som ligger på marken ----
+
+    public void AddGround(TilePoint p, List<GroundItem> items)
+    {
+        var r = new TileRandom(p.X, p.Y, 1);
+        bool path = _map.PathAt(p) == PathState.Trodden;
+        bool free = _map.OccupantAt(p) == 0;
+        if (_map.PathAt(p) == PathState.Planned) Pegs(p, items);
+        if (path) PathEdge(p, ref r, items);
+        Border(p, items);
+        Shore(p, items);
+        // Blommorna kommer i drivor: samma lugna brus som markens skiftningar säger var.
+        float lush = _field.Noise(new Vector2(p.X + 0.5f, p.Y + 0.5f) / 13).X;
+
+        switch (_map.TerrainAt(p))
+        {
+            case Terrain.Clearing:
+                if (!free) break;
+                Scatter(p, ref r, items, "tuva", path ? 2 : 2 + (int)(r.Next() * 4), 0.8f, 1.2f);
+                if (path) break;
+                if (lush > 0.56f && r.Chance(0.75f)) Scatter(p, ref r, items, Flower(ref r), 1 + (int)(r.Next() * 2.3f), 0.8f, 1.05f);
+                else if (r.Chance(0.10f)) Scatter(p, ref r, items, Flower(ref r), 1, 0.8f, 1.0f);
+                if (r.Chance(lush < 0.42f ? 0.30f : 0.07f)) Scatter(p, ref r, items, "hogt_gras", 1 + (int)(r.Next() * 2), 0.6f, 0.9f);
+                if (r.Chance(0.09f)) Put(p, ref r, items, TerrainArt.Pick("sten", r.Next() * r.Next()), 0.8f, 1.05f);
+                if (r.Chance(0.018f)) Scatter(p, ref r, items, "svamp", 1, 0.85f, 1.05f);
+                if (r.Chance(0.03f)) Scatter(p, ref r, items, "gren", 1, 0.7f, 1.0f);
+                if (r.Chance(0.007f)) Put(p, ref r, items, TerrainArt.Get(Forgotten[(int)(r.Next() * Forgotten.Length)]), 0.95f, 1.05f);
+                break;
+            case Terrain.Meadow:
+                Scatter(p, ref r, items, "tuva", 3, 1.0f, 1.4f);
+                Scatter(p, ref r, items, "hogt_gras", 3, 0.75f, 1.05f);
+                Scatter(p, ref r, items, r.Chance(0.6f) ? "prastkrage" : "klover", 1 + (int)(r.Next() * 2), 0.95f, 1.2f);
+                Scatter(p, ref r, items, r.Chance(0.5f) ? "blaklocka" : r.Chance(0.75f) ? "smorblomma" : "vallmo", 1 + (int)(r.Next() * 2), 0.95f, 1.2f);
+                break;
+            case Terrain.Forest:
+                for (int i = 0; i < TreesPerTile; i++)
+                {
+                    var (foot, scale) = TreeSpot(p, i);
+                    var stage = TreeAt(p, i);
+                    if (stage is TreeStage.None or TreeStage.Stump) continue;
+                    items.Add(new GroundItem(TerrainArt.Get(stage == TreeStage.Grown ? "skugga_0" : "skugga_1"), foot + new Vector2(16, 2) * scale, scale * 0.95f, 0));
+                }
+                Scatter(p, ref r, items, "ris", 1 + (int)(r.Next() * 2), 0.8f, 1.15f);
+                Scatter(p, ref r, items, "braken", r.Chance(0.55f) ? 1 : 0, 0.7f, 1.0f);
+                Scatter(p, ref r, items, "tuva", 1, 0.8f, 1.1f);
+                if (r.Chance(0.35f)) Scatter(p, ref r, items, "sten", 1, 0.8f, 1.1f);
+                if (r.Chance(0.30f)) Scatter(p, ref r, items, "gren", 1, 0.8f, 1.1f);
+                if (r.Chance(0.40f)) Scatter(p, ref r, items, "kotte", 1, 0.8f, 1.0f);
+                if (r.Chance(0.16f)) Scatter(p, ref r, items, "svamp", 1, 0.9f, 1.15f);
+                break;
+            case Terrain.Stony:
+                // Stenröjaren tar sex stenar ur rutan, och det är de som ligger här (blocket är den sista).
+                for (int i = _map.TakenAt(p); i < 5; i++) Put(p, ref r, items, TerrainArt.Pick("sten", 0.25f + 0.75f * r.Next()), 0.85f, 1.35f);
+                Scatter(p, ref r, items, "sten", 2, 0.6f, 0.9f, upTo: 0.3f);
+                Scatter(p, ref r, items, "tuva", 3, 0.8f, 1.2f);
+                if (r.Chance(0.3f)) Scatter(p, ref r, items, "ris", 1, 0.7f, 0.9f);
+                if (r.Chance(0.25f)) Scatter(p, ref r, items, "hogt_gras", 1, 0.6f, 0.9f);
+                break;
+            case Terrain.Bog:
+                if (r.Chance(0.55f)) Scatter(p, ref r, items, "pol", 1, 0.8f, 1.35f, layer: 0);
+                Scatter(p, ref r, items, "starr", 4 + (int)(r.Next() * 3), 0.7f, 1.35f);
+                Scatter(p, ref r, items, "tuva", 2, 0.9f, 1.3f);
+                if (r.Chance(0.55f)) Scatter(p, ref r, items, "angsull", 1, 0.85f, 1.2f);
+                if (r.Chance(0.12f)) Scatter(p, ref r, items, "sten", 1, 0.9f, 1.1f);
+                if (r.Chance(0.12f)) Scatter(p, ref r, items, "ris", 1, 0.8f, 1.0f);
+                break;
+            case Terrain.Water:
+                for (int i = 0; i < 2; i++)
+                {
+                    var q = Spot(p, ref r);
+                    float w = _field.Sample(q, Ground.Water);
+                    if (w is > 0.62f and < 0.88f && r.Chance(0.45f)) items.Add(new GroundItem(TerrainArt.Pick("nackros", r.Next()), q * Tile, r.Range(0.8f, 1.2f), 1));
+                }
+                break;
+            case Terrain.ScrapHeap:
+                Scatter(p, ref r, items, "tuva", 3, 0.9f, 1.3f);
+                if (r.Chance(0.7f)) Scatter(p, ref r, items, "hogt_gras", 1, 0.6f, 0.9f);
+                if (r.Chance(0.5f)) Put(p, ref r, items, TerrainArt.Get(Junk[(int)(r.Next() * Junk.Length)]), 0.9f, 1.05f);
+                break;
+            case Terrain.RaspberryThicket:
+                foreach (var (foot, scale, _) in Bushes(p)) items.Add(new GroundItem(TerrainArt.Get("skugga_1"), foot + new Vector2(8, 0), scale * 1.35f, 0));
+                Scatter(p, ref r, items, "hogt_gras", 2, 0.7f, 1.0f);
+                Scatter(p, ref r, items, "tuva", 3, 1.0f, 1.3f);
+                break;
+            case Terrain.PlumTree:
+                items.Add(new GroundItem(TerrainArt.Get("skugga_2"), PlumFoot(p) + new Vector2(22, 0), 0.95f, 0));
+                Scatter(p, ref r, items, "tuva", 4, 0.9f, 1.3f);
+                Scatter(p, ref r, items, "hogt_gras", 1, 0.7f, 0.95f);
+                if (r.Chance(0.6f)) Scatter(p, ref r, items, Flower(ref r), 1, 0.9f, 1.1f);
+                break;
+            case Terrain.Road:
+                RoadEdge(p, ref r, items);
+                break;
+            case Terrain.Field:
+                string? flat = FieldAt(p) switch
+                {
+                    FieldStage.Plowed => "aker_plojd",
+                    FieldStage.Sown => "aker_sadd",
+                    FieldStage.Stubble => "aker_stubb",
+                    _ => null,
+                };
+                if (flat is not null) items.Add(new GroundItem(TerrainArt.Pick(flat, r.Next()), new Vector2(p.X + 0.5f, p.Y + 1) * Tile, 1, 1));
+                break;
+        }
+    }
+
+    // ---- Det som står upp ----
+
+    public void AddStanding(TilePoint p, List<Sprite2D> sprites)
+    {
+        var r = new TileRandom(p.X, p.Y, 2);
+        bool empty = _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None;
+        switch (_map.TerrainAt(p))
+        {
+            case Terrain.Clearing:
+                if (empty && BigRelic(p) is { } relic && !Near(p, 2)) sprites.Add(TerrainArt.Stand(TerrainArt.Get(relic), TileCenter(p)));
+                break;
+            case Terrain.Forest:
+                for (int i = 0; i < TreesPerTile; i++)
+                {
+                    var (foot, scale) = TreeSpot(p, i);
+                    var stage = TreeAt(p, i);
+                    string? name = stage switch
+                    {
+                        TreeStage.Seedling => "gran_planta",
+                        TreeStage.Young => "gran_ung",
+                        TreeStage.Grown => "gran_full",
+                        TreeStage.Stump => "gran_stubbe",
+                        _ => null,
+                    };
+                    if (name is null) continue;
+                    var tone = new TileRandom(p.X, p.Y, 40 + i);
+                    var tree = TerrainArt.Stand(TerrainArt.Pick(name, tone.Next()), foot, scale);
+                    // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
+                    if (stage != TreeStage.Stump)
+                    {
+                        float t = Mathf.Clamp(tone.Next() * 0.55f + _field.Noise(foot / Tile / 9).Y * 1.3f - 0.4f, 0, 1);
+                        tree.Modulate = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
+                    }
+                    sprites.Add(tree);
+                }
+                break;
+            case Terrain.Stony:
+                if (_map.TakenAt(p) < 6) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("block", r.Next()), At(p, r.Range(0.3f, 0.7f), r.Range(0.4f, 0.8f)), r.Range(0.6f, 0.95f)));
+                break;
+            case Terrain.Bog:
+                if (r.Chance(0.20f)) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("torrtall", r.Next()), At(p, r.Range(0.15f, 0.85f), r.Range(0.2f, 0.9f)), r.Range(0.75f, 1.1f)));
+                break;
+            case Terrain.Meadow:
+                for (int i = 0; i < 3; i++)
+                {
+                    var q = Spot(p, ref r);
+                    string name = r.Chance(0.40f) ? "hogt_gras" : r.Chance(0.75f) ? "hundkex" : "lupin";
+                    if (_field.Sample(q, Ground.Meadow) > 0.4f) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(name, r.Next()), q * Tile, r.Range(0.95f, 1.3f)));
+                }
+                break;
+            case Terrain.ScrapHeap:
+                // Högen sjunker ihop när skrotsamlaren har tagit sitt: rutan rymmer tolv skrot.
+                float left = 1 - _map.TakenAt(p) / 12f;
+                sprites.Add(TerrainArt.Stand(TerrainArt.Pick("skrothog", r.Next()), At(p, r.Range(0.22f, 0.78f), r.Range(0.30f, 0.98f)), (0.66f + 0.40f * left) * r.Range(0.9f, 1.12f)));
+                break;
+            case Terrain.RaspberryThicket:
+                foreach (var (foot, scale, pick) in Bushes(p)) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("hallon", pick), foot, scale));
+                break;
+            case Terrain.PlumTree:
+                sprites.Add(TerrainArt.Stand(TerrainArt.Pick("plommon", r.Next()), PlumFoot(p), r.Range(0.88f, 1.04f)));
+                break;
+            case Terrain.Field:
+                string? row = FieldAt(p) switch
+                {
+                    FieldStage.Growing => "aker_vaxande",
+                    FieldStage.RipeGrain => "aker_sad",
+                    FieldStage.GrowingPotato => "aker_potatis_liten",
+                    FieldStage.RipePotato => "aker_potatis",
+                    _ => null,
+                };
+                if (row is null) break;
+                for (int i = 0; i < 3; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / 3)));
+                break;
+        }
+        Reeds(p, sprites);
+    }
+
+    // ---- Platser ----
+
+    private static Vector2 At(TilePoint p, float x, float y) => new Vector2(p.X + x, p.Y + y) * Tile;
+
+    /// <summary>En punkt på rutan eller strax utanför (i rutor), så att inget slutar vid rutans kant.</summary>
+    private static Vector2 Spot(TilePoint p, ref TileRandom r) => new(p.X + r.Range(-0.12f, 1.12f), p.Y + r.Range(-0.12f, 1.12f));
+
+    private static (Vector2 Foot, float Scale) TreeSpot(TilePoint p, int slot)
+    {
+        // En fjärdedel av rutan var, rejält skakade så att raderna försvinner.
+        var r = new TileRandom(p.X, p.Y, 20 + slot);
+        float x = 0.25f + 0.5f * (slot % 2) + r.Range(-0.22f, 0.22f), y = 0.27f + 0.5f * (slot / 2) + r.Range(-0.20f, 0.20f);
+        return (At(p, x, y), 0.62f + 0.40f * r.Next());
+    }
+
+    private static IEnumerable<(Vector2 Foot, float Scale, float Pick)> Bushes(TilePoint p)
+    {
+        var r = new TileRandom(p.X, p.Y, 30);
+        int n = r.Chance(0.45f) ? 3 : 2;
+        for (int i = 0; i < n; i++)
+            yield return (At(p, (i + 0.5f) / n + r.Range(-0.24f, 0.24f), r.Range(0.02f, 1.05f)), r.Range(0.8f, 1.2f), r.Next());
+    }
+
+    private static Vector2 PlumFoot(TilePoint p)
+    {
+        var r = new TileRandom(p.X, p.Y, 31);
+        return At(p, r.Range(0.3f, 0.7f), r.Range(0.45f, 0.95f));
+    }
+
+    /// <summary>
+    /// En trasig kärra eller en cykel utan framhjul, högst en per fjorton gånger fjorton rutor och
+    /// varannan av varje, så att man aldrig ser två likadana bredvid varandra.
+    /// </summary>
+    private static string? BigRelic(TilePoint p)
+    {
+        const int area = 14;
+        int ax = p.X / area, ay = p.Y / area;
+        var r = new TileRandom(ax, ay, 50);
+        bool here = p.X % area == (int)(r.Next() * area) && p.Y % area == (int)(r.Next() * area);
+        return here ? (ax + ay) % 2 == 0 ? "karra" : "cykel" : null;
+    }
+
+    private static readonly string[] Forgotten = { "hink", "hink_valt", "vagnshjul", "raefsa", "vedklabb", "stovel", "mjolkkanna" };
+    private static readonly string[] Junk = { "hink_valt", "vagnshjul", "stovel", "hink" };
+
+    private static string Flower(ref TileRandom r) => r.Next() switch
+    {
+        < 0.34f => "smorblomma",
+        < 0.60f => "prastkrage",
+        < 0.80f => "klover",
+        _ => "blaklocka",
+    };
+
+    /// <summary>Finns stig, hus eller tomtgräns inom så många rutor? Där har någon städat undan bråten.</summary>
+    private bool Near(TilePoint p, int d)
+    {
+        for (int y = -d; y <= d; y++)
+        for (int x = -d; x <= d; x++)
+        {
+            var q = new TilePoint(p.X + x, p.Y + y);
+            if (!_map.Inside(q)) continue;
+            if (_map.OccupantAt(q) != 0 || _map.PathAt(q) != PathState.None || _map.OwnerAt(q) != _map.OwnerAt(p)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Är platsen gräs på riktigt, eller har stigen, vattnet, vägen, åkern eller gårdsplanen tagit den?</summary>
+    private bool Open(Vector2 q) =>
+        _field.Sample(q, Ground.Water) < 0.30f && _field.Sample(q, Ground.Path) < 0.50f && _field.Sample(q, Ground.Road) < 0.30f
+        && _field.Sample(q, Ground.Field) < 0.16f && _field.Sample(q, Ground.Yard) < 0.38f
+        && q.X > 0 && q.Y > 0 && q.X < _map.Width && q.Y < _map.Height;
+
+    private void Scatter(TilePoint p, ref TileRandom r, List<GroundItem> items, string name, int count, float min, float max, int layer = 1, float upTo = 1)
+    {
+        for (int i = 0; i < count; i++) Put(p, ref r, items, TerrainArt.Pick(name, r.Next() * upTo), min, max, layer);
+    }
+
+    private void Put(TilePoint p, ref TileRandom r, List<GroundItem> items, TerrainSprite sprite, float min, float max, int layer = 1)
+    {
+        var q = Spot(p, ref r);
+        float scale = r.Range(min, max);
+        if (Open(q)) items.Add(new GroundItem(sprite, q * Tile, scale, layer));
+    }
+
+    // ---- Kanter ----
+
+    /// <summary>Gräs som växer in över stigens kant och småsten i den.</summary>
+    private void PathEdge(TilePoint p, ref TileRandom r, List<GroundItem> items)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            var q = Spot(p, ref r);
+            float v = _field.Sample(q, Ground.Path), pick = r.Next(), scale = r.Range(0.75f, 1.05f);
+            if (v is > 0.53f and < 0.62f) items.Add(new GroundItem(TerrainArt.Pick("tuva", pick), q * Tile, scale, 1));
+            else if (v > 0.62f && i < 3) items.Add(new GroundItem(TerrainArt.Pick("sten", pick * 0.25f), q * Tile, scale * 0.7f, 1));
+        }
+    }
+
+    private void RoadEdge(TilePoint p, ref TileRandom r, List<GroundItem> items)
+    {
+        for (int i = 0; i < 14; i++)
+        {
+            var q = Spot(p, ref r);
+            float v = _field.Sample(q, Ground.Road), pick = r.Next(), scale = r.Range(0.7f, 1.0f);
+            if (v is > 0.35f and < 0.43f) items.Add(new GroundItem(TerrainArt.Pick(r.Chance(0.3f) ? "hogt_gras" : "tuva", pick), q * Tile, scale, 1));
+            else if (v > 0.65f && i < 9) items.Add(new GroundItem(TerrainArt.Pick("tuva", pick), q * Tile, scale * 0.8f, 1));
+            else if (v > 0.44f && i < 3) items.Add(new GroundItem(TerrainArt.Pick("sten", pick * 0.2f), q * Tile, scale * 0.6f, 1));
+        }
+    }
+
+    /// <summary>Stenar och starr i strandkanten.</summary>
+    private void Shore(TilePoint p, List<GroundItem> items)
+    {
+        if (!NearWater(p)) return;
+        var r = new TileRandom(p.X, p.Y, 3);
+        for (int i = 0; i < 14; i++)
+        {
+            var q = Spot(p, ref r);
+            float v = _field.Sample(q, Ground.Water), pick = r.Next(), scale = r.Range(0.75f, 1.2f);
+            bool stone = _field.Noise(q / 7).Y > 0.56f;
+            if (v is > 0.36f and < 0.47f) items.Add(new GroundItem(TerrainArt.Pick(stone ? "sten" : r.Chance(0.5f) ? "starr" : "tuva", pick), q * Tile, scale, 1));
+        }
+    }
+
+    /// <summary>Vassen står i ruggar i vattenbrynet, med öppen strand emellan.</summary>
+    private void Reeds(TilePoint p, List<Sprite2D> sprites)
+    {
+        if (!NearWater(p)) return;
+        var r = new TileRandom(p.X, p.Y, 4);
+        for (int i = 0; i < 10; i++)
+        {
+            var q = new Vector2(p.X + r.Next(), p.Y + r.Next());
+            float v = _field.Sample(q, Ground.Water), pick = r.Next(), scale = r.Range(0.75f, 1.2f);
+            if (v is > 0.44f and < 0.60f && _field.Noise(q / 11).X > 0.50f) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("vass", pick), q * Tile, scale));
+        }
+    }
+
+    private bool NearWater(TilePoint p)
+    {
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            var q = new TilePoint(p.X + x, p.Y + y);
+            if (_map.Inside(q) && _map.TerrainAt(q) == Terrain.Water) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Pinnar med vita band där spelaren har planerat en stig.</summary>
+    private static void Pegs(TilePoint p, List<GroundItem> items)
+    {
+        var r = new TileRandom(p.X, p.Y, 5);
+        items.Add(new GroundItem(TerrainArt.Pick("pinne", r.Next()), At(p, 0.30f + r.Range(-0.05f, 0.05f), 0.45f), 1, 1));
+        items.Add(new GroundItem(TerrainArt.Pick("pinne", r.Next()), At(p, 0.72f + r.Range(-0.05f, 0.05f), 0.78f), 1, 1));
+    }
+
+    /// <summary>
+    /// Tomtgränsen: en gammal, låg och mossig stengärdsgård mellan rutor med olika ägare. Den ligger
+    /// platt, eftersom man kan kliva över den. Luckor där det står hallon, går en stig eller en väg,
+    /// och här och var där den rasat.
+    /// </summary>
+    private void Border(TilePoint p, List<GroundItem> items)
+    {
+        byte mine = _map.OwnerAt(p);
+        var east = new TilePoint(p.X + 1, p.Y);
+        var south = new TilePoint(p.X, p.Y + 1);
+        if (_map.Inside(east) && _map.OwnerAt(east) != mine) Wall(p, east, true, items);
+        if (_map.Inside(south) && _map.OwnerAt(south) != mine) Wall(p, south, false, items);
+    }
+
+    private void Wall(TilePoint a, TilePoint b, bool vertical, List<GroundItem> items)
+    {
+        if (!Holds(a) || !Holds(b)) return;
+        var r = new TileRandom(a.X, a.Y, vertical ? 6 : 7);
+        const int n = 9;
+        for (int i = 0; i < n; i++)
+        for (int side = 0; side < 2; side++)
+        {
+            float t = (i + 0.5f + r.Range(-0.3f, 0.3f)) / n, off = (side - 0.5f) * 0.13f + r.Range(-0.03f, 0.03f);
+            var q = vertical ? new Vector2(b.X + off, a.Y + t) : new Vector2(a.X + t, b.Y + off);
+            // Muren slingrar sig lite, och är sämst där bruset är lågt.
+            var n2 = _field.Noise(q / 9);
+            float wave = (n2.X - 0.5f) * 0.3f, state = n2.Y;
+            q += vertical ? new Vector2(wave, 0) : new Vector2(0, wave);
+            float pick = r.Next(), scale = 0.75f + 0.6f * r.Next() * r.Next() + 0.1f;
+            bool stone = r.Next() < (state < 0.36f ? 0.15f : state < 0.44f ? 0.6f : 0.97f);
+            if (stone) items.Add(new GroundItem(TerrainArt.Pick("sten", 0.26f + pick * 0.74f), q * Tile, scale, 1));
+            if (i % 3 == side) items.Add(new GroundItem(TerrainArt.Pick(r.Chance(0.35f) ? "hogt_gras" : "tuva", pick), q * Tile + new Vector2(side == 0 ? -14 : 16, 10), scale, 1));
+        }
+        if (r.Chance(0.25f)) items.Add(new GroundItem(TerrainArt.Pick("braken", r.Next()), (vertical ? new Vector2(b.X + 0.2f, a.Y + r.Next()) : new Vector2(a.X + r.Next(), b.Y + 0.15f)) * Tile, 0.8f, 1));
+    }
+
+    private bool Holds(TilePoint p) =>
+        _map.TerrainAt(p) is Terrain.Clearing or Terrain.Meadow or Terrain.Stony or Terrain.Forest
+        && _map.PathAt(p) != PathState.Trodden && _map.OccupantAt(p) == 0;
+}
