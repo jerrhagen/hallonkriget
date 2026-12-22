@@ -2,6 +2,14 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: G3a, husen i gruppen hem, trä och sten
+
+- Varje hus har en stor sak som skiljer det från de andra: boden står på stenar och har loft med hissbom, Lillstugan har vällingklocka på nocken, lanthandeln markis och skyltfönster, sågboden en sågklinga, skogshuggarkojan är nästan bara tak, stenröjarboden har en stenbock med ett block i kedja, brunnen en vipp, vedtraven är ett runt torn.
+- Kafferepet är inget hus: ett dukat långbord under ett träd, äppelträd på Torpet och lind på Storgården. Trädet finns redan i stommen.
+- Bensinpumpen står bara vid Storgårdens lanthandel, eftersom bara de köper bensin. Torpets har en cykel.
+- Vedkastaren och hunden ritas av spelet. Mått från bildens underkant, i pixlar vid 128 px per ruta: vedkastaren står i (64, 110) på vedtraven, hundens plats är runt (80, 32) vid hundkojan.
+- Småsaker som bara de här husen använder ligger i `art/husdelar_g3a.py`. Kitet är oförändrat.
+
 ## 2026-12-22: Omtaget
 
 Aron gick igenom läget den 22 december och gav mandat att frångå tidigare beslut där det behövs. Målet är tre saker: spelmekaniken ska vara så lik Knights and Merchants att den som har spelat det känner igen sig direkt (utan att vara en kopia), gränssnittet ska vara bra och enkelt, och gården ska kännas som en svensk bilderboksgård där man bygger ut med uthus och småhus. Där det här avsnittet säger emot designdokumentet, Produktionskedjor eller äldre beslut gäller det här.
