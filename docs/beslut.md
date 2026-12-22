@@ -2,6 +2,34 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-22: Kommandon och händelser (O4)
+
+**Riva.** Som i Knights and Merchants: inget material tillbaka. Byggplatser, gärdsgårdar, staket och stigrutor försvinner genast. Ett färdigt hus tar en halv minut och ritas som ett bygge baklänges. Arbetaren går genast till ett annat hus av sitt slag eller väntar, och bärarna går före allt annat och hämtar det som ligger kvar. Det de inte hinner med är borta. Den som redan bär något till huset bär det till ett förråd. Stugan och mangårdsbyggnaden går inte att riva, och inte heller ett hus som fienden har tagit. En stigruta som någon planerar blir hens egen mark, annars kunde en granne riva den.
+
+**Prioritet** i tre steg, både för varor och för byggmaterial. Turordningen (`Building.Turn`):
+
+1. det spelaren själv har satt högt
+2. byggplatser, i den ordning de ställdes ut
+3. färdiga hus som är höga från början (`high_priority`: kafferepet, logen, Lillstugan, lanthandeln, uppfinnarverkstan, maskinhallen)
+4. andra hus
+5. det spelaren har satt lågt
+
+Ett hus som är högt från början går alltså inte före byggplatserna förrän spelaren säger det, och en byggplats är alltid vanlig från början. Provat och förkastat: logens och kafferepets byggplatser först (brädorna gick till kafferepet, sågboden blev aldrig klar och brödgården stannade), och färdiga höga hus före byggplatserna (Torpet vann 57 procent i stället för 52).
+
+**Spärrar i förråd**, per vara: "ta inte emot" (`BlockGood`, som förut inte gjorde något där) och "lämna inte ut" (`HoldGood`). Kaffedrängen följer dem också. En vara som redan är på väg och inte får plats någon annanstans läggs i förrådet ändå, så att bäraren inte blir stående. Låset i förrådsfliken är kvar som det var: det spärrar varan i alla hus som använder den.
+
+**Mata en grupp:** finns det en kaffedräng med mat, på brickan eller i ett förråd, går han till dem med en portion var. Annars går de själva till närmaste kafferep och kommer tillbaka till sin plats. Djuren går alltid själva. Gubben matas inte.
+
+**Kön i Lillstugan:** ett klick tar bort just den platsen. Den som redan lärs upp står kvar. Logen har ingen kö, för en beställning utförs genast, så där finns inget att ta bort.
+
+**Överskottet** hämtas från husen i tur och ordning i alla matcher, inte bara i kampanjen. Bara de egna husen räknas i turordningen.
+
+**Händelserna** (`GameState.Events`, `sim/Events/README.md`) säger vad som hände i det senaste ticket. De är inte en del av tillståndet och inte med i `Hash()`, men lika på alla datorer. Vem som står vid dörren till ett hus som håller på att tas är däremot tillstånd (`Building.CaptureBy`), för den som laddar ett sparat spel ska också se det.
+
+**Den som äter** sitter kvar vid kafferepet i drygt två sekunder i vyn och kommer sedan ikapp. I simuleringen tar måltiden ingen tid, som förut.
+
+**Mätt efter ändringarna** (`dator 200 normal --minuter=120`): Torpet 54, Storgården 45,5, oavgjort 0,5 procent, 62 minuter i snitt, 92,5 procent inom 45–75 minuter. Brödgården svarar ja, och alla tio uppdragen vinns med tre frön. I Prästen kommer sätter spelplanen lanthandeln lågt när kaffet är köpt; annars tar den veden som köket behöver. `Replay.RulesVersion` är 11, så äldre sparfiler går inte att ladda.
+
 ## 2026-12-22: Balansen och datorspelaren (O3)
 
 **Läget, mätt på `grannarna`** (`dotnet run --project sim.cli -c Release -- dator …`, högst 120 minuter):
