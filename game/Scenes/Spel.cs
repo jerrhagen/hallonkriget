@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Godot;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Game.Ui;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim.Data;
+
+namespace Hallonkriget.Game;
+
+/// <summary>
+/// Där spelet börjar: visar huvudmenyn, eller gården när en match är vald, och byter mellan dem.
+///
+/// Med argument på kommandoraden (efter "--") hoppar spelet över menyn och startar i en gård; de står i
+/// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|installningar öppnar en av dess sidor.
+/// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
+/// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
+/// </summary>
+public partial class Spel : Node
+{
+    private GameData _data = null!;
+    private Node? _shown;
+    private Task<LocalMatch>? _loading;
+    private LoadingSign? _sign;
+
+    public override void _Ready()
+    {
+        var args = Arguments.Parse();
+        bool staged = Regi.IsWanted(args);
+        // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar.
+        Settings.Load(staged ? null : GetWindow());
+        if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
+        _data = GameFiles.LoadData();
+
+        if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
+        else ShowFarm(new Gard { Name = "Gard", Args = args });
+        if (staged) AddChild(new Regi(args) { Name = "Regi" });
+    }
+
+    private void Show(Node node)
+    {
+        _shown?.QueueFree();
+        _shown = node;
+        AddChild(node);
+    }
+
+    private void ShowMenu(string page = "")
+    {
+        var menu = new MainMenu(_data, page) { Name = "Huvudmeny" };
+        menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
+        menu.LoadRequested += Load;
+        // Lobbyn har lagt matchen i NetGame, där gården hämtar den.
+        menu.NetMatchStarted += () => ShowFarm(new Gard { Name = "Gard" });
+        Show(menu);
+    }
+
+    private void ShowFarm(Gard farm)
+    {
+        farm.MenuRequested += () => ShowMenu();
+        farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
+        farm.LoadRequested += Load;
+        Show(farm);
+    }
+
+    /// <summary>
+    /// Att ladda är att spela upp matchen från början, vilket tar några sekunder för en lång match. Det görs
+    /// vid sidan av, så att fönstret inte fryser. Det man kom ifrån ligger kvar tills matchen är klar.
+    /// </summary>
+    private void Load(string path)
+    {
+        if (_loading is not null) return;
+        _loading = Task.Run(() => LocalMatch.Load(path, _data));
+        AddChild(_sign = new LoadingSign());
+        if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Disabled;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_loading is not { IsCompleted: true } done) return;
+        _loading = null;
+        _sign?.QueueFree();
+        _sign = null;
+        if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Inherit;
+        if (done.IsCompletedSuccessfully)
+        {
+            // Man får se var man är innan det fortsätter.
+            done.Result.Speed = 0;
+            ShowFarm(new Gard { Name = "Gard", Loaded = done.Result });
+            return;
+        }
+        GD.PrintErr($"Kunde inte ladda: {done.Exception?.InnerException?.Message}");
+        (_shown as MainMenu)?.LoadFailed();
+        (_shown as Gard)?.LoadFailed();
+    }
+}
+
+/// <summary>Argumenten efter "--" på kommandoraden: --namn=värde, eller bara --namn.</summary>
+public static class Arguments
+{
+    public static Dictionary<string, string> Parse()
+    {
+        var result = new Dictionary<string, string>();
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            var a = arg.TrimStart('-');
+            int eq = a.IndexOf('=');
+            if (eq < 0) result[a] = "";
+            else result[a[..eq]] = a[(eq + 1)..];
+        }
+        return result;
+    }
+}

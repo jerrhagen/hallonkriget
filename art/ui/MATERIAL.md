@@ -22,6 +22,7 @@ I Godot: `StyleBoxTexture` med `axis_stretch_horizontal` och `axis_stretch_verti
 | `knapp_liten_*` | 48×48 | 8 | 5, 3, 5, 6 | Små ikonknappar (32–36 px, ikonen i 22–26 px) och textknappar, minst 32 px höga |
 | `flik_*` | 56×56 | 12 | 6, 8, 6, 4 | Flikarna, 52 px höga, ikonen i 38 px |
 | `pratbubbla` | 96×96 | 16 | 12, 9, 12, 10 | Rådgivarens bubbla, och rutan med kostnad och beskrivning |
+| `falt` | 48×48 | 8 | 9, 4, 9, 5 | Skrivfält, 34 px höga |
 | `avdelare` | 80×6 | 8 på sidorna | 0 | Streck mellan två avsnitt, alltid 6 px högt |
 | `rullist_spar`, `rullist_grepp_*` | 14×48 | 8 uppe och nere | 0 | Lodrät rullist, alltid 14 px bred |
 | `matare_*` | 48×14 | 8 på sidorna | 0 | Mätare, alltid 14 px hög |
@@ -69,6 +70,7 @@ Varor: `game/art/goods/<id>.png`, 128×128, för 24–64 px. Symboler: `game/art
 | Bygga | `stig`, `gardsgard`, `staket`, `riv` |
 | Lager och byggnad | `sparra` (varan är spärrad), `oppna` (varan släpps in), `prioritet_1`–`prioritet_3`, `utbilda`, `sang` (sovplatser) |
 | Spelet | `paus`, `hastighet_1`, `hastighet_2`, `spara`, `ladda`, `meny`, `stang`, `varning` |
+| Berättaren och gruppen | `tidning` (loggen), `medalj`, `patron` (gubbens skott) |
 | Armén | `anfall`, `ga`, `halt`, `vand_vanster`, `vand_hoger`, `fler_rader`, `farre_rader`, `dela`, `sla_ihop`, `mata` |
 
 ### På ryggen
@@ -76,3 +78,15 @@ Varor: `game/art/goods/<id>.png`, 128×128, för 24–64 px. Symboler: `game/art
 `game/art/goods/<id>_bars.png`, 128×128, visas i ungefär 32 px på en figur som är 96 px hög (1×), alltså i skala 0,25. Figuren går åt höger. Nederkanten av det som bärs ligger vid (64, 122) i bilden.
 
 De varor som saknar en egen variant bärs med den vanliga ikonen i samma skala: `vatten`, `sad`, `mjol`, `mjolk`, `lader`, `sugga`, `surrogatkaffe`, `kastrullock`, `slangbella`, `stickad_mossa`, `bensin`, `vedkatapult`, `traktor`.
+
+## Bilder i 2×
+
+Målade bilder som visas i en enda storlek. En enhet i gränssnittet är två bildpunkter, och importfilerna har `mipmaps/generate=true`.
+
+| Bild | Enheter | Källa | Till |
+| --- | --- | --- | --- |
+| `skylt` | 240×74 | `skylt.py` | Spelets namn i huvudmenyn |
+| `dagbok` | 640×560 | `skylt.py` | Statistiken. Linjernas läge står i `dagbok.json` |
+| `slutscen` | 800×400 | `slutscen.py` | Gärdsgården. Husen är spelets egna bilder, så de ska ritas först |
+| `slutscen_algot`, `slutscen_holger` | 6 bilder à 200×240 | `slutscen.py` | Gubbarna tar en klunk. Var de sitter och var kopparna står finns i `slutscen.json` |
+| `slutscen_kopp` | 22×22 | `slutscen.py` | En kopp |

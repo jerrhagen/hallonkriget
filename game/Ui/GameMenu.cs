@@ -2,14 +2,17 @@ using Godot;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Menyn: fortsätt, spara, ladda och avsluta. Spelet står still medan den är öppen.</summary>
+/// <summary>
+/// Menyn under spelet: fortsätt, spara, ladda, inställningar, huvudmenyn och avsluta. Spelet står still
+/// medan den är öppen. Den som lämnar matchen behöver inte spara först: den ligger kvar under Fortsätt.
+/// Mot andra går matchen vidare bakom menyn, och det finns inget att spara eller ladda.
+/// </summary>
 public partial class GameMenu : Control
 {
     private readonly Hud _hud;
-    private readonly PanelContainer _panel = new();
-    private readonly Button _quit = Text("Avsluta", null);
+    private readonly CenterContainer _place = new();
     private int _speed;
-    private bool _sure;
+    private bool _onPage;
 
     public GameMenu(Hud hud)
     {
@@ -21,24 +24,41 @@ public partial class GameMenu : Control
 
     public override void _Ready()
     {
-        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore, OffsetLeft = Hud.PanelWidth, AnchorRight = 1, AnchorBottom = 1 };
-        AddChild(center.With(_panel));
-        var rows = new VBoxContainer { CustomMinimumSize = new Vector2(220, 0) };
-        rows.AddThemeConstantOverride("separation", 6);
-        _panel.AddChild(rows);
-        rows.With(
-            Text("Fortsätt", null).OnPress(Close),
-            Text("Spara (F5)", "spara").OnPress(() => { _hud.SaveRequested?.Invoke(); Close(); }),
-            Text("Ladda (F9)", "ladda").OnPress(() => { Close(); _hud.LoadRequested?.Invoke(); }),
-            _quit.OnPress(Quit));
+        _place.MouseFilter = MouseFilterEnum.Ignore;
+        (_place.OffsetLeft, _place.AnchorRight, _place.AnchorBottom) = (Hud.PanelWidth, 1, 1);
+        AddChild(_place);
     }
 
-    private static Button Text(string text, string? symbol)
+    private void ShowButtons()
     {
-        var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, 40), FocusMode = FocusModeEnum.None };
-        if (symbol is null) return b;
-        b.AddChild(new IconView(Icons.Symbol(symbol), 28) { Position = new Vector2(8, 4) });
-        return b;
+        _onPage = false;
+        _place.Clear();
+        var rows = new VBoxContainer { CustomMinimumSize = new Vector2(230, 0) };
+        rows.AddThemeConstantOverride("separation", 6);
+        _place.AddChild(new PanelContainer().With(rows));
+        rows.AddChild(MenuParts.Button("Fortsätt").OnPress(Close));
+        if (_hud.Match.IsNetwork)
+        {
+            rows.With(
+                MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
+                Style.Divider(),
+                MenuParts.Button("Lämna matchen").OnPress(() => _hud.LeaveRequested?.Invoke()));
+            return;
+        }
+        rows.With(
+            MenuParts.Button("Spara").OnPress(() => { Close(); _hud.SaveRequested?.Invoke(SaveFiles.Fresh); }),
+            MenuParts.Button("Ladda").OnPress(() => ShowPage(new LoadPage(_hud.Data, path => { Close(); _hud.LoadRequested?.Invoke(path); }, ShowButtons))),
+            MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
+            Style.Divider(),
+            MenuParts.Button("Till huvudmenyn").OnPress(() => _hud.LeaveRequested?.Invoke()),
+            MenuParts.Button("Avsluta").OnPress(() => _hud.QuitRequested?.Invoke()));
+    }
+
+    private void ShowPage(Sheet page)
+    {
+        _onPage = true;
+        _place.Clear();
+        _place.AddChild(page);
     }
 
     public void Open()
@@ -46,8 +66,7 @@ public partial class GameMenu : Control
         if (Visible) return;
         _speed = _hud.Match.Speed;
         _hud.Match.Speed = 0;
-        _sure = false;
-        _quit.Text = "Avsluta";
+        ShowButtons();
         Visible = true;
         _hud.RefreshSoon();
     }
@@ -60,12 +79,11 @@ public partial class GameMenu : Control
         _hud.RefreshSoon();
     }
 
-    /// <summary>Första klicket frågar, det andra avslutar: det som inte är sparat går förlorat.</summary>
-    private void Quit()
+    /// <summary>Escape: från en sida tillbaka till knapparna, annars tillbaka till spelet.</summary>
+    public void Back()
     {
-        if (_sure) GetTree().Quit();
-        _sure = true;
-        _quit.Text = "Avsluta utan att spara?";
+        if (_onPage) ShowButtons();
+        else Close();
     }
 
     public override void _GuiInput(InputEvent e)

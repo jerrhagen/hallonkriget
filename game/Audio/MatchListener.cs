@@ -37,7 +37,7 @@ public sealed class MatchListener
     private const int FightWindow = 8 * GameState.TicksPerSecond;
     private const int FightLasts = 15 * GameState.TicksPerSecond;
 
-    private readonly LocalMatch _match;
+    private readonly IMatch _match;
     private readonly Advisor _advisor;
     private readonly Dictionary<int, Seen> _people = new();
     private readonly List<int> _gone = new();
@@ -47,7 +47,7 @@ public sealed class MatchListener
     private bool _sunday, _break, _fighting;
     private int _lastStrike;
 
-    public LocalMatch Match => _match;
+    public IMatch Match => _match;
 
     /// <summary>Något hände på en plats. Det sista säger om det är spelarens eget.</summary>
     public event Action<SoundSource, bool>? Happened;
@@ -57,7 +57,7 @@ public sealed class MatchListener
 
     public MusicMode Mode { get; private set; }
 
-    public MatchListener(LocalMatch match)
+    public MatchListener(IMatch match)
     {
         _match = match;
         var faction = match.State.Players[match.LocalPlayer].Faction;

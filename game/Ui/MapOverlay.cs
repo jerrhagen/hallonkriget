@@ -6,7 +6,10 @@ using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Det som ritas ovanpå kartan medan man arbetar: huset som ska placeras, stigrutan och den valda gruppen.</summary>
+/// <summary>
+/// Det som ritas ovanpå kartan medan man arbetar: huset som ska placeras, stigrutan, rutan som väljer
+/// grupper, givna order och det som väntar på att spelet ska gå vidare.
+/// </summary>
 public sealed partial class MapOverlay : Node2D
 {
     private const int T = WorldView.Tile;
@@ -24,11 +27,17 @@ public sealed partial class MapOverlay : Node2D
     }
 
     // Gruppen går och spelet ändras under pekaren, så lagret ritas om varje bildruta när det behövs.
-    public override void _Process(double delta) => QueueRedraw();
+    public override void _Process(double delta)
+    {
+        _hud.Tools.Fade(delta);
+        QueueRedraw();
+    }
 
     public override void _Draw()
     {
-        DrawGroup();
+        DrawWaiting();
+        DrawBox();
+        DrawOrders();
         var hover = _hud.Tools.Hover;
         switch (_hud.Tools.Current)
         {
@@ -44,6 +53,10 @@ public sealed partial class MapOverlay : Node2D
                 break;
             case MapTools.Tool.Attack:
                 Mark(hover, false);
+                DrawTarget();
+                break;
+            case MapTools.Tool.None when _hud.SelectedGroups.Count > 0:
+                DrawTarget();
                 break;
             case MapTools.Tool.Build when _hud.Tools.Placing is { } def:
                 DrawPlacing(def, MapTools.OriginFor(def, hover));
@@ -51,16 +64,94 @@ public sealed partial class MapOverlay : Node2D
         }
     }
 
-    private void DrawGroup()
+    /// <summary>En linje som är lika tjock på skärmen hur man än har zoomat.</summary>
+    private float Pen(float width) => width / _hud.Camera.Zoom.X;
+
+    /// <summary>Det som är givet men inte har hänt än, för det mesta i paus: hus, stigar och fällor.</summary>
+    private void DrawWaiting()
     {
-        if (_hud.SelectedGroup < 0 || _hud.State.Groups[_hud.SelectedGroup] is not { IsEmpty: false } chosen) return;
-        foreach (var p in _hud.State.People)
+        foreach (var (def, origin) in _hud.Waiting.Houses)
         {
-            if (p.Group != chosen.Id || _hud.World.PositionOf(p) is not { } feet) continue;
-            DrawSetTransform(feet, 0, new Vector2(1, 0.5f));
-            DrawArc(Vector2.Zero, T * 0.3f, 0, Mathf.Tau, 28, new Color(Style.PaperLight, 0.95f), 6);
+            foreach (var p in Building.FieldTiles(def, origin)) Mark(p, true);
+            DrawHouse(def, origin, new Color(1, 1, 1, 0.75f));
         }
+        foreach (var p in _hud.Waiting.Paths) Peg(p);
+        foreach (var p in _hud.Waiting.Traps)
+        {
+            var s = TerrainArt.Get("rattfalla_planerad");
+            DrawTextureRectRegion(s.Texture, new Rect2(WorldView.TileCenter(p) - s.Foot, s.Size), s.Region, new Color(1, 1, 1, 0.55f));
+        }
+    }
+
+    /// <summary>Samma pinnar som marken får när stigen är planerad.</summary>
+    private void Peg(TilePoint p)
+    {
+        foreach (var (at, name) in new[] { (new Vector2(0.30f, 0.45f), "pinne_0"), (new Vector2(0.72f, 0.78f), "pinne_1") })
+        {
+            var s = TerrainArt.Get(name);
+            DrawTextureRectRegion(s.Texture, new Rect2((new Vector2(p.X, p.Y) + at) * T - s.Foot, s.Size), s.Region);
+        }
+    }
+
+    private void DrawBox()
+    {
+        if (_hud.Tools.Box is not { } box) return;
+        DrawRect(box, new Color(Style.PaperLight, 0.15f));
+        DrawRect(box, Style.Ink, false, Pen(3));
+        DrawRect(box, Style.PaperLight, false, Pen(1.5f));
+    }
+
+    private void Ring(Vector2 feet, Color color)
+    {
+        DrawSetTransform(feet, 0, new Vector2(1, 0.5f));
+        DrawArc(Vector2.Zero, T * 0.17f, 0, Mathf.Tau, 24, color, 5);
         DrawSetTransform(Vector2.Zero);
+    }
+
+    /// <summary>Det ett högerklick skulle anfalla just nu.</summary>
+    private void DrawTarget()
+    {
+        if (_hud.Tools.TargetAt(_hud.Tools.Hover, _hud.Tools.Mouse) is not { } target) return;
+        if (target.Group >= 0)
+        {
+            foreach (var p in _hud.State.People)
+                if (p.Group == target.Group && _hud.World.PositionOf(p) is { } feet) Ring(feet, Bad);
+            return;
+        }
+        var b = _hud.State.Buildings[target.Building];
+        DrawRect(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(-4), Bad, false, 7);
+    }
+
+    /// <summary>Var ordern gavs: ett kryss på marken, och en pil när hållet är utpekat.</summary>
+    private void DrawOrders()
+    {
+        foreach (var m in _hud.Tools.Marks)
+        {
+            float alpha = Mathf.Clamp((float)m.Left * 1.6f, 0, 1);
+            var at = WorldView.TileCenter(m.Tile);
+            var color = new Color(m.Attack ? Bad : Style.PaperLight, alpha);
+            DrawSetTransform(at, 0, new Vector2(1, 0.6f));
+            foreach (var (from, to) in new[] { (new Vector2(-26, -26), new Vector2(26, 26)), (new Vector2(26, -26), new Vector2(-26, 26)) })
+            {
+                DrawLine(from, to, new Color(Style.Ink, alpha), 16);
+                DrawLine(from * 0.94f, to * 0.94f, color, 9);
+            }
+            DrawSetTransform(Vector2.Zero);
+            if (m.Facing >= 0) Arrow(at, m.Facing, alpha);
+        }
+        if (_hud.Tools.Aim is { } aim) Arrow(WorldView.TileCenter(WorldView.TileAt(aim.From)), aim.Facing, 1);
+    }
+
+    private void Arrow(Vector2 at, int facing, float alpha)
+    {
+        var (x, y) = Hallonkriget.Sim.Military.Group.Directions[facing];
+        var way = new Vector2(x, y).Normalized();
+        var side = way.Orthogonal();
+        Vector2 a = at + way * 50, b = at + way * 118;
+        DrawLine(a, b, new Color(Style.Ink, alpha), 18);
+        DrawColoredPolygon(new[] { b + side * 32, at + way * 164, b - side * 32 }, new Color(Style.Ink, alpha));
+        DrawLine(a + way * 4, b + way * 4, new Color(Style.PaperLight, alpha), 10);
+        DrawColoredPolygon(new[] { b + way * 4 + side * 22, at + way * 153, b + way * 4 - side * 22 }, new Color(Style.PaperLight, alpha));
     }
 
     private void Mark(TilePoint tile, bool ok)
@@ -78,20 +169,28 @@ public sealed partial class MapOverlay : Node2D
         for (int x = 0; x < def.Width; x++)
             Mark(new TilePoint(origin.X + x, origin.Y + y), can);
 
-        // Huset självt, genomskinligt. Bildens bredd och underkant är fotavtryckets.
-        string art = Icons.House(def, _hud.Faction) ?? (def.IsWall ? "" : $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png");
-        if (ResourceLoader.Exists(art))
-        {
-            var texture = GD.Load<Texture2D>(art);
-            float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
-            DrawTextureRect(texture, new Rect2(origin.X * T, (origin.Y + def.Height) * T - height, width, height), false,
-                can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.6f, 0.55f, 0.6f));
-        }
+        DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.6f, 0.55f, 0.6f));
         if (def.IsWall) return;
 
         var door = WorldView.TileCenter(Building.EntranceFor(def, origin));
         // En pil in mot dörren: hit ska stigen gå.
         DrawColoredPolygon(new[] { door + new Vector2(-20, 14), door + new Vector2(0, -20), door + new Vector2(20, 14) }, new Color(Style.Ink, 0.75f));
         if (def.Gather is { } g) DrawArc(door, g.Radius * T, 0, Mathf.Tau, 96, new Color(Style.Ink, 0.45f), 5);
+    }
+
+    /// <summary>Husets bild, genomskinlig. Bredden och underkanten är fotavtryckets.</summary>
+    private void DrawHouse(BuildingDef def, TilePoint origin, Color tone)
+    {
+        if (def.IsWall)
+        {
+            var s = TerrainArt.Get(def.Id == "staket" ? "staket_bygge" : "mur_bygge");
+            DrawTextureRectRegion(s.Texture, new Rect2(WorldView.TileCenter(origin) - s.Foot, s.Size), s.Region, tone);
+            return;
+        }
+        string art = Icons.House(def, _hud.Faction) ?? $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png";
+        if (!ResourceLoader.Exists(art)) return;
+        var texture = GD.Load<Texture2D>(art);
+        float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
+        DrawTextureRect(texture, new Rect2(origin.X * T, (origin.Y + def.Height) * T - height, width, height), false, tone);
     }
 }

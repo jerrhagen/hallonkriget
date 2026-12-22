@@ -8,7 +8,8 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Sixten (eller Major) i nedre högra hörnet, med pratbubblan. Rådgivaren i sim/Advice bestämmer
-/// vad som sägs och när; här ritas det. Ett klick på porträttet slår av pratet, men inte varningarna.
+/// vad som sägs och när; här ritas det. Ett klick på porträttet slår av pratet, men inte varningarna; det är samma
+/// val som i inställningarna.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
@@ -17,7 +18,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     private const float PortraitSize = 120, BubbleWidth = 280;
 
-    private LocalMatch? _match;
+    private IMatch? _match;
     private Advisor? _advisor;
     private Remark? _last;
     private double _shown;
@@ -32,14 +33,13 @@ public partial class AdvisorCorner : CanvasLayer
     public Card? Card { get; set; }
 
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
-    public void Attach(LocalMatch match)
+    public void Attach(IMatch match)
     {
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
         var faction = match.State.Players[match.LocalPlayer].Faction;
         var lines = AdvisorLines.Parse(File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json")), faction);
-        bool chatter = _advisor?.Chatter ?? true;
-        _advisor = new Advisor(lines, match.LocalPlayer) { Chatter = chatter };
+        _advisor = new Advisor(lines, match.LocalPlayer) { Chatter = Settings.Chatter };
         _last = null;
         match.Ticked += OnTick;
         if (IsInsideTree()) Refresh();
@@ -66,9 +66,7 @@ public partial class AdvisorCorner : CanvasLayer
         };
         _portrait.OnPress(() =>
         {
-            if (_advisor is null) return;
-            _advisor.Chatter = !_advisor.Chatter;
-            Refresh();
+            if (_advisor is not null) Settings.SetChatter(!_advisor.Chatter);
         });
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_advisor?.Chatter != false ? "Klicka för att slippa pratet. Varningarna kommer ändå." : "Säger bara till när något är fel. Klicka för att få tillbaka pratet."));
@@ -97,6 +95,20 @@ public partial class AdvisorCorner : CanvasLayer
             OffsetRight = -PortraitSize / 2 + 14, OffsetBottom = -PortraitSize + 2,
         };
         _root.AddChild(_tail);
+        Settings.Changed += OnSettings;
+        Refresh();
+    }
+
+    public override void _ExitTree()
+    {
+        Settings.Changed -= OnSettings;
+        if (_match is not null) _match.Ticked -= OnTick;
+    }
+
+    private void OnSettings()
+    {
+        if (_advisor is null || _advisor.Chatter == Settings.Chatter) return;
+        _advisor.Chatter = Settings.Chatter;
         Refresh();
     }
 

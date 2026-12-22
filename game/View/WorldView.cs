@@ -19,7 +19,7 @@ public partial class WorldView : Node2D
 {
     public const int Tile = 128;
 
-    private LocalMatch _match = null!;
+    private IMatch _match = null!;
     private MarkField _field = null!;
     private TerrainProps _props = null!;
     private GroundView _ground = null!;
@@ -42,7 +42,7 @@ public partial class WorldView : Node2D
     private readonly List<(Vector2 At, float Scale)> _clouds = new();
     private Underfoot _underfoot = null!;
 
-    public LocalMatch Match => _match;
+    public IMatch Match => _match;
 
     /// <summary>Var soldaterna står i sina led.</summary>
     public BattleOrder Order { get; private set; } = null!;
@@ -50,12 +50,15 @@ public partial class WorldView : Node2D
     /// <summary>Det som flyger, puffar och låter, och det som blir liggande i gräset.</summary>
     public Effects Effects { get; private set; } = null!;
 
-    /// <summary>Den valda gruppen, som får kritringar under fötterna, eller -1.</summary>
-    public int SelectedGroup { get; set; } = -1;
+    /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
+    public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
+
+    /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
+    public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
     public IEnumerable<PersonView> People => _people.Values;
 
-    public void Attach(LocalMatch match)
+    public void Attach(IMatch match)
     {
         _match = match;
         foreach (var child in GetChildren()) child.QueueFree();
@@ -112,7 +115,7 @@ public partial class WorldView : Node2D
             p.Interpolate(alpha, seconds, zoom);
             if (!p.Visible) continue;
             if (p.Sulking || p.Sour) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.75f));
-            bool selected = SelectedGroup >= 0 && p.Person.Group == SelectedGroup;
+            bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }

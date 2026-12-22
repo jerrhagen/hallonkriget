@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Sim.Data;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Huvudmenyn: panelen till vänster, som i spelet, med skylten och knapparna, och en bild av gården bakom
+/// (MenuPicture). Sidorna i MenuPages.cs öppnas bredvid panelen, en i taget.
+/// </summary>
+public partial class MainMenu : Node
+{
+    private readonly GameData _data;
+    private readonly string _first;
+    private readonly Dictionary<string, Button> _buttons = new();
+    private readonly CenterContainer _place = new();
+    private readonly Label _note = Style.Text("", 13, Style.Red);
+    private string _open = "";
+
+    public event Action<MatchChoice>? StartRequested;
+    public event Action<string>? LoadRequested;
+
+    /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
+    public event Action? NetMatchStarted;
+
+    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera eller installningar.</summary>
+    public MainMenu(GameData data, string first)
+    {
+        (_data, _first) = (data, first);
+    }
+
+    public override void _Ready()
+    {
+        AddChild(new MenuPicture { Name = "Bild" });
+        var layer = new CanvasLayer { Name = "Lager", Layer = 5 };
+        AddChild(layer);
+        var root = new Control { Theme = Style.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(root);
+
+        _place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _place.OffsetLeft = Hud.PanelWidth;
+        _place.MouseFilter = Control.MouseFilterEnum.Ignore;
+        root.AddChild(_place);
+
+        var panel = new PanelContainer { OffsetRight = Hud.PanelWidth, AnchorBottom = 1 };
+        root.AddChild(panel);
+        var rows = new VBoxContainer();
+        rows.AddThemeConstantOverride("separation", 8);
+        panel.AddChild(rows);
+        var sign = new TextureRect
+        {
+            Texture = GD.Load<Texture2D>(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, 78),
+        };
+        rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14) });
+
+        Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
+        var latest = SaveFiles.Latest(_data);
+        var go = Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest!.Path));
+        go.Disabled = latest is null;
+        if (latest is not null)
+        {
+            var what = Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}");
+            what.HorizontalAlignment = HorizontalAlignment.Center;
+            what.ClipText = true;
+            rows.With(what);
+        }
+        Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
+        Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
+        Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
+        rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+        rows.AddChild(_note);
+        Add(rows, "avsluta", "Avsluta", () => GetTree().Quit());
+
+        if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta")) Toggle(_first);
+        GetTree().Root.SizeChanged += Icons.Forget;
+    }
+
+    public override void _ExitTree() => GetTree().Root.SizeChanged -= Icons.Forget;
+
+    private Button Add(VBoxContainer rows, string id, string text, Action press)
+    {
+        var b = MenuParts.Button(text, 44);
+        b.AddThemeFontSizeOverride("font_size", 16);
+        b.OnPress(press);
+        rows.AddChild(b);
+        return _buttons[id] = b;
+    }
+
+    /// <summary>Öppnar en sida, eller stänger den om den redan är öppen.</summary>
+    private void Toggle(string page)
+    {
+        _note.Text = "";
+        _place.Clear();
+        _open = _open == page ? "" : page;
+        Sheet? sheet = _open switch
+        {
+            "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
+            "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
+            "flera" => new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close),
+            "installningar" => new SettingsPage(Close),
+            _ => null,
+        };
+        if (sheet is not null) _place.AddChild(sheet);
+        foreach (var (id, button) in _buttons) MenuParts.SetChosen(button, id == _open);
+    }
+
+    private void Close()
+    {
+        if (_open != "") Toggle(_open);
+    }
+
+    public void LoadFailed() => _note.Text = "Det gick inte att ladda.";
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) Close();
+    }
+}

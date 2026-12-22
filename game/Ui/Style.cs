@@ -85,6 +85,13 @@ public static class Style
 
         theme.SetStylebox("panel", "PanelContainer", Nine("panel"));
 
+        foreach (var state in new[] { "normal", "focus", "read_only" }) theme.SetStylebox(state, "LineEdit", Nine("falt"));
+        theme.SetColor("font_color", "LineEdit", Ink);
+        theme.SetColor("font_placeholder_color", "LineEdit", new Color(Faded, 0.7f));
+        theme.SetColor("caret_color", "LineEdit", Ink);
+        theme.SetColor("selection_color", "LineEdit", new Color("d9c08c"));
+        theme.SetColor("font_selected_color", "LineEdit", Ink);
+
         theme.SetStylebox("scroll", "VScrollBar", Nine("rullist_spar"));
         theme.SetStylebox("scroll_focus", "VScrollBar", Nine("rullist_spar"));
         theme.SetStylebox("grabber", "VScrollBar", Nine("rullist_grepp_vanlig"));

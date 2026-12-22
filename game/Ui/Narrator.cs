@@ -1,37 +1,54 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
+/// <summary>En rad i loggen: när och var det hände.</summary>
+public sealed record NewsItem(int Tick, string Text, TilePoint? At);
+
 /// <summary>
 /// Berättarrösten: en rad i journalfilmsstil överst på skärmen när något händer. Den jämför
-/// tillståndet med hur det såg ut tick innan. Bara en rad i taget, och den försvinner av sig själv.
+/// tillståndet med hur det såg ut tick innan. En rad i taget, och den försvinner av sig själv. Ett klick på
+/// raden flyttar kameran dit det hände. Allt den har sagt finns i News, som loggen (NewsPanel) visar.
 /// </summary>
 public partial class Narrator : PanelContainer
 {
     private const double Seconds = 8;
 
     /// <summary>Så lång speltid ska det ha varit lugnt innan en ny sammanstötning är värd en rad.</summary>
-    private const int CalmTicks = 60 * Sim.GameState.TicksPerSecond;
+    private const int CalmTicks = 60 * GameState.TicksPerSecond;
+
+    private const int MostNews = 60;
 
     private readonly Hud _hud;
     private readonly Label _text = Style.Heading("");
-    private readonly Queue<string> _waiting = new();
-    private LocalMatch? _match;
+    private readonly Queue<NewsItem> _waiting = new();
+    private readonly List<NewsItem> _news = new();
+    private IMatch? _match;
+    private NewsItem? _shown;
     private double _left;
     private bool _anyHouse, _anySoldier;
-    private int _lastClash = -CalmTicks;
-    private readonly HashSet<int> _taken = new();
+    private int _lastClash = -CalmTicks, _day;
+    private readonly Dictionary<int, int> _taken = new();
+
+    public NarratorLines Lines { get; } = NarratorLines.Load();
+
+    /// <summary>Det som har hänt, äldst först.</summary>
+    public IReadOnlyList<NewsItem> News => _news;
 
     public Narrator(Hud hud)
     {
         _hud = hud;
         Visible = false;
-        MouseFilter = MouseFilterEnum.Ignore;
+        MouseDefaultCursorShape = CursorShape.PointingHand;
     }
 
     public override void _Ready()
@@ -52,12 +69,15 @@ public partial class Narrator : PanelContainer
         _match = _hud.Match;
         _match.Ticked += OnTick;
         _waiting.Clear();
+        _news.Clear();
+        _shown = null;
         _left = 0;
         _taken.Clear();
-        foreach (var b in _hud.State.Buildings.Where(b => b.IsTaken)) _taken.Add(b.Id);
+        foreach (var b in _hud.State.Buildings.Where(b => b.IsTaken)) _taken[b.Id] = b.TakenBy;
         _anyHouse = FirstHouse() is not null;
         _anySoldier = Soldiers().Any();
-        _lastClash = Fighting() ? _hud.State.TickCount : -CalmTicks;
+        _lastClash = Fighters().Any() ? _hud.State.TickCount : -CalmTicks;
+        _day = GameClock.Day(_hud.State.TickCount);
     }
 
     public override void _ExitTree()
@@ -69,55 +89,196 @@ public partial class Narrator : PanelContainer
 
     private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Hero);
 
-    private bool Fighting() => _hud.State.People.Any(p => p.Owner == _hud.Me && p.CombatTicks > 0);
+    private IEnumerable<Person> Fighters() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.CombatTicks > 0);
 
     private void OnTick()
     {
         int tick = _hud.State.TickCount;
-        if (tick % Sim.GameState.TicksPerSecond != 0) return;
+        if (tick % GameState.TicksPerSecond != 0) return;
 
         if (!_anyHouse && FirstHouse() is { } house)
         {
             _anyHouse = true;
-            Say($"{house.Def.Name} står färdig. Gården växer, och grannen har sett det.");
+            Tell("forsta_huset", house.Entrance, ("hus", NarratorLines.Small(house.Def.Name)));
         }
         if (!_anySoldier && Soldiers().FirstOrDefault() is { } soldier)
         {
             _anySoldier = true;
-            Say($"{_hud.Data.Units[soldier.Unit].Name} träder i tjänst. Fred råder, tills vidare.");
+            Tell("forsta_soldaten", soldier.Tile);
         }
-        if (Fighting())
+        if (Fighters().FirstOrDefault() is { } fighter)
         {
-            if (tick - _lastClash >= CalmTicks) Say("Sammanstötning. Båda sidor säger att det var den andra som började.");
+            if (tick - _lastClash >= CalmTicks) TellClash(fighter);
             _lastClash = tick;
+        }
+        if (GameClock.Day(tick) is var day && day != _day)
+        {
+            _day = day;
+            if (GameClock.IsSunday(tick)) Tell("sondag", null);
         }
         foreach (var b in _hud.State.Buildings)
         {
-            if (!b.IsTaken)
-            {
-                _taken.Remove(b.Id);
-                continue;
-            }
-            if (!_taken.Add(b.Id)) continue;
-            if (b.TakenBy == _hud.Me) Say($"{b.Def.Name} är tagen. Grannen kallar det stöld.");
-            else if (b.Owner == _hud.Me) Say($"{b.Def.Name} har fallit i grannens händer.");
+            int before = _taken.GetValueOrDefault(b.Id, -1), now = b.IsTaken ? b.TakenBy : -1;
+            if (before == now) continue;
+            _taken[b.Id] = now;
+            var name = ("hus", NarratorLines.Small(b.Def.Name));
+            if (now == _hud.Me) Tell("tagit_hus", b.Entrance, name);
+            else if (now >= 0 && b.Owner == _hud.Me) Tell("forlorat_hus", b.Entrance, name);
+            else if (now < 0 && b.Owner == _hud.Me) Tell("ater_hus", b.Entrance, name);
         }
     }
 
-    public void Say(string line)
+    private void TellClash(Person ours)
     {
+        // Helst en soldat: en bärare som blir jagad är ett överfall, inte en sammanstötning.
+        var front = Fighters().FirstOrDefault(p => p.Unit >= 0) ?? ours;
+        var foe = _hud.State.People.FirstOrDefault(p => p.Id == front.Foe) ?? _hud.State.People
+            .Where(p => p.Owner != _hud.Me && p.Unit >= 0 && !p.Inside)
+            .MinBy(p => Math.Max(Math.Abs(p.Tile.X - front.Tile.X), Math.Abs(p.Tile.Y - front.Tile.Y)));
+        // Gubbarna har namn.
+        string Unit(Person? p) => p is not { Unit: >= 0 } ? "" : !_hud.Data.Units[p.Unit].Hero ? NarratorLines.Small(_hud.Data.Units[p.Unit].Name)
+            : _hud.State.Players[p.Owner].Faction == Faction.Torpet ? "Algot" : "Holger";
+        string clock = Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+        string key = Unit(foe) == "" ? "sammanstotning_okand" : front.Unit < 0 ? "overfall" : "sammanstotning";
+        Tell(key, front.Tile, ("tid", clock), ("plats", NarratorLines.PlaceOf(_hud.State, front.Tile, _hud.Me)),
+            ("vi", front.Unit < 0 ? "vårt folk" : Unit(front)), ("de", Unit(foe)));
+    }
+
+    private void Tell(string key, TilePoint? at, params (string, string)[] fill)
+    {
+        var item = new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at);
+        _news.Add(item);
+        if (_news.Count > MostNews) _news.RemoveAt(0);
         // Mer än två i kö hinner bli gammalt.
-        if (_waiting.Count < 2) _waiting.Enqueue(line);
+        if (_waiting.Count < 2) _waiting.Enqueue(item);
+    }
+
+    /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
+    public void Notify(string line)
+    {
+        _waiting.Clear();
+        _waiting.Enqueue(new NewsItem(_hud.State.TickCount, line, null));
+        _left = 0;
     }
 
     public override void _Process(double delta)
     {
+        // Loggen ligger på samma ställe och har redan raden.
+        if (_hud.NewsOpen && _waiting.All(n => n.At is not null))
+        {
+            _waiting.Clear();
+            _left = 0;
+        }
         _left -= delta;
         if (_left > 0) return;
         Visible = _waiting.Count > 0;
         if (!Visible) return;
-        _text.Text = _waiting.Dequeue();
-        Size = Vector2.Zero;
+        _shown = _waiting.Dequeue();
+        _text.Text = _shown.Text;
+        Fit();
         _left = Seconds;
+    }
+
+    /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>
+    private void Fit()
+    {
+        var font = GetThemeDefaultFont();
+        float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, 16).X;
+        float room = Mathf.Min(620, GetViewportRect().Size.X - Hud.PanelWidth - 60), whole = Measure(_text.Text);
+        if (whole > room)
+        {
+            float line = whole / Mathf.Ceil(whole / room) * 1.06f;
+            string done = "", now = "";
+            foreach (var word in _text.Text.Split(' '))
+            {
+                if (now != "" && Measure($"{now} {word}") > Mathf.Min(line, room)) (done, now) = (done + now + "\n", word);
+                else now = now == "" ? word : $"{now} {word}";
+            }
+            _text.Text = done + now;
+        }
+        // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
+        Size = Vector2.Zero;
+        OffsetLeft = OffsetRight = Hud.PanelWidth / 2;
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        if (e is not InputEventMouseButton { Pressed: true }) return;
+        if (_shown?.At is { } at) _hud.LookAt(WorldView.TileCenter(at));
+        _left = 0;
+        AcceptEvent();
+    }
+}
+
+/// <summary>
+/// Loggen: det berättaren har sagt, nyast överst. Den fälls ut under raden överst. Ett klick på en rad
+/// flyttar kameran dit det hände.
+/// </summary>
+public partial class NewsPanel : PanelContainer
+{
+    private const float Width = 420, MostHeight = 330;
+
+    private readonly Hud _hud;
+    private readonly Narrator _narrator;
+    private readonly VBoxContainer _list = new VBoxContainer().Fill();
+    private readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    private NewsItem? _newest;
+
+    public NewsPanel(Hud hud, Narrator narrator)
+    {
+        (_hud, _narrator) = (hud, narrator);
+        Visible = false;
+        Position = new Vector2(Hud.PanelWidth, 52);
+    }
+
+    public override void _Ready()
+    {
+        _list.AddThemeConstantOverride("separation", 0);
+        AddChild(_scroll.Rolling(_list));
+    }
+
+    public void Toggle()
+    {
+        Visible = !Visible;
+        _newest = null;
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        if (!Visible) return;
+        var newest = _narrator.News.Count > 0 ? _narrator.News[^1] : null;
+        if (newest == _newest && _list.GetChildCount() > 0) return;
+        _newest = newest;
+        _list.Clear();
+        if (newest is null) _list.AddChild(Style.Small("Inget att rapportera."));
+        float height = 0;
+        foreach (var item in _narrator.News.Reverse())
+        {
+            var row = Row(item);
+            height += row.CustomMinimumSize.Y;
+            _list.AddChild(row);
+        }
+        _scroll.CustomMinimumSize = new Vector2(Width, Mathf.Clamp(height, 24, MostHeight));
+        _scroll.ScrollVertical = 0;
+        Size = Vector2.Zero;
+    }
+
+    private Button Row(NewsItem item)
+    {
+        const int size = 14;
+        const float left = 92, textWidth = Width - 17 - left - 12;
+        var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None };
+        var time = Style.Text(Catalog.ShortClock(item.Tick), 13, Style.Faded);
+        time.Position = new Vector2(6, 5);
+        var text = Style.Wrapped(Style.Text(item.Text, size), textWidth);
+        text.Position = new Vector2(left, 4);
+        text.VerticalAlignment = VerticalAlignment.Top;
+        float height = GetThemeDefaultFont().GetMultilineStringSize(item.Text, HorizontalAlignment.Left, textWidth, size).Y;
+        b.CustomMinimumSize = new Vector2(0, height + 12);
+        b.With(time, text);
+        b.Disabled = item.At is null;
+        if (item.At is { } at) b.OnPress(() => _hud.LookAt(WorldView.TileCenter(at)));
+        return b;
     }
 }

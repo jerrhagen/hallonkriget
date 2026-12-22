@@ -11,60 +11,61 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game;
 
 /// <summary>
-/// Spelet: en gård att bygga på kartan hemmanet, eller på grannarna mot datorn (fas 3).
+/// En match på gården: kartan, kameran, gränssnittet och tangenterna. Spel.cs skapar den med ett val från
+/// menyn, en laddad match, matchen från lobbyn (NetGame.TakeNext) eller argumenten på kommandoraden.
 ///
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
-/// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, högerklick eller
-/// Escape avbryter (Escape öppnar menyn när inget är valt). Q är stigverktyget och F1–F4 flikarna.
-/// Mellanslag pausar, 1 och 2 väljer hastighet. F5 sparar och F9 laddar snabbsparet.
+/// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
+/// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
+/// öppnar menyn när inget är valt. Q är stigverktyget och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
+/// hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
-/// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar, --lager=storgarden, --byggordning=namn spelar
-/// en byggordning åt spelaren, --spola=minuter spolar fram, --skarmbild=fil.png tar en bild och
-/// avslutar, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --utan-papper, --provspara, --filma=bilder
-/// (en bild var tredje bildruta till skarmbild_000.png och framåt), --hastighet=2.
+/// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
+/// --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --dator låter datorn
+/// spela båda gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
-/// en byggnad, --grupp=0 väljer en grupp i armén, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska placeras.
-/// --klicka=x,y;x,y klickar i gränssnittet och --peka=x,y håller musen där (i enheter, fönstret är 720 högt).
+/// en byggnad, --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
+/// placeras, --slut=vinst|forlust visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// </summary>
 public partial class Gard : Node2D
 {
-    private LocalMatch _match = null!;
+    private IMatch _match = null!;
     private WorldView _world = null!;
     private Camera2D _camera = null!;
     private Hud _hud = null!;
     private AdvisorCorner _advisor = new() { Name = "Radgivare" };
     private CanvasLayer _paper = null!;
-    private Dictionary<string, string> _args = new();
-    private string? _screenshot;
-    private int _framesUntilScreenshot = 30;
     private bool _dragging, _mouseInside = true;
-    private readonly Queue<Vector2> _clicks = new();
-    private Vector2? _point;
-    private int _frame;
-    private int _filmFrames, _filmed, _frameCounter;
 
-    public LocalMatch Match => _match;
+    /// <summary>Gården som visas just nu, eller null i huvudmenyn. Ljudet lyssnar på dess match.</summary>
+    public static Gard? Open { get; private set; }
+
+    /// <summary>Hur matchen börjar: valet i menyn, en laddad match, eller argumenten om inget av dem finns.</summary>
+    public MatchChoice? Choice { get; init; }
+    public LocalMatch? Loaded { get; init; }
+    public Dictionary<string, string> Args { get; set; } = new();
+
+    public event System.Action? MenuRequested;
+    public event System.Action<MatchChoice>? StartRequested;
+    public event System.Action<string>? LoadRequested;
+
+    public IMatch Match => _match;
     public WorldView World => _world;
     public Camera2D Camera => _camera;
 
     public override void _Ready()
     {
-        _args = ParseArgs();
-        var data = GameFiles.LoadData();
-        string mapId = _args.GetValueOrDefault("karta", "hemmanet");
-        var faction = _args.GetValueOrDefault("lager") == "storgarden" ? Faction.Storgarden : Faction.Torpet;
-        var difficulty = _args.GetValueOrDefault("svarighet") switch
-        {
-            "latt" => Difficulty.Easy,
-            "svar" => Difficulty.Hard,
-            _ => Difficulty.Normal,
-        };
-        _match = new LocalMatch(data, GameFiles.LoadMap(mapId), 1958_07_14UL, faction, difficulty);
-        if (_args.TryGetValue("byggordning", out var order))
-            _match.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
+        // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
+        var net = NetGame.TakeNext();
+        if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
+        var data = net?.Data ?? Loaded?.Data ?? GameFiles.LoadData();
+        var local = net is not null ? null : Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
+        _match = (IMatch?)net ?? local!;
+        if (local is not null && Args.TryGetValue("byggordning", out var order))
+            local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
         _advisor.Attach(_match);
-        if (_args.TryGetValue("spola", out var minutes))
-            _match.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
+        if (local is not null && Args.TryGetValue("spola", out var minutes))
+            local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
 
         _world = new WorldView { Name = "Varld" };
         AddChild(_world);
@@ -74,13 +75,13 @@ public partial class Gard : Node2D
         AddChild(_camera);
         _camera.Zoom = Vector2.One * 0.5f;
         ShowHome();
-        if (_args.TryGetValue("kamera", out var cam))
+        if (Args.TryGetValue("kamera", out var cam))
         {
             var xy = cam.Split(',');
             _camera.Position = new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture),
                 float.Parse(xy[1], CultureInfo.InvariantCulture)) * WorldView.Tile;
         }
-        if (_args.TryGetValue("zoom", out var z))
+        if (Args.TryGetValue("zoom", out var z))
         {
             _camera.Zoom = Vector2.One * float.Parse(z, CultureInfo.InvariantCulture);
             if (cam is null) ShowHome();
@@ -92,34 +93,56 @@ public partial class Gard : Node2D
         _advisor.Card = _hud.Card;
         AddChild(_advisor);
         _hud.SaveRequested = Save;
-        _hud.LoadRequested = Load;
-        if (_args.TryGetValue("valj", out var sel))
+        _hud.LoadRequested = path => LoadRequested?.Invoke(path);
+        _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
+        _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
+        _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
+        if (Args.TryGetValue("valj", out var sel))
             _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
-        if (_args.TryGetValue("flik", out var tab))
+        if (Args.TryGetValue("flik", out var tab))
             _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
-        if (_args.TryGetValue("grupp", out var grp)) _hud.SelectGroup(int.Parse(grp));
-        if (_args.TryGetValue("bygga", out var place)) _hud.Tools.Place(data.Building(place));
-        if (_args.TryGetValue("mus", out var mouse))
+        if (Args.TryGetValue("grupp", out var grp))
+        {
+            _hud.SelectGroup(int.Parse(grp));
+            if (cam is null) _hud.LookAt(WorldView.TileCenter(_match.State.GroupCenter(_match.State.Groups[int.Parse(grp)])));
+        }
+        if (Args.TryGetValue("bygga", out var place)) _hud.Tools.Place(data.Building(place));
+        if (Args.TryGetValue("mus", out var mouse))
         {
             var xy = mouse.Split(',');
-            _hud.Tools.MouseMoved(new TilePoint(int.Parse(xy[0]), int.Parse(xy[1])), false);
+            _hud.Tools.MouseMoved(WorldView.TileCenter(new TilePoint(int.Parse(xy[0]), int.Parse(xy[1]))), 0);
         }
 
-        if (_args.ContainsKey("provspara")) TrySaveAndLoad();
+        if (Args.ContainsKey("provspara")) TrySaveAndLoad();
 
         AddPaper();
-        _paper.Visible = !_args.ContainsKey("utan-papper");
-        if (_args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
-        if (_args.TryGetValue("filma", out var film)) _filmFrames = int.Parse(film);
-        if (_args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
-        if (_args.TryGetValue("klicka", out var clicks))
-            foreach (var c in clicks.Split(';')) _clicks.Enqueue(ParsePoint(c));
-        if (_args.TryGetValue("peka", out var point)) _point = ParsePoint(point);
-        if (_args.TryGetValue("vanta", out var w)) _framesUntilScreenshot = int.Parse(w);
+        _paper.Visible = !Args.ContainsKey("utan-papper");
+        if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
+        if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end == "forlust" ? 1 : 0);
+        if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        Open = this;
     }
 
-    /// <summary>Byter till en annan match, när ett sparat spel laddas.</summary>
-    public void Replace(LocalMatch match)
+    public override void _ExitTree()
+    {
+        if (Open == this) Open = null;
+        // Så att de andra slipper vänta på den som har gått.
+        (_match as NetMatch)?.Dispose();
+    }
+
+    private MatchChoice FromArgs() => new(
+        Args.GetValueOrDefault("karta", "hemmanet"),
+        Args.GetValueOrDefault("lager") == "storgarden" ? Faction.Storgarden : Faction.Torpet,
+        Args.GetValueOrDefault("svarighet") switch
+        {
+            "latt" => Difficulty.Easy,
+            "svar" => Difficulty.Hard,
+            _ => Difficulty.Normal,
+        },
+        Args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1958_07_14UL);
+
+    /// <summary>Byter till en annan match på plats, för --provspara.</summary>
+    public void Replace(IMatch match)
     {
         _match = match;
         _world.Attach(match);
@@ -127,40 +150,44 @@ public partial class Gard : Node2D
         _advisor.Attach(match);
     }
 
-    private static string QuickSave => System.IO.Path.Combine(GameFiles.SaveDir, "snabbspar.hkr");
-
-    private void Save()
+    private void Save(string path)
     {
-        System.IO.Directory.CreateDirectory(GameFiles.SaveDir);
-        _match.Save(QuickSave);
-        GD.Print($"Sparat: {QuickSave}");
+        // Det som är klickat i paus finns inte i reprisen än. Ett enda tick, så kommer det med.
+        if (_match is LocalMatch local && _hud.Waiting.Any) local.Step();
+        try
+        {
+            SaveFiles.Save(_match, path);
+            _hud.Notify("Sparat.");
+        }
+        catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
+        {
+            GD.PrintErr($"Kunde inte spara {path}: {ex.Message}");
+            _hud.Notify("Det gick inte att spara.");
+        }
     }
+
+    /// <summary>
+    /// Den som lämnar en match mitt i kan fortsätta den från menyn. En avgjord match sparas inte, och en match
+    /// mot andra går inte att fortsätta ensam.
+    /// </summary>
+    private void SaveOnLeaving()
+    {
+        if (!_match.IsNetwork && _match.State.Winner < 0) Save(SaveFiles.Auto);
+    }
+
+    /// <summary>Den laddade filen gick inte att spela upp.</summary>
+    public void LoadFailed() => _hud.Notify("Det gick inte att ladda.");
 
     /// <summary>--provspara: sparar, laddar och jämför kontrollsumman. Skriver resultatet.</summary>
     private void TrySaveAndLoad()
     {
         ulong before = _match.State.Hash();
         int tick = _match.State.TickCount;
-        Save();
-        Load();
+        SaveFiles.Save(_match, SaveFiles.Quick);
+        Replace(LocalMatch.Load(SaveFiles.Quick, _match.Data));
         GD.Print(_match.State.Hash() == before && _match.State.TickCount == tick
             ? $"Provsparning: samma tillstånd efter laddning, tick {tick}"
             : "Provsparning: FEL, tillståndet skiljer sig efter laddning");
-    }
-
-    private void Load()
-    {
-        if (!System.IO.File.Exists(QuickSave)) return;
-        try
-        {
-            var loaded = LocalMatch.Load(QuickSave, _match.Data);
-            loaded.Speed = 0;
-            Replace(loaded);
-        }
-        catch (System.Exception ex)
-        {
-            GD.PrintErr($"Kunde inte ladda {QuickSave}: {ex.Message}");
-        }
     }
 
     public override void _Process(double delta)
@@ -172,35 +199,20 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
         if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
-        if (_screenshot is null) pan += EdgePan();
+        if (!Regi.Active) pan += EdgePan();
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
-        PlayMouse();
-
-        if (_screenshot is not null && _filmFrames > 0)
-        {
-            if (--_framesUntilScreenshot > 0) return;
-            // --filma=bilder: en bild var tredje bildruta, numrerade, sedan avslutas spelet.
-            if (_frameCounter++ % 3 == 0)
-            {
-                var path = _screenshot.Replace(".png", $"_{_filmed++:D3}.png");
-                GetViewport().GetTexture().GetImage().SavePng(path);
-                if (_filmed >= _filmFrames) GetTree().Quit();
-            }
-            return;
-        }
-        if (_screenshot is not null && --_framesUntilScreenshot <= 0)
-        {
-            GetViewport().GetTexture().GetImage().SavePng(_screenshot);
-            GD.Print($"Skärmbild sparad: {_screenshot}");
-            GetTree().Quit();
-        }
     }
 
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventKey { Pressed: true, Echo: false } key)
         {
+            if (_hud.Blocked)
+            {
+                if (key.Keycode == Key.Escape) _hud.Escape();
+                return;
+            }
             if (key.Keycode == Key.Space) _match.Speed = _match.Speed == 0 ? 1 : 0;
             if (key.Keycode == Key.Key1) _match.Speed = 1;
             if (key.Keycode == Key.Key2) _match.Speed = 2;
@@ -211,21 +223,21 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.H) ShowHome();
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
-            if (key.Keycode == Key.F5) Save();
-            if (key.Keycode == Key.F9) Load();
+            if (key.Keycode == Key.F5 && !_match.IsNetwork) Save(SaveFiles.Quick);
+            if (key.Keycode == Key.F9 && !_match.IsNetwork && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
         }
         if (e is InputEventMouseButton mb)
         {
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.Left) _hud.Tools.LeftClick(WorldView.TileAt(ToWorld(mb)), ToWorld(mb), mb.ShiftPressed);
-            if (mb.Pressed && mb.ButtonIndex == MouseButton.Right) _hud.Cancel();
+            if (mb.ButtonIndex == MouseButton.Left) _hud.Tools.Left(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
+            if (mb.ButtonIndex == MouseButton.Right) _hud.Tools.Right(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
         }
         if (e is InputEventMouseMotion motion)
         {
             if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
-            _hud.Tools.MouseMoved(WorldView.TileAt(ToWorld(motion)), (motion.ButtonMask & MouseButtonMask.Left) != 0);
+            _hud.Tools.MouseMoved(ToWorld(motion), motion.ButtonMask);
         }
     }
 
@@ -252,6 +264,7 @@ public partial class Gard : Node2D
 
     public override void _Notification(int what)
     {
+        if (what == NotificationWMCloseRequest && !Regi.Active) SaveOnLeaving();
         if (what == NotificationWMMouseEnter) _mouseInside = true;
         if (what == NotificationWMMouseExit) _mouseInside = false;
     }
@@ -269,32 +282,6 @@ public partial class Gard : Node2D
         _camera.Zoom = new Vector2(z, z);
     }
 
-    /// <summary>--klicka och --peka: ett klick var femte bildruta, och sedan musen dit den ska stå.</summary>
-    private void PlayMouse()
-    {
-        if (++_frame % 5 != 0) return;
-        if (_clicks.Count > 0)
-        {
-            var at = _clicks.Dequeue();
-            Move(at);
-            foreach (bool down in new[] { true, false })
-                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = ToWindow(at), GlobalPosition = ToWindow(at) });
-        }
-        else if (_point is { } point)
-        {
-            Move(point);
-        }
-
-        void Move(Vector2 at) => Input.ParseInputEvent(new InputEventMouseMotion { Position = ToWindow(at), GlobalPosition = ToWindow(at) });
-        Vector2 ToWindow(Vector2 at) => GetViewport().GetFinalTransform() * at;
-    }
-
-    private static Vector2 ParsePoint(string text)
-    {
-        var xy = text.Split(',');
-        return new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture), float.Parse(xy[1], CultureInfo.InvariantCulture));
-    }
-
     /// <summary>
     /// Kartan fyller det som syns bredvid panelen, med högst en rutas tomt papper utanför kanten. Är
     /// kartan mindre än så står den mitt i.
@@ -303,7 +290,7 @@ public partial class Gard : Node2D
     {
         var map = _match.State.Map;
         var size = new Vector2(map.Width, map.Height) * WorldView.Tile;
-        if (_args.ContainsKey("kamera"))
+        if (Args.ContainsKey("kamera"))
         {
             // En skärmbild får titta precis dit den vill.
             _camera.Position = _camera.Position.Clamp(Vector2.Zero, size);
@@ -328,18 +315,5 @@ public partial class Gard : Node2D
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _paper.AddChild(rect);
-    }
-
-    private static Dictionary<string, string> ParseArgs()
-    {
-        var result = new Dictionary<string, string>();
-        foreach (var arg in OS.GetCmdlineUserArgs())
-        {
-            var a = arg.TrimStart('-');
-            int eq = a.IndexOf('=');
-            if (eq < 0) result[a] = "";
-            else result[a[..eq]] = a[(eq + 1)..];
-        }
-        return result;
     }
 }

@@ -227,6 +227,15 @@ def pratbubbla_pil(hall: str) -> Yta:
     return y
 
 
+def falt() -> Yta:
+    """Skrivfältet: ljust papper nedsänkt i panelen, med ett streck att skriva på."""
+    y = Yta(48, 48, 44, 32, mx=8)
+    r = y.ruta(1.6, 1.6, 46.4, 46.4, .4, horn=2)
+    y.fyll(y._varv(r), PAPPER_LJUS, styrka=.5)
+    y.kontur(r, 1.1, "blck_ljus", .7)
+    return y
+
+
 # --- avdelare, rullist, mätare ------------------------------------------------------------------
 
 
@@ -282,6 +291,7 @@ def alla() -> dict[str, Yta]:
     ut["pratbubbla"] = pratbubbla()
     ut["pratbubbla_pil_ner"] = pratbubbla_pil("ner")
     ut["pratbubbla_pil_hoger"] = pratbubbla_pil("hoger")
+    ut["falt"] = falt()
     ut["avdelare"] = avdelare()
     ut["rullist_spar"] = rullist_spar()
     for l in LAGEN[:3]:
@@ -295,7 +305,7 @@ ZOOMS = (1,)
 
 # Niodelningens marginaler (vänster, uppe, höger, nere) och innehållets, i pixlar.
 _M = {"panel": ((24,) * 4, (18,) * 4), "ram_karta": ((24,) * 4, (12,) * 4), "ram_radgivare": ((24,) * 4, (16,) * 4),
-      "knapp_stor": ((12,) * 4, (7, 5, 7, 9)), "knapp_liten": ((8,) * 4, (5, 3, 5, 6)), "flik": ((12,) * 4, (6, 8, 6, 4)),
+      "knapp_stor": ((12,) * 4, (7, 5, 7, 9)), "knapp_liten": ((8,) * 4, (5, 3, 5, 6)), "flik": ((12,) * 4, (6, 8, 6, 4)), "falt": ((8,) * 4, (9, 4, 9, 5)),
       "pratbubbla": ((16,) * 4, (12, 9, 12, 10)), "avdelare": ((8, 0, 8, 0), (0,) * 4), "rullist": ((0, 8, 0, 8), (0,) * 4),
       "matare": ((8, 0, 8, 0), (0,) * 4)}
 
