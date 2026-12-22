@@ -355,10 +355,21 @@ def tidning(c: Ikon) -> None:
     c.streck([(24, 90), (102, 84)], 2.6, "#6a5a4a")
 
 
+def patron(c: Ikon) -> None:
+    # Gubbens salthagelpatron: pappershylsa med mässingsbotten, och saltet som rinner ur.
+    with c.group("rotate(24 64 64)"):
+        c.form("M40,20 L88,20 L88,92 L40,92 Z", ROD, skugga=(-11, 0))
+        c.form(oval(64, 21, 24, 7), "prastkrage", 3.0, skugga=None)
+        c.form("M37,88 L91,88 L93,114 L35,114 Z", "#cfa246", skugga=(-9, -3))
+        c.streck([(46, 34), (46, 82)], 3.2, "#e7a08e")
+    for x, y in ((104, 14), (114, 30), (100, 34), (118, 50)):
+        c.form(oval(x, y, 4.6, 4.2), "prastkrage", 2.2, skugga=None)
+
+
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning]
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron]
 
 ZOOMS = (1,)
 

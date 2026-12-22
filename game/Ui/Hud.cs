@@ -16,11 +16,17 @@ namespace Hallonkriget.Game.Ui;
 /// Gränssnittet: sätter ihop delarna och håller reda på vad som är valt. Panelen till vänster har
 /// minikartan överst och under den fyra flikar; ett valt hus ersätter flikens innehåll. Delarna:
 ///
-///     Minimap, TopBar, GameMenu, Narrator, Card     de fasta delarna och rutan med förklaringar
+///     Minimap, TopBar, GameMenu, Card               de fasta delarna och rutan med förklaringar
+///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
 ///     BuildingPage                                  ett valt hus
 ///     MapTools, MapOverlay                          det man gör på kartan
+///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
+///     EndScene, DiaryPage                           slutscenen och statistiken
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
+///
+/// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages och MenuWidgets dess sidor (Inställningar
+/// och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de läser och ger ifrån sig.
 ///
 /// Gränssnittet läser bara tillståndet. Allt spelaren gör blir kommandon genom Submit.
 /// </summary>
@@ -45,6 +51,7 @@ public partial class Hud : CanvasLayer
     private TopBar _bar = null!;
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
+    private NewsPanel _news = null!;
     private MapOverlay? _overlay;
     private EndScene? _end;
     private double _refresh;
@@ -54,6 +61,7 @@ public partial class Hud : CanvasLayer
     public Camera2D Camera { get; private set; } = null!;
     public MapTools Tools { get; }
     public Card Card { get; }
+    public Waiting Waiting { get; } = new();
 
     public GameState State => Match.State;
     public GameData Data => Match.Data;
@@ -63,10 +71,17 @@ public partial class Hud : CanvasLayer
 
     public Tab Current { get; private set; }
     public int SelectedBuilding { get; private set; } = -1;
-    public int SelectedGroup { get; private set; } = -1;
 
-    /// <summary>Spara och ladda; sätts av scenen.</summary>
-    public Action? SaveRequested, LoadRequested;
+    /// <summary>De valda grupperna, i den ordning de valdes.</summary>
+    public IReadOnlyList<int> SelectedGroups => _selectedGroups;
+    private readonly List<int> _selectedGroups = new();
+
+    /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
+    public Action<string>? SaveRequested, LoadRequested;
+    public Action? LeaveRequested, QuitRequested, AgainRequested;
+
+    /// <summary>Menyn eller slutscenen ligger över spelet: tangenterna gäller inte kartan.</summary>
+    public bool Blocked => _menu.Visible || _end is not null;
 
     public Hud()
     {
@@ -80,8 +95,10 @@ public partial class Hud : CanvasLayer
     public void Attach(LocalMatch match, WorldView world, Camera2D camera)
     {
         (Match, World, Camera) = (match, world, camera);
-        SelectedBuilding = SelectedGroup = -1;
-        Tools.Use(MapTools.Tool.None);
+        SelectedBuilding = -1;
+        _selectedGroups.Clear();
+        Waiting.Attach(match);
+        Tools.Reset();
         _end?.QueueFree();
         _end = null;
         if (_overlay is not null && IsInstanceValid(_overlay)) _overlay.QueueFree();
@@ -128,11 +145,13 @@ public partial class Hud : CanvasLayer
         stack.AddChild(_buildingPage);
 
         _menu = new GameMenu(this) { Name = "Meny" };
-        _bar = new TopBar(this, _menu) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
         _narrator = new Narrator(this) { Name = "Berattare" };
-        root.With(_bar, _narrator, _menu, Card);
+        _news = new NewsPanel(this, _narrator) { Name = "Logg" };
+        _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
+        root.With(_narrator, _news, _bar, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
+        Settings.Changed += OnWindowResized;
     }
 
     private void AddTab(HBoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
@@ -145,7 +164,11 @@ public partial class Hud : CanvasLayer
         _pages[tab] = page;
     }
 
-    public override void _ExitTree() => GetTree().Root.SizeChanged -= OnWindowResized;
+    public override void _ExitTree()
+    {
+        GetTree().Root.SizeChanged -= OnWindowResized;
+        Settings.Changed -= OnWindowResized;
+    }
 
     /// <summary>Ikonerna räknas om till den nya storleken i skärmpunkter.</summary>
     private void OnWindowResized()
@@ -174,17 +197,35 @@ public partial class Hud : CanvasLayer
 
     private void Refresh()
     {
-        if (SelectedGroup >= 0 && State.Groups[SelectedGroup] is var g && (g.IsEmpty || g.Owner != Me)) SelectGroup(-1);
+        // En grupp kan ha gått hem eller gått in i en annan.
+        _selectedGroups.RemoveAll(id => State.Groups[id].IsEmpty || State.Groups[id].Owner != Me);
         _bar.Refresh();
+        _news.Refresh();
         _minimap.Refresh();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
-        if (State.Winner < 0 || _end is not null) return;
-        _end = new EndScene { Name = "Slutscen" };
-        AddChild(_end);
-        _end.Show(State, Data, Me);
-        Match.Speed = 0;
+        if (State.Winner >= 0 && _end is null) ShowEnd(State.Winner);
     }
+
+    /// <summary>Slutscenen med en vinnare. Matchen stannar.</summary>
+    public void ShowEnd(int winner)
+    {
+        if (_end is not null) return;
+        _menu.Close();
+        Match.Speed = 0;
+        _end = new EndScene(this, _narrator.Lines, (byte)winner) { Name = "Slutscen" };
+        AddChild(_end);
+    }
+
+    /// <summary>Statistiken direkt, för skärmbilder.</summary>
+    public void ShowDiary()
+    {
+        ShowEnd(Math.Max(0, State.Winner));
+        _end!.ShowDiary();
+    }
+
+    /// <summary>Ett besked överst på skärmen, som att spelet är sparat.</summary>
+    public void Notify(string line) => _narrator.Notify(line);
 
     // ---- Vad som är valt ----
 
@@ -212,18 +253,22 @@ public partial class Hud : CanvasLayer
         if (SelectedBuilding >= 0) ShowTab(Current);
     }
 
-    /// <summary>Väljer en grupp och öppnar arméfliken, eller släpper gruppen med -1.</summary>
-    public void SelectGroup(int id)
+    /// <summary>Väljer en grupp och öppnar arméfliken.</summary>
+    public void SelectGroup(int id) => SelectGroups(new[] { id });
+
+    /// <summary>Väljer grupperna och öppnar arméfliken, eller släpper alla när det inte är någon.</summary>
+    public void SelectGroups(IEnumerable<int> ids)
     {
-        if (id >= State.Groups.Count) return;
+        var wanted = ids.Where(id => id >= 0 && id < State.Groups.Count && !State.Groups[id].IsEmpty).Distinct().ToList();
         ShowTab(Tab.Army);
-        SelectedGroup = id;
+        _selectedGroups.Clear();
+        _selectedGroups.AddRange(wanted);
         RefreshSoon();
     }
 
     private void DropGroup()
     {
-        SelectedGroup = -1;
+        _selectedGroups.Clear();
         if (Tools.Current is MapTools.Tool.March or MapTools.Tool.Attack) Tools.Use(MapTools.Tool.None);
     }
 
@@ -240,21 +285,23 @@ public partial class Hud : CanvasLayer
         RefreshSoon();
     }
 
-    /// <summary>Högerklick: lägger undan verktyget, annars släpper gruppen eller stänger huset. Svarar false om inget var valt.</summary>
+    /// <summary>Lägger undan verktyget, annars släpper grupperna eller stänger huset. Svarar false om inget var valt.</summary>
     public bool Cancel()
     {
-        if (_menu.Visible) _menu.Close();
-        else if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
-        else if (SelectedGroup >= 0) SelectGroup(-1);
+        if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
+        else if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
         else if (SelectedBuilding >= 0) CloseBuilding();
         else return false;
         return true;
     }
 
-    /// <summary>Escape: som högerklick, och öppnar menyn när det inte finns något att avbryta.</summary>
+    /// <summary>Escape: stänger det som ligger överst, annars avbryter, och öppnar menyn när det inte finns något att avbryta.</summary>
     public void Escape()
     {
-        if (!Cancel()) _menu.Open();
+        if (_end is not null) return;
+        if (_menu.Visible) _menu.Back();
+        else if (_news.Visible) _news.Toggle();
+        else if (!Cancel()) _menu.Open();
     }
 
     // ---- Det sidorna behöver ----
@@ -262,6 +309,7 @@ public partial class Hud : CanvasLayer
     public void Submit(CommandType type, int a = 0, int b = 0, int c = 0)
     {
         Match.Submit(type, a, b, c);
+        Waiting.Add(type, a, b, c);
         RefreshSoon();
     }
 

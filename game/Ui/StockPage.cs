@@ -68,6 +68,6 @@ public partial class StockPage : Page
     private bool IsBlocked(int good)
     {
         var users = Users(good).ToList();
-        return users.Count > 0 && users.All(b => b.IsBlocked(good));
+        return users.Count > 0 && users.All(b => Hud.Waiting.IsBlocked(b, good));
     }
 }

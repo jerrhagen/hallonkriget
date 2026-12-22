@@ -10,7 +10,10 @@ using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Arméfliken: alla grupper, och för den valda gruppen humöret och formationens kommandon.</summary>
+/// <summary>
+/// Arméfliken: alla grupper, och överst de valda med humör, skott, bränsle, medaljer, kaffet under rasten
+/// och formationens kommandon. Är flera valda gäller kommandona alla.
+/// </summary>
 public partial class ArmyPage : Page
 {
     private const int Columns = 5;
@@ -20,15 +23,17 @@ public partial class ArmyPage : Page
     {
     }
 
-    private Group? Selected => Hud.SelectedGroup >= 0 ? Hud.State.Groups[Hud.SelectedGroup] : null;
+    private List<Group> Chosen => Hud.SelectedGroups.Select(id => Hud.State.Groups[id]).Where(g => !g.IsEmpty).ToList();
 
-    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + Hud.SelectedGroup;
+    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups);
 
     protected override void Build()
     {
-        if (Selected is { } group)
+        var chosen = Chosen;
+        if (chosen.Count > 0)
         {
-            BuildCommands(group);
+            BuildHeader(chosen);
+            BuildCommands(chosen);
             AddChild(Style.Divider());
         }
 
@@ -61,7 +66,13 @@ public partial class ArmyPage : Page
     {
         var unit = Hud.Data.Units[g.Unit];
         var b = new Button { CustomMinimumSize = new Vector2(0, 44), FocusMode = FocusModeEnum.None };
-        b.OnPress(() => Hud.SelectGroup(Hud.SelectedGroup == g.Id ? -1 : g.Id));
+        b.OnPress(() =>
+        {
+            // Skift lägger till eller tar bort en grupp ur valet.
+            var now = Hud.SelectedGroups;
+            if (Input.IsKeyPressed(Key.Shift)) Hud.SelectGroups(now.Contains(g.Id) ? now.Where(i => i != g.Id).ToList() : now.Append(g.Id).ToList());
+            else Hud.SelectGroups(now.Count == 1 && now[0] == g.Id ? Array.Empty<int>() : new[] { g.Id });
+        });
         var row = Row(6);
         row.MouseFilter = MouseFilterEnum.Ignore;
         row.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -73,39 +84,144 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(OrderText(g)));
+        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(Status(g).Text));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
             mood.SetMood(Hud.MoodPercent(Members(g)));
-            order.Path = Icons.Symbol(g.Order switch { GroupOrder.Move => "ga", GroupOrder.Idle => "halt", _ => "anfall" });
-            b.ToggleMode = Hud.SelectedGroup == g.Id;
-            b.SetPressedNoSignal(Hud.SelectedGroup == g.Id);
+            order.Path = Icons.Symbol(Hud.Waiting.Order(g) switch { GroupOrder.Move => "ga", GroupOrder.Idle => "halt", _ => "anfall" });
+            MenuParts.SetChosen(b, Hud.SelectedGroups.Contains(g.Id));
         });
         return b;
     }
 
-    private static string OrderText(Group g) => g.Order switch
-    {
-        GroupOrder.Move => "Går dit den blev skickad.",
-        GroupOrder.AttackGroup => "Anfaller.",
-        GroupOrder.AttackBuilding => "Tar ett hus.",
-        _ => "Står still.",
-    };
+    // ---- De valda grupperna ----
 
-    private void BuildCommands(Group g)
+    /// <summary>Vad gruppen gör, eller varför den inte gör det man bad om. Det viktigaste först.</summary>
+    private (string Text, Color Color) Status(Group g)
     {
         var unit = Hud.Data.Units[g.Unit];
-        var name = Style.Title(unit.Name);
-        name.MouseFilter = MouseFilterEnum.Stop;
-        name.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        Hud.Card.Explain(name, c => c.Title(unit.Name).Line(Catalog.Strength(unit)));
-        AddChild(name);
+        var members = Members(g).ToList();
+        int tick = Hud.State.TickCount;
+        if (members.Any(p => p.CombatTicks > 0)) return ("I strid.", Style.Red);
+        if (g.StillUntil > tick)
+        {
+            int waiting = members.Count(p => p.CoffeeDue);
+            if (!Hud.State.IsCoffeeBreak) return ("Inget kaffe kom. Står still en stund.", Style.Red);
+            return waiting == 0 ? ("Rast. Alla har fått kaffe.", Style.Faded)
+                : waiting == members.Count ? ("Rast. Väntar på kaffe.", Style.Red) : ($"Rast. {waiting} väntar på kaffe.", Style.Red);
+        }
+        if (unit.Fuel is not null && members.All(p => p.Fuel <= 0)) return ("Slut på bensin.", Style.Red);
+        if (unit.IsRanged && members.All(p => p.Shots == 0)) return (unit.Hero ? "Slut på skott. Går hem och laddar." : "Slut på skott. Hämtar i logen.", Style.Red);
+        if (members.Count > 0 && members.All(p => p.Job == PersonJob.ToEat)) return ("Går och äter.", Style.Faded);
+        return (Hud.Waiting.Order(g) switch
+        {
+            GroupOrder.Move => "Går dit den blev skickad.",
+            GroupOrder.AttackGroup => "Anfaller.",
+            GroupOrder.AttackBuilding => "Tar ett hus.",
+            _ => "Står still.",
+        }, Style.Faded);
+    }
+
+    private void BuildHeader(List<Group> chosen)
+    {
+        var first = Hud.Data.Units[chosen[0].Unit];
+        bool alone = chosen.Count == 1;
+        IEnumerable<Person> All() => chosen.SelectMany(Members);
+
+        var head = Row(8);
+        if (alone)
+        {
+            head.AddChild(Icons.Unit(Hud.Data, first, Hud.Faction, 60));
+        }
+        else
+        {
+            // Ett ansikte per slag, högst tre.
+            var faces = Row(0);
+            foreach (int unit in chosen.Select(g => g.Unit).Distinct().Take(3))
+                faces.AddChild(Icons.Unit(Hud.Data, Hud.Data.Units[unit], Hud.Faction, 44));
+            head.AddChild(faces);
+        }
+        var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
+        name.ClipText = true;
+        int size = 20;
+        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - 70) size--;
+        name.AddThemeFontSizeOverride("font_size", size);
+        if (alone)
+        {
+            name.MouseFilter = MouseFilterEnum.Stop;
+            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Strength(first)));
+        }
+        var status = Style.Small("");
+        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var words = new VBoxContainer().Fill();
+        words.AddThemeConstantOverride("separation", 0);
+        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        AddChild(head.With(words.With(name, status)));
 
         var mood = new Meter("gron");
-        Live(() => mood.SetMood(Hud.MoodPercent(Members(g))));
-        AddChild(mood);
+        var moodRow = Row(6);
+        moodRow.MouseFilter = MouseFilterEnum.Stop;
+        Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. Den som når noll går hem."));
+        AddChild(moodRow.With(mood));
 
+        // Antalet och det gruppen har med sig, i en rad.
+        var facts = Row(12);
+        facts.CustomMinimumSize = new Vector2(0, 30);
+        AddChild(facts);
+        IconCount Fact(string icon, string title, string line)
+        {
+            var f = new IconCount(icon, 26) { MouseFilter = MouseFilterEnum.Stop };
+            Hud.Card.Explain(f, c => c.Title(title).Line(line));
+            facts.AddChild(f);
+            return f;
+        }
+        var count = Fact(Icons.Symbol("folk"), "Antal", "Så många är kvar.");
+        IconCount? shots = null, fuel = null;
+        if (alone && first.IsRanged)
+            shots = Fact(first.Ammo is { } ammo ? Icons.Good(Hud.Data, ammo.Good) : Icons.Symbol("patron"), "Skott kvar",
+                first.Hero ? "Den som har skjutit slut går hem till stugan och laddar." : "Den som har skjutit slut går till logen och hämtar.");
+        if (alone && first.Fuel is { } tank) fuel = Fact(Icons.Good(Hud.Data, tank.Good), "Bensin kvar", "Går åt när den kör. Tankar vid en egen loge.");
+        var coffee = Fact(Icons.Good(Hud.Data, Hud.Data.GoodIndex("kaffe")), "Kaffe på rasten", "Så många har fått sin kopp. Den som blir utan tappar humöret.");
+        var medals = Fact(Icons.Symbol("medalj"), "Medaljer", "Har klarat tre sammanstötningar och slår hårdare.");
+
+        Live(() =>
+        {
+            var people = All().ToList();
+            var (text, color) = alone ? Status(chosen[0]) : Together(chosen);
+            status.Text = text;
+            status.AddThemeColorOverride("font_color", color);
+            mood.SetMood(Hud.MoodPercent(people));
+            count.Set(people.Count.ToString());
+            if (shots is not null)
+            {
+                int left = people.Sum(p => p.Shots), full = people.Count * first.MaxShots;
+                shots.Set($"{left}/{full}", left * 4 <= full ? Style.Red : Style.Ink);
+            }
+            if (fuel is not null)
+            {
+                int left = people.Sum(p => p.Fuel) / GameState.TicksPerSecond;
+                fuel.Set($"{left / 60}:{left % 60:00}", left < 60 ? Style.Red : Style.Ink);
+            }
+            var drinkers = people.Where(p => Hud.Data.Units[p.Unit] is { Recruits: > 0, Hero: false, Server: false }).ToList();
+            coffee.Visible = Hud.State.IsCoffeeBreak && drinkers.Count > 0;
+            int got = drinkers.Count(p => !p.CoffeeDue);
+            coffee.Set($"{got}/{drinkers.Count}", got < drinkers.Count ? Style.Red : Style.Ink);
+            int brave = people.Count(p => p.Medal);
+            medals.Visible = brave > 0;
+            medals.Set(brave.ToString());
+        });
+    }
+
+    /// <summary>Flera grupper: det de gör om det är samma, annars bara vilka det är.</summary>
+    private (string, Color) Together(List<Group> chosen)
+    {
+        var each = chosen.Select(Status).Distinct().ToList();
+        return each.Count == 1 ? each[0] : ("Gör olika saker.", Style.Faded);
+    }
+
+    private void BuildCommands(List<Group> chosen)
+    {
         var grid = Grid(Columns);
         AddChild(grid);
         IconButton Add(string symbol, string title, string line, Action action)
@@ -116,37 +232,72 @@ public partial class ArmyPage : Page
             grid.AddChild(b);
             return b;
         }
-        void Order(CommandType type, int a = 0) => Hud.Submit(type, g.Id, a);
-
-        var attack = Add("anfall", "Anfall", "Klicka på en fiende eller ett fiendehus.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
-        var march = Add("ga", "Gå", "Klicka dit gruppen ska gå.", () => Hud.Tools.Toggle(MapTools.Tool.March));
-        Add("halt", "Halt", "Stannar där gruppen är.", () => Order(CommandType.HaltGroup));
-        Add("vand_vanster", "Vänster om", "", () => Order(CommandType.TurnGroup, (g.Facing + 7) % 8));
-        Add("vand_hoger", "Höger om", "", () => Order(CommandType.TurnGroup, (g.Facing + 1) % 8));
-        var deeper = Add("fler_rader", "Fler rader", "Smalare och djupare.", () => Order(CommandType.SetFormation, Width(g) - 1));
-        var wider = Add("farre_rader", "Färre rader", "Bredare och grundare.", () => Order(CommandType.SetFormation, Width(g) + 1));
-        var split = Add("dela", "Dela", "Hälften blir en egen grupp.", () => Order(CommandType.SplitGroup));
-        var merge = Add("sla_ihop", "Slå ihop", "Med den närmaste gruppen av samma slag.", () =>
+        void Order(CommandType type, Func<Group, int>? a = null)
         {
-            if (Mergeable(g) is { } other) Order(CommandType.MergeGroups, other.Id);
+            foreach (var g in chosen) Hud.Submit(type, g.Id, a?.Invoke(g) ?? 0);
+        }
+
+        var attack = Add("anfall", "Anfall", "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
+        var march = Add("ga", "Gå", "Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", () => Hud.Tools.Toggle(MapTools.Tool.March));
+        Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));
+        Add("vand_vanster", "Vänster om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 7) % 8));
+        Add("vand_hoger", "Höger om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 1) % 8));
+        var deeper = Add("fler_rader", "Fler rader", "Smalare och djupare.", () => Order(CommandType.SetFormation, g => Math.Max(1, Width(g) - 1)));
+        var wider = Add("farre_rader", "Färre rader", "Bredare och grundare.", () => Order(CommandType.SetFormation, g => Math.Min(g.Members.Count, Width(g) + 1)));
+        var split = Add("dela", "Dela", "Hälften blir en egen grupp.", () =>
+        {
+            foreach (var g in chosen.Where(g => g.Members.Count > 1 && !Hud.Waiting.IsSplitting(g))) Hud.Submit(CommandType.SplitGroup, g.Id);
+        });
+        var merge = Add("sla_ihop", "Slå ihop", chosen.Count > 1 ? "De valda av samma slag." : "Med den närmaste gruppen av samma slag.", () =>
+        {
+            foreach (var (into, from) in Merges(chosen)) Hud.Submit(CommandType.MergeGroups, into.Id, from.Id);
         });
         Live(() =>
         {
             attack.SetChosen(Hud.Tools.Current == MapTools.Tool.Attack);
             march.SetChosen(Hud.Tools.Current == MapTools.Tool.March);
-            deeper.Disabled = Width(g) <= 1;
-            wider.Disabled = Width(g) >= g.Members.Count;
-            split.Disabled = g.Members.Count < 2;
-            merge.Disabled = Mergeable(g) is null;
+            deeper.Disabled = chosen.All(g => Width(g) <= 1);
+            wider.Disabled = chosen.All(g => Width(g) >= g.Members.Count);
+            // Det som väntar i paus ser nedtryckt ut.
+            split.SetChosen(chosen.Any(Hud.Waiting.IsSplitting));
+            split.Disabled = chosen.All(g => g.Members.Count < 2);
+            merge.SetChosen(chosen.Any(Hud.Waiting.IsMerging));
+            merge.Disabled = Merges(chosen).Count == 0;
         });
     }
 
     /// <summary>Hur många som faktiskt står i bredd: Columns kan vara större än gruppen.</summary>
-    private static int Width(Group g) => Math.Min(g.Columns, g.Members.Count);
+    private int Width(Group g) => Math.Min(Hud.Waiting.Columns(g), g.Members.Count);
 
-    private Group? Mergeable(Group g) => Hud.MyGroups
-        .Where(o => o.Id != g.Id && o.Unit == g.Unit && g.Members.Count < Hud.Data.Units[g.Unit].GroupMax)
-        .MinBy(o => Math.Max(Math.Abs(o.Anchor.X - g.Anchor.X), Math.Abs(o.Anchor.Y - g.Anchor.Y)));
+    /// <summary>
+    /// Vilka grupper som går in i vilka. En ensam vald grupp tar in den närmaste av samma slag; av flera
+    /// valda går de av samma slag in i den första som har plats.
+    /// </summary>
+    private List<(Group Into, Group From)> Merges(List<Group> chosen)
+    {
+        var result = new List<(Group, Group)>();
+        int Max(Group g) => Hud.Data.Units[g.Unit].GroupMax;
+        if (chosen.Count == 1)
+        {
+            var g = chosen[0];
+            var near = Hud.MyGroups.Where(o => o.Id != g.Id && o.Unit == g.Unit && g.Members.Count < Max(g))
+                .MinBy(o => Math.Max(Math.Abs(o.Anchor.X - g.Anchor.X), Math.Abs(o.Anchor.Y - g.Anchor.Y)));
+            if (near is not null) result.Add((g, near));
+            return result;
+        }
+        foreach (var same in chosen.GroupBy(g => g.Unit))
+        {
+            var into = same.First();
+            int size = into.Members.Count;
+            foreach (var g in same.Skip(1))
+            {
+                if (size >= Max(into)) break;
+                result.Add((into, g));
+                size += g.Members.Count;
+            }
+        }
+        return result;
+    }
 
     /// <summary>Råttfällan ur terrängens ark.</summary>
     private sealed partial class TrapIcon : Control

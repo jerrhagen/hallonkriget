@@ -83,6 +83,13 @@ public static class Catalog
         ["staket"] = "Stänger vägen en stund.",
     };
 
+    public static string Name(Faction faction) => faction == Faction.Torpet ? "Torpet" : "Storgården";
+
+    /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
+    public static string Describe(Faction faction) => faction == Faction.Torpet
+        ? "Rostar eget kaffe. Har höns med syfingerborgar och en vedkatapult."
+        : "Säljer mjölk för kaffe men köper bensin. Har fläskkavalleri och traktor.";
+
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
 
     /// <summary>Vad platsen måste ha, eller en tom rad.</summary>
@@ -175,5 +182,12 @@ public static class Catalog
         long inDay = (long)(tick % GameClock.WeekTicks) * 7 % GameClock.WeekTicks;
         int minutes = (int)(inDay * 24 * 60 / GameClock.WeekTicks);
         return $"{days[GameClock.Weekday(tick)]} {minutes / 60:00}:{minutes % 60:00}";
+    }
+
+    /// <summary>"tis 14:10".</summary>
+    public static string ShortClock(int tick)
+    {
+        var parts = Clock(tick).Split(' ');
+        return $"{parts[0][..3].ToLowerInvariant()} {parts[1]}";
     }
 }

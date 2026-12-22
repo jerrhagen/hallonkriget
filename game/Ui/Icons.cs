@@ -145,10 +145,13 @@ public partial class DollIcon : Control
     private readonly string _figure;
     private readonly float _size;
     private Klippdocka? _doll;
+    private readonly bool _whole;
     private bool _bust;
 
-    public DollIcon(string figure, float size)
+    /// <summary>whole visar folk från topp till tå, för stora bilder.</summary>
+    public DollIcon(string figure, float size, bool whole = false)
     {
+        _whole = whole;
         _figure = figure;
         _size = size;
         CustomMinimumSize = new Vector2(size, size);
@@ -161,7 +164,7 @@ public partial class DollIcon : Control
     {
         _doll = new Klippdocka(_figure);
         // Folk har axlar att bära på och skelettets skugga är smal; allt annat är ett djur eller en maskin.
-        _bust = _figure.StartsWith("t_") || _figure.StartsWith("s_");
+        _bust = !_whole && (_figure.StartsWith("t_") || _figure.StartsWith("s_"));
         float height = _doll.Figure.Height, wide = _doll.Figure.ShadowWidth * 1.3f;
         float scale = _bust ? _size / (height * 0.8f) : _size / Mathf.Max(height * 1.22f, wide);
         _doll.Scale = new Vector2(scale, scale);

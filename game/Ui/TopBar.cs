@@ -3,19 +3,22 @@ using Godot;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Raden överst: veckodag och klocka, paus och hastighet, folket och sängarna, och menyn.</summary>
+/// <summary>Raden överst: veckodag och klocka, paus och hastighet, folket och sängarna, loggen och menyn.</summary>
 public partial class TopBar : PanelContainer
 {
     private readonly Hud _hud;
     private readonly GameMenu _menu;
+    private readonly NewsPanel _news;
+    private readonly IconButton _log = new(Icons.Symbol("tidning"), 32) { IconSize = 24 };
     private readonly Dictionary<int, IconButton> _speeds = new();
     private readonly Label _clock = Style.Text("");
     private readonly IconCount _people = new(Icons.Symbol("folk"), 28), _beds = new(Icons.Symbol("sang"), 28);
 
-    public TopBar(Hud hud, GameMenu menu)
+    public TopBar(Hud hud, GameMenu menu, NewsPanel news)
     {
         _hud = hud;
         _menu = menu;
+        _news = news;
     }
 
     public override void _Ready()
@@ -60,11 +63,16 @@ public partial class TopBar : PanelContainer
         var menu = new IconButton(Icons.Symbol("meny"), 32) { IconSize = 20 };
         menu.OnPress(_menu.Open);
         _hud.Card.Explain(menu, c => c.Title("Meny (Esc)"));
-        row.AddChild(menu);
+        _log.OnPress(_news.Toggle);
+        _hud.Card.Explain(_log, c => c.Title("Vad som har hänt"));
+        var right = new HBoxContainer();
+        right.AddThemeConstantOverride("separation", 2);
+        row.AddChild(right.With(_log, menu));
     }
 
     public void Refresh()
     {
+        _log.SetChosen(_news.Visible);
         _clock.Text = Catalog.Clock(_hud.State.TickCount);
         foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);

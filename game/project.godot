@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="Hallonkriget"
-config/description="Fas 2: en gård att bygga i 30 minuter utan strid. Stilprovet finns kvar i Scenes/Stilprov.tscn."
-run/main_scene="res://Scenes/Gard.tscn"
+config/description="Ett RTS på en småländsk bondgård 1958. Spelet börjar i Scenes/Spel.tscn."
+run/main_scene="res://Scenes/Spel.tscn"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
 
 [display]

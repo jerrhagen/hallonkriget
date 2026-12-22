@@ -47,13 +47,13 @@ public partial class SchoolView : VBoxContainer
         : _hud.MyBuildings.Where(b => b.Def.School is not null && b.Stage == BuildingStage.Done && !b.IsTaken).ToList();
 
     /// <summary>Lillstugan med kortast kö, eller null när ingen finns eller alla köer är fulla.</summary>
-    public static Building? WithRoom(IEnumerable<Building> schools) =>
-        schools.Where(b => b.TrainingQueue.Count < b.Def.School!.QueueLimit).MinBy(b => b.TrainingQueue.Count);
+    public static Building? WithRoom(Hud hud, IEnumerable<Building> schools) =>
+        schools.Where(b => hud.Waiting.Queue(b).Count < b.Def.School!.QueueLimit).MinBy(b => hud.Waiting.Queue(b).Count);
 
     public void Refresh()
     {
         var schools = Schools();
-        var waiting = schools.SelectMany(s => s.TrainingQueue).ToList();
+        var waiting = schools.SelectMany(_hud.Waiting.Queue).ToList();
         string shape = string.Join(",", waiting.Select(p => p.Id)) + schools.Count;
         if (shape != _queueShape)
         {
@@ -95,7 +95,7 @@ public partial class SchoolView : VBoxContainer
 
     private void CancelLast()
     {
-        var last = Schools().Where(s => s.TrainingQueue.Count > (s.Training >= 0 ? 1 : 0)).MaxBy(s => s.TrainingQueue.Count);
+        var last = Schools().Where(s => _hud.Waiting.Queue(s).Count > (s.Training >= 0 ? 1 : 0)).MaxBy(s => _hud.Waiting.Queue(s).Count);
         if (last is not null) _hud.Submit(CommandType.CancelTraining, last.Id);
     }
 
@@ -104,7 +104,7 @@ public partial class SchoolView : VBoxContainer
         var b = IconButton.WithPicture(new DollIcon(Icons.Figure(profession, _hud.Faction), FigureSize), Cell);
         b.OnPress(() =>
         {
-            if (WithRoom(Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
+            if (WithRoom(_hud, Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
         });
         _live.Add(() =>
         {
@@ -112,7 +112,7 @@ public partial class SchoolView : VBoxContainer
             b.Mark = count > 0 || Vacant(profession) > 0 ? count.ToString() : "";
             b.MarkColor = Vacant(profession) > 0 ? Style.Red : Style.Ink;
             b.Bright = count > 0;
-            b.Disabled = WithRoom(Schools()) is null;
+            b.Disabled = WithRoom(_hud, Schools()) is null;
         });
         _hud.Card.Explain(b, c =>
         {
@@ -149,7 +149,7 @@ public partial class SchoolView : VBoxContainer
     {
         if (profession.Role != PersonRole.Worker) return 0;
         int houses = _hud.MyBuildings.Count(b => b.Def.Worker == profession.Id && b.Stage == BuildingStage.Done);
-        int coming = _hud.MyBuildings.Sum(b => b.TrainingQueue.Count(q => q == profession));
+        int coming = _hud.MyBuildings.Sum(b => _hud.Waiting.Queue(b).Count(q => q == profession));
         return Math.Max(0, houses - Count(profession) - coming);
     }
 }

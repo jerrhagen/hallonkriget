@@ -22,8 +22,8 @@ public partial class Minimap : Control
     private Rect2 _paper;
     private float _tile = 1;
 
-    private static readonly Color Own = new("a8402c");
-    private static readonly Color Enemy = new("2b2119");
+    public static readonly Color Own = new("a8402c");
+    public static readonly Color Enemy = new("2b2119");
     private static readonly Color Path = new("cdb48a");
 
     public Minimap(Hud hud)
@@ -59,7 +59,7 @@ public partial class Minimap : Control
         _texture.Update(_ground);
     }
 
-    private static Color Ground(Terrain t) => t switch
+    public static Color Ground(Terrain t) => t switch
     {
         Terrain.Forest => new Color("5e7350"),
         Terrain.Meadow => new Color("c0bd72"),

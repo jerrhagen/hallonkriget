@@ -1,0 +1,64 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Data;
+using SimReplay = Hallonkriget.Sim.Replay.Replay;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>En sparfil: vad det är för match och hur långt den har kommit.</summary>
+public sealed record SaveFile(string Path, DateTime Saved, string Map, Faction Faction, int Tick, bool Playable)
+{
+    public string Title => $"{Map}, {Catalog.Name(Faction)}";
+    public string Progress => Catalog.Clock(Tick);
+}
+
+/// <summary>
+/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas av sig självt när man lämnar en match har
+/// var sin fil som skrivs över; Spara i menyn gör en ny fil varje gång.
+/// </summary>
+public static class SaveFiles
+{
+    public static string Quick => Path.Combine(GameFiles.SaveDir, "snabbspar.hkr");
+    public static string Auto => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
+    public static string Fresh => Path.Combine(GameFiles.SaveDir, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
+
+    /// <summary>
+    /// Alla sparfiler, nyast först. En fil från en annan version av speldatan eller reglerna går inte att
+    /// spela upp, men finns med i listan så att man ser vart den tog vägen.
+    /// </summary>
+    public static List<SaveFile> All(GameData data)
+    {
+        var list = new List<SaveFile>();
+        foreach (var path in Directory.GetFiles(GameFiles.SaveDir, "*.hkr"))
+        {
+            try
+            {
+                var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), MapInfo.Pretty(replay.Map.Id), replay.Players[0].Faction, replay.EndTick,
+                    replay.Rules == SimReplay.RulesVersion && replay.DataFingerprint == data.Fingerprint));
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or OverflowException)
+            {
+                Godot.GD.PrintErr($"Sparfilen {path} går inte att läsa: {ex.Message}");
+            }
+        }
+        return list.OrderByDescending(f => f.Saved).ToList();
+    }
+
+    /// <summary>Den senaste som går att spela vidare.</summary>
+    public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Playable);
+
+    /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
+    public static void Save(LocalMatch match, string path)
+    {
+        string half = path + ".ny";
+        match.Save(half);
+        File.Move(half, path, overwrite: true);
+        Godot.GD.Print($"Sparat: {path}");
+    }
+}

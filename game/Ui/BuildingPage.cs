@@ -138,13 +138,13 @@ public partial class BuildingPage : Page
         {
             if (FreeSchool() is { } school) Hud.Submit(CommandType.Train, school.Id, missing.Index);
         });
-        Live(() => train.Disabled = FreeSchool() is null || Hud.MyBuildings.Any(s => s.TrainingQueue.Contains(missing)));
+        Live(() => train.Disabled = FreeSchool() is null || Hud.MyBuildings.Any(s => Hud.Waiting.Queue(s).Contains(missing)));
         Hud.Card.Explain(train, c => c.Title($"Utbilda en {missing.Name.ToLowerInvariant()}")
             .Line(FreeSchool() is null ? "Det finns ingen ledig plats i en Lillstuga." : "Ställer yrket i Lillstugans kö."));
         return train;
     }
 
-    private Building? FreeSchool() => SchoolView.WithRoom(Hud.MyBuildings.Where(s => s.Def.School is not null && s.Stage == BuildingStage.Done && !s.IsTaken));
+    private Building? FreeSchool() => SchoolView.WithRoom(Hud, Hud.MyBuildings.Where(s => s.Def.School is not null && s.Stage == BuildingStage.Done && !s.IsTaken));
 
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
@@ -162,7 +162,7 @@ public partial class BuildingPage : Page
         if (b.Def.Table > 0) return ($"{b.InputTotal} av {b.Def.Table} portioner på bordet", b.InputTotal == 0 ? Style.Red : Style.Faded);
         if (b.Def.Barracks)
         {
-            int recruits = Hud.State.RecruitsIn(b).Count;
+            int recruits = Hud.Waiting.Recruits(b);
             return (recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), Style.Faded);
@@ -323,7 +323,7 @@ public partial class BuildingPage : Page
         {
             var cell = new GoodCell(Icons.Good(Data, good), pressable: true);
             cell.OnPress(() => ToggleBlock(b, good));
-            Live(() => cell.Set(b.InputCount(good), b.IsBlocked(good)));
+            Live(() => cell.Set(b.InputCount(good), Hud.Waiting.IsBlocked(b, good)));
             Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).Line(BlockText(b, good)));
             grid.AddChild(cell);
         }
@@ -336,21 +336,21 @@ public partial class BuildingPage : Page
         button.OnPress(() => ToggleBlock(b, good));
         Live(() =>
         {
-            button.Path = Icons.Symbol(b.IsBlocked(good) ? "sparra" : "oppna");
-            button.SetChosen(b.IsBlocked(good));
+            button.Path = Icons.Symbol(Hud.Waiting.IsBlocked(b, good) ? "sparra" : "oppna");
+            button.SetChosen(Hud.Waiting.IsBlocked(b, good));
         });
         Hud.Card.Explain(button, c => c.Title(Data.Goods[good].Name).Line(BlockText(b, good)));
         return button;
     }
 
-    private void ToggleBlock(Building b, int good) => Hud.Submit(CommandType.BlockGood, b.Id, good, b.IsBlocked(good) ? 0 : 1);
+    private void ToggleBlock(Building b, int good) => Hud.Submit(CommandType.BlockGood, b.Id, good, Hud.Waiting.IsBlocked(b, good) ? 0 : 1);
 
-    private static string BlockText(Building b, int good) =>
-        b.IsBlocked(good) ? "Spärrad: bärs inte hit. Klicka för att släppa in den." : "Klicka för att spärra: då bärs den inte hit.";
+    private string BlockText(Building b, int good) =>
+        Hud.Waiting.IsBlocked(b, good) ? "Spärrad: bärs inte hit. Klicka för att släppa in den." : "Klicka för att spärra: då bärs den inte hit.";
 
     /// <summary>Varan behövs för det som ska göras och är slut här.</summary>
-    private static bool Lacks(Building b, int good) =>
-        b.InputCount(good) == 0 && !b.IsBlocked(good) && b.CurrentRecipe < 0 &&
+    private bool Lacks(Building b, int good) =>
+        b.InputCount(good) == 0 && !Hud.Waiting.IsBlocked(b, good) && b.CurrentRecipe < 0 &&
         (b.SelectedRecipe < 0 ? !b.Def.IsTrade : b.Def.Recipes[b.SelectedRecipe].In.Any(a => a.Good == good));
 
     // ---- Recepten och bytena ----
@@ -366,10 +366,10 @@ public partial class BuildingPage : Page
         {
             int index = Array.IndexOf(b.Def.Recipes, recipe);
             var button = new IconButton(Icons.Good(Data, recipe.Out[0].Good), 48, Style.BigButton) { IconSize = 36 };
-            button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, b.SelectedRecipe == index ? -1 : index));
-            Live(() => button.SetChosen(b.SelectedRecipe == index));
+            button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
+            Live(() => button.SetChosen(Hud.Waiting.Recipe(b) == index));
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
-                .Line(b.SelectedRecipe == index ? "Klicka igen för att turas om mellan alla." : b.SelectedRecipe < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
+                .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att turas om mellan alla." : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
             row.AddChild(button);
         }
         AddChild(row);
@@ -392,10 +392,10 @@ public partial class BuildingPage : Page
                 int index = Array.IndexOf(b.Def.Recipes, recipe);
                 var pay = recipe.In[0];
                 var button = new IconButton(Icons.Good(Data, pay.Good), 47, Style.BigButton) { IconSize = 34, Mark = pay.Count.ToString() };
-                button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, b.SelectedRecipe == index ? -1 : index));
-                Live(() => button.SetChosen(b.SelectedRecipe == index));
+                button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
+                Live(() => button.SetChosen(Hud.Waiting.Recipe(b) == index));
                 Hud.Card.Explain(button, c => c.Title($"{Data.Goods[offer.Key].Name} för {Data.Goods[pay.Good].Name.ToLowerInvariant()}").Recipe(recipe)
-                    .Line(b.SelectedRecipe == index ? "Klicka igen för att sluta handla." : "Bärarna bär hit betalningen."));
+                    .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att sluta handla." : "Bärarna bär hit betalningen."));
                 row.AddChild(button);
             }
             list.AddChild(row);
@@ -419,7 +419,7 @@ public partial class BuildingPage : Page
         {
             var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 36), 44);
             button.OnPress(() => Hud.Submit(CommandType.Equip, b.Id, unit.Index, 1));
-            Live(() => button.Disabled = !Hud.State.CanEquip(b, unit));
+            Live(() => button.Disabled = !Hud.Waiting.CanEquip(b, unit));
             Hud.Card.Explain(button, c => c.Title(unit.Name)
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : ""));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
@@ -431,7 +431,7 @@ public partial class BuildingPage : Page
                 var cell = UnitCell(null, false, unit.Recruits, narrow);
                 cell.AddChild(new DollIcon(Icons.Figure(recruit, Hud.Faction), UnitIcon) { Position = new Vector2(1, (GoodCell.Height - UnitIcon) / 2 - 1) });
                 Hud.Card.Explain(cell, c => c.Title(unit.Recruits > 1 ? $"{unit.Recruits} rekryter" : "Rekryt").Line("Utbildas i Lillstugan och väntar här."));
-                Live(() => cell.SetNeed(Hud.State.RecruitsIn(b).Count, unit.Recruits));
+                Live(() => cell.SetNeed(Hud.Waiting.Recruits(b), unit.Recruits));
                 row.AddChild(cell);
             }
             foreach (var gear in unit.Gear) row.AddChild(Gear(b, gear.Good, gear.Count * unit.Squad, narrow));
@@ -452,7 +452,7 @@ public partial class BuildingPage : Page
     {
         var cell = UnitCell(Icons.Good(Data, good), true, need, narrow);
         cell.OnPress(() => ToggleBlock(b, good));
-        Live(() => cell.SetNeed(b.InputCount(good), need, b.IsBlocked(good)));
+        Live(() => cell.SetNeed(Hud.Waiting.Gear(b, good), need, Hud.Waiting.IsBlocked(b, good)));
         Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name)
             .Line(need == 0 ? "Ammunition. Hämtas här." : need > 1 ? $"Det går åt {need}." : "").Line(BlockText(b, good)));
         return cell;

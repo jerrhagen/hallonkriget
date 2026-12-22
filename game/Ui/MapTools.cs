@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
@@ -7,19 +8,38 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Det spelaren gör på kartan: placerar hus, drar stigar och murar, lägger råttfällor, väljer hus och
-/// soldater och ger order. Varje klick blir ett kommando.
+/// grupper och ger order. Varje klick blir ett kommando.
+///
+/// Vänster väljer: ett klick på en soldat eller ett hus, eller ett drag runt flera grupper (skift lägger
+/// till). Höger ger de valda grupperna order: på en fiende anfaller de, på ett fiendehus tar de det, annars
+/// går de dit. Den som drar med höger knapp bestämmer åt vilket håll de ska stå.
 /// </summary>
 public sealed class MapTools
 {
     public enum Tool { None, Build, Path, Trap, March, Attack }
 
+    /// <summary>Kortare än så (i skärmens enheter) är ett klick och inget drag.</summary>
+    private const float DragLength = 10;
+
+    /// <summary>En given order som ska synas en stund på kartan: rutan, eller fienden som ska anfallas.</summary>
+    public sealed class OrderMark
+    {
+        public required TilePoint Tile { get; init; }
+        public required bool Attack { get; init; }
+        public int Facing { get; init; } = -1;
+        public double Left { get; set; } = 1.2;
+    }
+
     private readonly Hud _hud;
+    private Vector2? _leftFrom, _rightFrom;
+    private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
 
@@ -28,17 +48,43 @@ public sealed class MapTools
     /// <summary>Huset som ska placeras, när verktyget är Build.</summary>
     public BuildingDef? Placing { get; private set; }
 
-    /// <summary>Rutan under muspekaren.</summary>
+    /// <summary>Muspekaren på kartan, och rutan under den.</summary>
+    public Vector2 Mouse { get; private set; }
     public TilePoint Hover { get; private set; }
+
+    /// <summary>Rutan som dras runt grupper just nu.</summary>
+    public Rect2? Box => _leftFrom is { } from && IsDrag(from) ? new Rect2(from, Mouse - from).Abs() : null;
+
+    /// <summary>Hållet som dras ut med höger knapp: varifrån och åt vilket av de åtta hållen.</summary>
+    public (Vector2 From, int Facing)? Aim => _rightFrom is { } from && IsDrag(from) ? (from, FacingFrom(from)) : null;
+
+    public IReadOnlyList<OrderMark> Marks => _marks;
 
     public event Action? Changed;
 
     private GameState State => _hud.State;
 
+    /// <summary>Glömmer drag och markeringar, när en annan match visas.</summary>
+    public void Reset()
+    {
+        (_leftFrom, _rightFrom) = (null, null);
+        _marks.Clear();
+        Use(Tool.None);
+    }
+
+    /// <summary>Markeringarna bleknar när spelet går. I paus ligger de kvar, för då väntar ordern.</summary>
+    public void Fade(double delta)
+    {
+        if (_hud.Waiting.Any) return;
+        foreach (var m in _marks) m.Left -= delta;
+        _marks.RemoveAll(m => m.Left <= 0);
+    }
+
     public void Use(Tool tool)
     {
         Current = tool;
         if (tool != Tool.Build) Placing = null;
+        _leftFrom = null;
         Changed?.Invoke();
     }
 
@@ -54,18 +100,40 @@ public sealed class MapTools
     /// <summary>Övre vänstra rutan när musen pekar på en ruta: huset centreras på muspekaren.</summary>
     public static TilePoint OriginFor(BuildingDef def, TilePoint mouse) => new(mouse.X - (def.Width - 1) / 2, mouse.Y - (def.Height - 1) / 2);
 
-    public bool CanPlace(BuildingDef def, TilePoint origin) => State.CanPlace(_hud.Me, def, origin);
+    public bool CanPlace(BuildingDef def, TilePoint origin) =>
+        State.CanPlace(_hud.Me, def, origin) && _hud.Waiting.HasRoom(def, origin) && !IsOneTooMany(def);
+
+    /// <summary>Kärnan räknar bara husen som finns. Det som väntar räknas här.</summary>
+    private bool IsOneTooMany(BuildingDef def) => def.MaxFor(_hud.Faction) is > 0 and var most &&
+        _hud.MyBuildings.Count(b => b.Def == def) + _hud.Waiting.Houses.Count(h => h.Def == def) >= most;
 
     public bool CanLayPath(TilePoint p) =>
         State.Map.Inside(p) && State.Map.CanLayPath(p) && State.Map.PathAt(p) == PathState.None &&
-        (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me);
+        (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me) &&
+        !_hud.Waiting.IsUnderHouse(p) && !_hud.Waiting.Paths.Contains(p);
 
-    public void MouseMoved(TilePoint tile, bool leftHeld)
+    private bool IsDrag(Vector2 from) => from.DistanceTo(Mouse) * _hud.Camera.Zoom.X > DragLength;
+
+    private int FacingFrom(Vector2 from)
     {
+        // Direction räknar från norr och medurs i åttondelar.
+        float angle = (Mouse - from).Angle() + Mathf.Pi / 2;
+        return Mathf.PosMod(Mathf.RoundToInt(angle / (Mathf.Pi / 4)), 8);
+    }
+
+    // ---- Musen ----
+
+    public void MouseMoved(Vector2 world, MouseButtonMask held)
+    {
+        Mouse = world;
+        // Knappen kan ha släppts utanför kartan, över panelen.
+        if ((held & MouseButtonMask.Left) == 0) _leftFrom = null;
+        if ((held & MouseButtonMask.Right) == 0) _rightFrom = null;
+        var tile = WorldView.TileAt(world);
         if (tile == Hover) return;
         var from = Hover;
         Hover = tile;
-        if (!leftHeld) return;
+        if ((held & MouseButtonMask.Left) == 0) return;
         // Musen kan hoppa över rutor. Stigen och muren ska ändå bli hela.
         while (from != tile)
         {
@@ -82,15 +150,55 @@ public sealed class MapTools
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
     }
 
-    public void LeftClick(TilePoint tile, Vector2 world, bool shift)
+    public void Left(bool pressed, Vector2 world, bool shift)
     {
-        Hover = tile;
+        Mouse = world;
+        Hover = WorldView.TileAt(world);
+        if (Current != Tool.None)
+        {
+            if (pressed) UseTool(Hover, world, shift);
+            return;
+        }
+        if (pressed)
+        {
+            _leftFrom = world;
+            return;
+        }
+        if (_leftFrom is null) return;
+        var box = Box;
+        _leftFrom = null;
+        if (box is { } area) SelectIn(area, shift);
+        else Select(Hover, world, shift);
+    }
+
+    public void Right(bool pressed, Vector2 world, bool shift)
+    {
+        Mouse = world;
+        Hover = WorldView.TileAt(world);
+        if (pressed)
+        {
+            // Med ett verktyg i handen, eller utan någon vald grupp, är höger att avbryta.
+            if (Current != Tool.None || _hud.SelectedGroups.Count == 0) _hud.Cancel();
+            else _rightFrom = world;
+            return;
+        }
+        if (_rightFrom is not { } from) return;
+        int facing = Aim?.Facing ?? -1;
+        _rightFrom = null;
+        var tile = WorldView.TileAt(from);
+        if (!State.Map.Inside(tile)) return;
+        if (facing >= 0 || !Attack(tile, from)) March(tile, facing);
+    }
+
+    private void UseTool(TilePoint tile, Vector2 world, bool shift)
+    {
         switch (Current)
         {
             case Tool.Path:
                 Drag(tile);
                 return;
             case Tool.Trap:
+                if (!State.Map.Inside(tile)) return;
                 _hud.Submit(CommandType.PlaceTrap, tile.X, tile.Y);
                 if (!shift) Use(Tool.None);
                 return;
@@ -100,43 +208,96 @@ public sealed class MapTools
                 _hud.Submit(CommandType.PlaceBuilding, Placing.Index, origin.X, origin.Y);
                 if (!shift && !Placing.IsWall) Place(null);
                 return;
-            case Tool.March when _hud.SelectedGroup >= 0:
-                _hud.Submit(CommandType.MoveGroup, _hud.SelectedGroup, tile.X, tile.Y);
+            case Tool.March when State.Map.Inside(tile):
+                March(tile, -1);
                 Use(Tool.None);
                 return;
-            case Tool.Attack when _hud.SelectedGroup >= 0:
-                if (Attack(tile, _hud.World.PersonAt(world))) Use(Tool.None);
+            case Tool.Attack:
+                if (Attack(tile, world)) Use(Tool.None);
                 return;
         }
-        if (!State.Map.Inside(tile)) return;
+    }
 
-        var person = _hud.World.PersonAt(world);
-        if (person is { Role: PersonRole.Soldier } own && own.Owner == _hud.Me && own.Group >= 0 && own.Group != _hud.SelectedGroup)
+    // ---- Välja ----
+
+    private void Select(TilePoint tile, Vector2 world, bool shift)
+    {
+        if (!State.Map.Inside(tile)) return;
+        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } own && own.Owner == _hud.Me)
         {
-            _hud.SelectGroup(own.Group);
-            return;
-        }
-        if (_hud.SelectedGroup >= 0)
-        {
-            // Utan verktyg avgör det man klickar på: en fiende anfalls, annars går gruppen dit.
-            if (!Attack(tile, person)) _hud.Submit(CommandType.MoveGroup, _hud.SelectedGroup, tile.X, tile.Y);
+            _hud.SelectGroups(shift ? _hud.SelectedGroups.Append(own.Group) : new[] { own.Group });
             return;
         }
         if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
+        else if (_hud.SelectedGroups.Count > 0) _hud.SelectGroups(Array.Empty<int>());
         else _hud.CloseBuilding();
     }
 
-    /// <summary>Anfaller fienden eller fiendehuset på rutan. Svarar false om det inte står någon där.</summary>
-    private bool Attack(TilePoint tile, Person? person)
+    /// <summary>Alla egna grupper som har någon i rutan.</summary>
+    private void SelectIn(Rect2 box, bool shift)
     {
-        if (person is { Role: PersonRole.Soldier } enemy && enemy.Owner != _hud.Me && enemy.Group >= 0)
+        var found = new List<int>(shift ? _hud.SelectedGroups : Array.Empty<int>());
+        foreach (var p in State.People)
         {
-            _hud.Submit(CommandType.AttackGroup, _hud.SelectedGroup, enemy.Group);
-            return true;
+            if (p.Owner != _hud.Me || p.Group < 0 || found.Contains(p.Group)) continue;
+            // Mitt på kroppen, inte fötterna.
+            if (_hud.World.PositionOf(p) is { } feet && box.HasPoint(feet - new Vector2(0, WorldView.Tile * 0.35f))) found.Add(p.Group);
         }
-        if (BuildingAt(tile) is not { } b || b.Owner == _hud.Me) return false;
-        _hud.Submit(CommandType.AttackBuilding, _hud.SelectedGroup, b.Id);
+        if (found.Count > 0) _hud.SelectGroups(found);
+    }
+
+    // ---- Order ----
+
+    /// <summary>
+    /// Skickar de valda grupperna till rutan. Flera grupper ställer sig bredvid varandra med rutan i mitten,
+    /// i samma ordning som de står, så att de inte korsar varandra.
+    /// </summary>
+    private void March(TilePoint to, int facing)
+    {
+        var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
+        if (groups.Count == 0) return;
+        var middle = new TilePoint((int)groups.Average(g => State.GroupCenter(g).X), (int)groups.Average(g => State.GroupCenter(g).Y));
+        int toward = facing >= 0 ? facing : Group.DirectionTo(middle, to, groups[0].Facing);
+        var (fx, fy) = Group.Directions[toward];
+        var (rx, ry) = (-fy, fx);
+        groups.Sort((a, b) =>
+        {
+            int Side(Group g) => State.GroupCenter(g).X * rx + State.GroupCenter(g).Y * ry;
+            return Side(a) != Side(b) ? Side(a).CompareTo(Side(b)) : a.Id.CompareTo(b.Id);
+        });
+
+        int Wide(Group g) => Math.Min(_hud.Waiting.Columns(g), g.Members.Count);
+        int at = -(groups.Sum(Wide) + groups.Count - 1) / 2;
+        foreach (var g in groups)
+        {
+            // Rutan är mitten av främsta raden; SlotTile lägger den udda mannen åt höger.
+            int offset = groups.Count == 1 ? 0 : at + (Wide(g) - 1) / 2;
+            at += Wide(g) + 1;
+            var tile = new TilePoint(to.X + offset * rx, to.Y + offset * ry);
+            if (!State.Map.Inside(tile) || !State.Map.IsWalkable(tile, MoveClass.Foot)) tile = to;
+            _hud.Submit(CommandType.MoveGroup, g.Id, tile.X, tile.Y);
+            // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
+            if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, g.Id, toward);
+        }
+        _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
+    }
+
+    /// <summary>Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där.</summary>
+    private bool Attack(TilePoint tile, Vector2 world)
+    {
+        if (TargetAt(tile, world) is not { } target) return false;
+        foreach (int id in _hud.SelectedGroups)
+            _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+        _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
         return true;
+    }
+
+    /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
+    public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
+    {
+        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } enemy && enemy.Owner != _hud.Me) return (enemy.Group, -1);
+        if (BuildingAt(tile) is { } b && b.Owner != _hud.Me && b.TakenBy != _hud.Me) return (-1, b.Id);
+        return null;
     }
 
     private Building? BuildingAt(TilePoint tile)

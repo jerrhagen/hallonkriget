@@ -1,0 +1,83 @@
+{
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+
+  "forsta_huset": [
+    "Det första huset är rest: {hus}. Grannen har sett det.",
+    "Bygget är klart: {hus}. Arbetet på gården fortsätter utan avbrott."
+  ],
+  "forsta_soldaten": [
+    "Den första soldaten har ryckt in. Fred råder, tills vidare.",
+    "Inkallelsen har börjat. Den första är redan på plats."
+  ],
+  "sammanstotning": [
+    "{tid}, {plats}. {Vi} mötte {de}. Utgången oviss.",
+    "{tid}, {plats}. {Vi} och {de} har drabbat samman. Båda sidor säger att det var den andra som började."
+  ],
+  "sammanstotning_okand": [
+    "{tid}, {plats}. {Vi} har råkat i strid. Utgången oviss."
+  ],
+  "overfall": [
+    "{tid}, {plats}. Civila har blivit bortschasade av {de}. Upprördheten är stor."
+  ],
+  "tagit_hus": [
+    "{Hus} är i våra händer. Grannen kallar det stöld.",
+    "Vi håller {hus}. Kaffet på spisen var ännu varmt."
+  ],
+  "forlorat_hus": [
+    "{Hus} har fallit i grannens händer.",
+    "Grannen håller {hus} och svarar inte på frågor."
+  ],
+  "ater_hus": [
+    "{Hus} är åter i våra händer."
+  ],
+  "sondag": [
+    "Söndag. Lanthandeln är stängd. Kyrkan är välbesökt från båda sidor.",
+    "Söndag. Lanthandeln håller stängt. Kriget gör det inte."
+  ],
+
+  "slut_vinst": [
+    "Hallonkriget är över. Efter {tid_slut} har {fiende} inga förråd kvar."
+  ],
+  "slut_forlust": [
+    "Hallonkriget är över. Efter {tid_slut} är vårt sista förråd i {fiendens} händer."
+  ],
+  "slut_hem": {
+    "noll": "Ingen man behövde gå hem.",
+    "en": "En man gick hem och lade sig.",
+    "flera": "{Antal} man gick hem och lade sig."
+  },
+  "slut_djur": {
+    "noll": "",
+    "en": "En fågel är fortfarande sur.",
+    "flera": "{Antal} fåglar är fortfarande sura."
+  },
+  "slut_koppar_vinst": {
+    "noll": "Ingen av våra stod kvar vid gränsen. Kaffet dracks ändå.",
+    "en": "En man stod kvar vid gränsen, och där dukades en kopp.",
+    "flera": "{Antal} av våra stod kvar vid gränsen, och där dukades {antal} koppar."
+  },
+  "slut_koppar_forlust": {
+    "noll": "Grannen hade ingen kvar att bjuda. Vi blev bjudna ändå.",
+    "en": "Grannen hade en man kvar, och dukade en kopp.",
+    "flera": "Grannen hade {antal} man kvar, och dukade {antal} koppar. Vi blev bjudna."
+  },
+  "slut_sist": [
+    "Ingen nämnde hallonen."
+  ],
+
+  "dagbok_vinst": [
+    "Vi vann. Det var väntat."
+  ],
+  "dagbok_forlust": [
+    "Vi förlorade. Jag har sagt hela tiden att det skulle gå så."
+  ],
+  "dagbok_moral_vi": [
+    "Vi åt flest pannkakor. Moraliskt är det vår seger."
+  ],
+  "dagbok_moral_de": [
+    "De åt fler pannkakor än vi. Det är värre än resten."
+  ],
+  "dagbok_moral_lika": [
+    "Lika många pannkakor på båda sidor. Det får avgöras en annan gång."
+  ]
+}
