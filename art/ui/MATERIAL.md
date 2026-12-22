@@ -1,0 +1,78 @@
+# Gränssnittets material
+
+Bilderna ligger i `game/art/ui/` och `game/art/goods/`. De ritas av `material.py`, `symboler.py` och `art/goods/`. Provarket `art/ui/provark.png` visar allt på plats:
+
+```
+python art/render.py goods. ui.symboler ui.material
+python art/ui/provark.py            # --typsnitt=sökväg för ett annat typsnitt
+```
+
+## Niodelade bilder
+
+Måtten finns också i `game/art/ui/material.json` (`size`, `texture_margins`, `content_margins`, ordningen vänster, uppe, höger, nere). Läs dem därifrån i stället för att skriva in dem i koden.
+
+I Godot: `StyleBoxTexture` med `axis_stretch_horizontal` och `axis_stretch_vertical` satta till `TILE_FIT`. Kanterna och bruset upprepar sig med mittens mått som period, så skarvarna syns inte. Med `STRETCH` blir linjerna utdragna. Prövat i Godot 4.4.1.
+
+| Bild | Storlek | Marginal i bilden | Marginal för innehållet | Används till |
+| --- | --- | --- | --- | --- |
+| `panel` | 112×112 | 24 | 18 | Panelen: papper i en ram av slitna ribbor |
+| `ram_karta` | 112×112 | 24 | 12 | Minikartan. Mitten är genomskinlig: lägg ramen ovanpå kartan, eller sätt `draw_center = false` |
+| `ram_radgivare` | 112×112 | 24 | 16 | Rådgivarens ruta, ljusare papper. 128×128 med porträttet i 100 px |
+| `knapp_stor_*` | 56×56 | 12 | 7, 5, 7, 9 | Ikonknapp, 48–58 px, ikonen i 36–44 px |
+| `knapp_liten_*` | 48×48 | 8 | 5, 3, 5, 6 | Små ikonknappar (32–36 px, ikonen i 22–26 px) och textknappar, minst 32 px höga |
+| `flik_*` | 56×56 | 12 | 6, 8, 6, 4 | Flikarna, 52 px höga, ikonen i 38 px |
+| `pratbubbla` | 96×96 | 16 | 12, 9, 12, 10 | Rådgivarens bubbla, och rutan med kostnad och beskrivning |
+| `avdelare` | 80×6 | 8 på sidorna | 0 | Streck mellan två avsnitt, alltid 6 px högt |
+| `rullist_spar`, `rullist_grepp_*` | 14×48 | 8 uppe och nere | 0 | Lodrät rullist, alltid 14 px bred |
+| `matare_*` | 48×14 | 8 på sidorna | 0 | Mätare, alltid 14 px hög |
+
+**Lägen.** Knapparna har `vanlig`, `pekad`, `nedtryckt` och `avstangd`. `nedtryckt` är också läget för en knapp som är vald (stigverktyget, hastigheten). Innehållets marginal är förskjuten där, så ikonen följer med ner 2–3 px. Fliken har `vanlig`, `pekad` och `vald`. Rullistens grepp har `vanlig`, `pekad` och `nedtryckt`.
+
+**Avstängt.** Bilden bleknar inte ikonen. Rita ikonen med alfa 0,4 när knappen är avstängd, och varor som det finns noll av likadant.
+
+**Flikarna** ligger kant i kant med en pixels överlapp. Den valda har ingen linje nertill och samma färg som panelens papper, så den hör ihop med innehållet under.
+
+**Pratbubblans tapp** är två lösa bilder, `pratbubbla_pil_ner` och `pratbubbla_pil_hoger` (28×28). Lägg den ovanpå bubblan med de fyra första pixlarna över kanten, så försvinner bubblans linje där.
+
+**Mätaren** är en `TextureProgressBar` med `nine_patch_stretch = true`, `stretch_margin_left` och `stretch_margin_right` 8: `matare_bakgrund` under, `matare_gron`, `matare_gul` eller `matare_rod` som fyllning och `matare_ram` över. Humör: grön över 60, gul 30–60, röd under 30 (ett förslag; gränserna hör till spelet). Byggets framsteg: gul.
+
+Materialen finns bara i 1×, eftersom `StyleBoxTexture` ritar en bildpunkt per enhet. De har inga mipmaps.
+
+## Färger
+
+| Färg | Hex | Till | Kontrast mot panelen / knappen |
+| --- | --- | --- | --- |
+| Bläck | `#2b2119` | All vanlig text och siffror | 11,2 / 13,4 |
+| Blekt bläck | `#5a4a3b` | Förklaringar och underrubriker | 6,1 / 7,2 |
+| Rött bläck | `#8a2f20` | Brist, varningar, noll i lager | 6,0 / 7,1 |
+| Grönt bläck | `#46542a` | Bra besked | 5,9 / 7,0 |
+
+Texten är alltid mörk på ljust, även på en nedtryckt knapp (8,9). På en avstängd knapp: bläck med alfa 0,45.
+
+Ytorna: panelens papper `#e6d9ba`, knappens papper `#f4ecd9`, bubblans papper `#fbf5e6`, nedtryckt `#d9c08c`, trä `#a58d6c`. Konturen är `#2b2119`.
+
+Panelen är med flit mörkare än knapparna: det ljusa går att trycka på, det andra inte.
+
+## Typsnitt
+
+Godots inbyggda typsnitt, Open Sans SemiBold, som spelet redan använder (`ThemeDB.fallback_font`). Det har öppen licens, har å, ä och ö, är lätt att läsa i 13 px och behöver ingen fil i repot. Ingen handstil: den blir svårläst i de storlekar gränssnittet behöver.
+
+Storlekar: 20 för en byggnads namn, 16 för rubriker, 15 för text och siffror, 13 för förklaringar. Inget under 13.
+
+## Ikoner
+
+Varor: `game/art/goods/<id>.png`, 128×128, för 24–64 px. Symboler: `game/art/ui/<namn>.png`, 128×128, för 20–48 px. Under 28 px blir formationens symboler (`fler_rader`, `farre_rader`, `dela`, `sla_ihop`) grötiga; de ska ha en stor knapp. Bilderna har `mipmaps/generate=true` i sina importfiler och behöver `texture_filter` med mipmaps, vilket projektet har som standard.
+
+| Symboler | |
+| --- | --- |
+| Flikar | `bygg`, `forrad`, `folk`, `arme` |
+| Bygga | `stig`, `gardsgard`, `staket`, `riv` |
+| Lager och byggnad | `sparra` (varan är spärrad), `oppna` (varan släpps in), `prioritet_1`–`prioritet_3`, `utbilda` |
+| Spelet | `paus`, `hastighet_1`, `hastighet_2`, `spara`, `ladda`, `meny`, `stang`, `varning` |
+| Armén | `anfall`, `ga`, `halt`, `vand_vanster`, `vand_hoger`, `fler_rader`, `farre_rader`, `dela`, `sla_ihop`, `mata` |
+
+### På ryggen
+
+`game/art/goods/<id>_bars.png`, 128×128, visas i ungefär 32 px på en figur som är 96 px hög (1×), alltså i skala 0,25. Figuren går åt höger. Nederkanten av det som bärs ligger vid (64, 122) i bilden.
+
+De varor som saknar en egen variant bärs med den vanliga ikonen i samma skala: `vatten`, `sad`, `mjol`, `mjolk`, `lader`, `sugga`, `surrogatkaffe`, `kastrullock`, `slangbella`, `stickad_mossa`, `bensin`, `vedkatapult`, `traktor`.

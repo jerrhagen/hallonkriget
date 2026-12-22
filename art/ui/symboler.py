@@ -1,0 +1,336 @@
+"""
+Gränssnittets symboler, i samma bläck och akvarell som varorna. 128 px, visade i 20-48 px.
+
+Flikarna och verktygen är saker från gården. Spelets reglage (paus, hastighet, stäng, pilar) är
+penseldrag i en färg. Formationens kommandon är luvor i led, med pilar.
+"""
+from __future__ import annotations
+
+import math
+from typing import Callable
+
+from goods.pensel import KONTUR, STRECK, Ikon, bana, flytta, ljus, mork, oval, stav
+from goods import varor
+
+ROD = "falurott"
+GRON = "mossgront"
+TRA = varor.TRA
+
+
+def _pil(c: Ikon, d: str, farg: str = ROD, bredd: float = 13, huvud: float = 17) -> None:
+    """En pil längs en bana, som ett penseldrag med kontur."""
+    p = bana(d, steg=14)
+    slut, fore = p[-1], p[-4] if len(p) > 4 else p[0]
+    ln = math.dist(slut, fore)
+    ux, uy = (slut[0] - fore[0]) / ln, (slut[1] - fore[1]) / ln
+    hals = (slut[0] - ux * huvud * .9, slut[1] - uy * huvud * .9)
+    linje = [q for q in p if (q[0] - hals[0]) * ux + (q[1] - hals[1]) * uy < 0 or math.dist(q, slut) > huvud * 1.6] + [hals]
+    v, h = [], []
+    for i, q in enumerate(linje):
+        a, b = linje[max(0, i - 1)], linje[min(len(linje) - 1, i + 1)]
+        l2 = math.dist(a, b) or 1
+        nx, ny = -(b[1] - a[1]) / l2, (b[0] - a[0]) / l2
+        w = bredd / 2 * (.75 + .25 * i / max(1, len(linje) - 1))
+        v.append((q[0] + nx * w, q[1] + ny * w))
+        h.append((q[0] - nx * w, q[1] - ny * w))
+    nx, ny = -uy, ux
+    spets = [(hals[0] + nx * huvud, hals[1] + ny * huvud), slut, (hals[0] - nx * huvud, hals[1] - ny * huvud)]
+    c.form(v + spets + h[::-1], farg, 3.4, skugga=None)
+
+
+# --- flikarna -----------------------------------------------------------------------------------
+
+
+def bygg(c: Ikon) -> None:
+    # Ett husbygge: stommen står, halva taket är lagt.
+    for a, b in (((22, 116), (22, 60)), ((64, 116), (64, 58)), ((106, 116), (106, 60))):
+        c.form(stav(a, b, 11), TRA, 3.6, skugga=(-3, 0))
+    c.form(stav((16, 88), (112, 88), 9), TRA, 3.4, skugga=(0, -3))
+    c.form([(28, 116), (28, 93), (58, 93), (58, 116)], ROD, 3.2, skugga=(-3, -4))
+    c.streck([(43, 94), (43, 115)], STRECK)
+    c.form(stav((12, 60), (116, 60), 11), TRA, 3.6, skugga=(0, -3))
+    c.form(stav((64, 14), (118, 62), 11), TRA, 3.6, skugga=(-3, -3))
+    c.form(stav((64, 38), (64, 56), 9), TRA, 3.2, skugga=None)
+    c.form("M4,64 L58,10 L74,10 L36,62 Z", "takpapp", skugga=(-4, -5))
+    c.streck([(24, 47), (46, 50)], STRECK, "#cfc6b4")
+    c.streck([(42, 29), (59, 32)], STRECK, "#cfc6b4")
+
+
+def forrad(c: Ikon) -> None:
+    # En hylla i boden: säck, burk och låda.
+    with c.group("translate(4,8) scale(.46)"):
+        c.penna = 1.7
+        varor.mjol(c)
+    with c.group("translate(66,8) scale(.45)"):
+        varor.sylt(c)
+    c.penna = 1.0
+    c.form("M6,64 L122,62 L122,74 L6,76 Z", TRA, skugga=(0, -4))
+    c.form("M20,86 L108,85 L106,112 L22,113 Z", "#b98a4e", 3.6, skugga=(-6, -5))
+    c.streck([(21, 99), (107, 98)], STRECK)
+    c.streck([(54, 92), (74, 92)], 5)
+    c.form("M6,112 L122,110 L122,121 L6,123 Z", TRA, skugga=(0, -4))
+    for x in (9, 119):
+        c.streck([(x, 4), (x, 120)], 6, spets=False)
+        c.streck([(x, 6), (x, 118)], 2.6, TRA, spets=False)
+
+
+def _gubbe(c: Ikon, x: float, y: float, s: float, luva: str = "mossa_rod") -> None:
+    """Huvud och axlar på en pyssling rakt framifrån. Näsa och skägg, inga ögon behövs i den här storleken."""
+    t = lambda d: flytta(bana(d), x - 64, y - 64, s)
+    c.form(t("M20,122 C20,96 40,88 64,88 C88,88 108,96 108,122 Z"), "ull_gra", skugga=(-6, -5))
+    c.form(t("M34,56 C34,86 46,104 64,106 C82,104 94,86 94,56 Z"), "hud", skugga=None)
+    c.form(t("M34,68 C36,96 50,114 64,116 C78,114 92,96 94,68 C84,78 76,76 64,74 C52,76 44,78 34,68 Z"), "bjorkvitt",
+           skugga=(-5, -5))
+    c.form(t("M26,60 C28,34 44,18 74,4 C80,6 78,14 74,18 C92,28 100,44 102,60 Q64,46 26,60 Z"), luva, skugga=(-7, -4))
+    c.form([(px, py) for px, py in flytta(oval(64, 68, 9, 8), x - 64, y - 64, s)], "hud_rod", 3.0, skugga=None)
+    for ex in (49, 79):
+        (qx, qy), = flytta([(ex, 60)], x - 64, y - 64, s)
+        c.prick(qx, qy, 3.2)
+
+
+def folk(c: Ikon) -> None:
+    _gubbe(c, 88, 58, .72, "emalj_bla")
+    _gubbe(c, 46, 68, .88)
+
+
+def arme(c: Ikon) -> None:
+    # Räfsan och högaffeln i kors, med huvudena uppåt.
+    c.penna = 1.15
+    with c.group("translate(76,66) rotate(-19) scale(.86) translate(-64,-64)"):
+        varor.rafsa(c)
+    with c.group("translate(52,66) rotate(-68) scale(.86) translate(-64,-64)"):
+        varor.hogaffel(c)
+    c.penna = 1.0
+
+
+# --- bygga --------------------------------------------------------------------------------------
+
+
+def stig(c: Ikon) -> None:
+    c.form("M6,104 C2,70 20,34 60,26 C96,20 124,44 122,84 C120,112 88,120 60,118 C32,120 10,118 6,104 Z", "ang", 3.2,
+           skugga=(-5, -6))
+    vag = bana("M34,119 C30,96 84,92 78,70 C74,54 44,56 48,38 L52,27 L70,25 C66,44 106,46 104,72 C102,96 66,98 72,118 Z")
+    c.form(vag, "grus", 3.0, skugga=None)
+    for x, y in ((56, 106), (76, 92), (90, 72), (72, 54), (58, 40)):
+        c.form(oval(x, y, 5.5, 3.6), "jord_mork", 0, skugga=None)
+    for x, y in ((20, 84), (28, 58), (104, 100)):
+        c.streck([(x - 5, y - 8), (x, y), (x + 5, y - 9)], 2.6, "mossgront_mork")
+
+
+def gardsgard(c: Ikon) -> None:
+    # Stengärdsgård.
+    g = "granit"
+    for d, f in (("M4,112 L8,86 L34,82 L44,94 L42,116 L10,118 Z", g), ("M42,116 L46,90 L68,84 L84,92 L84,116 Z", mork(g, .15)),
+                 ("M84,116 L86,92 L104,84 L122,92 L124,114 Z", ljus(g, .15)), ("M14,84 L20,60 L46,56 L60,66 L58,86 L38,90 Z", ljus(g, .15)),
+                 ("M58,86 L62,64 L88,58 L98,70 L96,88 L76,92 Z", g), ("M96,86 L98,66 L112,62 L120,72 L118,90 Z", mork(g, .15)),
+                 ("M34,60 L40,40 L62,34 L74,44 L72,62 L52,66 Z", mork(g, .1)), ("M72,62 L76,44 L94,42 L104,54 L98,66 Z", ljus(g, .2))):
+        c.form(d, f, 3.4, skugga=(-6, -6))
+    c.fargfalt("M22,62 Q36,54 46,60 Q38,68 26,68 Z", GRON, .6)
+    c.fargfalt("M88,94 Q100,86 108,92 Q100,98 92,98 Z", GRON, .6)
+
+
+def staket(c: Ikon) -> None:
+    for y in (62, 94):
+        c.form(stav((3, y), (125, y - 2), 11), mork("knutvirke", .12), 3.2, skugga=(0, -3))
+    for i, x in enumerate((8, 32, 56, 80, 104)):
+        y = (30, 26, 32, 27, 31)[i]
+        c.form([(x, 118), (x + 1, y + 12), (x + 8, y), (x + 16, y + 12), (x + 16, 118)], "knutvirke", 3.6, skugga=(-4, 0))
+
+
+def riv(c: Ikon) -> None:
+    # Kofoten och den avbrutna brädan.
+    c.form("M4,72 L46,62 L40,74 L54,76 L46,86 L50,92 L6,100 Z", TRA, skugga=(-3, -5))
+    c.form("M124,58 L78,68 L84,78 L70,82 L78,90 L72,98 L124,88 Z", TRA, skugga=(-3, -5))
+    c.streck("M14,86 L38,80", 2.0, "#8a5f35")
+    c.streck("M92,80 L116,74", 2.0, "#8a5f35")
+    c.form("M29,120 L42,122 L74,44 C80,28 92,24 98,34 L94,52 L104,42 L110,52 L114,28 C104,4 74,8 63,36 Z", ROD,
+           skugga=(-4, -4))
+
+
+# --- varorna i ett lager ------------------------------------------------------------------------
+
+
+def _las(c: Ikon, bygel: str, farg: str) -> None:
+    c.streck(bygel, 16, spets=False)
+    c.streck(bygel, 9.5, ljus(varor.JARN, .3), spets=False)
+    c.form("M20,60 Q64,52 108,60 L104,112 Q64,124 24,112 Z", farg, skugga=(-12, -7))
+    c.fargfalt("M56,82 C52,70 76,70 72,82 L77,102 L51,102 Z", "#2e2420")
+
+
+def sparra(c: Ikon) -> None:
+    _las(c, "M36,64 L36,40 C36,6 92,6 92,40 L92,64", ROD)
+
+
+def oppna(c: Ikon) -> None:
+    _las(c, "M92,64 L92,36 C92,2 40,2 38,34", "#d0a24a")
+
+
+def _prio(c: Ikon, n: int) -> None:
+    for i in range(3):
+        x, topp = 14 + 36 * i, (82, 52, 20)[i]
+        full = i < n
+        c.form([(x, 116), (x + 1, topp + 3), (x + 27, topp), (x + 28, 115)], ROD if full else "#d8c9a6",
+               3.8 if full else 2.6, skugga=(-6, -4) if full else None)
+
+
+# --- spelets reglage ----------------------------------------------------------------------------
+
+BLACK = "#4b3a2e"
+
+
+def paus(c: Ikon) -> None:
+    c.form("M28,20 L52,18 L53,110 L29,111 Z", BLACK, 3, skugga=None)
+    c.form("M76,19 L100,17 L101,109 L77,111 Z", BLACK, 3, skugga=None)
+
+
+def hastighet_1(c: Ikon) -> None:
+    c.form("M34,14 L106,63 L35,114 Z", BLACK, 3, skugga=None)
+
+
+def hastighet_2(c: Ikon) -> None:
+    c.form("M12,22 L64,63 L13,106 Z", BLACK, 3, skugga=None)
+    c.form("M66,21 L120,63 L67,107 Z", BLACK, 3, skugga=None)
+
+
+def stang(c: Ikon) -> None:
+    c.form("M22,34 L36,20 L64,48 L94,19 L108,33 L80,63 L109,94 L95,108 L64,79 L34,109 L20,95 L49,63 Z", ROD, 3.2, skugga=None)
+
+
+def _bok(c: Ikon) -> None:
+    c.form("M10,52 L64,60 L118,52 L118,112 L64,121 L10,112 Z", "emalj_bla", skugga=None)
+    c.form("M16,48 Q44,42 64,54 Q84,42 112,48 L112,104 Q84,98 64,110 Q44,98 16,104 Z", "papper", 3.4, skugga=(-4, -5))
+    c.streck("M64,55 L64,109", 2.6)
+    for y in (66, 78, 90):
+        c.streck(f"M24,{y-2} Q42,{y-5} 55,{y+2}", 2.2, "#7a6a56")
+        c.streck(f"M73,{y+2} Q88,{y-5} 104,{y-2}", 2.2, "#7a6a56")
+
+
+def spara(c: Ikon) -> None:
+    _bok(c)
+    _pil(c, "M64,4 L64,86", ROD, 17, 24)
+
+
+def ladda(c: Ikon) -> None:
+    _bok(c)
+    _pil(c, "M64,92 L64,4", GRON, 17, 24)
+
+
+def meny(c: Ikon) -> None:
+    for y in (28, 62, 96):
+        c.form([(16, y), (111, y - 3), (112, y + 12), (17, y + 14)], BLACK, 3, skugga=None)
+
+
+def utbilda(c: Ikon) -> None:
+    _gubbe(c, 50, 70, .88)
+    c.form("M88,10 L104,10 L104,26 L121,26 L121,42 L104,42 L104,59 L88,59 L88,42 L71,42 L71,26 L88,26 Z", GRON, 3.6,
+           skugga=None)
+
+
+def varning(c: Ikon) -> None:
+    # Vägverkets gamla gula trekant.
+    c.form("M64,6 Q70,6 74,14 L121,102 Q124,114 112,115 L16,115 Q4,114 7,102 L54,14 Q58,6 64,6 Z", ROD, skugga=None)
+    c.form("M64,28 L104,102 L24,102 Z", "#efc64a", 2.8, skugga=None)
+    c.fargfalt("M57,48 L71,48 L68,78 L60,78 Z", "blck")
+    c.fargfalt(oval(64, 89, 6.4, 6), "blck")
+
+
+# --- armén --------------------------------------------------------------------------------------
+
+
+def _luva(c: Ikon, x: float, y: float, r: float = 13, farg: str = "mossa_rod") -> None:
+    """En man i ledet: en luva."""
+    c.form([(x - r, y + r * .85), (x - r * .7, y - r * .1), (x + r * .15, y - r * 1.25), (x + r * .75, y - r * .1),
+            (x + r, y + r * .85)], farg, 3.0, skugga=(-4, -2))
+
+
+def anfall(c: Ikon) -> None:
+    # Högaffeln rakt fram, och smällen.
+    c.form("M98,20 L104,42 L126,34 L112,56 L127,72 L106,76 L110,100 L92,84 L78,102 L78,78 L60,66 L80,54 L74,30 L92,42 Z",
+           ROD, 3.2, skugga=(-4, -5))
+    with c.group("translate(46,63) rotate(45) scale(.86) translate(-64,-64)"):
+        c.penna = 1.15
+        varor.hogaffel(c)
+    c.penna = 1.0
+
+
+def ga(c: Ikon) -> None:
+    # En stövel som kliver.
+    c.form("M34,10 L74,8 L74,62 C84,70 104,70 114,82 L116,96 L34,98 Z", "#8a5230", skugga=(-9, -7))
+    c.form("M31,95 L117,93 L117,104 L84,105 L82,110 L32,110 Z", "#3a2c26", 3.0, skugga=None)
+    c.form("M31,8 L77,6 L77,22 L31,24 Z", "#b67a4c", 3.4, skugga=(-4, 0))
+    c.streck("M74,62 Q66,70 58,72", STRECK)
+    for y, x in ((44, 4), (64, 9), (84, 4)):
+        c.streck([(x, y), (x + 18, y)], 5)
+
+
+def halt(c: Ikon) -> None:
+    # En uppsträckt vante.
+    c.form("M36,84 C28,52 30,20 48,12 C62,4 80,8 86,24 C90,36 90,48 89,56 C96,46 108,40 114,50 C118,60 102,74 90,90 Z", ROD,
+           skugga=(-7, -7))
+    c.form("M34,82 Q62,92 92,86 L92,112 Q62,122 34,110 Z", "knutvirke", skugga=(-7, -2))
+    for x in (46, 57, 68, 80):
+        c.streck([(x, 90), (x, 112)], STRECK)
+    c.fargfalt("M44,44 L52,34 L60,44 L52,54 Z", "knutvirke", .95)
+    c.fargfalt("M62,44 L70,34 L78,44 L70,54 Z", "knutvirke", .95)
+
+
+def vand_hoger(c: Ikon) -> None:
+    _pil(c, "M22,112 C8,40 60,18 84,38 C98,50 102,66 100,94", ROD, 20, 27)
+
+
+def vand_vanster(c: Ikon) -> None:
+    _pil(c, "M106,112 C120,40 68,18 44,38 C30,50 26,66 28,94", ROD, 20, 27)
+
+
+def fler_rader(c: Ikon) -> None:
+    for y in (26, 62, 98):
+        for x in (22, 56):
+            _luva(c, x, y, 14)
+    _pil(c, "M100,12 L100,118", GRON, 15, 21)
+
+
+def farre_rader(c: Ikon) -> None:
+    for x in (18, 49, 80, 111):
+        _luva(c, x, 34, 14)
+    _pil(c, "M64,82 L8,82", GRON, 15, 21)
+    _pil(c, "M64,82 L120,82", GRON, 15, 21)
+
+
+def dela(c: Ikon) -> None:
+    for x, y in ((18, 32), (18, 68), (110, 32), (110, 68)):
+        _luva(c, x, y, 14)
+    c.streck([(64, 12), (64, 78)], 4.5)
+    _pil(c, "M52,104 L6,104", GRON, 15, 20)
+    _pil(c, "M76,104 L122,104", GRON, 15, 20)
+
+
+def sla_ihop(c: Ikon) -> None:
+    for x, y in ((47, 32), (47, 68), (81, 32), (81, 68)):
+        _luva(c, x, y, 14)
+    _pil(c, "M4,104 L58,104", GRON, 15, 20)
+    _pil(c, "M124,104 L70,104", GRON, 15, 20)
+
+
+def mata(c: Ikon) -> None:
+    # Grötfatet med skeden.
+    c.form(stav((70, 60), (112, 12), 9, 11), TRA, 3.6, skugga=(-3, -2))
+    c.form("M8,58 C10,94 32,112 64,112 C96,112 118,94 120,58 Z", "emalj_bla", skugga=(-12, -8))
+    c.form("M42,108 L86,108 L90,120 L38,120 Z", mork("emalj_bla", .2), 3.4, skugga=None)
+    c.form(oval(64, 58, 56, 16), "knutvirke", skugga=None)
+    c.form("M20,58 Q32,46 48,50 Q64,40 80,50 Q98,46 108,58 Q88,69 64,69 Q38,69 20,58 Z", "#e6cf9a", 2.6, skugga=None)
+    c.form(oval(58, 56, 9, 4.6), "smorblomma", 2.2, skugga=None)
+
+
+SYMBOLER: list[Callable[[Ikon], None]] = [
+    bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
+    hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
+    dela, sla_ihop, mata, varning]
+
+ZOOMS = (1,)
+
+
+def build() -> dict[str, str]:
+    ut = {f.__name__: varor.rita(f, 7000 + 13 * i) for i, f in enumerate(SYMBOLER)}
+    for n in (1, 2, 3):
+        ut[f"prioritet_{n}"] = varor.rita(lambda c, n=n: _prio(c, n), 7700)
+    return ut
