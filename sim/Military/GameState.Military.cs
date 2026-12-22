@@ -324,7 +324,8 @@ public sealed partial class GameState
                     break;
                 case GroupOrder.AttackBuilding:
                     // Med fler än två spelare kan någon annan ha hunnit före.
-                    if (_buildings[g.Target].IsTaken) HaltAfterFight(g);
+                    // Huset kan också vara slaget i bitar eller rivet av ägaren.
+                    if (_buildings[g.Target] is { IsTaken: true } or { Stage: BuildingStage.Ruined }) HaltAfterFight(g);
                     break;
                 case GroupOrder.Move:
                     if (AllInPlace(g)) g.Order = GroupOrder.Idle;
@@ -441,6 +442,7 @@ public sealed partial class GameState
             return;
         }
 
+        if (p.MealDue && p.Foe < 0 && GoForMeal(p)) return;
         if (Hungry(p) && p.Foe < 0 && g.Order != GroupOrder.Move && !u.Hero && TryGoEat(p)) return;
 
         var slot = SlotFor(g, g.Members.IndexOf(p.Id), p);

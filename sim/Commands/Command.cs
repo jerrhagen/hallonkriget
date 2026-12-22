@@ -25,10 +25,16 @@ public enum CommandType : byte
     /// <summary>Ställ ett yrke i Lillstugans kö. A: Lillstugans id, B: yrkets nummer i professions.json.</summary>
     Train = 6,
 
-    /// <summary>Ta bort det sista i Lillstugans kö som inte har börjat. A: Lillstugans id.</summary>
+    /// <summary>
+    /// Ta bort en plats i Lillstugans kö. A: Lillstugans id, B: platsen räknad från 1, eller 0 för den sista.
+    /// Den som redan utbildas går inte att ta bort.
+    /// </summary>
     CancelTraining = 7,
 
-    /// <summary>Spärra en vara i en byggnad, eller häv spärren. A: byggnadens id, B: varan, C: 1 spärrad, 0 öppen.</summary>
+    /// <summary>
+    /// Spärra en vara i en byggnad, eller häv spärren: den bärs inte dit. A: byggnadens id, B: varan, C: 1 spärrad, 0 öppen.
+    /// I ett förråd betyder det "ta inte emot".
+    /// </summary>
     BlockGood = 8,
 
     /// <summary>Beställ en enhet i logen. A: logens id, B: enhetens nummer i units.json, C: hur många beställningar.</summary>
@@ -66,6 +72,21 @@ public enum CommandType : byte
     /// lägger värden kommandot i den försvunna spelarens namn, så att alla kör det i samma steg.
     /// </summary>
     ComputerTakeover = 19,
+
+    /// <summary>Riv ett hus, en byggplats, en gärdsgård eller ett staket. A: byggnadens id. Startbyggnaden går inte att riva.</summary>
+    Demolish = 20,
+
+    /// <summary>Ta bort en stigruta, planerad eller upptrampad. A och B: rutan.</summary>
+    RemovePath = 21,
+
+    /// <summary>Husets prioritet hos bärarna. A: byggnadens id, B: 0 låg, 1 vanlig, 2 hög (Priority).</summary>
+    SetPriority = 22,
+
+    /// <summary>"Lämna inte ut" i ett förråd, eller häv det. A: förrådets id, B: varan, C: 1 spärrad, 0 öppen.</summary>
+    HoldGood = 23,
+
+    /// <summary>Mata en grupp: kaffedrängen kommer med mat, eller så går de själva och äter. A: gruppen.</summary>
+    FeedGroup = 24,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

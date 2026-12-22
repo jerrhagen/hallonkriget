@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -74,6 +75,8 @@ public sealed partial class GameState
         if (player >= _players.Count || !Map.CanLayPath(tile) || Map.PathAt(tile) != PathState.None) return;
         if (Map.OwnerAt(tile) != GameMap.NoOwner && Map.OwnerAt(tile) != player) return;
         Map.SetPath(tile, PathState.Planned);
+        // Rutan blir spelarens, så att ingen annan kan ta bort stigen.
+        Map.SetOwner(tile, player);
         _plannedPaths.Add((player, tile));
     }
 
@@ -193,7 +196,7 @@ public sealed partial class GameState
             case PersonJob.Building:
             {
                 var site = _buildings[p.Target];
-                site.AddWork();
+                if (site.AddWork()) Emit(new GameEvent(GameEventKind.Built, site.Owner, Building: site.Id, At: site.Entrance));
                 if (site.Stage != BuildingStage.Construction || site.WorkDone >= site.WorkAllowed) MakeIdle(p);
                 break;
             }

@@ -219,6 +219,9 @@ public sealed class BuildingDef
     /// <summary>Varor som är spärrade från början (kaffet på kafferepet). Spelaren kan ändra det.</summary>
     public int[] Blocked { get; init; } = Array.Empty<int>();
 
+    /// <summary>Prioriteten huset har från början. Hög för logen och kafferepet, annars vanlig.</summary>
+    public Sim.Buildings.Priority Priority { get; init; } = Sim.Buildings.Priority.Normal;
+
     /// <summary>Terräng som ska ligga intill byggnaden, som landsvägen vid lanthandeln.</summary>
     public Terrain? NextTo { get; init; }
 
@@ -622,6 +625,7 @@ public sealed class GameData
                     MaxTorpet = maxTorpet,
                     MaxStorgarden = maxStorgarden,
                     Blocked = blocked.ToArray(),
+                    Priority = ParsePriority(b, id),
                     NextTo = b.TryGetProperty("next_to", out var nt) ? ParseTerrain(nt.GetString()!, id) : null,
                     IsTrade = isTrade,
                     ClosedSundays = b.TryGetProperty("closed_sundays", out var cs) && cs.GetBoolean(),
@@ -724,6 +728,18 @@ public sealed class GameData
         return s;
     }
 
+    private static Sim.Buildings.Priority ParsePriority(JsonElement e, string where)
+    {
+        if (!e.TryGetProperty("priority", out var v)) return Sim.Buildings.Priority.Normal;
+        return v.GetString() switch
+        {
+            "low" => Sim.Buildings.Priority.Low,
+            "normal" => Sim.Buildings.Priority.Normal,
+            "high" => Sim.Buildings.Priority.High,
+            var other => throw new GameDataException($"{where}: okänd priority {other}"),
+        };
+    }
+
     private static GatherDef ParseGather(JsonElement g, string where)
     {
         var terrain = ParseTerrain(RequireString(g, "terrain", where), where);
@@ -814,6 +830,7 @@ public sealed class GameData
             h.Add(b.Table);
             h.Add(b.Accepts.Length);
             foreach (int g in b.Accepts) h.Add(g);
+            h.Add((byte)b.Priority);
             h.Add(b.Blocked.Length);
             foreach (int g in b.Blocked) h.Add(g);
             h.Add(b.NextTo.HasValue ? (int)b.NextTo.Value : -1);

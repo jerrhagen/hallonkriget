@@ -313,6 +313,7 @@
         "sten": 3
       },
       "table": 40,
+      "priority": "high",
       "blocked": [
         "kaffe"
       ]
@@ -922,6 +923,7 @@
       },
       "beds": 20,
       "barracks": true,
+      "priority": "high",
       "blocked": [
         "ved"
       ]

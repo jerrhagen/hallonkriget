@@ -1,6 +1,7 @@
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -117,7 +118,8 @@ public sealed partial class GameState
             return;
         }
 
-        int ateWith = -1;
+        p.MealDue = false;
+        int ateWith = -1, best = -1;
         foreach (var f in Data.Foods)
         {
             if (p.Mood >= MaxMood(p)) break;
@@ -125,6 +127,7 @@ public sealed partial class GameState
             if (!table.TakeInput(f.Good)) continue;
             p.Mood = IntMath.Min(MaxMood(p), p.Mood + f.Mood);
             ateWith = f.Good;
+            if (best < 0) best = f.Good;
             _players[p.Owner].Eaten[f.Good]++;
             switch (f.Bonus)
             {
@@ -133,6 +136,7 @@ public sealed partial class GameState
                 case FoodBonus.Attack: p.AttackBonusTicks = IntMath.Max(p.AttackBonusTicks, f.BonusTicks); break;
             }
         }
+        if (best >= 0) Emit(new GameEvent(GameEventKind.Ate, p.Owner, p.Id, Building: table.Id, At: p.Tile, Good: best));
         MakeIdle(p);
     }
 
@@ -140,7 +144,9 @@ public sealed partial class GameState
     private void GiveUp(Person p)
     {
         p.Mood = 0;
+        p.MealDue = false;
         _players[p.Owner].GaveUp++;
+        Emit(new GameEvent(GameEventKind.GaveUp, p.Owner, p.Id, At: p.Tile));
         if (p.Role == PersonRole.Soldier) SoldierGivesUp(p);
         if (_leaving.Contains(p.Id)) return;
         LeaveBuilding(p);

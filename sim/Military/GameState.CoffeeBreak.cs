@@ -1,6 +1,7 @@
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
@@ -55,7 +56,7 @@ public sealed partial class GameState
         else if (phase < Data.Combat.BreakTicks - 1 && phase % TicksPerSecond == 0)
         {
             foreach (var p in _people)
-                if (p.CoffeeDue && NearTableWithCoffee(p) is { } table && table.TakeInput(Data.GoodIndex("kaffe"))) Drink(p);
+                if (p.CoffeeDue && NearTableWithCoffee(p) is { } table && table.TakeInput(Data.GoodIndex("kaffe"))) Drink(p, null, table.Id);
         }
         else if (phase == Data.Combat.BreakTicks - 1)
         {
@@ -67,6 +68,7 @@ public sealed partial class GameState
                 if (p.Group < 0) continue;
                 var g = _groups[p.Group];
                 g.StillUntil = IntMath.Max(g.StillUntil, TickCount + 1 + Data.Combat.BreakTicks);
+                Emit(new GameEvent(GameEventKind.NoCoffee, p.Owner, p.Id, At: p.Tile));
                 Hurt(p, Data.Combat.NoCoffeeMood, null);
             }
         }
@@ -81,13 +83,15 @@ public sealed partial class GameState
         return null;
     }
 
-    private void Drink(Person p)
+    /// <summary>Kaffet kommer från drängen (server) eller från kafferepet table.</summary>
+    private void Drink(Person p, Person? server, int table = -1)
     {
         p.CoffeeDue = false;
         int coffee = Data.GoodIndex("kaffe");
         int mood = Data.Food(coffee)?.Mood ?? 0;
         p.Mood = IntMath.Min(MaxMood(p), p.Mood + mood);
         _players[p.Owner].Eaten[coffee]++;
+        Emit(new GameEvent(GameEventKind.Served, p.Owner, server?.Id ?? -1, p.Id, table, p.Tile, coffee));
     }
 
     // ---- Kaffedrängen ----
@@ -105,18 +109,20 @@ public sealed partial class GameState
         }
 
         // Drängen äter själv ur brickan, eller på kafferepet när den är tom.
-        if (Hungry(p))
+        if (Hungry(p) || p.MealDue)
         {
             if (p.TrayFood > 0)
             {
                 Serve(p, p);
                 return;
             }
+            p.MealDue = false;
             if (TryGoEat(p)) return;
         }
 
         Person? guest = null;
         if (p.TrayCoffee > 0) guest = NearestOwnSoldier(p, q => q.CoffeeDue, 40);
+        if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => q.MealDue && q.Job == PersonJob.Soldiering && !Data.Units[q.Unit].Server && Data.Units[q.Unit].Recruits > 0, int.MaxValue);
         if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => Hungry(q) && q.Job == PersonJob.Soldiering && Data.Units[q.Unit].Recruits > 0, 20);
         if (guest is not null)
         {
@@ -168,12 +174,14 @@ public sealed partial class GameState
         if (guest.CoffeeDue && server.TrayCoffee > 0 && guest != server)
         {
             server.TrayCoffee--;
-            Drink(guest);
+            Drink(guest, server);
             return;
         }
         if (server.TrayFood > 0 && Data.Food(server.TrayFoodGood) is { } food)
         {
             server.TrayFood--;
+            guest.MealDue = false;
+            Emit(new GameEvent(GameEventKind.Served, guest.Owner, server.Id, guest.Id, At: guest.Tile, Good: food.Good));
             guest.Mood = IntMath.Min(MaxMood(guest), guest.Mood + food.Mood);
             _players[guest.Owner].Eaten[food.Good]++;
             if (server.TrayFood == 0) server.TrayFoodGood = -1;
@@ -189,7 +197,7 @@ public sealed partial class GameState
         foreach (var b in _buildings)
         {
             if (b.Owner != p.Owner || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            bool useful = (p.TrayCoffee < Data.Combat.Tray && b.OutputCount(coffee) > 0) || (p.TrayFood < Data.Combat.Tray && TrayFoodIn(b, p) >= 0);
+            bool useful = (p.TrayCoffee < Data.Combat.Tray && b.CanGive(coffee) > 0) || (p.TrayFood < Data.Combat.Tray && TrayFoodIn(b, p) >= 0);
             if (!useful) continue;
             int d = Distance(p.Tile, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
@@ -200,17 +208,17 @@ public sealed partial class GameState
     /// <summary>Den bästa maten i förrådet, eller den som redan ligger på brickan. Kaffe räknas inte som mat här.</summary>
     private int TrayFoodIn(Building store, Person p)
     {
-        if (p.TrayFoodGood >= 0) return store.OutputCount(p.TrayFoodGood) > 0 ? p.TrayFoodGood : -1;
+        if (p.TrayFoodGood >= 0) return store.CanGive(p.TrayFoodGood) > 0 ? p.TrayFoodGood : -1;
         int coffee = Data.GoodIndex("kaffe");
         foreach (var f in Data.Foods)
-            if (f.Good != coffee && f.With < 0 && store.OutputCount(f.Good) > 0) return f.Good;
+            if (f.Good != coffee && f.With < 0 && store.CanGive(f.Good) > 0) return f.Good;
         return -1;
     }
 
     private void FillTray(Person p, Building store)
     {
         int coffee = Data.GoodIndex("kaffe");
-        while (p.TrayCoffee < Data.Combat.Tray && store.TakeOutput(coffee)) p.TrayCoffee++;
+        while (p.TrayCoffee < Data.Combat.Tray && store.CanGive(coffee) > 0 && store.TakeOutput(coffee)) p.TrayCoffee++;
         int food = TrayFoodIn(store, p);
         if (food < 0) return;
         p.TrayFoodGood = food;

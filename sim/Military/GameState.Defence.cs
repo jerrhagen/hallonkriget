@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -159,6 +160,7 @@ public sealed partial class GameState
             if (foe is null) continue;
             if (u.Ammo is { } used) b.TakeInput(used.Good);
             int defence = foe.Unit >= 0 ? Data.Units[foe.Unit].Defence : 0;
+            Emit(new GameEvent(GameEventKind.HouseStrike, b.Owner, Target: foe.Id, Building: b.Id, At: foe.Tile));
             Hurt(foe, IntMath.Max(1, u.Attack - defence), null);
             b.StrikeTimer = Data.Combat.StrikeTicks;
         }
@@ -267,6 +269,7 @@ public sealed partial class GameState
             foreach (var q in _people)
             {
                 if (q.Owner == t.Owner || q.Inside || q.Tile != t.Tile || q.Job is PersonJob.Resting or PersonJob.ToHome) continue;
+                Emit(new GameEvent(GameEventKind.Trap, t.Owner, Target: q.Id, At: t.Tile));
                 Hurt(q, TrapDamage, null);
                 _traps.RemoveAt(i);
                 break;
@@ -310,14 +313,18 @@ public sealed partial class GameState
                 {
                     b.TakenBy = GameMap.NoOwner;
                     b.CaptureTicks = 0;
+                    Emit(new GameEvent(GameEventKind.Retaken, b.Owner, Building: b.Id, At: b.Entrance));
                 }
                 continue;
             }
             if (attacker == GameMap.NoOwner || defended)
             {
                 b.CaptureTicks = 0;
+                b.CaptureBy = GameMap.NoOwner;
                 continue;
             }
+            if (b.CaptureBy != attacker) Emit(new GameEvent(GameEventKind.CaptureStarted, attacker, Building: b.Id, At: b.Entrance));
+            b.CaptureBy = attacker;
             b.CaptureTicks += TicksPerSecond;
             if (b.CaptureTicks >= Data.Combat.CaptureTicks) TakeBuilding(b, attacker);
         }
@@ -342,6 +349,7 @@ public sealed partial class GameState
         }
         b.Plunder(by);
         _players[by].BuildingsTaken++;
+        Emit(new GameEvent(GameEventKind.Taken, by, Building: b.Id, At: b.Entrance));
     }
 
     /// <summary>
