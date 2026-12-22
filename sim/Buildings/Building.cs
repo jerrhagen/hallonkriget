@@ -317,7 +317,7 @@ public sealed class Building
     /// </summary>
     internal Recipe? UpdateProduction(int tick, Func<Building, GatherDef, bool> gather, bool closed = false, int workBonus = 0)
     {
-        if (Stage != BuildingStage.Done || Def.Recipes.Length == 0) return null;
+        if (Stage != BuildingStage.Done || Def.Recipes.Length == 0 || Def.WorksOutside) return null;
         if (Def.IsTrade && SelectedRecipe < 0 && CurrentRecipe < 0) return null;
 
         if (CurrentRecipe >= 0)
@@ -353,6 +353,46 @@ public sealed class Building
             if (SelectedRecipe >= 0) return null;
         }
         return null;
+    }
+
+    // ---- Arbete ute på kartan (sim/People/GameState.Outdoor.cs) ----
+
+    /// <summary>
+    /// Receptet samlaren ska ut och göra härnäst: det valda, eller i tur och ordning bland dem som har
+    /// plats i utlagret och något att hämta (available). -1 när inget går.
+    /// </summary>
+    internal int NextOutdoorRecipe(Func<Recipe, bool> available)
+    {
+        if (Stage != BuildingStage.Done || CurrentRecipe >= 0) return -1;
+        int n = Def.Recipes.Length;
+        for (int k = 0; k < n; k++)
+        {
+            int r = SelectedRecipe >= 0 ? SelectedRecipe : (_nextAutoRecipe + k) % n;
+            if (CanStart(Def.Recipes[r]) && available(Def.Recipes[r])) return r;
+            if (SelectedRecipe >= 0) break;
+        }
+        return -1;
+    }
+
+    /// <summary>Kan en omgång till av receptet få plats i utlagret?</summary>
+    internal bool HasRoomFor(int recipe) => CanStart(Def.Recipes[recipe]);
+
+    /// <summary>Arbetaren går ut. Receptet står som pågående tills hen är hemma igen.</summary>
+    internal void BeginOutdoor(int recipe)
+    {
+        CurrentRecipe = recipe;
+        _nextAutoRecipe = (recipe + 1) % Def.Recipes.Length;
+    }
+
+    /// <summary>Arbetaren är hemma igen. Med något i händerna läggs receptets varor i utlagret.</summary>
+    internal Recipe? FinishOutdoor(bool produced)
+    {
+        if (CurrentRecipe < 0) return null;
+        var recipe = Def.Recipes[CurrentRecipe];
+        CurrentRecipe = -1;
+        if (!produced) return null;
+        foreach (var a in recipe.Out) _output[a.Good] += a.Count;
+        return recipe;
     }
 
     private bool CanStart(Recipe recipe)

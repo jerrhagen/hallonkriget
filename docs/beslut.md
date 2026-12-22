@@ -80,6 +80,16 @@ Aron gick igenom läget den 22 december och gav mandat att frångå tidigare bes
 
 **Arbetssättet.** Claude kör självständigt: en session styr och startar andra sessioner för avgränsade steg, högst en som skriver per mapp åt gången. Varje steg är en gren och en pull request. Den styrande sessionen slår ihop till `main` när testerna är gröna, datormatcherna ser rimliga ut och skärmbilderna är granskade. Aron godkände detta den 22 december.
 
+## 2026-12-22: Synligt arbete (O2)
+
+- Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamlaren och bonden går ut till en ruta, arbetar där och bär hem varan (`sim/People/GameState.Outdoor.cs`). Huset står med receptet som pågående tills arbetaren är hemma, och äter gör hen mellan två turer.
+- Receptets sekunder är hela turen. Arbetet på rutan kortas med gångtiden fram och tillbaka, men är aldrig kortare än 3 sekunder, så en samlare nära sin terräng gör lika mycket som förr och en som har långt att gå gör mindre.
+- En skogsruta har fyra granar, var och en planta, ungträd, fullvuxen eller stubbe. Bara fullvuxna fälls. En gran växer ett steg per 150 sekunder, och varje ruta har sin egen tur inom perioden. Skogen på en karta börjar med blandade åldrar, mest fullvuxna.
+- Bonden sår en ruta i taget och skördar de mogna först. Grödan växer ett steg per 30 sekunder (sådd, växande, mogen), och en skördad ruta är stubb tills den sås igen. Bonden gör två turer per skörd, så varje tur är halva receptets tid.
+- Fiskaren står på närmaste strandkant inom 3 rutor. Två samlare går aldrig till samma ruta.
+- Reglerna står under `outdoor` i `data/buildings.json`.
+- 200 matcher dator mot dator efter ändringen: Torpet 52 %, Storgården 48 %, snitt 67 minuter, 90 % inom 45–75. Samma som före.
+
 ## 2026-12-22: Första omgången i omtaget sammanslagen
 
 - O1, G1, G2, G4 och G5 är sammanslagna i `main`. Trädet har 36 byggnader och 41 varor.

@@ -38,6 +38,17 @@ public enum FoodBonus : byte
 /// <summary>Mat på kafferepet: hur mycket humör den ger. With: maten räknas bara ihop med den varan (sylt med pannkakor).</summary>
 public sealed record FoodDef(int Good, int Mood, int With, FoodBonus Bonus, int BonusPercent, int BonusTicks);
 
+/// <summary>
+/// Reglerna för arbete ute på kartan, från "outdoor" i buildings.json, i tick. TreeGrowTicks och
+/// CropGrowTicks är perioden för ett växtsteg; MinWorkTicks är det kortaste arbetet på en ruta, när
+/// gångtiden har ätit upp resten av receptets tid; RetryTicks är hur länge en samlare utan något att
+/// hämta väntar innan hen letar igen.
+/// </summary>
+public sealed record OutdoorRules(int TreeGrowTicks, int CropGrowTicks, int MinWorkTicks, int RetryTicks)
+{
+    public static readonly OutdoorRules Default = new(1500, 300, 30, 20);
+}
+
 /// <summary>Humörets regler från food.json, i tick.</summary>
 public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks)
 {
@@ -164,6 +175,10 @@ public sealed class BuildingDef
     /// <summary>Det byggnaden samlar från kartan, för alla recept som inte har ett eget.</summary>
     public GatherDef? Gather { get; init; }
     public Terrain? GathersFrom => Gather?.Terrain;
+
+    /// <summary>Arbetaren går ut på kartan och arbetar där: samlare, och bonden på sin åker.</summary>
+    public bool WorksOutside => _worksOutside ??= Gather is not null || FieldWidth > 0 || Array.Exists(Recipes, r => r.Gather is not null);
+    private bool? _worksOutside;
     public int GatherRadius => Gather?.Radius ?? 0;
 
     /// <summary>Receptet som är valt från början, eller -1: turas om.</summary>
@@ -249,6 +264,7 @@ public sealed class GameData
     /// <summary>Maten i den ordning den äts, det bästa först.</summary>
     public IReadOnlyList<FoodDef> Foods { get; }
     public MoodRules Mood { get; }
+    public OutdoorRules Outdoor { get; private init; } = OutdoorRules.Default;
     public IReadOnlyList<ProfessionDef> Professions { get; }
     public IReadOnlyList<UnitDef> Units { get; }
     public CombatRules Combat { get; }
@@ -261,8 +277,9 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null)
     {
+        Outdoor = outdoor ?? OutdoorRules.Default;
         Computer = computer;
         Goods = goods;
         Buildings = buildings;
@@ -442,8 +459,18 @@ public sealed class GameData
         var gearStorgarden = Gear(u => u.AllowedFor(Sim.Faction.Storgarden));
 
         var buildings = new List<BuildingDef>();
+        var outdoor = OutdoorRules.Default;
         using (var doc = JsonDocument.Parse(buildingsJson))
         {
+            if (doc.RootElement.TryGetProperty("outdoor", out var od))
+            {
+                int Seconds(string name) => od.GetProperty(name).GetInt32() * GameState.TicksPerSecond;
+                outdoor = new OutdoorRules(Seconds("tree_grow_seconds"), Seconds("crop_grow_seconds"),
+                    Seconds("min_work_seconds"), Seconds("retry_seconds"));
+                if (outdoor.TreeGrowTicks < 1 || outdoor.CropGrowTicks < 1 || outdoor.MinWorkTicks < 1 || outdoor.RetryTicks < 1
+                    || outdoor.TreeGrowTicks % 7919 == 0 || outdoor.CropGrowTicks % 7919 == 0)
+                    throw new GameDataException("buildings.json: outdoor ska ha tider över noll");
+            }
             foreach (var b in doc.RootElement.GetProperty("buildings").EnumerateArray())
             {
                 string id = RequireString(b, "id", "byggnad");
@@ -592,7 +619,7 @@ public sealed class GameData
         }
         var computer = computerJson is null ? null : Ai.ComputerPlan.Parse(computerJson, buildings, units);
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
-            units.ToArray(), combat, computer);
+            units.ToArray(), combat, computer, outdoor);
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, Func<string, string, int> good,
@@ -835,6 +862,10 @@ public sealed class GameData
             AddString(ref h, u.Fixed ?? "");
             h.Add(u.Eats);
         }
+        h.Add(Outdoor.TreeGrowTicks);
+        h.Add(Outdoor.CropGrowTicks);
+        h.Add(Outdoor.MinWorkTicks);
+        h.Add(Outdoor.RetryTicks);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);

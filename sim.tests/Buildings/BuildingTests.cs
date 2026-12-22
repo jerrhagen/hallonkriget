@@ -197,12 +197,14 @@ public class BuildingTests
         var s = NewMatch();
         var koja = Place(s, "skogshuggarkojan", 10, 10);
         Finish(koja);
-        koja.HasWorker = true;
+        s.StaffAtOnce(koja);
         Run(s, 400);
         Assert.Equal(0, koja.OutputCount(G("timmer")));
 
-        s.Map.SetTerrain(new TilePoint(10, 19), Terrain.Forest); // 8 rutor från dörren
-        Run(s, 301);
+        var tree = new TilePoint(10, 19); // 8 rutor från dörren
+        s.Map.SetTerrain(tree, Terrain.Forest);
+        s.Map.SetTree(tree, 0, TreeStage.Grown);
+        Run(s, 600);
         Assert.Equal(1, koja.OutputCount(G("timmer")));
     }
 
