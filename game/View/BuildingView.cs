@@ -164,7 +164,7 @@ public partial class BuildingView : Node2D
         _work = Building.WorkDone;
         float done = Building.Def.BuildTicks == 0 ? 1 : _work / (float)Building.Def.BuildTicks;
         _house.Visible = _work > 0;
-        if (_site is not null && _building is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.6f - done * 6, 0, 1));
+        if (_site is not null && _building is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.4f - done * 12, 0, 1));
         if (_house is UnpaintedHouse plain) plain.SetProgress(done);
         if (_building is null) return;
         float floor = _foot / (_art!.Done.GetHeight() / 2f);
@@ -199,7 +199,7 @@ public partial class BuildingView : Node2D
     private static Vector2[] OutPlaces(int tiles) => tiles switch
     {
         1 => new Vector2[] { new(104, -4), new(108, -28) },
-        2 => new Vector2[] { new(236, -5), new(240, -31), new(152, -6), new(222, -52) },
+        2 => new Vector2[] { new(236, -5), new(240, -31), new(190, -3), new(214, -52) },
         _ => new Vector2[] { new(262, -8), new(326, -8), new(294, -34), new(358, -36), new(240, -42), new(380, -10) },
     };
 
@@ -361,9 +361,8 @@ public partial class BuildingView : Node2D
     /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
     private Rect2 AnimalArea()
     {
-        float width = Building.Def.Width * T;
-        if (Building.Def.FixedUnit >= 0) return new Rect2(width * 0.5f, -16, 14, 6);
-        return new Rect2(14, -_foot + 16, width - 28, _foot - 12);
+        if (_art?.Pen is { } pen) return pen;
+        return new Rect2(14, -_foot + 16, Building.Def.Width * T - 28, _foot - 12);
     }
 
     // ---- Varje bildruta ----

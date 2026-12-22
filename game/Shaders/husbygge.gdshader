@@ -21,5 +21,5 @@ void fragment() {
 	vec4 col = texture(TEXTURE, UV);
 	col.a *= step(upp, max(fot * 0.9, stomme - ojamn * 0.5));
 	float klatt = step(fot + 0.004, upp) * step(upp, hus - ojamn);
-	COLOR = mix(col, texture(fardig, UV), klatt) * COLOR;
+	COLOR = mix(col, texture(fardig, UV), klatt);
 }

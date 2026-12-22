@@ -42,8 +42,8 @@ public partial class ChalkRing : Node2D
 
     public override void _Draw()
     {
-        DrawPolyline(_line, Ink, 7, true);
-        DrawPolyline(_line, Chalk, 4, true);
+        DrawPolyline(_line, Ink, 5.5f, true);
+        DrawPolyline(_line, Chalk, 3.2f, true);
     }
 }
 

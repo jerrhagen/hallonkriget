@@ -23,6 +23,15 @@ public partial class GoodsPile : Node2D
         new Vector2[] { new(-0.56f, 0), new(0.58f, 0.01f), new(0, 0.05f), new(-0.28f, -0.40f), new(0.31f, -0.38f) },
     };
 
+    /// <summary>Maskinerna står på rad i stället, högst tre.</summary>
+    private static readonly Vector2[][] Parked =
+    {
+        new Vector2[] { new(0, 0) },
+        new Vector2[] { new(0.34f, -0.16f), new(-0.10f, 0) },
+        new Vector2[] { new(0.62f, -0.32f), new(0.26f, -0.16f), new(-0.10f, 0) },
+    };
+
+    private readonly bool _machine;
     private readonly Texture2D? _texture;
     private readonly float _size;
     private int _count;
@@ -31,6 +40,7 @@ public partial class GoodsPile : Node2D
     {
         _texture = Texture(good);
         _size = SizeOf(good);
+        _machine = good is "vedkatapult" or "traktor";
         Position = foot;
     }
 
@@ -52,7 +62,7 @@ public partial class GoodsPile : Node2D
 
     public void SetCount(int count)
     {
-        count = Mathf.Min(count, Most);
+        count = Mathf.Min(count, _machine ? Parked.Length : Most);
         if (count == _count) return;
         _count = count;
         QueueRedraw();
@@ -61,8 +71,8 @@ public partial class GoodsPile : Node2D
     public override void _Draw()
     {
         if (_count == 0 || _texture is null) return;
-        var stack = Stacks[_count - 1];
-        float half = _size * (_count >= 4 ? 1.05f : _count >= 2 ? 0.8f : 0.5f);
+        var stack = (_machine ? Parked : Stacks)[_count - 1];
+        float half = _size * (_machine ? 0.55f : _count >= 4 ? 1.05f : _count >= 2 ? 0.8f : 0.5f);
         DrawSetTransform(new Vector2(3, -1), 0, new Vector2(1, 0.24f));
         DrawCircle(Vector2.Zero, half, new Color(0.17f, 0.13f, 0.10f, 0.26f));
         DrawSetTransform(Vector2.Zero);

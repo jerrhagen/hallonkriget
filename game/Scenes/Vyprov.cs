@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 ///
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
-/// --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
 {
@@ -43,6 +43,7 @@ public partial class Vyprov : Node2D
         }
         _match = Play(ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
             args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal });
+        if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);

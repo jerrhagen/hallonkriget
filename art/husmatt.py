@@ -1,11 +1,12 @@
 """
-Mäter husen åt spelet: var framväggens fot står, var skorstenarna mynnar och var hagens staket går.
+Mäter husen åt spelet: var framväggens fot står, var det ryker och var djuren går.
 Skriver game/art/buildings/husmatt.json, som game/View/HouseArt.cs läser.
 
     python art/husmatt.py        # alla hus; render.py gör det av sig själv när ett hus har ritats om
 
-Måtten tas ur ritkoden, inte ur bilderna: kitets House och fence_line lyssnas av medan modulen ritar.
-Allt är i 1×-pixlar från bildens nedre vänstra hörn, med y uppåt.
+Foten och kitets skorstenar tas ur ritkoden: House lyssnas av medan modulen ritar. Det som ett hus ritar
+själv (en bakugn, en hage) står för hand i EGNA. Allt är i 1×-pixlar från bildens nedre vänstra hörn, med
+y uppåt.
 """
 from __future__ import annotations
 
@@ -18,44 +19,48 @@ ART = Path(__file__).resolve().parent
 OUT = ART.parent / "game" / "art" / "buildings" / "husmatt.json"
 sys.path.insert(0, str(ART))
 
+# rok: skorstenens mynning. hage: rutan (vänster, ner, höger, upp) där djurens fötter håller sig, innanför
+# staketet så att det främre staketet inte täcks av dem.
+EGNA: dict[str, dict] = {
+    "bagarstugan": {"rok": [[44, 280]]},
+    "smedjan": {"rok": [[147, 283]]},
+    "slakteriet": {"rok": [[72, 268]]},
+    "uppfinnarverkstan": {"rok": [[42, 238]]},
+    "gashagen": {"hage": [136, 60, 204, 112]},
+    "grisstian": {"hage": [56, 72, 190, 118]},
+    "farhagen": {"hage": [106, 76, 200, 110]},
+    "ladugarden": {"hage": [110, 12, 330, 64]},
+    "hundkojan": {"hage": [78, 34, 86, 38]},
+}
+
 SKIP = {"__init__", "byggplats", "honshus"}
 
 
 def measure() -> dict[str, dict]:
-    from kit import house, props
+    from kit import house
 
     houses: list = []
-    fences: list = []
-    draw_house, draw_fence = house.House.draw, props.fence_line
+    draw_house = house.House.draw
 
-    def listen_house(self, c):
+    def listen(self, c):
         houses.append(self)
         return draw_house(self, c)
-
-    def listen_fence(c, a, b, *args, **kw):
-        fences.extend([a, b])
-        return draw_fence(c, a, b, *args, **kw)
 
     out: dict[str, dict] = {}
 
     def one(name: str, draw, factions=("torpet", "storgarden")) -> dict[str, str]:
         for f in factions:
             houses.clear()
-            fences.clear()
             c = draw(f, False)
             up = lambda p: [round(p[0]), round(c.height - p[1])]  # noqa: E731
             m: dict = {}
             if houses:
                 m["fot"] = round(c.height - max(h.y for h in houses))
                 m["rok"] = [up(h.smoke) for h in houses if getattr(h, "smoke", None)]
-                m["hus"] = [[*up((h.x, h.y)), *up((h.x + h.w + house.KX * h.d, h.y + house.KY * h.d))] for h in houses]
-            if len(fences) > 2:
-                xs, ys = zip(*fences)
-                m["hage"] = [*up((min(xs), max(ys))), *up((max(xs), min(ys)))]
-            out[f"{name}_{f}"] = m
+            out[f"{name}_{f}"] = m | EGNA.get(name, {})
         return {}
 
-    house.House.draw, props.fence_line = listen_house, listen_fence
+    house.House.draw = listen
     try:
         for p in sorted((ART / "buildings").glob("*.py")):
             if p.stem in SKIP:
@@ -69,7 +74,7 @@ def measure() -> dict[str, dict]:
             finally:
                 module.variants = real
     finally:
-        house.House.draw, props.fence_line = draw_house, draw_fence
+        house.House.draw = draw_house
     return out
 
 
