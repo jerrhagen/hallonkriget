@@ -28,6 +28,7 @@ GAME_ART = ROOT / "game" / "art"
 sys.path.insert(0, str(ART))
 
 # (kategori, modul). Varje modul har build() -> {namn: svg}; klippdockor har även rig().
+# ZOOMS i modulen säger vilka storlekar som behövs, om det inte är både 1× och 2×.
 ASSETS = [
     ("buildings", "buildings.honshus"),
     ("people", "people.pyssling"),
@@ -38,6 +39,10 @@ ASSETS = [
     ("terrain", "terrain.stigar"),
     ("ui", "ui.papper"),
     ("ui", "ui.radgivare"),
+    ("goods", "goods.varor"),
+    ("goods", "goods.bars"),
+    ("ui", "ui.symboler"),
+    ("ui", "ui.material"),
 ]
 
 # Rutor läggs dessutom ihop till en atlas per terräng, för Godots TileSet.
@@ -74,7 +79,7 @@ def main() -> None:
         (GAME_ART / category).mkdir(parents=True, exist_ok=True)
         for name, svg in svgs.items():
             (OUT_SVG / category / f"{name}.svg").write_text(svg, encoding="utf-8")
-            zooms = (1,) if name in ONLY_1X else (1, 2)
+            zooms = (1,) if name in ONLY_1X else getattr(module, "ZOOMS", (1, 2))
             rendered[name] = {}
             for z in zooms:
                 img = render(svg, z)

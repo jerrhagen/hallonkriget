@@ -1,0 +1,452 @@
+{
+  "panel": {
+    "size": [
+      112,
+      112
+    ],
+    "texture_margins": [
+      24,
+      24,
+      24,
+      24
+    ],
+    "content_margins": [
+      18,
+      18,
+      18,
+      18
+    ]
+  },
+  "ram_karta": {
+    "size": [
+      112,
+      112
+    ],
+    "texture_margins": [
+      24,
+      24,
+      24,
+      24
+    ],
+    "content_margins": [
+      12,
+      12,
+      12,
+      12
+    ]
+  },
+  "ram_radgivare": {
+    "size": [
+      112,
+      112
+    ],
+    "texture_margins": [
+      24,
+      24,
+      24,
+      24
+    ],
+    "content_margins": [
+      16,
+      16,
+      16,
+      16
+    ]
+  },
+  "knapp_stor_vanlig": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      7,
+      5,
+      7,
+      9
+    ]
+  },
+  "knapp_liten_vanlig": {
+    "size": [
+      48,
+      48
+    ],
+    "texture_margins": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "content_margins": [
+      5,
+      3,
+      5,
+      6
+    ]
+  },
+  "knapp_stor_pekad": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      7,
+      5,
+      7,
+      9
+    ]
+  },
+  "knapp_liten_pekad": {
+    "size": [
+      48,
+      48
+    ],
+    "texture_margins": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "content_margins": [
+      5,
+      3,
+      5,
+      6
+    ]
+  },
+  "knapp_stor_nedtryckt": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      7,
+      8,
+      7,
+      6
+    ]
+  },
+  "knapp_liten_nedtryckt": {
+    "size": [
+      48,
+      48
+    ],
+    "texture_margins": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "content_margins": [
+      5,
+      5,
+      5,
+      4
+    ]
+  },
+  "knapp_stor_avstangd": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      7,
+      5,
+      7,
+      9
+    ]
+  },
+  "knapp_liten_avstangd": {
+    "size": [
+      48,
+      48
+    ],
+    "texture_margins": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "content_margins": [
+      5,
+      3,
+      5,
+      6
+    ]
+  },
+  "flik_vanlig": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      6,
+      8,
+      6,
+      4
+    ]
+  },
+  "flik_pekad": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      6,
+      8,
+      6,
+      4
+    ]
+  },
+  "flik_vald": {
+    "size": [
+      56,
+      56
+    ],
+    "texture_margins": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "content_margins": [
+      6,
+      8,
+      6,
+      4
+    ]
+  },
+  "pratbubbla": {
+    "size": [
+      96,
+      96
+    ],
+    "texture_margins": [
+      16,
+      16,
+      16,
+      16
+    ],
+    "content_margins": [
+      12,
+      9,
+      12,
+      10
+    ]
+  },
+  "avdelare": {
+    "size": [
+      80,
+      6
+    ],
+    "texture_margins": [
+      8,
+      0,
+      8,
+      0
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rullist_spar": {
+    "size": [
+      14,
+      48
+    ],
+    "texture_margins": [
+      0,
+      8,
+      0,
+      8
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rullist_grepp_vanlig": {
+    "size": [
+      14,
+      48
+    ],
+    "texture_margins": [
+      0,
+      8,
+      0,
+      8
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rullist_grepp_pekad": {
+    "size": [
+      14,
+      48
+    ],
+    "texture_margins": [
+      0,
+      8,
+      0,
+      8
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "rullist_grepp_nedtryckt": {
+    "size": [
+      14,
+      48
+    ],
+    "texture_margins": [
+      0,
+      8,
+      0,
+      8
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "matare_bakgrund": {
+    "size": [
+      48,
+      14
+    ],
+    "texture_margins": [
+      8,
+      0,
+      8,
+      0
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "matare_gron": {
+    "size": [
+      48,
+      14
+    ],
+    "texture_margins": [
+      8,
+      0,
+      8,
+      0
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "matare_gul": {
+    "size": [
+      48,
+      14
+    ],
+    "texture_margins": [
+      8,
+      0,
+      8,
+      0
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "matare_rod": {
+    "size": [
+      48,
+      14
+    ],
+    "texture_margins": [
+      8,
+      0,
+      8,
+      0
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "matare_ram": {
+    "size": [
+      48,
+      14
+    ],
+    "texture_margins": [
+      8,
+      0,
+      8,
+      0
+    ],
+    "content_margins": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}
