@@ -164,68 +164,102 @@ Sex faser, var och en med en kontrollfråga som måste besvaras ja innan nästa 
 
 ### Fas 0: Stilprov och skelett
 
-- [ ] Skapa repot med strukturen ovan, `CLAUDE.md`, och GitHub Actions som kör testerna
-- [ ] `sim` som tomt bibliotek med `GameState`, `Tick()`, `Hash()`, fast punkt och slumpgenerator
-- [ ] Determinismtest: kör 10 000 tick med slumpade kommandon två gånger, kontrollsumman ska vara lika
-- [ ] Beroendetest: `sim` får inte referera Godot, inga flyttal i `sim/`
-- [ ] Stilguide: `palette.json`, SVG-biblioteket för skeva linjer och akvarell, `render.py`
-- [ ] Stilprov: ett hönshus, en pyssling med ägg, en bit äng, pappersshadern, visat i Godot
+- [x] Skapa repot med strukturen ovan, `CLAUDE.md`, och GitHub Actions som kör testerna
+- [x] `sim` som tomt bibliotek med `GameState`, `Tick()`, `Hash()`, fast punkt och slumpgenerator
+- [x] Determinismtest: kör 10 000 tick med slumpade kommandon två gånger, kontrollsumman ska vara lika
+- [x] Beroendetest: `sim` får inte referera Godot, inga flyttal i `sim/`
+- [x] Stilguide: `palette.json`, SVG-biblioteket för skeva linjer och akvarell, `render.py`
+- [x] Stilprov: ett hönshus, en pyssling med ägg, en bit äng, pappersshadern, visat i Godot
 
 **Kontrollfråga:** ser det ut som en bilderbok?
 
 ### Fas 1: Ekonomin utan grafik
 
-- [ ] Karta med terräng, ägare och stigar. A\* med stigkostnad
-- [ ] Byggnader från `buildings.json`: placering, byggande, in- och utlager, recept
-- [ ] Personer: bärare, hantlangare, arbetare. Leveranssystemet med begäran och erbjudande
-- [ ] Mat och humör, kafferepet, bygdegården, lanthandeln
-- [ ] `sim.cli`: kör en match från en byggordning och skriver ut produktion per minut
-- [ ] De åtta första byggnaderna i data: stuga, bod, skogshuggare, sågbod, vedbod, åker, kvarn, bagarstuga
+- [x] Karta med terräng, ägare och stigar. A\* med stigkostnad
+- [x] Byggnader från `buildings.json`: placering, byggande, in- och utlager, recept
+- [x] Personer: bärare, hantlangare, arbetare. Leveranssystemet med begäran och erbjudande
+- [x] Mat och humör, kafferepet, bygdegården, lanthandeln
+- [x] `sim.cli`: kör en match från en byggordning och skriver ut produktion per minut
+- [x] De åtta första byggnaderna i data: stuga, bod, skogshuggare, sågbod, vedbod, åker, kvarn, bagarstuga
 
 **Kontrollfråga:** kan en gård i `sim.cli` producera knäckebröd i jämn takt i 30 minuter utan att bärarna fastnar?
 
 ### Fas 2: Spelbar gård
 
-- [ ] Godot-projektet: kamera, TileMap från kartan, platshållargrafik för allt
-- [ ] Vyn: ritar byggnader och personer från `GameState`, interpolerat
-- [ ] Gränssnittet: bygga, lägga stigar, välja byggnad, se lager, utbilda i bygdegården
-- [ ] Alla 45 byggnader och 54 varor i data, hela matkedjan spelbar
-- [ ] Sixten i hörnet med varningar
-- [ ] Spara och ladda genom reprisfilen
+- [x] Godot-projektet: kamera, TileMap från kartan, platshållargrafik för allt
+- [x] Vyn: ritar byggnader och personer från `GameState`, interpolerat
+- [x] Gränssnittet: bygga, lägga stigar, välja byggnad, se lager, utbilda i bygdegården
+- [x] Alla 45 byggnader och 54 varor i data, hela matkedjan spelbar
+- [x] Sixten i hörnet med varningar
+- [x] Spara och ladda genom reprisfilen
 
 **Kontrollfråga:** är det roligt att bygga gården i 30 minuter utan strid?
 
 ### Fas 3: Strid
 
-- [ ] Logen, rekryter, utrustning från `units.json`
-- [ ] Grupper, formationer, order, sammanstötning, skräms, avståndsvapen
-- [ ] Gärdsgård, staket, vedtraven, hundkojan, råttfällor, belägring, att ta byggnader
-- [ ] Kafferasten och kaffedrängen
-- [ ] Segervillkor och slutscenen
-- [ ] Datorspelaren: byggordning plus de tre reflexerna
-- [ ] `sim.cli` kör dator mot dator tusen gånger och skriver ut vinstandel per läger
+- [x] Logen, rekryter, utrustning från `units.json`
+- [x] Grupper, formationer, order, sammanstötning, skräms, avståndsvapen
+- [x] Gärdsgård, staket, vedtraven, hundkojan, råttfällor, belägring, att ta byggnader
+- [x] Kafferasten och kaffedrängen
+- [x] Segervillkor och slutscenen
+- [x] Datorspelaren: byggordning plus de tre reflexerna
+- [x] `sim.cli` kör dator mot dator tusen gånger och skriver ut vinstandel per läger
+
+**Kontrollfråga:** går det att vinna mot datorn på normal, och förlora på svår? Obesvarad. Den besvaras i steg O3 i omtaget.
+
+## Omtaget (december 2026)
+
+Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `docs/beslut.md` under 2026-12-22. Varje steg är en gren och en pull request. Kryssa i steget när det är sammanslaget i `main`.
+
+### O: Mekaniken
+
+- [ ] O1 Trädet krymps till 36 byggnader och runt 40 varor: data, kärna, datorspelare, tester och Produktionskedjor
+- [ ] O2 Synligt arbete: samlare går ut till sin ruta, åkrar och träd växer i steg
+- [ ] O3 Balans: datorn använder hela trädet och bygger arméer över 20, en match tar 45–75 minuter, vinstandelen ligger på 45–55 procent
 
 **Kontrollfråga:** går det att vinna mot datorn på normal, och förlora på svår?
 
-### Fas 4: Multiplayer
+### G: Grafiken
 
-- [ ] Låstegsloopen i `game/Net`: steg, fördröjning, väntan på kommandon
-- [ ] ENet: värd och klienter, lobby, val av läger och karta
-- [ ] Kontrollsummor var 10:e tick, pausa vid avvikelse, spara reprisfiler
-- [ ] Återanslutning och övertagande av datorspelaren
-- [ ] Verktyg som läser två reprisfiler och hittar första avvikande tick
-- [ ] Testkväll med brorsan över ZeroTier
+- [ ] G1 Byggkit och stilguide i `art/`, fyra provbyggnader med byggfaser
+- [ ] G2 Terrängen: alla terrängtyper, träd i steg, åker i steg, stigar
+- [ ] G3 Alla byggnader med tre byggfaser
+- [ ] G4 Personer, djur och enheter som klippdockor
+- [ ] G5 Varuikoner och gränssnittets material
 
-**Kontrollfråga:** håller en match på en timme mellan Windows och Mac utan avvikelse?
+**Kontrollfråga:** ser en gård med trettio hus ut som ett uppslag i en bilderbok?
 
-### Fas 5: Innehåll och finish
+### U: Gränssnittet
 
-- [ ] Riktig grafik för alla byggnader, personer, djur, varor och gränssnitt
-- [ ] Kampanjens tio uppdrag med kartor, mål, berättartexter och kartbordet
-- [ ] 4–6 skirmishkartor
-- [ ] Ljud och musik
-- [ ] Bättre datorspelare: formationer, reservtrupp, svårighetsgrader
-- [ ] Exportera till Windows och Mac, skriv en sida med installations- och anslutningsinstruktioner
+- [ ] U1 Layouten: minikarta, ikonrutnät per kategori, statusrad, vald byggnad med varuikoner
+- [ ] U2 Armén, meddelanden, huvudmeny, slutscen och statistik
+
+**Kontrollfråga:** kan någon som har spelat förebilden bygga en gård utan att läsa något?
+
+### V: Vyn
+
+- [ ] V1 Riktiga bilder för allt, byggfaser, varor som ligger vid husen, arbetsanimationer
+- [ ] V2 Strid och enheter i vyn: formationer, skott, den som ger upp
+
+### K: Innehållet
+
+- [ ] K1 Fyra skirmishkartor
+- [ ] K2 Datorspelaren: svårighetsgrader, formationer, reservtrupp
+- [ ] K3 Kampanjens tio uppdrag med kartor, mål, berättartexter och kartbordet
+
+### M: Multiplayer
+
+- [ ] M1 Låstegsloopen i `game/Net`: steg, fördröjning, väntan på kommandon
+- [ ] M2 ENet: värd och klienter, lobby, val av läger och karta
+- [ ] M3 Kontrollsummor var 10:e tick, paus vid avvikelse, reprisfiler, verktyg som hittar första avvikande tick
+- [ ] M4 Återanslutning och övertagande av datorspelaren
+
+**Kontrollfråga:** håller en match på en timme mellan två datorer utan avvikelse? (Aron provar med en kompis.)
+
+### L: Ljud och export
+
+- [ ] L1 Ljudeffekter och musik
+- [ ] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner
 
 **Kontrollfråga:** vill kompisarna spela igen?
 

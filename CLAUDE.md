@@ -8,6 +8,17 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 
 - `docs/designdokument.md`, `docs/produktionskedjor.md`, `docs/implementationsplan.md`: hela specen, exporterad från designdokumentet. Läs det avsnitt som gäller innan du bygger något. Ändra inte det specen fastslår utan att fråga Aron.
 - `docs/beslut.md`: beslut som tagits efter designdokumentet.
+- **Omtaget (22 december 2026)** står överst i `docs/beslut.md` och går före designdokumentet och Produktionskedjor där de säger olika. Stegen står i `docs/implementationsplan.md` under Omtaget.
+
+## Målet
+
+1. Spelmekaniken ska vara så lik Knights and Merchants att den som har spelat det känner igen sig direkt, utan att vara en kopia.
+2. Gränssnittet ska vara bra och enkelt. Ingenting som bara är pynt.
+3. Gården ska kännas som en svensk bilderboksgård som byggs ut med uthus och småhus. Egna figurer: inget lånas från någon annans.
+
+## Git
+
+Repot är privat och ligger under `jerrhagen`. `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...`. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva.
 
 ## Mappar
 
