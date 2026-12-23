@@ -90,6 +90,11 @@ public partial class Natprov : Node
 
     private bool _reached;
 
+    // Försprånget i varje tick, och hur ofta och länge matchen stod still här, i millisekunder.
+    private readonly List<int> _leads = new();
+    private long _stall, _longest, _waited;
+    private int _stops;
+
     private void OnLobby()
     {
         _reached = true;
@@ -117,8 +122,10 @@ public partial class Natprov : Node
             if (state.TickCount == freeze[0]) OS.DelayMsec(freeze[1] * 1000);
             if (jerks.Chance(jerky)) OS.DelayMsec(jerks.Range(50, 1000));
             if (state.TickCount % Lockstep.ChecksumInterval == 0 && state.TickCount <= _lastTick) Log($"SUMMA {state.TickCount} {state.Hash():x16}");
+            _leads.Add(_session.Status.LeadMs);
             if (state.TickCount == _lastTick)
             {
+                Log($"MATT {{\"försprång\": {(int)_leads.Average()}, \"längst\": {_leads.Max()}, \"stopp\": {_stops}, \"längsta_stoppet\": {_longest}, \"väntan\": {_waited}}}");
                 SaveReplay();
                 Log($"KLART {state.TickCount} {state.Buildings.Count} hus, {_match.Replay.Commands.Count} kommandon");
                 // Gästen går först, så att alla hinner fram till sista ticket.
@@ -138,6 +145,14 @@ public partial class Natprov : Node
     {
         if (_match is not null) _match.Update(delta);
         else NetGame.Update(_session, Clock);
+
+        if (_session.StalledMs is var stall && stall < _stall)
+        {
+            _stops++;
+            _waited += _stall;
+            _longest = Math.Max(_longest, _stall);
+        }
+        _stall = stall;
 
         if (_session is HostSession { CanStart: true } host && host.Lobby.Slots.Count >= _players) host.Start(1958_07_14UL);
         if (NetGame.Router is { Changed: true } router)

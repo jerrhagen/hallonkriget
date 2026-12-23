@@ -16,10 +16,14 @@ Fallen:
   hackig    gästens dator står still upp till en sekund om och om igen
   fyra      fyra spelare på kartan för fyra, och en av dem har en hackig dator
   varddod   likadant som vardgar, men värdens process dödas, så att gästerna först väntar i 30 sekunder
+  storning  fyra spelare där var gäst har en egen dålig ledning (storning.py): 100–300 ms åt vart håll, i oordning,
+            och 3 procent av paketen borta. En av dem har dessutom en hackig dator. Alltid i normal fart
+  avbrott   likadana ledningar, och en av dem är död i tio sekunder mitt i matchen. Alltid i normal fart
 
 Kräver Godot 4.4 .NET (--godot eller miljövariabeln GODOT) och dotnet. Svarar med 0 om allt gick bra.
 """
 import argparse
+import json
 import os
 import pathlib
 import subprocess
@@ -27,11 +31,13 @@ import sys
 import tempfile
 import time
 
+from storning import BadLine
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 GUESS = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64.exe"
 
 
-CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod"]
+CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod", "storning", "avbrott"]
 
 
 class Failure(Exception):
@@ -60,7 +66,16 @@ class Peer:
         return [l.split() for l in text.split("\n")[:-1] if l.startswith(word + " ")]
 
     def sums(self):
-        return {int(l[1]): l[2] for l in self.lines("SUMMA")}
+        found = {}
+        for l in self.lines("SUMMA"):
+            # Den som har börjat om räknar samma tick igen, och ska få samma svar.
+            if found.setdefault(int(l[1]), l[2]) != l[2]:
+                raise Failure(f"{self.label} räknade två olika svar för tick {l[1]}")
+        return found
+
+    def measured(self):
+        """Det spelet mätte: försprång och väntan (se MATT i Natprov.cs)."""
+        return json.loads(" ".join(self.lines("MATT")[-1][1:])) if self.lines("MATT") else {}
 
     def tick(self):
         return max(self.sums(), default=0)
@@ -143,19 +158,28 @@ def run_without_host(case, opts, folder):
             p.close()
 
 
-def run_four(opts, folder):
-    """Fyra processer på kartan för fyra, alla klickar på måfå hela tiden."""
+def run_four(opts, folder, line=None, cut=0):
+    """Fyra processer på kartan för fyra, alla klickar på måfå hela tiden. line: (kortast, längst, procent borta) för gästernas ledningar."""
     opts = argparse.Namespace(**{**vars(opts), "karta": "hallonbacken"})
     last = opts.minuter * 600
     slack = 60
     host = Peer(opts, folder, "vard", "vard", spelare=4)
-    peers = [host]
+    peers, lines = [host], []
     try:
         wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
-        for label in ("gast", "gast2", "gast3"):
-            peers.append(Peer(opts, folder, label, "gast", namn=label, **({"hack": 1} if label == "gast3" else {})))
+        # Alla ansluter på en gång.
+        for i, label in enumerate(("gast", "gast2", "gast3")):
+            port = {}
+            if line:
+                lines.append(BadLine(opts.port + 41 + i, opts.port, *line, seed=1958 + i))
+                lines[-1].start()
+                port = {"port": opts.port + 41 + i}
+            peers.append(Peer(opts, folder, label, "gast", namn=label, **port, **({"hack": 1} if label == "gast3" else {})))
         wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), 2 * slack, peers)
         started = time.monotonic()
+        if cut:
+            wait("en tredjedel av matchen", lambda: host.tick() >= last // 3, opts.minuter * 60 / opts.takt + slack, peers)
+            lines[1].cut(cut)
         wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), 2 * opts.minuter * 60 / opts.takt + 2 * slack, peers)
         seconds = time.monotonic() - started
         for p in peers:
@@ -166,8 +190,17 @@ def run_four(opts, folder):
             code, text = compare_replays(host, guest)
             if code != 0:
                 raise Failure(f"repriserna skiljer sig:\n{text}")
-        return f"{count} kontrollsummor lika hos alla fyra på {seconds:.0f} s, repriserna lika. Slut vid tick {' '.join(host.lines('KLART')[0][1:])}"
+        told = f"{count} kontrollsummor lika hos alla fyra på {seconds:.0f} s, repriserna lika. Slut vid tick {' '.join(host.lines('KLART')[0][1:])}"
+        if cut and not any("tappat" in " ".join(l) or "Väntar på gast2" in " ".join(l) for p in peers for l in p.lines("BESKED")):
+            raise Failure("avbrottet märktes aldrig, så provet prövade ingenting")
+        for p in peers:
+            told += f"\n    {p.label}: {p.measured()}"
+        for l in lines:
+            told += f"\n    ledning: {l}"
+        return told
     finally:
+        for l in lines:
+            l.stop()
         for p in peers:
             p.close()
 
@@ -176,6 +209,8 @@ def run(case, opts, folder):
     folder.mkdir(parents=True)
     if case == "fyra":
         return run_four(opts, folder)
+    if case in ("storning", "avbrott"):
+        return run_four(argparse.Namespace(**{**vars(opts), "takt": 1}), folder, line=(100, 300, 3), cut=10 if case == "avbrott" else 0)
     if case in ("vardgar", "varddod"):
         return run_without_host(case, opts, folder)
     # Datorn tar över efter 30 sekunder på klockan. Går den fyra gånger så fort hinner Godot inte starta om på den tiden.
