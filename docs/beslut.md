@@ -2,6 +2,38 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Rättvisa startplatser (K1b)
+
+**Speglade i stället för vridna.** Marken var redan lika för alla, men husens dörrar vetter alltid åt söder. På en vriden karta hade den ena gården dörrarna mot grannen och den andra bort från den. Slätten, Myrbäcken och Skogstjärnen är nu speglade i sidled (`mirror`) och Hallonbacken i sidled och i höjdled (`mirror_both`). `half_turn` och `quarter_turn` finns kvar i formatet. Grannarna har fått namn och beskrivning i menyn; terrängen är orörd.
+
+**Mätt** dator mot dator på normal, lägren lika ofta på varje plats, med `RulesVersion` 12 (före: 10):
+
+| Karta | Matcher | Före, plats 1 / 2 | Nu, plats 1 / 2 | Torpet före | Torpet nu |
+| --- | --- | --- | --- | --- | --- |
+| Slätten | 200 | 70 / 30 | 51 / 49 | 58 % | 45 % |
+| Myrbäcken | 200 | 79 / 20 | 50 / 50 | 57 % | 55 % |
+| Skogstjärnen | 200 | 41 / 59 | 48 / 52 | 65 % | 48 % |
+| Grannarna (orörd) | 200 | 49 / 51 | 46 / 54 | 52 % | 46 % |
+
+| Fyra gårdar | Matcher | Nordväst | Nordost | Sydost | Sydväst | Torpet |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hallonbacken före | 120 | 10 % | 10 % | 43 % | 37 % | 33 % |
+| Hallonbacken nu | 120 | 18 % | 33 % | 28 % | 21 % | 43 % |
+
+Kommandot är `dotnet run --project sim.cli -c Release -- startplatser alla 200` (Hallonbacken med `--minuter=180`). Slumpen ensam ger ungefär ±7 procentenheter på 200 matcher. Siffrorna är mätta med andra frön än de som kartorna valdes med, och på nyare regler. `RulesVersion` är oförändrad: en repris har kartan med sig.
+
+**Spegling räckte inte ensam.** Den första speglade Myrbäcken gav 65 mot 35 (400 matcher), och det var den västra platsen som vann, oavsett vilken spelare som stod där. Datorn placerar nämligen inte husen spegelvänt:
+
+- `FindSpot` och `NearestTile` letar från väster till öster och behåller den första av två lika bra platser. Den västra gården får då husen bort från grannen, den östra mot grannen.
+- Åkerns odlingsrutor ligger alltid till höger om huset, och `CanPlace` och `Roomy` räknar med det.
+- Avståndet räknas till husets övre vänstra ruta och inte till dess mitt, och dörren på ett hus med jämn bredd ligger till höger om mitten.
+
+Därför hamnar till exempel logen på olika ställen i väster och öster. Det är den troliga förklaringen till att några rutors flytt av en skog, en äng eller landsvägen ändrade vinstandelen med tio procentenheter eller mer. I värsta fall räckte en ruta: på en provad version av Myrbäcken gav stugan på x 15 i stället för x 14 17 mot 82 i stället för 53 mot 47 (120 matcher var). Kartorna är valda bland slumpade varianter tills de var jämna. **De är alltså jämna med dagens regler och dagens datorspelare, och ska mätas om när någon av dem ändras.** Marken är lika för båda oavsett.
+
+**Förslag, inte gjort här** (det ändrar reglerna och hör till `sim/Ai`): låt datorn räkna i gårdens egna riktningar. Är stugan i kartans östra halva letar `FindSpot` och `NearestTile` från öster till väster, avståndet räknas till husets mitt, och jämna bredder avrundas åt andra hållet. Åkern behöver kunna ha sina rutor till vänster om huset, som ett val när den ställs ut. Ett test kan då bygga en gård på varje sida av en speglad karta och kräva att husen står spegelvänt. Med fyra gårdar finns ett fel till: är två grannar lika nära anfaller datorn alltid den med lägst nummer (`EnemyBuildingToTake`). På den vridna Hallonbacken var alla lika nära, så de två norra blev allas mål och vann tio procent var. Nu är det kortare i sidled än i höjdled, så att gårdarna möts två och två. Lika avstånd borde ändå avgöras med slumpgeneratorn.
+
+**Lägren:** Torpet vinner oftare när skogen och ängen ligger långt från stugan. På Grannarna steg andelen från 52 till 69 procent med Slättens glesa skog och till 66 med dess ängar (400 matcher var, `RulesVersion` 11). Båda finns nu inom tio rutor från stugan på de tre kartorna.
+
 ## 2026-12-23: Efter speltestet (O5)
 
 Det som hittades i kärnan, datan och uppdragen när någon spelade spelet för första gången.
@@ -200,7 +232,7 @@ Räfsbrigaden är oförändrad. Den är fortfarande den vanligaste enheten, men 
 
 - **Fyra nya kartor:** Slätten (96×64, öppen, ont om skog), Skogstjärnen (80×80, två gläntor med en tjärn emellan och en smal väg på var sida), Myrbäcken (96×72, en bäck med myr och tre vägar över) och Hallonbacken (128×128, fyra gårdar och ett hallonsnår i mitten). De för två är mindre än designdokumentets 96×96: då är det ungefär lika långt till grannen som på Grannarna (kortare på Skogstjärnen), och de flesta matcher mellan två datorer tar 45 till 75 minuter.
 - **Formerna:** en kartfil får ha ellipser och slingrande band med ojämn kant. De räknas om till rektanglar när filen läses, så att reprisfiler och nätspel är oförändrade och gamla kartor är exakt som förut.
-- **Rättvisan:** kartan vrids runt mitten i stället för att speglas. Då har alla exakt lika mycket, men det syns inte som ett mönster. Husens dörrar är alltid åt söder, så vägen till vattnet eller skogen kan ändå skilja några rutor. Datorn har fått spela 40 minuter åtta gånger på varje karta, och kartorna har justerats tills gårdarna växer ungefär lika fort. Gårdarna ligger i väster och öster: låg de i norr och söder vann den södra nästan alltid, eftersom husen byggs söder om stugan och den norra då bygger mot fienden.
+- **Rättvisan** (ändrad i K1b: kartorna är speglade): kartan vrids runt mitten i stället för att speglas. Då har alla exakt lika mycket, men det syns inte som ett mönster. Husens dörrar är alltid åt söder, så vägen till vattnet eller skogen kan ändå skilja några rutor. Datorn har fått spela 40 minuter åtta gånger på varje karta, och kartorna har justerats tills gårdarna växer ungefär lika fort. Gårdarna ligger i väster och öster: låg de i norr och söder vann den södra nästan alltid, eftersom husen byggs söder om stugan och den norra då bygger mot fienden.
 - **Fler än två:** alla är varandras grannar, inga lag. I Nytt spel väljer man en till tre grannar på en karta för fyra. Den som är ute får en egen slutscen och kan titta på medan de andra gör upp.
 - **Färgerna:** med två gårdar är minikartan som förut, egna hus i rött och grannens i bläck. Med fler har varje gård flaggornas färg, på minikartan, i lobbyn och i dagboken.
 - **Ett taget hus är taget:** datorn och de grupper som är på väg till ett hus ger upp det när någon annan har tagit det. Den som är ute ger inga fler order.

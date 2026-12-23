@@ -126,6 +126,46 @@ public class MapShapeTests
         }
     }
 
+    /// <summary>
+    /// Speglad i sidled: gårdarna har samma sak åt norr och söder, och husens dörrar, som alltid är åt söder,
+    /// vetter lika mycket mot grannen för båda.
+    /// </summary>
+    [Fact]
+    public void AMirroredMapIsTheSameFromBothSides()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [40, 30], "symmetry": "mirror", "starts": [[4, 6]], "territories": [[0, 0, 19, 29]],
+              "terrain": [ { "terrain": "forest", "ellipse": [8, 14, 6, 4], "rough": 3 },
+                           { "terrain": "water", "band": [[22, -2], [17, 9], [21, 20], [18, 33]], "width": 3, "rough": 1 },
+                           { "terrain": "stony", "rect": [2, 2, 3, 5] } ] }
+            """);
+        var map = MapOf(def);
+        foreach (var p in map.AllTiles()) Assert.Equal(map.TerrainAt(p), map.TerrainAt(new TilePoint(39 - p.X, p.Y)));
+        Assert.Equal(Terrain.Stony, map.TerrainAt(new TilePoint(37, 5)));
+        // Huset är tre rutor brett: står det ena på 4 till 6 står det andra på 33 till 35.
+        Assert.Equal(new[] { new TilePoint(4, 6), new TilePoint(33, 6) }, def.Starts);
+        Assert.Equal(new[] { new TerrainArea(Terrain.Clearing, 0, 0, 19, 29), new TerrainArea(Terrain.Clearing, 20, 0, 39, 29) }, def.Territories);
+    }
+
+    [Fact]
+    public void AMapMirroredBothWaysHasFourEqualCorners()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [40, 30], "symmetry": "mirror_both", "starts": [[4, 6]], "territories": [[0, 0, 19, 14]],
+              "terrain": [ { "terrain": "forest", "ellipse": [8, 11, 6, 5], "rough": 3 },
+                           { "terrain": "road", "band": [[-2, 3], [12, 5], [22, 16]] } ] }
+            """);
+        var map = MapOf(def);
+        foreach (var p in map.AllTiles())
+        {
+            Assert.Equal(map.TerrainAt(p), map.TerrainAt(new TilePoint(39 - p.X, p.Y)));
+            Assert.Equal(map.TerrainAt(p), map.TerrainAt(new TilePoint(p.X, 29 - p.Y)));
+        }
+        // Medurs från nordväst, som gårdarna på en vriden karta.
+        Assert.Equal(new[] { new TilePoint(4, 6), new TilePoint(33, 6), new TilePoint(33, 21), new TilePoint(4, 21) }, def.Starts);
+        Assert.Equal(new[] { (0, 0), (20, 0), (20, 15), (0, 15) }, def.Territories.Select(t => (t.X0, t.Y0)));
+    }
+
     [Theory]
     [InlineData("""{ "terrain": "forest" }""")]
     [InlineData("""{ "terrain": "forest", "ellipse": [5, 5, 0, 3] }""")]

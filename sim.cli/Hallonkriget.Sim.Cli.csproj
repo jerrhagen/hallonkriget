@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Hundratals matcher på alla kärnor: serverns skräpsamlare gör dem nästan dubbelt så snabba. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>Hallonkriget.Sim.Cli</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
