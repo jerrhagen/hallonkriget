@@ -18,6 +18,10 @@ public partial class GroundView : Node2D
 
     private GameMap _map = null!;
     private TerrainProps _props = null!;
+    private Relief _relief = null!;
+    private MeshInstance2D _painting = null!;
+    private ImageTexture _heights = null!;
+    private ShaderMaterial _material = null!;
     private int _cw, _ch;
     private Node2D[] _chunks = Array.Empty<Node2D>();
     private readonly List<GroundItem> _items = new();
@@ -25,10 +29,13 @@ public partial class GroundView : Node2D
     /// <summary>Bitar som ska räknas om, en per bildruta.</summary>
     private readonly Queue<int> _waiting = new();
 
-    public void Attach(GameMap map, MarkField field, TerrainProps props)
+    /// <summary>relief är kartans höjder i vyn. Den som bara visar en bild av en platt karta (menyn) lämnar den tom.</summary>
+    public void Attach(GameMap map, MarkField field, TerrainProps props, Relief? relief = null)
     {
         _map = map;
         _props = props;
+        if (relief is null) AddChild(relief = new Relief(map));
+        _relief = relief;
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/mark.gdshader") };
         material.SetShaderParameter("falt_a", field.Texture(0));
         material.SetShaderParameter("falt_b", field.Texture(1));
@@ -38,16 +45,24 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
         foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "jord" })
             material.SetShaderParameter(name, GD.Load<Texture2D>($"res://art/terrain/mark_{name}@2x.png"));
-        AddChild(new PaintedGround(new Rect2(-Margin, -Margin, map.Width * WorldView.Tile + 2 * Margin, map.Height * WorldView.Tile + 2 * Margin))
-        {
-            Name = "Malning",
-            Material = material,
-        });
+        // Ytan som shadern målar på: ett nät som följer höjderna, lite större än kartan så att färgen kan sluta ojämnt.
+        _material = material;
+        _heights = ImageTexture.CreateFromImage(_relief.HeightImage());
+        material.SetShaderParameter("hojd", _heights);
+        Sun.Apply(material);
+        AddChild(_painting = new MeshInstance2D { Name = "Malning", Material = material, Mesh = _relief.Surface(Margin / WorldView.Tile) });
 
         _cw = (map.Width + Chunk - 1) / Chunk;
         _ch = (map.Height + Chunk - 1) / Chunk;
         _chunks = new Node2D[_cw * _ch];
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
+    }
+
+    /// <summary>Höjderna har ändrats: ytan och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
+    public void Reshape()
+    {
+        _painting.Mesh = _relief.Surface(Margin / WorldView.Tile);
+        _heights.Update(_relief.HeightImage());
     }
 
     /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne.</summary>
@@ -80,6 +95,7 @@ public partial class GroundView : Node2D
 
     public override void _Process(double delta)
     {
+        Sun.Apply(_material);
         if (Busy && _waited++ < 3) return;
         _waited = 0;
         if (_waiting.TryDequeue(out int chunk)) BuildChunk(chunk);
@@ -126,10 +142,23 @@ public partial class GroundView : Node2D
             var full = s.Texture.GetSize();
             var uv = new Rect2(s.Region.Position / full, s.Region.Size / full);
             int v = i * 4, t = i * 6;
-            vertices[v] = at;
-            vertices[v + 1] = at + new Vector2(size.X, 0);
-            vertices[v + 2] = at + size;
-            vertices[v + 3] = at + new Vector2(0, size.Y);
+            if (LiesFlat(item))
+            {
+                // Det som ligger platt (skuggor, pölar, plöjd jord) följer ytan: varje hörn lyfts för sig.
+                vertices[v] = Relief.Lift(at);
+                vertices[v + 1] = Relief.Lift(at + new Vector2(size.X, 0));
+                vertices[v + 2] = Relief.Lift(at + size);
+                vertices[v + 3] = Relief.Lift(at + new Vector2(0, size.Y));
+            }
+            else
+            {
+                // Det som sticker upp (tuvor, blommor, stenar) står rakt, med foten på marken.
+                at.Y -= Relief.At(item.Position);
+                vertices[v] = at;
+                vertices[v + 1] = at + new Vector2(size.X, 0);
+                vertices[v + 2] = at + size;
+                vertices[v + 3] = at + new Vector2(0, size.Y);
+            }
             uvs[v] = uv.Position;
             uvs[v + 1] = uv.Position + new Vector2(uv.Size.X, 0);
             uvs[v + 2] = uv.End;
@@ -146,13 +175,7 @@ public partial class GroundView : Node2D
         return mesh;
     }
 
-    /// <summary>Ytan som shadern målar på, lite större än kartan så att färgen kan sluta ojämnt.</summary>
-    private sealed partial class PaintedGround : Node2D
-    {
-        private readonly Rect2 _area;
-
-        public PaintedGround(Rect2 area) => _area = area;
-
-        public override void _Draw() => DrawRect(_area, Colors.White);
-    }
+    /// <summary>Ligger bilden platt på marken, så att den ska böja sig med den? Skuggor och pölar (lager 0), åkerns jord och näckrosorna.</summary>
+    private static bool LiesFlat(GroundItem item) =>
+        item.Layer == 0 || item.Sprite.Name.StartsWith("aker_") || item.Sprite.Name.StartsWith("nackros");
 }

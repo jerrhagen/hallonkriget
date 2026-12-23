@@ -19,7 +19,7 @@ namespace Hallonkriget.Game;
 ///
 ///     godot --path game res://Scenes/Vyprov.tscn -- --spola=40 --skarmbild=gard.png --vyer=11,24,0.5;82,24,1
 ///
-/// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
+/// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --karta=slatten, --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
 /// --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
@@ -41,7 +41,7 @@ public partial class Vyprov : Node2D
             var a = arg.TrimStart('-').Split('=', 2);
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
-        _match = Play(ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
+        _match = Play(args.GetValueOrDefault("karta", "grannarna"), ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
             args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal });
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         var world = new WorldView();
@@ -72,10 +72,10 @@ public partial class Vyprov : Node2D
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
-    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty)
+    private static LocalMatch Play(string mapId, ulong seed, int ticks, Difficulty difficulty)
     {
         var data = GameFiles.LoadData();
-        var map = GameFiles.LoadMap("grannarna");
+        var map = GameFiles.LoadMap(mapId);
         var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, true, null, difficulty), new PlayerSetup(Faction.Storgarden, true, null, difficulty));
         var state = GameState.NewMatch(setup);
         var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
@@ -95,7 +95,7 @@ public partial class Vyprov : Node2D
     private void Show(int view)
     {
         _view = view;
-        _camera.Position = _views[view].At;
+        _camera.Position = Relief.Lift(_views[view].At);
         _camera.Zoom = Vector2.One * _views[view].Zoom;
     }
 

@@ -18,11 +18,12 @@
     "rolling": 9,
     "seed": 58,
     "features": [
-    { "hill": [15, 7, 10, 7], "height": 26 },
-    { "hill": [8, 35, 9, 8], "height": 18 },
-    { "hill": [28, 44, 10, 6], "height": 14 },
-    { "ridge": [[47, -6], [48, 12], [47, 27], [48, 40], [47, 54]], "width": 16, "height": 22, "symmetry": "none" },
-    { "hollow": [47, 28, 5, 4], "depth": 10, "symmetry": "none" }
+    { "hill": [15, 7, 10, 7], "height": 44 },
+    { "hill": [3, 19, 8, 9], "height": 36 },
+    { "hill": [8, 35, 9, 8], "height": 30 },
+    { "hill": [28, 44, 10, 6], "height": 20 },
+    { "ridge": [[47, -6], [48, 12], [47, 27], [48, 40], [47, 54]], "width": 16, "height": 36, "symmetry": "none" },
+    { "hollow": [47, 28, 5, 4], "depth": 14, "symmetry": "none" }
     ]
   },
   "terrain": [
