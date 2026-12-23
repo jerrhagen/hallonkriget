@@ -39,7 +39,7 @@ public sealed partial class GameState
             {
                 if (p.FoeBuilding < 0) continue;
                 var b = _buildings[p.FoeBuilding];
-                if (!CanHit(p, u, b) || Chebyshev(p.Tile, b.Origin) > (u.IsRanged ? u.Range : u.Reach) || (u.IsRanged && p.Shots <= 0)) continue;
+                if (!CanHit(p, u, b) || (b.Id == p.Breach ? DistanceTo(b, p.Tile) : Chebyshev(p.Tile, b.Origin)) > (u.IsRanged ? u.Range : u.Reach) || (u.IsRanged && p.Shots <= 0)) continue;
                 Emit(new GameEvent(u.IsRanged ? GameEventKind.Shot : GameEventKind.Strike, p.Owner, p.Id, Building: b.Id, At: b.Origin));
                 HitBuilding(p, u, b);
                 p.StrikeTimer = Data.Combat.StrikeTicks;

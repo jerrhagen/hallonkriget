@@ -248,13 +248,24 @@ public sealed partial class GameState
                     demolished |= b.Demolished;
                     coming |= b.Stage is BuildingStage.Construction or BuildingStage.Demolishing;
                     if (b.Stage != BuildingStage.Done) continue;
-                    if (b.IsTaken) taken = true;
+                    if (b.IsTaken || (g.Ticks > 0 && b.SiegeTicks >= g.Ticks)) taken = true;
                     else done = 1;
                 }
                 return new GoalProgress(done, 1, done == 1, done == 0 && (taken || (demolished && !coming)));
         }
         return new GoalProgress(IntMath.Min(done, need), need, done >= need, false);
     }
+
+    /// <summary>Räknar uppdraget huset som förlorat när djur har hållit dörren länge nog? Svarar tiden i tick, eller noll.</summary>
+    public int TicksToLoseToAnimals(Building b)
+    {
+        if (Mission is null || b.Owner != MissionPlayer) return 0;
+        foreach (var g in Mission.Mission.Goals)
+            if (g.Kind == GoalKind.Keep && g.Index == b.Def.Index) return g.Ticks;
+        return 0;
+    }
+
+    public bool CanLoseToAnimals(Building b) => TicksToLoseToAnimals(b) > 0;
 
     private int Standing(byte player, int building)
     {

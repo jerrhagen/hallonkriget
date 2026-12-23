@@ -168,6 +168,23 @@ public sealed class Waiting
         return queue;
     }
 
+    /// <summary>Logens kö med det som är beställt och borttaget.</summary>
+    public IReadOnlyList<UnitOrder> Orders(Building b)
+    {
+        if (!_given.Any(g => g.Type == CommandType.OrderUnits && g.A == b.Id)) return b.Orders;
+        var orders = b.Orders.ToList();
+        foreach (var g in Of(CommandType.OrderUnits))
+        {
+            if (g.A != b.Id) continue;
+            int i = orders.FindIndex(o => o.Unit == g.B);
+            int count = Math.Min(Building.MostOrdered, (i < 0 ? 0 : orders[i].Count) + g.C);
+            if (i < 0 && count > 0) orders.Add(new UnitOrder(g.B, count));
+            else if (i >= 0 && count > 0) orders[i] = new UnitOrder(g.B, count);
+            else if (i >= 0) orders.RemoveAt(i);
+        }
+        return orders;
+    }
+
     private IEnumerable<UnitDef> Equipping(Building b) => Of(CommandType.Equip).Where(g => g.A == b.Id).Select(g => State.Data.Units[g.B]);
 
     /// <summary>Rekryterna i logen som inte redan är beställda till en enhet.</summary>

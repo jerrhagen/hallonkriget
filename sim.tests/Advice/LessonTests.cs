@@ -230,9 +230,11 @@ public class LessonTests
         var never = new[] { new MissionCondition(ConditionKind.Traps, -1, 1) };
         var other = new[] { new MissionCondition(ConditionKind.Traps, -1, 2) };
         var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), never, "Ett."), new(Array.Empty<MissionCondition>(), other, "Två.") });
-        var said = Listen(Empty(), advisor, 4 * Advisor.LessonRepeat + 50).Where(r => r.Warning is null).Select(r => r.Text).ToList();
-        Assert.Equal(new[] { "Ett.", "Ett.", "Två.", "Två.", "Ett." }, said.Take(5));
+        var said = Listen(Empty(), advisor, 10 * Advisor.LessonRepeat).Where(r => r.Warning is null).Select(r => r.Text).ToList();
+        // Granskningen: samma råd upp till tjugo gånger. Två räcker, och ringen står kvar runt det första som inte är gjort.
+        Assert.Equal(new[] { "Ett.", "Ett.", "Två.", "Två." }, said.Where(t => t is "Ett." or "Två."));
         Assert.Equal("Ett.", advisor.Current!.Text);
+        Assert.True(advisor.HasSaidEnough);
     }
 
     [Fact]

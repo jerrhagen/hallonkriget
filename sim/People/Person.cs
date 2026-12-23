@@ -145,6 +145,12 @@ public sealed class Person
     /// <summary>Fiendebyggnaden soldaten slår på (gärdsgård, vedtrave, hundkoja), eller -1.</summary>
     public int FoeBuilding { get; internal set; } = -1;
 
+    /// <summary>
+    /// Huset som stänger enda vägen till BreachTo och som soldaten bryter sig igenom, eller -1 (GameState.Breach.cs).
+    /// </summary>
+    public int Breach { get; internal set; } = -1;
+    internal TilePoint BreachTo { get; set; }
+
     public TilePoint Tile { get; internal set; }
     public TilePoint From { get; internal set; }
 
@@ -251,6 +257,9 @@ public sealed class Person
         h.Add(Foe);
         h.Add(FoeBuilding);
         h.Add(Facing);
+        h.Add(Breach);
+        h.Add(BreachTo.X);
+        h.Add(BreachTo.Y);
         h.Add(CoffeeDue);
         h.Add(MealDue);
         h.Add(TrayCoffee);

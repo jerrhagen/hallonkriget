@@ -189,7 +189,7 @@ public sealed partial class GameState
         var g = _groups[p.Group];
         if (g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding && !g.InBattle && Chebyshev(p.Tile, close.Tile) > ChargeDistance
             && Paths.CanReach(p.Tile, close.Tile, MoveOf(p))) return false;
-        return mayMove && Approach(p, u, close);
+        return mayMove && CloseIn(p, u, close);
     }
 
     private static void TurnTo(Person p, TilePoint to) => p.Facing = Group.DirectionTo(p.Tile, to, p.Facing);
@@ -218,7 +218,7 @@ public sealed partial class GameState
     /// Går mot en ledig ruta intill en fiende. Vägen går aldrig förbi någon som står intill, så den som är på väg runt till flanken
     /// håller sig utanför ledet. Är allt fullt ställer hen sig så nära hen kommer och väntar på sin tur.
     /// </summary>
-    private bool Approach(Person p, UnitDef u, Person foe)
+    private bool CloseIn(Person p, UnitDef u, Person foe)
     {
         if (p.PathIndex >= p.Path.Count - 1 && p.Timer > 0)
         {
@@ -260,7 +260,7 @@ public sealed partial class GameState
         }
         // Fienden står bakom en stängd mur. Den som kan slår sönder muren, de andra följer gruppens order.
         p.Foe = -1;
-        if (!u.BreaksWalls || BuildingFoeInReach(p, u) is not null || !WalkToNearestWall(p, u)) return false;
+        if (!u.BreaksWalls || BuildingFoeInReach(p, u) is not null || !WalkToObstacle(p, u, foe.Tile)) return false;
         FollowPath(p, u);
         return true;
     }

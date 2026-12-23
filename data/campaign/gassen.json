@@ -68,7 +68,7 @@
   "new": ["logen", "staket"],
   "new_units": ["rafsbrigaden"],
   "gravel": true,
-  "goals": [{ "endure_minutes": 15, "text": "Håll stånd i femton minuter" }, { "keep": "honshuset", "text": "Hönshuset får inte falla" }],
+  "goals": [{ "endure_minutes": 15, "text": "Håll stånd i femton minuter" }, { "keep": "honshuset", "animals_seconds": 40, "text": "Hönshuset får inte falla" }],
   "events": [
     { "when": { "built": "logen" }, "say": "Logen är rest. Den luktar ännu nytt virke. Rekryterna har ombetts torka av fötterna." },
     { "minute": 6, "second": 30, "say": "Gäss har siktats vid grinden. De går i led." },

@@ -31,10 +31,13 @@ public sealed partial class GameState
         if (OwnBuilding(player, building) is not { Def.Barracks: true, Stage: BuildingStage.Done } b) return;
         if (unit < 0 || unit >= Data.Units.Count) return;
         var u = Data.Units[unit];
-        if (u.Fixed is not null || u.Hero || !u.AllowedFor(_players[player].Faction) || !IsUnlocked(player, u)) return;
+        if (!CanOrder(player, u)) return;
         for (int k = 0; k < count; k++)
             if (!EquipOne(b, u)) break;
     }
+
+    /// <summary>Gör spelarens loge enheten alls?</summary>
+    private bool CanOrder(byte player, UnitDef u) => u.Fixed is null && !u.Hero && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u);
 
     /// <summary>Rekryterna som väntar inne i logen, äldst först. Katapultens andra man är upptagen redan samma tick.</summary>
     public List<Person> RecruitsIn(Building barracks)
@@ -539,7 +542,7 @@ public sealed partial class GameState
         }
         // På väg mot en gärdsgård som står i vägen: fortsätt dit.
         bool towardWall = PathGoal(p) is { } goal && Map.OccupantAt(goal) > 0 && CanHit(p, u, _buildings[Map.OccupantAt(goal) - 1]);
-        if (PathGoal(p) != slot && !towardWall && !WalkTo(p, slot) && !WalkToNearestWall(p, u))
+        if (PathGoal(p) != slot && !towardWall && !WalkTo(p, slot) && !WalkToObstacle(p, u, slot))
         {
             StopWalking(p);
             return;
@@ -574,7 +577,7 @@ public sealed partial class GameState
         {
             // Fienden står bakom en stängd mur. Den som kan slår sönder muren, de andra följer gruppens order.
             p.Foe = -1;
-            if (!u.BreaksWalls || BuildingFoeInReach(p, u) is not null || !WalkToNearestWall(p, u)) return false;
+            if (!u.BreaksWalls || BuildingFoeInReach(p, u) is not null || !WalkToObstacle(p, u, foe.Tile)) return false;
         }
         FollowPath(p, u);
         return true;

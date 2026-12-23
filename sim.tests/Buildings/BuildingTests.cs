@@ -56,11 +56,13 @@ public class BuildingTests
         Assert.Equal(BuildingStage.Done, stugan.Stage);
         // Designdokumentet: 10 brädor, 6 sten, 4 ved, 6 knäckebröd och 2 kaffe. Sedan 2026-10-08
         // 16 brädor och 9 sten, så att ett kafferep går att bygga direkt (beslut.md).
+        // F1: 12 sten, 4 kaffe och 4 verktyg, så att den första frågan blir vad man vill och inte vad man måste.
         Assert.Equal(16, stugan.OutputCount(G("brador")));
-        Assert.Equal(9, stugan.OutputCount(G("sten")));
+        Assert.Equal(12, stugan.OutputCount(G("sten")));
         Assert.Equal(4, stugan.OutputCount(G("ved")));
         Assert.Equal(6, stugan.OutputCount(G("knackebrod")));
-        Assert.Equal(2, stugan.OutputCount(G("kaffe")));
+        Assert.Equal(4, stugan.OutputCount(G("kaffe")));
+        Assert.Equal(4, stugan.OutputCount(G("verktyg")));
         Assert.Equal(new TilePoint(6, 8), stugan.Entrance);
         Assert.Equal(1, s.Map.OccupantAt(new TilePoint(7, 7)));
         Assert.Equal(0, s.Map.OwnerAt(new TilePoint(7, 7)));
@@ -71,9 +73,9 @@ public class BuildingTests
     {
         var s = NewMatch(start: new TilePoint(5, 5));
         var stugan = s.Buildings[0];
-        // Stugan rymmer 50 och startförrådet är 39 varor: 16 brädor, 9 sten, 4 ved, 6 knäckebröd, 2 kaffe
-        // och 2 verktyg. Det som görs den första tiden får alltså plats.
-        for (int i = 0; i < 11; i++) Assert.True(stugan.PutInput(G("timmer")));
+        // Stugan rymmer 50 och startförrådet är 46 varor: 16 brädor, 12 sten, 4 ved, 6 knäckebröd, 4 kaffe
+        // och 4 verktyg. Det första huset tar fyra av dem, så det som görs den första tiden får alltså plats.
+        for (int i = 0; i < 4; i++) Assert.True(stugan.PutInput(G("timmer")));
         Assert.False(stugan.PutInput(G("timmer")));
         Assert.True(stugan.TakeOutput(G("kaffe")));
         Assert.True(stugan.PutInput(G("timmer")));

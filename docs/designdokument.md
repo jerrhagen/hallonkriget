@@ -69,7 +69,7 @@ Kartan är ett fyrkantigt rutnät, som i KaM. En vanlig skirmishkarta är 96×96
 
 ## Gårdens grundloop
 
-En match börjar med stugan, gubben, katten eller hunden, fem bärare, två hantlangare, sju arbetare för de första husen och ett litet startförråd: 16 brädor, 9 sten, 4 ved, 6 knäckebröd, 2 kaffe och 2 verktyg. Allt annat måste byggas, odlas, huggas eller plockas.
+En match börjar med stugan, gubben, katten eller hunden, fem bärare, två hantlangare, sju arbetare för de första husen och ett litet startförråd: 16 brädor, 12 sten, 4 ved, 6 knäckebröd, 4 kaffe och 4 verktyg. Allt annat måste byggas, odlas, huggas eller plockas.
 
 Loopen är KaM:s, i fem steg som upprepas i större och större skala:
 
@@ -217,7 +217,7 @@ Striden är KaM:s: långsam, formationsbunden och avgjord innan den börjar. Mik
 
 **Belägring.** Gärdsgårdar och staket stoppar allt utom katapultens vedträn, traktorn och fläskkavalleriet. En gärdsgård har 60 i hållfasthet, en hantlangare lagar 10 per 10 sekunder. En belägring är alltså en kapplöpning mellan katapultens vedförsvar och grannens hantlangare, och mellan båda sidors kaffeleveranser.
 
-**Att ta en byggnad.** En grupp som står vid en fiendebyggnad i 20 sekunder utan motstånd "tar" den: arbetaren går hem sur, innehållet i utlagret ligger på marken och byggnaden står tom. Ingen byggnad förstörs. En tagen byggnad kan återbemannas av ägaren när fienden gått.
+**Att ta en byggnad.** En grupp som står vid en fiendebyggnad i 20 sekunder utan motstånd "tar" den: arbetaren går hem sur, innehållet i utlagret ligger på marken och byggnaden står tom. Det krävs en människa vid dörren: gäss och höns jagar hem den som arbetar där och står i vägen, men de tar inget hus. Ingen byggnad förstörs, utom ett hus som stänger enda vägen fram, om den som kommer slår sönder gärdsgårdar. En tagen byggnad kan återbemannas av ägaren när fienden gått.
 
 **Seger.** En spelare förlorar när bodarna (eller stugan, om ingen bod finns) är tagna och spelaren inte har några soldater kvar som inte är på väg hem. Då kommer en kort scen: båda gubbarna vid gärdsgården, en termos, lika många koppar som det fanns soldater kvar på vinnarens sida. Berättarrösten sammanfattar förlusterna ("Fjorton man gick hem och lade sig. Två hönor är fortfarande sura.").
 

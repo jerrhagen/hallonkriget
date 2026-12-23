@@ -99,12 +99,13 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (g.Order != GroupOrder.AttackBuilding || g.Target < 0) return "Tar ett hus.";
         var b = hud.State.Buildings[g.Target];
         string name = NarratorLines.Small(b.Def.Name);
+        if (!hud.Data.Units[g.Unit].TakesHouses && b.SiegeBy == hud.Me) return "Skrämmer folket. Tar inga hus.";
         return SecondsLeft(hud, b) is { } left && b.CaptureBy == hud.Me ? $"Tar {name}. {NarratorLines.Capital(Seconds(left))} kvar." : $"På väg till {name}.";
     }
 
     public static string Seconds(int n) => n == 1 ? "en sekund" : $"{n} sekunder";
 
     /// <summary>Hur många sekunder det är kvar tills den som står vid dörren har tagit huset, eller null när ingen gör det.</summary>
-    public static int? SecondsLeft(Hud hud, Hallonkriget.Sim.Buildings.Building b) => b.IsTaken || b.CaptureTicks <= 0 || b.CaptureBy == Hallonkriget.Sim.Map.GameMap.NoOwner
-        ? null : Math.Max(1, (hud.Data.Combat.CaptureTicks - b.CaptureTicks) / GameState.TicksPerSecond);
+    public static int? SecondsLeft(Hud hud, Hallonkriget.Sim.Buildings.Building b) =>
+        Alarms.Danger(hud, b) is { } danger ? Math.Max(1, (danger.Limit - danger.Ticks) / GameState.TicksPerSecond) : null;
 }

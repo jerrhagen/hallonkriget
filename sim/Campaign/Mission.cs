@@ -132,7 +132,10 @@ public enum GoalKind : byte
     /// <summary>Håll ut så länge, från start.</summary>
     Endure,
 
-    /// <summary>Förlora inte husen av slaget. Är alla tagna är uppdraget förlorat.</summary>
+    /// <summary>
+    /// Förlora inte husen av slaget. Är alla tagna är uppdraget förlorat. Djur tar inga hus, men har de stått vid dörren i
+    /// Ticks utan att någon försvarat räknas huset som förlorat; noll är aldrig.
+    /// </summary>
     Keep,
 
     /// <summary>Ta så många av grannens hus av slaget.</summary>
