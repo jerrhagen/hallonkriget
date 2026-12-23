@@ -294,7 +294,7 @@
       { "valt": "hona", "tills": { "made": { "hona": 10 } }, "text": "Klicka på Hönshuset och välj höns i stället för ägg. Tio höns, tio syfingerborg. Algots syster har redan frågat." },
       { "valt": "syfingerborgar", "tills": { "made": { "syfingerborgar": 10 } }, "text": "Syfingerborgarna smids i Smedjan. Man får tio på ett järn." },
       { "efter": { "made": { "syfingerborgar": 10 } }, "turas_om": "smedjan", "text": "Tio syfingerborg räcker. Klicka på dem en gång till, så turas Smedjan om och gör det gardet behöver." },
-      { "efter": { "minute": 4 }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Beställ en kaffedräng i Logen före minut tio. Då är det rast, och finns inget kaffe bär han surrogat. De muttrar, men de står kvar." },
+      { "efter": { "minute": 4 }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Beställ en kaffedräng i Logen före rasten minut tio, och en till när vi är fler än tio. Finns inget kaffe bär de surrogat. Folket muttrar, men står kvar." },
       { "rekryter": 17, "text": "Pallen vaktas av femton man, en vedtrave och en hund. Utbilda sjutton rekryter i Lillstugan. Så länge rosteriet går kostar de bara säd." },
       { "efter": { "minute": 5 }, "tills": { "placed": { "bagarstugan": 3, "akern": 4 } }, "text": "Tio höns och en armé äter ur samma skål som vi. Bygg en åker och en bagarstuga till, innan borden är tomma." },
       { "efter": { "made": { "syfingerborgar": 10 } }, "tills": { "placed": { "smedjan": 2 }, "profession": { "smed": 2 } }, "text": "En smed hinner inte rusta ett garde ensam. Bygg en smedja till, lär upp en smed och låt den ena göra järn åt den andra." },

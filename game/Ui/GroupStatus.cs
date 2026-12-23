@@ -52,7 +52,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (g.StillUntil > hud.State.TickCount)
         {
             if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. Står still en stund.", coffee);
-            return members.Any(p => p.CoffeeDue) ? Coffee(hud, members) : new(Kind.Rests, "Rast. Alla har fått kaffe.", coffee);
+            return members.Any(p => p.CoffeeDue) ? Coffee(hud, members) : new(Kind.Rests, "Rast. Alla har druckit.", coffee);
         }
         if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
