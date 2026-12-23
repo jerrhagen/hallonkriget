@@ -60,9 +60,8 @@ public sealed class RandomCommands(ulong seed, int percent)
                     if (s.CanPlace(player, def, new TilePoint(at.X, at.Y))) return (def.Index, at.X, at.Y);
                 }
                 return (_rng.Range(-1, s.Data.Buildings.Count), x, y);
-            case CommandType.PlanPath or CommandType.RemovePath or CommandType.PlaceTrap or CommandType.SpawnWalker:
+            case CommandType.PlanPath or CommandType.RemovePath or CommandType.PlaceTrap:
                 return (x, y, 0);
-            case CommandType.MoveWalker: return (_rng.Range(0, 100), x, y);
             case CommandType.Train: return (HouseWhere(b => b.Def.School is not null), _rng.Range(-1, s.Data.Professions.Count), 0);
             case CommandType.CancelTraining: return (HouseWhere(b => b.Def.School is not null), _rng.Range(-1, 7), 0);
             case CommandType.SelectRecipe: return (HouseWhere(b => b.Def.Recipes.Length > 1), _rng.Range(-2, 6), 0);
