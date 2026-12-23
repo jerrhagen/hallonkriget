@@ -240,7 +240,7 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             rikta(p, 6 + 3 * gung)
         else:
             x, y = axel(p, "F")
-            na(p, "F", x - ut * 0.2 * L, y + (0.42 + 0.03 * gung) * L, boj=ut)
+            na(p, "F", x - ut * 0.34 * L, y + (0.8 + 0.03 * gung) * L, boj=ut)
             rikta(p, -ut * 8)
     elif hall == "stav":
         c = math.cos(fas)
@@ -785,10 +785,13 @@ def roka(p: Pose, t: float):
     bloss = nyckla(t, (0, 1.0), (0.22, 1.0), (0.34, 0.0), (0.72, 0.0), (0.86, 1.0), (1, 1.0))
     p.vrid("kropp", -4 - 2 * bloss)
     p.vrid("huvud", -5 + 7 * bloss)
-    x, y = p.punkt("huvud", 17, 8)
+    # Skaftets ände ska nå mungipan, och handen håller om pipans huvud.
+    m = p.sk.matt
+    x, y = p.punkt("huvud", m.huvud[0] - m.hals[0] + 13 * m.r / 17, m.huvud[1] - m.hals[1] + 11 * m.r / 17)
+    x, y = x + 17, y + 17
     ax, ay = axel(p, "F")
     L = armlangd(p.sk.matt)
-    na(p, "F", ax + 0.5 * L + (x - ax - 0.5 * L) * bloss, ay + 0.22 * L + (y + 3 - ay - 0.22 * L) * bloss)
+    na(p, "F", ax + 0.5 * L + (x - ax - 0.5 * L) * bloss, ay + 0.22 * L + (y - ay - 0.22 * L) * bloss)
     rikta(p, 8 * (1 - bloss))
     na_rel(p, "B", 0.12, 0.62)
 

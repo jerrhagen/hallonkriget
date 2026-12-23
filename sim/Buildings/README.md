@@ -10,4 +10,6 @@ Byggnader på kartan: byggplats, byggande, in- och utlager och recept. Se docs/p
 - Placering och kommandon (`PlaceBuilding`, `SelectRecipe`) ligger i `GameState`. Reglerna för var man får bygga står i `GameState.CanPlace`.
 
 - Rivning (`GameState.Demolish.cs`): byggplatser och murar är borta genast (`Vanish`). Ett färdigt hus får steget `Demolishing` i 30 sekunder, där `WorkDone` räknas ner och bärarna tömmer det. Ett rivet hus ligger kvar i listan som `Ruined` med `Demolished` satt, så att numren inte ändras.
+- Instängt (`GameState.ShutIn.cs`): `WouldShutIn` svarar vad som skulle bli instängt om ett hus ställdes på en plats, och `ShutIn` vad som är det nu. Det är inte förbjudet, men gränssnittet och rådgivaren säger till.
+- Lillstugans kö: den första som inget saknar lärs upp. Den som väntar på ett verktyg som inte finns på gården släpper förbi de andra och står kvar (`GameState.NextInLine`).
 - Prioritet: `Priority` är det spelaren ser, och `Turn` turordningen hos bärarna.

@@ -27,15 +27,19 @@ public partial class IconButton : Button
     }
 
     /// <summary>En knapp med en egen bild i stället för en ikon: ett yrke, en enhet eller råttfällan.</summary>
-    public static IconButton WithPicture(Control picture, float side, string variation = "")
+    public static IconButton WithPicture(Control picture, float side, string variation = "", string? badge = null)
     {
-        var b = new IconButton(null, side, variation) { _picture = picture };
+        var b = new IconButton(null, side, variation) { _picture = picture, Badge = badge };
         b.AddChild(picture);
         return b;
     }
 
     public string? Path { get => _path; set => Set(ref _path, value); }
     public string Mark { get => _mark; set => Set(ref _mark, value); }
+
+    /// <summary>En liten bild i övre högra hörnet: huset där yrket arbetar.</summary>
+    public string? Badge { get; init; }
+    public float BadgeSize { get; init; } = 22;
     public Color MarkColor { get => _markColor; set => Set(ref _markColor, value); }
 
     /// <summary>Blek ikon fast knappen går att trycka på, som en vara det finns noll av.</summary>
@@ -83,7 +87,7 @@ public partial class IconButton : Button
         var at = inner.GetCenter() - Vector2.One * IconSize / 2;
         if (_picture is not null)
         {
-            _picture.Position = inner.GetCenter() - _picture.CustomMinimumSize / 2;
+            _picture.Position = inner.GetCenter() - _picture.CustomMinimumSize / 2 - (Badge is null ? Vector2.Zero : new Vector2(BadgeSize * 0.3f, 0));
             _picture.Modulate = new Color(1, 1, 1, alpha);
         }
         if (_path is not null) Icons.Draw(this, _path, new Rect2(at, IconSize, IconSize), alpha);
@@ -97,6 +101,7 @@ public partial class IconButton : Button
         AddChild(top);
         top.Draw += () =>
         {
+            if (Badge is not null) Icons.Draw(top, Badge, new Rect2(Size.X - BadgeSize - 1, 1, BadgeSize, BadgeSize), Disabled && !_bright ? 0.6f : 1);
             if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             if (_mark == "") return;
             var font = GetThemeDefaultFont();

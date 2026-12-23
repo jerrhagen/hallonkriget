@@ -9,8 +9,9 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Sixten (eller Major) i nedre högra hörnet, med pratbubblan. Rådgivaren i sim/Advice bestämmer
-/// vad som sägs och när; här ritas det. Ett råd i ett uppdrag står kvar tills det är följt, annat försvinner efter en
-/// stund. Ett klick på porträttet viker undan bubblan eller tar fram den igen. Pratet slås av i inställningarna.
+/// vad som sägs och när; här ritas det. Ett råd står kvar tills det är följt eller har sagts för andra gången, annat
+/// försvinner efter en stund. Det som rådet gäller är inringat ändå. Ett klick på porträttet viker undan bubblan eller tar
+/// fram den igen. Pratet slås av i inställningarna.
 /// </summary>
 public partial class AdvisorCorner : CanvasLayer
 {
@@ -24,6 +25,7 @@ public partial class AdvisorCorner : CanvasLayer
     private Remark? _last;
     private double _shown;
     private bool _hushed;
+    private bool _asked; // spelaren har klickat för att höra rådet igen
     private string? _hushedText;
     private Control _root = null!;
     private PanelContainer _bubble = null!;
@@ -87,7 +89,7 @@ public partial class AdvisorCorner : CanvasLayer
         if (_hushed && remark.Warning is null && remark.Text == _hushedText) return;
         _last = remark;
         _shown = 0;
-        _hushed = false;
+        _hushed = _asked = false;
         Spoken?.Invoke($"{Catalog.ShortClock(remark.Tick)} {_advisor.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
         if (IsInsideTree()) Refresh();
     }
@@ -147,7 +149,10 @@ public partial class AdvisorCorner : CanvasLayer
         // Den som inte hann läsa får höra det igen.
         _hushed = _bubble.Visible;
         _hushedText = Advice?.Text;
-        if (!_hushed) _shown = 0;
+        _asked = !_hushed;
+        // Det senaste han sade kan vara prat. Den som klickar vill höra rådet som väntar.
+        if (_asked && Advice is { } advice && _last?.Warning is null) _last = new Remark(_match!.State.TickCount, advice.Text, null);
+        if (_asked) _shown = 0;
         Refresh();
     }
 
@@ -169,12 +174,13 @@ public partial class AdvisorCorner : CanvasLayer
         _portrait.Chosen = IsPicked?.Invoke() == true;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
+        if (_asked && _shown > BubbleSeconds) _asked = false;
         // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
         if (Said() != _text.Text || _bubble.Visible != (Said() is not null)) Refresh();
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true) ? _last.Text : Busy?.Invoke() == true ? null : Advice?.Text;
+    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true) ? _last.Text : Busy?.Invoke() == true ? null : _advisor is { IsWar: true } or { HasSaidEnough: true } && !_asked ? null : Advice?.Text;
 
     private void Refresh()
     {

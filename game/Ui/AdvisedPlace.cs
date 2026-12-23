@@ -52,6 +52,10 @@ public static class AdvisedPlace
         Building? Trade() => mine.FirstOrDefault(b => b.Def.IsTrade);
         return kind switch
         {
+            WarningKind.HouseFalls => Alarms.Threatened(hud).FirstOrDefault() ?? Home(),
+            WarningKind.ArmyTakes => hud.Approaching.FirstOrDefault(a => a.House >= 0) is { } army ? hud.State.Buildings[army.House] : Home(),
+            WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits => mine.FirstOrDefault(b => b.Def.Barracks) ?? Home(),
+            WarningKind.ShutInHouse => hud.State.ShutIn(hud.Me) is { Building: >= 0 } shut ? hud.State.Buildings[shut.Building] : Home(),
             WarningKind.EmptyTable or WarningKind.Starving => Table() ?? Home(),
             // Samma hus som Advisor.Check talar om.
             WarningKind.NoWorker => mine.FirstOrDefault(b => b.Def.Worker is { } worker && !b.HasWorker && !hud.State.People.Any(p => p.Owner == hud.Me && p.Profession == worker)),

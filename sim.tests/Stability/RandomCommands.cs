@@ -75,6 +75,7 @@ public sealed class RandomCommands(ulong seed, int percent)
             case CommandType.CancelTraining: return (HouseWhere(b => b.Def.School is not null), _rng.Range(-1, 7), 0);
             case CommandType.SelectRecipe: return (HouseWhere(b => b.Def.Recipes.Length > 1), _rng.Range(-2, 6), 0);
             case CommandType.Equip: return (HouseWhere(b => b.Def.Barracks), _rng.Range(-1, s.Data.Units.Count), _rng.Range(-1, 5));
+            case CommandType.OrderUnits: return (HouseWhere(b => b.Def.Barracks), _rng.Range(-1, s.Data.Units.Count), _rng.Range(-3, 8));
             case CommandType.BlockGood: return (house, good, _rng.Range(0, 1));
             case CommandType.HoldGood: return (HouseWhere(b => b.Def.IsStorage), good, _rng.Range(0, 1));
             case CommandType.SetPriority: return (house, _rng.Range(-1, 3), 0);

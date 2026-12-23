@@ -28,11 +28,11 @@
       "storage": 50,
       "start_stock": {
         "brador": 16,
-        "sten": 9,
+        "sten": 12,
         "ved": 4,
         "knackebrod": 6,
-        "kaffe": 2,
-        "verktyg": 2
+        "kaffe": 4,
+        "verktyg": 4
       },
       "beds": 14,
       "start_people": {
@@ -59,11 +59,11 @@
       "storage": 50,
       "start_stock": {
         "brador": 16,
-        "sten": 9,
+        "sten": 12,
         "ved": 4,
         "knackebrod": 6,
-        "kaffe": 2,
-        "verktyg": 2
+        "kaffe": 4,
+        "verktyg": 4
       },
       "beds": 16,
       "start_people": {

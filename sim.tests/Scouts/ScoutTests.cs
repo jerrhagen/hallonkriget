@@ -1,3 +1,4 @@
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
@@ -337,6 +338,32 @@ public class ScoutTests
         Assert.InRange(sent[1], 4, 12);
         Assert.True(thefts > 0, "Sixten har inte tagit något");
         Assert.True(frights > 0, "Major har inte skrämt någon");
+    }
+
+    /// <summary>En katt på tomten är ingen armé: berättaren ska inte se damm i öster.</summary>
+    [Fact]
+    public void ACatOrADogIsNotAnAttack()
+    {
+        var n = new Neighbours();
+        n.SendEveryoneToBed();
+        var coop = n.House(1, "honshuset", 40, 18, "agg", 3);
+        var kennel = n.House(1, "hundkojan", 60, 20);
+        var seen = new[] { new Lookout(0), new Lookout(1) };
+        n.Send(0, coop);
+        n.Send(1, kennel);
+        for (int i = 0; i < 900; i++)
+        {
+            if (i == 300) n.Send(1, 24, 20);
+            else n.Run(1);
+            for (byte p = 0; p < 2; p++)
+            {
+                var coming = Lookout.Approaching(n.State, p);
+                Assert.Empty(coming);
+                Assert.Null(seen[p].Update(n.State, coming));
+            }
+        }
+        Assert.True(n.Saw(GameEventKind.Stole) && n.Saw(GameEventKind.DogJoined));
+        Assert.All(n.State.Buildings, b => Assert.True(!b.IsTaken && b.SiegeTicks == 0));
     }
 
     [Fact]

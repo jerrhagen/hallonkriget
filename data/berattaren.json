@@ -1,5 +1,5 @@
 {
-  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. enhet_ är hur man räknar folket i en enhet: {vilka}. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. enhet_ är hur man räknar folket i en enhet: {vilka}. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
   "forsta_huset": [
     "Det första huset är rest: {hus}. Grannen har sett det.",
@@ -26,6 +26,33 @@
   "forlorat_hus": [
     "{Hus} har fallit i grannens händer.",
     "Grannen håller {hus} och svarar inte på frågor."
+  ],
+  "anfall_pa_vag": [
+    "Damm syns i {riktning}. Det är inte väder.",
+    "Grannens folk har lämnat gården och går hitåt från {riktning}. De går i takt.",
+    "Folk på marsch i {riktning}. På frågan vart de ska har de inte svarat."
+  ],
+  "anfall_pa_vag_djur": [
+    "Fåglar på väg hitåt från {riktning}. De går i led."
+  ],
+  "anfall_mot_hus": [
+    "De går mot {hus}. Den som vill stå i vägen bör ställa sig nu.",
+    "Grannen har bestämt sig för {hus}. Så sent som i går var det ingen som brydde sig om {hus}."
+  ],
+  "djur_vid_huset": [
+    "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
+  ],
+  "djur_skramde": [
+    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser nöjd ut."
+  ],
+  "vara_djur_skramde": [
+    "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det en människa."
+  ],
+  "hus_brutet": [
+    "{Hus} stod i vägen för grannen. Det gör det inte längre."
+  ],
+  "vi_brot_hus": [
+    "{Hus} stängde enda vägen fram. Nu är vägen öppen."
   ],
   "hus_hotat": [
     "Grannen står vid dörren till {hus}. Kommer ingen till försvar är huset snart förlorat.",
@@ -229,6 +256,9 @@
   ],
   "uppdrag_hus": [
     "{Hus} är i grannens händer efter {tid}. Uppdraget är inte utfört."
+  ],
+  "uppdrag_hus_djur": [
+    "{Hus} står kvar, men efter {tid} är det fåglarna som bestämmer där. Uppdraget är inte utfört."
   ],
   "uppdrag_garden": [
     "Gården är i grannens händer efter {tid}. Vi har blivit bjudna på kaffe, vilket gör det värre."

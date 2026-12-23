@@ -100,6 +100,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
 
+    /// <summary>Det rådgivaren just har varnat för, eller null.</summary>
+    public Func<WarningKind?>? Warns;
+
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -245,6 +248,7 @@ public partial class Hud : CanvasLayer
         _news.Refresh();
         _notice.Refresh();
         _goals.Refresh();
+        Approaching = Lookout.Approaching(State, Me);
         _minimap.Refresh();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
@@ -491,6 +495,10 @@ public partial class Hud : CanvasLayer
     /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
     public IEnumerable<Building> AdvisedHouses()
     {
+        // Rekryter eller utrustning som står och väntar mitt i en strid.
+        if (Warns?.Invoke() is WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear)
+            foreach (var b in MyBuildings)
+                if (b.Id != SelectedBuilding && b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken) yield return b;
         if (Advice?.Invoke() is not { } advice) yield break;
         foreach (var b in MyBuildings)
             if (b.Id != SelectedBuilding && b.Stage == BuildingStage.Done && !b.IsTaken && ShouldTakeTurns(b)) yield return b;
@@ -508,7 +516,7 @@ public partial class Hud : CanvasLayer
                     !MyBuildings.Any(o => !o.Def.IsTrade && o.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index))),
                 ConditionKind.Made => b.Def.Recipes.Count(r => r.Out.Any(a => IsUseful(a.Good))) > 1 && b.Def.Recipes.Any(r => r.Out.Any(a => a.Good == c.Index)) && !Chosen(),
                 ConditionKind.Trades => b.Def.IsTrade && !Chosen(),
-                ConditionKind.Equipped => b.Def.Barracks && Waiting.CanEquip(b, Data.Units[c.Index]),
+                ConditionKind.Equipped => b.Def.Barracks && !Waiting.Orders(b).Any(o => o.Unit == c.Index),
                 _ => false,
             };
             if (here) yield return b;
@@ -533,6 +541,9 @@ public partial class Hud : CanvasLayer
         for (int i = 0; i < (Mission?.Goals.Length ?? 0); i++)
             if (Mission!.Goals[i].Kind == GoalKind.Hold && !State.Progress(i).Met) yield return Mission.Goals[i];
     }
+
+    /// <summary>Grannarnas arméer som är på väg hit just nu.</summary>
+    public IReadOnlyList<Approach> Approaching { get; private set; } = Array.Empty<Approach>();
 
     /// <summary>Slåss våra soldater på den del av kartan som syns?</summary>
     public bool SeesFight { get; private set; }

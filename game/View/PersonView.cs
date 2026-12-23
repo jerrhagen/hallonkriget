@@ -22,7 +22,7 @@ public partial class PersonView : Node2D
 
     /// <summary>
     /// Klippdockorna är ritade större än husen. Med den här skalan är en dräng så hög som en dörr (52–60
-    /// världspixlar) och en pyssling ungefär hälften, toppluvan oräknad. Djur och maskiner följer med.
+    /// världspixlar) och en pyssling ungefär hälften, vanten oräknad. Djur och maskiner följer med.
     /// </summary>
     public const float FigureScale = 0.42f;
 

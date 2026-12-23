@@ -8,8 +8,9 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Var det brinner: striderna där vårt folk är med, och våra hus som någon står i begrepp att ta. Minikartan ringar
-/// in platserna och kartan huset, så att man hittar dit också när det händer utanför bild.
+/// Var det brinner: striderna där vårt folk är med, våra hus som någon står i begrepp att ta, och arméerna som är på väg
+/// hit. Minikartan ringar in platserna och kartan huset, så att man hittar dit också när det händer utanför bild. Ringen
+/// runt en armé på väg följer den.
 /// </summary>
 public static class Alarms
 {
@@ -27,11 +28,25 @@ public static class Alarms
     private static bool IsNearFoe(Hud hud, Person p) => p.Foe >= 0 || hud.State.People.Any(q => q.Owner != hud.Me && q.Unit >= 0 && !q.Inside && Apart(q.Tile, p.Tile) <= FoeReach);
 
     /// <summary>Den som bara går förbi en dörr räknas inte. Så länge ska någon ha stått där.</summary>
-    private const int PassingTicks = 6 * Hallonkriget.Sim.GameState.TicksPerSecond;
+    private const int PassingTicks = Hallonkriget.Sim.Advice.Advisor.DoorTicks;
+
+    /// <summary>
+    /// Hur långt någon har kommit med att ta huset, och när det är förlorat. Djur tar inga hus, men i ett uppdrag kan de hålla
+    /// ett så länge att det räknas som förlorat. Null när ingen håller på.
+    /// </summary>
+    public static (int Ticks, int Limit)? Danger(Hud hud, Building b)
+    {
+        if (b.IsTaken) return null;
+        if (b.CaptureTicks > 0 && b.CaptureBy != GameMap.NoOwner) return (b.CaptureTicks, hud.Data.Combat.CaptureTicks);
+        return b.SiegeTicks > 0 && hud.State.TicksToLoseToAnimals(b) is > 0 and var limit ? (b.SiegeTicks, limit) : null;
+    }
 
     /// <summary>Våra hus med en fiende vid dörren och ingen som försvarar.</summary>
     public static IEnumerable<Building> Threatened(Hud hud) =>
-        hud.State.Buildings.Where(b => b.Owner == hud.Me && !b.IsTaken && b.CaptureTicks >= PassingTicks && b.CaptureBy != GameMap.NoOwner && b.CaptureBy != hud.Me);
+        hud.State.Buildings.Where(b => b.Owner == hud.Me && Danger(hud, b) is { } danger && danger.Ticks >= PassingTicks);
+
+    /// <summary>Våra hus med djur på trappan: ingen tar dem, men folket där inne ger sig snart av.</summary>
+    public static bool IsBesieged(Building b) => !b.IsTaken && b.HasWorker && b.SiegeBy != GameMap.NoOwner && b.SiegeTicks >= PassingTicks;
 
     /// <summary>Platserna att ringa in på minikartan.</summary>
     public static List<TilePoint> Places(Hud hud)
@@ -39,6 +54,8 @@ public static class Alarms
         var places = Threatened(hud).Select(b => b.Entrance).ToList();
         foreach (var p in Fighters(hud))
             if (places.All(at => Apart(at, p.Tile) > Together)) places.Add(p.Tile);
+        foreach (int id in hud.Approaching.SelectMany(a => a.Groups))
+            if (hud.State.GroupMiddle(hud.State.Groups[id]) is var middle && places.All(at => Apart(at, middle) > Together)) places.Add(middle);
         return places;
     }
 

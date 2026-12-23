@@ -138,7 +138,7 @@ public static class MissionReader
         if (e.TryGetProperty("make", out var v)) return new GoalDef(GoalKind.Make, text, data.GoodIndex(v.GetString()!), count);
         if (e.TryGetProperty("have", out v)) return new GoalDef(GoalKind.Have, text, data.GoodIndex(v.GetString()!), count);
         if (e.TryGetProperty("build", out v)) return new GoalDef(GoalKind.Build, text, data.Building(v.GetString()!).Index, count);
-        if (e.TryGetProperty("keep", out v)) return new GoalDef(GoalKind.Keep, text, data.Building(v.GetString()!).Index);
+        if (e.TryGetProperty("keep", out v)) return new GoalDef(GoalKind.Keep, text, data.Building(v.GetString()!).Index, Ticks: Int(e, "animals_seconds", 0) * GameState.TicksPerSecond);
         if (e.TryGetProperty("take", out v)) return new GoalDef(GoalKind.Take, text, data.Building(v.GetString()!).Index, count);
         if (e.TryGetProperty("equip", out v)) return new GoalDef(GoalKind.Equip, text, data.Unit(v.GetString()!).Index, count);
         if (e.TryGetProperty("repel", out v)) return new GoalDef(GoalKind.Repel, text, Count: v.GetInt32());

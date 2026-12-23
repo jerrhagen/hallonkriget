@@ -55,7 +55,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
         }
         else if (kind < 75) submit(CommandType.SelectRecipe, some.Id, _rng.Range(-1, 4), 0);
         else if (kind < 80) submit(CommandType.BlockGood, some.Id, _rng.Next(state.Data.Goods.Count), _rng.Range(0, 1));
-        else if (kind < 83) submit(CommandType.Equip, some.Id, _rng.Next(state.Data.Units.Count), 1);
+        else if (kind < 83) submit(_rng.Chance(50) ? CommandType.Equip : CommandType.OrderUnits, (own.Find(b => b.Def.Barracks) ?? some).Id, _rng.Next(state.Data.Units.Count), _rng.Range(1, 3));
         else if (kind < 86) submit(CommandType.PlaceTrap, near.X, near.Y, 0);
         else if (kind < 90) submit(CommandType.PlaceBuilding, _rng.Range(-1, 50), _rng.Range(-4, 130), _rng.Range(-4, 130));
         else if (groups.Count > 0)

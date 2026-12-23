@@ -249,8 +249,13 @@ public partial class Regi : Node
         _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
-    private void Press(Vector2 at, MouseButton button, bool down, bool shift = false) =>
+    private void Press(Vector2 at, MouseButton button, bool down, bool shift = false)
+    {
+        // Panelens knappar frågar efter tangenten och inte efter klicket.
+        if (shift && down) Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, Pressed = true });
         Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = down, ShiftPressed = shift, Position = ToWindow(at), GlobalPosition = ToWindow(at) });
+        if (shift && !down) Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, Pressed = false });
+    }
 
     private void Move(Vector2 at, MouseButton held = MouseButton.None) => Input.ParseInputEvent(new InputEventMouseMotion
     {

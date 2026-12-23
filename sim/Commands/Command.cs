@@ -89,10 +89,16 @@ public enum CommandType : byte
     PlanGravel = 25,
 
     /// <summary>
+    /// Ändra logens kö. A: logens id, B: enhetens nummer i units.json, C: så många beställningar till, eller färre med
+    /// minus. De görs i tur och ordning när rekryterna och utrustningen finns.
+    /// </summary>
+    OrderUnits = 26,
+
+    /// <summary>
     /// Skicka Sixten eller Major. A och B: rutan. C: byggnadens id, eller -1 för bara rutan. Hos grannen stjäl katten ur huset
     /// eller sätter sig på bordet, och hunden skrämmer dem som går förbi. En egen hundkoja: hunden följer med. Den egna stugan: hem.
     /// </summary>
-    SendScout = 26,
+    SendScout = 27,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

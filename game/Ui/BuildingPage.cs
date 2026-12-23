@@ -234,6 +234,7 @@ public partial class BuildingPage : Page
         }
         if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : "Taget av grannen", Style.Red);
         if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.Seconds(GroupStatus.SecondsLeft(Hud, b) ?? 0)} kvar", Style.Red);
+        if (Alarms.IsBesieged(b)) return ("Fåglar på trappan. Folket går hem", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
         if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
         if (Hud.Waiting.IsDemolishing(b)) return ("Rivs", Style.Red);
@@ -290,7 +291,8 @@ public partial class BuildingPage : Page
     {
         if (b.TrainingQueue.Count == 0) return "Ingen i kön";
         if (Hud.State.Population(Hud.Me) >= Hud.State.Beds(Hud.Me)) return "Ingen ledig säng";
-        if (b.TrainingQueue[0].Tool is >= 0 and var tool && b.InputCount(tool) == 0) return Hud.InStorage(tool) > 0 ? "Väntar på ett verktyg" : "Slut på verktyg";
+        if (b.TrainingQueue.All(p => !Hud.State.HasToolFor(b, p))) return "Slut på verktyg";
+        if (b.TrainingQueue[0].Tool is >= 0 and var tool && b.InputCount(tool) == 0 && Hud.State.HasToolFor(b, b.TrainingQueue[0])) return Hud.InStorage(tool) > 0 ? "Väntar på ett verktyg" : "Slut på verktyg";
         return b.Def.School!.Pay.Any(way => way.All(a => Hud.InStorage(a.Good) >= a.Count)) ? "Väntar på kaffe" : "Slut på kaffe";
     }
 
@@ -610,26 +612,31 @@ public partial class BuildingPage : Page
 
     /// <summary>
     /// Enheterna: figuren är knappen, och bredvid står rekryterna och utrustningen den tar, med hur
-    /// mycket som finns i logen. Ett klick på en vara spärrar den.
+    /// mycket som finns i logen. Ett klick på en vara spärrar den. Överst står kön: det som är beställt och väntar på
+    /// rekryter eller utrustning.
     /// </summary>
     private void AddUnits(Building b)
     {
         AddChild(Style.Divider());
+        AddOrders(b);
         var list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 3);
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
         foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
             var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 36), 44);
-            button.OnPress(() => Hud.Submit(CommandType.Equip, b.Id, unit.Index, 1));
+            button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1));
             Live(() =>
             {
-                button.Disabled = !Hud.Waiting.CanEquip(b, unit);
-                button.Circled = !button.Disabled && Hud.IsAdvised(ConditionKind.Equipped, unit.Index);
+                // Blek när det inte går att göra genast. Beställa går alltid.
+                button.Dim = !Hud.Waiting.CanEquip(b, unit);
+                button.Disabled = Ordered(b, unit.Index) >= Building.MostOrdered;
+                button.Circled = Hud.IsAdvised(ConditionKind.Equipped, unit.Index) && Ordered(b, unit.Index) == 0;
             });
             Hud.Card.Explain(button, c => c.Title(unit.Name).Line(Catalog.Describe(unit))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red)
+                .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
                 .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
             bool narrow = unit.Gear.Length + unit.Recruits >= 5;
@@ -651,7 +658,46 @@ public partial class BuildingPage : Page
         AddChild(list);
     }
 
-    /// <summary>Vad logen väntar på innan enheten kan beställas, eller en tom rad.</summary>
+    /// <summary>Så många beställningar på en gång, eller bort ur kön, med skift nere.</summary>
+    private const int ManyAtOnce = 5;
+
+    private int Ordered(Building b, int unit) => Hud.Waiting.Orders(b).Where(o => o.Unit == unit).Sum(o => o.Count);
+
+    /// <summary>Kön: en ruta per enhet med antalet. Ett klick tar bort en, skift fem. Raden är lika hög när den är tom.</summary>
+    private void AddOrders(Building b)
+    {
+        var row = Row(3);
+        row.CustomMinimumSize = new Vector2(0, 42);
+        AddChild(row);
+        string shape = "-";
+        Live(() =>
+        {
+            var orders = Hud.Waiting.Orders(b);
+            string now = string.Join(",", orders);
+            if (now == shape) return;
+            shape = now;
+            row.Clear();
+            if (orders.Count == 0)
+            {
+                row.AddChild(Style.Small("Inget beställt. Det du beställer väntar här tills rekryterna och utrustningen finns."));
+                var text = (Label)row.GetChild(0);
+                (text.AutowrapMode, text.SizeFlagsVertical) = (TextServer.AutowrapMode.WordSmart, SizeFlags.ShrinkCenter);
+                text.Fill();
+                return;
+            }
+            foreach (var (index, count) in orders)
+            {
+                var unit = Data.Units[index];
+                var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
+                (button.Mark, button.Bright) = (count.ToString(), true);
+                button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
+                Hud.Card.Explain(button, c => c.Title($"{unit.Name}, {count} i kö").Line(Missing(b, unit), Style.Red).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                row.AddChild(button);
+            }
+        });
+    }
+
+    /// <summary>Vad logen väntar på innan enheten går ut, eller en tom rad.</summary>
     private string Missing(Building b, UnitDef unit)
     {
         var lacks = unit.Gear.Where(g => Hud.Waiting.Gear(b, g.Good) < g.Count * unit.Squad).Select(g => Named(g.Good)).ToList();
