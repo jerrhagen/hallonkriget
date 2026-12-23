@@ -205,7 +205,7 @@ def prasten_fore(s):
         # Pannkaksoset: ett långt slingrande band från köket till prostens näsa
         band = [(352, 214), (380, 178), (440, 190), (480, 160), (560, 168), (620, 196), (700, 178), (780, 214), (840, 256)]
         from svglib import densify
-        for br, op in ((13, .22), (7, .30), (2.6, .5)):
+        for br, op in ((18, .28), (10, .40), (3, .75)):
             c.ink(densify(band, False, 30), width=br, color="#fbf2dc", opacity=op, amp=2.5)
     # Prosten på cykeln
     px, py = 900, 560

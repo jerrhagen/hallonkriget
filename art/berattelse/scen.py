@@ -293,6 +293,10 @@ class Scen:
             rigg.rorelser[f.skelett][rorelse] = r
         if byt:
             # Byter eller tar bort delar på figuren: {"hatt": None}, {"hatt": ("delnamn", skala, x, y)}
+            for d in byt.values():
+                if d and d[0] not in rigg.delar:
+                    from berattelse import figurer
+                    rigg.delar[d[0]] = (getattr(figurer, d[0]), 60)
             delar = {v: {k: d for k, d in s.items() if byt.get(k.split(":")[0], 1) is not None} | {k: d for k, d in byt.items() if d} for v, s in f.delar.items()}
             f2 = replace(f, delar=delar)
             rigg.figurer[figur + "*"] = f2
@@ -315,13 +319,13 @@ class Scen:
     def sak(self, rita, x, y, skala=1.0, **kw) -> None:
         """En lös sak, ritad som klippdockornas delar: rita(duk) med origo i (x, y)."""
         from people.dockstil import RAM, Duk as Dockduk
-        c = Dockduk(self.fro * 7 + self._n, ner=200)
+        c = Dockduk(self.fro * 7 + self._n, ner=RAM)
         self._n += 1
         rita(c)
         c._ruta = [1e9, 1e9, -1e9, -1e9]          # hela duken, så att origo är känt
         bild = _rit(c.to_svg(), 3)
         kw.setdefault("skugga", (0, 0, 0))
-        self._stall(bild, (RAM * 3, (RAM * 2 - 200) * 3), x, y, skala * ZOOM / 3, **kw)
+        self._stall(bild, (RAM * 3, RAM * 3), x, y, skala * ZOOM / 3, **kw)
 
     def djur(self, figur, x, y, skala=1.0, rorelse="vila", bild=0, ram=(360, 260, 180, 200), **kw) -> None:
         from animals import djur
@@ -395,7 +399,7 @@ LJUS = {
     "morgon": {"ovan": (1.02, .99, .95), "under": (.99, .97, .93), "sol": [(1180, 120, 900, .16, "#ffdf9a")]},
     "eftermiddag": {"ovan": (1.03, .985, .90), "under": (1.0, .95, .85), "sol": [(120, 120, 900, .16, "#ffd27a")]},
     "kvall": {"ovan": (1.02, .93, .84), "under": (.90, .82, .76), "vinjett": .26, "sken": .12},
-    "skymning": {"ovan": (.74, .72, .80), "under": (.56, .56, .68), "vinjett": .3, "sken": .12, "mattnad": .92},
-    "natt": {"ovan": (.44, .52, .74), "under": (.34, .41, .60), "vinjett": .34, "sken": .10, "mattnad": .85},
+    "skymning": {"ovan": (.80, .78, .86), "under": (.64, .63, .74), "vinjett": .3, "sken": .12, "mattnad": .92},
+    "natt": {"ovan": (.48, .57, .80), "under": (.40, .48, .68), "vinjett": .34, "sken": .10, "mattnad": .85},
     "inne": {"ovan": (1.0, .96, .88), "under": (.98, .93, .84), "vinjett": .3},
 }

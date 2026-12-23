@@ -135,3 +135,76 @@ def stensack(c: Duk) -> None:
     from people.dockstil import oval
     c.form([(-12, -8), (-6, -12), (6, -13), (13, -7), (12, 4), (4, 9), (-8, 8), (-14, 1)], "#a8a196", 1.5)
     c.strek([(-4, -8), (3, -5), (2, 2)], .8, opacity=.6)
+
+
+def sixten_skrik(c: Duk) -> None:
+    """Sixtens huvud i det ögonblick som alla sedan talar om: öronen bakåt, ögat runt och munnen öppen."""
+    from people.dockstil import oval
+    G = "katt_gra"
+    c.form([(16, -48), (6, -58, 1), (20, -57)], G, 1.4)
+    c.form([(25, -56), (19, -67, 1), (33, -56)], G, 1.4)
+    c.form([(14, -42), (18, -52), (28, -57), (37, -52), (40, -44), (33, -35), (22, -35)], G, 1.6)
+    c.form([(31, -43), (39, -46), (43, -43), (40, -31), (33, -30), (30, -36)], "katt_vit", 1.1, skugga=0)
+    c.form([(33, -41), (41, -43), (39.4, -33), (34, -33)], "#7a2a30", 1.1, skugga=0)
+    c.form([(34, -35.6), (38.6, -36), (38, -33.4), (34.4, -33.4)], "#d98a90", .7, skugga=0)
+    c.form([(39.5, -47), (43, -46.4), (41.2, -44)], "hud_rod", 0.9, skugga=0)
+    c.form(oval(31.5, -48.4, 4.4, 4.8), "#fbf3d2", 1.2, skugga=0)
+    c.dot(33, -48.2, 1.2)
+    c.strek([(26, -56), (30, -58), (35, -56)], 1.3)
+    for a in ([(40, -41), (51, -46)], [(41, -39), (52, -39)], [(40, -37), (50, -33)]):
+        c.strek(a, 0.7, opacity=0.8)
+    c.form([(13, -38), (22, -34), (31, -34), (31, -30), (21, -28), (12, -32)], "mossgront", 1.3)
+    c.form([(12, -34), (6, -30), (-2, -33), (4, -38)], "mossgront", 1.2)
+
+
+def yvig_svans(c: Duk) -> None:
+    """Svansen som en flaskborste."""
+    taggar = []
+    v = [(-24, -31), (-33, -34), (-42, -40), (-52, -48), (-60, -58), (-66, -69)]
+    h = [(-62, -72), (-53, -64), (-44, -56), (-36, -50), (-28, -42), (-22, -36)]
+    for i, (x, y) in enumerate(v):
+        taggar.append((x, y))
+        if i < len(v) - 1:
+            taggar.append(((x + v[i + 1][0]) / 2 - 5, (y + v[i + 1][1]) / 2 + 7, 1))
+    for i, (x, y) in enumerate(h):
+        taggar.append((x, y))
+        if i < len(h) - 1:
+            taggar.append(((x + h[i + 1][0]) / 2 + 5, (y + h[i + 1][1]) / 2 - 7, 1))
+    c.form(taggar, "katt_gra", 1.4)
+    for x, y in ((-33, -41), (-43, -48), (-53, -57)):
+        c.strek([(x - 5, y + 6), (x + 5, y - 5)], 2.6, "katt_rand", spets=False)
+
+
+def sixten_bandage(c: Duk) -> None:
+    """Svansen med förband."""
+    c.band([(-24, -33), (-35, -36), (-41, -48), (-38, -60), (-42, -67)], 5.2, "katt_gra", 1.3, rund=True)
+    c.band([(-41.5, -47), (-39, -54), (-38, -60)], 9.5, "#fbf6e6", 1.2)
+    c.strek([(-46, -50), (-35, -52)], .8, opacity=.6)
+    c.strek([(-45, -55), (-33, -57)], .8, opacity=.6)
+    c.strek([(-45, -60), (-52, -64)], 1.6, "#fbf6e6")
+    c.strek([(-45, -60), (-50, -67)], 1.2)
+
+
+def pannkakstarta(c: Duk) -> None:
+    """Födelsedagspannkakorna på sitt fat, med ett ljus."""
+    from people.dockstil import oval
+    c.form(oval(0, 2, 25, 5), "#e9eef0", 1.4)
+    for i in range(5):
+        c.form(oval((i % 2) * 1.6 - .8, -2 - i * 4, 20, 4.4), "#e0a94e" if i % 2 else "#d8984a", 1.2)
+    c.band([(0, -20), (0, -33)], 3.2, "#fbf6e6", 1.0)
+    c.form([(-2.6, -34), (0, -42), (2.6, -34), (0, -32)], "#f0a83c", 1.0, skugga=0)
+
+
+def konstigt_verktyg(c: Duk) -> None:
+    """Det sjätte verktyget. Ingen vet vad det är till, men det är välgjort."""
+    from people.dockstil import oval
+    c.skaft((0, 60), (0, -40), 4.4)
+    c.form([(-24, -40, 1), (24, -40, 1), (24, -34, 1), (-24, -34, 1)], "#8d9096", 1.4)
+    for x in (-20, -10, 0):
+        c.band([(x, -40), (x, -62)], 2.6, "#8d9096", .9)
+    c.form([(10, -40), (14, -66), (30, -70), (34, -52), (26, -40)], "#5c5f66", 1.4)
+    for i in range(5):
+        c.band([(4 + (i - 2) * 1.2, 60), (4 + (i - 2) * 6, 76), (4 + (i - 2) * 2, 90)], 1.4, "#8d9096", .7)
+    c.form(oval(-14, 8, 11, 11), "#c9a24a", 1.4)
+    c.form(oval(-14, 8, 4, 4), "#efe6d2", 1.0, skugga=0)
+    c.band([(-14, 8), (-28, 2), (-30, -8)], 2.8, "#8d9096", .9)

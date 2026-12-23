@@ -255,3 +255,167 @@ def grind(c, x, y, b, h, oppen=0.0, farg="#efe8d6") -> None:
     c.form(stav((x + 2, y - h * .2), (x + bb - 2, y - h * .86 + dy), h * .08), farg, 1.2, skugga=None)
     for t in (.0, .25, .5, .75, 1.0):
         c.form(stav((x + bb * t, y + dy * t), (x + bb * t, y - h + dy * t), h * .10), farg, 1.3, skugga=(-1, 0))
+
+
+def tall(c, x, y, h, s=1.0) -> None:
+    """En liten krokig tall."""
+    r = c.rng
+    k = h / 100
+    c.form([(x - 5 * k, y), (x - 1 * k, y - 32 * k), (x - 11 * k, y - 62 * k), (x + 1 * k, y - 94 * k), (x + 6 * k, y - 93 * k), (x - 3 * k, y - 60 * k), (x + 8 * k, y - 32 * k), (x + 8 * k, y)], "#9a6b48", 1.5, skugga=(-2, 0))
+    for dx, dy, rx, ry in ((-28, -80, 26, 10), (32, -78, 30, 11), (0, -98, 40, 14), (8, -116, 25, 10)):
+        N.yta(c, oval(x + dx * k, y + dy * k, rx * k, ry * k), "#54704a", .9, 1)
+        for _ in range(26):
+            a = r.uniform(math.pi, math.tau)
+            px, py = x + (dx + rx * r.uniform(-.95, .95)) * k, y + (dy + ry * r.uniform(-.5, .7)) * k
+            c.line((px, py), (px + 9 * k * math.cos(a), py + 9 * k * math.sin(a)), 1.1, "#2c4030" if r.random() < .6 else "#7f9a5e", opacity=.75)
+
+
+def skottkarra(c, x, y, s=1.0, last=True, spegel=False) -> None:
+    """En skottkärra på väg åt höger. x, y är där hjulet står."""
+    k = -1 if spegel else 1
+
+    def P(dx, dy):
+        return x + k * dx * s, y - dy * s
+    c.ink([P(4, 16), P(-128, 46)], width=6.5 * s, color="blck", taper=False)
+    c.ink([P(4, 16), P(-128, 46)], width=4 * s, color=TRA, taper=False)
+    c.form(stav(P(-72, 34), P(-78, 0), 6 * s), TRA, 1.3, skugga=None)
+    if last:
+        for dx, dy, r0 in ((-66, 62, 18), (-34, 64, 20), (-50, 76, 17), (-14, 60, 13)):
+            N.sten(c, *P(dx, dy), r0 * s, r0 * .7 * s, c.rng.choice(N.STENFARG), 1.4)
+    c.form([P(-92, 60), P(2, 60), P(-10, 26), P(-76, 32)], "#a37a48", 1.6, skugga=(-4 * k, -2))
+    c.line(P(-88, 48), P(-3, 46), 1, opacity=.5)
+    c.ink(ellipse_points(*P(4, 16), 15 * s, 15 * s), closed=True, width=6 * s, color="#3b3027")
+    for a in (0.3, 1.35, 2.4):
+        c.line((P(4, 16)[0] - 13 * s * math.cos(a), P(4, 16)[1] - 13 * s * math.sin(a)), (P(4, 16)[0] + 13 * s * math.cos(a), P(4, 16)[1] + 13 * s * math.sin(a)), 2.2 * s, "#8a6f4c")
+    c.dot(*P(4, 16), 3 * s, "#8d9096", 1)
+
+
+# --- inomhus --------------------------------------------------------------
+
+
+def rum(c, y, vagg="#d8cba6", golv="#b08a5c", brostning=None, list_y=None, bredd=46, w=1280, h=720) -> None:
+    """Ett rum rakt framifrån: panel upp till taket, bröstning, och golvplankor som löper mot en."""
+    r = c.rng
+    N.yta(c, [(-10, -10), (w + 10, -10), (w + 10, y), (-10, y)], vagg, .8, 1)
+    for i in range(round(w / bredd) + 1):
+        x = i * bredd + r.uniform(-1, 1)
+        c.line((x, -6), (x + r.uniform(-1, 1), y), 1.1, opacity=.28)
+        if r.random() < .5:
+            N.lavering(c, [(x, 0), (x + bredd, 0), (x + bredd, y), (x, y)], mork(vagg, .25), r.uniform(.06, .16))
+    if brostning:
+        yy = list_y or y - 130
+        N.yta(c, [(-10, yy), (w + 10, yy), (w + 10, y), (-10, y)], brostning, .7, 1)
+        for i in range(round(w / 22) + 1):
+            c.line((i * 22, yy + 8), (i * 22 + r.uniform(-1, 1), y - 14), 1, opacity=.3)
+        c.form([(-10, yy - 5), (w + 10, yy - 5), (w + 10, yy + 7), (-10, yy + 7)], mork(brostning, .15), 1.3, skugga=None)
+    N.yta(c, [(-10, y), (w + 10, y), (w + 10, h + 10), (-10, h + 10)], golv, .8, 1.1)
+    for i in range(-9, 27):
+        x0 = w / 2 + (i - 9) * 74
+        x1 = w / 2 + (i - 9) * 128
+        c.line((x0, y), (x1, h + 8), 1.2, opacity=.42)
+        t = r.uniform(.2, .8)
+        xa, xb, ya = x0 + (x1 - x0) * t, x0 + 74 + (x1 + 128 - x0 - 74) * t, y + (h - y) * t
+        c.line((xa, ya), (xb, ya), 1, opacity=.35)
+    c.form([(-10, y - 12), (w + 10, y - 12), (w + 10, y + 3), (-10, y + 3)], ljus(brostning or vagg, .3), 1.4, skugga=None)
+
+
+def fonster(c, x, y, b, h, ute, farg="#f3ecda", gardin="#f7f1e2", kruka=True) -> None:
+    """Ett fönster inifrån. ute(c) ritar det som syns, i scenens enheter; det klipps till glaset."""
+    kid = c.klipp([(x, y), (x + b, y), (x + b, y + h), (x, y + h)])
+    c.raw(f'<g clip-path="url(#{kid})">')
+    ute(c)
+    c.raw("</g>")
+    tj = max(6, b * .055)
+    for x0, y0, x1, y1 in ((x - tj, y - tj, x + b + tj, y), (x - tj, y + h, x + b + tj, y + h + tj * 1.5), (x - tj, y - tj, x, y + h + tj), (x + b, y - tj, x + b + tj, y + h + tj),
+                           (x + b / 2 - tj * .4, y, x + b / 2 + tj * .4, y + h), (x, y + h * .36, x + b, y + h * .36 + tj * .7)):
+        c.form([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], farg, 1.3, skugga=None)
+    if gardin:
+        for k, x0 in ((1, x - tj), (-1, x + b + tj)):
+            pts = [(x0, y - tj * 1.4), (x0 + k * b * .34, y - tj * 1.4), (x0 + k * b * .27, y + h * .35), (x0 + k * b * .09, y + h * .66), (x0 + k * b * .16, y + h * 1.0), (x0 - k * 2, y + h * 1.0)]
+            c.form(pts, gardin, 1.3, skugga=None, wet=.4)
+            for t in (.3, .6, .85):
+                c.ink([(x0 + k * b * .34 * t, y - tj), (x0 + k * b * .24 * t, y + h * .35), (x0 + k * b * .09 * t, y + h * .64)], width=1, opacity=.35)
+        c.form(stav((x - tj * 2.4, y - tj * 1.5), (x + b + tj * 2.4, y - tj * 1.5), 5), "#a37a48", 1.2, skugga=None)
+    if kruka:
+        kx, ky = x + b * .74, y + h
+        for i in range(9):
+            a = -math.pi / 2 + (i - 4) * .3
+            c.ink([(kx, ky - 16), (kx + 20 * math.cos(a), ky - 18 + 26 * math.sin(a))], width=1.6, color="#5f7639")
+            c.dot(kx + 21 * math.cos(a), ky - 18 + 27 * math.sin(a), 5, "#c8452f" if i % 2 else "#7d9149", 1)
+        c.form([(kx - 11, ky - 18), (kx + 11, ky - 18), (kx + 8, ky), (kx - 8, ky)], "#b5653f", 1.3, skugga=(-3, 0))
+
+
+def hylla(c, x0, x1, y, djup=10, farg="#a37a48") -> None:
+    c.form([(x0, y), (x1, y), (x1, y + djup), (x0, y + djup)], farg, 1.4, skugga=None)
+    c.glaze([(x0 + 4, y + djup), (x1 + 4, y + djup), (x1 + 4, y + djup + 9), (x0 + 4, y + djup + 9)], "skugga", .35, 3)
+
+
+def burk(c, x, y, b, h, farg, rand="#f1e2bd") -> None:
+    """En plåtburk med etikett utan text."""
+    c.form([(x - b / 2, y - h), (x + b / 2, y - h), (x + b / 2, y), (x - b / 2, y)], farg, 1.3, skugga=(-3, 0))
+    c.form([(x - b / 2 + 1, y - h * .72), (x + b / 2 - 1, y - h * .72), (x + b / 2 - 1, y - h * .30), (x - b / 2 + 1, y - h * .30)], rand, .9, skugga=None)
+    c.form(oval(x, y - h, b / 2, b * .13), ljus(farg, .3), 1.1, skugga=None)
+
+
+def glasburk(c, x, y, b, h, innehall) -> None:
+    """En glasburk med karameller."""
+    r = c.rng
+    c.form([(x - b / 2, y - h * .82), (x + b / 2, y - h * .82), (x + b / 2, y), (x - b / 2, y)], "#dfe8e4", 1.3, skugga=None)
+    for _ in range(round(b * h / 34)):
+        c.dot(x + r.uniform(-.40, .40) * b, y - r.uniform(.07, .60) * h, r.uniform(2.4, 3.4), r.choice(innehall), 1)
+    c.line((x - b * .34, y - h * .72), (x - b * .34, y - h * .16), 2.2, "#ffffff", opacity=.8)
+    c.form([(x - b * .42, y - h * .82), (x + b * .42, y - h * .82), (x + b * .38, y - h), (x - b * .38, y - h)], "#8d9096", 1.2, skugga=None)
+
+
+def fotogenlampa(c, x, y, s=1.0, tand=True) -> None:
+    """En hängande lampa. (x, y) är krokens fäste i taket."""
+    c.line((x, y), (x, y + 60 * s), 1.6)
+    c.form([(x - 34 * s, y + 84 * s), (x - 12 * s, y + 58 * s), (x + 12 * s, y + 58 * s), (x + 34 * s, y + 84 * s)], "#4f6b50", 1.6, skugga=(-5, 0))
+    c.form([(x - 9 * s, y + 84 * s), (x + 9 * s, y + 84 * s), (x + 7 * s, y + 104 * s), (x - 7 * s, y + 104 * s)], "#ffe9a8" if tand else "#dfe8e4", 1.2, skugga=None)
+    c.form([(x - 13 * s, y + 104 * s), (x + 13 * s, y + 104 * s), (x + 10 * s, y + 116 * s), (x - 10 * s, y + 116 * s)], "#c9a24a", 1.3, skugga=None)
+
+
+def lykta(c, x, y, s=1.0) -> None:
+    """En stallykta. (x, y) är underkanten."""
+    c.ink([(x - 9 * s, y - 30 * s), (x - 7 * s, y - 46 * s), (x + 7 * s, y - 46 * s), (x + 9 * s, y - 30 * s)], width=1.8)
+    c.form([(x - 9 * s, y - 27 * s), (x + 9 * s, y - 27 * s), (x + 10 * s, y - 6 * s), (x - 10 * s, y - 6 * s)], "#ffe39a", 1.4, skugga=None)
+    c.dot(x, y - 14 * s, 4 * s, "#fff6d8", 1)
+    c.form([(x - 11 * s, y - 27 * s), (x + 11 * s, y - 27 * s), (x + 6 * s, y - 35 * s), (x - 6 * s, y - 35 * s)], "#7a4a3a", 1.3, skugga=None)
+    c.form([(x - 11 * s, y - 6 * s), (x + 11 * s, y - 6 * s), (x + 12 * s, y), (x - 12 * s, y)], "#7a4a3a", 1.3, skugga=None)
+
+
+def kvitto(c, pts, b=26) -> None:
+    """En lång pappersremsa som hänger och rullar ihop sig."""
+    v = [(x - b / 2, y) for x, y in pts]
+    h = [(x + b / 2, y) for x, y in pts]
+    c.form(v + h[::-1], "#fbf6e6", 1.3, skugga=None, wet=.4)
+    from svglib import densify
+    for i, (x, y) in enumerate(densify(pts, False, 9)):
+        c.line((x - b * .34, y + 3), (x + b * c.rng.uniform(0, .1), y + 3), .9, "#3f4f70", opacity=.6)
+        c.line((x + b * .2, y + 3), (x + b * .36, y + 3), .9, "#3f4f70", opacity=.6)
+
+
+def stad(c, x, y, s=1.0, glod=True) -> None:
+    """Ett städ på en kubbe."""
+    c.form([(x - 24 * s, y - 34 * s), (x + 24 * s, y - 34 * s), (x + 27 * s, y), (x - 27 * s, y)], "#94765a", 1.6, skugga=(-6, 0))
+    c.form(oval(x, y - 34 * s, 24 * s, 6 * s), "#d8b983", 1.2, skugga=None)
+    c.form([(x - 14 * s, y - 36 * s), (x - 8 * s, y - 50 * s), (x - 26 * s, y - 56 * s), (x - 46 * s, y - 64 * s), (x - 20 * s, y - 68 * s), (x + 30 * s, y - 68 * s), (x + 30 * s, y - 58 * s), (x + 10 * s, y - 50 * s), (x + 16 * s, y - 36 * s)],
+           "#5c5f66", 1.7, skugga=(-3, -4))
+    if glod:
+        c.form(stav((x - 22 * s, y - 71 * s), (x + 34 * s, y - 72 * s), 6 * s), "#f0903c", 1.2, skugga=None)
+        c.line((x - 16 * s, y - 72 * s), (x + 22 * s, y - 73 * s), 2.4 * s, "#ffe39a")
+
+
+def lagor(c, x, y, b, h) -> None:
+    """Eld: mjuka tungor i tre färger, utan kontur."""
+    r = c.rng
+    for farg, bb, hh, n in (("#c9542c", 1.0, 1.0, 7), ("#f0903c", .84, .80, 6), ("#ffd978", .60, .52, 5), ("#fff3cf", .34, .28, 3)):
+        for i in range(n):
+            u = (i + .5) / n * 2 - 1
+            px = x + u * b * .5 * bb
+            ph = h * hh * (1 - .55 * abs(u)) * r.uniform(.7, 1.1)
+            w = b * bb / n * .95
+            lut = r.uniform(-.25, .25) * w * 2
+            N.flat(c, [(px - w, y), (px - w * .9, y - ph * .32), (px - w * .25 + lut * .3, y - ph * .62), (px + lut, y - ph), (px + w * .3 + lut * .4, y - ph * .55), (px + w * .95, y - ph * .28), (px + w, y)], farg, .9)
+    for _ in range(9):
+        c.dot(x + r.uniform(-.5, .5) * b, y - h * r.uniform(.9, 1.7), r.uniform(1, 2), "#ffc56a", .9)
