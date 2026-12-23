@@ -14,6 +14,7 @@ public enum Terrain : byte
     PlumTree,          // plommonträd
     Road,              // landsväg
     Field,             // odlad åker: hör till en åker, går att gå över men inte att bygga på
+    Cliff,             // brant: berg i dagen där marken lutar för mycket. Ingen går över och inget byggs
 }
 
 /// <summary>En gran på en skogsruta. Skogshuggaren fäller bara fullvuxna, och planterar plantor som växer.</summary>
@@ -69,11 +70,23 @@ public static class TerrainRules
     /// <summary>Den lägsta stegkostnaden som finns. A* behöver den för att uppskatta avstånd.</summary>
     public const int MinStepCost = 3;
 
+    /// <summary>
+    /// Höjden står i steg per hörn i rutnätet (GameMap.HeightAt). En rutas lutning är skillnaden mellan dess högsta och
+    /// lägsta hörn. Från och med så här mycket är rutan en brant när kartan läses (MapHeights).
+    /// </summary>
+    public const int CliffSlope = 20;
+
+    /// <summary>Brantare än så här får ingen ruta under ett hus vara: då går det inte att bygga där.</summary>
+    public const int MaxBuildSlope = 8;
+
+    /// <summary>Skiljer det högst så här mycket mellan hörnen under ett hus är marken jämn nog, och ingen behöver jämna den.</summary>
+    public const int EvenEnough = 2;
+
     public static bool IsBuildable(Terrain t) => t == Terrain.Clearing;
 
     public static bool IsPassable(Terrain t, MoveClass move) => t switch
     {
-        Terrain.Water => false,
+        Terrain.Water or Terrain.Cliff => false,
         Terrain.Bog => move == MoveClass.Foot,
         _ => true,
     };

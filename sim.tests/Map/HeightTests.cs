@@ -1,0 +1,245 @@
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Sim.Tests.Map;
+
+/// <summary>
+/// Kartans höjder: ett tal per hörn i rutnätet, uträknat ur beskrivningen i kartfilen. Höjden ändrar inte var
+/// man går, men det som är för brant blir terrängen Cliff, och där går ingen.
+/// </summary>
+public class HeightTests
+{
+    private static MapDef Draw(string heights, string terrain = "", string size = "[40, 30]", string more = "") =>
+        MapDef.Parse($$"""{ "id": "prov", "size": {{size}}, "starts": [] {{more}}, "terrain": [ {{terrain}} ], "heights": { {{heights}} } }""");
+
+    private static GameMap MapOf(MapDef def)
+    {
+        var map = new GameMap(def.Width, def.Height);
+        def.Apply(map);
+        return map;
+    }
+
+    private static ulong HashOf(GameMap map)
+    {
+        var h = new Determinism.StateHasher();
+        map.AddToHash(ref h);
+        return h.Value;
+    }
+
+    [Fact]
+    public void EveryCornerHasAHeightAndATileItsSlope()
+    {
+        var map = new GameMap(4, 3);
+        Assert.Equal(0, map.HeightAt(4, 3));
+        map.SetHeight(1, 1, 10);
+        map.SetHeight(2, 1, 13);
+        Assert.Equal(13, map.SlopeAt(new TilePoint(1, 0)));
+        Assert.Equal(10, map.SlopeAt(new TilePoint(0, 0)));
+        Assert.Equal(0, map.SlopeAt(new TilePoint(3, 2)));
+        Assert.Equal(6, map.HeightOf(new TilePoint(1, 1)));
+        map.SetHeight(0, 0, 999);
+        Assert.Equal(GameMap.MaxHeight, map.HeightAt(0, 0));
+    }
+
+    [Fact]
+    public void TheHashCoversTheHeights()
+    {
+        var a = new GameMap(8, 8);
+        var b = new GameMap(8, 8);
+        Assert.Equal(HashOf(a), HashOf(b));
+        b.SetHeight(8, 8, 1);
+        Assert.NotEqual(HashOf(a), HashOf(b));
+    }
+
+    [Fact]
+    public void HeightDoesNotChangeWhereOneWalksOrHowFast()
+    {
+        var map = new GameMap(8, 8);
+        int version = map.Version;
+        for (int x = 0; x <= 8; x++) map.SetHeight(x, 4, 15);
+        Assert.Equal(version, map.Version);
+        Assert.True(map.IsWalkable(new TilePoint(3, 3), MoveClass.Foot));
+        Assert.Equal(TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot), map.StepCost(new TilePoint(3, 3), MoveClass.Foot));
+    }
+
+    [Fact]
+    public void AMapWithoutHeightsIsFlat()
+    {
+        var def = MapDef.Parse("""{ "id": "prov", "size": [20, 20], "starts": [] }""");
+        Assert.Empty(def.Heights);
+        var map = MapOf(def);
+        Assert.All(map.AllTiles(), p => Assert.Equal(0, map.SlopeAt(p)));
+    }
+
+    [Fact]
+    public void AHillRisesInTheMiddleAndAHollowSinks()
+    {
+        var map = MapOf(Draw("""
+            "base": 20, "features": [ { "hill": [10, 15, 6, 6], "height": 30 }, { "hollow": [30, 15, 5, 5], "depth": 12 } ]
+            """));
+        Assert.InRange(map.HeightOf(new TilePoint(10, 15)), 47, 50);
+        Assert.InRange(map.HeightOf(new TilePoint(30, 15)), 8, 10);
+        Assert.Equal(20, map.HeightAt(20, 2));
+        // Mjukt: toppen är flack, sidan lutar, och foten planar ut.
+        Assert.True(map.SlopeAt(new TilePoint(10, 15)) < map.SlopeAt(new TilePoint(13, 15)));
+        Assert.True(map.SlopeAt(new TilePoint(16, 15)) < map.SlopeAt(new TilePoint(13, 15)));
+    }
+
+    [Fact]
+    public void TheSameFileGivesTheSameHeightsAndAnotherSeedOthers()
+    {
+        const string spec = """ "rolling": 10, "seed": {0}, "features": [ { "ridge": [[2, 4], [20, 12], [38, 6]], "width": 8, "height": 20 } ] """;
+        var a = Draw(spec.Replace("{0}", "3"));
+        Assert.Equal(a.Heights, Draw(spec.Replace("{0}", "3")).Heights);
+        Assert.NotEqual(a.Heights, Draw(spec.Replace("{0}", "4")).Heights);
+        Assert.Equal(41 * 31, a.Heights.Length);
+        Assert.True(a.Heights.Max() - a.Heights.Min() > 15);
+    }
+
+    [Theory]
+    [InlineData("mirror", 2)]
+    [InlineData("mirror_both", 4)]
+    public void WithSymmetryTheLandNearEveryFarmIsTheSame(string symmetry, int farms)
+    {
+        var def = MapDef.Parse($$"""
+            { "id": "prov", "size": [64, 64], "symmetry": "{{symmetry}}", "starts": [[10, 10]], "territories": [[0, 0, 31, {{(farms == 4 ? 31 : 63)}}]],
+              "heights": { "rolling": 12, "seed": 5, "features": [
+                { "hill": [20, 8, 7, 5], "height": 24 },
+                { "hill": [33, 32, 6, 6], "height": 30, "symmetry": "none" } ] } }
+            """);
+        Assert.Equal(farms, def.Starts.Length);
+        var map = MapOf(def);
+        int different = 0;
+        for (int y = 0; y <= 64; y++)
+        for (int x = 0; x <= 64; x++)
+        {
+            // Hörnet (x, y) speglas till (64 - x, y).
+            bool near = Math.Max(Math.Abs(x - 11), Math.Abs(y - 11)) <= 14;
+            if (map.HeightAt(x, y) != map.HeightAt(64 - x, y))
+            {
+                Assert.False(near, $"hörnet {x},{y} är {map.HeightAt(x, y)} men spegelbilden {map.HeightAt(64 - x, y)}");
+                different++;
+            }
+            if (farms == 4 && near) Assert.Equal(map.HeightAt(x, y), map.HeightAt(x, 64 - y));
+        }
+        // Längre bort får halvorna skilja sig, så att kartan ser ut som ett landskap.
+        Assert.True(different > 200, $"bara {different} hörn skiljer sig från sin spegelbild");
+    }
+
+    [Fact]
+    public void TheYardAroundTheCottageIsFlat()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [48, 40], "starts": [[20, 18]],
+              "heights": { "rolling": 14, "seed": 2, "features": [ { "slope": [10, 20, 40, 20], "height": 40 } ] } }
+            """);
+        var map = MapOf(def);
+        for (int y = 16; y <= 22; y++)
+        for (int x = 18; x <= 24; x++)
+            Assert.True(map.SlopeAt(new TilePoint(x, y)) <= 1, $"rutan {x},{y} lutar {map.SlopeAt(new TilePoint(x, y))}");
+        // Backen finns kvar längre bort.
+        Assert.True(map.HeightOf(new TilePoint(42, 20)) - map.HeightOf(new TilePoint(6, 20)) > 25);
+    }
+
+    [Fact]
+    public void WaterLiesFlatInAHollowWithGentleShores()
+    {
+        var map = MapOf(Draw("""
+            "base": 30, "rolling": 10, "seed": 9, "features": [ { "slope": [0, 15, 39, 15], "height": 30 } ]
+            """, """{ "terrain": "water", "ellipse": [20, 15, 5, 3] }, { "terrain": "bog", "rect": [4, 22, 9, 26] }"""));
+        int? level = null;
+        foreach (var p in map.AllTiles())
+        {
+            if (map.TerrainAt(p) is not (Terrain.Water or Terrain.Bog)) continue;
+            Assert.Equal(0, map.SlopeAt(p));
+            if (map.TerrainAt(p) != Terrain.Water) continue;
+            level ??= map.HeightAt(p.X, p.Y);
+            Assert.Equal(level, map.HeightAt(p.X, p.Y));
+        }
+        // Stranden: ingen ruta intill vattnet ligger under det eller mer än ett par steg över.
+        foreach (var p in map.AllTiles())
+        {
+            if (map.TerrainAt(p) == Terrain.Water) continue;
+            bool shore = false;
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                shore |= map.Inside(new TilePoint(p.X + dx, p.Y + dy)) && map.TerrainAt(new TilePoint(p.X + dx, p.Y + dy)) == Terrain.Water;
+            if (!shore) continue;
+            Assert.InRange(map.HeightOf(p), level!.Value, level.Value + 3);
+            Assert.True(map.SlopeAt(p) <= 5);
+        }
+        Assert.DoesNotContain(map.AllTiles(), p => map.TerrainAt(p) == Terrain.Cliff);
+    }
+
+    [Fact]
+    public void WhatIsTooSteepBecomesACliffThatNobodyCrossesExceptThroughThePass()
+    {
+        // En smal, hög ås tvärs över kartan, med ett pass där en sänka sänker den.
+        var def = Draw("""
+            "base": 20, "features": [
+              { "ridge": [[20, -4], [20, 34]], "width": 6, "height": 60 },
+              { "hollow": [20, 15, 5, 3], "depth": 60 } ]
+            """, """{ "terrain": "forest", "rect": [18, 0, 22, 8] }""");
+        var map = MapOf(def);
+        Assert.Contains(def.Areas, a => a.Terrain == Terrain.Cliff);
+        var cliffs = map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Cliff).ToList();
+        Assert.NotEmpty(cliffs);
+        Assert.All(cliffs, p => Assert.True(map.SlopeAt(p) >= TerrainRules.CliffSlope));
+        Assert.All(map.AllTiles().Where(p => map.TerrainAt(p) != Terrain.Cliff), p => Assert.True(map.SlopeAt(p) < TerrainRules.CliffSlope));
+        Assert.All(cliffs, p => Assert.False(map.IsWalkable(p, MoveClass.Foot)));
+        Assert.All(cliffs, p => Assert.False(map.CanLayPath(p)));
+        // Skogen på branten är borta: ingen kan hugga där.
+        Assert.Equal(Terrain.Cliff, map.TerrainAt(cliffs.First(p => p.Y < 8)));
+
+        var paths = new Pathfinder(map);
+        var path = new List<TilePoint>();
+        Assert.True(paths.FindPath(new TilePoint(5, 4), new TilePoint(35, 4), MoveClass.Foot, path));
+        // Vägen går ner till passet mitt på kartan och upp igen.
+        Assert.Contains(path, p => p.X == 20 && p.Y is >= 12 and <= 18);
+        Assert.DoesNotContain(path, p => map.TerrainAt(p) == Terrain.Cliff);
+        // Utan passet är åsen stängd.
+        var closed = MapOf(Draw(""" "base": 20, "features": [ { "ridge": [[20, -4], [20, 34]], "width": 6, "height": 60 } ] """));
+        Assert.False(new Pathfinder(closed).CanReach(new TilePoint(5, 4), new TilePoint(35, 4), MoveClass.Foot));
+    }
+
+    [Fact]
+    public void TheRoadIsNeverACliff()
+    {
+        var map = MapOf(Draw(""" "features": [ { "ridge": [[20, -4], [20, 34]], "width": 6, "height": 60 } ] """,
+            """{ "terrain": "road", "rect": [0, 10, 39, 10] }"""));
+        for (int x = 0; x < 40; x++) Assert.Equal(Terrain.Road, map.TerrainAt(new TilePoint(x, 10)));
+    }
+
+    [Fact]
+    public void BadDescriptionsAreRefused()
+    {
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "features": [ { "hill": [5, 5, 0, 3], "height": 10 } ] """));
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "features": [ { "hill": [5, 5, 3, 3], "height": 900 } ] """));
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "features": [ { "berg": [5, 5, 3, 3] } ] """));
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "rolling": 500 """));
+    }
+
+    [Fact]
+    public void TheHeightsFollowTheMatchIntoTheReplayFile()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [40, 30], "starts": [[28, 14]],
+              "heights": { "rolling": 9, "seed": 4, "features": [ { "hill": [12, 12, 6, 6], "height": 25 } ] } }
+            """);
+        var setup = MatchSetup.OnMap(3, def, TestData.Game, (Faction.Torpet, false));
+        var replay = Sim.Replay.Replay.For(setup);
+        var state = GameState.NewMatch(setup);
+        for (int i = 0; i < 200; i++)
+        {
+            replay.Record(state.TickCount, Array.Empty<Command>());
+            state.Tick(Array.Empty<Command>());
+            replay.AfterTick(state);
+        }
+        var read = Sim.Replay.Replay.FromBytes(replay.ToBytes());
+        Assert.Equal(def.Heights, read.Map.Heights);
+        var again = read.Play(TestData.Game);
+        Assert.Equal(state.Hash(), again.Hash());
+        Assert.Equal(state.Map.HeightAt(12, 12), again.Map.HeightAt(12, 12));
+        Assert.True(again.Map.HeightAt(12, 12) > again.Map.HeightAt(36, 2));
+    }
+}

@@ -1,0 +1,360 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Determinism;
+
+namespace Hallonkriget.Sim.Map;
+
+/// <summary>
+/// Gör kartans höjder ur en beskrivning i kartfilen ("heights", se README.md): ett böljande brus med fast frö,
+/// och kullar, sänkor, åsar och backar ovanpå. Sedan läggs gårdsplanerna plant, myrar och vatten sjunker ner i sina
+/// sänkor, och det som blev för brant blir terrängen Cliff. Allt räknas i heltal, i 1/256 ruta och 1/256 steg,
+/// så att samma fil ger samma höjder på alla datorer.
+///
+/// En punkt mäts från mitten av rutan längst upp till vänster, som formerna i MapShapes. Hörnet (x, y) ligger
+/// alltså en halv ruta upp och till vänster om rutan (x, y):s mitt.
+/// </summary>
+internal static class MapHeights
+{
+    /// <summary>Inom så här många rutor från en stuga är marken helt plan, och den är sig själv igen vid det andra talet.</summary>
+    private const int YardFlat = 4, YardEdge = 10;
+
+    /// <summary>
+    /// Det fria bruset, som inte är speglat, börjar så här långt från närmaste stugas mitt och är fullt åtta rutor längre
+    /// bort. Fjorton rutor åt varje håll från stugan är alltså lika hos alla.
+    /// </summary>
+    private const int FreeFrom = 20;
+
+    /// <summary>
+    /// Hur mycket högre än vattnet marken högst får ligga i ring 1, 2, 3 ... från stranden. Sedan stiger gränsen
+    /// med det sista steget per ring. Stranden blir flack och sänkan mjuk.
+    /// </summary>
+    private static readonly int[] ShoreRise = { 2, 5, 9, 14, 20, 27 };
+
+    public static byte[] Build(JsonElement spec, string id, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts, Terrain[] tiles)
+    {
+        int ground = Int(spec, "base", 24), rolling = Int(spec, "rolling", 0);
+        uint seed = spec.TryGetProperty("seed", out var se) ? se.GetUInt32() : 1;
+        if (ground is < 0 or > GameMap.MaxHeight || rolling is < 0 or > 64) throw new GameDataException($"{id}: heights går inte ihop");
+        var features = new List<Feature>();
+        if (spec.TryGetProperty("features", out var fs))
+            foreach (var f in fs.EnumerateArray()) features.Add(Feature.Parse(f, id, width, height));
+
+        int cw = width + 1, ch = height + 1;
+        var h = new int[cw * ch]; // i 1/256 steg tills allt är lagt
+        int copies = MapPainter.Copies(symmetry);
+        for (int cy = 0; cy < ch; cy++)
+        for (int cx = 0; cx < cw; cx++)
+        {
+            long px = cx * 256L - 128, py = cy * 256L - 128;
+            long sum = ground * 256L;
+            foreach (var f in features)
+            {
+                if (f.Level) continue;
+                var own = f.Symmetry ?? symmetry;
+                int n = MapPainter.Copies(own), best = 0;
+                // Den kopia som ger mest gäller. En kulle mitt på spegellinjen blir då inte dubbelt så hög.
+                for (int copy = 0; copy < n; copy++)
+                {
+                    var (qx, qy) = MapPainter.TurnFine(px, py, (n - copy) % n, own, width, height);
+                    int v = f.At(qx, qy);
+                    if (IntMath.Abs(v) > IntMath.Abs(best)) best = v;
+                }
+                sum += best;
+            }
+            if (rolling > 0)
+            {
+                // Det speglade bruset är medelvärdet av bruset i alla kopior av hörnet: lika för alla gårdar och utan skarv i mitten.
+                long mirrored = 0;
+                for (int copy = 0; copy < copies; copy++)
+                {
+                    var (qx, qy) = MapPainter.TurnFine(px, py, copy, symmetry, width, height);
+                    mirrored += Noise((int)((qx + 128) / 256), (int)((qy + 128) / 256), seed);
+                }
+                mirrored /= copies;
+                long free = copies == 1 ? mirrored : Noise(cx, cy, seed + 7919);
+                int far = copies == 1 ? 0 : IntMath.Clamp((ToNearest(starts, px, py) - FreeFrom * 256) / 8, 0, 256) * 3 / 4;
+                sum += rolling * (mirrored * (256 - far) + free * far) / 256;
+            }
+            h[cy * cw + cx] = (int)sum;
+        }
+
+        // Gårdsplanen: plant kring stugan, och sedan tillbaka till landskapet.
+        foreach (var start in starts)
+            Flatten(h, cw, ch, start.X + MapPainter.HouseSize / 2, start.Y + MapPainter.HouseSize / 2, YardEdge, YardEdge, YardFlat * 256 / YardEdge);
+        foreach (var f in features)
+        {
+            if (!f.Level) continue;
+            var own = f.Symmetry ?? symmetry;
+            for (int copy = 0; copy < MapPainter.Copies(own); copy++)
+            {
+                var at = MapPainter.Turn(new TilePoint(f.X, f.Y), copy, own, width, height);
+                bool turned = own == MapSymmetry.QuarterTurn && copy % 2 == 1;
+                Flatten(h, cw, ch, at.X, at.Y, turned ? f.Ry : f.Rx, turned ? f.Rx : f.Ry, 128);
+            }
+        }
+
+        var steps = new int[h.Length];
+        for (int i = 0; i < h.Length; i++) steps[i] = IntMath.Clamp((h[i] + 128) >> 8, 0, GameMap.MaxHeight);
+        Sink(steps, tiles, width, height, Terrain.Bog, rim: false);
+        Sink(steps, tiles, width, height, Terrain.Water, rim: true);
+
+        var result = new byte[steps.Length];
+        for (int i = 0; i < steps.Length; i++) result[i] = (byte)IntMath.Clamp(steps[i], 0, GameMap.MaxHeight);
+        return result;
+    }
+
+    /// <summary>
+    /// Rutorna som lutar för mycket för att gå över blir branter. Vatten är alltid plant, och landsvägen får ligga
+    /// kvar: den som ritar en väg över en brant får höra det av testerna.
+    /// </summary>
+    public static bool MarkCliffs(byte[] heights, Terrain[] tiles, int width, int height)
+    {
+        bool any = false;
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+        {
+            int i = y * (width + 1) + x;
+            int a = heights[i], b = heights[i + 1], c = heights[i + width + 1], d = heights[i + width + 2];
+            int slope = IntMath.Max(IntMath.Max(a, b), IntMath.Max(c, d)) - IntMath.Min(IntMath.Min(a, b), IntMath.Min(c, d));
+            if (slope < TerrainRules.CliffSlope || tiles[y * width + x] is Terrain.Water or Terrain.Road) continue;
+            tiles[y * width + x] = Terrain.Cliff;
+            any = true;
+        }
+        return any;
+    }
+
+    private static int Int(JsonElement e, string key, int otherwise) => e.TryGetProperty(key, out var v) ? v.GetInt32() : otherwise;
+
+    /// <summary>Två lager brus, tolv och fem rutor stora. Från -256 till 256.</summary>
+    private static int Noise(int x, int y, uint seed) => (3 * MapNoise.Layer(x, y, 12, seed) + MapNoise.Layer(x, y, 5, seed + 101)) / 4;
+
+    /// <summary>Avståndet till närmaste stugas mitt, i 1/256 ruta. Långt bort när kartan saknar stugor.</summary>
+    private static int ToNearest(IReadOnlyList<TilePoint> starts, long px, long py)
+    {
+        long best = 1 << 20;
+        foreach (var s in starts)
+        {
+            long dx = px - (s.X + MapPainter.HouseSize / 2) * 256L, dy = py - (s.Y + MapPainter.HouseSize / 2) * 256L;
+            long d = IntMath.Sqrt(dx * dx + dy * dy);
+            if (d < best) best = d;
+        }
+        return (int)best;
+    }
+
+    /// <summary>
+    /// Drar marken mot höjden mitt på rutan (x, y): helt inom inner 256-delar av ellipsens radier, inte alls utanför
+    /// ellipsen, och mjukt däremellan.
+    /// </summary>
+    private static void Flatten(int[] h, int cw, int ch, int x, int y, int rx, int ry, int inner)
+    {
+        if (x < 0 || y < 0 || x >= cw - 1 || y >= ch - 1) return;
+        int level = (h[y * cw + x] + h[y * cw + x + 1] + h[(y + 1) * cw + x] + h[(y + 1) * cw + x + 1]) / 4;
+        for (int cy = IntMath.Max(0, y - ry); cy <= IntMath.Min(ch - 1, y + ry + 1); cy++)
+        for (int cx = IntMath.Max(0, x - rx); cx <= IntMath.Min(cw - 1, x + rx + 1); cx++)
+        {
+            long dx = (cx * 256L - 128 - x * 256L) * 256 / rx, dy = (cy * 256L - 128 - y * 256L) * 256 / ry;
+            int d = (int)(IntMath.Sqrt(dx * dx + dy * dy) / 256);
+            if (d >= 256) continue;
+            int weight = d <= inner ? 256 : Smooth((256 - d) * 256 / (256 - inner));
+            int i = cy * cw + cx;
+            h[i] += (int)((long)(level - h[i]) * weight / 256);
+        }
+    }
+
+    /// <summary>
+    /// Varje sammanhängande myr eller sjö läggs plan på sin lägsta punkt, och marken omkring får inte ligga högre
+    /// än ShoreRise tillåter: då ligger tjärnen i en sänka och stranden blir flack. Sänkan slutar där marken redan
+    /// ligger lågt nog. Med rim ligger stranden alltid minst ett steg över vattnet, också på den sida dit marken sluttar.
+    /// </summary>
+    private static void Sink(int[] steps, Terrain[] tiles, int width, int height, Terrain terrain, bool rim)
+    {
+        int cw = width + 1, ch = height + 1;
+        var seen = new bool[tiles.Length];
+        var ring = new int[steps.Length];
+        var limit = new int[steps.Length];
+        Array.Fill(ring, -1);
+        var now = new List<int>();
+        var queue = new Queue<int>();
+        var corners = new List<int>();
+        for (int first = 0; first < tiles.Length; first++)
+        {
+            if (tiles[first] != terrain || seen[first]) continue;
+            int lowest = int.MaxValue;
+            corners.Clear();
+            seen[first] = true;
+            queue.Enqueue(first);
+            while (queue.TryDequeue(out int t))
+            {
+                int x = t % width, y = t / width;
+                for (int k = 0; k < 4; k++)
+                {
+                    int c = (y + k / 2) * cw + x + k % 2;
+                    lowest = IntMath.Min(lowest, steps[c]);
+                    if (ring[c] == 0) continue;
+                    ring[c] = 0;
+                    corners.Add(c);
+                }
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int nx = x + dx, ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    int n = ny * width + nx;
+                    if (tiles[n] != terrain || seen[n]) continue;
+                    seen[n] = true;
+                    queue.Enqueue(n);
+                }
+            }
+            foreach (int c in corners)
+            {
+                steps[c] = limit[c] = lowest;
+                now.Add(c);
+            }
+        }
+
+        // Ring för ring ut från stränderna. Ett hörn som två sjöar når i samma ring får den lägsta gränsen, så att
+        // ordningen de hittades i inte spelar någon roll.
+        var next = new List<int>();
+        for (int r = 0; now.Count > 0; r++)
+        {
+            next.Clear();
+            foreach (int c in now)
+            {
+                int allowed = limit[c] - Rise(r) + Rise(r + 1);
+                int cx = c % cw, cy = c / cw;
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int nx = cx + dx, ny = cy + dy;
+                    if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+                    int n = ny * cw + nx;
+                    if (ring[n] == r + 1) limit[n] = IntMath.Min(limit[n], allowed);
+                    if (ring[n] >= 0) continue;
+                    ring[n] = r + 1;
+                    limit[n] = allowed;
+                    next.Add(n);
+                }
+            }
+            now.Clear();
+            foreach (int n in next)
+            {
+                // Vattnet är limit minus ringens tillägg.
+                if (rim && r == 0 && steps[n] <= limit[n] - Rise(1)) steps[n] = limit[n] - Rise(1) + 1;
+                if (steps[n] <= limit[n]) continue;
+                steps[n] = limit[n];
+                now.Add(n);
+            }
+        }
+
+        static int Rise(int r) => r == 0 ? 0 : r <= ShoreRise.Length ? ShoreRise[r - 1] : ShoreRise[^1] + (r - ShoreRise.Length) * (ShoreRise[^1] - ShoreRise[^2]);
+    }
+
+    /// <summary>Mjuk övergång från 0 till 256 (smoothstep) för t från 0 till 256.</summary>
+    internal static int Smooth(int t)
+    {
+        t = IntMath.Clamp(t, 0, 256);
+        return t * t * (768 - 2 * t) >> 16;
+    }
+
+    /// <summary>En kulle, en sänka, en ås, en backe eller ett plan i beskrivningen.</summary>
+    private sealed class Feature
+    {
+        private enum Kind { Hill, Ridge, Slope, Flat }
+
+        private Kind _kind;
+        private int _amount;           // höjden i steg, negativ för en sänka eller en dal
+        private BandShape? _band;
+        private int _half;             // åsens halva bredd i 1/256 ruta
+        private long _ax, _ay, _bx, _by;
+
+        public int X { get; private set; }
+        public int Y { get; private set; }
+        public int Rx { get; private set; }
+        public int Ry { get; private set; }
+        public MapSymmetry? Symmetry { get; private set; }
+
+        /// <summary>Ett plan lägger inget till: det jämnar ut det som redan ligger där.</summary>
+        public bool Level => _kind == Kind.Flat;
+
+        public static Feature Parse(JsonElement e, string id, int w, int h)
+        {
+            var f = new Feature();
+            if (e.TryGetProperty("symmetry", out var sy))
+                f.Symmetry = sy.GetString() switch
+                {
+                    "none" => MapSymmetry.None,
+                    "mirror" => MapSymmetry.Mirror,
+                    "mirror_both" => MapSymmetry.MirrorBoth,
+                    "half_turn" => MapSymmetry.HalfTurn,
+                    "quarter_turn" when w == h => MapSymmetry.QuarterTurn,
+                    var other => throw new GameDataException($"{id}: okänd symmetri {other} i heights"),
+                };
+            bool Ellipse(string key)
+            {
+                if (!e.TryGetProperty(key, out var el)) return false;
+                (f.X, f.Y, f.Rx, f.Ry) = (el[0].GetInt32(), el[1].GetInt32(), el[2].GetInt32(), el[3].GetInt32());
+                if (f.Rx is < 1 or > MapDef.MaxSize || f.Ry is < 1 or > MapDef.MaxSize) throw new GameDataException($"{id}: {key} {el} går inte att rita");
+                return true;
+            }
+            int Amount(string key)
+            {
+                int a = e.GetProperty(key).GetInt32();
+                return a is >= 1 and <= GameMap.MaxHeight ? a : throw new GameDataException($"{id}: {key} ska vara 1–{GameMap.MaxHeight} steg");
+            }
+
+            if (Ellipse("hill")) (f._kind, f._amount) = (Kind.Hill, Amount("height"));
+            else if (Ellipse("hollow")) (f._kind, f._amount) = (Kind.Hill, -Amount("depth"));
+            else if (Ellipse("flat")) f._kind = Kind.Flat;
+            else if (e.TryGetProperty("ridge", out var r) || e.TryGetProperty("valley", out r))
+            {
+                var points = new List<TilePoint>();
+                foreach (var p in r.EnumerateArray()) points.Add(new TilePoint(p[0].GetInt32(), p[1].GetInt32()));
+                int width = e.TryGetProperty("width", out var wi) ? wi.GetInt32() : 6;
+                if (points.Count < 2 || width is < 1 or > 64) throw new GameDataException($"{id}: åsen {r} går inte att rita");
+                f._kind = Kind.Ridge;
+                f._band = new BandShape(points, width, 0);
+                f._half = width * 128;
+                f._amount = e.TryGetProperty("ridge", out _) ? Amount("height") : -Amount("depth");
+            }
+            else if (e.TryGetProperty("slope", out var s))
+            {
+                f._kind = Kind.Slope;
+                (f._ax, f._ay, f._bx, f._by) = (s[0].GetInt32() * 256L, s[1].GetInt32() * 256L, s[2].GetInt32() * 256L, s[3].GetInt32() * 256L);
+                if (f._ax == f._bx && f._ay == f._by) throw new GameDataException($"{id}: backen {s} har ingen riktning");
+                f._amount = Amount("height");
+            }
+            else throw new GameDataException($"{id}: heights behöver hill, hollow, ridge, valley, slope eller flat");
+            return f;
+        }
+
+        /// <summary>Tillägget i punkten, i 1/256 steg.</summary>
+        public int At(long px, long py)
+        {
+            switch (_kind)
+            {
+                case Kind.Hill:
+                {
+                    long dx = (px - X * 256L) * 256 / Rx, dy = (py - Y * 256L) * 256 / Ry;
+                    if (dx is > 65536 or < -65536 || dy is > 65536 or < -65536) return 0;
+                    long d = IntMath.Sqrt(dx * dx + dy * dy) / 256;
+                    return d >= 256 ? 0 : _amount * Smooth((int)(256 - d));
+                }
+                case Kind.Ridge:
+                {
+                    long d = _band!.ToMiddle(px, py);
+                    return d >= _half ? 0 : _amount * Smooth((int)(256 - d * 256 / _half));
+                }
+                case Kind.Slope:
+                {
+                    long ux = _bx - _ax, uy = _by - _ay;
+                    long along = ((px - _ax) * ux + (py - _ay) * uy) * 256 / (ux * ux + uy * uy);
+                    return _amount * Smooth(along < 0 ? 0 : along > 256 ? 256 : (int)along);
+                }
+                default:
+                    return 0;
+            }
+        }
+    }
+}

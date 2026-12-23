@@ -21,15 +21,18 @@ public sealed class Replay
 {
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("HKREPRIS");
 
-    /// <summary>Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. Filer i format 2 och 3 går att läsa.</summary>
-    public const int FormatVersion = 4;
-    private const int WithoutMission = 2, WithoutStart = 3;
+    /// <summary>
+    /// Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det.
+    /// 5: kartans höjder efter tomterna. Filer i format 2, 3 och 4 går att läsa.
+    /// </summary>
+    public const int FormatVersion = 5;
+    private const int WithoutMission = 2, WithoutStart = 3, WithoutHeights = 4;
 
     /// <summary>
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 20;
+    public const int RulesVersion = 21;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -166,6 +169,9 @@ public sealed class Replay
             CommandCodec.WriteVarInt(stream, a.X1);
             CommandCodec.WriteVarInt(stream, a.Y1);
         }
+        // Höjderna som de är: en byte per hörn, eller inga alls för en platt karta.
+        CommandCodec.WriteVarInt(stream, Map.Heights.Length);
+        stream.Write(Map.Heights);
 
         CommandCodec.WriteVarInt(stream, Players.Count);
         foreach (var p in Players)
@@ -218,6 +224,10 @@ public sealed class Replay
         for (int i = 0; i < territories.Length; i++)
             territories[i] = new TerrainArea(Terrain.Clearing, CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream),
                 CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream));
+        var heights = new byte[format > WithoutHeights ? ReadCount(stream) : 0];
+        if (heights.Length != 0 && (w is < 1 or > MapDef.MaxSize || h is < 1 or > MapDef.MaxSize || heights.Length != (w + 1) * (h + 1)))
+            throw new InvalidDataException("Höjderna i reprisfilen passar inte kartan");
+        for (int i = 0; i < heights.Length; i++) heights[i] = CommandCodec.ReadByte(stream);
 
         var players = new List<PlayerSetup>();
         int playerCount = ReadCount(stream);
@@ -231,7 +241,7 @@ public sealed class Replay
             players.Add(new PlayerSetup(faction, computer, home, difficulty));
         }
 
-        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories }, players, fingerprint, rules) { MissionId = mission, Start = start };
+        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Heights = heights }, players, fingerprint, rules) { MissionId = mission, Start = start };
         int count = ReadCount(stream);
         for (int i = 0; i < count; i++) replay._commands.Add(CommandCodec.Read(stream));
         int checks = ReadCount(stream);

@@ -220,8 +220,14 @@ public sealed partial class GameState
             case PersonJob.Building:
             {
                 var site = _buildings[p.Target];
-                if (site.AddWork()) Emit(new GameEvent(GameEventKind.Built, site.Owner, Building: site.Id, At: site.Entrance));
-                if (site.Stage != BuildingStage.Construction || site.WorkDone >= site.WorkAllowed) MakeIdle(p);
+                // Först marken, sedan huset. Marken behöver inget material.
+                if (site.GroundWork > 0)
+                {
+                    WorkTheGround(site);
+                    if (site.GroundWork == 0) site.GroundDone();
+                }
+                else if (site.AddWork()) Emit(new GameEvent(GameEventKind.Built, site.Owner, Building: site.Id, At: site.Entrance));
+                if (site.Stage != BuildingStage.Construction || (site.GroundWork == 0 && site.WorkDone >= site.WorkAllowed)) MakeIdle(p);
                 break;
             }
 
@@ -349,7 +355,7 @@ public sealed partial class GameState
         int best = int.MaxValue;
         foreach (var b in _buildings)
         {
-            if (b.Owner != p.Owner || b.Stage != BuildingStage.Construction || b.WorkDone >= b.WorkAllowed) continue;
+            if (b.Owner != p.Owner || b.Stage != BuildingStage.Construction || (b.GroundWork == 0 && b.WorkDone >= b.WorkAllowed)) continue;
             if (CountWithTarget(PersonJob.ToSite, PersonJob.Building, b.Id) >= LaborersPerSite) continue;
             int d = Distance(p.Tile, b.Entrance);
             if (d < best && CanReach(p, b.Entrance))
