@@ -256,6 +256,17 @@ public sealed partial class GameState
         return new GoalProgress(IntMath.Min(done, need), need, done >= need, false);
     }
 
+    /// <summary>Räknar uppdraget huset som förlorat när djur har hållit dörren länge nog? Svarar tiden i tick, eller noll.</summary>
+    public int TicksToLoseToAnimals(Building b)
+    {
+        if (Mission is null || b.Owner != MissionPlayer) return 0;
+        foreach (var g in Mission.Mission.Goals)
+            if (g.Kind == GoalKind.Keep && g.Index == b.Def.Index) return g.Ticks;
+        return 0;
+    }
+
+    public bool CanLoseToAnimals(Building b) => TicksToLoseToAnimals(b) > 0;
+
     private int Standing(byte player, int building)
     {
         int n = 0;

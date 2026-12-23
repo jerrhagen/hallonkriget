@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim.Advice;
@@ -9,6 +10,17 @@ namespace Hallonkriget.Sim.Advice;
 /// <summary>Det Sixten eller Major varnar för. Ordningen är viktigast först.</summary>
 public enum WarningKind : byte
 {
+    // Striden går före allt annat, och medan den pågår sägs inget annat.
+    HouseFalls,
+    ArmyComes,
+    ArmyTakes,
+    RecruitsReady,
+    RecruitsWithoutGear,
+    GearWithoutRecruits,
+
+    ShutInHouse,
+    ShutInPeople,
+    ShutInFarm,
     NoTable,
     EmptyTable,
     Starving,
@@ -32,6 +44,8 @@ public sealed class AdvisorLines
 {
     public static readonly string[] WarningIds =
     {
+        "hus_faller", "anfall_pa_vag", "anfall_mot_hus", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
+        "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
         "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare",
     };
@@ -76,6 +90,10 @@ public sealed class AdvisorLines
 /// Sixten (eller Major) i hörnet. Tittar på tillståndet och säger något var tredje minut eller när
 /// något händer. Varningarna är alltid rätt och går inte att slå av; pratet går att slå av.
 ///
+/// Samma sak sägs högst två gånger, både råd och varningar. Ett råd som ingen har följt är kvar i Current, så att
+/// gränssnittet kan ringa in det, och ett klick på rådgivaren säger det igen. Under en strid, och när en är på väg, talar
+/// han bara om den: vad som hotas, och vilka rekryter och vilken utrustning som står i logen.
+///
 /// Rådgivaren är inte en del av GameState och påverkar inte matchen. Den läser bara, och är
 /// deterministisk så att den kan testas: samma tillstånd i samma ordning ger samma repliker.
 /// </summary>
@@ -90,11 +108,20 @@ public sealed class Advisor
     /// <summary>Varningar kollas inte varje tick.</summary>
     public const int CheckInterval = GameState.TicksPerSecond;
 
-    /// <summary>I ett uppdrag: så länge väntar nästa råd, så att det förra hinner läsas, längre när det förra bara sägs en gång, och så ofta upprepas det som inte är gjort.</summary>
+    /// <summary>Så länge väntar nästa råd, så att det förra hinner läsas, längre när det förra bara sägs en gång, och så lång tid går det innan ett råd sägs för andra gången.</summary>
     public const int LessonPause = 8 * GameState.TicksPerSecond, OncePause = 20 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
 
-    /// <summary>Så många gånger sägs ett råd innan nästa får komma före. Den som inte vill dra en stig ska ändå få höra resten.</summary>
-    public const int LessonPatience = 2;
+    /// <summary>Så många gånger sägs ett råd eller en varning. Den som inte vill dra en stig ska få höra resten, och inte höra det igen.</summary>
+    public const int MostTimes = 2;
+
+    /// <summary>Så länge står ett råd kvar i bubblan när det har sagts för sista gången.</summary>
+    public const int LastWord = 30 * GameState.TicksPerSecond;
+
+    /// <summary>Så länge efter det sista slaget handlar allt fortfarande om striden.</summary>
+    public const int WarMemory = 15 * GameState.TicksPerSecond;
+
+    /// <summary>Så lång tid går det innan samma sak om striden sägs för andra gången.</summary>
+    public const int WarRepeat = 45 * GameState.TicksPerSecond;
 
     /// <summary>Humöret där en person räknas som nära att ge upp.</summary>
     public const int StarvingMood = 10;
@@ -109,6 +136,12 @@ public sealed class Advisor
     private readonly int[] _subject = new int[WarningCount]; // byggnaden varningen gällde
     private readonly int[] _spoken = new int[WarningCount], _spokenOf = new int[WarningCount]; // när varningen sades senast, och om vilket hus
     private readonly int[] _lineIndex = new int[WarningCount];
+    private readonly int[] _times = new int[WarningCount], _lastOn = new int[WarningCount]; // hur många gånger läget är sagt, och när det gällde senast
+    private readonly Lookout _lookout;
+    private Warning? _news; // varslet som är på väg att sägas
+    private int _newsTick;
+    private bool _war;
+    private int _lastWar = -WarMemory;
     private int _chatterIndex;
     private int _lastBubble;
     private int _gaveUpSeen;
@@ -122,10 +155,16 @@ public sealed class Advisor
     public IReadOnlyList<Lesson> Lessons { get; init; } = Array.Empty<Lesson>();
     private readonly List<int> _taught = new(); // råd som är sagda, och följda om det gick att följa dem
     private readonly List<int> _told = new(); // hur många gånger ett råd är sagt
-    private int _lesson = -1, _lessonSaid;
+    private int _lesson = -1, _lessonSaid, _currentIndex = -1, _now;
 
     /// <summary>Rådet som är sagt och väntar på att bli följt, eller null. Gränssnittet pekar ut det som rådet handlar om.</summary>
     public Lesson? Current { get; private set; }
+
+    /// <summary>Rådet i Current är sagt för sista gången och har stått en stund. Ringen är kvar, men bubblan kan vikas undan.</summary>
+    public bool HasSaidEnough => Current is not null && Told(_currentIndex) >= MostTimes && _now - _lessonSaid >= LastWord;
+
+    /// <summary>Pågår en strid på gården, eller är en på väg hit? Då sägs inget annat.</summary>
+    public bool IsWar => _war;
 
     /// <summary>Pratet kan slås av. Varningarna kommer ändå.</summary>
     public bool Chatter { get; set; } = true;
@@ -136,6 +175,7 @@ public sealed class Advisor
     {
         _lines = lines;
         _player = player;
+        _lookout = new Lookout(player);
         Array.Fill(_since, -1);
         Array.Fill(_subject, -1);
     }
@@ -148,12 +188,16 @@ public sealed class Advisor
     {
         int tick = s.TickCount;
         if (tick - _lastCheck < CheckInterval) return null;
-        _lastCheck = tick;
+        _lastCheck = _now = tick;
 
         if (Current is { } given && (!Chatter || given.IsFollowed(s, _player))) Current = null;
 
         var found = new (bool On, int Count, int Subject, int Extra)[WarningCount];
         Check(s, found);
+        CheckWar(s, found);
+        // Striden först. Det andra får vänta tills den är över, och börjar då om från början.
+        if (_war)
+            for (int k = (int)WarningKind.GearWithoutRecruits + 1; k < WarningCount; k++) found[k] = default;
 
         Active.Clear();
         Remark? fresh = null;
@@ -167,17 +211,22 @@ public sealed class Advisor
                 _subject[k] = -1;
             }
             if (!found[k].On) continue;
+            // Det var så länge sedan att det är något nytt, eller så är det ett annat hus.
+            if (tick - _lastOn[k] > BubbleInterval || _spokenOf[k] != found[k].Subject) _times[k] = 0;
+            _lastOn[k] = tick;
             if (_since[k] < 0)
             {
                 _since[k] = tick;
                 _subject[k] = found[k].Subject;
             }
-            bool instant = kind is WarningKind.GaveUp;
+            bool instant = kind is WarningKind.GaveUp or <= WarningKind.GearWithoutRecruits;
             if (!instant && tick - _since[k] < Grace) continue;
             Active.Add(kind);
             // Ett läge som kommer och går är inte nytt varje gång.
-            bool again = !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
-            if (!_said[k] && fresh is null && !again)
+            bool again = kind > WarningKind.GearWithoutRecruits && !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
+            // Under striden får samma sak sägas en gång till om inget har hänt.
+            if (kind <= WarningKind.GearWithoutRecruits && !IsNews(kind)) _said[k] = _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < WarRepeat;
+            if (!_said[k] && fresh is null && !again && IsWorthSaying(kind))
             {
                 _said[k] = true;
                 fresh = Say(s, kind, found[k].Count, found[k].Subject, found[k].Extra);
@@ -188,6 +237,7 @@ public sealed class Advisor
             _lastBubble = tick;
             return fresh;
         }
+        if (_war) return null;
         if (Chatter && Teach(s) is { } advice) return advice;
 
         if (tick - _lastBubble < BubbleInterval) return null;
@@ -195,7 +245,7 @@ public sealed class Advisor
         // Var tredje minut: det viktigaste som fortfarande gäller, annars prat om det är på.
         foreach (var kind in Active)
         {
-            if (kind == WarningKind.GaveUp) continue;
+            if (kind == WarningKind.GaveUp || !IsWorthSaying(kind)) continue;
             int k = (int)kind;
             return Say(s, kind, found[k].Count, found[k].Subject, found[k].Extra);
         }
@@ -204,7 +254,12 @@ public sealed class Advisor
         return new Remark(tick, text, null);
     }
 
-    /// <summary>Rådet som är på tur, när det är nytt eller har väntat länge nog på att bli gjort.</summary>
+    private static bool IsNews(WarningKind kind) => kind is WarningKind.ArmyComes or WarningKind.ArmyTakes;
+
+    /// <summary>Samma läge sägs högst två gånger, tills det har varit borta en stund. Den som ger upp är en ny varje gång, och en armé som kommer också.</summary>
+    private bool IsWorthSaying(WarningKind kind) => kind == WarningKind.GaveUp || IsNews(kind) || _times[(int)kind] < MostTimes;
+
+    /// <summary>Rådet som är på tur, när det är nytt eller har väntat länge nog på att bli gjort. Det sägs två gånger och sedan inte mer.</summary>
     private Remark? Teach(GameState s)
     {
         int tick = s.TickCount, next = -1, waiting = -1;
@@ -218,21 +273,25 @@ public sealed class Advisor
             if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.
-            if (Told(i) < LessonPatience || (i == _lesson && tick - _lessonSaid < LessonRepeat)) next = i;
+            if (Told(i) < MostTimes || (i == _lesson && tick - _lessonSaid < LessonRepeat)) next = i;
         }
-        if (next < 0) next = waiting;
-        if (next < 0) return null;
+        if (next < 0)
+        {
+            // Allt är sagt. Det första som inte är gjort är fortfarande inringat.
+            if (waiting >= 0 && tick - _lessonSaid >= LastWord) (Current, _currentIndex) = (Lessons[waiting], waiting);
+            return null;
+        }
         bool fresh = next != _lesson;
         if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat) return null;
         (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
         while (_told.Count <= next) _told.Add(0);
         _told[next]++;
         if (Lessons[next].Once) _taught.Add(next);
-        else Current = Lessons[next];
+        else (Current, _currentIndex) = (Lessons[next], next);
         return new Remark(tick, Lessons[next].Text, null);
     }
 
-    private int Told(int lesson) => lesson < _told.Count ? _told[lesson] : 0;
+    private int Told(int lesson) => lesson >= 0 && lesson < _told.Count ? _told[lesson] : 0;
 
     private static readonly string[] Words =
         { "inget", "en", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv", "tretton", "fjorton", "femton", "sexton", "sjutton", "arton", "nitton", "tjugo" };
@@ -240,10 +299,14 @@ public sealed class Advisor
     private Remark Say(GameState s, WarningKind kind, int count, int subject, int extra)
     {
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
+        _times[(int)kind]++;
         var options = _lines.Warnings[(int)kind];
         // Små tal skrivs ut: "7 gav upp" är en tabell och inget en katt säger.
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
-        var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many);
+        var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
+            .Replace("{rekryter}", count == 1 ? "en rekryt" : $"{many} rekryter").Replace("{folk}", count == 1 ? "En av oss" : $"{many} av oss")
+            .Replace("{utrustning}", extra >= 0 && extra < Words.Length ? Words[extra] : extra.ToString());
+        if (_news is { Army: var army }) text = text.Replace("{vilka}", Force(s, army)).Replace("{tid}", When(army.Seconds));
         text = char.ToUpperInvariant(text[0]) + text[1..];
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
         if (extra >= 0 && kind == WarningKind.NoWorker)
@@ -252,7 +315,87 @@ public sealed class Advisor
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant());
         if (extra >= 0 && kind == WarningKind.HandWork)
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant()).Replace("{hus}", MissingMaker(s, extra)!.Name);
+        if (IsNews(kind)) _news = null;
         return new Remark(s.TickCount, text, kind);
+    }
+
+    /// <summary>"tjugo man och tio gäss".</summary>
+    private static string Force(GameState s, Approach army)
+    {
+        string Number(int n) => n < Words.Length ? Words[n] : n.ToString();
+        bool geese = false, other = false;
+        foreach (int id in army.Groups)
+        {
+            var u = s.Data.Units[s.Groups[id].Unit];
+            if (u.TakesHouses) continue;
+            if (u.Timid) other = true;
+            else geese = true;
+        }
+        string animals = army.Animals == 1 ? geese ? "en gås" : "en höna" : $"{Number(army.Animals)} {(geese && other ? "fåglar" : geese ? "gäss" : "höns")}";
+        string men = $"{Number(army.Men)} man";
+        return army.Animals == 0 ? men : army.Men == 0 ? animals : $"{men} och {animals}";
+    }
+
+    private static string When(int seconds) => seconds switch { <= 15 => "strax", <= 40 => "om en halv minut", <= 80 => "om en minut", _ => "om ett par minuter" };
+
+    /// <summary>
+    /// Det som gäller striden: en armé på väg, husen som någon håller på att ta, och vad som väntar i logen. Rekryterna och
+    /// räfsorna står där inne och syns inte, och ingen annan säger till när det är bråttom.
+    /// </summary>
+    private void CheckWar(GameState s, (bool On, int Count, int Subject, int Extra)[] found)
+    {
+        var coming = Lookout.Approaching(s, _player);
+        if (_lookout.Update(s, coming) is { } fresh) (_news, _newsTick) = (fresh, s.TickCount);
+        // Hann något annat före får varslet vänta en stund, men inte bli gammalt.
+        else if (_news is not null && s.TickCount - _newsTick > LessonPause) _news = null;
+        if (_news is { } news)
+        {
+            var kind = news.Army.House >= 0 ? WarningKind.ArmyTakes : WarningKind.ArmyComes;
+            found[(int)kind] = (true, news.Army.Count, news.Army.House, -1);
+            // Varje varsel är nytt.
+            _since[(int)kind] = -1;
+            _said[(int)kind] = false;
+        }
+        Building? falls = null;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _player || b.IsTaken) continue;
+            bool lost = b.CaptureTicks >= DoorTicks || (b.SiegeTicks >= DoorTicks && s.CanLoseToAnimals(b));
+            if (lost && (falls is null || (b.Def.IsStorage && !falls.Def.IsStorage))) falls = b;
+        }
+        if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
+        if (coming.Count > 0 || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
+        _war = s.TickCount - _lastWar < WarMemory;
+        if (!_war) return;
+
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _player || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            int recruits = s.RecruitsIn(b).Count, gear = 0;
+            foreach (var u in s.Data.Units)
+            {
+                if (u.Recruits != 1 || u.Server || u.Gear.Length == 0 || !u.AllowedFor(s.Players[_player].Faction) || !s.IsUnlocked(_player, u)) continue;
+                int sets = int.MaxValue;
+                foreach (var a in u.Gear) sets = IntMath.Min(sets, b.InputCount(a.Good) / a.Count);
+                gear += sets;
+            }
+            // En ensam rekryt är inget att avbryta en strid för.
+            if (recruits >= 2 && gear > 0) found[(int)WarningKind.RecruitsReady] = (true, recruits, b.Id, gear);
+            else if (recruits >= 2) found[(int)WarningKind.RecruitsWithoutGear] = (true, recruits, b.Id, 0);
+            else if (gear >= 2 && recruits == 0) found[(int)WarningKind.GearWithoutRecruits] = (true, 0, b.Id, gear);
+            else continue;
+            break;
+        }
+    }
+
+    /// <summary>Den som bara går förbi en dörr räknas inte. Så länge ska någon ha stått där.</summary>
+    public const int DoorTicks = 6 * GameState.TicksPerSecond;
+
+    /// <summary>Slåss någon av våra? Den som är slagen räknas en stund efteråt av kärnan.</summary>
+    private bool IsFighting(GameState s)
+    {
+        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Soldier && p.CombatTicks > 0 && p.Foe >= 0) return true;
+        return false;
     }
 
     /// <summary>Så många hus med fullt utlager, medan ingen bärare är ledig, innan rådgivaren säger att bärarna inte hinner.</summary>
@@ -373,6 +516,12 @@ public sealed class Advisor
         // Är Lanthandeln stängd i uppdraget hjälper ingen handlare. Då finns ett råd om vad som gäller i stället.
         else if (s.Mission is not { TradeClosed: true } && WaitingSchool(s) is { School: >= 0 } waits) found[(int)(s.HasTrader(_player) ? WarningKind.SchoolWaits : WarningKind.NoTrader)] = (true, 1, waits.School, waits.Good);
 
+        // Det som är instängt av hus och murar. Det går att bygga så, och då ska det sägas.
+        var shut = s.ShutIn(_player);
+        if (shut.Kind == EnclosureKind.House) found[(int)WarningKind.ShutInHouse] = (true, 1, shut.Building, -1);
+        if (shut.Kind == EnclosureKind.People) found[(int)WarningKind.ShutInPeople] = (true, shut.People, -1, -1);
+        if (shut.Kind == EnclosureKind.Farm) found[(int)WarningKind.ShutInFarm] = (true, 1, -1, -1);
+
         // Hantlangarna gör materialet för hand, och huset som skulle göra det är inte ens påtänkt.
         if (s.MissingMaterial(_player) is >= 0 and var material && MissingMaker(s, material) is not null)
             found[(int)WarningKind.HandWork] = (true, 1, -1, material);
@@ -408,9 +557,11 @@ public sealed class Advisor
     {
         foreach (var b in s.Buildings)
         {
-            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.School is not { } school || b.Training >= 0 || b.TrainingQueue.Count == 0) continue;
-            int tool = b.TrainingQueue[0].Tool;
-            if (tool >= 0 && b.InputCount(tool) == 0 && !IsComing(s, tool)) return (b.Id, tool);
+            if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.School is not { } school) continue;
+            // De som inget saknar går före den som väntar på ett verktyg. Hen behöver det ändå.
+            for (int i = b.Training >= 0 ? 1 : 0; i < b.TrainingQueue.Count; i++)
+                if (b.TrainingQueue[i].Tool is >= 0 and var tool && b.InputCount(tool) == 0 && !IsComing(s, tool)) return (b.Id, tool);
+            if (b.Training >= 0 || b.TrainingQueue.Count == 0) continue;
             bool paid = false;
             foreach (var pay in school.Pay)
             {
