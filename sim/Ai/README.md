@@ -13,9 +13,10 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 - **Bärarna** är högst `carriers`, och `carriers_torpet` på Torpet: pysslingen bär en vara åt gången och drängen två. Med lika många bärare hinner Torpet inte försörja sin armé när kriget blir långt.
 - **Anfallet** gäller en granne i taget (`Against`): den närmaste, tills hen är ute. Loge först, sedan förråden, sedan de soldater som är kvar. Då går armén hem, äter och samlar sig innan nästa granne. Är två grannar lika nära har slumpen valt vid matchens början (`Grudges`).
 - **Vågen** samlas utom synhåll för fienden (`RallyPoint`), i en rad tvärs över vägen med de tunga i mitten. De långsamma går först och de snabba när de hinner ikapp (`Departures`), och alla äter innan de går. Ingen våg går om den inte hinner fram och slåss före nästa kafferast (`ArrivesBeforeBreak`), om inte fienden är hälften så stark.
+- **Grusvägen** (`GameState.ComputerGravel.cs`): med stenar över (`gravel` i planen) grusas vägen från stugan till den stigruta där flest går, en gata i taget.
 
 Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal`, `dator 400 svar normal`, `startplatser hallonbacken 400 --minuter=180 --forlopp` och `uppdrag`. Titta också på vad som händer sent: med fyra gårdar avgörs matchen efter minut 60, och ett läger som är jämnt vid minut 50 behöver inte vara det då.
 
-Kommandot `ComputerTakeover` lämnar över en människas gård till datorn mitt i matchen (multiplayer, när någon tappat kontakten). Husen som redan står räknas av mot byggordningen.
+Kommandot `ComputerTakeover` lämnar över en människas gård till datorn mitt i matchen (multiplayer, när någon tappat kontakten). Husen som redan står räknas av mot byggordningen. Så görs det också i en snabbstartad match (`sim/GameState.QuickStart.cs`).
 
 Se docs/designdokument.md (Datorspelaren).

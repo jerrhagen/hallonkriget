@@ -20,14 +20,17 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 {
     public const int Everyone = 99;
 
+    /// <summary>Vanlig start eller snabbstart, för alla i matchen.</summary>
+    public MatchStart Start { get; init; }
+
     /// <summary>Uppdraget i kampanjen. Då kommer resten ur uppdragets fil.</summary>
     public string? Mission { get; init; }
 
     public static MatchChoice ForMission(string id) => new("", Faction.Torpet, Difficulty.Normal, 1) { Mission = id };
 
-    public LocalMatch Start(GameData data) => Mission is not null
+    public LocalMatch Begin(GameData data) => Mission is not null
         ? new(data, data.Campaign.Find(Mission) ?? throw new KeyNotFoundException($"Inget uppdrag heter {Mission}"))
-        : new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty, Neighbours);
+        : new(data, GameFiles.LoadMap(Map), Seed, Faction, Difficulty, Neighbours, Start);
 
     /// <summary>
     /// Datorn spelar alla gårdarna, för skärmbilder och för att titta på. En sparfil utan ett enda tick är en
@@ -36,11 +39,11 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
     public LocalMatch StartWithComputer(GameData data)
     {
         var map = GameFiles.LoadMap(Map);
-        var players = MatchSetup.OnMap(Seed, map, data, LocalMatch.Players(map, Faction, Difficulty, Neighbours, computer: true)).Players;
+        var setup = MatchSetup.OnMap(Seed, map, data, LocalMatch.Players(map, Faction, Difficulty, Neighbours, computer: true)) with { Start = Start };
         string file = Path.GetTempFileName();
         try
         {
-            File.WriteAllBytes(file, new SimReplay(Seed, map, players, data.Fingerprint).ToBytes());
+            File.WriteAllBytes(file, SimReplay.For(setup).ToBytes());
             return LocalMatch.Load(file, data);
         }
         finally
@@ -51,7 +54,7 @@ public sealed record MatchChoice(string Map, Faction Faction, Difficulty Difficu
 
     /// <summary>Samma karta, läger, grannar och svårighetsgrad som i en match, med ett nytt frö.</summary>
     public static MatchChoice Again(SimReplay replay) => replay.MissionId.Length > 0 ? ForMission(replay.MissionId) : new(replay.Map.Id, replay.Players[0].Faction,
-        replay.Players.Count > 1 ? replay.Players[1].Difficulty : Difficulty.Normal, RandomSeed(), replay.Players.Count - 1);
+        replay.Players.Count > 1 ? replay.Players[1].Difficulty : Difficulty.Normal, RandomSeed(), replay.Players.Count - 1) { Start = replay.Start };
 
     public static ulong RandomSeed() => (ulong)Random.Shared.Next(1, 10000);
 }

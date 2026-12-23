@@ -246,7 +246,7 @@ public class LessonTests
     public void AMatchStartsWithAdvice(Faction faction)
     {
         var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
-        Assert.InRange(lessons.Length, 10, 28);
+        Assert.InRange(lessons.Length, 10, 30);
         var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
         foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
         foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))

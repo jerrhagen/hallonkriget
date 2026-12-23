@@ -23,7 +23,7 @@ from pathlib import Path
 MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist", "mobilisering"]
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
 WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
-KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab"]
+KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab"]
 
 
 class Stuck(Exception):
@@ -150,7 +150,7 @@ def start_args(mode, rng, turn):
     if mode == "uppdrag":
         return [f"--uppdrag={MISSIONS[turn % len(MISSIONS)]}"]
     return [f"--karta={MAPS[turn % len(MAPS)]}", f"--lager={rng.choice(['torpet', 'storgarden'])}", f"--fro={rng.randint(1, 9999)}",
-            f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 5, 25, 45])}", "--byggordning=brodgarden"]
+            f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 5, 25, 45])}", "--byggordning=brodgarden"] + rng.choice([["--snabbstart"], []])
 
 
 def main():

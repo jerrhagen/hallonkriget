@@ -1,7 +1,7 @@
 {
   "_kommentar": "Yrkena, designdokumentet (Folk och yrken). Varje byggnads arbetare är ett yrke här. role: carrier bär, laborer bygger och trampar stigar, worker arbetar i sin byggnad, recruit går till logen och väntar på utrustning. torpet och storgarden på bäraren: fart i hundradels rutor per sekund på upptrampad stig, och hur många av samma vara hen bär per tur. tool är det Lillstugan förbrukar utöver kaffet.",
   "professions": [
-    { "id": "barare", "name": "Bärare", "role": "carrier", "torpet": { "speed": 150, "load": 1 }, "storgarden": { "speed": 140, "load": 2 } },
+    { "id": "barare", "name": "Bärare", "role": "carrier", "torpet": { "speed": 150, "load": 1 }, "storgarden": { "speed": 143, "load": 2 } },
     { "id": "hantlangare", "name": "Hantlangare", "role": "laborer" },
     { "id": "rekryt", "name": "Rekryt", "role": "recruit" },
     { "id": "skogshuggare", "name": "Skogshuggare", "role": "worker", "tool": "verktyg" },

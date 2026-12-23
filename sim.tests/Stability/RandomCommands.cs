@@ -67,6 +67,10 @@ public sealed class RandomCommands(ulong seed, int percent)
                 return (_rng.Range(-1, s.Data.Buildings.Count), x, y);
             case CommandType.PlanPath or CommandType.RemovePath or CommandType.PlaceTrap:
                 return (x, y, 0);
+            case CommandType.PlanGravel:
+                // Oftast en stig som finns.
+                for (int i = 0; i < 30 && !s.CanPlanGravel(player, new TilePoint(x, y)); i++) (x, y) = Near(s, houses);
+                return (x, y, 0);
             case CommandType.Train: return (HouseWhere(b => b.Def.School is not null), _rng.Range(-1, s.Data.Professions.Count), 0);
             case CommandType.CancelTraining: return (HouseWhere(b => b.Def.School is not null), _rng.Range(-1, 7), 0);
             case CommandType.SelectRecipe: return (HouseWhere(b => b.Def.Recipes.Length > 1), _rng.Range(-2, 6), 0);

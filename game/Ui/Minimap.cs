@@ -115,9 +115,9 @@ public partial class Minimap : Control
             for (int x = 0; x < map.Width; x++)
             {
                 var p = new TilePoint(x, y);
-                ground = (ground ^ ((ulong)map.TerrainAt(p) | (_hud.World.IsPath(x, y) ? 256ul : 0) | (ulong)map.OwnerAt(p) << 16)) * 1099511628211;
+                ground = (ground ^ ((ulong)map.TerrainAt(p) | (_hud.World.IsPath(x, y) ? 256ul : 0) | (_hud.World.IsGravel(x, y) ? 512ul : 0) | (ulong)map.OwnerAt(p) << 16)) * 1099511628211;
             }
-            if (ground != _groundLook) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt);
+            if (ground != _groundLook) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt, _hud.World.IsGravel);
             _groundLook = ground;
         }
         ulong look = (ulong)State.Buildings.Count + 1 + ((ulong)_hud.PlacesToHold().Count() << 32);

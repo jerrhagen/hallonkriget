@@ -95,6 +95,7 @@
   "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "kaffedrangen"],
   "new": ["vedtraven", "hundkojan"],
   "new_units": ["slangbellepojkarna", "kaffedrangen"],
+  "gravel": true,
   "goals": [{ "repel": 3, "text": "Slå tillbaka tre anfall" }, { "keep": "boden", "text": "Boden får inte falla" }],
   "events": [
     { "when": { "built": "vedtraven" }, "say": "Vedtraven är rest. Ett provträ har kastats. Det räckte." },

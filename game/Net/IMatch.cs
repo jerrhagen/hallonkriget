@@ -1,4 +1,5 @@
 using System;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
@@ -31,6 +32,9 @@ public interface IMatch
 
     /// <summary>Det spelaren behöver veta om förbindelsen just nu, till exempel "Väntar på Kalle", annars null.</summary>
     string? Notice { get; }
+
+    /// <summary>Det som har hänt den egna gården hittills, för dagboken och slutet. Följer med från början också i ett laddat spel.</summary>
+    MatchMemory Memory { get; }
 
     /// <summary>Efter varje tick.</summary>
     event Action? Ticked;

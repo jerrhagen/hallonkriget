@@ -133,6 +133,7 @@
   "new_units": ["honschocktruppen"],
   "trade_closed": true,
   "minutes": 50,
+  "gravel": true,
   "goals": [
     { "equip": "honschocktruppen", "count": 10, "text": "Tio höns ur logen" },
     { "take": "mjolkpallen", "text": "Ta Storgårdens mjölkpall" }

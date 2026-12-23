@@ -515,7 +515,7 @@ public partial class PersonView : Node2D
             case PersonJob.Building or PersonJob.Repairing:
                 _doll.Play("hamra");
                 break;
-            case PersonJob.Treading:
+            case PersonJob.Treading or PersonJob.LayingGravel:
                 _doll.Play("stampa");
                 break;
             case PersonJob.Gathering when _work is { Motion: not "" } && _doll.Can(_work.Motion):

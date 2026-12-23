@@ -85,6 +85,7 @@
   "units": ["rafsbrigaden", "hogaffelgardet"],
   "new": ["barplockarstugan", "fiskeboden", "gardsgard"],
   "minutes": 40,
+  "gravel": true,
   "goals": [
     { "have": "sylt", "count": 10, "text": "Tio burkar sylt i förrådet" },
     { "hold": [46, 20], "radius": 7, "minutes": 12, "text": "Håll snåret i tolv minuter" },
@@ -99,6 +100,11 @@
       "second": 20,
       "say": "Storgårdens drängar har ställt sig vid snåret. De säger att de väntar på bussen.",
       "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [62, 20], "go_to": [48, 20] }]
+    },
+    {
+      "minute": 1,
+      "second": 40,
+      "say": "Major har satt sig på andra sidan snåret. Sixten har satt sig på den här. Ingen av dem väntar på bussen."
     },
     { "when": { "have": { "sylt": 1 } }, "say": "Den första burken sylt är inburen. Locket sitter åt." },
     {

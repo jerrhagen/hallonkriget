@@ -72,6 +72,7 @@
   "new": ["farhagen", "stickstugan"],
   "new_units": ["hogaffelgardet"],
   "minutes": 30,
+  "gravel": true,
   "goals": [{ "equip": "hogaffelgardet", "count": 5, "text": "Fem man högaffelgarde ur logen" }],
   "events": [
     { "when": { "built": "farhagen" }, "say": "Fåren har kommit till gården. De ser varandra och är nöjda med det." },

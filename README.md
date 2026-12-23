@@ -11,7 +11,8 @@ Ett realtidsstrategispel i Knights and Merchants anda, på en småländsk bondg�
 - **Två läger.** Torpet, där småfolket gör arbetet, rostar eget kaffe och bygger en vedkatapult. Storgården, med drängar och pigor, mjölkpall, fläskkavalleri och traktor.
 - **36 hus och 41 varor**, med kedjor från säd till pannkakor och från skrot till högaffel. Allt står i `docs/produktionskedjor.md` och ligger som data i `data/`.
 - **Kampanjen Grannfejden 1958:** tio uppdrag som Torpet, från midsommar till skördefest, valda från ett kartbord.
-- **Match mot datorn** i tre svårighetsgrader på fem kartor, en av dem för fyra gårdar.
+- **Match mot datorn** i tre svårighetsgrader på fem kartor, en av dem för fyra gårdar. Från en stuga och sexton brädor tar den ungefär en timme. Med **snabbstart** har alla en gård som redan går runt, och då tar den en dryg halvtimme.
+- **Grusvägar.** Stigar är gratis. Den som har sten över kan grusa huvudgatan, så går alla fortare och färre står i kö.
 - **Flera spelare** över nätet med låstegsmodellen: alla kör samma simulering och skickar bara sina kommandon.
 - **Ritat av kod.** All grafik är SVG som genereras av Python under `art/`, och ljudet syntetiseras på samma sätt.
 

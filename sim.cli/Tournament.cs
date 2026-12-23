@@ -12,7 +12,7 @@ using Hallonkriget.Sim.People;
 /// vinstandel per läger och svårighetsgrad, matchlängd, arméerna när de anfaller och vad i
 /// produktionsträdet som används.
 ///
-///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--visa] [--fro=0]
+///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--snabb] [--visa] [--fro=0]
 ///   dotnet run --project sim.cli -c Release -- dator 1000 normal
 ///   dotnet run --project sim.cli -c Release -- dator 400 svar normal      (svår mot normal, lägren byts varannan match)
 /// </summary>
@@ -23,7 +23,9 @@ public static class Tournament
     {
         public Faction Faction;
         public Difficulty Difficulty;
-        public int Army, Lost, Buildings, Taken, People, Meals, GaveUpAt15, GaveUpAt40, GaveUp;
+        public int Army, Lost, Buildings, Taken, People, Meals, GaveUpAt15, GaveUpAt40, GaveUp, Gravel;
+        /// <summary>Tick som bärarna har stått och väntat på en full stigruta.</summary>
+        public long Waited;
         /// <summary>Minuten för det första egna anfallet, eller -1, och soldaterna då.</summary>
         public int AttackMinute = -1, AttackTick, AttackArmy, AttackKinds;
         /// <summary>Hus, folk och soldater var tionde minut.</summary>
@@ -44,18 +46,19 @@ public static class Tournament
         int maxMinutes = int.Parse(Option(args, "minuter") ?? "120");
         int seedFrom = int.Parse(Option(args, "fro") ?? "0");
         bool show = args.Contains("--visa");
+        var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
         int dumpAt = int.Parse(Option(args, "dumpa") ?? "-1");
 
         var data = GameData.FromFiles(name => File.ReadAllText(Path.Combine(dataDir, name)));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}, högst {maxMinutes} minuter");
+        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();
         var results = new Result[matches];
         int done = 0;
         Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
         {
-            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"));
+            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start);
             int n = Interlocked.Increment(ref done);
             if (!show && n % 100 == 0) Console.Error.WriteLine($"  {n} klara");
         });
@@ -91,6 +94,7 @@ public static class Tournament
         var opened = decided.Where(r => r.Sides.Any(x => x.AttackMinute >= 0) && r.Sides[0].AttackTick != r.Sides[1].AttackTick).ToList();
         int Opener(Result r) => r.Sides[1].AttackMinute < 0 || (r.Sides[0].AttackMinute >= 0 && r.Sides[0].AttackTick < r.Sides[1].AttackTick) ? 0 : 1;
         Console.WriteLine($"Den som anföll först vann {Percent(opened.Count(r => r.Winner == Opener(r)), opened.Count)}.");
+        if (decided.Count > 0) Console.WriteLine($"Avgjorda inom 30–40 minuter: {Percent(decided.Count(r => r.Minutes is >= 30 and <= 40), n)}, inom 25–45: {Percent(decided.Count(r => r.Minutes is >= 25 and <= 45), n)}.");
         Console.WriteLine($"Avgjorda inom 45–75 minuter: {Percent(decided.Count(r => r.Minutes is >= 45 and <= 75), n)} av alla matcher.");
 
         var slow = results.Select((r, i) => (r, i)).Where(x => x.r.Winner < 0 || x.r.Minutes > 75 || x.r.Minutes < 45).OrderByDescending(x => x.r.Minutes).Take(12).ToList();
@@ -109,6 +113,7 @@ public static class Tournament
                 if (now.Count < sides.Count / 4 || now.Count == 0) break;
                 Console.WriteLine($"  minut {10 * (k + 1),3}: {now.Average(c => c.Buildings),4:F0} hus {now.Average(c => c.People),4:F0} folk {now.Average(c => c.Army),5:F1} soldater {now.Average(c => c.Idle),4:F1} lediga bärare");
             }
+            Console.WriteLine($"  Grusväg: {sides.Average(s => s.Gravel):F0} rutor. Väntat på fulla stigar: {sides.Average(s => s.Waited / 600.0):F0} minuter tillsammans.");
             if (attackers.Count > 0)
                 Console.WriteLine($"  Eget första anfall eller motanfall: i {Percent(attackers.Count, sides.Count)} av matcherna, minut {attackers.Average(s => s.AttackMinute):F0} i snitt (tidigast {attackers.Min(s => s.AttackMinute)}), " +
                     $"med {attackers.Average(s => s.AttackArmy):F1} soldater (minst {attackers.Min(s => s.AttackArmy)}) av {attackers.Average(s => s.AttackKinds):F1} sorter.");
@@ -131,13 +136,13 @@ public static class Tournament
     private static int Kinds(GameData data, Side s) => data.Units.Count(u => !u.Server && s.Equipped[u.Index] > 0);
 
     /// <summary>En match. Lägren byter sida varannan match, så att kartan inte avgör, och svårigheterna byter läger varannan omgång om två.</summary>
-    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5)
+    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal)
     {
         bool swap = index % 2 == 1, swapLevels = index / 2 % 2 == 1;
         var west = swap ? Faction.Storgarden : Faction.Torpet;
         var east = swap ? Faction.Torpet : Faction.Storgarden;
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data,
-            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second));
+            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start };
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var none = Array.Empty<Command>();
@@ -147,6 +152,7 @@ public static class Tournament
             for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Winner < 0; t++)
             {
                 state.Tick(none);
+                foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
                 foreach (var p in state.Players)
                     if (sides[p.Id].AttackMinute < 0 && state.Computer(p.Id)!.Attacking) NoteAttack(state, p, sides[p.Id]);
@@ -173,6 +179,7 @@ public static class Tournament
             s.Taken = p.BuildingsTaken;
             s.GaveUp = p.GaveUp;
             s.Meals = p.Eaten.Sum();
+            s.Gravel = state.Map.AllTiles().Count(t => state.Map.PathAt(t) == PathState.Gravel && state.Map.OwnerAt(t) == p.Id);
             s.People = state.People.Count(q => q.Owner == p.Id);
             s.Equipped = p.Equipped;
             s.Produced = p.Produced;

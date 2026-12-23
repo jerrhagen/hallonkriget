@@ -85,6 +85,7 @@ public sealed partial class GameState
         StopThoseWhoCannotArrive();
         UpdateGroups();
         NoteStandingSoldiers();
+        FadeTraffic();
         foreach (var p in _people)
         {
             if (p.Inside)
@@ -133,15 +134,17 @@ public sealed partial class GameState
         }
 
         int nextIndex = Map.Index(next);
-        if (Map.PathAt(next) == PathState.Trodden && PeopleOnTile[nextIndex] >= PeoplePerPathTile && p.WaitTicks < MaxWaitTicks)
+        if (p.WaitTicks < MaxWaitTicks && PeopleOnTile[nextIndex] >= RoomOnPath(next))
         {
             p.WaitTicks++;
+            NoteCrowding(next);
             return;
         }
 
         p.WaitTicks = 0;
         PeopleOnTile[Map.Index(p.Tile)]--;
         PeopleOnTile[nextIndex]++;
+        NoteTraffic(next);
         bool diagonal = next.X != p.Tile.X && next.Y != p.Tile.Y;
         p.From = p.Tile;
         p.Tile = next;
@@ -196,7 +199,7 @@ public sealed partial class GameState
     /// <summary>Personen står still: antingen framme, mitt i ett arbete eller ledig.</summary>
     private void Act(Person p)
     {
-        if (Hungry(p) && p.Job is PersonJob.Idle or PersonJob.Building or PersonJob.Treading or PersonJob.Repairing && TryGoEat(p)) return;
+        if (Hungry(p) && p.Job is PersonJob.Idle or PersonJob.Building or PersonJob.Treading or PersonJob.LayingGravel or PersonJob.Repairing && TryGoEat(p)) return;
 
         switch (p.Job)
         {
@@ -233,6 +236,11 @@ public sealed partial class GameState
                 Map.SetPath(p.TargetTile, PathState.Trodden);
                 RemovePlannedPath(p.TargetTile);
                 MakeIdle(p);
+                break;
+
+            case PersonJob.ToGravel:
+            case PersonJob.LayingGravel:
+                LayGravel(p);
                 break;
 
             case PersonJob.ToWorkplace:
@@ -317,12 +325,13 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Stigar och byggen delar på hantlangarna: finns det en planerad stig trampar en av dem den, och de andra
-    /// tar närmaste bygge som kan byggas vidare på. När inget går att bygga trampar alla.
+    /// Stigar och byggen delar på hantlangarna: finns det en planerad stig trampar en av dem den, eller lägger grus där
+    /// stenen ligger framme, och de andra tar närmaste bygge som kan byggas vidare på. När inget går att bygga går alla
+    /// till stigarna.
     /// </summary>
     private void FindLaborerJob(Person p)
     {
-        if (!IsAnyoneTreading(p.Owner) && FindPathToTread(p)) return;
+        if (!IsAnyoneOnThePaths(p.Owner) && (FindPathToTread(p) || FindGravelToLay(p))) return;
 
         Building? bestSite = null;
         int best = int.MaxValue;
@@ -343,14 +352,14 @@ public sealed partial class GameState
             p.Target = bestSite.Id;
             return;
         }
-        if (FindRepair(p) || FindTrapToLay(p) || FindPathToTread(p)) return;
+        if (FindRepair(p) || FindTrapToLay(p) || FindPathToTread(p) || FindGravelToLay(p)) return;
         FindHandWork(p);
     }
 
-    private bool IsAnyoneTreading(byte owner)
+    private bool IsAnyoneOnThePaths(byte owner)
     {
         foreach (var q in _people)
-            if (q.Owner == owner && q.Job is PersonJob.ToPathTile or PersonJob.Treading) return true;
+            if (q.Owner == owner && q.Job is PersonJob.ToPathTile or PersonJob.Treading or PersonJob.ToGravel or PersonJob.LayingGravel) return true;
         return false;
     }
 
@@ -424,7 +433,7 @@ public sealed partial class GameState
     private bool TileTaken(TilePoint tile)
     {
         foreach (var q in _people)
-            if ((q.Job == PersonJob.ToPathTile || q.Job == PersonJob.Treading) && q.TargetTile == tile) return true;
+            if (q.Job is PersonJob.ToPathTile or PersonJob.Treading or PersonJob.ToGravel or PersonJob.LayingGravel && q.TargetTile == tile) return true;
         return false;
     }
 

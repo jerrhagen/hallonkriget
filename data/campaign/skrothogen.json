@@ -59,6 +59,7 @@
   "new": ["skrotboden", "smedjan", "snickarboden"],
   "sold_out": ["verktyg"],
   "minutes": 30,
+  "gravel": true,
   "goals": [{ "make": "verktyg", "count": 6, "text": "Sex verktyg ur snickarboden" }],
   "events": [
     { "when": { "built": "skrotboden" }, "say": "Skrotsamlaren har gett sig ut. Han har fått med sig en säck och en varning." },

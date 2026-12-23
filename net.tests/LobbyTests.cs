@@ -78,6 +78,30 @@ public class LobbyTests
         Assert.False(table.Host.SetMap(TestData.Neighbours));
     }
 
+    /// <summary>Värden väljer snabbstart, alla ser det i lobbyn, och alla får samma gårdar när matchen börjar.</summary>
+    [Fact]
+    public void TheHostChoosesHowTheMatchStarts()
+    {
+        var table = new Table(5, TestData.Neighbours);
+        var kalle = table.Join("Kalle");
+        table.Run(500);
+        Assert.Equal(MatchStart.Normal, kalle.Session.Lobby.Start);
+        table.Host.SetStart(MatchStart.Quick);
+        table.Run(500);
+        Assert.Equal(MatchStart.Quick, kalle.Session.Lobby.Start);
+        ((ClientSession)kalle.Session).Choose(Faction.Storgarden, true);
+        table.Run(500);
+        Assert.True(table.Host.Start(7));
+        table.Run(3000);
+        foreach (var seat in table.Seats)
+        {
+            var game = seat.Session.Game!;
+            Assert.Equal(MatchStart.Quick, game.Replay.Start);
+            Assert.All(game.State.Players, p => Assert.True(game.State.Buildings.Count(b => b.Owner == p.Id) > 15));
+        }
+        Assert.True(table.Host.Game!.State.TickCount > 10);
+    }
+
     [Fact]
     public void PlayersCanLeaveAndBeRemoved()
     {

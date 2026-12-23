@@ -76,7 +76,7 @@ jobs:
     # som är signerad, och signaturen som görs på Linux räcker inte för allt som ligger i paketet.
     needs: bygg
     # Intel-Mac: GitHubs maskiner med Apple-processor är ofta fullbelagda. Signeringen gäller båda.
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -91,16 +91,13 @@ jobs:
             "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1
             echo "avslutades med kod $?"
           }
-          echo "== Som det kom från Linux"
+          # Signera alltid om här. På en Mac med Apple-processor dödas programmet annars vid start:
+          # signaturen som görs på Linux täcker inte allt som ligger i paketet.
+          xattr -cr "$app"
+          find "$app" -type f \( -name '*.dylib' -o -perm +111 \) -exec codesign --force --sign - {} \; 2>&1 | tail -3
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -3
           prova || true
-          if ! grep -q "Ljudprov:" logg.txt; then
-            echo "== Signerar om"
-            xattr -cr "$app"
-            find "$app" -type f \( -name '*.dylib' -o -perm +111 \) -exec codesign --force --sign - {} \; 2>&1 | tail -5
-            codesign --force --deep --sign - "$app"
-            codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -3
-            prova || true
-          fi
           tail -30 logg.txt
           if ! grep -q "Ljudprov:" logg.txt; then
             echo "== Systemets felrapport"

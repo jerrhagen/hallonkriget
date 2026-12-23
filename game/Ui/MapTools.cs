@@ -23,7 +23,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed class MapTools
 {
-    public enum Tool { None, Build, Path, Demolish, Trap, March, Attack }
+    public enum Tool { None, Build, Path, Gravel, Demolish, Trap, March, Attack }
 
     /// <summary>Kortare än så (i skärmens enheter) är ett klick och inget drag.</summary>
     private const float DragLength = 10;
@@ -115,6 +115,7 @@ public sealed class MapTools
         if (_hud.Waiting.IsUnderHouse(p)) return "Här ska det redan stå ett hus.";
         if (map.OwnerAt(p) != GameMap.NoOwner && map.OwnerAt(p) != _hud.Me) return "Det här är grannens mark.";
         if (map.OccupantAt(p) != 0) return "Det står redan något här.";
+        if (map.PathAt(p) == PathState.Gravel) return "Här går en grusväg. Riv den först.";
         if (!TerrainRules.IsBuildable(map.TerrainAt(p))) return Catalog.InTheWay(map.TerrainAt(p));
         return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && b.Stage != BuildingStage.Ruined) ? "Här går folk in och ut." : null;
     }
@@ -129,6 +130,8 @@ public sealed class MapTools
     /// <summary>Raden vid musen när ett hus ska placeras: varför det inte går, eller vad som saknas i närheten. Tom när allt är bra.</summary>
     public string PlacingHint()
     {
+        if (Current == Tool.Gravel && State.Map.Inside(Hover) && State.Map.PathAt(Hover) == PathState.None && !_hud.Waiting.Paths.Contains(Hover))
+            return State.Map.TerrainAt(Hover) == Terrain.Road ? "Landsvägen är redan grusad." : "Bara en stig går att grusa.";
         if (Current != Tool.Build || Placing is not { } def) return "";
         var origin = OriginFor(def, Hover);
         if (!CanPlace(def, origin))
@@ -172,6 +175,11 @@ public sealed class MapTools
         (State.Map.OwnerAt(p) == GameMap.NoOwner || State.Map.OwnerAt(p) == _hud.Me) &&
         !_hud.Waiting.IsUnderHouse(p) && !_hud.Waiting.Paths.Contains(p);
 
+    /// <summary>Går stigen på rutan att grusa? Också en som just är dragen, i paus.</summary>
+    public bool CanLayGravel(TilePoint p) =>
+        (State.CanPlanGravel(_hud.Me, p) || (_hud.Waiting.Paths.Contains(p) && State.IsGravelUnlocked(_hud.Me)))
+        && !_hud.Waiting.RemovedPaths.Contains(p) && !_hud.Waiting.IsUnderHouse(p) && !_hud.Waiting.Gravel.Contains(p);
+
     /// <summary>Det rivverktyget tar på rutan: en mur, en stig eller ett hus. Null när det inte finns något eget där.</summary>
     public Building? DemolishAt(TilePoint p) =>
         BuildingAt(p) is { } b && State.CanDemolish(_hud.Me, b) && !_hud.Waiting.IsDemolishing(b) ? b : null;
@@ -213,6 +221,7 @@ public sealed class MapTools
     private void Drag(TilePoint tile)
     {
         if (Current == Tool.Path && CanLayPath(tile)) _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        if (Current == Tool.Gravel && CanLayGravel(tile)) _hud.Submit(CommandType.PlanGravel, tile.X, tile.Y);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
         if (Current != Tool.Demolish) return;
@@ -264,7 +273,7 @@ public sealed class MapTools
     {
         switch (Current)
         {
-            case Tool.Path:
+            case Tool.Path or Tool.Gravel:
                 Drag(tile);
                 return;
             case Tool.Demolish:
@@ -305,6 +314,11 @@ public sealed class MapTools
         if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } own && own.Owner == _hud.Me)
         {
             _hud.SelectGroups(shift ? _hud.SelectedGroups.Append(own.Group) : new[] { own.Group });
+            return;
+        }
+        if (_hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
+        {
+            _hud.AdvisorPressed?.Invoke();
             return;
         }
         if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);

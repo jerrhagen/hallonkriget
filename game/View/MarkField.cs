@@ -11,6 +11,9 @@ public enum Ground
     Meadow, Stony, Forest, Bog,
     Scrap, Road, Path, Water,
     Thicket, Field, Yard, Worn,
+
+    /// <summary>Grusvägen. Som Path ett eget, finare fält (PathNet) och ingen kanal i texturerna.</summary>
+    Gravel,
 }
 
 /// <summary>
@@ -56,10 +59,11 @@ public sealed class MarkField
     /// <summary>Stigarna, PathNet.Fine bildpunkter per ruta.</summary>
     public Texture2D Paths => _paths;
 
-    /// <summary>Är rutan upptrampad stig?</summary>
+    /// <summary>Är rutan upptrampad stig eller grusväg?</summary>
     public bool IsPath(int x, int y) => _net.Main[y * _w + x];
+    public bool IsGravel(int x, int y) => _net.Gravel[y * _w + x];
 
-    private Image PathImage() => Image.CreateFromData(_w * PathNet.Fine, _h * PathNet.Fine, false, Image.Format.R8, _net.Field);
+    private Image PathImage() => Image.CreateFromData(_w * PathNet.Fine, _h * PathNet.Fine, false, Image.Format.Rg8, _net.Field);
 
     private Image ToImage(int i) => Image.CreateFromData(_w, _h, false, Image.Format.Rgba8, _data[i]);
 
@@ -90,7 +94,7 @@ public sealed class MarkField
             };
             if (kind is { } g) Set(x, y, g, g == Ground.Road && IsBend(map, p) ? BendWeight : 1);
             if (isHouse(p)) Set(x, y, Ground.Yard, 1);
-            if (map.PathAt(p) == PathState.Trodden) Set(x, y, Ground.Worn, 1);
+            if (map.IsTrodden(p)) Set(x, y, Ground.Worn, 1);
         }
         for (int i = 0; i < 3; i++) _textures[i].Update(ToImage(i));
     }
@@ -114,9 +118,9 @@ public sealed class MarkField
     public float Sample(Vector2 p, Ground kind)
     {
         var n = Noise(p / 16);
-        float warp = kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, Ground.Path => 0.75f, _ => Warp };
+        float warp = kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, Ground.Path or Ground.Gravel => 0.75f, _ => Warp };
         var q = p + new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp;
-        if (kind == Ground.Path) return _net.Sample(q);
+        if (kind is Ground.Path or Ground.Gravel) return _net.Sample(q, kind == Ground.Gravel);
         q -= new Vector2(0.5f, 0.5f);
         int ix = Mathf.FloorToInt(q.X), iy = Mathf.FloorToInt(q.Y);
         Span<float> wx = stackalloc float[4], wy = stackalloc float[4];

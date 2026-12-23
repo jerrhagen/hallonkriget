@@ -11,9 +11,9 @@ namespace Hallonkriget.Sim.Tests.Ai;
 /// </summary>
 public class MirroredComputerTests
 {
-    private const int Width = 80;
+    internal const int Width = 80;
 
-    private static MapDef Mirrored() => MapDef.Parse($$"""
+    internal static MapDef Mirrored() => MapDef.Parse($$"""
         { "id": "prov", "size": [{{Width}}, 60], "symmetry": "mirror", "starts": [[14, 24]], "territories": [[0, 0, 39, 59]],
           "terrain": [
             { "terrain": "meadow", "ellipse": [25, 34, 5, 4], "rough": 3 },

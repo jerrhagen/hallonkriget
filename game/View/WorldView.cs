@@ -51,6 +51,9 @@ public partial class WorldView : Node2D
     /// <summary>Det som flyger, puffar och låter, och det som blir liggande i gräset.</summary>
     public Effects Effects { get; private set; } = null!;
 
+    /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
+    public Mascots Mascots { get; private set; } = null!;
+
     /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
     public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
 
@@ -65,6 +68,7 @@ public partial class WorldView : Node2D
 
     /// <summary>Ritas rutan som stig? Frågas av minikartan.</summary>
     public bool IsPath(int x, int y) => _field.IsPath(x, y);
+    public bool IsGravel(int x, int y) => _field.IsGravel(x, y);
 
     public IEnumerable<PersonView> People => _people.Values;
 
@@ -97,7 +101,7 @@ public partial class WorldView : Node2D
         _drawn = new ulong[map.TileCount];
         _standing = new List<Sprite2D>?[map.TileCount];
         _field = new MarkField(map.Width, map.Height);
-        _props = new TerrainProps(map, _field);
+        _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         _ground = new GroundView { Name = "Mark" };
         AddChild(_ground);
         _ground.Attach(map, _field, _props);
@@ -111,6 +115,7 @@ public partial class WorldView : Node2D
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
         AddChild(Effects = new Effects(marks));
+        Mascots = new Mascots(match, _objects);
 
         _match.Ticked += OnTicked;
         SyncAll(snap: true);
@@ -126,6 +131,7 @@ public partial class WorldView : Node2D
         // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
         if (_placeWaits) SyncPlace(snap: false);
         SyncAll(snap: false);
+        Mascots.Tick();
         _placeWaits = true;
         _tickedNow = true;
     }
@@ -166,6 +172,7 @@ public partial class WorldView : Node2D
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }
         _underfoot.Show(zoom);
+        Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
             if (_runaways[i].Advance(seconds)) continue;
@@ -419,11 +426,17 @@ public partial class WorldView : Node2D
         for (int x = 0; x < map.Width; x++) Look(new TilePoint(x, y));
         foreach (var p in _lookAt) Look(p);
         _lookAt.Clear();
+        // Rutorna som väntar på grus, och de som nyss gjorde det. Beställningen ändrar inte kartans Version.
+        (_gravelled, _gravelling) = (_gravelling, _gravelled);
+        _gravelling.Clear();
+        foreach (var s in _match.State.GravelSites) _gravelling[s.Tile] = s.Stone > 0 ? 2 : 1;
+        foreach (var p in _gravelled.Keys) Look(p);
+        foreach (var p in _gravelling.Keys) Look(p);
 
         void Look(TilePoint p)
         {
             // Plus ett, så att en ruta som aldrig ritats alltid räknas som ändrad.
-            ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)map.OwnerAt(p) << 16)
+            ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)_gravelling.GetValueOrDefault(p) << 12) + ((ulong)map.OwnerAt(p) << 16)
                 + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
             if (_drawn[i] == look) return;
@@ -455,6 +468,9 @@ public partial class WorldView : Node2D
             _standing[i] = sprites.Count > 0 ? sprites : null;
         }
     }
+
+    /// <summary>Stigrutorna som väntar på grus: 1 beställd, 2 stenen ligger där.</summary>
+    private Dictionary<TilePoint, int> _gravelling = new(), _gravelled = new();
 
     // ---- Träd som skakar och faller, och säd som skördas ----
 
@@ -562,7 +578,7 @@ public partial class WorldView : Node2D
         var map = _match.State.Map;
         if (!HasHouse(p)) return false;
         var below = new TilePoint(p.X, p.Y + 1);
-        return map.Inside(below) && map.PathAt(below) == PathState.Trodden
+        return map.Inside(below) && map.IsTrodden(below)
             && _match.State.Buildings[map.OccupantAt(p) - 1].Entrance == below;
     }
 

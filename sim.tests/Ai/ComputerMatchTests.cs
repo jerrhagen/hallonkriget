@@ -18,23 +18,30 @@ public sealed class ComputerMatches
 
     public IReadOnlyList<Match> Normal { get; }
 
-    public ComputerMatches() => Normal = PlayAll(16, Difficulty.Normal, Difficulty.Normal);
+    /// <summary>Med snabbstart.</summary>
+    public IReadOnlyList<Match> Quick { get; }
+
+    public ComputerMatches()
+    {
+        Normal = PlayAll(16, Difficulty.Normal, Difficulty.Normal);
+        Quick = PlayAll(16, Difficulty.Normal, Difficulty.Normal, MatchStart.Quick);
+    }
 
     /// <summary>Lägren byter sida varannan match, och svårigheterna varannan omgång om två.</summary>
-    public static Match[] PlayAll(int count, Difficulty first, Difficulty second)
+    public static Match[] PlayAll(int count, Difficulty first, Difficulty second, MatchStart start = MatchStart.Normal)
     {
         var map = TestData.Map("grannarna");
         var matches = new Match[count];
-        Parallel.For(0, count, i => matches[i] = Play(map, i, first, second));
+        Parallel.For(0, count, i => matches[i] = Play(map, i, first, second, start));
         return matches;
     }
 
-    private static Match Play(MapDef map, int index, Difficulty first, Difficulty second)
+    private static Match Play(MapDef map, int index, Difficulty first, Difficulty second, MatchStart start)
     {
         bool swap = index % 2 == 1, levels = index / 2 % 2 == 1;
         var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(300 + index), map, TestData.Game,
             new PlayerSetup(swap ? Faction.Storgarden : Faction.Torpet, true, null, levels ? second : first),
-            new PlayerSetup(swap ? Faction.Torpet : Faction.Storgarden, true, null, levels ? first : second)));
+            new PlayerSetup(swap ? Faction.Torpet : Faction.Storgarden, true, null, levels ? first : second)) with { Start = start });
         var sides = s.Players.Select(p => new Side { Faction = p.Faction }).ToArray();
         var none = Array.Empty<Command>();
         while (s.Winner < 0 && s.TickCount < 120 * 600)
@@ -72,14 +79,18 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
 
     private IEnumerable<ComputerMatches.Side> Sides => _matches.Normal.SelectMany(m => m.Sides);
 
-    /// <summary>Ett hus som ingen behöver, eller en vara som inget hus gör, ska synas här.</summary>
+    /// <summary>
+    /// Ett hus som ingen behöver, eller en vara som inget hus gör, ska synas här. De snabbstartade matcherna räknas med:
+    /// svagdrickan görs bara i var tionde gård, och i sexton matcher kan den saknas av en slump.
+    /// </summary>
     [Fact]
     public void TheWholeTreeIsUsed()
     {
         var data = TestData.Game;
-        var houses = data.Buildings.Where(b => Sides.All(s => s.Built[b.Index] == 0)).Select(b => b.Id);
-        var goods = data.Goods.Where(g => Sides.All(s => s.Produced[g.Index] == 0)).Select(g => g.Id);
-        var units = data.Units.Where(u => !u.Hero && u.Fixed is null && Sides.All(s => s.Equipped[u.Index] == 0)).Select(u => u.Id);
+        var sides = _matches.Normal.Concat(_matches.Quick).SelectMany(m => m.Sides).ToList();
+        var houses = data.Buildings.Where(b => sides.All(s => s.Built[b.Index] == 0)).Select(b => b.Id);
+        var goods = data.Goods.Where(g => sides.All(s => s.Produced[g.Index] == 0)).Select(g => g.Id);
+        var units = data.Units.Where(u => !u.Hero && u.Fixed is null && sides.All(s => s.Equipped[u.Index] == 0)).Select(u => u.Id);
         Assert.Empty(houses.Concat(goods).Concat(units));
     }
 
@@ -116,6 +127,20 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         Assert.True(_matches.Normal.Count(m => m.Winner >= 0 && m.Minutes is >= 45 and <= 75) >= _matches.Normal.Count * 3 / 4,
             string.Join(", ", _matches.Normal.Select(m => m.Minutes)));
         Assert.All(new[] { Faction.Torpet, Faction.Storgarden }, f => Assert.Contains(_matches.Normal, m => m.Winner >= 0 && m.Sides[m.Winner].Faction == f));
+    }
+
+    /// <summary>Med snabbstart är de flesta matcher slut inom tre kvart, och det första anfallet är lika stort som annars.</summary>
+    [Fact]
+    public void AQuickMatchIsShortButTheFirstAttackIsJustAsBig()
+    {
+        var matches = _matches.Quick;
+        Assert.True(matches.Count(m => m.Winner >= 0 && m.Minutes is >= 25 and <= 45) >= matches.Count * 2 / 3, string.Join(", ", matches.Select(m => m.Minutes)));
+        Assert.All(matches, m =>
+        {
+            var first = m.Sides.Where(s => s.FirstAttack >= 0).OrderBy(s => s.FirstAttack).First();
+            Assert.True(first.ArmyThen > 20, $"bara {first.ArmyThen} soldater");
+            Assert.All(m.Sides, s => Assert.True(s.Produced[TestData.Game.GoodIndex("knackebrod")] > 0));
+        });
     }
 
     /// <summary>Svår slår normal, och normal slår lätt. Med åtta matcher är gränsen låg; målet är fyra av fem.</summary>

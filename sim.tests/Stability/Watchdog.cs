@@ -77,7 +77,9 @@ public sealed class Watchdog
         var people = s.People.ToDictionary(p => p.Id);
         foreach (var d in s.Deliveries)
         {
-            coming[d.To, d.Good] += d.Count;
+            // Sten till en grusväg ska till en stigruta och inte till ett hus.
+            if (d.Tile is null) coming[d.To, d.Good] += d.Count;
+            else if (d.To != -1 || d.Good != s.Data.Gravel!.Stone.Good) Say("bok", $"leverans {d.Id} till {d.Tile} har också huset {d.To}", $"väg{d.Id}");
             if (!d.PickedUp) leaving[d.From, d.Good] += d.Count;
             if (d.Count <= 0) Say("bok", $"leverans {d.Id} av {d.Count} {s.Data.Goods[d.Good].Id}", $"d{d.Id}");
             if (!carriers.Add(d.Carrier)) Say("bok", $"bäraren {d.Carrier} har två leveranser", $"två{d.Carrier}");
@@ -124,6 +126,7 @@ public sealed class Watchdog
         LookAtPeople();
         LookAtDeliveries();
         LookAtHouses();
+        LookAtRoads();
         LookAtGroups();
         LookAtFarms();
     }
@@ -175,11 +178,25 @@ public sealed class Watchdog
             if (was.To != d.To) was = (d.To, was.Turns + 1, was.Since);
             _deliveries[d.Id] = was;
             if (_state.Players[_state.People.First(p => p.Id == d.Carrier).Owner].Defeated) continue;
-            string what = $"{_state.Data.Goods[d.Good].Id} från {Name(_state.Buildings[d.From])} till {Name(_state.Buildings[d.To])}";
+            string what = $"{_state.Data.Goods[d.Good].Id} från {Name(_state.Buildings[d.From])} till {(d.Tile is { } road ? $"vägen vid {road}" : Name(_state.Buildings[d.To]))}";
             if (was.Turns >= 6) Say("fram och tillbaka", $"{what} har bytt mål {was.Turns} gånger", $"{d.Id}");
             if (_state.TickCount - was.Since > StillFor) Say("leverans", $"{what} har tagit fem minuter", $"{d.Id}");
         }
         foreach (int id in _deliveries.Keys.Where(k => !alive.Contains(k)).ToList()) _deliveries.Remove(id);
+    }
+
+    /// <summary>En ruta där stenen ligger framme ska få sitt grus så snart en hantlangare är ledig.</summary>
+    private void LookAtRoads()
+    {
+        var s = _state;
+        foreach (var site in s.GravelSites)
+        {
+            if (!s.Map.IsTrodden(site.Tile) && s.Map.PathAt(site.Tile) != PathState.Planned) Say("bok", $"ingen stig att grusa vid {site.Tile}", $"grus{site.Tile}");
+            if (s.Players[site.Owner].Defeated || site.Stone < s.Data.Gravel!.Stone.Count || s.Map.PathAt(site.Tile) != PathState.Trodden) continue;
+            if (s.People.FirstOrDefault(p => p.Owner == site.Owner && p.Role == PersonRole.Laborer && p.Job == PersonJob.Idle && Reaches(p.Tile, site.Tile)) is { } idle
+                && !s.People.Any(p => p.Job is PersonJob.ToGravel or PersonJob.LayingGravel && p.TargetTile == site.Tile))
+                SayIfItLasts($"{Name(idle)} lägger inte gruset vid {site.Tile}", $"grus{site.Tile}");
+        }
     }
 
     private void LookAtHouses()

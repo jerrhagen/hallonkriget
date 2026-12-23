@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Flera spelare. Först namnet och valet mellan att bli värd och att ansluta till en, sedan lobbyn: platserna
-/// vid bordet, kartan och vem som är klar. Värden bestämmer kartan, ställer dit datorspelare och startar.
+/// vid bordet, kartan och vem som är klar. Värden bestämmer kartan och hur matchen börjar, ställer dit datorspelare och startar.
 /// Sidan äger sessionen (net/) tills matchen börjar; stängs den lämnar man lobbyn.
 /// </summary>
 public partial class LobbyPage : Sheet
@@ -182,6 +182,13 @@ public partial class LobbyPage : Sheet
         var host = session as HostSession;
         Action<MapInfo>? pick = host is null ? null : info => host.SetMap(info.Map);
         _body.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count)), Style.Divider());
+        // På en rad: med fyra platser är sidan redan så hög som fönstret.
+        Control start = host is not null ? new Choice<MatchStart>(lobby.Start, host.SetStart, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart"))
+            : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
+        var meaning = Style.Small(lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme." : "Från en stuga. Ungefär en timme.");
+        meaning.HorizontalAlignment = HorizontalAlignment.Right;
+        meaning.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _body.With(MenuParts.Line("Start", start, 90).With(meaning.Fill()), Style.Divider());
         if (host is not null && OwnAddresses() is { Length: > 0 } own)
             _body.With(MenuParts.Line("Din adress", new HBoxContainer().With(Style.Text(own).Fill(), Style.Small($"Över internet behöver port {_port} (UDP) vara öppen.")).Fill(), 90), Style.Divider());
 
@@ -199,9 +206,9 @@ public partial class LobbyPage : Sheet
         bottom.AddChild(Wide("Lämna").OnPress(Leave));
         if (host is not null)
         {
-            var start = Wide("Starta");
-            start.Disabled = !host.CanStart;
-            bottom.AddChild(start.OnPress(() => host.Start(MatchChoice.RandomSeed())));
+            var go = Wide("Starta");
+            go.Disabled = !host.CanStart;
+            bottom.AddChild(go.OnPress(() => host.Start(MatchChoice.RandomSeed())));
         }
         else if (session is ClientSession guest)
         {

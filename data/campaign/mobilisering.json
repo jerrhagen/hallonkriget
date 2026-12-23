@@ -139,6 +139,7 @@
   "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "gasskvadronen", "kaffedrangen", "honschocktruppen", "vedkatapulten"],
   "new": ["uppfinnarverkstan", "gashagen"],
   "new_units": ["vedkatapulten", "gasskvadronen"],
+  "gravel": true,
   "goals": [
     { "equip": "vedkatapulten", "text": "En vedkatapult ur logen" },
     { "equip": "gasskvadronen", "count": 5, "text": "Fem gäss i vår tjänst" },

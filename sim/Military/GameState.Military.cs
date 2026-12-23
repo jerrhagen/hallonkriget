@@ -426,11 +426,18 @@ public sealed partial class GameState
 
     private bool AllInPlace(Group g)
     {
-        // Den som ser en fiende när hen är framme lämnar sin plats för att slåss. Långt före målet fortsätter marschen.
+        // Den som ser en fiende lämnar sin plats för att slåss. Är det hälften av gruppen långt före målet fortsätter
+        // marschen, men ett par som har fastnat i en strid på vägen håller inte kvar de andra.
+        int behind = 0;
         for (int i = 0; i < g.Members.Count; i++)
-            if (FindPerson(g.Members[i]) is { Job: PersonJob.Soldiering } p && SlotFor(g, i, p) is var slot && p.Tile != slot
-                && (p.Foe < 0 || Chebyshev(p.Tile, slot) > Data.Combat.Sight)) return false;
-        return true;
+        {
+            if (FindPerson(g.Members[i]) is not { Job: PersonJob.Soldiering } p) continue;
+            var slot = SlotFor(g, i, p);
+            if (p.Tile == slot) continue;
+            if (p.Foe < 0) return false;
+            if (Chebyshev(p.Tile, slot) > Data.Combat.Sight) behind++;
+        }
+        return behind * 2 < g.Members.Count || behind == 0;
     }
 
     /// <summary>Platsen i formationen, eller närmaste ruta som går att stå på.</summary>

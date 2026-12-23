@@ -17,15 +17,15 @@ namespace Hallonkriget.Game;
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
-/// öppnar menyn när inget är valt. Q är stigverktyget och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
+/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
 /// hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
-/// rymmer, --dator låter datorn spela alla gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
-/// en byggnad, --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
-/// placeras, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
+/// placeras, --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// </summary>
 public partial class Gard : Node2D
 {
@@ -60,13 +60,16 @@ public partial class Gard : Node2D
     public WorldView World => _world;
     public Camera2D Camera => _camera;
 
+    /// <summary>Matchen är just avgjord och kameran är på väg dit.</summary>
+    public bool IsDeciding => _hud.IsDeciding;
+
     public override void _Ready()
     {
         // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
         var net = NetGame.TakeNext();
         if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
         var data = net?.Data ?? Loaded?.Data ?? GameFiles.LoadData();
-        var local = net is not null ? null : Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
+        var local = net is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
         _match = (IMatch?)net ?? local!;
         if (local is not null && Args.TryGetValue("byggordning", out var order))
         {
@@ -104,6 +107,9 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked;
         _advisor.Busy = () => _hud.SeesFight;
         _hud.Advice = () => _advisor.Advice;
+        _hud.AdvisorPressed = _advisor.Press;
+        _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
+        _world.Mascots.Wish = Args.GetValueOrDefault("gor");
         AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         _hud.Spoken += line => Spoken?.Invoke(line);
@@ -123,6 +129,8 @@ public partial class Gard : Node2D
             if (cam is null) _hud.LookAt(WorldView.TileCenter(_match.State.GroupCenter(_match.State.Groups[int.Parse(grp)])));
         }
         if (Args.TryGetValue("bygga", out var place)) _hud.Tools.Place(data.Building(place));
+        if (Args.TryGetValue("verktyg", out var tool))
+            _hud.Tools.Use(tool switch { "grus" => MapTools.Tool.Gravel, "riv" => MapTools.Tool.Demolish, _ => MapTools.Tool.Path });
         if (Args.TryGetValue("mus", out var mouse))
         {
             var xy = mouse.Split(',');
@@ -160,6 +168,7 @@ public partial class Gard : Node2D
         Args.TryGetValue("grannar", out var others) ? int.Parse(others) : MatchChoice.Everyone)
     {
         Mission = Args.GetValueOrDefault("uppdrag"),
+        Start = Args.ContainsKey("snabbstart") ? MatchStart.Quick : MatchStart.Normal,
     };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
@@ -169,6 +178,7 @@ public partial class Gard : Node2D
         _world.Attach(match);
         _hud.Attach(match, _world, _camera);
         _advisor.Attach(match);
+        _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
     }
 
     private void Save(string path)
@@ -215,6 +225,7 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;
@@ -222,12 +233,25 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
         if (!Regi.Active) pan += EdgePan();
+        FollowMascot();
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
         if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
         _cameraAt = _camera.Position;
     }
+
+    /// <summary>--folj=sixten eller major: kameran följer den, och det den gör skrivs ut.</summary>
+    private void FollowMascot()
+    {
+        if (!Args.TryGetValue("folj", out var who) || _world.Mascots.All.FirstOrDefault(m => m.IsCat == (who == "sixten")) is not { Post: not null } pet) return;
+        _hud.LookAt(pet.Position);
+        if (_followed == pet.Doing) return;
+        _followed = pet.Doing;
+        GD.Print($"{Catalog.ShortClock(_match.State.TickCount)} {_match.State.TickCount / 10} s @{pet.Tile.X},{pet.Tile.Y} {pet.Called}: {pet.Doing}");
+    }
+
+    private string _followed = "";
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -247,6 +271,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.Escape) _hud.Escape();
             if (key.Keycode == Key.H) ShowHome();
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
+            if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
             if (key.Keycode == Key.F5 && !_match.IsNetwork) Save(SaveFiles.Quick);
             if (key.Keycode == Key.F9 && !_match.IsNetwork && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
@@ -272,8 +297,8 @@ public partial class Gard : Node2D
     /// <summary>Flyttar kameran dit, för den som spelar genom Regi.cs.</summary>
     public new void LookAt(Vector2 world) => _hud.LookAt(world);
 
-    /// <summary>Det som ligger över spelet just nu, för den som spelar genom Regi.cs: ", laddar", ", menyn", ", slutet" eller inget.</summary>
-    public string Over => Spel.Loading ? ", laddar" : _hud.Ended ? ", slutet" : _hud.Blocked ? ", menyn" : "";
+    /// <summary>Det som ligger över spelet just nu, för den som spelar genom Regi.cs: ", laddar", ", menyn", ", avgörandet", ", slutet" eller inget.</summary>
+    public string Over => Spel.Loading ? ", laddar" : _hud.Ended ? ", slutet" : _hud.IsDeciding ? ", avgörandet" : _hud.Blocked ? ", menyn" : "";
 
     /// <summary>Den egna armén på en rad, det som arméfliken visar, för den som spelar genom Regi.cs. Null utan soldater.</summary>
     public string? Army()

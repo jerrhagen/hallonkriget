@@ -275,13 +275,17 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 
 ### F: Förädlingen
 
-- [ ] F0 Arons egna tillägg: snabbstart (en färdig grundgård och större förråd) och grusväg (en stig som grusas mot sten, fortare och bredare)
+- [x] F0 Arons egna tillägg: snabbstart (en färdig grundgård och större förråd) och grusväg (en stig som grusas mot sten, fortare och bredare)
 - [ ] F1 Det som känns orättvist: varsel om anfall i vanliga matcher, djur kan jaga ut folk men inte ta ett förråd, ett råd sägs högst två gånger och handlar om striden när det är strid, Lillstugans kö stannar inte och logen får en kö, en mildare start, och småsakerna i rapporten
 - [ ] F2 Grannen hör av sig: små störningar ungefär var åttonde minut före det stora anfallet (gäss i säden, en dräng som mäter tomten), och en dator som försvarar sig tidigt
 - [ ] F3 Hallonen: snåret som ett andra sätt att vinna en vanlig match (sylt och tid vid snåret, som i uppdrag 7), och hallon i maten
-- [ ] F4 Sixten och Major på kartan: först synliga där rådet gäller och vid gränsen, sedan spejare som i designdokumentet (katten stjäl, hunden skrämmer)
+- [x] F4a Sixten och Major på kartan: de har ett liv på gården, sitter där rådet gäller, gömmer sig och skäller, och ser på varandra vid snåret. Bara vy
+- [ ] F4b Sixten och Major som spejare i reglerna, som i designdokumentet (katten stjäl, hunden skrämmer)
 - [ ] F5 Humorn i reglerna: det som designdokumentet lovade och som aldrig byggdes (drängen som röker i vägen, pysslingen som tappar varan av skräck, bäraren med pannkakor som går långsammare och ser lycklig ut)
-- [ ] F6 Slutet och lägren: egen bild för vinst och förlust, en dagbok som minns matchen, egna rader för Major; Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
+- [x] F6a Slutet: egen bild för vinst och förlust, ögonblicket före, en dagbok som minns matchen, egna rader för Major, midsommarbordet
+- [ ] F6b Lägren: Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
+- [ ] F9 Strid och rörelser (Arons synpunkt på filmerna 23 december): närstriden man mot man, där var och en söker upp en motståndare, står vänd mot den och slår mot den, och ingen går igenom någon; slag med ansats och träff, den träffade reagerar; och liv hos den som står stilla (ett tiotal små rörelser, slumpvis och efter läget)
+- [ ] F10 Figurerna ritas om (Arons synpunkt 23 december): människorna och pysslingarna flyttar in i samma bilderbok som husen. Kroppar som människor, näsor och ansikten med karaktär, tuschlinje och akvarell, kläder från 1958. Först ett prov med sex figurer, sedan alla, och allt som visar figurer följer med
 - [ ] F7 Balans och stabilitet efter allt ovan: mätningarna om, speltest genom gränssnittet, och en ny omgång dagböcker som jämförs med den första
 - [ ] F8 Film: korta klipp med ljud ur riktigt spel, från första huset till slutscenen
 

@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Berättarens texter i data/berattaren.json. Hur raderna skrivs står överst i filen.</summary>
+/// <summary>
+/// Berättarens texter i data/berattaren.json, och dagbokens i data/dagboken.json. Hur raderna skrivs står överst i filerna.
+/// </summary>
 public sealed class NarratorLines
 {
     private static readonly string[] Words =
@@ -21,18 +21,21 @@ public sealed class NarratorLines
 
     private readonly Dictionary<string, string[]> _lines = new();
 
-    public static NarratorLines Load()
+    /// <summary>Texterna i en fil, eller i en av rösterna i data/dagboken.json.</summary>
+    public static NarratorLines Parse(string json, string? voice = null)
     {
         var result = new NarratorLines();
-        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(GameFiles.DataDir, "berattaren.json")));
-        foreach (var p in doc.RootElement.EnumerateObject())
+        using var doc = JsonDocument.Parse(json);
+        foreach (var p in (voice is null ? doc.RootElement : doc.RootElement.GetProperty(voice)).EnumerateObject())
         {
-            if (p.Value.ValueKind == JsonValueKind.Array) result._lines[p.Name] = p.Value.EnumerateArray().Select(v => v.GetString()!).ToArray();
+            if (p.Value.ValueKind == JsonValueKind.Array) result._lines[p.Name] = Texts(p.Value);
             if (p.Value.ValueKind == JsonValueKind.Object)
-                foreach (var form in p.Value.EnumerateObject()) result._lines[$"{p.Name}.{form.Name}"] = new[] { form.Value.GetString()! };
+                foreach (var form in p.Value.EnumerateObject()) result._lines[$"{p.Name}.{form.Name}"] = Texts(form.Value);
         }
         return result;
     }
+
+    private static string[] Texts(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(v => v.GetString()!).ToArray() : new[] { e.GetString()! };
 
     /// <summary>En rad med luckorna ifyllda. pick väljer mellan flera, så att samma händelse ger samma rad.</summary>
     public string Say(string key, int pick, params (string Name, string Value)[] fill)
@@ -45,8 +48,20 @@ public sealed class NarratorLines
     }
 
     /// <summary>En rad som räknar något, i rätt form.</summary>
-    public string Count(string key, int n, params (string, string)[] fill) =>
-        Say($"{key}.{(n == 0 ? "noll" : n == 1 ? "en" : "flera")}", 0, fill.Append(("antal", Word(n))).ToArray());
+    public string Count(string key, int n, params (string, string)[] fill) => Count(key, n, 0, fill);
+
+    public string Count(string key, int n, int pick, params (string, string)[] fill) =>
+        Say($"{key}.{(n == 0 ? "noll" : n == 1 ? "en" : "flera")}", pick, fill.Append(("antal", Word(n))).ToArray());
+
+    /// <summary>"tio gäss", "en man med räfsa", eller Algot och Holger vid namn.</summary>
+    public string Units(GameState state, int unit, int count, byte owner) =>
+        unit < 0 ? Say("enhet_okand", 0) : state.Data.Units[unit].Hero ? HeroOf(state, owner) : Count("enhet_" + state.Data.Units[unit].Id, Math.Max(1, count));
+
+    /// <summary>"räfsbrigaden", eller gubben vid namn.</summary>
+    public static string UnitName(GameState state, int unit, byte owner) =>
+        unit < 0 ? "" : state.Data.Units[unit].Hero ? HeroOf(state, owner) : Small(state.Data.Units[unit].Name);
+
+    private static string HeroOf(GameState state, byte owner) => state.Players[owner].Faction == Faction.Torpet ? "Algot" : "Holger";
 
     public static string Word(int n) => n >= 0 && n < Words.Length ? Words[n] : n.ToString();
 

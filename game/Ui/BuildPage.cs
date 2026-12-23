@@ -30,6 +30,19 @@ public partial class BuildPage : Page
         });
         Hud.Card.Explain(path, c => c.Title("Stig (Q)").Line("Alla går dubbelt så fort på en stig. Dra med musen, från pilen vid husets dörr till en stig som redan finns."));
         tools.AddChild(path);
+        if (Hud.Data.Gravel is { } rules && Hud.State.IsGravelUnlocked(Hud.Me))
+        {
+            var gravel = new IconButton(Icons.Symbol("grusvag"), Cell, Style.BigButton) { IconSize = IconSize };
+            gravel.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Gravel));
+            Live(() =>
+            {
+                gravel.SetChosen(Hud.Tools.Current == MapTools.Tool.Gravel);
+                gravel.Circled = Hud.IsGravelAdvised;
+            });
+            Hud.Card.Explain(gravel, c => c.Title("Grusväg (G)").Cost(new[] { rules.Stone })
+                .Line("Per ruta. Dra över en stig som finns. Alla går en tredjedel fortare än på stig, och tre kan mötas i stället för två. Inget hus får stå på den."));
+            tools.AddChild(gravel);
+        }
         foreach (var id in Catalog.Walls.Where(id => Hud.State.IsUnlocked(Hud.Me, Hud.Data.Building(id)))) tools.AddChild(House(Hud.Data.Building(id), Icons.Symbol(id)));
         var demolish = new IconButton(Icons.Symbol("riv"), Cell, Style.BigButton) { IconSize = IconSize };
         demolish.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Demolish));

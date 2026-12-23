@@ -21,3 +21,5 @@ En byggnad kan spärra en vara (`BlockGood`), så att den inte begärs. I ett f�
 Bara det som går att nå räknas (`Pathfinder.CanReach`): varan, mottagaren och bäraren ska hänga ihop. Förråd som fienden har tagit tar inte emot något. Den som inte blir av med sin vara ställer den ovanpå i närmaste förråd, också när det är fullt.
 
 Vägar cachas inte mellan byggnader: det har inte behövts.
+
+**Grusvägen** (`GameState.Gravel.cs`): en stigruta som ska grusas är en `GravelSite`, ett litet bygge utan hus. Stenen till den är en leverans med `Delivery.Tile` satt och `To` = -1, efter byggplatserna och högst `gravel.carriers` åt gången (buildings.json). Drängen, som bär två, lämnar den andra stenen på nästa ruta. Här räknas också trafiken (`TrafficAt`) och trängseln (`CrowdingAt`) per stigruta, halverade varje minut: datorn grusar där flest går, och rådgivaren säger till där folk får vänta.

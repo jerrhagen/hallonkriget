@@ -51,13 +51,14 @@ public static class StartPositions
         // Bara hela varv, annars är lägren inte lika ofta på varje plats.
         matches = (matches + line.Count - 1) / line.Count * line.Count;
         var results = new Course.Match[matches];
+        var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
         int showEvery = matches == 1 && Tournament.Option(args, "visa") is { } every ? (every.EndsWith('s') ? int.Parse(every[..^1]) : 60 * int.Parse(every)) : 0;
         var sw = Stopwatch.StartNew();
         // En i taget till varje tråd: matcherna är olika långa.
         Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, matches), EnumerablePartitionerOptions.NoBuffering), i =>
         {
             var own = Stopwatch.StartNew();
-            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, showEvery);
+            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start, showEvery);
             if (own.Elapsed.TotalSeconds > 60) Console.Error.WriteLine($"{map.Id}, frö {seedFrom + i}: {own.Elapsed.TotalSeconds:F0} s för {results[i].Ticks / (60 * GameState.TicksPerSecond)} minuter");
         });
 

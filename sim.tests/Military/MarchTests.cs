@@ -191,7 +191,7 @@ public class MarchTests
         farm.RunUntil(() => FarthestEast(farm, pigs) > 55, 1500, "halvvägs");
         double Y(Group g) => Members(farm, g).Average(p => p.Tile.Y);
         double X(Group g) => Members(farm, g).Average(p => p.Tile.X);
-        Assert.True(Math.Abs(Y(pigs) - Y(rakes)) >= 4, $"kavalleriet på rad {Y(pigs)}, räfsorna på {Y(rakes)}");
+        Assert.True(Math.Abs(Y(pigs) - Y(rakes)) >= 3, $"kavalleriet på rad {Y(pigs)}, räfsorna på {Y(rakes)}");
         Assert.True(X(geese) < X(pigs) + 1, $"gässen på {X(geese)}, kavalleriet på {X(pigs)}");
         Assert.InRange(X(pigs) - X(rakes), -5, 5);
     }

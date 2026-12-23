@@ -47,6 +47,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? a.Current : null;
 
+    /// <summary>Varningen som nyss sades och fortfarande gäller, eller null.</summary>
+    public WarningKind? Warning => _last?.Warning is { } kind && _match!.State.TickCount - _last.Tick < 60 * GameState.TicksPerSecond && _advisor!.Active.Contains(kind) ? kind : null;
+
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
     public void Attach(IMatch match)
     {
@@ -65,7 +68,7 @@ public partial class AdvisorCorner : CanvasLayer
     {
         var faction = state.Players[player].Faction;
         string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
-        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data);
+        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start);
         return new Advisor(AdvisorLines.Parse(file, faction), player) { Chatter = Settings.Chatter, Lessons = lessons };
     }
 
@@ -94,14 +97,7 @@ public partial class AdvisorCorner : CanvasLayer
         {
             FocusMode = Control.FocusModeEnum.None, AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize, OffsetTop = -PortraitSize,
         };
-        _portrait.OnPress(() =>
-        {
-            // Den som inte hann läsa får höra det igen.
-            _hushed = _bubble.Visible;
-            _hushedText = Advice?.Text;
-            if (!_hushed) _shown = 0;
-            Refresh();
-        });
+        _portrait.OnPress(Press);
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
             .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
@@ -131,6 +127,16 @@ public partial class AdvisorCorner : CanvasLayer
         };
         _root.AddChild(_tail);
         Settings.Changed += OnSettings;
+        Refresh();
+    }
+
+    /// <summary>Ett klick på porträttet, eller på Sixten eller Major själv på kartan: viker undan bubblan eller tar fram den igen.</summary>
+    public void Press()
+    {
+        // Den som inte hann läsa får höra det igen.
+        _hushed = _bubble.Visible;
+        _hushedText = Advice?.Text;
+        if (!_hushed) _shown = 0;
         Refresh();
     }
 
