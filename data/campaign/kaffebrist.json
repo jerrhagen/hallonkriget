@@ -27,10 +27,10 @@
         "stock": {
           "brador": 50,
           "sten": 34,
-          "knackebrod": 30,
+          "knackebrod": 50,
           "ved": 30,
           "kaffe": 6,
-          "verktyg": 7,
+          "verktyg": 8,
           "lader": 8,
           "kart": 10,
           "rafsa": 3,
@@ -44,10 +44,14 @@
       { "id": "bagarstugan", "at": [23, 15] },
       { "id": "akern", "at": [26, 15] },
       { "id": "akern", "at": [23, 20] },
+      { "id": "bagarstugan", "at": [12, 29] },
+      { "id": "akern", "at": [16, 29] },
       { "id": "honshuset", "at": [10, 15] },
       { "id": "skogshuggarkojan", "at": [7, 16] },
       { "id": "vedboden", "at": [12, 21] },
+      { "id": "vedboden", "at": [20, 25] },
       { "id": "kafferepet", "at": [19, 20], "in": { "knackebrod": 36 } },
+      { "id": "kafferepet", "at": [28, 24], "in": { "knackebrod": 36 } },
       { "id": "sagboden", "at": [9, 20] },
       { "id": "lillstugan", "at": [29, 20] },
       { "id": "snickarboden", "at": [18, 25], "recipe": 1 },
@@ -73,7 +77,10 @@
       [[35, 15], [31, 17]],
       [[32, 14], [31, 17]],
       [[33, 22], [31, 22]],
-      [[34, 25], [31, 22]]
+      [[34, 25], [31, 22]],
+      [[20, 26], [20, 27]],
+      [[29, 26], [29, 27]],
+      [[17, 31], [11, 27]]
     ]
   },
   "neighbour": {
@@ -93,11 +100,13 @@
       { "id": "boden", "at": [62, 24] },
       { "id": "mjolkpallen", "at": [70, 34] },
       { "id": "hundkojan", "at": [68, 33], "in": { "korv": 4 } },
-      { "id": "vedtraven", "at": [57, 29], "in": { "ved": 5 } }
+      { "id": "vedtraven", "at": [57, 29], "in": { "ved": 5 } },
+      { "id": "vedtraven", "at": [67, 34], "in": { "ved": 5 } }
     ],
     "soldiers": [
-      { "unit": "rafsbrigaden", "count": 6, "at": [66, 36], "facing": 6 },
-      { "unit": "hogaffelgardet", "count": 4, "at": [71, 37], "facing": 6 }
+      { "unit": "rafsbrigaden", "count": 8, "at": [66, 36], "facing": 6 },
+      { "unit": "hogaffelgardet", "count": 8, "at": [66, 33], "facing": 6 },
+      { "unit": "slangbellepojkarna", "count": 3, "at": [71, 36], "facing": 6 }
     ],
     "paths": [
       [[55, 21], [79, 21]],
@@ -122,22 +131,33 @@
   "new_units": ["honschocktruppen"],
   "trade_closed": true,
   "minutes": 50,
-  "goals": [{ "take": "mjolkpallen", "text": "Ta Storgårdens mjölkpall" }],
+  "goals": [
+    { "equip": "honschocktruppen", "count": 10, "text": "Tio höns ur logen" },
+    { "take": "mjolkpallen", "text": "Ta Storgårdens mjölkpall" }
+  ],
   "events": [
     { "when": { "built": "rosteriet" }, "say": "Rosteriet är igång. Röken är brun. Folket säger att man vänjer sig." },
     {
-      "minute": 14,
+      "minute": 8,
       "say": "Räfsor har siktats på landsvägen. Holger skickar dem för att se om vi har kaffe.",
-      "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
+      "wave": [{ "unit": "rafsbrigaden", "count": 4, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
     },
     {
       "when": { "equipped": { "honschocktruppen": 10 } },
       "say": "Tio höns med syfingerborg står uppställda på gården. Det är första gången i svensk historia."
     },
     {
-      "minute": 28,
+      "minute": 14,
       "say": "Drängarna kommer igen. De har fortfarande inte fått svar om kaffet.",
-      "wave": [{ "unit": "rafsbrigaden", "count": 8, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
+      "wave": [{ "unit": "rafsbrigaden", "count": 7, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
+    },
+    {
+      "minute": 19,
+      "say": "Holger har slutat fråga om kaffet. Han skickar gardet och kavalleriet.",
+      "wave": [
+        { "unit": "hogaffelgardet", "count": 2, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] },
+        { "unit": "flaskkavalleriet", "count": 2, "at": [60, 35], "targets": ["rosteriet", "kafferepet"] }
+      ]
     },
     { "minute": 42, "say": "Mejeribilen har lämnat Vimmerby. Åtta minuter återstår." }
   ]

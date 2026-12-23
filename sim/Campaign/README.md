@@ -5,7 +5,7 @@ Kampanjens uppdrag. Ett uppdrag är en vanlig match med en egen början, låsta 
 - `Mission`, `GoalDef`, `EventDef`, `MissionCondition`: uppdraget som det står i filen. `MissionReader` läser det och säger ifrån när något inte går ihop.
 - `MissionState` (`GameState.Mission`, null i en vanlig match): vad som har hänt, hur länge en plats har hållits och hur det gick. Ingår i `Hash()`.
 - `GameState.Campaign.cs`: början, det som är låst, målen (`Progress`), händelserna, vågorna och villkoren (`Meets`). Körs sist i ticket, en gång i sekunden.
-- `MissionPlan`: en nedskriven spelplan ur `data/ai/uppdrag`, som testerna vinner uppdragen med.
+- `MissionPlan`: en nedskriven spelplan ur `data/ai/uppdrag`, som testerna vinner uppdragen med. Fälten står överst i filen: bland dem `muster` (så många samlas innan någon går) och `attack` med `with` och `minute`. Anfallet går strax efter kafferasten, de som rustas under tiden väntar till nästa, och är hälften borta går resten hem.
 
 `Replay.For(setup)` spelar in ett uppdrag. Reprisfilen har uppdragets id, och dess kontrollsumma är `GameData.FingerprintFor(uppdraget)`: speldatan och uppdragets egen summa. En ändring i ett uppdrag gör därför bara det uppdragets sparfiler ogiltiga, inte de andra och inte vanliga matcher. Texterna räknas inte.
 
@@ -48,7 +48,7 @@ Uppdraget är också förlorat när tiden är ute eller när alla förråd är t
 
 **Händelserna** inträffar en gång, tidigast vid `minute` och `second` och när villkoren i `when` gäller. De har `say` (berättarens rad), `trade` (`opens` eller `closes`) och `wave`: en lista med grupper, var och en med `unit`, `count`, `at` (där de kommer in) och `targets` (husen de tar, i ordning, sedan det närmaste) eller `go_to` (en plats de ställer sig på). Den som ger upp går ut där gruppen kom in.
 
-**Kafferasten** gäller spelaren först när kaffedrängen är upplåst, eftersom ingen annan kan komma med kaffet.
+**Kafferasten** gäller spelaren först när kaffedrängen är upplåst, eftersom ingen annan kan komma med kaffet. En granne med `fed` blir inte hungrig, men har rast som alla andra.
 
 **Villkoren** används i `when` och i Sixtens råd (`uppdrag` i `data/radgivare.json`). Med ett namn menas minst en: `{ "built": "logen" }`. Med ett objekt anges antalet: `{ "made": { "agg": 12 } }`. De som finns: `built`, `placed` (byggplatser räknas), `staffed`, `made`, `have`, `trades` (varan lanthandeln är ställd på), `blocked`, `profession` (kön räknas), `equipped`, och med bara ett tal `paths` (stigrutor), `traps`, `gone` (vågor som är borta), `goal` (målets nummer) och `minute`.
 
@@ -63,4 +63,4 @@ dotnet run --project sim.cli -c Release -- uppdrag                     # alla, m
 
 `sim.tests/Campaign/CampaignTests.cs` kräver att spelplanen vinner med en fjärdedel av tiden kvar och fler soldater kvar än förlorade, och att den som inte gör något förlorar.
 
-Uppdrag 5, 8 och 10 har också en spelplan för en ny spelare (`gassen_ny` och så vidare): den följer Sixtens råd men sent, och tittar till armén var tjugonde eller trettionde sekund (`look_seconds`). Den ska också vinna. Spela den med `--plan=gassen_ny`.
+Uppdrag 5, 7, 8, 9 och 10 har också en spelplan för en ny spelare (`gassen_ny` och så vidare): den följer Sixtens råd men sent, och tittar till armén var tjugonde eller trettionde sekund (`look_seconds`). Den ska också vinna. Spela den med `--plan=gassen_ny`.

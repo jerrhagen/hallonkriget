@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Snåret står mitt på tomtgränsen, en bit från Torpet. Holgers folk kommer från öster.",
+  "_kommentar": "Snåret står mitt på tomtgränsen, en bit från Torpet. Holgers folk kommer från öster, över bäcken: på gräset rakt öster om snåret eller på bron där landsvägen går. Tio rutor gärdsgård stänger gräset, och då får de gå runt över bron.",
   "id": "hallonsnaret",
   "name": "Snåret",
   "size": [64, 44],
@@ -10,12 +10,13 @@
     { "terrain": "forest", "ellipse": [60, 40, 9, 5], "rough": 2 },
     { "terrain": "raspberry_thicket", "ellipse": [46, 20, 4, 3], "rough": 2 },
     { "terrain": "meadow", "ellipse": [38, 12, 4, 3], "rough": 2 },
-    { "terrain": "meadow", "ellipse": [57, 28, 5, 4], "rough": 2 },
-    { "terrain": "stony", "ellipse": [54, 10, 3, 2], "rough": 1 },
+    { "terrain": "stony", "ellipse": [50, 10, 3, 2], "rough": 1 },
     { "terrain": "scrap_heap", "ellipse": [38, 32, 1, 1] },
     { "terrain": "water", "ellipse": [46, 31, 4, 3], "rough": 1 },
     { "terrain": "plum_tree", "ellipse": [37, 24, 1, 1] },
     { "terrain": "forest", "ellipse": [4, 43, 10, 3], "rough": 1 },
+    { "terrain": "water", "band": [[58, -2], [56, 7], [58, 15], [56, 24], [58, 31], [56, 45]], "width": 3, "rough": 1 },
+    { "terrain": "clearing", "rect": [54, 15, 60, 24] },
     { "terrain": "road", "band": [[-3, 36], [12, 36], [26, 35], [42, 37], [67, 35]] }
   ]
 }

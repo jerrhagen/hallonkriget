@@ -19,7 +19,8 @@ namespace Hallonkriget.Sim.Campaign;
 ///
 /// Utöver byggordningens fält: "army", enheterna logen ska göra och hur många, i den ordningen; "stand", rutan
 /// där armén väntar; "guard", hur nära ett eget hus eller stand en fiende får komma innan armén går emot;
-/// "attack", huset som ska tas och hur många soldater som behövs först; "traps", råttfällor; "look_seconds", hur ofta
+/// "muster", så många soldater
+/// ska vara rustade innan de går någonstans alls; "attack", huset som ska tas hur många soldater som behövs först och tidigast vilken minut; "traps", råttfällor; "look_seconds", hur ofta
 /// spelaren tittar till logen och armén. En van spelare gör det hela tiden (1), en ny har annat att titta på.
 /// </summary>
 public sealed class MissionPlan
@@ -32,6 +33,8 @@ public sealed class MissionPlan
     public int AttackWith { get; }
     public TilePoint[] Traps { get; }
     public int LookSeconds { get; private init; } = 1;
+    public int Muster { get; private init; }
+    public int AttackMinute { get; private init; }
 
     private MissionPlan(BuildOrder order, (int, int)[] army, TilePoint? stand, int guard, int attack, int attackWith, TilePoint[] traps) =>
         (Order, Army, Stand, Guard, Attack, AttackWith, Traps) = (order, army, stand, guard, attack, attackWith, traps);
@@ -54,6 +57,8 @@ public sealed class MissionPlan
             attacks ? data.Building(attack.GetProperty("building").GetString()!).Index : -1,
             attacks ? attack.GetProperty("with").GetInt32() : 0, traps.ToArray())
         {
+            AttackMinute = attacks && attack.TryGetProperty("minute", out var minute) ? minute.GetInt32() : 0,
+            Muster = root.TryGetProperty("muster", out var muster) ? muster.GetInt32() : 0,
             LookSeconds = root.TryGetProperty("look_seconds", out var look) ? IntMath.Max(1, look.GetInt32()) : 1,
         };
     }
@@ -66,7 +71,10 @@ public sealed class MissionPlanPlayer
 
     private readonly MissionPlan _plan;
     private readonly BuildOrderPlayer _builder;
-    private bool _attacking, _trapped;
+    private bool _trapped, _mustered, _attacked;
+
+    /// <summary>Grupper med lägre nummer är med i anfallet som pågår. Noll när inget pågår.</summary>
+    private int _attackers;
 
     public MissionPlanPlayer(MissionPlan plan)
     {
@@ -106,6 +114,8 @@ public sealed class MissionPlanPlayer
                     commands.Add(new Command(state.TickCount, Me, CommandType.Equip, b.Id, unit, _plan.LookSeconds == 1 ? 1 : missing / u.Squad));
                     return;
                 }
+                // Katapulten tar två rekryter. Fattas bara den ena väntar logen på hen i stället för att rusta en räfsa.
+                if (u.Recruits > 1 && u.Gear.Length > 0 && b.InputCount(u.Gear[0].Good) >= u.Gear[0].Count) break;
             }
         }
     }
@@ -123,22 +133,51 @@ public sealed class MissionPlanPlayer
         int soldiers = 0;
         foreach (var g in state.Groups)
             if (g.Owner == Me && !state.Data.Units[g.Unit].Server && !state.Data.Units[g.Unit].Hero) soldiers += g.Members.Count;
-        if (_plan.Attack >= 0 && soldiers >= _plan.AttackWith) _attacking = true;
-        var target = _attacking ? Target(state) : null;
-        var threat = target is null ? Threat(state) : null;
+        _mustered |= soldiers >= _plan.Muster;
+        if (!_mustered) return;
+        // Anfallet är de grupper som fanns när det började. De som rustas efteråt samlas till nästa, och är hälften borta
+        // går resten hem och väntar på dem.
+        int fighting = 0;
+        foreach (var g in state.Groups)
+            if (g.Owner == Me && g.Id < _attackers && state.Data.Units[g.Unit] is { Server: false, Hero: false }) fighting += g.Members.Count;
+        if (_attackers > 0 && fighting < _plan.AttackWith / 2)
+        {
+            _attackers = 0;
+            if (_plan.Stand is { } home)
+                foreach (var g in state.Groups)
+                    if (g.Owner == Me && !g.IsEmpty) commands.Add(new Command(state.TickCount, Me, CommandType.MoveGroup, g.Id, home.X, home.Y));
+            return;
+        }
+        // Till det andra försöket räcker det med två tredjedelar: det första tog många av fienden också.
+        int enough = _attacked ? _plan.AttackWith * 2 / 3 : _plan.AttackWith;
+        if (_plan.Attack >= 0 && _attackers == 0 && soldiers >= enough && AfterBreak(state) && state.TickCount >= _plan.AttackMinute * 60 * GameState.TicksPerSecond)
+        {
+            _attackers = state.Groups.Count;
+            _attacked = true;
+        }
+        var target = _attackers > 0 ? Target(state) : null;
+        if (target is null) _attackers = 0;
+        var threat = Threat(state);
         int place = 0;
         foreach (var g in state.Groups)
         {
             if (g.Owner != Me || g.IsEmpty) continue;
             place++;
             if (g.Order != GroupOrder.Idle) continue;
-            if (state.Data.Units[g.Unit].Attack > 0 && target is not null)
+            if (state.Data.Units[g.Unit].Attack > 0 && target is not null && g.Id < _attackers)
                 commands.Add(new Command(state.TickCount, Me, CommandType.AttackBuilding, g.Id, target.Id));
             else if (state.Data.Units[g.Unit].Attack > 0 && threat is not null)
                 commands.Add(new Command(state.TickCount, Me, CommandType.AttackGroup, g.Id, threat.Id));
             else if (_plan.Stand is { } stand && threat is null && GameState.Chebyshev(g.Anchor, stand) > 6)
                 commands.Add(new Command(state.TickCount, Me, CommandType.MoveGroup, g.Id, stand.X + place % 3 * 2 - 2, stand.Y + place / 3 % 3));
         }
+    }
+
+    /// <summary>Anfallet börjar i lugn och ro efter kafferasten, så att det hinner bli klart före nästa. Sixten säger det.</summary>
+    private static bool AfterBreak(GameState state)
+    {
+        int every = state.Data.Combat.BreakEveryTicks, phase = state.TickCount % every;
+        return !state.HasCoffeeBreak(Me) || state.TickCount < every / 2 || (phase >= state.Data.Combat.BreakTicks && phase < every * 6 / 10);
     }
 
     private Building? Target(GameState state)
