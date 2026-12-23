@@ -35,7 +35,7 @@ sys.path.insert(0, str(ART))
 
 from kit import liv  # noqa: E402
 
-# (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna och effekterna har i stället bygg(mapp), som
+# (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna, effekterna och det gömda har i stället bygg(mapp), som
 # skriver en atlas och en rigg (se art/people/README.md).
 # ZOOMS i modulen säger vilka storlekar som behövs, om det inte är både 1× och 2×.
 ASSETS = [
@@ -54,6 +54,8 @@ ASSETS = [
     ("effects", "effects.rok"),
     ("effekter", "effekter.effekter"),
     ("liv", "liv.bilder"),
+    ("gomt", "gomt.figurer"),
+    ("gomt", "gomt.bilder"),
     ("ui", "ui.symboler"),
     ("ui", "ui.material"),
     ("ui", "ui.slutscen"),
