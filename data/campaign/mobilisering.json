@@ -6,15 +6,19 @@
   "seed": 1967,
   "pin": [850, 330],
   "before": [
-    "Hela bygden är uppställd. Prosten ber för båda sidor, i tur och ordning. Algot har torkat av salthagelbössan och ritat en vedkatapult på ett kuvert. Fem gäss ska övertalas att byta sida.",
-    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av elva man och en hund. Innan dess väntas Holger hit, i tre omgångar."
+    "”Algot. Vi har sill över till midsommar. Det finns stolar. Holger.”",
+    "Brevet är elva veckor gammalt. Algot har läst det två gånger. Kriget är för sent att ställa in, för folket är redan uppställt. Men reglerna är kända: den som tar grannens bod har vunnit, och sedan dricks det kaffe. Algot packar termosen."
+  ],
+  "task": [
+    "Holger väntas hit i tre omgångar. Sedan ska hans bod tas. Den står mitt på gården, vaktad av elva man och en hund. Algot har torkat av salthagelbössan och ritat en vedkatapult på ett kuvert. Fem gäss ska övertalas att byta sida."
   ],
   "after": {
-    "kind": "notis",
-    "title": "Ur bygdens tidning, sidan fyra",
+    "kind": "rapport",
+    "title": "Majors slutrapport",
     "text": [
-      "Kriget mellan Torpet och Storgården är över. Boden togs på lördagen. Ingen kom till skada, men flera var sura.",
-      "Parterna sågs på kvällen vid gärdsgården med en termos. På frågan om vad saken hade gällt svarade båda att de inte mindes."
+      "Boden är förlorad. Husbonden verkade inte ledsen. Han hade ställt fram två koppar redan klockan fyra.",
+      "Klockan sju knackade det. Det var motståndaren, med termos. Husbonden frågade vad han ville. Motståndaren sade att han hade fått post.",
+      "Vaktade dörren utifrån. Sixten vaktade den också. Rapporten är slut."
     ]
   },
   "start": {

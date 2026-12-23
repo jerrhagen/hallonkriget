@@ -6,16 +6,18 @@
   "seed": 1964,
   "pin": [500, 500],
   "before": [
-    "Hallonen är mogna. Skifteskartan från 1889 har lagts fram och befunnits visa en kaffefläck på det ställe som saken gäller.",
+    "Klockan är tio över fyra på morgonen och hallonen är mogna. Två spaningspatruller om vardera en man närmar sig snåret, en från väster och en från öster, under största sekretess.",
+    "De siktar på samma bär. De enda som har sett båda är Sixten och Major. Ingen av dem har rapporterat det."
+  ],
+  "task": [
     "Tio burkar sylt ska stå i förrådet, och Torpets folk ska synas vid snåret i sammanlagt tolv minuter utan att någon annan syns där. Holger har samma plan, frånsett sylten. Därför ska gränsen också märkas ut, med gärdsgård."
   ],
   "after": {
     "kind": "dagbok",
     "title": "Sixtens dagbok, söndag",
     "text": [
-      "Tio burkar. Etiketterna är skrivna för hand. Det står Hallon 1958 på nio och Bevismaterial på en.",
-      "Gärdsgården är tio rutor lång. Holgers drängar gick runt den över bron, trots att det var längre. Holger har klagat på bron.",
-      "Major satt på andra sidan hela eftermiddagen. Vi såg på varandra. Ingen av oss sade något om svansen."
+      "Tio burkar. Det står Hallon 1958 på nio av dem och Bevismaterial på en. Samtliga bärplockare nekar. Samtliga är röda om munnen.",
+      "Bevismaterialet försvann i går kväll, medan Algot tittade åt ett annat håll. Han tittade länge."
     ]
   },
   "start": {

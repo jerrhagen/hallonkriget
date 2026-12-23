@@ -6,16 +6,19 @@
   "seed": 1961,
   "pin": [560, 640],
   "before": [
-    "Lanthandeln har slut på verktyg. Holger på Storgården har köpt allt, även handsågen som hängde på väggen som prydnad. Han har inte sagt varför.",
-    "Algot har förklarat att ett verktyg är järn och trä, och att det finns järn i skrothögen bakom myren. Sex verktyg ska tillverkas. Algot har börjat rita."
+    "Det är två dagar kvar. I lanthandeln har Holger köpt varje verktyg som fanns, även handsågen som hängde på väggen som prydnad.",
+    "Han betalade kontant och sade inte varför. Tillfrågad om han också ville posta kuvertet han har i fickan svarade han att det inte är något kuvert."
+  ],
+  "task": [
+    "Ett verktyg är järn och trä, och järn finns i skrothögen bakom myren. Sex verktyg ska tillverkas. Algot har börjat rita."
   ],
   "after": {
     "kind": "dagbok",
     "title": "Sixtens dagbok, söndag",
     "text": [
       "Sex verktyg. Ett av dem vet ingen vad det är till, men det är välgjort.",
-      "Algot är nöjd. Han säger att den som kan göra en hammare kan göra vad som helst. Jag bad honom utveckla det. Han hämtade papper.",
-      "På måndag fyller jag år. Det ska vara hallon på pannkakorna."
+      "Algot säger att den som kan göra en hammare kan göra vad som helst. Jag bad honom utveckla det. Han hämtade papper.",
+      "I morgon fyller jag år. Det ska vara hallon på pannkakorna."
     ]
   },
   "start": {

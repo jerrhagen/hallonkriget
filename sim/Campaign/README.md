@@ -9,16 +9,20 @@ Kampanjens uppdrag. Ett uppdrag är en vanlig match med en egen början, låsta 
 
 `Replay.For(setup)` spelar in ett uppdrag. Reprisfilen har uppdragets id, och dess kontrollsumma är `GameData.FingerprintFor(uppdraget)`: speldatan och uppdragets egen summa. En ändring i ett uppdrag gör därför bara det uppdragets sparfiler ogiltiga, inte de andra och inte vanliga matcher. Texterna räknas inte.
 
+Tidningen som följer efter bildsidan står i `data/tidningen.json` och skrivs av `game/Ui/NewspaperWriter.cs`.
+
 ## Filerna
 
-`data/campaign/kampanj.json` har uppdragen i ordning och epilogen. Varje uppdrag är en fil, `data/campaign/<id>.json`, och kartorna ligger i `data/campaign/maps/` i samma format som skirmishkartorna (`sim/Map/README.md`).
+`data/campaign/kampanj.json` har uppdragen i ordning, epilogens sidor (`kind` är bildens namn), eftertexterna och `table`: var träpjäserna står på kartbordet inför varje uppdrag, och sist när allt är över. Varje steg säger bara vad som har flyttats; `null` tar bort en pjäs. Varje uppdrag är en fil, `data/campaign/<id>.json`, och kartorna ligger i `data/campaign/maps/` i samma format som skirmishkartorna (`sim/Map/README.md`).
 
 | Fält | Vad det är |
 | --- | --- |
 | `id`, `name`, `date`, `map`, `seed` | kartan är filens namn i `maps/`. Fröet är alltid detsamma |
 | `pin` | var nålen sitter på kartbordets karta, i tusendelar |
-| `before` | texten före, en lista med stycken |
-| `after` | det som läses efteråt: `kind` (`dagbok`, `brev`, `insandare`, `notis`), `title`, `text` |
+| `before` | berättelsen på bildsidan före uppdraget, en lista med stycken. Bilden är `game/art/berattelse/<id>_fore.webp` |
+| `before_date` | dagen den handlar om, om den inte är uppdragets |
+| `task` | uppgiften, på bladet på kartbordet |
+| `after` | bildsidan efteråt: `kind` (`dagbok`, `brev`, `rapport`, `almanacka`), `title`, `text`. Bilden är `<id>_efter.webp` |
 | `start` | vad spelaren börjar med, se nedan |
 | `neighbour` | samma fält som `start`, och `kind`: `raiders` (ingen gård, bara vågor), `farm` (en gård som sköter sig själv) eller `computer` (datorspelaren, med `difficulty`). Utelämnat: ingen granne |
 | `buildings`, `units` | det som är upplåst. Resten syns inte i panelen |

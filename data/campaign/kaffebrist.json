@@ -6,15 +6,18 @@
   "seed": 1966,
   "pin": [790, 560],
   "before": [
-    "Lanthandeln är stängd. Holger har talat med handlaren, som har åkt till Öland. Kaffet på Torpet räcker till på söndag, om ingen dricker något.",
-    "Rosteriet kan göra kaffe av säd. Det smakar som det låter. Riktigt kaffe finns på ett ställe, Storgårdens mjölkpall, dit mejeribilen kommer om femtio minuter. Den ska tas. Pallen är vaktad mot det mesta, men ingen har tänkt på höns. Därför ska tio höns rustas."
+    "Lanthandeln är stängd. Holger har talat med handlaren, och handlaren har åkt till Öland. På Torpet återstår en böna.",
+    "Den visas för folket klockan nio, under tystnad. Algot säger att det aldrig har handlat om kaffet. Ingen frågar vad det har handlat om."
+  ],
+  "task": [
+    "Riktigt kaffe kommer med mejeribilen till Storgårdens mjölkpall om femtio minuter. Pallen är vaktad mot det mesta, men ingen har tänkt på höns. Tio stycken ska rustas, och pallen ska tas. Så länge gör rosteriet kaffe av säd. Det smakar som det låter."
   ],
   "after": {
     "kind": "dagbok",
     "title": "Sixtens dagbok, lördag",
     "text": [
-      "Vi har tagit en mjölkpall. Jag vill att det står så, eftersom jag misstänker att eftervärlden kommer att fråga.",
-      "Mejeribilen kom klockan sex. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe och körde."
+      "Vi har tagit en mjölkpall. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe.",
+      "På pallen, under en sten, låg ett brev till Algot från Holger. Det är daterat den 18 juni. Jag har läst det. Jag vet inte vad en stabschef bör göra med ett sådant brev. Jag bar hem det."
     ]
   },
   "start": {

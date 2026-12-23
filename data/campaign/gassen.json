@@ -5,17 +5,20 @@
   "map": "gassen",
   "seed": 1962,
   "pin": [610, 400],
+  "before_date": "Måndagen den 14 juli 1958",
   "before": [
-    "Den 14 juli plockade Algot hallon till Sixtens födelsedagspannkakor. Holger hävdade att han plockade på fel sida om snåret. Major bet Sixten i svansen. Sixten har förklarat krig.",
-    "Storgårdens svar väntas komma till fots. Uppgifter gör gällande att gässen har släppts lösa och att de är informerade om var hönshuset ligger. Det ska hållas i femton minuter. Sedan är det kaffe."
+    "Klockan är tio på förmiddagen. Algot plockar hallon till Sixtens födelsedagspannkakor. Holger gör gällande att det sker på fel sida om snåret.",
+    "I det läge som uppstår biter Major Sixten i svansen. Klockan elva är kriget ett faktum. Pannkakorna hinner kallna."
+  ],
+  "task": [
+    "Storgårdens svar kommer till fots. Gässen har släppts lösa och är informerade om var hönshuset ligger. Det ska hållas i femton minuter. Sedan är det kaffe."
   ],
   "after": {
-    "kind": "insandare",
-    "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
+    "kind": "rapport",
+    "title": "Majors rapport, den 16 juli",
     "text": [
-      "Mina gäss har kommit hem i oordning och vill inte äta. De har enligt uppgift blivit bemötta med räfsa.",
-      "Jag vill understryka att gässen var ute på en promenad.",
-      "Holger, Storgården."
+      "Gässen är hemma. De vill inte tala om saken. Husbonden mötte dem med en filt.",
+      "Angående den 14 juli. Ingen hade gett order. Det var en svans och den var nära. Husbonden har inte sagt något om det. Jag hade hellre sett att han gjorde det."
     ]
   },
   "start": {

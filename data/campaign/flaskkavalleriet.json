@@ -6,16 +6,19 @@
   "seed": 1965,
   "pin": [700, 260],
   "before": [
-    "Marken skakar. Från Storgården rapporteras drängar till sugga, med lans och i samlad trupp. Suggorna är välfödda och går rakt fram.",
-    "Tre anfall väntas. Torpet har ved, hund, råttfällor och läder till slangbellor. Boden ska stå kvar när dammet lägger sig."
+    "Storgårdens kavalleri har ställt upp till parad. Suggorna är välfödda och går i takt, vilket ingen har lärt dem. Den tredje ryttaren sitter åt fel håll. Han har inte underrättats.",
+    "Holger gör honnör i elva minuter. Det är länge sedan det var så mycket folk på gården."
+  ],
+  "task": [
+    "Drängar till sugga, med lans, går rakt fram mot Torpet. Tre anfall väntas. Till försvar finns ved, hund, råttfällor och läder till slangbellor. Boden ska stå kvar när dammet lägger sig."
   ],
   "after": {
-    "kind": "insandare",
-    "title": "Ur bygdens tidning, under rubriken Ordet är fritt",
+    "kind": "almanacka",
+    "title": "Ur prostens almanacka, den 17 augusti",
     "text": [
-      "Det har kommit till min kännedom att någon lagt ut råttfällor på öppen mark. En sugga är en känslig individ. Tre av dem vägrar numera att gå över gräs.",
-      "Jag har väckt frågan i nämnden, där den bifölls av mig.",
-      "Holger, Storgården."
+      "Suggorna gick rakt fram, och snåret låg rakt fram. En gren står kvar. Jag blev tillkallad från två håll med begäran om några ord.",
+      "Algot tog av sig mössan. Holger tog av sig hatten. Ingen av dem såg att den andre gjorde det.",
+      "Drack därefter kaffe på båda gårdarna. På båda stod en kopp för mycket framme."
     ]
   },
   "start": {

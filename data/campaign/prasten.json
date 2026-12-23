@@ -6,15 +6,18 @@
   "seed": 1959,
   "pin": [330, 740],
   "before": [
-    "Prosten har låtit meddela att han ämnar besöka Torpet efter högmässan. Beskedet kom med kort varsel. Prosten äter pannkakor.",
-    "Beräkningar visar att det går åt tjugo. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln. Klockan är redan mycket."
+    "Söndag, och femton dagar kvar av freden. Prosten har predikat om måttlighet och sitter nu på cykeln.",
+    "Han ämnar besöka Torpet. Servetten har han knutit redan i sakristian. Enligt församlingens äldre ryms det tjugo pannkakor i prosten."
+  ],
+  "task": [
+    "Tjugo pannkakor ska gräddas. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln. Klockan är redan mycket."
   ],
   "after": {
     "kind": "brev",
     "title": "Brev från Algots syster i Norrköping",
     "text": [
-      "Käre bror. Prosten skriver till mig att han blev väl mottagen och att han fick ligga en stund på soffan efteråt. Han skriver också att det satt en katt mitt emot honom och räknade.",
-      "Jag undrar vem som gräddar åt dig. Du har aldrig kunnat grädda.",
+      "Käre bror. Prosten skriver att han blev väl mottagen, att han fick ligga på soffan efteråt och att det satt en katt mitt emot och räknade. Jag undrar vem som gräddar åt dig. Du har aldrig kunnat grädda.",
+      "På hemvägen såg han in till Holger. Där stod två koppar framme. Han fick inte veta vem den andra var till.",
       "Din Elsa."
     ]
   },

@@ -6,15 +6,18 @@
   "seed": 1963,
   "pin": [380, 150],
   "before": [
-    "Meteorologerna talar om järnnätter på höglandet. På Torpet talar man om mössor. Ett garde som fryser om öronen håller ingen linje.",
-    "Fem man ska stå rustade i logen inom trettio minuter: högaffel, kastrullock och mössa på varje. Får finns att tillgå. Holger lär ha uttalat sig nedsättande om stickning."
+    "Natten till den 1 augusti visar termometern fyra grader. Gardet på Torpet delar på en filt och en vante. Gränsen är lugn.",
+    "På Storgården lyser det i ett fönster till klockan två. Enligt spaningen sitter där en ensam man och skriver, och stryker."
+  ],
+  "task": [
+    "Ett garde som fryser om öronen håller ingen linje. Fem man ska stå rustade i logen inom trettio minuter: högaffel, kastrullock och mössa på varje. Får finns att tillgå."
   ],
   "after": {
     "kind": "brev",
     "title": "Brev från Algots syster i Norrköping",
     "text": [
-      "Käre bror. Du skriver att du behöver mönstret till vår mors mössa, i fem storlekar, varav en för en person på elva centimeter. Jag lägger med det.",
-      "Du skriver ingenting om varför du också behöver kastrullock. Jag frågar inte. Jag nämner det bara.",
+      "Käre bror. Här är mönstret till mors mössa, i fem storlekar, varav en för en person på elva centimeter. Du skriver inte varför du också behöver kastrullock. Jag nämner det bara.",
+      "Jag har skolfotot framme, från dina år som lärare. Är det Holger som står längst bak? Han har din mössa på sig.",
       "Din Elsa."
     ]
   },

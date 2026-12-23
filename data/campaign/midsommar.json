@@ -6,7 +6,10 @@
   "seed": 1958,
   "pin": [250, 560],
   "before": [
-    "Midsommarafton 1958. Över Småland råder högtryck. På Torpet, en gård om en gubbe, en katt och ett mindre antal pysslingar, återstår förberedelserna.",
+    "Det råder fred i Småland. Den ska räcka i tjugofyra dagar till.",
+    "På Torpet reses majstången av den personal som finns att tillgå. Algot leder arbetet. På andra sidan dalen, på Storgården, har Holger dukat för två."
+  ],
+  "task": [
     "Bordet ska stå dukat när kvällen kommer. Till det krävs tolv ägg och sex knäckebröd. Hönorna är beredda. Hönshuset är det inte."
   ],
   "after": {
@@ -14,7 +17,7 @@
     "title": "Sixtens dagbok, midsommardagen",
     "text": [
       "Tolv ägg. Sex knäckebröd. Algot spelade fiol till klockan tio, sedan spelade fiolen Algot.",
-      "Holger på Storgården gick förbi på vägen och såg in över grinden. Han sade att det såg trevligt ut. Jag har skrivit upp det."
+      "Holger på Storgården stannade vid grinden och sade att det såg trevligt ut. Han höll ena handen på ryggen hela tiden. Algot sade att det var trevligt. Sedan gick Holger hem. Jag har skrivit upp det."
     ]
   },
   "start": {
