@@ -1,4 +1,5 @@
 using System.Linq;
+using Godot;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 
@@ -66,7 +67,11 @@ public partial class BuildPage : Page
     {
         // Ett hus utan bild får en blek ritning tills bilden finns.
         var b = new IconButton(icon ?? Icons.Symbol("bygg"), Cell, Style.BigButton) { IconSize = IconSize, Dim = icon is null };
-        b.OnPress(() => Hud.Tools.Place(Hud.Tools.Placing == def ? null : def));
+        b.OnPress(() =>
+        {
+            if (Input.IsKeyPressed(Key.Shift)) Hud.OpenBook(BookTopic.Of(def));
+            else Hud.Tools.Place(Hud.Tools.Placing == def ? null : def);
+        });
         Live(() =>
         {
             b.SetChosen(Hud.Tools.Placing == def);
@@ -74,7 +79,7 @@ public partial class BuildPage : Page
         });
         Hud.Card.Explain(b, c =>
         {
-            c.Title(def.Name).Cost(def.Cost).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
+            c.Title(def.Name).About(BookTopic.Of(def)).Cost(def.Cost).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
             if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (def.MaxFor(Hud.Faction) is > 0 and var most)
                 c.Line($"{Hud.MyBuildings.Count(x => x.Def == def)} av högst {most}.");

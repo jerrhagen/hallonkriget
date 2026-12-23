@@ -44,6 +44,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Ligger menyn över spelet? Då tiger bubblan, som annars hamnar ovanpå menyns sidor.</summary>
     public System.Func<bool>? Covered { get; set; }
 
+    /// <summary>Ligger Gårdsboken uppe? Den tar hela kartans plats, så då går porträttet undan också.</summary>
+    public System.Func<bool>? Away { get; set; }
+
     /// <summary>Syns en strid på skärmen? Då viker råden och pratet undan, så att det går att se vem som slår vem.</summary>
     public System.Func<bool>? Busy { get; set; }
 
@@ -184,6 +187,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     public override void _Process(double delta)
     {
+        _root.Visible = Away?.Invoke() != true;
         _portrait.Chosen = IsPicked?.Invoke() == true;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;

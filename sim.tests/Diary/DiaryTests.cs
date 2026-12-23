@@ -75,7 +75,7 @@ public class DiaryTests
         string sixten = All(Write(farm.State, ours, 0)), major = All(Write(farm.State, theirs, 0));
         foreach (string diary in new[] { sixten, major })
         {
-            Assert.Contains("tio man med räfsa", diary, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("tio pysslingar med kratta", diary, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("boden", diary, StringComparison.OrdinalIgnoreCase);
         }
         // Ingen slogs, men hus togs: det är inte samma sak som att ingenting hände.

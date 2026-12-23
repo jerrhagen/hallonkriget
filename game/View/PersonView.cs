@@ -146,13 +146,7 @@ public partial class PersonView : Node2D
         int look = Person.Id % CarrierLooks;
         string carrier = look == 0 ? $"{prefix}barare" : $"{prefix}barare_{look + 1}";
         if (Person.Unit >= 0)
-        {
-            string unit = _data.Units[Person.Unit].Id;
-            if (DollLibrary.Has(prefix + unit)) return prefix + unit;
-            // Djur och maskiner ser likadana ut i båda lägren. Var tredje höna är brun.
-            if (Person.Id % 3 == 0 && DollLibrary.Has(unit + "_2")) return unit + "_2";
-            return DollLibrary.Has(unit) ? unit : carrier;
-        }
+            return UnitArt.FigureOf(_data.Units[Person.Unit], prefix == "s_" ? Faction.Storgarden : Faction.Torpet, Person.Id);
         string figure = Person.Role switch
         {
             PersonRole.Laborer => prefix + "hantlangare",
@@ -458,7 +452,7 @@ public partial class PersonView : Node2D
     /// <summary>Kafferasten är slut och hen fick inget.</summary>
     public void WentWithout() => _noCoffee = true;
 
-    /// <summary>Fick kaffe eller mat ur kaffedrängens korg, eller hämtade kaffet själv.</summary>
+    /// <summary>Fick kaffe eller mat ur kaffepigans eller kaffepysslingens panna, eller hämtade kaffet själv.</summary>
     public void GotServed(int good)
     {
         if (Visible && _data.Goods[good].Id is "kaffe" or "surrogatkaffe") _world.Effects.Steam(_to + new Vector2(Heading * 12, 0), Tall * 0.5f);
@@ -655,16 +649,20 @@ public partial class PersonView : Node2D
             case "flaskkavalleriet":
                 _world.RunHome("sugga", Position, Person.Owner, 210);
                 break;
-            case "traktorn" or "vedkatapulten":
-                _world.LeaveStanding(u.Id, Position);
+            case "rosa":
+                _world.RunHome("ko", Position, Person.Owner, 60);
                 break;
+            case "traktorn" or "vedkatapulten" or "angpiskan" or "hoskrindan" or "cykelkaren":
+                _world.LeaveStanding(u.Id, Position);
+                return;
         }
-        string? tool = u.Id switch
+        var at = thrown ?? Position + new Vector2(_doll.Mirrored ? 14 : -14, 6);
+        foreach (var part in UnitArt.LeftBehind(u, State.Players[Person.Owner].Faction, Person.Id))
         {
-            "rafsbrigaden" => "rafsa", "hogaffelgardet" => "hogaffel", "slangbellepojkarna" => "slangbella", "kaffedrangen" => "kaffepanna", "flaskkavalleriet" => "tralans", _ => null,
-        };
-        if (tool is not null && DollLibrary.Part(tool) is { } part)
-            _world.Effects.Marks.AddTool(part, thrown ?? Position + new Vector2(_doll.Mirrored ? 14 : -14, 6), FigureScale * 1.15f, _doll.Mirrored, 22);
+            _world.Effects.Marks.AddTool(part, at, FigureScale * 1.15f, _doll.Mirrored, 22);
+            // Dörren eller locket hamnar en bit ifrån.
+            at += new Vector2(_doll.Mirrored ? 20 : -20, 9);
+        }
     }
 
     /// <summary>Gässen väser åt den som är nära nog att skrämmas, och traktorn puttrar.</summary>
@@ -689,11 +687,11 @@ public partial class PersonView : Node2D
         }
     }
 
-    /// <summary>Kaffedrängen häller upp åt gästen, eller tar en smörgås själv.</summary>
+    /// <summary>Kaffepigan niger och räcker fram brickan, och kaffepysslingen bugar så att pannan häller. Eller så tar de en smörgås själva.</summary>
     public void Serve(PersonView guest)
     {
         if (guest != this) _doll.Face(new Vector2(guest._to.X - _to.X, 0));
-        _doll.PlayOnce("bjud");
+        _doll.PlayOnce(_doll.Can(_doll.Figure.Work) ? _doll.Figure.Work : "bjud");
     }
 
     private Group? GroupOf(GameState state) =>

@@ -21,6 +21,7 @@ namespace Hallonkriget.Game;
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
+/// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -173,6 +174,26 @@ public partial class Regi : Node
         else if (_point is { } point) Move(point);
     }
 
+    /// <summary>Slår upp varje sida i Gårdsboken och säger vilka som är bredare än bladet.</summary>
+    private void LeafThrough(BookPage book)
+    {
+        int pages = 0, wide = 0;
+        foreach (var topic in book.Topics())
+        {
+            _steps.Enqueue(() => book.Open(topic));
+            // En rad som bryts vet sin bredd först när den har ställts upp en gång.
+            _steps.Enqueue(() => { });
+            _steps.Enqueue(() =>
+            {
+                pages++;
+                if (book.TooWide <= 0) return;
+                wide++;
+                GD.Print($"Gårdsboken: {topic.Tab} {topic.Index} är {book.TooWide:F0} för bred");
+            });
+        }
+        _steps.Enqueue(() => GD.Print($"Gårdsboken: {pages} sidor, {wide} för breda"));
+    }
+
     private void Prepare(string step)
     {
         if (step[0] == 'v' && int.TryParse(step[1..], out int frames))
@@ -218,6 +239,12 @@ public partial class Regi : Node
         if (step == "matt")
         {
             _steps.Enqueue(() => _heard.Add(Measure()));
+            return;
+        }
+        if (step == "bokprov")
+        {
+            _steps.Enqueue(() => { });
+            if (BookPage.Current is { } book) LeafThrough(book);
             return;
         }
         if (step == "slut")

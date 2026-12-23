@@ -26,6 +26,7 @@ namespace Hallonkriget.Game;
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
 {
@@ -35,7 +36,9 @@ public partial class Gard : Node2D
     private Hud _hud = null!;
     private AdvisorCorner _advisor = new() { Name = "Radgivare" };
     private CanvasLayer _paper = null!;
-    private bool _dragging, _mouseInside = true;
+    private AutoSaves? _autoSaves;
+    private ulong _lastFrame = Time.GetTicksMsec();
+    private bool _dragging, _mouseInside = true, _lost;
     private Vector2 _mouseAt, _cameraAt;
 
     /// <summary>Gården som visas just nu, eller null i huvudmenyn. Ljudet lyssnar på dess match.</summary>
@@ -52,6 +55,9 @@ public partial class Gard : Node2D
 
     /// <summary>Till kampanjens kartbord, från uppdraget med det här id:t.</summary>
     public event System.Action<string>? TableRequested;
+
+    /// <summary>Uppdraget är klarat och berättelsen går vidare.</summary>
+    public event System.Action<string>? StoryRequested;
 
     /// <summary>Det rådgivaren och berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event System.Action<string>? Spoken;
@@ -105,6 +111,7 @@ public partial class Gard : Node2D
         _hud.Attach(_match, _world, _camera);
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked;
+        _advisor.Away = () => _hud.Reading;
         _advisor.Busy = () => _hud.SeesFight;
         _hud.Advice = () => _advisor.Advice;
         _advisor.Picked = _hud.SelectScout;
@@ -116,14 +123,15 @@ public partial class Gard : Node2D
         AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         _hud.Spoken += line => Spoken?.Invoke(line);
-        _hud.SaveRequested = Save;
+        _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel))
-            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
+            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.Where(b => b.Def.Id == sel).MinBy(b => b.Owner != _match.LocalPlayer)!.Id);
         if (Args.TryGetValue("flik", out var tab))
             _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (Args.TryGetValue("grupp", out var grp))
@@ -141,12 +149,16 @@ public partial class Gard : Node2D
         }
 
         if (Args.ContainsKey("provspara")) TrySaveAndLoad();
+        // Skärmbilder och prov ska inte lämna sparfiler efter sig.
+        if (Arguments.Parse().TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
+        else if (!Regi.Active) StartAutoSaves(AutoSaves.Every);
 
         AddPaper();
         _paper.Visible = !Args.ContainsKey("utan-papper");
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
@@ -154,6 +166,8 @@ public partial class Gard : Node2D
     public override void _ExitTree()
     {
         if (Open == this) Open = null;
+        // Gick det inte att spara när man lämnade ska det som sparades av sig självt erbjudas i stället.
+        if (!_lost) _autoSaves?.Finish();
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
     }
@@ -193,7 +207,20 @@ public partial class Gard : Node2D
         _world.AddChild(_world.Secrets);
     }
 
-    private void Save(string path)
+    private void StartAutoSaves(double seconds)
+    {
+        _autoSaves = new AutoSaves(GameFiles.SaveDir, seconds, replayOnly: _match.IsNetwork);
+        _autoSaves.Failed += why =>
+        {
+            GD.PrintErr($"Kunde inte spara av sig självt: {why}");
+            _hud.Notify("Spelet kan inte spara av sig självt. Är disken full?");
+        };
+    }
+
+    /// <summary>Matchen är inte avgjord än.</summary>
+    private bool Going => _match.State.Mission is { } mission ? mission.Outcome == Hallonkriget.Sim.Campaign.MissionOutcome.Ongoing : _match.State.Winner < 0;
+
+    private bool Save(string path)
     {
         // Det som är klickat i paus finns inte i reprisen än. Ett enda tick, så kommer det med.
         if (_match is LocalMatch local && _hud.Waiting.Any) local.Step();
@@ -201,11 +228,13 @@ public partial class Gard : Node2D
         {
             SaveFiles.Save(_match, path);
             _hud.Notify("Sparat.");
+            return true;
         }
         catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException)
         {
             GD.PrintErr($"Kunde inte spara {path}: {ex.Message}");
             _hud.Notify("Det gick inte att spara.");
+            return false;
         }
     }
 
@@ -215,8 +244,7 @@ public partial class Gard : Node2D
     /// </summary>
     private void SaveOnLeaving()
     {
-        bool going = _match.State.Mission is { } mission ? mission.Outcome == Hallonkriget.Sim.Campaign.MissionOutcome.Ongoing : _match.State.Winner < 0;
-        if (!_match.IsNetwork && going) Save(SaveFiles.Auto);
+        if (!_match.IsNetwork && Going) _lost = !Save(SaveFiles.Left);
     }
 
     /// <summary>Den laddade filen gick inte att spela upp.</summary>
@@ -237,6 +265,7 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        SaveByItself();
         _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
@@ -251,6 +280,24 @@ public partial class Gard : Node2D
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
         if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
         _cameraAt = _camera.Position;
+    }
+
+    /// <summary>
+    /// Var femte minut medan matchen går. När den är avgjord finns det inget att fortsätta. Tiden tas från klockan: Godot
+    /// kortar delta när datorn inte hinner med, och då skulle den som har en långsam dator få vänta längst.
+    /// </summary>
+    private void SaveByItself()
+    {
+        ulong now = Time.GetTicksMsec();
+        double seconds = (now - _lastFrame) / 1000.0;
+        _lastFrame = now;
+        if (_autoSaves is null) return;
+        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : seconds, _match.Replay.ToBytes);
+        else
+        {
+            _autoSaves.Finish();
+            _autoSaves = null;
+        }
     }
 
     /// <summary>--folj=sixten eller major: kameran följer den, och det den gör skrivs ut.</summary>
@@ -282,6 +329,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
             if (key.Keycode == Key.Escape) _hud.Escape();
             if (key.Keycode == Key.H) ShowHome();
+            if (key.Keycode == Key.B) _hud.OpenBook(_hud.PointedTopic());
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
@@ -332,7 +380,7 @@ public partial class Gard : Node2D
         {
             var men = GroupStatus.Members(_hud, g).ToList();
             var at = men[0].Tile;
-            return $"{_hud.Data.Units[g.Unit].Name} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
+            return $"{Catalog.UnitName(_hud.Data.Units[g.Unit], _hud.Faction)} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
         }).ToList();
         if (groups.Count == 0 && s.Players[me].SoldiersLost == 0) return null;
         int waiting = s.People.Count(p => p.Owner == me && p.Role == Sim.People.PersonRole.Recruit);

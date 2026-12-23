@@ -10,11 +10,8 @@ Skriver till game/art/ui/, allt i 2× (en enhet i gränssnittet är två bildpun
     kartbord_kopp.png        kaffekoppen, 170 × 170
     kartbord_penna.png       en snickarpenna, 190 × 60
     kartbord_nal.png         knappnålen, 40 × 44, med spetsen i NAL
-    kartbord_torpet.png      träfigurerna, 54 × 76, med foten i FOT
+    kartbord_torpet.png      träfigurerna, 54 × 76, med foten i FOT. De andra pjäserna ritas av berattelse/pjaser.py
     kartbord_storgarden.png
-    papper_dagbok.png        det som ligger på bordet efter ett uppdrag, 480 × 330: en sida ur Sixtens dagbok,
-    papper_brev.png          ett brev och ett urklipp. Dagbokens första linje och radavståndet står i kartbord.json
-    papper_tidning.png
     kartbord.json            måtten ovan
 
 Husen på kartan är spelets egna bilder, så husen ska vara ritade först. Var nålarna sitter står i uppdragens
@@ -353,100 +350,12 @@ def _figur(torp: bool) -> str:
     return c.to_svg()
 
 
-# ---- Dagboken, brevet och urklippet -----------------------------------------------------------
-
-ARK = (480, 330)
-FORSTA, RAD = 86, 26            # dagbokens linjer
-
-
-def _ark(c: Ikon, kant: list, farg: str, ton: str) -> str:
-    c.raw(f'<path d="{smooth_path(densify([(x + 4, y + 5) for x, y in kant], True, 14), True)}" fill="#3a2818" opacity=".34"/>')
-    d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in densify(kant, True, 10)) + " Z"
-    c.raw(f'<path d="{d}" fill="{farg}"/>')
-    c.wash(kant, ton, opacity=.45, wet=.6, grain=.5, solid=False, offset=.2)
-    c.ink(kant, closed=True, width=1.4)
-    return c.klipp(kant)
-
-
-def _dagboksblad() -> str:
-    """En utriven sida: linjer, röd marginal och en fransig kant till vänster."""
-    w, h = ARK
-    c = Ikon(58, w, h, fx=1.0)
-    r = c.rng
-    kant = [(12 + r.uniform(-3, 3), y) for y in range(h - 12, 8, -9)] + [(w * .5, 9), (w - 12, 8), (w - 11, h * .5), (w - 13, h - 11), (w * .5, h - 12)]
-    klipp = _ark(c, kant, "#fbf5e6", "#efe3c4")
-    c.raw(f'<g clip-path="url(#{klipp})">')
-    y = FORSTA
-    while y < h - 14:
-        c.ink([(6, y), (w * .5, y + r.uniform(-.5, .5)), (w - 6, y)], width=.9, color="#8fa3ad", amp=.3, taper=False, opacity=.65)
-        y += RAD
-    c.ink([(44, 4), (45, h - 6)], width=1.1, color="#b8604f", amp=.4, taper=False, opacity=.65)
-    # Ett tassavtryck nere i hörnet.
-    x, y = w - 48, h - 44
-    c.dot(x, y, 6.4, "#6b5a49", .5)
-    for dx, dy in ((-9, -7), (-3.4, -11.5), (3.6, -11.5), (9, -7)):
-        c.dot(x + dx, y + dy, 2.9, "#6b5a49", .5)
-    c.raw("</g>")
-    return c.to_svg()
-
-
-def _brev() -> str:
-    """Ett brevpapper som har varit vikt i fyra."""
-    w, h = ARK
-    c = Ikon(601, w, h, fx=1.0)
-    kant = [(11, 13), (w * .5, 10), (w - 13, 12), (w - 11, h * .5), (w - 14, h - 12), (w * .5, h - 14), (12, h - 11), (13, h * .5)]
-    klipp = _ark(c, kant, "#f3ead2", "#e6d6ae")
-    c.raw(f'<g clip-path="url(#{klipp})">')
-    for a, b in (((w * .5, 0), (w * .5 + 1, h)), ((0, h * .5), (w, h * .5 + 1))):
-        c.ink([a, b], width=1.5, color="#b7a077", opacity=.5, taper=False)
-        c.ink([(a[0] + 2, a[1] + 2), (b[0] + 2, b[1] + 2)], width=1.2, color="#fffaf0", opacity=.8, taper=False)
-    # En pressad blåklocka i hörnet, som avsändaren har lagt med.
-    x, y = w - 60, h - 26
-    c.ink([(x, y), (x + 10, y - 22), (x + 6, y - 46)], width=1.6, color="mossgront_mork", opacity=.8)
-    for bx, by, v in ((x + 4, y - 50, -.5), (x + 20, y - 30, .7)):
-        c.ink([(x + 9, y - 26), (bx, by)], width=1.1, color="mossgront_mork", opacity=.7)
-        pts = [(bx + px * math.cos(v) - py * math.sin(v), by + px * math.sin(v) + py * math.cos(v)) for px, py in ((-3, 0), (3, 0), (7, 13), (3, 10), (0, 14), (-3, 10), (-7, 13))]
-        c.wash(pts, "blaklocka", opacity=.75, wet=.4, solid=False)
-        c.ink(pts, closed=True, width=1.0, opacity=.6)
-    c.raw("</g>")
-    return c.to_svg()
-
-
-def _urklipp() -> str:
-    """Ett urklipp: grått papper, saxens kanter, dubbla linjer och början av annonserna runt omkring."""
-    w, h = ARK
-    c = Ikon(1958, w, h, fx=1.0)
-    r = c.rng
-    kant = [(14, 18), (170, 11), (330, 15), (w - 12, 10), (w - 17, 130), (w - 10, 262), (w - 15, h - 14), (300, h - 10), (150, h - 17), (10, h - 12), (16, 220), (11, 110)]
-    klipp = _ark(c, kant, "#e9e4d6", "#d8d1bd")
-    c.raw(f'<g clip-path="url(#{klipp})">')
-    for y, b in ((32, 2.2), (36, .8)):
-        c.ink([(30, y), (w - 30, y - 1)], width=b, taper=False, amp=.3)
-    c.ink([(30, 76), (w - 30, 76)], width=.9, taper=False, amp=.3)
-    # Grannspalten till höger och annonsen under: avklippta, så bara början av raderna syns.
-    c.ink([(w - 26, 24), (w - 25, h - 40)], width=.8, taper=False, amp=.3, opacity=.8)
-    y = 30.0
-    while y < h - 44:
-        c.ink([(w - 19, y), (w, y)], width=2.6, color="#8a857a", taper=False, amp=.3, opacity=.55, jitter=.9)
-        y += 9 if r.random() > .12 else 17
-    c.ink([(20, h - 34), (w - 20, h - 35)], width=1.4, taper=False, amp=.3)
-    x = 32.0
-    while x < w - 40:
-        b = r.uniform(12, 38)
-        c.ink([(x, h - 22), (x + b, h - 22)], width=5, color="#6f6a60", taper=False, amp=.4, opacity=.6, jitter=.8)
-        x += b + 8
-    c.raw("</g>")
-    return c.to_svg()
-
-
 def bygg(mapp: Path) -> None:
     mapp.mkdir(parents=True, exist_ok=True)
     _bilden(_bord()).convert("RGB").save(mapp / "kartbord_bord.png", optimize=True)
     _karta().save(mapp / "kartbord_karta.png", optimize=True)
     for namn, svg in (("kopp", _kopp()), ("penna", _penna()), ("nal", _nal()), ("torpet", _figur(True)), ("storgarden", _figur(False))):
         _bilden(svg).save(mapp / f"kartbord_{namn}.png", optimize=True)
-    for namn, svg in (("dagbok", _dagboksblad()), ("brev", _brev()), ("tidning", _urklipp())):
-        _bilden(svg).save(mapp / f"papper_{namn}.png", optimize=True)
-    data = {"ark": list(ARK), "forsta_raden": FORSTA, "radavstand": RAD, "bord": list(BORD), "karta": list(KARTA), "papper": list(PAPPER), "nal": list(NAL), "fot": list(FOT)}
+    data = {"bord": list(BORD), "karta": list(KARTA), "papper": list(PAPPER), "nal": list(NAL), "fot": list(FOT)}
     (mapp / "kartbord.json").write_text(json.dumps(data) + "\n", encoding="utf-8", newline="\n")
     print("  ui/kartbord")

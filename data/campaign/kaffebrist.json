@@ -6,15 +6,18 @@
   "seed": 1966,
   "pin": [790, 560],
   "before": [
-    "Lanthandeln är stängd. Holger har talat med handlaren, som har åkt till Öland. Kaffet på Torpet räcker till på söndag, om ingen dricker något.",
-    "Rosteriet kan göra kaffe av säd. Det smakar som det låter. Riktigt kaffe finns på ett ställe, Storgårdens mjölkpall, dit mejeribilen kommer om femtio minuter. Den ska tas. Pallen är vaktad mot det mesta, men ingen har tänkt på höns. Därför ska tio höns rustas."
+    "Lanthandeln är stängd. Holger har talat med handlaren, och handlaren har åkt till Öland. På Torpet återstår en böna.",
+    "Den visas för folket klockan nio, under tystnad. Algot säger att det aldrig har handlat om kaffet. Ingen frågar vad det har handlat om."
+  ],
+  "task": [
+    "Riktigt kaffe kommer med mejeribilen till Storgårdens mjölkpall om femtio minuter. Pallen är vaktad mot det mesta, men ingen har tänkt på höns. Tio stycken ska rustas, och pallen ska tas. Så länge gör rosteriet kaffe av säd. Det smakar som det låter."
   ],
   "after": {
     "kind": "dagbok",
     "title": "Sixtens dagbok, lördag",
     "text": [
-      "Vi har tagit en mjölkpall. Jag vill att det står så, eftersom jag misstänker att eftervärlden kommer att fråga.",
-      "Mejeribilen kom klockan sex. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe och körde."
+      "Vi har tagit en mjölkpall. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe.",
+      "På pallen, under en sten, låg ett brev till Algot från Holger. Det är daterat den 18 juni. Jag har läst det. Jag vet inte vad en stabschef bör göra med ett sådant brev. Jag bar hem det."
     ]
   },
   "start": {
@@ -23,7 +26,7 @@
     "buildings": [
       {
         "id": "boden",
-        "at": [14, 20],
+        "at": [12, 20],
         "stock": {
           "brador": 50,
           "sten": 34,
@@ -41,48 +44,60 @@
           "agg": 10
         }
       },
-      { "id": "brunnen", "at": [18, 16] },
-      { "id": "kvarnen", "at": [20, 14] },
-      { "id": "bagarstugan", "at": [23, 15] },
-      { "id": "akern", "at": [26, 15] },
-      { "id": "akern", "at": [23, 20] },
-      { "id": "bagarstugan", "at": [12, 29] },
-      { "id": "akern", "at": [16, 29] },
-      { "id": "honshuset", "at": [10, 15] },
-      { "id": "skogshuggarkojan", "at": [7, 16] },
-      { "id": "vedboden", "at": [12, 21] },
-      { "id": "vedboden", "at": [20, 25] },
-      { "id": "kafferepet", "at": [19, 20], "in": { "knackebrod": 36 } },
-      { "id": "kafferepet", "at": [28, 24], "in": { "knackebrod": 36 } },
-      { "id": "sagboden", "at": [9, 20] },
-      { "id": "lillstugan", "at": [29, 20] },
-      { "id": "snickarboden", "at": [18, 25], "recipe": 1 },
-      { "id": "smedjan", "at": [14, 25] },
-      { "id": "logen", "at": [22, 24] },
+      { "id": "brunnen", "at": [19, 18] },
+      { "id": "kvarnen", "at": [21, 11] },
+      { "id": "bagarstugan", "at": [24, 15] },
+      { "id": "akern", "at": [26, 11] },
+      { "id": "akern", "at": [27, 20] },
+      { "id": "bagarstugan", "at": [14, 30] },
+      { "id": "akern", "at": [17, 31] },
+      { "id": "honshuset", "at": [9, 12] },
+      { "id": "skogshuggarkojan", "at": [7, 17] },
+      { "id": "vedboden", "at": [10, 17] },
+      { "id": "vedboden", "at": [25, 30] },
+      { "id": "kafferepet", "at": [18, 21], "in": { "knackebrod": 36 } },
+      { "id": "kafferepet", "at": [31, 24], "in": { "knackebrod": 36 } },
+      { "id": "sagboden", "at": [8, 26] },
+      { "id": "lillstugan", "at": [23, 22] },
+      { "id": "snickarboden", "at": [15, 25], "recipe": 1 },
+      { "id": "smedjan", "at": [11, 29] },
+      { "id": "logen", "at": [22, 25] },
       { "id": "skrotboden", "at": [35, 32] },
       { "id": "angen", "at": [35, 14] },
-      { "id": "farhagen", "at": [31, 12] },
-      { "id": "stickstugan", "at": [33, 21] },
+      { "id": "farhagen", "at": [31, 15] },
+      { "id": "stickstugan", "at": [33, 20] },
       { "id": "barplockarstugan", "at": [34, 24], "recipe": 1 }
     ],
     "soldiers": [{ "unit": "rafsbrigaden", "count": 4, "at": [35, 19], "facing": 2 }],
     "paths": [
-      [[7, 17], [31, 17]],
-      [[9, 22], [31, 22]],
-      [[18, 17], [18, 22]],
-      [[26, 17], [26, 22]],
-      [[10, 27], [31, 27]],
-      [[17, 22], [17, 27]],
-      [[26, 22], [26, 27]],
-      [[21, 16], [21, 17]],
-      [[35, 33], [31, 27]],
-      [[35, 15], [31, 17]],
-      [[32, 14], [31, 17]],
-      [[33, 22], [31, 22]],
-      [[34, 25], [31, 22]],
-      [[20, 26], [20, 27]],
-      [[29, 26], [29, 27]],
-      [[17, 31], [11, 27]]
+      [[15, 17], [15, 18], [17, 20], [21, 20]],
+      [[19, 19], [19, 20]],
+      [[22, 13], [22, 15], [21, 17], [21, 20]],
+      [[22, 15], [23, 14], [27, 14], [27, 13]],
+      [[25, 17], [23, 19], [21, 20]],
+      [[21, 20], [23, 20], [25, 21], [27, 22], [28, 22]],
+      [[24, 24], [25, 24], [27, 22]],
+      [[13, 22], [14, 22], [16, 20], [17, 20]],
+      [[10, 14], [11, 16], [13, 18], [15, 20], [17, 20]],
+      [[10, 18], [11, 19], [13, 19], [14, 19]],
+      [[7, 18], [8, 19], [10, 18]],
+      [[19, 23], [17, 23], [16, 21], [16, 20]],
+      [[9, 28], [10, 28], [10, 24], [12, 22], [13, 22]],
+      [[19, 23], [20, 24], [20, 28]],
+      [[20, 28], [22, 30], [22, 32]],
+      [[16, 27], [18, 27], [20, 25]],
+      [[12, 31], [13, 31], [13, 29], [15, 27], [16, 27]],
+      [[23, 28], [22, 29], [21, 29]],
+      [[23, 28], [24, 29], [25, 29], [26, 28], [26, 24], [27, 23], [27, 22]],
+      [[15, 32], [16, 33], [22, 33], [22, 32]],
+      [[18, 33], [19, 33]],
+      [[25, 31], [24, 32], [22, 32]],
+      [[32, 26], [30, 26], [27, 23], [27, 22]],
+      [[33, 21], [32, 22], [28, 22]],
+      [[32, 17], [31, 18], [27, 18], [26, 17], [25, 17]],
+      [[35, 33], [34, 33], [33, 32], [33, 27], [32, 26]],
+      [[35, 15], [33, 17], [32, 17]],
+      [[34, 25], [33, 26], [32, 26]]
     ]
   },
   "neighbour": {
@@ -119,7 +134,7 @@
       [[65, 26], [65, 31]],
       [[74, 26], [74, 31]],
       [[69, 20], [69, 21]],
-      [[70, 35], [66, 31]]
+      [[70, 35], [66, 35], [66, 31]]
     ]
   },
   "buildings": [

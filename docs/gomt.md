@@ -4,7 +4,7 @@ Varning: här står allt som är gömt i spelet. Den som hellre hittar det själ
 
 Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontrollsumman, reprisen eller nätspelet, och ett klick på dem gör också det som klicket annars skulle ha gjort. Var i matchen de händer bestäms av matchens frö, så samma match har samma saker gömda. Mot andra spelare får var och en sina egna.
 
-**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag. I en följd för `Regi.cs` heter det `gomt:<namn>`.
+**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag. I en följd för `Regi.cs` heter det `gomt:<namn>`.
 
 ## Det man klickar på
 

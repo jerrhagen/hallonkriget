@@ -77,7 +77,7 @@ public sealed partial class Secrets : Node2D
             new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
         };
         foreach (string name in _wanted)
-            if (_all.All(s => s.Name != name)) GD.PrintErr($"--gomt={name} finns inte. Det finns {string.Join(", ", _all.Select(s => s.Name))}.");
+            if (Find(name) is null) GD.PrintErr($"--gomt={name} finns inte. Det finns {string.Join(", ", _all.Select(s => s.Name))}.");
     }
 
     public override void _Ready() => Match.Ticked += OnTick;
@@ -103,7 +103,10 @@ public sealed partial class Secrets : Node2D
         foreach (string name in _wanted) Force(name);
     }
 
-    public void Force(string name) => _all.Find(s => s.Name == name)?.Force();
+    public void Force(string name) => Find(name)?.Force();
+
+    /// <summary>Början av namnet räcker: alg är algen.</summary>
+    private Secret? Find(string name) => _all.Find(s => s.Name.StartsWith(name));
 
     /// <summary>Ett klick på kartan, utan verktyg i handen.</summary>
     public void Click(Vector2 at)

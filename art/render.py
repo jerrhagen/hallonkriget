@@ -51,6 +51,7 @@ ASSETS = [
     ("ui", "ui.radgivare"),
     ("goods", "goods.varor"),
     ("goods", "goods.bars"),
+    ("goods", "goods.kommande"),
     ("effects", "effects.rok"),
     ("effekter", "effekter.effekter"),
     ("liv", "liv.bilder"),
@@ -61,9 +62,11 @@ ASSETS = [
     ("ui", "ui.slutscen"),
     ("ui", "ui.skylt"),
     ("ui", "ui.ikon"),
+    ("ui", "ui.startbild"),
     ("ui", "ui.kartbord"),
-    ("ui", "ui.skordefest"),
-    ("ui", "ui.midsommar"),
+    ("berattelse", "berattelse.bilder"),
+    ("berattelse", "berattelse.tidning"),
+    ("berattelse", "berattelse.pjaser"),
 ]
 
 # Rutor läggs dessutom ihop till en atlas per terräng, för Godots TileSet.
