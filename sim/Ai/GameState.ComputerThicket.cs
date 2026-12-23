@@ -23,6 +23,9 @@ public sealed partial class GameState
     /// <summary>Så stor del av tiden, i procent, får en granne ha hållit snåret innan datorn släpper det andra.</summary>
     private const int WorriedPercent = 30, DesperatePercent = 60;
 
+    /// <summary>Så nära den som står vid snåret går vakten över från marsch till anfall.</summary>
+    private const int ReadyTiles = 8;
+
     private void HoldThicket(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
         int guard = level.GuardFor(player.Faction);
@@ -86,6 +89,8 @@ public sealed partial class GameState
                 continue;
             }
             if (g.Order == GroupOrder.AttackGroup && !IsAtThicket(GroupCenter(_groups[g.Target]))) MoveGroup(player.Id, id, middle);
+            // Framme möter de fienden i led och med vapnet redo. Den som bara går dit får alla de första slagen på sig.
+            if (g.Order == GroupOrder.Move && enemy is not null && Chebyshev(GroupCenter(g), GroupCenter(enemy)) <= ReadyTiles) AttackGroup(player.Id, id, enemy.Id);
             if (g.Order != GroupOrder.Idle) continue;
             if (enemy is not null && IsAtThicket(GroupCenter(g))) AttackGroup(player.Id, id, enemy.Id);
             else if (Chebyshev(g.Anchor, middle) > 4) MoveGroup(player.Id, id, middle);

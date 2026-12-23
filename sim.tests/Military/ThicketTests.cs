@@ -284,4 +284,20 @@ public class ThicketTests
         Assert.True(answered, $"ingen kom på {Hold / Minute} minuter");
         Assert.Contains(s.Buildings, b => b.Owner == 1 && b.Def.Barracks);
     }
+
+    /// <summary>Datorns vakt möter den som redan står där i anfallsordning. Gick den in i marsch fick den som stod still alla första slagen (F7a).</summary>
+    [Fact]
+    public void TheComputersGuardArrivesReadyToFight()
+    {
+        var s = Match(computer: true);
+        var foe = s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 3, new TilePoint(48, 19));
+        var home = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(home.X, home.Y + 4));
+        bool Near(Group a, Group b, int tiles) => a.Members.Any(m => b.Members.Any(n => Chebyshev(s.People.First(p => p.Id == m).Tile, s.People.First(p => p.Id == n).Tile) <= tiles));
+        static int Chebyshev(TilePoint a, TilePoint b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+        IEnumerable<Group> Guards() => s.Computer(1)!.Guard.Select(id => s.Groups[id]).Where(g => !g.IsEmpty);
+        for (int i = 0; i < 6 * Minute && !Guards().Any(g => Near(g, foe, 3)); i++) RunFed(s, 1);
+        var arriving = Guards().First(g => Near(g, foe, 3));
+        Assert.Equal((GroupOrder.AttackGroup, foe.Id), (arriving.Order, arriving.Target));
+    }
 }
