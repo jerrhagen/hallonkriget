@@ -540,6 +540,10 @@ GRAV = tvahands([
     (0.82, (0.60, 0.05, 74, -4, 4, -4)), (1.0, (0.52, 0.45, 160, 18, 12, 10))], grepp=-0.6)
 KRATTA = tvahands([
     (0.0, (0.52, 0.22, 122, 16, 8, 8)), (0.45, (0.84, 0.30, 116, 27, 12, 10)), (0.55, (0.84, 0.36, 118, 27, 12, 10)), (1.0, (0.52, 0.22, 122, 16, 8, 8))], grepp=-0.55)
+# Långa drag uppifrån och ner på väggen framför
+MALA = tvahands([
+    (0.0, (0.72, -0.50, 48, 2, 3, -10)), (0.10, (0.84, -0.46, 58, 5, 4, -8)), (0.52, (0.86, 0.34, 92, 15, 12, 8)), (0.64, (0.74, 0.36, 84, 13, 11, 8)),
+    (1.0, (0.72, -0.50, 48, 2, 3, -10))], grepp=None, brett=14)
 SAGA = tvahands([
     (0.0, (0.52, 0.40, 98, 18, 12, 10)), (0.5, (0.92, 0.42, 98, 27, 15, 12)), (1.0, (0.52, 0.40, 98, 18, 12, 10))], grepp=None, brett=18)
 MEJA = tvahands([
@@ -1052,6 +1056,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     ut |= {
         "hugga": Rorelse(HUGG, 14, slag=9, vyer=SIDA),
         "hamra": Rorelse(HAMMARE, 9, slag=6, verktyg="hammare", vyer=SIDA),
+        "mala": Rorelse(MALA, 16, verktyg="pensel", vyer=SIDA),
         "hacka": Rorelse(HAMMARE, 9, slag=6, vyer=SIDA),
         "grava": Rorelse(GRAV, 16, vyer=SIDA),
         "kratta": Rorelse(KRATTA, 12, vyer=SIDA),
