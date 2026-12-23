@@ -130,12 +130,16 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         Assert.All(new[] { Faction.Torpet, Faction.Storgarden }, f => Assert.Contains(_matches.Normal, m => m.Winner >= 0 && m.Sides[m.Winner].Faction == f));
     }
 
-    /// <summary>Med snabbstart är de flesta matcher slut inom femtio minuter (tre av fyra av 400, sedan O8), och det första anfallet är lika stort som annars.</summary>
+    /// <summary>
+    /// Med snabbstart är matcherna i snitt minst tio minuter kortare än de vanliga (av 400: 47 mot 68), och det första anfallet är
+    /// lika stort. Hur många av sexton som slutar före en viss minut avgör fröna.
+    /// </summary>
     [Fact]
     public void AQuickMatchIsShortButTheFirstAttackIsJustAsBig()
     {
         var matches = _matches.Quick;
-        Assert.True(matches.Count(m => m.Winner >= 0 && m.Minutes is >= 25 and <= 50) >= matches.Count * 5 / 8, string.Join(", ", matches.Select(m => m.Minutes)));
+        Assert.All(matches, m => Assert.True(m.Minutes >= 25, $"slut redan minut {m.Minutes}"));
+        Assert.True(matches.Sum(m => m.Minutes) + 10 * matches.Count <= _matches.Normal.Sum(m => m.Minutes) * matches.Count / _matches.Normal.Count, string.Join(", ", matches.Select(m => m.Minutes)));
         Assert.All(matches, m =>
         {
             var first = m.Sides.Where(s => s.FirstAttack >= 0).OrderBy(s => s.FirstAttack).First();

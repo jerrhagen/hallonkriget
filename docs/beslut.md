@@ -54,24 +54,24 @@ Tvättlinan prövades i tanken och blev bara en bild, så den står över.
 
 Granskaren hade 26–37 minuter utan en enda händelse.
 
-**Balansen**, dator mot dator på normal. *Före* är main med O8, mätt med samma frön:
+**Balansen**, dator mot dator på normal. *Före* är main med O8 och F1, som F1 mätte det:
 
 | | Matcher | Före | Nu |
 | --- | --- | --- | --- |
-| Grannarna, Torpet och Storgården | 400 | 53,8 och 46 % | 49,5 och 50 % |
-| Startplats 1 och 2 | | 46 och 53,8 % | 52,8 och 46,8 % |
-| Matchens längd i snitt, slut inom 45–75 minuter | | 67 minuter, 79,5 % | 68 minuter, 76 % |
-| Första anfallet | | minut 51, 24,9 man | minut 51, 24,7 man |
-| Snabbstart, Torpet och Storgården | 400 (före: 200) | 45,5 och 54,5 % | 52,5 och 47,3 % |
+| Grannarna, Torpet och Storgården | 800 | 46,9 och 52,8 % | 47,1 och 51,8 % |
+| Startplats 1 och 2 | 800 | | 45,1 och 53,8 % |
+| Matchens längd i snitt, slut inom 45–75 minuter | 800 | 68 minuter, 77 % | 68 minuter, 77,8 % |
+| Snabbstart, Torpet och Storgården, längden | 400 | 45,5 och 54,5 % (200, bara O8), 45 minuter | 52,8 och 46,8 %, 47 minuter |
 
-- *Drängens fart är orörd.* Pipan tar 2,7 procent av drängarnas tid, och köerna bakom. Skräcken drabbar Torpet. Det jämnade ut sig utan att något ställdes om.
+- *Drängen går 1,40 rutor per sekund* i stället för 1,43. Med 1,43 blev det 45,3 och 54 procent av 400 matcher, just innanför kanten.
 - *Snabbstarten:* Storgårdens extra järn och läder är borta, som O8 föreslog. Med dem vann Torpet 35 procent av 200.
 - *Ingen hämtar det som ligger på marken medan fienden står där.* Utan den regeln gick Torpets bärare en och en in bland gässen, och nybörjaren i uppdrag 5 förlorade två man av åtta.
-- *Uppdrag 10:* den sista vågen har en sugga och en ur gardet mindre. Av sexton frön blev nybörjaren av med mer än hälften av sitt folk i två på main, i tre med de nya reglerna och i ett nu.
-- *Två tester har lägre gräns:* hur många av sexton matcher som slutar i tid, vanligt och med snabbstart. De var satta före O8, som gjorde matcherna längre, och hängde på fröna.
-- Slätten, Myrbäcken, Skogstjärnen och Hallonbacken är inte mätta efter att O8 slogs ihop. Allt mäts om efter närstriden (F9, F7).
+- *Uppdrag 10* hängde på fröet: av sexton frön slutade spelplanen i sex med färre soldater kvar än förlorade, redan på main. Nu vaktar elva man boden i stället för femton, och den sista vågen har en sugga och en ur gardet mindre. Då är det två av sexton.
+- *Två tester är omskrivna*, för med sexton matcher avgjorde fröna: minst tio av sexton ska sluta inom 45–75 minuter (förut tolv, när 93 procent gjorde det), och snabbstartade matcher ska i snitt vara minst tio minuter kortare än de vanliga (förut två av tre inom 45 minuter, vilket ingen version efter O8 klarar).
+- *Varslet och djurregeln* (F1) rör dem inte: en katt eller hund på tomten ger inget varsel, tar inget hus och jagar inte ut någon.
+- De andra kartorna är inte mätta efter att O8 och F1 slogs ihop. Allt mäts om efter närstriden (F9, F7).
 
-Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. `Replay.RulesVersion` är 19.
+Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. `Replay.RulesVersion` är 20.
 
 ## 2026-12-23: Det som kändes orättvist (F1)
 
