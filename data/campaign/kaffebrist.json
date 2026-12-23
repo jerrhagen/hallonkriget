@@ -19,7 +19,7 @@
   },
   "start": {
     "stock": { "ved": 4, "vatten": 4 },
-    "people": { "barare": 15, "hantlangare": 4 },
+    "people": { "barare": 17, "hantlangare": 4 },
     "buildings": [
       {
         "id": "boden",

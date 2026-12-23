@@ -6,7 +6,7 @@
   "stand": [37, 28],
   "guard": 12,
   "look_seconds": 20,
-  "attack": { "building": "mjolkpallen", "with": 25 },
+  "attack": { "building": "mjolkpallen", "with": 23 },
   "steps": [
     { "place": "rosteriet", "minute": 1 },
     { "train": "lillstugan", "profession": "rostare" },

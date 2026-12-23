@@ -57,6 +57,8 @@ public sealed class Group
 
     /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pace { get; set; }
+    /// <summary>Uppställd spegelvänt, med ledaren på den andra flanken: grupperna från gården i kartans östra halva.</summary>
+    public bool Mirrored { get; internal init; }
 
     public bool IsEmpty => Members.Count == 0;
 
@@ -94,6 +96,7 @@ public sealed class Group
         int cols = IntMath.Max(1, IntMath.Min(Columns, Members.Count));
         int row = slot / cols, col = slot % cols;
         int offset = col - (cols - 1) / 2;
+        if (Mirrored) offset = -offset;
         var (fx, fy) = Directions[Facing];
         int rx = -fy, ry = fx;
         return new TilePoint(Anchor.X + offset * rx - row * fx, Anchor.Y + offset * ry - row * fy);
@@ -115,5 +118,6 @@ public sealed class Group
         h.Add(StillUntil);
         h.Add(March);
         h.Add(OrderedAt);
+        h.Add(Mirrored);
     }
 }

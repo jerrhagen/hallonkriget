@@ -315,7 +315,7 @@ public sealed partial class GameState
 
     private Group NewGroup(byte owner, int unit, TilePoint anchor, int facing)
     {
-        var g = new Group(_groups.Count, owner, unit, anchor, facing, IntMath.Min(DefaultColumns, Data.Units[unit].GroupMax));
+        var g = new Group(_groups.Count, owner, unit, anchor, facing, IntMath.Min(DefaultColumns, Data.Units[unit].GroupMax)) { Mirrored = IsInTheEast(owner) };
         _groups.Add(g);
         return g;
     }
@@ -336,7 +336,7 @@ public sealed partial class GameState
             return;
         }
         var start = new TilePoint(p.Tile.X, p.Tile.Y + 3);
-        var anchor = NearestTile(start, 8, t => CanStand(t, p) && !GroupAnchorNear(t, 4)) ?? p.Tile;
+        var anchor = NearestTile(start, 8, t => CanStand(t, p) && !GroupAnchorNear(t, 4), IsInTheEast(p.Owner)) ?? p.Tile;
         var group = NewGroup(p.Owner, p.Unit, anchor, 4);
         group.Members.Add(p.Id);
         p.Group = group.Id;
@@ -371,8 +371,8 @@ public sealed partial class GameState
             y += p.Tile.Y;
             n++;
         }
-        // Avrundat till närmaste ruta.
-        return n == 0 ? g.Anchor : new TilePoint((2 * x + n) / (2 * n), (2 * y + n) / (2 * n));
+        // Avrundat till närmaste ruta, och mitt emellan två till den på gårdens egen sida.
+        return n == 0 ? g.Anchor : new TilePoint((2 * x + (g.Mirrored ? n : n - 1)) / (2 * n), (2 * y + n) / (2 * n));
     }
 
     private void AimAtTarget(Group g)
@@ -430,7 +430,8 @@ public sealed partial class GameState
     {
         var slot = g.SlotTile(index);
         if (Map.Inside(slot) && CanStand(slot, p)) return slot;
-        return NearestTile(slot, 2, t => CanStand(t, p)) ?? NearestTile(slot, 2, t => Map.IsWalkable(t, MoveOf(p))) ?? g.Anchor;
+        bool mirrored = IsInTheEast(p.Owner);
+        return NearestTile(slot, 2, t => CanStand(t, p), mirrored) ?? NearestTile(slot, 2, t => Map.IsWalkable(t, MoveOf(p)), mirrored) ?? g.Anchor;
     }
 
     /// <summary>Soldater ställer sig inte på stigar och dörrar, så att bärarna kommer fram.</summary>
@@ -602,15 +603,19 @@ public sealed partial class GameState
 
     private bool HasFooting(Person p) => _standing[Map.Index(p.Tile)] == p.Id + 1;
 
-    /// <summary>Den närmaste lediga rutan där fienden är inom räckhåll, eller null när alla är upptagna.</summary>
+    /// <summary>
+    /// Den närmaste lediga rutan där fienden är inom räckhåll, eller null när alla är upptagna. Av två lika
+    /// nära tar soldaten den på sin egen sida, så att ingen av gårdarna oftare hamnar i den andras rygg.
+    /// </summary>
     private TilePoint? FightingSpot(Person p, Person foe, int reach)
     {
         TilePoint? best = null;
         int bestDistance = int.MaxValue;
+        bool mirrored = IsInTheEast(p.Owner);
         for (int dy = -reach; dy <= reach; dy++)
         for (int dx = -reach; dx <= reach; dx++)
         {
-            var t = new TilePoint(foe.Tile.X + dx, foe.Tile.Y + dy);
+            var t = new TilePoint(mirrored ? foe.Tile.X - dx : foe.Tile.X + dx, foe.Tile.Y + dy);
             if (!Map.Inside(t) || !Map.IsWalkable(t, MoveOf(p))) continue;
             int who = _standing[Map.Index(t)];
             if (who != 0 && who != p.Id + 1) continue;

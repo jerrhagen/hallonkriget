@@ -67,7 +67,7 @@ public sealed partial class GameState
         var inherited = new int[Data.Buildings.Count];
         foreach (var b in _buildings)
             if (b.Owner == player && b.Stage != BuildingStage.Ruined) inherited[b.Def.Index]++;
-        _computers[player] = new ComputerState { Inherited = inherited };
+        _computers[player] = new ComputerState { Inherited = inherited, Grudges = DrawGrudges(_players.Count), Taste = DrawTaste() };
     }
 
     // ---- Byggordningen ----
@@ -142,6 +142,11 @@ public sealed partial class GameState
     /// <summary>
     /// Närmaste plats där byggnaden får stå med en ruta fritt runt om, räknat från stugan. En samlare
     /// ska ha sin terräng inom räckhåll, och platsen räknas från närmaste sådan terräng.
+    ///
+    /// En gård i kartans östra halva letar från öster till väster, och avståndet räknas till mitten av huset
+    /// och åkerns rutor. Då står husen spegelvänt på en speglad karta, och ingen sida bygger närmare grannen.
+    /// Bland platser som är ungefär lika bra avgör datorns smak, som slumpen ger den när den börjar spela.
+    /// Annars vore gården likadan i varje match på en karta, och en flyttad ruta kunde avgöra vem som vinner där.
     /// </summary>
     internal TilePoint? FindSpot(byte player, BuildingDef def, Building home, int recipe = -1)
     {
@@ -149,9 +154,12 @@ public sealed partial class GameState
         var gather = (recipe >= 0 ? def.Recipes[recipe].Gather : null) ?? def.Gather;
         var center = home.Entrance;
         var prefer = center;
-        if (gather is { } g && NearestTile(center, 40, p => Map.TerrainAt(p) == g.Terrain && Map.OwnerAt(p) is var o && (o == player || o == GameMap.NoOwner)) is { } t)
+        bool mirrored = IsInTheEast(home);
+        int width = def.Width + def.FieldWidth;
+        uint taste = _computers[player]?.Taste ?? 0;
+        if (gather is { } g && NearestTile(center, 40, p => Map.TerrainAt(p) == g.Terrain && Map.OwnerAt(p) is var o && (o == player || o == GameMap.NoOwner), mirrored) is { } t)
             prefer = t;
-        if (def.NextTo is { } next && NearestTile(center, 40, p => Map.TerrainAt(p) == next && Map.OwnerAt(p) is var o && (o == player || o == GameMap.NoOwner)) is { } n)
+        if (def.NextTo is { } next && NearestTile(center, 40, p => Map.TerrainAt(p) == next && Map.OwnerAt(p) is var o && (o == player || o == GameMap.NoOwner), mirrored) is { } n)
             prefer = n;
 
         TilePoint? best = null;
@@ -163,20 +171,43 @@ public sealed partial class GameState
             for (int dx = -r; dx <= r; dx++)
             {
                 if (IntMath.Max(IntMath.Abs(dx), IntMath.Abs(dy)) != r) continue;
-                var origin = new TilePoint(prefer.X + dx - def.Width / 2, prefer.Y + dy - def.Height / 2);
+                int west = dx - width / 2;
+                var origin = new TilePoint(prefer.X + (mirrored ? 1 - width - west : west), prefer.Y + dy - def.Height / 2);
                 if (!CanPlace(player, def, origin) || !Roomy(def, origin)) continue;
                 var door = Building.EntranceFor(def, origin);
                 if (gather is { } near && NearestTile(door, near.Radius - 1, p => Map.TerrainAt(p) == near.Terrain) is null) continue;
-                int score = Distance(prefer, origin) + Distance(center, origin) / 2;
+                int score = 2 * ToMiddle(prefer) + ToMiddle(center) + Fancy(taste, def.Index, dx, dy);
                 if (score < bestScore)
                 {
                     (bestScore, best) = (score, origin);
                     if (foundAt < 0) foundAt = r;
                 }
+
+                // Räknat i halva rutor: mitten av ett hus med jämn bredd ligger mellan två rutor.
+                int ToMiddle(TilePoint p) => Distance(new TilePoint(2 * p.X, 2 * p.Y), new TilePoint(2 * origin.X + width - 1, 2 * origin.Y + def.Height - 1));
             }
         }
         return best;
     }
+
+    /// <summary>
+    /// Hur lite datorn tycker om en plats: från noll till Whim, lika för samma smak, hus och plats sedd från
+    /// gårdens eget håll. Den som inte har någon smak, en människas gård, får alltid noll.
+    /// </summary>
+    private static int Fancy(uint taste, int building, int dx, int dy)
+    {
+        if (taste == 0) return 0;
+        uint h = taste ^ (uint)building * 2654435761u ^ (uint)dx * 2246822519u ^ (uint)dy * 3266489917u;
+        h ^= h >> 15;
+        h *= 2246822519u;
+        h ^= h >> 13;
+        h *= 3266489917u;
+        h ^= h >> 16;
+        return (int)(h % (Whim + 1));
+    }
+
+    /// <summary>Så mycket sämre får en plats vara och ändå väljas: 60 är en ruta längre bort.</summary>
+    private const int Whim = 60;
 
     /// <summary>
     /// Gärdsgården och staketet: en rad tvärs över gränsen mot grannen, med luckor där folk går. Raden
@@ -217,7 +248,7 @@ public sealed partial class GameState
     private void LayPathHome(byte player, Building b, Building home)
     {
         var path = new List<TilePoint>();
-        if (!Paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, path)) return;
+        if (!Paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, path, IsInTheEast(home))) return;
         foreach (var t in path)
             if (Map.PathAt(t) == PathState.None && Map.CanLayPath(t)) PlanPath(player, t);
     }
@@ -668,7 +699,7 @@ public sealed partial class GameState
             int aside = (placed + 1) / 2 * 4 * (placed % 2 == 0 ? -1 : 1);
             placed++;
             var wanted = new TilePoint(ai.Rally.X, ai.Rally.Y + aside);
-            MoveGroup(player, g.Id, NearestTile(wanted, 6, t => Map.IsWalkable(t, MoveClass.Vehicle)) ?? ai.Rally);
+            MoveGroup(player, g.Id, NearestTile(wanted, 6, t => Map.IsWalkable(t, MoveClass.Vehicle), IsInTheEast(home)) ?? ai.Rally);
         }
     }
 
@@ -685,7 +716,7 @@ public sealed partial class GameState
     private TilePoint RallyPoint(byte player, Building home)
     {
         var path = new List<TilePoint>();
-        if (EnemyBuildingToTake(player, home) is not { } target || !Paths.FindPath(home.Entrance, target.Entrance, MoveClass.Foot, path)) return Gathering(home);
+        if (EnemyBuildingToTake(player, home) is not { } target || !Paths.FindPath(home.Entrance, target.Entrance, MoveClass.Foot, path, IsInTheEast(home))) return Gathering(home);
         var rally = Gathering(home);
         foreach (var t in path)
         {
@@ -711,17 +742,20 @@ public sealed partial class GameState
     /// <summary>
     /// Det armén ska ta härnäst hos den närmaste grannen: logen först, för utan den kommer inga nya
     /// soldater, och sedan det närmaste förrådet, räknat från stugan. Utan förråd och soldater har
-    /// grannen förlorat, och då är nästa granne på tur. Hus som redan är tagna räknas inte.
+    /// grannen förlorat, och då är nästa granne på tur. Hus som redan är tagna räknas inte. Är två grannar
+    /// lika nära går datorn till den som slumpen valde när matchen började.
     /// </summary>
     internal Building? EnemyBuildingToTake(byte player, Building home)
     {
         Building? best = null;
-        int bestDistance = int.MaxValue, bestNeighbour = int.MaxValue;
+        int bestDistance = int.MaxValue;
+        var bestNeighbour = (Distance: int.MaxValue, Grudge: 0);
+        var grudges = _computers[player]?.Grudges;
         foreach (var enemy in _players)
         {
             if (enemy.Id == player || enemy.Defeated || HomeOf(enemy.Id) is not { } farm) continue;
-            int neighbour = Distance(home.Entrance, farm.Entrance);
-            if (neighbour >= bestNeighbour) continue;
+            var neighbour = (Distance: Distance(home.Entrance, farm.Entrance), Grudge: grudges is null ? 0 : grudges[enemy.Id]);
+            if (neighbour.CompareTo(bestNeighbour) >= 0) continue;
             Building? target = null;
             foreach (var b in _buildings)
             {
@@ -733,6 +767,16 @@ public sealed partial class GameState
         }
         return best;
     }
+
+    /// <summary>Ett slumptal per spelare: den med lägst tal anfalls först av dem som är lika nära.</summary>
+    private int[] DrawGrudges(int players)
+    {
+        var grudges = new int[players];
+        for (int i = 0; i < players; i++) grudges[i] = Rng.Next(1 << 30);
+        return grudges;
+    }
+
+    private uint DrawTaste() => (uint)Rng.Next(int.MaxValue) + 1;
 
     private Group? NearestEnemyGroup(byte player, TilePoint from)
     {
@@ -781,6 +825,12 @@ public sealed class ComputerState
     /// </summary>
     internal int[]? Inherited { get; init; }
 
+    /// <summary>Vem som anfalls först av två grannar som är lika nära: den med lägst tal. Dras när datorn börjar spela.</summary>
+    internal int[] Grudges { get; init; } = System.Array.Empty<int>();
+
+    /// <summary>Datorns smak när den väljer mellan platser som är ungefär lika bra (FindSpot). Dras när datorn börjar spela.</summary>
+    internal uint Taste { get; init; }
+
     /// <summary>Finns steget redan på gården? Då räknas huset av, och steget ska hoppas över.</summary>
     internal bool TakeInherited(int building)
     {
@@ -800,5 +850,7 @@ public sealed class ComputerState
         h.Add(Rally.Y);
         h.Add(WaveGroups);
         if (Inherited is not null) h.AddSparse(Inherited);
+        foreach (int g in Grudges) h.Add(g);
+        h.Add(Taste);
     }
 }

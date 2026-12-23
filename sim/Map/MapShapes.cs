@@ -28,6 +28,9 @@ internal abstract class MapShape
     public int Rough { get; init; }
     public uint Seed { get; init; }
 
+    /// <summary>Hur just den här formen upprepas, om det inte är som resten av kartan. None ritar den en enda gång, där den står.</summary>
+    public MapSymmetry? Symmetry { get; init; }
+
     /// <summary>Avståndet från rutans mitt till kanten i 1/256 ruta, negativt innanför.</summary>
     protected abstract long Distance(int x, int y);
 
@@ -204,21 +207,25 @@ internal static class MapPainter
         return new TerrainArea(a.Terrain, IntMath.Min(p.X, q.X), IntMath.Min(p.Y, q.Y), IntMath.Max(p.X, q.X), IntMath.Max(p.Y, q.Y));
     }
 
+    /// <summary>Alla former i ordning. s är kartans symmetri, som gäller för de former som inte har en egen.</summary>
     public static TerrainArea[] Paint(IReadOnlyList<MapShape> shapes, MapSymmetry s, int width, int height)
     {
         var tiles = new Terrain[width * height];
-        int copies = Copies(s);
         foreach (var shape in shapes)
-        for (int y = 0; y < height; y++)
-        for (int x = 0; x < width; x++)
-        for (int copy = 0; copy < copies; copy++)
         {
-            // Hela varvet minus kopian vrider tillbaka rutan dit formen är beskriven. En spegling är sin egen motsats,
-            // och då spelar det ingen roll i vilken ordning kopiorna prövas.
-            var p = Turn(new TilePoint(x, y), (copies - copy) % copies, s, width, height);
-            if (!shape.Contains(p.X, p.Y)) continue;
-            tiles[y * width + x] = shape.Terrain;
-            break;
+            var own = shape.Symmetry ?? s;
+            int copies = Copies(own);
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            for (int copy = 0; copy < copies; copy++)
+            {
+                // Hela varvet minus kopian vrider tillbaka rutan dit formen är beskriven. En spegling är sin egen motsats,
+                // och då spelar det ingen roll i vilken ordning kopiorna prövas.
+                var p = Turn(new TilePoint(x, y), (copies - copy) % copies, own, width, height);
+                if (!shape.Contains(p.X, p.Y)) continue;
+                tiles[y * width + x] = shape.Terrain;
+                break;
+            }
         }
         return ToAreas(tiles, width, height);
     }

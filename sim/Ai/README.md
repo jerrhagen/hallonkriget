@@ -7,9 +7,10 @@ Det som finns nu: `BuildOrder` läser en byggordning från data/ai, och `BuildOr
 Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en gång i sekunden efter planen i `data/ai/dator.json` (`ComputerPlan`):
 
 - **Bygget** följer `steps`. Ett steg kan ha `recipe`, `count` (gärdsgård och staket) och `from` (den lättaste svårighetsgraden som gör det).
+- **Platsen** (`FindSpot`) är den närmaste med en ruta fritt runt om, räknat till mitten av huset och åkerns rutor. En gård i kartans östra halva letar från öster till väster, så att husen står spegelvänt. Varje datorspelare har en egen smak (`Taste`), ett slumptal som väljer mellan platser där den ena är högst en ruta sämre än den andra: gården ser inte likadan ut i varje match, och kartan avgör inte ensam vilket läger som vinner.
 - **Recepten**: varje hus gör det som gården har minst av, i andel av `stock`, bland det som går att göra, och spärrar sina råvaror när målet är nått. En vara som ingen i lägret använder har inget mål.
 - **Armén** görs i ordningen i `army`, med högst `max` figurer per enhet.
-- **Anfallet** går i vågor över en samlingsplats, mot den närmaste grannens loge och sedan förråden.
+- **Anfallet** går i vågor över en samlingsplats, mot den närmaste grannens loge och sedan förråden. Är två grannar lika nära har slumpen valt vid matchens början (`Grudges`).
 
 Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal`, `dator 400 svar normal` och `uppdrag`.
 

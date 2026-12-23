@@ -34,8 +34,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         string id = root.GetProperty("id").GetString() ?? "";
         int w = root.GetProperty("size")[0].GetInt32(), h = root.GetProperty("size")[1].GetInt32();
         if (w is < 8 or > MaxSize || h is < 8 or > MaxSize) throw new GameDataException($"{id}: kartan ska vara 8–{MaxSize} rutor");
-        var symmetry = ParseSymmetry(root, id);
-        if (symmetry == MapSymmetry.QuarterTurn && w != h) throw new GameDataException($"{id}: quarter_turn kräver en kvadratisk karta");
+        var symmetry = ParseSymmetry(root, id, w, h) ?? MapSymmetry.None;
         int copies = MapPainter.Copies(symmetry);
 
         // Med symmetri står bara den första gårdens startplats och tomt i filen.
@@ -53,7 +52,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
             {
                 var shape = ParseShape(t, id, w, h, areas);
                 shapes.Add(shape);
-                soft |= shape is not RectShape || shape.Rough > 0;
+                soft |= shape is not RectShape || shape.Rough > 0 || shape.Symmetry is not null;
             }
         }
 
@@ -77,15 +76,18 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
 
     private static string Text(JsonElement root, string key) => root.TryGetProperty(key, out var e) ? e.GetString() ?? "" : "";
 
-    private static MapSymmetry ParseSymmetry(JsonElement root, string id)
+    /// <summary>Kartans symmetri, eller en forms egen. Null när inget är sagt.</summary>
+    private static MapSymmetry? ParseSymmetry(JsonElement element, string id, int w, int h)
     {
-        if (!root.TryGetProperty("symmetry", out var e)) return MapSymmetry.None;
+        if (!element.TryGetProperty("symmetry", out var e)) return null;
         return e.GetString() switch
         {
+            "none" => MapSymmetry.None,
             "mirror" => MapSymmetry.Mirror,
             "mirror_both" => MapSymmetry.MirrorBoth,
             "half_turn" => MapSymmetry.HalfTurn,
-            "quarter_turn" => MapSymmetry.QuarterTurn,
+            "quarter_turn" when w == h => MapSymmetry.QuarterTurn,
+            "quarter_turn" => throw new GameDataException($"{id}: quarter_turn kräver en kvadratisk karta"),
             var other => throw new GameDataException($"{id}: okänd symmetri {other}"),
         };
     }
@@ -104,19 +106,20 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         var terrain = GameData.ParseTerrain(t.GetProperty("terrain").GetString() ?? "", id);
         int rough = t.TryGetProperty("rough", out var ro) ? ro.GetInt32() : 0;
         uint seed = t.TryGetProperty("seed", out var se) ? se.GetUInt32() : 0;
+        var symmetry = ParseSymmetry(t, id, w, h);
         if (rough is < 0 or > 16) throw new GameDataException($"{id}: rough ska vara 0–16 rutor");
 
         if (t.TryGetProperty("rect", out var r))
         {
             var area = ParseRect(r, terrain, id, w, h, "rektangeln");
             areas.Add(area);
-            return new RectShape(area.X0, area.Y0, area.X1, area.Y1) { Terrain = terrain, Rough = rough, Seed = seed };
+            return new RectShape(area.X0, area.Y0, area.X1, area.Y1) { Terrain = terrain, Rough = rough, Seed = seed, Symmetry = symmetry };
         }
         if (t.TryGetProperty("ellipse", out var e))
         {
             int x = e[0].GetInt32(), y = e[1].GetInt32(), rx = e[2].GetInt32(), ry = e[3].GetInt32();
             if (rx is < 1 or > MaxSize || ry is < 1 or > MaxSize || !Near(x, y)) throw new GameDataException($"{id}: ellipsen {e} går inte att rita");
-            return new EllipseShape(x, y, rx, ry) { Terrain = terrain, Rough = rough, Seed = seed };
+            return new EllipseShape(x, y, rx, ry) { Terrain = terrain, Rough = rough, Seed = seed, Symmetry = symmetry };
         }
         if (t.TryGetProperty("band", out var b))
         {
@@ -125,7 +128,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
             int width = t.TryGetProperty("width", out var wi) ? wi.GetInt32() : 1;
             if (points.Count < 2 || width is < 1 or > 32 || !points.TrueForAll(p => Near(p.X, p.Y)))
                 throw new GameDataException($"{id}: bandet {b} går inte att rita");
-            return new BandShape(points, width, rough) { Terrain = terrain, Rough = rough, Seed = seed };
+            return new BandShape(points, width, rough) { Terrain = terrain, Rough = rough, Seed = seed, Symmetry = symmetry };
         }
         throw new GameDataException($"{id}: terrängen behöver rect, ellipse eller band");
 

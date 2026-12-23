@@ -118,7 +118,7 @@
       ]
     },
     {
-      "minute": 17,
+      "minute": 16,
       "say": "Holger skickar alla han har till snåret. Han säger att det är en utflykt.",
       "wave": [
         { "unit": "hogaffelgardet", "count": 3, "at": [62, 20], "go_to": [48, 20] },

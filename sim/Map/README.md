@@ -5,7 +5,7 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 - `GameMap`: ett lager per egenskap (terräng, stig, ägare, vad som står där), en plats per ruta i radordning. `Version` ökar när något ändras som påverkar gåendet, så att sparade vägar vet när de är gamla. Ingår i `GameState.Hash()`.
 - `TerrainRules`: vad som går att bygga på, var man kan gå och hur mycket ett steg kostar. Stig 4, landsväg 3, gräs 8, stenig mark 12, skog och myr 16, vatten stängt. Myr är stängd för fordon (`MoveClass.Vehicle`).
 - `PathState`: en stig planeras av spelaren och trampas upp av en hantlangare. Bara upptrampad stig är snabb.
-- `Pathfinder`: A* i åtta riktningar, inga diagonaler över stängda hörn. Byggnader stänger sin ruta men kan vara mål. Samma fråga ger alltid samma väg. Inte en del av tillståndet.
+- `Pathfinder`: A* i åtta riktningar, inga diagonaler över stängda hörn. Byggnader stänger sin ruta men kan vara mål. Samma fråga ger alltid samma väg, och med `mirrored` blir den en spegelbild. Inte en del av tillståndet.
 
 Inte här än: att två bärare får mötas på en stigruta men inte tre (People), cachning av vägar mellan byggnader (Economy).
 
@@ -24,14 +24,17 @@ Inte här än: att två bärare får mötas på en stigruta men inte tre (People
 
 Med `symmetry` beskriver filen bara den första gården. Starter, tomter och former speglas i sidled eller vrids medurs runt kartans mitt till de andra, så att alla får exakt lika mycket.
 
+En form kan ha en egen `symmetry`, som gäller i stället för kartans. Med `"symmetry": "none"` ritas den en enda gång, där den står, och får ligga var som helst på kartan. Skirmishkartorna är gjorda så: marken närmast stugan är speglad och resten är fri. Skriv de fria formerna först och de speglade sist, så att inget fritt kan täcka gårdens mark.
+
 **Lika mycket mark är inte samma sak som rättvist.** Husens dörrar vetter alltid åt söder. På en vriden karta har den ena gården dörrarna mot grannen och den andra bort från den, och då vinner den ena oftare. Använd `mirror` för två gårdar och `mirror_both` för fyra, med kortare väg till grannen i sidled än i höjdled: då har alla en närmaste granne som står likadant.
 
-Datorn placerar ändå inte husen spegelvänt: står två platser lika tar den den västra, och åkern ligger alltid till höger om sitt hus. Några rutors flytt av en skog, en äng eller landsvägen kan därför ändra vinstandelen med tio procentenheter eller mer. Mät varje karta och flytta tills den är jämn. Det som har visat sig betyda mest:
+Datorns gård, folkets vägar och soldaternas uppställning räknas spegelvänt i kartans östra halva (`GameState.IsInTheEast`), så att en flyttad skog eller äng inte längre gör den ena platsen bättre. Lägrens andel ändras däremot med kartan. Det som har visat sig betyda mest är skog och äng nära stugan, inom tio rutor: ligger de långt bort vinner Torpet oftare.
 
-- Skog och äng nära stugan, inom tio rutor. Ligger de långt bort vinner Torpet oftare, 66 till 69 procent på Grannarna med skogen eller ängen flyttad.
-- Landsvägen en bit från stugan. Flyttad från sexton till ungefär nio rutor söder om stugorna på Grannarna gav den 76 mot 24 mellan platserna.
+Så här ser en karta ut som ett landskap och är ändå rättvis:
 
-För att spegelbilden inte ska synas: låt det som ligger mitt på växa ihop över linjen, gör det olika brett uppifrån och ner, och låt vägar svänga på vägen in mot mitten. En väg som ska över avslutas med två punkter på samma höjd vid mitten, annars blir det en spets. Titta också på hela kartan: två tjärnar och ett hallonsnår blir lätt ett ansikte.
+- Speglat: allt inom tolv rutor från stugan, och helst också den skog, sten, äng och tjärn som gården börjar med.
+- Fritt: mitten, kanterna och hörnen. Lägg inte två fria former på samma höjd på var sin sida, och låt bäcken, sjön eller vägen svänga över mittlinjen.
+- Lika i storlek men inte i form: glänta, skog, sten och skrot på vardera tomten, vägen till gränsen och avståndet till hallonen. Testen säger till.
 
 En form har `terrain` och en av:
 
