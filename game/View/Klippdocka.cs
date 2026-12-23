@@ -178,6 +178,17 @@ public partial class Klippdocka : Node2D
     /// <summary>Har slaget som pågår inte nått fram än?</summary>
     public bool WindingUp => _once is { Hit: >= 0 } && _onceFrame < _once.Hit;
 
+    /// <summary>Hur långt fram i slaget kroppen är, 0 till 1: ett utfall fram till träffen och tillbaka igen.</summary>
+    public float Swing
+    {
+        get
+        {
+            if (_once is not { Hit: > 0 } m) return 0;
+            float f = _onceFrame + Mathf.Min(_clock, 1);
+            return f < m.Hit ? Mathf.SmoothStep(m.Hit - 2.5f, m.Hit, f) : 1 - Mathf.SmoothStep(m.Hit + 2, m.Frames, f);
+        }
+    }
+
     /// <summary>
     /// Lägger en gest ovanpå det figuren gör. Den glider in och ut, utom med atOnce: den som får ett slag rycker till direkt.
     /// </summary>
@@ -199,6 +210,7 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Står still utan att göra något annat än att andas.</summary>
     public bool Idle => _once is null && _motion.Name.StartsWith("vila");
+    public bool HasShield => _figure.Hold == "vapen" && _figure.Pieces[0]!.ContainsKey("andra");
     public bool HasSkirt => _figure.Pieces[0]!.ContainsKey("kjol");
 
     /// <summary>Kan den här handen göra något? F håller verktyget och B det andra, och den som bär har händerna fulla.</summary>

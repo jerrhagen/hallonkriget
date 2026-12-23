@@ -170,7 +170,7 @@ public partial class WorldView : Node2D
         {
             p.Interpolate(alpha, seconds, zoom, near);
             if (!p.Visible) continue;
-            if (p.Sulking || p.Sour) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.75f));
+            if (p.Gloom > 0) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
             bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
@@ -207,7 +207,7 @@ public partial class WorldView : Node2D
     {
         var state = _match.State;
         if (snap) SyncMap(everything: true);
-        Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
+        Order.Update(state, PersonById);
 
         Crowd.NextTick(state.TickCount);
         foreach (var person in state.People)

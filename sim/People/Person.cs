@@ -119,6 +119,12 @@ public sealed class Person
     /// <summary>Fienden soldaten slåss mot just nu: personens id, eller -1.</summary>
     public int Foe { get; internal set; } = -1;
 
+    /// <summary>
+    /// Åt vilket håll soldaten är vänd, som Group.Directions: mot den hen slåss med, dit hen går, eller dit gruppen är vänd.
+    /// Den som blir slagen från sidan eller bakifrån tappar dubbelt.
+    /// </summary>
+    public int Facing { get; internal set; } = 4;
+
     /// <summary>Kafferasten pågår och soldaten har inte fått sin kopp än.</summary>
     public bool CoffeeDue { get; internal set; }
 
@@ -244,6 +250,7 @@ public sealed class Person
         h.Add(Fuel);
         h.Add(Foe);
         h.Add(FoeBuilding);
+        h.Add(Facing);
         h.Add(CoffeeDue);
         h.Add(MealDue);
         h.Add(TrayCoffee);
