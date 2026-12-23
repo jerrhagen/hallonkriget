@@ -92,6 +92,9 @@ public sealed partial class GameState
         return group;
     }
 
+    /// <summary>För tester: en hel grupp på en gång.</summary>
+    internal Group SpawnGroupForTest(byte owner, UnitDef u, int count, TilePoint at) => SpawnGroup(owner, u, count, at, 4);
+
     // ---- Reglerna som ett uppdrag ändrar ----
 
     /// <summary>En ny loge hämtar bara det som uppdragets enheter har användning för.</summary>

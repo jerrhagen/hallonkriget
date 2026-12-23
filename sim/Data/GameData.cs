@@ -96,7 +96,8 @@ public sealed record FuelDef(int Good, int Ticks);
 /// <summary>Stridens regler från units.json, i tick där det är tid.</summary>
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
-    int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60)
+    int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60,
+    int TrayCoffee = 10, int ServeRadius = 2)
 {
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
@@ -706,8 +707,9 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"));
-        if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0)
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"));
+        if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
+            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
 
         var units = new List<UnitDef>();
@@ -906,6 +908,8 @@ public sealed class GameData
         h.Add(Combat.NoCoffeeMood);
         h.Add(Combat.Tray);
         h.Add(Combat.SoldierEatAt);
+        h.Add(Combat.TrayCoffee);
+        h.Add(Combat.ServeRadius);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
         h.Add(Units.Count);
