@@ -2,6 +2,70 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Prestanda och laddtider (F19), första delen
+
+Mål: spelet ska ladda fort och aldrig hacka på en vanlig bärbar dator som är några år gammal. Reglerna är orörda: de två GoldenHash är desamma som på main, och `sim.cli prestanda summor` ger samma kontrollsummor som main i 20 matcher och uppdrag.
+
+Före är main (`c062dc5`), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick är mikrosekunder; ett tick får ta högst 100 000, och en bildruta i 60 bilder per sekund är 16 700.
+
+| | Före | Efter |
+| --- | --- | --- |
+| Ladda en match på `hallonbacken`, 30 minuter | 1 965 ms | 49 ms |
+| 60 minuter | 8 329 ms | 56 ms |
+| 120 minuter | 29 669 ms | 64 ms |
+| Samma match ur en annan version av spelet (reprisen spelas), 30 / 60 / 120 min | 1 965 / 8 329 / 29 669 ms | 1 050 / 4 964 / 17 829 ms |
+| Sparfilens storlek, 30 / 60 / 120 min | 7 / 9 / 13 kB | 38 / 61 / 76 kB |
+| Tick, fyra gårdar i 120 min: medel / 99 % / sämsta | 385 / 2 301 / 47 044 | 202 / 915 / 7 349 |
+| Medel per halvtimme i samma match | 110, 357, 509, 563 | 32, 199, 275, 304 |
+| Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 125 / 700 / 2 400 | 92 / 390 / 1 330 |
+
+- **Sparfilen är reprisen och en ögonblicksbild** (`sim/Replay/Snapshot.cs`, `game/Net/SaveFile.cs`). Bilden gäller bara samma bygge av spelet. I ett annat bygge spelas reprisen, precis som förut, så en gammal sparfil slutar aldrig att fungera av att bilden inte går att läsa. Nätmatcher sparar bara reprisen.
+- **Matchen står still medan den skrivs av**, 8 ms efter en timme med fyra gårdar. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
+- **Det som växer i en lång match** är folket, husen och de tomma grupperna: 472 grupper efter två timmar, varav 25 lever. De tomma räknas inte längre med i marschen. Resten av tillväxten är att gårdarna är större, och den planar ut.
+- **Sökvägarna** använder fack per kostnad i stället för en hög. Spejarens omväg räknas med två genomgångar av kartan i stället för med femtio sökvägar.
+- **Striden** nollställer bara de rutor där någon har stått, och datorn räknar inte ut en väg när svaret redan är givet.
+- **Det som står på marken ritas i bitar** (`game/View/Standing.cs`), så att ett träd som växer inte kostar en hel bildruta.
+- Ett nytt fält i tillståndet följer med i bilden av sig självt. `SaveFileTests` sparar mitt i en stormning, i närstriden och vid snåret, laddar, och jämför `Hash()` i varje tick i 100 tick.
+
+**Kvar till nästa del:** bildrutorna, storleken på det exporterade spelet, minnet, och målen som tester.
+
+## 2026-12-23: Kampanjen som berättelse (F18)
+
+Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild efter, bygdens tidning, och tillbaka till kartbordet. Efter det tionde kommer tre sidor till och eftertexterna. Uppdragens mål, siffror, terräng och frön är orörda; det som har flyttats är husen på Torpet, se nedan.
+
+**Bågen** hänger på ett brev. Holger skriver den 18 juni *"Algot. Vi har sill över till midsommar. Det finns stolar. Holger."* och får det aldrig ur handen. Kuvertet syns i bilderna hela sommaren, utan att texten säger det.
+
+| Del | Uppdrag | Vad som händer mellan gubbarna |
+| --- | --- | --- |
+| Början | 1–4, 20 juni–12 juli | Holger har dukat för två, letar ärenden, och köper verktyg i stället för att fråga |
+| Kriget | 5–8, 14 juli–17 augusti | Major biter Sixten i svansen, utan order. Båda går längre än de tänkt, och till slut rider suggorna ner det de slåss om |
+| Vändpunkten | 9, 29 augusti | Hönsen tar mjölkpallen, och på den ligger brevet |
+| Slutet | 10, 6 september | Kriget är för sent att ställa in, så Algot packar termosen |
+
+- *Algot var Holgers lärare.* Det står i designdokumentet att Algot har varit småskollärare; resten är nytt, och det sägs bara i förbifarten, av systern Elsa.
+- *Major skäms över bettet*, Sixten sparar allt han läser, och ingen av dem säger något till husbonden. Därför är det de två som ser snåret flytta sig i sista bilden.
+- *Bygden har egna röster:* prosten (inte prästen, för han heter så i texterna sedan förut), Elsa i Norrköping, handlaren och Evert Blom med mejeribilen.
+- *En text är högst omkring 60 ord*, och det prövas av testerna. Uppgiften står för sig på kartbordets blad (`task`), så att berättelsen (`before`) slipper förklara vad man ska göra.
+
+**Torpet står inte längre på hyllor** (punkt 3 i `docs/granskning/toppklass.md`). Gården är densamma i alla tio uppdragen och växer, så den är ritad en gång: en gårdsplan nedanför trappan med bod, brunn och kafferep omkring, hönshuset bakom stugan, veden och sågen mot skogen, hantverkarna i söder och åkrarna utåt. Stigarna svänger. De får ha flera punkter och gå snett i uppdragets fil (`paths`).
+
+- *Storgården behåller sina raka rader.* Holger har räta gångar och Algot slingriga.
+- *Spelplanerna vinner alla tio med tre frön*, på ungefär samma tid som förut. Det första uppdraget tar 7,8 minuter i stället för 6,5, för det är lite längre att gå.
+- *Den som har sparat mitt i ett uppdrag* får börja om det uppdraget, för husen står på andra platser. Vilka uppdrag som är klarade påverkas inte.
+
+**Tidningen** heter *Tre Socknars Allehanda* och kommer ut måndag, onsdag och fredag. Notisen, insändaren och vädret är skrivna för varje nummer; de två sista av fyra småannonser byts efter hur det gick: tiden, hur många som gick hem på var sida, hus som togs och förlorades. Den påstår aldrig något som inte har hänt, och det prövas.
+
+- *Resultatet sparas i en egen fil*, `user://tidningen.json`. `kampanj.json` har samma format som förut, så den som är mitt i kampanjen fortsätter där. För uppdrag som klarades innan tidningen fanns trycks bara numrets egna annonser.
+- *Texterna räknas inte i uppdragets kontrollsumma*, inte de nya fälten heller.
+
+**Kartbordet:** ett streckat blyertsstreck visar resten av sommaren med datumen, och det röda snöret det som är gjort. Träpjäserna har en ställning inför varje uppdrag (`table` i `kampanj.json`) och flyttas en i taget när man kommer från ett klarat uppdrag. Den som spelar om ett gammalt uppdrag ändrar inte kriget. Det klarade går att läsa om från bladet.
+
+**Boken:** ett klick, mellanslag eller Enter vänder blad, vänsterpilen går tillbaka, Escape eller *Hoppa över* går direkt till det som kommer sedan. Texten står i en sidfot och bilden skjuts upp, så att ingen tappar fötterna. Den som försöker igen eller börjar om hamnar direkt i gården, utan bilden.
+
+- *Typsnitten är de fyra som granskningen valde*, i samma filer som resten av gränssnittet får i F25 (`game/Ui/typsnitt/`), och en kursiv Alegreya till. Berättaren, tidningen och eftertexterna är Alegreya. Dagboken, breven, almanackan och datumen på kartbordet är skrivna för hand (Caveat), Majors rapporter och vädertelegrammet på maskin (Courier Prime). Tidningens notiser är tryckta och inte maskinskrivna: i den smala spalten blev det för glest.
+- *Bilderna är WebP i 1920 × 1080*: tjugotre stycken på 6 megabyte, mot omkring 45 som PNG. De ritas av `python3 art/render.py berattelse`, på drygt två minuter.
+- *Bort:* papperen på kartbordet, den gamla skördefesten och midsommarbordet. Bilderna i boken har tagit över.
+
 ## 2026-12-23: Lägrens arméer skiljs åt (F13)
 
 Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, höns och uppfinningar. Grannen har samlat alla från granngårdarna. Så var det bara delvis: fem enheter var gemensamma och såg likadana ut i båda lägren.

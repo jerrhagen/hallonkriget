@@ -6,16 +6,18 @@
   "seed": 1964,
   "pin": [500, 500],
   "before": [
-    "Hallonen är mogna. Skifteskartan från 1889 har lagts fram och befunnits visa en kaffefläck på det ställe som saken gäller.",
+    "Klockan är tio över fyra på morgonen och hallonen är mogna. Två spaningspatruller om vardera en man närmar sig snåret, en från väster och en från öster, under största sekretess.",
+    "De siktar på samma bär. De enda som har sett båda är Sixten och Major. Ingen av dem har rapporterat det."
+  ],
+  "task": [
     "Tio burkar sylt ska stå i förrådet, och Torpets folk ska synas vid snåret i sammanlagt tolv minuter utan att någon annan syns där. Holger har samma plan, frånsett sylten. Därför ska gränsen också märkas ut, med gärdsgård."
   ],
   "after": {
     "kind": "dagbok",
     "title": "Sixtens dagbok, söndag",
     "text": [
-      "Tio burkar. Etiketterna är skrivna för hand. Det står Hallon 1958 på nio och Bevismaterial på en.",
-      "Gärdsgården är tio rutor lång. Holgers drängar gick runt den över bron, trots att det var längre. Holger har klagat på bron.",
-      "Major satt på andra sidan hela eftermiddagen. Vi såg på varandra. Ingen av oss sade något om svansen."
+      "Tio burkar. Det står Hallon 1958 på nio av dem och Bevismaterial på en. Samtliga bärplockare nekar. Samtliga är röda om munnen.",
+      "Bevismaterialet försvann i går kväll, medan Algot tittade åt ett annat håll. Han tittade länge."
     ]
   },
   "start": {
@@ -24,7 +26,7 @@
     "buildings": [
       {
         "id": "boden",
-        "at": [14, 20],
+        "at": [12, 20],
         "stock": {
           "brador": 46,
           "sten": 30,
@@ -39,41 +41,52 @@
           "hogaffel": 4
         }
       },
-      { "id": "brunnen", "at": [18, 16] },
-      { "id": "kvarnen", "at": [20, 14] },
-      { "id": "bagarstugan", "at": [23, 15] },
-      { "id": "akern", "at": [26, 15] },
-      { "id": "akern", "at": [23, 20] },
-      { "id": "honshuset", "at": [10, 15] },
-      { "id": "skogshuggarkojan", "at": [7, 16] },
-      { "id": "vedboden", "at": [12, 21] },
-      { "id": "kafferepet", "at": [19, 20], "in": { "knackebrod": 36 } },
-      { "id": "sagboden", "at": [9, 20] },
-      { "id": "lillstugan", "at": [29, 20] },
-      { "id": "snickarboden", "at": [18, 25], "recipe": 1 },
-      { "id": "smedjan", "at": [14, 25] },
-      { "id": "logen", "at": [22, 24] },
+      { "id": "brunnen", "at": [19, 18] },
+      { "id": "kvarnen", "at": [21, 11] },
+      { "id": "bagarstugan", "at": [24, 15] },
+      { "id": "akern", "at": [26, 11] },
+      { "id": "akern", "at": [27, 20] },
+      { "id": "honshuset", "at": [9, 12] },
+      { "id": "skogshuggarkojan", "at": [7, 17] },
+      { "id": "vedboden", "at": [10, 17] },
+      { "id": "kafferepet", "at": [18, 21], "in": { "knackebrod": 36 } },
+      { "id": "sagboden", "at": [8, 26] },
+      { "id": "lillstugan", "at": [23, 22] },
+      { "id": "snickarboden", "at": [15, 25], "recipe": 1 },
+      { "id": "smedjan", "at": [11, 29] },
+      { "id": "logen", "at": [22, 25] },
       { "id": "lanthandeln", "at": [20, 33] },
       { "id": "skrotboden", "at": [35, 31] },
       { "id": "angen", "at": [35, 16] },
-      { "id": "farhagen", "at": [31, 12] },
-      { "id": "stickstugan", "at": [33, 21] }
+      { "id": "farhagen", "at": [31, 15] },
+      { "id": "stickstugan", "at": [33, 20] }
     ],
     "soldiers": [{ "unit": "rafsbrigaden", "count": 3, "at": [28, 29], "facing": 2 }],
     "paths": [
-      [[7, 17], [31, 17]],
-      [[9, 22], [31, 22]],
-      [[18, 17], [18, 22]],
-      [[26, 17], [26, 22]],
-      [[10, 27], [31, 27]],
-      [[17, 22], [17, 27]],
-      [[26, 22], [26, 27]],
-      [[21, 16], [21, 17]],
-      [[21, 35], [21, 27]],
-      [[35, 32], [31, 27]],
-      [[35, 17], [31, 17]],
-      [[32, 14], [31, 17]],
-      [[33, 22], [31, 22]]
+      [[15, 17], [15, 18], [17, 20], [21, 20]],
+      [[19, 19], [19, 20]],
+      [[22, 13], [22, 15], [21, 17], [21, 20]],
+      [[22, 15], [23, 14], [27, 14], [27, 13]],
+      [[25, 17], [23, 19], [21, 20]],
+      [[21, 20], [23, 20], [25, 21], [27, 22], [28, 22]],
+      [[24, 24], [25, 24], [27, 22]],
+      [[13, 22], [14, 22], [16, 20], [17, 20]],
+      [[10, 14], [11, 16], [13, 18], [15, 20], [17, 20]],
+      [[10, 18], [11, 19], [13, 19], [14, 19]],
+      [[7, 18], [8, 19], [10, 18]],
+      [[19, 23], [17, 23], [16, 21], [16, 20]],
+      [[9, 28], [10, 28], [10, 24], [12, 22], [13, 22]],
+      [[19, 23], [20, 24], [20, 28]],
+      [[20, 28], [22, 30], [22, 32]],
+      [[16, 27], [18, 27], [20, 25]],
+      [[12, 31], [13, 31], [13, 29], [15, 27], [16, 27]],
+      [[23, 28], [22, 29], [21, 29]],
+      [[23, 28], [24, 29], [25, 29], [26, 28], [26, 24], [27, 23], [27, 22]],
+      [[33, 21], [32, 22], [28, 22]],
+      [[32, 17], [31, 18], [27, 18], [26, 17], [25, 17]],
+      [[21, 35], [22, 35], [22, 32]],
+      [[35, 32], [30, 32], [26, 28]],
+      [[35, 17], [32, 17]]
     ]
   },
   "neighbour": { "kind": "raiders", "fed": true },

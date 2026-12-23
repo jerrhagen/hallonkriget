@@ -6,11 +6,13 @@ using Hallonkriget.Sim.Campaign;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Sidan efter ett uppdrag: hur det gick, målen, och om det gick bra det som skrevs om saken efteråt. Härifrån går
-/// det vidare till kartbordet, eller om från början.
+/// Beskedet när ett uppdrag är över: hur det gick, och målen. Gick det bra fortsätter berättelsen härifrån, med
+/// bilden efter uppdraget och tidningen (Storybook.cs); annars går det om från början.
 /// </summary>
 public partial class MissionEnd : CanvasLayer
 {
+    private const float Width = 440;
+
     private readonly Hud _hud;
     private readonly NarratorLines _lines;
 
@@ -40,38 +42,12 @@ public partial class MissionEnd : CanvasLayer
         place.AddChild(new PanelContainer().With(rows));
         rows.With(
             Style.Title($"{mission.Number}. {mission.Name}"),
-            Style.Wrapped(Style.Text(Story(state)), TableArt.Sheet.X));
-        // I ett lågt fönster med stort gränssnitt får bara det ena plats, och pappret visar redan att det gick bra.
-        if (!won || GetViewport().GetVisibleRect().Size.Y >= 680)
-        {
-            var goals = new VBoxContainer();
-            goals.AddThemeConstantOverride("separation", 2);
-            for (int i = 0; i < mission.Goals.Length; i++) goals.AddChild(GoalLine(i));
-            rows.AddChild(goals);
-        }
-        if (won) rows.AddChild(After(mission));
+            Style.Wrapped(Style.Text(Story(state)), Width));
+        var goals = new VBoxContainer();
+        goals.AddThemeConstantOverride("separation", 2);
+        for (int i = 0; i < mission.Goals.Length; i++) goals.AddChild(GoalLine(i));
+        rows.AddChild(goals);
         rows.AddChild(Buttons(won));
-    }
-
-    /// <summary>
-    /// Det som skrevs efteråt, och bredvid det en bild av saken om uppdraget har en: efter_<id>.png i art/ui/, lika hög
-    /// som pappret. Bilden får stå över i ett fönster där båda inte ryms.
-    /// </summary>
-    private Control After(Mission mission)
-    {
-        var paper = new MissionPaper(mission.After);
-        string file = Icons.Symbol("efter_" + mission.Id);
-        if (!ResourceLoader.Exists(file)) return paper;
-        var picture = GD.Load<Texture2D>(file);
-        var size = picture.GetSize() * (TableArt.Sheet.Y / picture.GetHeight());
-        if (GetViewport().GetVisibleRect().Size.X < TableArt.Sheet.X + size.X + 70) return paper;
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
-        return row.With(new TextureRect
-        {
-            Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = size, MouseFilter = Control.MouseFilterEnum.Ignore,
-            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
-        }, paper);
     }
 
     private Control GoalLine(int index)
@@ -106,13 +82,14 @@ public partial class MissionEnd : CanvasLayer
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         row.AddThemeConstantOverride("separation", 8);
-        var table = ("Till kartbordet", (Action)(() => _hud.TableRequested?.Invoke()));
         var again = (won ? "Spela igen" : "Försök igen", (Action)(() => _hud.AgainRequested?.Invoke()));
         // Det man oftast vill står först.
-        foreach (var (text, press) in won ? new[] { table, again } : new[] { again, table })
+        foreach (var (text, press) in won
+            ? new[] { ("Vad som hände sedan", () => _hud.StoryRequested?.Invoke()), again }
+            : new[] { again, ("Till kartbordet", () => _hud.TableRequested?.Invoke()) })
         {
             var b = MenuParts.Button(text);
-            b.CustomMinimumSize = new Vector2(168, 40);
+            b.CustomMinimumSize = new Vector2(184, 40);
             row.AddChild(b.OnPress(press));
         }
         return row;
