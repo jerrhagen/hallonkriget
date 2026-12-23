@@ -234,9 +234,9 @@ public static class Tournament
         }
     }
 
-    private static string Name(Difficulty d) => d switch { Difficulty.Easy => "lätt", Difficulty.Hard => "svår", _ => "normal" };
+    internal static string Name(Difficulty d) => d switch { Difficulty.Easy => "lätt", Difficulty.Hard => "svår", _ => "normal" };
 
-    private static Difficulty ParseDifficulty(string s) => s switch
+    internal static Difficulty ParseDifficulty(string s) => s switch
     {
         "latt" or "easy" => Difficulty.Easy,
         "svar" or "hard" => Difficulty.Hard,
@@ -244,8 +244,8 @@ public static class Tournament
         _ => throw new ArgumentException($"Okänd svårighet {s}: latt, normal eller svar"),
     };
 
-    private static string? Option(string[] args, string name) =>
+    internal static string? Option(string[] args, string name) =>
         args.FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];
 
-    private static string Percent(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("0.#", CultureInfo.InvariantCulture) + " %";
+    internal static string Percent(int n, int of) => of == 0 ? "-" : (100.0 * n / of).ToString("0.#", CultureInfo.InvariantCulture) + " %";
 }
