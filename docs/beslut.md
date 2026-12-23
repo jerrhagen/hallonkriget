@@ -2,6 +2,83 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Datorn med fyra gårdar (O8)
+
+På Hallonbacken vann Torpet 33–36 procent, trots att lägren är jämna med två gårdar. Målet är 40–60. **Det är inte nått: 35,5 procent av 408 matcher.** Orsaken är känd och till en del rättad, startplatserna är jämna och kartorna för två är kvar inom sina mål.
+
+**Så går en match med fyra.** Den kommer alltid i samma tre steg (204 matcher före ändringarna, `startplatser hallonbacken 204 --minuter=180 --forlopp`): de som är grannar i sidled slåss först (nio av tio gårdar gör sitt första besök där), den som vinner tidigt faller sedan in hos grannen i höjdled medan den slåss med sin, och minut 61 i snitt är två kvar. I 162 av 204 matcher ligger de två snett mitt emot varandra. **Där avgörs lägret:** är de sista ett Torp och en Storgård vann Torpet 17 procent, fast arméerna var lika stora (13 mot 11 soldater). De första två utslagna var lika ofta Torp som Storgårdar (44 och 43 procent Torp). Det var alltså varken lägret, platsen eller ordningen i den första striden.
+
+**Orsaken är tre saker som märks mer ju längre bort fienden är och ju längre kriget varar**, prövade en i taget, 160–200 matcher var (slumpen ±7):
+
+| Prov | Torpet vinner |
+| --- | --- |
+| Bara två gårdar på Hallonbacken, 32–37 sekunders marsch isär (i sidled) | 64 % |
+| 54–58 sekunder (i höjdled) | 52 % |
+| 72–75 sekunder (snett över) | 29 % |
+| Snett över, ingen hunger under marschen (något överskattat: de var mätta en stund efteråt också) | 46 % |
+| Snett över, hungern i andel av humöret | 42 % |
+| Grannarna, ingen får anfalla före minut 62 (35 soldater mot 27) | 28 % |
+| Samma, hungern i andel av humöret | 68 % |
+
+1. *Hungern tog lika många humör av alla.* En gås har 40 och en traktor 150. Torpets arméer är många små, så de var halvt uppgivna när de kom fram, och en armé som väntade hemma åt upp maten: 57 procents humör vid minut 62, mot Storgårdens 72.
+2. *Torpet hade lika många bärare som Storgården, som bär en vara i stället för två.* När kriget blev långt gjorde Torpet hälften så mycket: 21 bröd per tio minuter mot 42 och 2,8 järn mot 6,9, med brädor, timmer och skrot liggande i boden. I matcher som gick över minut 70 vann Torpet 31–35 procent.
+3. *Datorn anföll rakt in i kafferasten.* Mot grannen i sidled vann Torpet 30 av 38 när det gick först vid minut 42–46, 15 av 45 vid 47–49 och 16 av 20 vid 50–53. Snett över gällde det alla anfall från minut 45. Räfsorna stod still framför fienden, och gässen gick vidare ensamma.
+
+Det som *inte* var orsaken: att armén går direkt till nästa granne (33 procent också när den går hem emellan), att de snabba väntar in katapulten (31 mot 29 snett över), eller fler soldater före anfallet (36 och 46 man i stället för 26 gav 14 och 4 procent: en större svärm svälter mer).
+
+**Ändrat i reglerna:** en soldat tappar humör i andel av sitt fulla, 50 procent fortare än den som arbetar. Så läser vi designdokumentet, där alla har humör från 0 till 100. En gås håller lika länge som en traktor.
+
+**Ändrat i datorn:**
+
+- Ett anfall gäller en granne tills hen är ute, också när bara soldaterna är kvar. Sedan går armén hem, äter och samlar sig. Förut kunde en granne utan hus glömmas bort.
+- Ingen våg går om den inte hinner fram och slåss i två minuter före nästa rast, utom mot den som är hälften så stark.
+- De långsamma går först och de snabba när de hinner ikapp, och alla äter innan de går. Vågen väntar in de sista så länge vägen kräver; förut gick den efter 90 sekunder, halvvägs.
+- Samlingsraden ställs tvärs över vägen. Förut stod den alltid i höjdled, och på väg söderut stod de sista mitt i fiendens gård.
+- Torpet får 24 bärare i stället för 20 på normal, och en katapult i stället för två. Två vedbodar byggs strax efter logen, och högafflar och kastrullock går före syfingerborgar.
+- Armén går vid 24 man i stället för 26. Med en katapult blir anfallet annars fyra minuter senare.
+- *Drängen går 1,43 rutor per sekund* i stället för 1,18, för att Grannarna ska vara jämn när Torpet har maten med sig.
+
+**Marschen** (`GameState.March.cs`), för spelaren, datorn och vågorna. Två fel från fjärde speltestet:
+
+- Grupper som får samma order på en gång följer en gemensam väg.
+- Skickas de till samma plats får de tunga mitten, och djuren står på flanken tre steg bakom. De som skjuter står där spelaren satte dem.
+- Till ett anfall går de i bredd och väntar in varandra vid var åttonde ruta. I ett led på landsvägen nådde bara de första fram: 26 man förlorade 23 på tio sekunder mot 21, för gåsen skrämmer alla inom två rutor.
+- En marsch tar inte slut för att alla i gruppen ser en fiende på vägen.
+
+Datorns anfall blev varken bättre eller sämre av marschen, så långt det går att mäta: på Grannarna vann den som anföll först 45,9 procent av 400 matcher med den och 48,5 utan (slumpen ±5), med 24,9 soldater i båda. Matcherna blev två minuter längre. Den är alltså till för att det ska se ut och kännas rätt, inte för balansen.
+
+**Hallonbacken** har nya vägar: en ring runt hallonsnåret i stället för två långa vägar ute i kanterna och en i norr och söder. Till den snett över är det 64 sekunder i stället för 75, till grannen i sidled 50 i stället för 32, och i höjdled 44 i stället för 58. Alla är alltså ungefär lika långt bort, som på kartorna för två. Bara vägarna, med den gamla hungern och de gamla bärarna, hjälpte inte: 28 procent.
+
+**Från stabilitetsgranskningen**, det som låg i `sim/Military`: lagning, råttfällor, logen och platsen intill fienden väljs bara om de går att nå. Den som kommer till en dörr efter en annan får börja om på de tjugo sekunderna. Faller de sista gårdarna i samma sekund vinner den som har tagit flest hus.
+
+**Mätt**, normal. *Före* är O7, och för Grannarna och Hallonbacken också F0, som låg på main när detta slogs ihop:
+
+| Karta | Matcher | Torpet före (O7 / F0) | Torpet nu | Startplatser före (O7) | Startplatser nu | Slut inom 45–75 min |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grannarna, snabbstart | 400 | 52,3 % (F0) | **41,5 %** | 56,8 och 43,3 (F0) | 50 och 50 | |
+| Grannarna | 800 | 50,2 / 51,8 % | 53,6 % | 47,6 och 52 | 48,8 och 51,1 | 80,9 % (förut 92,6) |
+| Slätten | 200 | 49,5 / 56 % | 48,5 % | 48 och 51,5 | 45,5 och 54,5 | 89,5 % |
+| Myrbäcken | 200 | 48,5 / 52 % | 54 % | 48,5 och 51,5 | 51 och 49 | 80 % |
+| Skogstjärnen | 200 | 56 / 53 % | 56 % | 51 och 47,5 | 47 och 52 | 90,5 % |
+| Hallonbacken, fyra gårdar | 408 | 33 / 36 % | **35,5 %** | 26,5, 22,5, 19,6 och 27 | 25,5, 25,2, 23,8 och 24,3 | 18,6 % |
+
+På Grannarna är det första anfallet minut 51 i snitt, tidigast minut 44, med 24,9 soldater och minst 24. På Hallonbacken går 1,2 procent av matcherna tiden ut på 180 minuter, och snittet är 89. En liten rättelse av marschen kom efter den mätningen; 400 matcher på Grannarna med den gav 53,8 mot 46.
+
+**Så nära var det.** Med 26 bärare på Torpet, 26 man till anfallet och drängen på 1,33 vann Torpet 48,5 procent av 204 matcher på Hallonbacken, med 21–30 procent per plats, men då också 57 procent av 200 på Grannarna. Allt som provades flyttar båda kartorna åt samma håll. Skillnaden mellan dem är vad som händer när kriget blir långt: är ett Torp och en Storgård kvar vinner Torpet nu 22 procent (förut 17), och i provet 38.
+
+**Halvfärdigt.** Närstriden skrivs om efter Arons synpunkter (F9), och då mäts allt om. Siffrorna ovan är därför inte finslipade:
+
+- *Hallonbacken.* Det jag skulle ha provat härnäst: 26 bärare och 1,33 igen, och sänka Torpet på Grannarna med något som bara märks tidigt, till exempel att logen byggs ett steg senare. Drängens fart är fel spak för det: den ger Storgården 5,6 kavallerister per tio minuter i slutstriden mot 4,1.
+- *Snabbstarten är inte jämn längre:* Torpet 41,5 procent av 400 matcher (förut 52,3), och snittet är 45 minuter mot 37. Järnet och lädret som Storgården får i `snabbstart.json` var satt för den gamla drängen och är det första att ta bort.
+- *Bärarna* är den starkaste spaken och den grövsta: från 24 till 26 bärare på Torpet gick Grannarna från 45 till 57 procent, och 28 gav 76–88. Därför är det drängens fart som finställer, med 1–5 procentenheter per steg.
+- *Katapulten* gör den första striden men inte det långa kriget: tak 2, 3 och 4 gav Torpet 42, 60 och 78 procent när ingen anföll före minut 62. Taket 1 är satt för balansens skull och är snålt. Nästa prov: tak 2 och 22 bärare.
+- *Anfallet i bredd* håller bara ihop på öppen mark. I skog och mellan hus faller raden tillbaka till vägen, och en grupp på fem i bredd får sex rutor. Gässen skrämmer fortfarande en hel klunga på en gång.
+- *Storgården vinner fortfarande det långa kriget* oftare än Torpet. Per tio minuter gör den 5,6 kavallerister och 1,5 traktorer i slutstriden; Torpet har inget lika tungt utom gardet, och gör 1,8 sådana och en katapult. Nästa prov: en smedja till åt Torpet, eller billigare hjälmar.
+- *Matcherna på Hallonbacken är långa*, en och en halv timme i snitt.
+- *Datorn på normal har inga soldater före minut 35–40.* Den som anfaller tidigt vinner (granskningens dagbok). Orört här. Den första räfsbrigaden är klar vid minut 40 i alla mätningar.
+
+Den nya i uppdrag 10 tittar till armén var 35:e sekund i stället för var 30:e. Med 30 vann hen också, men förlorade fler än hen hade kvar på ett frö av fem. I uppdrag 5 räcker det nu med sju räfsor kvar av åtta. Alla uppdrag vinns av sina spelplaner med tre frön, och Brödgården svarar ja. `Replay.RulesVersion` är 18, så äldre sparfiler går inte att ladda.
+
 ## Arons synpunkter på filmerna (23 december 2026)
 
 Aron såg fyra klipp ur spelet på mobilen, utan ljud. Det han sade, och vad det leder till:
