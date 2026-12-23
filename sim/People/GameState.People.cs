@@ -84,7 +84,7 @@ public sealed partial class GameState
     {
         UpdateGroups();
         NoteStandingSoldiers();
-        FadeCrowding();
+        FadeTraffic();
         foreach (var p in _people)
         {
             if (p.Inside)
@@ -142,6 +142,7 @@ public sealed partial class GameState
         p.WaitTicks = 0;
         PeopleOnTile[Map.Index(p.Tile)]--;
         PeopleOnTile[nextIndex]++;
+        NoteTraffic(next);
         bool diagonal = next.X != p.Tile.X && next.Y != p.Tile.Y;
         p.From = p.Tile;
         p.Tile = next;

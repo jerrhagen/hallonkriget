@@ -1,8 +1,10 @@
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
+using Hallonkriget.Sim.Tests.Campaign;
 
 namespace Hallonkriget.Sim.Tests.Economy;
 
@@ -232,6 +234,62 @@ public class GravelTests
         Assert.True(most > 0);
         farm.Run(10 * 600);
         Assert.True(farm.State.Map.AllTiles().Max(farm.State.CrowdingAt) * 20 < most * 10);
+    }
+
+    /// <summary>Rådet om grus kommer när stigen är full och det finns sten, och är följt när något är beställt.</summary>
+    [Fact]
+    public void TheAdviceComesWhenThePathIsCrowded()
+    {
+        var farm = WithPath();
+        MissionCondition crowded = new(ConditionKind.Crowded, -1, 100), gravel = new(ConditionKind.Gravel, -1, 1);
+        Assert.False(farm.State.Meets(0, crowded));
+        for (int i = 0; i < 500 && !farm.State.Meets(0, crowded); i++)
+        {
+            if (i % 5 == 0) Send(farm.State, farm.State.SpawnPerson(0, PersonRole.Worker, new TilePoint(8, 12), "ingen"), new TilePoint(13, 12));
+            farm.Run(1);
+        }
+        foreach (var x in Enumerable.Range(8, 6)) farm.State.Map.SetOwner(new TilePoint(x, 12), 0);
+        Assert.True(farm.State.Meets(0, crowded));
+        Assert.False(farm.State.Meets(1, crowded));
+        Assert.False(farm.State.Meets(0, gravel));
+        Order(farm, 9, 9);
+        Assert.True(farm.State.Meets(0, gravel));
+        foreach (var faction in new[] { Faction.Torpet, Faction.Storgarden })
+        foreach (var start in new[] { MatchStart.Normal, MatchStart.Quick })
+            Assert.Single(Sim.Advice.Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, farm.Data, start), l => l.Until.Contains(gravel) && l.After.Contains(crowded));
+    }
+
+    /// <summary>Ett uppdrag låser grusvägen om det inte säger något annat.</summary>
+    [Fact]
+    public void AMissionUnlocksIt()
+    {
+        foreach (bool open in new[] { false, true })
+        {
+            var s = TestMission.Start(""" "start": { "stock": { "sten": 5 }, "people": { "barare": 3, "hantlangare": 1 }, "paths": [[[8, 12], [12, 12]]] }, "goals": [ { "make": "agg" } ]""" + (open ? """, "gravel": true""" : ""));
+            s.Give(CommandType.PlanGravel, 9, 12);
+            Assert.Equal(open ? 1 : 0, s.GravelSites.Count);
+        }
+    }
+
+    /// <summary>Datorn grusar från stugan och utåt när den har sten över, och behåller några stenar till husen.</summary>
+    [Fact]
+    public void TheComputerGravelsItsMainStreet()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Start = MatchStart.Quick });
+        s.Run(20 * 600);
+        foreach (var player in s.Players)
+        {
+            var tiles = s.Map.AllTiles().Where(p => s.Map.PathAt(p) == PathState.Gravel && s.Map.OwnerAt(p) == player.Id).ToHashSet();
+            Assert.True(tiles.Count >= 10, $"bara {tiles.Count} rutor");
+            // En sammanhängande gata, inte lappar.
+            var home = s.Buildings.First(b => b.Owner == player.Id).Entrance;
+            var street = new HashSet<TilePoint> { home };
+            var next = new Queue<TilePoint>(street);
+            while (next.TryDequeue(out var at))
+                foreach (var p in tiles.Where(p => Math.Max(Math.Abs(p.X - at.X), Math.Abs(p.Y - at.Y)) == 1))
+                    if (street.Add(p)) next.Enqueue(p);
+            Assert.True(tiles.Count(street.Contains) >= tiles.Count * 9 / 10, $"{tiles.Count(street.Contains)} av {tiles.Count} hänger ihop med stugan");
+        }
     }
 
     private static void Send(GameState state, Person p, TilePoint goal)

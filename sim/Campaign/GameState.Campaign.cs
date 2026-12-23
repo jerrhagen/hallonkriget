@@ -404,6 +404,16 @@ public sealed partial class GameState
             // Mål nummer Count, räknat från ett.
             case ConditionKind.Goal: return Mission is not null && Progress(c.Count - 1).Met;
             case ConditionKind.Minute: n = TickCount / (60 * TicksPerSecond); break;
+            // Rutor grusväg, lagda och beställda, och trängseln på den värsta av spelarens stigrutor.
+            case ConditionKind.Gravel:
+                foreach (var s in _gravelSites) if (s.Owner == player) n++;
+                for (int i = 0; i < Map.TileCount; i++)
+                    if (Map.PointOf(i) is var g && Map.PathAt(g) == PathState.Gravel && Map.OwnerAt(g) == player) n++;
+                break;
+            case ConditionKind.Crowded:
+                for (int i = 0; i < _crowding?.Length; i++)
+                    if (_crowding[i] > n && Map.PointOf(i) is var t && Map.PathAt(t) == PathState.Trodden && Map.OwnerAt(t) == player) n = _crowding[i];
+                break;
         }
         return n >= c.Count;
     }
@@ -418,7 +428,7 @@ public sealed partial class GameState
     {
         var way = new List<TilePoint>();
         var missing = new List<TilePoint>();
-        if (HomeOf(b.Owner) is not { } home || !Paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, way)) return missing;
+        if (HomeOf(b.Owner) is not { } home || !Paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, way, IsInTheEast(home))) return missing;
         foreach (var t in way)
             if (Map.PathAt(t) == PathState.None && Map.CanLayPath(t)) missing.Add(t);
         return missing;

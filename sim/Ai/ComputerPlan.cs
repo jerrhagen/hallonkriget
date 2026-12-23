@@ -28,6 +28,12 @@ public sealed record ComputerStep(int Building, int Recipe, int Count, Difficult
 public sealed record ComputerUnit(int Unit, int Max);
 
 /// <summary>
+/// När datorn grusar: med minst From stenar i förråden och en stigruta där trafiken (GameState.TrafficAt) är minst
+/// Traffic. Keep stenar blir kvar till husen.
+/// </summary>
+public sealed record ComputerGravel(int From, int Keep, int Traffic);
+
+/// <summary>
 /// Datorspelarens plan från data/ai/dator.json: byggordningen, armén, vad som ska finnas i lager och
 /// svårighetsgraderna. Den ingår i speldatan, så att alla datorer i en match har samma datorspelare.
 /// </summary>
@@ -44,6 +50,9 @@ public sealed class ComputerPlan
     /// <summary>Yrken som utbildas före bärarna och de andra arbetarna: maten.</summary>
     public string[] First { get; init; } = System.Array.Empty<string>();
     public ComputerStep[] Steps { get; init; } = System.Array.Empty<ComputerStep>();
+
+    /// <summary>Null: datorn grusar inte.</summary>
+    public ComputerGravel? Gravel { get; init; }
 
     /// <summary>
     /// Så många av varje vara vill gården ha färdiga, per läger. Hus med flera recept gör det som det är
@@ -141,6 +150,8 @@ public sealed class ComputerPlan
             First = ParseFirst(root),
             House = Building(root.GetProperty("house").GetString() ?? ""),
             Steps = steps.ToArray(),
+            Gravel = root.TryGetProperty("gravel", out var gr)
+                ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
             _stockTorpet = Stock(Faction.Torpet),
             _stockStorgarden = Stock(Faction.Storgarden),
         };
@@ -208,6 +219,9 @@ public sealed class ComputerPlan
             h.Add(s.Count);
             h.Add((byte)s.From);
         }
+        h.Add(Gravel?.From ?? -1);
+        h.Add(Gravel?.Keep ?? 0);
+        h.Add(Gravel?.Traffic ?? 0);
         foreach (int n in StockOrder) h.Add(n);
         foreach (int n in _stockTorpet) h.Add(n);
         foreach (int n in _stockStorgarden) h.Add(n);

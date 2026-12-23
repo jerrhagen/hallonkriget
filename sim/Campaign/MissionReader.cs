@@ -195,6 +195,8 @@ public static class MissionReader
                 "gone" => With(ConditionKind.Gone, null),
                 "goal" => With(ConditionKind.Goal, null),
                 "minute" => With(ConditionKind.Minute, null),
+                "gravel" => With(ConditionKind.Gravel, null),
+                "crowded" => With(ConditionKind.Crowded, null),
                 _ => throw new FormatException($"okänt villkor {p.Name}"),
             };
             if (find is null) list.Add(new MissionCondition(kind, -1, p.Value.GetInt32()));

@@ -50,7 +50,7 @@ Uppdraget är också förlorat när tiden är ute eller när alla förråd är t
 
 **Kafferasten** gäller spelaren först när kaffedrängen är upplåst, eftersom ingen annan kan komma med kaffet. En granne med `fed` blir inte hungrig, men har rast som alla andra.
 
-**Villkoren** används i `when` och i Sixtens råd (`uppdrag` i `data/radgivare.json`). Med ett namn menas minst en: `{ "built": "logen" }`. Med ett objekt anges antalet: `{ "made": { "agg": 12 } }`. De som finns: `built`, `placed` (byggplatser räknas), `staffed`, `made`, `have`, `trades` (varan lanthandeln är ställd på), `blocked`, `profession` (kön räknas), `equipped`, och med bara ett tal `paths` (stigrutor), `traps`, `gone` (vågor som är borta), `goal` (målets nummer) och `minute`.
+**Villkoren** används i `when` och i Sixtens råd (`uppdrag` i `data/radgivare.json`). Med ett namn menas minst en: `{ "built": "logen" }`. Med ett objekt anges antalet: `{ "made": { "agg": 12 } }`. De som finns: `built`, `placed` (byggplatser räknas), `staffed`, `made`, `have`, `trades` (varan lanthandeln är ställd på), `blocked`, `profession` (kön räknas), `equipped`, och med bara ett tal `paths` (stigrutor), `traps`, `gone` (vågor som är borta), `goal` (målets nummer), `minute`, `gravel` (rutor grusväg, lagda eller beställda) och `crowded` (trängseln på spelarens värsta stigruta, `GameState.CrowdingAt`).
 
 ## Att göra eller ändra ett uppdrag
 

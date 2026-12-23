@@ -11,18 +11,18 @@ namespace Hallonkriget.Sim;
 /// Grusvägen: en upptrampad stig som spelaren gör bättre. Varje ruta kostar sten (gravel i buildings.json). Bärare bär
 /// stenen dit, efter byggplatserna och högst några åt gången, och en hantlangare lägger den. På grus går det fortare än på
 /// stig, och fler ryms på en ruta, så att en grusad huvudgata löser propparna som stigar ger. Här räknas också var
-/// propparna är: rådgivaren och datorn läser det.
+/// folk går mest och var de får vänta: datorn och rådgivaren läser det.
 /// </summary>
 public sealed partial class GameState
 {
     /// <summary>Stenen till vägen bärs när bärarna är vid byggplatserna i Building.Turn, efter husen.</summary>
     private const int GravelTurn = 3;
 
-    /// <summary>Så ofta halveras måttet på trängsel, så att gamla proppar glöms.</summary>
-    public const int CrowdingHalfLife = 60 * TicksPerSecond;
+    /// <summary>Så ofta halveras måtten på trängsel och trafik, så att det gamla glöms.</summary>
+    public const int TrafficHalfLife = 60 * TicksPerSecond;
 
     private readonly List<GravelSite> _gravelSites = new();
-    private int[]? _crowding;
+    private int[]? _crowding, _traffic;
 
     /// <summary>Stigrutorna som väntar på grus, i den ordning de beställdes.</summary>
     public IReadOnlyList<GravelSite> GravelSites => _gravelSites;
@@ -32,6 +32,9 @@ public sealed partial class GameState
     /// det jämt står en och väntar kommer upp i runt 1 200.
     /// </summary>
     public int CrowdingAt(TilePoint p) => _crowding is null ? 0 : _crowding[Map.Index(p)];
+
+    /// <summary>Trafiken på en stigruta: så många som har gått in på den, halverat varje minut.</summary>
+    public int TrafficAt(TilePoint p) => _traffic is null ? 0 : _traffic[Map.Index(p)];
 
     /// <summary>Går rutan att grusa? Den ska vara spelarens egen stig, planerad eller upptrampad.</summary>
     public bool CanPlanGravel(byte player, TilePoint tile) =>
@@ -65,10 +68,16 @@ public sealed partial class GameState
 
     private void NoteCrowding(TilePoint p) => (_crowding ??= new int[Map.TileCount])[Map.Index(p)]++;
 
-    private void FadeCrowding()
+    private void NoteTraffic(TilePoint p)
     {
-        if (_crowding is null || TickCount % CrowdingHalfLife != 0) return;
-        for (int i = 0; i < _crowding.Length; i++) _crowding[i] /= 2;
+        if (Map.IsTrodden(p)) (_traffic ??= new int[Map.TileCount])[Map.Index(p)]++;
+    }
+
+    private void FadeTraffic()
+    {
+        if (TickCount % TrafficHalfLife != 0) return;
+        foreach (var measure in new[] { _crowding, _traffic })
+            for (int i = 0; i < measure?.Length; i++) measure[i] /= 2;
     }
 
     // ---- Stenen ----
@@ -199,5 +208,6 @@ public sealed partial class GameState
         h.Add(_gravelSites.Count);
         foreach (var s in _gravelSites) s.AddToHash(ref h);
         if (_crowding is not null) h.AddSparse(_crowding);
+        if (_traffic is not null) h.AddSparse(_traffic);
     }
 }

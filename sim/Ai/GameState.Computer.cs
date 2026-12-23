@@ -44,6 +44,7 @@ public sealed partial class GameState
             var ai = _computers[player.Id]!;
             var level = plan.For(player.Difficulty);
             Build(player, ai, plan, level, home);
+            GravelMainStreet(player, plan, home);
             Staff(player, plan, level);
             Trade(player, plan);
             ChooseRecipes(player, plan);
