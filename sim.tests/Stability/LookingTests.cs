@@ -25,12 +25,15 @@ public class LookingTests(ITestOutputHelper output)
     [InlineData("hallonbacken", 4)]
     public void AskingTheStateChangesNothing(string mapId, int index)
     {
+        // I den vanliga körningen en kvart på den lilla kartan. Med HALLON_LANGKORNING båda kartorna i 35 minuter.
+        int minutes = LongMatchTests.Rounds > 0 ? 35 : 15;
+        if (LongMatchTests.Rounds == 0 && mapId != "grannarna") return;
         var map = TestData.Map(mapId);
         var watched = LongMatchTests.Match(map, index, Difficulty.Hard);
         var alone = LongMatchTests.Match(map, index, Difficulty.Hard);
         var random = new RandomCommands((ulong)(40 + index), percent: 6);
         var asker = new Asker(watched, new Rng((ulong)(9 + index)));
-        for (int t = 0; t < 35 * 600 && watched.Winner < 0; t++)
+        for (int t = 0; t < minutes * 600 && watched.Winner < 0; t++)
         {
             var commands = random.Next(watched, _ => true);
             watched.Tick(commands);

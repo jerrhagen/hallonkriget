@@ -19,7 +19,7 @@ public class InspectionTests(ITestOutputHelper output)
     [Fact]
     public void TheStateHoldsTogetherInAMatch()
     {
-        int rounds = LongMatchTests.Rounds, minutes = rounds > 0 ? 120 : 30;
+        int rounds = LongMatchTests.Rounds, minutes = rounds > 0 ? 120 : 25;
         Run(Enumerable.Range(0, rounds > 0 ? rounds * Maps.Length : 4).ToList(), i =>
         {
             var state = LongMatchTests.Match(TestData.Map(Maps[(i + 1) % Maps.Length]), i, (Difficulty)(i % 3));

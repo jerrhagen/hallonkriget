@@ -68,7 +68,7 @@ public class BrokenSaveTests(ITestOutputHelper output)
         var rng = new Rng(78);
         var thrown = new Dictionary<string, int>();
         int played = 0;
-        for (int i = 0; i < 1500; i++)
+        for (int i = 0; i < (LongMatchTests.Rounds > 0 ? 3000 : 300); i++)
         {
             var broken = (byte[])bytes.Clone();
             for (int k = rng.Range(1, 2); k > 0; k--) broken[rng.Range(8, broken.Length - 1)] = (byte)rng.Next(256);
