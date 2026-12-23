@@ -46,8 +46,8 @@ public class DeterminismTests
     // odlingsrutorna, terräng som tar slut och matens bonusar kom in (fas 2), och när logen, grupperna
     // och gubben, och gärdsgården, råttfällorna, segern och kafferasten kom in (fas 3), och när trädet
     // krymptes till 41 varor och samlarna började gå ut till sina rutor (omtaget 2026-12-22), och när balansen ställdes om (O3),
-    // och när hus fick prioritet och förråd spärrar (O4).
-    private const ulong GoldenHash = 15916239835046712098UL;
+    // och när hus fick prioritet och förråd spärrar (O4), och när gården i öster började räkna spegelvänt (K1c).
+    private const ulong GoldenHash = 3548662909279563394UL;
 
     [Fact]
     public void ReplayThroughByteFormatGivesSameHash()

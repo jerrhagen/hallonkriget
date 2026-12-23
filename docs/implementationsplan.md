@@ -246,6 +246,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 - [x] K1 Fyra skirmishkartor
 - [x] K1b Rättvisa startplatser: speglade kartor, och ett kommando som mäter dem
+- [x] K1c Datorn spelar lika bra från båda sidor, och kartorna är speglade bara nära gårdarna
 - [x] K2 Datorspelaren: svårighetsgrader, formationer, reservtrupp
 - [x] K3 Kampanjens tio uppdrag med kartor, mål, berättartexter och kartbordet
 

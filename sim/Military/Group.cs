@@ -48,6 +48,9 @@ public sealed class Group
     /// <summary>Gruppen står still till det här ticket (kafferasten).</summary>
     public int StillUntil { get; internal set; }
 
+    /// <summary>Uppställd spegelvänt, med ledaren på den andra flanken: grupperna från gården i kartans östra halva.</summary>
+    public bool Mirrored { get; internal init; }
+
     public bool IsEmpty => Members.Count == 0;
 
     internal Group(int id, byte owner, int unit, TilePoint anchor, int facing, int columns)
@@ -84,6 +87,7 @@ public sealed class Group
         int cols = IntMath.Max(1, IntMath.Min(Columns, Members.Count));
         int row = slot / cols, col = slot % cols;
         int offset = col - (cols - 1) / 2;
+        if (Mirrored) offset = -offset;
         var (fx, fy) = Directions[Facing];
         int rx = -fy, ry = fx;
         return new TilePoint(Anchor.X + offset * rx - row * fx, Anchor.Y + offset * ry - row * fy);
@@ -103,5 +107,6 @@ public sealed class Group
         h.Add((byte)Order);
         h.Add(Target);
         h.Add(StillUntil);
+        h.Add(Mirrored);
     }
 }

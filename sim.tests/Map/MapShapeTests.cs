@@ -166,6 +166,25 @@ public class MapShapeTests
         Assert.Equal(new[] { (0, 0), (20, 0), (20, 15), (0, 15) }, def.Territories.Select(t => (t.X0, t.Y0)));
     }
 
+    /// <summary>En form med egen symmetri: "none" ritas en gång där den står, också i den andra halvan, och läggs i samma ordning som de andra.</summary>
+    [Fact]
+    public void AShapeMayHaveItsOwnSymmetry()
+    {
+        var map = MapOf(MapDef.Parse("""
+            { "id": "prov", "size": [40, 30], "symmetry": "mirror_both", "starts": [[4, 6]], "territories": [[0, 0, 19, 14]],
+              "terrain": [ { "terrain": "forest", "rect": [2, 2, 3, 3] },
+                           { "terrain": "water", "rect": [30, 10, 32, 12], "symmetry": "none" },
+                           { "terrain": "bog", "rect": [10, 5, 11, 6], "symmetry": "mirror" },
+                           { "terrain": "stony", "rect": [3, 3, 3, 3] } ] }
+            """));
+        TilePoint[] All(Terrain t) => map.AllTiles().Where(p => map.TerrainAt(p) == t).ToArray();
+        Assert.Equal(9, All(Terrain.Water).Length);
+        Assert.All(All(Terrain.Water), p => Assert.True(p.X is >= 30 and <= 32 && p.Y is >= 10 and <= 12));
+        Assert.Equal(new[] { (10, 5), (11, 5), (28, 5), (29, 5), (10, 6), (11, 6), (28, 6), (29, 6) }, All(Terrain.Bog).Select(p => (p.X, p.Y)));
+        Assert.Equal(12, All(Terrain.Forest).Length);
+        Assert.Equal(4, All(Terrain.Stony).Length);
+    }
+
     [Theory]
     [InlineData("""{ "terrain": "forest" }""")]
     [InlineData("""{ "terrain": "forest", "ellipse": [5, 5, 0, 3] }""")]

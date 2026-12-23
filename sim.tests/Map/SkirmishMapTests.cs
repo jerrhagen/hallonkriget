@@ -6,7 +6,7 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Sim.Tests.Map;
 
 /// <summary>
-/// Skirmishkartorna i data/maps: lika för alla, med allt en gård behöver inom räckhåll, och datorn klarar att
+/// Skirmishkartorna i data/maps: lika för alla nära stugan, med allt en gård behöver inom räckhåll, och datorn klarar att
 /// bygga en gård på dem. Klarar den inte en karta ska kartan ändras, inte datorn.
 /// </summary>
 public class SkirmishMapTests
@@ -49,20 +49,74 @@ public class SkirmishMapTests
         foreach (var b in TestData.Game.Buildings.Where(b => !b.Buildable)) Assert.Equal((MapPainter.HouseSize, MapPainter.HouseSize), (b.Width, b.Height));
     }
 
+    /// <summary>
+    /// Nära stugan är marken ruta för ruta en spegelbild av den första gårdens, för där byggs gården.
+    /// Längre bort ska halvorna skilja sig, så att kartan ser ut som ett landskap.
+    /// </summary>
     [Theory, MemberData(nameof(Maps))]
-    public void EveryFarmHasTheSameLand(string id, int farms)
+    public void TheLandAroundEveryFarmIsMirroredAndTheRestIsNot(string id, int farms)
+    {
+        const int near = 12;
+        // Glänta och storskog är bakgrunden, och den är lika på många ställen ändå.
+        static bool Background(Terrain t) => t is Terrain.Clearing or Terrain.Forest;
+        var s = Start(id);
+        var map = s.Map;
+        for (int i = 1; i < farms; i++)
+        {
+            bool east = i is 1 or 2, south = i is 2 or 3;
+            TilePoint Mirror(TilePoint p) => new(east ? map.Width - 1 - p.X : p.X, south ? map.Height - 1 - p.Y : p.Y);
+            Assert.Equal(Mirror(HomeMiddle(s, 0)), HomeMiddle(s, i));
+            int same = 0, far = 0;
+            foreach (var p in map.AllTiles())
+            {
+                var (here, there) = (map.TerrainAt(p), map.TerrainAt(Mirror(p)));
+                if (Distance(p, HomeMiddle(s, 0)) <= near) Assert.True(here == there, $"{p} är {here}, men {there} hos gård {i}");
+                else if (!Background(here) || !Background(there))
+                {
+                    far++;
+                    if (here == there) same++;
+                }
+            }
+            Assert.True(same * 2 < far, $"{same} av {far} rutor längre bort är lika hos gård {i}: kartan ser ut som ett mönster");
+        }
+    }
+
+    /// <summary>Längre bort behöver marken inte vara lika, men ingen ska ha mycket mer än en annan av det som en gård lever av.</summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void NoFarmHasMuchMoreThanAnother(string id, int farms)
     {
         var s = Start(id);
-        foreach (int within in new[] { 8, 12, 16, 20, 25, 30, 40, 60 })
-        foreach (var terrain in Enum.GetValues<Terrain>())
+        foreach (var (terrain, within) in new[]
         {
-            int All(int player) => s.Map.AllTiles().Count(p => s.Map.TerrainAt(p) == terrain && Distance(p, HomeMiddle(s, player)) <= within);
-            for (int i = 1; i < farms; i++)
-            {
-                Assert.True(All(0) == All(i), $"{terrain} inom {within}: gård 0 har {All(0)}, gård {i} har {All(i)}");
-                Assert.Equal(Own(s, 0, terrain, within), Own(s, i, terrain, within));
-            }
+            (Terrain.Clearing, 20), (Terrain.Clearing, 32), (Terrain.Forest, 40), (Terrain.Stony, 40), (Terrain.ScrapHeap, 25), (Terrain.ScrapHeap, 40),
+        })
+        {
+            var have = Enumerable.Range(0, farms).Select(i => Own(s, i, terrain, within)).ToArray();
+            Assert.True(have.Min() * 4 >= have.Max() * 3, $"{terrain} inom {within}: {string.Join(", ", have)}");
         }
+    }
+
+    /// <summary>Lika långt till gränsen på vägen till den närmaste grannen, och lika långt till hallonen, på tio procent när.</summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void TheWayToTheNeighbourIsEquallyLong(string id, int farms)
+    {
+        var s = Start(id);
+        var paths = new Pathfinder(s.Map);
+        var way = new List<TilePoint>();
+        foreach (var move in new[] { MoveClass.Foot, MoveClass.Vehicle })
+        for (int i = 0; i < farms; i += 2)
+        {
+            var (a, b) = (Home(s, i).Entrance, Home(s, i + 1).Entrance);
+            Assert.True(paths.FindPath(a, b, move, way));
+            int whole = paths.LastCost;
+            var border = way.First(p => s.Map.OwnerAt(p) != i);
+            Assert.True(paths.FindPath(a, border, move, new List<TilePoint>()));
+            Assert.InRange(paths.LastCost * 100 / whole, 45, 55);
+        }
+
+        var berries = s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.RaspberryThicket).ToList();
+        var nearest = Enumerable.Range(0, farms).Select(i => berries.Min(p => GameState.Distance(p, Home(s, i).Entrance))).ToArray();
+        Assert.True(nearest.Min() * 10 >= nearest.Max() * 9, $"till hallonen: {string.Join(", ", nearest)}");
     }
 
     [Theory, MemberData(nameof(Maps))]
@@ -74,9 +128,10 @@ public class SkirmishMapTests
             (Terrain.Clearing, 25, 900), (Terrain.Forest, 20, 60), (Terrain.Stony, 25, 30), (Terrain.Water, 20, 45),
             (Terrain.Meadow, 25, 25), (Terrain.Road, 16, 20), (Terrain.ScrapHeap, 40, 8), (Terrain.PlumTree, 32, 4), (Terrain.RaspberryThicket, 40, 6),
         })
+        for (int i = 0; i < farms; i++)
         {
-            int have = Own(s, 0, terrain, within);
-            Assert.True(have >= least, $"{terrain}: {have} rutor inom {within}, det ska vara minst {least}");
+            int have = Own(s, i, terrain, within);
+            Assert.True(have >= least, $"{terrain}: gård {i} har {have} rutor inom {within}, det ska vara minst {least}");
         }
 
         // Hallon och plommon står vid gränsen, så att grannen också kan gå dit.

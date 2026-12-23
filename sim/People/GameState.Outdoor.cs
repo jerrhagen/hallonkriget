@@ -40,7 +40,7 @@ public sealed partial class GameState
         {
             var tiles = new TilePoint?[home.Def.Recipes.Length];
             recipe = home.NextOutdoorRecipe(r =>
-                (r.Gather ?? home.Def.Gather) is { } g && (tiles[Array.IndexOf(home.Def.Recipes, r)] = FindGatherTile(home.Entrance, g, p.Id)) is not null, _needFor ??= NeedFor);
+                (r.Gather ?? home.Def.Gather) is { } g && (tiles[Array.IndexOf(home.Def.Recipes, r)] = FindGatherTile(home.Entrance, g, p.Id, IsInTheEast(p.Owner))) is not null, _needFor ??= NeedFor);
             if (recipe >= 0) target = tiles[recipe];
         }
         if (recipe < 0 || target is not { } tile || !WalkTo(p, tile)) return false;
@@ -58,12 +58,12 @@ public sealed partial class GameState
     /// Närmaste ruta med något att hämta som ingen annan är på väg till. Vatten går man inte ut i:
     /// fiskaren ställer sig på närmaste strandkant.
     /// </summary>
-    private TilePoint? FindGatherTile(TilePoint from, GatherDef g, int person)
+    private TilePoint? FindGatherTile(TilePoint from, GatherDef g, int person, bool mirrored = false)
     {
         bool shore = !TerrainRules.IsPassable(g.Terrain, MoveClass.Foot);
         return NearestTile(from, g.Radius, t =>
             (shore ? Map.IsWalkable(t, MoveClass.Foot) && NextTo(t, g.Terrain) : HasResource(t, g))
-            && !TileWorked(t, person));
+            && !TileWorked(t, person), mirrored);
     }
 
     /// <summary>Finns det något att ta på rutan? I skogen ska en gran vara fullvuxen.</summary>
@@ -215,10 +215,10 @@ public sealed partial class GameState
     /// </summary>
     private void Plant(Building b, GatherDef g)
     {
-        var thinned = NearestTile(b.Entrance, g.Radius, p => Map.TerrainAt(p) == g.Terrain && Map.TreeCount(p, TreeStage.Stump) > 0);
+        var thinned = NearestTile(b.Entrance, g.Radius, p => Map.TerrainAt(p) == g.Terrain && Map.TreeCount(p, TreeStage.Stump) > 0, IsInTheEast(b.Owner));
         if (thinned is not { } t)
         {
-            var clearing = NearestTile(b.Entrance, g.Radius, p => CanPlantOn(b.Owner, p) && NextToTerrainOrClearedForest(p, g.Terrain));
+            var clearing = NearestTile(b.Entrance, g.Radius, p => CanPlantOn(b.Owner, p) && NextToTerrainOrClearedForest(p, g.Terrain), IsInTheEast(b.Owner));
             if (clearing is not { } c) return;
             Map.SetTerrain(c, g.Terrain);
             for (int slot = 0; slot < GameMap.TreesPerTile; slot++) Map.SetTree(c, slot, TreeStage.Stump);

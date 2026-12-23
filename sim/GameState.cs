@@ -56,7 +56,7 @@ public sealed partial class GameState
         for (int i = 0; i < setup.Players.Count; i++)
         {
             var p = setup.Players[i];
-            state._computers.Add(p.IsComputer ? new ComputerState() : null);
+            state._computers.Add(p.IsComputer ? new ComputerState { Grudges = state.DrawGrudges(setup.Players.Count), Taste = state.DrawTaste() } : null);
             state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty));
         }
         setup.Map?.ApplyTerritories(state.Map, setup.Players.Count);
@@ -445,8 +445,11 @@ public sealed partial class GameState
     private bool AnyTerrainNear(TilePoint p, Terrain terrain, int radius) =>
         NearestTile(p, radius, q => Map.TerrainAt(q) == terrain) is not null;
 
-    /// <summary>Närmaste ruta inom radien som uppfyller villkoret. Lika nära: den första i radordning.</summary>
-    private TilePoint? NearestTile(TilePoint center, int radius, Func<TilePoint, bool> match)
+    /// <summary>
+    /// Närmaste ruta inom radien som uppfyller villkoret. Lika nära: den första i radordning, eller med
+    /// mirrored den första när raderna läses från öster till väster.
+    /// </summary>
+    private TilePoint? NearestTile(TilePoint center, int radius, Func<TilePoint, bool> match, bool mirrored = false)
     {
         TilePoint? best = null;
         int bestDistance = int.MaxValue, r2 = radius * radius;
@@ -454,7 +457,7 @@ public sealed partial class GameState
         for (int dx = -radius; dx <= radius; dx++)
         {
             if (dx * dx + dy * dy > r2) continue;
-            var p = new TilePoint(center.X + dx, center.Y + dy);
+            var p = new TilePoint(mirrored ? center.X - dx : center.X + dx, center.Y + dy);
             if (!Map.Inside(p) || !match(p)) continue;
             int d = dx * dx + dy * dy;
             if (d < bestDistance) (bestDistance, best) = (d, p);
@@ -462,4 +465,11 @@ public sealed partial class GameState
         return best;
     }
 
+    /// <summary>
+    /// Ligger gården i kartans östra halva? Då räknar dess folk spegelvänt: där två rutor eller vägar är lika
+    /// bra tar de den östra i stället för den västra. Annars står den ena gården alltid lite bättre till på en speglad karta.
+    /// </summary>
+    private bool IsInTheEast(byte player) => HomeOf(player) is { } home && IsInTheEast(home);
+
+    private bool IsInTheEast(Building home) => 2 * home.Entrance.X >= MapWidth;
 }
