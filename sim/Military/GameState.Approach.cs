@@ -23,7 +23,7 @@ public sealed partial class GameState
     /// </summary>
     internal bool IsApproaching(Group g, byte player)
     {
-        if (g.IsEmpty || g.Owner == player || Data.Units[g.Unit].Server) return false;
+        if (g.IsEmpty || !AreEnemies(g.Owner, player) || Data.Units[g.Unit].Server) return false;
         // Datorns våg syns när den bryter upp: hela kolonnen är på väg då, fast de sista inte har hunnit ut från gården.
         if (Computer(g.Owner) is not { Attacking: true })
         {

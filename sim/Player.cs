@@ -13,6 +13,10 @@ public sealed class Player
 {
     public byte Id { get; }
     public Faction Faction { get; }
+
+    /// <summary>Laget, från 1. 0 är ingen: då är alla andra fiender. Se GameState.AreEnemies.</summary>
+    public byte Team { get; }
+
     /// <summary>Datorn styr gården, från början eller sedan den tog över efter en människa.</summary>
     public bool IsComputer { get; internal set; }
     public Difficulty Difficulty { get; internal set; }
@@ -42,8 +46,9 @@ public sealed class Player
     /// <summary>Hur många figurer av varje enhet logen har gjort.</summary>
     public int[] Equipped { get; }
 
-    public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal)
+    public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal, byte team = 0)
     {
+        Team = team;
         Difficulty = difficulty;
         Equipped = new int[unitCount];
         Id = id;
@@ -68,5 +73,6 @@ public sealed class Player
         h.Add(Defeated);
         h.Add(DefeatedAt);
         h.AddSparse(Equipped);
+        if (Team != 0) h.Add(Team);
     }
 }

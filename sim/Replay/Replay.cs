@@ -21,9 +21,9 @@ public sealed class Replay
 {
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("HKREPRIS");
 
-    /// <summary>Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. Filer i format 2 och 3 går att läsa.</summary>
-    public const int FormatVersion = 4;
-    private const int WithoutMission = 2, WithoutStart = 3;
+    /// <summary>Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. 5: lag, namn och färger. Filer från format 2 går att läsa.</summary>
+    public const int FormatVersion = 5;
+    private const int WithoutMission = 2, WithoutStart = 3, WithoutTeams = 4;
 
     /// <summary>
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
@@ -48,6 +48,12 @@ public sealed class Replay
 
     /// <summary>Vanlig start eller snabbstart.</summary>
     public MatchStart Start { get; init; }
+
+    /// <summary>Vad spelarna heter, eller tomt när bara en människa var med. Till den som tittar; reglerna läser dem aldrig.</summary>
+    public IReadOnlyList<string> Names { get; init; } = Array.Empty<string>();
+
+    /// <summary>Spelarnas färger, som nummer i vyns färgkarta, eller tomt för de vanliga.</summary>
+    public IReadOnlyList<byte> Colors { get; init; } = Array.Empty<byte>();
 
     /// <summary>Alla kommandon, sorterade på tick, i den ordning de gavs inom samma tick.</summary>
     public IReadOnlyList<Command> Commands => _commands;
@@ -175,7 +181,12 @@ public sealed class Replay
             stream.WriteByte((byte)p.Difficulty);
             stream.WriteByte(p.Start.HasValue ? (byte)1 : (byte)0);
             if (p.Start is { } start) WritePoint(stream, start);
+            stream.WriteByte(p.Team);
         }
+        CommandCodec.WriteVarInt(stream, Names.Count);
+        foreach (var name in Names) WriteString(stream, name);
+        CommandCodec.WriteVarInt(stream, Colors.Count);
+        foreach (byte color in Colors) stream.WriteByte(color);
 
         CommandCodec.WriteVarInt(stream, _commands.Count);
         foreach (var c in _commands) CommandCodec.Write(stream, c);
@@ -228,10 +239,19 @@ public sealed class Replay
             bool computer = CommandCodec.ReadByte(stream) != 0;
             var difficulty = (Difficulty)CommandCodec.ReadByte(stream);
             TilePoint? home = CommandCodec.ReadByte(stream) != 0 ? ReadPoint(stream) : null;
-            players.Add(new PlayerSetup(faction, computer, home, difficulty));
+            byte team = format > WithoutTeams ? CommandCodec.ReadByte(stream) : (byte)0;
+            players.Add(new PlayerSetup(faction, computer, home, difficulty, team));
         }
+        var names = new string[format > WithoutTeams ? ReadCount(stream) : 0];
+        for (int i = 0; i < names.Length; i++) names[i] = ReadString(stream);
+        var colors = new byte[format > WithoutTeams ? ReadCount(stream) : 0];
+        for (int i = 0; i < colors.Length; i++) colors[i] = CommandCodec.ReadByte(stream);
+        if (names.Length > playerCount || colors.Length > playerCount) throw new InvalidDataException("Fler namn än spelare i reprisfilen");
 
-        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories }, players, fingerprint, rules) { MissionId = mission, Start = start };
+        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories }, players, fingerprint, rules)
+        {
+            MissionId = mission, Start = start, Names = names, Colors = colors,
+        };
         int count = ReadCount(stream);
         for (int i = 0; i < count; i++) replay._commands.Add(CommandCodec.Read(stream));
         int checks = ReadCount(stream);

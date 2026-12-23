@@ -37,6 +37,32 @@ public class ReplayTests
     }
 
     [Fact]
+    public void TeamsNamesAndColoursAreSaved()
+    {
+        var map = TestData.Map("hallonbacken");
+        var players = Enumerable.Range(0, 4).Select(i => new PlayerSetup((Faction)(i % 2), i == 3, null, Difficulty.Hard, (byte)(i / 2 + 1))).ToArray();
+        var setup = MatchSetup.OnMap(4, map, TestData.Game, players) with { Start = MatchStart.Quick };
+        var replay = new Sim.Replay.Replay(4, map, setup.Players, TestData.Game.Fingerprint)
+        {
+            Start = setup.Start, Names = new[] { "Aron", "Åsa", "Kalle", "Datorn" }, Colors = new byte[] { 3, 0, 5, 1 },
+        };
+        var state = GameState.NewMatch(replay.Setup(TestData.Game));
+        for (int t = 0; t < 200; t++)
+        {
+            state.Tick(Array.Empty<Sim.Commands.Command>());
+            replay.AfterTick(state);
+        }
+        var loaded = Sim.Replay.Replay.FromBytes(replay.ToBytes());
+        Assert.Equal(replay.Names, loaded.Names);
+        Assert.Equal(replay.Colors, loaded.Colors);
+        Assert.Equal(new byte[] { 1, 1, 2, 2 }, loaded.Players.Select(p => p.Team));
+        Assert.Equal(state.Hash(), loaded.Play(TestData.Game).Hash());
+        // Lagen hör till tillståndet: samma match utan lag är en annan.
+        var alone = GameState.NewMatch(new Sim.Replay.Replay(4, map, setup.Players.Select(p => p with { Team = 0 }).ToArray(), TestData.Game.Fingerprint) { Start = setup.Start }.Setup(TestData.Game));
+        Assert.NotEqual(GameState.NewMatch(replay.Setup(TestData.Game)).Hash(), alone.Hash());
+    }
+
+    [Fact]
     public void LoadingCanStopAtAnEarlierTick()
     {
         var (replay, _) = Record(3);

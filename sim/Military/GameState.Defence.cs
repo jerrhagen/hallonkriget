@@ -54,7 +54,7 @@ public sealed partial class GameState
     /// <summary>Kan soldaten slå på byggnaden? Gärdsgård och vedtrave bara den som slår sönder sånt, hunden alla.</summary>
     private bool CanHit(Person p, UnitDef u, Building b)
     {
-        if (b.Owner == p.Owner || u.Attack == 0) return false;
+        if (!AreEnemies(p.Owner, b.Owner) || u.Attack == 0) return false;
         if (b.Id == p.Breach) return b.Stage != BuildingStage.Ruined;
         if (b.Stage != BuildingStage.Done) return false;
         if (b.Def.IsWall) return u.BreaksWalls;
@@ -184,7 +184,7 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var q in _people)
         {
-            if (q.Owner == owner || q.Inside || q.Job is PersonJob.Resting or PersonJob.ToHome || q.Mood <= 0) continue;
+            if (!AreEnemies(owner, q.Owner) || q.Inside || q.Job is PersonJob.Resting or PersonJob.ToHome || q.Mood <= 0) continue;
             int d = Chebyshev(at, q.Tile);
             if (d <= radius && d < bestDistance) (bestDistance, best) = (d, q);
         }
@@ -285,7 +285,7 @@ public sealed partial class GameState
             if (!t.Armed) continue;
             foreach (var q in _people)
             {
-                if (q.Owner == t.Owner || q.Inside || q.Tile != t.Tile || q.Job is PersonJob.Resting or PersonJob.ToHome) continue;
+                if (!AreEnemies(t.Owner, q.Owner) || q.Inside || q.Tile != t.Tile || q.Job is PersonJob.Resting or PersonJob.ToHome) continue;
                 Emit(new GameEvent(GameEventKind.Trap, t.Owner, Target: q.Id, At: t.Tile));
                 Hurt(q, TrapDamage, null);
                 _traps.RemoveAt(i);
@@ -318,7 +318,7 @@ public sealed partial class GameState
                 int d = Chebyshev(q.Tile, b.Entrance);
                 if (d > CaptureRadius) continue;
                 bool takes = Data.Units[q.Unit].TakesHouses;
-                if (q.Owner == b.Owner)
+                if (!AreEnemies(q.Owner, b.Owner))
                 {
                     defended = true;
                     ownNear |= takes;
@@ -405,13 +405,14 @@ public sealed partial class GameState
 
     /// <summary>
     /// En spelare har förlorat när alla förråd (bodarna och stugan) är tagna och inga soldater finns kvar
-    /// som inte är på väg hem. När bara en spelare är kvar har den vunnit, och faller de sista samtidigt den som
-    /// har tagit flest hus.
+    /// som inte är på väg hem. När bara en spelare är kvar, eller ett lag, har den vunnit, och faller de sista samtidigt den
+    /// som har tagit flest hus.
     /// </summary>
     private void CheckVictory()
     {
         if (Winner >= 0) return;
-        int alive = 0, last = -1;
+        int last = -1;
+        bool manySides = false;
         foreach (var player in _players)
         {
             if (player.Defeated) continue;
@@ -436,16 +437,16 @@ public sealed partial class GameState
             }
             if (hasStore || soldiers)
             {
-                alive++;
+                manySides |= last >= 0 && AreEnemies(last, player.Id);
                 last = player.Id;
             }
         }
         bool someoneLost = false;
         foreach (var player in _players) someoneLost |= player.Defeated;
-        if (!someoneLost) return;
-        if (alive == 1) Winner = last;
+        if (!someoneLost || manySides) return;
+        if (last >= 0) Winner = last;
         // De sista föll i samma sekund: den som har tagit flest hus vinner, och av lika den med lägst nummer.
-        else if (alive == 0)
+        else
             foreach (var player in _players)
                 if (player.Defeated && player.DefeatedAt == TickCount && (Winner < 0 || player.BuildingsTaken > _players[Winner].BuildingsTaken)) Winner = player.Id;
     }

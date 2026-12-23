@@ -99,6 +99,17 @@ public enum CommandType : byte
     /// eller sätter sig på bordet, och hunden skrämmer dem som går förbi. En egen hundkoja: hunden följer med. Den egna stugan: hem.
     /// </summary>
     SendScout = 27,
+
+    // 28–39 är lediga för reglerna. Från 40: det som bara finns när flera spelar.
+
+    /// <summary>
+    /// En människa som tappade kontakten får tillbaka gården av datorn. A: spelaren. Värden lägger det i sin egen lista när
+    /// hen har räknat ikapp.
+    /// </summary>
+    HumanReturns = 40,
+
+    /// <summary>Skicka varor ur förråden till en lagkamrat. A: spelaren, B: varan, C: hur många, högst GameState.ParcelMax.</summary>
+    SendGoods = 41,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

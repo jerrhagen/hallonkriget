@@ -615,7 +615,7 @@ public sealed class Advisor
     private bool IsAttacked(GameState s)
     {
         foreach (var p in s.People)
-            if (p.Owner != _player && p.Role == PersonRole.Soldier && (p.Foe >= 0 || p.CombatTicks > 0)) return true;
+            if (s.AreEnemies(_player, p.Owner) && p.Role == PersonRole.Soldier && (p.Foe >= 0 || p.CombatTicks > 0)) return true;
         return false;
     }
 
