@@ -39,5 +39,5 @@ public class CombatDeterminismTests
     [Fact]
     public void BattleHashMatchesRecordedValueOnEveryPlatform() => Assert.Equal(GoldenHash, Battle());
 
-    private const ulong GoldenHash = 1011022199720617588UL;
+    private const ulong GoldenHash = 6752801593216934038UL;
 }

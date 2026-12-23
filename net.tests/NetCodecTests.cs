@@ -20,7 +20,7 @@ public class NetCodecTests
         {
             new LobbySlot("Aron", SlotKind.Human, Faction.Torpet, Difficulty.Normal, true),
             new LobbySlot("Datorn", SlotKind.Computer, Faction.Storgarden, Difficulty.Hard, true),
-        }, MatchStart.Quick),
+        }, MatchStart.Quick, VictoryRule.StoresOnly),
         new Choose(3, Faction.Storgarden, true),
         new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }, 1, 38),
         new Heirs(new[] { "", "192.168.1.10" }),

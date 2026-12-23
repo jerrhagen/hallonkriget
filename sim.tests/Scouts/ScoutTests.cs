@@ -375,4 +375,18 @@ public class ScoutTests
         n.Send(1, 10, 10, -7);
         n.Run(200);
     }
+
+    /// <summary>Sylten är halva segern vid snåret: en stulen burk räknas hos den som fick hem den.</summary>
+    [Fact]
+    public void AStolenJarChangesSides()
+    {
+        var n = new Neighbours();
+        var kitchen = n.House(1, "koket", 58, 12, "sylt", 2);
+        n.State.Players[1].Produced[n.G("sylt")] = 10;
+        n.Send(0, kitchen);
+        n.RunUntil(() => n.Cat.Carrying >= 0);
+        Assert.Equal(10, n.State.JarsMade(1));
+        n.RunUntil(() => n.Saw(GameEventKind.BroughtHome));
+        Assert.Equal((1, 9), (n.State.JarsMade(0), n.State.JarsMade(1)));
+    }
 }

@@ -278,12 +278,12 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 - [x] F0 Arons egna tillägg: snabbstart (en färdig grundgård och större förråd) och grusväg (en stig som grusas mot sten, fortare och bredare)
 - [x] F1 Det som känns orättvist: varsel om anfall i vanliga matcher, djur kan jaga ut folk men inte ta ett förråd, ett råd sägs högst två gånger och handlar om striden när det är strid, Lillstugans kö stannar inte och logen får en kö, en mildare start, och småsakerna i rapporten
 - [x] F2 Grannen hör av sig: gjort genom F4b (datorn skickar Sixten eller Major till grannen från minut 7–16 och sedan var tredje till åttonde minut; längsta tysta sträckan före minut 45 är i snitt 7 minuter mot 26–37 förut) och F1 (varsel om anfall, djur tar inga hus). Kvar, flyttat till F7: datorn har sina första tio soldater först runt minut 40 på normal och försvarar sig inte mot ett tidigt anfall med folk
-- [ ] F3 Hallonen: snåret som ett andra sätt att vinna en vanlig match (sylt och tid vid snåret, som i uppdrag 7), och hallon i maten
+- [x] F3 Hallonen: snåret som ett andra sätt att vinna en vanlig match (sylt och tid vid snåret, som i uppdrag 7), och hallon i maten
 - [x] F4a Sixten och Major på kartan: de har ett liv på gården, sitter där rådet gäller, gömmer sig och skäller, och ser på varandra vid snåret. Bara vy
 - [x] F4b Sixten och Major som spejare i reglerna, som i designdokumentet (katten stjäl, hunden skrämmer)
 - [x] F5 Humorn i reglerna: det som designdokumentet lovade och som aldrig byggdes (drängen som röker i vägen, pysslingen som tappar varan av skräck, bäraren med pannkakor som går långsammare och ser lycklig ut)
 - [x] F6a Slutet: egen bild för vinst och förlust, ögonblicket före, en dagbok som minns matchen, egna rader för Major, midsommarbordet
-- [ ] F6b Lägren: Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
+- [x] F6b Lägren: Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
 - [ ] F9 Strid och rörelser (Arons synpunkt på filmerna 23 december): närstriden man mot man, där var och en söker upp en motståndare, står vänd mot den och slår mot den, och ingen går igenom någon; slag med ansats och träff, den träffade reagerar; och liv hos den som står stilla (ett tiotal små rörelser, slumpvis och efter läget)
 - [x] F10 Figurerna ritas om (Arons synpunkt 23 december): människorna och pysslingarna flyttar in i samma bilderbok som husen. Kroppar som människor, näsor och ansikten med karaktär, tuschlinje och akvarell, kläder från 1958. Först ett prov med sex figurer, sedan alla, och allt som visar figurer följer med
 - [x] F11 Ljudet med riktiga inspelningar (Aron 23 december: "Du får ladda ner filer"): effekter och bakgrund ur fria inspelningar (CC0, public domain) där de är bättre än syntesen, musiken med samplade instrument och fler egna låtar för gården, källor och licenser i `art/ljud/KALLOR.md`

@@ -20,6 +20,7 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 | `symmetry` | utelämnat, `mirror` (två gårdar, speglade i sidled), `mirror_both` (fyra, speglade i sidled och i höjdled), `half_turn` (två, vridna) eller `quarter_turn` (fyra, kvadratisk karta) |
 | `starts` | övre vänstra rutan för stugan, en per gård |
 | `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
+| `thicket` | platsen runt hallonsnåret som går att vinna matchen på, `[x0, y0, x1, y1]`, sin egen spegelbild så att den är lika långt bort för alla. Alla hallon på en skirmishkarta ska stå i den |
 | `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
 
 Med `symmetry` beskriver filen bara den första gården. Starter, tomter och former speglas i sidled eller vrids medurs runt kartans mitt till de andra, så att alla får exakt lika mycket.

@@ -2,6 +2,69 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Hallonsnåret som ett andra sätt att vinna, och lägrens första minuter (F3, F6b)
+
+Granskaren fann att hallonen inte spelade någon roll utanför uppdrag 7, att de två lägren kändes lika i fyrtio minuter, och att en vanlig match saknade något att göra, hota och försvara före det stora anfallet.
+
+**Regeln vid snåret** (`data/snaret.json`, `sim/Military/GameState.Thicket.cs`). Den vinner som har kokat tio burkar sylt under matchen och hållit snåret i tio minuter.
+
+- *Hålla* är att ha en människa under vapen på platsen när ingen annan har någon soldat eller något djur där. Djuren står i vägen men håller det inte, som med husen. Gubben räknas inte heller: han finns från första sekunden och blir aldrig hungrig, så annars vore det bara att ställa honom där. Kaffedrängen är där för att servera.
+- *Klockan går bakåt* medan grannen håller snåret, med 70 procent av farten. Är båda där, eller ingen, står den still. Det är skillnaden mot uppdrag 7, där tiden bara läggs ihop, och mot "tio minuter i sträck", där en enda gås i sista minuten hade nollat allt. Så lönar det sig att ta tillbaka det sent, men den som har slagits länge om det har inte gjort det förgäves. Med full fart bakåt gick var sextonde datormatch aldrig att avgöra.
+- *Sylten räknas när den kokas*, inte när den står i förrådet. Då får folket äta den utan att någon förlorar på det. En burk som Sixten stjäl räknas hos den som får hem den (ett besök är högst en burk, och en i minuten). Major kan bita en bärplockare, men en soldat vid snåret jagar bort honom: vakten skyddar alltså också plockaren.
+- *Den som håller snåret bestämmer vem som plockar.* Grannens bärplockare väntar så länge, och huset säger varför.
+- *Ett snår per karta*, mitt emellan (`thicket` i kartans fil). Grannarna och Myrbäcken hade två och fyra; på Myrbäcken står det nu vid bron i mitten. Alla hallon på kartan är alltså snårets.
+- *Bara bodarna* i Nytt spel och lobbyn stänger av regeln. Valet följer med i sparfiler, repriser (format 6) och nätspel (`ProtocolVersion` 5). Kampanjen är orörd.
+
+**Det syns.** En lapp uppe till höger har en rad per gård: burkarna, tiden som ett streck och hur mycket som är kvar. Snåret har en ring på minikartan i den gårdens färg som håller det, och ett kritstreck på marken när det händer något där. Berättaren säger när snåret byter ägare (högst varannan minut), vid halva tiden, tre minuter och en minut (`ThicketWatch`). Rådgivaren säger till när grannen har fyra minuter kvar, före allt utom ett hus som faller. Den som ser grannen ställa sig där har alltså minst tio minuter på sig. Avgörandet, slutet och dagboken har egna rader för hur det gick till.
+
+**Hallon i maten.** Sylten går på knäckebröd också, inte bara på pannkakor: det var därför ingen åt den (0 portioner per match förut). Saften är ny och görs i bryggstugan: ett hallon blir tre glas, +15 humör och tio procent fortare ben.
+
+**Datorn** (`GameState.ComputerThicket.cs`) har fått en fjärde reflex:
+
+- Bärplockarstugan och köket byggs strax efter logen, tjugo steg tidigare än förut.
+- En vakt på fyra (Storgården) eller fem räfsor (Torpet) går till snåret så snart den finns, runt minut 35, med en kaffedräng om det finns två, och byts av när humöret är under hälften. De räknas inte in i armén, som blir lika stor som förut.
+- Den räknar vad de som står där är värda och går bara om den är starkare. Är den för få går den hem och kommer tillbaka. Högst en femtedel fler än vakten skickas, tills grannen har hållit snåret i tre minuter. Utan det taket gick alla räfsor åt en och en, och Storgårdens suggor vann sedan nästan alla matcher.
+- Har grannen 60 procent av tiden går alla som finns, och till sist gubben. En gård utan loge bygger den genast när grannen har 30 procent. Lätt ställer sig inte där först, för den anfaller inte först.
+- Den som slåss om hallonen räknas inte som ett anfall mot gården, varken av datorn eller av utkiken.
+
+**Lägren från första minuten** (`data/start.json`, samma form som snabbstarten):
+
+| | Torpet | Storgården |
+| --- | --- | --- |
+| Står från början | Hönshuset och Rosteriet | Ladugården och Mjölkpallen |
+| Första kaffet | Surrogat, genast, så länge säden räcker | Tre koppar klockan sex första morgonen, efter två minuter |
+| Första bekymret | En åker: säden går till både hönsen och kaffet | Hö och vatten till kon |
+| Lanthandeln | Bara för verktygen | För verktygen och det kaffe som mejeribilen inte räcker till |
+| Söndagen | Ingen skillnad | Varken mejeribil eller handlare |
+
+- Rådgivaren säger olika saker i olika ordning: Sixten vill ha åkern före Lillstugan, Major ängen och brunnen. Båda talar om hallonen när logen står.
+- Datorns byggordning har fått steg som bara gäller ett läger (`for`), och snabbstarten samma hus.
+- En karta för en ensam gård börjar som förut, med bara stugan.
+
+**Mätt** dator mot dator på normal, högst 120 minuter. *Före* är main med spejarna (F4b), mätt av den sessionen; raderna med stjärna är mätta före spejarna.
+
+| | Matcher | Torpet före | Torpet nu | Slutar vid snåret | Längd före | Längd nu | Inom 45–75 minuter, före och nu |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Grannarna | 800 | 47,1 % | 50,1 % | 48,1 % | 68 min | 70 min | 77,8 och 71 % |
+| Grannarna, bara bodarna | 200 | 47,1 % | 53,5 % | | 68 min | 70 min | 77,8 och 77,5 % |
+| Grannarna, snabbstart | 400 | 52,8 % | 53,8 % | 44 % | 47 min | 47 min | |
+| Slätten* | 200 | 47 % | 55,5 % | 48 % | 64 min | 65 min | 89,5 och 81,5 % |
+| Myrbäcken* | 200 | 41 % | 47,5 % | 56 % | 69 min | 67 min | 75,5 och 75,5 % |
+| Skogstjärnen* | 200 | 45,5 % | 53 % | 33,5 % | 64 min | 66 min | 87 och 79 % |
+| Hallonbacken, fyra gårdar* | 204 | 26,5 % | **28,4 %** | 52,9 % | 93 min | 93 min | |
+
+- *Målet var att mellan en fjärdedel och hälften av matcherna slutar vid snåret.* Det gör de, i överkant: Myrbäcken och Hallonbacken ligger strax över.
+- *Kriget börjar tidigare.* Den första vakten står i snåret minut 35, och det byter ägare omkring tio gånger per match. Förut var det första slaget det stora anfallet, minut 51–54.
+- *Matcherna blev inte kortare*, vilket hade varit bra, utan två minuter längre, och färre slutar inom 45–75 minuter på Grannarna. De som avgörs vid snåret är de långa (72 minuter i snitt mot 67). Det som drog åt rätt håll men inte räckte: en kortare tid vid snåret (8 minuter gav 68 minuter i snitt men fler dragkamper utan slut), och en långsammare klocka bakåt (50 procent gav 77 procent inom 45–75 minuter, men då slutade två av tre matcher vid snåret).
+- *Bara bodarna* är nästan samma spel som förut: första anfallet alltid med minst 24 soldater.
+- *Svår mot normal* vinner 86 av 100. *Lätt mot lätt* tar slut efter 79–135 minuter (40 matcher), men där vinner Torpet bara 27,5 procent, som förut omkring en tredjedel.
+- Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön, lika fort som förut.
+- *Prövat och borttaget:* större eller mindre vakt på båda sidor, suggor och höns i vakten (då slutade 76–90 procent vid snåret), en katapult till, en snickarbod till åt Torpet (gjorde det sämre) och ett krav på att armén ska ha nog med folk som kan ta hus (gjorde ingen skillnad).
+
+**Halvfärdigt.** Hallonbacken är fortfarande Storgårdens. Närstriden skrivs om (F9) och lägren får egna arméer (F13), och då mäts allt om (F7). Spakarna är `most_percent`, `guard` och `guard_torpet` i `dator.json` och `unwind_percent` i `snaret.json`. De första trettiofem minuterna är det spejarna som står för händelserna: ingen dator har soldater före det.
+
+`Replay.RulesVersion` är 21, och äldre sparfiler går inte att ladda.
+
 ## 2026-12-23: Utgåvor, så att en kompis kan få spelet (F23)
 
 Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md`.

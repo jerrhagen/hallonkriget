@@ -6,6 +6,7 @@
   "symmetry": "mirror_both",
   "starts": [[35, 26]],
   "territories": [[0, 0, 63, 63]],
+  "thicket": [53, 53, 74, 74],
   "terrain": [
     { "terrain": "meadow", "ellipse": [16, 60, 10, 6], "rough": 5, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [90, 56, 9, 4], "rough": 4, "seed": 3, "symmetry": "none" },
@@ -49,8 +50,8 @@
     { "terrain": "scrap_heap", "ellipse": [4, 91, 1, 1], "symmetry": "none" },
     { "terrain": "raspberry_thicket", "ellipse": [64, 64, 7, 5], "rough": 4, "seed": 2, "symmetry": "none" },
     { "terrain": "raspberry_thicket", "ellipse": [58, 60, 5, 4], "rough": 2, "seed": 1, "symmetry": "none" },
-    { "terrain": "raspberry_thicket", "ellipse": [72, 67, 4, 4], "rough": 3, "seed": 5, "symmetry": "none" },
-    { "terrain": "raspberry_thicket", "ellipse": [55, 69, 4, 3], "rough": 2, "seed": 6, "symmetry": "none" },
+    { "terrain": "raspberry_thicket", "ellipse": [70, 68, 4, 4], "rough": 2, "seed": 5, "symmetry": "none" },
+    { "terrain": "raspberry_thicket", "ellipse": [56, 70, 3, 3], "rough": 1, "seed": 6, "symmetry": "none" },
     { "terrain": "raspberry_thicket", "ellipse": [71, 58, 3, 2], "rough": 1, "seed": 7, "symmetry": "none" },
     { "terrain": "road", "band": [[-3, 33], [5, 34], [12, 37], [18, 37]], "symmetry": "none" },
     { "terrain": "road", "band": [[12, 37], [8, 48], [11, 62], [8, 78], [12, 88], [18, 90]], "symmetry": "none" },
