@@ -175,13 +175,13 @@ public sealed partial class GameState
 
     /// <summary>
     /// Datorn stormar när den närmaste fienden är tre till fem rutor bort och minst halva gruppen är med, men inte rakt på ett garde som
-    /// står och väntar.
+    /// står och väntar. Aldrig på väg till samlingsplatsen: då skulle marschen bli ett anfall, och gruppen ge sig av utan de andra.
     /// </summary>
-    private void StormWhenItPays(byte player)
+    internal void StormWhenItPays(byte player)
     {
         foreach (var g in _groups)
         {
-            if (g.Owner != player || g.IsEmpty || g.InBattle || !CanStorm(player, g.Id) || NearestFoe(g, out _) is < 3 or > 5) continue;
+            if (g.Owner != player || g.IsEmpty || g.InBattle || g.Order == GroupOrder.Move || !CanStorm(player, g.Id) || NearestFoe(g, out _) is < 3 or > 5) continue;
             if (NearestEnemyOf(g) is not { } enemy || (Data.Units[enemy.Unit].Braces && enemy is { Order: GroupOrder.Idle, InBattle: false })) continue;
             var at = GroupMiddle(enemy);
             int near = 0;

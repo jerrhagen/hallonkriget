@@ -193,6 +193,30 @@ public class MeleeTests
         Assert.Contains(boys, p => p.Shots < 10);
     }
 
+    /// <summary>Den som jagar ut arbetare i en öppning stänger den inte för de egna. Det gör bara den som slåss med en soldat.</summary>
+    [Fact]
+    public void AManWhoChasesWorkersDoesNotBlockTheGap()
+    {
+        var farm = new Farm(width: 40, height: 12);
+        for (int y = 0; y < 12; y++)
+            if (y != 6) farm.PlaceDone("gardsgard", 20, y);
+        var first = farm.State.SpawnSoldier(0, farm.Data.Unit("hogaffelgardet"), new TilePoint(20, 6));
+        var worker = farm.State.SpawnPerson(1, PersonRole.Carrier, new TilePoint(21, 6));
+        var second = farm.State.SpawnSoldier(0, farm.Data.Unit("rafsbrigaden"), new TilePoint(14, 6));
+        farm.Run(1);
+        farm.State.Groups[first.Group].StillUntil = 100_000;
+        farm.Command(CommandType.MoveGroup, second.Group, 32, 6);
+        bool chased = false;
+        for (int t = 0; t < 300; t++)
+        {
+            worker.Mood = 100;
+            farm.Run(1);
+            chased |= first.Foe == worker.Id && first.Tile == new TilePoint(20, 6);
+        }
+        Assert.True(chased, "den första jagar aldrig arbetaren");
+        Assert.True(second.Tile.X > 21, $"den andra står kvar på {second.Tile}");
+    }
+
     [Fact]
     public void TheDirectionIsPartOfTheChecksum()
     {

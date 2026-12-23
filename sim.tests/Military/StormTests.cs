@@ -251,4 +251,24 @@ public class StormTests
         }
         Assert.Equal(storms, stormed);
     }
+
+    /// <summary>På väg till samlingsplatsen håller den sig till planen: en stormning gör om marschen till ett anfall.</summary>
+    [Fact]
+    public void TheComputerDoesNotStormOnTheMarch()
+    {
+        var farm = new Farm(width: 60, height: 40);
+        var pigs = Squad(farm, 0, "flaskkavalleriet", 5, 20, 20, 2);
+        var rakes = Squad(farm, 1, "rafsbrigaden", 5, 25, 20, 6);
+        var g = farm.State.Groups[pigs[0].Group];
+        farm.Command(CommandType.MoveGroup, g.Id, 45, 20);
+        Assert.Equal(GroupOrder.Move, g.Order);
+        Assert.True(farm.State.CanStorm(0, g.Id));
+        farm.State.StormWhenItPays(0);
+        Assert.Equal(GroupOrder.Move, g.Order);
+        Assert.All(pigs, p => Assert.Equal(0, p.StormTicks));
+
+        farm.Command(CommandType.AttackGroup, g.Id, rakes[0].Group);
+        farm.State.StormWhenItPays(0);
+        Assert.Contains(pigs, p => p.StormTicks > 0);
+    }
 }

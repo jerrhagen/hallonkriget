@@ -393,7 +393,7 @@ public sealed partial class GameState
         if (!IsBarred(p, p.Tile, next))
         {
             if (p.Job != PersonJob.Soldiering || _soldiersOn[Map.Index(next)] == 0) return false;
-            bool fight = p.Foe >= 0 || FindPerson(_soldierAt[Map.Index(next)] - 1) is { } mate && (mate.Foe >= 0 || mate.CombatTicks > 0);
+            bool fight = FightsSoldier(p) || FindPerson(_soldierAt[Map.Index(next)] - 1) is { } mate && FightsSoldier(mate);
             bool attack = p.Group >= 0 && _groups[p.Group] is { NextOnRoute: null, Order: GroupOrder.AttackGroup or GroupOrder.AttackBuilding };
             if (!fight && (!attack || p.WaitTicks >= Patience)) return false;
         }
@@ -401,6 +401,9 @@ public sealed partial class GameState
         if (++p.WaitTicks % LookAgain == 0) GoAround(p);
         return true;
     }
+
+    /// <summary>Den som jagar ut arbetare räknas inte: annars stängde hen en öppning mellan två hus för hela armén.</summary>
+    private bool FightsSoldier(Person p) => p.Foe >= 0 ? FindPerson(p.Foe) is { Role: PersonRole.Soldier } : p.CombatTicks > 0;
 
     /// <summary>Lägger om vägen förbi det som spärrar, till den första rutan därefter som är fri. Går det inte är vägen som förut.</summary>
     private void GoAround(Person p)
