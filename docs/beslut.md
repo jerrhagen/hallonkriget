@@ -2,6 +2,69 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Snabbstart och grusväg (F0)
+
+Aron bad om två saker: ett läge där en match går fortare, och en bättre väg som kostar.
+
+**Snabbstart** är ett val när matchen sätts upp, i Nytt spel och i lobbyn, för alla i matchen. Kampanjen har sin egen början.
+
+| | Vanlig start | Snabbstart |
+| --- | --- | --- |
+| Hus | Stugan | Stugan och 17 till: tre skogshuggarkojor, två vedbodar, två åkrar, och en var av sågbod, stenröjarbod, fiskebod, brunn, kvarn, bagarstuga, kafferep, boden, Lanthandeln och Lillstugan |
+| Folk | 5 bärare, 2 hantlangare, 7 med yrke | 14 bärare, 4 hantlangare och en arbetare i varje hus som har en |
+| I förråden | 16 brädor, 9 sten, 4 ved, 2 kaffe, 2 verktyg | 42 brädor, 30 sten, 21 ved, 18 kaffe, 15 verktyg. Storgården också 6 järn och 4 läder |
+| Stigar | Inga | Från varje dörr till stugan |
+| Lanthandeln | | Köper kaffe för ved |
+
+- *Allt står i `data/snabbstart.json`*, per läger. Husen ställs ut av datorns egen kod (`FindSpot`), så de får plats på alla fem kartorna och står spegelvänt i öster. En människas gård har ingen egen smak, så den ser likadan ut varje gång på samma karta.
+- *Datorn* räknar av husen mot sin byggordning, som när den tar över efter en människa.
+- *Järnet och lädret* till Storgården är balansen. Med lika förråd vann Torpet 62 procent av 400 matcher; hönorna och katapulten går fortare att komma i gång med än traktorn och sadlarna. En grisstia eller mer brädor, kaffe och verktyg hjälpte inte.
+- *Folket är olika hungrigt*, jämnt spritt, annars gick 32 personer till kafferepet på en gång.
+- *Rådgivaren* har egna råd för en snabbstartad gård (`start` i `radgivare.json`) och börjar med Logen.
+- Valet ingår i `MatchSetup` och i reprisfilen (format 4), så sparfiler och nätspel har det med sig. `NetCodec.ProtocolVersion` är 3.
+
+**Grusväg.** En stig kan grusas för en sten per ruta. Verktyget ligger bredvid Stig (G på tangentbordet). Bärare bär dit stenen, högst tre åt gången och efter byggplatserna, och en hantlangare lägger den på sex sekunder.
+
+- *Farten* är landsvägens: en ruta tar en fjärdedel kortare tid än på stig, så man går en tredjedel fortare. Exakt en fjärdedel fortare går inte att få utan att göra om alla stegkostnader (stig 4, grus 3).
+- *Tre ryms* på en ruta i stället för två.
+- *Riv* tar bort grusvägen helt, som en stig. Väntar rutan fortfarande på grus tas bara beställningen tillbaka och stigen ligger kvar, så att den som ångrar sig inte mister stigen. Stenen kommer inte tillbaka.
+- *Hus:* en stig får ge plats åt ett hus, som förut. En grusväg får det inte.
+- *Datorn* grusar vägen från stugan till den stigruta där flest går, med minst 16 stenar i förråden, och låter 8 vara kvar (`gravel` i `dator.json`). Först grusade den där folk fick vänta mest, men det var nästan bara rutan utanför dörren.
+- *Rådet* kommer när folk har fått stå och vänta på en stig en stund och det finns tio stenar.
+- *I kampanjen* från uppdrag 3, Stenbacken, där stenen ändå måste någonstans. Målen är orörda.
+- *Drängen går 1,18 rutor per sekund* i stället för 1,15, ett steg av dem som farten avrundas till. Med grusvägar och den gamla farten vann Torpet 56,6 procent av 800 matcher, och 64 procent av 200 på Myrbäcken. Pysslingarna är nästan aldrig lediga, så de har mest nytta av att gå fortare.
+
+**Mätt** dator mot dator på Grannarna, normal, 400 matcher, högst 120 minuter:
+
+| Mått | Förut | Nu | Med snabbstart |
+| --- | --- | --- | --- |
+| Torpet, Storgården, oavgjort | 53,3, 46,5, 0,3 % | 51,8, 48,3, 0 % | 52,3, 47,8, 0 % |
+| Samma, 800 andra frön | | 49,3, 50,5, 0,3 % | 47,8, 52,1, 0,1 % |
+| Startplats 1 och 2 | 45 och 54,8 % | 46,3 och 53,8 % | 56,8 och 43,3 % |
+| Samma, 800 andra frön | | 52,5 och 47,3 % | 50,9 och 49 % |
+| Matchens längd i snitt | 62 minuter | 60 minuter | 37 minuter |
+| Slut inom 45–75 minuter | 92,5 % | 94,5 % | |
+| Slut inom 30–40 minuter, 25–45 minuter | | | 64,8 %, 86,3 % |
+| Matchens första anfall | 27,7 soldater, minst 26, tidigast minut 42 | 27,5, minst 26, tidigast minut 42 | 26,9, minst 26, tidigast minut 25 |
+| Grusväg i slutet, Torpet och Storgården | | 49 och 44 rutor | 72 och 61 rutor |
+
+En snabbstartad match varar i snitt 37 minuter, men var sjunde tar mer än 45 och den längsta tog 102. Det första anfallet kommer nästan alltid minut 25, för tidigare får datorn inte (`not_before_minute`).
+
+**Grusvägen lönar sig mycket.** Får bara den ena gården grusa vinner den 281 av 400 matcher (70 procent). Den som aldrig grusar hamnar alltså efter datorn, och därför säger rådgivaren till. Är det för mycket är priset (`gravel` i `buildings.json`) rätt ställe att ändra.
+
+**De andra kartorna**, 200 matcher var, slumpen ±7:
+
+| Karta | Plats 1 / 2 | Torpet | Snabbstart: plats 1 / 2 | Torpet |
+| --- | --- | --- | --- | --- |
+| Slätten | 41 / 59 | 56 % | 46,5 / 53,5 | 48,5 % |
+| Myrbäcken | 54 / 46 | 52 % | 58,5 / 41,5 | 42,5 % |
+| Skogstjärnen | 47 / 52 | 53 % | 48,5 / 51,5 | 46,5 % |
+| Hallonbacken, fyra gårdar | 34, 22, 16 och 26 | 36 % | inte mätt | |
+
+Slätten och Myrbäcken ligger utanför det jämna på var sin mätning, och Torpet har det fortfarande för svårt på Hallonbacken (33 procent i O7). Det är inte rättat här.
+
+Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. `Replay.RulesVersion` är 17, så äldre sparfiler går inte att ladda.
+
 ## 2026-12-23: Slutet minns matchen (F6a)
 
 - *Två bilder i stället för en.* Efter en vinst serverar grannen, den egna gubben dricker och folket som är kvar står bakom, mitt på dagen. Efter en förlust häller grannen upp åt sina egna medan den egna gubben sitter med tom kopp, på kvällen. Ingen ser glad eller ledsen ut. Den som är ute medan kriget pågår sitter ensam vid termosen. Bilden läggs i lager av spelet (`EndPicture`), så att den går att spegla mellan lägren och fylla efter hur många som är kvar: en kopp per man, ett fat per fågel.

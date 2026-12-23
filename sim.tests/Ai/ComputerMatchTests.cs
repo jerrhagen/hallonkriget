@@ -18,7 +18,14 @@ public sealed class ComputerMatches
 
     public IReadOnlyList<Match> Normal { get; }
 
-    public ComputerMatches() => Normal = PlayAll(16, Difficulty.Normal, Difficulty.Normal);
+    /// <summary>Med snabbstart.</summary>
+    public IReadOnlyList<Match> Quick { get; }
+
+    public ComputerMatches()
+    {
+        Normal = PlayAll(16, Difficulty.Normal, Difficulty.Normal);
+        Quick = PlayAll(16, Difficulty.Normal, Difficulty.Normal, MatchStart.Quick);
+    }
 
     /// <summary>Lägren byter sida varannan match, och svårigheterna varannan omgång om två.</summary>
     public static Match[] PlayAll(int count, Difficulty first, Difficulty second, MatchStart start = MatchStart.Normal)
@@ -72,14 +79,18 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
 
     private IEnumerable<ComputerMatches.Side> Sides => _matches.Normal.SelectMany(m => m.Sides);
 
-    /// <summary>Ett hus som ingen behöver, eller en vara som inget hus gör, ska synas här.</summary>
+    /// <summary>
+    /// Ett hus som ingen behöver, eller en vara som inget hus gör, ska synas här. De snabbstartade matcherna räknas med:
+    /// svagdrickan görs bara i var tionde gård, och i sexton matcher kan den saknas av en slump.
+    /// </summary>
     [Fact]
     public void TheWholeTreeIsUsed()
     {
         var data = TestData.Game;
-        var houses = data.Buildings.Where(b => Sides.All(s => s.Built[b.Index] == 0)).Select(b => b.Id);
-        var goods = data.Goods.Where(g => Sides.All(s => s.Produced[g.Index] == 0)).Select(g => g.Id);
-        var units = data.Units.Where(u => !u.Hero && u.Fixed is null && Sides.All(s => s.Equipped[u.Index] == 0)).Select(u => u.Id);
+        var sides = _matches.Normal.Concat(_matches.Quick).SelectMany(m => m.Sides).ToList();
+        var houses = data.Buildings.Where(b => sides.All(s => s.Built[b.Index] == 0)).Select(b => b.Id);
+        var goods = data.Goods.Where(g => sides.All(s => s.Produced[g.Index] == 0)).Select(g => g.Id);
+        var units = data.Units.Where(u => !u.Hero && u.Fixed is null && sides.All(s => s.Equipped[u.Index] == 0)).Select(u => u.Id);
         Assert.Empty(houses.Concat(goods).Concat(units));
     }
 
@@ -122,8 +133,8 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
     [Fact]
     public void AQuickMatchIsShortButTheFirstAttackIsJustAsBig()
     {
-        var matches = ComputerMatches.PlayAll(12, Difficulty.Normal, Difficulty.Normal, MatchStart.Quick);
-        Assert.True(matches.Count(m => m.Winner >= 0 && m.Minutes is >= 25 and <= 45) >= matches.Length * 2 / 3, string.Join(", ", matches.Select(m => m.Minutes)));
+        var matches = _matches.Quick;
+        Assert.True(matches.Count(m => m.Winner >= 0 && m.Minutes is >= 25 and <= 45) >= matches.Count * 2 / 3, string.Join(", ", matches.Select(m => m.Minutes)));
         Assert.All(matches, m =>
         {
             var first = m.Sides.Where(s => s.FirstAttack >= 0).OrderBy(s => s.FirstAttack).First();
