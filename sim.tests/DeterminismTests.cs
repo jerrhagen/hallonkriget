@@ -47,7 +47,7 @@ public class DeterminismTests
     // krymptes till 41 varor och samlarna började gå ut till sina rutor (omtaget 2026-12-22), och när balansen ställdes om (O3),
     // och när hus fick prioritet och förråd spärrar (O4), och när gården i öster började räkna spegelvänt (K1c),
     // och när stigar gick att grusa (F0).
-    private const ulong GoldenHash = 6885424413911627345UL;
+    private const ulong GoldenHash = 7242779839432231672UL;
 
     [Fact]
     public void ReplayThroughByteFormatGivesSameHash()

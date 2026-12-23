@@ -18,7 +18,7 @@
     { "unit": "rafsbrigaden", "max": 10 }
   ],
   "servers": 2,
-  "gravel": { "from": 16, "keep": 8, "traffic": 40 },
+  "gravel": { "from": 16, "keep": 8, "traffic": 20 },
   "house": "boden",
   "first": ["fiskare", "mjolnare", "bagare", "bonde", "vattenbarare"],
   "stock": {
