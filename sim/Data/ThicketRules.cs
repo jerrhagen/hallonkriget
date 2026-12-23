@@ -14,7 +14,7 @@ public sealed record ThicketRules(int Jars, int HoldTicks, int UnwindPercent)
         using var doc = JsonDocument.Parse(json);
         int Int(string name) => doc.RootElement.GetProperty(name).GetInt32();
         var rules = new ThicketRules(Int("jars"), Int("hold_minutes") * 60 * GameState.TicksPerSecond, Int("unwind_percent"));
-        if (rules.Jars < 0 || rules.HoldTicks < 1 || rules.UnwindPercent is < 0 or > 1000) throw new GameDataException("snaret.json: reglerna går inte ihop");
+        if (rules.Jars < 0 || rules.HoldTicks < 1 || rules.UnwindPercent is < 0 or > 1000 || rules.UnwindPercent % GameState.TicksPerSecond != 0) throw new GameDataException("snaret.json: reglerna går inte ihop");
         return rules;
     }
 
