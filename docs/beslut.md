@@ -2,6 +2,27 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Liv i husen, bygget och rivningen (F14)
+
+Aron såg att flaggan på Storgården hängde still och undrade hur ett bygge ser ut. Nu rör sig gården, och bygget är det man tittar på.
+
+**Vinden** är en enda för hela kartan. Byarna går som en våg från vänster till höger, och träden, säden, gräset, flaggan, tvätten, röken, vindflöjeln och kvarnen frågar samma formel (`Shaders/vind.gdshaderinc` och `View/Wind.cs`). Den står stilla när spelet pausas.
+
+**Husens delar** ritas i husets egen källa men i en egen bild (`<hus>_delar.png`), och `husmatt.json` säger var de sitter och hur de rör sig. Det som hör till arbetet rör sig bara när någon är där och arbetar. Ett hus utan arbetare, utan varor eller i fiendens händer är stilla, släckt och stängt. Hur man ritar en del står i `art/STIL.md`.
+
+**Bygget** visas i åtta skeden: marken jämnas och grunden läggs, stommen reses, takstolar och läkt, väggarna bräda för bräda (eller sten varv för varv), taket rad för rad, skorstenen, dörrar och fönster, och sist färgen från ena hörnet och sakerna på gården.
+
+- *Ingen ny bild per skede.* En tidkarta, ritad av samma kod som huset, säger när varje bildpunkt blir klar. Alla 36 hus fick bygget på köpet, och nästa hus får det också. Åtta skeden som egna bilder hade blivit över hundra megabyte.
+- *Skedena följer materialet.* Simuleringen räknar bara arbete och levererat. Vyn lägger arbetet på det första skedet som har sitt material: sten till grunden, skorstenen och stenväggar, brädor till resten. Kommer stenen sent byggs det andra klart, och skorstenen väntar.
+- *Hantlangarna* går dit det byggs: gräver, hamrar längs väggen, sågar vid bocken, klättrar uppför stegen och lägger taket. I tillståndet står de vid dörren som förut.
+- *Taklagskransen* sitter på nocken nio sekunder när huset är klart.
+
+**Rivningen** är bygget baklänges på samma trettio sekunder som reglerna ger, med brädor och pannor som faller. Högen ligger kvar i tjugotvå sekunder. Ett hus som någon bryter sig igenom rasar på en och en halv sekund. Muren tappar stenar för varje skada. Ett hus som tas får luckorna för och ett lakan i fönstret.
+
+**Stigen.** Folket gick i raka linjer mellan rutornas mitt, men stigen är målad som ett band som slingrar upp till en tredjedels ruta åt sidan. Nu går de efter bandets mitt, mjukt runt hörnen och till höger om varandra. Läget i tillståndet är detsamma. Soldater går som formationen säger.
+
+**Ingen kväll.** Spelet har en klocka men visar inget mörker, så fönstren tänds inte.
+
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.

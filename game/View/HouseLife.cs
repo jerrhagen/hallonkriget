@@ -60,10 +60,13 @@ public partial class HouseLife : Node2D
         }
     }
 
-    /// <summary>Någon går in eller ut.</summary>
-    public void OpenDoor()
+    /// <summary>Någon går in eller ut. Svarar om dörren var stängd.</summary>
+    public bool OpenDoor()
     {
-        if (!_taken) _doorLeft = DoorTime;
+        if (_taken) return false;
+        bool shut = _doorLeft <= 0;
+        _doorLeft = DoorTime;
+        return shut;
     }
 
     /// <summary>Var dörren är, i världen: tröskelns mitt.</summary>

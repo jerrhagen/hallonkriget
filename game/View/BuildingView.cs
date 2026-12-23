@@ -193,7 +193,14 @@ public partial class BuildingView : Node2D
         _feast = 9;
     }
 
-    public void OpenDoor() => _life?.OpenDoor();
+    public void OpenDoor()
+    {
+        if (_life is null) return;
+        // Hönsen vid dörren skingras när den går upp
+        if (_life.OpenDoor())
+            foreach (var a in _animals)
+                if (a.Figure.StartsWith("hon")) a.Hurry();
+    }
 
     /// <summary>Dörrens tröskel i världen, om huset har en dörr som går att öppna.</summary>
     public Vector2? DoorSill => _life?.Door;
