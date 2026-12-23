@@ -192,6 +192,8 @@ class Sheet(Canvas):
         if self._skede:
             return liv.stomtal(self._skede[0], self._skede[1])
         ys = [float(v) for v in liv._NUM.findall(d)][1::2]
+        if max(ys) < self.height * 0.36:       # det som sitter uppe på taket (klockstapeln, skylten) reses med det
+            return liv.stomtal(liv.TAKSTOL, 0.98)
         return liv.stomtal(liv.STOMME, 1 - (sum(ys) / len(ys)) / self.height)
 
     def tidrutor(self, s: "Surface", poly: list[Point], du: float, dv: float, fn) -> None:

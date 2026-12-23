@@ -9,7 +9,6 @@ uniform sampler2D tid : filter_nearest;
 uniform float skeden[8];
 uniform vec3 virke = vec3(0.90, 0.76, 0.55);
 uniform vec3 vagg = vec3(0.86, 0.72, 0.51); // slät vägg bakom en sak som inte har ställts dit än
-uniform float blek = 0.0;                   // stommens rester tonar bort i slutet
 
 varying vec4 ton;
 
@@ -34,13 +33,18 @@ void fragment() {
 	vec4 hus = texture(fardig, UV);
 	vec4 col = vec4(0.0);
 	float mark = smoothstep(0.0, 0.35, skeden[0]);
-	if (t.a < 230.0) col = vec4(0.66, 0.57, 0.44, mark);
+	if (t.a < 230.0) {
+		// Avbanad jord, lite fläckig
+		float flack = sin(UV.x * 61.0 + 3.0 * sin(UV.y * 47.0)) * sin(UV.y * 83.0 + UV.x * 19.0);
+		col = vec4(vec3(0.60, 0.49, 0.35) * (1.0 + 0.055 * flack), mark);
+	}
 	if (t.r > 0.0) {
+		// Takstolarna som sticker upp bakom nocken försvinner när taket är lagt
+		stomme.a *= t.r > 160.0 ? 1.0 - smoothstep(0.0, 0.5, skeden[6]) : 1.0;
 		if (framme(t.r, 0, 80.0)) col = over(col, stomme);
 	} else {
 		col = over(col, vec4(stomme.rgb, stomme.a * mark));
 	}
-	col.a *= 1.0 - blek;
 	if (t.g > 0.0) {
 		float k = floor((t.g - 1.0) / 84.0);
 		if (skeden[3] >= max((t.g - 1.0 - k * 84.0) / 79.0, 0.004)) {

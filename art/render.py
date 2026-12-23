@@ -125,6 +125,11 @@ def _tidkarta(karta) -> Image.Image:
         rad = (tid[..., 0].astype(int) - 1) % 84
         tid[vagg, 0] = 169 + np.minimum(rad[vagg], 79)
         nytt = pa & ((tid[..., 0] > 0) | (tid[..., 1] == 0))
+        # Det som hänger på väggen (verktygen, lappen, hästskon) kommer upp när den målas, det som står framför sist
+        for tal in np.unique(sak[pa, 1]):
+            har = pa & (sak[..., 1] == tal)
+            if (har & vagg).sum() > 0.8 * har.sum():
+                nytt &= ~(har & vagg)
         tid[nytt, 1] = sak[nytt, 1]
     ut[..., 1:3] = _vidga(tid)
     ut[..., 3] = np.where(golv[..., 3] > 127, 200, 255)

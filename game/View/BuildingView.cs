@@ -187,7 +187,7 @@ public partial class BuildingView : Node2D
         _world.Life.Finished(Building);
         if (_art!.Shapes.Length == 0) return;
         AddChild(_wreath = LifeArt.Node(LifeArt.Get("krans")));
-        var top = _art.Shapes[0].OnRoof(0.5f, 1);
+        var top = _art.Shapes[0].Ridge;
         _wreath.Position = new Vector2(top.X, -_foot + 0.8f);
         _wreath.Offset += new Vector2(0, (top.Y + 2 - _wreath.Position.Y) / _wreath.Scale.Y);
         _feast = 9;

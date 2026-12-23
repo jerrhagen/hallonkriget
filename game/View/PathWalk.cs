@@ -24,18 +24,33 @@ public static class PathWalk
         if (a == b) return null;
         var (before, after) = p.Around;
 
-        var (ca, cb) = (Mid(a), Mid(b));
-        var half = (ca + cb) / 2;
-        // Två bågar per steg: runt rutan man kommer från och runt rutan man är på väg till
-        Vector2 at, ahead;
-        if (f < 0.5f) (at, ahead) = Curve((Mid(before) + ca) / 2, ca, half, 0.5f + f);
-        else (at, ahead) = Curve(half, cb, (cb + Mid(after)) / 2, f - 0.5f);
+        // Punkterna runt steget. Ett snett steg mellan två stigrutor går runt hörnet när stigen gör det.
+        var (from, to) = (Mid(a), Mid(b));
+        var (behind, ahead) = (Mid(Corner(map, before, a) ?? before), Mid(Corner(map, b, after) ?? after));
+        float along = f;
+        if (Corner(map, a, b) is { } corner)
+        {
+            if (f < 0.5f) (ahead, to, along) = (to, Mid(corner), f * 2);
+            else (behind, from, along) = (from, Mid(corner), f * 2 - 1);
+        }
+        // Två bågar per steg: runt punkten man kommer från och runt den man är på väg till
+        var half = (from + to) / 2;
+        var (at, way) = along < 0.5f ? Curve((behind + from) / 2, from, half, 0.5f + along) : Curve(half, to, (to + ahead) / 2, along - 0.5f);
 
         float onPath = Mathf.Lerp(Firm(map, a), Firm(map, b), Mathf.SmoothStep(0, 1, f));
-        var right = new Vector2(-ahead.Y, ahead.X).Normalized();
+        var right = new Vector2(-way.Y, way.X).Normalized();
         float lane = Mathf.Lerp(3, KeepRight + (p.Id % 5 - 2) * 1.6f, onPath);
         var shown = onPath > 0 ? at.Lerp(field.Shown(at, map.TerrainAt(b) == Terrain.Road ? Ground.Road : Ground.Path), onPath) : at;
         return shown * WorldView.Tile + right * lane;
+    }
+
+    /// <summary>Stigrutan i hörnet mellan två stigrutor som ligger snett intill varandra, som i PathNet.</summary>
+    private static TilePoint? Corner(GameMap map, TilePoint a, TilePoint b)
+    {
+        if (a.X == b.X || a.Y == b.Y || !map.IsTrodden(a) || !map.IsTrodden(b)) return null;
+        var one = new TilePoint(b.X, a.Y);
+        var other = new TilePoint(a.X, b.Y);
+        return map.IsTrodden(one) ? one : map.IsTrodden(other) ? other : null;
     }
 
     private static Vector2 Mid(TilePoint p) => new(p.X + 0.5f, p.Y + 0.5f);

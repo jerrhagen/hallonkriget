@@ -191,6 +191,7 @@ def bygghus(houses, height: int) -> list[dict]:
              "bak": up(h.P(h.w, h.d, 0))}
         s = h.slopes()[-1][1]
         m["tak"] = [up(s.at(0, 0)), up(s.at(s.w, 0)), up(s.at(s.w, s.h)), up(s.at(0, s.h))]
+        m["nock"] = up(s.at(s.w / 2, s.h))
         if getattr(h, "smoke", None):
             m["skorsten"] = up(h.smoke)
         f = h.front()

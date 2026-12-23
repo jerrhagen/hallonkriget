@@ -48,13 +48,26 @@ public sealed class Pathfinder
     /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
     /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
+    /// Med keepsToPaths räknas en ruta utan stig som dyrare än den är att gå på (OffPathCost): bärarna går hellre en bit
+    /// extra på stigen än tvärs över gräset. LastCost är då den dyrare kostnaden.
     /// </summary>
-    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false)
+    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false, bool keepsToPaths = false)
     {
         result.Clear();
         LastCost = 0;
-        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        _offPath = keepsToPaths ? OffPathCost : 0;
+        bool found = CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        _offPath = 0;
+        return found;
     }
+
+    /// <summary>
+    /// Så mycket dyrare räknas en ruta utan stig och väg för den som håller sig på stigen. Gräs kostar 8 och stig 4, så en omväg
+    /// på stig får vara ungefär dubbelt så lång i tid som genvägen är värd. Farten ändras inte, bara valet av väg.
+    /// </summary>
+    public static int OffPathCost = int.Parse(System.Environment.GetEnvironmentVariable("OFF") ?? "4");
+
+    private int _offPath;
 
     /// <summary>
     /// Den första stängda rutan på den kortaste vägen, för den som kan slå sönder det som står på rutorna som breakable säger
@@ -113,7 +126,7 @@ public sealed class Pathfinder
                 bool diagonal = d >= 4;
                 if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx))) continue;
 
-                int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : _map.StepCost(next, move));
+                int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : _map.StepCost(next, move) + (_offPath > 0 && !_map.IsWay(next) ? _offPath : 0));
                 if (_seen[next] == _search && g >= _g[next]) continue;
                 _g[next] = g;
                 _parent[next] = current;

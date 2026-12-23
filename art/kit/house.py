@@ -501,7 +501,7 @@ class House:
             # Golvet: jord och några bjälkar
             floor = [P(0, 0, 0), P(w, 0, 0), P(w, d, 0), P(0, d, 0)]
             if c.karta:
-                c.body.golv.append(f'<path d="{smooth_path(floor, True)}" fill="#fff"/>')
+                c.body.golv.append(f'<path d="{smooth_path(densify(floor, True, 6), True)}" fill="#fff"/>')
             else:
                 c.wash(floor, "jord", wet=0.8, opacity=0.85)
             c.shade(floor, opacity=0.25, blur=4)
