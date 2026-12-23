@@ -280,6 +280,7 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
             "bar" => People(p => p.Owner == Side && p.Role == PersonRole.Carrier && p.Carrying >= 0 && (Id == "" || data.Goods[p.Carrying].Id == Id)),
             "snaret" => s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.RaspberryThicket).Select(Middle).OrderBy(p => p.DistanceSquaredTo(home.First().Item1)).Take(1).Select(p => (p, -1)),
             "stugan" => home,
+            "rutan" => new[] { (new Vector2(Id.Split(',')[0].ToFloat(), Id.Split(',')[1].ToFloat()), -1) },
             _ => throw new ArgumentException($"Okänt motiv: {Kind}"),
         }).ToList();
     }
