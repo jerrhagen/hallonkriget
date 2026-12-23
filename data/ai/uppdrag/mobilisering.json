@@ -4,7 +4,7 @@
   "army": [{ "kaffedrangen": 2 }, { "vedkatapulten": 1 }, { "gasskvadronen": 10 }, { "hogaffelgardet": 14 }, { "rafsbrigaden": 24 }],
   "stand": [40, 30],
   "guard": 14,
-  "attack": { "building": "boden", "with": 30, "minute": 20 },
+  "attack": { "building": "boden", "with": 30, "minute": 27 },
   "steps": [
     { "place": "uppfinnarverkstan" },
     { "place": "gashagen" },

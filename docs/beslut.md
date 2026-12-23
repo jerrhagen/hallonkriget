@@ -2,6 +2,37 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Efter fjärde speltestet
+
+Uppdrag 7, 9 och 10 spelade genom gränssnittet sedan de gjordes om. De gick att vinna, men 9 och 10 kostade den som följde råden hela armén en gång på vägen. Spelningarna står i `docs/speltest.md` (Fjärde omgången).
+
+| | 7 Hallonsnåret | 9 Kaffebrist | 10 Total mobilisering |
+| --- | --- | --- | --- |
+| Vågor, minut | 0, 9, 14 och 17 (förut 16) | 8, 13 och 17 (förut 8, 14 och 19) | 12, 17 och 25 (förut 10, 19 och 28) |
+| Vågornas storlek | 5, 5, 5 och 7 (förut 5, 5, 6 och 8) | som förut | som förut |
+| Vakt | | 8 räfsor, 5 ur gardet, 2 slangbellor (förut 8, 8 och 3) | 8 räfsor, 4 ur gardet, 3 slangbellor, en vedtrave (förut 8, 6, 3 och två) |
+| Från början | räfsorna står vid Logen | utrustning till fyra ur gardet, tio bröd till | 18 kaffe, 20 ved och 40 bröd till |
+
+- *Anfallet kommer sist.* Rådet att gå mot pallen och boden sägs först när den sista vågen är borta, och spelplanerna anfaller tidigast minut 18 och 27. Den som följde det gamla rådet mötte vakten och en våg på samma gång, och gården stod tom.
+- *Därför är vågorna tätare* i 9 och 10: tiden efter den sista vågen är till för att samla sig, inte för att vänta.
+- *Nybörjarplanen turas om* i smedjan och snickarboden, bygger en smedja till (9) och en bod till (10), för det säger råden nu. `CampaignTests` kräver att den har mer än hälften av sitt folk kvar med de tre fröna.
+- *Högst sexton råd* i uppdrag 9 och 10 i stället för tretton.
+
+Regler och enheters värden är orörda, och `RulesVersion` också. Sparade spel i de tre uppdragen går inte att ladda.
+
+## 2026-12-23: Actions där det ger något
+
+- Aron: minuterna är gratis (repot är publikt), så Actions får användas om det ger fördel i fart eller täckning.
+- Testerna körs nu också på macOS, och på main efter en sammanslagning. Spelet ska gå mellan Windows och Mac, och kontrollsummorna hade aldrig räknats på en Mac.
+- Exporten körs i Actions (`.github/workflows/export.yml`, för hand): Godot och exportmallarna hämtas till Actions maskin, programmen för Windows och Mac byggs med `tools/exportera.py` och provstartas utan fönster på var sin plattform.
+- Windows-körningen av testerna är fortfarande borta: den gör samma sak som de lokala.
+
+## 2026-12-23: Tester lokalt, så lite GitHub Actions som möjligt
+
+- Aron vill undvika Actions-minuter och köra testerna lokalt. Repot är publikt, så minuterna har inte kostat något, men det senaste dygnet gick 58 körningar med Linux och Windows var.
+- Alla tester körs lokalt på Windows innan något slås ihop. Actions kör nu bara testerna på Linux, och bara för pull requests som rör `sim/`, `net/`, `data/` eller testerna, eftersom det är det enda som inte går att köra lokalt: att kontrollsummorna stämmer mellan plattformarna.
+- Borta: körningen vid push till main, Windows-körningen och bygget av spelets C#-kod (det byggs lokalt).
+
 ## 2026-12-23: Efter tredje speltestet (O7)
 
 Felen utanför gränssnittet som tredje speltestet hittade, och ett till som syntes på vägen.

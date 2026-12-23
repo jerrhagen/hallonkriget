@@ -18,7 +18,7 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 
 ## Git
 
-Repot är privat och ligger under `jerrhagen`. `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...`. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva.
+Repot är Arons privata projekt och ligger under `jerrhagen` (publikt på GitHub). `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...`. Testerna körs lokalt innan något slås ihop: `dotnet test -c Release`, och `dotnet build` i `game/`. GitHub Actions används bara för det som inte går att göra lokalt: testerna på Linux och macOS när `sim/`, `net/` eller `data/` har ändrats (kontrollsummorna ska stämma mellan plattformarna), och exporten av programmen för Windows och Mac (`gh workflow run export.yml`, körs för hand). Lägg bara till körningar där som ger något de lokala testerna inte ger. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva.
 
 ## Mappar
 

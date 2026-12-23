@@ -44,7 +44,7 @@
   "minutes": 25,
   "goals": [
     { "make": "pannkakor", "count": 20, "text": "Tjugo pannkakor ur köket" },
-    { "have": "kaffe", "count": 4, "text": "Fyra kaffe i förrådet" }
+    { "have": "kaffe", "count": 4, "text": "Fyra koppar kaffe i förrådet" }
   ],
   "events": [
     {

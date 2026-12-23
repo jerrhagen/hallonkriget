@@ -1,14 +1,19 @@
 name: Tester
 
-# Repot är publikt, så Actions-minuterna är gratis. Ändå:
+# Alla tester körs lokalt (Windows) innan något slås ihop. Här körs det som inte går att köra
+# lokalt: samma tester på Linux och macOS, så att kontrollsummorna stämmer mellan plattformarna.
+# Spelet ska gå mellan Windows och Mac, och det hänger på att alla räknar exakt lika.
+# - bara när simuleringen, nätet, speldatan eller testerna har ändrats
+# - på pull requests, och på main efter en sammanslagning (två ändringar kan vara gröna var för sig
+#   men inte tillsammans)
+# - ingen Windows-körning: den gör samma sak som de lokala testerna
 # - en ny push avbryter en körning som inte hunnit klart på samma gren
-# - ändringar som bara rör grafik eller dokument kör inga tester alls
 on:
+  pull_request:
+    paths: ['sim/**', 'net/**', 'data/**', 'sim.tests/**', 'net.tests/**', 'sim.cli/**']
   push:
     branches: [main]
-    paths-ignore: ['docs/**', 'art/**', 'game/art/**', '**/*.md']
-  pull_request:
-    paths-ignore: ['docs/**', 'art/**', 'game/art/**', '**/*.md']
+    paths: ['sim/**', 'net/**', 'data/**', 'sim.tests/**', 'net.tests/**', 'sim.cli/**']
   workflow_dispatch:
 
 concurrency:
@@ -16,20 +21,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - run: dotnet test --configuration Release
-      # Spelets C#-kod mot simuleringen. Godot själv behövs inte för det.
-      - run: dotnet build game/Hallonkriget.csproj --configuration Release
-
-  windows:
-    # Determinismtestet jämför mot en inskriven kontrollsumma, så det ska vara grönt här också.
-    runs-on: windows-latest
+  tester:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

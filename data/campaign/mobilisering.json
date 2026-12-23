@@ -6,8 +6,8 @@
   "seed": 1967,
   "pin": [850, 330],
   "before": [
-    "Hela bygden är uppställd. Kyrkoherden ber för båda sidor, i tur och ordning. Algot har tagit ner salthagelbössan från väggen och torkat av den.",
-    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av allt vad Holger har. Innan dess väntas han hit, i tre omgångar."
+    "Hela bygden är uppställd. Prosten ber för båda sidor, i tur och ordning. Algot har torkat av salthagelbössan och ritat en vedkatapult på ett kuvert. Fem gäss ska övertalas att byta sida.",
+    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av femton man och en hund. Innan dess väntas Holger hit, i tre omgångar."
   ],
   "after": {
     "kind": "notis",
@@ -25,7 +25,7 @@
       {
         "id": "boden",
         "at": [14, 26],
-        "stock": { "brador": 50, "sten": 25, "knackebrod": 40, "ved": 30, "kaffe": 16, "verktyg": 8, "rafsa": 10, "jarn": 10 }
+        "stock": { "brador": 50, "sten": 25, "knackebrod": 60, "ved": 50, "kaffe": 26, "verktyg": 8, "rafsa": 10, "jarn": 10 }
       },
       {
         "id": "boden",
@@ -33,8 +33,8 @@
         "stock": {
           "brador": 20,
           "sten": 15,
-          "knackebrod": 60,
-          "kaffe": 4,
+          "knackebrod": 80,
+          "kaffe": 12,
           "lader": 6,
           "kart": 8,
           "stickad_mossa": 6,
@@ -109,7 +109,6 @@
       { "id": "sagboden", "at": [69, 22] },
       { "id": "boden", "at": [74, 22], "stock": { "brador": 30, "sten": 20, "kaffe": 8, "verktyg": 6, "ved": 20, "knackebrod": 20 } },
       { "id": "vedtraven", "at": [71, 26], "in": { "ved": 5 } },
-      { "id": "vedtraven", "at": [77, 21], "in": { "ved": 5 } },
       { "id": "hundkojan", "at": [73, 26], "in": { "korv": 4 } },
       { "id": "vedboden", "at": [72, 23] },
       { "id": "lillstugan", "at": [89, 22] },
@@ -117,7 +116,7 @@
     ],
     "soldiers": [
       { "unit": "rafsbrigaden", "count": 8, "at": [69, 26], "facing": 6 },
-      { "unit": "hogaffelgardet", "count": 6, "at": [73, 27], "facing": 6 },
+      { "unit": "hogaffelgardet", "count": 4, "at": [73, 27], "facing": 6 },
       { "unit": "slangbellepojkarna", "count": 3, "at": [76, 27], "facing": 6 }
     ],
     "paths": [
@@ -149,17 +148,17 @@
   "events": [
     { "minute": 2, "say": "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket." },
     {
-      "minute": 10,
+      "minute": 12,
       "say": "Storgårdens drängar är på marsch över gränsen. De sjunger, och de sjunger bra.",
       "wave": [{ "unit": "rafsbrigaden", "count": 8, "at": [66, 30], "targets": ["boden"] }]
     },
     {
-      "minute": 19,
+      "minute": 17,
       "say": "Kavalleriet är ute. Himlen är klar och marken är det inte.",
       "wave": [{ "unit": "flaskkavalleriet", "count": 5, "at": [66, 30], "targets": ["boden"] }]
     },
     {
-      "minute": 28,
+      "minute": 25,
       "say": "Holger har satt sig på traktorn. Han har inte sagt vart han ska, men den går åt vårt håll.",
       "wave": [
         { "unit": "traktorn", "count": 1, "at": [66, 30], "targets": ["boden", "stugan"] },
@@ -167,6 +166,6 @@
         { "unit": "hogaffelgardet", "count": 6, "at": [66, 27], "targets": ["stugan", "boden"] }
       ]
     },
-    { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Den är ritad på ett kuvert." }
+    { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Folket står bakom den, vilket är rätt sida." }
   ]
 }

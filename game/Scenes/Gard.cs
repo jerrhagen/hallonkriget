@@ -272,6 +272,22 @@ public partial class Gard : Node2D
     /// <summary>Flyttar kameran dit, för den som spelar genom Regi.cs.</summary>
     public new void LookAt(Vector2 world) => _hud.LookAt(world);
 
+    /// <summary>Den egna armén på en rad, det som arméfliken visar, för den som spelar genom Regi.cs. Null utan soldater.</summary>
+    public string? Army()
+    {
+        var s = _match.State;
+        byte me = (byte)_match.LocalPlayer;
+        var groups = s.Groups.Where(g => g.Owner == me && !g.IsEmpty).Select(g =>
+        {
+            var men = GroupStatus.Members(_hud, g).ToList();
+            var at = men[0].Tile;
+            return $"{_hud.Data.Units[g.Unit].Name} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
+        }).ToList();
+        if (groups.Count == 0 && s.Players[me].SoldiersLost == 0) return null;
+        int waiting = s.People.Count(p => p.Owner == me && p.Role == Sim.People.PersonRole.Recruit);
+        return $"Armén: {s.ArmySize(me)} kvar, {s.Players[me].SoldiersLost} förlorade, {waiting} rekryter. " + string.Join("; ", groups);
+    }
+
     /// <summary>Den egna gården mitt i det som syns bredvid panelen.</summary>
     private void ShowHome()
     {
