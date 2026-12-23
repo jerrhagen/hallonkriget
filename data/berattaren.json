@@ -1,5 +1,5 @@
 {
-  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. enhet_ är hur man räknar folket i en enhet: {vilka}. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
   "forsta_huset": [
     "Det första huset är rest: {hus}. Grannen har sett det.",
@@ -91,10 +91,10 @@
     "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
   ],
   "djur_skramde": [
-    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser nöjd ut."
+    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser ut att trivas."
   ],
   "vara_djur_skramde": [
-    "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det en människa."
+    "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det någon med händer."
   ],
   "hus_brutet": [
     "{Hus} stod i vägen för grannen. Det gör det inte längre."
@@ -145,14 +145,14 @@
     "Det serveras surrogat på rasten. Soldaterna muttrar och tappar lite av humöret, men de står kvar.",
     "Surrogat på rasten. En soldat har frågat vad det är gjort av, och har fått svar."
   ],
-  "utan_kaffe_med_drang": [
-    "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. En kaffedräng räcker till tio man, om det finns kaffe att hämta."
+  "utan_kaffe_med_barare": [
+    "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. {En_kaffebarare} räcker till tio man, om det finns kaffe att hämta."
   ],
   "utan_kaffe_slut": [
     "Kafferasten är slut. Det fanns inget kaffe på gården att bära ut, och humöret har sjunkit."
   ],
   "utan_kaffe": [
-    "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en kaffedrängs sak."
+    "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en sak för {en_kaffebarare}."
   ],
   "sondag": [
     "Söndag. Lanthandeln är stängd. Kyrkan är välbesökt från båda sidor.",
@@ -209,10 +209,10 @@
     "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gässen gör som de vill."
   ],
   "gast": [
-    "Grannens soldat blev bjuden på kaffe av vår kaffedräng. Han tackade, och går ingenstans förrän det är gjort ordentligt."
+    "Grannens soldat blev bjuden på kaffe av {kaffebararen}. Han tackade, och går ingenstans förrän det är gjort ordentligt."
   ],
   "gast_hos_oss": [
-    "Grannens kaffedräng hade kaffe över och bjöd en av våra. Det är svårt att anfalla någon man just har tackat."
+    "På grannens sida hade {kaffebararen} kaffe över och bjöd en av våra. Det är svårt att anfalla någon man just har tackat."
   ],
   "vara": {
     "timmer": "en stock", "brador": "en bräda", "ved": "ett vedträ", "sten": "en sten",
@@ -225,7 +225,7 @@
     "kaffe": "en påse kaffe", "verktyg": "ett verktyg", "rafsa": "en räfsa", "hogaffel": "en högaffel",
     "tralans": "en trälans", "slangbella": "en slangbella", "kastrullock": "ett kastrullock", "syfingerborgar": "en syfingerborg",
     "stickad_mossa": "en stickad mössa", "lader": "en bit läder", "bensin": "en dunk bensin", "vedkatapult": "en vedkatapult",
-    "traktor": "en traktor"
+    "traktor": "en traktor", "ko": "en ko", "angpiska": "en ångpiska", "hast": "en häst", "skrinda": "en skrinda", "cykel": "en cykel"
   },
 
   "avgorandet_vinst": [
@@ -318,15 +318,23 @@
   ],
 
   "enhet_okand": [ "någon" ],
+  "enhet_rafsbrigaden_torpet": { "en": "en pyssling med kratta", "flera": "{antal} pysslingar med kratta" },
   "enhet_rafsbrigaden": { "en": "en man med räfsa", "flera": "{antal} man med räfsa" },
+  "enhet_hogaffelgardet_torpet": { "en": "en dörrvakt", "flera": "{antal} dörrvakter" },
   "enhet_hogaffelgardet": { "en": "en man med högaffel", "flera": "{antal} man med högaffel" },
+  "enhet_slangbellepojkarna_torpet": { "en": "en pyssling ur gummibandet", "flera": "{antal} pysslingar ur gummibandet" },
   "enhet_slangbellepojkarna": { "en": "en pojke med slangbella", "flera": "{antal} pojkar med slangbella" },
   "enhet_gasskvadronen": { "en": "en gås", "flera": "{antal} gäss" },
-  "enhet_kaffedrangen": { "en": "en kaffedräng", "flera": "{antal} kaffedrängar" },
+  "enhet_kaffedrangen_torpet": { "en": "en kaffepyssling", "flera": "{antal} kaffepysslingar" },
+  "enhet_kaffedrangen": { "en": "en kaffepiga", "flera": "{antal} kaffepigor" },
   "enhet_honschocktruppen": { "en": "en höna", "flera": "{antal} hönor" },
   "enhet_vedkatapulten": { "en": "en vedkatapult", "flera": "{antal} vedkatapulter" },
   "enhet_flaskkavalleriet": { "en": "en sugga med ryttare", "flera": "{antal} suggor med ryttare" },
   "enhet_traktorn": { "en": "en traktor", "flera": "{antal} traktorer" },
+  "enhet_rosa": { "en": "en ko med ryttare", "flera": "{antal} kor med ryttare" },
+  "enhet_angpiskan": { "en": "en ångpiska", "flera": "{antal} ångpiskor" },
+  "enhet_hoskrindan": { "en": "en höskrinda", "flera": "{antal} höskrindor" },
+  "enhet_cykelkaren": { "en": "en man på cykel", "flera": "{antal} man på cykel" },
   "enhet_vedtraven": { "en": "en vedtrave", "flera": "{antal} vedtravar" },
   "enhet_hundkojan": { "en": "en hund", "flera": "{antal} hundar" },
 

@@ -12,10 +12,13 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Repriserna i user://repriser/. En match sparas där av sig själv när den är avgjord, och en match mot andra också när man
-/// lämnar den. De senaste ligger kvar; äldre tas bort. En fil går att skicka till en kompis med samma version av spelet.
+/// lämnar den, och var femte minut medan den pågår (AutoSaves). De senaste ligger kvar; äldre tas bort. En fil går att skicka till en kompis med samma version av spelet.
 /// </summary>
 public static class ReplayFiles
 {
+    /// <summary>En ny fil, för en match som börjar nu.</summary>
+    public static string Fresh => Path.Combine(Folder, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
+
     private const int Kept = 30, LeastTicks = 3 * 60 * GameState.TicksPerSecond;
 
     public static string Folder
@@ -41,10 +44,9 @@ public static class ReplayFiles
     }
 
     /// <summary>Sparar matchen om den är lång nog att vara något att se. Svarar med filen, eller null.</summary>
-    public static string? Keep(IMatch match, string? path = null)
+    public static string? Keep(IMatch match, string path)
     {
         if (match is ReplayMatch || match.State.TickCount < LeastTicks || match.State.Mission is not null) return null;
-        path ??= Path.Combine(Folder, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
         try
         {
             SaveFiles.Save(match, path);

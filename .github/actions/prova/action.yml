@@ -3,7 +3,7 @@ description: Hämtar ett färdigt paket, packar upp det och startar spelet två 
 
 inputs:
   paket:
-    description: Artefakten med paketet
+    description: Hur paketets filnamn slutar, till exempel windows.zip
     required: true
   namn:
     description: windows, linux, mac-intel eller mac-apple
@@ -16,10 +16,12 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v8
       with:
-        name: ${{ inputs.paket }}
+        pattern: Hallonkriget-*-${{ inputs.paket }}
         path: paket
+        merge-multiple: true
+        skip-decompress: true
     - name: Göm datorns egen .NET
       # GitHubs maskiner har .NET installerat. Det har inte en kompis, och spelet ska klara sig med det som följer med.
       shell: bash
@@ -38,7 +40,7 @@ runs:
         python=python3
         if [ "$RUNNER_OS" = Windows ]; then python=python; fi
         "$python" tools/provstart.py paket/* --namn="$NAMN" --ut=prov
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: prov-${{ inputs.namn }}

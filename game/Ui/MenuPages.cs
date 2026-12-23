@@ -176,7 +176,7 @@ public partial class LoadPage : Sheet
         var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), 13, Style.Faded);
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", -2);
-        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? (_replays ? $"{ReplayBar.Time(file.Tick)} lång" : file.Progress)));
+        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? (_replays ? $"{ReplayBar.Time(file.Tick)} lång" : file.How == "" ? file.Progress : $"{file.Progress}, {file.How}")));
         b.Containing(new HBoxContainer().With(words, when), 6);
         b.OnPress(() => _load(file.Path));
 

@@ -6,15 +6,18 @@
   "seed": 1959,
   "pin": [330, 740],
   "before": [
-    "Prosten har låtit meddela att han ämnar besöka Torpet efter högmässan. Beskedet kom med kort varsel. Prosten äter pannkakor.",
-    "Beräkningar visar att det går åt tjugo. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln. Klockan är redan mycket."
+    "Söndag, och femton dagar kvar av freden. Prosten har predikat om måttlighet och sitter nu på cykeln.",
+    "Han ämnar besöka Torpet. Servetten har han knutit redan i sakristian. Enligt församlingens äldre ryms det tjugo pannkakor i prosten."
+  ],
+  "task": [
+    "Tjugo pannkakor ska gräddas. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln. Klockan är redan mycket."
   ],
   "after": {
     "kind": "brev",
     "title": "Brev från Algots syster i Norrköping",
     "text": [
-      "Käre bror. Prosten skriver till mig att han blev väl mottagen och att han fick ligga en stund på soffan efteråt. Han skriver också att det satt en katt mitt emot honom och räknade.",
-      "Jag undrar vem som gräddar åt dig. Du har aldrig kunnat grädda.",
+      "Käre bror. Prosten skriver att han blev väl mottagen, att han fick ligga på soffan efteråt och att det satt en katt mitt emot och räknade. Jag undrar vem som gräddar åt dig. Du har aldrig kunnat grädda.",
+      "På hemvägen såg han in till Holger. Där stod två koppar framme. Han fick inte veta vem den andra var till.",
       "Din Elsa."
     ]
   },
@@ -22,19 +25,32 @@
     "stock": { "ved": 3, "vatten": 2 },
     "people": { "barare": 10, "hantlangare": 3 },
     "buildings": [
-      { "id": "boden", "at": [12, 15], "stock": { "brador": 56, "sten": 30, "knackebrod": 12, "ved": 10, "kaffe": 3, "verktyg": 4 } },
-      { "id": "brunnen", "at": [16, 11] },
-      { "id": "kvarnen", "at": [18, 9] },
-      { "id": "bagarstugan", "at": [21, 10] },
-      { "id": "akern", "at": [24, 10] },
-      { "id": "akern", "at": [21, 15] },
-      { "id": "honshuset", "at": [8, 10], "stock": { "agg": 2 } },
-      { "id": "skogshuggarkojan", "at": [5, 11] },
-      { "id": "vedboden", "at": [10, 16] },
-      { "id": "kafferepet", "at": [17, 15], "in": { "knackebrod": 10 } },
-      { "id": "sagboden", "at": [7, 15] }
+      { "id": "boden", "at": [10, 15], "stock": { "brador": 56, "sten": 30, "knackebrod": 12, "ved": 10, "kaffe": 3, "verktyg": 4 } },
+      { "id": "brunnen", "at": [17, 13] },
+      { "id": "kvarnen", "at": [19, 6] },
+      { "id": "bagarstugan", "at": [22, 10] },
+      { "id": "akern", "at": [24, 6] },
+      { "id": "akern", "at": [25, 15] },
+      { "id": "honshuset", "at": [7, 7], "stock": { "agg": 2 } },
+      { "id": "skogshuggarkojan", "at": [5, 12] },
+      { "id": "vedboden", "at": [8, 12] },
+      { "id": "kafferepet", "at": [16, 16], "in": { "knackebrod": 10 } },
+      { "id": "sagboden", "at": [6, 21] }
     ],
-    "paths": [[[5, 12], [29, 12]], [[7, 17], [29, 17]], [[16, 12], [16, 17]], [[24, 12], [24, 17]], [[19, 11], [19, 12]]]
+    "paths": [
+      [[13, 12], [13, 13], [15, 15], [19, 15]],
+      [[17, 14], [17, 15]],
+      [[20, 8], [20, 10], [19, 12], [19, 15]],
+      [[20, 10], [21, 9], [25, 9], [25, 8]],
+      [[23, 12], [21, 14], [19, 15]],
+      [[19, 15], [21, 15], [23, 16], [25, 17], [26, 17]],
+      [[11, 17], [12, 17], [14, 15], [15, 15]],
+      [[8, 9], [9, 11], [11, 13], [13, 15], [15, 15]],
+      [[8, 13], [9, 14], [11, 14], [12, 14]],
+      [[5, 13], [6, 14], [8, 13]],
+      [[17, 18], [15, 18], [14, 16], [14, 15]],
+      [[7, 23], [8, 23], [8, 19], [10, 17], [11, 17]]
+    ]
   },
   "buildings": [
     "skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan", "sagboden", "akern", "brunnen", "kvarnen",

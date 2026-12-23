@@ -277,7 +277,7 @@ public partial class EndPicture : Control
         void Animal(int picture, Vector2 at, bool turned) => Sheet(_animals, picture, frame, at - new Vector2(turned ? frame.X - foot.X : foot.X, foot.Y), turned);
         if (_won is not null || _mineIsLeft) Animal(_won is not null && _winnerIsLeft ? 0 : 1, new Vector2(72, 297), false);
         if (_won is not null || !_mineIsLeft) Animal(_won is not null && !_winnerIsLeft ? 2 : 3, new Vector2(738, 297) + new Vector2(2 * foot.X - frame.X, 0), false);
-        for (int i = 0; i < _birds.Count; i++) Animal((i < _geese ? 4 : 6) + (i * 3 + (pecks + i) / 2) % 2, _birds[i], !_winnerIsLeft);
+        for (int i = 0; i < _birds.Count; i++) Animal((i >= _geese ? 6 : _winnerIsLeft ? 4 : 8) + (i * 3 + (pecks + i) / 2) % 2, _birds[i], !_winnerIsLeft);
         DrawRect(new Rect2(Vector2.One * 0.75f, _size - Vector2.One * 1.5f), Style.Ink, false, 1.5f);
     }
 

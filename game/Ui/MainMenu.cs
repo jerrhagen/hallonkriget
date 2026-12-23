@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Replay;
 
@@ -61,7 +62,8 @@ public partial class MainMenu : Node
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
-        var latest = SaveFiles.Latest(_data);
+        bool interrupted = AutoSaves.WasInterrupted(GameFiles.SaveDir);
+        var latest = SaveFiles.Latest(_data, interrupted);
         var go = Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest!.Path));
         go.Disabled = latest is null;
         if (latest is not null)
@@ -70,6 +72,13 @@ public partial class MainMenu : Node
             var what = Style.Wrapped(Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}"), Hud.InnerWidth);
             what.HorizontalAlignment = HorizontalAlignment.Center;
             rows.With(what);
+            if (interrupted)
+            {
+                string when = latest.Saved.ToString(latest.Saved.Date == DateTime.Today ? "HH:mm" : "yyyy-MM-dd HH:mm");
+                var why = Style.Wrapped(Style.Text($"Spelet stängdes oväntat. Det sparades senast {when}.", 13, Style.Red), Hud.InnerWidth);
+                why.HorizontalAlignment = HorizontalAlignment.Center;
+                rows.With(why);
+            }
         }
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
