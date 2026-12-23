@@ -218,10 +218,10 @@
     "{tid}, vid hallonsnåret. Grannens folk står kvar, och ingen annan gör det. Det luktar sylt därifrån."
   ],
   "slut_snaret_vinst": [
-    "Hallonkriget är över, och vi vann. Efter {tid_slut} är snåret vårt, och {burkar} burkar sylt står i förrådet eller har gjort det."
+    "Hallonkriget är över, och vi vann. Efter {tid_slut} är snåret vårt. Det har kokats {burkar} burkar sylt på det."
   ],
   "slut_snaret_forlust": [
-    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är snåret {fiendens}, och {burkar} burkar sylt med det."
+    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är snåret {fiendens}. Det har kokats {burkar} burkar sylt på det."
   ],
   "slut_vinst": [
     "Hallonkriget är över, och vi vann. Efter {tid_slut} har {fiende} inga förråd kvar."

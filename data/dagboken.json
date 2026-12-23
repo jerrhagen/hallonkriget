@@ -22,11 +22,11 @@
       "Till sist gick {vilka} in i {hus}, {nar}. Jag låtsades att jag inte bodde där."
     ],
     "snaret_vi": [
-      "Det avgjordes i hallonsnåret, {nar}. De hade alla sina hus kvar och inte ett enda hallon.",
+      "Det avgjordes i hallonsnåret, {nar}. Förråden räknades inte. Det gjorde sylten.",
       "{Nar} hade vi stått i hallonen så länge att de blev våra. Det är så ägande uppstår."
     ],
     "snaret_de": [
-      "Det avgjordes i hallonsnåret, {nar}. Vi hade alla våra hus kvar. Det hjälpte inte mot sylt.",
+      "Det avgjordes i hallonsnåret, {nar}. Vad vi hade i förråden spelade ingen roll. Det hjälpte inte mot sylt.",
       "{Nar} hade de stått i hallonen så länge att de blev deras. Jag hade tänkt säga till."
     ],
     "sista_man_vi": [
@@ -140,11 +140,11 @@
       "{Nar}. {Vilka} tog {hus}, vårt sista förråd. Samtliga är antecknade."
     ],
     "snaret_vi": [
-      "{Nar}, hallonsnåret. Vaktposten höll. Motparten fick behålla husen. Hallonen är tagna i förvar.",
+      "{Nar}, hallonsnåret. Vaktposten höll. Hallonen är tagna i förvar.",
       "{Nar}. Hallonsnåret säkrat, enligt tidtagning. Sylt: godkänd mängd."
     ],
     "snaret_de": [
-      "{Nar}, hallonsnåret. Obehöriga stod kvar tills det blev lagligt. Husen är orörda.",
+      "{Nar}, hallonsnåret. Obehöriga stod kvar tills det blev lagligt.",
       "{Nar}. Hallonsnåret förlorat, enligt tidtagning. Deras sylt är räknad. Det var nog."
     ],
     "sista_man_vi": [
