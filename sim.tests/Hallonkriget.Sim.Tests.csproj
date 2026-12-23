@@ -24,6 +24,8 @@
   <!-- Dagboken efter matchen hör till gränssnittet, men de här filerna klarar sig utan Godot och provas i Diary/. -->
   <ItemGroup>
     <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs" LinkBase="Diary\Ui" />
+    <!-- Likadant med det spelet säger när två versioner möts, i Release/. -->
+    <Compile Include="..\game\Ui\VersionTexts.cs" LinkBase="Release\Ui" />
   </ItemGroup>
 
   <ItemGroup>

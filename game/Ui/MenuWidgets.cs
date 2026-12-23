@@ -6,18 +6,20 @@ using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Ett blad med rubrik och stängknapp, som menyns sidor och loggen ligger på.</summary>
+/// <summary>Ett blad med rubrik och stängknapp, som menyns sidor och loggen ligger på. note är en liten rad bredvid stängknappen.</summary>
 public partial class Sheet : PanelContainer
 {
     public VBoxContainer Rows { get; } = new();
 
-    public Sheet(string title, float width, Action? close)
+    public Sheet(string title, float width, Action? close, string note = "")
     {
         CustomMinimumSize = new Vector2(width, 0);
         Rows.AddThemeConstantOverride("separation", 14);
         AddChild(Rows);
         var top = new HBoxContainer();
+        top.AddThemeConstantOverride("separation", 10);
         top.AddChild(Style.Title(title).Fill());
+        if (note.Length > 0) top.AddChild(Style.Small(note));
         if (close is not null)
         {
             var b = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 20 };

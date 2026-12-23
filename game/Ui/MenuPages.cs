@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Game.Audio;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
 
@@ -143,6 +144,10 @@ public partial class LoadPage : Sheet
         _list.AddThemeConstantOverride("separation", 3);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         Rows.AddChild(scroll.Rolling(_list));
+        var open = MenuParts.Button("Visa filerna", 34);
+        open.CustomMinimumSize = new Vector2(120, 34);
+        open.OnPress(() => { if (!Regi.Active) OS.ShellShowInFileManager(GameFiles.SaveDir, true); });
+        Rows.AddChild(new HBoxContainer().With(Style.Small("Sparade spel ligger kvar när du byter version.").Fill(), open));
         Fill();
     }
 
@@ -158,11 +163,11 @@ public partial class LoadPage : Sheet
     {
         var row = new HBoxContainer().Fill();
         var b = MenuParts.Button("", 48).Fill();
-        b.Disabled = !file.Playable;
+        b.Disabled = file.Problem is not null;
         var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), Style.SmallSize, Style.Faded);
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", -2);
-        words.With(Style.Text(file.Title), Style.Small(file.Playable ? file.Progress : "Sparad i en äldre version av spelet. Går inte att öppna."));
+        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? file.Progress));
         b.Containing(new HBoxContainer().With(words, when), 6);
         b.OnPress(() => _load(file.Path));
 
@@ -191,6 +196,8 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
+            MenuParts.Line("Nya versioner", new Choice<bool>(Settings.NewVersions, Settings.SetNewVersions, (true, "Säg till"), (false, "Av"))
+                { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." }),
             Style.Divider(),
             MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm"))),
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,

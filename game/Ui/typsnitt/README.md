@@ -1,6 +1,6 @@
 # Typsnitten
 
-Fyra familjer ur Google Fonts arkiv (`github.com/google/fonts`, mappen `ofl/`), oförändrade. Alla har SIL Open Font License 1.1; licensen ligger bredvid och följer med i det exporterade spelet. De nämns längst ner i Inställningar (`Style.FontCredits`).
+Fyra familjer ur Google Fonts arkiv (`github.com/google/fonts`, mappen `ofl/`), oförändrade. Alla har SIL Open Font License 1.1; licensen ligger bredvid och följer med i paketens `Licenser.txt` (`tools/exportera.py`). De nämns längst ner i Inställningar (`Style.FontCredits`).
 
 | Fil | Familj | Används till |
 | --- | --- | --- |
