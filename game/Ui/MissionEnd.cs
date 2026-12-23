@@ -40,7 +40,7 @@ public partial class MissionEnd : CanvasLayer
         place.AddChild(new PanelContainer().With(rows));
         rows.With(
             Style.Title($"{mission.Number}. {mission.Name}"),
-            Style.Wrapped(Style.Text(Story(state)), TableArt.Sheet.X));
+            Style.Wrapped(Style.Text(Story(state), 0, kind: Style.Report), TableArt.Sheet.X));
         // I ett lågt fönster med stort gränssnitt får bara det ena plats, och pappret visar redan att det gick bra.
         if (!won || GetViewport().GetVisibleRect().Size.Y >= 680)
         {
@@ -82,7 +82,7 @@ public partial class MissionEnd : CanvasLayer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         string count = Goals.Count(goal, progress);
-        return row.With(Goals.Picture(_hud.Data, goal, 28), Style.Text(goal.Text).Fill(), Style.Text(progress.Met ? "" : count, 15, Style.Red),
+        return row.With(Goals.Picture(_hud.Data, goal, 28), Style.Text(goal.Text).Fill(), Style.Text(progress.Met ? "" : count, color: Style.Red),
             new IconView(Icons.Symbol(progress.Met ? "klart" : "stang"), 20));
     }
 

@@ -33,8 +33,6 @@ public static class TableArt
 /// </summary>
 public partial class MissionPaper : Control
 {
-    private const int Size15 = 15;
-
     /// <summary>Så högt över linjen står bokstäverna.</summary>
     private const float Above = 4;
 
@@ -56,19 +54,23 @@ public partial class MissionPaper : Control
             Texture = TableArt.Load("papper_" + paper), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = TableArt.Sheet, MouseFilter = MouseFilterEnum.Ignore,
         });
         var (left, right, titleBase) = paper switch { "dagbok" => (56f, 24f, TableArt.FirstLine - TableArt.LineStep), "brev" => (38f, 38f, 52f), _ => (34f, 38f, 63f) };
-        var title = Style.Text(_document.Title, paper == "tidning" ? 17 : 16);
+        // Dagboken och brevet är skrivna för hand, tidningen är tryckt.
+        string kind = paper == "tidning" ? Style.Story : Style.Hand;
+        int size = paper == "tidning" ? Style.TextSize : Style.HandSize;
+        var title = Style.Text(_document.Title, paper == "tidning" ? Style.HeadSize + 2 : Style.HandSize + 2, kind: paper == "tidning" ? Style.Head : Style.Hand);
         AddChild(title);
         var font = title.GetThemeFont("font");
         title.Position = new Vector2(left, titleBase - Above - font.GetAscent(title.GetThemeFontSize("font_size")));
 
         // Raderna läggs med linjernas avstånd. I brevet och tidningen är de tätare.
         float step = paper == "dagbok" ? TableArt.LineStep : 23, first = paper == "dagbok" ? TableArt.FirstLine : titleBase + 38;
-        var body = Style.Text(_document.Text.Replace("\n\n", "\n"), Size15);
+        var body = Style.Text(_document.Text.Replace("\n\n", "\n"), size, kind: kind);
+        AddChild(body);
+        font = body.GetThemeFont("font");
         body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         body.VerticalAlignment = VerticalAlignment.Top;
-        body.AddThemeConstantOverride("line_spacing", Mathf.RoundToInt(step - font.GetHeight(Size15)));
-        AddChild(body);
-        body.Position = new Vector2(left, first - Above - font.GetAscent(Size15));
+        body.AddThemeConstantOverride("line_spacing", Mathf.RoundToInt(step - font.GetHeight(size)));
+        body.Position = new Vector2(left, first - Above - font.GetAscent(size));
         body.Size = new Vector2(TableArt.Sheet.X - left - right, TableArt.Sheet.Y - body.Position.Y - 16);
     }
 }

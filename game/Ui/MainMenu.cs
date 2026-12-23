@@ -15,7 +15,7 @@ public partial class MainMenu : Node
     private readonly string _first;
     private readonly Dictionary<string, Button> _buttons = new();
     private readonly CenterContainer _place = new();
-    private readonly Label _note = Style.Text("", 13, Style.Red);
+    private readonly Label _note = Style.Text("", Style.SmallSize, Style.Red);
     private string _open = "";
 
     public event Action<MatchChoice>? StartRequested;
@@ -85,7 +85,7 @@ public partial class MainMenu : Node
     private Button Add(VBoxContainer rows, string id, string text, Action press)
     {
         var b = MenuParts.Button(text, 44);
-        b.AddThemeFontSizeOverride("font_size", 16);
+        b.ThemeTypeVariation = Style.MenuButton;
         b.OnPress(press);
         rows.AddChild(b);
         return _buttons[id] = b;

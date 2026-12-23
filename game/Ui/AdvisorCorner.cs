@@ -134,7 +134,7 @@ public partial class AdvisorCorner : CanvasLayer
 
         _tail = new TextureRect
         {
-            Texture = GD.Load<Texture2D>(Icons.Symbol("pratbubbla_pil_ner")), MouseFilter = Control.MouseFilterEnum.Ignore,
+            Texture = Style.Picture("pratbubbla_pil_ner"), MouseFilter = Control.MouseFilterEnum.Ignore,
             AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize / 2 - 14, OffsetTop = -PortraitSize - 26,
             OffsetRight = -PortraitSize / 2 + 14, OffsetBottom = -PortraitSize + 2,
         };

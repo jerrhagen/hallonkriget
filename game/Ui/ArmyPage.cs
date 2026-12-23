@@ -93,7 +93,7 @@ public partial class ArmyPage : Page
         row.OffsetLeft = 8;
         row.OffsetRight = -10;
         row.OffsetBottom = -3;
-        var count = Style.Text("", 15);
+        var count = Style.Text("");
         count.CustomMinimumSize = new Vector2(24, 0);
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
@@ -137,8 +137,8 @@ public partial class ArmyPage : Page
         }
         var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
-        int size = 20;
-        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
+        int size = Style.TitleSize;
+        while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
         name.AddThemeFontSizeOverride("font_size", size);
         if (alone)
         {

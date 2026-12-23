@@ -47,14 +47,37 @@ public static class Style
     public const string TabButton = "Flik";
     public const string FlatButton = "PlattKnapp";
 
-    private static readonly Dictionary<string, (int[] Texture, int[] Content)> Margins = new();
+    /// <summary>Huvudmenyns och bladens stora knappar: samma knapp med större text.</summary>
+    public const string MenuButton = "MenyKnapp";
+
+    // Textens slag, som ThemeTypeVariation på en Label. Utan slag är den gränssnittets korta text.
+    /// <summary>Rubriker och namn.</summary>
+    public const string Head = "Rubrik";
+
+    /// <summary>Det som berättas: berättaren, uppdragens texter, slutscenen.</summary>
+    public const string Story = "Berattelse";
+
+    /// <summary>Rapporter från fronten, skrivna på maskin.</summary>
+    public const string Report = "Rapport";
+
+    /// <summary>Det som någon har skrivit för hand: dagboken, brevet, en lapp.</summary>
+    public const string Hand = "Handskrift";
+
+    // Textens storlekar. Handstilen är smal och låg och behöver mer för att bli lika lätt att läsa.
+    public const int TitleSize = 24, HeadSize = 19, TextSize = 17, SmallSize = 15, HandSize = 23;
+
+    /// <summary>Upphovet till typsnitten, som står i Inställningar.</summary>
+    public const string FontCredits = "Typsnitten är Alegreya och Alegreya Sans av Juan Pablo del Peral och Huerta Tipográfica, Courier Prime av Alan Dague-Greene "
+        + "och Caveat av Pablo Impallari. Fria enligt SIL Open Font License.";
+
+    private static readonly Dictionary<string, (int[] Size, int[] Texture, int[] Content)> Margins = new();
 
     private static void LoadMargins()
     {
         if (Margins.Count > 0) return;
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/material.json"));
         foreach (var m in doc.RootElement.EnumerateObject())
-            Margins[m.Name] = (Ints(m.Value.GetProperty("texture_margins")), Ints(m.Value.GetProperty("content_margins")));
+            Margins[m.Name] = (Ints(m.Value.GetProperty("size")), Ints(m.Value.GetProperty("texture_margins")), Ints(m.Value.GetProperty("content_margins")));
 
         static int[] Ints(JsonElement e)
         {
@@ -65,14 +88,55 @@ public static class Style
         }
     }
 
+    // ---- Materialen i skärmens punkter ----
+
+    /// <summary>Hur många bildpunkter per enhet materialen är ritade i (ZOOMS i art/ui/material.py).</summary>
+    private const int MaterialDetail = 4;
+
+    private sealed record Material(Image Source, Vector2I Units, ImageTexture Texture);
+
+    private static readonly Dictionary<string, Material> Materials = new();
+    private static float _scale = 1;
+
+    /// <summary>
+    /// Materialets bild, omräknad till så många punkter som den får på skärmen men med måtten i enheter, så att marginalerna
+    /// gäller oavsett skala. Alla som använder materialet delar bilden, och den byts på plats av Fit.
+    /// </summary>
+    public static Texture2D Picture(string name)
+    {
+        if (Materials.TryGetValue(name, out var known)) return known.Texture;
+        var source = GD.Load<Texture2D>($"res://art/ui/{name}@{MaterialDetail}x.png").GetImage();
+        source.Convert(Image.Format.Rgba8);
+        var made = Materials[name] = new Material(source, source.GetSize() / MaterialDetail, new ImageTexture());
+        Fill(made);
+        return made.Texture;
+    }
+
+    /// <summary>Fönstret eller gränssnittet har bytt storlek: materialen räknas om till de nya punkterna.</summary>
+    public static void Fit(Viewport viewport)
+    {
+        float scale = Mathf.Clamp(viewport.GetFinalTransform().X.X, 1, MaterialDetail);
+        if (Mathf.IsEqualApprox(scale, _scale)) return;
+        _scale = scale;
+        foreach (var m in Materials.Values) Fill(m);
+    }
+
+    private static void Fill(Material m)
+    {
+        var copy = (Image)m.Source.Duplicate();
+        copy.Resize(Mathf.RoundToInt(m.Units.X * _scale), Mathf.RoundToInt(m.Units.Y * _scale), Image.Interpolation.Lanczos);
+        m.Texture.SetImage(copy);
+        m.Texture.SetSizeOverride(m.Units);
+    }
+
     /// <summary>Ett niodelat material, till exempel "panel" eller "knapp_liten_vanlig".</summary>
     public static StyleBoxTexture Nine(string name)
     {
         LoadMargins();
-        var (texture, content) = Margins[name];
+        var (_, texture, content) = Margins[name];
         var box = new StyleBoxTexture
         {
-            Texture = GD.Load<Texture2D>($"res://art/ui/{name}.png"),
+            Texture = Picture(name),
             AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.TileFit,
             AxisStretchVertical = StyleBoxTexture.AxisStretchMode.TileFit,
         };
@@ -84,9 +148,43 @@ public static class Style
         return box;
     }
 
+    // ---- Typsnitten ----
+
+    private static readonly Dictionary<string, Font> Fonts = new();
+
+    /// <summary>
+    /// Ett typsnitt ur Ui/typsnitt/. Vikten gäller de filer som har alla vikter i sig. columns ger siffror som är lika höga
+    /// och lika breda, så att de står i kolumn; utan det är siffrorna gammaldags och passar i löpande text.
+    /// </summary>
+    private static Font Face(string file, int weight = 0, bool columns = false)
+    {
+        string key = $"{file}/{weight}/{columns}";
+        if (Fonts.TryGetValue(key, out var known)) return known;
+        var text = TextServerManager.GetPrimaryInterface();
+        var font = new FontVariation { BaseFont = GD.Load<FontFile>($"res://Ui/typsnitt/{file}.ttf") };
+        if (weight > 0) font.VariationOpentype = new Godot.Collections.Dictionary { [text.NameToTag("wght")] = weight };
+        if (columns) font.OpentypeFeatures = new Godot.Collections.Dictionary { [text.NameToTag("lnum")] = 1, [text.NameToTag("tnum")] = 1 };
+        // Tecken som handstilen och skrivmaskinen saknar, som pilen.
+        if (file is "Caveat" or "CourierPrime-Regular") font.Fallbacks = new Godot.Collections.Array<Font> { Face("AlegreyaSans-Medium", columns: true) };
+        return Fonts[key] = font;
+    }
+
+    /// <summary>Temat är det enda stället där ett typsnitt väljs. Annan kod säger vilket slag av text det är.</summary>
     public static Theme Build()
     {
-        var theme = new Theme { DefaultFontSize = 15 };
+        var plain = Face("AlegreyaSans-Medium", columns: true);
+        var theme = new Theme { DefaultFont = plain, DefaultFontSize = TextSize };
+        void Kind(string name, Font font, int size)
+        {
+            theme.SetTypeVariation(name, "Label");
+            theme.SetFont("font", name, font);
+            theme.SetFontSize("font_size", name, size);
+        }
+        Kind(Head, Face("Alegreya", 700, columns: true), HeadSize);
+        Kind(Story, Face("Alegreya", 500), HeadSize);
+        Kind(Report, Face("CourierPrime-Regular"), SmallSize);
+        Kind(Hand, Face("Caveat", 600), HandSize);
+
         theme.SetColor("font_color", "Label", Ink);
         foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
             theme.SetColor(c, "Button", Ink);
@@ -101,6 +199,9 @@ public static class Style
         // En rad eller ruta som går att trycka på men som ser ut som panelen tills man pekar på den.
         theme.SetTypeVariation(FlatButton, "Button");
         ButtonStyles(theme, FlatButton, null, "knapp_liten_pekad", "knapp_liten_nedtryckt", null);
+        theme.SetTypeVariation(MenuButton, "Button");
+        theme.SetFont("font", MenuButton, Face("AlegreyaSans-Bold", columns: true));
+        theme.SetFontSize("font_size", MenuButton, HeadSize);
 
         theme.SetStylebox("panel", "PanelContainer", Nine("panel"));
 
@@ -135,21 +236,27 @@ public static class Style
         theme.SetStylebox("focus", type, new StyleBoxEmpty());
     }
 
-    // ---- Text: 20 för en byggnads namn, 16 för rubriker, 15 för text och siffror, 13 för förklaringar ----
+    // ---- Text ----
 
-    public static Label Text(string text, int size = 15, Color? color = null)
+    /// <summary>En rad text. kind är slaget (Head, Story, Report, Hand), och size 0 är slagets egen storlek.</summary>
+    public static Label Text(string text, int size = TextSize, Color? color = null, string kind = "")
     {
-        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
-        label.AddThemeFontSizeOverride("font_size", size);
+        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center, ThemeTypeVariation = kind };
+        if (size > 0) label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Ink);
         return label;
     }
 
-    public static Label Title(string text) => Text(text, 20);
+    /// <summary>En byggnads eller ett blads namn.</summary>
+    public static Label Title(string text) => Text(text, TitleSize, kind: Head);
 
-    public static Label Heading(string text) => Text(text, 16);
+    public static Label Heading(string text) => Text(text, HeadSize, kind: Head);
 
-    public static Label Small(string text) => Text(text, 13, Faded);
+    /// <summary>En förklaring.</summary>
+    public static Label Small(string text) => Text(text, SmallSize, Faded);
+
+    /// <summary>Löpande text som berättar något.</summary>
+    public static Label Tale(string text, int size = 0) => Text(text, size, kind: Story);
 
     /// <summary>En text som bryts på den bredd den får.</summary>
     public static Label Wrapped(Label label, float width)

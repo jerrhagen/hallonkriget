@@ -100,7 +100,7 @@ public partial class Card : PanelContainer
     /// <summary>Lappen med namnet, ovanför det man pekar på.</summary>
     private sealed partial class NameTag : Control
     {
-        private const int FontSize = 14;
+        private const int FontSize = Style.SmallSize;
         private string _text = "";
 
         public NameTag()
@@ -137,7 +137,7 @@ public partial class Card : PanelContainer
 
     public Card Line(string text, Color? color = null)
     {
-        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, 13, color ?? Style.Faded), TextWidth));
+        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.SmallSize, color ?? Style.Faded), TextWidth));
         return this;
     }
 

@@ -199,8 +199,8 @@ public partial class BuildingPage : Page
     /// <summary>De längsta namnen får lite mindre text i stället för att huggas av.</summary>
     private void FitName(Label label, string name, float room)
     {
-        int size = 20;
-        while (size > 15 && GetThemeDefaultFont().GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
+        int size = Style.TitleSize;
+        while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
         label.AddThemeFontSizeOverride("font_size", size);
     }
 
@@ -434,7 +434,7 @@ public partial class BuildingPage : Page
         grid.AddThemeConstantOverride("v_separation", 3);
         foreach (int good in shown)
         {
-            var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { FontSize = 13, CustomMinimumSize = new Vector2(Hud.InnerWidth / 5, GoodCell.Height) };
+            var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { FontSize = Style.SmallSize, CustomMinimumSize = new Vector2(Hud.InnerWidth / 5, GoodCell.Height) };
             cell.OnPress(() =>
             {
                 if (_locksOut) Hud.Submit(CommandType.HoldGood, b.Id, good, Hud.Waiting.IsHeld(b, good) ? 0 : 1);
@@ -709,7 +709,7 @@ public partial class BuildingPage : Page
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
     {
         // I den smala raden ska två siffror få plats bredvid ikonen.
-        IconSize = narrow ? UnitIcon - 4 : UnitIcon, FontSize = narrow ? 12 : 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        IconSize = narrow ? UnitIcon - 4 : UnitIcon, FontSize = narrow ? 14 : Style.SmallSize, SizeFlagsVertical = SizeFlags.ShrinkCenter,
         CustomMinimumSize = new Vector2(narrow ? 41 : need > 1 ? 64 : 50, GoodCell.Height),
     };
 

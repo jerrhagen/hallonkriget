@@ -121,8 +121,7 @@ public partial class Gard : Node2D
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
-        if (Args.TryGetValue("valj", out var sel))
-            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
+        if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
             _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (Args.TryGetValue("grupp", out var grp))
@@ -181,6 +180,13 @@ public partial class Gard : Node2D
         _hud.Attach(match, _world, _camera);
         _advisor.Attach(match);
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
+    }
+
+    /// <summary>Öppnar ett hus efter namn eller nummer, för skärmbilder och Regi.cs. Finns det flera är det egna först.</summary>
+    public void Choose(string house)
+    {
+        if (int.TryParse(house, out int id)) _hud.SelectBuilding(id);
+        else if (_match.State.Buildings.Where(b => b.Def.Id == house && !b.Demolished).OrderBy(b => b.Owner == _match.LocalPlayer ? 0 : 1).FirstOrDefault() is { } found) _hud.SelectBuilding(found.Id);
     }
 
     private void Save(string path)

@@ -145,7 +145,7 @@ public partial class MapPicker : HBoxContainer
                 var b = MenuParts.Button("", 34);
                 b.Disabled = info.Map.Starts.Length < needs;
                 var ink = b.Disabled ? Style.Faded : Style.Ink;
-                b.Containing(new HBoxContainer().With(Style.Text(info.Name, 15, ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", 13, Style.Faded)), 8);
+                b.Containing(new HBoxContainer().With(Style.Text(info.Name, color: ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", Style.SmallSize, Style.Faded)), 8);
                 b.OnPress(() => { Show(info); changed(info); });
                 _buttons[info.Map.Id] = b;
                 names.AddChild(b);

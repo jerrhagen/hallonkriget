@@ -50,7 +50,7 @@ public partial class NewGamePage : Sheet
         Rows.AddChild(factions);
 
         var go = MenuParts.Button("Starta", 44);
-        go.AddThemeFontSizeOverride("font_size", 16);
+        go.ThemeTypeVariation = Style.MenuButton;
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         go.Disabled = _maps.Chosen is null;
@@ -159,7 +159,7 @@ public partial class LoadPage : Sheet
         var row = new HBoxContainer().Fill();
         var b = MenuParts.Button("", 48).Fill();
         b.Disabled = !file.Playable;
-        var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), 13, Style.Faded);
+        var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), Style.SmallSize, Style.Faded);
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", -2);
         words.With(Style.Text(file.Title), Style.Small(file.Playable ? file.Progress : "Sparad i en äldre version av spelet. Går inte att öppna."));
@@ -197,6 +197,6 @@ public partial class SettingsPage : Sheet
                 (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),
             Style.Divider(),
             // Licenserna kräver att de här nämns i spelet.
-            Style.Wrapped(Style.Small(GameAudio.Credits), 460));
+            Style.Wrapped(Style.Small(GameAudio.Credits + "\n" + Style.FontCredits), 460));
     }
 }

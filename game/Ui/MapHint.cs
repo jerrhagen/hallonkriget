@@ -14,7 +14,7 @@ public partial class MapHint : PanelContainer
     private static readonly Vector2 Advisor = new(290, 290);
 
     private readonly Hud _hud;
-    private readonly Label _name = Style.Text("", 15), _text = Style.Text("", 13);
+    private readonly Label _name = Style.Text("", Style.HeadSize, kind: Style.Head), _text = Style.Text("", Style.SmallSize);
     private Vector2 _at;
     private double _still;
 

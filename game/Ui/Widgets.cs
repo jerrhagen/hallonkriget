@@ -105,7 +105,7 @@ public partial class IconButton : Button
             if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             if (_mark == "") return;
             var font = GetThemeDefaultFont();
-            const int size = 13;
+            const int size = Style.SmallSize;
             float width = font.GetStringSize(_mark, HorizontalAlignment.Left, -1, size).X;
             var at = new Vector2(Size.X - width - 5, Size.Y - 7);
             top.DrawStringOutline(font, at, _mark, HorizontalAlignment.Left, -1, size, 5, Style.PaperLight);
@@ -124,8 +124,8 @@ public partial class Meter : TextureProgressBar
     {
         NinePatchStretch = true;
         StretchMarginLeft = StretchMarginRight = 8;
-        TextureUnder = GD.Load<Texture2D>(Icons.Symbol("matare_bakgrund"));
-        TextureOver = GD.Load<Texture2D>(Icons.Symbol("matare_ram"));
+        TextureUnder = Style.Picture("matare_bakgrund");
+        TextureOver = Style.Picture("matare_ram");
         CustomMinimumSize = new Vector2(width, 14);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -138,7 +138,7 @@ public partial class Meter : TextureProgressBar
     {
         if (_color == color) return;
         _color = color;
-        TextureProgress = GD.Load<Texture2D>(Icons.Symbol("matare_" + color));
+        TextureProgress = Style.Picture("matare_" + color);
     }
 
     /// <summary>Humöret i procent: grönt över 60, gult från 30, rött under.</summary>
@@ -184,7 +184,7 @@ public partial class IconCount : HBoxContainer
     public IconView Icon { get; }
     private readonly Label _label;
 
-    public IconCount(string path, float size, string text = "", int fontSize = 15)
+    public IconCount(string path, float size, string text = "", int fontSize = Style.TextSize)
     {
         MouseFilter = MouseFilterEnum.Pass;
         AddThemeConstantOverride("separation", 4);
@@ -250,7 +250,7 @@ public partial class GoodCell : Button
     public const float Width = 60, Height = 36;
 
     public float IconSize { get; init; } = 28;
-    public int FontSize { get; init; } = 15;
+    public int FontSize { get; init; } = Style.TextSize;
 
     private readonly string? _path;
     private readonly bool _pressable;
@@ -312,7 +312,7 @@ public partial class GoodCell : Button
         if (_notOut) Icons.Draw(this, Icons.Symbol("ej_ut"), new Rect2(IconSize - 15, Size.Y - 21, 18, 18));
         if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(IconSize - 14, Size.Y - 21, 20, 20));
         var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
-        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < 15 ? 3 : 6), Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, FontSize, color);
+        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < Style.TextSize ? 3 : 6), Size.Y / 2 + FontSize * 0.27f), _count, HorizontalAlignment.Left, -1, FontSize, color);
         if (_circled) DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
     }
 }

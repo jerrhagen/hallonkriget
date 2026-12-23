@@ -152,7 +152,7 @@ public partial class LobbyPage : Sheet
         Check();
 
         _body.With(MenuParts.Line("Ditt namn", name), Style.Divider(), Beside(hostLine, host), Style.Divider(), MenuParts.Line("Värdens adress", address), Beside(joinLine, join));
-        if (_error != "") _body.AddChild(Style.Wrapped(Style.Text(_error, 15, Style.Red), 560));
+        if (_error != "") _body.AddChild(Style.Wrapped(Style.Text(_error, color: Style.Red), 560));
         if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
     }
 
@@ -272,7 +272,7 @@ public partial class LobbyPage : Sheet
     {
         var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
         row.AddThemeConstantOverride("separation", 10);
-        row.With(new Control { CustomMinimumSize = new Vector2(38, 0) }, Style.Text("Ledig plats", 15, Style.Faded).Fill());
+        row.With(new Control { CustomMinimumSize = new Vector2(38, 0) }, Style.Text("Ledig plats", color: Style.Faded).Fill());
         if (host is null) return row;
         var add = MenuParts.Button("Låt datorn spela", 34);
         add.CustomMinimumSize = new Vector2(160, 34);
@@ -291,7 +291,7 @@ public partial class LobbyPage : Sheet
 
     private static Label Cell(string text, float width, Color color)
     {
-        var label = Style.Text(text, 15, color);
+        var label = Style.Text(text, color: color);
         label.CustomMinimumSize = new Vector2(width, 0);
         return label;
     }

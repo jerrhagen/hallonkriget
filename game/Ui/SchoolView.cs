@@ -87,7 +87,7 @@ public partial class SchoolView : VBoxContainer
         _queue.Clear();
         if (schools.Count == 0)
         {
-            _queue.AddChild(Style.Text("Ingen Lillstuga än", 13, Style.Red));
+            _queue.AddChild(Style.Text("Ingen Lillstuga än", Style.SmallSize, Style.Red));
             return;
         }
         for (int i = 0; i < Places; i++)

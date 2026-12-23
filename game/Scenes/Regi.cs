@@ -20,7 +20,7 @@ namespace Hallonkriget.Game;
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
-/// matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
+/// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
@@ -187,6 +187,11 @@ public partial class Regi : Node
         if (step.StartsWith("bild:"))
         {
             _steps.Enqueue(() => Save(step[5..]));
+            return;
+        }
+        if (step.StartsWith("valj:"))
+        {
+            _steps.Enqueue(() => Gard.Open?.Choose(step[5..]));
             return;
         }
         if (step.StartsWith("skriv:"))

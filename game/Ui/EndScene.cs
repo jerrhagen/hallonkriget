@@ -48,7 +48,7 @@ public partial class EndScene : CanvasLayer
     private void ShowPicture()
     {
         var left = EndPicture.Left.Of(_hud.State, Decided ? _winner : -1);
-        var text = Style.Wrapped(Style.Text(Story(left), 16), EndPicture.Wide);
+        var text = Style.Wrapped(Style.Tale(Story(left)), EndPicture.Wide);
         text.HorizontalAlignment = HorizontalAlignment.Center;
 
         var rows = new VBoxContainer();

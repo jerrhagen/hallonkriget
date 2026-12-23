@@ -37,6 +37,9 @@ public partial class Spel : Node
         // med --spela har egna inställningar, och de ska gå att prova.
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
+        Style.Fit(GetTree().Root);
+        GetTree().Root.SizeChanged += OnScale;
+        Settings.Changed += OnScale;
         _data = GameFiles.LoadData();
 
         if (args.TryGetValue("klarade", out var done)) CampaignProgress.Pretend(_data, int.Parse(done));
@@ -45,6 +48,15 @@ public partial class Spel : Node
         else ShowFarm(new Gard { Name = "Gard", Args = args });
         if (staged) AddChild(new Regi(args) { Name = "Regi" });
     }
+
+    public override void _ExitTree()
+    {
+        GetTree().Root.SizeChanged -= OnScale;
+        Settings.Changed -= OnScale;
+    }
+
+    /// <summary>Materialen i gränssnittet räknas om till skärmens punkter när fönstret eller gränssnittet byter storlek.</summary>
+    private void OnScale() => Style.Fit(GetTree().Root);
 
     private void Show(Node node)
     {
