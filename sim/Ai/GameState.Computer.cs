@@ -183,6 +183,9 @@ public sealed partial class GameState
                 var origin = new TilePoint(prefer.X + (mirrored ? 1 - width - west : west), prefer.Y + dy - def.Height / 2);
                 if (!CanPlace(player, def, origin) || !Roomy(def, origin)) continue;
                 var door = Building.EntranceFor(def, origin);
+                // Dörren sitter inte mitt på huset, och åkerns hus står alltid till vänster om odlingen. Vid en strand får dörren därför plats
+                // på ena sidan av en speglad karta men inte på den andra. Rutan där den spegelvända dörren vore ska också gå att stå på.
+                if (!Map.IsWalkable(new TilePoint(2 * origin.X + width - 1 - door.X, door.Y), MoveClass.Foot)) continue;
                 if (gather is { } near && NearestTile(door, near.Radius - 1, p => Map.TerrainAt(p) == near.Terrain) is null) continue;
                 int score = 2 * ToMiddle(prefer) + ToMiddle(center) + Fancy(taste, def.Index, dx, dy);
                 if (score < bestScore)
