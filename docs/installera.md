@@ -82,6 +82,8 @@ Packa upp den nya versionen som första gången och släng den gamla mappen. På
 | Mac | `~/Library/Application Support/Godot/app_userdata/Hallonkriget` |
 | Linux | `~/.local/share/godot/app_userdata/Hallonkriget` |
 
+Spelet sparar också av sig självt: när du lämnar en match, och var femte minut medan du spelar. Skulle det stängas oväntat står det under Fortsätt i menyn, och du är tillbaka där det sparades senast. Under Ladda ligger de tre senaste. En match mot kompisar går inte att fortsätta.
+
 Har spelets regler ändrats går det inte att fortsätta en match som är sparad i den gamla versionen. Då står det under Ladda, med vilken version den hör till. Spela klart den först om den är viktig. Kampanjen påverkas inte: de uppdrag du har klarat är klarade.
 
 ## Spela tillsammans
