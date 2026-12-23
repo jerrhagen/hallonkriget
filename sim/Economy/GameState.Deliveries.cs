@@ -165,7 +165,8 @@ public sealed partial class GameState
     private bool MoveSurplusToStorage(byte owner, System.Func<int, bool>? only)
     {
         // Bara de egna räknas i turordningen, annars får den som står efter grannens hus i listan fler turer.
-        var houses = new List<Building>();
+        var houses = _sending;
+        houses.Clear();
         foreach (var b in OwnBuildings(owner))
             if (b.Stage == BuildingStage.Done && !b.Def.IsStorage) houses.Add(b);
         for (int k = 0; k < houses.Count; k++)
@@ -189,6 +190,8 @@ public sealed partial class GameState
         }
         return true;
     }
+
+    private readonly List<Building> _sending = new();
 
     private void RequestedGoods(Building b, List<int> goods)
     {

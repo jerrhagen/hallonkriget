@@ -248,18 +248,25 @@ public sealed partial class GameState
     /// <summary>Farten som en marsch håller: den långsammaste gruppens. Den som är ensam på väg går i sin egen takt.</summary>
     private void SetPace()
     {
+        // Tomma grupper ligger kvar i listan, och sent i en lång match är de många fler än de andra.
+        _marching.Clear();
         foreach (var g in _groups)
         {
             g.Pace = 0;
-            if (g.IsEmpty || g.Order == GroupOrder.Idle || g.March == 0) continue;
-            foreach (var o in _groups)
+            if (!g.IsEmpty && g.Order != GroupOrder.Idle && g.March != 0) _marching.Add(g);
+        }
+        foreach (var g in _marching)
+        {
+            foreach (var o in _marching)
             {
-                if (o == g || o.IsEmpty || o.Order == GroupOrder.Idle || o.March != g.March) continue;
+                if (o == g || o.March != g.March) continue;
                 int slowest = IntMath.Min(Data.Units[g.Unit].Speed, Data.Units[o.Unit].Speed);
                 g.Pace = g.Pace == 0 ? slowest : IntMath.Min(g.Pace, slowest);
             }
         }
     }
+
+    private readonly List<Group> _marching = new();
 
     private void SetFormation(byte player, int id, int columns)
     {
