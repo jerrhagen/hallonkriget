@@ -3,12 +3,15 @@ Versionen, ändringarna och det som läggs upp när spelet ges ut.
 
     python tools/utgava.py version                      # versionen, config/version i game/project.godot
     python tools/utgava.py kontrollera [v0.9.0]         # går det att göra en utgåva? Stämmer taggen med versionen?
+    python tools/utgava.py prov prov/                   # vilka system har programmen startat på?
     python tools/utgava.py samla paket/ prov/ ut/       # filerna, kontrollsummorna och texten till utgåvan
 
 "samla" vägrar om något paket saknas, om det inte är startat på sitt system eller om det är ett annat än det som startades
 (prov-*.json skrivs av tools/provstart.py). Mac med Apple-processor får saknas, för GitHub har inte alltid en ledig, men då
 står det i texten. Hela gången står i docs/utgavor.md, och flödet i .github/workflows/utgava.yml.
 """
+from __future__ import annotations
+
 import hashlib
 import json
 import re
@@ -55,8 +58,30 @@ def verify(tag: str = "", root: Path = ROOT) -> str:
 
 
 def checksum(path: Path) -> str:
+    total = hashlib.sha256()
     with open(path, "rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        while part := f.read(1 << 20):
+            total.update(part)
+    return total.hexdigest()
+
+
+def judge(proofs: Path, now: str, sums: dict[str, str] | None = None) -> tuple[list[str], list[str]]:
+    """Systemen som programmen har startat på, och de som ingen har kunnat prova. Med kontrollsummor ska det vara samma filer."""
+    started, untried = [], []
+    for name, ending, system, required in PROOFS:
+        file, package = proofs / f"prov-{name}.json", f"Hallonkriget-{now}-{ending}"
+        if not file.is_file():
+            if required:
+                raise Refused(f"{package} är inte startat på {system}")
+            untried.append(system)
+            continue
+        proof = json.loads(file.read_text(encoding="utf-8"))
+        if not proof["godkant"]:
+            raise Refused(f"{package} duger inte på {system}: {proof['problem']}")
+        if sums and proof["sha256"] != sums[ending]:
+            raise Refused(f"{package} är inte samma fil som den som startades på {system}")
+        started.append(system)
+    return started, untried
 
 
 def handbook(now: str, out: Path, root: Path) -> list[Path]:
@@ -84,20 +109,7 @@ def gather(packages: Path, proofs: Path, out: Path, root: Path = ROOT) -> Path:
         raise Refused("De här paketen saknas: " + ", ".join(missing))
     sums = {ending: checksum(packages / name) for ending, name in names.items()}
 
-    started, not_started = [], []
-    for name, ending, system, required in PROOFS:
-        file = proofs / f"prov-{name}.json"
-        if not file.is_file():
-            if required:
-                raise Refused(f"{names[ending]} är inte startat på {system}")
-            not_started.append(system)
-            continue
-        proof = json.loads(file.read_text(encoding="utf-8"))
-        if not proof["godkant"]:
-            raise Refused(f"{names[ending]} startade inte på {system}. Se körningens logg")
-        if proof["sha256"] != sums[ending]:
-            raise Refused(f"{names[ending]} är inte samma fil som den som startades på {system}")
-        started.append(system)
+    started, untried = judge(proofs, now, sums)
 
     files = out / "filer"
     if out.exists():
@@ -117,7 +129,7 @@ def gather(packages: Path, proofs: Path, out: Path, root: Path = ROOT) -> Path:
              "", "Har du en äldre version: packa upp den här och släng den gamla mappen. Sparade spel, kampanjen och inställningarna ligger kvar.",
              "", "## Nytt", "", changes(now, root), "", "---", "",
              f"Programmen är startade och provspelade av en dator på {_and(started)}."
-             + (f" Inte på {_and(not_started)}: ingen sådan maskin var ledig." if not_started else ""),
+             + (f" Inte på {_and(untried)}: ingen sådan maskin var ledig." if untried else ""),
              "", "Kontrollsummorna (SHA-256) står i `kontrollsummor.txt`."]
     (out / "text.md").write_text("\n".join(text) + "\n", encoding="utf-8", newline="\n")
     return out
@@ -135,6 +147,11 @@ def main() -> int:
             print(version())
         elif command == "kontrollera":
             print(f"Version {verify(*rest)} går att ge ut")
+        elif command == "prov":
+            started, untried = judge(Path(*rest), version())
+            print(f"Startar på {_and(started)}")
+            if untried:
+                print(f"::warning::Inte provat på {_and(untried)}: ingen sådan maskin var ledig. Kör om de jobben, eller prova på en egen")
         elif command == "samla":
             out = gather(*map(Path, rest))
             print((out / "text.md").read_text(encoding="utf-8"))
