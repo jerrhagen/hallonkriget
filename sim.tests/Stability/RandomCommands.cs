@@ -18,11 +18,15 @@ public sealed class RandomCommands(ulong seed, int percent)
 
     public HashSet<CommandType> Given { get; } = new();
 
-    public List<Command> Next(GameState s, int players)
+    /// <summary>Fler hus än så ställer ingen gård ut: med tusentals prövar testet bara hur fort det går.</summary>
+    private const int MostHouses = 70;
+
+    /// <summary>Kommandon från spelarna som which säger ja till. De andra får sköta sig själva, så att det blir en match av det.</summary>
+    public List<Command> Next(GameState s, Func<int, bool> which)
     {
         var list = new List<Command>();
-        for (byte p = 0; p < players; p++)
-            while (_rng.Chance(percent)) list.Add(One(s, p));
+        for (byte p = 0; p < s.Players.Count; p++)
+            while (which(p) && _rng.Chance(percent)) list.Add(One(s, p));
         return list;
     }
 
@@ -31,6 +35,7 @@ public sealed class RandomCommands(ulong seed, int percent)
         var type = Types[_rng.Next(Types.Length)];
         // Annars står inget kvar, och alla gårdar spelas av datorn efter en minut.
         if (type is CommandType.Demolish or CommandType.ComputerTakeover && !_rng.Chance(8)) type = CommandType.PlaceBuilding;
+        if (type == CommandType.PlaceBuilding && s.Buildings.Count(b => b.Owner == player && b.Stage != BuildingStage.Ruined) >= MostHouses) type = CommandType.SelectRecipe;
         Given.Add(type);
         int a, b, c;
         if (_rng.Chance(3)) (a, b, c) = (Absurd[_rng.Next(Absurd.Length)], Absurd[_rng.Next(Absurd.Length)], Absurd[_rng.Next(Absurd.Length)]);

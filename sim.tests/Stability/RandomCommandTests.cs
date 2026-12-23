@@ -54,7 +54,7 @@ public class RandomCommandTests(ITestOutputHelper output)
             {
                 for (int t = 0; t < ticks; t++)
                 {
-                    var commands = random.Next(state, match.Players.Count);
+                    var commands = random.Next(state, p => pilot is not null || i % 3 == 0 || p % 2 == i % 2);
                     if (pilot is not null) commands.AddRange(pilot.Next(state));
                     replay.Record(t, commands);
                     state.Tick(commands);

@@ -7,7 +7,8 @@
 Fallen:
   normal    värd och gäst spelar hela tiden; alla kontrollsummor ska vara lika
   avvik     ett fel planteras hos gästen; båda ska stanna och säga samma tick
-  ater      gästens process dödas och startas om; den ska räkna ikapp och spela klart
+  ater      gästens process dödas och startas om; den ska räkna ikapp och spela klart. Går alltid
+            i normal fart
   frys      gästen står still i 12 sekunder så att förbindelsen bryts; den ska ansluta igen och
             räkna ikapp. Går alltid i normal fart
   overtag   gästens process dödas för gott; datorn ska ta över efter 30 sekunder
@@ -177,7 +178,8 @@ def run(case, opts, folder):
         return run_four(opts, folder)
     if case in ("vardgar", "varddod"):
         return run_without_host(case, opts, folder)
-    if case == "frys":
+    # Datorn tar över efter 30 sekunder på klockan. Går den fyra gånger så fort hinner Godot inte starta om på den tiden.
+    if case in ("frys", "ater"):
         opts = argparse.Namespace(**{**vars(opts), "takt": 1})
     last = opts.minuter * 600
     playtime = opts.minuter * 60 / opts.takt

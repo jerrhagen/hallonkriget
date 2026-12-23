@@ -41,7 +41,8 @@ public class LongMatchTests(ITestOutputHelper output)
                 while (state.Winner < 0 && state.TickCount < (job.level == Difficulty.Easy ? Math.Min(minutes, 120) : minutes) * 600)
                 {
                     state.Tick(Array.Empty<Command>());
-                    if (state.TickCount % 10 == 0) dog.Look();
+                    // Ticket efter att leveranserna delades ut. Annars ser den som just blev ledig ut att inte ha något att göra.
+                    if (state.TickCount % 10 == 1) dog.Look();
                     if (state.TickCount % 50 == 0) dog.CheckBooks();
                 }
             }
