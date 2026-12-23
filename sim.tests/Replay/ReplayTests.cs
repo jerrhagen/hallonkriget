@@ -6,10 +6,12 @@ namespace Hallonkriget.Sim.Tests.Replay;
 public class ReplayTests
 {
     /// <summary>Brödgårdens byggordning i några minuter, inspelad.</summary>
-    private static (Sim.Replay.Replay Replay, GameState State) Record(int minutes)
+    /// <summary>flat: kartan som den var före höjderna, för filer i äldre format.</summary>
+    private static (Sim.Replay.Replay Replay, GameState State) Record(int minutes, bool flat = false)
     {
         var order = TestData.Order("brodgarden");
         var map = TestData.Map(order.MapId);
+        if (flat) map = map with { Heights = Array.Empty<byte>() };
         var setup = MatchSetup.OnMap(1958, map, TestData.Game, (Faction.Torpet, false));
         var state = GameState.NewMatch(setup);
         var replay = new Sim.Replay.Replay(1958, map, setup.Players, TestData.Game.Fingerprint);
@@ -62,6 +64,46 @@ public class ReplayTests
         var (replay, _) = Record(1);
         var other = new Sim.Replay.Replay(replay.Seed, replay.Map, replay.Players, replay.DataFingerprint + 1);
         Assert.Throws<ReplayMismatchException>(() => other.Play(TestData.Game));
+    }
+
+    [Fact]
+    public void AFileSaysWhichVersionOfTheGameWroteIt()
+    {
+        var (replay, _) = Record(1);
+        Assert.Equal(GameVersion.Current, Sim.Replay.Replay.FromBytes(replay.ToBytes()).Version);
+        using var file = new MemoryStream(replay.ToBytes());
+        Assert.Equal(new ReplayHeader(Sim.Replay.Replay.FormatVersion, Sim.Replay.Replay.RulesVersion, GameVersion.Current), Sim.Replay.Replay.ReadHeader(file));
+    }
+
+    /// <summary>Resten av en fil från en nyare version kan se ut hur som helst, men början går att läsa.</summary>
+    [Fact]
+    public void TheVersionOfANewerFileCanBeRead()
+    {
+        var file = "HKREPRIS"u8.ToArray().Concat(new byte[] { 100, 60, 12 }).Concat("1.4.0"u8.ToArray()).ToArray();
+        file[10] = 10; // längden av texten, som zigzag-varint
+        Assert.Throws<InvalidDataException>(() => Sim.Replay.Replay.FromBytes(file));
+        Assert.Equal(new ReplayHeader(50, 30, "1.4.0"), Sim.Replay.Replay.ReadHeader(new MemoryStream(file)));
+    }
+
+    [Fact]
+    public void FilesFromBeforeTheVersionCanStillBeRead()
+    {
+        // Format 4 har varken spelets version eller kartans höjder, och kartorna var platta då.
+        var old = Record(1, flat: true).Replay.ToBytes(4);
+        var replay = Sim.Replay.Replay.FromBytes(old);
+        Assert.Equal("", replay.Version);
+        Assert.True(replay.Fits(TestData.Game));
+        Assert.Equal(600, replay.Play(TestData.Game).TickCount);
+    }
+
+    [Fact]
+    public void FilesFromBeforeTheHeightsCanStillBeRead()
+    {
+        // Format 5 har spelets version men inga höjder.
+        var replay = Sim.Replay.Replay.FromBytes(Record(1, flat: true).Replay.ToBytes(5));
+        Assert.Equal(GameVersion.Current, replay.Version);
+        Assert.Empty(replay.Map.Heights);
+        Assert.Equal(600, replay.Play(TestData.Game).TickCount);
     }
 
     [Fact]
