@@ -37,6 +37,7 @@ public partial class Vyprov : Node2D
     private int _wait, _view;
     private double _measure, _measured, _worst, _slowestTick;
     private int _frames, _slow;
+    private double _cpu, _gpu;
     private string _scene = "";
     private double _seconds, _played;
     private bool _glides, _measuresPaths;
@@ -186,12 +187,17 @@ public partial class Vyprov : Node2D
         if (--_wait > 0) return;
         if (_measure > 0)
         {
+            var screen = GetViewport().GetViewportRid();
+            RenderingServer.ViewportSetMeasureRenderTime(screen, true);
+            _cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(screen);
+            _gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(screen);
             _measured += delta;
             _worst = Math.Max(_worst, delta);
             _frames++;
             if (delta > 1 / 60.0) _slow++;
             if (_measured < _measure) return;
-            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, {_slow} av {_frames} över 16,7 ms, sämsta {_worst * 1000:F1} ms, sämsta tick {_slowestTick:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop");
+            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, {_slow} av {_frames} över 16,7 ms, sämsta {_worst * 1000:F1} ms, sämsta tick {_slowestTick:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop, ritning på processorn {_cpu / _frames:F2} ms, på grafikkortet {_gpu / _frames:F2} ms");
+            (_cpu, _gpu) = (0, 0);
             (_measured, _frames, _worst, _slow, _slowestTick) = (0, 0, 0, 0, 0);
         }
         else if (_screenshot != "")

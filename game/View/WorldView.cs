@@ -123,6 +123,7 @@ public partial class WorldView : Node2D
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
         _standing = new List<Sprite2D>?[map.TileCount];
+        TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         _ground = new GroundView { Name = "Mark" };
