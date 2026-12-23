@@ -252,13 +252,13 @@ public partial class ArmyPage : Page
         });
         Hud.Card.Explain(storm, c =>
         {
-            c.Title("Storma").Line("Springer sista biten. Första slaget är mycket hårdare, men sedan är de andfådda. Aldrig rakt på högafflar som väntar.");
+            c.Title("Storma").Line("Springer sista biten och slår mycket hårt en gång. Sedan är de andfådda.");
             if (storm.Disabled) c.Line(WhyNoStorm(chosen), Style.Red);
         });
         var march = Add("ga", "Gå", "Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", () => Hud.Tools.Toggle(MapTools.Tool.March));
-        Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));
         Add("vand_vanster", "Vänster om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 7) % 8));
         Add("vand_hoger", "Höger om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 1) % 8));
+        Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));
         var deeper = Add("fler_rader", "Fler rader", "Smalare och djupare.", () => Order(CommandType.SetFormation, g => Math.Max(1, Width(g) - 1)));
         var wider = Add("farre_rader", "Färre rader", "Bredare och grundare.", () => Order(CommandType.SetFormation, g => Math.Min(g.Members.Count, Width(g) + 1)));
         var split = Add("dela", "Dela", "Hälften blir en egen grupp.", () =>

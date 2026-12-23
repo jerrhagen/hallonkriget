@@ -199,7 +199,7 @@ public partial class Stridsprov : Node2D
     private void Storm()
     {
         var line = Squad(0, "rafsbrigaden", 10, At(-2, -1), East, 5);
-        var guard = Squad(0, "hogaffelgardet", 4, At(-1, 4), East, 4);
+        var guard = Squad(0, "hogaffelgardet", 4, At(-2, 4), East, 4);
         var pigs = Squad(1, "flaskkavalleriet", 5, At(6, -1), West, 5);
         var rash = Squad(1, "rafsbrigaden", 4, At(6, 4), West, 4);
         // De väntar in dem.

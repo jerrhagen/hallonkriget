@@ -187,9 +187,9 @@ public sealed partial class GameState
         // Den som stormar springer på en gång, och ett garde som står kvar väntar in dem med högafflarna fram.
         var g = _groups[p.Group];
         if (p.StormTicks > 0) return mayMove && CloseIn(p, u, close);
-        if (u.Braces && g.Order == GroupOrder.Idle && !g.InBattle && close is { Role: PersonRole.Soldier, CombatTicks: 0 }) return false;
+        if (u.Braces && g.Order == GroupOrder.Idle && !g.InBattle && Chebyshev(p.Tile, close.Tile) > u.Reach && close is { Role: PersonRole.Soldier, CombatTicks: 0 }) return false;
         if (g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding && !g.InBattle && Chebyshev(p.Tile, close.Tile) > ChargeDistance
-            && Paths.CanReach(p.Tile, close.Tile, MoveOf(p))) return false;
+            && Paths.CanReach(p.Tile, close.Tile, MoveOf(p)) && (!u.BreaksWalls || BuildingFoeInReach(p, u) is null)) return false;
         return mayMove && CloseIn(p, u, close);
     }
 
