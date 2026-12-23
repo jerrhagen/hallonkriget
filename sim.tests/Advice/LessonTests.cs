@@ -152,6 +152,35 @@ public class LessonTests
         Assert.Contains(Of("gassen"), l => l.Choose == rake);
     }
 
+    /// <summary>Uppmaningen att anfalla ska komma också till den som har rustat med något annat än räfsor. Kaffedrängen slåss inte.</summary>
+    [Fact]
+    public void AnAdviceCanWaitForSoldiersOfAnyKind()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Anfall.", Men: 3);
+        var equipped = farm.State.Players[0].Equipped;
+        equipped[TestData.Game.Unit("rafsbrigaden").Index] = 1;
+        equipped[TestData.Game.Unit("kaffedrangen").Index] = 5;
+        Assert.False(advice.IsDue(farm.State, 0));
+        equipped[TestData.Game.Unit("slangbellepojkarna").Index] = 2;
+        Assert.True(advice.IsDue(farm.State, 0));
+    }
+
+    /// <summary>Ett råd som bara ber om ett val är följt när varan är vald, och inte förr.</summary>
+    [Fact]
+    public void AnAdviceCanBeAboutTheChoiceAlone()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        int hen = TestData.Game.GoodIndex("hona");
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Välj höns.", Choose: hen);
+        var coop = farm.PlaceDone("honshuset", 20, 20);
+        Assert.False(advice.Once);
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        farm.State.Give(CommandType.SelectRecipe, coop.Id, Array.FindIndex(coop.Def.Recipes, r => r.Out[0].Good == hen));
+        farm.State.Run(1);
+        Assert.True(advice.IsFollowed(farm.State, 0));
+    }
+
     /// <summary>Tre fällor är utlagda på Sixtens ord. När de har slagit igen tjatar han inte om dem.</summary>
     [Fact]
     public void AFollowedAdviceIsNotRepeatedWhenItIsUndone()
@@ -161,6 +190,20 @@ public class LessonTests
         var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bygg brunnen.") });
         Assert.Contains(Listen(s, advisor, 100), r => r.Text == "Bygg brunnen.");
         s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        Listen(s, advisor, 100);
+        s.Give(CommandType.Demolish, s.Buildings.Single(b => b.Def.Index == well).Id);
+        Assert.DoesNotContain(Listen(s, advisor, 3 * Advisor.LessonRepeat), r => r.Text == "Bygg brunnen.");
+    }
+
+    /// <summary>Den som lägger ut fällorna innan Sixten hinner be om det har också gjort det, även när de har slagit igen.</summary>
+    [Fact]
+    public void WhatWasDoneBeforeTheAdviceIsNotAskedForLater()
+    {
+        var s = Empty();
+        int well = TestData.Game.Building("brunnen").Index;
+        var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bygg brunnen.") });
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        s.Run(1);
         Listen(s, advisor, 100);
         s.Give(CommandType.Demolish, s.Buildings.Single(b => b.Def.Index == well).Id);
         Assert.DoesNotContain(Listen(s, advisor, 3 * Advisor.LessonRepeat), r => r.Text == "Bygg brunnen.");
@@ -202,9 +245,9 @@ public class LessonTests
     {
         var mission = TestData.Game.Campaign.Find(id)!;
         var lessons = Of(id);
-        Assert.InRange(lessons.Length, 5, 12);
+        Assert.InRange(lessons.Length, 5, 13);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
-        foreach (var l in lessons) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
+        foreach (var l in lessons.Where(l => l.IsDue(s, 0))) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))
         {
             if (c.Kind is ConditionKind.Placed or ConditionKind.Built) Assert.True(mission.Unlocked[c.Index], TestData.Game.Buildings[c.Index].Id);

@@ -55,23 +55,17 @@ public static class Catalog
         ["vedboden"] = "Klyver timmer till ved.",
         ["stenrojarboden"] = "Röjer sten ur marken i närheten.",
         ["skrotboden"] = "Hämtar skrot från skrothögarna.",
-        ["akern"] = "Odlar säd eller potatis.",
         ["angen"] = "Slår hö på ängen.",
         ["brunnen"] = "Ger vatten.",
-        ["barplockarstugan"] = "Plockar hallon, och kårt under plommonträden.",
         ["fiskeboden"] = "Fiskar abborre.",
-        ["honshuset"] = "Säd blir ägg, eller höns.",
         ["gashagen"] = "Föder upp gäss på säd.",
-        ["grisstian"] = "Föder upp grisar, eller suggor att rida på.",
         ["ladugarden"] = "Kor på hö och vatten ger mjölk.",
         ["farhagen"] = "Får på hö ger ull.",
         ["kvarnen"] = "Mal säd till mjöl.",
         ["bagarstugan"] = "Bakar knäckebröd av mjöl, vatten och ved.",
-        ["koket"] = "Gräddar pannkakor eller kokar sylt.",
         ["slakteriet"] = "Grisen blir korv och skinn.",
         ["bryggstugan"] = "Brygger svagdricka, som får folk att arbeta fortare.",
         ["smedjan"] = "Smälter skrot till järn och smider av det.",
-        ["snickarboden"] = "Gör verktyg, räfsor, trälansar och slangbellor.",
         ["stickstugan"] = "Stickar mössor av ull.",
         ["garveriet"] = "Garvar skinn till läder.",
         ["uppfinnarverkstan"] = "Bygger vedkatapulter.",
@@ -91,6 +85,25 @@ public static class Catalog
         : "Säljer mjölk för kaffe men köper bensin. Har fläskkavalleri och traktor.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
+
+    /// <summary>Husen som gör flera saker: början på raden, och vad varje vara heter i den.</summary>
+    private static readonly Dictionary<string, (string Start, (string Good, string Name)[] Makes)> ManyThings = new()
+    {
+        ["akern"] = ("Odlar ", new[] { ("sad", "säd"), ("potatis", "potatis") }),
+        ["barplockarstugan"] = ("Plockar ", new[] { ("hallon", "hallon i snåret"), ("kart", "kårt under plommonträden") }),
+        ["honshuset"] = ("Säd blir ", new[] { ("agg", "ägg"), ("hona", "höns") }),
+        ["grisstian"] = ("Föder upp ", new[] { ("gris", "grisar"), ("sugga", "suggor att rida på") }),
+        ["koket"] = ("Gör ", new[] { ("pannkakor", "pannkakor"), ("sylt", "sylt") }),
+        ["snickarboden"] = ("Gör ", new[] { ("verktyg", "verktyg"), ("rafsa", "räfsor"), ("tralans", "trälansar"), ("slangbella", "slangbellor") }),
+    };
+
+    /// <summary>Vad huset gör, utan det som gården inte har nytta av: Torpet gör inga trälansar.</summary>
+    public static string Describe(GameData data, BuildingDef def, System.Func<int, bool> isUseful)
+    {
+        if (!ManyThings.TryGetValue(def.Id, out var line)) return Describe(def);
+        var names = line.Makes.Where(m => isUseful(data.GoodIndex(m.Good))).Select(m => m.Name).ToList();
+        return names.Count == 0 ? "" : line.Start + (names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " och " + names[^1]) + ".";
+    }
 
     /// <summary>Vad platsen måste ha, eller en tom rad.</summary>
     public static string Needs(BuildingDef def)

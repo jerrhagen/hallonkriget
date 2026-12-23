@@ -41,6 +41,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Ligger menyn över spelet? Då tiger bubblan, som annars hamnar ovanpå menyns sidor.</summary>
     public System.Func<bool>? Covered { get; set; }
 
+    /// <summary>Syns en strid på skärmen? Då viker råden och pratet undan, så att det går att se vem som slår vem.</summary>
+    public System.Func<bool>? Busy { get; set; }
+
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? a.Current : null;
 
@@ -153,7 +156,7 @@ public partial class AdvisorCorner : CanvasLayer
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
-    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds ? _last.Text : Advice?.Text;
+    private string? Said() => _hushed || Covered?.Invoke() == true ? null : _last is not null && _shown <= BubbleSeconds && (_last.Warning is not null || Busy?.Invoke() != true) ? _last.Text : Busy?.Invoke() == true ? null : Advice?.Text;
 
     private void Refresh()
     {

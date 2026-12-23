@@ -54,6 +54,9 @@
   "utan_kaffe_med_drang": [
     "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. En kaffedräng räcker till tio man, om det finns kaffe att hämta."
   ],
+  "utan_kaffe_slut": [
+    "Kafferasten är slut. Det fanns inget kaffe på gården att bära ut, och humöret har sjunkit."
+  ],
   "utan_kaffe": [
     "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en kaffedrängs sak."
   ],

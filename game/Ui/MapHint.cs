@@ -10,6 +10,9 @@ public partial class MapHint : PanelContainer
 {
     private const double Rest = 0.35;
 
+    /// <summary>Så stort är rådgivarens hörn med en lång bubbla.</summary>
+    private static readonly Vector2 Advisor = new(290, 290);
+
     private readonly Hud _hud;
     private readonly Label _name = Style.Text("", 15), _text = Style.Text("", 13);
     private Vector2 _at;
@@ -33,7 +36,8 @@ public partial class MapHint : PanelContainer
     public override void _Process(double delta)
     {
         // Raden hör till kartan: ligger panelen, menyn eller Sixten under musen säger den inget.
-        bool onMap = !_hud.Blocked && GetViewport().GuiGetHoveredControl() is null;
+        // Knappen man just klickade på kan ha försvunnit, och då pekar musen på ingenting fast den är över panelen.
+        bool onMap = !_hud.Blocked && GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.PanelWidth;
         _still = onMap && _hud.Tools.Mouse == _at ? _still + delta : 0;
         _at = _hud.Tools.Mouse;
         if (!onMap || !Fill())
@@ -44,7 +48,10 @@ public partial class MapHint : PanelContainer
         Visible = true;
         Size = GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
-        var at = GetViewport().GetCanvasTransform() * _at + new Vector2(18, 26);
+        var mouse = GetViewport().GetCanvasTransform() * _at;
+        var at = mouse + new Vector2(18, 26);
+        // I nedre högra hörnet ligger rådgivarens bubbla. Där står raden till vänster om musen i stället.
+        if (at.X + Size.X > screen.X - Advisor.X && at.Y + Size.Y > screen.Y - Advisor.Y) at.X = Mathf.Min(at.X, screen.X - Advisor.X - Size.X);
         Position = at.Clamp(new Vector2(Hud.PanelWidth + 4, 4), (screen - Size - Vector2.One * 4).Max(new Vector2(Hud.PanelWidth + 4, 4)));
     }
 

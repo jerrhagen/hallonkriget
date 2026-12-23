@@ -86,6 +86,7 @@ public partial class GoalNote : PanelContainer
             {
                 var p = _hud.State.Progress(i);
                 c.Line($"{m.Goals[i].Text}." + (p.Met && m.Goals[i].Kind != GoalKind.Keep ? " Klart." : ""), p.Failed ? Style.Red : p.Met ? Style.Green : null);
+                if (m.Goals[i].Kind == GoalKind.Hold && !p.Met) c.Line(Holding(m.Goals[i]), _hud.State.IsHeld(m.Goals[i]) ? Style.Green : Style.Red);
             }
             // Talet på lappen står länge still: varje ruta är många turer.
             foreach (var g in m.Goals.Where(g => g.Kind == GoalKind.Clear))
@@ -93,6 +94,14 @@ public partial class GoalNote : PanelContainer
                     c.Line($"En ruta är {gather.PerTile} turer. {house.Name} gör en tur på {house.Recipes[0].Ticks / GameState.TicksPerSecond} sekunder, och fler bodar gör flera på en gång.");
             if (m.TimeLimit > 0) c.Line($"{Goals.Clock(_hud.State.Mission!.TimeLeft(_hud.State.TickCount))} av {Goals.Clock(m.TimeLimit)} är kvar.");
         });
+    }
+
+    /// <summary>Varför tiden går eller står still på platsen som ska hållas.</summary>
+    private string Holding(GoalDef hold)
+    {
+        if (_hud.State.IsHeld(hold)) return "Vi håller platsen. Tiden går.";
+        bool ours = _hud.State.People.Any(p => p.Owner == _hud.Me && p.Unit >= 0 && !p.Inside && Alarms.Apart(p.Tile, hold.At) <= hold.Radius);
+        return ours ? "Grannen är också där. Tiden står still." : "Ingen av våra soldater är där. Tiden står still.";
     }
 
     private void Build(Mission mission)
@@ -144,7 +153,7 @@ public partial class GoalNote : PanelContainer
             var (goal, count, tick) = _goals[i];
             var p = _hud.State.Progress(i);
             count.Text = Goals.Count(goal, p);
-            count.AddThemeColorOverride("font_color", p.Failed ? Style.Red : Style.Ink);
+            count.AddThemeColorOverride("font_color", p.Failed ? Style.Red : goal.Kind == GoalKind.Hold && !p.Met && _hud.State.IsHeld(goal) ? Style.Green : Style.Ink);
             tick.Alpha = p.Met ? 1 : 0;
         }
         int left = _hud.State.Mission!.TimeLeft(_hud.State.TickCount);

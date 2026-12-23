@@ -118,6 +118,9 @@ public partial class Narrator : PanelContainer
 
     private IEnumerable<Person> Fighters() => Alarms.Fighters(_hud);
 
+    /// <summary>Finns det en kopp att bära ut? Det som står färdigt i Lanthandeln räknas.</summary>
+    private bool AnyCoffee() => _hud.Data.GoodIndex("kaffe") is var coffee && _hud.MyBuildings.Any(b => b.Stage == BuildingStage.Done && !b.IsTaken && b.OutputCount(coffee) > 0);
+
     private void OnTick()
     {
         int tick = _hud.State.TickCount;
@@ -128,7 +131,7 @@ public partial class Narrator : PanelContainer
             if (e.Kind == GameEventKind.NoCoffee && e.Player == _hud.Me && !dry)
             {
                 dry = true;
-                Tell(Soldiers().Any(p => _hud.Data.Units[p.Unit].Server) ? "utan_kaffe_med_drang" : "utan_kaffe", e.At);
+                Tell(!AnyCoffee() ? "utan_kaffe_slut" : Soldiers().Any(p => _hud.Data.Units[p.Unit].Server) ? "utan_kaffe_med_drang" : "utan_kaffe", e.At);
             }
         }
         if (tick % GameState.TicksPerSecond != 0) return;

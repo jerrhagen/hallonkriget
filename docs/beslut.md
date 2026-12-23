@@ -41,6 +41,15 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 @@KVAR@@
 
 Alla uppdrag vinns av sina spelplaner med tre frön. Minst marginal har Kaffebrist: 15–24 soldater kvar och 4–15 förlorade. Brödgården svarar ja. `Replay.RulesVersion` är 14, så äldre sparfiler går inte att ladda.
+## 2026-12-23: Tredje speltestet
+
+Vad som rättades står i `docs/speltest.md` (Tredje omgången). Besluten bakom:
+
+- **Målets plats syns på kartan.** Ett hus som ska tas är inringat med rödpenna och en plats som ska hållas har ett streck runt sig, på kartan och på minikartan, från början till dess det är gjort. Det är målet och inget råd, så det syns också med pratet avslaget.
+- **Ett råd är följt för gott** när det en gång har varit följt, också om det var gjort innan rådgivaren hann säga det.
+- **Uppmaningen att anfalla** räknar alla soldater som har fått utrustning (`rustade`), inte bara räfsorna.
+- **Råden viker undan för en strid** som syns på skärmen. Varningarna gör det inte.
+- **Närmaste råvara** är inringad på minikartan bara medan man håller i ett hus som behöver den.
 
 ## 2026-12-23: Efter andra speltestet (O6)
 

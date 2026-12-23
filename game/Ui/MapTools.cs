@@ -150,7 +150,8 @@ public sealed class MapTools
         return !Gathers(def).Any() || Harvest(def, origin).Any() ? "" : Catalog.Needs(def);
     }
 
-    private static IEnumerable<GatherDef> Gathers(BuildingDef def) =>
+    /// <summary>Det huset hämtar ute på marken.</summary>
+    public static IEnumerable<GatherDef> Gathers(BuildingDef def) =>
         def.Gather is { } own ? new[] { own } : def.Recipes.Where(r => r.Gather is not null).Select(r => r.Gather!);
 
     /// <summary>Rutorna som huset skulle kunna hämta från om det stod här.</summary>

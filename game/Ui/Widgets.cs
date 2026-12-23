@@ -250,7 +250,7 @@ public partial class GoodCell : Button
     private readonly string? _path;
     private readonly bool _pressable;
     private string _count = "";
-    private bool _locked, _short, _empty, _notIn, _notOut;
+    private bool _locked, _short, _empty, _notIn, _notOut, _circled;
 
     /// <summary>Utan bild ritas bara talet; då ligger något annat, som en rekryt, på ikonens plats.</summary>
     public GoodCell(string? path, bool pressable)
@@ -266,6 +266,16 @@ public partial class GoodCell : Button
     {
         if (_pressable) return;
         foreach (var state in new[] { "hover", "pressed", "hover_pressed" }) AddThemeStyleboxOverride(state, new StyleBoxEmpty());
+    }
+
+    /// <summary>Inringad med rödpenna: det är den här varan rådgivaren talar om.</summary>
+    public bool Circled
+    {
+        set
+        {
+            if (_circled != value) QueueRedraw();
+            _circled = value;
+        }
     }
 
     /// <summary>Noll ritas blekt. Något som saknas och behövs ritas rött.</summary>
@@ -298,5 +308,6 @@ public partial class GoodCell : Button
         if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(IconSize - 14, Size.Y - 21, 20, 20));
         var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
         DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < 15 ? 3 : 6), Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, FontSize, color);
+        if (_circled) DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
     }
 }

@@ -619,7 +619,8 @@ public partial class BuildingPage : Page
             });
             Hud.Card.Explain(button, c => c.Title(unit.Name).Line(Catalog.Describe(unit))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
-                .Line(Missing(b, unit), Style.Red));
+                .Line(Missing(b, unit), Style.Red)
+                .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
             bool narrow = unit.Gear.Length + unit.Recruits >= 5;
             var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
@@ -651,7 +652,8 @@ public partial class BuildingPage : Page
 
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
     {
-        IconSize = UnitIcon, FontSize = 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        // I den smala raden ska två siffror få plats bredvid ikonen.
+        IconSize = narrow ? UnitIcon - 4 : UnitIcon, FontSize = narrow ? 12 : 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
         CustomMinimumSize = new Vector2(narrow ? 41 : need > 1 ? 64 : 50, GoodCell.Height),
     };
 
