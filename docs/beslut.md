@@ -2,6 +2,31 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Slutet minns matchen (F6a)
+
+- *Två bilder i stället för en.* Efter en vinst serverar grannen, den egna gubben dricker och folket som är kvar står bakom, mitt på dagen. Efter en förlust häller grannen upp åt sina egna medan den egna gubben sitter med tom kopp, på kvällen. Ingen ser glad eller ledsen ut. Den som är ute medan kriget pågår sitter ensam vid termosen. Bilden läggs i lager av spelet (`EndPicture`), så att den går att spegla mellan lägren och fylla efter hur många som är kvar: en kopp per man, ett fat per fågel.
+- *Fåglarna räknas*, i bild och i text. De dricker inte kaffe, så de får ett fat. Gubben räknas inte, och inte de som sitter i vedtraven och hundkojan.
+- *Ögonblicket före* (`EndMoment`): gränssnittet går undan, kameran går till förrådet på en och en halv sekund, och berättaren säger vem som stod vid dörren. Matchen står stilla tills man har hunnit se dem, för datorns gäss går vidare genast. Efter sju sekunder, eller ett klick, kommer bilden. I ett uppdrag är ögonblicket med bara när ett hus avgjorde det.
+- *Minnet* (`MatchMemory`) läser kärnans händelser efter varje tick och ägs av matchen, som rådgivaren. Vid laddning följer det med i reprisen från början. Ingenting i `sim/` är ändrat, och sparfilerna är desamma. Det slutar lyssna när matchen har en vinnare.
+- *Dagboken är ett uppslag*: det skrivna till vänster och siffrorna till höger. Varje rad finns bara om det den säger har hänt. De tyngsta väljs, högst fem, varav högst tre om kriget, och skrivs i den ordning det hände. Sist står hur det gick.
+- *Tyngden*, från störst: det sista förrådet, det stora slaget (minst sex med), det första huset vi tog och det första vi blev av med, att det inte blev någon strid alls, första sammanstötningen, det vi tog tillbaka, kafferaster utan kaffe, råttfällorna. Det som nästan alltid finns att säga (det dyraste som aldrig användes, hallonen, maten) turas om, så att två matcher inte får samma sida.
+- *Sixten och Major* har var sin röst i `data/dagboken.json`, med samma nycklar. Ett test kräver att ingen rad är lika. Sixten säger "klockan halv tre", Major skriver "14.30". Egna avslut mot datorn, mot en människa, med fler än två gårdar och för den som är ute.
+- *Noll mot noll jämförs inte.* En sak som ingen gård har gjort får ingen rad bland siffrorna, och pannkaksfrågan ställs bara när någon har ätit en.
+- *Midsommarbordet* visas bredvid Sixtens dagbok efter uppdrag 1. En fil som heter `efter_<uppdragets id>.png` räcker för att ett annat uppdrag ska få en bild. Uppdragsfilerna är orörda, så sparade spel går att ladda.
+- Förkastat: en egen sida för berättelsen med en knapp till siffrorna (ett klick till, och siffrorna var det granskaren tyckte bäst om), och att låta fåglarna dricka kaffe.
+## 2026-12-23: Sixten och Major på kartan (F4a)
+
+Granskaren tittade efter Major vid snåret, och där satt ingen. Nu sitter han där. Inga regler är ändrade: de två finns bara i vyn (`game/View/Mascots.cs` väljer vad de gör, `Mascot.cs` går och ritas), går inte att välja och kan inte skadas.
+
+- *En katt per Torp och en hund per Storgård*, i alla matcher och uppdrag där lägret är med. Där Holger bara skickar folk har Major ingen gård, och håller till på sin sida av snåret.
+- *Det viktigaste först*: förlusten, faran, en varning, kafferasten, snåret, rådet i uppdraget, och sist livet på gården. En syssla varar i 65 sekunder, sömnen i två omgångar. En katt som springer runt hela tiden är inte en katt.
+- *Rådet får en avsändare.* Är ett hus inringat med rödpenna sitter hen vid det huset. En varning gäller i 40 sekunder också om felet hinner rättas till på vägen, annars vänder de i dörren. Gäller rådet något som inte är byggt finns ingen plats att gå till, och då lever de sitt liv.
+- *Snåret* är var tolfte omgång i en vanlig match, första gången efter sex och en halv minut, och varannan i uppdrag 7. De sitter vid snårets nedre kant, där det är smalast. Drängar som bara väntar på bussen stör inte; slagsmål gör det.
+- *Lika varje gång.* Platsen följer av tillståndet, ticket och matchens frö, och de går ett steg per tick. Ett laddat spel ställer dem på plats direkt, så just den omgången kan bli en annan än när det sparades.
+- *Lite större än de andra djuren* (skala 0,74 och 0,66 mot 0,42), annars är Sixten tretton punkter hög i normal zoom. Sittande, liggande och sovande är egna figurer på samma rigg (`art/animals/sixten_major.py`).
+- *Ett klick på den egna* gör samma sak som ett klick på porträttet. Soldater går före, så att en grupp aldrig blir svår att välja.
+- Uppdrag 7 har en rad till, när de två sätter sig. Sparade spel i det uppdraget går inte att ladda.
+
 ## 2026-12-23: Förädlingen
 
 - Aron bad om en genomgång när spelet var klart första gången: fel, om det kan bli bättre, om det är roligt, och ändringar utanför designdokumentet. Han kan inte speltesta själv på länge.

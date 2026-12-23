@@ -50,6 +50,8 @@ public sealed class LocalMatch : IMatch
     /// <summary>Rådgivaren som har följt en laddad match från början, så att den minns vad den har sagt. Null i en ny match.</summary>
     public Advisor? Advisor { get; private init; }
 
+    public MatchMemory Memory { get; }
+
     private readonly List<Command> _pending = new();
     private readonly List<Command> _tickCommands = new();
     private double _accumulator;
@@ -65,6 +67,7 @@ public sealed class LocalMatch : IMatch
         var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false)) with { Start = start };
         State = GameState.NewMatch(setup);
         Replay = SimReplay.For(setup);
+        Memory = new MatchMemory(State, LocalPlayer);
     }
 
     /// <summary>Ett uppdrag i kampanjen.</summary>
@@ -74,14 +77,16 @@ public sealed class LocalMatch : IMatch
         var setup = MatchSetup.ForMission(mission, data);
         State = GameState.NewMatch(setup);
         Replay = SimReplay.For(setup);
+        Memory = new MatchMemory(State, LocalPlayer);
     }
 
-    private LocalMatch(GameData data, SimReplay replay, GameState state)
+    private LocalMatch(GameData data, SimReplay replay, GameState state, MatchMemory? memory)
     {
         Data = data;
         Replay = replay;
         State = state;
         LocalPlayer = 0;
+        Memory = memory ?? new MatchMemory(state, LocalPlayer);
     }
 
     /// <summary>Spelaren först och sedan grannarna. Lägren turas om runt kartan, så att den närmaste har det andra.</summary>
@@ -124,6 +129,7 @@ public sealed class LocalMatch : IMatch
         Replay.Record(State.TickCount, _tickCommands);
         State.Tick(_tickCommands);
         Replay.AfterTick(State);
+        Memory.Update(State);
         Ticked?.Invoke();
     }
 
@@ -140,11 +146,14 @@ public sealed class LocalMatch : IMatch
     {
         var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
         Advisor? advisor = null;
+        MatchMemory? memory = null;
         var state = replay.Play(data, afterTick: s =>
         {
             advisor ??= AdvisorCorner.AdvisorFor(s, 0);
             if (!s.Players[0].Defeated) advisor.Update(s);
+            memory ??= new MatchMemory(s, 0);
+            memory.Update(s);
         });
-        return new LocalMatch(data, replay, state) { Advisor = advisor };
+        return new LocalMatch(data, replay, state, memory) { Advisor = advisor };
     }
 }

@@ -1,0 +1,228 @@
+using System.Text.Json;
+using Hallonkriget.Game.Ui;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
+using Hallonkriget.Sim.Replay;
+
+namespace Hallonkriget.Sim.Tests.Diary;
+
+/// <summary>Dagboken efter matchen: den säger bara det som hände, i rätt röst (game/Ui/MatchMemory.cs och DiaryWriter.cs).</summary>
+public class DiaryTests
+{
+    private static readonly string Voices = TestData.Read("dagboken.json");
+    private static readonly NarratorLines Narrator = NarratorLines.Parse(TestData.Read("berattaren.json"));
+
+    private static DiaryWriter Write(GameState s, MatchMemory m, int winner, bool human = false) => new(s, m, Voices, Narrator, winner, human);
+
+    private static string All(DiaryWriter d) => string.Join("\n", d.Everything().Select(l => l.Text));
+
+    private static List<Person> Soldiers(Farm farm, byte owner, string unit, int count, int x, int y)
+    {
+        var list = new List<Person>();
+        for (int i = 0; i < count; i++)
+        {
+            var p = farm.State.SpawnSoldier(owner, farm.Data.Unit(unit), new TilePoint(x + i % 5, y + i / 5));
+            p.MoodTimer = 100_000;
+            list.Add(p);
+        }
+        return list;
+    }
+
+    private static Building House(Farm farm, byte owner, string id, int x, int y)
+    {
+        var b = farm.State.PlaceForTest(owner, farm.Data.Building(id), new TilePoint(x, y));
+        b.CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+        return b;
+    }
+
+    private static void Run(Farm farm, int ticks, params MatchMemory[] memories)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            farm.Run(1);
+            foreach (var m in memories) m.Update(farm.State);
+        }
+    }
+
+    /// <summary>Soldaterna går till huset och tar det.</summary>
+    private static void Take(Farm farm, List<Person> men, Building house, params MatchMemory[] memories)
+    {
+        Run(farm, 2, memories);
+        foreach (int group in men.Select(p => p.Group).Distinct()) farm.Command(CommandType.AttackBuilding, group, house.Id, player: men[0].Owner);
+        for (int i = 0; i < 1500 && !house.IsTaken; i++) Run(farm, 1, memories);
+        Assert.True(house.IsTaken);
+    }
+
+    [Fact]
+    public void TenGeeseTakeTheShed()
+    {
+        var farm = new Farm();
+        var shed = House(farm, 1, "boden", 20, 10);
+        House(farm, 0, "boden", 2, 2);
+        var geese = Soldiers(farm, 0, "gasskvadronen", 10, shed.Entrance.X - 2, shed.Entrance.Y + 1);
+        MatchMemory ours = new(farm.State, 0), theirs = new(farm.State, 1);
+        Take(farm, geese, shed, ours, theirs);
+
+        Assert.Equal(0, farm.State.Winner);
+        var taken = Assert.Single(ours.Taken);
+        Assert.Equal((10, "gasskvadronen", true), (taken.Count, farm.Data.Units[taken.Unit].Id, taken.IsStorage));
+        Assert.Equal(shed.Id, ours.BlowTo(1)!.House!.Building);
+
+        // Sixten vann och Major förlorade, samma händelse.
+        string sixten = All(Write(farm.State, ours, 0)), major = All(Write(farm.State, theirs, 0));
+        foreach (string diary in new[] { sixten, major })
+        {
+            Assert.Contains("tio gäss", diary, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("boden", diary, StringComparison.OrdinalIgnoreCase);
+        }
+        // Ingen slogs, men hus togs: det är inte samma sak som att ingenting hände.
+        Assert.Contains("Ingen stod i vägen", sixten);
+        Assert.DoesNotContain("Ingen slog någon", sixten);
+    }
+
+    [Fact]
+    public void AfterTheEndNothingMoreIsRemembered()
+    {
+        var farm = new Farm();
+        var shed = House(farm, 1, "boden", 20, 10);
+        House(farm, 0, "boden", 2, 2);
+        var geese = Soldiers(farm, 0, "gasskvadronen", 5, shed.Entrance.X - 2, shed.Entrance.Y + 1);
+        var memory = new MatchMemory(farm.State, 0);
+        Take(farm, geese, shed, memory);
+        Assert.True(memory.IsOver);
+        Soldiers(farm, 1, "rafsbrigaden", 5, geese[0].Tile.X, geese[0].Tile.Y + 2);
+        Run(farm, 100, memory);
+        Assert.Contains(farm.State.People, p => p.CombatTicks > 0 || p.Owner == 1 && p.Unit < 0);
+        Assert.Empty(memory.Battles);
+    }
+
+    [Fact]
+    public void ABattleCountsBothSidesAndThoseWhoWentHome()
+    {
+        var farm = new Farm();
+        House(farm, 0, "boden", 2, 2);
+        House(farm, 1, "boden", 34, 2);
+        Soldiers(farm, 0, "hogaffelgardet", 6, 10, 15);
+        // Fåglarna försvinner från kartan i samma tick som de ger upp. De var med ändå.
+        Soldiers(farm, 1, "gasskvadronen", 5, 10, 17);
+        var memory = new MatchMemory(farm.State, 0);
+        Run(farm, 900, memory);
+
+        var battle = Assert.Single(memory.Battles);
+        Assert.Equal((5, 5), (battle.Theirs, battle.TheirsHome));
+        Assert.Equal("gasskvadronen", farm.Data.Units[battle.TheirUnit].Id);
+        Assert.InRange(battle.Ours, 1, 6);
+        Assert.Equal(farm.State.Players[1].SoldiersLost, battle.TheirsHome);
+        Assert.Contains("de var fem", All(Write(farm.State, memory, -1)));
+    }
+
+    [Fact]
+    public void WithoutPancakesThereIsNoMentionOfPancakes()
+    {
+        var farm = new Farm();
+        var diary = Write(farm.State, new MatchMemory(farm.State, 0), 0);
+        Assert.Equal("", diary.Moral());
+        Assert.DoesNotContain("pannkak", All(diary));
+        Assert.Contains("Ingen slog någon", All(diary));
+
+        int cakes = farm.G("pannkakor");
+        farm.State.Players[1].Eaten[cakes] = 3;
+        Assert.StartsWith("De åt fler pannkakor", diary.Moral());
+        farm.State.Players[0].Eaten[cakes] = 3;
+        Assert.StartsWith("Lika många pannkakor", diary.Moral());
+        farm.State.Players[0].Eaten[cakes] = 4;
+        Assert.StartsWith("Vi åt flest", diary.Moral());
+    }
+
+    [Fact]
+    public void AHouseThatWasUsedIsNotCalledUnused()
+    {
+        var farm = new Farm(start: new TilePoint(2, 2));
+        var memory = new MatchMemory(farm.State, 0);
+        var site = farm.Place("kvarnen", 10, 8);
+        for (int i = 0; i < 9000 && site.Stage == BuildingStage.Construction; i++) Run(farm, 1, memory);
+        Assert.Equal(BuildingStage.Done, site.Stage);
+        Assert.Equal("Kvarnen", memory.FirstHouse?.Name);
+        // Den som just har blivit klar har inte haft tid att användas.
+        const string unused = "kvarnen också|till ingen nytta var kvarnen";
+        Assert.DoesNotMatch(unused, All(Write(farm.State, memory, 0)));
+        Run(farm, 4000, memory);
+        Assert.Matches(unused, All(Write(farm.State, memory, 0)));
+        farm.State.Players[0].Produced[farm.G("mjol")] = 1;
+        Assert.DoesNotMatch(unused, All(Write(farm.State, memory, 0)));
+    }
+
+    [Theory]
+    [InlineData(0, "tolv")]
+    [InlineData(2 * 60 + 30, "halv tre")]
+    [InlineData(14 * 60 + 12, "kvart över två")]
+    [InlineData(12 * 60 + 45, "kvart i ett")]
+    [InlineData(13 * 60 + 5, "ett")]
+    [InlineData(23 * 60 + 59, "tolv")]
+    public void TheClockIsReadAsOneSaysIt(int minutes, string words) => Assert.Equal(words, DiaryWriter.InWords(minutes));
+
+    /// <summary>Varje rad finns i båda rösterna, och de säger inte samma sak.</summary>
+    [Fact]
+    public void SixtenAndMajorSayTheirOwnThings()
+    {
+        using var doc = JsonDocument.Parse(Voices);
+        JsonElement sixten = doc.RootElement.GetProperty("sixten"), major = doc.RootElement.GetProperty("major");
+        Assert.Equal(sixten.EnumerateObject().Select(p => p.Name), major.EnumerateObject().Select(p => p.Name));
+        static IEnumerable<string> One(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(v => v.GetString()!) : new[] { e.GetString()! };
+        static IEnumerable<string> Texts(JsonElement e) => e.EnumerateObject().SelectMany(p => p.Value.ValueKind == JsonValueKind.Array
+            ? One(p.Value) : p.Value.EnumerateObject().SelectMany(v => One(v.Value))).Where(t => t != "");
+        Assert.Empty(Texts(sixten).Intersect(Texts(major)));
+    }
+
+    [Fact]
+    public void EveryUnitCanBeCounted()
+    {
+        var farm = new Farm();
+        foreach (var u in farm.Data.Units)
+        {
+            Assert.NotEqual("", Narrator.Units(farm.State, u.Index, 1, 0));
+            Assert.NotEqual("", Narrator.Units(farm.State, u.Index, 7, 0));
+        }
+        Assert.Equal("Holger", Narrator.Units(farm.State, farm.Data.Unit("gubben").Index, 1, 1));
+    }
+
+    /// <summary>
+    /// Hela matcher dator mot dator, sedda från båda gårdarna: sidan blir full, inget är halvskrivet, och samma match
+    /// uppspelad från en repris ger samma dagbok.
+    /// </summary>
+    [Theory]
+    [InlineData(301)]
+    [InlineData(302)]
+    public void AWholeMatchFillsThePage(int seed)
+    {
+        var setup = MatchSetup.OnMap((ulong)seed, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, true), new PlayerSetup(Faction.Storgarden, true));
+        var state = GameState.NewMatch(setup);
+        var replay = Hallonkriget.Sim.Replay.Replay.For(setup);
+        var live = new[] { new MatchMemory(state, 0), new MatchMemory(state, 1) };
+        while (state.Winner < 0 && state.TickCount < 120 * 600)
+        {
+            replay.Record(state.TickCount, Array.Empty<Command>());
+            state.Tick(Array.Empty<Command>());
+            replay.AfterTick(state);
+            foreach (var m in live) m.Update(state);
+        }
+        MatchMemory[]? loaded = null;
+        var again = replay.Play(TestData.Game, afterTick: s =>
+        {
+            loaded ??= new[] { new MatchMemory(s, 0), new MatchMemory(s, 1) };
+            foreach (var m in loaded) m.Update(s);
+        });
+
+        for (int i = 0; i < 2; i++)
+        {
+            var diary = Write(state, live[i], state.Winner);
+            var lines = diary.Choose(t => 1 + t.Length / 54, 12);
+            Console.WriteLine($"--- frö {seed}, {diary.Title}, {state.TickCount / 600} minuter\n{string.Join("\n", lines)}\n{diary.Verdict}\n{diary.Length()} {diary.Moral()}\n  ({string.Join(" | ", diary.Everything().Select(l => l.Weight + " " + l.Text))})");
+            Assert.InRange(lines.Count, 3, DiaryWriter.MostLines);
+            Assert.All(diary.Everything(), l => Assert.DoesNotMatch(@"[{}]|  |\.\.|^\p{Ll}", l.Text));
+            Assert.Equal(lines, Write(again, loaded![i], again.Winner).Choose(t => 1 + t.Length / 54, 12));
+        }
+    }
+}

@@ -2,68 +2,93 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Statistiken: en sida i rådgivarens dagbok (art/ui/skylt.py) med en rad per sak och en kolumn per gård, den
-/// egna först. Är de fler än två har varje gård sin färg från kartan över kolumnen.
+/// Dagboken efter matchen: ett uppslag (art/ui/skylt.py) med det som hände till vänster, skrivet av rådgivaren
+/// (DiaryWriter), och siffrorna till höger: en rad per sak och en kolumn per gård, den egna först. Är de fler än två
+/// har varje gård sin färg från kartan över kolumnen. En sak som ingen har gjort får ingen rad.
 /// Den som åt flest pannkakor vinner moraliskt, oavsett vem som tog boden.
 /// </summary>
 public partial class DiaryPage : Control
 {
-    /// <summary>Sidans högra marginal, där veckodagen slutar.</summary>
-    private const float RightEdge = 590;
+    private const int TextSize = 15;
 
     private readonly Hud _hud;
-    private readonly NarratorLines _lines;
-    private readonly byte _winner;
-    private readonly float _first, _step, _margin;
+    private readonly DiaryWriter _writer;
+    private readonly float _first, _step;
+    private readonly int _rowsOnPage;
+
+    /// <summary>Var texten börjar och slutar på vänster och höger sida.</summary>
+    private readonly Vector2 _leftPage, _rightPage;
+    private Vector2 _page;
     private int _row;
     private float _last, _apart;
 
     public DiaryPage(Hud hud, NarratorLines lines, byte winner)
     {
-        (_hud, _lines, _winner) = (hud, lines, winner);
+        _hud = hud;
+        _writer = new DiaryWriter(hud.State, hud.Match.Memory, GameFiles.ReadText("dagboken.json"), lines, winner == EndScene.Undecided ? -1 : winner, hud.Match.IsNetwork);
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/dagbok.json"));
         var root = doc.RootElement;
-        CustomMinimumSize = new Vector2(root.GetProperty("storlek")[0].GetSingle(), root.GetProperty("storlek")[1].GetSingle());
+        Vector2 Pair(string name) => new(root.GetProperty(name)[0].GetSingle(), root.GetProperty(name)[1].GetSingle());
+        CustomMinimumSize = Pair("storlek");
+        (_leftPage, _rightPage) = (Pair("vanster"), Pair("hoger"));
         _first = root.GetProperty("forsta_raden").GetSingle();
         _step = root.GetProperty("radavstand").GetSingle();
-        _margin = root.GetProperty("marginal").GetSingle() + 14;
+        _rowsOnPage = (int)((root.GetProperty("sista_raden").GetSingle() - _first) / _step) + 1;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
     public override void _Ready()
     {
-        var page = new TextureRect
+        AddChild(new TextureRect
         {
             Texture = GD.Load<Texture2D>(Icons.Symbol("dagbok")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = CustomMinimumSize,
             MouseFilter = MouseFilterEnum.Ignore,
-        };
-        AddChild(page);
+        });
+        WriteStory();
+        WriteNumbers();
+    }
+
+    /// <summary>Vänster sida: det som hände, och sist hur det gick.</summary>
+    private void WriteStory()
+    {
+        _page = _leftPage;
+        _row = 0;
+        Write(_writer.Title, _page.X, _first - 36, 20);
+        Place(Style.Text(Catalog.Clock(_hud.State.TickCount).Split(' ')[0], 15, Style.Faded), _page.Y, _first - 36, HorizontalAlignment.Right);
+        string verdict = _writer.Verdict;
+        foreach (string line in _writer.Choose(RowsOf, _rowsOnPage - RowsOf(verdict) - 1)) Say(line);
+        _row++;
+        Say(verdict);
+    }
+
+    private void WriteNumbers()
+    {
+        _page = _rightPage;
+        // Kolumnernas namn står ovanför den första linjen.
+        _row = -1;
         var state = _hud.State;
         var me = _hud.Player;
         var farms = state.Players.OrderBy(p => p.Id == me.Id ? -1 : p.Id).ToList();
-        bool alone = farms.Count == 1;
-        (_last, _apart) = farms.Count > 2 ? (RightEdge, 72) : (RightEdge - 60, 130);
-        int tick = state.TickCount;
-
-        string whose = _hud.Faction == Faction.Torpet ? "Sixtens" : "Majors";
-        Write(whose + " dagbok", _margin, _first - 38, 20);
-        var day = Style.Text(Catalog.Clock(tick).Split(' ')[0], 15, Style.Faded);
-        Place(day, RightEdge, _first - 38, HorizontalAlignment.Right);
+        (_last, _apart) = farms.Count > 2 ? (_page.Y, 64) : (_page.Y - 20, 110);
 
         if (farms.Count > 2)
             for (int i = 0; i < farms.Count; i++) AddChild(new ColorRect
             {
                 Color = Minimap.ColorOf(farms[i].Id, me.Id, farms.Count), MouseFilter = MouseFilterEnum.Ignore,
-                Position = new Vector2(ColumnAt(i, farms.Count) - 40, Baseline - 30), Size = new Vector2(40, 7),
+                Position = new Vector2(ColumnAt(i, farms.Count) - 40, Baseline - 28), Size = new Vector2(40, 7),
             });
         Row(null, "", farms.Select(p => Catalog.Name(p.Faction)).ToArray());
-        void Line(string? icon, string name, Func<Player, int> of) => Row(icon, name, farms.Select(p => of(p).ToString()).ToArray());
+        void Line(string? icon, string name, Func<Player, int> of)
+        {
+            if (farms.Any(p => of(p) > 0)) Row(icon, name, farms.Select(p => of(p).ToString()).ToArray());
+        }
         int Good(string id) => _hud.Data.GoodIndex(id);
         Line(Icons.Good(_hud.Data, Good("pannkakor")), "Pannkakor ätna", p => p.Eaten[Good("pannkakor")]);
         Line(Icons.Good(_hud.Data, Good("kaffe")), "Koppar kaffe", p => p.Eaten[Good("kaffe")]);
@@ -74,21 +99,32 @@ public partial class DiaryPage : Control
         Line(Icons.Good(_hud.Data, Good("hona")), "Fåglar som sprang hem", p => p.AnimalsLost);
         Line(Icons.Symbol("mata"), "Andra som gav upp", p => p.GaveUp - p.SoldiersLost);
         _row++;
-
-        int minutes = tick / (60 * GameState.TicksPerSecond);
-        Say($"Det varade i {EndScene.Length(tick)}. Det tog {(minutes == 1 ? "en minut" : $"{minutes} minuter")}.");
-        Say(_lines.Say(_winner == me.Id ? "dagbok_vinst" : "dagbok_forlust", 0));
-        if (alone) return;
-        int ours = me.Eaten[Good("pannkakor")], theirs = farms.Skip(1).Max(p => p.Eaten[Good("pannkakor")]);
-        Say(_lines.Say(ours > theirs ? "dagbok_moral_vi" : ours < theirs ? "dagbok_moral_de" : "dagbok_moral_lika", 0));
+        Say(_writer.Length());
+        if (_writer.Moral() is { Length: > 0 } moral) Say(moral);
     }
 
     private float Baseline => _first + _row * _step;
 
+    /// <summary>Hur många av sidans rader en text tar.</summary>
+    private int RowsOf(string text)
+    {
+        var font = GetThemeDefaultFont();
+        float height = font.GetMultilineStringSize(text, HorizontalAlignment.Left, _page.Y - _page.X, TextSize).Y;
+        return Mathf.RoundToInt(height / font.GetHeight(TextSize));
+    }
+
+    /// <summary>En text på sidans linjer, så många rader som den behöver.</summary>
     private void Say(string text)
     {
-        Write(text, _margin, Baseline, 15);
-        _row++;
+        var label = Style.Text(text, TextSize);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.VerticalAlignment = VerticalAlignment.Top;
+        AddChild(label);
+        var font = label.GetThemeFont("font");
+        label.AddThemeConstantOverride("line_spacing", Mathf.RoundToInt(_step - font.GetHeight(TextSize)));
+        label.Position = new Vector2(_page.X, Baseline - 4 - font.GetAscent(TextSize));
+        label.Size = new Vector2(_page.Y - _page.X, 0);
+        _row += RowsOf(text);
     }
 
     /// <summary>Kolumnens högerkant. En ensam gård står där den första av två brukar stå.</summary>
@@ -98,13 +134,13 @@ public partial class DiaryPage : Control
     {
         if (icon is not null)
         {
-            var view = new IconView(icon, 26) { Position = new Vector2(_margin - 2, Baseline - 27), Size = new Vector2(26, 26) };
+            var view = new IconView(icon, 26) { Position = new Vector2(_page.X - 2, Baseline - 27), Size = new Vector2(26, 26) };
             AddChild(view);
         }
-        if (name != "") Write(name, _margin + 34, Baseline, 15);
+        if (name != "") Write(name, _page.X + 34, Baseline, 15);
         bool head = icon is null;
         for (int i = 0; i < values.Length; i++)
-            Place(Style.Text(values[i], !head ? 16 : values.Length > 2 ? 12 : 13, head ? Style.Faded : Style.Ink), ColumnAt(i, values.Length), Baseline, HorizontalAlignment.Right);
+            Place(Style.Text(values[i], !head ? 16 : values.Length > 2 ? 11 : 13, head ? Style.Faded : Style.Ink), ColumnAt(i, values.Length), Baseline, HorizontalAlignment.Right);
         _row++;
     }
 

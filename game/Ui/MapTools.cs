@@ -316,6 +316,11 @@ public sealed class MapTools
             _hud.SelectGroups(shift ? _hud.SelectedGroups.Append(own.Group) : new[] { own.Group });
             return;
         }
+        if (_hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
+        {
+            _hud.AdvisorPressed?.Invoke();
+            return;
+        }
         if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
         else if (_hud.SelectedGroups.Count > 0) _hud.SelectGroups(Array.Empty<int>());
         else _hud.CloseBuilding();

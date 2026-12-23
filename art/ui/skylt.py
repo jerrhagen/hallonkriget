@@ -4,8 +4,8 @@ Skylten i huvudmenyn: spelets namn målat på en grå bräda, och sidan i dagbok
     python art/render.py ui.skylt
 
     skylt.png     240 × 74 enheter, 2×
-    dagbok.png    640 × 560 enheter, 2×: en uppslagen sida med linjer. Första linjen och avståndet
-                  mellan dem står i dagbok.json, så att spelet skriver på raderna.
+    dagbok.png    1000 × 540 enheter, 2×: ett uppslag med linjer, det skrivna till vänster och siffrorna till höger.
+                  Linjerna och var texten börjar och slutar står i dagbok.json.
 """
 from __future__ import annotations
 
@@ -74,36 +74,41 @@ def skylt() -> str:
 
 # --- dagboken -----------------------------------------------------------------------------------
 
-BW, BH = 640, 560
-FORSTA, RAD = 104, 32
-MARGINAL = 74
+BW, BH = 1000, 540
+FORSTA, RAD = 100, 30
+RYGG = BW / 2
+VANSTER, HOGER = (72, 478), (532, 966)   # där texten börjar och slutar på vänster och höger sida
 
 
 def dagbok() -> str:
     c = Ikon(1889, BW, BH, fx=1.2)
-    # Pärmen, bladen under och sidan.
+    # Pärmen, bladen under och de två sidorna.
     def yta(pts, farg, kontur, wet=.5):
         c.raw(f'<path d="{smooth_path(densify(pts, True, 12), True)}" fill="{ljus(farg, .15)}"/>')
         c.wash(pts, farg, wet=wet, grain=.5, solid=False, offset=.3)
         c.ink(pts, closed=True, width=kontur)
     yta([(4, 6), (BW - 5, 4), (BW - 3, BH - 5), (5, BH - 4)], "#5b4636", 2.0)
-    yta([(18, 14), (BW - 13, 13), (BW - 11, BH - 13), (17, BH - 12)], "#e4d6b4", 1.0)
-    yta([(18, 12), (BW - 18, 11), (BW - 17, BH - 18), (17, BH - 17)], "#e9dcbb", 1.0)
-    sida = [(18, 10), (BW - 23, 10), (BW - 22, BH - 23), (17, BH - 22)]
-    c.raw(f'<path d="{smooth_path(densify(sida, True, 12), True)}" fill="#fbf5e6"/>')
-    c.wash(sida, "#f1e6c9", opacity=.45, wet=.4, grain=.4, solid=False, offset=.2)
-    c.ink(sida, closed=True, width=1.3)
+    for kant in (6, 0):
+        yta([(12 + kant, 13), (BW - 12 - kant, 12), (BW - 11 - kant, BH - 12 - kant), (11 + kant, BH - 11 - kant)], "#e6d9b8", 1.0)
+    for sida in ([(23, 10), (RYGG - 40, 9), (RYGG, 15), (RYGG, BH - 17), (RYGG - 40, BH - 23), (22, BH - 22)],
+                 [(RYGG, 15), (RYGG + 40, 9), (BW - 23, 10), (BW - 22, BH - 22), (RYGG + 40, BH - 23), (RYGG, BH - 17)]):
+        c.raw(f'<path d="{smooth_path(densify(sida, True, 12), True)}" fill="#fbf5e6"/>')
+        c.wash(sida, "#f1e6c9", opacity=.45, wet=.4, grain=.4, solid=False, offset=.2)
+        c.ink(sida, closed=True, width=1.3)
     # Skuggan in mot ryggen, som streck.
-    c.hatch([(19, 14), (30, 14), (29, BH - 26), (18, BH - 26)], spacing=5, angle=-.9, width=.7, opacity=.35)
+    for x0, x1 in ((RYGG - 15, RYGG - 2), (RYGG + 2, RYGG + 13)):
+        c.hatch([(x0, 18), (x1, 18), (x1, BH - 26), (x0, BH - 26)], spacing=5, angle=-.9, width=.7, opacity=.35)
     y = FORSTA
-    while y < BH - 40:
-        c.ink([(30, y), (BW * .5, y + c.rng.uniform(-.5, .5)), (BW - 30, y)], width=.9, color="#8fa3ad", amp=.3, taper=False, opacity=.6)
+    while y < BH - 36:
+        for x0, x1 in ((34, RYGG - 20), (RYGG + 20, BW - 34)):
+            c.ink([(x0, y), ((x0 + x1) / 2, y + c.rng.uniform(-.5, .5)), (x1, y)], width=.9, color="#8fa3ad", amp=.3, taper=False, opacity=.6)
         y += RAD
-    c.ink([(MARGINAL, 16), (MARGINAL + 1, BH - 28)], width=1.1, color="#b8604f", amp=.4, taper=False, opacity=.6)
+    for x in (VANSTER[0] - 12, HOGER[0] - 10):
+        c.ink([(x, 16), (x + 1, BH - 28)], width=1.1, color="#b8604f", amp=.4, taper=False, opacity=.6)
     # Ringen efter kaffekoppen.
     for r, o in ((33, .30), (31.5, .16)):
-        c.ink(ellipse_points(548, 470, r, r * .96, n=40), closed=True, width=2.6 if o > .2 else 1.2, color="#8a5a34", opacity=o, jitter=1.0)
-    c.dot(592, 446, 1.8, "#8a5a34", .35)
+        c.ink(ellipse_points(908, 462, r, r * .96, n=40), closed=True, width=2.6 if o > .2 else 1.2, color="#8a5a34", opacity=o, jitter=1.0)
+    c.dot(952, 438, 1.8, "#8a5a34", .35)
     return c.to_svg()
 
 
@@ -112,6 +117,6 @@ def bygg(mapp: Path) -> None:
     mapp.mkdir(parents=True, exist_ok=True)
     render(skylt(), ZOOM).save(mapp / "skylt.png", optimize=True)
     render(dagbok(), ZOOM).save(mapp / "dagbok.png", optimize=True)
-    data = {"storlek": [BW, BH], "forsta_raden": FORSTA, "radavstand": RAD, "marginal": MARGINAL}
+    data = {"storlek": [BW, BH], "forsta_raden": FORSTA, "radavstand": RAD, "sista_raden": BH - 36, "vanster": list(VANSTER), "hoger": list(HOGER)}
     (mapp / "dagbok.json").write_text(json.dumps(data) + "\n", encoding="utf-8", newline="\n")
     print("  ui/skylt, ui/dagbok")

@@ -51,6 +51,9 @@ public partial class WorldView : Node2D
     /// <summary>Det som flyger, puffar och låter, och det som blir liggande i gräset.</summary>
     public Effects Effects { get; private set; } = null!;
 
+    /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
+    public Mascots Mascots { get; private set; } = null!;
+
     /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
     public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
 
@@ -112,6 +115,7 @@ public partial class WorldView : Node2D
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
         AddChild(Effects = new Effects(marks));
+        Mascots = new Mascots(match, _objects);
 
         _match.Ticked += OnTicked;
         SyncAll(snap: true);
@@ -127,6 +131,7 @@ public partial class WorldView : Node2D
         // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
         if (_placeWaits) SyncPlace(snap: false);
         SyncAll(snap: false);
+        Mascots.Tick();
         _placeWaits = true;
         _tickedNow = true;
     }
@@ -167,6 +172,7 @@ public partial class WorldView : Node2D
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }
         _underfoot.Show(zoom);
+        Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
             if (_runaways[i].Advance(seconds)) continue;

@@ -76,7 +76,7 @@ jobs:
     # som är signerad, och signaturen som görs på Linux räcker inte för allt som ligger i paketet.
     needs: bygg
     # Intel-Mac: GitHubs maskiner med Apple-processor är ofta fullbelagda. Signeringen gäller båda.
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - uses: actions/download-artifact@v4
         with:

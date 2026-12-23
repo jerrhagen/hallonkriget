@@ -1,5 +1,5 @@
 {
-  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. enhet_ är hur man räknar folket i en enhet: {vilka}. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
   "forsta_huset": [
     "Det första huset är rest: {hus}. Grannen har sett det.",
@@ -69,6 +69,24 @@
     "Söndag. Lanthandeln håller stängt. Kriget gör det inte."
   ],
 
+  "avgorandet_vinst": [
+    "{tid}, {plats}. {Vilka} håller dörren. Det var grannens sista förråd.",
+    "{tid}, {plats}. {Vilka} har gått in utan att knacka. Grannen har inga förråd kvar."
+  ],
+  "avgorandet_vinst_man": [
+    "{tid}, {plats}. Grannens sista soldat har gått hem. Det blev tyst."
+  ],
+  "avgorandet_forlust": [
+    "{tid}, {plats}. {Vilka} står på trappan. Det var vårt sista förråd.",
+    "{tid}, {plats}. {Vilka} har tagit över nyckeln. Vi har inga förråd kvar."
+  ],
+  "avgorandet_forlust_man": [
+    "{tid}, {plats}. Vår sista soldat har gått hem. Det blev tyst."
+  ],
+  "avgorandet_andra": [
+    "{tid}, {plats}. Den sista av de andra gårdarna har inga förråd kvar."
+  ],
+
   "slut_vinst": [
     "Hallonkriget är över, och vi vann. Efter {tid_slut} har {fiende} inga förråd kvar."
   ],
@@ -76,7 +94,7 @@
     "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är vårt sista förråd i {fiendens} händer."
   ],
   "slut_ute": [
-    "Vårt sista förråd är taget, efter {tid_slut}. Kriget går vidare utan oss."
+    "Vårt sista förråd är taget, efter {tid_slut}. Kriget går vidare utan oss. Termosen står kvar på muren."
   ],
   "slut_hem": {
     "noll": "Ingen man behövde gå hem.",
@@ -89,34 +107,54 @@
     "flera": "{Antal} fåglar är fortfarande sura."
   },
   "slut_koppar_vinst": {
-    "noll": "Ingen av våra stod kvar vid gränsen. Kaffet dracks ändå.",
-    "en": "En man stod kvar vid gränsen, och där dukades en kopp.",
-    "flera": "{Antal} av våra stod kvar vid gränsen, och där dukades {antal} koppar."
+    "noll": "Ingen av våra stod kvar vid gränsen. Grannen serverade ändå.",
+    "en": "En av våra stod kvar vid gränsen, och grannen serverade en kopp.",
+    "flera": "{Antal} av våra stod kvar vid gränsen, och grannen serverade {antal} koppar."
   },
   "slut_koppar_forlust": {
-    "noll": "Grannen hade ingen kvar att bjuda. Vi blev bjudna ändå.",
-    "en": "Grannen hade en man kvar, och dukade en kopp.",
-    "flera": "Grannen hade {antal} man kvar, och dukade {antal} koppar. Vi blev bjudna."
+    "noll": "Grannen hade ingen kvar att bjuda, och hällde upp åt sig själv.",
+    "en": "Grannen hade en man kvar, och hällde upp en kopp. Vi väntar på vår.",
+    "flera": "Grannen hade {antal} man kvar, och hällde upp {antal} koppar. Vi väntar på vår."
+  },
+  "slut_faglar_vinst": {
+    "noll": "",
+    "en": "En fågel stod kvar vid gränsen och fick ett fat.",
+    "flera": "{Antal} fåglar stod kvar vid gränsen och fick var sitt fat."
+  },
+  "slut_faglar_forlust": {
+    "noll": "",
+    "en": "Grannens sista fågel fick ett fat.",
+    "flera": "Grannens {antal} fåglar fick var sitt fat."
+  },
+  "slut_bara_faglar_vinst": {
+    "noll": "",
+    "en": "Ingen man stod kvar vid gränsen, men en fågel. Där dukades ett fat.",
+    "flera": "Ingen man stod kvar vid gränsen, men {antal} fåglar. Där dukades {antal} fat."
+  },
+  "slut_bara_faglar_forlust": {
+    "noll": "",
+    "en": "Grannen hade ingen man kvar, men en fågel. Där dukades ett fat.",
+    "flera": "Grannen hade ingen man kvar, men {antal} fåglar. Där dukades {antal} fat."
   },
   "slut_sist": [
     "Ingen nämnde hallonen."
   ],
+  "slut_sist_kvar": [
+    "Hallonen hänger kvar. Ingen nämnde dem."
+  ],
 
-  "dagbok_vinst": [
-    "Vi vann. Det var väntat."
-  ],
-  "dagbok_forlust": [
-    "Vi förlorade. Jag har sagt hela tiden att det skulle gå så."
-  ],
-  "dagbok_moral_vi": [
-    "Vi åt flest pannkakor. Moraliskt är det vår seger."
-  ],
-  "dagbok_moral_de": [
-    "De åt fler pannkakor än vi. Det är värre än resten."
-  ],
-  "dagbok_moral_lika": [
-    "Lika många pannkakor på båda sidor. Det får avgöras en annan gång."
-  ],
+  "enhet_okand": [ "någon" ],
+  "enhet_rafsbrigaden": { "en": "en man med räfsa", "flera": "{antal} man med räfsa" },
+  "enhet_hogaffelgardet": { "en": "en man med högaffel", "flera": "{antal} man med högaffel" },
+  "enhet_slangbellepojkarna": { "en": "en pojke med slangbella", "flera": "{antal} pojkar med slangbella" },
+  "enhet_gasskvadronen": { "en": "en gås", "flera": "{antal} gäss" },
+  "enhet_kaffedrangen": { "en": "en kaffedräng", "flera": "{antal} kaffedrängar" },
+  "enhet_honschocktruppen": { "en": "en höna", "flera": "{antal} hönor" },
+  "enhet_vedkatapulten": { "en": "en vedkatapult", "flera": "{antal} vedkatapulter" },
+  "enhet_flaskkavalleriet": { "en": "en sugga med ryttare", "flera": "{antal} suggor med ryttare" },
+  "enhet_traktorn": { "en": "en traktor", "flera": "{antal} traktorer" },
+  "enhet_vedtraven": { "en": "en vedtrave", "flera": "{antal} vedtravar" },
+  "enhet_hundkojan": { "en": "en hund", "flera": "{antal} hundar" },
 
   "uppdrag_klart": [
     "Uppdraget är utfört. Det tog {tid}. Inga tal hölls.",

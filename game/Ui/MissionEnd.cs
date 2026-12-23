@@ -25,7 +25,6 @@ public partial class MissionEnd : CanvasLayer
         var state = _hud.State.Mission!;
         var mission = state.Mission;
         bool won = state.Outcome == MissionOutcome.Won;
-        if (won) CampaignProgress.Complete(mission, state.EndedAt);
 
         var root = new Control { Theme = Style.Build() };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -50,8 +49,29 @@ public partial class MissionEnd : CanvasLayer
             for (int i = 0; i < mission.Goals.Length; i++) goals.AddChild(GoalLine(i));
             rows.AddChild(goals);
         }
-        if (won) rows.AddChild(new MissionPaper(mission.After));
+        if (won) rows.AddChild(After(mission));
         rows.AddChild(Buttons(won));
+    }
+
+    /// <summary>
+    /// Det som skrevs efteråt, och bredvid det en bild av saken om uppdraget har en: efter_<id>.png i art/ui/, lika hög
+    /// som pappret. Bilden får stå över i ett fönster där båda inte ryms.
+    /// </summary>
+    private Control After(Mission mission)
+    {
+        var paper = new MissionPaper(mission.After);
+        string file = Icons.Symbol("efter_" + mission.Id);
+        if (!ResourceLoader.Exists(file)) return paper;
+        var picture = GD.Load<Texture2D>(file);
+        var size = picture.GetSize() * (TableArt.Sheet.Y / picture.GetHeight());
+        if (GetViewport().GetVisibleRect().Size.X < TableArt.Sheet.X + size.X + 70) return paper;
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        return row.With(new TextureRect
+        {
+            Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = size, MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+        }, paper);
     }
 
     private Control GoalLine(int index)
