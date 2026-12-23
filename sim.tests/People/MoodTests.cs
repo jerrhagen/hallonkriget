@@ -22,6 +22,24 @@ public class MoodTests
         Assert.Equal(30, p.Mood); // fjorton minuter till 30, då man går och äter
     }
 
+    /// <summary>
+    /// Alla soldater blir hungriga lika fort, räknat i hur stor del av humöret som är kvar: femtio procent fortare än den
+    /// som arbetar. Annars räcker en gås i fem minuter och en traktor i tjugo, och en lång marsch tar bara på dem som har
+    /// lite humör från början.
+    /// </summary>
+    [Theory]
+    [InlineData("gasskvadronen")]
+    [InlineData("rafsbrigaden")]
+    [InlineData("hogaffelgardet")]
+    [InlineData("traktorn")]
+    public void EverySoldierIsHalfHungryAfterTheSameTime(string unit)
+    {
+        var farm = Empty();
+        var p = farm.State.SpawnSoldier(0, farm.Data.Unit(unit), new TilePoint(12, 12));
+        farm.Run(120 * 50 * 100 / farm.Data.Combat.SoldierHungerPercent);
+        Assert.InRange(p.Mood * 100 / farm.State.MaxMood(p), 48, 52);
+    }
+
     [Fact]
     public void HungryPersonEatsAtTheKafferep()
     {
