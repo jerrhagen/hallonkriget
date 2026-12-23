@@ -10,7 +10,8 @@ namespace Hallonkriget.Sim;
 /// snåret länge nog har vunnit, också om grannen har alla sina förråd kvar.
 ///
 /// En gård håller snåret medan den har en människa under vapen där och ingen annan har någon soldat där. Djuren kan stå i
-/// vägen men inte hålla det, som med husen. Då går gårdens klocka framåt och alla andras bakåt. Är flera där, eller
+/// vägen men inte hålla det, som med husen, och inte gubben heller: han finns från första sekunden och blir aldrig hungrig, så
+/// annars vore det bara att ställa honom där. Då går gårdens klocka framåt och alla andras bakåt. Är flera där, eller
 /// ingen, står klockorna still. Den som håller snåret bestämmer också vem som plockar: de andras bärplockare får vänta.
 ///
 /// Räknas en gång i sekunden, efter striden. Uppdragen har sina egna mål och rörs inte.
@@ -75,7 +76,7 @@ public sealed partial class GameState
             if (!GuardsThicket(p)) continue;
             several |= there != GameMap.NoOwner && there != p.Owner;
             there = p.Owner;
-            if (Data.Units[p.Unit].TakesHouses) holder = p.Owner;
+            if (Data.Units[p.Unit] is { TakesHouses: true, Hero: false }) holder = p.Owner;
         }
         ThicketHolder = several ? GameMap.NoOwner : holder;
         if (ThicketHolder == GameMap.NoOwner) return;

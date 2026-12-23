@@ -16,7 +16,7 @@ namespace Hallonkriget.Sim;
 /// Står en granne vid snåret skickas så många som behövs, om de finns. Annars väntar vakten hemma tills de är fler, utom när
 /// grannens klocka har gått långt: då går alla som finns, och till sist gubben själv. Blir gården anfallen går vakten hem och
 /// hjälper till, om den inte själv har kommit långt. En dator som inte har någon loge när
-/// grannen börjar hålla snåret bygger den genast, i stället för när byggordningen säger det.
+/// grannen har hållit snåret en stund bygger den genast, i stället för när byggordningen säger det.
 /// </summary>
 public sealed partial class GameState
 {
@@ -32,7 +32,7 @@ public sealed partial class GameState
         // Den som inte anfaller först ställer sig inte där först heller.
         if (!level.Attacks && rival == 0 && !ai.WasAttacked && ai.Guard.Count == 0 && (level.AttacksAfter == 0 || TickCount < level.AttacksAfter)) return;
         bool worried = rival * 100 >= need * WorriedPercent, desperate = rival * 100 >= need * DesperatePercent;
-        if (rival > 0 && ThicketHolder != player.Id) CallToArms(player, ai, level, home);
+        if (worried && ThicketHolder != player.Id) CallToArms(player, ai, level, home);
 
         // De som är där, vems de än är, räknat i räfsor.
         int foes = 0;

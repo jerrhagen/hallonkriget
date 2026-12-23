@@ -61,9 +61,10 @@ public class ThicketTests
         Assert.True(other.Mood > 0);
     }
 
-    /// <summary>Som med husen: djuren står i vägen, men det krävs en människa för att hålla något. Kaffedrängen är inte där för att slåss.</summary>
-    [Theory, InlineData("gasskvadronen"), InlineData("kaffedrangen")]
-    public void BirdsAndCoffeeHandsDoNotHoldIt(string unit)
+    /// <summary>Som med husen: djuren står i vägen, men det krävs en människa för att hålla något. Kaffedrängen är inte där
+    /// för att slåss, och gubben finns från början och blir aldrig hungrig: han får stå där, men det räknas inte.</summary>
+    [Theory, InlineData("gasskvadronen"), InlineData("kaffedrangen"), InlineData("gubben")]
+    public void BirdsCoffeeHandsAndTheOldManDoNotHoldIt(string unit)
     {
         var s = Match();
         Put(s, 0, unit, Here);
