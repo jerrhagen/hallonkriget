@@ -35,9 +35,10 @@ public sealed record ComputerStep(int Building, int Recipe, int Count, Difficult
 
 /// <summary>
 /// Datorn vid hallonsnåret. ReliefPercent: vakten går hem och äter när humöret är lägre än så, i procent av fullt.
-/// AgainstPercent: så många skickas mot dem som står där, i procent av hur många de är.
+/// AgainstPercent: så många skickas mot dem som står där, i procent av hur många de är. MostPercent: högst så många, i procent av
+/// vakten, så länge grannen inte har hållit snåret i en god stund.
 /// </summary>
-public sealed record ComputerThicket(int ReliefPercent, int AgainstPercent);
+public sealed record ComputerThicket(int ReliefPercent, int AgainstPercent, int MostPercent);
 
 /// <summary>En enhet datorn gör i logen, och högst så många figurer av den på en gång.</summary>
 public sealed record ComputerUnit(int Unit, int Max);
@@ -72,7 +73,7 @@ public sealed class ComputerPlan
     /// <summary>Så stor del av armén, i procent, ska kunna ta hus innan den går till anfall.</summary>
     public int TakersPercent { get; init; }
 
-    public ComputerThicket Thicket { get; init; } = new(50, 130);
+    public ComputerThicket Thicket { get; init; } = new(50, 130, 160);
 
     /// <summary>
     /// Så många av varje vara vill gården ha färdiga, per läger. Hus med flera recept gör det som det är
@@ -180,7 +181,7 @@ public sealed class ComputerPlan
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
             TakersPercent = root.GetProperty("takers_percent").GetInt32(),
-            Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32()),
+            Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32(), root.GetProperty("thicket").GetProperty("most_percent").GetInt32()),
             _stockTorpet = Stock(Faction.Torpet),
             _stockStorgarden = Stock(Faction.Storgarden),
         };
@@ -256,6 +257,7 @@ public sealed class ComputerPlan
         h.Add(TakersPercent);
         h.Add(Thicket.ReliefPercent);
         h.Add(Thicket.AgainstPercent);
+        h.Add(Thicket.MostPercent);
         h.Add(Gravel?.From ?? -1);
         h.Add(Gravel?.Keep ?? 0);
         h.Add(Gravel?.Traffic ?? 0);

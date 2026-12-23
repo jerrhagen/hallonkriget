@@ -64,10 +64,12 @@ public sealed partial class GameState
         int wanted = IntMath.Max((ending ? 2 : 1) * guard * Rake, foes * plan.Thicket.AgainstPercent / 100);
         int atHome = 0;
         foreach (var g in _groups) if (CanGuard(g, player.Id, home)) atHome += Worth(g);
-        // Hellre ingen vakt än en som blir hemskickad. Den som är där går hem när den är hopplöst få.
-        bool goes = (guards + atHome >= wanted && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
+        // Hellre ingen vakt än en som blir hemskickad, och inte fler än att gården har folk kvar, förrän det är bråttom. Den som är
+        // där och har blivit för få går hem och kommer tillbaka när de är fler, i stället för att gå åt en och en.
+        bool enough = guards + atHome >= wanted && (worried || ending || wanted <= guard * Rake * plan.Thicket.MostPercent / 100);
+        bool goes = (enough && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
-        else if (!goes && foes >= 2 * guards && guards > 0 && !worried)
+        else if (!goes && foes > guards && guards > 0 && !worried && !ending)
         {
             foreach (int id in ai.Guard) MoveGroup(player.Id, id, Gathering(home));
             ai.Guard.Clear();
