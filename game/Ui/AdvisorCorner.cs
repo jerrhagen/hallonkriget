@@ -145,7 +145,8 @@ public partial class AdvisorCorner : CanvasLayer
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 8);
         _warning = new IconView(Icons.Symbol("varning"), 28) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        _text = Style.Tale("", Style.HeadSize - 1).Fill();
+        _text = Style.Tale("", Style.TextSize + 1).Fill();
+        _text.AddThemeConstantOverride("line_spacing", -4);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _bubble.AddChild(row.With(_warning, _text));
         _root.AddChild(_bubble);

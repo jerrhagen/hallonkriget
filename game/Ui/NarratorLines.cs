@@ -28,7 +28,7 @@ public sealed class NarratorLines
         using var doc = JsonDocument.Parse(json);
         foreach (var p in (voice is null ? doc.RootElement : doc.RootElement.GetProperty(voice)).EnumerateObject())
         {
-            if (p.Value.ValueKind == JsonValueKind.Array) result._lines[p.Name] = Texts(p.Value);
+            if (p.Value.ValueKind is JsonValueKind.Array or JsonValueKind.String) result._lines[p.Name] = Texts(p.Value);
             if (p.Value.ValueKind == JsonValueKind.Object)
                 foreach (var form in p.Value.EnumerateObject()) result._lines[$"{p.Name}.{form.Name}"] = Texts(form.Value);
         }

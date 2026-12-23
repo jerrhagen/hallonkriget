@@ -66,7 +66,7 @@ public partial class BuildPage : Page
         for (int i = 0; i < groups.Count; i++)
         {
             // De två sista är små och får plats bredvid varandra.
-            if (i > 0 && i + 1 == groups.Count - 1 && groups[i].Houses.Count + groups[i + 1].Houses.Count <= Columns)
+            if (groups[i].Name == Catalog.BuildingGroups[^2].Name && i + 1 < groups.Count && groups[i].Houses.Count + groups[i + 1].Houses.Count <= Columns)
             {
                 float width = groups[i].Houses.Count * (Cell + 3) + (Columns - groups[i].Houses.Count - groups[i + 1].Houses.Count) * (Cell + 3);
                 AddChild(Row(0).With(Group(groups[i].Name, groups[i].Houses, width - 3, i == 0), new Control { CustomMinimumSize = new Vector2(3, 0) }, Group(groups[i + 1].Name, groups[i + 1].Houses, 0, false)));
@@ -81,12 +81,7 @@ public partial class BuildPage : Page
     /// <summary>En rubrik och husen under den. Den första har också det som finns att bygga av.</summary>
     private Control Group(string name, List<BuildingDef> houses, float width, bool first)
     {
-        var title = Style.Text(name, Style.SmallSize, Style.Faded, Style.Head);
-        // Raden är lite lägre än texten vill, för bokstäverna har luft över sig.
-        title.CustomMinimumSize = new Vector2(0, 18);
-        var line = Row(8);
-        line.CustomMinimumSize = new Vector2(0, 18);
-        line.With(title, new Rule { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var line = new SectionTitle(name);
         if (first) line.AddChild(Material());
         var row = Grid(Columns);
         foreach (var def in houses) row.AddChild(House(def, Icons.House(def, Hud.Faction)));
@@ -110,14 +105,6 @@ public partial class BuildPage : Page
         }
         Hud.Card.Explain(row, c => c.Title("Att bygga av").Line("Brädor och sten som inte är lovade till något bygge. Bleka hus räcker de inte till, men de går att ställa ut ändå. Då väntar bygget."));
         return row;
-    }
-
-    /// <summary>Ett tunt pennstreck efter rubriken.</summary>
-    private sealed partial class Rule : Control
-    {
-        public Rule() => MouseFilter = MouseFilterEnum.Ignore;
-
-        public override void _Draw() => DrawLine(new Vector2(0, Size.Y * 0.62f), new Vector2(Size.X, Size.Y * 0.62f), new Color(Style.Ink, 0.3f), 1.2f, true);
     }
 
     private IconButton House(BuildingDef def, string? icon)
@@ -154,5 +141,5 @@ public partial class BuildPage : Page
         return string.Join(" och ", lacks);
     }
 
-    private static IconButton Tool(string icon) => new(icon, Cell, Style.BigButton) { IconSize = IconSize, CustomMinimumSize = new Vector2(Cell, CellHeight) };
+    private static IconButton Tool(string icon) => new(icon, Cell, Style.BigButton) { IconSize = IconSize, DimTo = 0.5f, CustomMinimumSize = new Vector2(Cell, CellHeight) };
 }

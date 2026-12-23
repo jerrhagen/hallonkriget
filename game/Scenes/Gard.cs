@@ -199,8 +199,10 @@ public partial class Gard : Node2D
             if (found is not null) _hud.SelectPerson(found.Id);
             return;
         }
+        // Helst vårt eget. Med ! före grannens.
+        bool mine = !house.StartsWith('!');
         if (int.TryParse(house, out int id)) _hud.SelectBuilding(id);
-        else if (_match.State.Buildings.Where(b => b.Def.Id == house && !b.Demolished).OrderBy(b => b.Owner == _match.LocalPlayer ? 0 : 1).FirstOrDefault() is { } found) _hud.SelectBuilding(found.Id);
+        else if (_match.State.Buildings.Where(b => b.Def.Id == house.TrimStart('!') && !b.Demolished).OrderBy(b => b.Owner == _match.LocalPlayer == mine ? 0 : 1).FirstOrDefault() is { } found) _hud.SelectBuilding(found.Id);
     }
 
     private void Save(string path)

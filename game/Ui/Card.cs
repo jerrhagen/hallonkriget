@@ -174,14 +174,7 @@ public partial class Card : PanelContainer
     /// <summary>Ett recept: det som går åt, en pil och det som blir.</summary>
     public Card Recipe(Recipe recipe)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 6);
-        foreach (var a in recipe.In) row.AddChild(Amount(a));
-        if (recipe.In.Length > 0) row.AddChild(Style.Text("→"));
-        foreach (var a in recipe.Out) row.AddChild(Amount(a));
-        _rows.AddChild(row);
+        _rows.AddChild(new RecipeRow(_hud.Data).Set(recipe));
         return this;
     }
-
-    private IconCount Amount(GoodAmount a) => new(Icons.Good(_hud.Data, a.Good), 26, a.Count > 1 ? a.Count.ToString() : "");
 }

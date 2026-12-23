@@ -743,6 +743,16 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>
+    /// Har gården med varan att göra än: ligger den i ett förråd, eller finns ett hus som gör den eller gör något av den? De
+    /// andra visas små, sist, så att det som finns går att hitta. Det alla börjar med har sin plats även när det är slut.
+    /// </summary>
+    public bool IsAround(int good) => InStorage(good) > 0 || Catalog.Basics.Contains(Data.Goods[good].Id) || MyBuildings.Any(b => b.Stage == BuildingStage.Done && Doing(b).Any(r =>
+        r.In.Concat(r.Out).Any(a => a.Good == good)));
+
+    /// <summary>Recepten huset håller på med: i handeln bara bytet som är valt.</summary>
+    private IEnumerable<Recipe> Doing(Building b) => b.Def.Recipes.Where((r, i) => b.Def.IsTrade ? i == Waiting.Recipe(b) : Catalog.AllowedFor(r, Faction));
+
+    /// <summary>
     /// Det som ligger i förrådet och inte är lovat bort: byggena som pågår och husen som väntar i paus ska ha sitt först. Det
     /// som en bärare redan har i famnen är taget ur förrådet.
     /// </summary>

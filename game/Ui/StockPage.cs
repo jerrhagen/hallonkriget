@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -16,37 +17,61 @@ public partial class StockPage : Page
     /// <summary>Varan som spärras vid nästa klick på den, eller -1.</summary>
     private int _asked = -1;
 
+    private const int Columns = 5, SmallColumns = 8;
+    private const float CellHeight = 33;
+
     public StockPage(Hud hud) : base(hud)
     {
     }
 
-    protected override string Shape() => Hud.Faction.ToString();
+    /// <summary>Sidan byggs om när en ny vara kommer till gården: då får den en stor ruta i sin grupp.</summary>
+    protected override string Shape() => Hud.Faction + "/" + string.Join(",", Around().Concat(Blocked()));
+
+    private IEnumerable<int> Around() => Enumerable.Range(0, Hud.Data.Goods.Count).Where(Hud.IsAround);
+    private IEnumerable<int> Blocked() => Enumerable.Range(0, Hud.Data.Goods.Count).Where(IsBlocked);
 
     protected override void Build()
     {
-        AddThemeConstantOverride("separation", 6);
+        AddThemeConstantOverride("separation", 2);
+        // En spärrad vara ska gå att hitta även när den inte finns.
+        var shown = Around().Concat(Blocked()).ToHashSet();
+        var rest = new List<int>();
         for (int i = 0; i < Catalog.GoodGroups.Length; i++)
         {
-            var grid = Grid(4);
+            var goods = Catalog.GoodGroups[i].Select(Hud.Data.GoodIndex).Where(Hud.IsUseful).ToList();
+            rest.AddRange(goods.Where(g => !shown.Contains(g)));
+            goods.RemoveAll(g => !shown.Contains(g));
+            if (goods.Count == 0) continue;
+            var grid = Grid(Columns);
+            grid.AddThemeConstantOverride("h_separation", 0);
             grid.AddThemeConstantOverride("v_separation", 0);
-            foreach (var id in Catalog.GoodGroups[i])
-            {
-                int good = Hud.Data.GoodIndex(id);
-                if (Hud.IsUseful(good)) grid.AddChild(Cell(good));
-            }
-            if (grid.GetChildCount() == 0)
-            {
-                grid.QueueFree();
-                continue;
-            }
-            if (GetChildCount() > 0) AddChild(Style.Divider());
-            AddChild(grid);
+            foreach (int good in goods) grid.AddChild(Cell(good));
+            this.With(new SectionTitle(Catalog.GoodGroupNames[i]), grid);
         }
+        if (rest.Count == 0) return;
+        // Det som ingen på gården gör eller har än: små bilder utan tal.
+        AddChild(new SectionTitle("Inte på gården än"));
+        var small = Grid(SmallColumns);
+        foreach (int good in rest)
+        {
+            var icon = new IconView(Icons.Good(Hud.Data, good), Hud.InnerWidth / SmallColumns - 3) { Alpha = 0.55f, MouseFilter = MouseFilterEnum.Stop };
+            Hud.Card.Explain(icon, c => About(c, good));
+            small.AddChild(icon);
+        }
+        AddChild(small);
+    }
+
+    private void About(Card c, int good)
+    {
+        c.Title(Hud.Data.Goods[good].Name);
+        c.Line(Names("Görs i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) &&
+            d.Recipes.Any(r => Catalog.AllowedFor(r, Hud.Faction) && r.Out.Any(a => a.Good == good)))));
+        c.Line(Names("Används i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) && Catalog.UsesGood(Hud.Data, d, good, Hud.Faction))));
     }
 
     private GoodCell Cell(int good)
     {
-        var cell = new GoodCell(Icons.Good(Hud.Data, good), pressable: true);
+        var cell = new GoodCell(Icons.Good(Hud.Data, good), pressable: true) { FontSize = Style.SmallSize, CustomMinimumSize = new Vector2(Hud.InnerWidth / Columns, CellHeight) };
         cell.OnPress(() =>
         {
             bool block = !IsBlocked(good);
@@ -70,10 +95,7 @@ public partial class StockPage : Page
         });
         Hud.Card.Explain(cell, c =>
         {
-            c.Title(Hud.Data.Goods[good].Name);
-            c.Line(Names("Görs i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) &&
-                d.Recipes.Any(r => Catalog.AllowedFor(r, Hud.Faction) && r.Out.Any(a => a.Good == good)))));
-            c.Line(Names("Används i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) && Catalog.UsesGood(Hud.Data, d, good, Hud.Faction))));
+            About(c, good);
             if (IsBlocked(good)) c.Line("Spärrad: inget hus hämtar den. Klicka för att släppa.", Style.Red);
             else if (_asked == good) c.Line("Spärra? Klicka en gång till, så hämtar inget hus den.", Style.Red);
             else if (Users(good).Any()) c.Line("Klicka två gånger för att spärra: då hämtar inget hus den.");

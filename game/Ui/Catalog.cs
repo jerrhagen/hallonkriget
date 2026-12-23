@@ -31,7 +31,13 @@ public static class Catalog
     /// <summary>Murarna står bland verktygen, för de läggs ut som en stig.</summary>
     public static readonly string[] Walls = { "gardsgard", "staket" };
 
-    /// <summary>Förrådets avsnitt: material, skörd, djur, mat och redskap. Högst två rader om fyra var i båda lägren.</summary>
+    /// <summary>Varorna som alltid står i Förrådet, också när de är slut.</summary>
+    public static readonly string[] Basics = { "timmer", "brador", "ved", "sten", "verktyg", "kaffe" };
+
+    /// <summary>Vad avsnitten i Förrådet heter.</summary>
+    public static readonly string[] GoodGroupNames = { "Material", "Skörd", "Djur", "Mat och dryck", "Redskap" };
+
+    /// <summary>Förrådets avsnitt. Högst två rader om fyra var i båda lägren.</summary>
     public static readonly string[][] GoodGroups =
     {
         new[] { "timmer", "brador", "ved", "sten", "skrot", "jarn", "lader", "verktyg" },
