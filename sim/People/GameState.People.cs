@@ -85,6 +85,7 @@ public sealed partial class GameState
         StopThoseWhoCannotArrive();
         UpdateGroups();
         NoteStandingSoldiers();
+        NoteSoldiers();
         FadeTraffic();
         foreach (var p in _people)
         {
@@ -133,6 +134,8 @@ public sealed partial class GameState
             return;
         }
 
+        if (TakesRoom(p) && IsInTheWay(p, next)) return;
+
         int nextIndex = Map.Index(next);
         if (p.WaitTicks < MaxWaitTicks && PeopleOnTile[nextIndex] >= RoomOnPath(next))
         {
@@ -144,6 +147,7 @@ public sealed partial class GameState
         p.WaitTicks = 0;
         PeopleOnTile[Map.Index(p.Tile)]--;
         PeopleOnTile[nextIndex]++;
+        if (TakesRoom(p)) NoteStep(p, p.Tile, next);
         NoteTraffic(next);
         bool diagonal = next.X != p.Tile.X && next.Y != p.Tile.Y;
         p.From = p.Tile;

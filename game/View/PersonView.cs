@@ -638,6 +638,7 @@ public partial class PersonView : Node2D
         bool still = Person.Job == PersonJob.Soldiering && group is not null && group.StillUntil > state.TickCount;
         if (walking && !(still && !_shuffling))
         {
+            _doll.Shouldered = Person.Foe < 0 && Person.CombatTicks == 0;
             _doll.Walk(_pace / _doll.Scale.X);
             return;
         }

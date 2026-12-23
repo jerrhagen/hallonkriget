@@ -26,7 +26,7 @@ public sealed class BattleOrder
     private const float T = WorldView.Tile;
 
     /// <summary>Så tätt ritas en strid, som del av rutorna.</summary>
-    private const float Press = 0.60f;
+    private const float Press = 0.62f;
 
     /// <summary>Så långt från sin ruta får någon ritas.</summary>
     private const float Reach = T * 1.6f;
@@ -237,14 +237,14 @@ public sealed class BattleOrder
             }
 
         // Ingen står i någon annan. Figurerna är högre än de är breda, så uppåt och nedåt räcker det med mindre.
-        for (int round = 0; round < 4; round++)
+        for (int round = 0; round < 5; round++)
         for (int i = 0; i < all.Count; i++)
         for (int j = i + 1; j < all.Count; j++)
         {
             Fighter a = all[i], b = all[j];
             if (!a.Still || !b.Still) continue;
             var d = b.At - a.At;
-            float wide = (a.Size + b.Size) * 0.86f, deep = 22 + (a.Size + b.Size) * 0.22f;
+            float wide = (a.Size + b.Size) * 0.86f, deep = 26 + (a.Size + b.Size) * 0.36f;
             float near = new Vector2(d.X / wide, d.Y / deep).Length();
             if (near >= 1) continue;
             // Samma punkt: isär i sidled, den med lägst nummer åt vänster.
@@ -269,7 +269,7 @@ public sealed class BattleOrder
         if (dx == 0 && dy == 0) return new Vector2(from.Person.Id < to.Person.Id ? apart : -apart, 0);
         if (dy == 0) return new Vector2(dx * apart, 0);
         // Rakt ovanför varandra står de lite förskjutna, så att den nedres huvud inte döljer den övres vapen.
-        if (dx == 0) return new Vector2(dy * 9, dy * (24 + apart * 0.5f));
-        return new Vector2(dx * apart * 0.86f, dy * (12 + apart * 0.36f));
+        if (dx == 0) return new Vector2(dy * 13, dy * (28 + apart * 0.72f));
+        return new Vector2(dx * apart * 0.86f, dy * (16 + apart * 0.5f));
     }
 }

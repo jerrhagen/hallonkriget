@@ -60,7 +60,7 @@ def stall_djup(p: Pose, hx, hy, v, vrid, kna, grepp=0.6, lock=None):
     """Samma sak framifrån eller bakifrån. Positivt v är alltid uppåt i bilden."""
     u = _ut(p)
     sta(p, 0, kna)
-    p.vrid("rot", vrid * 0.35)
+    p.vrid("rot", max(-9, min(9, vrid * 0.3)))
     p.vrid("huvud", -vrid * 0.2)
     p.lagg("huvud", 0, 0, (1.5 if p.vy == "fram" else -1.0) * (1 - max(0, v)))
     L = armlangd(p.sk.matt)

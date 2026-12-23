@@ -334,7 +334,10 @@ public partial class Klippdocka : Node2D
     }
 
     /// <summary>Hur händerna är upptagna medan figuren går: av bördan, annars av verktyget.</summary>
-    private string Holding() => _good is not null && _figure.Skeleton.Motions.ContainsKey("ga_bar") ? "bar" : _figure.Hold;
+    private string Holding() => _good is not null && _figure.Skeleton.Motions.ContainsKey("ga_bar") ? "bar" : Shouldered && _figure.Hold == "vapen" ? "axel" : _figure.Hold;
+
+    /// <summary>Bär räfsan på axeln, som på marsch. Annars hålls den framför kroppen, beredd.</summary>
+    public bool Shouldered { get; set; }
 
     private string RestName()
     {
