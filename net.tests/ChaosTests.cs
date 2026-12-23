@@ -70,7 +70,7 @@ public class ChaosTests
             }
             else if (kind < 92 && table.Seats.Count > 2)
             {
-                seat.Session.Leave();
+                seat.Session.Dispose();
                 table.Seats.Remove(seat);
                 happened.Add("gick");
             }
@@ -147,7 +147,7 @@ public class ChaosTests
     {
         byte player = (byte)rng.Range(0, 5);
         int step = rng.Chance(50) ? rng.Range(0, 300) : rng.Next(int.MaxValue / 4);
-        var commands = new[] { new Command(step * Lockstep.TicksPerStep, player, CommandType.ComputerTakeover, 1) };
+        var commands = new[] { new Command(step, player, CommandType.ComputerTakeover, 1) };
         NetMessage message = rng.Next(11) switch
         {
             0 => new Goodbye(GoodbyeReason.HostLeft),

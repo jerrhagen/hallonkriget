@@ -15,19 +15,27 @@ public class NetCodecTests
     {
         new Hello(NetCodec.ProtocolVersion, 9, ulong.MaxValue, "Åsa", 77, 1234),
         new Goodbye(GoodbyeReason.OtherData),
+        new Goodbye(GoodbyeReason.OtherRules, NetCodec.ProtocolVersion, 21),
         new LobbyUpdate(4, 1, "grannarna", 2, new[]
         {
-            new LobbySlot("Aron", SlotKind.Human, Faction.Torpet, Difficulty.Normal, true),
+            new LobbySlot("Aron", SlotKind.Human, Faction.Torpet, Difficulty.Normal, true, 1, 5),
             new LobbySlot("Datorn", SlotKind.Computer, Faction.Storgarden, Difficulty.Hard, true),
         }, MatchStart.Quick),
-        new Choose(3, Faction.Storgarden, true),
-        new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }, 1, 38),
+        new Choose(3, Faction.Storgarden, true, 2, 4),
+        new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }, 1, 38, true) { Round = 3 },
         new Heirs(new[] { "", "192.168.1.10" }),
-        new StepBatch(1, 42, Two),
+        new StepBatch(1, 84, Two) { Round = 200 },
+        new Recent(new[] { new RecentLists(1, 83, new[] { null, Two, Array.Empty<Command>() }), new RecentLists(0, 5, Array.Empty<Command[]?>()) }) { Round = 2 },
         new StepBatch(0, 7, Array.Empty<Command>()),
-        new History(41, 3, new List<Command[]?[]> { new Command[]?[] { null, Array.Empty<Command>(), null }, new Command[]?[] { Array.Empty<Command>(), Two, null } }),
+        new History(83, 3, new List<Command[]?[]> { new Command[]?[] { null, Array.Empty<Command>(), null }, new Command[]?[] { Array.Empty<Command>(), Two, null } }),
         new Checksum(2, 1240, 0xDEADBEEF12345678),
         new DesyncFound(1240),
+        new Ping(1 << 29, 80, 123456, -3),
+        new Pong(1 << 29, 123400) { Round = 9 },
+        new Status(4, 130, 2, 60000, 3000, -1, new[] { new PlayerLink(LinkState.Here, 40), new PlayerLink(LinkState.CatchingUp, 90, 430) }),
+        new Ask(Wish.WaitLonger),
+        new Say(1, true, "Åsa", "Nu går vi på Storgården! 🐈"),
+        new Mark(2, MarkKind.Help, 40, 70),
         new Leave(),
     };
 
@@ -49,7 +57,7 @@ public class NetCodecTests
     [Fact]
     public void AnEmptyStepIsAFewBytes()
     {
-        Assert.InRange(NetCodec.Encode(new StepBatch(1, 18_000, Array.Empty<Command>())).Length, 1, 6);
+        Assert.InRange(NetCodec.Encode(new StepBatch(1, 18_000, Array.Empty<Command>())).Length, 1, 7);
     }
 
     /// <summary>Trasiga byte ger InvalidDataException och aldrig något annat.</summary>
