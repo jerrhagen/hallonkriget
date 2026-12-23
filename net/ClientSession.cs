@@ -67,6 +67,9 @@ public sealed class ClientSession : NetSession
     private long _lostSince = -1, _nextTry, _nextPing;
     private int _choice;
 
+    /// <summary>Det vi har valt och värden inte har svarat på än. Det visas som om värden redan hade sagt ja.</summary>
+    private Choose? _unanswered;
+
     /// <summary>Meddelanden om matchen som hann före beskedet att den har börjat.</summary>
     private readonly List<NetMessage> _early = new();
 
@@ -114,7 +117,11 @@ public sealed class ClientSession : NetSession
     /// <summary>Väljer läger, lag och färg, och säger om vi är klara att börja.</summary>
     public void Choose(Faction faction, bool ready, byte team, byte color)
     {
-        if (Phase == SessionPhase.Lobby) Send(ITransport.HostPeer, new Choose(++_choice, faction, ready, team, color));
+        if (Phase != SessionPhase.Lobby) return;
+        _unanswered = new Choose(++_choice, faction, ready, team, color);
+        Send(ITransport.HostPeer, _unanswered);
+        Lobby = WithOwnChoice(Lobby);
+        RaiseLobbyChanged();
     }
 
     public void Choose(Faction faction, bool ready)
@@ -371,16 +378,25 @@ public sealed class ClientSession : NetSession
         else if (message is History h) Game!.AddHistory(h);
     }
 
+    private LobbyUpdate WithOwnChoice(LobbyUpdate lobby)
+    {
+        if (_unanswered is not { } mine || lobby.Choice >= mine.Revision) return lobby;
+        var slots = lobby.Slots.ToArray();
+        slots[lobby.You] = slots[lobby.You] with { Faction = mine.Faction, Ready = mine.Ready, Team = mine.Team, Color = mine.Color };
+        return lobby with { Slots = slots };
+    }
+
     private void OnLobby(LobbyUpdate m)
     {
         if (m.Revision <= Lobby.Revision || Phase == SessionPhase.Ended) return;
         bool again = Game is not null;
         // Samma match som vi spelar: en lobby som kom fram sent.
         if (again && m.Round == Round) return;
-        Lobby = m;
+        Lobby = again ? m : WithOwnChoice(m);
         HostPlayer = 0;
         if (again)
         {
+            _unanswered = null;
             _lostSince = -1;
             (_line, Heir) = (null, -1);
             (_awaitingStart, _returning) = (false, false);

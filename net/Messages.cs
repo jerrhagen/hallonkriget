@@ -102,9 +102,12 @@ public sealed record HostVersion(string Version) : NetMessage;
 
 public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 
-/// <summary>Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny.</summary>
+/// <summary>
+/// Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny. Choice är det senaste av
+/// mottagarens egna val som är med.
+/// </summary>
 public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
-    VictoryRule Victory = VictoryRule.ThicketOrStores) : NetMessage
+    VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0) : NetMessage
 {
     /// <summary>Platserna i den ordning de får kartans startplatser: som i lobbyn, men med lagkamrater bredvid varandra.</summary>
     public static List<int> Seating(IReadOnlyList<LobbySlot> slots)
@@ -270,6 +273,7 @@ public static class NetCodec
                 }
                 s.WriteByte((byte)m.Start);
                 s.WriteByte((byte)m.Victory);
+                WriteInt(s, m.Choice);
                 break;
             case Choose m:
                 s.WriteByte((byte)Kind.Choose);
@@ -443,7 +447,7 @@ public static class NetCodec
                 for (int i = 0; i < slots.Length; i++)
                     slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s), ReadByte(s), ReadByte(s));
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
-                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s)) { Round = round };
+                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s)) { Round = round };
             }
             case Kind.Choose:
                 return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s), ReadByte(s), ReadByte(s));

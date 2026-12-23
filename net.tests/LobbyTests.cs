@@ -117,6 +117,37 @@ public class LobbyTests
         }
     }
 
+    /// <summary>Den som klickar två gånger på Lag innan värden har svarat ska komma till det andra laget, och se det hela tiden.</summary>
+    [Fact]
+    public void YourOwnChoiceShowsAtOnceAndNeverJumpsBack()
+    {
+        var table = new Table(2, TestData.FourFarms) { Network = { MinDelayMs = 250, MaxDelayMs = 300 } };
+        table.Join("Kalle");
+        table.Run(2000);
+        var kalle = (ClientSession)table.Seats[1].Session;
+        LobbySlot Mine() => kalle.Lobby.Slots[kalle.Lobby.You];
+        byte taken = table.Host.Lobby.Slots[0].Color, own = Mine().Color;
+
+        for (byte team = 1; team <= 2; team++)
+        {
+            kalle.Choose(Mine().Faction, Mine().Ready, (byte)(Mine().Team + 1), own);
+            Assert.Equal(team, Mine().Team);
+            table.Run(100);
+        }
+        for (int i = 0; i < 40; i++)
+        {
+            table.Run(50);
+            Assert.Equal(2, Mine().Team);
+        }
+        Assert.Equal(2, table.Host.Lobby.Slots[1].Team);
+
+        // Det värden säger nej till går tillbaka när svaret har kommit.
+        kalle.Choose(Mine().Faction, true, 2, taken);
+        table.Run(2000);
+        Assert.Equal(own, Mine().Color);
+        Assert.Equal(table.Host.Lobby.Slots, kalle.Lobby.Slots);
+    }
+
     [Fact]
     public void TheMapDecidesHowManyFit()
     {

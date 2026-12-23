@@ -90,7 +90,7 @@ public partial class InviteBox : VBoxContainer
         string whole = new Place(address, _port).ToString();
         var row = new HBoxContainer();
         var name = Style.Small(label);
-        name.CustomMinimumSize = new Vector2(84, 0);
+        name.CustomMinimumSize = new Vector2(92, 0);
         var copy = MenuParts.Button("Kopiera", 28);
         copy.CustomMinimumSize = new Vector2(76, 28);
         copy.AddThemeFontSizeOverride("font_size", 13);
