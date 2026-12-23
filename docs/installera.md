@@ -82,24 +82,86 @@ Har spelets regler ändrats går det inte att fortsätta en match som är sparad
 
 ## Spela tillsammans
 
-En spelare är värd och de andra ansluter till värden. **Alla ska ha samma version av spelet.** Numret står längst ner i menyn. Har någon en annan säger spelet det, och vem som behöver hämta den nya.
+![Värdens lobby med inbjudan, lag och prat](stilprov/flera-lobbyn.jpg)
 
-1. Värden väljer Flera spelare och Bli värd, och säger sin adress till de andra.
-2. De andra väljer Flera spelare, skriver värdens adress och väljer Anslut.
-3. Värden väljer karta, alla väljer läger, och värden startar.
+Två till fyra kan spela. En av er är **värd** och de andra ansluter till värden. Datorn kan ta de platser som blir över.
 
-Första gången kan Windows fråga om spelet får använda nätverket, och en Mac om det får hitta enheter på det lokala nätverket eller ta emot anslutningar. Svara **Tillåt**, annars når ni inte varandra. I Windows: tillåt både privata och offentliga nätverk om ni använder Tailscale eller ZeroTier.
+**Alla ska ha samma version av spelet.** Numret står längst ner i menyn. Har någon en annan säger spelet det, och vem som behöver hämta den nya.
 
-Sitter ni på samma nätverk hemma räcker adressen som står i lobbyn. Över internet finns två sätt att nå värden:
+### Du som är värd
 
-- **Ett gemensamt virtuellt nätverk (enklast).** Alla installerar Tailscale eller ZeroTier, som är gratis för en handfull personer, och går med i samma nätverk. Värdens adress är då den adress värdens dator har i det nätverket (i Tailscale står den i programmets lista över enheter, och börjar på 100).
-- **En öppen port.** Värden öppnar port 7958 (UDP) i sin router och pekar den mot sin dator. Värdens adress är då hemmets adress mot internet.
+1. Välj **Flera spelare** och **Bli värd**. Frågar datorn om spelet får använda nätverket: svara **Tillåt**. På Windows ska både privata och offentliga nätverk vara ikryssade.
+2. Vänta ett par sekunder på raden under **Bjud in**. Spelet ber din router släppa in de andra.
+3. Tryck på **Kopiera inbjudan** och klistra in den i er chatt. Det är en rad som börjar med `Hallonkriget:`.
+4. Välj karta, läger och lag, och tryck på **Starta** när alla är klara.
 
-Om någon tappar kontakten väntar spelet i högst 30 sekunder. Kommer spelaren tillbaka räknar spelet ikapp; annars tar datorn över gården.
+### Du som ska ansluta
 
-Försvinner värden blir en av de andra värd, och matchen går vidare. Går värden med flit tar det någon sekund. Kraschar värdens dator väntar de andra i 30 sekunder först. För att det ska fungera måste de andra kunna nå den nya värden, vars port är 7958 plus platsen i lobbyn (7959, 7960 och så vidare). I ett gemensamt virtuellt nätverk går det av sig självt, om Windows brandvägg får släppa in spelet. Med en öppen port i värdens router går det inte: då spelar var och en vidare mot datorn.
+1. Kopiera hela raden som värden skickade.
+2. Välj **Flera spelare** och klistra in den i rutan. Tryck på **Anslut**.
+3. Välj läger, lag och färg, och tryck på **Klar**.
 
-Om spelet säger att matchen har gått isär har de två datorerna räknat olika. Då sparas en reprisfil hos var och en. Skicka båda filerna till Aron.
+Det är allt när det går som det ska. Samma inbjudan fungerar också för den som sitter i samma hem som värden.
+
+### När de andra inte kommer in
+
+I värdens hem sitter en router. Den stänger ute allt som ingen har bett om, och det är bra i vanliga fall. Spelet ber den om att öppna en väg in, men alla routrar går inte med på det. Då står det i rött under **Bjud in**. Prova i den här ordningen:
+
+**1. Låt någon annan vara värd.** Det räcker att en av er har en router som säger ja. Det tar en minut att prova.
+
+**2. Använd ett privat nät.** Det fungerar nästan alltid. Tailscale och ZeroTier är program som får era datorer att tro att de står i samma hem. Bägge har en gratisversion för privat bruk. Spelet har inget med dem att göra, och ni kan ta bort dem efteråt. Välj ett av dem.
+
+Med Tailscale:
+
+1. Alla hämtar programmet på [tailscale.com/download](https://tailscale.com/download), installerar det och loggar in, till exempel med ett konto hos Google, Microsoft eller Apple. Var och en har sitt eget konto.
+2. Värden öppnar [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines) i webbläsaren, hittar sin egen dator i listan, och väljer **Share** i menyn med de tre punkterna. Skicka länken som kommer till de andra.
+3. De andra öppnar länken och tackar ja. Nu ser de värdens dator, och ingenting annat i ert hem.
+4. Se till att Tailscale är igång hos alla. Värden går in i lobbyn på nytt, ser raden om att inbjudan fungerar i Tailscale, och kopierar en ny inbjudan.
+
+På det här sättet når de andra värden, men inte varandra. Försvinner värden mitt i matchen får var och en därför spela vidare mot datorn.
+
+Med ZeroTier:
+
+1. Värden skapar ett konto på [zerotier.com](https://www.zerotier.com). Där finns ett nät från början. Det har ett nummer med 16 tecken.
+2. Alla hämtar programmet på [zerotier.com/download](https://www.zerotier.com/download/) och startar det. Klicka på dess ikon vid klockan, välj **Join New Network** och klistra in numret.
+3. Värden släpper in var och en på nätets sida på webben. I listan över enheter står det **Not Authorized** tills värden har godkänt dem.
+4. Värden går in i lobbyn på nytt och kopierar en ny inbjudan.
+
+Här når alla varandra, så matchen klarar att värden försvinner. Namnen på knapparna i de här programmen kan ha ändrats sedan det här skrevs.
+
+**3. Öppna porten i routern för hand.** Det går att göra en gång för alla, men inte hos alla leverantörer.
+
+1. Öppna routerns sida i webbläsaren. Den ligger oftast på `192.168.1.1` eller `192.168.0.1`, och lösenordet står ofta på en lapp under routern.
+2. Leta efter något som heter **UPnP** och slå på det. Bli värd igen i spelet. Säger det att vägen in är öppen är du klar.
+3. Annars: leta efter **Port forwarding**, **Portvidarebefordran** eller **Virtual server**. Lägg till port **7958**, typ **UDP**, till din dators adress. Den står i lobbyn efter **I samma hem**.
+4. Leta efter routerns adress utifrån. Den kallas ofta WAN eller extern IP. Tryck på **Vad gör jag?** i lobbyn och skriv in den, så kommer den med i inbjudan.
+
+Börjar adressen utifrån på 10, 172.16–172.31, 192.168 eller 100.64–100.127 delar du den med andra kunder hos din leverantör. Då hjälper det inte att öppna porten. Gör 1 eller 2, eller fråga leverantören efter en egen publik IP-adress.
+
+### Det spelet säger, och vad du gör
+
+| Det står | Gör så här |
+| --- | --- |
+| Ingen svarade hos värden | Är värden kvar i lobbyn? Står det där att vägen in är öppen? Svarade värden Tillåt när datorn frågade? |
+| Adressen gäller bara hemma hos värden | Du har fått en adress som börjar på 192.168. Be om hela inbjudan |
+| Det är en adress i Tailscale, och det är inte igång på den här datorn | Starta Tailscale, logga in och försök igen |
+| Ni har olika versioner | Den med det lägsta numret hämtar den nya |
+| Alla platser är tagna | Fler än fyra går inte. Är någon av dem en dator kan värden ta bort den |
+| Port 7958 är upptagen | Du har spelet öppet två gånger. Stäng det ena |
+
+### Under matchen
+
+- **Enter** öppnar fältet att skriva i, och Enter igen skickar. Med lag väljer du om alla ska se det eller bara laget.
+- **E**, eller knappen Peka, pekar på kartan. Det blir "anfall här" hos en fiende, "hjälp här" på din egen mark och annars "titta här". I ett lag ser bara laget det.
+- **Uppe till höger** står alla som är med. Klicka på ett namn för att se den gården. Bredvid en lagkamrat finns knappen som skickar varor.
+- **Mellanslag** pausar för alla. Det syns vem som gjorde det, och vem som helst kan sätta igång igen.
+- **Tappar någon kontakten** väntar spelet i 30 sekunder. Sedan tar datorn över gården. Kommer hen tillbaka senare, genom att ansluta igen med samma inbjudan och samma namn, får hen sin gård åter.
+- **Försvinner värden** blir en av de andra värd och matchen går vidare. Det förutsätter att de andra kan nå varandra: i samma hem, i samma nät i ZeroTier, eller genom en router som släpper in dem. Kan de inte det får var och en frågan om datorn ska spela de andras gårdar.
+- **Efter matchen** öppnar värden lobbyn igen med Spela igen, och alla är kvar.
+
+Matchen sparas av sig själv, och ligger under **Repriser** i menyn. Där går det att titta på den med vems ögon man vill.
+
+Säger spelet att matchen har gått isär har två datorer räknat olika. Det ska inte hända. Om det ändå gör det sparas en fil hos var och en, i mappen `spara` (se tabellen ovan). Skicka filerna till Aron.
 
 ## Om något går fel
 

@@ -131,7 +131,7 @@ public static class NetGame
         GoodbyeReason.OtherProtocol or GoodbyeReason.OtherVersion => (VersionTexts.ForGuest(HostVersion(session), GameVersion.Current), ""),
         // Samma version men byggda vid olika tillfällen. Händer bara den som bygger spelet själv.
         GoodbyeReason.OtherRules or GoodbyeReason.OtherData => ($"Värdens version {GameVersion.Current} har andra regler än din.", "Hämta spelet på nytt, båda två."),
-        GoodbyeReason.LobbyFull => ("Alla platser är tagna.", "Be värden byta till en karta med fler gårdar, eller ta bort en datorspelare."),
+        GoodbyeReason.LobbyFull => ("Alla platser är tagna.", "Fyra är det mesta som går. Är någon av dem en dator kan värden ta bort den."),
         GoodbyeReason.MatchRunning => ("Matchen har redan börjat.", "Du kan vara med i nästa. Var du redan med i den här: anslut med samma namn som förut."),
         GoodbyeReason.TakenOver => ("Datorn har tagit över gården.", ""),
         GoodbyeReason.HostLeft => ("Värden har avslutat spelet.", ""),
