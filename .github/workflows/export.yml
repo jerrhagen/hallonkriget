@@ -47,8 +47,8 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Hallonkriget-mac
-          # Programpaketet laddas upp som zip, så att filrättigheterna och signaturen följer med.
+          name: Hallonkriget-mac-osignerad
+          # Programpaketet laddas upp som zip, så att filrättigheterna följer med. Mac-maskinen signerar det.
           path: bygge/Hallonkriget-mac.zip
           if-no-files-found: error
 
@@ -71,21 +71,49 @@ jobs:
           if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
           grep -q "Ljudprov:" logg.txt || { echo "Spelet kom aldrig igång"; exit 1; }
 
-  prova-mac:
+  mac:
+    # Programmet byggs på Linux men signeras och provas här: en Mac med Apple-processor kör bara kod
+    # som är signerad, och signaturen som görs på Linux räcker inte för allt som ligger i paketet.
     needs: bygg
     runs-on: macos-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Hallonkriget-mac
-      - name: Starta spelet utan fönster
+          name: Hallonkriget-mac-osignerad
+      - name: Signera och starta spelet utan fönster
         run: |
           unzip -q Hallonkriget-mac.zip
+          rm Hallonkriget-mac.zip
           app=$(ls -d *.app | head -1)
-          ls "$app/Contents/MacOS" "$app/Contents/Resources"
-          codesign --verify --verbose "$app" || echo "signaturen stämmer inte"
-          bin=$(ls "$app/Contents/MacOS" | head -1)
-          "$app/Contents/MacOS/$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med fel: $?"
-          tail -40 logg.txt
+          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -1)"
+          prova() {
+            "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1
+            echo "avslutades med kod $?"
+          }
+          echo "== Som det kom från Linux"
+          prova || true
+          if ! grep -q "Ljudprov:" logg.txt; then
+            echo "== Signerar om"
+            xattr -cr "$app"
+            find "$app" -type f \( -name '*.dylib' -o -perm +111 \) -exec codesign --force --sign - {} \; 2>&1 | tail -5
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -3
+            prova || true
+          fi
+          tail -30 logg.txt
+          if ! grep -q "Ljudprov:" logg.txt; then
+            echo "== Systemets felrapport"
+            sleep 5
+            rapport=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+            test -n "$rapport" && head -c 6000 "$rapport"
+            log show --last 2m --predicate 'eventMessage CONTAINS[c] "Hallonkriget"' 2>/dev/null | tail -30
+            echo "Spelet kom aldrig igång"; exit 1
+          fi
           if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
-          grep -q "Ljudprov:" logg.txt || { echo "Spelet kom aldrig igång"; exit 1; }
+          rm -f logg.txt prov.wav
+          ditto -c -k --keepParent "$app" Hallonkriget-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hallonkriget-mac
+          path: Hallonkriget-mac.zip
+          if-no-files-found: error
