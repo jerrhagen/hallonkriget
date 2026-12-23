@@ -185,8 +185,7 @@ public sealed partial class GameState
         p.StepProgress = p.StepTotal = 0;
         p.From = p.Tile;
         if (p.Tile == destination) return true;
-        // Gårdsfolket håller sig på stigen. Soldaterna tar den kortaste vägen.
-        if (!Paths.FindPath(p.Tile, destination, MoveOf(p), p.Path, IsInTheEast(p.Owner), keepsToPaths: p.Unit < 0))
+        if (!Paths.FindPath(p.Tile, destination, MoveOf(p), p.Path, IsInTheEast(p.Owner)))
         {
             p.Path.Clear();
             return false;

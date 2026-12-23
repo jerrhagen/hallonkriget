@@ -43,7 +43,9 @@ void fragment() {
 		stomme.a *= t.r > 160.0 ? 1.0 - smoothstep(0.0, 0.5, skeden[6]) : 1.0;
 		if (framme(t.r, 0, 80.0)) col = over(col, stomme);
 	} else {
-		col = over(col, vec4(stomme.rgb, stomme.a * mark));
+		// Golvets egen färg kommer fram först när bjälkarna ligger där, annars syns deras avtryck
+		float fram = t.a < 230.0 ? smoothstep(0.1, 0.4, skeden[1]) : mark;
+		col = over(col, vec4(stomme.rgb, stomme.a * fram));
 	}
 	if (t.g > 0.0) {
 		float k = floor((t.g - 1.0) / 84.0);

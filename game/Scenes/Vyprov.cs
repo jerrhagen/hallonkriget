@@ -22,6 +22,7 @@ namespace Hallonkriget.Game;
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
 /// --scen=bygge|rivning spelar upp ett bygge eller en rivning vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
+/// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// --folj låter kameran glida från första vyn till den andra under tiden. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
@@ -36,7 +37,22 @@ public partial class Vyprov : Node2D
     private int _frames, _slow;
     private string _scene = "";
     private double _seconds, _played;
-    private bool _glides;
+    private bool _glides, _measuresPaths;
+    private WorldView _world = null!;
+    private long _onTiles, _onPaint;
+
+    private void MeasurePaths()
+    {
+        var map = _match.State.Map;
+        foreach (var v in _world.People)
+        {
+            var p = v.Person;
+            if (!v.Visible || p.Unit >= 0 || !p.IsMoving || !map.IsTrodden(p.From) || !map.IsTrodden(p.Tile)) continue;
+            _onTiles++;
+            var at = v.Position / WorldView.Tile;
+            if (Math.Max(_world.Field.Sample(at, Ground.Path), _world.Field.Sample(at, Ground.Gravel)) > 0.585f) _onPaint++;
+        }
+    }
 
     public override void _Ready()
     {
@@ -67,6 +83,7 @@ public partial class Vyprov : Node2D
             var n = v.Split(',').Select(Number).ToArray();
             _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile, n[2]));
         }
+        (_world, _measuresPaths) = (world, args.ContainsKey("stigmatt"));
         AddChild(_camera = new Camera2D());
         AddPaper();
         Show(0);
@@ -126,6 +143,7 @@ public partial class Vyprov : Node2D
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
         if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera);
+        if (_measuresPaths) MeasurePaths();
         if (_seconds > 0)
         {
             _played += delta;
@@ -135,7 +153,11 @@ public partial class Vyprov : Node2D
                 _camera.Position = _views[0].At.Lerp(_views[1].At, t);
                 _camera.Zoom = Vector2.One * Mathf.Lerp(_views[0].Zoom, _views[1].Zoom, t);
             }
-            if (_played >= _seconds) GetTree().Quit();
+            if (_played >= _seconds)
+            {
+                if (_measuresPaths) GD.Print($"På den målade stigen: {100.0 * _onPaint / Math.Max(1, _onTiles):F1} % av {_onTiles} mätningar");
+                GetTree().Quit();
+            }
             return;
         }
         if (--_wait > 0) return;

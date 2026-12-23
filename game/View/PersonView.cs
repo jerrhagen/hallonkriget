@@ -174,7 +174,7 @@ public partial class PersonView : Node2D
         float off = _offset.DistanceTo(wanted);
         _shuffling = stepping || off > (_shuffling ? 0.5f : 8);
         // Den som satt kvar vid bordet skyndar sig ikapp.
-        if (_shuffling) _offset = _offset.MoveToward(wanted, Late ? 14 : 8);
+        if (_shuffling) _offset = _offset.MoveToward(wanted, Late ? 14 : Mathf.Max(8, off * 0.35f));
     }
 
     /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats.</summary>

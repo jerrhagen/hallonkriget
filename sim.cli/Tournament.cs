@@ -26,7 +26,7 @@ public static class Tournament
         public Difficulty Difficulty;
         public int Army, Lost, Buildings, Taken, People, Meals, GaveUpAt15, GaveUpAt40, GaveUp, Gravel;
         /// <summary>Tick som bärarna har stått och väntat på en full stigruta.</summary>
-        public long Waited, Walked, OnPath;
+        public long Waited;
         /// <summary>Minuten för det första egna anfallet, eller -1, och soldaterna då.</summary>
         public int AttackMinute = -1, AttackTick, AttackArmy, AttackKinds;
         /// <summary>Ticket då utkiken varslade om det första anfallet mot gården, och då det första slaget eller huset där kom, eller -1.</summary>
@@ -124,7 +124,6 @@ public static class Tournament
                 if (now.Count < sides.Count / 4 || now.Count == 0) break;
                 Console.WriteLine($"  minut {10 * (k + 1),3}: {now.Average(c => c.Buildings),4:F0} hus {now.Average(c => c.People),4:F0} folk {now.Average(c => c.Army),5:F1} soldater {now.Average(c => c.Idle),4:F1} lediga bärare");
             }
-            Console.WriteLine($"  Bärarna gick på stig eller väg {100.0 * sides.Sum(s => s.OnPath) / Math.Max(1, sides.Sum(s => s.Walked)):F1} % av tiden de gick.");
             Console.WriteLine($"  Grusväg: {sides.Average(s => s.Gravel):F0} rutor. Väntat på fulla stigar: {sides.Average(s => s.Waited / 600.0):F0} minuter tillsammans.");
             if (attackers.Count > 0)
                 Console.WriteLine($"  Eget första anfall eller motanfall: i {Percent(attackers.Count, sides.Count)} av matcherna, minut {attackers.Average(s => s.AttackMinute):F0} i snitt (tidigast {attackers.Min(s => s.AttackMinute)}), " +
@@ -165,13 +164,7 @@ public static class Tournament
             for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Winner < 0; t++)
             {
                 state.Tick(none);
-                foreach (var q in state.People)
-                {
-                    if (q.WaitTicks > 0) sides[q.Owner].Waited++;
-                    if (q.Role != PersonRole.Carrier || !q.IsMoving) continue;
-                    sides[q.Owner].Walked++;
-                    if (state.Map.IsTrodden(q.Tile) || state.Map.TerrainAt(q.Tile) == Terrain.Road) sides[q.Owner].OnPath++;
-                }
+                foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
                 foreach (var p in state.Players)
                 {

@@ -12,7 +12,7 @@ namespace Hallonkriget.Game.View;
 public static class PathWalk
 {
     /// <summary>Så långt till höger om stigens mitt går man, i världspixlar. Stigen är ungefär sjuttio bred.</summary>
-    private const float KeepRight = 11;
+    private const float KeepRight = 9;
 
     /// <summary>Den ritade platsen, eller null när personen står still.</summary>
     public static Vector2? At(Person p, GameMap map, MarkField field)
@@ -39,7 +39,7 @@ public static class PathWalk
 
         float onPath = Mathf.Lerp(Firm(map, a), Firm(map, b), Mathf.SmoothStep(0, 1, f));
         var right = new Vector2(-way.Y, way.X).Normalized();
-        float lane = Mathf.Lerp(3, KeepRight + (p.Id % 5 - 2) * 1.6f, onPath);
+        float lane = Mathf.Lerp(3, KeepRight + (p.Id % 5 - 2) * 1.2f, onPath);
         var shown = onPath > 0 ? at.Lerp(field.Shown(at, map.TerrainAt(b) == Terrain.Road ? Ground.Road : Ground.Path), onPath) : at;
         return shown * WorldView.Tile + right * lane;
     }
