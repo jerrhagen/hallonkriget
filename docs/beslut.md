@@ -141,6 +141,18 @@ Aron såg fyra klipp ur spelet på mobilen, utan ljud. Det han sade, och vad det
 - **Figurerna ritas om** (F10): mindre trädgårdstomte med bollnäsa, mer svensk bilderbok. Regeln från omtaget står kvar: inget lånas från någon annans figurer. Först ett prov med sex figurer som Aron får se, sedan alla.
 - Ljudet har han inte hört än.
 
+## 2026-12-23: Figurerna ritas om (F10)
+
+Alla människor, pysslingar och soldater är omritade så att de hör till samma bok som husen. Stilen står i `art/STIL.md` under Figurerna. Provet med de sju första ligger i `docs/stilprov/omritning-prov.jpg`; pysslingens ansikte gjordes sedan om.
+
+- *Människorna* är fem huvuden höga i stället för tre, med krum rygg, stora händer och egna ansikten. Lika höga som förut, så att de får plats vid husen. De små husens dörrar är fortfarande för låga för dem; figurerna skulle bli oläsliga om de krympte.
+- *Pysslingarna* är barn i för stora kläder som bor under golvet: runda kinder, stora ögon, barfota. Alla på Torpet utom Algot är pysslingar, i alla yrken. Det är också det som skiljer lägren åt på håll.
+- *Huvudbonaden är något som blivit över* och hör till yrket: kotte, valnötsskal, kapsyl, mutter, konservburk, hallon. Ingen toppluva och ingen röd bollnäsa någonstans, inte heller i ikonerna och på kartbordet.
+- *Kökshjälmarna* är bara utseende. Räfsbrigaden har kaffekopp eller durkslag, gardet en grytlapp eller bakplåt på bröstet. Reglerna och utrustningen i `units.json` är orörda.
+- *Åtta människokroppar och fyra pysslingkroppar* i stället för en av varje. Var och en har sitt skelett i riggen, som är 2,9 MB mot 1,3 förut. Atlasen är 3072 punkter bred.
+- *Mörk ytterkontur på håll.* Under zoom 0,85 ritas figurens siluett i bläck bakom den. Spelet börjar i zoom 0,5, och där försvann pysslingarna annars mot gruset.
+- *Djuren* har fått samma linje. Kon är omritad och Sixtens svans har fått en spets; resten passade ihop som de var.
+
 ## 2026-12-23: Snabbstart och grusväg (F0)
 
 Aron bad om två saker: ett läge där en match går fortare, och en bättre väg som kostar.

@@ -32,6 +32,9 @@ public partial class Klippdocka : Node2D
     /// <summary>Fler varv än så ser man inte. Den som springer ännu fortare får glida lite (hönsen).</summary>
     private const float Fastest = 4.6f;
 
+    /// <summary>Under den här inzoomningen får figurerna en mörk ytterkontur, så att de syns mot grus och gräs.</summary>
+    private const float EdgeBelow = 0.85f;
+
     private static readonly string[] Gaits = { "ga_", "lunka_", "spring_" };
 
     private static readonly Color FarTone = new(0.8f, 0.79f, 0.8f);
@@ -55,6 +58,7 @@ public partial class Klippdocka : Node2D
     private float _slump, _grip = 1;
     private int _gait;
     private Color _team = Colors.White;
+    private bool _drawnEdge, _edgePass;
 
     public Klippdocka(string figure)
     {
@@ -63,6 +67,14 @@ public partial class Klippdocka : Node2D
     }
 
     public DollFigure Figure => _figure;
+
+    /// <summary>Kartans inzoomning i skärmens punkter. Sätts av WorldView varje bildruta.</summary>
+    public static float WorldZoom { get; set; } = 1;
+
+    /// <summary>Står utanför kartan, som en ikon: ingen ytterkontur hur långt ut kartan än är zoomad.</summary>
+    public bool Plain { get; init; }
+
+    private bool Edged => !Plain && WorldZoom < EdgeBelow;
 
     /// <summary>Rörelsen som visas just nu.</summary>
     public string Motion => (_once ?? _motion).Name;
@@ -247,7 +259,7 @@ public partial class Klippdocka : Node2D
 
     private void RedrawIfNew()
     {
-        if (OnScreen && (_drawnMotion != (_once ?? _motion) || _drawnFrame != Frame())) QueueRedraw();
+        if (OnScreen && (_drawnEdge != Edged || _drawnMotion != (_once ?? _motion) || _drawnFrame != Frame())) QueueRedraw();
     }
 
     private int Frame() => _once is not null ? Mathf.Min(_onceFrame, _once.Frames - 1) : (int)(_phase * _motion.Frames) % _motion.Frames;
@@ -299,6 +311,13 @@ public partial class Klippdocka : Node2D
         DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
         DrawPart(_figure.Shadow, Colors.White);
         var root = new Transform2D(0, new Vector2(_mirrored ? -1 : 1, 1), 0, Vector2.Zero);
+        _drawnEdge = Edged;
+        if (_drawnEdge)
+        {
+            _edgePass = true;
+            DrawFigure(_figure, motion, _drawnFrame, _view, root, _good is not null);
+            _edgePass = false;
+        }
         DrawFigure(_figure, motion, _drawnFrame, _view, root, _good is not null);
 
         // Djur och maskiner har ingen plats på ryggen för vimpeln: den sticker upp bakom dem.
@@ -344,7 +363,7 @@ public partial class Klippdocka : Node2D
                 case "medalj":
                     continue;
                 case "vara" when carrying:
-                    DrawGood(at);
+                    if (!_edgePass) DrawGood(at);
                     continue;
                 case "mes" or "rem":
                     if (!carrying && !figure.AlwaysFrame) continue;
@@ -400,7 +419,11 @@ public partial class Klippdocka : Node2D
         DrawPart(piece.Part, tone);
     }
 
-    private void DrawPart(DollPart part, Color tone) => DrawTextureRectRegion(part.Texture, part.Target, part.Region, tone);
+    private void DrawPart(DollPart part, Color tone)
+    {
+        if (!_edgePass) DrawTextureRectRegion(part.Texture, part.Target, part.Region, tone);
+        else if (part.Edge is { } edge) DrawTextureRectRegion(edge.Texture, edge.Target, edge.Region, Colors.White);
+    }
 
     /// <summary>Varan vilar med underkanten på mesens hylla eller på axeln. G5:s bilder är 128 px med nederkanten på 122.</summary>
     private void DrawGood(Transform2D at)

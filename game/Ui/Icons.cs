@@ -165,7 +165,7 @@ public partial class DollIcon : Control
 
     public override void _Ready()
     {
-        _doll = new Klippdocka(_figure);
+        _doll = new Klippdocka(_figure) { Plain = true };
         // Folk har axlar att bära på och skelettets skugga är smal; allt annat är ett djur eller en maskin.
         _bust = !_whole && (_figure.StartsWith("t_") || _figure.StartsWith("s_"));
         float height = _doll.Figure.Height, wide = _doll.Figure.ShadowWidth * 1.3f;
