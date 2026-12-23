@@ -2,6 +2,7 @@
 Musiken: låtarna i tunes.py spelade på instrumenten i instruments.py. Gården har fem stycken, ett varv
 var. Marschen och stridslåten är gånglåten igen och är slingor.
 """
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -204,7 +205,6 @@ def visa():
 
 def mobilisering():
     """AABB som marsch: rakare åttondelar, trumma, melodin i oktav på dragspelet."""
-    from dataclasses import replace
     rng = seeded_rng("mobilisering")
     tune = replace(GANGLAT, bpm=106, swing=.53)
     beat, part_len = tune.beat, 32 * tune.beat

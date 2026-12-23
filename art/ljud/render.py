@@ -1,6 +1,6 @@
 """
 Skriver ljuden till game/Audio/ ur originalen i inspelningar/. Kör: python art/ljud/render.py [namn ...]
-Utan namn skrivs allt, på ett par minuter. Början av ett namn räcker: "yxa" skriver alla tre yxhuggen.
+Utan namn skrivs allt, på några minuter. Början av ett namn räcker: "yxa" skriver alla tre yxhuggen.
 """
 import sys
 

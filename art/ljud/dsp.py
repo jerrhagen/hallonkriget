@@ -20,10 +20,6 @@ def seeded_rng(name):
     return np.random.default_rng(zlib.crc32(name.encode()))
 
 
-def times(secs, sr):
-    return np.arange(int(secs * sr)) / sr
-
-
 def hz(midi):
     return 440 * 2 ** ((midi - 69) / 12)
 
@@ -39,12 +35,6 @@ def lowpass(x, f, sr, order=2):
 
 def highpass(x, f, sr, order=2):
     return signal.sosfilt(signal.butter(order, f, "highpass", fs=sr, output="sos"), x)
-
-
-def curve(points, n, sr):
-    """Rät linje mellan punkterna (sekund, värde)."""
-    t, v = zip(*points)
-    return np.interp(np.arange(n) / sr, t, v)
 
 
 def mix_in(out, x, at, sr, level=1.0):
@@ -169,6 +159,33 @@ def write_ogg(file, x, sr):
     with soundfile.SoundFile(str(file), "w", sr, 1 if x.ndim == 1 else x.shape[1], "VORBIS", format="OGG", compression_level=.35) as f:
         for i in range(0, len(x), sr):
             f.write(x[i:i + sr])
+    same_serial(Path(file))
+
+
+def same_serial(file):
+    """
+    Strömmen i en OGG får ett slumpat nummer, så samma ljud skulle bli en ny fil i git varje gång. Här får
+    alla nummer 1, och sidornas kontrollsummor räknas om (CRC-32 med polynomet 04c11db7, utan spegling).
+    """
+    table = []
+    for i in range(256):
+        c = i << 24
+        for _ in range(8):
+            c = (c << 1) ^ 0x04c11db7 if c & 0x80000000 else c << 1
+        table.append(c & 0xffffffff)
+    data, at = bytearray(file.read_bytes()), 0
+    while at < len(data):
+        assert data[at:at + 4] == b"OggS"
+        count = data[at + 26]
+        end = at + 27 + count + sum(data[at + 27:at + 27 + count])
+        data[at + 14:at + 18] = struct.pack("<I", 1)
+        data[at + 22:at + 26] = bytes(4)
+        crc = 0
+        for b in data[at:end]:
+            crc = (crc << 8 & 0xffffffff) ^ table[crc >> 24 ^ b]
+        data[at + 22:at + 26] = struct.pack("<I", crc)
+        at = end
+    file.write_bytes(data)
 
 
 def read_audio(file):

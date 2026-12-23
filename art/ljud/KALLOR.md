@@ -1,6 +1,6 @@
 # Källor till ljuden
 
-Alla inspelningar som spelets ljud och musik är gjorda av. Ingenting annat är hämtat. Filen skrivs av
+Alla inspelningar som spelets ljud och musik är gjorda av. Filen skrivs av
 `python art/ljud/sources.py` ur `inspelningar/kallor.json`.
 
 - **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0, som får användas fritt om

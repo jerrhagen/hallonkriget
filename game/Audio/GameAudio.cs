@@ -46,8 +46,8 @@ public partial class GameAudio : Node
     /// <summary>Kortaste tid mellan två likadana ljud av något som händer: tjugo slag i samma tick blir ett.</summary>
     private const double EventGap = 0.14;
 
-    /// <summary>Folk går ut och in hela dagarna. Så här ofta får en dörr höras.</summary>
-    private const double DoorGap = 5;
+    /// <summary>Det som händer så ofta att det blir tjatigt får längre mellanrum: folk går ut och in hela dagarna.</summary>
+    private static readonly Dictionary<string, double> LongerGap = new() { ["dorr"] = 5, ["suck"] = 1.6 };
 
     /// <summary>Göken ropar någon gång då och då om dagen, inte om kvällen och inte i strid.</summary>
     private const double ShortestCuckoo = 80, LongestCuckoo = 240;
@@ -340,7 +340,7 @@ public partial class GameAudio : Node
 
     private void OnHappened(SoundSource source, bool own)
     {
-        if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < (source.Name == "dorr" ? DoorGap : EventGap)) return;
+        if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < LongerGap.GetValueOrDefault(source.Name, EventGap)) return;
         float gain = GainAt(source.Position);
         if (own && source.Kind == SoundKind.Event) gain = Mathf.Max(gain, OwnFloor);
         if (gain <= Inaudible) return;

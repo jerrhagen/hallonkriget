@@ -9,7 +9,7 @@ sidan och ett avstånd: ju längre bort, desto mer skog och desto mindre diskant
 """
 import numpy as np
 
-from dsp import fade, highpass, lowpass, mix_wrapped, room, seeded_rng
+from dsp import highpass, lowpass, mix_wrapped, room, seeded_rng
 from recordings import clip, load, unit
 
 SR = 44100
