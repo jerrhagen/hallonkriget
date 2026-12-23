@@ -14,7 +14,8 @@
     "title": "Sixtens dagbok, söndag",
     "text": [
       "Tio burkar. Etiketterna är skrivna för hand. Det står Hallon 1958 på nio och Bevismaterial på en.",
-      "Major satt på andra sidan snåret hela eftermiddagen. Vi såg på varandra. Ingen av oss sade något om svansen."
+      "Gärdsgården är tio rutor lång. Holgers drängar gick runt den över bron, trots att det var längre. Holger har klagat på bron.",
+      "Major satt på andra sidan hela eftermiddagen. Vi såg på varandra. Ingen av oss sade något om svansen."
     ]
   },
   "start": {
@@ -58,7 +59,7 @@
       { "id": "farhagen", "at": [31, 12] },
       { "id": "stickstugan", "at": [33, 21] }
     ],
-    "soldiers": [{ "unit": "rafsbrigaden", "count": 3, "at": [34, 24], "facing": 2 }],
+    "soldiers": [{ "unit": "rafsbrigaden", "count": 3, "at": [28, 29], "facing": 2 }],
     "paths": [
       [[7, 17], [31, 17]],
       [[9, 22], [31, 22]],
@@ -114,14 +115,14 @@
       "say": "Holger skickar sitt garde till snåret. De har kastrullock.",
       "wave": [
         { "unit": "hogaffelgardet", "count": 2, "at": [62, 20], "go_to": [48, 20] },
-        { "unit": "rafsbrigaden", "count": 4, "at": [62, 24], "go_to": [48, 23] }
+        { "unit": "rafsbrigaden", "count": 3, "at": [62, 24], "go_to": [48, 23] }
       ]
     },
     {
-      "minute": 16,
+      "minute": 17,
       "say": "Holger skickar alla han har till snåret. Han säger att det är en utflykt.",
       "wave": [
-        { "unit": "hogaffelgardet", "count": 3, "at": [62, 20], "go_to": [48, 20] },
+        { "unit": "hogaffelgardet", "count": 2, "at": [62, 20], "go_to": [48, 20] },
         { "unit": "rafsbrigaden", "count": 5, "at": [62, 24], "go_to": [48, 23] }
       ]
     }
