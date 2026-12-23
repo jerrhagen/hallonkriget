@@ -41,6 +41,7 @@ Speldatan läses av `sim/Data` till `GameData`. Varje mapp under `sim/` är en m
 ```
 dotnet test -c Release              # alla tester, ska alltid vara gröna (Release går flera gånger fortare)
 HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck   # långa datormatcher med en vakthund som letar efter det som fastnar
+HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests|InspectionTests|LookingTests|BrokenSaveTests"   # varuräkning, inspektion, frågor och trasiga sparfiler över långa matcher (docs/granskning/felsokning.md)
 python tools/slumpklick.py match    # tusentals slumpade klick i spelet, utan fönster (även uppdrag, meny, slut)
 python tools/langkorning.py         # lång körning som mäter minne
 python game/Net/natprov.py --fall alla   # flera spelare på riktigt, nio fall, mellan processer på samma dator

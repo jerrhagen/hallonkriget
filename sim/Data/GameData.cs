@@ -481,6 +481,8 @@ public sealed class GameData
                 if (foods.Exists(x => x.Good == good)) throw new GameDataException($"food.json: {id} finns två gånger");
                 int value = f.GetProperty("mood").GetInt32();
                 if (value <= 0) throw new GameDataException($"food.json: {id} måste ge humör");
+                // Arbetsbonusen räknas som ett extra tick var 100/procent:e tick, så över hundra går det inte att dela.
+                if (f.TryGetProperty("percent", out var percent) && percent.GetInt32() is < 0 or > 100) throw new GameDataException($"food.json: {id} har en bonus utanför 0–100 procent");
                 foods.Add(new FoodDef(good, value,
                     f.TryGetProperty("with", out var w) ? Good(w.GetString()!, "food.json") : -1,
                     f.TryGetProperty("bonus", out var bo) ? ParseBonus(bo.GetString()!) : FoodBonus.None,
@@ -603,6 +605,8 @@ public sealed class GameData
 
                 // Designdokumentet: en liten byggnad tar ungefär en minut när materialet finns.
                 int buildSeconds = b.TryGetProperty("build_seconds", out var bs) ? bs.GetInt32() : 30 + 30 * (w > h ? w : h);
+                // Ett bygge är klart när arbetet har nått byggtiden. Med noll görs inget arbete, och huset blir aldrig färdigt.
+                if (buildSeconds < 1) throw new GameDataException($"{id}: build_seconds måste vara minst 1");
 
                 var gather = b.TryGetProperty("gathers", out var gt) ? ParseGather(gt, id) : null;
 

@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Felsökningen
+
+Hela rapporten står i `docs/granskning/felsokning.md`. Det som är beslut:
+
+- **Den som ger upp på väg hem från skogen har gjort sin vara.** Stocken, höet eller fisken som samlaren bär hem till stugan räknas som tillverkad (`Player.Produced`), så att uppdragens mål och dagboken räknar den. Förut fanns den i förrådet utan att någon hade gjort den.
+- **Det som ligger på marken där ett hus ställs ut flyttas till dörren.** Under en mur får det ligga: den nås från sidan.
+- **Sylten hör till pannkakorna hela måltiden**, inte bara när pannkakorna var det sista man åt.
+- **En sparfil ska gå ihop innan den spelas upp.** `Replay.Read` vägrar en karta som inte är 1–128 rutor, platser utanför kartan, kommandon och kontrollsummor i fel ordning och ett slut som inte följer av dem. Sparfiler som spelet har skrivit läses som förut.
+- **Listan över dem som ska bort töms sist i ticket.** Datorn rustar efter striden, och den som då gick upp i en katapult låg kvar i en lista som inte står i `Hash()`.
+- **Gränssnittet:** en vald grupp släpper Sixten, rivfrågan gäller bara medan panelen är öppen, grus och fälla hör till sin flik, och fällan visas grön bara där kärnan tar emot den.
+- **Inte ändrat, Arons att avgöra:** varan som bärs hem av den som ger upp är borta om stugan är full (453 varor i 20 långa matcher), stenen som ligger framme är borta när grusbeställningen tas tillbaka, och en planerad stig gör marken till spelarens för gott.
+
+`Replay.RulesVersion` är 21. Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. Balansen är inte ändrad. MÄTNING
+
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.
