@@ -15,7 +15,8 @@ namespace Hallonkriget.Game.Net;
 ///
 /// Efter "--": --roll=vard|gast, --namn, --logg=fil, --repris=fil, --port, --adress, --karta, --spelare=2 (så
 /// många innan värden startar), --minuter=3 (speltid), --takt=1 (klockans fart), --avvik=tick planterar ett fel,
-/// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas, och --lamna=tick
+/// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas, --hack=2 låter den
+/// stå still upp till en sekund efter två procent av tickarna, och --lamna=tick
 /// lämnar matchen med flit.
 /// </summary>
 public partial class Natprov : Node
@@ -95,12 +96,15 @@ public partial class Natprov : Node
         int wrongAt = int.Parse(Arg("avvik", "-1"));
         var freeze = Arg("frys", "-1,0").Split(',').Select(int.Parse).ToArray();
         int leaveAt = int.Parse(Arg("lamna", "-1"));
+        int jerky = int.Parse(Arg("hack", "0"));
+        var jerks = new Hallonkriget.Sim.Determinism.Rng(7919);
         _onTick = () =>
         {
             var state = game.State;
             if (state.TickCount == leaveAt) QuitSoon(0);
             if (state.TickCount == wrongAt) state.Rng.NextULong();
             if (state.TickCount == freeze[0]) OS.DelayMsec(freeze[1] * 1000);
+            if (jerks.Chance(jerky)) OS.DelayMsec(jerks.Range(50, 1000));
             if (state.TickCount % Lockstep.ChecksumInterval == 0 && state.TickCount <= _lastTick) Log($"SUMMA {state.TickCount} {state.Hash():x16}");
             if (state.TickCount == _lastTick)
             {

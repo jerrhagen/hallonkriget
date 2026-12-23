@@ -103,7 +103,11 @@ public sealed partial class GameState
             for (int good = 0; good < Data.Goods.Count; good++)
                 while (Available(from, good) > 0 && FindStorageWithSpace(owner, from.Entrance, good, except: from.Id) is { } to)
                 {
-                    if (FindIdleCarrier(owner, from) is not { } carrier) return false;
+                    if (FindIdleCarrier(owner, from) is not { } carrier)
+                    {
+                        if (!HasIdleCarrier(owner)) return false;
+                        break;
+                    }
                     if (!StartDelivery(carrier, good, from, to)) break;
                 }
         }

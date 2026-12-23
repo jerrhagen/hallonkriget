@@ -62,7 +62,7 @@ public partial class GoalNote : PanelContainer
     private readonly Hud _hud;
     private readonly VBoxContainer _rows = new();
     private readonly List<(GoalDef Goal, Label Count, IconView Tick)> _goals = new();
-    private readonly Label _time = Style.Text("");
+    private Label? _time;
     private Mission? _shown;
 
     public GoalNote(Hud hud)
@@ -109,6 +109,7 @@ public partial class GoalNote : PanelContainer
     {
         _rows.Clear();
         _goals.Clear();
+        _time = null;
         foreach (var g in mission.Goals)
         {
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -124,8 +125,7 @@ public partial class GoalNote : PanelContainer
         {
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             row.AddThemeConstantOverride("separation", 8);
-            _time.GetParent()?.RemoveChild(_time);
-            var time = _time.Fill();
+            var time = _time = Style.Text("").Fill();
             time.HorizontalAlignment = HorizontalAlignment.Right;
             _rows.With(Style.Divider(), row.With(new IconView(Icons.Symbol("klocka"), 24), time, new Control { CustomMinimumSize = new Vector2(20, 0), MouseFilter = MouseFilterEnum.Ignore }));
         }
@@ -158,7 +158,7 @@ public partial class GoalNote : PanelContainer
             tick.Alpha = p.Met ? 1 : 0;
         }
         int left = _hud.State.Mission!.TimeLeft(_hud.State.TickCount);
-        if (left < 0) return;
+        if (left < 0 || _time is null) return;
         _time.Text = Goals.Clock(left);
         _time.AddThemeColorOverride("font_color", left < Late ? Style.Red : Style.Ink);
     }

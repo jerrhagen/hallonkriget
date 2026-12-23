@@ -1,0 +1,211 @@
+"""Klickar på måfå i spelet, tiotusentals gånger, och letar efter krascher, fel i loggen och lägen man inte kommer ur.
+
+    python tools/slumpklick.py match --klick 20000            en match mot datorn
+    python tools/slumpklick.py uppdrag --klick 20000 --fro 2  uppdragen i kampanjen, ett nytt för varje omstart
+    python tools/slumpklick.py meny                           huvudmenyn, och det man hamnar i därifrån
+    python tools/slumpklick.py slut                           slutscenerna och sidorna efter uppdragen
+
+Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
+så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
+allt gick bra. Kräver $GODOT.
+"""
+import argparse
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from collections import Counter
+from pathlib import Path
+
+MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist", "mobilisering"]
+MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
+WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
+KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab"]
+
+
+class Stuck(Exception):
+    pass
+
+
+class Game:
+    """Ett spel igång, och samtalet med det genom filerna i mappen."""
+
+    def __init__(self, room, args, window):
+        self.room = room
+        room.mkdir(parents=True, exist_ok=True)
+        for name in ("in.txt", "ut.txt", "lever.txt"):
+            (room / name).unlink(missing_ok=True)
+        home = room / "anvandare"
+        home.mkdir(exist_ok=True)
+        env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
+        project = Path(__file__).resolve().parent.parent / "game"
+        command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
+        command += ([] if window else ["--headless"]) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
+        self.log = room / "logg.txt"
+        self.out = open(self.log, "w", encoding="utf-8")
+        self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
+
+    def play(self, steps, seconds=300):
+        """Spelar stegen. Svarar det spelet säger, eller None om det avslutades."""
+        order, answer = self.room / "in.txt", self.room / "ut.txt"
+        answer.unlink(missing_ok=True)
+        draft = self.room / "utkast.txt"
+        draft.write_text(";".join(steps), encoding="utf-8")
+        draft.replace(order)
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if self.process.poll() is not None:
+                return None
+            if not order.exists() and answer.exists():
+                return answer.read_text(encoding="utf-8")
+            time.sleep(0.01)
+        raise Stuck(f"spelet svarar inte på {seconds} s")
+
+    def close(self):
+        if self.process.poll() is None:
+            self.process.kill()
+        self.process.wait()
+        self.out.close()
+
+    def errors(self):
+        text = self.log.read_text(encoding="utf-8", errors="replace")
+        # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
+        real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
+        # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
+        real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
+        real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
+        return [m.start() for m in WRONG.finditer(real)], real
+
+
+def step(rng, mode):
+    """Ett slumpat steg: mest klick där det finns något att klicka på."""
+    def panel():
+        return f"{rng.randint(4, 284)},{rng.randint(4, 716)}"
+
+    def ground():
+        return f"{rng.randint(290, 1276)},{rng.randint(4, 716)}"
+
+    def middle():
+        return f"{rng.randint(480, 1080)},{rng.randint(90, 640)}"
+
+    kind = rng.random()
+    if mode in ("meny", "slut"):
+        # Knapparna: panelen till vänster, sidorna i mitten, och kartbordets papper till höger.
+        if kind < 0.40: return panel()
+        if kind < 0.70: return middle()
+        if kind < 0.85: return f"{rng.randint(870, 1255)},{rng.randint(560, 690)}"
+        if kind < 0.93: return ground()
+        return rng.choice(["Escape", "skriv:Aron 7", "Tab", "Enter", "Space", "v3"])
+    if kind < 0.32: return panel()
+    if kind < 0.55: return ground()
+    if kind < 0.63: return middle()
+    if kind < 0.73: return "h" + ground()
+    if kind < 0.77: return "s" + ground()
+    if kind < 0.83: return f"{rng.choice(['', 'h'])}{ground()}-{ground()}"
+    if kind < 0.86: return "p" + rng.choice([panel, ground])()
+    if kind < 0.88: return f"hjul:{rng.choice([-4, -2, 2, 4])}"
+    if kind < 0.90: return "1;t" + str(rng.randint(1, 8))
+    return rng.choice(KEYS)
+
+
+def place(answer):
+    if answer is None:
+        return "avslutat"
+    first = (answer.splitlines() or [""])[0]
+    return "huvudmenyn eller kartbordet" if "hastighet" not in first else (re.search(r", (laddar|slutet|menyn)", first) or ["", "matchen"])[1]
+
+
+def number(answer):
+    m = re.search(r"(\d+) s, hastighet (\d)", answer)
+    return int(m[1]) if m else None
+
+
+def can_go_on(game, answer):
+    """Går det att få spelet att gå igen härifrån? I menyn och på slutsidan är det klicken som tar en vidare."""
+    for _ in range(8):
+        while answer is not None and ", laddar" in answer.splitlines()[0]:
+            time.sleep(0.2)
+            answer = game.play(["v3"])
+        if answer is None or number(answer) is None or ", slutet" in answer.splitlines()[0]:
+            return answer
+        before = number(answer)
+        answer = game.play(["1", "t2"])
+        if answer is None or number(answer) is None or number(answer) > before or ", slutet" in answer.splitlines()[0]:
+            return answer
+        answer = game.play(["Escape", "v3"])
+    raise Stuck("spelet går inte att få igång med Escape: " + answer.splitlines()[0])
+
+
+def start_args(mode, rng, turn):
+    if mode == "meny":
+        return ["--meny", "--klarade=10"]
+    if mode == "slut":
+        # Vartannat en slutscen, vartannat ett uppdrag som spelas till slut av sin spelplan (eller förloras utan).
+        if turn % 2 == 0:
+            return [f"--karta={rng.choice(MAPS)}", f"--spola={rng.choice([2, 20])}", f"--slut={rng.choice(['vinst', 'forlust', 'ute'])}"]
+        return [f"--uppdrag={MISSIONS[turn // 2 % len(MISSIONS)]}", "--spola=90"] + rng.choice([["--byggordning"], []])
+    if mode == "uppdrag":
+        return [f"--uppdrag={MISSIONS[turn % len(MISSIONS)]}"]
+    return [f"--karta={MAPS[turn % len(MAPS)]}", f"--lager={rng.choice(['torpet', 'storgarden'])}", f"--fro={rng.randint(1, 9999)}",
+            f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 5, 25, 45])}", "--byggordning=brodgarden"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut"])
+    parser.add_argument("--klick", type=int, default=10000)
+    parser.add_argument("--fro", type=int, default=1)
+    parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
+    parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
+    opts = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    rng = random.Random(opts.fro)
+    room = Path(opts.mapp) / f"{opts.lage}{opts.fro}"
+    done = turn = bad = quits = 0
+    seen = Counter()
+    while done < opts.klick:
+        args = start_args(opts.lage, rng, turn + opts.fro - 1)
+        game = Game(room, args, opts.fonster)
+        history, trouble, here = [], None, 0
+        try:
+            game.play(["v5"])
+            while here < opts.per_spel and done < opts.klick:
+                steps = [step(rng, opts.lage) for _ in range(40)]
+                history = (history + steps)[-400:]
+                here += len(steps)
+                done += len(steps)
+                answer = game.play(steps)
+                seen[place(answer)] += 1
+                if answer is not None and opts.lage != "meny":
+                    answer = can_go_on(game, answer)
+                if answer is None:
+                    quits += 1
+                    if game.process.returncode != 0:
+                        trouble = f"spelet dog med {game.process.returncode}"
+                    break
+                if game.errors()[0]:
+                    break
+        except Stuck as e:
+            trouble = str(e)
+        game.close()
+        found, text = game.errors()
+        if found:
+            trouble = (trouble or "fel i loggen") + ":\n" + text[max(0, found[0] - 200):found[0] + 1500]
+        if trouble:
+            bad += 1
+            keep = room.parent / f"fel_{opts.lage}{opts.fro}_{turn}.txt"
+            keep.write_text(f"{args}\n{trouble}\n\nDe sista stegen:\n{';'.join(history)}\n\nLoggen:\n{text}", encoding="utf-8")
+            print(f"FEL i spel {turn} ({' '.join(args)}) efter {here} steg: {trouble[:700]}\n  Allt i {keep}", flush=True)
+        else:
+            print(f"spel {turn} ({' '.join(args)}): {here} steg, inga fel", flush=True)
+        turn += 1
+    print(f"{done} steg i {turn} spel, {quits} avslutade med knappen, {bad} med fel. Efter omgångarna var spelet i: {dict(seen)}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
