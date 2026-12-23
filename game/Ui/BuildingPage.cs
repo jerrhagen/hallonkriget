@@ -253,11 +253,13 @@ public partial class BuildingPage : Page
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);
-        if (b.Def.Daily)
+        if (b.Def.MorningTrades > 0)
         {
-            // Ett byte om dagen, så snart det ligger tillräckligt på pallen.
-            if (GameClock.IsSunday(Hud.State.TickCount)) return ("Ingen hämtning på söndagar", Style.Faded);
-            return b.Def.Recipes[0].In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count) is { Count: > 0 } wanted ? ($"Väntar på {Named(wanted.Good)}", Style.Faded) : ("Hämtat för i dag", Style.Faded);
+            // Allt som står på pallen byts på en gång när bilen kommer.
+            int now = Hud.State.TickCount;
+            bool later = GameClock.Hour(now) >= GameClock.DairyHour;
+            string when = GameClock.Weekday(now) == 6 || (later && GameClock.Weekday(now) == 5) ? "på måndag" : later ? "i morgon" : "i dag";
+            return ($"Mejeribilen kommer {when} klockan sex", Style.Faded);
         }
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);

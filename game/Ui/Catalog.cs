@@ -49,7 +49,7 @@ public static class Catalog
         ["kafferepet"] = "Här äter alla. Maten bärs hit och ställs på bordet.",
         ["lanthandeln"] = "Byter det gården gör mot kaffe och verktyg. Stängt på söndagar.",
         ["rosteriet"] = "Rostar säd till surrogatkaffe.",
-        ["mjolkpallen"] = "Mjölken hämtas varje morgon och betalas med kaffe.",
+        ["mjolkpallen"] = "Mejeribilen hämtar mjölken klockan sex varje morgon utom på söndagen, och betalar med kaffe.",
         ["skogshuggarkojan"] = "Fäller granar i närheten och planterar nya.",
         ["sagboden"] = "Sågar timmer till brädor.",
         ["vedboden"] = "Klyver timmer till ved.",

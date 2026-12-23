@@ -188,7 +188,7 @@
       { "tills": { "placed": "boden" }, "text": "Bygg en bod. Den rymmer varor, och tio man sover på loftet." },
       { "tills": { "placed": { "akern": 1, "brunnen": 1, "kvarnen": 1, "bagarstugan": 1} }, "text": "Till brödet behövs en åker, en brunn, en kvarn och en bagarstuga. Nära varandra. Gärna i en rak linje." },
       { "efter": { "placed": "bagarstugan" }, "tills": { "profession": { "mjolnare": 1, "bagare": 1} }, "text": "Utbilda en mjölnare och en bagare. Ett rött tal under Folk betyder att ett hus står obemannat." },
-      { "efter": { "made": { "knackebrod": 3} }, "text": "Kaffet behöver inte kosta ved. En ladugård ger mjölk av hö och vatten, och mjölk blir kaffe i Lanthandeln. Mjölkpallen vid landsvägen tar emot utan handlare, men bara en gång om dagen." },
+      { "efter": { "made": { "knackebrod": 3} }, "text": "Kaffet behöver inte kosta ved. En ladugård ger mjölk av hö och vatten, och mjölk blir kaffe. Lanthandeln vill ha två mjölk för koppen. Mejeribilen nöjer sig med en, om mjölken står på mjölkpallen vid landsvägen klockan sex." },
       { "efter": { "made": { "knackebrod": 3} }, "tills": { "placed": "logen" }, "text": "Brödet är säkrat. Bygg Logen. Där får folket utrustning." },
       { "efter": { "built": "logen" }, "rekryter": 4, "text": "Utbilda rekryter i Lillstugan. De anmäler sig i Logen." },
       { "efter": { "built": "logen" }, "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör räfsor av brädor. Välj räfsor. En man utan räfsa är bara en man." },

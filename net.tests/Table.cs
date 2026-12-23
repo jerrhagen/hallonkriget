@@ -51,7 +51,8 @@ public static class TestData
 /// </summary>
 public sealed class Seat
 {
-    public NetSession Session { get; }
+    /// <summary>Byts när spelaren blir värd efter någon annan.</summary>
+    public NetSession Session { get; private set; }
     public ITransport Transport { get; }
 
     /// <summary>Klockans fart i promille av testets. 1002 går två sekunder före på en kvart.</summary>
@@ -74,14 +75,24 @@ public sealed class Seat
     {
         Session = session;
         Transport = transport;
+        Listen(session);
+    }
+
+    private void Listen(NetSession session)
+    {
         session.Ticked += () =>
         {
             AfterTick?.Invoke(State);
             if (State.TickCount % 10 == 0) Hashes[State.TickCount] = State.Hash();
-            Player?.Play(State, session.Submit);
+            Player?.Play(State, Session.Submit);
         };
         session.TakenOver += p => TakenOverAt[p] = State.TickCount;
         session.Desynced += Desyncs.Add;
+        session.BecameHost += host =>
+        {
+            Session = host;
+            Listen(host);
+        };
     }
 }
 
@@ -101,7 +112,7 @@ public sealed class Table
     public Seat Join(string name, int clockRate = 1000)
     {
         var transport = Network.CreateClient();
-        var seat = new Seat(new ClientSession(transport, TestData.Game, name), transport) { ClockRate = clockRate };
+        var seat = new Seat(new ClientSession(transport, TestData.Game, name, Network.HeirsFor(transport)), transport) { ClockRate = clockRate };
         Seats.Add(seat);
         return seat;
     }

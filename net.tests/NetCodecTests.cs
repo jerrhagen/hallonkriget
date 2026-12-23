@@ -21,7 +21,8 @@ public class NetCodecTests
             new LobbySlot("Datorn", SlotKind.Computer, Faction.Storgarden, Difficulty.Hard, true),
         }),
         new Choose(3, Faction.Storgarden, true),
-        new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }),
+        new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }, 1, 38),
+        new Heirs(new[] { "", "192.168.1.10" }),
         new StepBatch(1, 42, Two),
         new StepBatch(0, 7, Array.Empty<Command>()),
         new History(41, 3, new List<Command[]?[]> { new Command[]?[] { null, Array.Empty<Command>(), null }, new Command[]?[] { Array.Empty<Command>(), Two, null } }),
@@ -40,7 +41,7 @@ public class NetCodecTests
             Assert.Equal(message.GetType(), read.GetType());
             Assert.Equal(bytes, NetCodec.Encode(read));
         }
-        var history = (History)NetCodec.Decode(NetCodec.Encode(All[7]));
+        var history = (History)NetCodec.Decode(NetCodec.Encode(All.OfType<History>().Single()));
         Assert.Null(history.Steps[0][0]);
         Assert.Equal(Two, history.Steps[1][1]);
     }

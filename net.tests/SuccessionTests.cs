@@ -1,0 +1,175 @@
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Replay;
+
+namespace Hallonkriget.Net.Tests;
+
+/// <summary>Värden försvinner mitt i matchen: en av de andra blir värd, och spelet räknar vidare från samma steg.</summary>
+public class SuccessionTests
+{
+    private const int ThreeMinutes = 1800;
+
+    /// <summary>Alla utom värden spelar vidare med samma tillstånd, och datorn har tagit över hens gård på samma tick.</summary>
+    private static void AssertGoesOn(Table table, IReadOnlyList<Seat> left, int until, params int[] gone)
+    {
+        table.RunUntil(() => left.All(s => s.Ticks >= until), 300_000, "igång igen");
+        Table.AssertSame(left, until);
+        foreach (var seat in left)
+        {
+            Assert.Equal(SessionPhase.Playing, seat.Session.Phase);
+            Assert.Equal(gone, seat.TakenOverAt.Keys.OrderBy(p => p));
+            Assert.Equal(-1, seat.Session.DesyncTick);
+            foreach (int p in gone)
+            {
+                Assert.True(seat.State.Players[p].IsComputer);
+                Assert.Equal(left[0].TakenOverAt[p], seat.TakenOverAt[p]);
+            }
+        }
+        Assert.Single(left, s => s.Session.IsHost);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    public void WhenTheHostLeavesTheNextPlayerTakesOver(ulong seed, bool reorder)
+    {
+        var table = Table.Playing(4, seed, reorder: reorder, minDelay: 10, maxDelay: 120);
+        table.Run(60_000);
+        int stopped = table.Seats[0].Ticks;
+        table.Host.Leave();
+        var left = table.Seats.Skip(1).ToList();
+        table.Seats.RemoveAt(0);
+        table.Run(6_000);
+        Assert.True(left.All(s => s.Ticks > stopped + 20), "de som är kvar ska inte behöva vänta"); 
+        AssertGoesOn(table, left, stopped + ThreeMinutes, 0);
+        Assert.True(left[0].Session.IsHost);
+        Assert.All(left, s => Assert.Equal(1, s.Session.HostPlayer));
+        // Kommandona når fram genom den nya värden.
+        Assert.All(new[] { 1, 2, 3 }, p => Assert.Contains(left[2].Session.Game!.Replay.Commands, c => c.Player == p && c.Tick > stopped + 600));
+        // Reprisen hos en av dem spelar upp samma match.
+        var replay = Replay.FromBytes(left[1].Session.Game!.Replay.ToBytes());
+        Assert.Equal(left[0].Hashes[stopped + ThreeMinutes], replay.Play(TestData.Game, stopped + ThreeMinutes).Hash());
+    }
+
+    /// <summary>Värdens dator dör: ingen hinner säga något, och det värden just skickade har bara nått några av de andra.</summary>
+    [Theory]
+    [InlineData(11)]
+    [InlineData(12)]
+    [InlineData(13)]
+    [InlineData(14)]
+    [InlineData(15)]
+    [InlineData(16)]
+    public void WhenTheHostCrashesTheOthersMeetAtTheNextPlayer(ulong seed)
+    {
+        var table = Table.Playing(4, seed, reorder: true, minDelay: 10, maxDelay: 250);
+        table.Run(60_000 + (int)seed * 37);
+        int stopped = table.Seats[0].Ticks;
+        var left = table.Seats.Skip(1).ToList();
+        table.Network.Kill(table.Seats[0].Transport);
+        table.Seats.RemoveAt(0);
+        table.Run(25_000);
+        Assert.All(left, s => Assert.False(s.Session.IsHost)); // värden kan komma tillbaka
+        AssertGoesOn(table, left, stopped + ThreeMinutes, 0);
+    }
+
+    /// <summary>Värden och nästa på tur försvinner samtidigt: den tredje tar över, och den fjärde hittar dit.</summary>
+    [Fact]
+    public void WhenTheHeirIsGoneTooTheNextOneTakesOver()
+    {
+        var table = Table.Playing(4, seed: 21, minDelay: 10, maxDelay: 60);
+        table.Run(60_000);
+        int stopped = table.Seats[0].Ticks;
+        var left = table.Seats.Skip(2).ToList();
+        foreach (var seat in table.Seats.Take(2)) table.Network.Kill(seat.Transport);
+        table.Seats.RemoveRange(0, 2);
+        AssertGoesOn(table, left, stopped + 600, 0, 1);
+        Assert.Equal(2, left.Single(s => s.Session.IsHost).Session.Game!.LocalPlayer);
+    }
+
+    /// <summary>Också den nya värden kan gå. Då är det nästa.</summary>
+    [Fact]
+    public void TheMatchOutlivesTwoHosts()
+    {
+        var table = Table.Playing(4, seed: 22, minDelay: 10, maxDelay: 60);
+        table.Run(30_000);
+        table.Host.Leave();
+        table.Seats.RemoveAt(0);
+        table.Run(30_000);
+        table.Seats[0].Session.Leave();
+        table.Seats.RemoveAt(0);
+        int stopped = table.Seats[0].Ticks;
+        AssertGoesOn(table, table.Seats, stopped + 600, 0, 1);
+    }
+
+    /// <summary>En av de andra kommer aldrig till den nya värden: datorn tar över den också, efter trettio sekunder.</summary>
+    [Fact]
+    public void WhoNeverComesToTheNewHostIsTakenOver()
+    {
+        var table = Table.Playing(4, seed: 23, minDelay: 10, maxDelay: 60);
+        table.Run(60_000);
+        var gone = table.Seats[3];
+        table.Seats.Remove(gone);
+        table.Network.Cut(gone.Transport, blocked: true);
+        table.Host.Leave();
+        table.Seats.RemoveAt(0);
+        int stopped = table.Seats[0].Ticks;
+        table.Run(20_000);
+        Assert.Equal(new[] { 3 }, ((HostSession)table.Seats[0].Session).GatheringFor);
+        AssertGoesOn(table, table.Seats, stopped + 600, 0, 3);
+    }
+
+    /// <summary>Med två spelare blir den som är kvar ensam mot datorn, som när gästen går.</summary>
+    [Fact]
+    public void TheLastGuestPlaysOnAgainstTheComputer()
+    {
+        var table = Table.Playing(2, seed: 2);
+        table.Run(10_000);
+        int stopped = table.Seats[0].Ticks;
+        table.Host.Leave();
+        table.Seats.RemoveAt(0);
+        AssertGoesOn(table, table.Seats, stopped + 600, 0);
+    }
+
+    /// <summary>Den nya värdens förbindelser fungerar som den förstas: den som tappar kontakten kommer tillbaka.</summary>
+    [Fact]
+    public void AGuestCanComeBackToTheNewHost()
+    {
+        var table = Table.Playing(3, seed: 24, minDelay: 10, maxDelay: 60);
+        table.Run(30_000);
+        table.Host.Leave();
+        table.Seats.RemoveAt(0);
+        table.Run(20_000);
+        var lost = table.Seats[1];
+        table.Network.Cut(lost.Transport, blocked: true);
+        table.Run(8_000);
+        table.Network.Unblock(lost.Transport);
+        AssertGoesOn(table, table.Seats, table.Seats[0].Ticks + 600, 0);
+    }
+
+    /// <summary>Når ingen någon annan (alla sitter bakom sin egen router) spelar var och en vidare mot datorn.</summary>
+    [Fact]
+    public void WithoutAWayToTheOthersEachPlaysOnAlone()
+    {
+        var table = Table.Playing(3, seed: 25, minDelay: 10, maxDelay: 60);
+        table.Run(30_000);
+        int stopped = table.Seats[0].Ticks;
+        table.Network.OnlyTheFirstHostCanBeReached = true;
+        table.Host.Leave();
+        table.Seats.RemoveAt(0);
+        table.RunUntil(() => table.Seats.All(s => s.Ticks > stopped + 600), 120_000, "igång var för sig");
+        Assert.All(table.Seats, s => Assert.True(s.Session.IsHost));
+        Assert.All(table.Seats, s => Assert.Equal(2, s.TakenOverAt.Count));
+    }
+
+    /// <summary>I lobbyn finns inget att ta över.</summary>
+    [Fact]
+    public void ALobbyEndsWithItsHost()
+    {
+        var table = new Table(4, TestData.FourFarms);
+        var kalle = table.Join("Kalle");
+        table.Run(500);
+        table.Host.Leave();
+        table.Run(500);
+        Assert.Equal(GoodbyeReason.HostLeft, kalle.Session.EndReason);
+    }
+}
