@@ -294,7 +294,7 @@ public sealed partial class GameState
             TrainIn(school, cook);
             return;
         }
-        int wantCarriers = IntMath.Min(level.Carriers, 3 + buildings);
+        int wantCarriers = IntMath.Min(level.CarriersFor(player.Faction), 3 + buildings);
         if (carriers < wantCarriers / 2)
         {
             TrainIn(school, "barare");
@@ -617,8 +617,10 @@ public sealed partial class GameState
             int enough = !ai.WasAttacked ? level.AttackAt : army >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
             if (!(level.Attacks || ai.WasAttacked) || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
                 || (army < 2 * theirs && !ArrivesBeforeBreak(player.Id, home))) return;
+            byte against = EnemyToAttack(player.Id, home);
+            if (against == GameMap.NoOwner) return;
             ai.Attacking = ai.WasAttacked = true;
-            ai.Against = EnemyToAttack(player.Id, home);
+            ai.Against = against;
             StartWave(player.Id, ai, level, home);
         }
         else if (_players[ai.Against].Defeated)
@@ -830,20 +832,20 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Grannen som armén möter: den som anfallet gäller så länge det pågår, annars den närmaste. Den som inte
-    /// har något kvar att ta väljs inte. Är två grannar lika nära går datorn till den som slumpen valde när
-    /// matchen började.
+    /// Grannen som armén möter: den som anfallet gäller så länge det pågår, annars den närmaste. Den som bara har
+    /// soldater kvar och inget att ta kommer sist. Är två grannar lika nära går datorn till den som slumpen valde
+    /// när matchen började. Ingen: NoOwner.
     /// </summary>
     private byte EnemyToAttack(byte player, Building home)
     {
         var ai = _computers[player];
         if (ai is { Attacking: true } && ai.Against != GameMap.NoOwner) return ai.Against;
         byte best = GameMap.NoOwner;
-        var bestNeighbour = (Distance: int.MaxValue, Grudge: 0);
+        var bestNeighbour = (Empty: true, Distance: int.MaxValue, Grudge: 0);
         foreach (var enemy in _players)
         {
-            if (enemy.Id == player || enemy.Defeated || HomeOf(enemy.Id) is not { } farm || BuildingToTake(home, enemy.Id) is null) continue;
-            var neighbour = (Distance: Distance(home.Entrance, farm.Entrance), Grudge: ai is null ? 0 : ai.Grudges[enemy.Id]);
+            if (enemy.Id == player || enemy.Defeated || HomeOf(enemy.Id) is not { } farm) continue;
+            var neighbour = (Empty: BuildingToTake(home, enemy.Id) is null, Distance: Distance(home.Entrance, farm.Entrance), Grudge: ai is null ? 0 : ai.Grudges[enemy.Id]);
             if (neighbour.CompareTo(bestNeighbour) < 0) (best, bestNeighbour) = (enemy.Id, neighbour);
         }
         return best;

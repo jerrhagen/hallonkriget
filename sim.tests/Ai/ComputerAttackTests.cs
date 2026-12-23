@@ -129,4 +129,20 @@ public class ComputerAttackTests
         Assert.All(s.Groups.Where(g => g.Owner == 0 && !g.IsEmpty && g.Unit == s.Data.Unit("hogaffelgardet").Index),
             g => Assert.True(GameState.Chebyshev(g.Anchor, Home(s, 0).Entrance) < 20, $"grupp {g.Id} står på {g.Anchor}"));
     }
+
+    /// <summary>Alla hus är tagna men gubben står kvar: han är inte utslagen än, och då går armén efter honom.</summary>
+    [Fact]
+    public void ANeighbourWithNothingLeftButSoldiersIsHuntedDown()
+    {
+        var s = ThreeFarms();
+        s.Players[2].Defeated = true;
+        Home(s, 1).Plunder(0);
+        RunTo(s, 31 * Minute);
+        if (!Home(s, 1).IsTaken) Home(s, 1).Plunder(0);
+        Squad(s, "hogaffelgardet", 30, 10, 22);
+        var ai = s.Computer(0)!;
+        RunUntil(s, () => ai.Attacking || s.Winner >= 0, 3 * Minute, "till anfall");
+        Assert.True(s.Winner == 0 || ai.Against == 1);
+        RunUntil(s, () => s.Winner == 0, 15 * Minute, "grannen är ute");
+    }
 }
