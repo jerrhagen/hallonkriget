@@ -21,6 +21,8 @@ namespace Hallonkriget.Game;
 ///
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
+/// --scen=bygge|rivning spelar upp ett bygge eller en rivning vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
+/// --folj låter kameran glida från första vyn till den andra under tiden. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
@@ -32,6 +34,9 @@ public partial class Vyprov : Node2D
     private int _wait, _view;
     private double _measure, _measured, _worst, _slowestTick;
     private int _frames, _slow;
+    private string _scene = "";
+    private double _seconds, _played;
+    private bool _glides;
 
     public override void _Ready()
     {
@@ -41,8 +46,13 @@ public partial class Vyprov : Node2D
             var a = arg.TrimStart('-').Split('=', 2);
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
+        _scene = args.GetValueOrDefault("scen", "");
         _match = Play(ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
-            args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal });
+            args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal }, computers: _scene == "");
+        _match.Speed = int.Parse(args.GetValueOrDefault("hastighet", "1"));
+        _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
+        _glides = args.ContainsKey("folj");
+        if (_scene != "") Filmscen.Prepare(_match, _scene);
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         var world = new WorldView();
         AddChild(world);
@@ -72,11 +82,11 @@ public partial class Vyprov : Node2D
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
-    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty)
+    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty, bool computers)
     {
         var data = GameFiles.LoadData();
         var map = GameFiles.LoadMap("grannarna");
-        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, true, null, difficulty), new PlayerSetup(Faction.Storgarden, true, null, difficulty));
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, computers, null, difficulty), new PlayerSetup(Faction.Storgarden, computers, null, difficulty));
         var state = GameState.NewMatch(setup);
         var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
         while (state.TickCount < ticks && state.Winner < 0)
@@ -115,6 +125,19 @@ public partial class Vyprov : Node2D
         var watch = System.Diagnostics.Stopwatch.StartNew();
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
+        if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera);
+        if (_seconds > 0)
+        {
+            _played += delta;
+            if (_glides && _views.Count > 1)
+            {
+                float t = Mathf.SmoothStep(0, 1, (float)(_played / _seconds));
+                _camera.Position = _views[0].At.Lerp(_views[1].At, t);
+                _camera.Zoom = Vector2.One * Mathf.Lerp(_views[0].Zoom, _views[1].Zoom, t);
+            }
+            if (_played >= _seconds) GetTree().Quit();
+            return;
+        }
         if (--_wait > 0) return;
         if (_measure > 0)
         {

@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public partial class Critters : Node2D
 {
-    private const int MostBirds = 5, MostGlints = 16, MostFlies = 5;
+    private const int MostBirds = 3, MostGlints = 16, MostFlies = 4;
 
     /// <summary>På långt håll syns det bara som skräp.</summary>
     private const float SeenFrom = 0.42f;
@@ -132,7 +132,7 @@ public partial class Critters : Node2D
             }
             else if (terrain is Terrain.Meadow or Terrain.RaspberryThicket && _flies.Count < MostFlies && _random.Randf() < 0.25f)
                 _flies.Add(new Butterfly { Home = at, Clock = _random.Randf() * 20, Left = _random.RandfRange(14, 40), Kind = (int)(_random.Randf() * 3) });
-            else if (terrain is Terrain.Clearing && _birds.Count < MostBirds && _random.Randf() < 0.05f && map.OccupantAt(tile) == 0 && !Disturbed(at, 210))
+            else if (terrain is Terrain.Clearing && _birds.Count < MostBirds && _random.Randf() < 0.012f && map.OccupantAt(tile) == 0 && !Disturbed(at, 210))
                 _birds.Add(new Bird { At = at, Wait = _random.RandfRange(1, 3), Left = _random.Randf() < 0.5f });
         }
     }

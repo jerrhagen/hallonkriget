@@ -1,0 +1,133 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using Godot;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Game;
+
+/// <summary>
+/// Uppspelade händelser för filmer och granskning, i Vyprov. bygge ställer ut ett hus vid Torpet, och bärarna och
+/// hantlangarna bygger det efter spelets regler. rivning river ett hus, slår sönder en mur och tar ett hus; där
+/// ändras tillståndet med reflektion, som i Uppvisning, så matchen är inget värd efteråt.
+/// </summary>
+internal static class Filmscen
+{
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    private static int _step;
+    private static Building? _house, _taken;
+    private static Building[] _walls = Array.Empty<Building>();
+
+    public static void Prepare(LocalMatch match, string scene)
+    {
+        _step = 0;
+        var state = match.State;
+        var home = state.Buildings.First(b => b.Owner == 0);
+        if (scene.StartsWith("bygge"))
+        {
+            var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "lillstugan"));
+            var at = Near(state, home.Origin, def, 1);
+            match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
+            match.Step();
+            _house = state.Buildings[^1];
+            // Virket ligger framme, så att filmen handlar om bygget och inte om bärarna
+            foreach (var c in def.Cost)
+                for (int i = 0; i < c.Count; i++) _house.DeliverMaterial(c.Good);
+            GD.Print($"{def.Id} på {at}");
+            return;
+        }
+        // Rivningen: ett hus, en bit gärdsgård och ett hus till, på rad
+        _house = Ready(match, "koket", home.Origin, 2);
+        _taken = Ready(match, "bagarstugan", home.Origin, 2);
+        var wall = match.Data.Buildings.First(d => d.Id == "gardsgard");
+        var row = Row(state, home.Origin);
+        _walls = Enumerable.Range(0, 4).Select(i =>
+        {
+            Call(state, "AddBuilding", (byte)0, wall, new TilePoint(row.X + i, row.Y));
+            var b = state.Buildings[^1];
+            Call(b, "CompleteAtOnce", (object)Array.Empty<Sim.Data.GoodAmount>());
+            return b;
+        }).ToArray();
+        GD.Print($"river {_house.Origin}, tar {_taken.Origin}, muren {row}");
+    }
+
+    public static void Play(LocalMatch match, string scene, double seconds, Camera2D camera)
+    {
+        if (scene.StartsWith("bygge"))
+        {
+            camera.Position = Middle(_house!);
+            return;
+        }
+        void At(int step, double when, Action what)
+        {
+            if (_step != step || seconds < when) return;
+            _step++;
+            what();
+        }
+        At(0, 0, () => camera.Position = Middle(_house!));
+        At(1, 0.8, () => match.Submit(CommandType.Demolish, _house!.Id));
+        At(2, 11.5, () => camera.Position = WorldView.TileCenter(_walls[1].Origin) + new Vector2(64, 0));
+        for (int i = 0; i < 6; i++)
+        {
+            int k = i;
+            At(3 + i, 12.2 + i * 0.75, () => Hit(match.State, _walls[1 + k / 3], k % 3));
+        }
+        At(9, 17.2, () => camera.Position = Middle(_taken!));
+        At(10, 18.2, () => Call(_taken!, "Plunder", (byte)1));
+    }
+
+    private static void Hit(GameState state, Building wall, int blow)
+    {
+        if (blow < 2) typeof(Building).GetProperty("Damage")!.SetValue(wall, wall.Def.Wall * (1 + blow) / 3 + 1);
+        else
+        {
+            Call(wall, "Ruin");
+            state.Map.SetOccupant(wall.Origin, 0);
+        }
+    }
+
+    private static Vector2 Middle(Building b) => b.Origin.CornerOf(b.Def.Height) + new Vector2(b.Def.Width * 64, -b.Def.Height * 64 - 10);
+
+    private static Building Ready(LocalMatch match, string id, TilePoint near, int air)
+    {
+        var def = match.Data.Buildings.First(d => d.Id == id);
+        var at = Near(match.State, near, def, air);
+        Call(match.State, "AddBuilding", (byte)0, def, at);
+        var b = match.State.Buildings[^1];
+        Uppvisning.Finish(match.State, b, 3, match.Data, taken: false);
+        return b;
+    }
+
+    /// <summary>Den lediga plats som ligger närmast near, med luft omkring.</summary>
+    private static TilePoint Near(GameState state, TilePoint near, Sim.Data.BuildingDef def, int air) => (
+        from y in Enumerable.Range(1, state.Map.Height - def.Height - 2)
+        from x in Enumerable.Range(1, state.Map.Width - def.Width - 2)
+        let p = new TilePoint(x, y)
+        where state.CanPlace(0, def, p) && Free(state, x - air, y - air, x + def.Width + air, y + def.Height + air)
+        orderby Math.Abs(x - near.X) + Math.Abs(y - near.Y)
+        select p).First();
+
+    private static TilePoint Row(GameState state, TilePoint near) => (
+        from y in Enumerable.Range(1, state.Map.Height - 3)
+        from x in Enumerable.Range(1, state.Map.Width - 6)
+        where Free(state, x - 1, y - 1, x + 5, y + 2)
+        orderby Math.Abs(x - near.X) + Math.Abs(y - near.Y)
+        select new TilePoint(x, y)).First();
+
+    private static bool Free(GameState state, int x0, int y0, int x1, int y1)
+    {
+        for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++)
+            if (new TilePoint(x, y) is var p && (!state.Map.Inside(p) || state.Map.OccupantAt(p) != 0 || state.Map.TerrainAt(p) != Terrain.Clearing)) return false;
+        return true;
+    }
+
+    private static object? Call(object target, string method, params object[] args) =>
+        target.GetType().GetMethods(Any).First(m => m.Name == method && m.GetParameters().Length == args.Length).Invoke(target, args);
+}
