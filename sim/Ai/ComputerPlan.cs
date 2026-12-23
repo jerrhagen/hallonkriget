@@ -70,9 +70,6 @@ public sealed class ComputerPlan
     /// <summary>Null: datorn grusar inte.</summary>
     public ComputerGravel? Gravel { get; init; }
 
-    /// <summary>Så stor del av armén, i procent, ska kunna ta hus innan den går till anfall.</summary>
-    public int TakersPercent { get; init; }
-
     public ComputerThicket Thicket { get; init; } = new(50, 130, 160);
 
     /// <summary>
@@ -180,7 +177,6 @@ public sealed class ComputerPlan
             Steps = steps.ToArray(),
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
-            TakersPercent = root.GetProperty("takers_percent").GetInt32(),
             Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32(), root.GetProperty("thicket").GetProperty("most_percent").GetInt32()),
             _stockTorpet = Stock(Faction.Torpet),
             _stockStorgarden = Stock(Faction.Storgarden),
@@ -254,7 +250,6 @@ public sealed class ComputerPlan
             h.Add((byte)s.From);
             h.Add((byte)s.For);
         }
-        h.Add(TakersPercent);
         h.Add(Thicket.ReliefPercent);
         h.Add(Thicket.AgainstPercent);
         h.Add(Thicket.MostPercent);

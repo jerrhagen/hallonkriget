@@ -51,7 +51,7 @@ public partial class ThicketNote : PanelContainer
             if (_hud.Data.Thicket is not { } rules || !State.HasThicketVictory) return;
             c.Title("Hallonsnåret");
             c.Line($"Den som har kokat {NarratorLines.Word(rules.Jars)} burkar sylt och hållit snåret i {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter har vunnit.");
-            c.Line("Ställ soldater i snåret. Tiden går medan bara vi är där, och går bakåt medan någon annan är det. Djuren och gubben kan stå i vägen, men inte hålla det.");
+            c.Line("Tiden går medan bara våra soldater är där, och bakåt medan grannens är det. Djur och gubbar kan stå i vägen, men inte hålla det.");
             c.Line(Now(), State.ThicketHolder == _hud.Me ? Style.Green : State.ThicketHolder != GameMap.NoOwner ? Style.Red : null);
         });
     }

@@ -527,15 +527,6 @@ public sealed partial class GameState
         return n;
     }
 
-    /// <summary>Soldaterna som kan ta ett hus, utom vakten vid snåret. En armé av gäss och höns kommer fram men får ingenting gjort.</summary>
-    private int Takers(byte player)
-    {
-        int n = 0;
-        foreach (var g in _groups)
-            if (g.Owner == player && IsFightingGroup(g) && Data.Units[g.Unit].TakesHouses && _computers[player]?.Guard.Contains(g.Id) != true) n += g.Members.Count;
-        return n;
-    }
-
     private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Hero && !Data.Units[p.Unit].Server;
 
     private bool IsFightingGroup(Group g) => !Data.Units[g.Unit].Hero && !Data.Units[g.Unit].Server;
@@ -639,7 +630,6 @@ public sealed partial class GameState
             int enough = !ai.WasAttacked ? level.AttackAt : army >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
             bool dares = level.Attacks || ai.WasAttacked || (level.AttacksAfter > 0 && TickCount >= level.AttacksAfter);
             if (!dares || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
-                || Takers(player.Id) * 100 < army * plan.TakersPercent
                 || (army < 2 * theirs && !ArrivesBeforeBreak(player.Id, home))) return;
             byte against = EnemyToAttack(player.Id, home);
             if (against == GameMap.NoOwner) return;
