@@ -114,6 +114,61 @@ public class SaveFileTests
         }
     }
 
+    /// <summary>
+    /// Striden och snåret. En datormatch sparas första gången någon stormar, är andfådd, slåss, håller snåret och vinner där,
+    /// alltså mitt i det som är svårast att återge. Den laddade går sedan vidare i hundra tick och ska vara samma match i vart och ett.
+    /// </summary>
+    [Fact]
+    public void AMatchSavedInTheMiddleOfAStormOrAtTheThicketGoesOnTheSame()
+    {
+        var wonders = new (string Name, Func<GameState, bool> Happens)[]
+        {
+            ("någon stormar", s => s.People.Any(p => p.StormTicks > 0)),
+            ("någon är andfådd efter stormningen", s => s.People.Any(p => p.WindedTicks > 0 && p.StormTicks == 0)),
+            ("någon slåss med en egen motståndare och är vänd mot den", s => s.People.Any(p => p.Foe >= 0 && p.Facing != 4 && p.StrikeTimer > 0)),
+            ("den ena håller snåret och den andra har haft det", s => s.ThicketHolder < 2 && s.Players[1 - s.ThicketHolder].ThicketTicks > 0),
+            ("båda har folk vid snåret", s => s.ThicketHolder > 1 && s.Players.All(p => p.ThicketTicks > 0) && s.People.Any(p => p.Foe >= 0 && s.IsAtThicket(p.Tile))),
+            ("någon har vunnit vid snåret", s => s.WonAtThicket),
+        };
+        var seen = new ConcurrentDictionary<string, string>();
+        var wrong = new ConcurrentBag<string>();
+        // De fyra första fröna räcker i dag. Ändras siffrorna i data/ så att något inte händer i dem provas fler.
+        for (int first = 20; first < 36 && seen.Count < wonders.Length && wrong.IsEmpty; first += 4) Parallel.For(first, first + 4, seed =>
+        {
+            var map = TestData.Map("grannarna");
+            var game = new Game(MatchSetup.OnMap((ulong)seed, map, TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Start = MatchStart.Quick });
+            var none = Array.Empty<Command>();
+            var copies = new List<(string Name, Moment Moment, List<string> Said, int Until)>();
+            var left = wonders.ToList();
+            for (int t = 0; t < 46 * 600 && (left.Count > 0 || copies.Count > 0); t++)
+            {
+                game.Tick(none);
+                var state = game.Moment.State;
+                foreach (var (name, copy, said, until) in copies)
+                {
+                    Follow(copy, none, said);
+                    if (copy.State.Hash() != state.Hash()) wrong.Add($"frö {seed}, {name}: en annan match vid tick {state.TickCount}");
+                    if (state.TickCount == until && !Snapshot.Write(copy, TestData.Game).AsSpan().SequenceEqual(Snapshot.Write(game.Moment, TestData.Game)))
+                        wrong.Add($"frö {seed}, {name}: något skiljer efter hundra tick: {Diff(copy, game.Moment, "", new())}");
+                }
+                if (!wrong.IsEmpty) return;
+                copies.RemoveAll(c => c.Until == state.TickCount);
+                for (int k = left.Count - 1; k >= 0; k--)
+                {
+                    if (!left[k].Happens(state)) continue;
+                    var copy = SaveFile.Read(game.Save(), TestData.Game).Moment;
+                    if (copy is null || copy.State.Hash() != state.Hash()) wrong.Add($"frö {seed}, {left[k].Name}: bilden är en annan");
+                    else copies.Add((left[k].Name, copy, new List<string>(), state.TickCount + 100));
+                    seen.TryAdd(left[k].Name, $"frö {seed}, tick {state.TickCount}");
+                    left.RemoveAt(k);
+                }
+            }
+        });
+        Assert.Empty(wrong.Order());
+        // Händer något av det aldrig prövar testet inte det det ska.
+        Assert.Equal(wonders.Select(w => w.Name).Order(), seen.Keys.Order());
+    }
+
     internal static string Diff(object? a, object? b, string path, HashSet<object> seen)
     {
         if (a is null || b is null) return a is null && b is null ? "" : $" {path}: {a ?? "null"} / {b ?? "null"}";
