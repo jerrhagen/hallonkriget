@@ -41,7 +41,29 @@ Granskaren fann att hallonen inte spelade någon roll utanför uppdrag 7, att de
 - Datorns byggordning har fått steg som bara gäller ett läger (`for`), och snabbstarten samma hus.
 - En karta för en ensam gård börjar som förut, med bara stugan.
 
-@@MATT@@
+**Mätt** dator mot dator på normal, högst 120 minuter. *Före* är main med spejarna (F4b), mätt av den sessionen; raderna med stjärna är mätta före spejarna.
+
+| | Matcher | Torpet före | Torpet nu | Slutar vid snåret | Längd före | Längd nu | Inom 45–75 minuter, före och nu |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Grannarna | 800 | 47,1 % | 50,1 % | 48,1 % | 68 min | 70 min | 77,8 och 71 % |
+| Grannarna, bara bodarna | 200 | 47,1 % | 53,5 % | | 68 min | 70 min | 77,8 och 77,5 % |
+| Grannarna, snabbstart | 400 | 52,8 % | 53,8 % | 44 % | 47 min | 47 min | |
+| Slätten* | 200 | 47 % | 55,5 % | 48 % | 64 min | 65 min | 89,5 och 81,5 % |
+| Myrbäcken* | 200 | 41 % | 47,5 % | 56 % | 69 min | 67 min | 75,5 och 75,5 % |
+| Skogstjärnen* | 200 | 45,5 % | 53 % | 33,5 % | 64 min | 66 min | 87 och 79 % |
+| Hallonbacken, fyra gårdar* | 204 | 26,5 % | **28,4 %** | 52,9 % | 93 min | 93 min | |
+
+- *Målet var att mellan en fjärdedel och hälften av matcherna slutar vid snåret.* Det gör de, i överkant: Myrbäcken och Hallonbacken ligger strax över.
+- *Kriget börjar tidigare.* Den första vakten står i snåret minut 35, och det byter ägare omkring tio gånger per match. Förut var det första slaget det stora anfallet, minut 51–54.
+- *Matcherna blev inte kortare*, vilket hade varit bra, utan två minuter längre, och färre slutar inom 45–75 minuter på Grannarna. De som avgörs vid snåret är de långa (72 minuter i snitt mot 67). Det som drog åt rätt håll men inte räckte: en kortare tid vid snåret (8 minuter gav 68 minuter i snitt men fler dragkamper utan slut), och en långsammare klocka bakåt (50 procent gav 77 procent inom 45–75 minuter, men då slutade två av tre matcher vid snåret).
+- *Bara bodarna* är nästan samma spel som förut: första anfallet alltid med minst 24 soldater.
+- *Svår mot normal* vinner 86 av 100. *Lätt mot lätt* tar slut efter 79–135 minuter (40 matcher), men där vinner Torpet bara 27,5 procent, som förut omkring en tredjedel.
+- Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön, lika fort som förut.
+- *Prövat och borttaget:* större eller mindre vakt på båda sidor, suggor och höns i vakten (då slutade 76–90 procent vid snåret), en katapult till, en snickarbod till åt Torpet (gjorde det sämre) och ett krav på att armén ska ha nog med folk som kan ta hus (gjorde ingen skillnad).
+
+**Halvfärdigt.** Hallonbacken är fortfarande Storgårdens. Närstriden skrivs om (F9) och lägren får egna arméer (F13), och då mäts allt om (F7). Spakarna är `most_percent`, `guard` och `guard_torpet` i `dator.json` och `unwind_percent` i `snaret.json`. De första trettiofem minuterna är det spejarna som står för händelserna: ingen dator har soldater före det.
+
+`Replay.RulesVersion` är 21, och äldre sparfiler går inte att ladda.
 
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
