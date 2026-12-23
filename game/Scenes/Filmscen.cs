@@ -31,7 +31,7 @@ internal static class Filmscen
         var home = state.Buildings.First(b => b.Owner == 0);
         if (scene.StartsWith("bygge"))
         {
-            var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "lillstugan"));
+            var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "koket"));
             var at = Near(state, home.Origin, def, 1);
             match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
             match.Step();
@@ -39,6 +39,8 @@ internal static class Filmscen
             // Virket ligger framme, så att filmen handlar om bygget och inte om bärarna
             foreach (var c in def.Cost)
                 for (int i = 0; i < c.Count; i++) _house.DeliverMaterial(c.Good);
+            // Den som ska arbeta där väntar vid tomten
+            if (def.Worker is { } worker) Call(state, "SpawnProfession", (byte)0, match.Data.Professions[match.Data.ProfessionIndex(worker)], new TilePoint(_house.Entrance.X + 2, _house.Entrance.Y));
             GD.Print($"{def.Id} på {at}");
             return;
         }
@@ -62,6 +64,12 @@ internal static class Filmscen
         if (scene.StartsWith("bygge"))
         {
             camera.Position = Middle(_house!);
+            if (_step > 0 || _house!.Stage != BuildingStage.Done) return;
+            _step = 1;
+            // Varorna är redan framme, så att arbetet börjar när hen har flyttat in
+            foreach (var r in _house.Def.Recipes)
+            foreach (var a in r.In)
+                for (int i = 0; i < 3 * a.Count; i++) _house.PutInput(a.Good);
             return;
         }
         void At(int step, double when, Action what)

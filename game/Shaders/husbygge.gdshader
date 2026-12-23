@@ -36,7 +36,7 @@ void fragment() {
 	if (t.a < 230.0) {
 		// Avbanad jord, lite fläckig
 		float flack = sin(UV.x * 61.0 + 3.0 * sin(UV.y * 47.0)) * sin(UV.y * 83.0 + UV.x * 19.0);
-		col = vec4(vec3(0.60, 0.49, 0.35) * (1.0 + 0.055 * flack), mark);
+		col = vec4(vec3(0.60, 0.49, 0.35) * (1.0 + 0.025 * flack), mark);
 	}
 	if (t.r > 0.0) {
 		// Takstolarna som sticker upp bakom nocken försvinner när taket är lagt

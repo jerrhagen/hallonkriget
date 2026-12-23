@@ -91,6 +91,38 @@ public sealed class HouseArt
         return _loaded[part] = _asked.Contains(part) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
     }
 
+    /// <summary>
+    /// Lägger in de rörliga delarna i en bild av huset, för ikoner och annat som visar huset stilla. path är husets bild,
+    /// image samma bild i full storlek (Rgba8).
+    /// </summary>
+    public static void AddParts(string path, Image image)
+    {
+        string name = path.GetFile().GetBaseName();
+        int split = name.LastIndexOf('_');
+        if (split < 0 || !path.StartsWith("res://art/buildings/") || Find(name[..split], name[(split + 1)..], image.GetWidth() / 256) is not { Parts.Length: > 0 } art) return;
+        var sheet = art.PartSheet.GetImage();
+        if (sheet.IsCompressed()) sheet.Decompress();
+        sheet.ClearMipmaps();
+        sheet.Convert(Image.Format.Rgba8);
+        foreach (var p in art.Parts)
+            image.BlendRect(sheet, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), (Vector2I)(p.Place.Position * 2 + new Vector2(0, image.GetHeight())));
+    }
+
+    private static readonly Dictionary<string, Texture2D> Wholes = new();
+
+    /// <summary>Hela huset i en bild, med delarna på plats.</summary>
+    public static Texture2D Whole(string path)
+    {
+        if (Wholes.TryGetValue(path, out var known)) return known;
+        var image = GD.Load<Texture2D>(path).GetImage();
+        if (image.IsCompressed()) image.Decompress();
+        image.ClearMipmaps();
+        image.Convert(Image.Format.Rgba8);
+        AddParts(path, image);
+        image.GenerateMipmaps();
+        return Wholes[path] = ImageTexture.CreateFromImage(image);
+    }
+
     private static readonly Dictionary<string, HouseArt?> Cache = new();
     private static JsonDocument? _measures;
 
@@ -160,8 +192,11 @@ public sealed class HouseArt
 /// Ett hus i bilden, mätt av art/kit/liv.py: framväggens fot och takfot (vänster och höger), takfallet som syns
 /// (takfoten från vänster till höger och sedan nocken från höger till vänster), mitten av nocken, som hänger lite, skorstenen och fönstren.
 /// </summary>
-public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows)
+public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form)
 {
+    /// <summary>När i takskedet det synliga fallet börjar läggas: baksidan kommer först (_tid_tak i art/kit/house.py).</summary>
+    public float RoofFrom => Form switch { "langsida" => 0.35f, "gavel" => 0.45f, _ => 0 };
+
     /// <summary>En punkt på takfallet: u längs takfoten och v uppåt mot nocken, båda 0 till 1.</summary>
     public Vector2 OnRoof(float u, float v) => Roof[0].Lerp(Roof[1], u).Lerp(Roof[3].Lerp(Roof[2], u), v);
 
@@ -172,6 +207,6 @@ public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, V
             ? f.EnumerateArray().Select(w => (A: HouseArt.Spot(w[0]), B: HouseArt.Spot(w[1]))).Select(w => new Rect2(w.A.X, w.B.Y, w.B.X - w.A.X, w.A.Y - w.B.Y)).ToArray()
             : Array.Empty<Rect2>();
         return new HouseShape(At("fot", 0), At("fot", 1), At("takfot", 0), At("takfot", 1), Enumerable.Range(0, 4).Select(i => At("tak", i)).ToArray(), HouseArt.Spot(e.GetProperty("nock")),
-            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows);
+            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!);
     }
 }

@@ -23,7 +23,7 @@ namespace Hallonkriget.Game;
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
 /// --scen=bygge|rivning spelar upp ett bygge eller en rivning vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
-/// --folj låter kameran glida från första vyn till den andra under tiden. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
+/// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
@@ -76,7 +76,7 @@ public partial class Vyprov : Node2D
         if (args.TryGetValue("valj", out var chosen)) world.SetSelected(int.Parse(chosen));
         if (args.ContainsKey("lista"))
             foreach (var b in _match.State.Buildings)
-                GD.Print($"{b.Id} {b.Def.Id} ägare {b.Owner} ruta {b.Origin.X},{b.Origin.Y} {b.Stage} arbete {b.WorkDone}/{b.Def.BuildTicks} tagen {b.IsTaken} skada {b.Damage}");
+                GD.Print($"{b.Id} {b.Def.Id} ägare {b.Owner} ruta {b.Origin.X},{b.Origin.Y} {b.Stage} recept {b.CurrentRecipe} arbete {b.WorkDone}/{b.Def.BuildTicks} tagen {b.IsTaken} skada {b.Damage}");
 
         foreach (var v in args.GetValueOrDefault("vyer", "11,24,0.5").Split(';'))
         {
@@ -153,6 +153,7 @@ public partial class Vyprov : Node2D
                 _camera.Position = _views[0].At.Lerp(_views[1].At, t);
                 _camera.Zoom = Vector2.One * Mathf.Lerp(_views[0].Zoom, _views[1].Zoom, t);
             }
+            else if (_scene == "" && Math.Min(_views.Count - 1, (int)(_played / _seconds * _views.Count)) is var shot && shot != _view) Show(shot);
             if (_played >= _seconds)
             {
                 if (_measuresPaths) GD.Print($"På den målade stigen: {100.0 * _onPaint / Math.Max(1, _onTiles):F1} % av {_onTiles} mätningar");

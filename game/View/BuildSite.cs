@@ -304,7 +304,7 @@ public partial class BuildSite : Node2D
             {
                 // Radvis från takfoten: den första lägger, den andra langar från ställningen
                 if (index % 2 == 1) return OnDeck(s, Mathf.PosMod(t * 5, 1));
-                float rows = 6, v = Mathf.Clamp(t * 0.95f, 0, 0.86f), u = Mathf.PosMod(t * rows, 1);
+                float rows = 6, on = Mathf.Clamp((t - s.RoofFrom) / (0.92f - s.RoofFrom), 0, 1), v = on * 0.86f, u = Mathf.PosMod(on * rows, 1);
                 return OnRoof(s, 0.12f + 0.76f * u, v, "hamra", 1);
             }
             case BuildStep.Chimney when s is not null && _scaffold is not null:

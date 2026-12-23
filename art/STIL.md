@@ -36,7 +36,7 @@ Känslan: en svensk bilderboksgård 1958. Bläck och akvarell, allt lite snett, 
        return variants("smedjan", draw)             # factions=("torpet",) om bara ett läger har huset
    ```
 
-2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png` och `…_stomme.png`.
+2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png`, `…_stomme.png`, `…_tid.png` (tidkartan över bygget) och `…_delar.png` (det som rör sig).
 3. `python art/kontaktark.py smedjan` skriver `art/out/kontaktark.jpg` (incheckas inte). Läs bilden. Rita om. De flesta hus behöver tre–fem varv.
 4. Kör Godots import så att `.import`-filerna skapas (kommandot står i `CLAUDE.md`), och `python art/render.py buildings.smedjan` en gång till: den slår på mipmaps i dem. Bilderna får inte ändras av den andra körningen på samma dator.
 5. Checka in modulen, 2×-bilderna och deras `.import`-filer. Checka inte in andras bilder: olika datorer ger olika byte. `art/kontaktark.jpg` uppdateras bara av den som slår ihop, annars krockar den i varje gren.
