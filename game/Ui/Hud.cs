@@ -95,6 +95,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
 
+    /// <summary>Ett klick på den egna Sixten eller Major på kartan.</summary>
+    public Action? AdvisorPressed;
+
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -458,10 +461,14 @@ public partial class Hud : CanvasLayer
             var now = GroupStatus.Of(this, g);
             return (who, now.Text, now.Color);
         }
+        if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
         return (b.Def.Name, status, color);
     }
+
+    /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
+    public Mascot? MascotAt(Vector2 world) => World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));
 
     /// <summary>Är det redan gjort men inte kört, i paus?</summary>
     private bool IsGiven(MissionCondition c) => c.Kind switch
