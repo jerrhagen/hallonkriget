@@ -45,7 +45,8 @@ public sealed partial class GameState
             if (b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined && Lost(b.Entrance)) return new Enclosure(EnclosureKind.House, b.Id);
         int people = 0;
         foreach (var p in _people)
-            if (p.Owner == player && !p.Inside && p.Role != PersonRole.Soldier && Lost(p.Tile)) people++;
+            // Den som står på en mur hen bygger, eller i ett hus som ställdes ut över hen, går ut därifrån.
+            if (p.Owner == player && !p.Inside && p.Role != PersonRole.Soldier && Map.IsWalkable(p.Tile, MoveClass.Foot) && Lost(p.Tile)) people++;
         if (people > 0) return new Enclosure(EnclosureKind.People, People: people);
         // Den som drar en gärdsgård tvärs över kartan vet vad hen gör.
         if (!def.IsWall)

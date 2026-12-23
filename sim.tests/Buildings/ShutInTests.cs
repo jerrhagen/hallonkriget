@@ -62,6 +62,17 @@ public class ShutInTests
         Assert.Equal(new Enclosure(EnclosureKind.People, People: 1), farm.State.WouldShutIn(0, Wall, gap));
     }
 
+    /// <summary>Hantlangaren som står på muren hen bygger är inte instängd.</summary>
+    [Fact]
+    public void TheOneWhoBuildsTheWallIsNotShutIn()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        farm.State.PlaceForTest(0, Wall, new TilePoint(20, 14));
+        farm.State.SpawnPerson(0, PersonRole.Laborer, new TilePoint(20, 14));
+        Assert.Equal(EnclosureKind.None, farm.State.WouldShutIn(0, Wall, new TilePoint(21, 14)).Kind);
+        Assert.Equal(EnclosureKind.None, farm.State.ShutIn(0).Kind);
+    }
+
     [Fact]
     public void ARowOfHousesThatClosesTheFarmIsPointedOut()
     {

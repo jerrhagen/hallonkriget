@@ -11,6 +11,7 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 - **Recepten**: varje hus gör det som gården har minst av, i andel av `stock`, bland det som går att göra, och spärrar sina råvaror när målet är nått. En vara som ingen i lägret använder har inget mål.
 - **Armén** görs i ordningen i `army`, med högst `max` figurer per enhet.
 - **Grusvägen** (`GameState.ComputerGravel.cs`): med stenar över (`gravel` i planen) grusas vägen från stugan till den stigruta där flest går, en gata i taget.
+- **En lätt dator** anfaller inte först, förrän efter `attacks_after_minute`. Annars tog lätt mot lätt aldrig slut.
 - **Anfallet** går i vågor över en samlingsplats, mot den närmaste grannens loge och sedan förråden. Är två grannar lika nära har slumpen valt vid matchens början (`Grudges`).
 
 Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal`, `dator 400 svar normal` och `uppdrag`.

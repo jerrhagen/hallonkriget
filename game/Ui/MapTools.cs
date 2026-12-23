@@ -320,7 +320,7 @@ public sealed class MapTools
                     _marks.Add(new OrderMark { Tile = tile, Attack = true, Left = 3 });
                     return;
                 }
-                if (ShutsIn(Placing, origin) is { Length: > 0 } shut) _hud.Notify($"{Placing.Name} är utställt. {shut}");
+                if (ShutsIn(Placing, origin) is { Length: > 0 } shut) _hud.Notify($"{Placing.Name}: {NarratorLines.Small(shut)}");
                 _hud.Submit(CommandType.PlaceBuilding, Placing.Index, origin.X, origin.Y);
                 if (!shift && !Placing.IsWall) Place(null);
                 return;
