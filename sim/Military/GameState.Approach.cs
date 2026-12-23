@@ -38,9 +38,23 @@ public sealed partial class GameState
             case GroupOrder.AttackGroup:
                 return _groups[g.Target] is { IsEmpty: false } o && o.Owner == player && NearestFarmHouse(player, GroupCenter(o)) <= NearFarm;
         }
-        if (Computer(g.Owner) is { Attacking: true } && HomeOf(g.Owner) is { } home)
-            return Chebyshev(g.Anchor, home.Entrance) >= 20 && EnemyBuildingToTake(g.Owner, home) is { } target && target.Owner == player;
+        if (Computer(g.Owner) is { Attacking: true } ai && HomeOf(g.Owner) is { } home)
+            return (HasMarchedOut(g, home) || WaitsForTheSlow(g, ai, home)) && EnemyBuildingToTake(g.Owner, home) is { } target && target.Owner == player;
         return g.Order == GroupOrder.Move && NearestFarmHouse(player, g.Anchor) is var near && near <= NearFarm && near < NearestFarmHouse(g.Owner, g.Anchor);
+    }
+
+    private static bool HasMarchedOut(Group g, Building home) => Chebyshev(g.Anchor, home.Entrance) >= 20;
+
+    /// <summary>
+    /// Datorn skickar de långsamma först och de snabba när de hinner ikapp. När de första har gått räknas hela vågen, så att
+    /// varslet säger hur många som kommer och inte bara att en traktor har åkt.
+    /// </summary>
+    private bool WaitsForTheSlow(Group g, ComputerState ai, Building home)
+    {
+        if (!ai.Departures.Exists(d => d.Group == g.Id)) return false;
+        foreach (var o in _groups)
+            if (o.Owner == g.Owner && o.Id < ai.WaveGroups && !o.IsEmpty && !Data.Units[o.Unit].Server && HasMarchedOut(o, home)) return true;
+        return false;
     }
 
     /// <summary>Ungefär hur många sekunder gruppen har kvar till huset den ska ta, eller till spelarens närmaste hus.</summary>

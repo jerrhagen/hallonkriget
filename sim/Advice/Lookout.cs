@@ -25,7 +25,7 @@ public sealed class Lookout
     /// <summary>Så länge efter ett varsel kommer inget nytt om samma granne, och så länge gäller ett varsel om ett hus.</summary>
     public const int Quiet = 90 * GameState.TicksPerSecond, HouseQuiet = 45 * GameState.TicksPerSecond;
 
-    /// <summary>Färre än så är en utflykt, om de inte har fått order att ta ett hus.</summary>
+    /// <summary>Färre än så är en utflykt, om de inte har fått order att ta ett hus. En dator går inte på utflykt.</summary>
     public const int Least = 3;
 
     private readonly byte _player;
@@ -82,7 +82,7 @@ public sealed class Lookout
 
             bool fresh = false;
             foreach (int id in army.Groups) fresh |= !_seen.Contains(id);
-            if (fresh && (army.Count >= Least || army.House >= 0))
+            if (fresh && (army.Count >= Least || army.House >= 0 || s.Computer(army.Enemy) is not null))
             {
                 foreach (int id in army.Groups) if (!_seen.Contains(id)) _seen.Add(id);
                 if (tick - _last[army.Enemy] >= Quiet)
