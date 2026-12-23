@@ -16,6 +16,26 @@
   "sammanstotning_okand": [
     "{tid}, {plats}. {Vi} har råkat i strid. Utgången oviss."
   ],
+  "slag_slut": {
+    "vi": [
+      "{tid}, {plats}. Striden är över. {hem} Platsen är vår.",
+      "{tid}. Lugnet har återvänt {plats}. {hem} Vårt folk står kvar."
+    ],
+    "de": [
+      "{tid}, {plats}. Striden är över. {hem} Grannen står kvar.",
+      "{tid}. Det har tystnat {plats}. {hem} Platsen är grannens, tills vidare."
+    ],
+    "bada": [
+      "{tid}, {plats}. Striden har avstannat. {hem} Båda sidor står kvar och ser åt andra hållet."
+    ],
+    "ingen": [
+      "{tid}, {plats}. Striden är över. {hem} Ingen stannade för att se vem som vann."
+    ]
+  },
+  "slag_hem": {
+    "nagra": "Av våra gick {vi} hem, av deras {de}.",
+    "ingen": "Ingen gick hem."
+  },
   "overfall": [
     "{tid}, {plats}. Civila har blivit bortschasade av {de}. Upprördheten är stor."
   ],

@@ -40,6 +40,12 @@
       "{Nar}, {plats}, stod det stora slaget. Det var {vi} av oss mot {de} av dem. {Hem}"
     ],
     "storsta_hem": [ "Av våra gick {hem_vi} hem, och av deras {hem_de}." ],
+    "storsta_platsen": {
+      "vi": "Vi stod kvar. Jag stod på taket.",
+      "de": "De stod kvar. Vi hade annat för oss.",
+      "bada": "Sedan stod alla kvar och låtsades titta på molnen.",
+      "ingen": "Sedan var där ingen alls, så jag lade mig där."
+    },
     "forsta": [
       "Första sammanstötningen kom {nar}, {plats}. {Vi} mötte {de}. Jag såg den från taket."
     ],
@@ -158,6 +164,12 @@
       "{Nar}. Upplopp {plats}. Våra: {vi}. Deras: {de}. {Hem}"
     ],
     "storsta_hem": [ "Hemgångna: {hem_vi} av våra, {hem_de} av deras." ],
+    "storsta_platsen": {
+      "vi": "Platsen hölls av våra.",
+      "de": "Platsen hölls av de andra. Tillfälligt.",
+      "bada": "Ingen lämnade platsen.",
+      "ingen": "Platsen övergavs. Den är undersökt."
+    },
     "forsta": [
       "{Nar}, {plats}. Första bråket. Inblandade: {vi} och {de}. Båda skyllde på den andra."
     ],

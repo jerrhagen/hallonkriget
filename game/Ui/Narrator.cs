@@ -157,6 +157,8 @@ public partial class Narrator : PanelContainer
         if (tick % GameState.TicksPerSecond != 0) return;
 
         TellComing();
+        foreach (var b in _hud.Match.Memory.JustEnded)
+            if (BattleReport.IsWorthTelling(b)) Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At), first: true);
         TellThicket();
         foreach (var b in Alarms.Threatened(_hud))
         {
@@ -289,6 +291,9 @@ public partial class Narrator : PanelContainer
         }
     }
 
+    /// <summary>"14.10".</summary>
+    private string ClockNow() => Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+
     private void TellClash(Person ours)
     {
         // Helst en soldat: en bärare som blir jagad är ett överfall, inte en sammanstötning.
@@ -298,7 +303,7 @@ public partial class Narrator : PanelContainer
             .MinBy(p => Math.Max(Math.Abs(p.Tile.X - front.Tile.X), Math.Abs(p.Tile.Y - front.Tile.Y)));
         // Gubbarna har namn.
         string Unit(Person? p) => p is null ? "" : NarratorLines.UnitName(_hud.State, p.Unit, p.Owner);
-        string clock = Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+        string clock = ClockNow();
         // Möter räfsbrigaden en räfsbrigad ska det gå att höra vems som är vems.
         string de = Unit(foe) == Unit(front) ? $"{Unit(foe)} från andra sidan" : Unit(foe);
         string key = Unit(foe) == "" ? "sammanstotning_okand" : front.Unit < 0 ? "overfall" : "sammanstotning";
@@ -312,12 +317,14 @@ public partial class Narrator : PanelContainer
     private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) =>
         Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at), quiet);
 
-    private void Add(NewsItem item, bool quiet = false)
+    /// <summary>quiet: bara i loggen. first: går före det som väntar. Hur striden gick ska alltid sägas.</summary>
+    private void Add(NewsItem item, bool quiet = false, bool first = false)
     {
         _news.Add(item);
         if (_news.Count > MostNews) _news.RemoveAt(0);
         // Mer än två i kö hinner bli gammalt.
-        if (!quiet && _waiting.Count < 2) _waiting.Add(item);
+        if (first) _waiting.Insert(0, item);
+        else if (!quiet && _waiting.Count < 2) _waiting.Add(item);
     }
 
     /// <summary>

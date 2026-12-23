@@ -77,6 +77,7 @@ public partial class Vyprov : Node2D
         AddChild(world);
         world.Attach(_match);
         if (args.TryGetValue("valj", out var chosen)) world.SetSelected(int.Parse(chosen));
+        if (args.ContainsKey("lista")) GD.Print($"står i varandra: {world.Places.Overlaps} par");
         if (args.ContainsKey("lista"))
             foreach (var p in _match.State.People.Where(p => !p.Inside && !p.IsMoving))
                 GD.Print($"står: {p.Id} ägare {p.Owner} {p.Role} {p.Profession} ruta {p.Tile.X},{p.Tile.Y} {p.Job} humör {p.Mood}");
