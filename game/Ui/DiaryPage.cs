@@ -61,7 +61,7 @@ public partial class DiaryPage : Control
         _page = _leftPage;
         _row = 0;
         Write(_writer.Title, _page.X, _first - 36, 20);
-        Place(Style.Text(Catalog.Clock(_hud.State.TickCount).Split(' ')[0], 15, Style.Faded), _page.Y, _first - 36, HorizontalAlignment.Right);
+        Place(Style.Text(Catalog.Clock(_hud.State.Clock).Split(' ')[0], 15, Style.Faded), _page.Y, _first - 36, HorizontalAlignment.Right);
         string verdict = _writer.Verdict;
         foreach (string line in _writer.Choose(RowsOf, _rowsOnPage - RowsOf(verdict) - 1)) Say(line);
         _row++;

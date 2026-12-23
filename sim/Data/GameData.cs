@@ -269,7 +269,7 @@ public sealed class BuildingDef
     public int FieldHeight { get; init; }
 
     /// <summary>
-    /// Mjölkpallen: receptet görs klockan sex varje morgon utom på söndagen, på en gång så många gånger som varorna
+    /// Mjölkpallen: receptet görs klockan åtta varje morgon utom på söndagen, på en gång så många gånger som varorna
     /// räcker till, men högst så här många. Noll för andra hus.
     /// </summary>
     public int MorningTrades { get; init; }

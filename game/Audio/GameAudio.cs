@@ -328,7 +328,7 @@ public partial class GameAudio : Node
     /// <summary>Fåglarna om dagen, syrsorna om kvällen, och göken ibland.</summary>
     private void UpdateTimeOfDay(bool running, double delta)
     {
-        int hour = GameClock.Hour(_listener!.Match.State.TickCount);
+        int hour = GameClock.Hour(_listener!.Match.State.Clock);
         bool evening = hour is >= EveningFrom or < MorningFrom;
         float step = 6 * (float)delta;
         _birds.VolumeDb = Mathf.MoveToward(_birds.VolumeDb, evening ? Quiet : 0, step);

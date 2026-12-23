@@ -129,7 +129,7 @@ public sealed partial class GameState
     public bool IsSold(byte player, Recipe trade) => player != MissionPlayer || Mission is null || Mission.Mission.Sells(trade);
 
     /// <summary>Lanthandeln är stängd på söndagar, och när uppdraget säger det.</summary>
-    public bool IsTradeClosed(byte player) => GameClock.IsSunday(TickCount) || (player == MissionPlayer && Mission is { TradeClosed: true });
+    public bool IsTradeClosed(byte player) => GameClock.IsSunday(Clock) || (player == MissionPlayer && Mission is { TradeClosed: true });
 
     /// <summary>Finns det en vara som uppdragets mål räknar?</summary>
     private bool HasWantedGoods(byte owner) => owner == MissionPlayer && Mission is not null;

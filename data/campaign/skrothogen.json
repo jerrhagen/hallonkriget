@@ -2,6 +2,7 @@
   "id": "skrothogen",
   "name": "Skrothögen",
   "date": "Lördagen den 12 juli 1958",
+  "weekday": "lordag", "hour": 6,
   "map": "skrothogen",
   "seed": 1961,
   "pin": [560, 640],

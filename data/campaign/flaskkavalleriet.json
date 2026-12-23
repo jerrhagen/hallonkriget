@@ -2,6 +2,7 @@
   "id": "flaskkavalleriet",
   "name": "Fläskkavalleriet kommer",
   "date": "Söndagen den 17 augusti 1958",
+  "weekday": "sondag", "hour": 13,
   "map": "flaskkavalleriet",
   "seed": 1965,
   "pin": [700, 260],

@@ -2,6 +2,7 @@
   "id": "stenbacken",
   "name": "Stenbacken",
   "date": "Lördagen den 5 juli 1958",
+  "weekday": "lordag", "hour": 6,
   "map": "stenbacken",
   "seed": 1960,
   "pin": [430, 300],

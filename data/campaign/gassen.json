@@ -2,6 +2,7 @@
   "id": "gassen",
   "name": "Gässen",
   "date": "Onsdagen den 16 juli 1958",
+  "weekday": "onsdag", "hour": 6,
   "map": "gassen",
   "seed": 1962,
   "pin": [610, 400],

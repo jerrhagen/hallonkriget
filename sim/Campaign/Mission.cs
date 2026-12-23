@@ -30,6 +30,9 @@ public sealed class Mission
     public int Number { get; init; }
     public string Name { get; init; } = "";
     public string Date { get; init; } = "";
+
+    /// <summary>Klockan när uppdraget börjar, på sin veckodag (GameClock).</summary>
+    public int ClockStart { get; init; }
     public string Before { get; init; } = "";
     public Document After { get; init; } = new("", "", "");
 

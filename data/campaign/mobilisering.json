@@ -2,6 +2,7 @@
   "id": "mobilisering",
   "name": "Total mobilisering",
   "date": "Lördagen den 6 september 1958",
+  "weekday": "lordag", "hour": 6,
   "map": "mobilisering",
   "seed": 1967,
   "pin": [850, 330],

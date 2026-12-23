@@ -47,6 +47,7 @@ public static class MissionReader
                 Number = number,
                 Name = Text(root, "name"),
                 Date = Text(root, "date"),
+                ClockStart = GameClock.At(Weekday(root), Int(root, "hour", GameClock.StartHour)),
                 Before = Text(root, "before"),
                 After = ParseDocument(root.GetProperty("after")),
                 Pin = Point(root.GetProperty("pin")),
@@ -244,6 +245,16 @@ public static class MissionReader
 
     private static TilePoint Point(JsonElement e) => new(e[0].GetInt32(), e[1].GetInt32());
     private static int Int(JsonElement e, string name, int fallback) => e.TryGetProperty(name, out var v) ? v.GetInt32() : fallback;
+    private static readonly string[] Weekdays = { "mandag", "tisdag", "onsdag", "torsdag", "fredag", "lordag", "sondag" };
+
+    /// <summary>Uppdragets veckodag, 0 för måndag.</summary>
+    private static int Weekday(JsonElement root)
+    {
+        string day = Text(root, "weekday");
+        int i = day == "" ? 0 : Array.IndexOf(Weekdays, day);
+        return i >= 0 ? i : throw new FormatException($"okänd veckodag {day}");
+    }
+
     private static bool Flag(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.GetBoolean();
 
     /// <summary>En text, eller flera stycken i en lista.</summary>

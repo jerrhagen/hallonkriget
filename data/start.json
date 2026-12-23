@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Det som står på gården när en vanlig match börjar, utöver stugan (samma form som snabbstart.json): det som skiljer lägren åt från första minuten. Torpet har höns och rosteriet, och gör sitt eget kaffe av säd och ved, men det behövs en åker. Storgården har en ko och mjölkpallen, och får kaffe av mejeribilen klockan sex varje morgon utom på söndagen, men kon behöver hö och vatten. stock är förrådet i stugan. Folket utöver arbetarna i husen står i buildings.json (start_people).",
+  "_kommentar": "Det som står på gården när en vanlig match börjar, utöver stugan (samma form som snabbstart.json): det som skiljer lägren åt från första minuten. Torpet har höns och rosteriet, och gör sitt eget kaffe av säd och ved, men det behövs en åker. Storgården har en ko och mjölkpallen, och får kaffe av mejeribilen klockan åtta varje morgon utom på söndagen, men kon behöver hö och vatten. stock är förrådet i stugan. Folket utöver arbetarna i husen står i buildings.json (start_people).",
   "torpet": {
     "stock": { "brador": 16, "sten": 12, "ved": 6, "knackebrod": 6, "kaffe": 2, "verktyg": 4, "sad": 2 },
     "houses": [

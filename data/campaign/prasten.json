@@ -1,13 +1,14 @@
 {
   "id": "prasten",
   "name": "Prästen kommer",
-  "date": "Söndagen den 29 juni 1958",
+  "date": "Torsdagen den 26 juni 1958",
+  "weekday": "torsdag", "hour": 16,
   "map": "prasten",
   "seed": 1959,
   "pin": [330, 740],
   "before": [
-    "Prosten har låtit meddela att han ämnar besöka Torpet efter högmässan. Beskedet kom med kort varsel. Prosten äter pannkakor.",
-    "Beräkningar visar att det går åt tjugo. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln. Klockan är redan mycket."
+    "Prosten har låtit meddela att han ämnar besöka Torpet på söndag, efter högmässan. Beskedet kom med kort varsel. Prosten äter pannkakor.",
+    "Beräkningar visar att det går åt tjugo. Till det kommer kaffe, fyra koppar, och kaffe finns bara i lanthandeln, som har stängt på söndagar. Klockan är redan mycket."
   ],
   "after": {
     "kind": "brev",
@@ -53,7 +54,8 @@
     },
     { "when": { "built": "ladugarden" }, "say": "En ko har anlänt till Torpet. Hon ser ut att ha väntat sig mer." },
     { "when": { "made": { "pannkakor": 2 } }, "say": "De första pannkakorna är gräddade. Arton återstår." },
-    { "minute": 15, "say": "Högmässan har börjat. Prosten är på plats i kyrkan och har tio minuter kvar av predikan." },
-    { "minute": 21, "say": "Prosten har satt på sig hatten. Han cyklar inte fort, men han cyklar." }
+    { "minute": 15, "say": "Det är lördag, och handlaren stänger för helgen i natt. Prosten skriver på sin predikan. Den handlar om måttlighet." },
+    { "minute": 23, "second": 56, "say": "Högmässan har börjat. Prosten är på plats i kyrkan. Predikan blir kort i dag." },
+    { "minute": 24, "second": 33, "say": "Prosten har satt på sig hatten. Han cyklar inte fort, men han cyklar." }
   ]
 }

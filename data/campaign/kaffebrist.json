@@ -2,6 +2,7 @@
   "id": "kaffebrist",
   "name": "Kaffebrist",
   "date": "Fredagen den 29 augusti 1958",
+  "weekday": "fredag", "hour": 6,
   "map": "kaffebrist",
   "seed": 1966,
   "pin": [790, 560],
@@ -14,7 +15,7 @@
     "title": "Sixtens dagbok, lördag",
     "text": [
       "Vi har tagit en mjölkpall. Jag vill att det står så, eftersom jag misstänker att eftervärlden kommer att fråga.",
-      "Mejeribilen kom klockan sex. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe och körde."
+      "Mejeribilen kom klockan åtta. Chauffören såg på hönorna, hönorna såg på chauffören, och sedan lastade han av fyra paket kaffe och körde."
     ]
   },
   "start": {

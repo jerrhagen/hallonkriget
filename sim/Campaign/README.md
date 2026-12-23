@@ -16,6 +16,7 @@ Kampanjens uppdrag. Ett uppdrag är en vanlig match med en egen början, låsta 
 | Fält | Vad det är |
 | --- | --- |
 | `id`, `name`, `date`, `map`, `seed` | kartan är filens namn i `maps/`. Fröet är alltid detsamma |
+| `weekday`, `hour` | veckodagen (`mandag`–`sondag`, samma som i `date`) och timmen då uppdraget börjar. Utelämnat: måndag klockan sex. En speltimme är en vecka, så lanthandeln är stängd ungefär 8,5 minuter på söndagen. En minut i uppdraget är 2,8 timmar på klockan |
 | `pin` | var nålen sitter på kartbordets karta, i tusendelar |
 | `before` | texten före, en lista med stycken |
 | `after` | det som läses efteråt: `kind` (`dagbok`, `brev`, `insandare`, `notis`), `title`, `text` |

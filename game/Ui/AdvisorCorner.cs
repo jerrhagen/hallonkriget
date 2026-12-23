@@ -103,7 +103,7 @@ public partial class AdvisorCorner : CanvasLayer
         _last = remark;
         _shown = 0;
         _hushed = _asked = false;
-        Spoken?.Invoke($"{Catalog.ShortClock(remark.Tick)} {_advisor.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
+        Spoken?.Invoke($"{Catalog.ShortClock(_match.State.ClockAt(remark.Tick))} {_advisor.Name}{(remark.Warning is { } kind ? $" ({kind})" : "")}: {remark.Text}");
         if (IsInsideTree()) Refresh();
     }
 
