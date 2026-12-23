@@ -1,0 +1,25 @@
+{
+  "om": "Båda arméerna på gärdet mellan gårdarna",
+  "scen": "strid",
+  "match": {
+    "visa": "film_slaget",
+    "tick": 15
+  },
+  "motiv": "stugan",
+  "kamera": {
+    "bana": [
+      [
+        0,
+        10.5,
+        3.5,
+        0.62
+      ],
+      [
+        7.5,
+        10.5,
+        3,
+        0.95
+      ]
+    ]
+  }
+}

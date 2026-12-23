@@ -1,0 +1,25 @@
+{
+  "om": "Räfsbrigaden på led framför logen",
+  "scen": "strid",
+  "match": {
+    "visa": "film_monstring"
+  },
+  "motiv": "enhet:rafsbrigaden",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        -3,
+        -0.6,
+        1.2
+      ],
+      [
+        5,
+        2,
+        -0.6,
+        1.2
+      ]
+    ]
+  }
+}

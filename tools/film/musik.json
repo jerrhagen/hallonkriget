@@ -1,0 +1,5 @@
+{
+  "garden": { "fil": "game/Audio/music/garden.wav", "slag_per_minut": 86, "slag_per_takt": 4 },
+  "mobilisering": { "fil": "game/Audio/music/mobilisering.wav", "slag_per_minut": 106, "slag_per_takt": 4 },
+  "strid": { "fil": "game/Audio/music/strid.wav", "slag_per_minut": 69, "slag_per_takt": 4 }
+}

@@ -1,0 +1,27 @@
+{
+  "om": "Hallonsnåret på tomtgränsen, stilla. Kameran går upp längs stenmuren till bären",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 3
+  },
+  "motiv": "snaret",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        0.5,
+        4.5,
+        0.75
+      ],
+      [
+        6,
+        0.8,
+        -0.5,
+        0.95
+      ]
+    ]
+  }
+}

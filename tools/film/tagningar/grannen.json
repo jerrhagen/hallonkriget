@@ -1,0 +1,27 @@
+{
+  "om": "Storgården rycker ut: suggor, gäss, drängar och traktorn",
+  "scen": "strid",
+  "match": {
+    "visa": "film_grannen",
+    "tick": 10
+  },
+  "motiv": "enhet:flaskkavalleriet",
+  "sida": 1,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        2,
+        0,
+        1.1
+      ],
+      [
+        5,
+        -3,
+        0,
+        1.0
+      ]
+    ]
+  }
+}

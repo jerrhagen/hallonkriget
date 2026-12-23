@@ -1,0 +1,26 @@
+{
+  "om": "Sixten och Major på var sin sida om snåret, öga mot öga",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 7
+  },
+  "motiv": "sixten",
+  "kamera": {
+    "bana": [
+      [
+        0,
+        0.5,
+        -0.3,
+        1.0
+      ],
+      [
+        4.5,
+        1,
+        -0.3,
+        1.6
+      ]
+    ]
+  }
+}

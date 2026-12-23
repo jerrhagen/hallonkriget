@@ -65,9 +65,18 @@ public partial class Stridsprov : Node2D
             case "traktor": Tractor(); break;
             case "hund": Dog(); break;
             case "matt": Crowd(); break;
+            case var scene when FilmScene(scene): break;
             default: Rakes(); break;
         }
         _match.FastForward(int.Parse(args.GetValueOrDefault("tick", "0")));
+        if (args.ContainsKey("film"))
+        {
+            // Med gården runt slaget hörs det också, och kameran är filmens (Filmning.cs).
+            AddChild(new Gard { Name = "Gard", Loaded = _match, Args = args });
+            AddChild(new Regi(args) { Name = "Regi" });
+            SetProcess(false);
+            return;
+        }
 
         var world = new WorldView();
         AddChild(world);

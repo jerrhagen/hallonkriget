@@ -1,0 +1,28 @@
+{
+  "om": "Ett hus på väg upp, med hantlangare som hamrar",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 10
+  },
+  "motiv": "bygge:logen",
+  "drojsmal": 25,
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [
+        0,
+        -0.5,
+        0,
+        1.1
+      ],
+      [
+        4,
+        0.3,
+        0,
+        1.25
+      ]
+    ]
+  }
+}
