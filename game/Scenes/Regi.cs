@@ -18,11 +18,12 @@ namespace Hallonkriget.Game;
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
 /// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort), titta@24,12 flyttar kameran,
-/// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden.
+/// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
+/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
-/// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är och vad rådgivaren
-/// och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
+/// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
+/// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
 /// </summary>
 public partial class Regi : Node
 {
@@ -90,7 +91,11 @@ public partial class Regi : Node
         {
             if (_script.Count > 0 || _steps.Count > 0 || _pause > 0 || _until > 0) return;
             _playing = false;
-            if (Gard.Open is { } farm) _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.TickCount)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}");
+            if (Gard.Open is { } farm)
+            {
+                _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.TickCount)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}");
+                if (farm.Army() is { } army) _heard.Insert(1, army);
+            }
             File.WriteAllLines(Path.Combine(_live!, "ut.txt"), _heard);
             _heard.Clear();
             File.Delete(order);
@@ -158,6 +163,13 @@ public partial class Regi : Node
             });
             return;
         }
+        if (step.StartsWith("hjul:"))
+        {
+            int turns = int.Parse(step[5..], CultureInfo.InvariantCulture);
+            for (int i = 0; i < Math.Abs(turns); i++)
+                _steps.Enqueue(() => Press(new Vector2(780, 360), turns > 0 ? MouseButton.WheelUp : MouseButton.WheelDown, true));
+            return;
+        }
         if (step.StartsWith("titta@"))
         {
             _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
@@ -174,7 +186,7 @@ public partial class Regi : Node
             _steps.Enqueue(() => Move(Point(step[1..])));
             return;
         }
-        if (char.IsLetter(step[0]) && !(step[0] == 'h' && isPoint))
+        if (char.IsLetter(step[0]) && !(step[0] is 'h' or 's' && isPoint))
         {
             var key = OS.FindKeycodeFromString(step);
             _steps.Enqueue(() =>
@@ -185,19 +197,20 @@ public partial class Regi : Node
         }
         var button = step[0] == 'h' ? MouseButton.Right : MouseButton.Left;
         var points = Array.Empty<Vector2>();
-        var texts = step.TrimStart('h').Split('-');
+        bool shift = step[0] == 's';
+        var texts = step.TrimStart('h', 's').Split('-');
         // Rutorna på kartan räknas om först när steget spelas: kameran kan ha flyttat sig.
-        _steps.Enqueue(() => { points = texts.Select(Point).ToArray(); Move(points[0]); Press(points[0], button, true); });
+        _steps.Enqueue(() => { points = texts.Select(Point).ToArray(); Move(points[0]); Press(points[0], button, true, shift); });
         if (texts.Length > 1)
         {
             _steps.Enqueue(() => Move(points[0].Lerp(points[1], 0.5f), button));
             _steps.Enqueue(() => Move(points[1], button));
         }
-        _steps.Enqueue(() => Press(points[^1], button, false));
+        _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
 
-    private void Press(Vector2 at, MouseButton button, bool down) =>
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = down, Position = ToWindow(at), GlobalPosition = ToWindow(at) });
+    private void Press(Vector2 at, MouseButton button, bool down, bool shift = false) =>
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = down, ShiftPressed = shift, Position = ToWindow(at), GlobalPosition = ToWindow(at) });
 
     private void Move(Vector2 at, MouseButton held = MouseButton.None) => Input.ParseInputEvent(new InputEventMouseMotion
     {

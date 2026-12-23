@@ -234,12 +234,15 @@ public sealed class Advisor
 
     private int Told(int lesson) => lesson < _told.Count ? _told[lesson] : 0;
 
+    private static readonly string[] Words =
+        { "inget", "en", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv", "tretton", "fjorton", "femton", "sexton", "sjutton", "arton", "nitton", "tjugo" };
+
     private Remark Say(GameState s, WarningKind kind, int count, int subject, int extra)
     {
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         var options = _lines.Warnings[(int)kind];
-        // En och ingen skrivs ut: "1 gav upp" är en tabell och inget en katt säger.
-        string many = count switch { 0 => "inget", 1 => "en", _ => count.ToString() };
+        // Små tal skrivs ut: "7 gav upp" är en tabell och inget en katt säger.
+        string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many);
         text = char.ToUpperInvariant(text[0]) + text[1..];
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
@@ -367,7 +370,8 @@ public sealed class Advisor
         foreach (var b in s.Buildings)
             if (b.Owner == _player && b.TrainingQueue.Count > 0) queued = true;
         if (queued && s.Population(_player) >= s.Beds(_player)) found[(int)WarningKind.NoBeds] = (true, 0, -1, -1);
-        else if (WaitingSchool(s) is { School: >= 0 } waits) found[(int)(s.HasTrader(_player) ? WarningKind.SchoolWaits : WarningKind.NoTrader)] = (true, 1, waits.School, waits.Good);
+        // Är Lanthandeln stängd i uppdraget hjälper ingen handlare. Då finns ett råd om vad som gäller i stället.
+        else if (s.Mission is not { TradeClosed: true } && WaitingSchool(s) is { School: >= 0 } waits) found[(int)(s.HasTrader(_player) ? WarningKind.SchoolWaits : WarningKind.NoTrader)] = (true, 1, waits.School, waits.Good);
 
         // Hantlangarna gör materialet för hand, och huset som skulle göra det är inte ens påtänkt.
         if (s.MissingMaterial(_player) is >= 0 and var material && MissingMaker(s, material) is not null)

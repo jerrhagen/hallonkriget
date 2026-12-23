@@ -4,7 +4,7 @@
   "army": [{ "kaffedrangen": 1 }, { "honschocktruppen": 10 }, { "hogaffelgardet": 14 }, { "rafsbrigaden": 14 }],
   "stand": [37, 28],
   "guard": 12,
-  "attack": { "building": "mjolkpallen", "with": 28 },
+  "attack": { "building": "mjolkpallen", "with": 28, "minute": 18 },
   "steps": [
     { "place": "rosteriet" },
     { "place": "honshuset", "name": "hons" },

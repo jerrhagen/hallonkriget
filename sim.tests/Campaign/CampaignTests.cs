@@ -113,6 +113,8 @@ public class CampaignTests
             Assert.Empty(player.Problems);
             Assert.Equal(MissionOutcome.Won, s.Mission.Outcome);
             Assert.True(s.ArmySize(0) >= 8, $"frö {seed}: bara {s.ArmySize(0)} soldater kvar");
+            // Fjärde speltestet: den som följer råden ska ha mer än hälften av sitt folk kvar.
+            Assert.True(s.ArmySize(0) > s.Players[0].SoldiersLost, $"frö {seed}: {s.ArmySize(0)} soldater kvar, {s.Players[0].SoldiersLost} gav upp");
         }
     }
 

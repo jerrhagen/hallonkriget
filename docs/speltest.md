@@ -153,7 +153,62 @@ Skälen och siffrorna står i `docs/beslut.md` (Efter tredje speltestet, O7).
 
 ## Kvar
 
-- **Uppdrag 7, 9 och 10** är spelade av spelplaner sedan de gjordes om, inte av en människa.
 - **Traktorn som har kört slut på bensin i fält** är inte sedd. Raden finns ("Slut på bensin."), men min hann aldrig köra så långt.
 - **Två datorer mot varandra** är inte provat, bara fönster och processer på samma. Det gäller också värdbytet: Windows brandvägg kan fråga den nya värden mitt i matchen.
 - **Hallonbacken** med fyra datorer: Torpet vinner bara en tredjedel av matcherna. Med två gårdar är lägren jämna.
+
+# Fjärde omgången, 23 december 2026
+
+Uppdrag 7, 9 och 10 spelade med `tools/spela.py` sedan de gjordes om, av någon som följer Sixtens råd och inte vet vad som kommer. En gång som de var, sedan omställda och spelade igen, 7 och 9 en gång till med de slutliga siffrorna.
+
+| Uppdrag | Försök | Tid | Kvar | Förlorade | |
+|---|---|---|---|---|---|
+| 7 Hallonsnåret | 1, före | 19 av 40 min | minst 11 | omkring 11 | vunnet |
+| 7 | 2, omställt | 20 | 10 | 13 | vunnet; fjärde vågen kom medan den tredje pågick |
+| 7 | 3, slutligt | 17 | 18 | 12 | vunnet |
+| 9 Kaffebrist | 1, före | 33 av 50 min | 44 | 43 | vunnet efter en katastrof: hela armén slagen vid pallen minut 12, och flera hus tagna av grannen |
+| 9 | 2, omställt | 22 | 23 | 9 | vunnet |
+| 9 | 3, slutligt | 22 | 20 | 18 | vunnet, fast tio räfsor blev kvar hemma utan surrogat |
+| 10 Total mobilisering | 1, före | 34 min | 24 | 70 | boden togs i första anfallet, togs tillbaka och togs igen; svält på slutet |
+| 10 | 2, omställt | 33 | 45 | 33 | vunnet; 28 av de förlorade var gäss och höns |
+
+Antalet i 7, första gången, är uppskattat ur arméfliken; de andra är det som `spela.py` nu skriver efter varje steg. Djuren räknas i båda kolumnerna.
+
+Nybörjarplanen (`_ny`), i snitt, före (8 frön) och nu (32 frön). Planen är också ändrad, så att den följer de nya råden:
+
+| Uppdrag | Kvar, förlorade före | Kvar, förlorade nu | Mer än hälften kvar nu |
+|---|---|---|---|
+| 7 | 15 och 9 | 18 och 1 | 32 av 32 |
+| 9 | 17 och 46 | 20 och 16 | 26 av 32 |
+| 10 | 28 och 40 | 32 och 19 | 27 av 32 |
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| Uppdrag 7: de tre räfsorna stod för sig själva på väg mot snåret, långt från Logen där de andra samlas. Den fjärde vågen kom två minuter efter den tredje | De börjar vid Logen. Vågorna är 5, 5, 5 och 7 man, minut 0, 9, 14 och 17 |
+| Uppdrag 9: rådet att gå mot pallen kom minut 11 med elva rustade. Den som lydde mötte nitton man och nästa våg på vägen, och förlorade allt | Vågorna kommer minut 8, 13 och 17, och rådet att anfalla först när den tredje är borta. Vakten är femton man i stället för nitton |
+| Uppdrag 9: gardet gick inte att rusta. Smedjan gjorde järn hela tiden, och högafflarna kom en i taget | Utrustning till fyra ur gardet ligger i boden, och Sixten ber om en smedja till |
+| Uppdrag 10: rådet att ta boden kom före den tredje vågen, som då kom till en tom gård. Kaffet, veden och brödet tog slut runt minut 21 | Vågorna kommer minut 12, 17 och 25, och rådet kommer efter den tredje. Mer kaffe, ved och bröd från början. Vakten är femton man och en vedtrave |
+| Ingen sade att smedjan och snickarboden kan turas om, eller hur | Tre råd om det, med huset och knappen inringade. Rådet är följt vid klicket (`turas_om` i råden) |
+| Ingen sade var armén ska stå i uppdrag 9, att det behövs två kaffedrängar, en bod till sängarna eller kaffe mot ved i 10 | Råd om det |
+| "Slut på kaffe, och ingen handlare som köper mer. Ställ en handlare i kön", i uppdraget där Lanthandeln är stängd | Sägs inte då |
+| "Rast. Alla har fått kaffe", när det var surrogat. Inget sade vad surrogatet kostade | "Alla har druckit", och berättaren säger att humöret sjunker lite |
+| "Där gick 2 hem", "1 sekunder kvar" | Små tal skrivs med bokstäver, och en sekund är en |
+
+## Texterna
+
+Alla tio uppdragen och epilogen är lästa i ett svep. Tonen håller, datumen stämmer med 1958 års almanacka. Ändrat: dagboken efter 7 nämner gärdsgården och bron, texten före 9 nämner hönsen, texten före 10 nämner katapulten och gässen och säger hur boden är vaktad (förut "av allt vad Holger har", fast tre anfall väntade), prosten heter prosten också i 10, kuvertet nämns en gång i stället för två, och målet i 2 är fyra koppar kaffe.
+
+## De nya reglerna i spelet
+
+- **Marschen i takt** syns när grupperna börjar på samma ställe. Men varje grupp hittar sin egen väg: på väg mot pallen gick halva armén över gården och halva på landsvägen, och de kom fram var för sig. Se Kvar.
+- **Surrogatet** förstår man nu: drängens rad säger hur många koppar surrogat han har, och berättaren vad det kostar.
+- **Katapulten** rullar ut laddad, och med två av dem i linjen kostade kavalleriet i andra vågen en enda man. I anfallet är tio vedträn slut på under en minut, och då går den hem hela vägen.
+- **"Väntar tills fler behövs"** står i Uppfinnarverkstan när två katapulter är klara, och det räcker.
+
+## Kvar
+
+- **Samma order, olika vägar.** Grupper som skickas tillsammans kan gå på var sin sida om ett hinder. En gemensam väg för marschen hör till `sim/Military`.
+- **Samma mål som egna grupper** på samma plats: gässen ställer sig ytterst och ensamma, och slåss först.
+- **Två datorer mot varandra**, traktorn utan bensin i fält och Hallonbacken: som efter tredje omgången.

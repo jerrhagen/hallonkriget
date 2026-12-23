@@ -13,18 +13,25 @@ namespace Hallonkriget.Sim.Advice;
 /// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd. Recruits är så många
 /// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan. Choose är en vara som ett hus
 /// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord. Men är så många soldater som ska ha
-/// rustats innan rådet är aktuellt, vilket slag de än är av.
+/// rustats innan rådet är aktuellt, vilket slag de än är av. Turns är ett hus som ska turas om mellan recepten i stället för
+/// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
-    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0;
+    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
 
     /// <summary>Är det dags för rådet?</summary>
     public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men;
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
-        (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits;
+        (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
+
+    private bool TakesTurns(GameState s, byte player)
+    {
+        foreach (var b in s.Buildings) if (b.Owner == player && b.Def.Index == Turns && b.SelectedRecipe < 0) return true;
+        return false;
+    }
 
     private bool IsChosen(GameState s, byte player)
     {
@@ -83,8 +90,9 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
                 e.TryGetProperty(name, out var c) ? MissionReader.ParseConditions(data, c) : Array.Empty<MissionCondition>();
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
             int choose = e.TryGetProperty("valt", out var good) ? data.GoodIndex(good.GetString()!) : -1;
+            int turns = e.TryGetProperty("turas_om", out var shop) ? data.Building(shop.GetString()!).Index : -1;
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade")));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns));
         }
         return lessons.ToArray();
     }

@@ -7,7 +7,7 @@
   "pin": [790, 560],
   "before": [
     "Lanthandeln är stängd. Holger har talat med handlaren, som har åkt till Öland. Kaffet på Torpet räcker till på söndag, om ingen dricker något.",
-    "Rosteriet kan göra kaffe av säd. Det smakar som det låter. Riktigt kaffe finns på ett ställe, Storgårdens mjölkpall, dit mejeribilen kommer om femtio minuter. Den ska tas."
+    "Rosteriet kan göra kaffe av säd. Det smakar som det låter. Riktigt kaffe finns på ett ställe, Storgårdens mjölkpall, dit mejeribilen kommer om femtio minuter. Den ska tas. Pallen är vaktad mot det mesta, men ingen har tänkt på höns. Därför ska tio höns rustas."
   ],
   "after": {
     "kind": "dagbok",
@@ -27,14 +27,16 @@
         "stock": {
           "brador": 50,
           "sten": 34,
-          "knackebrod": 50,
+          "knackebrod": 60,
           "ved": 30,
           "kaffe": 6,
           "verktyg": 8,
           "lader": 8,
           "kart": 10,
           "rafsa": 3,
-          "stickad_mossa": 3,
+          "stickad_mossa": 6,
+          "kastrullock": 4,
+          "hogaffel": 4,
           "jarn": 6,
           "agg": 10
         }
@@ -105,8 +107,8 @@
     ],
     "soldiers": [
       { "unit": "rafsbrigaden", "count": 8, "at": [66, 36], "facing": 6 },
-      { "unit": "hogaffelgardet", "count": 8, "at": [66, 33], "facing": 6 },
-      { "unit": "slangbellepojkarna", "count": 3, "at": [71, 36], "facing": 6 }
+      { "unit": "hogaffelgardet", "count": 5, "at": [66, 33], "facing": 6 },
+      { "unit": "slangbellepojkarna", "count": 2, "at": [71, 36], "facing": 6 }
     ],
     "paths": [
       [[55, 21], [79, 21]],
@@ -147,12 +149,12 @@
       "say": "Tio höns med syfingerborg står uppställda på gården. Det är första gången i svensk historia."
     },
     {
-      "minute": 14,
+      "minute": 13,
       "say": "Drängarna kommer igen. De har fortfarande inte fått svar om kaffet.",
       "wave": [{ "unit": "rafsbrigaden", "count": 7, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] }]
     },
     {
-      "minute": 19,
+      "minute": 17,
       "say": "Holger har slutat fråga om kaffet. Han skickar gardet och kavalleriet.",
       "wave": [
         { "unit": "hogaffelgardet", "count": 2, "at": [60, 38], "targets": ["rosteriet", "kafferepet"] },
