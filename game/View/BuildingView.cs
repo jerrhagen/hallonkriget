@@ -146,7 +146,8 @@ public partial class BuildingView : Node2D
             // Ett hus som rivs är ett bygge baklänges.
             case BuildingStage.Construction or BuildingStage.Demolishing:
                 if (_stage == BuildingStage.Demolishing) SendEveryoneAway();
-                if (HouseArt.Site(Building.Def.Width) is { } site)
+                // Den som river stakar inte ut något
+                if (_stage == BuildingStage.Construction && HouseArt.Site(Building.Def.Width) is { } site)
                 {
                     _site = Picture(site, 0);
                     _site.Position = Position;

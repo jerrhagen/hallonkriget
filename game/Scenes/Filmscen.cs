@@ -13,7 +13,7 @@ namespace Hallonkriget.Game;
 
 /// <summary>
 /// Uppspelade händelser för filmer och granskning, i Vyprov. bygge ställer ut ett hus vid Torpet, och bärarna och
-/// hantlangarna bygger det efter spelets regler. rivning river ett hus, slår sönder en mur och tar ett hus; där
+/// hantlangarna bygger det efter spelets regler. rivning (med --hastighet=2) river ett hus, slår sönder en mur och tar ett hus; där
 /// ändras tillståndet med reflektion, som i Uppvisning, så matchen är inget värd efteråt.
 /// </summary>
 internal static class Filmscen
@@ -80,14 +80,14 @@ internal static class Filmscen
         }
         At(0, 0, () => camera.Position = Middle(_house!));
         At(1, 0.8, () => match.Submit(CommandType.Demolish, _house!.Id));
-        At(2, 11.5, () => camera.Position = WorldView.TileCenter(_walls[1].Origin) + new Vector2(64, 0));
+        At(2, 16.3, () => camera.Position = WorldView.TileCenter(_walls[1].Origin) + new Vector2(64, 0));
         for (int i = 0; i < 6; i++)
         {
             int k = i;
-            At(3 + i, 12.2 + i * 0.75, () => Hit(match.State, _walls[1 + k / 3], k % 3));
+            At(3 + i, 16.9 + i * 0.5, () => Hit(match.State, _walls[1 + k / 3], k % 3));
         }
-        At(9, 17.2, () => camera.Position = Middle(_taken!));
-        At(10, 18.2, () => Call(_taken!, "Plunder", (byte)1));
+        At(9, 20.6, () => camera.Position = Middle(_taken!));
+        At(10, 21.3, () => Call(_taken!, "Plunder", (byte)1));
     }
 
     private static void Hit(GameState state, Building wall, int blow)
