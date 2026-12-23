@@ -267,7 +267,7 @@ public partial class PersonView : Node2D
     /// <summary>Fick kaffe eller mat ur kaffedrängens korg, eller hämtade kaffet själv.</summary>
     public void GotServed(int good)
     {
-        if (Visible && _data.Goods[good].Id == "kaffe") _world.Effects.Steam(_to + new Vector2(Heading * 12, 0), Tall * 0.5f);
+        if (Visible && _data.Goods[good].Id is "kaffe" or "surrogatkaffe") _world.Effects.Steam(_to + new Vector2(Heading * 12, 0), Tall * 0.5f);
     }
 
     /// <summary>Så länge sitter någon och äter i vyn. I simuleringen tar måltiden ingen tid.</summary>

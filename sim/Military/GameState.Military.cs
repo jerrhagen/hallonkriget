@@ -75,10 +75,26 @@ public sealed partial class GameState
                 MakeSoldier(animal, u, b);
             }
         }
-        // Ammunition som logen spärrar från början (katapultens ved) begärs när det finns någon som skjuter den.
-        if (u.Ammo is { } ammo) b.SetBlocked(ammo.Good, false);
+        LetInAmmo(b, u);
         _players[b.Owner].Equipped[u.Index] += u.Squad;
         return true;
+    }
+
+    /// <summary>
+    /// Ammunition som logen spärrar från början (katapultens ved) börjar den hämta när det första som skjuter den är på
+    /// plats, så att katapulten rullar ut med något att kasta. Har spelaren själv valt gäller det.
+    /// </summary>
+    private static void LetInAmmo(Building barracks, UnitDef u)
+    {
+        if (u.Ammo is { } ammo && !barracks.IsLockChosen(ammo.Good)) barracks.SetBlocked(ammo.Good, false);
+    }
+
+    private void WelcomeGear(Building to, int good)
+    {
+        if (!to.Def.Barracks || to.Stage != BuildingStage.Done) return;
+        foreach (var u in Data.Units)
+        foreach (var a in u.Gear)
+            if (a.Good == good && u.AllowedFor(_players[to.Owner].Faction) && IsUnlocked(to.Owner, u)) LetInAmmo(to, u);
     }
 
     /// <summary>Gör personen till en soldat av enheten och ställer hen utanför logen.</summary>
@@ -110,7 +126,10 @@ public sealed partial class GameState
         StopWalking(p);
     }
 
-    /// <summary>Fyller på skotten ur logens lager. Gubben laddar om hemma i stugan och tar inget ur lagret.</summary>
+    /// <summary>
+    /// Fyller på skotten ur logens lager. Ett ägg är tio skott, så den som har hälften kvar eller mindre tar ett nytt och
+    /// låter resten vara. Gubben laddar om hemma i stugan och tar inget ur lagret.
+    /// </summary>
     private void TopUpShots(Person p, UnitDef u, Building at)
     {
         if (u.ReloadsAtHome)
@@ -120,7 +139,7 @@ public sealed partial class GameState
             return;
         }
         if (u.Ammo is not { } ammo) return;
-        while (p.Shots + ammo.ShotsPerGood <= u.MaxShots || p.Shots == 0)
+        while (p.Shots + ammo.ShotsPerGood <= u.MaxShots || p.Shots * 2 <= u.MaxShots)
         {
             if (!at.TakeInput(ammo.Good)) break;
             p.Shots = IntMath.Min(u.MaxShots, p.Shots + ammo.ShotsPerGood);
@@ -178,6 +197,7 @@ public sealed partial class GameState
         g.Anchor = to;
         g.Order = GroupOrder.Move;
         g.Target = -1;
+        JoinMarch(g);
     }
 
     private void AttackGroup(byte player, int id, int target)
@@ -187,6 +207,7 @@ public sealed partial class GameState
         if (t.IsEmpty || t.Owner == player) return;
         g.Order = GroupOrder.AttackGroup;
         g.Target = target;
+        JoinMarch(g);
         AimAtTarget(g);
     }
 
@@ -197,7 +218,42 @@ public sealed partial class GameState
         if (b.Owner == player) return;
         g.Order = GroupOrder.AttackBuilding;
         g.Target = building;
+        JoinMarch(g);
         AimAtTarget(g);
+    }
+
+    private int _marches;
+
+    /// <summary>
+    /// Grupper som skickas tillsammans marscherar tillsammans, som en hopslagen här i förebilden: samma spelare, samma slags
+    /// order till samma mål, i samma tick. Spelaren ger en order var åt grupperna hen har valt, och datorn gör likadant.
+    /// </summary>
+    private void JoinMarch(Group g)
+    {
+        g.March = ++_marches;
+        g.OrderedAt = TickCount;
+        foreach (var o in _groups)
+        {
+            if (o == g || o.IsEmpty || o.Owner != g.Owner || o.OrderedAt != TickCount || o.Order != g.Order || o.Target != g.Target) continue;
+            g.March = o.March;
+            return;
+        }
+    }
+
+    /// <summary>Farten som en marsch håller: den långsammaste gruppens. Den som är ensam på väg går i sin egen takt.</summary>
+    private void SetPace()
+    {
+        foreach (var g in _groups)
+        {
+            g.Pace = 0;
+            if (g.IsEmpty || g.Order == GroupOrder.Idle || g.March == 0) continue;
+            foreach (var o in _groups)
+            {
+                if (o == g || o.IsEmpty || o.Order == GroupOrder.Idle || o.March != g.March) continue;
+                int slowest = IntMath.Min(Data.Units[g.Unit].Speed, Data.Units[o.Unit].Speed);
+                g.Pace = g.Pace == 0 ? slowest : IntMath.Min(g.Pace, slowest);
+            }
+        }
     }
 
     private void SetFormation(byte player, int id, int columns)
@@ -352,6 +408,7 @@ public sealed partial class GameState
                     break;
             }
         }
+        SetPace();
     }
 
     private void HaltAfterFight(Group g)
@@ -736,6 +793,7 @@ public sealed partial class GameState
 
     private void AddMilitaryToHash(ref StateHasher h)
     {
+        h.Add(_marches);
         h.Add(_groups.Count);
         foreach (var g in _groups) g.AddToHash(ref h);
     }

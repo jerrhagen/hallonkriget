@@ -2,6 +2,68 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Efter tredje speltestet (O7)
+
+Felen utanför gränssnittet som tredje speltestet hittade, och ett till som syntes på vägen.
+
+**Uppdrag 7, 9 och 10** var vunna innan motståndet kom. Nu kommer vågorna medan man bygger, vakten är starkare, och det uppdragen inför står bland målen:
+
+| | 7 Hallonsnåret | 9 Kaffebrist | 10 Total mobilisering |
+| --- | --- | --- | --- |
+| Mål | tio burkar sylt, snåret i 12 minuter (förut 8), tio rutor gärdsgård | tio höns ur logen, mjölkpallen | en vedkatapult, fem gäss, tre anfall tillbakaslagna, boden |
+| Vågor, minut | 0, 9, 14 och 16 (förut 0, 18 och 28) | 8, 14 och 19 (förut 14 och 28) | 10, 19 och 28 (förut 26, 40 och 54) |
+| Vågornas storlek | 5, 5, 6 och 8 man | 4 och 7 räfsor, sedan 2 ur gardet och 2 ryttare | 8 räfsor; 5 ryttare; traktor, 6 ryttare och 6 ur gardet (som förut) |
+| Vakt | | 8 räfsor, 8 ur gardet, 3 slangbellor, vedtrave och hund (förut 6 räfsor, 4 ur gardet och hunden) | 8 räfsor, 6 ur gardet, 3 slangbellor, två vedtravar och hund (förut 8 räfsor) |
+| Spelplanen, före | 12 minuter, 13 kvar, 4 förlorade | 18, 15–21 och 6–12 | 16–17, 17–22 och 1–6 |
+| Spelplanen, nu | 18 minuter, 16 kvar, 4 förlorade | 22–32, 24–28 och 16–24 | 29–33, 28–38 och 23–28 |
+| Den nya spelaren (`_ny`), nu | 20 minuter, 15 kvar, 9 förlorade | 25–32, 15–20 och 40–48 | 33–42, 28–33 och 20–61 |
+
+- *Bäcken i uppdrag 7* är ny. Den stänger öster om snåret utom på gräset, som tio rutor gärdsgård räcker över, och på bron där landsvägen går. Bron går inte att stänga: fienden får gå runt. Gärdsgården är alltså till nytta på riktigt, men den vinner inte uppdraget ensam.
+- *Målen räknas upp rent ut* i stället för att det nya bara lönar sig. Övervägt och inte gjort: grannens bod inne i en stängd gärdsgård, så att bara katapulten kommer åt den. Muren stänger också för grannens egna bärare.
+- *Uppdrag 10 går inte att vinna före minut 28*, när den tredje vågen kommer. Den ska slås tillbaka också av den som tar boden tidigt.
+- Grannen i uppdrag 10 blir inte hungrig (`fed`), annars hade vakten gett upp av sig själv runt minut 25. Mjölkpallens vakt får inget kaffe, och efter tre raster är den svag. Det är meningen: det är kaffebrist, och den som väntar får det lättare.
+- Gårdarna i 9 och 10 har fått en bagarstuga, en åker och en vedbod till, 9 ett kafferep vid fronten och två bärare, och 10 en skogshuggarkoja och sex bärare till. Uppdragen är längre, och maten tog slut runt minut 15.
+- *Den som skyndar sig* i uppdrag 9 och går med 16 man vinner tidigast efter 16–17 minuter och förlorar fler än hen har kvar, eller får försöka igen. Två vågor har kommit då.
+- Spelplanerna går till anfall strax efter kafferasten, och Sixten säger det. Den som går två minuter före rasten blir stående framför vakten.
+
+**Nog av utrustning.** `gear_enough` i `units.json` säger hur mycket som får ligga färdigt på gården, räknat i logen, förråden, husen och hos bärarna: sex av varje sak som en rekryt bär och en till för varje rekryt som väntar, tjugo syfingerborgar, två katapulter och en traktor. Sedan gör husen inga fler, och de begär inte heller järnet och brädorna till dem. Panelen säger "Väntar tills fler behövs". Förkastat: att bara sänka `logen_stock`. Då fylls verkstan och boden i stället. Det ett uppdrags mål räknar har ingen gräns.
+
+**Veden i logen** släpps in när den första katapulten bärs dit, så att den rullar ut laddad. Förut släppte spärren först när katapulten rustades. Den som själv har klickat på låset får ha det som hen vill, också med ägg och kårt.
+
+**Surrogat på rasten.** Finns inget kaffe på gården tar kaffedrängen surrogat. Den som får det tappar 5 i humör (`surrogate_mood`) i stället för 20 och står inte still en minut till. Kaffet räcks först. Bara kaffedrängen bär surrogatet, det ställs inte på kafferepet.
+
+**Kaffedrängen** äter ur sin egen bricka vid 60 procent av humöret, som han bjuder de andra. O1:s beslut gällde bara vid 30. Han går inte hem långväga när en enda portion fattas, bara när hälften är borta.
+
+**Marschen.** Grupper som får samma order i samma tick går i den långsammastes takt. Den som ser en fiende springer fram, och en ny order bryter upp marschen. Det gäller spelaren, datorn och vågorna. Ordern i sig är oförändrad.
+
+**Hönorna fastnade vid logens dörr.** De gick hem när hälften av skotten var borta, men ett ägg är tio skott och fick plats först när alla var slut. De stod kvar tills de gav upp av hunger. Nu tar de ett ägg och låter resten vara.
+
+**Mätt** dator mot dator på Grannarna, normal, högst 120 minuter, ovanpå K1c:
+
+| Mått | K1c, 400 matcher | Nu, `dator 400 normal --minuter=120` | Nu, 2 400 matcher |
+| --- | --- | --- | --- |
+| Torpet, Storgården, oavgjort | 50,3, 49,5, 0,3 % | 53,3, 46,5, 0,3 % | 50,2, 49,4, 0,4 % |
+| Startplats 1 och 2 | 49,3 och 50,5 % | 45 och 54,8 % | 47,6 och 52 % |
+| Slut inom 45–75 minuter | 90,3 % | 92,5 % | 92,6 % |
+| Matchens första anfall | 28,1 soldater, minst 26, tidigast minut 42 | 27,7, minst 26, tidigast minut 42 | 27,7, minst 26, tidigast minut 40 |
+
+**Drängen går 1,15 rutor per sekund** i stället för 1,1. Med 1,1 vann Torpet 56,8 procent av 800 matcher: kavalleriet är Storgårdens och kommer inte längre fram före de andra, och hönorna och surrogatet är Torpets.
+
+**Marschen för sig**, 1 600 matcher med samma frön och samma regler i övrigt: den som anföll först vann 38,8 procent utan den och 41,9 med den, så datorns anfall blev inte sämre. Torpet vann 44,2 procent utan den och 50,6 med.
+
+**De andra kartorna** (`startplatser alla 200`):
+
+| Karta | Plats 1 / 2 | Torpet |
+| --- | --- | --- |
+| Slätten | 48 / 51,5 | 49,5 % |
+| Myrbäcken | 48,5 / 51,5 | 48,5 % |
+| Skogstjärnen | 51 / 47,5 | 56 % |
+| Hallonbacken, fyra gårdar | 26,5, 22,5, 19,6 och 27 | 33 % |
+
+På Hallonbacken har Torpet det svårare än förut: 33 procent av 204 matcher mot 40 i K1c, utanför de 40–60 som gäller där. Mätt med `--minuter=120` i stället för 180, och 4 procent blev oavgjorda. En snabbare dräng hjälper Storgården på alla kartor. Det är inte rättat.
+
+Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. `Replay.RulesVersion` är 15, så äldre sparfiler går inte att ladda.
+
 ## 2026-12-23: Lika bra från båda sidor (K1c)
 
 **Datorn, folket och soldaterna räknar spegelvänt i kartans östra halva** (`GameState.IsInTheEast`). Där två rutor eller vägar är lika bra tog alla förut den västra. Det gäller nu gårdens egen sida:

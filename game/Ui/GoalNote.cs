@@ -22,6 +22,7 @@ public static class Goals
         {
             GoalKind.Make or GoalKind.Have => Icons.Good(data, g.Index),
             GoalKind.Clear => (Terrain)g.Index == Terrain.Stony ? "res://art/goods/sten.png" : Icons.Symbol("bygg"),
+            GoalKind.Build when data.Buildings[g.Index].IsWall => Icons.Symbol(data.Buildings[g.Index].Id),
             GoalKind.Build or GoalKind.Keep => House(g.Index) ?? Icons.Symbol("bygg"),
             // Grannens hus har grannens färger.
             GoalKind.Take => Icons.House(data.Buildings[g.Index], Faction.Storgarden) ?? Icons.Symbol("anfall"),

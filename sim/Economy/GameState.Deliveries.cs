@@ -188,8 +188,8 @@ public sealed partial class GameState
             if (b.Uses(good)) goods.Add(good);
     }
 
-    private static int Wanted(Building b, int good) =>
-        b.Stage == BuildingStage.Construction ? b.MaterialNeeded(good) - b.Incoming[good] : b.RequestSpace(good);
+    private int Wanted(Building b, int good) =>
+        b.Stage == BuildingStage.Construction ? b.MaterialNeeded(good) - b.Incoming[good] : IntMath.Min(b.RequestSpace(good), GearRoom(b, good));
 
     private static int Available(Building b, int good) => IntMath.Max(0, b.CanGive(good) - b.Outgoing[good]);
 
@@ -277,7 +277,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Hur många till av varan som får plats där framme, med det som redan är på väg.</summary>
-    private static int RoomFor(Building to, int good) =>
+    private int RoomFor(Building to, int good) =>
         to.Def.IsStorage && to.Stage == BuildingStage.Done ? StorageFree(to) : Wanted(to, good);
 
     private Delivery? FindDelivery(int id)
@@ -341,6 +341,7 @@ public sealed partial class GameState
         while (d.Count > 0 && (to.Stage == BuildingStage.Construction ? to.DeliverMaterial(d.Good) : to.PutInput(d.Good)))
         {
             to.Incoming[d.Good]--;
+            WelcomeGear(to, d.Good);
             d.Count--;
             carrier.CarryingCount--;
         }

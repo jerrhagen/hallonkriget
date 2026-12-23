@@ -196,4 +196,70 @@ public class CoffeeBreakTests
         }
         Assert.True(hand.Tile.X > 20);
     }
+
+    // ---- Surrogatet ----
+
+    /// <summary>Designdokumentet: soldater som får surrogat på rasten muttrar men står kvar.</summary>
+    [Fact]
+    public void SurrogateKeepsThemStandingButTheyMutter()
+    {
+        var farm = new Farm(width: 60, height: 20);
+        var man = Soldier(farm, 0, "hogaffelgardet", 21, 10);
+        var hand = Soldier(farm, 0, "kaffedrangen", 20, 10);
+        hand.TraySurrogate = 1;
+        RunTo(farm, Break + 600 + 5);
+        Assert.Equal(0, hand.TraySurrogate);
+        Assert.Equal(90 - farm.Data.Combat.SurrogateMood, man.Mood);
+        Assert.True(farm.Data.Combat.SurrogateMood < farm.Data.Combat.NoCoffeeMood);
+        Assert.True(farm.State.Groups[man.Group].StillUntil <= farm.State.TickCount);
+        Assert.Equal(1, farm.State.Players[0].Eaten[farm.G("surrogatkaffe")]);
+    }
+
+    [Fact]
+    public void RealCoffeeGoesFirst()
+    {
+        var farm = new Farm(width: 60, height: 20);
+        var men = Enumerable.Range(0, 2).Select(i => Soldier(farm, 0, "hogaffelgardet", 21 + i, 10)).ToList();
+        var hand = Soldier(farm, 0, "kaffedrangen", 20, 10);
+        hand.TrayCoffee = 1;
+        hand.TraySurrogate = 1;
+        RunTo(farm, Break + 600 + 5);
+        Assert.Equal(new[] { 90 - farm.Data.Combat.SurrogateMood, 90 }, men.Select(m => m.Mood).OrderBy(m => m));
+    }
+
+    /// <summary>Drängen tar surrogat när det inte finns kaffe någonstans, och annars kaffe.</summary>
+    [Theory, InlineData(0, 0, 8), InlineData(8, 8, 0), InlineData(3, 3, 5)]
+    public void TheHandTakesSurrogateForTheCoffeeThatIsMissing(int coffee, int cups, int surrogate)
+    {
+        var (farm, _, hands) = Front(groups: 2, hands: 1, coffee: 0);
+        while (farm.Home.TakeOutput(farm.G("kaffe"))) { }
+        for (int i = 0; i < coffee; i++) farm.Home.AddByHand(farm.G("kaffe"));
+        for (int i = 0; i < 8; i++) farm.Home.AddByHand(farm.G("surrogatkaffe"));
+        farm.Run(600);
+        Assert.Equal(cups, hands[0].TrayCoffee);
+        Assert.InRange(hands[0].TraySurrogate, Math.Min(surrogate, 2), 8);
+        Assert.InRange(hands[0].TrayCoffee + hands[0].TraySurrogate, 4, 10);
+    }
+
+    // ---- Drängens egen mat ----
+
+    /// <summary>Tredje speltestet: han var nere på en tredjedel av sitt humör med mat i händerna. Han äter som andra soldater.</summary>
+    [Fact]
+    public void TheHandEatsFromHisOwnTrayInTheField()
+    {
+        var farm = new Farm(width: 60, height: 20);
+        var hand = Soldier(farm, 0, "kaffedrangen", 40, 10);
+        hand.TrayFood = 4;
+        hand.TrayFoodGood = farm.G("knackebrod");
+        hand.TrayCoffee = 4;
+        farm.Run(300);
+        hand.Mood = 36;
+        var at = hand.Tile;
+        farm.Run(20);
+        Assert.Equal(60, hand.Mood);
+        Assert.Equal(3, hand.TrayFood);
+        // En portion som fattas är ingen anledning att gå hem över halva kartan.
+        farm.Run(300);
+        Assert.Equal(at, hand.Tile);
+    }
 }

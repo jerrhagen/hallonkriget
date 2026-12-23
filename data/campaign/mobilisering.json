@@ -7,7 +7,7 @@
   "pin": [850, 330],
   "before": [
     "Hela bygden är uppställd. Kyrkoherden ber för båda sidor, i tur och ordning. Algot har tagit ner salthagelbössan från väggen och torkat av den.",
-    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av allt vad Holger har."
+    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av allt vad Holger har. Innan dess väntas han hit, i tre omgångar."
   ],
   "after": {
     "kind": "notis",
@@ -20,12 +20,12 @@
   "start": {
     "hero": true,
     "stock": { "ved": 4, "vatten": 4 },
-    "people": { "barare": 16, "hantlangare": 4 },
+    "people": { "barare": 22, "hantlangare": 4 },
     "buildings": [
       {
         "id": "boden",
         "at": [14, 26],
-        "stock": { "brador": 50, "sten": 25, "knackebrod": 20, "ved": 30, "kaffe": 16, "verktyg": 8, "rafsa": 10, "jarn": 10 }
+        "stock": { "brador": 50, "sten": 25, "knackebrod": 40, "ved": 30, "kaffe": 16, "verktyg": 8, "rafsa": 10, "jarn": 10 }
       },
       {
         "id": "boden",
@@ -33,7 +33,7 @@
         "stock": {
           "brador": 20,
           "sten": 15,
-          "knackebrod": 40,
+          "knackebrod": 60,
           "kaffe": 4,
           "lader": 6,
           "kart": 8,
@@ -48,10 +48,14 @@
       { "id": "bagarstugan", "at": [23, 21] },
       { "id": "akern", "at": [26, 21] },
       { "id": "akern", "at": [23, 26] },
+      { "id": "bagarstugan", "at": [12, 35] },
+      { "id": "akern", "at": [16, 35] },
       { "id": "honshuset", "at": [10, 21] },
       { "id": "skogshuggarkojan", "at": [7, 22] },
+      { "id": "skogshuggarkojan", "at": [7, 27] },
       { "id": "vedboden", "at": [12, 27] },
       { "id": "vedboden", "at": [12, 32] },
+      { "id": "vedboden", "at": [20, 31] },
       { "id": "kafferepet", "at": [19, 26], "in": { "knackebrod": 36 } },
       { "id": "kafferepet", "at": [33, 31], "in": { "knackebrod": 36 } },
       { "id": "sagboden", "at": [9, 26] },
@@ -81,13 +85,17 @@
       [[35, 21], [31, 23]],
       [[32, 20], [31, 23]],
       [[33, 28], [31, 28]],
-      [[36, 40], [37, 37]]
+      [[36, 40], [37, 37]],
+      [[17, 37], [11, 33]],
+      [[7, 28], [9, 28]],
+      [[20, 32], [20, 33]]
     ]
   },
   "neighbour": {
     "kind": "computer",
     "hero": true,
     "difficulty": "easy",
+    "fed": true,
     "stock": { "brador": 6, "knackebrod": 6, "ved": 6 },
     "people": { "barare": 8, "hantlangare": 3, "skogshuggare": 1, "stenrojare": 1, "handlare": 1 },
     "buildings": [
@@ -100,11 +108,18 @@
       { "id": "ladugarden", "at": [87, 26] },
       { "id": "sagboden", "at": [69, 22] },
       { "id": "boden", "at": [74, 22], "stock": { "brador": 30, "sten": 20, "kaffe": 8, "verktyg": 6, "ved": 20, "knackebrod": 20 } },
+      { "id": "vedtraven", "at": [71, 26], "in": { "ved": 5 } },
+      { "id": "vedtraven", "at": [77, 21], "in": { "ved": 5 } },
+      { "id": "hundkojan", "at": [73, 26], "in": { "korv": 4 } },
       { "id": "vedboden", "at": [72, 23] },
       { "id": "lillstugan", "at": [89, 22] },
       { "id": "logen", "at": [82, 26] }
     ],
-    "soldiers": [{ "unit": "rafsbrigaden", "count": 8, "at": [69, 26], "facing": 6 }],
+    "soldiers": [
+      { "unit": "rafsbrigaden", "count": 8, "at": [69, 26], "facing": 6 },
+      { "unit": "hogaffelgardet", "count": 6, "at": [73, 27], "facing": 6 },
+      { "unit": "slangbellepojkarna", "count": 3, "at": [76, 27], "facing": 6 }
+    ],
     "paths": [
       [[67, 19], [91, 19]],
       [[69, 24], [91, 24]],
@@ -125,21 +140,26 @@
   "units": ["rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "gasskvadronen", "kaffedrangen", "honschocktruppen", "vedkatapulten"],
   "new": ["uppfinnarverkstan", "gashagen"],
   "new_units": ["vedkatapulten", "gasskvadronen"],
-  "goals": [{ "take": "boden", "text": "Ta Storgårdens bod" }],
+  "goals": [
+    { "equip": "vedkatapulten", "text": "En vedkatapult ur logen" },
+    { "equip": "gasskvadronen", "count": 5, "text": "Fem gäss i vår tjänst" },
+    { "repel": 3, "text": "Slå tillbaka Holgers tre anfall" },
+    { "take": "boden", "text": "Ta Storgårdens bod" }
+  ],
   "events": [
     { "minute": 2, "say": "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket." },
     {
-      "minute": 26,
+      "minute": 10,
       "say": "Storgårdens drängar är på marsch över gränsen. De sjunger, och de sjunger bra.",
       "wave": [{ "unit": "rafsbrigaden", "count": 8, "at": [66, 30], "targets": ["boden"] }]
     },
     {
-      "minute": 40,
+      "minute": 19,
       "say": "Kavalleriet är ute. Himlen är klar och marken är det inte.",
       "wave": [{ "unit": "flaskkavalleriet", "count": 5, "at": [66, 30], "targets": ["boden"] }]
     },
     {
-      "minute": 54,
+      "minute": 28,
       "say": "Holger har satt sig på traktorn. Han har inte sagt vart han ska, men den går åt vårt håll.",
       "wave": [
         { "unit": "traktorn", "count": 1, "at": [66, 30], "targets": ["boden", "stugan"] },

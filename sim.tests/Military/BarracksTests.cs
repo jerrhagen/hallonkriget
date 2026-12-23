@@ -97,12 +97,40 @@ public class BarracksTests
         return p;
     }
 
+    /// <summary>
+    /// Logen tar ingen ved förrän den första katapulten är på plats, så att veden räcker till annat. Då börjar den hämta
+    /// av sig själv, och katapulten rullar ut med något att kasta (tredje speltestet: ingen hittade spärren).
+    /// </summary>
     [Fact]
-    public void TheCatapultComesFromTheWorkshopAndUnblocksItsFirewood()
+    public void TheFirstCatapultInTheBarracksUnblocksItsFirewood()
+    {
+        var farm = new Farm(width: 60, height: 30, start: new TilePoint(5, 5));
+        for (int i = 0; i < 12; i++) farm.Home.AddByHand(farm.G("ved"));
+        var barn = farm.PlaceDone("logen", 14, 5);
+        farm.Run(300);
+        Assert.True(barn.IsBlocked(farm.G("ved")));
+        Assert.Equal(0, barn.InputCount(farm.G("ved")));
+        Recruit(farm, barn);
+        Recruit(farm, barn);
+        farm.Home.AddByHand(farm.G("vedkatapult"));
+        farm.RunUntil(() => barn.InputCount(farm.G("vedkatapult")) == 1, 600, "katapulten är buren till logen");
+        Assert.False(barn.IsBlocked(farm.G("ved")));
+        farm.RunUntil(() => barn.InputCount(farm.G("ved")) >= 10, 2000, "veden är buren till logen");
+        farm.Command(CommandType.Equip, barn.Id, U(farm, "vedkatapulten"), 1);
+        var catapult = Assert.Single(farm.State.People, p => p.Unit == U(farm, "vedkatapulten"));
+        Assert.Equal(10, catapult.Shots);
+        // Den som sedan själv spärrar veden får ha det så.
+        farm.Command(CommandType.BlockGood, barn.Id, farm.G("ved"), 1);
+        farm.Home.AddByHand(farm.G("vedkatapult"));
+        farm.RunUntil(() => barn.InputCount(farm.G("vedkatapult")) == 1, 600, "nästa katapult");
+        Assert.True(barn.IsBlocked(farm.G("ved")));
+    }
+
+    [Fact]
+    public void ACatapultWithoutFirewoodLoadsWhenItComes()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var barn = farm.PlaceDone("logen", 14, 5);
-        Assert.True(barn.IsBlocked(farm.G("ved")), "logen tar ingen ved förrän det finns en katapult");
         Recruit(farm, barn);
         Recruit(farm, barn);
         farm.Put(barn, "vedkatapult");
@@ -114,6 +142,25 @@ public class BarracksTests
         farm.Put(barn, "ved", 10);
         farm.RunUntil(() => catapult.Shots == 10, 1500, "katapulten är laddad");
         Assert.Equal(1, farm.State.Players[0].Equipped[U(farm, "vedkatapulten")]);
+    }
+
+    /// <summary>
+    /// Hönorna gick hem när hälften av skotten var borta, men ett helt ägg fick inte plats förrän alla var det. Då stod de
+    /// kvar vid logens dörr tills de gav upp av hunger.
+    /// </summary>
+    [Fact]
+    public void AHalfEmptyHenGetsAnEggAndGoesBackToHerPlace()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var barn = farm.PlaceDone("logen", 14, 5);
+        farm.Put(barn, "agg", 2);
+        var hen = farm.State.SpawnSoldier(0, farm.Data.Unit("honschocktruppen"), new TilePoint(20, 14));
+        farm.Run(100);
+        var at = hen.Tile;
+        hen.Shots = 4;
+        farm.RunUntil(() => hen.Shots == 10, 600, "hönan har laddat");
+        Assert.Equal(1, barn.InputCount(farm.G("agg")));
+        farm.RunUntil(() => hen.Tile == at, 600, "hönan är tillbaka");
     }
 
     /// <summary>Katapultens andra man går inte att använda en gång till i samma tick: då stod han kvar som en död själ i en grupp.</summary>

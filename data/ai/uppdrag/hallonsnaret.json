@@ -4,6 +4,7 @@
   "army": [{ "hogaffelgardet": 8 }, { "rafsbrigaden": 10 }],
   "stand": [45, 20],
   "guard": 10,
+  "muster": 6,
   "steps": [
     { "place": "barplockarstugan", "at": [39, 20], "name": "bar" },
     { "path": [[39, 21], [33, 22]] },
@@ -20,6 +21,16 @@
     { "train": "lillstugan", "profession": "rekryt", "count": 3 },
     { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved" },
     { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 5 },
+    { "place": "gardsgard", "at": [57, 15], "minute": 7 },
+    { "place": "gardsgard", "at": [57, 16] },
+    { "place": "gardsgard", "at": [57, 17] },
+    { "place": "gardsgard", "at": [57, 18] },
+    { "place": "gardsgard", "at": [57, 19] },
+    { "place": "gardsgard", "at": [57, 20] },
+    { "place": "gardsgard", "at": [57, 21] },
+    { "place": "gardsgard", "at": [57, 22] },
+    { "place": "gardsgard", "at": [57, 23] },
+    { "place": "gardsgard", "at": [57, 24] },
     { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 9 },
     { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 14 }
   ]

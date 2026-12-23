@@ -101,7 +101,7 @@ public class CampaignTests
     /// Speltestet: den som följde råden i uppdrag 5 vann på fjärde försöket. En ny spelare är sen, tittar till armén
     /// ibland och slutar utbilda för tidigt, och ska ändå klara uppdragen med mycket strid, med vilket frö som helst.
     /// </summary>
-    [Theory, InlineData("gassen"), InlineData("flaskkavalleriet"), InlineData("mobilisering")]
+    [Theory, InlineData("gassen"), InlineData("hallonsnaret"), InlineData("flaskkavalleriet"), InlineData("kaffebrist"), InlineData("mobilisering")]
     public void ANewPlayerWhoFollowsTheAdviceWins(string id)
     {
         foreach (ulong seed in new ulong[] { Campaign.Find(id)!.Seed, 7, 23 })
@@ -114,6 +114,50 @@ public class CampaignTests
             Assert.Equal(MissionOutcome.Won, s.Mission.Outcome);
             Assert.True(s.ArmySize(0) >= 8, $"frö {seed}: bara {s.ArmySize(0)} soldater kvar");
         }
+    }
+
+    /// <summary>
+    /// Tredje speltestet: uppdrag 7, 9 och 10 var vunna innan motståndet kom, och det de skulle lära ut behövdes aldrig.
+    /// Nu har vågorna kommit när spelplanen vinner, det nya är med bland målen, och uppdragen blir längre mot slutet.
+    /// </summary>
+    [Fact]
+    public void TheLaterMissionsAreNotOverBeforeTheyHaveBegun()
+    {
+        int last = 0;
+        foreach (var (id, waves, news) in new[] { ("hallonsnaret", 4, "gardsgard"), ("kaffebrist", 3, "honschocktruppen"), ("mobilisering", 3, "vedkatapulten") })
+        {
+            var s = Start(id);
+            var player = new MissionPlanPlayer(Plan(id));
+            while (s.Mission!.Outcome == MissionOutcome.Ongoing && s.TickCount < 100 * 600) s.Tick(player.Next(s));
+            var mission = s.Mission.Mission;
+            Assert.Equal(MissionOutcome.Won, s.Mission.Outcome);
+            Assert.Equal(waves, mission.Events.Where((e, i) => e.Wave.Length > 0 && s.Mission.FiredAt[i] >= 0).Count());
+            Assert.Contains(mission.Goals, g => g.Kind switch
+            {
+                GoalKind.Build => TestData.Game.Buildings[g.Index].Id == news,
+                GoalKind.Equip => TestData.Game.Units[g.Index].Id == news,
+                _ => false,
+            });
+            Assert.True(s.TickCount > last, $"{id} är kortare än uppdraget före");
+            last = s.TickCount;
+        }
+        Assert.True(last > 28 * 600, "det sista uppdraget ska kännas som slutet");
+    }
+
+    /// <summary>Tio rutor gärdsgård mellan de två delarna av bäcken: då är bron den enda vägen till snåret från öster.</summary>
+    [Fact]
+    public void TheWallInTheRaspberryMissionSendsThemOverTheBridge()
+    {
+        var s = Start("hallonsnaret");
+        var paths = new Pathfinder(s.Map);
+        var (from, to) = (new TilePoint(62, 20), new TilePoint(48, 20));
+        var way = new List<TilePoint>();
+        Assert.True(paths.FindPath(from, to, MoveClass.Foot, way));
+        Assert.True(way.Count < 20);
+        foreach (int y in Enumerable.Range(15, 10)) s.PlaceForTest(0, TestData.Game.Building("gardsgard"), new TilePoint(57, y));
+        way.Clear();
+        Assert.True(paths.FindPath(from, to, MoveClass.Foot, way));
+        Assert.Contains(way, p => p.Y == 36);
     }
 
     /// <summary>Den som inte gör något förlorar, utom på midsommar, som inte går att förlora.</summary>

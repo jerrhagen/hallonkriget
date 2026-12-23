@@ -318,6 +318,9 @@ public partial class BuildingPage : Page
     {
         var turns = Turns(b).ToList();
         if (turns.Count == 0) return $"{who} är på plats";
+        // Gården har nog av det huset gör: katapulter, räfsor. Då ska järnet och brädorna räcka till annat.
+        turns.RemoveAll(r => HasEnough(b, r));
+        if (turns.Count == 0) return "Väntar tills fler behövs";
         // Huset som turas om står still först när inget av recepten går. Då sägs det som fattas till det första med plats i utlagret.
         var roomy = turns.Where(r => !r.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))).ToList();
         if (roomy.Count == 0) return "Utlagret är fullt";
@@ -326,6 +329,12 @@ public partial class BuildingPage : Page
         if (b.Def.FieldWidth > 0) return "Grödan växer";
         return (roomy[0].Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
     }
+
+    private bool HasEnough(Building b, Recipe r) => Hud.State.HasEnough(b, Array.IndexOf(b.Def.Recipes, r));
+
+    /// <summary>Varför ett hus som gör utrustning väntar, för rutan om det den gör.</summary>
+    private string EnoughText(Building b, Recipe r) =>
+        HasEnough(b, r) ? $"{NarratorLines.Capital(NarratorLines.Word(Hud.State.GearLimit(Hud.Me, r.Out[0].Good)))} ligger färdiga eller är på gång. Fler görs när någon har använts." : "";
 
     /// <summary>Receptet som är valt, eller alla som huset turas om mellan.</summary>
     private static IEnumerable<Recipe> Turns(Building b) => b.Def.Recipes.Where((_, i) => b.TakesTurn(i));
@@ -518,7 +527,7 @@ public partial class BuildingPage : Page
     /// <summary>Varan behövs för det som ska göras och är slut här.</summary>
     private bool Lacks(Building b, int good) =>
         b.InputCount(good) == 0 && (b.Def.Table == 0 || b.InputTotal == 0) && !Hud.Waiting.IsBlocked(b, good) && b.CurrentRecipe < 0 &&
-        (b.Def.Recipes.Length == 0 || Turns(b).Any(r => r.In.Any(a => a.Good == good)));
+        (b.Def.Recipes.Length == 0 || Turns(b).Any(r => !HasEnough(b, r) && r.In.Any(a => a.Good == good)));
 
     // ---- Recepten och bytena ----
 
@@ -551,7 +560,8 @@ public partial class BuildingPage : Page
                 button.Circled = Hud.Waiting.Recipe(b) != index && Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
             });
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
-                .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om. Det som behövs går först." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om, det som behövs först. Klicka för att bara göra den här." : ""));
+                .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om. Det som behövs går först." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om, det som behövs först. Klicka för att bara göra den här." : "")
+                .Line(EnoughText(b, recipe)));
             row.AddChild(button);
         }
         AddChild(row);
@@ -661,9 +671,10 @@ public partial class BuildingPage : Page
     {
         var cell = UnitCell(Icons.Good(Data, good), true, need, narrow);
         cell.OnPress(() => ToggleBlock(b, good));
-        Live(() => cell.SetNeed(Hud.Waiting.Gear(b, good), need, Hud.Waiting.IsBlocked(b, good)));
+        Live(() => cell.SetNeed(Hud.Waiting.Gear(b, good), need, Hud.Waiting.IsBlocked(b, good) && !Hud.Waiting.OpensByItself(b, good)));
         Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name)
-            .Line(need == 0 ? "Ammunition. Hämtas här." : need > 1 ? $"Det går åt {need}." : "").Line(BlockText(b, good)));
+            .Line(need == 0 ? "Ammunition. Hämtas här." : need > 1 ? $"Det går åt {need}." : "")
+            .Line(Hud.Waiting.OpensByItself(b, good) ? "Bärs hit när den första som skjuter med den är på plats. Klicka för att hämta redan nu." : BlockText(b, good)));
         return cell;
     }
 }

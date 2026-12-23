@@ -137,15 +137,23 @@ Spelat med `tools/spela.py`: uppdrag 4, 7, 8, 9 och 10 till vinst på första f�
 
 På de tre kartorna syns tomtgränsen (en stenmur på marken, streckad på minikartan), och den som håller ett hus på fel sida får veta att det är grannens mark.
 
-## Kvar, och var felet ligger
+## Rättat efteråt (O7)
 
-- **Uppdrag 7, 9 och 10 är vunna innan motståndet kommer** (`data/campaign/`). I 10 kommer första vågen minut 26, i 9 kommer de minut 14 och 28, i 7 minut 18. Den som följer råden är klar minut 14–17, så gärdsgården, gåshagen, katapulterna och höns-chocktruppen behövs aldrig.
-- **Uppfinnarverkstan och Maskinhallen tar allt järn** (`sim/`). De har ett enda recept och slutar först när logen är full (`logen_stock`, 12). Efter en kvart hade logen fem katapulter och gården inget järn. På Storgården tog tre traktorer tolv järn. Två i logen borde räcka.
-- **Snickarboden lägger brädorna på räfsor** (`sim/`), upp till tolv i logen, medan byggena väntar på brädor.
-- **Veden är spärrad i logen** (`blocked` i `data/buildings.json`). Det är rätt tills någon har en vedkatapult. Spärren borde släppa när den första rustas.
-- **Uppdrag 9: första kafferasten är alltid utan kaffe** om man utbildar folk. De sex kopparna går till Lillstugan, handeln är stängd och soldaterna dricker inte surrogat. Det kostar alla 20 i humör.
-- **En hungrig kaffedräng äter inte av sin egen bricka** (`sim/Military/GameState.CoffeeBreak.cs`). Han var nere på en tredjedel av sitt humör med mat i händerna.
-- **Grupper som skickas tillsammans går i var sin takt** (`sim/Military/`). Fläskkavalleriet (14) kom fram långt före räfsorna (10) och traktorn (6) och slogs ensamt: sju blev tre. Major varnar för det, men en gemensam takt vore bättre.
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| Uppdrag 7, 9 och 10 var vunna innan motståndet kom | Vågorna kommer medan man bygger, vakten är starkare, och gärdsgården, hönsen, katapulten och gässen står bland målen. Spelplanerna tar 18, 22–32 och 29–33 minuter i stället för 12, 18 och 16 |
+| Uppfinnarverkstan och Maskinhallen tog allt järn, och Snickarboden brädorna | Husen slutar när gården har nog: två katapulter, en traktor, sex räfsor och en till för varje rekryt som väntar. Panelen säger att huset väntar tills fler behövs |
+| Veden var spärrad i logen, och katapulten hade inget att kasta | Logen släpper in veden när den första katapulten bärs dit |
+| Uppdrag 9: första rasten var alltid utan kaffe | Finns inget kaffe bär kaffedrängen surrogat. De muttrar, men står kvar |
+| En hungrig kaffedräng åt inte av sin egen bricka | Han äter när han har 60 procent kvar, som de andra |
+| Grupper som skickades tillsammans gick i var sin takt | De går i den långsammastes takt tills någon ser en fiende |
+| Hönorna fastnade vid logens dörr med hälften av skotten kvar, och gav upp av hunger | De tar ett nytt ägg och går tillbaka |
+
+Skälen och siffrorna står i `docs/beslut.md` (Efter tredje speltestet, O7).
+
+## Kvar
+
+- **Uppdrag 7, 9 och 10** är spelade av spelplaner sedan de gjordes om, inte av en människa.
 - **Traktorn som har kört slut på bensin i fält** är inte sedd. Raden finns ("Slut på bensin."), men min hann aldrig köra så långt.
 - **Två datorer mot varandra** är inte provat, bara fönster och processer på samma. Det gäller också värdbytet: Windows brandvägg kan fråga den nya värden mitt i matchen.
-- **Storgårdens dator** bygger mjölkpallen så sent att den sällan hinner använda den.
+- **Hallonbacken** med fyra datorer: Torpet vinner bara en tredjedel av matcherna. Med två gårdar är lägren jämna.

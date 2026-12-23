@@ -170,6 +170,7 @@ public sealed class Building
 
     private readonly List<ProfessionDef> _queue = new();
     private readonly bool[] _blocked;    // per vara: spelaren har spärrat den
+    private readonly bool[] _lockChosen; // per vara: spelaren har själv valt om den är spärrad
     private readonly bool[] _held;       // per vara: ett förråd lämnar inte ut den
     private readonly int[] _delivered;   // material per rad i Def.Cost
     private readonly int[] _input;       // per vara
@@ -192,6 +193,7 @@ public sealed class Building
         _blocked = new bool[goodCount];
         foreach (int g in def.Blocked) _blocked[g] = true;
         _held = new bool[goodCount];
+        _lockChosen = new bool[goodCount];
         SelectedRecipe = def.DefaultRecipe;
     }
 
@@ -396,6 +398,20 @@ public sealed class Building
         if (good >= 0 && good < _blocked.Length) _blocked[good] = blocked;
     }
 
+    /// <summary>
+    /// Spelaren spärrar eller öppnar själv. Då rör inget annat spärren sedan: annars släpper logen in ammunitionen av sig
+    /// själv när den första som skjuter den kommer.
+    /// </summary>
+    internal void ChooseBlocked(int good, bool blocked)
+    {
+        if (good < 0 || good >= _blocked.Length) return;
+        SetBlocked(good, blocked);
+        _lockChosen[good] = true;
+    }
+
+    /// <summary>Har spelaren själv spärrat eller öppnat varan här?</summary>
+    public bool IsLockChosen(int good) => _lockChosen[good];
+
     public int InputCount(int good) => _input[good];
 
     /// <summary>Vad byggnaden har färdigt att lämna ut. För förråd: hela lagret.</summary>
@@ -449,9 +465,10 @@ public sealed class Building
     /// <summary>
     /// Ett tick produktion. Returnerar receptet om en omgång blev klar.
     /// closed: söndag för lanthandeln. workBonus: arbetaren har druckit svagdricka och jobbar fortare.
-    /// need: hur bråttom det är med ett recept, för hus som turas om.
+    /// need: hur bråttom det är med ett recept, för hus som turas om. enough: om gården har nog av det (GameState.HasEnough).
     /// </summary>
-    internal Recipe? UpdateProduction(int tick, bool closed = false, int workBonus = 0, Func<Building, int, RecipeNeed>? need = null)
+    internal Recipe? UpdateProduction(int tick, bool closed = false, int workBonus = 0, Func<Building, int, RecipeNeed>? need = null,
+        Func<Building, int, bool>? enough = null)
     {
         if (Stage != BuildingStage.Done || Def.Recipes.Length == 0 || Def.WorksOutside) return null;
         if (Def.IsTrade && SelectedRecipe < 0 && CurrentRecipe < 0) return null;
@@ -472,7 +489,7 @@ public sealed class Building
         if (closed && Def.ClosedSundays) return null;
         if (Def.MorningTrades > 0 && !GameClock.IsDairyTime(tick)) return null;
 
-        int next = NextRecipe(CanStart, need);
+        int next = NextRecipe(CanStart, need, enough);
         if (next < 0) return null;
         Times = Def.MorningTrades > 0 ? MorningTrades(Def.Recipes[next]) : 1;
         foreach (var a in Def.Recipes[next].In) _input[a.Good] -= a.Count * Times;
@@ -488,9 +505,9 @@ public sealed class Building
     /// nog av görs bara när inget av det som behövs är på väg: det sista järnet ska inte bli till något onödigt
     /// medan brädan till högaffeln bärs hit.
     /// </summary>
-    private int NextRecipe(Func<Recipe, bool> ready, Func<Building, int, RecipeNeed>? need)
+    private int NextRecipe(Func<Recipe, bool> ready, Func<Building, int, RecipeNeed>? need, Func<Building, int, bool>? enough = null)
     {
-        if (SelectedRecipe >= 0) return ready(Def.Recipes[SelectedRecipe]) ? SelectedRecipe : -1;
+        if (SelectedRecipe >= 0) return ready(Def.Recipes[SelectedRecipe]) && enough?.Invoke(this, SelectedRecipe) != true ? SelectedRecipe : -1;
         int n = Def.Recipes.Length, spare = -1;
         Span<bool> now = stackalloc bool[n];
         bool any = false;
@@ -502,6 +519,7 @@ public sealed class Building
         {
             int r = (_nextAutoRecipe + k) % n;
             if (!TakesTurn(r)) continue;
+            if (enough?.Invoke(this, r) == true) continue;
             var how = need?.Invoke(this, r) ?? RecipeNeed.Needed;
             if (how == RecipeNeed.Enough)
             {
@@ -730,6 +748,7 @@ public sealed class Building
         foreach (var q in _queue) h.Add(q.Index);
         h.AddSparse(_blocked);
         h.AddSparse(_held);
+        h.AddSparse(_lockChosen);
         h.Add(_priority is { } chosen ? 1 + (int)chosen : 0);
         h.Add(Demolished);
         h.Add(CaptureBy);

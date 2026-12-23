@@ -7,7 +7,7 @@
   "pin": [500, 500],
   "before": [
     "Hallonen är mogna. Skifteskartan från 1889 har lagts fram och befunnits visa en kaffefläck på det ställe som saken gäller.",
-    "Tio burkar sylt ska stå i förrådet, och Torpets folk ska synas vid snåret i sammanlagt åtta minuter utan att någon annan syns där. Holger har samma plan, frånsett sylten."
+    "Tio burkar sylt ska stå i förrådet, och Torpets folk ska synas vid snåret i sammanlagt tolv minuter utan att någon annan syns där. Holger har samma plan, frånsett sylten. Därför ska gränsen också märkas ut, med gärdsgård."
   ],
   "after": {
     "kind": "dagbok",
@@ -33,9 +33,9 @@
           "verktyg": 6,
           "jarn": 3,
           "rafsa": 3,
-          "stickad_mossa": 2,
-          "kastrullock": 2,
-          "hogaffel": 2
+          "stickad_mossa": 4,
+          "kastrullock": 4,
+          "hogaffel": 4
         }
       },
       { "id": "brunnen", "at": [18, 16] },
@@ -86,7 +86,8 @@
   "minutes": 40,
   "goals": [
     { "have": "sylt", "count": 10, "text": "Tio burkar sylt i förrådet" },
-    { "hold": [46, 20], "radius": 7, "minutes": 8, "text": "Håll snåret i åtta minuter" }
+    { "hold": [46, 20], "radius": 7, "minutes": 12, "text": "Håll snåret i tolv minuter" },
+    { "build": "gardsgard", "count": 10, "text": "Tio rutor gärdsgård" }
   ],
   "events": [
     {
@@ -100,16 +101,28 @@
     },
     { "when": { "have": { "sylt": 1 } }, "say": "Den första burken sylt är inburen. Locket sitter åt." },
     {
-      "minute": 18,
+      "minute": 9,
       "say": "Nya drängar är på väg mot snåret. Det går ingen buss där.",
-      "wave": [{ "unit": "rafsbrigaden", "count": 6, "at": [62, 20], "go_to": [48, 20] }]
+      "wave": [{ "unit": "rafsbrigaden", "count": 5, "at": [62, 20], "go_to": [48, 20] }]
     },
     {
-      "minute": 28,
+      "when": { "built": { "gardsgard": 10 } },
+      "say": "Tio rutor gärdsgård är resta. Den som vill till snåret får gå runt, över bron."
+    },
+    {
+      "minute": 14,
       "say": "Holger skickar sitt garde till snåret. De har kastrullock.",
       "wave": [
-        { "unit": "hogaffelgardet", "count": 4, "at": [62, 20], "go_to": [48, 20] },
+        { "unit": "hogaffelgardet", "count": 2, "at": [62, 20], "go_to": [48, 20] },
         { "unit": "rafsbrigaden", "count": 4, "at": [62, 24], "go_to": [48, 23] }
+      ]
+    },
+    {
+      "minute": 16,
+      "say": "Holger skickar alla han har till snåret. Han säger att det är en utflykt.",
+      "wave": [
+        { "unit": "hogaffelgardet", "count": 3, "at": [62, 20], "go_to": [48, 20] },
+        { "unit": "rafsbrigaden", "count": 5, "at": [62, 24], "go_to": [48, 23] }
       ]
     }
   ]

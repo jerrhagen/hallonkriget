@@ -150,9 +150,17 @@ public sealed partial class GameState
         p.StepProgress = carry + EffectiveSpeed(p);
     }
 
-    /// <summary>Farten just nu: pannkakor ger 10 procent mer i tre minuter.</summary>
-    public int EffectiveSpeed(Person p) =>
-        p.SpeedBonusTicks > 0 ? p.Speed * (100 + Data.BonusPercent(FoodBonus.Speed)) / 100 : p.Speed;
+    /// <summary>
+    /// Farten just nu: pannkakor ger 10 procent mer i tre minuter. Den som marscherar med andra grupper går inte ifrån den
+    /// långsammaste, utom mot en fiende som hen har sett.
+    /// </summary>
+    public int EffectiveSpeed(Person p)
+    {
+        int speed = p.SpeedBonusTicks > 0 ? p.Speed * (100 + Data.BonusPercent(FoodBonus.Speed)) / 100 : p.Speed;
+        if (p.Group < 0 || p.Foe >= 0 || p.Job != PersonJob.Soldiering) return speed;
+        int pace = _groups[p.Group].Pace;
+        return pace > 0 ? IntMath.Min(speed, pace) : speed;
+    }
 
     /// <summary>Räknar ut vägen dit. Står personen redan där är den framme direkt.</summary>
     private bool WalkTo(Person p, TilePoint destination)
