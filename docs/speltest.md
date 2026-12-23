@@ -90,7 +90,7 @@ Spelat med `tools/spela.py` av samma slags spelare: klick för klick, med en bil
 
 - **"Turas om" gör sådant som ingen har nytta av** (`sim/Buildings/Building.cs`, valet av recept när `SelectedRecipe` är -1). Alla recept är med, också de som lägret eller uppdraget inte använder. I uppdrag 6 gick järnet åt till syfingerborgar, och Torpets snickarbod gör trälansar. Panelen låter en inte välja det längre i de husen, men kärnan borde hoppa över dem.
 - **Mjölkpallen lönar sig knappt.** Två mjölk blir en kopp, en gång om dagen, alltså högst sex koppar i timmen. Lanthandeln ger samma pris hur ofta som helst (`daily` i `data/buildings.json`).
-- **En kaffedräng räcker inte.** Med åtta man fem till tio rutor bort hann en dräng med tre koppar på rasten, och två drängar med ungefär fem av femton. Rasten är en minut och brickan fyra koppar (`coffee_break_seconds` och `tray` i `data/units.json`).
+- **En kaffedräng räcker inte.** Med åtta man fem till tio rutor bort hann en dräng med tre koppar på rasten, och två drängar hade gett fem av femton sin kopp när en kvarts minut av rasten var kvar. Rasten är en minut och brickan fyra koppar (`coffee_break_seconds` och `tray` i `data/units.json`).
 - **Lämnar värden är matchen slut för alla**, också med fyra gårdar (`net/HostSession.cs`). Spelet säger det, men ingen annan kan ta över.
 - **Efter laddning har rådgivaren glömt vad han har sagt.** Råden om sådant som går att göra ogjort, som råttfällorna, kommer då tillbaka en gång till.
 - **Uppdrag 7, 9 och 10** är inte spelade genom gränssnittet, och uppdrag 8 inte om från början sedan råden ändrades. Två datorer mot varandra är inte provat, bara två fönster på samma.
