@@ -15,10 +15,11 @@ namespace Hallonkriget.Sim.Ai;
 /// EdgePercent: så stor ska armén vara, i procent av fiendens. Wave: så många nya soldater samlas hemma
 /// innan de går efter ett anfall som pågår.
 /// Guard och GuardTorpet: så många räfsor vill den ha vid hallonsnåret; noll är inga.
+/// Squad: så många räfsor beställer den så snart en granne har rustat.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
-    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int GuardTorpet)
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int GuardTorpet, int Squad)
 {
     public int CarriersFor(Faction faction) => faction == Faction.Torpet ? CarriersTorpet : Carriers;
     public int GuardFor(Faction faction) => faction == Faction.Torpet ? GuardTorpet : Guard;
@@ -101,7 +102,7 @@ public sealed class ComputerPlan
             int Int(string property) => e.GetProperty(property).GetInt32();
             return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
                 Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"),
-                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("guard_torpet"));
+                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("guard_torpet"), Int("squad"));
         }
 
         int Building(string id)
@@ -225,6 +226,7 @@ public sealed class ComputerPlan
             h.Add(d.AttacksAfter);
             h.Add(d.Guard);
             h.Add(d.GuardTorpet);
+            h.Add(d.Squad);
         }
         h.Add(Laborers);
         h.Add(Servers);

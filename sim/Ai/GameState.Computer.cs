@@ -21,6 +21,7 @@ namespace Hallonkriget.Sim;
 /// Reflex 2, försvar: fiender inom 15 rutor från en egen byggnad anfalls av grupperna som står still.
 /// Reflex 3, anfall: när armén är stor nog och kaffe finns anfalls fiendens loge och sedan förråden, gäss och höns först.
 /// Reflex 4, hallonsnåret: en liten vakt står där, och svarar när någon annan gör det (GameState.ComputerThicket.cs).
+/// Reflex 5, beredskap: när en granne har byggt en loge bygger den sin egen och beställer en första trupp (GameState.ComputerAlarm.cs).
 /// </summary>
 public sealed partial class GameState
 {
@@ -44,9 +45,11 @@ public sealed partial class GameState
             if (HomeOf(player.Id) is not { } home) continue;
             var ai = _computers[player.Id]!;
             var level = plan.For(player.Difficulty);
-            Build(player, ai, plan, level, home);
+            bool arming = StandReady(player, ai, level, home);
+            // Medan logen byggs i all hast väntar resten av byggordningen: brädorna räcker inte till båda.
+            if (!arming || NearestOwn(player.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not null) Build(player, ai, plan, level, home);
             GravelMainStreet(player, plan, home);
-            Staff(player, plan, level);
+            Staff(player, plan, level, arming);
             Trade(player, plan);
             ChooseRecipes(player, plan);
             Arm(player, plan, level);
@@ -264,7 +267,7 @@ public sealed partial class GameState
     /// Lillstugans kö hålls kort, så att det viktigaste kommer först: handlaren (som köper kaffet som
     /// betalar utbildningen), sedan arbetare till byggnader som saknar, bärare, hantlangare och rekryter.
     /// </summary>
-    private void Staff(Player player, ComputerPlan plan, DifficultyPlan level)
+    private void Staff(Player player, ComputerPlan plan, DifficultyPlan level, bool arming)
     {
         // Lillstugan med kortast kö tar nästa.
         Building? school = null;
@@ -281,6 +284,7 @@ public sealed partial class GameState
         }
         // Utan handlare finns bara startförrådets kaffe och verktyg: det sista paret är hens.
         if (NoTrader(player.Id) && (CoffeeCups(player.Id) < 2 || Available(player.Id, Data.GoodIndex("verktyg")) < 2)) return;
+        if (arming && TrainTheSquad(player, school)) return;
 
         int buildings = 0;
         foreach (var b in _buildings)
@@ -361,7 +365,7 @@ public sealed partial class GameState
     private int CoffeeCups(byte player) =>
         Available(player, Data.GoodIndex("kaffe")) + Available(player, Data.GoodIndex("surrogatkaffe")) / 2;
 
-    /// <summary>Färre än tre rekryter väntar i logen eller är på väg dit.</summary>
+    /// <summary>Färre än tre rekryter väntar i logen eller är på väg dit, eller färre än logens kö behöver.</summary>
     private bool RecruitsWanted(byte player)
     {
         if (NearestOwn(player, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not { } barn) return false;
@@ -369,7 +373,7 @@ public sealed partial class GameState
         recruits += InTraining(player, PersonRole.Recruit);
         foreach (var p in _people)
             if (p.Owner == player && p.Role == PersonRole.Recruit && p.Job != PersonJob.InBarracks) recruits++;
-        return recruits < 3;
+        return recruits < IntMath.Max(3, RecruitsOrdered(barn));
     }
 
     /// <summary>Gården har ingen handlare, varken utbildad eller i kö.</summary>
@@ -575,10 +579,16 @@ public sealed partial class GameState
             ai.WasAttacked = true;
             CallGuardsHome(player.Id, ai);
         }
+        var stand = LastStand(player.Id, ai, home);
         foreach (var g in _groups)
         {
-            if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || !IsFightingGroup(g) || ai.Guard.Contains(g.Id)) continue;
-            AttackGroup(player.Id, g.Id, threat.Group);
+            if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || ai.Guard.Contains(g.Id)) continue;
+            if (stand is { } door)
+            {
+                if (!Data.Units[g.Unit].Server && Chebyshev(g.Anchor, door) > 3) MoveGroup(player.Id, g.Id, door);
+                continue;
+            }
+            if (IsFightingGroup(g)) AttackGroup(player.Id, g.Id, threat.Group);
         }
     }
 
@@ -934,6 +944,8 @@ public sealed class ComputerState
     public int NextStepTick { get; internal set; }
     public bool WasAttacked { get; internal set; }
     public bool Attacking { get; internal set; }
+    /// <summary>Den första truppen har stått uppställd: beredskapen har gjort sitt (StandReady).</summary>
+    public bool StoodReady { get; internal set; }
     /// <summary>Grannen som anfallet gäller. Det tar slut när hen är ute, och nästa granne är ett nytt anfall.</summary>
     public byte Against { get; internal set; } = GameMap.NoOwner;
     /// <summary>När den senaste vågen började gå, och var den samlas.</summary>
@@ -982,6 +994,7 @@ public sealed class ComputerState
         h.Add(NextStepTick);
         h.Add(WasAttacked);
         h.Add(Attacking);
+        h.Add(StoodReady);
         h.Add(Against);
         h.Add(WaveStart);
         h.Add(Rally.X);
