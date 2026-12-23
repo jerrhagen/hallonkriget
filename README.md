@@ -14,6 +14,7 @@ Ett realtidsstrategispel i Knights and Merchants anda, på en småländsk bondg�
 - **Match mot datorn** i tre svårighetsgrader på fem kartor, en av dem för fyra gårdar. Från en stuga och sexton brädor tar den ungefär en timme. Med **snabbstart** har alla en gård som redan går runt, och då tar den en dryg halvtimme.
 - **Grusvägar.** Stigar är gratis. Den som har sten över kan grusa huvudgatan, så går alla fortare och färre står i kö.
 - **Flera spelare** över nätet med låstegsmodellen: alla kör samma simulering och skickar bara sina kommandon.
+- **En handbok**, [som pdf](docs/handbok/hallonkriget-handbok.pdf): husen, kedjorna, armén och de första tio minuterna. Samma innehåll finns i spelet som Gårdsboken. Tryck B.
 - **Ritat av kod.** All grafik är SVG som genereras av Python under `art/`, och ljudet syntetiseras på samma sätt.
 
 ## Spela
@@ -27,7 +28,7 @@ Från källkoden behövs:
 
 Öppna `game/project.godot` i Godot och tryck på spela. Spelet börjar i huvudmenyn.
 
-I spelet: vänsterklick väljer och bygger, högerklick eller Escape avbryter och ger order till en vald grupp, mellanslag pausar, 1 och 2 väljer hastighet. Håll musen över en ikon eller ett hus för att se vad det är.
+I spelet: vänsterklick väljer och bygger, högerklick eller Escape avbryter och ger order till en vald grupp, mellanslag pausar, 1 och 2 väljer hastighet, B slår upp Gårdsboken. Håll musen över en ikon eller ett hus för att se vad det är.
 
 ## Bygga och prova
 

@@ -10,5 +10,6 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär trekvart.
 - **Spela tillsammans** över nätet, två till fyra gårdar. Alla ska ha samma version av spelet.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
+- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.

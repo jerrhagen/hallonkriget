@@ -7,6 +7,8 @@ Handbokens innehåll. Gårdsboken i spelet (`game/Ui/`, tangenten B) och det try
 - `Links.cs`: var varje vara kommer ifrån och vart den går, räknat ur recepten, maten, Lillstugan, logen och byggkostnaderna. Här räknas också hur många slag som krävs för att en enhet ska ge upp.
 - `Chain.cs`: hela kedjan bakom en vara eller en enhet, med husen uppställda i steg så att så få streck som möjligt korsar varandra. Den som ritar behöver bara måtten på ett hus.
 
+- `BookJson.cs`: allt i boken som JSON, med talen till tabellerna, för häftet (`dotnet run --project sim.cli -- handbok`).
+
 Inget av det här används i en match. Modulen ligger i `sim/` för att spelet, `sim.cli` och testerna alla ska kunna läsa den, och följer därför samma regler som resten av mappen.
 
 ## data/handboken.json
@@ -32,4 +34,4 @@ Inget av det här används i en match. Modulen ligger i `sim/` för att spelet, 
 | `{regel.stig_folk}`, `{antal.kartor}` | tal som står i koden (`Numbers.Rule`) |
 | `{=1889}` | ett tal som inte finns i spelet |
 
-`sim.tests/Handbook` kräver att allt i speldatan har en text, att varje väg leder till ett tal och att ingen siffra och inget räkneord är skrivet för hand. Nya hus, varor och enheter kommer med i boken av sig själva; det enda som ska skrivas är texten.
+`sim.tests/Handbook` kräver att allt i speldatan har en text, att varje väg leder till ett tal och att ingen siffra och inget räkneord är skrivet för hand. `BookletTests` läser det byggda häftet i `docs/handbok` och jämför varje tal och varje pil i kedjorna med `data/`; är häftet byggt av en äldre data säger provet det i stället. Nya hus, varor och enheter kommer med i boken av sig själva; det enda som ska skrivas är texten.

@@ -296,7 +296,7 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 - [ ] F18 Kampanjen som berättelse (molnsession, gren `claude/kampanjen-berattelse`): en båge över de tio uppdragen, en bild före och efter varje, bygdens tidning, kartbordet som minns, epilog
 - [ ] F19 Prestanda och laddtider (molnsession, `claude/prestanda`): mätverktyg, tick sent i en lång match, laddning av en timslång match under en sekund
 - [ ] F20 Flerspelarläget på riktigt (molnsession, `claude/flerspelare`): hårdare prov, anslutning över internet utan att krångla med routern, lobby, chatt och pingar, lag, repriser att titta på
-- [ ] F21 Handboken och Gårdsboken (molnsession, `claude/handboken`): ett häfte som PDF byggt ur speldatan, och samma innehåll som en bok inne i spelet
+- [x] F21 Handboken och Gårdsboken (molnsession, `claude/handboken`): ett häfte som PDF byggt ur speldatan, och samma innehåll som en bok inne i spelet
 - [ ] F22 Trailern (molnsession, `claude/trailer`): manus, ett regiverktyg som spelar in filmen med ett kommando, och ett första utkast
 - [x] F23 Utgåvor och distribution (molnsession, `claude/utgavor`): versionsnummer, utgåveflöde till GitHub, Windows, Mac och Linux för en kompis som inte är programmerare, besked när en ny version finns. Flödena är inte körda än, och Mac med Apple-processor är fortfarande inte provad
 - [ ] F24 Felsökning med nya ögon (molnsession, `claude/felsokning`): fel som ingen har hittat, med test som faller och rättning, utanför strid och datorspelare

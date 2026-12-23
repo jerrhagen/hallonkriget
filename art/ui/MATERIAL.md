@@ -71,7 +71,7 @@ Varor: `game/art/goods/<id>.png`, 128×128, för 24–64 px. Symboler: `game/art
 | Lager och byggnad | `sparra` (varan är spärrad), `oppna` (varan släpps in), `prioritet_1`–`prioritet_3`, `utbilda`, `sang` (sovplatser) |
 | Spelet | `paus`, `hastighet_1`, `hastighet_2`, `spara`, `ladda`, `meny`, `stang`, `varning` |
 | Kampanjen | `klart` (målet är nått), `klocka` (tiden som är kvar) |
-| Berättaren och gruppen | `tidning` (loggen), `medalj`, `patron` (gubbens skott) |
+| Berättaren och gruppen | `tidning` (loggen), `bok` (Gårdsboken), `medalj`, `patron` (gubbens skott) |
 | Armén | `anfall`, `ga`, `halt`, `vand_vanster`, `vand_hoger`, `fler_rader`, `farre_rader`, `dela`, `sla_ihop`, `mata` |
 
 ### På ryggen
