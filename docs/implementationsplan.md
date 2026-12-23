@@ -263,7 +263,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 ### L: Ljud och export
 
 - [x] L1 Ljudeffekter och musik
-- [ ] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner
+- [x] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner. Byggs med flödet Export på GitHub. Windows och Mac med Intel-processor är startade på rena maskiner där (ljud, en match, inga fel). Mac med Apple-processor är inte provad: GitHub hade ingen sådan maskin ledig, och programmet signeras om på en Mac för att det ska gå
 
 **Kontrollfråga:** vill kompisarna spela igen?
 
@@ -284,6 +284,8 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 - [ ] F5 Humorn i reglerna: det som designdokumentet lovade och som aldrig byggdes (drängen som röker i vägen, pysslingen som tappar varan av skräck, bäraren med pannkakor som går långsammare och ser lycklig ut)
 - [x] F6a Slutet: egen bild för vinst och förlust, ögonblicket före, en dagbok som minns matchen, egna rader för Major, midsommarbordet
 - [ ] F6b Lägren: Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
+- [ ] F9 Strid och rörelser (Arons synpunkt på filmerna 23 december): närstriden man mot man, där var och en söker upp en motståndare, står vänd mot den och slår mot den, och ingen går igenom någon; slag med ansats och träff, den träffade reagerar; och liv hos den som står stilla (ett tiotal små rörelser, slumpvis och efter läget)
+- [ ] F10 Figurerna ritas om (Arons synpunkt 23 december): människorna och pysslingarna flyttar in i samma bilderbok som husen. Kroppar som människor, näsor och ansikten med karaktär, tuschlinje och akvarell, kläder från 1958. Först ett prov med sex figurer, sedan alla, och allt som visar figurer följer med
 - [ ] F7 Balans och stabilitet efter allt ovan: mätningarna om, speltest genom gränssnittet, och en ny omgång dagböcker som jämförs med den första
 - [ ] F8 Film: korta klipp med ljud ur riktigt spel, från första huset till slutscenen
 
