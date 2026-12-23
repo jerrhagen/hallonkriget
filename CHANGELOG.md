@@ -6,7 +6,7 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 
 Den första versionen att dela ut. Hela spelet finns, men få har spelat det än: säg gärna till om det som är konstigt.
 
-- **Kampanjen Grannfejden 1958**, tio uppdrag på Torpet från midsommar till skördefest. Börja här. De första uppdragen lär ut hur gården fungerar.
+- **Kampanjen Grannfejden 1958**, tio uppdrag på Torpet från midsommar till skördefest. Börja här. De första uppdragen lär ut hur gården fungerar. Mellan dem går berättelsen vidare i bilder, i Sixtens dagbok, i brev från Norrköping och i Tre Socknars Allehanda, som skriver om hur det gick. Allt går att klicka förbi, och att läsa om från kartbordet.
 - **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär trekvart.
 - **Två sätt att vinna:** ta grannens förråd, eller koka tio burkar sylt och håll hallonsnåret mitt emellan gårdarna i tio minuter. Det andra går att stänga av när du väljer match.
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
