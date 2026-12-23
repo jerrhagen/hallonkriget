@@ -20,6 +20,7 @@ public enum GoodbyeReason : byte
     BadMessage = 9,
     LostContact = 10,
     MatchStopped = 11,
+    OtherVersion = 12,
 }
 
 public enum SlotKind : byte
@@ -37,7 +38,14 @@ public abstract record NetMessage;
 /// Klientens första meddelande. Token är 0 för den som är ny; den som återansluter visar den hen
 /// fick vid starten. NextStep är första steget hen inte har kört.
 /// </summary>
-public sealed record Hello(int Protocol, int Rules, ulong DataFingerprint, string Name, ulong Token, int NextStep) : NetMessage;
+public sealed record Hello(int Protocol, int Rules, ulong DataFingerprint, string Name, ulong Token, int NextStep) : NetMessage
+{
+    /// <summary>Versionen av spelet, eller tomt från en version före 0.9.0.</summary>
+    public string Version { get; init; } = GameVersion.Current;
+}
+
+/// <summary>Värdens version av spelet. Kommer före Goodbye till den som har en annan, så att spelaren får veta vem som ska uppdatera.</summary>
+public sealed record HostVersion(string Version) : NetMessage;
 
 public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 
@@ -76,13 +84,16 @@ public sealed record Leave : NetMessage;
 
 /// <summary>
 /// Meddelandena som byte. Första byten är slaget. Heltal är zigzag-varint, kontrollsummor åtta byte och
-/// kommandon skrivs med CommandCodec, som i reprisfilerna. Hello börjar alltid med "HKNET" och
-/// protokollversionen, och Goodbye ändras aldrig, så att två versioner av spelet kan säga nej till varandra.
+/// kommandon skrivs med CommandCodec, som i reprisfilerna. Hello börjar alltid med "HKNET", protokollversionen
+/// och spelets version, och HostVersion och Goodbye ändras aldrig, så att två versioner av spelet kan säga nej till varandra.
 /// </summary>
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 3;
+    public const int ProtocolVersion = 4;
+
+    /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
+    public const int FirstWithVersion = 4;
 
     public const int MaxNameLength = 20;
     private const int MaxCommandsPerBatch = 20_000;
@@ -101,6 +112,7 @@ public static class NetCodec
         Desync = 9,
         Leave = 10,
         Heirs = 11,
+        HostVersion = 12,
     }
 
     public static byte[] Encode(NetMessage message)
@@ -112,11 +124,16 @@ public static class NetCodec
                 s.WriteByte((byte)Kind.Hello);
                 s.Write(Magic);
                 WriteInt(s, m.Protocol);
+                WriteString(s, m.Version);
                 WriteInt(s, m.Rules);
                 WriteULong(s, m.DataFingerprint);
                 WriteString(s, m.Name);
                 WriteULong(s, m.Token);
                 WriteInt(s, m.NextStep);
+                break;
+            case HostVersion m:
+                s.WriteByte((byte)Kind.HostVersion);
+                WriteString(s, m.Version);
                 break;
             case Goodbye m:
                 s.WriteByte((byte)Kind.Goodbye);
@@ -228,9 +245,12 @@ public static class NetCodec
                 foreach (byte b in Magic)
                     if (ReadByte(s) != b) throw new InvalidDataException("Inte ett Hallonkriget");
                 int protocol = ReadInt(s);
-                if (protocol != ProtocolVersion) return new Hello(protocol, 0, 0, "", 0, 0);
-                return new Hello(protocol, ReadInt(s), ReadULong(s), ReadString(s), ReadULong(s), ReadCount(s, int.MaxValue));
+                string version = protocol >= FirstWithVersion ? ReadVersion(s) : "";
+                if (protocol != ProtocolVersion) return new Hello(protocol, 0, 0, "", 0, 0) { Version = version };
+                return new Hello(protocol, ReadInt(s), ReadULong(s), ReadString(s), ReadULong(s), ReadCount(s, int.MaxValue)) { Version = version };
             }
+            case Kind.HostVersion:
+                return new HostVersion(ReadVersion(s));
             case Kind.Goodbye:
                 return new Goodbye((GoodbyeReason)ReadByte(s));
             case Kind.Lobby:
@@ -385,6 +405,9 @@ public static class NetCodec
         WriteInt(s, bytes.Length);
         s.Write(bytes);
     }
+
+    /// <summary>Visas för spelaren, så bara det som är en version får komma igenom. Annars tomt.</summary>
+    private static string ReadVersion(Stream s) => GameVersion.Clean(ReadString(s)) ?? "";
 
     private static string ReadString(Stream s)
     {
