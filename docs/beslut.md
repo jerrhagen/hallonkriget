@@ -14,6 +14,18 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 - *Noll mot noll jämförs inte.* En sak som ingen gård har gjort får ingen rad bland siffrorna, och pannkaksfrågan ställs bara när någon har ätit en.
 - *Midsommarbordet* visas bredvid Sixtens dagbok efter uppdrag 1. En fil som heter `efter_<uppdragets id>.png` räcker för att ett annat uppdrag ska få en bild. Uppdragsfilerna är orörda, så sparade spel går att ladda.
 - Förkastat: en egen sida för berättelsen med en knapp till siffrorna (ett klick till, och siffrorna var det granskaren tyckte bäst om), och att låta fåglarna dricka kaffe.
+## 2026-12-23: Sixten och Major på kartan (F4a)
+
+Granskaren tittade efter Major vid snåret, och där satt ingen. Nu sitter han där. Inga regler är ändrade: de två finns bara i vyn (`game/View/Mascots.cs` väljer vad de gör, `Mascot.cs` går och ritas), går inte att välja och kan inte skadas.
+
+- *En katt per Torp och en hund per Storgård*, i alla matcher och uppdrag där lägret är med. Där Holger bara skickar folk har Major ingen gård, och håller till på sin sida av snåret.
+- *Det viktigaste först*: förlusten, faran, en varning, kafferasten, snåret, rådet i uppdraget, och sist livet på gården. En syssla varar i 65 sekunder, sömnen i två omgångar. En katt som springer runt hela tiden är inte en katt.
+- *Rådet får en avsändare.* Är ett hus inringat med rödpenna sitter hen vid det huset. En varning gäller i 40 sekunder också om felet hinner rättas till på vägen, annars vänder de i dörren. Gäller rådet något som inte är byggt finns ingen plats att gå till, och då lever de sitt liv.
+- *Snåret* är var tolfte omgång i en vanlig match, första gången efter sex och en halv minut, och varannan i uppdrag 7. De sitter vid snårets nedre kant, där det är smalast. Drängar som bara väntar på bussen stör inte; slagsmål gör det.
+- *Lika varje gång.* Platsen följer av tillståndet, ticket och matchens frö, och de går ett steg per tick. Ett laddat spel ställer dem på plats direkt, så just den omgången kan bli en annan än när det sparades.
+- *Lite större än de andra djuren* (skala 0,74 och 0,66 mot 0,42), annars är Sixten tretton punkter hög i normal zoom. Sittande, liggande och sovande är egna figurer på samma rigg (`art/animals/sixten_major.py`).
+- *Ett klick på den egna* gör samma sak som ett klick på porträttet. Soldater går före, så att en grupp aldrig blir svår att välja.
+- Uppdrag 7 har en rad till, när de två sätter sig. Sparade spel i det uppdraget går inte att ladda.
 
 ## 2026-12-23: Förädlingen
 

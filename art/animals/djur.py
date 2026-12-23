@@ -1,6 +1,6 @@
 """
 Djuren som klippdockor i sidovy: höna, hönan med syfingerborg, gås, gris, sugga, ko, får, hundarna och
-Sixten. Allt ritas i djurets eget rum med fötterna på y = 0 och nosen åt höger; varje del har en
+Sixten. Sittande och liggande står de två i sixten_major.py. Allt ritas i djurets eget rum med fötterna på y = 0 och nosen åt höger; varje del har en
 vridpunkt i samma rum. Maskinerna ligger i maskiner.py och delar atlas med djuren.
 """
 from __future__ import annotations
@@ -237,6 +237,21 @@ def _gangart(fotter, A=26, lyft=0.24, gung=2.0, nick=4.0, trav=True, hopp=0.0, s
         p.vrid("huvud", nick * math.sin(TAU * t * 2 + 1))
         if "svans" in p.b:
             p.vrid("svans", svans * math.sin(TAU * t * 2))
+    return rita
+
+
+def _sprang(fotter, A=46, hopp=8):
+    """Språng: frambenen och bakbenen parvis, ryggen gungar."""
+    def rita(p: Pose, t: float):
+        f = TAU * t
+        for k, d in (("ben1", 0.0), ("ben2", 0.09), ("ben3", 0.46), ("ben4", 0.55)):
+            g = TAU * (t + d)
+            p.vrid(k, -A * math.cos(g))
+            p.vrid(k + "u", (40 if k in ("ben1", "ben2") else 30) * max(0, -math.sin(g)))
+        p.v["kropp"][0] = 9 * math.sin(f + 0.6)
+        _mark(p, fotter, hopp * max(0, math.sin(f + 1.2)))
+        p.vrid("huvud", -7 * math.sin(f + 0.6))
+        p.vrid("svans", -20 + 12 * math.sin(f))
     return rita
 
 
@@ -536,7 +551,7 @@ def _hunddelar(farg, mork, vit, halsband, oron="hang", kedja=False, lurvig=False
     return d
 
 
-HUNDORDNING = ["svans", "ben2", "ben2u", "ben4", "ben4u", "ben3", "ben3u", "kropp", "ben1", "ben1u", "kaft", "huvud"]
+HUNDORDNING = ["svans", "ben2", "ben2u", "ben4", "ben4u", "ben3", "ben3u", "kropp", "ben1", "ben1u", "kaft", "huvud", "skall"]
 HUNDFOT = [("ben1u", 22, 0), ("ben2u", 15, 0), ("ben3u", -24, 0), ("ben4u", -30, 0)]
 
 
@@ -567,10 +582,39 @@ def _hundar():
         p.vrid("huvud", 26 + 7 * nyckla(t, (0, 0), (0.3, 0), (0.4, 1), (0.6, 1), (0.7, 0)))
         p.vrid("svans", 58 + 12 * math.sin(TAU * t * 4))
 
-    ror = {"ga": Rorelse(_gangart(HUNDFOT, 30, lyft=0.08, nick=5, hopp=2, svans=14), 8, 62), "vila": Rorelse(_sta(8, 18), 24, fart=8), "sitta": Rorelse(sitt, 24, fart=8),
+    def skalla(p, t):
+        """Står och skäller: två skall, en paus och ett till. Huvudet kastas upp och strecken kommer ur munnen."""
+        a = max(nyckla(t, (0, 0), (0.04, 1), (0.1, 0)), nyckla(t, (0, 0), (0.14, 0), (0.18, 1), (0.24, 0)), nyckla(t, (0, 0), (0.44, 0), (0.48, 1), (0.55, 0)))
+        p.v["kropp"][0] = -3 - 5 * a
+        p.v["kropp"][1] = 4 * a
+        p.vrid("huvud", 4 - 17 * a)
+        p.vrid("kaft", 30 * a)
+        for k in ("ben1", "ben2", "ben3", "ben4"):
+            p.vrid(k, 3 + 5 * a)
+        p.vrid("svans", 26 + 5 * math.sin(TAU * t * 6))
+        p.skala("skall", max(0.01, a), max(0.01, a))
+        _mark(p, HUNDFOT)
+
+    def skall_streck(c):
+        for a in ([(66, -66), (76, -73)], [(68, -58), (81, -59)], [(66, -50), (76, -45)]):
+            c.strek(a, 2.6, spets=False)
+
+    def utan(rita):
+        """Strecken syns bara när han skäller."""
+        def ny(p, t):
+            rita(p, t)
+            p.skala("skall", 0.01, 0.01)
+        return ny
+
+    ror = {"ga": Rorelse(_gangart(HUNDFOT, 30, lyft=0.08, nick=5, hopp=2, svans=14), 8, 62), "lunka": Rorelse(_gangart(HUNDFOT, 40, lyft=0.14, gung=3, nick=6, hopp=5, svans=16), 8, 104),
+           "spring": Rorelse(_sprang(HUNDFOT, 46, 9), 8, 150), "skalla": Rorelse(skalla, 40, slag=2), "vila": Rorelse(_sta(8, 18), 24, fart=8), "sitta": Rorelse(sitt, 24, fart=8),
            "ata": Rorelse(_beta(62, 16, 4), 20), "sla": Rorelse(skall, 12, om=False, slag=5)}
+    for k, q in ror.items():
+        if k != "skalla":
+            q.rita = utan(q.rita)
     major = _hunddelar("hund_brun", "hund_mork", "katt_vit", "halsband")
-    vakt = _hunddelar("#6f6a64", "#3b3530", "#d8cdb8", "#5e3d26", "sta", kedja=True, lurvig=True)
+    major["skall"] = ("huvud", (60, -58), skall_streck)
+    vakt = _hunddelar("#6f6a64", "#3b3530", "#d8cdb8", "#5e3d26", "sta", kedja=True, lurvig=True) | {"skall": major["skall"]}
     docka("hund", major, HUNDORDNING, ror, 78, {"major": {k: v[2] for k, v in major.items()}, "vakthund": {k: v[2] for k, v in vakt.items()}}, arbete="sitta", skugga=88)
 
     # Sixten: mindre, lång svans, grön halsduk. Inga byxor.
@@ -619,8 +663,34 @@ def _hundar():
         d[k] = ("kropp", (x, -24), o)
         d[k + "u"] = (k, (x, -14), u)
     fot = [("ben1u", 15, 0), ("ben2u", 9, 0), ("ben3u", -16, 0), ("ben4u", -21, 0)]
+    def med_svans(rita, upp):
+        """Svansen berättar hur han har det: rakt upp när han går sin runda, rakt bak när han smyger eller springer."""
+        def ny(p, t):
+            rita(p, t)
+            p.lagg("svans", upp)
+        return ny
+
+    def hukar(p, t):
+        """Magen i gräset och blicken rakt fram. Bakdelen vickar, men det blir inget."""
+        p.lagg("kropp", 5)
+        for k, a in (("ben1", 52), ("ben2", 44), ("ben3", 58), ("ben4", 50)):
+            p.vrid(k, a)
+            p.skala(k, 1, 0.8)
+            p.vrid(k + "u", -a - 5)
+            p.skala(k + "u", 1, 0.55)
+        _mark(p, fot)
+        p.lagg("huvud", -5, 6, 9)
+        vick = nyckla(t, (0, 0), (0.5, 0), (0.54, 1), (0.74, 1), (0.8, 0))
+        p.v["kropp"][1] = 1.4 * vick * math.sin(TAU * t * 14)
+        p.vrid("svans", -62 + 16 * math.sin(TAU * t * 3))
+
     docka("sixten", d, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "huvud"],
-          {"ga": Rorelse(_gangart(fot, 30, lyft=0.08, nick=3, hopp=1, svans=9), 8, 44), "vila": Rorelse(_sta(9, 12), 24, fart=8)}, 62, arbete="vila", skugga=68)
+          {"ga": Rorelse(med_svans(_gangart(fot, 30, lyft=0.08, nick=3, hopp=1, svans=5), 27), 8, 44),
+           "lunka": Rorelse(med_svans(_gangart(fot, 40, lyft=0.14, gung=2, nick=3, hopp=3, svans=6), 14), 8, 76),
+           "spring": Rorelse(med_svans(_sprang(fot, 48, 7), -48), 8, 112),
+           "huka": Rorelse(hukar, 40, fart=8), "vila": Rorelse(_sta(9, 12), 24, fart=8)}, 62, arbete="vila", slag="vila", skugga=68)
+    from animals import sixten_major
+    sixten_major.samla(docka, d, major)
 
 
 def _samla():

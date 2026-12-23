@@ -23,6 +23,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
 | `rorelser.py` | Folkets skelett och alla rörelser |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar), `s_` Storgården (drängar och pigor) |
+| `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
 
 ## Lägga till

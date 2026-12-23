@@ -24,7 +24,7 @@ namespace Hallonkriget.Game;
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
 /// rymmer, --dator låter datorn spela alla gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
-/// en byggnad, --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
+/// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// </summary>
 public partial class Gard : Node2D
@@ -107,6 +107,9 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked;
         _advisor.Busy = () => _hud.SeesFight;
         _hud.Advice = () => _advisor.Advice;
+        _hud.AdvisorPressed = _advisor.Press;
+        _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
+        _world.Mascots.Wish = Args.GetValueOrDefault("gor");
         AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         _hud.Spoken += line => Spoken?.Invoke(line);
@@ -172,6 +175,7 @@ public partial class Gard : Node2D
         _world.Attach(match);
         _hud.Attach(match, _world, _camera);
         _advisor.Attach(match);
+        _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
     }
 
     private void Save(string path)
@@ -226,12 +230,25 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
         if (!Regi.Active) pan += EdgePan();
+        FollowMascot();
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
         if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
         _cameraAt = _camera.Position;
     }
+
+    /// <summary>--folj=sixten eller major: kameran följer den, och det den gör skrivs ut.</summary>
+    private void FollowMascot()
+    {
+        if (!Args.TryGetValue("folj", out var who) || _world.Mascots.All.FirstOrDefault(m => m.IsCat == (who == "sixten")) is not { Post: not null } pet) return;
+        _hud.LookAt(pet.Position);
+        if (_followed == pet.Doing) return;
+        _followed = pet.Doing;
+        GD.Print($"{Catalog.ShortClock(_match.State.TickCount)} {_match.State.TickCount / 10} s @{pet.Tile.X},{pet.Tile.Y} {pet.Called}: {pet.Doing}");
+    }
+
+    private string _followed = "";
 
     public override void _UnhandledInput(InputEvent e)
     {

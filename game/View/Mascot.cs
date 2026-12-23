@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>Hur Sixten eller Major är när de är framme.</summary>
+public enum MascotPose { Sit, SitFront, Stare, Stand, Lie, Sleep, Crouch, Bark, Peek }
+
+public enum MascotPace { Walk, Trot, Run }
+
+/// <summary>
+/// En plats att vara på och vad den som är där gör. At är fötterna på marken och Via rutan man går till för att
+/// komma dit (dörren, när platsen är en trapp). Lift är hur högt upp, på bordet eller taket. Look är åt vilket håll:
+/// -1 vänster, 1 höger. Doing och Going är raden vid musen, framme och på väg. Round är en omväg dit.
+/// </summary>
+public sealed record MascotPost(string Key, Vector2 At, TilePoint Via, MascotPose Pose, string Doing, int Look = 0)
+{
+    public float Lift { get; init; }
+    public string Going { get; init; } = "";
+    public MascotPace Pace { get; init; } = MascotPace.Walk;
+    public TilePoint[] Round { get; init; } = System.Array.Empty<TilePoint>();
+
+    /// <summary>Personen som följs, eller -1.</summary>
+    public int Follows { get; init; } = -1;
+}
+
+/// <summary>
+/// Sixten eller Major på kartan. Går till platsen som Mascots har valt och är där. Flyttar sig en bit per tick, så att
+/// samma match ger samma gång, och ritas mittemellan två tick som folket. Bara utseende: simuleringen vet inget om dem.
+/// </summary>
+public partial class Mascot : Node2D
+{
+    private const float Tick = 1f / GameState.TicksPerSecond;
+
+    /// <summary>De är spelets ansikten och får vara lite större än de andra djuren, som annars är svåra att se på långt håll.</summary>
+    private const float CatScale = 0.74f, DogScale = 0.66f;
+
+    /// <summary>Den som ska längre än så här lunkar.</summary>
+    private const float LongWay = WorldView.Tile * 9;
+
+    private readonly Klippdocka _doll;
+    private readonly GameMap _map;
+    private readonly Pathfinder _finder;
+    private readonly List<TilePoint> _tiles = new();
+    private readonly Queue<Vector2> _route = new();
+    private Vector2 _from, _to, _drawn;
+    private float _lift, _liftFrom;
+    private TilePoint _door;
+    private bool _stuck;
+    private MascotPace _pace;
+
+    public Mascot(byte player, Faction faction, string name, GameMap map, Pathfinder finder)
+    {
+        (Player, Faction, Called, _map, _finder) = (player, faction, name, map, finder);
+        Name = $"{(IsCat ? "Sixten" : "Major")}_{player}";
+        _doll = new Klippdocka(IsCat ? "sixten" : "major") { Scale = Vector2.One * (IsCat ? CatScale : DogScale) };
+        _doll.SetPhase(player * 0.31f);
+        AddChild(_doll);
+        Visible = false;
+    }
+
+    public byte Player { get; }
+    public Faction Faction { get; }
+    public bool IsCat => Faction == Faction.Torpet;
+
+    /// <summary>Namnet vid musen.</summary>
+    public string Called { get; }
+
+    public MascotPost? Post { get; private set; }
+
+    /// <summary>Var fötterna är efter det senaste ticket.</summary>
+    public Vector2 At => _to;
+    public TilePoint Tile => WorldView.TileAt(_to);
+    public bool IsThere => _route.Count == 0;
+
+    /// <summary>Vad hen gör just nu, till raden vid musen.</summary>
+    public string Doing => _stuck ? "Sitter här. Det går inte att komma fram." : IsThere || Post!.Going == "" && Post.Doing == "" ? Post!.Doing : Post!.Going != "" ? Post.Going : "På väg. Inget brådskande.";
+
+    /// <summary>Mitt på figuren som den ritas, för den som pekar på den.</summary>
+    public Vector2 Middle => Position - new Vector2(0, _lift + _doll.Figure.Height * _doll.Scale.Y * 0.5f);
+
+    /// <summary>En ny plats. Samma plats igen byter bara det som har ändrats. snap ställer hen där med en gång.</summary>
+    public void GoTo(MascotPost post, bool snap)
+    {
+        bool same = Post is { } old && old.Key == post.Key && old.At.DistanceTo(post.At) < 4;
+        var before = Post;
+        Post = post;
+        if (snap)
+        {
+            _route.Clear();
+            (_from, _to, _drawn, _door, _stuck) = (post.At, post.At, post.At, post.Via, false);
+            _lift = _liftFrom = post.Lift;
+            Pose();
+            return;
+        }
+        if (same) return;
+        Plan(before);
+    }
+
+    /// <summary>Räknar ut vägen: ut genom dörren man står vid, runt omvägen och fram till platsen.</summary>
+    private void Plan(MascotPost? before)
+    {
+        _route.Clear();
+        _stuck = false;
+        var start = Tile;
+        if (!Walkable(start))
+        {
+            start = _door;
+            if (!Walkable(start) && Mascots.NearestFree(_map, start, 6) is { } free) start = free;
+            _route.Enqueue(WorldView.TileCenter(start));
+        }
+        foreach (var stop in Post!.Round.Append(Post.Via))
+        {
+            if (!_finder.FindPath(start, stop, MoveClass.Foot, _tiles))
+            {
+                if (stop != Post.Via) continue;
+                _route.Clear();
+                _stuck = true;
+                return;
+            }
+            foreach (var p in _tiles.Skip(1)) _route.Enqueue(WorldView.TileCenter(p));
+            start = stop;
+        }
+        // Den sista rutans mitt är en omväg när platsen är på samma ruta.
+        if (_route.Count > 0 && WorldView.TileAt(Post.At) == Post.Via)
+        {
+            var stops = _route.ToList();
+            stops.RemoveAt(stops.Count - 1);
+            _route.Clear();
+            foreach (var p in stops) _route.Enqueue(p);
+        }
+        _route.Enqueue(Post.At);
+        _door = Post.Via;
+        float way = 0;
+        var at = _to;
+        foreach (var p in _route)
+        {
+            way += at.DistanceTo(p);
+            at = p;
+        }
+        _pace = Post.Pace == MascotPace.Walk && Post.Round.Length == 0 && way > LongWay ? MascotPace.Trot : Post.Pace;
+    }
+
+    private bool Walkable(TilePoint p) => _map.Inside(p) && _map.IsWalkable(p, MoveClass.Foot);
+
+    private float Speed => (IsCat, _pace) switch
+    {
+        (true, MascotPace.Walk) => 72,
+        (true, MascotPace.Trot) => 155,
+        (true, _) => 300,
+        (_, MascotPace.Walk) => 92,
+        (_, MascotPace.Trot) => 190,
+        _ => 335,
+    };
+
+    /// <summary>Ett steg på vägen. Anropas en gång per tick.</summary>
+    public void Step()
+    {
+        _from = _to;
+        _liftFrom = _lift;
+        if (Post is null) return;
+        if (_route.Count > 0 && _lift > 0)
+        {
+            // Ner från bordet först.
+            _lift = Mathf.Max(0, _lift - 24);
+            return;
+        }
+        float left = Speed * Tick;
+        while (_route.Count > 0 && left > 0)
+        {
+            var next = _route.Peek();
+            // Någon har byggt i vägen.
+            var tile = WorldView.TileAt(next);
+            if (_route.Count > 1 && !Walkable(tile))
+            {
+                Plan(Post);
+                break;
+            }
+            float d = _to.DistanceTo(next);
+            if (d > left)
+            {
+                _to = _to.MoveToward(next, left);
+                break;
+            }
+            _to = next;
+            left -= d;
+            _route.Dequeue();
+        }
+        if (_route.Count == 0) _lift = Mathf.MoveToward(_lift, _stuck ? 0 : Post.Lift, 24);
+    }
+
+    /// <summary>Ritar mittemellan två tick.</summary>
+    public void Show(float alpha, float seconds, Rect2 near)
+    {
+        if (Post is null) return;
+        var at = _from.Lerp(_to, alpha);
+        float moved = at.DistanceTo(_drawn);
+        _drawn = at;
+        Position = at;
+        _doll.Position = new Vector2(0, -Mathf.Lerp(_liftFrom, _lift, alpha));
+        Visible = _doll.OnScreen = near.HasPoint(at);
+        if (_from != _to)
+        {
+            Figure(IsCat ? "sixten" : "major");
+            _doll.Play(_pace switch { MascotPace.Run => "spring", MascotPace.Trot => "lunka", _ => "ga" });
+            _doll.Face(new Vector2(_to.X - _from.X, 0));
+        }
+        else if (IsThere) Pose();
+        _doll.Advance(seconds, moved / _doll.Scale.X);
+    }
+
+    private void Pose()
+    {
+        var (figure, motion) = (IsCat, _stuck ? MascotPose.Sit : Post!.Pose) switch
+        {
+            (true, MascotPose.Sit) => ("sixten_sitter", "vila"),
+            (true, MascotPose.SitFront) => ("sixten_fram", "vila"),
+            (true, MascotPose.Stare) => ("sixten_sitter", "stirra"),
+            (true, MascotPose.Lie or MascotPose.Sleep) => ("sixten_sover", "vila"),
+            (true, MascotPose.Crouch) => ("sixten", "huka"),
+            (true, MascotPose.Peek) => ("sixten_kikar", "vila"),
+            (true, _) => ("sixten", "vila"),
+            (_, MascotPose.Lie) => ("major_ligger", "vila"),
+            (_, MascotPose.Sleep) => ("major_ligger", "sova"),
+            (_, MascotPose.Bark) => ("major", "skalla"),
+            (_, MascotPose.Stand) => ("major", "vila"),
+            _ => ("major", "sitta"),
+        };
+        Figure(figure);
+        _doll.Play(motion);
+        if (Post!.Look != 0) _doll.Face(new Vector2(Post.Look, 0));
+    }
+
+    private void Figure(string name) => _doll.SetFigure(name);
+}
