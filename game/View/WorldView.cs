@@ -42,6 +42,15 @@ public partial class WorldView : Node2D
     private readonly List<Runaway> _runaways = new();
     private readonly List<(Vector2 At, float Scale)> _clouds = new();
     private Underfoot _underfoot = null!;
+    private readonly HashSet<int> _outside = new();
+
+    /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
+    public FarmLife Life { get; private set; } = null!;
+
+    public IReadOnlyList<BuildingView> Houses => _buildings;
+
+    /// <summary>Ändras varje gång ett hus har kommit till eller försvunnit.</summary>
+    public int HouseCount => _seenBuildings * 1000 + _buildings.Count;
 
     public IMatch Match => _match;
 
@@ -119,9 +128,12 @@ public partial class WorldView : Node2D
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
         AddChild(Effects = new Effects(marks));
+        _outside.Clear();
+        Life = new FarmLife(this, _objects, _flat);
         Mascots = new Mascots(match, _objects);
 
         _match.Ticked += OnTicked;
+        SyncMap(everything: true);
         SyncAll(snap: true);
     }
 
@@ -165,6 +177,7 @@ public partial class WorldView : Node2D
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
+        Life.Advance(seconds, view, zoom);
         _clouds.Clear();
         _underfoot.Feet.Clear();
         foreach (var p in _people.Values)
@@ -202,14 +215,13 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Världskoordinat för mitten av en ruta.</summary>
-    public static Vector2 TileCenter(TilePoint p) => new((p.X + 0.5f) * Tile, (p.Y + 0.5f) * Tile);
+    public static Vector2 TileCenter(TilePoint p) => Lay.Point(new Vector2((p.X + 0.5f) * Tile, (p.Y + 0.5f) * Tile));
 
     public static TilePoint TileAt(Vector2 world) => new(Mathf.FloorToInt(world.X / Tile), Mathf.FloorToInt(world.Y / Tile));
 
     private void SyncAll(bool snap)
     {
         var state = _match.State;
-        if (snap) SyncMap(everything: true);
         Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
 
         foreach (var person in state.People)
@@ -220,10 +232,20 @@ public partial class WorldView : Node2D
                 _people[person.Id] = view;
                 _objects.AddChild(view);
                 view.Sync(snap: true);
+                if (view.Visible) _outside.Add(person.Id);
                 continue;
             }
             view.Sync(snap);
+            // Dörren: någon gick in, kom ut eller lämnade något på tröskeln
+            bool outside = !person.Inside, was = _outside.Contains(person.Id);
+            if (outside != was)
+            {
+                if (outside) _outside.Add(person.Id);
+                else _outside.Remove(person.Id);
+            }
+            if (!snap && person.Unit < 0 && (outside != was || view.DroppedOff)) Life.AtDoor(view, was && !outside, outside && !was);
         }
+        Life.Tick();
         // Efter att alla har flyttat sig men innan de som är borta plockas bort: den slagne ska gå att träffa.
         if (!snap) ShowEvents(state);
         SyncTraps();
@@ -254,7 +276,7 @@ public partial class WorldView : Node2D
             var building = state.Buildings[_seenBuildings++];
             if (building.Def.IsWall)
             {
-                var wall = new WallView(building, state);
+                var wall = new WallView(building, state, this);
                 _walls.Add(wall);
                 _objects.AddChild(wall);
                 continue;
@@ -280,14 +302,20 @@ public partial class WorldView : Node2D
         for (int i = _buildings.Count - 1; i >= 0; i--)
         {
             if (!_buildings[i].Building.Demolished) continue;
-            Dust(_buildings[i].Building);
-            _buildings[i].Remove();
+            var gone = _buildings[i];
             _buildings.RemoveAt(i);
+            if (snap) gone.Remove();
+            else
+            {
+                Dust(gone.Building);
+                Life.Gone(gone);
+            }
         }
         for (int i = _walls.Count - 1; i >= 0; i--)
         {
             if (!_walls[i].Building.Demolished) continue;
             Dust(_walls[i].Building);
+            if (!snap) _walls[i].Tumble(this);
             _walls[i].QueueFree();
             _walls.RemoveAt(i);
         }
@@ -445,7 +473,7 @@ public partial class WorldView : Node2D
         // Rutorna som väntar på grus, och de som nyss gjorde det. Beställningen ändrar inte kartans Version.
         (_gravelled, _gravelling) = (_gravelling, _gravelled);
         _gravelling.Clear();
-        foreach (var s in _match.State.GravelSites) _gravelling[s.Tile] = s.Stone > 0 ? 2 : 1;
+        foreach (var s in _match.State.GravelSites) _gravelling[s.Tile] = Life.IsSpreading(s.Tile) ? 3 : s.Stone > 0 ? 2 : 1;
         foreach (var p in _gravelled.Keys) Look(p);
         foreach (var p in _gravelling.Keys) Look(p);
 
@@ -485,7 +513,7 @@ public partial class WorldView : Node2D
         }
     }
 
-    /// <summary>Stigrutorna som väntar på grus: 1 beställd, 2 stenen ligger där.</summary>
+    /// <summary>Stigrutorna som väntar på grus: 1 beställd, 2 stenen ligger där, 3 den krattas ut (WayWork).</summary>
     private Dictionary<TilePoint, int> _gravelling = new(), _gravelled = new();
 
     // ---- Träd som skakar och faller, och säd som skördas ----

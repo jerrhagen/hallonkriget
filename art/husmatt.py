@@ -39,7 +39,8 @@ SKIP = {"__init__", "byggplats", "honshus"}
 
 
 def measure() -> dict[str, dict]:
-    from kit import house
+    from kit import building, house, liv
+    from kit import house as kit_house
 
     houses: list = []
     draw_house = house.House.draw
@@ -61,6 +62,15 @@ def measure() -> dict[str, dict]:
                 m["rok"] = [up(h.smoke) for h in houses if getattr(h, "smoke", None)]
             if hasattr(c, "nav"):           # axeln som kvarnens vingar snurrar kring
                 m["nav"] = up(c.nav)
+            building.finished(c)            # dörrarna som inte används är fasta
+            if c.parts:
+                m["delar"] = liv.delmatt(c)
+            if c.kallor:
+                m["kallor"] = [[kind, *up(at), when] for kind, at, when in c.kallor]
+            if houses:
+                m["bygge"] = liv.bygghus(houses, c.height)
+                walls = kit_house.pick(c, max(houses, key=lambda h: h.w * h.wall).walls)
+                m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
             out[f"{name}_{f}"] = m | EGNA.get(name, {})
         return {}
 

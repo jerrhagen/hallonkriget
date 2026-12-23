@@ -73,7 +73,8 @@ def draw(faction: str, frame: bool):
         ribbon(c, [(nx - 14, ny - 26), (nx + 14, ny - 26)], 4.0, "nytt_tra", ink=1.0)
         site_clutter(c)
         return c
-    bell_turret(c, *house.ridge(0.3), w=27, h=31, roof="tegel" if c.torpet else "skiffer")
+    with c.skede(liv.SKORSTEN, 0.9):
+        bell_turret(c, *house.ridge(0.3), w=27, h=31, roof="tegel" if c.torpet else "skiffer")
     front = house.front()
     _pegs(c, front, 53, 130, 55)
     if c.torpet:

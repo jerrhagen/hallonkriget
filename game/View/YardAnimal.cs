@@ -35,6 +35,15 @@ public partial class YardAnimal : Node2D
 
     private Vector2 Spot() => _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
 
+    /// <summary>Dörren gick upp, eller någon kom för nära: djuret springer iväg med en gång.</summary>
+    public void Hurry()
+    {
+        if (_wait > 0) _wait = 0.01f;
+        _hurry = 1.6f;
+    }
+
+    private float _hurry;
+
     private void Stop()
     {
         _wait = _random.Range(1.5f, 7);
@@ -63,7 +72,8 @@ public partial class YardAnimal : Node2D
         }
         else
         {
-            step = Mathf.Min(_speed * seconds, _at.DistanceTo(_goal));
+            _hurry -= seconds;
+            step = Mathf.Min(_speed * (_hurry > 0 ? 3 : 1) * seconds, _at.DistanceTo(_goal));
             _at = _at.MoveToward(_goal, step);
             Place();
             if (_at.DistanceTo(_goal) < 0.5f) Stop();

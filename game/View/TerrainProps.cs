@@ -398,14 +398,14 @@ public sealed class TerrainProps
     /// <summary>Fältets värde där kantstenen ligger: strax innanför gruskanten i mark.gdshader.</summary>
     private const float KerbAt = 0.61f;
 
-    /// <summary>En stigruta som ska grusas: pinnar, och en hög med sten när bäraren har varit där.</summary>
+    /// <summary>En stigruta som ska grusas: pinnar, och en hög med grus när bäraren har varit där.</summary>
     private void StonePile(TilePoint p, bool stone, List<GroundItem> items)
     {
         Pegs(p, items);
         if (!stone) return;
-        var r = new TileRandom(p.X, p.Y, 9);
-        foreach (var (x, y) in new[] { (0.42f, 0.44f), (0.58f, 0.46f), (0.50f, 0.40f), (0.46f, 0.55f), (0.60f, 0.56f) })
-            items.Add(new GroundItem(TerrainArt.Pick("sten", 0.3f + 0.5f * r.Next()), At(p, x, y), r.Range(0.75f, 0.95f), 1));
+        // Lasset är tippat mitt på stigen. När någon krattar ut det ritas högen av WayWork i stället, på samma ställe.
+        var heap = LifeArt.Pick("grushog", p.X + p.Y);
+        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
     }
 
     /// <summary>Väntar stigrutan på grus? 0 nej, 1 beställd, 2 stenen ligger där. Sätts av WorldView.</summary>

@@ -49,6 +49,7 @@ def draw(faction: str, frame: bool):
         ribbon(c, [(px, py), front.at(u, 5)], 3, "#b98d55", ink=0.8)
     px, py = front.at(33, 21)
     g.pancakes(c, px, py, s=1.15, n=8)
+    c.kalla("anga", (px, py - 14))
     for i, u in enumerate((66, 79, 92)):
         px, py = front.at(u, 21)
         g.jam_jar(c, px, py, s=1.05, cloth=("mossa_rod", "bla_farg", "#f1e9d6")[i] if c.torpet else "#f1e9d6")
