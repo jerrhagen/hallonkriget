@@ -62,7 +62,27 @@ public sealed partial class GameState
     {
         var goods = new List<int>();
         for (int turn = Building.HighestTurn; turn >= 0; turn--)
+        {
+            if (turn == Building.HighestTurn - 1 && !MatchFees(owner)) return false;
             if (!MatchSites(owner, turn, goods) || !MatchHouses(owner, turn, goods)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Kaffet och verktyget till den som står först i Lillstugans kö, före de vanliga byggplatserna.</summary>
+    private bool MatchFees(byte owner)
+    {
+        foreach (var school in _buildings)
+        {
+            if (school.Owner != owner || school.Def.School is null || school.Stage != BuildingStage.Done || school.IsTaken) continue;
+            for (int good = 0; good < Data.Goods.Count; good++)
+                while (school.FeeSpace(good) > 0)
+                {
+                    if (FindOffer(owner, good, school) is not { } from) break;
+                    if (FindIdleCarrier(owner, from) is not { } carrier) return false;
+                    if (!StartDelivery(carrier, good, from, school)) break;
+                }
+        }
         return true;
     }
 

@@ -127,7 +127,30 @@ public class AdvisorTests
         farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
         farm.State.Give(CommandType.Train, school.Id, TestData.Game.ProfessionIndex("barare"));
         var said = Run(farm, advisor, 2000);
+        // Utan handlare hjälper det inte att klicka på Lanthandeln.
+        Assert.Contains("handlare", said.First(r => r.Warning == WarningKind.NoTrader).Text);
+        Assert.DoesNotContain(said, r => r.Warning == WarningKind.SchoolWaits);
+        farm.PlaceDone("boden", 24, 20); // en säng till handlaren
+        farm.State.SpawnPerson(0, PersonRole.Worker, farm.Home.Entrance, "handlare");
+        said = Run(farm, advisor, 2000);
         Assert.Contains("kaffe", said.First(r => r.Warning == WarningKind.SchoolWaits).Text);
+    }
+
+    [Fact]
+    public void HandWorkIsPointedOutWithTheHouseThatIsMissing()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0);
+        SetMood(farm, 100);
+        while (farm.Home.TakeOutput(farm.G("brador"))) { }
+        farm.Place("sagboden", 20, 20);
+        var said = Run(farm, advisor, 400).First(r => r.Warning == WarningKind.HandWork).Text;
+        Assert.Contains("brädor", said);
+        Assert.Contains("Skogshuggarkojan", said);
+        // När båda husen är utställda är det bara att vänta.
+        farm.Place("skogshuggarkojan", 24, 20);
+        Assert.DoesNotContain(Run(farm, advisor, 1500), r => r.Warning == WarningKind.HandWork);
+        Assert.DoesNotContain(WarningKind.HandWork, advisor.Active);
     }
 
     [Fact]

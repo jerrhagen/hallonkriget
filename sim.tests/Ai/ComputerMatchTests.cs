@@ -18,7 +18,7 @@ public sealed class ComputerMatches
 
     public IReadOnlyList<Match> Normal { get; }
 
-    public ComputerMatches() => Normal = PlayAll(12, Difficulty.Normal, Difficulty.Normal);
+    public ComputerMatches() => Normal = PlayAll(16, Difficulty.Normal, Difficulty.Normal);
 
     /// <summary>Lägren byter sida varannan match, och svårigheterna varannan omgång om två.</summary>
     public static Match[] PlayAll(int count, Difficulty first, Difficulty second)

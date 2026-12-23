@@ -1,11 +1,12 @@
 {
   "_kommentar": "Byggnaderna i docs/produktionskedjor.md, alla 36 (stugan och mangårdsbyggnaden är en rad där). Tider i sekunder i normal hastighet. build_seconds saknas: 60/90/120 s för 1x1/2x2/3x3. beds saknas: 1 sovplats. start_people: de som finns från start (Arons beslut 2026-10-08). default_recipe: receptet som är valt från början, annars turas byggnaden om. field: odlingsrutor till höger om byggnaden. daily: ett recept per speldag, på morgonen, inte på söndagar. gathers i ett recept gäller bara det receptet. wall: gärdsgård och staket, en ruta i taget, med hållfastheten. per_food: högst så många portioner av samma mat på bordet. high_priority: får sina varor före andra hus. barracks: logen, som tar emot utrustningen i units.json och gör soldater av rekryter. per_tile i gathers: så mycket ger en ruta innan den blir glänta. plant_every: skogshuggaren planterar en gran per så många fällda. max_per_player: högst så många per spelare, för varje läger.",
   "outdoor": {
-    "_kommentar": "Arbete ute på kartan. En gran växer ett steg per tree_grow_seconds (planta, ungträd, fullvuxen) och en gröda ett steg per crop_grow_seconds (sådd, växande, mogen); varje ruta har sin egen tur inom perioden. Receptets sekunder är hela turen ut och hem, men arbetet på rutan är aldrig kortare än min_work_seconds. En samlare utan något att hämta letar igen efter retry_seconds.",
+    "_kommentar": "Arbete ute på kartan. En gran växer ett steg per tree_grow_seconds (planta, ungträd, fullvuxen) och en gröda ett steg per crop_grow_seconds (sådd, växande, mogen); varje ruta har sin egen tur inom perioden. Receptets sekunder är hela turen ut och hem, men arbetet på rutan är aldrig kortare än min_work_seconds. En samlare utan något att hämta letar igen efter retry_seconds. hand_seconds: så lång tid tar en bräda eller en sten för hand, när en byggplats väntar på den och gården varken har eller gör någon.",
     "tree_grow_seconds": 150,
     "crop_grow_seconds": 30,
     "min_work_seconds": 3,
-    "retry_seconds": 2
+    "retry_seconds": 2,
+    "hand_seconds": 60
   },
   "buildings": [
     {

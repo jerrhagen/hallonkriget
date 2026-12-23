@@ -30,12 +30,23 @@ public sealed partial class GameState
         return tick - start < Data.Combat.BreakTicks ? start : -1;
     }
 
+    /// <summary>
+    /// Rasten gäller den som kan rusta en kaffedräng. I kampanjens första strider är han låst, och då finns ingen
+    /// som kan komma med kaffet.
+    /// </summary>
+    public bool HasCoffeeBreak(byte player)
+    {
+        foreach (var u in Data.Units)
+            if (u.Server && u.AllowedFor(_players[player].Faction) && IsUnlocked(player, u)) return true;
+        return false;
+    }
+
     /// <summary>Djur, gubben och drängen själv dricker inget kaffe.</summary>
     private bool DrinksCoffee(Person p)
     {
         if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Group < 0) return false;
         var u = Data.Units[p.Unit];
-        return u.Recruits > 0 && !u.Hero && !u.Server;
+        return u.Recruits > 0 && !u.Hero && !u.Server && HasCoffeeBreak(p.Owner);
     }
 
     private void CoffeeBreak()
@@ -69,9 +80,17 @@ public sealed partial class GameState
                 var g = _groups[p.Group];
                 g.StillUntil = IntMath.Max(g.StillUntil, TickCount + 1 + Data.Combat.BreakTicks);
                 Emit(new GameEvent(GameEventKind.NoCoffee, p.Owner, p.Id, At: p.Tile));
-                Hurt(p, Data.Combat.NoCoffeeMood, null);
+                Disappoint(p, Data.Combat.NoCoffeeMood);
             }
         }
+    }
+
+    /// <summary>Drar humör utan att det är en strid: hungern går som vanligt, och ingen får medalj av det.</summary>
+    private void Disappoint(Person p, int mood)
+    {
+        if (p.Mood <= 0) return;
+        p.Mood -= mood;
+        if (p.Mood <= 0) GiveUp(p);
     }
 
     private Building? NearTableWithCoffee(Person p)

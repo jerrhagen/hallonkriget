@@ -71,18 +71,18 @@
   "events": [
     { "when": { "built": "logen" }, "say": "Logen är rest. Den luktar ännu nytt virke. Rekryterna har ombetts torka av fötterna." },
     { "minute": 6, "second": 30, "say": "Gäss har siktats vid grinden. De går i led." },
-    { "minute": 7, "wave": [{ "unit": "gasskvadronen", "count": 4, "at": [54, 17], "targets": ["honshuset"] }] },
+    { "minute": 7, "wave": [{ "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] }] },
     {
       "minute": 10,
-      "say": "En ny flock har lämnat Storgården. Den är lika stor men mer bestämd.",
-      "wave": [{ "unit": "gasskvadronen", "count": 4, "at": [54, 17], "targets": ["honshuset"] }]
+      "say": "En ny flock har lämnat Storgården. Den är större, och mer bestämd.",
+      "wave": [{ "unit": "gasskvadronen", "count": 3, "at": [54, 17], "targets": ["honshuset"] }]
     },
     {
       "minute": 13,
       "say": "Gässen kommer från två håll. Det tyder på planering.",
       "wave": [
-        { "unit": "gasskvadronen", "count": 3, "at": [54, 17], "targets": ["honshuset"] },
-        { "unit": "gasskvadronen", "count": 2, "at": [30, 38], "targets": ["honshuset"] }
+        { "unit": "gasskvadronen", "count": 2, "at": [54, 17], "targets": ["honshuset"] },
+        { "unit": "gasskvadronen", "count": 1, "at": [30, 38], "targets": ["honshuset"] }
       ]
     }
   ]
