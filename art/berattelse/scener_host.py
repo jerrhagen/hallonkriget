@@ -1,0 +1,2 @@
+"""Scener."""
+SCENER = {}

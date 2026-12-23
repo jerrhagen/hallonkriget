@@ -1,0 +1,257 @@
+"""Större saker i helsidesbilderna: majstång, bord, stolar, cykel, soffa, skyltar och annat som folket använder."""
+from __future__ import annotations
+
+import math
+
+from berattelse import natur as N
+from goods.pensel import blanda, ljus, mork, oval, stav
+from svglib import ellipse_points
+from terrain.rit import flat, group_wash
+
+TRA = "#a98a5e"
+
+
+def lovgirland(c, pts, tj=7.0, tat=5.0, blom=True) -> None:
+    """Löv och blommor längs en linje."""
+    from svglib import densify
+    r = c.rng
+    p = densify(pts, False, tat)
+    c.ink(pts, width=tj, color="#5f7639", taper=False)
+    lov = []
+    for i, (x, y) in enumerate(p):
+        for _ in range(2):
+            a = r.uniform(0, math.tau)
+            ln = tj * r.uniform(1.0, 1.6)
+            q = [(x, y), (x + ln * .5 * math.cos(a) - ln * .22 * math.sin(a), y + ln * .5 * math.sin(a) + ln * .22 * math.cos(a)), (x + ln * math.cos(a), y + ln * math.sin(a)),
+                 (x + ln * .5 * math.cos(a) + ln * .22 * math.sin(a), y + ln * .5 * math.sin(a) - ln * .22 * math.cos(a))]
+            lov.append((q, r.choice(("#7d9149", "#93a356", "#6b8340"))))
+    for q, f in lov:
+        flat(c, q, f)
+    group_wash(c, [(q, f, .8) for q, f in lov], wet=.3, grain=1, amp=.3)
+    for q, _ in lov:
+        c.ink(q, closed=True, width=.8, opacity=.6, amp=.2)
+    if blom:
+        for i, (x, y) in enumerate(p):
+            if i % 5 == 2:
+                f = ("prastkrage", "blaklocka", "#d98aa0", "smorblomma")[(i // 5) % 4]
+                s = tj * .30
+                for k in range(5):
+                    c.dot(x + s * 1.5 * math.cos(k * 1.257), y + s * 1.5 * math.sin(k * 1.257), s, f, 1)
+                c.dot(x, y, s * .8, "smorblomma" if f != "smorblomma" else "#c98f1e", 1)
+
+
+def krans(c, x, y, rad, tj=6.0) -> None:
+    lovgirland(c, ellipse_points(x, y, rad, rad, n=26) + [(x + rad, y)], tj)
+
+
+def majstang(c, fot, topp, s=1.0) -> None:
+    """Stången från foten till toppen, i vilken lutning som helst, med tvärslå och två kransar som hänger."""
+    dx, dy = topp[0] - fot[0], topp[1] - fot[1]
+    ln = math.hypot(dx, dy)
+    ux, uy = dx / ln, dy / ln
+    nx, ny = -uy, ux
+    c.form(stav(fot, topp, 9 * s, 6 * s), "#b99a6a", 1.5, skugga=None)
+    kors = (fot[0] + dx * .80, fot[1] + dy * .80)
+    arm = 82 * s
+    a, b = (kors[0] - nx * arm, kors[1] - ny * arm), (kors[0] + nx * arm, kors[1] + ny * arm)
+    c.form(stav(a, b, 7 * s), "#b99a6a", 1.4, skugga=None)
+    lovgirland(c, [(fot[0] + dx * .04, fot[1] + dy * .04), topp], 7 * s)
+    lovgirland(c, [a, b], 6.5 * s)
+    for p in (a, b):
+        q = (p[0] + (kors[0] - p[0]) * .22, p[1] + (kors[1] - p[1]) * .22)
+        # Kransarna hänger rakt ner när stången står, annars längs den
+        ner = (0, 1) if abs(uy) > .7 else (-ux, -uy)
+        krans(c, q[0] + ner[0] * 34 * s, q[1] + ner[1] * 34 * s, 25 * s, 6 * s)
+    lovgirland(c, [topp, (topp[0] + ux * 8 * s, topp[1] + uy * 8 * s)], 9 * s)
+
+
+def bord(c, x0, x1, y, djup=26, hojd=78, duk="#f7f1e2", rand="#48688f", ben=TRA, ner=.55, fall=True) -> None:
+    """Ett bord sett lite uppifrån. y är framkanten på skivan. Utan duk syns plankorna."""
+    r = c.rng
+    for x in (x0 + 22, x1 - 22):
+        c.form(stav((x, y + 6), (x + (-4 if x < (x0 + x1) / 2 else 4), y + hojd), 11, 9), ben, 1.5, skugga=(-3, 0))
+    skiva = [(x0 + djup * .6, y - djup), (x1 - djup * .6, y - djup), (x1, y), (x0, y)]
+    if duk:
+        b = x1 - x0
+        ned = hojd * ner
+        n = max(6, round(b / 46))
+        falls = [(x0, y), (x1, y)] + [(x1 - i * b / n, y + ned + (4 if i % 2 else -2)) for i in range(n + 1)]
+        c.form(falls, ljus(duk, .0) if duk != "#f7f1e2" else "#ebe2cd", 1.6, skugga=None, wet=.5)
+        c.form(skiva, duk, 1.6, skugga=None, wet=.4)
+        if rand:
+            c.ink([(x0 + i * b / 40, y + ned - 11 + (1.4 if i % 2 else -1)) for i in range(41)], width=3.2, color=rand, opacity=.85, taper=False)
+        for i in range(1, n):
+            x = x0 + i * b / n
+            c.ink([(x, y + 3), (x + r.uniform(-4, 4), y + ned - 16)], width=1.0, opacity=.32)
+    else:
+        c.form(skiva, "#b98b54", 1.6, skugga=None)
+        for k in (.33, .66):
+            yy = y - djup * k
+            c.line((x0 + djup * .6 * k, yy), (x1 - djup * .6 * k, yy), width=.9, opacity=.5)
+        c.form([(x0, y), (x1, y), (x1, y + 9), (x0, y + 9)], "#a37a48", 1.5, skugga=None)
+
+
+def stol(c, x, y, h=104, spegel=False, farg="#8a9a6a") -> None:
+    """En pinnstol från sidan. y är golvet, h hela höjden. Ryggen är åt vänster om den inte är spegelvänd."""
+    k = -1 if spegel else 1
+    b = h * .36
+    sits = y - h * .44
+    for bx, lut in ((-b * .9, -4), (b * .9, 4)):
+        c.form(stav((x + k * bx * .85, sits), (x + k * (bx + lut), y), h * .05, h * .036), farg, 1.4, skugga=None)
+    c.form(stav((x - k * b * .85, sits), (x - k * (b * 1.15), y - h), h * .055, h * .042), farg, 1.4, skugga=None)
+    c.form(stav((x - k * b * .55, sits), (x - k * (b * .85), y - h * .96), h * .035), mork(farg, .15), 1.2, skugga=None)
+    c.form([(x - k * b * 1.42, y - h * 1.0), (x - k * b * .72, y - h * 1.02), (x - k * b * .68, y - h * .92), (x - k * b * 1.36, y - h * .90)], farg, 1.4, skugga=None)
+    c.form([(x - k * b * 1.05, sits - h * .035), (x + k * b * 1.1, sits - h * .035), (x + k * b * 1.12, sits + h * .025), (x - k * b * 1.0, sits + h * .025)], farg, 1.5, skugga=None)
+    c.form(stav((x - k * b * .85, y - h * .2), (x + k * b * .9, y - h * .2), h * .028), farg, 1.1, skugga=None)
+
+
+def cykel(c, x, y, s=1.0, farg="#3f4a44", korg=False, spegel=False) -> None:
+    """En svart herrcykel från sidan, på väg åt höger. x är mitt emellan hjulen och y marken."""
+    k = -1 if spegel else 1
+    R = 33 * s
+    B = 53 * s                 # halva hjulbasen
+
+    def P(dx, dy):
+        return x + k * dx * s, y - dy * s
+    for hx in (-B, B):
+        cx, cy = x + k * hx, y - R
+        c.ink(ellipse_points(cx, cy, R, R, n=30), closed=True, width=5.4 * s, color="#2b2623", amp=.3)
+        c.ink(ellipse_points(cx, cy, R - 3.6 * s, R - 3.6 * s, n=30), closed=True, width=1.4 * s, color="#c9ccd0", amp=.2)
+        for i in range(12):
+            a = i * math.pi / 6 + .2
+            c.line((cx, cy), (cx + (R - 5 * s) * math.cos(a), cy + (R - 5 * s) * math.sin(a)), width=.7, opacity=.5, amp=.1)
+        c.dot(cx, cy, 3.4 * s, "#8d9096", 1)
+        c.ink([(cx + (R + 5 * s) * math.cos(a), cy + (R + 5 * s) * math.sin(a)) for a in [math.pi + .1 + i * .3 for i in range(9)]], width=3 * s, color=farg, taper=False)
+    ram = [((-53, 33), (-17, 88)), ((-53, 33), (-6, 30)), ((-6, 30), (-19, 92)), ((-17, 84), (33, 88)), ((-6, 30), (35, 80)), ((53, 33), (31, 98))]
+    for a, b in ram:
+        c.ink([P(*a), P(*b)], width=6.6 * s, color="blck", taper=False, amp=.2)
+    for a, b in ram:
+        c.ink([P(*a), P(*b)], width=4.2 * s, color=farg, taper=False, amp=.2)
+    c.form([P(-33, 100), P(-8, 101), P(-4, 96), P(-14, 93), P(-32, 92)], "#7a4a2a", 1.4, skugga=None)
+    c.ink([P(31, 98), P(34, 106), P(22, 108), P(14, 104)], width=4 * s, color="#8d9096", taper=False)
+    c.form(stav(P(19, 107), P(10, 103), 5.4 * s), "#4a3424", 1.1, skugga=None)
+    c.ink(ellipse_points(*P(-6, 30), 9 * s, 9 * s), closed=True, width=2.6 * s, color="#8d9096")
+    c.ink([P(-6, 30), P(2, 16)], width=3 * s, color="#5c5f66", taper=False)
+    c.form([P(-5, 17), P(9, 17), P(9, 13), P(-5, 13)], "#3b3733", 1.1, skugga=None)
+    c.form([P(43, 100), P(54, 100), P(56, 90), P(44, 90)], "#c9ccd0", 1.2, skugga=None)
+    c.form([P(-78, 74), P(-34, 74), P(-34, 70), P(-78, 70)], "#5c5f66", 1.1, skugga=None)
+
+
+def soffa(c, x0, x1, y, h=120, farg="#7f9a92", dyna="#b8544a") -> None:
+    """En pinnsoffa framifrån. y är golvet."""
+    r = c.rng
+    sits = y - h * .40
+    c.form([(x0, y - h), (x1, y - h), (x1, y - h * .86), (x0, y - h * .86)], farg, 1.6, skugga=(-2, -3))
+    n = round((x1 - x0) / 17)
+    for i in range(n + 1):
+        x = x0 + 5 + (x1 - x0 - 10) * i / n
+        c.form(stav((x, y - h * .86), (x, sits), 5), farg if i % n else mork(farg, .1), 1.1, skugga=None)
+    c.form([(x0 - 6, sits - 16), (x1 + 6, sits - 16), (x1 + 8, sits + 6), (x0 - 8, sits + 6)], dyna, 1.6, skugga=(-3, -5))
+    for i in range(1, 6):
+        x = x0 + (x1 - x0) * i / 6 + r.uniform(-5, 5)
+        c.ink([(x, sits - 14), (x + 2, sits + 4)], width=2.0, color="#efe0c0", opacity=.6)
+    c.form([(x0 - 8, sits + 6), (x1 + 8, sits + 6), (x1 + 6, sits + 24), (x0 - 6, sits + 24)], farg, 1.6, skugga=None)
+    for x in (x0 + 4, x1 - 4):
+        c.form(stav((x, sits + 22), (x, y), 10, 8), farg, 1.5, skugga=(-2, 0))
+    for sida, x in ((-1, x0), (1, x1)):
+        c.form([(x - 8, sits - 38), (x + 8, sits - 38), (x + 8, sits - 30), (x - 8, sits - 30)], farg, 1.4, skugga=None)
+        c.form(stav((x, sits - 30), (x, sits + 8), 8), farg, 1.4, skugga=None)
+
+
+def fat(c, x, y, r0, farg="#e9eef0", kant="#5d7ea6") -> None:
+    c.form(oval(x, y, r0, r0 * .27), farg, 1.3, skugga=None)
+    c.ink(ellipse_points(x, y - .5, r0 * .82, r0 * .2), closed=True, width=1.4, color=kant, opacity=.8)
+
+
+def tallrikstrave(c, x, y, r0, n, lut=.0) -> tuple[float, float]:
+    """En trave tallrikar. Ger tillbaka toppen."""
+    r = c.rng
+    xx = x
+    for i in range(n):
+        xx = x + lut * i ** 1.5 + r.uniform(-2.2, 2.2)
+        yy = y - i * r0 * .17
+        c.form(oval(xx, yy, r0 * r.uniform(.94, 1.02), r0 * .27), "#eef0ec" if i % 3 else "#dfe6e8", 1.25, skugga=None)
+        c.ink([(xx - r0 * .9, yy + 1.5), (xx, yy + r0 * .23), (xx + r0 * .9, yy + 1.5)], width=1.2, color="#5d7ea6", opacity=.7)
+    return xx, y - (n - 1) * r0 * .17
+
+
+def pannkakor(c, x, y, r0, n) -> None:
+    r = c.rng
+    for i in range(n):
+        c.form(oval(x + r.uniform(-3, 3), y - i * r0 * .13, r0 * r.uniform(.92, 1.03), r0 * .25), "#dfa04a" if i % 2 else "#e8b562", 1.2, skugga=None)
+        c.ink([(x - r0 * .85, y - i * r0 * .13 + 1), (x, y - i * r0 * .13 + r0 * .2), (x + r0 * .85, y - i * r0 * .13 + 1)], width=1.3, color="#a8702c", opacity=.7)
+
+
+def aggfat(c, x, y, s=1.0) -> None:
+    fat(c, x, y, 40 * s)
+    for i, (dx, dy) in enumerate(((-20, -5), (-7, -6), (7, -6), (20, -5), (-12, -16), (12, -16))):
+        c.form(oval(x + dx * s, y + dy * s, 8.4 * s, 10.2 * s), "agg" if i % 3 else "#efe3cf", 1.3, skugga=(-2, -3))
+
+
+def knackebrod(c, x, y, n=6, s=1.0) -> None:
+    c.form([(x - 4 * s, y + 4 * s), (x + (n * 11 + 22) * s, y + 4 * s), (x + (n * 11 + 22) * s, y - 1), (x - 4 * s, y - 1)], "#b98b54", 1.3, skugga=None)
+    for i in range(n):
+        xx, yy = x + (12 + i * 11) * s, y - 18 * s
+        c.form(oval(xx, yy, 13 * s, 18 * s, 9), "#c9a066" if i % 2 else "#bd9158", 1.3, skugga=None)
+        c.form(oval(xx + 1, yy - .5, 3 * s, 4.2 * s, 9), "#6d4a2c", .9, skugga=None)
+        for k in range(9):
+            c.dot(xx + 8.4 * s * math.cos(k * .7 + i), yy + 12 * s * math.sin(k * .7 + i), 1.0 * s, "#80592f", 1)
+
+
+def kopp(c, x, y, s=1.0, anga=True, farg="#f7f1e2") -> None:
+    """En kaffekopp på bordet, med blå rand."""
+    c.ink([(x + 8 * s, y - 13 * s), (x + 15 * s, y - 12 * s), (x + 14 * s, y - 4 * s), (x + 7 * s, y - 3 * s)], width=3.6 * s, color="blck", taper=False)
+    c.ink([(x + 8 * s, y - 13 * s), (x + 15 * s, y - 12 * s), (x + 14 * s, y - 4 * s), (x + 7 * s, y - 3 * s)], width=1.8 * s, color=farg, taper=False)
+    c.form([(x - 9 * s, y - 17 * s), (x + 9 * s, y - 17 * s), (x + 7 * s, y), (x - 7 * s, y)], farg, 1.4, skugga=(-3, 0))
+    c.form(oval(x, y - 17 * s, 9 * s, 2.8 * s), "#5a3a28", 1.1, skugga=None)
+    c.ink([(x - 8 * s, y - 10 * s), (x + 8 * s, y - 10 * s)], width=2.2 * s, color="emalj_bla", taper=False)
+    if anga:
+        for dx in (-3, 3):
+            c.ink([(x + dx * s, y - 22 * s), (x + (dx + 4) * s, y - 31 * s), (x + (dx - 2) * s, y - 40 * s), (x + (dx + 3) * s, y - 50 * s)], width=2.2 * s, color="#fbf6ea", opacity=.75)
+
+
+def flagga(c, x, y, h, vind=1.0) -> None:
+    """En flaggstång med svensk flagga."""
+    c.form(stav((x, y), (x, y - h), h * .022, h * .014), "#f1ebdc", 1.3, skugga=(-1, 0))
+    c.dot(x, y - h - 3, 4, "smorblomma", 1)
+    b, hh = h * .30, h * .17
+    y0 = y - h + 6
+
+    def vag(u, v):
+        return x + 3 + u * b * vind, y0 + v * hh + math.sin(u * 5) * hh * .10 + u * hh * .12
+    c.form([vag(i / 8, 0) for i in range(9)] + [vag(i / 8, 1) for i in range(8, -1, -1)], "#48688f", 1.4, skugga=None)
+    flat(c, [vag(i / 8, .40) for i in range(9)] + [vag(i / 8, .60) for i in range(8, -1, -1)], "#e3b62f")
+    flat(c, [vag(.28, 0), vag(.42, 0), vag(.42, .5), vag(.42, 1), vag(.28, 1), vag(.28, .5)], "#e3b62f")
+
+
+def kyrka(c, x, y, h) -> None:
+    """En vit sockenkyrka på håll."""
+    s = h / 100
+    vit, tak = "#efe9da", "#6f6a68"
+    c.form([(x + 8 * s, y), (x + 8 * s, y - 30 * s), (x + 66 * s, y - 30 * s), (x + 66 * s, y)], vit, 1.2, skugga=None)
+    c.form([(x + 4 * s, y - 29 * s), (x + 14 * s, y - 50 * s), (x + 62 * s, y - 50 * s), (x + 71 * s, y - 29 * s)], tak, 1.2, skugga=None)
+    for i in range(3):
+        c.form([(x + (22 + i * 16) * s, y - 8 * s), (x + (22 + i * 16) * s, y - 20 * s), (x + (25 + i * 16) * s, y - 24 * s), (x + (28 + i * 16) * s, y - 20 * s), (x + (28 + i * 16) * s, y - 8 * s)], "#7f97a0", .8, skugga=None)
+    c.form([(x - 12 * s, y), (x - 12 * s, y - 58 * s), (x + 12 * s, y - 58 * s), (x + 12 * s, y)], vit, 1.3, skugga=(-4 * s, 0))
+    c.form([(x - 15 * s, y - 57 * s), (x, y - 96 * s), (x + 15 * s, y - 57 * s)], tak, 1.3, skugga=None)
+    c.line((x, y - 96 * s), (x, y - 106 * s), width=1.4)
+    c.line((x - 3 * s, y - 102 * s), (x + 3 * s, y - 102 * s), width=1.2)
+    c.form(oval(x, y - 46 * s, 6 * s, 6 * s), "#fbf6e6", .9, skugga=None)
+    c.form([(x - 4 * s, y), (x - 4 * s, y - 13 * s), (x, y - 17 * s), (x + 4 * s, y - 13 * s), (x + 4 * s, y)], "#7a5a3a", 1, skugga=None)
+
+
+def brevlada(c, x, y, h=70, farg="#d9b13e") -> None:
+    c.form(stav((x, y), (x, y - h * .7), 6), "#8a7354", 1.3, skugga=None)
+    c.form([(x - 13, y - h * .64), (x + 13, y - h * .64), (x + 13, y - h * .94), (x + 9, y - h * 1.02), (x - 9, y - h * 1.02), (x - 13, y - h * .94)], farg, 1.5, skugga=(-3, -2))
+    c.line((x - 8, y - h * .86), (x + 8, y - h * .86), width=2.2)
+
+
+def grind(c, x, y, b, h, oppen=0.0, farg="#efe8d6") -> None:
+    """En vit grind med kryss. oppen fäller in den så att den syns från kanten."""
+    bb = b * (1 - oppen)
+    dy = -h * .18 * oppen
+    for k in (.18, .9):
+        c.form(stav((x, y - h * k), (x + bb, y - h * k + dy), h * .10), farg, 1.3, skugga=None)
+    c.form(stav((x + 2, y - h * .2), (x + bb - 2, y - h * .86 + dy), h * .08), farg, 1.2, skugga=None)
+    for t in (.0, .25, .5, .75, 1.0):
+        c.form(stav((x + bb * t, y + dy * t), (x + bb * t, y - h + dy * t), h * .10), farg, 1.3, skugga=(-1, 0))
