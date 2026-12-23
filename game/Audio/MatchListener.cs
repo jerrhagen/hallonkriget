@@ -36,11 +36,16 @@ public sealed class MatchListener
     private const int FightWindow = 8 * GameState.TicksPerSecond;
     private const int FightLasts = 15 * GameState.TicksPerSecond;
 
+    /// <summary>Då gal tuppen, om spelaren har ett hönshus.</summary>
+    private const int CockcrowHour = 5;
+
     private readonly IMatch _match;
     private readonly Advisor _advisor;
     private readonly List<BuildingStage> _stages = new();
     private readonly Queue<int> _strikes = new();
+    private readonly HashSet<int> _inside = new();
     private bool _sunday, _break, _fighting;
+    private int _hour = -1;
     private int _lastStrike;
 
     public IMatch Match => _match;
@@ -72,6 +77,7 @@ public sealed class MatchListener
     {
         var s = _match.State;
         WatchBuildings(s, silent);
+        WatchDoors(s, silent);
         if (!silent) HearEvents(s);
         bool army = HasArmy(s);
 
@@ -79,6 +85,9 @@ public sealed class MatchListener
         if (!silent && sunday && !_sunday) Announced?.Invoke("kyrkklocka");
         if (!silent && coffee && !_break && HasCoffeeDrinkers(s)) Announced?.Invoke("kaffepanna");
         (_sunday, _break) = (sunday, coffee);
+        int hour = GameClock.Hour(s.TickCount);
+        if (!silent && hour != _hour && hour == CockcrowHour && HasHens(s)) Announced?.Invoke("tupp");
+        _hour = hour;
         if (_advisor.Update(s) is { Warning: not null } && !silent) Announced?.Invoke("varning");
 
         while (_strikes.Count > 0 && s.TickCount - _strikes.Peek() > FightWindow) _strikes.Dequeue();
@@ -104,6 +113,21 @@ public sealed class MatchListener
             _stages[i] = b.Stage;
             if (b.Stage == BuildingStage.Ruined && !b.Demolished) Emit(silent, "vedtra", Center(b), SoundKind.Combat, own);
         }
+    }
+
+    /// <summary>Den som går in i ett hus eller ut ur det går genom en dörr.</summary>
+    private void WatchDoors(GameState s, bool silent)
+    {
+        foreach (var p in s.People)
+            if (p.Inside ? _inside.Add(p.Id) : _inside.Remove(p.Id))
+                Emit(silent, "dorr", WorldView.TileCenter(p.Tile), SoundKind.Work, p.Owner == _match.LocalPlayer);
+    }
+
+    private bool HasHens(GameState s)
+    {
+        foreach (var b in s.Buildings)
+            if (b.Owner == _match.LocalPlayer && b.Stage == BuildingStage.Done && b.Def.Id == "honshuset") return true;
+        return false;
     }
 
     private void HearEvents(GameState s)
@@ -214,6 +238,8 @@ public sealed class MatchListener
         }
         foreach (var p in s.People)
         {
+            if (!p.Inside && p.IsMoving && (s.Map.PathAt(p.Tile) == PathState.Gravel || s.Map.TerrainAt(p.Tile) == Terrain.Road))
+                into.Add(new SoundSource("steg", WorldView.TileCenter(p.Tile), SoundKind.Work));
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
             if (p.Job is PersonJob.Building or PersonJob.Repairing) into.Add(new SoundSource("hammare", at, SoundKind.Work));

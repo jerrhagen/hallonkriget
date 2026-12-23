@@ -1,11 +1,11 @@
 """
-Skriver ljuden till game/Audio/. Kör: python art/ljud/render.py [namn ...]
-Utan namn skrivs allt. Början av ett namn räcker: "yxa" skriver alla tre yxhuggen.
+Skriver ljuden till game/Audio/ ur originalen i inspelningar/. Kör: python art/ljud/render.py [namn ...]
+Utan namn skrivs allt, på ett par minuter. Början av ett namn räcker: "yxa" skriver alla tre yxhuggen.
 """
 import sys
 
 import catalog
-from synth import highpass, trim, mean_loudness, soft_peak, write_wav, loudness
+from dsp import highpass, loudness, mean_loudness, soft_peak, trim, write_ogg, write_wav
 
 
 def level(x, sr, target, mean):
@@ -25,7 +25,11 @@ def main(name):
         if not loop:
             x = trim(highpass(x.T, 30, sr).T, sr)
         file.parent.mkdir(parents=True, exist_ok=True)
-        write_wav(file, level(x, sr, target, mean), sr, loop)
+        x = level(x, sr, target, mean)
+        if file.suffix == ".ogg":
+            write_ogg(file, x, sr)
+        else:
+            write_wav(file, x, sr, loop)
         print(file.relative_to(catalog.FOLDER).as_posix(), f"{len(x) / sr:.2f} s")
 
 

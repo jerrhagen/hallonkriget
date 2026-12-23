@@ -1,0 +1,182 @@
+# Källor till ljuden
+
+Alla inspelningar som spelets ljud och musik är gjorda av. Ingenting annat är hämtat. Filen skrivs av
+`python art/ljud/sources.py` ur `inspelningar/kallor.json`.
+
+- **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0, som får användas fritt om
+  upphovspersonen nämns. De som ska nämnas står i spelet under Inställningar (`GameAudio.Credits`).
+- **Ändringar:** allt är klippt, tvättat från brus, omstämt eller blandat med annat. Hur står i `effects.py`,
+  `background.py` och `instruments.py`.
+- **FSD50K** är ett öppet forskningsarkiv på Zenodo med klipp från Freesound, utgivet av dem som driver
+  Freesound (Fonseca m.fl., CC BY 4.0 för samlingen). Varje klipp har sin egen licens, angiven i arkivets
+  metadata, och det är den som står här. Klippen är hämtade från Zenodo, utan inloggning. Sidan i tabellen är
+  originalets.
+- **Storleken** är filens storlek när den hämtades. Här ligger WAV-filerna packade som FLAC, utan förlust.
+
+## Ljud ur FSD50K
+
+Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sista i adressen.
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `yxa.flac` | yxa | [Wood - Chopping 4](https://freesound.org/people/ldezem/sounds/386222/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1588 kB |
+| `sag_1.flac` | sag 1, 3 | [Sawing Wood.wav](https://freesound.org/people/PapercutterJohn/sounds/320734/) | PapercutterJohn | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2642 kB |
+| `sag_2.flac` | sag 2 | [WoodSaw1.wav](https://freesound.org/people/Pingel/sounds/9886/) | Pingel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1240 kB |
+| `spik_1.flac` | hammare 1, 3, klart | [01_hammering_the_nail.wav](https://freesound.org/people/14F_Panska_Dittrichova_Diana/sounds/420105/) | 14F_Panska_Dittrichova_Diana | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2611 kB |
+| `spik_2.flac` | hammare 2 | [Hammering Nails.wav](https://freesound.org/people/14FPanskaSilovsky_Petr/sounds/419927/) | 14FPanskaSilovsky_Petr | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 657 kB |
+| `stenfall.flac` | sten | [Concrete block hitting the ground.flac](https://freesound.org/people/CGEffex/sounds/93959/) | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1987 kB |
+| `stenar.flac` | sten | [Rocks in a bucket.wav](https://freesound.org/people/Hortilux/sounds/204110/) | Hortilux | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 330 kB |
+| `kvist.flac` | lie | [swish twig.wav](https://freesound.org/people/blukotek/sounds/254866/) | blukotek | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 668 kB |
+| `gras.flac` | lie | [Grass sounds](https://freesound.org/people/RyanPounders12/sounds/140776/) | RyanPounders12 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2297 kB |
+| `plask_1.flac` | plask 1 | [Water splash 6.wav](https://freesound.org/people/Adam_N/sounds/164595/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 256 kB |
+| `plask_2.flac` | plask 2 | [Water splash](https://freesound.org/people/nilbul/sounds/404829/) | nilbul | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 76 kB |
+| `plask_3.flac` | plask 3 | [water splash 1](https://freesound.org/people/swordofkings128/sounds/398038/) | swordofkings128 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 168 kB |
+| `kaffekvarn.flac` | kvarn | [Antique Coffee Grinder With Beans](https://freesound.org/people/alexanderdanner/sounds/418790/) | alexanderdanner | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2172 kB |
+| `kugghjul.flac` | kvarn | [cog-wheel.wav](https://freesound.org/people/soundskeep/sounds/328740/) | soundskeep | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 430 kB |
+| `stad_1.flac` | stad 1 | [Anvil - Lokomo A 100 kg - Forging hot steel 1 time](https://freesound.org/people/ldezem/sounds/386116/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 265 kB |
+| `stad_2.flac` | stad 2 | [Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time](https://freesound.org/people/ldezem/sounds/386129/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 265 kB |
+| `stad_3.flac` | stad 3 | [Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time](https://freesound.org/people/ldezem/sounds/386111/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 267 kB |
+| `bestick_1.flac` | stickor | [Cutlery-004.wav](https://freesound.org/people/kretopi/sounds/406427/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 45 kB |
+| `bestick_2.flac` | stickor | [Cutlery-001.wav](https://freesound.org/people/kretopi/sounds/406430/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 43 kB |
+| `bestick_3.flac` | stickor | [Cutlery-008.wav](https://freesound.org/people/kretopi/sounds/406431/) | kretopi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 46 kB |
+| `hona_1.flac` | hona 1 | [poule.wav](https://freesound.org/people/davidou/sounds/88478/) | davidou | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 567 kB |
+| `hona_2.flac` | hona 2 | [Chicken - Buck - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233093/) | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 147 kB |
+| `hona_3.flac` | hona 3 | [Chicken Cackling](https://freesound.org/people/josepharaoh99/sounds/353252/) | josepharaoh99 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 647 kB |
+| `tupp.flac` | tupp | [animals-hen-rooster-Blaafarveverket-090721.wav](https://freesound.org/people/ra_gun/sounds/81270/) | ra_gun | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 804 kB |
+| `gas_1.flac` | gas 1, 3 | [cibolo_geese08.wav](https://freesound.org/people/wjoojoo/sounds/204333/) | wjoojoo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1296 kB |
+| `gas_2.flac` | gas 2 | [Goose - Horn 1 - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233099/) | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 158 kB |
+| `gris_1.flac` | gris 1 | [Pig - Grunt 3 - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233171/) | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 124 kB |
+| `gris_2.flac` | gris 2 | [Pig - Grunt 5 (deep) - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233173/) | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 219 kB |
+| `gris_3.flac` | gris 3 | [Pig - Grunt 4 - 96kHz.wav](https://freesound.org/people/JarredGibb/sounds/233172/) | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 96 kB |
+| `ko_1.flac` | ko 1 | [Cow mooing in south of France (Limousin)](https://freesound.org/people/felix.blume/sounds/163727/) | felix.blume | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1360 kB |
+| `ko_2.flac` | ko 2 | [Cow moos](https://freesound.org/people/josephsardin/sounds/177253/) | josephsardin | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1261 kB |
+| `far.flac` | far | [sheep bleat sound](https://freesound.org/people/Garuda1982/sounds/428103/) | Garuda1982 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1673 kB |
+| `hund.flac` | hund | [01_Barking b dog.wav](https://freesound.org/people/14FPanskaZummer_Jakub/sounds/418156/) | 14FPanskaZummer_Jakub | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1390 kB |
+| `trabit_1.flac` | klick, traff, nyckelharpans nycklar | [hit - wooden 09.wav](https://freesound.org/people/Anthousai/sounds/406278/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 31 kB |
+| `trabit_2.flac` | placera, traff | [hit - wooden 05.wav](https://freesound.org/people/Anthousai/sounds/406277/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
+| `koskalla_1.flac` | varning | [Cowbell - Single 01.wav](https://freesound.org/people/RP1312/sounds/350711/) | RP1312 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 202 kB |
+| `koskalla_2.flac` | varning | [Cowbell - 01.wav](https://freesound.org/people/RP1312/sounds/350707/) | RP1312 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 258 kB |
+| `duns_1.flac` | traff 1 | [Body fall_01.wav](https://freesound.org/people/Adam_N/sounds/346695/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 138 kB |
+| `duns_2.flac` | traff 2 | [Body fall_04.wav](https://freesound.org/people/Adam_N/sounds/346692/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 121 kB |
+| `duns_3.flac` | traff 3 | [BodyFall.wav](https://freesound.org/people/000600/sounds/187136/) | 000600 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 85 kB |
+| `vedtra_1.flac` | vedtra 1 | [Clatter wood_07.wav](https://freesound.org/people/Adam_N/sounds/349268/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 112 kB |
+| `vedtra_2.flac` | vedtra 2 | [Clatter wood_02.wav](https://freesound.org/people/Adam_N/sounds/349265/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 125 kB |
+| `vedtra_3.flac` | vedtra 3 | [Clatter wood_08.wav](https://freesound.org/people/Adam_N/sounds/349267/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 171 kB |
+| `gummiband.flac` | slangbella | [toy_guitar_elastic_11.wav](https://freesound.org/people/sergeeo/sounds/173054/) | sergeeo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 181 kB |
+| `vinande.flac` | slangbella | [Air Cutting 14](https://freesound.org/people/qubodup/sounds/60001/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
+| `hagelbossa.flac` | salthagel | [Mossberg 500A - 1  shot and echo](https://freesound.org/people/AnthonyChan0/sounds/159706/) | AnthonyChan0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 279 kB |
+| `platslag.flac` | salthagel | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
+| `salt.flac` | salthagel | [salt shaking.wav](https://freesound.org/people/simosco/sounds/235561/) | simosco | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 929 kB |
+| `vasning.flac` | vas | [Hiss.flac](https://freesound.org/people/qubodup/sounds/160350/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2169 kB |
+| `tomgang.flac` | traktor | [tractor idling](https://freesound.org/people/videog/sounds/149193/) | videog | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1260 kB |
+| `suck_1.flac` | suck 1 | [Sigh, male](https://freesound.org/people/chrillz3r/sounds/336539/) | chrillz3r | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 449 kB |
+| `suck_2.flac` | suck 2 | [Sigh_3_Male_Deep](https://freesound.org/people/Drkvixn91/sounds/318087/) | Drkvixn91 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 235 kB |
+| `suck_3.flac` | suck 3 | [Sigh #1.MP3](https://freesound.org/people/SoundsForHim/sounds/399642/) | SoundsForHim | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 318 kB |
+| `klocka.flac` | kyrkklocka | [JM_AMB_EXT_Church Bell - 06PM.wav](https://freesound.org/people/Julien Matthey/sounds/127858/) | Julien Matthey | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 982 kB |
+| `kaffe.flac` | kaffepanna | [Coffee Bubbling.wav](https://freesound.org/people/totalcult/sounds/388549/) | totalcult | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1174 kB |
+| `lock.flac` | kaffepanna | [making_tea.wav](https://freesound.org/people/13F_Panska_Tlolkova_Matilda/sounds/378328/) | 13F_Panska_Tlolkova_Matilda | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1311 kB |
+| `dorr.flac` | dorr | [Door open and close.wav](https://freesound.org/people/Adam_N/sounds/164524/) | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 634 kB |
+| `grussteg.flac` | steg | [footsteps - gravel 01.wav](https://freesound.org/people/Anthousai/sounds/398778/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 765 kB |
+| `bofink.flac` | faglar | [Nice to meet you Chaffinch.WAV](https://freesound.org/people/inchadney/sounds/44526/) | inchadney | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1592 kB |
+| `talgoxe.flac` | faglar | [great tit.WAV](https://freesound.org/people/inchadney/sounds/53702/) | inchadney | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1373 kB |
+| `larka.flac` | faglar | [2012_6_14_1070_skylark.wav](https://freesound.org/people/reinsamba/sounds/159374/) | reinsamba | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 2525 kB |
+| `naktergal_1.flac` | kvall | [THRUSH_NIGHTINGALE_02.wav](https://freesound.org/people/Mattix145/sounds/365663/) | Mattix145 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 459 kB |
+| `naktergal_2.flac` | kvall | [THRUSH_NIGHTINGALE_03.wav](https://freesound.org/people/Mattix145/sounds/365664/) | Mattix145 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 484 kB |
+| `naktergal_3.flac` | kvall | [THRUSH_NIGHTINGALE_04.wav](https://freesound.org/people/Mattix145/sounds/365668/) | Mattix145 | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 419 kB |
+| `koltrast_1.flac` | faglar | [Turdus_merula_15.wav](https://freesound.org/people/tinga/sounds/189547/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 394 kB |
+| `koltrast_2.flac` | faglar | [Turdus_merula_00.wav](https://freesound.org/people/tinga/sounds/189524/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 385 kB |
+| `koltrast_3.flac` | faglar | [Turdus_merula_13.wav](https://freesound.org/people/tinga/sounds/189541/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 303 kB |
+| `koltrast_4.flac` | faglar | [Turdus_merula_04.wav](https://freesound.org/people/tinga/sounds/189528/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 388 kB |
+| `vind_1.flac` | luft | [F8_wind leaves.mp3](https://freesound.org/people/Iamgiorgio/sounds/371719/) | Iamgiorgio | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1243 kB |
+| `vind_2.flac` | luft | [Soft Wind Blowing.mp3](https://freesound.org/people/Aeonemi/sounds/180328/) | Aeonemi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 790 kB |
+| `grashoppa.flac` | luft | [grasshopper.wav](https://freesound.org/people/martats/sounds/128044/) | martats | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 2130 kB |
+| `natt_1.flac` | kvall | [nightsummer.wav](https://freesound.org/people/raoul_slayer/sounds/203597/) | raoul_slayer | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1116 kB |
+| `syrsa.flac` | kvall | [Cricket.wav](https://freesound.org/people/cydon/sounds/268866/) | cydon | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 940 kB |
+
+## Ljud ur Wikimedia Commons
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `gok.ogg` | gok | [A song of Common Cuckoo](https://commons.wikimedia.org/wiki/File:Cuculus_canorus_v01.ogg) | Σ64 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 468 kB |
+| `gransangare.ogg` | faglar | [Gransångare i södra Finland, med koltrast, bofink och lövsångare längre bort](https://commons.wikimedia.org/wiki/File:Phylloscopus_collybita.ogg) | Oona Räisänen (Mysid) | Public domain | 149 kB |
+| `taltrast.ogg` | faglar | [Sång av taltrast](https://commons.wikimedia.org/wiki/File:Taltrast.ogg) | Jonn Leffmann | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 160 kB |
+| `koltrast_5.ogg` | faglar | [Koltrast i en skog i södra Finland](https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg) | Oona Räisänen (Mysid) | Public domain | 314 kB |
+
+## Instrumenten
+
+Från <https://freepats.zenvoid.org/Organ/accordion.html> (ButtonAccordionHN-SFZ+FLAC-20240329.7z):
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `instrument/dragspel_A4.flac` | musiken, klart | Button Accordion HN A4 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 193 kB |
+| `instrument/dragspel_A5.flac` | musiken, klart | Button Accordion HN A5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 260 kB |
+| `instrument/dragspel_B3.flac` | musiken, klart | Button Accordion HN B3 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 157 kB |
+| `instrument/dragspel_B4.flac` | musiken, klart | Button Accordion HN B4 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 234 kB |
+| `instrument/dragspel_B5.flac` | musiken, klart | Button Accordion HN B5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 211 kB |
+| `instrument/dragspel_C5.flac` | musiken, klart | Button Accordion HN C5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 229 kB |
+| `instrument/dragspel_C6.flac` | musiken, klart | Button Accordion HN C6 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 292 kB |
+| `instrument/dragspel_D4.flac` | musiken, klart | Button Accordion HN D4 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 168 kB |
+| `instrument/dragspel_D5.flac` | musiken, klart | Button Accordion HN D5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 223 kB |
+| `instrument/dragspel_D6.flac` | musiken, klart | Button Accordion HN D6 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 161 kB |
+| `instrument/dragspel_E5.flac` | musiken, klart | Button Accordion HN E5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 230 kB |
+| `instrument/dragspel_E6.flac` | musiken, klart | Button Accordion HN E6 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 257 kB |
+| `instrument/dragspel_Fs4.flac` | musiken, klart | Button Accordion HN F#4 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 203 kB |
+| `instrument/dragspel_Fs5.flac` | musiken, klart | Button Accordion HN F#5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 263 kB |
+| `instrument/dragspel_G4.flac` | musiken, klart | Button Accordion HN G4 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 233 kB |
+| `instrument/dragspel_G5.flac` | musiken, klart | Button Accordion HN G5 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 264 kB |
+| `instrument/dragspel_G6.flac` | musiken, klart | Button Accordion HN G6 | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 176 kB |
+| `instrument/dragspel_A4_rel.flac` | musiken, klart | Button Accordion HN A4_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 35 kB |
+| `instrument/dragspel_A5_rel.flac` | musiken, klart | Button Accordion HN A5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 39 kB |
+| `instrument/dragspel_B3_rel.flac` | musiken, klart | Button Accordion HN B3_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 32 kB |
+| `instrument/dragspel_B4_rel.flac` | musiken, klart | Button Accordion HN B4_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 52 kB |
+| `instrument/dragspel_B5_rel.flac` | musiken, klart | Button Accordion HN B5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 48 kB |
+| `instrument/dragspel_C5_rel.flac` | musiken, klart | Button Accordion HN C5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 55 kB |
+| `instrument/dragspel_C6_rel.flac` | musiken, klart | Button Accordion HN C6_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 48 kB |
+| `instrument/dragspel_D4_rel.flac` | musiken, klart | Button Accordion HN D4_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 47 kB |
+| `instrument/dragspel_D5_rel.flac` | musiken, klart | Button Accordion HN D5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 44 kB |
+| `instrument/dragspel_D6_rel.flac` | musiken, klart | Button Accordion HN D6_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 31 kB |
+| `instrument/dragspel_E5_rel.flac` | musiken, klart | Button Accordion HN E5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
+| `instrument/dragspel_E6_rel.flac` | musiken, klart | Button Accordion HN E6_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
+| `instrument/dragspel_Fs4_rel.flac` | musiken, klart | Button Accordion HN F#4_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 39 kB |
+| `instrument/dragspel_Fs5_rel.flac` | musiken, klart | Button Accordion HN F#5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 39 kB |
+| `instrument/dragspel_G4_rel.flac` | musiken, klart | Button Accordion HN G4_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 56 kB |
+| `instrument/dragspel_G5_rel.flac` | musiken, klart | Button Accordion HN G5_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 38 kB |
+| `instrument/dragspel_G6_rel.flac` | musiken, klart | Button Accordion HN G6_rel | Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 30 kB |
+
+Från <https://github.com/sgossner/VSCO-2-CE> (github.com/sgossner/VSCO-2-CE):
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `instrument/fiol_A3.flac` | musiken | LLVln_ArcoVib_A3_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2864 kB |
+| `instrument/fiol_A4.flac` | musiken | LLVln_ArcoVib_A4_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2489 kB |
+| `instrument/fiol_A5.flac` | musiken | LLVln_ArcoVib_A5_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 1987 kB |
+| `instrument/fiol_C4.flac` | musiken | LLVln_ArcoVib_C4_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2334 kB |
+| `instrument/fiol_C5.flac` | musiken | LLVln_ArcoVib_C5_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2498 kB |
+| `instrument/fiol_C6.flac` | musiken | LLVln_ArcoVib_C6_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2163 kB |
+| `instrument/fiol_E4.flac` | musiken | LLVln_ArcoVib_E4_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2417 kB |
+| `instrument/fiol_E5.flac` | musiken | LLVln_ArcoVib_E5_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2365 kB |
+| `instrument/fiol_G3.flac` | musiken | LLVln_ArcoVib_G3_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2937 kB |
+| `instrument/fiol_G4.flac` | musiken | LLVln_ArcoVib_G4_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2366 kB |
+| `instrument/fiol_G5.flac` | musiken | LLVln_ArcoVib_G5_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2222 kB |
+| `instrument/kontrabas_As0.flac` | musiken | BKCtbss_Pizz_A#0_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 344 kB |
+| `instrument/kontrabas_A1.flac` | musiken | BKCtbss_Pizz_A1_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 623 kB |
+| `instrument/kontrabas_Cs2.flac` | musiken | BKCtbss_Pizz_C#2_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 514 kB |
+| `instrument/kontrabas_C1.flac` | musiken | BKCtbss_Pizz_C1_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 271 kB |
+| `instrument/kontrabas_D1.flac` | musiken | BKCtbss_Pizz_D1_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 856 kB |
+| `instrument/kontrabas_E0.flac` | musiken | BKCtbss_Pizz_E0_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 424 kB |
+| `instrument/kontrabas_E1.flac` | musiken | BKCtbss_Pizz_E1_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 294 kB |
+| `instrument/kontrabas_E2.flac` | musiken | BKCtbss_Pizz_E2_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 438 kB |
+| `instrument/kontrabas_Fs1.flac` | musiken | BKCtbss_Pizz_F#1_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 869 kB |
+| `instrument/kontrabas_Gs1.flac` | musiken | BKCtbss_Pizz_G#1_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 602 kB |
+| `instrument/kontrabas_G0.flac` | musiken | BKCtbss_Pizz_G0_v1_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 170 kB |
+
+Från <https://github.com/sgossner/VCSL> (github.com/sgossner/VCSL):
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `instrument/virvel_vl2_rr1.flac` | musiken | RopeSnare_low_sn_Main_vl2_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 720 kB |
+| `instrument/virvel_vl2_rr2.flac` | musiken | RopeSnare_low_sn_Main_vl2_rr2 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 687 kB |
+| `instrument/virvel_vl3_rr1.flac` | musiken | RopeSnare_low_sn_Main_vl3_rr1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 589 kB |
+| `instrument/virvel_vl3_rr3.flac` | musiken | RopeSnare_low_sn_Main_vl3_rr3 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 652 kB |
+| `instrument/bastrumma_f.flac` | musiken | bassdrum_hit_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 1934 kB |
+| `instrument/bastrumma_mf1.flac` | musiken | bassdrum_hit_mf1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 1889 kB |
