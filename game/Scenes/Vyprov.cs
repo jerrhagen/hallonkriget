@@ -9,6 +9,7 @@ using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.People;
 using SimReplay = Hallonkriget.Sim.Replay.Replay;
 
 namespace Hallonkriget.Game;
@@ -21,7 +22,8 @@ namespace Hallonkriget.Game;
 ///
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
-/// --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
+/// i rutor och zoomen), --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
 {
@@ -42,7 +44,8 @@ public partial class Vyprov : Node2D
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
         _match = Play(ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
-            args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal });
+            args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal },
+            int.Parse(args.GetValueOrDefault("strid", "0")));
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         var world = new WorldView();
         AddChild(world);
@@ -58,7 +61,7 @@ public partial class Vyprov : Node2D
         foreach (var v in args.GetValueOrDefault("vyer", "11,24,0.5").Split(';'))
         {
             var n = v.Split(',').Select(Number).ToArray();
-            _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile, n[2]));
+            _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile + (args.ContainsKey("strid") ? Battle(_match.State) : Vector2.Zero), n[2]));
         }
         AddChild(_camera = new Camera2D());
         AddPaper();
@@ -75,14 +78,14 @@ public partial class Vyprov : Node2D
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
-    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty)
+    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty, int fighting)
     {
         var data = GameFiles.LoadData();
         var map = GameFiles.LoadMap("grannarna");
         var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, true, null, difficulty), new PlayerSetup(Faction.Storgarden, true, null, difficulty));
         var state = GameState.NewMatch(setup);
         var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
-        while (state.TickCount < ticks && state.Winner < 0)
+        while ((state.TickCount < ticks || Fighters(state).Count() < fighting) && state.Winner < 0)
         {
             state.Tick(Array.Empty<Command>());
             replay.AfterTick(state);
@@ -93,6 +96,21 @@ public partial class Vyprov : Node2D
         var match = LocalMatch.Load(path, data);
         File.Delete(path);
         return match;
+    }
+
+    /// <summary>De som har en fiende intill sig.</summary>
+    private static IEnumerable<Person> Fighters(GameState state) => state.People.Where(p => p.Unit >= 0 && p.CombatTicks > 0 && p.Foe >= 0
+        && state.People.Any(q => q.Id == p.Foe && q.Unit >= 0 && Math.Max(Math.Abs(q.Tile.X - p.Tile.X), Math.Abs(q.Tile.Y - p.Tile.Y)) <= 1));
+
+    /// <summary>Mitten av den tätaste striden.</summary>
+    private static Vector2 Battle(GameState state)
+    {
+        var at = Fighters(state).Select(p => WorldView.TileCenter(p.Tile)).ToList();
+        if (at.Count == 0) return Vector2.Zero;
+        var near = at.Select(a => at.Where(b => b.DistanceTo(a) < WorldView.Tile * 5).ToList()).MaxBy(l => l.Count)!;
+        var middle = near.Aggregate(Vector2.Zero, (a, b) => a + b / near.Count);
+        GD.Print($"Striden: {near.Count} slåss vid {middle.X / WorldView.Tile:F1},{middle.Y / WorldView.Tile:F1} efter {state.TickCount / 600.0:F2} minuter");
+        return middle;
     }
 
     private void Show(int view)
