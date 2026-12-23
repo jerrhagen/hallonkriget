@@ -90,8 +90,8 @@ public sealed partial class HostSession : NetSession
     /// Tar över som värd i en match som pågår. gone: spelarna som inte väntas hit, den gamla värden och de som
     /// inte heller svarade. search: letandet efter den gamla värden, om den bara tystnade.
     /// </summary>
-    internal HostSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, IReadOnlyCollection<int> gone, byte round, Status status, Search? search = null)
-        : base(transport, data)
+    internal HostSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, IReadOnlyCollection<int> gone, byte round, Status status, Search? search, long now)
+        : base(transport, data, now)
     {
         _map = game.Replay.Map;
         _start = game.Replay.Start;
@@ -526,7 +526,7 @@ public sealed partial class HostSession : NetSession
         search.Dispose();
         var (names, status) = (Names, Status);
         DropMatch();
-        HandOver(new ClientSession(transport, Data, game, names, search, Round, status));
+        HandOver(new ClientSession(transport, Data, game, names, search, Round, status, Now));
     }
 
     /// <summary>Spelarna som en ny värd fortfarande väntar på, eller ingen.</summary>

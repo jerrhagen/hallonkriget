@@ -67,6 +67,10 @@ public sealed class ClientSession : NetSession
     /// <summary>Meddelanden om matchen som hann före beskedet att den har börjat.</summary>
     private readonly List<NetMessage> _early = new();
 
+    /// <summary>De senaste listorna från den här värden i den här förbindelsen.</summary>
+    private readonly Queue<NetMessage> _heard = new();
+    private const int MaxHeard = 1000;
+
     public override bool IsHost => false;
     public override bool Connected => _connected;
 
@@ -89,8 +93,8 @@ public sealed class ClientSession : NetSession
     }
 
     /// <summary>Tillbaka till en värd som vi trodde var borta, mitt i matchen. Nätet är redan anslutet.</summary>
-    internal ClientSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, Search search, byte round, Status status)
-        : base(transport, data)
+    internal ClientSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, Search search, byte round, Status status, long now)
+        : base(transport, data, now)
     {
         _name = names[game.LocalPlayer];
         _heirs = search.Heirs;
@@ -131,6 +135,7 @@ public sealed class ClientSession : NetSession
         _connected = true;
         _connecting = false;
         _clock.Clear();
+        _heard.Clear();
         _awaitingStart = Game is not null;
         _askedAt = Now;
         Send(peer, new Hello(NetCodec.ProtocolVersion, Replay.RulesVersion, Data.Fingerprint, Game is null ? _name : Names[Game.LocalPlayer], _token, Game?.NextStep ?? 0));
@@ -272,13 +277,15 @@ public sealed class ClientSession : NetSession
         var (game, search) = (Game!, _search);
         _search = null;
         DropMatch();
-        HandOver(new HostSession(transport, Data, game, Names, _gone, Round, Status, search));
+        HandOver(new HostSession(transport, Data, game, Names, _gone, Round, Status, search, Now));
     }
 
     protected override void OnBadMessage(int peer) => End(GoodbyeReason.BadMessage);
 
     protected override void OnMessage(int peer, NetMessage message)
     {
+        // Vi har lagt på, och det här var redan på väg. Vi får det igen när vi ansluter på nytt.
+        if (!_connected) return;
         if (BelongsToMatch(message) && message is not (Pong or Hallonkriget.Net.Status))
         {
             // Något om en match som inte har börjat här sparas till dess, och det som är kvar från förra matchen är inget värt.
@@ -318,8 +325,7 @@ public sealed class ClientSession : NetSession
                 if (m.Round == Round && m.Revision > Status.Revision) SetStatus(m);
                 break;
             case StepBatch m:
-                // Värden skickar aldrig våra egna listor, utom den där datorn tar över, och den behövs för den som räknar ikapp.
-                if (m.Player != Game!.LocalPlayer || _returning) Game.AddBatch(m.Player, m.Step, m.Commands);
+                Hear(m);
                 break;
             case Recent m:
                 foreach (var lists in m.Players)
@@ -327,7 +333,7 @@ public sealed class ClientSession : NetSession
                         if (lists.Lists[i] is { } commands && lists.Player != Game!.LocalPlayer) Game.AddBatch(lists.Player, lists.First + i, commands);
                 break;
             case History m:
-                Game!.AddHistory(m);
+                Hear(m);
                 break;
             case Checksum m:
                 if (m.Player < Game!.PlayerCount && Game.IsHuman(m.Player)) Game.AddChecksum(m);
@@ -344,6 +350,20 @@ public sealed class ClientSession : NetSession
             default:
                 throw new InvalidDataException($"En klient väntar sig inte {message.GetType().Name}");
         }
+    }
+
+    private void Hear(NetMessage lists)
+    {
+        if (_heard.Count >= MaxHeard) _heard.Dequeue();
+        _heard.Enqueue(lists);
+        AddLists(lists);
+    }
+
+    private void AddLists(NetMessage message)
+    {
+        // Värden skickar aldrig våra egna listor, utom den där datorn tar över, och den behövs för den som räknar ikapp.
+        if (message is StepBatch m && (m.Player != Game!.LocalPlayer || _returning)) Game!.AddBatch(m.Player, m.Step, m.Commands);
+        else if (message is History h) Game!.AddHistory(h);
     }
 
     private void OnLobby(LobbyUpdate m)
@@ -391,7 +411,8 @@ public sealed class ClientSession : NetSession
                 throw new InvalidDataException("Matchens uppsättning går inte att läsa", e);
             }
             _returning = m.Fresh;
-            game.Returned += p => _returning &= p != game.LocalPlayer;
+            // Gården kan ha tagits och lämnats tillbaka flera gånger förut. Bara återkomsten efter det här räknas.
+            game.Returned += p => _returning &= p != game.LocalPlayer || game.NextStep < m.Step;
             // Våra listor före det här steget har värden redan, och de kommer med historien.
             game.SealFrom(m.OwnFrom);
             Round = m.Round;
@@ -404,7 +425,12 @@ public sealed class ClientSession : NetSession
                 DropMatch();
                 BeginMatch(game, m.Names);
             }
-            else RestartMatch(game, m.Names);
+            else
+            {
+                RestartMatch(game, m.Names);
+                // Det som hann före det här beskedet hamnade i den gamla räkningen. Värden säger aldrig emot sig själv, så allt gäller.
+                foreach (var lists in _heard) AddLists(lists);
+            }
             ReadEarly();
             return;
         }

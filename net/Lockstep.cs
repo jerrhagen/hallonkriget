@@ -357,6 +357,8 @@ public sealed class Lockstep
     private void Compare(Checksum c)
     {
         if (_hashes[c.Tick / ChecksumInterval - 1] == c.Hash) return;
+        // Datorn tog över gården medan summan var på väg. Då har spelaren kört egna listor som inte gäller, och börjar om.
+        if (!Needed(c.Player, c.Tick)) return;
         if (DesyncTick >= 0 && DesyncTick <= c.Tick) return;
         DesyncTick = c.Tick;
         DesyncPlayer = c.Player;

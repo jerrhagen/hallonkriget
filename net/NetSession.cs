@@ -167,10 +167,14 @@ public abstract class NetSession : IDisposable
     /// </summary>
     public event Action<NetSession>? MovedTo;
 
-    protected NetSession(ITransport transport, GameData data)
+    /// <param name="now">Klockan, när sessionen tar över en match från en annan. Annars ser det ut som att allt hände för länge sedan.</param>
+    protected NetSession(ITransport transport, GameData data, long now = -1)
     {
         Transport = transport;
         Data = data;
+        if (now < 0) return;
+        Now = now;
+        _started = true;
     }
 
     /// <summary>
