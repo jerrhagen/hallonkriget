@@ -145,10 +145,10 @@ public sealed class BookArticle
 
     private void Good(GoodDef good)
     {
+        var owners = Enum.GetValues<Faction>().Where(f => Links.IsUseful(_data, good.Index, f) && Links.Sources(_data, good.Index, f).Count > 0).ToList();
         // Hör varan till den andra gården läses sidan som den.
-        Faction? side = _faction is { } f && Links.IsUseful(_data, good.Index, f) && Links.Sources(_data, good.Index, f).Count > 0 ? f : _faction is null ? null : _faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
-        var makers = _data.Buildings.Where(b => b.Recipes.Any(r => r.Out.Any(a => a.Good == good.Index))).ToList();
-        string only = Enum.GetValues<Faction>().Where(x => Links.Sources(_data, good.Index, x).Count > 0 && Links.IsUseful(_data, good.Index, x)).ToList() is { Count: 1 } one ? $"Bara på {Catalog.Name(one[0])}" : "";
+        Faction? side = _faction is not { } own ? null : owners.Contains(own) || owners.Count == 0 ? own : owners[0];
+        string only = owners.Count == 1 ? $"Bara på {Catalog.Name(owners[0])}" : "";
         Head(new IconView(Icons.Good(_data, good.Index), 84), good.Name, only, _book.For(good), Array.Empty<Control>());
 
         Heading("Kommer från");
@@ -196,9 +196,10 @@ public sealed class BookArticle
     {
         var house = Links.Workplace(_data, p) ?? (p.Role == PersonRole.Recruit ? _data.Buildings.FirstOrDefault(b => b.Barracks) : null);
         var picture = Row(0);
-        foreach (var f in Enum.GetValues<Faction>())
-            if ((_faction ?? f) == f && (house is null || house.AllowedFor(f)) || house is not null && !house.AllowedFor(_faction ?? f) && house.AllowedFor(f))
-                picture.AddChild(new DollIcon(Icons.Figure(p, f), 116, whole: true));
+        var sides = Enum.GetValues<Faction>().Where(f => house is null || house.AllowedFor(f)).ToList();
+        // I spelet visas den egna gårdens folk, om yrket finns där.
+        if (_faction is { } own && sides.Contains(own)) sides = new List<Faction> { own };
+        foreach (var f in sides) picture.AddChild(new DollIcon(Icons.Figure(p, f), 116, whole: true));
         Head(picture, p.Name, house is null ? "" : Only(house.Faction), _book.For(p), Array.Empty<Control>());
         if (house is not null)
         {
