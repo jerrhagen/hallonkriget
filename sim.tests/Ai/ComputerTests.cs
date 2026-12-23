@@ -28,6 +28,21 @@ public class ComputerTests
     private static bool Has(GameState s, byte player, string building) =>
         s.Buildings.Any(b => b.Owner == player && b.Def.Id == building && b.Stage == BuildingStage.Done);
 
+    /// <summary>
+    /// På en stor gård är vägarna långa, och pysslingen bär en vara i taget: där får Torpet fler bärare. Utan dem räckte inte bärarna när
+    /// kriget blev långt (F7a). En gård som är mindre får inga extra, för då avgör de också den första striden.
+    /// </summary>
+    [Fact]
+    public void ABigFarmGetsMoreCarriers()
+    {
+        var big = TestData.Game.Computer!.BigFarm;
+        Assert.Equal(0, big.MoreCarriers(Faction.Torpet, 20));
+        Assert.Equal(0, big.MoreCarriers(Faction.Torpet, big.Houses));
+        Assert.Equal(1, big.MoreCarriers(Faction.Torpet, big.Houses + 1));
+        Assert.Equal(big.Torpet, big.MoreCarriers(Faction.Torpet, big.Houses + 50));
+        Assert.True(big.Torpet > big.Storgarden);
+    }
+
     [Fact]
     public void TheComputerBuildsTheBreadEconomyAndTrainsATrader()
     {

@@ -303,7 +303,7 @@ public sealed partial class GameState
             TrainIn(school, cook);
             return;
         }
-        int wantCarriers = IntMath.Min(level.CarriersFor(player.Faction), 3 + buildings);
+        int wantCarriers = IntMath.Min(level.CarriersFor(player.Faction) + plan.BigFarm.MoreCarriers(player.Faction, buildings), 3 + buildings);
         if (carriers < wantCarriers / 2)
         {
             TrainIn(school, "barare");

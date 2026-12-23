@@ -50,6 +50,15 @@ public sealed record ComputerUnit(int Unit, int Max);
 public sealed record ComputerGravel(int From, int Keep, int Traffic);
 
 /// <summary>
+/// En gård med fler än Houses hus har långa vägar: där får den en bärare till per hus, högst så många som står för lägret. Pysslingen bär
+/// en vara och drängen två, så det är Torpet som behöver dem. I matcher med fyra gårdar vann Torpet elva procent av finalerna utan dem (F7a).
+/// </summary>
+public sealed record ComputerBigFarm(int Houses, int Torpet, int Storgarden)
+{
+    public int MoreCarriers(Faction faction, int houses) => IntMath.Max(0, IntMath.Min(houses - Houses, faction == Faction.Torpet ? Torpet : Storgarden));
+}
+
+/// <summary>
 /// Datorspelarens plan från data/ai/dator.json: byggordningen, armén, vad som ska finnas i lager och
 /// svårighetsgraderna. Den ingår i speldatan, så att alla datorer i en match har samma datorspelare.
 /// </summary>
@@ -69,6 +78,8 @@ public sealed class ComputerPlan
 
     /// <summary>Null: datorn grusar inte.</summary>
     public ComputerGravel? Gravel { get; init; }
+
+    public ComputerBigFarm BigFarm { get; init; } = new(0, 0, 0);
 
     public ComputerThicket Thicket { get; init; } = new(50, 130, 160);
 
@@ -175,6 +186,8 @@ public sealed class ComputerPlan
             First = ParseFirst(root),
             House = Building(root.GetProperty("house").GetString() ?? ""),
             Steps = steps.ToArray(),
+            BigFarm = root.TryGetProperty("big_farm", out var big)
+                ? new ComputerBigFarm(big.GetProperty("houses").GetInt32(), big.GetProperty("torpet").GetInt32(), big.GetProperty("storgarden").GetInt32()) : new(0, 0, 0),
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
             Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32(), root.GetProperty("thicket").GetProperty("most_percent").GetInt32()),
@@ -253,6 +266,9 @@ public sealed class ComputerPlan
         h.Add(Thicket.ReliefPercent);
         h.Add(Thicket.AgainstPercent);
         h.Add(Thicket.MostPercent);
+        h.Add(BigFarm.Houses);
+        h.Add(BigFarm.Torpet);
+        h.Add(BigFarm.Storgarden);
         h.Add(Gravel?.From ?? -1);
         h.Add(Gravel?.Keep ?? 0);
         h.Add(Gravel?.Traffic ?? 0);
