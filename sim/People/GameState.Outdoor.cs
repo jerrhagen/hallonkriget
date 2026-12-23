@@ -63,7 +63,7 @@ public sealed partial class GameState
         bool shore = !TerrainRules.IsPassable(g.Terrain, MoveClass.Foot);
         return NearestTile(from, g.Radius, t =>
             (shore ? Map.IsWalkable(t, MoveClass.Foot) && NextTo(t, g.Terrain) : HasResource(t, g))
-            && !TileWorked(t, person), mirrored);
+            && !TileWorked(t, person) && Connected(from, t), mirrored);
     }
 
     /// <summary>Finns det något att ta på rutan? I skogen ska en gran vara fullvuxen.</summary>

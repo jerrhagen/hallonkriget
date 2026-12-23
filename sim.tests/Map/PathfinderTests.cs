@@ -222,6 +222,62 @@ public class PathfinderTests
     }
 
     [Fact]
+    public void CanReachAnswersLikeALongSearch()
+    {
+        // Hus, sjöar och folk som står i husen, på slumpade kartor. Facit är en enkel genomgång av alla rutor.
+        var rng = new Hallonkriget.Sim.Determinism.Rng(1958);
+        int reached = 0;
+        for (int round = 0; round < 300; round++)
+        {
+            var map = new GameMap(16, 12);
+            var pf = new Pathfinder(map);
+            foreach (var p in map.AllTiles())
+                map.SetTerrain(p, rng.Range(0, 9) switch { < 4 => Terrain.Water, 4 => Terrain.Bog, _ => Terrain.Clearing });
+            for (int house = 1; house <= 3; house++)
+            {
+                int x0 = rng.Range(0, 13), y0 = rng.Range(0, 9);
+                for (int y = y0; y < y0 + 3; y++)
+                for (int x = x0; x < x0 + 3; x++)
+                {
+                    map.SetTerrain(new TilePoint(x, y), Terrain.Clearing);
+                    map.SetOccupant(new TilePoint(x, y), house);
+                }
+                foreach (var move in new[] { MoveClass.Foot, MoveClass.Vehicle })
+                {
+                    var start = new TilePoint(rng.Range(0, 15), rng.Range(0, 11));
+                    var goal = new TilePoint(rng.Range(0, 15), rng.Range(0, 11));
+                    bool expected = Walk(map, start, goal, move);
+                    Assert.Equal(expected, pf.CanReach(start, goal, move));
+                    Assert.Equal(expected, pf.FindPath(start, goal, move, new List<TilePoint>()));
+                    if (expected) reached++;
+                }
+            }
+        }
+        Assert.InRange(reached, 100, 1700);
+
+        static bool Walk(GameMap map, TilePoint start, TilePoint goal, MoveClass move)
+        {
+            int home = map.OccupantAt(start);
+            bool Open(TilePoint p) => map.Inside(p) && (map.IsWalkable(p, move) || (home != 0 && map.OccupantAt(p) == home));
+            var seen = new HashSet<TilePoint> { start };
+            var next = new Queue<TilePoint>(seen);
+            while (next.TryDequeue(out var p))
+            {
+                if (p == goal) return true;
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    var q = new TilePoint(p.X + dx, p.Y + dy);
+                    if (!map.Inside(q) || !(Open(q) || q == goal)) continue;
+                    if (dx != 0 && dy != 0 && !(Open(new TilePoint(p.X + dx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
+                    if (seen.Add(q)) next.Enqueue(q);
+                }
+            }
+            return false;
+        }
+    }
+
+    [Fact]
     public void LongSearchOnAFullSizeMapIsFast()
     {
         // 128×128 är den största kartan. En sökväg tvärs över med en lång mur ska gå på några millisekunder.

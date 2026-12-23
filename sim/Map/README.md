@@ -6,8 +6,8 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 - `TerrainRules`: vad som går att bygga på, var man kan gå och hur mycket ett steg kostar. Stig 4, grusväg och landsväg 3, gräs 8, stenig mark 12, skog och myr 16, vatten stängt. Myr är stängd för fordon (`MoveClass.Vehicle`).
 - `PathState`: en stig planeras av spelaren och trampas upp av en hantlangare. Bara upptrampad stig är snabb. En upptrampad stig kan grusas (`Gravel`, se sim/Economy).
 - `Pathfinder`: A* i åtta riktningar, inga diagonaler över stängda hörn. Byggnader stänger sin ruta men kan vara mål. Samma fråga ger alltid samma väg, och med `mirrored` blir den en spegelbild. Inte en del av tillståndet.
-
-Inte här än: att två bärare får mötas på en stigruta men inte tre (People), cachning av vägar mellan byggnader (Economy).
+- `Pathfinder.CanReach`: finns det en väg? Samma svar som `FindPath` men utan att leta, för kartan håller reda på vilka rutor som hänger ihop (`RegionAt`, räknas om när en ruta stängs eller öppnas). Den som väljer det närmaste av flera mål frågar här först.
+- Den som står där ett hus ställs ut går ut genom huset.
 
 ## Kartorna
 

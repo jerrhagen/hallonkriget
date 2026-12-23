@@ -87,11 +87,15 @@ public sealed partial class GameState
     {
         int room = 0;
         foreach (var s in _gravelSites)
-            if (s.Owner == owner && Map.PathAt(s.Tile) == PathState.Trodden) room += Data.Gravel!.Stone.Count - s.Stone;
+            if (s.Owner == owner && CanBringStone(s)) room += Data.Gravel!.Stone.Count - s.Stone;
         foreach (var d in _deliveries)
             if (d.Tile is not null && _buildings[d.From].Owner == owner) room -= d.Count;
         return room;
     }
+
+    /// <summary>Är rutan trampad, och går det en väg dit från stugan? En ruta på en ö ska inte hindra de andra.</summary>
+    private bool CanBringStone(GravelSite s) =>
+        Map.PathAt(s.Tile) == PathState.Trodden && (HomeOf(s.Owner) is not { } home || Connected(home.Entrance, s.Tile));
 
     /// <summary>Rutan som ska ha sten härnäst: den som beställdes först, eller närmast en bärare som har sten över.</summary>
     private GravelSite? NextGravelSite(byte owner, TilePoint? near)
@@ -100,7 +104,7 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var s in _gravelSites)
         {
-            if (s.Owner != owner || Map.PathAt(s.Tile) != PathState.Trodden) continue;
+            if (s.Owner != owner || !CanBringStone(s)) continue;
             int coming = s.Stone;
             foreach (var d in _deliveries) if (d.Tile == s.Tile) coming += d.Count;
             if (coming >= Data.Gravel!.Stone.Count) continue;
@@ -176,7 +180,7 @@ public sealed partial class GameState
         {
             if (s.Owner != p.Owner || s.Stone < Data.Gravel!.Stone.Count || Map.PathAt(s.Tile) != PathState.Trodden || TileTaken(s.Tile)) continue;
             int d = Distance(p.Tile, s.Tile);
-            if (d < bestDistance) (bestDistance, best) = (d, s);
+            if (d < bestDistance && CanReach(p, s.Tile)) (bestDistance, best) = (d, s);
         }
         if (best is null || !WalkTo(p, best.Tile)) return false;
         p.Job = PersonJob.ToGravel;

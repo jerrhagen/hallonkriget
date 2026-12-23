@@ -29,7 +29,7 @@ public sealed class Replay
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 16;
+    public const int RulesVersion = 17;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -188,6 +188,7 @@ public sealed class Replay
         CommandCodec.WriteVarInt(stream, EndTick);
     }
 
+    /// <summary>Läser filen. En trasig fil ger InvalidDataException eller EndOfStreamException, aldrig något annat.</summary>
     public static Replay Read(Stream stream)
     {
         var magic = new byte[Magic.Length];
@@ -204,22 +205,23 @@ public sealed class Replay
 
         string mapId = ReadString(stream);
         int w = CommandCodec.ReadVarInt(stream), h = CommandCodec.ReadVarInt(stream);
-        var starts = new TilePoint[CommandCodec.ReadVarInt(stream)];
+        var starts = new TilePoint[ReadCount(stream)];
         for (int i = 0; i < starts.Length; i++) starts[i] = ReadPoint(stream);
-        var areas = new TerrainArea[CommandCodec.ReadVarInt(stream)];
+        var areas = new TerrainArea[ReadCount(stream)];
         for (int i = 0; i < areas.Length; i++)
         {
             var terrain = (Terrain)CommandCodec.ReadByte(stream);
             areas[i] = new TerrainArea(terrain, CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream),
                 CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream));
         }
-        var territories = new TerrainArea[CommandCodec.ReadVarInt(stream)];
+        var territories = new TerrainArea[ReadCount(stream)];
         for (int i = 0; i < territories.Length; i++)
             territories[i] = new TerrainArea(Terrain.Clearing, CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream),
                 CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream));
 
         var players = new List<PlayerSetup>();
-        int playerCount = CommandCodec.ReadVarInt(stream);
+        int playerCount = ReadCount(stream);
+        if (playerCount is 0 or > 8) throw new InvalidDataException($"Reprisfilen har {playerCount} spelare");
         for (int i = 0; i < playerCount; i++)
         {
             var faction = (Faction)CommandCodec.ReadByte(stream);
@@ -230,9 +232,9 @@ public sealed class Replay
         }
 
         var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories }, players, fingerprint, rules) { MissionId = mission, Start = start };
-        int count = CommandCodec.ReadVarInt(stream);
+        int count = ReadCount(stream);
         for (int i = 0; i < count; i++) replay._commands.Add(CommandCodec.Read(stream));
-        int checks = CommandCodec.ReadVarInt(stream);
+        int checks = ReadCount(stream);
         for (int i = 0; i < checks; i++) replay._checksums.Add((CommandCodec.ReadVarInt(stream), ReadULong(stream)));
         replay.EndTick = CommandCodec.ReadVarInt(stream);
         return replay;
@@ -249,6 +251,13 @@ public sealed class Replay
     {
         using var ms = new MemoryStream(bytes, writable: false);
         return Read(ms);
+    }
+
+    /// <summary>Ett antal som får plats i det som är kvar av filen. En trasig fil ska inte få reservera hela minnet.</summary>
+    private static int ReadCount(Stream s)
+    {
+        int n = CommandCodec.ReadVarInt(s);
+        return n >= 0 && n <= s.Length - s.Position ? n : throw new InvalidDataException($"Orimligt antal {n} i reprisfilen");
     }
 
     private static void WritePoint(Stream s, TilePoint p)

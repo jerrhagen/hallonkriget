@@ -19,7 +19,8 @@ namespace Hallonkriget.Game;
 /// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
-/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan.
+/// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
@@ -36,6 +37,7 @@ public partial class Regi : Node
     private readonly List<string> _heard = new();
     private bool _playing;
     private Gard? _listening;
+    private readonly int _every = 5;
     private int _wait = 30, _pause, _filmed, _frame, _filmFrame, _until;
 
     /// <summary>Så mycket fortare än vanligt går spelet medan ett steg väntar på speltid.</summary>
@@ -49,6 +51,7 @@ public partial class Regi : Node
     public Regi(Dictionary<string, string> args)
     {
         Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela");
+        if (args.ContainsKey("tatt")) _every = 1;
         _live = args.GetValueOrDefault("spela");
         _picture = args.GetValueOrDefault("skarmbild");
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
@@ -56,6 +59,12 @@ public partial class Regi : Node
         if (args.TryGetValue("klicka", out var clicks))
             foreach (var c in clicks.Split(';')) _script.Enqueue(c);
         if (args.TryGetValue("peka", out var point)) _point = Point(point);
+    }
+
+    public override void _Ready()
+    {
+        // Utan fönster har spelet ingen storlek, och då hamnar alla klick i hörnet.
+        if (DisplayServer.GetName() == "headless") GetWindow().Size = new Vector2I(1280, 720);
     }
 
     public override void _Process(double delta)
@@ -86,19 +95,32 @@ public partial class Regi : Node
             if (_listening is { } farm) farm.Spoken += _heard.Add;
         }
         if (Engine.GetProcessFrames() % 60 == 0) File.WriteAllText(Path.Combine(_live!, "lever.txt"), "");
-        string order = Path.Combine(_live!, "in.txt");
+        try
+        {
+            Talk(Path.Combine(_live!, "in.txt"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Den andra håller i filen just nu. Nästa bildruta går det.
+        }
+    }
+
+    private void Talk(string order)
+    {
         if (_playing)
         {
             if (_script.Count > 0 || _steps.Count > 0 || _pause > 0 || _until > 0) return;
-            _playing = false;
             if (Gard.Open is { } farm)
             {
-                _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.TickCount)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}");
+                _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.TickCount)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}{farm.Over}");
                 if (farm.Army() is { } army) _heard.Insert(1, army);
             }
-            File.WriteAllLines(Path.Combine(_live!, "ut.txt"), _heard);
+            else _heard.Insert(0, "I huvudmenyn");
+            var said = _heard.ToArray();
             _heard.Clear();
+            File.WriteAllLines(Path.Combine(_live!, "ut.txt"), said);
             File.Delete(order);
+            _playing = false;
         }
         else if (File.Exists(order))
         {
@@ -106,6 +128,18 @@ public partial class Regi : Node
                 _script.Enqueue(step);
             _playing = true;
         }
+    }
+
+    /// <summary>Minnet och det som finns i det, för den som letar efter sådant som växer (tools/langkorning.py).</summary>
+    private static string Measure()
+    {
+        // Annars räknas det som bara väntar på att städas bort.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        double Of(Performance.Monitor m) => Performance.GetMonitor(m);
+        return string.Create(CultureInfo.InvariantCulture, $"Mätning: tick {Gard.Open?.Match.State.TickCount ?? 0} minne {Of(Performance.Monitor.MemoryStatic) / 1e6:F1} csharp {GC.GetTotalMemory(false) / 1e6:F1} "
+            + $"bilder {Of(Performance.Monitor.RenderTextureMemUsed) / 1e6:F1} objekt {Of(Performance.Monitor.ObjectCount)} resurser {Of(Performance.Monitor.ObjectResourceCount)} noder {Of(Performance.Monitor.ObjectNodeCount)} "
+            + $"losa {Of(Performance.Monitor.ObjectOrphanNodeCount)} fps {Engine.GetFramesPerSecond():F0} process {Of(Performance.Monitor.TimeProcess) * 1000:F2}");
     }
 
     /// <summary>Speltiden går fort tills den är framme, eller tills spelet står still.</summary>
@@ -127,12 +161,12 @@ public partial class Regi : Node
 
     private void Save(string path) => GetViewport().GetTexture().GetImage().SavePng(path);
 
-    /// <summary>Ett steg var femte bildruta, så att spelet hinner svara emellan. Sedan musen dit den ska stå.</summary>
+    /// <summary>Ett steg var femte bildruta (varje med --tatt), så att spelet hinner svara emellan. Sedan musen dit den ska stå.</summary>
     private void PlayMouse()
     {
         if (IsHurrying()) return;
         if (_pause > 0 && --_pause > 0) return;
-        if (++_frame % 5 != 0) return;
+        if (++_frame % _every != 0) return;
         if (_steps.Count == 0 && _script.Count > 0) Prepare(_script.Dequeue());
         if (_steps.Count > 0) _steps.Dequeue()();
         else if (_point is { } point) Move(point);
@@ -175,6 +209,11 @@ public partial class Regi : Node
             _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
             return;
         }
+        if (step == "matt")
+        {
+            _steps.Enqueue(() => _heard.Add(Measure()));
+            return;
+        }
         if (step == "slut")
         {
             _steps.Enqueue(() => GetTree().Quit());
@@ -186,7 +225,8 @@ public partial class Regi : Node
             _steps.Enqueue(() => Move(Point(step[1..])));
             return;
         }
-        if (char.IsLetter(step[0]) && !(step[0] is 'h' or 's' && isPoint))
+        // Tangenterna 1 och 2 är inga punkter: de saknar komma.
+        if (!step.Contains(',') || (char.IsLetter(step[0]) && !(step[0] is 'h' or 's' && isPoint)))
         {
             var key = OS.FindKeycodeFromString(step);
             _steps.Enqueue(() =>

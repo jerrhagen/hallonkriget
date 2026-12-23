@@ -103,7 +103,11 @@ public sealed partial class GameState
             for (int good = 0; good < Data.Goods.Count; good++)
                 while (Available(from, good) > 0 && FindStorageWithSpace(owner, from.Entrance, good, except: from.Id) is { } to)
                 {
-                    if (FindIdleCarrier(owner, from) is not { } carrier) return false;
+                    if (FindIdleCarrier(owner, from) is not { } carrier)
+                    {
+                        if (!HasIdleCarrier(owner)) return false;
+                        break;
+                    }
                     if (!StartDelivery(carrier, good, from, to)) break;
                 }
         }
@@ -123,11 +127,11 @@ public sealed partial class GameState
     private void RemovePath(byte player, TilePoint tile)
     {
         if (!CanRemovePath(player, tile) || RemoveGravelSite(tile)) return;
-        ClearPath(tile);
+        DropPath(tile);
     }
 
     /// <summary>Tar bort stigen och allt som är beställt på rutan.</summary>
-    private void ClearPath(TilePoint tile)
+    private void DropPath(TilePoint tile)
     {
         if (Map.PathAt(tile) == PathState.None) return;
         Map.SetPath(tile, PathState.None);

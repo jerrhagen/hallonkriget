@@ -35,7 +35,6 @@ public partial class Effects : Node2D
     private readonly List<Bit> _bits = new();
     private readonly List<Shot> _shots = new();
     private readonly List<(Vector2 From, Vector2 To, float Age)> _sprays = new();
-    private readonly List<(float Time, Action Do)> _later = new();
     private readonly List<(Vector2 At, float Scale)> _clouds = new();
     private readonly RandomNumberGenerator _random = new() { Seed = 1958 };
     private float _clock;
@@ -53,9 +52,6 @@ public partial class Effects : Node2D
     private float R(float a, float b) => _random.RandfRange(a, b);
 
     // ---- Det vyn ber om ----
-
-    /// <summary>Gör något om en stund, i speltid.</summary>
-    public void Later(float seconds, Action what) => _later.Add((seconds, what));
 
     /// <summary>
     /// Ett skott från handen (from på marken, height ovanför den) till målet. Svarar hur länge det flyger.
@@ -170,17 +166,6 @@ public partial class Effects : Node2D
     public void Advance(float seconds)
     {
         _clock += seconds;
-        for (int i = _later.Count - 1; i >= 0; i--)
-        {
-            var (time, what) = _later[i];
-            if (time > seconds)
-            {
-                _later[i] = (time - seconds, what);
-                continue;
-            }
-            _later.RemoveAt(i);
-            what();
-        }
         for (int i = _shots.Count - 1; i >= 0; i--)
         {
             var s = _shots[i];

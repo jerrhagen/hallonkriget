@@ -271,6 +271,21 @@ public class GravelTests
         }
     }
 
+    /// <summary>En stig som ingen kommer till, över ett vatten, hindrar inte de andra från att bli grusade.</summary>
+    [Fact]
+    public void AnIslandDoesNotStopTheRest()
+    {
+        var farm = WithPath();
+        for (int y = 0; y < farm.State.MapHeight; y++) farm.State.Map.SetTerrain(new TilePoint(30, y), Terrain.Water);
+        farm.LayPath(new TilePoint(33, 12), new TilePoint(35, 12));
+        Order(farm, 33, 35);
+        Order(farm, 8, 13);
+        farm.RunUntil(() => Count(farm, PathState.Gravel) == 6, 3000, "sex rutor grus på den här sidan");
+        farm.Run(200);
+        Assert.Equal(3, farm.State.GravelSites.Count);
+        Assert.Empty(farm.State.Deliveries);
+    }
+
     /// <summary>Datorn grusar från stugan och utåt när den har sten över, och behåller några stenar till husen.</summary>
     [Fact]
     public void TheComputerGravelsItsMainStreet()

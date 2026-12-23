@@ -17,13 +17,8 @@ public sealed partial class GameState
 {
     public const int TicksPerSecond = 10;
 
-    // Fas 0: tak för vandrare så att testerna går fort. Försvinner med Walker.
-    public const int MaxWalkersPerPlayer = 256;
-
     private readonly List<Player> _players = new();
-    private readonly List<Walker> _walkers = new();
     private readonly List<Building> _buildings = new();
-    private int _nextWalkerId;
 
     public int TickCount { get; private set; }
     public Rng Rng { get; }
@@ -35,7 +30,6 @@ public sealed partial class GameState
 
     /// <summary>Hur matchen började. Det påverkar inget efter starten, men rådgivaren säger andra saker.</summary>
     public MatchStart Start { get; private init; }
-    public IReadOnlyList<Walker> Walkers => _walkers;
 
     /// <summary>Alla byggnader i den ordning de placerades. Id är platsen i listan.</summary>
     public IReadOnlyList<Building> Buildings => _buildings;
@@ -103,7 +97,6 @@ public sealed partial class GameState
     {
         _events.Clear();
         ApplyCommands(commands);
-        MoveWalkers();
         UpdatePeople();
         UpdateProduction();
         MatchDeliveries();
@@ -133,9 +126,6 @@ public sealed partial class GameState
         AddDefenceToHash(ref h);
         AddComputersToHash(ref h);
         Mission?.AddToHash(ref h);
-        h.Add(_nextWalkerId);
-        h.Add(_walkers.Count);
-        foreach (var w in _walkers) w.AddToHash(ref h);
         return h.Value;
     }
 
@@ -152,12 +142,6 @@ public sealed partial class GameState
 
             switch (c.Type)
             {
-                case CommandType.SpawnWalker:
-                    SpawnWalker(c.Player, c.A, c.B);
-                    break;
-                case CommandType.MoveWalker:
-                    MoveWalker(c.Player, c.A, c.B, c.C);
-                    break;
                 case CommandType.PlaceBuilding:
                     if (c.A >= 0 && c.A < Data.Buildings.Count)
                         TryPlaceBuilding(c.Player, Data.Buildings[c.A], new TilePoint(c.B, c.C));
@@ -178,10 +162,10 @@ public sealed partial class GameState
                     if (OwnBuilding(c.Player, c.A) is { } blocked) blocked.ChooseBlocked(c.B, c.C != 0);
                     break;
                 case CommandType.Equip:
-                    Equip(c.Player, c.A, c.B, c.C);
+                    if (OwnBuilding(c.Player, c.A) is { IsTaken: false }) Equip(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.MoveGroup:
-                    MoveGroup(c.Player, c.A, new TilePoint(c.B, c.C));
+                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
                     break;
                 case CommandType.AttackGroup:
                     AttackGroup(c.Player, c.A, c.B);
@@ -266,8 +250,6 @@ public sealed partial class GameState
         }
         return arr;
     }
-
-    private bool InsideMap(int x, int y) => Map.Inside(new TilePoint(x, y));
 
     private BuildingDef StartBuildingFor(Faction faction)
     {
@@ -354,70 +336,14 @@ public sealed partial class GameState
         return building;
     }
 
-    private void SpawnWalker(byte owner, int tileX, int tileY)
+    /// <summary>Stigen och råttfällan under ett nytt hus är borta, och ingen ska gå dit för att trampa eller gillra.</summary>
+    private void ClearPath(TilePoint p)
     {
-        if (!InsideMap(tileX, tileY)) return;
-        int owned = 0;
-        foreach (var w in _walkers) if (w.Owner == owner) owned++;
-        if (owned >= MaxWalkersPerPlayer) return;
-
-        // En pysslings fart: 1,2 rutor per sekund.
-        var speed = Fixed.FromRatio(12, 10 * TicksPerSecond);
-        var center = Fixed.FromRatio(1, 2);
-        _walkers.Add(new Walker(_nextWalkerId++, owner, Fixed.FromInt(tileX) + center, Fixed.FromInt(tileY) + center, speed));
+        for (int i = _traps.Count - 1; i >= 0; i--)
+            if (_traps[i].Tile == p) _traps.RemoveAt(i);
+        DropPath(p);
     }
 
-    private void MoveWalker(byte owner, int walkerId, int tileX, int tileY)
-    {
-        if (!InsideMap(tileX, tileY)) return;
-        var w = FindWalker(walkerId);
-        if (w is null || w.Owner != owner) return;
-        var center = Fixed.FromRatio(1, 2);
-        w.TargetX = Fixed.FromInt(tileX) + center;
-        w.TargetY = Fixed.FromInt(tileY) + center;
-        w.HasTarget = true;
-    }
-
-    private Walker? FindWalker(int id)
-    {
-        foreach (var w in _walkers) if (w.Id == id) return w;
-        return null;
-    }
-
-    private void MoveWalkers()
-    {
-        foreach (var w in _walkers)
-        {
-            if (!w.HasTarget)
-            {
-                // Lediga vandrare strövar ibland iväg, så att slumpen påverkar tillståndet.
-                if (Rng.Chance(2))
-                {
-                    int tx = IntMath.Clamp(w.X.Floor + Rng.Range(-5, 5), 0, MapWidth - 1);
-                    int ty = IntMath.Clamp(w.Y.Floor + Rng.Range(-5, 5), 0, MapHeight - 1);
-                    w.TargetX = Fixed.FromInt(tx) + Fixed.FromRatio(1, 2);
-                    w.TargetY = Fixed.FromInt(ty) + Fixed.FromRatio(1, 2);
-                    w.HasTarget = true;
-                }
-                continue;
-            }
-
-            var dx = w.TargetX - w.X;
-            var dy = w.TargetY - w.Y;
-            var dist = Fixed.Length(dx, dy);
-            if (dist <= w.Speed)
-            {
-                w.X = w.TargetX;
-                w.Y = w.TargetY;
-                w.HasTarget = false;
-                continue;
-            }
-            w.X = Fixed.FromRaw(w.X.Raw + (int)((long)dx.Raw * w.Speed.Raw / dist.Raw));
-            w.Y = Fixed.FromRaw(w.Y.Raw + (int)((long)dy.Raw * w.Speed.Raw / dist.Raw));
-        }
-    }
-
-    // Stegen nedan fylls i under fas 1 och 3. Ordningen är fast och står i CLAUDE.md.
     private void UpdateProduction()
     {
         Map.Grow(TickCount, Data.Outdoor.TreeGrowTicks, Data.Outdoor.CropGrowTicks);

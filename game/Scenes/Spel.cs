@@ -26,6 +26,9 @@ public partial class Spel : Node
     private Task<LocalMatch>? _loading;
     private LoadingSign? _sign;
 
+    /// <summary>Ett sparat spel spelas upp, och det som visas står still så länge.</summary>
+    public static bool Loading { get; private set; }
+
     public override void _Ready()
     {
         var args = Arguments.Parse();
@@ -86,6 +89,7 @@ public partial class Spel : Node
     private void Load(string path)
     {
         if (_loading is not null) return;
+        Loading = true;
         _loading = Task.Run(() => LocalMatch.Load(path, _data));
         AddChild(_sign = new LoadingSign());
         if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Disabled;
@@ -95,6 +99,7 @@ public partial class Spel : Node
     {
         if (_loading is not { IsCompleted: true } done) return;
         _loading = null;
+        Loading = false;
         _sign?.QueueFree();
         _sign = null;
         if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Inherit;
