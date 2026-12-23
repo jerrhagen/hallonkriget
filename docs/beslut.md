@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Actions där det ger något
+
+- Aron: minuterna är gratis (repot är publikt), så Actions får användas om det ger fördel i fart eller täckning.
+- Testerna körs nu också på macOS, och på main efter en sammanslagning. Spelet ska gå mellan Windows och Mac, och kontrollsummorna hade aldrig räknats på en Mac.
+- Exporten körs i Actions (`.github/workflows/export.yml`, för hand): Godot och exportmallarna hämtas till Actions maskin, programmen för Windows och Mac byggs med `tools/exportera.py` och provstartas utan fönster på var sin plattform.
+- Windows-körningen av testerna är fortfarande borta: den gör samma sak som de lokala.
+
 ## 2026-12-23: Tester lokalt, så lite GitHub Actions som möjligt
 
 - Aron vill undvika Actions-minuter och köra testerna lokalt. Repot är publikt, så minuterna har inte kostat något, men det senaste dygnet gick 58 körningar med Linux och Windows var.

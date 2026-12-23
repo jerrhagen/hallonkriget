@@ -1,12 +1,18 @@
 name: Tester
 
-# Alla tester körs lokalt (Windows) innan något slås ihop. Här körs bara det som inte går att
-# köra lokalt: samma tester på Linux, så att kontrollsummorna stämmer mellan plattformarna.
-# - bara på pull requests som rör simuleringen, nätet eller speldatan
-# - inte vid push till main, och ingen Windows-körning
+# Alla tester körs lokalt (Windows) innan något slås ihop. Här körs det som inte går att köra
+# lokalt: samma tester på Linux och macOS, så att kontrollsummorna stämmer mellan plattformarna.
+# Spelet ska gå mellan Windows och Mac, och det hänger på att alla räknar exakt lika.
+# - bara när simuleringen, nätet, speldatan eller testerna har ändrats
+# - på pull requests, och på main efter en sammanslagning (två ändringar kan vara gröna var för sig
+#   men inte tillsammans)
+# - ingen Windows-körning: den gör samma sak som de lokala testerna
 # - en ny push avbryter en körning som inte hunnit klart på samma gren
 on:
   pull_request:
+    paths: ['sim/**', 'net/**', 'data/**', 'sim.tests/**', 'net.tests/**', 'sim.cli/**']
+  push:
+    branches: [main]
     paths: ['sim/**', 'net/**', 'data/**', 'sim.tests/**', 'net.tests/**', 'sim.cli/**']
   workflow_dispatch:
 
@@ -15,8 +21,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
+  tester:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

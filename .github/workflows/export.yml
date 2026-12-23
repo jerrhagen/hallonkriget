@@ -1,0 +1,88 @@
+name: Export
+
+# Bygger programmen för Windows och Mac och provstartar dem. Körs för hand (Actions > Export >
+# Run workflow, eller `gh workflow run export.yml`). Programmen ligger sedan som filer under körningen.
+# Godot och exportmallarna hämtas till Actions maskin, så de behöver inte finnas på någons dator.
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.4.1-stable
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Hämta Godot och exportmallarna
+        run: |
+          set -e
+          bas=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION
+          curl -sSL --fail -o godot.zip $bas/Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip
+          curl -sSL --fail -o mallar.tpz $bas/Godot_v${GODOT_VERSION}_mono_export_templates.tpz
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          unzip -q mallar.tpz -d "$RUNNER_TEMP/mallar"
+          mallmapp="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}.mono"
+          mkdir -p "$mallmapp"
+          mv "$RUNNER_TEMP"/mallar/templates/* "$mallmapp/"
+          godot=$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64' | head -1)
+          chmod +x "$godot"
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
+          rm godot.zip mallar.tpz
+          ls "$mallmapp" | head -30
+      - name: Bygg spelets C#-kod
+        run: dotnet build game/Hallonkriget.csproj --configuration Debug
+      - name: Importera bilder och ljud
+        run: timeout 1500 "$GODOT" --headless --path game --import || true
+      - name: Exportera
+        run: python3 tools/exportera.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hallonkriget-windows
+          path: bygge/Hallonkriget-windows.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hallonkriget-mac
+          path: bygge/Hallonkriget-mac.zip
+          if-no-files-found: error
+
+  prova-windows:
+    needs: bygg
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hallonkriget-windows
+      - name: Starta spelet utan fönster
+        shell: bash
+        run: |
+          unzip -q Hallonkriget-windows.zip
+          ls Hallonkriget | head -20
+          cd Hallonkriget
+          exe=$(ls *.console.exe 2>/dev/null | head -1)
+          test -n "$exe" || exe=Hallonkriget.exe
+          # En kort match mot datorn, spolad tio minuter, och en bild som bevis på att allt laddades.
+          ./"$exe" --headless -- --karta=grannarna --spola=10 --skarmbild=bild.png > logg.txt 2>&1 || true
+          tail -40 logg.txt
+          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
+
+  prova-mac:
+    needs: bygg
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hallonkriget-mac
+      - name: Starta spelet utan fönster
+        run: |
+          unzip -q Hallonkriget-mac.zip
+          app=$(ls -d *.app | head -1)
+          ls "$app/Contents/MacOS" "$app/Contents/Resources" | head -30
+          bin=$(ls "$app/Contents/MacOS" | head -1)
+          "$app/Contents/MacOS/$bin" --headless -- --karta=grannarna --spola=10 --skarmbild=bild.png > logg.txt 2>&1 || true
+          tail -40 logg.txt
+          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
