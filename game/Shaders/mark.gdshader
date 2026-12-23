@@ -49,8 +49,8 @@ vec2 hojd_i(vec2 p) {
 	vec2 w3 = f3 / 6.0;
 	vec2 g0 = w0 + w1;
 	vec2 g1 = 1.0 - g0;
-	vec2 h0 = (i + w1 / g0) / n;
-	vec2 h1 = (i + 2.0 + w3 / g1) / n;
+	vec2 h0 = (i - 0.5 + w1 / g0) / n;
+	vec2 h1 = (i + 1.5 + w3 / g1) / n;
 	return (textureLod(hojd, h0, 0.0).rg * g0.x + textureLod(hojd, vec2(h1.x, h0.y), 0.0).rg * g1.x) * g0.y
 		+ (textureLod(hojd, vec2(h0.x, h1.y), 0.0).rg * g0.x + textureLod(hojd, h1, 0.0).rg * g1.x) * g1.y;
 }
@@ -253,12 +253,18 @@ void fragment() {
 
 	// Kullarna: den sida som vetter mot ljuset blir varm och ljus, den andra sval och mörk, som två laveringar.
 	// Vattnet ligger plant och tar inget ljus av lutningen.
+	// Båda är former med kant, som allt annat i målningen, och inte en mjuk toning: annars går de inte att skilja
+	// från gräsets egna solfläckar. Inne i formen blir det mörkare ju brantare det är.
 	vec2 form = lutning(ruta) * ljus_styrka * (1.0 - m);
-	col *= mix(vec3(1.0), ljus_farg, clamp(form.x / 0.40, 0.0, 1.0));
-	col *= mix(vec3(1.0), skugg_farg, clamp(-form.x / 0.55, 0.0, 1.0));
+	float sol = smoothstep(0.07, 0.20, form.x + e * 0.05);
+	float skugga = smoothstep(0.09, 0.24, -form.x + e * 0.05);
+	col *= mix(vec3(1.0), ljus_farg, sol * (0.55 + 0.45 * clamp(form.x / 0.45, 0.0, 1.0)));
+	col *= mix(vec3(1.0), skugg_farg, skugga * (0.55 + 0.45 * clamp(-form.x / 0.60, 0.0, 1.0)));
+	// Pigmentet samlas i skuggans kant, där laveringen torkade.
+	col *= 1.0 - 0.07 * rim(-form.x - 0.09 + e * 0.05, 0.16);
 	// Krönen torkar och bleks i solen, och i sänkorna står gräset saftigt och mörkt.
-	col *= mix(vec3(1.0), vec3(1.10, 1.07, 0.90), smoothstep(0.5, 8.0, form.y));
-	col *= mix(vec3(1.0), vec3(0.86, 0.92, 0.88), smoothstep(0.5, 8.0, -form.y));
+	col *= mix(vec3(1.0), vec3(1.10, 1.07, 0.90), smoothstep(0.4, 5.0, form.y));
+	col *= mix(vec3(1.0), vec3(0.86, 0.92, 0.88), smoothstep(0.4, 5.0, -form.y));
 
 	// Målningens kant: färgen slutar ojämnt mot pappret
 	vec2 ut = min(ruta, karta - ruta);

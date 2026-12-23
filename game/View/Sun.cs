@@ -15,7 +15,7 @@ public static class Sun
     /// Riktningen mot ljuset: x åt höger på kartan, y nedåt på kartan och z rakt upp ur marken. Behöver inte
     /// vara normerad. Lägre z ger längre skuggor och starkare skillnad mellan kullens sidor.
     /// </summary>
-    public static Vector3 Direction { get; set; } = new(-0.85f, -0.42f, 0.95f);
+    public static Vector3 Direction { get; set; } = new(-0.80f, 0.38f, 0.80f);
 
     /// <summary>Det marken multipliceras med där den vetter rakt mot ljuset: varmt och lite ljusare.</summary>
     public static Color Lit { get; set; } = new(1.20f, 1.17f, 0.99f);

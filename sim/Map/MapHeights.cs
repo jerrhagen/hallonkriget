@@ -42,6 +42,7 @@ internal static class MapHeights
         var features = new List<Feature>();
         if (spec.TryGetProperty("features", out var fs))
             foreach (var f in fs.EnumerateArray()) features.Add(Feature.Parse(f, id, width, height));
+        var knolls = spec.TryGetProperty("knolls", out var kn) ? Knolls.Parse(kn, id, seed) : null;
 
         int cw = width + 1, ch = height + 1;
         var h = new int[cw * ch]; // i 1/256 steg tills allt är lagt
@@ -78,6 +79,22 @@ internal static class MapHeights
                 long free = copies == 1 ? mirrored : Noise(cx, cy, seed + 7919);
                 int far = copies == 1 ? 0 : IntMath.Clamp((ToNearest(starts, px, py) - FreeFrom * 256) / 8, 0, 256) * 3 / 4;
                 sum += rolling * (mirrored * (256 - far) + free * far) / 256;
+            }
+            if (knolls is not null)
+            {
+                // Kullarna står likadant vid alla gårdar: nära en stuga gäller den första gårdens kullar, speglade dit.
+                // Längre bort står de fritt, så att kartans mitt inte blir sin egen spegelbild.
+                var (qx, qy) = (px, py);
+                long nearest = long.MaxValue;
+                for (int copy = 0; copy < copies && starts.Count > 0; copy++)
+                {
+                    var (tx, ty) = MapPainter.TurnFine(px, py, copy, symmetry, width, height);
+                    long dx = tx - (starts[0].X + MapPainter.HouseSize / 2) * 256L, dy = ty - (starts[0].Y + MapPainter.HouseSize / 2) * 256L;
+                    if (dx * dx + dy * dy < nearest) (nearest, qx, qy) = (dx * dx + dy * dy, tx, ty);
+                }
+                int mirrored = knolls.At(qx, qy);
+                int far = copies == 1 ? 0 : IntMath.Clamp((ToNearest(starts, px, py) - FreeFrom * 256) / 8, 0, 256);
+                sum += far == 0 ? mirrored : (mirrored * (256L - far) + knolls.At(px, py) * (long)far) / 256;
             }
             h[cy * cw + cx] = (int)sum;
         }
@@ -301,6 +318,74 @@ internal static class MapHeights
     {
         t = IntMath.Clamp(t, 0, 256);
         return t * t * (768 - 2 * t) >> 16;
+    }
+
+    /// <summary>
+    /// Småkullar strödda över kartan, som i ett småländskt beteslandskap: i varje ruta av ett glest nät står en kulle
+    /// eller ingen, på en plats, med en storlek och en höjd som bara beror på fröet. Där två går i varandra gäller
+    /// den högsta. Kullarna är flacka nog att bygga på, men marken måste jämnas först.
+    /// </summary>
+    private sealed class Knolls
+    {
+        private int _spacing, _share, _minRadius, _maxRadius, _minHeight, _maxHeight;
+        private uint _seed;
+
+        public static Knolls Parse(JsonElement e, string id, uint mapSeed)
+        {
+            var k = new Knolls
+            {
+                _spacing = Int(e, "spacing", 9), _share = Int(e, "share", 60),
+                _seed = e.TryGetProperty("seed", out var s) ? s.GetUInt32() : mapSeed + 31,
+            };
+            (k._minRadius, k._maxRadius) = Range(e, "radius", 3, 5);
+            (k._minHeight, k._maxHeight) = Range(e, "height", 6, 12);
+            if (k._spacing is < 4 or > 32 || k._share is < 1 or > 100 || k._minRadius < 2 || k._maxRadius > k._spacing || k._minRadius > k._maxRadius
+                || k._minHeight < 1 || k._maxHeight > 64 || k._minHeight > k._maxHeight)
+                throw new GameDataException($"{id}: knolls går inte ihop (radien ryms i spacing, höjden 1–64)");
+            return k;
+
+            static (int, int) Range(JsonElement e, string key, int low, int high) =>
+                e.TryGetProperty(key, out var r) ? (r[0].GetInt32(), r[1].GetInt32()) : (low, high);
+        }
+
+        /// <summary>Tillägget i punkten (i 1/256 ruta), i 1/256 steg.</summary>
+        public int At(long px, long py)
+        {
+            // Nätet börjar en bit utanför kartan, så att rutans nummer aldrig blir negativt.
+            long size = _spacing * 256L;
+            long gx = (px + 4 * size) / size, gy = (py + 4 * size) / size;
+            int best = 0;
+            for (long cy = gy - 1; cy <= gy + 1; cy++)
+            for (long cx = gx - 1; cx <= gx + 1; cx++)
+            {
+                uint h = Hash((uint)cx, (uint)cy, _seed);
+                if (h % 100 >= _share) continue;
+                // Mitten ligger så att hela kullen ryms i sin ruta och grannarnas.
+                long mx = (cx - 4) * size + (h >> 8 & 255) * size / 256, my = (cy - 4) * size + (h >> 16 & 255) * size / 256;
+                int big = (int)(h >> 24 & 255);
+                long rx = (_minRadius * 256L + (_maxRadius - _minRadius) * (long)big) , ry = rx * (176 + (Hash((uint)cx, (uint)cy, _seed + 7) & 63)) / 256;
+                long dx = (px - mx) * 256 / rx, dy = (py - my) * 256 / ry;
+                if (dx is > 256 or < -256 || dy is > 256 or < -256) continue;
+                long d = IntMath.Sqrt(dx * dx + dy * dy);
+                if (d >= 256) continue;
+                // En stor kulle är också hög.
+                int top = _minHeight * 256 + (_maxHeight - _minHeight) * big;
+                int v = top * Smooth((int)(256 - d)) / 256;
+                if (v > best) best = v;
+            }
+            return best;
+        }
+
+        private static uint Hash(uint x, uint y, uint seed)
+        {
+            uint h = seed * 2654435761u + x * 2246822519u + y * 3266489917u;
+            h ^= h >> 15;
+            h *= 2246822519u;
+            h ^= h >> 13;
+            h *= 3266489917u;
+            h ^= h >> 16;
+            return h;
+        }
     }
 
     /// <summary>En kulle, en sänka, en ås, en backe eller ett plan i beskrivningen.</summary>

@@ -213,9 +213,9 @@ public sealed partial class Relief : Node
     {
         var near = new float[_cw * _ch];
         for (int i = 0; i < near.Length; i++) near[i] = _lift[i] / StepPixels;
-        Blur(near, 4);
+        Blur(near, 1);
         var far = (float[])near.Clone();
-        Blur(far, 14);
+        Blur(far, 10);
         var both = new float[near.Length * 2];
         for (int i = 0; i < near.Length; i++) (both[i * 2], both[i * 2 + 1]) = (near[i], near[i] - far[i]);
         var data = new byte[both.Length * sizeof(float)];
