@@ -2,6 +2,25 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Balansen efter snåret, närstriden och lägrens starter (F7a)
+
+### Varför den rubbades
+
+Mätt på Grannarna, normal, frö 0–199, 200 matcher per rad, högst 120 minuter. Osäkerheten är ungefär ±3,5 procentenheter.
+
+| | Torpet / Storgården | Vid snåret (Torpet där / med förråden) | 45–75 min | Snåret bytte ägare | Första stora anfallet |
+| --- | --- | --- | --- | --- | --- |
+| Före F9, med snåret | 52,5 / 47,5 | 43 % (62 / 46) | 75,5 % | 10,4 ggr | i 94 %, 21,9 soldater |
+| Main | 59 / 41 | 73 % (61 / 54) | 70 % | 7,6 ggr | i 77 %, 26,8 soldater |
+| Main, `--bara-bodarna` | 56 / 44 av dem som avgjordes | – | 74,5 % | – | i 100 %, 24,9 soldater |
+| Main, `--snabb` | 62,5 / 37,5 | 65 % (60 / 67) | – | 7,9 ggr | i 78,5 %, 27,3 soldater |
+
+- **Snåret avgör så ofta för att den som vinner en skärmytsling behåller nästan alla.** Fem räfsor mot fyra lämnar nu 4,5 kvar, före F9 3,0. Den som håller snåret blir därför sällan av med det, klockan går ostört, och var fjärde match tar slut innan någon har anfallit en gård.
+- **Vakten kom fram i marschordning och slog inte först.** Fem mot fem med anfallsorder är nästan jämnt (58/42 för den som står där), men kommer de gående vinner den som står där 96 av 100. En man mer vinner alltid.
+- **Torpet leder också med förråden och i snabbstart**, så det är inte bara snåret. Att Torpet har fem i vakten och Storgården fyra är en del av det.
+- **Varslet var inte trasigt.** "Inget varsel: 98,5 %" var mätverktygets fel: det räknade skärmytslingar vid snåret och kaffedrängar på väg dit som ett anfall mot gården. Utkiken bortser från dem med flit. Med bara bodarna saknades varslet i 1,5 procent. Verktyget räknar nu bara slag på gården medan grannens armé är ute på anfall.
+- **Grusgatan** fick ett hål där folk genade över gräset i ett hörn utan stig. Datorn lägger nu stigen först.
+
 ## 2026-12-23: Folk som samlas, och hur striden gick
 
 Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.
