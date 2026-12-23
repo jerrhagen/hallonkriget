@@ -44,6 +44,8 @@ public static class Course
         /// <summary>Armén då den kom fram i finalen: antalet, humöret i procent av fullt, och fiendens soldater hemma och deras humör.</summary>
         public int ThereArmy, ThereMood, ThereFoes, ThereFoeMood;
         public string ThereKinds = "", ThereFoeKinds = "";
+        /// <summary>Figurerna ur logen av varje slag, i allt och innan två var kvar.</summary>
+        public int[] Kinds = Array.Empty<int>(), KindsBefore = Array.Empty<int>();
         /// <summary>Sekunder framme hos en fiende.</summary>
         public int SecondsAway;
     }
@@ -96,6 +98,8 @@ public static class Course
             if (s.Players.Count(p => !p.Defeated) == 2 && farms.All(f => f.FinalAt < 0))
                 foreach (var p in s.Players)
                     if (!p.Defeated) (farms[p.Id].FinalAt, farms[p.Id].FinalArmy, farms[p.Id].FinalEquippedBefore) = (s.TickCount, s.ArmySize(p.Id), Equipped(data, p));
+            foreach (var p in s.Players)
+                if (farms[p.Id].FinalAt == s.TickCount) farms[p.Id].KindsBefore = (int[])p.Equipped.Clone();
             if (s.TickCount % (5 * GameState.TicksPerSecond) == 0)
                 foreach (var g in s.Groups)
                 {
@@ -131,7 +135,7 @@ public static class Course
                         farms[p.Id].Curve.Add((home + away, home, s.People.Count(q => q.Owner == p.Id), s.Buildings.Count(b => b.Owner == p.Id && b.Stage == BuildingStage.Done && !b.Def.IsWall)));
                     }
         }
-        foreach (var p in s.Players) farms[p.Id].Equipped = Equipped(data, p);
+        foreach (var p in s.Players) (farms[p.Id].Equipped, farms[p.Id].Kinds) = (Equipped(data, p), p.Equipped);
         return new Match(seed, s.Winner, s.TickCount, farms);
     }
 
@@ -192,7 +196,7 @@ public static class Course
 
     private static readonly Faction[] Both = { Faction.Torpet, Faction.Storgarden };
 
-    public static void Report(MapDef map, IReadOnlyList<Match> matches, int maxMinutes)
+    public static void Report(GameData data, MapDef map, IReadOnlyList<Match> matches, int maxMinutes)
     {
         const double minute = 60 * GameState.TicksPerSecond;
         int n = map.Starts.Length;
@@ -245,6 +249,9 @@ public static class Course
             if (last.Count > 0 && n > 2)
                 Console.WriteLine($"    När två är kvar: rustar {Avg(last, x => x.Farm.Equipped - x.Farm.FinalEquippedBefore)} till, förlorar {Avg(last, x => x.Farm.FinalLostHome)} hemma och {Avg(last, x => x.Farm.FinalLostAway)} borta. " +
                     $"Kommer fram först i {Pct(first.Count, last.Count)}, {Avg(first, x => (x.Farm.FinalThere - x.Farm.FinalAt) / minute)} minuter senare med {Avg(first, x => x.Farm.ThereArmy)} soldater (humör {Avg(first, x => x.Farm.ThereMood)} %) mot {Avg(first, x => x.Farm.ThereFoes)} hemma (humör {Avg(first, x => x.Farm.ThereFoeMood)} %), och vinner då {Pct(first.Count(x => x.Won), first.Count)}.");
+            if (last.Count > 0 && n > 2)
+                Console.WriteLine("      Rustar då, per tio minuter: " + string.Join(", ", data.Units.Where(u => last.Any(x => x.Farm.Kinds[u.Index] > 0))
+                    .Select(u => $"{u.Id} {(last.Sum(x => x.Farm.Kinds[u.Index] - x.Farm.KindsBefore[u.Index]) / last.Sum(x => (x.Match.Ticks - x.Farm.FinalAt) / minute) * 10).ToString("0.#", CultureInfo.InvariantCulture)}")) + ".");
             Console.WriteLine($"    Rustar {Avg(f, x => x.Equipped)} och förlorar {Avg(f, x => x.LostHome)} hemma, {Avg(f, x => x.LostAway)} hos en fiende och {Avg(f, x => x.LostField)} där emellan. Tar {Avg(f, x => x.Taken)} hus och återtar {Avg(f, x => x.Retaken)}. Framme hos en fiende i {Avg(f, x => x.SecondsAway / 60.0)} minuter.");
             for (int k = 3; k < maxMinutes / 10; k++)
             {

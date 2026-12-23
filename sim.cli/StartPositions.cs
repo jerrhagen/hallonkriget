@@ -79,7 +79,7 @@ public static class StartPositions
             $" Slumpen ensam ger en startplats ±{(196 * Math.Sqrt((farms - 1.0) / (farms * farms) / matches)).ToString("0.#", CultureInfo.InvariantCulture)} procentenheter.");
         var lengths = results.Where(r => r.Winner >= 0).Select(r => r.Ticks / (60 * GameState.TicksPerSecond)).OrderBy(m => m).ToList();
         if (lengths.Count > 0) Console.WriteLine($"  Matchlängd: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), inom 45–75 minuter {Percent(lengths.Count(m => m is >= 45 and <= 75), matches)}.");
-        if (args.Contains("--forlopp")) Course.Report(map, results, maxMinutes);
+        if (args.Contains("--forlopp")) Course.Report(data, map, results, maxMinutes);
         if (Tournament.Option(args, "csv") is { } file) Course.WriteCsv(file, results);
     }
 

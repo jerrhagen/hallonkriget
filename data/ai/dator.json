@@ -8,7 +8,7 @@
   "laborers": 4,
   "army": [
     { "unit": "kaffedrangen", "max": 2 },
-    { "unit": "vedkatapulten", "max": 2 },
+    { "unit": "vedkatapulten", "max": 3 },
     { "unit": "traktorn", "max": 2 },
     { "unit": "flaskkavalleriet", "max": 6 },
     { "unit": "hogaffelgardet", "max": 12 },

@@ -428,7 +428,7 @@ public sealed partial class GameState
     {
         // Den som ser en fiende när hen är framme lämnar sin plats för att slåss. Långt före målet fortsätter marschen.
         for (int i = 0; i < g.Members.Count; i++)
-            if (FindPerson(g.Members[i]) is { Job: PersonJob.Soldiering } p && SlotFor(g, i, p) is var slot && p.Tile != slot
+            if (FindPerson(g.Members[i]) is { Job: PersonJob.Soldiering } p && SlotFor(g, i, p) is var slot && p.Tile != slot && p.NoWayTicks == 0
                 && (p.Foe < 0 || Chebyshev(p.Tile, slot) > Data.Combat.Sight)) return false;
         return true;
     }
@@ -550,6 +550,13 @@ public sealed partial class GameState
         if (p.MealDue && p.Foe < 0 && GoForMeal(p)) return;
         if (p.Foe < 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
+        if (p.NoWayTicks > 0)
+        {
+            p.NoWayTicks--;
+            StopWalking(p);
+            return;
+        }
+
         var slot = PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p);
         if (p.Tile == slot)
         {
@@ -560,11 +567,16 @@ public sealed partial class GameState
         bool towardWall = PathGoal(p) is { } goal && Map.OccupantAt(goal) > 0 && CanHit(p, u, _buildings[Map.OccupantAt(goal) - 1]);
         if (PathGoal(p) != slot && !towardWall && !WalkTo(p, slot) && !WalkToNearestWall(p, u))
         {
+            // Platsen är instängd. Att leta över hela kartan i varje tick gör spelet segt.
+            p.NoWayTicks = NoWayWait;
             StopWalking(p);
             return;
         }
         FollowPath(p, u);
     }
+
+    /// <summary>Så länge väntar en soldat som inte kom fram till sin plats innan hen letar efter en väg igen.</summary>
+    private const int NoWayWait = 2 * TicksPerSecond;
 
     // ---- Skotten ----
 

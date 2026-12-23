@@ -337,9 +337,26 @@ public sealed partial class GameState
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }
+        StepAside(building);
         if (Mission is not null) BlockUselessGear(building);
         SetUsefulRecipes(building);
         return building;
+    }
+
+    /// <summary>De som står där huset ska stå kliver ut till närmaste fria ruta. Mitt i ett stort hus finns annars ingen väg ut.</summary>
+    private void StepAside(Building b)
+    {
+        foreach (var p in _people)
+        {
+            if (p.Inside || p.Tile.X < b.Origin.X || p.Tile.Y < b.Origin.Y || p.Tile.X >= b.Origin.X + b.Def.Width || p.Tile.Y >= b.Origin.Y + b.Def.Height) continue;
+            if (NearestTile(p.Tile, 6, t => Map.IsWalkable(t, MoveOf(p)), IsInTheEast(p.Owner)) is not { } free) continue;
+            TilePoint? goal = p.Path.Count > 0 ? p.Path[^1] : null;
+            PeopleOnTile[Map.Index(p.Tile)]--;
+            PeopleOnTile[Map.Index(free)]++;
+            p.Tile = free;
+            if (goal is not { } to || !WalkTo(p, to)) StopWalking(p);
+            p.From = free;
+        }
     }
 
     private void SpawnWalker(byte owner, int tileX, int tileY)
