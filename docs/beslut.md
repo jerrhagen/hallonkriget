@@ -29,7 +29,7 @@ Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild e
 
 **Boken:** ett klick, mellanslag eller Enter vänder blad, vänsterpilen går tillbaka, Escape eller *Hoppa över* går direkt till det som kommer sedan. Texten står i en sidfot och bilden skjuts upp, så att ingen tappar fötterna. Den som försöker igen eller börjar om hamnar direkt i gården, utan bilden.
 
-- *Old Standard* är typsnittet i det tryckta: tidningen, boken och eftertexterna. Resten av gränssnittet har kvar sitt tills F25. Licensen ligger i `game/Fonts/OFL.txt` och i paketens `Licenser.txt`.
+- *Typsnitten är de fyra som granskningen valde*, i samma filer som resten av gränssnittet får i F25 (`game/Ui/typsnitt/`), och en kursiv Alegreya till. Berättaren, tidningen och eftertexterna är Alegreya. Dagboken, breven, almanackan och datumen på kartbordet är skrivna för hand (Caveat), Majors rapporter och vädertelegrammet på maskin (Courier Prime). Tidningens notiser är tryckta och inte maskinskrivna: i den smala spalten blev det för glest.
 - *Bilderna är WebP i 1920 × 1080*: tjugotre stycken på 6 megabyte, mot omkring 45 som PNG. De ritas av `python3 art/render.py berattelse`, på drygt två minuter.
 - *Bort:* papperen på kartbordet, den gamla skördefesten och midsommarbordet. Bilderna i boken har tagit över.
 

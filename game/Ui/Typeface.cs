@@ -3,16 +3,32 @@ using Godot;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Det tryckta i kampanjen: bilderboken, tidningen och eftertexterna är satta med Old Standard (game/Fonts/, OFL).
-/// Resten av gränssnittet har sitt vanliga typsnitt.
+/// Kampanjens bokstäver, ur game/Ui/typsnitt/. Berättelsen, tidningen och eftertexterna är satta med Alegreya. Det någon har
+/// skrivit för hand (dagboken, breven, lapparna på kartbordet) är Caveat, och Majors rapporter och vädertelegrammet är
+/// skrivna på maskin med Courier Prime.
 /// </summary>
-public static class Serif
+public static class Typeface
 {
-    public enum Cut { Regular, Italic, Bold }
+    public enum Cut { Regular, Italic, Bold, Hand, Typed }
 
-    private static readonly FontFile?[] Loaded = new FontFile?[3];
+    private static readonly Font?[] Loaded = new Font?[5];
 
-    public static FontFile Font(Cut cut) => Loaded[(int)cut] ??= GD.Load<FontFile>($"res://Fonts/OldStandard-{cut}.ttf");
+    public static Font Font(Cut cut) => Loaded[(int)cut] ??= cut switch
+    {
+        Cut.Italic => Face("Alegreya-Italic", 450),
+        Cut.Bold => Face("Alegreya", 750),
+        Cut.Hand => Face("Caveat", 550),
+        Cut.Typed => Face("CourierPrime-Regular"),
+        _ => Face("Alegreya", 450),
+    };
+
+    /// <summary>Filerna har alla vikter i sig, utom skrivmaskinen som bara har en.</summary>
+    private static Font Face(string file, int weight = 0)
+    {
+        var font = new FontVariation { BaseFont = GD.Load<FontFile>($"res://Ui/typsnitt/{file}.ttf") };
+        if (weight > 0) font.VariationOpentype = new Godot.Collections.Dictionary { [TextServerManager.GetPrimaryInterface().NameToTag("wght")] = weight };
+        return font;
+    }
 
     public static Label Text(string text, int size, Cut cut = Cut.Regular, Color? color = null)
     {

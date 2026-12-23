@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bftgl4asgiusp"
-path="res://.godot/imported/OldStandard-Bold.ttf-4385e44ad03f9f0f95d2402349688ec1.fontdata"
+uid="uid://dd1wk03ck77po"
+path="res://.godot/imported/Caveat.ttf-85fcca901d705848382c978e7c0ededf.fontdata"
 
 [deps]
 
-source_file="res://Fonts/OldStandard-Bold.ttf"
-dest_files=["res://.godot/imported/OldStandard-Bold.ttf-4385e44ad03f9f0f95d2402349688ec1.fontdata"]
+source_file="res://Ui/typsnitt/Caveat.ttf"
+dest_files=["res://.godot/imported/Caveat.ttf-85fcca901d705848382c978e7c0ededf.fontdata"]
 
 [params]
 

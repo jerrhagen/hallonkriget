@@ -46,7 +46,15 @@ public partial class Storybook : Node
 
     public static Func<Control> Before(Mission m) => () => new StoryPage(m.Id + "_fore", m.Name, m.BeforeDate, m.Before);
 
-    public static Func<Control> After(Mission m) => () => new StoryPage(m.Id + "_efter", m.After.Title, "", m.After.Text);
+    public static Func<Control> After(Mission m) => () => new StoryPage(m.Id + "_efter", m.After.Title, "", m.After.Text, HandOf(m.After.Kind));
+
+    /// <summary>Hur den som har skrivit det skriver.</summary>
+    private static Typeface.Cut HandOf(string kind) => kind switch
+    {
+        "dagbok" or "brev" or "almanacka" => Typeface.Cut.Hand,
+        "rapport" => Typeface.Cut.Typed,
+        _ => Typeface.Cut.Regular,
+    };
 
     public static Func<Control> Paper(Mission m) => () => new NewspaperPage(m.Id, Newspaper.Value.Write(m.Id, CampaignLog.ResultOf(m), m.Neighbour is not null));
 
@@ -160,24 +168,28 @@ public partial class StoryPage : Control
     /// <summary>Så långt ner i bilden står någon, i delar av höjden, och så mycket av himlen får gärna försvinna.</summary>
     private const float Floor = 0.905f, MostSky = 0.16f;
 
-    private const int TextSize = 19, TitleSize = 21, DateSize = 17;
-    private const float Leading = 25, Widest = 940, Side = 40, Head = 29, Above = 14, Least = 118;
+    private const int TitleSize = 22, DateSize = 18;
+    private const float Leading = 25, Widest = 940, Side = 40, Head = 29, Above = 18, Least = 122;
 
     private readonly string _picture, _title, _date, _text;
+    private readonly Typeface.Cut _cut;
 
-    public StoryPage(string picture, string title, string date, string text)
+    public StoryPage(string picture, string title, string date, string text, Typeface.Cut cut = Typeface.Cut.Regular)
     {
-        (_picture, _title, _date, _text) = (picture, title, date, text.Replace("\n\n", "\n"));
+        (_picture, _title, _date, _text, _cut) = (picture, title, date, text.Replace("\n\n", "\n"), cut);
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
     }
+
+    /// <summary>Handstilen är smal och låg och skrivmaskinen bred: så här stora är de lika lätta att läsa.</summary>
+    private int TextSize => _cut switch { Typeface.Cut.Hand => 24, Typeface.Cut.Typed => 17, _ => 20 };
 
     public override void _Ready()
     {
         var window = GetViewport().GetVisibleRect().Size;
         // Texten till vänster och knapparna till höger, mitt i fönstret om det är bredare än så.
         float width = Even(Mathf.Min(Widest, window.X - Storybook.ButtonsWide - Side)), left = Mathf.Max(Side, (window.X - Widest - Storybook.ButtonsWide) / 2);
-        float text = Serif.Height(_text, TextSize, Leading, width);
+        float text = Typeface.Height(_text, TextSize, Leading, width, _cut);
         float foot = Mathf.Max(Least, Above + Head + text + 12), top = window.Y - foot;
 
         var picture = GD.Load<Texture2D>($"res://art/berattelse/{_picture}.webp");
@@ -204,10 +216,10 @@ public partial class StoryPage : Control
 
         // Rubriken och datumet står på samma linje.
         float line = top + Above + 16;
-        float wide = Serif.Font(Serif.Cut.Bold).GetStringSize(_title, HorizontalAlignment.Left, -1, TitleSize).X;
-        AddChild(OnLine(_title, TitleSize, Serif.Cut.Bold, Style.Ink, left, line));
-        AddChild(OnLine(_date, DateSize, Serif.Cut.Italic, Style.Faded, left + wide + 12, line));
-        AddChild(Serif.Set(_text, TextSize, Leading, new Rect2(left, top + Above + Head, width, text)));
+        float wide = Typeface.Font(Typeface.Cut.Bold).GetStringSize(_title, HorizontalAlignment.Left, -1, TitleSize).X;
+        AddChild(OnLine(_title, TitleSize, Typeface.Cut.Bold, Style.Ink, left, line));
+        AddChild(OnLine(_date, DateSize, Typeface.Cut.Italic, Style.Faded, left + wide + 12, line));
+        AddChild(Typeface.Set(_text, TextSize, Leading, new Rect2(left, top + Above + Head, width, text), _cut));
     }
 
     /// <summary>
@@ -223,7 +235,7 @@ public partial class StoryPage : Control
             foreach (string part in parts)
             {
                 using var set = new TextParagraph { Width = width };
-                set.AddString(part, Serif.Font(Serif.Cut.Regular), TextSize);
+                set.AddString(part, Typeface.Font(_cut), TextSize);
                 int count = set.GetLineCount();
                 lines += count;
                 if (count > 1) shortest = Mathf.Min(shortest, set.GetLineWidth(count - 1));
@@ -243,10 +255,10 @@ public partial class StoryPage : Control
         return best;
     }
 
-    private static Label OnLine(string text, int size, Serif.Cut cut, Color color, float x, float y)
+    private static Label OnLine(string text, int size, Typeface.Cut cut, Color color, float x, float y)
     {
-        var label = Serif.Text(text, size, cut, color);
-        label.Position = new Vector2(x, y - Serif.Font(cut).GetAscent(size));
+        var label = Typeface.Text(text, size, cut, color);
+        label.Position = new Vector2(x, y - Typeface.Font(cut).GetAscent(size));
         return label;
     }
 }

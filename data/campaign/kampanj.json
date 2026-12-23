@@ -42,7 +42,7 @@
     { "kind": "roll", "title": "Handlaren", "text": "åter från Öland" },
     { "kind": "roll", "title": "Hallonsnåret", "text": "tre kvadratmeter" },
     { "kind": "text", "title": "", "text": "Dessutom medverkade pysslingar, drängar, höns, gäss, suggor och en ko som hade väntat sig mer.\nIngen kom till skada. Flera var sura. Alla har fått kaffe." },
-    { "kind": "liten", "title": "", "text": "Gjort på fritiden, för några kompisar, i Godot Engine. Satt med Old Standard.\nDe som har spelat in några av ljuden nämns i Licenser.txt, som följer med spelet." }
+    { "kind": "liten", "title": "", "text": "Gjort på fritiden, för några kompisar, i Godot Engine. Typsnitten heter Alegreya, Caveat och Courier Prime.\nDe som har ritat dem, och de som har spelat in några av ljuden, nämns i Licenser.txt, som följer med spelet." }
   ],
   "table": [
     { "algot": [195, 655], "sixten": [130, 668], "holger": [800, 485], "major": [872, 500] },

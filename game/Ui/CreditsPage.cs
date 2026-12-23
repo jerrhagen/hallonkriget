@@ -37,18 +37,18 @@ public partial class CreditsPage : Control
         rows.AddThemeConstantOverride("separation", low ? 6 : 12);
         place.AddChild(rows);
 
-        rows.AddChild(Middle(Serif.Text("Grannfejden 1958", low ? 34 : 42, Serif.Cut.Bold, Light)));
-        rows.AddChild(Middle(Serif.Text("De medverkande", 18, Serif.Cut.Italic, Dim)));
+        rows.AddChild(Middle(Typeface.Text("Grannfejden 1958", low ? 34 : 42, Typeface.Cut.Bold, Light)));
+        rows.AddChild(Middle(Typeface.Text("De medverkande", 18, Typeface.Cut.Italic, Dim)));
         var cast = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         cast.AddThemeConstantOverride("h_separation", 22);
         cast.AddThemeConstantOverride("v_separation", low ? 0 : 3);
         foreach (var c in _credits.Where(c => c.Kind == "roll"))
         {
-            var name = Serif.Text(c.Title, 19, Serif.Cut.Regular, Light);
+            var name = Typeface.Text(c.Title, 19, Typeface.Cut.Regular, Light);
             name.HorizontalAlignment = HorizontalAlignment.Right;
             // Lika breda spalter, så att mitten av skylten är mellan dem.
             name.CustomMinimumSize = new Vector2(400, 0);
-            var role = Serif.Text(c.Text, 19, Serif.Cut.Italic, Dim);
+            var role = Typeface.Text(c.Text, 19, Typeface.Cut.Italic, Dim);
             role.CustomMinimumSize = new Vector2(400, 0);
             cast.With(name, role);
         }
@@ -57,11 +57,11 @@ public partial class CreditsPage : Control
         rows.AddChild(Figures());
         foreach (var c in _credits.Where(c => c.Kind != "roll"))
         {
-            var text = Serif.Text(c.Text, c.Kind == "liten" ? 14 : 18, Serif.Cut.Regular, c.Kind == "liten" ? Dim : Light);
-            Serif.Lead(text, c.Kind == "liten" ? 14 : 18, c.Kind == "liten" ? 18 : 24);
+            var text = Typeface.Text(c.Text, c.Kind == "liten" ? 14 : 18, Typeface.Cut.Regular, c.Kind == "liten" ? Dim : Light);
+            Typeface.Lead(text, c.Kind == "liten" ? 14 : 18, c.Kind == "liten" ? 18 : 24);
             rows.AddChild(Middle(text));
         }
-        rows.AddChild(Middle(Serif.Text("Slut", low ? 24 : 30, Serif.Cut.Bold, Light)));
+        rows.AddChild(Middle(Typeface.Text("Slut", low ? 24 : 30, Typeface.Cut.Bold, Light)));
     }
 
     private static Label Middle(Label label)

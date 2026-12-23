@@ -350,8 +350,8 @@ public partial class TableView : Control
     /// <summary>Datumet, på en liten lapp under nålen.</summary>
     private void DrawDate(Mission m)
     {
-        const int size = 14;
-        var font = Serif.Font(Serif.Cut.Italic);
+        const int size = 18;
+        var font = Typeface.Font(Typeface.Cut.Hand);
         string text = ShortDate(m.Date);
         float width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
         var at = PinAt(m) + new Vector2(-width / 2 - 5, 17 * Fit);

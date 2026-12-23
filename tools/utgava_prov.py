@@ -152,6 +152,12 @@ class Licences(unittest.TestCase):
         for sound in sounds:
             if sound["licens"] == "CC BY 3.0":
                 self.assertIn(f"{sound['upphov']}: {sound['titel']}\n", text)
+        # Varje typsnitt har sin licensfil bredvid sig, och den är med i texten.
+        fonts = utgava.ROOT / "game/Ui/typsnitt"
+        for font in fonts.glob("*.ttf"):
+            owner = (fonts / f"{font.stem.split('-')[0]}-OFL.txt").read_text(encoding="utf-8").split("\n")[0]
+            self.assertIn(owner, text)
+        self.assertIn("SIL OPEN FONT LICENSE", text)
 
     def test_the_mac_program_is_the_same_with_the_licences_in(self):
         with tempfile.TemporaryDirectory() as folder:

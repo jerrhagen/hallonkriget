@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c61yf4lb8i1bg"
-path="res://.godot/imported/OldStandard-Regular.ttf-42854919bcf4c8c55989a2ae93a59572.fontdata"
+uid="uid://c7mugodrkgbnf"
+path="res://.godot/imported/CourierPrime-Regular.ttf-419652f8111f5593871c2d59528a74ed.fontdata"
 
 [deps]
 
-source_file="res://Fonts/OldStandard-Regular.ttf"
-dest_files=["res://.godot/imported/OldStandard-Regular.ttf-42854919bcf4c8c55989a2ae93a59572.fontdata"]
+source_file="res://Ui/typsnitt/CourierPrime-Regular.ttf"
+dest_files=["res://.godot/imported/CourierPrime-Regular.ttf-419652f8111f5593871c2d59528a74ed.fontdata"]
 
 [params]
 

@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://d0m6b3r42lbvg"
-path="res://.godot/imported/OldStandard-Italic.ttf-3b4c1f262f70b3a578bec438e0530f19.fontdata"
+uid="uid://dascv6hxv8s6h"
+path="res://.godot/imported/Alegreya-Italic.ttf-6a7458ce7afa246e19d7e6f5372971ff.fontdata"
 
 [deps]
 
-source_file="res://Fonts/OldStandard-Italic.ttf"
-dest_files=["res://.godot/imported/OldStandard-Italic.ttf-3b4c1f262f70b3a578bec438e0530f19.fontdata"]
+source_file="res://Ui/typsnitt/Alegreya-Italic.ttf"
+dest_files=["res://.godot/imported/Alegreya-Italic.ttf-6a7458ce7afa246e19d7e6f5372971ff.fontdata"]
 
 [params]
 

@@ -61,46 +61,46 @@ public partial class NewspaperPage : Control
     {
         void Rule(float x, float y, float width, float thick = 1) => sheet.AddChild(new ColorRect { Color = Ink, Position = new Vector2(x, y), Size = new Vector2(width, thick), MouseFilter = MouseFilterEnum.Ignore });
         void Upright(float x, float y, float height) => sheet.AddChild(new ColorRect { Color = new Color(Ink, 0.55f), Position = new Vector2(x, y), Size = new Vector2(1, height), MouseFilter = MouseFilterEnum.Ignore });
-        void Put(string text, int size, float leading, Rect2 at, Serif.Cut cut = Serif.Cut.Regular, HorizontalAlignment align = HorizontalAlignment.Left, Color? color = null) =>
-            sheet.AddChild(Serif.Set(text, size, leading, at, cut, align, color ?? Ink));
+        void Put(string text, int size, float leading, Rect2 at, Typeface.Cut cut = Typeface.Cut.Regular, HorizontalAlignment align = HorizontalAlignment.Left, Color? color = null) =>
+            sheet.AddChild(Typeface.Set(text, size, leading, at, cut, align, color ?? Ink));
         const HorizontalAlignment center = HorizontalAlignment.Center;
         const float wide = Right - Left;
 
         // Tidningshuvudet.
-        Put(_page.Name, 46, 50, new Rect2(Left, 18, wide, 56), Serif.Cut.Bold, center);
+        Put(_page.Name, 46, 50, new Rect2(Left, 18, wide, 56), Typeface.Cut.Bold, center);
         Rule(Left, 78, wide, 2);
         Put(_page.Date, 14, 18, new Rect2(Left, 81, 260, 20));
-        Put(_page.Motto, 14, 18, new Rect2(Left, 81, wide, 20), Serif.Cut.Italic, center, Grey);
+        Put(_page.Motto, 14, 18, new Rect2(Left, 81, wide, 20), Typeface.Cut.Italic, center, Grey);
         Put($"N:r {_page.Number}. Pris {_page.Price}", 14, 18, new Rect2(Right - 260, 81, 260, 20), align: HorizontalAlignment.Right);
         Rule(Left, 103, wide);
         Rule(Left, 106, wide);
 
         // Rubriken går över fotot och notisen, så stor den får plats.
         int size = 46;
-        while (Serif.Font(Serif.Cut.Bold).GetStringSize(_page.Headline, HorizontalAlignment.Left, -1, size).X > MiddleEnd - Left) size--;
-        Put(_page.Headline, size, 50, new Rect2(Left, Top - 10 + (46 - size) / 2f, MiddleEnd - Left, 54), Serif.Cut.Bold);
+        while (Typeface.Font(Typeface.Cut.Bold).GetStringSize(_page.Headline, HorizontalAlignment.Left, -1, size).X > MiddleEnd - Left) size--;
+        Put(_page.Headline, size, 50, new Rect2(Left, Top - 15 + (46 - size) / 2f, MiddleEnd - Left, 54), Typeface.Cut.Bold);
 
         const float photo = Top + 52;
         sheet.AddChild(Picture(GD.Load<Texture2D>($"res://art/berattelse/tidning_{_mission}.webp"), new Rect2(new Vector2(Left, photo), Photo)));
         float under = photo + Photo.Y + 6;
-        Put(_page.Caption, 15, 18, new Rect2(Left, under, Photo.X, 40), Serif.Cut.Italic, color: Grey);
+        Put(_page.Caption, 15, 18, new Rect2(Left, under, Photo.X, 40), Typeface.Cut.Italic, color: Grey);
         // Notisens stycken dras in som i en tidning.
         Put(string.Join("\n", _page.Story.Select((s, i) => i == 0 ? s : "\u2003" + s)), 18, 22, new Rect2(Middle, photo - 4, MiddleEnd - Middle, 330));
 
         // Nedre halvan.
         const float lower = 520;
         Rule(Left, lower, Photo.X);
-        Put("Ordet är fritt", 20, 24, new Rect2(Left, lower + 6, Photo.X, 26), Serif.Cut.Bold);
+        Put("Ordet är fritt", 20, 24, new Rect2(Left, lower + 6, Photo.X, 26), Typeface.Cut.Bold);
         Put($"{_page.Letter}", 16, 20, new Rect2(Left, lower + 33, Photo.X, 84));
-        float letter = Serif.Height(_page.Letter, 16, 20, Photo.X);
-        Put(_page.Signed, 16, 20, new Rect2(Left, lower + 33 + letter, Photo.X, 22), Serif.Cut.Italic, HorizontalAlignment.Right);
+        float letter = Typeface.Height(_page.Letter, 16, 20, Photo.X);
+        Put(_page.Signed, 16, 20, new Rect2(Left, lower + 33 + letter, Photo.X, 22), Typeface.Cut.Italic, HorizontalAlignment.Right);
         Rule(Middle, lower + 30, MiddleEnd - Middle);
-        Put("Vädret", 20, 24, new Rect2(Middle, lower + 36, MiddleEnd - Middle, 26), Serif.Cut.Bold);
-        Put(_page.Weather, 16, 20, new Rect2(Middle, lower + 62, MiddleEnd - Middle, 66));
+        Put("Vädret", 20, 24, new Rect2(Middle, lower + 36, MiddleEnd - Middle, 26), Typeface.Cut.Bold);
+        Put(_page.Weather, 14, 19, new Rect2(Middle, lower + 62, MiddleEnd - Middle, 66), Typeface.Cut.Typed);
 
         // Annonsspalten: fyra lika höga rutor.
         Upright((MiddleEnd + Adverts) / 2, Top - 4, Bottom - Top);
-        Put("Småannonser", 24, 28, new Rect2(Adverts, Top - 6, Right - Adverts, 32), Serif.Cut.Bold, center);
+        Put("Småannonser", 24, 28, new Rect2(Adverts, Top - 6, Right - Adverts, 32), Typeface.Cut.Bold, center);
         const float first = Top + 30;
         float tall = (Bottom - 4 - first) / _page.Adverts.Length;
         for (int i = 0; i < _page.Adverts.Length; i++)
@@ -108,9 +108,9 @@ public partial class NewspaperPage : Control
             float y = first + i * tall;
             Rule(Adverts, y, Right - Adverts);
             // Luften hamnar lika över och under.
-            float text = Serif.Height(_page.Adverts[i].Text, 16, 20, Right - Adverts - 8), all = 24 + text;
+            float text = Typeface.Height(_page.Adverts[i].Text, 16, 20, Right - Adverts - 8), all = 24 + text;
             float at = y + (tall - all) / 2;
-            Put(_page.Adverts[i].Title.ToUpper(), 16, 20, new Rect2(Adverts, at, Right - Adverts, 22), Serif.Cut.Bold, center);
+            Put(_page.Adverts[i].Title.ToUpper(), 16, 20, new Rect2(Adverts, at, Right - Adverts, 22), Typeface.Cut.Bold, center);
             Put(_page.Adverts[i].Text, 16, 20, new Rect2(Adverts + 4, at + 23, Right - Adverts - 8, text + 4), align: center);
         }
     }
