@@ -1,14 +1,13 @@
 name: Tester
 
-# Repot är publikt, så Actions-minuterna är gratis. Ändå:
+# Alla tester körs lokalt (Windows) innan något slås ihop. Här körs bara det som inte går att
+# köra lokalt: samma tester på Linux, så att kontrollsummorna stämmer mellan plattformarna.
+# - bara på pull requests som rör simuleringen, nätet eller speldatan
+# - inte vid push till main, och ingen Windows-körning
 # - en ny push avbryter en körning som inte hunnit klart på samma gren
-# - ändringar som bara rör grafik eller dokument kör inga tester alls
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['docs/**', 'art/**', 'game/art/**', '**/*.md']
   pull_request:
-    paths-ignore: ['docs/**', 'art/**', 'game/art/**', '**/*.md']
+    paths: ['sim/**', 'net/**', 'data/**', 'sim.tests/**', 'net.tests/**', 'sim.cli/**']
   workflow_dispatch:
 
 concurrency:
@@ -18,18 +17,6 @@ concurrency:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - run: dotnet test --configuration Release
-      # Spelets C#-kod mot simuleringen. Godot själv behövs inte för det.
-      - run: dotnet build game/Hallonkriget.csproj --configuration Release
-
-  windows:
-    # Determinismtestet jämför mot en inskriven kontrollsumma, så det ska vara grönt här också.
-    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

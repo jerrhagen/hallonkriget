@@ -2,6 +2,12 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Tester lokalt, så lite GitHub Actions som möjligt
+
+- Aron vill undvika Actions-minuter och köra testerna lokalt. Repot är publikt, så minuterna har inte kostat något, men det senaste dygnet gick 58 körningar med Linux och Windows var.
+- Alla tester körs lokalt på Windows innan något slås ihop. Actions kör nu bara testerna på Linux, och bara för pull requests som rör `sim/`, `net/`, `data/` eller testerna, eftersom det är det enda som inte går att köra lokalt: att kontrollsummorna stämmer mellan plattformarna.
+- Borta: körningen vid push till main, Windows-körningen och bygget av spelets C#-kod (det byggs lokalt).
+
 ## 2026-12-23: Efter tredje speltestet (O7)
 
 Felen utanför gränssnittet som tredje speltestet hittade, och ett till som syntes på vägen.
