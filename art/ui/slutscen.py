@@ -324,6 +324,9 @@ def _ligger(p, t: float) -> None:
     p.vrid("huvud", 14)
     p.lagg("huvud", 0, 3, 9 if p.sk.namn == "sixten" else 13)
     p.vrid("svans", -52 if p.sk.namn == "sixten" else -28)
+    # Hundens skallstreck hör till skällandet, inte till den som ligger.
+    if "skall" in p.v:
+        p.skala("skall", 0.01, 0.01)
 
 
 @contextmanager
