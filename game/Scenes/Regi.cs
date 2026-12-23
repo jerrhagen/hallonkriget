@@ -46,6 +46,9 @@ public partial class Regi : Node
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
+    /// <summary>En enda bild ska tas. Då sparas ingenting.</summary>
+    public static bool Posed { get; private set; }
+
     /// <summary>--router=oppen|delad|tyst|nej|fragar: vad värdens router svarar på en skärmbild.</summary>
     public static Net.RouterPort.Reply Router { get; private set; } = Net.RouterPort.Reply.Open;
 
@@ -53,7 +56,8 @@ public partial class Regi : Node
 
     public Regi(Dictionary<string, string> args)
     {
-        Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela");
+        Posed = args.ContainsKey("skarmbild");
+        Active = Posed || args.ContainsKey("spela");
         if (args.TryGetValue("router", out var router))
             Router = router switch { "delad" => Net.RouterPort.Reply.Shared, "tyst" => Net.RouterPort.Reply.Silent, "nej" => Net.RouterPort.Reply.Refused, "fragar" => Net.RouterPort.Reply.Asking, _ => Net.RouterPort.Reply.Open };
         if (args.ContainsKey("tatt")) _every = 1;
@@ -76,7 +80,7 @@ public partial class Regi : Node
     {
         if (_live is not null) Listen();
         PlayMouse();
-        if (_picture is null || --_wait > 0) return;
+        if (_picture is null || Spel.Loading || --_wait > 0) return;
         if (_film == 0)
         {
             Save(_picture);

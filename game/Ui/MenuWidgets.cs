@@ -217,16 +217,23 @@ public static class MenuParts
 /// <summary>Skylten medan en sparad match spelas upp.</summary>
 public partial class LoadingSign : CanvasLayer
 {
+    private readonly Label _text = Style.Heading("Laddar …");
+    private volatile float _part;
+
+    /// <summary>Hur långt det har kommit, 0–1. Får sättas från tråden som räknar.</summary>
+    public float Part { set => _part = value; }
+
     public LoadingSign() => Layer = 40;
+
+    public override void _Process(double delta) => _text.Text = _part > 0 ? $"Laddar … {_part * 100:F0} %" : "Laddar …";
 
     public override void _Ready()
     {
         var root = new CenterContainer { Theme = Style.Build() };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var panel = new PanelContainer();
-        var text = Style.Heading("Laddar …");
-        text.CustomMinimumSize = new Vector2(200, 40);
-        text.HorizontalAlignment = HorizontalAlignment.Center;
-        AddChild(root.With(panel.With(text)));
+        _text.CustomMinimumSize = new Vector2(200, 40);
+        _text.HorizontalAlignment = HorizontalAlignment.Center;
+        AddChild(root.With(panel.With(_text)));
     }
 }

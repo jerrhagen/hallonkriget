@@ -83,6 +83,7 @@ public sealed class MapTools
 
     public void Use(Tool tool)
     {
+        if (_hud.IsReplay) tool = Tool.None;
         Current = tool;
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
@@ -275,6 +276,7 @@ public sealed class MapTools
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
+        if (_hud.IsReplay) return;
         if (pressed)
         {
             // Med ett verktyg i handen, eller utan någon vald grupp, är höger att avbryta.

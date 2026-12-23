@@ -39,6 +39,14 @@ public partial class GameMenu : Control
         rows.AddThemeConstantOverride("separation", 6);
         _place.AddChild(new PanelContainer().With(rows));
         rows.AddChild(MenuParts.Button("Fortsätt").OnPress(Close));
+        if (_hud.IsReplay)
+        {
+            rows.With(
+                MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
+                Style.Divider(),
+                MenuParts.Button("Till repriserna").OnPress(() => _hud.LeaveRequested?.Invoke()));
+            return;
+        }
         if (_hud.Match.IsNetwork)
         {
             // Den som lämnar en match mot andra kommer inte tillbaka, så knappen frågar en gång.

@@ -138,32 +138,33 @@ public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : n
     }
 }
 
-/// <summary>Ladda: alla sparfiler, nyast först.</summary>
+/// <summary>Ladda: alla sparfiler, nyast först. Eller repriserna, som är samma slags filer att titta på.</summary>
 public partial class LoadPage : Sheet
 {
+    private readonly bool _replays;
     private readonly GameData _data;
     private readonly Action<string> _load;
     private readonly VBoxContainer _list = new VBoxContainer().Fill();
     private string? _removing;
 
-    public LoadPage(GameData data, Action<string> load, Action close) : base("Ladda", 560, close)
+    public LoadPage(GameData data, Action<string> load, Action close, bool replays = false) : base(replays ? "Repriser" : "Ladda", 560, close)
     {
-        (_data, _load) = (data, load);
+        (_data, _load, _replays) = (data, load, replays);
         _list.AddThemeConstantOverride("separation", 3);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         Rows.AddChild(scroll.Rolling(_list));
         var open = MenuParts.Button("Visa filerna", 34);
         open.CustomMinimumSize = new Vector2(120, 34);
-        open.OnPress(() => { if (!Regi.Active) OS.ShellShowInFileManager(GameFiles.SaveDir, true); });
-        Rows.AddChild(new HBoxContainer().With(Style.Small("Sparade spel ligger kvar när du byter version.").Fill(), open));
+        open.OnPress(() => { if (!Regi.Active) OS.ShellShowInFileManager(replays ? ReplayFiles.Folder : GameFiles.SaveDir, true); });
+        Rows.AddChild(new HBoxContainer().With(Style.Small(replays ? "En match sparas här när den är slut. De senaste trettio ligger kvar." : "Sparade spel ligger kvar när du byter version.").Fill(), open));
         Fill();
     }
 
     private void Fill()
     {
         _list.Clear();
-        var files = SaveFiles.All(_data);
-        if (files.Count == 0) _list.AddChild(Style.Small("Inget är sparat än."));
+        var files = _replays ? ReplayFiles.All(_data) : SaveFiles.All(_data);
+        if (files.Count == 0) _list.AddChild(Style.Small(_replays ? "Här finns inget att se än. Spela en match till slut, så ligger den här." : "Inget är sparat än."));
         foreach (var f in files) _list.AddChild(Row(f));
     }
 
@@ -175,7 +176,7 @@ public partial class LoadPage : Sheet
         var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), 13, Style.Faded);
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", -2);
-        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? file.Progress));
+        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? (_replays ? $"{ReplayBar.Time(file.Tick)} lång" : file.Progress)));
         b.Containing(new HBoxContainer().With(words, when), 6);
         b.OnPress(() => _load(file.Path));
 

@@ -27,6 +27,7 @@ namespace Hallonkriget.Game.Ui;
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
+///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
 ///     NetSign, PlayersNote, GiftBox, ChatBox        mot andra: förbindelsen, vilka som är med, varor till en lagkamrat, pratet
 ///     MapMarks, Farms                               namnen vid arméerna och det någon pekar på, och vad gårdarna kallas
 ///     EndMoment                                     ögonblicket före slutet: kameran går till platsen där det avgjordes
@@ -105,6 +106,13 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
+    /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
+    public Action<int>? JumpRequested;
+    public Action<byte>? EyesRequested;
+
+    /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
+    public bool IsReplay => Match is ReplayMatch;
+
     public Action? LeaveRequested, QuitRequested, AgainRequested, LobbyRequested;
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
@@ -159,6 +167,7 @@ public partial class Hud : CanvasLayer
         if (Marks is not null && IsInstanceValid(Marks)) Marks.QueueFree();
         World.AddChild(Marks = new MapMarks(this));
         if (_minimap is null) BuildLayout();
+        if (IsReplay && Current == Tab.Build) Current = Tab.Stock;
         _gift.Close();
         _minimap!.Attach();
         _narrator.Attach();
@@ -211,7 +220,7 @@ public partial class Hud : CanvasLayer
         _chat = new ChatBox(this) { Name = "Prat" };
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
-        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _players, _gift, _chat, _narrator, _news, _bar, _notice, _menu, Card);
+        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _players, _gift, _chat, new ReplayBar(this) { Name = "Repris" }, _narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -226,6 +235,8 @@ public partial class Hud : CanvasLayer
         Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
         _tabButtons[tab] = b;
+        // Byggfliken är bara till för den som spelar.
+        b.Visible = tab != Tab.Build || !IsReplay;
         _pages[tab] = page;
     }
 
@@ -278,6 +289,8 @@ public partial class Hud : CanvasLayer
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
+        // En repris stannar där den slutar, och raden längst ner säger hur det gick.
+        if (IsReplay) return;
         if (State.Mission is { } mission)
         {
             // I ett uppdrag är det målen som avgör, inte vem som har förråd kvar.
@@ -696,6 +709,11 @@ public partial class Hud : CanvasLayer
 
     public void Submit(CommandType type, int a = 0, int b = 0, int c = 0)
     {
+        if (IsReplay)
+        {
+            Notify("Det här är en repris. Den går bara att titta på.");
+            return;
+        }
         Match.Submit(type, a, b, c);
         Waiting.Add(type, a, b, c);
         RefreshSoon();

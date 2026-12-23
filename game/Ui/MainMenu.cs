@@ -22,13 +22,13 @@ public partial class MainMenu : Node
     private string _open = "";
 
     public event Action<MatchChoice>? StartRequested;
-    public event Action<string>? LoadRequested;
+    public event Action<string>? LoadRequested, WatchRequested;
     public event Action? CampaignRequested;
 
     /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
     public event Action? NetMatchStarted;
 
-    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera eller installningar.</summary>
+    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera, repriser eller installningar.</summary>
     public MainMenu(GameData data, string first)
     {
         (_data, _first) = (data, first);
@@ -73,6 +73,7 @@ public partial class MainMenu : Node
         }
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
+        Add(rows, "repriser", "Repriser", () => Toggle("repriser"));
         Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
@@ -127,6 +128,7 @@ public partial class MainMenu : Node
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
             "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
             "flera" => Lobby(),
+            "repriser" => new LoadPage(_data, path => WatchRequested?.Invoke(path), Close, replays: true),
             "installningar" => new SettingsPage(Close),
             _ => null,
         };

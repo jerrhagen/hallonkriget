@@ -88,7 +88,8 @@ public partial class TopBar : PanelContainer
         _clock.AddThemeColorOverride("font_color", (_hud.Match is NetMatch waits ? waits.Paused : _hud.Match.Speed == 0) ? Style.Red : Style.Ink);
         foreach (var (speed, b) in _speeds)
         {
-            b.Visible = !_hud.Match.IsNetwork || speed == 0;
+            // I en repris finns farterna i raden längst ner.
+            b.Visible = !_hud.IsReplay && (!_hud.Match.IsNetwork || speed == 0);
             b.SetChosen(_hud.Match is NetMatch net ? net.Paused : _hud.Match.Speed == speed);
         }
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);

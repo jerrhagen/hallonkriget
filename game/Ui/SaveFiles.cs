@@ -31,10 +31,17 @@ public static class SaveFiles
     /// Alla sparfiler, nyast först. En fil från en annan version av speldatan eller reglerna går inte att
     /// spela upp, men finns med i listan så att man ser vart den tog vägen och varför.
     /// </summary>
-    public static List<SaveFile> All(GameData data)
+    public static List<SaveFile> All(GameData data) => In(GameFiles.SaveDir, data, replay => TitleOf(replay, data));
+
+    private static string TitleOf(SimReplay replay, GameData data) =>
+        replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
+            : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
+
+    /// <summary>Filerna i en mapp, nyast först. Repriserna (ReplayFiles) är samma slags filer i en annan mapp.</summary>
+    public static List<SaveFile> In(string folder, GameData data, Func<SimReplay, string> title)
     {
         var list = new List<SaveFile>();
-        foreach (var path in Directory.GetFiles(GameFiles.SaveDir, "*.hkr"))
+        foreach (var path in Directory.GetFiles(folder, "*.hkr"))
         {
             // Nätspelet lägger matcher som gått isär här, för felsökning. De är inga sparade spel.
             if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_"))) continue;
@@ -44,9 +51,7 @@ public static class SaveFiles
                 bytes = File.ReadAllBytes(path);
                 var replay = SimReplay.FromBytes(bytes);
                 var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
-                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
-                    : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), title(replay), replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
             {
