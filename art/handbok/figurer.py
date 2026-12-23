@@ -45,6 +45,10 @@ def klipp(figur: str, rorelse: str | None = None, bild: int = 0, vy: str = "sida
     docka.ZOOM = SKARPA
     for r in riggar:
         r._enstaka, r.bilder = {"skugga": (Image.new("RGBA", (1, 1)), 0, 0)}, None
+        # En vara på ryggen är lika stor och sitter likadant som i game/View/Klippdocka.cs.
+        if vara and not any(vara in q.delar for q in riggar):
+            sida = 54 * SKARPA
+            r._enstaka[vara] = (Image.open(ART.parent / "game" / "art" / "goods" / f"{vara}.png").convert("RGBA").resize((sida, sida), Image.LANCZOS), sida / 2, sida * 122 / 128)
     try:
         im = docka.satt_ihop(rigg, figur, vy, rorelse or f.arbete, bild, zoom=SKARPA, ram=(420, 340), fot=(210, 290), spegel=spegel, vara=vara, riggar=riggar)
     finally:

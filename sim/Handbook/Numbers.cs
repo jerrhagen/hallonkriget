@@ -128,11 +128,14 @@ public sealed class Numbers
     private static string Digits(int n) => n.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Talet på en väg, till exempel buildings.boden.cost.brador.</summary>
-    public int Lookup(string path)
+    public int Lookup(string path) => Find(path) ?? throw new GameDataException($"handboken: {path} leder inte till ett heltal");
+
+    /// <summary>Som Lookup, men null när vägen inte leder till ett heltal.</summary>
+    public int? Find(string path)
     {
         var keys = path.Split('.');
         if (keys[0] is "regel" or "antal")
-            return Rule(path) ?? throw new GameDataException($"handboken: {path} finns inte");
+            return Rule(path);
         // Byggtiden står bara i datan när huset har en egen, och slagen räknas ut.
         if (keys[0] == "byggtid" && keys.Length == 2) return _data.Building(keys[1]).BuildTicks / GameState.TicksPerSecond;
         if (keys[0] == "sangar" && keys.Length == 2) return _data.Building(keys[1]).Beds;
@@ -142,11 +145,13 @@ public sealed class Numbers
             if (name != keys[0]) continue;
             var at = root;
             for (int i = 1; i < keys.Length; i++)
-                at = Step(at, keys[i], top: i == 1) ?? throw new GameDataException($"handboken: {path} finns inte ({keys[i]})");
-            if (at.ValueKind == JsonValueKind.Number && at.TryGetInt32(out int n)) return n;
-            throw new GameDataException($"handboken: {path} är inget heltal");
+            {
+                if (Step(at, keys[i], top: i == 1) is not { } next) return null;
+                at = next;
+            }
+            return at.ValueKind == JsonValueKind.Number && at.TryGetInt32(out int n) ? n : null;
         }
-        throw new GameDataException($"handboken: {path} börjar inte med en datafil");
+        return null;
     }
 
     private static JsonElement? Step(JsonElement at, string key, bool top)

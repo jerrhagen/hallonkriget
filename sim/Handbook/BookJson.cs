@@ -35,6 +35,7 @@ public static class BookJson
     public static string Write(GameData data, Func<string, string> readFile)
     {
         var book = Book.Read(data, readFile, Mark);
+        var numbers = new Numbers(data, readFile, book.Maps.Count);
         using var stream = new MemoryStream();
         using (var w = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
@@ -189,9 +190,31 @@ public static class BookJson
                 w.WriteString("date", m.Date);
                 List(w, "goals", m.Goals, g => w.WriteString("text", g.Text));
             });
+            w.WriteStartObject("numbers");
+            foreach (string path in Paths(data))
+                if (numbers.Find(path) is { } n) w.WriteNumber(path, n);
+            w.WriteEndObject();
             w.WriteEndObject();
         }
         return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    /// <summary>Vägarna till talen i häftets tabeller. Ett tal som inte står i datan (en räckvidd som är noll) hoppas över.</summary>
+    private static List<string> Paths(GameData data)
+    {
+        var paths = new List<string>();
+        foreach (var u in data.Units)
+        {
+            foreach (string key in new[] { "attack", "defence", "mood", "speed", "range", "recruits", "squad" }) paths.Add($"units.{u.Id}.{key}");
+            foreach (var d in data.Units)
+                if (u.Attack > 0) paths.Add($"slag.{u.Id}.{d.Id}");
+        }
+        foreach (var b in data.Buildings)
+        {
+            paths.Add($"byggtid.{b.Id}");
+            foreach (string g in Gathers(b)) paths.Add(g.Split('|')[1]);
+        }
+        return paths;
     }
 
     /// <summary>Kartan som text, en rad per rad, med ett tecken per ruta.</summary>

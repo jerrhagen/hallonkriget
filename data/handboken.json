@@ -224,10 +224,10 @@
 
   "varugrupper": [
     { "titel": "Till bygget och smedjan", "varor": ["timmer", "brador", "ved", "sten", "skrot", "jarn", "verktyg", "skinn", "lader"] },
+    { "titel": "Till armén", "varor": ["rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans", "traktor", "bensin"] },
     { "titel": "Från åkern och snåret", "varor": ["sad", "potatis", "ho", "mjol", "hallon", "kart", "vatten"] },
     { "titel": "Från djuren", "varor": ["agg", "mjolk", "ull", "hona", "gas", "gris", "sugga"] },
-    { "titel": "På bordet", "varor": ["pannkakor", "sylt", "korv", "knackebrod", "abborre", "svagdricka", "kaffe", "surrogatkaffe"] },
-    { "titel": "Till armén", "varor": ["rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans", "traktor", "bensin"] }
+    { "titel": "På bordet", "varor": ["pannkakor", "sylt", "korv", "knackebrod", "abborre", "svagdricka", "kaffe", "surrogatkaffe"] }
   ],
 
   "hus": {

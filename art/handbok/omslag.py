@@ -21,7 +21,7 @@ from handbok.figurer import klipp  # noqa: E402
 BREDD, HOJD = 148, 210
 PUNKTER = 300 / 25.4
 
-KRAM, ROTT = "#f3ead3", "#a3341f"
+KRAM, ROTT = "#f2ead3", "#a3341f"
 HIMMEL, BORT, NARA, MARK = "#efd9a0", "#b9b873", "#8f9c55", "#6f8142"
 
 

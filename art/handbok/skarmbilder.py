@@ -31,7 +31,7 @@ PANELEN = (0, 176, 288, 720)
 # namn: (scen, argument, (x0, y0, x1, y1))
 BILDER = {
     "skarmen": ("Gard", "--karta=grannarna --dator --spola=11 --zoom=0.5 --flik=bygg", (0, 0, 1280, 720)),
-    "skogshuggarkojan": ("Gard", "--karta=grannarna --spola=0 --zoom=0.75 --kamera=8,24 --bygga=skogshuggarkojan --mus=7,24", (300, 90, 840, 450)),
+    "skogshuggarkojan": ("Gard", "--karta=grannarna --spola=0 --zoom=0.75 --kamera=8,24 --bygga=skogshuggarkojan --mus=7,24", (330, 160, 900, 477)),
     "sagboden": ("Vyprov", "--spola=1.7 --vyer=12,28.5,0.9", (340, 160, 940, 560)),
     "stigen": ("Vyprov", "--spola=2.2 --vyer=12.5,28.5,0.8", (340, 160, 940, 560)),
     "veden": ("Vyprov", "--spola=13 --vyer=9,26.5,0.8", (340, 160, 940, 560)),
@@ -44,7 +44,7 @@ BILDER = {
     "snaret": ("Vyprov", "--spola=0 --vyer=47.5,19.5,0.8", (140, 60, 1140, 660)),
     "strid": ("Stridsprov", "--visa=blandad --tick=70 --zoom=1.1 --flytta=0,-3", (140, 60, 1140, 660)),
     "rafsor": ("Stridsprov", "--visa=rafsor --tick=60 --zoom=1.3 --flytta=0,-3", (140, 60, 1140, 660)),
-    "kaffe": ("Stridsprov", "--visa=kaffe --tick=60 --zoom=1.7", (140, 60, 1140, 660)),
+    "kaffe": ("Stridsprov", "--visa=kaffe --tick=60 --zoom=2.2", (140, 60, 1140, 660)),
     "hustagning": ("Stridsprov", "--visa=hus --tick=60 --zoom=1.1 --flytta=0,-3", (140, 60, 1140, 660)),
 }
 
