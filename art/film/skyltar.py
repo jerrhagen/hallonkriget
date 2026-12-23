@@ -137,7 +137,7 @@ def namn(storlek: tuple[int, int]) -> tuple[Image.Image, tuple[int, int]]:
     w, h = storlek
     staende = h > w
     bild = render(skylt.skylt(), w * (.86 if staende else .50) / 240)
-    return bild, (round((w - bild.width) / 2), round(h * (.67 if staende else .73) - bild.height))
+    return bild, (round((w - bild.width) / 2), round(h * (.63 if staende else .73) - bild.height))
 
 
 def journal(rubrik: str, under: str, storlek: tuple[int, int], fro: int = 29) -> tuple[Image.Image, tuple[int, int]]:

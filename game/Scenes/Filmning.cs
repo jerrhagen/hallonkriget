@@ -91,7 +91,7 @@ public partial class Filmning : Node
         Engine.TimeScale = _tempo;
         if (Gard.Open is not { } farm)
         {
-            GetParent().AddChild(_still = new Camera2D { Name = "Kamera" });
+            AddChild(_still = new Camera2D { Name = "Kamera" });
             return;
         }
         if (_motif is { } motif)
@@ -133,16 +133,17 @@ public partial class Filmning : Node
         foreach (var overlay in farm.World.GetChildren().OfType<MapOverlay>()) overlay.Visible = false;
     }
 
-    /// <summary>Bilden bakom huvudmenyn (--meny). Den fyller fönstret vid zoom 1, och platsen är hundradelar av fönstret från mitten.</summary>
+    /// <summary>Bilden bakom huvudmenyn (--meny). Den fyller fönstret vid zoom 1, och platsen är hundradelar av fönstret från mitten. Bilden är större än fönstret åt höger och nedåt.</summary>
     private void FilmMenu()
     {
         foreach (var node in GetTree().Root.FindChildren("Lager", "CanvasLayer", owned: false)) ((CanvasLayer)node).Visible = false;
         if (_still is null) return;
         var (place, zoom) = At(_clock);
         var size = GetViewport().GetVisibleRect().Size;
-        var half = Vector2.One * (0.5f / zoom);
+        var half = size / 2 / zoom;
+        var end = GetTree().Root.FindChildren("Bild", "Node2D", owned: false).OfType<MenuPicture>().FirstOrDefault()?.End ?? size;
         _still.Zoom = Vector2.One * zoom;
-        _still.Position = size * (Vector2.One / 2 + place / 100).Clamp(half, Vector2.One - half);
+        _still.Position = (size * (Vector2.One / 2 + place / 100)).Clamp(half, (end - half).Max(half));
         _still.ForceUpdateScroll();
     }
 

@@ -17,6 +17,9 @@ public partial class MenuPicture : Node2D
 {
     private const int Width = 30, Height = 15;
 
+    /// <summary>Bildens högra nedre hörn på skärmen. Den är större än fönstret, och en filmkamera kan visa resten (Filmning.cs).</summary>
+    public Vector2 End => Position + new Vector2(Width, Height) * Tile * Scale;
+
     /// <summary>Så många rutor på höjden syns, och vilken ruta som är uppe till vänster.</summary>
     private const float TilesHigh = 8.2f;
     private static readonly Vector2 Corner = new(2.4f, 1.9f);
