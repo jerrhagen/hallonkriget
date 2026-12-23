@@ -251,11 +251,12 @@ public static class Tournament
     }
 
     /// <summary>
-    /// Slåss någon på gården, eller håller någon på att ta ett hus där? Kriget om hallonen räknas inte, och inte bärplockarstugan
-    /// intill snåret, som vakten går förbi: det är inget anfall mot gården, och utkiken varslar inte om det.
+    /// Är grannens armé ute på anfall, och slåss någon på gården eller håller på att ta ett hus där? Kriget om hallonen räknas inte: vakterna
+    /// och kaffedrängarna på väg till och från snåret slåss gärna utanför bärplockarstugan, och det är inget anfall mot gården.
     /// </summary>
     private static bool IsHit(GameState state, byte player)
     {
+        if (!state.Players.Any(o => o.Id != player && state.Computer(o.Id) is { Attacking: true })) return false;
         bool AtTheBerries(TilePoint t) => state.HasThicketVictory && state.IsNearThicket(t);
         var houses = state.Buildings.Where(b => b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined && !AtTheBerries(b.Entrance)).ToList();
         return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 && !AtTheBerries(p.Tile) &&
