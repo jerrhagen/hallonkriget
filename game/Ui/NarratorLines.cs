@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Ui;
@@ -55,13 +56,25 @@ public sealed class NarratorLines
 
     /// <summary>"tio gäss", "en man med räfsa", eller Algot och Holger vid namn.</summary>
     public string Units(GameState state, int unit, int count, byte owner) =>
-        unit < 0 ? Say("enhet_okand", 0) : state.Data.Units[unit].Hero ? HeroOf(state, owner) : Count("enhet_" + state.Data.Units[unit].Id, Math.Max(1, count));
+        unit < 0 ? Say("enhet_okand", 0) : state.Data.Units[unit].Hero ? UnitName(state, unit, owner) : Units(state.Data.Units[unit], state.Players[owner].Faction, Math.Max(1, count));
+
+    /// <summary>"fyra pysslingar med kratta" på Torpet, "fyra man med räfsa" på Storgården.</summary>
+    public string Units(UnitDef unit, Faction faction, int count)
+    {
+        string key = $"enhet_{unit.Id}", own = $"{key}_{(faction == Faction.Torpet ? "torpet" : "storgarden")}";
+        return Count(_lines.ContainsKey(own + ".en") ? own : key, count);
+    }
 
     /// <summary>"räfsbrigaden", eller gubben vid namn.</summary>
     public static string UnitName(GameState state, int unit, byte owner) =>
-        unit < 0 ? "" : state.Data.Units[unit].Hero ? HeroOf(state, owner) : Small(state.Data.Units[unit].Name);
+        unit < 0 ? "" : state.Data.Units[unit] is var u && u.Hero ? u.NameIn(state.Players[owner].Faction) : Small(u.NameIn(state.Players[owner].Faction));
 
-    private static string HeroOf(GameState state, byte owner) => state.Players[owner].Faction == Faction.Torpet ? "Algot" : "Holger";
+    /// <summary>Den som bär ut kaffet på gården, i de två former som raderna behöver: "kaffepigan" och "en kaffepiga".</summary>
+    public (string, string)[] ServerOf(GameState state, byte owner)
+    {
+        if (state.Data.Units.FirstOrDefault(u => u.Server) is not { } server) return Array.Empty<(string, string)>();
+        return new[] { ("kaffebararen", UnitName(state, server.Index, owner)), ("en_kaffebarare", Units(server, state.Players[owner].Faction, 1)) };
+    }
 
     public static string Word(int n) => n >= 0 && n < Words.Length ? Words[n] : n.ToString();
 

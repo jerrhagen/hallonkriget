@@ -117,6 +117,8 @@ class Drakt:
     rand: str | None = None             # stickad mudd i halsen och nertill
     flott: bool = False                 # mjöl, sot eller damm
     flottfarg: str = "#ffffff"
+    bindel: bool = False                # uppbådets armbindel
+    stor_bindel: bool = False           # sydd åt en vuxen
     extra: tuple = field(default_factory=tuple)
 
 
@@ -414,6 +416,9 @@ def overarm(c: Duk, m: Matt, d: Drakt, vy: str = "sida") -> None:
            monster=d.armmonster or (d.monster if not d.arm else None), botten=1.0, topp=1.1 if d.vast or vy != "sida" else None)
     c.strek([(-t * 0.5, ln * 0.8), (t * 0.05, ln * 0.7)], 0.7, opacity=0.6)
     c.strek([(t * 0.46, ln * 0.86), (-t * 0.02, ln * 0.92)], 0.7, opacity=0.55)
+    if d.bindel:
+        from people.armedelar import bindel
+        bindel(c, ln, t, d.stor_bindel)
 
 
 def _hand(c: Duk, m: Matt, ln: float, hud: str, oppen: bool) -> None:
