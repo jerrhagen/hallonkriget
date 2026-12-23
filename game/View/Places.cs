@@ -92,7 +92,7 @@ public sealed class Places
     /// </summary>
     private static readonly Vector2[] Seats =
     {
-        new(62, -46), new(142, -46), new(218, -48), new(100, -46), new(28, -42), new(182, -34), new(250, -62), new(4, -64),
+        new(62, -46), new(142, -46), new(218, -48), new(100, -46), new(28, -42), new(182, -34),
     };
 
     private readonly Dictionary<int, (int Table, int Seat)> _seated = new();

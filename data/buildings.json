@@ -324,7 +324,7 @@
         "sten": 3
       },
       "table": 40,
-      "seats": 8,
+      "seats": 6,
       "per_food": 10,
       "blocked": [
         "kaffe"

@@ -6,7 +6,7 @@
     "eat_at": 30,
     "rest_seconds": 180,
     "start_spread": 2,
-    "portion_seconds": 10
+    "portion_seconds": 15
   },
   "food": [
     { "good": "pannkakor", "mood": 60, "bonus": "fart", "percent": 10, "seconds": 180 },
