@@ -15,7 +15,7 @@
 
   <!-- Minnet av matchen följer med när ett sparat spel laddas, så prestandamätningen behöver det. Filerna klarar sig utan Godot. -->
   <ItemGroup>
-    <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs" LinkBase="Ui" />
+    <Compile Include="..\game\Net\SaveFile.cs;..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs" LinkBase="Ui" />
   </ItemGroup>
 
 </Project>

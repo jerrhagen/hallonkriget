@@ -32,7 +32,7 @@ public sealed partial class GameState
     private readonly List<Person> _people = new();
     private readonly List<(byte Owner, TilePoint Tile)> _plannedPaths = new();
     private int _nextPersonId;
-    private Pathfinder? _pathfinder;
+    [Replay.NotSaved] private Pathfinder? _pathfinder;
     private int[]? _peopleOnTile;
 
     public IReadOnlyList<Person> People => _people;

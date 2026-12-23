@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime;
+using Hallonkriget.Game.Net;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Advice;
@@ -43,6 +44,7 @@ public static class Performance
 
         if (what is "allt" or "start") Start(args);
         if (what == "start-inne") StartInside(dataDir, Word(1, "hallonbacken"));
+        if (what == "ladda-inne") LoadInside(data, Word(1, ""));
         if (what is "allt" or "strid") Battle(data, Map("slatten"), what == "allt" ? 60 : int.Parse(Word(1, "60")), laps);
         if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps);
         if (what is "allt" or "ladda") SaveAndLoad(data, dataDir, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), seed, what == "allt" ? 120 : int.Parse(Word(2, "120")));
@@ -249,15 +251,21 @@ public static class Performance
         return new Advisor(AdvisorLines.Parse(file, faction), 0) { Lessons = Lesson.ParseMatch(file, faction, state.Data, state.Start), Firsts = new FirstTimes(file, faction, 0) };
     }
 
+    /// <summary>
+    /// Sparar och laddar som LocalMatch, med SaveFile. "ladda" är med uppvärmd kod och "första gången" i ett nystartat program,
+    /// som när någon fortsätter gårdagens match. "spela upp" är det som händer med en sparfil från ett annat bygge.
+    /// </summary>
     private static void SaveAndLoad(GameData data, string dataDir, MapDef map, ulong seed, int last)
     {
         var setup = Computers(map, data, seed);
         var state = GameState.NewMatch(setup);
         var replay = Replay.For(setup);
+        var moment = new SaveFile.Moment(state, new MatchMemory(state, 0), AdvisorFor(state, dataDir));
         var none = Array.Empty<Command>();
+        string path = Path.GetTempFileName();
         Console.WriteLine();
         Console.WriteLine($"Spara och ladda på {map.Id}, {map.Starts.Length} gårdar, frö {seed}. Millisekunder.");
-        Console.WriteLine($"{"",-12}{"spara",8}{"fil, kB",9}{"ladda",9}{"varav kontrollsummor",22}{"rådgivaren",12}{"minnet",8}{"allokerat, MB",15}{"kvar, MB",10}");
+        Console.WriteLine($"{"",-12}{"spara",8}{"fil, kB",9}{"ladda",9}{"första gången",15}{"spela upp",11}{"varav kontrollsummor",22}{"matchen i minnet, MB",22}");
         foreach (int minute in new[] { 30, 60, 120 }.Where(m => m <= last))
         {
             while (state.TickCount < minute * 600)
@@ -265,35 +273,64 @@ public static class Performance
                 replay.Record(state.TickCount, none);
                 state.Tick(none);
                 replay.AfterTick(state);
+                moment.Memory.Update(state);
+                if (!state.Players[0].Defeated) moment.Advisor.Update(state);
             }
-            byte[] file = replay.ToBytes();
-            long save = Best(5, () => file = replay.ToBytes());
+            byte[] file = Array.Empty<byte>();
+            long save = Best(5, () => file = SaveFile.Write(replay, moment));
 
-            long kept = GC.GetTotalMemory(true), bytes = GC.GetAllocatedBytesForCurrentThread();
-            long before = Stopwatch.GetTimestamp(), advising = 0, remembering = 0;
-            Advisor? advisor = null;
-            MatchMemory? memory = null;
-            var read = Replay.FromBytes(file);
-            var loaded = read.Play(data, afterTick: s =>
-            {
-                long t = Stopwatch.GetTimestamp();
-                advisor ??= AdvisorFor(s, dataDir);
-                if (!s.Players[0].Defeated) advisor.Update(s);
-                long u = Stopwatch.GetTimestamp();
-                memory ??= new MatchMemory(s, 0);
-                memory.Update(s);
-                advising += u - t;
-                remembering += Stopwatch.GetTimestamp() - u;
-            });
-            long load = Stopwatch.GetTimestamp() - before;
-            bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            long kept = GC.GetTotalMemory(true);
+            var loaded = SaveFile.Read(file, data).Moment;
             kept = GC.GetTotalMemory(true) - kept;
-            GC.KeepAlive(loaded);
-            if (loaded.Hash() != state.Hash()) Console.WriteLine("FEL: den laddade matchen är en annan");
+            if (loaded?.State.Hash() != state.Hash()) Console.WriteLine("FEL: den laddade matchen är en annan");
+            long load = Best(5, () => loaded = SaveFile.Read(file, data).Moment);
+
+            File.WriteAllBytes(path, file);
+            double first = Enumerable.Range(0, 5).Min(_ => double.Parse(Ask("ladda-inne", path)));
+
+            long before = Stopwatch.GetTimestamp();
+            var played = PlayFromStart(Replay.FromBytes(file), data, dataDir);
+            long play = Stopwatch.GetTimestamp() - before;
+            if (played.Hash() != state.Hash()) Console.WriteLine("FEL: den uppspelade matchen är en annan");
             // Kontrollsummorna: en för var hundrade tick, och de blir dyrare ju mer som finns på kartan. Här är alla som den sista.
             long check = Best(20, () => state.Hash()) * replay.Checksums.Count;
-            Console.WriteLine($"minut {minute,-6}{Milli(save),8:F1}{file.Length / 1024.0,9:F0}{Milli(load),9:F0}{Milli(check),22:F0}{Milli(advising),12:F0}{Milli(remembering),8:F0}{bytes / 1e6,15:F0}{kept / 1e6,10:F1}");
+            Console.WriteLine($"minut {minute,-6}{Milli(save),8:F1}{file.Length / 1024.0,9:F0}{Milli(load),9:F0}{first,15:F0}{Milli(play),11:F0}{Milli(check),22:F0}{kept / 1e6,22:F1}");
         }
+        File.Delete(path);
+    }
+
+    /// <summary>Reprisen från början, med rådgivaren och minnet bredvid, som LocalMatch.Load gör utan ögonblicksbild.</summary>
+    private static GameState PlayFromStart(Replay replay, GameData data, string dataDir)
+    {
+        Advisor? advisor = null;
+        MatchMemory? memory = null;
+        return replay.Play(data, afterTick: s =>
+        {
+            advisor ??= AdvisorFor(s, dataDir);
+            if (!s.Players[0].Defeated) advisor.Update(s);
+            memory ??= new MatchMemory(s, 0);
+            memory.Update(s);
+        });
+    }
+
+    /// <summary>Speldatan finns redan när menyn visas. Tiden är från filen till en match som går att fortsätta.</summary>
+    private static void LoadInside(GameData data, string file)
+    {
+        long before = Stopwatch.GetTimestamp();
+        var (replay, moment) = SaveFile.Read(File.ReadAllBytes(file), data);
+        long after = Stopwatch.GetTimestamp();
+        Console.WriteLine(moment?.State.TickCount == replay.EndTick ? $"{Milli(after - before)}" : "NaN");
+    }
+
+    /// <summary>Svaret från ett nystartat program.</summary>
+    private static string Ask(params string[] args)
+    {
+        var info = Itself(args.Prepend("prestanda"));
+        info.RedirectStandardOutput = true;
+        using var process = Process.Start(info)!;
+        string answer = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return answer.Trim();
     }
 
     private static long Best(int times, Action what)
@@ -316,11 +353,7 @@ public static class Performance
         var lines = new List<double[]>();
         for (int i = 0; i < 5; i++)
         {
-            var info = Itself(new[] { "prestanda", "start-inne" });
-            info.RedirectStandardOutput = true;
-            using var process = Process.Start(info)!;
-            lines.Add(process.StandardOutput.ReadToEnd().Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(double.Parse).ToArray());
-            process.WaitForExit();
+            lines.Add(Ask("start-inne").Split(' ').Select(double.Parse).ToArray());
         }
         double Least(int k) => lines.Min(l => l[k]);
         Console.WriteLine($"Starten, bästa av fem program, millisekunder: speldatan {Least(0):F0}, en ny match på hallonbacken {Least(1):F0}, de första tio ticken {Least(2):F0}");

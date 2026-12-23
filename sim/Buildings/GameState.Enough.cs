@@ -19,7 +19,7 @@ public sealed partial class GameState
     /// </summary>
     private int[]? _gear;
     private List<int>? _limited; // varorna som har en gräns
-    private Func<Building, int, bool>? _hasEnough;
+    [Replay.NotSaved] private Func<Building, int, bool>? _hasEnough;
 
     /// <summary>Har gården nog av det receptet ger, så att huset inte gör mer av det just nu?</summary>
     public bool HasEnough(Building b, int recipe) => MoreToMake(b.Owner, b.Def.Recipes[recipe]) <= 0;

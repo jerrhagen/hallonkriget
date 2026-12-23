@@ -129,7 +129,7 @@ public sealed partial class GameState
             if (_pathfinder is not null) _pathfinder.Meter = value;
         }
     }
-    private ITickMeter? _meter;
+    [Replay.NotSaved] private ITickMeter? _meter;
 
     /// <summary>Kontrollsumma över hela tillståndet. Nya fält i tillståndet ska läggas till här.</summary>
     public ulong Hash()

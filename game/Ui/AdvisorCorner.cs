@@ -64,6 +64,7 @@ public partial class AdvisorCorner : CanvasLayer
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
         _advisor = (match as LocalMatch)?.Advisor ?? AdvisorFor(match.State, match.LocalPlayer);
+        if (match is LocalMatch local) local.Advisor = _advisor;
         // Rådet som väntade när spelet sparades står kvar i bubblan.
         _last = Advice is { } waiting ? new Remark(match.State.TickCount, waiting.Text, null) : null;
         _hushed = false;

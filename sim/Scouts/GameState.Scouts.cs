@@ -126,8 +126,8 @@ public sealed partial class GameState
             a.Exposed != exposed ? a.Exposed < exposed : a.Length != length ? a.Length < length : index < other;
     }
 
-    private Pathfinder.Survey? _fromHere, _toThere;
-    private bool[]? _risky;
+    [Replay.NotSaved] private Pathfinder.Survey? _fromHere, _toThere;
+    [Replay.NotSaved] private bool[]? _risky;
 
     private const int DetourTiles = 11;
 

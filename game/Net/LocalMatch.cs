@@ -47,8 +47,11 @@ public sealed class LocalMatch : IMatch
     /// <summary>Likadant i ett uppdrag, med dess spelplan.</summary>
     public MissionPlanPlayer? MissionPilot { get; set; }
 
-    /// <summary>Rådgivaren som har följt en laddad match från början, så att den minns vad den har sagt. Null i en ny match.</summary>
-    public Advisor? Advisor { get; private init; }
+    /// <summary>
+    /// Rådgivaren som har följt matchen från början, så att den minns vad den har sagt. Null i en ny match tills
+    /// AdvisorCorner har satt den. Den följer med i sparfilen.
+    /// </summary>
+    public Advisor? Advisor { get; set; }
 
     public MatchMemory Memory { get; }
 
@@ -139,12 +142,18 @@ public sealed class LocalMatch : IMatch
         for (int i = 0; i < ticks && State.Mission is not { Outcome: not MissionOutcome.Ongoing }; i++) Step();
     }
 
-    public void Save(string path) => File.WriteAllBytes(path, Replay.ToBytes());
+    /// <summary>Utan rådgivare, i en visning, sparas bara reprisen: han går inte att börja om mitt i.</summary>
+    public void Save(string path) => File.WriteAllBytes(path, SaveFile.Write(Replay, Advisor is { } a ? new SaveFile.Moment(State, Memory, a) : null));
 
-    /// <summary>Läser en sparfil och spelar upp den till där den sparades.</summary>
+    /// <summary>Läser en sparfil: ögonblicksbilden om den går att använda, annars spelas matchen upp till där den sparades.</summary>
     public static LocalMatch Load(string path, GameData data)
     {
-        var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
+        var (replay, moment) = SaveFile.Read(File.ReadAllBytes(path), data);
+        if (moment is not null)
+        {
+            moment.Advisor.Chatter = Settings.Chatter; // kan ha ändrats sedan dess
+            return new LocalMatch(data, replay, moment.State, moment.Memory) { Advisor = moment.Advisor };
+        }
         Advisor? advisor = null;
         MatchMemory? memory = null;
         var state = replay.Play(data, afterTick: s =>

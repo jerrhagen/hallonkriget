@@ -229,7 +229,7 @@ public sealed class BuildingDef
 
     /// <summary>Arbetaren går ut på kartan och arbetar där: samlare, och bonden på sin åker.</summary>
     public bool WorksOutside => _worksOutside ??= Gather is not null || FieldWidth > 0 || Array.Exists(Recipes, r => r.Gather is not null);
-    private bool? _worksOutside;
+    [Replay.NotSaved] private bool? _worksOutside;
     public int GatherRadius => Gather?.Radius ?? 0;
 
     /// <summary>Receptet som är valt från början, eller -1: turas om.</summary>
