@@ -14,16 +14,18 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public static class Catalog
 {
-    /// <summary>Byggflikens rader. Varje rad är fem rutor bred och har ett slags hus.</summary>
-    public static readonly string[][] BuildingRows =
+    /// <summary>
+    /// Byggflikens grupper, i den ordning man behöver dem. Raderna är fem rutor breda, så en grupp är helst fem eller tio hus.
+    /// De två sista är små och delar rad.
+    /// </summary>
+    public static readonly (string Name, string[] Houses)[] BuildingGroups =
     {
-        new[] { "boden", "lillstugan", "kafferepet", "lanthandeln", "rosteriet", "mjolkpallen" },
-        new[] { "skogshuggarkojan", "sagboden", "vedboden", "stenrojarboden", "skrotboden" },
-        new[] { "akern", "angen", "brunnen", "barplockarstugan", "fiskeboden" },
-        new[] { "honshuset", "gashagen", "grisstian", "ladugarden", "farhagen" },
-        new[] { "kvarnen", "bagarstugan", "koket", "slakteriet", "bryggstugan" },
-        new[] { "smedjan", "snickarboden", "stickstugan", "garveriet", "uppfinnarverkstan", "maskinhallen" },
-        new[] { "logen", "vedtraven", "hundkojan" },
+        ("Grunden", new[] { "skogshuggarkojan", "sagboden", "vedboden", "stenrojarboden", "brunnen", "boden", "lillstugan", "kafferepet", "lanthandeln", "rosteriet", "mjolkpallen" }),
+        ("Mat och foder", new[] { "akern", "angen", "kvarnen", "bagarstugan", "koket", "fiskeboden", "barplockarstugan", "slakteriet", "bryggstugan" }),
+        ("Djur", new[] { "honshuset", "ladugarden", "farhagen", "grisstian", "gashagen" }),
+        ("Hantverk", new[] { "skrotboden", "smedjan", "snickarboden", "garveriet", "stickstugan" }),
+        ("Armé", new[] { "logen", "uppfinnarverkstan", "maskinhallen" }),
+        ("Försvar", new[] { "vedtraven", "hundkojan" }),
     };
 
     /// <summary>Murarna står bland verktygen, för de läggs ut som en stig.</summary>
@@ -197,7 +199,7 @@ public static class Catalog
     public static List<ProfessionDef> Professions(GameData data, Faction faction)
     {
         var list = data.Professions.Where(p => p.Role != PersonRole.Worker).ToList();
-        foreach (var row in BuildingRows)
+        foreach (var (_, row) in BuildingGroups)
         foreach (var def in Buildable(data, row, faction))
             if (def.Worker is { } w && data.Professions[data.ProfessionIndex(w)] is var p && !list.Contains(p)) list.Add(p);
         return list;

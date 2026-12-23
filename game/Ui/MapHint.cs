@@ -10,9 +10,6 @@ public partial class MapHint : PanelContainer
 {
     private const double Rest = 0.35;
 
-    /// <summary>Så stort är rådgivarens hörn med en lång bubbla.</summary>
-    private static readonly Vector2 Advisor = new(290, 290);
-
     private readonly Hud _hud;
     private readonly Label _name = Style.Text("", Style.HeadSize, kind: Style.Head), _text = Style.Text("", Style.SmallSize);
     private Vector2 _at;
@@ -50,9 +47,12 @@ public partial class MapHint : PanelContainer
         var screen = GetViewportRect().Size;
         var mouse = GetViewport().GetCanvasTransform() * _at;
         var at = mouse + new Vector2(18, 26);
-        // I nedre högra hörnet ligger rådgivarens bubbla. Där står raden till vänster om musen i stället.
-        if (at.X + Size.X > screen.X - Advisor.X && at.Y + Size.Y > screen.Y - Advisor.Y) at.X = Mathf.Min(at.X, screen.X - Advisor.X - Size.X);
-        Position = at.Clamp(new Vector2(Hud.PanelWidth + 4, 4), (screen - Size - Vector2.One * 4).Max(new Vector2(Hud.PanelWidth + 4, 4)));
+        var least = new Vector2(Hud.PanelWidth + 4, 4);
+        at = at.Clamp(least, (screen - Size - Vector2.One * 4).Max(least));
+        // I nedre högra hörnet står rådgivaren med sin bubbla. Där flyttar raden sig åt vänster.
+        foreach (var box in _hud.Taken?.Invoke() ?? System.Array.Empty<Rect2>())
+            if (box.Intersects(new Rect2(at, Size))) at.X = Mathf.Max(least.X, box.Position.X - Size.X - 6);
+        Position = at;
     }
 
     private bool Fill()

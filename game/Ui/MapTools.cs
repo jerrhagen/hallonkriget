@@ -105,7 +105,7 @@ public sealed class MapTools
         State.CanPlace(_hud.Me, def, origin) && _hud.Waiting.HasRoom(def, origin) && !IsOneTooMany(def);
 
     /// <summary>Kärnan räknar bara husen som finns. Det som väntar räknas här.</summary>
-    private bool IsOneTooMany(BuildingDef def) => def.MaxFor(_hud.Faction) is > 0 and var most &&
+    public bool IsOneTooMany(BuildingDef def) => def.MaxFor(_hud.Faction) is > 0 and var most &&
         _hud.MyBuildings.Count(b => b.Def == def) + _hud.Waiting.Houses.Count(h => h.Def == def) >= most;
 
     /// <summary>Vad som hindrar att huset står just här på rutan, eller null.</summary>

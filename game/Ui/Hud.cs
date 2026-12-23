@@ -119,6 +119,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
 
+    /// <summary>Det rådgivarens porträtt och bubbla tar upp av skärmen, för det som annars skulle hamna ovanpå.</summary>
+    public Func<IEnumerable<Rect2>>? Taken;
+
     /// <summary>Det rådgivaren just har varnat för, eller null.</summary>
     public Func<WarningKind?>? Warns;
 
@@ -737,6 +740,21 @@ public partial class Hud : CanvasLayer
         foreach (var b in State.Buildings)
             if (b.Owner == Me && b.Def.IsStorage && b.Stage == BuildingStage.Done) n += b.OutputCount(good);
         return n;
+    }
+
+    /// <summary>
+    /// Det som ligger i förrådet och inte är lovat bort: byggena som pågår och husen som väntar i paus ska ha sitt först. Det
+    /// som en bärare redan har i famnen är taget ur förrådet.
+    /// </summary>
+    public int ToSpare(int good)
+    {
+        int promised = 0;
+        foreach (var b in MyBuildings)
+            if (b.Stage == BuildingStage.Construction) promised += b.MaterialNeeded(good);
+        foreach (var d in State.Deliveries)
+            if (d.Good == good && d.PickedUp && d.To >= 0 && State.Buildings[d.To] is { Stage: BuildingStage.Construction } site && site.Owner == Me) promised -= d.Count;
+        foreach (var (def, _) in Waiting.Houses) promised += def.Cost.Where(c => c.Good == good).Sum(c => c.Count);
+        return Math.Max(0, InStorage(good) - Math.Max(0, promised));
     }
 
     /// <summary>Humöret i snitt i procent av vad var och en kan ha. Gubben och soldaterna har högre tak än 100.</summary>

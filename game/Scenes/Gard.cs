@@ -106,7 +106,9 @@ public partial class Gard : Node2D
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked;
         _advisor.Busy = () => _hud.SeesFight;
+        _advisor.Pointed = () => AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
+        _hud.Taken = () => _advisor.Taken;
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
