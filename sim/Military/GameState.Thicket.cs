@@ -36,9 +36,24 @@ public sealed partial class GameState
 
     internal bool IsNearThicket(TilePoint t) => Thicket is { } a && t.X >= a.X0 - ThicketEdge && t.X <= a.X1 + ThicketEdge && t.Y >= a.Y0 - ThicketEdge && t.Y <= a.Y1 + ThicketEdge;
 
-    /// <summary>Burkarna sylt som gården har kokat under matchen. De som är uppätna räknas också.</summary>
-    public int JarsMade(int player) => _players[player].Produced[_jam ??= Data.GoodIndex("sylt")];
+    /// <summary>
+    /// Burkarna sylt som gården har kokat under matchen. De som är uppätna räknas också. En burk som Sixten har stulit räknas
+    /// hos den som fick hem den, och inte hos den som kokade den.
+    /// </summary>
+    public int JarsMade(int player) => IntMath.Max(0, _players[player].Produced[Jam] + _players[player].JarsStolen);
+    private int Jam => _jam ??= Data.GoodIndex("sylt");
     private int? _jam;
+
+    /// <summary>Katten är hemma med något i munnen. Tappar han burken på vägen har ingen vunnit eller förlorat något på det.</summary>
+    private void CountStolenJar(Scouts.Scout cat, int good)
+    {
+        if (good == Jam && cat.TakenFrom != GameMap.NoOwner)
+        {
+            _players[cat.TakenFrom].JarsStolen--;
+            _players[cat.Owner].JarsStolen++;
+        }
+        cat.TakenFrom = GameMap.NoOwner;
+    }
 
     /// <summary>Tick kvar för gården att hålla snåret.</summary>
     public int ThicketTicksLeft(int player) => Data.Thicket is { } rules ? IntMath.Max(0, rules.HoldTicks - _players[player].ThicketTicks) : 0;

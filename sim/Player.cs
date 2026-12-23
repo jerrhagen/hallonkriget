@@ -40,6 +40,9 @@ public sealed class Player
     /// </summary>
     public int ThicketTicks { get; internal set; }
 
+    /// <summary>Burkar sylt som katten har burit hem från grannar, minus dem som grannarnas katter har tagit härifrån.</summary>
+    public int JarsStolen { get; internal set; }
+
     /// <summary>Alla förråd är tagna och inga soldater finns kvar.</summary>
     public bool Defeated { get; internal set; }
     public int DefeatedAt { get; internal set; }
@@ -73,6 +76,7 @@ public sealed class Player
         h.Add(Defeated);
         h.Add(DefeatedAt);
         h.Add(ThicketTicks);
+        h.Add(JarsStolen);
         h.AddSparse(Equipped);
     }
 }

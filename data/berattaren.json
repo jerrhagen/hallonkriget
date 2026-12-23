@@ -142,6 +142,12 @@
     "Grannens katt har setts vid {hus}. Efteråt saknades {sak}.",
     "{Sak} har försvunnit ur {hus}. En katt lämnade platsen utan att springa."
   ],
+  "stulen_sylt": [
+    "En burk sylt har försvunnit ur {hus}. Grannens katt sågs i närheten, och hade svårt att svara. Burken räknas nu där."
+  ],
+  "katt_hem_sylt": [
+    "{Namn} har kommit hem med en burk av grannens sylt. Den räknas härmed som vår."
+  ],
   "vart_bord": [
     "Grannens katt sitter på bordet i vårt kafferep. Folket står runt om och väntar."
   ],
@@ -180,7 +186,7 @@
     "agg": "ett ägg", "hona": "en höna", "gas": "en gås", "gris": "en gris",
     "sugga": "en sugga", "mjolk": "en flaska mjölk", "ull": "en ulltuss", "skinn": "ett skinn",
     "abborre": "en abborre", "mjol": "en påse mjöl", "knackebrod": "ett knäckebröd", "pannkakor": "en pannkaka",
-    "korv": "en korv", "sylt": "en burk sylt", "svagdricka": "en flaska svagdricka", "surrogatkaffe": "en påse surrogat",
+    "korv": "en korv", "sylt": "en burk sylt", "saft": "en tillbringare saft", "svagdricka": "en flaska svagdricka", "surrogatkaffe": "en påse surrogat",
     "kaffe": "en påse kaffe", "verktyg": "ett verktyg", "rafsa": "en räfsa", "hogaffel": "en högaffel",
     "tralans": "en trälans", "slangbella": "en slangbella", "kastrullock": "ett kastrullock", "syfingerborgar": "en syfingerborg",
     "stickad_mossa": "en stickad mössa", "lader": "en bit läder", "bensin": "en dunk bensin", "vedkatapult": "en vedkatapult",
