@@ -149,8 +149,8 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
     [Fact]
     public void AnAttackIsNotCalledOffAsItBegins() => Assert.InRange(Sides.Sum(s => s.FalseStarts), 0, _matches.Normal.Count / 4);
 
-    /// <summary>Två sätt att vinna, och inget av dem är det enda. Av 400 matcher slutar ungefär hälften vid snåret (F3).</summary>
-    [Fact(Skip = "Väntar på balansen efter att snåret (F3) och den nya närstriden (F9) slogs ihop: se F7 i docs/implementationsplan.md")]
+    /// <summary>Två sätt att vinna, och inget av dem är det enda. Målet är 25–50 procent vid snåret över många matcher (F7a, docs/beslut.md).</summary>
+    [Fact]
     public void MatchesAreWonBothAtTheThicketAndByTakingTheStores()
     {
         int there = _matches.Normal.Count(m => m.AtThicket), all = _matches.Normal.Count;
@@ -171,7 +171,7 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         }
     }
 
-    /// <summary>Av 400 matcher slutar 76–80 procent i tid (O8, F5). Med sexton är gränsen lägre, annars avgör fröna.</summary>
+    /// <summary>Målet är tre av fyra matcher i tid, mätt på många (F7a, docs/beslut.md). Med sexton är gränsen lägre, annars avgör fröna.</summary>
     [Fact]
     public void MostMatchesEndInTime()
     {
