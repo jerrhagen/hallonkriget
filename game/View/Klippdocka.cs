@@ -228,7 +228,7 @@ public partial class Klippdocka : Node2D
     /// <summary>Kan den här handen göra något? F håller verktyget och B det andra, och den som bär har händerna fulla.</summary>
     public bool HandFree(char hand)
     {
-        if (_good is not null || _figure.Hold is "hang" or "fram" or "ok" or "bar") return false;
+        if (_good is not null || _figure.Hold is "hang" or "fram" or "ok" or "bar" or "bricka") return false;
         var pieces = _figure.Pieces[0]!;
         return hand == 'B' ? !pieces.ContainsKey("andra") : _figure.Hold == "fri" && !pieces.ContainsKey("verktyg");
     }
@@ -485,6 +485,8 @@ public partial class Klippdocka : Node2D
                 if (motion.Tool is not (null or "") && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
                     piece = new DollPiece(tool, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero);
             }
+            // Den som ger upp slänger skölden med räfsan, och ställer ifrån sig kaffepannan.
+            if (frame >= motion.Drops && (slot.Name == "andra" || slot.Name == "rygg" && figure.Hold == "bar")) continue;
             if (slot.Name == "andra" && motion.Other is { } held)
                 piece = DollLibrary.Part(held) is { } other ? new DollPiece(other, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero) : default;
             if (piece.Part is null) continue;

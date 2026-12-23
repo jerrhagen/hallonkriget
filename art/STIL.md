@@ -199,7 +199,9 @@ Torpets folk bor under golvtiljorna och klär sig i det som ramlat ner. De är n
 ## Lägren och soldaterna
 
 - Torpet är små runda figurer i rost, senap, mossa och ull. Storgården är människor i blått, vitt och grått. Blå tröja hör till Storgården; röd, gul och brun till Torpet.
-- Varje enhet har en egen siluett, i båda lägren: räfsbrigaden har hjälm ur köket (kaffekopp, durkslag) och räfsan högt, högaffelgardet är brett med mössa, lock och en plåt på bröstet (grytlapp, bakplåt), slangbellepojkarna är små, vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
+- Varje enhet har en egen siluett, och den är olika i de två lägren. **Torpets armé är det som blev över:** inga två har likadan hjälm, och allt är lagat eller hopsnickrat. Krattkompaniet har krattor av gafflar och hjälmar ur köket, Dörrvakten går bakom var sin dörr, Gummibandet har armborst med klädnypa, Kaffepysslingen en panna större än han själv. **Storgårdens armé är ett uppbåd:** folket är olika, men mössan, armbindeln och redskapet är lika på alla. Räfsbrigaden har båtmössa, Högaffelgardet brandhjälm och såll på bröstet.
+- Armbindeln (vit med blå rand, `bindel` i `Drakt`) har alla på Storgården som slåss, också hästen, och ingen på Torpet.
+- Vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
 
 ## Linje, färg och skugga
 

@@ -2,6 +2,45 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Lägrens arméer skiljs åt (F13)
+
+Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, höns och uppfinningar. Grannen har samlat alla från granngårdarna. Så var det bara delvis: fem enheter var gemensamma och såg likadana ut i båda lägren.
+
+**Tanken.** Torpet slåss med det som blev över, och inga två har likadan hjälm. Storgården är ett uppbåd: folk från fem gårdar i sina egna kläder, men med samma mössa, samma vita armbindel och samma räfsa. På håll skiljer storlek och färg (små i rött, senap och brunt mot långa i blått och grått), och på nära håll skiljer oordningen från ordningen.
+
+| Reglernas enhet | Torpet | Storgården |
+| --- | --- | --- |
+| `rafsbrigaden` | **Krattkompaniet.** Krattan är en krokig gren, en bit linjal och tre matgafflar. Kaffekopp, tesil eller sockerskålens lock på huvudet | **Räfsbrigaden.** Drängar med båtmössa, armbindel och riktig räfsa |
+| `hogaffelgardet` | **Dörrvakten.** Var och en bakom sin dörr, den ena från hemlighuset med hjärta i, den andra från skafferiet. Kastrullocket sitter mitt på dörren | **Högaffelgardet.** Kommunens brandhjälmar ovanpå den stickade mössan, och sållet ur tröskverket på bröstet |
+| `slangbellepojkarna` | **Gummibandet.** Slangbellan har blivit ett armborst: en klyka, en stekspade och en klädnypa till avtryckare | **Slangbellepojkarna.** Grannarnas pojkar, med armbindlar sydda åt vuxna |
+| `gasskvadronen` | **Mårtensgässen.** Bruna och grå lantgäss som skulle ha blivit middag i november. En del har såssnipan på huvudet | **Gåsskvadronen.** Vita prydnadsgäss med sidenband och rosett från lantbruksutställningen |
+| `kaffedrangen` | **Kaffepysslingen.** Pannan på ryggen är större än han, och han häller genom att buga | **Kaffepigan.** Bricka, panna och koppar. Hon niger |
+| `gubben` | **Algot** | **Holger** |
+
+- *Reglerna är desamma.* Namn, figur, antal utseenden och text per läger står under `camps` i `data/units.json` och läses till `UnitLook`. De ingår inte i `Fingerprint`, så `Hash()`, repriserna och `RulesVersion` är orörda. Enhetens id är kvar: det är det som reglerna, datorn och uppdragen använder.
+- *Flera utseenden per enhet* (`looks`): tre för räfsorna, två för gardet och skyttarna, tre för Torpets gäss. Vem som ser ut hur räknas ur personens nummer.
+- *Texterna följer med:* raden vid musen, arméfliken, Logen, berättaren ("Krattkompaniet mötte räfsbrigaden"), dagboken, Sixtens och Majors råd och målen i kampanjen. Beskrivningarna flyttade från `Catalog.cs` till datan, så att handboken kan läsa dem.
+- *Ikonerna* är klippdockorna. De som bär räfsa eller högaffel visas framifrån, för då syns redskapet, dörren och bröstplåten.
+- *Det som blir kvar i gräset* när någon ger upp är det hen bar: krattan, dörren, kaffepannan.
+- Slutscenens folk och gäss är också olika per läger.
+
+**Fyra nya enheter, avstängda.** Varje läger saknade något. De är ritade med rörelser och ikoner, och ligger i datan med `"off": true`. Då finns de inte: varken i `GameData.Units`, hos datorspelaren, i Logen eller i kontrollsumman. Detsamma gäller deras varor (`goods.json`), recept (`buildings.json`) och byte (`trade.json`).
+
+| | Vad de gör i strid | Kostar | Kommer från |
+| --- | --- | --- | --- |
+| **Rosa** (Torpet) | En ko. Går långsamt rakt igenom gärdsgårdar och tål mest i spelet. En pyssling på ryggen styr med en hötapp på ett metspö | rekryt, ko, 2 hö. Kon: 4 hö och 3 vatten | Ladugården |
+| **Ångpiskan** (Torpet) | Fyra mattpiskor drivna av brygghuspannan. Den som stormar rakt på den får det dubbelt tillbaka: Torpets svar på suggorna. Långsam, eldas med ved | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn, 2 brädor, läder | Uppfinnarverkstan |
+| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kårt. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
+| **Cykelkåren** (Storgården) | Prästens cyklar med räfsan längs ramen. Fortast av allt folk och kan ta hus, men tål nästan inget | rekryt, räfsa, cykel | Lanthandeln, mot 5 mjölk eller 3 korv |
+
+- *Valda bort:* en bikupa på hjul (gör samma sak som gässen) och en oxe (gör samma sak som Rosa).
+- *Slås på* genom att ta bort `"off"` på enheten, varorna, recepten och bytet. `GameData.FromFiles(…, everything: true)` läser allt, och ett test låter de fyra slåss. Siffrorna är en första gissning och ska mätas.
+- *Behövs då också:* `RulesVersion` och nya inspelningar, platser i `army` och byggordningen i `dator.json`, `gear_enough` för de nya varorna (annars gör Ladugården kor tills höet är slut), att Ladugården bara visar lägrets eget recept, en gräns på en Rosa per gård, att Rosa stannar vid hö som suggorna vid potatis (`potato` i `humor.json`, rörelsen `vagra` är ritad), platser för varorna i Förråd-fliken, ljud, och ett spår i gräset i stället för två efter en cykel.
+
+**Titta på:** `docs/stilprov/armeer-torpet.jpg`, `armeer-storgarden.jpg`, `armeer-rorelser.jpg`, `armeer-uppstallda.jpg`, `armeer-strid.jpg` och `armeer-snaret.jpg` (ur en vanlig match). Scenen är `Stridsprov.tscn -- --visa=armeer|moter|tjugo|nya` (`Armeprov.cs`), och arken görs om med `python art/people/armeark.py`.
+
+**Kvar:** gässen i Gåshagen är vita också på Torpet, och varan i Logen heter räfsa, högaffel och slangbella i båda lägren.
+
 ## 2026-12-23: Folk som samlas, och hur striden gick
 
 Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.
