@@ -37,7 +37,7 @@ public sealed partial class GameState
 
     public IReadOnlyList<Person> People => _people;
 
-    private Pathfinder Paths => _pathfinder ??= new Pathfinder(Map);
+    private Pathfinder Paths => _pathfinder ??= new Pathfinder(Map) { Meter = _meter };
 
     internal int[] PeopleOnTile => _peopleOnTile ??= new int[Map.TileCount];
 

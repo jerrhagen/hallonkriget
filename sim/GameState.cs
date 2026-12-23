@@ -98,16 +98,37 @@ public sealed partial class GameState
     {
         _events.Clear();
         ApplyCommands(commands);
+        Meter?.Done(TickPart.Commands);
         UpdatePeople();
+        Meter?.Done(TickPart.People);
         UpdateScouts();
+        Meter?.Done(TickPart.Scouts);
         UpdateProduction();
+        Meter?.Done(TickPart.Production);
         MatchDeliveries();
+        Meter?.Done(TickPart.Deliveries);
         UpdateMood();
+        Meter?.Done(TickPart.Mood);
         ResolveCombat();
+        Meter?.Done(TickPart.Combat);
         RunComputerPlayers();
+        Meter?.Done(TickPart.Computers);
         UpdateMission();
+        Meter?.Done(TickPart.Mission);
         TickCount++;
     }
+
+    /// <summary>Den som tar tid på ticken, eller null. Hör inte till tillståndet.</summary>
+    public ITickMeter? Meter
+    {
+        get => _meter;
+        set
+        {
+            _meter = value;
+            if (_pathfinder is not null) _pathfinder.Meter = value;
+        }
+    }
+    private ITickMeter? _meter;
 
     /// <summary>Kontrollsumma över hela tillståndet. Nya fält i tillståndet ska läggas till här.</summary>
     public ulong Hash()

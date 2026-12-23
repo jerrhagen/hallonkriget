@@ -26,6 +26,7 @@ public sealed class Pathfinder
     private readonly int[] _seen;    // sökningens nummer när rutan senast fick ett g-värde
     private readonly int[] _closed;  // sökningens nummer när rutan senast stängdes
     private int _search;
+    private int _visited;            // undersökta rutor sedan början, för mätaren
 
     private Node[] _heap = new Node[256];
     private int _heapCount;
@@ -33,6 +34,9 @@ public sealed class Pathfinder
 
     /// <summary>Kostnaden för den senast hittade vägen, i stegkostnad × Straight/Diagonal.</summary>
     public int LastCost { get; private set; }
+
+    /// <summary>Den som tar tid på sökningarna, eller null.</summary>
+    internal ITickMeter? Meter { get; set; }
 
     public Pathfinder(GameMap map)
     {
@@ -53,7 +57,12 @@ public sealed class Pathfinder
     {
         result.Clear();
         LastCost = 0;
-        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        if (Meter is null) return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        Meter.PathBegins();
+        int before = _visited;
+        bool found = CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        Meter.PathEnds(_visited - before);
+        return found;
     }
 
     /// <summary>
@@ -92,6 +101,7 @@ public sealed class Pathfinder
             int current = Pop();
             if (_closed[current] == _search) continue;
             _closed[current] = _search;
+            _visited++;
 
             if (current == goalIndex)
             {
