@@ -77,7 +77,7 @@ public partial class BuildingView : Node2D
         var def = building.Def;
         Name = $"{def.Id}_{building.Id}";
         YSortEnabled = true;
-        Position = new Vector2(building.Origin.X * T, (building.Origin.Y + def.Height) * T);
+        Position = building.Origin.CornerOf(def.Height);
         _art = HouseArt.Find(def.Id, _faction, def.Width);
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
@@ -159,7 +159,7 @@ public partial class BuildingView : Node2D
                 break;
             case BuildingStage.Done when _art is not null:
                 _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
-                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot));
+                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot) { At = Position });
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
                 AddChild(_life = new HouseLife(_art, _world, Position, _faction, _seed));

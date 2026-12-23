@@ -50,12 +50,15 @@ public partial class Smoke : Node2D
             }
             any |= _alive[i];
         }
-        if (any) _wind = Mathf.Lerp(_wind, Wind.At(GlobalPosition), Mathf.Min(1, seconds * 1.5f));
         // Tecknad film, som figurerna: tolv bilder i sekunden räcker.
         _clock += seconds;
         if (_clock < 1 / Klippdocka.Fps) return;
+        if (any)
+        {
+            _wind = Mathf.Lerp(_wind, Wind.At(GlobalPosition), Mathf.Min(1, _clock * 1.5f));
+            QueueRedraw();
+        }
         _clock = 0;
-        if (any) QueueRedraw();
     }
 
     public override void _Draw()

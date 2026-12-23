@@ -20,6 +20,8 @@ public sealed class FarmLife
     private readonly Node2D _objects;
     private readonly Crew _crew;
     private readonly Debris _debris;
+    private readonly WayWork _ways;
+    private readonly Dictionary<int, Vector2> _tracks = new();
     private readonly Dictionary<TilePoint, BuildingView> _doors = new();
     private readonly List<(Sprite2D Sprite, float Age, Vector2 Size)> _heaps = new();
     private readonly List<DoorWalk> _entering = new();
@@ -28,10 +30,11 @@ public sealed class FarmLife
 
     public Critters Critters { get; }
 
-    public FarmLife(WorldView world, Node2D objects)
+    public FarmLife(WorldView world, Node2D objects, Node2D flat)
     {
         (_world, _objects) = (world, objects);
         _crew = new Crew(world);
+        flat.AddChild(_ways = new WayWork(world.Field));
         world.AddChild(_debris = new Debris(world.Effects));
         world.AddChild(Critters = new Critters(world));
     }
@@ -43,6 +46,7 @@ public sealed class FarmLife
     public void Advance(float seconds, Rect2 view, float zoom)
     {
         Wind.Advance(seconds);
+        _ways.Advance(seconds, State.TickCount);
         _debris.Advance(seconds);
         Critters.Advance(seconds, view, zoom);
         for (int i = _entering.Count - 1; i >= 0; i--)
@@ -78,7 +82,27 @@ public sealed class FarmLife
         }
     }
 
-    public void Tick() => _crew.Forget(State.TickCount);
+    public void Tick()
+    {
+        _crew.Forget(State.TickCount);
+        _ways.Tick(State);
+    }
+
+    /// <summary>Krattas gruset på rutan ut just nu?</summary>
+    public bool IsSpreading(TilePoint tile) => _ways.IsSpreading(tile);
+
+    /// <summary>Traktorn och katapulten är tunga: hjulen gör spår i gräset som ligger kvar en stund.</summary>
+    public void Rolled(int person, Vector2 at)
+    {
+        if (!_tracks.TryGetValue(person, out var last))
+        {
+            _tracks[person] = at;
+            return;
+        }
+        if (at.DistanceTo(last) < 26) return;
+        _world.Effects.Marks.AddTrack(last, at, 16);
+        _tracks[person] = at;
+    }
 
     // ---- Folket ----
 
@@ -176,13 +200,6 @@ public sealed class FarmLife
         _objects.AddChild(heap);
         _heaps.Add((heap, 0, heap.Scale));
     }
-}
-
-/// <summary>Måtten mellan rutor och världens pixlar som husen räknar med.</summary>
-public static class TileMeasure
-{
-    /// <summary>Nedre vänstra hörnet av ett hus som är height rutor högt.</summary>
-    public static Vector2 CornerOf(this TilePoint origin, int height) => new(origin.X * WorldView.Tile, (origin.Y + height) * WorldView.Tile);
 }
 
 /// <summary>

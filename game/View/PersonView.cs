@@ -543,7 +543,7 @@ public partial class PersonView : Node2D
                 _doll.Play(_world.Life.Doing(Person.Id) is { } doing ? doing.Motion ?? "hamra" : "hamra");
                 break;
             case PersonJob.Treading or PersonJob.LayingGravel:
-                _doll.Play("stampa");
+                _doll.Play(Person.Job == PersonJob.LayingGravel ? "kratta" : "stampa");
                 break;
             case PersonJob.Gathering when _work is { Motion: not "" } && _doll.Can(_work.Motion):
                 _doll.Play(_work.Motion);
@@ -612,6 +612,7 @@ public partial class PersonView : Node2D
         _doll.OnScreen = view.HasPoint(Position);
         _doll.Advance(seconds, Position.DistanceTo(_drawn) / _doll.Scale.X);
         _drawn = Position;
+        if (Person.Unit >= 0 && _data.Units[Person.Unit].Vehicle) _world.Life.Rolled(Person.Id, Position);
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         float lift = _world.Life.LiftOf(Person.Id, alpha);
         if (_jolt != Vector2.Zero || lift != _lift)

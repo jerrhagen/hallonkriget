@@ -15,10 +15,15 @@ public static class Wind
     /// <summary>Speltiden vinden har blåst. Står still när spelet är pausat.</summary>
     public static float Time { get; private set; }
 
+    private static float _shown = -1;
+
     public static void Advance(float seconds)
     {
         // Varvas efter en timme, så att talen inte blir så stora att rörelsen hackar.
         Time = (Time + seconds) % 3600;
+        // Att byta ett globalt tal kostar en halv millisekund. Trettio gånger i sekunden räcker för det som gungar.
+        if (Mathf.Abs(Time - _shown) < 1 / 31f) return;
+        _shown = Time;
         RenderingServer.GlobalShaderParameterSet("vind_tid", Time);
     }
 
@@ -53,10 +58,10 @@ public static class Wind
         if (how is not { } h) return null;
         string key = $"{h.Bends}|{h.Pace}|{h.Leaves}";
         if (Plants.TryGetValue(key, out var known) && GodotObject.IsInstanceValid(known)) return known;
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/vaxt.gdshader") };
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(h.Leaves > 0 ? "res://Shaders/vaxt_lov.gdshader" : "res://Shaders/vaxt.gdshader") };
         material.SetShaderParameter("bojer", h.Bends);
         material.SetShaderParameter("takt", h.Pace);
-        material.SetShaderParameter("lov", h.Leaves);
+        if (h.Leaves > 0) material.SetShaderParameter("lov", h.Leaves);
         return Plants[key] = material;
     }
 

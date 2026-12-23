@@ -15,6 +15,7 @@ public partial class GroupFlag : Node2D
     private readonly Color _color;
     private float _clock, _raised = 1;
     private int _frame;
+    private float _pace = 5;
 
     public GroupFlag(Faction faction, Color color, float phase)
     {
@@ -38,10 +39,11 @@ public partial class GroupFlag : Node2D
 
     public void Advance(float seconds)
     {
-        _clock += seconds * (2.5f + 5 * Wind.At(GlobalPosition));
+        _clock += seconds * _pace;
         int frame = (int)_clock % _cloth.Length;
         if (frame == _frame) return;
         _frame = frame;
+        _pace = 2.5f + 5 * Wind.At(GlobalPosition);
         QueueRedraw();
     }
 

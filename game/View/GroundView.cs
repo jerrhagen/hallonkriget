@@ -123,7 +123,7 @@ public partial class GroundView : Node2D
         {
             var item = items[start + i];
             var s = item.Sprite;
-            var at = item.Position - s.Foot * item.Scale;
+            var at = Lay.Point(item.Position) - s.Foot * item.Scale;
             var size = s.Size * item.Scale;
             var full = s.Texture.GetSize();
             var uv = new Rect2(s.Region.Position / full, s.Region.Size / full);

@@ -9,7 +9,3 @@ void vertex() {
 	if (COLOR.r > 0.0) VERTEX.x += COLOR.r * 14.0 * gung(VERTEX, 2.9);
 	COLOR = vec4(1.0);
 }
-
-void fragment() {
-	COLOR = texture(TEXTURE, UV);
-}

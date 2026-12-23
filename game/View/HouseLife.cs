@@ -24,7 +24,7 @@ public partial class HouseLife : Node2D
     private readonly float _phase;
     private Node2D? _closed;
     private Sprite2D? _spider;
-    private float _clock, _doorLeft, _open, _shut;
+    private float _waited, _clock, _doorLeft, _open, _shut;
     private bool _taken;
 
     /// <summary>corner är husets nedre vänstra hörn i världen.</summary>
@@ -35,6 +35,7 @@ public partial class HouseLife : Node2D
         _random.Seed = (ulong)seed;
         _phase = _random.Randf();
         _clock = _phase * 10;
+        _waited = -_phase / Klippdocka.Fps;
         foreach (var p in art.Parts)
         {
             var part = new HousePart(p, art.PartSheet, Position, _phase + _parts.Count * 0.37f);
@@ -106,13 +107,13 @@ public partial class HouseLife : Node2D
             {
                 var half = LifeArt.Node(leaf);
                 half.Position = new Vector2(side == 0 ? w.Position.X - 1 : w.End.X + 1, w.End.Y + 1) - Position;
-                half.SetMeta("full", new Vector2((w.Size.X / 2 + 1.2f) / 12 * (side == 0 ? 1 : -1), (w.Size.Y + 2) / 30) * half.Scale);
+                half.SetMeta("full", new Vector2((w.Size.X / 2 + 1.2f) / 12 * (side == 0 ? 1 : -1), (w.Size.Y * 0.84f + 2) / 30) * half.Scale);
                 node.AddChild(half);
             }
             if (sheet) continue;
             sheet = true;
             var hung = LifeArt.Node(LifeArt.Get("lakan"));
-            hung.Position = new Vector2(w.GetCenter().X, w.End.Y - 2) - Position;
+            hung.Position = new Vector2(w.GetCenter().X, w.End.Y - 4) - Position;
             hung.SetMeta("full", hung.Scale);
             node.AddChild(hung);
         }
@@ -121,6 +122,12 @@ public partial class HouseLife : Node2D
 
     public void Advance(float seconds, bool working, bool fire, bool table)
     {
+        // Tecknad film: tolv bilder i sekunden räcker, och husen byter inte bild samtidigt. Dörren får alla.
+        _waited += seconds;
+        bool moves = _doorLeft > 0 || _open > 0 || _closed is not null && _shut is > 0 and < 1;
+        if (_waited < 1 / Klippdocka.Fps && !moves) return;
+        seconds = _waited;
+        _waited = 0;
         _clock += seconds;
         float wind = Wind.At(_corner);
         _doorLeft = Mathf.Max(0, _doorLeft - seconds);

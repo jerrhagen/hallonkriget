@@ -165,6 +165,15 @@ def panna(c: Duk, i: int):
     c.strek([(-1, -3), (-0.8, 3.2)], 0.6, opacity=0.6)
 
 
+@bild("hjulspar")
+def hjulspar(c: Duk):
+    """Ett stycke hjulspår i gräset, 30 långt: nedtryckt och jordigt, med ränder efter däcket."""
+    c.glaze([(-15, -3), (15, -3), (15, 3), (-15, 3)], "#6b5636", opacity=0.42, blur=1.2)
+    for i in range(6):
+        x = -12.5 + i * 5
+        c.strek([(x, -2.6), (x + 1.8, 0), (x, 2.6)], 1.1, "#54432a", 0.55, amp=0.2)
+
+
 @bild("grushog", antal=2)
 def grushog(c: Duk, i: int):
     """Gruset som har tippats på stigen och ska krattas ut."""
