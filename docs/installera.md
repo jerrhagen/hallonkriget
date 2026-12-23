@@ -62,6 +62,10 @@ Om det inte går:
 1. Packa upp filen, och starta `Hallonkriget.x86_64` i mappen som kom fram. I en terminal: `tar xf Hallonkriget-*-linux.tar.gz` och `./Hallonkriget/Hallonkriget.x86_64`.
 2. På Steam Deck: gör det i skrivbordsläget. Högerklicka sedan på filen och välj Add to Steam, så finns spelet i spelläget också. Spelet styrs med mus, så använd styrplattan, eller koppla in en mus.
 
+## Handboken
+
+`Handboken.pdf` ligger i spelets mapp på Windows och Linux, och på [sidan där du hämtade spelet](https://github.com/jerrhagen/hallonkriget/releases/latest) för alla. Den är på 32 sidor och går att skriva ut som ett häfte i A5. Läs sidorna om de första tio minuterna innan du börjar. Resten går att slå upp i spelet: tryck **B**.
+
 ## När det kommer en ny version
 
 ![Menyn säger att en ny version finns](bilder/menyn.jpg)

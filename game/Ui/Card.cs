@@ -22,6 +22,9 @@ public partial class Card : PanelContainer
     private string _name = "";
     private GoodAmount[] _cost = Array.Empty<GoodAmount>();
 
+    /// <summary>Sidan i Gårdsboken om det man pekar på, eller null. B slår upp den.</summary>
+    public BookTopic? Topic { get; private set; }
+
     public Card(Hud hud)
     {
         _hud = hud;
@@ -56,6 +59,7 @@ public partial class Card : PanelContainer
     private void Open(Control target, Action<Card> fill)
     {
         (_target, _fill) = (target, fill);
+        Topic = null;
         Rebuild();
         Visible = true;
     }
@@ -64,7 +68,14 @@ public partial class Card : PanelContainer
     {
         if (_target != target) return;
         (_target, _fill) = (null, null);
+        Topic = null;
         Visible = false;
+    }
+
+    /// <summary>Tar undan rutan när menyn eller Gårdsboken lägger sig över det man pekar på.</summary>
+    public void PutAway()
+    {
+        if (_target is { } target) Close(target);
     }
 
     private void Rebuild()
@@ -99,7 +110,7 @@ public partial class Card : PanelContainer
     }
 
     /// <summary>Lappen med namnet, ovanför det man pekar på.</summary>
-    private sealed partial class NameTag : Control
+    internal sealed partial class NameTag : Control
     {
         private const int FontSize = Style.SmallSize;
         private const float Icon = 20;
@@ -112,7 +123,8 @@ public partial class Card : PanelContainer
             ZIndex = 11;
         }
 
-        public void Show(string text, (string Icon, int Count, bool Lacks)[] cost, Rect2 target)
+        /// <summary>right är hur långt åt höger lappen får stå.</summary>
+        public void Show(string text, (string Icon, int Count, bool Lacks)[] cost, Rect2 target, float right = Hud.PanelWidth)
         {
             Visible = text != "";
             if (!Visible) return;
@@ -121,7 +133,7 @@ public partial class Card : PanelContainer
             float width = Measure(text) + 14;
             foreach (var c in cost) width += Icon + 12 + Measure(c.Count.ToString());
             Size = new Vector2(width, 23);
-            Position = new Vector2(Mathf.Clamp(target.GetCenter().X - Size.X / 2, 6, Hud.PanelWidth - Size.X - 6), target.Position.Y - Size.Y + 1);
+            Position = new Vector2(Mathf.Clamp(target.GetCenter().X - Size.X / 2, 6, right - Size.X - 6), target.Position.Y - Size.Y + 1);
         }
 
         public override void _Draw()
@@ -146,6 +158,13 @@ public partial class Card : PanelContainer
     public Card Title(string text)
     {
         _rows.AddChild(Style.Heading(text));
+        return this;
+    }
+
+    /// <summary>Det här står det mer om i Gårdsboken.</summary>
+    public Card About(BookTopic topic)
+    {
+        Topic = topic;
         return this;
     }
 

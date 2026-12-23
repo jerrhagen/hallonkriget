@@ -93,7 +93,7 @@ public static class Icons
     /// <summary>En symbol med folk på, som finns i båda lägren: "folk" och "utbilda".</summary>
     public static string Symbol(string name, Faction faction) => Symbol(name + (faction == Faction.Torpet ? "_torpet" : "_storgarden"));
 
-    private static string Figure(UnitDef unit, Faction faction) =>
+    public static string Figure(UnitDef unit, Faction faction) =>
         UnitArt.FigureOf(unit, faction);
 
     private static string Prefix(Faction faction) => faction == Faction.Torpet ? "t_" : "s_";

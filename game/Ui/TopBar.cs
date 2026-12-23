@@ -3,7 +3,7 @@ using Godot;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>Raden överst: veckodag och klocka, paus och hastighet, folket och sängarna, loggen och menyn.</summary>
+/// <summary>Raden överst: veckodag och klocka, paus och hastighet, folket och sängarna, loggen, Gårdsboken och menyn.</summary>
 public partial class TopBar : PanelContainer
 {
     private readonly Hud _hud;
@@ -65,11 +65,14 @@ public partial class TopBar : PanelContainer
         var menu = new IconButton(Icons.Symbol("meny"), 32) { IconSize = 20 };
         menu.OnPress(_menu.Open);
         _hud.Card.Explain(menu, c => c.Title("Meny (Esc)"));
+        var book = new IconButton(Icons.Symbol("bok"), 32) { IconSize = 24 };
+        book.OnPress(() => _menu.OpenBook(null));
+        _hud.Card.Explain(book, c => c.Title("Gårdsboken (B)").Line("Peka på ett hus, en vara eller en soldat och tryck B, så slås sidan upp."));
         _log.OnPress(_news.Toggle);
         _hud.Card.Explain(_log, c => c.Title("Vad som har hänt"));
         var right = new HBoxContainer();
         right.AddThemeConstantOverride("separation", 2);
-        row.AddChild(right.With(_log, menu));
+        row.AddChild(right.With(_log, book, menu));
     }
 
     public void Refresh()

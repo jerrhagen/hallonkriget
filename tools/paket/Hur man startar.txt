@@ -2,6 +2,9 @@ HALLONKRIGET {version}
 
 {start}
 
+Handboken.pdf ligger bredvid programmet: husen, varorna, armén och de första tio minuterna.
+Samma sak står i spelet. Tryck B.
+
 Guiden, med bilder och hur man spelar flera tillsammans:
 https://github.com/jerrhagen/hallonkriget/blob/main/docs/installera.md
 

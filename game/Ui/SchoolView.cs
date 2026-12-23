@@ -141,7 +141,7 @@ public partial class SchoolView : VBoxContainer
         });
         _hud.Card.Explain(b, c =>
         {
-            c.Title(profession.Name).Cost(Price(profession));
+            c.Title(profession.Name).About(BookTopic.Of(profession)).Cost(Price(profession));
             int vacant = Vacant(profession);
             if (vacant > 0) c.Line(vacant == 1 ? "Ett hus står utan." : $"{vacant} hus står utan.", Style.Red);
             c.Line(Task(profession));

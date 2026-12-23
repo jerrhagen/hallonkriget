@@ -39,10 +39,44 @@ Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabe
 - Fortsätt syns först när det finns något att fortsätta, och fröet ligger bakom *Mer*. Kartan i Nytt spel har små hus och orden *du* och *snåret*.
 - Mellan meny och gård vänds en sida på en halv sekund.
 - Uppdrag 7 visar snåret i två sekunder innan kameran går hem. Matchen står stilla så länge, och ett klick hoppar över det. Det gäller varje uppdrag där en plats utanför bilden ska hållas.
+- Gårdsboken (F21) hämtar sina typsnitt ur temat. Med stort gränssnitt har den sex bilder i rad i stället för åtta, så att kedjorna får plats.
 - Rödpennans ring visar vilken knapp man står på med tangentbordet i menyerna.
 - Ett blad som är högre än fönstret ritas mindre, så att knapparna längst ner alltid syns.
 
 **Inte här**, för att andra steg har det: det automatiska sparandet och startbilden (F23), paus mot andra (F20), rött och grönt på marken, skyltar på hus som står stilla (husens rörelser), epilogen (kampanjen) och klockan (F28).
+
+## 2026-12-23: Handboken och Gårdsboken (F21)
+
+Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **handboken**, ett häfte på 32 sidor i A5 (`docs/handbok/hallonkriget-handbok.pdf`, och samma sak som en enda html-fil), och **Gårdsboken** inne i spelet.
+
+**Ett innehåll, en källa.** Texterna står i `data/handboken.json` och läses av `sim/Handbook`. Var varorna kommer ifrån, vart de går och hur hela kedjan ser ut räknas ur recepten, så det går inte att rita en kedja som inte stämmer. Ett tal ur spelet får inte skrivas för hand i en text: där står vägen till talet, `{units.rafsbrigaden.attack}`, och ett test faller på den siffra eller det räkneord som är skrivet rakt ut. Ett hus utan text faller också.
+
+**Häftet** byggs med `python tools/handbok.py`, som en webbsida som Chrome trycker till pdf. Satt för hand i ett layoutprogram hade siffrorna glidit ifrån spelet samma vecka. Tonen är en instruktionsbok från 1958, skriven med fullt allvar.
+
+- *Häftet checkas in.* Då kan Aron skicka det utan att bygga något, och utgåvan har det med. Priset är 14 MB per gång det ändras, så bygg om det när ett steg har landat, inte vid varje ändring.
+- *En stämpel* i filen säger vilken data det byggdes av. Är den gammal säger `--kontrollera`, testerna och exporten till, men inget stoppas: en balansändring ska inte kräva att den som gör den har Chrome.
+- *Ett test* läser det färdiga häftet och jämför varje tal i tabellerna och varje pil i kedjorna med JSON-filerna, utan att gå genom samma kod som byggde det.
+- *Kampanjen* beskrivs utan att slutet avslöjas.
+
+**Gårdsboken** är ett blad bredvid panelen, med fem flikar: Hus, Varor, Folk, Armé och Råd. Bilderna till vänster, sidan till höger. Allt som har en egen sida är en knapp, så att mjölet går att följa från bagarstugan till åkern och tillbaka.
+
+| Så öppnas den | |
+| --- | --- |
+| B | på sidan om det musen pekar på: ett hus, en person eller en vara på marken, eller en bild i panelen. Annars där man var sist |
+| Skift och klick på ett hus i byggfliken | på husets sida |
+| Boken i topplisten, Gårdsboken i menyn och i huvudmenyn | där man var sist |
+
+- *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
+- *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda.
+- *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
+- *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
+
+**Typsnitten** är desamma som i resten av gränssnittet (F25): Alegreya till det som berättas och till rubrikerna, Alegreya Sans till korta texter, tabeller och tal, Courier Prime till bildtexterna i häftet och Caveat till Sixtens råd. Spelets filer ligger i `game/Ui/typsnitt`, och Gårdsboken hämtar sina ur temat i `Style.cs`, genom `BookText.cs`. Häftet har mindre filer med bara de tecken det behöver, i `art/handbok/typsnitt`.
+
+**Handboken i paketen.** Windows och Linux får `Handboken.pdf` bredvid programmet. På Mac får det inte plats i ett signerat program på ett sätt som någon hittar, så där ligger den bredvid i utgåvan.
+
+**När reglerna ändras.** Siffror, kostnader och kedjor följer med av sig själva. Det som är skrivet i ord gör det inte: striden (`avsnitt` striden, armen och forsvaret), hur kriget tar slut (regler), de första minuterna (`steg`), Två gårdar, Kartorna och Spela tillsammans. Den som ändrar de reglerna läser de avsnitten. Bilderna ur spelet tas om med `python tools/handbok.py --bilder`.
 
 ## 2026-12-23: Kampanjen som berättelse (F18)
 

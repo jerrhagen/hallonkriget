@@ -114,7 +114,11 @@ public partial class BuildPage : Page
     {
         // Ett hus utan bild får en ritning tills bilden finns.
         var b = Tool(icon ?? Icons.Symbol("bygg"));
-        b.OnPress(() => Hud.Tools.Place(Hud.Tools.Placing == def ? null : def));
+        b.OnPress(() =>
+        {
+            if (Input.IsKeyPressed(Key.Shift)) Hud.OpenBook(BookTopic.Of(def));
+            else Hud.Tools.Place(Hud.Tools.Placing == def ? null : def);
+        });
         Live(() =>
         {
             b.SetChosen(Hud.Tools.Placing == def);
@@ -124,7 +128,7 @@ public partial class BuildPage : Page
         });
         Hud.Card.Explain(b, c =>
         {
-            c.Title(def.Name).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
+            c.Title(def.Name).About(BookTopic.Of(def)).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
             if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (Hud.Tools.IsOneTooMany(def)) c.Line(def.MaxFor(Hud.Faction) == 1 ? "Det finns redan ett. Fler får man inte ha." : $"Det finns redan {NarratorLines.Word(def.MaxFor(Hud.Faction))}. Fler får man inte ha.", Style.Red);
             else
