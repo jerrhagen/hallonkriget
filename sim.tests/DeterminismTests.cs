@@ -100,9 +100,14 @@ public class DeterminismTests
         var state = GameState.NewMatch(CommandScript.Setup(MatchSeed));
         CommandScript.Run(state, script);
 
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        for (int i = 0; i < 100; i++) state.Hash();
-        sw.Stop();
-        Assert.True(sw.Elapsed.TotalMilliseconds / 100 < 1.0, $"Hash() tog {sw.Elapsed.TotalMilliseconds / 100} ms");
+        // Den snabbaste av fem omgångar räknas, så att testet mäter koden och inte hur upptagen datorn är.
+        double best = double.MaxValue;
+        for (int round = 0; round < 5; round++)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 100; i++) state.Hash();
+            best = Math.Min(best, sw.Elapsed.TotalMilliseconds / 100);
+        }
+        Assert.True(best < 1.0, $"Hash() tog {best} ms");
     }
 }
