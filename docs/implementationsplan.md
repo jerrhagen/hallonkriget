@@ -263,7 +263,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 ### L: Ljud och export
 
 - [x] L1 Ljudeffekter och musik
-- [ ] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner
+- [x] L2 Export till Windows och Mac, en sida med installations- och anslutningsinstruktioner. Byggs med flödet Export på GitHub. Windows och Mac med Intel-processor är startade på rena maskiner där (ljud, en match, inga fel). Mac med Apple-processor är inte provad: GitHub hade ingen sådan maskin ledig, och programmet signeras om på en Mac för att det ska gå
 
 **Kontrollfråga:** vill kompisarna spela igen?
 
