@@ -85,14 +85,14 @@ public partial class Mascot : Node2D
     private int _lost;
 
     /// <summary>Simuleringen har skickat ut hen (scout och det hen gör), eller null när hen är hemma igen.</summary>
-    public void Lead(Scout? scout, MascotPost? doing)
+    public void Lead(Scout? scout, MascotPost? doing, bool snap = false)
     {
         if (scout is null)
         {
             if (_scout is null) return;
             _scout = null;
             _route.Clear();
-            _doll.SetGood(null);
+            _doll.Mouthful = null;
             // Hemma: nästa tanke bestämmer vad hen gör härnäst.
             Post = new MascotPost("hemma", _to, Tile, MascotPose.Stand, "Hemma igen.");
             return;
@@ -105,7 +105,8 @@ public partial class Mascot : Node2D
         }
         _scout = scout;
         Post = doing;
-        _doll.SetGood(scout.Carrying >= 0 && GoodName is not null ? GoodName(scout.Carrying) : null);
+        if (snap) (_from, _to, _drawn, _lift, _liftFrom) = (WorldView.TileCenter(scout.Tile), WorldView.TileCenter(scout.Tile), WorldView.TileCenter(scout.Tile), 0, 0);
+        _doll.Mouthful = scout.Carrying >= 0 ? GoodName?.Invoke(scout.Carrying) : null;
     }
 
     /// <summary>Varans id, till bilden i munnen.</summary>

@@ -418,8 +418,32 @@ public partial class Klippdocka : Node2D
         DrawOneGood(at);
     }
 
+    /// <summary>Sixten bär i munnen: varan själv, utan korg, och den hänger.</summary>
+    public string? Mouthful
+    {
+        get => _mouthful;
+        set
+        {
+            if (_mouthful == value) return;
+            _mouthful = value;
+            string path = $"res://art/goods/{value}.png";
+            _goodTexture = value is not null && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+            _good = value;
+            _goodCount = 1;
+            QueueRedraw();
+        }
+    }
+    private string? _mouthful;
+
     private void DrawOneGood(Transform2D at)
     {
+        if (_mouthful is not null && _goodTexture is { } held)
+        {
+            const float bit = 46;
+            DrawSetTransformMatrix(at);
+            DrawTextureRect(held, new Rect2(-bit * 0.42f, -bit * 0.34f, bit, bit), false);
+            return;
+        }
         if (_goodTexture is { } texture)
         {
             const float size = 54;

@@ -216,7 +216,7 @@ public sealed class Person
     /// <summary>Drängen: tick kvar till nästa pipa. Under noll är han sen med den.</summary>
     public int PipeTimer { get; internal set; }
 
-    /// <summary>Till det här ticket blir bäraren inte skrämd igen.</summary>
+    /// <summary>Till det här ticket blir personen inte skrämd eller biten igen.</summary>
     public int CalmUntil { get; internal set; }
 
     /// <summary>Till det här ticket är suggan mätt på potatis, eller hönan utsövd.</summary>

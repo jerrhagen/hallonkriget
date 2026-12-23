@@ -119,7 +119,7 @@ public sealed partial class Mascots
         if (!_placed)
         {
             Think(snap: true);
-            LeadThem();
+            LeadThem(snap: true);
         }
         _placed = true;
         foreach (var k in _keepers) k.Pet.Show(alpha, seconds, near);

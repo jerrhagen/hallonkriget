@@ -36,12 +36,16 @@ public sealed partial class GameState
     private bool GoStealing(Scout s, byte victim, int tableOneIn)
     {
         bool table = Rng.Next(tableOneIn) == 0;
-        var houses = new List<Building>();
+        // Han går helst inte dit där hunden ligger, om det finns något annat.
+        var door = HomeOf(victim)!.Entrance;
+        int quiet = Data.Humor!.Scouts.HomeRadius + 2;
+        List<Building> houses = new(), near = new();
         foreach (var b in _buildings)
         {
             if (b.Owner != victim || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            if (table ? b.Def.Table > 0 : CanStealFrom(s, b) && HasLoot(b)) houses.Add(b);
+            if (table ? b.Def.Table > 0 : CanStealFrom(s, b) && HasLoot(b)) (Chebyshev(b.Entrance, door) <= quiet ? near : houses).Add(b);
         }
+        if (houses.Count == 0) houses = near;
         if (houses.Count == 0) return false;
         var house = houses[Rng.Next(houses.Count)];
         SendScout(s.Owner, house.Entrance, house.Id);

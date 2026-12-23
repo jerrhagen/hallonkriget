@@ -55,7 +55,7 @@ public partial class Narrator
                 if (mine)
                 {
                     _stole = false;
-                    Prank("bortjagad", e.At, name);
+                    Prank("bortjagad", e.At, name, ("vem", ChaserOf(e)));
                 }
                 else if ((e.Person >= 0 && s.People.Any(p => p.Id == e.Person && p.Owner == _hud.Me)) || e.Target == _hud.Me || (e.Building >= 0 && s.Buildings[e.Building].Owner == _hud.Me))
                     Prank("bortjagad_andra", e.At, ("djur", s.ScoutOf(e.Player)?.IsCat == true ? "katt" : "hund"));
@@ -75,6 +75,16 @@ public partial class Narrator
         // "på Storgården" när det bara finns en, annars "hos grannen".
         (string, string) FarmOf(byte owner) => s.Players.Count == 2 && s.Players[owner].Faction != _hud.Faction
             ? ("garden", s.Players[owner].Faction == Faction.Storgarden ? "på Storgården" : "på Torpet") : farm;
+    }
+
+    /// <summary>Den som jagade: grannens katt eller hund, hunden i kojan, eller soldaten.</summary>
+    private string ChaserOf(GameEvent e)
+    {
+        var s = _hud.State;
+        if (e.Target >= 0) return s.ScoutOf(e.Target)?.IsCat == true ? "grannens katt" : "grannens hund";
+        if (e.Building >= 0) return "en hund i kedja";
+        var soldier = s.People.FirstOrDefault(p => p.Id == e.Person);
+        return soldier is null ? "någon" : NarratorLines.UnitName(s, soldier.Unit, soldier.Owner);
     }
 
     private byte _victim;

@@ -92,15 +92,15 @@
   ],
   "hund_skramde": [
     "Grannens hund har varit här och skällt. En bärare tappade {sak} och sprang.",
-    "{Tid}, {plats}. En bärare mötte en hund. {Sak} ligger kvar på marken, för den som vill ha den."
+    "{Tid}, {plats}. En bärare mötte en hund. {Sak} ligger kvar på marken, till vem som helst."
   ],
   "hund_verkade": [
     "{Namn} har skällt {garden}. {Sak} ligger på marken där, och bäraren ligger i skogsbrynet.",
     "{Namn} rapporterar från andra sidan: en bärare avvisad, {sak} kvarlämnad."
   ],
   "bortjagad": [
-    "{Namn} blev bortjagad och har sprungit hem. Han är tillbaka i tjänst om en minut.",
-    "{Namn} har återvänt i hög fart. Han vill inte tala om det än."
+    "{Namn} blev bortjagad av {vem} och har sprungit hem. Han är tillbaka i tjänst om en minut.",
+    "{Namn} har återvänt i hög fart efter ett möte med {vem}. Han vill inte tala om det än."
   ],
   "bortjagad_andra": [
     "Grannens {djur} har jagats av gården. Ordningen är återställd.",

@@ -26,12 +26,12 @@ public sealed partial class Mascots
     private readonly Dictionary<int, Followers> _packs = new();
     private Node2D _layer = null!;
 
-    private void LeadThem()
+    private void LeadThem(bool snap = false)
     {
         foreach (var k in _keepers)
         {
             var scout = State.ScoutOf(k.Pet.Player);
-            k.Pet.Lead(scout is { IsOut: true } ? scout : null, scout is { IsOut: true } ? Errand(k, scout) : null);
+            k.Pet.Lead(scout is { IsOut: true } ? scout : null, scout is { IsOut: true } ? Errand(k, scout) : null, snap);
             FollowWithDogs(k.Pet, scout);
         }
     }

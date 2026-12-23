@@ -8,7 +8,7 @@
     "soldier_radius": 2,
     "dog_radius": 3,
     "meet_radius": 4,
-    "home_radius": 6,
+    "home_radius": 4,
     "land_radius": 5,
     "chase_seconds": 6,
     "theft_seconds": 2,

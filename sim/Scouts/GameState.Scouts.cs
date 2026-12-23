@@ -4,6 +4,7 @@ using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 using Hallonkriget.Sim.Scouts;
 
@@ -47,7 +48,7 @@ public sealed partial class GameState
             return;
         }
         var to = house?.Entrance ?? NearestTile(tile, 3, t => Map.IsWalkable(t, MoveClass.Foot) && Map.OccupantAt(t) == 0 && Connected(s.Tile, t));
-        if (to is not { } goal || !Lead(s, goal)) return;
+        if (to is not { } goal || !LeadAround(s, goal)) return;
         s.State = ScoutState.Going;
         s.Goal = goal;
         s.House = house?.Id ?? -1;
@@ -63,6 +64,72 @@ public sealed partial class GameState
         if (s.Tile == to || Paths.FindPath(s.Tile, to, MoveClass.Foot, s.Path, IsInTheEast(s.Owner))) return true;
         s.Path.Clear();
         return false;
+    }
+
+    /// <summary>
+    /// Vägen dit, helst inte förbi grannens dörr, en hund i kedja eller en soldat som står där nu. Går den raka vägen för nära
+    /// prövas omvägar runt grannens hus. Ett mål som ligger mitt i faran går han till ändå.
+    /// </summary>
+    private bool LeadAround(Scout s, TilePoint to)
+    {
+        if (!Lead(s, to)) return false;
+        var risks = Risks(s);
+        int best = Exposed(s.Path, risks);
+        if (best == 0) return true;
+        var way = new List<TilePoint>(s.Path);
+        int length = way.Count;
+        List<TilePoint> first = new(), second = new();
+        bool mirrored = IsInTheEast(s.Owner);
+        foreach (var other in _players)
+        {
+            if (other.Id == s.Owner || HomeOf(other.Id) is not { } farm) continue;
+            foreach (var (dx, dy) in Group.Directions)
+            {
+                var via = new TilePoint(farm.Entrance.X + dx * DetourTiles, farm.Entrance.Y + dy * DetourTiles);
+                if (NearestTile(via, 3, t => Map.IsWalkable(t, MoveClass.Foot) && Map.OccupantAt(t) == 0 && Connected(s.Tile, t), mirrored) is not { } corner) continue;
+                first.Clear();
+                second.Clear();
+                if (!Paths.FindPath(s.Tile, corner, MoveClass.Foot, first, mirrored) || !Paths.FindPath(corner, to, MoveClass.Foot, second, mirrored)) continue;
+                for (int i = 1; i < second.Count; i++) first.Add(second[i]);
+                int exposed = Exposed(first, risks);
+                if (exposed > best || (exposed == best && first.Count >= length)) continue;
+                (best, length) = (exposed, first.Count);
+                way.Clear();
+                way.AddRange(first);
+            }
+        }
+        s.Path.Clear();
+        s.Path.AddRange(way);
+        return true;
+    }
+
+    private const int DetourTiles = 11;
+
+    /// <summary>Platserna där den kan bli jagad, och hur långt från dem den ska hålla sig.</summary>
+    private List<(TilePoint At, int Radius)> Risks(Scout s)
+    {
+        var rules = Data.Humor!.Scouts;
+        var risks = new List<(TilePoint, int)>();
+        foreach (var other in _players)
+            if (other.Id != s.Owner && !other.Defeated && HomeOf(other.Id) is { } farm) risks.Add((farm.Entrance, rules.HomeRadius + 1));
+        foreach (var b in _targets)
+            if (b.Owner != s.Owner && IsKennel(b) && b.Stage == BuildingStage.Done) risks.Add((b.Origin, rules.DogRadius));
+        foreach (var p in _people)
+            if (p.Owner != s.Owner && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && !p.IsMoving) risks.Add((p.Tile, rules.SoldierRadius));
+        return risks;
+    }
+
+    private static int Exposed(List<TilePoint> path, List<(TilePoint At, int Radius)> risks)
+    {
+        int n = 0;
+        foreach (var t in path)
+            foreach (var (at, radius) in risks)
+                if (Chebyshev(t, at) <= radius)
+                {
+                    n++;
+                    break;
+                }
+        return n;
     }
 
     private void UpdateScouts()
@@ -202,7 +269,7 @@ public sealed partial class GameState
         s.House = -1;
         s.Quarry = -1;
         s.State = ScoutState.Returning;
-        if (HomeOf(s.Owner) is not { } home || !Lead(s, home.Entrance)) s.PathIndex = s.Path.Count;
+        if (HomeOf(s.Owner) is not { } home || !LeadAround(s, home.Entrance)) s.PathIndex = s.Path.Count;
     }
 
     /// <summary>Hemma vid dörren: det han har med sig läggs i förrådet, och hundarna går till sina kojor.</summary>
@@ -238,13 +305,14 @@ public sealed partial class GameState
         return (-1, -1);
     }
 
-    /// <summary>Springer hem och tappar det den bär. Där gömmer den sig en stund.</summary>
+    /// <summary>Springer raka vägen hem och tappar det den bär. Där gömmer den sig en stund.</summary>
     private void Flee(Scout s, int soldier, int dog, int scout)
     {
         Emit(new GameEvent(GameEventKind.ChasedOff, s.Owner, soldier, scout, dog, s.Tile, s.Carrying));
         Drop(s.Tile, s.Carrying, 1);
         s.Carrying = -1;
         GoBack(s);
+        if (HomeOf(s.Owner) is { } home) Lead(s, home.Entrance);
         s.State = ScoutState.Fleeing;
     }
 
@@ -311,9 +379,11 @@ public sealed partial class GameState
                 if (q.Unit >= 0) Hurt(q, rules.HenScare, null);
                 barked |= q.Unit >= 0 || Frighten(q, s.Tile);
             }
-            else if (q.Role != PersonRole.Soldier && s.BiteTimer == 0 && Chebyshev(q.Tile, s.Tile) <= 1)
+            // Var och en en gång: den som redan är biten har han gjort sin poäng för.
+            else if (q.Role != PersonRole.Soldier && s.BiteTimer == 0 && TickCount >= q.CalmUntil && Chebyshev(q.Tile, s.Tile) <= 1)
             {
                 s.BiteTimer = Data.Combat.StrikeTicks;
+                q.CalmUntil = TickCount + Data.Humor!.Fright.CalmTicks;
                 Emit(new GameEvent(GameEventKind.Bit, s.Owner, Target: q.Id, At: q.Tile));
                 Hurt(q, rules.Bite, null);
             }

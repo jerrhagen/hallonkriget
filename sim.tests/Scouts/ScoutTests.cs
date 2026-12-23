@@ -231,6 +231,8 @@ public class ScoutTests
         n.Send(1, 36, 20);
         n.RunUntil(() => n.Saw(GameEventKind.Bit));
         Assert.InRange(man.Mood, before - 7, before - 5);
+        n.Run(150);
+        Assert.Equal(1, n.Seen.Count(e => e.Kind == GameEventKind.Bit));
         Assert.False(n.Saw(GameEventKind.Frightened));
     }
 
