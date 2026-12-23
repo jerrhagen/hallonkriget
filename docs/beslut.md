@@ -44,14 +44,14 @@ Rasten är fortfarande en minut. Tio koppar till en ensam dräng från början v
 | --- | --- | --- | --- |
 | Torpet, Storgården, oavgjort | 47,6, 52,1, 0,2 % | 48,4, 51,5, 0,1 % | 49,8, 50,3, 0 % |
 | Slut inom 45–75 minuter | 91,8 % | 92,8 % | 92,5 % |
-| Soldater utan kaffe per match, Torpet | 1,1 (6 % av kopparna) | 0,9 (5 %) | |
+| Soldater utan kaffe per match, Torpet | 1,1 (6 % av dem som hade rast) | 0,9 (5 %) | |
 | Soldater utan kaffe per match, Storgården | 2,9 (15 %) | 1,3 (7 %) | |
 | Kaffe från pallen per match | 0,8 | 2,2 | |
 | Matchens första anfall | | | 27,7 soldater, minst 26, tidigast minut 41 |
 
 På de andra kartorna vann Storgården 55,5 procent på Slätten, 51 på Myrbäcken och 52,5 på Skogstjärnen (200 matcher var, slumpen ±7).
 
-Slumpen ensam ger ungefär ±3,5 procentenheter på 800 matcher. Datorn har sällan nytta av pallen: den bygger den runt minut 55, och matchen är slut runt 60. Pallen är till för den som spelar. Vill man att Storgårdens dator också ska använda den ska den flyttas till strax efter ladugården i `dator.json`, och lägren mätas om.
+De två första kolumnerna är mätta med delvis olika frön. Slumpen ensam ger ungefär ±3,5 procentenheter på 800 matcher. Datorn har sällan nytta av pallen: den bygger den runt minut 55, och matchen är slut runt 60. Pallen är till för den som spelar. Vill man att Storgårdens dator också ska använda den ska den flyttas till strax efter ladugården i `dator.json`, och lägren mätas om.
 
 Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. Minst marginal har Kaffebrist: 15–21 soldater kvar och 6–12 förlorade. `Replay.RulesVersion` är 13, så äldre sparfiler går inte att ladda.
 
