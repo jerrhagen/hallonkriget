@@ -1,0 +1,105 @@
+name: Utgåva
+
+# Gör en utgåva av spelet: bygger och provstartar programmen (export.yml) och lägger dem som ett utkast under Releases på
+# GitHub, med kontrollsummor och texten ur CHANGELOG.md. Ingenting syns för någon annan förrän Aron öppnar utkastet och
+# trycker på Publish release. Hela gången står i docs/utgavor.md.
+#
+# Startas för hand på main (Actions > Utgåva > Run workflow, eller `gh workflow run utgava.yml`) eller av en tagg v*.
+# På en annan gren görs allt utom utkastet, så att flödet går att prova.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: utgava
+  cancel-in-progress: false
+
+jobs:
+  kontroll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.kontroll.outputs.version }}
+      ny: ${{ steps.kontroll.outputs.ny }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /game/project.godot
+            /CHANGELOG.md
+      - name: Går det att göra en utgåva?
+        id: kontroll
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          python3 tools/utgava.py kontrollera "$TAGG"
+          version=$(python3 tools/utgava.py version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # När ett utkast publiceras gör GitHub taggen, och då startar det här flödet igen. Då är allt redan klart.
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" --silent 2> fel.txt; then
+            if [ -n "$TAGG" ]; then echo "::notice::Version $version är redan utgiven, så här finns inget att göra"; exit 0; fi
+            echo "::error::Version $version är redan utgiven. Höj config/version i game/project.godot och skriv i CHANGELOG.md vad som är nytt"
+            exit 1
+          fi
+          grep -q "HTTP 404" fel.txt || { cat fel.txt; exit 1; }
+          echo "ny=ja" >> "$GITHUB_OUTPUT"
+
+  program:
+    needs: kontroll
+    if: ${{ needs.kontroll.outputs.ny == 'ja' }}
+    uses: ./.github/workflows/export.yml
+
+  utkast:
+    # always(): programmen kan vara klara och provade fast körningen är röd (se export.yml). "samla" avgör vad som duger.
+    needs: [kontroll, program]
+    if: ${{ always() && needs.kontroll.outputs.ny == 'ja' && needs.program.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/
+            /docs/handbok/
+            /game/project.godot
+            /CHANGELOG.md
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Hallonkriget-*
+          path: paket
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prov-*
+          path: prov
+          merge-multiple: true
+      - name: Samla filerna och skriv texten
+        run: |
+          mkdir -p paket prov
+          python3 tools/utgava.py samla paket prov ut
+          cat ut/text.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Lägg upp utkastet
+        if: ${{ github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAGG: v${{ needs.kontroll.outputs.version }}
+        run: |
+          # Ett utkast som redan finns får de nya filerna. En utgåva som är publicerad rörs aldrig.
+          case "$(gh release view "$TAGG" --json isDraft --jq .isDraft 2> /dev/null || echo finns-inte)" in
+            finns-inte) gh release create "$TAGG" ut/filer/* --draft --target "$GITHUB_SHA" --title "Hallonkriget ${TAGG#v}" --notes-file ut/text.md ;;
+            true) gh release edit "$TAGG" --draft --target "$GITHUB_SHA" --title "Hallonkriget ${TAGG#v}" --notes-file ut/text.md
+                  gh release upload "$TAGG" ut/filer/* --clobber ;;
+            *) echo "::error::$TAGG är redan publicerad och ändras inte"; exit 1 ;;
+          esac
+          echo "::notice::Utkastet är klart. Läs igenom det och tryck på Publish release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"

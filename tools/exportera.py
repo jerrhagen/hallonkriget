@@ -1,8 +1,11 @@
 """
-Exporterar spelet till Windows och Mac med Godot.
+Exporterar spelet till Windows, Mac och Linux med Godot.
 
-    python tools/exportera.py                # båda
+    python tools/exportera.py                # alla tre
     python tools/exportera.py windows        # bara Windows
+
+Paketen hamnar i bygge/ med versionen i namnet: Hallonkriget-0.9.0-windows.zip, -mac.zip och -linux.tar.gz. Mac-programmet
+måste signeras på en Mac innan det går att starta på alla, så på en annan dator heter det -mac-osignerad.zip.
 
 Speldatan (data/) ligger utanför Godot-projektet. Den kopieras in som game/data före exporten, så att
 Godot packar in den i programmet (och, på Mac, signerar paketet med den i), och tas bort efteråt.
@@ -11,21 +14,33 @@ Spelet packar upp den till användarmappen vid start, se game/View/GameFiles.cs.
 Kräver Godot 4.4.1 .NET och dess exportmallar (Editor > Hantera exportmallar). GODOT pekar ut Godot
 om den inte ligger på standardplatsen. I GitHub Actions görs allt detta av .github/workflows/export.yml.
 """
+import io
+import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import exe
+from utgava import ROOT, version
+
 GODOT = os.environ.get("GODOT") or str(
     Path.home() / "AppData/Local/Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64_console.exe")
 OUT = ROOT / "bygge"
 PACKED_DATA = ROOT / "game" / "data"
+TEXTS = ROOT / "tools" / "paket"
 TARGETS = {
     "windows": ("Windows Desktop", OUT / "windows" / "Hallonkriget.exe"),
     "mac": ("macOS", OUT / "mac" / "Hallonkriget.zip"),
+    "linux": ("Linux", OUT / "linux" / "Hallonkriget.x86_64"),
+}
+START = {
+    "windows": "Dubbelklicka på Hallonkriget.exe. Alla filer i mappen behövs, så packa upp allt först.\n"
+               "Säger Windows att det skyddade datorn: välj Mer information och sedan Kör ändå.",
+    "linux": "Starta Hallonkriget.x86_64. Alla filer i mappen behövs.",
 }
 
 
@@ -41,22 +56,106 @@ def export(target: str) -> bool:
         tail = "\n".join((result.stdout + result.stderr).splitlines()[-15:])
         print(f"  {preset} blev inte exporterat. Godot sade:\n{tail}")
         return False
+    # Utan .NET eller med fel version startar spelet bara hos den som har byggt det.
+    if missing := check(target, out):
+        print(f"  {preset} är inte helt: {missing}")
+        return False
 
-    if target == "windows":
-        packed = OUT / "Hallonkriget-windows.zip"
-        with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as z:
-            for path in sorted(out.parent.rglob("*")):
-                if path.is_file():
-                    z.write(path, Path("Hallonkriget") / path.relative_to(out.parent))
+    name = f"Hallonkriget-{version()}-{target}"
+    if target == "mac":
+        packed = with_licences(out, OUT / (name + "-osignerad.zip"))
+        if sys.platform == "darwin":
+            signed = OUT / (name + ".zip")
+            subprocess.run(["bash", str(ROOT / "tools" / "signera_mac.sh"), str(packed), str(signed)], check=True)
+            packed.unlink()
+            packed = signed
     else:
-        # Programpaketet är redan en zip, signerad som den är. Den får inte ändras efteråt.
-        packed = OUT / "Hallonkriget-mac.zip"
-        shutil.copyfile(out, packed)
+        if target == "windows":
+            exe.dress(out, ROOT / "game" / "art" / "ui" / "ikon.ico", "Hallonkriget", version())
+        texts(target, out.parent)
+        packed = pack(out.parent, OUT / (name + (".zip" if target == "windows" else ".tar.gz")))
     print(f"  {packed} ({packed.stat().st_size // (1024 * 1024)} MB)")
     return True
 
 
+def check(target: str, out: Path) -> str:
+    """Vad som saknas i det exporterade programmet, eller en tom text: .NET ska följa med, en gång per processor."""
+    wanted = {
+        "windows": {"windows_x86_64": ("coreclr.dll", "hostfxr.dll", "clrjit.dll")},
+        "linux": {"linuxbsd_x86_64": ("libcoreclr.so", "libhostfxr.so", "libclrjit.so")},
+        "mac": {f"macos_{cpu}": ("libcoreclr.dylib", "libhostfxr.dylib", "libclrjit.dylib") for cpu in ("arm64", "x86_64")},
+    }[target]
+    if target == "mac":
+        packed = zipfile.ZipFile(out)
+        inside = "Hallonkriget.app/Contents/Resources"
+        names, read = set(packed.namelist()), packed.read
+    else:
+        inside = "."
+        names = {f"./{p.relative_to(out.parent).as_posix()}" for p in out.parent.rglob("*") if p.is_file()}
+        read = lambda name: (out.parent / name).read_bytes()
+    for system, files in wanted.items():
+        folder = f"{inside}/data_Hallonkriget_{system}"
+        for file in (*files, "System.Private.CoreLib.dll", "Hallonkriget.dll", "Hallonkriget.Sim.dll", "Hallonkriget.runtimeconfig.json"):
+            if f"{folder}/{file}" not in names:
+                return f"{folder}/{file} saknas"
+        if "includedFrameworks" not in json.loads(read(f"{folder}/Hallonkriget.runtimeconfig.json"))["runtimeOptions"]:
+            return f"programmet i {folder} vill att .NET är installerat"
+    if target == "mac" and f"<string>{version()}</string>" not in read("Hallonkriget.app/Contents/Info.plist").decode():
+        return f"Info.plist har inte version {version()}"
+    return ""
+
+
+def licences() -> str:
+    """Godots och .NET:s licenser, och de ljud som någon annan har spelat in och vill bli nämnd för (CC BY)."""
+    sounds = json.loads((ROOT / "art/ljud/inspelningar/kallor.json").read_text(encoding="utf-8"))
+    named = sorted({(s["upphov"], s["titel"], s["licens"], s["licensadress"], s["sida"]) for s in sounds if s["licens"].startswith("CC BY")})
+    rows = [f"{who}: {title}\n    {page}\n    {licence}, {where}" for who, title, licence, where, page in named]
+    return (TEXTS / "Licenser.txt").read_text(encoding="utf-8").replace("{ljud}", "\n".join(rows))
+
+
+def with_licences(app: Path, packed: Path) -> Path:
+    """Mac-programmet, som redan är en zip, med licenserna i. Före signeringen, för den gäller allt som ligger i paketet."""
+    # Allt skrivs om. Läggs filen bara till sist klagar unzip på resten, och då stannar tools/signera_mac.sh.
+    with zipfile.ZipFile(app) as old, zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as new:
+        for file in old.infolist():
+            copy = zipfile.ZipInfo(file.filename, file.date_time)
+            copy.compress_type, copy.create_system, copy.external_attr = file.compress_type, file.create_system, file.external_attr
+            new.writestr(copy, old.read(file))
+        text = zipfile.ZipInfo("Hallonkriget.app/Contents/Resources/Licenser.txt")
+        text.compress_type, text.create_system, text.external_attr = zipfile.ZIP_DEFLATED, 3, 0o100644 << 16
+        new.writestr(text, licences())
+    return packed
+
+
+def texts(target: str, folder: Path) -> None:
+    """Raderna om hur man startar, och licenserna. Windows radslut, så att alla program kan visa dem."""
+    line_end = "\r\n" if target == "windows" else "\n"
+    start = (TEXTS / "Hur man startar.txt").read_text(encoding="utf-8").format(version=version(), start=START[target])
+    (folder / "Hur man startar.txt").write_text(start, encoding="utf-8", newline=line_end)
+    (folder / "Licenser.txt").write_text(licences(), encoding="utf-8", newline=line_end)
+
+
+def pack(folder: Path, packed: Path) -> Path:
+    """Allt i mappen, i en mapp som heter Hallonkriget. I tar.gz följer det med att programmet får köras."""
+    files = [p for p in sorted(folder.rglob("*")) if p.is_file()]
+    if packed.suffix == ".zip":
+        with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as z:
+            for path in files:
+                z.write(path, Path("Hallonkriget") / path.relative_to(folder))
+        return packed
+    with tarfile.open(packed, "w:gz", compresslevel=6) as t:
+        for path in files:
+            info = t.gettarinfo(path, f"Hallonkriget/{path.relative_to(folder).as_posix()}")
+            info.mode = 0o755 if path.suffix == ".x86_64" else 0o644
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            t.addfile(info, io.BytesIO(path.read_bytes()))
+    return packed
+
+
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     wanted = sys.argv[1:] or list(TARGETS)
     if PACKED_DATA.exists():
         shutil.rmtree(PACKED_DATA)

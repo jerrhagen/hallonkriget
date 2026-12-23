@@ -6,6 +6,7 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -23,10 +24,10 @@ public partial class LobbyPage : Sheet
     private readonly int _port = NetSession.DefaultPort;
     private NetSession? _session;
     private string _error = "", _address = "";
-    private bool _reached;
+    private bool _reached, _fetch;
     private bool _changed = true, _handedOver;
 
-    public LobbyPage(GameData data, Action started, Action close) : base("Flera spelare", 620, close)
+    public LobbyPage(GameData data, Action started, Action close) : base("Flera spelare", 620, close, $"Version {GameVersion.Current}")
     {
         (_data, _started) = (data, started);
         _body.AddThemeConstantOverride("separation", 12);
@@ -83,7 +84,12 @@ public partial class LobbyPage : Sheet
         _session = session;
         _reached = session is HostSession;
         session.LobbyChanged += () => _reached = _changed = true;
-        session.Ended += reason => Fail(!_reached && reason == GoodbyeReason.LostContact ? NobodyThere() : NetGame.Explain(reason));
+        session.Ended += reason =>
+        {
+            string host = (session as ClientSession)?.HostVersion ?? "";
+            Fail(!_reached && reason == GoodbyeReason.LostContact ? NobodyThere() : NetGame.Explain(reason, host));
+            _fetch = GameVersion.IsNewer(host, GameVersion.Current);
+        };
         session.MatchStarted += () =>
         {
             // Matchen skapas genast, så att inget tick går förbi. Gården byts in när bildrutan är klar.
@@ -101,6 +107,7 @@ public partial class LobbyPage : Sheet
     private void Fail(string why)
     {
         _error = why;
+        _fetch = false;
         Drop();
     }
 
@@ -153,6 +160,7 @@ public partial class LobbyPage : Sheet
 
         _body.With(MenuParts.Line("Ditt namn", name), Style.Divider(), Beside(hostLine, host), Style.Divider(), MenuParts.Line("Värdens adress", address), Beside(joinLine, join));
         if (_error != "") _body.AddChild(Style.Wrapped(Style.Text(_error, 15, Style.Red), 560));
+        if (_error != "" && _fetch) _body.AddChild(Wide("Hämta").OnPress(NewVersion.OpenPage));
         if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
     }
 
@@ -206,7 +214,7 @@ public partial class LobbyPage : Sheet
 
         var bottom = new HBoxContainer();
         bottom.AddThemeConstantOverride("separation", 8);
-        var line = Style.Wrapped(Style.Small(WaitsFor(lobby, host is not null)), 190).Fill();
+        var line = Style.Wrapped(Style.Small(host?.RefusedVersion is { } other ? VersionTexts.ForHost(other, GameVersion.Current) : WaitsFor(lobby, host is not null)), 190).Fill();
         line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         bottom.AddChild(line);
         bottom.AddChild(Wide("Lämna").OnPress(Leave));

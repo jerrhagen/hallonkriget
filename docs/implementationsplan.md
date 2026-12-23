@@ -298,7 +298,7 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 - [ ] F20 Flerspelarläget på riktigt (molnsession, `claude/flerspelare`): hårdare prov, anslutning över internet utan att krångla med routern, lobby, chatt och pingar, lag, repriser att titta på
 - [ ] F21 Handboken och Gårdsboken (molnsession, `claude/handboken`): ett häfte som PDF byggt ur speldatan, och samma innehåll som en bok inne i spelet
 - [ ] F22 Trailern (molnsession, `claude/trailer`): manus, ett regiverktyg som spelar in filmen med ett kommando, och ett första utkast
-- [ ] F23 Utgåvor och distribution (molnsession, `claude/utgavor`): versionsnummer, utgåveflöde till GitHub, Windows och Mac för en kompis som inte är programmerare, besked när en ny version finns
+- [x] F23 Utgåvor och distribution (molnsession, `claude/utgavor`): versionsnummer, utgåveflöde till GitHub, Windows, Mac och Linux för en kompis som inte är programmerare, besked när en ny version finns. Flödena är inte körda än, och Mac med Apple-processor är fortfarande inte provad
 - [ ] F24 Felsökning med nya ögon (molnsession, `claude/felsokning`): fel som ingen har hittat, med test som faller och rättning, utanför strid och datorspelare
 - [ ] F25 Gränssnittets finish (granskningen av toppklass, punkterna 5, 6, 8 och 9): egna typsnitt i stället för spelmotorns, ramar och ikoner i dubbel storlek, folk går att klicka på (vem, vad hen gör, humör), Algot och Holger heter Algot och Holger, hjälpen på marken ritas som krita och pinnar i stället för genomskinliga fyrkanter, rådgivarens bubbla täcker inte huset den pekar på, folkflikens ikon ritas om, och en egen startbild
 - [ ] F26 Måltiden vid kafferepet (punkt 4): att äta tar tid i reglerna och syns, så att det sitter folk vid bordet

@@ -19,7 +19,7 @@ Ett realtidsstrategispel i Knights and Merchants anda, på en småländsk bondg�
 
 ## Spela
 
-Färdiga program för Windows och Mac byggs med `python tools/exportera.py`. Hur man installerar och hur man spelar tillsammans står i [docs/installera.md](docs/installera.md).
+Färdiga program för Windows, Mac och Linux finns under [Releases](https://github.com/jerrhagen/hallonkriget/releases/latest) när en version är utgiven. Hur man kommer igång och hur man spelar tillsammans står i [docs/installera.md](docs/installera.md), och vad som är nytt i [CHANGELOG.md](CHANGELOG.md).
 
 Från källkoden behövs:
 
@@ -64,6 +64,7 @@ Kärnan är en funktion, `GameState.Tick(kommandon)`. Samma tillstånd och samma
 - [Produktionskedjor](docs/produktionskedjor.md): varor, hus och recept som de är i datan
 - [Implementationsplan](docs/implementationsplan.md): steglistan
 - [Speltest](docs/speltest.md): vad som hittades när spelet spelades genom gränssnittet
+- [Utgåvor](docs/utgavor.md): versionen, och hur en ny version når den som spelar
 - [CLAUDE.md](CLAUDE.md): reglerna för hur koden skrivs
 
 ## Det som inte är prövat

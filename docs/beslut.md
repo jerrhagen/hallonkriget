@@ -13,7 +13,7 @@ Granskaren fann att hallonen inte spelade någon roll utanför uppdrag 7, att de
 - *Sylten räknas när den kokas*, inte när den står i förrådet. Då får folket äta den utan att någon förlorar på det. En burk som Sixten stjäl räknas hos den som får hem den (ett besök är högst en burk, och en i minuten). Major kan bita en bärplockare, men en soldat vid snåret jagar bort honom: vakten skyddar alltså också plockaren.
 - *Den som håller snåret bestämmer vem som plockar.* Grannens bärplockare väntar så länge, och huset säger varför.
 - *Ett snår per karta*, mitt emellan (`thicket` i kartans fil). Grannarna och Myrbäcken hade två och fyra; på Myrbäcken står det nu vid bron i mitten. Alla hallon på kartan är alltså snårets.
-- *Bara bodarna* i Nytt spel och lobbyn stänger av regeln. Valet följer med i sparfiler, repriser (format 5) och nätspel (`ProtocolVersion` 4). Kampanjen är orörd.
+- *Bara bodarna* i Nytt spel och lobbyn stänger av regeln. Valet följer med i sparfiler, repriser (format 6) och nätspel (`ProtocolVersion` 5). Kampanjen är orörd.
 
 **Det syns.** En lapp uppe till höger har en rad per gård: burkarna, tiden som ett streck och hur mycket som är kvar. Snåret har en ring på minikartan i den gårdens färg som håller det, och ett kritstreck på marken när det händer något där. Berättaren säger när snåret byter ägare (högst varannan minut), vid halva tiden, tre minuter och en minut (`ThicketWatch`). Rådgivaren säger till när grannen har fyra minuter kvar, före allt utom ett hus som faller. Den som ser grannen ställa sig där har alltså minst tio minuter på sig. Avgörandet, slutet och dagboken har egna rader för hur det gick till.
 
@@ -64,6 +64,24 @@ Granskaren fann att hallonen inte spelade någon roll utanför uppdrag 7, att de
 **Halvfärdigt.** Hallonbacken är fortfarande Storgårdens. Närstriden skrivs om (F9) och lägren får egna arméer (F13), och då mäts allt om (F7). Spakarna är `most_percent`, `guard` och `guard_torpet` i `dator.json` och `unwind_percent` i `snaret.json`. De första trettiofem minuterna är det spejarna som står för händelserna: ingen dator har soldater före det.
 
 `Replay.RulesVersion` är 21, och äldre sparfiler går inte att ladda.
+
+## 2026-12-23: Utgåvor, så att en kompis kan få spelet (F23)
+
+Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md`.
+
+- *Versionen börjar på 0.9.0* och står bara i `config/version` i `game/project.godot`. 1.0.0 är när Aron tycker att spelet är färdigt.
+- *Spela tillsammans kräver samma version*, inte bara samma regler. Båda sidor får veta vilken den andra har, och den som har den äldre får en knapp som öppnar hämtningen. Därför är nätets protokoll 4.
+- *En sparfil prövas på reglerna och speldatan, inte på versionen.* Versionen står i filen (reprisformat 5), så att Ladda kan säga "Sparad i version 0.8.0" i stället för att filen försvinner ur listan. Början av filen är fryst: den ska gå att läsa i alla kommande versioner.
+- *Mappen för sparade spel är Godots vanliga* (`app_userdata/Hallonkriget`). Den hänger på spelets namn och inte på var programmet ligger, så den överlever en uppdatering. Den ska aldrig byta namn.
+- *En utgåva är ett utkast* tills Aron trycker på Publish release. Flödet vägrar om ett paket inte har startat på sitt system, eller om filen inte är exakt den som startades.
+- *Mac med Apple-processor får saknas i beviset*, men då står det i utgåvans text. GitHub har inte alltid en sådan maskin. Tre försök görs.
+- *Ingen installerare.* Den hade gett samma varning från Windows, och bara lagt till en genväg och en avinstallation.
+- *Ingen köpt signatur.* 99 dollar om året till Apple och en månadsavgift till Microsoft är inte värt det för fem kompisar. Guiden visar i stället vad man klickar på.
+- *Ett Mac-paket för båda processorerna*, så att ingen behöver veta vilken man har.
+- *Linux följer med*, för det kostade ingenting: samma maskin bygger det, och Steam Deck kan köra det.
+- *Ikonen är hallonet*, ritat av samma kod som varan. Den och versionen läggs i Windowsprogrammet av `tools/exe.py`, i stället för rcedit som kräver wine. Därför ligger speldatan i en egen fil bredvid programmet.
+- *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
+- *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
 
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 

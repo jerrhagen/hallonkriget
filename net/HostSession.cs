@@ -51,6 +51,12 @@ public sealed class HostSession : NetSession
     public override bool IsHost => true;
     public MapDef Map => _map;
 
+    /// <summary>
+    /// Versionen hos den som senast fick nej för att den har en annan version av spelet, så att värden också får veta det.
+    /// Tomt om den inte går att läsa, och null när ingen har fått nej sedan någon kom in.
+    /// </summary>
+    public string? RefusedVersion { get; private set; }
+
     /// <summary>Kan matchen börja? Minst två spelare, alla får plats på kartan och alla människor är klara.</summary>
     public bool CanStart => Phase == SessionPhase.Lobby && _seats.Count >= 2 && _seats.Count <= _map.Starts.Length
         && _seats.All(s => s.Slot.Ready || s.IsComputer);
@@ -272,7 +278,13 @@ public sealed class HostSession : NetSession
     private void OnHello(int peer, Hello hello)
     {
         if (SeatOf(peer) >= 0) return;
-        if (hello.Protocol != NetCodec.ProtocolVersion) Refuse(peer, GoodbyeReason.OtherProtocol);
+        if (hello.Protocol != NetCodec.ProtocolVersion || hello.Version != GameVersion.Current)
+        {
+            RefusedVersion = hello.Version;
+            if (hello.Protocol >= NetCodec.FirstWithVersion) Send(peer, new HostVersion(GameVersion.Current));
+            Refuse(peer, hello.Protocol != NetCodec.ProtocolVersion ? GoodbyeReason.OtherProtocol : GoodbyeReason.OtherVersion);
+            if (Phase == SessionPhase.Lobby) RaiseLobbyChanged();
+        }
         else if (hello.Rules != Replay.RulesVersion) Refuse(peer, GoodbyeReason.OtherRules);
         else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
@@ -285,6 +297,7 @@ public sealed class HostSession : NetSession
             // Den nya får lägret som färst har valt.
             var faction = _seats.Count(s => s.Slot.Faction == Faction.Torpet) * 2 > _seats.Count ? Faction.Storgarden : Faction.Torpet;
             _seats.Add(new Seat { Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, faction, Difficulty.Normal, Ready: false), Peer = peer });
+            RefusedVersion = null;
             PublishLobby();
         }
         else if (Phase == SessionPhase.Desynced) Refuse(peer, GoodbyeReason.MatchStopped);
