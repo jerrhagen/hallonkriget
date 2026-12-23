@@ -36,6 +36,8 @@ public sealed partial class GameState
     public Enclosure WouldShutIn(byte player, BuildingDef def, TilePoint origin)
     {
         if (HomeOf(player) is not { } home) return default;
+        // Musen kan stå vid kartans kant, där dörren hamnar utanför. Dit kommer ingen.
+        if (!def.IsWall && !Map.Inside(Building.EntranceFor(def, origin))) return new Enclosure(EnclosureKind.NewDoor);
         bool InHouse(TilePoint t) => t.X >= origin.X && t.Y >= origin.Y && t.X < origin.X + def.Width && t.Y < origin.Y + def.Height;
         var reached = Reached(home.Entrance, i => Map.IsWalkable(i, MoveClass.Foot) && !InHouse(Map.PointOf(i)));
         bool Lost(TilePoint t) => !InHouse(t) && !reached[Map.Index(t)] && Connected(home.Entrance, t);

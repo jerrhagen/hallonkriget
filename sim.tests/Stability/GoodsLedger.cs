@@ -1,0 +1,204 @@
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Events;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Sim.Tests.Stability;
+
+/// <summary>
+/// Bokför alla varor i världen, tick för tick. Allt som finns räknas: i husens inlager och utlager, i händerna på folk, i
+/// munnen på katten, på marken, på kaffedrängens bricka och på stigrutor som väntar på grus. Mellan två tick ska
+/// skillnaden vara precis det som har tillverkats minus det som har gått åt:
+///
+///     in     det husen har gjort (Player.Produced: recept, arbete ute och för hand)
+///     ut     det som har ätits och druckits (Player.Eaten), det som gick in i ett recept som började, material som kom
+///            fram till ett bygge, utrustningen till en enhet i logen, och sten som blev grus
+///
+/// Det som blir över ska vara noll. En förlust godtas bara när något som får kosta varor hände i samma tick: ett hus togs
+/// eller revs, Lillstugan tog betalt, någon gav upp med händerna fulla eller med brickan full, suggan åt, en grusbeställning
+/// togs tillbaka.
+/// Ammunition, bensin och hundmat går åt i sim/Military utan att räknas någonstans, så för dem kontrolleras bara att
+/// inget kommer till. En vara som kommer ur intet godtas aldrig.
+/// </summary>
+public sealed class GoodsLedger
+{
+    private readonly GameState _s;
+    private readonly int _goods;
+    private readonly bool[] _spentInTheField;
+    private Snapshot _before;
+
+    /// <summary>Det som hittats, en rad per tick och vara.</summary>
+    public List<string> Found { get; } = new();
+
+    /// <summary>Förluster som reglerna tillåter, per orsak: hur många varor. För rapporten.</summary>
+    public Dictionary<string, int> Allowed { get; } = new();
+
+    public GoodsLedger(GameState state)
+    {
+        _s = state;
+        _goods = state.Data.Goods.Count;
+        _spentInTheField = new bool[_goods];
+        foreach (var u in state.Data.Units)
+        {
+            if (u.Ammo is { } ammo) _spentInTheField[ammo.Good] = true;
+            if (u.Fuel is { } fuel) _spentInTheField[fuel.Good] = true;
+            if (u.Fixed is not null && u.Eats >= 0) _spentInTheField[u.Eats] = true;
+        }
+        _before = Take();
+    }
+
+    private sealed class House
+    {
+        public int Recipe, Training;
+        public byte TakenBy;
+        public bool Demolished;
+        public BuildingStage Stage;
+        public int[] Holds = Array.Empty<int>();
+        public int[] Delivered = Array.Empty<int>();
+    }
+
+    private sealed class Snapshot
+    {
+        public int[] World = Array.Empty<int>(), Produced = Array.Empty<int>(), Eaten = Array.Empty<int>();
+        public int[][] Equipped = Array.Empty<int[]>();
+        public List<House> Houses = new();
+        public Dictionary<TilePoint, int> Gravel = new();
+        public Dictionary<int, (int Good, int Count, PersonJob Job)> Hands = new();
+        public Dictionary<int, (int Good, int Count)[]> Trays = new();
+    }
+
+    private Snapshot Take()
+    {
+        var s = _s;
+        var snap = new Snapshot { World = new int[_goods], Produced = new int[_goods], Eaten = new int[_goods], Equipped = s.Players.Select(p => (int[])p.Equipped.Clone()).ToArray() };
+        foreach (var p in s.Players)
+            for (int g = 0; g < _goods; g++)
+            {
+                snap.Produced[g] += p.Produced[g];
+                snap.Eaten[g] += p.Eaten[g];
+            }
+        foreach (var b in s.Buildings)
+        {
+            var house = new House { Recipe = b.CurrentRecipe, Training = b.Training, TakenBy = b.TakenBy, Demolished = b.Demolished, Stage = b.Stage, Holds = new int[_goods], Delivered = new int[_goods] };
+            for (int g = 0; g < _goods; g++)
+            {
+                house.Holds[g] = b.InputCount(g) + b.OutputCount(g);
+                snap.World[g] += house.Holds[g];
+            }
+            // Materialet som har kommit fram. Ett färdigt hus har fått allt, och ett rivet bygge behåller det som stod sist.
+            var was = b.Id < _before?.Houses.Count ? _before.Houses[b.Id] : null;
+            foreach (var c in b.Def.Cost)
+                house.Delivered[c.Good] = b.Stage switch
+                {
+                    BuildingStage.Construction => c.Count - b.MaterialNeeded(c.Good),
+                    BuildingStage.Ruined when was is { Stage: BuildingStage.Construction or BuildingStage.Ruined } => was.Delivered[c.Good],
+                    _ => c.Count,
+                };
+            snap.Houses.Add(house);
+        }
+        foreach (var p in s.People)
+        {
+            if (p.Carrying >= 0 && p.CarryingCount > 0) snap.World[p.Carrying] += p.CarryingCount;
+            snap.Hands[p.Id] = (p.Carrying, p.CarryingCount, p.Job);
+            // Brickan räknas så länge den som bär den är kaffedräng. Ger han upp blir den kvar hos rekryten, där ingen kommer åt den.
+            if (p.Unit < 0 || !s.Data.Units[p.Unit].Server) continue;
+            var tray = new[] { (s.Data.GoodIndex("kaffe"), p.TrayCoffee), (s.Data.GoodIndex("surrogatkaffe"), p.TraySurrogate), (p.TrayFoodGood, p.TrayFood) };
+            foreach (var (good, count) in tray)
+                if (count > 0) snap.World[good] += count;
+            snap.Trays[p.Id] = tray;
+        }
+        for (int i = 0; i < s.Players.Count; i++)
+            if (s.ScoutOf(i) is { Carrying: >= 0 } scout) snap.World[scout.Carrying]++;
+        foreach (var d in s.Dropped) snap.World[d.Good] += d.Count;
+        foreach (var site in s.GravelSites)
+        {
+            snap.Gravel[site.Tile] = site.Stone;
+            snap.World[s.Data.Gravel!.Stone.Good] += site.Stone;
+        }
+        return snap;
+    }
+
+    /// <summary>Efter varje tick: stämmer böckerna med förra ticket?</summary>
+    public void AfterTick()
+    {
+        var s = _s;
+        var was = _before;
+        var now = Take();
+        _before = now;
+
+        // Det som får kosta: per vara hur många som högst får saknas i det här ticket, och varför.
+        var excuse = new int[_goods];
+        var why = new string?[_goods];
+        void Allow(int good, int count, string reason)
+        {
+            if (good < 0 || count <= 0) return;
+            excuse[good] += count;
+            why[good] = why[good] is null ? reason : why[good] + ", " + reason;
+        }
+
+        var spent = new int[_goods];
+        for (int id = 0; id < now.Houses.Count; id++)
+        {
+            var b = s.Buildings[id];
+            var h = now.Houses[id];
+            var old = id < was.Houses.Count ? was.Houses[id] : null;
+            foreach (var c in b.Def.Cost) spent[c.Good] += h.Delivered[c.Good] - (old?.Delivered[c.Good] ?? 0);
+            if (old is null) continue;
+            if (old.Recipe < 0 && h.Recipe >= 0 && !b.Def.WorksOutside)
+                foreach (var a in b.Def.Recipes[h.Recipe].In) spent[a.Good] += a.Count * b.Times;
+            if (old.Training < 0 && h.Training >= 0 && b.Def.School is { } school)
+            {
+                Allow(s.Data.Professions[h.Training].Tool, 1, "Lillstugan tog verktyget");
+                foreach (var pay in school.Pay)
+                foreach (var a in pay) Allow(a.Good, a.Count, "Lillstugan tog betalt");
+            }
+            bool taken = old.TakenBy == GameMap.NoOwner && h.TakenBy != GameMap.NoOwner;
+            if (taken || (!old.Demolished && h.Demolished))
+                for (int g = 0; g < _goods; g++) Allow(g, old.Holds[g], taken ? "ett hus togs" : "ett hus revs");
+        }
+        for (int p = 0; p < s.Players.Count; p++)
+        for (int u = 0; u < s.Data.Units.Count; u++)
+            foreach (var a in s.Data.Units[u].Gear) spent[a.Good] += (now.Equipped[p][u] - was.Equipped[p][u]) * a.Count;
+        if (s.Data.Gravel is { } gravel)
+            foreach (var (tile, stone) in was.Gravel)
+            {
+                if (now.Gravel.ContainsKey(tile)) continue;
+                if (s.Map.PathAt(tile) == PathState.Gravel) spent[gravel.Stone.Good] += stone;
+                else Allow(gravel.Stone.Good, stone, "en grusbeställning togs tillbaka");
+            }
+        foreach (var p in s.People)
+            if (p.Job == PersonJob.Resting && was.Hands.TryGetValue(p.Id, out var held) && held.Job != PersonJob.Resting) Allow(held.Good, held.Count, "någon gav upp och stugan var full eller tagen");
+        foreach (var e in s.Events)
+            if (e.Kind == GameEventKind.AtePotato) Allow(e.Good, 1, "suggan åt");
+        foreach (var (id, tray) in was.Trays)
+            if (!now.Trays.ContainsKey(id))
+                foreach (var (good, count) in tray) Allow(good, count, "en kaffedräng gav upp med kaffe eller mat på brickan");
+        // Den som bär något till ett hus som är rivet, eller ett grus som är avbeställt, och inte har något förråd kvar att gå till.
+        foreach (var (id, held) in was.Hands)
+            if (held.Count > 0 && held.Job == PersonJob.ToDropoff && s.People.FirstOrDefault(p => p.Id == id) is { CarryingCount: 0 } p && !HasStore(p.Owner))
+                Allow(held.Good, held.Count, "alla förråd var tagna");
+
+        for (int g = 0; g < _goods; g++)
+        {
+            int left = now.World[g] - was.World[g] - (now.Produced[g] - was.Produced[g]) + (now.Eaten[g] - was.Eaten[g]) + spent[g];
+            if (left == 0) continue;
+            string good = s.Data.Goods[g].Id;
+            if (left > 0)
+            {
+                Found.Add($"tick {s.TickCount}: {left} {good} ur intet");
+                continue;
+            }
+            if (_spentInTheField[g])
+            {
+                Note("ammunition, bensin och hundmat", -left);
+                continue;
+            }
+            if (-left <= excuse[g]) Note(why[g]!, -left);
+            else Found.Add($"tick {s.TickCount}: {-left} {good} försvann" + (why[g] is null ? "" : $" (högst {excuse[g]} av dem: {why[g]})"));
+        }
+    }
+
+    private bool HasStore(byte owner) => _s.Buildings.Any(b => b.Owner == owner && b.Def.IsStorage && b.Stage == BuildingStage.Done && !b.IsTaken);
+
+    private void Note(string reason, int count) => Allowed[reason] = Allowed.GetValueOrDefault(reason) + count;
+}

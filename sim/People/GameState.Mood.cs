@@ -181,7 +181,10 @@ public sealed partial class GameState
         if (p.Carrying >= 0)
         {
             bool home = p.Target >= 0 && p.Tile == _buildings[p.Target].Entrance;
-            for (int i = 0; home && i < IntMath.Max(1, p.CarryingCount); i++) _buildings[p.Target].PutInput(p.Carrying);
+            // En bärare har sin vara från ett hus. Samlaren har hämtat sin ute på kartan, och den har ingen räknat än: den är tillverkad nu.
+            bool gathered = p.CarryingCount == 0;
+            for (int i = 0; home && i < IntMath.Max(1, p.CarryingCount); i++)
+                if (_buildings[p.Target].PutInput(p.Carrying) && gathered) _players[p.Owner].Produced[p.Carrying]++;
             p.Carrying = -1; // utan plats i stugan är varan borta
             p.CarryingCount = 0;
         }

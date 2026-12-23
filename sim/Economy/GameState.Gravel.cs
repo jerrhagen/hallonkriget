@@ -31,10 +31,10 @@ public sealed partial class GameState
     /// Trängseln på en stigruta: tick som någon har fått vänta på att komma in på den, halverat varje minut. En ruta där
     /// det jämt står en och väntar kommer upp i runt 1 200.
     /// </summary>
-    public int CrowdingAt(TilePoint p) => _crowding is null ? 0 : _crowding[Map.Index(p)];
+    public int CrowdingAt(TilePoint p) => _crowding is null || !Map.Inside(p) ? 0 : _crowding[Map.Index(p)];
 
     /// <summary>Trafiken på en stigruta: så många som har gått in på den, halverat varje minut.</summary>
-    public int TrafficAt(TilePoint p) => _traffic is null ? 0 : _traffic[Map.Index(p)];
+    public int TrafficAt(TilePoint p) => _traffic is null || !Map.Inside(p) ? 0 : _traffic[Map.Index(p)];
 
     /// <summary>Går rutan att grusa? Den ska vara spelarens egen stig, planerad eller upptrampad.</summary>
     public bool CanPlanGravel(byte player, TilePoint tile) =>

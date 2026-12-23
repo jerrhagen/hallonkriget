@@ -106,6 +106,8 @@ public sealed partial class GameState
         ResolveCombat();
         RunComputerPlayers();
         UpdateMission();
+        // Datorn rustar efter striden. Den som då går upp i en katapult ska vara borta innan ticket är slut: listan står inte i Hash().
+        RemoveLeavers();
         TickCount++;
     }
 
