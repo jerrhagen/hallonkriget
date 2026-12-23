@@ -1,11 +1,11 @@
 {
-  "_kommentar": "Uppdraget spelat av någon som är ny: följer Sixtens råd, en stund efter att han har sagt dem, och tittar till armén var trettionde sekund. CampaignTests kräver att det räcker med marginal.",
+  "_kommentar": "Uppdraget spelat av någon som är ny: följer Sixtens råd, en stund efter att han har sagt dem, och tittar till armén var trettiofemte sekund. CampaignTests kräver att det räcker med marginal.",
   "id": "mobilisering_ny",
   "map": "mobilisering",
   "army": [{ "kaffedrangen": 2 }, { "vedkatapulten": 1 }, { "gasskvadronen": 5 }, { "hogaffelgardet": 10 }, { "slangbellepojkarna": 6 }, { "rafsbrigaden": 20 }],
   "stand": [40, 30],
   "guard": 12,
-  "look_seconds": 30,
+  "look_seconds": 35,
   "attack": { "building": "boden", "with": 30, "minute": 27 },
   "steps": [
     { "place": "uppfinnarverkstan", "minute": 1 },

@@ -178,9 +178,10 @@ public sealed partial class GameState
     /// <summary>Är halva gruppen framme vid sina platser vid nästa ruta på vägen?</summary>
     private bool IsAtNextOnRoute(Group g)
     {
-        int there = 0;
+        // Till ett anfall ska de också ha hunnit ut i bredd, annars går alla i samma led ändå.
+        int there = 0, close = g.Order == GroupOrder.Move ? RouteStep / 2 : 2;
         foreach (int m in g.Members)
-            if (FindPerson(m) is { } p && Chebyshev(p.Tile, PlaceOnRoute(g, p) ?? p.Tile) <= RouteStep / 2) there++;
+            if (FindPerson(m) is { } p && Chebyshev(p.Tile, PlaceOnRoute(g, p) ?? p.Tile) <= close) there++;
         return there * 2 >= g.Members.Count;
     }
 

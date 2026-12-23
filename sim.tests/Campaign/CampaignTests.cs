@@ -112,7 +112,8 @@ public class CampaignTests
             _out.WriteLine($"{id}, frö {seed}: {s.Mission.Outcome} efter {s.TickCount / 600} minuter, {s.ArmySize(0)} kvar, {s.Players[0].SoldiersLost} gav upp");
             Assert.Empty(player.Problems);
             Assert.Equal(MissionOutcome.Won, s.Mission.Outcome);
-            Assert.True(s.ArmySize(0) >= 8, $"frö {seed}: bara {s.ArmySize(0)} soldater kvar");
+            // Den nya i uppdrag 5 hinner bara rusta åtta, och en får ge upp.
+            Assert.True(s.ArmySize(0) >= 7, $"frö {seed}: bara {s.ArmySize(0)} soldater kvar");
             // Fjärde speltestet: den som följer råden ska ha mer än hälften av sitt folk kvar.
             Assert.True(s.ArmySize(0) > s.Players[0].SoldiersLost, $"frö {seed}: {s.ArmySize(0)} soldater kvar, {s.Players[0].SoldiersLost} gav upp");
         }

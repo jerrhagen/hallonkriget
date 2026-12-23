@@ -183,15 +183,15 @@ public class MarchTests
     public void AnAttackGoesForwardSideBySide()
     {
         var farm = new Farm(width: 100, height: 40, start: new TilePoint(84, 18));
-        var geese = Army(farm, "gasskvadronen", 5, 12, 20);
-        var rakes = Army(farm, "rafsbrigaden", 5, 12, 14);
-        var pigs = Army(farm, "flaskkavalleriet", 5, 12, 26);
+        var geese = Army(farm, "gasskvadronen", 5, 12, 18);
+        var rakes = Army(farm, "rafsbrigaden", 5, 12, 19);
+        var pigs = Army(farm, "flaskkavalleriet", 5, 12, 21);
         farm.Run(50);
         Give(farm, (CommandType.AttackBuilding, geese.Id, farm.Home.Id, 0), (CommandType.AttackBuilding, rakes.Id, farm.Home.Id, 0), (CommandType.AttackBuilding, pigs.Id, farm.Home.Id, 0));
         farm.RunUntil(() => FarthestEast(farm, pigs) > 55, 1500, "halvvägs");
         double Y(Group g) => Members(farm, g).Average(p => p.Tile.Y);
         double X(Group g) => Members(farm, g).Average(p => p.Tile.X);
-        Assert.True(Math.Abs(Y(pigs) - Y(rakes)) >= 4, $"kavalleriet på rad {Y(pigs)}, räfsorna på {Y(rakes)}; {string.Join(" ", new[]{pigs,rakes,geese}.Select(g=>$"sida {g.RouteSide} bak {g.RouteBack} {g.RouteAt}/{g.Route.Count} {g.NextOnRoute} håll {g.Facing} kol {g.Columns} fart {farm.State.EffectiveSpeed(Members(farm,g).First())}: "+string.Join(",", Members(farm, g).Select(p => p.Tile))))}");
+        Assert.True(Math.Abs(Y(pigs) - Y(rakes)) >= 4, $"kavalleriet på rad {Y(pigs)}, räfsorna på {Y(rakes)}");
         Assert.True(X(geese) < X(pigs) + 1, $"gässen på {X(geese)}, kavalleriet på {X(pigs)}");
         Assert.InRange(X(pigs) - X(rakes), -5, 5);
     }
