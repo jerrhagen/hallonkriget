@@ -1,0 +1,16 @@
+{
+  "_kommentar": "Uppdraget spelat av någon som är ny: följer Sixtens råd, en stund efter att han har sagt dem, och tittar till armén var tjugonde sekund. CampaignTests kräver att det räcker med marginal. Slutar vid tio räfsor fast han ber om fem till.",
+  "id": "gassen_ny",
+  "map": "gassen",
+  "army": [{ "rafsbrigaden": 10 }],
+  "stand": [12, 15],
+  "guard": 9,
+  "look_seconds": 20,
+  "steps": [
+    { "place": "logen", "name": "loge", "minute": 1 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 5, "minute": 1 },
+    { "recipe": "snickarboden", "index": 1, "minute": 2 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 5, "minute": 3 },
+    { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved", "minute": 8 }
+  ]
+}

@@ -13,7 +13,8 @@ using Hallonkriget.Sim.People;
 ///   dotnet run --project sim.cli -c Release -- uppdrag midsommar             ett uppdrag minut för minut
 ///   dotnet run --project sim.cli -c Release -- uppdrag midsommar --karta     kartan som text när det börjar (--minut=20: efter så lång tid)
 ///
-/// --byggnader och --folk skriver ut dem när körningen är slut. --passiv gör ingenting i stället för att följa spelplanen, --fro=7 ger ett annat frö.
+/// --byggnader och --folk skriver ut dem när körningen är slut. --passiv gör ingenting i stället för att följa spelplanen, --fro=7 ger ett annat frö,
+/// --plan=gassen_ny en annan spelplan ur data/ai/uppdrag.
 /// </summary>
 public static class Missions
 {
@@ -28,6 +29,7 @@ public static class Missions
         MissionPlanPlayer? Plan(Mission m) => passive || !File.Exists(Path.Combine(dataDir, "ai", "uppdrag", m.Id + ".json"))
             ? null : new MissionPlanPlayer(MissionPlan.Parse(Read($"ai/uppdrag/{m.Id}.json"), data));
 
+        var other = Option("plan") is { } name ? MissionPlan.Parse(Read($"ai/uppdrag/{name}.json"), data) : null;
         var id = args.FirstOrDefault(a => !a.StartsWith("--"));
         if (id is null)
         {
@@ -41,7 +43,7 @@ public static class Missions
 
         var mission = data.Campaign.Find(id) ?? throw new ArgumentException($"Inget uppdrag heter {id}");
         var state = GameState.NewMatch(MatchSetup.ForMission(mission, data, seed));
-        var plan = Plan(mission);
+        var plan = other is null || passive ? Plan(mission) : new MissionPlanPlayer(other);
         int until = Option("minut") is { } minute ? int.Parse(minute) : args.Contains("--karta") ? 0 : 90;
         for (int m = 1; m <= until && state.Mission!.Outcome == MissionOutcome.Ongoing; m++)
         {
@@ -71,7 +73,8 @@ public static class Missions
     {
         var m = s.Mission!;
         string how = m.Outcome switch { MissionOutcome.Won => "vunnet", MissionOutcome.Lost => "förlorat", _ => "inte avgjort" };
-        return $"{how} efter {s.TickCount / 600.0:F1} min" + (m.Mission.TimeLimit > 0 ? $" av {m.Mission.TimeLimit / 600}" : "");
+        return $"{how} efter {s.TickCount / 600.0:F1} min" + (m.Mission.TimeLimit > 0 ? $" av {m.Mission.TimeLimit / 600}" : "") +
+            (m.Mission.Neighbour is not null ? $", {s.ArmySize(0)} soldater kvar, {s.Players[0].SoldiersLost} gav upp" : "");
     }
 
     private static string Line(GameState s)

@@ -90,10 +90,14 @@ public sealed class Building
 
     private Priority? _priority;
 
+    /// <summary>Spelaren har valt prioriteten. Annars är den husets egen, och en hög sådan går efter byggplatserna.</summary>
+    public bool IsPriorityChosen => _priority is not null;
+
     /// <summary>
     /// Turen hos bärarna, den högsta först: 4 det spelaren har satt högt, 3 byggplatser, 2 hus som är höga från
     /// början, 1 andra hus och 0 det som är satt lågt. Bygget går före logens och kafferepets förråd om
-    /// spelaren inte säger något annat; annars räcker bärarna inte till att gården växer.
+    /// spelaren inte säger något annat; annars räcker bärarna inte till att gården växer. Betalningen för
+    /// nästa i Lillstugans kö går ändå före byggplatserna, se FeeSpace.
     /// </summary>
     internal int Turn => _priority switch
     {
@@ -382,6 +386,9 @@ public sealed class Building
         return true;
     }
 
+    /// <summary>Det hantlangarna gör för hand läggs i förrådet också när det är fullt: någon väntar på det.</summary>
+    internal void AddByHand(int good) => _output[good]++;
+
     public bool TakeOutput(int good)
     {
         if (_output[good] <= 0) return false;
@@ -573,10 +580,30 @@ public sealed class Building
     }
 
     /// <summary>
-    /// Ett tick i Lillstugan. Första i kön börjar när betalningen och verktyget finns och det finns
-    /// plats för en till (room). Returnerar yrket när en ny person är klar.
+    /// Hur många till av varan som behövs för att nästa i kön ska kunna börja: en betalning och verktyget, med det
+    /// som är på väg. Allt annat på gården väntar på handlaren och de första arbetarna, och det kostar bärarna två
+    /// turer. Bara när spelaren inte har valt en prioritet.
     /// </summary>
-    internal ProfessionDef? UpdateSchool(bool room)
+    internal int FeeSpace(int good)
+    {
+        if (Def.School is not { } school || _priority is not null || !Uses(good)) return 0;
+        int coming = _input[good] + Incoming[good];
+        if (_queue[Training >= 0 ? 1 : 0].Tool == good) return IntMath.Max(0, 1 - coming);
+        foreach (var pay in school.Pay)
+        {
+            bool paid = true;
+            foreach (var a in pay) if (_input[a.Good] + Incoming[a.Good] < a.Count) paid = false;
+            if (paid) return 0;
+        }
+        return IntMath.Max(0, PaymentPerPerson(school, good) - coming);
+    }
+
+    /// <summary>
+    /// Ett tick i Lillstugan. Första i kön börjar när betalningen och verktyget finns och det finns
+    /// plats för en till (room). unpaid: platsen i kön för den som får börja före alla andra utan att betala, eller -1.
+    /// Returnerar yrket när en ny person är klar.
+    /// </summary>
+    internal ProfessionDef? UpdateSchool(bool room, int unpaid = -1)
     {
         if (Def.School is not { } school || Stage != BuildingStage.Done) return null;
 
@@ -590,6 +617,15 @@ public sealed class Building
         }
 
         if (_queue.Count == 0 || !room) return null;
+        if (unpaid >= 0)
+        {
+            var first = _queue[unpaid];
+            _queue.RemoveAt(unpaid);
+            _queue.Insert(0, first);
+            Training = first.Index;
+            CycleTicksLeft = school.Ticks;
+            return null;
+        }
         var next = _queue[0];
         if (next.Tool >= 0 && _input[next.Tool] < 1) return null;
         foreach (var pay in school.Pay)

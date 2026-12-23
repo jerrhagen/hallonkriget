@@ -231,7 +231,7 @@ public partial class MenuPicture : Node2D
             Doll.Position += to.Normalized() * reach;
             Doll.Face(to);
             Doll.Walk();
-            Doll.Advance(seconds, reach / Doll.Scale.X / 1.35f);
+            Doll.Advance(seconds, reach / Doll.Scale.X);
         }
     }
 }

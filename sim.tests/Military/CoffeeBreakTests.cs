@@ -36,6 +36,36 @@ public class CoffeeBreakTests
         Assert.NotEqual(at, man.Tile);
     }
 
+    /// <summary>Speltestet: tre raster utan kaffe gav en medalj, och hungern gick som i strid.</summary>
+    [Fact]
+    public void GoingWithoutCoffeeIsNotAFight()
+    {
+        var farm = new Farm(width: 60, height: 20);
+        var man = Soldier(farm, 0, "rafsbrigaden", 5, 5);
+        for (int i = 1; i <= 3; i++)
+        {
+            RunTo(farm, i * Break + 600 + 5);
+            Assert.Equal(0, man.CombatTicks);
+            Assert.Equal(60 - 20, man.Mood);
+            farm.Run(200);
+            man.Mood = 60;
+        }
+        Assert.Equal(0, man.Clashes);
+        Assert.False(man.Medal);
+    }
+
+    [Fact]
+    public void TheLastBitOfMoodGoesWithTheCoffee()
+    {
+        var farm = new Farm(width: 60, height: 20);
+        var man = Soldier(farm, 0, "rafsbrigaden", 5, 5);
+        RunTo(farm, Break + 10);
+        man.Mood = 20;
+        RunTo(farm, Break + 600 + 5);
+        Assert.Equal(1, farm.State.Players[0].GaveUp);
+        Assert.Equal(PersonRole.Recruit, man.Role);
+    }
+
     [Fact]
     public void TheCoffeeHandServesFromHisTray()
     {

@@ -2,6 +2,63 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Efter speltestet (O5)
+
+Det som hittades i kärnan, datan och uppdragen när någon spelade spelet för första gången.
+
+**Utebliven kaffe** kostar 20 humör och gruppen står still en minut till, som förut, men räknas inte längre som strid: ingen dubbel hunger och ingen medalj.
+
+**Kafferasten kommer med kaffedrängen.** I uppdrag 5–7 är han låst, och ingen annan kan bära kaffet. Då är det ingen rast. Den visade sig vara det som avgjorde uppdrag 5: andra vågen kom klockan tio, mitt i rasten, när ingen fick gå och alla just hade tappat en tredjedel av sitt humör.
+
+**Stigarna och byggena delar på hantlangarna.** Finns det en planerad stig trampar en av dem den, närmaste rutan först, och de andra bygger. Sju rutor stig som drogs medan elva hus väntade var klara efter 43 sekunder i stället för 8–15 minuter.
+
+**Turordningen hos bärarna** (ändrar O4): betalningen för *nästa* elev i Lillstugan, kaffet och verktyget, går före byggplatserna. Det är två turer per elev, så byggena märker det knappt. Resten av kön betalas efter byggena som förut. Handlaren börjar 25–41 sekunder efter att hen har beställts, i stället för 79–149, och Lillstugan står inte tom mellan eleverna. Det gäller så länge spelaren inte har valt en prioritet för huset. Att låta alla höga hus gå före byggena är fortfarande förkastat.
+
+**Vem som valde prioriteten:** `Building.IsPriorityChosen`. Staplarna är bleka när huset har sin egen och fyllda när spelaren har valt. Det första klicket ger alltid hög, och sedan låg, vanlig och hög igen.
+
+**Man kan inte bygga fast sig.** Den som började med logen och sågboden hade noll brädor och noll sten efter en timme. Två regler:
+
+- Väntar en byggplats på brädor eller sten som gården varken har eller gör, gör en ledig hantlangare det för hand vid förrådet, en minut styck (`hand_seconds` i `buildings.json`). Bara det som saknas, så det lönar sig aldrig att hoppa över sågboden. I samma läge är kojan nu klar efter 8,5 minuter och stenröjarboden efter 9.
+- Den första handlaren kommer utan betalning när kaffet eller verktygen är slut, och går då först i kön. Den som gav startförrådets två koppar till bärare kunde annars aldrig köpa mer.
+
+Rådgivaren säger till i båda fallen, och vad som behövs. Förkastat: att bara varna innan det sista materialet går åt (den som inte lyssnar sitter ändå fast), och material tillbaka vid rivning (emot O4 och förebilden).
+
+**Uppdragen.** En spelplan som vinner knappt betyder att en människa förlorar. `CampaignTests` kräver nu fler soldater kvar än förlorade, och uppdrag 5, 8 och 10 har en andra spelplan (`gassen_ny` och så vidare) som följer Sixtens råd sent och tittar till armén var tjugonde eller trettionde sekund. Den ska också vinna, med tre frön.
+
+| Uppdrag | Före | Nu | Spelplanen: kvar och förlorade | Den nya spelaren |
+| --- | --- | --- | --- | --- |
+| 5 Gässen | 20, 20 och 15 + 10 gäss | 10, 15 och 10 + 5, minut 7, 10 och 13 | 12 och 24 → 15 och 1 | 8 kvar, 1 förlorad, med bara tio räfsor |
+| 8 Fläskkavalleriet | 2, 3 och 4 ryttare, minut 11, 18 och 26 | samma antal, den första minut 12 | 7 och 20 → 18–21 och 2–5 | 13–15 kvar, 2–4 förlorade |
+| 10 Total mobilisering | granne på normal | granne på lätt, samma förstärkningar | 18 och 5 → 19–20 och 3–4 | vinner på 37–39 minuter, 13–23 kvar och 9–18 förlorade |
+
+- I 8 och 10 låg mer i boden än den rymmer (219 och 284 av 200), så gården stannade av sig själv efter tio minuter: inget överskott fick plats. Förråden är nu under taket, uppdrag 10 har två bodar, och båda har ett kafferep nära fronten och en vedbod till. Tidigare gick soldaterna hem av hunger innan sista vågen kom.
+- Uppdrag 10 väntar inte: en långsam spelare mötte förut en full armé vid minut 35. Sixten säger nu till om mer mat, och att gå till anfall med ett tjugotal man i stället för trettio.
+- Den som inte gör något förlorar fortfarande: uppdrag 5 efter 7,8 minuter, 8 efter 20 och 10 efter ungefär 50.
+
+**Balansen:** kaffet före byggena hjälpte Torpet lite (54 procent av 1 200 matcher mot 52 före). Drängarna går därför 1,13 rutor per sekund i stället för 1,1. Mätt med `dator 400 normal --minuter=120`:
+
+| Mått | Före | Nu |
+| --- | --- | --- |
+| Torpet, Storgården, oavgjort | 52,5, 47, 0,5 % | 49, 50,8, 0,3 % |
+| Slut inom 45–75 minuter | 90 % | 91,5 % |
+| Matchens första anfall | 28,1 soldater, minst 26, tidigast minut 40 | 27,5 soldater, minst 26, tidigast minut 40 |
+
+Brödgården svarar ja, och de första bröden kommer i minut 26 i stället för 31. `Replay.RulesVersion` är 12, så äldre sparfiler går inte att ladda.
+
+## 2026-12-23: Puts av vyn
+
+**Minikartan** är en skifteskarta: laveringar på papper målade av en shader (`skifteskarta.gdshader`), och tecken, stigar och tomtgränser i bläck (`MapSheet`). Egna hus är knappnålar, grannens kryss i blyerts, varje grupp har en vimpel. Kartbilden i Nytt spel och i lobbyn ligger på samma blad. Marken ses över var 25:e tick och målas bara om när den har ändrats.
+
+**Gången räknas på sträckan, inte på klockan.** Allt annat är tecknat i tolv bilder i sekunden, men en fot som står still i bilden medan kroppen rör sig glider. Därför får benen byta bild så ofta som sträckan kräver. Det finns tre gångarter, `ga`, `lunka` och `spring`, och figuren tar den första där benen inte går fortare än två och ett halvt varv i sekunden. På en stig springer pysslingen och drängen lunkar. Hönsen är för snabba för sina ben och får glida lite.
+
+**Den som arbetar ute** ställs av vyn där arbetet görs (`FieldWork`): vid stammen, stenen, busken eller strandkanten, upp till en ruta från rutans mitt. Simuleringen vet inget om det. En gran som fälls faller från den som högg.
+
+**Efter ett tick** flyttas folket i samma bildruta. Marken och husen tas i nästa, och högar och djur ses över var tredje tick, så de kan släpa några tiondelar. Husens bilder läses i bakgrunden när bygget ställs ut.
+
+**Stigar och murar.** Varje upptrampad ruta ritas som stig. Två stigar tätt intill varandra blir en bred. Det glesa nätet från V1 är borta: stigar nära nätet blev osynliga, och den som hade dragit dem såg pinnar och sedan ingenting. Kring en tät gård ser det nästan likadant ut som förut. Stengärdsgården ritas bara mellan två ägares mark, inte mot mark utan ägare; en planerad stig byter ägare och fick annars en mur runt sig.
+
+**Husen som liknade varandra:** snickarboden är omålad med tegeltak och en jättestor stol på nocken, skrotboden på Storgården har rostigt tak med ett kugghjul. Stommarna har fått en sak från det färdiga huset, som markisen, sågklingan eller en höna på nocken.
+
 ## 2026-12-22: Speltestet
 
 Vad som hittades står i `docs/speltest.md`.

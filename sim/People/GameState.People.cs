@@ -299,9 +299,14 @@ public sealed partial class GameState
         }
     }
 
-    /// <summary>Hantlangaren tar närmaste bygge som kan byggas vidare på, annars närmaste planerade stigruta.</summary>
+    /// <summary>
+    /// Stigar och byggen delar på hantlangarna: finns det en planerad stig trampar en av dem den, och de andra
+    /// tar närmaste bygge som kan byggas vidare på. När inget går att bygga trampar alla.
+    /// </summary>
     private void FindLaborerJob(Person p)
     {
+        if (!IsAnyoneTreading(p.Owner) && FindPathToTread(p)) return;
+
         Building? bestSite = null;
         int best = int.MaxValue;
         foreach (var b in _buildings)
@@ -321,10 +326,21 @@ public sealed partial class GameState
             p.Target = bestSite.Id;
             return;
         }
-        if (FindRepair(p) || FindTrapToLay(p)) return;
+        if (FindRepair(p) || FindTrapToLay(p) || FindPathToTread(p)) return;
+        FindHandWork(p);
+    }
 
-        int bestTile = -1;
-        best = int.MaxValue;
+    private bool IsAnyoneTreading(byte owner)
+    {
+        foreach (var q in _people)
+            if (q.Owner == owner && q.Job is PersonJob.ToPathTile or PersonJob.Treading) return true;
+        return false;
+    }
+
+    /// <summary>Närmaste planerade stigruta som ingen annan är på väg till.</summary>
+    private bool FindPathToTread(Person p)
+    {
+        int bestTile = -1, best = int.MaxValue;
         for (int i = 0; i < _plannedPaths.Count; i++)
         {
             var (owner, tile) = _plannedPaths[i];
@@ -336,11 +352,10 @@ public sealed partial class GameState
                 bestTile = i;
             }
         }
-        if (bestTile >= 0 && WalkTo(p, _plannedPaths[bestTile].Tile))
-        {
-            p.Job = PersonJob.ToPathTile;
-            p.TargetTile = _plannedPaths[bestTile].Tile;
-        }
+        if (bestTile < 0 || !WalkTo(p, _plannedPaths[bestTile].Tile)) return false;
+        p.Job = PersonJob.ToPathTile;
+        p.TargetTile = _plannedPaths[bestTile].Tile;
+        return true;
     }
 
     /// <summary>

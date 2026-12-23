@@ -17,7 +17,7 @@ def draw(faction: str, frame: bool):
     b = c.height
     y = b - 44
     c.ground(64, y + 9, 60, 25)
-    shed = House(x=12, y=y, w=78, d=46, wall=46, rise=17, form="halvtak_h", walls="gles", roof="plat", base=3, overhang=7,
+    shed = House(x=12, y=y, w=78, d=46, wall=46, rise=17, form="halvtak_h", walls="gles", roof="plat", roof_color={"torpet": None, "storgarden": "#b0683f"}, base=3, overhang=7,
                  wall_color={"torpet": "#a06a4a", "storgarden": "#a7aeab"}, wall_dark={"torpet": "#744a36", "storgarden": "#858c8b"},
                  openings=[Gate(43, 58, 40, leaves=0, inside=_scrap)])
     if not frame and not c.torpet:
@@ -26,6 +26,7 @@ def draw(faction: str, frame: bool):
     shed.render(c, clad=0)
     if frame:
         site_clutter(c)
+        g.gear(c, 101, y + 6, r=15)
         return c
     roof = shed.slopes()[0][1]
     if c.torpet:
@@ -36,6 +37,7 @@ def draw(faction: str, frame: bool):
         g.coil(c, 38, b - 10)
         props.weeds(c, 118, y + 6, n=4)
     else:
+        g.gear(c, *shed.slopes()[0][1].at(34, 40), r=19, color="#8b9496")      # skylten, uppställd på taket
         g.gear(c, 96, b - 14, r=16, color="#96633f")
         g.bedstead(c, 27, b - 10, w=32, h=28)
     return c

@@ -16,13 +16,23 @@ namespace Hallonkriget.Game.View;
 ///     d.Strike();          // ett slag, sedan tillbaka till det den gjorde
 ///     d.Advance(tid, sträcka);   // varje bildruta
 ///
-/// Gångarter räknas på sträckan, så att fötterna inte glider. Rörelser som bara finns i sidovy
+/// Gångarter räknas på sträckan, så att foten som är nere står still mot marken, och byts efter farten: gå,
+/// lunka och springa. De är det enda som ritas oftare än tolv gånger i sekunden: en fot som stod still i
+/// bilden medan kroppen rörde sig skulle glida. Rörelser som bara finns i sidovy
 /// (arbete och strid) visas alltid från sidan.
 /// </summary>
 public partial class Klippdocka : Node2D
 {
     /// <summary>Tecknad film: posen byts högst så här många gånger per sekund speltid.</summary>
     public const float Fps = 12;
+
+    /// <summary>Så många varv i sekunden går benen högst innan figuren lägger i en längre gångart.</summary>
+    private const float Brisk = 2.5f;
+
+    /// <summary>Fler varv än så ser man inte. Den som springer ännu fortare får glida lite (hönsen).</summary>
+    private const float Fastest = 4.6f;
+
+    private static readonly string[] Gaits = { "ga_", "lunka_", "spring_" };
 
     private static readonly Color FarTone = new(0.8f, 0.79f, 0.8f);
     private static readonly Dictionary<string, Texture2D?> GoodTextures = new();
@@ -32,7 +42,7 @@ public partial class Klippdocka : Node2D
     private DollMotion? _once;
     private DollView _view = DollView.Side;
     private bool _mirrored;
-    private float _clock, _distance, _phase;
+    private float _clock, _phase;
     private int _onceFrame;
     private int _drawnFrame = -1;
     private DollMotion? _drawnMotion;
@@ -42,7 +52,8 @@ public partial class Klippdocka : Node2D
     private DollPart? _goodPart;
     private Color? _flag;
     private bool _medal, _emptyHanded, _crewless;
-    private float _slump;
+    private float _slump, _grip = 1;
+    private int _gait;
     private Color _team = Colors.White;
 
     public Klippdocka(string figure)
@@ -61,6 +72,9 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Ett slag eller skott har nått fram (rörelsens "slag"). Här kan vyn släppa iväg en pil eller ett ljud.</summary>
     [Signal] public delegate void HitEventHandler();
+
+    /// <summary>Samma bildruta i en rörelse som går runt: yxan tar i stammen, lien går genom gräset.</summary>
+    public event System.Action? Worked;
 
     public void SetFigure(string figure)
     {
@@ -89,6 +103,25 @@ public partial class Klippdocka : Node2D
     }
 
     public void Walk() => Play(WalkName());
+
+    /// <summary>
+    /// Går, lunkar eller springer efter farten, i figurens egna pixlar per sekund. En liten marginal innan
+    /// hen saktar ner, så att gångarten inte växlar fram och tillbaka.
+    /// </summary>
+    public void Walk(float speed)
+    {
+        while (_gait > 0 && Turns(_gait - 1) < Brisk * 0.85f) _gait--;
+        while (_gait < Gaits.Length - 1 && Turns(_gait) > Brisk) _gait++;
+        Walk();
+
+        float Turns(int gait) => _figure.Skeleton.Motions.TryGetValue(Gaits[gait] + Holding(), out var m) && m.Length > 0 ? speed / m.Length : 0;
+    }
+
+    /// <summary>Säger hur fort figuren går, i egna pixlar per sekund, så att benen inte snurrar fortare än man ser.</summary>
+    public void KeepPace(float speed) => _grip = _motion.Length > 0 && speed > 0 ? Mathf.Min(1, Fastest * _motion.Length / speed) : 1;
+
+    /// <summary>Syns figuren på skärmen? Den som inte gör det räknas fram men ritas inte om.</summary>
+    public bool OnScreen { get; set; } = true;
     public void Rest() => Play(RestName());
     public void Work() => Play(_figure.Skeleton.Motions.ContainsKey(_figure.Work) ? _figure.Work : RestName());
 
@@ -184,15 +217,23 @@ public partial class Klippdocka : Node2D
     public void Advance(float seconds, float distance)
     {
         _clock += seconds * Fps;
-        _distance += distance;
+        if (_motion.Length > 0)
+        {
+            _phase += distance * _grip / _motion.Length;
+            _phase -= Mathf.Floor(_phase);
+            RedrawIfNew();
+        }
         if (_clock < 1) return;
         int steps = Mathf.Min((int)_clock, 4);
         _clock -= (int)_clock;
 
-        if (_motion.Length > 0) _phase += _distance / _motion.Length;
-        else _phase += steps * _motion.Fps / Fps / _motion.Frames;
+        if (_motion.Length <= 0)
+        {
+            float from = _phase * _motion.Frames, to = from + steps * _motion.Fps / Fps;
+            if (_once is null && _motion.Hit >= 0 && ((from < _motion.Hit && to >= _motion.Hit) || to >= _motion.Frames + _motion.Hit)) Worked?.Invoke();
+            _phase = to / _motion.Frames;
+        }
         _phase -= Mathf.Floor(_phase);
-        _distance = 0;
 
         if (_once is not null)
         {
@@ -201,7 +242,12 @@ public partial class Klippdocka : Node2D
             if (_once.Hit > before && _once.Hit <= _onceFrame) EmitSignal(SignalName.Hit);
             if (_onceFrame >= _once.Frames) _once = null;
         }
-        if (_drawnMotion != (_once ?? _motion) || _drawnFrame != Frame()) QueueRedraw();
+        RedrawIfNew();
+    }
+
+    private void RedrawIfNew()
+    {
+        if (OnScreen && (_drawnMotion != (_once ?? _motion) || _drawnFrame != Frame())) QueueRedraw();
     }
 
     private int Frame() => _once is not null ? Mathf.Min(_onceFrame, _once.Frames - 1) : (int)(_phase * _motion.Frames) % _motion.Frames;
@@ -209,16 +255,25 @@ public partial class Klippdocka : Node2D
     private string WalkName()
     {
         var motions = _figure.Skeleton.Motions;
-        if (_good is not null && motions.ContainsKey("ga_bar")) return "ga_bar";
-        if (_figure.Gait != "") return _figure.Gait;
-        return motions.ContainsKey("ga_" + _figure.Hold) ? "ga_" + _figure.Hold : "ga";
+        string hold = Holding();
+        if (hold != "bar" && _figure.Gait != "") return _figure.Gait;
+        return motions.ContainsKey(Gaits[_gait] + hold) ? Gaits[_gait] + hold : motions.ContainsKey("ga_" + hold) ? "ga_" + hold : "ga";
     }
+
+    /// <summary>Hur händerna är upptagna medan figuren går: av bördan, annars av verktyget.</summary>
+    private string Holding() => _good is not null && _figure.Skeleton.Motions.ContainsKey("ga_bar") ? "bar" : _figure.Hold;
 
     private string RestName()
     {
         var motions = _figure.Skeleton.Motions;
         if (_good is not null && motions.ContainsKey("vila_bar")) return "vila_bar";
         return motions.ContainsKey("vila_" + _figure.Hold) ? "vila_" + _figure.Hold : "vila";
+    }
+
+    /// <summary>Läser varornas bilder i förväg. Annars läses var och en mitt i en bildruta, första gången någon bär den.</summary>
+    public static void Prepare(IEnumerable<string> goods)
+    {
+        foreach (var id in goods) GoodTexture(id);
     }
 
     private static Texture2D? GoodTexture(string id)
@@ -308,8 +363,10 @@ public partial class Klippdocka : Node2D
                 if (motion.Tool == "" && frame < motion.ToolUntil) continue;
                 if (_emptyHanded && figure == _figure) continue;
                 if (motion.Tool is not (null or "") && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
-                    piece = new DollPiece(tool, piece.Part is null ? 1 : piece.Scale, Vector2.Zero);
+                    piece = new DollPiece(tool, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero);
             }
+            if (slot.Name == "andra" && motion.Other is { } held)
+                piece = DollLibrary.Part(held) is { } other ? new DollPiece(other, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero) : default;
             if (piece.Part is null) continue;
             DrawPiece(at, piece, slot.Name == "band" ? _team : slot.Far ? FarTone : Colors.White);
         }
@@ -319,6 +376,9 @@ public partial class Klippdocka : Node2D
         if (bones.Index.TryGetValue("medalj", out int chest)) DrawPiece(world[chest], new DollPiece(cork, 2.1f, new Vector2(0, 6)), Colors.White);
         else if (bones.Index.TryGetValue("huvud", out int neck)) DrawPiece(world[neck], new DollPiece(cork, 1.6f, new Vector2(3, 4)), Colors.White);
     }
+
+    /// <summary>Verktygen är ritade för pysslingar. Människornas är större, som i folk.py.</summary>
+    private static float ToolScale(DollFigure figure) => figure.Height > 110 ? 1.28f : 1;
 
     private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, DollBones bones, System.Span<Transform2D> world)
     {

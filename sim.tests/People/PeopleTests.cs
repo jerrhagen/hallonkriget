@@ -71,6 +71,29 @@ public class PeopleTests
             2000, "stigen upptrampad");
     }
 
+    /// <summary>
+    /// Speltestet: den första stigen låg orörd i åtta minuter medan det byggdes. Den ena hantlangaren tar stigen
+    /// och den andra bygger, så att båda blir klara.
+    /// </summary>
+    [Fact]
+    public void APathIsTroddenWhileTheHousesAreBuilt()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        while (farm.Home.InputSpace(farm.G("brador")) > 5) farm.Home.PutInput(farm.G("brador"));
+        var sites = new[] { farm.Place("sagboden", 14, 5), farm.Place("vedboden", 18, 6), farm.Place("kvarnen", 21, 5) };
+        farm.Run(300);
+        farm.PlanPath(new TilePoint(6, 9), new TilePoint(15, 9));
+        int building = 0;
+        farm.RunUntil(() =>
+        {
+            if (farm.State.People.Any(p => p.Job == PersonJob.Treading) && farm.State.People.Any(p => p.Job == PersonJob.Building)) building++;
+            Assert.True(farm.State.People.Count(p => p.Job is PersonJob.ToPathTile or PersonJob.Treading) <= 1 || sites.All(b => b.WorkDone >= b.WorkAllowed), "båda på stigen medan det går att bygga");
+            return Enumerable.Range(6, 10).All(x => farm.State.Map.PathAt(new TilePoint(x, 9)) == PathState.Trodden);
+        }, 1800, "tio rutor stig inom tre minuter");
+        Assert.True(building > 0, "ingen byggde under tiden");
+        Assert.Contains(sites, b => b.Stage == BuildingStage.Construction);
+    }
+
     [Fact]
     public void PathsCannotBePlannedOnBuildingsOrWater()
     {

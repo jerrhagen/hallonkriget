@@ -35,6 +35,7 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        g.jam_pot(c, 112, b - 22, s=1.0)
         return c
     front = house.front()
     # Disken under luckan, med det som är färdigt

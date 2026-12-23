@@ -46,6 +46,14 @@
       "skolan_vantar": [
         "Det står folk i kö till Lillstugan, men vi har inget mer av det de behöver: {vara}. Klicka på Lanthandeln och byt till det.",
         "Lillstugan väntar på {vara}. Det gör den tills någon säger till Lanthandeln."
+      ],
+      "for_hand": [
+        "Det är slut på {vara} och inget hus gör mer. Hantlangarna klarar det för hand, men det tar en minut styck. Bygg {hus}.",
+        "Hantlangarna gör {vara} för hand. Det går lika fort som när jag städar. Bygg {hus}."
+      ],
+      "ingen_handlare": [
+        "Slut på {vara}, och ingen handlare som köper mer. Ställ en handlare i kön. Hen kommer ändå, handlare har eget kaffe med sig.",
+        "Kön till Lillstugan står still, för det finns inget mer av {vara}. En handlare kommer utan betalning, den första i alla fall."
       ]
     },
     "prat": [
@@ -111,6 +119,14 @@
       "skolan_vantar": [
         "Utbildningen står still. Saknas: {vara}. Välj det i Lanthandeln.",
         "Lillstugan väntar på {vara}. Beställ det i Lanthandeln."
+      ],
+      "for_hand": [
+        "Slut på {vara}. Hantlangarna gör det för hand, en minut styck. Bygg {hus}.",
+        "Handarbete är ingen ordning. Vi behöver {vara}, och för det behövs {hus}. Bygg den."
+      ],
+      "ingen_handlare": [
+        "Slut på {vara}, och ingen handlare. Ställ en handlare i kön till Lillstugan. Den första tjänstgör utan betalning.",
+        "Utbildningen står still. Saknas: {vara}. Utbilda en handlare, det kostar ingenting nu."
       ]
     },
     "prat": [
@@ -224,7 +240,7 @@
       { "tills": { "made": { "rafsa": 1 } }, "text": "Klicka på Snickarboden och välj räfsor. En man med en räfsa går inte att resonera med. En gås inser det förr eller senare." },
       { "efter": { "equipped": { "rafsbrigaden": 6 } }, "tills": { "minute": 7 }, "text": "Ställ räfsorna vid hönshuset, alla på samma ställe. Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger." },
       { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 10 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. De väntar där inne och hör allt vi säger." },
-      { "efter": { "minute": 7 }, "rekryter": 18, "text": "De kommer tillbaka. Vi behöver nästan dubbelt så många räfsor, och de nya står kvar vid Logen tills någon skickar dem till hönshuset. Lanthandeln byter ved mot kaffe." },
+      { "efter": { "minute": 7 }, "rekryter": 15, "text": "De kommer tillbaka, och de blir fler. Fem räfsor till, tack. De nya står kvar vid Logen tills någon skickar dem till hönshuset. Lanthandeln byter ved mot kaffe." },
       { "efter": { "minute": 11 }, "text": "Gäss är farliga på nära håll. Låt alla gå fram på en gång, inte en i taget." }
     ],
     "kalla_natter": [
@@ -266,9 +282,10 @@
     "mobilisering": [
       { "tills": { "placed": "uppfinnarverkstan" }, "text": "Uppfinnarverkstan bygger vedkatapulten. Den slår sönder vedtravar och gärdsgårdar från åtta rutors håll. Ritningen är ett kuvert." },
       { "rekryter": 12, "text": "Folk. Mat till folket. Räfsor till folket. I den ordningen, och hela tiden." },
+      { "tills": { "placed": { "bagarstugan": 2, "akern": 3 } }, "text": "En armé äter som en halv gård. Bygg en åker och en bagarstuga till innan borden är tomma, inte efter." },
       { "tills": { "equipped": { "hogaffelgardet": 6 } }, "text": "Holgers dörr är vaktad. Vi behöver fler än han har, och de ska ha ätit." },
-      { "efter": { "equipped": { "rafsbrigaden": 10 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Ta med en kaffedräng. Klockan tio dricks det kaffe, även om vi är mitt i något." },
-      { "efter": { "equipped": { "rafsbrigaden": 20 } }, "tills": { "goal": 1 }, "text": "Boden står mitt på Storgården. Högerklicka på den med alla grupper valda. Gå inte dit en i taget." },
+      { "efter": { "equipped": { "rafsbrigaden": 5 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Ta med en kaffedräng. Klockan tio dricks det kaffe, även om vi är mitt i något." },
+      { "efter": { "equipped": { "rafsbrigaden": 10 } }, "tills": { "goal": 1 }, "text": "Holger blir inte svagare av att vänta. Boden står mitt på Storgården. Högerklicka på den med alla grupper valda. Gå inte dit en i taget." },
       { "efter": { "minute": 15 }, "tills": { "placed": "gashagen" }, "text": "Gåshagen. Vi har haft gäss emot oss. Det vore intressant att ha dem med oss." },
       { "efter": { "minute": 40 }, "text": "Major och jag har setts vid gränsen. Vi kom överens om att inte säga något till gubbarna." }
     ]

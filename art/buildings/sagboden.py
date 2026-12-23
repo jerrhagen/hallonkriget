@@ -92,6 +92,8 @@ def draw(faction: str, frame: bool):
     shed.render(c, clad=0)
     if frame:
         site_clutter(c)
+        ribbon(c, [(22, y - 19), (168, y - 21)], 6.4, "nytt_tra", ink=1.2)
+        blade(c, 106, y - 28, r=27)
         return c
     # Bänken står i öppningen och sticker ut till vänster, så att stocken kan rullas in utifrån
     ty = y - 20

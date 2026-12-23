@@ -1,0 +1,21 @@
+{
+  "_kommentar": "Uppdraget spelat av någon som är ny: följer Sixtens råd, en stund efter att han har sagt dem, och tittar till armén var tjugonde sekund. CampaignTests kräver att det räcker med marginal.",
+  "id": "flaskkavalleriet_ny",
+  "map": "flaskkavalleriet",
+  "army": [{ "hogaffelgardet": 10 }, { "slangbellepojkarna": 4 }, { "kaffedrangen": 1 }, { "rafsbrigaden": 3 }],
+  "stand": [35, 20],
+  "guard": 10,
+  "look_seconds": 20,
+  "traps": [[42, 18], [42, 19], [43, 17]],
+  "steps": [
+    { "place": "vedtraven", "at": [36, 18], "minute": 1 },
+    { "train": "lillstugan", "profession": "vedkastare", "minute": 1 },
+    { "place": "hundkojan", "at": [37, 20], "minute": 2 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 3 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 6 },
+    { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved", "minute": 7 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 9 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 14 },
+    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 20 }
+  ]
+}

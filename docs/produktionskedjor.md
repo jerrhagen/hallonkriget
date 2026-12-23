@@ -109,10 +109,12 @@ Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamla
 | Läger | Fart på stig | Last |
 | --- | --- | --- |
 | Torpet, pysslingar | 1,5 rutor per sekund | En vara |
-| Storgården, drängar | 1,1 rutor per sekund | Två av samma vara |
+| Storgården, drängar | 1,13 rutor per sekund | Två av samma vara |
 
-- Byggplatser får sitt material först. Sedan går varorna till husen med hög prioritet: kafferepet, Lillstugan, lanthandeln, logen, uppfinnarverkstan och maskinhallen. Sist de andra.
+- Kaffet och verktyget till nästa elev i Lillstugan bärs dit först av allt, och sedan får byggplatserna sitt material. Därefter går varorna till husen med hög prioritet: kafferepet, Lillstugan, lanthandeln, logen, uppfinnarverkstan och maskinhallen. Sist de andra.
 - Överskott bärs till ett förråd när tre av samma vara ligger färdiga vid huset, eller när nästa omgång inte får plats. Ett förråd tar högst 25 av varje sort som överskott, stugan 12.
+- Väntar en byggplats på brädor eller sten som gården varken har eller gör, gör hantlangarna dem för hand vid förrådet, en minut styck. Det räcker för att komma i gång men ersätter inte sågboden.
+- Är kaffet eller verktygen slut och gården saknar handlare kommer den första handlaren till Lillstugan utan betalning.
 
 ## Matkedjan
 

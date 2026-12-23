@@ -29,6 +29,7 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        g.anvil(c, 112, b - 18, s=1.2)
         return c
     g.forge_chimney(c, *house.slopes()[1][1].at(104, 62), lean=5 if c.torpet else 0)
     front = house.front()

@@ -48,6 +48,8 @@ Uppdraget är också förlorat när tiden är ute eller när alla förråd är t
 
 **Händelserna** inträffar en gång, tidigast vid `minute` och `second` och när villkoren i `when` gäller. De har `say` (berättarens rad), `trade` (`opens` eller `closes`) och `wave`: en lista med grupper, var och en med `unit`, `count`, `at` (där de kommer in) och `targets` (husen de tar, i ordning, sedan det närmaste) eller `go_to` (en plats de ställer sig på). Den som ger upp går ut där gruppen kom in.
 
+**Kafferasten** gäller spelaren först när kaffedrängen är upplåst, eftersom ingen annan kan komma med kaffet.
+
 **Villkoren** används i `when` och i Sixtens råd (`uppdrag` i `data/radgivare.json`). Med ett namn menas minst en: `{ "built": "logen" }`. Med ett objekt anges antalet: `{ "made": { "agg": 12 } }`. De som finns: `built`, `placed` (byggplatser räknas), `staffed`, `made`, `have`, `trades` (varan lanthandeln är ställd på), `blocked`, `profession` (kön räknas), `equipped`, och med bara ett tal `paths` (stigrutor), `traps`, `gone` (vågor som är borta), `goal` (målets nummer) och `minute`.
 
 ## Att göra eller ändra ett uppdrag
@@ -59,4 +61,6 @@ dotnet run --project sim.cli -c Release -- uppdrag gassen --passiv     # vad som
 dotnet run --project sim.cli -c Release -- uppdrag                     # alla, med tre frön
 ```
 
-`sim.tests/Campaign/CampaignTests.cs` kräver att spelplanen vinner med en fjärdedel av tiden kvar och att den som inte gör något förlorar.
+`sim.tests/Campaign/CampaignTests.cs` kräver att spelplanen vinner med en fjärdedel av tiden kvar och fler soldater kvar än förlorade, och att den som inte gör något förlorar.
+
+Uppdrag 5, 8 och 10 har också en spelplan för en ny spelare (`gassen_ny` och så vidare): den följer Sixtens råd men sent, och tittar till armén var tjugonde eller trettionde sekund (`look_seconds`). Den ska också vinna. Spela den med `--plan=gassen_ny`.

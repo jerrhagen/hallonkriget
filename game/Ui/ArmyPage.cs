@@ -216,7 +216,7 @@ public partial class ArmyPage : Page
                 fuel.Set($"{left / 60}:{left % 60:00}", left < 60 ? Style.Red : Style.Ink);
             }
             var drinkers = people.Where(p => Hud.Data.Units[p.Unit] is { Recruits: > 0, Hero: false, Server: false }).ToList();
-            coffee.Visible = Hud.State.IsCoffeeBreak && drinkers.Count > 0;
+            coffee.Visible = Hud.State.IsCoffeeBreak && Hud.State.HasCoffeeBreak(Hud.Me) && drinkers.Count > 0;
             int got = drinkers.Count(p => !p.CoffeeDue);
             coffee.Set($"{got}/{drinkers.Count}", got < drinkers.Count ? Style.Red : Style.Ink);
             int brave = people.Count(p => p.Medal);

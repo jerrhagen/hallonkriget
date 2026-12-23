@@ -33,6 +33,7 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        g.hide_frame(c, 60, y - 4, w=50, h=70, color=g.LADER[2])          # så att man ser vad det blir
         return c
     if c.torpet:
         props.patch(c, house.slopes()[0][1], 34, 28, 24, 17, "rost", 0.1)

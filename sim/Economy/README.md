@@ -2,7 +2,7 @@
 
 Leveranssystemet (`GameState.Deliveries.cs`), som i designdokumentet: begäran, erbjudande och bärare. Var 5:e tick:
 
-0. Det som ligger i hus som rivs bärs undan först. Sedan går punkt 1–3 ett varv för varje steg i turordningen (`Building.Turn`): det spelaren satt högt, byggplatser, hus som är höga från början, andra hus, och sist det som är satt lågt.
+0. Det som ligger i hus som rivs bärs undan först. Sedan går punkt 1–3 ett varv för varje steg i turordningen (`Building.Turn`): det spelaren satt högt, betalningen för nästa elev i Lillstugan (`FeeSpace`), byggplatser, hus som är höga från början, andra hus, och sist det som är satt lågt.
 1. Byggplatser i den ordning de placerades får sitt material, hela vägen för den första innan nästa.
 2. Färdiga byggnader begär det inlagret har plats för. De tas i omgångar, en vara per byggnad och omgång, och den som börjar flyttas ett steg varje gång, så att en knapp vara delas.
 3. Varje begäran får närmaste erbjudande (producenter före förråd) och den lediga bärare som står närmast varan.
@@ -13,6 +13,8 @@ En `Delivery` reserverar varan i avsändaren (`Outgoing`) och platsen hos mottag
 Kafferepet och Lillstugan tar emot varor som en vanlig byggnad. Bordet rymmer 40 portioner av all mat tillsammans. Lanthandeln är en byggnad vars recept är byten från `trade.json`; den gör ingenting förrän spelaren valt ett, och är stängd på söndagar (`GameClock`).
 
 Husen turas om att bli av med sitt överskott.
+
+**Arbete för hand** (`GameState.HandWork.cs`): väntar en byggplats på material som gården varken har eller gör (`MissingMaterial`) sågar eller hugger en ledig hantlangare det vid närmaste förråd, `hand_seconds` styck. Ett hus räknas som att det gör varan när det har arbetare och råvaran finns i huset, på väg, inom räckhåll på kartan eller från ett annat sådant hus.
 
 En byggnad kan spärra en vara (`BlockGood`), så att den inte begärs. I ett förråd betyder det att den inte tas emot, och `HoldGood` att den inte lämnas ut. Kaffet är spärrat på kafferepet från början.
 

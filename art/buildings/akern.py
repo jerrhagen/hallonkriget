@@ -26,6 +26,7 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         site_clutter(c)
+        skramma(c, 219, b - 34, s=1.0)
         return c
     if c.torpet:
         props.weeds(c, 44, y + 6, n=5)

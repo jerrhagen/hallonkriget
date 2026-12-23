@@ -105,6 +105,34 @@ public partial class Effects : Node2D
             Add("flis", at, 6, new Vector2(R(-80, 80), R(-26, 26)), R(70, 170), 330, 1, 1, R(0.8f, 1.3f), 1, R(-12, 12));
     }
 
+    // ---- Arbetet på kartan ----
+
+    /// <summary>Små flisor ur stammen, bakåt mot den som hugger.</summary>
+    public void Chips(Vector2 at, float height, float direction, int count)
+    {
+        for (int i = 0; i < count; i++)
+            Add("flis", at, height, new Vector2(direction * R(14, 46), R(-8, 14)), R(30, 80), 330, 0.5f, 0.5f, R(0.6f, 0.9f), 1, R(-12, 12));
+    }
+
+    /// <summary>Strån som lien har tagit: gröna på ängen, gula på åkern.</summary>
+    public void Straws(Vector2 at, float direction, int count, bool dry)
+    {
+        for (int i = 0; i < count; i++)
+            Add(dry ? "halm" : "stra", at + new Vector2(R(-10, 6) * direction, R(-5, 5)), 3, new Vector2(direction * R(4, 30), R(-6, 8)), R(26, 60), 210, 1, 1, R(0.7f, 1.1f), 1, R(-5, 5), R(-1, 1));
+    }
+
+    /// <summary>En näve säd som kastas ut.</summary>
+    public void Seeds(Vector2 at, float height, float direction)
+    {
+        for (int i = 0; i < 7; i++) Add("korn", at, height, new Vector2(direction * R(26, 70), R(-14, 16)), R(6, 34), 260, 1, 1, R(0.6f, 0.9f), 1);
+    }
+
+    /// <summary>En kart som ramlar ur trädet.</summary>
+    public void Drop(Vector2 at, float height) => Add("kart", at, height, new Vector2(R(-6, 6), 0), 0, 300, 0.7f, 0.7f, R(1.6f, 2.4f), 1, R(-4, 4));
+
+    /// <summary>Ringen på vattnet runt flötet.</summary>
+    public void Ripple(Vector2 at, float size = 1) => Add("ring", at, 0, Vector2.Zero, 0, 0, 0.3f * size, 1 * size, 1.3f, 0.9f);
+
     /// <summary>En liten puff: avgaserna från traktorn, dammet när någon hoppar undan.</summary>
     public void Puff(Vector2 at, float height, float size, bool exhaust)
     {

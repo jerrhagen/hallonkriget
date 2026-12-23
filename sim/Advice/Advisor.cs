@@ -20,6 +20,8 @@ public enum WarningKind : byte
     StorageFull,
     NoBeds,
     SchoolWaits,
+    HandWork,
+    NoTrader,
 }
 
 /// <summary>En pratbubbla. Warning är null för pratet.</summary>
@@ -31,7 +33,7 @@ public sealed class AdvisorLines
     public static readonly string[] WarningIds =
     {
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
-        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar",
+        "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare",
     };
 
     public string Name { get; }
@@ -237,8 +239,10 @@ public sealed class Advisor
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
         if (extra >= 0 && kind == WarningKind.NoWorker)
             text = text.Replace("{yrke}", s.Data.Professions[extra].Name.ToLowerInvariant());
-        if (extra >= 0 && kind == WarningKind.SchoolWaits)
+        if (extra >= 0 && kind is WarningKind.SchoolWaits or WarningKind.NoTrader)
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant());
+        if (extra >= 0 && kind == WarningKind.HandWork)
+            text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant()).Replace("{hus}", MissingMaker(s, extra)!.Name);
         return new Remark(s.TickCount, text, kind);
     }
 
@@ -356,7 +360,33 @@ public sealed class Advisor
         foreach (var b in s.Buildings)
             if (b.Owner == _player && b.TrainingQueue.Count > 0) queued = true;
         if (queued && s.Population(_player) >= s.Beds(_player)) found[(int)WarningKind.NoBeds] = (true, 0, -1, -1);
-        else if (WaitingSchool(s) is { School: >= 0 } waits) found[(int)WarningKind.SchoolWaits] = (true, 1, waits.School, waits.Good);
+        else if (WaitingSchool(s) is { School: >= 0 } waits) found[(int)(s.HasTrader(_player) ? WarningKind.SchoolWaits : WarningKind.NoTrader)] = (true, 1, waits.School, waits.Good);
+
+        // Hantlangarna gör materialet för hand, och huset som skulle göra det är inte ens påtänkt.
+        if (s.MissingMaterial(_player) is >= 0 and var material && MissingMaker(s, material) is not null)
+            found[(int)WarningKind.HandWork] = (true, 1, -1, material);
+    }
+
+    /// <summary>Huset som gör varan och som gården varken har eller har ställt ut, eller det som gör råvaran till den. Null om alla är på väg.</summary>
+    private Data.BuildingDef? MissingMaker(GameState s, int good, int depth = 3)
+    {
+        if (depth == 0) return null;
+        foreach (var d in s.Data.Buildings)
+        {
+            if (!d.Buildable || d.IsTrade || !d.AllowedFor(s.Players[_player].Faction) || !s.IsUnlocked(_player, d)) continue;
+            foreach (var r in d.Recipes)
+            {
+                bool makes = false;
+                foreach (var a in r.Out) if (a.Good == good) makes = true;
+                if (!makes) continue;
+                bool mine = false;
+                foreach (var b in s.Buildings) if (b.Owner == _player && b.Def == d && b.Stage != BuildingStage.Ruined) mine = true;
+                if (!mine) return d;
+                foreach (var a in r.In)
+                    if (MissingMaker(s, a.Good, depth - 1) is { } maker) return maker;
+            }
+        }
+        return null;
     }
 
     /// <summary>
