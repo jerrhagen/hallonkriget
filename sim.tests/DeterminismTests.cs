@@ -2,6 +2,7 @@ using Hallonkriget.Sim.Commands;
 
 namespace Hallonkriget.Sim.Tests;
 
+[Collection("Tidsmatning")]
 public class DeterminismTests
 {
     private const ulong MatchSeed = 1958_07_14;

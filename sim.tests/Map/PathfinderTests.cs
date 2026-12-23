@@ -3,6 +3,7 @@ using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Sim.Tests.Map;
 
+[Collection("Tidsmatning")]
 public class PathfinderTests
 {
     private static List<TilePoint> Find(string ascii, MoveClass move = MoveClass.Foot)
