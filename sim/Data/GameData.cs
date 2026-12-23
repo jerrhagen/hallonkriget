@@ -82,6 +82,9 @@ public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole
     public CarrierDef Torpet { get; init; } = CarrierDef.Default;
     public CarrierDef Storgarden { get; init; } = CarrierDef.Default;
 
+    /// <summary>Så mycket dyrare än den är att gå på räknas en ruta utan väg, när bäraren letar väg. Noll: hen genar.</summary>
+    public int OffPath { get; init; }
+
     public CarrierDef For(Faction faction) => faction == Faction.Torpet ? Torpet : Storgarden;
 }
 
@@ -369,6 +372,9 @@ public sealed class GameData
     /// <summary>Grusvägens regler, eller null när datan inte har någon.</summary>
     public GravelRules? Gravel { get; }
     public IReadOnlyList<ProfessionDef> Professions { get; }
+
+    /// <summary>Hur gärna bärarna håller sig på stigen, se ProfessionDef.OffPath.</summary>
+    public int CarrierOffPath { get; }
     public IReadOnlyList<UnitDef> Units { get; }
     public CombatRules Combat { get; }
 
@@ -396,6 +402,7 @@ public sealed class GameData
         Foods = foods;
         Mood = mood;
         Professions = professions;
+        foreach (var p in professions) if (p.Role == PersonRole.Carrier) CarrierOffPath = p.OffPath;
         Units = units;
         Combat = combat;
         Fingerprint = ComputeFingerprint();
@@ -556,6 +563,7 @@ public sealed class GameData
                 {
                     Torpet = Carrier("torpet"),
                     Storgarden = Carrier("storgarden"),
+                    OffPath = p.TryGetProperty("off_path", out var off) ? off.GetInt32() : 0,
                 });
             }
         }
@@ -1118,6 +1126,7 @@ public sealed class GameData
             AddString(ref h, p.Id);
             h.Add((byte)p.Role);
             h.Add(p.Tool);
+            h.Add(p.OffPath);
             h.Add(p.Torpet.Speed);
             h.Add(p.Torpet.Load);
             h.Add(p.Storgarden.Speed);

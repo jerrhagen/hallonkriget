@@ -48,6 +48,7 @@ public sealed partial class GameState
             bool arming = StandReady(player, ai, level, home);
             // Medan logen byggs i all hast väntar resten av byggordningen: brädorna räcker inte till båda.
             if (!arming || NearestOwn(player.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not null) Build(player, ai, plan, level, home);
+            MendPaths(player.Id, home);
             GravelMainStreet(player, plan, home);
             Staff(player, plan, level, arming);
             Trade(player, plan);
@@ -255,13 +256,30 @@ public sealed partial class GameState
         return true;
     }
 
-    /// <summary>Planerar stig från dörren till stugans dörr. Vägen följer befintliga stigar där de finns.</summary>
+    /// <summary>
+    /// Planerar stig från dörren till stugans dörr. Vägen följer befintliga stigar där de finns, och går hellre runt en äng eller en
+    /// åker än rakt över, för där får ingen stig läggas och folk får gå i gräset.
+    /// </summary>
     private void LayPathHome(byte player, Building b, Building home)
     {
         var path = new List<TilePoint>();
-        if (!Paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, path, IsInTheEast(home))) return;
+        if (!Paths.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, path, IsInTheEast(home), Detour, laying: true)) return;
         foreach (var t in path)
             if (Map.PathAt(t) == PathState.None && Map.CanLayPath(t)) PlanPath(player, t);
+    }
+
+    /// <summary>Så mycket dyrare räknas en ruta där ingen stig får läggas, när datorn drar en stig: gräs är 8.</summary>
+    private const int Detour = 24;
+
+    /// <summary>
+    /// Stigen hem kan få hål: en ruta som var någon annans, en åker som såddes över den. Datorn ser efter ett hus i taget,
+    /// när hantlangarna inte redan har stig att trampa.
+    /// </summary>
+    private void MendPaths(byte player, Building home)
+    {
+        foreach (var (owner, _) in _plannedPaths) if (owner == player) return;
+        var b = _buildings[TickCount / ThinkTicks % _buildings.Count];
+        if (b.Owner == player && b != home && b.Stage == BuildingStage.Done && !b.Def.IsWall) LayPathHome(player, b, home);
     }
 
     // ---- Lillstugan ----

@@ -282,6 +282,13 @@ public sealed class GameMap
     /// <summary>Går det fort här: en upptrampad stig eller en grusväg?</summary>
     public bool IsTrodden(TilePoint p) => _path[Index(p)] is PathState.Trodden or PathState.Gravel;
 
+    /// <summary>En väg att hålla sig på: upptrampad stig, grusväg eller landsväg.</summary>
+    public bool IsWay(TilePoint p) => IsWay(Index(p));
+
+    internal bool IsWay(int index) => _path[index] is PathState.Trodden or PathState.Gravel || _terrain[index] == Terrain.Road;
+
+    internal bool IsPlannedPath(int index) => _path[index] == PathState.Planned;
+
     public void AddToHash(ref StateHasher h)
     {
         h.Add(Width);

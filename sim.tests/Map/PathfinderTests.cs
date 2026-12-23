@@ -51,6 +51,55 @@ public class PathfinderTests
         AssertConnected(path, new TilePoint(0, 0), new TilePoint(6, 0));
     }
 
+    /// <summary>
+    /// En stig som går ner och runt mellan två dörrar. Den som genar över gräset kommer fram fortare. Bäraren tar stigen
+    /// ändå, som i Knights and Merchants, men inte hur lång den än är.
+    /// </summary>
+    [Fact]
+    public void WhoeverKeepsToThePathTakesTheLongerWay()
+    {
+        var map = new GameMap(16, 16);
+        var (a, b) = (new TilePoint(2, 2), new TilePoint(12, 2));
+        for (int y = 2; y <= 10; y++) { map.SetPath(new TilePoint(2, y), PathState.Trodden); map.SetPath(new TilePoint(12, y), PathState.Gravel); }
+        for (int x = 3; x < 12; x++) map.SetPath(new TilePoint(x, 10), PathState.Trodden);
+        var finder = new Pathfinder(map);
+        List<TilePoint> path = new(), other = new();
+        Assert.True(finder.FindPath(a, b, MoveClass.Foot, path));
+        Assert.Contains(path, t => !map.IsWay(t));
+        Assert.True(finder.FindPath(a, b, MoveClass.Foot, path, offPath: 8));
+        AssertConnected(path, a, b);
+        Assert.All(path, t => Assert.True(map.IsWay(t), $"{t} ligger utanför stigen"));
+        // Samma väg åt andra hållet, och tvärs över när stigen är bruten på mitten.
+        Assert.True(finder.FindPath(b, a, MoveClass.Foot, other, offPath: 8));
+        Assert.All(other, t => Assert.True(map.IsWay(t)));
+        for (int x = 4; x < 11; x++) map.SetPath(new TilePoint(x, 10), PathState.None);
+        Assert.True(finder.FindPath(a, b, MoveClass.Foot, path, offPath: 8));
+        Assert.Contains(path, t => !map.IsWay(t));
+    }
+
+    /// <summary>Den som drar en ny stig går runt ängen, där ingen stig får läggas, och följer den som redan är planerad.</summary>
+    [Fact]
+    public void ANewPathGoesWhereItCanBeLaid()
+    {
+        var map = MapAscii.Parse("""
+            ........
+            ........
+            S......G
+            ........
+            """, out var start, out var goal);
+        for (int y = 1; y < 4; y++) for (int x = 3; x < 5; x++) map.SetTerrain(new TilePoint(x, y), Terrain.Meadow);
+        var finder = new Pathfinder(map);
+        var path = new List<TilePoint>();
+        Assert.True(finder.FindPath(start, goal, MoveClass.Foot, path));
+        Assert.Contains(path, t => !map.CanLayPath(t));
+        Assert.True(finder.FindPath(start, goal, MoveClass.Foot, path, offPath: 24, laying: true));
+        Assert.All(path, t => Assert.True(map.CanLayPath(t), $"{t} går inte att lägga stig på"));
+
+        foreach (var t in new[] { new TilePoint(2, 1), new TilePoint(3, 0), new TilePoint(4, 0), new TilePoint(5, 1), new TilePoint(6, 1) }) map.SetPath(t, PathState.Planned);
+        Assert.True(finder.FindPath(start, goal, MoveClass.Foot, path, offPath: 24, laying: true));
+        Assert.Contains(new TilePoint(6, 1), path);
+    }
+
     [Fact]
     public void WalksDiagonally()
     {

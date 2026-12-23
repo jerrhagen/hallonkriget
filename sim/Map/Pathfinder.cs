@@ -48,12 +48,15 @@ public sealed class Pathfinder
     /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
     /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
+    /// offPath: så mycket dyrare räknas en ruta utan stig, grusväg eller landsväg i letandet, för den som helst håller sig på
+    /// stigen. Att gå på den tar inte längre tid för det. laying: vägen är till för att lägga en stig på, så det som är dyrare är i
+    /// stället rutorna där ingen stig får läggas, och en planerad stig räknas som en färdig.
     /// </summary>
-    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false)
+    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false, int offPath = 0, bool laying = false)
     {
         result.Clear();
         LastCost = 0;
-        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
     }
 
     /// <summary>
@@ -72,7 +75,7 @@ public sealed class Pathfinder
     private const int BreakCost = 400;
     private readonly List<TilePoint> _through = new();
 
-    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable)
+    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable, int offPath = 0, bool laying = false)
     {
         result.Clear();
         LastCost = 0;
@@ -113,7 +116,7 @@ public sealed class Pathfinder
                 bool diagonal = d >= 4;
                 if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx))) continue;
 
-                int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : _map.StepCost(next, move));
+                int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : Cost(next));
                 if (_seen[next] == _search && g >= _g[next]) continue;
                 _g[next] = g;
                 _parent[next] = current;
@@ -122,6 +125,14 @@ public sealed class Pathfinder
             }
         }
         return false;
+
+        int Cost(int index)
+        {
+            if (offPath == 0 || _map.IsWay(index)) return _map.StepCost(index, move);
+            if (!laying) return _map.StepCost(index, move) + offPath;
+            if (_map.IsPlannedPath(index)) return TerrainRules.PathStepCost;
+            return _map.StepCost(index, move) + (_map.CanLayPath(_map.PointOf(index)) ? 0 : offPath);
+        }
 
         bool Open(int index) => _map.IsWalkable(index, move) || IsSameHouse(index, home, move) || breakable?.Invoke(index) == true;
     }

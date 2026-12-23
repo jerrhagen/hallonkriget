@@ -163,6 +163,40 @@ public class ComputerTests
         Assert.False(mill.IsBlocked(grain));
     }
 
+    /// <summary>
+    /// Som i Knights and Merchants går bärarna på vägen. Datorns stignät ska därför hänga ihop hela vägen hem, och bärarna
+    /// ska vara på stig, grus eller landsväg nio tiondelar av tiden de går (81 procent innan de fick en vilja att hålla sig där).
+    /// </summary>
+    [Fact]
+    public void CarriersKeepToThePaths()
+    {
+        long walked = 0, onWay = 0;
+        int houses = 0, whole = 0;
+        var path = new List<TilePoint>();
+        for (ulong seed = 5; seed <= 7; seed++)
+        {
+            var s = Match(seed);
+            for (int second = 0; second < 40 * 60; second++)
+            {
+                RunSeconds(s, 1);
+                foreach (var p in s.People.Where(p => p.Role == PersonRole.Carrier && p.IsMoving))
+                {
+                    walked++;
+                    if (s.Map.IsWay(p.Tile)) onWay++;
+                }
+            }
+            var finder = new Pathfinder(s.Map);
+            foreach (var home in s.Buildings.Where(b => !b.Def.Buildable))
+                foreach (var b in s.Buildings.Where(b => b.Owner == home.Owner && b != home && b.Stage == BuildingStage.Done && s.Map.CanLayPath(b.Entrance)))
+                {
+                    houses++;
+                    if (finder.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, path, offPath: 200) && path.All(s.Map.IsWay)) whole++;
+                }
+        }
+        Assert.True(onWay * 10 >= walked * 9, $"bärarna går på väg {100 * onWay / walked} procent av tiden");
+        Assert.True(whole * 10 >= houses * 9, $"{whole} av {houses} hus har hel stig hem");
+    }
+
     // ---- Försvaret efteråt, och vem som anfalls ----
 
     [Fact]
