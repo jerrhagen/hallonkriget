@@ -228,6 +228,12 @@ public sealed class Lockstep
         else if (_earlyChecksums.Count < 10_000) _earlyChecksums.Add(c);
     }
 
+    /// <summary>
+    /// Glömmer summorna som väntar på att vi ska komma dit. En värd som dog kan ha kört ett steg med en lista som ingen
+    /// annan fick, och dess summa gäller då en match som inte finns längre.
+    /// </summary>
+    public void ForgetEarlyChecksums() => _earlyChecksums.Clear();
+
     private void CompareOwnChecksum()
     {
         _hashes.Add(State.Hash());

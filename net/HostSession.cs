@@ -83,6 +83,7 @@ public sealed class HostSession : NetSession
         HostPlayer = game.LocalPlayer;
         _gatheringFor = Enumerable.Range(0, game.PlayerCount).Where(p => p != HostPlayer && game.IsHuman(p) && !gone.Contains(p)).ToList();
         _gathering = true;
+        game.ForgetEarlyChecksums();
         AdoptMatch(game, names);
     }
 

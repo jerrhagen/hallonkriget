@@ -134,6 +134,19 @@ public class CoffeeBreakTests
         Assert.InRange(hands.Sum(h => h.TrayCoffee), 10, 14); // den ene har till alla, den andre sina fyra
     }
 
+    /// <summary>Kaffet som står färdigt i Lanthandeln behöver inte bäras hem först.</summary>
+    [Fact]
+    public void HeFetchesTheCoffeeAtTheShopWhenTheStoresHaveNone()
+    {
+        var farm = new Farm(width: 60, height: 40);
+        farm.State.Map.SetTerrain(new TilePoint(11, 12), Terrain.Road);
+        var shop = farm.PlaceDone("lanthandeln", 11, 10);
+        for (int i = 0; i < 3; i++) shop.AddByHand(farm.G("kaffe"));
+        var hand = Soldier(farm, 0, "kaffedrangen", 20, 15);
+        farm.RunUntil(() => hand.TrayCoffee == 3, 600, "drängen har hämtat kaffet");
+        Assert.Equal(0, shop.OutputCount(farm.G("kaffe")));
+    }
+
     /// <summary>Kopparna räcks till dem som står inom två rutor, så att han inte går till var och en.</summary>
     [Fact]
     public void HeServesThoseNearHimWithoutWalking()

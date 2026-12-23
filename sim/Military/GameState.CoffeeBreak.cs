@@ -247,7 +247,10 @@ public sealed partial class GameState
         }
     }
 
-    /// <summary>Närmaste egna förråd som har kaffe eller mat som får plats på brickan.</summary>
+    /// <summary>
+    /// Närmaste egna hus som har kaffe eller mat som får plats på brickan: ett förråd, eller Lanthandeln och mjölkpallen
+    /// med kaffe som ingen bärare är på väg efter.
+    /// </summary>
     private Building? NearestStoreWithTray(Person p)
     {
         int coffee = Data.GoodIndex("kaffe"), cups = CoffeeWanted(p);
@@ -255,8 +258,8 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var b in _buildings)
         {
-            if (b.Owner != p.Owner || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            bool useful = (p.TrayCoffee < cups && b.CanGive(coffee) > 0) || (p.TrayFood < Data.Combat.Tray && TrayFoodIn(b, p) >= 0);
+            if (b.Owner != p.Owner || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            bool useful = (p.TrayCoffee < cups && Available(b, coffee) > 0) || (b.Def.IsStorage && p.TrayFood < Data.Combat.Tray && TrayFoodIn(b, p) >= 0);
             if (!useful) continue;
             int d = Distance(p.Tile, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
@@ -277,7 +280,8 @@ public sealed partial class GameState
     private void FillTray(Person p, Building store)
     {
         int coffee = Data.GoodIndex("kaffe"), cups = CoffeeWanted(p);
-        while (p.TrayCoffee < cups && store.CanGive(coffee) > 0 && store.TakeOutput(coffee)) p.TrayCoffee++;
+        while (p.TrayCoffee < cups && Available(store, coffee) > 0 && store.TakeOutput(coffee)) p.TrayCoffee++;
+        if (!store.Def.IsStorage) return;
         int food = TrayFoodIn(store, p);
         if (food < 0) return;
         p.TrayFoodGood = food;

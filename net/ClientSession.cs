@@ -17,16 +17,20 @@ public sealed class ClientSession : NetSession
 {
     private const int RetryMs = 2_000;
 
-    /// <summary>Så länge provar vi att nå den som ska bli värd innan vi går vidare till nästa.</summary>
-    public const int TryHeirMs = 12_000;
+    /// <summary>
+    /// Så länge provar vi att nå den som ska bli värd innan vi går vidare till nästa. Sade värden hej då vet alla om det
+    /// på en gång. Har den bara tystnat kan nästa värd vänta på den i 30 sekunder till efter att vi har slutat.
+    /// </summary>
+    public const int TryHeirMs = 12_000, TrySilentHeirMs = PatienceMs + 5_000;
 
     private readonly IHeirs? _heirs;
-    private IReadOnlyList<string> _addresses = Array.Empty<string>();
+    private readonly Dictionary<int, string> _addresses = new();
 
     /// <summary>De som kan bli värd efter den som är borta, i ordning, och de som vi har gett upp.</summary>
     private Queue<int>? _line;
     private readonly List<int> _gone = new();
     private long _tryingSince;
+    private bool _silent;
 
     /// <summary>Spelaren som ska bli värd och som vi försöker nå, eller -1.</summary>
     public int Heir { get; private set; } = -1;
@@ -72,6 +76,8 @@ public sealed class ClientSession : NetSession
 
     protected override void OnDisconnected(int peer)
     {
+        // Den nya värden försvann också, och de andra kanske har hunnit längre än vi med den.
+        if (_connected && _line is not null) _silent = true;
         _connected = false;
         _connecting = false;
         if (Phase is SessionPhase.Connecting or SessionPhase.Lobby)
@@ -88,12 +94,12 @@ public sealed class ClientSession : NetSession
         if (Phase != SessionPhase.Playing || _lostSince < 0) return;
         if (_line is not null)
         {
-            if (Now - _tryingSince >= TryHeirMs) NextHeir();
+            if (Now - _tryingSince >= (_silent ? TrySilentHeirMs : TryHeirMs)) NextHeir();
         }
         else if (Now - _lostSince >= PatienceMs)
         {
             // Så länge väntar värden på oss också, så den som bara har ett dåligt nät hinner tillbaka först.
-            if (CanInherit) FindNewHost();
+            if (CanInherit) FindNewHost(silent: true);
             else End(GoodbyeReason.LostContact);
         }
         if (Phase != SessionPhase.Playing) return;
@@ -105,8 +111,9 @@ public sealed class ClientSession : NetSession
     /// <summary>När någon har vunnit finns inget kvar att spela, och då är matchen slut som vanligt.</summary>
     private bool CanInherit => _heirs is not null && CanBecomeHost && Game is { State.Winner: < 0 };
 
-    private void FindNewHost()
+    private void FindNewHost(bool silent)
     {
+        _silent = silent;
         if (_lostSince < 0) _lostSince = Now;
         _gone.Clear();
         _gone.Add(HostPlayer);
@@ -117,7 +124,12 @@ public sealed class ClientSession : NetSession
     /// <summary>Provar nästa i ordningen. Vi står själva i den, så den tar aldrig slut.</summary>
     private void NextHeir()
     {
-        if (Heir >= 0) _gone.Add(Heir);
+        if (Heir >= 0)
+        {
+            // Den första svarade inte. Nästa kan ha hunnit dit och väntar då på den innan hen själv blir värd.
+            _gone.Add(Heir);
+            _silent = true;
+        }
         while (true)
         {
             Heir = _line!.Dequeue();
@@ -126,7 +138,7 @@ public sealed class ClientSession : NetSession
                 BecomeHost();
                 return;
             }
-            if (Heir < _addresses.Count && _addresses[Heir].Length > 0) break;
+            if (_addresses.ContainsKey(Heir)) break;
             _gone.Add(Heir);
         }
         _tryingSince = Now;
@@ -158,13 +170,15 @@ public sealed class ClientSession : NetSession
         switch (message)
         {
             case Goodbye { Reason: GoodbyeReason.HostLeft } when Phase == SessionPhase.Playing && CanInherit:
-                FindNewHost();
+                FindNewHost(silent: false);
                 break;
             case Goodbye m:
                 End(m.Reason);
                 break;
             case Heirs m:
-                _addresses = m.Addresses;
+                // Den som inte är ansluten just nu står utan adress, men finns nog kvar på den gamla.
+                for (int p = 0; p < m.Addresses.Count; p++)
+                    if (m.Addresses[p].Length > 0) _addresses[p] = m.Addresses[p];
                 break;
             case LobbyUpdate m:
                 if (Phase is not (SessionPhase.Connecting or SessionPhase.Lobby) || m.Revision <= Lobby.Revision) break;
@@ -223,6 +237,7 @@ public sealed class ClientSession : NetSession
             // En ny värd behöver allt vi har hört, från alla: den gamla kan ha hunnit skicka till oss men inte dit.
             HostPlayer = m.Host;
             (_line, Heir) = (null, -1);
+            Game.ForgetEarlyChecksums();
             Send(ITransport.HostPeer, Game.HistoryFrom(m.Step, int.MaxValue).FirstOrDefault() ?? new History(m.Step, Game.PlayerCount, Array.Empty<Command[]?[]>()));
             return;
         }

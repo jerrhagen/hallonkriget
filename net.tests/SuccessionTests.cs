@@ -40,7 +40,7 @@ public class SuccessionTests
         var left = table.Seats.Skip(1).ToList();
         table.Seats.RemoveAt(0);
         table.Run(6_000);
-        Assert.True(left.All(s => s.Ticks > stopped + 20), "de som är kvar ska inte behöva vänta"); 
+        Assert.True(left.All(s => s.Ticks > stopped + 20), "de som är kvar ska inte behöva vänta");
         AssertGoesOn(table, left, stopped + ThreeMinutes, 0);
         Assert.True(left[0].Session.IsHost);
         Assert.All(left, s => Assert.Equal(1, s.Session.HostPlayer));
@@ -171,5 +171,50 @@ public class SuccessionTests
         table.Host.Leave();
         table.Run(500);
         Assert.Equal(GoodbyeReason.HostLeft, kalle.Session.EndReason);
+    }
+
+    /// <summary>
+    /// Många matcher där värden försvinner i ett olyckligt ögonblick, med ett segt nät som kastar om meddelanden och med
+    /// någon som nyss har hackat. I hälften dör den nya värden också, mitt i eller strax efter bytet.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void TheOthersAlwaysAgree(bool silent, bool two)
+    {
+        var problems = new System.Collections.Concurrent.ConcurrentBag<string>();
+        Parallel.For(0, 30, i =>
+        {
+            ulong seed = (ulong)(1000 + i);
+            var rng = new Random((int)seed);
+            var table = Table.Playing(two ? 4 : 3, seed, reorder: i % 3 != 0, minDelay: 5, maxDelay: 30 + rng.Next(300));
+            table.Run(10_000 + rng.Next(3000));
+            foreach (var s in table.Seats) s.Frozen = rng.Next(3) == 0;
+            table.Run(rng.Next(1500));
+            foreach (var s in table.Seats) s.Frozen = false;
+            table.Run(rng.Next(400));
+            for (int round = 0; round < (two ? 2 : 1); round++)
+            {
+                if (round > 0) table.Run(rng.Next(40_000));
+                if (silent || round > 0) table.Network.Kill(table.Seats[0].Transport);
+                else table.Host.Leave();
+                table.Seats.RemoveAt(0);
+            }
+            int until = table.Seats.Max(s => s.Ticks) + 200;
+            try
+            {
+                table.RunUntil(() => table.Seats.All(s => s.Ticks >= until), 400_000, "igång igen");
+                Table.AssertSame(table.Seats, until);
+                Assert.All(table.Seats, s => Assert.Equal(-1, s.Session.DesyncTick));
+                Assert.Single(table.Seats, s => s.Session.IsHost);
+            }
+            catch (Xunit.Sdk.XunitException e)
+            {
+                problems.Add($"{seed}: {e.Message}");
+            }
+        });
+        Assert.True(problems.IsEmpty, string.Join("\n", problems));
     }
 }
