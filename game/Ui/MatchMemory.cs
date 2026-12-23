@@ -15,6 +15,9 @@ public sealed record HouseTaken(int Tick, int Building, string Name, bool IsStor
 /// <summary>Det som avgjorde det för en gård: ett förråd som togs, eller den sista soldaten som gick hem (House är då null).</summary>
 public sealed record LastBlow(int Tick, byte Loser, HouseTaken? House, TilePoint At, string Place);
 
+/// <summary>Vilka som stod kvar när striden var över.</summary>
+public enum BattleEnd { Neither, Ours, Theirs, Both }
+
 /// <summary>En strid som vårt folk var med i: alla slag nära varandra, tills det har varit lugnt en stund.</summary>
 public sealed class Battle
 {
@@ -26,7 +29,39 @@ public sealed class Battle
     /// <summary>Gården vi slogs mot, den första av dem om det var flera.</summary>
     public required byte Foe { get; init; }
 
-    internal TilePoint At;
+    /// <summary>Där det sista slaget föll.</summary>
+    public TilePoint At { get; internal set; }
+
+    /// <summary>Ticket då den var över, eller -1.</summary>
+    public int EndedAt { get; internal set; } = -1;
+
+    public BattleEnd End { get; internal set; }
+
+    /// <summary>De av våra som gick hem och kan rustas igen. Djuren är borta.</summary>
+    public int OurMenHome { get; internal set; }
+
+    /// <summary>Är utgången berättad, och hur många hade gått hem då?</summary>
+    internal bool IsTold;
+    internal (int Ours, int Theirs, int OurMen) Told;
+
+    /// <summary>
+    /// Strider som pågick bredvid varandra, som en: den störstas plats, allas folk, och det sista slagets utgång. Det som redan är berättat
+    /// räknas inte en gång till.
+    /// </summary>
+    internal static Battle Together(List<Battle> all)
+    {
+        Battle biggest = all.MaxBy(b => b.Ours + b.Theirs)!, last = all.MaxBy(b => b.LastTick)!;
+        var one = new Battle { Tick = all.Min(b => b.Tick), Place = biggest.Place, Foe = biggest.Foe, At = biggest.At, LastTick = last.LastTick, EndedAt = last.EndedAt, End = last.End };
+        foreach (var b in all)
+        {
+            foreach (var (id, unit) in b.OurPeople) one.OurPeople[id] = unit;
+            foreach (var (id, unit) in b.TheirPeople) one.TheirPeople[id] = unit;
+            one.OursHome += b.OursHome - b.Told.Ours;
+            one.TheirsHome += b.TheirsHome - b.Told.Theirs;
+            one.OurMenHome += b.OurMenHome - b.Told.OurMen;
+        }
+        return one;
+    }
     internal int LastTick;
 
     /// <summary>De som slog eller blev slagna: personens id och enhet. Den som inte är soldat har -1.</summary>
@@ -59,6 +94,12 @@ public sealed class MatchMemory
     /// <summary>Slag inom så många rutor och så lång tid från varandra hör till samma strid.</summary>
     private const int BattleReach = 12, BattleCalm = 30 * GameState.TicksPerSecond;
 
+    /// <summary>Står bara den ena sidan kvar är det över så här fort. Så nära platsen räknas man som kvar.</summary>
+    private const int ClearCalm = 6 * GameState.TicksPerSecond, HoldReach = 9;
+
+    /// <summary>Strider så här nära varandra är samma drabbning när det ska sägas hur det gick.</summary>
+    private const int SameFight = 28;
+
     private readonly byte _me;
     private readonly List<Battle> _battles = new();
     private readonly List<HouseTaken> _taken = new();
@@ -84,6 +125,10 @@ public sealed class MatchMemory
 
     /// <summary>Striderna vi var med i, i den ordning de började.</summary>
     public IReadOnlyList<Battle> Battles => _battles;
+
+    /// <summary>Det som tog slut i det här ticket. Flera strider bredvid varandra är en, och den kommer när alla har tystnat.</summary>
+    public IReadOnlyList<Battle> JustEnded => _justEnded;
+    private readonly List<Battle> _justEnded = new();
 
     /// <summary>Alla hus som togs, också mellan andra gårdar.</summary>
     public IReadOnlyList<HouseTaken> Taken => _taken;
@@ -120,6 +165,7 @@ public sealed class MatchMemory
     /// <summary>Anropas efter varje tick.</summary>
     public void Update(GameState s)
     {
+        _justEnded.Clear();
         if (IsOver) return;
         // Folket slås upp en gång, och bara när någon har slagits. Den som gav upp i ticket är inte längre soldat, och
         // djuren är borta: vad de var står i händelsen.
@@ -173,6 +219,12 @@ public sealed class MatchMemory
                 FirstSoldier = (s.TickCount, p.Unit);
                 break;
             }
+        if (s.TickCount % GameState.TicksPerSecond == 0 && _battles.Exists(b => !b.IsTold))
+        {
+            foreach (var b in _battles)
+                if (b.EndedAt < 0) Conclude(s, b);
+            Gather();
+        }
         if (s.Winner >= 0) OverAt = s.TickCount;
     }
 
@@ -188,10 +240,44 @@ public sealed class MatchMemory
         if (e.Player == struck.Owner || e.Player != _me && struck.Owner != _me) return;
         var battle = _battles.FindLast(b => s.TickCount - b.LastTick <= BattleCalm && Apart(b.At, e.At) <= BattleReach);
         if (battle is null) _battles.Add(battle = new Battle { Tick = s.TickCount, Place = NarratorLines.PlaceOf(s, e.At, _me), Foe = struck.Owner == _me ? e.Player : struck.Owner });
-        (battle.At, battle.LastTick) = (e.At, s.TickCount);
+        (battle.At, battle.LastTick, battle.EndedAt, battle.IsTold) = (e.At, s.TickCount, -1, false);
         (struck.Owner == _me ? battle.OurPeople : battle.TheirPeople)[struck.Id] = struck.Unit;
         // Vedtraven och hunden slår utan att vara någon.
         if (striker is { } who) (who.Owner == _me ? battle.OurPeople : battle.TheirPeople)[who.Id] = who.Unit;
+    }
+
+    /// <summary>Är striden över, och vem höll platsen?</summary>
+    private void Conclude(GameState s, Battle b)
+    {
+        int calm = s.TickCount - b.LastTick;
+        if (calm < ClearCalm) return;
+        bool ours = false, theirs = false;
+        foreach (var p in s.People)
+        {
+            if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Unit < 0 || s.Data.Units[p.Unit].Server || Apart(p.Tile, b.At) > HoldReach) continue;
+            if (p.Owner == _me) ours = true;
+            else theirs = true;
+        }
+        if (ours && theirs && calm < BattleCalm) return;
+        b.EndedAt = s.TickCount;
+        b.End = ours ? theirs ? BattleEnd.Both : BattleEnd.Ours : theirs ? BattleEnd.Theirs : BattleEnd.Neither;
+    }
+
+    /// <summary>Lägger ihop striderna som har tagit slut bredvid varandra, om ingen i närheten pågår.</summary>
+    private void Gather()
+    {
+        var seen = new HashSet<Battle>();
+        foreach (var first in _battles)
+        {
+            if (first.IsTold || !seen.Add(first)) continue;
+            var all = new List<Battle> { first };
+            for (int i = 0; i < all.Count; i++)
+                foreach (var b in _battles)
+                    if (!b.IsTold && Apart(b.At, all[i].At) <= SameFight && seen.Add(b)) all.Add(b);
+            if (all.Exists(b => b.EndedAt < 0)) continue;
+            _justEnded.Add(Battle.Together(all));
+            foreach (var b in all) (b.IsTold, b.Told) = (true, (b.OursHome, b.TheirsHome, b.OurMenHome));
+        }
     }
 
     private void GaveUp(GameState s, GameEvent e)
@@ -205,7 +291,11 @@ public sealed class MatchMemory
         if (e.Unit < 0) return;
         if (_battles.FindLast(b => s.TickCount - b.LastTick <= BattleCalm && (b.OurPeople.ContainsKey(e.Person) || b.TheirPeople.ContainsKey(e.Person))) is { } battle)
         {
-            if (e.Player == _me) battle.OursHome++;
+            if (e.Player == _me)
+            {
+                battle.OursHome++;
+                if (s.Data.Units[e.Unit].Recruits > 0) battle.OurMenHome++;
+            }
             else battle.TheirsHome++;
         }
         _blows[e.Player] = new LastBlow(s.TickCount, e.Player, null, e.At, NarratorLines.PlaceOf(s, e.At, _me));

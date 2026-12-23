@@ -262,6 +262,9 @@ public sealed class Person
         Speed = speed;
     }
 
+    /// <summary>Rutor kvar på vägen.</summary>
+    public int StepsLeft => IntMath.Max(0, Path.Count - 1 - PathIndex);
+
     /// <summary>
     /// Rutan före From och rutan efter Tile på vägen, för den som ritar en mjuk linje genom rutorna. Där vägen börjar
     /// eller slutar är svaret From och Tile själva.

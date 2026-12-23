@@ -119,10 +119,10 @@ public sealed class BattleOrder
 
     // ---- I formation ----
 
-    /// <summary>Förskjutningen från rutans mitt för en soldat som inte är med i en strid.</summary>
-    public Vector2 Offset(GameState state, Person p, Group? group)
+    /// <summary>Förskjutningen från rutans mitt för en soldat som inte är med i en strid. Den som är framme (stands) får sin egen fläck av Places.</summary>
+    public Vector2 Offset(GameState state, Person p, Group? group, bool stands)
     {
-        if (_mates.TryGetValue(p.Tile, out var mates) && mates.Count > 1 && mates.IndexOf(p.Id) is >= 0 and var place) return Crowd(place, mates.Count);
+        if (!stands && _mates.TryGetValue(p.Tile, out var mates) && mates.Count > 1 && mates.IndexOf(p.Id) is >= 0 and var place) return Crowd(place, mates.Count);
         if (group is null || group.Members.Count < 2) return Vector2.Zero;
         int slot = group.Members.IndexOf(p.Id);
         if (slot < 0) return Vector2.Zero;

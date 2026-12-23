@@ -2,6 +2,27 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Folk som samlas, och hur striden gick
+
+Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.
+
+**Ingen står i en trave.** Simuleringen låter hur många som helst stå på samma ruta, och vyn ritade dem i varandra: fjorton personer på en dörrmatta när matchen börjar. Nu får var och en som står still en egen fläck (`game/View/Places.cs`), den närmaste där ingen annan är i vägen.
+
+- Den ledige går av stigen, ut ur åkern och bort från rabatten, och håller dörren fri. Den som just har lämnat ifrån sig något står kvar en sekund, för oftast kommer nästa ärende direkt.
+- Soldaterna står på sin plats i ledet. Bara den vars plats är tagen, som när två grupper tar rast på samma väg, får en bredvid.
+- De tittar åt olika håll, och var femte ledig bärare eller hantlangare sätter sig i gräset efter en stund.
+- De som ger sig av från samma ställe i samma stund går två och två efter varandra.
+- Det kostar 1–3 procent av bildtakten (223 mot 230 och 220 mot 222 bilder per sekund i två vyer på minut 50).
+
+**Slaget får ett besked.** "Utgången oviss" sades, och sedan aldrig hur det gick. Nu säger berättaren hur många som gick hem på var sida och vem som står kvar, rådgivaren säger vad det betyder, och det största slaget i dagboken får också veta vem som höll platsen (`game/Ui/BattleReport.cs`, `MatchMemory.JustEnded`).
+
+- Striden är över när det har varit tyst i 6 sekunder och bara den ena sidan står kvar, eller i 30 sekunder om båda gör det.
+- Strider inom 28 rutor från varandra är ett slag och ger ett besked, när alla har tystnat. Blossar det upp igen räknas bara de nya.
+- Den som blir av med platsen har förlorat, också när lika många gick hem. Vid hallonsnåret handlar rådet om vem som står där.
+- Beskedet går före det som väntar i berättarens kö. En varning från rådgivaren går före hans besked, och pratet kan fortfarande slås av.
+
+**Kvar:** inne i snåret döljs de som slåss nästan helt av buskarna.
+
 ## 2026-12-23: Strid och rörelser (F9)
 
 Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt fel håll, och den som står stilla ska leva.

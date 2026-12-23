@@ -190,6 +190,9 @@ public sealed class Advisor
         Array.Fill(_subject, -1);
     }
 
+    /// <summary>Gränssnittet har låtit honom säga något annat (hur striden gick). Råden och pratet väntar som om han hade sagt det själv.</summary>
+    public void Interrupt(int tick) => _lastBubble = tick;
+
     /// <summary>Lägena som gäller just nu, viktigast först, oavsett om de har varnats för.</summary>
     public List<WarningKind> Active { get; } = new();
 
