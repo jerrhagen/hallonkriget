@@ -105,7 +105,7 @@ public class GravelTests
     }
 
     [Fact]
-    public void PeopleWalkAQuarterFasterOnGravel()
+    public void AWalkOnGravelTakesAQuarterLessTime()
     {
         int Ticks(PathState state)
         {

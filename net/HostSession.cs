@@ -22,6 +22,7 @@ public sealed class HostSession : NetSession
     private const int MaxStepsAhead = 64;
 
     private MapDef _map;
+    private MatchStart _start;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
@@ -70,7 +71,7 @@ public sealed class HostSession : NetSession
         : base(transport, data)
     {
         _map = game.Replay.Map;
-        _setup = new Replay(game.Replay.Seed, game.Replay.Map, game.Replay.Players, data.Fingerprint).ToBytes();
+        _setup = Replay.For(game.Replay.Setup(data)).ToBytes();
         for (int p = 0; p < game.PlayerCount; p++)
         {
             var setup = game.Replay.Players[p];
@@ -98,6 +99,14 @@ public sealed class HostSession : NetSession
         _map = map;
         PublishLobby();
         return true;
+    }
+
+    /// <summary>Vanlig start eller snabbstart, för alla i matchen.</summary>
+    public void SetStart(MatchStart start)
+    {
+        if (Phase != SessionPhase.Lobby || start == _start) return;
+        _start = start;
+        PublishLobby();
     }
 
     public void SetFaction(Faction faction)
@@ -136,8 +145,7 @@ public sealed class HostSession : NetSession
     {
         if (!CanStart) return false;
         var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty)).ToArray();
-        var setup = MatchSetup.OnMap(seed, _map, Data, players);
-        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint);
+        var replay = Replay.For(MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start });
         _setup = replay.ToBytes();
         foreach (var seat in _seats) seat.Token = NewToken();
         BeginMatch(new Lockstep(Data, replay, 0), _seats.Select(s => s.Slot.Name).ToArray());
@@ -153,7 +161,7 @@ public sealed class HostSession : NetSession
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots);
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start);
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }

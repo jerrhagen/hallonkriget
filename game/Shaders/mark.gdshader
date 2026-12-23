@@ -8,7 +8,7 @@ render_mode unshaded;
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
 uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, a vatten
 uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
-uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, åtta punkter per ruta (PathNet.cs)
+uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, g grusvägen, åtta punkter per ruta (PathNet.cs)
 uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
 uniform sampler2D gras : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ang : repeat_enable, filter_linear_mipmap;
@@ -82,7 +82,8 @@ void fragment() {
 	vec4 cq = cubic(falt_c, q);
 	float snar = cq.r;
 	float landsvag = cubic(falt_b, ruta + stort.rg * 0.40).g;
-	float stig = texture(falt_stig, (ruta + stort.rg * 0.75) / karta).r;
+	vec2 vagar = texture(falt_stig, (ruta + stort.rg * 0.75) / karta).rg;
+	float stig = vagar.r;
 
 	// e river upp kanterna, i två storlekar. l är stora, lugna skiftningar över hela kartan.
 	float e = (texture(brus, ruta / 6.0).b - 0.5) * 0.75 + (texture(brus, ruta / 2.3 + 0.31).b - 0.5) * 0.4;
@@ -176,6 +177,17 @@ void fragment() {
 	col *= 1.0 - 0.09 * rim(mitt, 0.04) * mm;
 	col = mix(col, pigment(gras, ruta, k) * 0.86, smoothstep(0.25, 0.95, flik + e * 0.35) * m * 0.50);
 	col = mix(col, BLACK, ink(d, px, 1.3) * smoothstep(0.57, 0.70, tork) * 0.42 * (1.0 - smoothstep(0.80, 0.95, landsvag + stig)));
+
+	// Grusvägen: krattat, ljust grus med rak kant och en smal rand jord utanför. Kantstenen strös ut av TerrainProps.
+	d = vagar.g - 0.585 + e * 0.035;
+	m = inside(d, 0.008, px);
+	vec3 singel = mix(pigment(grus, ruta, k), vec3(0.87, 0.84, 0.76), 0.52);
+	singel *= mix(0.95, 1.04, l.r);
+	singel *= 1.0 - 0.07 * smoothstep(0.52, 0.70, texture(brus, ruta / 1.7 + 0.13).b);
+	col = mix(col, mark * vec3(0.80, 0.78, 0.70), inside(d + 0.055 + e * 0.03, 0.03, px) * 0.62);
+	col = mix(col, singel, m);
+	col *= 1.0 - 0.12 * rim(d, 0.045) * m;
+	col = mix(col, BLACK, ink(d, px, 1.5) * smoothstep(0.42, 0.58, tork) * 0.50);
 
 	// Vattnet: fuktig strand, grunt ljust vatten, djup och krusningar längs stranden
 	d = b.a - 0.44 + e * 0.19;

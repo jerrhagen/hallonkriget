@@ -474,6 +474,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Handlar rådet om att dra en stig?</summary>
     public bool IsPathAdvised => Advice?.Invoke() is { PathTo: >= 0 };
 
+    /// <summary>Handlar rådet om att grusa en stig?</summary>
+    public bool IsGravelAdvised => Advice?.Invoke() is { } advice && advice.Until.Any(c => c.Kind == ConditionKind.Gravel && !State.Meets(Me, c));
+
     /// <summary>Ligger det rådet handlar om på en annan flik är fliken inringad.</summary>
     private void CircleTab()
     {
@@ -484,7 +487,7 @@ public partial class Hud : CanvasLayer
             else if (advice.Recruits > 0) wanted = Tab.People;
             foreach (var c in advice.Until)
                 if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
-                    wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, ConditionKind.Blocked => Tab.Stock, _ => null };
+                    wanted = c.Kind switch { ConditionKind.Placed or ConditionKind.Gravel => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, ConditionKind.Blocked => Tab.Stock, _ => null };
         }
         foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
     }

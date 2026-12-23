@@ -7,7 +7,7 @@
   "pin": [430, 300],
   "before": [
     "Kommunalnämnden har beslutat att stenbacken öster om Torpet ska tillfalla den som röjer den. Ordförande i nämnden är Holger på Storgården. Han har redan mätt upp var hans havre ska stå.",
-    "Beslutet gäller till veckans slut. Sex rutor mark ska bli fria från sten, och stenen ska ligga någonstans. En bod till behövs."
+    "Beslutet gäller till veckans slut. Sex rutor mark ska bli fria från sten, och stenen ska ligga någonstans. En bod till behövs. Den som vill får grusa sina stigar med resten. Nämnden har inget att invända."
   ],
   "after": {
     "kind": "insandare",
@@ -56,6 +56,7 @@
   ],
   "new": ["stenrojarboden", "boden"],
   "minutes": 30,
+  "gravel": true,
   "goals": [
     { "clear": "stony", "rect": [34, 6, 48, 19], "count": 6, "text": "Röj sex rutor av stenbacken" },
     { "build": "boden", "count": 2, "text": "En bod till" }

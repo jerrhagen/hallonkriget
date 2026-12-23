@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Sim;
@@ -57,10 +58,12 @@ public sealed class TerrainProps
     public void AddGround(TilePoint p, List<GroundItem> items)
     {
         var r = new TileRandom(p.X, p.Y, 1);
-        bool path = _map.PathAt(p) == PathState.Trodden;
+        bool gravel = _map.PathAt(p) == PathState.Gravel, path = _map.PathAt(p) == PathState.Trodden || gravel;
         bool free = _map.OccupantAt(p) == 0;
         if (_map.PathAt(p) == PathState.Planned) Pegs(p, items);
-        if (path) PathEdge(p, ref r, items);
+        if (path && !gravel) PathEdge(p, ref r, items);
+        if (gravel) KerbStones(p, items);
+        else if (path && GravelSite(p) is > 0 and var site) StonePile(p, site == 2, items);
         Border(p, items);
         Shore(p, items);
         // Blommorna kommer i drivor: samma lugna brus som markens skiftningar säger var.
@@ -356,6 +359,58 @@ public sealed class TerrainProps
         }
     }
 
+    /// <summary>
+    /// Kantsten längs grusvägen: jämnstora stenar på rad där fältet passerar kanten. Punkterna letas upp längs strålar från
+    /// rutans mitt, så raden följer vägen i kurvor och korsningar och bryts där vägen går vidare.
+    /// </summary>
+    private void KerbStones(TilePoint p, List<GroundItem> items)
+    {
+        var r = new TileRandom(p.X, p.Y, 8);
+        // Över och under, till vänster och höger: varje kant av rutan gås igenom med jämna steg.
+        const int steps = 7;
+        for (int side = 0; side < 4; side++)
+        for (int i = 0; i < steps; i++)
+        {
+            float along = (i + 0.5f) / steps + r.Range(-0.02f, 0.02f), pick = r.Next(), scale = r.Range(0.42f, 0.62f);
+            bool gap = r.Chance(0.12f);
+            float before = 1;
+            for (int k = 1; k <= 12; k++)
+            {
+                float away = k / 24f;
+                var q = side switch
+                {
+                    0 => new Vector2(p.X + along, p.Y + 0.5f - away),
+                    1 => new Vector2(p.X + along, p.Y + 0.5f + away),
+                    2 => new Vector2(p.X + 0.5f - away, p.Y + along),
+                    _ => new Vector2(p.X + 0.5f + away, p.Y + along),
+                };
+                float v = _field.Sample(q, Ground.Gravel);
+                if (v <= KerbAt && before > KerbAt)
+                {
+                    if (!gap) items.Add(new GroundItem(TerrainArt.Pick("sten", 0.1f + pick * 0.35f), q * Tile, scale, 1));
+                    break;
+                }
+                before = v;
+            }
+        }
+    }
+
+    /// <summary>Fältets värde där kantstenen ligger: strax innanför gruskanten i mark.gdshader.</summary>
+    private const float KerbAt = 0.61f;
+
+    /// <summary>En stigruta som ska grusas: pinnar, och en hög med sten när bäraren har varit där.</summary>
+    private void StonePile(TilePoint p, bool stone, List<GroundItem> items)
+    {
+        Pegs(p, items);
+        if (!stone) return;
+        var r = new TileRandom(p.X, p.Y, 9);
+        foreach (var (x, y) in new[] { (0.42f, 0.44f), (0.58f, 0.46f), (0.50f, 0.40f), (0.46f, 0.55f), (0.60f, 0.56f) })
+            items.Add(new GroundItem(TerrainArt.Pick("sten", 0.3f + 0.5f * r.Next()), At(p, x, y), r.Range(0.75f, 0.95f), 1));
+    }
+
+    /// <summary>Väntar stigrutan på grus? 0 nej, 1 beställd, 2 stenen ligger där. Sätts av WorldView.</summary>
+    public Func<TilePoint, int> GravelSite { get; set; } = _ => 0;
+
     private void RoadEdge(TilePoint p, ref TileRandom r, List<GroundItem> items)
     {
         for (int i = 0; i < 14; i++)
@@ -454,5 +509,5 @@ public sealed class TerrainProps
 
     private bool Holds(TilePoint p) =>
         _map.TerrainAt(p) is Terrain.Clearing or Terrain.Meadow or Terrain.Stony or Terrain.Forest
-        && _map.PathAt(p) != PathState.Trodden && _map.OccupantAt(p) == 0;
+        && !_map.IsTrodden(p) && _map.OccupantAt(p) == 0;
 }

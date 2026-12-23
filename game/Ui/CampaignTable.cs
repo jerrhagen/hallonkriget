@@ -104,6 +104,7 @@ public partial class CampaignTable : Node
             var def = _data.Buildings[b];
             news.AddChild(New(new IconView((def.IsWall ? null : Icons.House(def, Faction.Torpet)) ?? Icons.Symbol(def.Id), 38), def.Name, width));
         }
+        if (m.Gravel && !_data.Campaign.Missions.Any(o => o.Number < m.Number && o.Gravel)) news.AddChild(New(new IconView(Icons.Symbol("grusvag"), 38), "Grusväg", width));
         foreach (int u in m.NewUnits) news.AddChild(New(Icons.Unit(_data, _data.Units[u], Faction.Torpet, 38), _data.Units[u].Name, width));
         body.AddChild(news);
 

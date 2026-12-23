@@ -24,7 +24,7 @@ public partial class MapSheet : Control
     private readonly List<(Vector2 A, Vector2 B)> _borders = new();
 
     /// <summary>Stigarnas streck, två punkter för varje.</summary>
-    private readonly List<Vector2> _paths = new();
+    private readonly List<Vector2> _paths = new(), _gravel = new();
 
     /// <summary>En rutas storlek på bladet.</summary>
     public float Tile { get; }
@@ -58,10 +58,10 @@ public partial class MapSheet : Control
     }
 
     /// <summary>
-    /// Målar om bladet. isPath säger vilka rutor som är stig och ownerAt vems tomt rutan hör till; det är
+    /// Målar om bladet. isPath säger vilka rutor som är stig, isGravel vilka av dem som är grusade och ownerAt vems tomt rutan hör till; det är
     /// gränsen mellan två ägare som ritas.
     /// </summary>
-    public void Paint(Func<TilePoint, Terrain> terrainAt, Func<int, int, bool>? isPath, Func<TilePoint, byte> ownerAt)
+    public void Paint(Func<TilePoint, Terrain> terrainAt, Func<int, int, bool>? isPath, Func<TilePoint, byte> ownerAt, Func<int, int, bool>? isGravel = null)
     {
         bool changed = false;
         Array.Clear(_washA);
@@ -93,16 +93,17 @@ public partial class MapSheet : Control
             _textureB.Update(ToImage(_washB));
             _signs.QueueRedraw();
         }
-        FindPaths(isPath);
+        FindPaths(isPath, _paths);
+        FindPaths(isGravel, _gravel);
         FindBorders(ownerAt);
         _ink.QueueRedraw();
     }
 
     private Image ToImage(byte[] wash) => Image.CreateFromData(_w, _h, false, Image.Format.Rgba8, wash);
 
-    private void FindPaths(Func<int, int, bool>? isPath)
+    private void FindPaths(Func<int, int, bool>? isPath, List<Vector2> paths)
     {
-        _paths.Clear();
+        paths.Clear();
         if (isPath is null) return;
         bool Path(int x, int y) => x >= 0 && y >= 0 && x < _w && y < _h && isPath(x, y);
         // Mitten av rutan, lite vid sidan om: en penna går inte efter rutnätet.
@@ -116,10 +117,10 @@ public partial class MapSheet : Control
         {
             if (!Path(x, y)) continue;
             bool east = Path(x + 1, y), south = Path(x, y + 1);
-            if (east) _paths.AddRange(new[] { Spot(x, y), Spot(x + 1, y) });
-            if (south) _paths.AddRange(new[] { Spot(x, y), Spot(x, y + 1) });
-            if (!east && !south && Path(x + 1, y + 1)) _paths.AddRange(new[] { Spot(x, y), Spot(x + 1, y + 1) });
-            if (!south && !Path(x - 1, y) && Path(x - 1, y + 1)) _paths.AddRange(new[] { Spot(x, y), Spot(x - 1, y + 1) });
+            if (east) paths.AddRange(new[] { Spot(x, y), Spot(x + 1, y) });
+            if (south) paths.AddRange(new[] { Spot(x, y), Spot(x, y + 1) });
+            if (!east && !south && Path(x + 1, y + 1)) paths.AddRange(new[] { Spot(x, y), Spot(x + 1, y + 1) });
+            if (!south && !Path(x - 1, y) && Path(x - 1, y + 1)) paths.AddRange(new[] { Spot(x, y), Spot(x - 1, y + 1) });
         }
     }
 
@@ -150,6 +151,7 @@ public partial class MapSheet : Control
     private void DrawInk()
     {
         if (_paths.Count > 0) _ink.DrawMultiline(_paths.ToArray(), new Color(Sepia, 0.6f), 0.35f, true);
+        if (_gravel.Count > 0) _ink.DrawMultiline(_gravel.ToArray(), new Color(Sepia, 0.85f), 0.9f, true);
         foreach (var (a, b) in _borders) _ink.DrawDashedLine(a, b, new Color(Border, 0.7f), 0.6f, 3.2f, true, true);
         _ink.DrawRect(new Rect2(Vector2.Zero, Size), new Color(Sepia, 0.9f), false, 1);
     }

@@ -79,6 +79,11 @@ public static class Catalog
 
     public static string Name(Faction faction) => faction == Faction.Torpet ? "Torpet" : "Storgården";
 
+    /// <summary>Raden om hur matchen börjar, i Nytt spel.</summary>
+    public static string Describe(MatchStart start) => start == MatchStart.Quick
+        ? "Alla får en gård som redan går runt, och mer i förråden. En match tar en dryg halvtimme."
+        : "Alla börjar med en stuga och sexton brädor. En match tar ungefär en timme.";
+
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
         ? "Rostar eget kaffe. Har höns med syfingerborgar och en vedkatapult."
