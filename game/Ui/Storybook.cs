@@ -157,7 +157,7 @@ public partial class Storybook : Node
 /// </summary>
 public partial class StoryPage : Control
 {
-    /// <summary>Så långt ner i bilden står någon, i delar av höjden, och så mycket av himlen får försvinna.</summary>
+    /// <summary>Så långt ner i bilden står någon, i delar av höjden, och så mycket av himlen får gärna försvinna.</summary>
     private const float Floor = 0.905f, MostSky = 0.16f;
 
     private const int TextSize = 19, TitleSize = 21, DateSize = 17;
@@ -181,13 +181,21 @@ public partial class StoryPage : Control
         float foot = Mathf.Max(Least, Above + Head + text + 12), top = window.Y - foot;
 
         var picture = GD.Load<Texture2D>($"res://art/berattelse/{_picture}.webp");
-        var size = picture.GetSize() * Mathf.Max(window.X / picture.GetWidth(), window.Y / picture.GetHeight());
-        float up = Mathf.Clamp(size.Y * Floor - top, 0, size.Y * MostSky);
+        // Så stor att den fyller fönstret. I ett mycket brett fönster ryms inte alla på höjden då: bilden får vara mindre,
+        // med papper på sidorna. Är det lite som fattas går det mer himmel i stället.
+        float fill = Mathf.Max(window.X / picture.GetWidth(), window.Y / picture.GetHeight()), fits = top / (picture.GetHeight() * (Floor - MostSky));
+        bool narrower = fits < fill * 0.9f;
+        var size = picture.GetSize() * (narrower ? fits : fill);
+        float up = Mathf.Max(0, size.Y * Floor - top);
         AddChild(new TextureRect
         {
             Texture = picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = size, Position = new Vector2((window.X - size.X) / 2, -up),
             MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps,
         });
+
+        if (narrower)
+            foreach (float x in new[] { (window.X - size.X) / 2 - 2, (window.X + size.X) / 2 })
+                AddChild(new ColorRect { Color = Style.Ink, Position = new Vector2(x, 0), Size = new Vector2(2, top), MouseFilter = MouseFilterEnum.Ignore });
 
         // Sidfoten är panelens papper, och av dess kanter syns bara den övre.
         var paper = new Panel { Position = new Vector2(-24, top), Size = new Vector2(window.X + 48, foot + 30), MouseFilter = MouseFilterEnum.Ignore };

@@ -30,7 +30,7 @@ Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild e
 **Boken:** ett klick, mellanslag eller Enter vänder blad, vänsterpilen går tillbaka, Escape eller *Hoppa över* går direkt till det som kommer sedan. Texten står i en sidfot och bilden skjuts upp, så att ingen tappar fötterna. Den som försöker igen eller börjar om hamnar direkt i gården, utan bilden.
 
 - *Old Standard* är typsnittet i det tryckta: tidningen, boken och eftertexterna. Resten av gränssnittet har kvar sitt tills F25. Licensen ligger i `game/Fonts/OFL.txt` och i paketens `Licenser.txt`.
-- *Bilderna är WebP i 1920 × 1080*, för tjugotre PNG i den storleken hade blivit över hundra megabyte. De ritas av `python3 art/render.py berattelse`, på drygt två minuter.
+- *Bilderna är WebP i 1920 × 1080*: tjugotre stycken på 6 megabyte, mot omkring 45 som PNG. De ritas av `python3 art/render.py berattelse`, på drygt två minuter.
 - *Bort:* papperen på kartbordet, den gamla skördefesten och midsommarbordet. Bilderna i boken har tagit över.
 
 ## 2026-12-23: Utgåvor, så att en kompis kan få spelet (F23)
