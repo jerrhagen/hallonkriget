@@ -259,7 +259,7 @@ public partial class BuildingPage : Page
             int now = Hud.State.TickCount;
             bool later = GameClock.Hour(now) >= GameClock.DairyHour;
             string when = GameClock.Weekday(now) == 6 || (later && GameClock.Weekday(now) == 5) ? "på måndag" : later ? "i morgon" : "i dag";
-            return ($"Mejeribilen kommer {when} klockan sex", Style.Faded);
+            return ($"Hämtas {when} klockan 6", Style.Faded);
         }
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);
