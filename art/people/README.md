@@ -24,7 +24,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `attribut.py` | Verktyg, bördor, bröstplåtar, vimpel och medalj |
 | `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
 | `rorelser.py` | Folkets skelett, gång, vila, arbete, skytte och kafferast |
-| `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
+| `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
 | `gester.py` | Småsakerna i väntan (klia sig, dra upp byxorna, gäspa, armarna i kors) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |

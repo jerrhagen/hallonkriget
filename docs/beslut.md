@@ -21,6 +21,22 @@ Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt f
 
 **Den som står stilla** gör en av tjugo små rörelser (kliar sig, drar upp byxorna, gäspar, sparkar i gruset, vinkar åt den som går förbi, pratar med grannen). Den hungrige håller sig för magen, den sure står med armarna i kors och den som väntar på varor spanar längs stigen. Valet är vyns eget och räknas ur personens nummer och ticket, så en film blir densamma två gånger. Alla går med lite olika steg och hållning.
 
+**Att storma** (Arons fråga om KaM:s stormning). En order till för räfsbrigaden, högaffelgardet och fläskkavalleriet, i arméfliken bredvid Anfall (`StormGroup`, `sim/Military/GameState.Storm.cs`). Den är ett beslut, inte ett klickande: en gång per strid, och tidpunkten avgör.
+
+| | Siffror (`rules.storm` och `storm` i `data/units.json`) |
+| --- | --- |
+| Språnget | 4 sekunder, 1,9 gånger så fort, med en fiende inom 8 rutor. Var och en springer för sig, så ledet löses upp |
+| Första slaget | Räfsan och högaffeln 8 mer i anfall, kavalleriet 15 mer och den träffade knuffas ett steg bakåt (är det fullt bakom tar det hårdare i stället) |
+| Priset | Andfådda i 8 sekunder: 65 procent av farten och 2 sämre försvar. Gruppen kan storma igen efter 40 sekunder |
+| För tidigt | Språnget tar slut på vägen, och det är bara priset kvar |
+| Rakt på högafflar | Ett garde som har stått still och är vänt dit tar emot: den som springer får ett dubbelt slag och slår inte själv. Från sidan och bakifrån går det bra |
+| In i en gärdsgård | 12 humör och slut på språnget |
+| I en råttfälla | Dubbelt mot annars |
+
+- *Ett garde utan order håller sin plats* tills en fiende är framme, någon har slagit det eller fienden redan slåss med andra. Annars sprang det alltid ut och fick aldrig stå med högafflarna framme. Det är "håller linjen, stoppar kavalleri" i designdokumentet.
+- *Datorn* stormar när fienden är tre till fem rutor bort och halva gruppen är med, men inte mot ett garde som står och väntar. På lätt stormar den inte.
+- *En stormande sugga stannar inte för potatis*, och i kyrktid stormar ingen.
+
 **Siffrorna** (`data/units.json`). I den nya striden kommer fler åt att slå, och det gynnade traktorn och suggorna mest: de slog två till tre gånger så många slag som förut. Utan ändringar vann Torpet 30 procent.
 
 | Enhet | Förut | Nu |
@@ -28,21 +44,27 @@ Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt f
 | Traktorn | anfall 12, humör 150 | anfall 8, humör 130 |
 | Fläskkavalleriet | anfall 8, humör 100 | anfall 7, humör 90 |
 | Höns-chocktruppen | anfall 14, humör 50 | anfall 18, humör 55 |
+| Gåsskvadronen | väsandet tar 3 humör i sekunden | 2 i sekunden |
+
+Räfsorna fick stå kvar på anfall 4: med 5 klarar sex suggor inte längre sexton räfsor, och det ska de.
 
 Uppdraget Fläskkavalleriet kommer har fem suggor i sista vågen i stället för fyra, annars gick det att vinna utan att göra något.
 
-**Mätningarna** (400 matcher på Grannarna, slumpen ungefär ±5):
+**Mätningarna**, dator mot dator på normal, med stormningen (slumpen är ungefär ±5 procentenheter på 400 matcher):
 
-| | Före (F1, 800 matcher) | Efter |
+| | Före (F5, main) | Efter, 400 matcher |
 | --- | --- | --- |
-| Vanlig start, Torpet / Storgården | 46,9 / 52,8 % | 53,5 / 46,0 % |
-| Slut inom 45–75 minuter | 77 % | 75 % |
-| Matchlängd i snitt | 68 min | 69 min |
-| Snabbstart, Torpet | 41,5 % (O8) | **25 %** |
+| Vanlig start, Torpet / Storgården | 47,1 / 51,8 % av 800 | 46,8 / 52,3 % |
+| Slut inom 45–75 minuter | 77,8 % | **74,5 %** |
+| Matchlängd i snitt | 68 min | 70 min |
+| Snabbstart, Torpet / Storgården | 52,8 / 46,8 % av 400 | **44 / 56 %** |
 
-Brödgården svarar ja, och alla uppdragens spelplaner vinner med tre frön. Lika grupper mot varandra vinner nu lika ofta (räfsor 42 och gardet 50 procent, förut 70 och 65 för den som stod först).
+- *Kavalleriets språng* var först 22. Då vann Torpet 42,5 procent av 200; med 15 blev det 48.
+- Brödgården svarar ja, alla uppdragens spelplaner vinner med tre frön, och inget uppdrag går att vinna utan att göra något.
+- *Kvar till balanssteget (F7):* snabbstarten lutar åt Storgården, och matchlängden ligger precis på gränsen.
 
-**Kvar till balanssteget (F7): snabbstarten.** Storgården anfaller alltid först där, med 27 man mot Torpets 20 hemma, och antalet betyder mer när alla kommer åt att slå. Starkare enheter för Torpet hjälper snabbstarten men tippar den vanliga matchen: med anfall 24 på katapulten blev det 39 och 57 procent. Det som ska rättas är när och med hur många datorn går, inte enheterna.
+`Replay.RulesVersion` är 21.
+
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.

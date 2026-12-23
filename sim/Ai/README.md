@@ -14,6 +14,7 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 - **Anfallet** gäller en granne i taget (`Against`): den närmaste, tills hen är ute. Loge först, sedan förråden, sedan de soldater som är kvar. Då går armén hem, äter och samlar sig innan nästa granne. Är två grannar lika nära har slumpen valt vid matchens början (`Grudges`).
 - **Vågen** samlas utom synhåll för fienden (`RallyPoint`), i en rad tvärs över vägen med de tunga i mitten. De långsamma går först och de snabba när de hinner ikapp (`Departures`), och alla äter innan de går. Ingen våg går om den inte hinner fram och slåss före nästa kafferast (`ArrivesBeforeBreak`), om inte fienden är hälften så stark.
 - **Grusvägen** (`GameState.ComputerGravel.cs`): med stenar över (`gravel` i planen) grusas vägen från stugan till den stigruta där flest går, en gata i taget.
+- **Stormningen** (`StormWhenItPays`, `sim/Military/GameState.Storm.cs`): gruppen stormar när fienden är tre till fem rutor bort och minst halva gruppen är med, men inte mot ett garde som står och väntar. En lätt dator stormar inte.
 - **En lätt dator** anfaller inte först, förrän efter `attacks_after_minute`. Annars tog lätt mot lätt aldrig slut.
 
 Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal`, `dator 400 svar normal`, `startplatser hallonbacken 400 --minuter=180 --forlopp` och `uppdrag`. Titta också på vad som händer sent: med fyra gårdar avgörs matchen efter minut 60, och ett läger som är jämnt vid minut 50 behöver inte vara det då.
