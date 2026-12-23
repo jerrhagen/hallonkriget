@@ -75,7 +75,7 @@ public sealed class BookArticle
         if (def.Table > 0)
         {
             Heading("Det som ställs på bordet");
-            foreach (var f in _data.Foods) _rows.AddChild(Row(6).With(From(f.Good, side), Arrow(), Named(f.Good), Style.Small($"{f.Mood} i humör{Bonus(f)}")));
+            foreach (var f in _data.Foods) _rows.AddChild(Flow(6).With(From(f.Good, side), Arrow(), Named(f.Good), Style.Small($"{f.Mood} i humör{Bonus(f)}")));
         }
         if (def.School is { } school)
         {
@@ -90,10 +90,10 @@ public sealed class BookArticle
             Heading("Det soldaterna bär");
             foreach (var u in _data.Units.Where(u => u.Gear.Length > 0 && Links.Allowed(u.Faction, side)))
             {
-                var row = Row(4).With(_page.UnitButton(u, Cell).Button, Label(u.Name, 142));
-                foreach (var a in u.Gear) row.AddChild(_page.GoodButton(a.Good, Cell).Button);
-                if (u.Recruits > 0) row.AddChild(Style.Small("och " + Recruits(u.Recruits)));
-                _rows.AddChild(row);
+                var gear = Flow(4);
+                foreach (var a in u.Gear) gear.AddChild(_page.GoodButton(a.Good, Cell).Button);
+                if (u.Recruits > 0) gear.AddChild(Style.Small("och " + Recruits(u.Recruits)));
+                _rows.AddChild(Row(4).With(_page.UnitButton(u, Cell).Button, Label(u.Name, 142), gear));
             }
         }
         if (def.FixedUnit >= 0) Guard(def, _data.Units[def.FixedUnit], side);
@@ -103,7 +103,7 @@ public sealed class BookArticle
     private void Guard(BuildingDef def, UnitDef unit, Faction? side)
     {
         Heading("Vaktar");
-        var row = Row(6);
+        var row = Flow(6);
         if (unit.Ammo is { } ammo) row.With(From(ammo.Good, side), Arrow(), Named(ammo.Good), Arrow());
         if (unit.Eats >= 0) row.With(From(unit.Eats, side), Arrow(), Named(unit.Eats), Arrow());
         _rows.AddChild(row.With(_page.UnitButton(unit, Cell).Button, Style.Small(Catalog.Strength(unit))));
@@ -154,12 +154,13 @@ public sealed class BookArticle
         Heading("Kommer från");
         foreach (var s in Links.Sources(_data, good.Index, side))
         {
-            var row = Row(6).With(_page.HouseButton(s.House, Cell).Button, Label(s.House.Name, 124));
-            foreach (var a in s.Recipe.In) row.AddChild(Named(a.Good, a.Count));
-            if (s.Recipe.In.Length == 0 && (s.Recipe.Gather ?? s.House.Gather) is { } g) row.AddChild(Style.Small(Capital(BookJson.Name(g.Terrain))));
-            row.With(Arrow(), Amount(good.Index, s.Recipe.Out.First(a => a.Good == good.Index).Count.ToString()));
-            if (s.House.MorningTrades == 0) row.AddChild(Style.Small($"{Seconds(s.Recipe.Ticks)} s"));
-            _rows.AddChild(row);
+            // Pannkakorna tar fyra varor, och de får inte plats på en rad.
+            var recipe = Flow(6);
+            foreach (var a in s.Recipe.In) recipe.AddChild(Named(a.Good, a.Count));
+            if (s.Recipe.In.Length == 0 && (s.Recipe.Gather ?? s.House.Gather) is { } g) recipe.AddChild(Style.Small(Capital(BookJson.Name(g.Terrain))));
+            var made = Row(6).With(Arrow(), Amount(good.Index, s.Recipe.Out.First(a => a.Good == good.Index).Count.ToString()));
+            if (s.House.MorningTrades == 0) made.AddChild(Style.Small($"{Seconds(s.Recipe.Ticks)} s"));
+            _rows.AddChild(Row(6).With(_page.HouseButton(s.House, Cell).Button, Label(s.House.Name, 124), recipe.With(made)));
         }
 
         Heading("Går till");
@@ -335,7 +336,7 @@ public sealed class BookArticle
     {
         picture.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         float width = _width - picture.GetCombinedMinimumSize().X - 16;
-        var title = Row(12).With(Style.Title(name));
+        var title = Flow(12).With(Style.Title(name));
         if (only != "") title.AddChild(Style.Small(only));
         var words = Column(6).With(title);
         if (text != "") words.AddChild(Text(text, width));
@@ -409,6 +410,7 @@ public sealed class BookArticle
         var b = MenuParts.Button("", Cell);
         var content = Row(4).With(new IconView(Icons.Good(_data, good), 26), label);
         b.CustomMinimumSize = new Vector2(26 + 4 + ThemeDB.FallbackFont.GetStringSize(label.Text, HorizontalAlignment.Left, -1, 13).X + 18, Cell);
+        b.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         b.Containing(content, 7);
         return b.OnPress(() => _page.Open(BookTopic.Of(_data.Goods[good])));
     }

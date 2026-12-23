@@ -192,11 +192,11 @@ class Hafte:
 
     def regler(self) -> str:
         return (self.kapitel("regler") + self.stycken(self.kap["regler"]["lines"]) +
-                f'<figure style="margin-top:5mm">{self.foto("kaffe", "height:70mm", ruta=(46, 7, 100, 59))}<figcaption>Kafferast i fält. Fanan står kvar.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("kaffe", "height:70mm", ruta=(33.5, 1.5, 100, 64))}<figcaption>Kafferast i fält. Fanan står kvar.</figcaption></figure>')
 
     def skarmen(self) -> str:
         # Var delarna sitter, i hundradelar av bilden
-        var = {"minikartan": (18, 21), "flikarna": (19.5, 27.6), "husen": (19.5, 62), "klockan": (30, 8.8), "raden": (47, 8.8), "boken": (55, 8.8), "radgivaren": (93, 79)}
+        var = {"minikartan": (22.8, 18.5), "flikarna": (22.8, 30), "husen": (22.8, 62), "klockan": (28, 11), "raden": (47, 11), "boken": (54.8, 11), "radgivaren": (88, 93)}
         punkter = "".join(f'<span class="punkt" style="left:{var[e["id"]][0]}%;top:{var[e["id"]][1]}%">{i + 1}</span>' for i, e in enumerate(self.d["screen"]))
         delar = "".join(f'<div><span class="punkt">{i + 1}</span><div><h2>{self.text(e["title"])}</h2><p>{self.text(e["text"])}</p></div></div>' for i, e in enumerate(self.d["screen"]))
         return self.rubrik("Skärmen", "Allt som behövs syns på en gång. Peka på en sak för att få veta vad den är.") + f'<div class="skarm">{self.foto("skarmen", "", 86)}{punkter}</div><div class="delar">{delar}</div>'

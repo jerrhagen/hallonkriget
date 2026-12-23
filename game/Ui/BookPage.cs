@@ -87,9 +87,14 @@ public partial class BookPage : Sheet
         Rows.AddChild(body.With(_indexScroll.Rolling(_index.Fill()), _articleScroll.Rolling(_article.Fill())));
         AddChild(_tag);
         Show(_topic);
+        Current = this;
     }
 
-    public override void _ExitTree() => _last = _topic;
+    public override void _ExitTree()
+    {
+        _last = _topic;
+        if (Current == this) Current = null;
+    }
 
     /// <summary>Slår upp en sida. Den som var framme går att komma tillbaka till.</summary>
     public void Open(BookTopic topic)
@@ -112,6 +117,15 @@ public partial class BookPage : Sheet
         new BookArticle(this, _data, Read(_data), _faction, _article, width).Write(topic);
         _articleScroll.ScrollVertical = 0;
     }
+
+    /// <summary>Boken som är uppslagen, för provet som bläddrar igenom den (Regi, steget bokprov).</summary>
+    public static BookPage? Current { get; private set; }
+
+    public IEnumerable<BookTopic> Topics() => _data.Buildings.Select(BookTopic.Of).Concat(_data.Goods.Select(BookTopic.Of)).Concat(_data.Professions.Select(BookTopic.Of))
+        .Concat(_data.Units.Select(BookTopic.Of)).Concat(BookTopic.Pages(Read(_data)).Select(p => p.Topic));
+
+    /// <summary>Hur mycket bredare sidan är än sin plats på bladet. Noll när allt får plats.</summary>
+    public float TooWide => Mathf.Max(0, Size.X - CustomMinimumSize.X);
 
     /// <summary>Sidan en flik börjar på: den första bilden, och i armén den första enheten på den egna gården.</summary>
     private BookTopic First(BookTab tab)
@@ -213,7 +227,12 @@ public partial class BookPage : Sheet
     /// <summary>Lägret där yrket finns: uppfinnaren bara på Torpet.</summary>
     public Faction SideOf(ProfessionDef profession) => Links.Workplace(_data, profession) is { } house ? Side(house.Faction) : _faction ?? Faction.Torpet;
 
-    private (BookTopic, IconButton) Linked(BookTopic topic, string name, IconButton b) => (topic, Pointed(b, name).OnPress(() => Open(topic)));
+    private (BookTopic, IconButton) Linked(BookTopic topic, string name, IconButton b)
+    {
+        // Rutan är fyrkantig också när raden bryts och blir hög.
+        b.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return (topic, Pointed(b, name).OnPress(() => Open(topic)));
+    }
 
     /// <summary>Namnet på en lapp ovanför det man pekar på, för bilder som saknar text.</summary>
     public T Pointed<T>(T control, string name) where T : Control
