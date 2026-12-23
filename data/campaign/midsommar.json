@@ -24,13 +24,20 @@
     "stock": { "knackebrod": 4, "ved": 3 },
     "people": { "barare": 5, "hantlangare": 2, "skogshuggare": 1, "vedhuggare": 1, "honsvakterska": 1, "bagare": 1 },
     "buildings": [
-      { "id": "boden", "at": [10, 14], "stock": { "brador": 60, "sten": 30, "knackebrod": 10 } },
-      { "id": "brunnen", "at": [14, 10] },
-      { "id": "kvarnen", "at": [16, 8] },
-      { "id": "akern", "at": [22, 9] },
-      { "id": "akern", "at": [19, 14] }
+      { "id": "boden", "at": [8, 14], "stock": { "brador": 60, "sten": 30, "knackebrod": 10 } },
+      { "id": "brunnen", "at": [15, 12] },
+      { "id": "kvarnen", "at": [17, 5] },
+      { "id": "akern", "at": [22, 5] },
+      { "id": "akern", "at": [23, 14] }
     ],
-    "paths": [[[7, 11], [24, 11]], [[9, 16], [21, 16]], [[14, 11], [14, 16]], [[17, 10], [17, 11]]]
+    "paths": [
+      [[11, 11], [11, 12], [13, 14], [17, 14]],
+      [[15, 13], [15, 14]],
+      [[18, 7], [18, 9], [17, 11], [17, 14]],
+      [[18, 9], [19, 8], [23, 8], [23, 7]],
+      [[17, 14], [19, 14], [21, 15], [23, 16], [24, 16]],
+      [[9, 16], [10, 16], [12, 14], [13, 14]]
+    ]
   },
   "buildings": ["skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan"],
   "new": ["skogshuggarkojan", "vedboden", "kafferepet", "honshuset", "bagarstugan"],

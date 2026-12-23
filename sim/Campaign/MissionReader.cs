@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -140,7 +141,7 @@ public static class MissionReader
         People = People(data, e),
         Buildings = List(e, "buildings", b => new StartBuilding(data.Building(Text(b, "id")).Index, Point(b.GetProperty("at")),
             Amounts(data, b, "stock"), Amounts(data, b, "in"), Int(b, "recipe", -2))),
-        Paths = List(e, "paths", p => (Point(p[0]), Point(p[1]))),
+        Paths = List(e, "paths", p => p.EnumerateArray().Select(Point).ToArray()),
         Soldiers = List(e, "soldiers", s => new StartSoldiers(data.Unit(Text(s, "unit")).Index, Int(s, "count", 1), Point(s.GetProperty("at")), Int(s, "facing", 4))),
         Hero = Flag(e, "hero"),
         Fed = Flag(e, "fed"),

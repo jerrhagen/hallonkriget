@@ -111,8 +111,8 @@ public sealed class MissionSide
     public ProfessionAmount[] People { get; init; } = Array.Empty<ProfessionAmount>();
     public StartBuilding[] Buildings { get; init; } = Array.Empty<StartBuilding>();
 
-    /// <summary>Upptrampade stigar: först i sidled, sedan på höjden.</summary>
-    public (TilePoint From, TilePoint To)[] Paths { get; init; } = Array.Empty<(TilePoint, TilePoint)>();
+    /// <summary>Upptrampade stigar, från punkt till punkt: snett så långt det går och sedan rakt.</summary>
+    public TilePoint[][] Paths { get; init; } = Array.Empty<TilePoint[]>();
     public StartSoldiers[] Soldiers { get; init; } = Array.Empty<StartSoldiers>();
 
     /// <summary>Är gubben med i fält?</summary>

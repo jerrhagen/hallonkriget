@@ -31,7 +31,7 @@ Tidningen som följer efter bildsidan står i `data/tidningen.json` och skrivs a
 | `minutes` | tidsgränsen, om det finns någon |
 | `goals`, `events` | se nedan |
 
-`start` och `neighbour`: `stock` (stugans förråd), `people` (yrke och antal), `buildings` (`id`, `at`, och vid behov `stock` för utlagret, `in` för inlagret och `recipe`), `paths` (från och till, först i sidled), `soldiers` (`unit`, `count`, `at`, `facing`), `hero` (gubben är med) och `fed` (folket blir inte hungrigt). Arbetaren till varje hus kommer med av sig själv.
+`start` och `neighbour`: `stock` (stugans förråd), `people` (yrke och antal), `buildings` (`id`, `at`, och vid behov `stock` för utlagret, `in` för inlagret och `recipe`), `paths` (två eller fler punkter i följd, snett så långt det går och sedan rakt), `soldiers` (`unit`, `count`, `at`, `facing`), `hero` (gubben är med) och `fed` (folket blir inte hungrigt). Arbetaren till varje hus kommer med av sig själv.
 
 **Målen.** Alla ska gälla på samma gång. `count` är 1 om inget sägs, och varje mål har en `text`.
 

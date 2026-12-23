@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-23: Kampanjen som berättelse (F18)
 
-Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild efter, bygdens tidning, och tillbaka till kartbordet. Efter det tionde kommer tre sidor till och eftertexterna. Uppdragens mål, siffror, kartor och frön är orörda.
+Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild efter, bygdens tidning, och tillbaka till kartbordet. Efter det tionde kommer tre sidor till och eftertexterna. Uppdragens mål, siffror, terräng och frön är orörda; det som har flyttats är husen på Torpet, se nedan.
 
 **Bågen** hänger på ett brev. Holger skriver den 18 juni *"Algot. Vi har sill över till midsommar. Det finns stolar. Holger."* och får det aldrig ur handen. Kuvertet syns i bilderna hela sommaren, utan att texten säger det.
 
@@ -20,10 +20,16 @@ Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild e
 - *Bygden har egna röster:* prosten (inte prästen, för han heter så i texterna sedan förut), Elsa i Norrköping, handlaren och Evert Blom med mejeribilen.
 - *En text är högst omkring 60 ord*, och det prövas av testerna. Uppgiften står för sig på kartbordets blad (`task`), så att berättelsen (`before`) slipper förklara vad man ska göra.
 
+**Torpet står inte längre på hyllor** (punkt 3 i `docs/granskning/toppklass.md`). Gården är densamma i alla tio uppdragen och växer, så den är ritad en gång: en gårdsplan nedanför trappan med bod, brunn och kafferep omkring, hönshuset bakom stugan, veden och sågen mot skogen, hantverkarna i söder och åkrarna utåt. Stigarna svänger. De får ha flera punkter och gå snett i uppdragets fil (`paths`).
+
+- *Storgården behåller sina raka rader.* Holger har räta gångar och Algot slingriga.
+- *Spelplanerna vinner alla tio med tre frön*, på ungefär samma tid som förut. Det första uppdraget tar 7,8 minuter i stället för 6,5, för det är lite längre att gå.
+- *Den som har sparat mitt i ett uppdrag* får börja om det uppdraget, för husen står på andra platser. Vilka uppdrag som är klarade påverkas inte.
+
 **Tidningen** heter *Tre Socknars Allehanda* och kommer ut måndag, onsdag och fredag. Notisen, insändaren och vädret är skrivna för varje nummer; de två sista av fyra småannonser byts efter hur det gick: tiden, hur många som gick hem på var sida, hus som togs och förlorades. Den påstår aldrig något som inte har hänt, och det prövas.
 
 - *Resultatet sparas i en egen fil*, `user://tidningen.json`. `kampanj.json` har samma format som förut, så den som är mitt i kampanjen fortsätter där. För uppdrag som klarades innan tidningen fanns trycks bara numrets egna annonser.
-- *Texterna räknas inte i uppdragets kontrollsumma*, inte de nya fälten heller. Alla tio summorna är desamma som före ändringen, så sparade uppdrag går att ladda.
+- *Texterna räknas inte i uppdragets kontrollsumma*, inte de nya fälten heller.
 
 **Kartbordet:** ett streckat blyertsstreck visar resten av sommaren med datumen, och det röda snöret det som är gjort. Träpjäserna har en ställning inför varje uppdrag (`table` i `kampanj.json`) och flyttas en i taget när man kommer från ett klarat uppdrag. Den som spelar om ett gammalt uppdrag ändrar inte kriget. Det klarade går att läsa om från bladet.
 
