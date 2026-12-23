@@ -56,6 +56,9 @@ public partial class Gard : Node2D
     /// <summary>Till kampanjens kartbord, från uppdraget med det här id:t.</summary>
     public event System.Action<string>? TableRequested;
 
+    /// <summary>Uppdraget är klarat och berättelsen går vidare.</summary>
+    public event System.Action<string>? StoryRequested;
+
     /// <summary>Det rådgivaren och berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event System.Action<string>? Spoken;
 
@@ -125,6 +128,7 @@ public partial class Gard : Node2D
         _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))

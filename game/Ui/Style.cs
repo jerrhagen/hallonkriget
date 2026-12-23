@@ -57,6 +57,9 @@ public static class Style
     /// <summary>Det som berättas: berättaren, uppdragens texter, slutscenen.</summary>
     public const string Story = "Berattelse";
 
+    /// <summary>Samma i kursiv: datum, bildtexter och underskrifter i kampanjens bok och tidningen.</summary>
+    public const string Slanted = "Kursiv";
+
     /// <summary>Rapporter från fronten, skrivna på maskin.</summary>
     public const string Report = "Rapport";
 
@@ -182,6 +185,7 @@ public static class Style
         }
         Kind(Head, Face("Alegreya", 700, columns: true), HeadSize);
         Kind(Story, Face("Alegreya", 500), HeadSize);
+        Kind(Slanted, Face("Alegreya-Italic", 500), HeadSize);
         Kind(Report, Face("CourierPrime-Regular"), SmallSize);
         Kind(Hand, Face("Caveat", 600), HandSize);
 
@@ -243,7 +247,7 @@ public static class Style
 
     // ---- Text ----
 
-    /// <summary>En rad text. kind är slaget (Head, Story, Report, Hand), och size 0 är slagets egen storlek.</summary>
+    /// <summary>En rad text. kind är slaget (Head, Story, Slanted, Report, Hand), och size 0 är slagets egen storlek.</summary>
     public static Label Text(string text, int size = TextSize, Color? color = null, string kind = "")
     {
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center, ThemeTypeVariation = kind };

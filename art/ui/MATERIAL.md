@@ -105,8 +105,5 @@ Målade bilder som visas i en enda storlek. En enhet i gränssnittet är två bi
 | `slutscen_folk_t`, `slutscen_folk_s` | en ruta à 130×176 per slag | `slutscen.py` | Vinnarens folk |
 | `slutscen_djur` | 8 rutor à 170×130 | `slutscen.py` | Sixten och Major, sittande och liggande, och fåglarna vid sina fat |
 | `slutscen_strale`, `slutscen_termos` | 8×40, 40×80 | `slutscen.py` | Kaffet på väg ner, och termosen när ingen serverar |
-| `efter_midsommar` | 380×330 | `midsommar.py` | Bredvid dagboken efter uppdrag 1. Ett annat uppdrag får sin bild av en fil som heter `efter_<id>` |
-| `kartbord_*` | se `kartbord.json` | `kartbord.py` | Kampanjens kartbord. `kartbord_bord` upprepar sig i sidled. Husen på kartan är spelets egna bilder |
-| `papper_dagbok`, `papper_brev`, `papper_tidning` | 480×330 | `kartbord.py` | Texten efter ett uppdrag |
-| `skordefest` | 800×400 | `skordefest.py` | Epilogen |
+| `kartbord_*` | se `kartbord.json` | `kartbord.py` | Kampanjens kartbord. `kartbord_bord` upprepar sig i sidled. Husen på kartan är spelets egna bilder. Kampanjens övriga bilder, med bilderboken, tidningen och träpjäserna, ligger i `game/art/berattelse/` och ritas av `art/berattelse/` |
 | `slutscen_kopp` | 22×22 | `slutscen.py` | En kopp |
