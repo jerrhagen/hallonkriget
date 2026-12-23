@@ -20,7 +20,8 @@ public partial class KeyFocus : Node
         {
             // Ett fält som man skriver i ska få behålla markören.
             _byKey = false;
-            if (owner is BaseButton) owner.CallDeferred(Control.MethodName.ReleaseFocus);
+            // Klicket kan ha bytt sida, och då är knappen redan borta.
+            if (owner is BaseButton) Callable.From(() => { if (IsInstanceValid(owner) && owner.IsInsideTree()) owner.ReleaseFocus(); }).CallDeferred();
             return;
         }
         if (e is not InputEventKey { Pressed: true }) return;

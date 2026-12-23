@@ -101,7 +101,8 @@ public partial class ThicketNote : PanelContainer
     private void Fit()
     {
         var size = GetCombinedMinimumSize();
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, Corner, Corner + size.Y);
+        float top = _hud.CornerTop(size.X);
+        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, top, top + size.Y);
     }
 
     public void Refresh()
@@ -113,6 +114,7 @@ public partial class ThicketNote : PanelContainer
             _shown = State;
             Build();
         }
+        else Fit();
         var rules = _hud.Data.Thicket!;
         foreach (var (player, row, jars, line, time) in _farms)
         {

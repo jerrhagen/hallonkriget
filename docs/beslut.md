@@ -2,6 +2,48 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Gränssnittets finish (F25)
+
+Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabeller som är gränssnittets. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma. Före och efter står i `docs/stilprov/finish-*.jpg`.
+
+**Typsnitten** ligger i `game/Ui/typsnitt/` med sina licenser och sätts på ett ställe, temat i `game/Ui/Style.cs`. Ingen annan kod väljer typsnitt; den säger vilken sorts text det är (`Style.Head`, `Story`, `Report`, `Hand`).
+
+| Typsnitt | Används till |
+| --- | --- |
+| Alegreya | Rubriker, berättaren, uppdragens texter, slutscenen och rådgivarens bubbla |
+| Alegreya Sans | Allt kort: raden överst, flikarna, husens sidor, knapparna och rutorna vid musen. Siffrorna är lika breda, så de står i kolumn |
+| Courier Prime | Rapporterna från fronten |
+| Caveat | Det som är skrivet för hand: dagboken, lapparna på kartbordet, brev och Sixtens underskrift |
+
+- *Dagboken är i Caveat* och inte i Alegreya som det var tänkt: den är skriven för hand av en katt, på linjerat papper.
+- *Bubblan är i Alegreya* och inte i Caveat: råden läses i farten.
+
+**Skärpan.** Ramar, knappar och mätare ritas i fyra gånger storleken och räknas om till skärmens punkter, som ikonerna redan gjorde. Därför är de skarpa också i 2560 × 1440 och med `--storlek=130`.
+
+**Folk går att klicka på.** Sidan säger namn och yrke, vad hen gör och är på väg, vad hen bär, humör, när hen blir hungrig, och var hen bor eller arbetar. En knapp låter kameran följa med. Den som klickar på en soldat får gruppens sida med soldaten på en egen rad. Grannens folk har namn och yrke, men säger inte vad de gör. Namnen står i `data/namn.json` och räknas ur personens nummer i vyn, så de är inte med i tillståndet.
+
+**Byggfliken** har sex grupper med rubrik: Grunden, Mat och foder, Djur, Hantverk, Armé och Försvar. Det rapporten föreslog (en rubrik per rad) tog för mycket plats. Överst står bräderna och stenen som inte är lovade till något bygge, och hus de inte räcker till är bleka. De går att ställa ut ändå, för bygget väntar. Namn och pris står vid musen, och rutan säger vad som fattas.
+
+**Rådgivarens bubbla** går åt sidan när den skulle täcka huset den handlar om.
+
+**Resten av rapportens punkter om gränssnittet:**
+
+- Husens sidor visar receptet med tid. Logen visar alltid *har/behöver*. Handelns knappar visar bytet, till exempel *2 ved → 1 kaffe*.
+- Sidorna krymper inte längre. Den som är för lång rullar.
+- Förrådet börjar med det som finns på gården. Resten står litet under *Inte på gården än*.
+- Grannens hus har en bild och en rad i Sixtens eller Majors röst (`data/grannens_hus.json`).
+- Muspekaren är en hand, en spade när man bygger, en kofot när man river och en räfsa när ett klick anfaller.
+- *Paus* står på en lapp under raden överst.
+- Inställningarna har fått kartans fart, rullning mot kanten och textens storlek. Det sista gäller berättaren, rådgivaren och förklaringarna.
+- Sparlistan har en bild av gården (`<sparfilen>.jpg` bredvid) och säger *snabbsparat* eller *när du gick*.
+- Fortsätt syns först när det finns något att fortsätta, och fröet ligger bakom *Mer*. Kartan i Nytt spel har små hus och orden *du* och *snåret*.
+- Mellan meny och gård vänds en sida på en halv sekund.
+- Uppdrag 7 visar snåret i två sekunder innan kameran går hem. Matchen står stilla så länge, och ett klick hoppar över det. Det gäller varje uppdrag där en plats utanför bilden ska hållas.
+- Rödpennans ring visar vilken knapp man står på med tangentbordet i menyerna.
+- Ett blad som är högre än fönstret ritas mindre, så att knapparna längst ner alltid syns.
+
+**Inte här**, för att andra steg har det: sparandet var tionde minut och startbilden (F23), paus mot andra (F20), rött och grönt på marken, skyltar på hus som står stilla (husens rörelser), epilogen (kampanjen) och klockan (F28).
+
 ## 2026-12-23: Folk som samlas, och hur striden gick
 
 Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.

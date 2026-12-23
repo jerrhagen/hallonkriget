@@ -183,7 +183,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     private void OnSettings()
     {
-        if (_advisor is null || _advisor.Chatter == Settings.Chatter) return;
+        if (_advisor is null) return;
         _advisor.Chatter = Settings.Chatter;
         Refresh();
     }
@@ -250,6 +250,7 @@ public partial class AdvisorCorner : CanvasLayer
         _bubble.Visible = _tail.Visible = said is not null;
         if (said is null) return;
         _text.Text = said;
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(Style.TextSize + 1));
         _warning.Visible = _last?.Warning is not null && said == _last.Text;
         // Krymp till den nya texten; bubblan växer uppåt från porträttet.
         _bubble.OffsetTop = _bubble.OffsetBottom;

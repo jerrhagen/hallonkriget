@@ -23,7 +23,7 @@ public partial class EndScene : CanvasLayer
     private readonly Hud _hud;
     private readonly NarratorLines _lines;
     private readonly byte _winner;
-    private readonly CenterContainer _place = new();
+    private readonly SheetPlace _place = new();
 
     public EndScene(Hud hud, NarratorLines lines, byte winner)
     {
@@ -41,7 +41,7 @@ public partial class EndScene : CanvasLayer
         var shade = new ColorRect { Color = new Color(Style.Ink, 0.55f), MouseFilter = Control.MouseFilterEnum.Ignore };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.With(shade, _place);
+        root.With(shade, _place, new KeyFocus());
         ShowPicture();
     }
 

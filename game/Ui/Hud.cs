@@ -52,6 +52,10 @@ public partial class Hud : CanvasLayer
     /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
     public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : 0;
 
+    /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
+    public float CornerTop(float width) =>
+        _bar.GetViewportRect().Size.X - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
+
     /// <summary>Bredden inuti panelens ram.</summary>
     public const float InnerWidth = 252;
 

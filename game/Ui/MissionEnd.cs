@@ -31,9 +31,9 @@ public partial class MissionEnd : CanvasLayer
         AddChild(root);
         var shade = new ColorRect { Color = new Color(Style.Ink, 0.55f), MouseFilter = Control.MouseFilterEnum.Ignore };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var place = new CenterContainer();
+        var place = new SheetPlace();
         place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.With(shade, place);
+        root.With(shade, place, new KeyFocus());
 
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 12);

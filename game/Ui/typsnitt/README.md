@@ -5,7 +5,7 @@ Fyra familjer ur Google Fonts arkiv (`github.com/google/fonts`, mappen `ofl/`), 
 | Fil | Familj | Används till |
 | --- | --- | --- |
 | `AlegreyaSans-Medium.ttf`, `AlegreyaSans-Bold.ttf` | Alegreya Sans | Allt i gränssnittet: knappar, tal, förklaringar. Siffrorna är lika breda och lika höga (`tnum`, `lnum`) |
-| `Alegreya.ttf` (400–900) | Alegreya | Rubriker, berättaren, uppdragens texter, slutscenen, tidningen |
+| `Alegreya.ttf` (400–900) | Alegreya | Rubriker, berättaren, rådgivaren, uppdragens texter, slutscenen, tidningen |
 | `CourierPrime-Regular.ttf` | Courier Prime | Rapporter från fronten: loggen och raderna om en strid |
 | `Caveat.ttf` (400–700) | Caveat | Det som är skrivet för hand: dagboken, brevet, lappar |
 
