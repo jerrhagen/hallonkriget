@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Audio;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
 
@@ -201,6 +202,9 @@ public partial class SettingsPage : Sheet
             Style.Divider(),
             MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm"))),
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
-                (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))));
+                (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),
+            Style.Divider(),
+            // Licenserna kräver att de här nämns i spelet.
+            Style.Wrapped(Style.Small(GameAudio.Credits), 460));
     }
 }
