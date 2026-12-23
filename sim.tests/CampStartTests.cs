@@ -74,6 +74,7 @@ public class CampStartTests
         }
         foreach (var b in s.Buildings)
         {
+            while (b.Def.Id == "rosteriet" && b.TakeOutput(G("surrogatkaffe"))) { }
             if (b.Def.Id == "rosteriet") for (int i = 0; i < 2; i++) { b.PutInput(G("sad")); b.PutInput(G("ved")); }
             if (b.Def.Id == "mjolkpallen") for (int i = 0; i < 5; i++) b.PutInput(G("mjolk"));
         }

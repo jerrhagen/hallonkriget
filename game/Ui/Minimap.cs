@@ -179,7 +179,7 @@ public partial class Minimap : Control
         {
             var middle = tiles.GetCenter();
             var color = _hud.Mission is not null || holder == GameMap.NoOwner ? Style.Pencil : ColorOf(holder, _hud.Me, players);
-            on.DrawPolyline(Style.PencilRing(OnPaper(middle.X, middle.Y), tiles.Size / 2 * _tile), color, holder == GameMap.NoOwner ? 1.4f : 2.2f, true);
+            on.DrawPolyline(Style.PencilRing(OnPaper(middle.X, middle.Y), tiles.Size / 2 * _tile), color, holder == GameMap.NoOwner ? 1.4f : 1.9f, true);
         }
     }
 

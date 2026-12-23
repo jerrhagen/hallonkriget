@@ -14,7 +14,8 @@ namespace Hallonkriget.Sim;
 /// när den är hungrig. Vakten hör inte till anfallen: de andra soldaterna gör som förut.
 ///
 /// Står en granne vid snåret skickas så många som behövs, om de finns. Annars väntar vakten hemma tills de är fler, utom när
-/// grannens klocka har gått långt: då går alla som finns, och till sist gubben själv. En dator som inte har någon loge när
+/// grannens klocka har gått långt: då går alla som finns, och till sist gubben själv. Blir gården anfallen går vakten hem och
+/// hjälper till, om den inte själv har kommit långt. En dator som inte har någon loge när
 /// grannen börjar hålla snåret bygger den genast, i stället för när byggordningen säger det.
 /// </summary>
 public sealed partial class GameState
@@ -24,7 +25,8 @@ public sealed partial class GameState
 
     private void HoldThicket(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
-        if (level.Guard == 0 || !HasThicketVictory) return;
+        int guard = level.GuardFor(player.Faction);
+        if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
         bool worried = rival * 100 >= need * WorriedPercent, desperate = rival * 100 >= need * DesperatePercent;
@@ -56,12 +58,12 @@ public sealed partial class GameState
             guards += Worth(g);
         }
 
-        bool ending = _players[player.Id].ThicketTicks * 100 >= need * DesperatePercent;
-        int wanted = IntMath.Max((ending ? 2 : 1) * level.Guard * Rake, foes * plan.Thicket.AgainstPercent / 100);
+        bool ending = IsNearlyOurs(player.Id);
+        int wanted = IntMath.Max((ending ? 2 : 1) * guard * Rake, foes * plan.Thicket.AgainstPercent / 100);
         int atHome = 0;
         foreach (var g in _groups) if (CanGuard(g, player.Id, home)) atHome += Worth(g);
         // Hellre ingen vakt än en som blir hemskickad. Den som är där går hem när den är hopplöst få.
-        bool goes = guards + atHome >= wanted || desperate;
+        bool goes = (guards + atHome >= wanted && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
         else if (!goes && foes >= 2 * guards && guards > 0 && !worried)
         {
@@ -94,6 +96,21 @@ public sealed partial class GameState
             foreach (int id in ai.Guard)
                 if (_groups[id].Unit is var u && (unit < 0 ? IsFightingGroup(_groups[id]) : u == unit)) n += _groups[id].Members.Count;
         return n;
+    }
+
+    /// <summary>Så länge efter ett anfall mot gården stannar soldaterna hemma.</summary>
+    private const int CalmTicks = 30 * TicksPerSecond;
+
+    /// <summary>Har gården hållit snåret så länge att det lönar sig att bita sig fast?</summary>
+    private bool IsNearlyOurs(byte player) => HasThicketVictory && _players[player].ThicketTicks * 100 >= Data.Thicket!.HoldTicks * DesperatePercent;
+
+    /// <summary>Gården är anfallen: vakten går hem, och slåss sedan som de andra. Den som snart har vunnit står kvar.</summary>
+    private void CallGuardsHome(byte player, ComputerState ai)
+    {
+        ai.AttackedAt = TickCount;
+        if (ai.Guard.Count == 0 || IsNearlyOurs(player) || HomeOf(player) is not { } home) return;
+        foreach (int id in ai.Guard) if (!_groups[id].IsEmpty) MoveGroup(player, id, Gathering(home));
+        ai.Guard.Clear();
     }
 
     /// <summary>Den längsta tid som någon annan har hållit snåret.</summary>

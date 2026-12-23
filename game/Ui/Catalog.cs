@@ -80,21 +80,21 @@ public static class Catalog
 
     /// <summary>Raden om hur matchen börjar, i Nytt spel.</summary>
     public static string Describe(MatchStart start) => start == MatchStart.Quick
-        ? "Alla får en gård som redan går runt, och mer i förråden. En match tar en dryg halvtimme."
-        : "Alla börjar med en stuga, två hus och sexton brädor. En match tar ungefär en timme.";
+        ? "Alla får en gård som redan går runt. En match tar en dryg halvtimme."
+        : "Från en stuga och två hus. En match tar ungefär en timme.";
 
     /// <summary>Raden om hur matchen går att vinna.</summary>
     public static string Describe(GameData data, VictoryRule victory) => victory == VictoryRule.StoresOnly
-        ? "Den vinner som tar alla grannens förråd."
-        : $"Den vinner som tar alla grannens förråd, eller {Hold(data)}.";
+        ? "Ta alla grannens förråd."
+        : $"Ta grannens förråd, eller {Hold(data)}.";
 
-    /// <summary>"kokar tio burkar sylt och håller hallonsnåret i tio minuter".</summary>
-    private static string Hold(GameData data) => data.Thicket is { } r ? $"kokar {NarratorLines.Word(r.Jars)} burkar sylt och håller hallonsnåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
+    /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>
+    private static string Hold(GameData data) => data.Thicket is { } r ? $"koka {NarratorLines.Word(r.Jars)} burkar sylt och håll snåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
 
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
-        ? "Börjar med höns och ett rosteri. Gör eget kaffe av säd. Har höns med syfingerborgar och en vedkatapult."
-        : "Börjar med en ko och mjölkpallen. Får kaffe för mjölken, utom på söndagar. Har fläskkavalleri och traktor.";
+        ? "Börjar med höns och ett rosteri, och gör eget kaffe. Har en vedkatapult."
+        : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
 

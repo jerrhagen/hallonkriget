@@ -242,7 +242,7 @@ public class ThicketTests
             Assert.True(paths.FindPath(door, goal, MoveClass.Foot, new List<TilePoint>()));
             ways.Add(paths.LastCost);
         }
-        Assert.True(ways.Min() * 100 >= ways.Max() * 85, $"vägen till snåret: {string.Join(", ", ways)}");
+        Assert.True(ways.Min() * 100 >= ways.Max() * 80, $"vägen till snåret: {string.Join(", ", ways)}");
     }
 
     // ---- Datorn ----

@@ -44,8 +44,12 @@ public partial class NewGamePage : Sheet
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         Rows.AddChild(settings.With(left, right, _several));
 
-        Rows.AddChild(new ChoiceRow<MatchStart>("Start", _start, s => { _start = s; Mark(); }, _aboutStart, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")));
-        Rows.AddChild(new ChoiceRow<VictoryRule>("Så vinner man", _victory, v => { _victory = v; Mark(); }, _aboutVictory, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna")));
+        // Sida vid sida: sidan är redan så hög som fönstret.
+        var rules = new HBoxContainer();
+        rules.AddThemeConstantOverride("separation", 8);
+        rules.With(new ChoiceColumn<MatchStart>("Start", _start, s => { _start = s; Mark(); }, _aboutStart, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")),
+            new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => { _victory = v; Mark(); }, _aboutVictory, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna")));
+        Rows.AddChild(rules);
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
@@ -87,13 +91,13 @@ public partial class NewGamePage : Sheet
 
     private Button FactionButton(GameData data, Faction faction)
     {
-        const float height = 172, house = 80;
+        const float height = 148, house = 66;
         var b = MenuParts.Button("", height);
         b.CustomMinimumSize = new Vector2(298, height);
         string home = faction == Faction.Torpet ? "stugan" : "mangardsbyggnaden";
         var picture = new Control { CustomMinimumSize = new Vector2(276, house), MouseFilter = MouseFilterEnum.Ignore };
         picture.Draw += () => Icons.Draw(picture, Icons.House(data.Building(home), faction)!, new Rect2(30, 0, house, house));
-        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 72, whole: true) { Position = new Vector2(150, 8) };
+        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 62, whole: true) { Position = new Vector2(150, 5) };
         picture.AddChild(hero);
         var words = Style.Wrapped(Style.Small(Catalog.Describe(faction)), 276);
         b.Containing(new VBoxContainer().With(picture, Style.Heading(Catalog.Name(faction)), words));
@@ -119,17 +123,16 @@ public partial class NewGamePage : Sheet
 }
 
 /// <summary>Ett val mellan två saker och raden om vad det betyder: hur matchen börjar, och hur man vinner den.</summary>
-public partial class ChoiceRow<[MustBeVariant] T> : HBoxContainer where T : notnull
+public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : notnull
 {
-    public ChoiceRow(string heading, T chosen, Action<T> choose, Label about, params (T Value, string Text)[] options)
+    private const float Wide = 298;
+
+    public ChoiceColumn(string heading, T chosen, Action<T> choose, Label about, params (T Value, string Text)[] options)
     {
-        AddThemeConstantOverride("separation", 20);
-        var left = new VBoxContainer { CustomMinimumSize = new Vector2(214, 0) };
-        left.AddThemeConstantOverride("separation", 6);
-        left.AddChild(Style.Heading(heading));
-        left.AddChild(new Choice<T>(chosen, choose, 105, options));
-        about.SizeFlagsVertical = SizeFlags.ShrinkEnd;
-        this.With(left, Style.Wrapped(about, 340));
+        CustomMinimumSize = new Vector2(Wide, 0);
+        AddThemeConstantOverride("separation", 6);
+        about.VerticalAlignment = VerticalAlignment.Top;
+        this.With(Style.Heading(heading), new Choice<T>(chosen, choose, 116, options), Style.Wrapped(about, Wide));
     }
 }
 

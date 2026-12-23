@@ -570,7 +570,11 @@ public sealed partial class GameState
             return;
         }
         // En fiende som bara står i närheten är inget anfall.
-        if (_groups[threat.Group].Order is GroupOrder.AttackBuilding or GroupOrder.AttackGroup) ai.WasAttacked = true;
+        if (_groups[threat.Group].Order is GroupOrder.AttackBuilding or GroupOrder.AttackGroup)
+        {
+            ai.WasAttacked = true;
+            CallGuardsHome(player.Id, ai);
+        }
         foreach (var g in _groups)
         {
             if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || !IsFightingGroup(g) || ai.Guard.Contains(g.Id)) continue;
@@ -955,6 +959,9 @@ public sealed class ComputerState
     /// <summary>Grupperna som har vakten vid hallonsnåret, eller är på väg dit, och drängen som bjuder dem.</summary>
     internal System.Collections.Generic.List<int> Guard { get; } = new();
 
+    /// <summary>Ticket då gården senast var anfallen, eller långt före matchen. Så länge och en stund till går ingen till snåret.</summary>
+    internal int AttackedAt { get; set; } = -GameClock.WeekTicks;
+
     /// <summary>Vem som anfalls först av två grannar som är lika nära: den med lägst tal. Dras när datorn börjar spela.</summary>
     internal int[] Grudges { get; init; } = System.Array.Empty<int>();
 
@@ -992,6 +999,7 @@ public sealed class ComputerState
         if (Inherited is not null) h.AddSparse(Inherited);
         h.Add(Guard.Count);
         foreach (int g in Guard) h.Add(g);
+        h.Add(AttackedAt);
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
     }
