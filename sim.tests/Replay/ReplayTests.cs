@@ -70,6 +70,29 @@ public class ReplayTests
         Assert.Throws<InvalidDataException>(() => Sim.Replay.Replay.FromBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));
     }
 
+    /// <summary>Listan med sparade spel läser alla filer i mappen. En trasig får inte stoppa menyn.</summary>
+    [Fact]
+    public void ABrokenFileIsRefusedInAnOrderlyWay()
+    {
+        var bytes = Record(1).Replay.ToBytes();
+        var rng = new Hallonkriget.Sim.Determinism.Rng(3);
+        int refused = 0;
+        for (int i = 0; i < 4000; i++)
+        {
+            var broken = bytes[..(rng.Chance(30) ? rng.Next(bytes.Length) : bytes.Length)];
+            for (int k = 0; k < 3 && broken.Length > 9; k++) broken[rng.Range(8, broken.Length - 1)] = (byte)rng.Next(256);
+            try
+            {
+                Assert.NotEmpty(Sim.Replay.Replay.FromBytes(broken).Players);
+            }
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+            {
+                refused++;
+            }
+        }
+        Assert.True(refused > 1000);
+    }
+
     /// <summary>
     /// Reprisregressionen (implementationsplanen, Tester): sparade repriser med samma regelversion ska
     /// spelas upp med samma kontrollsummor. Har simuleringen eller speldatan ändrats med flit höjs

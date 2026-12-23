@@ -54,6 +54,4 @@ public abstract partial class Page : VBoxContainer
         row.AddThemeConstantOverride("separation", separation);
         return row;
     }
-
-    protected static Control Spacer() => new Control { MouseFilter = MouseFilterEnum.Ignore }.Fill();
 }

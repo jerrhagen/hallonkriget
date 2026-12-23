@@ -8,10 +8,7 @@ public enum CommandType : byte
 {
     None = 0,
 
-    // Fas 0: kommandon för vandrare, så att determinismtestet har något att göra.
-    // Ersätts av riktiga kommandon (bygg, lägg stig, utbilda ...) från fas 1.
-    SpawnWalker = 1,
-    MoveWalker = 2,
+    // 1 och 2 var fas 0:s vandrare. Numren används inte igen, så att gamla repriser inte betyder något annat.
 
     /// <summary>Placera en byggplats. A: byggnadstyp (nummer i buildings.json), B och C: övre vänstra rutan.</summary>
     PlaceBuilding = 3,

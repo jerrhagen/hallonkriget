@@ -38,10 +38,8 @@ public static class CommandScript
                 int x = rng.Range(-4, 99);
                 int y = rng.Range(-4, 99);
                 int kind = rng.Range(0, 99);
-                if (kind < 30)
-                    list.Add(new Command(t, player, CommandType.SpawnWalker, x, y));
-                else if (kind < 60)
-                    list.Add(new Command(t, player, CommandType.MoveWalker, rng.Range(0, 400), x, y));
+                if (kind < 60)
+                    list.Add(new Command(t, player, CommandType.MoveGroup, rng.Range(-1, 20), x, y));
                 else if (kind < 75)
                     list.Add(new Command(t, player, CommandType.PlanPath, x, y));
                 else if (kind < 90)
