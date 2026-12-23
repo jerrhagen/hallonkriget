@@ -97,10 +97,14 @@ public static class Tournament
         var opened = decided.Where(r => r.Sides.Any(x => x.AttackMinute >= 0) && r.Sides[0].AttackTick != r.Sides[1].AttackTick).ToList();
         int Opener(Result r) => r.Sides[1].AttackMinute < 0 || (r.Sides[0].AttackMinute >= 0 && r.Sides[0].AttackTick < r.Sides[1].AttackTick) ? 0 : 1;
         Console.WriteLine($"Den som anföll först vann {Percent(opened.Count(r => r.Winner == Opener(r)), opened.Count)}.");
-        var hit = results.SelectMany(r => r.Sides).Where(s => s.HitTick >= 0).ToList();
-        var notice = hit.Where(s => s.WarnedTick >= 0).Select(s => (s.HitTick - s.WarnedTick) / GameState.TicksPerSecond).OrderBy(n => n).ToList();
-        if (notice.Count > 0)
-            Console.WriteLine($"Varslet om det första anfallet mot gården kom {notice.Average():F0} sekunder före det första slaget där (en tiondel under {notice[notice.Count / 10]}, hälften över {notice[notice.Count / 2]}). Inget varsel: {Percent(hit.Count - notice.Count, hit.Count)}.");
+        // Den som blir anfallen först har inte varit ute och slagits. Den andra får ofta ett motanfall av dem som redan står utanför.
+        var hits = results.Select(r => r.Sides.Where(s => s.HitTick >= 0).OrderBy(s => s.HitTick).ToList()).ToList();
+        foreach (var (what, hit) in new[] { ("matchens första anfall", hits.Where(h => h.Count > 0).Select(h => h[0]).ToList()), ("första anfallet mot den andra gården", hits.Where(h => h.Count > 1).Select(h => h[1]).ToList()) })
+        {
+            var notice = hit.Where(s => s.WarnedTick >= 0).Select(s => (s.HitTick - s.WarnedTick) / GameState.TicksPerSecond).OrderBy(n => n).ToList();
+            if (notice.Count > 0)
+                Console.WriteLine($"Varslet om {what} kom {notice.Average():F0} sekunder före det första slaget på gården (en tiondel under {notice[notice.Count / 10]}, hälften över {notice[notice.Count / 2]}). Inget varsel: {Percent(hit.Count - notice.Count, hit.Count)}.");
+        }
         if (decided.Count > 0) Console.WriteLine($"Avgjorda inom 30–40 minuter: {Percent(decided.Count(r => r.Minutes is >= 30 and <= 40), n)}, inom 25–45: {Percent(decided.Count(r => r.Minutes is >= 25 and <= 45), n)}.");
         Console.WriteLine($"Avgjorda inom 45–75 minuter: {Percent(decided.Count(r => r.Minutes is >= 45 and <= 75), n)} av alla matcher.");
 
