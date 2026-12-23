@@ -64,7 +64,8 @@ public sealed class ReplayComparison
         int command = FirstDifferentCommand(a, b, end);
         var (checksum, lastEqual) = FirstDifferentChecksum(a, b);
 
-        bool play = data is not null && data.Fingerprint == a.DataFingerprint && a.Rules == Replay.RulesVersion;
+        // Fits och inte speldatans egen kontrollsumma: ett uppdrags repris har uppdragets.
+        bool play = data is not null && a.Fits(data);
         int state = -1, wrongA = -1, wrongB = -1;
         if (play)
         {
@@ -103,6 +104,8 @@ public sealed class ReplayComparison
             || !a.Map.Starts.SequenceEqual(b.Map.Starts) || !a.Map.Areas.SequenceEqual(b.Map.Areas)
             || !a.Map.Territories.SequenceEqual(b.Map.Territories)) return "olika karta";
         if (!a.Players.SequenceEqual(b.Players)) return "olika spelare";
+        if (a.MissionId != b.MissionId) return "olika uppdrag";
+        if (a.Start != b.Start) return "den ena med snabbstart";
         return null;
     }
 

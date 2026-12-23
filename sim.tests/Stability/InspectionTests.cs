@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Xunit.Abstractions;
@@ -47,6 +48,15 @@ public class InspectionTests(ITestOutputHelper output)
         });
     }
 
+    /// <summary>Rådgivaren som spelet skapar honom (AdvisorCorner.AdvisorFor), med råden för uppdraget eller för en vanlig match.</summary>
+    private static Advisor AdvisorFor(GameState state, byte player)
+    {
+        var faction = state.Players[player].Faction;
+        string file = TestData.Read("radgivare.json");
+        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start);
+        return new Advisor(AdvisorLines.Parse(file, faction), player) { Lessons = lessons, Firsts = new FirstTimes(file, faction, player) };
+    }
+
     private void Run(List<int> jobs, Func<int, (string Name, GameState State, Func<List<Command>> Commands, int Ticks)> start)
     {
         var found = new ConcurrentBag<string>();
@@ -54,6 +64,7 @@ public class InspectionTests(ITestOutputHelper output)
         {
             var (name, state, commands, ticks) = start(job);
             var inspector = new Inspector(state);
+            var advisors = Enumerable.Range(0, state.Players.Count).Select(p => AdvisorFor(state, (byte)p)).ToList();
             try
             {
                 while (state.TickCount < ticks && state.Winner < 0 && state.Mission is not { Outcome: not MissionOutcome.Ongoing })
@@ -61,6 +72,8 @@ public class InspectionTests(ITestOutputHelper output)
                     state.Tick(commands());
                     inspector.Check();
                     if (state.TickCount % 10 == 1) inspector.Linger();
+                    // Rådgivaren ser allt som händer, också det ingen spelare skulle göra. Han får inte kasta för det.
+                    foreach (var advisor in advisors) advisor.Update(state);
                 }
             }
             catch (Exception e)
