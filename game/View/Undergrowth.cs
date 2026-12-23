@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Det som växer framför folk ska inte dölja dem. Hallonbuskar, säd och högt gräs trycks ner där någon går eller slåss
 /// bakom dem, och reser sig sakta efteråt. Ett träd går inte att trycka ner: av det blir bara tuschen kvar, som en bild
-/// ingen har hunnit måla (vaxt_lov.gdshader). Bara utseende.
+/// ingen har hunnit måla (vaxt_skiss.gdshader). Bara utseende.
 /// </summary>
 public sealed class Undergrowth
 {
@@ -21,6 +21,7 @@ public sealed class Undergrowth
     private sealed class Plant
     {
         public Sprite2D Sprite = null!;
+        public ShaderMaterial? Material;
         public Vector2 Scale;
         public float Amount;
 
@@ -103,6 +104,9 @@ public sealed class Undergrowth
         if (plant.Tall)
         {
             // Alfa är signalen till shadern: färgen lyfts bort och tuschen stannar
+            if (plant.Amount > 0 && plant.Material is null && sprite.Material is ShaderMaterial own) (plant.Material, sprite.Material) = (own, Wind.Sketched(own));
+            else if (plant.Amount > 0 && plant.Material is { } known) sprite.Material = Wind.Sketched(known);
+            else if (plant.Amount <= 0 && plant.Material is { } painted) sprite.Material = painted;
             sprite.SelfModulate = new Color(1, 1, 1, 1 - t);
             return;
         }

@@ -1,0 +1,412 @@
+"""
+Ateljén för kampanjens helsidesbilder: en duk på 1280 × 720 enheter, lager för lager, där landskapet ritas med
+bläck och akvarell (natur.py), folket är spelets klippdockor i storformat och husen spelets egna bilder.
+
+    with Scen("gassen_fore", 714) as s:
+        with s.duk() as c:                     # ett lager SVG
+            natur.himmel(c, ...)
+        s.hus("stugan_torpet", 200, 430, 260)  # mitten, foten, bredden
+        s.folk("t_gubben", 500, 560, 2.2, pose(kropp=8, F=(.7, .3)))
+        s.djur("sixten", 700, 580, 2.0, "vila")
+        s.spara(mapp, "kvall")                 # ljuset över allt, papprets korn, och en WebP på 1920 × 1080
+
+De nedersta 150 enheterna täcks till största delen av textlappen i spelet: lägg inget viktigt där.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops, ImageFilter
+
+from goods.pensel import Ikon
+
+W, H = 1280, 720
+ZOOM = float(os.environ.get("SCENZOOM", "1.5"))      # 0.75 för snabba prov
+STOR = 4              # klippdockorna ritas i 4× och minskas till sin storlek
+ROT = Path(__file__).resolve().parents[2] / "game" / "art"
+
+
+class Duk(Ikon):
+    """
+    Ikon-duken med filter som räknar i scenens enheter. Annars klipps suddiga och blöta kanter av på former som är
+    mycket bredare än de är höga, som moln och skuggor på marken.
+    """
+
+    def _ruta(self, pts, marg) -> str:
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return (f'filterUnits="userSpaceOnUse" x="{min(xs) - marg:.0f}" y="{min(ys) - marg:.0f}" '
+                f'width="{max(xs) - min(xs) + 2 * marg:.0f}" height="{max(ys) - min(ys) + 2 * marg:.0f}"')
+
+    def wash(self, points, color, opacity=1.0, wet=1.0, grain=1.0, offset=1.3, wobble_amp=1.5, solid=True) -> None:
+        n = len(self.defs)
+        super().wash(points, color, opacity, wet, grain, offset, wobble_amp, solid)
+        self.defs[n] = self.defs[n].replace('x="-25%" y="-25%" width="150%" height="150%"', self._ruta(points, 6 + 5 * wet * self.fx), 1)
+
+    def glaze(self, points, color, opacity=0.35, blur=3.0) -> None:
+        n = len(self.defs)
+        super().glaze(points, color, opacity, blur)
+        self.defs[n] = self.defs[n].replace('x="-30%" y="-30%" width="160%" height="160%"', self._ruta(points, 6 + 3 * blur), 1)
+
+
+def _rit(svg: str, zoom: float = ZOOM) -> Image.Image:
+    from render import render
+    return render(svg, zoom)
+
+
+# ---------------------------------------------------------------------------
+# Poser
+
+
+def pose(kropp=0.0, huvud=0.0, F=None, B=None, verktyg=None, andra=None, brett=7.0, kna=2.0, sitter=False, hatt=0.0, gar=None, rot=0.0,
+         lyft=0.0, Fb=1, Bb=1, ben=None, extra=None):
+    """
+    En pose i ett svep. F och B är händernas lägen i armlängder från axeln (F är den närmaste), verktyg och andra
+    vinkeln på det de håller. gar: hur långt i steget (0-1). ben: fyra vinklar, lår och vad för B och F.
+    """
+    def rita(p, t):
+        from people.rorelser import _ben, _sitt, marken, na_rel, rikta, sta
+        if sitter:
+            _sitt(p)
+        elif gar is not None:
+            _ben(p, math.tau * gar, 26, 40)
+        else:
+            sta(p, brett, kna)
+        if ben:
+            for k, v in zip(("benB_o", "benB_u", "benF_o", "benF_u"), ben):
+                p.vrid(k, v)
+        p.vrid("kropp", kropp)
+        p.vrid("huvud", huvud)
+        if hatt:
+            p.vrid("hatt", hatt)
+        if gar is not None or ben and not sitter:
+            marken(p)
+        if F:
+            na_rel(p, "F", *F, Fb)
+        if B:
+            na_rel(p, "B", *B, Bb)
+        if verktyg is not None:
+            rikta(p, verktyg)
+        if andra is not None:
+            rikta(p, andra, "andra")
+        if rot:
+            p.lagg("rot", rot)
+        if lyft:
+            p.v["rot"][2] -= lyft
+        if extra:
+            extra(p)
+    return rita
+
+
+# ---------------------------------------------------------------------------
+
+
+@contextmanager
+def _ateljen():
+    """Riggarna i storformat och utan sin markskugga; det som scenerna lägger till försvinner igen efteråt."""
+    from animals import djur
+    from berattelse import figurer
+    from people import docka, folk
+    tom = {"skugga": (Image.new("RGBA", (1, 1)), 0, 0)}
+    riggar = (folk.RIGG, djur.RIGG)
+    fore = [(r.delar, r.figurer, r._enstaka, r.bilder, {k: dict(v) for k, v in r.rorelser.items()}) for r in riggar]
+    zoom = docka.ZOOM
+    docka.ZOOM = STOR
+    for r in riggar:
+        r.delar, r.figurer, r._enstaka, r.bilder = dict(r.delar), dict(r.figurer), dict(tom), None
+    ansikten, hattar = dict(folk.ANSIKTEN), dict(folk.HATTAR)
+    figurer.samla()
+    try:
+        yield
+    finally:
+        docka.ZOOM = zoom
+        folk.ANSIKTEN.clear()
+        folk.ANSIKTEN.update(ansikten)
+        folk.HATTAR.clear()
+        folk.HATTAR.update(hattar)
+        for r, (delar, figs, enstaka, bilder, ror) in zip(riggar, fore):
+            r.delar, r.figurer, r._enstaka, r.bilder = delar, figs, enstaka, bilder
+            r.rorelser.clear()
+            r.rorelser.update(ror)
+            r._poser.clear()
+
+
+_ARK: dict[str, tuple[Image.Image, dict]] = {}
+
+
+def _sprite(namn: str) -> tuple[Image.Image, tuple[float, float]]:
+    """En bild ur terrängens ark, med foten."""
+    if not _ARK:
+        for ark, d in json.loads((ROT / "terrain" / "terrang.json").read_text(encoding="utf-8")).items():
+            _ARK[ark] = (Image.open(ROT / "terrain" / f"{ark}@2x.png").convert("RGBA"), d["sprites"])
+    for bild, sprites in _ARK.values():
+        if namn in sprites:
+            x, y, w, h = sprites[namn]["rect"]
+            fx, fy = sprites[namn]["foot"]
+            return bild.crop((x * 2, y * 2, (x + w) * 2, (y + h) * 2)), (fx * 2, fy * 2)
+    raise KeyError(namn)
+
+
+def _riggar(forst) -> list:
+    """Djuren kan ha folk på sig: katapulten har två skyttar."""
+    from animals import djur
+    from people import folk
+    return [forst, folk.RIGG, djur.RIGG]
+
+
+class Scen:
+    def __init__(self, namn: str, fro: int, skugga=(.55, .16, .30)):
+        """skugga: hur långt åt höger och uppåt skuggan faller per höjdenhet, och hur mörk den är."""
+        self.namn, self.fro = namn, fro
+        self.skuggan = skugga
+        self.bild = Image.new("RGBA", (round(W * ZOOM), round(H * ZOOM)), "#f3ead6")
+        self._n = 0
+        self.fore_ljuset: list = []
+
+    def __enter__(self):
+        self._atelje = _ateljen()
+        self._atelje.__enter__()
+        return self
+
+    def __exit__(self, *fel):
+        self._atelje.__exit__(*fel)
+
+    # --- lager ---
+
+    @contextmanager
+    def duk(self, fx: float = 1.3, ton: float = 1.0):
+        """Ett lager SVG som läggs ovanpå det som redan finns."""
+        self._n += 1
+        c = Duk(self.fro * 31 + self._n, W, H, fx=fx)
+        yield c
+        self.klistra(_rit(c.to_svg()), 0, 0, ton=ton)
+
+    def klistra(self, bild: Image.Image, px: float, py: float, ton: float = 1.0) -> None:
+        """Bilden i skärmpunkter, med sitt övre vänstra hörn i (px, py)."""
+        px, py = round(px), round(py)
+        if ton < 1:
+            bild = bild.copy()
+            bild.putalpha(bild.getchannel("A").point(lambda a: int(a * ton)))
+        x0, y0 = max(0, -px), max(0, -py)
+        x1, y1 = min(bild.width, self.bild.width - px), min(bild.height, self.bild.height - py)
+        if x1 > x0 and y1 > y0:
+            self.bild.alpha_composite(bild.crop((x0, y0, x1, y1)), (px + x0, py + y0))
+
+    # --- saker som redan är bilder ---
+
+    def _stall(self, bild: Image.Image, fot, x, y, skala, spegel=False, dis=0.0, disfarg="#dfe2cf", mork=0.0, skugga=None, vrid=0.0, ton=1.0, kontakt=0.0) -> None:
+        """bild i sina egna punkter, fot är dess fotpunkt, skala skärmpunkter per bildpunkt."""
+        if spegel:
+            bild = bild.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            fot = (bild.width - fot[0], fot[1])
+        if vrid:
+            stor = max(bild.size) * 2
+            r = Image.new("RGBA", (stor, stor))
+            r.alpha_composite(bild, (round(stor / 2 - fot[0]), round(stor / 2 - fot[1])))
+            bild, fot = r.rotate(-vrid, Image.Resampling.BICUBIC), (stor / 2, stor / 2)
+        ruta = bild.getbbox()
+        if not ruta:
+            return
+        bild = bild.crop(ruta)
+        fx, fy = (fot[0] - ruta[0]) * skala, (fot[1] - ruta[1]) * skala
+        b = bild.convert("RGBa").resize((max(1, round(bild.width * skala)), max(1, round(bild.height * skala))), Image.Resampling.LANCZOS).convert("RGBA")
+        for styrka, farg in ((dis, disfarg), (mork, "#2c2a33")):
+            if styrka:
+                lager = Image.new("RGBA", b.size, farg)
+                lager.putalpha(b.getchannel("A").point(lambda a, s=styrka: int(a * s)))
+                b.alpha_composite(lager)
+        X, Y = x * ZOOM, y * ZOOM
+        if skugga is None:
+            skugga = self.skuggan
+        if skugga and skugga[2] > 0:
+            self._skugga(b.getchannel("A"), fx, fy, X, Y, *skugga)
+        if kontakt:
+            k = Duk(3, W, H, fx=.8)
+            from svglib import ellipse_points
+            k.glaze(ellipse_points(x + kontakt * .12, y - 1, kontakt, max(2.5, kontakt * .16)), "#2f3020", .42, max(1.5, kontakt * .06))
+            self.klistra(_rit(k.to_svg()), 0, 0)
+        self.klistra(b, X - fx, Y - fy, ton)
+
+    def _skugga(self, alfa: Image.Image, fx, fy, X, Y, sx, sy, styrka) -> None:
+        """Skuggan som kastas på marken: silhuetten nerfälld åt höger."""
+        w, h = alfa.size
+        bredd, hojd = round(w + abs(sx) * h) + 8, round(abs(sy) * h) + 24
+        # Punkten (x, y) i skuggans ruta kommer från höjden v över foten: v = (bas - y) / sy
+        bas = hojd - 12 if sy > 0 else 12
+        ax = 0 if sx > 0 else abs(sx) * h
+        # x_kalla = x - ax - sx * v; y_kalla = fy - v
+        k = 1 / sy
+        data = (1, sx * k, -ax - sx * bas * k, 0, k, fy - bas * k)
+        m = alfa.transform((bredd, hojd), Image.Transform.AFFINE, data, Image.Resampling.BILINEAR)
+        m = m.filter(ImageFilter.GaussianBlur(2.2)).point(lambda a: int(a * styrka))
+        s = Image.new("RGBA", m.size, "#33351f")
+        s.putalpha(m)
+        self.klistra(s, X - fx - ax, Y - bas)
+
+    def hus(self, namn: str, x: float, y: float, bredd: float, **kw) -> None:
+        """Ett av spelets hus. x är mitten och y där det står."""
+        bild = Image.open(ROT / "buildings" / f"{namn}.png").convert("RGBA")
+        bild = bild.crop(bild.getbbox())
+        kw.setdefault("skugga", (0, 0, 0))
+        self._stall(bild, (bild.width / 2, bild.height), x, y, bredd * ZOOM / bild.width, **kw)
+
+    def sprite(self, namn: str, x: float, y: float, skala: float = 1.0, **kw) -> None:
+        """Något ur terrängens ark. Skala 1 är dess egen storlek, och de tål ungefär 1,4."""
+        bild, fot = _sprite(namn)
+        kw.setdefault("skugga", (0, 0, 0))
+        self._stall(bild, fot, x, y, skala * ZOOM / 2, **kw)
+
+    def vara(self, namn: str, x: float, y: float, bredd: float, **kw) -> None:
+        """En vara ur spelet, med underkanten i y."""
+        bild = Image.open(ROT / "goods" / f"{namn}.png").convert("RGBA")
+        bild = bild.crop(bild.getbbox())
+        kw.setdefault("skugga", (0, 0, 0))
+        self._stall(bild, (bild.width / 2, bild.height), x, y, bredd * ZOOM / bild.width, **kw)
+
+    # --- klippdockorna ---
+
+    def _docka(self, rigg, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, byt=None, **kw) -> None:
+        from people.docka import Figur, Rorelse, satt_ihop
+        from dataclasses import replace
+        f = rigg.figurer[figur]
+        self._n += 1
+        for i, v in enumerate((verktyg, andra)):
+            if callable(v):
+                n = f"egen_{v.__name__}"
+                rigg.delar[n] = (v, 200)
+                if i:
+                    andra = n
+                else:
+                    verktyg = n
+            elif v:
+                from people import attribut as A
+                rigg.del_(v, A.VERKTYG[v], 100)
+        if callable(rorelse) or humor is not None or verktyg is not None or andra is not None:
+            if callable(rorelse):
+                r = Rorelse(rorelse, 1, vyer=(vy,))
+            else:
+                r = replace(rigg.rorelser[f.skelett][rorelse])
+            if humor is not None:
+                r.humor = humor
+            if verktyg is not None:
+                r.verktyg, r.verktyg_till = verktyg, -1
+            if andra is not None:
+                r.andra = andra
+            rorelse = f"scen_{self._n}"
+            rigg.rorelser[f.skelett][rorelse] = r
+        if byt:
+            # Byter eller tar bort delar på figuren: {"hatt": None}, {"hatt": ("delnamn", skala, x, y)}
+            for d in byt.values():
+                if d and d[0] not in rigg.delar:
+                    from berattelse import figurer
+                    rigg.delar[d[0]] = (getattr(figurer, d[0]), 60)
+            delar = {v: {k: d for k, d in s.items() if byt.get(k.split(":")[0], 1) is not None} | {k: d for k, d in byt.items() if d} for v, s in f.delar.items()}
+            f2 = replace(f, delar=delar)
+            rigg.figurer[figur + "*"] = f2
+            figur = figur + "*"
+        w, h, fx, fy = ram
+        ut = Image.new("RGBA", (w * STOR, h * STOR))
+        satt_ihop(rigg, figur, vy, rorelse, bild, zoom=STOR, fot=(fx, fy), bakgrund=ut, riggar=_riggar(rigg))
+        self._stall(ut, (fx * STOR, fy * STOR), x, y, skala * ZOOM / STOR, **kw)
+
+    def folk(self, figur, x, y, skala=1.0, rorelse="", bild=0, vy="sida", humor=None, verktyg=None, andra=None, ram=(380, 330, 180, 250), **kw) -> None:
+        """
+        En figur ur art/people/folk.py eller figurer.py med fötterna i (x, y). rorelse är ett namn eller en pose().
+        verktyg och andra: namn ur attribut.py, en ritfunktion, eller "" för tom hand.
+        """
+        from people import folk
+        rorelse = rorelse or "vila_" + folk.RIGG.figurer[figur].hall
+        kw.setdefault("kontakt", (15 if folk.RIGG.figurer[figur].skelett.startswith("p") and folk.RIGG.figurer[figur].skelett != "pojke" else 22) * skala)
+        self._docka(folk.RIGG, figur, x, y, skala, rorelse, bild, vy, humor, verktyg, andra, ram, **kw)
+
+    def sak(self, rita, x, y, skala=1.0, **kw) -> None:
+        """En lös sak, ritad som klippdockornas delar: rita(duk) med origo i (x, y)."""
+        from people.dockstil import RAM, Duk as Dockduk
+        c = Dockduk(self.fro * 7 + self._n, ner=RAM)
+        self._n += 1
+        rita(c)
+        c._ruta = [1e9, 1e9, -1e9, -1e9]          # hela duken, så att origo är känt
+        bild = _rit(c.to_svg(), 3)
+        kw.setdefault("skugga", (0, 0, 0))
+        self._stall(bild, (RAM * 3, RAM * 3), x, y, skala * ZOOM / 3, **kw)
+
+    def djur(self, figur, x, y, skala=1.0, rorelse="vila", bild=0, ram=(360, 260, 180, 200), **kw) -> None:
+        from animals import djur
+        kw.setdefault("kontakt", djur.RIGG.figurer[figur].skugga * .5 * skala)
+        self._docka(djur.RIGG, figur, x, y, skala, rorelse, bild, "sida", None, None, None, ram, **kw)
+
+    # --- ljuset ---
+
+    def spara(self, mapp: Path, ljus: str | dict = "dag", lampor=()) -> None:
+        """
+        Ljuset över hela bilden och papprets korn. lampor: (x, y, radie, styrka, färg) lyser upp mörkret.
+        """
+        L = dict(LJUS[ljus] if isinstance(ljus, str) else ljus)
+        a = np.asarray(self.bild.convert("RGB"), dtype=np.float32) / 255
+        h, w, _ = a.shape
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        t = np.clip((yy / h - L.get("fran", 0.0)) / max(.01, L.get("till", 1.0) - L.get("fran", 0.0)), 0, 1)[..., None]
+        ovan, under = np.array(L["ovan"], np.float32), np.array(L["under"], np.float32)
+        mult = ovan * (1 - t) + under * t
+        glod = np.zeros_like(a)
+        for x, y, r, styrka, farg in lampor:
+            d = np.sqrt((xx - x * ZOOM) ** 2 + ((yy - y * ZOOM) * 1.15) ** 2) / (r * ZOOM)
+            k = np.clip(1 - d, 0, 1)
+            k = (k * k * (3 - 2 * k))[..., None] * styrka
+            f = np.array([int(farg.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
+            # I ljuset syns färgerna som de är, varmare, och lite ljus sprids i luften.
+            mult = mult * (1 - k) + np.maximum(mult, f * 1.06) * k
+            glod += f * k * L.get("sken", .10)
+        ut = a * mult
+        ut = 1 - (1 - np.clip(ut, 0, 1)) * (1 - np.clip(glod, 0, 1))
+        for x, y, r, styrka, farg in L.get("sol", ()):
+            d = np.sqrt((xx - x * ZOOM) ** 2 + (yy - y * ZOOM) ** 2) / (r * ZOOM)
+            k = np.clip(1 - d, 0, 1)[..., None] ** 2 * styrka
+            f = np.array([int(farg.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
+            ut = 1 - (1 - ut) * (1 - f * k)
+        # Mättnaden: om kvällen flyter färgerna ihop.
+        gra = ut.mean(axis=2, keepdims=True)
+        ut = gra + (ut - gra) * L.get("mattnad", 1.0)
+        # Kanterna är en aning mörkare, som en bok man håller uppslagen.
+        d = np.sqrt(((xx - w / 2) / (w * .62)) ** 2 + ((yy - h / 2) / (h * .66)) ** 2)[..., None]
+        ut *= 1 - L.get("vinjett", .16) * np.clip(d - .55, 0, 1) ** 1.6 * 1.6
+        ut *= _korn(h, w)[..., None]
+        bild = Image.fromarray((np.clip(ut, 0, 1) * 255 + .5).astype(np.uint8), "RGB")
+        for f in self.fore_ljuset:
+            f(bild)
+        mapp.mkdir(parents=True, exist_ok=True)
+        bild.save(mapp / f"{self.namn}.webp", quality=88, method=6)
+        self.fardig = bild
+        print(f"  {mapp.name}/{self.namn}.webp", flush=True)
+
+
+def _korn(h: int, w: int, _spar={}) -> np.ndarray:
+    """Akvarellpapprets korn och de stora svaga skiftningarna i färgen."""
+    if (h, w) not in _spar:
+        r = np.random.default_rng(1958)
+
+        # GaussianBlur klarar inte flyttal i alla versioner av Pillow, så bruset jämnas i åtta bitar.
+        def jamnt(sigma, skala=1):
+            b = r.integers(0, 256, (h // skala + 2, w // skala + 2), dtype=np.uint8)
+            im = Image.fromarray(b, "L").filter(ImageFilter.GaussianBlur(sigma))
+            b = np.asarray(im, dtype=np.float32)
+            b = (b - b.mean()) / b.std()
+            return np.asarray(Image.fromarray(b, "F").resize((w, h), Image.Resampling.BICUBIC))
+        _spar[h, w] = 1 + .011 * jamnt(.8) + .006 * jamnt(2.2) + .012 * jamnt(5, 16) - .006
+    return _spar[h, w]
+
+
+# ovan och under är vad färgerna gångras med högst upp och längst ner
+LJUS = {
+    "dag": {"ovan": (1.0, 1.0, .985), "under": (1.0, .99, .965)},
+    "morgon": {"ovan": (1.02, .99, .95), "under": (.99, .97, .93), "sol": [(1180, 120, 900, .16, "#ffdf9a")]},
+    "eftermiddag": {"ovan": (1.03, .985, .90), "under": (1.0, .95, .85), "sol": [(120, 120, 900, .16, "#ffd27a")]},
+    "kvall": {"ovan": (1.02, .93, .84), "under": (.90, .82, .76), "vinjett": .26, "sken": .12},
+    "skymning": {"ovan": (.90, .87, .92), "under": (.76, .74, .82), "vinjett": .3, "sken": .12, "mattnad": .92},
+    "natt": {"ovan": (.48, .57, .80), "under": (.40, .48, .68), "vinjett": .34, "sken": .10, "mattnad": .85},
+    "inne": {"ovan": (1.0, .96, .88), "under": (.98, .93, .84), "vinjett": .3},
+}

@@ -106,11 +106,14 @@ def check(target: str, out: Path) -> str:
 
 
 def licences() -> str:
-    """Godots och .NET:s licenser, och de ljud som någon annan har spelat in och vill bli nämnd för (CC BY)."""
+    """Godots och .NET:s licenser, typsnitten, och de ljud som någon annan har spelat in och vill bli nämnd för (CC BY)."""
     sounds = json.loads((ROOT / "art/ljud/inspelningar/kallor.json").read_text(encoding="utf-8"))
     named = sorted({(s["upphov"], s["titel"], s["licens"], s["licensadress"], s["sida"]) for s in sounds if s["licens"].startswith("CC BY")})
     rows = [f"{who}: {title}\n    {page}\n    {licence}, {where}" for who, title, licence, where, page in named]
-    return (TEXTS / "Licenser.txt").read_text(encoding="utf-8").replace("{ljud}", "\n".join(rows))
+    # Alla typsnitten har samma licens. Överst i varje fil står vems det är.
+    fonts = [f.read_text(encoding="utf-8").split("\n", 1) for f in sorted((ROOT / "game/Ui/typsnitt").glob("*-OFL.txt"))]
+    ofl = "\n".join(whose for whose, _ in fonts) + "\n" + fonts[0][1].strip()
+    return (TEXTS / "Licenser.txt").read_text(encoding="utf-8").replace("{ljud}", "\n".join(rows)).replace("{typsnitt}", ofl)
 
 
 def with_licences(app: Path, packed: Path) -> Path:
