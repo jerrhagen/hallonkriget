@@ -19,6 +19,7 @@ public sealed partial class GameState
 
     private readonly List<Player> _players = new();
     private readonly List<Building> _buildings = new();
+    private List<Building>[]? _ownBuildings;
 
     public int TickCount { get; private set; }
     public Rng Rng { get; }
@@ -246,6 +247,20 @@ public sealed partial class GameState
         }
     }
 
+    /// <summary>
+    /// En spelares byggnader, också ruinerna, i samma ordning som bland alla. Byggnader byter aldrig ägare och försvinner aldrig,
+    /// så listan följer av _buildings. Den som bara frågar om sina egna slipper gå igenom grannarnas.
+    /// </summary>
+    private List<Building> OwnBuildings(byte player)
+    {
+        if (_ownBuildings is null)
+        {
+            _ownBuildings = new List<Building>[_players.Count];
+            for (int i = 0; i < _ownBuildings.Length; i++) _ownBuildings[i] = new List<Building>();
+        }
+        return _ownBuildings[player];
+    }
+
     private Building? OwnBuilding(byte player, int id) =>
         id >= 0 && id < _buildings.Count && _buildings[id].Owner == player ? _buildings[id] : null;
 
@@ -345,6 +360,7 @@ public sealed partial class GameState
     {
         var building = new Building(_buildings.Count, def, player, _players[player].Faction, origin, Data.Goods.Count);
         _buildings.Add(building);
+        OwnBuildings(player).Add(building);
         if (!def.IsWall) Doors[Map.Index(building.Entrance)] = true;
         if (def.IsWall || def.FixedUnit >= 0) _targets.Add(building);
         for (int y = origin.Y; y < origin.Y + def.Height; y++)

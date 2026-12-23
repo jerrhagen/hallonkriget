@@ -12,7 +12,7 @@ namespace Hallonkriget.Sim.Map;
 /// Arrayerna återanvänds mellan sökningar, så en Pathfinder per karta räcker.
 /// Den är inte en del av tillståndet och behöver inte vara med i Hash().
 /// </summary>
-public sealed class Pathfinder
+public sealed partial class Pathfinder
 {
     /// <summary>Faktor på stegkostnaden rakt och diagonalt (ungefär 10 och 10·√2).</summary>
     public const int Straight = 10, Diagonal = 14;
@@ -103,6 +103,9 @@ public sealed class Pathfinder
             if (current == goalIndex)
             {
                 LastCost = cells[current].G;
+                int length = 0;
+                for (int i = current; i >= 0; i = cells[i].Parent) length++;
+                result.EnsureCapacity(length); // annars växer listan i flera steg, och det gamla blir skräp varje gång
                 for (int i = current; i >= 0; i = cells[i].Parent) result.Add(_map.PointOf(i));
                 result.Reverse();
                 return true;

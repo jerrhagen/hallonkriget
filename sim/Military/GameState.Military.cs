@@ -154,9 +154,9 @@ public sealed partial class GameState
     {
         Building? best = null;
         int bestDistance = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(p.Owner))
         {
-            if (b.Owner != p.Owner || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            if (!b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             int d = Distance(p.Tile, b.Entrance);
             if (d < bestDistance && CanReach(p, b.Entrance)) (bestDistance, best) = (d, b);
         }
@@ -603,6 +603,7 @@ public sealed partial class GameState
 
     /// <summary>Vem som står på rutan: soldatens id + 1, eller noll. Räknas om i början av varje tick, så det behövs inte i Hash().</summary>
     private int[] _standing = System.Array.Empty<int>();
+    private readonly List<int> _stoodOn = new(); // rutorna där det står någon
 
     /// <summary>
     /// Soldater som står still håller sin ruta: bara en får plats att slåss på varje. Den som kom först
@@ -611,12 +612,15 @@ public sealed partial class GameState
     private void NoteStandingSoldiers()
     {
         if (_standing.Length == 0) _standing = new int[Map.TileCount];
-        else System.Array.Clear(_standing);
+        foreach (int tile in _stoodOn) _standing[tile] = 0;
+        _stoodOn.Clear();
         foreach (var p in _people)
         {
             if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Inside || p.StepProgress < p.StepTotal) continue;
-            ref int tile = ref _standing[Map.Index(p.Tile)];
-            if (tile == 0) tile = p.Id + 1;
+            int tile = Map.Index(p.Tile);
+            if (_standing[tile] != 0) continue;
+            _standing[tile] = p.Id + 1;
+            _stoodOn.Add(tile);
         }
     }
 
@@ -677,9 +681,9 @@ public sealed partial class GameState
     private bool TryRefuel(Person p, UnitDef u)
     {
         if (u.Fuel is not { } fuel) return true;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(p.Owner))
         {
-            if (b.Owner != p.Owner || !b.Def.Barracks || b.Stage != BuildingStage.Done || Chebyshev(b.Entrance, p.Tile) > 3) continue;
+            if (!b.Def.Barracks || b.Stage != BuildingStage.Done || Chebyshev(b.Entrance, p.Tile) > 3) continue;
             while (p.Fuel <= 2 * fuel.Ticks && b.TakeInput(fuel.Good)) p.Fuel += fuel.Ticks;
         }
         return p.Fuel > 0;
@@ -712,9 +716,9 @@ public sealed partial class GameState
     {
         Building? best = null;
         int bestDistance = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(p.Owner))
         {
-            if (b.Owner != p.Owner || !b.Def.Barracks || b.Stage != BuildingStage.Done) continue;
+            if (!b.Def.Barracks || b.Stage != BuildingStage.Done) continue;
             int d = Distance(p.Tile, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
         }
@@ -754,9 +758,8 @@ public sealed partial class GameState
         int bestSoldier = int.MaxValue, bestCivilian = int.MaxValue;
         foreach (var q in _people)
         {
-            if (!IsTarget(p, q)) continue;
             int d = Chebyshev(p.Tile, q.Tile);
-            if (d > radius) continue;
+            if (d > radius || !IsTarget(p, q)) continue;
             if (q.Role == PersonRole.Soldier)
             {
                 if (d < bestSoldier) (bestSoldier, soldier) = (d, q);
