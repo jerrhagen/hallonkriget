@@ -45,25 +45,30 @@ jobs:
       - name: Importera bilder och ljud
         run: timeout 1500 "$GODOT" --headless --path game --import || true
       - name: Exportera
-        run: python3 tools/exportera.py
-      # Varje artefakt är en enda fil med versionen i namnet, precis den som läggs upp i en utgåva.
-      - uses: actions/upload-artifact@v4
+        id: exportera
+        run: |
+          python3 tools/exportera.py
+          echo "version=$(python3 tools/utgava.py version)" >> "$GITHUB_OUTPUT"
+      # Varje paket läggs upp som det är (archive: false), så att den som hämtar det får just den fil som läggs upp i en
+      # utgåva, och inte en zip i en zip. Artefakten heter då alltid som filen. name måste ändå stå och vara samma, för det är
+      # den overwrite tar bort när ett jobb körs om.
+      - uses: actions/upload-artifact@v7
         with:
-          name: Hallonkriget-windows
-          path: bygge/Hallonkriget-*-windows.zip
-          compression-level: 0
+          name: Hallonkriget-${{ steps.exportera.outputs.version }}-windows.zip
+          path: bygge/Hallonkriget-${{ steps.exportera.outputs.version }}-windows.zip
+          archive: false
           overwrite: true
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: Hallonkriget-linux
-          path: bygge/Hallonkriget-*-linux.tar.gz
-          compression-level: 0
+          name: Hallonkriget-${{ steps.exportera.outputs.version }}-linux.tar.gz
+          path: bygge/Hallonkriget-${{ steps.exportera.outputs.version }}-linux.tar.gz
+          archive: false
           overwrite: true
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          # Utan "Hallonkriget-" i början: den här ska aldrig läggas upp.
+          # Utan "Hallonkriget-" i början, och därför i en zip: den här ska aldrig läggas upp.
           name: osignerad-mac
           path: bygge/Hallonkriget-*-mac-osignerad.zip
           compression-level: 0
@@ -84,7 +89,7 @@ jobs:
             /game/project.godot
       - uses: ./.github/actions/prova
         with:
-          paket: Hallonkriget-windows
+          paket: windows.zip
           namn: windows
 
   linux:
@@ -101,7 +106,7 @@ jobs:
             /game/project.godot
       - uses: ./.github/actions/prova
         with:
-          paket: Hallonkriget-linux
+          paket: linux.tar.gz
           namn: linux
 
   mac:
@@ -118,24 +123,26 @@ jobs:
             /.github/
             /tools/
             /game/project.godot
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: osignerad-mac
           path: osignerad
       - name: Signera
+        id: signera
         run: |
+          echo "version=$(python3 tools/utgava.py version)" >> "$GITHUB_OUTPUT"
           osignerad=$(ls osignerad/*-osignerad.zip)
           bash tools/signera_mac.sh "$osignerad" "$(basename "${osignerad%-osignerad.zip}").zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: Hallonkriget-mac
-          path: Hallonkriget-*-mac.zip
-          compression-level: 0
+          name: Hallonkriget-${{ steps.signera.outputs.version }}-mac.zip
+          path: Hallonkriget-${{ steps.signera.outputs.version }}-mac.zip
+          archive: false
           overwrite: true
           if-no-files-found: error
       - uses: ./.github/actions/prova
         with:
-          paket: Hallonkriget-mac
+          paket: mac.zip
           namn: mac-intel
 
   # Samma program på en Mac med Apple-processor. Nästa försök görs bara om det förra aldrig fick någon maskin: har
@@ -157,7 +164,7 @@ jobs:
       - id: prova
         uses: ./.github/actions/prova
         with:
-          paket: Hallonkriget-mac
+          paket: mac.zip
           namn: mac-apple
 
   apple-2:
@@ -178,7 +185,7 @@ jobs:
       - id: prova
         uses: ./.github/actions/prova
         with:
-          paket: Hallonkriget-mac
+          paket: mac.zip
           namn: mac-apple
 
   apple-3:
@@ -199,7 +206,7 @@ jobs:
       - id: prova
         uses: ./.github/actions/prova
         with:
-          paket: Hallonkriget-mac
+          paket: mac.zip
           namn: mac-apple
 
   svar:
@@ -215,7 +222,7 @@ jobs:
             /.github/
             /tools/
             /game/project.godot
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: prov-*
           path: prov
