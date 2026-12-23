@@ -51,6 +51,9 @@ public sealed partial class Secrets : Node2D
     /// <summary>Muspekaren i världen.</summary>
     public Vector2 Mouse => _hud.Tools.Mouse;
 
+    /// <summary>Det är besök på gården (tomtarna). Då är radion avstängd: det hör till.</summary>
+    public bool HasVisitors { get; set; }
+
     /// <summary>Ingen slåss på skärmen, och ingen meny ligger över den.</summary>
     public bool IsCalm => !_hud.SeesFight && !_hud.Blocked;
 

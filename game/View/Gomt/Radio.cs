@@ -43,7 +43,7 @@ public sealed class RadioSecret : Secret
     /// <summary>Ett fönster på den egna stugan mitt i bilden, eller null.</summary>
     private Rect2? Window()
     {
-        if (All.Zoom < SeenFrom || !_forced && !All.IsCalm || All.HomeOf(All.Match.LocalPlayer) is not { } home || World.HouseOf(home.Id) is not { } house) return null;
+        if (All.Zoom < SeenFrom || All.HasVisitors || !_forced && !All.IsCalm || All.HomeOf(All.Match.LocalPlayer) is not { } home || World.HouseOf(home.Id) is not { } house) return null;
         var middle = All.View.Grow(-Mathf.Min(All.View.Size.X, All.View.Size.Y) * 0.12f);
         // Det längst till vänster: där är det fritt bredvid huset för papperet.
         Rect2? best = null;

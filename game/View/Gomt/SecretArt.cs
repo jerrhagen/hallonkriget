@@ -59,17 +59,25 @@ public static class SecretArt
             float free = home == 0 ? t : 1 - t, phase = time * 6 - free * 7.5f, light = 0.90f + 0.10f * Mathf.Cos(phase);
             return (Mathf.Sin(phase) * strength * free, new Color(light, light, light));
         }
-        on.DrawSetTransformMatrix(at);
-        for (int i = 0; i < strips; i++)
+        // Ett nät med två rader punkter, ritat på en gång: remsor för sig får synliga trappsteg i sömmarna.
+        int n = strips + 1;
+        var (points, uvs, colors, indices) = (new Vector2[2 * n], new Vector2[2 * n], new Color[2 * n], new int[6 * strips]);
+        for (int i = 0; i < n; i++)
         {
-            float t0 = i / (float)strips, t1 = (i + 1) / (float)strips;
-            var (a, b) = (At(t0), At(t1));
-            Vector2 Point(float t, float y, float lift) => s.Target.Position + new Vector2(t * s.Target.Size.X, y * s.Target.Size.Y + lift);
-            Vector2 Uv(float t, float y) => (s.Region.Position + new Vector2(t, y) * s.Region.Size) / sheet;
-            on.DrawPrimitive(new[] { Point(t0, 0, a.Lift), Point(t1, 0, b.Lift), Point(t1, 1, b.Lift), Point(t0, 1, a.Lift) }, new[] { a.Tone, b.Tone, b.Tone, a.Tone },
-                new[] { Uv(t0, 0), Uv(t1, 0), Uv(t1, 1), Uv(t0, 1) }, Texture);
+            float t = i / (float)strips;
+            var (lift, tone) = At(t);
+            for (int y = 0; y < 2; y++)
+            {
+                points[y * n + i] = at * (s.Target.Position + new Vector2(t * s.Target.Size.X, y * s.Target.Size.Y + lift));
+                uvs[y * n + i] = (s.Region.Position + new Vector2(t, y) * s.Region.Size) / sheet;
+                colors[y * n + i] = tone;
+            }
+            if (i == strips) break;
+            int k = 6 * i;
+            (indices[k], indices[k + 1], indices[k + 2], indices[k + 3], indices[k + 4], indices[k + 5]) = (i, i + 1, n + i + 1, i, n + i + 1, n + i);
         }
         on.DrawSetTransformMatrix(Transform2D.Identity);
+        RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), indices, points, colors, uvs, null, null, Texture.GetRid());
     }
 
     /// <summary>Bilden som en egen nod, med origo i fästet.</summary>

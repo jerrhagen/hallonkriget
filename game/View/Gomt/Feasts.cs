@@ -343,6 +343,7 @@ public sealed class ChristmasSecret : Secret
             foreach (var d in _visits[i].Dolls) d.QueueFree();
             _visits.RemoveAt(i);
         }
+        All.HasVisitors = _visits.Count > 0;
         foreach (int id in _bowls.Keys.ToList())
         {
             var (bowl, empty, unseen) = _bowls[id];
