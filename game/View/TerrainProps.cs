@@ -482,12 +482,17 @@ public sealed class TerrainProps
         return false;
     }
 
-    /// <summary>Pinnar med vita band där spelaren har planerat en stig.</summary>
+    /// <summary>En pinne med vitt band där spelaren har planerat en stig.</summary>
     private static void Pegs(TilePoint p, List<GroundItem> items)
     {
-        var r = Random(p.X, p.Y, 5);
-        items.Add(new GroundItem(TerrainArt.Pick("pinne", r.Next()), At(p, 0.30f + r.Range(-0.05f, 0.05f), 0.45f), 1, 1));
-        items.Add(new GroundItem(TerrainArt.Pick("pinne", r.Next()), At(p, 0.72f + r.Range(-0.05f, 0.05f), 0.78f), 1, 1));
+        items.Add(new GroundItem(TerrainArt.Pick("pinne", Random(p.X, p.Y, 5).Next()), PegFoot(p), 1, 1));
+    }
+
+    /// <summary>Var pinnen på en planerad stigruta står. Snöret mellan dem ritas av gränssnittet (MapOverlay).</summary>
+    public static Vector2 PegFoot(TilePoint p)
+    {
+        var r = Random(p.X, p.Y, 6);
+        return At(p, 0.5f + r.Range(-0.07f, 0.07f), 0.58f + r.Range(-0.05f, 0.05f));
     }
 
     /// <summary>
