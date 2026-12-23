@@ -64,7 +64,7 @@ public sealed class NetMatch : IMatch, IDisposable
         session.Desynced += SaveDesync;
         session.TakenOver += p =>
         {
-            _news = $"Datorn sköter gården åt {session.Names[p]} nu.";
+            _news = $"{session.Names[p]} har lämnat. Datorn sköter gården nu.";
             _newsUntil = Time.GetTicksMsec() + ShowTakeoverMs;
         };
     }
@@ -75,7 +75,7 @@ public sealed class NetMatch : IMatch, IDisposable
         {
             // Sedan spelen gått isär är det viktigast, också när de andra har gått.
             if (DesyncFile is not null) return $"Spelen gick isär vid tick {Session.DesyncTick}. Reprisen är sparad: {DesyncFile}";
-            if (Session.Phase == SessionPhase.Ended) return NetGame.Explain(Session.EndReason);
+            if (Session.Phase == SessionPhase.Ended) return $"{NetGame.Explain(Session.EndReason)} Matchen är slut. Lämna den i menyn (Esc).";
             if (!Session.Connected) return "Tappade kontakten med värden. Försöker igen.";
             if (Session.StalledMs >= ShowWaitAfterMs)
             {

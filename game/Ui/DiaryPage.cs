@@ -72,7 +72,7 @@ public partial class DiaryPage : Control
         Line(Icons.Symbol("bygg"), "Hus som togs", p => p.BuildingsTaken);
         Line(Icons.Symbol("arme"), "Soldater som gick hem", p => p.SoldiersLost - p.AnimalsLost);
         Line(Icons.Good(_hud.Data, Good("hona")), "Fåglar som sprang hem", p => p.AnimalsLost);
-        Line(Icons.Symbol("mata"), "Gav upp av hunger", p => p.GaveUp);
+        Line(Icons.Symbol("mata"), "Andra som gav upp", p => p.GaveUp - p.SoldiersLost);
         _row++;
 
         int minutes = tick / (60 * GameState.TicksPerSecond);

@@ -39,6 +39,9 @@ public static class NetGame
         return new ClientSession(EnetTransport.Client(host, port), data, name);
     }
 
+    /// <summary>Porten i adressen, eller den vanliga.</summary>
+    public static int PortOf(string address) => ParseAddress(address).Port;
+
     internal static (string Host, int Port) ParseAddress(string address)
     {
         address = address.Trim();
@@ -61,7 +64,7 @@ public static class NetGame
     /// <summary>Varför det tog slut, som text till spelaren.</summary>
     public static string Explain(GoodbyeReason reason) => reason switch
     {
-        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherRules => "Värden har en annan version av spelet.",
+        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherRules => "Värden har en annan version av spelet. Alla måste ha samma.",
         GoodbyeReason.OtherData => "Värden har annan speldata. Alla måste ha samma version av spelet.",
         GoodbyeReason.LobbyFull => "Kartan är full.",
         GoodbyeReason.MatchRunning => "Matchen har redan börjat.",
@@ -69,7 +72,7 @@ public static class NetGame
         GoodbyeReason.HostLeft => "Värden har avslutat spelet.",
         GoodbyeReason.Removed => "Värden tog bort dig ur lobbyn.",
         GoodbyeReason.BadMessage => "Förbindelsen stängdes efter ett trasigt meddelande.",
-        GoodbyeReason.LostContact => "Ingen kontakt med värden.",
+        GoodbyeReason.LostContact => "Förbindelsen med värden bröts.",
         GoodbyeReason.MatchStopped => "Matchen har stannat för att spelen gick isär.",
         _ => "",
     };

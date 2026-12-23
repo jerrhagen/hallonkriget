@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Vad en grupp gör, eller varför den inte gör det man bad om: raden, ikonen i listan och om det ska synas på
+/// kartan också. Används av arméfliken, raden vid musen och skylten ovanför gruppens flagga.
+/// </summary>
+public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon)
+{
+    /// <summary>Det spelaren helst vill veta först. När flera grupper är valda är det den första av dem som sägs.</summary>
+    public enum Kind { OutOfFuel, OutOfShots, NoCoffeeCame, WaitsForCoffee, Hungry, Fights, WaitsForFood, Eats, Rests, Takes, Attacks, Moves, Stands }
+
+    /// <summary>Under så här många procent av sitt humör är en stillastående grupp nära att ge upp.</summary>
+    private const int HungryBelow = 35;
+
+    public Color Color => What <= Kind.Fights ? Style.Red : Style.Faded;
+
+    /// <summary>Står gruppen still, eller är den på väg att göra det, av ett skäl som inte syns på den? Då får den en skylt på kartan.</summary>
+    public bool HasSign => What is <= Kind.Hungry or Kind.WaitsForFood or Kind.Eats;
+
+    public static IEnumerable<Person> Members(Hud hud, Group g) => hud.State.People.Where(p => p.Group == g.Id);
+
+    public static GroupStatus Of(Hud hud, Group g) => Of(hud, new[] { g });
+
+    /// <summary>För flera grupper: det de gör om det är samma, annars det viktigaste, med namnet på dem det gäller.</summary>
+    public static GroupStatus Of(Hud hud, IReadOnlyList<Group> groups)
+    {
+        var each = groups.Select(g => (Group: g, Status: One(hud, g))).OrderBy(x => x.Status.What).ToList();
+        var first = each[0];
+        if (each.All(x => x.Status.What == first.Status.What))
+            return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList()) : first.Status;
+        // Med namnet framför får bara det första av två besked plats.
+        string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
+        return first.Status with { Text = $"{hud.Data.Units[first.Group.Unit].Name}: {NarratorLines.Small(text)}" };
+    }
+
+    private static GroupStatus One(Hud hud, Group g)
+    {
+        var unit = hud.Data.Units[g.Unit];
+        var members = Members(hud, g).ToList();
+        string coffee = Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")), food = Icons.Symbol("mata"), attack = Icons.Symbol("anfall");
+        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, "I strid.", attack);
+        if (g.StillUntil > hud.State.TickCount)
+        {
+            if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. Står still en stund.", coffee);
+            return members.Any(p => p.CoffeeDue) ? Coffee(hud, members) : new(Kind.Rests, "Rast. Alla har fått kaffe.", coffee);
+        }
+        if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
+        if (unit.IsRanged && members.All(p => p.Shots == 0))
+            return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
+        if (members.Any(p => p.Job == PersonJob.ToEat))
+            return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
+        if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
+        if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
+        return hud.Waiting.Order(g) switch
+        {
+            GroupOrder.Move => new(Kind.Moves, "Går dit den blev skickad.", Icons.Symbol("ga")),
+            GroupOrder.AttackGroup => new(Kind.Attacks, "Anfaller.", attack),
+            GroupOrder.AttackBuilding => new(Kind.Takes, Taking(hud, g), attack),
+            _ => new(Kind.Stands, "Står still.", Icons.Symbol("halt")),
+        };
+    }
+
+    private static GroupStatus Coffee(Hud hud, List<Person> members)
+    {
+        int waiting = members.Count(p => p.CoffeeDue);
+        return new(Kind.WaitsForCoffee, waiting == members.Count ? "Rast. Väntar på kaffe." : $"Rast. {waiting} väntar på kaffe.", Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")));
+    }
+
+    /// <summary>Hur det går med huset: på väg, eller hur länge det är kvar.</summary>
+    private static string Taking(Hud hud, Group g)
+    {
+        // En order i paus har inte nått gruppen än.
+        if (g.Order != GroupOrder.AttackBuilding || g.Target < 0) return "Tar ett hus.";
+        var b = hud.State.Buildings[g.Target];
+        string name = NarratorLines.Small(b.Def.Name);
+        return SecondsLeft(hud, b) is { } left && b.CaptureBy == hud.Me ? $"Tar {name}. {left} sekunder kvar." : $"På väg till {name}.";
+    }
+
+    /// <summary>Hur många sekunder det är kvar tills den som står vid dörren har tagit huset, eller null när ingen gör det.</summary>
+    public static int? SecondsLeft(Hud hud, Hallonkriget.Sim.Buildings.Building b) => b.IsTaken || b.CaptureTicks <= 0 || b.CaptureBy == Hallonkriget.Sim.Map.GameMap.NoOwner
+        ? null : Math.Max(1, (hud.Data.Combat.CaptureTicks - b.CaptureTicks) / GameState.TicksPerSecond);
+}

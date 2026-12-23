@@ -65,7 +65,7 @@ public partial class ArmyPage : Page
         return trap;
     }
 
-    private IEnumerable<Person> Members(Group g) => Hud.State.People.Where(p => p.Group == g.Id);
+    private IEnumerable<Person> Members(Group g) => GroupStatus.Members(Hud, g);
 
     /// <summary>En grupp i listan: enheten, hur många, humöret och vad den gör.</summary>
     private Control GroupRow(Group g)
@@ -77,13 +77,14 @@ public partial class ArmyPage : Page
             // Skift lägger till eller tar bort en grupp ur valet.
             var now = Hud.SelectedGroups;
             if (Input.IsKeyPressed(Key.Shift)) Hud.SelectGroups(now.Contains(g.Id) ? now.Where(i => i != g.Id).ToList() : now.Append(g.Id).ToList());
-            else if (now.Count == 1 && now[0] == g.Id) Hud.SelectGroups(Array.Empty<int>());
             else
             {
-                Hud.SelectGroup(g.Id);
-                // En grupp man inte ser går inte att ge order.
+                // En grupp man inte ser går inte att ge order. Är den redan vald men utanför bild går kameran dit.
                 var at = WorldView.TileCenter(Hud.State.GroupCenter(g));
-                if (!Hud.Sees(at)) Hud.LookAt(at);
+                bool seen = Hud.Sees(at);
+                if (now.Count == 1 && now[0] == g.Id && seen) Hud.SelectGroups(Array.Empty<int>());
+                else Hud.SelectGroup(g.Id);
+                if (!seen) Hud.LookAt(at);
             }
         });
         var row = Row(6);
@@ -97,45 +98,19 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(Status(g).Text));
+        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(GroupStatus.Of(Hud, g).Text));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
             mood.SetMood(Hud.MoodPercent(Members(g)));
-            order.Path = Icons.Symbol(Hud.Waiting.Order(g) switch { GroupOrder.Move => "ga", GroupOrder.Idle => "halt", _ => "anfall" });
+            // Ikonen säger varför gruppen står still, också utan att man väljer den.
+            order.Path = GroupStatus.Of(Hud, g).Icon;
             MenuParts.SetChosen(b, Hud.SelectedGroups.Contains(g.Id));
         });
         return b;
     }
 
     // ---- De valda grupperna ----
-
-    /// <summary>Vad gruppen gör, eller varför den inte gör det man bad om. Det viktigaste först.</summary>
-    private (string Text, Color Color) Status(Group g)
-    {
-        var unit = Hud.Data.Units[g.Unit];
-        var members = Members(g).ToList();
-        int tick = Hud.State.TickCount;
-        if (members.Any(p => p.CombatTicks > 0)) return ("I strid.", Style.Red);
-        if (g.StillUntil > tick)
-        {
-            int waiting = members.Count(p => p.CoffeeDue);
-            if (!Hud.State.IsCoffeeBreak) return ("Inget kaffe kom. Står still en stund.", Style.Red);
-            return waiting == 0 ? ("Rast. Alla har fått kaffe.", Style.Faded)
-                : waiting == members.Count ? ("Rast. Väntar på kaffe.", Style.Red) : ($"Rast. {waiting} väntar på kaffe.", Style.Red);
-        }
-        if (unit.Fuel is not null && members.All(p => p.Fuel <= 0)) return ("Slut på bensin.", Style.Red);
-        if (unit.IsRanged && members.All(p => p.Shots == 0)) return (unit.Hero ? "Slut på skott. Går hem och laddar." : "Slut på skott. Hämtar i logen.", Style.Red);
-        if (members.Any(p => p.Job == PersonJob.ToEat)) return (members.All(p => p.Job == PersonJob.ToEat) ? "Går och äter." : "En del har gått för att äta.", Style.Faded);
-        if (members.Any(p => p.MealDue)) return ("Väntar på maten.", Style.Faded);
-        return (Hud.Waiting.Order(g) switch
-        {
-            GroupOrder.Move => "Går dit den blev skickad.",
-            GroupOrder.AttackGroup => "Anfaller.",
-            GroupOrder.AttackBuilding => "Tar ett hus.",
-            _ => "Står still.",
-        }, Style.Faded);
-    }
 
     private void BuildHeader(List<Group> chosen)
     {
@@ -144,38 +119,45 @@ public partial class ArmyPage : Page
         IEnumerable<Person> All() => chosen.SelectMany(Members);
 
         var head = Row(8);
+        // Alltid lika hög: kommandona under får inte flytta sig när raden om vad gruppen gör ändras.
+        head.CustomMinimumSize = new Vector2(0, 60);
+        float faceWidth = 60;
         if (alone)
         {
             head.AddChild(Icons.Unit(Hud.Data, first, Hud.Faction, 60));
         }
         else
         {
-            // Ett ansikte per slag, högst tre.
+            // Ett ansikte per slag, högst tre, och så stora att namnet får plats.
             var faces = Row(0);
-            foreach (int unit in chosen.Select(g => g.Unit).Distinct().Take(3))
-                faces.AddChild(Icons.Unit(Hud.Data, Hud.Data.Units[unit], Hud.Faction, 44));
+            var kinds = chosen.Select(g => g.Unit).Distinct().Take(3).ToList();
+            faceWidth = kinds.Count * (kinds.Count > 2 ? 34 : 44);
+            foreach (int unit in kinds) faces.AddChild(Icons.Unit(Hud.Data, Hud.Data.Units[unit], Hud.Faction, faceWidth / kinds.Count));
             head.AddChild(faces);
         }
         var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = 20;
-        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - (alone ? 128 : 70 + 48)) size--;
+        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
         name.AddThemeFontSizeOverride("font_size", size);
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Describe(first)).Line(Catalog.Strength(first)));
         }
         var status = Style.Small("");
-        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        status.ClipText = true;
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", 0);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var mood = new Meter("gron");
         var moodRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
         Hud.Card.Explain(moodRow, c => c.Title("Humör").Line("Sjunker av hunger och av strid. Den som når noll går hem."));
-        words.With(name, status, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
+        words.With(name, new Control { CustomMinimumSize = new Vector2(0, 4) }, moodRow.With(mood));
         AddChild(head.With(words, FeedButton(chosen)));
+        // Raden står under huvudet, där en hel mening får plats.
+        AddChild(status);
 
         // Antalet och det gruppen har med sig, i en rad.
         var facts = Row(12);
@@ -200,9 +182,9 @@ public partial class ArmyPage : Page
         Live(() =>
         {
             var people = All().ToList();
-            var (text, color) = alone ? Status(chosen[0]) : Together(chosen);
-            status.Text = text;
-            status.AddThemeColorOverride("font_color", color);
+            var now = GroupStatus.Of(Hud, chosen);
+            status.Text = now.Text;
+            status.AddThemeColorOverride("font_color", now.Color);
             mood.SetMood(Hud.MoodPercent(people));
             count.Set(people.Count.ToString());
             if (shots is not null)
@@ -244,13 +226,6 @@ public partial class ArmyPage : Page
             if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Hero) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
         });
         return feed;
-    }
-
-    /// <summary>Flera grupper: det de gör om det är samma, annars bara vilka det är.</summary>
-    private (string, Color) Together(List<Group> chosen)
-    {
-        var each = chosen.Select(Status).Distinct().ToList();
-        return each.Count == 1 ? each[0] : ("Gör olika saker.", Style.Faded);
     }
 
     private void BuildCommands(List<Group> chosen)

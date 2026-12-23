@@ -27,12 +27,32 @@
     "{Hus} har fallit i grannens händer.",
     "Grannen håller {hus} och svarar inte på frågor."
   ],
+  "hus_hotat": [
+    "Grannen står vid dörren till {hus}. Kommer ingen till försvar är huset snart förlorat.",
+    "Främmande folk vid {hus}, och ingen som försvarar. Huset är förlorat inom kort."
+  ],
+  "tagit_forrad": {
+    "noll": "{Hus} är i våra händer. Det var grannens sista förråd.",
+    "en": "{Hus} är i våra händer. Grannen har ett förråd kvar.",
+    "flera": "{Hus} är i våra händer. Grannen har {antal} förråd kvar."
+  },
+  "forlorat_forrad": {
+    "noll": "{Hus} har fallit i grannens händer. Det var vårt sista förråd.",
+    "en": "{Hus} har fallit i grannens händer. Vi har ett förråd kvar.",
+    "flera": "{Hus} har fallit i grannens händer. Vi har {antal} förråd kvar."
+  },
   "ater_hus": [
     "{Hus} är åter i våra händer."
   ],
   "granne_ute": [
     "En granne har inga förråd kvar och har gått hem och lagt sig.",
     "Ännu en granne är ute ur kriget. Hallonen räcker till fler nu."
+  ],
+  "forsta_rasten": [
+    "Kafferast. Soldaterna sätter sig där de står och går ingenstans på en minut. Kriget får vänta."
+  ],
+  "utan_kaffe_med_drang": [
+    "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. En kaffedräng bär fyra koppar åt gången, och hämtar dem i förrådet."
   ],
   "utan_kaffe": [
     "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en kaffedrängs sak."
@@ -43,10 +63,10 @@
   ],
 
   "slut_vinst": [
-    "Hallonkriget är över. Efter {tid_slut} har {fiende} inga förråd kvar."
+    "Hallonkriget är över, och vi vann. Efter {tid_slut} har {fiende} inga förråd kvar."
   ],
   "slut_forlust": [
-    "Hallonkriget är över. Efter {tid_slut} är vårt sista förråd i {fiendens} händer."
+    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är vårt sista förråd i {fiendens} händer."
   ],
   "slut_ute": [
     "Vårt sista förråd är taget, efter {tid_slut}. Kriget går vidare utan oss."

@@ -11,14 +11,26 @@ namespace Hallonkriget.Sim.Advice;
 /// Ett råd i ett uppdrag, från "uppdrag" i data/radgivare.json. Rådgivaren går igenom listan uppifrån och ger det
 /// första rådet som är aktuellt: After gäller och Until gäller inte än. Ett råd utan Until sägs en gång.
 /// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd. Recruits är så många
-/// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan.
+/// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan. Choose är en vara som ett hus
+/// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
     public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0;
 
-    public bool IsFollowed(GameState s, byte player) => !Once && s.MeetsAll(player, Until) && (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits;
+    public bool IsFollowed(GameState s, byte player) => !Once && (s.MeetsAll(player, Until) || IsChosen(s, player)) && (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits;
+
+    private bool IsChosen(GameState s, byte player)
+    {
+        if (Choose < 0) return false;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != player || b.SelectedRecipe < 0) continue;
+            foreach (var a in b.Def.Recipes[b.SelectedRecipe].Out) if (a.Good == Choose) return true;
+        }
+        return false;
+    }
 
     private static int CalledUp(GameState s, byte player)
     {
@@ -56,7 +68,8 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             MissionCondition[] Conditions(string name) =>
                 e.TryGetProperty(name, out var c) ? MissionReader.ParseConditions(data, c) : Array.Empty<MissionCondition>();
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, e.TryGetProperty("rekryter", out var men) ? men.GetInt32() : 0));
+            int choose = e.TryGetProperty("valt", out var good) ? data.GoodIndex(good.GetString()!) : -1;
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, e.TryGetProperty("rekryter", out var men) ? men.GetInt32() : 0, choose));
         }
         return lessons.ToArray();
     }
