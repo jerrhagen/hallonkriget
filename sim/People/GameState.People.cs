@@ -87,6 +87,7 @@ public sealed partial class GameState
         UpdateGroups();
         NoteStandingSoldiers();
         NoteSoldiers();
+        CountGuests();
         FadeTraffic();
         foreach (var p in _people)
         {
@@ -305,6 +306,10 @@ public sealed partial class GameState
 
             case PersonJob.ToEat:
                 ArriveAtTable(p);
+                break;
+
+            case PersonJob.Eating:
+                Eat(p);
                 break;
 
             case PersonJob.ToHome:

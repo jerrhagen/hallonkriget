@@ -433,6 +433,7 @@ public sealed partial class GameState
     {
         // Den som ser en fiende lämnar sin plats för att slåss. Är det hälften av gruppen långt före målet fortsätter
         // marschen, men ett par som har fastnat i en strid på vägen håller inte kvar de andra.
+        if (AllAtTheTable(g)) return false;
         int behind = 0;
         for (int i = 0; i < g.Members.Count; i++)
         {
@@ -443,6 +444,19 @@ public sealed partial class GameState
             if (Chebyshev(p.Tile, slot) > Data.Combat.Sight) behind++;
         }
         return behind * 2 < g.Members.Count || behind == 0;
+    }
+
+    /// <summary>Ingen av gruppen är i fält, men någon äter eller är på väg till bordet. En order väntar tills de har rest sig.</summary>
+    private bool AllAtTheTable(Group g)
+    {
+        bool eats = false;
+        foreach (int m in g.Members)
+        {
+            if (FindPerson(m) is not { } p) continue;
+            if (p.Job is PersonJob.Soldiering or PersonJob.Idle) return false;
+            eats |= p.Job is PersonJob.ToEat or PersonJob.Eating;
+        }
+        return eats;
     }
 
     /// <summary>Platsen i formationen, eller närmaste ruta som går att stå på.</summary>

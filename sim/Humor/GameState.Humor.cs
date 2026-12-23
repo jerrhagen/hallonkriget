@@ -78,8 +78,8 @@ public sealed partial class GameState
     /// <summary>För tester: hen tänder pipan där hen står.</summary>
     internal void LightForTest(Person p) => StartPause(p, PauseKind.Pipe, Data.Humor!.Pipe.Ticks);
 
-    /// <summary>De som står på rutan, och platsen som pipan tar.</summary>
-    private int CrowdAt(int tile) => PeopleOnTile[tile] + (Smoke[tile] ? Data.Humor!.Pipe.Room - 1 : 0);
+    /// <summary>De som står på rutan, och platsen som pipan tar. De som sitter vid kafferepet är inte i vägen.</summary>
+    private int CrowdAt(int tile) => PeopleOnTile[tile] - AtTable[tile] + (Smoke[tile] ? Data.Humor!.Pipe.Room - 1 : 0);
 
     /// <summary>Så länge väntar man på en full stigruta. En dräng med pipa väntar man lite längre på, av artighet.</summary>
     private int PatienceAt(int tile) => Smoke[tile] ? Data.Humor!.Pipe.WaitTicks : MaxWaitTicks;

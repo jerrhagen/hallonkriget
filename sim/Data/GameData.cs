@@ -64,8 +64,8 @@ public sealed record OutdoorRules(int TreeGrowTicks, int CropGrowTicks, int MinW
     public static readonly OutdoorRules Default = new(1500, 300, 30, 20, 600);
 }
 
-/// <summary>Humörets regler från food.json, i tick. StartSpread: så mycket lägre börjar varje person i startfolket än den före.</summary>
-public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks, int StartSpread = 0)
+/// <summary>Humörets regler från food.json, i tick. StartSpread: så mycket lägre börjar varje person i startfolket än den före. PortionTicks: så länge sitter man med en portion.</summary>
+public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks, int StartSpread = 0, int PortionTicks = 1)
 {
     public static readonly MoodRules Default = new(100, 6 * GameState.TicksPerSecond, 30, 180 * GameState.TicksPerSecond);
 }
@@ -283,6 +283,9 @@ public sealed class BuildingDef
 
     /// <summary>Kafferepet: hur många portioner bordet rymmer. Noll för andra byggnader.</summary>
     public int Table { get; init; }
+
+    /// <summary>Kafferepet: hur många som sitter och äter samtidigt. Noll: hur många som helst.</summary>
+    public int Seats { get; init; }
 
     /// <summary>Får sina varor före andra hus, designdokumentet (Bärare och logistik).</summary>
     public bool HighPriority { get; init; }
@@ -516,8 +519,9 @@ public sealed class GameData
                 m.GetProperty("seconds_per_point").GetInt32() * GameState.TicksPerSecond,
                 m.GetProperty("eat_at").GetInt32(),
                 m.GetProperty("rest_seconds").GetInt32() * GameState.TicksPerSecond,
-                m.TryGetProperty("start_spread", out var ss) ? ss.GetInt32() : 0);
-            if (mood.Max <= 0 || mood.TicksPerPoint <= 0 || mood.EatAt <= 0 || mood.EatAt >= mood.Max)
+                m.TryGetProperty("start_spread", out var ss) ? ss.GetInt32() : 0,
+                m.GetProperty("portion_seconds").GetInt32() * GameState.TicksPerSecond);
+            if (mood.Max <= 0 || mood.PortionTicks <= 0 || mood.TicksPerPoint <= 0 || mood.EatAt <= 0 || mood.EatAt >= mood.Max)
                 throw new GameDataException("food.json: humörets regler går inte ihop");
             foreach (var f in doc.RootElement.GetProperty("food").EnumerateArray())
             {
@@ -761,6 +765,7 @@ public sealed class GameData
                     Beds = b.TryGetProperty("beds", out var bd) ? bd.GetInt32() : 1,
                     StartPeople = startPeople.ToArray(),
                     Table = table,
+                    Seats = b.TryGetProperty("seats", out var se) ? se.GetInt32() : 0,
                     PerFood = perFood,
                     HighPriority = b.TryGetProperty("high_priority", out var hp) && hp.GetBoolean(),
                     Accepts = accepts.ToArray(),
@@ -998,6 +1003,7 @@ public sealed class GameData
                 h.Add(p.Count);
             }
             h.Add(b.Table);
+            h.Add(b.Seats);
             h.Add(b.PerFood);
             h.Add(b.HighPriority);
             h.Add(b.Accepts.Length);
@@ -1109,6 +1115,7 @@ public sealed class GameData
         h.Add(Mood.EatAt);
         h.Add(Mood.RestTicks);
         h.Add(Mood.StartSpread);
+        h.Add(Mood.PortionTicks);
         h.Add(Foods.Count);
         foreach (var f in Foods)
         {

@@ -48,7 +48,7 @@ public sealed partial class GameState
             }
             // Målets nummer är husets bara i de här jobben; en bärares mål är leveransen.
             if (p.Target != b.Id || p.Job is not (PersonJob.AtWork or PersonJob.InBarracks or PersonJob.ToWorkplace
-                or PersonJob.ToSite or PersonJob.Building or PersonJob.ToRepair or PersonJob.Repairing or PersonJob.ToEat)) continue;
+                or PersonJob.ToSite or PersonJob.Building or PersonJob.ToRepair or PersonJob.Repairing or PersonJob.ToEat or PersonJob.Eating)) continue;
             LeaveBuilding(p);
             MakeIdle(p);
             StopAfterStep(p);

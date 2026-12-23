@@ -246,6 +246,7 @@ public partial class BuildingPage : Page
             return (missing.Count > 0 ? $"Väntar på {Named(missing[0])}" : "Väntar på en hantlangare", Style.Faded);
         }
         if (b.Def.IsStorage) return ($"{b.StoredTotal} av {b.Def.Storage}", b.StoredTotal >= b.Def.Storage ? Style.Red : Style.Faded);
+        if (b.Def.Table > 0 && b.InputTotal > 0 && Hud.State.WaitingForSeat(b) is > 0 and var queue) return ($"Fullt vid bordet. {queue} väntar på en plats", Style.Red);
         if (b.Def.Table > 0) return ($"{b.InputTotal} av {b.Def.Table} portioner på bordet", b.InputTotal == 0 ? Style.Red : Style.Faded);
         if (b.Def.Barracks)
         {

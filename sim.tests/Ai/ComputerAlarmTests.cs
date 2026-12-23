@@ -64,11 +64,11 @@ public class ComputerAlarmTests
         Assert.NotNull(Barn(s, 1));
     }
 
-    /// <summary>Sex räfsor vid minut 20, med logen åtta minuter tidigare: av sexton frön klarade datorn femton. Förut inget.</summary>
+    /// <summary>Sex räfsor vid minut 20, med logen åtta minuter tidigare: av 256 frön klarade datorn 86 procent. Före larmet inget.</summary>
     [Fact]
     public void SixEarlyRakesDoNotWinTheMatch()
     {
-        var survived = new bool[8];
+        var survived = new bool[16];
         Parallel.For(0, survived.Length, i =>
         {
             var s = Against(i);
@@ -84,6 +84,6 @@ public class ComputerAlarmTests
             }
             survived[i] = !s.Players[1].Defeated && s.Winner < 0;
         });
-        Assert.True(survived.Count(x => x) >= 6, $"{survived.Count(x => x)} av {survived.Length}");
+        Assert.True(survived.Count(x => x) >= 12, $"{survived.Count(x => x)} av {survived.Length}");
     }
 }

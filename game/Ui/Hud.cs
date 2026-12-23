@@ -602,9 +602,11 @@ public partial class Hud : CanvasLayer
         Sim.People.PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
         Sim.People.PauseKind.Potato => "Suggan äter potatis. Det går inte att resonera med henne.",
         Sim.People.PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
+        Sim.People.PauseKind.FullTable => "Väntar på en plats vid bordet.",
         Sim.People.PauseKind.CatOnTable => "Väntar. Det sitter en katt på bordet.",
         _ when State.IsInChurch(p) => "Kyrktid. Slår ingen förrän klockorna har tystnat.",
         _ when State.IsHappy(p) => "Bär pannkakor. Går långsamt och är lycklig.",
+        _ when p.Job == Sim.People.PersonJob.Eating => "Sitter och äter.",
         _ when p.Job == Sim.People.PersonJob.Scared => "Blev skrämd och springer.",
         _ => null,
     };

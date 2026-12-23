@@ -420,7 +420,7 @@ public sealed partial class GameState
             foreach (var o in _buildings)
                 if (o.Owner == player && o.Stage == BuildingStage.Done && o.Def.Worker == job && o.WorkerId < 0 && !o.IsTaken) wanted++;
             foreach (var p in _people)
-                if (p.Owner == player && p.Profession == job && p.Job is PersonJob.Idle or PersonJob.ToEat or PersonJob.ToHome or PersonJob.Resting) have++;
+                if (p.Owner == player && p.Profession == job && p.Job is PersonJob.Idle or PersonJob.ToEat or PersonJob.Eating or PersonJob.ToHome or PersonJob.Resting) have++;
             have += InTraining(player, job);
             if (have < wanted) return job;
         }

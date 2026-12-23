@@ -158,6 +158,7 @@ public sealed partial class GameState
         if (target.Role == PersonRole.Soldier)
         {
             // Överrumplad: hen måste få upp räfsan innan hen kan slå tillbaka.
+            if (target.Job == PersonJob.Eating || target is { Job: PersonJob.ToEat, IsMoving: false }) MakeIdle(target); // reser sig från bordet
             if (target.CombatTicks == 0) target.StrikeTimer = IntMath.Max(target.StrikeTimer, Rng.Range(SwingTicks, SwingTicks + 3));
             target.CombatTicks = CombatHold;
             if (attacker is not null && target.Foe < 0) target.Foe = attacker.Id;
