@@ -188,7 +188,7 @@ public sealed partial class GameState
             if (b.Uses(good)) goods.Add(good);
     }
 
-    private int Wanted(Building b, int good) =>
+    internal int Wanted(Building b, int good) =>
         b.Stage == BuildingStage.Construction ? b.MaterialNeeded(good) - b.Incoming[good] : IntMath.Min(b.RequestSpace(good), GearRoom(b, good));
 
     private static int Available(Building b, int good) => IntMath.Max(0, b.CanGive(good) - b.Outgoing[good]);
@@ -200,14 +200,14 @@ public sealed partial class GameState
         return b.Def.Storage - b.StoredTotal - incoming;
     }
 
-    /// <summary>Närmaste producent som har varan, annars närmaste förråd som har den.</summary>
+    /// <summary>Närmaste producent som har varan, annars närmaste förråd som har den. Bara hus som det går en väg ifrån.</summary>
     private Building? FindOffer(byte owner, int good, Building to)
     {
         Building? producer = null, storage = null;
         int bestProducer = int.MaxValue, bestStorage = int.MaxValue;
         foreach (var b in _buildings)
         {
-            if (b.Owner != owner || b == to || Available(b, good) <= 0) continue;
+            if (b.Owner != owner || b == to || Available(b, good) <= 0 || !Connected(b.Entrance, to.Entrance)) continue;
             int d = Distance(b.Entrance, to.Entrance);
             if (b.Def.IsStorage)
             {
@@ -221,8 +221,8 @@ public sealed partial class GameState
         return producer ?? storage;
     }
 
-    /// <summary>Närmaste förråd som tar emot varan. surplus: bara upp till sin andel av den, se SurplusShareDivisor.</summary>
-    private Building? FindStorageWithSpace(byte owner, TilePoint near, int good, int except, bool surplus = false, bool evenIfBlocked = false)
+    /// <summary>Närmaste egna förråd som tar emot varan och går att nå. surplus: bara upp till sin andel av den, se SurplusShareDivisor.</summary>
+    private Building? FindStorageWithSpace(byte owner, TilePoint near, int good, int except, bool surplus = false, bool evenIfBlocked = false, bool evenIfFull = false)
     {
         Building? best = null;
         int bestDistance = int.MaxValue;
@@ -230,11 +230,11 @@ public sealed partial class GameState
         int most = surplus && HasWantedGoods(owner) && IsWantedGood(good) ? int.MaxValue : SurplusMax;
         foreach (var b in _buildings)
         {
-            if (b.Owner != owner || b.Id == except || !b.Def.IsStorage || b.Stage != BuildingStage.Done || StorageFree(b) <= 0) continue;
+            if (b.Owner != owner || b.Id == except || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken || (StorageFree(b) <= 0 && !evenIfFull)) continue;
             if (b.IsBlocked(good) && !evenIfBlocked) continue;
             if (surplus && b.OutputCount(good) + b.Incoming[good] >= IntMath.Min(most, b.Def.Storage / SurplusShareDivisor)) continue;
             int d = Distance(near, b.Entrance);
-            if (d < bestDistance) (bestDistance, best) = (d, b);
+            if (d < bestDistance && Connected(near, b.Entrance)) (bestDistance, best) = (d, b);
         }
         return best;
     }
@@ -255,7 +255,7 @@ public sealed partial class GameState
         {
             if (p.Owner != owner || p.Role != PersonRole.Carrier || p.Job != PersonJob.Idle || p.IsMoving) continue;
             int d = Distance(p.Tile, near.Entrance);
-            if (d < bestDistance) (bestDistance, best) = (d, p);
+            if (d < bestDistance && CanReach(p, near.Entrance)) (bestDistance, best) = (d, p);
         }
         return best;
     }
@@ -338,7 +338,7 @@ public sealed partial class GameState
             if (!WalkTo(carrier, to.Entrance)) Redirect(d, carrier);
             return;
         }
-        while (d.Count > 0 && (to.Stage == BuildingStage.Construction ? to.DeliverMaterial(d.Good) : to.PutInput(d.Good)))
+        while (d.Count > 0 && (to.Stage == BuildingStage.Construction ? to.DeliverMaterial(d.Good) : to.PutInput(d.Good) || to.PutOnTop(d.Good)))
         {
             to.Incoming[d.Good]--;
             WelcomeGear(to, d.Good);
@@ -357,12 +357,14 @@ public sealed partial class GameState
 
     /// <summary>
     /// Mottagaren tar inte emot varan längre. Bär den till närmaste förråd som vill ha den, annars till ett som
-    /// har plats fast varan är spärrad där. Är allt fullt: vänta och försök igen.
+    /// har plats fast varan är spärrad där, och till sist till ett som är fullt: där ställs den ovanpå. Annars blev bäraren
+    /// stående vid dörren med varan i händerna tills någon hämtade något. Är alla förråd tagna: vänta och försök igen.
     /// </summary>
     private void Redirect(Delivery d, Person carrier)
     {
         var storage = FindStorageWithSpace(carrier.Owner, carrier.Tile, d.Good, except: d.To)
-            ?? FindStorageWithSpace(carrier.Owner, carrier.Tile, d.Good, except: d.To, evenIfBlocked: true);
+            ?? FindStorageWithSpace(carrier.Owner, carrier.Tile, d.Good, except: d.To, evenIfBlocked: true)
+            ?? FindStorageWithSpace(carrier.Owner, carrier.Tile, d.Good, except: d.To, evenIfBlocked: true, evenIfFull: true);
         if (storage is null)
         {
             // Står kvar och försöker igen nästa tick. Skulle varan till ett hus som är rivet är den borta med huset.

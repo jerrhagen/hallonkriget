@@ -425,6 +425,14 @@ public sealed class Building
         return true;
     }
 
+    /// <summary>En bärare som inte blev av med sin vara någon annanstans får ställa den i förrådet också när det är fullt.</summary>
+    internal bool PutOnTop(int good)
+    {
+        if (!Def.IsStorage || Stage != BuildingStage.Done || IsTaken) return false;
+        _output[good]++;
+        return true;
+    }
+
     /// <summary>Det hantlangarna gör för hand läggs i förrådet också när det är fullt: någon väntar på det.</summary>
     internal void AddByHand(int good) => _output[good]++;
 

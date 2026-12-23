@@ -170,10 +170,10 @@ public sealed partial class GameState
                     if (OwnBuilding(c.Player, c.A) is { } blocked) blocked.ChooseBlocked(c.B, c.C != 0);
                     break;
                 case CommandType.Equip:
-                    Equip(c.Player, c.A, c.B, c.C);
+                    if (OwnBuilding(c.Player, c.A) is { IsTaken: false }) Equip(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.MoveGroup:
-                    MoveGroup(c.Player, c.A, new TilePoint(c.B, c.C));
+                    if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
                     break;
                 case CommandType.AttackGroup:
                     AttackGroup(c.Player, c.A, c.B);
@@ -327,19 +327,27 @@ public sealed partial class GameState
         for (int x = origin.X; x < origin.X + def.Width; x++)
         {
             var p = new TilePoint(x, y);
-            if (Map.PathAt(p) != PathState.None) Map.SetPath(p, PathState.None);
+            ClearPath(p);
             Map.SetOccupant(p, building.Id + 1);
             Map.SetOwner(p, player);
         }
         foreach (var p in Building.FieldTiles(def, origin))
         {
-            if (Map.PathAt(p) != PathState.None) Map.SetPath(p, PathState.None);
+            ClearPath(p);
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }
         if (Mission is not null) BlockUselessGear(building);
         SetUsefulRecipes(building);
         return building;
+    }
+
+    /// <summary>Stigen under ett nytt hus är borta, och ingen ska gå dit för att trampa den.</summary>
+    private void ClearPath(TilePoint p)
+    {
+        if (Map.PathAt(p) == PathState.None) return;
+        Map.SetPath(p, PathState.None);
+        RemovePlannedPath(p);
     }
 
     private void SpawnWalker(byte owner, int tileX, int tileY)
