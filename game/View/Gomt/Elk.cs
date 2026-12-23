@@ -21,6 +21,9 @@ public sealed class ElkSecret : Secret
     /// <summary>Hur nära den ska vara för att den som står stilla ska titta, och för att den som slåss ska sluta med det.</summary>
     private const float Seen = 3.4f * T, Stops = 1.9f * T;
 
+    /// <summary>Så många rutor från platsen den ska till kommer den in, som närmast.</summary>
+    private const int Near = 8;
+
     private readonly int _from;
     private bool _done, _inFight, _told;
     private SecretDoll? _elk;
@@ -50,37 +53,42 @@ public sealed class ElkSecret : Secret
         _done = Walk(fight ?? WorldView.TileAt(All.View.GetCenter()), fight is not null);
     }
 
-    /// <summary>Där det slåss som mest, eller null.</summary>
+    /// <summary>Där det slåss som mest, helst mitt i bild, eller null.</summary>
     private TilePoint? FightNow()
     {
         var fighters = State.People.Where(p => p.CombatTicks > 0 && p.Unit >= 0 && !p.Inside).Select(p => p.Tile).ToList();
         if (fighters.Count < Fight) return null;
-        fighters.Sort((a, b) => a.X != b.X ? a.X - b.X : a.Y - b.Y);
-        return fighters[fighters.Count / 2];
+        var middle = All.View;
+        return fighters.OrderByDescending(p => fighters.Count(q => Math.Abs(q.X - p.X) <= 3 && Math.Abs(q.Y - p.Y) <= 2) - Mathf.Min(30, WorldView.TileCenter(p).DistanceTo(middle.GetCenter()) / T * 2)).ThenBy(p => p.X).ThenBy(p => p.Y).First();
     }
 
-    /// <summary>Ut ur skogen på ena sidan, förbi via och in i skogen på den andra.</summary>
-    private bool Walk(TilePoint via, bool fight, int nearest = 13)
+    /// <summary>
+    /// In från sidan, strax utanför bilden och helst ut ur skogen, förbi via och sedan ända bort till skogen på andra sidan.
+    /// </summary>
+    private bool Walk(TilePoint via, bool fight)
     {
         var random = All.Dice(16 + Now);
-        if (Mascots.NearestFree(Map, via, 6) is not { } middle) return false;
-        List<(TilePoint Tile, float Angle, int Far)> edges = new();
+        // Genom en strid går den rakt igenom, också i hallonsnåret. Annars håller den sig på gräset.
+        if ((fight ? via : Mascots.NearestFree(Map, via, 6)) is not { } middle) return false;
+        var hidden = All.View.Grow(0.7f * T);
+        List<(TilePoint Tile, int Side, int Far, bool Forest)> starts = new(), ends = new();
         foreach (var p in Map.AllTiles())
         {
-            int far = Math.Max(Math.Abs(p.X - middle.X), Math.Abs(p.Y - middle.Y));
-            if (far < nearest || !Map.IsWalkable(p, MoveClass.Foot)) continue;
-            bool border = p.X == 0 || p.Y == 0 || p.X == Map.Width - 1 || p.Y == Map.Height - 1;
-            if (Map.TerrainAt(p) == Terrain.Forest || border) edges.Add((p, Mathf.Atan2(p.Y - middle.Y, p.X - middle.X), far));
+            // Mest åt sidan: den är ritad från sidan.
+            int dx = p.X - middle.X, dy = Math.Abs(p.Y - middle.Y), far = Math.Abs(dx);
+            if (far < Near || dy * 5 > far * 4 || !Map.IsWalkable(p, MoveClass.Foot) || hidden.HasPoint(WorldView.TileCenter(p))) continue;
+            bool forest = Map.TerrainAt(p) == Terrain.Forest;
+            if (far < Near + 9) starts.Add((p, Math.Sign(dx), far, forest));
+            if (forest || p.X == 0 || p.X == Map.Width - 1) ends.Add((p, Math.Sign(dx), far, forest));
         }
-        // In kommer den från det som är någorlunda nära, och ut går den så långt det är.
-        var starts = edges.Where(e => e.Far <= edges.Min(n => n.Far) + 12).ToList();
-        for (int i = 0; i < 24 && edges.Count > 1; i++)
+        if (starts.Exists(s => s.Forest)) starts.RemoveAll(s => !s.Forest);
+        for (int i = 0; i < 20 && starts.Count > 0; i++)
         {
             var start = starts[(int)(random.Next() * starts.Count)];
-            // Mitt emot, ungefär
-            var end = edges.OrderBy(e => Mathf.Abs(Mathf.AngleDifference(e.Angle, start.Angle + Mathf.Pi)) * 10 + e.Far * 0.06f + random.Next() * 4).First();
-            // Mest åt sidan: den är ritad från sidan.
-            if (Mathf.Abs(start.Tile.X - end.Tile.X) < 1.3f * Mathf.Abs(start.Tile.Y - end.Tile.Y) || All.Way(start.Tile, middle, end.Tile) is not { } line) continue;
+            var beyond = ends.Where(e => e.Side != start.Side).ToList();
+            if (beyond.Count == 0) continue;
+            var end = beyond[(int)(random.Next() * beyond.Count)];
+            if (All.Way(start.Tile, middle, end.Tile) is not { } line) continue;
             _way = new Trail(line);
             _middle = _way.Nearest(WorldView.TileCenter(middle));
             (_at, _stands, _looks, _inFight, _told, _watched, _age) = (0, 0, 0, fight, false, 0, 0);
@@ -142,13 +150,8 @@ public sealed class ElkSecret : Secret
         _elk?.QueueFree();
         _elk = null;
         var fight = FightNow();
-        int reach = (int)(All.View.Size.X / 2 / T) + 2;
-        for (int near = Mathf.Min(8, reach); near > 2; near -= 2)
-            if (Walk(fight ?? WorldView.TileAt(All.View.GetCenter()), fight is not null, near))
-            {
-                // Redan vid bildens kant
-                (_at, _age) = (Mathf.Max(0, _middle - All.View.Size.X * 0.42f), 2);
-                return;
-            }
+        if (!Walk(fight ?? WorldView.TileAt(All.View.GetCenter()), fight is not null)) GD.PrintErr("--gomt=algen: det finns ingen väg för den här.");
+        // Redan vid bildens kant
+        else (_at, _age) = (Mathf.Max(0, _middle - All.View.Size.X * 0.5f), 2);
     }
 }
