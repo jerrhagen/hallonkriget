@@ -214,8 +214,8 @@ public sealed class MatchMemory
     private void Take(GameState s, GameEvent e)
     {
         var b = s.Buildings[e.Building];
-        // De som står vid dörren räknas, och den största enheten av dem är den som får äran.
-        var there = s.People.Where(p => p.Owner == e.Player && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && Apart(p.Tile, b.Entrance) <= GameState.CaptureRadius)
+        // De som står vid dörren räknas, och den största enheten av dem är den som får äran. Djuren var med men tar inga hus.
+        var there = s.People.Where(p => p.Owner == e.Player && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit].TakesHouses && Apart(p.Tile, b.Entrance) <= GameState.CaptureRadius)
             .GroupBy(p => p.Unit).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).FirstOrDefault();
         var taken = new HouseTaken(s.TickCount, b.Id, b.Def.Name, b.Def.IsStorage, b.Owner, e.Player, there?.Key ?? -1, there?.Count() ?? 0, b.Entrance);
         _taken.Add(taken);
