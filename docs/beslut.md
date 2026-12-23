@@ -50,11 +50,28 @@ Tvättlinan prövades i tanken och blev bara en bild, så den står över.
 | --- | --- | --- |
 | Det första som händer | minut 13 | minut 12 |
 | Längsta uppehållet sedan | 7 minuter | 7 minuter |
-| Vad | 8 besök av Major, 27 tappade varor, nästan alla upplockade av de egna | 8 besök av Sixten, 4 stölder, 3 bortjagade katter |
+| Vad | 8 besök av Major, omkring 27 tappade varor, nästan alla upplockade av de egna | 8 besök av Sixten, 4 stölder, 3 gånger bortjagad |
 
 Granskaren hade 26–37 minuter utan en enda händelse.
 
-@@BALANS@@
+**Balansen**, dator mot dator på normal. *Före* är main med O8, mätt med samma frön:
+
+| | Matcher | Före | Nu |
+| --- | --- | --- | --- |
+| Grannarna, Torpet och Storgården | 400 | 53,8 och 46 % | 49,5 och 50 % |
+| Startplats 1 och 2 | | 46 och 53,8 % | 52,8 och 46,8 % |
+| Matchens längd i snitt, slut inom 45–75 minuter | | 67 minuter, 79,5 % | 68 minuter, 76 % |
+| Första anfallet | | minut 51, 24,9 man | minut 51, 24,7 man |
+| Snabbstart, Torpet och Storgården | 400 (före: 200) | 45,5 och 54,5 % | 52,5 och 47,3 % |
+
+- *Drängens fart är orörd.* Pipan tar 2,7 procent av drängarnas tid, och köerna bakom. Skräcken drabbar Torpet. Det jämnade ut sig utan att något ställdes om.
+- *Snabbstarten:* Storgårdens extra järn och läder är borta, som O8 föreslog. Med dem vann Torpet 35 procent av 200.
+- *Ingen hämtar det som ligger på marken medan fienden står där.* Utan den regeln gick Torpets bärare en och en in bland gässen, och nybörjaren i uppdrag 5 förlorade två man av åtta.
+- *Uppdrag 10:* den sista vågen har en sugga och en ur gardet mindre. Av sexton frön blev nybörjaren av med mer än hälften av sitt folk i två på main, i tre med de nya reglerna och i ett nu.
+- *Två tester har lägre gräns:* hur många av sexton matcher som slutar i tid, vanligt och med snabbstart. De var satta före O8, som gjorde matcherna längre, och hängde på fröna.
+- Slätten, Myrbäcken, Skogstjärnen och Hallonbacken är inte mätta efter att O8 slogs ihop. Allt mäts om efter närstriden (F9, F7).
+
+Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. `Replay.RulesVersion` är 19.
 
 ## 2026-12-23: Datorn med fyra gårdar (O8)
 
