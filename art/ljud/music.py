@@ -1,72 +1,36 @@
 """
-Gånglåt från Hallonkriget: en egen melodi i D-dur, två repriser om åtta takter. I första reprisen
-höjs kvarten på väg upp och sänks på väg ner, som i äldre spelmanslåtar.
-
-Tre lägen med samma melodi: gården (spelas en gång då och då), mobilisering (marsch) och strid
-(långsam och mörkare). De två sista är slingor.
+Musiken: låtarna i tunes.py spelade på instrumenten i instruments.py. Gården har fem stycken, ett varv
+var. Marschen och stridslåten är gånglåten igen och är slingor.
 """
+from dataclasses import replace
+from functools import lru_cache
+
 import numpy as np
 
 import instruments as ins
-from synth import mix_in, mix_wrapped, lowpass, room, seeded_rng
+from dsp import hz, lowpass, mix_in, mix_wrapped, room, seeded_rng
+from tunes import BASS, CHORDS, FIFTH, GANGLAT, GANGLAT_DARK, POLSKA, SCHOTTIS, VALS, VISA
 
-SR = 22050
+SR = 44100
 
-# (ton, längd i taktslag). En rad är en takt.
-A = """F#5 1  E5 .5 D5 .5  A4 1  D5 .5 E5 .5
-F#5 .5 G#5 .5 A5 1  F#5 1  D5 1
-G5 .75 F#5 .25 E5 .5 D5 .5  B4 1  D5 1
-C#5 .5 E5 .5 C#5 .5 B4 .5  A4 2
-F#5 1  E5 .5 D5 .5  A4 1  D5 .5 E5 .5
-F#5 .5 D5 .5 B4 1  D5 1  F#5 1
-G5 .5 E5 .5 C#5 .5 E5 .5  D5 .5 B4 .5 C#5 1
-D5 1.5 A4 .5 D5 2"""
-B = """A5 1  G5 .5 F#5 .5  E5 1  C#5 1
-E5 .5 F#5 .5 G5 .5 E5 .5  A5 2
-F#5 1  E5 .5 D5 .5  B4 1  F#5 1
-G5 .5 F#5 .5 E5 .5 D5 .5  G4 .5 B4 .5 D5 1
-E5 1  G5 .5 F#5 .5  E5 .5 D5 .5 B4 1
-C#5 .5 D5 .5 E5 .5 G5 .5  F#5 1  E5 1
-F#5 .5 A5 .5 F#5 .5 D5 .5  E5 .5 C#5 .5 A4 1
-D5 .5 F#5 .5 E5 .5 C#5 .5  D5 2"""
-# Ett ackord per halvtakt.
-CHORDS_A = "D D  D D  G G  A A  D D  Bm Bm  A A  D D".split()
-CHORDS_B = "A A  A A  Bm Bm  G G  Em Em  A A  D A  D D".split()
-DARK_A = "Bm Bm  D D  Em Em  A A  Bm Bm  Bm Bm  A A  D D".split()
-DARK_B = "A A  A A  Bm Bm  G G  Em Em  A A  Bm A  D D".split()
-
-_PITCH = {"C": 0, "C#": 1, "D": 2, "E": 4, "F#": 6, "G": 7, "G#": 8, "A": 9, "B": 11}
-_CHORDS = {"D": (2, 6, 9), "G": (7, 11, 2), "A": (9, 1, 4), "Bm": (11, 2, 6), "Em": (4, 7, 11)}
-_BASS = {"D": 38, "G": 43, "A": 45, "Bm": 47, "Em": 40}
-_FIFTH = {"D": 45, "G": 38, "A": 40, "Bm": 42, "Em": 47}
+# Tyngden på slagen i takten.
+WEIGHTS = {"gang": (1, .82, .94, .82), "marsch": (1, .82, .94, .82), "vals": (1, .76, .8), "polska": (1, .74, .95),
+           "schottis": (1, .84, .95, .88), "visa": (1, .88, .95, .88)}
 
 
-def hz(midi):
-    return 440 * 2 ** ((midi - 69) / 12)
+@lru_cache(maxsize=None)
+def squeeze():
+    return ins.Accordion(SR)
 
 
-def midi(tone):
-    return _PITCH[tone[:-1]] + 12 * (int(tone[-1]) + 1)
-
-
-def melody(text):
-    """Lista av (taktslag, längd, miditon)."""
-    out, pos = [], 0.0
-    for row in text.splitlines():
-        d = row.split()
-        assert abs(sum(float(x) for x in d[1::2]) - 4) < 1e-9, row
-        for tone, length in zip(d[::2], d[1::2]):
-            out.append((pos, float(length), midi(tone)))
-            pos += float(length)
-    return out
-
+# ---- Hur en melodi spelas ----
 
 def swing_pos(beat, s):
     """Åttondelarna gungar: den andra kommer lite senare än mitt i slaget."""
-    whole, frac = np.floor(beat), beat % 1
-    if abs(frac - .5) < 1e-6:
+    whole, frac = np.floor(beat + 1e-6), (beat + 1e-6) % 1
+    if abs(frac - .5) < 1e-4:
         return whole + s
-    if abs(frac - .75) < 1e-6:
+    if abs(frac - .75) < 1e-4:
         return whole + max(.75, (1 + s) / 2)
     return beat
 
@@ -75,11 +39,11 @@ def second_voice(line, chords):
     """Andra stämman: närmaste ackordton minst en liten ters under melodin."""
     out = []
     for pos, l, m in line:
-        notes = _CHORDS[chords[int(pos // 2) % len(chords)]]
+        notes = CHORDS[chords[int(pos + 1e-6)]]
         k = m - 3
         while k % 12 not in notes:
             k -= 1
-        if out and out[-1][2] == k and pos % 1 != 0:
+        if out and out[-1][2] == k and (pos + 1e-6) % 1 > 1e-3:
             p, ll, _ = out[-1]
             out[-1] = (p, ll + l, k)
         else:
@@ -87,39 +51,80 @@ def second_voice(line, chords):
     return out
 
 
-def perform(line, start, beat_len, swing, rng, loudness=1.0, shift=0, bind=True):
-    """Melodin i sekunder, för stråkarna: (start, längd, frekvens, styrka, bunden)."""
+def perform(line, start, tune, style, rng, loudness=1.0, shift=0, bind=True):
+    """Melodin i sekunder: (start, längd, frekvens, styrka, bunden), med en levande hands ojämnheter."""
     out = []
+    weights = WEIGHTS[style]
+    # Frasen växer mot mitten av varje fyra takter.
+    phrase = 4 * tune.beats
     for pos, l, m in line:
-        a, b = swing_pos(pos, swing), swing_pos(pos + l, swing)
-        weight = (1.0, .82, .94, .82)[int(pos) % 4] * (1 if pos % 1 == 0 else .82)
-        s = start + a * beat_len + rng.normal(0, .005)
-        # Två åttondelar i samma slag tas på samma stråk.
-        out.append([max(0, s), (b - a) * beat_len, hz(m + shift), loudness * weight, bind and pos % 1 != 0])
+        a, b = swing_pos(pos, tune.swing), swing_pos(pos + l, tune.swing)
+        on_beat = (pos + 1e-6) % 1 < 1e-3
+        weight = weights[int(pos + 1e-6) % tune.beats] * (1 if on_beat else .8)
+        weight *= .93 + .1 * np.sin(np.pi * (pos % phrase) / phrase) + rng.normal(0, .025)
+        s = start + a * tune.beat + rng.normal(0, .006)
+        # Toner i samma slag tas på samma stråk.
+        out.append([max(0, s), (b - a) * tune.beat, hz(m + shift), loudness * weight, bind and not on_beat])
     for i in range(len(out) - 1):
         out[i][1] = out[i + 1][0] - out[i][0]
     return [tuple(x) for x in out]
 
 
-def accordion_line(out, notes, rng, level, mix, **kw):
-    for s, l, f, a, slurred in notes:
-        mix(out, ins.accordion(f, max(.08, l * .93), SR, rng, **kw), s, SR, level * a)
+def accordion_line(out, notes, rng, mix, level=1.0, legato=.94, octave=0):
+    """Melodin på durspelet. octave lägger till samma ton en oktav ned, så svagt som talet säger."""
+    for s, l, f, a, _ in notes:
+        mix(out, squeeze().note(f, max(.07, l * legato), rng), s, SR, level * a)
+        if octave:
+            mix(out, squeeze().note(f / 2, max(.07, l * legato), rng), s, SR, level * a * octave)
 
 
-def accompany(out, chords, start, beat_len, rng, bass, chop, mix, length=.45):
-    """Bas på ett och tre, ackord på två och fyra."""
-    for i, c in enumerate(chords):
-        s = start + i * 2 * beat_len
-        root = _BASS[c] if i % 2 == 0 or chords[i - 1] != c else _FIFTH[c]
-        mix(out, ins.accordion(hz(root), beat_len * length * 1.25, SR, rng, (0, 1202), .03, .09, .5), s + rng.normal(0, .004), SR, bass)
-        for pc in _CHORDS[c]:
-            m = 57 + (pc - 57) % 12
-            mix(out, ins.accordion(hz(m), beat_len * length, SR, rng, (0,), .03, .07, .7), s + beat_len + rng.normal(0, .005), SR, chop)
+# (taktslag med bas, taktslag med ackord och hur starka)
+COMP = {"gang": ((0, 2), ((1, .9), (3, 1))), "marsch": ((0, 2), ((1, 1), (3, 1))), "schottis": ((0, 2), ((1, 1), (3, 1))),
+        "vals": ((0,), ((1, 1), (2, .85))), "polska": ((0,), ((1, .45), (2, 1)))}
 
+
+def accompany(bass, chop, chords, start, tune, style, rng, mix, length=.42, level=1.0):
+    """Basen på kontrabas och durspelets vänsterhand, ackorden i högerhandens mellanläge."""
+    if style == "visa":
+        hold(bass, chop, chords, start, tune, rng, mix, level)
+        return
+    low, high = COMP[style]
+    beat = tune.beat
+    for bar in range(len(chords) // tune.beats):
+        for i in low:
+            k = bar * tune.beats + i
+            c = chords[k]
+            alternate = i > 0 or (len(low) == 1 and bar % 2 == 1 and bar and chords[k - 1] == c)
+            root = FIFTH[c] if alternate and chords[max(0, k - 1)] == c else BASS[c]
+            s = start + k * beat + rng.normal(0, .005)
+            mix(bass, ins.double_bass(hz(root), beat * (1.5 if len(low) == 1 else 1.1), SR, rng), s, SR, level * rng.uniform(.9, 1.05))
+            mix(bass, lowpass(squeeze().note(hz(root), beat * .6, rng), 900, SR), s, SR, level * .1)
+        for i, v in high:
+            k = bar * tune.beats + i
+            for pc in CHORDS[chords[k]]:
+                mix(chop, squeeze().note(hz(57 + (pc - 57) % 12), beat * length, rng, release=.04), start + k * beat + rng.normal(0, .005), SR,
+                    level * v * rng.uniform(.9, 1.05))
+
+
+def hold(bass, chop, chords, start, tune, rng, mix, level):
+    """Långa ackord, till visan och striden."""
+    k = 0
+    while k < len(chords):
+        same = 1
+        while k + same < len(chords) and chords[k + same] == chords[k] and (k + same) % tune.beats:
+            same += 1
+        s, l = start + k * tune.beat, same * tune.beat
+        mix(bass, ins.double_bass(hz(BASS[chords[k]]), min(l, 2.4), SR, rng), s, SR, level)
+        for pc in CHORDS[chords[k]]:
+            mix(chop, squeeze().note(hz(57 + (pc - 57) % 12), l * .97, rng, attack=.14, release=.16), s + rng.uniform(0, .02), SR, level)
+        k += same
+
+
+# ---- Ljudbilden ----
 
 def finish(dry_mix, wetness, rng, secs, wrap):
     """Lägger rummet på och viker svansen runt om det är en slinga."""
-    x = room(dry_mix, SR, 1.1, wetness, rng, bright=3800)
+    x = room(dry_mix, SR, 1.2, wetness, rng, bright=4200)
     if not wrap:
         return x
     n = int(round(secs * SR))
@@ -136,102 +141,123 @@ def pan(x, place):
 
 
 def norm(x):
-    return x / (np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) + 1e-9)
+    heard = np.abs(x) > 1e-4
+    return x / (np.sqrt(np.mean(x[heard] ** 2)) + 1e-9) if heard.any() else x
+
+
+PLACES = {"squeeze": -.25, "fiddle": .35, "harp": -.5, "bass": 0, "chop": -.1}
+LEVELS = {"squeeze": .85, "fiddle": .8, "harp": .55, "bass": .42, "chop": .2}
+
+
+def farm(name, tune, style, plan):
+    """
+    Ett stycke på gården. plan är repriserna i ordning: (repris, dragspel, fiol, harpa, komp), styrka för
+    varje. Harpan spelar andra stämman, eller melodin om styrkan är negativ.
+    """
+    rng = seeded_rng(name)
+    lengths = [tune.bars(p) * tune.beats * tune.beat for p, *_ in plan]
+    secs = sum(lengths)
+    n = int((secs + 1.5) * SR)
+    lines = {k: np.zeros(n) for k in LEVELS}
+    fiddle, harp = [], []
+    s = 0
+    for (part, on_squeeze, on_fiddle, on_harp, comp), length in zip(plan, lengths):
+        melody, chords = tune.melody(part), tune.chords(part)
+        if on_squeeze:
+            accordion_line(lines["squeeze"], perform(melody, s, tune, style, rng, on_squeeze), rng, mix_in)
+        if on_fiddle:
+            fiddle += perform(melody, s, tune, style, rng, on_fiddle)
+        if on_harp:
+            harp += perform(second_voice(melody, chords) if on_harp > 0 else melody, s, tune, style, rng, abs(on_harp), 0 if on_harp > 0 else -12)
+        if comp:
+            accompany(lines["bass"], lines["chop"], chords, s, tune, style, rng, mix_in, level=comp)
+        s += length
+    lines["fiddle"] = ins.fiddle(fiddle, secs + 1.5, SR, rng)
+    lines["harp"] = ins.keyed_fiddle(harp, secs + 1.5, SR, rng)
+    return finish(sum(pan(norm(x) * LEVELS[k], PLACES[k]) for k, x in lines.items()), .3, rng, secs, False)
 
 
 def garden():
-    """AABB i lugn gångtakt. Dragspelet börjar ensamt, fiolen och harpan kommer till."""
-    rng = seeded_rng("garden")
-    beat_len, sv = 60 / 86, .57
-    a, b = melody(A), melody(B)
-    part_len = 32 * beat_len
-    secs = 4 * part_len
-    n = int((secs + 1) * SR)
-    squeeze, bass, chop = np.zeros(n), np.zeros(n), np.zeros(n)
-    accordion_line(squeeze, perform(a, 0, beat_len, sv, rng), rng, 1, mix_in)
-    accordion_line(squeeze, perform(b, 3 * part_len, beat_len, sv, rng, .75), rng, 1, mix_in)
-    for i, c in enumerate((CHORDS_A, CHORDS_A, CHORDS_B, CHORDS_B)):
-        accompany(bass, c, i * part_len, beat_len, rng, .8, 0, mix_in)
-        if i:
-            accompany(chop, c, i * part_len, beat_len, rng, 0, .3, mix_in, .38)
-    f = perform(a, part_len, beat_len, sv, rng) + perform(b, 2 * part_len, beat_len, sv, rng) + perform(b, 3 * part_len, beat_len, sv, rng)
-    h = perform(second_voice(b, CHORDS_B), 2 * part_len, beat_len, sv, rng) + perform(second_voice(b, CHORDS_B), 3 * part_len, beat_len, sv, rng)
-    fiddle = ins.fiddle(f, secs + 1, SR, rng)
-    harp = ins.keyed_fiddle(h, secs + 1, SR, rng)
-    mix = (pan(norm(squeeze) * .9, -.25) + pan(norm(fiddle) * .95, .35) + pan(norm(harp) * .6, -.5)
-           + pan(norm(bass) * .42, 0) + pan(norm(chop) * .3, -.1))
-    # Sista tonen får klinga ut.
-    return finish(mix, .3, rng, secs, False)
+    """Gånglåten. Dragspelet börjar ensamt, fiolen och harpan kommer till."""
+    return farm("garden", GANGLAT, "gang", [("A", 1, 0, 0, .6), ("A", 0, 1, 0, 1), ("B", 0, 1, 1, 1), ("B", .75, 1, 1, 1)])
+
+
+def polska():
+    """Fiolen börjar med harpan under sig."""
+    return farm("polska", POLSKA, "polska", [("A", 0, 1, .7, 0), ("A", .7, 1, .7, 1), ("B", 0, 1, 1, .9), ("B", .8, 1, 1, 1),
+                                              ("A", 1, 0, 1, .9), ("B", .8, 1, 1, 1)])
+
+
+def vals():
+    """Dragspelets låt."""
+    return farm("vals", VALS, "vals", [("A", 1, 0, 0, 1), ("B", .8, .9, 0, 1), ("A", .8, .9, .9, 1), ("B", 1, .9, 1, 1)])
+
+
+def schottis():
+    return farm("schottis", SCHOTTIS, "schottis", [("A", 1, 0, 0, 1), ("A", .8, 1, 0, 1), ("B", 0, 1, 1, .9), ("B", .9, 1, 1, 1),
+                                                    ("A", 1, 0, 1, 1), ("B", .9, 1, 1, 1)])
+
+
+def visa():
+    """Långsamt. Harpan ensam, sedan fiolen, sist båda med dragspelets långa ackord."""
+    return farm("visa", VISA, "visa", [("A", 0, 0, -1, .5), ("B", 0, 1, 0, .9), ("A", 0, 1, .9, 1)])
 
 
 def mobilisering():
     """AABB som marsch: rakare åttondelar, trumma, melodin i oktav på dragspelet."""
     rng = seeded_rng("mobilisering")
-    beat_len, sv = 60 / 106, .53
-    a, b = melody(A), melody(B)
-    part_len = 32 * beat_len
+    tune = replace(GANGLAT, bpm=106, swing=.53)
+    beat, part_len = tune.beat, 32 * tune.beat
     secs = 4 * part_len
     n = int(round(secs * SR))
-    squeeze, bass, chop, drums = (np.zeros(n) for _ in range(4))
+    lead, bass, chop, drums, fiddle, harp = (np.zeros(n) for _ in range(6))
     f, h = [], []
-    for i, (m, c) in enumerate(((a, CHORDS_A), (a, CHORDS_A), (b, CHORDS_B), (b, CHORDS_B))):
-        strong = .85 if i % 2 == 0 else 1
-        accordion_line(squeeze, perform(m, i * part_len, beat_len, sv, rng, strong), rng, 1, mix_wrapped, reeds=(-4, 5, -1200), attack=.02)
-        accompany(bass, c, i * part_len, beat_len, rng, .9, 0, mix_wrapped, .38)
-        accompany(chop, c, i * part_len, beat_len, rng, 0, .35, mix_wrapped, .28)
+    for i, part in enumerate("AABB"):
+        m, c = tune.melody(part), tune.chords(part)
+        accordion_line(lead, perform(m, i * part_len, tune, "marsch", rng, .85 if i % 2 == 0 else 1), rng, mix_wrapped, legato=.86, octave=.6)
+        accompany(bass, chop, c, i * part_len, tune, "marsch", rng, mix_wrapped, .3)
         if i % 2:
-            f += perform(m, i * part_len, beat_len, sv, rng, 1, bind=False)
-            h += perform(second_voice(m, c), i * part_len, beat_len, sv, rng, 1, bind=False)
-    fiddle, harp = np.zeros(n), np.zeros(n)
+            f += perform(m, i * part_len, tune, "marsch", rng, 1, bind=False)
+            h += perform(second_voice(m, c), i * part_len, tune, "marsch", rng, 1, bind=False)
     mix_wrapped(fiddle, ins.fiddle(f, secs + .4, SR, rng), 0, SR)
     mix_wrapped(harp, ins.keyed_fiddle(h, secs + 1.5, SR, rng), 0, SR)
     for t in range(32):
-        s = t * 4 * beat_len
-        for beat, v in ((0, 1), (2, .75)):
-            mix_wrapped(drums, ins.bass_drum(SR, rng), s + beat * beat_len, SR, .9 * v)
+        s = t * 4 * beat
+        for k, v in ((0, 1), (2, .75)):
+            mix_wrapped(drums, ins.bass_drum(SR, rng), s + k * beat, SR, .9 * v)
         pattern = ((0, .5), (1, .8), (1.5, .4), (2, .5), (3, .8), (3.5, .35), (3.75, .4))
         if t % 4 == 3:
             pattern = ((0, .6), (1, .8), (1.5, .5)) + tuple((2 + k / 6, .22 + .05 * k) for k in range(12))
-        for beat, v in pattern:
-            mix_wrapped(drums, ins.snare(SR, rng, v * rng.uniform(.88, 1.08)), s + beat * beat_len + rng.normal(0, .003), SR, .42)
-    mix = (pan(norm(squeeze) * .85, -.2) + pan(norm(fiddle) * .6, .35) + pan(norm(harp) * .42, -.5)
-           + pan(norm(bass) * .5, 0) + pan(norm(chop) * .3, -.1) + pan(norm(drums) * .5, .1))
+        for k, v in pattern:
+            mix_wrapped(drums, ins.snare(SR, rng, v * rng.uniform(.88, 1.08)), s + k * beat + rng.normal(0, .003), SR, .5)
+    mix = (pan(norm(lead) * .85, -.2) + pan(norm(fiddle) * .55, .35) + pan(norm(harp) * .42, -.5)
+           + pan(norm(bass) * .48, 0) + pan(norm(chop) * .22, -.1) + pan(norm(drums) * .5, .1))
     return finish(mix, .22, rng, secs, True)
 
 
 def strid():
-    """AB långsamt: dragspelet spelar blecksektion i låga stämmor, fiolen ligger ovanpå, stor trumma."""
+    """AB långsamt: dragspelet i låga stämmor, fiolen ovanpå, stor trumma."""
     rng = seeded_rng("strid")
-    beat_len, sv = 60 / 69, .5
-    a, b = melody(A), melody(B)
-    part_len = 32 * beat_len
+    tune = GANGLAT_DARK
+    beat, part_len = tune.beat, 32 * tune.beat
     secs = 2 * part_len
     n = int(round(secs * SR))
-    brass, pad_chords, bass, drums = (np.zeros(n) for _ in range(4))
+    low, held, bass, drums, fiddle = (np.zeros(n) for _ in range(5))
     f = []
-    for i, (m, c) in enumerate(((a, DARK_A), (b, DARK_B))):
-        low_reeds = dict(reeds=(-3, 3, -1200), attack=.07, release=.12, bright=.75)
-        accordion_line(brass, perform(m, i * part_len, beat_len, sv, rng, 1, -12), rng, 1, mix_wrapped, **low_reeds)
-        accordion_line(brass, perform(second_voice(m, c), i * part_len, beat_len, sv, rng, .6, -12), rng, 1, mix_wrapped,
-                   **{**low_reeds, "reeds": (-3, 3)})
-        f += perform([x for x in m if x[1] >= 1 or x[0] % 1 == 0], i * part_len, beat_len, sv, rng)
-        k = 0
-        while k < len(c):
-            same = 2 if k + 1 < len(c) and c[k + 1] == c[k] else 1
-            s, l = i * part_len + k * 2 * beat_len, same * 2 * beat_len
-            mix_wrapped(bass, ins.accordion(hz(_BASS[c[k]]), l * .96, SR, rng, (0, 1202, -2), .12, .2, .45), s, SR)
-            for pc in _CHORDS[c[k]]:
-                mix_wrapped(pad_chords, ins.accordion(hz(50 + (pc - 50) % 12), l * .97, SR, rng, (-2, 3), .2, .25, .6), s, SR)
-            k += same
-    fiddle = np.zeros(n)
+    for i, part in enumerate("AB"):
+        m, c = tune.melody(part), tune.chords(part)
+        accordion_line(low, perform(m, i * part_len, tune, "gang", rng, 1, -12), rng, mix_wrapped, legato=.98, octave=.5)
+        accordion_line(low, perform(second_voice(m, c), i * part_len, tune, "gang", rng, .6, -12), rng, mix_wrapped, legato=.98)
+        f += perform([x for x in m if x[1] >= 1 or x[0] % 1 == 0], i * part_len, tune, "gang", rng)
+        hold(bass, held, c, i * part_len, tune, rng, mix_wrapped, 1)
     mix_wrapped(fiddle, ins.fiddle(f, secs + .4, SR, rng), 0, SR)
     for t in range(16):
-        s = t * 4 * beat_len
-        for beat, v in ((0, 1), (1.5, .4), (2, .8)) + (((3, .5), (3.5, .6)) if t % 4 == 3 else ()):
-            mix_wrapped(drums, lowpass(ins.bass_drum(SR, rng, .3), 900, SR), s + beat * beat_len, SR, v)
+        s = t * 4 * beat
+        for k, v in ((0, 1), (1.5, .4), (2, .8)) + (((3, .5), (3.5, .6)) if t % 4 == 3 else ()):
+            mix_wrapped(drums, ins.bass_drum(SR, rng, True), s + k * beat, SR, v)
         if t % 4 == 3:
             for k in range(16):
-                mix_wrapped(drums, ins.snare(SR, rng, .1 + .02 * k), s + (2 + k / 8) * beat_len + rng.normal(0, .004), SR, .4)
-    mix = (pan(norm(brass) * .9, -.1) + pan(norm(fiddle) * .38, .4) + pan(norm(pad_chords) * .4, .15)
-           + pan(norm(bass) * .5, 0) + pan(norm(drums) * .55, 0))
+                mix_wrapped(drums, ins.snare(SR, rng, .12 + .025 * k), s + (2 + k / 8) * beat + rng.normal(0, .004), SR, .5)
+    mix = (pan(norm(low) * .85, -.1) + pan(norm(fiddle) * .42, .4) + pan(norm(held) * .3, .15)
+           + pan(norm(bass) * .4, 0) + pan(norm(drums) * .6, 0))
     return finish(mix, .35, rng, secs, True)

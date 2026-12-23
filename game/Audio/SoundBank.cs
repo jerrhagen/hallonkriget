@@ -6,14 +6,16 @@ namespace Hallonkriget.Game.Audio;
 
 /// <summary>
 /// Ljudfilerna. Ett ljud heter som i art/ljud/catalog.py och ligger som effects/namn_1.wav,
-/// namn_2.wav och så vidare. Saknas en fil är ljudet tyst; spelet går ändå.
+/// namn_2.wav och så vidare. Musiken och bakgrunden är långa och ligger som OGG. Saknas en fil är ljudet
+/// tyst; spelet går ändå.
 /// </summary>
 public sealed class SoundBank
 {
     public static readonly string[] EffectNames =
     {
         "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor",
-        "hona", "gas", "gris", "ko", "far", "hund",
+        "dorr", "steg",
+        "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok",
         "klick", "placera", "klart", "varning",
         "traff", "vedtra", "slangbella", "salthagel", "vas", "traktor", "suck",
         "kyrkklocka", "kaffepanna",
@@ -34,7 +36,7 @@ public sealed class SoundBank
         foreach (var name in EffectNames)
         {
             var variants = new List<AudioStream>();
-            for (int i = 1; Load($"effects/{name}_{i}") is { } stream; i++) variants.Add(stream);
+            for (int i = 1; Load($"effects/{name}_{i}.wav") is { } stream; i++) variants.Add(stream);
             if (variants.Count == 0) Missing.Add(name);
             else _effects[name] = variants.ToArray();
         }
@@ -53,16 +55,17 @@ public sealed class SoundBank
     }
 
     /// <summary>Musiken och bakgrunden: en fil var.</summary>
-    public AudioStream? Track(string path)
+    public AudioStream? Track(string path, bool loop)
     {
-        var stream = Load(path);
+        var stream = Load($"{path}.ogg");
+        if (stream is AudioStreamOggVorbis ogg) ogg.Loop = loop;
         if (stream is null) Missing.Add(path);
         return stream;
     }
 
     private AudioStream? Load(string path)
     {
-        path = $"res://Audio/{path}.wav";
+        path = $"res://Audio/{path}";
         if (!ResourceLoader.Exists(path)) return null;
         if (GD.Load<AudioStream>(path) is not { } stream) return null;
         FileCount++;
