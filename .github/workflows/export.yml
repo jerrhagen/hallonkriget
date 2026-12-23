@@ -75,7 +75,8 @@ jobs:
     # Programmet byggs på Linux men signeras och provas här: en Mac med Apple-processor kör bara kod
     # som är signerad, och signaturen som görs på Linux räcker inte för allt som ligger i paketet.
     needs: bygg
-    runs-on: macos-latest
+    # Intel-Mac: GitHubs maskiner med Apple-processor är ofta fullbelagda. Signeringen gäller båda.
+    runs-on: macos-13
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -117,3 +118,29 @@ jobs:
           name: Hallonkriget-mac
           path: Hallonkriget-mac.zip
           if-no-files-found: error
+
+  prova-mac-arm:
+    # Samma program på en Mac med Apple-processor, när GitHub har en ledig. Får misslyckas utan att
+    # exporten räknas som misslyckad: det är ett prov, programmet är redan klart.
+    needs: mac
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hallonkriget-mac
+      - name: Starta spelet utan fönster
+        run: |
+          unzip -q Hallonkriget-mac.zip
+          app=$(ls -d *.app | head -1)
+          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -1)"
+          "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med kod $?"
+          tail -30 logg.txt
+          if ! grep -q "Ljudprov:" logg.txt; then
+            sleep 5
+            rapport=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+            test -n "$rapport" && head -c 6000 "$rapport"
+            echo "Spelet kom aldrig igång"; exit 1
+          fi
+          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi

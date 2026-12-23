@@ -2,6 +2,13 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Förädlingen
+
+- Aron bad om en genomgång när spelet var klart första gången: fel, om det kan bli bättre, om det är roligt, och ändringar utanför designdokumentet. Han kan inte speltesta själv på länge.
+- Tre spelare i dagboksform (`docs/granskning/dagbocker.md`) fann att en vanlig match är tom i 26–37 minuter och sedan avgörs på en till två minuter, att en gåsräd vid minut 29 vinner mot datorn på svår, att hallonen inte spelar någon roll, att Sixten och Major bara är porträtt, och att lägren känns lika i fyrtio minuter. Rösten och kafferasten är det som fungerar bäst, och uppdrag 7 (Hallonsnåret) är spelets bästa stund.
+- Stegen F0–F8 står i implementationsplanen. Ordningen: först det som känns orättvist och är billigt (F1), sedan det som gör en vanlig match levande (F2, F3), sedan spelets ansikte och humor (F4, F5), slutet och lägren (F6), och sist mätning, speltest och film.
+- Det som inte ändras: reglerna för ekonomin, stridens grund och kampanjens uppdrag, som speltesten har fått att fungera.
+
 ## 2026-12-23: Efter fjärde speltestet
 
 Uppdrag 7, 9 och 10 spelade genom gränssnittet sedan de gjordes om. De gick att vinna, men 9 och 10 kostade den som följde råden hela armén en gång på vägen. Spelningarna står i `docs/speltest.md` (Fjärde omgången).
