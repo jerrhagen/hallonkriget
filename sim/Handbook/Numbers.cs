@@ -28,7 +28,7 @@ namespace Hallonkriget.Sim.Handbook;
 public sealed class Numbers
 {
     /// <summary>Filerna som texterna får hämta tal ur.</summary>
-    public static readonly string[] Files = { "goods", "buildings", "food", "trade", "units", "professions", "humor", "snabbstart" };
+    public static readonly string[] Files = { "goods", "buildings", "food", "trade", "units", "professions", "humor", "snabbstart", "start", "snaret" };
 
     private static readonly string[] Words =
     {

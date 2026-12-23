@@ -52,6 +52,7 @@ public partial class BookPage : Sheet
     {
         (_data, _faction, _close) = (data, faction, close);
         _topic = topic ?? _last;
+        Theme = BookText.Theme();
     }
 
     public override void _Ready()
@@ -62,11 +63,16 @@ public partial class BookPage : Sheet
         _cell = CustomMinimumSize.X > 900 ? 42 : 36;
 
         var top = (HBoxContainer)Rows.GetChild(0);
+        // Bladets eget namn är skrivet med spelets vanliga bokstäver.
+        var name = BookText.Title("Gårdsboken").Fill();
+        top.GetChild(0).Free();
+        top.With(name);
+        top.MoveChild(name, 0);
         var tabs = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         tabs.AddThemeConstantOverride("separation", 3);
-        foreach (var (tab, name) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
+        foreach (var (tab, label) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
         {
-            var b = MenuParts.Button(name, 32);
+            var b = MenuParts.Button(label, 32);
             b.CustomMinimumSize = new Vector2(84, 32);
             b.OnPress(() => Open(First(tab)));
             tabs.AddChild(_tabs[tab] = b);
@@ -174,7 +180,7 @@ public partial class BookPage : Sheet
                 foreach (var (topic, title) in BookTopic.Pages(book))
                 {
                     var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 31) };
-                    b.Containing(Style.Text(title), 10);
+                    b.Containing(BookText.Text(title), 10);
                     b.OnPress(() => Open(topic));
                     _entries[topic] = b;
                     _index.AddChild(b);
@@ -194,7 +200,7 @@ public partial class BookPage : Sheet
             grid.AddChild(button);
         }
         if (_index.GetChildCount() > 0) _index.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
-        _index.With(Style.Small(title), grid);
+        _index.With(BookText.Small(title), grid);
     }
 
     // ---- Knapparna, som sidorna och kedjorna också använder ----

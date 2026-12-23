@@ -47,13 +47,13 @@ public sealed class BookArticle
         var side = Seen(def.Faction);
         var facts = Row(14);
         foreach (var c in def.Cost) facts.AddChild(Amount(c.Good, c.Count.ToString()));
-        facts.AddChild(Style.Small(def.Buildable ? $"{Seconds(def.BuildTicks)} sekunder att bygga" : "Står från början"));
+        facts.AddChild(BookText.Small(def.Buildable ? $"{Seconds(def.BuildTicks)} sekunder att bygga" : "Står från början"));
         var lines = new List<Control> { facts };
         var inside = Row(14);
         if (def.Worker is { } w)
         {
             var worker = _data.Professions[_data.ProfessionIndex(w)];
-            inside.AddChild(Row(6).With(_page.FolkButton(worker, Cell).Button, Style.Text(worker.Name, 13)));
+            inside.AddChild(Row(6).With(_page.FolkButton(worker, Cell).Button, BookText.Name(worker.Name)));
         }
         // En säng i ett hörn har alla hus med en arbetare. Det som är värt att veta är förråden och logen.
         if (def.Beds > 1) inside.AddChild(new IconCount(Icons.Symbol("sang"), 26, $"{def.Beds} sängar", 13));
@@ -75,15 +75,15 @@ public sealed class BookArticle
         if (def.Table > 0)
         {
             Heading("Det som ställs på bordet");
-            foreach (var f in _data.Foods) _rows.AddChild(Flow(6).With(From(f.Good, side), Arrow(), Named(f.Good), Style.Small($"{f.Mood} i humör{Bonus(f)}")));
+            foreach (var f in _data.Foods) _rows.AddChild(Flow(6).With(From(f.Good, side), Arrow(), Named(f.Good), BookText.Small($"{f.Mood} i humör{Bonus(f)}")));
         }
         if (def.School is { } school)
         {
             Heading("Det en elev kostar");
             foreach (var pay in school.Pay)
-                foreach (var a in pay) _rows.AddChild(Row(6).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count), Style.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe")));
+                foreach (var a in pay) _rows.AddChild(Row(6).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count), BookText.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe")));
             foreach (int tool in _data.Professions.Select(p => p.Tool).Where(t => t >= 0).Distinct())
-                _rows.AddChild(Row(6).With(From(tool, side), Arrow(), Named(tool, 1), Style.Small("till de flesta yrken")));
+                _rows.AddChild(Row(6).With(From(tool, side), Arrow(), Named(tool, 1), BookText.Small("till de flesta yrken")));
         }
         if (def.Barracks)
         {
@@ -92,8 +92,8 @@ public sealed class BookArticle
             {
                 var gear = Flow(4);
                 foreach (var a in u.Gear) gear.AddChild(_page.GoodButton(a.Good, Cell).Button);
-                if (u.Recruits > 0) gear.AddChild(Style.Small("och " + Recruits(u.Recruits)));
-                _rows.AddChild(Row(4).With(_page.UnitButton(u, Cell).Button, Label(u.Name, 142), gear));
+                if (u.Recruits > 0) gear.AddChild(BookText.Small("och " + Recruits(u.Recruits)));
+                _rows.AddChild(Row(4).With(_page.UnitButton(u, Cell).Button, Beside(u.Name, 142), gear));
             }
         }
         if (def.FixedUnit >= 0) Guard(def, _data.Units[def.FixedUnit], side);
@@ -106,7 +106,7 @@ public sealed class BookArticle
         var row = Flow(6);
         if (unit.Ammo is { } ammo) row.With(From(ammo.Good, side), Arrow(), Named(ammo.Good), Arrow());
         if (unit.Eats >= 0) row.With(From(unit.Eats, side), Arrow(), Named(unit.Eats), Arrow());
-        _rows.AddChild(row.With(_page.UnitButton(unit, Cell).Button, Style.Small(Catalog.Strength(unit))));
+        _rows.AddChild(row.With(_page.UnitButton(unit, Cell).Button, BookText.Small(Catalog.Strength(unit))));
     }
 
     /// <summary>En rad: husen där råvarorna görs, råvarorna, det som blir och husen som ska ha det. Allt går att klicka på.</summary>
@@ -119,9 +119,9 @@ public sealed class BookArticle
             foreach (var a in r.In) into.AddChild(Row(4).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count)));
             row.AddChild(into);
         }
-        else if ((r.Gather ?? def.Gather) is { } g) row.AddChild(Label($"{Capital(BookJson.Name(g.Terrain))} inom {g.Radius} rutor", 104));
+        else if ((r.Gather ?? def.Gather) is { } g) row.AddChild(Beside($"{Capital(BookJson.Name(g.Terrain))} inom {g.Radius} rutor", 104));
         var time = Column(-2);
-        time.With(Arrow(), Style.Small(def.MorningTrades > 0 ? "" : $"{Seconds(r.Ticks)} s"));
+        time.With(Arrow(), BookText.Small(def.MorningTrades > 0 ? "" : $"{Seconds(r.Ticks)} s"));
         foreach (var l in time.GetChildren().OfType<Label>()) l.HorizontalAlignment = HorizontalAlignment.Center;
         row.AddChild(time);
         var made = Column(2);
@@ -157,10 +157,10 @@ public sealed class BookArticle
             // Pannkakorna tar fyra varor, och de får inte plats på en rad.
             var recipe = Flow(6);
             foreach (var a in s.Recipe.In) recipe.AddChild(Named(a.Good, a.Count));
-            if (s.Recipe.In.Length == 0 && (s.Recipe.Gather ?? s.House.Gather) is { } g) recipe.AddChild(Style.Small(Capital(BookJson.Name(g.Terrain))));
+            if (s.Recipe.In.Length == 0 && (s.Recipe.Gather ?? s.House.Gather) is { } g) recipe.AddChild(BookText.Small(Capital(BookJson.Name(g.Terrain))));
             var made = Row(6).With(Arrow(), Amount(good.Index, s.Recipe.Out.First(a => a.Good == good.Index).Count.ToString()));
-            if (s.House.MorningTrades == 0) made.AddChild(Style.Small($"{Seconds(s.Recipe.Ticks)} s"));
-            _rows.AddChild(Row(6).With(_page.HouseButton(s.House, Cell).Button, Label(s.House.Name, 124), recipe.With(made)));
+            if (s.House.MorningTrades == 0) made.AddChild(BookText.Small($"{Seconds(s.Recipe.Ticks)} s"));
+            _rows.AddChild(Row(6).With(_page.HouseButton(s.House, Cell).Button, Beside(s.House.Name, 124), recipe.With(made)));
         }
 
         Heading("Går till");
@@ -168,7 +168,7 @@ public sealed class BookArticle
         grid.AddThemeConstantOverride("h_separation", 8);
         float half = _width / 2 - 8;
         foreach (var u in Links.Uses(_data, good.Index, side))
-            if (Consumer(u) is { } c) grid.AddChild(Row(6).With(c, Label(Meaning(u, good.Index), half - Cell - 8)));
+            if (Consumer(u) is { } c) grid.AddChild(Row(6).With(c, Beside(Meaning(u, good.Index), half - Cell - 8)));
         _rows.AddChild(grid);
 
         var chain = _book.ChainFor(good.Index, side ?? Faction.Torpet) ?? _book.ChainFor(good.Index, Faction.Storgarden);
@@ -204,14 +204,14 @@ public sealed class BookArticle
         if (house is not null)
         {
             Heading(p.Role == PersonRole.Recruit ? "Väntar i" : "Arbetar i");
-            _rows.AddChild(Row(8).With(_page.HouseButton(house, 52).Button, Style.Text(house.Name)));
+            _rows.AddChild(Row(8).With(_page.HouseButton(house, 52).Button, BookText.Text(house.Name)));
         }
         if (_data.Buildings.FirstOrDefault(b => b.School is not null) is not { School: { } school } room) return;
         Heading("Lärs upp i");
-        var row = Row(6).With(_page.HouseButton(room, 52).Button, Style.Text(room.Name));
+        var row = Row(6).With(_page.HouseButton(room, 52).Button, BookText.Text(room.Name));
         foreach (var a in school.Pay[0]) row.AddChild(Named(a.Good, a.Count));
         if (p.Tool >= 0) row.AddChild(Named(p.Tool, 1));
-        _rows.AddChild(row.With(Style.Small($"{Seconds(school.Ticks)} s")));
+        _rows.AddChild(row.With(BookText.Small($"{Seconds(school.Ticks)} s")));
         if (p.Role == PersonRole.Carrier)
             foreach (var f in Enum.GetValues<Faction>())
                 if ((_faction ?? f) == f) Say($"På {Catalog.Name(f)} bär var och en {NarratorLines.Word(p.For(f).Load)} åt gången.", Style.Faded);
@@ -230,7 +230,7 @@ public sealed class BookArticle
         Say(text.Weak, Style.Faded);
 
         var numbers = Row(22);
-        void Number(string name, string value) => numbers.AddChild(Column(-2).With(Style.Small(name), Style.Text(value, 20)));
+        void Number(string name, string value) => numbers.AddChild(Column(-2).With(BookText.Small(name), BookText.Number(value)));
         if (unit.Attack > 0) Number("Anfall", unit.Attack.ToString());
         if (unit.Fixed is null)
         {
@@ -239,6 +239,7 @@ public sealed class BookArticle
         }
         Number("Når", unit.IsRanged ? $"{unit.Range} rutor" : unit.Reach > 1 ? $"{unit.Reach} rutor" : "nära");
         if (unit.MinRange > 0) Number("Inte närmare än", $"{unit.MinRange} rutor");
+        if (unit.Storm > 0) Number("Första slaget i en stormning", $"+{unit.Storm}");
         _rows.AddChild(numbers);
 
         if (unit.Gear.Length > 0 || unit.Recruits > 0 || unit.Fixed is not null)
@@ -246,14 +247,14 @@ public sealed class BookArticle
             Heading(unit.Fixed is null ? "Det en beställning kostar" : "Sitter i");
             // Kavalleriet bär fyra saker, och de får inte plats på en rad i ett litet fönster.
             var row = Flow(6);
-            if (unit.Fixed is { } house) row.With(_page.HouseButton(_data.Building(house), Cell).Button, Style.Text(_data.Building(house).Name));
+            if (unit.Fixed is { } house) row.With(_page.HouseButton(_data.Building(house), Cell).Button, BookText.Text(_data.Building(house).Name));
             // Fem gäss på en gång kostar fem gäss.
             foreach (var a in unit.Gear) row.AddChild(Named(a.Good, a.Count * unit.Squad));
             if (unit.Recruits > 0 && _data.Professions.FirstOrDefault(p => p.Role == PersonRole.Recruit) is { } recruit)
-                row.AddChild(Row(6).With(_page.FolkButton(recruit, Cell).Button, Style.Text(Recruits(unit.Recruits), 13)));
-            if (unit.Ammo is { } ammo) row.AddChild(Row(6).With(Style.Small("Skjuter"), Named(ammo.Good)));
-            if (unit.Fuel is { } fuel && unit.Gear.All(a => a.Good != fuel.Good)) row.AddChild(Row(6).With(Style.Small("Går på"), Named(fuel.Good)));
-            if (unit.Eats >= 0) row.AddChild(Row(6).With(Style.Small("Äter"), Named(unit.Eats)));
+                row.AddChild(Row(6).With(_page.FolkButton(recruit, Cell).Button, BookText.Name(Recruits(unit.Recruits))));
+            if (unit.Ammo is { } ammo) row.AddChild(Row(6).With(BookText.Small("Skjuter"), Named(ammo.Good)));
+            if (unit.Fuel is { } fuel && unit.Gear.All(a => a.Good != fuel.Good)) row.AddChild(Row(6).With(BookText.Small("Går på"), Named(fuel.Good)));
+            if (unit.Eats >= 0) row.AddChild(Row(6).With(BookText.Small("Äter"), Named(unit.Eats)));
             _rows.AddChild(row);
         }
 
@@ -272,11 +273,11 @@ public sealed class BookArticle
         foreach (var u in others) grid.AddChild(_page.UnitButton(u, cell).Button);
         void Line(string name, Func<UnitDef, int> strikes)
         {
-            grid.AddChild(Style.Small(name));
+            grid.AddChild(BookText.Small(name));
             foreach (var u in others)
             {
                 int n = strikes(u);
-                var label = Style.Text(n > 0 ? n.ToString() : "–", 15, n is > 0 and <= 6 ? Style.Ink : Style.Faded);
+                var label = BookText.Text(n > 0 ? n.ToString() : "–", n is > 0 and <= 6 ? Style.Ink : Style.Faded);
                 label.HorizontalAlignment = HorizontalAlignment.Center;
                 grid.AddChild(label);
             }
@@ -301,12 +302,12 @@ public sealed class BookArticle
             case BookTopic.Steps:
             case BookTopic.Tips:
                 var entries = index == BookTopic.Steps ? _book.Steps : _book.Advice;
-                _rows.AddChild(Style.Title(index == BookTopic.Steps ? "De första tio minuterna" : "Tio råd från Sixten"));
+                _rows.AddChild(BookText.Title(index == BookTopic.Steps ? "De första tio minuterna" : "Tio råd från Sixten"));
                 for (int i = 0; i < entries.Count; i++)
-                    _rows.AddChild(Row(10).With(Top(Label((i + 1).ToString(), 24, 20)), Column(0).With(Style.Heading(entries[i].Title), Text(entries[i].Text, _width - 40, Style.Faded))));
+                    _rows.AddChild(Row(10).With(Top(Style.Wrapped(BookText.Title((i + 1).ToString()), 26)), Column(0).With(BookText.Heading(entries[i].Title), index == BookTopic.Tips ? Style.Wrapped(BookText.Hand(entries[i].Text), _width - 40) : Text(entries[i].Text, _width - 40, Style.Faded))));
                 break;
             case BookTopic.Keys:
-                _rows.AddChild(Style.Title("Tangenter och klick"));
+                _rows.AddChild(BookText.Title("Tangenter och klick"));
                 foreach (var group in _book.Keys)
                 {
                     Heading(group.Title);
@@ -318,12 +319,12 @@ public sealed class BookArticle
                 break;
             default:
                 var chapter = _book.Chapters[index - BookTopic.FirstChapter];
-                _rows.AddChild(Style.Title(chapter.Title));
+                _rows.AddChild(BookText.Title(chapter.Title));
                 Say(chapter.Lead, Style.Faded);
                 foreach (string line in chapter.Lines)
                 {
                     if (line.StartsWith("# ")) Heading(line[2..]);
-                    else if (line.StartsWith("- ")) _rows.AddChild(Row(8).With(Top(Style.Text("•")), Text(line[2..], _width - 18)));
+                    else if (line.StartsWith("- ")) _rows.AddChild(Row(8).With(Top(BookText.Text("•")), Text(line[2..], _width - 18)));
                     else Say(line);
                 }
                 break;
@@ -337,15 +338,15 @@ public sealed class BookArticle
     {
         picture.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         float width = _width - picture.GetCombinedMinimumSize().X - 16;
-        var title = Flow(12).With(Style.Title(name));
-        if (only != "") title.AddChild(Style.Small(only));
+        var title = Flow(12).With(BookText.Title(name));
+        if (only != "") title.AddChild(BookText.Small(only));
         var words = Column(6).With(title);
         if (text != "") words.AddChild(Text(text, width));
         foreach (var c in more) words.AddChild(c);
         _rows.AddChild(Row(16).With(picture, words));
     }
 
-    private void Heading(string text) => _rows.With(Style.Divider(), Style.Heading(text));
+    private void Heading(string text) => _rows.With(Style.Divider(), BookText.Heading(text));
 
     private void Say(string text, Color? color = null)
     {
@@ -360,11 +361,12 @@ public sealed class BookArticle
         _rows.AddChild(new ChainView(_page, _data, chain, _width));
     }
 
-    private static Label Text(string text, float width, Color? color = null) => Style.Wrapped(Style.Text(text, 15, color), width);
+    private static Label Text(string text, float width, Color? color = null) => Style.Wrapped(BookText.Text(text, color), width);
 
-    private static Label Label(string text, float width, int size = 13) => Style.Wrapped(Style.Text(text, size), width);
+    /// <summary>Ett namn intill en bild, brutet på den bredd det får.</summary>
+    private static Label Beside(string text, float width) => Style.Wrapped(BookText.Name(text), width);
 
-    private static Label Arrow() => Style.Text("→", 15, Style.Faded);
+    private static Label Arrow() => BookText.Text("→", Style.Faded);
 
     private static T Top<T>(T control) where T : Control
     {
@@ -407,10 +409,10 @@ public sealed class BookArticle
     private Button Named(int good, int count = 0)
     {
         string name = _data.Goods[good].Name;
-        var label = Style.Text(count > 0 ? $"{count} {name.ToLowerInvariant()}" : name, 13);
+        var label = BookText.Name(count > 0 ? $"{count} {name.ToLowerInvariant()}" : name);
         var b = MenuParts.Button("", Cell);
         var content = Row(4).With(new IconView(Icons.Good(_data, good), 26), label);
-        b.CustomMinimumSize = new Vector2(26 + 4 + ThemeDB.FallbackFont.GetStringSize(label.Text, HorizontalAlignment.Left, -1, 13).X + 18, Cell);
+        b.CustomMinimumSize = new Vector2(26 + 4 + BookText.Plain.GetStringSize(label.Text, HorizontalAlignment.Left, -1, BookText.SmallSize).X + 18, Cell);
         b.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         b.Containing(content, 7);
         return b.OnPress(() => _page.Open(BookTopic.Of(_data.Goods[good])));
