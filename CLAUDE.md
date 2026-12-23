@@ -30,7 +30,7 @@ sim.cli/     kör matcher utan grafik
 net/         multiplayer i låsteg, rent C# utan Godot (net/README.md)
 net.tests/   xUnit: hela matcher över ett nät i minnet
 game/        Godot 4.4-projektet (C#), läser GameState och ritar
-art/         SVG-källor, palette.json, svg-biblioteket och render.py; ljudens syntes i art/ljud/
+art/         SVG-källor, palette.json, svg-biblioteket och render.py; ljudens inspelningar och låtarna i art/ljud/
 docs/        designdokumentet och beslut
 ```
 
@@ -55,8 +55,9 @@ python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorst
 dotnet run --project sim.cli -c Release -- uppdrag gassen     # ett uppdrag i kampanjen med sin spelplan (--karta, --passiv; utan namn: alla)
 python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py)
 python tools/exportera.py           # exporterar till Windows och Mac i bygge/ (kräver Godots exportmallar)
-python3 art/ljud/render.py [namn]   # ljud och musik -> WAV i game/Audio (kräver: pip install numpy scipy)
-python3 art/ljud/check.py           # kontrollerar nivåer, toppar och skarvar, ritar spektrogram i art/out/ljud (kräver också pillow)
+python3 art/ljud/render.py [namn]   # inspelningarna och låtarna i art/ljud -> game/Audio (kräver: pip install numpy scipy soundfile)
+python3 art/ljud/check.py           # kontrollerar nivåer, toppar, skarvar och licenser, ritar spektrogram i art/out/ljud (kräver också pillow; --mot mapp jämför med äldre ljud)
+python3 art/ljud/sources.py         # skriver art/ljud/KALLOR.md ur inspelningar/kallor.json; en ny inspelning ska ha en post där
 ```
 
 Godot-projektet öppnas från `game/project.godot` med Godot 4.4 .NET.

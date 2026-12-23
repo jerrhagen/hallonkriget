@@ -65,7 +65,7 @@ def luft():
     n = int(secs * SR)
     gust = swell(rng, n, (1, 2, 3, 5))
     out = endless("vind_1", .3, 11.5, secs, rng, 150) * (.3 + .7 * gust)
-    out += .5 * endless("vind_2", .2, 7, secs, rng, 90, piece=3.5) * (.5 + .5 * np.roll(gust, n // 7, axis=0))
+    out += .3 * endless("vind_2", .2, 7, secs, rng, 90, piece=3.5) * (.5 + .5 * np.roll(gust, n // 7, axis=0))
     # Gräshoppor i ängen: tre stycken, var och en från sitt håll.
     songs = [clip("grashoppa", a, b, SR, hp=5500, clean=15, fade_in=.05, fade_out=.1) for a, b in ((.6, 5.0), (8.6, 12.4), (15.0, 19.6))]
     scatter(out, [(songs, (4, 19, 33), -.6, .35, 1.1), (songs[1:], (11.5, 27, 41), .7, .6, .9)], rng)

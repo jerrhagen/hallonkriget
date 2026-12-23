@@ -61,7 +61,7 @@ public partial class GameAudio : Node
     /// </summary>
     public const string Credits =
         "Fåglarna, gräshopporna och stenen är inspelade av CGEffex, inchadney, Jonn Leffmann, martats, Mattix145, reinsamba "
-        + "och Σ64 (CC BY 3.0, klippta och blandade).";
+        + "och Σ64 (CC BY 3.0, klippta och blandade). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
 
     /// <summary>Rådgivarens varning klämtar högst så här ofta. I en svält eller en strid kommer de tätt.</summary>
     private const double WarningGap = 20;

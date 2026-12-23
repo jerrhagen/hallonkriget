@@ -9,10 +9,14 @@ from dsp import highpass, loudness, mean_loudness, soft_peak, trim, write_ogg, w
 
 
 def level(x, sr, target, mean):
-    """Drar ljudet till målet och rundar topparna som ändå sticker upp."""
+    """
+    Drar ljudet till målet och rundar topparna som sticker upp. Ett inspelat slag är så kort att det kan ha en
+    topp 20 dB över det man hör, och det blir en knäpp mot en tyst gård.
+    """
+    ceiling = min(catalog.CEILING, 10 ** ((target + (18 if mean else 14)) / 20))
     measure = (lambda y: mean_loudness(y, sr)) if mean else (lambda y: loudness(y, sr, catalog.WINDOW))
     for _ in range(6):
-        x = soft_peak(x * 10 ** ((target - measure(x)) / 20), catalog.CEILING)
+        x = soft_peak(x * 10 ** ((target - measure(x)) / 20), ceiling)
     return x
 
 
