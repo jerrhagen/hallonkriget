@@ -122,7 +122,7 @@ public partial class Gard : Node2D
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel))
-            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.First(b => b.Def.Id == sel).Id);
+            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.Where(b => b.Def.Id == sel).MinBy(b => b.Owner != _match.LocalPlayer)!.Id);
         if (Args.TryGetValue("flik", out var tab))
             _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (Args.TryGetValue("grupp", out var grp))

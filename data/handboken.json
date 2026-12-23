@@ -214,6 +214,22 @@
     { "id": "brodet", "titel": "Och så brödet", "text": "{=Tre} bärare till, en bod mitt på gården, och sedan åker, brunn, kvarn och bagarstuga nära varandra. Lär upp en mjölnare och en bagare. När brödet står på bordet går gården runt, och det är dags att tänka på grannen." }
   ],
 
+  "husgrupper": [
+    { "titel": "Gårdsplanen", "hus": ["stugan", "mangardsbyggnaden", "boden", "lillstugan", "kafferepet", "lanthandeln", "rosteriet", "mjolkpallen"] },
+    { "titel": "Skog, sten och järn", "hus": ["skogshuggarkojan", "sagboden", "vedboden", "stenrojarboden", "brunnen", "skrotboden", "smedjan", "snickarboden"] },
+    { "titel": "Åker och kök", "hus": ["akern", "kvarnen", "bagarstugan", "angen", "fiskeboden", "barplockarstugan", "koket", "bryggstugan"] },
+    { "titel": "Djuren och det de ger", "hus": ["honshuset", "gashagen", "grisstian", "ladugarden", "farhagen", "slakteriet", "stickstugan", "garveriet"] },
+    { "titel": "Det som hör kriget till", "hus": ["logen", "uppfinnarverkstan", "maskinhallen", "vedtraven", "hundkojan", "gardsgard", "staket"] }
+  ],
+
+  "varugrupper": [
+    { "titel": "Till bygget och smedjan", "varor": ["timmer", "brador", "ved", "sten", "skrot", "jarn", "verktyg", "skinn", "lader"] },
+    { "titel": "Från åkern och snåret", "varor": ["sad", "potatis", "ho", "mjol", "hallon", "kart", "vatten"] },
+    { "titel": "Från djuren", "varor": ["agg", "mjolk", "ull", "hona", "gas", "gris", "sugga"] },
+    { "titel": "På bordet", "varor": ["pannkakor", "sylt", "korv", "knackebrod", "abborre", "svagdricka", "kaffe", "surrogatkaffe"] },
+    { "titel": "Till armén", "varor": ["rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans", "traktor", "bensin"] }
+  ],
+
   "hus": {
     "stugan": { "text": "Här bor Algot. Stugan är gårdens första förråd och rymmer {buildings.stugan.storage} varor.", "rad": "Den som ger upp går hit och vilar. Går inte att riva." },
     "mangardsbyggnaden": { "text": "Här bor Holger. Byggnaden är gårdens första förråd och rymmer {buildings.mangardsbyggnaden.storage} varor.", "rad": "Den som ger upp går hit och vilar. Går inte att riva." },

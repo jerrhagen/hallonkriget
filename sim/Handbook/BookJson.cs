@@ -59,6 +59,22 @@ public static class BookJson
                 w.WriteString("title", g.Title);
                 List(w, "lines", g.Lines, l => { w.WriteString("key", l.Key); w.WriteString("text", l.Text); });
             });
+            List(w, "house_groups", book.HouseGroups, g =>
+            {
+                w.WriteString("title", g.Title);
+                Strings(w, "items", Array.ConvertAll(g.Items, i => data.Buildings[i].Id));
+            });
+            List(w, "good_groups", book.GoodGroups, g =>
+            {
+                w.WriteString("title", g.Title);
+                Strings(w, "items", Array.ConvertAll(g.Items, i => data.Goods[i].Id));
+            });
+            List(w, "food", data.Foods, f =>
+            {
+                w.WriteString("good", data.Goods[f.Good].Id);
+                w.WriteNumber("mood", f.Mood);
+                w.WriteString("bonus", f.Bonus.ToString().ToLowerInvariant());
+            });
             List(w, "houses", data.Buildings, b =>
             {
                 w.WriteString("id", b.Id);

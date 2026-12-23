@@ -118,4 +118,11 @@ public class BookTests
     }
 
     internal static Numbers Read() => new(TestData.Game, TestData.Read, Book.Maps.Count);
+
+    [Fact]
+    public void EveryHouseAndGoodIsInOneGroup()
+    {
+        Assert.Equal(Enumerable.Range(0, TestData.Game.Buildings.Count), Book.HouseGroups.SelectMany(g => g.Items).Order());
+        Assert.Equal(Enumerable.Range(0, TestData.Game.Goods.Count), Book.GoodGroups.SelectMany(g => g.Items).Order());
+    }
 }

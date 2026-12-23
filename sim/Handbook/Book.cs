@@ -22,6 +22,9 @@ public sealed record KeyLine(string Key, string Text);
 
 public sealed record KeyGroup(string Title, KeyLine[] Lines);
 
+/// <summary>Hus eller varor som hör ihop. Items är deras nummer i datan.</summary>
+public sealed record Group(string Title, int[] Items);
+
 /// <summary>
 /// Handboken: texterna i data/handboken.json med talen ur speldatan på plats, vilka hus som gör och tar varje vara, och
 /// kedjorna. Gårdsboken i spelet och det tryckta häftet (tools/handbok.py) läser båda den här, så att de säger samma sak.
@@ -56,6 +59,10 @@ public sealed class Book
 
     /// <summary>Kedjorna som är uppritade i häftet.</summary>
     public IReadOnlyList<Chain> Chains { get; private init; } = Array.Empty<Chain>();
+
+    /// <summary>Husen och varorna i bokens ordning, med en rubrik för varje grupp.</summary>
+    public IReadOnlyList<Group> HouseGroups { get; private init; } = Array.Empty<Group>();
+    public IReadOnlyList<Group> GoodGroups { get; private init; } = Array.Empty<Group>();
 
     // Efter numret i datan.
     private readonly HouseText[] _houses;
@@ -166,7 +173,26 @@ public sealed class Book
             Keys = keys,
             Maps = maps,
             Chains = chains,
+            HouseGroups = Groups(root, "husgrupper", "hus", data.Buildings.Count, id => data.Building(id).Index),
+            GoodGroups = Groups(root, "varugrupper", "varor", data.Goods.Count, data.GoodIndex),
         };
+    }
+
+    /// <summary>Det som inte står i någon grupp hamnar i den sista, så att ett nytt hus syns i boken också innan den är ändrad.</summary>
+    private static List<Group> Groups(JsonElement root, string part, string key, int all, Func<string, int> index)
+    {
+        var groups = new List<Group>();
+        var placed = new bool[all];
+        foreach (var e in root.GetProperty(part).EnumerateArray())
+        {
+            int[] items = Array.ConvertAll(Strings(e, key), id => index(id));
+            foreach (int i in items) placed[i] = true;
+            groups.Add(new Group(e.GetProperty("titel").GetString() ?? "", items));
+        }
+        var rest = new List<int>();
+        for (int i = 0; i < all; i++) if (!placed[i]) rest.Add(i);
+        if (rest.Count > 0 && groups.Count > 0) groups[^1] = groups[^1] with { Items = [.. groups[^1].Items, .. rest] };
+        return groups;
     }
 
     private static JsonElement? Under(JsonElement root, string part, string id) =>
