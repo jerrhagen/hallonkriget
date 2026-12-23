@@ -49,6 +49,9 @@ public partial class PersonView : Node2D
     private int _unit = -1, _hopUntil, _strikes, _hits, _loadedAt, _eatUntil;
     private bool _shuffling, _noCoffee, _caught, _sits, _swung, _settled;
     private int _stoodSince;
+
+    /// <summary>Står och tittar på något som inte händer varje dag (Secrets.Sight).</summary>
+    private bool _gapes;
     private TilePoint _stoodAt;
     private int _quitUntil;
     private Action? _onHit;
@@ -226,6 +229,12 @@ public partial class PersonView : Node2D
             _world.Places.Reserve(Person.Id, sim + _spread, Half, Height);
             return _spread;
         }
+        // Den lediga kan ha hittat på något eget, som att dansa runt majstången.
+        if (Pastime(state) is { } pastime)
+        {
+            _world.Places.Reserve(Person.Id, pastime.At, Half, Height);
+            return pastime.At - sim;
+        }
         // Den som just har blivit ledig får ofta något nytt att göra med en gång, och går inte åt sidan för det.
         return Stood(state) < Second ? _offset : _world.Places.Stand(Person.Id, sim + _spread, Half, Height, inRank: false) - sim;
     }
@@ -252,6 +261,10 @@ public partial class PersonView : Node2D
     }
 
     private const int Second = GameState.TicksPerSecond;
+
+    /// <summary>Det den som är ledig har för sig på egen hand, eller null.</summary>
+    private Pastime? Pastime(GameState state) =>
+        Person.Job == PersonJob.Idle && Person.Carrying < 0 && Stood(state) > 2 * Second ? _world.Secrets?.PastimeOf(Person.Id) : null;
 
     /// <summary>Halva bredden och höjden i bild, för den som står bredvid.</summary>
     private float Half => Mathf.Max(15, _doll.Figure.ShadowWidth * _doll.Scale.X * 0.46f);
@@ -366,6 +379,18 @@ public partial class PersonView : Node2D
         bool fighting = !stepping && !Birds && _world.Order.InClash(Person.Id) is not null && Person.Foe >= 0;
         if (fighting) walking = move.Length() > 3;
         if (walking) _settled = false;
+        // En älg går förbi. Den som inte är på väg någonstans stannar upp, mitt i slaget om det behövs.
+        var sight = snap || walking || eating || Quitting || !Visible || Person.PauseTicks > 0 ? null : _world.Secrets?.Sight(_to, Person.CombatTicks > 0);
+        _gapes = sight is not null;
+        if (sight is { } seen)
+        {
+            _settled = false;
+            _pace = 0;
+            _doll.Face(seen.At - _to);
+            _doll.Rest();
+            if (seen.Up && _doll.Gesturing is null && _doll.Can("molnen")) _doll.Gesture("molnen");
+            return;
+        }
         if (walking && !fighting) _doll.Face(move);
         else if (!Quitting) FaceStanding(state, group);
         // Farten över några tick: en ryckig gång ska inte byta gångart hela tiden.
@@ -461,7 +486,7 @@ public partial class PersonView : Node2D
     /// </summary>
     public void Strike(GameEvent e, IReadOnlyList<PersonView> victims)
     {
-        if (!Visible || Person.Unit < 0) return;
+        if (!Visible || Person.Unit < 0 || _gapes) return;
         var state = State;
         var u = _data.Units[Person.Unit];
         Land(e, victims, state, u);
@@ -719,6 +744,13 @@ public partial class PersonView : Node2D
             return;
         }
         if (Quitting) return;
+        if (!walking && Pastime(state) is { Motion: { } motion } pastime && _doll.Can(motion))
+        {
+            _doll.Play(motion);
+            if (pastime.Look != 0) _doll.Face(new Vector2(pastime.Look, 0));
+            _sits = motion is "sitta" or "fika";
+            return;
+        }
         if (Person.Job == PersonJob.ToHome)
         {
             _doll.Play("ge_upp");

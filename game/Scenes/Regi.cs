@@ -20,6 +20,7 @@ namespace Hallonkriget.Game;
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
@@ -187,6 +188,11 @@ public partial class Regi : Node
         if (step.StartsWith("bild:"))
         {
             _steps.Enqueue(() => Save(step[5..]));
+            return;
+        }
+        if (step.StartsWith("gomt:"))
+        {
+            _steps.Enqueue(() => Gard.Open?.World.Secrets?.Force(step[5..]));
             return;
         }
         if (step.StartsWith("skriv:"))

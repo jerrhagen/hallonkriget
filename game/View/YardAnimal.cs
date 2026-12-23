@@ -42,7 +42,54 @@ public partial class YardAnimal : Node2D
         _hurry = 1.6f;
     }
 
-    private float _hurry;
+    private float _hurry, _hop, _bite;
+
+    /// <summary>Var det står, räknat från huset, och hur högt det är.</summary>
+    public Vector2 At => _at;
+    public float Tall => _doll.Figure.Height * _doll.Scale.Y;
+
+    /// <summary>Någon petade på det: det hoppar till och tittar dit.</summary>
+    public void Poke(Vector2 from)
+    {
+        _hop = 1;
+        _hurry = 0;
+        _wait = 1.6f;
+        _doll.Play("vila");
+        _doll.Face(new Vector2(from.X - _at.X, 0));
+    }
+
+    /// <summary>Stannar där det är så länge, i den här rörelsen.</summary>
+    public void Stay(string motion, float seconds)
+    {
+        _wait = seconds;
+        _doll.Play(motion);
+    }
+
+    /// <summary>Det som djuret är ute efter, räknat från huset. Två rutor utanför hagen ger det upp.</summary>
+    public Vector2? Prey { get; set; }
+
+    /// <summary>Är nära nog att nypa.</summary>
+    public event System.Action? Bit;
+
+    private float Chase(Vector2 prey, float seconds)
+    {
+        var reach = _area.Grow(WorldView.Tile * 1.6f);
+        _goal = prey.Clamp(reach.Position, reach.End);
+        _wait = 0.4f;
+        _doll.Face(new Vector2(_goal.X - _at.X, 0));
+        float step = Mathf.Min(150 * seconds, Mathf.Max(0, _at.DistanceTo(_goal) - 24));
+        if (step > 0.2f) _doll.Walk();
+        else _doll.Play("vila");
+        if ((_bite -= seconds) <= 0 && _at.DistanceTo(_goal) < 70)
+        {
+            _bite = 1.1f;
+            _doll.PlayOnce("sla");
+            Bit?.Invoke();
+        }
+        _at = _at.MoveToward(_goal, step);
+        Place();
+        return step;
+    }
 
     private void Stop()
     {
@@ -60,7 +107,9 @@ public partial class YardAnimal : Node2D
     public void Advance(float seconds)
     {
         float step = 0;
-        if (_wait > 0)
+        if (_hop > 0) _hop = Mathf.Max(0, _hop - seconds * 3.2f);
+        if (Prey is { } prey) step = Chase(prey, seconds);
+        else if (_wait > 0)
         {
             _wait -= seconds;
             if (_wait <= 0)
@@ -78,6 +127,7 @@ public partial class YardAnimal : Node2D
             Place();
             if (_at.DistanceTo(_goal) < 0.5f) Stop();
         }
+        _doll.Position = _at - Position - new Vector2(0, 11 * Mathf.Sin(_hop * Mathf.Pi));
         _doll.Advance(seconds, step / _doll.Scale.X);
     }
 }

@@ -112,7 +112,7 @@ def plagg(c: Duk, i: int):
 # Himlen
 
 
-@bild("satellit", 0.6)
+@bild("satellit", 0.85)
 def satellit(c: Duk):
     """Sputnik 3 är en kon på tre och en halv meter. Härifrån en prick. Origo i mitten, spetsen framåt."""
     for a, b in (((-15, -8), (-34, -24)), ((-15, 8), (-34, 24)), ((-6, -10), (-18, -31)), ((-6, 10), (-18, 31))):
@@ -125,7 +125,7 @@ def satellit(c: Duk):
     c.strek([(12, -3.4), (18, -2)], 1.4, "#ffffff", 0.9)
 
 
-@bild("pip", 0.6)
+@bild("pip", 0.85)
 def pip(c: Duk):
     """Den säger pip."""
     for r in (7, 13, 19):
@@ -514,7 +514,7 @@ def _rop(text: str):
 
 
 for _i, _t in enumerate(VIMPLAR):
-    BILDER[f"vimpel_{_i}"] = (_vimpel(_t.replace(":", ".")), 1.35)
+    BILDER[f"vimpel_{_i}"] = (_vimpel(_t), 1.9)
 for _i, _t in enumerate(ROP):
     BILDER[f"rop_{_i}"] = (_rop(_t), 1.0)
 

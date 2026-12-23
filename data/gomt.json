@@ -1,0 +1,94 @@
+{
+  "_om": "Texterna till det gömda (game/View/Gomt/, listan står i docs/gomt.md). Samma ton som resten: fullt allvar, inga skämt om skämtet. vid är raden vid musen: vad det heter och hur det är med det, högst en rad. Sixten och Major svarar på klick i omgångar: efter den sista raden i en omgång går de därifrån, och nästa gång börjar nästa omgång. Radions rader är egna och inte ur någon verklig sändning. VM i fotboll slutade den 29 juni och kriget började den 14 juli, så radion är i efterdyningarna. Annonserna står i loggen, bredvid kriget. gran är för den andra gårdens djur.",
+
+  "vid": {
+    "alg": [ "Älg", "På genomresa." ],
+    "alg_tittar": [ "Älg", "Ser på dig. Ingen brådska." ],
+    "skvader": [ "Skvader", "Finns inte." ],
+    "krabba": [ "Krabba", "Var här före er." ],
+    "kyckling": [ "Kyckling", "Följer sin mor, tills vidare." ],
+    "agg": [ "Ägg", "Räknas inte in i förrådet." ],
+    "agg_malat": [ "Ägg", "Målat. Ingen har sett vem." ],
+    "bil": [ "Mejeribilen", "Kör för mejeriet. Tar inte ställning." ],
+    "hatt": [ "Hatt", "På väg österut." ],
+    "hattlos": [ "Okänd man", "Äger en hatt. Inte just nu." ],
+    "best": [ "Tjärnen", "Djup på sina ställen." ],
+    "kalsonger": [ "Kalsonger", "Hänger högt. Ingen har frågat efter dem." ],
+    "hamrar": [ "Hantlangare", "Lagar. Det var inte trasigt." ],
+    "majstang": [ "Majstång", "Restes i natt. Fred råder runt den." ],
+    "mane": [ "Månen", "Av papper. I tjänst i augusti." ],
+    "kraftbord": [ "Kräftor", "Räcker inte till alla. Det gör de aldrig." ],
+    "flagga": [ "Flaggan", "Hissad på båda gårdarna. Av olika skäl." ],
+    "tarta": [ "Pannkakstårta", "Till Sixten, som fyller år. Han har sett den." ],
+    "tomte": [ "Tomte", "Är här varje år." ],
+    "grot": [ "Gröt", "Till den som bor i huset." ],
+    "grot_tom": [ "Grötfat", "Tomt. Ingen har sett något." ],
+    "lucia": [ "Lucia", "Vald av de andra hönsen. Rösterna är räknade." ],
+    "tarna": [ "Höna", "Tärna. Glittret är hennes eget." ],
+    "stjarngosse": [ "Höna", "Stjärngosse. Det fattades en." ]
+  },
+
+  "sixten": [
+    [ "Ja?", "Det var ingenting, alltså.", "Jag hörde det första gången.", "Du har en gård att sköta.", "Jag räknar. Det är femte.", "En katt är inte en knapp.", "En gång till, så går jag.", "Nu gick jag." ],
+    [ "Är det bråttom?", "Nej. Det var det inte.", "Min mor blev klickad på en gång. Hon flyttade till Hultsfred.", "Prova hunden. Han tycker om att bli räknad.", "Jag har skrivit upp klockslaget.", "Det var allt för i dag." ],
+    [ "Du igen.", "Jag har tänkt på dig. Inte mycket.", "Det går inte fortare av det där.", "Kriget sköter sig inte självt.", "Adjö." ]
+  ],
+  "sixten_borta": [ "Han är inte här.", "Lämna ett meddelande hos hönsen.", "Mottagningen är stängd." ],
+  "sixten_gor": [ "Har gått under stugan. Det är principiellt.", "Går. Har inte bråttom, men går." ],
+  "major": [
+    [ "Närvarande.", "Klicket är noterat.", "Andra klicket. Också noterat.", "Namn och ärende, tack.", "Inget ärende. Det antecknas.", "Upprepat klick. Blanketten är fylld.", "Åtgärd: jag går en rond." ],
+    [ "På post.", "Det här har vi haft förut.", "Akten är tjockare än i går.", "Jag är i tjänst. Är du?", "Ärendet lämnas vidare. Till mig.", "Åtgärd: rond." ],
+    [ "Återfall.", "Det syns i protokollet.", "Jag har inget emot dig personligen.", "Rond." ]
+  ],
+  "major_borta": [ "Går rond. Får inte störas.", "Ärenden tas emot efter ronden.", "Noterat. Under rond." ],
+  "major_gor": [ "Går rond med ryggen hitåt.", "Går rond." ],
+  "gran_katt": [ "Fel gård.", "Jag talar inte med motparten.", "Vänd dig till din egen katt." ],
+  "gran_hund": [ "Obehörig.", "Inga kommentarer under pågående krig.", "Fråga din egen myndighet." ],
+
+  "sixten_fyller": "Fyller år. Har inte sagt något.",
+
+  "radio": [
+    "Och så vädret. Småland: sol, svag vind, lokalt osämja.",
+    "Två veckor efter finalen talar man fortfarande om femman. Pojken är sjutton år. Den som skulle ha stått framför honom vilar.",
+    "Silvret är hemma. Det förvaras på hyllan där det skulle ha stått något annat.",
+    "Dagens fråga: kunde matchen ha spelats om? Svaret är nej. Frågan återkommer i morgon.",
+    "En lyssnare utanför Vimmerby undrar vem som äger ett hallonsnår. Juristen svarar efter musiken.",
+    "Juristen har tyvärr gått hem.",
+    "Den nya satelliten passerar landet i kväll. Den säger pip. Vad den menar är inte känt.",
+    "Hushållsspalten. En kopp hallon, en kopp socker. Rör om tills någon frågar vad det ska bli.",
+    "Tidssignalen. Vi är lite sena med den.",
+    "Efterlysning. En hatt, svart, med rött band. Den sågs senast i rörelse.",
+    "Lagkaptenen har blivit bjuden på middag i tre kommuner. Han har ätit två av dem.",
+    "Sjörapporten. Tjärnen: stiltje, god sikt. Under ytan: inga uppgifter.",
+    "Kaffepriset väntas sjunka. Kaffet har inte uttalat sig.",
+    "Ni hör dragspel från Kalmar. Vi kan inte göra något åt det härifrån.",
+    "En skola i Virserum har fått en karta över världen. Småland är ditritat för hand.",
+    "Finalens första mål var svenskt. Vi påminner om det en gång om dagen.",
+    "Det har kommit brev om dragspelet. Vi läser dem på torsdag.",
+    "Från lantbruket: en höna i Målilla har värpt två dagar i rad. Ägaren ber om arbetsro.",
+    "Det blir inget föredrag om fred i kväll. Föredragshållarna kom inte överens.",
+    "Vi hör av oss igen när det har hänt något. Till dess: vals."
+  ],
+
+  "annonser": [
+    "Annons: Räfsa säljes. Använd en gång, mot granne.",
+    "Annons: Bortsprungen höna. Vit. Hon vet själv varför.",
+    "Annons: Den som lånade stegen 1951 är välkommen med den. Ingen fråga ställs. En fråga ställs.",
+    "Annons: Dragspelslektioner. Även för den som redan kan, ber grannarna.",
+    "Annons: Hatt upphittad i diket vid landsvägen. Är blöt. Har varit bättre.",
+    "Annons: Katt av god familj söker tystnad mellan ett och fyra.",
+    "Annons: Hallonsylt köpes. Ursprunget är oviktigt.",
+    "Rättelse: I går stod att Holger är ordförande. Han är ordförande i något.",
+    "Annons: Skvader sedd vid skogsbrynet. Uppgiftslämnaren har tagit tillbaka det.",
+    "Annons: Traktor bytes mot två lugna dagar.",
+    "Annons: Kurs i skifteskartor från 1889. Föranmälda: två. De sitter inte bredvid varandra.",
+    "Annons: Älgen som brukar gå förbi ombeds gå förbi."
+  ],
+
+  "loggen": {
+    "satellit": "Ett föremål passerade över gården. Det var varken vårt eller grannens.",
+    "alg": "En älg har gått över kartan. Den besökte ingen.",
+    "best": "Något rörde sig i tjärnen. Ingen har anmält det."
+  },
+  "alg_i_strid": "{tid}, {plats}. En älg gick genom striden. Båda sidor gjorde uppehåll. Älgen gjorde det inte."
+}

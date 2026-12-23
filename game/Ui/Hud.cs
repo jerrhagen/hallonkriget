@@ -390,6 +390,12 @@ public partial class Hud : CanvasLayer
         _end!.ShowDiary();
     }
 
+    /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
+    public void Report(string line, TilePoint? at, bool aloud = false) => _narrator.Report(line, at, aloud);
+
+    /// <summary>Klockan som berättaren säger den: "14.10".</summary>
+    public string ClockNow() => Catalog.Clock(State.TickCount).Split(' ')[1].Replace(':', '.');
+
     /// <summary>Ett besked överst på skärmen, som att spelet är sparat.</summary>
     public void Notify(string line) => _narrator.Notify(line);
 
@@ -589,6 +595,7 @@ public partial class Hud : CanvasLayer
             return (who, Odd(soldier) ?? now.Text, now.Color);
         }
         if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
+        if (World.Secrets?.HintAt(Tools.Mouse) is { } secret) return (secret.Name, secret.Text, Style.Faded);
         if (World.PersonAt(Tools.Mouse) is { Unit: < 0 } person && Odd(person) is { } why) return (NameOf(person), why, Style.Faded);
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;

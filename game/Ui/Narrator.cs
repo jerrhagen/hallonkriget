@@ -317,6 +317,9 @@ public partial class Narrator : PanelContainer
     private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) =>
         Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at), quiet);
 
+    /// <summary>En rad utifrån. Den hamnar i loggen, och sägs bara om aloud.</summary>
+    public void Report(string line, TilePoint? at, bool aloud) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: !aloud);
+
     /// <summary>quiet: bara i loggen. first: går före det som väntar. Hur striden gick ska alltid sägas.</summary>
     private void Add(NewsItem item, bool quiet = false, bool first = false)
     {

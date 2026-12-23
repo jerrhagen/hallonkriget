@@ -384,6 +384,7 @@ public partial class GameAudio : Node
     {
         _tractors.Clear();
         if (running) _listener!.CollectTractors(_tractors);
+        if (running && Aeroplane is { } plane) _tractors.Add(plane);
         float best = -60;
         foreach (var at in _tractors)
             if (GainAt(at) is var gain && gain > best)
@@ -425,7 +426,7 @@ public partial class GameAudio : Node
         Count(name);
     }
 
-    private bool PlayAt(SoundSource source, float gain)
+    private bool PlayAt(SoundSource source, float gain, float pitch = 1)
     {
         bool quiet = source.Kind is SoundKind.Work or SoundKind.Animal;
         Voice? free = null, replace = null;
@@ -446,7 +447,7 @@ public partial class GameAudio : Node
         voice.Kind = source.Kind;
         voice.Player.Stream = stream;
         voice.Player.VolumeDb = gain + (float)(_random.NextDouble() * 3 - 2);
-        voice.Player.PitchScale = 1 + (float)(_random.NextDouble() - 0.5) * 0.12f;
+        voice.Player.PitchScale = pitch * (1 + (float)(_random.NextDouble() - 0.5) * 0.12f);
         voice.Player.GlobalPosition = PanPosition(source.Position);
         voice.Player.Play();
         Count(source.Name);
