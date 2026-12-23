@@ -44,7 +44,7 @@ Skälen och siffrorna står i `docs/beslut.md` (Efter speltestet).
 
 ## Kvar
 
-- **Uppdrag 10 är inte spelat genom gränssnittet sedan det ändrades.** 5 och 8 spelades i andra omgången, se nedan.
+- **Uppdrag 10** spelades i tredje omgången, 5 och 8 i andra, se nedan.
 - **De första bröden** kom efter 24 minuter i matchen, med flera misstag på vägen. Byggordningen brodgarden får dem i minut 26, på sin egen karta.
 
 # Andra omgången, 23 december 2026
@@ -100,6 +100,52 @@ Skälen och siffrorna står i `docs/beslut.md` (Efter andra speltestet, O6).
 
 ## Kvar
 
-- **Uppdrag 7, 9 och 10** är inte spelade genom gränssnittet, och uppdrag 8 inte om från början sedan råden ändrades.
+Det som var kvar efter den omgången står, det som fortfarande gäller, sist i den tredje.
+
+# Tredje omgången, 23 december 2026
+
+Spelat med `tools/spela.py`: uppdrag 4, 7, 8, 9 och 10 till vinst på första försöket, 9 och 10 till vinst en gång till och 7 fram till snåret sedan råden ändrats, epilogen, Storgården mot datorn på lätt till seger, kafferasten i fält med en och två drängar, och de första fjorton minuterna på Slätten, Skogstjärnen och Myrbäcken.
+
+| Match | Hur det gick |
+|---|---|
+| 4 Skrothögen | 8 av 30 minuter |
+| 7 Hallonsnåret | 17 av 40 minuter, 7 av 8 soldater kvar |
+| 8 Fläskkavalleriet | 26 minuter, 15 kvar |
+| 9 Kaffebrist | 17 av 50 minuter, 14 kvar. Andra gången 14 minuter och 11 kvar, utan höns |
+| 10 Total mobilisering | 17 minuter, 27 kvar. Andra gången 14 minuter och 19 kvar |
+| Storgården på Grannarna, lätt | seger efter 89 minuter. Ett anfall slogs tillbaka på vägen |
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| Uppdrag 7: "Håll snåret", men inte var gränsen går eller om tiden går. Uppdrag 9 och 10: ingen visade var pallen och boden står | Platsen har ett streck på kartan, grönt medan tiden går. Huset som ska tas är inringat på kartan och minikartan. Målens ruta säger varför tiden står still |
+| Rådet att spärra sylten kom när bärarna redan hade ställt fram den, och inget visade var man klickar | Det kommer medan köket byggs, och fliken och varan är inringade |
+| Uppdrag 7, 9 och 10: Sixten sade "skicka alla" utan att säga hur många, bad om samma sak om och om igen, och nämnde inte uppfinnaren, rekryterna i 9 eller att Hönshuset ska tillbaka till ägg | Råden är omskrivna. Uppmaningen att anfalla kommer när tillräckligt många är rustade, vilket slag de än är av (`rustade`) |
+| Vedkatapulten hade inget att kasta: veden är spärrad i logen från början. Verkstaden gjorde katapulter av allt järn | Sixten säger båda sakerna. Raden i logen och gruppens rad säger att veden är spärrad |
+| Den som gjorde något innan Sixten bad om det fick höra det senare ändå. I uppdrag 8 bad han om råttfällor i femton minuter när de första hade slagit igen | Det som är gjort är gjort |
+| Pratbubblan låg över striden | Råden viker undan medan en strid syns på skärmen. Varningarna gör det inte |
+| "Att bära ut kaffet är en kaffedrängs sak", när det var kaffet som var slut | En egen rad när det inte finns något kaffe på gården |
+| En kaffedräng "stod still", vad han än hade med sig | Raden säger hur många koppar han har på brickan |
+| Major sade allt om mjölken i ett långt råd som försvann efter åtta sekunder, och inget om fläskkavalleriet | Tre råd som går att följa: ladugården, mjölkpallen och grisstian. Ett råd som bara sägs en gång får stå i tjugo sekunder |
+| "Fyra man är ingen styrka", till den som hade tolv. Rådet om brödet kom före Lanthandeln, och då räckte brädorna inte till någotdera | Texten stämmer hur många man än är. Boden och brödet kommer efter Lanthandeln |
+| "Bordet är tomt. Det rapporteras härmed." | Varningen säger vad som hjälper |
+| Man fick leta efter sten och vatten på de stora kartorna | Medan man håller i ett hus som behöver skog, sten, vatten eller landsväg är det närmaste stället inringat på minikartan |
+| Raden vid musen hamnade under pratbubblan, och kom fram för kartan bakom panelen | Den står bredvid bubblan, och bara när musen är på kartan |
+| Torpets snickarbod sades göra trälansar, och köket pannkakor i ett uppdrag utan | Raden nämner bara det gården har nytta av |
+| Tal med två siffror var avhuggna på fläskkavalleriets rad i logen | De får plats |
+
+På de tre kartorna syns tomtgränsen (en stenmur på marken, streckad på minikartan), och den som håller ett hus på fel sida får veta att det är grannens mark.
+
+## Kvar, och var felet ligger
+
+- **Uppdrag 7, 9 och 10 är vunna innan motståndet kommer** (`data/campaign/`). I 10 kommer första vågen minut 26, i 9 kommer de minut 14 och 28, i 7 minut 18. Den som följer råden är klar minut 14–17, så gärdsgården, gåshagen, katapulterna och höns-chocktruppen behövs aldrig.
+- **Uppfinnarverkstan och Maskinhallen tar allt järn** (`sim/`). De har ett enda recept och slutar först när logen är full (`logen_stock`, 12). Efter en kvart hade logen fem katapulter och gården inget järn. På Storgården tog tre traktorer tolv järn. Två i logen borde räcka.
+- **Snickarboden lägger brädorna på räfsor** (`sim/`), upp till tolv i logen, medan byggena väntar på brädor.
+- **Veden är spärrad i logen** (`blocked` i `data/buildings.json`). Det är rätt tills någon har en vedkatapult. Spärren borde släppa när den första rustas.
+- **Uppdrag 9: första kafferasten är alltid utan kaffe** om man utbildar folk. De sex kopparna går till Lillstugan, handeln är stängd och soldaterna dricker inte surrogat. Det kostar alla 20 i humör.
+- **En hungrig kaffedräng äter inte av sin egen bricka** (`sim/Military/GameState.CoffeeBreak.cs`). Han var nere på en tredjedel av sitt humör med mat i händerna.
+- **Grupper som skickas tillsammans går i var sin takt** (`sim/Military/`). Fläskkavalleriet (14) kom fram långt före räfsorna (10) och traktorn (6) och slogs ensamt: sju blev tre. Major varnar för det, men en gemensam takt vore bättre.
+- **Traktorn som har kört slut på bensin i fält** är inte sedd. Raden finns ("Slut på bensin."), men min hann aldrig köra så långt.
 - **Två datorer mot varandra** är inte provat, bara fönster och processer på samma. Det gäller också värdbytet: Windows brandvägg kan fråga den nya värden mitt i matchen.
 - **Storgårdens dator** bygger mjölkpallen så sent att den sällan hinner använda den.
