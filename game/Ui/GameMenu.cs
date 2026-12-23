@@ -5,7 +5,7 @@ using Hallonkriget.Net;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Menyn under spelet: fortsätt, spara, ladda, inställningar, huvudmenyn och avsluta. Spelet står still
+/// Menyn under spelet: fortsätt, Gårdsboken, spara, ladda, inställningar, huvudmenyn och avsluta. Spelet står still
 /// medan den är öppen. Den som lämnar matchen behöver inte spara först: den ligger kvar under Fortsätt.
 /// Mot andra går matchen vidare bakom menyn, och det finns inget att spara eller ladda.
 /// </summary>
@@ -15,6 +15,12 @@ public partial class GameMenu : Control
     private readonly CenterContainer _place = new();
     private int _speed;
     private bool _onPage;
+
+    /// <summary>Boken är öppnad rakt från spelet: att stänga den är att gå tillbaka dit.</summary>
+    private bool _straight;
+
+    /// <summary>Ligger Gårdsboken uppe? Den tar hela kartans plats, så topplisten och rådgivaren går undan så länge.</summary>
+    public bool Reading { get; private set; }
 
     public GameMenu(Hud hud)
     {
@@ -33,12 +39,12 @@ public partial class GameMenu : Control
 
     private void ShowButtons()
     {
-        _onPage = false;
+        _onPage = Reading = false;
         _place.Clear();
         var rows = new VBoxContainer { CustomMinimumSize = new Vector2(230, 0) };
         rows.AddThemeConstantOverride("separation", 6);
         _place.AddChild(new PanelContainer().With(rows));
-        rows.AddChild(MenuParts.Button("Fortsätt").OnPress(Close));
+        rows.With(MenuParts.Button("Fortsätt").OnPress(Close), MenuParts.Button("Gårdsboken").OnPress(() => ShowBook(null)));
         if (_hud.Match.IsNetwork)
         {
             // Den som lämnar en match mot andra kommer inte tillbaka, så knappen frågar en gång.
@@ -72,6 +78,7 @@ public partial class GameMenu : Control
     private void ShowPage(Sheet page)
     {
         _onPage = true;
+        Reading = page is BookPage;
         _place.Clear();
         _place.AddChild(page);
     }
@@ -79,9 +86,26 @@ public partial class GameMenu : Control
     public void Open()
     {
         if (Visible) return;
+        Stop();
+        ShowButtons();
+    }
+
+    /// <summary>Slår upp Gårdsboken rakt från spelet.</summary>
+    public void OpenBook(BookTopic? topic)
+    {
+        if (Visible) return;
+        Stop();
+        _straight = true;
+        ShowBook(topic);
+    }
+
+    private void ShowBook(BookTopic? topic) => ShowPage(new BookPage(_hud.Data, _hud.Faction, topic, Back));
+
+    private void Stop()
+    {
         _speed = _hud.Match.Speed;
         _hud.Match.Speed = 0;
-        ShowButtons();
+        _straight = false;
         Visible = true;
         _hud.RefreshSoon();
     }
@@ -89,7 +113,8 @@ public partial class GameMenu : Control
     public void Close()
     {
         if (!Visible) return;
-        Visible = false;
+        Visible = Reading = false;
+        _place.Clear();
         _hud.Match.Speed = _speed;
         _hud.RefreshSoon();
     }
@@ -97,13 +122,14 @@ public partial class GameMenu : Control
     /// <summary>Escape: från en sida tillbaka till knapparna, annars tillbaka till spelet.</summary>
     public void Back()
     {
-        if (_onPage) ShowButtons();
+        if (_onPage && !_straight) ShowButtons();
         else Close();
     }
 
     public override void _GuiInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { Pressed: true }) Close();
+        // Hjulet rullar en sida, och det som blir över när den är slut ska inte stänga den.
+        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right }) Close();
         AcceptEvent();
     }
 }

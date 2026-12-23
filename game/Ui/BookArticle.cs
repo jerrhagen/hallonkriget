@@ -1,0 +1,457 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Handbook;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Skriver en sida i Gårdsboken: ett hus, en vara, ett yrke, en enhet eller ett avsnitt. Var varorna kommer ifrån och vart de går
+/// räknar sim/Handbook/Links.cs ut ur speldatan, så en ny byggnad eller ett ändrat recept syns här av sig självt.
+/// </summary>
+public sealed class BookArticle
+{
+    private const float Cell = 38;
+
+    private readonly BookPage _page;
+    private readonly GameData _data;
+    private readonly Book _book;
+    private readonly Faction? _faction;
+    private readonly VBoxContainer _rows;
+    private readonly float _width;
+
+    public BookArticle(BookPage page, GameData data, Book book, Faction? faction, VBoxContainer rows, float width) =>
+        (_page, _data, _book, _faction, _rows, _width) = (page, data, book, faction, rows, width);
+
+    public void Write(BookTopic topic)
+    {
+        switch (topic.Tab)
+        {
+            case BookTab.Houses: House(_data.Buildings[topic.Index]); break;
+            case BookTab.Goods: Good(_data.Goods[topic.Index]); break;
+            case BookTab.Folk: Profession(_data.Professions[topic.Index]); break;
+            case BookTab.Army: Unit(_data.Units[topic.Index]); break;
+            default: Advice(topic.Index); break;
+        }
+    }
+
+    // ---- Hus ----
+
+    private void House(BuildingDef def)
+    {
+        var text = _book.For(def);
+        var side = Seen(def.Faction);
+        var facts = Row(14);
+        foreach (var c in def.Cost) facts.AddChild(Amount(c.Good, c.Count.ToString()));
+        facts.AddChild(Style.Small(def.Buildable ? $"{Seconds(def.BuildTicks)} sekunder att bygga" : "Står från början"));
+        var lines = new List<Control> { facts };
+        var inside = Row(14);
+        if (def.Worker is { } w)
+        {
+            var worker = _data.Professions[_data.ProfessionIndex(w)];
+            inside.AddChild(Row(6).With(_page.FolkButton(worker, Cell).Button, Style.Text(worker.Name, 13)));
+        }
+        // En säng i ett hörn har alla hus med en arbetare. Det som är värt att veta är förråden och logen.
+        if (def.Beds > 1) inside.AddChild(new IconCount(Icons.Symbol("sang"), 26, $"{def.Beds} sängar", 13));
+        if (inside.GetChildCount() > 0) lines.Add(inside);
+        Head(new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112), def.Name, Only(def.Faction), text.Text, lines);
+        Say(text.Advice, Style.Faded);
+        if (Catalog.Needs(def) is { Length: > 0 } needs) Say(needs, Style.Faded);
+
+        var recipes = Links.Recipes(_data, def, side);
+        if (recipes.Count > 0)
+        {
+            Heading(def.IsTrade ? "Bytena" : "Så görs det");
+            foreach (var r in recipes) Recipe(def, r, side);
+            // Ett hus som gör mycket olika har en kedja för varje vara, och de står på varornas sidor.
+            if (!def.IsTrade && recipes.Count <= 2)
+                foreach (var r in recipes) Draw(_book.ChainFor(r.Out[0].Good, side ?? _page.Side(def.Faction)), $"Hela vägen till {_data.Goods[r.Out[0].Good].Name.ToLowerInvariant()}");
+        }
+        if (def.Table > 0)
+        {
+            Heading("Det som ställs på bordet");
+            foreach (var f in _data.Foods) _rows.AddChild(Row(6).With(From(f.Good, side), Arrow(), Named(f.Good), Style.Small($"{f.Mood} i humör{Bonus(f)}")));
+        }
+        if (def.School is { } school)
+        {
+            Heading("Det en elev kostar");
+            foreach (var pay in school.Pay)
+                foreach (var a in pay) _rows.AddChild(Row(6).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count), Style.Small(pay == school.Pay[0] ? "till varje elev" : "eller, om det inte finns kaffe")));
+            foreach (int tool in _data.Professions.Select(p => p.Tool).Where(t => t >= 0).Distinct())
+                _rows.AddChild(Row(6).With(From(tool, side), Arrow(), Named(tool, 1), Style.Small("till de flesta yrken")));
+        }
+        if (def.Barracks)
+        {
+            Heading("Det soldaterna bär");
+            foreach (var u in _data.Units.Where(u => u.Gear.Length > 0 && Links.Allowed(u.Faction, side)))
+            {
+                var row = Row(4).With(_page.UnitButton(u, Cell).Button, Label(u.Name, 142));
+                foreach (var a in u.Gear) row.AddChild(_page.GoodButton(a.Good, Cell).Button);
+                if (u.Recruits > 0) row.AddChild(Style.Small("och " + Recruits(u.Recruits)));
+                _rows.AddChild(row);
+            }
+        }
+        if (def.FixedUnit >= 0) Guard(def, _data.Units[def.FixedUnit], side);
+    }
+
+    /// <summary>Vedtraven och hundkojan: det som bärs dit, och enheten som sitter i.</summary>
+    private void Guard(BuildingDef def, UnitDef unit, Faction? side)
+    {
+        Heading("Vaktar");
+        var row = Row(6);
+        if (unit.Ammo is { } ammo) row.With(From(ammo.Good, side), Arrow(), Named(ammo.Good), Arrow());
+        if (unit.Eats >= 0) row.With(From(unit.Eats, side), Arrow(), Named(unit.Eats), Arrow());
+        _rows.AddChild(row.With(_page.UnitButton(unit, Cell).Button, Style.Small(Catalog.Strength(unit))));
+    }
+
+    /// <summary>En rad: husen där råvarorna görs, råvarorna, det som blir och husen som ska ha det. Allt går att klicka på.</summary>
+    private void Recipe(BuildingDef def, Recipe r, Faction? side)
+    {
+        var row = Row(6);
+        if (r.In.Length > 0)
+        {
+            var into = Column(2);
+            foreach (var a in r.In) into.AddChild(Row(4).With(From(a.Good, side), Arrow(), Named(a.Good, a.Count)));
+            row.AddChild(into);
+        }
+        else if ((r.Gather ?? def.Gather) is { } g) row.AddChild(Label($"{Capital(BookJson.Name(g.Terrain))} inom {g.Radius} rutor", 104));
+        var time = Column(-2);
+        time.With(Arrow(), Style.Small(def.MorningTrades > 0 ? "" : $"{Seconds(r.Ticks)} s"));
+        foreach (var l in time.GetChildren().OfType<Label>()) l.HorizontalAlignment = HorizontalAlignment.Center;
+        row.AddChild(time);
+        var made = Column(2);
+        foreach (var a in r.Out) made.AddChild(Named(a.Good, a.Count));
+        row.AddChild(made);
+        foreach (var c in row.GetChildren().OfType<Control>()) c.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        _rows.AddChild(row);
+        if (def.IsTrade) return;
+
+        // Vart det går. Veden går till nästan allt, så det får bli flera rader.
+        var consumers = new List<Control>();
+        // Köket vill ha ved till både pannkakor och sylt, men är ett hus.
+        foreach (var u in r.Out.SelectMany(a => Links.Uses(_data, a.Good, side)).DistinctBy(u => u.Unit is { } unit ? BookTopic.Of(unit) : u.House is { } house ? BookTopic.Of(house) : (object)u.Kind))
+            if (Consumer(u) is { } c) consumers.Add(c);
+        if (consumers.Count == 0) return;
+        row.AddChild(Arrow());
+        row.AddChild(Flow(3).With(consumers.ToArray<Node>()));
+    }
+
+    // ---- Varor ----
+
+    private void Good(GoodDef good)
+    {
+        // Hör varan till den andra gården läses sidan som den.
+        Faction? side = _faction is { } f && Links.IsUseful(_data, good.Index, f) && Links.Sources(_data, good.Index, f).Count > 0 ? f : _faction is null ? null : _faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        var makers = _data.Buildings.Where(b => b.Recipes.Any(r => r.Out.Any(a => a.Good == good.Index))).ToList();
+        string only = Enum.GetValues<Faction>().Where(x => Links.Sources(_data, good.Index, x).Count > 0 && Links.IsUseful(_data, good.Index, x)).ToList() is { Count: 1 } one ? $"Bara på {Catalog.Name(one[0])}" : "";
+        Head(new IconView(Icons.Good(_data, good.Index), 84), good.Name, only, _book.For(good), Array.Empty<Control>());
+
+        Heading("Kommer från");
+        foreach (var s in Links.Sources(_data, good.Index, side))
+        {
+            var row = Row(6).With(_page.HouseButton(s.House, Cell).Button, Label(s.House.Name, 124));
+            foreach (var a in s.Recipe.In) row.AddChild(Named(a.Good, a.Count));
+            if (s.Recipe.In.Length == 0 && (s.Recipe.Gather ?? s.House.Gather) is { } g) row.AddChild(Style.Small(Capital(BookJson.Name(g.Terrain))));
+            row.With(Arrow(), Amount(good.Index, s.Recipe.Out.First(a => a.Good == good.Index).Count.ToString()));
+            if (s.House.MorningTrades == 0) row.AddChild(Style.Small($"{Seconds(s.Recipe.Ticks)} s"));
+            _rows.AddChild(row);
+        }
+
+        Heading("Går till");
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 8);
+        float half = _width / 2 - 8;
+        foreach (var u in Links.Uses(_data, good.Index, side))
+            if (Consumer(u) is { } c) grid.AddChild(Row(6).With(c, Label(Meaning(u, good.Index), half - Cell - 8)));
+        _rows.AddChild(grid);
+
+        var chain = _book.ChainFor(good.Index, side ?? Faction.Torpet) ?? _book.ChainFor(good.Index, Faction.Storgarden);
+        Draw(chain, "Hela kedjan");
+    }
+
+    private string Meaning(Use u, int good) => u.Kind switch
+    {
+        UseKind.Recipe => $"{u.House!.Name}: {string.Join(" och ", u.Recipe!.Out.Select(a => _data.Goods[a.Good].Name.ToLowerInvariant()))}",
+        UseKind.Food => $"Kafferepet: {_data.Food(good)!.Mood} i humör",
+        UseKind.Lesson => u.Count == 1 ? "En elev i Lillstugan" : $"En elev i Lillstugan, {u.Count} stycken",
+        UseKind.Tool => "En elev som ska ha ett yrke",
+        UseKind.Gear => u.Unit!.Name,
+        UseKind.Ammo => $"{u.Unit!.Name}: skotten",
+        UseKind.Fuel => $"{u.Unit!.Name}: bränslet",
+        UseKind.Fed => $"{u.Unit!.Name}: hundens mat",
+        UseKind.Building => "Nästan alla byggen",
+        UseKind.Gravel => $"Grusväg, {u.Count} per ruta",
+        _ => "Kafferasten",
+    };
+
+    // ---- Folk ----
+
+    private void Profession(ProfessionDef p)
+    {
+        var house = Links.Workplace(_data, p) ?? (p.Role == PersonRole.Recruit ? _data.Buildings.FirstOrDefault(b => b.Barracks) : null);
+        var picture = Row(0);
+        foreach (var f in Enum.GetValues<Faction>())
+            if ((_faction ?? f) == f && (house is null || house.AllowedFor(f)) || house is not null && !house.AllowedFor(_faction ?? f) && house.AllowedFor(f))
+                picture.AddChild(new DollIcon(Icons.Figure(p, f), 116, whole: true));
+        Head(picture, p.Name, house is null ? "" : Only(house.Faction), _book.For(p), Array.Empty<Control>());
+        if (house is not null)
+        {
+            Heading(p.Role == PersonRole.Recruit ? "Väntar i" : "Arbetar i");
+            _rows.AddChild(Row(8).With(_page.HouseButton(house, 52).Button, Style.Text(house.Name)));
+        }
+        if (_data.Buildings.FirstOrDefault(b => b.School is not null) is not { School: { } school } room) return;
+        Heading("Lärs upp i");
+        var row = Row(6).With(_page.HouseButton(room, 52).Button, Style.Text(room.Name));
+        foreach (var a in school.Pay[0]) row.AddChild(Named(a.Good, a.Count));
+        if (p.Tool >= 0) row.AddChild(Named(p.Tool, 1));
+        _rows.AddChild(row.With(Style.Small($"{Seconds(school.Ticks)} s")));
+        if (p.Role == PersonRole.Carrier)
+            foreach (var f in Enum.GetValues<Faction>())
+                if ((_faction ?? f) == f) Say($"På {Catalog.Name(f)} bär var och en {NarratorLines.Word(p.For(f).Load)} åt gången.", Style.Faded);
+    }
+
+    // ---- Armén ----
+
+    private void Unit(UnitDef unit)
+    {
+        var text = _book.For(unit);
+        var side = _page.Side(unit.Faction);
+        // Bara enheter med en egen figur visas från topp till tå; katapulten, traktorn och husen visas som varan eller huset.
+        Control picture = unit.Fixed is { } id ? new IconView(BookPage.Picture(_data.Building(id), side), 112) : Whole(unit, side);
+        Head(picture, unit.Name, Only(unit.Faction), text.Text, Array.Empty<Control>());
+        Say(text.Strong);
+        Say(text.Weak, Style.Faded);
+
+        var numbers = Row(22);
+        void Number(string name, string value) => numbers.AddChild(Column(-2).With(Style.Small(name), Style.Text(value, 20)));
+        if (unit.Attack > 0) Number("Anfall", unit.Attack.ToString());
+        if (unit.Fixed is null)
+        {
+            Number("Försvar", unit.Defence.ToString());
+            Number("Humör", unit.Mood.ToString());
+        }
+        Number("Når", unit.IsRanged ? $"{unit.Range} rutor" : unit.Reach > 1 ? $"{unit.Reach} rutor" : "nära");
+        if (unit.MinRange > 0) Number("Inte närmare än", $"{unit.MinRange} rutor");
+        _rows.AddChild(numbers);
+
+        if (unit.Gear.Length > 0 || unit.Recruits > 0 || unit.Fixed is not null)
+        {
+            Heading(unit.Fixed is null ? "Det en beställning kostar" : "Sitter i");
+            // Kavalleriet bär fyra saker, och de får inte plats på en rad i ett litet fönster.
+            var row = Flow(6);
+            if (unit.Fixed is { } house) row.With(_page.HouseButton(_data.Building(house), Cell).Button, Style.Text(_data.Building(house).Name));
+            // Fem gäss på en gång kostar fem gäss.
+            foreach (var a in unit.Gear) row.AddChild(Named(a.Good, a.Count * unit.Squad));
+            if (unit.Recruits > 0 && _data.Professions.FirstOrDefault(p => p.Role == PersonRole.Recruit) is { } recruit)
+                row.AddChild(Row(6).With(_page.FolkButton(recruit, Cell).Button, Style.Text(Recruits(unit.Recruits), 13)));
+            if (unit.Ammo is { } ammo) row.AddChild(Row(6).With(Style.Small("Skjuter"), Named(ammo.Good)));
+            if (unit.Fuel is { } fuel && unit.Gear.All(a => a.Good != fuel.Good)) row.AddChild(Row(6).With(Style.Small("Går på"), Named(fuel.Good)));
+            if (unit.Eats >= 0) row.AddChild(Row(6).With(Style.Small("Äter"), Named(unit.Eats)));
+            _rows.AddChild(row);
+        }
+
+        Strikes(unit);
+        Draw(_book.ChainFor(unit, side), "Hela kedjan");
+    }
+
+    /// <summary>Hur många slag det tar, åt båda hållen, mot var och en som går i fält.</summary>
+    private void Strikes(UnitDef unit)
+    {
+        Heading("Så många slag eller träffar tar det");
+        var others = _data.Units.Where(u => u.Fixed is null && u != unit).ToList();
+        float cell = Mathf.Min(Cell, (_width - 88) / others.Count - 3);
+        var grid = new GridContainer { Columns = others.Count + 1 };
+        grid.AddChild(new Control { CustomMinimumSize = new Vector2(82, 0) });
+        foreach (var u in others) grid.AddChild(_page.UnitButton(u, cell).Button);
+        void Line(string name, Func<UnitDef, int> strikes)
+        {
+            grid.AddChild(Style.Small(name));
+            foreach (var u in others)
+            {
+                int n = strikes(u);
+                var label = Style.Text(n > 0 ? n.ToString() : "–", 15, n is > 0 and <= 6 ? Style.Ink : Style.Faded);
+                label.HorizontalAlignment = HorizontalAlignment.Center;
+                grid.AddChild(label);
+            }
+        }
+        if (unit.Attack > 0) Line("Att slå ut", u => Links.StrikesToBeat(unit, u));
+        if (unit.Fixed is null) Line("Den tål av", u => Links.StrikesToBeat(u, unit));
+        _rows.AddChild(grid);
+    }
+
+    private Control Whole(UnitDef unit, Faction side)
+    {
+        if (Icons.Unit(_data, unit, side, 112) is IconView machine) return machine;
+        return new DollIcon(Icons.Figure(unit, side), 116, whole: true);
+    }
+
+    // ---- Råd och avsnitt ----
+
+    private void Advice(int index)
+    {
+        switch (index)
+        {
+            case BookTopic.Steps:
+            case BookTopic.Tips:
+                var entries = index == BookTopic.Steps ? _book.Steps : _book.Advice;
+                _rows.AddChild(Style.Title(index == BookTopic.Steps ? "De första tio minuterna" : "Tio råd från Sixten"));
+                for (int i = 0; i < entries.Count; i++)
+                    _rows.AddChild(Row(10).With(Top(Label((i + 1).ToString(), 24, 20)), Column(0).With(Style.Heading(entries[i].Title), Text(entries[i].Text, _width - 40, Style.Faded))));
+                break;
+            case BookTopic.Keys:
+                _rows.AddChild(Style.Title("Tangenter och klick"));
+                foreach (var group in _book.Keys)
+                {
+                    Heading(group.Title);
+                    var grid = new GridContainer { Columns = 2 };
+                    grid.AddThemeConstantOverride("h_separation", 12);
+                    foreach (var line in group.Lines) grid.With(Top(Text(line.Key, 150)), Text(line.Text, _width - 164, Style.Faded));
+                    _rows.AddChild(grid);
+                }
+                break;
+            default:
+                var chapter = _book.Chapters[index - BookTopic.FirstChapter];
+                _rows.AddChild(Style.Title(chapter.Title));
+                Say(chapter.Lead, Style.Faded);
+                foreach (string line in chapter.Lines)
+                {
+                    if (line.StartsWith("# ")) Heading(line[2..]);
+                    else if (line.StartsWith("- ")) _rows.AddChild(Row(8).With(Top(Style.Text("•")), Text(line[2..], _width - 18)));
+                    else Say(line);
+                }
+                break;
+        }
+    }
+
+    // ---- Byggstenar ----
+
+    /// <summary>Överst: bilden, namnet, vilken gård det gäller och texten.</summary>
+    private void Head(Control picture, string name, string only, string text, IEnumerable<Control> more)
+    {
+        picture.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        float width = _width - picture.GetCombinedMinimumSize().X - 16;
+        var title = Row(12).With(Style.Title(name));
+        if (only != "") title.AddChild(Style.Small(only));
+        var words = Column(6).With(title);
+        if (text != "") words.AddChild(Text(text, width));
+        foreach (var c in more) words.AddChild(c);
+        _rows.AddChild(Row(16).With(picture, words));
+    }
+
+    private void Heading(string text) => _rows.With(Style.Divider(), Style.Heading(text));
+
+    private void Say(string text, Color? color = null)
+    {
+        if (text != "") _rows.AddChild(Text(text, _width, color));
+    }
+
+    /// <summary>Kedjan bakom en vara. Är det bara ett hus till bakom står det redan på raden ovanför.</summary>
+    private void Draw(Chain? chain, string title)
+    {
+        if (chain is null || chain.Nodes.Length < 3) return;
+        Heading(title);
+        _rows.AddChild(new ChainView(_page, _data, chain, _width));
+    }
+
+    private static Label Text(string text, float width, Color? color = null) => Style.Wrapped(Style.Text(text, 15, color), width);
+
+    private static Label Label(string text, float width, int size = 13) => Style.Wrapped(Style.Text(text, size), width);
+
+    private static Label Arrow() => Style.Text("→", 15, Style.Faded);
+
+    private static T Top<T>(T control) where T : Control
+    {
+        control.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        return control;
+    }
+
+    private static HBoxContainer Row(int separation)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", separation);
+        return row;
+    }
+
+    private static VBoxContainer Column(int separation)
+    {
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", separation);
+        return column;
+    }
+
+    /// <summary>En rad som bryts när den är bredare än platsen.</summary>
+    private static HFlowContainer Flow(int separation)
+    {
+        var flow = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        flow.AddThemeConstantOverride("h_separation", separation);
+        flow.AddThemeConstantOverride("v_separation", 3);
+        return flow;
+    }
+
+    /// <summary>Husen där varan kommer ifrån. I spelet det egna lägrets.</summary>
+    private Control From(int good, Faction? side)
+    {
+        var row = Row(2);
+        foreach (var house in Links.Sources(_data, good, side).Select(s => s.House).Distinct()) row.AddChild(_page.HouseButton(house, Cell).Button);
+        return row;
+    }
+
+    /// <summary>En vara med namn och antal, som en knapp till dess sida.</summary>
+    private Button Named(int good, int count = 0)
+    {
+        string name = _data.Goods[good].Name;
+        var label = Style.Text(count > 0 ? $"{count} {name.ToLowerInvariant()}" : name, 13);
+        var b = MenuParts.Button("", Cell);
+        var content = Row(4).With(new IconView(Icons.Good(_data, good), 26), label);
+        b.CustomMinimumSize = new Vector2(26 + 4 + ThemeDB.FallbackFont.GetStringSize(label.Text, HorizontalAlignment.Left, -1, 13).X + 18, Cell);
+        b.Containing(content, 7);
+        return b.OnPress(() => _page.Open(BookTopic.Of(_data.Goods[good])));
+    }
+
+    private IconCount Amount(int good, string count) => _page.Pointed(new IconCount(Icons.Good(_data, good), 26, count) { MouseFilter = Control.MouseFilterEnum.Stop }, _data.Goods[good].Name);
+
+    /// <summary>Den som ska ha varan, som en knapp. Byggena, grusvägen och kafferasten har ingen egen sida.</summary>
+    private Control? Consumer(Use u) => u.Kind switch
+    {
+        UseKind.Gear or UseKind.Ammo or UseKind.Fuel or UseKind.Fed => _page.UnitButton(u.Unit!, Cell).Button,
+        UseKind.Building => Symbol("bygg", "Byggen"),
+        UseKind.Gravel => Symbol("grusvag", "Grusväg"),
+        UseKind.Break => _data.Units.FirstOrDefault(x => x.Server) is { } server ? _page.UnitButton(server, Cell).Button : null,
+        _ => u.House is { } house ? _page.HouseButton(house, Cell).Button : null,
+    };
+
+    private Control Symbol(string name, string text)
+    {
+        var box = new CenterContainer { CustomMinimumSize = new Vector2(Cell, Cell) };
+        return _page.Pointed(box.With(new IconView(Icons.Symbol(name), Cell - 10)), text);
+    }
+
+    /// <summary>Lägret vars recept visas: det egna, eller det andra för ett hus som bara finns där. Null är båda.</summary>
+    private Faction? Seen(FactionRule rule) => rule == FactionRule.Both ? _faction : _page.Side(rule);
+
+    private static string Only(FactionRule rule) => rule switch
+    {
+        FactionRule.Torpet => "Bara på Torpet",
+        FactionRule.Storgarden => "Bara på Storgården",
+        _ => "",
+    };
+
+    private string Bonus(FoodDef f) => f.Bonus switch
+    {
+        FoodBonus.Speed => $", och går {f.BonusPercent} procent fortare",
+        FoodBonus.Work => $", och arbetar {f.BonusPercent} procent fortare",
+        // Anfallets tal är inte procent utan läggs till varje slag.
+        FoodBonus.Attack => $" till {_data.Goods[f.With].Name.ToLowerInvariant()}, och soldater får {f.BonusPercent} till i anfall",
+        _ => "",
+    };
+
+    private static string Recruits(int n) => n == 1 ? "en rekryt" : $"{NarratorLines.Word(n)} rekryter";
+
+    private static int Seconds(int ticks) => ticks / GameState.TicksPerSecond;
+
+    private static string Capital(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+}

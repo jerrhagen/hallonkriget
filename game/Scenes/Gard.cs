@@ -105,6 +105,7 @@ public partial class Gard : Node2D
         _hud.Attach(_match, _world, _camera);
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked;
+        _advisor.Away = () => _hud.Reading;
         _advisor.Busy = () => _hud.SeesFight;
         _hud.Advice = () => _advisor.Advice;
         _advisor.Picked = _hud.SelectScout;
@@ -146,6 +147,7 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("hastighet", out var speed)) _match.Speed = int.Parse(speed);
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
+        if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
@@ -272,6 +274,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
             if (key.Keycode == Key.Escape) _hud.Escape();
             if (key.Keycode == Key.H) ShowHome();
+            if (key.Keycode == Key.B) _hud.OpenBook(_hud.PointedTopic());
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));

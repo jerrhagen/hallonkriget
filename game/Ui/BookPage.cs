@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Handbook;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Gårdsboken: handboken inne i spelet. Fem flikar, till vänster bilderna av allt på fliken och till höger sidan om det valda
+/// (BookArticle). Allt som har en egen sida går att klicka på, så att en kedja går att följa från hus till hus, och Tillbaka går
+/// samma väg hem. Innehållet är sim/Handbook, detsamma som i det tryckta häftet.
+///
+/// Boken är ett blad i menyn (GameMenu, MainMenu). I spelet öppnas den också med knappen överst, med B och med skift och klick
+/// på ett hus i byggfliken.
+/// </summary>
+public partial class BookPage : Sheet
+{
+    private const float Widest = 960, Tallest = 684, Gap = 20;
+    private const int Columns = 8;
+
+    private static Book? _book;
+
+    /// <summary>Uppslaget som var framme när boken stängdes.</summary>
+    private static BookTopic _last = new(BookTab.Houses, 0);
+
+    /// <summary>Handboken, läst en gång.</summary>
+    public static Book Read(GameData data) => _book?.Data == data ? _book : _book = Book.Read(data, GameFiles.ReadText);
+
+    private readonly GameData _data;
+    private readonly Faction? _faction;
+    private readonly Action _close;
+    private readonly Dictionary<BookTab, Button> _tabs = new();
+    private readonly Dictionary<BookTopic, Button> _entries = new();
+    private readonly Stack<BookTopic> _way = new();
+    private readonly Button _back = MenuParts.Button("Tillbaka", 32);
+    private readonly VBoxContainer _index = new();
+    private readonly VBoxContainer _article = new();
+    private readonly ScrollContainer _indexScroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    private readonly ScrollContainer _articleScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }.Fill();
+    private readonly Card.NameTag _tag = new() { TopLevel = true };
+    private float _cell;
+    private BookTab? _shownTab;
+    private BookTopic _topic;
+
+    /// <summary>faction är spelarens läger, eller null i huvudmenyn: då visas det som gäller för båda.</summary>
+    public BookPage(GameData data, Faction? faction, BookTopic? topic, Action close) : base("Gårdsboken", 0, close)
+    {
+        (_data, _faction, _close) = (data, faction, close);
+        _topic = topic ?? _last;
+    }
+
+    public override void _Ready()
+    {
+        // På en stor skärm är boken lika stor som i det lilla fönstret; med stort gränssnitt blir den det som får plats.
+        var room = GetViewportRect().Size;
+        CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - Hud.PanelWidth - 16), Mathf.Min(Tallest, room.Y - 20));
+        _cell = CustomMinimumSize.X > 900 ? 42 : 36;
+
+        var top = (HBoxContainer)Rows.GetChild(0);
+        var tabs = new HBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        tabs.AddThemeConstantOverride("separation", 3);
+        foreach (var (tab, name) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
+        {
+            var b = MenuParts.Button(name, 32);
+            b.CustomMinimumSize = new Vector2(84, 32);
+            b.OnPress(() => Open(First(tab)));
+            tabs.AddChild(_tabs[tab] = b);
+        }
+        top.AddThemeConstantOverride("separation", 16);
+        top.With(tabs, _back);
+        top.MoveChild(tabs, 1);
+        top.MoveChild(_back, 2);
+        // Tillbaka tar sin plats också när det inte finns något att gå tillbaka till, så att inget flyttar sig.
+        _back.OnPress(() => Show(_way.Pop()));
+
+        float index = Columns * (_cell + 3) - 3 + 17;
+        _indexScroll.CustomMinimumSize = new Vector2(index, 0);
+        _index.AddThemeConstantOverride("separation", 4);
+        _article.AddThemeConstantOverride("separation", 12);
+        var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", (int)Gap);
+        Rows.AddChild(body.With(_indexScroll.Rolling(_index.Fill()), _articleScroll.Rolling(_article.Fill())));
+        AddChild(_tag);
+        Show(_topic);
+    }
+
+    public override void _ExitTree() => _last = _topic;
+
+    /// <summary>Slår upp en sida. Den som var framme går att komma tillbaka till.</summary>
+    public void Open(BookTopic topic)
+    {
+        if (topic == _topic) return;
+        _way.Push(_topic);
+        Show(topic);
+    }
+
+    private void Show(BookTopic topic)
+    {
+        _topic = topic;
+        _back.Disabled = _way.Count == 0;
+        _tag.Visible = false;
+        if (_shownTab != topic.Tab) BuildIndex(topic.Tab);
+        foreach (var (tab, b) in _tabs) MenuParts.SetChosen(b, tab == topic.Tab);
+        foreach (var (entry, b) in _entries) MenuParts.SetChosen(b, entry == topic);
+        _article.Clear();
+        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - Gap - 17;
+        new BookArticle(this, _data, Read(_data), _faction, _article, width).Write(topic);
+        _articleScroll.ScrollVertical = 0;
+    }
+
+    /// <summary>Sidan en flik börjar på: den första bilden, och i armén den första enheten på den egna gården.</summary>
+    private BookTopic First(BookTab tab)
+    {
+        var book = Read(_data);
+        return tab switch
+        {
+            BookTab.Houses => new(tab, book.HouseGroups[0].Items[0]),
+            BookTab.Goods => new(tab, book.GoodGroups[0].Items[0]),
+            BookTab.Folk => BookTopic.Of(_data.Professions.First(p => p.Role != PersonRole.Worker)),
+            BookTab.Army => BookTopic.Of(_data.Units.First(u => u.Fixed is null && u.AllowedFor(_faction ?? Faction.Torpet))),
+            _ => new(tab, BookTopic.Steps),
+        };
+    }
+
+    // ---- Bilderna till vänster ----
+
+    private void BuildIndex(BookTab tab)
+    {
+        _shownTab = tab;
+        _index.Clear();
+        _entries.Clear();
+        _indexScroll.ScrollVertical = 0;
+        var book = Read(_data);
+        switch (tab)
+        {
+            case BookTab.Houses:
+                foreach (var g in book.HouseGroups) Group(g.Title, g.Items.Select(i => HouseButton(_data.Buildings[i], _cell)));
+                break;
+            case BookTab.Goods:
+                foreach (var g in book.GoodGroups) Group(g.Title, g.Items.Select(i => GoodButton(i, _cell)));
+                break;
+            case BookTab.Folk:
+                // Yrkena står i samma ordning som husen de arbetar i.
+                Group("Överallt", _data.Professions.Where(p => p.Role != PersonRole.Worker).Select(p => FolkButton(p, _cell)));
+                foreach (var g in book.HouseGroups)
+                    Group(g.Title, g.Items.Select(i => _data.Buildings[i].Worker).Where(w => w is not null).Distinct().Select(w => FolkButton(_data.Professions[_data.ProfessionIndex(w!)], _cell)));
+                break;
+            case BookTab.Army:
+                const int across = 4;
+                float side = Columns * (_cell + 3) / across - 3;
+                Group("Går i fält", _data.Units.Where(u => u.Fixed is null).Select(u => UnitButton(u, side)), across);
+                Group("Vaktar gården", _data.Units.Where(u => u.Fixed is not null).Select(u => UnitButton(u, side)), across);
+                break;
+            default:
+                foreach (var (topic, title) in BookTopic.Pages(book))
+                {
+                    var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 31) };
+                    b.Containing(Style.Text(title), 10);
+                    b.OnPress(() => Open(topic));
+                    _entries[topic] = b;
+                    _index.AddChild(b);
+                }
+                _index.AddThemeConstantOverride("separation", 1);
+                return;
+        }
+        _index.AddThemeConstantOverride("separation", 4);
+    }
+
+    private void Group(string title, IEnumerable<(BookTopic Topic, IconButton Button)> entries, int columns = Columns)
+    {
+        var grid = new GridContainer { Columns = columns };
+        foreach (var (topic, button) in entries)
+        {
+            _entries[topic] = button;
+            grid.AddChild(button);
+        }
+        if (_index.GetChildCount() > 0) _index.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
+        _index.With(Style.Small(title), grid);
+    }
+
+    // ---- Knapparna, som sidorna och kedjorna också använder ----
+
+    /// <summary>Lägret vars bild visas för något som bara det ena lägret har, eller båda.</summary>
+    public Faction Side(FactionRule rule) => rule switch
+    {
+        FactionRule.Torpet => Faction.Torpet,
+        FactionRule.Storgarden => Faction.Storgarden,
+        _ => _faction ?? Faction.Torpet,
+    };
+
+    public static string Picture(BuildingDef def, Faction side) => def.IsWall ? Icons.Symbol(def.Id) : Icons.House(def, side) ?? Icons.Symbol("bygg");
+
+    public (BookTopic Topic, IconButton Button) HouseButton(BuildingDef def, float side, string? badge = null) =>
+        Linked(BookTopic.Of(def), def.Name, new IconButton(Picture(def, Side(def.Faction)), side) { IconSize = side - 10, Badge = badge, BadgeSize = side * 0.48f });
+
+    public (BookTopic Topic, IconButton Button) GoodButton(int good, float side) =>
+        Linked(BookTopic.Of(_data.Goods[good]), _data.Goods[good].Name, new IconButton(Icons.Good(_data, good), side) { IconSize = side - 10 });
+
+    public (BookTopic Topic, IconButton Button) FolkButton(ProfessionDef profession, float side) =>
+        Linked(BookTopic.Of(profession), profession.Name, IconButton.WithPicture(new DollIcon(Icons.Figure(profession, SideOf(profession)), side - 8), side));
+
+    public (BookTopic Topic, IconButton Button) UnitButton(UnitDef unit, float side)
+    {
+        if (unit.Fixed is { } house) return Linked(BookTopic.Of(unit), unit.Name, new IconButton(Picture(_data.Building(house), Side(unit.Faction)), side) { IconSize = side - 10 });
+        return Linked(BookTopic.Of(unit), unit.Name, IconButton.WithPicture(Icons.Unit(_data, unit, Side(unit.Faction), side - 10), side));
+    }
+
+    /// <summary>Lägret där yrket finns: uppfinnaren bara på Torpet.</summary>
+    public Faction SideOf(ProfessionDef profession) => Links.Workplace(_data, profession) is { } house ? Side(house.Faction) : _faction ?? Faction.Torpet;
+
+    private (BookTopic, IconButton) Linked(BookTopic topic, string name, IconButton b) => (topic, Pointed(b, name).OnPress(() => Open(topic)));
+
+    /// <summary>Namnet på en lapp ovanför det man pekar på, för bilder som saknar text.</summary>
+    public T Pointed<T>(T control, string name) where T : Control
+    {
+        control.MouseEntered += () => _tag.Show(name, control.GetGlobalRect(), GetViewportRect().Size.X);
+        control.MouseExited += () => _tag.Visible = false;
+        return control;
+    }
+
+    /// <summary>B stänger boken igen, som den öppnade den.</summary>
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.B }) return;
+        GetViewport().SetInputAsHandled();
+        _close();
+    }
+}

@@ -487,7 +487,7 @@ public partial class BuildingPage : Page
         foreach (int good in outputs)
         {
             var cell = new GoodCell(Icons.Good(Data, good), pressable: false);
-            Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).Line("Färdigt att hämta."));
+            Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good])).Line("Färdigt att hämta."));
             Live(() => cell.Set(b.OutputCount(good)));
             grid.AddChild(cell);
         }
@@ -502,7 +502,7 @@ public partial class BuildingPage : Page
             var cell = new GoodCell(Icons.Good(Data, good), pressable: true);
             cell.OnPress(() => ToggleBlock(b, good));
             Live(() => cell.Set(b.InputCount(good), Hud.Waiting.IsBlocked(b, good)));
-            Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).Line(BlockText(b, good)));
+            Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good])).Line(BlockText(b, good)));
             grid.AddChild(cell);
         }
         AddChild(grid);
@@ -561,7 +561,7 @@ public partial class BuildingPage : Page
                 button.SetChosen(Hud.Waiting.Recipe(b) == index);
                 button.Circled = Hud.Waiting.Recipe(b) == index ? takesTurns && Hud.ShouldTakeTurns(b) : Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
             });
-            Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
+            Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).About(BookTopic.Of(Data.Goods[recipe.Out[0].Good])).Recipe(recipe)
                 .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om. Det som behövs går först." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om, det som behövs först. Klicka för att bara göra den här." : "")
                 .Line(EnoughText(b, recipe)));
             row.AddChild(button);
@@ -633,7 +633,7 @@ public partial class BuildingPage : Page
                 button.Disabled = Ordered(b, unit.Index) >= Building.MostOrdered;
                 button.Circled = Hud.IsAdvised(ConditionKind.Equipped, unit.Index) && Ordered(b, unit.Index) == 0;
             });
-            Hud.Card.Explain(button, c => c.Title(unit.Name).Line(Catalog.Describe(unit))
+            Hud.Card.Explain(button, c => c.Title(unit.Name).About(BookTopic.Of(unit)).Line(Catalog.Describe(unit))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red)
                 .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")

@@ -18,6 +18,9 @@ public partial class MainMenu : Node
     private readonly Label _note = Style.Text("", 13, Style.Red);
     private string _open = "";
 
+    /// <summary>Sidan boken slås upp på, för --bok, eller null för den som var framme sist.</summary>
+    public BookTopic? BookTopicWanted { get; init; }
+
     public event Action<MatchChoice>? StartRequested;
     public event Action<string>? LoadRequested;
     public event Action? CampaignRequested;
@@ -25,7 +28,7 @@ public partial class MainMenu : Node
     /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
     public event Action? NetMatchStarted;
 
-    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera eller installningar.</summary>
+    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera, boken eller installningar.</summary>
     public MainMenu(GameData data, string first)
     {
         (_data, _first) = (data, first);
@@ -71,6 +74,7 @@ public partial class MainMenu : Node
         }
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
+        Add(rows, "boken", "Gårdsboken", () => Toggle("boken"));
         Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
@@ -102,6 +106,7 @@ public partial class MainMenu : Node
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
             "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
             "flera" => new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close),
+            "boken" => new BookPage(_data, null, BookTopicWanted, Close),
             "installningar" => new SettingsPage(Close),
             _ => null,
         };
