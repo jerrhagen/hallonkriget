@@ -192,7 +192,7 @@ public sealed partial class GameState
             if (!b.Def.IsWall && (b.Def.FixedUnit < 0 || Data.Units[b.Def.FixedUnit].Eats >= 0)) continue;
             if (CountWithTarget(PersonJob.ToRepair, PersonJob.Repairing, b.Id) > 0) continue;
             int d = Distance(p.Tile, b.Origin);
-            if (d < bestDistance) (bestDistance, best) = (d, b);
+            if (d < bestDistance && CanReach(p, b.Origin)) (bestDistance, best) = (d, b);
         }
         if (best is null || !WalkTo(p, best.Origin)) return false;
         p.Job = PersonJob.ToRepair;
@@ -242,7 +242,7 @@ public sealed partial class GameState
             var t = _traps[i];
             if (t.Owner != p.Owner || t.Armed || TrapTaken(t.Tile)) continue;
             int d = Distance(p.Tile, t.Tile);
-            if (d < bestDistance) (bestDistance, best) = (d, i);
+            if (d < bestDistance && CanReach(p, t.Tile)) (bestDistance, best) = (d, i);
         }
         if (best < 0 || !WalkTo(p, _traps[best].Tile)) return false;
         p.Job = PersonJob.ToTrap;
@@ -328,7 +328,12 @@ public sealed partial class GameState
                 b.CaptureBy = GameMap.NoOwner;
                 continue;
             }
-            if (b.CaptureBy != attacker) Emit(new GameEvent(GameEventKind.CaptureStarted, attacker, Building: b.Id, At: b.Entrance));
+            if (b.CaptureBy != attacker)
+            {
+                // Den som kommer efter en annan börjar om på tiden.
+                b.CaptureTicks = 0;
+                Emit(new GameEvent(GameEventKind.CaptureStarted, attacker, Building: b.Id, At: b.Entrance));
+            }
             b.CaptureBy = attacker;
             b.CaptureTicks += TicksPerSecond;
             if (b.CaptureTicks >= Data.Combat.CaptureTicks) TakeBuilding(b, attacker);
@@ -359,7 +364,8 @@ public sealed partial class GameState
 
     /// <summary>
     /// En spelare har förlorat när alla förråd (bodarna och stugan) är tagna och inga soldater finns kvar
-    /// som inte är på väg hem. När bara en spelare är kvar har den vunnit.
+    /// som inte är på väg hem. När bara en spelare är kvar har den vunnit, och faller de sista samtidigt den som
+    /// har tagit flest hus.
     /// </summary>
     private void CheckVictory()
     {
@@ -395,7 +401,12 @@ public sealed partial class GameState
         }
         bool someoneLost = false;
         foreach (var player in _players) someoneLost |= player.Defeated;
-        if (alive == 1 && someoneLost) Winner = last;
+        if (!someoneLost) return;
+        if (alive == 1) Winner = last;
+        // De sista föll i samma sekund: den som har tagit flest hus vinner, och av lika den med lägst nummer.
+        else if (alive == 0)
+            foreach (var player in _players)
+                if (player.Defeated && player.DefeatedAt == TickCount && (Winner < 0 || player.BuildingsTaken > _players[Winner].BuildingsTaken)) Winner = player.Id;
     }
 
     private void AddDefenceToHash(ref StateHasher h)

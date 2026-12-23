@@ -57,6 +57,26 @@ public sealed class Group
 
     /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pace { get; set; }
+
+    /// <summary>Ordern är ny, och marschen har inte ställts upp och fått sin väg än (GameState.FormMarches).</summary>
+    internal bool IsNewOrder { get; set; }
+
+    /// <summary>
+    /// Vägen som alla grupper i marschen följer, glest utsatta rutor, och den gruppen är på väg till. Tom för den som går
+    /// ensam och när gruppen är nästan framme: då går var och en till sin plats.
+    /// </summary>
+    public IReadOnlyList<TilePoint> Route { get; internal set; } = System.Array.Empty<TilePoint>();
+    public int RouteAt { get; internal set; }
+
+    /// <summary>
+    /// Gruppens plats i en marsch som går till anfall: så många rutor åt sidan från vägen och bakom de främsta. Och ticket
+    /// då gruppen började gå mot rutan på vägen, så att de andra inte väntar för evigt på den som har fastnat.
+    /// </summary>
+    public int RouteSide { get; internal set; }
+    public int RouteBack { get; internal set; }
+    internal int RouteSince { get; set; }
+    public TilePoint? NextOnRoute => Order != GroupOrder.Idle && RouteAt < Route.Count ? Route[RouteAt] : null;
+
     /// <summary>Uppställd spegelvänt, med ledaren på den andra flanken: grupperna från gården i kartans östra halva.</summary>
     public bool Mirrored { get; internal init; }
 
@@ -91,7 +111,17 @@ public sealed class Group
     }
 
     /// <summary>Platsen i formationen för medlem nummer slot: rad för rad bakåt, mitten först i bredd.</summary>
-    public TilePoint SlotTile(int slot)
+    public TilePoint SlotTile(int slot) => SlotTile(slot, Anchor);
+
+    /// <summary>Platsen när gruppen är på väg mot en ruta på marschens väg.</summary>
+    internal TilePoint SlotOnRoute(int slot, TilePoint next)
+    {
+        if (RouteSide == 0 && RouteBack == 0) return SlotTile(slot, next);
+        var (fx, fy) = Directions[Facing];
+        return SlotTile(slot, new TilePoint(next.X - RouteSide * fy - RouteBack * fx, next.Y + RouteSide * fx - RouteBack * fy));
+    }
+
+    private TilePoint SlotTile(int slot, TilePoint anchor)
     {
         int cols = IntMath.Max(1, IntMath.Min(Columns, Members.Count));
         int row = slot / cols, col = slot % cols;
@@ -99,7 +129,7 @@ public sealed class Group
         if (Mirrored) offset = -offset;
         var (fx, fy) = Directions[Facing];
         int rx = -fy, ry = fx;
-        return new TilePoint(Anchor.X + offset * rx - row * fx, Anchor.Y + offset * ry - row * fy);
+        return new TilePoint(anchor.X + offset * rx - row * fx, anchor.Y + offset * ry - row * fy);
     }
 
     internal void AddToHash(ref StateHasher h)
@@ -118,6 +148,17 @@ public sealed class Group
         h.Add(StillUntil);
         h.Add(March);
         h.Add(OrderedAt);
+        h.Add(IsNewOrder);
+        h.Add(Route.Count);
+        foreach (var t in Route)
+        {
+            h.Add(t.X);
+            h.Add(t.Y);
+        }
+        h.Add(RouteAt);
+        h.Add(RouteSide);
+        h.Add(RouteBack);
+        h.Add(RouteSince);
         h.Add(Mirrored);
     }
 }

@@ -1,6 +1,6 @@
 # Ai
 
-Datorspelaren: byggordning från data/ai plus tre reflexer (mat, försvar, anfall). Ger sina kommandon samma väg som människor. Fas 3.
+Datorspelaren: byggordning från data/ai plus tre reflexer (mat, försvar, anfall). Den gör samma saker som en spelare kan göra, men anropar kärnans metoder direkt i stället för att skicka kommandon. Fas 3.
 
 Det som finns nu: `BuildOrder` läser en byggordning från data/ai, och `BuildOrderPlayer` spelar upp den för en spelare som kommandon, ett tick i taget. Ett steg ges tidigast vid sin `minute`, efter `when_done` (en byggnad är färdig) och `when_produced` (så många av en vara är gjorda eller köpta), och ett steg som väntar håller kvar dem efter. Byggnader får namn i byggordningen så att senare steg kan välja recept, byten och utbildningar i dem, spärra varor (`block`, `unblock`) och sätta prioriteten (`priority` med `level`: `low`, `normal`, `high`). Används av sim.cli och fas 1:s kontrollfråga.
 
@@ -10,10 +10,12 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 - **Platsen** (`FindSpot`) är den närmaste med en ruta fritt runt om, räknat till mitten av huset och åkerns rutor. En gård i kartans östra halva letar från öster till väster, så att husen står spegelvänt. Varje datorspelare har en egen smak (`Taste`), ett slumptal som väljer mellan platser där den ena är högst en ruta sämre än den andra: gården ser inte likadan ut i varje match, och kartan avgör inte ensam vilket läger som vinner.
 - **Recepten**: varje hus gör det som gården har minst av, i andel av `stock`, bland det som går att göra, och spärrar sina råvaror när målet är nått. En vara som ingen i lägret använder har inget mål.
 - **Armén** görs i ordningen i `army`, med högst `max` figurer per enhet.
+- **Bärarna** är högst `carriers`, och `carriers_torpet` på Torpet: pysslingen bär en vara åt gången och drängen två. Med lika många bärare hinner Torpet inte försörja sin armé när kriget blir långt.
+- **Anfallet** gäller en granne i taget (`Against`): den närmaste, tills hen är ute. Loge först, sedan förråden, sedan de soldater som är kvar. Då går armén hem, äter och samlar sig innan nästa granne. Är två grannar lika nära har slumpen valt vid matchens början (`Grudges`).
+- **Vågen** samlas utom synhåll för fienden (`RallyPoint`), i en rad tvärs över vägen med de tunga i mitten. De långsamma går först och de snabba när de hinner ikapp (`Departures`), och alla äter innan de går. Ingen våg går om den inte hinner fram och slåss före nästa kafferast (`ArrivesBeforeBreak`), om inte fienden är hälften så stark.
 - **Grusvägen** (`GameState.ComputerGravel.cs`): med stenar över (`gravel` i planen) grusas vägen från stugan till den stigruta där flest går, en gata i taget.
-- **Anfallet** går i vågor över en samlingsplats, mot den närmaste grannens loge och sedan förråden. Är två grannar lika nära har slumpen valt vid matchens början (`Grudges`).
 
-Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal`, `dator 400 svar normal` och `uppdrag`.
+Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal`, `dator 400 svar normal`, `startplatser hallonbacken 400 --minuter=180 --forlopp` och `uppdrag`. Titta också på vad som händer sent: med fyra gårdar avgörs matchen efter minut 60, och ett läger som är jämnt vid minut 50 behöver inte vara det då.
 
 Kommandot `ComputerTakeover` lämnar över en människas gård till datorn mitt i matchen (multiplayer, när någon tappat kontakten). Husen som redan står räknas av mot byggordningen. Så görs det också i en snabbstartad match (`sim/GameState.QuickStart.cs`).
 

@@ -286,7 +286,7 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 - [ ] F6b Lägren: Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
 - [ ] F9 Strid och rörelser (Arons synpunkt på filmerna 23 december): närstriden man mot man, där var och en söker upp en motståndare, står vänd mot den och slår mot den, och ingen går igenom någon; slag med ansats och träff, den träffade reagerar; och liv hos den som står stilla (ett tiotal små rörelser, slumpvis och efter läget)
 - [x] F10 Figurerna ritas om (Arons synpunkt 23 december): människorna och pysslingarna flyttar in i samma bilderbok som husen. Kroppar som människor, näsor och ansikten med karaktär, tuschlinje och akvarell, kläder från 1958. Först ett prov med sex figurer, sedan alla, och allt som visar figurer följer med
-- [ ] F7 Balans och stabilitet efter allt ovan: mätningarna om, speltest genom gränssnittet, och en ny omgång dagböcker som jämförs med den första
+- [ ] F7 Balans och stabilitet efter allt ovan: mätningarna om, speltest genom gränssnittet, och en ny omgång dagböcker som jämförs med den första. Kvar från O8 att rätta här, efter att närstriden är omgjord (F9): Hallonbacken (Torpet vann 35,5 % av 408 matcher, målet är 40–60), snabbstarten (Torpet 41,5 % av 400 efter O8, förut 52,3), matchernas längd på Grannarna (80,9 % inom 45–75 minuter, förut 92,6), och drängens fart (1,43 rutor per sekund, som är långt från designdokumentets 1,15)
 - [ ] F8 Film: korta klipp med ljud ur riktigt spel, från första huset till slutscenen
 
 **Kontrollfråga:** vill någon spela en gång till i morgon? (Ingen dator kan svara på den. Dagböckerna mäter tystnad, val och genvägar; resten avgör Aron och kompisarna.)
