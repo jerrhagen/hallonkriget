@@ -18,6 +18,8 @@ namespace Hallonkriget.Sim.Handbook;
 ///     {ordning:units.gubben.hit_one_in}    tredje
 ///     {minuter:food.mood.rest_seconds}     sekunder som minuter. Går att sätta ihop: {ord:minuter:...}
 ///     {regel.stig_folk}, {antal.kartor}    tal som står i koden, se <see cref="Rule"/>
+///     {byggtid.boden}, {sangar.boden}      sekunder att bygga och sängar, också när datan inte säger något om dem
+///     {slag.rafsbrigaden.hogaffelgardet}   så många slag tar det för den första att få den andra att ge upp
 ///     {=1889}                              ett tal som inte finns i spelet
 ///
 /// Vägen in i en fil är nycklarna i ordning. I en lista letar den efter den som har id:t (eller good, eller buy), och ett
@@ -131,6 +133,10 @@ public sealed class Numbers
         var keys = path.Split('.');
         if (keys[0] is "regel" or "antal")
             return Rule(path) ?? throw new GameDataException($"handboken: {path} finns inte");
+        // Byggtiden står bara i datan när huset har en egen, och slagen räknas ut.
+        if (keys[0] == "byggtid" && keys.Length == 2) return _data.Building(keys[1]).BuildTicks / GameState.TicksPerSecond;
+        if (keys[0] == "sangar" && keys.Length == 2) return _data.Building(keys[1]).Beds;
+        if (keys[0] == "slag" && keys.Length == 3) return Links.StrikesToBeat(_data.Unit(keys[1]), _data.Unit(keys[2]));
         foreach (var (name, root) in _files)
         {
             if (name != keys[0]) continue;

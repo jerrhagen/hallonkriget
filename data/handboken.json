@@ -44,11 +44,11 @@
       "ingress": "Du bestämmer vad som ska byggas och var. Resten sköter folket.",
       "text": [
         "# Bärarna",
-        "Allt som ska någonstans blir buret. En vara som är färdig ställs utanför huset, och närmaste lediga bärare tar den dit den behövs. På Torpet bär en pyssling {ord:professions.barare.torpet.load} vara i taget och går fort. På Storgården bär en dräng {ord:professions.barare.storgarden.load} av samma slag och går lite långsammare. Ligger det högar utanför husen fattas det bärare.",
+        "Allt som ska någonstans blir buret. En vara som är färdig ställs utanför huset, och närmaste lediga bärare tar den dit den behövs. På Torpet bär en pyssling {en:professions.barare.torpet.load} vara i taget och går fort. På Storgården bär en dräng {ord:professions.barare.storgarden.load} av samma slag och går lite långsammare. Ligger det högar utanför husen fattas det bärare.",
         "# Stigen",
         "Tryck Q och dra. En hantlangare trampar upp en ruta på {ord:regel.stig_sekunder} sekunder, och stigen kostar ingenting. På en stig går alla dubbelt så fort som i gräset, men bara {ord:regel.stig_folk} ryms på varje ruta. De andra får vänta.",
         "# Grusvägen",
-        "Tryck G och dra över en stig. Varje ruta kostar {ord:buildings.gravel.cost.sten} sten. På grus går det fortare än på stig, och {ord:buildings.gravel.people_per_tile} ryms i bredd. Grusa där folk står och väntar.",
+        "Tryck G och dra över en stig. Varje ruta kostar {en:buildings.gravel.cost.sten} sten. På grus går det fortare än på stig, och {ord:buildings.gravel.people_per_tile} ryms i bredd. Grusa där folk står och väntar.",
         "# Vad som går först",
         "Byggplatserna får sina varor i den ordning de ställdes ut, före de hus som redan står. Klickar du på staplarna i ett hus ruta går det huset före allt annat, eller efter. Låset vid en vara stänger den ute från huset.",
         "# När något fattas",
