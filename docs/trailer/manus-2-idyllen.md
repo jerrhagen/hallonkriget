@@ -11,7 +11,7 @@
 | 1 | 0–2,8 s | titelkort | Journalens titelkort | Stilla, bilden skakar som i en gammal projektor | BYGDEJOURNALEN. Vecka 29 1958 | Gånglåten, dragspelet ensamt |
 | 2 | 2,8–8,4 s | `snaret` | Stenmuren och hallonsnåret mitt på tomtgränsen. Svartvitt med korn, och färgen kommer medan man ser på | Glider upp längs muren mot bären | Småland i juli. Hallonen är mogna. | Gånglåten, fåglar |
 | 3 | 8,4–14 s | `bararen` | Torpets gårdsplan mitt på dagen, folk på alla stigar | Går med en bärare | På Torpet bär man allt för hand. Det har alltid gått bra. | Gånglåten, sågen på håll |
-| 4 | 14–22,3 s | `vaxer` | Torpet från tre hus till en hel gård, ett hus till på varje taktslag | Sakta ut | Behövs det ett hus, så bygger man ett. | Gånglåten |
+| 4 | 14–22,3 s | `vaxer` | Torpet från tre hus till en hel gård, två hus till på varje taktslag | Sakta ut | Behövs det ett hus, så bygger man ett. | Gånglåten |
 | 5 | 22,3–26,9 s | `tvisten` | Sixten och Major på var sin sida om snåret, öga mot öga | Sakta in | Den 14 juli plockas det på fel sida om snåret. | **Marschen börjar på klippet** |
 | 6 | 26,9–31,4 s | `sagen`, `bygget` | Sågen går, ett hus reser sig | Hårda klipp, kameran rör sig jämnt | Kriget är förklarat. | Marschen, såg och hammare |
 | 7 | 31,4–35,9 s | `smedjan`, `snickaren` | Elden i smedjan, snickaren vid sin bänk | Som 6 | Allt tillverkas på gården. Att köpa vore fusk. | Marschen, städ och hyvel |
@@ -19,8 +19,8 @@
 | 9 | 40,4–45 s | `rafsorna` | Räfsbrigaden på led framför stugan och logen | Åkning längs ledet | Räfsbrigaden har stått uppställd sedan klockan sju. | Marschen |
 | 10 | 45–49,5 s | `grannen` | Storgården rycker ut förbi mangårdsbyggnaden och grisstian | Går med suggorna | Grannen svarar med suggor. | Marschen, grisar och gäss |
 | 11 | 49,5–56,5 s | `slaget` | Båda arméerna möts på gärdet mellan gårdarna | Från ovan, sakta in | 14.10. Potatislandet. Utgången är oviss. | **Stridslåten börjar på klippet**, skott och räfsor |
-| 12 | 56,5–59,9 s | `narstrid` | Mitt i slaget, på nära håll | Jämn | Ingen skadas. Den som blir för sur går hem. | Stridslåten |
-| 13 | 59,9–72,1 s | `rasten` | Två led går fram och ställer sig öga mot öga. Klockan slår. Alla sätter sig, på båda sidor, och kaffedrängen går runt | Stilla, sedan sakta in mot Torpets led | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt vid 63,4 s.** Kyrkklockan, fåglar, kaffepannan. Sedan visan på ensam nyckelharpa |
+| 12 | 56,5–59,9 s | `narstrid` | Mitt i slaget, på nära håll. De sura lommar redan hemåt | Jämn | Ingen skadas. Den som blir för sur går hem. | Stridslåten |
+| 13 | 59,9–72,1 s | `rasten` | Två led går fram och ställer sig öga mot öga. Klockan slår. Alla sätter sig, på båda sidor, och Sixten sätter sig med | Stilla, sedan sakta in mot Torpets led | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt vid 63,4 s.** Kyrkklockan, fåglar, kaffepannan. Sedan visan på ensam nyckelharpa |
 | 14 | 72,1–85 s | `slutet` | Båda gårdarna med snåret emellan, bilden bakom huvudmenyn | Sakta ut | Namnet. Sommaren 1958. Gratis. På svenska. För Windows och Mac. *(adressen)* | Gånglåtens fyra sista takter med hela kapellet, och efterklangen |
 
 **Valt framför manus 1** för att det visar gården växa, som är det en van KaM-spelare vill se, och för att vändningen gör skämtet starkare än om filmen är krigisk från början.

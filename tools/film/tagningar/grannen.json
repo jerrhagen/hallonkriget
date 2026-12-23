@@ -15,5 +15,8 @@
       [5, 2.2, 0.3, 1.0]
     ]
   },
-  "folja": true
+  "folja": true,
+  "staende": {
+    "zoom": 1.25
+  }
 }

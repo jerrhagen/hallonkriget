@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Trailern (F22)
+
+Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett skript: `python tools/trailer.py` spelar in den om när spelet har blivit snyggare.
+
+- *Huvudfilmen är idyllen som glider över i mobilisering* (85 sekunder), inte det rena reportaget. Den visar gården växa, som är det en van KaM-spelare vill se, och vändningen gör skämtet starkare. Reportagets titelkort och ton följde med. Den korta (30 sekunder) är nedklippt till vändningen.
+- *Toppen är kaffet, inte slaget.* Musiken tystnar tvärt, klockan slår och två arméer sätter sig.
+- *Musiken bär klippningen.* Klippens längd räknas i taktslag, så varje hårt klipp sitter på ett slag. Huvudfilmen går från gånglåten på ensamt dragspel till samma låt som marsch, i moll, tystnad, visan på nyckelharpa och gånglåten med hela kapellet. Den korta har schottisen.
+- *Tagningarna söker upp sitt motiv* i stället för att stå på en ruta: "smedjan när någon arbetar där", "logen medan den byggs". Då överlever de att regler och byggordningar ändras.
+- *Mönstringen, slaget och kafferasten är uppställda* (`game/Scenes/Stridsprov.Film.cs`), men det som händer sedan är spelets egna regler. Soldater med en fiende inom sex rutor sätter sig inte på rasten, så leden i filmen stannar sju rutor isär.
+- *Inget gränssnitt i bild.* Det säljer ingen på 85 sekunder.
+- *Den 14 juli står utan veckodag.* Designdokumentet säger tisdag, men 1958 var det en måndag.
+- *Skyltarna* är husens papper med spelets typsnitt, och namnet är huvudmenyns skylt. De ritas av `art/film/skyltar.py`.
+- *Adressen* står öppen till F23.
+
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.
