@@ -34,9 +34,6 @@ public sealed partial class GameState
     /// <summary>Rutan i närstriden som en soldat är på väg till (id + 1), så att två av samma sida inte väljer samma.</summary>
     private int[] _claimed = Array.Empty<int>();
 
-    /// <summary>Hur många som slåss med eller är på väg mot varje soldat, efter id. Frågas bara, gås aldrig igenom.</summary>
-    private readonly Dictionary<int, int> _pursuers = new();
-
     private void NoteSoldiers()
     {
         if (_soldierAt.Length == 0)
@@ -52,13 +49,13 @@ public sealed partial class GameState
             Array.Clear(_soldiersOn);
             Array.Clear(_claimed);
         }
-        _pursuers.Clear();
+        foreach (var p in _people) p.Pursuers = 0;
         foreach (var p in _people)
         {
             if (!TakesRoom(p)) continue;
             Enter(p, Map.Index(p.Tile));
             if (p.Foe < 0) continue;
-            _pursuers[p.Foe] = _pursuers.GetValueOrDefault(p.Foe) + 1;
+            if (FindPerson(p.Foe) is { } foe) foe.Pursuers++;
             if (PathGoal(p) is { } goal && p.PathIndex < p.Path.Count - 1) Claim(p, goal);
         }
     }
@@ -127,7 +124,7 @@ public sealed partial class GameState
             var t = new TilePoint(p.Tile.X + dx, p.Tile.Y + dy);
             if (!Map.Inside(t) || !IsHeldByEnemy(p, t) || _soldierAt[Map.Index(t)] is not (> 0 and var who)) continue;
             if (FindPerson(who - 1) is not { } q || !IsTarget(p, q)) continue;
-            int others = _pursuers.GetValueOrDefault(q.Id) - (p.Foe == q.Id ? 1 : 0);
+            int others = q.Pursuers - (p.Foe == q.Id ? 1 : 0);
             int score = 4 * others + (dx != 0 && dy != 0 ? 3 : 0) - (q.Foe == p.Id ? 7 : 0) - (p.Foe == q.Id ? 4 : 0);
             // Lika bra: den lägsta. Rutorna gås igenom i samma ordning för alla, så ordningen får inte avgöra vems sida som gynnas.
             if (score < bestScore || (score == bestScore && best is not null && Turn(p, q) < Turn(p, best))) (bestScore, best) = (score, q);
@@ -231,9 +228,9 @@ public sealed partial class GameState
         {
             if (against is not null && against.Id != p.Foe)
             {
-                _pursuers[p.Foe] = _pursuers.GetValueOrDefault(p.Foe) - 1;
+                foe.Pursuers--;
+                against.Pursuers++;
                 p.Foe = against.Id;
-                _pursuers[p.Foe] = _pursuers.GetValueOrDefault(p.Foe) + 1;
             }
             Claim(p, place);
             TakeWay(p, place);
@@ -356,7 +353,7 @@ public sealed partial class GameState
             var at = new TilePoint(t.X + StepX[d], t.Y + StepY[d]);
             if (!Map.Inside(at) || !IsHeldByEnemy(p, at) || _soldierAt[Map.Index(at)] is not (> 0 and var who)) continue;
             if (FindPerson(who - 1) is not { } q || !IsTarget(p, q)) continue;
-            int others = _pursuers.GetValueOrDefault(q.Id) - (p.Foe == q.Id ? 1 : 0);
+            int others = q.Pursuers - (p.Foe == q.Id ? 1 : 0);
             int score = 12 * others + (d >= 4 ? 6 : 0);
             if (score < pressure) (enemy, pressure) = (q, score);
         }

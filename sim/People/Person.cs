@@ -125,6 +125,9 @@ public sealed class Person
     /// </summary>
     public int Facing { get; internal set; } = 4;
 
+    /// <summary>Hur många som slåss med eller är på väg mot soldaten. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
+    internal int Pursuers { get; set; }
+
     /// <summary>Kafferasten pågår och soldaten har inte fått sin kopp än.</summary>
     public bool CoffeeDue { get; internal set; }
 

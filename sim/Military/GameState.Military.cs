@@ -769,7 +769,7 @@ public sealed partial class GameState
             if (d > radius) continue;
             if (q.Role == PersonRole.Soldier)
             {
-                int score = 2 * d + (p.Shots > 0 ? 0 : _pursuers.GetValueOrDefault(q.Id));
+                int score = 2 * d + (p.Shots > 0 ? 0 : q.Pursuers);
                 if (score < bestSoldier) (bestSoldier, soldier) = (score, q);
             }
             else if (d <= CivilianReach && d < bestCivilian) (bestCivilian, civilian) = (d, q);

@@ -2,6 +2,48 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Strid och rörelser (F9)
+
+Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt fel håll, och den som står stilla ska leva.
+
+**Vad som var fel.** Bara den som slog höll sin ruta; att gå var fritt, så leden gick rakt igenom varandra. Motståndaren var den närmaste, vem som helst, så tre kunde slå på en medan två stod utan. Riktningen fanns bara på gruppen, och vyn gissade: den ställde de slagna i två täta led där ingen stod mitt emot sin motståndare. Slagen fanns bara från sidan. Storgårdens grupper ritades glest, för att vyn inte visste att de är uppställda spegelvänt.
+
+**Närstriden nu**, som i förebilden (`sim/Military/GameState.Melee.cs`):
+
+- En ruta rymmer en soldat i närstrid. Ingen kliver in på en fiendes ruta, byter plats med en fiende eller går snett förbi en. På vanlig marsch utan fiender i sikte får de egna fortfarande gå om varandra.
+- Den som har en fiende intill sig stannar. Hen väljer helst den som redan slåss med hen, rakt framför och utan andra på sig, så leden löser upp sig i par. Två par som slår i kors byter motståndare.
+- Den som inte har någon går kortaste vägen till en ledig ruta intill en fiende, runt ledet, och hamnar i flanken. Är allt fullt väntar hen bakom.
+- `Person.Facing` är åt vilket håll soldaten är vänd och ingår i kontrollsumman. **Dubbel skada från sidan och ryggen räknas nu från soldaten och inte från gruppen**: den som slåss med någon framför sig har ryggen bar, och en grupp som blir anfallen bakifrån vänder sig om efter första slaget.
+- Två som slåss slår varannan gång. Mellan slagen är det 1,8–2,2 sekunder, i snitt två, så att ledet inte slår i takt.
+- En grupp som anfaller håller ledet tills fienden är tre rutor bort. Skyttarna söker en ruta på avstånd och går inte in i närstriden.
+
+**I bild:** slaget börjar så långt före att träffen och det tappade humöret kommer samtidigt. Räfsan har tre slag och högaffeln tre stötar, från sidan, framifrån och bakifrån. Den slagne parerar eller rycker till, molnet över huvudet växer från 65 procents humör, och den som ger upp slänger räfsan, stampar och går. Höns och gäss rusar fram, nyper och flaxar undan.
+
+**Den som står stilla** gör en av tjugo små rörelser (kliar sig, drar upp byxorna, gäspar, sparkar i gruset, vinkar åt den som går förbi, pratar med grannen). Den hungrige håller sig för magen, den sure står med armarna i kors och den som väntar på varor spanar längs stigen. Valet är vyns eget och räknas ur personens nummer och ticket, så en film blir densamma två gånger. Alla går med lite olika steg och hållning.
+
+**Siffrorna** (`data/units.json`). I den nya striden kommer fler åt att slå, och det gynnade traktorn och suggorna mest: de slog två till tre gånger så många slag som förut. Utan ändringar vann Torpet 30 procent.
+
+| Enhet | Förut | Nu |
+| --- | --- | --- |
+| Traktorn | anfall 12, humör 150 | anfall 8, humör 130 |
+| Fläskkavalleriet | anfall 8, humör 100 | anfall 7, humör 90 |
+| Höns-chocktruppen | anfall 14, humör 50 | anfall 18, humör 55 |
+
+Uppdraget Fläskkavalleriet kommer har fem suggor i sista vågen i stället för fyra, annars gick det att vinna utan att göra något.
+
+**Mätningarna** (400 matcher på Grannarna, slumpen ungefär ±5):
+
+| | Före (F1, 800 matcher) | Efter |
+| --- | --- | --- |
+| Vanlig start, Torpet / Storgården | 46,9 / 52,8 % | 53,5 / 46,0 % |
+| Slut inom 45–75 minuter | 77 % | 75 % |
+| Matchlängd i snitt | 68 min | 69 min |
+| Snabbstart, Torpet | 41,5 % (O8) | **25 %** |
+
+Brödgården svarar ja, och alla uppdragens spelplaner vinner med tre frön. Lika grupper mot varandra vinner nu lika ofta (räfsor 42 och gardet 50 procent, förut 70 och 65 för den som stod först).
+
+**Kvar till balanssteget (F7): snabbstarten.** Storgården anfaller alltid först där, med 27 man mot Torpets 20 hemma, och antalet betyder mer när alla kommer åt att slå. Starkare enheter för Torpet hjälper snabbstarten men tippar den vanliga matchen: med anfall 24 på katapulten blev det 39 och 57 procent. Det som ska rättas är när och med hur många datorn går, inte enheterna.
+
 ## 2026-12-23: Det som kändes orättvist (F1)
 
 Underlaget är de tre dagböckerna (`docs/granskning/dagbocker.md`) och det som stabilitetsgranskningen lämnade att avgöra.
