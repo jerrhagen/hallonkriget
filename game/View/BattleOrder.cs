@@ -222,7 +222,10 @@ public sealed class BattleOrder
         {
             if (f.Placed || !f.Still || f.Foe is null || !_byId.TryGetValue(f.Foe.Id, out var g) || g.Placed || !g.Still || g.Foe != f.Person || Distance(f.Person.Tile, g.Person.Tile) > 1) continue;
             var half = Stance(f, g) / 2;
-            var between = (f.At + g.At) / 2;
+            // Inget par står exakt i linje med nästa, och de rör sig fram och tillbaka medan de slåss.
+            var r = new TileRandom(Math.Min(f.Person.Id, g.Person.Id), Math.Max(f.Person.Id, g.Person.Id), 76);
+            float beat = state.TickCount * r.Range(0.05f, 0.09f) + r.Next() * Mathf.Tau;
+            var between = (f.At + g.At) / 2 + new Vector2(r.Range(-10, 10), r.Range(-7, 7)) + half.Normalized() * Mathf.Sin(beat) * 7;
             (f.At, g.At, f.Placed, g.Placed) = (between - half, between + half, true, true);
         }
         // De andra ställer sig runt den de slår på, var och en från sitt håll.

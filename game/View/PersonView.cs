@@ -230,7 +230,7 @@ public partial class PersonView : Node2D
     private void Shuffle(Vector2 wanted, bool stepping)
     {
         float off = _offset.DistanceTo(wanted);
-        _shuffling = stepping || off > (_shuffling ? 0.5f : 8);
+        _shuffling = stepping || off > (_shuffling || Person.CombatTicks > 0 ? 0.5f : 8);
         // Den som satt kvar vid bordet skyndar sig ikapp.
         if (_shuffling) _offset = _offset.MoveToward(wanted, Birds && Person.Foe >= 0 ? 15 : Late ? 14 : Person.Role == PersonRole.Soldier ? 8 : 5);
     }
