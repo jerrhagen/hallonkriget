@@ -194,16 +194,15 @@ public partial class LoadPage : Sheet
             if (SaveFiles.Picture(file.Path) is { } farm) picture.DrawTextureRect(farm, new Rect2(Vector2.Zero, picture.Size), false, new Color(1, 1, 1, file.Problem is null ? 1 : Style.Dim));
             picture.DrawRect(new Rect2(Vector2.Zero, picture.Size), new Color(Style.Ink, 0.6f), false, 1.4f);
         };
-        var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), Style.SmallSize, Style.Faded);
-        var words = new VBoxContainer().Fill();
+        var words = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }.Fill();
         words.AddThemeConstantOverride("separation", -2);
-        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? file.Progress));
+        // Namnet på en match med många val är långt: hellre tre prickar än utanför raden.
+        var title = Style.Text(file.Title);
+        (title.TextOverrunBehavior, title.ClipText) = (TextServer.OverrunBehavior.TrimEllipsis, true);
+        words.With(title, file.Problem is { } problem ? Style.Wrapped(Style.Small(problem), 240) : Style.Small(file.How == "" ? file.Progress : $"{file.Progress}, {file.How}"));
         var saved = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         saved.AddThemeConstantOverride("separation", -2);
-        when.HorizontalAlignment = HorizontalAlignment.Right;
-        saved.AddChild(when);
-        if (file.How != "") saved.AddChild(Style.Text(file.How, Style.SmallSize, Style.Faded).Aligned(HorizontalAlignment.Right));
-        words.Alignment = BoxContainer.AlignmentMode.Center;
+        foreach (string format in new[] { "HH:mm", "yyyy-MM-dd" }) saved.AddChild(Style.Small(file.Saved.ToString(format)).Aligned(HorizontalAlignment.Right));
         var line = new HBoxContainer();
         line.AddThemeConstantOverride("separation", 10);
         b.Containing(line.With(picture, words, saved), 6);

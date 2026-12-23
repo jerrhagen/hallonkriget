@@ -35,14 +35,14 @@ Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabe
 - Muspekaren är en hand, en spade när man bygger, en kofot när man river och en räfsa när ett klick anfaller.
 - *Paus* står på en lapp under raden överst.
 - Inställningarna har fått kartans fart, rullning mot kanten och textens storlek. Det sista gäller berättaren, rådgivaren och förklaringarna.
-- Sparlistan har en bild av gården (`<sparfilen>.jpg` bredvid) och säger *snabbsparat* eller *när du gick*.
+- Sparlistan har en bild av gården (`<sparfilen>.jpg` bredvid), också för det som sparas av sig självt.
 - Fortsätt syns först när det finns något att fortsätta, och fröet ligger bakom *Mer*. Kartan i Nytt spel har små hus och orden *du* och *snåret*.
 - Mellan meny och gård vänds en sida på en halv sekund.
 - Uppdrag 7 visar snåret i två sekunder innan kameran går hem. Matchen står stilla så länge, och ett klick hoppar över det. Det gäller varje uppdrag där en plats utanför bilden ska hållas.
 - Rödpennans ring visar vilken knapp man står på med tangentbordet i menyerna.
 - Ett blad som är högre än fönstret ritas mindre, så att knapparna längst ner alltid syns.
 
-**Inte här**, för att andra steg har det: sparandet var tionde minut och startbilden (F23), paus mot andra (F20), rött och grönt på marken, skyltar på hus som står stilla (husens rörelser), epilogen (kampanjen) och klockan (F28).
+**Inte här**, för att andra steg har det: det automatiska sparandet och startbilden (F23), paus mot andra (F20), rött och grönt på marken, skyltar på hus som står stilla (husens rörelser), epilogen (kampanjen) och klockan (F28).
 
 ## 2026-12-23: Folk som samlas, och hur striden gick
 
@@ -222,6 +222,7 @@ Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md
 - *En sparfil prövas på reglerna och speldatan, inte på versionen.* Versionen står i filen (reprisformat 5), så att Ladda kan säga "Sparad i version 0.8.0" i stället för att filen försvinner ur listan. Början av filen är fryst: den ska gå att läsa i alla kommande versioner.
 - *Mappen för sparade spel är Godots vanliga* (`app_userdata/Hallonkriget`). Den hänger på spelets namn och inte på var programmet ligger, så den överlever en uppdatering. Den ska aldrig byta namn.
 - *En utgåva är ett utkast* tills Aron trycker på Publish release. Flödet vägrar om ett paket inte har startat på sitt system, eller om filen inte är exakt den som startades.
+- *Paketen ligger som de är under en körning*, inte i en zip till (`archive: false`). Den som hämtar från Actions får alltså exakt samma fil som i utgåvan. Artefakten måste heta som filen, annars går det inte att köra om ett jobb; `tools/utgava_prov.py` ser till det.
 - *Mac med Apple-processor får saknas i beviset*, men då står det i utgåvans text. GitHub har inte alltid en sådan maskin. Tre försök görs.
 - *Ingen installerare.* Den hade gett samma varning från Windows, och bara lagt till en genväg och en avinstallation.
 - *Ingen köpt signatur.* 99 dollar om året till Apple och en månadsavgift till Microsoft är inte värt det för fem kompisar. Guiden visar i stället vad man klickar på.
@@ -229,6 +230,10 @@ Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md
 - *Linux följer med*, för det kostade ingenting: samma maskin bygger det, och Steam Deck kan köra det.
 - *Ikonen är hallonet*, ritat av samma kod som varan. Den och versionen läggs i Windowsprogrammet av `tools/exe.py`, i stället för rcedit som kräver wine. Därför ligger speldatan i en egen fil bredvid programmet.
 - *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
+- *Spelet sparar av sig självt var femte minut* och behåller de tre senaste, bredvid dem man sparar själv. Matchen packas mellan två bildrutor (högst 9 ms för tre timmars match) och skrivs vid sidan av. Tiden tas från klockan och inte från spelet, för på en långsam dator går spelets tid långsammare.
+- *Fortsätt erbjuder det bara efter en krasch.* Ett märke (`pagar.txt`) ligger i mappen så länge matchen pågår. Annars skulle en match man just har vunnit ligga under Fortsätt, fem minuter före slutet. Två spel samtidigt på samma dator räknas inte som en krasch.
+- *Mot andra blir det en repris* (`repris_*.hkr`, tre stycken) som inte syns under Ladda, för den matchen går inte att fortsätta. Den duger till felsökning.
+- *Startbilden* är skylten, muren med hallonsnåret, och Sixten och Major på var sin sida. Den ritas av `art/ui/startbild.py` av samma delar som menyn och slutscenen, och pappersfärgen runt om fyller fönstret vilken form det än har. Den får inte ligga kvar längre än spelet behöver.
 - *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
 
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)

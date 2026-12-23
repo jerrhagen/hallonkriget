@@ -16,29 +16,34 @@ public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tic
 {
     public string Progress => Catalog.Clock(Tick);
 
-    /// <summary>Hur den kom till, när det inte var med Spara i menyn: "snabbsparat" eller "när du gick".</summary>
-    public string How => Path == SaveFiles.Quick ? "snabbsparat" : Path == SaveFiles.Auto ? "när du gick" : "";
+    public bool IsAutomatic => System.IO.Path.GetFileName(Path).StartsWith(AutoSaves.SavePrefix);
+
+    /// <summary>Hur det kom sig att den sparades, när det inte var med Spara i menyn. Annars tomt.</summary>
+    public string How => Path == SaveFiles.Quick ? "snabbsparat" : Path == SaveFiles.Left ? "sparat när du lämnade" : IsAutomatic ? "sparat av sig självt" : "";
 }
 
 /// <summary>
-/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas av sig självt när man lämnar en match har
-/// var sin fil som skrivs över; Spara i menyn gör en ny fil varje gång.
+/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas när man lämnar en match har var sin fil som skrivs
+/// över; Spara i menyn gör en ny fil varje gång. Under matchen sparar AutoSaves var femte minut.
 /// </summary>
 public static class SaveFiles
 {
     public static string Quick => Path.Combine(GameFiles.SaveDir, "snabbspar.hkr");
-    public static string Auto => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
+    public static string Left => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
     public static string Fresh => Path.Combine(GameFiles.SaveDir, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
 
     /// <summary>Bildens bredd i punkter, och bredden mot höjden. Den visas i halva måttet eller mindre.</summary>
     public const int PictureWidth = 256;
     public const float PictureShape = 1.6f;
 
-    /// <summary>Tar bilden av gården som visas. Sätts av scenen; utan den sparas ingen bild.</summary>
-    public static Func<Godot.Image?>? Photograph { get; set; }
+    /// <summary>
+    /// Tar bilden av gården som visas, och svarar med det som lägger den bredvid sparfilen. Det senare får ske på en annan
+    /// tråd. Sätts av scenen; utan den sparas ingen bild.
+    /// </summary>
+    public static Func<Action<string>?>? Photograph { get; set; }
 
     /// <summary>Bilden ligger bredvid sparfilen och är bara till för listan.</summary>
-    private static string PictureOf(string path) => path + ".jpg";
+    public static string PictureOf(string path) => path + AutoSaves.Picture;
 
     public static Godot.Texture2D? Picture(string path)
     {
@@ -65,8 +70,8 @@ public static class SaveFiles
         var list = new List<SaveFile>();
         foreach (var path in Directory.GetFiles(GameFiles.SaveDir, "*.hkr"))
         {
-            // Nätspelet lägger matcher som gått isär här, för felsökning. De är inga sparade spel.
-            if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_"))) continue;
+            // Nätspelet lägger sina repriser här. De är inga sparade spel.
+            if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_") || file.StartsWith(AutoSaves.ReplayPrefix))) continue;
             var bytes = Array.Empty<byte>();
             try
             {
@@ -101,17 +106,18 @@ public static class SaveFiles
         }
     }
 
-    /// <summary>Den senaste som går att spela vidare.</summary>
-    public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Problem is null);
+    /// <summary>
+    /// Den senaste som går att spela vidare. Det som sparades av sig självt räknas bara om spelet stängdes oväntat
+    /// (interrupted): annars är matchen avgjord eller sparad när man lämnade den.
+    /// </summary>
+    public static SaveFile? Latest(GameData data, bool interrupted) => All(data).FirstOrDefault(f => f.Problem is null && (interrupted || !f.IsAutomatic));
 
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
     public static void Save(IMatch match, string path)
     {
-        string half = path + ".ny";
-        match.Save(half);
-        File.Move(half, path, overwrite: true);
+        AutoSaves.WriteSafely(path, match.Replay.ToBytes());
         // Sparet är det viktiga. Går bilden inte att skriva står raden utan.
-        if (Photograph?.Invoke() is { } picture) picture.SaveJpg(PictureOf(path), 0.85f);
+        if (Photograph?.Invoke() is { } picture) picture(path);
         else File.Delete(PictureOf(path));
         Godot.GD.Print($"Sparat: {path}");
     }

@@ -26,8 +26,8 @@
     <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs;..\game\Ui\BattleReport.cs" LinkBase="Diary\Ui" />
     <!-- Personens namn och det som sägs om hen. -->
     <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs" LinkBase="Diary\Ui" />
-    <!-- Likadant med det spelet säger när två versioner möts, i Release/. -->
-    <Compile Include="..\game\Ui\VersionTexts.cs" LinkBase="Release\Ui" />
+    <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
+    <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
   </ItemGroup>
 
   <ItemGroup>

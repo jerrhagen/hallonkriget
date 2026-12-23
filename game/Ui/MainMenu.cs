@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Replay;
 
@@ -62,7 +63,8 @@ public partial class MainMenu : Node
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
-        var latest = SaveFiles.Latest(_data);
+        bool interrupted = AutoSaves.WasInterrupted(GameFiles.SaveDir);
+        var latest = SaveFiles.Latest(_data, interrupted);
         // Den som aldrig har spelat har inget att fortsätta.
         if (latest is not null)
         {
@@ -71,6 +73,13 @@ public partial class MainMenu : Node
             var what = Style.Wrapped(Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}"), Hud.InnerWidth);
             what.HorizontalAlignment = HorizontalAlignment.Center;
             rows.With(what);
+            if (interrupted)
+            {
+                string when = latest.Saved.ToString(latest.Saved.Date == DateTime.Today ? "HH:mm" : "yyyy-MM-dd HH:mm");
+                var why = Style.Wrapped(Style.Text($"Spelet stängdes oväntat. Det sparades senast {when}.", Style.SmallSize, Style.Red), Hud.InnerWidth);
+                why.HorizontalAlignment = HorizontalAlignment.Center;
+                rows.With(why);
+            }
         }
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
@@ -88,7 +97,19 @@ public partial class MainMenu : Node
 
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta")) Toggle(_first);
         GetTree().Root.SizeChanged += Icons.Forget;
+
+        // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.
+        void Fit()
+        {
+            bool low = root.Size.Y < 640;
+            rows.AddThemeConstantOverride("separation", low ? 3 : 8);
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, low ? 36 : ButtonHeight);
+        }
+        root.Resized += Fit;
+        Fit();
     }
+
+    private const float ButtonHeight = 44;
 
     public override void _ExitTree()
     {
@@ -109,7 +130,7 @@ public partial class MainMenu : Node
 
     private Button Add(VBoxContainer rows, string id, string text, Action press)
     {
-        var b = MenuParts.Button(text, 44);
+        var b = MenuParts.Button(text, ButtonHeight);
         b.ThemeTypeVariation = Style.MenuButton;
         b.OnPress(press);
         rows.AddChild(b);
