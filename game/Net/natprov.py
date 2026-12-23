@@ -3,6 +3,7 @@
 
     python game/Net/natprov.py                         vanlig match, 3 minuter i normal fart
     python game/Net/natprov.py --fall alla --takt 4    alla fallen, med klockan fyra gånger så fort
+    python game/Net/natprov.py --mot ../aldre          två versioner av spelet: den här mot en annan, byggd, kopia av repot
 
 Fallen:
   normal    värd och gäst spelar hela tiden; alla kontrollsummor ska vara lika
@@ -47,13 +48,13 @@ class Failure(Exception):
 class Peer:
     """En Godot-process och det den har skrivit i sin logg."""
 
-    def __init__(self, opts, folder, label, role, **extra):
+    def __init__(self, opts, folder, label, role, repo=REPO, **extra):
         self.label = label
         self.log = folder / f"{label}.log"
         self.replay = folder / f"{label}.hkr"
         args = {**dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
                        karta=opts.karta, logg=self.log, repris=self.replay), **extra}
-        command = [str(opts.godot), "--headless", "--path", str(REPO / "game"), "res://Net/Natprov.tscn", "--"]
+        command = [str(opts.godot), "--headless", "--path", str(repo / "game"), "res://Net/Natprov.tscn", "--"]
         self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
         self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
                                         stdout=self.output, stderr=subprocess.STDOUT)
@@ -278,9 +279,34 @@ def run(case, opts, folder):
             p.close()
 
 
+def run_versions(opts, folder, other):
+    """Åt bägge hållen: den som ansluter ska få nej direkt, och få veta varför på det sätt som dess egen version kan säga det."""
+    said = []
+    for name, host_repo, guest_repo in (("vi-ar-vard", REPO, other), ("vi-ansluter", other, REPO)):
+        (folder / name).mkdir(parents=True)
+        host = Peer(opts, folder / name, "vard", "vard", repo=host_repo)
+        peers = [host]
+        try:
+            wait("att värden är redo", lambda: host.lines("REDO"), 60, peers)
+            guest = Peer(opts, folder / name, "gast", "gast", repo=guest_repo)
+            peers.append(guest)
+            wait("att gästen får svar", lambda: guest.lines("SLUT"), 60, [guest])
+            answer = guest.lines("SLUT")[0]
+            if answer[1] not in ("OtherProtocol", "OtherVersion"):
+                raise Failure(f"{name}: gästen fick svaret {' '.join(answer)}")
+            if host.process.poll() is not None or host.lines("START"):
+                raise Failure(f"{name}: värdens lobby klarade inte en gäst med en annan version")
+            said.append(f"{name}: {' '.join(answer[1:])}")
+        finally:
+            for p in peers:
+                p.close()
+    return "gästen fick nej åt bägge hållen, och lobbyn stod kvar\n    " + "\n    ".join(said)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fall", default="normal", choices=CASES + ["alla"])
+    parser.add_argument("--mot", type=pathlib.Path, help="mappen med en annan version av spelet, byggd")
     parser.add_argument("--minuter", type=int, default=3, help="speltid")
     parser.add_argument("--takt", type=int, default=1, help="klockans fart; 1 är som i spelet")
     parser.add_argument("--port", type=int, default=7958)
@@ -293,11 +319,11 @@ def main():
     # Jämförelsen körs med dotnet run, och ska inte behöva bygga mitt i ett prov.
     subprocess.run(["dotnet", "build", str(REPO / "sim.cli"), "-c", "Release", "-v", "q", "--nologo"], check=True, stdout=subprocess.DEVNULL)
     root = pathlib.Path(tempfile.mkdtemp(prefix="hallonkriget_natprov_"))
-    cases = CASES if opts.fall == "alla" else [opts.fall]
+    cases = ["versioner"] if opts.mot else CASES if opts.fall == "alla" else [opts.fall]
     failed = 0
     for case in cases:
         try:
-            print(f"{case}: {run(case, opts, root / case)}", flush=True)
+            print(f"{case}: {run_versions(opts, root / case, opts.mot.resolve()) if opts.mot else run(case, opts, root / case)}", flush=True)
         except Failure as e:
             failed += 1
             print(f"{case}: FEL, {e}", flush=True)
