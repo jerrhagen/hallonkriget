@@ -51,6 +51,7 @@ ASSETS = [
     ("ui", "ui.radgivare"),
     ("goods", "goods.varor"),
     ("goods", "goods.bars"),
+    ("goods", "goods.kommande"),
     ("effects", "effects.rok"),
     ("effekter", "effekter.effekter"),
     ("liv", "liv.bilder"),

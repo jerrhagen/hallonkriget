@@ -22,6 +22,8 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `kroppsdelar.py` | Kropparnas mått (`Matt`), kläder (`Drakt`), ansikte (`Ansikte`) och kroppens delar |
 | `hattar.py`, `pysslinghattar.py` | Huvudbonader per vy: människornas, och det pysslingarna har hittat under golvet |
 | `attribut.py` | Verktyg, bördor, bröstplåtar, vimpel och medalj |
+| `armedelar.py` | Det som bara arméerna har, och som skiljer lägren: hjälmar, mössor, armbindeln, krattan, armborstet, dörrarna, kaffepannan och brickan |
+| `armeark.py` | Arken över arméerna i `docs/stilprov/`, med namnen ur `data/units.json` |
 | `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
 | `rorelser.py` | Folkets skelett, gång, vila, arbete, skytte och kafferast |
 | `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
@@ -29,6 +31,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
+| `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren, som är avstängda i datan |
 
 ## Lägga till
 
@@ -37,7 +40,8 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
   Spelet hittar den på namnet; saknas den ritas en bärare.
 - **En kropp**: en `Matt` i `kroppsdelar.py` med ett eget `typ`, in i `KROPPAR` i `folk.py`. `namn` är släktet, som rörelserna frågar efter
   (`pyssling` eller `manniska`), och `typ` är skelettets namn i riggen. Varje kropp har sitt eget skelett med alla rörelser, ungefär 0,2 MB i JSON.
-- **En enhet**: en rad i `SOLDATER`. `t_<enhetens id>` och `s_<enhetens id>`, eller bara `<enhetens id>` om den ser likadan ut i båda lägren.
+- **En enhet**: en rad i `SOLDATER` per läger, `t_<enhetens id>` och `s_<enhetens id>`, med ett eller flera utseenden (`Soldat`). De heter `t_<id>`, `t_<id>_2` och så vidare, och antalet
+  står i `looks` under `camps` i `data/units.json`, där också namnet på enheten står. Heter figuren något annat, som gässen, står det i `figure`. Ett test ser till att alla är ritade.
 - **En rörelse**: en funktion `(Pose, t)` i `rorelser.py`, in i `rorelser()`. `na` lägger handen på en punkt, `rikta` vrider
   verktyget i världen och `marken` ställer fötterna på marken. Arbete och skott ritas bara från sidan.
 - **Ett slag**: en rad i `SLAG` i `stridsrorelser.py`. Tabellerna anger bildrutor: ansats, träff (`slag`) och återgång. Heter det som ett annat med `_2`, `_3`

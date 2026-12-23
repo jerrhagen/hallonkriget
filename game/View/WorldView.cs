@@ -420,7 +420,7 @@ public partial class WorldView : Node2D
             if (b.Def.Id == house) home = b;
             else if (b.Def.StartPeople.Length > 0) home ??= b;
         }
-        AddRunaway(new Runaway(figure, from, home is null ? null : TileCenter(home.Entrance), speed, 7));
+        AddRunaway(new Runaway(figure, from, home is null ? null : TileCenter(home.Entrance), speed, 7, PersonView.PlayerColors[owner % PersonView.PlayerColors.Length]));
     }
 
     /// <summary>Maskinen som föraren har gått ifrån.</summary>

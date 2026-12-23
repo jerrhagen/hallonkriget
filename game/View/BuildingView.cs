@@ -505,14 +505,14 @@ public partial class BuildingView : Node2D
             if (Herds.TryGetValue(Building.Def.Id, out var herd))
             {
                 int count = !Building.HasWorker ? 1 : Building.CurrentRecipe >= 0 ? herd.Count : 2;
-                for (int i = 0; i < count; i++) _wanted.Add(i % 3 == 2 ? Other(herd.Figure) : herd.Figure);
+                for (int i = 0; i < count; i++) _wanted.Add(OnFarm(herd.Figure, i));
             }
             if (!Building.Def.IsStorage)
                 for (int g = 0; g < _data.Goods.Count; g++)
                 {
                     int count = Building.InputCount(g) + Building.OutputCount(g);
                     if (count == 0 || !IsAnimal(g)) continue;
-                    for (int i = 0; i < Mathf.Min(count, GoodsPile.Most); i++) _wanted.Add(_data.Goods[g].Id);
+                    for (int i = 0; i < Mathf.Min(count, GoodsPile.Most); i++) _wanted.Add(OnFarm(_data.Goods[g].Id, i));
                 }
         }
 
@@ -524,7 +524,7 @@ public partial class BuildingView : Node2D
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13);
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
         }
@@ -604,7 +604,18 @@ public partial class BuildingView : Node2D
         };
     }
 
-    private static string Other(string figure) => figure switch { "hona" => "hona_brun", "gris" => "gris_flackig", _ => figure };
+    /// <summary>
+    /// Djur nummer i på den här gården. Gässen är samma fåglar som i lägrets armé (camps i units.json): grå och bruna
+    /// lantgäss på Torpet, vita med sidenband på Storgården.
+    /// </summary>
+    private string OnFarm(string figure, int i) => figure switch
+    {
+        "hona" when i % 3 == 2 => "hona_brun",
+        "gris" when i % 3 == 2 => "gris_flackig",
+        "gas" when _faction == "torpet" => i % 2 == 0 ? "gas_gra" : "gas_brun",
+        "gas" => "gas_parad",
+        _ => figure,
+    };
 
     /// <summary>I hagen när huset har en, annars på gårdsplanen framför.</summary>
     private Rect2 AnimalArea()

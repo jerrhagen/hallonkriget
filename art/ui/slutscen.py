@@ -62,7 +62,7 @@ EGNA = {"vedkatapulten": "t_skytt", "flaskkavalleriet": "s_ryttare", "traktorn":
 
 DJURRUTA = (170, 130)
 DJURFOT = (85, 118)
-DJUR = ("sixten_sitter", "sixten_ligger", "major_sitter", "major_ligger", "gas", "gas_ater", "hona", "hona_ater")
+DJUR = ("sixten_sitter", "sixten_ligger", "major_sitter", "major_ligger", "gas_t", "gas_t_ater", "hona", "hona_ater", "gas_s", "gas_s_ater")
 
 
 def _bilden(svg: str, zoom: float = ZOOM) -> Image.Image:
@@ -333,8 +333,8 @@ def _ligger(p, t: float) -> None:
 def _utklippt(rigg, delar: dict, rorelser: dict):
     """Delarna ritas om i dubbel storlek mot spelets ark, utan skugga, och med slutscenens egna rörelser."""
     from people import docka
-    zoom, enstaka, egna = docka.ZOOM, rigg._enstaka, dict(rigg.delar)
-    docka.ZOOM, rigg._enstaka = 4, {"skugga": (Image.new("RGBA", (1, 1)), 0, 0)}
+    zoom, enstaka, egna, bilder = docka.ZOOM, rigg._enstaka, dict(rigg.delar), rigg.bilder
+    docka.ZOOM, rigg._enstaka, rigg.bilder = 4, {"skugga": (Image.new("RGBA", (1, 1)), 0, 0)}, None
     for namn, rita in delar.items():
         rigg.del_(namn, rita, 100)
     for skelett, nya in rorelser.items():
@@ -342,7 +342,7 @@ def _utklippt(rigg, delar: dict, rorelser: dict):
     try:
         yield
     finally:
-        docka.ZOOM, rigg._enstaka = zoom, enstaka
+        docka.ZOOM, rigg._enstaka, rigg.bilder = zoom, enstaka, bilder
         rigg.delar = egna
         for skelett, nya in rorelser.items():
             for namn in nya:
@@ -398,15 +398,16 @@ def djuren() -> Image.Image:
     with _utklippt(djur.RIGG, {}, {"sixten": egna, "hund": egna}):
         stora = _ark(djur.RIGG, [("sixten", "slut_sitter", 0, False), ("sixten", "slut_ligger", 0, False), ("major", "sitta", 0, True), ("major", "slut_ligger", 0, True)],
                      DJURRUTA, DJURFOT, 1.15)
-        faglar = _ark(djur.RIGG, [("gasskvadronen", "vila", 0, False), ("gasskvadronen", "ata", 10, False), ("honschocktruppen", "vila", 0, False), ("honschocktruppen", "ata", 8, False)],
+        faglar = _ark(djur.RIGG, [("gas_marten", "vila", 0, False), ("gas_marten_3", "ata", 10, False), ("honschocktruppen", "vila", 0, False), ("honschocktruppen", "ata", 8, False),
+                                   ("gas_parad", "vila", 0, False), ("gas_parad", "ata", 10, False)],
                       DJURRUTA, DJURFOT, .85)
     ark = Image.new("RGBA", (stora.width + faglar.width, stora.height))
     ark.paste(stora, (0, 0))
     ark.paste(faglar, (stora.width, 0))
     fat = _bilden(_fat())
-    for i in range(4, 8):
+    for i in range(4, len(DJUR)):
         # Fatet står framför näbben.
-        x = DJURFOT[0] + (34 if i < 6 else 27)
+        x = DJURFOT[0] + (27 if i in (6, 7) else 34)
         ark.alpha_composite(fat, ((i * DJURRUTA[0] + x - 15) * ZOOM, (DJURFOT[1] - 7) * ZOOM))
     return ark
 
