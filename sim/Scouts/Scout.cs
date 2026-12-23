@@ -57,6 +57,9 @@ public sealed class Scout
     /// <summary>Varan i munnen, eller -1.</summary>
     public int Carrying { get; internal set; } = -1;
 
+    /// <summary>Gården som varan i munnen är tagen från, eller NoOwner för det som låg på marken.</summary>
+    public byte TakenFrom { get; internal set; } = GameMap.NoOwner;
+
     /// <summary>Tidigast då får katten ta något igen.</summary>
     public int NextTheft { get; internal set; }
 
@@ -104,6 +107,7 @@ public sealed class Scout
         h.Add(Timer);
         h.Add(Waited);
         h.Add(Carrying);
+        h.Add(TakenFrom);
         h.Add(NextTheft);
         h.Add(BiteTimer);
         h.Add(Quarry);

@@ -40,7 +40,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList()) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
         string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
-        return first.Status with { Text = $"{hud.Data.Units[first.Group.Unit].Name}: {NarratorLines.Small(text)}" };
+        return first.Status with { Text = $"{Catalog.UnitName(hud.Data.Units[first.Group.Unit], hud.Faction)}: {NarratorLines.Small(text)}" };
     }
 
     private static GroupStatus One(Hud hud, Group g)
@@ -48,7 +48,8 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         var unit = hud.Data.Units[g.Unit];
         var members = Members(hud, g).ToList();
         string coffee = Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")), food = Icons.Symbol("mata"), attack = Icons.Symbol("anfall");
-        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, "I strid.", attack);
+        if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
+        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", attack);
         if (g.StillUntil > hud.State.TickCount)
         {
             if (members.Any(hud.State.IsInChurch)) return new(Kind.Rests, "Kyrktid. Slår ingen förrän klockorna har tystnat.", Icons.Symbol("varning"));
@@ -65,7 +66,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
         if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
-        // Det man vill veta om en kaffedräng är hur mycket han har med sig.
+        // Det man vill veta om den som bär kaffet är hur mycket det är kvar.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
         {
             int cups = members.Sum(p => p.TrayCups), surrogate = members.Sum(p => p.TraySurrogate);

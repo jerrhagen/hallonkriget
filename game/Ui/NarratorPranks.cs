@@ -18,6 +18,9 @@ public partial class Narrator
     /// <summary>Det katten hittade på marken är inte stulet: där var han skickad till en ruta och inte till ett hus.</summary>
     private bool _stole;
 
+    /// <summary>Sylten räknas vid snåret, så den är värd en egen rad när det går att vinna där.</summary>
+    private bool IsJam(int good) => _hud.State.HasThicketVictory && good >= 0 && _hud.Data.Goods[good].Id == "sylt";
+
     private void TellPrank(GameEvent e)
     {
         var s = _hud.State;
@@ -34,10 +37,10 @@ public partial class Narrator
                     if (e.Good < 0) Prank("katt_tom", e.At, name, FarmOf(house.Owner));
                     else _victim = house.Owner;
                 }
-                else if (house.Owner == _hud.Me && e.Good >= 0) Prank("stulet", e.At, ("hus", NarratorLines.Small(house.Def.Name)), Good(e.Good));
+                else if (house.Owner == _hud.Me && e.Good >= 0) Prank(IsJam(e.Good) ? "stulen_sylt" : "stulet", e.At, ("hus", NarratorLines.Small(house.Def.Name)), Good(e.Good));
                 break;
             case GameEventKind.BroughtHome when mine:
-                Prank(_stole ? "katt_hem" : "katt_hittat", e.At, name, _stole ? FarmOf(_victim) : farm, Good(e.Good));
+                Prank(_stole ? IsJam(e.Good) ? "katt_hem_sylt" : "katt_hem" : "katt_hittat", e.At, name, _stole ? FarmOf(_victim) : farm, Good(e.Good));
                 _stole = false;
                 break;
             case GameEventKind.CatOnTable:
@@ -67,8 +70,8 @@ public partial class Narrator
                 Prank("kyrktid", e.At);
                 break;
             case GameEventKind.GuestServed:
-                if (mine) Prank("gast", e.At);
-                else if (s.People.Any(p => p.Id == e.Target && p.Owner == _hud.Me)) Prank("gast_hos_oss", e.At);
+                if (mine) Prank("gast", e.At, Lines.ServerOf(s, e.Player));
+                else if (s.People.Any(p => p.Id == e.Target && p.Owner == _hud.Me)) Prank("gast_hos_oss", e.At, Lines.ServerOf(s, e.Player));
                 break;
         }
 

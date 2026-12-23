@@ -29,6 +29,7 @@ public partial class MenuPicture : Node2D
     private readonly List<(string Id, string Faction, int X, int Y, int Size)> _houses = new();
     private readonly List<YardAnimal> _animals = new();
     private readonly List<Smoke> _smoke = new();
+    private readonly List<(HousePart Part, Vector2 At)> _parts = new();
     private readonly List<Stroller> _strollers = new();
     private readonly List<Klippdocka> _standing = new();
     private Node2D _objects = null!;
@@ -122,6 +123,15 @@ public partial class MenuPicture : Node2D
             Texture = art.Done, Centered = false, Scale = new Vector2(0.5f, 0.5f),
             Offset = new Vector2(0, -art.Done.GetHeight() + art.Foot * 2), Position = corner - new Vector2(0, art.Foot),
         });
+        // Flaggan, tvätten och de andra rörliga delarna hör till huset men ligger i ett eget ark
+        var front = new Node2D { Position = corner - new Vector2(0, art.Foot - 0.3f) };
+        _objects.AddChild(front);
+        foreach (var spec in art.Parts)
+        {
+            var part = new HousePart(spec, art.PartSheet, new Vector2(0, -art.Foot + 0.3f), 0.31f * _parts.Count);
+            _parts.Add((part, corner));
+            front.AddChild(part);
+        }
         if (id is not ("stugan" or "mangardsbyggnaden")) return;
         foreach (var at in art.Smoke)
         {
@@ -183,6 +193,8 @@ public partial class MenuPicture : Node2D
     public override void _Process(double delta)
     {
         float seconds = Math.Min((float)delta, 0.1f);
+        Wind.Advance(seconds);
+        foreach (var (part, at) in _parts) part.Advance(seconds, Wind.Time, on: false, open: 0, Wind.At(at));
         foreach (var doll in _standing) doll.Advance(seconds, 0);
         foreach (var s in _strollers) s.Advance(seconds);
         foreach (var hen in _animals) hen.Advance(seconds);

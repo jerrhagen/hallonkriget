@@ -101,12 +101,13 @@ public partial class EndScene : CanvasLayer
         int berries = _hud.Data.GoodIndex("hallon");
         var parts = new[]
         {
-            _lines.Say("slut" + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s")),
+            _lines.Say((state.WonAtThicket ? "slut_snaret" : "slut") + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s"),
+                ("burkar", NarratorLines.Word(state.JarsMade(_winner)))),
             _lines.Count("slut_hem", men),
             _lines.Count("slut_djur", animals),
             left.Men.Count == 0 && left.Birds > 0 ? _lines.Count("slut_bara_faglar" + side, left.Birds) : _lines.Count("slut_koppar" + side, left.Men.Count),
             left.Men.Count > 0 ? _lines.Count("slut_faglar" + side, left.Birds) : "",
-            _lines.Say(state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
+            _lines.Say(state.WonAtThicket ? "slut_sist_snaret" : state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
         };
         return string.Join(" ", parts.Where(p => p != ""));
     }
@@ -246,7 +247,7 @@ public partial class EndPicture : Control
         void Animal(int picture, Vector2 at, bool turned) => Sheet(_animals, picture, frame, at - new Vector2(turned ? frame.X - foot.X : foot.X, foot.Y), turned);
         if (_won is not null || _mineIsLeft) Animal(_won is not null && _winnerIsLeft ? 0 : 1, new Vector2(72, 297), false);
         if (_won is not null || !_mineIsLeft) Animal(_won is not null && !_winnerIsLeft ? 2 : 3, new Vector2(738, 297) + new Vector2(2 * foot.X - frame.X, 0), false);
-        for (int i = 0; i < _birds.Count; i++) Animal((i < _geese ? 4 : 6) + (i * 3 + (pecks + i) / 2) % 2, _birds[i], !_winnerIsLeft);
+        for (int i = 0; i < _birds.Count; i++) Animal((i >= _geese ? 6 : _winnerIsLeft ? 4 : 8) + (i * 3 + (pecks + i) / 2) % 2, _birds[i], !_winnerIsLeft);
         DrawRect(new Rect2(Vector2.One * 0.75f, _size - Vector2.One * 1.5f), Style.Ink, false, 1.5f);
     }
 

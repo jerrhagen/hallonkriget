@@ -1,5 +1,5 @@
 {
-  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. enhet_ är hur man räknar folket i en enhet: {vilka}. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
+  "_om": "Berättarrösten: en journalfilm från 1958. Kort, högtidlig och fullständigt allvarlig. Den skämtar aldrig om sig själv. Finns det flera rader väljs en. {tid}, {plats}, {hus}, {vi} och {de} byts ut; {Hus} börjar med stor bokstav. {riktning} är ett väderstreck. {kaffebararen} och {en_kaffebarare} är den som bär ut kaffet på gården. enhet_ är hur man räknar folket i en enhet: {vilka}. Finns enheten i båda lägren har den som skiljer sig lägrets namn sist. Dagbokens rader står i dagboken.json. Rader som räknar något har formerna noll, en och flera, där {antal} skrivs med bokstäver upp till tjugo.",
 
   "forsta_huset": [
     "Det första huset är rest: {hus}. Grannen har sett det.",
@@ -16,6 +16,26 @@
   "sammanstotning_okand": [
     "{tid}, {plats}. {Vi} har råkat i strid. Utgången oviss."
   ],
+  "slag_slut": {
+    "vi": [
+      "{tid}, {plats}. Striden är över. {hem} Platsen är vår.",
+      "{tid}. Lugnet har återvänt {plats}. {hem} Vårt folk står kvar."
+    ],
+    "de": [
+      "{tid}, {plats}. Striden är över. {hem} Grannen står kvar.",
+      "{tid}. Det har tystnat {plats}. {hem} Platsen är grannens, tills vidare."
+    ],
+    "bada": [
+      "{tid}, {plats}. Striden har avstannat. {hem} Båda sidor står kvar och ser åt andra hållet."
+    ],
+    "ingen": [
+      "{tid}, {plats}. Striden är över. {hem} Ingen stannade för att se vem som vann."
+    ]
+  },
+  "slag_hem": {
+    "nagra": "Av våra gick {vi} hem, av deras {de}.",
+    "ingen": "Ingen gick hem."
+  },
   "overfall": [
     "{tid}, {plats}. Civila har blivit bortschasade av {de}. Upprördheten är stor."
   ],
@@ -39,14 +59,42 @@
     "De går mot {hus}. Den som vill stå i vägen bör ställa sig nu.",
     "Grannen har bestämt sig för {hus}. Så sent som i går var det ingen som brydde sig om {hus}."
   ],
+  "snaret_vi": [
+    "Vårt folk har ställt sig i hallonsnåret. De säger att de bara tittar.",
+    "Hallonsnåret är i våra händer. Så stod det redan på skifteskartan."
+  ],
+  "snaret_grannen": [
+    "Grannens folk har ställt sig i hallonsnåret. De säger att de väntar på bussen.",
+    "Hallonsnåret är i grannens händer. Det går ingen buss där."
+  ],
+  "snaret_tid_vi": [
+    "Snåret är vårt sedan en god stund, och sylten är kokad. {Minuter} till, så är det avgjort.",
+    "{Minuter} till vid snåret. Grannen har inte invänt, men har hörts harkla sig."
+  ],
+  "snaret_tid_grannen": [
+    "Grannen har kokat sin sylt och håller snåret. Om {minuter} är kriget avgjort där.",
+    "{Minuter} kvar, sedan är hallonen grannens. Invändningar tas emot vid snåret."
+  ],
+  "snaret_tid_utan_sylt_vi": [
+    "{Minuter} kvar att hålla snåret. Sylten räcker inte än."
+  ],
+  "snaret_tid_utan_sylt_grannen": [
+    "Grannen håller snåret och har {minuter} kvar. Sylten är inte färdigkokt, men det luktar redan."
+  ],
+  "snaret_utan_sylt_vi": [
+    "Snåret har hållits länge nog. Nu är det bara sylten som fattas."
+  ],
+  "snaret_utan_sylt_grannen": [
+    "Grannen har hållit snåret länge nog och väntar bara på sylten. Det kokar."
+  ],
   "djur_vid_huset": [
     "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
   ],
   "djur_skramde": [
-    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser nöjd ut."
+    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser ut att trivas."
   ],
   "vara_djur_skramde": [
-    "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det en människa."
+    "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det någon med händer."
   ],
   "hus_brutet": [
     "{Hus} stod i vägen för grannen. Det gör det inte längre."
@@ -82,14 +130,14 @@
     "Det serveras surrogat på rasten. Soldaterna muttrar och tappar lite av humöret, men de står kvar.",
     "Surrogat på rasten. En soldat har frågat vad det är gjort av, och har fått svar."
   ],
-  "utan_kaffe_med_drang": [
-    "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. En kaffedräng räcker till tio man, om det finns kaffe att hämta."
+  "utan_kaffe_med_barare": [
+    "Kafferasten är slut och kaffet räckte inte till alla soldater. Humöret har sjunkit. {En_kaffebarare} räcker till tio man, om det finns kaffe att hämta."
   ],
   "utan_kaffe_slut": [
     "Kafferasten är slut. Det fanns inget kaffe på gården att bära ut, och humöret har sjunkit."
   ],
   "utan_kaffe": [
-    "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en kaffedrängs sak."
+    "Kafferasten är slut och soldaterna fick inget kaffe. Humöret har sjunkit. Att bära ut kaffet är en sak för {en_kaffebarare}."
   ],
   "sondag": [
     "Söndag. Lanthandeln är stängd. Kyrkan är välbesökt från båda sidor.",
@@ -113,6 +161,12 @@
   "stulet": [
     "Grannens katt har setts vid {hus}. Efteråt saknades {sak}.",
     "{Sak} har försvunnit ur {hus}. En katt lämnade platsen utan att springa."
+  ],
+  "stulen_sylt": [
+    "En burk sylt har försvunnit ur {hus}. Grannens katt sågs i närheten, och hade svårt att svara. Burken räknas nu där."
+  ],
+  "katt_hem_sylt": [
+    "{Namn} har kommit hem med en burk av grannens sylt. Den räknas härmed som vår."
   ],
   "vart_bord": [
     "Grannens katt sitter på bordet i vårt kafferep. Folket står runt om och väntar."
@@ -140,10 +194,10 @@
     "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gässen gör som de vill."
   ],
   "gast": [
-    "Grannens soldat blev bjuden på kaffe av vår kaffedräng. Han tackade, och går ingenstans förrän det är gjort ordentligt."
+    "Grannens soldat blev bjuden på kaffe av {kaffebararen}. Han tackade, och går ingenstans förrän det är gjort ordentligt."
   ],
   "gast_hos_oss": [
-    "Grannens kaffedräng hade kaffe över och bjöd en av våra. Det är svårt att anfalla någon man just har tackat."
+    "På grannens sida hade {kaffebararen} kaffe över och bjöd en av våra. Det är svårt att anfalla någon man just har tackat."
   ],
   "vara": {
     "timmer": "en stock", "brador": "en bräda", "ved": "ett vedträ", "sten": "en sten",
@@ -152,11 +206,11 @@
     "agg": "ett ägg", "hona": "en höna", "gas": "en gås", "gris": "en gris",
     "sugga": "en sugga", "mjolk": "en flaska mjölk", "ull": "en ulltuss", "skinn": "ett skinn",
     "abborre": "en abborre", "mjol": "en påse mjöl", "knackebrod": "ett knäckebröd", "pannkakor": "en pannkaka",
-    "korv": "en korv", "sylt": "en burk sylt", "svagdricka": "en flaska svagdricka", "surrogatkaffe": "en påse surrogat",
+    "korv": "en korv", "sylt": "en burk sylt", "saft": "en tillbringare saft", "svagdricka": "en flaska svagdricka", "surrogatkaffe": "en påse surrogat",
     "kaffe": "en påse kaffe", "verktyg": "ett verktyg", "rafsa": "en räfsa", "hogaffel": "en högaffel",
     "tralans": "en trälans", "slangbella": "en slangbella", "kastrullock": "ett kastrullock", "syfingerborgar": "en syfingerborg",
     "stickad_mossa": "en stickad mössa", "lader": "en bit läder", "bensin": "en dunk bensin", "vedkatapult": "en vedkatapult",
-    "traktor": "en traktor"
+    "traktor": "en traktor", "ko": "en ko", "angpiska": "en ångpiska", "hast": "en häst", "skrinda": "en skrinda", "cykel": "en cykel"
   },
 
   "avgorandet_vinst": [
@@ -177,6 +231,18 @@
     "{tid}, {plats}. Den sista av de andra gårdarna har inga förråd kvar."
   ],
 
+  "avgorandet_snaret_vinst": [
+    "{tid}, vid hallonsnåret. Vårt folk står kvar, och ingen annan gör det. Sylten är inburen."
+  ],
+  "avgorandet_snaret_forlust": [
+    "{tid}, vid hallonsnåret. Grannens folk står kvar, och ingen annan gör det. Det luktar sylt därifrån."
+  ],
+  "slut_snaret_vinst": [
+    "Hallonkriget är över, och vi vann. Efter {tid_slut} är snåret vårt. Det har kokats {burkar} burkar sylt på det."
+  ],
+  "slut_snaret_forlust": [
+    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är snåret {fiendens}. Det har kokats {burkar} burkar sylt på det."
+  ],
   "slut_vinst": [
     "Hallonkriget är över, och vi vann. Efter {tid_slut} har {fiende} inga förråd kvar."
   ],
@@ -229,20 +295,31 @@
   "slut_sist": [
     "Ingen nämnde hallonen."
   ],
+  "slut_sist_snaret": [
+    "Det bjöds på sylt. Ingen frågade var hallonen kom ifrån."
+  ],
   "slut_sist_kvar": [
     "Hallonen hänger kvar. Ingen nämnde dem."
   ],
 
   "enhet_okand": [ "någon" ],
+  "enhet_rafsbrigaden_torpet": { "en": "en pyssling med kratta", "flera": "{antal} pysslingar med kratta" },
   "enhet_rafsbrigaden": { "en": "en man med räfsa", "flera": "{antal} man med räfsa" },
+  "enhet_hogaffelgardet_torpet": { "en": "en dörrvakt", "flera": "{antal} dörrvakter" },
   "enhet_hogaffelgardet": { "en": "en man med högaffel", "flera": "{antal} man med högaffel" },
+  "enhet_slangbellepojkarna_torpet": { "en": "en pyssling ur gummibandet", "flera": "{antal} pysslingar ur gummibandet" },
   "enhet_slangbellepojkarna": { "en": "en pojke med slangbella", "flera": "{antal} pojkar med slangbella" },
   "enhet_gasskvadronen": { "en": "en gås", "flera": "{antal} gäss" },
-  "enhet_kaffedrangen": { "en": "en kaffedräng", "flera": "{antal} kaffedrängar" },
+  "enhet_kaffedrangen_torpet": { "en": "en kaffepyssling", "flera": "{antal} kaffepysslingar" },
+  "enhet_kaffedrangen": { "en": "en kaffepiga", "flera": "{antal} kaffepigor" },
   "enhet_honschocktruppen": { "en": "en höna", "flera": "{antal} hönor" },
   "enhet_vedkatapulten": { "en": "en vedkatapult", "flera": "{antal} vedkatapulter" },
   "enhet_flaskkavalleriet": { "en": "en sugga med ryttare", "flera": "{antal} suggor med ryttare" },
   "enhet_traktorn": { "en": "en traktor", "flera": "{antal} traktorer" },
+  "enhet_rosa": { "en": "en ko med ryttare", "flera": "{antal} kor med ryttare" },
+  "enhet_angpiskan": { "en": "en ångpiska", "flera": "{antal} ångpiskor" },
+  "enhet_hoskrindan": { "en": "en höskrinda", "flera": "{antal} höskrindor" },
+  "enhet_cykelkaren": { "en": "en man på cykel", "flera": "{antal} man på cykel" },
   "enhet_vedtraven": { "en": "en vedtrave", "flera": "{antal} vedtravar" },
   "enhet_hundkojan": { "en": "en hund", "flera": "{antal} hundar" },
 

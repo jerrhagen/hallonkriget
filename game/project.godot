@@ -12,8 +12,12 @@ config_version=5
 
 config/name="Hallonkriget"
 config/description="Ett RTS på en småländsk bondgård 1958. Spelet börjar i Scenes/Spel.tscn."
+config/version="0.9.0"
 run/main_scene="res://Scenes/Spel.tscn"
 config/features=PackedStringArray("4.4", "C#", "GL Compatibility")
+boot_splash/bg_color=Color(0.957, 0.925, 0.851, 1)
+boot_splash/image="res://art/ui/startbild.png"
+config/icon="res://art/ui/ikon.png"
 
 [autoload]
 
@@ -41,3 +45,10 @@ textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.957, 0.925, 0.851, 1)
+
+[shader_globals]
+
+vind_tid={
+"type": "float",
+"value": 0.0
+}

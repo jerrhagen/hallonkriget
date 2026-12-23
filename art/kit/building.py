@@ -3,18 +3,46 @@ from __future__ import annotations
 
 from svglib import Point
 
-from kit import props
+from kit import liv, props
 from kit.house import ribbon
 from kit.sheet import TILE, Sheet
 
 
-def variants(name: str, draw, factions: tuple[str, ...] = ("torpet", "storgarden")) -> dict[str, str]:
-    """{filnamn: svg} för varje läger, färdig och som stomme. draw(faction, frame) ger ett Sheet."""
-    out = {}
+def variants(name: str, draw, factions: tuple[str, ...] = ("torpet", "storgarden")) -> dict:
+    """
+    {filnamn: bild} för varje läger. draw(faction, frame) ger ett Sheet. Ett hus blir fyra bilder: det färdiga
+    huset, stommen, arket med de delar som rör sig (_delar) och tidkartan över bygget (_tid). Se kit/liv.py.
+    """
+    out: dict = {}
     for f in factions:
-        out[f"{name}_{f}"] = draw(f, False).to_svg()
+        c = finished(draw(f, False))
+        out[f"{name}_{f}"] = c.to_svg()
+        if sheet := liv.ark(c):
+            out[f"{name}_{f}_delar"] = sheet
         out[f"{name}_{f}_stomme"] = draw(f, True).to_svg()
+        out[f"{name}_{f}_tid"] = timemap(draw, f)
     return out
+
+
+def finished(c: Sheet) -> Sheet:
+    """Bara dörren vid dörrutan går att öppna. De andra blir en del av huset igen."""
+    doors = [p for p in c.parts if p.motion == "dorr"]
+    # Närmast dörrutan, och av flera i samma läge den nedersta och främsta
+    used = min((p for p in doors if p.when == "dorr"), key=lambda p: (abs(p.extra["mitt"] - c.door_x), -p.at[1], -p.slot), default=None)
+    for p in reversed(doors):
+        if p is not used and not (p.name.startswith("port") and p.when == "dorr" and used.name.startswith("port") and p.extra["mitt"] == used.extra["mitt"]):
+            c.fast(p)
+    return c
+
+
+def timemap(draw, faction: str) -> liv.Tidkarta:
+    """Ritar huset och stommen en gång till som tidkarta."""
+    Sheet.KARTA = True
+    try:
+        c = draw(faction, False)
+        return liv.Tidkarta(*c.tidlager(), *draw(faction, True).tidlager(), eget=not c.houses)
+    finally:
+        Sheet.KARTA = False
 
 
 def site_clutter(c: Sheet) -> None:

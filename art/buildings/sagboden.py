@@ -76,7 +76,8 @@ def _mill(c, s, u0, u1, v0, v1):
     wx, wy = b - 22, y - 32
     c.ink([(a + (b - a) * 0.45, y - 16), (wx, wy + 13)], width=2.2, color="#8a6a4c", opacity=1)
     c.ink([(a + (b - a) * 0.45, y - 25), (wx, wy - 13)], width=2.2, color="#8a6a4c", opacity=1)
-    props.wheel(c, wx, wy + 14, s=1.08)
+    with c.part("remhjul", (wx, wy), "snurr", "arbete", varv=1.2):
+        props.wheel(c, wx, wy + 14, s=1.08)
 
 
 def draw(faction: str, frame: bool):
@@ -89,7 +90,7 @@ def draw(faction: str, frame: bool):
                  roof={"torpet": "papp", "storgarden": "plat"}, base=4, overhang=9, lean=0.02,
                  openings=[Gate(58, 98, 62, leaves=0, inside=_mill), Door(133, w=24, h=50),
                            Window(36, 34, 34, 24, panes=(2, 2), wall="side")])
-    shed.render(c, clad=0)
+    shed.render(c)
     if frame:
         site_clutter(c)
         ribbon(c, [(22, y - 19), (168, y - 21)], 6.4, "nytt_tra", ink=1.2)
@@ -104,19 +105,23 @@ def draw(faction: str, frame: bool):
         ribbon(c, [(u + 11, y + 4), (u + 8, ty)], 4.0, wood, ink=0.9)
     c.shade([(20, y + 4), (160, y + 4), (164, y + 12), (22, y + 12)], opacity=0.4, blur=3)
     ribbon(c, [(12, ty + 1), (168, ty - 1)], 6.4, wood, ink=1.2)
-    blade(c, bx, ty - 8, r=27)
+    with c.part("klinga", (bx, ty - 8), "snurr", "arbete", varv=0.5):
+        blade(c, bx, ty - 8, r=27)
+    c.kalla("span", (bx + 6, ty - 6))
     # Stocken: rund med bark till vänster om klingan, två skivor till höger
     ly, r = ty - 13, 11.5
     log = [(16, ly - r), (bx - 4, ly - r - 1), (bx - 4, ly + r - 1), (16, ly + r)]
-    c.fill(log, "bark", width=1.4)
-    with c.own_rng("bark"):
-        for _ in range(16):
-            u, v = c.rng.uniform(26, bx - 26), c.rng.uniform(-r * 0.75, r * 0.75)
-            c.ink([(u, ly + v), (u + c.rng.uniform(7, 18), ly + v + c.rng.uniform(-1, 1))], width=0.65, opacity=0.6)
-    c.fill([(26, ly - r + 0.5), (bx - 5, ly - r - 0.5), (bx - 5, ly - r + 5), (26, ly - r + 5)], "kluven_ved", width=0.9)
-    c.fill(ellipse_points(16, ly, r * 0.62, r, n=16), "kluven_ved", width=1.35)
-    for k in (0.66, 0.36):
-        c.ink(ellipse_points(16, ly, r * 0.62 * k, r * k, n=11), width=0.5, closed=True, opacity=0.6)
+    # Stocken skjuts sakta mot klingan och tas om
+    with c.part("stock", (16, ly), "skjut", "arbete", dx=9, takt=6.0):
+        c.fill(log, "bark", width=1.4)
+        with c.own_rng("bark"):
+            for _ in range(16):
+                u, v = c.rng.uniform(26, bx - 26), c.rng.uniform(-r * 0.75, r * 0.75)
+                c.ink([(u, ly + v), (u + c.rng.uniform(7, 18), ly + v + c.rng.uniform(-1, 1))], width=0.65, opacity=0.6)
+        c.fill([(26, ly - r + 0.5), (bx - 5, ly - r - 0.5), (bx - 5, ly - r + 5), (26, ly - r + 5)], "kluven_ved", width=0.9)
+        c.fill(ellipse_points(16, ly, r * 0.62, r, n=16), "kluven_ved", width=1.35)
+        for k in (0.66, 0.36):
+            c.ink(ellipse_points(16, ly, r * 0.62 * k, r * k, n=11), width=0.5, closed=True, opacity=0.6)
     for i, cc in enumerate(("#d3a968", "nytt_tra", "#e8c994")):
         v = ly + 8 - i * 7
         c.fill([(bx + 6, v + 3), (164 - i * 5, v + 3), (164 - i * 5, v - 3), (bx + 6, v - 3)], cc, width=1.0)

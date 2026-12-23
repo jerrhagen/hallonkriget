@@ -6,61 +6,87 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 using SimReplay = Hallonkriget.Sim.Replay.Replay;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>En sparfil: vad det är för match och hur långt den har kommit.</summary>
-public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, bool Playable)
+/// <summary>En sparfil: vad det är för match, hur långt den har kommit, och varför den inte går att öppna om den inte gör det.</summary>
+public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, string? Problem)
 {
     public string Progress => Catalog.Clock(Tick);
+
+    public bool IsAutomatic => System.IO.Path.GetFileName(Path).StartsWith(AutoSaves.SavePrefix);
+
+    /// <summary>Hur det kom sig att den sparades, när det inte var med Spara i menyn. Annars tomt.</summary>
+    public string How => Path == SaveFiles.Quick ? "snabbsparat" : Path == SaveFiles.Left ? "sparat när du lämnade" : IsAutomatic ? "sparat av sig självt" : "";
 }
 
 /// <summary>
-/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas av sig självt när man lämnar en match har
-/// var sin fil som skrivs över; Spara i menyn gör en ny fil varje gång.
+/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas när man lämnar en match har var sin fil som skrivs
+/// över; Spara i menyn gör en ny fil varje gång. Under matchen sparar AutoSaves var femte minut.
 /// </summary>
 public static class SaveFiles
 {
     public static string Quick => Path.Combine(GameFiles.SaveDir, "snabbspar.hkr");
-    public static string Auto => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
+    public static string Left => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
     public static string Fresh => Path.Combine(GameFiles.SaveDir, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
 
     /// <summary>
     /// Alla sparfiler, nyast först. En fil från en annan version av speldatan eller reglerna går inte att
-    /// spela upp, men finns med i listan så att man ser vart den tog vägen.
+    /// spela upp, men finns med i listan så att man ser vart den tog vägen och varför.
     /// </summary>
     public static List<SaveFile> All(GameData data)
     {
         var list = new List<SaveFile>();
         foreach (var path in Directory.GetFiles(GameFiles.SaveDir, "*.hkr"))
         {
-            // Nätspelet lägger matcher som gått isär här, för felsökning. De är inga sparade spel.
-            if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_"))) continue;
+            // Nätspelet lägger sina repriser här. De är inga sparade spel.
+            if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_") || file.StartsWith(AutoSaves.ReplayPrefix))) continue;
+            var bytes = Array.Empty<byte>();
             try
             {
-                var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
-                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}"
+                bytes = File.ReadAllBytes(path);
+                var replay = SimReplay.FromBytes(bytes);
+                var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
+                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
                     : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, replay.Fits(data)));
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or OverflowException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
             {
                 Godot.GD.PrintErr($"Sparfilen {path} går inte att läsa: {ex.Message}");
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), "Ett sparat spel", 0, WhyUnreadable(bytes)));
             }
         }
         return list.OrderByDescending(f => f.Saved).ToList();
     }
 
-    /// <summary>Den senaste som går att spela vidare.</summary>
-    public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Playable);
+    /// <summary>En nyare version av spelet kan skriva filen på ett sätt som den här inte förstår, men början går att läsa. Annars är filen trasig.</summary>
+    private static string WhyUnreadable(byte[] bytes)
+    {
+        const string broken = "Filen är trasig och går inte att öppna.";
+        try
+        {
+            var header = SimReplay.ReadHeader(new MemoryStream(bytes));
+            return header.Format > SimReplay.FormatVersion ? VersionTexts.SaveProblem(header, false, GameVersion.Current)! : broken;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException)
+        {
+            return broken;
+        }
+    }
+
+    /// <summary>
+    /// Den senaste som går att spela vidare. Det som sparades av sig självt räknas bara om spelet stängdes oväntat
+    /// (interrupted): annars är matchen avgjord eller sparad när man lämnade den.
+    /// </summary>
+    public static SaveFile? Latest(GameData data, bool interrupted) => All(data).FirstOrDefault(f => f.Problem is null && (interrupted || !f.IsAutomatic));
 
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
     public static void Save(IMatch match, string path)
     {
-        string half = path + ".ny";
-        match.Save(half);
-        File.Move(half, path, overwrite: true);
+        AutoSaves.WriteSafely(path, match.Replay.ToBytes());
         Godot.GD.Print($"Sparat: {path}");
     }
 }

@@ -1,0 +1,22 @@
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>Effekterna från husen och byggena, ur samma bilder som striden använder.</summary>
+public partial class Effects
+{
+    /// <summary>Sågspån i en stråle bort från klingan, åt sidan direction.</summary>
+    public void Sawdust(Vector2 at, float height, float direction, int count)
+    {
+        for (int i = 0; i < count; i++)
+            Add("korn", at, height, new Vector2(direction * R(16, 62), R(-6, 12)), R(18, 74), 300, 0.75f, 0.9f, R(0.6f, 1.0f), 1);
+    }
+
+    /// <summary>Mjöldamm och annat som ligger kvar i luften.</summary>
+    public void Dust(Vector2 at, float height, float size) =>
+        Add("damm", at + new Vector2(R(-7, 7), 0), height, new Vector2(R(2, 14), 0), R(3, 9), 0, size * 0.5f, size, R(1.4f, 2.2f), 0.55f);
+
+    /// <summary>Ett svagt rökmoln som driver med vinden.</summary>
+    public void Wisp(Vector2 at, float height, float wind) =>
+        Add("krut", at, height, new Vector2(6 + 26 * wind, 0), 17, 0, 0.35f, 0.95f, 2.2f, 0.55f);
+}

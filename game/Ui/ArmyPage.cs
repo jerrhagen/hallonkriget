@@ -98,7 +98,7 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(GroupStatus.Of(Hud, g).Text));
+        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).Line(GroupStatus.Of(Hud, g).Text));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
@@ -135,7 +135,7 @@ public partial class ArmyPage : Page
             foreach (int unit in kinds) faces.AddChild(Icons.Unit(Hud.Data, Hud.Data.Units[unit], Hud.Faction, faceWidth / kinds.Count));
             head.AddChild(faces);
         }
-        var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
+        var name = Style.Title(alone ? Catalog.UnitName(first, Hud.Faction) : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = 20;
         while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
@@ -143,7 +143,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Describe(first)).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first)));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -222,7 +222,7 @@ public partial class ArmyPage : Page
         });
         Hud.Card.Explain(feed, c =>
         {
-            c.Title("Mata").Line("Kaffedrängen går till dem med mat. Utan dräng går de själva till kafferepet och kommer sedan tillbaka.");
+            c.Title("Mata").Line($"{Hud.Data.Units.First(u => u.Server).NameIn(Hud.Faction)} går till dem med mat. Annars går de själva till kafferepet och kommer sedan tillbaka.");
             if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Hero) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
         });
         return feed;
@@ -246,10 +246,19 @@ public partial class ArmyPage : Page
         }
 
         var attack = Add("anfall", "Anfall", "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
+        var storm = Add("storma", "Storma", "", () =>
+        {
+            foreach (var g in chosen.Where(g => Hud.State.CanStorm(Hud.Me, g.Id))) Hud.Submit(CommandType.StormGroup, g.Id);
+        });
+        Hud.Card.Explain(storm, c =>
+        {
+            c.Title("Storma").Line("Springer sista biten och slår mycket hårt en gång. Sedan är de andfådda.");
+            if (storm.Disabled) c.Line(WhyNoStorm(chosen), Style.Red);
+        });
         var march = Add("ga", "Gå", "Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", () => Hud.Tools.Toggle(MapTools.Tool.March));
-        Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));
         Add("vand_vanster", "Vänster om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 7) % 8));
         Add("vand_hoger", "Höger om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 1) % 8));
+        Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));
         var deeper = Add("fler_rader", "Fler rader", "Smalare och djupare.", () => Order(CommandType.SetFormation, g => Math.Max(1, Width(g) - 1)));
         var wider = Add("farre_rader", "Färre rader", "Bredare och grundare.", () => Order(CommandType.SetFormation, g => Math.Min(g.Members.Count, Width(g) + 1)));
         var split = Add("dela", "Dela", "Hälften blir en egen grupp.", () =>
@@ -265,6 +274,8 @@ public partial class ArmyPage : Page
         {
             attack.SetChosen(Hud.Tools.Current == MapTools.Tool.Attack);
             march.SetChosen(Hud.Tools.Current == MapTools.Tool.March);
+            storm.Disabled = !chosen.Any(g => Hud.State.CanStorm(Hud.Me, g.Id));
+            storm.SetChosen(chosen.Any(g => Hud.Waiting.IsStorming(g) || Members(g).Any(p => p.StormTicks > 0)));
             deeper.Disabled = chosen.All(g => Width(g) <= 1);
             wider.Disabled = chosen.All(g => Width(g) >= g.Members.Count);
             // Det som väntar i paus ser nedtryckt ut.
@@ -273,6 +284,21 @@ public partial class ArmyPage : Page
             merge.SetChosen(chosen.Any(Hud.Waiting.IsMerging));
             merge.Disabled = Merges(chosen).Count == 0;
         });
+    }
+
+    /// <summary>Varför ingen av de valda kan storma: det som är närmast att gå över.</summary>
+    private string WhyNoStorm(List<Group> chosen)
+    {
+        var best = chosen.Select(g => (Group: g, Why: Hud.State.StormStatusOf(Hud.Me, g.Id))).Where(x => x.Why != StormStatus.NotThisUnit).ToList();
+        if (best.Count == 0) return "De här stormar inte.";
+        return best[0].Why switch
+        {
+            StormStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Min(x => x.Group.StormReadyAt) - Hud.State.TickCount) / GameState.TicksPerSecond))} till.",
+            StormStatus.OnBreak => "De har rast.",
+            StormStatus.InChurch => "Det är kyrktid.",
+            StormStatus.Locked => "De är redan framme.",
+            _ => $"Ingen fiende inom {Hud.Data.Combat.Storm.Reach} rutor.",
+        };
     }
 
     /// <summary>Hur många som faktiskt står i bredd: Columns kan vara större än gruppen.</summary>

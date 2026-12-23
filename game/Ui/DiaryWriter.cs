@@ -125,6 +125,13 @@ public sealed class DiaryWriter
         var ours = _memory.Taken.Where(t => t.By == _me.Id && t.Owner != _me.Id).ToList();
         var theirs = _memory.Taken.Where(t => t.Owner == _me.Id).ToList();
 
+        // Vid hallonsnåret togs inget sista hus.
+        if (_state.WonAtThicket)
+        {
+            int over = _memory.OverAt >= 0 ? _memory.OverAt : _state.TickCount;
+            add(100, over, true, _voice.Say(_winner == _me.Id ? "snaret_vi" : "snaret_de", over / GameState.TicksPerSecond, When(over)));
+        }
+
         // Det som avgjorde det. Med fler än två gårdar är det bara vårt eget fall som säkert är vårt.
         int loser = _winner != _me.Id ? _me.Id : _state.Players.Count == 2 ? 1 - _me.Id : -1;
         var blow = loser >= 0 && _state.Players[loser].Defeated ? _memory.BlowTo(loser) : null;
@@ -156,7 +163,9 @@ public sealed class DiaryWriter
         var biggest = _memory.Battles.Where(b => b.Ours > 0 && b.Theirs > 0).OrderByDescending(b => b.Ours + b.Theirs).ThenBy(b => b.Tick).FirstOrDefault();
         if (biggest is not null && biggest.Ours + biggest.Theirs >= BigBattle)
         {
-            string home = biggest.OursHome + biggest.TheirsHome == 0 ? "" : _voice.Say("storsta_hem", 0, ("hem_vi", Few(biggest.OursHome)), ("hem_de", Few(biggest.TheirsHome)));
+            string home = biggest.OursHome + biggest.TheirsHome == 0 ? "" : _voice.Say("storsta_hem", 0, ("hem_vi", BattleReport.Few(biggest.OursHome)), ("hem_de", BattleReport.Few(biggest.TheirsHome)));
+            // Tog matchen slut mitt i striden vet ingen vem som hade hållit platsen.
+            if (biggest.EndedAt >= 0) home = $"{home} {_voice.Say("storsta_platsen." + BattleReport.Holder(biggest), 0)}".Trim();
             add(98, biggest.Tick, true, _voice.Say("storsta", biggest.Tick / GameState.TicksPerSecond, When(biggest.Tick), ("plats", biggest.Place), ("vi", NarratorLines.Word(biggest.Ours)), ("de", NarratorLines.Word(biggest.Theirs)),
                 ("hem", home)).TrimEnd());
         }
@@ -168,8 +177,6 @@ public sealed class DiaryWriter
         string we = NarratorLines.UnitName(_state, first.OurUnit, _me.Id), they = NarratorLines.UnitName(_state, first.TheirUnit, first.Foe);
         add(80, first.Tick, true, _voice.Say(we == they ? "forsta_samma" : "forsta", 0, When(first.Tick), ("plats", first.Place), ("vi", we), ("de", they)));
     }
-
-    private static string Few(int n) => n == 0 ? "ingen" : NarratorLines.Word(n);
 
     // ---- Gården ----
 
@@ -199,7 +206,7 @@ public sealed class DiaryWriter
         var data = _state.Data;
         // En maskin är värd mer än ett hus: den är gjord av det husen gör.
         var machine = data.Units.Where(u => _me.Equipped[u.Index] > 0 && u.GroupMax == 1 && !u.Hero && !_memory.HasFought(u.Index)).MaxBy(u => u.Attack);
-        if (machine is not null) return _voice.Say("oanvand_enhet", 0, ("enhet", NarratorLines.Small(machine.Name)));
+        if (machine is not null) return _voice.Say("oanvand_enhet", 0, ("enhet", NarratorLines.Small(machine.NameIn(_me.Faction))));
 
         bool IsIdle(BuildingDef b) => !b.IsTrade && b.Recipes.Length > 0 && b.Recipes.All(r => r.Out.Length > 0 && r.Out.All(a => _me.Produced[a.Good] == 0)) &&
             _memory.BuiltAt(b.Index) is >= 0 and var at && _state.TickCount - at >= UnusedTicks;

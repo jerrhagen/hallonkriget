@@ -1,0 +1,49 @@
+name: Prova ett paket
+description: Hämtar ett färdigt paket, packar upp det och startar spelet två gånger utan fönster, som på en dator utan .NET.
+
+inputs:
+  paket:
+    description: Hur paketets filnamn slutar, till exempel windows.zip
+    required: true
+  namn:
+    description: windows, linux, mac-intel eller mac-apple
+    required: true
+outputs:
+  provat:
+    description: ja när en maskin har kört provet, hur det än gick
+    value: ${{ steps.prov.outputs.provat }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: Hallonkriget-*-${{ inputs.paket }}
+        path: paket
+        merge-multiple: true
+        skip-decompress: true
+    - name: Göm datorns egen .NET
+      # GitHubs maskiner har .NET installerat. Det har inte en kompis, och spelet ska klara sig med det som följer med.
+      shell: bash
+      run: |
+        flytta=mv
+        if [ "$RUNNER_OS" != Windows ]; then flytta="sudo mv"; fi
+        for mapp in "/c/Program Files/dotnet" /usr/share/dotnet /usr/lib/dotnet /usr/local/share/dotnet "$HOME/.dotnet"; do
+          if [ -d "$mapp" ]; then $flytta "$mapp" "$mapp-undan" || echo "::warning::$mapp gick inte att gömma"; fi
+        done
+    - name: Starta spelet
+      id: prov
+      shell: bash
+      env:
+        NAMN: ${{ inputs.namn }}
+      run: |
+        python=python3
+        if [ "$RUNNER_OS" = Windows ]; then python=python; fi
+        "$python" tools/provstart.py paket/* --namn="$NAMN" --ut=prov
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: prov-${{ inputs.namn }}
+        path: prov
+        overwrite: true
+        if-no-files-found: ignore

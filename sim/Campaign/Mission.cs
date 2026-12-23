@@ -5,10 +5,13 @@ using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Sim.Campaign;
 
-/// <summary>Kampanjen från data/campaign: uppdragen i ordning och epilogen.</summary>
-public sealed record CampaignDef(IReadOnlyList<Mission> Missions, Document Epilogue)
+/// <summary>
+/// Kampanjen från data/campaign: uppdragen i ordning, epilogens sidor, eftertexterna och kartbordets träpjäser inför
+/// varje uppdrag, med en ställning till för när allt är över.
+/// </summary>
+public sealed record CampaignDef(IReadOnlyList<Mission> Missions, IReadOnlyList<Document> Epilogue, IReadOnlyList<Document> Credits, IReadOnlyList<TablePiece[]> Table)
 {
-    public static readonly CampaignDef Empty = new(Array.Empty<Mission>(), new Document("", "", ""));
+    public static readonly CampaignDef Empty = new(Array.Empty<Mission>(), Array.Empty<Document>(), Array.Empty<Document>(), Array.Empty<TablePiece[]>());
 
     public Mission? Find(string id)
     {
@@ -17,8 +20,14 @@ public sealed record CampaignDef(IReadOnlyList<Mission> Missions, Document Epilo
     }
 }
 
-/// <summary>En text mellan uppdragen. Kind är slaget: dagbok, insandare, brev, notis eller epilog.</summary>
+/// <summary>
+/// En text mellan uppdragen. Kind är slaget: dagbok, brev, rapport eller almanacka efter ett uppdrag, bildens namn i
+/// epilogen, och roll, text eller liten i eftertexterna.
+/// </summary>
 public sealed record Document(string Kind, string Title, string Text);
+
+/// <summary>En träpjäs på kartbordet, i tusendelar av kartans bredd och höjd som nålarna.</summary>
+public sealed record TablePiece(string Name, TilePoint At);
 
 /// <summary>
 /// Ett uppdrag från data/campaign. Spelaren är alltid spelare 0. Allt som påverkar matchen ingår i Fingerprint;
@@ -30,7 +39,13 @@ public sealed class Mission
     public int Number { get; init; }
     public string Name { get; init; } = "";
     public string Date { get; init; } = "";
+
+    /// <summary>Berättelsen på bildsidan före uppdraget, och dagen den handlar om (samma som Date om inget annat sägs).</summary>
     public string Before { get; init; } = "";
+    public string BeforeDate { get; init; } = "";
+
+    /// <summary>Uppgiften, som den står på bladet på kartbordet.</summary>
+    public string Order { get; init; } = "";
     public Document After { get; init; } = new("", "", "");
 
     /// <summary>Var knappnålen sitter på kartbordets karta, i tusendelar av kartans bredd och höjd.</summary>
@@ -96,8 +111,8 @@ public sealed class MissionSide
     public ProfessionAmount[] People { get; init; } = Array.Empty<ProfessionAmount>();
     public StartBuilding[] Buildings { get; init; } = Array.Empty<StartBuilding>();
 
-    /// <summary>Upptrampade stigar: först i sidled, sedan på höjden.</summary>
-    public (TilePoint From, TilePoint To)[] Paths { get; init; } = Array.Empty<(TilePoint, TilePoint)>();
+    /// <summary>Upptrampade stigar, från punkt till punkt: snett så långt det går och sedan rakt.</summary>
+    public TilePoint[][] Paths { get; init; } = Array.Empty<TilePoint[]>();
     public StartSoldiers[] Soldiers { get; init; } = Array.Empty<StartSoldiers>();
 
     /// <summary>Är gubben med i fält?</summary>
@@ -168,7 +183,7 @@ public sealed record WaveGroup(int Unit, int Count, TilePoint At, int[] Targets,
 
 public enum ConditionKind : byte
 {
-    Built, Placed, Staffed, Made, Have, Profession, Paths, Trades, Blocked, Equipped, Traps, Gone, Goal, Minute, Gravel, Crowded,
+    Built, Placed, Staffed, Made, Have, Profession, Paths, Trades, Blocked, Equipped, Traps, Gone, Goal, Minute, Gravel, Crowded, Thicket,
 }
 
 /// <summary>

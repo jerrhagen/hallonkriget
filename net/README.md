@@ -34,6 +34,6 @@ När ingen når någon annan blir var och en värd för sig själv och spelar vi
 
 ## Meddelandena
 
-Första byten är slaget. `Hello` har protokollversion (`NetCodec.ProtocolVersion`), regelversion (`Replay.RulesVersion`) och speldatans kontrollsumma, och värden svarar `Goodbye` med orsaken om något inte är lika. `LobbyUpdate` har också hur matchen börjar (vanlig start eller snabbstart, `HostSession.SetStart`). Höj `ProtocolVersion` när ett meddelande eller en regel ovan ändras. `Hello` ska alltid börja med "HKNET" och versionen, och `Goodbye` ska aldrig ändras.
+Första byten är slaget. `Hello` har protokollversion (`NetCodec.ProtocolVersion`), spelets version (`GameVersion.Current`), regelversion (`Replay.RulesVersion`) och speldatans kontrollsumma, och värden svarar `Goodbye` med orsaken om något inte är lika. Är det versionen skickar värden först sin egen i `HostVersion`, så att gästen får veta vem som ska uppdatera, och värden kan läsa gästens i `HostSession.RefusedVersion`. `LobbyUpdate` har också hur matchen börjar (vanlig start eller snabbstart, `HostSession.SetStart`) och hur den går att vinna (`SetVictory`). Höj `ProtocolVersion` när ett meddelande eller en regel ovan ändras. `Hello` ska alltid börja med "HKNET", protokollversionen och spelets version, och `HostVersion` och `Goodbye` ska aldrig ändras (`WhatEveryVersionCanReadNeverChanges`).
 
 Ett tomt steg är 4–6 byte, och ett kommando 5–10.

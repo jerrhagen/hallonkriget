@@ -51,6 +51,10 @@ class Pen:
         x, y = self.m([(a, b)])[0]
         self.c.dot(x, y, r * self.s, color=color, opacity=opacity)
 
+    def part(self, name, at, motion, when="alltid", **extra):
+        """En del av saken som rör sig. at är fästet i sakens egna mått."""
+        return self.c.part(name, self.m([at])[0], motion, when, **extra)
+
     def shadow(self, rx, ry=None, cx=0.0, cy=0.0, opacity=0.40):
         x, y = self.m([(cx, cy)])[0]
         self.c.glaze(ellipse_points(x + 2.5, y + 0.5, rx * self.s, (ry or rx * 0.3) * self.s, n=14), "skugga", opacity=opacity, blur=1.8)
@@ -59,7 +63,8 @@ class Pen:
 def prop(fn):
     @functools.wraps(fn)
     def wrapped(c: Sheet, x: float, y: float, s: float = 1.0, flip: int = 1, rot: float = 0.0, **kw):
-        with c.own_rng(fn.__name__, round(x, 1), round(y, 1)):
+        c.en_sak()
+        with c.own_rng(fn.__name__, round(x, 1), round(y, 1)), c.sak():
             return fn(Pen(c, x, y, s, flip, rot), **kw)
     return wrapped
 
@@ -419,10 +424,12 @@ def grindstone(p: Pen):
     p.shadow(15)
     p.stick((-12, 0), (-5, -16), 3, "#9c8a6c")
     p.stick((12, 0), (5, -16), 3, "#9c8a6c")
-    p.ell(0, -18, 10.5, 10.5, "#a9a49b", width=1.3)
-    p.ink(ellipse_points(0, -18, 7, 7, n=14), width=0.5, closed=True, opacity=0.5)
-    p.ell(0, -18, 2, 2, "#4a5154", width=0.8, n=8)
-    p.ink([(0, -18), (6, -26), (11, -26)], width=1.6)
+    with p.part("slipsten", (0, -18), "snurr", "arbete", varv=1.6):
+        p.ell(0, -18, 10.5, 10.5, "#a9a49b", width=1.3)
+        p.ink(ellipse_points(0, -18, 7, 7, n=14), width=0.5, closed=True, opacity=0.5)
+        p.ink([(-6, -21), (-2, -25)], width=1.2, color="#d8d4ca", opacity=0.9)
+        p.ell(0, -18, 2, 2, "#4a5154", width=0.8, n=8)
+        p.ink([(0, -18), (6, -26), (11, -26)], width=1.6)
     p.stick((-15, -12), (15, -12), 2.8, "#b9935a")
 
 
@@ -493,26 +500,28 @@ def clothesline(p: Pen, w=80, h=40, items=("skjorta", "strumpa", "strumpa", "han
     line = [(w * t, -h + 1 + sag * 4 * t * (1 - t)) for t in [i / 12 for i in range(13)]]
     p.ink(line, width=0.8, amp=0.1)
     n = len(items)
-    for i, it in enumerate(items):
-        t = (i + 0.7) / (n + 0.4)
-        a, b = w * t, -h + 1 + sag * 4 * t * (1 - t)
-        cc = colors[p.r.randrange(len(colors))]
-        k = p.r.uniform(-2, 2)
-        if it == "skjorta":
-            p.fill([(a - 6, b), (a + 6, b), (a + 13, b + 7), (a + 10, b + 10), (a + 6, b + 6), (a + 6 + k, b + 20), (a - 6 + k, b + 20), (a - 6, b + 6), (a - 10, b + 10), (a - 13, b + 7)], cc)
-            for v in (6, 11, 16):
-                p.dot(a + k * v / 20, b + v, 0.7)
-        elif it == "strumpa":
-            p.fill([(a - 3, b), (a + 3, b), (a + 3 + k * 0.4, b + 10), (a + 8 + k * 0.4, b + 13), (a + 6, b + 16), (a - 2, b + 15), (a - 3, b + 9)], cc, width=0.9)
-            p.ink([(a - 3, b + 3), (a + 3, b + 3)], width=0.9)
-        elif it == "byxor":
-            p.fill([(a - 7, b), (a + 7, b), (a + 8 + k, b + 22), (a + 2 + k, b + 22), (a, b + 9), (a - 2 + k, b + 22), (a - 8 + k, b + 22)], cc)
-        else:
-            p.fill([(a - 8, b), (a + 8, b), (a + 8 + k, b + 17), (a - 8 + k, b + 18)], cc)
-            for v in (4, 13):
-                p.ink([(a - 8 + k * v / 18, b + v), (a + 8 + k * v / 18, b + v)], width=0.9, color="mossa_rod")
-        p.ink([(a - 4, b - 2.5), (a - 4, b + 2)], width=1.2)
-        p.ink([(a + 4, b - 2.5), (a + 4, b + 2)], width=1.2)
+    # Tvätten hänger i linan och fladdrar
+    with p.part("tvatt", (w / 2, -h + sag), "hang"):
+        for i, it in enumerate(items):
+            t = (i + 0.7) / (n + 0.4)
+            a, b = w * t, -h + 1 + sag * 4 * t * (1 - t)
+            cc = colors[p.r.randrange(len(colors))]
+            k = p.r.uniform(-2, 2)
+            if it == "skjorta":
+                p.fill([(a - 6, b), (a + 6, b), (a + 13, b + 7), (a + 10, b + 10), (a + 6, b + 6), (a + 6 + k, b + 20), (a - 6 + k, b + 20), (a - 6, b + 6), (a - 10, b + 10), (a - 13, b + 7)], cc)
+                for v in (6, 11, 16):
+                    p.dot(a + k * v / 20, b + v, 0.7)
+            elif it == "strumpa":
+                p.fill([(a - 3, b), (a + 3, b), (a + 3 + k * 0.4, b + 10), (a + 8 + k * 0.4, b + 13), (a + 6, b + 16), (a - 2, b + 15), (a - 3, b + 9)], cc, width=0.9)
+                p.ink([(a - 3, b + 3), (a + 3, b + 3)], width=0.9)
+            elif it == "byxor":
+                p.fill([(a - 7, b), (a + 7, b), (a + 8 + k, b + 22), (a + 2 + k, b + 22), (a, b + 9), (a - 2 + k, b + 22), (a - 8 + k, b + 22)], cc)
+            else:
+                p.fill([(a - 8, b), (a + 8, b), (a + 8 + k, b + 17), (a - 8 + k, b + 18)], cc)
+                for v in (4, 13):
+                    p.ink([(a - 8 + k * v / 18, b + v), (a + 8 + k * v / 18, b + v)], width=0.9, color="mossa_rod")
+            p.ink([(a - 4, b - 2.5), (a - 4, b + 2)], width=1.2)
+            p.ink([(a + 4, b - 2.5), (a + 4, b + 2)], width=1.2)
 
 
 @prop
@@ -547,20 +556,21 @@ def bush(p: Pen, r=14, color="gron_farg", berries=None):
     """Buske. berries: färg på bär eller blommor."""
     p.shadow(r * 1.1)
     q = p.r
-    lumps = [(q.uniform(-r * 0.72, r * 0.72), -r * q.uniform(0.35, 1.2), r * q.uniform(0.38, 0.52)) for _ in range(9)]
-    lumps.sort(key=lambda t: t[1])
-    shades = [color, "mossgront", "#7f9a55", "mossgront_mork"]
-    for i, (a, b, rr) in enumerate(lumps):
-        pts = [(a + rr * math.cos(t) * q.uniform(0.85, 1.12), b + rr * 0.9 * math.sin(t) * q.uniform(0.85, 1.12)) for t in [k * math.tau / 11 for k in range(11)]]
-        p.flat(pts, "papper", 1.0)
-        p.flat(pts, shades[i % 4], 0.88)
-        p.flat([(a + (x - a) * 0.55 - rr * 0.2, b + (y - b) * 0.5 - rr * 0.28) for x, y in pts], "ang_ljus", 0.35)
-        p.ink(pts, width=0.9, closed=True, amp=0.8, opacity=0.7)
-    for _ in range(int(r * 1.6)):
-        a, b = q.uniform(-r * 0.85, r * 0.85), -r * q.uniform(0.15, 1.3)
-        p.ink([(a, b), (a + 1.6, b - 2), (a + 3, b)], width=0.6, amp=0.1, opacity=0.6)
-        if berries and q.random() < 0.6:
-            p.dot(a, b, 1.7, color=berries, opacity=1)
+    with p.part("buske", (0, 0), "topp"):
+        lumps = [(q.uniform(-r * 0.72, r * 0.72), -r * q.uniform(0.35, 1.2), r * q.uniform(0.38, 0.52)) for _ in range(9)]
+        lumps.sort(key=lambda t: t[1])
+        shades = [color, "mossgront", "#7f9a55", "mossgront_mork"]
+        for i, (a, b, rr) in enumerate(lumps):
+            pts = [(a + rr * math.cos(t) * q.uniform(0.85, 1.12), b + rr * 0.9 * math.sin(t) * q.uniform(0.85, 1.12)) for t in [k * math.tau / 11 for k in range(11)]]
+            p.flat(pts, "papper", 1.0)
+            p.flat(pts, shades[i % 4], 0.88)
+            p.flat([(a + (x - a) * 0.55 - rr * 0.2, b + (y - b) * 0.5 - rr * 0.28) for x, y in pts], "ang_ljus", 0.35)
+            p.ink(pts, width=0.9, closed=True, amp=0.8, opacity=0.7)
+        for _ in range(int(r * 1.6)):
+            a, b = q.uniform(-r * 0.85, r * 0.85), -r * q.uniform(0.15, 1.3)
+            p.ink([(a, b), (a + 1.6, b - 2), (a + 3, b)], width=0.6, amp=0.1, opacity=0.6)
+            if berries and q.random() < 0.6:
+                p.dot(a, b, 1.7, color=berries, opacity=1)
 
 
 @prop
@@ -591,24 +601,25 @@ def pot_lid(p: Pen, r=9):
 def straw_dummy(p: Pen):
     """Halmdocka på påle med kastrull på huvudet, att öva på."""
     p.shadow(9)
-    p.stick((0, 0), (1, -30), 3.4)
-    p.stick((-17, -30), (18, -33), 2.8)
-    p.fill([(-8, -12), (-9.5, -31), (-3, -36), (5, -36), (10, -31), (8, -12), (3, -8), (-4, -9)], "halmgult", width=1.2)
-    for _ in range(14):
-        a, b = p.r.uniform(-7, 7), p.r.uniform(-32, -10)
-        p.ink([(a, b), (a + p.r.uniform(-3, 3), b + 6)], width=0.6, opacity=0.6)
-    p.ink([(-9, -21), (0, -19), (9, -22)], width=2.0, color="#7d5c30")
-    for sgn in (-1, 1):
-        for k in (-3, 0, 3):
-            p.ink([(16.5 * sgn, -31.5), (22 * sgn, -31 + k)], width=0.9, color="#a8803c")
-    p.ell(0.5, -42, 6.5, 6.8, "#dcc69a", width=1.1)
-    p.ink([(-2.6, -43), (-1, -41.4)], width=0.8)
-    p.ink([(-1, -43), (-2.6, -41.4)], width=0.8)
-    p.ink([(2.4, -43), (4, -41.4)], width=0.8)
-    p.ink([(4, -43), (2.4, -41.4)], width=0.8)
-    p.ink([(-2.5, -38.6), (0.5, -38), (3.6, -39)], width=0.7)
-    p.fill([(-7.4, -45), (-6.6, -53), (7.4, -54), (8.2, -45.6)], "#8e9796", width=1.1)
-    p.stick((8, -50), (17, -52), 2.0, "#5a5f5f", ink=0.6)
+    with p.part("halmdocka", (0, 0), "pendel", grader=2.5):
+        p.stick((0, 0), (1, -30), 3.4)
+        p.stick((-17, -30), (18, -33), 2.8)
+        p.fill([(-8, -12), (-9.5, -31), (-3, -36), (5, -36), (10, -31), (8, -12), (3, -8), (-4, -9)], "halmgult", width=1.2)
+        for _ in range(14):
+            a, b = p.r.uniform(-7, 7), p.r.uniform(-32, -10)
+            p.ink([(a, b), (a + p.r.uniform(-3, 3), b + 6)], width=0.6, opacity=0.6)
+        p.ink([(-9, -21), (0, -19), (9, -22)], width=2.0, color="#7d5c30")
+        for sgn in (-1, 1):
+            for k in (-3, 0, 3):
+                p.ink([(16.5 * sgn, -31.5), (22 * sgn, -31 + k)], width=0.9, color="#a8803c")
+        p.ell(0.5, -42, 6.5, 6.8, "#dcc69a", width=1.1)
+        p.ink([(-2.6, -43), (-1, -41.4)], width=0.8)
+        p.ink([(-1, -43), (-2.6, -41.4)], width=0.8)
+        p.ink([(2.4, -43), (4, -41.4)], width=0.8)
+        p.ink([(4, -43), (2.4, -41.4)], width=0.8)
+        p.ink([(-2.5, -38.6), (0.5, -38), (3.6, -39)], width=0.7)
+        p.fill([(-7.4, -45), (-6.6, -53), (7.4, -54), (8.2, -45.6)], "#8e9796", width=1.1)
+        p.stick((8, -50), (17, -52), 2.0, "#5a5f5f", ink=0.6)
 
 
 @prop
@@ -724,7 +735,7 @@ def roof_ladder(c: Sheet, s: Surface, u: float, v0: float = 0, v1: float | None 
 
 def climber(c: Sheet, s: Surface, u: float, h: float, w: float = 24, color: str = "mossgront", bloom: str | None = None) -> None:
     """Humle, kaprifol eller vinbär som klättrar på väggen från (u, 0) upp till höjden h."""
-    with c.own_rng("climber", u, h):
+    with c.own_rng("climber", u, h), c.part("klattervaxt", s.at(u, 0), "topp", styrka=0.35):
         r = c.rng
         for k in range(3):
             pts, a = [], u + r.uniform(-3, 3)

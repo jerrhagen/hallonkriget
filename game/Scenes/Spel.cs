@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Game.View;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game;
 
@@ -15,7 +18,10 @@ namespace Hallonkriget.Game;
 /// Med argument på kommandoraden (efter "--") hoppar spelet över menyn och startar i en gård; de står i
 /// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|installningar öppnar en av dess sidor.
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
-/// just kommer från ett.
+/// just kommer från ett. --berattelse=gassen visar sidorna kring ett uppdrag, och --sida=fore|efter|tidning en av dem;
+/// --berattelse=epilog slutet, med --sida=1 till 4. --resultat=35,2,8,mjölkpallen,boden är det tidningen vet: minuter,
+/// egna och grannens hemgångna, ett hus som togs och ett som förlorades.
+/// --utgavor=http://127.0.0.1:8000/svar.json frågar någon annan än GitHub om det finns en nyare version (NewVersion.cs).
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
 /// </summary>
@@ -32,6 +38,8 @@ public partial class Spel : Node
     public override void _Ready()
     {
         var args = Arguments.Parse();
+        // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
+        GD.Print($"Hallonkriget {GameVersion.Current}");
         bool staged = Regi.IsWanted(args);
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
@@ -39,8 +47,13 @@ public partial class Spel : Node
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
         _data = GameFiles.LoadData();
 
+        // Bara när någon spelar på riktigt: skärmbilder, prov och matcher från kommandoraden frågar inte.
+        if (args.TryGetValue("utgavor", out var question)) AddChild(new NewVersion(question));
+        else if (args.Count == 0 && Settings.NewVersions) AddChild(new NewVersion());
+
         if (args.TryGetValue("klarade", out var done)) CampaignProgress.Pretend(_data, int.Parse(done));
-        if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
+        if (args.TryGetValue("berattelse", out var story)) ShowStaged(story, args);
+        else if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else ShowFarm(new Gard { Name = "Gard", Args = args });
         if (staged) AddChild(new Regi(args) { Name = "Regi" });
@@ -64,18 +77,65 @@ public partial class Spel : Node
         Show(menu);
     }
 
-    /// <summary>Kampanjens kartbord. after är uppdraget man kommer från, om man gör det.</summary>
-    private void ShowTable(string after = "")
+    /// <summary>Kampanjens kartbord. after är uppdraget man just har spelat, och at det man har läst om.</summary>
+    private void ShowTable(string after = "", string at = "")
     {
-        var table = new CampaignTable(_data, after) { Name = "Kartbord" };
-        table.StartRequested += id => ShowFarm(new Gard { Name = "Gard", Choice = MatchChoice.ForMission(id) });
+        var table = new CampaignTable(_data, after, at) { Name = "Kartbord" };
+        table.StartRequested += m => ShowStory(new[] { Storybook.Before(m) }, "Till gården", () => ShowFarm(new Gard { Name = "Gard", Choice = MatchChoice.ForMission(m.Id) }));
+        table.ReadRequested += (m, pages) => ShowStory(pages, "Till kartbordet", () => ShowTable(at: m.Id));
         table.MenuRequested += () => ShowMenu();
         Show(table);
     }
 
+    /// <summary>Slår upp bilderboken, och går vidare när den är läst eller hoppad över.</summary>
+    private void ShowStory(IEnumerable<Func<Control>> pages, string last, Action then)
+    {
+        var book = new Storybook(pages, last) { Name = "Berattelse" };
+        bool closed = false;
+        book.Finished += () =>
+        {
+            // Två tryck i samma bildruta ska inte starta två gårdar.
+            if (closed) return;
+            closed = true;
+            then();
+        };
+        Show(book);
+    }
+
+    /// <summary>Sidorna direkt från kommandoraden.</summary>
+    private void ShowStaged(string id, Dictionary<string, string> args)
+    {
+        List<Func<Control>> pages;
+        string page = args.GetValueOrDefault("sida", "");
+        if (_data.Campaign.Find(id) is not { } mission)
+        {
+            pages = Storybook.Epilogue(_data.Campaign).ToList();
+            if (int.TryParse(page, out int number)) pages = pages.GetRange(number - 1, 1);
+        }
+        else
+        {
+            if (args.TryGetValue("resultat", out var result))
+            {
+                var r = result.Split(',').Concat(new[] { "", "", "", "", "" }).ToArray();
+                static int Number(string s) => s == "" ? 0 : int.Parse(s);
+                static string[] House(string s) => s == "" ? Array.Empty<string>() : new[] { s };
+                CampaignLog.Pretend(id, new MissionResult(Number(r[0]), Number(r[1]), Number(r[2]), House(r[3]), House(r[4])));
+            }
+            pages = page switch
+            {
+                "fore" => new() { Storybook.Before(mission) },
+                "efter" => new() { Storybook.After(mission) },
+                "tidning" => new() { Storybook.Paper(mission) },
+                _ => Storybook.Following(_data, mission).Prepend(Storybook.Before(mission)).ToList(),
+            };
+        }
+        ShowStory(pages, "Till kartbordet", () => ShowTable(at: id));
+    }
+
     private void ShowFarm(Gard farm)
     {
-        farm.TableRequested += ShowTable;
+        farm.TableRequested += id => ShowTable(id);
+        farm.StoryRequested += id => ShowStory(Storybook.Following(_data, _data.Campaign.Find(id)!), "Till kartbordet", () => ShowTable(id));
         farm.MenuRequested += () => ShowMenu();
         farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
         farm.LoadRequested += Load;

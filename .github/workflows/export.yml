@@ -1,10 +1,17 @@
 name: Export
 
-# Bygger programmen för Windows och Mac och provstartar dem. Körs för hand (Actions > Export >
-# Run workflow, eller `gh workflow run export.yml`). Programmen ligger sedan som filer under körningen.
+# Bygger programmen för Windows, Mac och Linux och provstartar dem på var sitt system. Körs för hand (Actions > Export >
+# Run workflow, eller `gh workflow run export.yml`), och av Utgåva. Programmen ligger sedan som filer under körningen.
 # Godot och exportmallarna hämtas till Actions maskin, så de behöver inte finnas på någons dator.
+#
+# Jobbet svar säger hur det gick. Körningen kan bli röd fast det är grönt: GitHub har inte alltid en Mac med
+# Apple-processor ledig, och avbryter då provet efter en kvart. Därför görs tre försök, och det räcker att ett får en maskin.
 on:
   workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
 
 env:
   GODOT_VERSION: 4.4.1-stable
@@ -12,6 +19,7 @@ env:
 jobs:
   bygg:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -21,8 +29,8 @@ jobs:
         run: |
           set -e
           bas=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION
-          curl -sSL --fail -o godot.zip $bas/Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip
-          curl -sSL --fail -o mallar.tpz $bas/Godot_v${GODOT_VERSION}_mono_export_templates.tpz
+          curl -sSL --fail --retry 3 -o godot.zip "$bas/Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip"
+          curl -sSL --fail --retry 3 -o mallar.tpz "$bas/Godot_v${GODOT_VERSION}_mono_export_templates.tpz"
           unzip -q godot.zip -d "$RUNNER_TEMP/godot"
           unzip -q mallar.tpz -d "$RUNNER_TEMP/mallar"
           mallmapp="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}.mono"
@@ -32,112 +40,192 @@ jobs:
           chmod +x "$godot"
           echo "GODOT=$godot" >> "$GITHUB_ENV"
           rm godot.zip mallar.tpz
-          ls "$mallmapp" | head -30
       - name: Bygg spelets C#-kod
         run: dotnet build game/Hallonkriget.csproj --configuration Debug
       - name: Importera bilder och ljud
         run: timeout 1500 "$GODOT" --headless --path game --import || true
       - name: Exportera
-        run: python3 tools/exportera.py
-      - uses: actions/upload-artifact@v4
+        id: exportera
+        run: |
+          python3 tools/exportera.py
+          echo "version=$(python3 tools/utgava.py version)" >> "$GITHUB_OUTPUT"
+      # Varje paket läggs upp som det är (archive: false), så att den som hämtar det får just den fil som läggs upp i en
+      # utgåva, och inte en zip i en zip. Artefakten heter då alltid som filen. name måste ändå stå och vara samma, för det är
+      # den overwrite tar bort när ett jobb körs om.
+      - uses: actions/upload-artifact@v7
         with:
-          name: Hallonkriget-windows
-          # Mappen laddas upp som den är, så att filen man hämtar är en enda zip med spelet i.
-          path: bygge/windows
+          name: Hallonkriget-${{ steps.exportera.outputs.version }}-windows.zip
+          path: bygge/Hallonkriget-${{ steps.exportera.outputs.version }}-windows.zip
+          archive: false
+          overwrite: true
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: Hallonkriget-mac-osignerad
-          # Programpaketet laddas upp som zip, så att filrättigheterna följer med. Mac-maskinen signerar det.
-          path: bygge/Hallonkriget-mac.zip
+          name: Hallonkriget-${{ steps.exportera.outputs.version }}-linux.tar.gz
+          path: bygge/Hallonkriget-${{ steps.exportera.outputs.version }}-linux.tar.gz
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          # Utan "Hallonkriget-" i början, och därför i en zip: den här ska aldrig läggas upp.
+          name: osignerad-mac
+          path: bygge/Hallonkriget-*-mac-osignerad.zip
+          compression-level: 0
+          overwrite: true
           if-no-files-found: error
 
-  prova-windows:
+  windows:
     needs: bygg
     runs-on: windows-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Hallonkriget-windows
-      - name: Starta spelet utan fönster
-        shell: bash
-        run: |
-          ls
-          exe=Hallonkriget.exe
-          if [ -f Hallonkriget.console.exe ]; then exe=Hallonkriget.console.exe; fi
-          # En kort match mot datorn, spolad fem minuter, med ljudprovet som avslutar spelet av sig självt.
-          timeout 600 ./"$exe" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med fel eller tidsgräns: $?"
-          tail -40 logg.txt
-          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
-          grep -q "Ljudprov:" logg.txt || { echo "Spelet kom aldrig igång"; exit 1; }
-
-  mac:
-    # Programmet byggs på Linux men signeras och provas här: en Mac med Apple-processor kör bara kod
-    # som är signerad, och signaturen som görs på Linux räcker inte för allt som ligger i paketet.
-    needs: bygg
-    # Intel-Mac: GitHubs maskiner med Apple-processor är ofta fullbelagda. Signeringen gäller båda.
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Hallonkriget-mac-osignerad
-      - name: Signera och starta spelet utan fönster
-        run: |
-          unzip -q Hallonkriget-mac.zip
-          rm Hallonkriget-mac.zip
-          app=$(ls -d *.app | head -1)
-          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -1)"
-          prova() {
-            "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1
-            echo "avslutades med kod $?"
-          }
-          # Signera alltid om här. På en Mac med Apple-processor dödas programmet annars vid start:
-          # signaturen som görs på Linux täcker inte allt som ligger i paketet.
-          xattr -cr "$app"
-          find "$app" -type f \( -name '*.dylib' -o -perm +111 \) -exec codesign --force --sign - {} \; 2>&1 | tail -3
-          codesign --force --deep --sign - "$app"
-          codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -3
-          prova || true
-          tail -30 logg.txt
-          if ! grep -q "Ljudprov:" logg.txt; then
-            echo "== Systemets felrapport"
-            sleep 5
-            rapport=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
-            test -n "$rapport" && head -c 6000 "$rapport"
-            log show --last 2m --predicate 'eventMessage CONTAINS[c] "Hallonkriget"' 2>/dev/null | tail -30
-            echo "Spelet kom aldrig igång"; exit 1
-          fi
-          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
-          rm -f logg.txt prov.wav
-          ditto -c -k --keepParent "$app" Hallonkriget-mac.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Hallonkriget-mac
-          path: Hallonkriget-mac.zip
-          if-no-files-found: error
-
-  prova-mac-arm:
-    # Samma program på en Mac med Apple-processor, när GitHub har en ledig. Får misslyckas utan att
-    # exporten räknas som misslyckad: det är ett prov, programmet är redan klart.
-    needs: mac
-    runs-on: macos-latest
-    continue-on-error: true
     timeout-minutes: 30
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: Hallonkriget-mac
-      - name: Starta spelet utan fönster
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - uses: ./.github/actions/prova
+        with:
+          paket: windows.zip
+          namn: windows
+
+  linux:
+    needs: bygg
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - uses: ./.github/actions/prova
+        with:
+          paket: linux.tar.gz
+          namn: linux
+
+  mac:
+    # Programmet byggs på Linux men signeras här: en Mac med Apple-processor kör bara kod som är signerad, och signaturen
+    # som görs på Linux duger inte. En Mac med Intel, för sådana har GitHub lediga. Signaturen gäller båda.
+    needs: bygg
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - uses: actions/download-artifact@v8
+        with:
+          name: osignerad-mac
+          path: osignerad
+      - name: Signera
+        id: signera
         run: |
-          unzip -q Hallonkriget-mac.zip
-          app=$(ls -d *.app | head -1)
-          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -1)"
-          "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med kod $?"
-          tail -30 logg.txt
-          if ! grep -q "Ljudprov:" logg.txt; then
-            sleep 5
-            rapport=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
-            test -n "$rapport" && head -c 6000 "$rapport"
-            echo "Spelet kom aldrig igång"; exit 1
-          fi
-          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
+          echo "version=$(python3 tools/utgava.py version)" >> "$GITHUB_OUTPUT"
+          osignerad=$(ls osignerad/*-osignerad.zip)
+          bash tools/signera_mac.sh "$osignerad" "$(basename "${osignerad%-osignerad.zip}").zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Hallonkriget-${{ steps.signera.outputs.version }}-mac.zip
+          path: Hallonkriget-${{ steps.signera.outputs.version }}-mac.zip
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - uses: ./.github/actions/prova
+        with:
+          paket: mac.zip
+          namn: mac-intel
+
+  # Samma program på en Mac med Apple-processor. Nästa försök görs bara om det förra aldrig fick någon maskin: har
+  # programmet startats och inte klarat sig är svaret nej, och då hjälper det inte att fråga en gång till.
+  apple-1:
+    needs: mac
+    runs-on: macos-latest
+    timeout-minutes: 30
+    outputs:
+      provat: ${{ steps.prova.outputs.provat }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - id: prova
+        uses: ./.github/actions/prova
+        with:
+          paket: mac.zip
+          namn: mac-apple
+
+  apple-2:
+    needs: [mac, apple-1]
+    if: ${{ always() && needs.mac.result == 'success' && needs.apple-1.outputs.provat != 'ja' }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    outputs:
+      provat: ${{ steps.prova.outputs.provat }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - id: prova
+        uses: ./.github/actions/prova
+        with:
+          paket: mac.zip
+          namn: mac-apple
+
+  apple-3:
+    needs: [mac, apple-1, apple-2]
+    if: ${{ always() && needs.mac.result == 'success' && needs.apple-1.outputs.provat != 'ja' && needs.apple-2.outputs.provat != 'ja' }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    outputs:
+      provat: ${{ steps.prova.outputs.provat }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - id: prova
+        uses: ./.github/actions/prova
+        with:
+          paket: mac.zip
+          namn: mac-apple
+
+  svar:
+    needs: [windows, linux, mac, apple-1, apple-2, apple-3]
+    if: ${{ always() && needs.mac.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /tools/
+            /game/project.godot
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: prov-*
+          path: prov
+          merge-multiple: true
+      - name: Startade alla?
+        run: python3 tools/utgava.py prov prov

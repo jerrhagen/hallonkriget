@@ -36,7 +36,7 @@ Känslan: en svensk bilderboksgård 1958. Bläck och akvarell, allt lite snett, 
        return variants("smedjan", draw)             # factions=("torpet",) om bara ett läger har huset
    ```
 
-2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png` och `…_stomme.png`.
+2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png`, `…_stomme.png`, `…_tid.png` (tidkartan över bygget) och `…_delar.png` (det som rör sig).
 3. `python art/kontaktark.py smedjan` skriver `art/out/kontaktark.jpg` (incheckas inte). Läs bilden. Rita om. De flesta hus behöver tre–fem varv.
 4. Kör Godots import så att `.import`-filerna skapas (kommandot står i `CLAUDE.md`), och `python art/render.py buildings.smedjan` en gång till: den slår på mipmaps i dem. Bilderna får inte ändras av den andra körningen på samma dator.
 5. Checka in modulen, 2×-bilderna och deras `.import`-filer. Checka inte in andras bilder: olika datorer ger olika byte. `art/kontaktark.jpg` uppdateras bara av den som slår ihop, annars krockar den i varje gren.
@@ -98,9 +98,51 @@ Hus med samma form skiljs åt av takets färg och material, tillbygget och den s
 
 ## Stomme och byggplats
 
-`draw(faction, True)` ger bygget halvvägs. `House.draw_frame` ritar grund, stolpar och takstolar i husets egen form; timmer-, sten- och putsväggar visas halvt uppförda. Byggnader som inte är hus (brunnen, hundkojan, en hage) ritar sin egen stomme med `ribbon(c, [a, b], 5, "nytt_tra")` och `site_clutter(c)`. Rita gärna in en sak från det färdiga huset i stommen, på samma plats, så att man ser vad det ska bli. Innan stommen finns ligger `byggplats_<n>x<n>.png` på tomten.
+`draw(faction, True)` ger stommen. `House.draw_frame` ritar grund, stolpar, takstolar och läkt i husets egen form. Byggnader som inte är hus (brunnen, hundkojan, en hage) ritar sin egen stomme med `ribbon(c, [a, b], 5, "nytt_tra")` och `site_clutter(c)`. Rita gärna in en sak från det färdiga huset i stommen, på samma plats, så att man ser vad det ska bli. Innan stommen finns ligger `byggplats_<n>x<n>.png` på tomten.
 
 Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de främre efter.
+
+## Det som rör sig
+
+Ett hus i spelet står inte still. Det som ska röra sig ritas i husets modul, på sin plats, men i ett block:
+
+```python
+with c.part("klinga", (bx, by), "snurr", "arbete", varv=0.5):    # namn, fäste, rörelse, när
+    blade(c, bx, by, r=27)
+c.kalla("span", (bx + 6, by))                                    # här sprutar det spån när någon arbetar
+```
+
+I en sak med `Pen` heter det `p.part(...)` och fästet står i sakens egna mått. Blocket hamnar i `<hus>_delar.png` i stället för i husets bild, och `husmatt.json` säger var det sitter. `HousePart.cs` rör det. Rita det som finns bakom delen också: bakom dörren är det mörkt.
+
+| Rörelse | Vad | Mått |
+| --- | --- | --- |
+| `hang` | hänger i överkanten: tvätt, nät, korv | `styrka` |
+| `vaj` | flagga i en stång; `at_hall=-1` om den är ritad åt vänster | `styrka` |
+| `topp` | står på sin fot: buskar, trädkronor, klätterväxter, fågelskrämman | `styrka` |
+| `pendel` | svänger kring fästet, i vinden eller i takt med arbetet | `grader`, `takt` |
+| `snurr`, `vev`, `vindsnurr` | går runt; den sista bara när det blåser | `varv` (sekunder) |
+| `gung`, `folj` | går ner och upp igen, vridet eller rakt; samma `takt` går i takt (brunnens vippa och hink) | `grader`, `dy`, `takt` |
+| `skjut`, `gradda`, `blas`, `kast` | fram och tillbaka: stocken, brödspaden, bälgen, katapultens arm | `dx`, `grader`, `takt` |
+| `glod` | glöd och eld: släckt när ingen eldar | |
+| `flojel` | vindflöjel | |
+
+När: `alltid`, `arbete` (någon är där och arbetar) eller `eld` (det eldas). Källorna är `span`, `flis`, `gnistor`, `svets`, `anga`, `mjol`, `avgas`, `rok`, `bubblor`, `ringar`, `flugor`, `bin` och `fjaril`; `bord` betyder när det finns mat på bordet.
+
+Dörren (`Door`) och stängda portar (`Gate(leaves=1)`) blir delar av sig själva. Bara den vid dörrutan öppnas; resten läggs tillbaka i bilden.
+
+Vinden är en och samma för hela kartan: byarna går från vänster till höger. Formeln står i `game/Shaders/vind.gdshaderinc` och en gång till i `Wind.cs`; ändra båda.
+
+## Bygget
+
+Spelet bygger huset bit för bit ur två bilder, stommen och det färdiga huset, och en tidkarta (`<hus>_tid.png`) som säger när varje bildpunkt blir klar. Kartan ritas av samma kod som huset, en gång till och i platta färger, så ett nytt hus får sitt bygge utan extra arbete. Skedena är marken och grunden, stommen, takstolarna och läkten, väggarna (råa bräder, eller sten varv för varv), taket, skorstenen, dörrar och fönster, och till sist färgen från ena hörnet och sakerna på gården.
+
+- `House` och `Porch` vet sin egen ordning. Takets sort avgör hur det läggs: pannor och spån rad för rad, halm och torv i breda varv, plåt och bräder våd för våd.
+- Det som modulen ritar själv kommer sist, en sak i taget. En stor sak som hör till huset ska ha ett eget skede: `with c.skede(liv.TAK, 0.9):`, eller `with c.mura(liv.SKORSTEN, foten, toppen):` för det som växer nerifrån (bakugnen, silon, jättetunnan).
+- Ett hus utan `House` (brunnen, mjölkpallen) växer nerifrån och upp.
+- Stommen ritas utan bräder, tak och murar: de kommer ur den färdiga bilden.
+- `python art/byggprov.py smedjan_torpet` visar bygget i tolv bilder i `art/out/byggprov.jpg`. Titta på det när du har ritat ett hus.
+
+Stegen, ställningen, kransen, luckorna, högarna efter en rivning och fjärilarna finns i `art/liv/bilder.py`.
 
 ## Undvik
 
@@ -111,7 +153,7 @@ Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de f
 - Ikonkänsla: en ensam sak mitt på en tom vägg.
 - Samma bråte vid varje hus. Hink, tunna och ogräs är kryddor, inte svaret.
 - Djur och folk som ser ut att arbeta: dem ritar spelet. Djur som hör till huset (hönsen) får finnas.
-- Rök, ljus och annat som ska röra sig.
+- Rök. Annat som ska röra sig ritas som en del, se Det som rör sig.
 
 ## Granskning
 
@@ -157,7 +199,9 @@ Torpets folk bor under golvtiljorna och klär sig i det som ramlat ner. De är n
 ## Lägren och soldaterna
 
 - Torpet är små runda figurer i rost, senap, mossa och ull. Storgården är människor i blått, vitt och grått. Blå tröja hör till Storgården; röd, gul och brun till Torpet.
-- Varje enhet har en egen siluett, i båda lägren: räfsbrigaden har hjälm ur köket (kaffekopp, durkslag) och räfsan högt, högaffelgardet är brett med mössa, lock och en plåt på bröstet (grytlapp, bakplåt), slangbellepojkarna är små, vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
+- Varje enhet har en egen siluett, och den är olika i de två lägren. **Torpets armé är det som blev över:** inga två har likadan hjälm, och allt är lagat eller hopsnickrat. Krattkompaniet har krattor av gafflar och hjälmar ur köket, Dörrvakten går bakom var sin dörr, Gummibandet har armborst med klädnypa, Kaffepysslingen en panna större än han själv. **Storgårdens armé är ett uppbåd:** folket är olika, men mössan, armbindeln och redskapet är lika på alla. Räfsbrigaden har båtmössa, Högaffelgardet brandhjälm och såll på bröstet.
+- Armbindeln (vit med blå rand, `bindel` i `Drakt`) har alla på Storgården som slåss, också hästen, och ingen på Torpet.
+- Vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
 
 ## Linje, färg och skugga
 

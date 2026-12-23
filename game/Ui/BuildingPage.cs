@@ -278,6 +278,8 @@ public partial class BuildingPage : Page
         if (Hud.State.Mission is { TradeClosed: true } && b.Def.IsTrade) return ("Stängt tills vidare", Style.Red);
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
+        // Grannens folk står i snåret, och då får ingen annan plocka där.
+        if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ("Grannen står i snåret", Style.Red);
         // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
         var locks = Turns(b).Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good))).ToList();
         if (locks.Count > 0 && locks.All(a => a.Count > 0) && locks[0] is var locked)
@@ -633,7 +635,7 @@ public partial class BuildingPage : Page
                 button.Disabled = Ordered(b, unit.Index) >= Building.MostOrdered;
                 button.Circled = Hud.IsAdvised(ConditionKind.Equipped, unit.Index) && Ordered(b, unit.Index) == 0;
             });
-            Hud.Card.Explain(button, c => c.Title(unit.Name).Line(Catalog.Describe(unit))
+            Hud.Card.Explain(button, c => c.Title(unit.NameIn(Hud.Faction)).Line(Catalog.Describe(unit, Hud.Faction))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red)
                 .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
@@ -691,7 +693,7 @@ public partial class BuildingPage : Page
                 var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
-                Hud.Card.Explain(button, c => c.Title($"{unit.Name}, {count} i kö").Line(Missing(b, unit), Style.Red).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
                 row.AddChild(button);
             }
         });

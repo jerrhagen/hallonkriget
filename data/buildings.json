@@ -546,6 +546,30 @@
             "mjolk": 2
           },
           "seconds": 30
+        },
+        {
+          "off": true,
+          "faction": "torpet",
+          "in": {
+            "ho": 4,
+            "vatten": 3
+          },
+          "out": {
+            "ko": 1
+          },
+          "seconds": 90
+        },
+        {
+          "off": true,
+          "faction": "storgarden",
+          "in": {
+            "ho": 4,
+            "sad": 3
+          },
+          "out": {
+            "hast": 1
+          },
+          "seconds": 90
         }
       ]
     },
@@ -730,6 +754,17 @@
             "svagdricka": 3
           },
           "seconds": 35
+        },
+        {
+          "in": {
+            "hallon": 1,
+            "vatten": 1,
+            "ved": 1
+          },
+          "out": {
+            "saft": 3
+          },
+          "seconds": 30
         }
       ]
     },
@@ -1027,6 +1062,18 @@
             "vedkatapult": 1
           },
           "seconds": 60
+        },
+        {
+          "off": true,
+          "in": {
+            "jarn": 3,
+            "brador": 2,
+            "lader": 1
+          },
+          "out": {
+            "angpiska": 1
+          },
+          "seconds": 75
         }
       ]
     },
@@ -1054,6 +1101,17 @@
             "traktor": 1
           },
           "seconds": 90
+        },
+        {
+          "off": true,
+          "in": {
+            "brador": 4,
+            "jarn": 1
+          },
+          "out": {
+            "skrinda": 1
+          },
+          "seconds": 60
         }
       ]
     },

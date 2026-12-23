@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Alla 41 varor i ordningen i docs/produktionskedjor.md. Ordningen ger varornas nummer i simuleringen: lägg nya varor sist.",
+  "_kommentar": "Alla 42 varor, i samma ordning som i docs/produktionskedjor.md utom saften, som kom sist. Ordningen ger varornas nummer i simuleringen: lägg nya varor sist. off: varan hör till en enhet som är avstängd i units.json och finns inte i spelet än.",
   "goods": [
     {
       "id": "timmer",
@@ -164,6 +164,35 @@
     {
       "id": "traktor",
       "name": "Traktor"
+    },
+    {
+      "id": "saft",
+      "name": "Saft"
+    },
+    {
+      "id": "ko",
+      "name": "Ko",
+      "off": true
+    },
+    {
+      "id": "angpiska",
+      "name": "Ångpiska",
+      "off": true
+    },
+    {
+      "id": "hast",
+      "name": "Häst",
+      "off": true
+    },
+    {
+      "id": "skrinda",
+      "name": "Skrinda",
+      "off": true
+    },
+    {
+      "id": "cykel",
+      "name": "Cykel",
+      "off": true
     }
   ]
 }

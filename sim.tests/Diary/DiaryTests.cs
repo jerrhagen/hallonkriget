@@ -75,7 +75,7 @@ public class DiaryTests
         string sixten = All(Write(farm.State, ours, 0)), major = All(Write(farm.State, theirs, 0));
         foreach (string diary in new[] { sixten, major })
         {
-            Assert.Contains("tio man med räfsa", diary, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("tio pysslingar med kratta", diary, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("boden", diary, StringComparison.OrdinalIgnoreCase);
         }
         // Ingen slogs, men hus togs: det är inte samma sak som att ingenting hände.
@@ -117,6 +117,105 @@ public class DiaryTests
         Assert.InRange(battle.Ours, 1, 6);
         Assert.Equal(farm.State.Players[1].SoldiersLost, battle.TheirsHome);
         Assert.Contains("de var fem", All(Write(farm.State, memory, -1)));
+    }
+
+    /// <summary>När det har varit tyst en stund sägs det en gång hur det gick, vem som höll platsen och vad det betyder.</summary>
+    [Fact]
+    public void WhenABattleIsOverEverybodyIsTold()
+    {
+        var farm = new Farm();
+        House(farm, 0, "boden", 2, 2);
+        House(farm, 1, "boden", 34, 2);
+        Soldiers(farm, 0, "hogaffelgardet", 8, 10, 15);
+        var losers = Soldiers(farm, 1, "rafsbrigaden", 4, 10, 17);
+        foreach (var p in losers) p.Mood = 15;
+        MatchMemory ours = new(farm.State, 0), theirs = new(farm.State, 1);
+        var told = new List<Battle>();
+        var toldThem = new List<Battle>();
+        for (int i = 0; i < 1500; i++)
+        {
+            Run(farm, 1, ours, theirs);
+            told.AddRange(ours.JustEnded);
+            toldThem.AddRange(theirs.JustEnded);
+        }
+        var battle = Assert.Single(told);
+        Assert.Equal((BattleEnd.Ours, 0, 4), (battle.End, battle.OursHome, battle.TheirsHome));
+        Assert.True(BattleReport.IsWorthTelling(battle));
+        Assert.InRange(battle.EndedAt - battle.LastTick, 60, 80);
+        Assert.Contains("Av våra gick ingen hem, av deras fyra.", BattleReport.Tell(Narrator, battle, "14.10"));
+        Assert.Equal("vunnet", BattleReport.Meaning(farm.State, battle, 0));
+
+        // Grannen hör samma sak från sitt håll.
+        var lost = Assert.Single(toldThem);
+        Assert.Equal((BattleEnd.Theirs, 4, 4), (lost.End, lost.OursHome, lost.OurMenHome));
+        Assert.Contains("Av våra gick fyra hem, av deras ingen.", BattleReport.Tell(Narrator, lost, "14.10"));
+        Assert.Contains(BattleReport.Meaning(farm.State, lost, 1), new[] { "hemma", "borta" });
+        Assert.Contains("Platsen hölls av de andra", All(Write(farm.State, theirs, -1)));
+        Assert.Contains("Vi stod kvar", All(Write(farm.State, ours, -1)));
+    }
+
+    /// <summary>Två strider bredvid varandra är ett besked, när båda har tystnat. Blossar det upp igen räknas bara de nya.</summary>
+    [Fact]
+    public void FightsSideBySideAreOneReport()
+    {
+        var farm = new Farm();
+        House(farm, 0, "boden", 2, 2);
+        House(farm, 1, "boden", 34, 2);
+        void Clash(int x, int y)
+        {
+            Soldiers(farm, 0, "hogaffelgardet", 6, x, y);
+            foreach (var p in Soldiers(farm, 1, "rafsbrigaden", 3, x, y + 2)) p.Mood = 12;
+        }
+        Clash(4, 8);
+        Clash(20, 24);
+        var memory = new MatchMemory(farm.State, 0);
+        var told = new List<Battle>();
+        void Play(int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                Run(farm, 1, memory);
+                told.AddRange(memory.JustEnded.Where(BattleReport.IsWorthTelling));
+            }
+        }
+        Play(1200);
+        Assert.Equal(2, memory.Battles.Count);
+        Assert.Equal((6, 0), (Assert.Single(told).TheirsHome, told[0].OursHome));
+
+        foreach (var p in Soldiers(farm, 1, "rafsbrigaden", 2, 4, 10)) p.Mood = 12;
+        Play(1200);
+        Assert.Equal(2, told.Count);
+        Assert.Equal(2, told[1].TheirsHome);
+    }
+
+    /// <summary>Vid snåret är frågan vem som står kvar där, inte vems mark det är.</summary>
+    [Fact]
+    public void AtTheThicketTheAdvisorTalksAboutTheThicket()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)));
+        Assert.True(s.HasThicketVictory);
+        var t = s.Thicket!.Value;
+        var there = new TilePoint((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2);
+        string At(TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, 0);
+        Assert.Equal(("snaret_vi", "snaret_de"), (At(there, BattleEnd.Ours), At(there, BattleEnd.Theirs)));
+        Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
+        Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
+    }
+
+    /// <summary>Varje utgång har en hel rad hos berättaren och hos båda rådgivarna.</summary>
+    [Fact]
+    public void EveryOutcomeHasItsLines()
+    {
+        foreach (string holder in new[] { "vi", "de", "bada", "ingen" })
+            for (int pick = 0; pick < 2; pick++)
+                Assert.DoesNotMatch(@"^$|[{}]", Narrator.Say("slag_slut." + holder, pick, ("tid", "14.10"), ("plats", "vid kvarnen"), ("hem", "Ingen gick hem.")));
+        foreach (string voice in new[] { "sixten", "major" })
+        {
+            var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
+            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "djuren", "jamnt", "snaret_vi", "snaret_de" })
+                for (int pick = 0; pick < 2; pick++)
+                    Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
+        }
     }
 
     [Fact]
