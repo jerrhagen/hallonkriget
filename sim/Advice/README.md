@@ -6,6 +6,8 @@ Råden (`Lesson`) går steg för steg genom ett uppdrag eller, från `"match"`, 
 
 Varningarna: inget kafferep, tomt bord, folk nära att ge upp, någon gav upp, lite kaffe på lördagen, en byggnad utan arbetare där ingen med yrket finns, inga bärare, bärare som inte hinner, alla förråd fulla, inga sängar när någon står i kö i Lillstugan, och en Lillstuga som saknar kaffe eller verktyg som ingen köper. En varning som inte går att göra något åt, för att huset är låst i uppdraget, sägs inte. Samma varning kommer högst var tredje minut och högst två gånger, tills läget har varit borta i tre minuter.
 
+**Snåret.** `ThicketWatch` säger när hallonsnåret byter ägare och när någon har halva tiden, tre minuter och en minut kvar. Rådgivaren säger till vid fyra minuter (`ThicketFalls`).
+
 **Striden.** `Lookout` håller utkik: den varslar när en grannes armé lämnar sin gård på väg hit, och när den går mot ett visst hus. Berättaren, ringen på minikartan och rådgivaren använder samma. Den ser bara det som är på väg mot den egna gården, också mot människor. Medan en armé är på väg eller någon slåss (`IsWar`) sägs bara det som hör dit: varslet, huset som håller på att falla, och rekryterna och utrustningen som står i logen. Råden och de andra varningarna väntar tills det är över.
 
 Det sägs också till när ett eget hus, eget folk eller hela gården är instängt (`GameState.ShutIn`).
