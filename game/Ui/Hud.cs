@@ -23,6 +23,7 @@ namespace Hallonkriget.Game.Ui;
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
 ///     BuildingPage                                  ett valt hus
 ///     MapTools, MapOverlay                          det man gör på kartan
+///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     NoticeSign                                    beskedet om förbindelsen i en match mot andra
 ///     EndScene, DiaryPage                           slutscenen och statistiken
@@ -411,10 +412,19 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    /// <summary>Namnet på huset under musen och hur det är med det, för raden vid musen.</summary>
+    /// <summary>Namnet på gruppen eller huset under musen och hur det är med den, för raden vid musen.</summary>
     public (string Name, string Status, Color Color)? Hovered()
     {
-        if (Tools.Current != MapTools.Tool.None || Tools.Box is not null || Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
+        if (Tools.Current is not (MapTools.Tool.None or MapTools.Tool.Attack) || Tools.Box is not null) return null;
+        if (World.PersonAt(Tools.Mouse) is { Role: Hallonkriget.Sim.People.PersonRole.Soldier, Group: >= 0 } soldier)
+        {
+            var g = State.Groups[soldier.Group];
+            string who = Data.Units[g.Unit].Name + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
+            if (g.Owner != Me) return (who, "Grannens", Style.Faded);
+            var now = GroupStatus.Of(this, g);
+            return (who, now.Text, now.Color);
+        }
+        if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
         return (b.Def.Name, status, color);
     }

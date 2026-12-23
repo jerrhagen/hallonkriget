@@ -235,7 +235,10 @@ public sealed class Advisor
     {
         (_spoken[(int)kind], _spokenOf[(int)kind]) = (s.TickCount, subject);
         var options = _lines.Warnings[(int)kind];
-        var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", count.ToString());
+        // En och ingen skrivs ut: "1 gav upp" är en tabell och inget en katt säger.
+        string many = count switch { 0 => "inget", 1 => "en", _ => count.ToString() };
+        var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many);
+        text = char.ToUpperInvariant(text[0]) + text[1..];
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
         if (extra >= 0 && kind == WarningKind.NoWorker)
             text = text.Replace("{yrke}", s.Data.Professions[extra].Name.ToLowerInvariant());
@@ -302,7 +305,8 @@ public sealed class Advisor
                 foreach (var f in data.Foods)
                     if (f.With < 0 && b.InputCount(f.Good) > 0) anyFood = true;
             }
-            if (b.Def.IsStorage && kaffe >= 0) coffee += b.OutputCount(kaffe);
+            // Det som står färdigt i Lanthandeln är också vårt.
+            if (kaffe >= 0 && !b.IsTaken) coffee += b.OutputCount(kaffe);
         }
         if (hungry > 0 && !anyTable) found[(int)WarningKind.NoTable] = (true, hungry, -1, -1);
         if (hungry > 0 && anyTable && !anyFood) found[(int)WarningKind.EmptyTable] = (true, hungry, -1, -1);

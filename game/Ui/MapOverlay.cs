@@ -19,6 +19,9 @@ public sealed partial class MapOverlay : Node2D
     private static readonly Color Trail = new(0.62f, 0.47f, 0.29f);
     private static readonly Color Bad = new(0.62f, 0.18f, 0.12f);
 
+    /// <summary>Flaggstångens topp ovanför fötterna.</summary>
+    private const float FlagTop = 84;
+
     private readonly Hud _hud;
     private readonly Dictionary<string, Texture2D?> _houses = new();
     private readonly List<TilePoint> _planned = new();
@@ -43,6 +46,8 @@ public sealed partial class MapOverlay : Node2D
     {
         DrawWaiting();
         foreach (var b in _hud.AdvisedHouses()) Circle(b);
+        foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
+        DrawSigns();
         DrawBox();
         DrawOrders();
         var hover = _hud.Tools.Hover;
@@ -170,6 +175,41 @@ public sealed partial class MapOverlay : Node2D
     {
         var middle = new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f - 0.15f) * T;
         DrawPolyline(Style.PencilRing(middle, new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
+    }
+
+    /// <summary>Någon håller på att ta vårt hus: en röd ram som blir hel när det är förlorat.</summary>
+    private void DrawThreat(Building b)
+    {
+        float share = b.CaptureTicks / (float)Mathf.Max(1, _hud.Data.Combat.CaptureTicks);
+        var box = new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(6);
+        var around = new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y), box.Position };
+        DrawPolyline(around, new Color(Bad, 0.35f), Pen(3));
+        float left = share * (box.Size.X + box.Size.Y) * 2;
+        for (int i = 0; i < 4 && left > 0; i++)
+        {
+            float side = around[i].DistanceTo(around[i + 1]);
+            DrawLine(around[i], around[i].MoveToward(around[i + 1], left), Bad, Pen(4.5f));
+            left -= side;
+        }
+    }
+
+    /// <summary>
+    /// En liten skylt ovanför flaggan på den grupp av våra som står still av ett skäl: kaffe, mat, skott eller bensin.
+    /// Lika stor på skärmen hur man än har zoomat.
+    /// </summary>
+    private void DrawSigns()
+    {
+        foreach (var g in _hud.MyGroups)
+        {
+            if (_hud.Data.Units[g.Unit].Hero || GroupStatus.Of(_hud, g) is not { HasSign: true } status) continue;
+            if (_hud.State.People.FirstOrDefault(p => p.Id == g.Members[0]) is not { } leader || _hud.World.PositionOf(leader) is not { } feet) continue;
+            float side = Pen(28);
+            var box = new Rect2(feet + new Vector2(-side / 2, -FlagTop - side), side, side);
+            var paper = new[] { box.Position + new Vector2(0, side * 0.05f), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(side * 0.04f, 0), new Vector2(box.Position.X + side * 0.03f, box.End.Y - side * 0.03f) };
+            DrawColoredPolygon(paper, Style.PaperLight);
+            DrawPolyline(paper.Append(paper[0]).ToArray(), status.What <= GroupStatus.Kind.Hungry ? Bad : Style.Ink, Pen(1.8f), true);
+            DrawTextureRect(GD.Load<Texture2D>(status.Icon), box.Grow(-Pen(3.5f)), false);
+        }
     }
 
     /// <summary>En röd ram runt huset: det som ska anfallas eller rivas.</summary>

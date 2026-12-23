@@ -27,14 +27,17 @@ public partial class Narrator : PanelContainer
     /// <summary>Så lång speltid ska det ha varit lugnt innan en ny sammanstötning är värd en rad.</summary>
     private const int CalmTicks = 60 * GameState.TicksPerSecond;
 
-    /// <summary>Så långt bort kan den stå som man slåss med: vedkatapulten når längst, åtta rutor.</summary>
-    private const int FoeReach = 10;
+    /// <summary>Tas många hus på en gång räcker det med en rad. De andra står i loggen.</summary>
+    private const int HouseTicks = 20 * GameState.TicksPerSecond;
+
+    /// <summary>Så länge dröjer det innan samma hus kan vara hotat igen.</summary>
+    private const int ThreatTicks = 60 * GameState.TicksPerSecond;
 
     private const int MostNews = 60;
 
     private readonly Hud _hud;
     private readonly Label _text = Style.Heading("");
-    private readonly Queue<NewsItem> _waiting = new();
+    private readonly List<NewsItem> _waiting = new();
     private readonly List<NewsItem> _news = new();
     private IMatch? _match;
     private NewsItem? _shown;
@@ -43,6 +46,9 @@ public partial class Narrator : PanelContainer
     private int _lastClash = -CalmTicks, _day;
     private int _out;
     private readonly Dictionary<int, int> _taken = new();
+    private readonly Dictionary<int, int> _threatened = new();
+    private int _lastHouse = -HouseTicks;
+    private bool _anyBreak;
 
     /// <summary>Uppdragets händelser som redan är berättade.</summary>
     private readonly HashSet<int> _told = new();
@@ -84,6 +90,10 @@ public partial class Narrator : PanelContainer
         _shown = null;
         _left = 0;
         _taken.Clear();
+        _threatened.Clear();
+        _lastHouse = -HouseTicks;
+        // Den som laddar en match med soldater har varit med om en rast.
+        _anyBreak = _hud.State.IsCoffeeBreak || _hud.State.TickCount >= _hud.Data.Combat.BreakEveryTicks && Soldiers().Any();
         foreach (var b in _hud.State.Buildings.Where(b => b.IsTaken)) _taken[b.Id] = b.TakenBy;
         _anyHouse = FirstHouse() is not null;
         _anySoldier = Soldiers().Any();
@@ -106,24 +116,26 @@ public partial class Narrator : PanelContainer
 
     private IEnumerable<Person> Soldiers() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.Unit >= 0 && !_hud.Data.Units[p.Unit].Hero);
 
-    private IEnumerable<Person> Fighters() => _hud.State.People.Where(p => p.Owner == _hud.Me && p.CombatTicks > 0 && IsNearFoe(p));
-
-    /// <summary>
-    /// Finns det någon att slåss med? Den som blir utan kaffe räknas av kärnan som slagen en stund, fast ingen
-    /// fiende är i närheten.
-    /// </summary>
-    private bool IsNearFoe(Person p) => p.Foe >= 0 || _hud.State.People.Any(q => q.Owner != _hud.Me && q.Unit >= 0 && !q.Inside &&
-        Math.Max(Math.Abs(q.Tile.X - p.Tile.X), Math.Abs(q.Tile.Y - p.Tile.Y)) <= FoeReach);
+    private IEnumerable<Person> Fighters() => Alarms.Fighters(_hud);
 
     private void OnTick()
     {
         int tick = _hud.State.TickCount;
         // Händelserna finns bara i ticket då de sker. Alla som blev utan kaffe blir det i samma tick.
+        bool dry = false;
         foreach (var e in _hud.State.Events)
         {
-            if (e.Kind != GameEventKind.NoCoffee || e.Player != _hud.Me) continue;
-            Tell("utan_kaffe", e.At);
-            break;
+            if (e.Kind == GameEventKind.NoCoffee && e.Player == _hud.Me && !dry)
+            {
+                dry = true;
+                Tell(Soldiers().Any(p => _hud.Data.Units[p.Unit].Server) ? "utan_kaffe_med_drang" : "utan_kaffe", e.At);
+            }
+            if (e.Kind == GameEventKind.CaptureStarted && e.Player != _hud.Me && _hud.State.Buildings[e.Building] is var b && b.Owner == _hud.Me &&
+                tick - _threatened.GetValueOrDefault(b.Id, -ThreatTicks) >= ThreatTicks)
+            {
+                _threatened[b.Id] = tick;
+                Tell("hus_hotat", b.Entrance, ("hus", NarratorLines.Small(b.Def.Name)));
+            }
         }
         if (tick % GameState.TicksPerSecond != 0) return;
 
@@ -138,6 +150,12 @@ public partial class Narrator : PanelContainer
         {
             _anySoldier = true;
             Tell("forsta_soldaten", soldier.Tile);
+        }
+        // Första gången alla sätter sig undrar man varför.
+        if (!_anyBreak && _hud.State.IsCoffeeBreak && Soldiers().FirstOrDefault(p => p.CoffeeDue) is { } thirsty)
+        {
+            _anyBreak = true;
+            Tell("forsta_rasten", thirsty.Tile);
         }
         if (Fighters().FirstOrDefault() is { } fighter)
         {
@@ -161,9 +179,22 @@ public partial class Narrator : PanelContainer
             if (before == now) continue;
             _taken[b.Id] = now;
             var name = ("hus", NarratorLines.Small(b.Def.Name));
-            if (now == _hud.Me) Tell("tagit_hus", b.Entrance, name);
-            else if (now >= 0 && b.Owner == _hud.Me) Tell("forlorat_hus", b.Entrance, name);
-            else if (now < 0 && b.Owner == _hud.Me) Tell("ater_hus", b.Entrance, name);
+            bool ours = b.Owner == _hud.Me;
+            if (now < 0)
+            {
+                if (ours) Tell("ater_hus", b.Entrance, name);
+                continue;
+            }
+            if (!ours && now != _hud.Me) continue;
+            if (b.Def.IsStorage && _hud.Mission is null)
+            {
+                // Förråden avgör matchen, så där sägs hur många som är kvar.
+                int left = _hud.State.Buildings.Count(o => o.Owner == b.Owner && o.Def.IsStorage && o.Stage == BuildingStage.Done && !o.IsTaken);
+                Add(new NewsItem(tick, Lines.Count(ours ? "forlorat_forrad" : "tagit_forrad", left, name), b.Entrance));
+                continue;
+            }
+            Tell(ours ? "forlorat_hus" : "tagit_hus", b.Entrance, tick - _lastHouse < HouseTicks, name);
+            _lastHouse = tick;
         }
     }
 
@@ -189,29 +220,33 @@ public partial class Narrator : PanelContainer
         string Unit(Person? p) => p is not { Unit: >= 0 } ? "" : !_hud.Data.Units[p.Unit].Hero ? NarratorLines.Small(_hud.Data.Units[p.Unit].Name)
             : _hud.State.Players[p.Owner].Faction == Faction.Torpet ? "Algot" : "Holger";
         string clock = Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+        // Möter räfsbrigaden en räfsbrigad ska det gå att höra vems som är vems.
+        string de = Unit(foe) == Unit(front) ? $"{Unit(foe)} från andra sidan" : Unit(foe);
         string key = Unit(foe) == "" ? "sammanstotning_okand" : front.Unit < 0 ? "overfall" : "sammanstotning";
         Tell(key, front.Tile, ("tid", clock), ("plats", NarratorLines.PlaceOf(_hud.State, front.Tile, _hud.Me)),
-            ("vi", front.Unit < 0 ? "vårt folk" : Unit(front)), ("de", Unit(foe)));
+            ("vi", front.Unit < 0 ? "vårt folk" : Unit(front)), ("de", de));
     }
 
-    private void Tell(string key, TilePoint? at, params (string, string)[] fill)
-    {
-        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at));
-    }
+    private void Tell(string key, TilePoint? at, params (string, string)[] fill) => Tell(key, at, false, fill);
 
-    private void Add(NewsItem item)
+    /// <summary>quiet: bara i loggen.</summary>
+    private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) =>
+        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at), quiet);
+
+    private void Add(NewsItem item, bool quiet = false)
     {
         _news.Add(item);
         if (_news.Count > MostNews) _news.RemoveAt(0);
         // Mer än två i kö hinner bli gammalt.
-        if (_waiting.Count < 2) _waiting.Enqueue(item);
+        if (!quiet && _waiting.Count < 2) _waiting.Add(item);
     }
 
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
     {
-        _waiting.Clear();
-        _waiting.Enqueue(new NewsItem(_hud.State.TickCount, line, null));
+        // Raden som stod där får komma tillbaka efteråt: den kan ha sagt att det brinner.
+        if (_left > Seconds / 2 && _shown?.At is not null) _waiting.Insert(0, _shown);
+        _waiting.Insert(0, new NewsItem(_hud.State.TickCount, line, null));
         _left = 0;
     }
 
@@ -227,11 +262,13 @@ public partial class Narrator : PanelContainer
         if (_left > 0) return;
         Visible = _waiting.Count > 0;
         if (!Visible) return;
-        _shown = _waiting.Dequeue();
+        _shown = _waiting[0];
+        _waiting.RemoveAt(0);
         Spoken?.Invoke($"{Catalog.ShortClock(_shown.Tick)} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         Fit();
-        _left = Seconds;
+        // Ett besked läses på ett ögonblick.
+        _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
     }
 
     /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>

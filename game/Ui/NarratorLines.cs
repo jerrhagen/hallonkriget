@@ -45,7 +45,8 @@ public sealed class NarratorLines
     }
 
     /// <summary>En rad som räknar något, i rätt form.</summary>
-    public string Count(string key, int n) => Say($"{key}.{(n == 0 ? "noll" : n == 1 ? "en" : "flera")}", 0, ("antal", Word(n)));
+    public string Count(string key, int n, params (string, string)[] fill) =>
+        Say($"{key}.{(n == 0 ? "noll" : n == 1 ? "en" : "flera")}", 0, fill.Append(("antal", Word(n))).ToArray());
 
     public static string Word(int n) => n >= 0 && n < Words.Length ? Words[n] : n.ToString();
 

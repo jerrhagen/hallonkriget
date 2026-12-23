@@ -225,8 +225,15 @@ public partial class BuildingPage : Page
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
     {
-        if (b.Owner != Hud.Me) return ("Grannens", Style.Faded);
-        if (b.IsTaken) return ("Taget av grannen", Style.Red);
+        if (b.Owner != Hud.Me)
+        {
+            if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : "Taget av en annan granne", Style.Faded);
+            if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {left} sekunder kvar", Style.Faded);
+            // Det som avgör en vanlig match, sagt där man pekar.
+            return (b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Grannens förråd. Den som inte har några kvar har förlorat." : "Grannens", Style.Faded);
+        }
+        if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : "Taget av grannen", Style.Red);
+        if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.SecondsLeft(Hud, b)} sekunder kvar", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
         if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
         if (Hud.Waiting.IsDemolishing(b)) return ("Rivs", Style.Red);

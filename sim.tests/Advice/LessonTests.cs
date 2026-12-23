@@ -78,6 +78,21 @@ public class LessonTests
         Assert.True(advice.IsFollowed(farm.State, 0));
     }
 
+    /// <summary>Den som har ställt snickarboden på räfsor har gjort det rådet bad om, fast ingen räfsa är klar än.</summary>
+    [Fact]
+    public void AChosenRecipeIsEnough()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        int rake = TestData.Game.GoodIndex("rafsa");
+        var advice = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Made, rake, 1) }, "Välj räfsor.", Choose: rake);
+        var shop = farm.PlaceDone("snickarboden", 20, 20);
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        farm.State.Give(CommandType.SelectRecipe, shop.Id, Array.FindIndex(shop.Def.Recipes, r => r.Out[0].Good == rake));
+        farm.State.Run(1);
+        Assert.True(advice.IsFollowed(farm.State, 0));
+        Assert.Contains(Of("gassen"), l => l.Choose == rake);
+    }
+
     [Fact]
     public void AnIgnoredAdviceLetsTheNextOneThrough()
     {
