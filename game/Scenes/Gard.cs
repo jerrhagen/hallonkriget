@@ -91,8 +91,8 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("kamera", out var cam))
         {
             var xy = cam.Split(',');
-            _camera.Position = new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture),
-                float.Parse(xy[1], CultureInfo.InvariantCulture)) * WorldView.Tile;
+            _camera.Position = Relief.Lift(new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture),
+                float.Parse(xy[1], CultureInfo.InvariantCulture)) * WorldView.Tile);
         }
         if (Args.TryGetValue("zoom", out var z))
         {
@@ -239,7 +239,7 @@ public partial class Gard : Node2D
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
-        if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
+        if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(Relief.Unlift(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X), Input.GetMouseButtonMask());
         _cameraAt = _camera.Position;
     }
 
@@ -294,7 +294,8 @@ public partial class Gard : Node2D
         }
     }
 
-    private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
+    /// <summary>Punkten på marken under pekaren. Marken är lyft efter höjden på skärmen, och Relief räknar tillbaka.</summary>
+    private Vector2 ToWorld(InputEventMouse e) => Relief.Unlift(GetCanvasTransform().AffineInverse() * e.Position);
 
     /// <summary>Flyttar kameran dit, för den som spelar genom Regi.cs.</summary>
     public new void LookAt(Vector2 world) => _hud.LookAt(world);
@@ -323,7 +324,7 @@ public partial class Gard : Node2D
     {
         var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
         var middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
-        _camera.Position = middle - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
+        _camera.Position = Relief.Lift(middle) - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
     }
 
     /// <summary>Musen mot fönstrets kant rullar kartan, när fönstret är aktivt och musen är i det.</summary>
@@ -373,7 +374,8 @@ public partial class Gard : Node2D
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
         float panel = Hud.PanelWidth / _camera.Zoom.X;
-        var min = half - new Vector2(panel + WorldView.Tile, WorldView.Tile);
+        // Kartans övre kant ligger högre upp på skärmen där marken är hög.
+        var min = half - new Vector2(panel + WorldView.Tile, WorldView.Tile + Relief.At(new Vector2(_camera.Position.X, 0)));
         var max = size - half + Vector2.One * WorldView.Tile;
         _camera.Position = new Vector2(
             min.X > max.X ? (min.X + max.X) / 2 : Mathf.Clamp(_camera.Position.X, min.X, max.X),

@@ -6,6 +6,19 @@
   "symmetry": "mirror",
   "starts": [[15, 26]],
   "territories": [[0, 0, 39, 79]],
+  "heights": {
+    "base": 30,
+    "rolling": 9,
+    "seed": 11,
+    "features": [
+    { "hill": [11, 7, 10, 7], "height": 34 },
+    { "hill": [8, 44, 9, 10], "height": 30 },
+    { "hill": [22, 68, 16, 9], "height": 36 },
+    { "hollow": [41, 40, 15, 13], "depth": 16, "symmetry": "none" },
+    { "ridge": [[40, 14], [40, 21], [39, 28]], "width": 7, "height": 50, "symmetry": "none" },
+    { "hollow": [40, 21, 3, 2], "depth": 44, "symmetry": "none" }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "rect": [0, 0, 79, 79] },
     { "terrain": "clearing", "ellipse": [18, 28, 13, 19], "rough": 5 },

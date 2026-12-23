@@ -40,6 +40,7 @@ public partial class Minimap : Control
     private MapSheet? _sheet;
     private int _lookedAt = -1;
     private ulong _groundLook, _houseLook;
+    private int _heightLook = -1;
     private int _drawnTick = -1;
     private Rect2 _paper, _drawnView;
     private List<TilePoint> _places = new();
@@ -92,6 +93,7 @@ public partial class Minimap : Control
         AddChild(_sheet);
         MoveChild(_sheet, 0);
         (_lookedAt, _groundLook, _houseLook, _drawnTick, _drawnView) = (-1, 0, 0, -1, default);
+        _heightLook = -1;
         Refresh();
     }
 
@@ -119,6 +121,9 @@ public partial class Minimap : Control
             }
             if (ground != _groundLook) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt, _hud.World.IsGravel);
             _groundLook = ground;
+            // Höjderna ändras när marken jämnas under ett bygge.
+            if (map.HeightVersion != _heightLook) _sheet.Shade(map.HeightAt);
+            _heightLook = map.HeightVersion;
         }
         ulong look = (ulong)State.Buildings.Count + 1 + ((ulong)_hud.PlacesToHold().Count() << 32);
         foreach (var b in State.Buildings) look = (look ^ ((ulong)b.Stage + (b.IsTaken ? 16ul + (ulong)b.TakenBy : 0))) * 1099511628211;
@@ -248,7 +253,7 @@ public partial class Minimap : Control
         var screen = GetViewportRect().Size;
         var zoom = _hud.Camera.Zoom.X;
         var corner = _hud.Camera.GetScreenCenterPosition() - screen / 2 / zoom + new Vector2(Hud.PanelWidth / zoom, 0);
-        return new Rect2(ToMap(corner), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
+        return new Rect2(ToMap(Relief.Unlift(corner)), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
     }
 
     private void DrawView(Control on)

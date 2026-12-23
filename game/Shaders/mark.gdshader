@@ -6,7 +6,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
-uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, a vatten
+uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b brant, a vatten
 uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
 uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, g grusvägen, åtta punkter per ruta (PathNet.cs)
 uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
@@ -162,6 +162,19 @@ void fragment() {
 	torv = mix(torv, torv * vec3(0.66, 0.72, 0.70), blott * 0.5);
 	col = mix(col, torv, m * smoothstep(-0.06, 0.16, d) * 0.55 + m * 0.40);
 	col *= 1.0 - 0.10 * rim(d, 0.09) * m;
+
+	// Branten: berg i dagen, grått och kantigt, med mörka skrevor och mossa längs kanten
+	d = b.b - 0.42 + e * 0.34;
+	m = inside(d, 0.02, px);
+	vec3 berg = pigment(sten, ruta * 0.7, k) * vec3(0.78, 0.78, 0.82);
+	float skreva = smoothstep(0.52, 0.66, texture(brus, ruta / vec2(1.9, 4.6) + 0.37).b + e * 0.2);
+	berg *= 1.0 - 0.26 * skreva;
+	berg = mix(berg, berg * vec3(0.80, 0.92, 0.70), smoothstep(0.55, 0.75, texture(brus, ruta / 7.0 + 0.61).g) * 0.6);
+	col = mix(col, col * vec3(0.82, 0.80, 0.72), inside(d + 0.12 + e * 0.1, 0.07, px) * 0.75);
+	col = mix(col, berg, m * 0.94);
+	col *= 1.0 - 0.20 * rim(d, 0.08) * m;
+	col = mix(col, BLACK, ink(d, px, 1.6) * smoothstep(0.30, 0.52, tork) * 0.62);
+	col = mix(col, BLACK, m * smoothstep(0.71, 0.76, texture(brus, ruta / vec2(1.3, 3.4) + 0.83).r + e * 0.08) * 0.45);
 
 	// Bar jord: gårdsplanen kring husen, skrothögen och åkern
 	vec3 mark = pigment(jord, ruta, k);

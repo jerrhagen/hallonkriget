@@ -29,7 +29,7 @@ public partial class EndMoment : Node
     {
         _match = match;
         // Huset står ovanför sin dörr.
-        (_camera, _to, _then) = (camera, to + new Vector2(0, -View.WorldView.Tile * 0.8f), then);
+        (_camera, _to, _then) = (camera, View.Relief.Lift(to) + new Vector2(0, -View.WorldView.Tile * 0.8f), then);
         (_from, _zoomFrom) = (camera.Position, camera.Zoom.X);
     }
 

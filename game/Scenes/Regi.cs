@@ -266,7 +266,7 @@ public partial class Regi : Node
     private Vector2 ToWindow(Vector2 at) => GetViewport().GetFinalTransform() * at;
 
     /// <summary>En punkt på skärmen, eller med @ framför mitten av en ruta på kartan.</summary>
-    private Vector2 Point(string text) => text[0] == '@' ? GetViewport().GetCanvasTransform() * Tile(text[1..]) : Numbers(text);
+    private Vector2 Point(string text) => text[0] == '@' ? GetViewport().GetCanvasTransform() * Relief.Lift(Tile(text[1..])) : Numbers(text);
 
     private static Vector2 Tile(string text) => (Numbers(text) + Vector2.One * 0.5f) * WorldView.Tile;
 

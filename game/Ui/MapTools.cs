@@ -121,6 +121,10 @@ public sealed class MapTools
         return State.Buildings.Any(b => b.Entrance == p && !b.Def.IsWall && b.Stage != BuildingStage.Ruined) ? "Här går folk in och ut." : null;
     }
 
+    /// <summary>Lutar rutan för mycket för att ett hus ska kunna stå på den? Murar och åkerns odlingsrutor följer marken.</summary>
+    public bool IsTooSteep(BuildingDef def, TilePoint p) =>
+        !def.IsWall && State.Map.Inside(p) && State.Map.SlopeAt(p) > TerrainRules.MaxBuildSlope;
+
     /// <summary>Kommer någon fram till dörren?</summary>
     public bool IsDoorFree(BuildingDef def, TilePoint origin)
     {
@@ -145,6 +149,7 @@ public sealed class MapTools
                 bool wanted = State.Map.Inside(p) && State.Map.OccupantAt(p) == 0 && (def.NextTo == State.Map.TerrainAt(p) || Gathers(def).Any(g => g.Terrain == State.Map.TerrainAt(p)));
                 return wanted ? $"{why} Ställ huset bredvid." : why;
             }
+            if (State.IsTooSteep(def, origin)) return "Här är för brant för ett hus. Bygg där marken är flackare.";
             if (Building.FieldTiles(def, origin).Any(p => Obstacle(p) is not null)) return "Åkern får inte plats här.";
             if (IsOneTooMany(def)) return "Det går inte att bygga fler av det här huset.";
             if (!IsDoorFree(def, origin)) return "Ingen kommer fram till dörren.";
@@ -152,7 +157,8 @@ public sealed class MapTools
         }
         if (ShutsIn(def, origin) is { Length: > 0 } shut) return shut;
         // Det går att bygga ändå, men då står arbetaren still.
-        return !Gathers(def).Any() || Harvest(def, origin).Any() ? "" : Catalog.Needs(def);
+        if (Gathers(def).Any() && !Harvest(def, origin).Any()) return Catalog.Needs(def);
+        return !def.IsWall && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Marken är ojämn. Hantlangarna jämnar den först." : "";
     }
 
     private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
