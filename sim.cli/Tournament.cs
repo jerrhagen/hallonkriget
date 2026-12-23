@@ -250,11 +250,15 @@ public static class Tournament
         return new Result(state.Winner, minute, sides, state.WonAtThicket, swings);
     }
 
-    /// <summary>Slåss någon på gården, eller håller någon på att ta ett hus där?</summary>
+    /// <summary>
+    /// Slåss någon på gården, eller håller någon på att ta ett hus där? Kriget om hallonen räknas inte, och inte bärplockarstugan
+    /// intill snåret, som vakten går förbi: det är inget anfall mot gården, och utkiken varslar inte om det.
+    /// </summary>
     private static bool IsHit(GameState state, byte player)
     {
-        var houses = state.Buildings.Where(b => b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined).ToList();
-        return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 && !(state.HasThicketVictory && state.IsAtThicket(p.Tile)) &&
+        bool AtTheBerries(TilePoint t) => state.HasThicketVictory && state.IsNearThicket(t);
+        var houses = state.Buildings.Where(b => b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined && !AtTheBerries(b.Entrance)).ToList();
+        return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 && !AtTheBerries(p.Tile) &&
             houses.Any(b => Math.Max(Math.Abs(b.Entrance.X - p.Tile.X), Math.Abs(b.Entrance.Y - p.Tile.Y)) <= 12));
     }
 
