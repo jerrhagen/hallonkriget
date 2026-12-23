@@ -56,18 +56,20 @@ public static class TerrainArt
         return group[Mathf.Clamp((int)(t * group.Length), 0, group.Length - 1)];
     }
 
-    /// <summary>En stående bild med foten i nodens läge, så att den sorteras rätt mot folk och hus.</summary>
-    public static Sprite2D Stand(TerrainSprite s, Vector2 foot, float scale = 1) => new()
+    /// <summary>En stående bild med foten i nodens läge, så att den sorteras rätt mot folk och hus. tone är en egen färgton.</summary>
+    public static Sprite2D Stand(TerrainSprite s, Vector2 foot, float scale = 1, Color? tone = null)
     {
-        Texture = s.Texture,
-        RegionEnabled = true,
-        RegionRect = s.Region,
-        Centered = false,
-        Offset = -s.Foot * 2,
-        Position = Lay.Point(foot),
-        Scale = new Vector2(0.5f, 0.5f) * scale,
-        Material = Wind.PlantMaterial(s.Name),
-    };
+        var sprite = tone is { } own ? new TintedSprite { Tone = own } : new Sprite2D();
+        sprite.Texture = s.Texture;
+        sprite.RegionEnabled = true;
+        sprite.RegionRect = s.Region;
+        sprite.Centered = false;
+        sprite.Offset = -s.Foot * 2;
+        sprite.Position = Lay.Point(foot);
+        sprite.Scale = new Vector2(0.5f, 0.5f) * scale;
+        sprite.Material = Wind.PlantMaterial(s.Name);
+        return sprite;
+    }
 }
 
 /// <summary>Tal som bara beror på rutan: samma ruta ser likadan ut varje gång, på alla datorer.</summary>

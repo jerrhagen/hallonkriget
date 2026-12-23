@@ -186,15 +186,16 @@ public sealed class TerrainProps
                         _ => null,
                     };
                     if (name is null) continue;
-                    var tone = new TileRandom(p.X, p.Y, 40 + i);
-                    var tree = TerrainArt.Stand(TerrainArt.Pick(name, tone.Next()), foot, scale);
+                    var random = new TileRandom(p.X, p.Y, 40 + i);
+                    var look = TerrainArt.Pick(name, random.Next());
+                    Color? tone = null;
                     // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
                     if (stage != TreeStage.Stump)
                     {
-                        float t = Mathf.Clamp(tone.Next() * 0.55f + _field.Noise(foot / Tile / 9).Y * 1.3f - 0.4f, 0, 1);
-                        tree.Modulate = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
+                        float t = Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile / 9).Y * 1.3f - 0.4f, 0, 1);
+                        tone = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
                     }
-                    sprites.Add(tree);
+                    sprites.Add(TerrainArt.Stand(look, foot, scale, tone));
                 }
                 break;
             case Terrain.Stony:
