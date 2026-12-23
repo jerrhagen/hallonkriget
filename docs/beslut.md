@@ -2,6 +2,46 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Lika bra från båda sidor (K1c)
+
+**Datorn, folket och soldaterna räknar spegelvänt i kartans östra halva** (`GameState.IsInTheEast`). Där två rutor eller vägar är lika bra tog alla förut den västra. Det gäller nu gårdens egen sida:
+
+- *Husen:* `FindSpot` letar från öster till väster i öster, och avståndet räknas till mitten av huset och åkerns rutor i stället för till det övre vänstra hörnet. På en speglad karta hamnar alla byggordningens hus spegelvänt (`MirroredComputerTests`). Åkerns rutor och dörrarna ligger kvar till höger; det är reglerna.
+- *Striden:* placeringen räckte inte. Med spegelvända hus vann den östra gården fortfarande 53 procent, och två lika arméer på ett tomt fält gav 57,5 procent åt den västra (400 strider). En soldat tog alltid den västra av två lika nära rutor intill fienden, och ledaren stod alltid på samma flank. Nu ger 3 000 strider 50,1 procent (`MirroredBattleTests`).
+- *Vägarna och samlarna:* `Pathfinder` och `NearestTile` tar emot `mirrored`.
+
+**Datorn har en egen smak.** Bland platser där den ena är högst en ruta sämre väljer ett slumptal som dras när matchen börjar (`ComputerState.Taste`). Utan den var gården likadan i varje match på en karta, och en flyttad ruta avgjorde i stället vilket läger som vann där: Torpet fick mellan 30 och 72 procent på samma karta med en äng flyttad. En människas gård har ingen smak.
+
+**Lika nära grannar** avgörs av ett slumptal per spelare (`Grudges`). Datorn står fast vid sitt val hela matchen.
+
+**Provet:** de gamla, exakt speglade kartorna, och en dunge, äng, stenbacke eller tjärn flyttad två till tre rutor på båda sidor. 200 matcher var, samma frön, slumpen ±7.
+
+@@PROV@@
+
+**Kartorna är landskap igen.** En form i kartfilen kan ha en egen `symmetry`, och `none` ritar den en enda gång. Marken inom tolv rutor från varje stuga är speglad ruta för ruta, och skogen, stenen, ängen och tjärnen som gården börjar med likaså. Mitten, kanterna och hörnen är olika. `SkirmishMapTests` kräver det, och att ingen gård har mer än en tredjedel mer glänta, skog, sten eller skrot än en annan, att gränsen ligger mitt på vägen till grannen (45–55 procent) och att det är lika långt till hallonen (10 procent).
+
+**Mätt** dator mot dator på normal med `RulesVersion` 14:
+
+@@KARTOR@@
+
+**Grannarna** (`dator 400 normal --minuter=120`; terrängen är orörd):
+
+| Mått | Frö 0 | Frö 700000 |
+| --- | --- | --- |
+| Torpet, Storgården, oavgjort | 50,3, 49,5, 0,3 % | 48,8, 50,8, 0,5 % |
+| Startplats 1 och 2 | 49,3 och 50,5 % | 48,3 och 51,3 % |
+| Slut inom 45–75 minuter | 90,3 % | 90,8 % |
+| Matchens första anfall | 28,1 soldater, minst 26, tidigast minut 42 | 27,9 soldater, minst 26, tidigast minut 41 |
+
+**Mjölkpallen** byggs strax efter ladugården i `dator.json`. Med den vann Storgården oftare (54 mot 45,5 på Grannarna, 55,5 mot 44,5 på Slätten), så drängen går 1,1 rutor per sekund igen i stället för 1,13. Farten avrundas till hela steg per tick: 110 till 112 i `professions.json` är samma fart, och 113 och 114 nästa. Ett steg är ungefär fem procentenheter, så lägren går inte att ställa finare med den.
+
+**Det som är kvar:**
+
+- Vinstandelen per läger följer fortfarande kartan. Tre rutor närmare äng på Skogstjärnen och två rutor på Myrbäcken sänkte Torpet från 60 och 59 procent till omkring 54.
+@@KVAR@@
+
+Alla uppdrag vinns av sina spelplaner med tre frön. Minst marginal har Kaffebrist: 15–24 soldater kvar och 4–15 förlorade. Brödgården svarar ja. `Replay.RulesVersion` är 14, så äldre sparfiler går inte att ladda.
+
 ## 2026-12-23: Efter andra speltestet (O6)
 
 De fyra felen utanför gränssnittet som andra speltestet hittade, och rådgivarens minne.
