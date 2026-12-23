@@ -124,7 +124,8 @@ public sealed partial class GameState
         for (; under < rules.Carriers && GravelRoom(owner) > 0; under++)
         {
             if (NextGravelSite(owner, null) is not { } site || FindOffer(owner, rules.Stone.Good, site.Tile, null) is not { } from) return true;
-            if (FindIdleCarrier(owner, from) is not { } carrier) return false;
+            // Ingen ledig når stenen. Är de slut får resten vänta; står någon ledig på andra sidan vattnet har hen annat att bära.
+            if (FindIdleCarrier(owner, from) is not { } carrier) return HasIdleCarrier(owner);
             int count = IntMath.Min(carrier.Load, IntMath.Min(GravelRoom(owner), Available(from, rules.Stone.Good)));
             var d = new Delivery(_nextDeliveryId++, rules.Stone.Good, count, from.Id, -1, carrier.Id) { Tile = site.Tile };
             _deliveries.Add(d);
