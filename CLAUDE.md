@@ -44,7 +44,7 @@ dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, arméer och vad som används (--visa för en match, --karta=slatten)
 dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
-dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta)
+dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta; mät om när reglerna eller datorn ändras)
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
 python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)

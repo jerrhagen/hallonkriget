@@ -28,7 +28,7 @@ Med `symmetry` beskriver filen bara den första gården. Starter, tomter och for
 
 Datorn placerar ändå inte husen spegelvänt: står två platser lika tar den den västra, och åkern ligger alltid till höger om sitt hus. Några rutors flytt av en skog, en äng eller landsvägen kan därför ändra vinstandelen med tio procentenheter eller mer. Mät varje karta och flytta tills den är jämn. Det som har visat sig betyda mest:
 
-- Skog och äng nära stugan (fyra till åtta rutor). Ligger de långt bort vinner Torpet oftare, 66 till 69 procent på Grannarna med skogen eller ängen flyttad.
+- Skog och äng nära stugan, inom tio rutor. Ligger de långt bort vinner Torpet oftare, 66 till 69 procent på Grannarna med skogen eller ängen flyttad.
 - Landsvägen en bit från stugan. Flyttad från sexton till ungefär nio rutor söder om stugorna på Grannarna gav den 76 mot 24 mellan platserna.
 
 För att spegelbilden inte ska synas: låt det som ligger mitt på växa ihop över linjen, gör det olika brett uppifrån och ner, och låt vägar svänga på vägen in mot mitten. En väg som ska över avslutas med två punkter på samma höjd vid mitten, annars blir det en spets. Titta också på hela kartan: två tjärnar och ett hallonsnår blir lätt ett ansikte.
