@@ -22,7 +22,7 @@ namespace Hallonkriget.Game;
 ///
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
-/// --scen=bygge|rivning spelar upp ett bygge eller en rivning vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
+/// --scen=bygge|rivning|ras spelar upp ett bygge, en rivning eller ett hus som någon bryter sig igenom vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
@@ -165,7 +165,7 @@ public partial class Vyprov : Node2D
         var watch = System.Diagnostics.Stopwatch.StartNew();
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
-        if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera);
+        if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera, _world);
         if (_measuresPaths) MeasurePaths();
         if (_seconds > 0)
         {

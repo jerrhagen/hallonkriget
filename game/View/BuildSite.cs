@@ -319,7 +319,7 @@ public partial class BuildSite : Node2D
             {
                 float u = t < 0.22f ? 1.02f : Mathf.Clamp((t - 0.22f) / 0.40f, 0, 0.97f);
                 if (t > 0.70f) return (World(new Vector2(left + room * Mathf.PosMod(t * 5 + index * 0.4f, 1), foot + 30)), 0, "plocka", index % 2 == 0 ? 1 : -1);
-                return (World(new Vector2(left + room * u - 12, ground)), 0, "kratta", 1);
+                return (World(new Vector2(left + room * u - 12, ground)), 0, _art.StoneWalls ? "plocka" : "mala", 1);
             }
             default:
                 return (World(new Vector2(left + room * Mathf.Clamp(t, 0.05f, 0.95f), ground)), 0, "hamra", 1);

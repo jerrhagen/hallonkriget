@@ -11,6 +11,7 @@ y uppåt.
 from __future__ import annotations
 
 import importlib
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -52,9 +53,9 @@ def measure() -> dict[str, dict]:
     out: dict[str, dict] = {}
 
     def one(name: str, draw, factions=("torpet", "storgarden")) -> dict[str, str]:
-        for f in factions:
+        for f, (i, look) in itertools.product(factions, enumerate(building.looks(name))):
             houses.clear()
-            c = draw(f, False)
+            c = building.dressed(draw, f, i)
             up = lambda p: [round(p[0]), round(c.height - p[1])]  # noqa: E731
             m: dict = {}
             if houses:
@@ -71,7 +72,7 @@ def measure() -> dict[str, dict]:
                 m["bygge"] = liv.bygghus(houses, c.height)
                 walls = kit_house.pick(c, max(houses, key=lambda h: h.w * h.wall).walls)
                 m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
-            out[f"{name}_{f}"] = m | EGNA.get(name, {})
+            out[f"{name}_{f}{look}"] = m | EGNA.get(name, {})
         return {}
 
     house.House.draw = listen

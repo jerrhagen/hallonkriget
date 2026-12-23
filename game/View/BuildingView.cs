@@ -80,7 +80,11 @@ public partial class BuildingView : Node2D
         Name = $"{def.Id}_{building.Id}";
         YSortEnabled = true;
         Position = building.Origin.CornerOf(def.Height);
-        _art = HouseArt.Find(def.Id, _faction, def.Width);
+        // Vilket i ordningen av gårdens hus av samma slag: rivna räknas också, så att huset aldrig byter utseende
+        int number = 0;
+        foreach (var b in state.Buildings)
+            if (b.Id < building.Id && b.Owner == building.Owner && b.Def == def) number++;
+        _art = HouseArt.Find(def.Id, _faction, def.Width, number);
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
         _flat.AddChild(_ring);
