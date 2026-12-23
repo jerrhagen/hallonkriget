@@ -50,7 +50,7 @@ public partial class Natprov : Node
         string name = Arg("namn", Arg("roll", "gast"));
         _session = Arg("roll", "gast") == "vard"
             ? NetGame.Host(data, name, GameFiles.LoadMap(Arg("karta", "grannarna")), port: port)
-            : NetGame.Join(data, name, $"{Arg("adress", "127.0.0.1")}:{port}");
+            : NetGame.Join(data, name, _args.TryGetValue("inbjudan", out var invite) ? Invite.Read(invite).Places : new[] { Invite.ReadAddress($"{Arg("adress", "127.0.0.1")}:{port}") });
         _session.LobbyChanged += OnLobby;
         _session.MatchStarted += OnStarted;
         Listen();
@@ -66,10 +66,11 @@ public partial class Natprov : Node
             Log($"SLUT {reason}");
             QuitSoon(0);
         };
-        _session.BecameHost += host =>
+        _session.Returned += p => Log($"TILLBAKA {p} {_session.Game!.State.TickCount}");
+        _session.MovedTo += next =>
         {
-            Log($"VARD {host.HostPlayer} {host.Game!.State.TickCount}");
-            _session = host;
+            Log($"{(next.IsHost ? "VARD" : "GAST")} {next.HostPlayer} {next.Game!.State.TickCount}");
+            _session = next;
             Listen();
         };
         if (_onTick is not null) _session.Ticked += _onTick;

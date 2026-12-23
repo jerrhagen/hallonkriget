@@ -76,6 +76,9 @@ public sealed class ClientSession : NetSession
     /// <summary>Numret som visar för värden vem vi är, för den som vill försöka igen senare.</summary>
     public ulong Token => _token;
 
+    /// <summary>Transporten, för den som vill veta varför den inte kom fram.</summary>
+    public ITransport LooksUp => Transport;
+
     public ClientSession(ITransport transport, GameData data, string name, IHeirs? heirs = null, ulong token = 0) : base(transport, data)
     {
         _name = name;

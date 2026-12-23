@@ -35,11 +35,10 @@ public sealed class Waiting
 
     private void OnTick() => _given.RemoveAll(g => State.TickCount >= g.Until);
 
-    /// <summary>I en egen match körs kommandot i nästa tick, mot andra i första ticket två steg senare.</summary>
+    /// <summary>I en egen match körs kommandot i nästa tick, mot andra när försprånget har gått.</summary>
     public void Add(CommandType type, int a, int b, int c)
     {
-        int now = State.TickCount;
-        int runs = _match!.IsNetwork ? (now / Lockstep.TicksPerStep + Lockstep.Delay) * Lockstep.TicksPerStep : now;
+        int runs = _match is NetMatch { Session.Game: { } game } ? game.NextCommandTick : State.TickCount;
         _given.Add(new Given(type, a, b, c, runs + 1));
     }
 

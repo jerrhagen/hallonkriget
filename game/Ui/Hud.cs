@@ -92,7 +92,7 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
-    public Action? LeaveRequested, QuitRequested, AgainRequested;
+    public Action? LeaveRequested, QuitRequested, AgainRequested, LobbyRequested;
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
@@ -372,6 +372,13 @@ public partial class Hud : CanvasLayer
     {
         ShowEnd(Math.Max(0, State.Winner));
         _end!.ShowDiary();
+    }
+
+    /// <summary>Mellanslag och pausknappen. Mot andra gäller pausen alla, och det syns vem som tryckte.</summary>
+    public void TogglePause()
+    {
+        if (Match is NetMatch net) net.TogglePause();
+        else Match.Speed = Match.Speed == 0 ? 1 : 0;
     }
 
     /// <summary>Ett besked överst på skärmen, som att spelet är sparat.</summary>

@@ -50,6 +50,9 @@ public partial class Gard : Node2D
     public event System.Action<MatchChoice>? StartRequested;
     public event System.Action<string>? LoadRequested;
 
+    /// <summary>Till lobbyn igen, med samma grupp. Den ligger då i NetGame.</summary>
+    public event System.Action? LobbyRequested;
+
     /// <summary>Till kampanjens kartbord, från uppdraget med det här id:t.</summary>
     public event System.Action<string>? TableRequested;
 
@@ -119,6 +122,7 @@ public partial class Gard : Node2D
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
+        _hud.LobbyRequested = () => LobbyRequested?.Invoke();
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel))
@@ -227,6 +231,8 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        // Vi har varit borta så länge att matchen räknas om från början.
+        if (_match is NetMatch { Next: { } again }) Replace(again);
         _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
@@ -264,7 +270,7 @@ public partial class Gard : Node2D
                 if (key.Keycode == Key.Escape) _hud.Escape();
                 return;
             }
-            if (key.Keycode == Key.Space) _match.Speed = _match.Speed == 0 ? 1 : 0;
+            if (key.Keycode == Key.Space) _hud.TogglePause();
             if (key.Keycode == Key.Key1) _match.Speed = 1;
             if (key.Keycode == Key.Key2) _match.Speed = 2;
             if (key.Keycode is Key.Plus or Key.KpAdd or Key.Equal) ZoomBy(1.25f);

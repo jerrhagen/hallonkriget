@@ -126,12 +126,14 @@ public partial class MapPicker : HBoxContainer
     private readonly CenterContainer _picture = new() { CustomMinimumSize = Room };
     private readonly Label _about = Style.Small("");
     private readonly int _own;
+    private readonly IReadOnlyList<Color>? _colors;
 
     public MapInfo? Chosen { get; private set; }
 
-    public MapPicker(string map, Action<MapInfo>? changed, int own = 0, int needs = 2)
+    /// <param name="colors">Gårdarnas färger i lobbyn, i startplatsernas ordning.</param>
+    public MapPicker(string map, Action<MapInfo>? changed, int own = 0, int needs = 2, IReadOnlyList<Color>? colors = null)
     {
-        _own = own;
+        (_own, _colors) = (own, colors);
         AddThemeConstantOverride("separation", 20);
         var maps = MapInfo.ForMatch();
         var names = new VBoxContainer().Fill();
@@ -166,7 +168,7 @@ public partial class MapPicker : HBoxContainer
     {
         Chosen = info;
         _picture.Clear();
-        _picture.AddChild(new MapThumb(info.Map, Room, _own));
+        _picture.AddChild(new MapThumb(info.Map, Room, _own, _colors));
         _about.Text = info.Map.About;
         foreach (var (id, b) in _buttons) MenuParts.SetChosen(b, id == info.Map.Id);
     }

@@ -1,71 +1,114 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Net;
 
 namespace Hallonkriget.Game.Net;
 
 /// <summary>
-/// Transporten över nätet, med ENet: pålitliga paket över UDP. Värden öppnar en port, klienterna
-/// ansluter till den. Allt sker i anropen härifrån, så sessionen måste uppdateras varje bildruta.
+/// Transporten över nätet, med ENet över UDP: en kanal med pålitliga paket i ordning och en där paketen skickas en gång och
+/// kommer fram fort eller inte alls. Värden öppnar en port, klienterna ansluter till den. En klient kan ha flera adresser till
+/// samma värd (i hemmet, utifrån) och tar den som svarar först. Allt sker i anropen härifrån, så sessionen måste uppdateras
+/// varje bildruta.
 /// </summary>
 public sealed class EnetTransport : ITransport
 {
     private const int MaxClients = 16;
+    private const int Reliable = 0, Fast = 1, Channels = 2;
 
     // Så länge får den andra sidan vara tyst innan förbindelsen räknas som bruten, i millisekunder.
     private const int TimeoutLimit = 32, TimeoutMin = 5_000, TimeoutMax = 10_000;
     private const int ConnectTimeoutMin = 3_000, ConnectTimeoutMax = 5_000;
 
-    private readonly string? _address;
-    private readonly int _port;
+    private readonly IReadOnlyList<Place> _places;
+    private readonly bool _isHost;
     private readonly Dictionary<ulong, int> _numbers = new();
     private readonly Dictionary<int, ENetPacketPeer> _peers = new();
     private readonly Queue<TransportEvent> _queued = new();
+
+    /// <summary>Platserna vi försöker nå, tills en av dem svarar.</summary>
+    private readonly List<ENetPacketPeer> _calling = new();
+    private Task<List<Place>>? _lookup;
     private ENetConnection? _connection;
     private int _nextNumber = 1;
 
-    private bool IsHost => _address is null;
+    /// <summary>Det som stängs när den här gör det: porten i routern, för en värd.</summary>
+    public IDisposable? Along { get; set; }
 
-    private EnetTransport(string? address, int port)
-    {
-        _address = address;
-        _port = port;
-    }
+    /// <summary>Namnen i adresserna gick inte att slå upp, senast vi försökte.</summary>
+    public bool Unknown { get; private set; }
+
+    private EnetTransport(IReadOnlyList<Place> places, bool isHost) => (_places, _isHost) = (places, isHost);
 
     /// <summary>Öppnar porten. Kastar InvalidOperationException om det inte går, till exempel om den är upptagen.</summary>
     public static EnetTransport Host(int port = NetSession.DefaultPort)
     {
-        var t = new EnetTransport(null, port) { _connection = new ENetConnection() };
-        var error = t._connection.CreateHostBound("*", port, MaxClients, 1);
+        var t = new EnetTransport(Array.Empty<Place>(), true) { _connection = new ENetConnection() };
+        var error = t._connection.CreateHostBound("*", port, MaxClients, Channels);
         if (error != Error.Ok) throw new InvalidOperationException($"Porten {port} går inte att öppna ({error})");
         return t;
     }
 
     /// <summary>En klient. Anslutningen görs när sessionen anropar Connect.</summary>
-    public static EnetTransport Client(string address, int port = NetSession.DefaultPort) => new(address, port);
+    public static EnetTransport Client(IReadOnlyList<Place> places) => new(places, false);
 
     public void Connect()
     {
-        if (IsHost) return;
+        if (_isHost) return;
         Forget();
-        _connection = new ENetConnection();
-        ENetPacketPeer? peer = null;
-        if (_connection.CreateHost(1, 1) == Error.Ok) peer = _connection.ConnectToHost(_address, _port, 1);
-        if (peer is null)
-        {
-            // Adressen gick inte att slå upp.
-            _queued.Enqueue(new TransportEvent(TransportEventKind.Disconnected, ITransport.HostPeer, Array.Empty<byte>()));
-            return;
-        }
-        peer.SetTimeout(TimeoutLimit, ConnectTimeoutMin, ConnectTimeoutMax);
-        Remember(peer, ITransport.HostPeer);
+        // Ett namn kan ta sekunder att slå upp. Det görs vid sidan av, så att fönstret inte fryser.
+        _lookup = _places.All(p => IPAddress.TryParse(p.Address, out _)) ? Task.FromResult(_places.ToList()) : Task.Run(LookUp);
     }
 
-    public void Send(int peer, byte[] data)
+    private List<Place> LookUp()
+    {
+        var found = new List<Place>();
+        foreach (var place in _places)
+        {
+            if (IPAddress.TryParse(place.Address, out _))
+            {
+                found.Add(place);
+                continue;
+            }
+            try
+            {
+                var all = Dns.GetHostAddresses(place.Address);
+                if ((all.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? all.FirstOrDefault()) is { } address) found.Add(place with { Address = address.ToString() });
+            }
+            catch (Exception e) when (e is SocketException or ArgumentException)
+            {
+                // Finns inte. De andra platserna provas ändå.
+            }
+        }
+        return found;
+    }
+
+    private void Call(List<Place> places)
+    {
+        Unknown = places.Count == 0;
+        _connection = new ENetConnection();
+        if (places.Count > 0 && _connection.CreateHost(places.Count, Channels) == Error.Ok)
+            foreach (var place in places)
+            {
+                if (_connection.ConnectToHost(place.Address, place.Port, Channels) is not { } peer) continue;
+                peer.SetTimeout(TimeoutLimit, ConnectTimeoutMin, ConnectTimeoutMax);
+                _calling.Add(peer);
+            }
+        if (_calling.Count == 0) _queued.Enqueue(new TransportEvent(TransportEventKind.Disconnected, ITransport.HostPeer, Array.Empty<byte>()));
+    }
+
+    public void Send(int peer, byte[] data) => Send(peer, data, Reliable, (int)ENetPacketPeer.FlagReliable);
+
+    public void SendFast(int peer, byte[] data) => Send(peer, data, Fast, (int)ENetPacketPeer.FlagUnsequenced);
+
+    private void Send(int peer, byte[] data, int channel, int flag)
     {
         if (_connection is null || !_peers.TryGetValue(peer, out var p)) return;
-        p.Send(0, data, (int)ENetPacketPeer.FlagReliable);
+        p.Send(channel, data, flag);
         // Annars ligger paketet kvar till nästa bildruta.
         _connection.Flush();
     }
@@ -80,6 +123,12 @@ public sealed class EnetTransport : ITransport
     public bool TryReceive(out TransportEvent e)
     {
         if (_queued.TryDequeue(out e)) return true;
+        if (_lookup is { IsCompleted: true } done)
+        {
+            _lookup = null;
+            Call(done.IsCompletedSuccessfully ? done.Result : new List<Place>());
+            if (_queued.TryDequeue(out e)) return true;
+        }
         while (_connection is not null)
         {
             var result = _connection.Service(0);
@@ -90,20 +139,40 @@ public sealed class EnetTransport : ITransport
             {
                 case ENetConnection.EventType.Connect:
                     peer.SetTimeout(TimeoutLimit, TimeoutMin, TimeoutMax);
-                    if (IsHost) Remember(peer, _nextNumber++);
+                    // ENet låter annars bli att skicka en del av de okvitterade paketen när nätet är ojämnt, just när de behövs.
+                    peer.ThrottleConfigure(5_000, 2, 0);
+                    if (_isHost) Remember(peer, _nextNumber++);
+                    else
+                    {
+                        foreach (var other in _calling)
+                            if (other.GetInstanceId() != peer.GetInstanceId()) other.Reset();
+                        _calling.Clear();
+                        Remember(peer, ITransport.HostPeer);
+                    }
                     e = new TransportEvent(TransportEventKind.Connected, NumberOf(peer), Array.Empty<byte>());
                     return true;
                 case ENetConnection.EventType.Disconnect:
                 {
                     int number = NumberOf(peer);
                     _numbers.Remove(peer.GetInstanceId());
-                    if (number < 0 || !_peers.Remove(number)) continue;
+                    // Ett av försöken gav upp. Först när alla har gjort det är det slut.
+                    if (_calling.RemoveAll(p => p.GetInstanceId() == peer.GetInstanceId()) > 0)
+                    {
+                        if (_calling.Count > 0) continue;
+                        number = ITransport.HostPeer;
+                    }
+                    else if (number < 0 || !_peers.Remove(number)) continue;
                     e = new TransportEvent(TransportEventKind.Disconnected, number, Array.Empty<byte>());
                     return true;
                 }
                 case ENetConnection.EventType.Receive:
-                    e = new TransportEvent(TransportEventKind.Message, NumberOf(peer), peer.GetPacket());
-                    return true;
+                    var data = peer.GetPacket();
+                    if (NumberOf(peer) is >= 0 and var from)
+                    {
+                        e = new TransportEvent(TransportEventKind.Message, from, data);
+                        return true;
+                    }
+                    continue;
             }
         }
         return false;
@@ -119,6 +188,8 @@ public sealed class EnetTransport : ITransport
 
     private void Forget()
     {
+        _lookup = null;
+        _calling.Clear();
         _numbers.Clear();
         _peers.Clear();
         _connection?.Destroy();
@@ -132,16 +203,23 @@ public sealed class EnetTransport : ITransport
         while (_connection is not null && _peers.Count > 0 && Time.GetTicksMsec() < until)
             if (!TryReceive(out _)) OS.DelayMsec(5);
         Forget();
+        Along?.Dispose();
+        Along = null;
     }
 }
 
 /// <summary>
 /// Portarna för den som blir värd mitt i matchen: den vanliga plus spelarens nummer, så att två spel på samma dator
-/// inte vill ha samma.
+/// inte vill ha samma. Routern ber vi om lov då, inte innan.
 /// </summary>
 public sealed class EnetHeirs(int port) : IHeirs
 {
-    public ITransport OpenHost(int player) => EnetTransport.Host(port + player);
+    public ITransport OpenHost(int player)
+    {
+        var transport = EnetTransport.Host(port + player);
+        transport.Along = RouterPort.Open(port + player);
+        return transport;
+    }
 
-    public ITransport ClientTo(string address, int player) => EnetTransport.Client(address, port + player);
+    public ITransport ClientTo(string address, int player) => EnetTransport.Client(new[] { new Place(address, port + player) });
 }

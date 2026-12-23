@@ -15,6 +15,7 @@ public partial class MainMenu : Node
     private readonly string _first;
     private readonly Dictionary<string, Button> _buttons = new();
     private readonly CenterContainer _place = new();
+    private readonly PanelContainer _panel = new() { OffsetRight = Hud.PanelWidth, AnchorBottom = 1 };
     private readonly Label _note = Style.Text("", 13, Style.Red);
     private string _open = "";
 
@@ -45,11 +46,10 @@ public partial class MainMenu : Node
         _place.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(_place);
 
-        var panel = new PanelContainer { OffsetRight = Hud.PanelWidth, AnchorBottom = 1 };
-        root.AddChild(panel);
+        root.AddChild(_panel);
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 8);
-        panel.AddChild(rows);
+        _panel.AddChild(rows);
         var sign = new TextureRect
         {
             Texture = GD.Load<Texture2D>(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
@@ -97,16 +97,31 @@ public partial class MainMenu : Node
         _note.Text = "";
         _place.Clear();
         _open = _open == page ? "" : page;
-        Sheet? sheet = _open switch
+        FillWindow(false);
+        Control? sheet = _open switch
         {
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
             "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
-            "flera" => new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close),
+            "flera" => Lobby(),
             "installningar" => new SettingsPage(Close),
             _ => null,
         };
         if (sheet is not null) _place.AddChild(sheet);
         foreach (var (id, button) in _buttons) MenuParts.SetChosen(button, id == _open);
+    }
+
+    private LobbyPage Lobby()
+    {
+        var page = new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close);
+        page.Filled += FillWindow;
+        return page;
+    }
+
+    /// <summary>Lobbyn tar hela fönstret. Annars står menyn till vänster.</summary>
+    private void FillWindow(bool full)
+    {
+        _panel.Visible = !full;
+        _place.OffsetLeft = full ? 0 : Hud.PanelWidth;
     }
 
     private void Close()
@@ -118,6 +133,7 @@ public partial class MainMenu : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) Close();
+        // I lobbyn sitter fler och väntar, och därifrån går man med knappen.
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } && _panel.Visible) Close();
     }
 }

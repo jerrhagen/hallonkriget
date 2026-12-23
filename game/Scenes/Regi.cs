@@ -46,11 +46,16 @@ public partial class Regi : Node
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
+    /// <summary>--router=oppen|delad|tyst|nej|fragar: vad värdens router svarar på en skärmbild.</summary>
+    public static Net.RouterPort.Reply Router { get; private set; } = Net.RouterPort.Reply.Open;
+
     public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela" }.Any(args.ContainsKey);
 
     public Regi(Dictionary<string, string> args)
     {
         Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela");
+        if (args.TryGetValue("router", out var router))
+            Router = router switch { "delad" => Net.RouterPort.Reply.Shared, "tyst" => Net.RouterPort.Reply.Silent, "nej" => Net.RouterPort.Reply.Refused, "fragar" => Net.RouterPort.Reply.Asking, _ => Net.RouterPort.Reply.Open };
         if (args.ContainsKey("tatt")) _every = 1;
         _live = args.GetValueOrDefault("spela");
         _picture = args.GetValueOrDefault("skarmbild");

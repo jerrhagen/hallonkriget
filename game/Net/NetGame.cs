@@ -1,19 +1,34 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game.Net;
 
-/// <summary>Vägen in i multiplayer för gränssnittet: bli värd eller anslut, och håll sessionen igång.</summary>
+/// <summary>
+/// Vägen in i multiplayer för gränssnittet: bli värd eller anslut, håll sessionen igång, och förklara vad som gick fel.
+/// Här ligger också det som följer gruppen mellan lobbyn och matcherna: porten i routern och det som har sagts.
+/// </summary>
 public static class NetGame
 {
     /// <summary>Så länge i taget får spelet räkna ikapp innan bilden ritas om.</summary>
     private const ulong CatchUpMs = 40;
 
     private static NetMatch? _next;
+    private static NetSession? _lobby;
+    private static bool _retry;
+    private static string _lastName = "";
+    private static ulong _lastToken;
+
+    /// <summary>Porten i värdens router. Null hos en gäst.</summary>
+    public static RouterPort? Router { get; private set; }
+
+    public static Talk Talk { get; private set; } = new();
 
     /// <summary>
     /// Lobbyn lämnar över matchen hit innan den byter till spelscenen, som hämtar den med TakeNext.
@@ -28,52 +43,122 @@ public static class NetGame
         return match;
     }
 
+    /// <summary>Efter matchen: gruppen är kvar, och lobbyn i huvudmenyn hämtar sessionen med TakeLobby.</summary>
+    public static void SetLobby(NetSession session) => _lobby = session;
+
+    public static NetSession? TakeLobby()
+    {
+        var session = _lobby;
+        _lobby = null;
+        return session;
+    }
+
     /// <summary>Öppnar porten och en lobby. Kastar InvalidOperationException om porten är upptagen.</summary>
-    public static HostSession Host(GameData data, string name, MapDef map, Faction faction = Faction.Torpet, int port = NetSession.DefaultPort) =>
-        new(EnetTransport.Host(port), data, name, map, faction);
-
-    /// <summary>Ansluter till en värd. Adressen är ett ip-nummer eller ett namn, och kan sluta med ":port".</summary>
-    public static ClientSession Join(GameData data, string name, string address)
+    /// <param name="router">Be routern släppa in de andra. Inte i proven, som går på en enda dator.</param>
+    public static HostSession Host(GameData data, string name, MapDef map, Faction faction = Faction.Torpet, int port = NetSession.DefaultPort, bool router = false)
     {
-        var (host, port) = ParseAddress(address);
-        return new ClientSession(EnetTransport.Client(host, port), data, name, new EnetHeirs(port));
+        var transport = EnetTransport.Host(port);
+        Router = Regi.Active ? RouterPort.Pretend(Regi.Router, "81.224.13.7") : router ? RouterPort.Open(port) : null;
+        transport.Along = Router;
+        return Begin(new HostSession(transport, data, name, map, faction));
     }
 
-    /// <summary>Porten i adressen, eller den vanliga.</summary>
-    public static int PortOf(string address) => ParseAddress(address).Port;
-
-    internal static (string Host, int Port) ParseAddress(string address)
+    /// <summary>Ansluter till en värd. Finns det flera platser provas alla på en gång, och den som svarar först gäller.</summary>
+    /// <param name="token">Numret från en match vi har varit med i, för den som vill tillbaka dit.</param>
+    public static ClientSession Join(GameData data, string name, IReadOnlyList<Place> places, ulong token = 0)
     {
-        address = address.Trim();
-        int colon = address.IndexOf(':');
-        // Fler än ett kolon är ett ip-nummer av den nya sorten, utan port.
-        if (colon >= 0 && colon == address.LastIndexOf(':') && int.TryParse(address[(colon + 1)..], out int port) && port is > 0 and < 65536)
-            return (address[..colon], port);
-        return (address, NetSession.DefaultPort);
+        Router = null;
+        (LastPlaces, _lastName, _lastToken) = (places, name, token);
+        return Begin(new ClientSession(EnetTransport.Client(places), data, name, new EnetHeirs(places[0].Port), token));
     }
+
+    // ---- Tillbaka till en match som vi tappade ----
+
+    /// <summary>Var värden fanns senast vi anslöt.</summary>
+    public static IReadOnlyList<Place> LastPlaces { get; private set; } = Array.Empty<Place>();
+
+    /// <summary>Var vi med i en match, så att det finns en gård att komma tillbaka till?</summary>
+    public static bool CanRejoin => _lastToken != 0 && LastPlaces.Count > 0;
+
+    /// <summary>Minns vem vi var i matchen, när förbindelsen är slut men de andra kanske spelar vidare.</summary>
+    public static void Remember(ClientSession session) => _lastToken = session.EndReason == GoodbyeReason.LostContact ? session.Token : 0;
+
+    public static ClientSession Rejoin(GameData data) => Join(data, _lastName, LastPlaces, _lastToken);
+
+    /// <summary>Nästa gång lobbysidan öppnas ansluter den genast till samma värd igen.</summary>
+    public static void SetRetry() => _retry = true;
+
+    public static bool TakeRetry()
+    {
+        bool retry = _retry && CanRejoin;
+        _retry = false;
+        return retry;
+    }
+
+    private static T Begin<T>(T session) where T : NetSession
+    {
+        Talk = new Talk();
+        Talk.Listen(session);
+        return session;
+    }
+
+    /// <summary>Gick namnet i adressen inte att slå upp?</summary>
+    public static bool NameUnknown(this NetSession session) => session is ClientSession { LooksUp: EnetTransport { Unknown: true } };
 
     /// <summary>Anropas varje bildruta från det att sessionen finns, i lobbyn också. NetMatch gör det själv.</summary>
     public static void Update(NetSession session, Func<long>? clock = null)
     {
         clock ??= () => (long)Time.GetTicksMsec();
+        if (Router is { Answer: RouterPort.Reply.Open } router && session is HostSession host) host.PublicAddress = router.Address;
         ulong until = Time.GetTicksMsec() + CatchUpMs;
         do session.Update(clock());
         while (session.CatchingUp && Time.GetTicksMsec() < until);
     }
 
-    /// <summary>Varför det tog slut, som text till spelaren.</summary>
-    public static string Explain(GoodbyeReason reason) => reason switch
+    // ---- Det som gick fel, som text till spelaren ----
+
+    /// <summary>Varför det tog slut, och vad man gör åt det.</summary>
+    public static (string What, string Advice) Explain(NetSession session) => session.EndReason switch
     {
-        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherRules => "Värden har en annan version av spelet. Alla måste ha samma.",
-        GoodbyeReason.OtherData => "Värden har annan speldata. Alla måste ha samma version av spelet.",
-        GoodbyeReason.LobbyFull => "Kartan är full.",
-        GoodbyeReason.MatchRunning => "Matchen har redan börjat.",
-        GoodbyeReason.TakenOver => "Datorn har tagit över gården.",
-        GoodbyeReason.HostLeft => "Värden har avslutat spelet.",
-        GoodbyeReason.Removed => "Värden tog bort dig ur lobbyn.",
-        GoodbyeReason.BadMessage => "Förbindelsen stängdes efter ett trasigt meddelande.",
-        GoodbyeReason.LostContact => "Förbindelsen med värden bröts.",
-        GoodbyeReason.MatchStopped => "Matchen har stannat för att spelen gick isär.",
-        _ => "",
+        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherRules or GoodbyeReason.OtherData => Versions(session),
+        GoodbyeReason.LobbyFull => ("Alla platser är tagna.", "Be värden byta till en karta med fler gårdar, eller ta bort en datorspelare."),
+        GoodbyeReason.MatchRunning => ("Matchen har redan börjat.", "Du kan vara med i nästa. Var du redan med i den här: anslut med samma namn som förut."),
+        GoodbyeReason.TakenOver => ("Datorn har tagit över gården.", ""),
+        GoodbyeReason.HostLeft => ("Värden har avslutat spelet.", ""),
+        GoodbyeReason.Removed => ("Värden tog bort dig ur lobbyn.", ""),
+        GoodbyeReason.BadMessage => ("Förbindelsen stängdes efter ett trasigt meddelande.", "Kontrollera att ni har samma version av spelet, och försök igen."),
+        GoodbyeReason.LostContact => ("Förbindelsen med värden bröts.", "Fungerar ditt internet? Anslut igen med samma namn, så får du tillbaka din gård."),
+        GoodbyeReason.MatchStopped => ("Matchen har stannat för att spelen gick isär.", "Vänta tills värden har öppnat lobbyn igen."),
+        GoodbyeReason.Diverged => ("Ditt spel räknar inte som de andras.", "Kontrollera att ni har hämtat samma version av spelet."),
+        _ => ("", ""),
     };
+
+    private static (string, string) Versions(NetSession session)
+    {
+        var (protocol, rules) = session.HostVersion;
+        // Ett äldre spel berättar inte vilken version det har.
+        if (protocol == 0) return ("Värden har en äldre version av spelet.", "Be värden hämta den senaste. Alla måste ha samma.");
+        int older = protocol != NetCodec.ProtocolVersion ? protocol.CompareTo(NetCodec.ProtocolVersion) : rules.CompareTo(Replay.RulesVersion);
+        return older switch
+        {
+            < 0 => ("Värden har en äldre version av spelet än du.", "Be värden hämta den senaste. Alla måste ha samma."),
+            > 0 => ("Värden har en nyare version av spelet än du.", "Hämta den senaste versionen och anslut igen."),
+            _ => ("Ni har inte samma version av spelet.", "Hämta samma fil allihop, helst den senaste."),
+        };
+    }
+
+    /// <summary>Ingen svarade alls: det vanligaste felet första gången. Adressen säger ofta varför.</summary>
+    public static (string What, string Advice) NobodyThere(IReadOnlyList<Place> places, bool unknown)
+    {
+        if (unknown) return ($"Det finns ingen dator som heter {places[0].Address}.", "Se efter att adressen är rätt skriven, eller be värden om en inbjudan och klistra in den.");
+        string port = $"port {places[0].Port} (UDP)";
+        var own = OwnAddresses.Find();
+        bool elsewhere = places.All(p => Addresses.KindOf(p.Address) == AddressKind.Home && !own.Any(o => Addresses.SameNetwork(o.Address, p.Address)));
+        if (elsewhere) return ("Adressen gäller bara hemma hos värden.", "Sitter du någon annanstans måste värden skicka en inbjudan som fungerar utifrån. Den får värden i sin lobby när vägen in är öppen.");
+        if (places.All(p => Addresses.KindOf(p.Address) == AddressKind.Shared) && own.All(o => o.Network != OwnAddresses.Network.Tailscale))
+            return ("Det är en adress i Tailscale, och det är inte igång på den här datorn.", "Starta Tailscale, logga in och försök igen.");
+        if (places.All(p => Addresses.KindOf(p.Address) == AddressKind.Home))
+            return ("Ingen svarade på adressen.", "Har värden lobbyn öppen? Sitter ni i samma hem: är båda på samma trådlösa nät, och svarade värden ja när datorn frågade om spelet får ta emot anslutningar?");
+        return ("Ingen svarade hos värden.", $"Har värden lobbyn öppen, och står det där att vägen in är öppen? Annars stoppas ni av värdens router, som behöver släppa in {port}.");
+    }
 }

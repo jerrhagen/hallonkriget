@@ -78,6 +78,7 @@ public partial class WorldView : Node2D
     public void Attach(IMatch match)
     {
         _match = match;
+        Paint.Use(match.Replay.Colors);
         foreach (var child in GetChildren()) child.QueueFree();
         _buildings.Clear();
         _walls.Clear();

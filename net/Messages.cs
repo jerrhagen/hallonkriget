@@ -96,7 +96,22 @@ public sealed record Hello(int Protocol, int Rules, ulong DataFingerprint, strin
 public sealed record Goodbye(GoodbyeReason Reason, int Protocol = 0, int Rules = 0) : NetMessage;
 
 /// <summary>Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny.</summary>
-public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal) : NetMessage;
+public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal) : NetMessage
+{
+    /// <summary>Platserna i den ordning de får kartans startplatser: som i lobbyn, men med lagkamrater bredvid varandra.</summary>
+    public static List<int> Seating(IReadOnlyList<LobbySlot> slots)
+    {
+        var order = new List<int>();
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (order.Contains(i)) continue;
+            order.Add(i);
+            if (slots[i].Team != 0) order.AddRange(Enumerable.Range(i + 1, slots.Count - i - 1).Where(o => slots[o].Team == slots[i].Team));
+        }
+        return order;
+    }
+}
+
 
 public sealed record Choose(int Revision, Faction Faction, bool Ready, byte Team = 0, byte Color = 0) : NetMessage;
 

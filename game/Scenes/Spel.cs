@@ -33,6 +33,8 @@ public partial class Spel : Node
     {
         var args = Arguments.Parse();
         bool staged = Regi.IsWanted(args);
+        // Före allt annat: på en skärmbild frågas ingen router, och inga riktiga adresser visas.
+        var regi = staged ? new Regi(args) { Name = "Regi" } : null;
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
@@ -43,8 +45,11 @@ public partial class Spel : Node
         if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else ShowFarm(new Gard { Name = "Gard", Args = args });
-        if (staged) AddChild(new Regi(args) { Name = "Regi" });
+        if (regi is not null) AddChild(regi);
     }
+
+    /// <summary>Porten i värdens router stängs innan spelet gör det.</summary>
+    public override void _ExitTree() => RouterPort.Finish();
 
     private void Show(Node node)
     {
@@ -77,6 +82,7 @@ public partial class Spel : Node
     {
         farm.TableRequested += ShowTable;
         farm.MenuRequested += () => ShowMenu();
+        farm.LobbyRequested += () => ShowMenu("flera");
         farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
         farm.LoadRequested += Load;
         Show(farm);

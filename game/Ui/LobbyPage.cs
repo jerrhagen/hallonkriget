@@ -10,36 +10,54 @@ using Hallonkriget.Sim.Data;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Flera spelare. Först namnet och valet mellan att bli värd och att ansluta till en, sedan lobbyn: platserna
-/// vid bordet, kartan och vem som är klar. Värden bestämmer kartan och hur matchen börjar, ställer dit datorspelare och startar.
-/// Sidan äger sessionen (net/) tills matchen börjar; stängs den lämnar man lobbyn.
+/// Flera spelare. Först namnet och valet mellan att bli värd och att ansluta med en inbjudan (ett blad bredvid menyn), sedan
+/// lobbyn över hela fönstret: bordet till vänster (LobbyTable), och till höger inbjudan (InviteBox) och pratet (ChatLog).
+/// Sidan äger sessionen (net/) tills matchen börjar; stängs den lämnar man lobbyn. Efter en match kommer man tillbaka hit med
+/// samma grupp.
 /// </summary>
-public partial class LobbyPage : Sheet
+public partial class LobbyPage : CenterContainer
 {
+    /// <summary>Så bred är lobbyn. Den får plats också när gränssnittet är som störst.</summary>
+    private const float Wide = 1000, Narrow = 600;
+
     private readonly GameData _data;
-    private readonly Action _started;
-    private readonly VBoxContainer _body = new();
+    private readonly Action _started, _close;
     private readonly IReadOnlyList<MapInfo> _maps = MapInfo.ForMatch();
     private readonly int _port = NetSession.DefaultPort;
     private NetSession? _session;
-    private string _error = "", _address = "";
-    private bool _reached;
-    private bool _changed = true, _handedOver;
+    private (string What, string Advice) _error;
+    private IReadOnlyList<Place> _places = Array.Empty<Place>();
+    private bool _reached, _handedOver, _changed = true, _helping;
 
-    public LobbyPage(GameData data, Action started, Action close) : base("Flera spelare", 620, close)
+    // Lobbyns delar som finns kvar medan bordet byggs om.
+    private VBoxContainer _left = new(), _bottom = new();
+    private bool _laidOut;
+    private LobbyTable? _table;
+    private double _refresh;
+
+    /// <summary>Lobbyn tar hela fönstret, så att ingen lämnar den av misstag genom att klicka i menyn.</summary>
+    public event Action<bool>? Filled;
+
+    public LobbyPage(GameData data, Action started, Action close)
     {
-        (_data, _started) = (data, started);
-        _body.AddThemeConstantOverride("separation", 12);
-        Rows.AddChild(_body);
+        (_data, _started, _close) = (data, started, close);
+        MouseFilter = MouseFilterEnum.Ignore;
 
-        // --lobby=vard eller --lobby=adress, för prov med flera fönster på samma dator.
         var args = Arguments.Parse();
         if (args.TryGetValue("port", out var port)) _port = int.Parse(port);
-        if (!args.TryGetValue("lobby", out var role)) return;
-        string name = args.GetValueOrDefault("namn", "Spelare");
-        if (role == "vard") Host(name);
-        else Join(name, role);
+        if (NetGame.TakeLobby() is { } again) Use(again);
+        else if (NetGame.TakeRetry()) Rejoin();
+        // --lobby=vard eller --lobby=adress, för prov med flera fönster på samma dator. Bara första gången.
+        else if (args.TryGetValue("lobby", out var role) && !_staged)
+        {
+            _staged = true;
+            string name = args.GetValueOrDefault("namn", "Spelare");
+            if (role == "vard") Host(name);
+            else if (role != "") Join(name, role);
+        }
     }
+
+    private static bool _staged;
 
     /// <summary>Sidan stängs eller byts: den som inte har börjat spela lämnar lobbyn.</summary>
     public override void _ExitTree()
@@ -50,42 +68,68 @@ public partial class LobbyPage : Sheet
 
     public override void _Process(double delta)
     {
-        if (_session is { } session && !_handedOver) NetGame.Update(session);
-        if (!_changed) return;
-        _changed = false;
-        Build();
+        if (_session is { } session) NetGame.Update(session);
+        if (_changed)
+        {
+            _changed = false;
+            Build();
+        }
+        if ((_refresh -= delta) > 0) return;
+        _refresh = 0.5;
+        _table?.RefreshLinks();
     }
-
-    // ---- Sessionen ----
 
     private void Host(string name)
     {
         if (_maps.Count == 0) return;
         try
         {
-            Use(NetGame.Host(_data, name, _maps[0].Map, Faction.Torpet, _port));
+            Use(NetGame.Host(_data, name, _maps[0].Map, Faction.Torpet, _port, router: true));
         }
         catch (InvalidOperationException)
         {
-            Fail($"Port {_port} är upptagen. Är spelet redan igång på den här datorn?");
+            Fail(($"Port {_port} är upptagen.", "Är spelet redan igång på den här datorn? Stäng det andra och försök igen."));
         }
     }
 
-    private void Join(string name, string address)
+    private void Join(string name, string text)
     {
-        _address = address.Trim();
-        Use(NetGame.Join(_data, name.Trim(), _address));
+        var (places, problem) = Invite.Read(text);
+        if (problem != InviteProblem.None)
+        {
+            Fail(problem switch
+            {
+                InviteProblem.Newer => ("Inbjudan kommer från en nyare version av spelet.", "Hämta den senaste versionen och klistra in inbjudan igen."),
+                InviteProblem.Nothing => ("Det finns ingen inbjudan i texten.", "Den börjar på HALLON- och kommer från värdens lobby. En adress som 192.168.1.10 går också bra."),
+                _ => ("Inbjudan är inte hel.", "Något tecken har fallit bort. Be värden kopiera den igen, och klistra in hela raden."),
+            });
+            return;
+        }
+        _places = places;
+        Use(NetGame.Join(_data, name.Trim(), places));
+    }
+
+    /// <summary>Tillbaka till matchen som vi tappade, med samma nummer som förut.</summary>
+    private void Rejoin()
+    {
+        _places = NetGame.LastPlaces;
+        Use(NetGame.Rejoin(_data));
     }
 
     private void Use(NetSession session)
     {
-        _error = "";
+        _error = default;
+        _helping = false;
         _session = session;
-        _reached = session is HostSession;
+        _reached = session is HostSession || session.Phase == SessionPhase.Lobby;
         session.LobbyChanged += () => _reached = _changed = true;
-        session.Ended += reason => Fail(!_reached && reason == GoodbyeReason.LostContact ? NobodyThere() : NetGame.Explain(reason));
+        session.Ended += reason =>
+        {
+            if (_session == session) Fail(!_reached && reason == GoodbyeReason.LostContact ? NetGame.NobodyThere(_places, session.NameUnknown()) : NetGame.Explain(session));
+        };
         session.MatchStarted += () =>
         {
+            if (_session != session) return;
             // Matchen skapas genast, så att inget tick går förbi. Gården byts in när bildrutan är klar.
             _handedOver = true;
             NetGame.SetNext(new NetMatch(session));
@@ -94,20 +138,16 @@ public partial class LobbyPage : Sheet
         _changed = true;
     }
 
-    /// <summary>Det vanligaste felet första gången, så det säger vad som ska kontrolleras.</summary>
-    private string NobodyThere() =>
-        $"Ingen svarade på {_address}. Kontrollera adressen, och att värden har lobbyn öppen. Är ni inte på samma nätverk måste värden öppna port {NetGame.PortOf(_address)} (UDP) i sin router.";
-
-    private void Fail(string why)
+    private void Fail((string, string) why)
     {
-        _error = why;
         Drop();
+        _error = why;
     }
 
     private void Leave()
     {
-        _error = "";
         Drop();
+        _error = default;
     }
 
     private void Drop()
@@ -122,38 +162,131 @@ public partial class LobbyPage : Sheet
 
     private void Build()
     {
-        _body.Clear();
-        if (_session is null) BuildEntrance();
-        else if (_session.Phase == SessionPhase.Connecting) BuildConnecting();
-        else BuildTable(_session);
+        bool lobby = _session is { Phase: not SessionPhase.Connecting };
+        if (lobby && _laidOut)
+        {
+            // Pratet och fältet att skriva i ska ligga kvar när någon ändrar något.
+            BuildLeft();
+            BuildBottom();
+            return;
+        }
+        this.Clear();
+        (_laidOut, _table) = (lobby, null);
+        Filled?.Invoke(lobby);
+        AddChild(lobby ? LobbySheet() : _session is null ? Entrance() : Connecting());
     }
 
-    private void BuildEntrance()
+    private Sheet Entrance()
     {
-        var host = Wide("Bli värd");
-        var join = Wide("Anslut");
+        var sheet = new Sheet("Flera spelare", Narrow, _close);
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
-        var address = Field(Settings.HostAddress, 64, "till exempel 192.168.1.10");
-        // Raden bredvid knappen: vad den andra ska göra, eller varför knappen inte går att trycka på.
+        var invite = Field(Settings.HostAddress, 300, "HALLON-… eller en adress").Fill();
+        var host = Big("Bli värd");
+        var join = Big("Anslut");
+        var paste = MenuParts.Button("Klistra in", 34);
+        paste.CustomMinimumSize = new Vector2(100, 34);
         Label hostLine = Style.Small(""), joinLine = Style.Small("");
         void Check()
         {
             bool nameless = name.Text.Trim() == "";
-            hostLine.Text = nameless ? "Skriv ditt namn först." : "Du får en adress att ge till de andra.";
-            joinLine.Text = nameless ? "Skriv ditt namn först." : address.Text.Trim() == "" ? "Adressen får du av den som är värd." : "";
-            host.Disabled = name.Text.Trim() == "" || _maps.Count == 0;
-            join.Disabled = name.Text.Trim() == "" || address.Text.Trim() == "";
+            hostLine.Text = nameless ? "Skriv ditt namn först." : "Du bestämmer kartan och får en inbjudan att skicka till de andra.";
+            joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
+            host.Disabled = nameless || _maps.Count == 0;
+            join.Disabled = nameless || invite.Text.Trim() == "";
         }
         name.TextChanged += text => { Settings.SetPlayerName(text); Check(); };
-        address.TextChanged += text => { Settings.SetHostAddress(text); Check(); };
-        address.TextSubmitted += _ => { if (!join.Disabled) Join(name.Text, address.Text); };
+        invite.TextChanged += text => { Settings.SetHostAddress(text); Check(); };
+        invite.TextSubmitted += _ => { if (!join.Disabled) Join(name.Text, invite.Text); };
+        paste.OnPress(() =>
+        {
+            invite.Text = DisplayServer.ClipboardGet().Trim();
+            Settings.SetHostAddress(invite.Text);
+            Check();
+        });
         host.OnPress(() => Host(name.Text));
-        join.OnPress(() => Join(name.Text, address.Text));
+        join.OnPress(() => Join(name.Text, invite.Text));
         Check();
 
-        _body.With(MenuParts.Line("Ditt namn", name), Style.Divider(), Beside(hostLine, host), Style.Divider(), MenuParts.Line("Värdens adress", address), Beside(joinLine, join));
-        if (_error != "") _body.AddChild(Style.Wrapped(Style.Text(_error, 15, Style.Red), 560));
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        sheet.Rows.With(MenuParts.Line("Ditt namn", name, 100), Style.Divider(), Beside(hostLine, host), Style.Divider(),
+            MenuParts.Line("Inbjudan", row.With(invite, paste).Fill(), 100), Beside(joinLine, join));
+        if (_error.What is { Length: > 0 })
+        {
+            var why = new VBoxContainer();
+            sheet.Rows.With(Style.Divider(), why.With(Style.Wrapped(Style.Text(_error.What, 15, Style.Red), Narrow - 60)));
+            if (_error.Advice != "") why.AddChild(Style.Wrapped(Style.Text(_error.Advice, 14), Narrow - 60));
+            if (NetGame.CanRejoin) sheet.Rows.AddChild(Big("Anslut igen").OnPress(Rejoin));
+        }
         if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
+        return sheet;
+    }
+
+    private Sheet Connecting()
+    {
+        var sheet = new Sheet("Flera spelare", Narrow, _close);
+        sheet.Rows.With(Style.Text("Ansluter till värden …"), Style.Small(string.Join(", ", _places.Select(p => p.ToString()))), Big("Avbryt").OnPress(Leave));
+        return sheet;
+    }
+
+    private Sheet LobbySheet()
+    {
+        var sheet = new Sheet(_session!.IsHost ? "Din lobby" : $"Hos {_session.Lobby.Slots[0].Name}", Wide, null);
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation", 24);
+        _left = new VBoxContainer { CustomMinimumSize = new Vector2(620, 0) };
+        var right = new VBoxContainer { CustomMinimumSize = new Vector2(300, 0) }.Fill();
+        right.AddThemeConstantOverride("separation", 10);
+        if (_session is HostSession) right.With(new InviteBox(_port, () => { _helping = !_helping; _changed = true; }), Style.Divider());
+        var session = _session;
+        right.With(new ChatLog { SizeFlagsVertical = SizeFlags.ExpandFill }, ChatLog.Field("Skriv till de andra", text => session.Say(text)));
+        _bottom = new VBoxContainer();
+        sheet.Rows.With(columns.With(_left, right), Style.Divider(), _bottom);
+        BuildLeft();
+        BuildBottom();
+        return sheet;
+    }
+
+    private void BuildLeft()
+    {
+        _left.Clear();
+        _table = null;
+        if (_helping) _left.AddChild(new InviteHelp(_port, () =>
+        {
+            _helping = false;
+            _changed = true;
+            // Adressen som skrevs in ska synas i rutan bredvid.
+            if (NetGame.Router is { } router) router.Changed = true;
+        }));
+        else
+        {
+            _left.AddChild(_table = new LobbyTable(_session!));
+            _table.RefreshLinks();
+        }
+    }
+
+    private void BuildBottom()
+    {
+        _bottom.Clear();
+        var session = _session!;
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 8);
+        var line = Style.Text(LobbyTable.WaitsFor(session), 14, Style.Faded).Fill();
+        row.With(line, Big("Lämna").OnPress(Leave));
+        if (session is HostSession host)
+        {
+            var go = Big("Starta");
+            go.Disabled = !host.CanStart;
+            row.AddChild(go.OnPress(() => host.Start(MatchChoice.RandomSeed())));
+        }
+        else if (session is ClientSession guest)
+        {
+            var me = session.Lobby.Slots[session.Lobby.You];
+            var ready = Big("Klar");
+            MenuParts.SetChosen(ready, me.Ready);
+            row.AddChild(ready.OnPress(() => guest.Choose(me.Faction, !me.Ready)));
+        }
+        _bottom.AddChild(row);
     }
 
     private static HBoxContainer Beside(Label line, Button button)
@@ -163,151 +296,13 @@ public partial class LobbyPage : Sheet
     }
 
     private static LineEdit Field(string text, int length, string hint) =>
-        new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(280, 34), PlaceholderText = hint };
+        new() { Text = text, MaxLength = length, CustomMinimumSize = new Vector2(240, 34), PlaceholderText = hint };
 
-    private static Button Wide(string text)
+    private static Button Big(string text)
     {
         var b = MenuParts.Button(text);
-        b.CustomMinimumSize = new Vector2(180, 40);
+        b.CustomMinimumSize = new Vector2(170, 40);
         b.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         return b;
-    }
-
-    private void BuildConnecting() => _body.With(Style.Text($"Ansluter till {_address}."), Wide("Avbryt").OnPress(Leave));
-
-    /// <summary>Lobbyn, likadan hos alla. Värden får ändra det som inte är hens eget också.</summary>
-    private void BuildTable(NetSession session)
-    {
-        var lobby = session.Lobby;
-        var host = session as HostSession;
-        Action<MapInfo>? pick = host is null ? null : info => host.SetMap(info.Map);
-        _body.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count)), Style.Divider());
-        // På en rad: med fyra platser är sidan redan så hög som fönstret.
-        Control start = host is not null ? new Choice<MatchStart>(lobby.Start, host.SetStart, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart"))
-            : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
-        var meaning = Style.Small(lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme." : "Från en stuga. Ungefär en timme.");
-        meaning.HorizontalAlignment = HorizontalAlignment.Right;
-        meaning.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _body.With(MenuParts.Line("Start", start, 90).With(meaning.Fill()), Style.Divider());
-        if (host is not null && OwnAddresses() is { Length: > 0 } own)
-            _body.With(MenuParts.Line("Din adress", new HBoxContainer().With(Style.Text(own).Fill(), Style.Small($"Över internet behöver port {_port} (UDP) vara öppen.")).Fill(), 90), Style.Divider());
-
-        var table = new VBoxContainer();
-        table.AddThemeConstantOverride("separation", 6);
-        for (int i = 0; i < lobby.MaxPlayers; i++)
-            table.AddChild(i < lobby.Slots.Count ? Seat(session, i) : FreeSeat(host, lobby));
-        _body.With(table, Style.Divider());
-
-        var bottom = new HBoxContainer();
-        bottom.AddThemeConstantOverride("separation", 8);
-        var line = Style.Wrapped(Style.Small(WaitsFor(lobby, host is not null)), 190).Fill();
-        line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        bottom.AddChild(line);
-        bottom.AddChild(Wide("Lämna").OnPress(Leave));
-        if (host is not null)
-        {
-            var go = Wide("Starta");
-            go.Disabled = !host.CanStart;
-            bottom.AddChild(go.OnPress(() => host.Start(MatchChoice.RandomSeed())));
-        }
-        else if (session is ClientSession guest)
-        {
-            var me = lobby.Slots[lobby.You];
-            var ready = Wide("Klar");
-            MenuParts.SetChosen(ready, me.Ready);
-            bottom.AddChild(ready.OnPress(() => guest.Choose(me.Faction, !me.Ready)));
-        }
-        _body.AddChild(bottom);
-    }
-
-    /// <summary>Vad som återstår innan matchen kan börja, så att ingen undrar över en knapp som inte går att trycka på.</summary>
-    private static string WaitsFor(LobbyUpdate lobby, bool host)
-    {
-        string first = lobby.Slots[0].Name;
-        if (!host) return lobby.Slots[lobby.You].Ready ? $"Väntar på att {first} startar." : $"Välj läger och tryck på Klar. {first} startar.";
-        if (lobby.Slots.Count < 2) return "Väntar på att någon ansluter. Datorn kan också spela.";
-        var choosing = lobby.Slots.Where(s => s.Kind != SlotKind.Computer && !s.Ready).Select(s => s.Name).ToList();
-        return choosing.Count > 0 ? $"Väntar på att {string.Join(" och ", choosing)} trycker på Klar." : "";
-    }
-
-    /// <summary>En plats: namnet, lägret, och till höger om spelaren är klar eller hur bra datorn är.</summary>
-    private static Control Seat(NetSession session, int index)
-    {
-        var lobby = session.Lobby;
-        var slot = lobby.Slots[index];
-        var host = session as HostSession;
-        bool computer = slot.Kind == SlotKind.Computer;
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
-        row.AddThemeConstantOverride("separation", 10);
-        // Med fler än två gårdar: samma färg som på kartan bredvid och på flaggorna.
-        if (lobby.MaxPlayers > 2)
-            row.AddChild(Middle(new ColorRect { Color = Minimap.ColorOf(index, lobby.You, lobby.MaxPlayers), CustomMinimumSize = new Vector2(8, 28) }));
-        row.AddChild(new DollIcon(slot.Faction == Faction.Torpet ? "t_gubben" : "s_gubben", 38));
-        var name = Style.Text(slot.Name).Fill();
-        name.ClipText = true;
-        row.AddChild(name);
-
-        Action<Faction>? choose = index == lobby.You
-            ? f => { if (host is not null) host.SetFaction(f); else ((ClientSession)session).Choose(f, slot.Ready); }
-            : computer && host is not null ? f => host.SetComputer(index, f, slot.Difficulty) : null;
-        if (choose is not null) row.AddChild(Middle(new Choice<Faction>(slot.Faction, choose, (Faction.Torpet, "Torpet"), (Faction.Storgarden, "Storgården"))));
-        else row.AddChild(Cell(Catalog.Name(slot.Faction), 203, Style.Ink));
-
-        if (computer && host is not null)
-        {
-            // Ett klick går till nästa: lätt, normal, svår.
-            var level = MenuParts.Button(Level(slot.Difficulty), 34);
-            level.CustomMinimumSize = new Vector2(90, 34);
-            row.AddChild(Middle(level.OnPress(() => host.SetComputer(index, slot.Faction, (Difficulty)(((int)slot.Difficulty + 1) % 3)))));
-        }
-        else row.AddChild(computer ? Cell(Level(slot.Difficulty), 90, Style.Ink) : Cell(slot.Ready ? "Klar" : "Väljer", 90, slot.Ready ? Style.Green : Style.Faded));
-
-        if (host is null || index == 0) return row.With(new Control { CustomMinimumSize = new Vector2(32, 0) });
-        var remove = new IconButton(Icons.Symbol("stang"), 32) { IconSize = 18 };
-        remove.OnPress(() => host.Remove(index));
-        return row.With(Middle(remove));
-    }
-
-    private static Control FreeSeat(HostSession? host, LobbyUpdate lobby)
-    {
-        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
-        row.AddThemeConstantOverride("separation", 10);
-        row.With(new Control { CustomMinimumSize = new Vector2(38, 0) }, Style.Text("Ledig plats", 15, Style.Faded).Fill());
-        if (host is null) return row;
-        var add = MenuParts.Button("Låt datorn spela", 34);
-        add.CustomMinimumSize = new Vector2(160, 34);
-        // Lägret som färst har, och vid lika det som värden inte har.
-        int torpet = lobby.Slots.Count(s => s.Faction == Faction.Torpet), storgarden = lobby.Slots.Count - torpet;
-        var other = torpet != storgarden ? (torpet < storgarden ? Faction.Torpet : Faction.Storgarden)
-            : lobby.Slots[0].Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
-        return row.With(Middle(add.OnPress(() => host.AddComputer(other))));
-    }
-
-    private static T Middle<T>(T control) where T : Control
-    {
-        control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        return control;
-    }
-
-    private static Label Cell(string text, float width, Color color)
-    {
-        var label = Style.Text(text, 15, color);
-        label.CustomMinimumSize = new Vector2(width, 0);
-        return label;
-    }
-
-    private static string Level(Difficulty d) => d switch { Difficulty.Easy => "Lätt", Difficulty.Hard => "Svår", _ => "Normal" };
-
-    /// <summary>
-    /// Datorns egna nummer på nätet, det som de andra ska skriva in: högst två, hemmanätets först. De som
-    /// börjar på 172 hör oftast till virtuella maskiner och visas bara om det inte finns något annat.
-    /// </summary>
-    private static string OwnAddresses()
-    {
-        // Ingen riktig adress på en skärmbild.
-        if (Regi.Active) return "192.168.1.10";
-        var all = IP.GetLocalAddresses().Where(a => a.Count(c => c == '.') == 3 && !a.StartsWith("127.") && !a.StartsWith("169.254.")).Distinct().ToList();
-        var likely = all.Where(a => !a.StartsWith("172.")).OrderBy(a => a.StartsWith("192.168.") ? 0 : 1).ToList();
-        return string.Join(" eller ", (likely.Count > 0 ? likely : all).Take(2));
     }
 }

@@ -52,7 +52,7 @@ public partial class Minimap : Control
 
     /// <summary>En gårds färg på kartorna och i dagboken.</summary>
     public static Color ColorOf(int player, int me, int players) =>
-        players > 2 ? PersonView.PlayerColors[player % PersonView.PlayerColors.Length] : player == me ? Own : Enemy;
+        players > 2 || Paint.Chosen ? PersonView.PlayerColors[player % PersonView.PlayerColors.Length] : player == me ? Own : Enemy;
 
     public Minimap(Hud hud)
     {

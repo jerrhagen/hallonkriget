@@ -213,13 +213,7 @@ public sealed partial class HostSession : NetSession
     /// </summary>
     private void SeatTeamsTogether()
     {
-        var order = new List<Seat>();
-        foreach (var seat in _seats)
-        {
-            if (order.Contains(seat)) continue;
-            order.Add(seat);
-            if (seat.Slot.Team != 0) order.AddRange(_seats.Where(s => s != seat && s.Slot.Team == seat.Slot.Team));
-        }
+        var order = LobbyUpdate.Seating(_seats.Select(s => s.Slot).ToList()).Select(i => _seats[i]).ToList();
         _seats.Clear();
         _seats.AddRange(order);
     }
@@ -458,18 +452,28 @@ public sealed partial class HostSession : NetSession
         Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, Game!.FirstMissing(player), Names, _setup, (byte)HostPlayer, Game.NextStep, fresh) { Round = Round });
 
     /// <summary>
+    /// Adressen hit utifrån, om någon vet den. De som sitter i samma hem som vi har samma, och behöver den av de andra om vi
+    /// försvinner och en av dem blir värd.
+    /// </summary>
+    public string PublicAddress { get; set; } = "";
+
+    /// <summary>
     /// Berättar för var och en var de andra finns, om vi försvinner. En adress som bara gäller på den här datorn
-    /// är till ingen nytta för den som sitter vid en annan.
+    /// är till ingen nytta för den som sitter vid en annan, och en i hemnätet är det inte för den som sitter utanför.
     /// </summary>
     private void SendHeirs()
     {
         var addresses = _seats.Select(s => s.Peer >= 0 ? Transport.AddressOf(s.Peer) : "").ToArray();
-        static bool IsLocal(string address) => address.StartsWith("127.") || address == "::1";
         for (int i = 0; i < _seats.Count; i++)
         {
             if (_seats[i].Peer < 0) continue;
-            bool local = IsLocal(addresses[i]);
-            Send(_seats[i].Peer, new Heirs(addresses.Select(a => IsLocal(a) && !local ? "" : a).ToArray()));
+            var reader = Addresses.KindOf(addresses[i]);
+            Send(_seats[i].Peer, new Heirs(addresses.Select(a => Addresses.KindOf(a) switch
+            {
+                AddressKind.Self when reader != AddressKind.Self => "",
+                AddressKind.Home when reader == AddressKind.Public => PublicAddress,
+                _ => a,
+            }).ToArray()));
         }
     }
 
