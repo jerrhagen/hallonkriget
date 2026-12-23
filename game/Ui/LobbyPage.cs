@@ -22,7 +22,8 @@ public partial class LobbyPage : Sheet
     private readonly IReadOnlyList<MapInfo> _maps = MapInfo.ForMatch();
     private readonly int _port = NetSession.DefaultPort;
     private NetSession? _session;
-    private string _error = "";
+    private string _error = "", _address = "";
+    private bool _reached;
     private bool _changed = true, _handedOver;
 
     public LobbyPage(GameData data, Action started, Action close) : base("Flera spelare", 620, close)
@@ -70,14 +71,19 @@ public partial class LobbyPage : Sheet
         }
     }
 
-    private void Join(string name, string address) => Use(NetGame.Join(_data, name, address));
+    private void Join(string name, string address)
+    {
+        _address = address.Trim();
+        Use(NetGame.Join(_data, name.Trim(), _address));
+    }
 
     private void Use(NetSession session)
     {
         _error = "";
         _session = session;
-        session.LobbyChanged += () => _changed = true;
-        session.Ended += reason => Fail(NetGame.Explain(reason));
+        _reached = session is HostSession;
+        session.LobbyChanged += () => _reached = _changed = true;
+        session.Ended += reason => Fail(!_reached && reason == GoodbyeReason.LostContact ? NobodyThere() : NetGame.Explain(reason));
         session.MatchStarted += () =>
         {
             // Matchen skapas genast, så att inget tick går förbi. Gården byts in när bildrutan är klar.
@@ -87,6 +93,10 @@ public partial class LobbyPage : Sheet
         };
         _changed = true;
     }
+
+    /// <summary>Det vanligaste felet första gången, så det säger vad som ska kontrolleras.</summary>
+    private string NobodyThere() =>
+        $"Ingen svarade på {_address}. Kontrollera adressen, och att värden har lobbyn öppen. Är ni inte på samma nätverk måste värden öppna port {NetGame.PortOf(_address)} (UDP) i sin router.";
 
     private void Fail(string why)
     {
@@ -123,9 +133,14 @@ public partial class LobbyPage : Sheet
         var host = Wide("Bli värd");
         var join = Wide("Anslut");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
-        var address = Field(Settings.HostAddress, 64, "192.168.1.10");
+        var address = Field(Settings.HostAddress, 64, "till exempel 192.168.1.10");
+        // Raden bredvid knappen: vad den andra ska göra, eller varför knappen inte går att trycka på.
+        Label hostLine = Style.Small(""), joinLine = Style.Small("");
         void Check()
         {
+            bool nameless = name.Text.Trim() == "";
+            hostLine.Text = nameless ? "Skriv ditt namn först." : "Du får en adress att ge till de andra.";
+            joinLine.Text = nameless ? "Skriv ditt namn först." : address.Text.Trim() == "" ? "Adressen får du av den som är värd." : "";
             host.Disabled = name.Text.Trim() == "" || _maps.Count == 0;
             join.Disabled = name.Text.Trim() == "" || address.Text.Trim() == "";
         }
@@ -136,8 +151,15 @@ public partial class LobbyPage : Sheet
         join.OnPress(() => Join(name.Text, address.Text));
         Check();
 
-        _body.With(MenuParts.Line("Ditt namn", name), Style.Divider(), host, Style.Divider(), MenuParts.Line("Värdens adress", address), join);
-        if (_error != "") _body.AddChild(Style.Text(_error, 15, Style.Red));
+        _body.With(MenuParts.Line("Ditt namn", name), Style.Divider(), Beside(hostLine, host), Style.Divider(), MenuParts.Line("Värdens adress", address), Beside(joinLine, join));
+        if (_error != "") _body.AddChild(Style.Wrapped(Style.Text(_error, 15, Style.Red), 560));
+        if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
+    private static HBoxContainer Beside(Label line, Button button)
+    {
+        line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return new HBoxContainer().With(line.Fill(), button);
     }
 
     private static LineEdit Field(string text, int length, string hint) =>
@@ -151,7 +173,7 @@ public partial class LobbyPage : Sheet
         return b;
     }
 
-    private void BuildConnecting() => _body.With(Style.Text("Ansluter till värden."), Wide("Avbryt").OnPress(Leave));
+    private void BuildConnecting() => _body.With(Style.Text($"Ansluter till {_address}."), Wide("Avbryt").OnPress(Leave));
 
     /// <summary>Lobbyn, likadan hos alla. Värden får ändra det som inte är hens eget också.</summary>
     private void BuildTable(NetSession session)
@@ -169,8 +191,11 @@ public partial class LobbyPage : Sheet
             table.AddChild(i < lobby.Slots.Count ? Seat(session, i) : FreeSeat(host, lobby));
         _body.With(table, Style.Divider());
 
-        var bottom = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        var bottom = new HBoxContainer();
         bottom.AddThemeConstantOverride("separation", 8);
+        var line = Style.Wrapped(Style.Small(WaitsFor(lobby, host is not null)), 190).Fill();
+        line.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        bottom.AddChild(line);
         bottom.AddChild(Wide("Lämna").OnPress(Leave));
         if (host is not null)
         {
@@ -186,6 +211,16 @@ public partial class LobbyPage : Sheet
             bottom.AddChild(ready.OnPress(() => guest.Choose(me.Faction, !me.Ready)));
         }
         _body.AddChild(bottom);
+    }
+
+    /// <summary>Vad som återstår innan matchen kan börja, så att ingen undrar över en knapp som inte går att trycka på.</summary>
+    private static string WaitsFor(LobbyUpdate lobby, bool host)
+    {
+        string first = lobby.Slots[0].Name;
+        if (!host) return lobby.Slots[lobby.You].Ready ? $"Väntar på att {first} startar." : $"Välj läger och tryck på Klar. {first} startar.";
+        if (lobby.Slots.Count < 2) return "Väntar på att någon ansluter. Datorn kan också spela.";
+        var choosing = lobby.Slots.Where(s => s.Kind != SlotKind.Computer && !s.Ready).Select(s => s.Name).ToList();
+        return choosing.Count > 0 ? $"Väntar på att {string.Join(" och ", choosing)} trycker på Klar." : "";
     }
 
     /// <summary>En plats: namnet, lägret, och till höger om spelaren är klar eller hur bra datorn är.</summary>

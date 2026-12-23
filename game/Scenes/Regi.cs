@@ -17,8 +17,8 @@ namespace Hallonkriget.Game;
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
 /// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
-/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort), titta@24,12 flyttar kameran
-/// och bild:fil.png tar en bild mitt i följden.
+/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort), titta@24,12 flyttar kameran,
+/// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är och vad rådgivaren
@@ -148,6 +148,14 @@ public partial class Regi : Node
         if (step.StartsWith("bild:"))
         {
             _steps.Enqueue(() => Save(step[5..]));
+            return;
+        }
+        if (step.StartsWith("skriv:"))
+        {
+            _steps.Enqueue(() =>
+            {
+                foreach (char letter in step[6..]) Input.ParseInputEvent(new InputEventKey { Unicode = letter, Pressed = true });
+            });
             return;
         }
         if (step.StartsWith("titta@"))

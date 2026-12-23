@@ -1,4 +1,6 @@
 using Godot;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Net;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -39,10 +41,19 @@ public partial class GameMenu : Control
         rows.AddChild(MenuParts.Button("Fortsätt").OnPress(Close));
         if (_hud.Match.IsNetwork)
         {
+            // Den som lämnar en match mot andra kommer inte tillbaka, så knappen frågar en gång.
+            var leave = MenuParts.Button("Lämna matchen");
+            bool asked = false;
+            leave.OnPress(() =>
+            {
+                if (asked || _hud.State.Winner >= 0 || _hud.Match is NetMatch { Session.Phase: SessionPhase.Ended }) _hud.LeaveRequested?.Invoke();
+                else leave.Text = _hud.Match is NetMatch { Session: HostSession } ? "Slut för alla. Lämna?" : "Datorn tar över. Lämna?";
+                asked = true;
+            });
             rows.With(
                 MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
                 Style.Divider(),
-                MenuParts.Button("Lämna matchen").OnPress(() => _hud.LeaveRequested?.Invoke()));
+                leave);
             return;
         }
         rows.With(
