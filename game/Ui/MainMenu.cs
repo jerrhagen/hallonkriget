@@ -15,7 +15,7 @@ public partial class MainMenu : Node
     private readonly GameData _data;
     private readonly string _first;
     private readonly Dictionary<string, Button> _buttons = new();
-    private readonly CenterContainer _place = new();
+    private readonly SheetPlace _place = new();
     private readonly Label _note = Style.Text("", Style.SmallSize, Style.Red);
     private readonly VBoxContainer _news = new();
     private string _open = "";
@@ -41,6 +41,7 @@ public partial class MainMenu : Node
         var root = new Control { Theme = Style.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(root);
+        root.AddChild(new KeyFocus());
 
         _place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _place.OffsetLeft = Hud.PanelWidth;
@@ -62,10 +63,10 @@ public partial class MainMenu : Node
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
         var latest = SaveFiles.Latest(_data);
-        var go = Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest!.Path));
-        go.Disabled = latest is null;
+        // Den som aldrig har spelat har inget att fortsätta.
         if (latest is not null)
         {
+            Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest.Path));
             // Uppdragens namn är för långa för en rad.
             var what = Style.Wrapped(Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}"), Hud.InnerWidth);
             what.HorizontalAlignment = HorizontalAlignment.Center;

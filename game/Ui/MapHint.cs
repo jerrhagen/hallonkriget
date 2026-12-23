@@ -43,6 +43,7 @@ public partial class MapHint : PanelContainer
             return;
         }
         Visible = true;
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(Style.SmallSize));
         Size = GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
         var mouse = GetViewport().GetCanvasTransform() * _at;

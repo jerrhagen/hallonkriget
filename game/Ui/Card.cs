@@ -151,7 +151,7 @@ public partial class Card : PanelContainer
 
     public Card Line(string text, Color? color = null)
     {
-        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.SmallSize, color ?? Style.Faded), TextWidth));
+        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.Reading(Style.SmallSize), color ?? Style.Faded), TextWidth * Style.Reading(100) / 100f));
         return this;
     }
 

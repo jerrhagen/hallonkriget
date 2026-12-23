@@ -65,8 +65,8 @@ public partial class BuildPage : Page
             .Where(g => g.Houses.Count > 0).ToList();
         for (int i = 0; i < groups.Count; i++)
         {
-            // De två sista är små och får plats bredvid varandra.
-            if (groups[i].Name == Catalog.BuildingGroups[^2].Name && i + 1 < groups.Count && groups[i].Houses.Count + groups[i + 1].Houses.Count <= Columns)
+            // Två små grupper får plats bredvid varandra, när rubrikerna ryms över sina egna hus.
+            if (i > 0 && i + 1 < groups.Count && groups[i].Houses.Count + groups[i + 1].Houses.Count <= Columns && HasRoom(groups[i]) && HasRoom(groups[i + 1]))
             {
                 float width = groups[i].Houses.Count * (Cell + 3) + (Columns - groups[i].Houses.Count - groups[i + 1].Houses.Count) * (Cell + 3);
                 AddChild(Row(0).With(Group(groups[i].Name, groups[i].Houses, width - 3, i == 0), new Control { CustomMinimumSize = new Vector2(3, 0) }, Group(groups[i + 1].Name, groups[i + 1].Houses, 0, false)));
@@ -77,6 +77,9 @@ public partial class BuildPage : Page
         if (Hud.Mission is not null && Catalog.BuildingGroups.Any(g => Catalog.Buildable(Hud.Data, g.Houses, Hud.Faction).Any(def => !Hud.State.IsUnlocked(Hud.Me, def))))
             AddChild(Style.Wrapped(Style.Small("Resten av husen kommer i senare uppdrag."), Hud.InnerWidth - 8));
     }
+
+    private static bool HasRoom((string Name, List<BuildingDef> Houses) group) =>
+        Style.FontOf(Style.Head).GetStringSize(group.Name, HorizontalAlignment.Left, -1, Style.SmallSize).X <= group.Houses.Count * (Cell + 3) - 6;
 
     /// <summary>En rubrik och husen under den. Den första har också det som finns att bygga av.</summary>
     private Control Group(string name, List<BuildingDef> houses, float width, bool first)
@@ -141,5 +144,5 @@ public partial class BuildPage : Page
         return string.Join(" och ", lacks);
     }
 
-    private static IconButton Tool(string icon) => new(icon, Cell, Style.BigButton) { IconSize = IconSize, DimTo = 0.5f, CustomMinimumSize = new Vector2(Cell, CellHeight) };
+    private static IconButton Tool(string icon) => new(icon, Cell, Style.BigButton) { IconSize = IconSize, DimTo = 0.6f, CustomMinimumSize = new Vector2(Cell, CellHeight) };
 }

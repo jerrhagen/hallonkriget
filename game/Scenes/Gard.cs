@@ -148,12 +148,18 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("slut", out var end)) _hud.ShowEnd(end switch { "forlust" => 1, "ute" => EndScene.Undecided, _ => 0 });
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
         Open = this;
+        SaveFiles.Photograph = TakePicture;
+        if ((Choice is not null || Args.ContainsKey("oppning")) && OpeningView.For(_match, _camera, GetViewportRect().Size) is { } opening)
+        {
+            _hud.Opening = opening;
+            AddChild(opening);
+        }
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
 
     public override void _ExitTree()
     {
-        if (Open == this) Open = null;
+        if (Open == this) (Open, SaveFiles.Photograph) = (null, null);
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
     }
@@ -222,6 +228,26 @@ public partial class Gard : Node2D
     }
 
     /// <summary>
+    /// Bilden av gården till sparlistan: det som syns mitt på kartan just nu, utan panelerna runt om. Med menyn öppen är det
+    /// bilden från innan den öppnades.
+    /// </summary>
+    private Image? TakePicture()
+    {
+        if ((_hud.BeforeMenu ?? Screen()) is not { } image) return null;
+        // Raden överst, panelen till vänster och rådgivaren i hörnet ska inte vara med.
+        float scale = image.GetHeight() / GetViewportRect().Size.Y;
+        var room = new Rect2(Hud.PanelWidth + 20, 70, GetViewportRect().Size.X - Hud.PanelWidth - 330, GetViewportRect().Size.Y - 110);
+        var size = new Vector2(room.Size.Y * SaveFiles.PictureShape, room.Size.Y);
+        if (size.X > room.Size.X) size = new Vector2(room.Size.X, room.Size.X / SaveFiles.PictureShape);
+        var part = image.GetRegion((Rect2I)new Rect2((room.GetCenter() - size / 2) * scale, size * scale));
+        part.Resize(SaveFiles.PictureWidth, Mathf.RoundToInt(SaveFiles.PictureWidth / SaveFiles.PictureShape), Image.Interpolation.Lanczos);
+        return part;
+    }
+
+    /// <summary>Den senast ritade bilden, eller null utan fönster.</summary>
+    public Image? Screen() => DisplayServer.GetName() == "headless" ? null : GetViewport().GetTexture().GetImage();
+
+    /// <summary>
     /// Den som lämnar en match mitt i kan fortsätta den från menyn. En avgjord match sparas inte, och en match
     /// mot andra går inte att fortsätta ensam.
     /// </summary>
@@ -256,12 +282,12 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
         if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
-        if (!Regi.Active) pan += EdgePan();
+        if (!Regi.Active && Settings.EdgeScroll) pan += EdgePan();
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
         if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
         _hud.KeepUp(delta);
-        _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
+        _camera.Position += pan.LimitLength(1) * 7 * Settings.MapSpeed * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
         if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());

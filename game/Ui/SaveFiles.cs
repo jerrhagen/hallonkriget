@@ -15,6 +15,9 @@ namespace Hallonkriget.Game.Ui;
 public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, string? Problem)
 {
     public string Progress => Catalog.Clock(Tick);
+
+    /// <summary>Hur den kom till, när det inte var med Spara i menyn: "snabbsparat" eller "när du gick".</summary>
+    public string How => Path == SaveFiles.Quick ? "snabbsparat" : Path == SaveFiles.Auto ? "när du gick" : "";
 }
 
 /// <summary>
@@ -26,6 +29,32 @@ public static class SaveFiles
     public static string Quick => Path.Combine(GameFiles.SaveDir, "snabbspar.hkr");
     public static string Auto => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
     public static string Fresh => Path.Combine(GameFiles.SaveDir, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
+
+    /// <summary>Bildens bredd i punkter, och bredden mot höjden. Den visas i halva måttet eller mindre.</summary>
+    public const int PictureWidth = 256;
+    public const float PictureShape = 1.6f;
+
+    /// <summary>Tar bilden av gården som visas. Sätts av scenen; utan den sparas ingen bild.</summary>
+    public static Func<Godot.Image?>? Photograph { get; set; }
+
+    /// <summary>Bilden ligger bredvid sparfilen och är bara till för listan.</summary>
+    private static string PictureOf(string path) => path + ".jpg";
+
+    public static Godot.Texture2D? Picture(string path)
+    {
+        if (!File.Exists(PictureOf(path))) return null;
+        var image = new Godot.Image();
+        return image.LoadJpgFromBuffer(File.ReadAllBytes(PictureOf(path))) == Godot.Error.Ok ? Godot.ImageTexture.CreateFromImage(image) : null;
+    }
+
+    /// <summary>Tar bort sparfilen och bilden. trash lägger dem i papperskorgen.</summary>
+    public static void Remove(string path, bool trash)
+    {
+        foreach (var file in new[] { path, PictureOf(path) })
+            if (!File.Exists(file)) continue;
+            else if (trash) Godot.OS.MoveToTrash(file);
+            else File.Delete(file);
+    }
 
     /// <summary>
     /// Alla sparfiler, nyast först. En fil från en annan version av speldatan eller reglerna går inte att
@@ -81,6 +110,9 @@ public static class SaveFiles
         string half = path + ".ny";
         match.Save(half);
         File.Move(half, path, overwrite: true);
+        // Sparet är det viktiga. Går bilden inte att skriva står raden utan.
+        if (Photograph?.Invoke() is { } picture) picture.SaveJpg(PictureOf(path), 0.85f);
+        else File.Delete(PictureOf(path));
         Godot.GD.Print($"Sparat: {path}");
     }
 }

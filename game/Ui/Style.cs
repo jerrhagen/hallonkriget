@@ -233,7 +233,7 @@ public static class Style
         theme.SetStylebox("pressed", type, Box(pressed));
         theme.SetStylebox("hover_pressed", type, Box(pressed));
         theme.SetStylebox("disabled", type, Box(disabled));
-        theme.SetStylebox("focus", type, new StyleBoxEmpty());
+        theme.SetStylebox("focus", type, new KeyFocus.Ring());
     }
 
     /// <summary>Typsnittet för ett slag av text, för den som måste mäta en rad innan den visas.</summary>
@@ -262,6 +262,15 @@ public static class Style
 
     /// <summary>Löpande text som berättar något.</summary>
     public static Label Tale(string text, int size = 0) => Text(text, size, kind: Story);
+
+    /// <summary>Storleken på det som läses: berättaren, rådgivaren och förklaringarna. Den som har valt större text får två steg till.</summary>
+    public static int Reading(int size) => Settings.LargeText ? Mathf.RoundToInt(size * 1.2f) : size;
+
+    public static Label Aligned(this Label label, HorizontalAlignment side)
+    {
+        label.HorizontalAlignment = side;
+        return label;
+    }
 
     /// <summary>En text som bryts på den bredd den får.</summary>
     public static Label Wrapped(Label label, float width)

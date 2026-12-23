@@ -201,7 +201,7 @@ public partial class PersonPage : Page
         var now = new List<string>();
         if (p.SpeedBonusTicks > 0) now.Add("går fortare");
         if (p.WorkBonusTicks > 0) now.Add("arbetar fortare");
-        if (p.AttackBonusTicks > 0) now.Add("slår hårdare");
+        if (p.AttackBonusTicks > 0 && p.Unit >= 0) now.Add("slår hårdare");
         if (now.Count == 0) return "";
         string all = now.Count == 1 ? now[0] : string.Join(", ", now.SkipLast(1)) + " och " + now[^1];
         return $"Har fått något gott: {all}.";

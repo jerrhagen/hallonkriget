@@ -477,6 +477,9 @@ public sealed class MapTools
         return null;
     }
 
+    /// <summary>Skulle ett högerklick här anfalla, eller är verktyget till för det?</summary>
+    public bool WouldAttack => Current == Tool.Attack || (Current == Tool.None && _hud.SelectedGroups.Count > 0 && TargetAt(Hover, Mouse) is not null);
+
     /// <summary>Huset under musen, eller null.</summary>
     public Building? HoveredHouse => BuildingAt(Hover);
 

@@ -33,6 +33,8 @@ namespace Hallonkriget.Game.Ui;
 ///     MatchMemory, DiaryWriter                      det som hände under matchen, och raderna om det (data/dagboken.json)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och sidan efter ett uppdrag
 ///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
+///     PauseSign, Pointer, KeyFocus, OpeningView     skylten i paus, muspekaren, rödpennans ring i menyerna, och början på ett uppdrag
+///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
 /// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
@@ -142,6 +144,13 @@ public partial class Hud : CanvasLayer
 
     public bool NewsOpen => _news.Visible;
 
+    /// <summary>Kameran visar uppdragets mål och är på väg hem.</summary>
+    public OpeningView? Opening { get; set; }
+    public bool IsOpening => IsInstanceValid(Opening);
+
+    /// <summary>Det som syntes när menyn öppnades, eller null när den är stängd. Sparlistans bild tas ur den.</summary>
+    public Image? BeforeMenu => _menu.Behind;
+
     public Hud()
     {
         Layer = 5;
@@ -218,7 +227,7 @@ public partial class Hud : CanvasLayer
         _notice = new NoticeSign(this) { Name = "Besked" };
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
-        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _narrator, _news, _bar, _notice, _menu, Card);
+        root.With(new MapHint(this) { Name = "Varfor" }, new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -254,9 +263,22 @@ public partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>Handen över panelerna och i menyn, och på kartan det som är i handen just nu.</summary>
+    private void ShowPointer()
+    {
+        bool onMap = !Blocked && GetViewport().GuiGetHoveredControl() is null;
+        Pointer.Show(!onMap ? Pointer.Kind.Hand : Tools.Current switch
+        {
+            MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Gravel => Pointer.Kind.Spade,
+            MapTools.Tool.Demolish => Pointer.Kind.Crowbar,
+            _ => Tools.WouldAttack ? Pointer.Kind.Rake : Pointer.Kind.Hand,
+        }, _bar.GetViewport().GetFinalTransform().X.X);
+    }
+
     public override void _Process(double delta)
     {
         if (Match is null || IsDeciding) return;
+        ShowPointer();
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -673,7 +695,7 @@ public partial class Hud : CanvasLayer
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        return (b.Def.Name, status, color);
+        return (b.Def.Name, _buildingPage.Stakes(b) is { Length: > 0 } stakes ? $"{status}. {stakes}" : status, color);
     }
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>

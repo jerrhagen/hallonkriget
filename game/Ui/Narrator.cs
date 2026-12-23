@@ -374,6 +374,7 @@ public partial class Narrator : PanelContainer
         Spoken?.Invoke($"{Catalog.ShortClock(_shown.Tick)} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         _text.ThemeTypeVariation = _shown.Front ? Style.Report : Style.Story;
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Style.HeadSize));
         Fit();
         // Ett besked läses på ett ögonblick.
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
@@ -472,7 +473,7 @@ public partial class NewsPanel : PanelContainer
         var time = Style.Text(Catalog.ShortClock(item.Tick), 14, Style.Faded, Style.Report);
         time.Position = new Vector2(4, 6);
         string kind = item.Front ? Style.Report : Style.Story;
-        int size = item.Front ? Style.SmallSize : Style.TextSize;
+        int size = Style.Reading(item.Front ? Style.SmallSize : Style.TextSize);
         var text = Style.Wrapped(Style.Text(item.Text, size, kind: kind), textWidth);
         text.Position = new Vector2(left, 4);
         text.VerticalAlignment = VerticalAlignment.Top;

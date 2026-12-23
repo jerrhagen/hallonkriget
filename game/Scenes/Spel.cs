@@ -59,6 +59,7 @@ public partial class Spel : Node
 
     public override void _ExitTree()
     {
+        Pointer.Forget();
         GetTree().Root.SizeChanged -= OnScale;
         Settings.Changed -= OnScale;
     }
@@ -68,9 +69,12 @@ public partial class Spel : Node
 
     private void Show(Node node)
     {
+        // På en skärmbild ska det nya synas direkt.
+        if (_shown is not null && !Regi.Active && PageTurn.Of(GetViewport()) is { } page) AddChild(page);
         _shown?.QueueFree();
         _shown = node;
         AddChild(node);
+        Pointer.Show(Pointer.Kind.Hand, GetViewport().GetFinalTransform().X.X);
     }
 
     private void ShowMenu(string page = "")
