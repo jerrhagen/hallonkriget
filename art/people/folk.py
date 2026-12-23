@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from people import armedelar as D
 from people import attribut as A
 from people import hattar as H
 from people import kroppsdelar as K
@@ -69,10 +70,15 @@ ANSIKTEN = {
     "s_maskinist": Ansikte("trubb", har=BRUN, skaggform="stubb", haka=0.6, bryn=1.4, plaster=True),
     "s_vedkastare": Ansikte("potatis", 1.05, har=BRUN, skagg=BRUN, skaggform="kort", bryn=1.7, haka=1.0),
     "s_rekryt": Ansikte("upp", 1.15, har=GUL, harform="rufs", frakn=True, rynkor=0, lang=-1, bryn=0.7, haka=-0.6),
+    # Uppbådet kommer från fem gårdar: olika näsor under samma mössa
     "s_rafsbrigaden": Ansikte("lang", 0.95, har=ROD, skagg=ROD, skaggform="borst", haka=-0.8, lang=1, plaster=True, bryn=1.0),
+    "s_rafsbrigaden_2": Ansikte("potatis", 1.0, har=GRA, skagg=GRA, skaggform="valross", rynkor=2, kind=0.7, bryn=1.5),
+    "s_rafsbrigaden_3": Ansikte("krok", 1.05, har=SVART, skaggform="stubb", haka=0.8, lang=2, kind=-0.6, bryn=1.3),
     "s_hogaffelgardet": Ansikte("trubb", 1.15, har=GRA, skagg=GRA, skaggform="stort", bryn=1.8, kind=0.5),
+    "s_hogaffelgardet_2": Ansikte("krok", 1.1, har=SVART, skagg=SVART, skaggform="polis", haka=0.9, kind=0.3, bryn=1.8, hud="#dfa57c"),
     "s_slangbellepojkarna": Ansikte("upp", har=ROD, harform="rufs", frakn=True, rynkor=0, lang=-1.5, bryn=0.7),
-    "s_kaffedrangen": Ansikte("spets", 1.05, har=SVART, haka=-0.7, rynkor=0, lang=1.5, kind=-0.4, bryn=0.8),
+    "s_slangbellepojkarna_2": Ansikte("spets", 0.85, har=GUL, harform="rufs", rynkor=0, lang=-0.5, bryn=0.6, haka=-0.6, plaster=True),
+    "s_kaffedrangen": Ansikte("upp", 0.9, har=GUL, kvinna=True, harform="flator", rynkor=0, rod=0.75, bryn=0.6, kind=0.7, frakn=True),
     "s_ryttare": Ansikte("krok", 1.1, har=BRUN, skagg=BRUN, skaggform="vax", haka=0.7, bryn=1.4),
     "s_forare": Ansikte("potatis", har=GRA, skagg=GRA, skaggform="borst", rynkor=2, kind=0.7, bryn=1.2),
     # Pysslingarna
@@ -111,9 +117,18 @@ ANSIKTEN = {
     "t_vedkastare": _p(RAG, 1.0, bryn=1.6),
     "t_rekryt": _p("#e0c584", 0.84, frakn=True, bryn=0.7),
     "t_rafsbrigaden": _p(RAG, 0.95, bryn=1.4),
+    "t_rafsbrigaden_2": _p(HO, 1.04, bryn=1.1, frakn=True),
+    "t_rafsbrigaden_3": _p(SOT, 0.86, bryn=1.0, harform="flator"),
     "t_hogaffelgardet": _p(SOT, 1.02, bryn=1.6),
+    "t_hogaffelgardet_2": _p("#efe7d6", 0.94, bryn=1.5),
     "t_slangbellepojkarna": _p(RAG, 0.8, frakn=True, bryn=0.8),
+    "t_slangbellepojkarna_2": _p(RAG, 0.98, frakn=True, bryn=1.0),
     "t_kaffedrangen": _p(HO, 0.98, bryn=0.9),
+    "s_kusk": Ansikte("potatis", 1.1, har=VIT, skagg=VIT, skaggform="polis", kind=1.2, rynkor=2, rod=0.85, bryn=1.5),
+    "s_cyklist": Ansikte("spets", 1.1, har=GUL, rynkor=0, lang=1, haka=-0.7, bryn=0.7, frakn=True, glasogon=True),
+    "s_cyklist_2": Ansikte("trubb", 1.0, har=ROD, skagg=ROD, skaggform="borst", haka=0.5, kind=0.4, bryn=1.2),
+    "t_kodrivare": _p("#e0c584", 0.86, frakn=True, harform="flator", bryn=0.8),
+    "t_eldare": _p(SOT, 1.0, bryn=1.4),
     "t_skytt": _p(RAG, 1.0, bryn=1.3),
     "t_skytt_2": _p(DAMM, 0.95, bryn=1.4),
 }
@@ -163,7 +178,12 @@ HATTAR = {
     "durkslag": H.durkslag(),
     "kastrull": H.kastrullhjalm(),
     "kopp": H.kopphjalm(),
-} | {f.__name__: f for f in (P.ask, P.kotte, P.hyvelspan, P.naver, P.notskal, P.nackrosblad, P.mjolpase, P.kakform, P.kapsyl, P.tehuva, P.aggkopp, P.artskida, P.potatis,
+    "batmossa": D.batmossa(),
+    "brandhjalm": D.brandhjalm(),
+    "stickad_garde_gron": H.stickad("#6d7b4a", "#f0e4ca", tofs="#d8ab4e", hojd=0.86),
+    "duk_gul": H.huvudduk("#d9a83e", prickigt("#a5553f", 6.5, 1.2)),
+    "skolmossa": H.keps("#3d5478", "#26303c", bakvand=True),
+} | {f.__name__: f for f in (D.sockerlock, D.tesil, D.klypor, D.snoddhatt)} | {f.__name__: f for f in (P.ask, P.kotte, P.hyvelspan, P.naver, P.notskal, P.nackrosblad, P.mjolpase, P.kakform, P.kapsyl, P.tehuva, P.aggkopp, P.artskida, P.potatis,
                              P.ulltuss, P.hallon, P.korvskiva, P.konservburk, P.mutter, P.garnnystan, P.laderlapp, P.tradrulle, P.kaffematt, P.vedskiva, P.strumpa,
                              P.ekollon, P.servett, P.kork)}
 
@@ -301,43 +321,71 @@ BARARVARIANTER = [
 
 
 @dataclass(frozen=True)
-class Enhet:
-    t: Sida
-    s: Sida
-    verktyg: str
+class Soldat:
+    """Ett utseende i en enhet: kläderna, det hen håller i och hur hen slår."""
+    sida: Sida
+    verktyg: str | None
     hall: str
     slag: str
     andra: str | None = None
+    rygg: str | None = None
 
 
-# Varje enhet har sin egen silhuett: brigaden är hjälm och räfsa, gardet brett med sköld och plåt på bröstet, pojkarna
-# små i kortbyxor, kaffedrängen vit med panna och korg.
-SOLDATER = {
-    "rafsbrigaden": Enhet(Sida(_t("#a5553f", byxor="#5b5146", snore=False, balte="#4a3424", scarf="#d8ab4e"), "kopp", PYSSLING),
-                          Sida(Drakt("#8b8f84", byxor="#5d6a78", byxliv=True, balte="#4a3424", skor="stovel", sko="#3a3230", scarf="#3f66a0", knappar="#d6c9a4", ficka="nasduk"), "durkslag", MANNISKA),
-                          "rafsa", "vapen", "rafsslag"),
-    "hogaffelgardet": Enhet(Sida(_t("#a9483a", byxor="#4f4a45", snore=False, extra=(A.grytlapp,)), "stickad_garde", P_RUND),
-                            Sida(Drakt("#48688f", STICKAT, byxor="#5a544c", sko="#4a3a30", rand="ja", extra=(A.brodplat,)), "stickad_garde_s", BRED), "hogaffel", "vapen", "stota", "kastrullock"),
-    "slangbellepojkarna": Enhet(Sida(_t("#c9a95e", tvarrandigt("#a5553f", 8, 3), byxor="#7a6a4a", snore=False), "ekollon", P_LITEN),
-                                Sida(Drakt("#e6e0d0", tvarrandigt("#48688f", 8, 3), byxor="#6b5a44", strumpa="#e6b991", byxliv=True, hangslen="#6b4a30", ett_hangsle=True, ficka="nasduk"), "keps_bak", POJKE),
-                                "slangbella", "hand", "skjut_slang"),
-    "kaffedrangen": Enhet(Sida(_t("#dcd2ba", byxor="#5b5146", forklade="#fbf6ea", forkladebrost=True, snore=False), "servett", P_LANG),
-                          Sida(_k(DRANG, monster=None, farg="#efe8d6", forklade="#fbf6ea", forkladebrost=True, hangslen=None, knalapp=None), "keps_rutig", LANG), "kaffepanna", "hang", "bjud", "korg_kaffe"),
+# Uppbådet: egna kläder, men samma mössa och samma armbindel.
+BLUS = Drakt("#7288a0", byxor="#5b5f66", byxliv=True, balte="#4a3424", skor="stovel", sko="#3a3230", knappar="#d6c9a4", krage="#e6e0d0", bindel=True)
+GARDE = Drakt("#48688f", STICKAT, byxor="#5a544c", skor="stovel", sko="#3a3230", rand="ja", extra=(D.troskplat,), bindel=True)
+POJKDRAKT = Drakt("#e6e0d0", tvarrandigt("#48688f", 8, 3), arm="#4f6f98", byxor="#6b5a44", strumpa="#e6b991", byxliv=True, hangslen="#6b4a30", ett_hangsle=True, ficka="nasduk", bindel=True, stor_bindel=True)
+
+# Varje enhet har sin egen silhuett i varje läger, och flera utseenden: t_rafsbrigaden, t_rafsbrigaden_2 och så vidare.
+# På Torpet är inga två likadana. På Storgården är det folket som skiljer, inte utrustningen. Namnen på enheterna står i
+# data/units.json (camps).
+SOLDATER: dict[str, tuple[Soldat, ...]] = {
+    # Krattkompaniet
+    "t_rafsbrigaden": (
+        Soldat(Sida(_t("#a5553f", byxor="#5b5146", snore=False, balte="#4a3424", scarf="#d8ab4e"), "kopp", PYSSLING), "kratta", "vapen", "rafsslag"),
+        Soldat(Sida(_t("#8d8a4e", tvarrandigt("#d9c58c", 9, 2.6), byxor="#6b4a3a", lapp="#b5683a"), "tesil", P_LANG), "kratta", "vapen", "rafsslag"),
+        Soldat(Sida(_t("#c08a4a", byxor="#5f5a50", scarf="#a5553f", lapp="#6d7b4a"), "sockerlock", P_RUND), "kratta", "vapen", "rafsslag")),
+    # Dörrvakten
+    "t_hogaffelgardet": (
+        Soldat(Sida(_t("#a9483a", byxor="#4f4a45", snore=False, extra=(A.grytlapp,)), "stickad_garde", P_RUND), "hogaffel", "vapen", "stota", "dorr_dass"),
+        Soldat(Sida(_t("#8a6a4a", byxor="#5b5146", snore=False, extra=(A.grytlapp,)), "stickad_garde_gron", P_RUND), "hogaffel", "vapen", "stota", "dorr_skafferi")),
+    # Gummibandet
+    "t_slangbellepojkarna": (
+        Soldat(Sida(_t("#c9a95e", tvarrandigt("#a5553f", 8, 3), byxor="#7a6a4a", snore=False), "snoddhatt", P_LITEN), "armborst", "gevar", "skjut_klyka"),
+        Soldat(Sida(_t("#9aa05c", byxor="#6b4a3a", lapp="#d8ab4e", scarf="#a5553f"), "klypor", P_LANG), "armborst", "gevar", "skjut_klyka")),
+    # Kaffepysslingen
+    "t_kaffedrangen": (Soldat(Sida(_t("#dcd2ba", byxor="#5b5146", forklade="#fbf6ea", forkladebrost=True, snore=False), "servett", P_LITEN), None, "bar", "bjud_panna", rygg="storpanna"),),
+    # Räfsbrigaden
+    "s_rafsbrigaden": (
+        Soldat(Sida(BLUS, "batmossa", MANNISKA), "rafsa", "vapen", "rafsslag"),
+        Soldat(Sida(_k(BLUS, farg="#8794a0", byxor="#4f5d70", vast="#4a5a70", ficka="nasduk"), "batmossa", BRED), "rafsa", "vapen", "rafsslag"),
+        Soldat(Sida(_k(BLUS, farg="#66809c", byxor="#6a655c", hangslen="#4a3424", balte=None), "batmossa", LANG), "rafsa", "vapen", "rafsslag")),
+    # Högaffelgardet
+    "s_hogaffelgardet": (
+        Soldat(Sida(GARDE, "brandhjalm", BRED), "hogaffel", "vapen", "stota", "kastrullock"),
+        Soldat(Sida(_k(GARDE, farg="#566f8c", byxor="#4f5258"), "brandhjalm", BRED), "hogaffel", "vapen", "stota", "kastrullock")),
+    # Slangbellepojkarna
+    "s_slangbellepojkarna": (
+        Soldat(Sida(POJKDRAKT, "keps_bak", POJKE), "slangbella", "hand", "skjut_slang"),
+        Soldat(Sida(_k(POJKDRAKT, farg="#8fa5bd", monster=None, byxor="#4f5d70", ficka=None, knappar="#e9e2cf"), "skolmossa", POJKE), "slangbella", "hand", "skjut_slang")),
+    # Kaffepigan
+    "s_kaffedrangen": (Soldat(Sida(_k(PIGKLADD, farg="#4a5f80", kjol="#4a5f80", bindel=True), "hatta", SMAL), "bricka", "bricka", "bjud_bricka"),),
 }
 
+VERKTYG = A.VERKTYG | D.VERKTYG
 RIGG = Rigg("folk", "folk@2x.png")
 
 
 def _drakt_id(d: Drakt, vad: str, *mer, _cache={}) -> str:
     """Kort och beständigt namn för en dräktdel: samma dräkt ger samma del."""
     if vad in ("overarm", "underarm"):
-        nyckel = (vad, d.arm or d.farg, d.bar_arm, bool(d.vast), d.armmonster or (d.monster if not d.arm else None), *mer)
+        nyckel = (vad, d.arm or d.farg, d.bar_arm, bool(d.vast), d.armmonster or (d.monster if not d.arm else None), *((d.stor_bindel,) if d.bindel and vad == "overarm" else ()), *mer)
     else:
         nyckel = (vad, d.byxor, d.byxmonster, bool(d.kjol), *((d.sko, d.skor, d.strumpa, d.knalapp, *mer) if vad == "vad" else ()))
     return _cache.setdefault(nyckel, f"{vad}_{len(_cache)}")
 
 
-UPPTAGNA = ("hang", "bar", "ok", "vapen")       # båda händerna håller i något
+UPPTAGNA = ("hang", "bar", "ok", "vapen", "bricka", "gevar")       # båda händerna håller i något
 
 
 def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=None, rygg=None, over=None, hals=None, hall="") -> dict:
@@ -376,10 +424,15 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
         if vy == "sida" and hatt.startswith("vante"):
             s["hatt:ledsen"] = (RIGG.del_(f"hatt_{hatt}_sida_slokar", lambda c: HATTAR[hatt](c, "sida", slokar=True)), rs * m.hatt, 0, hy)
         if verktyg:
-            s["verktyg"] = (RIGG.del_(verktyg, A.VERKTYG[verktyg], 100), storlek * hangande.get(verktyg, 1), 0, 0)
+            del_, rita = (f"{verktyg}_{vy}", D.bricka(vy)) if verktyg == "bricka" else (verktyg, VERKTYG[verktyg])
+            s["verktyg"] = (RIGG.del_(del_, rita, 100), storlek * hangande.get(verktyg, 1), 0, 0)
         if andra:
-            s["andra"] = (RIGG.del_(andra, A.VERKTYG[andra], 100), storlek * hangande.get(andra, 1), 0, 0)
-        if rygg:
+            v = "sida" if vy == "sida" else "fram"
+            del_, rita = (f"{andra}_{v}", D.dorr(*D.DORRAR[andra[5:]], v)) if andra.startswith("dorr_") else (andra, VERKTYG[andra])
+            s["andra"] = (RIGG.del_(del_, rita, 100), storlek * hangande.get(andra, 1), 0, 0)
+        if rygg == "storpanna":
+            s["rygg"] = (RIGG.del_(f"{rygg}_{vy}", D.storpanna(vy), 100), storlek, 0, 0)
+        elif rygg:
             v = "sida" if vy == "sida" else "bak"
             s["rygg"] = (RIGG.del_(f"{rygg}_{v}", getattr(A, rygg)(v), 100), storlek * (0.9 if liten else 1), 0, 0)
         if over:
@@ -422,9 +475,9 @@ def _samla() -> None:
     for i, (t, s) in enumerate(BARARVARIANTER, start=2):
         _folk(f"t_barare_{i}", t, "fri", "plocka", mes=True)
         _folk(f"s_barare_{i}", s, "fri", "plocka")
-    for e, d in SOLDATER.items():
-        for lager, sida in (("t", d.t), ("s", d.s)):
-            _folk(f"{lager}_{e}", sida, d.hall, d.slag, d.slag, verktyg=d.verktyg, andra=d.andra)
+    for e, utseenden in SOLDATER.items():
+        for i, d in enumerate(utseenden, start=1):
+            _folk(e if i == 1 else f"{e}_{i}", d.sida, d.hall, d.slag, d.slag, verktyg=d.verktyg, andra=d.andra, rygg=d.rygg)
 
     # Gubbarna. Algot: blå keps, vitt skägg, rutig skjorta och blåställ. Holger: hatt, väst och klocka.
     algot = Drakt("#f0e6cc", rutigt("#b8402f", 8, 2.2), byxor="#41618c", byxliv=True, haklapp=True, hangslen="#41618c", skor="trasko", knalapp="#b98a4a", ficka="tumstock", bar_arm=True)
@@ -433,16 +486,23 @@ def _samla() -> None:
     _folk("s_gubben", Sida(holger, "holgerhatt", HOLGER), "axel", "skjut_bossa", "skjut_bossa", "holger", verktyg="bossa")
 
     # Fläskkavalleristen, traktorföraren och katapultens två karlar, som ritas ihop med djuret eller maskinen
-    ryttare = Drakt("#48688f", STICKAT, byxor="#7a6a55", balte="#4a3424", skor="stovel", sko="#3a2f28", scarf="#f0ead8", rand="ja")
+    ryttare = Drakt("#48688f", STICKAT, byxor="#7a6a55", balte="#4a3424", skor="stovel", sko="#3a2f28", scarf="#f0ead8", rand="ja", bindel=True)
     _folk("s_ryttare", Sida(ryttare, "stickad_garde_s", MANNISKA), "vapen", "rida_sla", "rida_sla", verktyg="tralans")
-    _folk("s_forare", Sida(_k(YRKEN["maskinist"].s.drakt, scarf="#e6dcc4"), "keps_forare", MANNISKA), "fri", "kora", "kora")
+    _folk("s_forare", Sida(_k(YRKEN["maskinist"].s.drakt, scarf="#e6dcc4", bindel=True), "keps_forare", MANNISKA), "fri", "kora", "kora")
     _folk("t_skytt", Sida(_t("#a5894f", lapp="#5f7c96", balte="#4a3424", snore=False), "kork", PYSSLING), "fri", "knuffa", "heja")
     _folk("t_skytt_2", Sida(_t("#a5553f"), "notskal", PYSSLING), "fri", "knuffa", "heja")
 
+    # De som följer med på kon, mattpiskaren, skrindan och cyklarna (art/animals/armedjur.py)
+    _folk("t_kodrivare", Sida(_t("#6d9484", rutigt("#d9e0cc", 7, 1.4), byxor="#6b4a3a", lapp="#d8ab4e"), "duk_gul", P_LITEN), "fri", "rida_locka", "rida_locka", verktyg="hospo")
+    _folk("t_eldare", Sida(_t("#7b6a58", byxor="#3f3b39", flott=True, flottfarg="#2b2826", scarf="#a5553f", bar_arm=True), "vedskiva", PYSSLING), "fri", "mata", "heja", verktyg="vedtra")
+    _folk("s_kusk", Sida(_k(BLUS, farg="#d9d3c4", byxor="#6a655c", vast="#4a5a70", bindel=True, scarf="#3f66a0"), "filthatt_gra", RUND), "fri", "kora", "kora")
+    _folk("s_cyklist", Sida(Drakt("#3a3d46", byxor="#3a3d46", krage="#fbf7ec", knappar="#d6c9a4", sko="#26241f", bindel=True), "batmossa", POJKE), "fri", "cykla", "cykla_sla")
+    _folk("s_cyklist_2", Sida(_k(BLUS, farg="#7f93a8", skor="kanga", strumpa="#c9c2b2"), "batmossa", MANNISKA), "fri", "cykla", "cykla_sla")
+
     # Lösa delar som spelet sätter dit
     RIGG.del_("vara_agg", A.stort_agg, 100)
-    for n in ("kopp", "slangbella_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare", "lie", "skoppa", "spett", "metspo_ute", "metspo_ute_lang", "metspo_fisk", "pipa"):
-        RIGG.del_(n, A.VERKTYG[n], 100)
+    for n in ("kopp", "slangbella_spand", "armborst_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare", "lie", "skoppa", "spett", "metspo_ute", "metspo_ute_lang", "metspo_fisk", "pipa"):
+        RIGG.del_(n, VERKTYG[n], 100)
 
 
 _samla()

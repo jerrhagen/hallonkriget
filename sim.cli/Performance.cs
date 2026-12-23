@@ -252,7 +252,7 @@ public static class Performance
     }
 
     /// <summary>
-    /// Sparar och laddar som LocalMatch, med SaveFile. "ladda" är med uppvärmd kod och "första gången" i ett nystartat program,
+    /// Sparar och laddar som LocalMatch, med SaveFile. "skriva av" är den del av att spara som matchen måste stå still för. "ladda" är med uppvärmd kod och "första gången" i ett nystartat program,
     /// som när någon fortsätter gårdagens match. "spela upp" är det som händer med en sparfil från ett annat bygge.
     /// </summary>
     private static void SaveAndLoad(GameData data, string dataDir, MapDef map, ulong seed, int last)
@@ -265,7 +265,7 @@ public static class Performance
         string path = Path.GetTempFileName();
         Console.WriteLine();
         Console.WriteLine($"Spara och ladda på {map.Id}, {map.Starts.Length} gårdar, frö {seed}. Millisekunder.");
-        Console.WriteLine($"{"",-12}{"spara",8}{"fil, kB",9}{"ladda",9}{"första gången",15}{"spela upp",11}{"varav kontrollsummor",22}{"matchen i minnet, MB",22}");
+        Console.WriteLine($"{"",-12}{"skriva av",10}{"spara",8}{"fil, kB",9}{"ladda",9}{"första gången",15}{"spela upp",11}{"varav kontrollsummor",22}{"matchen i minnet, MB",22}");
         foreach (int minute in new[] { 30, 60, 120 }.Where(m => m <= last))
         {
             while (state.TickCount < minute * 600)
@@ -278,6 +278,7 @@ public static class Performance
             }
             byte[] file = Array.Empty<byte>();
             long save = Best(5, () => file = SaveFile.Write(replay, moment));
+            long take = Best(5, () => SaveFile.Take(replay, moment));
 
             long kept = GC.GetTotalMemory(true);
             var loaded = SaveFile.Read(file, data).Moment;
@@ -294,7 +295,7 @@ public static class Performance
             if (played.Hash() != state.Hash()) Console.WriteLine("FEL: den uppspelade matchen är en annan");
             // Kontrollsummorna: en för var hundrade tick, och de blir dyrare ju mer som finns på kartan. Här är alla som den sista.
             long check = Best(20, () => state.Hash()) * replay.Checksums.Count;
-            Console.WriteLine($"minut {minute,-6}{Milli(save),8:F1}{file.Length / 1024.0,9:F0}{Milli(load),9:F0}{first,15:F0}{Milli(play),11:F0}{Milli(check),22:F0}{kept / 1e6,22:F1}");
+            Console.WriteLine($"minut {minute,-6}{Milli(take),10:F1}{Milli(save),8:F1}{file.Length / 1024.0,9:F0}{Milli(load),9:F0}{first,15:F0}{Milli(play),11:F0}{Milli(check),22:F0}{kept / 1e6,22:F1}");
         }
         File.Delete(path);
     }

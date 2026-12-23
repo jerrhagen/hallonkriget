@@ -143,7 +143,7 @@ public sealed class LocalMatch : IMatch
     }
 
     /// <summary>Utan rådgivare, i en visning, sparas bara reprisen: han går inte att börja om mitt i.</summary>
-    public void Save(string path) => File.WriteAllBytes(path, SaveFile.Write(Replay, Advisor is { } a ? new SaveFile.Moment(State, Memory, a) : null));
+    public Func<byte[]> Pack() => SaveFile.Take(Replay, Advisor is { } a ? new SaveFile.Moment(State, Memory, a) : null);
 
     /// <summary>Läser en sparfil: ögonblicksbilden om den går att använda, annars spelas matchen upp till där den sparades.</summary>
     public static LocalMatch Load(string path, GameData data)

@@ -15,16 +15,21 @@ namespace Hallonkriget.Game.Ui;
 public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, string? Problem)
 {
     public string Progress => Catalog.Clock(Tick);
+
+    public bool IsAutomatic => System.IO.Path.GetFileName(Path).StartsWith(AutoSaves.SavePrefix);
+
+    /// <summary>Hur det kom sig att den sparades, när det inte var med Spara i menyn. Annars tomt.</summary>
+    public string How => Path == SaveFiles.Quick ? "snabbsparat" : Path == SaveFiles.Left ? "sparat när du lämnade" : IsAutomatic ? "sparat av sig självt" : "";
 }
 
 /// <summary>
-/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas av sig självt när man lämnar en match har
-/// var sin fil som skrivs över; Spara i menyn gör en ny fil varje gång.
+/// Sparfilerna i user://spara/. Snabbsparet (F5) och det som sparas när man lämnar en match har var sin fil som skrivs
+/// över; Spara i menyn gör en ny fil varje gång. Under matchen sparar AutoSaves var femte minut.
 /// </summary>
 public static class SaveFiles
 {
     public static string Quick => Path.Combine(GameFiles.SaveDir, "snabbspar.hkr");
-    public static string Auto => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
+    public static string Left => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
     public static string Fresh => Path.Combine(GameFiles.SaveDir, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
 
     /// <summary>
@@ -36,8 +41,8 @@ public static class SaveFiles
         var list = new List<SaveFile>();
         foreach (var path in Directory.GetFiles(GameFiles.SaveDir, "*.hkr"))
         {
-            // Nätspelet lägger matcher som gått isär här, för felsökning. De är inga sparade spel.
-            if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_"))) continue;
+            // Nätspelet lägger sina repriser här. De är inga sparade spel.
+            if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_") || file.StartsWith(AutoSaves.ReplayPrefix))) continue;
             var bytes = Array.Empty<byte>();
             try
             {
@@ -72,15 +77,16 @@ public static class SaveFiles
         }
     }
 
-    /// <summary>Den senaste som går att spela vidare.</summary>
-    public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Problem is null);
+    /// <summary>
+    /// Den senaste som går att spela vidare. Det som sparades av sig självt räknas bara om spelet stängdes oväntat
+    /// (interrupted): annars är matchen avgjord eller sparad när man lämnade den.
+    /// </summary>
+    public static SaveFile? Latest(GameData data, bool interrupted) => All(data).FirstOrDefault(f => f.Problem is null && (interrupted || !f.IsAutomatic));
 
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
     public static void Save(IMatch match, string path)
     {
-        string half = path + ".ny";
-        match.Save(half);
-        File.Move(half, path, overwrite: true);
+        AutoSaves.WriteSafely(path, match.Pack()());
         Godot.GD.Print($"Sparat: {path}");
     }
 }

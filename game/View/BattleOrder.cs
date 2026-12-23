@@ -66,6 +66,10 @@ public sealed class BattleOrder
         "flaskkavalleriet" => 36,
         "traktorn" => 48,
         "vedkatapulten" => 46,
+        "rosa" => 40,
+        "angpiskan" => 50,
+        "hoskrindan" => 70,
+        "cykelkaren" => 32,
         _ => 23,
     };
 
@@ -75,6 +79,7 @@ public sealed class BattleOrder
         "honschocktruppen" => 0.36f,
         "gasskvadronen" => 0.44f,
         "flaskkavalleriet" => 0.8f,
+        "cykelkaren" => 0.7f,
         _ => 0.56f,
     };
 

@@ -27,31 +27,46 @@ public static class SaveFile
     private static readonly byte[] Magic = "HKBILD01"u8.ToArray();
 
     /// <summary>Reprisen, och bilden om det finns en. Går bilden inte att skriva sparas matchen ändå.</summary>
-    public static byte[] Write(SimReplay replay, Moment? moment)
+    public static byte[] Write(SimReplay replay, Moment? moment) => Take(replay, moment)();
+
+    /// <summary>
+    /// Skriver av matchen som den är nu, och svarar med det som är kvar att göra: att packa ihop bilden. Det tar längre tid än
+    /// att skriva av den, men rör inte matchen, så det går att göra på en annan tråd medan den fortsätter.
+    /// </summary>
+    public static Func<byte[]> Take(SimReplay replay, Moment? moment)
     {
-        using var file = new MemoryStream();
-        replay.Write(file);
-        if (moment is null) return file.ToArray();
-        long end = file.Length;
+        byte[] whole = replay.ToBytes();
+        if (moment is null) return () => whole;
+        byte[] picture;
+        ulong build, hash = moment.State.Hash();
+        int tick = moment.State.TickCount;
         try
         {
-            using var packed = new MemoryStream();
-            using (var zip = new BrotliStream(packed, CompressionLevel.Fastest, leaveOpen: true)) zip.Write(Snapshot.Write(moment, moment.State.Data));
-            byte[] bytes = packed.ToArray();
-            using var writer = new BinaryWriter(file, System.Text.Encoding.UTF8, leaveOpen: true);
-            writer.Write(Magic);
-            writer.Write(Snapshot.Build(typeof(Moment), moment.State.Data));
-            writer.Write(moment.State.TickCount);
-            writer.Write(moment.State.Hash());
-            writer.Write(Snapshot.Checksum(bytes));
-            writer.Write(bytes.Length);
-            writer.Write(bytes);
+            picture = Snapshot.Write(moment, moment.State.Data);
+            build = Snapshot.Build(typeof(Moment), moment.State.Data);
         }
         catch (Exception e) when (e is NotSupportedException or InvalidOperationException or ArgumentException)
         {
-            file.SetLength(end);
+            return () => whole;
         }
-        return file.ToArray();
+        return () =>
+        {
+            using var packed = new MemoryStream();
+            using (var zip = new BrotliStream(packed, CompressionLevel.Fastest, leaveOpen: true)) zip.Write(picture);
+            byte[] bytes = packed.ToArray();
+            using var file = new MemoryStream();
+            using var writer = new BinaryWriter(file);
+            writer.Write(whole);
+            writer.Write(Magic);
+            writer.Write(build);
+            writer.Write(tick);
+            writer.Write(hash);
+            writer.Write(Snapshot.Checksum(bytes));
+            writer.Write(bytes.Length);
+            writer.Write(bytes);
+            writer.Flush();
+            return file.ToArray();
+        };
     }
 
     /// <summary>

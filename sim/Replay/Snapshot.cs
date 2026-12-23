@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -76,7 +77,65 @@ internal sealed class Layout
 {
     public enum Kind { Object, String, Array, List, Map, Set, Queue }
 
+    /// <summary>Hur ett värde av en typ skrivs: som en pekare, ett tal, ett tal som får saknas, eller fält för fält.</summary>
+    public enum Way : byte { Pointer, Number, Maybe, Fields }
+
+    /// <summary>Ett fält, eller det som ligger i en lista. Typen frågas ut en gång: frågorna kostar mer än att skriva värdet.</summary>
+    public sealed class Slot
+    {
+        public readonly FieldInfo? Field;
+        public readonly Type Type;
+        public readonly TypeCode Code;
+        public readonly Way Way;
+
+        /// <summary>Det som ligger i en Nullable.</summary>
+        public readonly Slot? Inner;
+
+        /// <summary>
+        /// Så många byte är det i minnet, om det bara är tal utan luft emellan, som en TilePoint. En hel lista av dem är då en enda
+        /// kopia, och det mesta i en match är vägarna folk går. Annars noll: det som råkar ligga i luften får inte följa med.
+        /// </summary>
+        public readonly int Packed;
+
+        /// <summary>Fälten i en struct.</summary>
+        public Layout Parts => _parts ??= Of(Type);
+        private Layout? _parts;
+
+        public Slot(Type type, FieldInfo? field = null)
+        {
+            (Type, Field) = (type, field);
+            if (!type.IsValueType) return;
+            Code = Type.GetTypeCode(type);
+            if (Types.IsNumber(type)) Way = Way.Number;
+            else if (Nullable.GetUnderlyingType(type) is { } inner) (Way, Inner) = (Way.Maybe, new Slot(inner));
+            else Way = Way.Fields;
+            if (Way != Way.Maybe && Solid(type) is var bytes && bytes == Size(type)) Packed = bytes;
+        }
+
+        /// <summary>Summan av talen i en struct, eller -1 om det finns något annat i den.</summary>
+        private static int Solid(Type type)
+        {
+            if (Types.IsNumber(type)) return Size(type);
+            int sum = 0;
+            foreach (var f in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                if (!f.FieldType.IsValueType || Solid(f.FieldType) is not (> 0 and var part)) return -1;
+                sum += part;
+            }
+            return sum;
+        }
+
+        private static int Size(Type type) => (int)typeof(Unsafe).GetMethod(nameof(Unsafe.SizeOf))!.MakeGenericMethod(type).Invoke(null, null)!;
+    }
+
+    /// <summary>Elementen som de ligger i minnet, för den som är Packed.</summary>
+    public static Span<byte> Raw(Array elements, int size) => MemoryMarshal.CreateSpan(ref MemoryMarshal.GetArrayDataReference(elements), elements.Length * size);
+
     public readonly Kind Sort;
+    public readonly Slot[] Slots = Array.Empty<Slot>();
+
+    /// <summary>Det som ligger i samlingen, som Element men utfrågat.</summary>
+    public readonly Slot? Item;
     public readonly FieldInfo[] Fields = Array.Empty<FieldInfo>();
 
     /// <summary>Det som ligger i listan eller arrayen.</summary>
@@ -104,6 +163,7 @@ internal sealed class Layout
         {
             if (!type.IsSZArray) throw new NotSupportedException($"{type}: bara vanliga arrayer går att spara");
             (Sort, Element) = (Kind.Array, type.GetElementType());
+            Item = new Slot(Element!);
             return;
         }
         if (type.IsGenericType)
@@ -114,7 +174,11 @@ internal sealed class Layout
             if (open == typeof(Queue<>)) (Sort, Element) = (Kind.Queue, arguments[0]);
             if (open == typeof(HashSet<>)) (Sort, Element) = (Kind.Set, arguments[0]); // determinism-ok: en typ som gränssnittets minne använder
             if (open == typeof(Dictionary<,>)) (Sort, Element) = (Kind.Map, typeof(KeyValuePair<,>).MakeGenericType(arguments)); // determinism-ok: en typ som gränssnittets minne använder
-            if (Element is not null) return;
+            if (Element is not null)
+            {
+                Item = new Slot(Element);
+                return;
+            }
         }
         if (typeof(Delegate).IsAssignableFrom(type)) throw new NotSupportedException($"{type}: en delegat går inte att spara");
         var fields = new List<FieldInfo>();
@@ -124,24 +188,33 @@ internal sealed class Layout
         // GetFields lovar ingen ordning.
         fields.Sort((a, b) => a.MetadataToken != b.MetadataToken ? a.MetadataToken.CompareTo(b.MetadataToken) : string.CompareOrdinal(a.DeclaringType!.Name, b.DeclaringType!.Name));
         Fields = fields.ToArray();
+        Slots = Array.ConvertAll(Fields, f => new Slot(f.FieldType, f));
     }
 
     /// <summary>Allt i samlingen i ordning, som en array av elementen.</summary>
     public Array Elements(object collection)
     {
         if (collection is Array array) return array;
+        if (Sort == Kind.List)
+        {
+            var all = Array.CreateInstance(Element!, ((ICollection)collection).Count);
+            ((ICollection)collection).CopyTo(all, 0);
+            return all;
+        }
         var list = new ArrayList();
         foreach (object? item in (IEnumerable)collection) list.Add(item);
         return list.ToArray(Element!);
     }
+
+    private MethodInfo? _addRange;
 
     /// <summary>Lägger elementen i den tomma samlingen.</summary>
     public void Fill(object collection, Array elements)
     {
         if (Sort == Kind.List)
         {
-            var list = (IList)collection;
-            foreach (object? item in elements) list.Add(item);
+            _addRange ??= collection.GetType().GetMethod("AddRange")!;
+            _addRange.Invoke(collection, new object[] { elements });
         }
         else if (Sort == Kind.Map)
         {
@@ -239,7 +312,9 @@ internal sealed class KnownObjects
 /// <summary>Alla sorters heltal, tecken och uppräkningar som ett och samma 64-bitars tal, och tillbaka.</summary>
 internal static class Numeral
 {
-    public static ulong Of(object value) => Type.GetTypeCode(value.GetType()) switch
+    public static ulong Of(object value) => Of(value, Type.GetTypeCode(value.GetType()));
+
+    public static ulong Of(object value, TypeCode code) => code switch
     {
         TypeCode.Boolean => (bool)value ? 1UL : 0UL,
         TypeCode.Byte => (byte)value,
@@ -332,7 +407,7 @@ internal sealed class SnapshotWriter
                 break;
             default:
                 if (layout.Sort is Layout.Kind.Map or Layout.Kind.Set) RequireDefaultOrder(value);
-                Elements(layout.Elements(value), layout.Element!);
+                Elements(layout.Elements(value), layout.Item!);
                 break;
         }
     }
@@ -346,38 +421,43 @@ internal sealed class SnapshotWriter
         if (!comparer.Equals(usual)) throw new NotSupportedException($"{type} med en egen jämförelse går inte att spara");
     }
 
-    private void Elements(Array elements, Type element)
+    private void Elements(Array elements, Layout.Slot item)
     {
         Number((ulong)elements.Length);
-        if (Types.IsNumber(element))
-        {
-            var raw = new byte[Buffer.ByteLength(elements)];
-            Buffer.BlockCopy(elements, 0, raw, 0, raw.Length);
-            _out.Write(raw);
-        }
-        else foreach (object? item in elements) Value(element, item);
+        if (item.Packed > 0) _out.Write(Layout.Raw(elements, item.Packed));
+        else if (elements is object?[] objects) foreach (object? o in objects) Any(o);
+        else foreach (object? o in elements) Value(item, o);
     }
 
     private void Fields(Layout layout, object value)
     {
-        foreach (var f in layout.Fields)
+        foreach (var slot in layout.Slots)
         {
+            var f = slot.Field!;
             object? content = f.GetValue(value);
-            if (content is Delegate) throw new NotSupportedException($"{f.DeclaringType!.Name}.{f.Name}: en delegat går inte att spara. Räknas fältet fram igen ska det ha [NotSaved].");
-            Value(f.FieldType, content);
+            if (slot.Way == Layout.Way.Pointer && content is Delegate) throw new NotSupportedException($"{f.DeclaringType!.Name}.{f.Name}: en delegat går inte att spara. Räknas fältet fram igen ska det ha [NotSaved].");
+            Value(slot, content);
         }
     }
 
-    private void Value(Type declared, object? value)
+    private void Value(Layout.Slot slot, object? value)
     {
-        if (!declared.IsValueType) Any(value);
-        else if (Types.IsNumber(declared)) Number(Numeral.Of(value!));
-        else if (Nullable.GetUnderlyingType(declared) is { } inner)
+        switch (slot.Way)
         {
-            Number(value is null ? 0UL : 1UL);
-            if (value is not null) Value(inner, value);
+            case Layout.Way.Pointer:
+                Any(value);
+                break;
+            case Layout.Way.Number:
+                Number(Numeral.Of(value!, slot.Code));
+                break;
+            case Layout.Way.Maybe:
+                Number(value is null ? 0UL : 1UL);
+                if (value is not null) Value(slot.Inner!, value);
+                break;
+            default:
+                Fields(slot.Parts, value!);
+                break;
         }
-        else Fields(Layout.Of(declared), value!);
     }
 
     private void WriteType(Type type)
@@ -446,7 +526,7 @@ internal sealed class SnapshotReader
             case Layout.Kind.Array:
                 var array = Array.CreateInstance(layout.Element!, count);
                 _read[place] = array;
-                Elements(array, layout.Element!);
+                Elements(array, layout.Item!);
                 return array;
             case Layout.Kind.Object:
                 object value = _read[place] = RuntimeHelpers.GetUninitializedObject(type);
@@ -455,35 +535,38 @@ internal sealed class SnapshotReader
             default:
                 object collection = _read[place] = Activator.CreateInstance(type)!;
                 var elements = Array.CreateInstance(layout.Element!, count);
-                Elements(elements, layout.Element!);
+                Elements(elements, layout.Item!);
                 layout.Fill(collection, elements);
                 return collection;
         }
     }
 
-    private void Elements(Array elements, Type element)
+    private void Elements(Array elements, Layout.Slot item)
     {
-        if (Types.IsNumber(element))
+        if (item.Packed > 0)
         {
-            int bytes = Buffer.ByteLength(elements);
-            Buffer.BlockCopy(_in, _at, elements, 0, bytes);
-            _at += bytes;
+            var raw = Layout.Raw(elements, item.Packed);
+            _in.AsSpan(_at, raw.Length).CopyTo(raw);
+            _at += raw.Length;
         }
-        else for (int i = 0; i < elements.Length; i++) elements.SetValue(Value(element), i);
+        else for (int i = 0; i < elements.Length; i++) elements.SetValue(Value(item), i);
     }
 
     private void Fields(Layout layout, object value)
     {
-        foreach (var f in layout.Fields) f.SetValue(value, Value(f.FieldType));
+        foreach (var slot in layout.Slots) slot.Field!.SetValue(value, Value(slot));
     }
 
-    private object? Value(Type declared)
+    private object? Value(Layout.Slot slot)
     {
-        if (!declared.IsValueType) return Any();
-        if (Types.IsNumber(declared)) return Numeral.To(declared, Number());
-        if (Nullable.GetUnderlyingType(declared) is { } inner) return Number() == 0 ? null : Value(inner);
-        object value = RuntimeHelpers.GetUninitializedObject(declared);
-        Fields(Layout.Of(declared), value);
+        switch (slot.Way)
+        {
+            case Layout.Way.Pointer: return Any();
+            case Layout.Way.Number: return Numeral.To(slot.Type, Number());
+            case Layout.Way.Maybe: return Number() == 0 ? null : Value(slot.Inner!);
+        }
+        object value = RuntimeHelpers.GetUninitializedObject(slot.Type);
+        Fields(slot.Parts, value);
         return value;
     }
 
