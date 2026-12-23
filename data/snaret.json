@@ -1,0 +1,6 @@
+{
+  "_kommentar": "Hallonsnåret som ett andra sätt att vinna en vanlig match (sim/Military/GameState.Thicket.cs). jars: så många burkar sylt ska gården ha kokat under matchen. hold_minutes: så länge ska den ha hållit snåret. Klockan går medan gården har en människa under vapen vid snåret (gubben räknas inte) och ingen annan har någon soldat eller något djur där. unwind_percent: håller en annan gård snåret går den egna klockan bakåt så fort, i procent av normal fart (hela tiotal); står ingen där står den still. Snårets plats är thicket i kartans fil.",
+  "jars": 10,
+  "hold_minutes": 10,
+  "unwind_percent": 70
+}

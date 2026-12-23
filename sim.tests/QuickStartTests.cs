@@ -120,10 +120,10 @@ public class QuickStartTests
     }
 
     [Fact]
-    public void ANormalMatchIsTheSameAsBefore()
+    public void ANormalMatchOnlyHasTheFirstHouses()
     {
         var s = Quick("grannarna", start: MatchStart.Normal);
-        Assert.Equal(2, s.Buildings.Count);
+        Assert.Equal(2 + TestData.Game.StartFor(Faction.Torpet)!.Houses.Length + TestData.Game.StartFor(Faction.Storgarden)!.Houses.Length, s.Buildings.Count);
         Assert.Equal(MatchStart.Normal, MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false)).Start);
     }
 

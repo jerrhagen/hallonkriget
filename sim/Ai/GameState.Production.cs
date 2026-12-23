@@ -65,7 +65,7 @@ public sealed partial class GameState
     {
         foreach (var a in recipe.In)
             if (b.InputCount(a.Good) + b.Incoming[a.Good] + Available(player, a.Good) < a.Count) return false;
-        return recipe.Gather is not { } g || FindGatherTile(b.Entrance, g, b.WorkerId) is not null;
+        return recipe.Gather is not { } g || FindGatherTile(b, g, b.WorkerId) is not null;
     }
 
     /// <summary>

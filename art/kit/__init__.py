@@ -19,7 +19,7 @@ Läs art/STIL.md först. Minsta möjliga byggnad:
 """
 from svglib import ellipse_points, rect_points  # noqa: F401
 
-from kit import props  # noqa: F401
+from kit import liv, props  # noqa: F401
 from kit.building import site_clutter, variants  # noqa: F401
 from kit.factions import FACTIONS  # noqa: F401
 from kit.house import Chimney, Door, Gate, Hatch, House, Porch, Window, pick, ribbon  # noqa: F401

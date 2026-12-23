@@ -48,7 +48,8 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         var unit = hud.Data.Units[g.Unit];
         var members = Members(hud, g).ToList();
         string coffee = Icons.Good(hud.Data, hud.Data.GoodIndex("kaffe")), food = Icons.Symbol("mata"), attack = Icons.Symbol("anfall");
-        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, "I strid.", attack);
+        if (members.Any(p => p.StormTicks > 0)) return new(Kind.Fights, "Stormar.", Icons.Symbol("storma"));
+        if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", attack);
         if (g.StillUntil > hud.State.TickCount)
         {
             if (members.Any(hud.State.IsInChurch)) return new(Kind.Rests, "Kyrktid. Slår ingen förrän klockorna har tystnat.", Icons.Symbol("varning"));

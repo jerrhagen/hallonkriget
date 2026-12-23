@@ -99,6 +99,9 @@ public enum CommandType : byte
     /// eller sätter sig på bordet, och hunden skrämmer dem som går förbi. En egen hundkoja: hunden följer med. Den egna stugan: hem.
     /// </summary>
     SendScout = 27,
+
+    /// <summary>Storma: gruppen springer de sista rutorna mot den närmaste fienden, och det första slaget blir hårdare. A: gruppen.</summary>
+    StormGroup = 28,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

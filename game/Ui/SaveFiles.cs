@@ -49,7 +49,7 @@ public static class SaveFiles
                 bytes = File.ReadAllBytes(path);
                 var replay = SimReplay.FromBytes(bytes);
                 var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
-                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}"
+                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
                     : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
                 list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
             }

@@ -168,6 +168,20 @@ public class HumorTests
         Assert.Equal(55, sow.Mood);
     }
 
+    /// <summary>I full galopp mot fienden ser hon inga potatisar.</summary>
+    [Fact]
+    public void AStormingSowRunsPastThePotatoes()
+    {
+        var n = Quiet();
+        n.House(0, "akern", 38, 18, "potatis", 3);
+        var sow = Soldier(n, 1, "flaskkavalleriet", 50, 21);
+        n.Run(3);
+        n.State.Tick(new[] { new Command(n.State.TickCount, 1, CommandType.MoveGroup, sow.Group, 25, 21) });
+        sow.StormTicks = 200;
+        n.RunUntil(() => sow.Tile.X <= 32);
+        Assert.False(n.Saw(GameEventKind.AtePotato));
+    }
+
     [Fact]
     public void SheEatsTheRipeOnesInTheField()
     {

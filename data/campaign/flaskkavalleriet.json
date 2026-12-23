@@ -110,7 +110,7 @@
     {
       "minute": 26,
       "say": "Allt fläsk som Storgården har är nu på väg hit.",
-      "wave": [{ "unit": "flaskkavalleriet", "count": 4, "at": [64, 18], "targets": ["boden"] }]
+      "wave": [{ "unit": "flaskkavalleriet", "count": 5, "at": [64, 18], "targets": ["boden"] }]
     }
   ]
 }

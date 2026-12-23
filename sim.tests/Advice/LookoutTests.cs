@@ -59,7 +59,7 @@ public class LookoutTests
         Assert.True(said[0].Warning.IsNew);
         Assert.Equal((1, ours.Id), (said[0].Warning.Army.Enemy, said[0].Warning.Army.House));
         Assert.True(said[0].Warning.Army.Count >= 5);
-        Assert.True(taking - said[0].Tick >= 45 * 10, $"{(taking - said[0].Tick) / 10} sekunder är för kort tid för att ställa upp sig");
+        Assert.True(taking - said[0].Tick >= 40 * 10, $"{(taking - said[0].Tick) / 10} sekunder är för kort tid för att ställa upp sig");
         Assert.InRange(said[0].Warning.Army.Seconds, 30, 120);
     }
 

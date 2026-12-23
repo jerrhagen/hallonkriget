@@ -123,10 +123,10 @@ public sealed partial class GameState
 
     // ---- Potatisen ----
 
-    /// <summary>En sugga på väg förbi mogen potatis, en låda utanför ett hus eller en potatis på marken stannar och äter. Mitt i en strid har hon annat för sig.</summary>
+    /// <summary>En sugga på väg förbi mogen potatis, en låda utanför ett hus eller en potatis på marken stannar och äter. Mitt i en strid eller en stormning har hon annat för sig.</summary>
     private bool StopsToEat(Person p)
     {
-        if (Data.Humor?.Potato is not { } rules || p.Unit != rules.Unit || p.Foe >= 0 || p.CombatTicks > 0 || TickCount < p.SatedUntil || p.PathIndex >= p.Path.Count - 1) return false;
+        if (Data.Humor?.Potato is not { } rules || p.Unit != rules.Unit || p.Foe >= 0 || p.CombatTicks > 0 || p.StormTicks > 0 || TickCount < p.SatedUntil || p.PathIndex >= p.Path.Count - 1) return false;
         int house = -1;
         if (DroppedNear(p.Tile, rules.Radius, rules.Good) is { } found) TakeDropped(found, 1);
         else if (PotatoHouse(p.Tile, rules) is { } b) house = b.Id;

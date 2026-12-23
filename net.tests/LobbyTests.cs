@@ -140,9 +140,12 @@ public class LobbyTests
         var kalle = table.Join("Kalle");
         table.Run(500);
         Assert.Equal(MatchStart.Normal, kalle.Session.Lobby.Start);
+        Assert.Equal(VictoryRule.ThicketOrStores, kalle.Session.Lobby.Victory);
         table.Host.SetStart(MatchStart.Quick);
+        table.Host.SetVictory(VictoryRule.StoresOnly);
         table.Run(500);
         Assert.Equal(MatchStart.Quick, kalle.Session.Lobby.Start);
+        Assert.Equal(VictoryRule.StoresOnly, kalle.Session.Lobby.Victory);
         ((ClientSession)kalle.Session).Choose(Faction.Storgarden, true);
         table.Run(500);
         Assert.True(table.Host.Start(7));
@@ -151,6 +154,8 @@ public class LobbyTests
         {
             var game = seat.Session.Game!;
             Assert.Equal(MatchStart.Quick, game.Replay.Start);
+            Assert.Equal(VictoryRule.StoresOnly, game.Replay.Victory);
+            Assert.False(game.State.HasThicketVictory);
             Assert.All(game.State.Players, p => Assert.True(game.State.Buildings.Count(b => b.Owner == p.Id) > 15));
         }
         Assert.True(table.Host.Game!.State.TickCount > 10);

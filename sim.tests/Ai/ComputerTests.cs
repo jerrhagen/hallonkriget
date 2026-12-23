@@ -167,7 +167,7 @@ public class ComputerTests
         var map = TestData.Map("hallonbacken");
         var s = GameState.NewMatch(MatchSetup.OnMap(4, map, TestData.Game, map.Starts
             .Select((_, i) => new PlayerSetup(i % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, Difficulty.Normal)).ToArray()));
-        var homes = s.Buildings.ToList();
+        var homes = s.Buildings.Where(b => !b.Def.Buildable).ToList();
         Assert.Equal(4, homes.Count);
         for (byte p = 0; p < 4; p++)
         {

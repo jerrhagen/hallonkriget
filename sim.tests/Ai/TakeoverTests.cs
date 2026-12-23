@@ -25,15 +25,16 @@ public class TakeoverTests
     {
         var s = Match();
         Run(s, 600);
-        Assert.Equal(1, s.Buildings.Count(b => b.Owner == 1));
+        int given = s.Buildings.Count(b => b.Owner == 0);
+        Assert.Equal(given, s.Buildings.Count(b => b.Owner == 1));
         s.Tick(new[] { Takeover(s, 1, Difficulty.Hard) });
 
         Assert.True(s.Players[1].IsComputer);
         Assert.Equal(Difficulty.Hard, s.Players[1].Difficulty);
         Assert.False(s.Players[0].IsComputer);
         Run(s, 10 * 600);
-        Assert.True(s.Buildings.Count(b => b.Owner == 1 && b.Stage == BuildingStage.Done) > 3);
-        Assert.Equal(1, s.Buildings.Count(b => b.Owner == 0));
+        Assert.True(s.Buildings.Count(b => b.Owner == 1 && b.Stage == BuildingStage.Done) > given + 2);
+        Assert.Equal(given, s.Buildings.Count(b => b.Owner == 0));
     }
 
     /// <summary>Det spelaren hann bygga räknas av mot byggordningen, så att datorn inte bygger det en gång till.</summary>
@@ -44,12 +45,13 @@ public class TakeoverTests
         var first = TestData.Game.Computer!.Steps[0];
         var def = TestData.Game.Buildings[first.Building];
         var home = s.Buildings.First(b => b.Owner == 1);
+        int given = s.Buildings.Count(b => b.Owner == 1);
         var spot = s.FindSpot(1, def, home)!.Value;
         s.Tick(new[] { new Command(0, 1, CommandType.PlaceBuilding, def.Index, spot.X, spot.Y) });
         Assert.Equal(1, s.Buildings.Count(b => b.Owner == 1 && b.Def == def));
 
         s.Tick(new[] { Takeover(s, 1) });
-        while (s.Buildings.Count(b => b.Owner == 1) < 3) Run(s, 10);
+        while (s.Buildings.Count(b => b.Owner == 1) < given + 2) Run(s, 10);
         var second = s.Buildings.Last(b => b.Owner == 1);
         Assert.Equal(TestData.Game.Computer!.Steps[1].Building, second.Def.Index);
         Assert.Equal(2, s.Computer(1)!.NextStep);

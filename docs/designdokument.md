@@ -126,7 +126,8 @@ Varje person och varje djur har ett **humör** från 0 till 100. Det ersätter b
 | Abborre | +30 |  |
 | Korv | +45 |  |
 | Pannkakor | +60 | Personen går 10 procent fortare i 3 minuter |
-| Sylt (med pannkakor) | +15 | Soldater får +1 i anfall i 3 minuter |
+| Sylt (på pannkakor eller knäckebröd) | +15 | Soldater får +1 i anfall i 3 minuter |
+| Saft | +15 | Personen går 10 procent fortare i 3 minuter |
 | Svagdricka | +10 | Arbetare jobbar 10 procent fortare i 3 minuter |
 | Kaffe | +20 | Krävs av soldater vid kafferasten klockan tio och tre. Utan kaffe sätter de sig ner |
 
@@ -220,6 +221,8 @@ Striden är KaM:s: långsam, formationsbunden och avgjord innan den börjar. Mik
 **Att ta en byggnad.** En grupp som står vid en fiendebyggnad i 20 sekunder utan motstånd "tar" den: arbetaren går hem sur, innehållet i utlagret ligger på marken och byggnaden står tom. Det krävs en människa vid dörren: gäss och höns jagar hem den som arbetar där och står i vägen, men de tar inget hus. Ingen byggnad förstörs, utom ett hus som stänger enda vägen fram, om den som kommer slår sönder gärdsgårdar. En tagen byggnad kan återbemannas av ägaren när fienden gått.
 
 **Seger.** En spelare förlorar när bodarna (eller stugan, om ingen bod finns) är tagna och spelaren inte har några soldater kvar som inte är på väg hem. Då kommer en kort scen: båda gubbarna vid gärdsgården, en termos, lika många koppar som det fanns soldater kvar på vinnarens sida. Berättarrösten sammanfattar förlusterna ("Fjorton man gick hem och lade sig. Två hönor är fortfarande sura.").
+
+I en vanlig match går det också att vinna vid hallonsnåret (F3, se `beslut.md`): den som har kokat tio burkar sylt och hållit snåret mellan gårdarna i tio minuter har vunnit. Medan grannen håller det går den egna klockan bakåt.
 
 **Försvar som spelaren bygger:**
 

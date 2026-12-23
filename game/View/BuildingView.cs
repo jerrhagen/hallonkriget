@@ -10,8 +10,9 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Ett hus och allt som hör till det på gården: bilden (utstakad tomt, stomme, färdigt hus), högarna av
-/// varor vid dörren, den som arbetar, djuren, röken och flaggan som fienden hissar när hen tar det.
+/// Ett hus och allt som hör till det på gården: bilden (utstakad tomt, bygget i BuildSite, färdigt hus med sina
+/// rörliga delar i HouseLife), högarna av varor vid dörren, den som arbetar, djuren, röken och flaggan som fienden
+/// hissar när hen tar det.
 ///
 /// Nodens läge är fotavtryckets nedre vänstra hörn, så att bildernas mått (HouseArt) går att använda
 /// rakt av. Noden är Y-sorterad och ritar inget själv: huset sorteras där framväggen står, och högar,
@@ -20,9 +21,6 @@ namespace Hallonkriget.Game.View;
 public partial class BuildingView : Node2D
 {
     private const int T = WorldView.Tile;
-
-    /// <summary>Så mycket av bygget är stomme; resten av tiden kläs den.</summary>
-    private const float FrameShare = 0.5f;
 
     /// <summary>Djuren vid varje djurhus och hur många som går ute när allt är som det ska.</summary>
     private static readonly Dictionary<string, (string Figure, int Count)> Herds = new()
@@ -46,10 +44,13 @@ public partial class BuildingView : Node2D
     private readonly ChalkRing _ring;
     private Sprite2D? _site;
     private Node2D _house = null!;
-    private ShaderMaterial? _building;
+    private HouseLife? _life;
+    private Sprite2D? _wreath;
+    private float _feast, _falling = -1;
     private Smoke[] _smoke = Array.Empty<Smoke>();
     private Vanes? _vanes;
     private Klippdocka? _worker;
+    private readonly Fidgets _fidgets;
     private GroupFlag? _flag;
     private float _raise, _shake;
     private ChainDog? _dog;
@@ -72,12 +73,13 @@ public partial class BuildingView : Node2D
         _world = world;
         _flat = flat;
         _seed = building.Id * 31 + 7;
+        _fidgets = new Fidgets(_seed + 5000);
         _turn = building.Id;
         _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
         var def = building.Def;
         Name = $"{def.Id}_{building.Id}";
         YSortEnabled = true;
-        Position = new Vector2(building.Origin.X * T, (building.Origin.Y + def.Height) * T);
+        Position = building.Origin.CornerOf(def.Height);
         _art = HouseArt.Find(def.Id, _faction, def.Width);
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
@@ -107,7 +109,11 @@ public partial class BuildingView : Node2D
             AddChild(_house = Frame());
             _work = -1;
         }
-        if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing && Building.WorkDone != _work) SetProgress();
+        if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing)
+        {
+            Site?.Sync();
+            if (Building.WorkDone != _work) SetProgress();
+        }
         // Högarna och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och ändras sällan.
         bool turn = _firstSync || newStage || ++_turn % 3 == 0;
         if (turn) SyncPiles();
@@ -124,11 +130,14 @@ public partial class BuildingView : Node2D
 
     private void SetStage()
     {
+        bool justBuilt = _stage == BuildingStage.Construction && Building.Stage == BuildingStage.Done;
         _stage = Building.Stage;
+        _life?.QueueFree();
+        _life = null;
+        Site = null;
         _house?.QueueFree();
         _site?.QueueFree();
         _site = null;
-        _building = null;
         _waitsForArt = false;
         foreach (var s in _smoke) s.QueueFree();
         _smoke = Array.Empty<Smoke>();
@@ -139,7 +148,8 @@ public partial class BuildingView : Node2D
             // Ett hus som rivs är ett bygge baklänges.
             case BuildingStage.Construction or BuildingStage.Demolishing:
                 if (_stage == BuildingStage.Demolishing) SendEveryoneAway();
-                if (HouseArt.Site(Building.Def.Width) is { } site)
+                // Den som river stakar inte ut något
+                if (_stage == BuildingStage.Construction && HouseArt.Site(Building.Def.Width) is { } site)
                 {
                     _site = Picture(site, 0);
                     _site.Position = Position;
@@ -152,9 +162,11 @@ public partial class BuildingView : Node2D
                 break;
             case BuildingStage.Done when _art is not null:
                 _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
-                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot));
+                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot) { At = Position });
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
+                AddChild(_life = new HouseLife(_art, _world, Position, _faction, _seed));
+                if (justBuilt && !_firstSync) Celebrate();
                 break;
             case BuildingStage.Done:
                 _house = new UnpaintedHouse(Building.Def.Width, _foot);
@@ -166,22 +178,38 @@ public partial class BuildingView : Node2D
         AddChild(_house);
     }
 
-    /// <summary>Huset under byggnad: stommen, med det färdiga huset som växer fram över den i husbygge.gdshader.</summary>
-    private Node2D Frame()
+    /// <summary>Huset medan det byggs eller rivs.</summary>
+    private Node2D Frame() => _art?.Frame is null ? new UnpaintedHouse(Building.Def.Width, _foot) : Site = new BuildSite(Building, _data, _world, _art);
+
+    /// <summary>Bygget, medan det pågår.</summary>
+    public BuildSite? Site { get; private set; }
+
+    /// <summary>Taklagskransen sitter på nocken en stund när huset är klart.</summary>
+    private void Celebrate()
     {
-        if (_art?.Frame is not { } frame) return new UnpaintedHouse(Building.Def.Width, _foot);
-        var size = frame.GetSize() / 2;
-        _building = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
-        _building.SetShaderParameter("fardig", _art.Done);
-        _building.SetShaderParameter("fot", _foot / size.Y);
-        _building.SetShaderParameter("storlek", size);
-        var house = Picture(frame, _foot);
-        house.Material = _building;
-        return house;
+        _world.Life.Finished(Building);
+        if (_art!.Shapes.Length == 0) return;
+        AddChild(_wreath = LifeArt.Node(LifeArt.Get("krans")));
+        var top = _art.Shapes[0].Ridge;
+        _wreath.Position = new Vector2(top.X, -_foot + 0.8f);
+        _wreath.Offset += new Vector2(0, (top.Y + 2 - _wreath.Position.Y) / _wreath.Scale.Y);
+        _feast = 9;
     }
 
+    public void OpenDoor()
+    {
+        if (_life is null) return;
+        // Hönsen vid dörren skingras när den går upp
+        if (_life.OpenDoor())
+            foreach (var a in _animals)
+                if (a.Figure.StartsWith("hon")) a.Hurry();
+    }
+
+    /// <summary>Dörrens tröskel i världen, om huset har en dörr som går att öppna.</summary>
+    public Vector2? DoorSill => _life?.Door;
+
     /// <summary>En av husets bilder. Den sorteras där framväggen står, foot pixlar upp från bildens underkant.</summary>
-    private static Sprite2D Picture(Texture2D texture, float foot) => new()
+    internal static Sprite2D Picture(Texture2D texture, float foot) => new()
     {
         Texture = texture,
         Centered = false,
@@ -190,18 +218,50 @@ public partial class BuildingView : Node2D
         Offset = new Vector2(0, foot * 2 - texture.GetHeight()),
     };
 
-    /// <summary>Tomten är utstakad tills någon börjar bygga, stommen reser sig och kläs sedan nerifrån.</summary>
+    /// <summary>Tomten är utstakad tills någon börjar bygga. Pinnarna och snöret tas bort när marken är jämnad.</summary>
     private void SetProgress()
     {
         _work = Building.WorkDone;
         float done = Building.Def.BuildTicks == 0 ? 1 : _work / (float)Building.Def.BuildTicks;
         _house.Visible = _work > 0;
-        if (_site is not null && _building is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.4f - done * 12, 0, 1));
+        if (_site is not null && Site is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.3f - done * 14, 0, 1));
         if (_house is UnpaintedHouse plain) plain.SetProgress(done);
-        if (_building is null) return;
-        float floor = _foot / (_art!.Done.GetHeight() / 2f);
-        _building.SetShaderParameter("stomme", Mathf.Lerp(floor, 1.05f, Mathf.Min(1, done / FrameShare)));
-        _building.SetShaderParameter("hus", done <= FrameShare ? 0 : Mathf.Lerp(floor, 1.1f, (done - FrameShare) / (1 - FrameShare)));
+    }
+
+    // ---- När huset inte finns längre ----
+
+    /// <summary>
+    /// Någon bröt sig igenom huset: det står kvar i bild medan det rasar. Svarar false när det redan var nerrivet.
+    /// </summary>
+    public bool BeginCollapse()
+    {
+        if (_stage == BuildingStage.Demolishing || _art?.Frame is null || !_onScreen) return false;
+        SendEveryoneAway();
+        _life?.QueueFree();
+        _life = null;
+        foreach (var s in _smoke) s.QueueFree();
+        _smoke = Array.Empty<Smoke>();
+        _vanes?.QueueFree();
+        _vanes = null;
+        foreach (var p in _in.Values) p.QueueFree();
+        foreach (var p in _out.Values) p.QueueFree();
+        _in.Clear();
+        _out.Clear();
+        _house.QueueFree();
+        _site?.QueueFree();
+        _site = null;
+        AddChild(_house = Site = new BuildSite(Building, _data, _world, _art, collapses: true));
+        _falling = 0;
+        return true;
+    }
+
+    /// <summary>Raset, en och en halv sekund. Svarar false när det är över.</summary>
+    public bool Collapse(float seconds)
+    {
+        _falling += seconds / 1.6f;
+        Site!.CollapseTo(1 - _falling * _falling);
+        Site.Advance(seconds);
+        return _falling < 1;
     }
 
     /// <summary>Rivningen har börjat: arbetaren, djuren, hunden och flaggan hör inte till huset längre.</summary>
@@ -228,8 +288,9 @@ public partial class BuildingView : Node2D
     private void SetTaken()
     {
         _takenBy = Building.TakenBy;
-        // Tomt och släckt: färgen har gått ur huset.
-        var tone = Building.IsTaken ? new Color(0.72f, 0.71f, 0.74f) : Colors.White;
+        // Tomt och släckt: färgen har gått ur huset, luckorna slår igen och det hänger ett lakan i fönstret.
+        var tone = Building.IsTaken ? TakenTone : Colors.White;
+        if (_life is not null) _life.Taken = Building.IsTaken;
         _house.SelfModulate = tone;
         if (_vanes is not null) _vanes.Tone = tone;
     }
@@ -262,8 +323,15 @@ public partial class BuildingView : Node2D
         _flag = null;
     }
 
-    /// <summary>Något tungt slog i huset.</summary>
-    public void Shake() => _shake = 0.35f;
+    internal static readonly Color TakenTone = new(0.72f, 0.71f, 0.74f);
+
+    /// <summary>Något tungt slog i huset: det skakar, och brädor lossnar.</summary>
+    public void Shake()
+    {
+        _shake = 0.35f;
+        if (Building.Def.FixedUnit >= 0) return;
+        _world.Life.Burst(_art is { StoneWalls: true } ? "sten" : "brada", Position + new Vector2(Building.Def.Width * T * 0.5f, -_foot + 10), 52, 4);
+    }
 
     private float DoorX => (Building.Def.Width / 2 + 0.5f) * T;
 
@@ -378,6 +446,7 @@ public partial class BuildingView : Node2D
             var holder = new Node2D { Position = new Vector2(at.X, Mathf.Max(at.Y, -_foot + 1)) };
             _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y) };
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
+            _worker.SetManner(1, 0, new TileRandom(_seed, 4, 61).Range(0.85f, 1.15f));
             _worker.Hit += () => _onThrow?.Invoke();
             holder.AddChild(_worker);
             AddChild(holder);
@@ -387,6 +456,10 @@ public partial class BuildingView : Node2D
             _worker.Visible = here;
             if (busy) _worker.Work();
             else _worker.Rest();
+            // Mellan två omgångar väntar arbetaren på varor och ser sig om efter bäraren.
+            if (here && !busy && _worker.Idle)
+                _fidgets.Tick(_worker, _world.Match.State.TickCount, Mind.Waiting, Position + WorkPlace(), _world.Crowd);
+            else _fidgets.Leave(_worker);
         }
 
         if (_vanes is not null)
@@ -401,7 +474,12 @@ public partial class BuildingView : Node2D
             || (Building.Def.Table > 0 && Building.InputTotal > 0));
         foreach (var s in _smoke)
             if (s.Burning != fire) s.Set(fire, already: _firstSync);
+        // Samlarna är ute och arbetar. Då står det stilla hemma, utom elden.
+        (_working, _fire, _table) = (busy && (here || Building.Def.Worker is null) && !Building.IsTaken, fire, Building.Def.Table > 0 && Building.InputTotal > 0 && !Building.IsTaken);
+        if (_firstSync) _life?.StartAtOnce(_working, _fire);
     }
+
+    private bool _working, _fire, _table;
 
     /// <summary>Vid dörren, på den sida där inte utlagret ligger.</summary>
     private Vector2 WorkPlace() => _art?.Work ?? Building.Def.Width switch
@@ -537,7 +615,19 @@ public partial class BuildingView : Node2D
     {
         _onScreen = view.Intersects(Bounds);
         if (Visible != _onScreen) Visible = _onScreen;
-        if (!_onScreen || _stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
+        if (!_onScreen) return;
+        Site?.Advance(seconds);
+        if (_stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
+        _life?.Advance(seconds, _working, _fire, _table);
+        if (_wreath is not null && (_feast -= seconds) < 1)
+        {
+            _wreath.Modulate = new Color(1, 1, 1, Mathf.Max(0, _feast));
+            if (_feast <= 0)
+            {
+                _wreath.QueueFree();
+                _wreath = null;
+            }
+        }
         RaiseFlag(seconds);
         if (_shake > 0)
         {

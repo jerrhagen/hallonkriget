@@ -66,7 +66,7 @@ def _portico(c, house, u, w=78, d=32, h=70, frame=False):
 
 @props.prop
 def flagpole(p, h=250):
-    """Vit flaggstång med knopp och en vimpel som hänger i stiltjen."""
+    """Vit flaggstång med knopp och en vimpel som står ut i vinden."""
     p.shadow(9, 3)
     p.fill([(-7, 1), (-5, -9), (5, -9), (7, 1)], "granit", width=1.1)
     c = p.c
@@ -74,8 +74,16 @@ def flagpole(p, h=250):
     ribbon(c, [a, b], 4.6, "#fbf8f0", ink=1.05)
     p.ell(0, -h - 3, 4, 4, "#d9a53c", width=1.0, n=12)
     p.ink([(3.4, -h + 6), (4.2, -h * 0.5), (3.4, -26)], width=0.7, amp=0.4)
-    p.fill([(2.5, -h + 6), (13, -h + 14), (18, -h + 34), (15, -h + 60), (19, -h + 88), (13, -h + 112), (10, -h + 88), (9, -h + 60), (6, -h + 34), (2.5, -h + 24)], "emalj_bla", width=1.1)
-    p.fill([(2.5, -h + 13), (9, -h + 21), (12, -h + 38), (11, -h + 60), (14, -h + 88), (13, -h + 110), (11, -h + 88), (9.4, -h + 60), (8, -h + 38), (2.5, -h + 20)], "smorblomma", width=0.6)
+    # Vimpeln, blå med gult band, smalnar av mot spetsen. Den ritas åt vänster: där finns det plats i bilden,
+    # och vyn spänner upp den åt det håll det blåser.
+    with p.part("vimpel", (-2.5, -h + 16), "vaj", at_hall=-1):
+        n = 9
+        ov = [(-2.5 - 96 * i / n, -h + 7 + 8.0 * i / n) for i in range(n + 1)]
+        un = [(-2.5 - 96 * i / n, -h + 27 - 9.0 * i / n) for i in range(n + 1)]
+        p.fill(ov + un[::-1], "emalj_bla", width=1.2)
+        p.flat([(x, y + 6.2 - 4.4 * i / n) for i, (x, y) in enumerate(ov)] + [(x, y - 6.2 + 4.4 * i / n) for i, (x, y) in reversed(list(enumerate(un)))], "smorblomma", 1.0)
+        p.ink([(-26, -h + 9), (-27, -h + 25)], width=0.5, opacity=0.35)
+        p.ink([(-56, -h + 12), (-57, -h + 22)], width=0.5, opacity=0.35)
 
 
 @props.prop

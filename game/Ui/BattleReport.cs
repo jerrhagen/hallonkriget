@@ -1,0 +1,59 @@
+using System;
+using System.Linq;
+using Hallonkriget.Sim;
+using Hallonkriget.Sim.Buildings;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Det som sägs när en strid är över: berättaren säger hur det gick (slag_slut i data/berattaren.json) och rådgivaren vad det
+/// betyder (slaget i data/radgivare.json).
+///
+/// Utan Godot, så att den provas av sim.tests (Diary).
+/// </summary>
+public static class BattleReport
+{
+    /// <summary>Var det en strid att tala om? Att bärare blir bortjagade är ett överfall, och två som puttas är ingen nyhet.</summary>
+    public static bool IsWorthTelling(Battle b) => b.Ours > 0 && b.Theirs > 0 && (b.OursHome + b.TheirsHome > 0 || b.Ours + b.Theirs >= 4);
+
+    /// <summary>"14.10, vid rosteriet. Striden är över. Av våra gick nitton hem, av deras tolv. Grannen står kvar."</summary>
+    public static string Tell(NarratorLines lines, Battle b, string clock)
+    {
+        string home = lines.Say(b.OursHome + b.TheirsHome == 0 ? "slag_hem.ingen" : "slag_hem.nagra", 0, ("vi", Few(b.OursHome)), ("de", Few(b.TheirsHome)));
+        return lines.Say("slag_slut." + Holder(b), b.Tick / GameState.TicksPerSecond, ("tid", clock), ("plats", b.Place), ("hem", home));
+    }
+
+    /// <summary>Vad det betyder, i rådgivarens röst. voice är hans del av data/radgivare.json.</summary>
+    public static string Explain(NarratorLines voice, GameState s, Battle b, byte me) =>
+        voice.Say("slaget." + Meaning(s, b, me), b.Tick / GameState.TicksPerSecond, ("antal", NarratorLines.Word(b.OurMenHome)));
+
+    /// <summary>
+    /// vunnet, dyrt (vi höll platsen men förlorade fler), hemma och borta (vi förlorade, på vår eller deras mark), djuren (bara djur
+    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vem som står där: snaret_vi och snaret_de.
+    /// </summary>
+    public static string Meaning(GameState s, Battle b, byte me)
+    {
+        if (IsAtThicket(s, b) && b.End is BattleEnd.Ours or BattleEnd.Theirs) return b.End == BattleEnd.Ours ? "snaret_vi" : "snaret_de";
+        if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome) return "vunnet";
+        // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
+        bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
+        if (!lost && b.End != BattleEnd.Ours) return "jamnt";
+        if (b.OurMenHome == 0) return "djuren";
+        if (b.End == BattleEnd.Ours) return "dyrt";
+        return IsAtHome(s, b, me) ? "hemma" : "borta";
+    }
+
+    private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
+        && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;
+
+    /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
+    private const int Near = 5;
+
+    private static bool IsAtHome(GameState s, Battle b, byte me) => s.Map.OwnerAt(b.At) == me || s.Buildings.Any(h => h.Owner == me && !h.Def.IsWall
+        && h.Stage != BuildingStage.Ruined && Math.Max(Math.Abs(h.Entrance.X - b.At.X), Math.Abs(h.Entrance.Y - b.At.Y)) <= 10);
+
+    /// <summary>Den som håller platsen, som raderna i filerna heter.</summary>
+    public static string Holder(Battle b) => b.End switch { BattleEnd.Ours => "vi", BattleEnd.Theirs => "de", BattleEnd.Both => "bada", _ => "ingen" };
+
+    public static string Few(int n) => n == 0 ? "ingen" : NarratorLines.Word(n);
+}

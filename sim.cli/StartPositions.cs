@@ -17,6 +17,8 @@ using Hallonkriget.Sim.Map;
 ///   … --platser=1,3                 bara de startplatserna, som en karta för två
 ///   … 1 --uppstallning=TTSS --visa=5 en enda match, var femte minut från minut 40 (10s: var tionde sekund)
 ///   … --csv=fil                     en rad per gård och match
+///   … --karta                       bara kartan som text, med det som står när matchen börjar (--snabb för en snabbstart)
+///   … --bara-bodarna                utan snåret som ett andra sätt att vinna
 /// </summary>
 public static class StartPositions
 {
@@ -41,6 +43,13 @@ public static class StartPositions
             Console.Error.WriteLine($"Det finns ingen karta med minst två startplatser som heter {mapId}");
             return 1;
         }
+        if (args.Contains("--karta"))
+        {
+            foreach (var map in maps)
+                Missions.Draw(GameState.NewMatch(MatchSetup.OnMap(1, map, data, map.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), true)).ToArray())
+                    with { Start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal }));
+            return 0;
+        }
         foreach (var map in maps) Measure(data, map, matches, level, maxMinutes, seedFrom, args);
         return 0;
     }
@@ -58,7 +67,7 @@ public static class StartPositions
         Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, matches), EnumerablePartitionerOptions.NoBuffering), i =>
         {
             var own = Stopwatch.StartNew();
-            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start, showEvery);
+            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start, showEvery, args.Contains("--bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores);
             if (own.Elapsed.TotalSeconds > 60) Console.Error.WriteLine($"{map.Id}, frö {seedFrom + i}: {own.Elapsed.TotalSeconds:F0} s för {results[i].Ticks / (60 * GameState.TicksPerSecond)} minuter");
         });
 
@@ -80,6 +89,7 @@ public static class StartPositions
             $" Slumpen ensam ger en startplats ±{(196 * Math.Sqrt((farms - 1.0) / (farms * farms) / matches)).ToString("0.#", CultureInfo.InvariantCulture)} procentenheter.");
         var lengths = results.Where(r => r.Winner >= 0).Select(r => r.Ticks / (60 * GameState.TicksPerSecond)).OrderBy(m => m).ToList();
         if (lengths.Count > 0) Console.WriteLine($"  Matchlängd: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), inom 45–75 minuter {Percent(lengths.Count(m => m is >= 45 and <= 75), matches)}.");
+        Console.WriteLine($"  Avgjorda vid snåret: {Percent(results.Count(r => r.AtThicket), matches)}.");
         if (args.Contains("--forlopp")) Course.Report(data, map, results, maxMinutes);
         if (Tournament.Option(args, "csv") is { } file) Course.WriteCsv(file, results);
     }

@@ -49,7 +49,7 @@ public partial class GoodsPile : Node2D
     {
         "vedkatapult" or "traktor" => 74,
         "ho" or "timmer" or "brador" => 32,
-        "agg" or "korv" or "syfingerborgar" or "kaffe" or "hallon" or "kart" or "sylt" or "surrogatkaffe" or "svagdricka" or "stickad_mossa" => 24,
+        "agg" or "korv" or "syfingerborgar" or "kaffe" or "hallon" or "kart" or "sylt" or "surrogatkaffe" or "svagdricka" or "saft" or "stickad_mossa" => 24,
         _ => 28,
     };
 

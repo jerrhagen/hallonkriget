@@ -51,17 +51,31 @@ public sealed partial class GameState
             int d = Chebyshev(p.Tile, foe.Tile);
             if (u.IsRanged && p.Shots > 0)
             {
-                if (d > u.Range) continue;
+                if (d > u.Range || TakesAim(p, foe)) continue;
                 Shoot(p, u, foe);
             }
             else
             {
                 int attack = u.IsRanged ? u.Melee : u.Attack;
-                if (attack == 0 || d > u.Reach || !HasFooting(p)) continue;
+                bool storm = p.StormTicks > 0;
+                if (attack == 0 || d > u.Reach || !HasFooting(p) || (!storm && TakesAim(p, foe))) continue;
+                TurnTo(p, foe.Tile);
+                if (storm)
+                {
+                    EndStorm(p);
+                    p.CombatTicks = CombatHold;
+                    if (IsMetByForks(p, foe)) continue;
+                    attack += u.Storm;
+                    Emit(new GameEvent(GameEventKind.Shock, p.Owner, p.Id, foe.Id, At: foe.Tile));
+                }
                 Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 Hurt(foe, Damage(p, attack, foe, flank: true), p);
+                if (storm && u.Pushes) Push(p, foe, u.Storm);
+                // Den som just fick ett slag av sin motståndare hinner inte slå i samma ögonblick: de slår varannan gång.
+                if (foe.Foe == p.Id && foe.StrikeTimer <= SwingTicks) foe.StrikeTimer = SwingTicks + 1;
             }
-            p.StrikeTimer = Data.Combat.StrikeTicks;
+            // Lite olika långt mellan slagen, annars slår ledet i takt. I snitt är det strike_seconds.
+            p.StrikeTimer = Data.Combat.StrikeTicks + Rng.Range(-2, 2);
             p.CombatTicks = CombatHold;
             BurnFuel(p, u);
         }
@@ -77,18 +91,33 @@ public sealed partial class GameState
         RemoveLeavers();
     }
 
+    /// <summary>
+    /// Den som just har kommit i strid måttar först, olika länge. Den som smyger sig på någon som är vänd åt ett annat håll slår direkt.
+    /// </summary>
+    private bool TakesAim(Person p, Person foe)
+    {
+        if (p.CombatTicks > 0) return false;
+        p.CombatTicks = CombatHold;
+        if (foe.Role != PersonRole.Soldier || IsFlanked(foe, p.Tile)) return false;
+        p.StrikeTimer = Rng.Range(SwingTicks, 2 * SwingTicks);
+        return true;
+    }
+
+    /// <summary>Ligger rutan vid sidan av eller bakom soldaten?</summary>
+    private static bool IsFlanked(Person p, TilePoint from)
+    {
+        var (fx, fy) = Group.Directions[p.Facing];
+        return (from.X - p.Tile.X) * fx + (from.Y - p.Tile.Y) * fy <= 0;
+    }
+
     /// <summary>Anfall minus försvar, minst 1. Medaljen och syltens bonus lägger till. Flank och rygg ger dubbelt.</summary>
     private int Damage(Person attacker, int strength, Person target, bool flank)
     {
         int attack = strength + (attacker.Medal ? 1 : 0) + (attacker.AttackBonusTicks > 0 ? Data.BonusPercent(FoodBonus.Attack) : 0);
         int defence = target.Unit >= 0 ? Data.Units[target.Unit].Defence : 0;
+        if (target.WindedTicks > 0) defence = IntMath.Max(0, defence - Storming.WindedDefence);
         int damage = IntMath.Max(1, attack - defence);
-        if (flank && target.Group >= 0)
-        {
-            var (fx, fy) = Group.Directions[_groups[target.Group].Facing];
-            int dot = (attacker.Tile.X - target.Tile.X) * fx + (attacker.Tile.Y - target.Tile.Y) * fy;
-            if (dot <= 0) damage *= 2;
-        }
+        if (flank && target.Group >= 0 && IsFlanked(target, attacker.Tile)) damage *= 2;
         return damage;
     }
 
@@ -128,6 +157,8 @@ public sealed partial class GameState
         target.Mood -= damage;
         if (target.Role == PersonRole.Soldier)
         {
+            // Överrumplad: hen måste få upp räfsan innan hen kan slå tillbaka.
+            if (target.CombatTicks == 0) target.StrikeTimer = IntMath.Max(target.StrikeTimer, Rng.Range(SwingTicks, SwingTicks + 3));
             target.CombatTicks = CombatHold;
             if (attacker is not null && target.Foe < 0) target.Foe = attacker.Id;
         }
@@ -197,5 +228,6 @@ public sealed partial class GameState
         p.Fuel = 0;
         p.Clashes = 0;
         p.Medal = false;
+        p.StormTicks = p.WindedTicks = 0;
     }
 }
