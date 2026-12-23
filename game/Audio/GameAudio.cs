@@ -460,7 +460,8 @@ public partial class GameAudio : Node
     private float GainAt(Vector2 world)
     {
         var (center, half, zoom) = Visible();
-        var d = ((world - center) / half).Abs();
+        // Det som låter står på marken, och bilden visar marken lyft efter höjden.
+        var d = ((View.Lay.Point(world) - center) / half).Abs();
         float edge = Mathf.Max(d.X, d.Y);
         float gain = edge <= 1 ? -4 * edge : -4 - 44 * (edge - 1);
         return gain + Mathf.Clamp(16 * Mathf.Log(zoom / 0.5f) / Mathf.Log(10), -7, 3);

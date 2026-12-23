@@ -48,7 +48,7 @@ public partial class MapHint : PanelContainer
         Visible = true;
         Size = GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
-        var mouse = GetViewport().GetCanvasTransform() * View.Relief.Lift(_at);
+        var mouse = GetViewport().GetCanvasTransform() * View.Lay.Point(_at);
         var at = mouse + new Vector2(18, 26);
         // I nedre högra hörnet ligger rådgivarens bubbla. Där står raden till vänster om musen i stället.
         if (at.X + Size.X > screen.X - Advisor.X && at.Y + Size.Y > screen.Y - Advisor.Y) at.X = Mathf.Min(at.X, screen.X - Advisor.X - Size.X);

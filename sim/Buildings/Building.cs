@@ -79,6 +79,9 @@ public sealed class Building
     /// </summary>
     public int GroundWork { get; private set; }
 
+    /// <summary>Hur mycket markarbete bygget hade från början, i tick. Noll när marken var jämn nog. För vyn, som visar hur långt jämningen har kommit.</summary>
+    public int GroundWorkTotal => GroundStageTicks * GameState.GroundStages;
+
     /// <summary>Höjden som marken under huset jämnas till, i steg.</summary>
     public int GroundLevel { get; private set; }
 

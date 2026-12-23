@@ -139,7 +139,7 @@ public partial class GroundView : Node2D
         {
             var item = items[start + i];
             var s = item.Sprite;
-            var at = Lay.Point(item.Position) - s.Foot * item.Scale;
+            var at = item.Position - s.Foot * item.Scale;
             var size = s.Size * item.Scale;
             var full = s.Texture.GetSize();
             var uv = new Rect2(s.Region.Position / full, s.Region.Size / full);
@@ -147,15 +147,15 @@ public partial class GroundView : Node2D
             if (LiesFlat(item))
             {
                 // Det som ligger platt (skuggor, pölar, plöjd jord) följer ytan: varje hörn lyfts för sig.
-                vertices[v] = Relief.Lift(at);
-                vertices[v + 1] = Relief.Lift(at + new Vector2(size.X, 0));
-                vertices[v + 2] = Relief.Lift(at + size);
-                vertices[v + 3] = Relief.Lift(at + new Vector2(0, size.Y));
+                vertices[v] = Lay.Point(at);
+                vertices[v + 1] = Lay.Point(at + new Vector2(size.X, 0));
+                vertices[v + 2] = Lay.Point(at + size);
+                vertices[v + 3] = Lay.Point(at + new Vector2(0, size.Y));
             }
             else
             {
                 // Det som sticker upp (tuvor, blommor, stenar) står rakt, med foten på marken.
-                at.Y -= Relief.At(item.Position);
+                at.Y -= Lay.Height(item.Position);
                 vertices[v] = at;
                 vertices[v + 1] = at + new Vector2(size.X, 0);
                 vertices[v + 2] = at + size;

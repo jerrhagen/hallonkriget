@@ -56,7 +56,7 @@ public static class TerrainArt
         return group[Mathf.Clamp((int)(t * group.Length), 0, group.Length - 1)];
     }
 
-    /// <summary>En stående bild med foten i nodens läge, så att den sorteras rätt mot folk och hus.</summary>
+    /// <summary>En stående bild med foten i nodens läge på marken, så att den sorteras rätt mot folk och hus. Lyfts av lagret den läggs i (Lay).</summary>
     public static Sprite2D Stand(TerrainSprite s, Vector2 foot, float scale = 1) => new()
     {
         Texture = s.Texture,
@@ -64,7 +64,7 @@ public static class TerrainArt
         RegionRect = s.Region,
         Centered = false,
         Offset = -s.Foot * 2,
-        Position = Lay.Point(foot),
+        Position = foot,
         Scale = new Vector2(0.5f, 0.5f) * scale,
         Material = Wind.PlantMaterial(s.Name),
     };

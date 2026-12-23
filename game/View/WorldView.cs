@@ -197,7 +197,7 @@ public partial class WorldView : Node2D
         Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X;
         bool dabs = Underfoot.ShowsDabs(zoom);
         // Det som syns, räknat på marken: den som står på en kulle nedanför bildens kant lyfts in i bilden.
-        var view = Relief.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect());
+        var view = Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect());
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
         Life.Advance(seconds, view, zoom);
@@ -207,13 +207,13 @@ public partial class WorldView : Node2D
         {
             p.Interpolate(alpha, seconds, zoom, near);
             if (!p.Visible) continue;
-            if (p.Gloom > 0) _clouds.Add((Relief.Lift(p.Position, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
+            if (p.Gloom > 0) _clouds.Add((Lay.Point(p.Position, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
             bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
-                _underfoot.Feet.Add((Relief.Lift(p.Position), p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
+                _underfoot.Feet.Add((Lay.Point(p.Position), p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }
         foreach (var m in Mascots.All)
-            if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Relief.Lift(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
+            if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -238,7 +238,7 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Världskoordinat för mitten av en ruta.</summary>
-    public static Vector2 TileCenter(TilePoint p) => Lay.Point(new Vector2((p.X + 0.5f) * Tile, (p.Y + 0.5f) * Tile));
+    public static Vector2 TileCenter(TilePoint p) => new((p.X + 0.5f) * Tile, (p.Y + 0.5f) * Tile);
 
     public static TilePoint TileAt(Vector2 world) => new(Mathf.FloorToInt(world.X / Tile), Mathf.FloorToInt(world.Y / Tile));
 
@@ -550,7 +550,7 @@ public partial class WorldView : Node2D
             foreach (var sprite in sprites)
             {
                 _fixed.AddChild(sprite);
-                Relief.Place(sprite, field ? Tile : 0);
+                Lay.Stand(sprite, field ? Tile : 0);
             }
             _standing[i] = sprites.Count > 0 ? sprites : null;
         }
@@ -592,7 +592,7 @@ public partial class WorldView : Node2D
             {
                 sprite.Rotation = over ? 0 : Mathf.Sin(age * 24) * size * Mathf.Exp(-age * 6);
                 // Den som vrids har flyttats tillbaka till den platta marken, och ska upp igen.
-                Relief.Place(sprite);
+                Lay.Stand(sprite);
             }
             if (over) _trembling.RemoveAt(i);
             else _trembling[i] = (sprite, size, age);

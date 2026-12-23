@@ -6,23 +6,14 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Markens höjd i vyn, och det enda stället som vet hur den syns. Kartan har en höjd per hörn i rutnätet
-/// (GameMap.HeightAt), och marken ritas förskjuten uppåt på skärmen med StepPixels världspixlar per steg, som
-/// kullarna i ett gammalt spel sett snett uppifrån.
+/// Kartans höjder i vyn: lyftet i varje hörn, noderna som följer marken, ytan som marken målas på och höjderna som en
+/// bild åt shadern. Hur en punkt på marken blir en punkt i bild står i Lay, som frågar den här klassen; ingen annan
+/// behöver känna till den.
 ///
-/// All annan kod i vyn räknar som förut i markens egna koordinater, där kartan är platt: en person står på
-/// (x, y) och går till (x, y). Tre saker korsar gränsen till skärmen, och alla går genom den här klassen:
-///
-/// - Lift(punkt på marken) svarar var den syns. Det som ritar flera saker i en och samma nod (effekterna,
-///   ringarna under fötterna, markeringarna) frågar här.
-/// - Follow(nod) håller en nod lyft: nodens Position är kvar på marken, och bara det som skickas till
-///   grafikkortet flyttas, varje bildruta. WorldView låter allt som läggs i dess lager följa med, så ingen av
-///   klasserna som ritar folk, hus eller djur behöver veta om höjden. Place gör samma sak en gång, för det som
-///   står still (träd, säd, stenar).
-/// - Unlift(punkt på skärmen) är vägen tillbaka, för musen.
-///
-/// Det som står längre ner på skärmen ritas framför det som står högre upp, som förut: lagren sorteras på
-/// det lyfta läget. Ytan mellan hörnen är bilinjär, så marken under ett hus som har jämnats är precis plan.
+/// Marken ritas förskjuten uppåt på skärmen med StepPixels världspixlar per steg, som kullarna i ett gammalt spel
+/// sett snett uppifrån. Ytan mellan hörnen är bilinjär, så marken under ett hus som har jämnats är precis plan.
+/// Det som står längre ner på skärmen ritas framför det som står högre upp, som förut: lagren sorteras på det
+/// lyfta läget.
 /// </summary>
 public sealed partial class Relief : Node
 {
@@ -77,29 +68,11 @@ public sealed partial class Relief : Node
 
     // ---- Marken och skärmen ----
 
-    /// <summary>Hur många världspixlar marken är lyft i en punkt på marken. Noll när ingen karta visas (menyns bild).</summary>
-    public static float At(Vector2 ground) => _current is { } r ? r.LiftAt(ground) : 0;
+    /// <summary>Kartan som visas just nu. Null när ingen karta visas (menyns bild): då är marken platt.</summary>
+    internal static Relief? Current => _current;
 
-    /// <summary>Var en punkt på marken syns.</summary>
-    public static Vector2 Lift(Vector2 ground) => new(ground.X, ground.Y - At(ground));
-
-    /// <summary>Var något som svävar up världspixlar över en punkt på marken syns.</summary>
-    public static Vector2 Lift(Vector2 ground, float up) => new(ground.X, ground.Y - At(ground) - up);
-
-    /// <summary>Punkten på marken som syns just här. Där en kulle skymmer det som ligger bakom gäller det som ligger närmast.</summary>
-    public static Vector2 Unlift(Vector2 seen) => _current is { } r ? r.GroundAt(seen) : seen;
-
-    /// <summary>
-    /// Hur marken lutar i sidled kring en punkt, över bredden width: lyftets ändring per världspixel åt höger.
-    /// Det som är brett och står på marken (en rad säd, en gärdsgård) skjuvas så mycket för att följa den.
-    /// </summary>
-    public static float Lean(Vector2 ground, float width) =>
-        _current is { } r && width > 0 ? (r.LiftAt(ground + new Vector2(width / 2, 0)) - r.LiftAt(ground - new Vector2(width / 2, 0))) / width : 0;
-
-    /// <summary>Rektangeln på marken som kan synas i en rektangel på skärmen: det som står i en sänka nedanför kanten lyfts inte in, men det på en kulle gör det.</summary>
-    public static Rect2 Reach(Rect2 seen) => _current is { } r ? seen.GrowSide(Side.Bottom, r.Highest) : seen;
-
-    private float LiftAt(Vector2 ground)
+    /// <summary>Hur många världspixlar marken är lyft i en punkt på marken.</summary>
+    internal float LiftAt(Vector2 ground)
     {
         float x = Mathf.Clamp(ground.X / WorldView.Tile, 0, _cw - 1), y = Mathf.Clamp(ground.Y / WorldView.Tile, 0, _ch - 1);
         int ix = Math.Min((int)x, _cw - 2), iy = Math.Min((int)y, _ch - 2);
@@ -113,7 +86,7 @@ public sealed partial class Relief : Node
     /// Går rutorna i kolumnen söderifrån, från den lägsta punkten som alls kan synas här, och tar den första vars
     /// yta täcker punkten. Inom en ruta är lyftet rätlinjigt i höjdled, så svaret är exakt.
     /// </summary>
-    private Vector2 GroundAt(Vector2 seen)
+    internal Vector2 GroundAt(Vector2 seen)
     {
         const float tile = WorldView.Tile;
         float x = Mathf.Clamp(seen.X / tile, 0, _cw - 1);
@@ -147,24 +120,21 @@ public sealed partial class Relief : Node
         };
     }
 
-    /// <summary>Håller noden lyft efter marken under dess Position, tills den tas bort.</summary>
+    /// <summary>Håller noden lyft efter marken under dess Position, tills den tas bort. Den som ritar hela kartan själv lämnas ifred.</summary>
     public void Follow(Node2D node)
     {
+        if (node is Lay.IDrawsWholeMap) return;
         if (_known.Add(node.GetInstanceId())) _following.Add(node);
     }
 
-    /// <summary>
-    /// Ställer en nod som står still på marken: lyft efter marken under dess Position, och med lean skjuvad efter
-    /// markens lutning i sidled över den bredden. Ska göras om när noden flyttas eller vrids, eller marken ändras.
-    /// </summary>
-    public static void Place(Node2D node, float lean = 0)
+    /// <summary>Ställer en nod som står still (Lay.Stand): lyft efter marken under dess Position, och skjuvad efter lutningen över bredden lean.</summary>
+    internal void Place(Node2D node, float lean)
     {
-        if (_current is null) return;
         var t = node.Transform;
-        float up = At(t.Origin);
+        float up = LiftAt(t.Origin);
         if (lean > 0)
         {
-            float k = Lean(t.Origin, lean);
+            float k = (LiftAt(t.Origin + new Vector2(lean / 2, 0)) - LiftAt(t.Origin - new Vector2(lean / 2, 0))) / lean;
             t.X = new Vector2(t.X.X, t.X.Y - k * t.X.X);
         }
         t.Origin = new Vector2(t.Origin.X, t.Origin.Y - up);

@@ -11,7 +11,7 @@ namespace Hallonkriget.Game.View;
 /// sjunker grushögen ihop medan gruset krattas ut åt sidorna. När arbetet är klart målar shadern rutan och
 /// fläckarna är redan där, så att inget byter färg i ett slag.
 /// </summary>
-public partial class WayWork : Node2D
+public partial class WayWork : Node2D, Lay.IDrawsWholeMap
 {
     private const int Specks = 90;
 

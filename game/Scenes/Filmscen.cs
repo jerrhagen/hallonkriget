@@ -80,7 +80,7 @@ internal static class Filmscen
         }
         At(0, 0, () => camera.Position = Middle(_house!));
         At(1, 0.8, () => match.Submit(CommandType.Demolish, _house!.Id));
-        At(2, 16.3, () => camera.Position = WorldView.TileCenter(_walls[1].Origin) + new Vector2(64, 0));
+        At(2, 16.3, () => camera.Position = Lay.Point(WorldView.TileCenter(_walls[1].Origin) + new Vector2(64, 0)));
         for (int i = 0; i < 6; i++)
         {
             int k = i;
@@ -100,7 +100,7 @@ internal static class Filmscen
         }
     }
 
-    private static Vector2 Middle(Building b) => b.Origin.CornerOf(b.Def.Height) + new Vector2(b.Def.Width * 64, -b.Def.Height * 64 - 10);
+    private static Vector2 Middle(Building b) => Lay.Point(b.Origin.CornerOf(b.Def.Height) + new Vector2(b.Def.Width * 64, -b.Def.Height * 64)) - new Vector2(0, 10);
 
     private static Building Ready(LocalMatch match, string id, TilePoint near, int air)
     {

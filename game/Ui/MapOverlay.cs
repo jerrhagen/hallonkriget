@@ -96,7 +96,7 @@ public sealed partial class MapOverlay : Node2D
     /// lagret räknas på marken och lyfts när det ritas.
     /// </summary>
     private static Vector2[] OnGround(Rect2 r) =>
-        new[] { Relief.Lift(r.Position), Relief.Lift(new Vector2(r.End.X, r.Position.Y)), Relief.Lift(r.End), Relief.Lift(new Vector2(r.Position.X, r.End.Y)) };
+        new[] { Lay.Point(r.Position), Lay.Point(new Vector2(r.End.X, r.Position.Y)), Lay.Point(r.End), Lay.Point(new Vector2(r.Position.X, r.End.Y)) };
 
     private static readonly Vector2[] NoUv = new Vector2[4];
 
@@ -135,7 +135,7 @@ public sealed partial class MapOverlay : Node2D
         foreach (var p in _hud.Waiting.Traps)
         {
             var s = TerrainArt.Get("rattfalla_planerad");
-            DrawTextureRectRegion(s.Texture, new Rect2(Relief.Lift(WorldView.TileCenter(p)) - s.Foot, s.Size), s.Region, new Color(1, 1, 1, 0.55f));
+            DrawTextureRectRegion(s.Texture, new Rect2(Lay.Point(WorldView.TileCenter(p)) - s.Foot, s.Size), s.Region, new Color(1, 1, 1, 0.55f));
         }
     }
 
@@ -168,7 +168,7 @@ public sealed partial class MapOverlay : Node2D
         foreach (var (at, name) in new[] { (new Vector2(0.30f, 0.45f), "pinne_0"), (new Vector2(0.72f, 0.78f), "pinne_1") })
         {
             var s = TerrainArt.Get(name);
-            DrawTextureRectRegion(s.Texture, new Rect2(Relief.Lift((new Vector2(p.X, p.Y) + at) * T) - s.Foot, s.Size), s.Region);
+            DrawTextureRectRegion(s.Texture, new Rect2(Lay.Point((new Vector2(p.X, p.Y) + at) * T) - s.Foot, s.Size), s.Region);
         }
     }
 
@@ -182,7 +182,7 @@ public sealed partial class MapOverlay : Node2D
 
     private void Ring(Vector2 feet, Color color)
     {
-        DrawSetTransform(Relief.Lift(feet), 0, new Vector2(1, 0.5f));
+        DrawSetTransform(Lay.Point(feet), 0, new Vector2(1, 0.5f));
         DrawArc(Vector2.Zero, T * 0.17f, 0, Mathf.Tau, 24, color, 5);
         DrawSetTransform(Vector2.Zero);
     }
@@ -206,14 +206,19 @@ public sealed partial class MapOverlay : Node2D
         var (from, to) = (box.Position * T, box.End * T);
         var color = new Color(holder == _hud.Me ? Good : holder != GameMap.NoOwner ? Bad : Style.PaperLight, 0.85f);
         foreach (var (a, b) in new[] { (from, new Vector2(to.X, from.Y)), (new Vector2(to.X, from.Y), to), (to, new Vector2(from.X, to.Y)), (new Vector2(from.X, to.Y), from) })
-            DrawDashedLine(Relief.Lift(a), Relief.Lift(b), color, Pen(3), T * 0.4f);
+        {
+            // Ruta för ruta, så att strecket följer marken över kullarna.
+            int pieces = Mathf.Max(1, Mathf.RoundToInt(a.DistanceTo(b) / T));
+            for (int i = 0; i < pieces; i++)
+                DrawDashedLine(Lay.Point(a.Lerp(b, i / (float)pieces)), Lay.Point(a.Lerp(b, (i + 1) / (float)pieces)), color, Pen(3), T * 0.4f);
+        }
     }
 
     /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
     private void Circle(Building b)
     {
         var middle = new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f - 0.15f) * T;
-        DrawPolyline(Style.PencilRing(Relief.Lift(middle), new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
+        DrawPolyline(Style.PencilRing(Lay.Point(middle), new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
     }
 
     /// <summary>Någon håller på att ta vårt hus: en röd ram som blir hel när det är förlorat.</summary>
@@ -244,7 +249,7 @@ public sealed partial class MapOverlay : Node2D
         {
             if (_hud.Data.Units[g.Unit].Hero || GroupStatus.Of(_hud, g) is not { HasSign: true } status) continue;
             if (_hud.State.People.FirstOrDefault(p => p.Id == g.Members[0]) is not { } leader || _hud.World.PositionOf(leader) is not { } ground) continue;
-            var feet = Relief.Lift(ground);
+            var feet = Lay.Point(ground);
             float side = Pen(28);
             var box = new Rect2(feet + new Vector2(-side / 2, -FlagTop - side), side, side);
             var paper = new[] { box.Position + new Vector2(0, side * 0.05f), new Vector2(box.End.X, box.Position.Y), box.End - new Vector2(side * 0.04f, 0), new Vector2(box.Position.X + side * 0.03f, box.End.Y - side * 0.03f) };
@@ -264,7 +269,7 @@ public sealed partial class MapOverlay : Node2D
         foreach (var m in _hud.Tools.Marks)
         {
             float alpha = Mathf.Clamp((float)m.Left * 1.6f, 0, 1);
-            var at = Relief.Lift(WorldView.TileCenter(m.Tile));
+            var at = Lay.Point(WorldView.TileCenter(m.Tile));
             var color = new Color(m.Attack ? Bad : Style.PaperLight, alpha);
             DrawSetTransform(at, 0, new Vector2(1, 0.6f));
             foreach (var (from, to) in new[] { (new Vector2(-26, -26), new Vector2(26, 26)), (new Vector2(26, -26), new Vector2(-26, 26)) })
@@ -275,7 +280,7 @@ public sealed partial class MapOverlay : Node2D
             DrawSetTransform(Vector2.Zero);
             if (m.Facing >= 0) Arrow(at, m.Facing, alpha);
         }
-        if (_hud.Tools.Aim is { } aim) Arrow(Relief.Lift(WorldView.TileCenter(WorldView.TileAt(aim.From))), aim.Facing, 1);
+        if (_hud.Tools.Aim is { } aim) Arrow(Lay.Point(WorldView.TileCenter(WorldView.TileAt(aim.From))), aim.Facing, 1);
     }
 
     private void Arrow(Vector2 at, int facing, float alpha)
@@ -318,7 +323,7 @@ public sealed partial class MapOverlay : Node2D
         DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.6f, 0.55f, 0.6f));
         if (def.IsWall) return;
 
-        var door = Relief.Lift(WorldView.TileCenter(Building.EntranceFor(def, origin)));
+        var door = Lay.Point(WorldView.TileCenter(Building.EntranceFor(def, origin)));
         DrawDoor(door);
         if (def.Gather is { } g) DrawArc(door, g.Radius * T, 0, Mathf.Tau, 96, new Color(Style.Ink, 0.45f), 5);
     }
@@ -336,7 +341,7 @@ public sealed partial class MapOverlay : Node2D
         var doors = _hud.MyBuildings.Where(b => !b.Def.IsWall && b.Stage != BuildingStage.Demolishing).Select(b => b.Entrance)
             .Concat(_hud.Waiting.Houses.Where(h => !h.Def.IsWall).Select(h => Building.EntranceFor(h.Def, h.Origin)));
         foreach (var door in doors)
-            if (_hud.Tools.CanLayPath(door)) DrawDoor(Relief.Lift(WorldView.TileCenter(door)));
+            if (_hud.Tools.CanLayPath(door)) DrawDoor(Lay.Point(WorldView.TileCenter(door)));
     }
 
     /// <summary>Husets bild, genomskinlig. Bredden och underkanten är fotavtryckets.</summary>
@@ -345,7 +350,7 @@ public sealed partial class MapOverlay : Node2D
         if (def.IsWall)
         {
             var s = TerrainArt.Get(def.Id == "staket" ? "staket_bygge" : "mur_bygge");
-            DrawTextureRectRegion(s.Texture, new Rect2(Relief.Lift(WorldView.TileCenter(origin)) - s.Foot, s.Size), s.Region, tone);
+            DrawTextureRectRegion(s.Texture, new Rect2(Lay.Point(WorldView.TileCenter(origin)) - s.Foot, s.Size), s.Region, tone);
             return;
         }
         string art = Icons.House(def, _hud.Faction) ?? $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png";
@@ -353,7 +358,7 @@ public sealed partial class MapOverlay : Node2D
         if (texture is null) return;
         float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
         // Som det färdiga huset: foten står på marken i fotavtryckets nedre vänstra hörn.
-        var foot = Relief.Lift(new Vector2(origin.X, origin.Y + def.Height) * T);
+        var foot = Lay.Point(new Vector2(origin.X, origin.Y + def.Height) * T);
         DrawTextureRect(texture, new Rect2(foot.X, foot.Y - height, width, height), false, tone);
     }
 }

@@ -221,7 +221,7 @@ public partial class Effects : Node2D
         {
             float t = b.Age / b.Life, size = Mathf.Lerp(b.From, b.To, Mathf.Sqrt(t));
             float alpha = b.Alpha * (1 - Mathf.SmoothStep(0.55f, 1, t));
-            Put(b.Sprite, Relief.Lift(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), new Color(1, 1, 1, alpha));
+            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), new Color(1, 1, 1, alpha));
         }
 
         foreach (var s in _shots)
@@ -230,8 +230,8 @@ public partial class Effects : Node2D
             var ground = s.From.Lerp(s.To, t);
             float height = Mathf.Lerp(s.StartHeight, s.EndHeight, t) + 4 * s.Arc * t * (1 - t);
             // Skuggan på marken säger hur högt det är.
-            Put(EffectArt.Get("dutt"), Relief.Lift(ground), 0, new Vector2(0.24f, 0.2f) * s.Scale, new Color(0.2f, 0.17f, 0.12f, 0.3f));
-            Put(s.Sprite, Relief.Lift(ground, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White);
+            Put(EffectArt.Get("dutt"), Lay.Point(ground), 0, new Vector2(0.24f, 0.2f) * s.Scale, new Color(0.2f, 0.17f, 0.12f, 0.3f));
+            Put(s.Sprite, Lay.Point(ground, height), s.Spin * s.Age, new Vector2(s.Scale, s.Scale), Colors.White);
         }
 
         DrawSetTransformMatrix(Transform2D.Identity);
@@ -242,7 +242,7 @@ public partial class Effects : Node2D
             for (int i = 0; i < 9; i++)
             {
                 float spread = (i - 4) * 4.5f, ahead = 0.72f + i * 7 % 9 / 9f * 0.28f;
-                var at = Relief.Lift(from.Lerp(to + side * spread, Mathf.Min(1, t * ahead + 0.08f)));
+                var at = Lay.Point(from.Lerp(to + side * spread, Mathf.Min(1, t * ahead + 0.08f)));
                 DrawLine(at, at + (to - from).Normalized() * 7, new Color(0.17f, 0.13f, 0.1f, 0.8f), 1.7f, true);
             }
         }
@@ -305,7 +305,7 @@ public partial class GroundMarks : Node2D
     {
         if (_marks.Count >= Most) _marks.RemoveAt(0);
         // Det ligger på marken, där den är: läget räknas på den platta kartan och lyfts efter höjden.
-        at.Origin = Relief.Lift(at.Origin);
+        at.Origin = Lay.Point(at.Origin);
         _marks.Add(new Mark { Texture = texture, Target = target, Region = region, At = at, Left = seconds });
         QueueRedraw();
     }

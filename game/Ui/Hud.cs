@@ -698,12 +698,12 @@ public partial class Hud : CanvasLayer
     /// <summary>Syns platsen på skärmen, bredvid panelen?</summary>
     public bool Sees(Vector2 world)
     {
-        var at = GetViewport().GetCanvasTransform() * Relief.Lift(world);
+        var at = GetViewport().GetCanvasTransform() * Lay.Point(world);
         var screen = GetViewport().GetVisibleRect().Size;
         return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>
     public void LookAt(Vector2 world) =>
-        Camera.Position = Relief.Lift(world) - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
+        Camera.Position = Lay.Point(world) - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
 }

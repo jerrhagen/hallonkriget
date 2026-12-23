@@ -144,7 +144,7 @@ public partial class Vyprov : Node2D
     private void Show(int view)
     {
         _view = view;
-        _camera.Position = Relief.Lift(_views[view].At);
+        _camera.Position = Lay.Point(_views[view].At);
         _camera.Zoom = Vector2.One * _views[view].Zoom;
     }
 
@@ -172,7 +172,7 @@ public partial class Vyprov : Node2D
             if (_glides && _views.Count > 1)
             {
                 float t = Mathf.SmoothStep(0, 1, (float)(_played / _seconds));
-                _camera.Position = _views[0].At.Lerp(_views[1].At, t);
+                _camera.Position = Lay.Point(_views[0].At.Lerp(_views[1].At, t));
                 _camera.Zoom = Vector2.One * Mathf.Lerp(_views[0].Zoom, _views[1].Zoom, t);
             }
             else if (_scene == "" && Math.Min(_views.Count - 1, (int)(_played / _seconds * _views.Count)) is var shot && shot != _view) Show(shot);

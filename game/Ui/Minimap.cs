@@ -258,7 +258,7 @@ public partial class Minimap : Control
         var screen = GetViewportRect().Size;
         var zoom = _hud.Camera.Zoom.X;
         var corner = _hud.Camera.GetScreenCenterPosition() - screen / 2 / zoom + new Vector2(Hud.PanelWidth / zoom, 0);
-        return new Rect2(ToMap(Relief.Unlift(corner)), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
+        return new Rect2(ToMap(Lay.Ground(corner)), (screen - new Vector2(Hud.PanelWidth, 0)) / zoom / WorldView.Tile * _tile).Intersection(_paper);
     }
 
     private void DrawView(Control on)

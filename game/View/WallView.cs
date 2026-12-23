@@ -145,14 +145,14 @@ public partial class WallView : Node2D
     {
         const float half = WorldView.Tile / 2f;
         var at = WorldView.TileCenter(Building.Origin);
-        float here = Relief.At(at);
+        float here = Lay.Height(at);
         var t = Transform2D.Identity;
         switch (part)
         {
-            case "o": t.X = new Vector2(1, (here - Relief.At(at + new Vector2(half, 0))) / half); break;
-            case "v": t.X = new Vector2(1, (Relief.At(at - new Vector2(half, 0)) - here) / half); break;
-            case "n": t.Y = new Vector2(0, 1 + (Relief.At(at - new Vector2(0, half)) - here) / half); break;
-            case "s": t.Y = new Vector2(0, 1 - (Relief.At(at + new Vector2(0, half)) - here) / half); break;
+            case "o": t.X = new Vector2(1, (here - Lay.Height(at + new Vector2(half, 0))) / half); break;
+            case "v": t.X = new Vector2(1, (Lay.Height(at - new Vector2(half, 0)) - here) / half); break;
+            case "n": t.Y = new Vector2(0, 1 + (Lay.Height(at - new Vector2(0, half)) - here) / half); break;
+            case "s": t.Y = new Vector2(0, 1 - (Lay.Height(at + new Vector2(0, half)) - here) / half); break;
         }
         DrawSetTransformMatrix(t);
         return true;
