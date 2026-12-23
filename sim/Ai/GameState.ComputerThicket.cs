@@ -28,7 +28,7 @@ public sealed partial class GameState
 
     private void HoldThicket(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
-        int guard = level.GuardFor(player.Faction);
+        int guard = level.Guard;
         if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
@@ -70,7 +70,8 @@ public sealed partial class GameState
         // Hellre ingen vakt än en som blir hemskickad, och inte fler än att gården har folk kvar, förrän det är bråttom. Den som är
         // där och har blivit för få går hem och kommer tillbaka när de är fler, i stället för att gå åt en och en.
         bool enough = guards + atHome >= wanted && (worried || ending || wanted <= guard * Rake * plan.Thicket.MostPercent / 100);
-        bool goes = (enough && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
+        // Under ett anfall håller armén ihop. Delad i två räcker den varken till grannens loge eller till snåret.
+        bool goes = (enough && !ai.Attacking && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
         else if (!goes && foes > guards && guards > 0 && !worried && !ending)
         {

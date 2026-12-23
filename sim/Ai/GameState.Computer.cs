@@ -573,8 +573,9 @@ public sealed partial class GameState
                     MoveGroup(player.Id, g.Id, Gathering(home));
             return;
         }
-        // En fiende som bara står i närheten är inget anfall.
-        if (_groups[threat.Group].Order is GroupOrder.AttackBuilding or GroupOrder.AttackGroup)
+        // En fiende som bara står i närheten är inget anfall, och inte den som jagar vakten från snåret heller.
+        var foe = _groups[threat.Group];
+        if (foe.Order == GroupOrder.AttackBuilding || (foe.Order == GroupOrder.AttackGroup && !ai.Guard.Contains(foe.Target)))
         {
             ai.WasAttacked = true;
             CallGuardsHome(player.Id, ai);
@@ -676,6 +677,8 @@ public sealed partial class GameState
         }
 
         var target = EnemyBuildingToTake(player.Id, home);
+        // Är fienden slagen delar grupperna upp sig och tar var sitt hus, i stället för att alla går till samma dörr.
+        bool beaten = army >= 4 * theirs;
         Group? biggest = null;
         foreach (var g in _groups)
         {
@@ -685,7 +688,7 @@ public sealed partial class GameState
             if (biggest is null || g.Members.Count > biggest.Members.Count) biggest = g;
             // De som samlas väntar in varandra. De som redan är i strid fortsätter.
             if (g.Order != GroupOrder.Idle || (g.Id < ai.WaveGroups && Chebyshev(g.Anchor, ai.Rally) <= RallyRadius)) continue;
-            if (target is not null) AttackBuilding(player.Id, g.Id, target.Id);
+            if (target is not null) AttackBuilding(player.Id, g.Id, (beaten && Data.Units[g.Unit].TakesHouses ? OwnBuildingToTake(g, target.Owner) ?? target : target).Id);
             else if (NearestEnemyGroup(ai.Against, GroupCenter(g)) is { } enemy) AttackGroup(player.Id, g.Id, enemy.Id);
         }
 
@@ -900,6 +903,21 @@ public sealed partial class GameState
             if (b.Owner != enemy || !(b.Def.IsStorage || b.Def.Barracks) || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             int d = Distance(home.Entrance, b.Entrance);
             if (target is null || (b.Def.Barracks, -d).CompareTo((target.Def.Barracks, -bestDistance)) > 0) (target, bestDistance) = (b, d);
+        }
+        return target;
+    }
+
+    /// <summary>Logen eller förrådet hos grannen som är närmast gruppen och som ingen av de andra grupperna är på väg till.</summary>
+    private Building? OwnBuildingToTake(Group g, byte enemy)
+    {
+        Building? target = null;
+        int bestDistance = int.MaxValue;
+        foreach (var b in _buildings)
+        {
+            if (b.Owner != enemy || !(b.Def.IsStorage || b.Def.Barracks) || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            if (_groups.Exists(o => o.Owner == g.Owner && !o.IsEmpty && o.Order == GroupOrder.AttackBuilding && o.Target == b.Id && Data.Units[o.Unit].TakesHouses)) continue;
+            int d = Distance(GroupCenter(g), b.Entrance);
+            if (d < bestDistance) (target, bestDistance) = (b, d);
         }
         return target;
     }
