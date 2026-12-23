@@ -11,6 +11,9 @@ Speldatan (data/) ligger utanför Godot-projektet. Den kopieras in som game/data
 Godot packar in den i programmet (och, på Mac, signerar paketet med den i), och tas bort efteråt.
 Spelet packar upp den till användarmappen vid start, se game/View/GameFiles.cs.
 
+Handboken (docs/handbok) läggs bredvid programmet i paketen för Windows och Linux. Till Mac kommer den med utgåvan
+(tools/utgava.py). Är den äldre än speldatan säger exporten till: bygg om den med tools/handbok.py och checka in den.
+
 Kräver Godot 4.4.1 .NET och dess exportmallar (Editor > Hantera exportmallar). GODOT pekar ut Godot
 om den inte ligger på standardplatsen. I GitHub Actions görs allt detta av .github/workflows/export.yml.
 """
@@ -25,6 +28,7 @@ import zipfile
 from pathlib import Path
 
 import exe
+import handbok
 from utgava import ROOT, version
 
 GODOT = os.environ.get("GODOT") or str(
@@ -128,11 +132,12 @@ def with_licences(app: Path, packed: Path) -> Path:
 
 
 def texts(target: str, folder: Path) -> None:
-    """Raderna om hur man startar, och licenserna. Windows radslut, så att alla program kan visa dem."""
+    """Raderna om hur man startar, licenserna och handboken. Windows radslut, så att alla program kan visa dem."""
     line_end = "\r\n" if target == "windows" else "\n"
     start = (TEXTS / "Hur man startar.txt").read_text(encoding="utf-8").format(version=version(), start=START[target])
     (folder / "Hur man startar.txt").write_text(start, encoding="utf-8", newline=line_end)
     (folder / "Licenser.txt").write_text(licences(), encoding="utf-8", newline=line_end)
+    shutil.copyfile(handbok.PDF, folder / "Handboken.pdf")
 
 
 def pack(folder: Path, packed: Path) -> Path:
@@ -157,6 +162,9 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     wanted = sys.argv[1:] or list(TARGETS)
+    if not handbok.aktuell():
+        # Raden blir en gul lapp på körningens sida i Actions.
+        print("::warning::Handboken är byggd av en äldre speldata. Kör python tools/handbok.py och checka in den.", flush=True)
     if PACKED_DATA.exists():
         shutil.rmtree(PACKED_DATA)
     shutil.copytree(ROOT / "data", PACKED_DATA, ignore=shutil.ignore_patterns("*.md"))
