@@ -57,11 +57,11 @@ public class CampaignTests
     public void EveryMissionCanBeReadAndStarted(string id)
     {
         var m = Campaign.Find(id)!;
-        foreach (var text in new[] { m.Name, m.Date, m.BeforeDate, m.Before, m.Task, m.After.Title, m.After.Text }.Concat(m.Goals.Select(g => g.Text))) Assert.False(string.IsNullOrWhiteSpace(text));
+        foreach (var text in new[] { m.Name, m.Date, m.BeforeDate, m.Before, m.Order, m.After.Title, m.After.Text }.Concat(m.Goals.Select(g => g.Text))) Assert.False(string.IsNullOrWhiteSpace(text));
         Assert.Contains(m.After.Kind, new[] { "dagbok", "brev", "rapport", "almanacka" });
         // Texten före läses på en halv minut.
         Assert.InRange(m.Before.Split(' ', '\n').Length, 25, 60);
-        Assert.InRange(m.Task.Split(' ', '\n').Length, 15, 50);
+        Assert.InRange(m.Order.Split(' ', '\n').Length, 15, 50);
         Assert.InRange(m.After.Text.Split(' ', '\n').Length, 20, 65);
         Assert.True(m.NewBuildings.Length + m.NewUnits.Length > 0, "varje uppdrag inför något nytt");
         Assert.InRange(m.Pin.X, 0, 1000);

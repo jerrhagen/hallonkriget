@@ -148,7 +148,7 @@ public partial class Storybook : Node
 public partial class StoryPage : Control
 {
     /// <summary>Så långt ner i bilden står någon, i delar av höjden, och så mycket av himlen får försvinna.</summary>
-    private const float Floor = 0.893f, MostSky = 0.13f;
+    private const float Floor = 0.905f, MostSky = 0.16f;
 
     private const int TextSize = 19, TitleSize = 21, DateSize = 17;
     private const float Leading = 25, Widest = 940, Side = 40, Head = 29, Above = 14, Least = 118;
@@ -166,7 +166,7 @@ public partial class StoryPage : Control
     {
         var window = GetViewport().GetVisibleRect().Size;
         // Texten till vänster och knapparna till höger, mitt i fönstret om det är bredare än så.
-        float width = Mathf.Min(Widest, window.X - Storybook.ButtonsWide - Side), left = Mathf.Max(Side, (window.X - Widest - Storybook.ButtonsWide) / 2);
+        float width = Even(Mathf.Min(Widest, window.X - Storybook.ButtonsWide - Side)), left = Mathf.Max(Side, (window.X - Widest - Storybook.ButtonsWide) / 2);
         float text = Serif.Height(_text, TextSize, Leading, width);
         float foot = Mathf.Max(Least, Above + Head + text + 12), top = window.Y - foot;
 
@@ -190,6 +190,39 @@ public partial class StoryPage : Control
         AddChild(OnLine(_title, TitleSize, Serif.Cut.Bold, Style.Ink, left, line));
         AddChild(OnLine(_date, DateSize, Serif.Cut.Italic, Style.Faded, left + wide + 12, line));
         AddChild(Serif.Set(_text, TextSize, Leading, new Rect2(left, top + Above + Head, width, text)));
+    }
+
+    /// <summary>
+    /// Den bredd, inte bredare än widest, som ger lika många rader men inga stycken som slutar med ett ensamt ord.
+    /// </summary>
+    private float Even(float widest)
+    {
+        var parts = _text.Split('\n');
+        // Antalet rader, och hur lång den kortaste slutraden är bland stycken som bryts.
+        (int Lines, float Shortest) Break(float width)
+        {
+            var (lines, shortest) = (0, width);
+            foreach (string part in parts)
+            {
+                using var set = new TextParagraph { Width = width };
+                set.AddString(part, Serif.Font(Serif.Cut.Regular), TextSize);
+                int count = set.GetLineCount();
+                lines += count;
+                if (count > 1) shortest = Mathf.Min(shortest, set.GetLineWidth(count - 1));
+            }
+            return (lines, shortest);
+        }
+
+        const float enough = 170;
+        var most = Break(widest);
+        float best = widest, longest = most.Shortest;
+        for (float width = widest - 10; width > widest * 0.8f && longest < enough; width -= 10)
+        {
+            var tried = Break(width);
+            if (tried.Lines > most.Lines) break;
+            if (tried.Shortest > longest) (best, longest) = (width, tried.Shortest);
+        }
+        return best;
     }
 
     private static Label OnLine(string text, int size, Serif.Cut cut, Color color, float x, float y)

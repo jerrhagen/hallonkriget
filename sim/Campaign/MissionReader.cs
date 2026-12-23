@@ -72,7 +72,7 @@ public static class MissionReader
                 Date = Text(root, "date"),
                 Before = Text(root, "before"),
                 BeforeDate = root.TryGetProperty("before_date", out _) ? Text(root, "before_date") : Text(root, "date"),
-                Task = Text(root, "task"),
+                Order = Text(root, "task"),
                 After = ParseDocument(root.GetProperty("after")),
                 Pin = Point(root.GetProperty("pin")),
                 Seed = root.GetProperty("seed").GetUInt64(),

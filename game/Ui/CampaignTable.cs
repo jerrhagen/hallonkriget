@@ -87,7 +87,7 @@ public partial class CampaignTable : Node
 
         var body = new VBoxContainer().Fill();
         body.AddThemeConstantOverride("separation", 12);
-        body.AddChild(Style.Wrapped(Style.Text(m.Task), width));
+        body.AddChild(Style.Wrapped(Style.Text(m.Order), width));
         body.AddChild(Style.Divider());
         var goals = new VBoxContainer();
         goals.AddThemeConstantOverride("separation", 3);
@@ -358,7 +358,9 @@ public partial class TableView : Control
         var slip = new Rect2(at.Round(), new Vector2(width + 10, 18));
         bool open = IsOpen(m);
         DrawRect(slip, open ? Style.PaperLight : new Color("ecdfbf"));
-        DrawRect(slip, new Color(Style.Ink, open ? 0.7f : 0.35f), false, 1);
+        // Den valda är inringad i rött, eller har en röd lapp när ringen är utbytt mot en nål.
+        if (m == _chosen && CampaignProgress.IsDone(m)) DrawRect(slip.Grow(1), Style.Red, false, 2);
+        else DrawRect(slip, new Color(Style.Ink, open ? 0.7f : 0.35f), false, 1);
         DrawString(font, slip.Position + new Vector2(5, 14), text, HorizontalAlignment.Left, -1, size, new Color(Style.Ink, open ? 1 : 0.7f));
     }
 

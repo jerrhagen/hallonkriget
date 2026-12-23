@@ -45,7 +45,7 @@ public sealed class Mission
     public string BeforeDate { get; init; } = "";
 
     /// <summary>Uppgiften, som den står på bladet på kartbordet.</summary>
-    public string Task { get; init; } = "";
+    public string Order { get; init; } = "";
     public Document After { get; init; } = new("", "", "");
 
     /// <summary>Var knappnålen sitter på kartbordets karta, i tusendelar av kartans bredd och höjd.</summary>

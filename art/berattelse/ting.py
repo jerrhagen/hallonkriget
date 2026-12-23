@@ -367,9 +367,10 @@ def glasburk(c, x, y, b, h, innehall) -> None:
     c.form([(x - b * .42, y - h * .82), (x + b * .42, y - h * .82), (x + b * .38, y - h), (x - b * .38, y - h)], "#8d9096", 1.2, skugga=None)
 
 
-def fotogenlampa(c, x, y, s=1.0, tand=True) -> None:
-    """En hängande lampa. (x, y) är krokens fäste i taket."""
-    c.line((x, y), (x, y + 60 * s), 1.6)
+def fotogenlampa(c, x, y, s=1.0, tand=True, sladd=0) -> None:
+    """En hängande lampa. (x, y) är krokens fäste i taket, och sladd hur mycket längre ner den hänger än vanligt."""
+    c.line((x, y), (x, y + sladd + 60 * s), 1.6)
+    y += sladd
     c.form([(x - 34 * s, y + 84 * s), (x - 12 * s, y + 58 * s), (x + 12 * s, y + 58 * s), (x + 34 * s, y + 84 * s)], "#4f6b50", 1.6, skugga=(-5, 0))
     c.form([(x - 9 * s, y + 84 * s), (x + 9 * s, y + 84 * s), (x + 7 * s, y + 104 * s), (x - 7 * s, y + 104 * s)], "#ffe9a8" if tand else "#dfe8e4", 1.2, skugga=None)
     c.form([(x - 13 * s, y + 104 * s), (x + 13 * s, y + 104 * s), (x + 10 * s, y + 116 * s), (x - 10 * s, y + 116 * s)], "#c9a24a", 1.3, skugga=None)

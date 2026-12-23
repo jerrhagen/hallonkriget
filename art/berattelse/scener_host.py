@@ -166,7 +166,7 @@ def kalla_natter_efter(s):
         c.form([(1068, 344), (1048, 326), (1052, 322), (1070, 332)], "#5d7ea6", 1.4, skugga=None)
         for i in range(3):
             c.ink([(1050 - i * 3, 316 - i * 14), (1046 + i * 3, 306 - i * 14), (1052, 298 - i * 14)], width=3, color="#fbf6ea", opacity=.7)
-        T.fotogenlampa(c, 640, -20, 1.15)
+        T.fotogenlampa(c, 592, -20, 1.15, sladd=92)
     # Trasmattan
     with s.duk(1.1) as c:
         c.form([(300, 610), (1000, 596), (1060, 650), (250, 666)], "#b8a27c", 1.4, skugga=None)
@@ -186,7 +186,7 @@ def kalla_natter_efter(s):
         c.form([(664, 494), (668, 470), (700, 470), (704, 494)], "#5d7ea6", 1.5, skugga=(-4, 0))
         c.form(oval(684, 470, 16, 4), "#fbf6e6", 1.1, skugga=None)
         T.kopp(c, 592, 494, 1.2)
-        # Fem mössor, från stor till en för en person på elva centimeter
+        # Fem mössor, från stor till en som passar ett ägg
         for i, (x, k) in enumerate(((742, 1.0), (788, .84), (828, .70), (862, .58))):
             f = ("#b8402f", "#48688f", "#6d7b4a", "#d8ab4e")[i]
             c.form([(x - 24 * k, 492), (x - 22 * k, 470 - 14 * k), (x - 8 * k, 492 - 52 * k), (x + 8 * k, 492 - 52 * k), (x + 22 * k, 470 - 14 * k), (x + 24 * k, 492)], f, 1.5, skugga=(-4, 0))
@@ -527,7 +527,7 @@ def kaffebrist_fore(s):
                 if i * 6 + j < 28:
                     c.line((x - 4, y - 4), (x + 4, y + 4), 1.3, "#3f4f70")
                     c.line((x - 4, y + 4), (x + 4, y - 4), 1.3, "#3f4f70")
-        T.fotogenlampa(c, 640, -26, 1.2)
+        T.fotogenlampa(c, 640, -26, 1.2, sladd=52)
     # Bakom bordet
     rad = (("t_barare", 420), ("t_vedhuggare", 504), ("t_kokerska", 588), ("t_barplockare", 700), ("t_smed", 786), ("t_stickerska", 868))
     for i, (f, x) in enumerate(rad):

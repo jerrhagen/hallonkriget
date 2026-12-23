@@ -55,8 +55,6 @@ ASSETS = [
     ("ui", "ui.slutscen"),
     ("ui", "ui.skylt"),
     ("ui", "ui.kartbord"),
-    ("ui", "ui.skordefest"),
-    ("ui", "ui.midsommar"),
     ("berattelse", "berattelse.bilder"),
     ("berattelse", "berattelse.tidning"),
     ("berattelse", "berattelse.pjaser"),
