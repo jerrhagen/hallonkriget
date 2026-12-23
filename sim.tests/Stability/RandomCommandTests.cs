@@ -11,6 +11,7 @@ namespace Hallonkriget.Sim.Tests.Stability;
 /// kampanjens uppdrag. Inget får kasta, böckerna ska stämma i varje tick som kontrolleras, och matchen ska gå att spara
 /// och ladda när som helst. HALLON_LANGKORNING gör det längre, som i LongMatchTests.
 /// </summary>
+[Collection(HeavyTests.Name)]
 public class RandomCommandTests(ITestOutputHelper output)
 {
     private static readonly string[] Maps = { "grannarna", "skogstjarnen", "hallonbacken", "slatten", "myrbacken" };

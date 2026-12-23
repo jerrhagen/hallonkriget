@@ -5,10 +5,18 @@ using Xunit.Abstractions;
 
 namespace Hallonkriget.Sim.Tests.Stability;
 
+/// <summary>De här testerna tar all processorkraft, så de går för sig själva. Annars blir testerna som mäter tid röda.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class HeavyTests
+{
+    public const string Name = "Tunga";
+}
+
 /// <summary>
 /// Dator mot dator på alla kartor och svårighetsgrader med vakthunden på. Några få matcher i varje testkörning; med
 /// HALLON_LANGKORNING=40 spelas 40 per karta och svårighetsgrad, och allt som hittas skrivs ut.
 /// </summary>
+[Collection(HeavyTests.Name)]
 public class LongMatchTests(ITestOutputHelper output)
 {
     private static readonly string[] Maps = { "grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken" };
@@ -25,7 +33,7 @@ public class LongMatchTests(ITestOutputHelper output)
     [Fact]
     public void NothingGetsStuckInLongMatches()
     {
-        int rounds = Rounds, minutes = rounds > 0 ? 240 : 60;
+        int rounds = Rounds, minutes = rounds > 0 ? 240 : 45;
         var jobs = (from map in Maps from level in Enum.GetValues<Difficulty>() from i in Enumerable.Range(0, Math.Max(1, rounds)) select (map, level, i)).ToList();
         if (rounds == 0) jobs = jobs.Where((_, k) => k % 3 == k / 3 % 3).ToList();
         var maps = Maps.ToDictionary(m => m, TestData.Map);

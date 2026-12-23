@@ -6,14 +6,14 @@ Buggar, fel och stabilitet efter byggdygnet. Utgångspunkten är main vid `3ea33
 
 | Vad | Hur | Hur mycket |
 |---|---|---|
-| Långa matcher | `HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck`: dator mot dator på de fem kartorna och alla svårigheter, till en vinnare eller i fyra timmar speltid (lätt: två), med en vakthund (`sim.tests/Stability/Watchdog.cs`) som varje sekund letar efter folk, varor, hus och grupper som har fastnat | @LANG@ |
+| Långa matcher | `HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck`: dator mot dator på de fem kartorna och alla svårigheter, till en vinnare eller i fyra timmar speltid (lätt: två), med en vakthund (`sim.tests/Stability/Watchdog.cs`) som varje sekund letar efter folk, varor, hus och grupper som har fastnat | 210 matcher efter rättningarna. Alla 140 på normal och svår fick en vinnare, efter 45–146 minuter |
 | Slumpade kommandon | `... --filter RandomCommandTests`: alla kommandon, rimliga och orimliga, ovanpå matcher och ovanpå kampanjens uppdrag. Lager, reservationer, platser och humör räknas efter var sjunde tick, och matchen sparas och laddas vid slumpade tick | 20 matcher och 40 uppdrag, en timme var |
 | Klick | `python tools/slumpklick.py match\|uppdrag\|meny\|slut` | 72 600 steg i 106 spel |
 | Minne | `python tools/langkorning.py`, med fönster i 109 minuter speltid på Hallonbacken, och match och meny fram och tillbaka | se nedan |
 | Nätet i minnet | `HALLON_LANGKORNING=12 dotnet test net.tests -c Release --filter Chaos`: hack, avbrott, stillastående datorer, spelare som går, värdar som dör, och en gäst som skickar skräp | 144 matcher, 800 främlingar |
 | Nätet på riktigt | `python game/Net/natprov.py --fall alla`, nu med `hackig` och `fyra` | nio fall |
 
-I en vanlig testkörning går en kort variant av de tre första sakerna i testerna. De tar en halv minut till.
+I en vanlig testkörning går en kort variant av de långa matcherna, de slumpade kommandona och nätet i minnet.
 
 ## Rättat
 
@@ -51,7 +51,7 @@ Den som själv rev Hönshuset (uppdrag 5) eller Boden (uppdrag 8), "får inte fa
 
 ### Mindre
 
-- En rekryt som var på väg till en loge som blev tagen gick in i den och stannade där, fast en annan loge stod öppen. Och i en tagen loge gick det att rusta en kaffedräng, eftersom han inte kostar någon utrustning.
+- En rekryt som var på väg till en loge som blev tagen gick in i den och stannade där, fast en annan loge stod öppen. I en tagen loge gick det att rusta en kaffedräng, eftersom han inte kostar någon utrustning.
 - En arbetare vars hus hade skurits av behöll platsen och tog ingen annan.
 - En trasig sparfil kunde begära hur mycket minne som helst när listan med sparade spel lästes. `Replay.Read` kontrollerar antalen mot filens längd, och 4000 slumpade trasiga filer ger `InvalidDataException` eller `EndOfStreamException` och inget annat.
 - En text per match låg kvar i minnet (klockan på lappen med målen, som aldrig sattes dit i en vanlig match).
@@ -65,6 +65,7 @@ Regelversionen är 16. Sparade spel från version 15 går inte att öppna.
 - **Klick:** inga undantag och inga `SCRIPT ERROR`. Från varje läge i en match går det att få spelet att gå igen med Escape.
 - **Minnet:** 149 MB vid start och 166 MB efter 109 minuter på Hallonbacken med fyra gårdar, i takt med antalet hus och folk; C#-delen ligger på 14–33 MB hela tiden. Bilderna i grafikkortet går från 178 till 384 MB när fler sorters hus syns, och stannar där. Åtta matcher i rad från menyn: samma minne efter den andra som efter den åttonde.
 - **Varningen om läckta resurser vid avslut** gäller ett teckensnitt, en stil och tre bilder (`--verbose` räknar upp dem). Troligen är det sådant som hålls i `static`-fält, som i `Icons` och `Style`, och som Godot räknar innan C# har släppt det. Antalet växer inte med tiden eller med antalet matcher. Lämnat som det är.
+- **Bildtakten är inte mätt.** Andra körningar tog all processorkraft medan jag provade, så talen (10–18 bilder i sekunden på Hallonbacken efter en timme, i dubbel hastighet) säger inget om en ledig dator. Mät om med `--matt=5` i `Vyprov`, eller steget `matt` i `tools/spela.py`.
 - **Nätet:** alla som är kvar har samma kontrollsummor hela vägen, ingen match blev stående, och inget en gäst skickar stoppar de andra. Fyra processer på Hallonbacken, varav en hackig: 180 kontrollsummor lika. Varje spelare kan däremot pausa alla andra i upp till 30 sekunder i taget genom att stå still; det är så låsteget är gjort.
 - **Determinismreglerna:** inga flyttal, klockor, trådar, `Dictionary` eller `HashSet` i `sim/`. Alla fält i tillståndet som jag kunde följa ingår i `Hash()`, utom de som räknas om i varje tick.
 
@@ -104,3 +105,7 @@ Kvar:
 ## Hur stabilt det är
 
 Kärnan och nätet är stabila: inget jag har gjort har fått dem att kasta, räkna olika eller stanna. Det som var fel var att folk och varor fastnade när något stängdes eller togs, och det märktes mest för den som hade blivit anfallen. De lägen jag kunde hitta är borta. Kvar är det som står ovan, och det som bara syns när en människa spelar på riktigt: klicken här är slumpade, och ingen har tittat på bilden medan de gjordes.
+
+## Kontrollerna
+
+`dotnet test -c Release` är grönt. Brödgården svarar ja. Uppdragens tio spelplaner vinner med alla tre fröna. Dator mot dator, 400 matcher på normal: Torpet 50,5 procent, Storgården 49, oavgjort 0,5 (före: 53,3 och 46,5). Den östra startplatsen på Grannarna vinner 55,8 procent, ungefär som före (54,8).
