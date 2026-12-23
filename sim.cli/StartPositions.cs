@@ -1,8 +1,8 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Hallonkriget.Sim;
-using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 
@@ -12,11 +12,14 @@ using Hallonkriget.Sim.Map;
 ///
 ///   dotnet run --project sim.cli -c Release -- startplatser [karta|alla] [matcher] [svårighet] [--minuter=120] [--fro=0]
 ///   dotnet run --project sim.cli -c Release -- startplatser slatten 400
+///   … --forlopp                     hur matcherna går: anfall, utslagningar, förluster och arméer (Course.cs)
+///   … --uppstallning=TTSS,TSTS      bara de uppställningarna, T för Torpet och S för Storgården i startplatsernas ordning
+///   … --platser=1,3                 bara de startplatserna, som en karta för två
+///   … 1 --uppstallning=TTSS --visa=5 en enda match, var femte minut från minut 40 (10s: var tionde sekund)
+///   … --csv=fil                     en rad per gård och match
 /// </summary>
 public static class StartPositions
 {
-    private sealed record Result(int Winner, int Minutes, Faction[] Factions);
-
     public static int Run(string[] args, string dataDir)
     {
         var positional = args.Where(a => !a.StartsWith("--")).ToArray();
@@ -30,23 +33,34 @@ public static class StartPositions
         var maps = Directory.GetFiles(Path.Combine(dataDir, "maps"), "*.json").OrderBy(f => f, StringComparer.Ordinal)
             .Where(f => mapId == "alla" || Path.GetFileNameWithoutExtension(f) == mapId)
             .Select(f => MapDef.Parse(File.ReadAllText(f))).Where(m => m.Starts.Length >= 2).ToList();
+        // Bara några av platserna: då syns om avståndet gör det, eller de andra gårdarna. Gränserna följer platserna, så de tas bort.
+        if (Tournament.Option(args, "platser") is { } places)
+            maps = maps.Select(m => m with { Starts = places.Split(',').Select(p => m.Starts[int.Parse(p) - 1]).ToArray(), Territories = Array.Empty<TerrainArea>() }).ToList();
         if (maps.Count == 0)
         {
             Console.Error.WriteLine($"Det finns ingen karta med minst två startplatser som heter {mapId}");
             return 1;
         }
-        foreach (var map in maps) Measure(data, map, matches, level, maxMinutes, seedFrom, args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal);
+        foreach (var map in maps) Measure(data, map, matches, level, maxMinutes, seedFrom, args);
         return 0;
     }
 
-    private static void Measure(GameData data, MapDef map, int matches, Difficulty level, int maxMinutes, int seedFrom, MatchStart start)
+    private static void Measure(GameData data, MapDef map, int matches, Difficulty level, int maxMinutes, int seedFrom, string[] args)
     {
-        var line = Lineups(map.Starts.Length);
+        var line = Tournament.Option(args, "uppstallning") is { } wanted ? wanted.Split(',').Select(w => Lineup(w, map)).ToList() : Lineups(map.Starts.Length);
         // Bara hela varv, annars är lägren inte lika ofta på varje plats.
         matches = (matches + line.Count - 1) / line.Count * line.Count;
-        var results = new Result[matches];
+        var results = new Course.Match[matches];
+        var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
+        int showEvery = matches == 1 && Tournament.Option(args, "visa") is { } every ? (every.EndsWith('s') ? int.Parse(every[..^1]) : 60 * int.Parse(every)) : 0;
         var sw = Stopwatch.StartNew();
-        Parallel.For(0, matches, i => results[i] = Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start));
+        // En i taget till varje tråd: matcherna är olika långa.
+        Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, matches), EnumerablePartitionerOptions.NoBuffering), i =>
+        {
+            var own = Stopwatch.StartNew();
+            results[i] = Course.Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start, showEvery);
+            if (own.Elapsed.TotalSeconds > 60) Console.Error.WriteLine($"{map.Id}, frö {seedFrom + i}: {own.Elapsed.TotalSeconds:F0} s för {results[i].Ticks / (60 * GameState.TicksPerSecond)} minuter");
+        });
 
         int farms = map.Starts.Length;
         Console.WriteLine($"{map.Id}: {matches} matcher, {farms} gårdar, {Tournament.Name(level)}, högst {maxMinutes} minuter ({sw.Elapsed.TotalSeconds:F0} s)");
@@ -54,17 +68,41 @@ public static class StartPositions
         {
             string As(Faction f)
             {
-                var those = results.Where(r => r.Factions[i] == f).ToList();
+                var those = results.Where(r => r.Farms[i].Faction == f).ToList();
                 return Percent(those.Count(r => r.Winner == i), those.Count);
             }
             Console.WriteLine($"  Startplats {i + 1} ({map.Starts[i].X},{map.Starts[i].Y}): {Percent(results.Count(r => r.Winner == i), matches)}" +
                 $"  (som Torpet {As(Faction.Torpet)}, som Storgården {As(Faction.Storgarden)})");
         }
-        int Wins(Faction f) => results.Count(r => r.Winner >= 0 && r.Factions[r.Winner] == f);
+        Console.WriteLine("  Marschen mellan platserna, för en räfsa från början: " + Marches(data, map));
+        int Wins(Faction f) => results.Count(r => r.Winner >= 0 && r.Farms[r.Winner].Faction == f);
         Console.WriteLine($"  Torpet {Percent(Wins(Faction.Torpet), matches)}, Storgården {Percent(Wins(Faction.Storgarden), matches)}, oavgjort {Percent(results.Count(r => r.Winner < 0), matches)}." +
             $" Slumpen ensam ger en startplats ±{(196 * Math.Sqrt((farms - 1.0) / (farms * farms) / matches)).ToString("0.#", CultureInfo.InvariantCulture)} procentenheter.");
-        var lengths = results.Where(r => r.Winner >= 0).Select(r => r.Minutes).OrderBy(m => m).ToList();
+        var lengths = results.Where(r => r.Winner >= 0).Select(r => r.Ticks / (60 * GameState.TicksPerSecond)).OrderBy(m => m).ToList();
         if (lengths.Count > 0) Console.WriteLine($"  Matchlängd: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), inom 45–75 minuter {Percent(lengths.Count(m => m is >= 45 and <= 75), matches)}.");
+        if (args.Contains("--forlopp")) Course.Report(data, map, results, maxMinutes);
+        if (Tournament.Option(args, "csv") is { } file) Course.WriteCsv(file, results);
+    }
+
+    /// <summary>Hur lång tid det tar att gå från stuga till stuga i en räfsas takt, innan någon har byggt något.</summary>
+    private static string Marches(GameData data, MapDef map)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, map, data, map.Starts.Select(_ => new PlayerSetup(Faction.Torpet, true)).ToArray()));
+        var paths = new Pathfinder(s.Map);
+        var way = new List<TilePoint>();
+        var list = new List<string>();
+        for (int a = 0; a < map.Starts.Length; a++)
+        for (int b = a + 1; b < map.Starts.Length; b++)
+            list.Add(paths.FindPath(s.Buildings[a].Entrance, s.Buildings[b].Entrance, MoveClass.Foot, way)
+                ? $"{a + 1}–{b + 1} {paths.LastCost * 10 / data.Unit("rafsbrigaden").Speed / GameState.TicksPerSecond} s ({way.Count} rutor)" : $"{a + 1}–{b + 1} ingen väg");
+        return string.Join(", ", list) + ".";
+    }
+
+    private static Faction[] Lineup(string letters, MapDef map)
+    {
+        if (letters.Length != map.Starts.Length || letters.Any(c => c is not ('T' or 'S')))
+            throw new ArgumentException($"{map.Id} har {map.Starts.Length} startplatser: skriv ett T eller S för var och en, inte {letters}");
+        return letters.Select(c => c == 'T' ? Faction.Torpet : Faction.Storgarden).ToArray();
     }
 
     /// <summary>Alla sätt att dela platserna lika mellan lägren: två för två gårdar, sex för fyra. Med tre får ett läger en extra.</summary>
@@ -72,15 +110,6 @@ public static class StartPositions
     {
         var all = Enumerable.Range(0, 1 << farms).Where(m => BitOperations.PopCount((uint)m) is var n && (n == farms / 2 || n == farms - farms / 2));
         return all.Select(m => Enumerable.Range(0, farms).Select(i => (m >> i & 1) == 0 ? Faction.Storgarden : Faction.Torpet).ToArray()).ToList();
-    }
-
-    private static Result Play(GameData data, MapDef map, int seed, Faction[] factions, Difficulty level, int maxMinutes, MatchStart start)
-    {
-        var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(1958_07_14 + seed), map, data, factions.Select(f => new PlayerSetup(f, true, null, level)).ToArray()) with { Start = start });
-        var none = Array.Empty<Command>();
-        const int minute = 60 * GameState.TicksPerSecond;
-        while (state.Winner < 0 && state.TickCount < maxMinutes * minute) state.Tick(none);
-        return new Result(state.Winner, state.TickCount / minute, factions);
     }
 
     private static string Percent(int n, int of) => Tournament.Percent(n, of);

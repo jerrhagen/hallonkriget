@@ -160,4 +160,18 @@ public class DefenceTests
         Assert.True(farm.State.Players[0].Defeated);
         Assert.True(farm.Home.IsTaken);
     }
+
+    /// <summary>En fälla på en ö, närmare än den andra, får inte hindra hantlangaren från att gillra den som går att nå.</summary>
+    [Fact]
+    public void ATrapNobodyCanReachDoesNotStopTheOthers()
+    {
+        var farm = new Farm(width: 40, height: 30);
+        for (int y = 8; y <= 12; y++)
+        for (int x = 13; x <= 17; x++)
+            if (x != 15 || y != 10) farm.State.Map.SetTerrain(new TilePoint(x, y), Terrain.Water);
+        farm.State.SpawnPerson(0, PersonRole.Laborer, new TilePoint(10, 10));
+        farm.Command(CommandType.PlaceTrap, 15, 10);
+        farm.Command(CommandType.PlaceTrap, 30, 20);
+        farm.RunUntil(() => farm.State.Traps.Any(t => t.Armed), 900, "fällan som går att nå är gillrad");
+    }
 }

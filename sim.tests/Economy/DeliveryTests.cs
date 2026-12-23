@@ -83,7 +83,7 @@ public class DeliveryTests
     /// <summary>Storgårdens drängar går långsammare och bär två av samma vara, Torpets pysslingar en.</summary>
     [Theory]
     [InlineData(Faction.Torpet, 60, 1)]   // 1,5 rutor per sekund
-    [InlineData(Faction.Storgarden, 47, 2)] // 1,18 rutor per sekund
+    [InlineData(Faction.Storgarden, 57, 2)] // 1,43 rutor per sekund
     public void TheTwoFarmsCarryDifferently(Faction faction, int speed, int load)
     {
         var state = GameState.NewMatch(new MatchSetup(3, 40, 30, new[] { new PlayerSetup(faction, false, new TilePoint(5, 5)) }, TestData.Game));

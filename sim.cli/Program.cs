@@ -17,6 +17,9 @@ using Hallonkriget.Sim.People;
 //   dotnet run --project sim.cli -- uppdrag midsommar     (kampanjens uppdrag, se Missions.cs)
 //   dotnet run --project sim.cli -- jamfor a.hkr b.hkr    (första tick där två repriser skiljer sig, se CompareReplays.cs)
 
+// Annars blir å, ä och ö fel när utskriften hamnar i en fil.
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
 if (args.FirstOrDefault() == "dator")
 {
     Tournament.Run(args[1..], FindDataDir());
