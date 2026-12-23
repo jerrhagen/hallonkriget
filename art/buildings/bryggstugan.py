@@ -23,7 +23,8 @@ def draw(faction: str, frame: bool):
     b = c.height
     y = b - 62
     c.ground(130, y + 14, 120, 40)
-    jattetunna(c, 57, y + 4, r=43, d=62)
+    with c.mura(liv.VAGG, y + 10, y - 100):
+        jattetunna(c, 57, y + 4, r=43, d=62)
     house = House(x=108, y=y, w=100, d=80, wall=72, rise=46, form="gavel", walls={"torpet": "g3b_timmer", "storgarden": "sten"},
                   roof={"torpet": "torv", "storgarden": "plat"}, base=5,
                   openings=[Gate(72, 44, 54, leaves=3, inside=_panna), Window(24, 30, 19, 21, panes=(2, 2)),
@@ -39,6 +40,7 @@ def draw(faction: str, frame: bool):
         props.ladder(c, 14, y + 12, h=92, lean=12, w=13)     # småfolket kommer upp till sprundet
     props.bucket(c, 60, y + 14, s=0.9)
     kar(c, 104, b - 22, s=1.0)
+    c.kalla("bubblor", (104, b - 50))
     props.barrel(c, 226, y + 10, s=0.95, lid=True)
     flaskback(c, 228, b - 24, s=1.0)
     if c.torpet:

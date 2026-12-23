@@ -24,7 +24,8 @@ def draw(faction: str, frame: bool):
     b = c.height
     y = b - 62
     c.ground(130, y + 14, 120, 40)
-    murstock(c, 14, y + 3, 62, 212, w_top=36)
+    with c.mura(liv.SKORSTEN, y + 3, y - 209):
+        murstock(c, 14, y + 3, 62, 212, w_top=36)
     house = House(x=74, y=y, w=134, d=84, wall=68, rise=60, form="langsida", walls="puts", roof="tegel",
                   openings=[Window(31, 27, 24, 26, curtain="#efe6d2", panes=(2, 2)), Gate(100, 42, 53, leaves=3, inside=_bak),
                             Window(42, 30, 36, 24, panes=(2, 2), wall="side")])
@@ -32,7 +33,9 @@ def draw(faction: str, frame: bool):
     if frame:
         site_clutter(c)
         return c
-    grissla(c, 82, y + 7, h=58, lean=4, s=0.92)
+    # Brödspaden åker in i ugnen och ut igen när någon bakar
+    with c.part("grissla", (82, y + 7), "gradda", "arbete", dx=-26, takt=3.2):
+        grissla(c, 82, y + 7, h=58, lean=4, s=0.92)
     props.sack(c, 218, y + 8, color="#ece3cd")
     props.sack(c, 232, y + 13, s=0.88, flip=-1, color="#ece3cd")
     props.woodpile(c, 32, b - 22, w=38, h=18)

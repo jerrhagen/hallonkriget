@@ -6,6 +6,7 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -27,7 +28,7 @@ public partial class LobbyPage : CenterContainer
     private NetSession? _session;
     private (string What, string Advice) _error;
     private IReadOnlyList<Place> _places = Array.Empty<Place>();
-    private bool _reached, _handedOver, _changed = true, _helping;
+    private bool _reached, _handedOver, _changed = true, _helping, _fetch;
 
     // Lobbyns delar som finns kvar medan bordet byggs om.
     private VBoxContainer _left = new(), _bottom = new();
@@ -125,7 +126,9 @@ public partial class LobbyPage : CenterContainer
         session.LobbyChanged += () => _reached = _changed = true;
         session.Ended += reason =>
         {
-            if (_session == session) Fail(!_reached && reason == GoodbyeReason.LostContact ? NetGame.NobodyThere(_places, session.NameUnknown()) : NetGame.Explain(session));
+            if (_session != session) return;
+            Fail(!_reached && reason == GoodbyeReason.LostContact ? NetGame.NobodyThere(_places, session.NameUnknown()) : NetGame.Explain(session));
+            _fetch = NetGame.ShouldFetch(session);
         };
         session.MatchStarted += () =>
         {
@@ -141,7 +144,7 @@ public partial class LobbyPage : CenterContainer
     private void Fail((string, string) why)
     {
         Drop();
-        _error = why;
+        (_error, _fetch) = (why, false);
     }
 
     private void Leave()
@@ -178,7 +181,7 @@ public partial class LobbyPage : CenterContainer
 
     private Sheet Entrance()
     {
-        var sheet = new Sheet("Flera spelare", Narrow, _close);
+        var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
         var invite = Field(Settings.HostAddress, 300, "HALLON-… eller en adress").Fill();
         var host = Big("Bli värd");
@@ -216,7 +219,8 @@ public partial class LobbyPage : CenterContainer
             var why = new VBoxContainer();
             sheet.Rows.With(Style.Divider(), why.With(Style.Wrapped(Style.Text(_error.What, 15, Style.Red), Narrow - 60)));
             if (_error.Advice != "") why.AddChild(Style.Wrapped(Style.Text(_error.Advice, 14), Narrow - 60));
-            if (NetGame.CanRejoin) sheet.Rows.AddChild(Big("Anslut igen").OnPress(Rejoin));
+            if (_fetch) sheet.Rows.AddChild(Big("Hämta").OnPress(NewVersion.OpenPage));
+            else if (NetGame.CanRejoin) sheet.Rows.AddChild(Big("Anslut igen").OnPress(Rejoin));
         }
         if (name.Text == "") name.CallDeferred(Control.MethodName.GrabFocus);
         return sheet;
@@ -271,7 +275,8 @@ public partial class LobbyPage : CenterContainer
         var session = _session!;
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
-        var line = Style.Text(LobbyTable.WaitsFor(session), 14, Style.Faded).Fill();
+        string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.WaitsFor(session);
+        var line = Style.Text(waits, 14, Style.Faded).Fill();
         row.With(line, Big("Lämna").OnPress(Leave));
         if (session is HostSession host)
         {

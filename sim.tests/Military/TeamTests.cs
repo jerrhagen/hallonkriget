@@ -71,7 +71,8 @@ public class TeamTests
         Assert.Equal(0, s.Players[0].SoldiersLost + s.Players[1].SoldiersLost);
 
         // Mot det andra laget slåss de.
-        Squad(s, 2, 5, 20, 18);
+        int foes = Squad(s, 2, 5, 20, 18);
+        Give(s, 2, CommandType.AttackGroup, foes, mine);
         RunUntil(s, () => s.Players.Sum(p => p.SoldiersLost) > 0, 600, "strid");
         Assert.All(s.People.Where(p => p.Foe >= 0), p => Assert.DoesNotContain(s.People, q => q.Id == p.Foe && s.AreTeammates(p.Owner, q.Owner)));
     }

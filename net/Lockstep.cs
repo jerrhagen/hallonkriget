@@ -95,7 +95,7 @@ public sealed class Lockstep
         State = GameState.NewMatch(setup.Setup(data));
         Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint)
         {
-            Interval = ChecksumInterval, Start = setup.Start, Names = setup.Names, Colors = setup.Colors,
+            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Names = setup.Names, Colors = setup.Colors,
         };
         int players = setup.Players.Count;
         _changes = new List<(int, bool)>[players];

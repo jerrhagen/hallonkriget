@@ -58,6 +58,9 @@ public sealed class ClientSession : NetSession
     /// <summary>Spelaren som ska bli värd och som vi försöker nå, eller -1.</summary>
     public int Heir { get; private set; } = -1;
 
+    /// <summary>Värdens version av spelet, om den är en annan än vår och värden sade det. Annars tomt.</summary>
+    public string HostVersion { get; private set; } = "";
+
     private readonly string _name;
     private bool _connected, _connecting;
     private ulong _token;
@@ -302,8 +305,10 @@ public sealed class ClientSession : NetSession
             case Goodbye { Reason: GoodbyeReason.HostLeft } when Phase == SessionPhase.Playing && CanInherit:
                 FindNewHost(silent: false);
                 break;
+            case HostVersion m:
+                HostVersion = m.Version;
+                break;
             case Goodbye m:
-                HostVersion = (m.Protocol, m.Rules);
                 End(m.Reason);
                 break;
             case Heirs m:

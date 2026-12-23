@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Game.Audio;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
 
@@ -12,18 +13,21 @@ public partial class NewGamePage : Sheet
 {
     private const float Left = 258;
 
+    private readonly GameData _data;
     private readonly MapPicker _maps;
     private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
-    private readonly Label _about = Style.Small(""), _aboutStart = Style.Small("");
+    private readonly Label _about = Style.Small(""), _aboutStart = Style.Small(""), _aboutVictory = Style.Small("");
     private readonly LineEdit _seed = new() { MaxLength = 18, CustomMinimumSize = new Vector2(110, 34) };
     private int _neighbours = 3;
     private Faction _faction = Faction.Torpet;
     private Difficulty _difficulty = Difficulty.Normal;
     private MatchStart _start = MatchStart.Normal;
+    private VictoryRule _victory = VictoryRule.ThicketOrStores;
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
+        _data = data;
         _maps = new MapPicker("", _ => Mark());
         Rows.AddChild(_maps);
 
@@ -42,7 +46,12 @@ public partial class NewGamePage : Sheet
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         Rows.AddChild(settings.With(left, right, _several));
 
-        Rows.AddChild(new StartRow(_start, s => { _start = s; Mark(); }, _aboutStart));
+        // Sida vid sida: sidan är redan så hög som fönstret.
+        var rules = new HBoxContainer();
+        rules.AddThemeConstantOverride("separation", 8);
+        rules.With(new ChoiceColumn<MatchStart>("Start", _start, s => { _start = s; Mark(); }, _aboutStart, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")),
+            new ChoiceColumn<VictoryRule>("Så vinner man", _victory, v => { _victory = v; Mark(); }, _aboutVictory, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna")));
+        Rows.AddChild(rules);
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
@@ -54,7 +63,7 @@ public partial class NewGamePage : Sheet
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         go.Disabled = _maps.Chosen is null;
-        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start }));
+        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory }));
         Rows.AddChild(go);
         Mark();
     }
@@ -84,13 +93,13 @@ public partial class NewGamePage : Sheet
 
     private Button FactionButton(GameData data, Faction faction)
     {
-        const float height = 172, house = 80;
+        const float height = 148, house = 66;
         var b = MenuParts.Button("", height);
         b.CustomMinimumSize = new Vector2(298, height);
         string home = faction == Faction.Torpet ? "stugan" : "mangardsbyggnaden";
         var picture = new Control { CustomMinimumSize = new Vector2(276, house), MouseFilter = MouseFilterEnum.Ignore };
         picture.Draw += () => Icons.Draw(picture, Icons.House(data.Building(home), faction)!, new Rect2(30, 0, house, house));
-        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 72, whole: true) { Position = new Vector2(150, 8) };
+        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 62, whole: true) { Position = new Vector2(150, 5) };
         picture.AddChild(hero);
         var words = Style.Wrapped(Style.Small(Catalog.Describe(faction)), 276);
         b.Containing(new VBoxContainer().With(picture, Style.Heading(Catalog.Name(faction)), words));
@@ -105,6 +114,7 @@ public partial class NewGamePage : Sheet
         _several.Visible = _maps.Chosen?.Map.Starts.Length > 2;
         foreach (var (faction, b) in _factions) MenuParts.SetChosen(b, faction == _faction);
         _aboutStart.Text = Catalog.Describe(_start);
+        _aboutVictory.Text = Catalog.Describe(_data, _victory);
         _about.Text = _difficulty switch
         {
             Difficulty.Easy => "Grannen bygger långsamt och anfaller inte först.",
@@ -114,18 +124,17 @@ public partial class NewGamePage : Sheet
     }
 }
 
-/// <summary>Hur matchen börjar: valet och raden om vad det betyder.</summary>
-public partial class StartRow : HBoxContainer
+/// <summary>Ett val mellan två saker och raden om vad det betyder: hur matchen börjar, och hur man vinner den.</summary>
+public partial class ChoiceColumn<[MustBeVariant] T> : VBoxContainer where T : notnull
 {
-    public StartRow(MatchStart start, Action<MatchStart> choose, Label about)
+    private const float Wide = 298;
+
+    public ChoiceColumn(string heading, T chosen, Action<T> choose, Label about, params (T Value, string Text)[] options)
     {
-        AddThemeConstantOverride("separation", 20);
-        var left = new VBoxContainer { CustomMinimumSize = new Vector2(214, 0) };
-        left.AddThemeConstantOverride("separation", 6);
-        left.AddChild(Style.Heading("Start"));
-        left.AddChild(new Choice<MatchStart>(start, choose, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")));
-        about.SizeFlagsVertical = SizeFlags.ShrinkEnd;
-        this.With(left, Style.Wrapped(about, 340));
+        CustomMinimumSize = new Vector2(Wide, 0);
+        AddThemeConstantOverride("separation", 6);
+        about.VerticalAlignment = VerticalAlignment.Top;
+        this.With(Style.Heading(heading), new Choice<T>(chosen, choose, 116, options), Style.Wrapped(about, Wide));
     }
 }
 
@@ -143,6 +152,10 @@ public partial class LoadPage : Sheet
         _list.AddThemeConstantOverride("separation", 3);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 380), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         Rows.AddChild(scroll.Rolling(_list));
+        var open = MenuParts.Button("Visa filerna", 34);
+        open.CustomMinimumSize = new Vector2(120, 34);
+        open.OnPress(() => { if (!Regi.Active) OS.ShellShowInFileManager(GameFiles.SaveDir, true); });
+        Rows.AddChild(new HBoxContainer().With(Style.Small("Sparade spel ligger kvar när du byter version.").Fill(), open));
         Fill();
     }
 
@@ -158,11 +171,11 @@ public partial class LoadPage : Sheet
     {
         var row = new HBoxContainer().Fill();
         var b = MenuParts.Button("", 48).Fill();
-        b.Disabled = !file.Playable;
+        b.Disabled = file.Problem is not null;
         var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), 13, Style.Faded);
         var words = new VBoxContainer().Fill();
         words.AddThemeConstantOverride("separation", -2);
-        words.With(Style.Text(file.Title), Style.Small(file.Playable ? file.Progress : "Sparad i en äldre version av spelet. Går inte att öppna."));
+        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? file.Progress));
         b.Containing(new HBoxContainer().With(words, when), 6);
         b.OnPress(() => _load(file.Path));
 
@@ -191,6 +204,8 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
             Style.Divider(),
             MenuParts.Line("Rådgivarens prat", new Choice<bool>(Settings.Chatter, Settings.SetChatter, (true, "På"), (false, "Av"))),
+            MenuParts.Line("Nya versioner", new Choice<bool>(Settings.NewVersions, Settings.SetNewVersions, (true, "Säg till"), (false, "Av"))
+                { TooltipText = "När spelet startar frågar det GitHub vilken version som är den senaste. Inget om dig skickas med." }),
             Style.Divider(),
             MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm"))),
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,

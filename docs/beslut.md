@@ -2,6 +2,193 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Folk som samlas, och hur striden gick
+
+Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.
+
+**Ingen står i en trave.** Simuleringen låter hur många som helst stå på samma ruta, och vyn ritade dem i varandra: fjorton personer på en dörrmatta när matchen börjar. Nu får var och en som står still en egen fläck (`game/View/Places.cs`), den närmaste där ingen annan är i vägen.
+
+- Den ledige går av stigen, ut ur åkern och bort från rabatten, och håller dörren fri. Den som just har lämnat ifrån sig något står kvar en sekund, för oftast kommer nästa ärende direkt.
+- Soldaterna står på sin plats i ledet. Bara den vars plats är tagen, som när två grupper tar rast på samma väg, får en bredvid.
+- De tittar åt olika håll, och var femte ledig bärare eller hantlangare sätter sig i gräset efter en stund.
+- De som ger sig av från samma ställe i samma stund går två och två efter varandra.
+- Det kostar 1–3 procent av bildtakten (223 mot 230 och 220 mot 222 bilder per sekund i två vyer på minut 50).
+
+**Slaget får ett besked.** "Utgången oviss" sades, och sedan aldrig hur det gick. Nu säger berättaren hur många som gick hem på var sida och vem som står kvar, rådgivaren säger vad det betyder, och det största slaget i dagboken får också veta vem som höll platsen (`game/Ui/BattleReport.cs`, `MatchMemory.JustEnded`).
+
+- Striden är över när det har varit tyst i 6 sekunder och bara den ena sidan står kvar, eller i 30 sekunder om båda gör det.
+- Strider inom 28 rutor från varandra är ett slag och ger ett besked, när alla har tystnat. Blossar det upp igen räknas bara de nya.
+- Den som blir av med platsen har förlorat, också när lika många gick hem. Vid hallonsnåret handlar rådet om vem som står där.
+- Beskedet går före det som väntar i berättarens kö. En varning från rådgivaren går före hans besked, och pratet kan fortfarande slås av.
+
+**Kvar:** inne i snåret döljs de som slåss nästan helt av buskarna.
+
+## 2026-12-23: Strid och rörelser (F9)
+
+Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt fel håll, och den som står stilla ska leva.
+
+**Vad som var fel.** Bara den som slog höll sin ruta; att gå var fritt, så leden gick rakt igenom varandra. Motståndaren var den närmaste, vem som helst, så tre kunde slå på en medan två stod utan. Riktningen fanns bara på gruppen, och vyn gissade: den ställde de slagna i två täta led där ingen stod mitt emot sin motståndare. Slagen fanns bara från sidan. Storgårdens grupper ritades glest, för att vyn inte visste att de är uppställda spegelvänt.
+
+**Närstriden nu**, som i förebilden (`sim/Military/GameState.Melee.cs`):
+
+- En ruta rymmer en soldat i närstrid. Ingen kliver in på en fiendes ruta, byter plats med en fiende eller går snett förbi en. På vanlig marsch utan fiender i sikte får de egna fortfarande gå om varandra.
+- Den som har en fiende intill sig stannar. Hen väljer helst den som redan slåss med hen, rakt framför och utan andra på sig, så leden löser upp sig i par. Två par som slår i kors byter motståndare.
+- Den som inte har någon går kortaste vägen till en ledig ruta intill en fiende, runt ledet, och hamnar i flanken. Är allt fullt väntar hen bakom.
+- `Person.Facing` är åt vilket håll soldaten är vänd och ingår i kontrollsumman. **Dubbel skada från sidan och ryggen räknas nu från soldaten och inte från gruppen**: den som slåss med någon framför sig har ryggen bar, och en grupp som blir anfallen bakifrån vänder sig om efter första slaget.
+- Två som slåss slår varannan gång. Mellan slagen är det 1,8–2,2 sekunder, i snitt två, så att ledet inte slår i takt.
+- En grupp som anfaller håller ledet tills fienden är tre rutor bort. Skyttarna söker en ruta på avstånd och går inte in i närstriden.
+
+**I bild:** slaget börjar så långt före att träffen och det tappade humöret kommer samtidigt. Räfsan har tre slag och högaffeln tre stötar, från sidan, framifrån och bakifrån. Den slagne parerar eller rycker till, molnet över huvudet växer från 65 procents humör, och den som ger upp slänger räfsan, stampar och går. Höns och gäss rusar fram, nyper och flaxar undan.
+
+**Den som står stilla** gör en av tjugo små rörelser (kliar sig, drar upp byxorna, gäspar, sparkar i gruset, vinkar åt den som går förbi, pratar med grannen). Den hungrige håller sig för magen, den sure står med armarna i kors och den som väntar på varor spanar längs stigen. Valet är vyns eget och räknas ur personens nummer och ticket, så en film blir densamma två gånger. Alla går med lite olika steg och hållning.
+
+**Att storma** (Arons fråga om KaM:s stormning). En order till för räfsbrigaden, högaffelgardet och fläskkavalleriet, i arméfliken bredvid Anfall (`StormGroup`, `sim/Military/GameState.Storm.cs`). Den är ett beslut, inte ett klickande: en gång per strid, och tidpunkten avgör.
+
+| | Siffror (`rules.storm` och `storm` i `data/units.json`) |
+| --- | --- |
+| Språnget | 4 sekunder, 1,9 gånger så fort, med en fiende inom 8 rutor. Var och en springer för sig, så ledet löses upp |
+| Första slaget | Räfsan och högaffeln 8 mer i anfall, kavalleriet 15 mer och den träffade knuffas ett steg bakåt (är det fullt bakom tar det hårdare i stället) |
+| Priset | Andfådda i 8 sekunder: 65 procent av farten och 2 sämre försvar. Gruppen kan storma igen efter 40 sekunder |
+| För tidigt | Språnget tar slut på vägen, och det är bara priset kvar |
+| Rakt på högafflar | Ett garde som har stått still och är vänt dit tar emot: den som springer får ett dubbelt slag och slår inte själv. Från sidan och bakifrån går det bra |
+| In i en gärdsgård | 12 humör och slut på språnget |
+| I en råttfälla | Dubbelt mot annars |
+
+- *Ett garde utan order håller sin plats* tills en fiende är framme, någon har slagit det eller fienden redan slåss med andra. Annars sprang det alltid ut och fick aldrig stå med högafflarna framme. Det är "håller linjen, stoppar kavalleri" i designdokumentet.
+- *Datorn* stormar när fienden är tre till fem rutor bort och halva gruppen är med, men inte mot ett garde som står och väntar. På lätt stormar den inte.
+- *En stormande sugga stannar inte för potatis*, och i kyrktid stormar ingen.
+
+**Siffrorna** (`data/units.json`). I den nya striden kommer fler åt att slå, och det gynnade traktorn och suggorna mest: de slog två till tre gånger så många slag som förut. Utan ändringar vann Torpet 30 procent.
+
+| Enhet | Förut | Nu |
+| --- | --- | --- |
+| Traktorn | anfall 12, humör 150 | anfall 8, humör 120 |
+| Fläskkavalleriet | anfall 8, humör 100 | anfall 7, humör 90 |
+| Höns-chocktruppen | anfall 14, humör 50 | anfall 18, humör 55 |
+| Gåsskvadronen | väsandet tar 3 humör i sekunden | 2 i sekunden |
+
+Räfsorna fick stå kvar på anfall 4: med 5 klarar sex suggor inte längre sexton räfsor, och det ska de.
+
+Uppdraget Fläskkavalleriet kommer har fem suggor i sista vågen i stället för fyra, annars gick det att vinna utan att göra något.
+
+**Mätningarna**, dator mot dator på Grannarna, normal, med stormningen (slumpen är ungefär ±5 procentenheter på 400 matcher). Traktorns humör valdes bland fyra varianter på frö 0–399 och prövades sedan på 400 nya:
+
+| | Före (F5, main) | Frö 0–399 | Frö 400–799 |
+| --- | --- | --- | --- |
+| Vanlig start, Torpet / Storgården | 47,1 / 51,8 % av 800 | 49 / 49,8 % | 48 / 51 % |
+| Slut inom 45–75 minuter | 77,8 % | 75 % | 77,3 % |
+| Matchlängd i snitt | 68 min | 70 min | 68 min |
+| Snabbstart, Torpet / Storgården | 52,8 / 46,8 % av 400 | 45 / 54,8 % | 44 / 55,8 % |
+
+- *Datorn stormar inte på marschen* till samlingsplatsen. Då blev marschen ett anfall, och gardet gav sig av utan de andra.
+- *Den som jagar ut arbetare stänger inte en öppning* för de egna. Det gör bara den som slåss med en soldat; annars stod armén i kö i över två minuter.
+- Brödgården svarar ja, alla uppdragens spelplaner vinner med tre frön, och inget uppdrag går att vinna utan att göra något.
+- *Kvar till balanssteget (F7):* snabbstarten lutar åt Storgården. De andra kartorna är inte mätta.
+
+`Replay.RulesVersion` är 21.
+
+## 2026-12-23: Hallonsnåret som ett andra sätt att vinna, och lägrens första minuter (F3, F6b)
+
+Granskaren fann att hallonen inte spelade någon roll utanför uppdrag 7, att de två lägren kändes lika i fyrtio minuter, och att en vanlig match saknade något att göra, hota och försvara före det stora anfallet.
+
+**Regeln vid snåret** (`data/snaret.json`, `sim/Military/GameState.Thicket.cs`). Den vinner som har kokat tio burkar sylt under matchen och hållit snåret i tio minuter.
+
+- *Hålla* är att ha en människa under vapen på platsen när ingen annan har någon soldat eller något djur där. Djuren står i vägen men håller det inte, som med husen. Gubben räknas inte heller: han finns från första sekunden och blir aldrig hungrig, så annars vore det bara att ställa honom där. Kaffedrängen är där för att servera.
+- *Klockan går bakåt* medan grannen håller snåret, med 70 procent av farten. Är båda där, eller ingen, står den still. Det är skillnaden mot uppdrag 7, där tiden bara läggs ihop, och mot "tio minuter i sträck", där en enda gås i sista minuten hade nollat allt. Så lönar det sig att ta tillbaka det sent, men den som har slagits länge om det har inte gjort det förgäves. Med full fart bakåt gick var sextonde datormatch aldrig att avgöra.
+- *Sylten räknas när den kokas*, inte när den står i förrådet. Då får folket äta den utan att någon förlorar på det. En burk som Sixten stjäl räknas hos den som får hem den (ett besök är högst en burk, och en i minuten). Major kan bita en bärplockare, men en soldat vid snåret jagar bort honom: vakten skyddar alltså också plockaren.
+- *Den som håller snåret bestämmer vem som plockar.* Grannens bärplockare väntar så länge, och huset säger varför.
+- *Ett snår per karta*, mitt emellan (`thicket` i kartans fil). Grannarna och Myrbäcken hade två och fyra; på Myrbäcken står det nu vid bron i mitten. Alla hallon på kartan är alltså snårets.
+- *Bara bodarna* i Nytt spel och lobbyn stänger av regeln. Valet följer med i sparfiler, repriser (format 6) och nätspel (`ProtocolVersion` 5). Kampanjen är orörd.
+
+**Det syns.** En lapp uppe till höger har en rad per gård: burkarna, tiden som ett streck och hur mycket som är kvar. Snåret har en ring på minikartan i den gårdens färg som håller det, och ett kritstreck på marken när det händer något där. Berättaren säger när snåret byter ägare (högst varannan minut), vid halva tiden, tre minuter och en minut (`ThicketWatch`). Rådgivaren säger till när grannen har fyra minuter kvar, före allt utom ett hus som faller. Den som ser grannen ställa sig där har alltså minst tio minuter på sig. Avgörandet, slutet och dagboken har egna rader för hur det gick till.
+
+**Hallon i maten.** Sylten går på knäckebröd också, inte bara på pannkakor: det var därför ingen åt den (0 portioner per match förut). Saften är ny och görs i bryggstugan: ett hallon blir tre glas, +15 humör och tio procent fortare ben.
+
+**Datorn** (`GameState.ComputerThicket.cs`) har fått en fjärde reflex:
+
+- Bärplockarstugan och köket byggs strax efter logen, tjugo steg tidigare än förut.
+- En vakt på fyra (Storgården) eller fem räfsor (Torpet) går till snåret så snart den finns, runt minut 35, med en kaffedräng om det finns två, och byts av när humöret är under hälften. De räknas inte in i armén, som blir lika stor som förut.
+- Den räknar vad de som står där är värda och går bara om den är starkare. Är den för få går den hem och kommer tillbaka. Högst en femtedel fler än vakten skickas, tills grannen har hållit snåret i tre minuter. Utan det taket gick alla räfsor åt en och en, och Storgårdens suggor vann sedan nästan alla matcher.
+- Har grannen 60 procent av tiden går alla som finns, och till sist gubben. En gård utan loge bygger den genast när grannen har 30 procent. Lätt ställer sig inte där först, för den anfaller inte först.
+- Den som slåss om hallonen räknas inte som ett anfall mot gården, varken av datorn eller av utkiken.
+
+**Lägren från första minuten** (`data/start.json`, samma form som snabbstarten):
+
+| | Torpet | Storgården |
+| --- | --- | --- |
+| Står från början | Hönshuset och Rosteriet | Ladugården och Mjölkpallen |
+| Första kaffet | Surrogat, genast, så länge säden räcker | Tre koppar klockan sex första morgonen, efter två minuter |
+| Första bekymret | En åker: säden går till både hönsen och kaffet | Hö och vatten till kon |
+| Lanthandeln | Bara för verktygen | För verktygen och det kaffe som mejeribilen inte räcker till |
+| Söndagen | Ingen skillnad | Varken mejeribil eller handlare |
+
+- Rådgivaren säger olika saker i olika ordning: Sixten vill ha åkern före Lillstugan, Major ängen och brunnen. Båda talar om hallonen när logen står.
+- Datorns byggordning har fått steg som bara gäller ett läger (`for`), och snabbstarten samma hus.
+- En karta för en ensam gård börjar som förut, med bara stugan.
+
+**Mätt** dator mot dator på normal, högst 120 minuter. *Före* är main med spejarna (F4b), mätt av den sessionen; raderna med stjärna är mätta före spejarna.
+
+| | Matcher | Torpet före | Torpet nu | Slutar vid snåret | Längd före | Längd nu | Inom 45–75 minuter, före och nu |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Grannarna | 800 | 47,1 % | 50,1 % | 48,1 % | 68 min | 70 min | 77,8 och 71 % |
+| Grannarna, bara bodarna | 200 | 47,1 % | 53,5 % | | 68 min | 70 min | 77,8 och 77,5 % |
+| Grannarna, snabbstart | 400 | 52,8 % | 53,8 % | 44 % | 47 min | 47 min | |
+| Slätten* | 200 | 47 % | 55,5 % | 48 % | 64 min | 65 min | 89,5 och 81,5 % |
+| Myrbäcken* | 200 | 41 % | 47,5 % | 56 % | 69 min | 67 min | 75,5 och 75,5 % |
+| Skogstjärnen* | 200 | 45,5 % | 53 % | 33,5 % | 64 min | 66 min | 87 och 79 % |
+| Hallonbacken, fyra gårdar* | 204 | 26,5 % | **28,4 %** | 52,9 % | 93 min | 93 min | |
+
+- *Målet var att mellan en fjärdedel och hälften av matcherna slutar vid snåret.* Det gör de, i överkant: Myrbäcken och Hallonbacken ligger strax över.
+- *Kriget börjar tidigare.* Den första vakten står i snåret minut 35, och det byter ägare omkring tio gånger per match. Förut var det första slaget det stora anfallet, minut 51–54.
+- *Matcherna blev inte kortare*, vilket hade varit bra, utan två minuter längre, och färre slutar inom 45–75 minuter på Grannarna. De som avgörs vid snåret är de långa (72 minuter i snitt mot 67). Det som drog åt rätt håll men inte räckte: en kortare tid vid snåret (8 minuter gav 68 minuter i snitt men fler dragkamper utan slut), och en långsammare klocka bakåt (50 procent gav 77 procent inom 45–75 minuter, men då slutade två av tre matcher vid snåret).
+- *Bara bodarna* är nästan samma spel som förut: första anfallet alltid med minst 24 soldater.
+- *Svår mot normal* vinner 86 av 100. *Lätt mot lätt* tar slut efter 79–135 minuter (40 matcher), men där vinner Torpet bara 27,5 procent, som förut omkring en tredjedel.
+- Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön, lika fort som förut.
+- *Prövat och borttaget:* större eller mindre vakt på båda sidor, suggor och höns i vakten (då slutade 76–90 procent vid snåret), en katapult till, en snickarbod till åt Torpet (gjorde det sämre) och ett krav på att armén ska ha nog med folk som kan ta hus (gjorde ingen skillnad).
+
+**Halvfärdigt.** Hallonbacken är fortfarande Storgårdens. Närstriden skrivs om (F9) och lägren får egna arméer (F13), och då mäts allt om (F7). Spakarna är `most_percent`, `guard` och `guard_torpet` i `dator.json` och `unwind_percent` i `snaret.json`. De första trettiofem minuterna är det spejarna som står för händelserna: ingen dator har soldater före det.
+
+`Replay.RulesVersion` är 21, och äldre sparfiler går inte att ladda.
+
+## 2026-12-23: Liv i husen, bygget och rivningen (F14)
+
+Aron såg att flaggan på Storgården hängde still och undrade hur ett bygge ser ut. Nu rör sig gården, och bygget är det man tittar på.
+
+**Vinden** är en enda för hela kartan. Byarna går som en våg från vänster till höger, och träden, säden, gräset, flaggan, tvätten, röken, vindflöjeln och kvarnen frågar samma formel (`Shaders/vind.gdshaderinc` och `View/Wind.cs`). Den står stilla när spelet pausas.
+
+**Husens delar** ritas i husets egen källa men i en egen bild (`<hus>_delar.png`), och `husmatt.json` säger var de sitter och hur de rör sig. Det som hör till arbetet rör sig bara när någon är där och arbetar. Ett hus utan arbetare, utan varor eller i fiendens händer är stilla, släckt och stängt. Hur man ritar en del står i `art/STIL.md`.
+
+**Bygget** visas i åtta skeden: marken jämnas och grunden läggs, stommen reses, takstolar och läkt, väggarna bräda för bräda (eller sten varv för varv), taket rad för rad, skorstenen, dörrar och fönster, och sist färgen från ena hörnet och sakerna på gården.
+
+- *Ingen ny bild per skede.* En tidkarta, ritad av samma kod som huset, säger när varje bildpunkt blir klar. Alla 36 hus fick bygget på köpet, och nästa hus får det också. Åtta skeden som egna bilder hade blivit över hundra megabyte.
+- *Skedena följer materialet.* Simuleringen räknar bara arbete och levererat. Vyn lägger arbetet på det första skedet som har sitt material: sten till grunden, skorstenen och stenväggar, brädor till resten. Kommer stenen sent byggs det andra klart, och skorstenen väntar.
+- *Hantlangarna* går dit det byggs: gräver, hamrar längs väggen, sågar vid bocken, klättrar uppför stegen och lägger taket. I tillståndet står de vid dörren som förut.
+- *Taklagskransen* sitter på nocken nio sekunder när huset är klart.
+
+**Rivningen** är bygget baklänges på samma trettio sekunder som reglerna ger, med brädor och pannor som faller. Högen ligger kvar i tjugotvå sekunder. Ett hus som någon bryter sig igenom rasar på en och en halv sekund. Muren tappar stenar för varje skada. Ett hus som tas får luckorna för och ett lakan i fönstret.
+
+**Stigen.** Folket gick i raka linjer mellan rutornas mitt, men stigen är målad som ett band som slingrar upp till en tredjedels ruta åt sidan. Nu går de efter bandets mitt, mjukt runt hörnen och till höger om varandra. Läget i tillståndet är detsamma. Soldater går som formationen säger.
+
+**Ingen kväll.** Spelet har en klocka men visar inget mörker, så fönstren tänds inte.
+
+## 2026-12-23: Utgåvor, så att en kompis kan få spelet (F23)
+
+Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md`.
+
+- *Versionen börjar på 0.9.0* och står bara i `config/version` i `game/project.godot`. 1.0.0 är när Aron tycker att spelet är färdigt.
+- *Spela tillsammans kräver samma version*, inte bara samma regler. Båda sidor får veta vilken den andra har, och den som har den äldre får en knapp som öppnar hämtningen. Därför är nätets protokoll 4.
+- *En sparfil prövas på reglerna och speldatan, inte på versionen.* Versionen står i filen (reprisformat 5), så att Ladda kan säga "Sparad i version 0.8.0" i stället för att filen försvinner ur listan. Början av filen är fryst: den ska gå att läsa i alla kommande versioner.
+- *Mappen för sparade spel är Godots vanliga* (`app_userdata/Hallonkriget`). Den hänger på spelets namn och inte på var programmet ligger, så den överlever en uppdatering. Den ska aldrig byta namn.
+- *En utgåva är ett utkast* tills Aron trycker på Publish release. Flödet vägrar om ett paket inte har startat på sitt system, eller om filen inte är exakt den som startades.
+- *Mac med Apple-processor får saknas i beviset*, men då står det i utgåvans text. GitHub har inte alltid en sådan maskin. Tre försök görs.
+- *Ingen installerare.* Den hade gett samma varning från Windows, och bara lagt till en genväg och en avinstallation.
+- *Ingen köpt signatur.* 99 dollar om året till Apple och en månadsavgift till Microsoft är inte värt det för fem kompisar. Guiden visar i stället vad man klickar på.
+- *Ett Mac-paket för båda processorerna*, så att ingen behöver veta vilken man har.
+- *Linux följer med*, för det kostade ingenting: samma maskin bygger det, och Steam Deck kan köra det.
+- *Ikonen är hallonet*, ritat av samma kod som varan. Den och versionen läggs i Windowsprogrammet av `tools/exe.py`, i stället för rcedit som kräver wine. Därför ligger speldatan i en egen fil bredvid programmet.
+- *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
+- *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
+
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.

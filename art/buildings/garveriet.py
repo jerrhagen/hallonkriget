@@ -10,14 +10,15 @@ def _loft(c, s, u0, u1, v0, v1):
     h = v1 - v0
     a, b = s.at(u0, v1 - 4), s.at(u1, v1 - 4)
     ribbon(c, [a, b], 3, "#a57c48")
-    n = 4
-    for i in range(n):
-        x, y = s.at(u0 + (u1 - u0) * (i + 0.55) / n, v1 - 3)
-        p = props.Pen(c, x, y)
-        k = c.rng.uniform(0.92, 1.12)
-        q = [(-10, 0), (10, 0), (11, h * 0.42), (7, h * 0.40), (8, h * 0.74 * k), (3, h * 0.60), (0, h * 0.84 * k), (-4, h * 0.60), (-8, h * 0.72 * k), (-7, h * 0.38), (-11, h * 0.40)]
-        p.fill(q, g.LADER[i % 3], width=1.0)
-        p.ink([(0, 3), (0.4, h * 0.6)], width=0.6, opacity=0.6)
+    with c.part("hudar", ((a[0] + b[0]) / 2, a[1]), "hang", styrka=0.45, clip=True):
+        n = 4
+        for i in range(n):
+            x, y = s.at(u0 + (u1 - u0) * (i + 0.55) / n, v1 - 3)
+            p = props.Pen(c, x, y)
+            k = c.rng.uniform(0.92, 1.12)
+            q = [(-10, 0), (10, 0), (11, h * 0.42), (7, h * 0.40), (8, h * 0.74 * k), (3, h * 0.60), (0, h * 0.84 * k), (-4, h * 0.60), (-8, h * 0.72 * k), (-7, h * 0.38), (-11, h * 0.40)]
+            p.fill(q, g.LADER[i % 3], width=1.0)
+            p.ink([(0, 3), (0.4, h * 0.6)], width=0.6, opacity=0.6)
 
 
 def draw(faction: str, frame: bool):

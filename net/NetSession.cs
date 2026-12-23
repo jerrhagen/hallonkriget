@@ -66,9 +66,6 @@ public abstract class NetSession : IDisposable
     public SessionPhase Phase { get; protected set; }
     public GoodbyeReason EndReason { get; private set; }
 
-    /// <summary>Värdens versioner, om den sa nej för att de skiljer sig från våra. 0 om den inte berättade.</summary>
-    public (int Protocol, int Rules) HostVersion { get; protected set; }
-
     /// <summary>Matchen, från det att den har börjat.</summary>
     public Lockstep? Game { get; private set; }
 

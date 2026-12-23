@@ -22,9 +22,10 @@ public enum GoodbyeReason : byte
     BadMessage = 9,
     LostContact = 10,
     MatchStopped = 11,
+    OtherVersion = 12,
 
     /// <summary>Den som kom tillbaka räknade fram en annan match än de andra.</summary>
-    Diverged = 12,
+    Diverged = 13,
 }
 
 public enum SlotKind : byte
@@ -90,13 +91,20 @@ public abstract record NetMessage
 /// Klientens första meddelande. Token är 0 för den som är ny; den som återansluter visar den hen
 /// fick vid starten. NextStep är första steget hen inte har kört.
 /// </summary>
-public sealed record Hello(int Protocol, int Rules, ulong DataFingerprint, string Name, ulong Token, int NextStep) : NetMessage;
+public sealed record Hello(int Protocol, int Rules, ulong DataFingerprint, string Name, ulong Token, int NextStep) : NetMessage
+{
+    /// <summary>Versionen av spelet, eller tomt från en version före 0.9.0.</summary>
+    public string Version { get; init; } = GameVersion.Current;
+}
 
-/// <summary>Nej tack, eller hej då. Till ett spel från protokoll 4 och framåt följer värdens versioner med, annars är de 0.</summary>
-public sealed record Goodbye(GoodbyeReason Reason, int Protocol = 0, int Rules = 0) : NetMessage;
+/// <summary>Värdens version av spelet. Kommer före Goodbye till den som har en annan, så att spelaren får veta vem som ska uppdatera.</summary>
+public sealed record HostVersion(string Version) : NetMessage;
+
+public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 
 /// <summary>Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny.</summary>
-public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal) : NetMessage
+public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
+    VictoryRule Victory = VictoryRule.ThicketOrStores) : NetMessage
 {
     /// <summary>Platserna i den ordning de får kartans startplatser: som i lobbyn, men med lagkamrater bredvid varandra.</summary>
     public static List<int> Seating(IReadOnlyList<LobbySlot> slots)
@@ -179,16 +187,16 @@ public sealed record Mark(byte Player, MarkKind Kind, int X, int Y) : NetMessage
 
 /// <summary>
 /// Meddelandena som byte. Första byten är slaget. Heltal är zigzag-varint, kontrollsummor åtta byte och
-/// kommandon skrivs med CommandCodec, som i reprisfilerna. Hello börjar alltid med "HKNET" och
-/// protokollversionen, och Goodbye börjar alltid med orsaken, så att två versioner av spelet kan säga nej till varandra.
+/// kommandon skrivs med CommandCodec, som i reprisfilerna. Hello börjar alltid med "HKNET", protokollversionen
+/// och spelets version, och HostVersion och Goodbye ändras aldrig, så att två versioner av spelet kan säga nej till varandra.
 /// </summary>
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 4;
+    public const int ProtocolVersion = 6;
 
-    /// <summary>Till och med det här protokollet får Goodbye inte ha något efter orsaken.</summary>
-    public const int BareGoodbye = 3;
+    /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
+    public const int FirstWithVersion = 4;
 
     public const int MaxNameLength = 20, MaxTextLength = 160;
     private const int MaxCommandsPerBatch = 20_000;
@@ -208,13 +216,14 @@ public static class NetCodec
         Desync = 9,
         Leave = 10,
         Heirs = 11,
-        Recent = 12,
-        Ping = 13,
-        Pong = 14,
-        Status = 15,
-        Ask = 16,
-        Say = 17,
-        Mark = 18,
+        HostVersion = 12,
+        Recent = 13,
+        Ping = 14,
+        Pong = 15,
+        Status = 16,
+        Ask = 17,
+        Say = 18,
+        Mark = 19,
     }
 
     public static byte[] Encode(NetMessage message)
@@ -226,18 +235,20 @@ public static class NetCodec
                 s.WriteByte((byte)Kind.Hello);
                 s.Write(Magic);
                 WriteInt(s, m.Protocol);
+                WriteString(s, m.Version);
                 WriteInt(s, m.Rules);
                 WriteULong(s, m.DataFingerprint);
                 WriteString(s, m.Name);
                 WriteULong(s, m.Token);
                 WriteInt(s, m.NextStep);
                 break;
+            case HostVersion m:
+                s.WriteByte((byte)Kind.HostVersion);
+                WriteString(s, m.Version);
+                break;
             case Goodbye m:
                 s.WriteByte((byte)Kind.Goodbye);
                 s.WriteByte((byte)m.Reason);
-                if (m.Protocol == 0) break;
-                WriteInt(s, m.Protocol);
-                WriteInt(s, m.Rules);
                 break;
             case LobbyUpdate m:
                 s.WriteByte((byte)Kind.Lobby);
@@ -258,6 +269,7 @@ public static class NetCodec
                     s.WriteByte(slot.Color);
                 }
                 s.WriteByte((byte)m.Start);
+                s.WriteByte((byte)m.Victory);
                 break;
             case Choose m:
                 s.WriteByte((byte)Kind.Choose);
@@ -413,14 +425,14 @@ public static class NetCodec
                 foreach (byte b in Magic)
                     if (ReadByte(s) != b) throw new InvalidDataException("Inte ett Hallonkriget");
                 int protocol = ReadInt(s);
-                if (protocol != ProtocolVersion) return new Hello(protocol, 0, 0, "", 0, 0);
-                return new Hello(protocol, ReadInt(s), ReadULong(s), ReadString(s), ReadULong(s), ReadCount(s, int.MaxValue));
+                string version = protocol >= FirstWithVersion ? ReadVersion(s) : "";
+                if (protocol != ProtocolVersion) return new Hello(protocol, 0, 0, "", 0, 0) { Version = version };
+                return new Hello(protocol, ReadInt(s), ReadULong(s), ReadString(s), ReadULong(s), ReadCount(s, int.MaxValue)) { Version = version };
             }
+            case Kind.HostVersion:
+                return new HostVersion(ReadVersion(s));
             case Kind.Goodbye:
-            {
-                var reason = (GoodbyeReason)ReadByte(s);
-                return s.Position == s.Length ? new Goodbye(reason) : new Goodbye(reason, ReadInt(s), ReadInt(s));
-            }
+                return new Goodbye((GoodbyeReason)ReadByte(s));
             case Kind.Lobby:
             {
                 byte round = ReadByte(s);
@@ -431,7 +443,7 @@ public static class NetCodec
                 for (int i = 0; i < slots.Length; i++)
                     slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s), ReadByte(s), ReadByte(s));
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
-                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s)) { Round = round };
+                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s)) { Round = round };
             }
             case Kind.Choose:
                 return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s), ReadByte(s), ReadByte(s));
@@ -628,6 +640,9 @@ public static class NetCodec
         WriteInt(s, bytes.Length);
         s.Write(bytes);
     }
+
+    /// <summary>Visas för spelaren, så bara det som är en version får komma igenom. Annars tomt.</summary>
+    private static string ReadVersion(Stream s) => GameVersion.Clean(ReadString(s)) ?? "";
 
     private static string ReadString(Stream s, int most = 200)
     {

@@ -21,6 +21,12 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
     /// <summary>Spelarnas tomter, en rektangel per startplats och i samma ordning. Tomt för kartor utan tomter.</summary>
     public TerrainArea[] Territories { get; init; } = System.Array.Empty<TerrainArea>();
 
+    /// <summary>
+    /// Platsen runt hallonsnåret som gårdarna slåss om, lika långt från alla. Den som håller den vinner (GameState.Thicket.cs).
+    /// Null på kartor utan ett sådant snår.
+    /// </summary>
+    public TerrainArea? Thicket { get; init; }
+
     /// <summary>Namnet som visas, med å, ä och ö. Tomt om filen inte har något. Följer inte med i reprisfilerna.</summary>
     public string Name { get; init; } = "";
 
@@ -69,6 +75,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         return new MapDef(id, w, h, starts.ToArray(), soft ? MapPainter.Paint(shapes, symmetry, w, h) : areas.ToArray())
         {
             Territories = territories.ToArray(),
+            Thicket = root.TryGetProperty("thicket", out var th) ? ParseRect(th, Terrain.RaspberryThicket, id, w, h, "snåret") : null,
             Name = Text(root, "name"),
             About = Text(root, "about"),
         };

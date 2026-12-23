@@ -13,7 +13,7 @@ def draw(faction: str = "torpet", frame: bool = False):
     shed = House(x=34, y=y - 6, w=60, d=92, wall=48, rise=28, form="halvtak_v", walls="gles", roof="brader",
                  base=4, overhang=7, seed="tillbygge", lean=0.02,
                  openings=[Door(32, w=24, h=38, color="gratt_tra_mork", step=False)])
-    shed.render(c, clad=0)
+    shed.render(c)
     if not frame:
         props.tool(c, 84, y + 3, kind="kvast", h=44, lean=6)
     house = House(x=94, y=y, w=200, d=118, wall=88, rise=88, form="langsida", walls="panel", roof="tegel", base=9, lean=0.05,
@@ -33,6 +33,7 @@ def draw(faction: str = "torpet", frame: bool = False):
     props.roof_ladder(c, roof, 40, 0, roof.h * 0.93)
     Porch(house, 98, h=71, rise=32).render(c)
     # Vänster: rabatt under fönstret, vedstapel vid tillbygget
+    c.kalla("bin", (290, y - 40), "alltid")
     props.milk_can(c, 240, y + 24, s=0.85)
     props.weeds(c, 112, y + 9, n=7, h=13)
     props.weeds(c, 134, y + 11, n=6, h=16)

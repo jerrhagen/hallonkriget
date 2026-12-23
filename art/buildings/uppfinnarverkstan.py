@@ -21,9 +21,10 @@ def draw(faction: str = "torpet", frame: bool = False):
     # Tillbygget: ett skåp av bräder där uppfinnaren har sitt förråd
     shed = House(x=20, y=y - 8, w=50, d=58, wall=62, rise=24, form="halvtak_v", walls="gles", roof="plat", base=4, overhang=6, seed="forrad",
                  openings=[Window(24, 34, 19, 18, panes=(2, 2), broken=True)])
-    shed.render(c, clad=0)
+    shed.render(c)
     if not frame:
-        g.bent_pipe(c, *shed.slopes()[0][1].at(26, 22), s=0.82)
+        with c.skede(liv.SKORSTEN, 0.8):
+            g.bent_pipe(c, *shed.slopes()[0][1].at(26, 22), s=0.82)
     house = House(x=70, y=y, w=138, d=72, wall=76, rise=42, form="pulpet", walls="panel", roof="brader", overhang=8,
                   openings=[Gate(82, 80, 57, leaves=2, color="bla_farg", inside=_build), Window(20, 32, 19, 25, panes=(2, 2)),
                             Window(40, 40, 36, 30, panes=(2, 2), wall="side")])

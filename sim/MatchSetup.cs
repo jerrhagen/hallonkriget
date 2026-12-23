@@ -17,6 +17,9 @@ public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOn
     /// <summary>Hur alla i matchen börjar. Ett uppdrag har sin egen början.</summary>
     public MatchStart Start { get; init; }
 
+    /// <summary>Hur matchen går att vinna. I ett uppdrag är det målen som avgör.</summary>
+    public VictoryRule Victory { get; init; }
+
     /// <summary>En match på kartan, med spelarna på kartans startplatser i tur och ordning.</summary>
     public static MatchSetup OnMap(ulong seed, MapDef map, GameData data, params (Faction Faction, bool IsComputer)[] players)
     {
@@ -58,6 +61,16 @@ public enum MatchStart : byte
 {
     Normal,
     Quick,
+}
+
+/// <summary>
+/// Hur en vanlig match går att vinna. ThicketOrStores: genom att ta grannens förråd, eller genom att koka sylt och hålla
+/// hallonsnåret. StoresOnly: bara förråden, som i de första versionerna.
+/// </summary>
+public enum VictoryRule : byte
+{
+    ThicketOrStores,
+    StoresOnly,
 }
 
 /// <summary>Datorspelarens svårighetsgrad, designdokumentet (Datorspelaren).</summary>

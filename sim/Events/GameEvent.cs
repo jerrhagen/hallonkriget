@@ -105,6 +105,17 @@ public enum GameEventKind : byte
     /// <summary>Kaffedrängen Person bjöd fienden Target på kaffe.</summary>
     GuestServed,
 
+    // ---- Stormningen ----
+
+    /// <summary>Player har gett Target (en grupp) order att storma. At är där gruppen är.</summary>
+    Storm,
+
+    /// <summary>Person kom fram i språng och slog Target, på At. Kommer strax före slaget (Strike).</summary>
+    Shock,
+
+    /// <summary>Person sprang in i en gärdsgård eller rakt på Targets högaffel, på rutan At.</summary>
+    Crash,
+
     // ---- Lag ----
 
     /// <summary>Player skickade Count av Good till lagkamraten Target.</summary>

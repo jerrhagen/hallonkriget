@@ -22,7 +22,7 @@ namespace Hallonkriget.Game;
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
-/// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
 /// placeras, --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
@@ -175,6 +175,7 @@ public partial class Gard : Node2D
     {
         Mission = Args.GetValueOrDefault("uppdrag"),
         Start = Args.ContainsKey("snabbstart") ? MatchStart.Quick : MatchStart.Normal,
+        Victory = Args.ContainsKey("bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores,
     };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>

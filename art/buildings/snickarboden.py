@@ -10,6 +10,13 @@ def _workshop(c, s, u0, u1, v0, v1):
     for i, kind in enumerate(("spade", "rafsa")):
         props.tool(c, s.at(u0 + 7 + i * 34, 0)[0], y - 16, s=0.62, kind=kind, h=44, lean=3)
     props.workbench(c, x + 1, y, s=0.92, w=46, h=20)
+    # Hyveln går fram och tillbaka på bänken
+    hx, hy = x - 8, y - 25
+    with c.part("hyvel", (hx, hy), "skjut", "arbete", dx=17, takt=1.4):
+        c.fill([(hx - 8, hy + 3), (hx - 8, hy - 2), (hx + 7, hy - 2), (hx + 9, hy + 3)], "#c79a5c", width=1.0)
+        c.fill([(hx - 6, hy - 2), (hx - 4, hy - 7), (hx - 1, hy - 7), (hx - 1, hy - 2)], "#8d5b36", width=0.9)
+        c.line((hx + 1, hy - 1), (hx + 3, hy - 6), width=1.6, color="#7f8785")
+    c.kalla("span", (hx + 12, hy))
 
 
 def _boards(c, s, u0, u1, v0, v1):
@@ -42,7 +49,7 @@ def draw(faction: str, frame: bool):
     shed = House(x=18, y=y - 4, w=66, d=74, wall=42, rise=24, form="halvtak_v", walls="gles",
                  roof={"torpet": "brader", "storgarden": "plat"}, base=3, overhang=6, seed="skjul",
                  openings=[Gate(33, 54, 38, leaves=0, inside=_boards)])
-    shed.render(c, clad=0)
+    shed.render(c)
     # Omålat, nysågat virke: snickaren har inte hunnit måla sitt eget hus
     house = House(x=84, y=y, w=116, d=92, wall=72, rise=50, form="gavel", walls="panel", wall_color="#d2ab6b", wall_dark="#a37f48",
                   roof={"torpet": "tegel", "storgarden": "tegel"},

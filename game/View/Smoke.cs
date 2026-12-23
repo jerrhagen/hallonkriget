@@ -14,7 +14,7 @@ public partial class Smoke : Node2D
     private readonly float[] _age = new float[Puffs];
     private readonly bool[] _alive = new bool[Puffs];
     private readonly Vector2 _mouth;
-    private float _clock, _next;
+    private float _clock, _next, _wind = 0.4f;
 
     public bool Burning { get; private set; }
 
@@ -53,8 +53,12 @@ public partial class Smoke : Node2D
         // Tecknad film, som figurerna: tolv bilder i sekunden räcker.
         _clock += seconds;
         if (_clock < 1 / Klippdocka.Fps) return;
+        if (any)
+        {
+            _wind = Mathf.Lerp(_wind, Wind.At(GlobalPosition), Mathf.Min(1, _clock * 1.5f));
+            QueueRedraw();
+        }
         _clock = 0;
-        if (any) QueueRedraw();
     }
 
     public override void _Draw()
@@ -66,7 +70,8 @@ public partial class Smoke : Node2D
     private void DrawPuff(int i, float t)
     {
         float size = 13 + 25 * Mathf.Sqrt(t);
-        var at = _mouth + new Vector2(Drift * t * t + Mathf.Sin(t * 5 + i) * 3, -4 - Rise * t);
+        // I lä går röken rakt upp. En by lägger ner den.
+        var at = _mouth + new Vector2(Drift * (0.3f + 2.6f * _wind) * t * t + Mathf.Sin(t * 5 + i) * 3, -4 - Rise * t * (1.12f - 0.42f * _wind));
         float alpha = Mathf.Min(t * 8, 1) * (1 - Mathf.SmoothStep(0.45f, 1, t)) * 0.9f;
         DrawTextureRect(_textures![i % _textures.Length], new Rect2(at - new Vector2(size, size) / 2, size, size), false, new Color(1, 1, 1, alpha));
     }

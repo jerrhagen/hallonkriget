@@ -406,29 +406,6 @@ public class EveningTests(ITestOutputHelper output)
         }
     }
 
-    // ---- Versionerna ----
-
-    /// <summary>Den som har ett annat spel får veta vems som är äldst.</summary>
-    [Fact]
-    public void TheRefusedGuestLearnsTheHostsVersion()
-    {
-        var table = new Table(16, TestData.FourFarms);
-        var client = table.Network.CreateClient();
-        client.Connect();
-        Goodbye? answer = null;
-        for (int i = 0; i < 60; i++)
-        {
-            table.Run(16);
-            while (client.TryReceive(out var e))
-            {
-                if (e.Kind == TransportEventKind.Connected) client.Send(0, NetCodec.Encode(new Hello(NetCodec.ProtocolVersion, Replay.RulesVersion - 1, TestData.Game.Fingerprint, "Kalle", 0, 0)));
-                if (e.Kind == TransportEventKind.Message && NetCodec.Decode(e.Data) is Goodbye g) answer = g;
-            }
-        }
-        Assert.Equal(new Goodbye(GoodbyeReason.OtherRules, NetCodec.ProtocolVersion, Replay.RulesVersion), answer);
-        Assert.Single(table.Host.Lobby.Slots);
-    }
-
     // ---- Den långa kvällen ----
 
     /// <summary>

@@ -30,6 +30,7 @@ public sealed partial class HostSession : NetSession
 
     private MapDef _map;
     private MatchStart _start;
+    private VictoryRule _victory;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
@@ -69,6 +70,12 @@ public sealed partial class HostSession : NetSession
 
     public override bool IsHost => true;
     public MapDef Map => _map;
+
+    /// <summary>
+    /// Versionen hos den som senast fick nej för att den har en annan version av spelet, så att värden också får veta det.
+    /// Tomt om den inte går att läsa, och null när ingen har fått nej sedan någon kom in.
+    /// </summary>
+    public string? RefusedVersion { get; private set; }
 
     /// <summary>Kan matchen börja? Minst två spelare som inte är i samma lag, alla får plats på kartan och alla människor är klara.</summary>
     public bool CanStart => Phase == SessionPhase.Lobby && _seats.Count >= 2 && _seats.Count <= _map.Starts.Length
@@ -140,6 +147,14 @@ public sealed partial class HostSession : NetSession
         PublishLobby();
     }
 
+    /// <summary>Räknas hallonsnåret, eller bara förråden? För alla i matchen.</summary>
+    public void SetVictory(VictoryRule victory)
+    {
+        if (Phase != SessionPhase.Lobby || victory == _victory) return;
+        _victory = victory;
+        PublishLobby();
+    }
+
     public void SetFaction(Faction faction) => SetOwn(faction, _seats[0].Slot.Team, _seats[0].Slot.Color);
 
     /// <summary>Värdens eget läger, lag och färg.</summary>
@@ -193,9 +208,12 @@ public sealed partial class HostSession : NetSession
         if (!CanStart) return false;
         SeatTeamsTogether();
         var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
-        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start };
+        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory };
         var names = _seats.Select(s => s.Slot.Name).ToArray();
-        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint) { Start = _start, Names = names, Colors = _seats.Select(s => s.Slot.Color).ToArray() };
+        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint)
+        {
+            Start = _start, Victory = _victory, Names = names, Colors = _seats.Select(s => s.Slot.Color).ToArray(),
+        };
         _setup = replay.ToBytes();
         foreach (var seat in _seats) (seat.Token, seat.Position, seat.Need, seat.Gathered) = (NewToken(), 0, 0, false);
         SetStatus(Status with { LeadMs = FirstLead(), PausedBy = -1, ResumeInMs = -1, PatienceMs = -1 });
@@ -245,7 +263,7 @@ public sealed partial class HostSession : NetSession
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start) { Round = Round };
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory) { Round = Round };
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }
@@ -287,10 +305,9 @@ public sealed partial class HostSession : NetSession
 
     protected override void OnBadMessage(int peer) => Refuse(peer, GoodbyeReason.BadMessage);
 
-    /// <summary>Säger nej. Ett spel från protokoll 3 kan inte läsa våra versioner och får bara orsaken.</summary>
-    private void Refuse(int peer, GoodbyeReason reason, int protocol = NetCodec.ProtocolVersion)
+    private void Refuse(int peer, GoodbyeReason reason)
     {
-        Send(peer, protocol <= NetCodec.BareGoodbye ? new Goodbye(reason) : new Goodbye(reason, NetCodec.ProtocolVersion, Replay.RulesVersion));
+        Send(peer, new Goodbye(reason));
         Transport.Disconnect(peer);
         OnDisconnected(peer);
     }
@@ -378,7 +395,13 @@ public sealed partial class HostSession : NetSession
     private void OnHello(int peer, Hello hello)
     {
         if (SeatOf(peer) >= 0) return;
-        if (hello.Protocol != NetCodec.ProtocolVersion) Refuse(peer, GoodbyeReason.OtherProtocol, hello.Protocol);
+        if (hello.Protocol != NetCodec.ProtocolVersion || hello.Version != GameVersion.Current)
+        {
+            RefusedVersion = hello.Version;
+            if (hello.Protocol >= NetCodec.FirstWithVersion) Send(peer, new HostVersion(GameVersion.Current));
+            Refuse(peer, hello.Protocol != NetCodec.ProtocolVersion ? GoodbyeReason.OtherProtocol : GoodbyeReason.OtherVersion);
+            if (Phase == SessionPhase.Lobby) RaiseLobbyChanged();
+        }
         else if (hello.Rules != Replay.RulesVersion) Refuse(peer, GoodbyeReason.OtherRules);
         else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
@@ -394,6 +417,7 @@ public sealed partial class HostSession : NetSession
             {
                 Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, faction, Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,
             });
+            RefusedVersion = null;
             PublishLobby();
         }
         else if (Phase == SessionPhase.Desynced) Refuse(peer, GoodbyeReason.MatchStopped);
@@ -594,7 +618,7 @@ public sealed partial class HostSession : NetSession
     {
         if (Phase == SessionPhase.Ended) return;
         StopSearch();
-        SendToOthers(new Goodbye(GoodbyeReason.HostLeft, NetCodec.ProtocolVersion, Replay.RulesVersion));
+        SendToOthers(new Goodbye(GoodbyeReason.HostLeft));
         foreach (var seat in _seats)
             if (seat.Peer >= 0) Transport.Disconnect(seat.Peer);
         End(GoodbyeReason.HostLeft);

@@ -6,6 +6,7 @@ maskinhallen och mjölkpallen. Samma sätt att rita som i kit/props.py: (x, y) �
 from __future__ import annotations
 
 import math
+from contextlib import nullcontext
 
 from svglib import Point, ellipse_points
 
@@ -70,8 +71,10 @@ def jam_pot(p: Pen, r=17):
     p.shadow(r * 1.25, 5)
     for a in (-r * 0.8, -r * 0.1, r * 0.75):
         p.stick((a - 5, 0), (a + 5, -4.5), 4.0, "#4d3f36")
-    for _ in range(7):
-        p.dot(p.r.uniform(-r * 0.6, r * 0.6), p.r.uniform(-3.5, 0), 1.5, color=p.r.choice(["#e0803a", "#d9572f", "#f0b04a"]), opacity=1)
+    with p.part("kol", (0, 0), "glod", "eld"):
+        for _ in range(7):
+            p.dot(p.r.uniform(-r * 0.6, r * 0.6), p.r.uniform(-3.5, 0), 1.5, color=p.r.choice(["#e0803a", "#d9572f", "#f0b04a"]), opacity=1)
+    p.c.kalla("anga", p.m([(0, -r * 1.6)])[0])
     for a, k in ((-r * 0.72, -4), (r * 0.72, 4), (0, 0)):
         p.stick((a + k, 0), (a, -r * 0.62), 2.2, JARN_MORK)
     b = -r * 0.55
@@ -81,7 +84,8 @@ def jam_pot(p: Pen, r=17):
     p.ell(0, t, r * 1.12, r * 0.30, KOPPAR_LJUS, width=1.2)
     p.ell(0, t + 0.4, r * 0.95, r * 0.22, "#a52a40", width=0.8)
     p.flat(ellipse_points(-r * 0.3, t, r * 0.32, r * 0.08, n=10), "#dc8494", 0.9)
-    p.stick((r * 0.1, t), (r * 0.95, t - r * 1.15), 2.4, "#c79a5c")
+    with p.part("slev", (r * 0.1, t), "pendel", "arbete", grader=16, takt=1.3):
+        p.stick((r * 0.1, t), (r * 0.95, t - r * 1.15), 2.4, "#c79a5c")
     p.ink(arc(-r * 1.1, t + 4, 3.2, 3.6, 60, 300, 8), width=1.5)
     p.ink(arc(r * 1.1, t + 4, 3.2, 3.6, 120, -120, 8), width=1.5)
 
@@ -144,15 +148,16 @@ def sausage_rack(p: Pen, w=74, h=58):
         p.stick((u - 6, 0), (u + 1.5, -h - 5), 3.4)
         p.stick((u + 7, -1), (u - 1.5, -h - 5), 3.4)
     p.stick((-w / 2 - 6, -h), (w / 2 + 6, -h - 1), 3.4)
-    n = max(3, round(w / 17)) | 1
-    for i in range(n):
-        a = -w / 2 + 11 + (w - 22) * i / (n - 1)
-        if i % 2 == 0:
-            ring_sausage(p, a, -h + 2, 10.5 if i % 4 else 9.5, 5.4)
-        else:
-            p.ink([(a, -h), (a, -h + 5)], width=0.9)
-            for k in range(2):
-                sausage(p, a, -h + 14 + k * 20, 16, math.pi / 2 + (0.12 if k else -0.12), 3.4)
+    with p.part("korv", (0, -h), "hang", styrka=0.6):
+        n = max(3, round(w / 17)) | 1
+        for i in range(n):
+            a = -w / 2 + 11 + (w - 22) * i / (n - 1)
+            if i % 2 == 0:
+                ring_sausage(p, a, -h + 2, 10.5 if i % 4 else 9.5, 5.4)
+            else:
+                p.ink([(a, -h), (a, -h + 5)], width=0.9)
+                for k in range(2):
+                    sausage(p, a, -h + 14 + k * 20, 16, math.pi / 2 + (0.12 if k else -0.12), 3.4)
 
 
 @prop
@@ -164,8 +169,10 @@ def smoke_barrel(p: Pen):
         p.ink([(-11.3, b), (0, b + 1.6), (11.3, b)], width=1.5)
     p.fill([(-5, -1), (-5, -6), (5, -6), (5, -1)], "morker", width=0.9)
     p.ell(0, -30, 11, 3.6, "morker", width=1.1)
-    p.ell(3, -36, 12.5, 4.2, "#8b9294", width=1.2, rot=-0.32)
-    p.ink([(1, -40), (3, -43), (6, -41.6)], width=1.6)
+    with p.part("lock", (-8, -32), "pendel", "eld", grader=4, takt=0.9):
+        p.ell(3, -36, 12.5, 4.2, "#8b9294", width=1.2, rot=-0.32)
+        p.ink([(1, -40), (3, -43), (6, -41.6)], width=1.6)
+    p.c.kalla("rok", p.m([(-4, -36)])[0], "eld")
 
 
 @prop
@@ -184,9 +191,10 @@ def cleaver_block(p: Pen):
 def apron(p: Pen):
     """Slaktarens förkläde på en spik: (x, y) är spiken."""
     p.ink([(-4, 5), (0, 0), (4, 5)], width=1.0)
-    p.fill([(-4, 4), (4, 4), (5, 11), (9, 13), (10, 32), (-9, 33), (-8, 13), (-5, 11)], "#e8e6dc", width=1.0)
-    for a in (-6, -2.5, 1, 4.5, 7.6):
-        p.ink([(a * 0.7, 12), (a, 31)], width=1.1, color="bla_farg", opacity=0.85)
+    with p.part("forklade", (0, 0), "hang", styrka=0.7):
+        p.fill([(-4, 4), (4, 4), (5, 11), (9, 13), (10, 32), (-9, 33), (-8, 13), (-5, 11)], "#e8e6dc", width=1.0)
+        for a in (-6, -2.5, 1, 4.5, 7.6):
+            p.ink([(a * 0.7, 12), (a, 31)], width=1.1, color="bla_farg", opacity=0.85)
 
 
 # --- smedjan -------------------------------------------------------------------------------
@@ -220,11 +228,13 @@ def forge(c: Sheet, x: float, y: float, w: float = 44, h: float = 21, top: float
     c.fill([(x - w * 0.42, y - h - 26), (x + w * 0.42, y - h - 26), (x + w * 0.22, y - top - 6), (x - w * 0.22, y - top - 6)], "#7a6d64", width=1.2)
     c.fill([(x - w * 0.46, y - h - 21), (x + w * 0.46, y - h - 21), (x + w * 0.46, y - h - 27), (x - w * 0.46, y - h - 27)], "#a0664a", width=1.0)
     c.fill(ellipse_points(x, y - h - 1, w * 0.44, 5, n=16), "#4a3a34", width=1.1)
-    c.glaze(ellipse_points(x, y - h - 8, w * 0.36, 10, n=14), "#d9672f", opacity=0.55, blur=4)
-    for i in range(16):
-        a = c.rng.uniform(-0.34, 0.34) * w
-        c.path(ellipse_points(x + a, y - h - 2 - c.rng.uniform(0, 5) * (1 - abs(a) / w * 2.2), 3.0, 2.2, n=7),
-               c.rng.choice(["#e8853c", "#d9502a", "#f3bd55", "#7d3a28"]), 1.0)
+    with c.part("glod", (x, y - h - 2), "glod", "eld"):
+        c.glaze(ellipse_points(x, y - h - 8, w * 0.36, 10, n=14), "#d9672f", opacity=0.55, blur=4)
+        for i in range(16):
+            a = c.rng.uniform(-0.34, 0.34) * w
+            c.path(ellipse_points(x + a, y - h - 2 - c.rng.uniform(0, 5) * (1 - abs(a) / w * 2.2), 3.0, 2.2, n=7),
+                   c.rng.choice(["#e8853c", "#d9502a", "#f3bd55", "#7d3a28"]), 1.0)
+    c.kalla("gnistor", (x, y - h - 4))
 
 
 def forge_chimney(c: Sheet, x: float, y: float, w: float = 50, h: float = 84, lean: float = 4) -> None:
@@ -263,11 +273,12 @@ def bellows(p: Pen):
     p.shadow(18, 3)
     p.stick((-10, 0), (-9, -14), 2.6)
     p.stick((9, 0), (8, -14), 2.6)
-    p.fill([(-17, -14), (-17, -25), (3, -22), (16, -16), (3, -13)], "#8d5b36", width=1.1)
-    for a in (-12, -7, -2):
-        p.ink([(a, -14), (a + 0.6, -24)], width=0.8)
-    p.fill([(-19, -24), (4, -21), (4, -24), (-18, -28.5)], "#c79a5c", width=1.0)
-    p.stick((-18, -27), (-27, -30), 2.2, "#c79a5c")
+    with p.part("balg", (10, -15), "blas", "arbete", takt=1.5):
+        p.fill([(-17, -14), (-17, -25), (3, -22), (16, -16), (3, -13)], "#8d5b36", width=1.1)
+        for a in (-12, -7, -2):
+            p.ink([(a, -14), (a + 0.6, -24)], width=0.8)
+        p.fill([(-19, -24), (4, -21), (4, -24), (-18, -28.5)], "#c79a5c", width=1.0)
+        p.stick((-18, -27), (-27, -30), 2.2, "#c79a5c")
 
 
 @prop
@@ -318,11 +329,12 @@ def bicycle(p: Pen, r=12, color="gron_farg"):
     """En gammal cykel utan kedja."""
     a, b = -r * 1.25, r * 1.25
     for u in (a, b):
-        p.ink(ellipse_points(u, -r, r, r, n=22), width=2.5, closed=True, color="#4a4642", opacity=1)
-        p.ink(ellipse_points(u, -r, r * 0.86, r * 0.86, n=18), width=0.7, closed=True, color="rost")
-        for i in range(5):
-            t = i * math.pi / 5 + 0.3
-            p.ink([(u + r * 0.85 * math.cos(t), -r + r * 0.85 * math.sin(t)), (u - r * 0.85 * math.cos(t), -r - r * 0.85 * math.sin(t))], width=0.5, opacity=0.7)
+        with p.part("cykelhjul", (u, -r), "vindsnurr", varv=2.6):
+            p.ink(ellipse_points(u, -r, r, r, n=22), width=2.5, closed=True, color="#4a4642", opacity=1)
+            p.ink(ellipse_points(u, -r, r * 0.86, r * 0.86, n=18), width=0.7, closed=True, color="rost")
+            for i in range(5):
+                t = i * math.pi / 5 + 0.3
+                p.ink([(u + r * 0.85 * math.cos(t), -r + r * 0.85 * math.sin(t)), (u - r * 0.85 * math.cos(t), -r - r * 0.85 * math.sin(t))], width=0.5, opacity=0.7)
     for q in ([(a, -r), (-r * 0.1, -r), (-r * 0.45, -r * 2.3), (a, -r)], [(-r * 0.1, -r), (r * 0.85, -r * 2.2), (-r * 0.42, -r * 2.1)],
               [(b, -r), (r * 0.8, -r * 2.75)]):
         p.ink(q, width=2.8, amp=0.1, opacity=1)
@@ -448,7 +460,8 @@ def cap_tree(p: Pen, h=100, r=9.5):
         dy = p.r.uniform(-2.5, 2.5) if p.torpet else 0
         a, b = sgn * ln, -h * t - 7 + dy
         p.stick((0, -h * t + 3), (a, b), 2.6)
-        knit_cap(p, a, b - 1, r * p.r.uniform(0.92, 1.05), cc[i], sgn * (0.13 if p.torpet else 0.05))
+        with p.part(f"mossa_{i}", (a, b - r), "pendel", grader=7):
+            knit_cap(p, a, b - 1, r * p.r.uniform(0.92, 1.05), cc[i], sgn * (0.13 if p.torpet else 0.05))
     knit_cap(p, 0, -h, r, cc[5], -0.08 if p.torpet else 0)
 
 
@@ -464,8 +477,9 @@ def yarn_basket(p: Pen):
     p.shadow(14)
     p.stick((-3, -14), (-12, -31), 1.7, "#e8d3a4", ink=0.7)
     p.stick((3, -14), (11, -32), 1.7, "#e8d3a4", ink=0.7)
-    for a, b, r, cc in ((-6.5, -14, 6.4, "mossa_rod"), (6.5, -14.5, 6.6, "bla_farg"), (0, -18.5, 6.4, "halmgult")):
-        yarn(p, a, b, r, cc)
+    for i, (a, b, r, cc) in enumerate(((-6.5, -14, 6.4, "mossa_rod"), (6.5, -14.5, 6.6, "bla_farg"), (0, -18.5, 6.4, "halmgult"))):
+        with p.part(f"nystan_{i}", (a, b), "snurr", "arbete", varv=3.4 - i * 0.5) if i == 2 else nullcontext():
+            yarn(p, a, b, r, cc)
     p.fill([(-10, 0), (-13.5, -11), (13.5, -11), (10, 0)], "#c39a58", width=1.2)
     for v in (-3.4, -7.2):
         p.ink([(-12, v), (0, v + 0.8), (12, v)], width=0.7)
@@ -540,7 +554,9 @@ def vat(p: Pen, r=20, h=20, liquid="#7a4a2a", draped=False, paddle=False):
     p.ell(0, -h + 0.6, r * 0.87, k * 0.78, liquid, width=0.9, n=20)
     p.flat(ellipse_points(-r * 0.3, -h, r * 0.3, k * 0.2, n=10), "#b98a5e", 0.8)
     if paddle:
-        p.stick((r * 0.2, -h), (r * 0.85, -h - 30), 2.8, "#c79a5c")
+        with p.part("paddel", (r * 0.2, -h), "pendel", "arbete", grader=14, takt=1.6):
+            p.stick((r * 0.2, -h), (r * 0.85, -h - 30), 2.8, "#c79a5c")
+        p.c.kalla("bubblor", p.m([(0, -h)])[0])
     if draped:
         p.fill([(-r * 0.7, -h + k * 0.2), (-r * 0.1, -h + k * 0.7), (-r * 0.05, -h * 0.35), (-r * 0.3, -h * 0.1), (-r * 0.42, -h * 0.42), (-r * 0.75, -h * 0.25), (-r * 0.86, -h * 0.7)],
                LADER[2], width=1.1)
@@ -604,18 +620,19 @@ def glass_roof(c: Sheet, s: Surface, cols: int, rows: int, hole: tuple[int, int]
 @prop
 def catapult_arm(p: Pen, ln=96, tilt=0.55):
     """Katapultens kastarm: bjälken, rep runt och en skopa med ett vedträ i. (x, y) är där den går ner genom taket."""
-    sx, sy = -math.sin(tilt), -math.cos(tilt)
-    at = lambda t, o=0.0: (sx * ln * t - sy * o, sy * ln * t + sx * o)  # noqa: E731
-    ribbon(p.c, p.m([at(-0.02), at(0.9)]), 7.5 * p.s, "#c49a62", ink=1.3)
-    p.ink([at(0.05, 1.2), at(0.8, 1.0)], width=0.6, opacity=0.5)
-    for t in (0.30, 0.34, 0.38, 0.66, 0.70):
-        p.ink([at(t, -4.4), at(t + 0.015, 4.4)], width=2.4, color="#e3cf97", opacity=1)
-        p.ink([at(t + 0.018, -4.4), at(t + 0.033, 4.4)], width=0.7)
-    # Skopan: en gammal gryta med ett vedträ i
-    x, y = at(0.98)
-    p.stick((x - 9, y - 6), (x + 11, y - 15), 9, "bark", ink=1.1)
-    p.ell(x + 11.4, y - 15.2, 3.4, 4.6, "kluven_ved", width=1.0, rot=-0.4)
-    p.fill([(x - 14, y - 6), (x - 11, y + 5), (x - 2, y + 9), (x + 8, y + 5), (x + 13, y - 6), (x, y - 3)], JARN, width=1.3)
+    with p.part("kastarm", (0, 0), "kast", "arbete", grader=22, takt=5.0):
+        sx, sy = -math.sin(tilt), -math.cos(tilt)
+        at = lambda t, o=0.0: (sx * ln * t - sy * o, sy * ln * t + sx * o)  # noqa: E731
+        ribbon(p.c, p.m([at(-0.02), at(0.9)]), 7.5 * p.s, "#c49a62", ink=1.3)
+        p.ink([at(0.05, 1.2), at(0.8, 1.0)], width=0.6, opacity=0.5)
+        for t in (0.30, 0.34, 0.38, 0.66, 0.70):
+            p.ink([at(t, -4.4), at(t + 0.015, 4.4)], width=2.4, color="#e3cf97", opacity=1)
+            p.ink([at(t + 0.018, -4.4), at(t + 0.033, 4.4)], width=0.7)
+        # Skopan: en gammal gryta med ett vedträ i
+        x, y = at(0.98)
+        p.stick((x - 9, y - 6), (x + 11, y - 15), 9, "bark", ink=1.1)
+        p.ell(x + 11.4, y - 15.2, 3.4, 4.6, "kluven_ved", width=1.0, rot=-0.4)
+        p.fill([(x - 14, y - 6), (x - 11, y + 5), (x - 2, y + 9), (x + 8, y + 5), (x + 13, y - 6), (x, y - 3)], JARN, width=1.3)
 
 
 @prop
@@ -654,10 +671,11 @@ def bench_grinder(p: Pen):
     p.stick((-22, 0), (-14, -20), 2.8)
     p.stick((22, 0), (15, -18), 2.8)
     p.stick((-14, -10), (16, -10), 2.8, "#b9935a")
-    p.ink(ellipse_points(-12, -18, 11, 11, n=22), width=2.6, closed=True, color=JARN_MORK, opacity=1)
-    for i in range(4):
-        t = i * math.pi / 4 + 0.3
-        p.ink([(-12 + 10 * math.cos(t), -18 + 10 * math.sin(t)), (-12 - 10 * math.cos(t), -18 - 10 * math.sin(t))], width=0.6)
+    with p.part("tramphjul", (-12, -18), "snurr", "arbete", varv=1.4):
+        p.ink(ellipse_points(-12, -18, 11, 11, n=22), width=2.6, closed=True, color=JARN_MORK, opacity=1)
+        for i in range(4):
+            t = i * math.pi / 4 + 0.3
+            p.ink([(-12 + 10 * math.cos(t), -18 + 10 * math.sin(t)), (-12 - 10 * math.cos(t), -18 - 10 * math.sin(t))], width=0.6)
     p.ink([(-12, -29), (16, -26.5)], width=1.2, color="#5e3d22", opacity=1)
     p.ink([(-12, -7), (16, -13.5)], width=1.2, color="#5e3d22", opacity=1)
     p.ell(16, -20, 7, 7, "#a9a49b", width=1.2)
@@ -706,8 +724,9 @@ def roaster(p: Pen, w=38, r=11):
         stones(p.c, s, 0, w, 0, 15, 8, ink=0.7)
     p.c.ink(q, closed=True, width=1.2)
     p.fill([(-9, 0), (-9, -8), (0, -11), (9, -8), (9, 0)], "morker", width=1.0)
-    for a in (-5, 0, 4):
-        p.flat(ellipse_points(a, -2, 3, 2, n=7), p.r.choice(["#e0803a", "#d9572f", "#f0b04a"]), 1.0)
+    with p.part("glod", (0, 0), "glod", "eld"):
+        for a in (-5, 0, 4):
+            p.flat(ellipse_points(a, -2, 3, 2, n=7), p.r.choice(["#e0803a", "#d9572f", "#f0b04a"]), 1.0)
     b = -17 - r
     for a in (-w / 2 - 2, w / 2 + 2):
         p.stick((a, -8), (a, b - 3), 3.0, JARN_MORK)
@@ -717,8 +736,10 @@ def roaster(p: Pen, w=38, r=11):
     for i in range(5):
         for j in range(3):
             p.dot(-w / 2 + 10 + i * (w - 18) / 4, b - r * 0.3 + j * r * 0.45, 0.9, opacity=0.9)
-    p.ink([(w / 2 - 3, b), (w / 2 + 8, b), (w / 2 + 8, b + 9), (w / 2 + 14, b + 9)], width=2.6, opacity=1, amp=0.1)
-    p.stick((w / 2 + 9, b + 9), (w / 2 + 17, b + 9), 3.6, "#c79a5c")
+    p.ink([(w / 2 - 3, b), (w / 2 + 8, b)], width=2.6, opacity=1, amp=0.1)
+    with p.part("vev", (w / 2 + 8, b), "vev", "arbete", varv=1.5):
+        p.ink([(w / 2 + 8, b), (w / 2 + 8, b + 9), (w / 2 + 14, b + 9)], width=2.6, opacity=1, amp=0.1)
+        p.stick((w / 2 + 9, b + 9), (w / 2 + 17, b + 9), 3.6, "#c79a5c")
 
 
 @prop

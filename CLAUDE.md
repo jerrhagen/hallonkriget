@@ -8,6 +8,7 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 
 - `docs/designdokument.md`, `docs/produktionskedjor.md`, `docs/implementationsplan.md`: hela specen, exporterad från designdokumentet. Läs det avsnitt som gäller innan du bygger något. Ändra inte det specen fastslår utan att fråga Aron.
 - `docs/beslut.md`: beslut som tagits efter designdokumentet.
+- `docs/utgavor.md`: versionen och hur en utgåva görs. `docs/installera.md` är för kompisen som ska spela.
 - **Omtaget (22 december 2026)** står överst i `docs/beslut.md` och går före designdokumentet och Produktionskedjor där de säger olika. Stegen står i `docs/implementationsplan.md` under Omtaget.
 
 ## Målet
@@ -18,7 +19,7 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 
 ## Git
 
-Repot är Arons privata projekt och ligger under `jerrhagen` (publikt på GitHub). `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...`. Testerna körs lokalt innan något slås ihop: `dotnet test -c Release`, och `dotnet build` i `game/`. GitHub Actions används bara för det som inte går att göra lokalt: testerna på Linux och macOS när `sim/`, `net/` eller `data/` har ändrats (kontrollsummorna ska stämma mellan plattformarna), och exporten av programmen för Windows och Mac (`gh workflow run export.yml`, körs för hand). Lägg bara till körningar där som ger något de lokala testerna inte ger. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva.
+Repot är Arons privata projekt och ligger under `jerrhagen` (publikt på GitHub). `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...`. Testerna körs lokalt innan något slås ihop: `dotnet test -c Release`, och `dotnet build` i `game/`. GitHub Actions används bara för det som inte går att göra lokalt: testerna på Linux och macOS när `sim/`, `net/` eller `data/` har ändrats (kontrollsummorna ska stämma mellan plattformarna), och exporten av programmen för Windows, Mac och Linux (`gh workflow run export.yml`, körs för hand). Flödet Utgåva (`utgava.yml`) gör samma sak och lägger upp ett utkast under Releases; bara Aron publicerar. Lägg bara till körningar där som ger något de lokala testerna inte ger. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva.
 
 ## Mappar
 
@@ -46,15 +47,18 @@ python tools/langkorning.py         # lång körning som mäter minne
 python game/Net/natprov.py --fall alla   # flera spelare på riktigt, nio fall, mellan processer på samma dator
 dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och svarar på fas 1:s kontrollfråga
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
-dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, arméer och vad som används (--visa för en match, --karta=slatten, --snabb för snabbstart)
+dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, hur ofta det avgörs vid hallonsnåret, arméer och vad som används (--visa för en match, --karta=slatten, --snabb för snabbstart, --bara-bodarna utan snåret)
 dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
-dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta, --snabb för snabbstart; mät om när reglerna eller datorn ändras)
+dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta, --snabb för snabbstart; mät om när reglerna eller datorn ändras; --karta skriver bara ut kartan som text)
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
+python3 art/byggprov.py smedjan_torpet   # bygget av ett hus i tolv bilder, i art/out/byggprov.jpg
 python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)
 dotnet run --project sim.cli -c Release -- uppdrag gassen     # ett uppdrag i kampanjen med sin spelplan (--karta, --passiv; utan namn: alla)
-python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py)
-python tools/exportera.py           # exporterar till Windows och Mac i bygge/ (kräver Godots exportmallar)
+python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py pillow numpy)
+python tools/exportera.py           # exporterar till Windows, Mac och Linux i bygge/ (kräver Godots exportmallar)
+python tools/provstart.py bygge/Hallonkriget-0.9.0-windows.zip --namn=windows   # startar ett färdigt paket som en kompis gör
+python tools/utgava.py kontrollera  # går det att göra en utgåva? (python tools/utgava_prov.py provar verktygen)
 python3 art/ljud/render.py [namn]   # inspelningarna och låtarna i art/ljud -> game/Audio (kräver: pip install numpy scipy soundfile)
 python3 art/ljud/check.py           # kontrollerar nivåer, toppar, skarvar och licenser, ritar spektrogram i art/out/ljud (kräver också pillow; --mot mapp jämför med äldre ljud)
 python3 art/ljud/sources.py         # skriver art/ljud/KALLOR.md ur inspelningar/kallor.json; en ny inspelning ska ha en post där
@@ -71,11 +75,11 @@ xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path game --rendering-driver ope
     --resolution 1280x720 -- --skarmbild=/tmp/bild.png --zoom=1.0   # skärmbild av spelet
 ```
 
-Spelet börjar i huvudmenyn (`game/Scenes/Spel.cs`), och `Gard.cs` är en match. Med argument efter `--` startar det i stället direkt i en gård, så skärmbilder och prov behöver aldrig gå genom menyn. `--meny` visar menyn ändå, `--meny=nytt|ladda|flera|installningar` öppnar en sida i den, och `--storlek=115` provar gränssnittets storlek. Två fönster mot varandra: `--lobby=vard --namn=Aron` och `--lobby=127.0.0.1 --namn=Kalle` (`--port=7977` hos värden och `127.0.0.1:7977` hos gästen om porten är upptagen).
+Spelet börjar i huvudmenyn (`game/Scenes/Spel.cs`), och `Gard.cs` är en match. Med argument efter `--` startar det i stället direkt i en gård, så skärmbilder och prov behöver aldrig gå genom menyn. `--meny` visar menyn ändå, `--meny=nytt|ladda|flera|installningar` öppnar en sida i den, `--utgavor=http://127.0.0.1:8000/svar.json` frågar en annan adress än GitHub om det finns en ny version (utan det frågar spelet bara när det startas utan argument), och `--storlek=115` provar gränssnittets storlek. Två fönster mot varandra: `--lobby=vard --namn=Aron` och `--lobby=127.0.0.1 --namn=Kalle` (`--port=7977` hos värden och `127.0.0.1:7977` hos gästen om porten är upptagen).
 
-Argument för gården (se `Gard.cs` och `Regi.cs`): `--karta=hemmanet` (mot datorn: `grannarna`, `slatten`, `skogstjarnen`, `myrbacken` och för fyra `hallonbacken`, med `--svarighet=latt|normal|svar` och `--grannar=1` för färre än kartan rymmer), `--uppdrag=gassen` spelar ett uppdrag i kampanjen, `--lager=storgarden`, `--fro=1958`, `--byggordning=brodgarden` spelar en byggordning åt spelaren (i ett uppdrag spelas dess spelplan), `--meny=kampanj --klarade=4` visar kartbordet, `--snabbstart` ger alla en färdig gård, `--dator` låter datorn spela alla gårdarna (bra för en armé att titta på), `--spola=70` spolar fram minuter, `--kamera=24,12` (rutor), `--zoom=0.5`, `--flik=bygg|forrad|folk|arme` öppnar en flik, `--valj=lillstugan` öppnar en byggnad, `--folj=sixten|major` låter kameran följa den och skriver ut vad den gör (`--gor=ved` väljer sysslan, se `Mascots.Wish`), `--grupp=0` väljer en grupp och tittar på den, `--slut=vinst|forlust|ute` visar slutscenen och `--dagbok` dagboken (en match som `--spola` har avgjort visar själv ögonblicket före och sedan slutet), `--bygga=vedboden --mus=26,16` visar en byggnad som ska placeras, `--verktyg=stig|grus|riv` väljer ett verktyg, `--klicka=300,28;40,270` klickar (`h400,300` är högerklick, `x,y-x,y` ett drag, `v90` en väntan på 90 bildrutor och `Escape` en tangent), `--vanta=30` är bildrutor före bilden och `--peka=x,y` håller musen där (enheter, fönstret är 720 högt), `--provspara` sparar, laddar och jämför (skriver över snabbsparet), `--filma=100 --hastighet=1` sparar 100 bilder (en var tredje bildruta; kör Godot med `--fixed-fps 30`), `--utan-papper`. Spelet är tyst när det tar skärmbilder. `--ljudprov=fil.wav --ljudsekunder=60` spelar in det som hörs, skriver vilka ljud som spelades och avslutar; det går med `--headless` (se `game/Audio/GameAudio.cs`).
+Argument för gården (se `Gard.cs` och `Regi.cs`): `--karta=hemmanet` (mot datorn: `grannarna`, `slatten`, `skogstjarnen`, `myrbacken` och för fyra `hallonbacken`, med `--svarighet=latt|normal|svar` och `--grannar=1` för färre än kartan rymmer), `--uppdrag=gassen` spelar ett uppdrag i kampanjen, `--lager=storgarden`, `--fro=1958`, `--byggordning=brodgarden` spelar en byggordning åt spelaren (i ett uppdrag spelas dess spelplan), `--meny=kampanj --klarade=4` visar kartbordet, `--snabbstart` ger alla en färdig gård, `--bara-bodarna` stänger av hallonsnåret som ett sätt att vinna, `--dator` låter datorn spela alla gårdarna (bra för en armé att titta på), `--spola=70` spolar fram minuter, `--kamera=24,12` (rutor), `--zoom=0.5`, `--flik=bygg|forrad|folk|arme` öppnar en flik, `--valj=lillstugan` öppnar en byggnad, `--folj=sixten|major` låter kameran följa den och skriver ut vad den gör (`--gor=ved` väljer sysslan, se `Mascots.Wish`), `--grupp=0` väljer en grupp och tittar på den, `--slut=vinst|forlust|ute` visar slutscenen och `--dagbok` dagboken (en match som `--spola` har avgjort visar själv ögonblicket före och sedan slutet), `--bygga=vedboden --mus=26,16` visar en byggnad som ska placeras, `--verktyg=stig|grus|riv` väljer ett verktyg, `--klicka=300,28;40,270` klickar (`h400,300` är högerklick, `x,y-x,y` ett drag, `v90` en väntan på 90 bildrutor och `Escape` en tangent), `--vanta=30` är bildrutor före bilden och `--peka=x,y` håller musen där (enheter, fönstret är 720 högt), `--provspara` sparar, laddar och jämför (skriver över snabbsparet), `--filma=100 --hastighet=1` sparar 100 bilder (en var tredje bildruta; kör Godot med `--fixed-fps 30`), `--utan-papper`. Spelet är tyst när det tar skärmbilder. `--ljudprov=fil.wav --ljudsekunder=60` spelar in det som hörs, skriver vilka ljud som spelades och avslutar; det går med `--headless` (se `game/Audio/GameAudio.cs`).
 
-Granska gården utan gränssnitt med `res://Scenes/Vyprov.tscn`: dator mot dator på `grannarna`, `--spola=40 --vyer=14,26,0.5;84,26,1 --skarmbild=gard.png`, `--spola=0 --alla=klara|byggen|tagna` ställer upp alla hus, `--matt=5` mäter bilder per sekund.
+Granska gården utan gränssnitt med `res://Scenes/Vyprov.tscn`: dator mot dator på `grannarna`, `--spola=40 --vyer=14,26,0.5;84,26,1 --skarmbild=gard.png`, `--spola=0 --alla=klara|byggen|tagna` ställer upp alla hus, `--strid=16` spelar vidare tills så många slåss och ställer kameran där (`--vyer=0,0,1`), `--matt=5` mäter bilder per sekund. `--scen=bygge` (eller `bygge:smedjan`) och `--scen=rivning` spelar upp ett bygge och en rivning, `--sekunder=20 --hastighet=2` säger hur länge och hur fort, `--stigmatt` hur många som går på den målade stigen. En film: `$GODOT --path game --resolution 1280x720 --write-movie fil.avi --fixed-fps 30 res://Scenes/Vyprov.tscn -- --scen=bygge --spola=0 --vyer=0,0,1.7 --sekunder=36`, och sedan ffmpeg ur Python-paketet `imageio_ffmpeg`.
 
 För att provspela klick för klick medan spelet är igång: `python tools/spela.py start --uppdrag=midsommar`, sedan `python tools/spela.py "42,387;@7,13;t30" bild.png` så många gånger man vill, och `slut`. Stegen står i `game/Scenes/Regi.cs` (`@x,y` är en ruta på kartan, `t30` låter 30 sekunder gå, `skriv:Aron` skriver i ett fält). Kräver `$GODOT`. Spelet får en egen användarmapp, så riktiga sparfiler rörs inte.
 
@@ -99,13 +103,15 @@ Kärnan är `GameState.Tick(kommandon)`. Samma tillstånd och samma kommandon ge
 6. Händelserna till vyn och ljudet (`GameState.Events`) är inte tillstånd: simuleringen läser dem aldrig. Vyn läser dem i stället för att gissa.
 7. `Hash()` täcker hela tillståndet. Lägger du till ett fält i tillståndet ska det in i `Hash()`.
 
-Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer, produktion, leveranser, humör, strid, datorspelare, uppdraget, öka tickräknaren.
+Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer, produktion, leveranser, humör, strid, hallonsnåret, datorspelare, uppdraget, öka tickräknaren.
 
 ## Konventioner
 
 - Namn i koden på engelska (`GameState`, `Building`). Kommentarer, docs och commit-meddelanden på svenska.
 - Speldata-id är svenska utan å, ä, ö: `mjol`, `agg`, `stickad_mossa`, `koket`.
 - Allt som står i tabellerna i Produktionskedjor ligger i JSON under `data/`, inte i kod. Generell kod, inte en klass per byggnad.
+- Hallonsnåret som ett andra sätt att vinna (`VictoryRule`, `sim/Military/GameState.Thicket.cs`, siffrorna i `data/snaret.json`, platsen i `thicket` i kartans fil) gäller bara vanliga matcher. Uppdragen har sina egna mål. Husen som står från början står i `data/start.json` och `data/snabbstart.json`.
 - Tester före funktion. En session börjar med testet för det som ska byggas.
 - Små commits, en per avslutad uppgift i faslistan.
+- Versionen står bara i `config/version` i `game/project.godot`. Det som en spelare märker får en rad i `CHANGELOG.md`, under den översta rubriken.
 - Grafik: SVG som skrivs (eller genereras) av kod under `art/`, renderas till PNG med `art/render.py`. Ingen handritad grafik i binärformat utan SVG-källa.

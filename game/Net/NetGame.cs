@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
@@ -120,7 +121,9 @@ public static class NetGame
     /// <summary>Varför det tog slut, och vad man gör åt det.</summary>
     public static (string What, string Advice) Explain(NetSession session) => session.EndReason switch
     {
-        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherRules or GoodbyeReason.OtherData => Versions(session),
+        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherVersion => (VersionTexts.ForGuest(HostVersion(session), GameVersion.Current), ""),
+        // Samma version men byggda vid olika tillfällen. Händer bara den som bygger spelet själv.
+        GoodbyeReason.OtherRules or GoodbyeReason.OtherData => ($"Värdens version {GameVersion.Current} har andra regler än din.", "Hämta spelet på nytt, båda två."),
         GoodbyeReason.LobbyFull => ("Alla platser är tagna.", "Be värden byta till en karta med fler gårdar, eller ta bort en datorspelare."),
         GoodbyeReason.MatchRunning => ("Matchen har redan börjat.", "Du kan vara med i nästa. Var du redan med i den här: anslut med samma namn som förut."),
         GoodbyeReason.TakenOver => ("Datorn har tagit över gården.", ""),
@@ -133,19 +136,10 @@ public static class NetGame
         _ => ("", ""),
     };
 
-    private static (string, string) Versions(NetSession session)
-    {
-        var (protocol, rules) = session.HostVersion;
-        // Ett äldre spel berättar inte vilken version det har.
-        if (protocol == 0) return ("Värden har en äldre version av spelet.", "Be värden hämta den senaste. Alla måste ha samma.");
-        int older = protocol != NetCodec.ProtocolVersion ? protocol.CompareTo(NetCodec.ProtocolVersion) : rules.CompareTo(Replay.RulesVersion);
-        return older switch
-        {
-            < 0 => ("Värden har en äldre version av spelet än du.", "Be värden hämta den senaste. Alla måste ha samma."),
-            > 0 => ("Värden har en nyare version av spelet än du.", "Hämta den senaste versionen och anslut igen."),
-            _ => ("Ni har inte samma version av spelet.", "Hämta samma fil allihop, helst den senaste."),
-        };
-    }
+    private static string HostVersion(NetSession session) => (session as ClientSession)?.HostVersion ?? "";
+
+    /// <summary>Har värden en nyare version, så att den som fick nej ska hämta den?</summary>
+    public static bool ShouldFetch(NetSession session) => GameVersion.IsNewer(HostVersion(session), GameVersion.Current);
 
     /// <summary>Ingen svarade alls: det vanligaste felet första gången. Adressen säger ofta varför.</summary>
     public static (string What, string Advice) NobodyThere(IReadOnlyList<Place> places, bool unknown)
