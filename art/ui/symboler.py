@@ -74,33 +74,64 @@ def forrad(c: Ikon) -> None:
         c.streck([(x, 6), (x, 118)], 2.6, TRA, spets=False)
 
 
-def _pyssling(c: Ikon, x: float, y: float, s: float, vante: str, troja: str, har: str) -> None:
-    """Huvud och axlar på en pyssling rakt framifrån, med vanten som mössa: samma ansikte som i art/people."""
+def _i(x: float, y: float, s: float):
+    """Flyttar och förminskar en bana som är ritad med ansiktets mitt i (64, 74)."""
     def t(d):
-        return flytta(bana(d), x - 64, y - 64, s)
-
-    def o(cx, cy, rx, ry):
-        return flytta(oval(cx, cy, rx, ry), x - 64, y - 64, s)
-    c.form(t("M26,124 C26,104 42,96 64,96 C86,96 102,104 102,124 Z"), troja, skugga=(-6, -5))
-    for sida in (-1, 1):
-        c.form(o(64 + sida * 38, 66, 11, 11), "hud", 3.4, skugga=None)
-        c.form(o(64 + sida * 27, 62, 8, 17), har, 2.6, skugga=None)
-    c.form(t("M84,28 C94,12 110,8 116,16 C120,26 106,36 92,42 Z"), vante, 3.4, skugga=(-3, -3))
-    c.form(t("M34,46 C30,20 40,-2 62,-2 C84,-2 92,20 94,46 Z"), vante, skugga=(-7, -4))
-    c.form(t("M33,54 C32,88 46,102 64,102 C82,102 96,88 95,54 Z"), "hud", skugga=(-5, -4))
-    c.form(t("M28,56 L30,36 Q64,28 98,36 L100,56 Q64,46 28,56 Z"), ljus(vante, .35), 3.4, skugga=(-5, 0))
-    for sida in (-1, 1):
-        (kx, ky), = flytta([(64 + sida * 20, 78)], x - 64, y - 64, s)
-        c.fargfalt(oval(kx, ky, 6.5 * s, 5 * s), "hud_rod", .55)
-        (qx, qy), = flytta([(64 + sida * 13.5, 64)], x - 64, y - 64, s)
-        c.prick(qx, qy, 4.6)
-    c.form(o(66, 75, 8, 6.4), "#e9b48c", 2.6, skugga=None)
-    c.streck(t("M50,87 Q64,97 78,86"), 2.8)
+        return flytta(bana(d) if isinstance(d, str) else d, x - 64, y - 74, s)
+    return t
 
 
-def folk(c: Ikon) -> None:
-    _pyssling(c, 90, 60, .70, "#b4473a", "#8f8464", "#b8743e")
-    _pyssling(c, 46, 68, .86, "#d9a83e", "#a5553f", "#c9ab68")
+def _pyssling(c: Ikon, x: float, y: float, s: float, vante: str, rand: str, troja: str, har: str) -> None:
+    """Huvudet på en pyssling från sidan, som i art/people: en vante på huvudet, stort öra och lång näsa."""
+    t = _i(x, y, s)
+    c.form(t("M28,132 C26,112 40,104 60,104 C84,104 94,114 94,132 Z"), troja, skugga=(-6, -4))
+    c.form(t("M34,60 C30,84 38,102 52,106 L60,62 Z"), har, 3.0, skugga=None)
+    # Ansiktet med näsan rakt fram.
+    c.form(t("M44,56 C40,86 48,104 68,106 C84,107 92,100 92,92 C106,94 121,88 120,80 C119,73 104,74 95,72 C96,66 95,60 94,54 Z"), "hud", 3.6, skugga=(-6, -5))
+    c.form(t("M46,64 C36,54 22,56 22,68 C23,80 36,86 46,82 Z"), "hud", 3.2, skugga=(-3, -4))
+    c.fargfalt(t(oval(76, 86, 7, 5)), "hud_rod", .6)
+    (ox, oy), = t([(83, 66)])
+    c.prick(ox, oy, 5.4)
+    c.streck(t("M74,96 Q82,99 88,95"), 2.8)
+    # Vanten: tummen bakåt, två ränder och ett uppvikt mudd.
+    c.form(t("M42,30 C28,30 14,18 18,8 C24,-2 40,8 50,18 Z"), vante, 3.4, skugga=None)
+    kropp = "M40,42 C34,16 36,-20 60,-22 C86,-24 100,10 98,42 Z"
+    c.form(t(kropp), vante, skugga=(-8, -4))
+    for y0 in (-4, 18):
+        c.streck(t(f"M{41 if y0 > 0 else 46},{y0 + 3} Q68,{y0 - 5} {92 if y0 > 0 else 85},{y0 + 1}"), 7, rand, spets=False)
+    c.form(t("M32,60 C30,50 32,42 34,38 Q68,28 102,38 C105,44 106,52 104,58 Q68,48 32,60 Z"), ljus(vante, .3), 3.4, skugga=(-5, 0))
+
+
+def _drang(c: Ikon, x: float, y: float, s: float, keps: str, skjorta: str, har: str, mustasch: str | None = None) -> None:
+    """Huvudet på en dräng från sidan: platt keps, stor näsa och krage."""
+    t = _i(x, y, s)
+    c.form(t("M20,134 C20,114 36,106 56,106 C82,106 96,114 96,134 Z"), skjorta, skugga=(-6, -4))
+    c.form(t("M44,92 L74,92 L76,112 L42,112 Z"), "hud", 3.0, skugga=(-4, -2))
+    c.form(t("M40,104 L58,114 L76,104 L82,114 L62,124 L36,114 Z"), "prastkrage", 2.8, skugga=None)
+    c.form(t("M34,44 C32,60 34,74 42,80 L56,48 Z"), har, 3.0, skugga=None)
+    c.form(t("M44,44 C40,72 46,98 64,102 C80,105 90,98 89,88 C104,90 119,86 118,77 C116,70 101,68 93,58 L92,44 Z"), "hud", 3.6, skugga=(-6, -5))
+    c.form(t(oval(48, 68, 7, 10)), "hud", 2.8, skugga=None)
+    c.fargfalt(t(oval(72, 80, 7, 5)), "hud_rod", .5)
+    (ox, oy), = t([(82, 58)])
+    c.prick(ox, oy, 4.8)
+    if mustasch:
+        c.form(t("M70,90 C78,82 92,84 98,92 C88,96 78,97 70,90 Z"), mustasch, 2.6, skugga=None)
+    else:
+        c.streck(t("M72,92 Q80,94 87,91"), 2.8)
+    # Kepsen, med skärmen framåt.
+    c.form(t("M88,40 C104,38 122,44 124,52 C112,54 100,52 88,50 Z"), mork(keps, .25), 3.2, skugga=None)
+    c.form(t("M30,48 C22,28 38,10 66,10 C94,10 108,26 104,42 Q68,40 30,48 Z"), keps, skugga=(-8, -5))
+    c.streck(t("M36,40 Q66,30 100,36"), 2.6)
+
+
+def folk_torpet(c: Ikon) -> None:
+    _pyssling(c, 86, 72, .64, "#b4473a", "#ecdcb8", "#6d6a4c", "#b8743e")
+    _pyssling(c, 48, 82, .80, "#dda63a", "#b4532f", "#a5553f", "#c9ab68")
+
+
+def folk_storgarden(c: Ikon) -> None:
+    _drang(c, 86, 60, .72, "#8a6a4a", "#b9c3cc", "#6b4a33", "#6b4a33")
+    _drang(c, 46, 72, .86, "#7d8186", "#ece6d6", "#5d4636")
 
 
 def arme(c: Ikon) -> None:
@@ -254,18 +285,42 @@ def meny(c: Ikon) -> None:
         c.form([(16, y), (111, y - 3), (112, y + 12), (17, y + 14)], BLACK, 3, skugga=None)
 
 
-def utbilda(c: Ikon) -> None:
-    _pyssling(c, 50, 70, .82, "#d9a83e", "#a5553f", "#c9ab68")
-    c.form("M88,10 L104,10 L104,26 L121,26 L121,42 L104,42 L104,59 L88,59 L88,42 L71,42 L71,26 L88,26 Z", GRON, 3.6,
-           skugga=None)
+def _plus(c: Ikon) -> None:
+    c.form("M92,6 L108,6 L108,22 L124,22 L124,38 L108,38 L108,54 L92,54 L92,38 L76,38 L76,22 L92,22 Z", GRON, 3.6, skugga=None)
+
+
+def utbilda_torpet(c: Ikon) -> None:
+    _pyssling(c, 46, 82, .80, "#dda63a", "#b4532f", "#a5553f", "#c9ab68")
+    _plus(c)
+
+
+def utbilda_storgarden(c: Ikon) -> None:
+    _drang(c, 46, 74, .86, "#7d8186", "#ece6d6", "#5d4636")
+    _plus(c)
 
 
 def varning(c: Ikon) -> None:
-    # Vägverkets gamla gula trekant.
-    c.form("M64,6 Q70,6 74,14 L121,102 Q124,114 112,115 L16,115 Q4,114 7,102 L54,14 Q58,6 64,6 Z", ROD, skugga=None)
-    c.form("M64,28 L104,102 L24,102 Z", "#efc64a", 2.8, skugga=None)
-    c.fargfalt("M57,48 L71,48 L68,78 L60,78 Z", "blck")
-    c.fargfalt(oval(64, 89, 6.4, 6), "blck")
+    # En bräda på en stör, målad för hand med rött.
+    c.form(stav((66, 78), (62, 126), 13), TRA, 3.6, skugga=(-4, 0))
+    c.form("M14,18 L112,8 L118,82 L18,92 Z", "#f3ead2", 4.2, skugga=(-6, -6))
+    c.streck([(17, 55), (115, 45)], 1.8, "#b9a98a")
+    c.form("M56,19 L77,17 L72,58 L62,59 Z", ROD, 3.0, skugga=None)
+    c.form(oval(67, 73, 7.5, 7), ROD, 3.0, skugga=None)
+    for x, y in ((24, 28), (105, 20), (27, 82), (109, 73)):
+        c.prick(x, y, 2.8)
+
+
+def folj(c: Ikon) -> None:
+    # Fältkikaren, sedd uppifrån, med remmen.
+    c.streck(bana("M24,56 C4,20 40,2 64,16 C88,2 124,20 104,56"), 9, spets=False)
+    c.streck(bana("M24,56 C4,20 40,2 64,16 C88,2 124,20 104,56"), 4.4, "#8a5a36", spets=False)
+    c.form("M52,48 L76,48 L76,84 L52,84 Z", "#6a6560", 3.4, skugga=(0, -5))
+    for v in (-1, 1):
+        x = 64 + v * 27
+        c.form([(x - 13, 34), (x + 13, 34), (x + 15, 52), (x - 15, 52)], "#4c4742", 3.6, skugga=(-4, -2))
+        c.form([(x - 16, 50), (x + 16, 50), (x + 22, 104), (x - 22, 104)], "#7a4f33", 3.8, skugga=(-7, -4))
+        c.form([(x - 24, 100), (x + 24, 100), (x + 24, 118), (x - 24, 118)], "#4c4742", 3.8, skugga=(-6, -3))
+        c.streck([(x - 10, 60), (x - 13, 92)], 3, "#b98a63")
 
 
 # --- armén --------------------------------------------------------------------------------------
@@ -421,9 +476,11 @@ def patron(c: Ikon) -> None:
 
 
 SYMBOLER: list[Callable[[Ikon], None]] = [
-    bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
-    hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag]
+    bygg, forrad, folk_torpet, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
+    hastighet_2, spara, ladda, meny, utbilda_torpet, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag,
+    # Nya läggs sist: platsen i listan är fröet, och en som läggs emellan ritar om alla efter sig.
+    folk_storgarden, utbilda_storgarden, folj]
 
 ZOOMS = (1,)
 

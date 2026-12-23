@@ -207,7 +207,7 @@ public partial class BuildingPage : Page
     /// <summary>Saknas arbetaren går det att ställa en i kön direkt härifrån.</summary>
     private IconButton TrainButton(ProfessionDef missing)
     {
-        var train = new IconButton(Icons.Symbol("utbilda"), 32) { IconSize = 24 };
+        var train = new IconButton(Icons.Symbol("utbilda", Hud.Faction), 32) { IconSize = 24 };
         train.OnPress(() =>
         {
             if (FreeSchool() is { } school) Hud.Submit(CommandType.Train, school.Id, missing.Index);

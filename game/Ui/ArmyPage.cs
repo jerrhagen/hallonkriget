@@ -170,7 +170,7 @@ public partial class ArmyPage : Page
             facts.AddChild(f);
             return f;
         }
-        var count = Fact(Icons.Symbol("folk"), "Antal", "Så många är kvar.");
+        var count = Fact(Icons.Symbol("folk", Hud.Faction), "Antal", "Så många är kvar.");
         IconCount? shots = null, fuel = null;
         if (alone && first.IsRanged)
             shots = Fact(first.Ammo is { } ammo ? Icons.Good(Hud.Data, ammo.Good) : Icons.Symbol("patron"), "Skott kvar",

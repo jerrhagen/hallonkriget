@@ -89,8 +89,8 @@ public static class Icons
         return new DollIcon(Figure(unit, faction), size);
     }
 
-    /// <summary>Folket i allmänhet: pysslingarna på Torpet, en dräng på Storgården.</summary>
-    public static Control Folk(Faction faction, float size) => faction == Faction.Torpet ? new IconView(Symbol("folk"), size) : new DollIcon("s_barare", size);
+    /// <summary>En symbol med folk på, som finns i båda lägren: "folk" och "utbilda".</summary>
+    public static string Symbol(string name, Faction faction) => Symbol(name + (faction == Faction.Torpet ? "_torpet" : "_storgarden"));
 
     private static string Figure(UnitDef unit, Faction faction) =>
         DollLibrary.Has(Prefix(faction) + unit.Id) ? Prefix(faction) + unit.Id : Existing(unit.Id, faction);

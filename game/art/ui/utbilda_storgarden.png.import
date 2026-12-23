@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://w2vafqr6t5l1"
-path="res://.godot/imported/folk.png-819d75d8e3be68b08921cdde48bc538d.ctex"
+uid="uid://d2bg8dm7kw2t2"
+path="res://.godot/imported/utbilda_storgarden.png-236fb96fe852cdb968f4e970a1399f9f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/folk.png"
-dest_files=["res://.godot/imported/folk.png-819d75d8e3be68b08921cdde48bc538d.ctex"]
+source_file="res://art/ui/utbilda_storgarden.png"
+dest_files=["res://.godot/imported/utbilda_storgarden.png-236fb96fe852cdb968f4e970a1399f9f.ctex"]
 
 [params]
 

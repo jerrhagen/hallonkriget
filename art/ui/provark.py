@@ -128,7 +128,7 @@ def rutnat(a: Ark, x: int, y: int, rubrik: str, vagar: list[str], kolumner: int,
 
 
 def flikar(a: Ark, x: int, y: int, vald: int) -> None:
-    for i, n in enumerate(("bygg", "forrad", "folk", "arme")):
+    for i, n in enumerate(("bygg", "forrad", "folk_torpet", "arme")):
         a.nio("flik_vald" if i == vald else "flik_vanlig", x + i * 63, y, 64, 52)
         a.lagg(bild(f"ui/{n}", 38), x + i * 63 + 13, y + (8 if i == vald else 11))
 
