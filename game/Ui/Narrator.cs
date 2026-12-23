@@ -92,6 +92,8 @@ public partial class Narrator : PanelContainer
         _left = 0;
         _taken.Clear();
         _threatened.Clear();
+        _pranks.Clear();
+        _stole = false;
         _lastHouse = _lastSurrogate = -HouseTicks;
         // Den som laddar en match med soldater har varit med om en rast.
         _anyBreak = _hud.State.IsCoffeeBreak || _hud.State.TickCount >= _hud.Data.Combat.BreakEveryTicks && Soldiers().Any();
@@ -131,6 +133,7 @@ public partial class Narrator : PanelContainer
         bool dry = false;
         foreach (var e in _hud.State.Events)
         {
+            TellPrank(e);
             // En rad per rast, vid den första koppen.
             if (e.Kind == GameEventKind.Served && e.Player == _hud.Me && _hud.Data.Goods[e.Good].Id == "surrogatkaffe" && tick - _lastSurrogate > _hud.Data.Combat.BreakTicks)
             {

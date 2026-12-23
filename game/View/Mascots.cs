@@ -13,13 +13,15 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Sixten och Major på kartan: en katt per Torp och en hund per Storgård, och vad de tar sig för. Bara vy: de läser
+/// Sixten och Major på kartan: en katt per Torp och en hund per Storgård, och vad de tar sig för när ingen har bett dem om något. Bara vy: de läser
 /// spelets tillstånd och påverkar det aldrig. Platsen följer av tillståndet, ticket och matchens frö, så samma match
 /// ger samma dag.
 ///
 /// Det som gäller först vinner (Choose):
 ///
+///     ärendet       spelaren (eller datorn) har skickat hen någonstans, och simuleringen säger var hen är (MascotErrands.cs)
 ///     förlusten     de två sitter bredvid varandra hos den som har förlorat
+///     skammen       den som blev bortjagad håller sig undan en stund
 ///     faran         Sixten kikar fram under stugan, Major står och skäller
 ///     varningen     hen går till huset som rådgivaren just har varnat för
 ///     kafferasten   hen sitter med hos soldaterna
@@ -29,7 +31,7 @@ namespace Hallonkriget.Game.View;
 ///
 /// Den som inte har någon gård, som Major i de uppdrag där Holger bara skickar folk, håller till vid snåret.
 /// </summary>
-public sealed class Mascots
+public sealed partial class Mascots
 {
     private const int T = WorldView.Tile, Second = GameState.TicksPerSecond;
 
@@ -81,13 +83,14 @@ public sealed class Mascots
     {
         _match = match;
         _map = match.State.Map;
+        _layer = layer;
         _finder = new Pathfinder(_map);
         // Den egna heter som rådgivaren i hörnet. Har grannen en likadan är det en annan.
         foreach (var p in State.Players)
         {
             bool first = p.Id == match.LocalPlayer || (State.Players[match.LocalPlayer].Faction != p.Faction && !_all.Any(m => m.Faction == p.Faction));
             string name = p.Faction == Faction.Torpet ? "Sixten" : "Major";
-            var pet = new Mascot(p.Id, p.Faction, first ? name : $"En annan {name}", _map, _finder);
+            var pet = new Mascot(p.Id, p.Faction, first ? name : $"En annan {name}", _map, _finder) { GoodName = g => match.Data.Goods[g].Id };
             _all.Add(pet);
             _keepers.Add(new Keeper { Pet = pet });
             layer.AddChild(pet);
@@ -104,6 +107,7 @@ public sealed class Mascots
     public void Tick()
     {
         if (!_placed) return;
+        LeadThem();
         foreach (var k in _keepers) k.Pet.Step();
         if (Now % Second == 0 || IsOver) Think(snap: IsOver);
         else if (Now % 4 == 0) foreach (var k in _keepers) KeepFollowing(k);
@@ -112,9 +116,14 @@ public sealed class Mascots
     public void Show(float alpha, float seconds, Rect2 near)
     {
         // Först här vet rådgivaren vilken match det är. De som redan är i gång, i ett laddat spel, är på plats direkt.
-        if (!_placed) Think(snap: true);
+        if (!_placed)
+        {
+            Think(snap: true);
+            LeadThem();
+        }
         _placed = true;
         foreach (var k in _keepers) k.Pet.Show(alpha, seconds, near);
+        ShowDogs(alpha, seconds, near);
     }
 
     /// <summary>Sixten eller Major under musen, eller null. reach är hur nära man måste peka, i världspixlar.</summary>
@@ -139,11 +148,11 @@ public sealed class Mascots
         foreach (var p in State.People)
             if (p.Unit >= 0 && !p.Inside && p.Job == PersonJob.Soldiering) _soldiers.Add(p);
         foreach (var k in _keepers)
-            if (Choose(k) is { } post) k.Pet.GoTo(post, snap);
+            if (!k.Pet.IsLed && Choose(k) is { } post) k.Pet.GoTo(post, snap);
     }
 
     private MascotPost? Choose(Keeper k) =>
-        Aftermath(k) ?? Danger(k) ?? Called(k, warning: true) ?? CoffeeBreak(k) ?? Stare(k) ?? Called(k, warning: false) ?? Life(k);
+        Aftermath(k) ?? InHiding(k) ?? Danger(k) ?? Called(k, warning: true) ?? CoffeeBreak(k) ?? Stare(k) ?? Called(k, warning: false) ?? Life(k);
 
     // ---- När det är över ----
 
@@ -285,7 +294,7 @@ public sealed class Mascots
 
     private bool CanStare(Keeper k)
     {
-        if (k.Thicket is not { } spot || k.Rival is null || Now < k.WaryUntil || LostAt(k.Pet.Player) >= 0) return false;
+        if (k.Thicket is not { } spot || k.Rival is null || IsAway(k) || Now < k.WaryUntil || LostAt(k.Pet.Player) >= 0) return false;
         return !IsRough(k.Pet.Player, spot.Tile);
     }
 
@@ -455,7 +464,7 @@ public sealed class Mascots
 
     private void KeepFollowing(Keeper k)
     {
-        if (k.Pet.Post is not { Follows: >= 0 } post || k.Life?.Key != post.Key) return;
+        if (k.Pet.IsLed || k.Pet.Post is not { Follows: >= 0 } post || k.Life?.Key != post.Key) return;
         if (State.People.FirstOrDefault(p => p.Id == post.Follows) is not { Inside: false } man) return;
         if (WorldView.TileCenter(man.Tile).DistanceTo(post.At) < 1.3f * T) return;
         k.Life = Behind(man);

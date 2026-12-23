@@ -58,6 +58,7 @@ public partial class MapHint : PanelContainer
     private bool Fill()
     {
         if (_hud.Tools.PlacingHint() is { Length: > 0 } hint) return Set("", hint, Style.Red);
+        if ((Visible || _still > Rest) && _hud.Tools.ScoutHint() is { Length: > 0 } scout) return Set(_hud.ScoutName, scout, Style.Faded);
         // Rutan får inte hoppa fram över varje hus man far förbi.
         return (Visible || _still > Rest) && _hud.Hovered() is { } house && Set(house.Name, house.Status, house.Color);
     }

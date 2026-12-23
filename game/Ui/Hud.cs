@@ -100,9 +100,6 @@ public partial class Hud : CanvasLayer
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
 
-    /// <summary>Ett klick på den egna Sixten eller Major på kartan.</summary>
-    public Action? AdvisorPressed;
-
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -424,8 +421,26 @@ public partial class Hud : CanvasLayer
         RefreshSoon();
     }
 
+    /// <summary>Den egna Sixten eller Major är vald: ett högerklick på kartan skickar honom.</summary>
+    public bool ScoutSelected { get; private set; }
+
+    public string ScoutName => Faction == Faction.Torpet ? "Sixten" : "Major";
+
+    /// <summary>Väljer den egna katten eller hunden, från kartan eller porträttet.</summary>
+    public void SelectScout()
+    {
+        if (State.ScoutOf(Me) is null || Player.Defeated) return;
+        if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
+        if (SelectedBuilding >= 0) CloseBuilding();
+        Tools.Use(MapTools.Tool.None);
+        World.ScoutSelected = ScoutSelected = true;
+    }
+
+    public void DropScout() => World.ScoutSelected = ScoutSelected = false;
+
     private void DropGroup()
     {
+        DropScout();
         _selectedGroups.Clear();
         if (Tools.Current is MapTools.Tool.March or MapTools.Tool.Attack) Tools.Use(MapTools.Tool.None);
     }
@@ -448,6 +463,7 @@ public partial class Hud : CanvasLayer
     {
         if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
         else if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
+        else if (ScoutSelected) DropScout();
         else if (SelectedBuilding >= 0) CloseBuilding();
         else return false;
         return true;
@@ -529,15 +545,38 @@ public partial class Hud : CanvasLayer
         {
             var g = State.Groups[soldier.Group];
             string who = Data.Units[g.Unit].Name + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
-            if (g.Owner != Me) return (who, "Grannens", Style.Faded);
+            if (g.Owner != Me) return (who, Odd(soldier) is { } odd ? $"Grannens. {odd}" : "Grannens", Style.Faded);
             var now = GroupStatus.Of(this, g);
-            return (who, now.Text, now.Color);
+            return (who, Odd(soldier) ?? now.Text, now.Color);
         }
         if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
+        if (World.PersonAt(Tools.Mouse) is { Unit: < 0 } person && Odd(person) is { } why) return (NameOf(person), why, Style.Faded);
+        if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
         return (b.Def.Name, status, color);
     }
+
+    /// <summary>Varför någon beter sig konstigt just nu, eller null när hen inte gör det.</summary>
+    private string? Odd(Sim.People.Person p) => p.Pause switch
+    {
+        Sim.People.PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
+        Sim.People.PauseKind.Potato => "Suggan äter potatis. Det går inte att resonera med henne.",
+        Sim.People.PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
+        Sim.People.PauseKind.CatOnTable => "Väntar. Det sitter en katt på bordet.",
+        _ when State.IsInChurch(p) => "Kyrktid. Slår ingen förrän klockorna har tystnat.",
+        _ when State.IsHappy(p) => "Bär pannkakor. Går långsamt och är lycklig.",
+        _ when p.Job == Sim.People.PersonJob.Scared => "Blev skrämd och springer.",
+        _ => null,
+    };
+
+    private string NameOf(Sim.People.Person p) => p.Role switch
+    {
+        Sim.People.PersonRole.Carrier => "Bärare",
+        Sim.People.PersonRole.Laborer => "Hantlangare",
+        Sim.People.PersonRole.Recruit => "Rekryt",
+        _ => Data.Professions.FirstOrDefault(j => j.Id == p.Profession)?.Name ?? "",
+    };
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
     public Mascot? MascotAt(Vector2 world) => World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));

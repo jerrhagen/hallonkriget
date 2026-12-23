@@ -127,6 +127,9 @@ public sealed class Advisor
     /// <summary>Rådet som är sagt och väntar på att bli följt, eller null. Gränssnittet pekar ut det som rådet handlar om.</summary>
     public Lesson? Current { get; private set; }
 
+    /// <summary>Det som förklaras första gången det händer. Hör till pratet.</summary>
+    public FirstTimes? Firsts { get; init; }
+
     /// <summary>Pratet kan slås av. Varningarna kommer ändå.</summary>
     public bool Chatter { get; set; } = true;
 
@@ -147,6 +150,7 @@ public sealed class Advisor
     public Remark? Update(GameState s)
     {
         int tick = s.TickCount;
+        Firsts?.Read(s);
         if (tick - _lastCheck < CheckInterval) return null;
         _lastCheck = tick;
 
@@ -187,6 +191,11 @@ public sealed class Advisor
         {
             _lastBubble = tick;
             return fresh;
+        }
+        if (Chatter && (_lastBubble == 0 || tick - _lastBubble >= LessonPause) && Firsts?.Next() is { } first)
+        {
+            _lastBubble = tick;
+            return new Remark(tick, first, null);
         }
         if (Chatter && Teach(s) is { } advice) return advice;
 

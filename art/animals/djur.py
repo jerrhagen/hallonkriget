@@ -115,12 +115,12 @@ def _hona_vila(p: Pose, t: float):
 
 
 def _hona_sova(p: Pose, t: float):
-    """Sover på stående fot: huvudet på ryggen, och hela hönan vajar. Ibland är hon nära att trilla."""
+    """Sover på stående fot: huvudet på bröstet, och hela hönan vajar. Ibland är hon nära att trilla."""
     vaj = math.sin(TAU * t) + 1.6 * nyckla(t, (0, 0), (0.7, 0), (0.78, 1), (0.84, -0.3), (0.9, 0))
     p.vrid("kropp", 5 * vaj)
     for k in ("ben1", "ben2"):
         p.vrid(k, -5 * vaj)
-    p.lagg("huvud", -62, -7, 9)
+    p.lagg("huvud", 44 + 6 * vaj, 1, 8)
     p.skala("vinge", 1, 1 + 0.05 * math.sin(TAU * t * 2))
 
 
