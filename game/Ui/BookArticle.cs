@@ -181,10 +181,10 @@ public sealed class BookArticle
         UseKind.Food => $"Kafferepet: {_data.Food(good)!.Mood} i humör",
         UseKind.Lesson => u.Count == 1 ? "En elev i Lillstugan" : $"En elev i Lillstugan, {u.Count} stycken",
         UseKind.Tool => "En elev som ska ha ett yrke",
-        UseKind.Gear => u.Unit!.Name,
-        UseKind.Ammo => $"{u.Unit!.Name}: skotten",
-        UseKind.Fuel => $"{u.Unit!.Name}: bränslet",
-        UseKind.Fed => $"{u.Unit!.Name}: hundens mat",
+        UseKind.Gear => NameOf(u.Unit!),
+        UseKind.Ammo => $"{NameOf(u.Unit!)}: skotten",
+        UseKind.Fuel => $"{NameOf(u.Unit!)}: bränslet",
+        UseKind.Fed => $"{NameOf(u.Unit!)}: hundens mat",
         UseKind.Building => "Nästan alla byggen",
         UseKind.Gravel => $"Grusväg, {u.Count} per ruta",
         _ => "Kafferasten",
@@ -225,7 +225,10 @@ public sealed class BookArticle
         var side = _page.Side(unit.Faction);
         // Bara enheter med en egen figur visas från topp till tå; katapulten, traktorn och husen visas som varan eller huset.
         Control picture = unit.Fixed is { } id ? new IconView(BookPage.Picture(_data.Building(id), side), 112) : Whole(unit, side);
-        Head(picture, unit.Name, Only(unit.Faction), text.Text, Array.Empty<Control>());
+        // Samma enhet heter något annat på den andra gården, och reglerna är desamma.
+        var other = Links.Names(unit).FirstOrDefault(n => n.Camp != side && n.Camp is not null);
+        Head(picture, NameOf(unit), other.Name is null ? Only(unit.Faction) : $"På {Catalog.Name(other.Camp!.Value)}: {other.Name}", text.Text, Array.Empty<Control>());
+        if (unit.LookOf(side).Story is { Length: > 0 } story) Say(story);
         Say(text.Strong);
         Say(text.Weak, Style.Faded);
 
@@ -446,6 +449,9 @@ public sealed class BookArticle
 
     /// <summary>Lägret vars recept visas: det egna, eller det andra för ett hus som bara finns där. Null är båda.</summary>
     private Faction? Seen(FactionRule rule) => rule == FactionRule.Both ? _faction : _page.Side(rule);
+
+    /// <summary>Enhetens namn på gården boken läses på.</summary>
+    private string NameOf(UnitDef unit) => unit.NameIn(_page.Side(unit.Faction));
 
     private static string Only(FactionRule rule) => rule switch
     {

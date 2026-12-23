@@ -113,13 +113,13 @@
         "# Flanken",
         "Den som blir slagen från sidan eller bakifrån tappar dubbelt så mycket, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott räknas inte dit.",
         "# Storma",
-        "Räfsor, högafflar och ryttare kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära, och storma aldrig rakt på ett högaffelgarde som står stilla.",
+        "Räfsor, högafflar och ryttare kan storma, med knappen bredvid Anfall i fliken Armé. De springer i {ord:units.rules.storm.seconds} sekunder, och första slaget tar mycket hårdare. Sedan är de andfådda i {ord:units.rules.storm.winded_seconds}. Vänta tills fienden är nära, och storma aldrig rakt på högafflar som står stilla.",
         "# Kafferasten",
-        "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. En kaffedräng räcker till {ord:units.rules.tray_coffee} man. Gå till anfall strax efter rasten, inte strax före.",
+        "Rasten kommer var {ordning:units.rules.coffee_break_minutes} minut och varar i {units.rules.coffee_break_seconds} sekunder. Den som blir utan kaffe tappar {units.rules.no_coffee_mood} i humör och sitter kvar en stund till. Den som bär kaffet räcker till {ord:units.rules.tray_coffee} man. Gå till anfall strax efter rasten.",
         "# Att ta ett hus",
         "Ställ en soldat vid dörren. Efter {units.rules.capture_seconds} sekunder är huset taget, om ingen försvarar det inom {ord:regel.forsvar} rutor. Varorna i huset är borta. Ägaren tar tillbaka det på samma sätt. Det krävs en människa för att ta ett hus. Gäss och höns kan bara skrämma ut folket.",
         "# Att vinna",
-        "Till grannens förråd går man med hela armén. Några man i taget räcker inte. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Ge den mat och kaffe. Gubben och djuren kan inte hålla snåret, men de stannar grannens klocka.",
+        "Till grannens förråd går man med hela armén. Några man i taget räcker inte. Vid hallonsnåret räcker det med en liten vakt, tills grannen kommer med en större. Ge den mat och kaffe. Algot, Holger och djuren kan inte hålla snåret, men de stannar grannens klocka.",
         "# Medaljen",
         "Den som har klarat {ord:units.rules.medal_after} sammanstötningar får medalj och slår hårdare."
       ]
@@ -157,9 +157,9 @@
       "ingress": "Husen är nästan desamma. Folket är det inte.",
       "text": [
         "# Torpet",
-        "Pysslingar gör allt arbete. De bär lite, går fort och är rädda för hundar. Hönshuset och rosteriet står redan när matchen börjar, men båda äter säd, så åkern kan inte vänta. Senare får hönsen hjälm, och Algot bygger vedkatapult.",
+        "Pysslingar gör allt arbete. De bär lite, går fort och är rädda för hundar. Hönshuset och rosteriet står redan när matchen börjar, men båda äter säd, så åkern kan inte vänta. Senare får hönsen hjälm, och Algot bygger vedkatapult. Armén går ut i det som blev över.",
         "# Storgården",
-        "Drängar och pigor. De bär dubbelt och tar det lugnare, och var {ordning:minuter:humor.pipe.every_seconds} minut stannar var och en på stigen och röker pipa. Ladugården och mjölkpallen står redan när matchen börjar, men kon vill ha äng och brunn. Senare rider man på suggor och kör traktor. Bensinen köps i lanthandeln."
+        "Drängar och pigor. De bär dubbelt och tar det lugnare, och var {ordning:minuter:humor.pipe.every_seconds} minut stannar var och en på stigen och röker pipa. Ladugården och mjölkpallen står redan när matchen börjar, men kon vill ha äng och brunn. Senare rider man på suggor och kör traktor. Armén är folk från granngårdarna, med samma mössa och armbindel."
       ]
     },
     {
@@ -267,7 +267,7 @@
     "skrotboden": { "text": "Skrotsamlaren letar järn i skrothögarna. En ruta ger {ord:buildings.skrotboden.gathers.per_tile} bitar.", "rad": "Skrotet tar slut. Då får man flytta till nästa hög." },
     "smedjan": { "text": "Smälter skrot till järn och smider av det: högafflar, kastrullock och syfingerborgar.", "rad": "Gör järn tills du väljer något annat. Bygg en smedja till, så kan den ena smälta och den andra smida." },
     "snickarboden": { "text": "Gör verktyg, räfsor och slangbellor. Storgården gör också trälansar.", "rad": "Gör verktyg tills du väljer något annat. Räfsan kräver bara trä." },
-    "stickstugan": { "text": "Stickar mössor av ull.", "rad": "Högaffelgardet går inte ut barhuvat. Det gör inte ryttarna heller." },
+    "stickstugan": { "text": "Stickar mössor av ull.", "rad": "Den som bär högaffel går inte ut barhuvad. Det gör inte ryttarna heller." },
     "garveriet": { "text": "Garvar skinn till läder.", "rad": "Lädret blir slangbellor, och på Storgården sadlar." },
     "logen": { "text": "Rekryterna får sin utrustning här och blir soldater. I höet finns {ord:buildings.logen.beds} sängar.", "rad": "Beställ i förväg. Kön går ut när sakerna kommer." },
     "gardsgard": { "text": "Stenmur, en ruta i taget. Tål {buildings.gardsgard.wall}.", "rad": "Dra ut den som en stig. Den stänger vägen också för de egna." },
@@ -362,9 +362,9 @@
   "enheter": {
     "rafsbrigaden": { "text": "Billigast och snabbast att rusta. En rekryt och en räfsa.", "bra": "Bra när de är många, när de går runt och när de stormar.", "akta": "Orkar inte länge mot högafflar." },
     "hogaffelgardet": { "text": "Högaffel, kastrullock och mössa. Tål mest av alla som går till fots.", "bra": "Ställ dem främst och låt fienden komma. Den som stormar rakt på dem får ta emot i stället.", "akta": "Går långsamt. Kräver järn och ull i god tid." },
-    "slangbellepojkarna": { "text": "Skjuter kårt på {ord:units.slangbellepojkarna.range} rutors håll. Har {ord:units.rules.max_shots} skott med sig och hämtar fler i logen.", "bra": "Ställ dem bakom räfsorna eller gardet.", "akta": "Har nästan inget att sätta emot på nära håll." },
+    "slangbellepojkarna": { "text": "Skjuter kårt på {ord:units.slangbellepojkarna.range} rutors håll. Har {ord:units.rules.max_shots} skott med sig och hämtar fler i logen.", "bra": "Ställ dem bakom räfsorna eller högafflarna.", "akta": "Har nästan inget att sätta emot på nära håll." },
     "gasskvadronen": { "text": "{Ord:units.gasskvadronen.squad} gäss. Fiender inom {ord:units.gasskvadronen.scare.radius} rutor tappar humöret av dem hela tiden.", "bra": "Snabba. Skrämmer bort bärare och arbetare.", "akta": "Tål lite, och kan inte ta hus." },
-    "kaffedrangen": { "text": "Slåss inte. Bär kaffe till {ord:units.rules.tray_coffee} man på rasten, och mat till den som är hungrig.", "bra": "En till varje grupp som ska ut på något längre.", "akta": "Har han kaffe över bjuder han fienden också. De stannar då och tackar." },
+    "kaffedrangen": { "text": "Slåss inte. Bär kaffe till {ord:units.rules.tray_coffee} man på rasten, och mat till den som är hungrig.", "bra": "En till varje grupp som ska ut på något längre.", "akta": "Finns det kaffe över får fienden också. De stannar då och tackar." },
     "honschocktruppen": { "text": "{Ord:units.honschocktruppen.squad} höns med syfingerborgar på huvudet. Kastar ägg på {ord:units.honschocktruppen.range} rutors håll.", "bra": "Snabba och svåra att hinna undan.", "akta": "Rädda för hundar och traktorn. Kan inte ta hus." },
     "vedkatapulten": { "text": "Kastar ved {ord:units.vedkatapulten.range} rutor och träffar alla som står tätt. Slår sönder murar.", "bra": "Bakom en bred front, mot den som står still.", "akta": "Kan inte skjuta på någon som är närmare än {ord:units.vedkatapulten.min_range} rutor." },
     "flaskkavalleriet": { "text": "En dräng med lans på en sugga. Rider sönder gärdsgårdar.", "bra": "Snabbt, och stormar hårdast av alla. Gå runt och ta skyttarna.", "akta": "Suggan stannar om det finns potatis i närheten." },
@@ -384,8 +384,8 @@
     { "id": "sylten", "titel": "Från snår till sylt", "vara": "sylt", "text": "Kort väg, om man får vara i fred vid snåret. {Ord:snaret.jars} burkar behövs för att vinna där." },
     { "id": "korven", "titel": "Från potatis till korv", "vara": "korv", "text": "Skinnen följer med, och blir läder i garveriet." },
     { "id": "verktyget", "titel": "Från skrot till verktyg", "vara": "verktyg", "text": "Verktyg går att köpa, men den som har en skrothög behöver inte." },
-    { "id": "gardet", "titel": "Vad högaffelgardet kräver", "enhet": "hogaffelgardet", "text": "En rekryt, och allt det här. Mössan tar längst tid, för den börjar som gräs." },
-    { "id": "pojkarna", "titel": "Vad slangbellepojkarna kräver", "enhet": "slangbellepojkarna", "text": "Slangbellan görs av brädor och läder. Kårten plockas under plommonträden." },
+    { "id": "gardet", "titel": "Vad Dörrvakten och Högaffelgardet kräver", "enhet": "hogaffelgardet", "text": "En rekryt, och allt det här. Mössan tar längst tid, för den börjar som gräs." },
+    { "id": "pojkarna", "titel": "Vad Gummibandet och Slangbellepojkarna kräver", "enhet": "slangbellepojkarna", "text": "Slangbellan görs av brädor och läder. Kårten plockas under plommonträden." },
     { "id": "honsen", "titel": "Vad chocktruppen kräver", "enhet": "honschocktruppen", "text": "{Ord:units.honschocktruppen.squad} höns i var sin syfingerborg. Äggen kommer från samma hus som hönsen." },
     { "id": "kavalleriet", "titel": "Vad kavalleriet kräver", "enhet": "flaskkavalleriet", "text": "Det längsta en gård kan ta sig före. Börja med grisstian." }
   ],
@@ -401,7 +401,7 @@
     { "rubrik": "Bygg en bagarstuga till", "text": "Bröd märks bara när det är slut." },
     { "rubrik": "Skicka aldrig räfsorna en och en", "text": "Kommer de tillsammans är det ett anfall. Annars är det besök." },
     { "rubrik": "Gå runt", "text": "Den som får en räfsa i ryggen tappar dubbelt. Det gäller också svansar." },
-    { "rubrik": "Ta med kaffedrängen", "text": "En armé utan kaffe är folk som sitter på en äng och är sura." },
+    { "rubrik": "Ta med den som bär kaffet", "text": "En armé utan kaffe är folk som sitter på en äng och är sura." },
     { "rubrik": "Skicka mig", "text": "Jag kostar ingenting och kommer oftast hem med fisk. Inte alltid med hela." }
   ],
 

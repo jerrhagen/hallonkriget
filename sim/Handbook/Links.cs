@@ -52,6 +52,18 @@ public sealed record Use(UseKind Kind, BuildingDef? House, UnitDef? Unit, Recipe
 /// </summary>
 public static class Links
 {
+    /// <summary>
+    /// Vad enheten heter, och på vilken gård. Samma enhet är Krattkompaniet på Torpet och Räfsbrigaden på Storgården. Heter den
+    /// likadant på båda, eller hör den till en, är det ett namn; gården är null när det gäller båda.
+    /// </summary>
+    public static IReadOnlyList<(Faction? Camp, string Name)> Names(UnitDef unit) => unit.Faction switch
+    {
+        FactionRule.Torpet => new (Faction?, string)[] { (Faction.Torpet, unit.NameIn(Faction.Torpet)) },
+        FactionRule.Storgarden => new (Faction?, string)[] { (Faction.Storgarden, unit.NameIn(Faction.Storgarden)) },
+        _ when unit.NameIn(Faction.Torpet) == unit.NameIn(Faction.Storgarden) => new (Faction?, string)[] { (null, unit.NameIn(Faction.Torpet)) },
+        _ => new (Faction?, string)[] { (Faction.Torpet, unit.NameIn(Faction.Torpet)), (Faction.Storgarden, unit.NameIn(Faction.Storgarden)) },
+    };
+
     public static bool Allowed(FactionRule rule, Faction? faction) => faction switch
     {
         null => true,

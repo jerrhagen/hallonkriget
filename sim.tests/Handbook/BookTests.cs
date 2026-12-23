@@ -31,6 +31,15 @@ public class BookTests
     }
 
     [Fact]
+    public void AUnitHasTheNameItHasOnEachFarm()
+    {
+        string Names(string id) => string.Join(", ", Links.Names(TestData.Game.Units.Single(u => u.Id == id)).Select(n => $"{n.Camp}:{n.Name}"));
+        Assert.Equal("Torpet:Krattkompaniet, Storgarden:Räfsbrigaden", Names("rafsbrigaden"));
+        Assert.Equal("Torpet:Vedkatapulten", Names("vedkatapulten"));
+        Assert.Equal(":Vedtraven", Names("vedtraven"));
+    }
+
+    [Fact]
     public void NoTextIsAboutSomethingThatIsGone()
     {
         using var doc = JsonDocument.Parse(TestData.Read("handboken.json"));

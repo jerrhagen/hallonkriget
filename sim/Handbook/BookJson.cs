@@ -127,6 +127,15 @@ public static class BookJson
             {
                 w.WriteString("id", u.Id);
                 w.WriteString("name", u.Name);
+                w.WriteStartArray("names");
+                foreach (var (camp, name) in Links.Names(u))
+                {
+                    w.WriteStartObject();
+                    w.WriteString("faction", camp switch { Faction.Torpet => "torpet", Faction.Storgarden => "storgarden", _ => "" });
+                    w.WriteString("name", name);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
                 w.WriteString("text", book.For(u).Text);
                 w.WriteString("strong", book.For(u).Strong);
                 w.WriteString("weak", book.For(u).Weak);

@@ -39,10 +39,10 @@ ARBETE = {"barare": ("ga_bar", 2, "sack"), "hantlangare": ("hamra", 7, None), "s
 
 # En enhets figurer i en rad, (figur, rörelse, bild, spegel, avstånd till nästa i procent av figurens bredd)
 UPPSTALLNING = {
-    "rafsbrigaden": [("t_rafsbrigaden", "vila_vapen", 0, False), ("t_rafsbrigaden", "rafsslag", 0, False), ("s_rafsbrigaden", "rafsslag", 6, False), ("s_rafsbrigaden", "vila_vapen", 0, False)],
-    "hogaffelgardet": [("t_hogaffelgardet", "stota", 0, False), ("t_hogaffelgardet", "stota", 6, False), ("s_hogaffelgardet", "stota", 6, False)],
-    "slangbellepojkarna": [("t_slangbellepojkarna", "skjut_slang", 2, False), ("t_slangbellepojkarna", "skjut_slang", 8, False), ("s_slangbellepojkarna", "skjut_slang", 2, False), ("s_slangbellepojkarna", "skjut_slang", 8, False)],
-    "gasskvadronen": [("gasskvadronen", "ga", 0, False), ("gasskvadronen", "sla", 4, False), ("gasskvadronen", "vila", 0, False), ("gasskvadronen", "sla", 6, False), ("gasskvadronen", "ga", 3, False)],
+    "rafsbrigaden": [("t_rafsbrigaden", "vila_vapen", 0, False), ("t_rafsbrigaden_3", "rafsslag", 0, False), ("s_rafsbrigaden_2", "rafsslag", 6, False), ("s_rafsbrigaden", "vila_vapen", 0, False)],
+    "hogaffelgardet": [("t_hogaffelgardet", "stota", 0, False), ("t_hogaffelgardet_2", "stota", 6, False), ("s_hogaffelgardet", "stota", 6, False)],
+    "slangbellepojkarna": [("t_slangbellepojkarna", "skjut_slang", 2, False), ("t_slangbellepojkarna_2", "skjut_slang", 8, False), ("s_slangbellepojkarna", "skjut_slang", 2, False), ("s_slangbellepojkarna_2", "skjut_slang", 8, False)],
+    "gasskvadronen": [("gas_marten", "ga", 0, False), ("gas_marten_2", "sla", 4, False), ("gas_marten_3", "vila", 0, False), ("gas_parad", "ga", 0, False), ("gas_parad", "vila", 0, False)],
     "kaffedrangen": [("t_kaffedrangen", "bjud", 6, False), ("t_rafsbrigaden", "fika", 5, True), ("s_kaffedrangen", "bjud", 6, False), ("s_hogaffelgardet", "fika", 5, True)],
     "honschocktruppen": [("honschocktruppen", "ga", 0, False), ("honschocktruppen_2", "sla", 5, False), ("honschocktruppen", "vila", 0, False), ("honschocktruppen_2", "ga", 3, False), ("honschocktruppen", "sla", 6, False)],
     "vedkatapulten": [("vedkatapulten", "sla", 5, False)],
@@ -51,7 +51,7 @@ UPPSTALLNING = {
     "gubben": [("t_gubben", "skjut_bossa", 6, False), ("s_gubben", "skjut_bossa", 6, False)],
 }
 # Figuren som står för enheten i tabellen över slagen
-ENHET = {"rafsbrigaden": "t_rafsbrigaden", "hogaffelgardet": "t_hogaffelgardet", "slangbellepojkarna": "t_slangbellepojkarna", "kaffedrangen": "t_kaffedrangen", "gubben": "t_gubben"}
+ENHET = {"rafsbrigaden": "t_rafsbrigaden", "hogaffelgardet": "t_hogaffelgardet", "slangbellepojkarna": "t_slangbellepojkarna", "gasskvadronen": "gas_marten", "kaffedrangen": "t_kaffedrangen", "gubben": "t_gubben"}
 
 PIL = '<svg viewBox="0 0 34 22"><path d="M1 11H28M19 3l10 8-10 8" fill="none" stroke="#a3341f" stroke-width="4"/></svg>'
 
@@ -292,7 +292,7 @@ class Hafte:
                 namn = f'{h["name"]}<br><b>{antal}{self.vara[n["good"]]["name"].lower()}</b>'
             else:
                 bilder = self.trupp(c["unit"], 21, 11, "width:20mm;height:10.5mm;background-position:center bottom")
-                namn = f'<b>{self.enhet[c["unit"]]["name"]}</b>'
+                namn = f'<b>{self.enhetens_namn(self.enhet[c["unit"]])}</b>'
             noder.append(f'<div class="nod{" sist" if slut else ""}" style="left:{x(n["layer"]) - 11:.2f}mm;top:{y(n["row"]) - 5:.2f}mm"><div class="bilder">{bilder}</div>{namn}</div>')
         for e in c["edges"]:
             fran, till = c["nodes"][e["from"]], c["nodes"][e["to"]]
@@ -376,9 +376,14 @@ class Hafte:
             return self.bild("trupp-" + id_, lambda: rad_av(UPPSTALLNING[id_]), bredd, hojd, stil, self.enhet[id_]["name"])
         return self.husbild(id_, bredd, hojd, stil)
 
+    def enhetens_namn(self, u: dict) -> str:
+        """Namnen på båda gårdarna, på var sin rad: samma enhet är Krattkompaniet på Torpet och Räfsbrigaden på Storgården."""
+        return "<br>".join(self.text(n["name"]) for n in u["names"])
+
     def en_trupp(self, u: dict) -> str:
         v = f'units.{u["id"]}.'
-        lager = {"torpet": ' <span class="lager">Torpet</span>', "storgarden": ' <span class="lager s">Storgården</span>'}.get(u["faction"], "")
+        marke = {"torpet": '<span class="lager">Torpet</span>', "storgarden": '<span class="lager s">Storgården</span>', "": ""}
+        namn = "".join(f'<span>{self.text(x["name"])}{marke[x["faction"]]}</span>' for x in u["names"])
         n = self.d["numbers"]
         def varde(namn, nyckel, om_noll="–"):
             tal = n.get(v + nyckel)
@@ -393,11 +398,11 @@ class Hafte:
         folk = f'{self.tal(v + "recruits", u["recruits"])} {"rekryter" if u["recruits"] > 1 else "rekryt"}' if u["recruits"] else ""
         blir = f'var, {self.tal(v + "squad", u["squad"])} åt gången' if u["squad"] > 1 else ""
         kostar = f'<div class="kostar">{gear}<span>{folk}{blir}</span></div>' if gear or folk else '<div class="kostar">Går inte att beställa</div>' if u["hero"] else '<div class="kostar">Byggs som ett hus</div>'
-        return (f'<div class="trupp">{self.trupp(u["id"], 58, 21)}<h2>{self.text(u["name"])}{lager}</h2><p>{self.text(u["text"])}</p><dl>{dl}</dl>'
+        return (f'<div class="trupp">{self.trupp(u["id"], 58, 21)}<h2>{namn}</h2><p>{self.text(u["text"])}</p><dl>{dl}</dl>'
                 f'<p>{self.text(u["strong"])} <i>{self.text(u["weak"])}</i></p>{kostar}</div>')
 
     def armen1(self) -> str:
-        return self.kapitel("armen") + f'<div class="spalter" style="font-size:8.7pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:61mm">' + "".join(self.en_trupp(u) for u in self.d["units"][:4]) + "</div>"
+        return self.kapitel("armen") + f'<div class="spalter" style="font-size:8.7pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:66mm">' + "".join(self.en_trupp(u) for u in self.d["units"][:4]) + "</div>"
 
     def armen2(self) -> str:
         return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.d["units"][4:10]) + "</div>"
@@ -409,14 +414,14 @@ class Hafte:
             if u["id"] not in UPPSTALLNING:
                 return self.husbild(u["id"], 8.4, 9.4, stil)
             figur = ENHET.get(u["id"], u["id"])
-            return self.bild("huvud-" + u["id"], lambda: klipp(figur, _hall(figur) if u["id"] in ENHET else "vila", 0), 8.4, 9.4, stil, u["name"])
+            return self.bild("huvud-" + u["id"], lambda: klipp(figur, _hall(figur), 0), 8.4, 9.4, stil, u["name"])
         n = self.d["numbers"]
         def ruta(a, b):
             v = f'slag.{a["id"]}.{b["id"]}'
             klass = "fa" if n[v] <= 6 else "manga" if n[v] >= 25 else ""
             return f'<td class="{klass}">{self.tal(v, n[v])}</td>'
         tabell = ('<table class="slag"><thead><tr><th></th>' + "".join(f"<th>{huvud(u)}</th>" for u in kol) + "</tr></thead><tbody>" +
-                  "".join(f'<tr><th><div class="med-bild">{huvud(u, "width:6mm;height:5.3mm")}{u["name"]}</div></th>' + ("".join(ruta(u, b) for b in kol) if u["attack"] else f'<td colspan="{len(kol)}">Slåss inte</td>') + "</tr>" for u in fotfolk) + "</tbody></table>")
+                  "".join(f'<tr><th><div class="med-bild">{huvud(u, "width:6mm;height:5.3mm")}<span>{self.enhetens_namn(u)}</span></div></th>' + ("".join(ruta(u, b) for b in kol) if u["attack"] else f'<td colspan="{len(kol)}">Slåss inte</td>') + "</tr>" for u in fotfolk) + "</tbody></table>")
         k = self.kap["forsvaret"]
         return (self.rubrik("Vad som slår vad", "Så många slag eller träffar tar det innan den i kolumnen ger upp. Från sidan eller bakifrån räcker hälften.") + tabell +
                 f'<h1 style="font-size:17.6pt;line-height:17pt;margin-top:6mm">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.35pt;margin-bottom:2mm">{self.text(k["lead"])}</p>'
@@ -424,7 +429,7 @@ class Hafte:
 
     def striden(self) -> str:
         return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
-                f'<figure style="margin-top:5mm">{self.foto("strid", "height:32mm", ruta=(0, 26, 100, 70))}<figcaption>Fläskkavalleriet stormar. Räfsorna står kvar.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("strid", "height:29mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
 
     def spejarna(self) -> str:
         delar, nu = {"": []}, ""
@@ -445,8 +450,8 @@ class Hafte:
 
     def lagren(self) -> str:
         return (self.kapitel("lagren") + f'<div class="spalter">{self.stycken(self.kap["lagren"]["lines"])}</div>'
-                f'<figure style="margin-top:4.5mm">{self.foto("torpet", "height:56mm", ruta=(0, 6, 100, 88))}<figcaption>Torpet.</figcaption></figure>'
-                f'<figure style="margin-top:3mm">{self.foto("storgarden", "height:56mm", ruta=(0, 6, 100, 88))}<figcaption>Storgården.</figcaption></figure>')
+                f'<figure style="margin-top:4.5mm">{self.foto("torpet", "height:54mm", ruta=(0, 6, 100, 85))}<figcaption>Torpet.</figcaption></figure>'
+                f'<figure style="margin-top:3mm">{self.foto("storgarden", "height:54mm", ruta=(0, 6, 100, 85))}<figcaption>Storgården.</figcaption></figure>')
 
     def kartorna(self) -> str:
         def karta(m, b):
@@ -545,7 +550,8 @@ SIDOR = [
 
 def _hall(figur: str) -> str:
     from people import folk
-    return "vila_" + folk.RIGG.figurer[figur].hall
+    f = folk.RIGG.figurer.get(figur)
+    return "vila_" + f.hall if f else "vila"
 
 
 def _mur(id_: str, rutor: int = 3) -> Image.Image:

@@ -145,8 +145,11 @@ td .bild { width: 7mm; height: 7mm; }
 .tatt .trupp { height: auto; padding-bottom: 1.2mm; }
 .tatt .trupp p { line-height: 9.2pt; }
 .trupp > .bild { width: 58mm; height: 21mm; background-position: center bottom; }
-.tatt .trupp > .bild { height: 19.4mm; }
-.trupp h2 { margin: .8mm 0 .3mm; font-size: 12.1pt; }
+.tatt .trupp > .bild { height: 18.4mm; }
+.trupp h2 { margin: .8mm 0 .3mm; font-size: 12.1pt; line-height: 12.6pt; display: flex; justify-content: space-between; }
+.trupp h2 .lager { margin-left: 1.2mm; }
+.trupp h2 span:not(:only-child):not(.lager) { font-size: 11pt; line-height: 11.6pt; }
+.trupp h2 span:not(:only-child) > .lager { display: block; width: max-content; margin: .3mm 0 .4mm; }
 .trupp p { font-size: 8.15pt; line-height: 9.5pt; margin: 0; }
 .trupp dl { display: flex; margin: 1mm 0; border: solid var(--linje); border-width: .25mm 0; }
 .trupp dl > div { flex: 1; padding: .5mm 0; font: 500 6.5pt/7.4pt "Alegreya Sans", sans-serif; color: var(--gra); }

@@ -226,8 +226,9 @@ public partial class BookPage : Sheet
 
     public (BookTopic Topic, IconButton Button) UnitButton(UnitDef unit, float side)
     {
-        if (unit.Fixed is { } house) return Linked(BookTopic.Of(unit), unit.Name, new IconButton(Picture(_data.Building(house), Side(unit.Faction)), side) { IconSize = side - 10 });
-        return Linked(BookTopic.Of(unit), unit.Name, IconButton.WithPicture(Icons.Unit(_data, unit, Side(unit.Faction), side - 10), side));
+        string name = unit.NameIn(Side(unit.Faction));
+        if (unit.Fixed is { } house) return Linked(BookTopic.Of(unit), name, new IconButton(Picture(_data.Building(house), Side(unit.Faction)), side) { IconSize = side - 10 });
+        return Linked(BookTopic.Of(unit), name, IconButton.WithPicture(Icons.Unit(_data, unit, Side(unit.Faction), side - 10), side));
     }
 
     /// <summary>Lägret där yrket finns: uppfinnaren bara på Torpet.</summary>
