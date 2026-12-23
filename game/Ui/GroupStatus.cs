@@ -40,7 +40,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList()) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
         string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
-        return first.Status with { Text = $"{hud.Data.Units[first.Group.Unit].Name}: {NarratorLines.Small(text)}" };
+        return first.Status with { Text = $"{hud.Data.Units[first.Group.Unit].NameIn(hud.State.Players[first.Group.Owner].Faction)}: {NarratorLines.Small(text)}" };
     }
 
     private static GroupStatus One(Hud hud, Group g)
@@ -66,7 +66,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
         if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
-        // Det man vill veta om en kaffedräng är hur mycket han har med sig.
+        // Det man vill veta om den som bär kaffet är hur mycket det är kvar.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
         {
             int cups = members.Sum(p => p.TrayCups), surrogate = members.Sum(p => p.TraySurrogate);

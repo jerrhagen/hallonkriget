@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|storma|matt
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|storma|matt, och armeer|moter|tjugo|nya (Armeprov.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
@@ -50,10 +50,11 @@ public partial class Stridsprov : Node2D
             var a = arg.TrimStart('-').Split('=', 2);
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
-        _match = Empty();
+        string scene = args.GetValueOrDefault("visa", "rafsor");
+        _match = Empty(ShowsPlanned(scene));
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
-        switch (args.GetValueOrDefault("visa", "rafsor"))
+        if (!Armies(scene)) switch (scene)
         {
             case "lodrat": Rakes(true); break;
             case "blandad": Mixed(); break;
@@ -86,6 +87,8 @@ public partial class Stridsprov : Node2D
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
         AddPaper();
+        if (args.ContainsKey("akning")) PlanRide();
+        if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         if (args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);
@@ -264,9 +267,9 @@ public partial class Stridsprov : Node2D
     private static TilePoint At(int dx, int dy) => new(Middle.X + dx, Middle.Y + dy);
 
     /// <summary>En match utan datorspelare. En sparfil är det enda sättet att få en sådan.</summary>
-    private static LocalMatch Empty()
+    private static LocalMatch Empty(bool everything)
     {
-        var data = GameFiles.LoadData();
+        var data = GameFiles.LoadData(everything);
         var map = GameFiles.LoadMap("grannarna");
         var setup = MatchSetup.OnMap(1, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false));
         var path = Path.Combine(OS.GetUserDataDir(), $"stridsprov_{OS.GetProcessId()}.sparat");
@@ -346,6 +349,7 @@ public partial class Stridsprov : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        Play(delta);
         foreach (var g in _storms)
             if (State.CanStorm(g.Owner, g.Id) && State.People.Any(p => p.Group == g.Id && State.People.Any(q => q.Owner != p.Owner && Math.Abs(q.Tile.X - p.Tile.X) <= 5 && Math.Abs(q.Tile.Y - p.Tile.Y) <= 2)))
                 Call(State, "StormGroup", g.Owner, g.Id);

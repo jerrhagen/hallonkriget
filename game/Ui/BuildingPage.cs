@@ -635,7 +635,7 @@ public partial class BuildingPage : Page
                 button.Disabled = Ordered(b, unit.Index) >= Building.MostOrdered;
                 button.Circled = Hud.IsAdvised(ConditionKind.Equipped, unit.Index) && Ordered(b, unit.Index) == 0;
             });
-            Hud.Card.Explain(button, c => c.Title(unit.Name).Line(Catalog.Describe(unit))
+            Hud.Card.Explain(button, c => c.Title(unit.NameIn(Hud.Faction)).Line(Catalog.Describe(unit, Hud.Faction))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red)
                 .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
@@ -693,7 +693,7 @@ public partial class BuildingPage : Page
                 var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
-                Hud.Card.Explain(button, c => c.Title($"{unit.Name}, {count} i kö").Line(Missing(b, unit), Style.Red).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
                 row.AddChild(button);
             }
         });

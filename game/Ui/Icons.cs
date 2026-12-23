@@ -87,14 +87,11 @@ public static class Icons
     {
         foreach (var a in unit.Gear)
             if (unit.GroupMax == 1 && unit.Id.StartsWith(data.Goods[a.Good].Id)) return new IconView(Good(data, a.Good), size);
-        return new DollIcon(Figure(unit, faction), size);
+        return new DollIcon(UnitArt.FigureOf(unit, faction), size);
     }
 
     /// <summary>Folket i allmänhet: pysslingarna på Torpet, en dräng på Storgården.</summary>
     public static Control Folk(Faction faction, float size) => faction == Faction.Torpet ? new IconView(Symbol("folk"), size) : new DollIcon("s_barare", size);
-
-    private static string Figure(UnitDef unit, Faction faction) =>
-        DollLibrary.Has(Prefix(faction) + unit.Id) ? Prefix(faction) + unit.Id : Existing(unit.Id, faction);
 
     private static string Prefix(Faction faction) => faction == Faction.Torpet ? "t_" : "s_";
 

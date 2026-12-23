@@ -228,7 +228,7 @@ public partial class Klippdocka : Node2D
     /// <summary>Kan den här handen göra något? F håller verktyget och B det andra, och den som bär har händerna fulla.</summary>
     public bool HandFree(char hand)
     {
-        if (_good is not null || _figure.Hold is "hang" or "fram" or "ok" or "bar") return false;
+        if (_good is not null || _figure.Hold is "hang" or "fram" or "ok" or "bar" or "bricka") return false;
         var pieces = _figure.Pieces[0]!;
         return hand == 'B' ? !pieces.ContainsKey("andra") : _figure.Hold == "fri" && !pieces.ContainsKey("verktyg");
     }
