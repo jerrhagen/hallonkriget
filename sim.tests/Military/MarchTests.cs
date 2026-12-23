@@ -112,4 +112,87 @@ public class MarchTests
         }
         Assert.NotEqual(Hash(true), Hash(false));
     }
+
+    /// <summary>Tjärnen ligger mitt i vägen, och de två grupperna har var sin sida närmast. De ska ändå komma fram tillsammans.</summary>
+    [Fact]
+    public void GroupsSentTogetherTakeTheSameWay()
+    {
+        var farm = new Farm(width: 100, height: 60, start: new TilePoint(84, 28));
+        for (int y = 16; y <= 44; y++)
+        for (int x = 34; x <= 56; x++) farm.State.Map.SetTerrain(new TilePoint(x, y), Terrain.Water);
+        var north = Army(farm, "rafsbrigaden", 5, 14, 20);
+        var south = Army(farm, "rafsbrigaden", 5, 14, 40);
+        farm.Run(50);
+        Give(farm, (CommandType.AttackBuilding, north.Id, farm.Home.Id, 0), (CommandType.AttackBuilding, south.Id, farm.Home.Id, 0));
+        var sides = new HashSet<bool>();
+        for (int i = 0; i < 1000; i++)
+        {
+            farm.Run(1);
+            foreach (var p in Members(farm, north).Concat(Members(farm, south)))
+                if (p.Tile.X == 45) sides.Add(p.Tile.Y < 30);
+        }
+        Assert.Single(sides);
+        Assert.True(Members(farm, north).Concat(Members(farm, south)).All(p => p.Tile.X > 60), "de har kommit förbi tjärnen");
+    }
+
+    /// <summary>Gässen skickas längst ut och räfsorna i mitten: de tunga ska ha mitten och gässen stå på flanken, ett par steg bakom.</summary>
+    [Fact]
+    public void TheHeavyStandInTheMiddleAndTheAnimalsBehindTheFlank()
+    {
+        var farm = new Farm(width: 100, height: 40);
+        var geese = Army(farm, "gasskvadronen", 5, 10, 8);
+        var rakes = Army(farm, "rafsbrigaden", 5, 10, 16);
+        var pigs = Army(farm, "flaskkavalleriet", 5, 10, 24);
+        farm.Run(50);
+        Give(farm, (CommandType.MoveGroup, geese.Id, 60, 20), (CommandType.TurnGroup, geese.Id, 2, 0), (CommandType.MoveGroup, rakes.Id, 60, 14),
+            (CommandType.TurnGroup, rakes.Id, 2, 0), (CommandType.MoveGroup, pigs.Id, 60, 26), (CommandType.TurnGroup, pigs.Id, 2, 0));
+        Assert.Equal(new TilePoint(60, 20), pigs.Anchor);
+        Assert.Equal(60, rakes.Anchor.X);
+        Assert.Equal(57, geese.Anchor.X);
+        Assert.Equal(new[] { 14, 26 }, new[] { rakes.Anchor.Y, geese.Anchor.Y }.Order());
+    }
+
+    [Fact]
+    public void EqualGroupsKeepThePlacesTheyWereGiven()
+    {
+        var farm = new Farm(width: 100, height: 40);
+        var a = Army(farm, "rafsbrigaden", 5, 10, 8);
+        var b = Army(farm, "rafsbrigaden", 5, 10, 24);
+        farm.Run(50);
+        Give(farm, (CommandType.MoveGroup, a.Id, 60, 24), (CommandType.MoveGroup, b.Id, 60, 14));
+        Assert.Equal(new TilePoint(60, 24), a.Anchor);
+        Assert.Equal(new TilePoint(60, 14), b.Anchor);
+    }
+
+    /// <summary>En marsch slutar inte för att alla i gruppen ser en fiende på vägen: den slutar där den skulle.</summary>
+    [Fact]
+    public void AMarchGoesPastTheEnemy()
+    {
+        var farm = new Farm(width: 100, height: 40);
+        farm.State.SpawnGroupForTest(0, farm.Data.Unit("rafsbrigaden"), 1, new TilePoint(40, 13));
+        var pigs = Army(farm, "flaskkavalleriet", 3, 10, 8);
+        farm.Run(50);
+        Give(farm, (CommandType.MoveGroup, pigs.Id, 80, 8));
+        for (int i = 0; i < 1500 && pigs.Order == GroupOrder.Move; i++) farm.Run(1);
+        Assert.Equal(GroupOrder.Idle, pigs.Order);
+        Assert.All(Members(farm, pigs), p => Assert.True(p.Tile.X > 70, $"står kvar på {p.Tile}"));
+    }
+
+    /// <summary>Till ett anfall går grupperna i bredd, så att de som kommer först inte är ensamma.</summary>
+    [Fact]
+    public void AnAttackGoesForwardSideBySide()
+    {
+        var farm = new Farm(width: 100, height: 40, start: new TilePoint(84, 18));
+        var geese = Army(farm, "gasskvadronen", 5, 12, 20);
+        var rakes = Army(farm, "rafsbrigaden", 5, 12, 14);
+        var pigs = Army(farm, "flaskkavalleriet", 5, 12, 26);
+        farm.Run(50);
+        Give(farm, (CommandType.AttackBuilding, geese.Id, farm.Home.Id, 0), (CommandType.AttackBuilding, rakes.Id, farm.Home.Id, 0), (CommandType.AttackBuilding, pigs.Id, farm.Home.Id, 0));
+        farm.RunUntil(() => FarthestEast(farm, pigs) > 55, 1500, "halvvägs");
+        double Y(Group g) => Members(farm, g).Average(p => p.Tile.Y);
+        double X(Group g) => Members(farm, g).Average(p => p.Tile.X);
+        Assert.True(Math.Abs(Y(pigs) - Y(rakes)) >= 4, $"kavalleriet på rad {Y(pigs)}, räfsorna på {Y(rakes)}; {string.Join(" ", new[]{pigs,rakes,geese}.Select(g=>$"sida {g.RouteSide} bak {g.RouteBack} {g.RouteAt}/{g.Route.Count} {g.NextOnRoute} håll {g.Facing} kol {g.Columns} fart {farm.State.EffectiveSpeed(Members(farm,g).First())}: "+string.Join(",", Members(farm, g).Select(p => p.Tile))))}");
+        Assert.True(X(geese) < X(pigs) + 1, $"gässen på {X(geese)}, kavalleriet på {X(pigs)}");
+        Assert.InRange(X(pigs) - X(rakes), -5, 5);
+    }
 }
