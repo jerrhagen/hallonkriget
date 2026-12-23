@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 
 namespace Hallonkriget.Game.Ui;
@@ -47,7 +48,11 @@ public partial class StockPage : Page
             bool block = !IsBlocked(good);
             foreach (var b in Users(good)) Hud.Submit(CommandType.BlockGood, b.Id, good, block ? 1 : 0);
         });
-        Live(() => cell.Set(Hud.InStorage(good), IsBlocked(good)));
+        Live(() =>
+        {
+            cell.Set(Hud.InStorage(good), IsBlocked(good));
+            cell.Circled = !IsBlocked(good) && Hud.IsAdvised(ConditionKind.Blocked, good);
+        });
         Hud.Card.Explain(cell, c =>
         {
             c.Title(Hud.Data.Goods[good].Name);

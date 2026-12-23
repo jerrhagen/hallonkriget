@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
@@ -14,6 +15,8 @@ namespace Hallonkriget.Game.Ui;
 /// grannens som små kryss med blyerts. Soldaterna är prickar, med en vimpel för varje grupp, och det som
 /// syns på skärmen har en tunn ram. Med fler än två gårdar har var och en samma färg som sina flaggor.
 /// Klick och drag flyttar kameran.
+///
+/// I ett uppdrag har huset som ska tas och platsen som ska hållas en röd ring tills det är gjort.
 ///
 /// En rödpennering slår runt det som är bråttom (Alarms): striderna, och husen som någon håller på att ta.
 ///
@@ -105,7 +108,7 @@ public partial class Minimap : Control
             if (ground != _groundLook) _sheet.Paint(map.TerrainAt, _hud.World.IsPath, map.OwnerAt);
             _groundLook = ground;
         }
-        ulong look = (ulong)State.Buildings.Count + 1;
+        ulong look = (ulong)State.Buildings.Count + 1 + ((ulong)_hud.PlacesToHold().Count() << 32);
         foreach (var b in State.Buildings) look = (look ^ ((ulong)b.Stage + (b.IsTaken ? 16ul + (ulong)b.TakenBy : 0))) * 1099511628211;
         if (look == _houseLook) return;
         _houseLook = look;
@@ -157,6 +160,10 @@ public partial class Minimap : Control
             else if (b.Stage == BuildingStage.Construction) on.DrawArc(at, size, 0, Mathf.Tau, 12, color, 1, true);
             else MapSheet.Pin(on, at, color, size);
         }
+        foreach (var b in _hud.Targets())
+            on.DrawArc(OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f), 5.5f, 0, Mathf.Tau, 24, Style.Pencil, 1.4f, true);
+        foreach (var hold in _hud.PlacesToHold())
+            on.DrawArc(OnPaper(hold.At.X + 0.5f, hold.At.Y + 0.5f), (hold.Radius + 0.5f) * _tile, 0, Mathf.Tau, 40, Style.Pencil, 1.4f, true);
     }
 
     private void DrawSoldiers(Control on)

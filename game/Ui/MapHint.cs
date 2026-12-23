@@ -33,7 +33,8 @@ public partial class MapHint : PanelContainer
     public override void _Process(double delta)
     {
         // Raden hör till kartan: ligger panelen, menyn eller Sixten under musen säger den inget.
-        bool onMap = !_hud.Blocked && GetViewport().GuiGetHoveredControl() is null;
+        // Knappen man just klickade på kan ha försvunnit, och då pekar musen på ingenting fast den är över panelen.
+        bool onMap = !_hud.Blocked && GetViewport().GuiGetHoveredControl() is null && GetViewport().GetMousePosition().X > Hud.PanelWidth;
         _still = onMap && _hud.Tools.Mouse == _at ? _still + delta : 0;
         _at = _hud.Tools.Mouse;
         if (!onMap || !Fill())

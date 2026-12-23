@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 
@@ -44,8 +45,9 @@ public sealed partial class MapOverlay : Node2D
 
     public override void _Draw()
     {
+        foreach (var place in _hud.PlacesToHold()) DrawPlace(place);
         DrawWaiting();
-        foreach (var b in _hud.AdvisedHouses()) Circle(b);
+        foreach (var b in _hud.AdvisedHouses().Concat(_hud.Targets())) Circle(b);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
         DrawSigns();
         DrawBox();
@@ -168,6 +170,16 @@ public sealed partial class MapOverlay : Node2D
             return;
         }
         Frame(_hud.State.Buildings[target.Building]);
+    }
+
+    /// <summary>Kritstrecket runt platsen som ska hållas. Det är grönt medan tiden går.</summary>
+    private void DrawPlace(GoalDef hold)
+    {
+        var box = new Rect2(hold.At.X - hold.Radius, hold.At.Y - hold.Radius, hold.Radius * 2 + 1, hold.Radius * 2 + 1);
+        var (from, to) = (box.Position * T, box.End * T);
+        var color = new Color(_hud.State.IsHeld(hold) ? Good : Style.PaperLight, 0.85f);
+        foreach (var (a, b) in new[] { (from, new Vector2(to.X, from.Y)), (new Vector2(to.X, from.Y), to), (to, new Vector2(from.X, to.Y)), (new Vector2(from.X, to.Y), from) })
+            DrawDashedLine(a, b, color, Pen(3), T * 0.4f);
     }
 
     /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>

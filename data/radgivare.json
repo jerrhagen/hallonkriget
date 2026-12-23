@@ -170,7 +170,7 @@
       { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. Välj dem sedan med vänster musknapp och peka ut platsen med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut tar soldaterna rast och vill ha kaffe. Beställ en kaffedräng i Logen, så bär han ut det till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Fyra man är en början. Grannen kommer med över tjugo. Utbilda fler rekryter, och mer bröd åt dem." },
-      { "efter": { "equipped": { "rafsbrigaden": 12 } }, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
+      { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
     ],
     "major": [
       { "tills": { "placed": "skogshuggarkojan" }, "text": "Sexton brädor. Det räcker inte långt. Börja med Skogshuggarkojan, intill skogen." },
@@ -197,12 +197,12 @@
       { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick per rekryt. Välj gruppen med vänster musknapp och ge order med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffedräng i Logen. En dräng räcker till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Fyra man är ingen styrka. Grannen kommer med över tjugo. Utbilda fler rekryter. Och mer bröd." },
-      { "efter": { "equipped": { "rafsbrigaden": 12 } }, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
+      { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
       { "efter": { "placed": "maskinhallen" }, "text": "En traktor. Äntligen. Den går på bensin, och bensinen köps i Lanthandeln för ägg eller korv. Utan bensin är den en bänk." }
     ]
   },
   "uppdrag": {
-    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd, rekryter så många som ska ha kallats in sammanlagt, och valt en vara som ett hus ska ställas på (rådet är följt redan då). Villkoren är de som står i sim/Campaign/README.md.",
+    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd, rekryter så många som ska ha kallats in sammanlagt, och valt en vara som ett hus ska ställas på (rådet är följt redan då). rustade väntar med rådet tills så många soldater har fått utrustning, av vilket slag som helst. Villkoren är de som står i sim/Campaign/README.md.",
     "midsommar": [
       { "tills": { "placed": "skogshuggarkojan" }, "text": "Det börjar med ved. Välj Skogshuggarkojan till vänster, under Bygg, och ställ den intill skogen. Bärarna sköter resten." },
       { "efter": { "placed": "skogshuggarkojan" }, "stig_till": "skogshuggarkojan", "text": "Dra en stig från kojans dörr till stigen vid stugan. Stigen är den första knappen under Bygg. På en stig går alla dubbelt så fort." },
@@ -236,7 +236,7 @@
     ],
     "skrothogen": [
       { "tills": { "placed": "skrotboden" }, "text": "Skrotboden först. Den hämtar skrot inom åtta rutor. Högen ligger bakom myren, så gå runt." },
-      { "tills": { "placed": "smedjan" }, "text": "Smedjan smälter skrotet till järn. Den vill ha ved, och helst inte stå bredvid något som brinner." },
+      { "tills": { "placed": "smedjan" }, "text": "Smedjan smälter skrotet till järn. Den vill ha ved också, så ställ den hemma på gården och inte ute vid högen." },
       { "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör verktyg av järn och brädor. Det är den vi är här för." },
       { "tills": { "profession": { "skrotsamlare": 1, "smed": 1, "snickare": 1 } }, "text": "Utbilda en skrotsamlare, en smed och en snickare. Det går åt tre av våra fyra verktyg. Lanthandeln har som bekant inga." },
       { "efter": { "built": { "skrotboden": 1, "smedjan": 1 } }, "tills": { "made": { "jarn": 1 } }, "text": "Är det långt till skrotet hjälper en stig. Är det fortfarande långt hjälper det att vänta." },
@@ -262,14 +262,16 @@
       { "efter": { "have": { "stickad_mossa": 1 } }, "tills": { "equipped": { "hogaffelgardet": 1 } }, "text": "Mössan är klar. Rekryten ska ha högaffel, lock och mössa på samma gång, sedan kan Logen släppa ut honom." }
     ],
     "hallonsnaret": [
-      { "tills": { "placed": "barplockarstugan" }, "text": "Bärplockarstugan ska stå högst tio rutor från snåret. Välj hallon när du klickar på den, annars plockar hen kårt." },
-      { "tills": { "placed": "koket" }, "text": "Köket kokar sylt om man ber det. Klicka på Köket och välj sylt, inte pannkakor. Jag vet hur det låter." },
-      { "tills": { "profession": { "barplockare": 1, "kokerska": 1 } }, "text": "En bärplockare och en kokerska behövs. Två plockare är bättre. Hallon är små." },
-      { "tills": { "equipped": { "hogaffelgardet": 2 } }, "text": "Holgers drängar står vid snåret. De ska bort. Rusta högaffelgardet, och skicka alla på en gång." },
-      { "tills": { "goal": 2 }, "text": "Snåret räknas som vårt när vi har folk där och Holger inte har det. Tiden läggs ihop, så man får gå hem och äta emellan." },
-      { "efter": { "made": { "sylt": 2 } }, "tills": { "blocked": "sylt" }, "text": "Bärarna ställer sylten på kafferepet om ingen säger ifrån. Öppna Förråd och klicka på sylten, så är den spärrad och blir kvar." },
+      { "tills": { "placed": "barplockarstugan" }, "text": "Bärplockarstugan ska stå högst tio rutor från snåret. Det som ljusnar när du håller i den når plockaren. Resten får fåglarna." },
+      { "tills": { "placed": "koket" }, "text": "Köket kokar sylt om man ber det. Ställ det mellan snåret och boden, så får hallonen kortare väg." },
+      { "tills": { "profession": { "barplockare": 1, "kokerska": 1 } }, "text": "En bärplockare och en kokerska behövs. Det räcker med en av varje. Hallon är små, men de är många." },
+      { "efter": { "placed": "koket" }, "tills": { "blocked": "sylt" }, "text": "Bärarna ställer sylten på kafferepet om ingen säger ifrån. Öppna Förråd och klicka på sylten, så är den spärrad och blir kvar." },
+      { "efter": { "built": "koket" }, "valt": "sylt", "text": "Klicka på Köket och välj sylt, inte pannkakor. Jag vet hur det låter." },
+      { "rekryter": 6, "text": "Fem av Holgers drängar står vid snåret. De ska bort. Utbilda sex rekryter i Lillstugan, så är vi fler." },
+      { "efter": { "built": "logen" }, "tills": { "equipped": { "hogaffelgardet": 2 } }, "text": "Klicka på Logen. Där finns utrustning till två i Högaffelgardet, och räfsor till de andra." },
+      { "rustade": 5, "tills": { "goal": 2 }, "text": "Dra en ruta runt alla och högerklicka på drängarna, alla på en gång. Snåret är vårt när vi har folk innanför strecket och Holger inte har det." },
       { "efter": { "minute": 9 }, "tills": { "placed": "fiskeboden" }, "text": "Fiskeboden ska stå vid vatten. Folket har ätit knäckebröd sedan juni och börjar se ut som det." },
-      { "efter": { "goal": 2 }, "tills": { "placed": "gardsgard" }, "text": "En gärdsgård stänger vägen för den som inte har något att slå sönder den med. Den går att lägga som en stig." }
+      { "efter": { "gone": 1 }, "tills": { "placed": "gardsgard" }, "text": "De kommer tillbaka. En gärdsgård stänger vägen för den som inte har något att slå sönder den med. Den går att lägga som en stig." }
     ],
     "flaskkavalleriet": [
       { "tills": { "placed": "vedtraven" }, "text": "Bygg Vedtraven där de kommer, åt öster till. Den kastar ved fem rutor och behöver en vedkastare." },
@@ -285,19 +287,26 @@
     "kaffebrist": [
       { "tills": { "placed": "rosteriet" }, "text": "Lanthandeln är stängd. Bygg Rosteriet. Två koppar surrogat räknas som en riktig, men bara i Lillstugan." },
       { "tills": { "profession": "rostare" }, "text": "En rostare ska utbildas innan kaffet tar slut. Det är sex koppar kvar. Jag säger inget mer." },
-      { "tills": { "made": { "hona": 1 } }, "text": "Välj höns i Hönshuset i stället för ägg. Tio höns, tio syfingerborg. Algots syster har redan frågat." },
-      { "tills": { "made": { "syfingerborgar": 10 } }, "text": "Syfingerborgarna smids i Smedjan. Man får tio på ett järn." },
-      { "efter": { "made": { "syfingerborgar": 10 } }, "tills": { "equipped": { "honschocktruppen": 10 } }, "text": "Beställ Höns-chocktruppen i Logen. De kastar ägg och tycker inte om hundar. I det avseendet är de som jag." },
-      { "efter": { "minute": 12 }, "tills": { "placed": "bryggstugan" }, "text": "Bryggstugan gör svagdricka av säd, vatten och ved. Den som har druckit svagdricka arbetar fortare. Varför har jag inte frågat." },
-      { "efter": { "equipped": { "rafsbrigaden": 6 } }, "tills": { "goal": 1 }, "text": "Mjölkpallen står vid vägen utanför Storgården. Ta med tjugofem man, högerklicka på pallen och stå där i tjugo sekunder." }
+      { "valt": "hona", "tills": { "made": { "hona": 10 } }, "text": "Klicka på Hönshuset och välj höns i stället för ägg. Tio höns, tio syfingerborg. Algots syster har redan frågat." },
+      { "valt": "syfingerborgar", "tills": { "made": { "syfingerborgar": 10 } }, "text": "Syfingerborgarna smids i Smedjan. Man får tio på ett järn." },
+      { "efter": { "made": { "syfingerborgar": 10 } }, "text": "Tio syfingerborg räcker. Klicka på dem en gång till, så turas Smedjan om och gör det gardet behöver." },
+      { "rekryter": 15, "text": "Pallen vaktas av tio man och en hund. Utbilda femton rekryter i Lillstugan. Så länge rosteriet går kostar de bara säd." },
+      { "efter": { "made": { "hona": 10, "syfingerborgar": 10 } }, "tills": { "equipped": { "honschocktruppen": 10 } }, "text": "Beställ Höns-chocktruppen i Logen. De kastar ägg och tycker inte om hundar. I det avseendet är de som jag." },
+      { "efter": { "equipped": { "honschocktruppen": 10 } }, "valt": "agg", "text": "Ställ tillbaka Hönshuset på ägg. En höna utan ägg att kasta är bara en höna." },
+      { "efter": { "minute": 7 }, "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Beställ Högaffelgardet i Logen när utrustningen är klar, och räfsor till dem som blir över. Gardet ska gå främst." },
+      { "rustade": 14, "tills": { "goal": 1 }, "text": "Mjölkpallen är inringad på kartan. Ta med tjugofem, hönsen räknas, alla på en gång. Högerklicka på den och stå där i tjugo sekunder." },
+      { "efter": { "minute": 12 }, "tills": { "placed": "bryggstugan" }, "text": "Bryggstugan gör svagdricka av säd, vatten och ved. Den som har druckit svagdricka arbetar fortare. Varför har jag inte frågat." }
     ],
     "mobilisering": [
       { "tills": { "placed": "uppfinnarverkstan" }, "text": "Uppfinnarverkstan bygger vedkatapulten. Den slår sönder vedtravar och gärdsgårdar från åtta rutors håll. Ritningen är ett kuvert." },
-      { "rekryter": 12, "text": "Folk. Mat till folket. Räfsor till folket. I den ordningen, och hela tiden." },
+      { "efter": { "placed": "uppfinnarverkstan" }, "tills": { "profession": "uppfinnare" }, "text": "En uppfinnare behövs också. Lillstugan lär upp en. Det är mest håret." },
+      { "rekryter": 12, "text": "Utbilda rekryter i Lillstugan, tolv till att börja med. Mat till folket, räfsor till folket, i den ordningen och hela tiden." },
       { "tills": { "placed": { "bagarstugan": 2, "akern": 3 } }, "text": "En armé äter som en halv gård. Bygg en åker och en bagarstuga till innan borden är tomma, inte efter." },
-      { "tills": { "equipped": { "hogaffelgardet": 6 } }, "text": "Holgers dörr är vaktad. Vi behöver fler än han har, och de ska ha ätit." },
-      { "efter": { "equipped": { "rafsbrigaden": 5 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Ta med en kaffedräng. Var tionde minut dricks det kaffe, även om vi är mitt i något." },
-      { "efter": { "equipped": { "rafsbrigaden": 10 } }, "tills": { "goal": 1 }, "text": "Holger blir inte svagare av att vänta. Boden står mitt på Storgården. Högerklicka på den med alla grupper valda. Gå inte dit en i taget." },
+      { "tills": { "equipped": { "hogaffelgardet": 6 } }, "text": "Holgers dörr är vaktad. Beställ Högaffelgardet i Logen, sex man. Utrustningen ligger redan där." },
+      { "efter": { "made": { "vedkatapult": 1 } }, "tills": { "equipped": "vedkatapulten" }, "text": "Katapulten är klar. Den beställs i Logen och tar två rekryter. Klicka på den låsta veden på samma rad, annars har den inget att kasta." },
+      { "efter": { "made": { "vedkatapult": 2 } }, "text": "Två katapulter räcker. Klicka på Uppfinnarverkstan och lås järnet, annars blir allt järn katapulter." },
+      { "rustade": 8, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Ta med en kaffedräng. Var tionde minut dricks det kaffe, även om vi är mitt i något." },
+      { "rustade": 15, "tills": { "goal": 1 }, "text": "Holgers bod är inringad på kartan. Högerklicka på den med alla grupper valda. Han blir inte svagare av att vänta." },
       { "efter": { "minute": 15 }, "tills": { "placed": "gashagen" }, "text": "Gåshagen. Vi har haft gäss emot oss. Det vore intressant att ha dem med oss." },
       { "efter": { "minute": 40 }, "text": "Major och jag har setts vid gränsen. Vi kom överens om att inte säga något till gubbarna." }
     ]

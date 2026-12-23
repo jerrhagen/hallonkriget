@@ -235,6 +235,7 @@ public partial class Hud : CanvasLayer
         _notice.Refresh();
         _goals.Refresh();
         _minimap.Refresh();
+        SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
         if (SelectedBuilding >= 0) _buildingPage.Refresh();
@@ -390,13 +391,15 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Handlar rådet som väntar om det här huset eller yrket, och är det inte gjort än?</summary>
     public bool IsAdvised(ConditionKind kind, int index) =>
-        Advice?.Invoke() is { } advice && (kind == ConditionKind.Profession && advice.Recruits > 0 && Data.Professions[index].Role == Hallonkriget.Sim.People.PersonRole.Recruit || advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c)));
+        Advice?.Invoke() is { } advice && (kind == ConditionKind.Made && advice.Choose == index || kind == ConditionKind.Profession && advice.Recruits > 0 && Data.Professions[index].Role == Hallonkriget.Sim.People.PersonRole.Recruit || advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c)));
 
     /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
     public IEnumerable<Building> AdvisedHouses()
     {
         if (Advice?.Invoke() is not { } advice) yield break;
-        foreach (var c in advice.Until.Where(c => !State.Meets(Me, c)))
+        var wanted = advice.Until.Where(c => !State.Meets(Me, c)).ToList();
+        if (advice.Choose >= 0 && !wanted.Any(c => c.Kind == ConditionKind.Made)) wanted.Add(new MissionCondition(ConditionKind.Made, advice.Choose, 1));
+        foreach (var c in wanted)
         foreach (var b in MyBuildings)
         {
             if (b.Id == SelectedBuilding || b.Stage != BuildingStage.Done || b.IsTaken) continue;
@@ -414,6 +417,28 @@ public partial class Hud : CanvasLayer
             if (here) yield return b;
         }
     }
+
+    /// <summary>Grannens hus som uppdraget går ut på att ta, och som inte är tagna än.</summary>
+    public IEnumerable<Building> Targets()
+    {
+        for (int i = 0; i < (Mission?.Goals.Length ?? 0); i++)
+        {
+            var goal = Mission!.Goals[i];
+            if (goal.Kind != GoalKind.Take || State.Progress(i).Met) continue;
+            foreach (var b in State.Buildings)
+                if (b.Owner != Me && b.Def.Index == goal.Index && b.TakenBy != Me && b.Stage == BuildingStage.Done) yield return b;
+        }
+    }
+
+    /// <summary>Platserna som uppdraget går ut på att hålla, så länge det är tid kvar.</summary>
+    public IEnumerable<GoalDef> PlacesToHold()
+    {
+        for (int i = 0; i < (Mission?.Goals.Length ?? 0); i++)
+            if (Mission!.Goals[i].Kind == GoalKind.Hold && !State.Progress(i).Met) yield return Mission.Goals[i];
+    }
+
+    /// <summary>Slåss våra soldater på den del av kartan som syns?</summary>
+    public bool SeesFight { get; private set; }
 
     /// <summary>Namnet på gruppen eller huset under musen och hur det är med den, för raden vid musen.</summary>
     public (string Name, string Status, Color Color)? Hovered()
@@ -453,7 +478,7 @@ public partial class Hud : CanvasLayer
             else if (advice.Recruits > 0) wanted = Tab.People;
             foreach (var c in advice.Until)
                 if (wanted is null && !State.Meets(Me, c) && !IsGiven(c))
-                    wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, _ => null };
+                    wanted = c.Kind switch { ConditionKind.Placed => Tab.Build, ConditionKind.Profession => Tab.People, ConditionKind.Traps => Tab.Army, ConditionKind.Blocked => Tab.Stock, _ => null };
         }
         foreach (var (tab, button) in _tabButtons) button.Circled = tab == wanted && !(SelectedBuilding < 0 ? tab == Current : tab == Tab.People && State.Buildings[SelectedBuilding].Def.School is not null);
     }

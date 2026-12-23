@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
@@ -37,7 +39,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (each.All(x => x.Status.What == first.Status.What))
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList()) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
-        string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
+        string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
         return first.Status with { Text = $"{hud.Data.Units[first.Group.Unit].Name}: {NarratorLines.Small(text)}" };
     }
 
@@ -54,7 +56,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         }
         if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
-            return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
+            return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
         if (members.Any(p => p.Job == PersonJob.ToEat))
             return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
@@ -66,6 +68,13 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             GroupOrder.AttackBuilding => new(Kind.Takes, Taking(hud, g), attack),
             _ => new(Kind.Stands, "Står still.", Icons.Symbol("halt")),
         };
+    }
+
+    /// <summary>Veden är spärrad i logen från början. Den som har en vedkatapult måste släppa in den.</summary>
+    public static bool IsAmmoLocked(Hud hud, UnitDef unit)
+    {
+        var lofts = hud.MyBuildings.Where(b => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken).ToList();
+        return unit.Ammo is { } ammo && lofts.Count > 0 && lofts.All(b => b.InputCount(ammo.Good) == 0 && hud.Waiting.IsBlocked(b, ammo.Good));
     }
 
     private static GroupStatus Coffee(Hud hud, List<Person> members)

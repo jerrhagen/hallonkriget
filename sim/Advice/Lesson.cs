@@ -12,14 +12,19 @@ namespace Hallonkriget.Sim.Advice;
 /// första rådet som är aktuellt: After gäller och Until gäller inte än. Ett råd utan Until sägs en gång.
 /// PathTo är ett hus som ska få en stig: rådet är följt när dess dörr hänger ihop med ett förråd. Recruits är så många
 /// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan. Choose är en vara som ett hus
-/// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord.
+/// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord. Men är så många soldater som ska ha
+/// rustats innan rådet är aktuellt, vilket slag de än är av.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
-    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0;
+    public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0;
 
-    public bool IsFollowed(GameState s, byte player) => !Once && (s.MeetsAll(player, Until) || IsChosen(s, player)) && (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits;
+    /// <summary>Är det dags för rådet?</summary>
+    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men;
+
+    public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
+        (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits;
 
     private bool IsChosen(GameState s, byte player)
     {
@@ -30,6 +35,15 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             foreach (var a in b.Def.Recipes[b.SelectedRecipe].Out) if (a.Good == Choose) return true;
         }
         return false;
+    }
+
+    /// <summary>Alla som har fått utrustning, frånsett kaffedrängarna och djuren.</summary>
+    private static int Equipped(GameState s, byte player)
+    {
+        int n = 0;
+        for (int u = 0; u < s.Data.Units.Count; u++)
+            if (!s.Data.Units[u].Server && s.Data.Units[u].Recruits > 0) n += s.Players[player].Equipped[u];
+        return n;
     }
 
     private static int CalledUp(GameState s, byte player)
@@ -69,7 +83,8 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
                 e.TryGetProperty(name, out var c) ? MissionReader.ParseConditions(data, c) : Array.Empty<MissionCondition>();
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
             int choose = e.TryGetProperty("valt", out var good) ? data.GoodIndex(good.GetString()!) : -1;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, e.TryGetProperty("rekryter", out var men) ? men.GetInt32() : 0, choose));
+            int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade")));
         }
         return lessons.ToArray();
     }

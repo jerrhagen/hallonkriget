@@ -214,7 +214,7 @@ public sealed class Advisor
             // Det som en gång är gjort på rådgivarens ord behöver inte sägas igen, som när fällorna har slagit igen.
             if (!l.Once && Told(i) > 0 && !_taught.Contains(i) && l.IsFollowed(s, _player)) _taught.Add(i);
             bool done = _taught.Contains(i) || (!l.Once && l.IsFollowed(s, _player));
-            if (done || !s.MeetsAll(_player, l.After)) continue;
+            if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.
             if (Told(i) < LessonPatience || (i == _lesson && tick - _lessonSaid < LessonRepeat)) next = i;
