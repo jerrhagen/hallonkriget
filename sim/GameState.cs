@@ -417,7 +417,7 @@ public sealed partial class GameState
             int bonus = b.HasWorker && FindPerson(b.WorkerId) is { WorkBonusTicks: > 0 } ? Data.BonusPercent(FoodBonus.Work) : 0;
             var done = b.UpdateProduction(TickCount, closed: IsTradeClosed(b.Owner), workBonus: bonus, need: _needFor ??= NeedFor);
             if (done is null) continue;
-            foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count;
+            foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count * b.Times;
         }
     }
 

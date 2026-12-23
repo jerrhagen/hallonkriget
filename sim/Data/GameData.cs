@@ -218,8 +218,11 @@ public sealed class BuildingDef
     public int FieldWidth { get; init; }
     public int FieldHeight { get; init; }
 
-    /// <summary>Ett recept per speldag, på morgonen, och inget på söndagar (mjölkpallen).</summary>
-    public bool Daily { get; init; }
+    /// <summary>
+    /// Mjölkpallen: receptet görs klockan sex varje morgon utom på söndagen, på en gång så många gånger som varorna
+    /// räcker till, men högst så här många. Noll för andra hus.
+    /// </summary>
+    public int MorningTrades { get; init; }
     public Recipe[] Recipes { get; init; } = Array.Empty<Recipe>();
 
     /// <summary>Sovplatser när byggnaden är färdig. Summan är befolkningstaket.</summary>
@@ -635,10 +638,13 @@ public sealed class GameData
                     if (maxTorpet < 1 || maxStorgarden < 1) throw new GameDataException($"{id}: max_per_player måste vara minst 1");
                 }
 
+                int mornings = b.TryGetProperty("morning_trades", out var mt) ? mt.GetInt32() : 0;
+                if (mornings < 0) throw new GameDataException($"{id}: morning_trades kan inte vara mindre än noll");
+
                 // Inlagret ska rymma en hel omgång av varje recept.
                 int stock = barracks ? combat.BarracksStock : Sim.Buildings.Building.StockLimit;
                 foreach (var r in recipes)
-                    foreach (var a in r.In) stock = IntMath.Max(stock, a.Count);
+                    foreach (var a in r.In) stock = IntMath.Max(stock, a.Count * IntMath.Max(1, mornings));
 
                 var blocked = new List<int>();
                 if (b.TryGetProperty("blocked", out var bl))
@@ -662,7 +668,7 @@ public sealed class GameData
                     DefaultRecipe = defaultRecipe,
                     FieldWidth = fieldW,
                     FieldHeight = fieldH,
-                    Daily = b.TryGetProperty("daily", out var dy) && dy.GetBoolean(),
+                    MorningTrades = mornings,
                     Recipes = recipes.ToArray(),
                     Beds = b.TryGetProperty("beds", out var bd) ? bd.GetInt32() : 1,
                     StartPeople = startPeople.ToArray(),
@@ -851,7 +857,7 @@ public sealed class GameData
             h.Add(b.DefaultRecipe);
             h.Add(b.FieldWidth);
             h.Add(b.FieldHeight);
-            h.Add(b.Daily);
+            h.Add(b.MorningTrades);
             h.Add(b.Recipes.Length);
             foreach (var r in b.Recipes)
             {

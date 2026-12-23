@@ -159,8 +159,8 @@ public sealed class Building
     /// <summary>Yrket som utbildas just nu, eller -1.</summary>
     public int Training { get; private set; } = -1;
 
-    /// <summary>Speldagen då ett dagligt recept senast startade, eller -1.</summary>
-    private int _lastDay = -1;
+    /// <summary>Hur många gånger receptet som pågår (eller nyss blev klart) görs på en gång. Mer än en bara på mjölkpallen.</summary>
+    internal int Times { get; private set; } = 1;
 
     /// <summary>Hur mycket byggnaden har tagit från kartan. Skogshuggaren planterar efter det.</summary>
     internal int Gathered;
@@ -463,22 +463,22 @@ public sealed class Building
             if (workBonus > 0 && HasWorker && tick % (100 / workBonus) == 0) CycleTicksLeft--;
             if (CycleTicksLeft > 0) return null;
             var finished = Def.Recipes[CurrentRecipe];
-            foreach (var a in finished.Out) _output[a.Good] += a.Count;
+            foreach (var a in finished.Out) _output[a.Good] += a.Count * Times;
             CurrentRecipe = -1;
             return finished;
         }
 
         if (Def.Worker is not null && !HasWorker) return null;
         if (closed && Def.ClosedSundays) return null;
-        if (Def.Daily && (GameClock.Day(tick) == _lastDay || GameClock.IsSunday(tick))) return null;
+        if (Def.MorningTrades > 0 && !GameClock.IsDairyTime(tick)) return null;
 
         int next = NextRecipe(CanStart, need);
         if (next < 0) return null;
-        foreach (var a in Def.Recipes[next].In) _input[a.Good] -= a.Count;
+        Times = Def.MorningTrades > 0 ? MorningTrades(Def.Recipes[next]) : 1;
+        foreach (var a in Def.Recipes[next].In) _input[a.Good] -= a.Count * Times;
         CurrentRecipe = next;
         CycleTicksLeft = Def.Recipes[next].Ticks;
         _nextAutoRecipe = (next + 1) % Def.Recipes.Length;
-        if (Def.Daily) _lastDay = GameClock.Day(tick);
         return null;
     }
 
@@ -579,8 +579,23 @@ public sealed class Building
         return HasSpaceFor(recipe);
     }
 
+    /// <summary>Så många byten räcker mjölken på pallen till, så länge kaffet får plats. Minst ett: receptet kan starta.</summary>
+    private int MorningTrades(Recipe recipe)
+    {
+        int times = Def.MorningTrades;
+        foreach (var a in recipe.In) times = IntMath.Min(times, _input[a.Good] / a.Count);
+        foreach (var a in recipe.Out) times = IntMath.Min(times, Def.MorningTrades - _output[a.Good] / a.Count);
+        return IntMath.Max(1, times);
+    }
+
     private bool HasSpaceFor(Recipe recipe)
     {
+        if (Def.MorningTrades > 0)
+        {
+            foreach (var a in recipe.Out)
+                if (_output[a.Good] + a.Count > Def.MorningTrades * a.Count) return false;
+            return true;
+        }
         // Utlagret rymmer 5, men ett recept som ger fler (syfingerborgar ×10)
         // får alltid starta när utlagret är tomt nog.
         foreach (var a in recipe.Out)
@@ -722,7 +737,7 @@ public sealed class Building
         h.Add(CurrentRecipe);
         h.Add(CycleTicksLeft);
         h.Add(_nextAutoRecipe);
-        h.Add(_lastDay);
+        h.Add(Times);
         h.Add(Gathered);
         h.Add(TakenBy);
         h.Add(CaptureTicks);
