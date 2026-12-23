@@ -199,9 +199,9 @@ public partial class Stridsprov : Node2D
     private void Storm()
     {
         var line = Squad(0, "rafsbrigaden", 10, At(-2, -1), East, 5);
-        var guard = Squad(0, "hogaffelgardet", 4, At(-2, 4), East, 4);
+        var guard = Squad(0, "hogaffelgardet", 3, At(-2, 3), East, 3);
         var pigs = Squad(1, "flaskkavalleriet", 5, At(6, -1), West, 5);
-        var rash = Squad(1, "rafsbrigaden", 4, At(6, 4), West, 4);
+        var rash = Squad(1, "rafsbrigaden", 3, At(6, 3), West, 3);
         // De väntar in dem.
         foreach (var g in new[] { line, guard }) Set(g, nameof(Group.StillUntil), 75);
         foreach (var (g, target) in new[] { (pigs, line), (rash, guard) })
