@@ -13,8 +13,12 @@ Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett 
 - *Mönstringen, slaget och kafferasten är uppställda* (`game/Scenes/Stridsprov.Film.cs`), men det som händer sedan är spelets egna regler. Soldater med en fiende inom sex rutor sätter sig inte på rasten, så leden i filmen stannar sju rutor isär.
 - *Inget gränssnitt i bild.* Det säljer ingen på 85 sekunder.
 - *Den 14 juli står utan veckodag.* Designdokumentet säger tisdag, men 1958 var det en måndag.
-- *Skyltarna* är husens papper med spelets typsnitt, och namnet är huvudmenyns skylt. De ritas av `art/film/skyltar.py`.
-- *Adressen* står öppen till F23.
+- *Skyltarna* är husens papper och satta med Alegreya som berättaren, och namnet är huvudmenyns skylt. De ritas av `art/film/skyltar.py`.
+- *Tvisten och krigsförklaringen är hämtade ur kampanjens bilderbok:* bilden av Algot och Holger på var sin sida om snåret, och tidningens förstasida. Det är enda gången figurerna syns stort, och de är spelets egna bilder.
+- *Bygget spolas* sexton gånger så fort (`--hastighet`), så att väderkvarnen reser sig från pinnar till vingar på åtta taktslag.
+- *Adressen* på slutskylten står öppen (`(adressen kommer här)`) tills Aron har bestämt var filmen ska peka.
+- *Rättat i vyn på vägen:* suggorna drog traktorspår i gräset. `vehicle` i reglerna betyder att enheten inte kommer genom en gärdsgård, inte att den har hjul. Nu gör traktorn och vedkatapulten spår (`PersonView.HasWheels`).
+
 ## 2026-12-23: Kampanjen som berättelse (F18)
 
 Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild efter, bygdens tidning, och tillbaka till kartbordet. Efter det tionde kommer tre sidor till och eftertexterna. Uppdragens mål, siffror, terräng och frön är orörda; det som har flyttats är husen på Torpet, se nedan.

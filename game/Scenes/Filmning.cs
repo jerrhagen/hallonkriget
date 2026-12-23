@@ -24,6 +24,7 @@ namespace Hallonkriget.Game;
 ///     hus:kvarnen          det färdiga huset (hus::12 är när gården har tolv, och då är stugan motivet)
 ///     arbete:smedjan       huset medan någon arbetar där, med minst sex sekunder kvar
 ///     bygge:kvarnen        huset medan det byggs
+///     tomt:kvarnen         huset så fort tomten är utstakad
 ///     strid::10            tio soldater i strid, där de är som tätast
 ///     enhet:gubben:1       så många av enheten ute på kartan
 ///     yrke:smed            någon med yrket, utomhus
@@ -279,6 +280,7 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
             "hus" => Houses(b => b.Def.Id == Id && b.Stage == BuildingStage.Done).Skip(Least - 1).Take(1),
             "arbete" => Houses(b => b.Def.Id == Id && b.CurrentRecipe >= 0 && b.CycleTicksLeft > LongEnough).Take(1),
             "bygge" => Houses(b => (Id == "" || b.Def.Id == Id) && b.Stage != BuildingStage.Done && b.WorkDone > 0).Take(1),
+            "tomt" => Houses(b => b.Def.Id == Id && b.Stage == BuildingStage.Construction).Take(1),
             "strid" => People(p => p.CombatTicks > 0 && p.Unit >= 0),
             "enhet" => People(p => p.Owner == Side && p.Unit >= 0 && data.Units[p.Unit].Id == Id),
             "yrke" => People(p => p.Owner == Side && p.Profession == Id),

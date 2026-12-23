@@ -1,6 +1,5 @@
 {
-  "om": "Räfsbrigaden på led framför logen",
-  "vantar_pa": "F13 (räfsbrigaden kan bli en annan enhet, byt då id i scenen film_monstring och i motivet)",
+  "om": "Krattkompaniet på led, på nära håll: krattor av grenar, hjälmar ur köksskåpet",
   "scen": "strid",
   "match": {
     "visa": "film_monstring"
@@ -9,8 +8,11 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -2, -0.8, 0.98],
-      [5, 1.8, -0.75, 1.05]
+      [0, -0.6, 0.35, 2.2],
+      [5.6, 0.6, 0.35, 2.4]
     ]
+  },
+  "staende": {
+    "zoom": 1.15
   }
 }

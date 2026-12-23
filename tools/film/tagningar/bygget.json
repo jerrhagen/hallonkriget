@@ -1,19 +1,19 @@
 {
-  "om": "Ett hus på väg upp, med hantlangare som hamrar",
-  "vantar_pa": "F14 (bygget i många steg, hantlangare på rätt ställe)",
+  "om": "Väderkvarnen från pinnar och snöre till vingar som snurrar, sexton gånger så fort",
   "match": {
     "karta": "grannarna",
     "fro": 1958,
     "dator": true,
-    "spola": 10
+    "spola": 10,
+    "hastighet": 16
   },
-  "motiv": "bygge:logen",
-  "drojsmal": 25,
+  "ljud": 0,
+  "motiv": "tomt:kvarnen",
   "kamera": {
-    "jamn": true,
     "bana": [
-      [0, -0.5, 0.9, 1.15],
-      [4, 0.3, 0.9, 1.3]
+      [0, 0.1, 0.5, 1.6],
+      [4.5, 0.1, 0, 1.45]
     ]
-  }
+  },
+  "vantar_pa": "F16 (hantlangaren jämnar marken först)"
 }

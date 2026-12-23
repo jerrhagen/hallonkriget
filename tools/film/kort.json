@@ -17,12 +17,12 @@
     { "fil": "effects/kaffepanna_1.wav", "slag": 41, "niva": 0.7 }
   ],
   "klipp": [
-    { "tagning": "tvisten", "slag": 8, "texter": [ { "text": "Den 14 juli plockas det på fel sida om snåret.", "fran": 0.5, "till": 7.75 } ] },
-    { "tagning": "vaxer", "slag": 8, "hus_varje": 1, "hus_per_gang": 3, "texter": [ { "text": "Kriget är förklarat. Gården byggs ut." } ] },
-    { "tagning": "sagen", "slag": 2 },
-    { "tagning": "smedjan", "slag": 2 },
-    { "tagning": "honorna", "slag": 6, "texter": [ { "text": "Tio höns får syfingerborgar.", "fran": 0.25 } ] },
-    { "tagning": "grannen", "slag": 6, "texter": [ { "text": "Grannen svarar med suggor.", "fran": 0.25 } ] },
+    { "tagning": "tvisten", "slag": 8, "texter": [ { "text": "Den 14 juli plockas det på fel sida om snåret.", "fran": 0.5, "till": 7.75, "uppe": true } ] },
+    { "tagning": "tidningen", "slag": 4 },
+    { "tagning": "vaxer", "slag": 8, "hus_varje": 1, "hus_per_gang": 3, "texter": [ { "text": "Gården byggs ut." } ] },
+    { "tagning": "bygget", "slag": 4, "med": { "match": { "karta": "grannarna", "fro": 1958, "dator": true, "spola": 10, "hastighet": 40 } } },
+    { "tagning": "honorna", "slag": 4, "texter": [ { "text": "Tio höns får syfingerborgar.", "fran": 0, "till": 4 } ] },
+    { "tagning": "grannen", "slag": 4, "texter": [ { "text": "Grannen svarar med suggor.", "fran": 0, "till": 4 } ] },
     { "tagning": "slaget", "slag": 4, "texter": [ { "text": "14.10. Utgången är oviss.", "fran": 0.25 } ] },
     { "tagning": "narstrid", "slag": 3 },
     { "tagning": "rasten", "slag": 3, "ur": 2.6, "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 1.25, "till": 2.9 } ] },

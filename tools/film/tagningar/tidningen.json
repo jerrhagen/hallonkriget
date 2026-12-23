@@ -1,0 +1,21 @@
+{
+  "om": "Tre Socknars Allehanda den 18 juli: Krig utbrutet vid hallonsnår",
+  "bild": {
+    "berattelse": "gassen",
+    "sida": "tidning"
+  },
+  "kamera": {
+    "bana": [
+      [0, -14, -9, 1.25],
+      [4, -17.5, -14, 1.7]
+    ]
+  },
+  "staende": {
+    "kamera": {
+      "bana": [
+        [0, -18, 0, 1.0],
+        [4, -18, -6, 1.12]
+      ]
+    }
+  }
+}

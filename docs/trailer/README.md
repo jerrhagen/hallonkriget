@@ -43,7 +43,7 @@ Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klippen m�
 
 - `musik`: styckena i ordning. `lat` är ett namn i `musik.json`, `fran_takt` och `takter` säger var i låten. `"slut": "tvart"` klipper av tvärt. `{ "tyst": 2.2, "slag": 2 }` är tystnad i 2,2 sekunder, räknad som två slag.
 - `klipp`: `tagning` och `slag`. `in` är sekunder av mjuk övertoning från klippet före (utan den är klippet hårt). `ur` hoppar över sekunder i början av tagningen. `svartvit: [4, 6]` är svartvitt med korn till slag 4 och färg från slag 6. `hus_varje: 1` låter matchen hoppa fram till nästa färdiga hus på varje slag, och `hus_per_gang: 2` två hus i taget. `stillbild` sparar en bild ur klippet, `stillbild_vid` är hur långt in (0–1).
-- `texter`: `fran` och `till` i slag från klippets början. De får börja före klippet och sluta efter. `blek` är den mindre raden under, och `{adress}` byts mot adressen. Verktyget varnar när en text syns för kort för att hinna läsas (17 tecken i sekunden).
+- `texter`: `fran` och `till` i slag från klippets början. De får börja före klippet och sluta efter. `"uppe": true` lägger skylten uppe i himlen, när motivet är längst ner. `blek` är den mindre raden under, och `{adress}` byts mot adressen. Verktyget varnar när en text syns för kort för att hinna läsas (17 tecken i sekunden).
 - `ljud`: extra ljud ur `game/Audio/`, på ett slag.
 
 ## En tagning (`tools/film/tagningar/*.json`)
@@ -52,6 +52,8 @@ Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klippen m�
 - `motiv`: det kameran söker upp, och som banan räknas från. Matchen spolas tills det finns: `arbete:smedjan`, `bygge:logen`, `strid::10`, `enhet:honschocktruppen`, `bar`, `sixten`, `snaret`, `rutan:40,24` med flera. Därför överlever tagningarna att reglerna ändras och husen hamnar på andra ställen. Hela listan står överst i `game/Scenes/Filmning.cs`.
 - `kamera.bana`: `[sekund, x, y, zoom]` i rutor från motivet. Vid zoom 1 är bilden tio rutor bred. Rörelsen börjar och slutar mjukt; `"jamn": true` håller farten, vilket är bäst när klippet är kort.
 - `folja`: kameran går med figuren.
+- `match.hastighet`: så många gånger fortare än i spelet, som i `bygget`. Sätt då `"ljud": 0`.
+- `bild` i stället för `match`: kameran åker över en stillbild, antingen en fil i repot eller en sida ur spelet (`{ "berattelse": "gassen", "sida": "tidning" }` är spelets egna argument). Platsen i banan är då hundradelar av bilden från mitten, och vid zoom 1 fyller bilden rutan.
 - Skylten täcker den nedersta fjärdedelen av bilden. Lägg motivet ovanför den: ett större `y` i banan flyttar kameran nedåt och motivet uppåt.
 - `staende`: egen `zoom` eller `kamera` för den stående filmen, när det automatiska (1,5 gånger närmare) inte räcker.
 
@@ -59,18 +61,15 @@ Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det g�
 
 ## Vad som väntar på vad
 
-Utkastet är inspelat med spelet som det såg ut den 23 december 2026. När ett steg i planen är klart:
+Utkastet är inspelat med spelet som det såg ut den 23 december 2026, efter närstriden (F9), lägrens arméer (F13), bygget och vinden (F14), ljudet (F11) och kampanjens bilderbok (F18). När ett steg till i planen är klart:
 
 | Steg | Tagningar | Det som ska göras |
 | --- | --- | --- |
-| **F9 Närstriden** | `narstrid`, `slaget`, `rasten`, `grannen` | Spela in om. `narstrid` tittar på en fast ruta, så leta upp var det slåss med `--prov narstrid`. Är slagen tydliga nog: ge `narstrid` åtta slag och ta dem från `slaget`. Kontrollera att leden i `rasten` fortfarande sätter sig |
-| **F14 Husen och bygget** | `vaxer`, `bygget`, `sagen`, `smedjan`, `snickaren`, `bararen` | Spela in om. När bygget syns i många steg är det värt en egen tagning: ett hus från första stocken till taket, i stället för `bygget` på fyra slag |
-| **F13 Arméerna** | `honorna`, `rafsorna`, `grannen`, `slaget` | Byt enheternas id i `Stridsprov.Film.cs` och i `motiv`, och raderna som nämner dem |
+| **F7a Balansen** | `slaget`, `narstrid`, `rasten`, `vaxer`, `bygget` | Reglerna ändrar vem som vinner och när husen byggs. Spela in om och titta på alla fem. `narstrid` tittar på en fast ruta, så leta upp var det slåss med `--prov narstrid`. Kontrollera att leden i `rasten` fortfarande sätter sig, och att kvarnen hinner bli klar i `bygget` (annars höj `hastighet`) |
 | **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka |
-| **F16 Kullarna** | `snaret`, `vaxer`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
-| **F25 Gränssnittet** | skyltarna, `slutet` | Skyltarna ritas av `art/film/skyltar.py` med samma typsnitt som spelet: byt det där när spelet får ett eget. Pröva den nya startbilden som slutbild |
+| **F16 Kullarna** | `snaret`, `vaxer`, `bygget`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
+| **F26 Måltiden** | ny | När det sitter folk vid kafferepet är det värt ett klipp i idyllen, mellan `bararen` och `vaxer` |
 | **F27 Varianter av husen** | `vaxer` | Spela in om |
-| **F11 Ljudet** | alla | Gjort. De inspelade ljuden och låtarna används |
 | **F23 Utgåvorna** | slutskylten | Skriv adressen i `adress` i båda filmerna, eller ge den med `--adress` |
 
 Efter varje omtagning: titta igenom filmen en gång på en telefon, med ljud.

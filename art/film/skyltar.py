@@ -2,8 +2,8 @@
 Skyltarna i filmen om spelet: berättarens remsa, journalens förstasida och namnskylten på slutet.
 
 Samma papper, bläck och bokstäver som i spelet: remsan är berättarens (pratbubblan i ui/material.py), de målade
-bokstäverna är huvudmenyns (ui/skylt.py) med resten av alfabetet till, och texten är satt i spelets eget typsnitt,
-som tools/trailer.py hämtar ur Godot. Allt räknas i bildpunkter för den storlek filmen har, så att inget förstoras.
+bokstäverna är huvudmenyns (ui/skylt.py) med resten av alfabetet till, och texten är satt med Alegreya, som berättaren
+i spelet (game/Ui/typsnitt/). Allt räknas i bildpunkter för den storlek filmen har, så att inget förstoras.
 
     python art/film/skyltar.py     ritar ett provark i art/out/film.png
 """
@@ -105,15 +105,21 @@ def _snitt(n: int, antal: int):
     return combinations(range(1, n), antal - 1)
 
 
-def remsa(text: str, storlek: tuple[int, int], typsnitt: str | Path, fro: int = 1, blek: str = "") -> tuple[Image.Image, tuple[int, int]]:
-    """Berättarens rad längst ner i bilden, och var den ska ligga. blek är en mindre rad under."""
+def _alegreya(storlek: int) -> ImageFont.FreeTypeFont:
+    f = ImageFont.truetype(str(ART.parent / "game" / "Ui" / "typsnitt" / "Alegreya.ttf"), storlek)
+    f.set_variation_by_axes([620])
+    return f
+
+
+def remsa(text: str, storlek: tuple[int, int], fro: int = 1, blek: str = "", uppe: bool = False) -> tuple[Image.Image, tuple[int, int]]:
+    """Berättarens rad längst ner i bilden (eller uppe i himlen), och var den ska ligga. blek är en mindre rad under."""
     w, h = storlek
     staende = h > w
-    px = round(w * .060) if staende else round(h * .058)
-    vanlig, liten = (ImageFont.truetype(str(typsnitt), s) for s in (px, round(px * .78)))
+    px = round(w * .067) if staende else round(h * .066)
+    vanlig, liten = (_alegreya(s) for s in (px, round(px * .80)))
     rader = [(r, vanlig, px) for r in _brutet(text, vanlig, w * (.80 if staende else .74))]
     if blek:
-        rader += [(r, liten, round(px * .78)) for r in _brutet(blek, liten, w * (.80 if staende else .74))]
+        rader += [(r, liten, round(px * .80)) for r in _brutet(blek, liten, w * (.80 if staende else .74))]
     kant_x, kant_y = px * .62, px * .34
     bredd = max(f.getlength(r) for r, f, _ in rader) + 2 * kant_x
     hojd = sum(s * 1.32 for *_, s in rader) + 2 * kant_y
@@ -128,6 +134,8 @@ def remsa(text: str, storlek: tuple[int, int], typsnitt: str | Path, fro: int = 
     for r, f, s in rader:
         rita.text((bild.width / 2, y + s * .66), r, font=f, fill=col("blck_ljus" if f is liten else "blck"), anchor="mm")
         y += s * 1.32
+    if uppe:
+        return bild, (round((w - bild.width) / 2), round(h * (.12 if staende else .055)))
     botten = h * (.80 if staende else .945)
     return bild, (round((w - bild.width) / 2), round(botten - bild.height))
 
@@ -167,11 +175,11 @@ def journal(rubrik: str, under: str, storlek: tuple[int, int], fro: int = 29) ->
     return render(c.to_svg(), z).resize((w, h)), (0, 0)
 
 
-def provark(typsnitt: str | Path) -> Image.Image:
+def provark() -> Image.Image:
     ark = Image.new("RGBA", (1920, 2160), "#7d9149")
     for i, (bild, plats) in enumerate((journal("BYGDE- JOURNALEN", "VECKA 29. 1958", (1920, 1080)), namn((1920, 1080)))):
         ark.alpha_composite(bild, (plats[0], plats[1] + i * 1080))
-    bild, plats = remsa("Den 14 juli plockas det hallon på fel sida om snåret.", (1920, 1080), typsnitt, blek="Åäö ÅÄÖ 0123456789")
+    bild, plats = remsa("Den 14 juli plockas det hallon på fel sida om snåret.", (1920, 1080), blek="Åäö ÅÄÖ 0123456789")
     ark.alpha_composite(bild, (plats[0], plats[1] + 1080))
     c = Ikon(3, 1900, 150)
     _malat(c, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", 950, 20, 44, "blck")
@@ -183,5 +191,5 @@ def provark(typsnitt: str | Path) -> Image.Image:
 if __name__ == "__main__":
     ut = ART / "out"
     ut.mkdir(exist_ok=True)
-    provark(sys.argv[1]).convert("RGB").save(ut / "film.png")
+    provark().convert("RGB").save(ut / "film.png")
     print(ut / "film.png")

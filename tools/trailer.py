@@ -88,13 +88,68 @@ def argument(t: dict, staende: bool) -> list[str]:
     return [f"--{k}" + (f"={v}" if v != "" and v is not True else "") for k, v in delar.items()]
 
 
+def spelet(storlek: tuple[int, int], *args) -> subprocess.CompletedProcess:
+    """Kör spelet i ett fönster av den storleken, utan att synas på en dator utan skärm."""
+    w, h = storlek
+    kommando = [os.environ["GODOT"], "--path", GAME, "--rendering-driver", "opengl3", "--audio-driver", "Dummy", "--resolution", f"{w}x{h}", *args]
+    if sys.platform == "linux" and not os.environ.get("DISPLAY"):
+        kommando = ["xvfb-run", "-a", "-s", f"-screen 0 {max(w, 1920)}x{max(h, 1920)}x24", *kommando]
+    # En egen användarmapp, så att ingens sparfiler och inställningar rörs eller påverkar filmen.
+    hem = UT / "anvandare"
+    hem.mkdir(exist_ok=True)
+    return kor(kommando, env=os.environ | {"APPDATA": str(hem), "XDG_DATA_HOME": str(hem), "XDG_CONFIG_HOME": str(hem)})
+
+
+def stillbild(t: dict) -> Path:
+    """Bilden som kameran åker över: en fil i repot, eller en sida ur spelet i dubbel storlek (argumenten till spelet)."""
+    if isinstance(t["bild"], str):
+        return ROT / t["bild"]
+    fil = UT / "tagningar" / f"{t['namn']}_sida.png"
+    svar = spelet((2560, 1440), "--", *[f"--{k}={v}" for k, v in t["bild"].items()], "--vanta=60", f"--skarmbild={fil}")
+    if svar.returncode or not fil.exists():
+        sys.exit(f"Kunde inte ta bilden till {t['namn']}:\n{(svar.stdout + svar.stderr)[-1500:]}")
+    return fil
+
+
+def aka_over(bild: Path, t: dict, storlek: tuple[int, int], rutor: int, ut: Path) -> None:
+    """
+    En åkning över en stillbild. Banan är sekund, x, y, zoom: platsen är hundradelar av bilden från mitten, och vid zoom 1
+    fyller bilden precis rutan. Skalas med bråkdelar av bildpunkter, annars darrar en långsam åkning.
+    """
+    from PIL import Image
+    w, h = storlek
+    kamera = t.get("staende", {}).get("kamera", t["kamera"]) if h > w else t["kamera"]
+    bana = np.array(kamera["bana"], dtype=float)
+    kalla = Image.open(bild).convert("RGB")
+    b, hojd = kalla.size
+    tack = min(b / w, hojd / h)
+    pipa = subprocess.Popen([FFMPEG, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
+                             "-c:v", "mjpeg", "-q:v", "2", str(ut)], stdin=subprocess.PIPE)
+    for n in range(rutor):
+        s = max(0, n - FORSPRANG) / FPS
+        i = int(np.clip(np.searchsorted(bana[:, 0], s, "right") - 1, 0, max(0, len(bana) - 2)))
+        j = min(i + 1, len(bana) - 1)
+        d = float(np.clip((s - bana[i, 0]) / max(bana[j, 0] - bana[i, 0], 1e-6), 0, 1))
+        if not kamera.get("jamn"):
+            d = d * d * (3 - 2 * d)
+        x, y = bana[i, 1:3] + (bana[j, 1:3] - bana[i, 1:3]) * d
+        zoom = bana[i, 3] * (bana[j, 3] / bana[i, 3]) ** d
+        bw, bh = w * tack / zoom, h * tack / zoom
+        x0 = float(np.clip(b * (0.5 + x / 100) - bw / 2, 0, b - bw))
+        y0 = float(np.clip(hojd * (0.5 + y / 100) - bh / 2, 0, hojd - bh))
+        pipa.stdin.write(kalla.resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + bw, y0 + bh)).tobytes())
+    pipa.stdin.close()
+    if pipa.wait():
+        sys.exit(f"Kunde inte skriva {ut}")
+
+
 def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool) -> Path:
     """Godot spelar matchen och skriver varje bildruta, hur lång tid den än tar att rita."""
     w, h = storlek
     rutor = FORSPRANG + math.ceil(sekunder * FPS) + 2
     args = argument(t, h > w)
     scen = ["res://Scenes/Stridsprov.tscn"] if t.get("scen") == "strid" else []
-    marke = hashlib.sha256(json.dumps([args, scen, w, h, rutor]).encode()).hexdigest()[:10]
+    marke = hashlib.sha256(json.dumps([args, scen, w, h, rutor, t.get("bild")]).encode()).hexdigest()[:10]
     mapp = UT / "tagningar"
     mapp.mkdir(parents=True, exist_ok=True)
     fil = mapp / f"{t['namn']}_{w}x{h}_{marke}.avi"
@@ -103,15 +158,12 @@ def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool) -
     for gammal in mapp.glob(f"{t['namn']}_{w}x{h}_*"):
         gammal.unlink()
     halv = fil.with_suffix(".halv.avi")
-    kommando = [os.environ["GODOT"], "--path", GAME, "--rendering-driver", "opengl3", "--audio-driver", "Dummy", "--resolution", f"{w}x{h}",
-                "--fixed-fps", FPS, "--write-movie", halv, "--quit-after", rutor, *scen, "--", *args]
-    if sys.platform == "linux" and not os.environ.get("DISPLAY"):
-        kommando = ["xvfb-run", "-a", "-s", f"-screen 0 {max(w, 1920)}x{max(h, 1920)}x24", *kommando]
-    # En egen användarmapp, så att ingens sparfiler och inställningar rörs eller påverkar filmen.
-    hem = UT / "anvandare"
-    hem.mkdir(exist_ok=True)
-    miljo = os.environ | {"APPDATA": str(hem), "XDG_DATA_HOME": str(hem), "XDG_CONFIG_HOME": str(hem)}
-    svar = kor(kommando, env=miljo)
+    if "bild" in t:
+        aka_over(stillbild(t), t, storlek, rutor, halv)
+        halv.replace(fil)
+        print(f"  {t['namn']}: klar", flush=True)
+        return fil
+    svar = spelet(storlek, "--fixed-fps", FPS, "--write-movie", halv, "--quit-after", rutor, *scen, "--", *args)
     logg = svar.stdout + svar.stderr
     fil.with_suffix(".txt").write_text(logg, encoding="utf-8")
     fel = re.search(r"Filmning: motivet .* finns inte|Unhandled exception.*|ERROR: .*Exception.*", logg)
@@ -176,21 +228,6 @@ def klipplista(film: dict, tid: Tid) -> list[dict]:
 # ---- Skyltarna ----
 
 
-def typsnitt() -> Path:
-    """Spelets eget typsnitt, som ligger inne i Godot."""
-    fil = UT / "typsnitt.woff2"
-    if fil.exists():
-        return fil
-    rum = UT / "typsnitt"
-    rum.mkdir(parents=True, exist_ok=True)
-    (rum / "hamta.gd").write_text("extends SceneTree\nfunc _init():\n\tvar o = FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE)\n"
-                                  "\to.store_buffer(ThemeDB.fallback_font.data)\n\to.close()\n\tquit()\n", encoding="utf-8")
-    kor([os.environ["GODOT"], "--headless", "--path", rum, "--script", rum / "hamta.gd", "--", fil])
-    if not fil.exists():
-        sys.exit("Kunde inte hämta typsnittet ur Godot.")
-    return fil
-
-
 def skylt(slag: str, storlek: tuple[int, int], **ord_) -> tuple[Path, tuple[int, int]]:
     """Ritar skylten, eller tar den som redan är ritad."""
     from film import skyltar
@@ -200,7 +237,7 @@ def skylt(slag: str, storlek: tuple[int, int], **ord_) -> tuple[Path, tuple[int,
     fil.parent.mkdir(parents=True, exist_ok=True)
     if not fil.exists():
         if slag == "remsa":
-            bild, plats = skyltar.remsa(ord_["text"], storlek, typsnitt(), fro=len(ord_["text"]), blek=ord_["blek"])
+            bild, plats = skyltar.remsa(ord_["text"], storlek, fro=len(ord_["text"]), blek=ord_["blek"], uppe=ord_["uppe"])
         elif slag == "namn":
             bild, plats = skyltar.namn(storlek)
         else:
@@ -221,7 +258,7 @@ def texter(film: dict, klipp: list[dict], tid: Tid, storlek: tuple[int, int]) ->
                 fil, plats = skylt("namn", storlek)
             else:
                 blek = t.get("blek", "").replace("{adress}", film.get("adress", ""))
-                fil, plats = skylt("remsa", storlek, text=t["text"], blek=blek)
+                fil, plats = skylt("remsa", storlek, text=t["text"], blek=blek, uppe=t.get("uppe", False))
                 tecken = len((t["text"] + blek).replace("\n", ""))
                 if till - fran < tecken / 17:
                     print(f"  Obs: \"{t['text']}\" syns i {till - fran:.1f} s, det är kort för {tecken} tecken")
@@ -296,7 +333,7 @@ def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
         bit = las_ljud(s["fil"], s["fran"], s["langd"] + svans)
         lagg(musik, tona(bit, 0.004, svans), s["vid"], s["niva"])
     for i, k in enumerate(klipp):
-        if "journal" in k:
+        if "journal" in k or "bild" in k["t"]:
             continue
         inn, uttoning = max(k.get("in", 0), 0.05), max(k["svans"] / FPS, 0.05)
         bit = las_ljud(k["fil"], (FORSPRANG + k.get("ur", 0) * FPS) / FPS, (k["till"] - k["fran"]) / FPS + uttoning)

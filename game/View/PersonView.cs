@@ -115,6 +115,9 @@ public partial class PersonView : Node2D
 
     private static bool GivesUpOnFoot(UnitDef u) => u.Recruits == 1 && !u.Vehicle;
 
+    /// <summary>Vehicle i reglerna är det som inte kommer genom en gärdsgård, och dit hör suggorna. Hjul har bara de här.</summary>
+    private static bool HasWheels(UnitDef u) => u.Id is "traktorn" or "vedkatapulten" or "angpiskan" or "hoskrindan" or "cykelkaren";
+
     /// <summary>
     /// Har fått nog: slänger det hen har i handen, stampar till och slår ut med armarna, och går sedan. Hen står kvar i bild så länge och
     /// kommer ikapp sedan, som den som äter.
@@ -888,7 +891,7 @@ public partial class PersonView : Node2D
         _doll.OnScreen = view.HasPoint(Position);
         _doll.Advance(seconds, Position.DistanceTo(_drawn) / _doll.Scale.X);
         _drawn = Position;
-        if (Person.Unit >= 0 && _data.Units[Person.Unit].Vehicle) _world.Life.Rolled(Person.Id, Position);
+        if (Person.Unit >= 0 && HasWheels(_data.Units[Person.Unit])) _world.Life.Rolled(Person.Id, Position);
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);

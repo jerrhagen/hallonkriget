@@ -116,6 +116,7 @@ public partial class Stridsprov
         Squad(0, "gubben", 1, At(-2, 1), South, 1);
     }
 
+    /// <summary>Allt kommer på vägen, i en lång rad.</summary>
     private void Neighbour()
     {
         Glade(-5);
@@ -124,29 +125,30 @@ public partial class Stridsprov
         House(1, "grisstian", At(-1, -4), staffed: true);
         House(1, "boden", At(-5, -4));
         Trail((-14, -2), (14, -2));
-        var pigs = Squad(1, "flaskkavalleriet", 5, At(5, 0), West, 3);
-        var tractor = Squad(1, "traktorn", 1, At(8, 2), West, 1);
-        var geese = Squad(1, "gasskvadronen", 8, At(9, 0), West, 4);
-        var rakes = Squad(1, "rafsbrigaden", 10, At(12, 1), West, 5);
-        March(pigs, -11, 0);
-        March(tractor, -8, 2);
-        March(geese, -9, 0);
-        March(rakes, -6, 1);
+        var pigs = Squad(1, "flaskkavalleriet", 5, At(4, -2), West, 2);
+        var geese = Squad(1, "gasskvadronen", 8, At(9, -2), West, 2);
+        var tractor = Squad(1, "traktorn", 1, At(14, -2), West, 1);
+        var rakes = Squad(1, "rafsbrigaden", 10, At(16, -1), West, 3);
+        March(pigs, -14, -2);
+        March(geese, -10, -2);
+        March(tractor, -6, -2);
+        March(rakes, -4, -1);
     }
 
+    /// <summary>Två långa led möts, suggorna stormar med fällda lansar och hönsen tar gässen.</summary>
     private void Battle()
     {
         TwoFarms();
-        var forks = Squad(0, "hogaffelgardet", 8, At(-3, -1), East, 4);
-        var rakes = Squad(0, "rafsbrigaden", 12, At(-3, 2), East, 6);
-        var hens = Squad(0, "honschocktruppen", 10, At(-4, 5), East, 5);
-        var slings = Squad(0, "slangbellepojkarna", 8, At(-6, 1), East, 8);
+        var forks = Squad(0, "hogaffelgardet", 8, At(-2, -2), East, 4);
+        var rakes = Squad(0, "rafsbrigaden", 14, At(-2, 2), East, 5);
+        var hens = Squad(0, "honschocktruppen", 10, At(-3, 6), East, 4);
+        Squad(0, "slangbellepojkarna", 8, At(-6, 1), East, 8);
         Squad(0, "gubben", 1, At(-5, -2), East, 1);
         var catapult = Squad(0, "vedkatapulten", 1, At(-5, 3), East, 1);
-        var guard = Squad(1, "hogaffelgardet", 8, At(4, 0), West, 4);
-        var drangar = Squad(1, "rafsbrigaden", 12, At(5, 3), West, 6);
-        var geese = Squad(1, "gasskvadronen", 6, At(5, 6), West, 6);
-        var pigs = Squad(1, "flaskkavalleriet", 3, At(8, 1), West, 3);
+        var guard = Squad(1, "hogaffelgardet", 8, At(4, -2), West, 4);
+        var pigs = Squad(1, "flaskkavalleriet", 5, At(6, 2), West, 5);
+        var drangar = Squad(1, "rafsbrigaden", 14, At(8, 2), West, 5);
+        var geese = Squad(1, "gasskvadronen", 8, At(5, 6), West, 4);
         Squad(1, "gubben", 1, At(6, -2), West, 1);
         Decorate(rakes, 1, 5);
         Decorate(guard, 2);
@@ -156,9 +158,9 @@ public partial class Stridsprov
         Attack(drangar, rakes);
         Attack(hens, geese);
         Attack(geese, hens);
-        Attack(slings, pigs);
         Attack(pigs, rakes);
         Attack(catapult, drangar);
+        _storms.Add(pigs);
     }
 
     /// <summary>

@@ -6,11 +6,12 @@
 
 | Tid | Tagning | Bild | Kameran | Text i bild (berättaren) | Musik och ljud |
 | --- | --- | --- | --- | --- | --- |
-| 0–3,5 s | `tvisten` | Sixten och Major öga mot öga vid snåret | Sakta in | Den 14 juli plockas det på fel sida om snåret. | Schottisen från första bildrutan |
-| 3,5–7 s | `vaxer` | Torpet växer, tre hus på varje slag | Sakta ut | Kriget är förklarat. Gården byggs ut. | Schottisen |
-| 7–8,7 s | `sagen`, `smedjan` | Sågen, smedjan, två slag var | Jämn | | Schottisen, såg och städ |
-| 8,7–11,3 s | `honorna` | Hönsen i fingerborgar | Jämn åkning | Tio höns får syfingerborgar. | Schottisen, höns |
-| 11,3–13,9 s | `grannen` | Suggorna rycker ut | Går med dem | Grannen svarar med suggor. | Schottisen |
+| 0–3,5 s | `tvisten` | Algot och Holger på var sin sida om snåret, Sixten och Major öga mot öga | Sakta in | Den 14 juli plockas det på fel sida om snåret. *(uppe)* | Schottisen från första bildrutan |
+| 3,5–5,2 s | `tidningen` | *Krig utbrutet vid hallonsnår* | In mot rubriken | | Schottisen |
+| 5,2–8,7 s | `vaxer` | Torpet växer, tre hus på varje slag | Sakta ut | Gården byggs ut. | Schottisen |
+| 8,7–10,4 s | `bygget` | Väderkvarnen reser sig på en och en halv sekund | Nästan stilla | | Schottisen |
+| 10,4–12,2 s | `honorna` | Hönsen i fingerborgar | Jämn åkning | Tio höns får syfingerborgar. | Schottisen, höns |
+| 12,2–13,9 s | `grannen` | Suggorna rycker ut | Går med dem | Grannen svarar med suggor. | Schottisen |
 | 13,9–17,4 s | `slaget` | Arméerna möts | Från ovan, sakta in | 14.10. Utgången är oviss. | Stridslåten |
 | 17,4–20 s | `narstrid` | Mitt i slaget | Jämn | | Stridslåten |
 | 20–25,1 s | `rasten` | De två leden, klockan slår, alla sätter sig | Stilla | Klockan 15.00. Kaffe. | Tyst från 20,9 s. Kyrkklockan, kaffepannan, fåglar |
