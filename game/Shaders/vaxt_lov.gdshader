@@ -25,5 +25,18 @@ void fragment() {
 	vec2 px = uv / TEXTURE_PIXEL_SIZE;
 	float v = lov * smoothstep(20.0, 160.0, upp);
 	uv += vec2(sin(px.y * 0.11 + vind_tid * 4.1), sin(px.x * 0.13 + vind_tid * 3.3)) * v * TEXTURE_PIXEL_SIZE;
-	COLOR = ton * texture(TEXTURE, uv);
+	vec4 col = texture(TEXTURE, uv);
+	// Någon står bakom (Undergrowth.cs sätter alfa): bara tuschen är kvar, konturen och de mörkaste strecken
+	float omalad = 1.0 - ton.a;
+	if (omalad > 0.0) {
+		vec2 ut = 3.0 * TEXTURE_PIXEL_SIZE;
+		float runt = min(min(texture(TEXTURE, uv + vec2(ut.x, 0.0)).a, texture(TEXTURE, uv - vec2(ut.x, 0.0)).a),
+			min(texture(TEXTURE, uv + vec2(0.0, ut.y)).a, texture(TEXTURE, uv - vec2(0.0, ut.y)).a));
+		float kontur = clamp((col.a - runt) * 1.6, 0.0, 1.0);
+		float streck = (1.0 - smoothstep(0.10, 0.24, dot(col.rgb, vec3(0.30, 0.59, 0.11)))) * col.a * 0.55;
+		float tusch = max(kontur, streck);
+		vec4 skiss = vec4(mix(col.rgb, vec3(0.17, 0.13, 0.10), tusch), max(col.a * 0.16, tusch * 0.8));
+		col = mix(col, skiss, omalad);
+	}
+	COLOR = vec4(ton.rgb, 1.0) * col;
 }
