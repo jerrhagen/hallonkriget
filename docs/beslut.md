@@ -16,13 +16,31 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 **Provet:** de gamla, exakt speglade kartorna, och en dunge, äng, stenbacke eller tjärn flyttad två till tre rutor på båda sidor. 200 matcher var, samma frön, slumpen ±7.
 
-@@PROV@@
+| Karta | Varianter | Plats 1 före | Plats 1 nu | Torpet före | Torpet nu |
+| --- | --- | --- | --- | --- | --- |
+| Slätten | orörd och 7 flyttar | 30–54 % | 51–61 % | 41–57 % | 44–55 % |
+| Myrbäcken | orörd och 7 flyttar | 34–64 % | 42–48 % | 39–57 % | 45–54 % |
+| Skogstjärnen | orörd och 7 flyttar | 42–66 % | 46–55 % | 36–62 % | 54–59 % |
+
+En flyttad form ändrade förut vinstandelen per plats med upp till 20 procentenheter, nu med högst 9. Skillnaden mellan två mätningar på 200 matcher är av slumpen upp till 10. Snittet för plats 1 över alla 24 är 49,8 procent. Den som låg längst från mitten, Slätten med tjärnen flyttad och 61 procent, gav 49 procent på 400 nya matcher, och den orörda Myrbäcken gav 49 i stället för 42.
 
 **Kartorna är landskap igen.** En form i kartfilen kan ha en egen `symmetry`, och `none` ritar den en enda gång. Marken inom tolv rutor från varje stuga är speglad ruta för ruta, och skogen, stenen, ängen och tjärnen som gården börjar med likaså. Mitten, kanterna och hörnen är olika. `SkirmishMapTests` kräver det, och att ingen gård har mer än en tredjedel mer glänta, skog, sten eller skrot än en annan, att gränsen ligger mitt på vägen till grannen (45–55 procent) och att det är lika långt till hallonen (10 procent).
 
 **Mätt** dator mot dator på normal med `RulesVersion` 14:
 
-@@KARTOR@@
+| Karta | Matcher | Plats 1 / 2, K1b | Plats 1 / 2 | Torpet | Större mätning, plats 1 / 2 | Torpet |
+| --- | --- | --- | --- | --- | --- | --- |
+| Slätten | 200 | 51 / 49 | 46,5 / 53 | 50 % | 52 / 47,4 (800) | 51 % |
+| Myrbäcken | 200 | 50 / 50 | 45,5 / 54,5 | 52,5 % | 50,1 / 49,1 (800) | 54,3 % |
+| Skogstjärnen | 200 | 48 / 52 | 50 / 49,5 | 53,5 % | 51,8 / 47,9 (800) | 53,1 % |
+
+| Fyra gårdar | Matcher | Nordväst | Nordost | Sydost | Sydväst | Torpet |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hallonbacken, K1b | 120 | 18 % | 33 % | 28 % | 21 % | 43 % |
+| Hallonbacken | 120 | 34 % | 18 % | 22 % | 26 % | 43 % |
+| Hallonbacken, andra frön | 240 | 31 % | 18 % | 25 % | 26 % | 38 % |
+
+Kommandona är `startplatser alla 200` och `startplatser hallonbacken 120 --minuter=180`.
 
 **Grannarna** (`dator 400 normal --minuter=120`; terrängen är orörd):
 
@@ -33,14 +51,16 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 | Slut inom 45–75 minuter | 90,3 % | 90,8 % |
 | Matchens första anfall | 28,1 soldater, minst 26, tidigast minut 42 | 27,9 soldater, minst 26, tidigast minut 41 |
 
-**Mjölkpallen** byggs strax efter ladugården i `dator.json`. Med den vann Storgården oftare (54 mot 45,5 på Grannarna, 55,5 mot 44,5 på Slätten), så drängen går 1,1 rutor per sekund igen i stället för 1,13. Farten avrundas till hela steg per tick: 110 till 112 i `professions.json` är samma fart, och 113 och 114 nästa. Ett steg är ungefär fem procentenheter, så lägren går inte att ställa finare med den.
+**Mjölkpallen** byggs strax efter ladugården i `dator.json`. Med den och de andra ändringarna här vann Storgården 54 mot 45,5 procent på Grannarna och 55,5 mot 44,5 på Slätten, så drängen går 1,1 rutor per sekund igen i stället för 1,13. Farten avrundas till hela steg per tick: 110 till 112 i `professions.json` är samma fart, och 113 och 114 nästa. Ett steg är ungefär fem procentenheter, så lägren går inte att ställa finare med den.
 
 **Det som är kvar:**
 
 - Vinstandelen per läger följer fortfarande kartan. Tre rutor närmare äng på Skogstjärnen och två rutor på Myrbäcken sänkte Torpet från 60 och 59 procent till omkring 54.
-@@KVAR@@
+- På Hallonbacken vinner Torpet 40 procent räknat på alla 360 matcherna, precis på gränsen. Närmare eller längre till skogen, stenen, ängen och grannen gav 34–42 procent, så det beror troligen på matcher med fyra gårdar och inte på kartan. Nordost vinner också minst ofta, inom det tillåtna.
+- Dörren på ett hus som är två rutor brett ligger till höger om mitten på båda sidor. Dörrarna i öster ligger därför en tredjedels ruta längre från grannen i snitt. Det syns inte i vinstandelen.
 
 Alla uppdrag vinns av sina spelplaner med tre frön. Minst marginal har Kaffebrist: 15–24 soldater kvar och 4–15 förlorade. Brödgården svarar ja. `Replay.RulesVersion` är 14, så äldre sparfiler går inte att ladda.
+
 ## 2026-12-23: Tredje speltestet
 
 Vad som rättades står i `docs/speltest.md` (Tredje omgången). Besluten bakom:
