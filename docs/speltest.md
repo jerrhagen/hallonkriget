@@ -86,11 +86,20 @@ Spelat med `tools/spela.py` av samma slags spelare: klick för klick, med en bil
 
 `tools/spela.py` kan nu skriva i fält (`skriv:Aron`), och spelets inställningar gäller också när det spelas så.
 
+## Rättat efteråt (O6)
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| "Turas om" gjorde sådant som ingen har nytta av: syfingerborgar i uppdrag 6, trälansar på Torpet | Huset gör bara det lägret och uppdraget har användning för, och det som fattas först. "Turas om" går att välja överallt igen |
+| Mjölkpallen lönade sig knappt | Mejeribilen köper all mjölk på pallen klockan sex, upp till tio, en kopp för varje. Lanthandeln tar två för koppen |
+| En kaffedräng räckte inte till åtta man | En dräng klarar tio man och två klarar tjugo. Han bär fler koppar när armén är stor och räcker dem till alla inom två rutor |
+| Lämnade värden var matchen slut för alla | En av de andra blir värd och matchen går vidare. Når ingen någon annan spelar var och en vidare mot datorn |
+| Efter en laddning hade rådgivaren glömt vad han hade sagt | Han minns |
+
+Skälen och siffrorna står i `docs/beslut.md` (Efter andra speltestet, O6).
+
 ## Kvar
 
-- **"Turas om" gör sådant som ingen har nytta av** (`sim/Buildings/Building.cs`, valet av recept när `SelectedRecipe` är -1). Alla recept är med, också de som lägret eller uppdraget inte använder. I uppdrag 6 gick järnet åt till syfingerborgar, och Torpets snickarbod gör trälansar. Panelen låter en inte välja det längre i de husen, men kärnan borde hoppa över dem.
-- **Mjölkpallen lönar sig knappt.** Två mjölk blir en kopp, en gång om dagen, alltså högst sex koppar i timmen. Lanthandeln ger samma pris hur ofta som helst (`daily` i `data/buildings.json`).
-- **En kaffedräng räcker inte.** Med åtta man fem till tio rutor bort hann en dräng med tre koppar på rasten, och två drängar hade gett fem av femton sin kopp när en kvarts minut av rasten var kvar. Rasten är en minut och brickan fyra koppar (`coffee_break_seconds` och `tray` i `data/units.json`).
-- **Lämnar värden är matchen slut för alla**, också med fyra gårdar (`net/HostSession.cs`). Spelet säger det, men ingen annan kan ta över.
-- **Efter laddning har rådgivaren glömt vad han har sagt.** Råden om sådant som går att göra ogjort, som råttfällorna, kommer då tillbaka en gång till.
-- **Uppdrag 7, 9 och 10** är inte spelade genom gränssnittet, och uppdrag 8 inte om från början sedan råden ändrades. Två datorer mot varandra är inte provat, bara två fönster på samma.
+- **Uppdrag 7, 9 och 10** är inte spelade genom gränssnittet, och uppdrag 8 inte om från början sedan råden ändrades.
+- **Två datorer mot varandra** är inte provat, bara fönster och processer på samma. Det gäller också värdbytet: Windows brandvägg kan fråga den nya värden mitt i matchen.
+- **Storgårdens dator** bygger mjölkpallen så sent att den sällan hinner använda den.
