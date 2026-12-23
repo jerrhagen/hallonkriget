@@ -37,7 +37,7 @@ movie_writer/mjpeg_quality=0.95
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true
-textures/canvas_textures/default_texture_filter=3
+textures/canvas_textures/default_texture_filter=2
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.957, 0.925, 0.851, 1)
