@@ -87,6 +87,12 @@ public enum CommandType : byte
 
     /// <summary>Grusa en stigruta. A och B: rutan. Bärare bär dit stenen och en hantlangare lägger den.</summary>
     PlanGravel = 25,
+
+    /// <summary>
+    /// Ändra logens kö. A: logens id, B: enhetens nummer i units.json, C: så många beställningar till, eller färre med
+    /// minus. De görs i tur och ordning när rekryterna och utrustningen finns.
+    /// </summary>
+    OrderUnits = 26,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

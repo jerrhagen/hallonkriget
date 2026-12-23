@@ -150,4 +150,38 @@ public class SchoolTests
         Assert.Equal(1, farm.State.Stored(0, farm.G("kaffe")));
         Assert.Equal(1, farm.State.Stored(0, farm.G("verktyg")));
     }
+
+    /// <summary>
+    /// Granskningen: en gåsvaktare väntade på ett verktyg som inte fanns, och bakom honom stod fyra rekryter i två och en halv
+    /// minut. Nu går de som inte saknar något före, och den som väntar står kvar först.
+    /// </summary>
+    [Fact]
+    public void WhoWaitsForAToolThatDoesNotExistLetsTheOthersPass()
+    {
+        var farm = new Farm(width: 30, height: 20);
+        var school = farm.PlaceDone("lillstugan", 10, 5);
+        farm.PlaceDone("boden", 14, 5);
+        farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("gasvaktare"));
+        for (int i = 0; i < 2; i++) farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("rekryt"));
+        farm.Put(school, "kaffe", 3);
+        farm.RunUntil(() => farm.State.People.Count(p => p.Role == PersonRole.Recruit) == 1, 400, "den första rekryten");
+        Assert.Equal(new[] { "gasvaktare", "rekryt" }, school.TrainingQueue.Select(q => q.Id).OrderBy(x => x));
+        farm.RunUntil(() => farm.State.People.Count(p => p.Role == PersonRole.Recruit) == 2, 400, "den andra rekryten");
+        Assert.Equal("gasvaktare", school.TrainingQueue.Single().Id);
+        farm.Put(school, "verktyg");
+        farm.RunUntil(() => Count(farm, "gasvaktare") == 1, 400, "gåsvaktaren");
+    }
+
+    /// <summary>Finns verktyget på gården är det bara att vänta på bäraren: då behåller alla sin plats.</summary>
+    [Fact]
+    public void WhoWaitsForAToolOnItsWayKeepsHisTurn()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var school = farm.PlaceDone("lillstugan", 12, 5);
+        farm.PlaceDone("boden", 16, 5);
+        farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("bagare"));
+        farm.Command(CommandType.Train, school.Id, farm.Data.ProfessionIndex("rekryt"));
+        farm.RunUntil(() => school.Training >= 0, 1000, "utbildningen börjar");
+        Assert.Equal("bagare", farm.Data.Professions[school.Training].Id);
+    }
 }

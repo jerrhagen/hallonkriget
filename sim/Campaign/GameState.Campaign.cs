@@ -248,7 +248,7 @@ public sealed partial class GameState
                     demolished |= b.Demolished;
                     coming |= b.Stage is BuildingStage.Construction or BuildingStage.Demolishing;
                     if (b.Stage != BuildingStage.Done) continue;
-                    if (b.IsTaken) taken = true;
+                    if (b.IsTaken || (g.Ticks > 0 && b.SiegeTicks >= g.Ticks)) taken = true;
                     else done = 1;
                 }
                 return new GoalProgress(done, 1, done == 1, done == 0 && (taken || (demolished && !coming)));
