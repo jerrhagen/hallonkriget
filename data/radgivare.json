@@ -295,7 +295,6 @@
       { "snaret": true, "efter": { "built": "koket", "made": { "hallon": 2 } }, "tills": { "made": { "sylt": 2 } }, "valt": "sylt", "text": "Klicka på Köket och välj sylt. Tio burkar, och snåret bevakat i tio minuter, avgör saken utan att ett hus behöver tas." },
       { "snaret": true, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Posta fyra man i hallonsnåret. Välj gruppen och högerklicka mitt i ringen. Tiden räknas så länge bara vi är på plats. Den står uppe till höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffedräng i Logen. En dräng räcker till tio man. Den som blir utan tappar humöret." },
-      { "efter": { "built": "logen" }, "tills": { "placed": { "angen": 1 } }, "text": "Kon behöver hö och vatten. Bygg Ängen, så går mjölken till Mjölkpallen." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Grannen kommer med över tjugo man. Utbilda rekryter tills vi är lika många. Och mer bröd." },
       { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
       { "rustade": 8, "tills": { "placed": "grisstian" }, "text": "Grisstian föder upp suggor på potatis och hö. Till Fläskkavalleriet behövs också trälans, läder och mössa. Det rider ifrån räfsorna, så skicka det sist." },

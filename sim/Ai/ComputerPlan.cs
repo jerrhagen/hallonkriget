@@ -28,7 +28,10 @@ public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, i
 /// Ett steg i datorns byggordning: byggnaden, receptet den ska börja med (-1: datans val) och hur många
 /// rutor det är (gärdsgård och staket ställs på rad med luckor). From: den lättaste svårighetsgraden som gör steget. For: lägret som gör det.
 /// </summary>
-public sealed record ComputerStep(int Building, int Recipe, int Count, Difficulty From, FactionRule For);
+public sealed record ComputerStep(int Building, int Recipe, int Count, Difficulty From, FactionRule For)
+{
+    public bool IsFor(Faction faction) => For == FactionRule.Both || (For == FactionRule.Torpet) == (faction == Faction.Torpet);
+}
 
 /// <summary>
 /// Datorn vid hallonsnåret. ReliefPercent: vakten går hem och äter när humöret är lägre än så, i procent av fullt.
@@ -65,6 +68,9 @@ public sealed class ComputerPlan
 
     /// <summary>Null: datorn grusar inte.</summary>
     public ComputerGravel? Gravel { get; init; }
+
+    /// <summary>Så stor del av armén, i procent, ska kunna ta hus innan den går till anfall.</summary>
+    public int TakersPercent { get; init; }
 
     public ComputerThicket Thicket { get; init; } = new(50, 130);
 
@@ -173,6 +179,7 @@ public sealed class ComputerPlan
             Steps = steps.ToArray(),
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
+            TakersPercent = root.GetProperty("takers_percent").GetInt32(),
             Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32()),
             _stockTorpet = Stock(Faction.Torpet),
             _stockStorgarden = Stock(Faction.Storgarden),
@@ -246,6 +253,7 @@ public sealed class ComputerPlan
             h.Add((byte)s.From);
             h.Add((byte)s.For);
         }
+        h.Add(TakersPercent);
         h.Add(Thicket.ReliefPercent);
         h.Add(Thicket.AgainstPercent);
         h.Add(Gravel?.From ?? -1);

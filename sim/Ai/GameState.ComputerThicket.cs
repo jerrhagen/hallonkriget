@@ -29,6 +29,8 @@ public sealed partial class GameState
         if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
+        // Den som inte anfaller först ställer sig inte där först heller.
+        if (!level.Attacks && rival == 0 && !ai.WasAttacked && ai.Guard.Count == 0 && (level.AttacksAfter == 0 || TickCount < level.AttacksAfter)) return;
         bool worried = rival * 100 >= need * WorriedPercent, desperate = rival * 100 >= need * DesperatePercent;
         if (rival > 0 && ThicketHolder != player.Id) CallToArms(player, ai, level, home);
 

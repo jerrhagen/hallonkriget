@@ -110,7 +110,7 @@ public sealed partial class GameState
 
         // Steg som bara gäller det andra lägret eller en svårare dator, och hus som redan stod när datorn tog över, kostar ingen tid.
         while (ai.NextStep < plan.Steps.Length && (!Data.Buildings[plan.Steps[ai.NextStep].Building].AllowedFor(player.Faction)
-            || plan.Steps[ai.NextStep].From > player.Difficulty || !IsFor(plan.Steps[ai.NextStep].For, player.Faction) || ai.TakeInherited(plan.Steps[ai.NextStep].Building))) ai.NextStep++;
+            || plan.Steps[ai.NextStep].From > player.Difficulty || !plan.Steps[ai.NextStep].IsFor(player.Faction) || ai.TakeInherited(plan.Steps[ai.NextStep].Building))) ai.NextStep++;
         if (ai.NextStep >= IntMath.Min(level.Steps, plan.Steps.Length)) return;
         // Inte fler hus än folket hinner med: högst två färdiga byggnader får vänta på sin arbetare (när Lillstugan är på gång).
         int unstaffed = 0;
@@ -125,8 +125,6 @@ public sealed partial class GameState
         ai.NextStepTick = TickCount + StepDelay(level);
         Place(player, Data.Buildings[step.Building], step.Recipe, step.Count, home);
     }
-
-    private static bool IsFor(FactionRule rule, Faction faction) => rule == FactionRule.Both || (rule == FactionRule.Torpet) == (faction == Faction.Torpet);
 
     /// <summary>Tiden till nästa bygge, en fjärdedel hit eller dit, så att två datorer inte spelar samma match varje gång.</summary>
     private int StepDelay(DifficultyPlan level) => level.StepTicks * Rng.Range(75, 125) / 100;
@@ -528,6 +526,15 @@ public sealed partial class GameState
         return n;
     }
 
+    /// <summary>Soldaterna som kan ta ett hus, utom vakten vid snåret. En armé av gäss och höns kommer fram men får ingenting gjort.</summary>
+    private int Takers(byte player)
+    {
+        int n = 0;
+        foreach (var g in _groups)
+            if (g.Owner == player && IsFightingGroup(g) && Data.Units[g.Unit].TakesHouses && _computers[player]?.Guard.Contains(g.Id) != true) n += g.Members.Count;
+        return n;
+    }
+
     private bool IsFighter(Person p) => p.Unit >= 0 && !Data.Units[p.Unit].Hero && !Data.Units[p.Unit].Server;
 
     private bool IsFightingGroup(Group g) => !Data.Units[g.Unit].Hero && !Data.Units[g.Unit].Server;
@@ -631,6 +638,7 @@ public sealed partial class GameState
             int enough = !ai.WasAttacked ? level.AttackAt : army >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
             bool dares = level.Attacks || ai.WasAttacked || (level.AttacksAfter > 0 && TickCount >= level.AttacksAfter);
             if (!dares || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
+                || Takers(player.Id) * 100 < army * plan.TakersPercent
                 || (army < 2 * theirs && !ArrivesBeforeBreak(player.Id, home))) return;
             byte against = EnemyToAttack(player.Id, home);
             if (against == GameMap.NoOwner) return;
