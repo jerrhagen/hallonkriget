@@ -31,7 +31,7 @@ public partial class Stridsprov : Node2D
 {
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     private const int North = 0, East = 2, South = 4, West = 6;
-    private static readonly TilePoint Middle = new(40, 24);
+    private static TilePoint Middle { get; set; } = new(40, 24);
 
     private LocalMatch _match = null!;
     private Camera2D _camera = null!;
@@ -51,6 +51,9 @@ public partial class Stridsprov : Node2D
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
         string scene = args.GetValueOrDefault("visa", "rafsor");
+        // Arméerna behöver mer plats än de små slagen, och ingen gränsmur tvärs igenom.
+        if (IsArmyScene(scene)) Middle = new(31, 24);
+        if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         _match = Empty(ShowsPlanned(scene));
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
@@ -88,7 +91,6 @@ public partial class Stridsprov : Node2D
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
         AddPaper();
         if (args.ContainsKey("akning")) PlanRide();
-        if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         if (args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);

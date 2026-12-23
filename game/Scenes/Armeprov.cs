@@ -25,6 +25,8 @@ public partial class Stridsprov
     private readonly List<(float Second, Vector2 At, float Zoom)> _ride = new();
     private double _played, _playFor;
 
+    private static bool IsArmyScene(string scene) => scene is "armeer" or "moter" or "tjugo" || ShowsPlanned(scene);
+
     /// <summary>Provar scenen de avstängda enheterna? De finns bara när speldatan läses med allt.</summary>
     private static bool ShowsPlanned(string scene) => scene.StartsWith("nya");
 
@@ -33,11 +35,13 @@ public partial class Stridsprov
         switch (scene)
         {
             case "armeer":
-                Torpet(-2);
-                Storgarden(2);
+                Torpet(-1);
+                Storgarden(1);
                 return true;
             case "moter":
-                Meet(Torpet(-5), Storgarden(5));
+                // I filmen ska man hinna se dem komma.
+                int far = _playFor > 0 ? 10 : 5;
+                Meet(Torpet(-far, far / 5), Storgarden(far, far / 5));
                 return true;
             case "tjugo":
                 Meet(new() { Squad(0, "rafsbrigaden", 20, At(-3, 0), East, 7) }, new() { Squad(1, "rafsbrigaden", 20, At(3, 0), West, 7) });
@@ -59,11 +63,11 @@ public partial class Stridsprov
         return false;
     }
 
-    /// <summary>Hela Torpets armé, med de tunga längst fram. x är främsta ledet.</summary>
-    private List<Group> Torpet(int x) => new()
+    /// <summary>Hela Torpets armé. x är främsta ledet, och gardet, som går långsammast, får så många rutors försprång.</summary>
+    private List<Group> Torpet(int x, int ahead = 0) => new()
     {
         Squad(0, "rafsbrigaden", 8, At(x, -2), East, 4),
-        Squad(0, "hogaffelgardet", 6, At(x, 1), East, 3),
+        Squad(0, "hogaffelgardet", 6, At(x + ahead, 1), East, 3),
         Squad(0, "gasskvadronen", 5, At(x, 4), East, 3),
         Squad(0, "slangbellepojkarna", 6, At(x - 2, -1), East, 6),
         Squad(0, "honschocktruppen", 10, At(x - 2, 4), East, 4),
@@ -72,10 +76,10 @@ public partial class Stridsprov
         Squad(0, "gubben", 1, At(x - 4, 0), East, 1),
     };
 
-    private List<Group> Storgarden(int x) => new()
+    private List<Group> Storgarden(int x, int ahead = 0) => new()
     {
         Squad(1, "rafsbrigaden", 8, At(x, -2), West, 4),
-        Squad(1, "hogaffelgardet", 6, At(x, 1), West, 3),
+        Squad(1, "hogaffelgardet", 6, At(x - ahead, 1), West, 3),
         Squad(1, "gasskvadronen", 5, At(x, 4), West, 3),
         Squad(1, "slangbellepojkarna", 6, At(x + 2, -1), West, 6),
         Squad(1, "flaskkavalleriet", 4, At(x + 3, 4), West, 3),
@@ -99,8 +103,9 @@ public partial class Stridsprov
     {
         _ride.AddRange(new[]
         {
-            (0f, Spot(-9.5f, 1.8f), 1.7f), (3.4f, Spot(-7.2f, -1.2f), 1.7f), (4.6f, Spot(6.8f, -1.2f), 1.7f), (7.6f, Spot(4.8f, 1.8f), 1.7f),
-            (9.6f, Spot(0, 0.4f), 1.1f), (13f, Spot(0, 0.2f), 1.35f), (18f, Spot(0, -0.6f), 1.6f),
+            (0f, Spot(-10.9f, 3.6f), 2.1f), (2.6f, Spot(-6.9f, 0.7f), 2.1f), (5f, Spot(-5.4f, -2.5f), 2.1f),
+            (6f, Spot(5f, -2.5f), 2.1f), (8f, Spot(2.6f, 0.7f), 2.1f), (9.4f, Spot(1.2f, 2.6f), 1.8f),
+            (11f, Spot(0, 0.4f), 1.3f), (14.5f, Spot(0, -0.8f), 1.8f), (19.5f, Spot(0.2f, 0.4f), 2f),
         });
         Ride(0);
     }

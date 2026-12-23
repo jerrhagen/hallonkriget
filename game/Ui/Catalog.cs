@@ -164,7 +164,7 @@ public static class Catalog
     public static string UnitName(UnitDef unit, Faction faction) => unit.NameIn(faction);
 
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
-        (unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men det krävs en människa för att ta ett hus.");
+        (unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men för att ta ett hus krävs det händer.");
 
     public static string Strength(UnitDef u) => u.Server ? "" :
         $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");
