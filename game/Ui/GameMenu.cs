@@ -107,6 +107,7 @@ public partial class GameMenu : Control
         _hud.Match.Speed = 0;
         _straight = false;
         Visible = true;
+        _hud.Card.PutAway();
         _hud.RefreshSoon();
     }
 

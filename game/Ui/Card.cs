@@ -71,6 +71,12 @@ public partial class Card : PanelContainer
         Visible = false;
     }
 
+    /// <summary>Tar undan rutan när menyn eller Gårdsboken lägger sig över det man pekar på.</summary>
+    public void PutAway()
+    {
+        if (_target is { } target) Close(target);
+    }
+
     private void Rebuild()
     {
         _age = 0;

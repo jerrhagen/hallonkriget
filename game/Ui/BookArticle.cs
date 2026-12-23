@@ -60,7 +60,8 @@ public sealed class BookArticle
         if (inside.GetChildCount() > 0) lines.Add(inside);
         Head(new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112), def.Name, Only(def.Faction), text.Text, lines);
         Say(text.Advice, Style.Faded);
-        if (Catalog.Needs(def) is { Length: > 0 } needs) Say(needs, Style.Faded);
+        // Det en samlare hämtar i terrängen står i receptet.
+        if (def.NextTo is not null) Say(Catalog.Needs(def), Style.Faded);
 
         var recipes = Links.Recipes(_data, def, side);
         if (recipes.Count > 0)
