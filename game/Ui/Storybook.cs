@@ -190,7 +190,7 @@ public partial class StoryPage : Control
         // Texten till vänster och knapparna till höger, mitt i fönstret om det är bredare än så.
         float width = Even(Mathf.Min(Widest, window.X - Storybook.ButtonsWide - Side)), left = Mathf.Max(Side, (window.X - Widest - Storybook.ButtonsWide) / 2);
         float text = Typeface.Height(_text, TextSize, Leading, width, _cut);
-        float foot = Mathf.Max(Least, Above + Head + text + 12), top = window.Y - foot;
+        float foot = Mathf.Max(Least, Above + Head + text + 16), top = window.Y - foot;
 
         var picture = GD.Load<Texture2D>($"res://art/berattelse/{_picture}.webp");
         // Så stor att den fyller fönstret. I ett mycket brett fönster ryms inte alla på höjden då: bilden får vara mindre,
