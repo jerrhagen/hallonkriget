@@ -160,6 +160,9 @@ public static class Catalog
     };
 
     /// <summary>Vad enheten är bra på, och vad den ska akta sig för. Texten står i data/units.json, en per gård.</summary>
+    /// <summary>Vad enheten heter på gården: samma räfsa är Räfsbrigaden på Storgården och Krattkompaniet på Torpet.</summary>
+    public static string UnitName(UnitDef unit, Faction faction) => unit.NameIn(faction);
+
     public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
         (unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men det krävs en människa för att ta ett hus.");
 

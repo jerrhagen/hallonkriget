@@ -583,7 +583,7 @@ public partial class Hud : CanvasLayer
         if (World.PersonAt(Tools.Mouse) is { Role: Hallonkriget.Sim.People.PersonRole.Soldier, Group: >= 0 } soldier)
         {
             var g = State.Groups[soldier.Group];
-            string who = Data.Units[g.Unit].NameIn(State.Players[g.Owner].Faction) + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
+            string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
             if (g.Owner != Me) return (who, Odd(soldier) is { } odd ? $"Grannens. {odd}" : "Grannens", Style.Faded);
             var now = GroupStatus.Of(this, g);
             return (who, Odd(soldier) ?? now.Text, now.Color);

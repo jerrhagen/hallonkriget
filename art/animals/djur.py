@@ -278,6 +278,7 @@ def _gas():
     docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "band", "rosett", "vinge"],
           {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}, 72,
           {"gas": {}, "gas_marten": marten | {"hatt": sassnipa}, "gas_marten_2": gra, "gas_marten_3": marten, "gas_parad": {"band": halsband, "rosett": rosett}}, skugga=66)
+    RIGG.figurer["gas_marten"].hojd = 88        # med såssnipan
 
 
 # ---------------------------------------------------------------------------

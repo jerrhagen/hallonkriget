@@ -312,7 +312,7 @@ public partial class Gard : Node2D
         {
             var men = GroupStatus.Members(_hud, g).ToList();
             var at = men[0].Tile;
-            return $"{_hud.Data.Units[g.Unit].NameIn(_hud.Faction)} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
+            return $"{Catalog.UnitName(_hud.Data.Units[g.Unit], _hud.Faction)} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
         }).ToList();
         if (groups.Count == 0 && s.Players[me].SoldiersLost == 0) return null;
         int waiting = s.People.Count(p => p.Owner == me && p.Role == Sim.People.PersonRole.Recruit);

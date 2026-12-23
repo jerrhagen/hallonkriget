@@ -25,6 +25,12 @@ public static class UnitArt
     private static string Drawn(string figure, Faction faction) => DollLibrary.Has(figure) ? figure : faction == Faction.Torpet ? "t_barare" : "s_barare";
 
     /// <summary>
+    /// Soldaterna med räfsa eller högaffel visas framifrån som ikon: då syns hela räfsan, plåten på bröstet och skölden, och
+    /// det är de som skiljer lägren åt. De andra är tydligast från sidan.
+    /// </summary>
+    public static bool ShowsFront(UnitDef unit, Faction faction) => DollLibrary.Get(FigureOf(unit, faction)).Hold == "vapen";
+
+    /// <summary>
     /// Det som blir liggande när någon får nog och går hem: räfsan, dörren, den stora kaffepannan. Ryttarens lans ligger
     /// också kvar. Djuren och maskinerna lämnar inget löst efter sig.
     /// </summary>
