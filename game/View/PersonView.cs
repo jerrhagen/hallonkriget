@@ -196,10 +196,16 @@ public partial class PersonView : Node2D
             return _world.Order.Offset(state, Person, group) + _spread * (animal ? 0.9f : 0.25f) + lean;
         }
         bool hammering = IsHammering(Person);
-        // De som väntar på arbete ställer sig glest över rutan i stället för i en klunga.
-        if (Person.Job == PersonJob.Idle && !Person.IsMoving) return _spread * 3.2f;
-        if (!hammering) return _spread;
         int before = 0;
+        // De som väntar på arbete ställer sig i en ring på rutan, utanför dem som bygger i mitten, i stället för i en klunga.
+        if (Person.Job == PersonJob.Idle && !Person.IsMoving)
+        {
+            foreach (var p in state.People)
+                if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && p.Job == PersonJob.Idle && !p.IsMoving) before++;
+            float angle = Person.Tile.X * 1.7f + Person.Tile.Y * 0.9f + before * 2.4f;
+            return new Vector2(Mathf.Cos(angle) * (56 + before * 3), Mathf.Sin(angle) * (36 + before * 2) + 6) + _spread * 0.6f;
+        }
+        if (!hammering) return _spread;
         foreach (var p in state.People)
             if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && IsHammering(p)) before++;
         // Byggarna står på var sin sida om det de hamrar på
