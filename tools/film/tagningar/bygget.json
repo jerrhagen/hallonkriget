@@ -1,5 +1,6 @@
 {
   "om": "Ett hus på väg upp, med hantlangare som hamrar",
+  "vantar_pa": "F14 (bygget i många steg, hantlangare på rätt ställe)",
   "match": {
     "karta": "grannarna",
     "fro": 1958,
@@ -11,8 +12,8 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.5, 0, 1.1],
-      [4, 0.3, 0, 1.25]
+      [0, -0.5, 0.9, 1.15],
+      [4, 0.3, 0.9, 1.3]
     ]
   }
 }

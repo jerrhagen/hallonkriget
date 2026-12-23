@@ -1,5 +1,6 @@
 {
   "om": "Höns-chocktruppen i sina fingerborgar, på nära håll",
+  "vantar_pa": "F13 (vilka som är med i Torpets armé)",
   "scen": "strid",
   "match": {
     "visa": "film_monstring"
@@ -8,8 +9,8 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.8, 0, 2.2],
-      [5, 0.8, 0, 2.5]
+      [0, -0.4, 0.25, 2.2],
+      [5, 0.9, 0.2, 2.5]
     ]
   }
 }

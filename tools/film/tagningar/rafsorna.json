@@ -1,5 +1,6 @@
 {
   "om": "Räfsbrigaden på led framför logen",
+  "vantar_pa": "F13 (räfsbrigaden kan bli en annan enhet, byt då id i scenen film_monstring och i motivet)",
   "scen": "strid",
   "match": {
     "visa": "film_monstring"
@@ -8,8 +9,8 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -2.2, -1.1, 1.05],
-      [5, 2, -1.0, 1.15]
+      [0, -2, -0.8, 0.98],
+      [5, 1.8, -0.75, 1.05]
     ]
   }
 }

@@ -163,9 +163,9 @@ def klipplista(film: dict, tid: Tid) -> list[dict]:
         if "tagning" in k:
             andring = dict(k.get("med", {}))
             if "hus_varje" in k:
-                # Ett hus till på varje slag (eller vartannat), räknat från klippets början.
+                # Ett eller flera hus till på varje slag (eller vartannat), räknat från klippets början.
                 n = np.arange(k.get("forsta_huset", k["hus_varje"]), k["slag"] - 0.01, k["hus_varje"])
-                andring["hopp"] = [[round(tid(ny["forsta_slag"] + float(s)) - fran, 3), "+1"] for s in n]
+                andring["hopp"] = [[round(tid(ny["forsta_slag"] + float(s)) - fran, 3), f"+{k.get('hus_per_gang', 1)}"] for s in n]
             ny["t"] = tagning(k["tagning"], andring)
         klipp.append(ny)
     if slag != len(tid.slag) - 1:
@@ -215,9 +215,8 @@ def texter(film: dict, klipp: list[dict], tid: Tid, storlek: tuple[int, int]) ->
     ut = []
     for k in klipp:
         for t in k.get("texter", []):
-            fran, till = tid(k["forsta_slag"] + t.get("fran", 0.5)), tid(k["forsta_slag"] + t.get("till", k["slag"] - 0.25))
-            if t.get("till") == "slut":
-                till = tid.slut + 1
+            fran, sist = tid(k["forsta_slag"] + t.get("fran", 0.5)), t.get("till", k["slag"] - 0.25)
+            till = tid.slut + 1 if sist == "slut" else tid(k["forsta_slag"] + sist)
             if "namn" in t:
                 fil, plats = skylt("namn", storlek)
             else:
@@ -276,10 +275,8 @@ def bilden(klipp: list[dict], skyltar_: list[dict], tid: Tid, storlek: tuple[int
     if hogst:
         # Högst så många MB, med lite marginal för ljudet och filens egna uppgifter.
         kbit = int(hogst * 8000 / tid.slut * 0.94 - 192)
-        kvalitet = ["-crf", 20, "-maxrate", f"{kbit}k", "-bufsize", f"{kbit * 3}k"]
-    skript = UT / f"{ut.stem}.graf.txt"
-    skript.write_text(";\n".join(graf), encoding="utf-8")
-    return [*inn, "-filter_complex_script", skript, "-map", "[ut]", "-r", FPS, "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", *kvalitet]
+        kvalitet = ["-crf", 22, "-maxrate", f"{kbit}k", "-bufsize", f"{kbit * 3}k"]
+    return [*inn, "-filter_complex", ";".join(graf), "-map", "[ut]", "-r", FPS, "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", *kvalitet]
 
 
 def ljudet(film: dict, klipp: list[dict], tid: Tid, ut: Path) -> None:
@@ -384,7 +381,7 @@ def gor_film(namn: str, storlek: tuple[int, int], a: argparse.Namespace) -> Path
     video = bilden(klipp, skyltar_, tid, storlek, ut, a.hogst)
     ljudet(film, klipp, tid, ljud)
     n = sum(1 for x in video if x == "-i")
-    delar = video.index("-filter_complex_script")
+    delar = video.index("-filter_complex")
     ffmpeg(*video[:delar], "-i", ljud, *video[delar:], "-map", f"{n}:a", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", ut)
     print(f"Klar: {ut} ({ut.stat().st_size / 1e6:.1f} MB)", flush=True)
     if a.stillbilder:

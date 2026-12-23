@@ -133,11 +133,11 @@ def remsa(text: str, storlek: tuple[int, int], typsnitt: str | Path, fro: int = 
 
 
 def namn(storlek: tuple[int, int]) -> tuple[Image.Image, tuple[int, int]]:
-    """Huvudmenyns skylt med spelets namn, uppe i bilden."""
+    """Huvudmenyns skylt med spelets namn, strax ovanför textremsan så att husen syns ovanför den."""
     w, h = storlek
     staende = h > w
     bild = render(skylt.skylt(), w * (.86 if staende else .50) / 240)
-    return bild, (round((w - bild.width) / 2), round(h * (.13 if staende else .07)))
+    return bild, (round((w - bild.width) / 2), round(h * (.67 if staende else .73) - bild.height))
 
 
 def journal(rubrik: str, under: str, storlek: tuple[int, int], fro: int = 29) -> tuple[Image.Image, tuple[int, int]]:
@@ -152,7 +152,7 @@ def journal(rubrik: str, under: str, storlek: tuple[int, int], fro: int = 29) ->
     c.wash([(-20, -20), (b + 20, -20), (b + 20, a + 20), (-20, a + 20)], "#d3c197", opacity=.6, wet=1.4, grain=.8, solid=False)
     for i, penna in ((8.5, 1.5), (12.2, .6)):
         c.ink([(i, i), (b - i, i), (b - i, a - i), (i, a - i)], closed=True, width=penna, amp=.6, taper=False)
-    ord_ = rubrik.split(" ")
+    ord_ = rubrik.split()
     versal = min(38, *(b * .76 / malad_bredd(o, 1) for o in ord_))
     rad = versal * 1.36
     hojd = rad * len(ord_)

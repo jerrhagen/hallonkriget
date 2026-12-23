@@ -1,16 +1,17 @@
 {
-  "om": "Mitt i slaget, på nära håll",
+  "om": "Mitt i slaget, på nära håll. De sura är på väg hem",
+  "vantar_pa": "F9 (närstriden: det är den här tagningen som vinner mest)",
   "scen": "strid",
   "match": {
     "visa": "film_slaget",
-    "tick": 60
+    "tick": 78
   },
-  "motiv": "strid::10",
+  "motiv": "rutan:41.3,23",
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.5, -0.2, 2.0],
-      [4, 0.3, -0.2, 2.2]
+      [0, 0.2, 0.4, 1.8],
+      [4, -0.2, 0.6, 2.0]
     ]
   }
 }

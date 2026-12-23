@@ -18,7 +18,7 @@
   ],
   "klipp": [
     { "tagning": "tvisten", "slag": 8, "texter": [ { "text": "Den 14 juli plockas det på fel sida om snåret.", "fran": 0.5, "till": 7.75 } ] },
-    { "tagning": "vaxer", "slag": 8, "hus_varje": 1, "texter": [ { "text": "Kriget är förklarat. Gården byggs ut." } ] },
+    { "tagning": "vaxer", "slag": 8, "hus_varje": 1, "hus_per_gang": 3, "texter": [ { "text": "Kriget är förklarat. Gården byggs ut." } ] },
     { "tagning": "sagen", "slag": 2 },
     { "tagning": "smedjan", "slag": 2 },
     { "tagning": "honorna", "slag": 6, "texter": [ { "text": "Tio höns får syfingerborgar.", "fran": 0.25 } ] },
@@ -29,7 +29,7 @@
     { "tagning": "slutet", "slag": 8, "ur": 3,
       "texter": [
         { "namn": true, "fran": 0.25, "till": "slut" },
-        { "text": "Gratis. På svenska. För Windows och Mac.", "blek": "{adress}", "fran": 1.5, "till": "slut" }
+        { "text": "Sommaren 1958. Gratis, för Windows och Mac.", "blek": "{adress}", "fran": 1.5, "till": "slut" }
       ] }
   ]
 }

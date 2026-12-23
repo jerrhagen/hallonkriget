@@ -1,0 +1,72 @@
+# Trailern
+
+En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett skript: den spelas in om med ett kommando när spelet har blivit snyggare.
+
+| Fil | Vad |
+| --- | --- |
+| [utkast.mp4](utkast.mp4) | Huvudfilmen, första utkastet, 85 sekunder |
+| [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 30 sekunder |
+| [manus-1-reportage.md](manus-1-reportage.md) | Allvarligt reportage rakt igenom. Blev inte huvudfilm |
+| [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen som glider över i mobilisering |
+| [manus-3-kort.md](manus-3-kort.md) | 30 sekunder, nedklippningen |
+| `bild-1` till `bild-6` | Sex stillbilder ur utkastet |
+
+## Spela in om filmen
+
+```
+pip install imageio-ffmpeg numpy scipy resvg-py pillow      # en gång. På Linux utan skärm också xvfb
+export GODOT=/sökväg/till/Godot_v4.4.1-stable_mono_...
+
+python tools/trailer.py                          # båda filmerna i 1920×1080, till bygge/film/
+python tools/trailer.py --staende                # samma, 1080×1920 för mobilen
+python tools/trailer.py huvudfilm --utkast --stillbilder     # 1280×720, högst 25 MB, och de sex bilderna
+python tools/trailer.py --adress "github.com/..."            # adressen på slutskylten
+```
+
+På en dator utan grafikkort tar huvudfilmen omkring fem minuter i 1280×720 med fyra tagningar åt gången. Spelet får en egen användarmapp, så inga sparfiler rörs.
+
+## Ändra något
+
+| Jag vill | Gör så |
+| --- | --- |
+| Ändra en text, ett klipps längd eller ordningen | Ändra i `tools/film/huvudfilm.json` och kör med `--behall`. Bara det som har ändrats spelas in igen |
+| Flytta kameran | Ändra `bana` i `tools/film/tagningar/<namn>.json` och titta med `python tools/trailer.py --prov <namn>`: tolv bilder på ett ark, `bygge/film/prov_<namn>.jpg` |
+| Se vad varje tagning väntar på | `python tools/trailer.py --lista` |
+| Byta en låt | Ändra fil och takt i `tools/film/musik.json` |
+
+**Se upp:** `--behall` ser när en tagning har ändrats, men inte när *spelet* har ändrats. Kör utan `--behall` efter en ny version av spelet.
+
+## En film (`tools/film/*.json`)
+
+Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klippen måste vara lika många slag som musiken, annars säger verktyget ifrån.
+
+- `musik`: styckena i ordning. `lat` är ett namn i `musik.json`, `fran_takt` och `takter` säger var i låten. `"slut": "tvart"` klipper av tvärt. `{ "tyst": 2.2, "slag": 2 }` är tystnad i 2,2 sekunder, räknad som två slag.
+- `klipp`: `tagning` och `slag`. `in` är sekunder av mjuk övertoning från klippet före (utan den är klippet hårt). `ur` hoppar över sekunder i början av tagningen. `svartvit: [4, 6]` är svartvitt med korn till slag 4 och färg från slag 6. `hus_varje: 1` låter matchen hoppa fram ett färdigt hus på varje slag. `stillbild` sparar en bild ur klippet, `stillbild_vid` är hur långt in (0–1).
+- `texter`: `fran` och `till` i slag från klippets början. De får börja före klippet och sluta efter. `blek` är den mindre raden under, och `{adress}` byts mot adressen. Verktyget varnar när en text syns för kort för att hinna läsas (17 tecken i sekunden).
+- `ljud`: extra ljud ur `game/Audio/`, på ett slag.
+
+## En tagning (`tools/film/tagningar/*.json`)
+
+- `match`: vanliga argument till spelet (karta, frö, `spola`). `"scen": "strid"` använder i stället de uppställda scenerna i `game/Scenes/Stridsprov.Film.cs`.
+- `motiv`: det kameran söker upp, och som banan räknas från. Matchen spolas tills det finns: `arbete:smedjan`, `bygge:logen`, `strid::10`, `enhet:honschocktruppen`, `bar`, `sixten`, `snaret`, `rutan:40,24` med flera. Därför överlever tagningarna att reglerna ändras och husen hamnar på andra ställen. Hela listan står överst i `game/Scenes/Filmning.cs`.
+- `kamera.bana`: `[sekund, x, y, zoom]` i rutor från motivet. Vid zoom 1 är bilden tio rutor bred. Rörelsen börjar och slutar mjukt; `"jamn": true` håller farten, vilket är bäst när klippet är kort.
+- `folja`: kameran går med figuren.
+- `staende`: egen `zoom` eller `kamera` för den stående filmen, när det automatiska (1,5 gånger närmare) inte räcker.
+
+Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det gäller.
+
+## Vad som väntar på vad
+
+Utkastet är inspelat med spelet som det såg ut den 23 december 2026. När ett steg i planen är klart:
+
+| Steg | Tagningar | Det som ska göras |
+| --- | --- | --- |
+| **F9 Närstriden** | `narstrid`, `slaget`, `rasten`, `grannen` | Spela in om. Är slagen tydliga nog: ge `narstrid` åtta slag och ta dem från `slaget`. Kontrollera att leden i `rasten` fortfarande sätter sig |
+| **F14 Husen och bygget** | `vaxer`, `bygget`, `sagen`, `smedjan`, `snickaren`, `bararen` | Spela in om. När bygget syns i många steg är det värt en egen tagning: ett hus från första stocken till taket, i stället för `bygget` på fyra slag |
+| **F13 Arméerna** | `honorna`, `rafsorna`, `grannen`, `slaget` | Byt enheternas id i `Stridsprov.Film.cs` och i `motiv`, och raderna som nämner dem |
+| **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka |
+| **F16 Kullarna** | `snaret`, `vaxer`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
+| **F11 Ljudet** | alla | Gjort. De inspelade ljuden och låtarna används |
+| **F23 Utgåvorna** | slutskylten | Skriv adressen i `adress` i båda filmerna, eller ge den med `--adress` |
+
+Efter varje omtagning: titta igenom filmen en gång på en telefon, med ljud.

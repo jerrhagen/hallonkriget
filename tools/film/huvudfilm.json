@@ -20,12 +20,12 @@
     { "fil": "effects/kaffepanna_1.wav", "slag": 100, "niva": 0.7 }
   ],
   "klipp": [
-    { "journal": { "rubrik": "BYGDE-\nJOURNALEN", "under": "VECKA 29 1958" }, "slag": 4 },
+    { "journal": { "rubrik": "BYGDE- JOURNALEN", "under": "VECKA 29 1958" }, "slag": 4 },
     { "tagning": "snaret", "slag": 8, "in": 0.5, "svartvit": [4, 6], "stillbild": "1-snaret",
       "texter": [ { "text": "Småland i juli. Hallonen är mogna." } ] },
-    { "tagning": "bararen", "slag": 8, "in": 0.6,
+    { "tagning": "bararen", "slag": 8, "in": 0.6, "ur": 2.6,
       "texter": [ { "text": "På Torpet bär man allt för hand. Det har alltid gått bra." } ] },
-    { "tagning": "vaxer", "slag": 12, "in": 0.6, "hus_varje": 1, "stillbild": "2-garden",
+    { "tagning": "vaxer", "slag": 12, "in": 0.6, "hus_varje": 1, "hus_per_gang": 2, "stillbild": "2-garden",
       "texter": [ { "text": "Behövs det ett hus, så bygger man ett.", "fran": 1, "till": 11 } ] },
 
     { "tagning": "tvisten", "slag": 8, "stillbild": "3-tvisten",
@@ -50,7 +50,8 @@
 
     { "tagning": "slutet", "slag": 16, "in": 0.8,
       "texter": [
-        { "namn": true, "fran": 2, "till": "slut" },
+        { "namn": true, "fran": 1.5, "till": "slut" },
+        { "text": "Sommaren 1958.", "fran": 3, "till": 6.75 },
         { "text": "Gratis. På svenska. För Windows och Mac.", "blek": "{adress}", "fran": 7, "till": "slut" }
       ] }
   ]

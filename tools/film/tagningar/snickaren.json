@@ -1,5 +1,6 @@
 {
   "om": "Snickaren arbetar och bärarna hämtar",
+  "vantar_pa": "F14 (husen rör sig när någon arbetar)",
   "match": {
     "karta": "grannarna",
     "fro": 1958,
@@ -10,8 +11,8 @@
   "kamera": {
     "jamn": true,
     "bana": [
-      [0, -0.4, 0.3, 1.8],
-      [4, 0.2, 0.4, 2.0]
+      [0, -0.4, 0.6, 1.8],
+      [4, 0.2, 0.7, 2.0]
     ]
   }
 }

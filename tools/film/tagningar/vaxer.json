@@ -1,5 +1,6 @@
 {
   "om": "Torpet från två hus till en hel gård, ett hus till på varje taktslag",
+  "vantar_pa": "F14 (bygget i många steg: då kan husen resa sig i stället för att bara stå där) och F16 (kullarna)",
   "match": {
     "karta": "grannarna",
     "fro": 1958,
@@ -10,8 +11,8 @@
   "ljud": 0,
   "kamera": {
     "bana": [
-      [0, 1, 1, 0.56],
-      [8.5, 1, 1, 0.4]
+      [0, 1, 2.2, 0.56],
+      [8.5, 1, 2.6, 0.37]
     ]
   }
 }
