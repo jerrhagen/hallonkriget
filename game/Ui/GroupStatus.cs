@@ -54,7 +54,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (unit.IsRanged && members.All(p => p.Shots == 0))
             return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
         if (members.Any(p => p.Job == PersonJob.ToEat))
-            return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del har gått för att äta.", food);
+            return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
         if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
         return hud.Waiting.Order(g) switch

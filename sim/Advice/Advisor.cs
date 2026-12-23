@@ -120,7 +120,7 @@ public sealed class Advisor
 
     /// <summary>Uppdragets råd. De hör till pratet och tystnar med det.</summary>
     public IReadOnlyList<Lesson> Lessons { get; init; } = Array.Empty<Lesson>();
-    private readonly List<int> _taught = new(); // råd utan Until som är sagda
+    private readonly List<int> _taught = new(); // råd som är sagda, och följda om det gick att följa dem
     private readonly List<int> _told = new(); // hur många gånger ett råd är sagt
     private int _lesson = -1, _lessonSaid;
 
@@ -211,7 +211,9 @@ public sealed class Advisor
         for (int i = 0; i < Lessons.Count && next < 0; i++)
         {
             var l = Lessons[i];
-            bool done = l.Once ? _taught.Contains(i) : l.IsFollowed(s, _player);
+            // Det som en gång är gjort på rådgivarens ord behöver inte sägas igen, som när fällorna har slagit igen.
+            if (!l.Once && Told(i) > 0 && !_taught.Contains(i) && l.IsFollowed(s, _player)) _taught.Add(i);
+            bool done = _taught.Contains(i) || (!l.Once && l.IsFollowed(s, _player));
             if (done || !s.MeetsAll(_player, l.After)) continue;
             if (waiting < 0) waiting = i;
             // Det som nyss sades får stå färdigt innan nästa tar vid.

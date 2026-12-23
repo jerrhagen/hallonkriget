@@ -93,6 +93,20 @@ public class LessonTests
         Assert.Contains(Of("gassen"), l => l.Choose == rake);
     }
 
+    /// <summary>Tre fällor är utlagda på Sixtens ord. När de har slagit igen tjatar han inte om dem.</summary>
+    [Fact]
+    public void AFollowedAdviceIsNotRepeatedWhenItIsUndone()
+    {
+        var s = Empty();
+        int well = TestData.Game.Building("brunnen").Index;
+        var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bygg brunnen.") });
+        Assert.Contains(Listen(s, advisor, 100), r => r.Text == "Bygg brunnen.");
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        Listen(s, advisor, 100);
+        s.Give(CommandType.Demolish, s.Buildings.Single(b => b.Def.Index == well).Id);
+        Assert.DoesNotContain(Listen(s, advisor, 3 * Advisor.LessonRepeat), r => r.Text == "Bygg brunnen.");
+    }
+
     [Fact]
     public void AnIgnoredAdviceLetsTheNextOneThrough()
     {

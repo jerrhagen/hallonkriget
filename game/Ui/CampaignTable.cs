@@ -91,7 +91,7 @@ public partial class CampaignTable : Node
         body.AddChild(Style.Divider());
         var goals = new VBoxContainer();
         goals.AddThemeConstantOverride("separation", 3);
-        foreach (var g in m.Goals) goals.AddChild(Line(new IconView(Goals.Icon(_data, g), 30), g.Text));
+        foreach (var g in m.Goals) goals.AddChild(Line(Goals.Picture(_data, g, 30), g.Text));
         if (m.TimeLimit > 0) goals.AddChild(Line(new IconView(Icons.Symbol("klocka"), 28), $"{m.TimeLimit / (60 * GameState.TicksPerSecond)} minuter"));
         body.AddChild(goals);
 

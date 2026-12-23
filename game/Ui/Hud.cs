@@ -161,10 +161,11 @@ public partial class Hud : CanvasLayer
         AddTab(tabs, Tab.Army, "arme", "Armé", "F4", new ArmyPage(this));
 
         _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        _scroll.GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
-        column.AddChild(_scroll);
         var stack = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill }.Fill();
-        _scroll.AddChild(stack);
+        _scroll.Rolling(stack).GetVScrollBar().CustomMinimumSize = new Vector2(14, 0);
+        // Arméflikens lista fyller det som blir över på höjden.
+        stack.GetParent<Control>().SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        column.AddChild(new Fitted(_scroll, stack) { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
         _buildingPage = new BuildingPage(this) { Visible = false };
         foreach (var page in _pages.Values) stack.AddChild(page);
         stack.AddChild(_buildingPage);

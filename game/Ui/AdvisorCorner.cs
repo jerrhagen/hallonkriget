@@ -41,7 +41,7 @@ public partial class AdvisorCorner : CanvasLayer
     public System.Func<bool>? Covered { get; set; }
 
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
-    public Lesson? Advice => _advisor?.Current;
+    public Lesson? Advice => _advisor is { Chatter: true } a ? a.Current : null;
 
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
     public void Attach(IMatch match)

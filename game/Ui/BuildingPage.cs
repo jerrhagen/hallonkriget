@@ -526,18 +526,25 @@ public partial class BuildingPage : Page
     {
         AddChild(Style.Divider());
         var row = Grid(5);
+        // Kärnan turas om mellan alla recept, också de som lägret eller uppdraget inte har nytta av. Finns det sådana får
+        // man välja ett: annars går järnet åt till syfingerborgar som ingen ska ha.
+        bool takesTurns = Products(b).Count() == b.Def.Recipes.Length;
         foreach (var recipe in Products(b))
         {
             int index = Array.IndexOf(b.Def.Recipes, recipe);
             var button = new IconButton(Icons.Good(Data, recipe.Out[0].Good), 48, Style.BigButton) { IconSize = 36 };
-            button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
+            button.OnPress(() =>
+            {
+                bool again = Hud.Waiting.Recipe(b) == index;
+                if (!again || takesTurns) Hud.Submit(CommandType.SelectRecipe, b.Id, again ? -1 : index);
+            });
             Live(() =>
             {
                 button.SetChosen(Hud.Waiting.Recipe(b) == index);
                 button.Circled = Hud.Waiting.Recipe(b) != index && Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
             });
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
-                .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att turas om mellan alla." : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
+                .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om mellan alla." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
             row.AddChild(button);
         }
         AddChild(row);

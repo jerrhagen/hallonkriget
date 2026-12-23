@@ -255,8 +255,10 @@
       { "tills": { "placed": "farhagen" }, "text": "Mössor kommer av får. Bygg Fårhagen. De äter hö från ängen, och ängen har vi." },
       { "tills": { "placed": "stickstugan" }, "text": "Stickstugan, nära fåren. En mössa per man. Öronen är räknade." },
       { "tills": { "profession": { "faraherde": 1, "stickerska": 1 } }, "text": "En fåraherde och en stickerska ska läras upp. Jag anmäler mig inte. Jag och garn har en historia." },
-      { "tills": { "made": { "hogaffel": 5 } }, "text": "Högafflar smids i Smedjan. Klicka på den och välj recept: järn först, sedan högaffel och kastrullock. Två smedjor går dubbelt så fort." },
-      { "tills": { "made": { "kastrullock": 5 } }, "text": "Kastrullocken ska också smidas. Ett per man. Den som har en sköld av gjutjärn backar inte i onödan." },
+      { "tills": { "placed": { "smedjan": 2 }, "profession": { "smed": 2 } }, "text": "En smedja gör en sak i taget. Bygg en till och lär upp en smed, så smälter den ena järn medan den andra smider." },
+      { "rekryter": 5, "text": "Vi behöver fem rekryter också. Utbilda dem i Lillstugan medan smeden håller på. De tycker om att vänta." },
+      { "tills": { "made": { "hogaffel": 5 } }, "valt": "hogaffel", "text": "Klicka på en av smedjorna och välj högaffel. Den andra får stå kvar på järn. En högaffel tar ett järn, och ett lock tar ett till." },
+      { "efter": { "made": { "hogaffel": 5 } }, "tills": { "made": { "kastrullock": 5 } }, "valt": "kastrullock", "text": "Fem högafflar räcker. Byt den smedjan till kastrullock, ett per man. Den som har en sköld av gjutjärn backar inte i onödan." },
       { "efter": { "have": { "stickad_mossa": 1 } }, "tills": { "equipped": { "hogaffelgardet": 1 } }, "text": "Mössan är klar. Rekryten ska ha högaffel, lock och mössa på samma gång, sedan kan Logen släppa ut honom." }
     ],
     "hallonsnaret": [
@@ -274,8 +276,10 @@
       { "efter": { "placed": "vedtraven" }, "tills": { "profession": "vedkastare" }, "text": "Vedtraven är bara en hög utan vedkastare. Lillstugan vet hur man gör." },
       { "tills": { "placed": "hundkojan" }, "text": "Hundkojan. Jag säger det här en gång: det finns en användning för hundar, och det är den." },
       { "tills": { "traps": 3 }, "text": "Råttfällor finns under Armé. Lägg ut dem i gräset österut. En sugga tittar inte ner." },
-      { "tills": { "equipped": { "slangbellepojkarna": 1 } }, "text": "Slangbellor görs i Snickarboden av läder och brädor. De skjuter kårt över huvudet på gardet. Ställ dem bakom." },
-      { "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Högafflar stoppar suggor. Det är inte vackert men det är beprövat. Fler högafflar." },
+      { "rekryter": 6, "text": "Utbilda rekryter i Lillstugan, sex stycken till att börja med. Det mesta de behöver ligger redan på Boden." },
+      { "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Högafflar stoppar suggor. Det är inte vackert men det är beprövat. Beställ fyra till i Logen." },
+      { "tills": { "equipped": { "slangbellepojkarna": 2 } }, "text": "Slangbellepojkarna skjuter kårt över huvudet på gardet. Logen har slangbellor. Ställ pojkarna bakom." },
+      { "efter": { "equipped": { "hogaffelgardet": 4 } }, "text": "Ställ alla vid Vedtraven. Suggorna kommer från öster vid minut tolv, och de svänger inte för någon." },
       { "efter": { "minute": 8 }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "En kaffedräng bär kaffe och mat till dem som står ute. Ett garde som har fikat håller dubbelt så länge." }
     ],
     "kaffebrist": [
