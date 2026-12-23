@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Sim;
 
 namespace Hallonkriget.Game.Audio;
 
@@ -39,11 +40,28 @@ public partial class GameAudio : Node
         ["yxa"] = (1.4, 3.0), ["sag"] = (3.2, 6.5), ["hammare"] = (2.4, 5.0), ["sten"] = (3.0, 5.5), ["lie"] = (1.5, 2.6),
         ["plask"] = (4, 8), ["kvarn"] = (4, 7), ["stad"] = (1.6, 3.4), ["stickor"] = (5, 10), ["kaffepanna"] = (12, 22),
         ["hona"] = (7, 16), ["gas"] = (14, 30), ["gris"] = (10, 22), ["ko"] = (22, 50), ["far"] = (16, 36), ["hund"] = (35, 80),
-        ["vas"] = (1.4, 3.0),
+        ["vas"] = (1.4, 3.0), ["steg"] = (2.6, 5.5),
     };
 
     /// <summary>Kortaste tid mellan två likadana ljud av något som händer: tjugo slag i samma tick blir ett.</summary>
     private const double EventGap = 0.14;
+
+    /// <summary>Det som händer så ofta att det blir tjatigt får längre mellanrum: folk går ut och in hela dagarna.</summary>
+    private static readonly Dictionary<string, double> LongerGap = new() { ["dorr"] = 5, ["suck"] = 1.6 };
+
+    /// <summary>Göken ropar någon gång då och då om dagen, inte om kvällen och inte i strid.</summary>
+    private const double ShortestCuckoo = 80, LongestCuckoo = 240;
+
+    /// <summary>Då har fåglarna tystnat och syrsorna spelar, i spelets timmar.</summary>
+    private const int EveningFrom = 21, MorningFrom = 4;
+
+    /// <summary>
+    /// De som ska nämnas enligt sina licenser (CC BY 3.0). Alla inspelningar, även de som är fria att använda
+    /// utan att nämna någon, står i art/ljud/KALLOR.md, och art/ljud/check.py ser till att ingen fattas här.
+    /// </summary>
+    public const string Credits =
+        "Fåglarna, gräshopporna och stenen är inspelade av CGEffex, inchadney, Jonn Leffmann, martats, Mattix145, reinsamba "
+        + "och Σ64 (CC BY 3.0, klippta och blandade). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
 
     /// <summary>Rådgivarens varning klämtar högst så här ofta. I en svält eller en strid kommer de tätt.</summary>
     private const double WarningGap = 20;
@@ -68,8 +86,9 @@ public partial class GameAudio : Node
     private SoundBank _bank = null!;
     private MusicPlayer _music = null!;
     private AudioStreamPlayer2D _tractor = null!;
+    private AudioStreamPlayer _birds = null!, _crickets = null!;
     private MatchListener? _listener;
-    private double _clock, _untilWork, _untilSave;
+    private double _clock, _untilWork, _untilSave, _untilCuckoo = ShortestCuckoo;
     private bool _dirty;
 
     private float _soundVolume = 0.8f, _musicVolume = 0.6f;
@@ -213,13 +232,11 @@ public partial class GameAudio : Node
         _tractor = new AudioStreamPlayer2D { Bus = SoundBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0, VolumeDb = -60, Stream = _bank.Pick("traktor") };
         AddChild(_tractor);
 
-        // Bakgrunden är två slingor med olika längd, så att den inte upprepar sig.
-        foreach (var name in new[] { "luft", "faglar" })
-        {
-            var player = new AudioStreamPlayer { Bus = BackgroundBus, Stream = _bank.Track($"background/{name}") };
-            AddChild(player);
-            player.Play();
-        }
+        // Bakgrunden är slingor med olika längd, så att den inte upprepar sig.
+        AddLoop("luft");
+        _birds = AddLoop("faglar");
+        _crickets = AddLoop("kvall");
+        _crickets.VolumeDb = Quiet;
 
         _music = new MusicPlayer { Name = "Musik" };
         AddChild(_music);
@@ -227,6 +244,17 @@ public partial class GameAudio : Node
 
         foreach (var name in _bank.Missing) GD.PushWarning($"Ljudet {name} saknas i res://Audio/");
         ReadArguments();
+    }
+
+    /// <summary>Så svag är den av fåglarna och syrsorna som inte har sin tid på dygnet.</summary>
+    private const float Quiet = -50;
+
+    private AudioStreamPlayer AddLoop(string name)
+    {
+        var player = new AudioStreamPlayer { Bus = BackgroundBus, Stream = _bank.Track($"background/{name}", loop: true) };
+        AddChild(player);
+        player.Play();
+        return player;
     }
 
     private void ReadArguments()
@@ -275,6 +303,7 @@ public partial class GameAudio : Node
             _music.SetMode(_listener.Mode);
             bool running = _listener.Match.Speed > 0;
             UpdateTractor(running, delta);
+            UpdateTimeOfDay(running, delta);
             if (running && (_untilWork -= delta) <= 0)
             {
                 _untilWork = 0.12;
@@ -296,9 +325,22 @@ public partial class GameAudio : Node
         _listener.Announced += name => Play(name);
     }
 
+    /// <summary>Fåglarna om dagen, syrsorna om kvällen, och göken ibland.</summary>
+    private void UpdateTimeOfDay(bool running, double delta)
+    {
+        int hour = GameClock.Hour(_listener!.Match.State.TickCount);
+        bool evening = hour is >= EveningFrom or < MorningFrom;
+        float step = 6 * (float)delta;
+        _birds.VolumeDb = Mathf.MoveToward(_birds.VolumeDb, evening ? Quiet : 0, step);
+        _crickets.VolumeDb = Mathf.MoveToward(_crickets.VolumeDb, evening ? 0 : Quiet, step);
+        if (!running || evening || _listener.Mode == MusicMode.Battle || (_untilCuckoo -= delta) > 0) return;
+        _untilCuckoo = ShortestCuckoo + _random.NextDouble() * (LongestCuckoo - ShortestCuckoo);
+        Play("gok");
+    }
+
     private void OnHappened(SoundSource source, bool own)
     {
-        if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < EventGap) return;
+        if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < LongerGap.GetValueOrDefault(source.Name, EventGap)) return;
         float gain = GainAt(source.Position);
         if (own && source.Kind == SoundKind.Event) gain = Mathf.Max(gain, OwnFloor);
         if (gain <= Inaudible) return;
