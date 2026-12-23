@@ -47,6 +47,65 @@ public class LessonTests
         Assert.Single(said, r => r.Text == "Tre minuter.");
     }
 
+    /// <summary>
+    /// Speltestet: efter en laddning sades råden en gång till. Den som laddar spelar upp reprisen, och en rådgivare som
+    /// lyssnar under tiden minns allt: den säger samma saker härefter som den som var med från början.
+    /// </summary>
+    [Fact]
+    public void AnAdvisorWhoHeardTheReplayRemembersWhatWasSaid()
+    {
+        var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), Faction.Torpet, TestData.Game);
+        var setup = MatchSetup.OnMap(7, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, true));
+        var s = GameState.NewMatch(setup);
+        var replay = Sim.Replay.Replay.For(setup);
+        List<Remark> Play(Advisor advisor, int ticks)
+        {
+            var said = new List<Remark>();
+            for (int i = 0; i < ticks; i++)
+            {
+                var commands = s.TickCount == 100 ? new[] { FirstHouse(s) } : Array.Empty<Command>();
+                replay.Record(s.TickCount, commands);
+                s.Tick(commands);
+                replay.AfterTick(s);
+                if (advisor.Update(s) is { } r) said.Add(r);
+            }
+            return said;
+        }
+        var first = Teacher(lessons);
+        Assert.True(Play(first, 5 * 600).Count > 2);
+
+        var loaded = Teacher(lessons);
+        replay.Play(TestData.Game, afterTick: x => loaded.Update(x));
+        Assert.Equal(first.Current, loaded.Current);
+        var forgetful = Teacher(lessons);
+
+        var saved = Sim.Replay.Replay.FromBytes(replay.ToBytes());
+        var expected = Play(first, 5 * 600);
+        List<Remark> After(Advisor advisor)
+        {
+            var copy = saved.Play(TestData.Game);
+            var said = new List<Remark>();
+            for (int i = 0; i < 5 * 600; i++)
+            {
+                copy.Tick(Array.Empty<Command>());
+                if (advisor.Update(copy) is { } r) said.Add(r);
+            }
+            return said;
+        }
+        Assert.Equal(expected, After(loaded));
+        Assert.NotEqual(expected, After(forgetful));
+    }
+
+    /// <summary>En skogshuggarkoja på första lediga plats till höger om stugan.</summary>
+    private static Command FirstHouse(GameState s)
+    {
+        var hut = TestData.Game.Building("skogshuggarkojan");
+        var home = s.Buildings[0].Origin;
+        for (int r = 4; r < 15; r++)
+            if (s.CanPlace(0, hut, new Hallonkriget.Sim.Map.TilePoint(home.X + r, home.Y))) return new Command(s.TickCount, 0, CommandType.PlaceBuilding, hut.Index, home.X + r, home.Y);
+        throw new InvalidOperationException("Ingen plats");
+    }
+
     [Fact]
     public void ThePathIsDrawnWhenTheDoorReachesTheStorage()
     {

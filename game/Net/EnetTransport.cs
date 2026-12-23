@@ -75,6 +75,8 @@ public sealed class EnetTransport : ITransport
         if (_peers.TryGetValue(peer, out var p)) p.PeerDisconnectLater();
     }
 
+    public string AddressOf(int peer) => _peers.TryGetValue(peer, out var p) ? p.GetRemoteAddress() : "";
+
     public bool TryReceive(out TransportEvent e)
     {
         if (_queued.TryDequeue(out e)) return true;
@@ -131,4 +133,15 @@ public sealed class EnetTransport : ITransport
             if (!TryReceive(out _)) OS.DelayMsec(5);
         Forget();
     }
+}
+
+/// <summary>
+/// Portarna för den som blir värd mitt i matchen: den vanliga plus spelarens nummer, så att två spel på samma dator
+/// inte vill ha samma.
+/// </summary>
+public sealed class EnetHeirs(int port) : IHeirs
+{
+    public ITransport OpenHost(int player) => EnetTransport.Host(port + player);
+
+    public ITransport ClientTo(string address, int player) => EnetTransport.Client(address, port + player);
 }
