@@ -267,6 +267,26 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 
 **Kontrollfråga:** vill kompisarna spela igen?
 
+## Förädlingen (efter granskningen, december 2026)
+
+Allt i omtaget är byggt. Aron bad den 23 december om en egen genomgång: fel och buggar, om spelet kan bli bättre, om det är roligt, och ändringar utanför designdokumentet. Underlaget är `docs/granskning/dagbocker.md` (tre spelare, fem och en halv timme speltid), `docs/granskning/kod.md` och `docs/speltest.md`. Varför varje steg finns står i `docs/beslut.md`.
+
+Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händelse och avgörs sedan på en halv till två minuter; tio gäss vid minut 29 vinner mot datorn på svår; hallonen spelar ingen roll utanför uppdrag 7; Sixten och Major finns inte på kartan; lägren känns lika de första fyrtio minuterna; rådgivaren upprepar sig.
+
+### F: Förädlingen
+
+- [ ] F0 Arons egna tillägg: snabbstart (en färdig grundgård och större förråd) och grusväg (en stig som grusas mot sten, fortare och bredare)
+- [ ] F1 Det som känns orättvist: varsel om anfall i vanliga matcher, djur kan jaga ut folk men inte ta ett förråd, ett råd sägs högst två gånger och handlar om striden när det är strid, Lillstugans kö stannar inte och logen får en kö, en mildare start, och småsakerna i rapporten
+- [ ] F2 Grannen hör av sig: små störningar ungefär var åttonde minut före det stora anfallet (gäss i säden, en dräng som mäter tomten), och en dator som försvarar sig tidigt
+- [ ] F3 Hallonen: snåret som ett andra sätt att vinna en vanlig match (sylt och tid vid snåret, som i uppdrag 7), och hallon i maten
+- [ ] F4 Sixten och Major på kartan: först synliga där rådet gäller och vid gränsen, sedan spejare som i designdokumentet (katten stjäl, hunden skrämmer)
+- [ ] F5 Humorn i reglerna: det som designdokumentet lovade och som aldrig byggdes (drängen som röker i vägen, pysslingen som tappar varan av skräck, bäraren med pannkakor som går långsammare och ser lycklig ut)
+- [ ] F6 Slutet och lägren: egen bild för vinst och förlust, en dagbok som minns matchen, egna rader för Major; Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
+- [ ] F7 Balans och stabilitet efter allt ovan: mätningarna om, speltest genom gränssnittet, och en ny omgång dagböcker som jämförs med den första
+- [ ] F8 Film: korta klipp med ljud ur riktigt spel, från första huset till slutscenen
+
+**Kontrollfråga:** vill någon spela en gång till i morgon? (Ingen dator kan svara på den. Dagböckerna mäter tystnad, val och genvägar; resten avgör Aron och kompisarna.)
+
 ## Tester
 
 Testerna är det som gör att projektet går att driva med Claude Code utan att tappa greppet. De körs vid varje push.

@@ -47,7 +47,8 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Hallonkriget-mac
+          name: Hallonkriget-mac-osignerad
+          # Programpaketet laddas upp som zip, så att filrättigheterna följer med. Mac-maskinen signerar det.
           path: bygge/Hallonkriget-mac.zip
           if-no-files-found: error
 
@@ -61,17 +62,70 @@ jobs:
       - name: Starta spelet utan fönster
         shell: bash
         run: |
-          ls | head -20
-          exe=$(ls *.console.exe 2>/dev/null | head -1)
-          test -n "$exe" || exe=Hallonkriget.exe
-          # En kort match mot datorn, spolad tio minuter, och en bild som bevis på att allt laddades.
-          ./"$exe" --headless -- --karta=grannarna --spola=10 --skarmbild=bild.png > logg.txt 2>&1 || true
+          ls
+          exe=Hallonkriget.exe
+          if [ -f Hallonkriget.console.exe ]; then exe=Hallonkriget.console.exe; fi
+          # En kort match mot datorn, spolad fem minuter, med ljudprovet som avslutar spelet av sig självt.
+          timeout 600 ./"$exe" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med fel eller tidsgräns: $?"
           tail -40 logg.txt
           if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
+          grep -q "Ljudprov:" logg.txt || { echo "Spelet kom aldrig igång"; exit 1; }
 
-  prova-mac:
+  mac:
+    # Programmet byggs på Linux men signeras och provas här: en Mac med Apple-processor kör bara kod
+    # som är signerad, och signaturen som görs på Linux räcker inte för allt som ligger i paketet.
     needs: bygg
+    # Intel-Mac: GitHubs maskiner med Apple-processor är ofta fullbelagda. Signeringen gäller båda.
+    runs-on: macos-13
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hallonkriget-mac-osignerad
+      - name: Signera och starta spelet utan fönster
+        run: |
+          unzip -q Hallonkriget-mac.zip
+          rm Hallonkriget-mac.zip
+          app=$(ls -d *.app | head -1)
+          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -1)"
+          prova() {
+            "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1
+            echo "avslutades med kod $?"
+          }
+          echo "== Som det kom från Linux"
+          prova || true
+          if ! grep -q "Ljudprov:" logg.txt; then
+            echo "== Signerar om"
+            xattr -cr "$app"
+            find "$app" -type f \( -name '*.dylib' -o -perm +111 \) -exec codesign --force --sign - {} \; 2>&1 | tail -5
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict --verbose=2 "$app" 2>&1 | tail -3
+            prova || true
+          fi
+          tail -30 logg.txt
+          if ! grep -q "Ljudprov:" logg.txt; then
+            echo "== Systemets felrapport"
+            sleep 5
+            rapport=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+            test -n "$rapport" && head -c 6000 "$rapport"
+            log show --last 2m --predicate 'eventMessage CONTAINS[c] "Hallonkriget"' 2>/dev/null | tail -30
+            echo "Spelet kom aldrig igång"; exit 1
+          fi
+          if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
+          rm -f logg.txt prov.wav
+          ditto -c -k --keepParent "$app" Hallonkriget-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hallonkriget-mac
+          path: Hallonkriget-mac.zip
+          if-no-files-found: error
+
+  prova-mac-arm:
+    # Samma program på en Mac med Apple-processor, när GitHub har en ledig. Får misslyckas utan att
+    # exporten räknas som misslyckad: det är ett prov, programmet är redan klart.
+    needs: mac
     runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -80,8 +134,13 @@ jobs:
         run: |
           unzip -q Hallonkriget-mac.zip
           app=$(ls -d *.app | head -1)
-          ls "$app/Contents/MacOS" "$app/Contents/Resources" | head -30
-          bin=$(ls "$app/Contents/MacOS" | head -1)
-          "$app/Contents/MacOS/$bin" --headless -- --karta=grannarna --spola=10 --skarmbild=bild.png > logg.txt 2>&1 || true
-          tail -40 logg.txt
+          bin="$app/Contents/MacOS/$(ls "$app/Contents/MacOS" | head -1)"
+          "$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med kod $?"
+          tail -30 logg.txt
+          if ! grep -q "Ljudprov:" logg.txt; then
+            sleep 5
+            rapport=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+            test -n "$rapport" && head -c 6000 "$rapport"
+            echo "Spelet kom aldrig igång"; exit 1
+          fi
           if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi

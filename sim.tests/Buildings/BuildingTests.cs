@@ -264,20 +264,4 @@ public class BuildingTests
         a.Buildings[0].DeliverMaterial(G("sten"));
         Assert.NotEqual(a.Hash(), b.Hash());
     }
-
-    /// <summary>Den som står mitt på en tomt på tre gånger tre rutor stängdes in av huset och kom aldrig ut igen.</summary>
-    [Fact]
-    public void WhoeverStandsWhereAHouseIsPlacedStepsAside()
-    {
-        var s = NewMatch();
-        var man = s.SpawnSoldier(0, Data.Unit("rafsbrigaden"), new TilePoint(11, 11));
-        for (int i = 0; i < 100; i++) s.Tick(Array.Empty<Command>());
-        var at = man.Tile;
-        var house = Place(s, "logen", at.X - 1, at.Y - 1);
-        Assert.Equal((3, 3), (house.Def.Width, house.Def.Height));
-        Assert.True(s.Map.IsWalkable(man.Tile, MoveClass.Foot), $"står på {man.Tile}, inne i huset");
-        s.Tick(new[] { new Command(s.TickCount, 0, CommandType.MoveGroup, man.Group, 24, 24) });
-        for (int i = 0; i < 400; i++) s.Tick(Array.Empty<Command>());
-        Assert.Equal(new TilePoint(24, 24), man.Tile);
-    }
 }

@@ -80,7 +80,7 @@ public sealed partial class GameState
             if (b.Owner != p.Owner || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             busy += CountWithTarget(PersonJob.ToRepair, PersonJob.Repairing, b.Id);
             int d = Distance(p.Tile, b.Entrance);
-            if (d < best) (best, store) = (d, b);
+            if (d < best && CanReach(p, b.Entrance)) (best, store) = (d, b);
         }
         if (store is null || !WalkTo(p, store.Entrance)) return;
         int missing = 0;

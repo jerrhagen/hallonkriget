@@ -42,11 +42,14 @@ public partial class MissionEnd : CanvasLayer
         rows.With(
             Style.Title($"{mission.Number}. {mission.Name}"),
             Style.Wrapped(Style.Text(Story(state)), TableArt.Sheet.X));
-        var goals = new VBoxContainer();
-        goals.AddThemeConstantOverride("separation", 2);
-        for (int i = 0; i < mission.Goals.Length; i++) goals.AddChild(GoalLine(i));
         // I ett lågt fönster med stort gränssnitt får bara det ena plats, och pappret visar redan att det gick bra.
-        if (!won || GetViewport().GetVisibleRect().Size.Y >= 680) rows.AddChild(goals);
+        if (!won || GetViewport().GetVisibleRect().Size.Y >= 680)
+        {
+            var goals = new VBoxContainer();
+            goals.AddThemeConstantOverride("separation", 2);
+            for (int i = 0; i < mission.Goals.Length; i++) goals.AddChild(GoalLine(i));
+            rows.AddChild(goals);
+        }
         if (won) rows.AddChild(new MissionPaper(mission.After));
         rows.AddChild(Buttons(won));
     }

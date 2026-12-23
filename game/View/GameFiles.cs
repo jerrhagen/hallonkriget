@@ -8,26 +8,48 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Speldatan i data/ och sparfilerna. Från editorn ligger data/ bredvid game/; i ett exporterat
-/// spel ligger den bredvid programfilen (Windows) eller i programpaketet (Mac), se tools/exportera.py.
+/// Speldatan i data/ och sparfilerna. Från editorn ligger data/ bredvid game/. I ett exporterat spel
+/// ligger den inpackad i programmet (tools/exportera.py kopierar in den som res://data före exporten)
+/// och packas upp till användarmappen vid start, så att resten av koden kan läsa vanliga filer.
 /// </summary>
 public static class GameFiles
 {
-    public static string DataDir
+    private static string? _dataDir;
+
+    public static string DataDir => _dataDir ??= FindData();
+
+    private static string FindData()
     {
-        get
+        string beside = Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "data");
+        if (File.Exists(Path.Combine(beside, "goods.json"))) return Path.GetFullPath(beside);
+
+        if (Godot.FileAccess.FileExists("res://data/goods.json"))
         {
-            string[] candidates =
-            {
-                Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "data"),
-                Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "data"),
-                // Mac: programfilen ligger i Hallonkriget.app/Contents/MacOS, datan i Contents/Resources.
-                Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "..", "Resources", "data"),
-            };
-            foreach (var dir in candidates)
-                if (File.Exists(Path.Combine(dir, "goods.json"))) return Path.GetFullPath(dir);
-            throw new DirectoryNotFoundException("Hittar inte speldatan (data/goods.json)");
+            string target = ProjectSettings.GlobalizePath("user://speldata");
+            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+            Unpack("res://data", target);
+            return target;
         }
+
+        // Äldre byggen: data/ bredvid programfilen.
+        string byExe = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "data");
+        if (File.Exists(Path.Combine(byExe, "goods.json"))) return Path.GetFullPath(byExe);
+        throw new DirectoryNotFoundException("Hittar inte speldatan (data/goods.json)");
+    }
+
+    /// <summary>Kopierar en mapp ur programmets paket till en vanlig mapp på disken.</summary>
+    private static void Unpack(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        using var dir = DirAccess.Open(from);
+        if (dir is null) return;
+        foreach (string name in dir.GetFiles())
+        {
+            // Godot kan lägga .import och .remap bredvid; bara speldatans egna filer ska med.
+            if (!name.EndsWith(".json")) continue;
+            File.WriteAllBytes(Path.Combine(to, name), Godot.FileAccess.GetFileAsBytes($"{from}/{name}"));
+        }
+        foreach (string sub in dir.GetDirectories()) Unpack($"{from}/{sub}", Path.Combine(to, sub));
     }
 
     public static GameData LoadData()

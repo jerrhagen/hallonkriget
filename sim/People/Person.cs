@@ -167,9 +167,6 @@ public sealed class Person
     /// <summary>Hur länge personen väntat på en full stigruta.</summary>
     public int WaitTicks { get; internal set; }
 
-    /// <summary>Soldaten kom inte fram till sin plats och letar efter en väg igen när de här ticken har gått.</summary>
-    internal int NoWayTicks { get; set; }
-
     /// <summary>Inne i en byggnad: syns inte och tar ingen plats på stigen.</summary>
     public bool Inside { get; internal set; }
 
@@ -226,7 +223,6 @@ public sealed class Person
         h.Add(CarryingCount);
         h.Add(Load);
         h.Add(WaitTicks);
-        h.Add(NoWayTicks);
         h.Add(Inside);
         h.Add(Mood);
         h.Add(MoodTimer);

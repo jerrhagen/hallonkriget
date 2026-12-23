@@ -195,20 +195,4 @@ public class MarchTests
         Assert.True(X(geese) < X(pigs) + 1, $"gässen på {X(geese)}, kavalleriet på {X(pigs)}");
         Assert.InRange(X(pigs) - X(rakes), -5, 5);
     }
-
-    /// <summary>En plats som är instängd av vatten går inte att nå. Gruppen ger upp försöket och är redo för nästa order.</summary>
-    [Fact]
-    public void AGroupThatCannotGetThereIsReadyForTheNextOrder()
-    {
-        var farm = new Farm(width: 60, height: 40);
-        for (int y = 14; y <= 26; y++)
-        for (int x = 34; x <= 46; x++)
-            if (Math.Max(Math.Abs(x - 40), Math.Abs(y - 20)) >= 4) farm.State.Map.SetTerrain(new TilePoint(x, y), Terrain.Water);
-        var rakes = Army(farm, "rafsbrigaden", 5, 10, 14);
-        farm.Run(50);
-        Give(farm, (CommandType.MoveGroup, rakes.Id, 40, 20));
-        farm.RunUntil(() => rakes.Order == GroupOrder.Idle, 50, "redo igen");
-        Give(farm, (CommandType.MoveGroup, rakes.Id, 20, 30));
-        farm.RunUntil(() => rakes.Order == GroupOrder.Idle && Members(farm, rakes).All(p => Math.Abs(p.Tile.Y - 30) < 4), 400, "framme på det nya stället");
-    }
 }

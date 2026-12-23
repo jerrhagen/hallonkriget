@@ -32,6 +32,25 @@ public class MissionRulesTests
         Assert.True(s.Own("brunnen").HasWorker);
     }
 
+    /// <summary>Den som river huset som inte får falla har förlorat. Förut gick uppdraget varken att vinna eller förlora då.</summary>
+    [Fact]
+    public void DemolishingTheHouseToKeepLosesTheMission()
+    {
+        MissionState Play(bool rebuild)
+        {
+            var s = TestMission.Start($$"""
+                "start": { "people": { "barare": 1 }, "buildings": [ { "id": "honshuset", "at": [12, 6] } ] }, "buildings": ["honshuset"],
+                "goals": [ { "endure_minutes": 10 }, { "keep": "honshuset", "text": "" } ]
+                """);
+            if (rebuild) s.Give(CommandType.PlaceBuilding, House("honshuset"), 20, 12);
+            s.Give(CommandType.Demolish, s.Own("honshuset").Id);
+            s.Run(GameState.DemolishTicks + 20);
+            return s.Mission!;
+        }
+        Assert.Equal(MissionOutcome.Lost, Play(rebuild: false).Outcome);
+        Assert.Equal(MissionOutcome.Ongoing, Play(rebuild: true).Outcome);
+    }
+
     [Fact]
     public void OnlyUnlockedHousesCanBeBuilt()
     {

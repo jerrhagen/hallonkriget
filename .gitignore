@@ -8,6 +8,8 @@ TestResults/
 .godot/
 .mono/
 game/export/
+# Speldatan kopieras hit bara under en export (tools/exportera.py)
+game/data/
 *.translation
 
 # Renderad grafik byggs av art/render.py

@@ -66,7 +66,7 @@ public sealed partial class GameState
         {
             if (b.Owner != p.Owner || b.Stage != BuildingStage.Done || b.Def.Table == 0 || !HasFood(b)) continue;
             int d = Distance(p.Tile, b.Entrance);
-            if (d < bestDistance) (bestDistance, best) = (d, b);
+            if (d < bestDistance && CanReach(p, b.Entrance)) (bestDistance, best) = (d, b);
         }
         return best;
     }

@@ -77,6 +77,8 @@ public sealed class GameMap
     {
         int i = Index(p);
         if (_terrain[i] == terrain) return;
+        NoteWalkable(TerrainRules.IsPassable(_terrain[i], MoveClass.Foot) != TerrainRules.IsPassable(terrain, MoveClass.Foot)
+            || TerrainRules.IsPassable(_terrain[i], MoveClass.Vehicle) != TerrainRules.IsPassable(terrain, MoveClass.Vehicle));
         _terrain[i] = terrain;
         _taken[i] = 0;
         _crop[i] = 0;
@@ -202,6 +204,7 @@ public sealed class GameMap
     {
         int i = Index(p);
         if (_occupant[i] == occupant) return;
+        NoteWalkable(_occupant[i] == 0 || occupant == 0);
         _occupant[i] = occupant;
         Version++;
     }
@@ -215,6 +218,56 @@ public sealed class GameMap
 
     internal bool IsWalkable(int index, MoveClass move) =>
         _occupant[index] == 0 && TerrainRules.IsPassable(_terrain[index], move);
+
+    /// <summary>Står huset (id + 1) på rutan, och vore den annars öppen?</summary>
+    internal bool IsOccupiedBy(int index, int occupant, MoveClass move) =>
+        _occupant[index] == occupant && TerrainRules.IsPassable(_terrain[index], move);
+
+    // ---- Vad som hänger ihop ----
+
+    /// <summary>
+    /// Per sätt att ta sig fram: vilket område varje ruta hör till, eller noll där det inte går att gå. Från en ruta når man
+    /// precis de rutor som har samma nummer. Räknas ut när någon frågar och något har stängts eller öppnats sedan sist,
+    /// så det hör inte till tillståndet.
+    /// </summary>
+    private readonly int[]?[] _regions = new int[]?[2];
+    private readonly Queue<int> _toVisit = new();
+
+    private void NoteWalkable(bool changed)
+    {
+        if (changed) _regions[0] = _regions[1] = null;
+    }
+
+    internal int RegionAt(int index, MoveClass move) => (_regions[(int)move] ??= FindRegions(move))[index];
+
+    /// <summary>Sneda steg kräver att båda hörnen är öppna, så det räcker att följa de fyra raka.</summary>
+    private int[] FindRegions(MoveClass move)
+    {
+        var region = new int[_terrain.Length];
+        int count = 0;
+        for (int first = 0; first < region.Length; first++)
+        {
+            if (region[first] != 0 || !IsWalkable(first, move)) continue;
+            region[first] = ++count;
+            _toVisit.Enqueue(first);
+            while (_toVisit.TryDequeue(out int i))
+            {
+                int x = i % Width;
+                if (x > 0) Visit(i - 1);
+                if (x < Width - 1) Visit(i + 1);
+                if (i >= Width) Visit(i - Width);
+                if (i < region.Length - Width) Visit(i + Width);
+            }
+        }
+        return region;
+
+        void Visit(int i)
+        {
+            if (region[i] != 0 || !IsWalkable(i, move)) return;
+            region[i] = count;
+            _toVisit.Enqueue(i);
+        }
+    }
 
     /// <summary>Kostnaden för att gå in på rutan, rakt. Upptrampad stig går före terrängen.</summary>
     public int StepCost(TilePoint p, MoveClass move) => StepCost(Index(p), move);
