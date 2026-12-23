@@ -6,6 +6,7 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game;
 
@@ -33,6 +34,8 @@ public partial class Spel : Node
     public override void _Ready()
     {
         var args = Arguments.Parse();
+        // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
+        GD.Print($"Hallonkriget {GameVersion.Current}");
         bool staged = Regi.IsWanted(args);
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
