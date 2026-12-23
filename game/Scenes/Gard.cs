@@ -60,6 +60,9 @@ public partial class Gard : Node2D
     public WorldView World => _world;
     public Camera2D Camera => _camera;
 
+    /// <summary>Matchen är just avgjord och kameran är på väg dit.</summary>
+    public bool IsDeciding => _hud.IsDeciding;
+
     public override void _Ready()
     {
         // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
@@ -215,6 +218,7 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;
@@ -272,8 +276,8 @@ public partial class Gard : Node2D
     /// <summary>Flyttar kameran dit, för den som spelar genom Regi.cs.</summary>
     public new void LookAt(Vector2 world) => _hud.LookAt(world);
 
-    /// <summary>Det som ligger över spelet just nu, för den som spelar genom Regi.cs: ", laddar", ", menyn", ", slutet" eller inget.</summary>
-    public string Over => Spel.Loading ? ", laddar" : _hud.Ended ? ", slutet" : _hud.Blocked ? ", menyn" : "";
+    /// <summary>Det som ligger över spelet just nu, för den som spelar genom Regi.cs: ", laddar", ", menyn", ", avgörandet", ", slutet" eller inget.</summary>
+    public string Over => Spel.Loading ? ", laddar" : _hud.Ended ? ", slutet" : _hud.IsDeciding ? ", avgörandet" : _hud.Blocked ? ", menyn" : "";
 
     /// <summary>Den egna armén på en rad, det som arméfliken visar, för den som spelar genom Regi.cs. Null utan soldater.</summary>
     public string? Army()

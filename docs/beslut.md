@@ -2,6 +2,19 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Slutet minns matchen (F6a)
+
+- *Två bilder i stället för en.* Efter en vinst serverar grannen, den egna gubben dricker och folket som är kvar står bakom, mitt på dagen. Efter en förlust häller grannen upp åt sina egna medan den egna gubben sitter med tom kopp, på kvällen. Ingen ser glad eller ledsen ut. Den som är ute medan kriget pågår sitter ensam vid termosen. Bilden läggs i lager av spelet (`EndPicture`), så att den går att spegla mellan lägren och fylla efter hur många som är kvar: en kopp per man, ett fat per fågel.
+- *Fåglarna räknas*, i bild och i text. De dricker inte kaffe, så de får ett fat. Gubben räknas inte, och inte de som sitter i vedtraven och hundkojan.
+- *Ögonblicket före* (`EndMoment`): gränssnittet går undan, kameran går till förrådet på en och en halv sekund, och berättaren säger vem som stod vid dörren. Matchen står stilla tills man har hunnit se dem, för datorns gäss går vidare genast. Efter sju sekunder, eller ett klick, kommer bilden. I ett uppdrag är ögonblicket med bara när ett hus avgjorde det.
+- *Minnet* (`MatchMemory`) läser kärnans händelser efter varje tick och ägs av matchen, som rådgivaren. Vid laddning följer det med i reprisen från början. Ingenting i `sim/` är ändrat, och sparfilerna är desamma. Det slutar lyssna när matchen har en vinnare.
+- *Dagboken är ett uppslag*: det skrivna till vänster och siffrorna till höger. Varje rad finns bara om det den säger har hänt. De tyngsta väljs, högst fem, varav högst tre om kriget, och skrivs i den ordning det hände. Sist står hur det gick.
+- *Tyngden*, från störst: det sista förrådet, det stora slaget (minst sex med), det första huset vi tog och det första vi blev av med, att det inte blev någon strid alls, första sammanstötningen, det vi tog tillbaka, kafferaster utan kaffe, råttfällorna. Det som nästan alltid finns att säga (det dyraste som aldrig användes, hallonen, maten) turas om, så att två matcher inte får samma sida.
+- *Sixten och Major* har var sin röst i `data/dagboken.json`, med samma nycklar. Ett test kräver att ingen rad är lika. Sixten säger "klockan halv tre", Major skriver "14.30". Egna avslut mot datorn, mot en människa, med fler än två gårdar och för den som är ute.
+- *Noll mot noll jämförs inte.* En sak som ingen gård har gjort får ingen rad bland siffrorna, och pannkaksfrågan ställs bara när någon har ätit en.
+- *Midsommarbordet* visas bredvid Sixtens dagbok efter uppdrag 1. En fil som heter `efter_<uppdragets id>.png` räcker för att ett annat uppdrag ska få en bild. Uppdragsfilerna är orörda, så sparade spel går att ladda.
+- Förkastat: en egen sida för berättelsen med en knapp till siffrorna (ett klick till, och siffrorna var det granskaren tyckte bäst om), och att låta fåglarna dricka kaffe.
+
 ## 2026-12-23: Förädlingen
 
 - Aron bad om en genomgång när spelet var klart första gången: fel, om det kan bli bättre, om det är roligt, och ändringar utanför designdokumentet. Han kan inte speltesta själv på länge.

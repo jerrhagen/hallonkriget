@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Game.View;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
@@ -36,6 +37,7 @@ public sealed class NetMatch : IMatch, IDisposable
     public SimReplay Replay => _game.Replay;
     public byte LocalPlayer => _game.LocalPlayer;
     public bool IsNetwork => true;
+    public MatchMemory Memory { get; }
     public float Alpha => Session.TickProgress / 1000f;
 
     /// <summary>Efter varje tick, men bara det sista i varje bildruta medan matchen räknar ikapp.</summary>
@@ -62,6 +64,7 @@ public sealed class NetMatch : IMatch, IDisposable
         _clock = clock;
         _game = session.Game ?? throw new InvalidOperationException("Matchen har inte börjat");
         _host = session.HostPlayer;
+        Memory = new MatchMemory(_game.State, _game.LocalPlayer);
         Listen();
     }
 
@@ -73,6 +76,7 @@ public sealed class NetMatch : IMatch, IDisposable
         var session = Session;
         session.Ticked += () =>
         {
+            Memory.Update(State);
             // Vyn behöver inte rita varje tick när tusentals ska köras ikapp. Den får det sista.
             _skippedTick = session.CatchingUp;
             if (!_skippedTick) Ticked?.Invoke();

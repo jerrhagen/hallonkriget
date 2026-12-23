@@ -9,8 +9,9 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Slutscenen, designdokumentet (Seger och förlust): de två gubbarna på gärdsgården, en termos och en kopp
-/// för varje soldat som vinnaren har kvar, och berättaren som sammanfattar kriget. Därefter statistiken
+/// Slutscenen, designdokumentet (Seger och förlust): de två gubbarna på gärdsgården och en termos, där förloraren
+/// serverar den som vann, eller den egna gubben sitter med tom kopp medan grannen häller upp. En kopp för varje man
+/// som vinnaren har kvar, ett fat för varje fågel, och berättaren som sammanfattar kriget. Därefter dagboken
 /// (DiaryPage). Den visas när matchen har en vinnare, och matchen står stilla. Med fler än två gårdar visas
 /// den också för den som är ute medan de andra håller på (Undecided), och då går det att titta på resten.
 /// </summary>
@@ -46,17 +47,15 @@ public partial class EndScene : CanvasLayer
 
     private void ShowPicture()
     {
-        var state = _hud.State;
-        // Djuren och gubben dricker inte ur kopparna på muren.
-        int cups = state.People.Count(p => p.Owner == _winner && p.Role == PersonRole.Soldier && p.Unit >= 0 && _hud.Data.Units[p.Unit].Recruits > 0);
-        var text = Style.Wrapped(Style.Text(Story(cups), 16), EndPicture.Wide);
+        var left = EndPicture.Left.Of(_hud.State, Decided ? _winner : -1);
+        var text = Style.Wrapped(Style.Text(Story(left), 16), EndPicture.Wide);
         text.HorizontalAlignment = HorizontalAlignment.Center;
 
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 12);
         _place.Clear();
         _place.AddChild(new PanelContainer().With(rows));
-        rows.With(new EndPicture(cups), text, Buttons(("Dagboken", ShowDiary)));
+        rows.With(new EndPicture(_hud.Faction, !Decided ? null : _winner == _hud.Me, left), text, Buttons(("Dagboken", ShowDiary)));
     }
 
     public void ShowDiary()
@@ -89,86 +88,130 @@ public partial class EndScene : CanvasLayer
         return row;
     }
 
-    /// <summary>Förlusterna i journalfilmston: hur länge det varade, vilka som gick hem och vilka som stod kvar.</summary>
-    private string Story(int cups)
+    /// <summary>Förlusterna i journalfilmston: hur länge det varade, vilka som gick hem och vilka som stod kvar, fåglarna också.</summary>
+    private string Story(EndPicture.Left left)
     {
         var state = _hud.State;
-        if (!Decided) return _lines.Say("slut_ute", 0, ("tid_slut", Length(state.TickCount)));
+        if (!Decided) return _lines.Say("slut_ute", 0, ("tid_slut", DiaryWriter.LengthOf(_hud.Player.Defeated ? _hud.Player.DefeatedAt : state.TickCount)));
         bool won = _winner == _hud.Me;
         // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi.
-        string other = state.Players.Count > 2 ? "" : Catalog.Name(_hud.Faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet);
+        string other = state.Players.Count > 2 ? "" : Catalog.Name(state.Players[1 - _hud.Me].Faction);
         int animals = state.Players.Sum(p => p.AnimalsLost), men = state.Players.Sum(p => p.SoldiersLost) - animals;
+        string side = won ? "_vinst" : "_forlust";
+        int berries = _hud.Data.GoodIndex("hallon");
         var parts = new[]
         {
-            _lines.Say(won ? "slut_vinst" : "slut_forlust", 0, ("tid_slut", Length(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s")),
+            _lines.Say("slut" + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s")),
             _lines.Count("slut_hem", men),
             _lines.Count("slut_djur", animals),
-            _lines.Count(won ? "slut_koppar_vinst" : "slut_koppar_forlust", cups),
-            _lines.Say("slut_sist", 0),
+            left.Men.Count == 0 && left.Birds > 0 ? _lines.Count("slut_bara_faglar" + side, left.Birds) : _lines.Count("slut_koppar" + side, left.Men.Count),
+            left.Men.Count > 0 ? _lines.Count("slut_faglar" + side, left.Birds) : "",
+            _lines.Say(state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
         };
         return string.Join(" ", parts.Where(p => p != ""));
-    }
-
-    /// <summary>Hur länge det varade i spelets dagar: "en vecka och tre dagar".</summary>
-    public static string Length(int tick)
-    {
-        int days = Math.Max(1, GameClock.Day(tick)), weeks = days / 7;
-        days %= 7;
-        string w = weeks == 0 ? "" : weeks == 1 ? "en vecka" : $"{NarratorLines.Word(weeks)} veckor";
-        string d = days == 0 ? "" : days == 1 ? "en dag" : $"{NarratorLines.Word(days)} dagar";
-        return w != "" && d != "" ? $"{w} och {d}" : w + d;
     }
 }
 
 /// <summary>
-/// Bilden (art/ui/slutscen.py). Bakgrunden är målad; kopparna ställs ut på platserna i slutscen.json, och
-/// gubbarna tar en klunk då och då.
+/// Bilden (art/ui/slutscen.py), lagd i lager: himlen (dag efter en vinst, kväll efter en förlust), vinnarens folk på
+/// ängen, den som serverar bakom muren, muren, kopparna, den som sitter, Sixten och Major, och fåglarna vid sina fat.
+/// Platserna står i slutscen.json. Är vi ute medan de andra håller på sitter den egna gubben ensam vid termosen.
 /// </summary>
 public partial class EndPicture : Control
 {
-    public const float Wide = 800;
-
-    /// <summary>En klunk: bilderna i gubbarnas ark och hur länge var och en visas, i sekunder.</summary>
-    private static readonly (int Frame, double Seconds)[] Sip =
+    /// <summary>De som vinnaren har kvar: männens enheter, och hur många fåglar av varje slag.</summary>
+    public sealed record Left(IReadOnlyList<string> Men, int Geese, int Hens)
     {
-        (0, 4.2), (1, 0.13), (2, 0.13), (3, 0.13), (4, 1.3), (5, 0.16), (2, 0.13), (1, 0.13),
-    };
+        public int Birds => Geese + Hens;
 
-    private readonly Texture2D _back = Load("slutscen"), _algot = Load("slutscen_algot"), _holger = Load("slutscen_holger"), _cup = Load("slutscen_kopp");
-    private readonly List<Vector2> _cups = new();
-    private readonly Vector2 _size, _frame, _algotAt, _holgerAt;
-    private double _clock;
-    private (int, int) _drawn = (-1, -1);
-
-    private static Texture2D Load(string name) => GD.Load<Texture2D>(Icons.Symbol(name));
-
-    public EndPicture(int cups)
-    {
-        using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/slutscen.json"));
-        Vector2 Pair(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle());
-        var root = doc.RootElement;
-        (_size, _frame) = (Pair(root.GetProperty("storlek")), Pair(root.GetProperty("ruta")));
-        (_algotAt, _holgerAt) = (Pair(root.GetProperty("algot")), Pair(root.GetProperty("holger")));
-        foreach (var slot in root.GetProperty("koppar").EnumerateArray().Take(cups)) _cups.Add(Pair(slot));
-        // De bakre raderna ritas först.
-        _cups.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
-        CustomMinimumSize = _size;
-        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
-        MouseFilter = MouseFilterEnum.Ignore;
+        /// <summary>Gubben har sin egen kopp, och de som sitter i vedtraven och hundkojan är inte där.</summary>
+        public static Left Of(GameState state, int winner)
+        {
+            var units = state.People.Where(p => p.Owner == winner && p.Role == PersonRole.Soldier && p.Unit >= 0).Select(p => state.Data.Units[p.Unit]).Where(u => !u.Hero && u.Speed > 0).ToList();
+            return new Left(units.Where(u => u.Recruits > 0).Select(u => u.Id).ToList(), units.Count(u => u.Recruits == 0 && !u.Timid), units.Count(u => u.Recruits == 0 && u.Timid));
+        }
     }
 
-    /// <summary>De dricker inte i takt.</summary>
-    private (int Algot, int Holger) Frames() => (FrameAt(_clock), FrameAt(_clock * 0.87 + 2.6));
+    public const float Wide = 800;
 
-    private static int FrameAt(double clock)
+    /// <summary>Bilderna i gubbarnas ark och hur länge var och en visas, i sekunder. En klunk, en tom kopp som vänds, och en som häller.</summary>
+    private static readonly (int Frame, double Seconds)[]
+        Sip = { (0, 4.2), (1, 0.13), (2, 0.13), (3, 0.13), (4, 1.3), (5, 0.16), (2, 0.13), (1, 0.13) },
+        Empty = { (8, 2.6), (10, 0.2), (6, 3.4), (7, 1.8) },
+        Pour = { (0, 3.6), (1, 0.14), (2, 2.4), (1, 0.14) };
+
+    /// <summary>Kvällsljuset över det som ligger framför bakgrunden, som är målad i det.</summary>
+    private static readonly Color Dusk = new(1, 0.94f, 0.86f);
+
+    private readonly JsonDocument _json = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/slutscen.json"));
+    private readonly Texture2D _back, _wall = Load("mur"), _cup = Load("kopp"), _stream = Load("strale"), _animals = Load("djur"), _thermos = Load("termos"), _sitter, _server;
+    private readonly Texture2D? _folk;
+    private readonly bool? _won;
+
+    /// <summary>Algot sitter till vänster och Holger till höger. Platserna är uppmätta för den ena sidan och speglas för den andra.</summary>
+    private readonly bool _mineIsLeft, _winnerIsLeft, _serverIsLeft;
+    private readonly List<(Vector2 At, int Kind)> _men = new();
+    private readonly List<Vector2> _cups = new(), _birds = new();
+    private readonly int _geese;
+    private readonly Color _light;
+    private readonly Vector2 _size;
+    private double _clock;
+    private (int, int, int) _drawn = (-1, -1, -1);
+
+    private static Texture2D Load(string name) => GD.Load<Texture2D>(Icons.Symbol("slutscen_" + name));
+
+    private JsonElement At(string name) => _json.RootElement.GetProperty(name);
+    private static Vector2 Pair(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle());
+    private static string Man(bool left) => left ? "algot" : "holger";
+    private Vector2 Side(Vector2 at, bool mirrored) => mirrored ? new Vector2(_size.X - at.X, at.Y) : at;
+
+    /// <param name="won">Vann vi? Null när vi är ute men kriget inte är slut.</param>
+    public EndPicture(Faction me, bool? won, Left left)
     {
-        clock %= Sip.Sum(s => s.Seconds);
-        foreach (var (frame, seconds) in Sip)
+        _won = won;
+        _mineIsLeft = me == Faction.Torpet;
+        _winnerIsLeft = won == true ? _mineIsLeft : !_mineIsLeft;
+        // Efter en vinst serverar grannen, och efter en förlust också. Det är koppen som skiljer.
+        _serverIsLeft = !_mineIsLeft;
+        _size = Pair(At("storlek"));
+        _back = Load(won == true ? "dag" : "kvall");
+        _light = won == true ? Colors.White : Dusk;
+        _sitter = Load(Man(_mineIsLeft));
+        _server = Load(Man(_serverIsLeft) + "_haller");
+        CustomMinimumSize = _size;
+        // Folket längst ut går ut över bildens kant.
+        ClipContents = true;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        MouseFilter = MouseFilterEnum.Ignore;
+        if (won is null) return;
+
+        // Vinnarens folk syns bakom när det är vårt. Ett av varje slag först, sedan om igen.
+        if (won == true)
+        {
+            string camp = _mineIsLeft ? "t" : "s";
+            _folk = Load("folk_" + camp);
+            var kinds = At("folk").GetProperty(camp).EnumerateArray().Select(k => k.GetString()!).ToList();
+            var mixed = left.Men.GroupBy(m => m).SelectMany(g => g.Select((m, i) => (Unit: m, Turn: i))).OrderBy(m => m.Turn).Select(m => Math.Max(0, kinds.IndexOf(m.Unit)));
+            _men.AddRange(At("folkplatser").EnumerateArray().Select(Pair).Zip(mixed, (at, kind) => (Side(at, !_winnerIsLeft), kind)).OrderBy(m => m.Item1.Y));
+        }
+        // Den första koppen hälls upp också när det inte finns någon att ge den till.
+        _cups.AddRange(At("koppar").EnumerateArray().Take(Math.Max(1, left.Men.Count)).Select(c => Side(Pair(c), _serverIsLeft)).OrderBy(c => c.Y).ThenBy(c => c.X));
+        _geese = left.Geese;
+        _birds.AddRange(At("fagelplatser").EnumerateArray().Take(left.Birds).Select(b => Side(Pair(b), !_winnerIsLeft)));
+    }
+
+    /// <summary>Den som sitter, den som häller, och vilka fåglar som äter.</summary>
+    private (int, int, int) Frames() => (_won == true ? FrameAt(Sip, _clock + 1.5) : FrameAt(Empty, _clock), FrameAt(Pour, _clock), (int)(_clock / 1.3));
+
+    private static int FrameAt((int Frame, double Seconds)[] movement, double clock)
+    {
+        clock %= movement.Sum(s => s.Seconds);
+        foreach (var (frame, seconds) in movement)
         {
             if (clock < seconds) return frame;
             clock -= seconds;
         }
-        return 0;
+        return movement[0].Frame;
     }
 
     public override void _Process(double delta)
@@ -180,13 +223,34 @@ public partial class EndPicture : Control
     public override void _Draw()
     {
         _drawn = Frames();
+        var (sits, pours, pecks) = _drawn;
         DrawTextureRect(_back, new Rect2(Vector2.Zero, _size), false);
-        foreach (var at in _cups) DrawTextureRect(_cup, new Rect2(at - new Vector2(10, 20), 22, 22), false);
-        Man(_algot, _algotAt, _drawn.Item1);
-        Man(_holger, _holgerAt, _drawn.Item2);
-        DrawRect(new Rect2(Vector2.Zero, _size), Style.Ink, false, 1.5f);
+        var folkSize = Pair(At("folkruta"));
+        var folkFoot = Pair(At("folkfot"));
+        // I Storgårdens ark är alla redan spegelvända.
+        foreach (var (at, kind) in _men) Sheet(_folk!, kind, folkSize, at - (_winnerIsLeft ? folkFoot : new Vector2(folkSize.X - folkFoot.X, folkFoot.Y)));
+        if (_won is not null) Sheet(_server, pours, Pair(At("staruta")), Pair(At(Man(_serverIsLeft) + "_haller")));
+        DrawTextureRect(_wall, new Rect2(Vector2.Zero, _size), false, _light);
+        foreach (var at in _cups) DrawTextureRect(_cup, new Rect2(at - new Vector2(10, 20), 22, 22), false, _light);
+        if (_won is null) DrawTextureRect(_thermos, new Rect2(374, 218, 40, 80), false, _light);
+        else if (pours == 0)
+        {
+            var spout = Pair(At("pip").GetProperty(Man(_serverIsLeft)));
+            DrawTextureRect(_stream, new Rect2(spout.X - 4, spout.Y, 8, 285 - spout.Y), false, _light);
+        }
+        Sheet(_sitter, sits, Pair(At("ruta")), Pair(At(Man(_mineIsLeft))));
+
+        // Vinnarens djur sitter upp. Den andre ligger.
+        var frame = Pair(At("djurruta"));
+        var foot = Pair(At("djurfot"));
+        void Animal(int picture, Vector2 at, bool turned) => Sheet(_animals, picture, frame, at - new Vector2(turned ? frame.X - foot.X : foot.X, foot.Y), turned);
+        if (_won is not null || _mineIsLeft) Animal(_won is not null && _winnerIsLeft ? 0 : 1, new Vector2(72, 297), false);
+        if (_won is not null || !_mineIsLeft) Animal(_won is not null && !_winnerIsLeft ? 2 : 3, new Vector2(738, 297) + new Vector2(2 * foot.X - frame.X, 0), false);
+        for (int i = 0; i < _birds.Count; i++) Animal((i < _geese ? 4 : 6) + (i * 3 + (pecks + i) / 2) % 2, _birds[i], !_winnerIsLeft);
+        DrawRect(new Rect2(Vector2.One * 0.75f, _size - Vector2.One * 1.5f), Style.Ink, false, 1.5f);
     }
 
-    private void Man(Texture2D sheet, Vector2 at, int frame) =>
-        DrawTextureRectRegion(sheet, new Rect2(at, _frame), new Rect2(frame * _frame.X * 2, 0, _frame * 2));
+    /// <summary>En ruta ur ett ark, med sitt övre vänstra hörn i at. turned: spegelvänd.</summary>
+    private void Sheet(Texture2D sheet, int index, Vector2 size, Vector2 at, bool turned = false) =>
+        DrawTextureRectRegion(sheet, new Rect2(at, new Vector2(turned ? -size.X : size.X, size.Y)), new Rect2(index * size.X * 2, 0, size * 2), _light);
 }

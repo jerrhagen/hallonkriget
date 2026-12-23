@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://biy7qfxcmd2tx"
-path="res://.godot/imported/slutscen.png-d0a6abb1a50b9e674c470778e06ef06b.ctex"
+uid="uid://ktds3wi4ifrk"
+path="res://.godot/imported/slutscen_folk_s.png-d0728d60d6d03508b6f98d3c40eb1ec6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/slutscen.png"
-dest_files=["res://.godot/imported/slutscen.png-d0a6abb1a50b9e674c470778e06ef06b.ctex"]
+source_file="res://art/ui/slutscen_folk_s.png"
+dest_files=["res://.godot/imported/slutscen_folk_s.png-d0728d60d6d03508b6f98d3c40eb1ec6.ctex"]
 
 [params]
 

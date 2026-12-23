@@ -52,11 +52,10 @@ public static class GameFiles
         foreach (string sub in dir.GetDirectories()) Unpack($"{from}/{sub}", Path.Combine(to, sub));
     }
 
-    public static GameData LoadData()
-    {
-        string dir = DataDir;
-        return GameData.FromFiles(name => File.ReadAllText(Path.Combine(dir, name)));
-    }
+    public static GameData LoadData() => GameData.FromFiles(ReadText);
+
+    /// <summary>En av filerna i data/.</summary>
+    public static string ReadText(string name) => File.ReadAllText(Path.Combine(DataDir, name));
 
     public static MapDef LoadMap(string id) => MapDef.Parse(File.ReadAllText(Path.Combine(DataDir, "maps", id + ".json")));
 

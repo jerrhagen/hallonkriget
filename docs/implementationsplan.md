@@ -281,7 +281,8 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 - [ ] F3 Hallonen: snåret som ett andra sätt att vinna en vanlig match (sylt och tid vid snåret, som i uppdrag 7), och hallon i maten
 - [ ] F4 Sixten och Major på kartan: först synliga där rådet gäller och vid gränsen, sedan spejare som i designdokumentet (katten stjäl, hunden skrämmer)
 - [ ] F5 Humorn i reglerna: det som designdokumentet lovade och som aldrig byggdes (drängen som röker i vägen, pysslingen som tappar varan av skräck, bäraren med pannkakor som går långsammare och ser lycklig ut)
-- [ ] F6 Slutet och lägren: egen bild för vinst och förlust, en dagbok som minns matchen, egna rader för Major; Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
+- [x] F6a Slutet: egen bild för vinst och förlust, ögonblicket före, en dagbok som minns matchen, egna rader för Major, midsommarbordet
+- [ ] F6b Lägren: Storgården börjar med ko och mjölkpall och Torpet med höns och rosteri
 - [ ] F7 Balans och stabilitet efter allt ovan: mätningarna om, speltest genom gränssnittet, och en ny omgång dagböcker som jämförs med den första
 - [ ] F8 Film: korta klipp med ljud ur riktigt spel, från första huset till slutscenen
 

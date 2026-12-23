@@ -21,6 +21,11 @@
     <ProjectReference Include="..\sim\Hallonkriget.Sim.csproj" />
   </ItemGroup>
 
+  <!-- Dagboken efter matchen hör till gränssnittet, men de här filerna klarar sig utan Godot och provas i Diary/. -->
+  <ItemGroup>
+    <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs" LinkBase="Diary\Ui" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

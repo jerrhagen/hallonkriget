@@ -1,23 +1,34 @@
 """
-Slutscenen: gärdsgården mellan gårdarna, hallonsnåret bakom den och gubbarna på var sin sten.
+Slutscenen: gärdsgården mellan gårdarna, hallonsnåret bakom den, och en av gubbarna som serverar den andre.
 
     python art/render.py ui.slutscen
+    python art/ui/slutscen.py prov.png      # sätter ihop de fem bilderna som spelet gör, för granskning
 
-Skriver till game/art/ui/, allt i 2× (en enhet i gränssnittet är två bildpunkter):
+Skriver till game/art/ui/, allt i 2× (en enhet i gränssnittet är två bildpunkter). Spelet lägger lagren i den här
+ordningen (EndPicture i game/Ui/EndScene.cs):
 
-    slutscen.png          bakgrunden, 800 × 400 enheter
-    slutscen_algot.png    sex bilder bredvid varandra: håller koppen, lyfter den, dricker
-    slutscen_holger.png   likadant, vänd åt vänster
-    slutscen_kopp.png     en kopp. Spelet ställer ut en för varje soldat som vinnaren har kvar
-    slutscen.json         var gubbarna sitter och var kopparna står, i den ordning de fylls på
+    slutscen_dag.png, slutscen_kvall.png    himlen, gårdarna och snåret, 800 × 400 enheter. Kvällen är förlustens
+    slutscen_folk_t.png, _s.png             vinnarens folk på ängen: en ruta per slag, i ordningen "folk" i slutscen.json
+    slutscen_<gubbe>_haller.png             den som serverar, stående bakom muren: häller, lyfter termosen, tittar upp
+    slutscen_mur.png                        muren, stenarna de sitter på och gräset
+    slutscen_kopp.png, slutscen_strale.png  en kopp för varje man som vinnaren har kvar, och kaffet på väg ner i den första
+    slutscen_<gubbe>.png                    den som sitter: sex bilder där han dricker, sedan fem med tom kopp
+    slutscen_termos.png                     termosen för sig, när ingen serverar
+    slutscen_djur.png                       Sixten och Major (sitter, ligger) och fåglarna vid sina fat
+    slutscen.json                           måtten och platserna
 
-Gubbarna är klippdockorna ur art/people/, ritade större än i spelets ark.
+Gubbarna och folket är klippdockorna ur art/people/ och djuren de ur art/animals/, ritade större än i spelets ark.
 """
 from __future__ import annotations
 
 import json
 import math
+import sys
+from contextlib import contextmanager
 from pathlib import Path
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from PIL import Image
 
@@ -36,6 +47,22 @@ HOLGER = (622, 262)
 RUTA = (200, 240)    # en bild i gubbarnas ark, i enheter, med sätet i SATE
 SATE = (70, 200)
 BILDER = (0, 10, 11, 12, 14, 18)
+
+STARUTA = (260, 320)  # den som serverar, med fötterna i STAFOT
+STAFOT = (76, 312)
+STAR = {"algot": (238, 338), "holger": (566, 352)}  # var han står, bakom muren
+
+FOLKRUTA = (130, 176)
+FOLKFOT = (56, 168)
+FOLK = {
+    "t": ("rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "kaffedrangen", "vedkatapulten"),
+    "s": ("rafsbrigaden", "hogaffelgardet", "slangbellepojkarna", "kaffedrangen", "flaskkavalleriet", "traktorn"),
+}
+EGNA = {"vedkatapulten": "t_skytt", "flaskkavalleriet": "s_ryttare", "traktorn": "s_forare"}
+
+DJURRUTA = (170, 130)
+DJURFOT = (85, 118)
+DJUR = ("sixten_sitter", "sixten_ligger", "major_sitter", "major_ligger", "gas", "gas_ater", "hona", "hona_ater")
 
 
 def _bilden(svg: str, zoom: float = ZOOM) -> Image.Image:
@@ -147,16 +174,21 @@ def _termos(c: Ikon, x: float, y: float) -> None:
     c.form([(x - 12, y + 1), (x - 12, y - 5), (x + 12, y - 5), (x + 12, y + 1)], "plat", 1.4, skugga=None)
 
 
-def bakgrund() -> Image.Image:
-    # Himlen och gårdarna på håll. Husen är spelets egna bilder, förminskade.
+KVALL = {"himmel": ("#a9b9bd", "#e4cfa6", "#f0bd7c"), "moln": "#f7dfb4", "kulle": "#aeae6c", "ang": "#98a758", "dis": "#efcf98"}
+DAG = {"himmel": ("#c9d8d3", "#dfe2cf", "#f0dfae"), "moln": "#fbf5e6", "kulle": "#b7bf80", "ang": "ang", "dis": "#efe3c2"}
+
+
+def bakgrund(ljus_: dict) -> Image.Image:
+    """Himlen och gårdarna på håll, ängen och snåret. Husen är spelets egna bilder, förminskade."""
     c = Canvas(W, H, seed=1958, fx=1.5)
-    c.raw('<defs><linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d8d3"/><stop offset=".55" stop-color="#dfe2cf"/>'
-          f'<stop offset="1" stop-color="#f0dfae"/></linearGradient></defs><rect width="{W}" height="190" fill="url(#himmel)"/>')
+    a, b, d = ljus_["himmel"]
+    c.raw(f'<defs><linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset=".55" stop-color="{b}"/>'
+          f'<stop offset="1" stop-color="{d}"/></linearGradient></defs><rect width="{W}" height="190" fill="url(#himmel)"/>')
     for x, y, s in ((110, 60, 1.0), (366, 34, 1.3), (560, 74, .9), (724, 40, 1.1)):
         for dx, dy, rx, ry in ((-26, 3, 22, 7), (4, -4, 30, 11), (34, 4, 20, 6)):
-            c.wash(ellipse_points(x + dx * s, y + dy * s, rx * s, ry * s), "#fbf5e6", opacity=.8, wet=.9, solid=False)
+            c.wash(ellipse_points(x + dx * s, y + dy * s, rx * s, ry * s), ljus_["moln"], opacity=.8, wet=.9, solid=False)
     _granar(c, 168)
-    _kulle(c, 176, 10, "#b7bf80", .4)
+    _kulle(c, 176, 10, ljus_["kulle"], .4)
     bild = _bilden(c.to_svg())
 
     for namn, x, y, bredd in (("stugan_torpet", 60, 226, 104), ("honshuset_torpet", 2, 236, 52), ("mangardsbyggnaden_storgarden", 664, 226, 128),
@@ -165,18 +197,24 @@ def bakgrund() -> Image.Image:
         hus = hus.crop(hus.getbbox())
         hus = hus.resize((bredd * ZOOM, round(hus.height * bredd * ZOOM / hus.width)), Image.Resampling.LANCZOS)
         # Luften emellan bleker dem lite.
-        dis = Image.new("RGBA", hus.size, "#efe3c2")
+        dis = Image.new("RGBA", hus.size, ljus_["dis"])
         dis.putalpha(hus.getchannel("A").point(lambda a: int(a * .22)))
         hus.alpha_composite(dis)
         bild.alpha_composite(hus, (x * ZOOM, y * ZOOM - hus.height))
 
-    # Ängen, snåret och muren.
     c = Ikon(77, W, H, fx=.9)
-    _kulle(c, 246, 6, "ang", 2.4)
+    _kulle(c, 246, 6, ljus_["ang"], 2.4)
     for _ in range(70):
         x, y = c.rng.uniform(0, W), c.rng.uniform(248, 290)
         c.line((x, y), (x + c.rng.uniform(-2, 3), y - c.rng.uniform(4, 9)), width=1, color="ang_mork", opacity=.7)
     _hallon(c, 262, 540, 290)
+    bild.alpha_composite(_bilden(c.to_svg()))
+    return bild
+
+
+def muren() -> Image.Image:
+    """Muren med stenarna de sitter på, och gräset framför. Det som är ovanför är genomskinligt."""
+    c = Ikon(77, W, H, fx=.9)
     c.glaze([(-10, FOT - 6), (W + 10, FOT - 6), (W + 10, FOT + 16), (-10, FOT + 16)], "skugga", .5, 5)
     farger = ["granit", "#b0a89c", "#98938c", "#aaa08f", "#8f9290"]
     r = c.rng
@@ -199,7 +237,6 @@ def bakgrund() -> Image.Image:
     for (sx, sy), rx in ((ALGOT, 52), (HOLGER, 54)):
         c.glaze(ellipse_points(sx, MUR + 6, rx + 6, 7), "skugga", .4, 3)
         _sten(c, sx, (sy + MUR + 8) / 2 + 2, rx, (MUR + 10 - sy) / 2 + 3, "#a39c91", 1.8, kant=.1)
-    _termos(c, 394, MUR + 2)
     # Gräset närmast.
     kant = [(x, FOT + 4 + 4 * math.sin(x / 33)) for x in range(-20, W + 21, 14)]
     _yta(c, kant + [(W + 20, H + 20), (-20, H + 20)], "ang")
@@ -216,26 +253,180 @@ def bakgrund() -> Image.Image:
             a = k * 1.257 + r.random()
             c.dot(x + 2.7 * math.cos(a), y + 2.3 * math.sin(a), 1.9, farg, 1)
         c.dot(x, y, 1.5, mitt, 1)
-    fram = _bilden(c.to_svg())
-    bild.alpha_composite(fram)
-    return bild
+    return _bilden(c.to_svg())
 
 
-def _gubbe(figur: str, spegel: bool) -> Image.Image:
-    from people import docka, folk
-    ark = Image.new("RGBA", (RUTA[0] * ZOOM * len(BILDER), RUTA[1] * ZOOM))
-    # Delarna ritas om i dubbel storlek mot spelets ark. Skuggan under behövs inte på en sten.
-    zoom, enstaka = docka.ZOOM, folk.RIGG._enstaka
-    docka.ZOOM, folk.RIGG._enstaka = 4, {"skugga": (Image.new("RGBA", (1, 1)), 0, 0)}
+# ---- Gubbarna, folket och djuren ----
+
+
+def _tom_kopp(c) -> None:
+    """Koppen utan ånga. Han håller den i foten, så att den syns när den är vänd."""
+    c.band([(6, -11), (12, -10), (11, -3), (5, -2)], 1.8, "#f7f1e2", 0.9)
+    c.form([(-7, -15, 1), (7, -15, 1), (5.6, 0), (-5.6, 0)], "#f7f1e2", 1.4)
+    c.form(oval(0, -15, 7, 2.2), "#8d8678", 1.1, skugga=0)
+    c.strek([(-6, -10.4), (6, -10.4)], 1.8, "emalj_bla", spets=False)
+
+
+TERMOS_NER, TERMOS_UPP = 14, -24   # från greppet, i dockans mått
+
+
+def _handtermos(c) -> None:
+    """Den rutiga termosen, med greppet mitt på."""
+    from people.dockstil import rutigt
+    c.form([(-7, -14), (-4.4, -20), (4.4, -20), (7, -14), (7, TERMOS_NER, 1), (-7, TERMOS_NER, 1)], "#b8402f", 1.5, monster=rutigt("#f1e2bd", 8, 1.6))
+    c.form([(-3.6, -19, 1), (-3.2, TERMOS_UPP, 1), (3.2, TERMOS_UPP, 1), (3.6, -19, 1)], "plat", 1.2, skugga=.1)
+
+
+def _tom(p, t: float) -> None:
+    """Sitter med tom kopp: tittar ner i den, vänder den, och tittar upp igen."""
+    from people.rorelser import _sitt, na_rel, nyckla, rikta
+    _sitt(p)
+    ner = nyckla(t, (0, 0.0), (.25, 1.0), (.75, 1.0), (1, 0.0))
+    vand = nyckla(t, (.25, 0.0), (.5, 1.0), (.75, 1.0), (1, 0.0))
+    p.vrid("kropp", 1 + 3 * ner)
+    p.vrid("huvud", 2 + 11 * ner)
+    na_rel(p, "F", .74 + .16 * vand, .34 - .24 * vand)
+    rikta(p, 6 + 144 * vand)
+    na_rel(p, "B", .46, .62)
+
+
+def _haller(p, t: float) -> None:
+    """Står och häller, med andra handen under termosen. Sedan lyfter han den och tittar upp."""
+    from people.rorelser import langs, na, na_rel, rikta, sta
+    sta(p, 8, 2)
+    p.vrid("kropp", 9 - 5 * t)
+    p.vrid("huvud", 9 - 14 * t)
+    na_rel(p, "F", .74, .16 - .06 * t)
+    rikta(p, 116 - 62 * t)
+    na(p, "B", *langs(p, 9))
+
+
+def _sitter(p, t: float) -> None:
+    """Katten sitter: bakdelen i marken, frambenen raka och svansen runt."""
+    p.lagg("kropp", -34, 0, 6)
+    for k in ("ben1", "ben2"):
+        p.vrid(k, 34)
+    for k in ("ben3", "ben4"):
+        p.vrid(k, -38)
+        p.vrid(k + "u", 72)
+        p.skala(k + "u", 1, .6)
+    p.vrid("huvud", 32)
+    p.vrid("svans", -36)
+
+
+def _ligger(p, t: float) -> None:
+    """Ligger platt med hakan mot tassarna."""
+    ner = 13 if p.sk.namn == "sixten" else 17
+    p.lagg("kropp", 0, 0, ner)
+    for k, v in (("ben1", -70), ("ben2", -64), ("ben3", -58), ("ben4", -52)):
+        p.vrid(k, v)
+        p.vrid(k + "u", -20 if k in ("ben1", "ben2") else -34)
+    p.vrid("huvud", 14)
+    p.lagg("huvud", 0, 3, 9 if p.sk.namn == "sixten" else 13)
+    p.vrid("svans", -52 if p.sk.namn == "sixten" else -28)
+
+
+@contextmanager
+def _utklippt(rigg, delar: dict, rorelser: dict):
+    """Delarna ritas om i dubbel storlek mot spelets ark, utan skugga, och med slutscenens egna rörelser."""
+    from people import docka
+    zoom, enstaka, egna = docka.ZOOM, rigg._enstaka, dict(rigg.delar)
+    docka.ZOOM, rigg._enstaka = 4, {"skugga": (Image.new("RGBA", (1, 1)), 0, 0)}
+    for namn, rita in delar.items():
+        rigg.del_(namn, rita, 100)
+    for skelett, nya in rorelser.items():
+        rigg.rorelser[skelett] |= nya
     try:
-        for i, bild in enumerate(BILDER):
-            ruta = Image.new("RGBA", (RUTA[0] * ZOOM, RUTA[1] * ZOOM))
-            x = RUTA[0] - SATE[0] if spegel else SATE[0]
-            docka.satt_ihop(folk.RIGG, figur, "sida", "fika", bild, zoom=SKALA * ZOOM, fot=(x / SKALA, SATE[1] / SKALA), spegel=spegel, bakgrund=ruta)
-            ark.paste(ruta, (i * ruta.width, 0))
+        yield
     finally:
-        docka.ZOOM, folk.RIGG._enstaka = zoom, enstaka
+        docka.ZOOM, rigg._enstaka = zoom, enstaka
+        rigg.delar = egna
+        for skelett, nya in rorelser.items():
+            for namn in nya:
+                del rigg.rorelser[skelett][namn]
+
+
+def _ark(rigg, rutor: list[tuple], ruta: tuple, fot: tuple, skala: float) -> Image.Image:
+    """rutor: (figur, rörelse, bild, spegelvänd). Fötterna eller sätet hamnar i fot, speglat i en spegelvänd ruta."""
+    from people import docka
+    ark = Image.new("RGBA", (ruta[0] * ZOOM * len(rutor), ruta[1] * ZOOM))
+    for i, (figur, rorelse, bild, spegel) in enumerate(rutor):
+        r = Image.new("RGBA", (ruta[0] * ZOOM, ruta[1] * ZOOM))
+        x = ruta[0] - fot[0] if spegel else fot[0]
+        docka.satt_ihop(rigg, figur, "sida", rorelse, bild, zoom=skala * ZOOM, fot=(x / skala, fot[1] / skala), spegel=spegel, bakgrund=r)
+        ark.paste(r, (i * r.width, 0))
     return ark
+
+
+def _rorelser():
+    from people.docka import Rorelse
+    return {"slut_tom": Rorelse(_tom, 5, om=False, verktyg="kopp_tom", vyer=("sida",)), "slut_haller": Rorelse(_haller, 3, om=False, verktyg="handtermos", vyer=("sida",))}
+
+
+def gubbarna() -> tuple[dict[str, Image.Image], dict[str, list[float]]]:
+    """Arken för båda, och var termosens pip är när de häller, räknat från fötterna."""
+    from people import folk
+    ark, pip = {}, {}
+    with _utklippt(folk.RIGG, {"kopp_tom": _tom_kopp, "handtermos": _handtermos}, {"algot": _rorelser(), "holger": _rorelser()}):
+        for namn, figur, spegel in (("algot", "t_gubben", False), ("holger", "s_gubben", True)):
+            sitter = [(figur, "fika", b, spegel) for b in BILDER] + [(figur, "slut_tom", b, spegel) for b in range(5)]
+            ark[namn] = _ark(folk.RIGG, sitter, RUTA, SATE, SKALA)
+            ark[namn + "_haller"] = _ark(folk.RIGG, [(figur, "slut_haller", b, spegel) for b in range(3)], STARUTA, STAFOT, SKALA)
+            f = folk.RIGG.figurer[figur]
+            x, y = folk.RIGG.poser(f.skelett, "slut_haller", "sida")[0].punkt("verktyg", 1, TERMOS_UPP * f.delar["sida"]["verktyg"][1])
+            pip[namn] = [round(x * SKALA * (-1 if spegel else 1), 1), round(y * SKALA, 1)]
+    return ark, pip
+
+
+def folket(lager: str) -> Image.Image:
+    from people import folk
+    rutor = []
+    for i, enhet in enumerate(FOLK[lager]):
+        figur = EGNA.get(enhet, f"{lager}_{enhet}")
+        rutor.append((figur, "vila_" + folk.RIGG.figurer[figur].hall, i * 5 % 24, lager == "s"))
+    with _utklippt(folk.RIGG, {}, {}):
+        return _ark(folk.RIGG, rutor, FOLKRUTA, FOLKFOT, .95)
+
+
+def djuren() -> Image.Image:
+    from animals import djur
+    from people.docka import Rorelse
+    egna = {"slut_sitter": Rorelse(_sitter, 1, vyer=("sida",)), "slut_ligger": Rorelse(_ligger, 1, vyer=("sida",))}
+    with _utklippt(djur.RIGG, {}, {"sixten": egna, "hund": egna}):
+        stora = _ark(djur.RIGG, [("sixten", "slut_sitter", 0, False), ("sixten", "slut_ligger", 0, False), ("major", "sitta", 0, True), ("major", "slut_ligger", 0, True)],
+                     DJURRUTA, DJURFOT, 1.15)
+        faglar = _ark(djur.RIGG, [("gasskvadronen", "vila", 0, False), ("gasskvadronen", "ata", 10, False), ("honschocktruppen", "vila", 0, False), ("honschocktruppen", "ata", 8, False)],
+                      DJURRUTA, DJURFOT, .85)
+    ark = Image.new("RGBA", (stora.width + faglar.width, stora.height))
+    ark.paste(stora, (0, 0))
+    ark.paste(faglar, (stora.width, 0))
+    fat = _bilden(_fat())
+    for i in range(4, 8):
+        # Fatet står framför näbben.
+        x = DJURFOT[0] + (34 if i < 6 else 27)
+        ark.alpha_composite(fat, ((i * DJURRUTA[0] + x - 15) * ZOOM, (DJURFOT[1] - 7) * ZOOM))
+    return ark
+
+
+def _fat() -> str:
+    c = Ikon(6, 30, 12, fx=.4)
+    c.form(oval(15, 7, 13, 4), "#f7f1e2", 1.3, skugga=None)
+    c.form(oval(15, 6.4, 8.5, 2.2), "#d9b277", 1.0, skugga=None)
+    return c.to_svg()
+
+
+def _stralen() -> str:
+    """Kaffet, 8 × 40 enheter. Spelet drar ut det så långt det behövs."""
+    c = Ikon(7, 8, 40, fx=.3)
+    c.streck([(4, 0), (3.6, 20), (4, 40)], 4.2, spets=False)
+    c.streck([(4, 0), (3.6, 20), (4, 40)], 2.2, "#7a4a2a", spets=False)
+    return c.to_svg()
+
+
+def _termosbild() -> str:
+    c = Ikon(8, 40, 80, fx=.9)
+    _termos(c, 20, 76)
+    return c.to_svg()
 
 
 def _kopp() -> str:
@@ -249,27 +440,113 @@ def _kopp() -> str:
     return c.to_svg()
 
 
-def platser() -> list[list[float]]:
-    """Kopparna: först raden mellan gubbarna, från termosen och utåt, sedan bakom, och sist utanför dem."""
-    ut = []
-    for y, forskjut in ((MUR + 6, 0), (MUR - 3, 10)):
-        rad = [394 + sida * (26 + forskjut + 20 * i) for i in range(6) for sida in (-1, 1)]
-        ut += [[x, y] for x in rad if 274 < x < 500]
-    ytter = [x for i in range(6) for x in (112 - 19 * i, 694 + 19 * i)]
-    ut += [[x, MUR + 6] for x in ytter] + [[x, MUR - 3] for x in ytter]
-    # Fler än så får stå i gräset framför muren.
-    ut += [[394 + sida * (10 + 21 * i), FOT + 22] for i in range(17) for sida in (-1, 1)]
-    return ut
+def platser(x0: float) -> list[list[float]]:
+    """
+    Kopparna när Holger serverar, som står till höger: först den han häller i, sedan raden bort mot den andre och
+    raden bakom. Fler än så får stå i gräset framför muren. När Algot serverar speglas platserna.
+    """
+    ut = [[round(x0 - 21 * i, 1), MUR + 6] for i in range(11)]
+    ut += [[round(x0 - 10 - 21 * i, 1), MUR - 3] for i in range(11)]
+    return ut + [[round(x0 + 40 - 21 * i, 1), FOT + 20 + (i % 2) * 3] for i in range(26)]
+
+
+def folkplatser() -> list[list[float]]:
+    """Vinnarens folk på ängen när Algot har vunnit, de främsta först. Speglas för Holger."""
+    return [[116, 286], [270, 284], [66, 288], [18, 286], [316, 280], [92, 268], [42, 268], [294, 262], [140, 264], [242, 264], [346, 262], [2, 266]]
+
+
+def fagelplatser() -> list[list[float]]:
+    """Fåglarna i gräset, från vinnarens sida och inåt. Speglas för Holger."""
+    return [[40 + 62 * i + (18 if rad else 0), 378 + 16 * rad] for rad in (0, 1) for i in range(12)]
 
 
 def bygg(mapp: Path) -> None:
     mapp.mkdir(parents=True, exist_ok=True)
-    bakgrund().convert("RGB").save(mapp / "slutscen.png", optimize=True)
-    _gubbe("t_gubben", False).save(mapp / "slutscen_algot.png", optimize=True)
-    _gubbe("s_gubben", True).save(mapp / "slutscen_holger.png", optimize=True)
-    _bilden(_kopp()).save(mapp / "slutscen_kopp.png", optimize=True)
-    data = {"storlek": [W, H], "ruta": list(RUTA), "bilder": len(BILDER),
-            "algot": [ALGOT[0] - SATE[0], ALGOT[1] - SATE[1]], "holger": [HOLGER[0] - (RUTA[0] - SATE[0]), HOLGER[1] - SATE[1]],
-            "koppar": platser()}
+    bakgrund(DAG).convert("RGB").save(mapp / "slutscen_dag.png", optimize=True)
+    bakgrund(KVALL).convert("RGB").save(mapp / "slutscen_kvall.png", optimize=True)
+    muren().save(mapp / "slutscen_mur.png", optimize=True)
+    ark, pip = gubbarna()
+    for namn, bild in ark.items():
+        bild.save(mapp / f"slutscen_{namn}.png", optimize=True)
+    for lager in FOLK:
+        folket(lager).save(mapp / f"slutscen_folk_{lager}.png", optimize=True)
+    djuren().save(mapp / "slutscen_djur.png", optimize=True)
+    for namn, svg in (("kopp", _kopp()), ("strale", _stralen()), ("termos", _termosbild())):
+        _bilden(svg).save(mapp / f"slutscen_{namn}.png", optimize=True)
+    data = {"storlek": [W, H], "ruta": list(RUTA), "algot": [ALGOT[0] - SATE[0], ALGOT[1] - SATE[1]], "holger": [HOLGER[0] - (RUTA[0] - SATE[0]), HOLGER[1] - SATE[1]],
+            "staruta": list(STARUTA), "algot_haller": [STAR["algot"][0] - STAFOT[0], STAR["algot"][1] - STAFOT[1]],
+            "holger_haller": [STAR["holger"][0] - (STARUTA[0] - STAFOT[0]), STAR["holger"][1] - STAFOT[1]],
+            "pip": {g: [round(STAR[g][0] + pip[g][0], 1), round(STAR[g][1] + pip[g][1], 1)] for g in pip},
+            "folkruta": list(FOLKRUTA), "folkfot": list(FOLKFOT), "folk": {k: list(v) for k, v in FOLK.items()}, "folkplatser": folkplatser(),
+            "djurruta": list(DJURRUTA), "djurfot": list(DJURFOT), "djur": list(DJUR), "fagelplatser": fagelplatser(),
+            "koppar": platser(round(STAR["holger"][0] + pip["holger"][0], 1))}
     (mapp / "slutscen.json").write_text(json.dumps(data) + "\n", encoding="utf-8", newline="\n")
     print("  ui/slutscen")
+
+
+# ---- Förhandsvisningen ----
+
+
+def satt_ihop(mapp: Path, vinnare: str, vann: bool, man: int, faglar: int, ute: bool = False) -> Image.Image:
+    """Samma sak som EndPicture i spelet. vann: det är vinnaren som tittar."""
+    d = json.loads((mapp / "slutscen.json").read_text(encoding="utf-8"))
+
+    def las(namn: str) -> Image.Image:
+        return Image.open(mapp / f"slutscen_{namn}.png").convert("RGBA")
+
+    forlorare = "holger" if vinnare == "algot" else "algot"
+    serverar, sitter = (forlorare, vinnare) if vann else (vinnare, forlorare)
+    bild = las("dag" if vann else "kvall")
+    spegel = vinnare == "holger"
+
+    def ruta(ark: Image.Image, i: int, matt: list, at: tuple, vand: bool = False) -> None:
+        b = ark.crop((round(i * matt[0] * ZOOM), 0, round((i + 1) * matt[0] * ZOOM), ark.height))
+        if vand:
+            b = b.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        x, y = round(at[0] * ZOOM), round(at[1] * ZOOM)
+        yta = Image.new("RGBA", bild.size)
+        yta.paste(b, (x, y))
+        bild.alpha_composite(yta)
+
+    if vann:
+        lag = "t" if vinnare == "algot" else "s"
+        folk = las("folk_" + lag)
+        platser_ = sorted(d["folkplatser"][:man], key=lambda p: p[1])
+        for i, (x, y) in enumerate(platser_):
+            fx = d["folkruta"][0] - d["folkfot"][0] if spegel else d["folkfot"][0]
+            ruta(folk, i * 2 % len(FOLK[lag]), d["folkruta"], ((W - x if spegel else x) - fx, y - d["folkfot"][1]))
+    if not ute:
+        ruta(las(serverar + "_haller"), 0, d["staruta"], d[serverar + "_haller"])
+    bild.alpha_composite(las("mur"))
+    kopp = las("kopp")
+    vand = serverar == "algot"
+    if not ute:
+        for x, y in sorted(d["koppar"][:max(1, man)], key=lambda p: p[1]):
+            bild.alpha_composite(kopp, (round(((W - x if vand else x) - 10) * ZOOM), round((y - 20) * ZOOM)))
+        px, py = d["pip"][serverar]
+        s = las("strale").resize((8 * ZOOM, round((MUR - 7 - py) * ZOOM)))
+        bild.alpha_composite(s, (round((px - 4) * ZOOM), round(py * ZOOM)))
+    else:
+        bild.alpha_composite(las("termos"), ((394 - 20) * ZOOM, (MUR + 2 - 76) * ZOOM))
+    ruta(las(sitter), 0 if vann else 8, d["ruta"], d[sitter])
+    djur = las("djur")
+    fx, fy = d["djurfot"]
+    vinner = "sitter" if not ute else "ligger"
+    ruta(djur, DJUR.index("sixten_" + (vinner if vinnare == "algot" else "ligger")), d["djurruta"], (72 - fx, MUR + 5 - fy))
+    ruta(djur, DJUR.index("major_" + ("ligger" if vinnare == "algot" else vinner)), d["djurruta"], (738 - (d["djurruta"][0] - fx), MUR + 5 - fy))
+    for i, (x, y) in enumerate(sorted(d["fagelplatser"][:faglar], key=lambda p: p[1])):
+        ruta(djur, 4 + i % 2, d["djurruta"], ((W - x if spegel else x) - (d["djurruta"][0] - fx if spegel else fx), y - fy), spegel)
+    return bild
+
+
+def main() -> None:
+    from render import GAME_ART
+    bilder = [satt_ihop(GAME_ART / "ui", *a) for a in (("algot", True, 9, 6), ("holger", False, 14, 0), ("holger", True, 5, 0), ("algot", False, 1, 8), ("holger", False, 0, 0, True))]
+    ark = Image.new("RGB", (W * 2, H * 3), "white")
+    for i, b in enumerate(bilder):
+        ark.paste(b.convert("RGB").resize((W, H), Image.Resampling.LANCZOS), (i % 2 * W, i // 2 * H))
+    ark.save(sys.argv[1])
+
+
+if __name__ == "__main__":
+    main()

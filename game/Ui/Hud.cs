@@ -10,6 +10,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
 
 namespace Hallonkriget.Game.Ui;
@@ -26,7 +27,9 @@ namespace Hallonkriget.Game.Ui;
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
 ///     NoticeSign                                    beskedet om förbindelsen i en match mot andra
-///     EndScene, DiaryPage                           slutscenen och statistiken
+///     EndMoment                                     ögonblicket före slutet: kameran går till platsen där det avgjordes
+///     EndScene, DiaryPage                           slutscenen, och uppslaget i dagboken
+///     MatchMemory, DiaryWriter                      det som hände under matchen, och raderna om det (data/dagboken.json)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och sidan efter ett uppdrag
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
@@ -60,6 +63,8 @@ public partial class Hud : CanvasLayer
     private NoticeSign _notice = null!;
     private GoalNote _goals = null!;
     private MapOverlay? _overlay;
+    private EndMoment? _moment;
+    private Action? _putBack;
     private EndScene? _end;
     private MissionEnd? _missionEnd;
     private bool _watching;
@@ -102,7 +107,10 @@ public partial class Hud : CanvasLayer
     public Mission? Mission => State.Mission?.Mission;
 
     /// <summary>Menyn eller slutscenen ligger över spelet: tangenterna gäller inte kartan.</summary>
-    public bool Blocked => _menu.Visible || _end is not null || _missionEnd is not null;
+    public bool Blocked => _menu.Visible || _moment is not null || _end is not null || _missionEnd is not null;
+
+    /// <summary>Matchen är just avgjord och kameran är på väg dit det hände: bara kartan och berättaren syns.</summary>
+    public bool IsDeciding => _moment is not null;
 
     /// <summary>Slutscenen eller sidan efter ett uppdrag visas.</summary>
     public bool Ended => _end is not null || _missionEnd is not null;
@@ -219,7 +227,7 @@ public partial class Hud : CanvasLayer
 
     public override void _Process(double delta)
     {
-        if (Match is null) return;
+        if (Match is null || IsDeciding) return;
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -246,13 +254,69 @@ public partial class Hud : CanvasLayer
         if (State.Mission is { } mission)
         {
             // I ett uppdrag är det målen som avgör, inte vem som har förråd kvar.
-            if (mission.Outcome != MissionOutcome.Ongoing) ShowMissionEnd();
+            if (mission.Outcome != MissionOutcome.Ongoing) EndMission(mission);
         }
         else if (State.Winner >= 0)
         {
-            if (_end is not { Decided: true }) ShowEnd(State.Winner);
+            if (_end is not { Decided: true }) End();
         }
-        else if (State.Players[Me].Defeated && !_watching) ShowEnd(EndScene.Undecided);
+        else if (State.Players[Me].Defeated && !_watching && _end is null) End();
+    }
+
+    /// <summary>
+    /// Matchen är avgjord, eller vi är ute. Kameran går först till platsen där det hände och berättaren säger vem som
+    /// stod där. Den som redan satt vid slutscenen när kriget tog slut får svaret direkt.
+    /// </summary>
+    private void End()
+    {
+        void Show() => ShowEnd(State.Winner >= 0 ? State.Winner : EndScene.Undecided);
+        // Den som föll sist är den det handlar om.
+        var loser = State.Players.Where(p => p.Defeated).MaxBy(p => p.DefeatedAt);
+        if (_end is not null || loser is null || Match.Memory.BlowTo(loser.Id) is not { } blow)
+        {
+            Show();
+            return;
+        }
+        string key = loser.Id == Me ? "avgorandet_forlust" : State.Winner == Me ? "avgorandet_vinst" : "avgorandet_andra";
+        if (key != "avgorandet_andra" && blow.House is null) key += "_man";
+        string line = _narrator.Lines.Say(key, blow.Tick / GameState.TicksPerSecond, ("tid", Catalog.Clock(blow.Tick).Split(' ')[1].Replace(':', '.')), ("plats", blow.Place),
+            ("vilka", blow.House is { } house ? _narrator.Lines.Units(State, house.Unit, house.Count, house.By) : ""));
+        Decide(blow.At, Show);
+        _narrator.Announce(blow.Tick, line, blow.At);
+    }
+
+    /// <summary>I ett uppdrag är det ögonblicket bara till när ett hus avgjorde det. Berättaren har då redan sagt sin vanliga rad.</summary>
+    private void EndMission(MissionState mission)
+    {
+        if (_missionEnd is not null) return;
+        // Den som stänger fönstret under tiden ska ändå ha klarat det.
+        if (mission.Outcome == MissionOutcome.Won) CampaignProgress.Complete(mission.Mission, mission.EndedAt);
+        if (Match.Memory.Taken.LastOrDefault() is { } house && house.Tick >= mission.EndedAt - 2 * GameState.TicksPerSecond) Decide(house.At, ShowMissionEnd);
+        else ShowMissionEnd();
+    }
+
+    private void Decide(TilePoint at, Action then)
+    {
+        _menu.Close();
+        if (_news.Visible) _news.Toggle();
+        // Allt utom berättaren går undan, och kommer tillbaka som det var.
+        var hidden = _narrator.GetParent().GetChildren().OfType<Control>().Where(c => c != _narrator && c.Visible).ToList();
+        foreach (var c in hidden) c.Visible = false;
+        _overlay!.Visible = false;
+        _narrator.IsAlone = true;
+        _putBack = () =>
+        {
+            foreach (var c in hidden) c.Visible = true;
+            if (IsInstanceValid(_overlay)) _overlay!.Visible = true;
+            _narrator.IsAlone = false;
+            _moment = null;
+        };
+        _moment = new EndMoment(Match, Camera, WorldView.TileCenter(at), () =>
+        {
+            _putBack();
+            then();
+        }) { Name = "Avgorandet" };
+        AddChild(_moment);
     }
 
     /// <summary>Slutscenen med en vinnare, eller EndScene.Undecided när bara den egna gården är ute. Matchen stannar.</summary>
@@ -280,6 +344,11 @@ public partial class Hud : CanvasLayer
 
     private void CloseEnd()
     {
+        if (_moment is { } moment)
+        {
+            _putBack!();
+            moment.QueueFree();
+        }
         _missionEnd?.QueueFree();
         _missionEnd = null;
         _end?.QueueFree();
@@ -384,7 +453,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Escape: stänger det som ligger överst, annars avbryter, och öppnar menyn när det inte finns något att avbryta.</summary>
     public void Escape()
     {
-        if (_end is not null || _missionEnd is not null) return;
+        if (IsDeciding || _end is not null || _missionEnd is not null) return;
         if (_menu.Visible) _menu.Back();
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();
