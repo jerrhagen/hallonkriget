@@ -23,7 +23,7 @@ from pathlib import Path
 MISSIONS = ["midsommar", "stenbacken", "prasten", "skrothogen", "gassen", "kalla_natter", "hallonsnaret", "flaskkavalleriet", "kaffebrist", "mobilisering"]
 MAPS = ["grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken"]
 WRONG = re.compile(r"SCRIPT ERROR|Unhandled|Exception|^\s*ERROR:|USER ERROR|Parameter \"|Condition \"", re.M)
-KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab"]
+KEYS = ["Escape", "Escape", "Space", "1", "2", "H", "Q", "G", "B", "F1", "F2", "F3", "F4", "F5", "F9", "Plus", "Minus", "Up", "Down", "W", "A", "Enter", "Tab"]
 
 
 class Stuck(Exception):

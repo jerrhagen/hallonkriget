@@ -30,6 +30,7 @@ namespace Hallonkriget.Game.Ui;
 ///     EndMoment                                     ögonblicket före slutet: kameran går till platsen där det avgjordes
 ///     EndScene, DiaryPage                           slutscenen, och uppslaget i dagboken
 ///     MatchMemory, DiaryWriter                      det som hände under matchen, och raderna om det (data/dagboken.json)
+///     BookPage, BookArticle, ChainView              Gårdsboken: bladet, sidorna och kedjorna (sim/Handbook)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och beskedet efter ett uppdrag
 ///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
@@ -63,6 +64,9 @@ public partial class Hud : CanvasLayer
     private ScrollContainer _scroll = null!;
     private Minimap _minimap = null!;
     private TopBar _bar = null!;
+
+    /// <summary>Allt som ligger över kartan. Går undan medan Gårdsboken är uppe, för den tar samma plats.</summary>
+    private readonly Control _overMap = new() { Name = "Over kartan", MouseFilter = Control.MouseFilterEnum.Ignore };
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
     private NewsPanel _news = null!;
@@ -202,7 +206,9 @@ public partial class Hud : CanvasLayer
         _notice = new NoticeSign(this) { Name = "Besked" };
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
-        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _narrator, _news, _bar, _notice, _menu, Card);
+        _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _overMap.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _narrator, _news, _bar, _notice);
+        root.With(_overMap, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -242,6 +248,7 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         if (Match is null || IsDeciding) return;
+        _overMap.Visible = !Reading;
         _refresh -= delta;
         if (_refresh > 0) return;
         _refresh = RefreshSeconds;
@@ -485,6 +492,33 @@ public partial class Hud : CanvasLayer
         }
         _scroll.ScrollVertical = 0;
         RefreshSoon();
+    }
+
+    // ---- Gårdsboken ----
+
+    /// <summary>Ligger boken uppe?</summary>
+    public bool Reading => _menu.Reading;
+
+    /// <summary>Slår upp en sida i Gårdsboken. Spelet står still så länge.</summary>
+    public void OpenBook(BookTopic? topic)
+    {
+        if (!Blocked) _menu.OpenBook(topic);
+    }
+
+    /// <summary>Det B slår upp: det musen pekar på, i panelen eller på kartan, annars det valda huset. Null är där man var sist.</summary>
+    public BookTopic? PointedTopic()
+    {
+        if (Card.Topic is { } topic) return topic;
+        if (Tools.Placing is { } placing) return BookTopic.Of(placing);
+        // Över panelen pekar musen inte på kartan, fast den ligger bakom.
+        if (GetViewport().GuiGetHoveredControl() is null)
+        {
+            if (World.PersonAt(Tools.Mouse) is { } p)
+                return p.Unit >= 0 ? BookTopic.Of(Data.Units[p.Unit]) : Data.Professions.FirstOrDefault(x => x.Role == p.Role && (p.Role != Sim.People.PersonRole.Worker || x.Id == p.Profession)) is { } job ? BookTopic.Of(job) : null;
+            if (World.DroppedAt(Tools.Mouse) is { } lost) return BookTopic.Of(Data.Goods[lost.Good]);
+            if (Tools.HoveredHouse is { } house) return BookTopic.Of(house.Def);
+        }
+        return SelectedBuilding >= 0 ? BookTopic.Of(State.Buildings[SelectedBuilding].Def) : null;
     }
 
     /// <summary>Lägger undan verktyget, annars släpper grupperna eller stänger huset. Svarar false om inget var valt.</summary>
