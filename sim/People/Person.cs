@@ -73,6 +73,30 @@ public enum PersonJob : byte
     /// <summary>Hantlangaren går till en stigruta där stenen ligger, och lägger grus (TargetTile).</summary>
     ToGravel,
     LayingGravel,
+
+    /// <summary>Bäraren har blivit skrämd och springer.</summary>
+    Scared,
+
+    /// <summary>Bäraren går och hämtar något som ligger på marken (Target är DroppedGood.Id).</summary>
+    ToDropped,
+}
+
+/// <summary>Varför någon står still mitt i det hen gör (sim/Humor). Sedan går hen vidare som om inget hade hänt.</summary>
+public enum PauseKind : byte
+{
+    None,
+
+    /// <summary>Drängen röker en pipa, och står i vägen.</summary>
+    Pipe,
+
+    /// <summary>Suggan äter potatis.</summary>
+    Potato,
+
+    /// <summary>Hönan sover på stående fot.</summary>
+    Nap,
+
+    /// <summary>Det sitter en katt på bordet.</summary>
+    CatOnTable,
 }
 
 /// <summary>
@@ -185,6 +209,19 @@ public sealed class Person
     public int WorkBonusTicks { get; internal set; }
     public int AttackBonusTicks { get; internal set; }
 
+    /// <summary>Varför personen står still just nu, och hur länge till.</summary>
+    public PauseKind Pause { get; internal set; }
+    public int PauseTicks { get; internal set; }
+
+    /// <summary>Drängen: tick kvar till nästa pipa. Under noll är han sen med den.</summary>
+    public int PipeTimer { get; internal set; }
+
+    /// <summary>Till det här ticket blir bäraren inte skrämd igen.</summary>
+    public int CalmUntil { get; internal set; }
+
+    /// <summary>Till det här ticket är suggan mätt på potatis, eller hönan utsövd.</summary>
+    public int SatedUntil { get; internal set; }
+
     internal readonly List<TilePoint> Path = new();
     internal int PathIndex;
 
@@ -250,6 +287,11 @@ public sealed class Person
         h.Add(TraySurrogate);
         h.Add(TrayFood);
         h.Add(TrayFoodGood);
+        h.Add((byte)Pause);
+        h.Add(PauseTicks);
+        h.Add(PipeTimer);
+        h.Add(CalmUntil);
+        h.Add(SatedUntil);
         h.Add(PathIndex);
         h.Add(Path.Count);
         foreach (var p in Path)

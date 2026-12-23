@@ -44,6 +44,7 @@ public sealed partial class GameState
     internal Person SpawnPerson(byte owner, PersonRole role, TilePoint tile, string profession = "")
     {
         var person = new Person(_nextPersonId++, owner, role, profession, tile, WalkSpeed, Data.Mood.Max, Data.Mood.TicksPerPoint);
+        person.PipeTimer = FirstPipe(person.Id);
         _people.Add(person);
         PeopleOnTile[Map.Index(tile)]++;
         return person;
@@ -98,6 +99,7 @@ public sealed partial class GameState
                 else if (p.Job == PersonJob.InBarracks) LeaveBarracksToEat(p);
                 continue;
             }
+            if (StandsStill(p)) continue;
             if (p.Role == PersonRole.Soldier && p.Job is PersonJob.Idle or PersonJob.Soldiering)
             {
                 UpdateSoldier(p);
@@ -122,6 +124,7 @@ public sealed partial class GameState
             return;
         }
 
+        if (LightsPipe(p)) return;
         var next = p.Path[p.PathIndex + 1];
         var goal = p.Path[^1];
         var move = MoveOf(p);
@@ -134,7 +137,7 @@ public sealed partial class GameState
         }
 
         int nextIndex = Map.Index(next);
-        if (p.WaitTicks < MaxWaitTicks && PeopleOnTile[nextIndex] >= RoomOnPath(next))
+        if (p.WaitTicks < PatienceAt(nextIndex) && CrowdAt(nextIndex) >= RoomOnPath(next))
         {
             p.WaitTicks++;
             NoteCrowding(next);
@@ -162,6 +165,7 @@ public sealed partial class GameState
     public int EffectiveSpeed(Person p)
     {
         int speed = p.SpeedBonusTicks > 0 ? p.Speed * (100 + Data.BonusPercent(FoodBonus.Speed)) / 100 : p.Speed;
+        speed = HumorSpeed(p, speed);
         if (p.Group < 0 || p.Foe >= 0 || p.Job != PersonJob.Soldiering) return speed;
         int pace = _groups[p.Group].Pace;
         return pace > 0 ? IntMath.Min(speed, pace) : speed;
@@ -266,6 +270,14 @@ public sealed partial class GameState
 
             case PersonJob.ToPickup:
                 ArriveAtPickup(p);
+                break;
+
+            case PersonJob.Scared:
+                MakeIdle(p);
+                break;
+
+            case PersonJob.ToDropped:
+                PickUp(p);
                 break;
 
             case PersonJob.ToRepair:

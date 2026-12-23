@@ -87,6 +87,12 @@ public enum CommandType : byte
 
     /// <summary>Grusa en stigruta. A och B: rutan. Bärare bär dit stenen och en hantlangare lägger den.</summary>
     PlanGravel = 25,
+
+    /// <summary>
+    /// Skicka Sixten eller Major. A och B: rutan. C: byggnadens id, eller -1 för bara rutan. Hos grannen stjäl katten ur huset
+    /// eller sätter sig på bordet, och hunden skrämmer dem som går förbi. En egen hundkoja: hunden följer med. Den egna stugan: hem.
+    /// </summary>
+    SendScout = 26,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

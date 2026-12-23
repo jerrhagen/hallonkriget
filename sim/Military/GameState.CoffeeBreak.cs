@@ -172,6 +172,8 @@ public sealed partial class GameState
             return;
         }
 
+        if (TreatsNeighbour(p, u)) return;
+
         if (!(p.TrayCups > 0 && BreakIsNear) && NearestStoreWithTray(p) is { } store)
         {
             if (p.Tile == store.Entrance)
