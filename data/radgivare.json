@@ -13,6 +13,32 @@
       "kyrktid": "Klockorna ringer. Folk slår inte på varandra i kyrktid, och de tar inga hus. Gäss är inte troende. Det kan vara bra att veta.",
       "gast": "Vår kaffedräng bjöd grannens soldat på kaffe. Nu måste han stanna och tacka. En armé som tackar anfaller ingen."
     },
+    "slaget": {
+      "vunnet": [
+        "Vi vann. De som gick hem behöver sova innan de slåss igen. Vill du ta något av grannen är det nu.",
+        "Det där gick bra. Grannen är färre en stund. Det är oftast då man går dit."
+      ],
+      "dyrt": [
+        "Vi står kvar, men {antal} gick hem. Den som har sovit ut är rekryt igen och vill ha nya redskap. Gå inte vidare innan dess.",
+        "Vi vann, sägs det. {Antal} av oss ligger och sover. Rusta om innan grannen räknar oss."
+      ],
+      "hemma": [
+        "Vi förlorade, och de står nästan på trappan. {Antal} gick hem. Beställ i logen och samla resten vid huset som de går mot.",
+        "Det gick inte. De är kvar och tar det hus som ingen står vid. Ställ någon vid dörren."
+      ],
+      "borta": [
+        "Vi gick dit och {antal} gick hem. Nästa gång behöver vi vara fler, eller komma från sidan.",
+        "Det var deras gård och de var hemma. Vila, ät, rusta om. Sedan kan man tänka på det igen."
+      ],
+      "djuren": [
+        "Fåglarna sprang hem till sig. De kommer inte tillbaka, så det behövs nya.",
+        "Vi har färre fåglar nu. De går inte att väcka som folk. Det behövs nya."
+      ],
+      "jamnt": [
+        "Ingen vann. Den som rustar först vinner nästa gång. Jag säger bara det.",
+        "Det blev inget av med det. Ge dem mat, så är de gladare än grannens."
+      ]
+    },
     "varningar": {
       "hus_faller": [
         "Någon står i dörren till {byggnad} och låtsas bo där. Skicka soldater dit nu.",
@@ -132,6 +158,32 @@
       "bortjagad": "Jag har omgrupperat hemåt. En ensam hund ska inte möta soldater. Åter i tjänst om en minut.",
       "kyrktid": "Kyrktid. Ingen slår och inga hus tas förrän klockorna tystnat. Djuren har inte fått ordern.",
       "gast": "Kaffedrängen har bjudit fienden. Fienden tackar, och står still så länge. Jag väljer att kalla det taktik."
+    },
+    "slaget": {
+      "vunnet": [
+        "Fienden har vikit. Han är försvagad tills de som gick hem har rustats på nytt. Gå på nu, medan det varar.",
+        "Seger. Rekommendation: ta närmaste hus innan de hinner tillbaka."
+      ],
+      "dyrt": [
+        "Platsen är vår. Priset: {antal} man hemma. Den som gått hem är rekryt igen och behöver ny utrustning. Håll ställningen så länge.",
+        "Vunnet, men dyrt. {Antal} man ska rustas om i logen. Inget anfall innan dess."
+      ],
+      "hemma": [
+        "Vi har förlorat på egen mark. {Antal} man hemma. Beställ i Logen och ställ alla som finns vid huset de går mot.",
+        "Fienden står kvar på vår gård. Han tar det hus som är obevakat. Bevaka det."
+      ],
+      "borta": [
+        "Anfallet är tillbakaslaget. {Antal} man hemma. Rusta om, bli fler, gå runt till flanken.",
+        "Vi var för få. Det är inte modet det är fel på, det är antalet."
+      ],
+      "djuren": [
+        "Fåglarna har rymt fältet. De återkommer inte. Nya krävs.",
+        "Förluster: djur. De går inte att kalla in igen. Skaffa nya."
+      ],
+      "jamnt": [
+        "Oavgjort. Den som rustar snabbast avgör nästa. Det bör vara vi.",
+        "Inget avgörande. Se till att manskapet får mat före nästa drabbning."
+      ]
     },
     "varningar": {
       "hus_faller": [

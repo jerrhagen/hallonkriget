@@ -47,7 +47,9 @@ public partial class PersonView : Node2D
     private float _pace;
     private int _carrying = -2, _carryingCount;
     private int _unit = -1, _hopUntil, _strikes, _hits, _loadedAt, _eatUntil;
-    private bool _shuffling, _noCoffee, _caught, _sits, _swung;
+    private bool _shuffling, _noCoffee, _caught, _sits, _swung, _settled;
+    private int _stoodSince;
+    private TilePoint _stoodAt;
     private int _quitUntil;
     private Action? _onHit;
     private FieldWork? _work;
@@ -62,7 +64,7 @@ public partial class PersonView : Node2D
         Name = $"person_{person.Id}";
         // Två på samma ruta ska inte stå i varandra. Samma person hamnar alltid på samma ställe.
         _spread = new Vector2(person.Id % 5 - 2, (person.Id / 5 + person.Id * 2) % 5 - 2);
-        _spread *= new Vector2(7, 5);
+        _spread *= new Vector2(8, 6);
         _offset = _spread;
         _doll = new Klippdocka("t_barare");
         _doll.SetPhase(person.Id * 0.377f);
@@ -178,6 +180,8 @@ public partial class PersonView : Node2D
         if (_work is not null) return _work.At - sim;
         if (Person.Role == PersonRole.Soldier && Person.Job == PersonJob.Soldiering)
         {
+            // Rasten tar man där man är, också mitt på vägen.
+            bool stands = Person.StepProgress >= Person.StepTotal && (!Person.IsMoving || GroupOf(state) is { } own && own.StillUntil > state.TickCount);
             if (Birds && Person.StepProgress >= Person.StepTotal && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey) return Flutter(state, prey) - sim;
             if (_world.Order.InClash(Person.Id) is { } at) return at - sim;
             if (_world.Order.Pull(Person.Id, sim) is { } pull) return pull;
@@ -191,25 +195,74 @@ public partial class PersonView : Node2D
                 // Framme vid huset: de trängs runt dörren i stället för att stå i givakt på gården.
                 var door = WorldView.TileCenter(state.Buildings[group.Target].Entrance) - new Vector2(0, WorldView.Tile * 0.3f);
                 var to = door - sim;
-                if (to.Length() < WorldView.Tile * 2.6f) return to * 0.42f + _spread * 0.8f;
+                if (to.Length() < WorldView.Tile * 2.6f) return OnOwnSpot(to * 0.42f + _spread * 0.8f);
             }
-            return _world.Order.Offset(state, Person, group) + _spread * (animal ? 0.9f : 0.25f) + lean;
+            var offset = _world.Order.Offset(state, Person, group, stands) + _spread * (animal ? 0.9f : 0.25f) + lean;
+            return stands ? OnOwnSpot(offset) : offset;
+
+            Vector2 OnOwnSpot(Vector2 wish) => _world.Places.Stand(Person.Id, sim + wish, Half, Height, inRank: true) - sim;
         }
-        bool hammering = IsHammering(Person);
-        int before = 0;
-        // De som väntar på arbete ställer sig i en ring på rutan, utanför dem som bygger i mitten, i stället för i en klunga.
-        if (Person.Job == PersonJob.Idle && !Person.IsMoving)
+        if (IsHammering(Person))
         {
+            int before = 0;
             foreach (var p in state.People)
-                if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && p.Job == PersonJob.Idle && !p.IsMoving) before++;
-            float angle = Person.Tile.X * 1.7f + Person.Tile.Y * 0.9f + before * 2.4f;
-            return new Vector2(Mathf.Cos(angle) * (56 + before * 3), Mathf.Sin(angle) * (36 + before * 2) + 6) + _spread * 0.6f;
+                if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && IsHammering(p)) before++;
+            // Byggarna står på var sin sida om det de hamrar på
+            var at = new Vector2((before % 2 == 0 ? -1 : 1) * (24 + before / 2 * 38), before / 2 * 14);
+            _world.Places.Reserve(Person.Id, sim + at, Half, Height);
+            return at;
         }
-        if (!hammering) return _spread;
+        if (Person.Inside) return _spread;
+        if (Person.IsMoving) return InCompany(state);
+        if (Person.Job is not (PersonJob.Idle or PersonJob.Resting))
+        {
+            _world.Places.Reserve(Person.Id, sim + _spread, Half, Height);
+            return _spread;
+        }
+        // Den som just har blivit ledig får ofta något nytt att göra med en gång, och går inte åt sidan för det.
+        return Stood(state) < Second ? _offset : _world.Places.Stand(Person.Id, sim + _spread, Half, Height, inRank: false) - sim;
+    }
+
+    /// <summary>
+    /// De som ger sig av från samma ställe i samma stund går i samma takt hela vägen. De går två och två efter varandra i stället för i
+    /// varandra. Följet drar ihop sig på slutet, så att ingen försvinner in genom dörren långt ifrån den.
+    /// </summary>
+    private Vector2 InCompany(GameState state)
+    {
+        if (Person.StepProgress >= Person.StepTotal || Person.From == Person.Tile) return _spread;
+        int before = 0, all = 0;
         foreach (var p in state.People)
-            if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && IsHammering(p)) before++;
-        // Byggarna står på var sin sida om det de hamrar på
-        return new Vector2((before % 2 == 0 ? -1 : 1) * (24 + before / 2 * 22), before / 2 * 6);
+        {
+            if (p.Tile != Person.Tile || p.From != Person.From || p.Inside || p.Role == PersonRole.Soldier || Math.Abs(p.StepProgress - Person.StepProgress) * 5 > Person.StepTotal) continue;
+            all++;
+            if (p.Id < Person.Id) before++;
+        }
+        if (all < 2) return _spread;
+        var ahead = (WorldView.TileCenter(Person.Tile) - WorldView.TileCenter(Person.From)).Normalized();
+        float left = Mathf.Clamp(Person.StepsLeft / 3f, 0, 1);
+        return new Vector2(-ahead.Y, ahead.X) * (before % 2 == 0 ? -15 : 15) - ahead * Mathf.Min(before, 6) * 34 * left + _spread * 0.3f;
+    }
+
+    private const int Second = GameState.TicksPerSecond;
+
+    /// <summary>Halva bredden och höjden i bild, för den som står bredvid.</summary>
+    private float Half => Mathf.Max(15, _doll.Figure.ShadowWidth * _doll.Scale.X * 0.46f);
+    private float Height => _doll.Figure.Height * _doll.Scale.Y;
+
+    /// <summary>Hur länge hen har stått på rutan.</summary>
+    private int Stood(GameState state) => state.TickCount - _stoodSince;
+
+    /// <summary>Var femte ledig bärare och hantlangare sätter sig i gräset efter en stund, om det inte är något fel på humöret.</summary>
+    private bool SitsInGrass(GameState state) => Person.Job == PersonJob.Idle && Person.Role is PersonRole.Carrier or PersonRole.Laborer && Person.Carrying < 0 && Stood(state) > 12 * Second && _doll.Can("sitta")
+        && new TileRandom(Person.Id, Person.Tile.X + Person.Tile.Y * 131, 77).Chance(0.2f) && !_shuffling && Gloom <= 0
+        && Person.Mood > _data.Mood.EatAt && !state.Map.IsTrodden(WorldView.TileAt(_to));
+
+    /// <summary>Den som stannar för att vänta tittar åt sitt håll, inte dit hen råkade gå.</summary>
+    private void LookAround()
+    {
+        var r = new TileRandom(Person.Id, Person.Tile.X + Person.Tile.Y * 131, 76);
+        float x = r.Next();
+        _doll.Face(x < 0.42f ? new Vector2(0, 1) : x < 0.48f ? new Vector2(0, -1) : new Vector2(x < 0.74f ? 1 : -1, 0));
     }
 
     private bool Birds => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Hero: false };
@@ -238,7 +291,7 @@ public partial class PersonView : Node2D
         float off = _offset.DistanceTo(wanted);
         _shuffling = stepping || off > (_shuffling || Person.CombatTicks > 0 ? 0.5f : 8);
         // Den som satt kvar vid bordet skyndar sig ikapp.
-        if (_shuffling) _offset = _offset.MoveToward(wanted, Birds && Person.Foe >= 0 ? 15 : Late ? 14 : Person.Role == PersonRole.Soldier ? 8 : 5);
+        if (_shuffling) _offset = _offset.MoveToward(wanted, Birds && Person.Foe >= 0 ? 15 : Late ? 14 : Person.Role == PersonRole.Soldier ? 8 : stepping ? Mathf.Max(5, off / 12) : 6);
     }
 
     public void Sync(bool snap)
@@ -246,6 +299,8 @@ public partial class PersonView : Node2D
         var state = State;
         var sim = SimPosition();
         var before = _offset;
+        if (snap) UpdateFigure(state);
+        if (Person.IsMoving || _stoodAt != Person.Tile) (_stoodSince, _stoodAt) = (snap ? state.TickCount - 60 * Second : state.TickCount, Person.Tile);
         bool stepping = Person.StepProgress < Person.StepTotal;
         if (Person.Job != PersonJob.Gathering)
         {
@@ -289,6 +344,7 @@ public partial class PersonView : Node2D
         // Den som slåss vänder inte ryggen till för att ta ett halvt steg åt sidan. Fåglarna gör som de vill.
         bool fighting = !stepping && !Birds && _world.Order.InClash(Person.Id) is not null && Person.Foe >= 0;
         if (fighting) walking = move.Length() > 3;
+        if (walking) _settled = false;
         if (walking && !fighting) _doll.Face(move);
         else if (!Quitting) FaceStanding(state, group);
         // Farten över några tick: en ryckig gång ska inte byta gångart hela tiden.
@@ -602,7 +658,12 @@ public partial class PersonView : Node2D
     {
         if (_work is not null) _doll.Face(new Vector2(_work.Side, 0));
         if (IsHammering(Person)) _doll.Face(new Vector2(-_offset.X, 0));
-        if (Person.Role != PersonRole.Soldier) return;
+        if (Person.Role != PersonRole.Soldier)
+        {
+            if (!_settled && Person.Job == PersonJob.Idle) LookAround();
+            _settled = true;
+            return;
+        }
         if (Birds && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey)
         {
             _doll.Face(new Vector2(prey._to.X - _to.X, 0));
@@ -706,6 +767,11 @@ public partial class PersonView : Node2D
                 // De sätter sig vända mot varandra och inte på led.
                 _doll.Face(new Vector2(Person.Id % 2 == 0 ? 1 : -1, 0));
                 if (_doll.Motion == "fika" && (state.TickCount + Person.Id * 11) % 26 == 0) _world.Effects.Steam(_to + new Vector2(Heading * 11, 1), Tall * 0.42f);
+                break;
+            case PersonJob.Idle when SitsInGrass(state):
+                _doll.Play("sitta");
+                _doll.Face(new Vector2(Heading, 0));
+                _sits = true;
                 break;
             // Har stormat och hämtar andan, om ingen är inpå hen.
             case PersonJob.Soldiering when Person.WindedTicks > 0 && _doll.Can("andfadd") && !(Person.Foe >= 0 && FoeIsClose(state)):

@@ -76,6 +76,9 @@ public partial class WorldView : Node2D
     /// <summary>De som står och väntar, så att två bredvid varandra inte gör samma småsak samtidigt.</summary>
     public FidgetCrowd Crowd { get; private set; } = new();
 
+    /// <summary>Var de som står stilla står, så att ingen står ovanpå någon annan.</summary>
+    public Places Places { get; private set; } = new();
+
     public IEnumerable<PersonView> People => _people.Values;
 
     public void Attach(IMatch match)
@@ -100,6 +103,7 @@ public partial class WorldView : Node2D
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
+        Places = new Places();
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -217,6 +221,7 @@ public partial class WorldView : Node2D
         Order.Update(state, PersonById);
 
         Crowd.NextTick(state.TickCount);
+        Places.NextTick(state, Mascots?.All.Where(m => m.Visible).Select(m => m.Position) ?? Enumerable.Empty<Vector2>());
         foreach (var person in state.People)
         {
             if (!_people.TryGetValue(person.Id, out var view))

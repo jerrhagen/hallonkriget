@@ -262,6 +262,9 @@ public sealed class Person
         Speed = speed;
     }
 
+    /// <summary>Rutor kvar på vägen.</summary>
+    public int StepsLeft => IntMath.Max(0, Path.Count - 1 - PathIndex);
+
     public bool IsMoving => PathIndex < Path.Count - 1 || StepProgress < StepTotal;
 
     internal void AddToHash(ref StateHasher h)
