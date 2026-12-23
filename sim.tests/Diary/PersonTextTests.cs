@@ -17,6 +17,7 @@ public class PersonTextTests
         var s = GameState.NewMatch(MatchSetup.OnMap(1958, TestData.Map("grannarna"), TestData.Game,
             new PlayerSetup(Faction.Torpet, true), new PlayerSetup(Faction.Storgarden, true)));
         var called = new Dictionary<int, string>();
+        var maids = new HashSet<int>();
         var heard = new HashSet<string>();
         var none = Array.Empty<Command>();
         while (s.TickCount < 70 * 600 && s.Winner < 0)
@@ -29,9 +30,12 @@ public class PersonTextTests
                 Assert.True(doing.EndsWith('.') && char.IsUpper(doing[0]) && !doing.Contains("  "), doing);
                 Assert.NotEqual("", PersonTexts.Trade(s, p));
                 heard.Add(doing);
-                // Den som blir soldat byter syssla men inte namn. Husbonden är husbonde från början.
-                string name = Names.Of(s, p);
-                Assert.Equal(called.GetValueOrDefault(p.Id, name), name);
+                // Den som blir soldat byter syssla men inte namn. Husbonden är husbonde från början. Kaffepigan på
+                // Storgården tar brickan efter en av pojkarna i familjen, så länge hon bär den.
+                string name = Names.Of(s, p), before = called.GetValueOrDefault(p.Id, name);
+                if (p.Unit >= 0 && s.Data.Units[p.Unit].Server && p.Owner == 1) maids.Add(p.Id);
+                Assert.Equal(before.Split(' ')[^1], name.Split(' ')[^1]);
+                if (!maids.Contains(p.Id)) Assert.Equal(before, name);
                 called[p.Id] = name;
             }
             foreach (var farm in s.People.GroupBy(p => p.Owner))
@@ -43,6 +47,16 @@ public class PersonTextTests
         foreach (string word in new[] { "Bär ", "Bygger ", "Arbetar i ", "Går till kafferepet", "Är i fält", "Trampar upp", "Ledig." })
             Assert.Contains(heard, h => h.StartsWith(word));
         Assert.DoesNotContain(heard, h => h is "Är ute och bär." or "Arbetar." or "Arbetar ute." or "Går ut och arbetar.");
+    }
+
+    [Fact]
+    public void ASoldierIsCalledWhatTheCompanyIsCalledOnThatFarm()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1958, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, true), new PlayerSetup(Faction.Storgarden, true)));
+        var soldier = s.People.First(p => p.Owner == 0 && p.Unit >= 0);
+        Assert.Equal("Husbonde på Torpet", PersonTexts.Trade(s, soldier));
+        soldier.Unit = s.Data.Unit("rafsbrigaden").Index;
+        Assert.Equal("Krattkompaniet", PersonTexts.Trade(s, soldier));
     }
 
     [Fact]

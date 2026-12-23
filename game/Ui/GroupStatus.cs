@@ -66,7 +66,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return members.All(p => p.Job == PersonJob.ToEat) ? new(Kind.Eats, "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
         if (!unit.Hero && hud.MoodPercent(members) < HungryBelow) return new(Kind.Hungry, "Trötta och hungriga. Mata dem.", food);
-        // Det man vill veta om en kaffedräng är hur mycket han har med sig.
+        // Det man vill veta om den som bär kaffet är hur mycket det är kvar.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
         {
             int cups = members.Sum(p => p.TrayCups), surrogate = members.Sum(p => p.TraySurrogate);

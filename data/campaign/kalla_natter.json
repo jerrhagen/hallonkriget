@@ -73,7 +73,7 @@
   "new_units": ["hogaffelgardet"],
   "minutes": 30,
   "gravel": true,
-  "goals": [{ "equip": "hogaffelgardet", "count": 5, "text": "Fem man högaffelgarde ur logen" }],
+  "goals": [{ "equip": "hogaffelgardet", "count": 5, "text": "Fem man ur Dörrvakten" }],
   "events": [
     { "when": { "built": "farhagen" }, "say": "Fåren har kommit till gården. De ser varandra och är nöjda med det." },
     { "when": { "made": { "stickad_mossa": 1 } }, "say": "Den första mössan är stickad. Den är röd. Det var det garn som fanns." },

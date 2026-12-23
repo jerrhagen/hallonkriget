@@ -13,7 +13,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed class PersonNames
 {
-    /// <summary>De yrken på Storgården som har en kvinna på bilden. Yrket ändras aldrig, inte heller när man blir soldat.</summary>
+    /// <summary>De yrken på Storgården som har en kvinna på bilden. Yrket ändras aldrig, inte heller när man blir soldat. Kaffepigan är också en.</summary>
     private static readonly HashSet<string> Women = new() { "honsvakterska", "ladugardspiga", "kokerska", "stickerska", "barplockare" };
 
     private readonly Dictionary<string, string[]> _lists = new();
@@ -31,10 +31,10 @@ public sealed class PersonNames
     {
         bool torpet = state.Players[p.Owner].Faction == Faction.Torpet;
         var unit = p.Unit >= 0 ? state.Data.Units[p.Unit] : null;
-        if (unit is { Hero: true }) return torpet ? "Algot" : "Holger";
+        if (unit is { Hero: true }) return unit.NameIn(state.Players[p.Owner].Faction);
         if (unit?.Id == "honschocktruppen") return Lap("hons", "forled", p.Id);
         if (unit?.Id == "gasskvadronen") return Lap("gass", "gass_forled", p.Id);
-        if (!torpet) return $"{Pick(Women.Contains(p.Profession) ? "kvinnor" : "man", p.Id)} {Pick("efternamn", p.Id)}";
+        if (!torpet) return $"{Pick(Women.Contains(p.Profession) || unit is { Server: true } ? "kvinnor" : "man", p.Id)} {Pick("efternamn", p.Id)}";
         return Lap("pysslingar", "forled", p.Id);
     }
 

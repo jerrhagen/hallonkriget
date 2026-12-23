@@ -62,7 +62,7 @@ public static class PersonTexts
                 _ => state.Data.Professions.FirstOrDefault(j => j.Id == p.Profession)?.Name ?? "",
             };
         var unit = state.Data.Units[p.Unit];
-        return unit.Hero ? $"Husbonde på {(state.Players[p.Owner].Faction == Faction.Torpet ? "Torpet" : "Storgården")}" : unit.Name;
+        return unit.Hero ? $"Husbonde på {(state.Players[p.Owner].Faction == Faction.Torpet ? "Torpet" : "Storgården")}" : unit.NameIn(state.Players[p.Owner].Faction);
     }
 
     /// <summary>Varför någon beter sig konstigt just nu, eller null när hen inte gör det.</summary>
