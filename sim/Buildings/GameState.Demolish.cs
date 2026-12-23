@@ -116,11 +116,22 @@ public sealed partial class GameState
     public bool CanRemovePath(byte player, TilePoint tile) =>
         Map.Inside(tile) && Map.PathAt(tile) != PathState.None && (Map.OwnerAt(tile) == player || Map.OwnerAt(tile) == GameMap.NoOwner);
 
-    /// <summary>Hantlangaren som är på väg för att trampa rutan märker att den inte är planerad längre.</summary>
+    /// <summary>
+    /// Hantlangaren som är på väg för att trampa rutan märker att den inte är planerad längre. En stig som väntar på grus
+    /// blir av med beställningen och ligger kvar: den som ångrar gruset ska inte mista stigen.
+    /// </summary>
     private void RemovePath(byte player, TilePoint tile)
     {
-        if (!CanRemovePath(player, tile)) return;
+        if (!CanRemovePath(player, tile) || RemoveGravelSite(tile)) return;
+        ClearPath(tile);
+    }
+
+    /// <summary>Tar bort stigen och allt som är beställt på rutan.</summary>
+    private void ClearPath(TilePoint tile)
+    {
+        if (Map.PathAt(tile) == PathState.None) return;
         Map.SetPath(tile, PathState.None);
         RemovePlannedPath(tile);
+        RemoveGravelSite(tile);
     }
 }

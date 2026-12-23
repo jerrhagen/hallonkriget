@@ -8,6 +8,13 @@
     "retry_seconds": 2,
     "hand_seconds": 60
   },
+  "gravel": {
+    "_kommentar": "Grusvägen: en upptrampad stig som grusas, en ruta i taget. cost är per ruta. lay_seconds: så länge arbetar hantlangaren när stenen ligger framme. people_per_tile: så många ryms på en ruta innan nästa får vänta (två på en stig). carriers: högst så många bärare på en gång bär sten till vägarna. Farten är densamma som på landsvägen (Terrain.cs).",
+    "cost": { "sten": 1 },
+    "lay_seconds": 6,
+    "people_per_tile": 3,
+    "carriers": 3
+  },
   "buildings": [
     {
       "id": "stugan",

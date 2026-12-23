@@ -64,7 +64,7 @@ public sealed partial class GameState
         for (int turn = Building.HighestTurn; turn >= 0; turn--)
         {
             if (turn == Building.HighestTurn - 1 && !MatchFees(owner)) return false;
-            if (!MatchSites(owner, turn, goods) || !MatchHouses(owner, turn, goods)) return false;
+            if (!MatchSites(owner, turn, goods) || (turn == GravelTurn && !MatchGravel(owner)) || !MatchHouses(owner, turn, goods)) return false;
         }
         return true;
     }
@@ -201,14 +201,16 @@ public sealed partial class GameState
     }
 
     /// <summary>Närmaste producent som har varan, annars närmaste förråd som har den.</summary>
-    private Building? FindOffer(byte owner, int good, Building to)
+    private Building? FindOffer(byte owner, int good, Building to) => FindOffer(owner, good, to.Entrance, to);
+
+    private Building? FindOffer(byte owner, int good, TilePoint near, Building? to)
     {
         Building? producer = null, storage = null;
         int bestProducer = int.MaxValue, bestStorage = int.MaxValue;
         foreach (var b in _buildings)
         {
             if (b.Owner != owner || b == to || Available(b, good) <= 0) continue;
-            int d = Distance(b.Entrance, to.Entrance);
+            int d = Distance(b.Entrance, near);
             if (b.Def.IsStorage)
             {
                 if (d < bestStorage) (bestStorage, storage) = (d, b);
@@ -289,7 +291,7 @@ public sealed partial class GameState
     private void CancelDelivery(Delivery d, Person carrier)
     {
         if (!d.PickedUp) _buildings[d.From].Outgoing[d.Good] -= d.Count;
-        _buildings[d.To].Incoming[d.Good] -= d.Count;
+        if (d.Tile is null) _buildings[d.To].Incoming[d.Good] -= d.Count;
         _deliveries.Remove(d);
         MakeIdle(carrier);
     }
@@ -305,12 +307,12 @@ public sealed partial class GameState
             return;
         }
         // Har det blivit fler färdiga medan bäraren gick hit tar hen med dem också, om de får plats där framme.
-        var dest = _buildings[d.To];
-        while (d.Count < carrier.Load && Available(from, d.Good) > 0 && RoomFor(dest, d.Good) > 0)
+        var dest = d.Tile is null ? _buildings[d.To] : null;
+        while (d.Count < carrier.Load && Available(from, d.Good) > 0 && (dest is null ? GravelRoom(carrier.Owner) : RoomFor(dest, d.Good)) > 0)
         {
             d.Count++;
             from.Outgoing[d.Good]++;
-            dest.Incoming[d.Good]++;
+            if (dest is not null) dest.Incoming[d.Good]++;
         }
         from.Outgoing[d.Good] -= d.Count;
         d.PickedUp = true; // reservationen är släppt
@@ -321,17 +323,22 @@ public sealed partial class GameState
             CancelDelivery(d, carrier);
             return;
         }
-        _buildings[d.To].Incoming[d.Good] -= d.Count - taken;
+        if (dest is not null) dest.Incoming[d.Good] -= d.Count - taken;
         d.Count = taken;
         carrier.Carrying = d.Good;
         carrier.CarryingCount = taken;
         carrier.Job = PersonJob.ToDropoff;
-        if (!WalkTo(carrier, _buildings[d.To].Entrance)) Redirect(d, carrier);
+        if (!WalkTo(carrier, d.Tile ?? _buildings[d.To].Entrance)) Redirect(d, carrier);
     }
 
     private void ArriveAtDropoff(Person carrier)
     {
         var d = FindDelivery(carrier.Target)!;
+        if (d.Tile is { } tile)
+        {
+            DropGravel(d, carrier, tile);
+            return;
+        }
         var to = _buildings[d.To];
         if (carrier.Tile != to.Entrance)
         {
@@ -366,13 +373,14 @@ public sealed partial class GameState
         if (storage is null)
         {
             // Står kvar och försöker igen nästa tick. Skulle varan till ett hus som är rivet är den borta med huset.
-            if (!_buildings[d.To].Demolished) return;
+            if (d.Tile is null && !_buildings[d.To].Demolished) return;
             carrier.Carrying = -1;
             carrier.CarryingCount = 0;
             CancelDelivery(d, carrier);
             return;
         }
-        _buildings[d.To].Incoming[d.Good] -= d.Count;
+        if (d.Tile is null) _buildings[d.To].Incoming[d.Good] -= d.Count;
+        d.Tile = null;
         d.To = storage.Id;
         storage.Incoming[d.Good] += d.Count;
         WalkTo(carrier, storage.Entrance);

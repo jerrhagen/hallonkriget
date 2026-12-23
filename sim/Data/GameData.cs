@@ -78,6 +78,12 @@ public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole
     public CarrierDef For(Faction faction) => faction == Faction.Torpet ? Torpet : Storgarden;
 }
 
+/// <summary>
+/// Grusvägen: stenen per ruta, tiden det tar att lägga den, hur många som ryms på en ruta och hur många bärare som får bära
+/// sten till vägar på en gång.
+/// </summary>
+public sealed record GravelRules(GoodAmount Stone, int LayTicks, int PeoplePerTile, int Carriers);
+
 /// <summary>Ett yrke och hur många.</summary>
 public readonly record struct ProfessionAmount(int Profession, int Count);
 
@@ -313,6 +319,9 @@ public sealed class GameData
     public IReadOnlyList<FoodDef> Foods { get; }
     public MoodRules Mood { get; }
     public OutdoorRules Outdoor { get; private init; } = OutdoorRules.Default;
+
+    /// <summary>Grusvägens regler, eller null när datan inte har någon.</summary>
+    public GravelRules? Gravel { get; }
     public IReadOnlyList<ProfessionDef> Professions { get; }
     public IReadOnlyList<UnitDef> Units { get; }
     public CombatRules Combat { get; }
@@ -325,8 +334,9 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null)
     {
+        Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
         Computer = computer;
         Goods = goods;
@@ -542,6 +552,7 @@ public sealed class GameData
 
         var buildings = new List<BuildingDef>();
         var outdoor = OutdoorRules.Default;
+        GravelRules? gravel = null;
         using (var doc = JsonDocument.Parse(buildingsJson))
         {
             if (doc.RootElement.TryGetProperty("outdoor", out var od))
@@ -552,6 +563,14 @@ public sealed class GameData
                 if (outdoor.TreeGrowTicks < 1 || outdoor.CropGrowTicks < 1 || outdoor.MinWorkTicks < 1 || outdoor.RetryTicks < 1 || outdoor.HandTicks < 1
                     || outdoor.TreeGrowTicks % 7919 == 0 || outdoor.CropGrowTicks % 7919 == 0)
                     throw new GameDataException("buildings.json: outdoor ska ha tider över noll");
+            }
+            if (doc.RootElement.TryGetProperty("gravel", out var gr))
+            {
+                var cost = Amounts(gr, "cost", "gravel");
+                if (cost.Length != 1) throw new GameDataException("buildings.json: gravel kostar en sorts vara");
+                gravel = new GravelRules(cost[0], gr.GetProperty("lay_seconds").GetInt32() * GameState.TicksPerSecond,
+                    gr.GetProperty("people_per_tile").GetInt32(), gr.GetProperty("carriers").GetInt32());
+                if (gravel.LayTicks < 1 || gravel.PeoplePerTile < 1 || gravel.Carriers < 1) throw new GameDataException("buildings.json: gravel går inte ihop");
             }
             foreach (var b in doc.RootElement.GetProperty("buildings").EnumerateArray())
             {
@@ -708,7 +727,7 @@ public sealed class GameData
         }
         var computer = computerJson is null ? null : Ai.ComputerPlan.Parse(computerJson, goods, buildings, units);
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
-            units.ToArray(), combat, computer, outdoor);
+            units.ToArray(), combat, computer, outdoor, gravel);
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
@@ -982,6 +1001,11 @@ public sealed class GameData
         h.Add(Outdoor.MinWorkTicks);
         h.Add(Outdoor.RetryTicks);
         h.Add(Outdoor.HandTicks);
+        h.Add(Gravel?.Stone.Good ?? -1);
+        h.Add(Gravel?.Stone.Count ?? 0);
+        h.Add(Gravel?.LayTicks ?? 0);
+        h.Add(Gravel?.PeoplePerTile ?? 0);
+        h.Add(Gravel?.Carriers ?? 0);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);

@@ -76,7 +76,7 @@ public enum CommandType : byte
     /// <summary>Riv ett hus, en byggplats, en gärdsgård eller ett staket. A: byggnadens id. Startbyggnaden går inte att riva.</summary>
     Demolish = 20,
 
-    /// <summary>Ta bort en stigruta, planerad eller upptrampad. A och B: rutan.</summary>
+    /// <summary>Ta bort en stigruta, planerad, upptrampad eller grusad. Väntar den på grus är det bara det som tas tillbaka. A och B: rutan.</summary>
     RemovePath = 21,
 
     /// <summary>Husets prioritet hos bärarna. A: byggnadens id, B: 0 låg, 1 vanlig, 2 hög (Priority).</summary>
@@ -87,6 +87,9 @@ public enum CommandType : byte
 
     /// <summary>Mata en grupp: kaffedrängen kommer med mat, eller så går de själva och äter. A: gruppen.</summary>
     FeedGroup = 24,
+
+    /// <summary>Grusa en stigruta. A och B: rutan. Bärare bär dit stenen och en hantlangare lägger den.</summary>
+    PlanGravel = 25,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

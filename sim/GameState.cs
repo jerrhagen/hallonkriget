@@ -121,6 +121,7 @@ public sealed partial class GameState
         foreach (var b in _buildings) b.AddToHash(ref h);
         AddPeopleToHash(ref h);
         AddDeliveriesToHash(ref h);
+        AddGravelToHash(ref h);
         AddMilitaryToHash(ref h);
         AddDefenceToHash(ref h);
         AddComputersToHash(ref h);
@@ -217,6 +218,9 @@ public sealed partial class GameState
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
                     break;
+                case CommandType.PlanGravel:
+                    PlanGravel(c.Player, new TilePoint(c.A, c.B));
+                    break;
             }
         }
     }
@@ -290,7 +294,8 @@ public sealed partial class GameState
     /// <summary>Glänta som ingen annan äger, där inget står och som inte är någons dörr.</summary>
     private bool FreeToBuild(byte player, TilePoint p)
     {
-        if (!Map.Inside(p) || !TerrainRules.IsBuildable(Map.TerrainAt(p)) || Map.OccupantAt(p) != 0) return false;
+        // En stig får ge plats åt ett hus, men inte en grusväg som har kostat sten.
+        if (!Map.Inside(p) || !TerrainRules.IsBuildable(Map.TerrainAt(p)) || Map.OccupantAt(p) != 0 || Map.PathAt(p) == PathState.Gravel) return false;
         if (Map.OwnerAt(p) != GameMap.NoOwner && Map.OwnerAt(p) != player) return false;
         foreach (var other in _buildings)
             if (other.Entrance == p && other.Stage != BuildingStage.Ruined) return false;
@@ -327,13 +332,13 @@ public sealed partial class GameState
         for (int x = origin.X; x < origin.X + def.Width; x++)
         {
             var p = new TilePoint(x, y);
-            if (Map.PathAt(p) != PathState.None) Map.SetPath(p, PathState.None);
+            ClearPath(p);
             Map.SetOccupant(p, building.Id + 1);
             Map.SetOwner(p, player);
         }
         foreach (var p in Building.FieldTiles(def, origin))
         {
-            if (Map.PathAt(p) != PathState.None) Map.SetPath(p, PathState.None);
+            ClearPath(p);
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }

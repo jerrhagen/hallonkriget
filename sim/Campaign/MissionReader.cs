@@ -56,6 +56,7 @@ public static class MissionReader
                 Neighbour = neighbour,
                 Unlocked = Flags(data.Buildings.Count, Ids(root, "buildings", s => data.Building(s).Index)),
                 Units = Flags(data.Units.Count, Ids(root, "units", s => data.Unit(s).Index)),
+                Gravel = Flag(root, "gravel"),
                 NewBuildings = Ids(root, "new", s => data.Building(s).Index),
                 NewUnits = Ids(root, "new_units", s => data.Unit(s).Index),
                 SoldOut = Ids(root, "sold_out", data.GoodIndex),

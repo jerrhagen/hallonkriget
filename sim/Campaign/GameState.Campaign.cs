@@ -122,6 +122,9 @@ public sealed partial class GameState
 
     public bool IsUnlocked(byte player, UnitDef unit) => player != MissionPlayer || Mission is null || Mission.Mission.Allows(unit);
 
+    /// <summary>Får spelaren grusa sina stigar? Ett uppdrag kan låsa det.</summary>
+    public bool IsGravelUnlocked(byte player) => player != MissionPlayer || Mission is null || Mission.Mission.Gravel;
+
     /// <summary>Har lanthandeln varan? I ett uppdrag kan den ha tagit slut.</summary>
     public bool IsSold(byte player, Recipe trade) => player != MissionPlayer || Mission is null || Mission.Mission.Sells(trade);
 
