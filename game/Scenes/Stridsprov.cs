@@ -25,7 +25,7 @@ namespace Hallonkriget.Game;
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
-/// scenens mitt, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna.
+/// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna.
 /// </summary>
 public partial class Stridsprov : Node2D
 {
@@ -68,6 +68,9 @@ public partial class Stridsprov : Node2D
             case "vila": Waiting(); break;
             default: Rakes(); break;
         }
+        // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
+        if (args.TryGetValue("humor", out var mood))
+            foreach (var p in State.People.Where(p => p.Unit >= 0)) Set(p, nameof(Person.Mood), State.MaxMood(p) * int.Parse(mood) / 100 + p.Id % 5);
         _match.FastForward(int.Parse(args.GetValueOrDefault("tick", "0")));
 
         var world = new WorldView();
