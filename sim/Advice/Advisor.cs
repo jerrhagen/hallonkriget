@@ -211,8 +211,9 @@ public sealed class Advisor
         for (int i = 0; i < Lessons.Count && next < 0; i++)
         {
             var l = Lessons[i];
-            // Det som en gång är gjort på rådgivarens ord behöver inte sägas igen, som när fällorna har slagit igen.
-            if (!l.Once && Told(i) > 0 && !_taught.Contains(i) && l.IsFollowed(s, _player)) _taught.Add(i);
+            // Det som en gång är gjort behöver inte sägas igen, som när fällorna har slagit igen. Det gäller också den som
+            // gjorde det innan rådgivaren hann säga något.
+            if (!l.Once && !_taught.Contains(i) && (Told(i) > 0 || l.IsDue(s, _player)) && l.IsFollowed(s, _player)) _taught.Add(i);
             bool done = _taught.Contains(i) || (!l.Once && l.IsFollowed(s, _player));
             if (done || !l.IsDue(s, _player)) continue;
             if (waiting < 0) waiting = i;

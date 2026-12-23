@@ -195,6 +195,20 @@ public class LessonTests
         Assert.DoesNotContain(Listen(s, advisor, 3 * Advisor.LessonRepeat), r => r.Text == "Bygg brunnen.");
     }
 
+    /// <summary>Den som lägger ut fällorna innan Sixten hinner be om det har också gjort det, även när de har slagit igen.</summary>
+    [Fact]
+    public void WhatWasDoneBeforeTheAdviceIsNotAskedForLater()
+    {
+        var s = Empty();
+        int well = TestData.Game.Building("brunnen").Index;
+        var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bygg brunnen.") });
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        s.Run(1);
+        Listen(s, advisor, 100);
+        s.Give(CommandType.Demolish, s.Buildings.Single(b => b.Def.Index == well).Id);
+        Assert.DoesNotContain(Listen(s, advisor, 3 * Advisor.LessonRepeat), r => r.Text == "Bygg brunnen.");
+    }
+
     [Fact]
     public void AnIgnoredAdviceLetsTheNextOneThrough()
     {
