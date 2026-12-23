@@ -240,7 +240,7 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             rikta(p, 6 + 3 * gung)
         else:
             x, y = axel(p, "F")
-            na(p, "F", x - ut * 0.2 * L, y + (0.42 + 0.03 * gung) * L, boj=ut)
+            na(p, "F", x - ut * 0.34 * L, y + (0.8 + 0.03 * gung) * L, boj=ut)
             rikta(p, -ut * 8)
     elif hall == "stav":
         c = math.cos(fas)

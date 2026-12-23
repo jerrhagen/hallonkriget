@@ -325,7 +325,7 @@ def _nal() -> str:
 
 
 def _figur(torp: bool) -> str:
-    """En täljd gubbe som en spelpjäs: kropp av trä, målad jacka, toppluva eller hatt."""
+    """En täljd gubbe som en spelpjäs: kropp av trä, målad jacka, och en vante eller en hatt på huvudet."""
     c = Ikon(21 if torp else 22, 54, 76, fx=.5)
     x, y = FOT
     c.raw(f'<path d="{smooth_path(oval(x + 6, y - 1, 17, 6), True)}" fill="#3a2818" opacity=".42"/>')
@@ -341,7 +341,12 @@ def _figur(torp: bool) -> str:
     c.dot(x + 3, y - 38, 1.1)
     c.dot(x, y - 35, 1.7, "#c98a5c", 1)
     if torp:
-        c.form([(x - 9.5, y - 41), (x - 5, y - 52), (x + 5, y - 63), (x + 11, y - 60), (x + 6, y - 53), (x + 9.5, y - 41), (x, y - 44)], "falurott_mork", 1.8, skugga=(-4, 0), djup=.3)
+        # Pysslingen: vanten med tummen rakt ut, och ett öra på var sida
+        for s in (-1, 1):
+            c.form(oval(x + s * 9.6, y - 38, 3.2, 3.4), "nytt_tra", 1.5, skugga=None)
+        c.form([(x + 5, y - 50), (x + 10, y - 57), (x + 15, y - 58), (x + 15, y - 53), (x + 8, y - 46)], "#d9a83e", 1.7, skugga=(-2, 0), djup=.3)
+        c.form([(x - 9, y - 43), (x - 9.6, y - 54), (x - 5, y - 63), (x + 3, y - 63), (x + 7, y - 54), (x + 9, y - 43), (x, y - 45)], "#d9a83e", 1.8, skugga=(-4, 0), djup=.3)
+        c.form([(x - 10, y - 40), (x - 10, y - 46), (x, y - 48), (x + 10, y - 46), (x + 10, y - 40), (x, y - 43)], "#ecd08a", 1.6, skugga=None)
     else:
         c.form(oval(x, y - 43, 15, 4.2), "#4f4a46", 1.7, skugga=None)
         c.form([(x - 8.5, y - 44), (x - 7, y - 54), (x, y - 56), (x + 7, y - 54), (x + 8.5, y - 44)], "#5b5550", 1.8, skugga=(-3, 0), djup=.3)

@@ -45,11 +45,12 @@ public static class DollLibrary
 
             // En del heter ibland likadant i båda atlaserna (skuggan); inom riggen gäller den egna.
             var own = new Dictionary<string, DollPart>();
+            var edges = ReadEdges(root, rig);
             foreach (var p in root.GetProperty("delar").EnumerateObject())
             {
                 var v = p.Value;
                 var region = new Rect2(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle(), v[3].GetSingle());
-                var part = new DollPart(texture, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom));
+                var part = new DollPart(texture, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom)) { Edge = edges.GetValueOrDefault(p.Name) };
                 own[p.Name] = part;
                 Parts.TryAdd(p.Name, part);
             }
@@ -60,6 +61,22 @@ public static class DollLibrary
                 figures[f.Name] = ReadFigure(f.Name, f.Value, skeletons, own);
         }
         return figures;
+    }
+
+    /// <summary>Delarnas mörka kanter, för vyn på håll: egna bilder i en egen liten atlas (se kanter i docka.py).</summary>
+    private static Dictionary<string, DollPart> ReadEdges(JsonElement root, string rig)
+    {
+        var edges = new Dictionary<string, DollPart>();
+        if (!root.TryGetProperty("kant", out var kant)) return edges;
+        var texture = GD.Load<Texture2D>($"{rig[..rig.LastIndexOf('/')]}/{kant.GetProperty("atlas").GetString()}");
+        float zoom = kant.GetProperty("zoom").GetSingle();
+        foreach (var p in kant.GetProperty("delar").EnumerateObject())
+        {
+            var v = p.Value;
+            var region = new Rect2(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle(), v[3].GetSingle());
+            edges[p.Name] = new DollPart(texture, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom));
+        }
+        return edges;
     }
 
     private static DollSkeleton ReadSkeleton(JsonElement e)
@@ -204,7 +221,11 @@ public static class DollLibrary
 }
 
 /// <summary>En bit av atlasen. Target är var den ritas kring sin vridpunkt, i världspixlar.</summary>
-public sealed record DollPart(Texture2D Texture, Rect2 Region, Rect2 Target);
+public sealed record DollPart(Texture2D Texture, Rect2 Region, Rect2 Target)
+{
+    /// <summary>Delens siluett, lite bredare än delen. Ritas bakom hela figuren när den är liten på skärmen.</summary>
+    public DollPart? Edge { get; init; }
+}
 
 public readonly record struct DollPiece(DollPart Part, float Scale, Vector2 Offset);
 

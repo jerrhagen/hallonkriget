@@ -198,7 +198,7 @@ def vila_vapen(p: Pose, t: float):
     if p.vy == "sida":
         p.vrid("kropp", 1)
         p.vrid("huvud", -6 * titt)
-        x = axel(p, "F")[0] + 0.66 * L
+        x = axel(p, "F")[0] + 0.76 * L
         na(p, "F", x, grepp)
         rikta(p, 3)
         # Räfsan står på tvären mot oss, annars täcker den ansiktet
@@ -229,13 +229,16 @@ def otalig(p: Pose, t: float):
     p.lagg("huvud", 0, 0, 1.2 * a)
 
 
+VAPEN = ("vapen",)
+
+
 def strid() -> dict[str, Rorelse]:
-    ut = {n: Rorelse(r, bilder, om=False, humor="arg", slag=traff) for n, (r, bilder, traff) in SLAG.items()}
+    ut = {n: Rorelse(r, bilder, om=False, humor="arg", slag=traff, hallen=VAPEN) for n, (r, bilder, traff) in SLAG.items()}
     for namn, lock in (("", False), ("_lock", True)):
-        ut[f"beredd{namn}"] = Rorelse(beredd(lock), 24, humor="arg")
-        ut[f"parera{namn}"] = Rorelse(parera(lock), 9, om=False, humor="arg")
+        ut[f"beredd{namn}"] = Rorelse(beredd(lock), 24, humor="arg", hallen=VAPEN)
+        ut[f"parera{namn}"] = Rorelse(parera(lock), 9, om=False, humor="arg", hallen=VAPEN)
     rita, n = slanga(False)
-    ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7)
+    ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang"))
     ut["vila_vapen"] = Rorelse(vila_vapen, 24, fart=8)
-    ut["otalig"] = Rorelse(otalig, 24, om=False, ben=("armF_o", "armF_u", "verktyg", "huvud"))
+    ut["otalig"] = Rorelse(otalig, 24, om=False, ben=("armF_o", "armF_u", "verktyg", "huvud"), hallen=VAPEN)
     return ut

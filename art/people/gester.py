@@ -271,7 +271,7 @@ def kors(p: Pose, t: float):
     for s in "FB":
         if p.vy == "sida":
             x, y = axel(p, s)
-            mal = (x + (0.42 if s == "B" else 0.36) * L, y + (0.30 if s == "B" else 0.42) * L)
+            mal = (m.fram * (0.5 if s == "B" else 0.3) + m.mage * 0.5, y + (0.30 if s == "B" else 0.42) * L)
         else:
             mal = p.punkt("kropp", -_ut(p, s) * m.axelbredd * 0.45, m.topp + (m.fall - m.topp) * (0.38 if s == "B" else 0.46) - m.hoft_y)
         hand(p, s, mal, a, bage=0.3)

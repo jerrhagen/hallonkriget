@@ -22,7 +22,7 @@ public partial class PersonView : Node2D
 
     /// <summary>
     /// Klippdockorna är ritade större än husen. Med den här skalan är en dräng så hög som en dörr (52–60
-    /// världspixlar) och en pyssling ungefär hälften, toppluvan oräknad. Djur och maskiner följer med.
+    /// världspixlar) och en pyssling ungefär hälften, vanten oräknad. Djur och maskiner följer med.
     /// </summary>
     public const float FigureScale = 0.42f;
 
@@ -424,7 +424,7 @@ public partial class PersonView : Node2D
         "traktorn" => 60,
         "flaskkavalleriet" => 58,
         var n when n.StartsWith("t_") => 38,
-        _ => 46,
+        _ => 50,
     };
 
     /// <summary>Vad som ska hända när slaget eller skottet når fram.</summary>
