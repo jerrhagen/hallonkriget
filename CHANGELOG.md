@@ -14,6 +14,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
+- **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.

@@ -153,6 +153,8 @@ public partial class ChatBox : VBoxContainer
     {
         Visible = _hud.Match is NetMatch;
         if (!Visible) return;
+        // Medan matchen avgörs syns bara kartan och det någon säger.
+        _buttons.Visible = !IsOpen && !_hud.IsDeciding;
         MenuParts.SetChosen(_point, _hud.Tools.Current == MapTools.Tool.Point);
         Fade();
     }

@@ -22,6 +22,9 @@ public partial class MainMenu : Node
     private readonly VBoxContainer _news = new();
     private string _open = "";
 
+    /// <summary>Sidan boken slås upp på, för --bok, eller null för den som var framme sist.</summary>
+    public BookTopic? BookTopicWanted { get; init; }
+
     public event Action<MatchChoice>? StartRequested;
     public event Action<string>? LoadRequested, WatchRequested;
     public event Action? CampaignRequested;
@@ -29,7 +32,7 @@ public partial class MainMenu : Node
     /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
     public event Action? NetMatchStarted;
 
-    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera, repriser eller installningar.</summary>
+    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera, repriser, boken eller installningar.</summary>
     public MainMenu(GameData data, string first)
     {
         (_data, _first) = (data, first);
@@ -83,6 +86,7 @@ public partial class MainMenu : Node
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
         Add(rows, "repriser", "Repriser", () => Toggle("repriser"));
+        Add(rows, "boken", "Gårdsboken", () => Toggle("boken"));
         Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
@@ -138,6 +142,7 @@ public partial class MainMenu : Node
             "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
             "flera" => Lobby(),
             "repriser" => new LoadPage(_data, path => WatchRequested?.Invoke(path), Close, replays: true),
+            "boken" => new BookPage(_data, null, BookTopicWanted, Close),
             "installningar" => new SettingsPage(Close),
             _ => null,
         };

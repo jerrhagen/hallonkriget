@@ -16,7 +16,7 @@ namespace Hallonkriget.Game;
 /// Där spelet börjar: visar huvudmenyn, eller gården när en match är vald, och byter mellan dem.
 ///
 /// Med argument på kommandoraden (efter "--") hoppar spelet över menyn och startar i en gård; de står i
-/// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|repriser|installningar öppnar en av dess
+/// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|repriser|boken|installningar öppnar en av dess
 /// sidor, och --titta=fil.hkr spelar upp en repris.
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
 /// just kommer från ett. --berattelse=gassen visar sidorna kring ett uppdrag, och --sida=fore|efter|tidning en av dem;
@@ -79,7 +79,7 @@ public partial class Spel : Node
 
     private void ShowMenu(string page = "")
     {
-        var menu = new MainMenu(_data, page) { Name = "Huvudmeny" };
+        var menu = new MainMenu(_data, page) { Name = "Huvudmeny", BookTopicWanted = Arguments.Parse().TryGetValue("bok", out var topic) ? BookTopic.Named(_data, BookPage.Read(_data), topic) : null };
         menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
         menu.LoadRequested += Load;
         menu.WatchRequested += path => Watch(() => ReplayMatch.Load(path, _data), null);
