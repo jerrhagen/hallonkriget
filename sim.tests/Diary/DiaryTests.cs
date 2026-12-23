@@ -188,6 +188,20 @@ public class DiaryTests
         Assert.Equal(2, told[1].TheirsHome);
     }
 
+    /// <summary>Vid snåret är frågan vem som står kvar där, inte vems mark det är.</summary>
+    [Fact]
+    public void AtTheThicketTheAdvisorTalksAboutTheThicket()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false)));
+        Assert.True(s.HasThicketVictory);
+        var t = s.Thicket!.Value;
+        var there = new TilePoint((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2);
+        string At(TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, 0);
+        Assert.Equal(("snaret_vi", "snaret_de"), (At(there, BattleEnd.Ours), At(there, BattleEnd.Theirs)));
+        Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
+        Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
+    }
+
     /// <summary>Varje utgång har en hel rad hos berättaren och hos båda rådgivarna.</summary>
     [Fact]
     public void EveryOutcomeHasItsLines()
@@ -198,7 +212,7 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "djuren", "jamnt" })
+            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "djuren", "jamnt", "snaret_vi", "snaret_de" })
                 for (int pick = 0; pick < 2; pick++)
                     Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
         }

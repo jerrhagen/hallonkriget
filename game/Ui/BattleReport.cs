@@ -29,10 +29,11 @@ public static class BattleReport
 
     /// <summary>
     /// vunnet, dyrt (vi höll platsen men förlorade fler), hemma och borta (vi förlorade, på vår eller deras mark), djuren (bara djur
-    /// sprang hem, och de kommer inte tillbaka) eller jamnt.
+    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vem som står där: snaret_vi och snaret_de.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
+        if (IsAtThicket(s, b) && b.End is BattleEnd.Ours or BattleEnd.Theirs) return b.End == BattleEnd.Ours ? "snaret_vi" : "snaret_de";
         if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome) return "vunnet";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
@@ -41,6 +42,12 @@ public static class BattleReport
         if (b.End == BattleEnd.Ours) return "dyrt";
         return IsAtHome(s, b, me) ? "hemma" : "borta";
     }
+
+    private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
+        && b.At.X >= t.X0 - Near && b.At.X <= t.X1 + Near && b.At.Y >= t.Y0 - Near && b.At.Y <= t.Y1 + Near;
+
+    /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
+    private const int Near = 5;
 
     private static bool IsAtHome(GameState s, Battle b, byte me) => s.Map.OwnerAt(b.At) == me || s.Buildings.Any(h => h.Owner == me && !h.Def.IsWall
         && h.Stage != BuildingStage.Ruined && Math.Max(Math.Abs(h.Entrance.X - b.At.X), Math.Abs(h.Entrance.Y - b.At.Y)) <= 10);

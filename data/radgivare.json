@@ -34,6 +34,14 @@
         "Fåglarna sprang hem till sig. De kommer inte tillbaka, så det behövs nya.",
         "Vi har färre fåglar nu. De går inte att väcka som folk. Det behövs nya."
       ],
+      "snaret_vi": [
+        "Snåret är vårt så länge någon står där. Lämna några kvar och mata dem, så går klockan för oss.",
+        "Vi står i hallonen och de gör det inte. Stanna där. Det är så man vinner det här, med lite sylt till."
+      ],
+      "snaret_de": [
+        "De står i snåret nu, och då går klockan för dem. Vi behöver dit igen, och vara fler.",
+        "Hallonen är grannens så länge vi inte gör något åt det. Samla alla först. En i taget hjälper inte."
+      ],
       "jamnt": [
         "Ingen vann. Den som rustar först vinner nästa gång. Jag säger bara det.",
         "Det blev inget av med det. Ge dem mat, så är de gladare än grannens."
@@ -183,6 +191,14 @@
       "djuren": [
         "Fåglarna har rymt fältet. De återkommer inte. Nya krävs.",
         "Förluster: djur. De går inte att kalla in igen. Skaffa nya."
+      ],
+      "snaret_vi": [
+        "Snåret är säkrat. Lämna en vakt, med kaffe. Klockan går så länge den står där.",
+        "Ställningen vid hallonen är vår. Den får inte överges. Tiden räknas till vår fördel."
+      ],
+      "snaret_de": [
+        "Snåret är förlorat, och klockan går för fienden. Samla styrkan och ta tillbaka det.",
+        "Fienden håller hallonen. Varje minut räknas honom till godo. Gå dit med alla på en gång."
       ],
       "jamnt": [
         "Oavgjort. Den som rustar snabbast avgör nästa. Det bör vara vi.",
