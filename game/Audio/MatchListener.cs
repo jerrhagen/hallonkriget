@@ -161,6 +161,21 @@ public sealed class MatchListener
                 case GameEventKind.GaveUp when e.Unit >= 0 && s.Data.Units[e.Unit] is { Recruits: 0, Hero: false } animal:
                     Hear(animal.Timid ? "hona" : "gas", WorldView.TileCenter(e.At), SoundKind.Combat, own);
                     break;
+                case GameEventKind.Barked or GameEventKind.Bit or GameEventKind.DogJoined:
+                    Hear("hund", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
+                case GameEventKind.ChasedOff when e.Building >= 0 || (e.Target >= 0 && !(s.ScoutOf(e.Target)?.IsCat ?? true)):
+                    Hear("hund", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
+                case GameEventKind.Frightened:
+                    Hear("suck", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
+                case GameEventKind.AtePotato:
+                    Hear("gris", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
+                case GameEventKind.ChurchBegan when own:
+                    Announced?.Invoke("kyrkklocka");
+                    break;
                 case GameEventKind.GaveUp or GameEventKind.NoCoffee:
                     Hear("suck", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;

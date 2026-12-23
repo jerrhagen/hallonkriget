@@ -597,6 +597,8 @@ def _oga(c, x, y, humor, s=1, rynkor=1, r=1.45):
     """Ett litet svart öga med lock och påse. s är åt vilket håll näsan ligger."""
     if humor == "ledsen":
         c.strek([(x - 2.4, y + 0.2), (x, y + 1.4), (x + 2.4, y + 0.2)], 1.2, spets=False)
+    elif humor == "lycklig":
+        c.strek([(x - 2.8, y + 1.2), (x, y - 1.4), (x + 2.8, y + 1.2)], 1.5, spets=False)
     else:
         c.dot(x, y, r, opacity=1.0)
         lut = 1.1 * s if humor == "arg" else -0.4 * s
@@ -607,7 +609,8 @@ def _oga(c, x, y, humor, s=1, rynkor=1, r=1.45):
 
 def _bryn(c, x, y, s, humor, farg, tjock):
     """Buskiga bryn av korta hår. s är åt vilket håll näsan ligger."""
-    lut = {"glad": -0.4, "ledsen": -2.0, "arg": 2.2}[humor]
+    lut = {"glad": -0.4, "ledsen": -2.0, "arg": 2.2, "lycklig": -0.4}[humor]
+    y -= 1.8 if humor == "lycklig" else 0
     n = 5
     for i in range(n):
         u = i / (n - 1) * 2 - 1
@@ -660,6 +663,8 @@ def _mun_sida(c, y, x, humor):
         c.strek([(x - 5, y + 2), (x - 2, y), (x + 1, y + 0.6)], 1.0)
     elif humor == "arg":
         c.strek([(x - 5.5, y + 0.8), (x + 0.6, y)], 1.2)
+    elif humor == "lycklig":
+        c.form([(x - 7, y - 2), (x + 1.4, y - 1), (x - 0.4, y + 2.6), (x - 4.4, y + 2.6)], "#7a3226", 1.0, skugga=0)
     else:
         c.strek([(x - 6, y - 1.4), (x - 3, y + 0.8), (x + 0.8, y)], 1.0)
 
@@ -858,6 +863,8 @@ def _skagg_fram(c, a, humor):
         c.strek([(-4, y + 1.6), (0, y), (4, y + 1.6)], 1.0)
     elif humor == "arg":
         c.strek([(-4.4, y + 0.6), (4.4, y)], 1.2)
+    elif humor == "lycklig":
+        c.form([(-5.4, y - 1.4), (5.4, y - 1.6), (2.8, y + 3), (-2.8, y + 3)], "#7a3226", 1.0, skugga=0)
     else:
         c.strek([(-4.8, y - 1), (0, y + 1), (4.8, y - 1.2)], 1.0)
 
@@ -899,6 +906,9 @@ def _runt_oga(c, x, y, humor, s=1):
         c.dot(x + 0.8, y - 0.1, 0.75, "#ffffff", 1)
         c.strek([(x - 3.4, y - 0.4), (x, y - 1.8), (x + 3.4, y - 0.6)], 1.0)
         return
+    if humor == "lycklig":
+        c.strek([(x - 3.4, y + 1.6), (x, y - 1.8), (x + 3.4, y + 1.6)], 1.7, spets=False)
+        return
     c.dot(x, y, 3.2, "#2f241c", 1)
     c.dot(x + 0.9, y - 1.2, 1.0, "#ffffff", 1)
     if humor == "arg":
@@ -906,7 +916,8 @@ def _runt_oga(c, x, y, humor, s=1):
 
 
 def _latta_bryn(c, x, y, s, humor, farg, tjock):
-    lut = {"glad": -0.6, "ledsen": -2.0, "arg": 1.8}[humor]
+    lut = {"glad": -0.6, "ledsen": -2.0, "arg": 1.8, "lycklig": -0.6}[humor]
+    y -= 1.6 if humor == "lycklig" else 0
     c.strek([(x - s * 3.2, y - lut * 0.7 + 0.8), (x, y - 0.8), (x + s * 3.2, y + lut * 0.7 + 0.4)], 1.7 * tjock, farg, 0.95)
 
 
@@ -926,6 +937,8 @@ def _pyssling_mun(c, humor, y, sida: bool):
             c.strek([(4.4, y + 1.6), (7.4, y), (10.6, y + 1)], 1.0)
         elif humor == "arg":
             c.strek([(4, y + 0.6), (10.8, y)], 1.2)
+        elif humor == "lycklig":
+            c.form([(2.4, y - 2.6), (11, y - 1.4), (9, y + 2.8), (5, y + 2.6)], "#7a3226", 1.0, skugga=0)
         else:
             c.strek([(2.6, y - 2.4), (5.4, y + 0.6), (10.6, y)], 1.05)
             c.strek([(1.8, y - 3.2), (2.6, y - 1.6)], 0.8)
@@ -933,6 +946,8 @@ def _pyssling_mun(c, humor, y, sida: bool):
         c.strek([(-4, y + 1.6), (0, y), (4, y + 1.6)], 1.0)
     elif humor == "arg":
         c.strek([(-4.4, y + 0.6), (4.4, y)], 1.2)
+    elif humor == "lycklig":
+        c.form([(-6.4, y - 2.2), (6.4, y - 2.4), (3.4, y + 3), (-3.4, y + 3)], "#7a3226", 1.0, skugga=0)
     else:
         c.strek([(-6, y - 2), (0, y + 1.4), (6, y - 2.2)], 1.05)
         for s in (-1, 1):

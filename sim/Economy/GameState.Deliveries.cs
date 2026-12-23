@@ -42,6 +42,7 @@ public sealed partial class GameState
     private void MatchDeliveries()
     {
         if (TickCount % DeliveryInterval != 0) return;
+        FetchDropped();
         for (byte owner = 0; owner < _players.Count; owner++)
         {
             if (!HasIdleCarrier(owner)) continue;

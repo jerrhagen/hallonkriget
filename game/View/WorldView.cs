@@ -57,6 +57,9 @@ public partial class WorldView : Node2D
     /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
     public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
 
+    /// <summary>Den egna Sixten eller Major är vald och får också en kritring.</summary>
+    public bool ScoutSelected { get; set; }
+
     /// <summary>En enda vald grupp, eller -1 för ingen.</summary>
     public int SelectedGroup { set => SelectedGroups = value < 0 ? System.Array.Empty<int>() : new[] { value }; }
 
@@ -80,6 +83,7 @@ public partial class WorldView : Node2D
         _walls.Clear();
         _people.Clear();
         _traps.Clear();
+        _dropped.Clear();
         _runaways.Clear();
         _springing.Clear();
         _trembling.Clear();
@@ -172,6 +176,8 @@ public partial class WorldView : Node2D
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }
+        foreach (var m in Mascots.All)
+            if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((m.Position, 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -221,6 +227,7 @@ public partial class WorldView : Node2D
         // Efter att alla har flyttat sig men innan de som är borta plockas bort: den slagne ska gå att träffa.
         if (!snap) ShowEvents(state);
         SyncTraps();
+        SyncDropped();
 
         // Soldater som gett upp och djur som sprungit hem finns inte längre i tillståndet.
         if (_people.Count > state.People.Count)
@@ -328,6 +335,14 @@ public partial class WorldView : Node2D
                     break;
                 case GameEventKind.Ate:
                     ViewOf(e.Person)?.SitDownToEat();
+                    break;
+                case GameEventKind.Frightened:
+                    ViewOf(e.Person)?.Startle();
+                    if (e.Good >= 0) Effects.Puff(TileCenter(e.At), 4, 0.6f, exhaust: false);
+                    break;
+                case GameEventKind.Barked or GameEventKind.Bit or GameEventKind.ChasedOff:
+                    Mascots.Show(e, this);
+                    if (e.Kind == GameEventKind.Bit) ViewOf(e.Target)?.Struck(null);
                     break;
             }
         }

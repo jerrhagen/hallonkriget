@@ -495,6 +495,7 @@ public sealed partial class GameState
             return;
         }
 
+        if (StopsToEat(p) || FallsAsleep(p, u)) return;
         var g = _groups[p.Group];
         bool canMove = u.Fuel is null || p.Fuel > 0 || TryRefuel(p, u);
 

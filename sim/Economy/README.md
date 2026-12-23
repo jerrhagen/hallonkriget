@@ -22,4 +22,6 @@ Bara det som går att nå räknas (`Pathfinder.CanReach`): varan, mottagaren och
 
 Vägar cachas inte mellan byggnader: det har inte behövts.
 
+**Det som ligger på marken** (`GameState.Dropped.cs`): en skrämd pyssling eller en jagad katt har tappat det. Innan leveranserna paras ihop får närmaste lediga bärare inom `fetch_radius` gå dit, vems hen än är, och bära det till sitt eget förråd. Leveransen därifrån har `From` = -1.
+
 **Grusvägen** (`GameState.Gravel.cs`): en stigruta som ska grusas är en `GravelSite`, ett litet bygge utan hus. Stenen till den är en leverans med `Delivery.Tile` satt och `To` = -1, efter byggplatserna och högst `gravel.carriers` åt gången (buildings.json). Drängen, som bär två, lämnar den andra stenen på nästa ruta. Här räknas också trafiken (`TrafficAt`) och trängseln (`CrowdingAt`) per stigruta, halverade varje minut: datorn grusar där flest går, och rådgivaren säger till där folk får vänta.

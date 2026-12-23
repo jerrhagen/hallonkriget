@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Scouts;
 
 namespace Hallonkriget.Game.View;
 
@@ -29,7 +30,8 @@ public sealed record MascotPost(string Key, Vector2 At, TilePoint Via, MascotPos
 
 /// <summary>
 /// Sixten eller Major på kartan. Går till platsen som Mascots har valt och är där. Flyttar sig en bit per tick, så att
-/// samma match ger samma gång, och ritas mittemellan två tick som folket. Bara utseende: simuleringen vet inget om dem.
+/// samma match ger samma gång, och ritas mittemellan två tick som folket. På ett ärende är det simuleringen som säger var
+/// hen är (Lead), och figuren springer ikapp.
 /// </summary>
 public partial class Mascot : Node2D
 {
@@ -75,6 +77,87 @@ public partial class Mascot : Node2D
     public Vector2 At => _to;
     public TilePoint Tile => WorldView.TileAt(_to);
     public bool IsThere => _route.Count == 0;
+
+    /// <summary>På ett ärende i simuleringen.</summary>
+    public bool IsLed => _scout is not null;
+    public float Heading => _doll.Mirrored ? -1 : 1;
+    private Scout? _scout;
+    private int _lost;
+
+    /// <summary>Simuleringen har skickat ut hen (scout och det hen gör), eller null när hen är hemma igen.</summary>
+    public void Lead(Scout? scout, MascotPost? doing, bool snap = false)
+    {
+        if (scout is null)
+        {
+            if (_scout is null) return;
+            _scout = null;
+            _route.Clear();
+            _doll.Mouthful = null;
+            // Hemma: nästa tanke bestämmer vad hen gör härnäst.
+            Post = new MascotPost("hemma", _to, Tile, MascotPose.Stand, "Hemma igen.");
+            return;
+        }
+        if (_scout is null)
+        {
+            _route.Clear();
+            _stuck = false;
+            _lost = 0;
+        }
+        _scout = scout;
+        Post = doing;
+        if (snap) (_from, _to, _drawn, _lift, _liftFrom) = (WorldView.TileCenter(scout.Tile), WorldView.TileCenter(scout.Tile), WorldView.TileCenter(scout.Tile), 0, 0);
+        _doll.Mouthful = scout.Carrying >= 0 ? GoodName?.Invoke(scout.Carrying) : null;
+    }
+
+    /// <summary>Varans id, till bilden i munnen.</summary>
+    public System.Func<int, string>? GoodName { get; init; }
+
+    /// <summary>Ett tick efter den i simuleringen. Den som var någon annanstans när ordern kom springer dit längs stigarna.</summary>
+    private void StepAfterScout()
+    {
+        var s = _scout!;
+        _pace = s.State is ScoutState.Fleeing or ScoutState.Chasing ? MascotPace.Run : MascotPace.Trot;
+        if (_lift > 0 && s.State != ScoutState.Busy)
+        {
+            _lift = Mathf.Max(0, _lift - 24);
+            return;
+        }
+        var from = WorldView.TileCenter(s.From);
+        var at = WorldView.TileCenter(s.Tile);
+        var goal = s.StepProgress < s.StepTotal ? from.Lerp(at, s.StepProgress / (float)s.StepTotal) : at;
+        bool settled = s.State == ScoutState.Busy;
+        if (settled) goal = Post!.At;
+        float far = _to.DistanceTo(goal);
+        if (far > WorldView.Tile * 1.8f)
+        {
+            _pace = MascotPace.Run;
+            if (_route.Count == 0 || --_lost <= 0)
+            {
+                _lost = 8;
+                _route.Clear();
+                var start = Walkable(Tile) ? Tile : Mascots.NearestFree(_map, Tile, 6) ?? s.Tile;
+                if (_finder.FindPath(start, s.Tile, MoveClass.Foot, _tiles)) foreach (var p in _tiles.Skip(1)) _route.Enqueue(WorldView.TileCenter(p));
+                if (_route.Count == 0) _route.Enqueue(goal);
+            }
+            float left = Hurry * Tick;
+            while (_route.Count > 0 && left > 0)
+            {
+                float d = _to.DistanceTo(_route.Peek());
+                _to = _to.MoveToward(_route.Peek(), left);
+                if (d > left) break;
+                left -= d;
+                _route.Dequeue();
+            }
+            return;
+        }
+        _route.Clear();
+        _to = _to.MoveToward(goal, settled ? 24 : Hurry * Tick);
+        _door = s.Tile;
+        if (settled) _lift = Mathf.MoveToward(_lift, far < 30 ? Post!.Lift : 0, 24);
+    }
+
+    /// <summary>Så fort springer den som ska ikapp simuleringen, i världspixlar per sekund.</summary>
+    private const float Hurry = 520;
 
     /// <summary>Vad hen gör just nu, till raden vid musen.</summary>
     public string Doing => _stuck ? "Sitter här. Det går inte att komma fram." : IsThere || Post!.Going == "" && Post.Doing == "" ? Post!.Doing : Post!.Going != "" ? Post.Going : "På väg. Inget brådskande.";
@@ -162,6 +245,11 @@ public partial class Mascot : Node2D
         _from = _to;
         _liftFrom = _lift;
         if (Post is null) return;
+        if (_scout is not null)
+        {
+            StepAfterScout();
+            return;
+        }
         if (_route.Count > 0 && _lift > 0)
         {
             // Ner från bordet först.
@@ -208,7 +296,7 @@ public partial class Mascot : Node2D
             _doll.Play(_pace switch { MascotPace.Run => "spring", MascotPace.Trot => "lunka", _ => "ga" });
             _doll.Face(new Vector2(_to.X - _from.X, 0));
         }
-        else if (IsThere) Pose();
+        else if (IsThere || IsLed) Pose();
         _doll.Advance(seconds, moved / _doll.Scale.X);
     }
 

@@ -208,6 +208,27 @@ def moln(c: Duk, i: int):
         c.strek([(x, y - 2 + d), (x - 3, y + 5 + d)], 2.0, "#5d6470", 0.9)
 
 
+@bild("not", antal=2)
+def not_(c: Duk, i: int):
+    """Den som bär pannkakor gnolar."""
+    linjer = [[(4, 0), (4, -20)], [(4, -20), (11, -16), (12, -10)]] if i == 0 else [[(-5, 1), (-5, -18)], [(8, -2), (8, -21)], [(-5, -18), (8, -21)]]
+    _tecken(c, linjer, 2.2)
+    for x, y in ((0, 0),) if i == 0 else ((-9, 1), (4, -2)):
+        c.form(oval(x, y, 4.6, 3.5), "blck", 0.8, skugga=0)
+
+
+@bild("sover", antal=2)
+def sover(c: Duk, i: int):
+    s = 7 - 2 * i
+    _tecken(c, [[(-s, -s), (s, -s), (-s, s), (s, s)]], 2.2)
+
+
+@bild("skrack", antal=2)
+def skrack(c: Duk, i: int):
+    """Den som blir rädd: streck rakt upp från hjässan."""
+    _tecken(c, [[(8 * math.sin(a), -8 * math.cos(a)), (r * math.sin(a), -r * math.cos(a))] for a, r in ((-0.75, 21 - 3 * i), (-0.25, 26 + 3 * i), (0.25, 27 - 3 * i), (0.75, 20 + 3 * i))], 2.8)
+
+
 # ---------------------------------------------------------------------------
 # Det som blir kvar i gräset
 

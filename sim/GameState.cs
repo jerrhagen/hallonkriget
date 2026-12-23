@@ -81,6 +81,7 @@ public sealed partial class GameState
                 for (int k = 0; k < group.Count; k++)
                     state.SpawnProfession((byte)i, state.Data.Professions[group.Profession], home.Entrance).Mood -= state.Data.Mood.StartSpread * seated++;
             if (side?.Hero ?? true) state.SpawnHero((byte)i, home);
+            state.SpawnScout((byte)i, home);
         }
         if (state.Mission is not null) state.SetUpMission();
         // Först när alla stugor står, så att ingen bygger där grannens ska vara.
@@ -98,6 +99,7 @@ public sealed partial class GameState
         _events.Clear();
         ApplyCommands(commands);
         UpdatePeople();
+        UpdateScouts();
         UpdateProduction();
         MatchDeliveries();
         UpdateMood();
@@ -125,6 +127,7 @@ public sealed partial class GameState
         AddMilitaryToHash(ref h);
         AddDefenceToHash(ref h);
         AddComputersToHash(ref h);
+        AddHumorToHash(ref h);
         Mission?.AddToHash(ref h);
         return h.Value;
     }
@@ -214,6 +217,9 @@ public sealed partial class GameState
                     break;
                 case CommandType.PlanGravel:
                     PlanGravel(c.Player, new TilePoint(c.A, c.B));
+                    break;
+                case CommandType.SendScout:
+                    SendScout(c.Player, new TilePoint(c.A, c.B), c.C);
                     break;
             }
         }
