@@ -10,17 +10,16 @@ Före är main (`c062dc5`), efter är grenen, mätt med samma verktyg på samma 
 
 | | Före | Efter |
 | --- | --- | --- |
-| Ladda en match på `hallonbacken`, 30 minuter | 1 965 ms | 49 ms |
-| 60 minuter | 8 329 ms | 56 ms |
-| 120 minuter | 29 669 ms | 64 ms |
-| Samma match ur en annan version av spelet (reprisen spelas), 30 / 60 / 120 min | 1 965 / 8 329 / 29 669 ms | 1 050 / 4 964 / 17 829 ms |
-| Sparfilens storlek, 30 / 60 / 120 min | 7 / 9 / 13 kB | 38 / 61 / 76 kB |
+| Ladda en match på `hallonbacken` i ett nystartat program, 30 / 60 / 120 minuter | 1 965 / 8 329 / 29 669 ms | 59 / 70 / 72 ms |
+| Samma match sparad av en annan version av spelet (reprisen spelas) | 1 965 / 8 329 / 29 669 ms | 745 / 4 836 / 18 168 ms |
+| Matchen står still när den sparas | 0,2 ms | 5 / 9 / 9 ms |
+| Sparfilens storlek | 7 / 9 / 13 kB | 40 / 64 / 78 kB |
 | Tick, fyra gårdar i 120 min: medel / 99 % / sämsta | 385 / 2 301 / 47 044 | 202 / 915 / 7 349 |
 | Medel per halvtimme i samma match | 110, 357, 509, 563 | 32, 199, 275, 304 |
 | Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 125 / 700 / 2 400 | 92 / 390 / 1 330 |
 
 - **Sparfilen är reprisen och en ögonblicksbild** (`sim/Replay/Snapshot.cs`, `game/Net/SaveFile.cs`). Bilden gäller bara samma bygge av spelet. I ett annat bygge spelas reprisen, precis som förut, så en gammal sparfil slutar aldrig att fungera av att bilden inte går att läsa. Nätmatcher sparar bara reprisen.
-- **Matchen står still medan den skrivs av**, 8 ms efter en timme med fyra gårdar. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
+- **Det kostar att spara:** matchen står still medan den skrivs av, 9 ms efter en timme med fyra gårdar. Det är en halv bildruta var femte minut. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
 - **Det som växer i en lång match** är folket, husen och de tomma grupperna: 472 grupper efter två timmar, varav 25 lever. De tomma räknas inte längre med i marschen. Resten av tillväxten är att gårdarna är större, och den planar ut.
 - **Sökvägarna** använder fack per kostnad i stället för en hög. Spejarens omväg räknas med två genomgångar av kartan i stället för med femtio sökvägar.
 - **Striden** nollställer bara de rutor där någon har stått, och datorn räknar inte ut en väg när svaret redan är givet.
