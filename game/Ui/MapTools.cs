@@ -328,7 +328,8 @@ public sealed class MapTools
 
     /// <summary>
     /// Skickar de valda grupperna till rutan. Flera grupper ställer sig bredvid varandra med rutan i mitten,
-    /// i samma ordning som de står, så att de inte korsar varandra.
+    /// i samma ordning som de står, så att de inte korsar varandra. De som skjuter eller bär kaffe går i ett led
+    /// bakom de andra.
     /// </summary>
     private void March(TilePoint to, int facing)
     {
@@ -344,18 +345,29 @@ public sealed class MapTools
             return Side(a) != Side(b) ? Side(a).CompareTo(Side(b)) : a.Id.CompareTo(b.Id);
         });
 
-        int Wide(Group g) => Math.Min(_hud.Waiting.Columns(g), g.Members.Count);
-        int at = -(groups.Sum(Wide) + groups.Count - 1) / 2;
-        foreach (var g in groups)
+        int Wide(Group g) => Math.Max(1, Math.Min(_hud.Waiting.Columns(g), g.Members.Count));
+        bool StaysBehind(Group g) => _hud.Data.Units[g.Unit] is { IsRanged: true } or { Server: true };
+        var front = groups.Where(g => !StaysBehind(g)).ToList();
+        var back = groups.Where(StaysBehind).ToList();
+        if (front.Count == 0) (front, back) = (back, front);
+        int depth = front.Max(g => (g.Members.Count + Wide(g) - 1) / Wide(g)) + 1;
+        LineUp(front, to);
+        LineUp(back, new TilePoint(to.X - depth * fx, to.Y - depth * fy));
+
+        void LineUp(List<Group> line, TilePoint middleOf)
         {
-            // Rutan är mitten av främsta raden; SlotTile lägger den udda mannen åt höger.
-            int offset = groups.Count == 1 ? 0 : at + (Wide(g) - 1) / 2;
-            at += Wide(g) + 1;
-            var tile = new TilePoint(to.X + offset * rx, to.Y + offset * ry);
-            if (!State.Map.Inside(tile) || !State.Map.IsWalkable(tile, MoveClass.Foot)) tile = to;
-            _hud.Submit(CommandType.MoveGroup, g.Id, tile.X, tile.Y);
-            // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
-            if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, g.Id, toward);
+            int at = -(line.Sum(Wide) + line.Count - 1) / 2;
+            foreach (var g in line)
+            {
+                // Rutan är mitten av främsta raden; SlotTile lägger den udda mannen åt höger.
+                int offset = line.Count == 1 ? 0 : at + (Wide(g) - 1) / 2;
+                at += Wide(g) + 1;
+                var tile = new TilePoint(middleOf.X + offset * rx, middleOf.Y + offset * ry);
+                if (!State.Map.Inside(tile) || !State.Map.IsWalkable(tile, MoveClass.Foot)) tile = to;
+                _hud.Submit(CommandType.MoveGroup, g.Id, tile.X, tile.Y);
+                // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
+                if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, g.Id, toward);
+            }
         }
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
     }

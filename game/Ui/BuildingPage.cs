@@ -225,8 +225,15 @@ public partial class BuildingPage : Page
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
     {
-        if (b.Owner != Hud.Me) return ("Grannens", Style.Faded);
-        if (b.IsTaken) return ("Taget av grannen", Style.Red);
+        if (b.Owner != Hud.Me)
+        {
+            if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : "Taget av en annan granne", Style.Faded);
+            if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {left} sekunder kvar", Style.Faded);
+            // Det som avgör en vanlig match, sagt där man pekar.
+            return (b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Grannens förråd. Den som inte har några kvar har förlorat." : "Grannens", Style.Faded);
+        }
+        if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : "Taget av grannen", Style.Red);
+        if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.SecondsLeft(Hud, b)} sekunder kvar", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
         if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
         if (Hud.Waiting.IsDemolishing(b)) return ("Rivs", Style.Red);
@@ -246,6 +253,12 @@ public partial class BuildingPage : Page
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);
+        if (b.Def.Daily)
+        {
+            // Ett byte om dagen, så snart det ligger tillräckligt på pallen.
+            if (GameClock.IsSunday(Hud.State.TickCount)) return ("Ingen hämtning på söndagar", Style.Faded);
+            return b.Def.Recipes[0].In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count) is { Count: > 0 } wanted ? ($"Väntar på {Named(wanted.Good)}", Style.Faded) : ("Hämtat för i dag", Style.Faded);
+        }
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);
         if (b.WorkerId < 0) return ($"Ingen {worker.Name.ToLowerInvariant()}", Style.Red);
@@ -503,6 +516,9 @@ public partial class BuildingPage : Page
     /// <summary>Recepten lägret har nytta av. Torpet gör till exempel inga trälansar.</summary>
     private IEnumerable<Recipe> Products(Building b) => b.Def.Recipes.Where(r => r.Out.Any(a => Hud.IsUseful(a.Good)) && r.In.All(a => Hud.CanGet(a.Good)));
 
+    /// <summary>Gör något av gårdens hus varan?</summary>
+    private bool Makes(int good) => Hud.MyBuildings.Any(b => b.Stage == BuildingStage.Done && !b.Def.IsTrade && b.Def.Recipes.Any(r => r.Out.Any(a => a.Good == good)));
+
     /// <summary>Bytena som lägret kan göra. Det som inte finns i uppdraget, som korv, går inte att betala med.</summary>
     private IEnumerable<Recipe> Trades(Building b) => b.Def.Recipes.Where(r => Catalog.AllowedFor(r, Hud.Faction) && r.In.All(a => Hud.IsUseful(a.Good)));
 
@@ -510,18 +526,25 @@ public partial class BuildingPage : Page
     {
         AddChild(Style.Divider());
         var row = Grid(5);
+        // Kärnan turas om mellan alla recept, också de som lägret eller uppdraget inte har nytta av. Finns det sådana får
+        // man välja ett: annars går järnet åt till syfingerborgar som ingen ska ha.
+        bool takesTurns = Products(b).Count() == b.Def.Recipes.Length;
         foreach (var recipe in Products(b))
         {
             int index = Array.IndexOf(b.Def.Recipes, recipe);
             var button = new IconButton(Icons.Good(Data, recipe.Out[0].Good), 48, Style.BigButton) { IconSize = 36 };
-            button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
+            button.OnPress(() =>
+            {
+                bool again = Hud.Waiting.Recipe(b) == index;
+                if (!again || takesTurns) Hud.Submit(CommandType.SelectRecipe, b.Id, again ? -1 : index);
+            });
             Live(() =>
             {
                 button.SetChosen(Hud.Waiting.Recipe(b) == index);
                 button.Circled = Hud.Waiting.Recipe(b) != index && Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
             });
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
-                .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att turas om mellan alla." : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
+                .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om mellan alla." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
             row.AddChild(button);
         }
         AddChild(row);
@@ -551,7 +574,12 @@ public partial class BuildingPage : Page
                 var pay = recipe.In[0];
                 var button = new IconButton(Icons.Good(Data, pay.Good), 47, Style.BigButton) { IconSize = 34, Mark = pay.Count.ToString() };
                 button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
-                Live(() => button.SetChosen(Hud.Waiting.Recipe(b) == index));
+                Live(() =>
+                {
+                    button.SetChosen(Hud.Waiting.Recipe(b) == index);
+                    // Rådet säger vad som ska köpas. Betalningen som ringas in är något gården gör.
+                    button.Circled = Hud.Waiting.Recipe(b) != index && (Hud.IsAdvised(ConditionKind.Made, offer.Key) || Hud.IsAdvised(ConditionKind.Trades, offer.Key)) && Makes(pay.Good);
+                });
                 Hud.Card.Explain(button, c => c.Title($"{Data.Goods[offer.Key].Name} för {Data.Goods[pay.Good].Name.ToLowerInvariant()}").Recipe(recipe)
                     .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att sluta handla." : "Bärarna bär hit betalningen."));
                 row.AddChild(button);
@@ -582,7 +610,7 @@ public partial class BuildingPage : Page
                 button.Disabled = !Hud.Waiting.CanEquip(b, unit);
                 button.Circled = !button.Disabled && Hud.IsAdvised(ConditionKind.Equipped, unit.Index);
             });
-            Hud.Card.Explain(button, c => c.Title(unit.Name)
+            Hud.Card.Explain(button, c => c.Title(unit.Name).Line(Catalog.Describe(unit))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.

@@ -11,7 +11,11 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>Hur ett uppdrags mål ser ut: ikonen och hur långt det har kommit, i samma form överallt.</summary>
 public static class Goals
 {
-    public static string Icon(GameData data, GoalDef g)
+    /// <summary>Målets bild: enheten själv när logen ska rusta någon, annars ikonen. Klockan betyder bara tid.</summary>
+    public static Control Picture(GameData data, GoalDef g, float size) =>
+        g.Kind == GoalKind.Equip ? Icons.Unit(data, data.Units[g.Index], Faction.Torpet, size) : new IconView(Icon(data, g), size);
+
+    private static string Icon(GameData data, GoalDef g)
     {
         string? House(int building) => Icons.House(data.Buildings[building], Faction.Torpet) ?? Icons.House(data.Buildings[building], Faction.Storgarden);
         return g.Kind switch
@@ -103,7 +107,7 @@ public partial class GoalNote : PanelContainer
             count.HorizontalAlignment = HorizontalAlignment.Right;
             count.CustomMinimumSize = new Vector2(66, 0);
             var tick = new IconView(Icons.Symbol("klart"), 20);
-            _rows.AddChild(row.With(new IconView(Goals.Icon(_hud.Data, g), 28), count, tick));
+            _rows.AddChild(row.With(Goals.Picture(_hud.Data, g, 28), count, tick));
             _goals.Add((g, count, tick));
         }
         if (mission.TimeLimit > 0)

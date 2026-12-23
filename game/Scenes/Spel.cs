@@ -30,8 +30,9 @@ public partial class Spel : Node
     {
         var args = Arguments.Parse();
         bool staged = Regi.IsWanted(args);
-        // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar.
-        Settings.Load(staged ? null : GetWindow());
+        // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
+        // med --spela har egna inställningar, och de ska gå att prova.
+        Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
         _data = GameFiles.LoadData();
 

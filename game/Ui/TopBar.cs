@@ -52,6 +52,13 @@ public partial class TopBar : PanelContainer
         var folk = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop };
         folk.AddThemeConstantOverride("separation", 12);
         folk.With(_people, _beds);
+        if (_hud.Faction != Hallonkriget.Sim.Faction.Torpet)
+        {
+            var figure = Icons.Folk(_hud.Faction, 28);
+            _people.AddChild(figure);
+            _people.MoveChild(figure, 0);
+            _people.Icon.Visible = false;
+        }
         row.AddChild(folk);
         _hud.Card.Explain(folk, c =>
         {

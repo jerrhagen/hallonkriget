@@ -144,6 +144,35 @@ public partial class Meter : TextureProgressBar
     }
 }
 
+/// <summary>
+/// Rutan för panelens sidor. Får sidan inte plats på höjden, som när gränssnittet är stort, ritas den lite mindre så
+/// att allt syns. Räcker inte det rullar den.
+/// </summary>
+public partial class Fitted : Control
+{
+    private const float Smallest = 0.76f;
+
+    private readonly ScrollContainer _scroll;
+    private readonly Control _content;
+
+    public Fitted(ScrollContainer scroll, Control content)
+    {
+        (_scroll, _content) = (scroll, content);
+        MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
+        AddChild(scroll);
+    }
+
+    public override void _Process(double delta)
+    {
+        float needed = _content.GetCombinedMinimumSize().Y;
+        float scale = needed <= Size.Y ? 1 : Mathf.Clamp(Size.Y / needed, Smallest, 1);
+        if (Mathf.IsEqualApprox(_scroll.Scale.X, scale) && _scroll.Size.IsEqualApprox(Size / scale)) return;
+        _scroll.Scale = Vector2.One * scale;
+        _scroll.Size = Size / scale;
+    }
+}
+
 /// <summary>En ikon med ett tal bredvid.</summary>
 public partial class IconCount : HBoxContainer
 {

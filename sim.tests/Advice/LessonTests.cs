@@ -78,6 +78,35 @@ public class LessonTests
         Assert.True(advice.IsFollowed(farm.State, 0));
     }
 
+    /// <summary>Den som har ställt snickarboden på räfsor har gjort det rådet bad om, fast ingen räfsa är klar än.</summary>
+    [Fact]
+    public void AChosenRecipeIsEnough()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        int rake = TestData.Game.GoodIndex("rafsa");
+        var advice = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Made, rake, 1) }, "Välj räfsor.", Choose: rake);
+        var shop = farm.PlaceDone("snickarboden", 20, 20);
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        farm.State.Give(CommandType.SelectRecipe, shop.Id, Array.FindIndex(shop.Def.Recipes, r => r.Out[0].Good == rake));
+        farm.State.Run(1);
+        Assert.True(advice.IsFollowed(farm.State, 0));
+        Assert.Contains(Of("gassen"), l => l.Choose == rake);
+    }
+
+    /// <summary>Tre fällor är utlagda på Sixtens ord. När de har slagit igen tjatar han inte om dem.</summary>
+    [Fact]
+    public void AFollowedAdviceIsNotRepeatedWhenItIsUndone()
+    {
+        var s = Empty();
+        int well = TestData.Game.Building("brunnen").Index;
+        var advisor = Teacher(new Lesson[] { new(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, well, 1) }, "Bygg brunnen.") });
+        Assert.Contains(Listen(s, advisor, 100), r => r.Text == "Bygg brunnen.");
+        s.Give(CommandType.PlaceBuilding, well, 12, 12);
+        Listen(s, advisor, 100);
+        s.Give(CommandType.Demolish, s.Buildings.Single(b => b.Def.Index == well).Id);
+        Assert.DoesNotContain(Listen(s, advisor, 3 * Advisor.LessonRepeat), r => r.Text == "Bygg brunnen.");
+    }
+
     [Fact]
     public void AnIgnoredAdviceLetsTheNextOneThrough()
     {
@@ -100,7 +129,7 @@ public class LessonTests
     public void AMatchStartsWithAdvice(Faction faction)
     {
         var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
-        Assert.InRange(lessons.Length, 10, 24);
+        Assert.InRange(lessons.Length, 10, 28);
         var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
         foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
         foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))

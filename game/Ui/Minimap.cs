@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
@@ -14,7 +15,9 @@ namespace Hallonkriget.Game.Ui;
 /// syns på skärmen har en tunn ram. Med fler än två gårdar har var och en samma färg som sina flaggor.
 /// Klick och drag flyttar kameran.
 ///
-/// Fyra lager, så att bara det som ändrats ritas om: marken, husen, soldaterna och kamerans ram.
+/// En rödpennering slår runt det som är bråttom (Alarms): striderna, och husen som någon håller på att ta.
+///
+/// Fem lager, så att bara det som ändrats ritas om: marken, husen, soldaterna, ringarna och kamerans ram.
 /// </summary>
 public partial class Minimap : Control
 {
@@ -25,12 +28,14 @@ public partial class Minimap : Control
 
     private readonly Hud _hud;
     private readonly StyleBoxTexture _back = Style.Nine("panel"), _frame = Style.Nine("ram_karta");
-    private readonly Control _houses, _soldiers, _view;
+    private readonly Control _houses, _soldiers, _alarms, _view;
     private MapSheet? _sheet;
     private int _lookedAt = -1;
     private ulong _groundLook, _houseLook;
     private int _drawnTick = -1;
     private Rect2 _paper, _drawnView;
+    private List<TilePoint> _places = new();
+    private double _pulse;
     private float _tile = 1;
 
     public static readonly Color Own = new("a8402c");
@@ -48,6 +53,7 @@ public partial class Minimap : Control
         ClipContents = true;
         _houses = Layer(DrawHouses);
         _soldiers = Layer(DrawSoldiers);
+        _alarms = Layer(DrawAlarms);
         _view = Layer(DrawView);
         Layer(DrawFrame);
 
@@ -84,6 +90,7 @@ public partial class Minimap : Control
     public void Refresh()
     {
         if (_sheet is null) return;
+        _places = Alarms.Places(_hud);
         var map = State.Map;
         if (_lookedAt < 0 || State.TickCount - _lookedAt >= GroundTicks)
         {
@@ -112,6 +119,11 @@ public partial class Minimap : Control
         {
             _drawnTick = State.TickCount;
             _soldiers.QueueRedraw();
+        }
+        if (_places.Count > 0 || _pulse > 0)
+        {
+            _pulse = _places.Count > 0 ? _pulse + delta : 0;
+            _alarms.QueueRedraw();
         }
         var view = View();
         if (view == _drawnView) return;
@@ -167,6 +179,18 @@ public partial class Minimap : Control
             var cloth = new[] { top, top + new Vector2(7.5f, 2.3f), top + new Vector2(0, 4.6f) };
             on.DrawColoredPolygon(cloth, ColorOf(g.Owner, _hud.Me, players));
             on.DrawPolyline(new[] { cloth[0], cloth[1], cloth[2] }, Style.Ink, 0.3f, true);
+        }
+    }
+
+    /// <summary>Ringen drar ihop sig mot platsen en gång i sekunden.</summary>
+    private void DrawAlarms(Control on)
+    {
+        float turn = (float)(_pulse % 1);
+        foreach (var p in _places)
+        {
+            var at = OnPaper(p.X + 0.5f, p.Y + 0.5f);
+            on.DrawArc(at, 13 - 5 * turn, 0, Mathf.Tau, 28, new Color(Style.PaperLight, 0.8f), 4, true);
+            on.DrawArc(at, 13 - 5 * turn, 0, Mathf.Tau, 28, Style.Pencil, 2, true);
         }
     }
 

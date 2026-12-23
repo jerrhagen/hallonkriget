@@ -59,7 +59,7 @@ public partial class MissionEnd : CanvasLayer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         string count = Goals.Count(goal, progress);
-        return row.With(new IconView(Goals.Icon(_hud.Data, goal), 28), Style.Text(goal.Text).Fill(), Style.Text(progress.Met ? "" : count, 15, Style.Red),
+        return row.With(Goals.Picture(_hud.Data, goal, 28), Style.Text(goal.Text).Fill(), Style.Text(progress.Met ? "" : count, 15, Style.Red),
             new IconView(Icons.Symbol(progress.Met ? "klart" : "stang"), 20));
     }
 

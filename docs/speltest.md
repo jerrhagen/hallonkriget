@@ -44,5 +44,53 @@ Skälen och siffrorna står i `docs/beslut.md` (Efter speltestet).
 
 ## Kvar
 
-- **Uppdrag 5, 8 och 10 är inte spelade av en människa sedan de ändrades.** En spelplan som är sen och ouppmärksam vinner dem, men den klickar aldrig fel.
+- **Uppdrag 10 är inte spelat genom gränssnittet sedan det ändrades.** 5 och 8 spelades i andra omgången, se nedan.
 - **De första bröden** kom efter 24 minuter i matchen, med flera misstag på vägen. Byggordningen brodgarden får dem i minut 26, på sin egen karta.
+
+# Andra omgången, 23 december 2026
+
+Spelat med `tools/spela.py` av samma slags spelare: klick för klick, med en bild efter varje steg. En hel match på Grannarna mot datorn på lätt (vinst efter 68 minuter), en förlust på normal utan att göra något (69 minuter), Storgårdens första 22 minuter, uppdrag 5, 6 och 8 till vinst på första försöket, två fönster mot varandra, inställningarna och sparandet.
+
+| Uppdrag | Hur det gick när man följer Sixten |
+|---|---|
+| 5 Gässen | 15 minuter, 13 räfsor kvar och ingen förlorad |
+| 6 Kalla nätter | 16 av 30 minuter |
+| 8 Fläskkavalleriet | 26 minuter, 14 soldater kvar och 2 förlorade |
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| En grupp som stod still såg likadan ut vad det än berodde på | Ikonen i listan säger varför: strid, kaffe, mat, skott, bensin. En liten skylt ovanför flaggan säger samma sak på kartan, och raden vid musen när man pekar på en grupp (`GroupStatus`) |
+| Ett hus blev taget utan förvarning. Berättaren sade det efteråt | Berättaren varnar när någon har stått vid dörren i sex sekunder, huset får en röd ram som blir hel när tiden är ute, och minikartan ringar in platsen. Striderna ringas också in (`Alarms`) |
+| Ingenstans stod hur man vinner | Rådgivaren säger det när armén börjar bli färdig, raden vid musen säger det på grannens förråd, och berättaren säger hur många förråd som är kvar |
+| Rådgivaren tystnade vid de fyra första räfsorna | Tre råd till: kaffedrängen, fler rekryter och hur man anfaller |
+| Kafferasten kom utan förklaring, och den som hade en kaffedräng fick rådet att skaffa en | Berättaren förklarar den första rasten. Har man en dräng säger raden hur mycket han bär |
+| "4 grupper" var avhugget, "Gör olika saker" sade ingenting, och knapparna hoppade när raden blev längre | Raden har en egen plats, och med flera grupper sägs det viktigaste och vem det gäller |
+| Skyttar och kaffedrängar ställde sig i samma led som gardet | Skickas flera grupper går de i ett led bakom |
+| "Räfsbrigaden mötte räfsbrigaden", och samma rad för varje hus som togs | Den andra är "från andra sidan". Tas många hus på en gång sägs det första, resten står i loggen |
+| Besked som "Sparat." slängde raden om en strid | Raden kommer tillbaka efteråt |
+| Dagboken räknade soldater som blivit slagna till "Gav upp av hunger" | Raden är "Andra som gav upp" och räknar inte soldaterna |
+| Slutet sade inte rent ut vem som vann | "Hallonkriget är över, och vi förlorade." |
+| Logen visade kaffedrängens anfall 0 och försvar 0 och inget mer | En rad om vad varje enhet är bra på |
+| Storgården: inget om mjölken, bensinen eller att drängen bär två. Mjölkpallen hade ingen status, och folket var pysslingar i panelen | Major nämner mjölken och bensinen, pallen säger om mjölken är hämtad, bäraren säger två åt gången och en dräng står på fliken |
+| Sixten bad om räfsor fast snickarboden redan stod på räfsor, och om nya råttfällor när de gamla slagit igen | Ett råd är följt när receptet är valt, och ett råd som har följts sägs inte igen |
+| "Vi har 0 kaffe" medan fem koppar stod i Lanthandeln, "1 gav upp" | Allt kaffe på gården räknas, och en och inget skrivs med bokstäver |
+| Uppdrag 6: inget om rekryter, och rådet att byta recept i en enda smedja stannade den | Två smedjor, fem rekryter, och ett recept i taget |
+| Uppdrag 8: inget om rekryter eller var man ska stå | Två råd till |
+| Målet att rusta soldater hade en klocka som bild, bredvid klockan för tiden | Enhetens egen bild |
+| Sixten sade att kaffet dricks klockan tio | Var tionde minut |
+| Stort gränssnitt: rullisten låg över den femte kolumnen och Logen var utanför bild | Sidan krymper tills den får plats i panelen |
+| Lobbyn: knappar som inte gick att trycka på utan förklaring, exempeladressen såg ifylld ut, "Ingen kontakt med värden" | En rad säger vad som återstår, vem man väntar på, och vad som ska kontrolleras när ingen svarar |
+| Ett klick på Lämna matchen gav bort gården för gott | Knappen frågar en gång, och säger om det är slut för alla |
+
+`tools/spela.py` kan nu skriva i fält (`skriv:Aron`), och spelets inställningar gäller också när det spelas så.
+
+## Kvar
+
+- **"Turas om" gör sådant som ingen har nytta av** (`sim/Buildings/Building.cs`, valet av recept när `SelectedRecipe` är -1). Alla recept är med, också de som lägret eller uppdraget inte använder. I uppdrag 6 gick järnet åt till syfingerborgar, och Torpets snickarbod gör trälansar. Panelen låter en inte välja det längre i de husen, men kärnan borde hoppa över dem.
+- **Mjölkpallen lönar sig knappt.** Två mjölk blir en kopp, en gång om dagen, alltså högst sex koppar i timmen. Lanthandeln ger samma pris hur ofta som helst (`daily` i `data/buildings.json`).
+- **En kaffedräng räcker inte.** Med åtta man fem till tio rutor bort hann en dräng med tre koppar på rasten, och två drängar hade gett fem av femton sin kopp när en kvarts minut av rasten var kvar. Rasten är en minut och brickan fyra koppar (`coffee_break_seconds` och `tray` i `data/units.json`).
+- **Lämnar värden är matchen slut för alla**, också med fyra gårdar (`net/HostSession.cs`). Spelet säger det, men ingen annan kan ta över.
+- **Efter laddning har rådgivaren glömt vad han har sagt.** Råden om sådant som går att göra ogjort, som råttfällorna, kommer då tillbaka en gång till.
+- **Uppdrag 7, 9 och 10** är inte spelade genom gränssnittet, och uppdrag 8 inte om från början sedan råden ändrades. Två datorer mot varandra är inte provat, bara två fönster på samma.
