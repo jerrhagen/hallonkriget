@@ -101,6 +101,9 @@ public sealed partial class GameState
     {
         _events.Clear();
         ApplyCommands(commands);
+        // Bärarna och de som arbetar ute frågar efter gårdens utrustning innan produktionen har räknat den. Utan den här
+        // räkningen svarade förra tickets, och den står inte i Hash().
+        CountGear();
         UpdatePeople();
         UpdateScouts();
         UpdateProduction();

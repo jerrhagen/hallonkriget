@@ -42,7 +42,7 @@ public class ForeignCommandTests
             right.Tick(commands);
             Assert.True(left.Hash() == right.Hash(), $"Tick {left.TickCount}: ett av de här ändrade något hos grannen: {string.Join("; ", commands)}");
         }
-        Assert.True(sent.Count >= 20, $"Bara {sent.Count} slags kommandon prövades");
+        Assert.True(sent.Count >= 21, $"Bara {sent.Count} slags kommandon prövades");
     }
 
     /// <summary>Ett kommando från en spelare om något som tillhör en annan.</summary>
@@ -60,7 +60,7 @@ public class ForeignCommandTests
         int good = rng.Next(s.Data.Goods.Count), unit = rng.Next(s.Data.Units.Count);
         Command C(CommandType type, int a = 0, int b = 0, int c = 0) => new(s.TickCount, me, type, a, b, c);
 
-        return rng.Next(24) switch
+        return rng.Next(25) switch
         {
             0 => C(CommandType.SelectRecipe, House(b => b.Def.Recipes.Length > 1), rng.Range(-1, 2)),
             1 => C(CommandType.Train, House(b => b.Def.School is not null), rng.Next(s.Data.Professions.Count)),
@@ -86,6 +86,7 @@ public class ForeignCommandTests
             20 => C(CommandType.MergeGroups, group, other),
             21 => C(CommandType.HaltGroup, group),
             22 => C(CommandType.FeedGroup, group),
+            23 => C(CommandType.StormGroup, group),
             // Den egna gruppen går inte in i grannens.
             _ => s.Groups.FirstOrDefault(g => g.Owner == me && !g.IsEmpty) is { } mine ? C(CommandType.MergeGroups, mine.Id, group) : null,
         };

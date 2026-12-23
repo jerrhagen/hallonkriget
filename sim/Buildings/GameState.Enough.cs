@@ -14,7 +14,7 @@ public sealed partial class GameState
 {
     /// <summary>
     /// Per spelare och vara med gräns: det som ligger färdigt på gården, bärs eller håller på att göras. Räknas om i början
-    /// av produktionen i varje tick, så det behövs inte i Hash().
+    /// av varje tick och igen före produktionen, så det behövs inte i Hash().
     /// </summary>
     private int[]? _gear;
     private Func<Building, int, bool>? _hasEnough;
