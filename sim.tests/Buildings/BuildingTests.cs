@@ -211,19 +211,20 @@ public class BuildingTests
     public void CarpenterTakesTurnsUnlessARecipeIsChosen()
     {
         var s = NewMatch();
-        var bod = Place(s, "snickarboden", 10, 10); // verktyg, räfsa (1 bräda), trälans (2), slangbella, 30 s
+        var bod = Place(s, "snickarboden", 10, 10); // verktyg (1 bräda och 1 järn, 30 s), räfsa (1 bräda, 20 s), trälans, slangbella
         Finish(bod);
         bod.HasWorker = true;
         bod.SelectRecipe(-1);
         for (int i = 0; i < 5; i++) bod.PutInput(G("brador"));
-        Run(s, 602);
+        for (int i = 0; i < 5; i++) bod.PutInput(G("jarn"));
+        Run(s, 503);
         Assert.Equal(1, bod.OutputCount(G("rafsa")));
-        Assert.Equal(1, bod.OutputCount(G("tralans")));
+        Assert.Equal(1, bod.OutputCount(G("verktyg")));
 
         s.Tick(new[] { new Command(s.TickCount, 0, CommandType.SelectRecipe, bod.Id, 1) });
         Assert.Equal(0, bod.InputSpace(G("lader"))); // läder behövs inte för räfsor
         Run(s, 700);
-        Assert.Equal(1, bod.OutputCount(G("tralans")));
+        Assert.InRange(bod.OutputCount(G("verktyg")), 1, 2); // det som redan var påbörjat
         Assert.True(bod.OutputCount(G("rafsa")) >= 2);
     }
 

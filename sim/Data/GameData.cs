@@ -17,7 +17,15 @@ public readonly record struct GoodAmount(int Good, int Count);
 /// Ett recept: det som går in, det som kommer ut och hur många tick det tar. Lanthandelns byten är
 /// också recept, och en del av dem finns bara för ett läger.
 /// </summary>
-public sealed record Recipe(GoodAmount[] In, GoodAmount[] Out, int Ticks, FactionRule Faction = FactionRule.Both, GatherDef? Gather = null);
+public sealed record Recipe(GoodAmount[] In, GoodAmount[] Out, int Ticks, FactionRule Faction = FactionRule.Both, GatherDef? Gather = null)
+{
+    public bool AllowedFor(Faction faction) => Faction switch
+    {
+        FactionRule.Torpet => faction == Sim.Faction.Torpet,
+        FactionRule.Storgarden => faction == Sim.Faction.Storgarden,
+        _ => true,
+    };
+}
 
 /// <summary>
 /// Det en samlare tar från kartan: terrängen, hur långt bort från dörren och, för det som tar slut,

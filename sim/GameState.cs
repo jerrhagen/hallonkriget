@@ -338,6 +338,7 @@ public sealed partial class GameState
             Map.SetOwner(p, player);
         }
         if (Mission is not null) BlockUselessGear(building);
+        SetUsefulRecipes(building);
         return building;
     }
 
@@ -414,13 +415,11 @@ public sealed partial class GameState
         {
             if (b.IsTaken) continue;
             int bonus = b.HasWorker && FindPerson(b.WorkerId) is { WorkBonusTicks: > 0 } ? Data.BonusPercent(FoodBonus.Work) : 0;
-            var done = b.UpdateProduction(TickCount, NoGather, closed: IsTradeClosed(b.Owner), workBonus: bonus);
+            var done = b.UpdateProduction(TickCount, closed: IsTradeClosed(b.Owner), workBonus: bonus, need: _needFor ??= NeedFor);
             if (done is null) continue;
             foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count;
         }
     }
-    // Samlarna går själva ut på kartan (sim/People/GameState.Outdoor.cs), så husen samlar inget.
-    private static readonly Func<Building, GatherDef, bool> NoGather = (_, _) => false;
 
     private bool CanPlantOn(byte owner, TilePoint p)
     {
