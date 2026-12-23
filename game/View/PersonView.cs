@@ -397,6 +397,9 @@ public partial class PersonView : Node2D
         _fidgets.Tick(_doll, state.TickCount, mind, _to, _world.Crowd, maySwing: !soldier);
     }
 
+    /// <summary>Den som bär gruppens vimpel svarar på en order.</summary>
+    public void Dip() => _flag?.Dip();
+
     private void SyncFlag(GameState state, Group? group)
     {
         bool leads = group is not null && group.Members[0] == Person.Id && (group.Members.Count > 1 || _data.Units[group.Unit].GroupMax == 1 && !_data.Units[group.Unit].Hero);

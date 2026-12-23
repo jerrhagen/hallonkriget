@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.People;
 
@@ -24,6 +26,8 @@ public partial class EndScene : CanvasLayer
     private readonly NarratorLines _lines;
     private readonly byte _winner;
     private readonly CenterContainer _place = new();
+    private Button? _lobby;
+    private Label? _lobbyLine;
 
     public EndScene(Hud hud, NarratorLines lines, byte winner)
     {
@@ -32,6 +36,9 @@ public partial class EndScene : CanvasLayer
     }
 
     public bool Decided => _winner != Undecided;
+
+    /// <summary>Vann vi, eller laget vi var med i?</summary>
+    private bool Won => Decided && !_hud.State.AreEnemies(_winner, _hud.Me);
 
     public override void _Ready()
     {
@@ -55,7 +62,7 @@ public partial class EndScene : CanvasLayer
         rows.AddThemeConstantOverride("separation", 12);
         _place.Clear();
         _place.AddChild(new PanelContainer().With(rows));
-        rows.With(new EndPicture(_hud.Faction, !Decided ? null : _winner == _hud.Me, left), text, Buttons(("Dagboken", ShowDiary)));
+        rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text, Buttons(("Dagboken", ShowDiary)));
     }
 
     public void ShowDiary()
@@ -67,13 +74,12 @@ public partial class EndScene : CanvasLayer
         rows.With(new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture)));
     }
 
-    private HBoxContainer Buttons((string Text, Action Press) first)
+    private Control Buttons((string Text, Action Press) first)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         row.AddThemeConstantOverride("separation", 8);
         var again = ("Spela igen", (Action)(() => _hud.AgainRequested?.Invoke()));
         var leave = ("Till huvudmenyn", (Action)(() => _hud.LeaveRequested?.Invoke()));
-        // Mot andra börjar en ny match i lobbyn.
         var watch = ("Titta på", (Action)_hud.WatchOn);
         var all = new List<(string, Action)> { first };
         if (!Decided) all.Add(watch);
@@ -85,7 +91,30 @@ public partial class EndScene : CanvasLayer
             b.CustomMinimumSize = new Vector2(168, 40);
             row.AddChild(b.OnPress(press));
         }
-        return row;
+        if (!Decided || _hud.Match is not NetMatch) return row;
+
+        // Mot andra börjar en ny match i lobbyn, med samma grupp. Värden öppnar den, och de andra ser när det är gjort.
+        _lobby = MenuParts.Button("Spela igen");
+        _lobby.CustomMinimumSize = new Vector2(168, 40);
+        row.AddChild(_lobby.OnPress(_hud.ToLobby));
+        row.MoveChild(_lobby, 1);
+        _lobbyLine = Style.Small("");
+        _lobbyLine.HorizontalAlignment = HorizontalAlignment.Center;
+        var rows = new VBoxContainer();
+        rows.With(row, _lobbyLine);
+        ShowLobby();
+        return rows;
+    }
+
+    public override void _Process(double delta) => ShowLobby();
+
+    private void ShowLobby()
+    {
+        if (_lobby is null || !IsInstanceValid(_lobby) || _hud.Match is not NetMatch net) return;
+        bool open = net.InLobby || net.CanOpenLobby, over = net.Session.Phase == SessionPhase.Ended;
+        _lobby.Disabled = !open;
+        string host = net.NameOf(net.Session.HostPlayer);
+        _lobbyLine!.Text = over ? $"{NetGame.Explain(net.Session).What}" : net.InLobby && !net.Session.IsHost ? $"{host} har öppnat lobbyn igen." : open ? "Samma grupp, i din lobby." : $"Vill ni spela igen öppnar {host} lobbyn.";
     }
 
     /// <summary>Förlusterna i journalfilmston: hur länge det varade, vilka som gick hem och vilka som stod kvar, fåglarna också.</summary>
@@ -93,15 +122,16 @@ public partial class EndScene : CanvasLayer
     {
         var state = _hud.State;
         if (!Decided) return _lines.Say("slut_ute", 0, ("tid_slut", DiaryWriter.LengthOf(_hud.Player.Defeated ? _hud.Player.DefeatedAt : state.TickCount)));
-        bool won = _winner == _hud.Me;
-        // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi.
-        string other = state.Players.Count > 2 ? "" : Catalog.Name(state.Players[1 - _hud.Me].Faction);
+        bool won = Won;
+        // Med flera grannar räcker inte lägret som namn: två av dem kan ha samma som vi. Mot andra har de riktiga namn.
+        string other = state.Players.Count == 2 ? _hud.NameOf(1 - _hud.Me) ?? Catalog.Name(state.Players[1 - _hud.Me].Faction)
+            : _hud.NameOf(0) is null ? "" : string.Join(" och ", state.Players.Where(p => state.AreEnemies(p.Id, _hud.Me) && (won || !state.AreEnemies(p.Id, _winner))).Select(p => _hud.NameOf(p.Id)).Distinct());
         int animals = state.Players.Sum(p => p.AnimalsLost), men = state.Players.Sum(p => p.SoldiersLost) - animals;
         string side = won ? "_vinst" : "_forlust";
         int berries = _hud.Data.GoodIndex("hallon");
         var parts = new[]
         {
-            _lines.Say((state.WonAtThicket ? "slut_snaret" : "slut") + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s"),
+            _lines.Say((state.WonAtThicket ? "slut_snaret" : "slut") + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : Farms.Genitive(other)),
                 ("burkar", NarratorLines.Word(state.JarsMade(_winner)))),
             _lines.Count("slut_hem", men),
             _lines.Count("slut_djur", animals),
@@ -128,7 +158,7 @@ public partial class EndPicture : Control
         /// <summary>Gubben har sin egen kopp, och de som sitter i vedtraven och hundkojan är inte där.</summary>
         public static Left Of(GameState state, int winner)
         {
-            var units = state.People.Where(p => p.Owner == winner && p.Role == PersonRole.Soldier && p.Unit >= 0).Select(p => state.Data.Units[p.Unit]).Where(u => !u.Hero && u.Speed > 0).ToList();
+            var units = state.People.Where(p => winner >= 0 && !state.AreEnemies(p.Owner, winner) && p.Role == PersonRole.Soldier && p.Unit >= 0).Select(p => state.Data.Units[p.Unit]).Where(u => !u.Hero && u.Speed > 0).ToList();
             return new Left(units.Where(u => u.Recruits > 0).Select(u => u.Id).ToList(), units.Count(u => u.Recruits == 0 && !u.Timid), units.Count(u => u.Recruits == 0 && u.Timid));
         }
     }

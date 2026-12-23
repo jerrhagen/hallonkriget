@@ -141,7 +141,7 @@ public partial class LobbyTable : VBoxContainer
         if (lobby.Slots.Count < 2) return "Väntar på att någon ansluter. Datorn kan också spela.";
         if (!host.HasEnemies) return "Alla är i samma lag. Någon måste vara mot er.";
         var choosing = lobby.Slots.Where(s => s.Kind != SlotKind.Computer && !s.Ready).Select(s => s.Name).ToList();
-        return choosing.Count > 0 ? $"Väntar på att {string.Join(" och ", choosing)} trycker på Klar." : "";
+        return choosing.Count > 0 ? $"Väntar på att {Farms.Listed(choosing)} trycker på Klar." : "";
     }
 
     private static T Middle<T>(T control) where T : Control

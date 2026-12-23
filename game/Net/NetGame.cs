@@ -20,6 +20,9 @@ public static class NetGame
     /// <summary>Så länge i taget får spelet räkna ikapp innan bilden ritas om.</summary>
     private const ulong CatchUpMs = 40;
 
+    /// <summary>--takt=8: nätmatchens klocka går så många gånger fortare, för prov och bilder. Alla fönstren ska ha samma.</summary>
+    public static int Pace { get; set; } = 1;
+
     private static NetMatch? _next;
     private static NetSession? _lobby;
     private static bool _retry;
@@ -61,7 +64,11 @@ public static class NetGame
         var transport = EnetTransport.Host(port);
         Router = Regi.Active ? RouterPort.Pretend(Regi.Router, "81.224.13.7") : router ? RouterPort.Open(port) : null;
         transport.Along = Router;
-        return Begin(new HostSession(transport, data, name, map, faction));
+        var room = new HostSession(transport, data, name, map, faction)
+        {
+            RoomFor = farms => Ui.MapInfo.ForMatch().Where(m => m.Map.Starts.Length >= farms).OrderBy(m => m.Map.Starts.Length).FirstOrDefault()?.Map,
+        };
+        return Begin(room);
     }
 
     /// <summary>Ansluter till en värd. Finns det flera platser provas alla på en gång, och den som svarar först gäller.</summary>
@@ -109,7 +116,7 @@ public static class NetGame
     /// <summary>Anropas varje bildruta från det att sessionen finns, i lobbyn också. NetMatch gör det själv.</summary>
     public static void Update(NetSession session, Func<long>? clock = null)
     {
-        clock ??= () => (long)Time.GetTicksMsec();
+        clock ??= () => (long)Time.GetTicksMsec() * Pace;
         if (Router is { Answer: RouterPort.Reply.Open } router && session is HostSession host) host.PublicAddress = router.Address;
         ulong until = Time.GetTicksMsec() + CatchUpMs;
         do session.Update(clock());

@@ -470,6 +470,14 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
+    /// <summary>Gruppen har hört ordern: vimpeln doppar.</summary>
+    public void Answer(Hallonkriget.Sim.Military.Group g)
+    {
+        if (!g.IsEmpty && _people.TryGetValue(g.Members[0], out var leader)) leader.Dip();
+    }
+
+    public Vector2? PositionOf(int person) => _people.TryGetValue(person, out var view) && view.Visible ? view.Position : null;
+
     public Vector2? PositionOf(Person p) => _people.TryGetValue(p.Id, out var view) && view.Visible ? view.Position : null;
 
     /// <summary>

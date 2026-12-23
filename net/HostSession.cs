@@ -130,6 +130,9 @@ public sealed partial class HostSession : NetSession
 
     // ---- Lobbyn ----
 
+    /// <summary>En karta med plats för så många, när en till ansluter och den valda är full. Utan den nekas den som kommer.</summary>
+    public Func<int, MapDef?>? RoomFor { get; set; }
+
     /// <summary>Byter karta. Går inte om fler redan är med än kartan rymmer.</summary>
     public bool SetMap(MapDef map)
     {
@@ -406,6 +409,8 @@ public sealed partial class HostSession : NetSession
         else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
         {
+            // Är kartan för liten byter vi till en där alla får plats, om det finns någon.
+            if (_seats.Count >= _map.Starts.Length && RoomFor?.Invoke(_seats.Count + 1) is { } bigger && bigger.Starts.Length > _seats.Count) _map = bigger;
             if (_seats.Count >= _map.Starts.Length)
             {
                 Refuse(peer, GoodbyeReason.LobbyFull);

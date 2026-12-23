@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Net;
+using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.Net;
 
@@ -15,7 +16,8 @@ public sealed class Talk
 
     /// <param name="Name">Den som sa det, eller tom för det som bara har hänt.</param>
     /// <param name="Color">Spelarens färg, eller -1.</param>
-    public readonly record struct Line(ulong At, string Name, int Color, bool Team, string Text);
+    /// <param name="Place">Rutan på kartan som raden handlar om, när någon har pekat.</param>
+    public readonly record struct Line(ulong At, string Name, int Color, bool Team, string Text, TilePoint? Place = null);
 
     private readonly List<Line> _lines = new();
 
@@ -39,10 +41,13 @@ public sealed class Talk
     /// <summary>Något som har hänt, som "Kalle pausade."</summary>
     public void Tell(string text) => Add("", -1, false, text);
 
-    private void Add(string name, int color, bool team, string text)
+    /// <summary>Någon har pekat på kartan.</summary>
+    public void Point(string name, int color, string text, TilePoint place) => Add(name, color, false, text, place);
+
+    private void Add(string name, int color, bool team, string text, TilePoint? place = null)
     {
         if (_lines.Count >= Most) _lines.RemoveAt(0);
-        var line = new Line(Time.GetTicksMsec(), name, color, team, text);
+        var line = new Line(Time.GetTicksMsec(), name, color, team, text, place);
         _lines.Add(line);
         Added?.Invoke(line);
     }

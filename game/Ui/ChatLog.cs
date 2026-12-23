@@ -48,14 +48,17 @@ public partial class ChatLog : VBoxContainer
     {
         static string Plain(string text) => text.Replace("[", "[lb]");
         if (line.Name == "") return $"[color=#{Style.Faded.ToHtml(false)}]{Plain(line.Text)}[/color]";
-        var color = line.Color >= 0 ? Paint.Palette[line.Color % Paint.Palette.Length].Darkened(0.12f) : Style.Ink;
+        var color = line.Color >= 0 ? Readable(Paint.Palette[line.Color % Paint.Palette.Length]) : Style.Ink;
         return $"[color=#{color.ToHtml(false)}]{Plain(line.Name)}[/color]{(line.Team ? $" [color=#{Style.Faded.ToHtml(false)}]till laget[/color]" : "")}: {Plain(line.Text)}";
     }
+
+    /// <summary>Färgen som text på papper: den gula måste vara mycket mörkare än den röda.</summary>
+    private static Color Readable(Color color) => color.Darkened(Mathf.Max(0.12f, (color.Luminance - 0.17f) * 1.35f));
 
     /// <summary>Fältet att skriva i. Enter skickar och tömmer.</summary>
     public static LineEdit Field(string hint, Action<string> send)
     {
-        var field = new LineEdit { PlaceholderText = hint, MaxLength = Hallonkriget.Net.NetCodec.MaxTextLength, CustomMinimumSize = new Vector2(0, 34) };
+        var field = new LineEdit { PlaceholderText = hint, MaxLength = Hallonkriget.Net.NetCodec.MaxTextLength, CustomMinimumSize = new Vector2(0, 34), KeepEditingOnTextSubmit = true };
         field.TextSubmitted += text =>
         {
             field.Clear();

@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hallonkriget.Game.Audio;
+using Hallonkriget.Game.Net;
+using Hallonkriget.Game.View;
+using Hallonkriget.Net;
+using Hallonkriget.Sim.Map;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Det på kartan som bara finns när flera spelar: namnet vid var och ens arméer, och platserna någon har pekat på. Den som
+/// pekar behöver inte välja vad hen menar, för det säger platsen: hos en fiende är det anfall, på den egna marken hjälp, och
+/// annars titta. Vad det blir står vid musen innan man klickar. De andra får en ring på kartan och på minikartan, ett ljud
+/// och en rad i pratet som går att klicka på.
+/// </summary>
+public sealed partial class MapMarks : Node2D
+{
+    private const double Seconds = 8;
+
+    /// <summary>Grupper närmare varandra än så här, i enheter på skärmen, är en armé med ett namn.</summary>
+    private const float Together = 260;
+
+    private sealed class Shown
+    {
+        public required Mark Mark { get; init; }
+        public double Age;
+    }
+
+    private readonly Hud _hud;
+    private readonly NetMatch? _match;
+    private readonly List<Shown> _marks = new();
+
+    public MapMarks(Hud hud)
+    {
+        _hud = hud;
+        _match = hud.Match as NetMatch;
+        Name = "Marken";
+        ZIndex = 51;
+        if (_match is not null) _match.Marked += Add;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_match is not null) _match.Marked -= Add;
+    }
+
+    /// <summary>Platserna som någon pekar på just nu, i spelarens färg, för minikartan.</summary>
+    public IEnumerable<(TilePoint Tile, Color Color, float Age)> Places => _marks.Select(m => (new TilePoint(m.Mark.X, m.Mark.Y), ColorOf(m.Mark.Player), (float)m.Age));
+
+    private Color ColorOf(int player) => Minimap.ColorOf(player, _hud.Me, _hud.State.Players.Count);
+
+    // ---- Att peka ----
+
+    public static string TextOf(MarkKind kind) => kind switch { MarkKind.Attack => "Anfall här", MarkKind.Help => "Hjälp här", _ => "Titta här" };
+
+    /// <summary>Vad det betyder att peka där.</summary>
+    public MarkKind KindAt(TilePoint tile, Vector2 world)
+    {
+        var s = _hud.State;
+        int owner = _hud.World.PersonAt(world)?.Owner ?? (_hud.Tools.BuildingAt(tile)?.Owner ?? s.Map.OwnerAt(tile));
+        if (owner == GameMap.NoOwner) return MarkKind.Look;
+        return owner == _hud.Me ? MarkKind.Help : s.AreEnemies(owner, _hud.Me) ? MarkKind.Attack : MarkKind.Look;
+    }
+
+    public void Point(TilePoint tile, Vector2 world)
+    {
+        if (_hud.State.Map.Inside(tile)) _match?.Session.Point(KindAt(tile, world), tile.X, tile.Y);
+    }
+
+    private void Add(Mark mark)
+    {
+        var tile = new TilePoint(mark.X, mark.Y);
+        if (!_hud.State.Map.Inside(tile)) return;
+        // Den som pekar igen har ändrat sig.
+        _marks.RemoveAll(m => m.Mark.Player == mark.Player);
+        _marks.Add(new Shown { Mark = mark });
+        NetGame.Talk.Point(_hud.Called(mark.Player), _match!.Replay.Colors.Count > mark.Player ? _match.Replay.Colors[mark.Player] : mark.Player, $"{TextOf(mark.Kind)}.", tile);
+        GameAudio.Instance?.Play(mark.Player == _hud.Me ? "klick" : mark.Kind == MarkKind.Look ? "klart" : "varning");
+    }
+
+    // ---- Att rita ----
+
+    public override void _Process(double delta)
+    {
+        foreach (var m in _marks) m.Age += delta;
+        _marks.RemoveAll(m => m.Age > Seconds);
+        QueueRedraw();
+    }
+
+    private float Pen(float width) => width / _hud.Camera.Zoom.X;
+
+    public override void _Draw()
+    {
+        DrawNames();
+        foreach (var m in _marks)
+        {
+            var at = WorldView.TileCenter(new TilePoint(m.Mark.X, m.Mark.Y));
+            float alpha = (float)Math.Min(1, (Seconds - m.Age) * 1.5);
+            var color = new Color(ColorOf(m.Mark.Player), alpha);
+            DrawSetTransform(at, 0, new Vector2(1, 0.62f));
+            // Två ringar som drar ihop sig mot platsen, en gång i sekunden.
+            foreach (float phase in new[] { 0f, 0.5f })
+            {
+                float turn = (float)((m.Age + phase) % 1), radius = Pen(16 + 34 * (1 - turn));
+                DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 40, new Color(Style.PaperLight, alpha * turn), Pen(7), true);
+                DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 40, new Color(color, alpha * turn), Pen(4), true);
+            }
+            DrawSetTransform(Vector2.Zero);
+            Label(at - new Vector2(0, Pen(48)), $"{_hud.Called(m.Mark.Player)}: {TextOf(m.Mark.Kind).ToLowerInvariant()}", color, 15, alpha);
+        }
+    }
+
+    /// <summary>
+    /// Namnet vid de andras arméer, ovanför den största gruppens flagga. Grupper som står tillsammans har ett namn, och ju längre
+    /// ut man har zoomat desto fler är det. Gubbarna hemma räknas inte.
+    /// </summary>
+    private void DrawNames()
+    {
+        if (_hud.NameOf(0) is null) return;
+        var armies = new List<(byte Owner, Vector2 At, int Size)>();
+        foreach (var g in _hud.State.Groups.Where(g => g.Owner != _hud.Me && !g.IsEmpty && !_hud.Data.Units[g.Unit].Hero).OrderByDescending(g => g.Members.Count).ThenBy(g => g.Id))
+        {
+            if (_hud.World.PositionOf(g.Members[0]) is not { } feet || armies.Any(a => a.Owner == g.Owner && a.At.DistanceTo(feet) < Pen(Together))) continue;
+            armies.Add((g.Owner, feet, g.Members.Count));
+        }
+        foreach (var (owner, at, _) in armies) Label(at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), 13, 1);
+    }
+
+    /// <summary>En papperslapp med ett streck i spelarens färg, lika stor hur man än har zoomat. at är mitten av underkanten.</summary>
+    private void Label(Vector2 at, string text, Color color, int size, float alpha)
+    {
+        var font = ThemeDB.FallbackFont;
+        var room = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
+        DrawSetTransform(at, 0, Vector2.One * Pen(1));
+        var box = new Rect2(-room.X / 2 - 8, -size - 10, room.X + 16, size + 10);
+        DrawRect(box, new Color(Style.PaperLight, 0.92f * alpha));
+        DrawRect(new Rect2(box.Position.X, box.End.Y - 3, box.Size.X, 3), color);
+        DrawString(font, new Vector2(-room.X / 2, -8), text, HorizontalAlignment.Left, -1, size, new Color(Style.Ink, alpha));
+        DrawSetTransform(Vector2.Zero);
+    }
+}

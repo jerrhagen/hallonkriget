@@ -132,6 +132,26 @@ public class LobbyTests
         Assert.False(table.Host.SetMap(TestData.Neighbours));
     }
 
+    /// <summary>Den tredje kompisen ska inte mötas av att det är fullt bara för att värden inte har bytt karta än.</summary>
+    [Fact]
+    public void OneMoreFriendGetsAMapWithRoom()
+    {
+        var table = new Table(3, TestData.Neighbours);
+        table.Host.RoomFor = farms => farms <= 4 ? TestData.FourFarms : null;
+        var friends = new[] { "Kalle", "Lisa", "Olle" }.Select(name =>
+        {
+            var seat = table.Join(name);
+            table.Run(500);
+            return seat;
+        }).ToList();
+        Assert.All(friends, f => Assert.Equal(SessionPhase.Lobby, f.Session.Phase));
+        Assert.Equal("fyra", friends[0].Session.Lobby.MapId);
+        Assert.Equal(4, table.Host.Lobby.Slots.Count);
+        var fifth = table.Join("Pelle");
+        table.Run(500);
+        Assert.Equal(GoodbyeReason.LobbyFull, fifth.Session.EndReason);
+    }
+
     /// <summary>Värden väljer snabbstart, alla ser det i lobbyn, och alla får samma gårdar när matchen börjar.</summary>
     [Fact]
     public void TheHostChoosesHowTheMatchStarts()

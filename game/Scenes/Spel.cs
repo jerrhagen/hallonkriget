@@ -18,7 +18,8 @@ namespace Hallonkriget.Game;
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
 /// just kommer från ett.
 /// --utgavor=http://127.0.0.1:8000/svar.json frågar någon annan än GitHub om det finns en nyare version (NewVersion.cs).
-/// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
+/// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958. --takt=8 låter
+/// matchen gå åtta gånger fortare (samma i alla fönster).
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
 /// </summary>
 public partial class Spel : Node
@@ -37,6 +38,7 @@ public partial class Spel : Node
         // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
         GD.Print($"Hallonkriget {GameVersion.Current}");
         bool staged = Regi.IsWanted(args);
+        if (args.TryGetValue("takt", out var pace)) NetGame.Pace = int.Parse(pace);
         // Före allt annat: på en skärmbild frågas ingen router, och inga riktiga adresser visas.
         var regi = staged ? new Regi(args) { Name = "Regi" } : null;
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar

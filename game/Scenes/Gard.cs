@@ -18,7 +18,7 @@ namespace Hallonkriget.Game;
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
 /// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
-/// hastighet. F5 sparar och F9 laddar snabbsparet.
+/// hastighet. F5 sparar och F9 laddar snabbsparet. Mot andra: Enter skriver, och E (eller Alt och ett klick) pekar på kartan.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
@@ -237,10 +237,14 @@ public partial class Gard : Node2D
         _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
-        if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;
-        if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
-        if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
-        if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
+        // Den som skriver till de andra flyttar inte kartan.
+        if (GetViewport().GuiGetFocusOwner() is not LineEdit)
+        {
+            if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;
+            if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
+            if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
+            if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
+        }
         if (!Regi.Active) pan += EdgePan();
         FollowMascot();
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
@@ -282,6 +286,8 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
+            if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
+            if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && !_match.IsNetwork) Save(SaveFiles.Quick);
             if (key.Keycode == Key.F9 && !_match.IsNetwork && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
         }
@@ -290,6 +296,7 @@ public partial class Gard : Node2D
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
+            if (mb is { ButtonIndex: MouseButton.Left, Pressed: true, AltPressed: true } && _match.IsNetwork) _hud.Tools.Use(MapTools.Tool.Point);
             if (mb.ButtonIndex == MouseButton.Left) _hud.Tools.Left(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
             if (mb.ButtonIndex == MouseButton.Right) _hud.Tools.Right(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
         }

@@ -148,6 +148,9 @@ public sealed class Waiting
     /// <summary>Har spelaren valt prioriteten, eller är det husets egen?</summary>
     public bool IsPriorityChosen(Building b) => b.IsPriorityChosen || Of(CommandType.SetPriority).Any(g => g.A == b.Id);
 
+    /// <summary>Så mycket av varan är på väg att lastas till en lagkamrat.</summary>
+    public int Sending(int good) => Of(CommandType.SendGoods).Where(g => g.B == good).Sum(g => g.C);
+
     public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
 
     public bool IsStorming(Group g) => Of(CommandType.StormGroup).Any(c => c.A == g.Id);

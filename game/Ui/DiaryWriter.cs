@@ -42,6 +42,9 @@ public sealed class DiaryWriter
     private int Pick(string key) => (_pick >> key.Length % 4) + key.Length;
     private readonly Player _me;
 
+    /// <summary>Vann vi, eller laget vi var med i?</summary>
+    private bool Won => _winner >= 0 && !_state.AreEnemies(_winner, _me.Id);
+
     /// <param name="winner">Vinnaren, eller -1 när bara den egna gården är ute.</param>
     /// <param name="human">Spelades det mot andra människor?</param>
     public DiaryWriter(GameState state, MatchMemory memory, string voices, NarratorLines narrator, int winner, bool human)
@@ -60,7 +63,7 @@ public sealed class DiaryWriter
         get
         {
             if (_winner < 0) return _voice.Say("ute", 0);
-            string how = _winner == _me.Id ? "vinst" : "forlust";
+            string how = Won ? "vinst" : "forlust";
             return _voice.Say(how + (_state.Players.Count > 2 ? "_flera" : _human ? "_manniska" : ""), Pick(how));
         }
     }
@@ -87,7 +90,7 @@ public sealed class DiaryWriter
         int cakes = _state.Data.GoodIndex("pannkakor"), ours = _me.Eaten[cakes];
         int theirs = _state.Players.Where(p => p.Id != _me.Id).Select(p => p.Eaten[cakes]).DefaultIfEmpty(-1).Max();
         if (theirs < 0 || ours == 0 && theirs == 0) return "";
-        return _voice.Say(ours > theirs ? "moral_vi" : ours < theirs ? _winner == _me.Id ? "moral_de_vinst" : "moral_de" : "moral_lika", 0);
+        return _voice.Say(ours > theirs ? "moral_vi" : ours < theirs ? Won ? "moral_de_vinst" : "moral_de" : "moral_lika", 0);
     }
 
     /// <summary>Raderna som ska stå på sidan, i den ordning det hände. rows räknar hur många rader en text tar av de room som finns.</summary>
@@ -129,11 +132,11 @@ public sealed class DiaryWriter
         if (_state.WonAtThicket)
         {
             int over = _memory.OverAt >= 0 ? _memory.OverAt : _state.TickCount;
-            add(100, over, true, _voice.Say(_winner == _me.Id ? "snaret_vi" : "snaret_de", over / GameState.TicksPerSecond, When(over)));
+            add(100, over, true, _voice.Say(Won ? "snaret_vi" : "snaret_de", over / GameState.TicksPerSecond, When(over)));
         }
 
         // Det som avgjorde det. Med fler än två gårdar är det bara vårt eget fall som säkert är vårt.
-        int loser = _winner != _me.Id ? _me.Id : _state.Players.Count == 2 ? 1 - _me.Id : -1;
+        int loser = !Won ? _me.Id : _state.Players.Count == 2 ? 1 - _me.Id : -1;
         var blow = loser >= 0 && _state.Players[loser].Defeated ? _memory.BlowTo(loser) : null;
         string side = loser == _me.Id ? "de" : "vi";
         if (blow is { House: { } last }) add(100, last.Tick, true, Capture("sista_" + side, last));
@@ -144,8 +147,8 @@ public sealed class DiaryWriter
             if (list.Count == 0) return;
             if (list[0] != blow?.House) add(weight, list[0].Tick, true, Capture(key, list[0]));
         }
-        First(ours, "vi_tog", _winner == _me.Id ? 92 : 94);
-        First(theirs, "de_tog", _winner == _me.Id ? 86 : 88);
+        First(ours, "vi_tog", Won ? 92 : 94);
+        First(theirs, "de_tog", Won ? 86 : 88);
         if (_memory.FirstRetaken is { } back) add(74, back.Tick, true, _voice.Say("ater", 0, ("hus", NarratorLines.Small(back.Name)), When(back.Tick)));
 
         // Samma hus kan ha tagits flera gånger, men är fortfarande ett hus.
