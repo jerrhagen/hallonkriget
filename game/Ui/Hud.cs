@@ -30,12 +30,14 @@ namespace Hallonkriget.Game.Ui;
 ///     EndMoment                                     ögonblicket före slutet: kameran går till platsen där det avgjordes
 ///     EndScene, DiaryPage                           slutscenen, och uppslaget i dagboken
 ///     MatchMemory, DiaryWriter                      det som hände under matchen, och raderna om det (data/dagboken.json)
-///     GoalNote, MissionEnd                          kampanjen: målen under spelet och sidan efter ett uppdrag
+///     GoalNote, MissionEnd                          kampanjen: målen under spelet och beskedet efter ett uppdrag
 ///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
 /// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
-/// (Inställningar och Ladda används också i GameMenu), CampaignTable och MissionPaper kampanjens kartbord, Settings, SaveFiles och MatchChoice det de läser och ger ifrån sig.
+/// (Inställningar och Ladda används också i GameMenu), Settings, SaveFiles och MatchChoice det de
+/// läser och ger ifrån sig. CampaignTable och TableArt är kampanjens kartbord. Storybook är berättelsen mellan uppdragen, med
+/// NewspaperPage och CreditsPage, Typeface som sätter dem, NewspaperWriter som skriver tidningen och CampaignLog som minns hur det gick.
 ///
 /// Gränssnittet läser bara tillståndet. Allt spelaren gör blir kommandon genom Submit.
 /// </summary>
@@ -110,6 +112,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
+
+    /// <summary>Vidare i berättelsen, när uppdraget är klarat.</summary>
+    public Action? StoryRequested;
 
     /// <summary>Uppdraget som spelas, eller null i en vanlig match.</summary>
     public Mission? Mission => State.Mission?.Mission;
@@ -310,7 +315,11 @@ public partial class Hud : CanvasLayer
     {
         if (_missionEnd is not null) return;
         // Den som stänger fönstret under tiden ska ändå ha klarat det.
-        if (mission.Outcome == MissionOutcome.Won) CampaignProgress.Complete(mission.Mission, mission.EndedAt);
+        if (mission.Outcome == MissionOutcome.Won)
+        {
+            CampaignProgress.Complete(mission.Mission, mission.EndedAt);
+            CampaignLog.Write(mission.Mission, MissionResult.Of(State, Match.Memory));
+        }
         if (Match.Memory.Taken.LastOrDefault() is { } house && house.Tick >= mission.EndedAt - 2 * GameState.TicksPerSecond) Decide(house.At, ShowMissionEnd);
         else ShowMissionEnd();
     }

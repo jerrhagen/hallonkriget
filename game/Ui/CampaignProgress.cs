@@ -16,7 +16,9 @@ namespace Hallonkriget.Game.Ui;
 public static class CampaignProgress
 {
     private static Dictionary<string, int>? _done; // uppdragets id och ticket det klarades på
-    private static bool _pretending;
+
+    /// <summary>Uppdragen är klarade på låtsas, för en skärmbild. Då sparas ingenting.</summary>
+    public static bool IsPretending { get; private set; }
 
     private static string File => ProjectSettings.GlobalizePath("user://kampanj.json");
 
@@ -33,7 +35,7 @@ public static class CampaignProgress
     {
         if (Done.TryGetValue(m.Id, out int best) && best <= tick) return;
         Done[m.Id] = tick;
-        if (_pretending) return;
+        if (IsPretending) return;
         try
         {
             string half = File + ".ny";
@@ -49,7 +51,7 @@ public static class CampaignProgress
     /// <summary>För skärmbilder: de första uppdragen är klarade. Sparas inte.</summary>
     public static void Pretend(GameData data, int count)
     {
-        _pretending = true;
+        IsPretending = true;
         _done = data.Campaign.Missions.Take(count).ToDictionary(m => m.Id, _ => 600);
     }
 
