@@ -184,7 +184,10 @@ public class HeightTests
         Assert.Contains(def.Areas, a => a.Terrain == Terrain.Cliff);
         var cliffs = map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Cliff).ToList();
         Assert.NotEmpty(cliffs);
-        Assert.All(cliffs, p => Assert.True(map.SlopeAt(p) >= TerrainRules.CliffSlope));
+        Assert.Contains(cliffs, p => map.SlopeAt(p) >= TerrainRules.CliffSlope);
+        // Krönet är flackt, men dit kommer ingen: det är berg det också, så att ingen försöker bygga där.
+        Assert.Equal(Terrain.Cliff, map.TerrainAt(new TilePoint(20, 2)));
+        Assert.True(map.SlopeAt(new TilePoint(20, 2)) < TerrainRules.CliffSlope);
         Assert.All(map.AllTiles().Where(p => map.TerrainAt(p) != Terrain.Cliff), p => Assert.True(map.SlopeAt(p) < TerrainRules.CliffSlope));
         Assert.All(cliffs, p => Assert.False(map.IsWalkable(p, MoveClass.Foot)));
         Assert.All(cliffs, p => Assert.False(map.CanLayPath(p)));

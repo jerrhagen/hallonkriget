@@ -4,6 +4,16 @@
   "name": "Skrothögen",
   "size": [54, 38],
   "starts": [[12, 10]],
+  "heights": {
+    "base": 24,
+    "rolling": 7,
+    "seed": 39,
+    "features": [
+    { "hill": [1, 19, 9, 12], "height": 22 },
+    { "hill": [27, 0, 18, 6], "height": 18 },
+    { "hill": [42, 14, 9, 7], "height": 22 }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "ellipse": [-1, 14, 5, 16], "rough": 1 },
     { "terrain": "forest", "band": [[-2, 1], [14, 2], [30, 1], [57, 2]], "width": 4, "rough": 1 },

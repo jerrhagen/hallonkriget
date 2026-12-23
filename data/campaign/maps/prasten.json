@@ -4,6 +4,16 @@
   "name": "Torpet vid kyrkvägen",
   "size": [46, 34],
   "starts": [[12, 9]],
+  "heights": {
+    "base": 24,
+    "rolling": 7,
+    "seed": 38,
+    "features": [
+    { "hill": [1, 17, 9, 11], "height": 22 },
+    { "hill": [23, 0, 15, 6], "height": 18 },
+    { "hill": [34, 22, 8, 6], "height": 20 }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "ellipse": [-1, 12, 5, 13], "rough": 1 },
     { "terrain": "forest", "band": [[-2, 1], [12, 2], [26, 1], [48, 2]], "width": 4, "rough": 1 },
