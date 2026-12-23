@@ -327,6 +327,8 @@ class Ansikte:
 def _oga(c, x, y, r, humor):
     if humor == "ledsen":
         c.strek([(x - 2.2, y), (x, y + 1.3), (x + 2.2, y)], 1.3, spets=False)
+    elif humor == "lycklig":
+        c.strek([(x - 2.8, y + 1.2), (x, y - 1.6), (x + 2.8, y + 1.2)], 1.6, spets=False)
     else:
         c.dot(x, y, r, opacity=1.0)
         c.dot(x + 0.5, y - 0.6, r * 0.32, color="#ffffff", opacity=0.9)
@@ -334,7 +336,9 @@ def _oga(c, x, y, r, humor):
 
 def _bryn(c, x, y, s, humor, farg):
     """s är åt vilket håll näsan ligger."""
-    lut = {"glad": 0.0, "ledsen": -1.7, "arg": 1.9}[humor]
+    lut = {"glad": 0.0, "ledsen": -1.7, "arg": 1.9, "lycklig": 0.0}[humor]
+    if humor == "lycklig":
+        y -= 2
     c.strek([(x - s * 2.8, y - lut * 0.6 + (0.6 if humor == "glad" else 0)), (x, y - 0.8), (x + s * 2.8, y + lut)], 1.7, farg, 0.95)
 
 
@@ -386,6 +390,8 @@ def _huvud_sida(c, a, humor):
             c.strek([(6.5, 11), (9.5, 9.2), (12.5, 10)], 1.2)
         elif humor == "arg":
             c.strek([(7, 10), (12.8, 9.4)], 1.4)
+        elif humor == "lycklig":
+            c.form([(4, 7.6), (13, 7.8), (11, 12.4), (6.6, 12)], "#7a3226", 1.1, skugga=0)
         else:
             c.strek([(6, 8.6), (9, 10.6), (12.8, 9.2)], 1.2)
     # Näsan
@@ -445,6 +451,8 @@ def _huvud_fram(c, a, humor):
             c.strek([(-4, 11.6), (0, 9.6), (4, 11.6)], 1.2)
         elif humor == "arg":
             c.strek([(-4, 10.4), (4, 10)], 1.4)
+        elif humor == "lycklig":
+            c.form([(-6, 8.4), (6, 8.4), (3, 13), (-3, 13)], "#7a3226", 1.1, skugga=0)
         else:
             c.strek([(-4.5, 9), (0, 11.4), (4.5, 9)], 1.2)
     n = a.nasa * (0.6 if a.kvinna or a.ung else 1.0)

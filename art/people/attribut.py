@@ -286,6 +286,13 @@ def kopp(c: Duk):
     c.strek([(-1, -9), (2, -14), (-1, -18)], 1.3, "#d6cec0", 0.9)
 
 
+def pipa(c: Duk):
+    """Drängens krökta pipa. Skaftet pekar upp mot munnen."""
+    c.band([(-9, -7), (-4, -3), (1, 0)], 2.2, "#2f2620", 0.8)
+    c.form([(0, -6, 1), (8, -6, 1), (7.4, 3), (3.6, 5), (0, 2)], "#7a4a2a", 1.5)
+    c.form(oval(4, -6, 4.2, 1.8), "#c9743c", 1.0, skugga=0)
+
+
 def agg(c: Duk):
     c.form(oval(0, 0, 4.6, 5.8), "agg", 1.2, skugga=0.15)
 
@@ -533,7 +540,7 @@ def medalj(c: Duk):
 
 VERKTYG = {f.__name__: f for f in (
     yxa, klyvyxa, slagga, hammare, hacka, jordhacka, spade, rafsa, hogaffel, lie, bagsag, brodspade, slev, metspo, herdestav,
-    vidja, rostpanna, magnet, bylte, vedtra, skiftnyckel, tralans, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
+    vidja, rostpanna, magnet, bylte, vedtra, skiftnyckel, tralans, pipa, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
     slangbella_spand, bossa, kopp, agg, hink_skulor, mjolkkanna, korg_hona, korg_kaffe, skoppa, vag, skinn, oljekanna, baerhink,
     kastrullock, sack, vimpel, vimpelstang, medalj, spett)}
 # Linan ska nå ner till vattnet, och en dräng håller spöet högre upp än en pyssling.

@@ -185,6 +185,14 @@ public partial class Klippdocka : Node2D
         set => Change(ref _slump, value);
     }
 
+    /// <summary>Bär pannkakor och har det ansiktet.</summary>
+    public bool Happy
+    {
+        get => _happy;
+        set => Change(ref _happy, value);
+    }
+    private bool _happy;
+
     /// <summary>Har inget kvar att skjuta: skeden på katapulten är tom.</summary>
     public bool EmptyHanded
     {
@@ -324,7 +332,7 @@ public partial class Klippdocka : Node2D
             world[i] = (bones.Parents[i] < 0 ? root : world[bones.Parents[i]]) * local;
         }
 
-        string mood = motion.Mood == "" && _slump > 0 ? "ledsen" : motion.Mood;
+        string mood = motion.Mood != "" ? motion.Mood : _slump > 0 ? "ledsen" : _happy && figure == _figure ? "lycklig" : "";
         foreach (var slot in bones.Slots)
         {
             if (slot.Name.StartsWith("barn"))
@@ -350,7 +358,7 @@ public partial class Klippdocka : Node2D
                     if (!carrying && !figure.AlwaysFrame) continue;
                     break;
                 // Den som bär har händerna fulla: verktyget och den egna bördan är undanlagda.
-                case "verktyg" or "andra" or "rygg" or "over" when carrying:
+                case "verktyg" or "andra" or "rygg" or "over" when carrying && !(slot.Name == "verktyg" && motion.Tool == "pipa"):
                     continue;
             }
 
