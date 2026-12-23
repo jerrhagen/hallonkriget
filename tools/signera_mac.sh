@@ -10,14 +10,12 @@ set -euo pipefail
 
 from=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 to=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
-texts=$(cd "$(dirname "$0")" && pwd)/paket
 room=$(mktemp -d)
 trap 'rm -rf "$room"' EXIT
 
 unzip -q "$from" -d "$room"
 app="$room/Hallonkriget.app"
 main="$app/Contents/MacOS/Hallonkriget"
-cp "$texts/Licenser.txt" "$app/Contents/Resources/"
 chmod +x "$main"
 xattr -cr "$app"
 

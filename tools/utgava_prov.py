@@ -1,5 +1,5 @@
 """
-Provar utgava.py och exe.py med påhittade paket. Tar någon sekund och kräver bara Python.
+Provar utgava.py, exe.py och licenserna i paketen, med påhittade paket. Tar någon sekund och kräver bara Python.
 
     python tools/utgava_prov.py
 """
@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 import exe
+import exportera
 import utgava
 
 
@@ -139,6 +140,18 @@ class Program(unittest.TestCase):
     def test_a_program_with_something_after_it_is_left_alone(self):
         with self.assertRaises(ValueError):
             exe.Exe(small_program() + b"pck").write_resources({})
+
+
+class Licences(unittest.TestCase):
+    def test_everyone_who_must_be_named_is_named(self):
+        text = exportera.licences()
+        self.assertNotIn("{", text)
+        sounds = json.loads((utgava.ROOT / "art/ljud/inspelningar/kallor.json").read_text(encoding="utf-8"))
+        # CC0 och public domain kräver ingenting. Kommer det en annan licens ska någon läsa den först.
+        self.assertLessEqual({s["licens"] for s in sounds}, {"CC0 1.0", "Public domain", "CC BY 3.0"})
+        for sound in sounds:
+            if sound["licens"] == "CC BY 3.0":
+                self.assertIn(f"{sound['upphov']}: {sound['titel']}\n", text)
 
 
 if __name__ == "__main__":

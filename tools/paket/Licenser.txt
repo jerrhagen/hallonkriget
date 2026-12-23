@@ -1,4 +1,12 @@
 Hallonkriget är gjort med Godot Engine och .NET. Båda är fria att använda och kräver att den här texten följer med.
+En del av ljuden är inspelade av andra, som har delat med sig av dem.
+
+
+LJUDEN
+De här är klippta och blandade med annat, och får användas om den som gjorde dem nämns. Övriga inspelningar är fria.
+Alla källor: https://github.com/jerrhagen/hallonkriget/blob/main/art/ljud/KALLOR.md
+
+{ljud}
 
 
 GODOT ENGINE, https://godotengine.org/license

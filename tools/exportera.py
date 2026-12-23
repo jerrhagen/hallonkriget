@@ -63,9 +63,11 @@ def export(target: str) -> bool:
 
     name = f"Hallonkriget-{version()}-{target}"
     if target == "mac":
-        # Programpaketet är redan en zip, och får inte ändras.
+        # Programpaketet är redan en zip. Licenserna läggs in före signeringen, som gäller allt som ligger i paketet.
         packed = OUT / (name + "-osignerad.zip")
         shutil.copyfile(out, packed)
+        with zipfile.ZipFile(packed, "a", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("Hallonkriget.app/Contents/Resources/Licenser.txt", licences())
         if sys.platform == "darwin":
             signed = OUT / (name + ".zip")
             subprocess.run(["bash", str(ROOT / "tools" / "signera_mac.sh"), str(packed), str(signed)], check=True)
@@ -107,12 +109,20 @@ def check(target: str, out: Path) -> str:
     return ""
 
 
+def licences() -> str:
+    """Godots och .NET:s licenser, och de ljud som någon annan har spelat in och vill bli nämnd för (CC BY)."""
+    sounds = json.loads((ROOT / "art/ljud/inspelningar/kallor.json").read_text(encoding="utf-8"))
+    named = sorted({(s["upphov"], s["titel"], s["licens"], s["licensadress"], s["sida"]) for s in sounds if s["licens"].startswith("CC BY")})
+    rows = [f"{who}: {title}\n    {page}\n    {licence}, {where}" for who, title, licence, where, page in named]
+    return (TEXTS / "Licenser.txt").read_text(encoding="utf-8").replace("{ljud}", "\n".join(rows))
+
+
 def texts(target: str, folder: Path) -> None:
-    """Raderna om hur man startar, och licenserna för det spelet är byggt med. Windows radslut, så att alla program kan visa dem."""
+    """Raderna om hur man startar, och licenserna. Windows radslut, så att alla program kan visa dem."""
     line_end = "\r\n" if target == "windows" else "\n"
     start = (TEXTS / "Hur man startar.txt").read_text(encoding="utf-8").format(version=version(), start=START[target])
     (folder / "Hur man startar.txt").write_text(start, encoding="utf-8", newline=line_end)
-    (folder / "Licenser.txt").write_text((TEXTS / "Licenser.txt").read_text(encoding="utf-8"), encoding="utf-8", newline=line_end)
+    (folder / "Licenser.txt").write_text(licences(), encoding="utf-8", newline=line_end)
 
 
 def pack(folder: Path, packed: Path) -> Path:
