@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.
 
-**Spejarna.** En klick på figuren eller porträttet väljer, högerklick skickar, och de går hem av sig själva. De är inte personer i kärnan utan en egen sak (`Scout`): då slipper stridens, hungerns och räkningens alla slingor känna till dem, och ingen kan slå dem.
+**Spejarna.** Ett klick på figuren eller porträttet väljer, högerklick skickar, och de går hem av sig själva. De är inte personer i kärnan utan en egen sak (`Scout`): då slipper stridens, hungerns och räkningens alla slingor känna till dem, och ingen kan slå dem.
 
 | | Gör | Kostar eller ger |
 | --- | --- | --- |
