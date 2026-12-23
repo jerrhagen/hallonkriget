@@ -22,6 +22,15 @@ public class BookTests
     }
 
     [Fact]
+    public void TheSpeedOfAUnitIsTheOneInTheData()
+    {
+        using var doc = JsonDocument.Parse(TestData.Read("units.json"));
+        foreach (var u in doc.RootElement.GetProperty("units").EnumerateArray())
+            if (u.TryGetProperty("speed", out var speed))
+                Assert.Equal(speed.GetInt32(), Book.Speed(TestData.Game.Units.Single(x => x.Id == u.GetProperty("id").GetString())));
+    }
+
+    [Fact]
     public void NoTextIsAboutSomethingThatIsGone()
     {
         using var doc = JsonDocument.Parse(TestData.Read("handboken.json"));

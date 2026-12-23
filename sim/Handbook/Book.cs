@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Sim.Handbook;
 
@@ -79,6 +80,10 @@ public sealed class Book
     public UnitText For(UnitDef unit) => _units[unit.Index];
     public string For(GoodDef good) => _goods[good.Index];
     public string For(ProfessionDef profession) => _folk[profession.Index];
+
+    /// <summary>Enhetens fart som den står i data/units.json: tiondels rutor i sekunden på gräs. Simuleringen räknar i en annan enhet.</summary>
+    public static int Speed(UnitDef unit) =>
+        unit.Speed * GameState.TicksPerSecond / (TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot) * Pathfinder.Straight);
 
     public Chapter? Chapter(string id)
     {

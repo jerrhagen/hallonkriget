@@ -236,6 +236,7 @@ public sealed class BookArticle
         {
             Number("Försvar", unit.Defence.ToString());
             Number("Humör", unit.Mood.ToString());
+            Number("Fart", Book.Speed(unit).ToString());
         }
         Number("Når", unit.IsRanged ? $"{unit.Range} rutor" : unit.Reach > 1 ? $"{unit.Reach} rutor" : "nära");
         if (unit.MinRange > 0) Number("Inte närmare än", $"{unit.MinRange} rutor");
