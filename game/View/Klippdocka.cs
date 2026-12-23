@@ -14,12 +14,13 @@ namespace Hallonkriget.Game.View;
 ///     d.Work();            // arbetar enligt sitt yrke
 ///     d.Play("ge_upp");    // en rörelse vid namn
 ///     d.Strike();          // ett slag, sedan tillbaka till det den gjorde
+///     d.Gesture("kli_f");  // en småsak ovanpå det den gör: bara några ben rör sig
 ///     d.Advance(tid, sträcka);   // varje bildruta
 ///
 /// Gångarter räknas på sträckan, så att foten som är nere står still mot marken, och byts efter farten: gå,
 /// lunka och springa. De är det enda som ritas oftare än tolv gånger i sekunden: en fot som stod still i
 /// bilden medan kroppen rörde sig skulle glida. Rörelser som bara finns i sidovy
-/// (arbete och strid) visas alltid från sidan.
+/// (arbete och skott) visas alltid från sidan.
 /// </summary>
 public partial class Klippdocka : Node2D
 {
@@ -44,7 +45,11 @@ public partial class Klippdocka : Node2D
     private bool _mirrored;
     private float _clock, _phase;
     private int _onceFrame;
-    private int _drawnFrame = -1;
+    private DollMotion? _over;
+    private int _overFrame;
+    private bool _overAtOnce;
+    private float _stride = 1, _posture, _tempo = 1;
+    private int _drawnFrame = -1, _drawnOver = -1;
     private DollMotion? _drawnMotion;
     private string? _good;
     private int _goodCount = 1;
@@ -73,6 +78,9 @@ public partial class Klippdocka : Node2D
     /// <summary>Ett slag eller skott har nått fram (rörelsens "slag"). Här kan vyn släppa iväg en pil eller ett ljud.</summary>
     [Signal] public delegate void HitEventHandler();
 
+    /// <summary>Handen har släppt det den höll (rörelsens "tappar"): räfsan ligger i gräset.</summary>
+    public event System.Action? Dropped;
+
     /// <summary>Samma bildruta i en rörelse som går runt: yxan tar i stammen, lien går genom gräset.</summary>
     public event System.Action? Worked;
 
@@ -80,7 +88,7 @@ public partial class Klippdocka : Node2D
     {
         if (_figure is not null && _figure.Name == figure) return;
         _figure = DollLibrary.Get(figure);
-        _once = null;
+        _once = _over = null;
         _motion = _figure.Skeleton.Motions[RestName()];
         _drawnFrame = -1;
         QueueRedraw();
@@ -88,6 +96,12 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Var i varvet figuren börjar, så att en rad figurer inte går i takt.</summary>
     public void SetPhase(float phase) => _phase = phase - Mathf.Floor(phase);
+
+    /// <summary>
+    /// Alla går inte likadant: hur långa steg (1 är rörelsens egna), hur mycket ryggen lutar (grader) och hur fort hen andas och
+    /// gungar när hen står still. Små tal, så att fötterna inte glider så att det syns.
+    /// </summary>
+    public void SetManner(float stride, float posture, float tempo) => (_stride, _posture, _tempo) = (stride, posture, tempo);
 
     /// <summary>Vänder figuren efter en riktning. Snett räknas som åt sidan.</summary>
     public void Face(Vector2 direction)
@@ -145,10 +159,51 @@ public partial class Klippdocka : Node2D
         if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m)) return;
         _once = m;
         _onceFrame = 0;
+        _over = null;
         QueueRedraw();
     }
 
-    public void Strike() => PlayOnce(_figure.Strike);
+    /// <summary>Slår. Vapnet har flera slag: rafsslag, rafsslag_2 och så vidare. variant väljer bland dem som finns.</summary>
+    public void Strike(int variant = 0)
+    {
+        int kinds = 1;
+        while (Can($"{_figure.Strike}_{kinds + 1}")) kinds++;
+        int kind = variant % kinds;
+        PlayOnce(kind == 0 ? _figure.Strike : $"{_figure.Strike}_{kind + 1}");
+    }
+
+    /// <summary>Bildrutorna från början av figurens slag till träffen.</summary>
+    public int WindUp => _figure.Skeleton.Motions.TryGetValue(_figure.Strike, out var m) ? Mathf.Max(m.Hit, 0) : 0;
+
+    /// <summary>Har slaget som pågår inte nått fram än?</summary>
+    public bool WindingUp => _once is { Hit: >= 0 } && _onceFrame < _once.Hit;
+
+    /// <summary>
+    /// Lägger en gest ovanpå det figuren gör. Den glider in och ut, utom med atOnce: den som får ett slag rycker till direkt.
+    /// </summary>
+    public void Gesture(string motion, bool atOnce = false)
+    {
+        if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m) || m.Moves[0] is null) return;
+        (_over, _overFrame, _overAtOnce) = (m, 0, atOnce);
+        QueueRedraw();
+    }
+
+    /// <summary>Gesten som pågår, eller null.</summary>
+    public string? Gesturing => _over?.Name;
+
+    /// <summary>Avbryter gesten: den tonar ut på ett par bildrutor.</summary>
+    public void StopGesture()
+    {
+        if (_over is not null) _overFrame = Mathf.Max(_overFrame, _over.Frames - Fade);
+    }
+
+    /// <summary>Kan den här handen göra något? F håller verktyget och B det andra, och den som bär har händerna fulla.</summary>
+    public bool HandFree(char hand)
+    {
+        if (_good is not null || _figure.Hold is "hang" or "fram" or "ok" or "bar") return false;
+        var pieces = _figure.Pieces[0]!;
+        return hand == 'B' ? !pieces.ContainsKey("andra") : _figure.Hold == "fri" && !pieces.ContainsKey("verktyg");
+    }
 
     /// <summary>
     /// Varan figuren bär, eller null, och hur många: drängen orkar två och har den andra ovanpå. Bilden är art/goods/&lt;id&gt;_bars.png eller &lt;id&gt;.png; saknas den blir det en säck.
@@ -219,7 +274,7 @@ public partial class Klippdocka : Node2D
         _clock += seconds * Fps;
         if (_motion.Length > 0)
         {
-            _phase += distance * _grip / _motion.Length;
+            _phase += distance * _grip / (_motion.Length * _stride);
             _phase -= Mathf.Floor(_phase);
             RedrawIfNew();
         }
@@ -229,7 +284,7 @@ public partial class Klippdocka : Node2D
 
         if (_motion.Length <= 0)
         {
-            float from = _phase * _motion.Frames, to = from + steps * _motion.Fps / Fps;
+            float from = _phase * _motion.Frames, to = from + steps * _motion.Fps / Fps * (_motion.Hit < 0 ? _tempo : 1);
             if (_once is null && _motion.Hit >= 0 && ((from < _motion.Hit && to >= _motion.Hit) || to >= _motion.Frames + _motion.Hit)) Worked?.Invoke();
             _phase = to / _motion.Frames;
         }
@@ -240,14 +295,16 @@ public partial class Klippdocka : Node2D
             int before = _onceFrame;
             _onceFrame += steps;
             if (_once.Hit > before && _once.Hit <= _onceFrame) EmitSignal(SignalName.Hit);
+            if (_once.Drops > before && _once.Drops <= _onceFrame) Dropped?.Invoke();
             if (_onceFrame >= _once.Frames) _once = null;
         }
+        if (_over is not null && (_overFrame += steps) >= _over.Frames) _over = null;
         RedrawIfNew();
     }
 
     private void RedrawIfNew()
     {
-        if (OnScreen && (_drawnMotion != (_once ?? _motion) || _drawnFrame != Frame())) QueueRedraw();
+        if (OnScreen && (_drawnMotion != (_once ?? _motion) || _drawnFrame != Frame() || _drawnOver != (_over is null ? -1 : _overFrame))) QueueRedraw();
     }
 
     private int Frame() => _once is not null ? Mathf.Min(_onceFrame, _once.Frames - 1) : (int)(_phase * _motion.Frames) % _motion.Frames;
@@ -295,6 +352,7 @@ public partial class Klippdocka : Node2D
         var motion = _once ?? _motion;
         _drawnMotion = motion;
         _drawnFrame = Frame();
+        _drawnOver = _over is null ? -1 : _overFrame;
         var shadow = new Vector2(_figure.ShadowWidth / 100, _figure.ShadowWidth / 100);
         DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
         DrawPart(_figure.Shadow, Colors.White);
@@ -307,6 +365,12 @@ public partial class Klippdocka : Node2D
         DrawSetTransformMatrix(Transform2D.Identity);
     }
 
+    /// <summary>Så många bildrutor tar en gest på sig att börja och sluta.</summary>
+    private const int Fade = 3;
+
+    private static DollBone Mix(in DollBone a, in DollBone b, float t) =>
+        t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), a.Scale.Lerp(b.Scale, t));
+
     private void DrawFigure(DollFigure figure, DollMotion motion, int frame, DollView wanted, Transform2D root, bool carrying)
     {
         int view = (int)wanted;
@@ -314,19 +378,29 @@ public partial class Klippdocka : Node2D
         var bones = figure.Skeleton.Views[view]!;
         var pose = motion.Poses[view]![frame]!;
         var pieces = figure.Pieces[view]!;
+        var over = figure == _figure && _over?.Poses[view] is not null ? _over : null;
+        var moves = over?.Moves[view];
+        var gesture = over?.Poses[view]![Mathf.Min(_overFrame, over.Frames - 1)];
+        float weight = over is null ? 0 : Mathf.Min(1, Mathf.Min(_overAtOnce ? 1 : (_overFrame + 1f) / Fade, (over.Frames - _overFrame) / (float)Fade));
+        string inFront = over is null || weight < 0.5f ? "" : over.InFront[view];
+        // Hållningen syns bara från sidan, och inte i arbetet, där verktyget ska träffa.
+        float posture = figure == _figure && view == 0 && motion.Hit < 0 ? Mathf.DegToRad(_posture) : 0;
 
         System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
         foreach (int i in bones.Order)
         {
-            var b = pose[i];
+            var b = moves is not null && moves[i] ? Mix(pose[i], gesture![i], weight) : pose[i];
             float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(view == 0 ? _slump : _slump * 0.4f) : 0;
+            if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
             var local = new Transform2D(b.Rotation + hang, b.Scale, 0, bones.Rest[i] + b.Offset);
             world[i] = (bones.Parents[i] < 0 ? root : world[bones.Parents[i]]) * local;
         }
 
-        string mood = motion.Mood == "" && _slump > 0 ? "ledsen" : motion.Mood;
+        string mood = over is { Mood: not "" } && weight > 0.5f ? over.Mood : motion.Mood == "" && _slump > 0 ? "ledsen" : motion.Mood;
         foreach (var slot in bones.Slots)
         {
+            // Armen i en gest framför ansiktet ritas sist.
+            if (inFront != "" && slot.Name.StartsWith("arm") && inFront.Contains(slot.Name[3])) continue;
             if (slot.Name.StartsWith("barn"))
             {
                 DrawChildren(figure, slot.Name, motion, frame, bones, world);
@@ -370,6 +444,11 @@ public partial class Klippdocka : Node2D
             if (piece.Part is null) continue;
             DrawPiece(at, piece, slot.Name == "band" ? _team : slot.Far ? FarTone : Colors.White);
         }
+
+        if (inFront != "")
+            foreach (var slot in bones.Slots)
+                if (slot.Name.StartsWith("arm") && inFront.Contains(slot.Name[3]) && slot.Bone >= 0 && pieces.TryGetValue(slot.Name, out var arm))
+                    DrawPiece(world[slot.Bone], arm, slot.Far ? FarTone : Colors.White);
 
         // Korken på snöret ritas sist och stor, annars försvinner den bakom skägg och skaft. Djuren har den om halsen.
         if (!_medal || figure != _figure || view == (int)DollView.Back || DollLibrary.Part("medalj") is not { } cork) return;

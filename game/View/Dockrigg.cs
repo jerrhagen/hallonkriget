@@ -96,7 +96,7 @@ public static class DollLibrary
             }
             sk.Views[view] = new DollBones(names, index, parents, rest, SortParentsFirst(parents), order.ToArray());
         }
-        foreach (var m in e.GetProperty("rorelser").EnumerateObject()) sk.Motions[m.Name] = ReadMotion(m.Name, m.Value);
+        foreach (var m in e.GetProperty("rorelser").EnumerateObject()) sk.Motions[m.Name] = ReadMotion(m.Name, m.Value, sk.Views);
         return sk;
     }
 
@@ -115,8 +115,10 @@ public static class DollLibrary
         return order.ToArray();
     }
 
-    private static DollMotion ReadMotion(string name, JsonElement e)
+    private static DollMotion ReadMotion(string name, JsonElement e, DollBones?[] bones)
     {
+        // En gest rör bara några ben. De andra lämnas åt rörelsen den läggs ovanpå.
+        string[]? only = e.TryGetProperty("ben", out var some) ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(some.EnumerateArray(), b => b.GetString()!)) : null;
         var m = new DollMotion
         {
             Name = name,
@@ -136,14 +138,21 @@ public static class DollLibrary
             if (!e.TryGetProperty(ViewNames[view], out var frames)) continue;
             var all = new DollBone[frames.GetArrayLength()][];
             int i = 0;
+            var index = bones[view]!.Index;
             foreach (var frame in frames.EnumerateArray())
             {
-                var pose = new DollBone[frame.GetArrayLength()];
+                var pose = new DollBone[only is null ? frame.GetArrayLength() : index.Count];
                 int j = 0;
-                foreach (var b in frame.EnumerateArray()) pose[j++] = ReadBone(b);
+                foreach (var b in frame.EnumerateArray()) pose[only is null ? j++ : index[only[j++]]] = ReadBone(b);
                 all[i++] = pose;
             }
             m.Poses[view] = all;
+            if (only is not null)
+            {
+                m.Moves[view] = new bool[index.Count];
+                foreach (var b in only) m.Moves[view]![index[b]] = true;
+            }
+            if (e.TryGetProperty("framfor", out var front) && front.TryGetProperty(ViewNames[view], out var arms)) m.InFront[view] = arms.GetString()!;
         }
         return m;
     }
@@ -238,6 +247,12 @@ public sealed class DollMotion
     public int Hit { get; init; }
     public float Fps { get; init; }
     public DollBone[]?[]?[] Poses { get; } = new DollBone[]?[]?[3];
+
+    /// <summary>För en gest: benen den rör, per vy. Null för en hel rörelse.</summary>
+    public bool[]?[] Moves { get; } = new bool[]?[3];
+
+    /// <summary>Armarna (F, B) som ritas framför allt annat, per vy: handen som torkar pannan.</summary>
+    public string[] InFront { get; } = { "", "", "" };
 }
 
 /// <summary>En figur som sitter på en annan: ryttaren på suggan, föraren på traktorn.</summary>

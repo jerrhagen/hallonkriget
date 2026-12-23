@@ -11,6 +11,7 @@ Riggen beskrivs i art/people/README.md.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import io
 import json
@@ -223,6 +224,8 @@ class Rorelse:
     slag: int = -1            # bildrutan där slaget träffar eller skottet går
     vyer: tuple = VYER
     fart: float = 12
+    ben: tuple = ()           # bara de här benen: läggs ovanpå den rörelse som pågår (gesterna)
+    framfor: dict = field(default_factory=dict)  # vy -> armarna ("F", "B", "FB") som ritas framför allt annat
 
 
 class Rigg:
@@ -297,9 +300,13 @@ class Rigg:
                     q["slag"] = r.slag
                 if r.fart != 12:
                     q["fart"] = r.fart
+                if r.ben:
+                    q["ben"] = [b for b in r.ben if b in sk.ben[r.vyer[0]]]
+                if r.framfor:
+                    q["framfor"] = r.framfor
                 for vy in r.vyer:
                     if vy in sk.ben:
-                        q[vy] = [[_kort(p.v[k]) for k in sk.ben[vy]] for p in self.poser(n, rn, vy)]
+                        q[vy] = [[_kort(p.v[k]) for k in q.get("ben", sk.ben[vy])] for p in self.poser(n, rn, vy)]
                 ut["skelett"][n]["rorelser"][rn] = q
         ut["figurer"] = {}
         for n, f in self.figurer.items():
@@ -364,16 +371,25 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
     sk = rigg.skelett[f.skelett]
     if vy not in f.delar:
         vy = "sida"
-    r = rigg.rorelser[f.skelett][rorelse]
+    # "vila_axel+kli_b": gesten läggs ovanpå viloläget
+    under, _, over = rorelse.partition("+")
+    r = rigg.rorelser[f.skelett][over or under]
     if vy not in r.vyer:
         vy = "sida"
-    p = rigg.poser(f.skelett, rorelse, vy)[bild % r.bilder]
+    p = rigg.poser(f.skelett, over or under, vy)[bild % r.bilder]
+    ordning = sk.ordning[vy]
+    if over:
+        gest, p = p, copy.deepcopy(rigg.poser(f.skelett, under, vy)[0])
+        for b in r.ben:
+            p.v[b] = gest.v[b]
+        fram = [f"arm{s}_{d}" for s in r.framfor.get(vy, "") for d in "ou"]
+        ordning = [o for o in ordning if o not in fram] + fram
     delar = f.delar[vy]
     if skugga:
         img, px, py = rigg.bild("skugga")
         k = f.skugga / 100 / ZOOM
         _klistra(ut, img, _mul(_mul(bas, (k, 0, 0, k, f.skugga_x, -1)), (1, 0, 0, 1, -px, -py)), 1.0)
-    for plats in sk.ordning[vy]:
+    for plats in ordning:
         if plats.startswith("barn"):
             for b in f.barn:
                 if b["plats"] == plats:
