@@ -79,7 +79,11 @@ public sealed partial class GameState
                 while (school.FeeSpace(good) > 0)
                 {
                     if (FindOffer(owner, good, school) is not { } from) break;
-                    if (FindIdleCarrier(owner, from) is not { } carrier) return false;
+                    if (FindIdleCarrier(owner, from) is not { } carrier)
+                    {
+                        if (!HasIdleCarrier(owner)) return false;
+                        break;
+                    }
                     if (!StartDelivery(carrier, good, from, school)) break;
                 }
         }
@@ -102,8 +106,11 @@ public sealed partial class GameState
                 {
                     var from = FindOffer(owner, good, site);
                     if (from is null) break;
-                    var carrier = FindIdleCarrier(owner, from);
-                    if (carrier is null) return false;
+                    if (FindIdleCarrier(owner, from) is not { } carrier)
+                    {
+                        if (!HasIdleCarrier(owner)) return false;
+                        break;
+                    }
                     // Kommer bäraren inte fram försöker vi igen nästa omgång, inte nu.
                     if (!StartDelivery(carrier, good, from, site)) break;
                 }
@@ -135,8 +142,11 @@ public sealed partial class GameState
                     if (Wanted(to, good) <= 0) continue;
                     var from = FindOffer(owner, good, to);
                     if (from is null) continue;
-                    var carrier = FindIdleCarrier(owner, from);
-                    if (carrier is null) return false;
+                    if (FindIdleCarrier(owner, from) is not { } carrier)
+                    {
+                        if (!HasIdleCarrier(owner)) return false;
+                        continue;
+                    }
                     progress |= StartDelivery(carrier, good, from, to);
                 }
             }
@@ -164,8 +174,11 @@ public sealed partial class GameState
                 {
                     var to = FindStorageWithSpace(owner, from.Entrance, good, except: -1, surplus: true);
                     if (to is null) break; // inget förråd vill ha mer av den här varan
-                    var carrier = FindIdleCarrier(owner, from);
-                    if (carrier is null) return false;
+                    if (FindIdleCarrier(owner, from) is not { } carrier)
+                    {
+                        if (!HasIdleCarrier(owner)) return false;
+                        break;
+                    }
                     if (!StartDelivery(carrier, good, from, to)) break;
                 }
             }
@@ -247,6 +260,10 @@ public sealed partial class GameState
         return false;
     }
 
+    /// <summary>
+    /// Den lediga bärare som står närmast och kommer fram. Null betyder inte att de är slut: de som är lediga kan stå på
+    /// andra sidan av något. Fråga HasIdleCarrier innan resten får vänta.
+    /// </summary>
     private Person? FindIdleCarrier(byte owner, Building near)
     {
         Person? best = null;

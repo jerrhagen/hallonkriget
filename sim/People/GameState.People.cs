@@ -387,6 +387,13 @@ public sealed partial class GameState
         {
             if (b.WorkerId == p.Id)
             {
+                // Är vägen dit stängd släpper hen platsen, så att den som står på rätt sida kan ta den.
+                if (!CanReach(p, b.Entrance))
+                {
+                    b.WorkerId = -1;
+                    b.HasWorker = false;
+                    continue;
+                }
                 bestWork = b;
                 break;
             }

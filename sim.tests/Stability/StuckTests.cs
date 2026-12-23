@@ -50,6 +50,17 @@ public class StuckTests
     }
 
     [Fact]
+    public void AHouseOnAPlannedTrapDoesNotStopTheOtherTraps()
+    {
+        var farm = Home();
+        farm.Command(CommandType.PlaceTrap, 14, 14);
+        farm.Place("logen", 13, 13);
+        farm.Command(CommandType.PlaceTrap, 25, 14);
+        farm.RunUntil(() => farm.State.Traps.Any(t => t.Armed && t.Tile == new TilePoint(25, 14)), 3000, "fällan bortom huset");
+        Assert.Single(farm.State.Traps);
+    }
+
+    [Fact]
     public void AnUnreachablePathDoesNotStopTheOtherPaths()
     {
         var farm = Home();
@@ -83,6 +94,41 @@ public class StuckTests
         var site = farm.Place("brunnen", 22, 12);
         shed.CompleteAtOnce(new[] { new GoodAmount(farm.G("sten"), 1), new GoodAmount(farm.G("brador"), 3) });
         farm.RunUntil(() => site.Stage == BuildingStage.Done, 4000, "brunnen");
+    }
+
+    /// <summary>Leveranserna slutar när de lediga bärarna är slut. En vara som ingen av dem når betyder inte det.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFarmGoesOnWhenOneCornerIsShutOff(bool demolish)
+    {
+        var farm = Home();
+        // En ö där ingen bärare är: varor från det ena huset ska till det andra, men ingen kan bära dem.
+        var island = farm.PlaceDone("boden", 24, 6);
+        island.CompleteAtOnce(new[] { new GoodAmount(farm.G("brador"), 10), new GoodAmount(farm.G("sten"), 10) });
+        var other = demolish ? farm.PlaceDone("boden", 28, 6) : farm.Place("brunnen", 28, 7);
+        Moat(farm, 24, 6, 29, 9);
+        farm.Run(1500); // bärarna blir av med det de hade på väg dit
+        if (demolish)
+        {
+            other.CompleteAtOnce(new[] { new GoodAmount(farm.G("ved"), 5) });
+            farm.Command(CommandType.Demolish, other.Id);
+        }
+        var site = farm.Place("brunnen", 12, 14);
+        farm.RunUntil(() => farm.State.Deliveries.Any(d => d.To == site.Id), 100, "en bärare på väg till brunnen");
+    }
+
+    [Fact]
+    public void AWorkerWhoCannotReachTheOldPlaceTakesANewOne()
+    {
+        var farm = Home();
+        var first = farm.PlaceDone("vedboden", 24, 8);
+        var worker = farm.State.People.Single(p => p.Profession == "vedhuggare");
+        farm.RunUntil(() => first.WorkerId == worker.Id, 100, "platsen tagen");
+        Moat(farm, 24, 8, 24, 9);
+        var second = farm.PlaceDone("vedboden", 12, 14);
+        farm.RunUntil(() => second.HasWorker, 1500, "den andra vedboden");
+        Assert.Equal(-1, first.WorkerId);
     }
 
     [Fact]

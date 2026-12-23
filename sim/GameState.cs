@@ -342,9 +342,11 @@ public sealed partial class GameState
         return building;
     }
 
-    /// <summary>Stigen under ett nytt hus är borta, och ingen ska gå dit för att trampa den.</summary>
+    /// <summary>Stigen och råttfällan under ett nytt hus är borta, och ingen ska gå dit för att trampa eller gillra.</summary>
     private void ClearPath(TilePoint p)
     {
+        for (int i = _traps.Count - 1; i >= 0; i--)
+            if (_traps[i].Tile == p) _traps.RemoveAt(i);
         if (Map.PathAt(p) == PathState.None) return;
         Map.SetPath(p, PathState.None);
         RemovePlannedPath(p);
