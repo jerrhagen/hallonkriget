@@ -57,7 +57,7 @@ public partial class Narrator : PanelContainer
     /// <summary>Varje rad, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
 
-    public NarratorLines Lines { get; } = NarratorLines.Load();
+    public NarratorLines Lines { get; } = NarratorLines.Parse(GameFiles.ReadText("berattaren.json"));
 
     /// <summary>Det som har hänt, äldst först.</summary>
     public IReadOnlyList<NewsItem> News => _news;
@@ -227,8 +227,7 @@ public partial class Narrator : PanelContainer
             .Where(p => p.Owner != _hud.Me && p.Unit >= 0 && !p.Inside)
             .MinBy(p => Math.Max(Math.Abs(p.Tile.X - front.Tile.X), Math.Abs(p.Tile.Y - front.Tile.Y)));
         // Gubbarna har namn.
-        string Unit(Person? p) => p is not { Unit: >= 0 } ? "" : !_hud.Data.Units[p.Unit].Hero ? NarratorLines.Small(_hud.Data.Units[p.Unit].Name)
-            : _hud.State.Players[p.Owner].Faction == Faction.Torpet ? "Algot" : "Holger";
+        string Unit(Person? p) => p is null ? "" : NarratorLines.UnitName(_hud.State, p.Unit, p.Owner);
         string clock = Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
         // Möter räfsbrigaden en räfsbrigad ska det gå att höra vems som är vems.
         string de = Unit(foe) == Unit(front) ? $"{Unit(foe)} från andra sidan" : Unit(foe);
