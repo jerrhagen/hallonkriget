@@ -302,7 +302,7 @@ def strid(m) -> dict[str, Rorelse]:
         ut[f"storma{namn}"] = Rorelse(storma(lock), 12, SPRANG["pyssling" if m.namn == "pyssling" else "manniska"].varv(m), humor="arg", hallen=VAPEN)
     ut["andfadd"] = Rorelse(andfadd, 18, humor="ledsen", hallen=VAPEN, fart=12)
     rita, n = slanga(False)
-    ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang"))
+    ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang", "bar", "bricka", "gevar"))
     ut["vila_vapen"] = Rorelse(vila_vapen, 24, fart=8)
     ut["otalig"] = Rorelse(otalig, 24, om=False, ben=("armF_o", "armF_u", "verktyg", "huvud"), hallen=VAPEN)
     return ut
