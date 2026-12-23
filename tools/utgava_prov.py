@@ -153,6 +153,18 @@ class Licences(unittest.TestCase):
             if sound["licens"] == "CC BY 3.0":
                 self.assertIn(f"{sound['upphov']}: {sound['titel']}\n", text)
 
+    def test_the_mac_program_is_the_same_with_the_licences_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app, packed = Path(folder) / "app.zip", Path(folder) / "packad.zip"
+            program = zipfile.ZipInfo("Hallonkriget.app/Contents/MacOS/Hallonkriget")
+            program.create_system, program.external_attr = 3, 0o100755 << 16
+            with zipfile.ZipFile(app, "w") as z:
+                z.writestr(program, b"program")
+            with zipfile.ZipFile(exportera.with_licences(app, packed)) as z:
+                self.assertEqual(z.read(program.filename), b"program")
+                modes = {f.filename.rsplit("/", 1)[1]: f.external_attr >> 16 for f in z.infolist()}
+        self.assertEqual(modes, {"Hallonkriget": 0o100755, "Licenser.txt": 0o100644})
+
 
 if __name__ == "__main__":
     unittest.main()

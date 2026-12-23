@@ -63,11 +63,7 @@ def export(target: str) -> bool:
 
     name = f"Hallonkriget-{version()}-{target}"
     if target == "mac":
-        # Programpaketet är redan en zip. Licenserna läggs in före signeringen, som gäller allt som ligger i paketet.
-        packed = OUT / (name + "-osignerad.zip")
-        shutil.copyfile(out, packed)
-        with zipfile.ZipFile(packed, "a", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("Hallonkriget.app/Contents/Resources/Licenser.txt", licences())
+        packed = with_licences(out, OUT / (name + "-osignerad.zip"))
         if sys.platform == "darwin":
             signed = OUT / (name + ".zip")
             subprocess.run(["bash", str(ROOT / "tools" / "signera_mac.sh"), str(packed), str(signed)], check=True)
@@ -115,6 +111,20 @@ def licences() -> str:
     named = sorted({(s["upphov"], s["titel"], s["licens"], s["licensadress"], s["sida"]) for s in sounds if s["licens"].startswith("CC BY")})
     rows = [f"{who}: {title}\n    {page}\n    {licence}, {where}" for who, title, licence, where, page in named]
     return (TEXTS / "Licenser.txt").read_text(encoding="utf-8").replace("{ljud}", "\n".join(rows))
+
+
+def with_licences(app: Path, packed: Path) -> Path:
+    """Mac-programmet, som redan är en zip, med licenserna i. Före signeringen, för den gäller allt som ligger i paketet."""
+    # Allt skrivs om. Läggs filen bara till sist klagar unzip på resten, och då stannar tools/signera_mac.sh.
+    with zipfile.ZipFile(app) as old, zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as new:
+        for file in old.infolist():
+            copy = zipfile.ZipInfo(file.filename, file.date_time)
+            copy.compress_type, copy.create_system, copy.external_attr = file.compress_type, file.create_system, file.external_attr
+            new.writestr(copy, old.read(file))
+        text = zipfile.ZipInfo("Hallonkriget.app/Contents/Resources/Licenser.txt")
+        text.compress_type, text.create_system, text.external_attr = zipfile.ZIP_DEFLATED, 3, 0o100644 << 16
+        new.writestr(text, licences())
+    return packed
 
 
 def texts(target: str, folder: Path) -> None:
