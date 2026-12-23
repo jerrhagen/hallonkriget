@@ -80,6 +80,9 @@ public sealed partial class GameState
         int length = way.Count;
         List<TilePoint> first = new(), second = new();
         bool mirrored = IsInTheEast(s.Owner);
+        // Faran i själva ändarna går inte att gå runt. En sökväg över halva kartan är det dyraste som finns i ett tick, så det
+        // som redan syns inte kunna bli bättre än den bästa hittills räknas inte ut.
+        int ends = (IsExposed(s.Tile, risks) ? 1 : 0) + (IsExposed(to, risks) ? 1 : 0);
         foreach (var other in _players)
         {
             if (other.Id == s.Owner || HomeOf(other.Id) is not { } farm) continue;
@@ -87,9 +90,14 @@ public sealed partial class GameState
             {
                 var via = new TilePoint(farm.Entrance.X + dx * DetourTiles, farm.Entrance.Y + dy * DetourTiles);
                 if (NearestTile(via, 3, t => Map.IsWalkable(t, MoveClass.Foot) && Map.OccupantAt(t) == 0 && Connected(s.Tile, t), mirrored) is not { } corner) continue;
+                int onward = Chebyshev(corner, to);
+                if (ends >= best && Chebyshev(s.Tile, corner) + onward + 1 >= length) continue;
                 first.Clear();
                 second.Clear();
-                if (!Paths.FindPath(s.Tile, corner, MoveClass.Foot, first, mirrored) || !Paths.FindPath(corner, to, MoveClass.Foot, second, mirrored)) continue;
+                if (!Paths.FindPath(s.Tile, corner, MoveClass.Foot, first, mirrored)) continue;
+                int halfway = Exposed(first, risks);
+                if (halfway > best || (halfway == best && first.Count + onward >= length)) continue;
+                if (!Paths.FindPath(corner, to, MoveClass.Foot, second, mirrored)) continue;
                 for (int i = 1; i < second.Count; i++) first.Add(second[i]);
                 int exposed = Exposed(first, risks);
                 if (exposed > best || (exposed == best && first.Count >= length)) continue;
@@ -123,13 +131,15 @@ public sealed partial class GameState
     {
         int n = 0;
         foreach (var t in path)
-            foreach (var (at, radius) in risks)
-                if (Chebyshev(t, at) <= radius)
-                {
-                    n++;
-                    break;
-                }
+            if (IsExposed(t, risks)) n++;
         return n;
+    }
+
+    private static bool IsExposed(TilePoint t, List<(TilePoint At, int Radius)> risks)
+    {
+        foreach (var (at, radius) in risks)
+            if (Chebyshev(t, at) <= radius) return true;
+        return false;
     }
 
     private void UpdateScouts()

@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
@@ -18,7 +20,7 @@ using Replay = Hallonkriget.Sim.Replay.Replay;
 ///   dotnet run --project sim.cli -c Release -- prestanda strid 60                 sextio soldater mot sextio
 ///   dotnet run --project sim.cli -c Release -- prestanda ladda hallonbacken       spara, ladda och repriskontrollen efter 30, 60 och 120 minuter
 ///   dotnet run --project sim.cli -c Release -- prestanda start                    speldatan och en ny match i ett nytt program
-///   dotnet run --project sim.cli -c Release -- prestanda summor 6                 kontrollsummor var tionde minut i många matcher, för att se att inget har ändrats
+///   dotnet run --project sim.cli -c Release -- prestanda summor > fore.txt        kontrollsummor ur 25 matcher och uppdrag, för att se att inget har ändrats
 ///
 /// --fro=7 väljer frö och --varv=3 hur många gånger matchen spelas. Varje tick räknas med sitt bästa varv: matchen är
 /// densamma varje gång, så det som skiljer är vad datorn gjorde vid sidan av. Allt går på en tråd och med samma
@@ -36,7 +38,7 @@ public static class Performance
         var words = args.Where(a => !a.StartsWith("--")).ToArray();
         string what = words.Length > 0 ? words[0] : "allt";
         string Word(int i, string otherwise) => words.Length > i ? words[i] : otherwise;
-        ulong seed = ulong.Parse(Tournament.Option(args, "fro") ?? "1958");
+        ulong seed = ulong.Parse(Tournament.Option(args, "fro") ?? "6");
         int laps = int.Parse(Tournament.Option(args, "varv") ?? "3");
 
         if (what is "allt" or "start") Start(args);
@@ -44,7 +46,7 @@ public static class Performance
         if (what is "allt" or "strid") Battle(data, Map("slatten"), what == "allt" ? 60 : int.Parse(Word(1, "60")), laps);
         if (what is "allt" or "tick") Ticks(data, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), what == "allt" ? 120 : int.Parse(Word(2, "120")), seed, laps);
         if (what is "allt" or "ladda") SaveAndLoad(data, dataDir, Map(what == "allt" ? "hallonbacken" : Word(1, "hallonbacken")), seed, what == "allt" ? 120 : int.Parse(Word(2, "120")));
-        if (what == "summor") Checksums(data, Map, int.Parse(Word(1, "4")), int.Parse(Word(2, "120")));
+        if (what == "summor") Checksums(data, Map, name => File.ReadAllText(Path.Combine(dataDir, name)), int.Parse(Word(1, "3")), int.Parse(Word(2, "90")));
         return 0;
     }
 
@@ -131,6 +133,18 @@ public static class Performance
             (Searches[i], Visited[i], Bytes[i]) = (meter.Searches, meter.Visited, GC.GetAllocatedBytesForCurrentThread() - bytes);
         }
 
+        /// <summary>De dyraste ticken, och vad som kostade i dem. Det är de som hackar.</summary>
+        public void ShowWorst(int count)
+        {
+            int over = Total.Count(t => Micro(t) > 4000);
+            Console.WriteLine($"Dyrare än 4 ms, en fjärdedel av en bildruta: {over} tick av {Total.Length}. De dyraste:");
+            foreach (int i in Enumerable.Range(0, Total.Length).OrderByDescending(i => Total[i]).Take(count))
+            {
+                var parts = Enumerable.Range(0, Parts.Length).OrderByDescending(p => Parts[p][i]).Take(2).Select(p => $"{PartNames[p]} {Micro(Parts[p][i]):F0}");
+                Console.WriteLine($"  tick {i,6} (minut {i / 600,3}): {Micro(Total[i]),6:F0}, varav {string.Join(", ", parts)}; {Searches[i]} sökvägar {Micro(Paths[i]):F0}, {Visited[i]} rutor");
+            }
+        }
+
         public static string Header => $"{"",-14}{"medel",8}{"99 %",8}{"värst",8}  {string.Join("", PartNames.Select(n => $"{n,11}"))}{"sökvägar",11}{"antal",8}{"rutor",8}{"byte",9}";
 
         /// <summary>En rad för ticken från och med from till to: medel, 99:e percentilen och det värsta, och medel per del.</summary>
@@ -184,6 +198,7 @@ public static class Performance
         Console.WriteLine(Costs.Header);
         for (int q = 0; q < 4; q++) Console.WriteLine(costs.Line($"minut {minutes * q / 4}–{minutes * (q + 1) / 4}", ticks * q / 4, ticks * (q + 1) / 4));
         Console.WriteLine(costs.Line("hela", 0, ticks));
+        costs.ShowWorst(12);
         Console.WriteLine($"Hash() när matchen är slut: {Micro(hashed):F0}");
         foreach (var n in notes) Console.WriteLine("  " + n);
     }
@@ -327,34 +342,43 @@ public static class Performance
     // ---- Kontrollsummor ----
 
     /// <summary>
-    /// Dator mot dator på alla kartor och svårigheter, varannan match med snabbstart. Samma utskrift före och efter en
-    /// ändring betyder att reglerna är desamma: kör, ändra, kör igen och jämför med diff.
+    /// Dator mot dator på alla kartor och svårigheter, varannan match med snabbstart, och kampanjens uppdrag med sina
+    /// spelplaner. Samma utskrift före och efter en ändring betyder att reglerna är desamma: kör, ändra, kör igen och
+    /// jämför med diff.
     /// </summary>
-    private static void Checksums(GameData data, Func<string, MapDef> read, int each, int minutes)
+    private static void Checksums(GameData data, Func<string, MapDef> map, Func<string, string> read, int each, int minutes)
     {
-        var maps = new[] { "grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken" }.Select(read).ToArray();
-        var jobs = (from map in maps from i in Enumerable.Range(0, each) select (map, i)).ToArray();
-        var lines = new string[jobs.Length];
-        // De längsta först, så att ingen tråd blir ensam kvar med en sådan.
-        Parallel.ForEach(Enumerable.Range(0, jobs.Length).Reverse(), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, j =>
-        {
-            var (map, i) = jobs[j];
-            var level = (Difficulty)((i + 1) % 3);
-            var players = map.Starts.Select((_, k) => new PlayerSetup((k + i) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, level)).ToArray();
-            var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(5000 + i), map, data, players) with { Start = i % 2 == 0 ? MatchStart.Normal : MatchStart.Quick });
-            var sums = new List<string>();
-            for (int m = 10; m <= minutes; m += 10)
+        var jobs = new List<(string Name, int Minutes, Func<GameState> Start, Func<MissionPlanPlayer?> Plan)>();
+        foreach (var m in data.Campaign.Missions)
+            jobs.Add(($"uppdrag {m.Id}", 40, () => GameState.NewMatch(MatchSetup.ForMission(m, data)), () => new MissionPlanPlayer(MissionPlan.Parse(read($"ai/uppdrag/{m.Id}.json"), data))));
+        foreach (var on in new[] { "grannarna", "slatten", "skogstjarnen", "myrbacken", "hallonbacken" }.Select(map))
+            for (int k = 0; k < each; k++)
             {
+                int i = k;
+                var level = (Difficulty)((i + 1) % 3);
+                var players = on.Starts.Select((_, n) => new PlayerSetup((n + i) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, level)).ToArray();
+                jobs.Add(($"{on.Id} {level} {5000 + i}", minutes, () => GameState.NewMatch(MatchSetup.OnMap((ulong)(5000 + i), on, data, players) with { Start = i % 2 == 0 ? MatchStart.Normal : MatchStart.Quick }), () => null));
+            }
+        var lines = new string[jobs.Count];
+        // De längsta först och en i taget till varje tråd, så att ingen blir ensam kvar med en sådan.
+        Parallel.ForEach(Partitioner.Create(Enumerable.Range(0, jobs.Count).Reverse(), EnumerablePartitionerOptions.NoBuffering), j =>
+        {
+            var state = jobs[j].Start();
+            var plan = jobs[j].Plan();
+            var none = new List<Command>();
+            var sums = new List<string>();
+            for (int m = 10; m <= jobs[j].Minutes; m += 10)
+            {
+                // Många läges summor räknas ihop, så att två fel som tar ut varandra ändå syns.
                 ulong all = 0;
-                // Varje sekund räknas in, så att två fel som tar ut varandra ändå syns.
                 for (int t = 0; t < 6000; t++)
                 {
-                    state.Tick(Array.Empty<Command>());
+                    state.Tick(plan?.Next(state) ?? none);
                     if (t % 50 == 0) all = all * 1099511628211UL ^ state.Hash();
                 }
                 sums.Add($"{all ^ state.Hash():x16}");
             }
-            lines[j] = $"{map.Id} {level} {5000 + i}: {string.Join(" ", sums)}";
+            lines[j] = $"{jobs[j].Name}: {string.Join(" ", sums)}";
         });
         foreach (var line in lines) Console.WriteLine(line);
     }
