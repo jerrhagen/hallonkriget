@@ -42,7 +42,7 @@
       "texter": [ { "text": "Grannen svarar med suggor." } ] },
 
     { "tagning": "slaget", "slag": 8,
-      "texter": [ { "text": "14.10. Potatislandet. Utgången är oviss.", "till": 6 } ] },
+      "texter": [ { "text": "14.10. Norra ängen. Utgången är oviss.", "till": 6 } ] },
     { "tagning": "narstrid", "slag": 4, "stillbild": "5-slaget", "stillbild_vid": 0.7,
       "texter": [ { "text": "Ingen skadas. Den som blir för sur går hem.", "fran": -1.5, "till": 3.75 } ] },
     { "tagning": "rasten", "slag": 14, "stillbild": "6-rasten", "stillbild_vid": 0.8,

@@ -6,6 +6,7 @@ En journalfilm från 1958 om ett krig om tre kvadratmeter hallon. Filmen är ett
 | --- | --- |
 | [utkast.mp4](utkast.mp4) | Huvudfilmen, första utkastet, 85 sekunder |
 | [utkast-kort.mp4](utkast-kort.mp4) | Den korta, 30 sekunder |
+| [utkast-kort-staende.mp4](utkast-kort-staende.mp4) | Den korta på höjden, för mobilen |
 | [manus-1-reportage.md](manus-1-reportage.md) | Allvarligt reportage rakt igenom. Blev inte huvudfilm |
 | [manus-2-idyllen.md](manus-2-idyllen.md) | **Huvudfilmen:** idyllen som glider över i mobilisering |
 | [manus-3-kort.md](manus-3-kort.md) | 30 sekunder, nedklippningen |
@@ -67,6 +68,8 @@ Utkastet är inspelat med spelet som det såg ut den 23 december 2026. När ett 
 | **F13 Arméerna** | `honorna`, `rafsorna`, `grannen`, `slaget` | Byt enheternas id i `Stridsprov.Film.cs` och i `motiv`, och raderna som nämner dem |
 | **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka |
 | **F16 Kullarna** | `snaret`, `vaxer`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
+| **F25 Gränssnittet** | skyltarna, `slutet` | Skyltarna ritas av `art/film/skyltar.py` med samma typsnitt som spelet: byt det där när spelet får ett eget. Pröva den nya startbilden som slutbild |
+| **F27 Varianter av husen** | `vaxer` | Spela in om |
 | **F11 Ljudet** | alla | Gjort. De inspelade ljuden och låtarna används |
 | **F23 Utgåvorna** | slutskylten | Skriv adressen i `adress` i båda filmerna, eller ge den med `--adress` |
 
