@@ -32,7 +32,7 @@ Lägren delar cirka 90 procent av ekonomin. Skillnaden ligger i bärarna, två e
 | Startbyggnad | Stugan: liten, röd, sned skorsten. Rymmer 14 personer och ett litet förråd | Mangårdsbyggnaden: vit, två våningar. Rymmer 16 personer och ett lika stort förråd |
 | Ledare (hjälte) | Algot med salthagelbössan. Långsam, träffar sällan, men den som träffas springer hem direkt | Holger med salthagelbössan. Samma vapen, men Holger bär också en visselpipa som samlar hundar |
 | Sidekick | Sixten: spejare. Snabb, ser långt, kan inte slåss, ger råd i panelen | Major: spejare och väktare. Ser långt, kan bita, skrämmer höns |
-| Bärare | Pysslingar. Små, snabba (1,5 rutor per sekund) och bär en vara i taget. Syns bara i ögonvrån, som en skugga under golvet | Drängar. Långsamma (1,13 rutor per sekund) men bär två varor i taget. Stannar och röker ibland |
+| Bärare | Pysslingar. Små, snabba (1,5 rutor per sekund) och bär en vara i taget. Syns bara i ögonvrån, som en skugga under golvet | Drängar. Långsamma (1,1 rutor per sekund) men bär två varor i taget. Stannar och röker ibland |
 | Egna byggnader | Uppfinnarverkstan (vedkatapult), Rosteriet (surrogatkaffe) | Maskinhallen (traktor), Mjölkpallen (säljer mjölk till mejeribilen för kaffe) |
 | Egna enheter | Höns-chocktruppen, Vedkatapulten, Sixten | Fläskkavalleriet, Traktorn, Major och hundkopplet |
 | Styrka | Billiga svärmar, uppfinningar, kan klara sig utan lanthandeln | Tunga enheter, starkt försvar, mycket mjölk och fläsk |
