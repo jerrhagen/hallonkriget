@@ -90,22 +90,26 @@ public class BookletTests
         var marked = Regex.Matches(Html, "data-tal=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
         var missing = new List<string>();
         void Need(string path) { if (!marked.Contains(path)) missing.Add(path); }
-        foreach (var b in Files["buildings"].GetProperty("buildings").EnumerateArray())
+        foreach (var b in InPlay(Files["buildings"].GetProperty("buildings")))
         {
             string id = b.GetProperty("id").GetString()!;
             if (b.TryGetProperty("cost", out var cost)) foreach (var c in cost.EnumerateObject()) Need($"buildings.{id}.cost.{c.Name}");
             if (!b.TryGetProperty("recipes", out var recipes)) continue;
             for (int i = 0; i < recipes.GetArrayLength(); i++)
-                foreach (string side in new[] { "in", "out" })
+                foreach (string side in IsOff(recipes[i]) ? Array.Empty<string>() : new[] { "in", "out" })
                     if (recipes[i].TryGetProperty(side, out var goods)) foreach (var g in goods.EnumerateObject()) Need($"buildings.{id}.recipes.{i}.{side}.{g.Name}");
         }
-        foreach (var u in Files["units"].GetProperty("units").EnumerateArray())
+        foreach (var u in InPlay(Files["units"].GetProperty("units")))
             if (u.TryGetProperty("gear", out var gear)) foreach (var g in gear.EnumerateObject()) Need($"units.{u.GetProperty("id").GetString()}.gear.{g.Name}");
-        foreach (var o in Files["trade"].GetProperty("offers").EnumerateArray())
+        foreach (var o in InPlay(Files["trade"].GetProperty("offers")))
             for (int i = 0; i < o.GetProperty("pay").GetArrayLength(); i++)
                 foreach (var g in o.GetProperty("pay")[i].EnumerateObject()) Need($"trade.{o.GetProperty("buy").GetString()}.pay.{i}.{g.Name}");
         Assert.True(missing.Count == 0, "Står inte i häftet: " + string.Join(", ", missing));
     }
+
+    /// <summary>Det som är avstängt i datan ("off": true) finns inte i spelet, och ska inte stå i häftet.</summary>
+    private static bool IsOff(JsonElement e) => e.TryGetProperty("off", out var off) && off.GetBoolean();
+    private static IEnumerable<JsonElement> InPlay(JsonElement list) => list.EnumerateArray().Where(e => !IsOff(e));
 
     private bool IsOld()
     {

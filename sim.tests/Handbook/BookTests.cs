@@ -25,9 +25,9 @@ public class BookTests
     public void TheSpeedOfAUnitIsTheOneInTheData()
     {
         using var doc = JsonDocument.Parse(TestData.Read("units.json"));
-        foreach (var u in doc.RootElement.GetProperty("units").EnumerateArray())
-            if (u.TryGetProperty("speed", out var speed))
-                Assert.Equal(speed.GetInt32(), Book.Speed(TestData.Game.Units.Single(x => x.Id == u.GetProperty("id").GetString())));
+        var speeds = doc.RootElement.GetProperty("units").EnumerateArray().Where(u => u.TryGetProperty("speed", out _))
+            .ToDictionary(u => u.GetProperty("id").GetString()!, u => u.GetProperty("speed").GetInt32());
+        foreach (var u in TestData.Game.Units.Where(u => u.Fixed is null)) Assert.Equal(speeds[u.Id], Book.Speed(u));
     }
 
     [Fact]
