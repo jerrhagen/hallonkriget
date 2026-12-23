@@ -35,7 +35,7 @@ public sealed partial class GameState
             foreach (var b in side.Buildings) AddStartBuilding(player, b);
             foreach (var (from, to) in side.Paths) AddStartPath(from, to);
             foreach (var s in side.Soldiers) SpawnGroup(player, Data.Units[s.Unit], s.Count, s.At, s.Facing);
-            if (_computers[player] is not null) _computers[player] = new ComputerState { Inherited = CountBuildings(player) };
+            if (_computers[player] is { } ai) _computers[player] = new ComputerState { Inherited = CountBuildings(player), Grudges = ai.Grudges, Taste = ai.Taste };
         }
         var goals = Mission!.Mission.Goals;
         for (int i = 0; i < goals.Length; i++)

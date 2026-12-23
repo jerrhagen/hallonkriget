@@ -46,8 +46,9 @@ public sealed class Pathfinder
     /// <summary>
     /// Letar en väg från start till mål och lägger den i result, start och mål inräknade.
     /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
+    /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
     /// </summary>
-    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result)
+    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false)
     {
         result.Clear();
         LastCost = 0;
@@ -79,7 +80,7 @@ public sealed class Pathfinder
             int cx = current % _map.Width, cy = current / _map.Width;
             for (int d = 0; d < 8; d++)
             {
-                int nx = cx + Dx[d], ny = cy + Dy[d];
+                int nx = cx + (mirrored ? -Dx[d] : Dx[d]), ny = cy + Dy[d];
                 if (nx < 0 || ny < 0 || nx >= _map.Width || ny >= _map.Height) continue;
                 int next = ny * _map.Width + nx;
                 if (_closed[next] == _search) continue;
