@@ -52,6 +52,10 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (members.Any(p => p.CombatTicks > 0)) return new(Kind.Fights, members.Count(p => p.WindedTicks > 0) * 2 > members.Count ? "I strid. Andfådda." : "I strid.", attack);
         if (g.StillUntil > hud.State.TickCount)
         {
+            if (members.Any(hud.State.IsInChurch)) return new(Kind.Rests, "Kyrktid. Slår ingen förrän klockorna har tystnat.", Icons.Symbol("varning"));
+            // Den som blev bjuden av grannen står kvar kortare än den som blev utan.
+            int since = hud.State.TickCount - hud.State.TickCount % hud.Data.Combat.BreakEveryTicks;
+            if (!hud.State.IsCoffeeBreak && g.StillUntil < since + 2 * hud.Data.Combat.BreakTicks) return new(Kind.Rests, "Tackar grannen för kaffet. Det tar en stund.", coffee);
             if (!hud.State.IsCoffeeBreak) return new(Kind.NoCoffeeCame, "Inget kaffe kom. Står still en stund.", coffee);
             return members.Any(p => p.CoffeeDue) ? Coffee(hud, members) : new(Kind.Rests, "Rast. Alla har druckit.", coffee);
         }

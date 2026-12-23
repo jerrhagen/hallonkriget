@@ -295,6 +295,7 @@ public partial class ArmyPage : Page
         {
             StormStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Min(x => x.Group.StormReadyAt) - Hud.State.TickCount) / GameState.TicksPerSecond))} till.",
             StormStatus.OnBreak => "De har rast.",
+            StormStatus.InChurch => "Det är kyrktid.",
             StormStatus.Locked => "De är redan framme.",
             _ => $"Ingen fiende inom {Hud.Data.Combat.Storm.Reach} rutor.",
         };

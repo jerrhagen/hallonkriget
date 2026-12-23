@@ -278,6 +278,8 @@ public partial class PersonView : Node2D
         var group = GroupOf(state);
         SyncFlag(state, group);
         _doll.SetMedal(Person.Medal);
+        _doll.Happy = state.IsHappy(Person);
+        if (_doll.Happy && Visible && !snap && (state.TickCount + Person.Id * 5) % 16 == 0) _world.Effects.Float("not", _to + new Vector2(Heading * 14, 0), Tall + 4);
         SyncMood(state);
 
         // Att gå till sin plats på rutan är också att gå.
@@ -342,6 +344,8 @@ public partial class PersonView : Node2D
             // Lite marginal, så att molnet inte blinkar.
             Gloom = mood < GloomBelow - (Gloom > 0 ? 0 : 3) ? Mathf.Clamp((GloomBelow - mood) / GloomBelow, 0.05f, 0.9f) : 0;
             slump = Mathf.Clamp((Gloom - 0.25f) * 40, 0, 24);
+            // I kyrktid står alla med böjt huvud.
+            if (state.IsInChurch(Person)) slump = 24;
         }
         else Gloom = Person.Job == PersonJob.ToHome && Person.Role is PersonRole.Recruit or PersonRole.Soldier ? 1 : 0;
         if (_noCoffee && _sits) Gloom = Math.Max(Gloom, 0.85f);
@@ -641,6 +645,16 @@ public partial class PersonView : Node2D
             _doll.Play("hoppa");
             return;
         }
+        if (Person.PauseTicks > 0)
+        {
+            ShowPause(state);
+            return;
+        }
+        if (state.IsInChurch(Person) && !walking)
+        {
+            _doll.Rest();
+            return;
+        }
         bool still = Person.Job == PersonJob.Soldiering && group is not null && group.StillUntil > state.TickCount;
         if (walking && !(still && !_shuffling))
         {
@@ -730,6 +744,38 @@ public partial class PersonView : Node2D
 
     private bool FoeIsClose(GameState state) =>
         _world.PersonById(Person.Foe) is { } foe && Mathf.Max(Mathf.Abs(foe.Tile.X - Person.Tile.X), Mathf.Abs(foe.Tile.Y - Person.Tile.Y)) <= 1;
+
+    /// <summary>Står still av ett skäl som ska synas: pipan, potatisen, sömnen eller katten på bordet.</summary>
+    private void ShowPause(GameState state)
+    {
+        int beat = state.TickCount + Person.Id * 3;
+        switch (Person.Pause)
+        {
+            case PauseKind.Pipe:
+                _doll.Play("roka");
+                if (beat % 9 == 0) _world.Effects.Puff(_to + new Vector2(Heading * 17, 0), Tall * 0.74f, beat % 27 == 0 ? 0.62f : 0.4f, exhaust: true);
+                break;
+            case PauseKind.Potato:
+                _doll.Play("ata");
+                if (beat % 8 == 0) _world.Effects.Seeds(_to + new Vector2(Heading * 26, 0), 6, Heading);
+                break;
+            case PauseKind.Nap:
+                _doll.Play("sova");
+                if (beat % 12 == 0) _world.Effects.Float("sover", _to + new Vector2(Heading * 12, 0), Tall + 2);
+                break;
+            default:
+                _doll.Rest();
+                break;
+        }
+    }
+
+    /// <summary>Blev skrämd: strecken över huvudet, och springer sedan.</summary>
+    public void Startle()
+    {
+        if (!Visible) return;
+        _world.Effects.Float("skrack", _to, Tall + 2, 0.8f, 0);
+        Flinch(new Vector2(0, -14));
+    }
 
     private bool DrinksCoffee()
     {

@@ -161,7 +161,7 @@ public sealed partial class GameState
                 // Korv ibland: hunden äter när den har tappat mer än korven ger.
                 if (Data.Food(u.Eats) is { } food && b.Damage >= food.Mood && b.TakeInput(u.Eats)) b.Damage -= food.Mood;
             }
-            else if (b.Def.Worker is not null && !b.HasWorker) continue;
+            else if ((b.Def.Worker is not null && !b.HasWorker) || IsChurchTime) continue;
             if (b.StrikeTimer > 0)
             {
                 b.StrikeTimer--;
@@ -362,7 +362,8 @@ public sealed partial class GameState
                 Emit(new GameEvent(GameEventKind.CaptureStarted, attacker, Building: b.Id, At: b.Entrance));
             }
             b.CaptureBy = attacker;
-            b.CaptureTicks += TicksPerSecond;
+            // Man tar inte ett hus medan klockorna ringer.
+            if (!IsChurchTime) b.CaptureTicks += TicksPerSecond;
             if (b.CaptureTicks >= Data.Combat.CaptureTicks) TakeBuilding(b, attacker);
         }
     }

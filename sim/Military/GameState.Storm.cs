@@ -8,7 +8,7 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim;
 
 /// <summary>Kan gruppen storma nu, och annars varför inte?</summary>
-public enum StormStatus : byte { Ready, NotThisUnit, Resting, OnBreak, NoFoeNear, Locked }
+public enum StormStatus : byte { Ready, NotThisUnit, Resting, OnBreak, InChurch, NoFoeNear, Locked }
 
 /// <summary>
 /// Att storma. Gruppen springer de sista rutorna mot fienden, var och en så fort hen kan, och det första slaget är mycket
@@ -31,6 +31,7 @@ public sealed partial class GameState
         if (OwnGroup(player, group) is not { } g || Data.Units[g.Unit].Storm <= 0 || Storming.Ticks <= 0) return StormStatus.NotThisUnit;
         if (TickCount < g.StormReadyAt) return StormStatus.Resting;
         if (g.StillUntil > TickCount) return StormStatus.OnBreak;
+        if (IsChurchTime) return StormStatus.InChurch;
         return NearestFoe(g, out bool free) > Storming.Reach ? StormStatus.NoFoeNear : free ? StormStatus.Ready : StormStatus.Locked;
     }
 
@@ -67,6 +68,7 @@ public sealed partial class GameState
         foreach (int m in g.Members)
         {
             if (FindPerson(m) is not { Job: PersonJob.Soldiering } p || HasFoeBeside(p)) continue;
+            EndPause(p);
             p.StormTicks = Storming.Ticks;
             p.WindedTicks = p.StrikeTimer = p.Timer = p.WaitTicks = 0;
         }

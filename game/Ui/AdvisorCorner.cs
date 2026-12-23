@@ -52,6 +52,12 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Varningen som nyss sades och fortfarande gäller, eller null.</summary>
     public WarningKind? Warning => _last?.Warning is { } kind && _match!.State.TickCount - _last.Tick < 60 * GameState.TicksPerSecond && _advisor!.Active.Contains(kind) ? kind : null;
 
+    /// <summary>Ett klick på porträttet väljer också honom på kartan.</summary>
+    public System.Action? Picked { get; set; }
+
+    /// <summary>Är han vald? Då har porträttet samma kritring som han har på kartan.</summary>
+    public System.Func<bool>? IsPicked { get; set; }
+
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
     public void Attach(IMatch match)
     {
@@ -71,7 +77,7 @@ public partial class AdvisorCorner : CanvasLayer
         var faction = state.Players[player].Faction;
         string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
         var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start);
-        return new Advisor(AdvisorLines.Parse(file, faction), player) { Chatter = Settings.Chatter, Lessons = lessons };
+        return new Advisor(AdvisorLines.Parse(file, faction), player) { Chatter = Settings.Chatter, Lessons = lessons, Firsts = new FirstTimes(file, faction, player) };
     }
 
     private void OnTick()
@@ -99,9 +105,14 @@ public partial class AdvisorCorner : CanvasLayer
         {
             FocusMode = Control.FocusModeEnum.None, AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize, OffsetTop = -PortraitSize,
         };
-        _portrait.OnPress(Press);
+        _portrait.OnPress(() =>
+        {
+            Press();
+            Picked?.Invoke();
+        });
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
+            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? "Han är vald så länge. Högerklicka på kartan för att skicka honom." : "")
             .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
         _root.AddChild(_portrait);
 
@@ -132,7 +143,7 @@ public partial class AdvisorCorner : CanvasLayer
         Refresh();
     }
 
-    /// <summary>Ett klick på porträttet, eller på Sixten eller Major själv på kartan: viker undan bubblan eller tar fram den igen.</summary>
+    /// <summary>Ett klick på porträttet: viker undan bubblan eller tar fram den igen.</summary>
     public void Press()
     {
         // Den som inte hann läsa får höra det igen.
@@ -160,6 +171,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     public override void _Process(double delta)
     {
+        _portrait.Chosen = IsPicked?.Invoke() == true;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
         if (_asked && _shown > BubbleSeconds) _asked = false;
@@ -191,6 +203,18 @@ public partial class AdvisorCorner : CanvasLayer
         private string _picture = "sixten@2x";
         private bool _chatter = true;
 
+        public bool Chosen
+        {
+            get => _chosen;
+            set
+            {
+                if (_chosen == value) return;
+                _chosen = value;
+                QueueRedraw();
+            }
+        }
+        private bool _chosen;
+
         public void Show(string picture, bool chatter)
         {
             (_picture, _chatter) = (picture, chatter);
@@ -201,6 +225,7 @@ public partial class AdvisorCorner : CanvasLayer
         {
             DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
             Icons.Draw(this, Icons.Symbol(_picture), new Rect2(Vector2.One * 14, Size - Vector2.One * 28));
+            if (_chosen) DrawArc(Size / 2, Size.X / 2 - 19, 0, Mathf.Tau, 48, new Color("f7f1e2"), 4, true);
             if (!_chatter) Icons.Draw(this, Icons.Symbol("stang"), new Rect2(Size.X - 38, 14, 24, 24));
         }
     }

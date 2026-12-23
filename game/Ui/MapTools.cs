@@ -19,7 +19,8 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// Vänster väljer: ett klick på en soldat eller ett hus, eller ett drag runt flera grupper (skift lägger
 /// till). Höger ger de valda grupperna order: på en fiende anfaller de, på ett fiendehus tar de det, annars
-/// går de dit. Den som drar med höger knapp bestämmer åt vilket håll de ska stå.
+/// går de dit. Den som drar med höger knapp bestämmer åt vilket håll de ska stå. Är Sixten eller Major vald skickar höger
+/// honom till rutan eller huset.
 /// </summary>
 public sealed class MapTools
 {
@@ -277,7 +278,8 @@ public sealed class MapTools
         if (pressed)
         {
             // Med ett verktyg i handen, eller utan någon vald grupp, är höger att avbryta.
-            if (Current != Tool.None || _hud.SelectedGroups.Count == 0) _hud.Cancel();
+            if (Current == Tool.None && _hud.ScoutSelected) SendScout(Hover);
+            else if (Current != Tool.None || _hud.SelectedGroups.Count == 0) _hud.Cancel();
             else _rightFrom = world;
             return;
         }
@@ -346,11 +348,12 @@ public sealed class MapTools
         }
         if (_hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
         {
-            _hud.AdvisorPressed?.Invoke();
+            _hud.SelectScout();
             return;
         }
         if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
         else if (_hud.SelectedGroups.Count > 0) _hud.SelectGroups(Array.Empty<int>());
+        else if (_hud.ScoutSelected) _hud.DropScout();
         else _hud.CloseBuilding();
     }
 
@@ -368,6 +371,34 @@ public sealed class MapTools
     }
 
     // ---- Order ----
+
+    /// <summary>Skickar den egna katten eller hunden till huset eller rutan under musen.</summary>
+    private void SendScout(TilePoint tile)
+    {
+        if (!State.Map.Inside(tile)) return;
+        if (!State.CanSendScout(_hud.Me))
+        {
+            _hud.Notify($"{_hud.ScoutName} har dragit sig tillbaka och går inte att skicka just nu.");
+            return;
+        }
+        var house = BuildingAt(tile) is { Def.IsWall: false } b ? b : null;
+        _hud.Submit(CommandType.SendScout, tile.X, tile.Y, house?.Id ?? -1);
+        _marks.Add(new OrderMark { Tile = house?.Entrance ?? tile, Attack = house is not null && house.Owner != _hud.Me });
+    }
+
+    /// <summary>Vad ett högerklick här skulle be Sixten eller Major om.</summary>
+    public string ScoutHint()
+    {
+        if (!_hud.ScoutSelected || Current != Tool.None || !State.Map.Inside(Hover)) return "";
+        if (!State.CanSendScout(_hud.Me)) return $"{_hud.ScoutName} är borta en stund.";
+        bool cat = _hud.Faction == Faction.Torpet;
+        if (BuildingAt(Hover) is not { Def.IsWall: false, Stage: BuildingStage.Done } b)
+            return State.Dropped.Any(d => d.Tile == Hover) && cat ? "Högerklicka: hämta det som ligger här." : "";
+        string name = b.Def.Name;
+        if (b.Owner == _hud.Me) return b.Def.IsStorage ? "Högerklicka: gå hem." : !cat && b.Def.Id == "hundkojan" ? "Högerklicka: hämta hunden. Kojan står tom så länge." : "";
+        if (!cat) return $"Högerklicka: skräm folk vid {name}.";
+        return b.Def.Table > 0 ? "Högerklicka: sätt dig på bordet. Då äter ingen." : b.Def.IsStorage ? $"{name} är låst." : $"Högerklicka: ta något ur {name}.";
+    }
 
     /// <summary>
     /// Skickar de valda grupperna till rutan. Flera grupper ställer sig bredvid varandra med rutan i mitten,

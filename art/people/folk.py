@@ -367,7 +367,9 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
         if d.kjol:
             s["kjol"] = (RIGG.del_(f"{namn}_kjol_{vy}", lambda c, vy=vy: K.kjol(c, m, d, vy)), 1, 0, -m.hoft_y)
         hx = m.huvud[0] - m.hals[0] if vy == "sida" else 0
-        for humor in ("glad", "ledsen", "arg") if vy != "bak" else ("glad",):
+        # Bara bärarna får någonsin bära pannkakor.
+        humor_i_vyn = ("glad", "ledsen", "arg") + (("lycklig",) if "_barare" in namn else ())
+        for humor in humor_i_vyn if vy != "bak" else ("glad",):
             del_ = RIGG.del_(f"huvud_{ansikte}_{vy}" + ("" if humor == "glad" else f"_{humor}"), lambda c, vy=vy, hu=humor: K.huvud(c, a, vy, hu))
             s["huvud" if humor == "glad" else f"huvud:{humor}"] = (del_, rs, hx, m.huvud[1] - m.hals[1])
         s["hatt"] = (RIGG.del_(f"hatt_{hatt}_{vy}", lambda c, vy=vy: HATTAR[hatt](c, vy)), rs * m.hatt, 0, hy)
@@ -439,7 +441,7 @@ def _samla() -> None:
 
     # Lösa delar som spelet sätter dit
     RIGG.del_("vara_agg", A.stort_agg, 100)
-    for n in ("kopp", "slangbella_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare", "lie", "skoppa", "spett", "metspo_ute", "metspo_ute_lang", "metspo_fisk"):
+    for n in ("kopp", "slangbella_spand", "sack", "vimpel", "vimpelstang", "medalj", "hammare", "lie", "skoppa", "spett", "metspo_ute", "metspo_ute_lang", "metspo_fisk", "pipa"):
         RIGG.del_(n, A.VERKTYG[n], 100)
 
 

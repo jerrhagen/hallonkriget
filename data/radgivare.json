@@ -2,6 +2,17 @@
   "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de sex första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk} och {utrustning}.",
   "sixten": {
     "namn": "Sixten",
+    "forsta": {
+      "skicka": "Klicka på mig och högerklicka på ett av grannens hus. Jag tar det som ligger framme och bär hem det. Det är inte stöld, det är spaning.",
+      "tappat": "En av våra blev skrämd, tappade det hen bar och sprang. Det ligger kvar tills någon plockar upp det. Vem som helst. Också de andra.",
+      "pannkakor": "Någon bär pannkakor. Då går det långsammare och det är ingen idé att säga till. Titta på ansiktet.",
+      "somnat": "En höna har somnat på stående fot. Det gör de när humöret är lågt. Hon vaknar gladare, om hon får vara i fred.",
+      "stulet": "Något saknas. Jag känner igen arbetet. Ställ en soldat eller en hund där, så kommer han inte tillbaka på en stund.",
+      "bordet": "Det sitter en katt på bordet i vårt kafferep. Det är inte jag. Ingen äter förrän han har gått.",
+      "bortjagad": "Jag blev inte bortjagad. Jag drog mig tillbaka, och jag är under stugan en minut till. Soldater och hundar ska man hålla sig ifrån.",
+      "kyrktid": "Klockorna ringer. Folk slår inte på varandra i kyrktid, och de tar inga hus. Gäss är inte troende. Det kan vara bra att veta.",
+      "gast": "Vår kaffedräng bjöd grannens soldat på kaffe. Nu måste han stanna och tacka. En armé som tackar anfaller ingen."
+    },
     "varningar": {
       "hus_faller": [
         "Någon står i dörren till {byggnad} och låtsas bo där. Skicka soldater dit nu.",
@@ -111,6 +122,17 @@
   },
   "major": {
     "namn": "Major",
+    "forsta": {
+      "skicka": "Klicka på mig och högerklicka på grannens gård. Bärarna där tappar vad de har när de ser mig. Skicka mig till hundkojan först, så följer hunden med.",
+      "pipa": "En av drängarna har tänt pipan mitt på stigen. Det gör de var femte minut. Bakom honom blir det kö. På en grusväg går det att komma förbi.",
+      "pannkakor": "Bäraren där bär pannkakor och ler. Tempot är nedsatt med tio procent. Jag har noterat det, och jag förstår honom.",
+      "potatis": "Kavalleriet har stannat för potatis. En sugga går inte förbi en potatis, vems den än är. Lägg vägen någon annanstans.",
+      "stulet": "Stöld på gården. Gärningsmannen har svans. En soldat eller en hund på platsen håller honom borta. Eller jag, om jag är hemma.",
+      "bordet": "Det sitter en katt på vårt bord. Folket står och väntar. Detta är ett nytt lågvattenmärke.",
+      "bortjagad": "Jag har omgrupperat hemåt. En ensam hund ska inte möta soldater. Åter i tjänst om en minut.",
+      "kyrktid": "Kyrktid. Ingen slår och inga hus tas förrän klockorna tystnat. Djuren har inte fått ordern.",
+      "gast": "Kaffedrängen har bjudit fienden. Fienden tackar, och står still så länge. Jag väljer att kalla det taktik."
+    },
     "varningar": {
       "hus_faller": [
         "Fiende vid dörren till {byggnad}. Skicka soldater dit genast.",

@@ -107,8 +107,9 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked;
         _advisor.Busy = () => _hud.SeesFight;
         _hud.Advice = () => _advisor.Advice;
+        _advisor.Picked = _hud.SelectScout;
+        _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
-        _hud.AdvisorPressed = _advisor.Press;
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         _world.Mascots.Wish = Args.GetValueOrDefault("gor");
         AddChild(_advisor);

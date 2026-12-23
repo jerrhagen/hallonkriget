@@ -149,6 +149,10 @@ public partial class Effects : Node2D
     public void Sound(string name, Vector2 at, float height, float direction) =>
         Add(name, at, height, new Vector2(direction * 26, 0), 0, 0, 0.7f, 1.05f, 0.42f, 1, 0, 0, direction < 0);
 
+    /// <summary>Ett tecken som stiger sakta ovanför någon: en not, ett z, strecken när någon blir rädd.</summary>
+    public void Float(string name, Vector2 at, float height, float life = 1.5f, float rise = 14) =>
+        Add(name, at + new Vector2(R(-4, 4), 0), height, new Vector2(rise > 0 ? R(-5, 5) : 0, 0), rise, 0, 0.55f, 0.95f, life, 0.95f);
+
     public void Steam(Vector2 at, float height) => Add("anga", at, height, Vector2.Zero, 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
 
     private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false)
