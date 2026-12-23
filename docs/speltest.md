@@ -26,18 +26,23 @@ Spelet spelat genom gränssnittet, klick för klick, som någon som aldrig har s
 
 Regin (`game/Scenes/Regi.cs`) kan nu spelas steg för steg medan spelet är igång.
 
-## Kvar, utanför gränssnittet
+## Rättat efteråt
 
-Vyn (`game/View/`)
-- **Stengärdsgårdar dyker upp runt varje planerad stig** på kartor utan tomtgräns, alltså i hela kampanjen, och försvinner när stigen är trampad. `TerrainProps.Border` ritar mur mellan alla rutor med olika ägare, och en planerad stig byter ägare från ingen till spelaren. Muren ska bara ritas när båda rutorna har en ägare (`GameMap.NoOwner`).
-- **En stig som är trampad kan bli osynlig.** `PathNet.NearMain` ritar inte stigar närmare än tre rutor från nätet om ingen dörr ligger vid dem. Den som har dragit stigen ser pinnar, sedan ingenting.
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| Stengärdsgårdar runt varje planerad stig på kartor utan tomtgräns | Muren ritas bara mellan två ägares mark |
+| En stig som var trampad kunde bli osynlig | Varje trampad ruta ritas |
+| Utebliven kaffe räknades som strid: snabbare hunger, och medalj efter tre raster | Det kostar humör och inget annat |
+| Stigar trampades sist. Den första låg orörd efter åtta minuter | En av hantlangarna tar stigarna medan de andra bygger |
+| Lillstugan fick vänta i över tre minuter på kaffe och verktyg som fanns | Betalningen för nästa elev bärs dit före byggmaterialet |
+| Det gick inte att se om en hög prioritet var husets egen eller vald | Staplarna är bleka tills man själv har valt |
+| Uppdrag 5 gick att vinna först på fjärde försöket | Tio gäss i första vågen i stället för tjugo, och ingen kafferast innan kaffedrängen finns. Tio räfsor vid hönshuset räcker |
+| Den som började med Logen satt fast utan brädor och sten | Hantlangarna gör för hand det en byggplats saknar, långsamt, och Sixten säger vilket hus som behövs |
+| Samma sak med kaffet: två koppar till bärare, och ingen kunde bli handlare | Den första handlaren kommer utan betalning när kaffet är slut |
 
-Simuleringen (`sim/`)
-- **Utebliven kaffe räknas som strid.** `CoffeeBreak` anropar `Hurt(p, NoCoffeeMood, null)`, som sätter `CombatTicks`. Då går hungern fortare, och när tiden är ute kommer `SurvivedClash`: tre raster utan kaffe ger medalj.
-- **Stigar trampas sist.** Så länge det finns byggplatser gör hantlangarna inget åt stigarna. I matchen låg den första stigen, dragen under första minuten, orörd efter åtta minuter, just när den hade gjort mest nytta.
-- **Lillstugan får vänta på kaffe och verktyg som finns.** Med fem bärare och flera byggen tog det över tre minuter innan ett verktyg bars från Stugan. Det följer beslutet att byggplatser går före hus som är höga från början, men den första handlaren är det som allt annat väntar på. Gränssnittet kan inte heller visa skillnaden mellan hög från början och hög av spelaren, för `Building` berättar inte vilket det är; nu står det bara i rutan med förklaringen.
+Skälen och siffrorna står i `docs/beslut.md` (Efter speltestet).
 
-Balansen och uppdragen
-- **Uppdrag 5 är för svårt som första strid.** Första vågen är 20 gäss efter sju minuter. Nio räfsor klarade den, åtta som stod kvar förlorade mot nästa våg vid tio minuter, och tio gjorde det också. Uppdraget gick att vinna först med oavbruten utbildning från första minuten och varje ny man skickad fram genast. Spelplanen siktar på 18.
-- **Startförrådet går att bygga bort.** Den som börjar med Logen (tio brädor, sex sten) har inget kvar till Sågboden. Inget i spelet tar en därifrån.
-- **De första bröden** kom efter 24 minuter i matchen, med flera misstag på vägen. Byggordningen brodgarden får dem i minut 31, på sin egen karta.
+## Kvar
+
+- **Uppdrag 5, 8 och 10 är inte spelade av en människa sedan de ändrades.** En spelplan som är sen och ouppmärksam vinner dem, men den klickar aldrig fel.
+- **De första bröden** kom efter 24 minuter i matchen, med flera misstag på vägen. Byggordningen brodgarden får dem i minut 26, på sin egen karta.
