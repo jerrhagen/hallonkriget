@@ -24,6 +24,19 @@ public class ChaosTests
             Assert.True(happened.Contains(what), $"aldrig: {what}");
     }
 
+    /// <summary>
+    /// Matcher som har gått fel förut. 61: en lista hann före beskedet att börja om. 559: klockan började om vid en överlämning.
+    /// 605: gården hade lämnats tillbaka en gång tidigare. 1092: en summa från en spelare som datorn just hade ersatt. 2684: ensam kvar.
+    /// </summary>
+    [Theory]
+    [InlineData(33)]
+    [InlineData(61)]
+    [InlineData(559)]
+    [InlineData(605)]
+    [InlineData(1092)]
+    [InlineData(2684)]
+    public void MatchesThatOnceWentWrong(ulong seed) => Play(seed, new System.Collections.Concurrent.ConcurrentBag<string>());
+
     private static void Play(ulong seed, System.Collections.Concurrent.ConcurrentBag<string> happened)
     {
         var rng = new Rng(seed * 0x9E3779B97F4A7C15UL);
@@ -87,6 +100,15 @@ public class ChaosTests
         (network.MinDelayMs, network.MaxDelayMs) = (10, 60);
         string Where() => $"frö {seed}, {players} spelare: {string.Join("; ", table.Seats.Select(s => $"{s.Session.Game!.LocalPlayer} tick {s.Ticks} {s.Session.Phase} {s.Session.EndReason} värd {s.Session.HostPlayer}"))}\n{string.Join("\n", story)}";
         table.Run(120_000);
+        // Den som blev ensam kvar får välja själv: spelet står still tills hen låter datorn ta över de andra. Finns det någon
+        // annan som spelar ska de två ha hittat varandra.
+        foreach (var seat in table.Seats)
+        {
+            if (seat.Session is not HostSession { Alone: true } alone) continue;
+            Assert.True(table.Seats.Count(s => s.Session.Phase == SessionPhase.Playing) == 1, "hittar inte varandra. " + Where());
+            alone.Request(Wish.LetComputer);
+            happened.Add("ensam");
+        }
         var before = table.Seats.ToDictionary(s => s, s => s.Ticks);
         table.Run(20_000);
         foreach (var seat in table.Seats)
