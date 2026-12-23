@@ -78,26 +78,26 @@ ANSIKTEN = {
     # Pysslingarna
     "t_barare": _p(HO, frakn=True),
     "t_barare_2": _p(RAG, 0.85, harform="rufs", bryn=1.2),
-    "t_barare_3": _p(DAMM, 1.02, skagg=DAMM, bryn=1.3),
+    "t_barare_3": _p(DAMM, 1.02, bryn=1.3),
     "t_barare_4": _p("#e0c584", 0.9, frakn=True, harform="flator"),
     "t_hantlangare": _p(SOT, 0.98, bryn=1.3),
-    "t_skogshuggare": _p(RAG, 1.02, skagg=RAG, bryn=1.4),
+    "t_skogshuggare": _p(RAG, 1.02, bryn=1.4),
     "t_sagare": _p("#e0c584", 0.95, frakn=True),
-    "t_vedhuggare": _p(SOT, 1.05, skagg=SOT, bryn=1.5),
+    "t_vedhuggare": _p(SOT, 1.05, bryn=1.5),
     "t_stenrojare": _p(DAMM, 1.0, bryn=1.4),
     "t_vattenbarare": _p(HO, 0.88, frakn=True),
     "t_bonde": _p(RAG, 1.0, bryn=1.1, frakn=True),
-    "t_slatterkarl": _p("#e0c584", 1.06, skagg="#e0c584"),
+    "t_slatterkarl": _p("#e0c584", 1.06),
     "t_mjolnare": _p("#efe7d6", 0.98, bryn=1.4),
     "t_bagare": _p(SOT, 0.9),
-    "t_bryggare": _p(RAG, 1.06, bryn=1.3, skagg=RAG),
+    "t_bryggare": _p(RAG, 1.06, bryn=1.3),
     "t_kokerska": _p(RAG, 0.88, harform="flator"),
     "t_honsvakterska": _p("#e0c584", 0.82, harform="flator", frakn=True),
     "t_gasvaktare": _p(HO, 0.96, frakn=True),
     "t_grisskotare": _p(SOT, 0.86, bryn=1.1, frakn=True),
     "t_ladugardspiga": _p(RAG, 0.86, harform="flator", frakn=True),
-    "t_faraherde": _p("#efe7d6", 1.04, skagg="#efe7d6", bryn=1.4),
-    "t_fiskare": _p(DAMM, 1.05, bryn=1.4, skagg=DAMM),
+    "t_faraherde": _p("#efe7d6", 1.04, bryn=1.4),
+    "t_fiskare": _p(DAMM, 1.05, bryn=1.4),
     "t_barplockare": _p(SOT, 0.84, harform="flator", frakn=True),
     "t_slaktare": _p(SOT, 1.0, bryn=1.4),
     "t_skrotsamlare": _p(DAMM, 1.02, bryn=1.2, frakn=True),
@@ -111,11 +111,11 @@ ANSIKTEN = {
     "t_vedkastare": _p(RAG, 1.0, bryn=1.6),
     "t_rekryt": _p("#e0c584", 0.84, frakn=True, bryn=0.7),
     "t_rafsbrigaden": _p(RAG, 0.95, bryn=1.4),
-    "t_hogaffelgardet": _p(SOT, 1.02, skagg=SOT, bryn=1.6),
+    "t_hogaffelgardet": _p(SOT, 1.02, bryn=1.6),
     "t_slangbellepojkarna": _p(RAG, 0.8, frakn=True, bryn=0.8),
     "t_kaffedrangen": _p(HO, 0.98, bryn=0.9),
     "t_skytt": _p(RAG, 1.0, bryn=1.3),
-    "t_skytt_2": _p(DAMM, 0.95, skagg=DAMM, bryn=1.4),
+    "t_skytt_2": _p(DAMM, 0.95, bryn=1.4),
 }
 
 # --- hattar -------------------------------------------------------------------
@@ -349,6 +349,7 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
     storlek = 1.0 if liten else 1.28
     hangande = {"kaffepanna": 0.72, "korg_kaffe": 0.78, "korg_hona": 0.8, "mjolkkanna": 0.8, "hink_skulor": 0.86, "baerhink": 0.86} if liten else {"kaffepanna": 0.85}
     a = ANSIKTEN[ansikte]
+    hy = -2.6 if liten else 0              # pysslingens stora ögon ska synas under kanten
     # Armar och ben är lika i alla vyer (utom skorna)
     ua = {}
     for b, oppen in (("F", not verktyg and hall not in UPPTAGNA), ("B", hall not in UPPTAGNA)):
@@ -369,9 +370,9 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
         for humor in ("glad", "ledsen", "arg") if vy != "bak" else ("glad",):
             del_ = RIGG.del_(f"huvud_{ansikte}_{vy}" + ("" if humor == "glad" else f"_{humor}"), lambda c, vy=vy, hu=humor: K.huvud(c, a, vy, hu))
             s["huvud" if humor == "glad" else f"huvud:{humor}"] = (del_, rs, hx, m.huvud[1] - m.hals[1])
-        s["hatt"] = (RIGG.del_(f"hatt_{hatt}_{vy}", lambda c, vy=vy: HATTAR[hatt](c, vy)), rs * m.hatt, 0, 0)
+        s["hatt"] = (RIGG.del_(f"hatt_{hatt}_{vy}", lambda c, vy=vy: HATTAR[hatt](c, vy)), rs * m.hatt, 0, hy)
         if vy == "sida" and hatt.startswith("vante"):
-            s["hatt:ledsen"] = (RIGG.del_(f"hatt_{hatt}_sida_slokar", lambda c: HATTAR[hatt](c, "sida", slokar=True)), rs * m.hatt, 0, 0)
+            s["hatt:ledsen"] = (RIGG.del_(f"hatt_{hatt}_sida_slokar", lambda c: HATTAR[hatt](c, "sida", slokar=True)), rs * m.hatt, 0, hy)
         if verktyg:
             s["verktyg"] = (RIGG.del_(verktyg, A.VERKTYG[verktyg], 100), storlek * hangande.get(verktyg, 1), 0, 0)
         if andra:

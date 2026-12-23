@@ -1,6 +1,6 @@
-# Stilguide för husen
+# Stilguide för husen och figurerna
 
-Så här ritas Hallonkrigets byggnader. Läs den här filen och titta på `art/kontaktark.jpg` (husen) och `art/kit/provkarta.jpg` (alla väggar, tak och småsaker). Förebilden i kod är `art/buildings/stugan.py`, `logen.py`, `snickarboden.py`, `vedboden.py` och `honshuset.py`.
+Figurerna har ett eget avsnitt sist. Så här ritas Hallonkrigets byggnader. Läs den här filen och titta på `art/kontaktark.jpg` (husen) och `art/kit/provkarta.jpg` (alla väggar, tak och småsaker). Förebilden i kod är `art/buildings/stugan.py`, `logen.py`, `snickarboden.py`, `vedboden.py` och `honshuset.py`.
 
 Känslan: en svensk bilderboksgård 1958. Bläck och akvarell, allt lite snett, och någon har just gått ifrån det de höll på med. Egna motiv: kopiera inte figurer, kompositioner eller kännetecken från någon annans bilderböcker.
 
@@ -135,3 +135,37 @@ Läs kontaktarket och svara ärligt. Ett nej betyder ett varv till.
 - Alla saker i `props` tar `(c, x, y, s=1, flip=1, rot=0)`, där (x, y) är foten. Slumpen beror på läget: flytta en sak en pixel och den ser lite annorlunda ut, men ingen annan sak ändras. Är du missnöjd med ett tak, byt `seed` på huset (`House(seed="b")`).
 - `props.patch`, `boards_nailed`, `climber` och `roof_ladder` ritar på en yta: `house.front()` eller `house.slopes()[i][1]`. För `gavel` är fall 0 det vänstra och 1 det högra; för `langsida` är 1 det främre.
 - `house.ridge(t)` ger en punkt på nocken, till flöjlar och fåglar. `house.smoke` är skorstenens mynning efter `draw`; `art/husmatt.py` läser den, så röken kommer av sig själv. Ritar huset sin egen skorsten, en hage eller en annan plats för den som arbetar, skriv måtten i `EGNA` i samma fil.
+
+# Figurerna
+
+Folk, djur och maskiner hör till samma bok som husen. Koden står i `art/people/` och beskrivs i dess `README.md`; titta på `docs/stilprov/figurer-ritark.jpg` innan du ritar något nytt. Lånat hantverk, egna figurer: ingen ska gå att förväxla med någon annans bilderboksgubbe, och ingen är en trädgårdstomte. Röd bollnäsa och toppluva finns inte i spelet.
+
+## Människorna
+
+- **Kroppen:** fyra och ett halvt till fem huvuden hög, krum rygg, långa armar, stora händer och skor. Åtta kroppar finns: `MANNISKA`, `LANG`, `BRED`, `RUND`, `POJKE`, `STADIG`, `SMAL` och `GUMMA`, och gubbarna har var sin. Välj kroppen efter yrket: smeden bred, mjölnaren rund, slåtterkarlen lång.
+- **Ansiktet:** varje yrke har ett eget i `ANSIKTEN`. Näsans form (`lang`, `krok`, `potatis`, `spets`, `upp`, `trubb`) och haka, kinder, bryn och skägg gör vem det är, inte hatten. Näsan har hudens färg. Ögonen är små prickar som sitter tätt, med lock och påse.
+- **Kläderna** är från 1958 och använda: uppkavlade ärmar, lappade knän, snöre i stället för bälte, för stora stövlar, träskor. Byxbenen är för långa och lägger sig i veck. En liten sak berättar något: pennan bakom örat, plåstret, näsduken, tumstocken.
+
+## Pysslingarna
+
+Torpets folk bor under golvtiljorna och klär sig i det som ramlat ner. De är nyfikna och vänliga: som barn i för stora kläder, två och ett halvt huvud höga, med runda kinder, stora mörka ögon, mjuka öron, fräknar och en trubbig liten palsternacka till näsa. Skägg har de inte. De går barfota i tröjor av gamla strumpor, med ett snöre om magen.
+
+- **Huvudbonaden hör till yrket och är något som blivit över:** en kotte på skogshuggaren, ett valnötsskal på stenröjaren, en kapsyl på bryggaren, en mutter på smeden, ett hallon på bärplockaren. Bärarna har en vante med tummen rakt ut. Den ska gå att känna igen på siluetten i zoom 1. De står i `pysslinghattar.py`.
+- **Bärmesen** är två tändstickor med en tändsticksask som hylla.
+- Algot är den enda människan på Torpet.
+
+## Lägren och soldaterna
+
+- Torpet är små runda figurer i rost, senap, mossa och ull. Storgården är människor i blått, vitt och grått. Blå tröja hör till Storgården; röd, gul och brun till Torpet.
+- Varje enhet har en egen siluett, i båda lägren: räfsbrigaden har hjälm ur köket (kaffekopp, durkslag) och räfsan högt, högaffelgardet är brett med mössa, lock och en plåt på bröstet (grytlapp, bakplåt), slangbellepojkarna är små, vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
+
+## Linje, färg och skugga
+
+- Konturen dras med `kontur` i några penndrag som darrar, inte riktigt möts och är tjockare mot skuggan. 1,2–1,6 enheter för konturer, 0,6–0,8 för veck.
+- Skuggan är en tunn lavering med snedstreck ovanpå. Inga mjuka toningar. Barn, kvinnor och pysslingar får ingen streckning i ansiktet: den läses som skäggstubb.
+- Färgen glider mot skuggan, så att en ljus kant blir kvar mot ljuset. I lederna går färgen ända ut, annars syns skarvarna.
+- Hår, skägg och ull ritas med `lurv`, som gör kanten tofsig.
+
+## Den lilla skalan
+
+Spelet börjar i zoom 0,5, där en pyssling är ett tjugotal punkter hög. Yrket ska synas på huvudbonaden och verktyget i zoom 1, lägret på storlek och färg i zoom 0,5. Under zoom 0,85 ritar `Klippdocka` figurens siluett i bläck bakom den (`folk_kant.png` och `djur_kant.png`), så att den syns mot grus och gräs. Prova alltid i zoom 0,5, 1 och 2.

@@ -951,8 +951,6 @@ def _pyssling_sida(c, a, humor):
     _oron(c, [(-3.6, 0), (-4.6, -6), (-9.4, -10), (-15.4, -9.6), (-18.4, -5), (-16.4, 1), (-10, 4)], (-11.4, -3.6, 4.2, 3.4), a.hud)
     c.strek([(-6, -2.4), (-10.6, -4.6), (-13.8, -3)], 0.7, opacity=0.6)
     _tuss(c, a, [(-6, -14), (-5, -6), (-1.6, 0), (0.4, -6), (3, -13)], 1.8, 0.95)
-    if a.skagg:
-        c.form(lurv([(-3, 9), (0, 15), (6, 18), (10.6, 14), (9, 12)], 1.6, c.rng), a.skagg, 0.95, skugga=0.1)
     _pyssling_mun(c, humor, 9.6, True)
     k = a.naslangd
     p = [(10.4, -2.6), (14.6 * k, -2.2), (19.4 * k, -1.6), (22 * k, 0.8), (21 * k, 4), (16.6 * k, 5.4), (10.8, 5.2)]
@@ -989,9 +987,6 @@ def _pyssling_fram(c, a, humor):
     with c.klipp(f):
         for s in (-1, 1):
             c.glaze(oval(s * 8.4, 5.4, 3.8, 3.2), HUDROD, 0.8, 1.2)
-    if a.skagg:
-        half = [(5.4, 12.4), (5.4, 17), (2.4, 20.4)]
-        c.form(lurv([(0, 13.6), *half, *spegla(half)[::-1]], 1.5, c.rng), a.skagg, 0.95, skugga=0.1)
     _pyssling_mun(c, humor, 10, False)
     k = a.naslangd
     c.form([(-2.2, -2), (2.6, -2), (4.4, 1.4), (5.8 * k, 4.4), (3.8 * k, 7), (-0.4, 7.2), (-3.4, 5), (-3.2, 1)], blanda(a.hud, HUDROD, 0.3), 1.15, skugga=0.12, utom=lambda x, y: y < -0.6)
