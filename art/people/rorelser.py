@@ -168,6 +168,11 @@ def sta(p: Pose, brett: float = 0.0, knabojning: float = 0.0) -> None:
     marken(p)
 
 
+def ratt_upp(p: Pose) -> None:
+    """Skölden hänger rätt upp vad armen än gör. På ett runt lock syns det inte, men på en dörr."""
+    p.vrid("andra", -p.global_vridning("armB_u"))
+
+
 # ---------------------------------------------------------------------------
 # Gång
 
@@ -472,6 +477,8 @@ def ga(hall: str, takt: str = "ga"):
         p.vrid("kjol", 3.5 * math.sin(fas + 0.5))
         _pa_marken(p, t, k)
         _hall(p, hall, fas, k.armar)
+        if hall in ("vapen", "axel"):
+            ratt_upp(p)
         p.vrid("rygg", 2.6 * math.sin(fas * 2 + 1.7))
         if not liten:
             p.vrid("vara", 1.6 * math.sin(fas * 2 + 1.7))
@@ -1071,9 +1078,9 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "kasta": Rorelse(kasta, 12, om=False, humor="arg", slag=7, tappar=7, vyer=SIDA),
         "ge_upp": Rorelse(ge_upp, 12, HEMVAG["pyssling" if liten else "manniska"].varv(m), humor="ledsen", verktyg=""),
         "sur": Rorelse(sur, 24, humor="ledsen", verktyg="", vyer=SIDA, fart=8),
-        "fika": Rorelse(fika, 24, verktyg="kopp", vyer=SIDA, fart=8),
+        "fika": Rorelse(fika, 24, verktyg="kopp", andra="", vyer=SIDA, fart=8),
         "roka": Rorelse(roka, 36, verktyg="pipa", vyer=SIDA, fart=8),
-        "sitta": Rorelse(sitta, 24, verktyg="", vyer=SIDA, fart=8),
+        "sitta": Rorelse(sitta, 24, verktyg="", andra="", vyer=SIDA, fart=8),
         "hoppa": Rorelse(hoppa, 10, humor="ledsen", verktyg="", vyer=SIDA),
         "veva": Rorelse(veva, 14, vyer=SIDA),
         "rida": Rorelse(rida, 8, vyer=SIDA),

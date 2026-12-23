@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 
 from people.docka import Pose, Rorelse
-from people.rorelser import TAU, Takt, _armar_fria, _ben_i_takt, _pa_marken, armlangd, axel, langs, m_liten, marken, na, na_rel, nyckla, rikta, sta
+from people.rorelser import TAU, Takt, _armar_fria, _ben_i_takt, _pa_marken, armlangd, axel, langs, m_liten, marken, na, na_rel, nyckla, ratt_upp, rikta, sta
 
 GARD = (0.40, 0.46, 58, 5, 10, 0)       # F-handen i armlängder från axeln, verktygets vinkel, ryggen, knäna, huvudet
 GARD_D = (0.46, 0.38, 0.74, 17, 9)      # handen i sidled och höjdled, v, vridning, knäna
@@ -190,6 +190,7 @@ def andfadd(p: Pose, t: float):
         na(p, "F", x, grepp, boj=-u)
         rikta(p, 3 * u)
         _armar_fria(p, TAU * 0.25, 0, sidor="B")
+    ratt_upp(p)
     p.vrid("hatt", 7 - 4 * a)
 
 

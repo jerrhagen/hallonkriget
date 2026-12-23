@@ -39,7 +39,7 @@
         "story": "En klyka, en stekspade och en klädnypa till avtryckare. Reservnyporna sitter i håret." },
       "gasskvadronen": { "name": "Mårtensgässen", "figure": "gas_marten", "looks": 3,
         "line": "Skulle ha blivit middag i november, och har inte glömt det. Snabba. Fiender inom två rutor tappar humöret av dem.",
-        "story": "Gårdens egna gäss. Den som går först har såssnipan på huvudet, den som var dukad åt henne." },
+        "story": "Gårdens egna gäss. Den som var närmast har såssnipan på huvudet. Den var dukad åt henne." },
       "kaffedrangen": { "name": "Kaffepysslingen",
         "line": "Slåss inte. Bär ut kaffe till tio man på rasten, och mat till den som är hungrig.",
         "story": "Pannan är större än han. Han häller genom att buga." },

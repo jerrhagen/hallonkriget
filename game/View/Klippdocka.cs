@@ -485,6 +485,8 @@ public partial class Klippdocka : Node2D
                 if (motion.Tool is not (null or "") && frame < motion.ToolUntil && DollLibrary.Part(motion.Tool) is { } tool)
                     piece = new DollPiece(tool, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero);
             }
+            // Den som ger upp slänger skölden med räfsan, och ställer ifrån sig kaffepannan.
+            if (frame >= motion.Drops && (slot.Name == "andra" || slot.Name == "rygg" && figure.Hold == "bar")) continue;
             if (slot.Name == "andra" && motion.Other is { } held)
                 piece = DollLibrary.Part(held) is { } other ? new DollPiece(other, piece.Part is null ? ToolScale(figure) : piece.Scale, Vector2.Zero) : default;
             if (piece.Part is null) continue;
