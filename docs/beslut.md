@@ -41,7 +41,7 @@ Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt f
 
 | Enhet | Förut | Nu |
 | --- | --- | --- |
-| Traktorn | anfall 12, humör 150 | anfall 8, humör 130 |
+| Traktorn | anfall 12, humör 150 | anfall 8, humör 120 |
 | Fläskkavalleriet | anfall 8, humör 100 | anfall 7, humör 90 |
 | Höns-chocktruppen | anfall 14, humör 50 | anfall 18, humör 55 |
 | Gåsskvadronen | väsandet tar 3 humör i sekunden | 2 i sekunden |
@@ -50,18 +50,19 @@ Räfsorna fick stå kvar på anfall 4: med 5 klarar sex suggor inte längre sext
 
 Uppdraget Fläskkavalleriet kommer har fem suggor i sista vågen i stället för fyra, annars gick det att vinna utan att göra något.
 
-**Mätningarna**, dator mot dator på normal, med stormningen (slumpen är ungefär ±5 procentenheter på 400 matcher):
+**Mätningarna**, dator mot dator på Grannarna, normal, med stormningen (slumpen är ungefär ±5 procentenheter på 400 matcher). Traktorns humör valdes bland fyra varianter på frö 0–399 och prövades sedan på 400 nya:
 
-| | Före (F5, main) | Efter, 400 matcher |
-| --- | --- | --- |
-| Vanlig start, Torpet / Storgården | 47,1 / 51,8 % av 800 | 46,8 / 52,3 % |
-| Slut inom 45–75 minuter | 77,8 % | **74,5 %** |
-| Matchlängd i snitt | 68 min | 70 min |
-| Snabbstart, Torpet / Storgården | 52,8 / 46,8 % av 400 | **44 / 56 %** |
+| | Före (F5, main) | Frö 0–399 | Frö 400–799 |
+| --- | --- | --- | --- |
+| Vanlig start, Torpet / Storgården | 47,1 / 51,8 % av 800 | 49 / 49,8 % | 48 / 51 % |
+| Slut inom 45–75 minuter | 77,8 % | 75 % | 77,3 % |
+| Matchlängd i snitt | 68 min | 70 min | 68 min |
+| Snabbstart, Torpet / Storgården | 52,8 / 46,8 % av 400 | 45 / 54,8 % | 44 / 55,8 % |
 
-- *Kavalleriets språng* var först 22. Då vann Torpet 42,5 procent av 200; med 15 blev det 48.
+- *Datorn stormar inte på marschen* till samlingsplatsen. Då blev marschen ett anfall, och gardet gav sig av utan de andra.
+- *Den som jagar ut arbetare stänger inte en öppning* för de egna. Det gör bara den som slåss med en soldat; annars stod armén i kö i över två minuter.
 - Brödgården svarar ja, alla uppdragens spelplaner vinner med tre frön, och inget uppdrag går att vinna utan att göra något.
-- *Kvar till balanssteget (F7):* snabbstarten lutar åt Storgården, och matchlängden ligger precis på gränsen.
+- *Kvar till balanssteget (F7):* snabbstarten lutar åt Storgården. De andra kartorna är inte mätta.
 
 `Replay.RulesVersion` är 21.
 
