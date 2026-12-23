@@ -56,14 +56,16 @@
     { "terrain": "road", "band": [[12, 37], [8, 48], [11, 62], [8, 78], [12, 88], [18, 90]], "symmetry": "none" },
     { "terrain": "road", "band": [[109, 37], [117, 36], [130, 31]], "symmetry": "none" },
     { "terrain": "road", "band": [[109, 90], [118, 89], [130, 93]], "symmetry": "none" },
-    { "terrain": "road", "band": [[54, 30], [64, 27], [73, 30]], "symmetry": "none" },
-    { "terrain": "road", "band": [[54, 97], [64, 101], [73, 97]], "symmetry": "none" },
+    { "terrain": "road", "band": [[46, 50], [49, 57], [47, 65], [49, 71], [46, 77]], "symmetry": "none" },
+    { "terrain": "road", "band": [[81, 50], [79, 58], [81, 66], [79, 72], [81, 77]], "symmetry": "none" },
+    { "terrain": "road", "band": [[46, 50], [55, 49], [64, 51], [72, 48], [81, 50]], "symmetry": "none" },
+    { "terrain": "road", "band": [[46, 77], [55, 79], [63, 77], [73, 79], [81, 77]], "symmetry": "none" },
     { "terrain": "road", "band": [[109, 37], [114, 47], [111, 62], [114, 78], [109, 90]], "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [43, 46, 8, 4], "rough": 3, "seed": 4 },
     { "terrain": "forest", "ellipse": [14, 27, 5, 7], "rough": 4, "seed": 1 },
     { "terrain": "forest", "ellipse": [50, 13, 4, 5], "rough": 3 },
     { "terrain": "stony", "ellipse": [20, 17, 4, 4], "rough": 3 },
     { "terrain": "water", "ellipse": [31, 13, 6, 4], "rough": 2 },
-    { "terrain": "road", "band": [[18, 37], [24, 37], [37, 36], [48, 30], [54, 30]] }
+    { "terrain": "road", "band": [[18, 37], [24, 37], [37, 36], [43, 42], [46, 50]] }
   ]
 }

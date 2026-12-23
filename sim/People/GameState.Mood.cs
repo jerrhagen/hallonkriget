@@ -21,12 +21,15 @@ public sealed partial class GameState
     /// <summary>Humörets max: 100, eller enhetens för en soldat.</summary>
     public int MaxMood(Person p) => p.Unit >= 0 ? Data.Units[p.Unit].Mood : Data.Mood.Max;
 
-    /// <summary>Tick per humörenhet. Soldater tappar 50 procent fortare, dubbelt i strid.</summary>
+    /// <summary>
+    /// Tick per humörenhet. Soldater tappar 50 procent fortare än de som arbetar, dubbelt i strid, räknat i andel av fullt
+    /// humör: en gås med 40 tappar en enhet mer sällan än en traktor med 150, och båda är halvhungriga lika snart.
+    /// </summary>
     private int MoodTicks(Person p)
     {
         if (p.Role != PersonRole.Soldier) return Data.Mood.TicksPerPoint;
         int percent = p.CombatTicks > 0 ? Data.Combat.CombatHungerPercent : Data.Combat.SoldierHungerPercent;
-        return IntMath.Max(1, Data.Mood.TicksPerPoint * 100 / percent);
+        return IntMath.Max(1, Data.Mood.TicksPerPoint * 100 * Data.Mood.Max / (percent * MaxMood(p)));
     }
 
     private void UpdateMood()
