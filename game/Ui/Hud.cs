@@ -31,6 +31,7 @@ namespace Hallonkriget.Game.Ui;
 ///     EndScene, DiaryPage                           slutscenen, och uppslaget i dagboken
 ///     MatchMemory, DiaryWriter                      det som hände under matchen, och raderna om det (data/dagboken.json)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och sidan efter ett uppdrag
+///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
 /// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
@@ -62,6 +63,7 @@ public partial class Hud : CanvasLayer
     private NewsPanel _news = null!;
     private NoticeSign _notice = null!;
     private GoalNote _goals = null!;
+    private ThicketNote _thicket = null!;
     private MapOverlay? _overlay;
     private EndMoment? _moment;
     private Action? _putBack;
@@ -194,7 +196,8 @@ public partial class Hud : CanvasLayer
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
         _notice = new NoticeSign(this) { Name = "Besked" };
         _goals = new GoalNote(this) { Name = "Mal" };
-        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _narrator, _news, _bar, _notice, _menu, Card);
+        _thicket = new ThicketNote(this) { Name = "Snaret" };
+        root.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _narrator, _news, _bar, _notice, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
         Settings.Changed += OnWindowResized;
@@ -251,6 +254,7 @@ public partial class Hud : CanvasLayer
         _news.Refresh();
         _notice.Refresh();
         _goals.Refresh();
+        _thicket.Refresh();
         Approaching = Lookout.Approaching(State, Me);
         _minimap.Refresh();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
@@ -277,6 +281,15 @@ public partial class Hud : CanvasLayer
     private void End()
     {
         void Show() => ShowEnd(State.Winner >= 0 ? State.Winner : EndScene.Undecided);
+        if (_end is null && State.WonAtThicket && State.Thicket is { } a)
+        {
+            // Kameran går till dem som står kvar i snåret.
+            var last = State.People.FirstOrDefault(p => p.Owner == State.Winner && p.Unit >= 0 && !p.Inside && State.IsAtThicket(p.Tile))?.Tile ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
+            string said = _narrator.Lines.Say(State.Winner == Me ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.TickCount).Split(' ')[1].Replace(':', '.')));
+            Decide(last, Show);
+            _narrator.Announce(State.TickCount, said, last);
+            return;
+        }
         // Den som föll sist är den det handlar om.
         var loser = State.Players.Where(p => p.Defeated).MaxBy(p => p.DefeatedAt);
         if (_end is not null || loser is null || Match.Memory.BlowTo(loser.Id) is not { } blow)
@@ -519,12 +532,24 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    /// <summary>Platserna som uppdraget går ut på att hålla, så länge det är tid kvar.</summary>
-    public IEnumerable<GoalDef> PlacesToHold()
+    /// <summary>
+    /// Platserna det gäller att hålla, i rutor, och vem som gör det: uppdragets så länge det är tid kvar, och hallonsnåret i en
+    /// vanlig match. Holder är NoOwner när ingen håller den.
+    /// </summary>
+    public IEnumerable<(Rect2 Tiles, byte Holder)> PlacesToHold()
     {
         for (int i = 0; i < (Mission?.Goals.Length ?? 0); i++)
-            if (Mission!.Goals[i].Kind == GoalKind.Hold && !State.Progress(i).Met) yield return Mission.Goals[i];
+            if (Mission!.Goals[i] is { Kind: GoalKind.Hold } hold && !State.Progress(i).Met)
+                yield return (new Rect2(hold.At.X - hold.Radius, hold.At.Y - hold.Radius, hold.Radius * 2 + 1, hold.Radius * 2 + 1), State.IsHeld(hold) ? Me : GameMap.NoOwner);
+        if (State.HasThicketVictory && State.Winner < 0 && State.Thicket is { } a)
+            yield return (new Rect2(a.X0, a.Y0, a.X1 - a.X0 + 1, a.Y1 - a.Y0 + 1), State.ThicketHolder);
     }
+
+    /// <summary>
+    /// Ska platserna ritas på marken? I ett uppdrag alltid. Snåret i en vanlig match först när det händer något där, när det
+    /// finns soldater att skicka dit eller när man pekar på lappen: innan dess är det bara ett streck i gräset.
+    /// </summary>
+    public bool ShowsPlacesToHold => Mission is not null || State.ThicketHolder != GameMap.NoOwner || _thicket.IsPointedAt || _selectedGroups.Count > 0 || State.Players.Any(p => p.ThicketTicks > 0);
 
     /// <summary>Grannarnas arméer som är på väg hit just nu.</summary>
     public IReadOnlyList<Approach> Approaching { get; private set; } = Array.Empty<Approach>();

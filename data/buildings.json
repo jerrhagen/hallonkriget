@@ -730,6 +730,17 @@
             "svagdricka": 3
           },
           "seconds": 35
+        },
+        {
+          "in": {
+            "hallon": 1,
+            "vatten": 1,
+            "ved": 1
+          },
+          "out": {
+            "saft": 3
+          },
+          "seconds": 30
         }
       ]
     },

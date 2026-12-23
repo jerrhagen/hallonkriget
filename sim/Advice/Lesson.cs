@@ -77,14 +77,15 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     /// <summary>
     /// Råden i en match, från "match": fram till de första bröden och de första soldaterna. Ett råd med "start" sägs bara
     /// i en match som började så: en snabbstartad gård har redan husen som den vanliga ska börja med.
+    /// Ett råd med "snaret" sägs bara när det går att vinna vid hallonsnåret.
     /// </summary>
-    public static Lesson[] ParseMatch(string json, Faction faction, GameData data, MatchStart start = MatchStart.Normal)
+    public static Lesson[] ParseMatch(string json, Faction faction, GameData data, MatchStart start = MatchStart.Normal, bool thicket = true)
     {
         using var doc = JsonDocument.Parse(json);
-        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data, start);
+        return Read(doc.RootElement.GetProperty("match").GetProperty(faction == Faction.Torpet ? "sixten" : "major"), data, start, thicket);
     }
 
-    private static Lesson[] Read(JsonElement list, GameData data, MatchStart start = MatchStart.Normal)
+    private static Lesson[] Read(JsonElement list, GameData data, MatchStart start = MatchStart.Normal, bool thicket = false)
     {
         var lessons = new List<Lesson>();
         foreach (var e in list.EnumerateArray())
@@ -95,6 +96,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
                     "snabb" => MatchStart.Quick,
                     var other => throw new GameDataException($"radgivare.json: start ska vara vanlig eller snabb, inte {other}"),
                 }) continue;
+            if (!thicket && e.TryGetProperty("snaret", out var berries) && berries.GetBoolean()) continue;
             MissionCondition[] Conditions(string name) =>
                 e.TryGetProperty(name, out var c) ? MissionReader.ParseConditions(data, c) : Array.Empty<MissionCondition>();
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;

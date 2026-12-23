@@ -125,6 +125,13 @@ public sealed class DiaryWriter
         var ours = _memory.Taken.Where(t => t.By == _me.Id && t.Owner != _me.Id).ToList();
         var theirs = _memory.Taken.Where(t => t.Owner == _me.Id).ToList();
 
+        // Vid hallonsnåret togs inget sista hus.
+        if (_state.WonAtThicket)
+        {
+            int over = _memory.OverAt >= 0 ? _memory.OverAt : _state.TickCount;
+            add(100, over, true, _voice.Say(_winner == _me.Id ? "snaret_vi" : "snaret_de", over / GameState.TicksPerSecond, When(over)));
+        }
+
         // Det som avgjorde det. Med fler än två gårdar är det bara vårt eget fall som säkert är vårt.
         int loser = _winner != _me.Id ? _me.Id : _state.Players.Count == 2 ? 1 - _me.Id : -1;
         var blow = loser >= 0 && _state.Players[loser].Defeated ? _memory.BlowTo(loser) : null;

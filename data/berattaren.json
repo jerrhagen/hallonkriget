@@ -39,6 +39,34 @@
     "De går mot {hus}. Den som vill stå i vägen bör ställa sig nu.",
     "Grannen har bestämt sig för {hus}. Så sent som i går var det ingen som brydde sig om {hus}."
   ],
+  "snaret_vi": [
+    "Vårt folk har ställt sig i hallonsnåret. De säger att de bara tittar.",
+    "Hallonsnåret är i våra händer. Så stod det redan på skifteskartan."
+  ],
+  "snaret_grannen": [
+    "Grannens folk har ställt sig i hallonsnåret. De säger att de väntar på bussen.",
+    "Hallonsnåret är i grannens händer. Det går ingen buss där."
+  ],
+  "snaret_tid_vi": [
+    "Snåret är vårt sedan en god stund, och sylten är kokad. {Minuter} till, så är det avgjort.",
+    "{Minuter} till vid snåret. Grannen har inte invänt, men har hörts harkla sig."
+  ],
+  "snaret_tid_grannen": [
+    "Grannen har kokat sin sylt och håller snåret. Om {minuter} är kriget avgjort där.",
+    "{Minuter} kvar, sedan är hallonen grannens. Invändningar tas emot vid snåret."
+  ],
+  "snaret_tid_utan_sylt_vi": [
+    "{Minuter} kvar att hålla snåret. Sylten räcker inte än."
+  ],
+  "snaret_tid_utan_sylt_grannen": [
+    "Grannen håller snåret och har {minuter} kvar. Sylten är inte färdigkokt, men det luktar redan."
+  ],
+  "snaret_utan_sylt_vi": [
+    "Snåret har hållits länge nog. Nu är det bara sylten som fattas."
+  ],
+  "snaret_utan_sylt_grannen": [
+    "Grannen har hållit snåret länge nog och väntar bara på sylten. Det kokar."
+  ],
   "djur_vid_huset": [
     "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
   ],
@@ -114,6 +142,18 @@
     "{tid}, {plats}. Den sista av de andra gårdarna har inga förråd kvar."
   ],
 
+  "avgorandet_snaret_vinst": [
+    "{tid}, vid hallonsnåret. Vårt folk står kvar, och ingen annan gör det. Sylten är inburen."
+  ],
+  "avgorandet_snaret_forlust": [
+    "{tid}, vid hallonsnåret. Grannens folk står kvar, och ingen annan gör det. Det luktar sylt därifrån."
+  ],
+  "slut_snaret_vinst": [
+    "Hallonkriget är över, och vi vann. Efter {tid_slut} är snåret vårt, och {burkar} burkar sylt står i förrådet eller har gjort det."
+  ],
+  "slut_snaret_forlust": [
+    "Hallonkriget är över, och vi förlorade. Efter {tid_slut} är snåret {fiendens}, och {burkar} burkar sylt med det."
+  ],
   "slut_vinst": [
     "Hallonkriget är över, och vi vann. Efter {tid_slut} har {fiende} inga förråd kvar."
   ],
@@ -165,6 +205,9 @@
   },
   "slut_sist": [
     "Ingen nämnde hallonen."
+  ],
+  "slut_sist_snaret": [
+    "Det bjöds på sylt. Ingen frågade var hallonen kom ifrån."
   ],
   "slut_sist_kvar": [
     "Hallonen hänger kvar. Ingen nämnde dem."

@@ -300,7 +300,7 @@ public sealed partial class GameState
         if (p.TrayFoodGood >= 0) return store.CanGive(p.TrayFoodGood) > 0 ? p.TrayFoodGood : -1;
         int coffee = Data.GoodIndex("kaffe");
         foreach (var f in Data.Foods)
-            if (f.Good != coffee && f.With < 0 && store.CanGive(f.Good) > 0) return f.Good;
+            if (f.Good != coffee && f.IsMeal && store.CanGive(f.Good) > 0) return f.Good;
         return -1;
     }
 

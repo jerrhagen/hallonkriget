@@ -35,6 +35,11 @@ public sealed class Player
     /// <summary>Fiendebyggnader spelaren har tagit.</summary>
     public int BuildingsTaken { get; internal set; }
 
+    /// <summary>
+    /// Så länge spelaren har hållit hallonsnåret, i tick (GameState.Thicket.cs). Räknas ner medan någon annan håller det.
+    /// </summary>
+    public int ThicketTicks { get; internal set; }
+
     /// <summary>Alla förråd är tagna och inga soldater finns kvar.</summary>
     public bool Defeated { get; internal set; }
     public int DefeatedAt { get; internal set; }
@@ -67,6 +72,7 @@ public sealed class Player
         h.Add(BuildingsTaken);
         h.Add(Defeated);
         h.Add(DefeatedAt);
+        h.Add(ThicketTicks);
         h.AddSparse(Equipped);
     }
 }

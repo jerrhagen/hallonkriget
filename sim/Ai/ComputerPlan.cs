@@ -14,19 +14,26 @@ namespace Hallonkriget.Sim.Ai;
 /// AttackAt och AgainAt: soldater innan armén anfaller första gången, och när striden har börjat.
 /// EdgePercent: så stor ska armén vara, i procent av fiendens. Wave: så många nya soldater samlas hemma
 /// innan de går efter ett anfall som pågår.
+/// Guard: så många soldater vill den ha vid hallonsnåret; noll är inga.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
-    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter)
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard)
 {
     public int CarriersFor(Faction faction) => faction == Faction.Torpet ? CarriersTorpet : Carriers;
 }
 
 /// <summary>
 /// Ett steg i datorns byggordning: byggnaden, receptet den ska börja med (-1: datans val) och hur många
-/// rutor det är (gärdsgård och staket ställs på rad med luckor). From: den lättaste svårighetsgraden som gör steget.
+/// rutor det är (gärdsgård och staket ställs på rad med luckor). From: den lättaste svårighetsgraden som gör steget. For: lägret som gör det.
 /// </summary>
-public sealed record ComputerStep(int Building, int Recipe, int Count, Difficulty From);
+public sealed record ComputerStep(int Building, int Recipe, int Count, Difficulty From, FactionRule For);
+
+/// <summary>
+/// Datorn vid hallonsnåret. ReliefPercent: vakten går hem och äter när humöret är lägre än så, i procent av fullt.
+/// AgainstPercent: så många skickas mot dem som står där, i procent av hur många de är.
+/// </summary>
+public sealed record ComputerThicket(int ReliefPercent, int AgainstPercent);
 
 /// <summary>En enhet datorn gör i logen, och högst så många figurer av den på en gång.</summary>
 public sealed record ComputerUnit(int Unit, int Max);
@@ -58,6 +65,8 @@ public sealed class ComputerPlan
     /// <summary>Null: datorn grusar inte.</summary>
     public ComputerGravel? Gravel { get; init; }
 
+    public ComputerThicket Thicket { get; init; } = new(50, 130);
+
     /// <summary>
     /// Så många av varje vara vill gården ha färdiga, per läger. Hus med flera recept gör det som det är
     /// ont om, räknat i andel av målet. Noll: varan styr inget, eller så har lägret ingen nytta av den.
@@ -87,7 +96,7 @@ public sealed class ComputerPlan
             int Int(string property) => e.GetProperty(property).GetInt32();
             return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
                 Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"),
-                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond);
+                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"));
         }
 
         int Building(string id)
@@ -119,6 +128,12 @@ public sealed class ComputerPlan
                     "normal" => Difficulty.Normal,
                     "hard" => Difficulty.Hard,
                     var x => throw new GameDataException($"ai/dator.json: okänd svårighetsgrad {x}"),
+                }, (s.TryGetProperty("for", out var side) ? side.GetString() : "both") switch
+                {
+                    "both" => FactionRule.Both,
+                    "torpet" => FactionRule.Torpet,
+                    "storgarden" => FactionRule.Storgarden,
+                    var x => throw new GameDataException($"ai/dator.json: okänt läger {x}"),
                 }));
         }
 
@@ -157,6 +172,7 @@ public sealed class ComputerPlan
             Steps = steps.ToArray(),
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
+            Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32()),
             _stockTorpet = Stock(Faction.Torpet),
             _stockStorgarden = Stock(Faction.Storgarden),
         };
@@ -202,6 +218,7 @@ public sealed class ComputerPlan
             h.Add(d.WarSites);
             h.Add(d.CarriersTorpet);
             h.Add(d.AttacksAfter);
+            h.Add(d.Guard);
         }
         h.Add(Laborers);
         h.Add(Servers);
@@ -225,7 +242,10 @@ public sealed class ComputerPlan
             h.Add(s.Recipe);
             h.Add(s.Count);
             h.Add((byte)s.From);
+            h.Add((byte)s.For);
         }
+        h.Add(Thicket.ReliefPercent);
+        h.Add(Thicket.AgainstPercent);
         h.Add(Gravel?.From ?? -1);
         h.Add(Gravel?.Keep ?? 0);
         h.Add(Gravel?.Traffic ?? 0);

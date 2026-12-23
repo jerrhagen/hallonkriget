@@ -48,6 +48,7 @@ public partial class Narrator : PanelContainer
     private readonly Dictionary<int, int> _taken = new();
     private readonly Dictionary<int, int> _threatened = new(), _besieged = new(), _chased = new();
     private Hallonkriget.Sim.Advice.Lookout _lookout = new(0);
+    private Hallonkriget.Sim.Advice.ThicketWatch _thicket = new(0);
     private int _lastHouse = -HouseTicks;
     private int _lastSurrogate = -HouseTicks;
     private bool _anyBreak;
@@ -96,6 +97,8 @@ public partial class Narrator : PanelContainer
         _besieged.Clear();
         _chased.Clear();
         _lookout = new(_hud.Me);
+        _thicket = new(_hud.Me);
+        _thicket.StartFrom(_hud.State);
         _lastHouse = _lastSurrogate = -HouseTicks;
         // Den som laddar en match med soldater har varit med om en rast.
         _anyBreak = _hud.State.IsCoffeeBreak || _hud.State.TickCount >= _hud.Data.Combat.BreakEveryTicks && Soldiers().Any();
@@ -151,6 +154,7 @@ public partial class Narrator : PanelContainer
         if (tick % GameState.TicksPerSecond != 0) return;
 
         TellComing();
+        TellThicket();
         foreach (var b in Alarms.Threatened(_hud))
         {
             if (tick - _threatened.GetValueOrDefault(b.Id, -ThreatTicks) < ThreatTicks) continue;
@@ -235,6 +239,23 @@ public partial class Narrator : PanelContainer
         if (warning is not { Army: var army } || _hud.Mission is not null) return;
         if (warning.IsNew) Tell(army.Men == 0 ? "anfall_pa_vag_djur" : "anfall_pa_vag", army.At, ("riktning", NarratorLines.QuarterOf(_hud.State, army.At, _hud.Me)));
         else Tell("anfall_mot_hus", _hud.State.Buildings[army.House].Entrance, ("hus", NarratorLines.Small(_hud.State.Buildings[army.House].Def.Name)));
+    }
+
+    /// <summary>Snåret har bytt ägare, eller någon närmar sig segern där.</summary>
+    private void TellThicket()
+    {
+        if (_thicket.Update(_hud.State) is not { } r || _hud.State.Thicket is not { } a) return;
+        string who = r.Ours ? "vi" : "grannen";
+        string key = r.News switch
+        {
+            Hallonkriget.Sim.Advice.ThicketNews.Taken => $"snaret_{who}",
+            Hallonkriget.Sim.Advice.ThicketNews.JamMissing => $"snaret_utan_sylt_{who}",
+            // Utan sylten är det ingen brådska, och det ska sägas.
+            _ when !r.HasJam => $"snaret_tid_utan_sylt_{who}",
+            _ => $"snaret_tid_{who}",
+        };
+        int seconds = r.Left / GameState.TicksPerSecond, minutes = Math.Max(1, (seconds + 30) / 60);
+        Tell(key, new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2), ("minuter", minutes == 1 ? "en minut" : $"{NarratorLines.Word(minutes)} minuter"));
     }
 
     /// <summary>Hus som djuren har skrämt tomma, och hus som någon har brutit sig igenom.</summary>

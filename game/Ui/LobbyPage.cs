@@ -188,7 +188,12 @@ public partial class LobbyPage : Sheet
         var meaning = Style.Small(lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme." : "Från en stuga. Ungefär en timme.");
         meaning.HorizontalAlignment = HorizontalAlignment.Right;
         meaning.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _body.With(MenuParts.Line("Start", start, 90).With(meaning.Fill()), Style.Divider());
+        Control victory = host is not null ? new Choice<VictoryRule>(lobby.Victory, host.SetVictory, 105, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna"))
+            : Style.Text(lobby.Victory == VictoryRule.StoresOnly ? "Bara bodarna" : "Med hallonen");
+        var how = Style.Small(lobby.Victory == VictoryRule.StoresOnly ? "Ta alla grannens förråd." : "Ta förråden, eller håll snåret och koka sylt.");
+        how.HorizontalAlignment = HorizontalAlignment.Right;
+        how.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _body.With(MenuParts.Line("Start", start, 90).With(meaning.Fill()), MenuParts.Line("Vinna", victory, 90).With(how.Fill()), Style.Divider());
         if (host is not null && OwnAddresses() is { Length: > 0 } own)
             _body.With(MenuParts.Line("Din adress", new HBoxContainer().With(Style.Text(own).Fill(), Style.Small($"Över internet behöver port {_port} (UDP) vara öppen.")).Fill(), 90), Style.Divider());
 

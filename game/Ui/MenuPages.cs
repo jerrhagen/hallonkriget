@@ -11,18 +11,21 @@ public partial class NewGamePage : Sheet
 {
     private const float Left = 258;
 
+    private readonly GameData _data;
     private readonly MapPicker _maps;
     private readonly VBoxContainer _several = new();
     private readonly Dictionary<Faction, Button> _factions = new();
-    private readonly Label _about = Style.Small(""), _aboutStart = Style.Small("");
+    private readonly Label _about = Style.Small(""), _aboutStart = Style.Small(""), _aboutVictory = Style.Small("");
     private readonly LineEdit _seed = new() { MaxLength = 18, CustomMinimumSize = new Vector2(110, 34) };
     private int _neighbours = 3;
     private Faction _faction = Faction.Torpet;
     private Difficulty _difficulty = Difficulty.Normal;
     private MatchStart _start = MatchStart.Normal;
+    private VictoryRule _victory = VictoryRule.ThicketOrStores;
 
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
+        _data = data;
         _maps = new MapPicker("", _ => Mark());
         Rows.AddChild(_maps);
 
@@ -41,7 +44,8 @@ public partial class NewGamePage : Sheet
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         Rows.AddChild(settings.With(left, right, _several));
 
-        Rows.AddChild(new StartRow(_start, s => { _start = s; Mark(); }, _aboutStart));
+        Rows.AddChild(new ChoiceRow<MatchStart>("Start", _start, s => { _start = s; Mark(); }, _aboutStart, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")));
+        Rows.AddChild(new ChoiceRow<VictoryRule>("Så vinner man", _victory, v => { _victory = v; Mark(); }, _aboutVictory, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna")));
 
         var factions = new HBoxContainer();
         factions.AddThemeConstantOverride("separation", 8);
@@ -53,7 +57,7 @@ public partial class NewGamePage : Sheet
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         go.Disabled = _maps.Chosen is null;
-        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start }));
+        go.OnPress(() => start(new MatchChoice(_maps.Chosen!.Map.Id, _faction, _difficulty, Seed(), _neighbours) { Start = _start, Victory = _victory }));
         Rows.AddChild(go);
         Mark();
     }
@@ -104,6 +108,7 @@ public partial class NewGamePage : Sheet
         _several.Visible = _maps.Chosen?.Map.Starts.Length > 2;
         foreach (var (faction, b) in _factions) MenuParts.SetChosen(b, faction == _faction);
         _aboutStart.Text = Catalog.Describe(_start);
+        _aboutVictory.Text = Catalog.Describe(_data, _victory);
         _about.Text = _difficulty switch
         {
             Difficulty.Easy => "Grannen bygger långsamt och anfaller inte först.",
@@ -113,16 +118,16 @@ public partial class NewGamePage : Sheet
     }
 }
 
-/// <summary>Hur matchen börjar: valet och raden om vad det betyder.</summary>
-public partial class StartRow : HBoxContainer
+/// <summary>Ett val mellan två saker och raden om vad det betyder: hur matchen börjar, och hur man vinner den.</summary>
+public partial class ChoiceRow<[MustBeVariant] T> : HBoxContainer where T : notnull
 {
-    public StartRow(MatchStart start, Action<MatchStart> choose, Label about)
+    public ChoiceRow(string heading, T chosen, Action<T> choose, Label about, params (T Value, string Text)[] options)
     {
         AddThemeConstantOverride("separation", 20);
         var left = new VBoxContainer { CustomMinimumSize = new Vector2(214, 0) };
         left.AddThemeConstantOverride("separation", 6);
-        left.AddChild(Style.Heading("Start"));
-        left.AddChild(new Choice<MatchStart>(start, choose, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart")));
+        left.AddChild(Style.Heading(heading));
+        left.AddChild(new Choice<T>(chosen, choose, 105, options));
         about.SizeFlagsVertical = SizeFlags.ShrinkEnd;
         this.With(left, Style.Wrapped(about, 340));
     }

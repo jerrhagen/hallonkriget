@@ -1,0 +1,286 @@
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Sim.Tests.Military;
+
+/// <summary>Hallonsnåret, det andra sättet att vinna en vanlig match (data/snaret.json, GameState.Thicket.cs).</summary>
+public class ThicketTests
+{
+    private const int Minute = 600;
+    private static readonly TilePoint Here = new(44, 19), There = new(51, 19), Outside = new(30, 19);
+    private static int Hold => TestData.Game.Thicket!.HoldTicks;
+    private static int Jars => TestData.Game.Thicket!.Jars;
+    private static int Jam => TestData.Game.GoodIndex("sylt");
+
+    private static GameState Match(VictoryRule victory = VictoryRule.ThicketOrStores, bool computer = false, ulong seed = 3) =>
+        GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, computer)) with { Victory = victory });
+
+    private static void Run(GameState s, int ticks)
+    {
+        for (int i = 0; i < ticks && s.Winner < 0; i++) s.Tick(Array.Empty<Command>());
+    }
+
+    /// <summary>En ensam soldat som står kvar där hen ställs.</summary>
+    private static Person Put(GameState s, byte owner, string unit, TilePoint at)
+    {
+        var g = s.SpawnGroupForTest(owner, TestData.Game.Unit(unit), 1, at);
+        return s.People.First(p => p.Id == g.Members[0]);
+    }
+
+    /// <summary>Någon som står där och inte blir hungrig medan testet pågår.</summary>
+    private static void RunFed(GameState s, int ticks)
+    {
+        for (int i = 0; i < ticks && s.Winner < 0; i++)
+        {
+            foreach (var p in s.People) if (p.Role == PersonRole.Soldier) p.Mood = s.MaxMood(p);
+            s.Tick(Array.Empty<Command>());
+        }
+    }
+
+    [Fact]
+    public void TheClockGoesWhileOnlyOneFarmHasAManThere()
+    {
+        var s = Match();
+        Run(s, 100);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        Put(s, 0, "rafsbrigaden", Here);
+        Run(s, 100);
+        Assert.Equal(0, s.ThicketHolder);
+        Assert.Equal(100, s.Players[0].ThicketTicks);
+        Assert.Equal(0, s.Players[1].ThicketTicks);
+        Assert.Equal(Hold - 100, s.ThicketTicksLeft(0));
+
+        // En räfsa från andra sidan, för långt bort för att slåss: då räknas ingen.
+        var other = Put(s, 1, "rafsbrigaden", new TilePoint(55, 25));
+        Run(s, 20);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        int before = s.Players[0].ThicketTicks;
+        Assert.InRange(before, 100, 110);
+        Assert.True(other.Mood > 0);
+    }
+
+    /// <summary>Som med husen: djuren står i vägen, men det krävs en människa för att hålla något. Kaffedrängen är inte där för att slåss.</summary>
+    [Theory, InlineData("gasskvadronen"), InlineData("kaffedrangen")]
+    public void BirdsAndCoffeeHandsDoNotHoldIt(string unit)
+    {
+        var s = Match();
+        Put(s, 0, unit, Here);
+        Run(s, 100);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        Assert.Equal(0, s.Players[0].ThicketTicks);
+    }
+
+    [Fact]
+    public void BirdsStandInTheWay()
+    {
+        var s = Match();
+        Put(s, 0, "rafsbrigaden", new TilePoint(41, 13));
+        Put(s, 1, "gasskvadronen", new TilePoint(55, 26));
+        Run(s, 20);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+    }
+
+    /// <summary>Det går att ta tillbaka: medan grannen håller snåret går den egna klockan bakåt, men aldrig under noll.</summary>
+    [Fact]
+    public void TheNeighbourWindsTheClockBack()
+    {
+        var s = Match();
+        s.Players[0].ThicketTicks = 300;
+        Put(s, 1, "rafsbrigaden", There);
+        Run(s, 100);
+        Assert.Equal(300 - 100 * TestData.Game.Thicket!.UnwindPercent / 100, s.Players[0].ThicketTicks);
+        Assert.Equal(100, s.Players[1].ThicketTicks);
+        Run(s, 600);
+        Assert.Equal(0, s.Players[0].ThicketTicks);
+    }
+
+    /// <summary>Står ingen där står klockan still.</summary>
+    [Fact]
+    public void AnEmptyThicketKeepsTheTime()
+    {
+        var s = Match();
+        s.Players[0].ThicketTicks = 300;
+        Put(s, 0, "rafsbrigaden", Outside);
+        Run(s, 100);
+        Assert.Equal(300, s.Players[0].ThicketTicks);
+    }
+
+    [Fact]
+    public void ItTakesBothTheTimeAndTheJam()
+    {
+        var s = Match();
+        Put(s, 0, "rafsbrigaden", Here);
+        s.Players[0].Produced[Jam] = Jars - 1;
+        RunFed(s, Hold + 100);
+        Assert.Equal(Hold, s.Players[0].ThicketTicks);
+        Assert.Equal(-1, s.Winner);
+        s.Players[0].Produced[Jam] = Jars;
+        Run(s, 10);
+        Assert.Equal(0, s.Winner);
+        Assert.True(s.WonAtThicket);
+        // Grannen har alla sina förråd kvar och är inte utslagen.
+        Assert.False(s.Players[1].Defeated);
+    }
+
+    /// <summary>Den som har tiden och sylten måste stå där när det avgörs.</summary>
+    [Fact]
+    public void NobodyWinsFromAFar()
+    {
+        var s = Match();
+        s.Players[0].ThicketTicks = Hold;
+        s.Players[0].Produced[Jam] = Jars;
+        Run(s, 100);
+        Assert.Equal(-1, s.Winner);
+    }
+
+    [Fact]
+    public void OnlyTheStoresCountWhenTheHostSaysSo()
+    {
+        var s = Match(VictoryRule.StoresOnly);
+        Assert.False(s.HasThicketVictory);
+        Put(s, 0, "rafsbrigaden", Here);
+        s.Players[0].Produced[Jam] = Jars;
+        Run(s, 200);
+        Assert.Equal(0, s.Players[0].ThicketTicks);
+        Assert.True(s.MayPickInThicket(1));
+    }
+
+    [Fact]
+    public void TheStoresStillDecideAMatch()
+    {
+        var s = Match();
+        Assert.True(s.HasThicketVictory);
+        var home = s.Buildings.First(b => b.Owner == 1);
+        foreach (var p in s.People.Where(p => p.Owner == 1 && p.Role == PersonRole.Soldier).ToList()) p.Mood = 1;
+        for (int i = 0; i < 8; i++) Put(s, 0, "rafsbrigaden", new TilePoint(home.Entrance.X - 4 + i, home.Entrance.Y + 1));
+        Run(s, 2 * Minute);
+        Assert.Equal(0, s.Winner);
+        Assert.False(s.WonAtThicket);
+    }
+
+    /// <summary>Kampanjen har sina egna mål. Uppdrag 7 handlar om samma sak men på sitt eget sätt.</summary>
+    [Fact]
+    public void AMissionIsNotAffected()
+    {
+        foreach (var mission in TestData.Game.Campaign.Missions)
+        {
+            var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
+            Assert.False(s.HasThicketVictory);
+            Assert.True(s.MayPickInThicket(0));
+        }
+    }
+
+    /// <summary>Den som håller snåret bestämmer vem som plockar.</summary>
+    [Fact]
+    public void TheHolderKeepsTheOtherPickersOut()
+    {
+        int Picked(bool guarded)
+        {
+            var s = Match();
+            var hut = s.PlaceForTest(0, TestData.Game.Building("barplockarstugan"), new TilePoint(41, 24));
+            hut.CompleteAtOnce(Array.Empty<Hallonkriget.Sim.Data.GoodAmount>());
+            hut.SelectRecipe(0);
+            // Så långt från stugan att de inte slår den som går ut.
+            if (guarded) Put(s, 1, "rafsbrigaden", new TilePoint(54, 13));
+            Run(s, 10);
+            s.StaffAtOnce(hut);
+            Run(s, 3 * Minute);
+            return s.Players[0].Produced[TestData.Game.GoodIndex("hallon")];
+        }
+        Assert.True(Picked(false) >= 4);
+        Assert.Equal(0, Picked(true));
+    }
+
+    [Fact]
+    public void TheChoiceIsPartOfTheReplay()
+    {
+        foreach (var victory in new[] { VictoryRule.ThicketOrStores, VictoryRule.StoresOnly })
+        {
+            var setup = MatchSetup.OnMap(9, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Victory = victory };
+            var replay = Sim.Replay.Replay.For(setup);
+            var state = GameState.NewMatch(setup);
+            for (int i = 0; i < 300; i++)
+            {
+                replay.Record(state.TickCount, Array.Empty<Command>());
+                state.Tick(Array.Empty<Command>());
+                replay.AfterTick(state);
+            }
+            var loaded = Sim.Replay.Replay.FromBytes(replay.ToBytes());
+            Assert.Equal(victory, loaded.Victory);
+            Assert.Equal(setup.Map!.Thicket, loaded.Map.Thicket);
+            Assert.Equal(state.Hash(), loaded.Play(TestData.Game).Hash());
+        }
+    }
+
+    // ---- Kartorna ----
+
+    public static readonly TheoryData<string> Maps = new() { "grannarna", "slatten", "myrbacken", "skogstjarnen", "hallonbacken" };
+
+    /// <summary>Ett snår per karta, mitt emellan: platsen är sin egen spegelbild och ungefär lika lång väg bort för alla.</summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void EveryMapHasOneThicketHalfway(string id)
+    {
+        var def = TestData.Map(id);
+        var a = def.Thicket ?? throw new Exception($"{id} har inget snår");
+        Assert.Equal(def.Width - 1, a.X0 + a.X1);
+        if (def.Starts.Length > 2) Assert.Equal(def.Height - 1, a.Y0 + a.Y1);
+        var s = GameState.NewMatch(MatchSetup.OnMap(1, def, TestData.Game, def.Starts.Select((_, i) => ((Faction)(i % 2), false)).ToArray()));
+        var berries = s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.RaspberryThicket).ToList();
+        Assert.All(berries, p => Assert.True(s.IsAtThicket(p), $"{p} ligger utanför snåret"));
+        Assert.True(berries.Count >= 20, $"{berries.Count} rutor hallon");
+
+        var paths = new Pathfinder(s.Map);
+        var ways = new List<int>();
+        for (int i = 0; i < def.Starts.Length; i++)
+        {
+            var door = s.Buildings.First(b => b.Owner == i).Entrance;
+            // Den närmaste gångbara rutan i mitten av platsen.
+            var middle = new TilePoint((a.X0 + a.X1 + (2 * door.X > def.Width ? 1 : 0)) / 2, (a.Y0 + a.Y1 + (2 * door.Y > def.Height ? 1 : 0)) / 2);
+            var goal = s.Map.AllTiles().Where(p => s.Map.IsWalkable(p, MoveClass.Foot)).MinBy(p => GameState.Distance(p, middle));
+            Assert.True(paths.FindPath(door, goal, MoveClass.Foot, new List<TilePoint>()));
+            ways.Add(paths.LastCost);
+        }
+        Assert.True(ways.Min() * 100 >= ways.Max() * 85, $"vägen till snåret: {string.Join(", ", ways)}");
+    }
+
+    // ---- Datorn ----
+
+    /// <summary>Datorn kokar sylt, håller vakt vid snåret och har resten av armén till annat.</summary>
+    [Fact]
+    public void TheComputerPlaysForTheThicket()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(11, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)));
+        var held = new int[2];
+        while (s.TickCount < 60 * Minute && s.Winner < 0)
+        {
+            s.Tick(Array.Empty<Command>());
+            if (s.TickCount % 10 == 0 && s.ThicketHolder != GameMap.NoOwner) held[s.ThicketHolder]++;
+        }
+        Assert.All(held, h => Assert.True(h > 60, $"höll snåret i {string.Join(" och ", held)} sekunder"));
+        Assert.All(s.Players, p => Assert.True(p.Produced[Jam] >= 4, $"{p.Faction} kokade {p.Produced[Jam]} burkar"));
+    }
+
+    /// <summary>
+    /// Den som skyndar sig till snåret innan grannen har någon armé vinner inte utan att grannen hinner svara: datorn bygger
+    /// logen genast och kommer dit, om inte annat gubben själv.
+    /// </summary>
+    [Theory, InlineData(12), InlineData(22)]
+    public void TheComputerAnswersAnEarlyGuard(int minute)
+    {
+        var s = Match(computer: true);
+        Run(s, minute * Minute);
+        for (int i = 0; i < 3; i++) Put(s, 0, "rafsbrigaden", new TilePoint(43 + i, 19));
+        s.Players[0].Produced[Jam] = Jars;
+        int until = s.TickCount + Hold + Minute;
+        bool answered = false;
+        while (s.TickCount < until && s.Winner < 0)
+        {
+            RunFed(s, 10);
+            answered |= s.People.Any(p => p.Owner == 1 && p.Role == PersonRole.Soldier && s.IsAtThicket(p.Tile));
+        }
+        Assert.True(answered, $"ingen kom på {Hold / Minute} minuter");
+        Assert.Contains(s.Buildings, b => b.Owner == 1 && b.Def.Barracks);
+    }
+}

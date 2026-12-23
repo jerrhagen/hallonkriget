@@ -31,6 +31,9 @@ public sealed partial class GameState
     /// <summary>Hur matchen började. Det påverkar inget efter starten, men rådgivaren säger andra saker.</summary>
     public MatchStart Start { get; private init; }
 
+    /// <summary>Hur matchen går att vinna.</summary>
+    public VictoryRule Victory { get; private init; }
+
     /// <summary>Alla byggnader i den ordning de placerades. Id är platsen i listan.</summary>
     public IReadOnlyList<Building> Buildings => _buildings;
 
@@ -48,7 +51,7 @@ public sealed partial class GameState
 
         if (setup.Map is { } mapDef && (mapDef.Width != setup.MapWidth || mapDef.Height != setup.MapHeight))
             throw new ArgumentException("Kartans storlek stämmer inte");
-        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start };
+        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start, Victory = setup.Victory, Thicket = setup.Map?.Thicket };
         setup.Map?.Apply(state.Map);
         for (int i = 0; i < setup.Players.Count; i++)
         {
@@ -67,8 +70,8 @@ public sealed partial class GameState
             var home = state.AddBuilding((byte)i, def, start);
             var side = state.SideOf(i);
             var quick = state.QuickStartOf(setup, i);
-            home.CompleteAtOnce(side?.Stock ?? quick?.Stock ?? def.StartStock);
-            var startPeople = side?.People ?? quick?.People ?? def.StartPeople;
+            home.CompleteAtOnce(side?.Stock ?? (quick is { Stock.Length: > 0 } ? quick.Stock : def.StartStock));
+            var startPeople = side?.People ?? (quick is { People.Length: > 0 } ? quick.People : def.StartPeople);
             if (startPeople.Length == 0 && side is null)
             {
                 // Designdokumentet: tre bärare och två hantlangare från start.
@@ -102,6 +105,7 @@ public sealed partial class GameState
         MatchDeliveries();
         UpdateMood();
         ResolveCombat();
+        UpdateThicket();
         RunComputerPlayers();
         UpdateMission();
         TickCount++;
@@ -124,6 +128,7 @@ public sealed partial class GameState
         AddGravelToHash(ref h);
         AddMilitaryToHash(ref h);
         AddDefenceToHash(ref h);
+        AddThicketToHash(ref h);
         AddComputersToHash(ref h);
         Mission?.AddToHash(ref h);
         return h.Value;

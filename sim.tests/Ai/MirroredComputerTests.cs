@@ -39,7 +39,7 @@ public class MirroredComputerTests
     public void TheHousesStandMirrored(Faction faction)
     {
         var s = GameState.NewMatch(MatchSetup.OnMap(1, Mirrored(), TestData.Game, (faction, false), (faction, false)));
-        var homes = s.Buildings.ToArray();
+        var homes = s.Buildings.Where(b => !b.Def.Buildable).ToArray();
         int placed = 0;
         foreach (var step in s.Data.Computer!.Steps)
         {
@@ -73,7 +73,7 @@ public class MirroredComputerTests
         for (ulong seed = 1; seed <= matches; seed++)
         {
             var s = Match(map, seed, Faction.Torpet, Faction.Torpet);
-            var homes = s.Buildings.ToArray();
+            var homes = s.Buildings.Where(b => !b.Def.Buildable).ToArray();
             for (byte p = 0; p < 2; p++)
             {
                 var spot = s.FindSpot(p, barn, homes[p])!.Value;
@@ -113,7 +113,7 @@ public class MirroredComputerTests
         for (ulong seed = 1; seed <= 100; seed++)
         {
             var s = Match(map, seed, Faction.Torpet, Faction.Storgarden, Faction.Torpet, Faction.Storgarden);
-            var homes = s.Buildings.ToArray();
+            var homes = s.Buildings.Where(b => !b.Def.Buildable).ToArray();
             for (byte p = 0; p < 4; p++)
             {
                 int first = s.EnemyBuildingToTake(p, homes[p])!.Owner;
