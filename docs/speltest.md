@@ -141,7 +141,7 @@ På de tre kartorna syns tomtgränsen (en stenmur på marken, streckad på minik
 
 | Vad som skavde | Vad som gäller nu |
 |---|---|
-| Uppdrag 7, 9 och 10 var vunna innan motståndet kom | Vågorna kommer medan man bygger, vakten är starkare, och gärdsgården, hönsen, katapulten och gässen står bland målen. Spelplanerna tar 17, 22 och 33 minuter i stället för 12, 18 och 16 |
+| Uppdrag 7, 9 och 10 var vunna innan motståndet kom | Vågorna kommer medan man bygger, vakten är starkare, och gärdsgården, hönsen, katapulten och gässen står bland målen. Spelplanerna tar 18, 22–32 och 29–33 minuter i stället för 12, 18 och 16 |
 | Uppfinnarverkstan och Maskinhallen tog allt järn, och Snickarboden brädorna | Husen slutar när gården har nog: två katapulter, en traktor, sex räfsor och en till för varje rekryt som väntar. Panelen säger att huset väntar tills fler behövs |
 | Veden var spärrad i logen, och katapulten hade inget att kasta | Logen släpper in veden när den första katapulten bärs dit |
 | Uppdrag 9: första rasten var alltid utan kaffe | Finns inget kaffe bär kaffedrängen surrogat. De muttrar, men står kvar |
@@ -156,4 +156,4 @@ Skälen och siffrorna står i `docs/beslut.md` (Efter tredje speltestet, O7).
 - **Uppdrag 7, 9 och 10** är spelade av spelplaner sedan de gjordes om, inte av en människa.
 - **Traktorn som har kört slut på bensin i fält** är inte sedd. Raden finns ("Slut på bensin."), men min hann aldrig köra så långt.
 - **Två datorer mot varandra** är inte provat, bara fönster och processer på samma. Det gäller också värdbytet: Windows brandvägg kan fråga den nya värden mitt i matchen.
-- **Storgårdens dator** bygger mjölkpallen så sent att den sällan hinner använda den.
+- **Hallonbacken** med fyra datorer: Torpet vinner bara en tredjedel av matcherna. Med två gårdar är lägren jämna.
