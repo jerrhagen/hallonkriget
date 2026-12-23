@@ -20,6 +20,7 @@ namespace Hallonkriget.Sim;
 /// Reflex 1, mat: under 10 portioner på kafferepen utbildas inga rekryter.
 /// Reflex 2, försvar: fiender inom 15 rutor från en egen byggnad anfalls av grupperna som står still.
 /// Reflex 3, anfall: när armén är stor nog och kaffe finns anfalls fiendens loge och sedan förråden, gäss och höns först.
+/// Reflex 4, hallonsnåret: en liten vakt står där, och svarar när någon annan gör det (GameState.ComputerThicket.cs).
 /// </summary>
 public sealed partial class GameState
 {
@@ -50,8 +51,10 @@ public sealed partial class GameState
             ChooseRecipes(player, plan);
             Arm(player, plan, level);
             MergeAtHome(player.Id, home);
+            HoldThicket(player, ai, plan, level, home);
             Defend(player, ai, home);
             Attack(player, ai, plan, level, home);
+            if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id);
             PlayScout(player);
         }
     }
@@ -109,7 +112,7 @@ public sealed partial class GameState
 
         // Steg som bara gäller det andra lägret eller en svårare dator, och hus som redan stod när datorn tog över, kostar ingen tid.
         while (ai.NextStep < plan.Steps.Length && (!Data.Buildings[plan.Steps[ai.NextStep].Building].AllowedFor(player.Faction)
-            || plan.Steps[ai.NextStep].From > player.Difficulty || ai.TakeInherited(plan.Steps[ai.NextStep].Building))) ai.NextStep++;
+            || plan.Steps[ai.NextStep].From > player.Difficulty || !plan.Steps[ai.NextStep].IsFor(player.Faction) || ai.TakeInherited(plan.Steps[ai.NextStep].Building))) ai.NextStep++;
         if (ai.NextStep >= IntMath.Min(level.Steps, plan.Steps.Length)) return;
         // Inte fler hus än folket hinner med: högst två färdiga byggnader får vänta på sin arbetare (när Lillstugan är på gång).
         int unstaffed = 0;
@@ -413,7 +416,7 @@ public sealed partial class GameState
         {
             if (b.Owner != player || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             foreach (var f in Data.Foods)
-                if (f.With < 0 && Data.Goods[f.Good].Id != "kaffe") food += b.OutputCount(f.Good);
+                if (f.IsMeal && Data.Goods[f.Good].Id != "kaffe") food += b.OutputCount(f.Good);
         }
         return food;
     }
@@ -425,7 +428,7 @@ public sealed partial class GameState
         {
             if (b.Owner != player || b.Def.Table == 0 || b.Stage != BuildingStage.Done) continue;
             foreach (var f in Data.Foods)
-                if (f.With < 0 && Data.Goods[f.Good].Id != "kaffe") food += b.InputCount(f.Good);
+                if (f.IsMeal && Data.Goods[f.Good].Id != "kaffe") food += b.InputCount(f.Good);
         }
         return food;
     }
@@ -476,7 +479,8 @@ public sealed partial class GameState
                 var u = Data.Units[unit];
                 if (!u.AllowedFor(player.Faction)) continue;
                 // Taket gäller inte när rekryterna blir stående: hellre en räfsa än en tomhänt.
-                if (UnitCount(player.Id, unit) >= max && (u.Recruits == 0 || RecruitsIn(barn).Count < IdleRecruits)) continue;
+                // Vakten vid snåret räknas inte: armén ska bli lika stor ändå.
+                if (UnitCount(player.Id, unit) - Guards(player.Id, unit) >= max && (u.Recruits == 0 || RecruitsIn(barn).Count < IdleRecruits)) continue;
                 // Drängarna först när det finns några att bjuda: fem soldater per dräng.
                 if (u.Server && (servers >= plan.Servers || ArmySize(player.Id) < 5 * (servers + 1))) continue;
                 // Ingen med avståndsvapen utan ammunition, utom den vars ammunition logen börjar ta emot först då.
@@ -537,9 +541,13 @@ public sealed partial class GameState
         foreach (var q in _people)
         {
             if (q.Owner == player.Id || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0) continue;
+            // Den som är på väg till eller från hallonen går förbi samlarnas hus och är inget hot mot gården. Dem tar vakten vid
+            // snåret hand om. Den räknas först när den kommer nära stugan, bodarna eller logen, eller har fått order att ta ett hus.
+            bool passing = HasThicketVictory && _groups[q.Group].Order != GroupOrder.AttackBuilding;
+            if (passing && IsNearThicket(q.Tile)) continue;
             foreach (var b in _buildings)
             {
-                if (b.Owner != player.Id || b.Def.IsWall || Chebyshev(b.Entrance, q.Tile) > ThreatRadius) continue;
+                if (b.Owner != player.Id || b.Def.IsWall || Chebyshev(b.Entrance, q.Tile) > ThreatRadius || (passing && !b.Def.IsStorage && !b.Def.Barracks)) continue;
                 threat = q;
                 break;
             }
@@ -548,7 +556,7 @@ public sealed partial class GameState
         // Den som flyr hem till sin egen gård förföljs inte.
         if (!ai.Attacking)
             foreach (var g in _groups)
-                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.AttackGroup && IsFightingGroup(g) && !NearOwnBuilding(player.Id, GroupCenter(_groups[g.Target]), ThreatRadius + 5))
+                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.AttackGroup && IsFightingGroup(g) && !ai.Guard.Contains(g.Id) && !NearOwnBuilding(player.Id, GroupCenter(_groups[g.Target]), ThreatRadius + 5))
                     MoveGroup(player.Id, g.Id, Gathering(home));
 
         if (threat is null)
@@ -557,15 +565,19 @@ public sealed partial class GameState
             var guards = TakeBack(player.Id, home);
             if (ai.Attacking) return;
             foreach (var g in _groups)
-                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.Idle && g != guards && !Data.Units[g.Unit].Server && !WaitsAtHome(g, home))
+                if (g.Owner == player.Id && !g.IsEmpty && g.Order == GroupOrder.Idle && g != guards && !ai.Guard.Contains(g.Id) && !Data.Units[g.Unit].Server && !WaitsAtHome(g, home))
                     MoveGroup(player.Id, g.Id, Gathering(home));
             return;
         }
         // En fiende som bara står i närheten är inget anfall.
-        if (_groups[threat.Group].Order is GroupOrder.AttackBuilding or GroupOrder.AttackGroup) ai.WasAttacked = true;
+        if (_groups[threat.Group].Order is GroupOrder.AttackBuilding or GroupOrder.AttackGroup)
+        {
+            ai.WasAttacked = true;
+            CallGuardsHome(player.Id, ai);
+        }
         foreach (var g in _groups)
         {
-            if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || !IsFightingGroup(g)) continue;
+            if (g.Owner != player.Id || g.IsEmpty || g.Order != GroupOrder.Idle || !IsFightingGroup(g) || ai.Guard.Contains(g.Id)) continue;
             AttackGroup(player.Id, g.Id, threat.Group);
         }
     }
@@ -612,7 +624,7 @@ public sealed partial class GameState
     /// </summary>
     private void Attack(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
-        int army = ArmySize(player.Id), theirs = ArmyAgainst(player.Id, home);
+        int army = ArmySize(player.Id) - Guards(player.Id), theirs = ArmyAgainst(player.Id, home);
         if (!ai.Attacking)
         {
             // När striden väl har börjat räcker en mindre armé, och den som är dubbelt så stark går till motanfall med ännu färre.
@@ -659,7 +671,7 @@ public sealed partial class GameState
         Group? biggest = null;
         foreach (var g in _groups)
         {
-            if (g.Owner != player.Id || g.IsEmpty || !IsFightingGroup(g)) continue;
+            if (g.Owner != player.Id || g.IsEmpty || !IsFightingGroup(g) || ai.Guard.Contains(g.Id)) continue;
             bool ready = g.Id < released && Chebyshev(g.Anchor, ai.Rally) <= RallyRadius;
             if (!ready && WaitsAtHome(g, home)) continue;
             if (biggest is null || g.Members.Count > biggest.Members.Count) biggest = g;
@@ -672,7 +684,7 @@ public sealed partial class GameState
         // Kaffedrängarna följer den största gruppen.
         if (biggest is null) return;
         foreach (var g in _groups)
-            if (g.Owner == player.Id && !g.IsEmpty && Data.Units[g.Unit].Server && Chebyshev(g.Anchor, GroupCenter(biggest)) > 6)
+            if (g.Owner == player.Id && !g.IsEmpty && Data.Units[g.Unit].Server && !ai.Guard.Contains(g.Id) && Chebyshev(g.Anchor, GroupCenter(biggest)) > 6)
                 MoveGroup(player.Id, g.Id, GroupCenter(biggest));
     }
 
@@ -683,7 +695,7 @@ public sealed partial class GameState
         ai.Departures.Clear();
         ai.Against = GameMap.NoOwner;
         foreach (var g in _groups)
-            if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g)) MoveGroup(player, g.Id, Gathering(home));
+            if (g.Owner == player && !g.IsEmpty && IsFightingGroup(g) && !ai.Guard.Contains(g.Id)) MoveGroup(player, g.Id, Gathering(home));
     }
 
     /// <summary>Soldaterna hos den spelare armén ska möta härnäst.</summary>
@@ -939,7 +951,16 @@ public sealed class ComputerState
     /// Hus av varje slag som stod när datorn tog över efter en människa och som ännu inte räknats av mot
     /// byggordningen. Null för en datorspelare som varit med från början.
     /// </summary>
-    internal int[]? Inherited { get; init; }
+    internal int[]? Inherited { get; set; }
+
+    /// <summary>Huset är byggt före sin tur, så steget ska hoppas över när det kommer.</summary>
+    internal void NoteAhead(int building, int buildings) => (Inherited ??= new int[buildings])[building]++;
+
+    /// <summary>Grupperna som har vakten vid hallonsnåret, eller är på väg dit, och drängen som bjuder dem.</summary>
+    internal System.Collections.Generic.List<int> Guard { get; } = new();
+
+    /// <summary>Ticket då gården senast var anfallen, eller långt före matchen. Så länge och en stund till går ingen till snåret.</summary>
+    internal int AttackedAt { get; set; } = -GameClock.WeekTicks;
 
     /// <summary>Vem som anfalls först av två grannar som är lika nära: den med lägst tal. Dras när datorn börjar spela.</summary>
     internal int[] Grudges { get; init; } = System.Array.Empty<int>();
@@ -976,6 +997,9 @@ public sealed class ComputerState
             h.Add(d.Travel);
         }
         if (Inherited is not null) h.AddSparse(Inherited);
+        h.Add(Guard.Count);
+        foreach (int g in Guard) h.Add(g);
+        h.Add(AttackedAt);
         foreach (int g in Grudges) h.Add(g);
         h.Add(Taste);
     }

@@ -23,7 +23,7 @@ def draw(faction: str, frame: bool):
     if not frame and not c.torpet:
         for i in range(4):                       # sorterade rör, högre än taket
             g.stovepipe(c, 118 - i * 5, y - 20 + i * 4, h=(84, 70, 92, 62)[i], r=3.4, lean=-2, color=("#96633f", "#8b9496", "#a8623a", "#b8764a")[i])
-    shed.render(c, clad=0)
+    shed.render(c)
     if frame:
         site_clutter(c)
         g.gear(c, 101, y + 6, r=15)
@@ -37,7 +37,9 @@ def draw(faction: str, frame: bool):
         g.coil(c, 38, b - 10)
         props.weeds(c, 118, y + 6, n=4)
     else:
-        g.gear(c, *shed.slopes()[0][1].at(34, 40), r=19, color="#8b9496")      # skylten, uppställd på taket
+        gx, gy = shed.slopes()[0][1].at(34, 40)
+        with c.part("kugghjul", (gx, gy - 19), "vindsnurr", varv=9):      # skylten, uppställd på taket
+            g.gear(c, gx, gy, r=19, color="#8b9496")
         g.gear(c, 96, b - 14, r=16, color="#96633f")
         g.bedstead(c, 27, b - 10, w=32, h=28)
     return c

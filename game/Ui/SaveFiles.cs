@@ -6,12 +6,13 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 using SimReplay = Hallonkriget.Sim.Replay.Replay;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>En sparfil: vad det är för match och hur långt den har kommit.</summary>
-public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, bool Playable)
+/// <summary>En sparfil: vad det är för match, hur långt den har kommit, och varför den inte går att öppna om den inte gör det.</summary>
+public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, string? Problem)
 {
     public string Progress => Catalog.Clock(Tick);
 }
@@ -28,7 +29,7 @@ public static class SaveFiles
 
     /// <summary>
     /// Alla sparfiler, nyast först. En fil från en annan version av speldatan eller reglerna går inte att
-    /// spela upp, men finns med i listan så att man ser vart den tog vägen.
+    /// spela upp, men finns med i listan så att man ser vart den tog vägen och varför.
     /// </summary>
     public static List<SaveFile> All(GameData data)
     {
@@ -37,23 +38,42 @@ public static class SaveFiles
         {
             // Nätspelet lägger matcher som gått isär här, för felsökning. De är inga sparade spel.
             if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_"))) continue;
+            var bytes = Array.Empty<byte>();
             try
             {
-                var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
-                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}"
+                bytes = File.ReadAllBytes(path);
+                var replay = SimReplay.FromBytes(bytes);
+                var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
+                string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
                     : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, replay.Fits(data)));
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or OverflowException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
             {
                 Godot.GD.PrintErr($"Sparfilen {path} går inte att läsa: {ex.Message}");
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), "Ett sparat spel", 0, WhyUnreadable(bytes)));
             }
         }
         return list.OrderByDescending(f => f.Saved).ToList();
     }
 
+    /// <summary>En nyare version av spelet kan skriva filen på ett sätt som den här inte förstår, men början går att läsa. Annars är filen trasig.</summary>
+    private static string WhyUnreadable(byte[] bytes)
+    {
+        const string broken = "Filen är trasig och går inte att öppna.";
+        try
+        {
+            var header = SimReplay.ReadHeader(new MemoryStream(bytes));
+            return header.Format > SimReplay.FormatVersion ? VersionTexts.SaveProblem(header, false, GameVersion.Current)! : broken;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException)
+        {
+            return broken;
+        }
+    }
+
     /// <summary>Den senaste som går att spela vidare.</summary>
-    public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Playable);
+    public static SaveFile? Latest(GameData data) => All(data).FirstOrDefault(f => f.Problem is null);
 
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
     public static void Save(IMatch match, string path)

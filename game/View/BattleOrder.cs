@@ -10,50 +10,63 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Var soldaterna ritas inom och strax intill sin ruta. Simuleringen håller reda på rutor, och flera
-/// soldater kan stå på samma. Här blir det uppställning av det, bara utifrån tillståndet:
+/// Var soldaterna ritas inom och strax intill sin ruta. Reglerna avgör vem som står på vilken ruta, vem hen slåss med och
+/// åt vilket håll hen är vänd. En ruta är stor för en man, så här dras de ihop utan att någon byter plats:
 ///
 /// - En grupp ritas i sina rader och kolumner (Group.SlotTile), men tätare än en ruta per man, med ledaren
 ///   ett steg framför.
-/// - Soldater som slår på varandra ställs i två led mot varandra. Leden följer rutorna de står på: fronten
-///   går mitt emellan de två sidornas rutor, och männen står i den ordning de har i sidled.
+/// - En strid krymps mot sin mitt. Alla rutor krymps lika mycket, så att den som står framför, bakom eller vid
+///   flanken i reglerna gör det också i bild.
+/// - Två som slåss med varandra ställer sig så nära att vapnet når. Flera mot en ställer sig runt hen, var och en på
+///   den sida hen har i reglerna.
+/// - Sist knuffas de som ändå skulle stå i varandra isär.
 /// </summary>
 public sealed class BattleOrder
 {
     private const float T = WorldView.Tile;
 
+    /// <summary>Så tätt ritas en strid, som del av rutorna.</summary>
+    private const float Press = 0.62f;
+
     /// <summary>Så långt från sin ruta får någon ritas.</summary>
     private const float Reach = T * 1.6f;
 
-    /// <summary>En plats i ett led: fötterna i världen, och åt vilket håll fienden är.</summary>
-    public readonly record struct Place(Vector2 At, Vector2 Face);
+    /// <summary>Så nära måste två vara, i rutor, för att höra till samma strid.</summary>
+    private const int Together = 2;
 
-    /// <summary>Hur ledet stod förra ticket, så att det inte vänder sig fram och tillbaka.</summary>
-    private readonly record struct Stand(bool Vertical, int Direction, float Side);
-
-    private sealed record Fighter(Person Person, Person Foe, Body Body);
-
-    /// <summary>Hur mycket plats en figur tar: i sidled och på djupet i ett led som står åt sidan (Wide, Deep) och i ett som står uppåt eller nedåt.</summary>
-    private readonly record struct Body(float Wide, float Deep, float WideUp, float DeepUp);
+    private sealed class Fighter
+    {
+        public Person Person = null!;
+        public Person? Foe;
+        public Vector2 Home, At, Middle;
+        public float Size;
+        public bool Placed, Still;
+        public int Clash = -1;
+    }
 
     private readonly GameData _data;
-    private readonly Dictionary<int, Place> _places = new();
-    private readonly Dictionary<int, Stand> _before = new(), _stands = new();
-    private readonly Dictionary<TilePoint, List<int>> _mates = new();
+    private readonly Dictionary<int, Fighter> _byId = new();
     private readonly List<Fighter> _fighters = new();
+    private readonly Dictionary<int, Vector2> _middles = new(), _middlesBefore = new();
+    private readonly Dictionary<TilePoint, List<int>> _mates = new();
 
     public BattleOrder(GameData data) => _data = data;
 
-    public Place? InLine(int person) => _places.TryGetValue(person, out var p) ? p : null;
+    /// <summary>Var soldaten ska stå i striden (fötterna i världen), eller null för den som inte är med i någon.</summary>
+    public Vector2? InClash(int person) => _byId.TryGetValue(person, out var f) && f.Still ? f.At : null;
 
-    private Body BodyOf(Person p) => _data.Units[p.Unit].Id switch
+    /// <summary>Hur mycket den som går i en strid ritas vid sidan av sin plats i reglerna.</summary>
+    public Vector2? Pull(int person, Vector2 sim) => _byId.TryGetValue(person, out var f) ? Pressed(sim, f.Middle) - sim : null;
+
+    /// <summary>Så stor plats figuren tar åt sidan, från mitten räknat. Två som slåss står så här långt isär tillsammans.</summary>
+    private static float SizeOf(UnitDef u) => u.Id switch
     {
-        "honschocktruppen" => new Body(22, 14, 28, 10),
-        "gasskvadronen" => new Body(26, 20, 36, 12),
-        "flaskkavalleriet" => new Body(46, 42, 74, 20),
-        "traktorn" => new Body(60, 54, 96, 26),
-        "vedkatapulten" => new Body(56, 44, 100, 24),
-        _ => new Body(34, 25, 46, 17),
+        "honschocktruppen" => 14,
+        "gasskvadronen" => 18,
+        "flaskkavalleriet" => 36,
+        "traktorn" => 48,
+        "vedkatapulten" => 46,
+        _ => 23,
     };
 
     /// <summary>Hur tätt en grupp ritas, som del av en ruta per plats.</summary>
@@ -65,37 +78,51 @@ public sealed class BattleOrder
         _ => 0.56f,
     };
 
-    /// <summary>drawn är var personen ritades senast (fötterna), eller null för en ny.</summary>
-    public void Update(GameState state, Func<int, Person?> person, Func<int, Vector2?> drawn)
+    public void Update(GameState state, Func<int, Person?> person)
     {
-        _places.Clear();
-        _stands.Clear();
+        _byId.Clear();
         _fighters.Clear();
+        _middlesBefore.Clear();
+        foreach (var (id, m) in _middles) _middlesBefore[id] = m;
+        _middles.Clear();
         foreach (var list in _mates.Values) list.Clear();
         foreach (var p in state.People)
         {
-            if (p.Role != PersonRole.Soldier || p.Inside || p.Job != PersonJob.Soldiering || p.StepProgress < p.StepTotal) continue;
-            if (p.Foe >= 0 && person(p.Foe) is { Role: PersonRole.Soldier, Job: PersonJob.Soldiering } foe && Distance(p.Tile, foe.Tile) <= 1)
+            if (p.Role != PersonRole.Soldier || p.Inside || p.Job != PersonJob.Soldiering) continue;
+            bool still = p.StepProgress >= p.StepTotal;
+            if (p.Foe >= 0 && person(p.Foe) is { Role: PersonRole.Soldier, Job: PersonJob.Soldiering } foe && Distance(p.Tile, foe.Tile) <= 3 && !_data.Units[p.Unit].IsRanged
+                || p.CombatTicks > 0 && NearFoe(p))
             {
-                _fighters.Add(new Fighter(p, foe, BodyOf(p)));
+                var f = new Fighter { Person = p, Home = WorldView.TileCenter(p.Tile), Size = SizeOf(_data.Units[p.Unit]), Still = still };
+                _fighters.Add(f);
+                _byId[p.Id] = f;
                 continue;
             }
+            if (!still) continue;
             if (!_mates.TryGetValue(p.Tile, out var mates)) _mates[p.Tile] = mates = new List<int>();
             mates.Add(p.Id);
         }
-        if (_fighters.Count > 0) LineUp(state, drawn);
-        _before.Clear();
-        foreach (var (id, stand) in _stands) _before[id] = stand;
+        foreach (var f in _fighters)
+            if (f.Person.Foe >= 0 && _byId.TryGetValue(f.Person.Foe, out _)) f.Foe = _byId[f.Person.Foe].Person;
+        if (_fighters.Count > 0) Clashes(state);
+
+        // Skytten som får någon inpå sig hör till striden, men inte den som står bakom och skjuter.
+        bool NearFoe(Person p)
+        {
+            foreach (var q in state.People)
+                if (q.Owner != p.Owner && q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && Distance(p.Tile, q.Tile) <= 1) return true;
+            return false;
+        }
     }
 
     private static int Distance(TilePoint a, TilePoint b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
     // ---- I formation ----
 
-    /// <summary>Förskjutningen från rutans mitt för en soldat som inte står i ett led mot en fiende.</summary>
-    public Vector2 Offset(GameState state, Person p, Group? group)
+    /// <summary>Förskjutningen från rutans mitt för en soldat som inte är med i en strid. Den som är framme (stands) får sin egen fläck av Places.</summary>
+    public Vector2 Offset(GameState state, Person p, Group? group, bool stands)
     {
-        if (_mates.TryGetValue(p.Tile, out var mates) && mates.Count > 1 && mates.IndexOf(p.Id) is >= 0 and var place) return Crowd(p, place, mates.Count);
+        if (!stands && _mates.TryGetValue(p.Tile, out var mates) && mates.Count > 1 && mates.IndexOf(p.Id) is >= 0 and var place) return Crowd(place, mates.Count);
         if (group is null || group.Members.Count < 2) return Vector2.Zero;
         int slot = group.Members.IndexOf(p.Id);
         if (slot < 0) return Vector2.Zero;
@@ -104,185 +131,148 @@ public sealed class BattleOrder
         var (fx, fy) = Group.Directions[group.Facing];
         var forward = new Vector2(fx, fy) * T;
         var right = new Vector2(-fy, fx) * T;
+        if (group.Mirrored) right = -right;
         float middle = (cols - 1) / 2f - (cols - 1) / 2;
         // Snett är det längre mellan rutorna, så där får de gå ihop mer för att stå lika tätt.
         float loose = 1 - Tightness(_data.Units[group.Unit]) * (fx != 0 && fy != 0 ? 0.72f : 1);
         var offset = (-right * (side - middle) + forward * row) * loose;
-        if (offset.Length() > T * 1.25f) offset = offset.Normalized() * T * 1.25f;
+        if (offset.Length() > T * 1.6f) offset = offset.Normalized() * T * 1.6f;
         if (slot == 0) offset += forward.Normalized() * 26;
         // Ingen ritas inne i ett hus eller ute i sjön.
-        var at = WorldView.TileAt(WorldView.TileCenter(p.Tile) + offset);
-        return state.Map.Inside(at) && state.Map.IsWalkable(at, MoveClass.Foot) ? offset : Vector2.Zero;
+        return IsOpen(state, WorldView.TileCenter(p.Tile) + offset) ? offset : Vector2.Zero;
+    }
+
+    private static bool IsOpen(GameState state, Vector2 at)
+    {
+        var tile = WorldView.TileAt(at);
+        return state.Map.Inside(tile) && state.Map.IsWalkable(tile, MoveClass.Foot);
     }
 
     /// <summary>Flera på samma ruta: tre i bredd, raderna lite förskjutna.</summary>
-    private static Vector2 Crowd(Person p, int place, int count)
+    private static Vector2 Crowd(int place, int count)
     {
         int row = place / 3, inRow = Math.Min(3, count - row * 3), rows = (count + 2) / 3;
         return new Vector2((place % 3 - (inRow - 1) / 2f) * 36 + row % 2 * 12, (row - (rows - 1) / 2f) * 24 + place % 3 * 5);
     }
 
-    // ---- Led mot led ----
+    // ---- I strid ----
 
-    private void LineUp(GameState state, Func<int, Vector2?> drawn)
+    private static Vector2 Pressed(Vector2 at, Vector2 middle)
     {
-        // Alla som står intill varandra hör till samma sammanstötning.
-        var group = new int[_fighters.Count];
-        Array.Fill(group, -1);
+        var pull = (middle - at) * (1 - Press);
+        return at + (pull.Length() > Reach ? pull.Normalized() * Reach : pull);
+    }
+
+    private void Clashes(GameState state)
+    {
         var clash = new List<Fighter>();
-        var queue = new Queue<int>();
-        for (int i = 0; i < group.Length; i++)
+        var queue = new Queue<Fighter>();
+        for (int i = 0; i < _fighters.Count; i++)
         {
-            if (group[i] >= 0) continue;
+            if (_fighters[i].Clash >= 0) continue;
             clash.Clear();
-            queue.Enqueue(i);
-            group[i] = i;
+            _fighters[i].Clash = i;
+            queue.Enqueue(_fighters[i]);
             while (queue.Count > 0)
             {
-                var f = _fighters[queue.Dequeue()];
+                var f = queue.Dequeue();
                 clash.Add(f);
-                for (int j = 0; j < group.Length; j++)
+                foreach (var g in _fighters)
                 {
-                    if (group[j] >= 0 || Distance(f.Person.Tile, _fighters[j].Person.Tile) > 1) continue;
-                    group[j] = i;
-                    queue.Enqueue(j);
+                    if (g.Clash >= 0 || Distance(f.Person.Tile, g.Person.Tile) > Together) continue;
+                    g.Clash = i;
+                    queue.Enqueue(g);
                 }
             }
-            Clash(state, clash, drawn);
+            Arrange(state, clash);
         }
     }
 
-    private void Clash(GameState state, List<Fighter> all, Func<int, Vector2?> drawn)
+    private void Arrange(GameState state, List<Fighter> all)
     {
-        int first = int.MaxValue;
-        foreach (var f in all) first = Math.Min(first, f.Person.Owner);
-        List<Fighter> ours = all.FindAll(f => f.Person.Owner == first), theirs = all.FindAll(f => f.Person.Owner != first);
-
-        // Fienden är inte framme än, eller slåss med någon annan: luta sig mot hen från den egna rutan.
-        if (theirs.Count == 0)
-        {
-            foreach (var f in ours)
-            {
-                var to = WorldView.TileCenter(f.Foe.Tile) - WorldView.TileCenter(f.Person.Tile);
-                var spread = new Vector2(f.Person.Id % 3 - 1, f.Person.Id / 3 % 3 - 1) * new Vector2(14, 22);
-                _places[f.Person.Id] = new Place(WorldView.TileCenter(f.Person.Tile) + to * 0.25f + spread, to);
-            }
-            return;
-        }
-
-        var (vertical, direction) = Direction(state, ours, theirs);
-        foreach (var f in all) _stands[f.Person.Id] = new Stand(vertical, direction, 0);
-
-        float Side(Vector2 v) => vertical ? v.X : v.Y;
-        float Along(Vector2 v) => (vertical ? v.Y : v.X) * direction;
-        Vector2 World(float side, float along) => vertical ? new Vector2(side, along * direction) : new Vector2(along * direction, side);
-
-        float min = float.MaxValue, max = float.MinValue, middle = 0;
+        // Mitten är där de slåss, och den glider sakta när folk kommer till och faller ifrån, så att ingen rycker till.
+        Vector2 sum = Vector2.Zero, before = Vector2.Zero;
+        int close = 0, known = 0;
         foreach (var f in all)
         {
-            float s = Side(WorldView.TileCenter(f.Person.Tile));
-            (min, max, middle) = (Math.Min(min, s), Math.Max(max, s), middle + s / all.Count);
-        }
-
-        // Fronten vid en punkt i sidled: mitt emellan de två sidornas rutor där omkring.
-        float Front(float side)
-        {
-            float a = Near(ours, side), b = Near(theirs, side);
-            if (float.IsNaN(a) && float.IsNaN(b)) return (Near(ours, side, 20) + Near(theirs, side, 20)) / 2;
-            return float.IsNaN(a) ? b - T / 2 : float.IsNaN(b) ? a + T / 2 : (a + b) / 2;
-        }
-
-        float Near(List<Fighter> men, float side, float within = 2)
-        {
-            float sum = 0, weight = 0;
-            foreach (var f in men)
+            if (f.Foe is { } foe && Distance(f.Person.Tile, foe.Tile) <= 1)
             {
-                var at = WorldView.TileCenter(f.Person.Tile);
-                float w = Math.Max(0, 1 - Math.Abs(side - Side(at)) / (within * T));
-                (sum, weight) = (sum + w * Along(at), weight + w);
+                sum += f.Home;
+                close++;
             }
-            return weight < 0.05f ? float.NaN : sum / weight;
+            if (!_middlesBefore.TryGetValue(f.Person.Id, out var m)) continue;
+            before += m;
+            known++;
+        }
+        if (close == 0)
+        {
+            foreach (var f in all) sum += f.Home;
+            close = all.Count;
+        }
+        var middle = sum / close;
+        if (known > 0) middle = (before / known).MoveToward(middle, 5);
+        foreach (var f in all)
+        {
+            _middles[f.Person.Id] = f.Middle = middle;
+            f.At = Pressed(f.Home, middle);
         }
 
-        void Rank(List<Fighter> men, int sign)
+        // Par om par: mitt emellan sina platser, precis så långt isär att vapnen når.
+        foreach (var f in all)
         {
-            // De som har kommit runt fienden står kvar på baksidan.
-            var others = sign > 0 ? theirs : ours;
-            var behind = men.FindAll(f =>
-            {
-                var at = WorldView.TileCenter(f.Person.Tile);
-                float line = Near(others, Side(at));
-                return !float.IsNaN(line) && (Along(at) - line) * sign > T * 0.9f;
-            });
-            var front = behind.Count == 0 || behind.Count == men.Count ? men : men.FindAll(f => !behind.Contains(f));
-            Files(front, sign, 0);
-            if (front != men) Files(behind, -sign, 34 * Math.Max(1, (others.Count + 3) / 4));
+            if (f.Placed || !f.Still || f.Foe is null || !_byId.TryGetValue(f.Foe.Id, out var g) || g.Placed || !g.Still || g.Foe != f.Person || Distance(f.Person.Tile, g.Person.Tile) > 1) continue;
+            var half = Stance(f, g) / 2;
+            // Inget par står exakt i linje med nästa, och de rör sig fram och tillbaka medan de slåss.
+            var r = new TileRandom(Math.Min(f.Person.Id, g.Person.Id), Math.Max(f.Person.Id, g.Person.Id), 76);
+            float beat = state.TickCount * r.Range(0.05f, 0.09f) + r.Next() * Mathf.Tau;
+            var between = (f.At + g.At) / 2 + new Vector2(r.Range(-10, 10), r.Range(-7, 7)) + half.Normalized() * Mathf.Sin(beat) * 7;
+            (f.At, g.At, f.Placed, g.Placed) = (between - half, between + half, true, true);
         }
-
-        // sign är +1 för den sida som står före fronten och -1 för den som står efter. extra: längre från fronten.
-        void Files(List<Fighter> men, int sign, float extra)
-        {
-            float Key(Fighter f) => _before.TryGetValue(f.Person.Id, out var b) && b.Vertical == vertical ? b.Side : Side(drawn(f.Person.Id) ?? WorldView.TileCenter(f.Person.Tile));
-            men.Sort((a, b) => Key(a).CompareTo(Key(b)) is not 0 and var c ? c : a.Person.Id.CompareTo(b.Person.Id));
-            float width = 0;
-            foreach (var f in men) width += vertical ? f.Body.WideUp : f.Body.Wide;
-            int ranks = Math.Clamp(Mathf.CeilToInt(width / (max - min + T * 1.25f)), 1, 4);
-            var wide = new float[(men.Count + ranks - 1) / ranks];
-            for (int i = 0; i < men.Count; i++) wide[i / ranks] = Math.Max(wide[i / ranks], vertical ? men[i].Body.WideUp : men[i].Body.Wide);
-            float total = 0;
-            foreach (float w in wide) total += w;
-            float left = middle - total / 2;
-            for (int i = 0; i < men.Count; i++)
+        // De andra ställer sig runt den de slår på, var och en från sitt håll.
+        for (int round = 0; round < 3; round++)
+            foreach (var f in all)
             {
-                var f = men[i];
-                int file = i / ranks, rank = i % ranks;
-                if (rank == 0 && file > 0) left += wide[file - 1];
-                float side = left + wide[file] / 2;
-                float deep = vertical ? f.Body.DeepUp : f.Body.Deep;
-                float along = Front(side) - sign * (deep + rank * (vertical ? 26 : 42) + extra);
-                // Bakre ledet tittar fram mellan axlarna på det främre.
-                float at = side + rank % 2 * wide[file] * 0.45f;
-                // Slagen ritas från sidan: står leden ovanför varandra tar de ett halvt steg åt var sitt håll.
-                if (vertical) at -= sign * direction * 11;
-                var home = WorldView.TileCenter(f.Person.Tile);
-                var place = World(at, along);
-                if (place.DistanceTo(home) > Reach) place = home + (place - home).Normalized() * Reach;
-                var tile = WorldView.TileAt(place);
-                if (!state.Map.Inside(tile) || !state.Map.IsWalkable(tile, MoveClass.Foot)) place = home;
-                _places[f.Person.Id] = new Place(place, vertical ? new Vector2(sign * direction, 0) : new Vector2(sign * direction, 0));
-                _stands[f.Person.Id] = new Stand(vertical, direction, side);
+                if (f.Placed || !f.Still || f.Foe is null || !_byId.TryGetValue(f.Foe.Id, out var g) || Distance(f.Person.Tile, g.Person.Tile) > 1) continue;
+                if (!g.Placed && round < 2) continue;
+                var wanted = g.At - Stance(f, g);
+                f.At = f.At.MoveToward(wanted, T * 0.45f);
+                f.Placed = true;
             }
+
+        // Ingen står i någon annan. Figurerna är högre än de är breda, så uppåt och nedåt räcker det med mindre.
+        for (int round = 0; round < 5; round++)
+        for (int i = 0; i < all.Count; i++)
+        for (int j = i + 1; j < all.Count; j++)
+        {
+            Fighter a = all[i], b = all[j];
+            if (!a.Still || !b.Still) continue;
+            var d = b.At - a.At;
+            float wide = (a.Size + b.Size) * 0.86f, deep = 26 + (a.Size + b.Size) * 0.36f;
+            float near = new Vector2(d.X / wide, d.Y / deep).Length();
+            if (near >= 1) continue;
+            // Samma punkt: isär i sidled, den med lägst nummer åt vänster.
+            var push = near < 0.05f ? new Vector2(wide / 2, 0) : new Vector2(d.X, d.Y) / near * (1 - near) / 2;
+            a.At -= push;
+            b.At += push;
         }
 
-        Rank(ours, 1);
-        Rank(theirs, -1);
+        foreach (var f in all)
+        {
+            if (IsOpen(state, f.At)) continue;
+            f.At = f.At.Lerp(f.Home, 0.5f);
+            if (!IsOpen(state, f.At)) f.At = f.Home;
+        }
     }
 
-    /// <summary>Åt vilket håll den första sidan slår: i sidled eller uppåt och nedåt, och +1 åt höger eller nedåt.</summary>
-    private (bool Vertical, int Direction) Direction(GameState state, List<Fighter> ours, List<Fighter> theirs)
+    /// <summary>Från den ena till den andra när de slåss, efter hur rutorna ligger. Snett ritas från sidan, nästan i jämnhöjd.</summary>
+    private static Vector2 Stance(Fighter from, Fighter to)
     {
-        Vector2 a = Vector2.Zero, b = Vector2.Zero;
-        foreach (var f in ours) a += new Vector2(f.Person.Tile.X, f.Person.Tile.Y) / ours.Count;
-        foreach (var f in theirs) b += new Vector2(f.Person.Tile.X, f.Person.Tile.Y) / theirs.Count;
-        var d = b - a;
-        int votes = 0, vertical = 0, direction = 0;
-        foreach (var f in ours)
-        {
-            if (!_before.TryGetValue(f.Person.Id, out var s)) continue;
-            votes++;
-            vertical += s.Vertical ? 1 : -1;
-            direction += s.Direction;
-        }
-        if (votes == 0 && d.Length() < 0.5f && ours[0].Person.Group >= 0)
-        {
-            var (x, y) = Group.Directions[state.Groups[ours[0].Person.Group].Facing];
-            d = new Vector2(x, y);
-        }
-        // Åt sidan är det vanliga, för slagen är ritade så. Leden vänder sig bara när läget tydligt har ändrats.
-        bool up = Math.Abs(d.Y) > Math.Abs(d.X) * (votes == 0 ? 1.4f : vertical > 0 ? 0.7f : 2.2f);
-        float along = up ? d.Y : d.X;
-        bool same = votes > 0 && vertical > 0 == up;
-        if (same && Math.Abs(along) < 0.8f && direction != 0) return (up, Math.Sign(direction));
-        return (up, along < 0 ? -1 : 1);
+        int dx = Math.Sign(to.Person.Tile.X - from.Person.Tile.X), dy = Math.Sign(to.Person.Tile.Y - from.Person.Tile.Y);
+        float apart = from.Size + to.Size;
+        if (dx == 0 && dy == 0) return new Vector2(from.Person.Id < to.Person.Id ? apart : -apart, 0);
+        if (dy == 0) return new Vector2(dx * apart, 0);
+        // Rakt ovanför varandra står de lite förskjutna, så att den nedres huvud inte döljer den övres vapen.
+        if (dx == 0) return new Vector2(dy * 13, dy * (28 + apart * 0.72f));
+        return new Vector2(dx * apart * 0.86f, dy * (16 + apart * 0.5f));
     }
 }

@@ -492,6 +492,20 @@ def svagdricka(c: Ikon) -> None:
     c.streck("M77,46 L82,34 L78,18", 2.8, spets=False)
 
 
+def saft(c: Ikon) -> None:
+    # En tillbringare: pipen till vänster och örat till höger skiljer den från burken och flaskan.
+    c.streck("M88,44 C122,34 124,88 92,92", 9.5, spets=False)
+    c.streck("M88,44 C122,34 124,88 92,92", 4.0, "#dfe6df", spets=False)
+    kropp = bana("M20,22 L40,28 L88,24 C88,42 82,48 90,64 C100,86 96,106 86,116 Q58,124 34,116 C22,104 20,84 30,64 C36,50 34,38 20,22 Z")
+    c.form(kropp, "#dfe6df", skugga=(-10, -3))
+    c.fargfalt("M32,60 Q60,70 89,60 C100,84 98,106 86,115 Q58,122 34,115 C22,104 20,84 32,60 Z", "#c22f45", .95, inom=kropp)
+    c.fargfalt(oval(60, 62, 28, 5.5), "#e2697a", .95, inom=kropp)
+    c.streck(kropp, KONTUR, slut=True)
+    c.fargfalt("M36,76 L43,78 L42,104 L36,100 Z", "#efb4b4", .9)
+    for x, y in ((56, 60), (70, 62)):
+        c.form(oval(x, y, 6.5), "hallon", 2.6, skugga=None)
+
+
 def kaffe(c: Ikon) -> None:
     # Kokkaffepannan i koppar.
     c.form("M34,68 L6,42 L14,34 L42,52 Z", KOPPAR, skugga=None)
@@ -684,7 +698,7 @@ def bensin(c: Ikon) -> None:
 VAROR = [timmer, brador, ved, sten, vatten, skrot, jarn, sad, potatis, ho, mjol, agg, mjolk, gris, ull, skinn, lader,
          hona, gas, sugga, hallon, kart, abborre, knackebrod, pannkakor, korv, sylt, svagdricka, kaffe, surrogatkaffe,
          verktyg, rafsa, hogaffel, kastrullock, tralans, slangbella, stickad_mossa, syfingerborgar, vedkatapult, traktor,
-         bensin]
+         bensin, saft]
 
 # Bilderna behövs bara i en storlek: 128 px räcker till 64 px även på en skärm med dubbel upplösning.
 ZOOMS = (1,)

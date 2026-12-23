@@ -255,6 +255,7 @@ public sealed partial class GameState
         if (s.Carrying < 0 && DroppedNear(s.Tile, 1) is { } found)
         {
             s.Carrying = found.Good;
+            s.TakenFrom = GameMap.NoOwner;
             TakeDropped(found, 1);
             GoBack(s);
             return;
@@ -276,6 +277,7 @@ public sealed partial class GameState
         if (good >= 0 && house.TakeOutput(good))
         {
             s.Carrying = good;
+            s.TakenFrom = house.Owner;
             s.NextTheft = TickCount + rules.TheftEveryTicks;
         }
         Emit(new GameEvent(GameEventKind.Stole, s.Owner, Building: house.Id, At: s.Tile, Good: s.Carrying));
@@ -311,6 +313,7 @@ public sealed partial class GameState
         int good = s.Carrying;
         s.Carrying = -1;
         if (HomeOf(s.Owner)?.PutOnTop(good) != true) Drop(s.Tile, good, 1);
+        CountStolenJar(s, good);
         Emit(new GameEvent(GameEventKind.BroughtHome, s.Owner, At: s.Tile, Good: good));
     }
 

@@ -22,7 +22,8 @@ def draw(faction: str, frame: bool):
     b = c.height
     y = b - 92
     c.ground(188, y + 24, 172, 58)
-    silo(c, 50, y - 26, w=62, h=168)
+    with c.mura(liv.VAGG, y - 26, y - 194):
+        silo(c, 50, y - 26, w=62, h=168)
     house = House(x=88, y=y, w=226, d=130, wall=96, rise=78, form="langsida", walls="g3b_sten_och_panel",
                   roof={"torpet": "plat", "storgarden": "tegel"}, base=6, overhang=10, corners=False,
                   openings=[Window(30, 22, 26, 20, panes=(2, 2)), Gate(98, 62, 64, leaves=2, inside=_bas),
@@ -33,8 +34,9 @@ def draw(faction: str, frame: bool):
     if frame:
         site_clutter(c)
         return c
-    huv(c, house.ridge(0.28), s=1.0)
-    huv(c, house.ridge(0.70), s=1.0)
+    with c.skede(liv.SKORSTEN, 0.6):
+        huv(c, house.ridge(0.28), s=1.0)
+        huv(c, house.ridge(0.70), s=1.0)
     if c.torpet:
         fall = house.slopes()[1][1]
         props.patch(c, fall, 70, 40, 30, 24, "gratt_tra", 0.08)
@@ -45,6 +47,7 @@ def draw(faction: str, frame: bool):
     vattenho(c, 258, y + 25, w=54)
     mjolkpall(c, 74, b - 34, w=70, cans=4 if c.torpet else 3)
     godselstack(c, 330, b - 22, w=74)
+    c.kalla("flugor", (330, b - 58), "alltid")
     props.wheelbarrow(c, 258, b - 16, load="#6b4d30", s=0.95)
     props.tool(c, 112, y + 6, kind="hogaffel", h=58, lean=5)
     props.bucket(c, 136, b - 22)

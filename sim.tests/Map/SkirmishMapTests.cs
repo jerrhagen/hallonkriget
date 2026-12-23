@@ -227,7 +227,7 @@ public class SkirmishMapTests
             foreach (var bread in new[] { "kafferepet", "bagarstugan", "fiskeboden", "lanthandeln", "lillstugan" })
                 Assert.True(mine.Any(b => b.Def.Id == bread && b.Stage == BuildingStage.Done), $"{who} saknar {bread}");
 
-            foreach (var step in plan.Steps.Take(s.Computer(player.Id)!.NextStep).GroupBy(x => x.Building))
+            foreach (var step in plan.Steps.Take(s.Computer(player.Id)!.NextStep).Where(x => x.IsFor(player.Faction)).GroupBy(x => x.Building))
             {
                 var def = s.Data.Buildings[step.Key];
                 if (def.IsWall || !def.AllowedFor(player.Faction)) continue;

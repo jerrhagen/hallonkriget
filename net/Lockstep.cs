@@ -73,7 +73,7 @@ public sealed class Lockstep
         Data = data;
         LocalPlayer = localPlayer;
         State = GameState.NewMatch(setup.Setup(data));
-        Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint) { Interval = ChecksumInterval, Start = setup.Start };
+        Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint) { Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory };
         _lastStep = setup.Players.Select(p => p.IsComputer ? -1 : NeverLeaves).ToArray();
         // Inget kan ha getts för de första stegen, så de är tomma för alla.
         for (int step = 0; step < Delay; step++)

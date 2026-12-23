@@ -23,8 +23,10 @@
 
   <!-- Dagboken efter matchen hör till gränssnittet, men de här filerna klarar sig utan Godot och provas i Diary/. Sparfilen provas i Replay/. -->
   <ItemGroup>
-    <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs" LinkBase="Diary\Ui" />
+    <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs;..\game\Ui\BattleReport.cs" LinkBase="Diary\Ui" />
     <Compile Include="..\game\Net\SaveFile.cs" LinkBase="Replay\Net" />
+    <!-- Likadant med det spelet säger när två versioner möts, i Release/. -->
+    <Compile Include="..\game\Ui\VersionTexts.cs" LinkBase="Release\Ui" />
   </ItemGroup>
 
   <ItemGroup>

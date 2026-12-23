@@ -15,11 +15,12 @@ public class NetCodecTests
     {
         new Hello(NetCodec.ProtocolVersion, 9, ulong.MaxValue, "Åsa", 77, 1234),
         new Goodbye(GoodbyeReason.OtherData),
+        new HostVersion("1.12.3"),
         new LobbyUpdate(4, 1, "grannarna", 2, new[]
         {
             new LobbySlot("Aron", SlotKind.Human, Faction.Torpet, Difficulty.Normal, true),
             new LobbySlot("Datorn", SlotKind.Computer, Faction.Storgarden, Difficulty.Hard, true),
-        }, MatchStart.Quick),
+        }, MatchStart.Quick, VictoryRule.StoresOnly),
         new Choose(3, Faction.Storgarden, true),
         new StartMatch(1, 99, 40, new[] { "Aron", "Åsa" }, new byte[] { 1, 2, 3 }, 1, 38),
         new Heirs(new[] { "", "192.168.1.10" }),
@@ -87,7 +88,30 @@ public class NetCodecTests
     [Fact]
     public void AnotherProtocolVersionIsRecognized()
     {
-        var bytes = NetCodec.Encode(new Hello(NetCodec.ProtocolVersion + 1, 1, 2, "x", 3, 4)).Concat(new byte[] { 9, 9, 9 }).ToArray();
-        Assert.Equal(NetCodec.ProtocolVersion + 1, Assert.IsType<Hello>(NetCodec.Decode(bytes)).Protocol);
+        var bytes = NetCodec.Encode(new Hello(NetCodec.ProtocolVersion + 1, 1, 2, "x", 3, 4) { Version = "7.8.9" }).Concat(new byte[] { 9, 9, 9 }).ToArray();
+        var hello = Assert.IsType<Hello>(NetCodec.Decode(bytes));
+        Assert.Equal(NetCodec.ProtocolVersion + 1, hello.Protocol);
+        Assert.Equal("7.8.9", hello.Version);
+    }
+
+    /// <summary>
+    /// De här tre får aldrig se ut på ett annat sätt: alla versioner av spelet ska kunna läsa dem. Ändra inte testet.
+    /// </summary>
+    [Fact]
+    public void WhatEveryVersionCanReadNeverChanges()
+    {
+        var hello = NetCodec.Encode(new Hello(4, 1, 2, "x", 3, 4) { Version = "0.9.0" });
+        Assert.Equal(new byte[] { 1, (byte)'H', (byte)'K', (byte)'N', (byte)'E', (byte)'T', 8, 10, (byte)'0', (byte)'.', (byte)'9', (byte)'.', (byte)'0' }, hello[..13]);
+        Assert.Equal(new byte[] { 12, 10, (byte)'0', (byte)'.', (byte)'9', (byte)'.', (byte)'0' }, NetCodec.Encode(new HostVersion("0.9.0")));
+        Assert.Equal(new byte[] { 2, 12 }, NetCodec.Encode(new Goodbye(GoodbyeReason.OtherVersion)));
+        // Före 0.9.0, protokoll 3: ingen version.
+        Assert.Equal(new Hello(3, 0, 0, "", 0, 0) { Version = "" }, NetCodec.Decode(new byte[] { 1, (byte)'H', (byte)'K', (byte)'N', (byte)'E', (byte)'T', 6, 40, 1, 2, 3 }));
+    }
+
+    /// <summary>Versionen visas för spelaren. Text som inte är en version kommer inte igenom.</summary>
+    [Fact]
+    public void SomethingThatIsNotAVersionIsReadAsNothing()
+    {
+        Assert.Equal("", Assert.IsType<HostVersion>(NetCodec.Decode(NetCodec.Encode(new HostVersion("Skicka dina pengar")))).Version);
     }
 }

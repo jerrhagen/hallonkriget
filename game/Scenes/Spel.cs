@@ -6,6 +6,7 @@ using Hallonkriget.Game.Net;
 using Hallonkriget.Game.Ui;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game;
 
@@ -16,6 +17,7 @@ namespace Hallonkriget.Game;
 /// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|installningar öppnar en av dess sidor.
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
 /// just kommer från ett.
+/// --utgavor=http://127.0.0.1:8000/svar.json frågar någon annan än GitHub om det finns en nyare version (NewVersion.cs).
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
 /// --matare=5 mäter fem sekunder, skriver vad en bildruta kostar och avslutar (Matare.cs).
@@ -33,12 +35,18 @@ public partial class Spel : Node
     public override void _Ready()
     {
         var args = Arguments.Parse();
+        // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
+        GD.Print($"Hallonkriget {GameVersion.Current}");
         bool staged = Regi.IsWanted(args);
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
         _data = GameFiles.LoadData();
+
+        // Bara när någon spelar på riktigt: skärmbilder, prov och matcher från kommandoraden frågar inte.
+        if (args.TryGetValue("utgavor", out var question)) AddChild(new NewVersion(question));
+        else if (args.Count == 0 && Settings.NewVersions) AddChild(new NewVersion());
 
         if (args.TryGetValue("klarade", out var done)) CampaignProgress.Pretend(_data, int.Parse(done));
         if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));

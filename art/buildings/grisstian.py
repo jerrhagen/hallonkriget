@@ -24,10 +24,12 @@ def draw(faction: str, frame: bool):
                 roof={"torpet": "brader", "storgarden": "tegel"}, base=3, overhang=9,
                 openings=[Gate(32, 32, 28, leaves=0, inside=_halm), Gate(86, 32, 28, leaves=0, inside=_halm)])
     stangsel(c, bl, fl, "plank", 26)
-    hus.render(c, clad=0.0)
+    hus.render(c)
     stangsel(c, mark(x1 - 12, y, d), br, "plank", 26)
     if not frame:
         gyttja(c, 116, y - 60, 74, 24)
+        c.kalla("bubblor", (112, y - 58), "alltid")
+        c.kalla("flugor", (126, y - 78), "alltid")
         trag(c, 78, y - 22, w=78)
         props.bucket(c, 134, y - 20, s=0.95, water=False)
         with c.own_rng("stank"):              # stänk på väggen
