@@ -69,7 +69,7 @@ public class PriorityAndLockTests
             foreach (var d in farm.State.Deliveries)
                 if (d.Id > last) { last = d.Id; carried.Add((d.Good, d.To)); }
             if (school.Training >= 0 && atStart < 0) atStart = carried.Count(c => c == (farm.G("kaffe"), school.Id));
-            return carried.Count >= 7;
+            return carried.Count >= 9;
         }, 3000, "den första lärs upp och bygget går vidare");
         int coffee = farm.G("kaffe"), tool = farm.G("verktyg");
         // Kommandona gavs efter det att bäraren gick med sin första bräda.

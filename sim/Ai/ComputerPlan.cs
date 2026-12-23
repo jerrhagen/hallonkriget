@@ -9,14 +9,15 @@ namespace Hallonkriget.Sim.Ai;
 /// Det som skiljer svårighetsgraderna åt. Tider i tick.
 /// StepTicks: tid mellan två byggen. Sites och WarSites: högst så många byggen samtidigt, före och efter
 /// att logen står. Carriers: högst så många bärare på Storgården, och CarriersTorpet på Torpet, där var och en bär mindre. Steps: så många av byggordningens steg som graden gör.
-/// Attacks: anfaller utan att ha blivit anfallen. NotBefore: inget eget anfall före det ticket.
+/// Attacks: anfaller utan att ha blivit anfallen. AttacksAfter: den som inte gör det gör det ändå efter det ticket, så att en
+/// match alltid tar slut; noll är aldrig. NotBefore: inget eget anfall före det ticket.
 /// AttackAt och AgainAt: soldater innan armén anfaller första gången, och när striden har börjat.
 /// EdgePercent: så stor ska armén vara, i procent av fiendens. Wave: så många nya soldater samlas hemma
 /// innan de går efter ett anfall som pågår.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
-    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet)
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter)
 {
     public int CarriersFor(Faction faction) => faction == Faction.Torpet ? CarriersTorpet : Carriers;
 }
@@ -85,7 +86,8 @@ public sealed class ComputerPlan
             var e = d.GetProperty(name);
             int Int(string property) => e.GetProperty(property).GetInt32();
             return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
-                Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"));
+                Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"),
+                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond);
         }
 
         int Building(string id)
@@ -199,6 +201,7 @@ public sealed class ComputerPlan
             h.Add(d.EdgePercent);
             h.Add(d.WarSites);
             h.Add(d.CarriersTorpet);
+            h.Add(d.AttacksAfter);
         }
         h.Add(Laborers);
         h.Add(Servers);

@@ -46,7 +46,8 @@ public partial class Narrator : PanelContainer
     private int _lastClash = -CalmTicks, _day;
     private int _out;
     private readonly Dictionary<int, int> _taken = new();
-    private readonly Dictionary<int, int> _threatened = new();
+    private readonly Dictionary<int, int> _threatened = new(), _besieged = new(), _chased = new();
+    private Hallonkriget.Sim.Advice.Lookout _lookout = new(0);
     private int _lastHouse = -HouseTicks;
     private int _lastSurrogate = -HouseTicks;
     private bool _anyBreak;
@@ -92,6 +93,9 @@ public partial class Narrator : PanelContainer
         _left = 0;
         _taken.Clear();
         _threatened.Clear();
+        _besieged.Clear();
+        _chased.Clear();
+        _lookout = new(_hud.Me);
         _lastHouse = _lastSurrogate = -HouseTicks;
         // Den som laddar en match med soldater har varit med om en rast.
         _anyBreak = _hud.State.IsCoffeeBreak || _hud.State.TickCount >= _hud.Data.Combat.BreakEveryTicks && Soldiers().Any();
@@ -127,6 +131,7 @@ public partial class Narrator : PanelContainer
         // Den sista raden är sagd, eller sägs av Announce.
         if (_hud.IsDeciding || _hud.Mission is null && _hud.State.Winner >= 0) return;
         int tick = _hud.State.TickCount;
+        foreach (var e in _hud.State.Events) TellBuilding(e);
         // Händelserna finns bara i ticket då de sker. Alla som blev utan kaffe blir det i samma tick.
         bool dry = false;
         foreach (var e in _hud.State.Events)
@@ -145,11 +150,19 @@ public partial class Narrator : PanelContainer
         }
         if (tick % GameState.TicksPerSecond != 0) return;
 
+        TellComing();
         foreach (var b in Alarms.Threatened(_hud))
         {
             if (tick - _threatened.GetValueOrDefault(b.Id, -ThreatTicks) < ThreatTicks) continue;
             _threatened[b.Id] = tick;
             Tell("hus_hotat", b.Entrance, ("hus", NarratorLines.Small(b.Def.Name)));
+        }
+        foreach (var b in _hud.MyBuildings.Where(b => Alarms.IsBesieged(b) && Alarms.Danger(_hud, b) is null))
+        {
+            if (tick - _besieged.GetValueOrDefault(b.Id, -ThreatTicks) < ThreatTicks) continue;
+            _besieged[b.Id] = tick;
+            var bird = _hud.State.People.Where(p => p.Owner == b.SiegeBy && p.Unit >= 0 && !_hud.Data.Units[p.Unit].TakesHouses).MinBy(p => Alarms.Apart(p.Tile, b.Entrance));
+            Tell("djur_vid_huset", b.Entrance, ("hus", NarratorLines.Small(b.Def.Name)), ("de", bird is null ? "fåglar" : NarratorLines.UnitName(_hud.State, bird.Unit, bird.Owner)));
         }
         TellMission();
         if (!_anyHouse && FirstHouse() is { } house)
@@ -210,6 +223,35 @@ public partial class Narrator : PanelContainer
             Tell(ours ? "forlorat_hus" : "tagit_hus", b.Entrance, tick - _lastHouse < HouseTicks, name);
             _lastHouse = tick;
         }
+    }
+
+    /// <summary>
+    /// En armé har lämnat sin gård på väg hit, eller valt vilket hus den ska ta. Ett uppdrag har sina egna rader om vågorna;
+    /// där räcker ringen på minikartan och det rådgivaren säger.
+    /// </summary>
+    private void TellComing()
+    {
+        var warning = _lookout.Update(_hud.State, Hallonkriget.Sim.Advice.Lookout.Approaching(_hud.State, _hud.Me));
+        if (warning is not { Army: var army } || _hud.Mission is not null) return;
+        if (warning.IsNew) Tell(army.Men == 0 ? "anfall_pa_vag_djur" : "anfall_pa_vag", army.At, ("riktning", NarratorLines.QuarterOf(_hud.State, army.At, _hud.Me)));
+        else Tell("anfall_mot_hus", _hud.State.Buildings[army.House].Entrance, ("hus", NarratorLines.Small(_hud.State.Buildings[army.House].Def.Name)));
+    }
+
+    /// <summary>Hus som djuren har skrämt tomma, och hus som någon har brutit sig igenom.</summary>
+    private void TellBuilding(GameEvent e)
+    {
+        if (e.Kind is not (GameEventKind.ChasedOut or GameEventKind.BrokenDown)) return;
+        var b = _hud.State.Buildings[e.Building];
+        bool ours = b.Owner == _hud.Me;
+        if (!ours && e.Player != _hud.Me) return;
+        // Den som tar över efter den som gick hem går också hem. Det räcker att säga det en gång.
+        if (e.Kind == GameEventKind.ChasedOut)
+        {
+            if (_hud.State.TickCount - _chased.GetValueOrDefault(b.Id, -2 * ThreatTicks) < 2 * ThreatTicks) return;
+            _chased[b.Id] = _hud.State.TickCount;
+        }
+        string key = e.Kind == GameEventKind.BrokenDown ? ours ? "hus_brutet" : "vi_brot_hus" : ours ? "djur_skramde" : "vara_djur_skramde";
+        Tell(key, e.At, ("hus", NarratorLines.Small(b.Def.Name)), ("de", NarratorLines.UnitName(_hud.State, e.Unit, e.Player)));
     }
 
     /// <summary>Det som har hänt i uppdraget sedan sist, med raderna ur dess fil.</summary>
@@ -273,6 +315,7 @@ public partial class Narrator : PanelContainer
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
     {
+        if (_left > 0 && _shown?.Text.Replace('\n', ' ') == line) return;
         // Raden som stod där får komma tillbaka efteråt: den kan ha sagt att det brinner.
         if (_left > Seconds / 2 && _shown?.At is not null) _waiting.Insert(0, _shown);
         _waiting.Insert(0, new NewsItem(_hud.State.TickCount, line, null));

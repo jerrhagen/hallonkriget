@@ -35,6 +35,9 @@ public enum RecipeNeed : byte
     Needed,
 }
 
+/// <summary>Så många beställningar av en enhet som väntar i logen.</summary>
+public readonly record struct UnitOrder(int Unit, int Count);
+
 /// <summary>Husets plats i kön hos bärarna.</summary>
 public enum Priority : byte
 {
@@ -104,6 +107,13 @@ public sealed class Building
     public byte CaptureBy { get; internal set; } = Map.GameMap.NoOwner;
 
     /// <summary>
+    /// Så länge har en annans gäss eller höns stått vid dörren utan att någon försvarar. De tar inte huset, men när tiden
+    /// det tar att ta ett är ute går arbetaren hem (GameState.Captures). SiegeBy är spelaren de hör till, eller 255.
+    /// </summary>
+    public int SiegeTicks { get; internal set; }
+    public byte SiegeBy { get; internal set; } = Map.GameMap.NoOwner;
+
+    /// <summary>
     /// Bärarna går till hus med hög prioritet först, med varor och med byggmaterial. Det spelaren har valt
     /// gäller. Annars är en byggplats vanlig, så att de byggs i den ordning de ställdes ut, och det färdiga
     /// huset det som står i datan (hög för logen och kafferepet).
@@ -169,6 +179,7 @@ public sealed class Building
     public IReadOnlyList<int> Accepts { get; }
 
     private readonly List<ProfessionDef> _queue = new();
+    private readonly List<UnitOrder> _orders = new();
     private readonly bool[] _blocked;    // per vara: spelaren har spärrat den
     private readonly bool[] _lockChosen; // per vara: spelaren har själv valt om den är spärrad
     private readonly bool[] _held;       // per vara: ett förråd lämnar inte ut den
@@ -273,8 +284,9 @@ public sealed class Building
         CurrentRecipe = -1;
         Training = -1;
         _queue.Clear();
-        CaptureTicks = 0;
-        CaptureBy = Map.GameMap.NoOwner;
+        CaptureTicks = SiegeTicks = 0;
+        CaptureBy = SiegeBy = Map.GameMap.NoOwner;
+        _orders.Clear();
         for (int g = 0; g < _input.Length; g++)
         {
             _output[g] += _input[g];
@@ -299,6 +311,7 @@ public sealed class Building
         CycleTicksLeft = 0;
         WorkerId = -1;
         HasWorker = false;
+        _orders.Clear();
         Array.Clear(_input);
         Array.Clear(_output);
     }
@@ -307,8 +320,9 @@ public sealed class Building
     internal void Plunder(byte by)
     {
         TakenBy = by;
-        CaptureBy = Map.GameMap.NoOwner;
-        CaptureTicks = 0;
+        CaptureBy = SiegeBy = Map.GameMap.NoOwner;
+        CaptureTicks = SiegeTicks = 0;
+        _orders.Clear();
         Array.Clear(_input);
         Array.Clear(_output);
         CurrentRecipe = -1;
@@ -698,9 +712,10 @@ public sealed class Building
     /// <summary>
     /// Ett tick i Lillstugan. Första i kön börjar när betalningen och verktyget finns och det finns
     /// plats för en till (room). unpaid: platsen i kön för den som får börja före alla andra utan att betala, eller -1.
+    /// turn: platsen för den som betalar härnäst, längre bak än den första när hen väntar på ett verktyg som inte finns.
     /// Returnerar yrket när en ny person är klar.
     /// </summary>
-    internal ProfessionDef? UpdateSchool(bool room, int unpaid = -1)
+    internal ProfessionDef? UpdateSchool(bool room, int unpaid = -1, int turn = 0)
     {
         if (Def.School is not { } school || Stage != BuildingStage.Done) return null;
 
@@ -716,14 +731,10 @@ public sealed class Building
         if (_queue.Count == 0 || !room) return null;
         if (unpaid >= 0)
         {
-            var first = _queue[unpaid];
-            _queue.RemoveAt(unpaid);
-            _queue.Insert(0, first);
-            Training = first.Index;
-            CycleTicksLeft = school.Ticks;
+            Begin(unpaid);
             return null;
         }
-        var next = _queue[0];
+        var next = _queue[turn];
         if (next.Tool >= 0 && _input[next.Tool] < 1) return null;
         foreach (var pay in school.Pay)
         {
@@ -733,11 +744,42 @@ public sealed class Building
             if (!enough) continue;
             foreach (var a in pay) _input[a.Good] -= a.Count;
             if (next.Tool >= 0) _input[next.Tool]--;
-            Training = next.Index;
-            CycleTicksLeft = school.Ticks;
+            Begin(turn);
             return null;
         }
         return null;
+
+        // Den som lärs upp står först. De andra behåller sin ordning.
+        void Begin(int place)
+        {
+            var first = _queue[place];
+            _queue.RemoveAt(place);
+            _queue.Insert(0, first);
+            Training = first.Index;
+            CycleTicksLeft = school.Ticks;
+        }
+    }
+
+    // ---- Logens kö ----
+
+    /// <summary>Det som är beställt i logen och väntar på rekryter eller utrustning, det första först.</summary>
+    public IReadOnlyList<UnitOrder> Orders => _orders;
+
+    /// <summary>Högst så många beställningar av samma enhet får vänta på en gång.</summary>
+    public const int MostOrdered = 40;
+
+    /// <summary>Lägger till eller tar bort beställningar av en enhet. En ny enhet ställer sig sist.</summary>
+    internal void ChangeOrder(int unit, int change)
+    {
+        change = IntMath.Clamp(change, -MostOrdered, MostOrdered);
+        int i = _orders.FindIndex(o => o.Unit == unit);
+        int count = IntMath.Min(MostOrdered, (i < 0 ? 0 : _orders[i].Count) + change);
+        if (count <= 0)
+        {
+            if (i >= 0) _orders.RemoveAt(i);
+        }
+        else if (i < 0) _orders.Add(new UnitOrder(unit, count));
+        else _orders[i] = new UnitOrder(unit, count);
     }
 
     internal void AddToHash(ref StateHasher h)
@@ -754,6 +796,12 @@ public sealed class Building
         h.Add(Training);
         h.Add(_queue.Count);
         foreach (var q in _queue) h.Add(q.Index);
+        h.Add(_orders.Count);
+        foreach (var o in _orders)
+        {
+            h.Add(o.Unit);
+            h.Add(o.Count);
+        }
         h.AddSparse(_blocked);
         h.AddSparse(_held);
         h.AddSparse(_lockChosen);
@@ -768,6 +816,8 @@ public sealed class Building
         h.Add(Gathered);
         h.Add(TakenBy);
         h.Add(CaptureTicks);
+        h.Add(SiegeTicks);
+        h.Add(SiegeBy);
         h.Add(Damage);
         h.Add(StrikeTimer);
         h.Add(AwayUntil);

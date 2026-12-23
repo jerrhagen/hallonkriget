@@ -2,7 +2,7 @@
 Gränssnittets symboler, i samma bläck och akvarell som varorna. 128 px, visade i 20-48 px.
 
 Flikarna och verktygen är saker från gården. Spelets reglage (paus, hastighet, stäng, pilar) är
-penseldrag i en färg. Formationens kommandon är luvor i led, med pilar.
+penseldrag i en färg. Formationens kommandon är hjälmar i led, med pilar.
 """
 from __future__ import annotations
 
@@ -74,23 +74,33 @@ def forrad(c: Ikon) -> None:
         c.streck([(x, 6), (x, 118)], 2.6, TRA, spets=False)
 
 
-def _gubbe(c: Ikon, x: float, y: float, s: float, luva: str = "mossa_rod") -> None:
-    """Huvud och axlar på en pyssling rakt framifrån. Näsa och skägg, inga ögon behövs i den här storleken."""
-    t = lambda d: flytta(bana(d), x - 64, y - 64, s)
-    c.form(t("M20,122 C20,96 40,88 64,88 C88,88 108,96 108,122 Z"), "ull_gra", skugga=(-6, -5))
-    c.form(t("M34,56 C34,86 46,104 64,106 C82,104 94,86 94,56 Z"), "hud", skugga=None)
-    c.form(t("M34,68 C36,96 50,114 64,116 C78,114 92,96 94,68 C84,78 76,76 64,74 C52,76 44,78 34,68 Z"), "bjorkvitt",
-           skugga=(-5, -5))
-    c.form(t("M26,60 C28,34 44,18 74,4 C80,6 78,14 74,18 C92,28 100,44 102,60 Q64,46 26,60 Z"), luva, skugga=(-7, -4))
-    c.form([(px, py) for px, py in flytta(oval(64, 68, 9, 8), x - 64, y - 64, s)], "hud_rod", 3.0, skugga=None)
-    for ex in (49, 79):
-        (qx, qy), = flytta([(ex, 60)], x - 64, y - 64, s)
-        c.prick(qx, qy, 3.2)
+def _pyssling(c: Ikon, x: float, y: float, s: float, vante: str, troja: str, har: str) -> None:
+    """Huvud och axlar på en pyssling rakt framifrån, med vanten som mössa: samma ansikte som i art/people."""
+    def t(d):
+        return flytta(bana(d), x - 64, y - 64, s)
+
+    def o(cx, cy, rx, ry):
+        return flytta(oval(cx, cy, rx, ry), x - 64, y - 64, s)
+    c.form(t("M26,124 C26,104 42,96 64,96 C86,96 102,104 102,124 Z"), troja, skugga=(-6, -5))
+    for sida in (-1, 1):
+        c.form(o(64 + sida * 38, 66, 11, 11), "hud", 3.4, skugga=None)
+        c.form(o(64 + sida * 27, 62, 8, 17), har, 2.6, skugga=None)
+    c.form(t("M84,28 C94,12 110,8 116,16 C120,26 106,36 92,42 Z"), vante, 3.4, skugga=(-3, -3))
+    c.form(t("M34,46 C30,20 40,-2 62,-2 C84,-2 92,20 94,46 Z"), vante, skugga=(-7, -4))
+    c.form(t("M33,54 C32,88 46,102 64,102 C82,102 96,88 95,54 Z"), "hud", skugga=(-5, -4))
+    c.form(t("M28,56 L30,36 Q64,28 98,36 L100,56 Q64,46 28,56 Z"), ljus(vante, .35), 3.4, skugga=(-5, 0))
+    for sida in (-1, 1):
+        (kx, ky), = flytta([(64 + sida * 20, 78)], x - 64, y - 64, s)
+        c.fargfalt(oval(kx, ky, 6.5 * s, 5 * s), "hud_rod", .55)
+        (qx, qy), = flytta([(64 + sida * 13.5, 64)], x - 64, y - 64, s)
+        c.prick(qx, qy, 4.6)
+    c.form(o(66, 75, 8, 6.4), "#e9b48c", 2.6, skugga=None)
+    c.streck(t("M50,87 Q64,97 78,86"), 2.8)
 
 
 def folk(c: Ikon) -> None:
-    _gubbe(c, 88, 58, .72, "emalj_bla")
-    _gubbe(c, 46, 68, .88)
+    _pyssling(c, 90, 60, .70, "#b4473a", "#8f8464", "#b8743e")
+    _pyssling(c, 46, 68, .86, "#d9a83e", "#a5553f", "#c9ab68")
 
 
 def arme(c: Ikon) -> None:
@@ -245,7 +255,7 @@ def meny(c: Ikon) -> None:
 
 
 def utbilda(c: Ikon) -> None:
-    _gubbe(c, 50, 70, .88)
+    _pyssling(c, 50, 70, .82, "#d9a83e", "#a5553f", "#c9ab68")
     c.form("M88,10 L104,10 L104,26 L121,26 L121,42 L104,42 L104,59 L88,59 L88,42 L71,42 L71,26 L88,26 Z", GRON, 3.6,
            skugga=None)
 
@@ -261,10 +271,10 @@ def varning(c: Ikon) -> None:
 # --- armén --------------------------------------------------------------------------------------
 
 
-def _luva(c: Ikon, x: float, y: float, r: float = 13, farg: str = "mossa_rod") -> None:
-    """En man i ledet: en luva."""
-    c.form([(x - r, y + r * .85), (x - r * .7, y - r * .1), (x + r * .15, y - r * 1.25), (x + r * .75, y - r * .1),
-            (x + r, y + r * .85)], farg, 3.0, skugga=(-4, -2))
+def _hjalm(c: Ikon, x: float, y: float, r: float = 13, farg: str = ROD) -> None:
+    """En man i ledet: en hjälm ur köket, sedd rakt framifrån."""
+    c.form([(x - r * .82, y + r * .5), (x - r * .72, y - r * .45), (x, y - r * .95), (x + r * .72, y - r * .45), (x + r * .82, y + r * .5)], farg, 3.0, skugga=(-4, -2))
+    c.form([(x - r * 1.08, y + r * .78), (x - r * 1.02, y + r * .36), (x, y + r * .2), (x + r * 1.02, y + r * .36), (x + r * 1.08, y + r * .78), (x, y + r * .62)], ljus(farg, .3), 2.6, skugga=None)
 
 
 def anfall(c: Ikon) -> None:
@@ -309,20 +319,20 @@ def vand_vanster(c: Ikon) -> None:
 def fler_rader(c: Ikon) -> None:
     for y in (26, 62, 98):
         for x in (22, 56):
-            _luva(c, x, y, 14)
+            _hjalm(c, x, y, 14)
     _pil(c, "M100,12 L100,118", GRON, 15, 21)
 
 
 def farre_rader(c: Ikon) -> None:
     for x in (18, 49, 80, 111):
-        _luva(c, x, 34, 14)
+        _hjalm(c, x, 34, 14)
     _pil(c, "M64,82 L8,82", GRON, 15, 21)
     _pil(c, "M64,82 L120,82", GRON, 15, 21)
 
 
 def dela(c: Ikon) -> None:
     for x, y in ((18, 32), (18, 68), (110, 32), (110, 68)):
-        _luva(c, x, y, 14)
+        _hjalm(c, x, y, 14)
     c.streck([(64, 12), (64, 78)], 4.5)
     _pil(c, "M52,104 L6,104", GRON, 15, 20)
     _pil(c, "M76,104 L122,104", GRON, 15, 20)
@@ -330,7 +340,7 @@ def dela(c: Ikon) -> None:
 
 def sla_ihop(c: Ikon) -> None:
     for x, y in ((47, 32), (47, 68), (81, 32), (81, 68)):
-        _luva(c, x, y, 14)
+        _hjalm(c, x, y, 14)
     _pil(c, "M4,104 L58,104", GRON, 15, 20)
     _pil(c, "M124,104 L70,104", GRON, 15, 20)
 

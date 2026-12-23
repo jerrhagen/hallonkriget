@@ -53,7 +53,29 @@ public sealed class Pathfinder
     {
         result.Clear();
         LastCost = 0;
-        if (!CanReach(start, goal, move)) return false;
+        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+    }
+
+    /// <summary>
+    /// Den första stängda rutan på den kortaste vägen, för den som kan slå sönder det som står på rutorna som breakable säger
+    /// ja till. En sådan ruta räknas som en lång omväg, så att vägen går genom så få hus som möjligt. Null när vägen är öppen
+    /// eller när det inte hjälper att slå sönder något.
+    /// </summary>
+    public TilePoint? FirstObstacle(TilePoint start, TilePoint goal, MoveClass move, Func<int, bool> breakable)
+    {
+        if (!_map.Inside(start) || !_map.Inside(goal) || CanReach(start, goal, move) || !Search(start, goal, move, _through, false, breakable)) return null;
+        for (int i = 1; i < _through.Count; i++)
+            if (!_map.IsWalkable(_through[i], move) && breakable(_map.Index(_through[i]))) return _through[i];
+        return null;
+    }
+
+    private const int BreakCost = 400;
+    private readonly List<TilePoint> _through = new();
+
+    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable)
+    {
+        result.Clear();
+        LastCost = 0;
         int home = _map.OccupantAt(start);
 
         _search++;
@@ -91,7 +113,7 @@ public sealed class Pathfinder
                 bool diagonal = d >= 4;
                 if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx))) continue;
 
-                int g = _g[current] + (diagonal ? Diagonal : Straight) * _map.StepCost(next, move);
+                int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : _map.StepCost(next, move));
                 if (_seen[next] == _search && g >= _g[next]) continue;
                 _g[next] = g;
                 _parent[next] = current;
@@ -101,7 +123,7 @@ public sealed class Pathfinder
         }
         return false;
 
-        bool Open(int index) => _map.IsWalkable(index, move) || IsSameHouse(index, home, move);
+        bool Open(int index) => _map.IsWalkable(index, move) || IsSameHouse(index, home, move) || breakable?.Invoke(index) == true;
     }
 
     /// <summary>

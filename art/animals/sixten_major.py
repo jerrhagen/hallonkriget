@@ -66,12 +66,12 @@ def _sitter(docka, huvud):
         return rita
 
     def svans(c):
-        c.band([(-15, -4), (-26, -3), (-36, -4), (-41, -9)], 5.4, GRA, 1.3)
+        c.band([(-15, -4), (-26, -3), (-36, -4), (-41, -9)], 5.4, GRA, 1.3, rund=True)
         for x, y in ((-24, -3), (-31, -3.4)):
             c.strek([(x, y - 2.6), (x - 0.6, y + 2.6)], 2.0, RAND, spets=False)
 
     def tipp(c):
-        c.band([(-40, -8), (-43, -14), (-41, -20)], 5.0, GRA, 1.3)
+        c.band([(-40, -8), (-43, -14), (-41, -20)], 5.0, GRA, 1.3, rund=True)
         c.strek([(-44.5, -13.5), (-39.8, -14.5)], 2.2, RAND, spets=False)
 
     def lock(c):
@@ -138,11 +138,11 @@ def _fram(docka):
             c.form([(s * 0.8, -15), (s * 7, -16), (s * 7.6, -4), (s * 9, -1.5), (s * 8, 1), (s * 0.8, 1)], VIT, 1.2, skugga=0.1)
 
     def svans(c):
-        c.band([(13, -4), (21, -3), (25, 0), (19, 3)], 5.2, GRA, 1.3)
+        c.band([(13, -4), (21, -3), (25, 0), (19, 3)], 5.2, GRA, 1.3, rund=True)
         c.strek([(20.5, -6), (19.4, -0.4)], 2.0, RAND, spets=False)
 
     def tipp(c):
-        c.band([(20, 3), (10, 4.4), (1, 3.4)], 5.0, GRA, 1.3)
+        c.band([(20, 3), (10, 4.4), (1, 3.4)], 5.0, GRA, 1.3, rund=True)
         for x in (13, 6):
             c.strek([(x, 1.8), (x - 0.6, 6.4)], 2.0, RAND, spets=False)
 
@@ -174,7 +174,7 @@ def _sover(docka):
         c.ink(q, closed=True, width=1.4, amp=0.4)
 
     def svans(c):
-        c.band([(-24, -7), (-20, -1), (-8, 1), (4, 0.4)], 5.4, GRA, 1.3)
+        c.band([(-24, -7), (-20, -1), (-8, 1), (4, 0.4)], 5.4, GRA, 1.3, rund=True)
         for x in (-16, -8, -1):
             c.strek([(x, -2.6), (x - 0.6, 3.4)], 2.0, RAND, spets=False)
 

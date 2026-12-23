@@ -88,7 +88,7 @@ public class CoffeeBreakTests
         farm.RunUntil(() => man.Mood > 20, 1500, "drängen har bjudit på knäckebröd");
         Assert.Equal(20 + 30, man.Mood);
         Assert.Equal(farm.G("knackebrod"), hand.TrayFoodGood);
-        Assert.Equal(2, hand.TrayCoffee); // stugans två koppar
+        Assert.Equal(4, hand.TrayCoffee); // stugans fyra koppar
     }
 
     /// <summary>En gård med kaffe i stugan, en dräng vid dörren och grupper om fem i två led, tolv rutor därifrån.</summary>

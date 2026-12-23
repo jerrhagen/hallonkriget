@@ -100,6 +100,16 @@ public sealed class NarratorLines
         return owner == me ? "på vår mark" : owner == GameMap.NoOwner ? "i ingenmansland" : "på grannens mark";
     }
 
+    private static readonly string[] Quarters = { "norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst" };
+
+    /// <summary>Väderstrecket till platsen, sett från gårdens stuga.</summary>
+    public static string QuarterOf(GameState state, TilePoint at, byte me)
+    {
+        foreach (var b in state.Buildings)
+            if (b.Owner == me && b.Def.StartPeople.Length > 0) return Quarters[Hallonkriget.Sim.Military.Group.DirectionTo(b.Entrance, at, 2)];
+        return Quarters[2];
+    }
+
     private static string? NameOf(Terrain t) => t switch
     {
         Terrain.RaspberryThicket => "vid hallonsnåret",

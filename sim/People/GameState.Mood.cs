@@ -225,10 +225,25 @@ public sealed partial class GameState
         foreach (var b in _buildings)
         {
             if (b.Def.School is null || b.IsTaken) continue;
-            var done = b.UpdateSchool(room: Population(b.Owner) < Beds(b.Owner), unpaid: b.Training < 0 ? TraderWithoutPay(b) : -1);
+            var done = b.UpdateSchool(room: Population(b.Owner) < Beds(b.Owner), unpaid: b.Training < 0 ? TraderWithoutPay(b) : -1, turn: b.Training < 0 ? NextInLine(b) : 0);
             if (done is not null) SpawnProfession(b.Owner, done, b.Entrance);
         }
     }
+
+    /// <summary>
+    /// Den vars tur det är i Lillstugans kö: den första, eller den första som inget saknar när den som står före väntar på ett
+    /// verktyg som inte finns någonstans på gården. Är verktyget på väg väntar alla på det.
+    /// </summary>
+    private int NextInLine(Building school)
+    {
+        for (int i = 0; i < school.TrainingQueue.Count; i++)
+            if (HasToolFor(school, school.TrainingQueue[i])) return i;
+        return 0;
+    }
+
+    /// <summary>Finns verktyget den som lärs upp behöver, i Lillstugan, på väg dit eller någon annanstans på gården?</summary>
+    public bool HasToolFor(Building school, ProfessionDef profession) =>
+        profession.Tool < 0 || Available(school.Owner, profession.Tool) + school.Incoming[profession.Tool] > 0;
 
     /// <summary>
     /// Kaffet och verktygen kommer från handlaren, och handlaren kostar kaffe och ett verktyg. Den som har gjort av

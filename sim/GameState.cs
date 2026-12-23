@@ -164,6 +164,9 @@ public sealed partial class GameState
                 case CommandType.Equip:
                     if (OwnBuilding(c.Player, c.A) is { IsTaken: false }) Equip(c.Player, c.A, c.B, c.C);
                     break;
+                case CommandType.OrderUnits:
+                    OrderUnits(c.Player, c.A, c.B, c.C);
+                    break;
                 case CommandType.MoveGroup:
                     if (OwnGroup(c.Player, c.A) is { } sent && PlaceToStop(sent, new TilePoint(c.B, c.C)) is { } stop) MoveGroup(c.Player, c.A, stop);
                     break;
@@ -348,6 +351,7 @@ public sealed partial class GameState
     {
         Map.Grow(TickCount, Data.Outdoor.TreeGrowTicks, Data.Outdoor.CropGrowTicks);
         UpdateSchools();
+        UpdateOrders();
         UpdateDemolitions();
         CountGear();
         foreach (var b in _buildings)

@@ -56,25 +56,26 @@ public class DiaryTests
     }
 
     [Fact]
-    public void TenGeeseTakeTheShed()
+    public void TenRakesTakeTheShedAndGetTheCreditNotTheGeese()
     {
         var farm = new Farm();
         var shed = House(farm, 1, "boden", 20, 10);
         House(farm, 0, "boden", 2, 2);
-        var geese = Soldiers(farm, 0, "gasskvadronen", 10, shed.Entrance.X - 2, shed.Entrance.Y + 1);
+        var men = Soldiers(farm, 0, "rafsbrigaden", 10, shed.Entrance.X - 2, shed.Entrance.Y + 1);
+        Soldiers(farm, 0, "gasskvadronen", 15, shed.Entrance.X - 2, shed.Entrance.Y + 3);
         MatchMemory ours = new(farm.State, 0), theirs = new(farm.State, 1);
-        Take(farm, geese, shed, ours, theirs);
+        Take(farm, men, shed, ours, theirs);
 
         Assert.Equal(0, farm.State.Winner);
         var taken = Assert.Single(ours.Taken);
-        Assert.Equal((10, "gasskvadronen", true), (taken.Count, farm.Data.Units[taken.Unit].Id, taken.IsStorage));
+        Assert.Equal((10, "rafsbrigaden", true), (taken.Count, farm.Data.Units[taken.Unit].Id, taken.IsStorage));
         Assert.Equal(shed.Id, ours.BlowTo(1)!.House!.Building);
 
         // Sixten vann och Major förlorade, samma händelse.
         string sixten = All(Write(farm.State, ours, 0)), major = All(Write(farm.State, theirs, 0));
         foreach (string diary in new[] { sixten, major })
         {
-            Assert.Contains("tio gäss", diary, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("tio man med räfsa", diary, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("boden", diary, StringComparison.OrdinalIgnoreCase);
         }
         // Ingen slogs, men hus togs: det är inte samma sak som att ingenting hände.
@@ -88,11 +89,11 @@ public class DiaryTests
         var farm = new Farm();
         var shed = House(farm, 1, "boden", 20, 10);
         House(farm, 0, "boden", 2, 2);
-        var geese = Soldiers(farm, 0, "gasskvadronen", 5, shed.Entrance.X - 2, shed.Entrance.Y + 1);
+        var men = Soldiers(farm, 0, "rafsbrigaden", 5, shed.Entrance.X - 2, shed.Entrance.Y + 1);
         var memory = new MatchMemory(farm.State, 0);
-        Take(farm, geese, shed, memory);
+        Take(farm, men, shed, memory);
         Assert.True(memory.IsOver);
-        Soldiers(farm, 1, "rafsbrigaden", 5, geese[0].Tile.X, geese[0].Tile.Y + 2);
+        Soldiers(farm, 1, "rafsbrigaden", 5, men[0].Tile.X, men[0].Tile.Y + 2);
         Run(farm, 100, memory);
         Assert.Contains(farm.State.People, p => p.CombatTicks > 0 || p.Owner == 1 && p.Unit < 0);
         Assert.Empty(memory.Battles);

@@ -2,6 +2,59 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Det som kändes orättvist (F1)
+
+Underlaget är de tre dagböckerna (`docs/granskning/dagbocker.md`) och det som stabilitetsgranskningen lämnade att avgöra.
+
+**Varsel om anfall.** När en grannes armé bryter upp mot vår gård säger berättaren att damm syns i öster, en ring på minikartan följer den, och rådgivaren säger hur många de är och när de är framme. När den går mot ett visst hus sägs det också, och huset är inringat på kartan.
+
+- Utkiken (`sim/Advice/Lookout.cs`) läser bara tillståndet, så varje spelare får sitt eget varsel och ingen annans. En människas armé räknas när den har lämnat sin gård och har fått order att ta något av våra hus, slå våra soldater hemma eller ställa sig hos oss. En människa som flyttar soldater på sin egen mark röjer inget. Färre än tre är en utflykt, om de inte ska ta ett hus. Av datorns våg räknas alla med när de första har gått, också de snabba som väntar hemma.
+- *Hur lång tid före:* mot en människa som bara står och tittar minst 55 sekunder före det första slaget (test, tre matcher). Dator mot dator, där den anfallna går ut och möter, 68 sekunder i snitt före matchens första slag på gården, hälften över 70 och en tiondel under 49 (100 matcher; `sim.cli -- dator` skriver ut det). Den som själv har varit ute och förlorat får ett motanfall av dem som redan står utanför: där får var femtonde inget varsel alls. Det är så det ska vara, för den striden har redan börjat.
+- I ett uppdrag finns redan rader om vågorna. Där kommer ringen och rådgivarens rad, men inte berättarens.
+
+**Djur tar inga hus.** Det krävs en människa vid dörren, för att ta ett hus och för att ta tillbaka det (`UnitDef.TakesHouses`: räfsor, garde, pojkar, kaffedrängar, ryttare, traktorn, katapulten och gubben). Gäss och höns skrämmer folk som förut, försvarar ett hus och hindrar att det tas tillbaka. Har de stått vid en dörr i tjugo sekunder utan att någon försvarar går den som arbetar där hem. Lagren rör de inte, och rekryterna i logen är inte rädda för gäss.
+
+- *Uppdrag 5* går att förlora ändå: `animals_seconds` på målet `keep`. Har gässen hållit hönshusets dörr i fyrtio sekunder räknas det som förlorat, tjugo tills folket går och tjugo till. Den röda ramen och nedräkningen visar den tiden. Sidan efteråt säger att huset står kvar men att fåglarna bestämmer där.
+- Den som gör ingenting i uppdrag 5 förlorar efter 8,1 minuter i stället för 7,8.
+
+**Samma sak högst två gånger.** Det gäller råden och varningarna. Efter andra gången står rådet kvar i en halv minut och viks sedan undan. Ringen är kvar, och ett klick på honom säger det igen. En varning får komma tillbaka när läget har varit borta i tre minuter. Undantagen är sådant som är nytt varje gång: någon gav upp, eller en armé är på väg.
+
+**Under en strid talar han om striden**, från varslet till en kvart minut efter det sista slaget: varslet, huset som håller på att falla, och vad som står i logen ("I logen står elva rekryter, och där finns utrustning till tolv"). Logen ringas in. Allt annat väntar.
+
+**Köerna.**
+
+- *Lillstugan:* den som väntar på ett verktyg som inte finns någonstans på gården släpper förbi dem som inget saknar, och står kvar. Är verktyget på väg behåller alla sin plats.
+- *Logen har en kö* (kommandot `OrderUnits`). Ett klick beställer en, skift fem. Kön står överst i logen med antalet per enhet, ett klick där tar bort en. Den första i kön går först, men fattas något till den görs det som går. Högst fyrtio per enhet. Tas logen är kön borta. `Equip` finns kvar för datorn och spelplanerna.
+
+**Starten:** 12 sten, 4 kaffe och 4 verktyg i stället för 9, 2 och 2. Stenen räcker till de sex första husen med två över (förut nio stenar till hus för tio), så ordningen är inte ett prov längre, och fyra elever kan läras upp innan Lanthandeln står. Stugan rymmer 50 och börjar på 46.
+
+**Småsakerna.**
+
+- *Spärren i Förråd* kräver två klick: det första frågar och ringar in varan. Berättaren säger vad som är spärrat. Ett klick släpper den.
+- *Ett hus som inte får plats* får ett rött kryss där man klickade, och berättaren säger att det inte ställdes ut och varför.
+- *Folkets knappar* är större, har huset där yrket arbetar i hörnet, och namnet på en lapp alldeles ovanför när man pekar.
+- *Uppdrag 3* röjer tre rutor i stället för sex. Spelplanen tar 7,3 minuter i stället för 12.
+- *Holger mäter* hemma hos sig, enligt vad han själv skriver i tidningen, och varken måttbandet eller stolen vid gränsen nämns längre. Ingen ska leta efter någon som inte finns på kartan.
+
+**Ur stabilitetsgranskningen.**
+
+- *Den som bygger in sig* får veta det: vid musen innan huset ställs ut, av berättaren när det görs och av rådgivaren om det står kvar. Det gäller en dörr, eget folk och hela gården. Det är inte förbjudet, för det kan vara meningen. En gärdsgård tvärs över kartan ger ingen varning vid musen.
+- *Lätt mot lätt tar slut.* En lätt dator som inte har blivit anfallen anfaller ändå efter 75 minuter (`attacks_after_minute`). 60 matcher fick alla en vinnare, efter 79–116 minuter. Torpet vinner bara en tredjedel av dem: lätt mot lätt har aldrig varit mätt, för den tog aldrig slut. Det hör till F7.
+- *En rad hus stänger inte ute alla längre.* Katapulten, traktorn och fläskkavalleriet bryter sig igenom ett hus (150 i hållfasthet, en gärdsgård har 60), men bara när det inte finns någon väg till det de är på väg till, och bara det hus som står på den kortaste vägen dit. Huset är sedan borta. Det valdes för att det inte går att missbruka: den som anfaller kan inte välja att riva, och den som försvarar sig slipper det genom att lämna en lucka. Stugan går aldrig sönder, så ingen förlorar sitt sista förråd så. Räfsor och gäss blir kvar utanför tills någon har öppnat.
+
+**Mätt** dator mot dator på Grannarna, normal, 400 matcher, högst 120 minuter. O8 slogs ihop under tiden, så jämförelsen görs två gånger. Med 800 matcher är två omgångar om 400.
+
+| Mått | F0 | F0 och F1 (800) | O8 (800) | O8 och F1, som det är nu (800) |
+| --- | --- | --- | --- | --- |
+| Torpet, Storgården | 51,8 och 48,3 % | 50 och 49,8 % | 53,6 och 46 % | 46,9 och 52,8 % |
+| Slut inom 45–75 minuter | 94,5 % | 93,1 % | 80,9 % | 77 % |
+| Matchens längd i snitt | 60 minuter | 60 minuter | | 68 minuter |
+| Matchens första anfall | minut 48, 27,5 soldater | minut 48, 27,5 | minut 51, 24,9 | minut 51, 25,2 |
+
+- Djurregeln för sig, med den gamla starten: Torpet 45,3 och Storgården 54,8 procent av 400. Troligen är det Torpets höns, som ofta var de första vid dörren. Med den mildare starten blev det jämnt igen.
+- *Marginalen är liten på matchlängden.* De två omgångarna gav 75,5 och 78,5 procent inom 45–75 minuter, och gränsen är 75. De långa matcherna är dragkamper där båda arméerna tar slut i varje anfall. F9 skriver om närstriden, och då mäts det om (F7).
+- Brödgården svarar ja (18–21 bröd per fem minuter). Uppdragens tio spelplaner vinner med tre frön. Uppdrag 10 med frö 7 tar 43 minuter i stället för 34, men det gjorde det redan efter O8.
+
 ## 2026-12-23: Datorn med fyra gårdar (O8)
 
 På Hallonbacken vann Torpet 33–36 procent, trots att lägren är jämna med två gårdar. Målet är 40–60. **Det är inte nått: 35,5 procent av 408 matcher.** Orsaken är känd och till en del rättad, startplatserna är jämna och kartorna för två är kvar inom sina mål.
@@ -87,6 +140,18 @@ Aron såg fyra klipp ur spelet på mobilen, utan ljud. Det han sade, och vad det
 - **Folk som står stilla ska leva.** I dag finns en enda vilorörelse. Det blir ett tiotal små rörelser som väljs slumpvis i vyn (F9).
 - **Figurerna ritas om** (F10): mindre trädgårdstomte med bollnäsa, mer svensk bilderbok. Regeln från omtaget står kvar: inget lånas från någon annans figurer. Först ett prov med sex figurer som Aron får se, sedan alla.
 - Ljudet har han inte hört än.
+
+## 2026-12-23: Figurerna ritas om (F10)
+
+Alla människor, pysslingar och soldater är omritade så att de hör till samma bok som husen. Stilen står i `art/STIL.md` under Figurerna. Provet med de sju första ligger i `docs/stilprov/omritning-prov.jpg`; pysslingens ansikte gjordes sedan om.
+
+- *Människorna* är fem huvuden höga i stället för tre, med krum rygg, stora händer och egna ansikten. Lika höga som förut, så att de får plats vid husen. De små husens dörrar är fortfarande för låga för dem; figurerna skulle bli oläsliga om de krympte.
+- *Pysslingarna* är barn i för stora kläder som bor under golvet: runda kinder, stora ögon, barfota. Alla på Torpet utom Algot är pysslingar, i alla yrken. Det är också det som skiljer lägren åt på håll.
+- *Huvudbonaden är något som blivit över* och hör till yrket: kotte, valnötsskal, kapsyl, mutter, konservburk, hallon. Ingen toppluva och ingen röd bollnäsa någonstans, inte heller i ikonerna och på kartbordet.
+- *Kökshjälmarna* är bara utseende. Räfsbrigaden har kaffekopp eller durkslag, gardet en grytlapp eller bakplåt på bröstet. Reglerna och utrustningen i `units.json` är orörda.
+- *Åtta människokroppar och fyra pysslingkroppar* i stället för en av varje. Var och en har sitt skelett i riggen, som är 2,9 MB mot 1,3 förut. Atlasen är 3072 punkter bred.
+- *Mörk ytterkontur på håll.* Under zoom 0,85 ritas figurens siluett i bläck bakom den. Spelet börjar i zoom 0,5, och där försvann pysslingarna annars mot gruset.
+- *Djuren* har fått samma linje. Kon är omritad och Sixtens svans har fått en spets; resten passade ihop som de var.
 
 ## 2026-12-23: Snabbstart och grusväg (F0)
 

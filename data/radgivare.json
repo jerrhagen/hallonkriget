@@ -1,8 +1,44 @@
 {
-  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. {antal}, {byggnad}, {yrke} och {vara} byts ut.",
+  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de sex första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk} och {utrustning}.",
   "sixten": {
     "namn": "Sixten",
     "varningar": {
+      "hus_faller": [
+        "Någon står i dörren till {byggnad} och låtsas bo där. Skicka soldater dit nu.",
+        "{byggnad} är snart grannens. Det räcker att någon av våra ställer sig vid dörren."
+      ],
+      "anfall_pa_vag": [
+        "{vilka} är på väg hit. De är framme {tid}. Ställ alla på ett ställe.",
+        "Jag sitter på taket och räknar till {vilka}. De är här {tid}, och de har inte med sig kaffe."
+      ],
+      "anfall_mot_hus": [
+        "{vilka} går mot {byggnad}. De är där {tid}.",
+        "Det är {byggnad} de vill åt. Jag räknar till {vilka}, framme {tid}."
+      ],
+      "loge_redo": [
+        "I logen står {rekryter}, och där finns utrustning till {utrustning}. Klicka på Logen och beställ.",
+        "{rekryter} väntar i logen, med utrustning till {utrustning} bredvid sig. De har inte sagt något. Nu har jag gjort det."
+      ],
+      "loge_utan_utrustning": [
+        "{rekryter} står i logen utan något att hålla i. Beställ ändå, så går de ut när räfsorna kommer.",
+        "I logen står {rekryter} tomhänta. Det är Snickarboden och Smedjan som avgör nu."
+      ],
+      "loge_utan_rekryter": [
+        "Det ligger utrustning till {utrustning} i logen, och ingen att ge den till. Utbilda rekryter i Lillstugan.",
+        "Utrustning till {utrustning}, och en tom loge. Rekryter behöver bara en kopp kaffe."
+      ],
+      "instangt_hus": [
+        "Ingen kommer fram till {byggnad}. Det står hus i vägen på alla håll. Riv något, eller lämna en lucka nästa gång.",
+        "{byggnad} är inbyggd. Jag kommer dit över taket, men det gör inte bärarna."
+      ],
+      "instangt_folk": [
+        "{folk} är inbyggda och kommer inte hem. Riv något innan de blir hungriga.",
+        "{folk} står bakom ett hus som inte har någon baksida. De kommer inte ut av sig själva."
+      ],
+      "instangd_gard": [
+        "Vi har byggt igen gården. Ingen kommer ut, och ingen in. Det senare kanske är meningen.",
+        "Det finns ingen väg ut från gården längre. Holgers traktor gör en om den får tid på sig."
+      ],
       "inget_kafferep": [
         "Folk är hungriga och det finns inget kafferep att gå till. Jag nämner det bara.",
         "Ingen har byggt något kafferep. Jag har själv ätit, så för min del går det bra."
@@ -76,6 +112,42 @@
   "major": {
     "namn": "Major",
     "varningar": {
+      "hus_faller": [
+        "Fiende vid dörren till {byggnad}. Skicka soldater dit genast.",
+        "{byggnad} är nära att falla. En man vid dörren stoppar det."
+      ],
+      "anfall_pa_vag": [
+        "Fiende på marsch: {vilka}. Framme {tid}. Samla hela styrkan på ett ställe.",
+        "Rapport från gränsen. {vilka} på väg hit. Framme {tid}."
+      ],
+      "anfall_mot_hus": [
+        "Deras anfallsmål är {byggnad}. Styrka: {vilka}. Framme {tid}.",
+        "{vilka} går mot {byggnad}. Framme {tid}. Vi ska vara där först."
+      ],
+      "loge_redo": [
+        "I logen: {rekryter}. Utrustning till {utrustning}. Klicka på Logen och beställ. Det är bråttom.",
+        "{rekryter} sitter i logen med utrustning till {utrustning}. Det är inte där kriget är."
+      ],
+      "loge_utan_utrustning": [
+        "I logen: {rekryter}, utan utrustning. Beställ ändå, så rycker de ut när den kommer.",
+        "{rekryter} i logen, och ingen har något att hålla i. En man utan räfsa är bara en man."
+      ],
+      "loge_utan_rekryter": [
+        "Utrustning till {utrustning} i logen. Rekryter saknas. Utbilda fler i Lillstugan.",
+        "Logen är tom på folk men har utrustning till {utrustning}. Det är fel ordning."
+      ],
+      "instangt_hus": [
+        "{byggnad} går inte att nå. Bebyggelsen är för tät. Riv något.",
+        "Alla vägar till {byggnad} är stängda, av oss själva. Lämna en lucka mellan husen."
+      ],
+      "instangt_folk": [
+        "{folk} är instängda bakom våra egna hus. Riv något innan de svälter.",
+        "{folk} kommer inte hem. Vägen är bebyggd."
+      ],
+      "instangd_gard": [
+        "Gården är stängd runt om av våra egna hus. Ingen kommer ut.",
+        "Det finns ingen väg ut. En vedkatapult gör en åt grannen om den får stå där."
+      ],
       "inget_kafferep": [
         "Manskapet är hungrigt och det finns inget kafferep. Det är ett allvarligt fel i planeringen.",
         "Inget kafferep. Folk står i givakt och tänker på mat."
@@ -151,12 +223,12 @@
       { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "En stuga, en gubbe och sexton brädor. Börja med Skogshuggarkojan intill granarna, så blir det fler brädor." },
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Sågboden gör timmer till brädor. Bygg den innan de sexton är slut, annars blir det inte mer." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och stugan. På en stig går alla dubbelt så fort, och de ska gå många gånger." },
-      { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och en stenröjare tar sten ur den grå marken. Stenen vi har räcker precis till och med Kafferepet." },
+      { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och en stenröjare tar sten ur den grå marken. Stenen vi har räcker till de första husen, inte till alla." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Nu Kafferepet, innan någon blir hungrig. Alla äter där. Jag brukar sitta under bordet." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Ställ Fiskeboden vid vattnet, så finns det mat tills vi har bröd." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där lär de sig yrken. Varje elev kostar en kopp kaffe, och de flesta ett verktyg." },
-      { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Vi har två koppar kaffe. Lanthandeln har mer. Den ska stå intill landsvägen." },
-      { "start": "vanlig", "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "Utbilda en handlare först av alla, annars tar kaffet slut och då kan ingen lära sig att köpa mer." },
+      { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Vi har fyra koppar kaffe. Lanthandeln har mer. Den ska stå intill landsvägen." },
+      { "start": "vanlig", "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "Glöm inte en handlare. Kaffet räcker till fyra elever, och det är handlaren som köper mer." },
       { "start": "vanlig", "efter": { "built": "lanthandeln" }, "tills": { "made": { "verktyg": 1 } }, "valt": "verktyg", "text": "Klicka på Lanthandeln och välj verktyg mot ved. Två eller tre räcker så länge." },
       { "start": "vanlig", "efter": { "made": { "verktyg": 1} }, "tills": { "made": { "kaffe": 1} }, "valt": "kaffe", "text": "Byt nu Lanthandeln till kaffe mot ved, och låt den stå där. Alla elever dricker en kopp, men bärare och rekryter behöver inget verktyg." },
       { "start": "vanlig", "efter": { "made": { "kaffe": 1 } }, "tills": { "profession": { "barare": 8 } }, "text": "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Allt som ligger och väntar utanför husen väntar på dem." },
@@ -170,7 +242,7 @@
       { "efter": { "built": "logen" }, "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör räfsor. Den vill ha brädor, och till verktyg järn. Räfsor först." },
       { "efter": { "placed": "snickarboden" }, "tills": { "profession": "snickare" }, "text": "Snickarboden behöver en snickare. Lillstugan vet hur man gör en." },
       { "efter": { "built": "snickarboden" }, "tills": { "made": { "rafsa": 1 } }, "valt": "rafsa", "text": "Klicka på Snickarboden och välj räfsor. Annars väntar den på järn till verktyg." },
-      { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. Välj dem sedan med vänster musknapp och peka ut platsen med höger." },
+      { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje man. De ställer sig i kö och går ut när rekryterna och räfsorna finns. Välj dem sedan med vänster musknapp och peka ut platsen med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut tar soldaterna rast och vill ha kaffe. Beställ en kaffedräng i Logen, så bär han ut det till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. Grannen kommer med över tjugo. Utbilda rekryter tills vi är lika många, och mer bröd åt dem." },
       { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
@@ -180,12 +252,12 @@
       { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "Sexton brädor. Det räcker inte långt. Börja med Skogshuggarkojan, intill skogen." },
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Sågboden gör brädor av timret. Bygg den innan förrådet är tomt. Det är en order." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och mangårdsbyggnaden. Rak. På en stig går alla dubbelt så fort." },
-      { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved. Stenröjarboden tar sten ur den grå marken. Stenen vi har räcker precis till och med Kafferepet." },
+      { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved. Stenröjarboden tar sten ur den grå marken. Stenen vi har räcker till de första husen, inte till alla." },
       { "start": "vanlig", "tills": { "placed": "kafferepet" }, "text": "Kafferepet. Folket ska ha mat innan det blir hungrigt, inte efter." },
       { "start": "vanlig", "tills": { "placed": "fiskeboden" }, "text": "Vi har en fiskare utan fiskebod. Ställ Fiskeboden vid vattnet." },
       { "start": "vanlig", "tills": { "placed": "lillstugan" }, "text": "Bygg Lillstugan. Där utbildas manskapet. Varje elev kostar en kopp kaffe, och de flesta ett verktyg." },
-      { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Kafferesurser: två koppar. Bygg Lanthandeln, intill landsvägen. Där finns mer." },
-      { "start": "vanlig", "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "Utbilda en handlare först. Tar kaffet slut dessförinnan kan ingen utbildas alls." },
+      { "start": "vanlig", "tills": { "placed": "lanthandeln" }, "text": "Kafferesurser: fyra koppar. Bygg Lanthandeln, intill landsvägen. Där finns mer." },
+      { "start": "vanlig", "efter": { "built": "lillstugan" }, "tills": { "profession": "handlare" }, "text": "En handlare ska vara bland de fyra första. Därefter är kaffet slut, och det är handlaren som köper mer." },
       { "start": "vanlig", "efter": { "built": "lanthandeln" }, "tills": { "made": { "verktyg": 1 } }, "valt": "verktyg", "text": "Klicka på Lanthandeln och välj verktyg mot ved." },
       { "start": "vanlig", "efter": { "made": { "verktyg": 1} }, "tills": { "made": { "kaffe": 1} }, "valt": "kaffe", "text": "Byt nu till kaffe mot ved. Alla elever dricker en kopp. Bärare och rekryter behöver inget verktyg." },
       { "start": "vanlig", "efter": { "made": { "kaffe": 1 } }, "tills": { "profession": { "barare": 8 } }, "text": "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Varor som ligger utanför husen är oordning." },
@@ -199,7 +271,7 @@
       { "efter": { "built": "logen" }, "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör räfsor av brädor. Välj räfsor. En man utan räfsa är bara en man." },
       { "efter": { "placed": "snickarboden" }, "tills": { "profession": "snickare" }, "text": "Snickarboden saknar snickare. Utbilda en." },
       { "efter": { "built": "snickarboden" }, "tills": { "made": { "rafsa": 1 } }, "valt": "rafsa", "text": "Klicka på Snickarboden och välj räfsor. Bara räfsor." },
-      { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick per rekryt. Välj gruppen med vänster musknapp och ge order med höger." },
+      { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick per man. Beställningarna står i kö tills rekryter och räfsor finns. Välj gruppen med vänster musknapp och ge order med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffedräng i Logen. En dräng räcker till tio man. Den som blir utan tappar humöret." },
       { "efter": { "built": "logen" }, "tills": { "placed": { "angen": 1, "ladugarden": 1 } }, "text": "Kaffet behöver inte kosta ved. Bygg Ängen och Ladugården. Hö och vatten blir mjölk." },
       { "efter": { "built": "ladugarden" }, "tills": { "placed": "mjolkpallen" }, "text": "Ställ Mjölkpallen vid landsvägen. Mejeribilen ger en kopp kaffe för varje mjölk, klockan sex. Lanthandeln vill ha två." },
@@ -235,13 +307,13 @@
     ],
     "stenbacken": [
       { "tills": { "placed": "stenrojarboden" }, "text": "Stenröjarboden ska stå högst åtta rutor från stenen. Ställ den vid backen i öster. Vi har en stenröjare som väntar." },
-      { "tills": { "placed": { "stenrojarboden": 2 } }, "text": "En man och sex rutor. Det blir midsommar igen. Bygg en stenröjarbod till, gärna två." },
+      { "tills": { "placed": { "stenrojarboden": 2 } }, "text": "En man och tre rutor. Det blir midsommar igen. Bygg en stenröjarbod till, gärna två." },
       { "efter": { "placed": { "stenrojarboden": 2 } }, "tills": { "profession": { "stenrojare": 2 } }, "text": "Den nya boden vid backen behöver en stenröjare. Lillstugan lär upp dem. Vi har kaffe till fyra." },
       { "tills": { "placed": { "boden": 2 } }, "text": "Stenen måste ligga någonstans. När Boden är full slutar röjarna, för de har ingenstans att göra av den. Bygg en bod till." },
       { "efter": { "placed": { "boden": 2 } }, "text": "Bärarna gör allt i tur och ordning, även när det är bråttom. Klicka på den nya boden och sedan på staplarna under namnet. Är alla tre röda går de dit först." },
       { "efter": { "placed": "stenrojarboden" }, "stig_till": "stenrojarboden", "text": "Dra en stig till stenbacken. Bärarna går där hela dagen, och de säger ingenting, men jag ser det på dem." },
       { "efter": { "placed": { "boden": 2 }, "have": { "sten": 12 } }, "tills": { "gravel": 1 }, "text": "Stenen kan ligga på stigen också. Ta Grusväg bredvid Stig och dra över den: en sten per ruta, och bärarna går fortare hela vägen. Fast då måste de bära dit den först." },
-      { "efter": { "minute": 12 }, "text": "Holger mäter. Låt honom mäta." }
+      { "efter": { "minute": 5 }, "text": "Holger mäter hemma hos sig, efter vad han själv skriver i tidningen. Låt honom mäta." }
     ],
     "skrothogen": [
       { "tills": { "placed": "skrotboden" }, "text": "Skrotboden först. Den hämtar skrot inom åtta rutor. Högen ligger bakom myren, så gå runt." },
@@ -256,7 +328,7 @@
       { "rekryter": 10, "text": "Utbilda rekryter i Lillstugan, tio stycken, medan Logen byggs. De kostar kaffe men inga verktyg. Gäss skräms i grupp, och då ska vi också vara en grupp." },
       { "tills": { "made": { "rafsa": 1 } }, "valt": "rafsa", "text": "Klicka på Snickarboden och välj räfsor. En man med en räfsa går inte att resonera med. En gås inser det förr eller senare." },
       { "efter": { "equipped": { "rafsbrigaden": 6 } }, "tills": { "minute": 7 }, "text": "Ställ räfsorna vid hönshuset, alla på samma ställe. Dra en ruta runt dem med vänster musknapp och peka ut platsen med höger." },
-      { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 10 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. De väntar där inne och hör allt vi säger." },
+      { "efter": { "built": "logen" }, "tills": { "equipped": { "rafsbrigaden": 10 } }, "text": "Klicka på Logen och beställ tio ur Räfsbrigaden, ett klick för varje man. De går ut när räfsorna är klara. De väntar där inne och hör allt vi säger." },
       { "efter": { "minute": 7 }, "rekryter": 15, "text": "De kommer tillbaka, och de blir fler. Fem räfsor till, tack. De nya står kvar vid Logen tills någon skickar dem till hönshuset. Lanthandeln byter ved mot kaffe." },
       { "efter": { "minute": 11 }, "text": "Gäss är farliga på nära håll. Låt alla gå fram på en gång, inte en i taget." }
     ],
@@ -274,7 +346,7 @@
       { "tills": { "placed": "barplockarstugan" }, "text": "Bärplockarstugan ska stå högst tio rutor från snåret. Det som ljusnar när du håller i den når plockaren. Resten får fåglarna." },
       { "tills": { "placed": "koket" }, "text": "Köket kokar sylt om man ber det. Ställ det mellan snåret och boden, så får hallonen kortare väg." },
       { "tills": { "profession": { "barplockare": 1, "kokerska": 1 } }, "text": "En bärplockare och en kokerska behövs. Det räcker med en av varje. Hallon är små, men de är många." },
-      { "efter": { "placed": "koket" }, "tills": { "blocked": "sylt" }, "text": "Bärarna ställer sylten på kafferepet om ingen säger ifrån. Öppna Förråd och klicka på sylten, så är den spärrad och blir kvar." },
+      { "efter": { "placed": "koket" }, "tills": { "blocked": "sylt" }, "text": "Bärarna ställer sylten på kafferepet om ingen säger ifrån. Öppna Förråd och klicka två gånger på sylten, så är den spärrad och blir kvar." },
       { "efter": { "built": "koket" }, "valt": "sylt", "text": "Klicka på Köket och välj sylt, inte pannkakor. Jag vet hur det låter." },
       { "rekryter": 6, "text": "Fem av Holgers drängar står vid snåret. De ska bort. Utbilda sex rekryter i Lillstugan, så är vi fler." },
       { "efter": { "built": "logen" }, "tills": { "equipped": { "hogaffelgardet": 4 } }, "text": "Klicka på Logen. Där finns utrustning till fyra i Högaffelgardet, och räfsor till de andra." },

@@ -53,12 +53,15 @@ public class ComputerTests
     }
 
     [Fact]
-    public void AnEasyComputerNeverAttacksFirst()
+    public void AnEasyComputerDoesNotAttackFirstBeforeMinuteSeventyFive()
     {
         var s = Match(3, Difficulty.Easy);
-        RunMinutes(s, 100);
+        RunMinutes(s, 75);
         Assert.Equal(-1, s.Winner);
         Assert.All(s.Players, p => Assert.Equal(0, p.BuildingsTaken));
+        // Stabilitetsgranskningen: lätt mot lätt tog aldrig slut. Nu gör den det.
+        while (s.Winner < 0 && s.TickCount < 200 * 600) s.Tick(Array.Empty<Command>());
+        Assert.True(s.Winner >= 0, "matchen tar aldrig slut");
     }
 
     // ---- Vad gården gör: samma regel för alla hus med flera recept ----

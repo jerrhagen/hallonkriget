@@ -175,6 +175,8 @@ public class AdvisorTests
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var advisor = new Advisor(Lines(), 0);
+        farm.Home.TakeOutput(farm.G("kaffe"));
+        farm.Home.TakeOutput(farm.G("kaffe"));
         int saturday = GameClock.WeekTicks * 5 / 7 + 1;
         var said = Run(farm, advisor, saturday + Advisor.Grace + 20, () =>
         {
@@ -216,6 +218,21 @@ public class AdvisorTests
         var advisor = new Advisor(Lines(), 0) { Chatter = false };
         SetMood(farm, 25);
         var said = Run(farm, advisor, Advisor.Grace + 100);
+        Assert.Contains(said, r => r.Warning == WarningKind.NoTable);
+    }
+
+    /// <summary>Granskningen: samma sak tjugo gånger, också medan gården togs. Det sägs två gånger tills det har varit borta en stund.</summary>
+    [Fact]
+    public void AWarningIsSaidTwiceAndNotAgainUntilItIsNew()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var advisor = new Advisor(Lines(), 0) { Chatter = false };
+        void Hungry() => SetMood(farm, 25);
+        var said = Run(farm, advisor, 5 * Advisor.BubbleInterval, Hungry);
+        Assert.Equal(2, said.Count(r => r.Warning == WarningKind.NoTable));
+        Assert.Contains(WarningKind.NoTable, advisor.Active);
+        Run(farm, advisor, Advisor.BubbleInterval + 100, () => SetMood(farm, 100));
+        said = Run(farm, advisor, Advisor.BubbleInterval, Hungry);
         Assert.Contains(said, r => r.Warning == WarningKind.NoTable);
     }
 
