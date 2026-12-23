@@ -186,6 +186,17 @@ public partial class Gard : Node2D
     /// <summary>Öppnar ett hus efter namn eller nummer, för skärmbilder och Regi.cs. Finns det flera är det egna först.</summary>
     public void Choose(string house)
     {
+        if (house.StartsWith("person:") || house.StartsWith("folk:"))
+        {
+            // Ett nummer, eller den första med yrket eller enheten: folk:barare, folk:rafsbrigaden. Grannens med ! före.
+            string who = house.Split(':')[1].TrimStart('!');
+            bool ours = !house.Contains('!');
+            var found = _match.State.People.FirstOrDefault(p => int.TryParse(who, out int number) ? p.Id == number
+                : (p.Owner == _match.LocalPlayer) == ours && (p.Unit >= 0 ? _match.Data.Units[p.Unit].Id == who
+                    : p.Profession == who || who == (p.Role switch { Sim.People.PersonRole.Carrier => "barare", Sim.People.PersonRole.Laborer => "hantlangare", Sim.People.PersonRole.Recruit => "rekryt", _ => "" })));
+            if (found is not null) _hud.SelectPerson(found.Id);
+            return;
+        }
         if (int.TryParse(house, out int id)) _hud.SelectBuilding(id);
         else if (_match.State.Buildings.Where(b => b.Def.Id == house && !b.Demolished).OrderBy(b => b.Owner == _match.LocalPlayer ? 0 : 1).FirstOrDefault() is { } found) _hud.SelectBuilding(found.Id);
     }
@@ -243,6 +254,9 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
         if (!Regi.Active) pan += EdgePan();
         FollowMascot();
+        // Den som flyttar kartan själv har slutat följa.
+        if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
+        _hud.KeepUp(delta);
         _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
@@ -318,7 +332,7 @@ public partial class Gard : Node2D
         {
             var men = GroupStatus.Members(_hud, g).ToList();
             var at = men[0].Tile;
-            return $"{_hud.Data.Units[g.Unit].Name} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
+            return $"{Catalog.UnitName(_hud.Data.Units[g.Unit], _hud.Faction)} {men.Count} @{at.X},{at.Y} {_hud.MoodPercent(men)} % {GroupStatus.Of(_hud, g).Text}";
         }).ToList();
         if (groups.Count == 0 && s.Players[me].SoldiersLost == 0) return null;
         int waiting = s.People.Count(p => p.Owner == me && p.Role == Sim.People.PersonRole.Recruit);

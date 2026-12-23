@@ -50,7 +50,7 @@ public static class PersonTexts
         ? count == 1 ? form.One : form.Many
         : NarratorLines.Small(data.Goods[good].Name);
 
-    /// <summary>Yrket: "Bärare", "Kokerska", eller vad en soldat gör i sin grupp.</summary>
+    /// <summary>Yrket: "Bärare", "Kokerska", eller enheten för en soldat.</summary>
     public static string Trade(GameState state, Person p)
     {
         if (p.Unit < 0)
@@ -62,18 +62,7 @@ public static class PersonTexts
                 _ => state.Data.Professions.FirstOrDefault(j => j.Id == p.Profession)?.Name ?? "",
             };
         var unit = state.Data.Units[p.Unit];
-        string name = NarratorLines.Small(unit.Name);
-        return unit.Id switch
-        {
-            "gubben" => $"Husbonde på {(state.Players[p.Owner].Faction == Faction.Torpet ? "Torpet" : "Storgården")}",
-            "kaffedrangen" => "Kaffedräng",
-            "gasskvadronen" => $"Gås i {name}",
-            "honschocktruppen" => $"Höna i {name}",
-            "flaskkavalleriet" => $"Ryttare i {name}",
-            "vedkatapulten" => "Sköter vedkatapulten",
-            "traktorn" => "Kör traktorn",
-            _ => $"Soldat i {name}",
-        };
+        return unit.Hero ? $"Husbonde på {(state.Players[p.Owner].Faction == Faction.Torpet ? "Torpet" : "Storgården")}" : unit.Name;
     }
 
     /// <summary>Varför någon beter sig konstigt just nu, eller null när hen inte gör det.</summary>

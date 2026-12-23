@@ -236,6 +236,11 @@ public static class Style
         theme.SetStylebox("focus", type, new StyleBoxEmpty());
     }
 
+    /// <summary>Typsnittet för ett slag av text, för den som måste mäta en rad innan den visas.</summary>
+    public static Font FontOf(string kind) => (_theme ??= Build()).GetFont("font", kind);
+
+    private static Theme? _theme;
+
     // ---- Text ----
 
     /// <summary>En rad text. kind är slaget (Head, Story, Report, Hand), och size 0 är slagets egen storlek.</summary>

@@ -25,7 +25,7 @@ public partial class ArmyPage : Page
 
     private List<Group> Chosen => Hud.SelectedGroups.Select(id => Hud.State.Groups[id]).Where(g => !g.IsEmpty).ToList();
 
-    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups);
+    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id;
 
     protected override void Build()
     {
@@ -33,6 +33,7 @@ public partial class ArmyPage : Page
         if (chosen.Count > 0)
         {
             BuildHeader(chosen);
+            if (chosen.Count == 1 && Hud.SelectedSoldier is { } soldier && !Hud.Data.Units[soldier.Unit].Hero) AddChild(SoldierRow(soldier));
             BuildCommands(chosen);
             AddChild(Style.Divider());
         }
@@ -98,7 +99,7 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(GroupStatus.Of(Hud, g).Text));
+        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).Line(GroupStatus.Of(Hud, g).Text));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
@@ -135,7 +136,7 @@ public partial class ArmyPage : Page
             foreach (int unit in kinds) faces.AddChild(Icons.Unit(Hud.Data, Hud.Data.Units[unit], Hud.Faction, faceWidth / kinds.Count));
             head.AddChild(faces);
         }
-        var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
+        var name = Style.Title(alone ? Catalog.UnitName(first, Hud.Faction) : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = Style.TitleSize;
         while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
@@ -143,7 +144,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Describe(first)).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).Line(Catalog.Describe(first)).Line(Catalog.Strength(first)));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -205,6 +206,25 @@ public partial class ArmyPage : Page
             medals.Visible = brave > 0;
             medals.Set(brave.ToString());
         });
+    }
+
+    /// <summary>Den i gruppen som man klickade på: namnet, det egna humöret, medaljen och kikaren.</summary>
+    private Control SoldierRow(Person p)
+    {
+        var name = Style.Text(Hud.NameOf(p)).Fill();
+        name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var medal = new IconView(Icons.Symbol("medalj"), 24);
+        var mood = new Meter("gron", 74) { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        var row = Row(6);
+        row.MouseFilter = MouseFilterEnum.Stop;
+        Hud.Card.Explain(row, c => c.Title(Hud.NameOf(p)).Line($"{PersonTexts.Trade(Hud.State, p)}. Humör {Hud.MoodPercent(new[] { p })}.").Line(p.Medal ? "Har medalj och slår hårdare." : ""));
+        Live(() =>
+        {
+            medal.Visible = p.Medal;
+            mood.SetMood(Hud.MoodPercent(new[] { p }));
+        });
+        return row.With(Hud.World.Portrait(p, 40), name, medal, mood, PersonPage.FollowButton(Hud, p));
     }
 
     /// <summary>Skålen bredvid humöret: mata de valda.</summary>

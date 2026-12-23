@@ -109,9 +109,23 @@ public partial class BuildingPage : Page
         var header = Row(6);
         if (hasFigure && Worker(b) is { } profession)
         {
-            var figure = new DollIcon(Icons.Figure(profession, Hud.Faction), 42);
+            // Den som arbetar här. Ett klick visar vem det är.
+            var figure = new DollIcon(Icons.Figure(profession, Hud.Faction), 42) { MouseFilter = MouseFilterEnum.Stop };
+            figure.GuiInput += e =>
+            {
+                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } && b.WorkerId >= 0) Hud.SelectPerson(b.WorkerId);
+            };
+            Hud.Card.Explain(figure, c =>
+            {
+                if (Hud.State.People.FirstOrDefault(p => p.Id == b.WorkerId) is { } who) c.Title(Hud.NameOf(who)).Line($"{profession.Name}. {PersonTexts.Doing(Hud.State, who)}");
+                else c.Title(profession.Name).Line("Ingen arbetar här än.");
+            });
             header.AddChild(figure);
-            Live(() => figure.Modulate = new Color(1, 1, 1, b.HasWorker ? 1 : Style.Dim));
+            Live(() =>
+            {
+                figure.Modulate = new Color(1, 1, 1, b.HasWorker ? 1 : Style.Dim);
+                figure.MouseDefaultCursorShape = b.WorkerId >= 0 ? CursorShape.PointingHand : CursorShape.Arrow;
+            });
         }
         AddChild(header.With(texts.With(name, status), close));
 
@@ -197,10 +211,10 @@ public partial class BuildingPage : Page
     }
 
     /// <summary>De längsta namnen får lite mindre text i stället för att huggas av.</summary>
-    private void FitName(Label label, string name, float room)
+    public static void FitName(Label label, string name, float room)
     {
         int size = Style.TitleSize;
-        while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
+        while (size > Style.TextSize && Style.FontOf(Style.Head).GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
         label.AddThemeFontSizeOverride("font_size", size);
     }
 

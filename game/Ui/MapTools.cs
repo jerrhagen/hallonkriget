@@ -338,12 +338,24 @@ public sealed class MapTools
 
     // ---- Välja ----
 
+    /// <summary>
+    /// Personen under musen. Den som går förbi framför ett hus måste man pricka, så att huset fortfarande är lätt att
+    /// träffa. Soldater går före: dem ska man kunna välja mitt i en strid.
+    /// </summary>
+    public Person? PersonUnder()
+    {
+        if (_hud.World.PersonAt(Mouse) is not { } p) return null;
+        return p.Group >= 0 || BuildingAt(Hover) is null ? p : _hud.World.PersonAt(Mouse, WorldView.Tile * 0.2f);
+    }
+
     private void Select(TilePoint tile, Vector2 world, bool shift)
     {
         if (!State.Map.Inside(tile)) return;
-        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } own && own.Owner == _hud.Me)
+        var person = PersonUnder();
+        if (person is { Group: >= 0 } own && own.Owner == _hud.Me)
         {
-            _hud.SelectGroups(shift ? _hud.SelectedGroups.Append(own.Group) : new[] { own.Group });
+            if (shift) _hud.SelectGroups(_hud.SelectedGroups.Append(own.Group));
+            else _hud.SelectPerson(own.Id);
             return;
         }
         if (_hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
@@ -351,7 +363,8 @@ public sealed class MapTools
             _hud.SelectScout();
             return;
         }
-        if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
+        if (person is not null) _hud.SelectPerson(person.Id);
+        else if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
         else if (_hud.SelectedGroups.Count > 0) _hud.SelectGroups(Array.Empty<int>());
         else if (_hud.ScoutSelected) _hud.DropScout();
         else _hud.CloseBuilding();

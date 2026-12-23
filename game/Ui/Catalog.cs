@@ -78,6 +78,9 @@ public static class Catalog
 
     public static string Name(Faction faction) => faction == Faction.Torpet ? "Torpet" : "Storgården";
 
+    /// <summary>Enhetens namn. Husbonden har ett eget: Algot på Torpet och Holger på Storgården.</summary>
+    public static string UnitName(UnitDef unit, Faction faction) => !unit.Hero ? unit.Name : faction == Faction.Torpet ? "Algot" : "Holger";
+
     /// <summary>Raden om hur matchen börjar, i Nytt spel.</summary>
     public static string Describe(MatchStart start) => start == MatchStart.Quick
         ? "Alla får en gård som redan går runt. En match tar en dryg halvtimme."

@@ -40,7 +40,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
             return first.Status.What == Kind.WaitsForCoffee ? Coffee(hud, groups.SelectMany(g => Members(hud, g)).ToList()) : first.Status;
         // Med namnet framför får bara det första av två besked plats.
         string text = first.Status.What is Kind.OutOfShots or Kind.NoCoffeeCame or Kind.Hungry ? first.Status.Text.Split(". ")[0] + "." : first.Status.Text;
-        return first.Status with { Text = $"{hud.Data.Units[first.Group.Unit].Name}: {NarratorLines.Small(text)}" };
+        return first.Status with { Text = $"{Catalog.UnitName(hud.Data.Units[first.Group.Unit], hud.Faction)}: {NarratorLines.Small(text)}" };
     }
 
     private static GroupStatus One(Hud hud, Group g)
