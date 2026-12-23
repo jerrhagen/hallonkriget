@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|matt
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|matt
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
@@ -65,6 +65,7 @@ public partial class Stridsprov : Node2D
             case "traktor": Tractor(); break;
             case "hund": Dog(); break;
             case "matt": Crowd(); break;
+            case "vila": Waiting(); break;
             default: Rakes(); break;
         }
         _match.FastForward(int.Parse(args.GetValueOrDefault("tick", "0")));
@@ -188,6 +189,24 @@ public partial class Stridsprov : Node2D
         var g = Squad(0, "rafsbrigaden", 6, At(-4, 0), East, 3);
         Call(State, "MoveGroup", (byte)0, g.Id, At(-1, 0));
         Squad(0, "slangbellepojkarna", 4, At(-4, 2), East, 4);
+    }
+
+    /// <summary>Folk som väntar: två högar arbetslösa, en hungrig, en sur, arbetare utan varor och en grupp i givakt.</summary>
+    private void Waiting()
+    {
+        House(0, "boden", At(-4, -2));
+        foreach (var (id, x, y) in new[] { ("sagboden", -1, -2), ("bagarstugan", 2, -2) })
+        {
+            var house = House(0, id, At(x, y), staffed: true);
+            for (int g = 0; g < Data.Goods.Count; g++) while (house.TakeInput(g)) { }
+        }
+        void Stand(byte owner, PersonRole role, int x, int y, int mood = 90) => Set((Person)Call(State, "SpawnPerson", owner, role, At(x, y))!, nameof(Person.Mood), mood);
+        foreach (int i in Enumerable.Range(0, 6)) Stand(0, PersonRole.Carrier, -4 + i % 3, 0 + i / 3);
+        foreach (int i in Enumerable.Range(0, 6)) Stand(1, i % 3 == 0 ? PersonRole.Laborer : PersonRole.Carrier, 1 + i % 3, 0 + i / 3);
+        Stand(0, PersonRole.Carrier, -5, 1, 32);
+        Stand(1, PersonRole.Carrier, 4, 1, 14);
+        Squad(0, "rafsbrigaden", 8, At(-2, 3), East, 4);
+        Squad(0, "hogaffelgardet", 4, At(2, 3), South, 4);
     }
 
     private void March()

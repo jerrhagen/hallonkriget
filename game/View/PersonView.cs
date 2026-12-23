@@ -50,6 +50,7 @@ public partial class PersonView : Node2D
     private bool _shuffling, _noCoffee, _caught, _sits;
     private Action? _onHit;
     private FieldWork? _work;
+    private readonly Fidgets _fidgets;
     private string _figureKey = "";
 
     public PersonView(Person person, WorldView world, GameData data)
@@ -64,6 +65,10 @@ public partial class PersonView : Node2D
         _offset = _spread;
         _doll = new Klippdocka("t_barare");
         _doll.SetPhase(person.Id * 0.377f);
+        // Ingen går precis som någon annan.
+        var manner = new TileRandom(person.Id, 5, 72);
+        _doll.SetManner(manner.Range(0.93f, 1.07f), manner.Range(-2.5f, 4), manner.Range(0.8f, 1.2f));
+        _fidgets = new Fidgets(person.Id);
         _doll.Hit += () => _onHit?.Invoke();
         _doll.Worked += () => { if (_doll.OnScreen && Visible) _work?.Hit(); };
         AddChild(_doll);
@@ -226,8 +231,27 @@ public partial class PersonView : Node2D
         _pace = snap || _pace <= 0 ? pace : Mathf.Lerp(_pace, pace, 0.4f);
         ChooseMotion(state, group, walking);
         _doll.KeepPace(_pace / _doll.Scale.X);
+        Fidget(state, group, walking);
 
         if (!snap && Visible && Person.Unit >= 0) MakeNoise(state, stepping);
+    }
+
+    /// <summary>Den som står still gör småsaker (Fidgets). Den som går kan bli vinkad åt.</summary>
+    private void Fidget(GameState state, Group? group, bool walking)
+    {
+        bool person = _doll.Figure.Skeleton.Views[0]!.Index.ContainsKey("armF_o");
+        if (!Visible || !person || walking || !_doll.Idle || Person.Foe >= 0 && Person.CombatTicks > 0)
+        {
+            _fidgets.Leave(_doll);
+            if (walking && person && Visible && Person.Role != PersonRole.Soldier) _world.Crowd.Walk(_to);
+            return;
+        }
+        int mood = Person.Mood * 100 / Math.Max(1, state.MaxMood(Person)), hungry = _data.Mood.EatAt * 100 / _data.Mood.Max;
+        bool soldier = Person.Role == PersonRole.Soldier;
+        var mind = _noCoffee || mood < hungry / 2 ? Mind.Sour : mood <= hungry + 6 ? Mind.Hungry
+            : soldier ? Person.Foe >= 0 ? Mind.SeesFoe : Mind.InRank
+            : Person.Job == PersonJob.Idle ? Mind.Calm : Mind.Waiting;
+        _fidgets.Tick(_doll, state.TickCount, mind, _to, _world.Crowd, maySwing: !soldier);
     }
 
     private void SyncFlag(GameState state, Group? group)

@@ -197,6 +197,10 @@ public partial class Klippdocka : Node2D
         if (_over is not null) _overFrame = Mathf.Max(_overFrame, _over.Frames - Fade);
     }
 
+    /// <summary>Står still utan att göra något annat än att andas.</summary>
+    public bool Idle => _once is null && _motion.Name.StartsWith("vila");
+    public bool HasSkirt => _figure.Pieces[0]!.ContainsKey("kjol");
+
     /// <summary>Kan den här handen göra något? F håller verktyget och B det andra, och den som bär har händerna fulla.</summary>
     public bool HandFree(char hand)
     {

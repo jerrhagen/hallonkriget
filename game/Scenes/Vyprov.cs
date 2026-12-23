@@ -49,6 +49,9 @@ public partial class Vyprov : Node2D
         world.Attach(_match);
         if (args.TryGetValue("valj", out var chosen)) world.SetSelected(int.Parse(chosen));
         if (args.ContainsKey("lista"))
+            foreach (var p in _match.State.People.Where(p => !p.Inside && !p.IsMoving))
+                GD.Print($"står: {p.Id} ägare {p.Owner} {p.Role} {p.Profession} ruta {p.Tile.X},{p.Tile.Y} {p.Job} humör {p.Mood}");
+        if (args.ContainsKey("lista"))
             foreach (var b in _match.State.Buildings)
                 GD.Print($"{b.Id} {b.Def.Id} ägare {b.Owner} ruta {b.Origin.X},{b.Origin.Y} {b.Stage} arbete {b.WorkDone}/{b.Def.BuildTicks} tagen {b.IsTaken} skada {b.Damage}");
 

@@ -70,6 +70,9 @@ public partial class WorldView : Node2D
     public bool IsPath(int x, int y) => _field.IsPath(x, y);
     public bool IsGravel(int x, int y) => _field.IsGravel(x, y);
 
+    /// <summary>De som står och väntar, så att två bredvid varandra inte gör samma småsak samtidigt.</summary>
+    public FidgetCrowd Crowd { get; private set; } = new();
+
     public IEnumerable<PersonView> People => _people.Values;
 
     public void Attach(IMatch match)
@@ -92,6 +95,7 @@ public partial class WorldView : Node2D
         (_scanned, _placeWaits, _tickedNow) = (-1, false, false);
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
+        Crowd = new FidgetCrowd();
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -205,6 +209,7 @@ public partial class WorldView : Node2D
         if (snap) SyncMap(everything: true);
         Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
 
+        Crowd.NextTick(state.TickCount);
         foreach (var person in state.People)
         {
             if (!_people.TryGetValue(person.Id, out var view))
