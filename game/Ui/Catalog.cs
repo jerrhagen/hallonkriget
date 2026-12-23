@@ -140,7 +140,7 @@ public static class Catalog
         ["hogaffelgardet"] = "Tål mest och slår hårt. Ställ dem främst.",
         ["slangbellepojkarna"] = "Skjuter kårt på långt håll. Ställ dem bakom de andra.",
         ["gasskvadronen"] = "Snabba. Fiender inom två rutor tappar humöret av dem.",
-        ["kaffedrangen"] = "Slåss inte. Bär ut kaffe på rasten, och mat till den som är hungrig.",
+        ["kaffedrangen"] = "Slåss inte. Bär ut kaffe till tio man på rasten, och mat till den som är hungrig.",
         ["honschocktruppen"] = "Kastar ägg på nära håll. Rädda för hunden och traktorn.",
         ["vedkatapulten"] = "Kastar ved långt och slår sönder murar. Långsam, och hjälplös på nära håll.",
         ["flaskkavalleriet"] = "Snabba, och rider sönder gärdsgårdar.",

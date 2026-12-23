@@ -6,4 +6,4 @@ Råden (`Lesson`) går steg för steg genom ett uppdrag eller, från `"match"`, 
 
 Varningarna: inget kafferep, tomt bord, folk nära att ge upp, någon gav upp, lite kaffe på lördagen, en byggnad utan arbetare där ingen med yrket finns, inga bärare, bärare som inte hinner, alla förråd fulla, inga sängar när någon står i kö i Lillstugan, och en Lillstuga som saknar kaffe eller verktyg som ingen köper. En varning som inte går att göra något åt, för att huset är låst i uppdraget, sägs inte. Samma varning kommer högst var tredje minut.
 
-Replikerna står i `data/radgivare.json`. Rådgivaren läser bara tillståndet och är inte en del av det, så den finns inte i `Hash()`.
+Replikerna står i `data/radgivare.json`. Rådgivaren läser bara tillståndet och är inte en del av det, så den finns inte i `Hash()` eller i sparfilen. Vad den har sagt minns den ändå efter en laddning: den lyssnar medan reprisen spelas upp (`Replay.Play` med `afterTick`).
