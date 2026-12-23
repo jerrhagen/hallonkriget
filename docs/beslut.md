@@ -21,7 +21,7 @@ På Hallonbacken vann Torpet 33–36 procent, trots att lägren är jämna med t
 | Samma, hungern i andel av humöret | 68 % |
 
 1. *Hungern tog lika många humör av alla.* En gås har 40 och en traktor 150. Torpets arméer är många små, så de var halvt uppgivna när de kom fram, och en armé som väntade hemma åt upp maten: 57 procents humör vid minut 62, mot Storgårdens 72.
-2. *Torpet hade lika många bärare som Storgården, som bär en vara i stället för två.* När kriget blev långt gjorde Torpet hälften så mycket: 21 bröd per tio minuter mot 42 och 2,8 järn mot 6,9, med brädor, timmer och skrot liggande i boden. I matcher som gick över minut 70 vann Torpet 31–35 procent.
+2. *Torpet hade lika många bärare som Storgården, men en pyssling bär en vara och en dräng två.* När kriget blev långt gjorde Torpet hälften så mycket: 21 bröd per tio minuter mot 42 och 2,8 järn mot 6,9, med brädor, timmer och skrot liggande i boden. I matcher som gick över minut 70 vann Torpet 31–35 procent.
 3. *Datorn anföll rakt in i kafferasten.* Mot grannen i sidled vann Torpet 30 av 38 när det gick först vid minut 42–46, 15 av 45 vid 47–49 och 16 av 20 vid 50–53. Snett över gällde det alla anfall från minut 45. Räfsorna stod still framför fienden, och gässen gick vidare ensamma.
 
 Det som *inte* var orsaken: att armén går direkt till nästa granne (33 procent också när den går hem emellan), att de snabba väntar in katapulten (31 mot 29 snett över), eller fler soldater före anfallet (36 och 46 man i stället för 26 gav 14 och 4 procent: en större svärm svälter mer).
