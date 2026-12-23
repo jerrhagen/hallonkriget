@@ -20,9 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
-from people.dockstil import RAM, Duk
+from people.dockstil import Duk
 
 ZOOM = 2
 CACHE = Path(__file__).resolve().parent.parent / "out" / "delar"
@@ -149,9 +149,10 @@ def _rendera(svg: str) -> tuple[bytes, int, int]:
 
 
 def _uppgift(jobb):
-    namn, svg, ner = jobb
+    namn, svg, _ = jobb
     img, x, y = _rendera(svg)
-    return namn, img, RAM * ZOOM - x, (RAM * 2 - ner) * ZOOM - y
+    x0, y0 = (float(v) for v in svg.split('viewBox="', 1)[1].split()[:2])
+    return namn, img, -x0 * ZOOM - x, -y0 * ZOOM - y
 
 
 def _jobb(namn, rita, ner):
@@ -176,7 +177,7 @@ def rendera_delar(delar: dict) -> dict[str, tuple[Image.Image, float, float]]:
     return {n: (img, px, py) for n, img, px, py in ut}
 
 
-def packa(bilder: dict, bredd: int = 2048, marg: int = 5) -> tuple[Image.Image, dict]:
+def packa(bilder: dict, bredd: int = 3072, marg: int = 5) -> tuple[Image.Image, dict]:
     """Hyllpackning, högst först. Ger atlasen och namn -> [x, y, w, h, origo x, origo y] i atlaspixlar."""
     ordning = sorted(bilder, key=lambda n: (-bilder[n][0].height, n))
     x = y = marg
@@ -194,6 +195,34 @@ def packa(bilder: dict, bredd: int = 2048, marg: int = 5) -> tuple[Image.Image, 
     for n, (ax, ay, *_r) in plats.items():
         atlas.paste(bilder[n][0], (ax, ay))
     return atlas, plats
+
+
+KANT = 2.6        # ytterkonturens bredd, i 1×-pixlar
+KANTZOOM = 0.5
+
+
+def kanter(bilder: dict) -> dict:
+    """
+    Varje dels siluett i bläck, KANT bredare än delen och en fjärdedel så stor som i atlasen. Spelet ritar dem bakom
+    figuren när kartan är utzoomad, så att den får en mörkare ytterkontur mot grus och gräs utan att streck tätnar inuti.
+    """
+    fjardedel = round(ZOOM / KANTZOOM)
+    ram = math.ceil(KANT * ZOOM) + fjardedel
+    ut = {}
+    for n, (img, px, py) in bilder.items():
+        if n == "skugga":
+            continue
+        # Vridpunkten på en jämn fjärdedel, annars hamnar siluetten snett bakom delen
+        x, y = ram + (-round(px) - ram) % fjardedel, ram + (-round(py) - ram) % fjardedel
+        b, h = (-(-(img.width + x + ram) // fjardedel) * fjardedel), (-(-(img.height + y + ram) // fjardedel) * fjardedel)
+        a = Image.new("L", (b, h))
+        a.paste(img.getchannel("A"), (x, y))
+        a = a.point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.GaussianBlur(KANT * ZOOM * 0.55)).point(lambda v: min(255, max(0, (v - 26) * 6)))
+        a = a.resize((b // fjardedel, h // fjardedel), Image.Resampling.BOX).point(lambda v: round(v * 0.86))
+        kant = Image.new("RGBA", a.size, (43, 33, 25, 0))
+        kant.putalpha(a)
+        ut[n] = (kant, (px + x) / fjardedel, (py + y) / fjardedel)
+    return ut
 
 
 def _kort(v):
@@ -277,7 +306,11 @@ class Rigg:
                 "plats": sk.plats,
                 "rorelser": {},
             }
+            behovs = {f.hall for f in self.figurer.values() if f.skelett == n} | {"fri", "bar"}
             for rn, r in self.rorelser[n].items():
+                takt, _, hall = rn.partition("_")
+                if takt in ("ga", "lunka", "spring", "vila") and hall and hall not in behovs:
+                    continue        # ingen med den kroppen håller något så
                 q = {"bilder": r.bilder}
                 if r.langd:
                     q["langd"] = round(r.langd, 1)
@@ -319,12 +352,17 @@ class Rigg:
         atlas, plats = packa(bilder)
         mapp.mkdir(parents=True, exist_ok=True)
         atlas.save(mapp / self.atlas, optimize=True)
-        (mapp / f"{self.namn}_rig.json").write_text(_json(self.data(plats)), encoding="utf-8", newline="\n")
+        data = self.data(plats)
+        kantatlas, kantplats = packa(kanter(bilder), 1024, 3)
+        kantatlas.save(mapp / f"{self.namn}_kant.png", optimize=True)
+        data["kant"] = {"atlas": f"{self.namn}_kant.png", "zoom": KANTZOOM, "delar": {k: [round(x, 2) for x in kantplats[k]] for k in sorted(kantplats)}}
+        (mapp / f"{self.namn}_rig.json").write_text(_json(data), encoding="utf-8", newline="\n")
         print(f"  {mapp.name}/{self.atlas}: {len(bilder)} delar, {atlas.width}×{atlas.height}, {len(self.figurer)} figurer")
 
 
 def _skugga(c: Duk) -> None:
     """Skuggan under figuren, 100 bred. Skalas till varje figurs bredd."""
+    c._matt([(-50, -13), (50, 13)])
     c.raw('<defs><radialGradient id="g"><stop offset="0" stop-color="#4a4033" stop-opacity="0.55"/><stop offset="0.55" stop-color="#4a4033" stop-opacity="0.38"/>'
           '<stop offset="1" stop-color="#4a4033" stop-opacity="0"/></radialGradient></defs><ellipse cx="0" cy="0" rx="50" ry="13" fill="url(#g)"/>')
 
@@ -389,7 +427,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
         if plats == "verktyg" and r.verktyg is not None and (r.verktyg_till < 0 or bild % r.bilder < r.verktyg_till):
             spec = (r.verktyg, spec[1] if spec else 1, 0, 0) if r.verktyg else None
         if plats == "andra" and r.andra is not None:
-            spec = (r.andra, spec[1] if spec else 1 if sk.namn == "pyssling" else 1.28, 0, 0) if r.andra else None
+            spec = (r.andra, spec[1] if spec else 1 if getattr(sk.matt, "namn", "") == "pyssling" else 1.28, 0, 0) if r.andra else None
         if plats == "verktyg" and 0 <= r.tappar <= bild % r.bilder:
             spec = None
         if plats == "vara" and vara:
