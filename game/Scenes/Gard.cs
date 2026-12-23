@@ -37,6 +37,7 @@ public partial class Gard : Node2D
     private AdvisorCorner _advisor = new() { Name = "Radgivare" };
     private CanvasLayer _paper = null!;
     private AutoSaves? _autoSaves;
+    private ulong _lastFrame = Time.GetTicksMsec();
     private bool _dragging, _mouseInside = true, _lost;
     private Vector2 _mouseAt, _cameraAt;
 
@@ -143,8 +144,8 @@ public partial class Gard : Node2D
 
         if (Args.ContainsKey("provspara")) TrySaveAndLoad();
         // Skärmbilder och prov ska inte lämna sparfiler efter sig.
-        if (Args.TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
-        else if (!Regi.Active && Args.Count == 0) StartAutoSaves(AutoSaves.Every);
+        if (Arguments.Parse().TryGetValue("autospar", out var often)) StartAutoSaves(double.Parse(often, CultureInfo.InvariantCulture));
+        else if (!Regi.Active) StartAutoSaves(AutoSaves.Every);
 
         AddPaper();
         _paper.Visible = !Args.ContainsKey("utan-papper");
@@ -248,7 +249,7 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
-        SaveByItself(delta);
+        SaveByItself();
         _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
@@ -265,11 +266,17 @@ public partial class Gard : Node2D
         _cameraAt = _camera.Position;
     }
 
-    /// <summary>Var femte minut medan matchen går. När den är avgjord finns det inget att fortsätta.</summary>
-    private void SaveByItself(double delta)
+    /// <summary>
+    /// Var femte minut medan matchen går. När den är avgjord finns det inget att fortsätta. Tiden tas från klockan: Godot
+    /// kortar delta när datorn inte hinner med, och då skulle den som har en långsam dator få vänta längst.
+    /// </summary>
+    private void SaveByItself()
     {
+        ulong now = Time.GetTicksMsec();
+        double seconds = (now - _lastFrame) / 1000.0;
+        _lastFrame = now;
         if (_autoSaves is null) return;
-        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : delta, _match.Replay.ToBytes);
+        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : seconds, _match.Replay.ToBytes);
         else
         {
             _autoSaves.Finish();

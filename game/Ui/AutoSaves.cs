@@ -38,7 +38,7 @@ public sealed class AutoSaves
         (_folder, _every, _replayOnly) = (folder, every, replayOnly);
     }
 
-    /// <summary>Varje bildruta: så många sekunder har matchen gått (noll i paus). match packar ihop den när det är dags.</summary>
+    /// <summary>Varje bildruta: så många sekunder har gått på klockan (noll i paus). match packar ihop den när det är dags.</summary>
     public void Update(double seconds, Func<byte[]> match)
     {
         if (_writing is { IsCompleted: true } done)

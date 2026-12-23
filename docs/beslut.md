@@ -18,6 +18,10 @@ Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md
 - *Linux följer med*, för det kostade ingenting: samma maskin bygger det, och Steam Deck kan köra det.
 - *Ikonen är hallonet*, ritat av samma kod som varan. Den och versionen läggs i Windowsprogrammet av `tools/exe.py`, i stället för rcedit som kräver wine. Därför ligger speldatan i en egen fil bredvid programmet.
 - *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
+- *Spelet sparar av sig självt var femte minut* och behåller de tre senaste, bredvid dem man sparar själv. Matchen packas mellan två bildrutor (högst 9 ms för tre timmars match) och skrivs vid sidan av. Tiden tas från klockan och inte från spelet, för på en långsam dator går spelets tid långsammare.
+- *Fortsätt erbjuder det bara efter en krasch.* Ett märke (`pagar.txt`) ligger i mappen så länge matchen pågår. Annars skulle en match man just har vunnit ligga under Fortsätt, fem minuter före slutet. Två spel samtidigt på samma dator räknas inte som en krasch.
+- *Mot andra blir det en repris* (`repris_*.hkr`, tre stycken) som inte syns under Ladda, för den matchen går inte att fortsätta. Den duger till felsökning.
+- *Startbilden* är skylten, muren med hallonsnåret, och Sixten och Major på var sin sida. Den ritas av `art/ui/startbild.py` av samma delar som menyn och slutscenen, och pappersfärgen runt om fyller fönstret vilken form det än har. Den får inte ligga kvar längre än spelet behöver.
 - *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
 
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
