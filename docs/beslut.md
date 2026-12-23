@@ -37,7 +37,7 @@ Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, h
 - *Slås på* genom att ta bort `"off"` på enheten, varorna, recepten och bytet. `GameData.FromFiles(…, everything: true)` läser allt, och ett test låter de fyra slåss. Siffrorna är en första gissning och ska mätas.
 - *Behövs då också:* `RulesVersion` och nya inspelningar, platser i `army` och byggordningen i `dator.json`, `gear_enough` för de nya varorna (annars gör Ladugården kor tills höet är slut), att Ladugården bara visar lägrets eget recept, en gräns på en Rosa per gård, att Rosa stannar vid hö som suggorna vid potatis (`potato` i `humor.json`, rörelsen `vagra` är ritad), platser för varorna i Förråd-fliken, ljud, och ett spår i gräset i stället för två efter en cykel.
 
-**Titta på:** `docs/stilprov/armeer-torpet.jpg`, `armeer-storgarden.jpg`, `armeer-rorelser.jpg`, `armeer-uppstallda.jpg` och `armeer-strid.jpg`. Scenen är `Stridsprov.tscn -- --visa=armeer|moter|tjugo|nya` (`Armeprov.cs`), och arken görs om med `python art/people/armeark.py`.
+**Titta på:** `docs/stilprov/armeer-torpet.jpg`, `armeer-storgarden.jpg`, `armeer-rorelser.jpg`, `armeer-uppstallda.jpg`, `armeer-strid.jpg` och `armeer-snaret.jpg` (ur en vanlig match). Scenen är `Stridsprov.tscn -- --visa=armeer|moter|tjugo|nya` (`Armeprov.cs`), och arken görs om med `python art/people/armeark.py`.
 
 **Kvar:** gässen i Gåshagen är vita också på Torpet, och varan i Logen heter räfsa, högaffel och slangbella i båda lägren.
 
