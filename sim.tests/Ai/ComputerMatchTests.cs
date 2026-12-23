@@ -12,7 +12,7 @@ public sealed class ComputerMatches
     public sealed class Side
     {
         public Faction Faction;
-        public int HungryAt40, FirstAttack = -1, ArmyThen;
+        public int HungryAt40, FirstAttack = -1, ArmyThen, FalseStarts;
         public int[] Built = Array.Empty<int>(), Produced = Array.Empty<int>(), Equipped = Array.Empty<int>();
     }
 
@@ -51,6 +51,7 @@ public sealed class ComputerMatches
         var sides = s.Players.Select(p => new Side { Faction = p.Faction }).ToArray();
         var none = Array.Empty<Command>();
         var starving = new HashSet<int>();
+        var began = new int[sides.Length];
         while (s.Winner < 0 && s.TickCount < 120 * 600)
         {
             bool early = s.TickCount < 40 * 600;
@@ -66,7 +67,14 @@ public sealed class ComputerMatches
                     if (e.Kind == GameEventKind.GaveUp && starving.Contains(e.Person) && !s.Events.Any(x => x.Kind == GameEventKind.Strike && x.Target == e.Person)) sides[e.Player].HungryAt40++;
             foreach (var p in s.Players)
             {
-                if (sides[p.Id].FirstAttack >= 0 || !s.Computer(p.Id)!.Attacking) continue;
+                bool attacking = s.Computer(p.Id)!.Attacking;
+                if (attacking && began[p.Id] == 0) began[p.Id] = s.TickCount;
+                else if (!attacking && began[p.Id] > 0)
+                {
+                    if (s.TickCount - began[p.Id] < 100 && s.Winner < 0) sides[p.Id].FalseStarts++;
+                    began[p.Id] = 0;
+                }
+                if (sides[p.Id].FirstAttack >= 0 || !attacking) continue;
                 sides[p.Id].FirstAttack = s.TickCount;
                 sides[p.Id].ArmyThen = s.ArmySize(p.Id);
             }
@@ -133,6 +141,13 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         Assert.All(attacks, a => Assert.True(a.FirstAttack >= 25 * 600, $"anfall redan minut {a.FirstAttack / 600}"));
         Assert.True(attacks.Count(a => a.ArmyThen > 20) * 2 >= attacks.Count, string.Join(", ", attacks.Select(a => a.ArmyThen)));
     }
+
+    /// <summary>
+    /// Ett anfall som har börjat blåses inte av inom tio sekunder. Förut hände det sex gånger per match, också med arton man mot tre:
+    /// vakten vid snåret tog folk ur armén medan den gav sig av, och krigen blev därför långa (F7a).
+    /// </summary>
+    [Fact]
+    public void AnAttackIsNotCalledOffAsItBegins() => Assert.InRange(Sides.Sum(s => s.FalseStarts), 0, _matches.Normal.Count / 4);
 
     /// <summary>Två sätt att vinna, och inget av dem är det enda. Av 400 matcher slutar ungefär hälften vid snåret (F3).</summary>
     [Fact(Skip = "Väntar på balansen efter att snåret (F3) och den nya närstriden (F9) slogs ihop: se F7 i docs/implementationsplan.md")]

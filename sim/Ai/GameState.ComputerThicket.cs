@@ -139,9 +139,12 @@ public sealed partial class GameState
         return NearestTile(middle, 6, t => Map.IsWalkable(t, MoveClass.Foot) && Map.TerrainAt(t) != Terrain.Bog, east) ?? middle;
     }
 
-    /// <summary>Hemma, till fots och med något att hålla i: räfsor och högafflar, inte maskinerna och kavalleriet.</summary>
+    /// <summary>
+    /// Hemma, till fots och med något att hålla i: räfsor och högafflar, inte maskinerna och kavalleriet, och inte den som väntar på
+    /// sin tur att gå i ett anfall. Förut plockade vakten folk ur armén medan den gav sig av, anfallet blåstes av, och allt började om.
+    /// </summary>
     private bool CanGuard(Group g, byte player, Building home) =>
-        g.Owner == player && WaitsAtHome(g, home) && IsFightingGroup(g) && Data.Units[g.Unit] is { Recruits: 1, GroupMax: > 1, Vehicle: false } && !_computers[player]!.Guard.Contains(g.Id)
+        g.Owner == player && WaitsAtHome(g, home) && !_computers[player]!.Departures.Exists(d => d.Group == g.Id) && IsFightingGroup(g) && Data.Units[g.Unit] is { Recruits: 1, GroupMax: > 1, Vehicle: false } && !_computers[player]!.Guard.Contains(g.Id)
         && AverageMood(g) >= FedPercent - 15;
 
     /// <summary>En mätt räfsa i Worth.</summary>

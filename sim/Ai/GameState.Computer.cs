@@ -640,7 +640,8 @@ public sealed partial class GameState
             // När striden väl har börjat räcker en mindre armé, och den som är dubbelt så stark går till motanfall med ännu färre.
             int enough = !ai.WasAttacked ? level.AttackAt : army >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
             bool dares = level.Attacks || ai.WasAttacked || (level.AttacksAfter > 0 && TickCount >= level.AttacksAfter);
-            if (!dares || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
+            // De som ska gå väntar hemma. Den vars folk är på väg hem från förra anfallet eller står vid snåret har inget att skicka.
+            if (!dares || army < enough || WaitingAtHome(player.Id, home) * 2 < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
                 || (army < 2 * theirs && !ArrivesBeforeBreak(player.Id, home))) return;
             byte against = EnemyToAttack(player.Id, home);
             if (against == GameMap.NoOwner) return;
@@ -654,7 +655,7 @@ public sealed partial class GameState
             EndAttack(player.Id, ai, home);
             return;
         }
-        else if (army < level.AttackAt / 3 && army <= 2 * theirs)
+        else if (army < level.AttackAt / 3 && army < 2 * theirs)
         {
             // Armén är slut, och fienden har folk kvar: de som är kvar går hem, och nästa anfall väntar tills den är stor igen.
             EndAttack(player.Id, ai, home);
@@ -671,10 +672,7 @@ public sealed partial class GameState
         }
         else if (ai.WaveGroups == 0)
         {
-            int atHome = 0;
-            foreach (var g in _groups)
-                if (g.Owner == player.Id && IsFightingGroup(g) && WaitsAtHome(g, home)) atHome += g.Members.Count;
-            if (atHome >= level.Wave && (army >= 2 * theirs || ArrivesBeforeBreak(player.Id, home))) StartWave(player.Id, ai, level, home);
+            if (WaitingAtHome(player.Id, home) >= level.Wave && (army >= 2 * theirs || ArrivesBeforeBreak(player.Id, home))) StartWave(player.Id, ai, level, home);
         }
 
         var target = EnemyBuildingToTake(player.Id, home);
@@ -696,6 +694,15 @@ public sealed partial class GameState
         foreach (var g in _groups)
             if (g.Owner == player.Id && !g.IsEmpty && Data.Units[g.Unit].Server && !ai.Guard.Contains(g.Id) && Chebyshev(g.Anchor, GroupCenter(biggest)) > 6)
                 MoveGroup(player.Id, g.Id, GroupCenter(biggest));
+    }
+
+    /// <summary>Soldaterna som står hemma utan order.</summary>
+    private int WaitingAtHome(byte player, Building home)
+    {
+        int n = 0;
+        foreach (var g in _groups)
+            if (g.Owner == player && IsFightingGroup(g) && WaitsAtHome(g, home)) n += g.Members.Count;
+        return n;
     }
 
     private void EndAttack(byte player, ComputerState ai, Building home)
