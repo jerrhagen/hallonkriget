@@ -15,7 +15,6 @@ namespace Hallonkriget.Game;
 ///     --visa=film_grannen     Storgårdens traktor, suggor och gäss på väg åt väster
 ///     --visa=film_slaget      båda arméerna på gärdet mellan gårdarna
 ///     --visa=film_rasten      två arméer på väg mot varandra när klockan slår för kaffe
-///     --visa=film_muren       katapulten mot en gärdsgård
 ///
 /// Slagen spelas av simuleringen, så de blir annorlunda när reglerna ändras. Det är meningen: filmen ska visa spelet.
 /// </summary>
@@ -29,7 +28,6 @@ public partial class Stridsprov
             case "film_grannen": Neighbour(); return true;
             case "film_slaget": Battle(); return true;
             case "film_rasten": Truce(); return true;
-            case "film_muren": Wall(); return true;
             default: return false;
         }
     }
@@ -111,11 +109,11 @@ public partial class Stridsprov
         House(0, "honshuset", At(9, -4), staffed: true);
         Trail((-14, -2), (14, -2));
         Trail((-3, -2), (-3, 6));
-        Decorate(Squad(0, "rafsbrigaden", 12, At(-6, 1), South, 6), 2, 7);
-        Squad(0, "honschocktruppen", 10, At(1, 1), South, 5);
-        Decorate(Squad(0, "slangbellepojkarna", 8, At(6, 1), South, 4), 1);
-        Squad(0, "vedkatapulten", 1, At(10, 1), South, 1);
-        Squad(0, "gubben", 1, At(-2, 0), South, 1);
+        Decorate(Squad(0, "rafsbrigaden", 12, At(-6, 0), South, 6), 2, 7);
+        Squad(0, "honschocktruppen", 10, At(1, 0), South, 5);
+        Decorate(Squad(0, "slangbellepojkarna", 8, At(6, 0), South, 4), 1);
+        Squad(0, "vedkatapulten", 1, At(10, 0), South, 1);
+        Squad(0, "gubben", 1, At(-2, 1), South, 1);
     }
 
     private void Neighbour()
@@ -144,6 +142,7 @@ public partial class Stridsprov
         var hens = Squad(0, "honschocktruppen", 10, At(-4, 5), East, 5);
         var slings = Squad(0, "slangbellepojkarna", 8, At(-6, 1), East, 8);
         Squad(0, "gubben", 1, At(-5, -2), East, 1);
+        var catapult = Squad(0, "vedkatapulten", 1, At(-5, 3), East, 1);
         var guard = Squad(1, "hogaffelgardet", 8, At(4, 0), West, 4);
         var drangar = Squad(1, "rafsbrigaden", 12, At(5, 3), West, 6);
         var geese = Squad(1, "gasskvadronen", 6, At(5, 6), West, 6);
@@ -159,33 +158,25 @@ public partial class Stridsprov
         Attack(geese, hens);
         Attack(slings, pigs);
         Attack(pigs, rakes);
+        Attack(catapult, drangar);
     }
 
-    /// <summary>Tre rutor före varandra slår klockan tio. Båda sidor sätter sig, och kaffet kommer ut.</summary>
+    /// <summary>
+    /// Två led går fram och ställer sig öga mot öga. Så slår klockan, alla sätter sig och kaffet kommer ut. Soldater med en
+    /// fiende inom synhåll (sex rutor) sätter sig inte, så det är sju rutor mellan leden.
+    /// </summary>
     private void Truce()
     {
         TwoFarms();
-        var ours = new[] { Squad(0, "rafsbrigaden", 9, At(-5, 0), East, 5), Squad(0, "hogaffelgardet", 6, At(-5, 4), East, 3) };
-        var theirs = new[] { Squad(1, "rafsbrigaden", 9, At(6, 0), West, 5), Squad(1, "hogaffelgardet", 6, At(6, 4), West, 3) };
-        Attack(ours[0], theirs[0]);
-        Attack(theirs[0], ours[0]);
-        Attack(ours[1], theirs[1]);
-        Attack(theirs[1], ours[1]);
-        foreach (var (owner, x, y) in new[] { ((byte)0, -6, -1), ((byte)0, -7, 3), ((byte)1, 7, -1), ((byte)1, 8, 2) })
+        March(Squad(0, "hogaffelgardet", 5, At(-5, 1), East, 5), -3, 1);
+        March(Squad(0, "rafsbrigaden", 10, At(-6, 1), East, 5), -4, 1);
+        March(Squad(1, "hogaffelgardet", 5, At(6, 1), West, 5), 4, 1);
+        March(Squad(1, "rafsbrigaden", 10, At(7, 1), West, 5), 5, 1);
+        foreach (var (owner, x, y) in new[] { ((byte)0, -8, 0), ((byte)0, -8, 2), ((byte)1, 9, 0), ((byte)1, 9, 2) })
         {
             var server = Squad(owner, "kaffedrangen", 1, At(x, y), owner == 0 ? East : West, 1);
             Set(State.People.First(q => q.Id == server.Members[0]), nameof(Person.TrayCoffee), 10);
         }
-        Set(State, nameof(GameState.TickCount), Data.Combat.BreakEveryTicks - 50);
-    }
-
-    private void Wall()
-    {
-        TwoFarms();
-        // Den mur som byggdes först blir träffad först, så den mitt i bilden kommer först i listan.
-        foreach (int y in new[] { 0, -1, 1, 2 }) House(1, "gardsgard", At(5, y));
-        Squad(0, "vedkatapulten", 1, At(-2, 0), East, 1);
-        Squad(0, "rafsbrigaden", 9, At(-4, 3), East, 3);
-        Squad(1, "hogaffelgardet", 8, At(8, 0), West, 8);
+        Set(State, nameof(GameState.TickCount), Data.Combat.BreakEveryTicks - 40);
     }
 }

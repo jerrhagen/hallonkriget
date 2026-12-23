@@ -1,0 +1,17 @@
+{
+  "om": "Sågboden i arbete, med bärare som går förbi på stigen",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 20
+  },
+  "motiv": "arbete:sagboden",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -0.4, 0.3, 1.8],
+      [4, 0.2, 0.4, 2.0]
+    ]
+  }
+}

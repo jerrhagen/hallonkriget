@@ -22,6 +22,7 @@ namespace Hallonkriget.Game;
 /// --motiv=sort:id:antal är det tagningen handlar om. Matchen spolas fram tills det finns, och kamerans väg räknas
 /// från det i stället för från kartans hörn. Då håller tagningen också när reglerna ändras och matchen går annorlunda:
 ///     hus:kvarnen          det färdiga huset (hus::12 är när gården har tolv, och då är stugan motivet)
+///     arbete:smedjan       huset medan någon arbetar där, med minst sex sekunder kvar
 ///     bygge:kvarnen        huset medan det byggs
 ///     strid::10            tio soldater i strid, där de är som tätast
 ///     enhet:gubben:1       så många av enheten ute på kartan
@@ -103,7 +104,7 @@ public partial class Filmning : Node
                 return;
             }
             (_origin, _followed) = Motiv.Densest(found);
-            GD.Print(string.Create(CultureInfo.InvariantCulture, $"Filmning: {_args["motiv"]} vid {_origin.X:F1},{_origin.Y:F1}, minut {farm.Match.State.TickCount / 600.0:F1}"));
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"Filmning: {_args["motiv"]}{(motif.Pet is null ? $" vid {_origin.X:F1},{_origin.Y:F1}" : "")}, minut {farm.Match.State.TickCount / 600.0:F1}"));
         }
         Aim(farm);
     }
@@ -242,6 +243,8 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
     /// <summary>Så länge letar matchen, i tick: två timmar.</summary>
     public const int LongestWait = 2 * 60 * 600;
 
+    private const int LongEnough = 60;
+
     /// <summary>Är motivet katten (true) eller hunden (false)? De finns bara i vyn.</summary>
     public bool? Pet => Kind switch { "sixten" => true, "major" => false, _ => null };
 
@@ -273,6 +276,7 @@ public sealed record Motiv(string Kind, string Id, int Least, int Side, int Dwel
         {
             "hus" when Id == "" => Filmning.Houses(s, Side) >= Least ? home : Array.Empty<(Vector2, int)>(),
             "hus" => Houses(b => b.Def.Id == Id && b.Stage == BuildingStage.Done).Skip(Least - 1).Take(1),
+            "arbete" => Houses(b => b.Def.Id == Id && b.CurrentRecipe >= 0 && b.CycleTicksLeft > LongEnough).Take(1),
             "bygge" => Houses(b => (Id == "" || b.Def.Id == Id) && b.Stage != BuildingStage.Done && b.WorkDone > 0).Take(1),
             "strid" => People(p => p.CombatTicks > 0 && p.Unit >= 0),
             "enhet" => People(p => p.Owner == Side && p.Unit >= 0 && data.Units[p.Unit].Id == Id),
