@@ -90,8 +90,8 @@ public sealed class Advisor
     /// <summary>Varningar kollas inte varje tick.</summary>
     public const int CheckInterval = GameState.TicksPerSecond;
 
-    /// <summary>I ett uppdrag: så länge väntar nästa råd, så att det förra hinner läsas, och så ofta upprepas det som inte är gjort.</summary>
-    public const int LessonPause = 8 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
+    /// <summary>I ett uppdrag: så länge väntar nästa råd, så att det förra hinner läsas, längre när det förra bara sägs en gång, och så ofta upprepas det som inte är gjort.</summary>
+    public const int LessonPause = 8 * GameState.TicksPerSecond, OncePause = 20 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
 
     /// <summary>Så många gånger sägs ett råd innan nästa får komma före. Den som inte vill dra en stig ska ändå få höra resten.</summary>
     public const int LessonPatience = 2;
@@ -222,7 +222,7 @@ public sealed class Advisor
         if (next < 0) next = waiting;
         if (next < 0) return null;
         bool fresh = next != _lesson;
-        if (fresh ? _lastBubble > 0 && tick - _lastBubble < LessonPause : tick - _lessonSaid < LessonRepeat) return null;
+        if (fresh ? _lastBubble > 0 && tick - _lastBubble < (_lesson >= 0 && Lessons[_lesson].Once && _lastBubble == _lessonSaid ? OncePause : LessonPause) : tick - _lessonSaid < LessonRepeat) return null;
         (_lesson, _lessonSaid, _lastBubble) = (next, tick, tick);
         while (_told.Count <= next) _told.Add(0);
         _told[next]++;

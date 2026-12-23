@@ -8,8 +8,8 @@
         "Ingen har byggt något kafferep. Jag har själv ätit, så för min del går det bra."
       ],
       "inget_pa_bordet": [
-        "Det står ingenting på bordet i kafferepet. Inte en smula.",
-        "Kafferepet är dukat med ingenting. Folk går dit och tittar."
+        "Det står ingenting på bordet i kafferepet. Inte en smula. Det behövs mer bröd eller fisk än vi har.",
+        "Kafferepet är dukat med ingenting. Folk går dit och tittar. En åker till, eller en fiskebod, hade synts på bordet."
       ],
       "svalt": [
         "Vi har folk som är så hungriga att de snart lägger sig. Jag räknar till {antal}.",
@@ -24,7 +24,7 @@
         "Lördag, och {antal} kaffe på gården. I morgon har lanthandeln stängt."
       ],
       "ingen_arbetare": [
-        "{byggnad} står färdig, men ingen {yrke} finns. Lillstugan kan utbilda en.",
+        "{byggnad} står där, men ingen {yrke} finns. Lillstugan kan utbilda en.",
         "{byggnad} väntar på en {yrke}. Den kommer inte av sig själv."
       ],
       "inga_barare": [
@@ -81,8 +81,8 @@
         "Inget kafferep. Folk står i givakt och tänker på mat."
       ],
       "inget_pa_bordet": [
-        "Bordet i kafferepet är tomt. Det rapporteras härmed.",
-        "Kafferepet saknar förplägnad. Fullständigt saknar."
+        "Bordet i kafferepet är tomt. Bygg en åker eller en fiskebod till.",
+        "Kafferepet saknar förplägnad. Saknas säd i Förråd är åkrarna för få, annars bagarstugorna."
       ],
       "svalt": [
         "Snart utsvultna: {antal} man. Åtgärd krävs.",
@@ -97,8 +97,8 @@
         "Lördag. Kaffe på gården: {antal}. Rapporten är slut."
       ],
       "ingen_arbetare": [
-        "{byggnad} är färdig men saknar {yrke}. Utbilda en i Lillstugan.",
-        "{byggnad} står obemannad. Det behövs en {yrke}."
+        "{byggnad} saknar {yrke}. Utbilda en i Lillstugan.",
+        "{byggnad}: ingen på sin post. Det behövs en {yrke}."
       ],
       "inga_barare": [
         "Det finns inga bärare. Inga varor flyttas.",
@@ -159,8 +159,8 @@
       { "efter": { "built": "lanthandeln" }, "tills": { "made": { "verktyg": 1 } }, "valt": "verktyg", "text": "Klicka på Lanthandeln och välj verktyg mot ved. Två eller tre räcker så länge." },
       { "efter": { "made": { "verktyg": 1} }, "tills": { "made": { "kaffe": 1} }, "valt": "kaffe", "text": "Byt nu Lanthandeln till kaffe mot ved, och låt den stå där. Alla elever dricker en kopp, men bärare och rekryter behöver inget verktyg." },
       { "efter": { "made": { "kaffe": 1 } }, "tills": { "profession": { "barare": 8 } }, "text": "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Allt som ligger och väntar utanför husen väntar på dem." },
-      { "tills": { "placed": "boden" }, "text": "Bygg en bod. Där ryms det vi gör, och på loftet sover tio till." },
-      { "tills": { "placed": { "akern": 1, "brunnen": 1, "kvarnen": 1, "bagarstugan": 1} }, "text": "Till brödet behövs en åker, en brunn, en kvarn och en bagarstuga. Ställ dem nära varandra, så blir vägen kort för mjölet." },
+      { "efter": { "built": "lanthandeln" }, "tills": { "placed": "boden" }, "text": "Bygg en bod. Där ryms det vi gör, och på loftet sover tio till." },
+      { "efter": { "built": "lanthandeln" }, "tills": { "placed": { "akern": 1, "brunnen": 1, "kvarnen": 1, "bagarstugan": 1} }, "text": "Till brödet behövs en åker, en brunn, en kvarn och en bagarstuga. Ställ dem nära varandra, så blir vägen kort för mjölet." },
       { "efter": { "placed": "bagarstugan" }, "tills": { "profession": { "mjolnare": 1, "bagare": 1} }, "text": "Utbilda en mjölnare och en bagare. Åkern och brunnen klarar sig med dem vi har. Ett rött tal under Folk betyder att ett hus står utan." },
       { "efter": { "made": { "knackebrod": 3} }, "tills": { "placed": "logen" }, "text": "Bröd. Då kan vi tänka på Holger. Bygg Logen, det är där folk blir soldater." },
       { "efter": { "built": "logen" }, "rekryter": 4, "text": "Utbilda rekryter i Lillstugan. De går till Logen och väntar på något att hålla i." },
@@ -169,7 +169,7 @@
       { "efter": { "built": "snickarboden" }, "tills": { "made": { "rafsa": 1 } }, "valt": "rafsa", "text": "Klicka på Snickarboden och välj räfsor. Annars väntar den på järn till verktyg." },
       { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick för varje rekryt. Välj dem sedan med vänster musknapp och peka ut platsen med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut tar soldaterna rast och vill ha kaffe. Beställ en kaffedräng i Logen, så bär han ut det till tio man. Den som blir utan tappar humöret." },
-      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Fyra man är en början. Grannen kommer med över tjugo. Utbilda fler rekryter, och mer bröd åt dem." },
+      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. Grannen kommer med över tjugo. Utbilda rekryter tills vi är lika många, och mer bröd åt dem." },
       { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
     ],
     "major": [
@@ -185,10 +185,9 @@
       { "efter": { "built": "lanthandeln" }, "tills": { "made": { "verktyg": 1 } }, "valt": "verktyg", "text": "Klicka på Lanthandeln och välj verktyg mot ved." },
       { "efter": { "made": { "verktyg": 1} }, "tills": { "made": { "kaffe": 1} }, "valt": "kaffe", "text": "Byt nu till kaffe mot ved. Alla elever dricker en kopp. Bärare och rekryter behöver inget verktyg." },
       { "efter": { "made": { "kaffe": 1 } }, "tills": { "profession": { "barare": 8 } }, "text": "Utbilda tre bärare till. De kostar kaffe men inget verktyg. Varor som ligger utanför husen är oordning." },
-      { "tills": { "placed": "boden" }, "text": "Bygg en bod. Den rymmer varor, och tio man sover på loftet." },
-      { "tills": { "placed": { "akern": 1, "brunnen": 1, "kvarnen": 1, "bagarstugan": 1} }, "text": "Till brödet behövs en åker, en brunn, en kvarn och en bagarstuga. Nära varandra. Gärna i en rak linje." },
+      { "efter": { "built": "lanthandeln" }, "tills": { "placed": "boden" }, "text": "Bygg en bod. Den rymmer varor, och tio man sover på loftet." },
+      { "efter": { "built": "lanthandeln" }, "tills": { "placed": { "akern": 1, "brunnen": 1, "kvarnen": 1, "bagarstugan": 1} }, "text": "Till brödet behövs en åker, en brunn, en kvarn och en bagarstuga. Nära varandra. Gärna i en rak linje." },
       { "efter": { "placed": "bagarstugan" }, "tills": { "profession": { "mjolnare": 1, "bagare": 1} }, "text": "Utbilda en mjölnare och en bagare. Ett rött tal under Folk betyder att ett hus står obemannat." },
-      { "efter": { "made": { "knackebrod": 3} }, "text": "Kaffet behöver inte kosta ved. En ladugård ger mjölk av hö och vatten, och mjölk blir kaffe. Lanthandeln vill ha två mjölk för koppen. Mejeribilen nöjer sig med en, om mjölken står på mjölkpallen vid landsvägen klockan sex." },
       { "efter": { "made": { "knackebrod": 3} }, "tills": { "placed": "logen" }, "text": "Brödet är säkrat. Bygg Logen. Där får folket utrustning." },
       { "efter": { "built": "logen" }, "rekryter": 4, "text": "Utbilda rekryter i Lillstugan. De anmäler sig i Logen." },
       { "efter": { "built": "logen" }, "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör räfsor av brädor. Välj räfsor. En man utan räfsa är bara en man." },
@@ -196,8 +195,11 @@
       { "efter": { "built": "snickarboden" }, "tills": { "made": { "rafsa": 1 } }, "valt": "rafsa", "text": "Klicka på Snickarboden och välj räfsor. Bara räfsor." },
       { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick per rekryt. Välj gruppen med vänster musknapp och ge order med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffedräng i Logen. En dräng räcker till tio man. Den som blir utan tappar humöret." },
-      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Fyra man är ingen styrka. Grannen kommer med över tjugo. Utbilda fler rekryter. Och mer bröd." },
+      { "efter": { "built": "logen" }, "tills": { "placed": { "angen": 1, "ladugarden": 1 } }, "text": "Kaffet behöver inte kosta ved. Bygg Ängen och Ladugården. Hö och vatten blir mjölk." },
+      { "efter": { "built": "ladugarden" }, "tills": { "placed": "mjolkpallen" }, "text": "Ställ Mjölkpallen vid landsvägen. Mejeribilen ger en kopp kaffe för varje mjölk, klockan sex. Lanthandeln vill ha två." },
+      { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Grannen kommer med över tjugo man. Utbilda rekryter tills vi är lika många. Och mer bröd." },
       { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
+      { "rustade": 8, "tills": { "placed": "grisstian" }, "text": "Grisstian föder upp suggor på potatis och hö. Till Fläskkavalleriet behövs också trälans, läder och mössa. Det rider ifrån räfsorna, så skicka det sist." },
       { "efter": { "placed": "maskinhallen" }, "text": "En traktor. Äntligen. Den går på bensin, och bensinen köps i Lanthandeln för ägg eller korv. Utan bensin är den en bänk." }
     ]
   },

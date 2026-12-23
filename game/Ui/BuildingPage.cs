@@ -652,7 +652,8 @@ public partial class BuildingPage : Page
 
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
     {
-        IconSize = UnitIcon, FontSize = 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        // I den smala raden ska två siffror få plats bredvid ikonen.
+        IconSize = narrow ? UnitIcon - 4 : UnitIcon, FontSize = narrow ? 12 : 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
         CustomMinimumSize = new Vector2(narrow ? 41 : need > 1 ? 64 : 50, GoodCell.Height),
     };
 
