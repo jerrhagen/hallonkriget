@@ -65,6 +65,39 @@ public class ReplayTests
     }
 
     [Fact]
+    public void AFileSaysWhichVersionOfTheGameWroteIt()
+    {
+        var (replay, _) = Record(1);
+        Assert.Equal(GameVersion.Current, Sim.Replay.Replay.FromBytes(replay.ToBytes()).Version);
+        using var file = new MemoryStream(replay.ToBytes());
+        Assert.Equal(new ReplayHeader(Sim.Replay.Replay.FormatVersion, Sim.Replay.Replay.RulesVersion, GameVersion.Current), Sim.Replay.Replay.ReadHeader(file));
+    }
+
+    /// <summary>Resten av en fil från en nyare version kan se ut hur som helst, men början går att läsa.</summary>
+    [Fact]
+    public void TheVersionOfANewerFileCanBeRead()
+    {
+        var file = "HKREPRIS"u8.ToArray().Concat(new byte[] { 100, 60, 12 }).Concat("1.4.0"u8.ToArray()).ToArray();
+        file[10] = 10; // längden av texten, som zigzag-varint
+        Assert.Throws<InvalidDataException>(() => Sim.Replay.Replay.FromBytes(file));
+        Assert.Equal(new ReplayHeader(50, 30, "1.4.0"), Sim.Replay.Replay.ReadHeader(new MemoryStream(file)));
+    }
+
+    [Fact]
+    public void FilesFromBeforeTheVersionCanStillBeRead()
+    {
+        // Format 4 är likadant utan versionen: "HKREPRIS", formatet, reglerna och sedan texten med sin längd.
+        var bytes = Record(1).Replay.ToBytes();
+        int text = 1 + GameVersion.Current.Length;
+        var old = bytes[..10].Concat(bytes[(10 + text)..]).ToArray();
+        old[8] = 8;
+        var replay = Sim.Replay.Replay.FromBytes(old);
+        Assert.Equal("", replay.Version);
+        Assert.True(replay.Fits(TestData.Game));
+        Assert.Equal(600, replay.Play(TestData.Game).TickCount);
+    }
+
+    [Fact]
     public void NotAReplay()
     {
         Assert.Throws<InvalidDataException>(() => Sim.Replay.Replay.FromBytes(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }));

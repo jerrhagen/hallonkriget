@@ -1,0 +1,11 @@
+HALLONKRIGET {version}
+
+{start}
+
+Guiden, med bilder och hur man spelar flera tillsammans:
+https://github.com/jerrhagen/hallonkriget/blob/main/docs/installera.md
+
+Nya versioner:
+https://github.com/jerrhagen/hallonkriget/releases/latest
+
+Sparade spel ligger inte i den här mappen, så den går att slänga när du har hämtat en nyare.
