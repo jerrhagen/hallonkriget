@@ -64,8 +64,10 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         // Det man vill veta om en kaffedräng är hur mycket han har med sig.
         if (unit.Server && hud.Waiting.Order(g) == GroupOrder.Idle)
         {
-            int cups = members.Sum(p => p.TrayCoffee);
-            string carries = cups switch { 0 => "Inget kaffe på brickan.", 1 => "En kopp på brickan.", _ => $"{NarratorLines.Capital(NarratorLines.Word(cups))} koppar på brickan." };
+            int cups = members.Sum(p => p.TrayCups), surrogate = members.Sum(p => p.TraySurrogate);
+            // Är allt surrogat ska det synas innan rasten börjar.
+            string of = surrogate == cups ? " surrogat" : "";
+            string carries = cups switch { 0 => "Inget kaffe på brickan.", 1 => $"En kopp{of} på brickan.", _ => $"{NarratorLines.Capital(NarratorLines.Word(cups))} koppar{of} på brickan." };
             return new(Kind.Stands, carries, cups > 0 ? coffee : Icons.Symbol("halt"));
         }
         return hud.Waiting.Order(g) switch
@@ -77,11 +79,11 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         };
     }
 
-    /// <summary>Veden är spärrad i logen från början. Den som har en vedkatapult måste släppa in den.</summary>
+    /// <summary>Har spelaren spärrat ammunitionen i sina logar, så att inget finns att skjuta med?</summary>
     public static bool IsAmmoLocked(Hud hud, UnitDef unit)
     {
         var lofts = hud.MyBuildings.Where(b => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken).ToList();
-        return unit.Ammo is { } ammo && lofts.Count > 0 && lofts.All(b => b.InputCount(ammo.Good) == 0 && hud.Waiting.IsBlocked(b, ammo.Good));
+        return unit.Ammo is { } ammo && lofts.Count > 0 && lofts.All(b => b.InputCount(ammo.Good) == 0 && hud.Waiting.IsBlocked(b, ammo.Good) && !hud.Waiting.OpensByItself(b, ammo.Good));
     }
 
     private static GroupStatus Coffee(Hud hud, List<Person> members)

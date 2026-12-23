@@ -119,6 +119,13 @@ public sealed class Waiting
         return blocked;
     }
 
+    /// <summary>
+    /// Spärrad från början, tills den första som skjuter den kommer till logen (katapultens ved). Den släpper av sig själv,
+    /// så det är ingen spärr att visa.
+    /// </summary>
+    public bool OpensByItself(Building b, int good) =>
+        b.Def.Barracks && b.Def.Blocked.Contains(good) && b.IsBlocked(good) && !b.IsLockChosen(good) && !Of(CommandType.BlockGood).Any(g => g.A == b.Id && g.B == good);
+
     /// <summary>Förrådet lämnar inte ut varan.</summary>
     public bool IsHeld(Building b, int good)
     {

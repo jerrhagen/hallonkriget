@@ -48,6 +48,7 @@ public partial class Narrator : PanelContainer
     private readonly Dictionary<int, int> _taken = new();
     private readonly Dictionary<int, int> _threatened = new();
     private int _lastHouse = -HouseTicks;
+    private int _lastSurrogate = -HouseTicks;
     private bool _anyBreak;
 
     /// <summary>Uppdragets händelser som redan är berättade.</summary>
@@ -91,7 +92,7 @@ public partial class Narrator : PanelContainer
         _left = 0;
         _taken.Clear();
         _threatened.Clear();
-        _lastHouse = -HouseTicks;
+        _lastHouse = _lastSurrogate = -HouseTicks;
         // Den som laddar en match med soldater har varit med om en rast.
         _anyBreak = _hud.State.IsCoffeeBreak || _hud.State.TickCount >= _hud.Data.Combat.BreakEveryTicks && Soldiers().Any();
         foreach (var b in _hud.State.Buildings.Where(b => b.IsTaken)) _taken[b.Id] = b.TakenBy;
@@ -128,6 +129,12 @@ public partial class Narrator : PanelContainer
         bool dry = false;
         foreach (var e in _hud.State.Events)
         {
+            // En rad per rast, vid den första koppen.
+            if (e.Kind == GameEventKind.Served && e.Player == _hud.Me && _hud.Data.Goods[e.Good].Id == "surrogatkaffe" && tick - _lastSurrogate > _hud.Data.Combat.BreakTicks)
+            {
+                _lastSurrogate = tick;
+                Tell("surrogat", e.At);
+            }
             if (e.Kind == GameEventKind.NoCoffee && e.Player == _hud.Me && !dry)
             {
                 dry = true;
