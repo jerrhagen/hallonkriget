@@ -48,6 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Hallonkriget-mac
+          # Programpaketet laddas upp som zip, så att filrättigheterna och signaturen följer med.
           path: bygge/Hallonkriget-mac.zip
           if-no-files-found: error
 
@@ -61,13 +62,14 @@ jobs:
       - name: Starta spelet utan fönster
         shell: bash
         run: |
-          ls | head -20
-          exe=$(ls *.console.exe 2>/dev/null | head -1)
-          test -n "$exe" || exe=Hallonkriget.exe
-          # En kort match mot datorn, spolad tio minuter, och en bild som bevis på att allt laddades.
-          ./"$exe" --headless -- --karta=grannarna --spola=10 --skarmbild=bild.png > logg.txt 2>&1 || true
+          ls
+          exe=Hallonkriget.exe
+          if [ -f Hallonkriget.console.exe ]; then exe=Hallonkriget.console.exe; fi
+          # En kort match mot datorn, spolad fem minuter, med ljudprovet som avslutar spelet av sig självt.
+          timeout 600 ./"$exe" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med fel eller tidsgräns: $?"
           tail -40 logg.txt
           if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
+          grep -q "Ljudprov:" logg.txt || { echo "Spelet kom aldrig igång"; exit 1; }
 
   prova-mac:
     needs: bygg
@@ -80,8 +82,10 @@ jobs:
         run: |
           unzip -q Hallonkriget-mac.zip
           app=$(ls -d *.app | head -1)
-          ls "$app/Contents/MacOS" "$app/Contents/Resources" | head -30
+          ls "$app/Contents/MacOS" "$app/Contents/Resources"
+          codesign --verify --verbose "$app" || echo "signaturen stämmer inte"
           bin=$(ls "$app/Contents/MacOS" | head -1)
-          "$app/Contents/MacOS/$bin" --headless -- --karta=grannarna --spola=10 --skarmbild=bild.png > logg.txt 2>&1 || true
+          "$app/Contents/MacOS/$bin" --headless -- --karta=grannarna --spola=5 --ljudprov=prov.wav --ljudsekunder=5 > logg.txt 2>&1 || echo "avslutades med fel: $?"
           tail -40 logg.txt
           if grep -qiE "SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception" logg.txt; then echo "Spelet startade inte rent"; exit 1; fi
+          grep -q "Ljudprov:" logg.txt || { echo "Spelet kom aldrig igång"; exit 1; }

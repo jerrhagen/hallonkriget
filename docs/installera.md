@@ -5,7 +5,7 @@ Hallonkriget är gratis och finns för Windows och Mac. Det behövs ingen instal
 ## Windows
 
 1. Packa upp `Hallonkriget-windows.zip` i en egen mapp, till exempel på skrivbordet.
-2. Starta `Hallonkriget.exe`. Mappen `data` ska ligga kvar bredvid programfilen.
+2. Starta `Hallonkriget.exe`.
 3. Första gången kan Windows visa "Windows skyddade datorn". Välj Mer information och sedan Kör ändå. Det beror på att spelet inte är signerat.
 
 ## Mac
@@ -34,7 +34,9 @@ Om spelet säger att matchen har gått isär har de två datorerna räknat olika
 
 ## Att bygga programmen själv
 
-Från repot, med Godot 4.4.1 .NET och dess exportmallar installerade (i Godot: Editor, Hantera exportmallar):
+Enklast i GitHub Actions, som har allt som behövs: gå till Actions, välj Export och Run workflow (eller kör `gh workflow run export.yml`). När körningen är klar ligger `Hallonkriget-windows` och `Hallonkriget-mac` som filer under den, och båda är provstartade på var sin plattform.
+
+På egen dator, med Godot 4.4.1 .NET och dess exportmallar installerade (i Godot: Editor, Hantera exportmallar):
 
 ```
 python tools/exportera.py
