@@ -16,6 +16,7 @@ using Hallonkriget.Sim.People;
 //   dotnet run --project sim.cli -- startplatser alla 200 (är kartorna rättvisa? Se StartPositions.cs)
 //   dotnet run --project sim.cli -- uppdrag midsommar     (kampanjens uppdrag, se Missions.cs)
 //   dotnet run --project sim.cli -- jamfor a.hkr b.hkr    (första tick där två repriser skiljer sig, se CompareReplays.cs)
+//   dotnet run --project sim.cli -- hojder myrbacken      (kartans höjder i siffror och som bild, se Heights.cs)
 
 // Annars blir å, ä och ö fel när utskriften hamnar i en fil.
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -28,6 +29,7 @@ if (args.FirstOrDefault() == "dator")
 if (args.FirstOrDefault() == "startplatser") return StartPositions.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "uppdrag") return Missions.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "jamfor") return CompareReplays.Run(args[1..], FindDataDir());
+if (args.FirstOrDefault() == "hojder") return Heights.Run(args[1..], FindDataDir());
 
 var positional = args.Where(a => !a.StartsWith("--")).ToArray();
 string orderId = positional.Length > 0 ? positional[0] : "brodgarden";

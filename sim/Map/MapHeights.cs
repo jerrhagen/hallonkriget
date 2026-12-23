@@ -34,6 +34,8 @@ internal static class MapHeights
 
     public static byte[] Build(JsonElement spec, string id, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts, Terrain[] tiles)
     {
+        // Höjderna kan vara speglade fast kartans former inte är det: Grannarna är speglad för hand, rektangel för rektangel.
+        symmetry = Feature.ParseSymmetry(spec, id, width, height) ?? symmetry;
         int ground = Int(spec, "base", 24), rolling = Int(spec, "rolling", 0);
         uint seed = spec.TryGetProperty("seed", out var se) ? se.GetUInt32() : 1;
         if (ground is < 0 or > GameMap.MaxHeight || rolling is < 0 or > 64) throw new GameDataException($"{id}: heights går inte ihop");
@@ -122,7 +124,50 @@ internal static class MapHeights
             tiles[y * width + x] = Terrain.Cliff;
             any = true;
         }
+        if (any) FillPockets(tiles, width, height);
         return any;
+    }
+
+    /// <summary>
+    /// En platå som bara gränsar till branter och vatten, och som ingen kan ta sig upp på, blir berg den också.
+    /// Annars ser den ut som mark att bygga på. Det största området är alltid kvar, och öar i en sjö likaså.
+    /// </summary>
+    private static void FillPockets(Terrain[] tiles, int width, int height)
+    {
+        var region = new int[tiles.Length];
+        var sizes = new List<int> { 0 };
+        var cliffs = new List<bool> { false };
+        var queue = new Queue<int>();
+        for (int first = 0; first < tiles.Length; first++)
+        {
+            if (region[first] != 0 || tiles[first] is Terrain.Water or Terrain.Cliff) continue;
+            int id = sizes.Count, size = 0;
+            bool touches = false;
+            region[first] = id;
+            queue.Enqueue(first);
+            while (queue.TryDequeue(out int t))
+            {
+                size++;
+                int x = t % width, y = t / width;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    int n = ny * width + nx;
+                    if (tiles[n] == Terrain.Cliff) touches = true;
+                    if (region[n] != 0 || tiles[n] is Terrain.Water or Terrain.Cliff) continue;
+                    region[n] = id;
+                    queue.Enqueue(n);
+                }
+            }
+            sizes.Add(size);
+            cliffs.Add(touches);
+        }
+        int largest = 0;
+        for (int i = 1; i < sizes.Count; i++)
+            if (sizes[i] > sizes[largest]) largest = i;
+        for (int t = 0; t < tiles.Length; t++)
+            if (region[t] != 0 && region[t] != largest && cliffs[region[t]] && tiles[t] != Terrain.Road) tiles[t] = Terrain.Cliff;
     }
 
     private static int Int(JsonElement e, string key, int otherwise) => e.TryGetProperty(key, out var v) ? v.GetInt32() : otherwise;
@@ -273,24 +318,14 @@ internal static class MapHeights
         public int Y { get; private set; }
         public int Rx { get; private set; }
         public int Ry { get; private set; }
-        public MapSymmetry? Symmetry { get; private set; }
+        public MapSymmetry? Symmetry { get; private init; }
 
         /// <summary>Ett plan lägger inget till: det jämnar ut det som redan ligger där.</summary>
         public bool Level => _kind == Kind.Flat;
 
         public static Feature Parse(JsonElement e, string id, int w, int h)
         {
-            var f = new Feature();
-            if (e.TryGetProperty("symmetry", out var sy))
-                f.Symmetry = sy.GetString() switch
-                {
-                    "none" => MapSymmetry.None,
-                    "mirror" => MapSymmetry.Mirror,
-                    "mirror_both" => MapSymmetry.MirrorBoth,
-                    "half_turn" => MapSymmetry.HalfTurn,
-                    "quarter_turn" when w == h => MapSymmetry.QuarterTurn,
-                    var other => throw new GameDataException($"{id}: okänd symmetri {other} i heights"),
-                };
+            var f = new Feature { Symmetry = ParseSymmetry(e, id, w, h) };
             bool Ellipse(string key)
             {
                 if (!e.TryGetProperty(key, out var el)) return false;
@@ -328,6 +363,17 @@ internal static class MapHeights
             else throw new GameDataException($"{id}: heights behöver hill, hollow, ridge, valley, slope eller flat");
             return f;
         }
+
+        public static MapSymmetry? ParseSymmetry(JsonElement e, string id, int w, int h) =>
+            !e.TryGetProperty("symmetry", out var sy) ? null : sy.GetString() switch
+            {
+                "none" => MapSymmetry.None,
+                "mirror" => MapSymmetry.Mirror,
+                "mirror_both" => MapSymmetry.MirrorBoth,
+                "half_turn" => MapSymmetry.HalfTurn,
+                "quarter_turn" when w == h => MapSymmetry.QuarterTurn,
+                var other => throw new GameDataException($"{id}: okänd symmetri {other} i heights"),
+            };
 
         /// <summary>Tillägget i punkten, i 1/256 steg.</summary>
         public int At(long px, long py)
