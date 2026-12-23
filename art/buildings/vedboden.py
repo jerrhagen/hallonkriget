@@ -24,7 +24,7 @@ def draw(faction: str, frame: bool):
     shed = House(x=13, y=y, w=84, d=46, wall=50, rise=14, form="pulpet",
                  walls="panel", roof={"torpet": "span", "storgarden": "plat"},
                  base=3, overhang=6, openings=[Gate(42, 69, 41, leaves=0, inside=_wood)])
-    shed.render(c, clad=0.0)
+    shed.render(c)
     if frame:
         site_clutter(c)
         props.woodpile(c, 100, y + 8, w=28, h=18, r=3.9)
@@ -36,6 +36,7 @@ def draw(faction: str, frame: bool):
         props.weeds(c, 107, y + 4, n=5, h=10)
     props.woodpile(c, 101, b - 13, w=28, h=18, r=3.9)
     props.chopping_block(c, 42, b - 12, s=0.92)
+    c.kalla("flis", (42, b - 24))
     props.split_wood(c, 72, b - 7, n=4, spread=9, s=0.8)
     return c
 

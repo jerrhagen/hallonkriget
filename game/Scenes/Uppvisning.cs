@@ -71,7 +71,7 @@ internal static class Uppvisning
         Set(b, nameof(Building.WorkDone), (int)(b.Def.BuildTicks * done));
     }
 
-    private static void Finish(GameState state, Building b, int n, GameData data, bool taken)
+    internal static void Finish(GameState state, Building b, int n, GameData data, bool taken)
     {
         Call(b, "CompleteAtOnce", (object)Array.Empty<GoodAmount>());
         var output = (int[])typeof(Building).GetField("_output", Any)!.GetValue(b)!;

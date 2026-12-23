@@ -80,7 +80,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
         }
         if (groups.Count == 0) return;
         int group = groups[_rng.Next(groups.Count)].Id, other = _rng.Next(state.Groups.Count);
-        switch (_rng.Next(8))
+        switch (_rng.Next(9))
         {
             case 0: submit(CommandType.AttackGroup, group, other, 0); break;
             case 1: submit(CommandType.AttackBuilding, group, _rng.Next(state.Buildings.Count), 0); break;
@@ -89,6 +89,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
             case 4: submit(CommandType.MergeGroups, group, other, 0); break;
             case 5: submit(CommandType.HaltGroup, group, 0, 0); break;
             case 6: submit(CommandType.FeedGroup, group, 0, 0); break;
+            case 7: submit(CommandType.StormGroup, group, 0, 0); break;
             default: submit(CommandType.MoveGroup, group, _rng.Next(state.MapWidth), _rng.Next(state.MapHeight)); break;
         }
     }

@@ -506,14 +506,6 @@ SAGA = tvahands([
     (0.0, (0.52, 0.40, 98, 18, 12, 10)), (0.5, (0.92, 0.42, 98, 27, 15, 12)), (1.0, (0.52, 0.40, 98, 18, 12, 10))], grepp=None, brett=18)
 MEJA = tvahands([
     (0.0, (0.30, 0.42, 150, 8, 8, 8)), (0.45, (0.84, 0.40, 112, 20, 14, 10)), (0.6, (0.84, 0.36, 104, 18, 12, 10)), (1.0, (0.30, 0.42, 150, 8, 8, 8))], grepp=-0.6)
-STOTA = tvahands([
-    (0.0, (0.28, 0.34, 76, 4, 8, 2)), (0.28, (0.02, 0.36, 78, -8, 10, 0)), (0.42, (-0.02, 0.36, 78, -9, 11, 0)), (0.58, (0.74, 0.28, 86, 23, 17, -8)),
-    (0.74, (0.70, 0.30, 86, 21, 16, -8)), (1.0, (0.28, 0.34, 76, 4, 8, 2))], grepp=None, brett=20)
-RAFSSLAG = tvahands([
-    (0.0, (0.42, 0.30, 40, 6, 8, 0)), (0.32, (0.24, -0.45, -28, -12, 3, -6)), (0.45, (0.22, -0.50, -36, -14, 2, -6)), (0.62, (0.80, 0.18, 96, 24, 16, 2)),
-    (0.76, (0.78, 0.22, 98, 24, 16, 2)), (1.0, (0.42, 0.30, 40, 6, 8, 0))], grepp=0.62, brett=18)
-
-
 # Yxan tar snett uppifrån i stammen, så att eggen och inte hammaren träffar, och sitter fast ett ögonblick.
 FALLA = tvahands([
     (0.0, (0.64, 0.62, 56, 18, 12, 8)), (0.14, (0.56, 0.44, 40, 10, 8, 4)), (0.38, (0.10, -0.12, -62, -11, 3, -8)), (0.50, (0.06, -0.16, -72, -13, 2, -8)),
@@ -535,12 +527,6 @@ def bryta(p: Pose, t: float):
 
 
 BRYT_TILL = 0.58
-
-
-def stota(p: Pose, t: float):
-    """Högaffeln stöts fram medan locket hålls kvar framför bröstet."""
-    STOTA(p, t)
-    na_rel(p, "B", 0.5, 0.3)
 
 
 def rora(p: Pose, t: float):
@@ -858,6 +844,19 @@ def rida_still(p: Pose, t: float):
     p.vrid("huvud", 5 * math.sin(TAU * t))
 
 
+def rida_storma(p: Pose, t: float):
+    """I full galopp: lansen fälld, kroppen framåt över suggans nacke."""
+    fas = TAU * t
+    _grensle(p, -60 + 5 * math.sin(fas), 74)
+    p.v["rot"][2] = -p.sk.matt.hoft_y - 3 * abs(math.sin(fas))
+    p.vrid("kropp", 27 + 4 * math.sin(fas))
+    p.vrid("huvud", -20 - 4 * math.sin(fas + 0.6))
+    p.vrid("hatt", -9 + 5 * math.sin(fas + 1.4))
+    na_rel(p, "F", 0.4, 0.44)
+    rikta(p, 85 + 3 * math.sin(fas))
+    na_rel(p, "B", 0.7, 0.44)
+
+
 def rida_sla(p: Pose, t: float):
     fram = nyckla(t, (0, 0.0), (0.3, -0.35), (0.42, -0.35), (0.58, 1.0), (0.76, 0.9), (1.0, 0.0))
     _grensle(p)
@@ -914,6 +913,9 @@ SIDA = ("sida",)
 
 
 def rorelser(m: Matt) -> dict[str, Rorelse]:
+    """Allt folket kan: det som står här, närstriden (stridsrorelser.py) och småsakerna i väntan (gester.py)."""
+    from people.gester import gester
+    from people.stridsrorelser import strid
     liten = m.namn == "pyssling"
     b = sum(m.ben)
     A = math.radians(40 if liten else 27)
@@ -947,8 +949,6 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "mata": Rorelse(mata, 16, vyer=SIDA),
         "bjud": Rorelse(bjud, 16, vyer=SIDA),
         "stampa": Rorelse(stampa, 8, vyer=SIDA),
-        "stota": Rorelse(stota, 10, om=False, humor="arg", slag=5, vyer=SIDA),
-        "rafsslag": Rorelse(RAFSSLAG, 10, om=False, humor="arg", slag=6, vyer=SIDA),
         "skjut_slang": Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8, vyer=SIDA),
         "skjut_bossa": Rorelse(bosskott, 16, om=False, humor="arg", slag=8, vyer=SIDA),
         "kasta": Rorelse(kasta, 12, om=False, humor="arg", slag=7, tappar=7, vyer=SIDA),
@@ -961,10 +961,11 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "veva": Rorelse(veva, 14, vyer=SIDA),
         "rida": Rorelse(rida, 8, vyer=SIDA),
         "rida_still": Rorelse(rida_still, 12, vyer=SIDA, fart=8),
+        "rida_storma": Rorelse(rida_storma, 8, vyer=SIDA),
         "rida_sla": Rorelse(rida_sla, 10, om=False, humor="arg", slag=5, vyer=SIDA),
         "kora": Rorelse(kora, 8, vyer=SIDA),
         "knuffa": Rorelse(knuffa, n, varv * 0.8, vyer=SIDA),
         "knuffa_still": Rorelse(knuffa_still, 12, vyer=SIDA, fart=8),
         "heja": Rorelse(heja, 8, vyer=SIDA),
     }
-    return ut
+    return ut | strid(m) | gester()

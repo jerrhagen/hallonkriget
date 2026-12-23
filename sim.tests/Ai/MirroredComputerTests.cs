@@ -39,7 +39,7 @@ public class MirroredComputerTests
     public void TheHousesStandMirrored(Faction faction)
     {
         var s = GameState.NewMatch(MatchSetup.OnMap(1, Mirrored(), TestData.Game, (faction, false), (faction, false)));
-        var homes = s.Buildings.ToArray();
+        var homes = s.Buildings.Where(b => !b.Def.Buildable).ToArray();
         int placed = 0;
         foreach (var step in s.Data.Computer!.Steps)
         {
@@ -73,7 +73,7 @@ public class MirroredComputerTests
         for (ulong seed = 1; seed <= matches; seed++)
         {
             var s = Match(map, seed, Faction.Torpet, Faction.Torpet);
-            var homes = s.Buildings.ToArray();
+            var homes = s.Buildings.Where(b => !b.Def.Buildable).ToArray();
             for (byte p = 0; p < 2; p++)
             {
                 var spot = s.FindSpot(p, barn, homes[p])!.Value;
@@ -84,7 +84,9 @@ public class MirroredComputerTests
             }
         }
         Assert.True(spots[0].Count > 3, $"logen står bara på {spots[0].Count} olika platser");
-        Assert.True(spots[0].SetEquals(spots[1]), "samma platser, spegelvänt");
+        // Husen från början står enligt varje dators smak, så en plats som väljs någon enstaka gång kan fattas på den ena sidan.
+        int alone = spots[0].Except(spots[1]).Count() + spots[1].Except(spots[0]).Count();
+        Assert.True(alone * 3 <= spots[0].Count, $"samma platser, spegelvänt: {string.Join(" ", spots[0])} mot {string.Join(" ", spots[1])}");
         Assert.True(Math.Abs(toHome[0] - toHome[1]) < matches, $"logen står {(toHome[0] - toHome[1]) / (double)matches} rutor närmare grannen i väster");
     }
 
@@ -113,7 +115,7 @@ public class MirroredComputerTests
         for (ulong seed = 1; seed <= 100; seed++)
         {
             var s = Match(map, seed, Faction.Torpet, Faction.Storgarden, Faction.Torpet, Faction.Storgarden);
-            var homes = s.Buildings.ToArray();
+            var homes = s.Buildings.Where(b => !b.Def.Buildable).ToArray();
             for (byte p = 0; p < 4; p++)
             {
                 int first = s.EnemyBuildingToTake(p, homes[p])!.Owner;

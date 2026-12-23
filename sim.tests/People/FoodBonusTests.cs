@@ -8,12 +8,12 @@ public class FoodBonusTests
 {
     private static Farm Empty() => new(width: 40, height: 20);
 
-    [Fact]
-    public void PancakesMakeYouWalkTenPercentFaster()
+    [Theory, InlineData("pannkakor"), InlineData("saft")]
+    public void PancakesAndCordialMakeYouWalkTenPercentFaster(string good)
     {
         var farm = Empty();
         var table = farm.PlaceDone("kafferepet", 10, 5);
-        farm.Put(table, "pannkakor");
+        farm.Put(table, good);
         var p = farm.State.SpawnPerson(0, PersonRole.Worker, table.Entrance, "ingen");
         p.Mood = 30;
         farm.Run(2);

@@ -48,6 +48,7 @@ public partial class Narrator : PanelContainer
     private readonly Dictionary<int, int> _taken = new();
     private readonly Dictionary<int, int> _threatened = new(), _besieged = new(), _chased = new();
     private Hallonkriget.Sim.Advice.Lookout _lookout = new(0);
+    private Hallonkriget.Sim.Advice.ThicketWatch _thicket = new(0);
     private int _lastHouse = -HouseTicks;
     private int _lastSurrogate = -HouseTicks;
     private bool _anyBreak;
@@ -98,6 +99,8 @@ public partial class Narrator : PanelContainer
         _besieged.Clear();
         _chased.Clear();
         _lookout = new(_hud.Me);
+        _thicket = new(_hud.Me);
+        _thicket.StartFrom(_hud.State);
         _lastHouse = _lastSurrogate = -HouseTicks;
         // Den som laddar en match med soldater har varit med om en rast.
         _anyBreak = _hud.State.IsCoffeeBreak || _hud.State.TickCount >= _hud.Data.Combat.BreakEveryTicks && Soldiers().Any();
@@ -154,6 +157,9 @@ public partial class Narrator : PanelContainer
         if (tick % GameState.TicksPerSecond != 0) return;
 
         TellComing();
+        foreach (var b in _hud.Match.Memory.JustEnded)
+            if (BattleReport.IsWorthTelling(b)) Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At, Front: true), first: true);
+        TellThicket();
         foreach (var b in Alarms.Threatened(_hud))
         {
             if (tick - _threatened.GetValueOrDefault(b.Id, -ThreatTicks) < ThreatTicks) continue;
@@ -240,6 +246,23 @@ public partial class Narrator : PanelContainer
         else Tell("anfall_mot_hus", _hud.State.Buildings[army.House].Entrance, ("hus", NarratorLines.Small(_hud.State.Buildings[army.House].Def.Name)));
     }
 
+    /// <summary>Snåret har bytt ägare, eller någon närmar sig segern där.</summary>
+    private void TellThicket()
+    {
+        if (_thicket.Update(_hud.State) is not { } r || _hud.State.Thicket is not { } a) return;
+        string who = r.Ours ? "vi" : "grannen";
+        string key = r.News switch
+        {
+            Hallonkriget.Sim.Advice.ThicketNews.Taken => $"snaret_{who}",
+            Hallonkriget.Sim.Advice.ThicketNews.JamMissing => $"snaret_utan_sylt_{who}",
+            // Utan sylten är det ingen brådska, och det ska sägas.
+            _ when !r.HasJam => $"snaret_tid_utan_sylt_{who}",
+            _ => $"snaret_tid_{who}",
+        };
+        int seconds = r.Left / GameState.TicksPerSecond, minutes = Math.Max(1, (seconds + 30) / 60);
+        Tell(key, new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2), ("minuter", minutes == 1 ? "en minut" : $"{NarratorLines.Word(minutes)} minuter"));
+    }
+
     /// <summary>Hus som djuren har skrämt tomma, och hus som någon har brutit sig igenom.</summary>
     private void TellBuilding(GameEvent e)
     {
@@ -268,6 +291,9 @@ public partial class Narrator : PanelContainer
         }
     }
 
+    /// <summary>"14.10".</summary>
+    private string ClockNow() => Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+
     private void TellClash(Person ours)
     {
         // Helst en soldat: en bärare som blir jagad är ett överfall, inte en sammanstötning.
@@ -277,7 +303,7 @@ public partial class Narrator : PanelContainer
             .MinBy(p => Math.Max(Math.Abs(p.Tile.X - front.Tile.X), Math.Abs(p.Tile.Y - front.Tile.Y)));
         // Gubbarna har namn.
         string Unit(Person? p) => p is null ? "" : NarratorLines.UnitName(_hud.State, p.Unit, p.Owner);
-        string clock = Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+        string clock = ClockNow();
         // Möter räfsbrigaden en räfsbrigad ska det gå att höra vems som är vems.
         string de = Unit(foe) == Unit(front) ? $"{Unit(foe)} från andra sidan" : Unit(foe);
         string key = Unit(foe) == "" ? "sammanstotning_okand" : front.Unit < 0 ? "overfall" : "sammanstotning";
@@ -294,12 +320,14 @@ public partial class Narrator : PanelContainer
     /// <summary>Raderna om en strid: en rapport från fronten, som börjar med klockslag och plats.</summary>
     private static bool IsFront(string key) => key.StartsWith("sammanstotning") || key.StartsWith("overfall") || key.StartsWith("anfall_");
 
-    private void Add(NewsItem item, bool quiet = false)
+    /// <summary>quiet: bara i loggen. first: går före det som väntar. Hur striden gick ska alltid sägas.</summary>
+    private void Add(NewsItem item, bool quiet = false, bool first = false)
     {
         _news.Add(item);
         if (_news.Count > MostNews) _news.RemoveAt(0);
         // Mer än två i kö hinner bli gammalt.
-        if (!quiet && _waiting.Count < 2) _waiting.Add(item);
+        if (first) _waiting.Insert(0, item);
+        else if (!quiet && _waiting.Count < 2) _waiting.Add(item);
     }
 
     /// <summary>
@@ -316,7 +344,8 @@ public partial class Narrator : PanelContainer
     /// <summary>Raden står mitt på skärmen i stället för mitt på kartan bredvid panelen.</summary>
     public bool IsAlone { get; set; }
 
-    private float Middle => IsAlone ? 0 : Hud.PanelWidth / 2;
+    /// <summary>Mitt på det som är fritt mellan panelen och lappen om hallonsnåret, som är för bred för att ligga under raden.</summary>
+    private float Middle => IsAlone ? 0 : (Hud.PanelWidth - _hud.CornerWidth) / 2;
 
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
@@ -356,7 +385,7 @@ public partial class Narrator : PanelContainer
         var font = _text.GetThemeFont("font");
         int size = _text.GetThemeFontSize("font_size");
         float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        float room = Mathf.Min(620, GetViewportRect().Size.X - 2 * Middle - 60), whole = Measure(_text.Text);
+        float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.PanelWidth - _hud.CornerWidth - 40), whole = Measure(_text.Text);
         if (whole > room)
         {
             float line = whole / Mathf.Ceil(whole / room) * 1.06f;

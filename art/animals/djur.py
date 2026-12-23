@@ -257,11 +257,13 @@ def _sprang(fotter, A=46, hopp=8):
         for k, d in (("ben1", 0.0), ("ben2", 0.09), ("ben3", 0.46), ("ben4", 0.55)):
             g = TAU * (t + d)
             p.vrid(k, -A * math.cos(g))
-            p.vrid(k + "u", (40 if k in ("ben1", "ben2") else 30) * max(0, -math.sin(g)))
+            if k + "u" in p.b:      # suggan har hela ben
+                p.vrid(k + "u", (40 if k in ("ben1", "ben2") else 30) * max(0, -math.sin(g)))
         p.v["kropp"][0] = 9 * math.sin(f + 0.6)
         _mark(p, fotter, hopp * max(0, math.sin(f + 1.2)))
         p.vrid("huvud", -7 * math.sin(f + 0.6))
-        p.vrid("svans", -20 + 12 * math.sin(f))
+        if "svans" in p.b:
+            p.vrid("svans", -20 + 12 * math.sin(f))
     return rita
 
 
@@ -396,7 +398,8 @@ def _suggor():
     fot = [(k, x * s, 0) for k, x, _ in GRISFOT]
     galopp = _gangart(fot, 34, gung=4.5, nick=7, hopp=4)
     ror = {"ga": Rorelse(_gangart(fot, 27, nick=5), 8, 58), "vila": Rorelse(_sta(), 24, fart=8), "ata": Rorelse(_beta(30, 8), 20),
-           "sla": Rorelse(_buffa(20, 12), 10, om=False, slag=5), "galopp": Rorelse(galopp, 8, 78)}
+           "sla": Rorelse(_buffa(20, 12), 10, om=False, slag=5), "galopp": Rorelse(galopp, 8, 78),
+           "storma": Rorelse(_sprang(fot, 46, 10), 8, 124)}
     ordn = ["svans", "ben2", "ben4", "kropp", "ben1", "ben3", "sadel", "huvud", "grimma", "barn1"]
     docka("sugga", d, ordn, ror, 80, skugga=138)
     f = RIGG.figurer["sugga"]
@@ -405,7 +408,7 @@ def _suggor():
         piv = d[k][1]
         delar["sida"][k] = (RIGG.del_(f"sugga_{k}", r, 60), 1, -piv[0], -piv[1])
     RIGG.figurer["flaskkavalleriet"] = Figur("flaskkavalleriet", "sugga", delar, "", "vila", "sla", 170, [
-        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "vila": "rida_still"}}], gang="galopp", skugga=138)
+        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "vila": "rida_still", "storma": "rida_storma"}}], gang="galopp", skugga=138)
 
 
 def _ko():

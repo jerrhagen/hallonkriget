@@ -397,7 +397,8 @@ def kar(p: Pen, r=21, h=27, skum=True, paddel=True):
             t, q = p.r.uniform(0, TAU), p.r.uniform(0, 0.72)
             p.ell(r * q * math.cos(t), -h + ry * q * math.sin(t) - 1, p.r.uniform(3, 5), p.r.uniform(1.8, 2.8), p.r.choice(("#efe0ba", "#e6d2a2", "#f6ecd2")), width=0.5, n=9)
     if paddel:
-        p.stick((4, -h), (r * 1.05, -h - 34), 3.0, "#c79a5c")
+        with p.part("paddel", (4, -h), "pendel", "arbete", grader=13, takt=1.7):
+            p.stick((4, -h), (r * 1.05, -h - 34), 3.0, "#c79a5c")
 
 
 @prop
@@ -470,25 +471,26 @@ def skramma(p: Pen, h=74):
     """Fågelskrämma i avlagd rock och hatt, med halm i ärmarna."""
     p.shadow(10, 3)
     coat, hat = ("#6d8ea0", "#5e4a34") if p.torpet else ("#59606a", "#3f3b3a")
-    p.stick((0, 0), (1, -h + 8), 3.8)
-    p.stick((-29, -h + 27), (30, -h + 21), 3.2)
-    for sgn, yy in ((-1, -h + 27), (1, -h + 21)):
-        for k in (-4, -1, 2, 5):
-            p.ink([(26 * sgn, yy), (33 * sgn, yy + k)], width=1.2, color="#c99a3e", opacity=1)
-    top = -h + 18
-    p.fill([(-6, top), (8, top - 1), (28, top + 0), (28, top + 9), (12, top + 11), (13, top + 40), (7, top + 36), (2, top + 42), (-4, top + 37), (-12, top + 41), (-10, top + 13), (-27, top + 15), (-27, top + 5)], coat, width=1.35)
-    p.ink([(1, top + 1), (2, top + 38)], width=0.9)
-    for v in (12, 21, 30):
-        p.dot(-2, top + v, 1.3)
-    p.fill([(5, top + 19), (12, top + 18), (12, top + 26), (6, top + 27)], "mossa_rod" if p.torpet else "#8b8f94", width=0.8)
-    p.fill([(-8, top + 1), (0, top + 5), (9, top), (5, top - 5), (-4, top - 5)], "mossa_rod", width=1.0)
-    p.ell(1, top - 13, 8, 9, "#dcc69a", width=1.2)
-    for u in (-2, 4):
-        p.dot(u, top - 14, 1.2)
-    p.ink([(-2, top - 8.5), (1, top - 7.5), (5, top - 9)], width=0.9)
-    p.fill([(-13, top - 17), (15, top - 19), (13, top - 22), (-11, top - 20)], hat, width=1.1)
-    p.fill([(-7, top - 20), (-5, top - 32), (2, top - 30), (8, top - 33), (10, top - 21)], hat, width=1.2)
-    p.ink([(-6.5, top - 22), (9.5, top - 23)], width=2.2, color="mossa_rod")
+    with p.part("skramma", (0, 0), "topp", styrka=1.6):
+        p.stick((0, 0), (1, -h + 8), 3.8)
+        p.stick((-29, -h + 27), (30, -h + 21), 3.2)
+        for sgn, yy in ((-1, -h + 27), (1, -h + 21)):
+            for k in (-4, -1, 2, 5):
+                p.ink([(26 * sgn, yy), (33 * sgn, yy + k)], width=1.2, color="#c99a3e", opacity=1)
+        top = -h + 18
+        p.fill([(-6, top), (8, top - 1), (28, top + 0), (28, top + 9), (12, top + 11), (13, top + 40), (7, top + 36), (2, top + 42), (-4, top + 37), (-12, top + 41), (-10, top + 13), (-27, top + 15), (-27, top + 5)], coat, width=1.35)
+        p.ink([(1, top + 1), (2, top + 38)], width=0.9)
+        for v in (12, 21, 30):
+            p.dot(-2, top + v, 1.3)
+        p.fill([(5, top + 19), (12, top + 18), (12, top + 26), (6, top + 27)], "mossa_rod" if p.torpet else "#8b8f94", width=0.8)
+        p.fill([(-8, top + 1), (0, top + 5), (9, top), (5, top - 5), (-4, top - 5)], "mossa_rod", width=1.0)
+        p.ell(1, top - 13, 8, 9, "#dcc69a", width=1.2)
+        for u in (-2, 4):
+            p.dot(u, top - 14, 1.2)
+        p.ink([(-2, top - 8.5), (1, top - 7.5), (5, top - 9)], width=0.9)
+        p.fill([(-13, top - 17), (15, top - 19), (13, top - 22), (-11, top - 20)], hat, width=1.1)
+        p.fill([(-7, top - 20), (-5, top - 32), (2, top - 30), (8, top - 33), (10, top - 21)], hat, width=1.2)
+        p.ink([(-6.5, top - 22), (9.5, top - 23)], width=2.2, color="mossa_rod")
 
 
 def _ho(p: Pen, pts, n: int, color="#c9b358", lo=0.0):
@@ -614,9 +616,10 @@ def brodstang(p: Pen, w=84, h=42, n=7, r=10.5):
         p.stick((u + 6, 0), (u, -h), 3.0)
         p.ink([(u, -h + 2), (u - 3, -h - 6)], width=2.4, color="#8f897b", opacity=1)
         p.ink([(u, -h + 2), (u + 4, -h - 6)], width=2.4, color="#8f897b", opacity=1)
-    for i in range(n):
-        u = -a + w * (i + 0.9) / (n + 0.8) + p.r.uniform(-1.5, 1.5)
-        brodskiva(p, u, -h + r * 0.62 + 1, r * p.r.uniform(0.92, 1.06), 0.78)
+    with p.part("brod", (0, -h), "hang", styrka=0.5):
+        for i in range(n):
+            u = -a + w * (i + 0.9) / (n + 0.8) + p.r.uniform(-1.5, 1.5)
+            brodskiva(p, u, -h + r * 0.62 + 1, r * p.r.uniform(0.92, 1.06), 0.78)
     p.stick((-a - 8, -h), (a + 9, -h - 1), 3.2, "#c79a5c")
 
 
@@ -693,8 +696,10 @@ def murstock(c: Sheet, x: float, y: float, w: float, h: float, mouth: bool = Tru
         c.path(arch(1.0), "morker", 1.0)
         if not c.frame:
             with c.clip(arch(1.0)):
-                c.path(ellipse_points(*P(m, v0 + 2), r0 * 0.75, 6, n=14), "#a8432a", 0.95)
-                c.path(ellipse_points(*P(m - 1, v0 + 1), r0 * 0.5, 3.6, n=12), "#e08a3a", 0.95)
+                with c.part("ugnseld", P(m, v0 + 2), "glod", "eld", clip=True):
+                    c.path(ellipse_points(*P(m, v0 + 5), r0 * 0.9, 10, n=14), "#a8432a", 0.75)
+                    c.path(ellipse_points(*P(m, v0 + 2), r0 * 0.75, 6, n=14), "#c9502a", 0.95)
+                    c.path(ellipse_points(*P(m - 1, v0 + 1), r0 * 0.5, 3.6, n=12), "#f0a040", 0.95)
                 for k in (-0.5, 0.0, 0.45):
                     ribbon(c, [P(m + r0 * (k - 0.35), v0 + 2), P(m + r0 * (k + 0.3), v0 + 6)], 3.0, "#4a3626", ink=0.7)
         c.ink(arch(1.0), closed=True, width=1.3, amp=0.4)
@@ -773,17 +778,18 @@ def nat(p: Pen, w=44, h=46, sag=9):
     tp = lambda t: (w * t, -h + sag * 4 * t * (1 - t))  # noqa: E731
     bt = lambda t: (w * t + 2, -9 + 4 * math.sin(t * 7) - sag * 0.3 * math.sin(math.pi * t))  # noqa: E731
     body = [tp(i / 8) for i in range(9)] + [bt(i / 8) for i in range(8, -1, -1)]
-    p.flat(body, "#8a7f5c", 0.42)
-    with c.clip(p.m(body)):
-        for i in range(-9, 18):
-            u = i * w / 9
-            p.ink([(u, -h - 4), (u + h * 0.62, 0)], width=0.75, color="#4b4632", amp=0.5, opacity=0.9)
-            p.ink([(u + h * 0.62, -h - 4), (u, 0)], width=0.75, color="#4b4632", amp=0.5, opacity=0.9)
-    p.ink([tp(i / 10) for i in range(11)], width=1.5, color="#6b5a3c", opacity=1)
-    p.ink([bt(i / 8) for i in range(9)], width=1.1, color="#6b5a3c", opacity=1)
-    for i in range(6):
-        a, b = tp((i + 0.5) / 6)
-        p.ell(a, b, 3.4, 2.5, ("#c9854a", "mossa_rod")[i % 2] if p.torpet else ("#f1ece0", "bla_farg")[i % 2], width=0.8, n=9)
+    with p.part("nat", (w / 2, -h), "hang", styrka=0.9):
+        p.flat(body, "#8a7f5c", 0.42)
+        with c.clip(p.m(body)):
+            for i in range(-9, 18):
+                u = i * w / 9
+                p.ink([(u, -h - 4), (u + h * 0.62, 0)], width=0.75, color="#4b4632", amp=0.5, opacity=0.9)
+                p.ink([(u + h * 0.62, -h - 4), (u, 0)], width=0.75, color="#4b4632", amp=0.5, opacity=0.9)
+        p.ink([tp(i / 10) for i in range(11)], width=1.5, color="#6b5a3c", opacity=1)
+        p.ink([bt(i / 8) for i in range(9)], width=1.1, color="#6b5a3c", opacity=1)
+        for i in range(6):
+            a, b = tp((i + 0.5) / 6)
+            p.ell(a, b, 3.4, 2.5, ("#c9854a", "mossa_rod")[i % 2] if p.torpet else ("#f1ece0", "bla_farg")[i % 2], width=0.8, n=9)
 
 
 @prop

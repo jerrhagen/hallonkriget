@@ -101,12 +101,13 @@ public partial class EndScene : CanvasLayer
         int berries = _hud.Data.GoodIndex("hallon");
         var parts = new[]
         {
-            _lines.Say("slut" + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s")),
+            _lines.Say((state.WonAtThicket ? "slut_snaret" : "slut") + side, 0, ("tid_slut", DiaryWriter.LengthOf(state.TickCount)), ("fiende", other == "" ? "grannarna" : other), ("fiendens", other == "" ? "grannens" : other + "s"),
+                ("burkar", NarratorLines.Word(state.JarsMade(_winner)))),
             _lines.Count("slut_hem", men),
             _lines.Count("slut_djur", animals),
             left.Men.Count == 0 && left.Birds > 0 ? _lines.Count("slut_bara_faglar" + side, left.Birds) : _lines.Count("slut_koppar" + side, left.Men.Count),
             left.Men.Count > 0 ? _lines.Count("slut_faglar" + side, left.Birds) : "",
-            _lines.Say(state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
+            _lines.Say(state.WonAtThicket ? "slut_sist_snaret" : state.Players.Any(p => p.Produced[berries] > 0) ? "slut_sist" : "slut_sist_kvar", 0),
         };
         return string.Join(" ", parts.Where(p => p != ""));
     }

@@ -31,9 +31,10 @@ def draw(faction: str, frame: bool):
     # Vindflöjeln: en tupp av plåt längst bak på nocken
     vx, vy = house.ridge(0.93)
     c.line((vx, vy), (vx + 1, vy - 34), width=1.5)
-    c.line((vx - 11, vy - 21), (vx + 12, vy - 22), width=1.1)
-    for part in (BODY, COMB):
-        c.fill([(vx + a * 0.8, vy - 18 + q * 0.8) for a, q in part], "blck_ljus", width=0.8)
+    with c.part("flojel", (vx, vy - 18), "flojel"):
+        c.line((vx - 11, vy - 21), (vx + 12, vy - 22), width=1.1)
+        for part in (BODY, COMB):
+            c.fill([(vx + a * 0.8, vy - 18 + q * 0.8) for a, q in part], "blck_ljus", width=0.8)
     front = house.front()
     if c.torpet:
         props.patch(c, house.slopes()[0][1], 46, 30, 26, 20, "takpapp", 0.15)

@@ -475,10 +475,24 @@ def patron(c: Ikon) -> None:
         c.form(oval(x, y, 4.6, 4.2), "prastkrage", 2.2, skugga=None)
 
 
+def storma(c: Ikon) -> None:
+    # Stöveln i språng, med dammet efter sig och smällen framför tån.
+    c.form("M104,38 L109,54 L124,48 L116,62 L126,74 L110,75 L108,92 L98,80 L86,90 L90,74 L78,64 L93,60 Z", ROD, 3.2, skugga=(-3, -4))
+    with c.group("translate(52,58) rotate(-24) scale(.80) translate(-70,-56)"):
+        c.form("M34,10 L74,8 L74,62 C84,70 104,70 114,82 L116,96 L34,98 Z", "#8a5230", skugga=(-9, -7))
+        c.form("M31,95 L117,93 L117,104 L84,105 L82,110 L32,110 Z", "#3a2c26", 3.0, skugga=None)
+        c.form("M31,8 L77,6 L77,22 L31,24 Z", "#b67a4c", 3.4, skugga=(-4, 0))
+        c.streck("M74,62 Q66,70 58,72", STRECK)
+    for x, y, r in ((14, 108, 11), (32, 114, 9), (50, 112, 6)):
+        c.form(oval(x, y, r, r * .72), "knutvirke", 2.8, skugga=(-2, -2))
+    for y, x, l in ((30, 4, 20), (50, 2, 14), (72, 6, 16)):
+        c.streck([(x, y), (x + l, y)], 5)
+
+
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk_torpet, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda_torpet, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag,
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma,
     # Nya läggs sist: platsen i listan är fröet, och en som läggs emellan ritar om alla efter sig.
     folk_storgarden, utbilda_storgarden, folj]
 

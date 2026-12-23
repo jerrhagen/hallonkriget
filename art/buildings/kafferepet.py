@@ -10,6 +10,11 @@ W, D, H = 158, 46, 27            # bordets bredd, djup och höjd
 @props.prop
 def lantern(p, rope=16):
     """Fotogenlykta som hänger i en gren."""
+    with p.part("lykta", (0, -rope - 17), "pendel", grader=5):
+        _lykta(p, rope)
+
+
+def _lykta(p, rope):
     p.ink([(0, -rope - 17), (0.4, -17)], width=0.9)
     p.ink([(-4, -12), (0, -17.5), (4, -12)], width=1.0)
     p.fill([(-4.6, -12), (4.6, -12), (3, -14.5), (-3, -14.5)], "#5a5f5f", width=0.9)
@@ -122,6 +127,7 @@ def _spread(c, P):
     plate(c, *at(30, 22), s=1.2, kind="tarta")
     plate(c, *at(91, 21), s=1.25, kind="bullar")
     coffee_pot(c, *at(126, 18), s=1.55, color=pot)
+    c.kalla("anga", (at(126, 18)[0] - 8, at(126, 18)[1] - 24), "bord")
     plate(c, *at(60, 12), s=1.0, kind="brod")
     for i, u in enumerate((14, 42, 78, 104, 146)):
         cup(c, *at(u, 5), s=1.0, color=mixed[(i + 2) % 5], band=band)
@@ -142,12 +148,13 @@ def draw(faction: str, frame: bool):
             props.fence_line(c, (22, b - 116), (236, b - 116), h=19)
     with c.own_rng("trad"):
         _trunk(c, tx, ty, 74)
-        crown(c, blobs, colors=APEL if c.torpet else LIND, size=8.5, dense=8.0)
-        if c.torpet:
-            for _ in range(17):
-                x, y, rx, ry = c.rng.choice(blobs)
-                q = ellipse_points(x + c.rng.uniform(-0.8, 0.8) * rx, y + c.rng.uniform(-0.5, 0.9) * ry, 3.1, 3.1, n=9)
-                c.fill(q, c.rng.choice(["#c9543a", "#d0803e", "#c9b34a"]), width=0.7)
+        with c.part("krona", (tx, ty), "topp", styrka=0.8):
+            crown(c, blobs, colors=APEL if c.torpet else LIND, size=8.5, dense=8.0)
+            if c.torpet:
+                for _ in range(17):
+                    x, y, rx, ry = c.rng.choice(blobs)
+                    q = ellipse_points(x + c.rng.uniform(-0.8, 0.8) * rx, y + c.rng.uniform(-0.5, 0.9) * ry, 3.1, 3.1, n=9)
+                    c.fill(q, c.rng.choice(["#c9543a", "#d0803e", "#c9b34a"]), width=0.7)
     if frame:
         with c.own_rng("bord"):
             _table(c, P, True)

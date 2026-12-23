@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
@@ -63,6 +64,7 @@ public partial class AdvisorCorner : CanvasLayer
     {
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
+        _voice = null;
         _advisor = (match as LocalMatch)?.Advisor ?? AdvisorFor(match.State, match.LocalPlayer);
         // Rådet som väntade när spelet sparades står kvar i bubblan.
         _last = Advice is { } waiting ? new Remark(match.State.TickCount, waiting.Text, null) : null;
@@ -71,12 +73,16 @@ public partial class AdvisorCorner : CanvasLayer
         if (IsInsideTree()) Refresh();
     }
 
+    private NarratorLines? _voice;
+
+    private static NarratorLines VoiceOf(IMatch match) => NarratorLines.Parse(GameFiles.ReadText("radgivare.json"), match.State.Players[match.LocalPlayer].Faction == Faction.Torpet ? "sixten" : "major");
+
     /// <summary>Sixten eller Major, med råden för uppdraget eller för en vanlig match.</summary>
     public static Advisor AdvisorFor(GameState state, byte player)
     {
         var faction = state.Players[player].Faction;
         string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
-        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start);
+        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data, state.Start, state.HasThicketVictory);
         return new Advisor(AdvisorLines.Parse(file, faction), player) { Chatter = Settings.Chatter, Lessons = lessons, Firsts = new FirstTimes(file, faction, player) };
     }
 
@@ -84,7 +90,14 @@ public partial class AdvisorCorner : CanvasLayer
     {
         // Den som är ute och tittar på har inget att göra åt saken.
         if (_match!.State.Players[_match.LocalPlayer].Defeated) return;
-        if (_advisor!.Update(_match!.State) is not { } remark) return;
+        var said = _advisor!.Update(_match!.State);
+        // En varning går före, men hur striden gick går före prat och råd.
+        if (said?.Warning is null && _advisor.Chatter && _match.Memory.JustEnded.LastOrDefault(BattleReport.IsWorthTelling) is { } battle)
+        {
+            said = new Remark(_match.State.TickCount, BattleReport.Explain(_voice ??= VoiceOf(_match), _match.State, battle, _match.LocalPlayer), null);
+            _advisor.Interrupt(_match.State.TickCount);
+        }
+        if (said is not { } remark) return;
         // Ett råd som spelaren har vikt undan kommer inte tillbaka av sig självt. Ett nytt gör det, och varningarna.
         if (_hushed && remark.Warning is null && remark.Text == _hushedText) return;
         _last = remark;

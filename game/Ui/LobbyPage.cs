@@ -190,13 +190,19 @@ public partial class LobbyPage : Sheet
         var host = session as HostSession;
         Action<MapInfo>? pick = host is null ? null : info => host.SetMap(info.Map);
         _body.With(new MapPicker(lobby.MapId, pick, lobby.You, Math.Max(2, lobby.Slots.Count)), Style.Divider());
-        // På en rad: med fyra platser är sidan redan så hög som fönstret.
-        Control start = host is not null ? new Choice<MatchStart>(lobby.Start, host.SetStart, 105, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart"))
+        // På en rad: med fyra platser är sidan redan så hög som fönstret, och då får förklaringen stå tillbaka.
+        Control start = host is not null ? new Choice<MatchStart>(lobby.Start, host.SetStart, 92, (MatchStart.Normal, "Vanlig"), (MatchStart.Quick, "Snabbstart"))
             : Style.Text(lobby.Start == MatchStart.Quick ? "Snabbstart" : "Vanlig");
-        var meaning = Style.Small(lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme." : "Från en stuga. Ungefär en timme.");
-        meaning.HorizontalAlignment = HorizontalAlignment.Right;
-        meaning.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _body.With(MenuParts.Line("Start", start, 90).With(meaning.Fill()), Style.Divider());
+        Control victory = host is not null ? new Choice<VictoryRule>(lobby.Victory, host.SetVictory, 108, (VictoryRule.ThicketOrStores, "Med hallonen"), (VictoryRule.StoresOnly, "Bara bodarna"))
+            : Style.Text(lobby.Victory == VictoryRule.StoresOnly ? "Bara bodarna" : "Med hallonen");
+        _body.AddChild(new HBoxContainer().With(MenuParts.Line("Start", start, 50).Fill(), MenuParts.Line("Vinna", victory, 54)));
+        if (lobby.MaxPlayers <= 2)
+        {
+            var meaning = Style.Small((lobby.Start == MatchStart.Quick ? "Alla får en färdig gård. En dryg halvtimme. " : "Från en stuga och två hus. Ungefär en timme. ")
+                + (lobby.Victory == VictoryRule.StoresOnly ? "Ta alla grannens förråd." : "Ta förråden, eller håll snåret och koka sylt."));
+            _body.AddChild(meaning);
+        }
+        _body.AddChild(Style.Divider());
         if (host is not null && OwnAddresses() is { Length: > 0 } own)
             _body.With(MenuParts.Line("Din adress", new HBoxContainer().With(Style.Text(own).Fill(), Style.Small($"Över internet behöver port {_port} (UDP) vara öppen.")).Fill(), 90), Style.Divider());
 
