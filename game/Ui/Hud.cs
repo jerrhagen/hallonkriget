@@ -46,6 +46,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Panelens bredd i enheter (fönstret är 720 enheter högt).</summary>
     public const float PanelWidth = 288;
 
+    /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
+    public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : 0;
+
     /// <summary>Bredden inuti panelens ram.</summary>
     public const float InnerWidth = 252;
 

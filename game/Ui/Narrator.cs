@@ -334,7 +334,8 @@ public partial class Narrator : PanelContainer
     /// <summary>Raden står mitt på skärmen i stället för mitt på kartan bredvid panelen.</summary>
     public bool IsAlone { get; set; }
 
-    private float Middle => IsAlone ? 0 : Hud.PanelWidth / 2;
+    /// <summary>Mitt på det som är fritt mellan panelen och lappen om hallonsnåret, som är för bred för att ligga under raden.</summary>
+    private float Middle => IsAlone ? 0 : (Hud.PanelWidth - _hud.CornerWidth) / 2;
 
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
@@ -372,7 +373,7 @@ public partial class Narrator : PanelContainer
     {
         var font = GetThemeDefaultFont();
         float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, 16).X;
-        float room = Mathf.Min(620, GetViewportRect().Size.X - 2 * Middle - 60), whole = Measure(_text.Text);
+        float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.PanelWidth - _hud.CornerWidth - 40), whole = Measure(_text.Text);
         if (whole > room)
         {
             float line = whole / Mathf.Ceil(whole / room) * 1.06f;
