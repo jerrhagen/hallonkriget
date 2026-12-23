@@ -1,6 +1,6 @@
 {
   "om": "Två arméer på väg mot varandra. Klockan slår, alla sätter sig, kaffet kommer",
-  "vantar_pa": "F9 (hur de sätter sig) och F15 (eftermiddagsljuset)",
+  "vantar_pa": "F15 (eftermiddagsljuset)",
   "scen": "strid",
   "match": {
     "visa": "film_rasten"
@@ -16,9 +16,10 @@
   "staende": {
     "kamera": {
       "bana": [
-        [0, 0.8, -0.5, 0.8],
-        [5.5, 0.8, -0.5, 0.82],
-        [12, -3.4, 0.6, 1.6]
+        [0, -3.4, 1.4, 2.1],
+        [4.4, -3.4, 1.4, 2.25],
+        [7.4, 4.95, 1.4, 2.25],
+        [12, 4.95, 1.4, 2.4]
       ]
     }
   }

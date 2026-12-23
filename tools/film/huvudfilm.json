@@ -31,10 +31,10 @@
       "texter": [ { "text": "Småland i juli. Hallonen är mogna." } ] },
     { "tagning": "bararen", "slag": 8, "in": 0.6, "ur": 2.6,
       "texter": [ { "text": "På Torpet bär man allt för hand. Det har alltid gått bra." } ] },
-    { "tagning": "vaxer", "slag": 12, "in": 0.6, "hus_varje": 1, "hus_per_gang": 2, "stillbild": "2-garden", "stillbild_vid": 0.95,
+    { "tagning": "vaxer", "slag": 12, "in": 0.6, "hus_varje": 1, "hus_per_gang": 2, "stillbild": "1-garden", "stillbild_vid": 0.95,
       "texter": [ { "text": "Behövs det ett hus, så bygger man ett.", "fran": 1, "till": 11 } ] },
 
-    { "tagning": "tvisten", "slag": 8, "stillbild": "1-tvisten", "stillbild_vid": 0.8,
+    { "tagning": "tvisten", "slag": 8, "stillbild": "2-tvisten", "stillbild_vid": 0.8,
       "texter": [ { "text": "Den 14 juli plockas det på fel sida om snåret.", "uppe": true } ] },
     { "tagning": "tidningen", "slag": 4, "stillbild": "3-tidningen", "stillbild_vid": 0.9 },
     { "tagning": "bygget", "slag": 8, "texter": [ { "text": "Allt tillverkas på gården. Att köpa vore fusk.", "fran": 3.5, "till": 11.75 } ] },
@@ -50,7 +50,7 @@
       "texter": [ { "text": "14.10. Norra ängen. Utgången är oviss.", "till": 5 } ] },
     { "tagning": "narstrid", "slag": 6, "stillbild": "5-slaget", "stillbild_vid": 0.6,
       "texter": [ { "text": "Ingen skadas. Den som blir för sur går hem.", "fran": 1, "till": 5.75 } ] },
-    { "tagning": "rasten", "slag": 14, "stillbild": "6-rasten", "stillbild_vid": 0.8,
+    { "tagning": "rasten", "slag": 14, "stillbild": "6-rasten", "stillbild_vid": 0.42,
       "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 5, "till": 13.5 } ] },
 
     { "tagning": "slutet", "slag": 16, "in": 0.8,

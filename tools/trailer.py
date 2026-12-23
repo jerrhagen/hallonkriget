@@ -100,12 +100,12 @@ def spelet(storlek: tuple[int, int], *args) -> subprocess.CompletedProcess:
     return kor(kommando, env=os.environ | {"APPDATA": str(hem), "XDG_DATA_HOME": str(hem), "XDG_CONFIG_HOME": str(hem)})
 
 
-def stillbild(t: dict) -> Path:
-    """Bilden som kameran åker över: en fil i repot, eller en sida ur spelet i dubbel storlek (argumenten till spelet)."""
+def stillbild(t: dict, staende: bool) -> Path:
+    """Bilden som kameran åker över: en fil i repot, eller en sida ur spelet i dubbel storlek (argumenten till spelet), på höjden om filmen är det."""
     if isinstance(t["bild"], str):
         return ROT / t["bild"]
-    fil = UT / "tagningar" / f"{t['namn']}_sida.png"
-    svar = spelet((2560, 1440), "--", *[f"--{k}={v}" for k, v in t["bild"].items()], "--vanta=60", f"--skarmbild={fil}")
+    fil = UT / "tagningar" / f"{t['namn']}_sida{'_staende' if staende else ''}.png"
+    svar = spelet((2160, 3840) if staende else (2560, 1440), "--", *[f"--{k}={v}" for k, v in t["bild"].items()], "--vanta=60", f"--skarmbild={fil}")
     if svar.returncode or not fil.exists():
         sys.exit(f"Kunde inte ta bilden till {t['namn']}:\n{(svar.stdout + svar.stderr)[-1500:]}")
     return fil
@@ -159,7 +159,7 @@ def spela_in(t: dict, storlek: tuple[int, int], sekunder: float, behall: bool) -
         gammal.unlink()
     halv = fil.with_suffix(".halv.avi")
     if "bild" in t:
-        aka_over(stillbild(t), t, storlek, rutor, halv)
+        aka_over(stillbild(t, h > w), t, storlek, rutor, halv)
         halv.replace(fil)
         print(f"  {t['namn']}: klar", flush=True)
         return fil
