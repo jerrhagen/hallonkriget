@@ -72,6 +72,7 @@ public sealed class RandomPlayer(byte player, ulong seed)
         switch (_rng.Next(13))
         {
             case 0 when _rng.Chance(30): submit(CommandType.Demolish, some.Id, 0, 0); return;
+            case 0: submit(CommandType.SendScout, near.X, near.Y, _rng.Range(-1, state.Buildings.Count - 1)); return;
             case 1: submit(CommandType.RemovePath, near.X, near.Y, 0); return;
             case 2: submit(CommandType.SetPriority, some.Id, _rng.Range(0, 2), 0); return;
             case 3: submit(CommandType.HoldGood, own[0].Id, _rng.Next(state.Data.Goods.Count), _rng.Range(0, 1)); return;

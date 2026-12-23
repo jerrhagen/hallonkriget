@@ -54,8 +54,10 @@ public sealed partial class Mascots
         }
         if (!s.IsCat)
         {
-            bool someone = State.People.Any(p => p.Owner != s.Owner && !p.Inside && Apart(p.Tile, s.Tile) <= 3);
-            return Post(someone ? MascotPose.Bark : MascotPose.Stand, s.Pack.Count > 0 ? "Håller ställningen. Hundarna lyder honom." : "Håller ställningen. Den som bär något tappar det.");
+            // Skäller åt det håll där någon är.
+            var someone = State.People.Where(p => p.Owner != s.Owner && !p.Inside && Apart(p.Tile, s.Tile) <= 4).OrderBy(p => Apart(p.Tile, s.Tile)).ThenBy(p => p.Id).FirstOrDefault();
+            int look = someone is null ? 0 : someone.Tile.X < s.Tile.X ? -1 : 1;
+            return Post(someone is not null ? MascotPose.Bark : MascotPose.Stand, s.Pack.Count > 0 ? "Håller ställningen. Hundarna lyder honom." : "Håller ställningen. Den som bär något tappar det.", look: look);
         }
         if (house is { Def.Table: > 0 })
         {
