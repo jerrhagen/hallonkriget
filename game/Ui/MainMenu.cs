@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -16,6 +17,7 @@ public partial class MainMenu : Node
     private readonly Dictionary<string, Button> _buttons = new();
     private readonly CenterContainer _place = new();
     private readonly Label _note = Style.Text("", 13, Style.Red);
+    private readonly VBoxContainer _news = new();
     private string _open = "";
 
     public event Action<MatchChoice>? StartRequested;
@@ -74,13 +76,35 @@ public partial class MainMenu : Node
         Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
+        rows.AddChild(_news);
         Add(rows, "avsluta", "Avsluta", () => GetTree().Quit());
+        var version = Style.Small($"Version {GameVersion.Current}");
+        version.HorizontalAlignment = HorizontalAlignment.Center;
+        rows.AddChild(version);
+        ShowNews();
+        NewVersion.Changed += ShowNews;
+        Settings.Changed += ShowNews;
 
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta")) Toggle(_first);
         GetTree().Root.SizeChanged += Icons.Forget;
     }
 
-    public override void _ExitTree() => GetTree().Root.SizeChanged -= Icons.Forget;
+    public override void _ExitTree()
+    {
+        GetTree().Root.SizeChanged -= Icons.Forget;
+        NewVersion.Changed -= ShowNews;
+        Settings.Changed -= ShowNews;
+    }
+
+    /// <summary>Raden om att det finns en nyare version. Knappen öppnar sidan i webbläsaren.</summary>
+    private void ShowNews()
+    {
+        _news.Clear();
+        if (NewVersion.Found is not { } version || !Settings.NewVersions) return;
+        var fetch = MenuParts.Button("Hämta", 34);
+        fetch.CustomMinimumSize = new Vector2(84, 34);
+        _news.AddChild(new HBoxContainer().With(Style.Text($"Version {version} finns").Fill(), fetch.OnPress(NewVersion.OpenPage)));
+    }
 
     private Button Add(VBoxContainer rows, string id, string text, Action press)
     {

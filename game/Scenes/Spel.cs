@@ -16,6 +16,7 @@ namespace Hallonkriget.Game;
 /// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|installningar öppnar en av dess sidor.
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
 /// just kommer från ett.
+/// --utgavor=http://127.0.0.1:8000/svar.json frågar någon annan än GitHub om det finns en nyare version (NewVersion.cs).
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
 /// </summary>
@@ -38,6 +39,10 @@ public partial class Spel : Node
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
         _data = GameFiles.LoadData();
+
+        // Bara när någon spelar på riktigt: skärmbilder, prov och matcher från kommandoraden frågar inte.
+        if (args.TryGetValue("utgavor", out var question)) AddChild(new NewVersion(question));
+        else if (args.Count == 0 && Settings.NewVersions) AddChild(new NewVersion());
 
         if (args.TryGetValue("klarade", out var done)) CampaignProgress.Pretend(_data, int.Parse(done));
         if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
