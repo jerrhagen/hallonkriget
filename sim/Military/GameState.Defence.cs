@@ -287,7 +287,10 @@ public sealed partial class GameState
             {
                 if (q.Owner == t.Owner || q.Inside || q.Tile != t.Tile || q.Job is PersonJob.Resting or PersonJob.ToHome) continue;
                 Emit(new GameEvent(GameEventKind.Trap, t.Owner, Target: q.Id, At: t.Tile));
-                Hurt(q, TrapDamage, null);
+                // I språng är den dubbelt så elak, och språnget är slut.
+                int damage = q.StormTicks > 0 ? 2 * TrapDamage : TrapDamage;
+                if (q.StormTicks > 0) EndStorm(q);
+                Hurt(q, damage, null);
                 _traps.RemoveAt(i);
                 break;
             }

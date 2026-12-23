@@ -17,7 +17,9 @@ def draw(faction: str = "torpet", frame: bool = False):
     if frame:
         site_clutter(c)
         return c
-    g.coffee_pot(c, house.smoke[0], house.smoke[1] + 3, s=0.98)
+    # Pannan på skorstenen rycker när det kokar
+    with c.part("panna", (house.smoke[0], house.smoke[1] + 3), "pendel", "arbete", grader=3, takt=0.45):
+        g.coffee_pot(c, house.smoke[0], house.smoke[1] + 3, s=0.98)
     g.roaster(c, 30, b - 14, s=0.95, w=36, r=11)
     props.sack(c, 104, y + 9, s=0.95)
     props.sack(c, 116, y + 15, s=0.85, flip=-1)

@@ -1,9 +1,11 @@
 using System;
 using Godot;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Game.Net;
 
@@ -61,11 +63,12 @@ public static class NetGame
         while (session.CatchingUp && Time.GetTicksMsec() < until);
     }
 
-    /// <summary>Varför det tog slut, som text till spelaren.</summary>
-    public static string Explain(GoodbyeReason reason) => reason switch
+    /// <summary>Varför det tog slut, som text till spelaren. hostVersion är värdens version av spelet, om den är en annan och går att veta.</summary>
+    public static string Explain(GoodbyeReason reason, string hostVersion = "") => reason switch
     {
-        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherRules => "Värden har en annan version av spelet. Alla måste ha samma.",
-        GoodbyeReason.OtherData => "Värden har annan speldata. Alla måste ha samma version av spelet.",
+        GoodbyeReason.OtherProtocol or GoodbyeReason.OtherVersion => VersionTexts.ForGuest(hostVersion, GameVersion.Current),
+        // Samma version men byggda vid olika tillfällen. Händer bara den som bygger spelet själv.
+        GoodbyeReason.OtherRules or GoodbyeReason.OtherData => $"Värdens version {GameVersion.Current} har andra regler än din. Hämta spelet på nytt, båda två.",
         GoodbyeReason.LobbyFull => "Kartan är full.",
         GoodbyeReason.MatchRunning => "Matchen har redan börjat.",
         GoodbyeReason.TakenOver => "Datorn har tagit över gården.",
@@ -74,6 +77,7 @@ public static class NetGame
         GoodbyeReason.BadMessage => "Förbindelsen stängdes efter ett trasigt meddelande.",
         GoodbyeReason.LostContact => "Förbindelsen med värden bröts.",
         GoodbyeReason.MatchStopped => "Matchen har stannat för att spelen gick isär.",
-        _ => "",
+        GoodbyeReason.None => "",
+        _ => "Värden stängde förbindelsen.",
     };
 }

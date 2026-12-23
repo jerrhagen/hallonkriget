@@ -25,13 +25,14 @@ def draw(faction: str, frame: bool):
     hus = House(x=48, y=y - 82, w=84, d=54, wall=30, rise=46, form="gavel", walls="panel",
                 roof={"torpet": "span", "storgarden": "tegel"}, base=3, overhang=8,
                 openings=[Gate(25, 21, 23, leaves=0, inside=_halm), Gate(57, 21, 23, leaves=0, inside=_halm), Window(42, 40, 14, 12, panes=(2, 1))])
-    hus.render(c, clad=0.0)
+    hus.render(c)
     if frame:
         balja_plats = mark(62, y - 22)
         props.lumber(c, balja_plats[0] + 34, balja_plats[1], w=62, n=4)
     else:
         tuvor(c, [mark(x0, y, 12), mark(x1 - 50, y, 12), mark(x1 - 20, y, d - 8), mark(x0, y, 60)], 24, "g")
         balja(c, 88, y - 32, r=40, h=13, plank=False)
+        c.kalla("ringar", (88, y - 44), "alltid")
         props.basket(c, 166, y - 74, fill_color="agg", s=0.85)
         props.sack(c, 148, y - 80, s=0.85)
         props.pan(c, 150, y - 40, r=6)

@@ -98,7 +98,7 @@ public static class Missions
     }
 
     /// <summary>Kartan som text: terrängen, stigarna (+), husen med sin första bokstav och dörrarna (').</summary>
-    private static void Draw(GameState s)
+    internal static void Draw(GameState s)
     {
         Console.WriteLine("    " + string.Concat(Enumerable.Range(0, s.MapWidth).Select(x => x % 10 == 0 ? (char)('0' + x / 10 % 10) : ' ')));
         Console.WriteLine("    " + string.Concat(Enumerable.Range(0, s.MapWidth).Select(x => (char)('0' + x % 10))));

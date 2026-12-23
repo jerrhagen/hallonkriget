@@ -6,17 +6,18 @@ using Hallonkriget.Sim.Determinism;
 namespace Hallonkriget.Sim.Data;
 
 /// <summary>
-/// Gården som ett läger börjar med i en snabbstartad match, från data/snabbstart.json. People är folket utöver
-/// arbetarna, som kommer med husen. Stock är förrådet i startbyggnaden.
+/// Gården som ett läger börjar med: hela gården i en snabbstartad match (data/snabbstart.json), eller de första husen i en
+/// vanlig (data/start.json). People är folket utöver arbetarna, som kommer med husen. Stock är förrådet i startbyggnaden.
+/// Är något av dem tomt gäller det som står om startbyggnaden i buildings.json.
 /// </summary>
 public sealed record QuickStartDef(ProfessionAmount[] People, GoodAmount[] Stock, QuickHouse[] Houses)
 {
-    internal static QuickStartDef Parse(JsonElement e, string faction, Faction side, IReadOnlyList<BuildingDef> buildings,
+    internal static QuickStartDef Parse(JsonElement e, string where, Faction side, IReadOnlyList<BuildingDef> buildings,
         IReadOnlyList<ProfessionDef> professions, Func<string, string, int> good, Func<JsonElement, string, string, GoodAmount[]> amounts)
     {
-        string where = $"snabbstart.json, {faction}";
         var people = new List<ProfessionAmount>();
-        foreach (var p in e.GetProperty("people").EnumerateObject())
+        if (e.TryGetProperty("people", out var folk))
+            foreach (var p in folk.EnumerateObject())
         {
             int job = -1;
             foreach (var q in professions) if (q.Id == p.Name) job = q.Index;

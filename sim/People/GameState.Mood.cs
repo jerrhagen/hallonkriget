@@ -1,4 +1,3 @@
-using System;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -75,7 +74,7 @@ public sealed partial class GameState
     private bool HasFood(Building table)
     {
         foreach (var f in Data.Foods)
-            if (f.With < 0 && table.InputCount(f.Good) > 0) return true;
+            if (f.IsMeal && table.InputCount(f.Good) > 0) return true;
         return false;
     }
 
@@ -111,7 +110,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// Äter det bästa som står på bordet, en portion av varje sort, tills humöret är fullt.
-    /// Mat som bara räknas ihop med en annan (sylt med pannkakor) äts bara efter den.
+    /// Mat som bara räknas ihop med en annan (sylt på pannkakor och på bröd) äts bara efter den.
     /// </summary>
     private void ArriveAtTable(Person p)
     {
@@ -125,15 +124,14 @@ public sealed partial class GameState
 
         p.MealDue = false;
         int best = -1;
-        // Det hen har ätit vid det här bordet: sylten hör till pannkakorna också när något annat har kommit emellan.
-        Span<bool> eaten = stackalloc bool[Data.Goods.Count];
+        var plate = new bool[Data.Goods.Count];
         foreach (var f in Data.Foods)
         {
             if (p.Mood >= MaxMood(p)) break;
-            if (f.With >= 0 && !eaten[f.With]) continue;
+            if (!f.IsMeal && !System.Array.Exists(f.With, w => plate[w])) continue;
             if (!table.TakeInput(f.Good)) continue;
             p.Mood = IntMath.Min(MaxMood(p), p.Mood + f.Mood);
-            eaten[f.Good] = true;
+            plate[f.Good] = true;
             if (best < 0) best = f.Good;
             _players[p.Owner].Eaten[f.Good]++;
             switch (f.Bonus)

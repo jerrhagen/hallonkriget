@@ -281,6 +281,8 @@ public partial class BuildingPage : Page
         if (Hud.State.Mission is { TradeClosed: true } && b.Def.IsTrade) return ("Stängt tills vidare", Style.Red);
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
+        // Grannens folk står i snåret, och då får ingen annan plocka där.
+        if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ("Grannen står i snåret", Style.Red);
         // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
         var locks = Turns(b).Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good))).ToList();
         if (locks.Count > 0 && locks.All(a => a.Count > 0) && locks[0] is var locked)

@@ -217,6 +217,13 @@ def svagdricka(c: Ikon) -> None:
     _kont(c, i)
 
 
+def saft(c: Ikon) -> None:
+    def i(c):
+        _i(c, v.saft, 38, 44, .66)
+        _i(c, v.saft, 88, 44, .66)
+    _kont(c, i)
+
+
 def kaffe(c: Ikon) -> None:
     def i(c):
         _i(c, v.kaffe, 62, 42, .72)
@@ -260,7 +267,7 @@ def tralans(c: Ikon) -> None:
 
 
 BARS = [timmer, brador, ved, sten, skrot, jarn, potatis, ho, hallon, kart, agg, hona, gas, gris, abborre, ull, skinn,
-        knackebrod, pannkakor, korv, sylt, svagdricka, kaffe, verktyg, syfingerborgar, rafsa, hogaffel, tralans]
+        knackebrod, pannkakor, korv, sylt, svagdricka, kaffe, verktyg, syfingerborgar, rafsa, hogaffel, tralans, saft]
 
 ZOOMS = (1,)
 

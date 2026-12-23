@@ -14,22 +14,23 @@ namespace Hallonkriget.Sim.Replay;
 /// karta, spelare), alla kommandon i den ordning de gavs, och kontrollsummor längs vägen.
 /// Sparfiler är reprisfiler: att ladda är att spela upp kommandona till sista ticket.
 ///
-/// Formatet: "HKREPRIS", formatversion, regelversion, datans kontrollsumma, fröet, uppdragets id, hur matchen börjar, uppsättningen,
-/// kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint.
+/// Formatet: "HKREPRIS", formatversion, regelversion, spelets version, datans kontrollsumma, fröet, uppdragets id, hur matchen börjar och går att vinna,
+/// uppsättningen, kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint. De fyra första ändras
+/// aldrig, så att varje version av spelet kan säga vilken version en fil kommer från (ReplayHeader).
 /// </summary>
 public sealed class Replay
 {
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("HKREPRIS");
 
-    /// <summary>Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. Filer i format 2 och 3 går att läsa.</summary>
-    public const int FormatVersion = 4;
-    private const int WithoutMission = 2, WithoutStart = 3;
+    /// <summary>Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. 5: spelets version efter regelversionen. 6: hur matchen går att vinna efter hur den börjar, och snåret efter tomterna. Filer från format 2 går att läsa.</summary>
+    public const int FormatVersion = 6;
+    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5;
 
     /// <summary>
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 21;
+    public const int RulesVersion = 22;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -38,6 +39,10 @@ public sealed class Replay
     public int Interval { get; init; } = ChecksumInterval;
 
     public int Rules { get; }
+
+    /// <summary>Versionen av spelet som skrev filen, eller tomt i en fil från före 0.9.0. En fil som skrivs får alltid den här versionen.</summary>
+    public string Version { get; private init; } = GameVersion.Current;
+
     public ulong DataFingerprint { get; }
     public ulong Seed { get; }
     public MapDef Map { get; }
@@ -48,6 +53,9 @@ public sealed class Replay
 
     /// <summary>Vanlig start eller snabbstart.</summary>
     public MatchStart Start { get; init; }
+
+    /// <summary>Hur matchen går att vinna.</summary>
+    public VictoryRule Victory { get; init; }
 
     /// <summary>Alla kommandon, sorterade på tick, i den ordning de gavs inom samma tick.</summary>
     public IReadOnlyList<Command> Commands => _commands;
@@ -71,13 +79,13 @@ public sealed class Replay
     }
 
     /// <summary>Uppsättningen för att starta matchen med den här datan.</summary>
-    public MatchSetup Setup(GameData data) => new(Seed, Map.Width, Map.Height, Players, data, Map, Mission(data)) { Start = Start };
+    public MatchSetup Setup(GameData data) => new(Seed, Map.Width, Map.Height, Players, data, Map, Mission(data)) { Start = Start, Victory = Victory };
 
     private Sim.Campaign.Mission? Mission(GameData data) => MissionId.Length == 0 ? null : data.Campaign.Find(MissionId);
 
     /// <summary>En ny inspelning av matchen.</summary>
     public static Replay For(MatchSetup setup) =>
-        new(setup.Seed, setup.Map!, setup.Players, setup.Data!.FingerprintFor(setup.Mission)) { MissionId = setup.Mission?.Id ?? "", Start = setup.Start };
+        new(setup.Seed, setup.Map!, setup.Players, setup.Data!.FingerprintFor(setup.Mission)) { MissionId = setup.Mission?.Id ?? "", Start = setup.Start, Victory = setup.Victory };
 
     /// <summary>Går reprisen att spela upp med den här datan och de här reglerna?</summary>
     public bool Fits(GameData data) => Rules == RulesVersion && FitsData(data);
@@ -148,10 +156,12 @@ public sealed class Replay
         stream.Write(Magic);
         CommandCodec.WriteVarInt(stream, FormatVersion);
         CommandCodec.WriteVarInt(stream, Rules);
+        WriteString(stream, GameVersion.Current);
         WriteULong(stream, DataFingerprint);
         WriteULong(stream, Seed);
         WriteString(stream, MissionId);
         stream.WriteByte((byte)Start);
+        stream.WriteByte((byte)Victory);
 
         WriteString(stream, Map.Id);
         CommandCodec.WriteVarInt(stream, Map.Width);
@@ -175,6 +185,14 @@ public sealed class Replay
             CommandCodec.WriteVarInt(stream, a.X1);
             CommandCodec.WriteVarInt(stream, a.Y1);
         }
+        stream.WriteByte(Map.Thicket.HasValue ? (byte)1 : (byte)0);
+        if (Map.Thicket is { } thicket)
+        {
+            CommandCodec.WriteVarInt(stream, thicket.X0);
+            CommandCodec.WriteVarInt(stream, thicket.Y0);
+            CommandCodec.WriteVarInt(stream, thicket.X1);
+            CommandCodec.WriteVarInt(stream, thicket.Y1);
+        }
 
         CommandCodec.WriteVarInt(stream, Players.Count);
         foreach (var p in Players)
@@ -197,20 +215,29 @@ public sealed class Replay
         CommandCodec.WriteVarInt(stream, EndTick);
     }
 
-    /// <summary>Läser filen. En trasig fil ger InvalidDataException eller EndOfStreamException, aldrig något annat.</summary>
-    public static Replay Read(Stream stream)
+    /// <summary>Filens början, som går att läsa också när resten är skriven av en nyare version av spelet.</summary>
+    public static ReplayHeader ReadHeader(Stream stream)
     {
         var magic = new byte[Magic.Length];
         if (stream.Read(magic, 0, magic.Length) != magic.Length || !magic.AsSpan().SequenceEqual(Magic))
             throw new InvalidDataException("Det här är ingen reprisfil");
-        int format = CommandCodec.ReadVarInt(stream);
+        int format = CommandCodec.ReadVarInt(stream), rules = CommandCodec.ReadVarInt(stream);
+        return new ReplayHeader(format, rules, format > WithoutVersion ? GameVersion.Clean(ReadString(stream)) ?? "" : "");
+    }
+
+    /// <summary>Läser filen. En trasig fil ger InvalidDataException eller EndOfStreamException, aldrig något annat.</summary>
+    public static Replay Read(Stream stream)
+    {
+        var (format, rules, version) = ReadHeader(stream);
         if (format is < WithoutMission or > FormatVersion) throw new InvalidDataException($"Reprisfilen har format {format}, spelet läser {FormatVersion}");
-        int rules = CommandCodec.ReadVarInt(stream);
         ulong fingerprint = ReadULong(stream);
         ulong seed = ReadULong(stream);
         string mission = format > WithoutMission ? ReadString(stream) : "";
         var start = format > WithoutStart ? (MatchStart)CommandCodec.ReadByte(stream) : MatchStart.Normal;
         if (start > MatchStart.Quick) throw new InvalidDataException("Okänd sorts start i reprisfilen");
+        // Förr fanns bara det ena sättet.
+        var victory = format > WithoutVictory ? (VictoryRule)CommandCodec.ReadByte(stream) : VictoryRule.StoresOnly;
+        if (victory > VictoryRule.StoresOnly) throw new InvalidDataException("Okänt sätt att vinna i reprisfilen");
 
         string mapId = ReadString(stream);
         int w = CommandCodec.ReadVarInt(stream), h = CommandCodec.ReadVarInt(stream);
@@ -236,6 +263,8 @@ public sealed class Replay
         var territories = new TerrainArea[ReadCount(stream)];
         for (int i = 0; i < territories.Length; i++) territories[i] = ReadArea(Terrain.Clearing);
 
+        TerrainArea? thicket = format > WithoutVictory && CommandCodec.ReadByte(stream) != 0 ? ReadArea(Terrain.RaspberryThicket) : null;
+
         var players = new List<PlayerSetup>();
         int playerCount = ReadCount(stream);
         if (playerCount is 0 or > 8) throw new InvalidDataException($"Reprisfilen har {playerCount} spelare");
@@ -249,7 +278,7 @@ public sealed class Replay
             players.Add(new PlayerSetup(faction, computer, home, difficulty));
         }
 
-        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories }, players, fingerprint, rules) { MissionId = mission, Start = start };
+        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Thicket = thicket }, players, fingerprint, rules) { MissionId = mission, Start = start, Victory = victory, Version = version };
         // Kommandona står i den ordning de gavs, och kontrollsummorna i den ordning de togs. Ett kommando med ett tidigare tick
         // än det före skulle aldrig köras, och inte heller något av dem som står efter det.
         int count = ReadCount(stream), last = 0;
@@ -331,6 +360,9 @@ public sealed class Replay
         return Encoding.UTF8.GetString(bytes);
     }
 }
+
+/// <summary>Början på en reprisfil. Version är spelets, eller tom i en fil från före 0.9.0.</summary>
+public sealed record ReplayHeader(int Format, int Rules, string Version);
 
 /// <summary>Reprisen går inte att spela upp likadant: annan data, eller en kontrollsumma som skiljer sig.</summary>
 public sealed class ReplayMismatchException : Exception

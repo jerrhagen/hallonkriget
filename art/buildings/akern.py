@@ -36,6 +36,7 @@ def draw(faction: str, frame: bool):
     if c.torpet:
         karve(c, 66, y + 27, s=0.85, lean=5)
     plog(c, 88, b - 13, s=1.0)
+    c.kalla("fjaril", (40, y - 10), "alltid")
     skramma(c, 219, b - 28, s=1.0)
     return c
 

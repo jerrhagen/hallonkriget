@@ -95,6 +95,13 @@ public partial class Effects : Node2D
         if (splinters) Splinters(at, 7);
     }
 
+    /// <summary>Damm och gräs bakom den som springer allt vad hen kan.</summary>
+    public void KickUp(Vector2 at, float size)
+    {
+        Add("damm", at + new Vector2(R(-4, 4), R(-3, 3)), 3, new Vector2(R(-10, 10), R(-5, 3)), R(8, 18), 0, 0.3f * size, 0.95f * size, R(0.45f, 0.7f), 0.8f);
+        for (int i = 0; i < 2; i++) Add("stra", at, 3, new Vector2(R(-30, 30), R(-8, 8)), R(30, 75) * size, 230, 1, 1, R(0.4f, 0.7f), 1, R(-6, 6), R(-1, 1));
+    }
+
     public void Splinters(Vector2 at, int count)
     {
         for (int i = 0; i < count; i++)
@@ -251,7 +258,7 @@ public partial class Effects : Node2D
 /// <summary>Det som blir liggande i gräset en stund: vedträn, krossade ägg, en räfsa som någon släppte. Bleknar bort.</summary>
 public partial class GroundMarks : Node2D
 {
-    private const int Most = 90;
+    private const int Most = 220;
     private const float Fade = 3;
 
     private sealed class Mark
@@ -279,6 +286,19 @@ public partial class GroundMarks : Node2D
         // Liggande: vridet och hoptryckt, som marken ses snett uppifrån.
         var lying = new Transform2D(0, new Vector2(1, 0.62f), 0, at) * new Transform2D(left ? -1.25f : 1.2f, new Vector2(scale, scale), 0, Vector2.Zero);
         Add(part.Texture, part.Target, part.Region, lying, seconds);
+    }
+
+    /// <summary>Två hjulspår från en punkt till en annan.</summary>
+    public void AddTrack(Vector2 from, Vector2 to, float seconds)
+    {
+        var way = to - from;
+        // Marken ses snett uppifrån: på tvären är spåren närmare varandra i höjdled
+        var side = new Vector2(-way.Y, way.X * 0.55f).Normalized() * 13;
+        foreach (int k in new[] { -1, 1 })
+        {
+            var s = LifeArt.Get("hjulspar");
+            Add(LifeArt.Texture, s.Target, s.Region, new Transform2D(way.Angle(), new Vector2(way.Length() / 28, 1), 0, (from + to) / 2 + side * k), seconds);
+        }
     }
 
     private void Add(Texture2D texture, Rect2 target, Rect2 region, Transform2D at, float seconds)

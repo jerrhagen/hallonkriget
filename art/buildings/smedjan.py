@@ -31,7 +31,9 @@ def draw(faction: str, frame: bool):
         site_clutter(c)
         g.anvil(c, 112, b - 18, s=1.2)
         return c
-    g.forge_chimney(c, *house.slopes()[1][1].at(104, 62), lean=5 if c.torpet else 0)
+    x, fy = house.slopes()[1][1].at(104, 62)
+    with c.mura(liv.SKORSTEN, fy, fy - 90):
+        g.forge_chimney(c, x, fy, lean=5 if c.torpet else 0)
     front = house.front()
     for u, v, r in ((104, 68, 15), (124, 70, 17), (142, 67, 12)):       # sot över porten
         c.glaze(ellipse_points(*front.at(u, v), r, 7, n=12), "#2e2621", opacity=0.38, blur=4)
@@ -42,6 +44,7 @@ def draw(faction: str, frame: bool):
     props.tool(c, 90, y + 4, kind="hogaffel", h=46, lean=2)
     g.trough(c, 226, y + 14, s=0.95, w=36)
     g.anvil(c, 88, b - 13, s=1.3)
+    c.kalla("gnistor", (88, b - 64))
     if c.torpet:
         g.scrap_pile(c, 28, b - 14, w=38, h=18, n=11)
         props.weeds(c, 26, y + 6, n=5)

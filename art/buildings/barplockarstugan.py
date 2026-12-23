@@ -15,11 +15,12 @@ def draw(faction: str, frame: bool):
     hus = House(x=26, y=y, w=68, d=44, wall=48, rise=36, form="gavel", walls={"torpet": "g3b_timmer", "storgarden": "panel"},
                 roof={"torpet": "torv", "storgarden": "tegel"}, base=3, overhang=7,
                 openings=[Door(40, w=23, h=43, color={"torpet": "mossa_rod", "storgarden": "gra_farg"}), Window(34, 54, 13, 11, panes=(2, 1))])
-    hus.render(c, clad=0.0)
+    hus.render(c)
     if frame:
         site_clutter(c)
         barkorg(c, 100, y + 13, s=0.95)
         return c
+    c.kalla("bin", (14, y - 14), "alltid")
     kont(c, *hus.front().at(14, 12), s=0.8)
     props.bush(c, 14, y + 4, r=12, berries="hallon")
     barkorg(c, 100, y + 13, s=0.95)

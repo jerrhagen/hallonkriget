@@ -18,11 +18,12 @@ def draw(faction: str, frame: bool):
     bod = House(x=47, y=y, w=52, d=42, wall=48, rise=36, form="gavel", walls="gles",
                 roof={"torpet": "brader", "storgarden": "plat"}, base=3, overhang=6,
                 openings=[Gate(25, 28, 36, leaves=0, inside=_ho)])
-    bod.render(c, clad=0.0)
+    bod.render(c)
     if frame:
         site_clutter(c)
         lie(c, 103, y + 7, s=1.0, h=60)
         return c
+    c.kalla("fjaril", (30, b - 60), "alltid")
     x, fy = bod.front().at(25, 0)
     hotapp(c, x + 3, fy + 4, w=30, h=10)
     lie(c, 103, y + 7, s=1.0, h=60)

@@ -196,6 +196,7 @@ public static class MissionReader
                 "goal" => With(ConditionKind.Goal, null),
                 "minute" => With(ConditionKind.Minute, null),
                 "gravel" => With(ConditionKind.Gravel, null),
+                "thicket" => With(ConditionKind.Thicket, null),
                 "crowded" => With(ConditionKind.Crowded, null),
                 _ => throw new FormatException($"okänt villkor {p.Name}"),
             };
