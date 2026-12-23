@@ -277,7 +277,7 @@ Det granskningen fann: en vanlig match har 26–37 minuter utan en enda händels
 
 - [x] F0 Arons egna tillägg: snabbstart (en färdig grundgård och större förråd) och grusväg (en stig som grusas mot sten, fortare och bredare)
 - [x] F1 Det som känns orättvist: varsel om anfall i vanliga matcher, djur kan jaga ut folk men inte ta ett förråd, ett råd sägs högst två gånger och handlar om striden när det är strid, Lillstugans kö stannar inte och logen får en kö, en mildare start, och småsakerna i rapporten
-- [ ] F2 Grannen hör av sig: små störningar ungefär var åttonde minut före det stora anfallet (gäss i säden, en dräng som mäter tomten), och en dator som försvarar sig tidigt
+- [x] F2 Grannen hör av sig: gjort genom F4b (datorn skickar Sixten eller Major till grannen från minut 7–16 och sedan var tredje till åttonde minut; längsta tysta sträckan före minut 45 är i snitt 7 minuter mot 26–37 förut) och F1 (varsel om anfall, djur tar inga hus). Kvar, flyttat till F7: datorn har sina första tio soldater först runt minut 40 på normal och försvarar sig inte mot ett tidigt anfall med folk
 - [ ] F3 Hallonen: snåret som ett andra sätt att vinna en vanlig match (sylt och tid vid snåret, som i uppdrag 7), och hallon i maten
 - [x] F4a Sixten och Major på kartan: de har ett liv på gården, sitter där rådet gäller, gömmer sig och skäller, och ser på varandra vid snåret. Bara vy
 - [x] F4b Sixten och Major som spejare i reglerna, som i designdokumentet (katten stjäl, hunden skrämmer)
