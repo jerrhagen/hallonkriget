@@ -7,12 +7,15 @@
 Fallen:
   normal    värd och gäst spelar hela tiden; alla kontrollsummor ska vara lika
   avvik     ett fel planteras hos gästen; båda ska stanna och säga samma tick
-  ater      gästens process dödas och startas om; den ska räkna ikapp och spela klart
+  ater      gästens process dödas och startas om; den ska räkna ikapp och spela klart. Går alltid
+            i normal fart
   frys      gästen står still i 12 sekunder så att förbindelsen bryts; den ska ansluta igen och
             räkna ikapp. Går alltid i normal fart
   overtag   gästens process dödas för gott; datorn ska ta över efter 30 sekunder
   vardgar   tre spelare, och värden lämnar matchen; en gäst ska bli värd och de två spela klart
-  varddod   likadant, men värdens process dödas, så att gästerna först väntar i 30 sekunder
+  hackig    gästens dator står still upp till en sekund om och om igen
+  fyra      fyra spelare på kartan för fyra, och en av dem har en hackig dator
+  varddod   likadant som vardgar, men värdens process dödas, så att gästerna först väntar i 30 sekunder
 
 Kräver Godot 4.4 .NET (--godot eller miljövariabeln GODOT) och dotnet. Svarar med 0 om allt gick bra.
 """
@@ -28,7 +31,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 GUESS = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64.exe"
 
 
-CASES = ["normal", "avvik", "ater", "frys", "overtag", "vardgar", "varddod"]
+CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod"]
 
 
 class Failure(Exception):
@@ -140,11 +143,43 @@ def run_without_host(case, opts, folder):
             p.close()
 
 
+def run_four(opts, folder):
+    """Fyra processer på kartan för fyra, alla klickar på måfå hela tiden."""
+    opts = argparse.Namespace(**{**vars(opts), "karta": "hallonbacken"})
+    last = opts.minuter * 600
+    slack = 60
+    host = Peer(opts, folder, "vard", "vard", spelare=4)
+    peers = [host]
+    try:
+        wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
+        for label in ("gast", "gast2", "gast3"):
+            peers.append(Peer(opts, folder, label, "gast", namn=label, **({"hack": 1} if label == "gast3" else {})))
+        wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), 2 * slack, peers)
+        started = time.monotonic()
+        wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), 2 * opts.minuter * 60 / opts.takt + 2 * slack, peers)
+        seconds = time.monotonic() - started
+        for p in peers:
+            p.sums_cache = p.sums()
+        wait("att processerna avslutas", lambda: all(p.process.poll() == 0 for p in peers), slack, peers)
+        count = compare(peers, last)
+        for guest in peers[1:]:
+            code, text = compare_replays(host, guest)
+            if code != 0:
+                raise Failure(f"repriserna skiljer sig:\n{text}")
+        return f"{count} kontrollsummor lika hos alla fyra på {seconds:.0f} s, repriserna lika. Slut vid tick {' '.join(host.lines('KLART')[0][1:])}"
+    finally:
+        for p in peers:
+            p.close()
+
+
 def run(case, opts, folder):
     folder.mkdir(parents=True)
+    if case == "fyra":
+        return run_four(opts, folder)
     if case in ("vardgar", "varddod"):
         return run_without_host(case, opts, folder)
-    if case == "frys":
+    # Datorn tar över efter 30 sekunder på klockan. Går den fyra gånger så fort hinner Godot inte starta om på den tiden.
+    if case in ("frys", "ater"):
         opts = argparse.Namespace(**{**vars(opts), "takt": 1})
     last = opts.minuter * 600
     playtime = opts.minuter * 60 / opts.takt
@@ -153,7 +188,7 @@ def run(case, opts, folder):
     peers = [host]
     try:
         wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
-        guest = Peer(opts, folder, "gast", "gast", **{"avvik": {"avvik": last // 2 + 4}, "frys": {"frys": f"{last // 3},12"}}.get(case, {}))
+        guest = Peer(opts, folder, "gast", "gast", **{"avvik": {"avvik": last // 2 + 4}, "hackig": {"hack": 2}, "frys": {"frys": f"{last // 3},12"}}.get(case, {}))
         peers.append(guest)
         wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), slack, peers)
         started = time.monotonic()
@@ -180,7 +215,7 @@ def run(case, opts, folder):
             guest = Peer(opts, folder, "gast_igen", "gast")
             peers.append(guest)
 
-        wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), playtime + 2 * slack, peers)
+        wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), 2 * playtime + 2 * slack, peers)
         seconds = time.monotonic() - started
         for p in peers:
             p.sums_cache = p.sums()

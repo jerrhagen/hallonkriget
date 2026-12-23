@@ -39,7 +39,7 @@ public sealed partial class GameState
 
     private Pathfinder Paths => _pathfinder ??= new Pathfinder(Map);
 
-    private int[] PeopleOnTile => _peopleOnTile ??= new int[Map.TileCount];
+    internal int[] PeopleOnTile => _peopleOnTile ??= new int[Map.TileCount];
 
     internal Person SpawnPerson(byte owner, PersonRole role, TilePoint tile, string profession = "")
     {
@@ -82,6 +82,7 @@ public sealed partial class GameState
 
     private void UpdatePeople()
     {
+        StopThoseWhoCannotArrive();
         UpdateGroups();
         NoteStandingSoldiers();
         foreach (var p in _people)
@@ -123,7 +124,8 @@ public sealed partial class GameState
         var next = p.Path[p.PathIndex + 1];
         var goal = p.Path[^1];
         var move = MoveOf(p);
-        if (next != goal && !Map.IsWalkable(next, move))
+        bool wayOut = Map.OccupantAt(p.Tile) != 0 && Map.OccupantAt(next) == Map.OccupantAt(p.Tile);
+        if (next != goal && !Map.IsWalkable(next, move) && !wayOut)
         {
             // Något har byggts i vägen sedan vägen räknades ut.
             if (!WalkTo(p, goal)) StopWalking(p);
@@ -161,6 +163,12 @@ public sealed partial class GameState
         int pace = _groups[p.Group].Pace;
         return pace > 0 ? IntMath.Min(speed, pace) : speed;
     }
+
+    /// <summary>Kommer personen dit? Den som väljer det närmaste av flera mål frågar först, se Pathfinder.CanReach.</summary>
+    private bool CanReach(Person p, TilePoint destination) => Paths.CanReach(p.Tile, destination, MoveOf(p));
+
+    /// <summary>Går det en väg mellan två dörrar, för den som går till fots?</summary>
+    private bool Connected(TilePoint a, TilePoint b) => Paths.CanReach(a, b, MoveClass.Foot);
 
     /// <summary>Räknar ut vägen dit. Står personen redan där är den framme direkt.</summary>
     private bool WalkTo(Person p, TilePoint destination)
@@ -231,7 +239,8 @@ public sealed partial class GameState
             {
                 if (p.Role == PersonRole.Recruit)
                 {
-                    EnterBarracks(p);
+                    if (_buildings[p.Target].IsTaken) MakeIdle(p);
+                    else EnterBarracks(p);
                     break;
                 }
                 var work = _buildings[p.Target];
@@ -322,7 +331,7 @@ public sealed partial class GameState
             if (b.Owner != p.Owner || b.Stage != BuildingStage.Construction || b.WorkDone >= b.WorkAllowed) continue;
             if (CountWithTarget(PersonJob.ToSite, PersonJob.Building, b.Id) >= LaborersPerSite) continue;
             int d = Distance(p.Tile, b.Entrance);
-            if (d < best)
+            if (d < best && CanReach(p, b.Entrance))
             {
                 best = d;
                 bestSite = b;
@@ -354,7 +363,7 @@ public sealed partial class GameState
             var (owner, tile) = _plannedPaths[i];
             if (owner != p.Owner || TileTaken(tile)) continue;
             int d = Distance(p.Tile, tile);
-            if (d < best)
+            if (d < best && CanReach(p, tile))
             {
                 best = d;
                 bestTile = i;
@@ -378,12 +387,19 @@ public sealed partial class GameState
         {
             if (b.WorkerId == p.Id)
             {
+                // Är vägen dit stängd släpper hen platsen, så att den som står på rätt sida kan ta den.
+                if (!CanReach(p, b.Entrance))
+                {
+                    b.WorkerId = -1;
+                    b.HasWorker = false;
+                    continue;
+                }
                 bestWork = b;
                 break;
             }
             if (b.Owner != p.Owner || b.Stage != BuildingStage.Done || b.IsTaken || b.WorkerId >= 0 || b.Def.Worker != p.Profession) continue;
             int d = Distance(p.Tile, b.Entrance);
-            if (d < best)
+            if (d < best && CanReach(p, b.Entrance))
             {
                 best = d;
                 bestWork = b;

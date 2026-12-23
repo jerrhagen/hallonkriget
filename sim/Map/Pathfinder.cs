@@ -46,13 +46,15 @@ public sealed class Pathfinder
     /// <summary>
     /// Letar en väg från start till mål och lägger den i result, start och mål inräknade.
     /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
+    /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
     /// </summary>
     public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false)
     {
         result.Clear();
         LastCost = 0;
-        if (!_map.Inside(start) || !_map.Inside(goal)) return false;
+        if (!CanReach(start, goal, move)) return false;
+        int home = _map.OccupantAt(start);
 
         _search++;
         _heapCount = 0;
@@ -84,11 +86,10 @@ public sealed class Pathfinder
                 if (nx < 0 || ny < 0 || nx >= _map.Width || ny >= _map.Height) continue;
                 int next = ny * _map.Width + nx;
                 if (_closed[next] == _search) continue;
-                if (next != goalIndex && !_map.IsWalkable(next, move)) continue;
+                if (next != goalIndex && !Open(next)) continue;
 
                 bool diagonal = d >= 4;
-                if (diagonal && (!_map.IsWalkable(cy * _map.Width + nx, move) ||
-                                 !_map.IsWalkable(ny * _map.Width + cx, move))) continue;
+                if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx))) continue;
 
                 int g = _g[current] + (diagonal ? Diagonal : Straight) * _map.StepCost(next, move);
                 if (_seen[next] == _search && g >= _g[next]) continue;
@@ -99,7 +100,59 @@ public sealed class Pathfinder
             }
         }
         return false;
+
+        bool Open(int index) => _map.IsWalkable(index, move) || IsSameHouse(index, home, move);
     }
+
+    /// <summary>
+    /// Finns det en väg? Samma svar som FindPath, men utan att leta: kartan vet vilka rutor som hänger ihop. Den som ska
+    /// välja det närmaste av flera mål frågar här först, annars väljer hen om och om igen det som inte går att nå.
+    /// </summary>
+    public bool CanReach(TilePoint start, TilePoint goal, MoveClass move)
+    {
+        if (!_map.Inside(start) || !_map.Inside(goal)) return false;
+        if (start == goal) return true;
+        int from = _map.Index(start), to = _map.Index(goal);
+        int region = _map.RegionAt(from, move);
+        if (region != 0) return Touches(to, region, move);
+
+        // Starten är inte en öppen ruta: en mur någon lagar, eller ett hus som ställdes ut där hen stod.
+        int home = _map.OccupantAt(start);
+        _inside.Clear();
+        _inside.Add(from);
+        for (int k = 0; k < _inside.Count; k++)
+            for (int d = 0; d < 4; d++)
+            {
+                if (Beside(_inside[k], d) is not (>= 0 and var next)) continue;
+                if (next == to) return true;
+                int outside = _map.RegionAt(next, move);
+                if (outside != 0 && Touches(to, outside, move)) return true;
+                if (IsSameHouse(next, home, move) && !_inside.Contains(next)) _inside.Add(next);
+            }
+        return false;
+    }
+
+    private readonly List<int> _inside = new();
+
+    /// <summary>Hör rutan till området, eller ligger den intill det? Målet får vara en stängd ruta.</summary>
+    private bool Touches(int index, int region, MoveClass move)
+    {
+        int own = _map.RegionAt(index, move);
+        if (own != 0) return own == region;
+        for (int d = 0; d < 4; d++)
+            if (Beside(index, d) is >= 0 and var next && _map.RegionAt(next, move) == region) return true;
+        return false;
+    }
+
+    /// <summary>Rutan bredvid i en av de fyra raka riktningarna, eller -1 utanför kartan.</summary>
+    private int Beside(int index, int d)
+    {
+        int x = index % _map.Width + Dx[d], y = index / _map.Width + Dy[d];
+        return x < 0 || y < 0 || x >= _map.Width || y >= _map.Height ? -1 : y * _map.Width + x;
+    }
+
+    /// <summary>En ruta i huset home (husets id + 1), som den som står i det kan gå över på väg ut.</summary>
+    private bool IsSameHouse(int index, int home, MoveClass move) => home != 0 && _map.IsOccupiedBy(index, home, move);
 
     /// <summary>Oktilavstånd med den billigaste stegkostnaden. Överskattar aldrig.</summary>
     private static int Heuristic(TilePoint a, TilePoint b)

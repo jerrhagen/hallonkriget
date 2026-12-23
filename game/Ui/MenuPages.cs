@@ -151,8 +151,9 @@ public partial class LoadPage : Sheet
         remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         remove.OnPress(() =>
         {
-            // Första klicket frågar. Filen hamnar i papperskorgen.
-            if (_removing == file.Path) OS.MoveToTrash(file.Path);
+            // Första klicket frågar. Filen hamnar i papperskorgen, utom när Regi spelar: då är den bara skräp.
+            if (_removing == file.Path && Regi.Active) System.IO.File.Delete(file.Path);
+            else if (_removing == file.Path) OS.MoveToTrash(file.Path);
             _removing = _removing == file.Path ? null : file.Path;
             Fill();
         });

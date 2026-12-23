@@ -79,8 +79,8 @@ public class CommandCodecTests
     {
         var commands = new List<Command>
         {
-            new(0, 0, CommandType.SpawnWalker, 10, 20),
-            new(123_456, 3, CommandType.MoveWalker, 7, -4, int.MaxValue),
+            new(0, 0, CommandType.PlanPath, 10, 20),
+            new(123_456, 3, CommandType.MoveGroup, 7, -4, int.MaxValue),
             new(5, 255, CommandType.None, int.MinValue),
         };
         Assert.Equal(commands, CommandCodec.Decode(CommandCodec.Encode(commands)));
@@ -90,7 +90,7 @@ public class CommandCodecTests
     public void TypicalCommandIsSmall()
     {
         // Designdokumentet räknar med 8–16 byte per kommando.
-        var bytes = CommandCodec.Encode(new[] { new Command(36_000, 1, CommandType.MoveWalker, 120, 64, 80) });
+        var bytes = CommandCodec.Encode(new[] { new Command(36_000, 1, CommandType.MoveGroup, 120, 64, 80) });
         Assert.InRange(bytes.Length - 1, 5, 16);
     }
 }

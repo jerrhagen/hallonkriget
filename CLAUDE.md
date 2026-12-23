@@ -39,7 +39,11 @@ Speldatan läses av `sim/Data` till `GameData`. Varje mapp under `sim/` är en m
 ## Kommandon
 
 ```
-dotnet test                         # alla tester, ska alltid vara gröna
+dotnet test -c Release              # alla tester, ska alltid vara gröna (Release går flera gånger fortare)
+HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck   # långa datormatcher med en vakthund som letar efter det som fastnar
+python tools/slumpklick.py match    # tusentals slumpade klick i spelet, utan fönster (även uppdrag, meny, slut)
+python tools/langkorning.py         # lång körning som mäter minne
+python game/Net/natprov.py --fall alla   # flera spelare på riktigt, nio fall, mellan processer på samma dator
 dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och svarar på fas 1:s kontrollfråga
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, arméer och vad som används (--visa för en match, --karta=slatten)
@@ -86,7 +90,7 @@ Efter `art/render.py`: nya 2×-bilder ska ha `mipmaps/generate=true` i sin `.imp
 
 Kärnan är `GameState.Tick(kommandon)`. Samma tillstånd och samma kommandon ger exakt samma nya tillstånd, på alla datorer. Reglerna kontrolleras av `sim.tests`:
 
-1. Inga flyttal (`float`, `double`, `decimal`) i `sim/`. Positioner är heltal i 1/256 ruta (`Fixed`), hastigheter och procent är heltal.
+1. Inga flyttal (`float`, `double`, `decimal`) i `sim/`. Positioner är rutor och steg i heltal, hastigheter och procent är heltal.
 2. En enda slumpgenerator, `Rng` (xorshift64), som ingår i tillståndet och seedas vid matchstart. `System.Random` är förbjuden.
 3. Ingen iteration över `Dictionary` eller `HashSet` där ordningen påverkar resultatet. Använd listor och arrayer med fasta id-nummer.
 4. Ingen klocka, ingen `DateTime`, `Stopwatch`, `Environment.TickCount`, inga trådar eller `Task`. Tiden är tickräknaren.

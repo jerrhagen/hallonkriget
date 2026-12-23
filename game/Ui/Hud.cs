@@ -112,6 +112,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Matchen är just avgjord och kameran är på väg dit det hände: bara kartan och berättaren syns.</summary>
     public bool IsDeciding => _moment is not null;
 
+    /// <summary>Slutscenen eller sidan efter ett uppdrag visas.</summary>
+    public bool Ended => _end is not null || _missionEnd is not null;
+
     public bool NewsOpen => _news.Visible;
 
     public Hud()

@@ -237,14 +237,18 @@ public sealed partial class GameState
                     if (b.Def.Index == g.Index && b.TakenBy == MissionPlayer) done++;
                 break;
             case GoalKind.Keep:
-                bool any = false;
+                // Den som river sitt sista själv har också förlorat det, om inget nytt är på väg. Annars går uppdraget varken att vinna eller förlora.
+                bool taken = false, demolished = false, coming = false;
                 foreach (var b in _buildings)
                 {
-                    if (b.Owner != MissionPlayer || b.Def.Index != g.Index || b.Stage != BuildingStage.Done) continue;
-                    any = true;
-                    if (!b.IsTaken) done = 1;
+                    if (b.Owner != MissionPlayer || b.Def.Index != g.Index) continue;
+                    demolished |= b.Demolished;
+                    coming |= b.Stage is BuildingStage.Construction or BuildingStage.Demolishing;
+                    if (b.Stage != BuildingStage.Done) continue;
+                    if (b.IsTaken) taken = true;
+                    else done = 1;
                 }
-                return new GoalProgress(done, 1, done == 1, any && done == 0);
+                return new GoalProgress(done, 1, done == 1, done == 0 && (taken || (demolished && !coming)));
         }
         return new GoalProgress(IntMath.Min(done, need), need, done >= need, false);
     }

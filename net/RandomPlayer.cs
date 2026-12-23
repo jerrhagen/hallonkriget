@@ -8,7 +8,7 @@ namespace Hallonkriget.Net;
 
 /// <summary>
 /// En spelare som klickar på måfå, för att pröva multiplayer: bygger hus där det går, planerar stigar,
-/// utbildar folk, byter recept och flyttar grupper, och ger ibland order som inte går att utföra.
+/// utbildar folk, byter recept, river, spärrar och leder grupper, och ger ibland order som inte går att utföra.
 /// </summary>
 public sealed class RandomPlayer(byte player, ulong seed)
 {
@@ -27,6 +27,11 @@ public sealed class RandomPlayer(byte player, ulong seed)
         var near = new TilePoint(home.X + _rng.Range(-14, 14), home.Y + _rng.Range(-14, 14));
         var some = own[_rng.Next(own.Count)];
         var groups = state.Groups.Where(g => g.Owner == player && !g.IsEmpty).ToList();
+        if (_rng.Chance(15))
+        {
+            PlayRarely(state, own, some, groups, near, submit);
+            return;
+        }
         int kind = _rng.Next(100);
 
         if (kind < 30)
@@ -57,6 +62,32 @@ public sealed class RandomPlayer(byte player, ulong seed)
             var group = groups[_rng.Next(groups.Count)];
             if (kind < 97) submit(CommandType.MoveGroup, group.Id, near.X, near.Y);
             else submit(CommandType.TurnGroup, group.Id, _rng.Range(0, 7), 0);
+        }
+    }
+
+    /// <summary>Allt annat som går att klicka på. Rivningen är sällsynt, annars står inget kvar.</summary>
+    private void PlayRarely(GameState state, List<Building> own, Building some, List<Sim.Military.Group> groups, TilePoint near, Action<CommandType, int, int, int> submit)
+    {
+        switch (_rng.Next(13))
+        {
+            case 0 when _rng.Chance(30): submit(CommandType.Demolish, some.Id, 0, 0); return;
+            case 1: submit(CommandType.RemovePath, near.X, near.Y, 0); return;
+            case 2: submit(CommandType.SetPriority, some.Id, _rng.Range(0, 2), 0); return;
+            case 3: submit(CommandType.HoldGood, own[0].Id, _rng.Next(state.Data.Goods.Count), _rng.Range(0, 1)); return;
+            case 4: submit(CommandType.CancelTraining, (own.Find(b => b.Def.School is not null) ?? some).Id, _rng.Range(0, 3), 0); return;
+        }
+        if (groups.Count == 0) return;
+        int group = groups[_rng.Next(groups.Count)].Id, other = _rng.Next(state.Groups.Count);
+        switch (_rng.Next(8))
+        {
+            case 0: submit(CommandType.AttackGroup, group, other, 0); break;
+            case 1: submit(CommandType.AttackBuilding, group, _rng.Next(state.Buildings.Count), 0); break;
+            case 2: submit(CommandType.SetFormation, group, _rng.Range(1, 12), 0); break;
+            case 3: submit(CommandType.SplitGroup, group, 0, 0); break;
+            case 4: submit(CommandType.MergeGroups, group, other, 0); break;
+            case 5: submit(CommandType.HaltGroup, group, 0, 0); break;
+            case 6: submit(CommandType.FeedGroup, group, 0, 0); break;
+            default: submit(CommandType.MoveGroup, group, _rng.Next(state.MapWidth), _rng.Next(state.MapHeight)); break;
         }
     }
 }
