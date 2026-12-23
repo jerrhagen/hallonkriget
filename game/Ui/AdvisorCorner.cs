@@ -53,6 +53,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Ett klick på porträttet väljer också honom på kartan.</summary>
     public System.Action? Picked { get; set; }
 
+    /// <summary>Är han vald? Då har porträttet samma kritring som han har på kartan.</summary>
+    public System.Func<bool>? IsPicked { get; set; }
+
     /// <summary>Kopplar rådgivaren till matchen. Kan göras innan noden är i trädet.</summary>
     public void Attach(IMatch match)
     {
@@ -163,6 +166,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     public override void _Process(double delta)
     {
+        _portrait.Chosen = IsPicked?.Invoke() == true;
         if (_last is null || _match is null) return;
         if (_match.Speed > 0) _shown += delta;
         // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
@@ -193,6 +197,18 @@ public partial class AdvisorCorner : CanvasLayer
         private string _picture = "sixten@2x";
         private bool _chatter = true;
 
+        public bool Chosen
+        {
+            get => _chosen;
+            set
+            {
+                if (_chosen == value) return;
+                _chosen = value;
+                QueueRedraw();
+            }
+        }
+        private bool _chosen;
+
         public void Show(string picture, bool chatter)
         {
             (_picture, _chatter) = (picture, chatter);
@@ -203,6 +219,7 @@ public partial class AdvisorCorner : CanvasLayer
         {
             DrawStyleBox(_frame, new Rect2(Vector2.Zero, Size));
             Icons.Draw(this, Icons.Symbol(_picture), new Rect2(Vector2.One * 14, Size - Vector2.One * 28));
+            if (_chosen) DrawArc(Size / 2, Size.X / 2 - 19, 0, Mathf.Tau, 48, new Color("f7f1e2"), 4, true);
             if (!_chatter) Icons.Draw(this, Icons.Symbol("stang"), new Rect2(Size.X - 38, 14, 24, 24));
         }
     }

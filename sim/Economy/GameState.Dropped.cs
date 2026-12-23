@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Economy;
 using Hallonkriget.Sim.Events;
@@ -65,12 +66,22 @@ public sealed partial class GameState
                 if (p.Job == PersonJob.ToDropped && p.Target == d.Id) taken = true;
                 if (p.Job != PersonJob.Idle || p.IsMoving) continue;
                 int away = Distance(p.Tile, d.Tile);
-                if (away < bestDistance && CanReach(p, d.Tile) && StoreForDropped(p, d) is not null) (bestDistance, best) = (away, p);
+                if (away < bestDistance && CanReach(p, d.Tile) && IsQuietAt(p.Owner, d.Tile, rules) && StoreForDropped(p, d) is not null) (bestDistance, best) = (away, p);
             }
             if (taken || best is null || !WalkTo(best, d.Tile)) continue;
             best.Job = PersonJob.ToDropped;
             best.Target = d.Id;
         }
+    }
+
+    /// <summary>Ingen går och hämtar ett vedträ mitt i ett slag, eller hos hunden som just skrämde den som bar det.</summary>
+    private bool IsQuietAt(byte owner, TilePoint tile, HumorRules rules)
+    {
+        foreach (var q in _people)
+            if (q.Owner != owner && q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && Chebyshev(q.Tile, tile) <= Data.Combat.Sight + 2) return false;
+        foreach (var s in _scouts)
+            if (s is { IsCat: false, IsOut: true } && s.Owner != owner && Chebyshev(s.Tile, tile) <= rules.Scouts.FearRadius + 2) return false;
+        return true;
     }
 
     private Building? StoreForDropped(Person p, DroppedGood d) => FindStorageWithSpace(p.Owner, d.Tile, d.Good, except: -1);

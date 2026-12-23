@@ -118,7 +118,13 @@ public class HumorTests
         Assert.Single(n.State.Dropped);
         Assert.True(n.Home(0).Incoming.All(c => c == 0));
 
-        // Grannens dräng är närmast. Då är det hans.
+        // Så länge gåsen står där går ingen dit och hämtar.
+        carrier.Mood = 100;
+        n.Run(150);
+        Assert.Single(n.State.Dropped);
+        Assert.DoesNotContain(n.State.People, p => p.Job == PersonJob.ToDropped && p.Owner == 0);
+
+        // Grannens dräng är inte rädd för sina egna gäss. Då är det hans.
         carrier.Job = PersonJob.Resting;
         carrier.Timer = 100_000;
         var other = n.Carrier(1, n.State.Dropped[0].Tile.X + 2, 24);

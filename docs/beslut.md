@@ -2,6 +2,60 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
+
+Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.
+
+**Spejarna.** En klick på figuren eller porträttet väljer, högerklick skickar, och de går hem av sig själva. De är inte personer i kärnan utan en egen sak (`Scout`): då slipper stridens, hungerns och räkningens alla slingor känna till dem, och ingen kan slå dem.
+
+| | Gör | Kostar eller ger |
+| --- | --- | --- |
+| Sixten | Tar en vara ur ett utlager, helst fisk, högst en i minuten. Förråden är låsta | En vara till förrådet. Han är borta i en minut om han blir jagad, och tappar då varan |
+| | Sitter på grannens kafferep i 30 sekunder | Ingen äter där så länge |
+| | Hämtar det som ligger på marken | |
+| Major | Pysslingar inom två rutor tappar det de bär och springer, höns tappar humör, andra som arbetar blir bitna en gång (5 humör) | Varan ligger kvar för vem som helst. Ingen skräms två gånger på 45 sekunder |
+| | Skickad till en egen hundkoja tar han hundarna med sig | Då krävs fler soldater än hundar för att jaga honom, men kojorna står tomma |
+| Båda | Jagas hem av en fientlig soldat inom två rutor eller en hund i kedja inom tre | En soldat vid Lanthandeln är alltså ett försvar |
+| Varandra | Den som är på sin egen mark jagar den andra; på ingens mark jagar hunden katten. Den som jagar glömmer sitt ärende | Major hemma vaktar husen inom fyra rutor från dörren |
+
+- *De går runt faran.* Vägen läggs förbi grannens dörr, hundkojor och soldater som står där när ordern ges. Utan det blev Sixten jagad sju gånger av tio, för den raka vägen till varje hus gick över grannens gårdsplan.
+- *Ingen dimma*, så att de ser långt gör inget i reglerna. Det de gör är det som räknas.
+- *Datorn* skickar sin första gången vid minut 16, 10 eller 7 och sedan ungefär var åttonde, femte eller tredje minut (lätt, normal, svår). Målet väljs på måfå: Algot stjäl i onödan, Holger skickar Major dit en bärare är på väg. En gång av fyra väljer Sixten bordet.
+
+**Humorn:**
+
+| Regel | Siffror |
+| --- | --- |
+| Drängen röker var femte minut, på en stig och aldrig framför en dörr | 8 sekunder. Han tar två personers plats: på en stig är det stopp, på en grusväg kommer en i taget förbi. De bakom väntar högst 5 sekunder |
+| Den som bär pannkakor är lycklig | 10 procent långsammare, men tappar inget humör så länge |
+| Pysslingen tappar varan av gäss, traktor, hund i kedja och Major | Närmaste lediga bärare inom 14 rutor hämtar den, vems hen än är |
+| Suggan på väg förbi mogen potatis, en potatislåda eller en potatis på marken stannar och äter | 10 sekunder, 5 humör, sedan mätt i en minut. Också sin egen gårds potatis. Inte mitt i en strid |
+| Hönan under 35 procent av sitt humör somnar på stående fot | 12 sekunder. Får hon sova ut är hon 8 gladare |
+
+Räfsan och högaffeln som läggs i gräset när någon ger upp, och det hängande huvudet, fanns redan och syns.
+
+**Tre egna:**
+
+- *Katten på bordet*, ovan.
+- *Kyrktid*, söndag klockan tio till tolv (43 sekunder, första gången vid minut 55): ingen soldat slår, vedtraven tiger och inga hus tas. Djuren är inte troende. Den som har gäss kan alltså utnyttja det, och den som är på väg att förlora ett hus får en frist.
+- *Kaffet bjuds över gränsen*: en kaffedräng som har kaffe kvar när alla egna har fått bjuder fienden inom tre rutor. Gästen slipper surna, men hans grupp står kvar och tackar i 30 sekunder efter rasten. En bricka kaffe kan stoppa ett anfall.
+
+Tvättlinan prövades i tanken och blev bara en bild, så den står över.
+
+**Det man ser och hör:** Sixten bär varan i munnen, det tappade ligger i gräset, Major skäller åt rätt håll, noterna stiger över den som bär pannkakor. Musen säger varför någon står still. Berättaren säger en rad per sak och minut, resten hamnar i loggen; rådgivaren förklarar varje sak en gång per match (`FirstTimes`), och säger vid minut fyra att han går att skicka.
+
+**Mätt.** Efter 40 matcher dator mot dator på Grannarna, i snitt:
+
+| Före minut 45 | Hos Torpet | Hos Storgården |
+| --- | --- | --- |
+| Det första som händer | minut 13 | minut 12 |
+| Längsta uppehållet sedan | 7 minuter | 7 minuter |
+| Vad | 8 besök av Major, 27 tappade varor, nästan alla upplockade av de egna | 8 besök av Sixten, 4 stölder, 3 bortjagade katter |
+
+Granskaren hade 26–37 minuter utan en enda händelse.
+
+@@BALANS@@
+
 ## 2026-12-23: Datorn med fyra gårdar (O8)
 
 På Hallonbacken vann Torpet 33–36 procent, trots att lägren är jämna med två gårdar. Målet är 40–60. **Det är inte nått: 35,5 procent av 408 matcher.** Orsaken är känd och till en del rättad, startplatserna är jämna och kartorna för två är kvar inom sina mål.

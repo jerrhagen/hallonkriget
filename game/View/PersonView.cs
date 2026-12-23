@@ -497,6 +497,11 @@ public partial class PersonView : Node2D
             ShowPause(state);
             return;
         }
+        if (state.IsInChurch(Person) && !walking)
+        {
+            _doll.Rest();
+            return;
+        }
         bool still = Person.Job == PersonJob.Soldiering && group is not null && group.StillUntil > state.TickCount;
         if (walking && !(still && !_shuffling))
         {
