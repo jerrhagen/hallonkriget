@@ -17,7 +17,7 @@ namespace Hallonkriget.Game;
 /// --klicka=x,y;x,y klickar och --peka=x,y håller musen där (i enheter, fönstret är 720 högt). I listan
 /// betyder h före punkten högerklick (h400,300), x,y-x,y ett drag, v90 en väntan på
 /// 90 bildrutor och ett ord en tangent (Escape, Space). @24,12 i stället för x,y är en ruta på kartan, p före
-/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort), titta@24,12 flyttar kameran,
+/// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan.
 ///
@@ -112,7 +112,7 @@ public partial class Regi : Node
     private bool IsHurrying()
     {
         if (_until == 0) return false;
-        if (Gard.Open is { Match: var match } && match.Speed > 0 && match.State.TickCount < _until) return true;
+        if (Gard.Open is { IsDeciding: false, Match: var match } && match.Speed > 0 && match.State.TickCount < _until) return true;
         _until = 0;
         Engine.TimeScale = 1;
         return false;

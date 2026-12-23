@@ -173,11 +173,13 @@ public sealed class MatchMemory
                 FirstSoldier = (s.TickCount, p.Unit);
                 break;
             }
-        IsOver = s.Winner >= 0;
+        if (s.Winner >= 0) OverAt = s.TickCount;
     }
 
-    /// <summary>Matchen har en vinnare. Det som händer sedan hör inte till den.</summary>
-    public bool IsOver { get; private set; }
+    /// <summary>När matchen fick en vinnare, eller -1. Det som händer sedan hör inte till den.</summary>
+    public int OverAt { get; private set; } = -1;
+
+    public bool IsOver => OverAt >= 0;
 
     private readonly record struct Who(int Id, byte Owner, int Unit);
 

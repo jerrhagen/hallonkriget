@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from goods.pensel import Ikon, oval, stav
 from svglib import Canvas, ellipse_points
@@ -193,5 +193,6 @@ def bygg(mapp: Path) -> None:
         bild.alpha_composite(kopp, ((x - 10) * ZOOM, (FRAMKANT - 21) * ZOOM))
     _djuren(bild)
     bild.alpha_composite(_bilden(_framfor()))
+    ImageDraw.Draw(bild).rectangle((0, 0, bild.width - 1, bild.height - 1), outline="#2b2119", width=3)
     bild.convert("RGB").save(mapp / "efter_midsommar.png", optimize=True)
     print("  ui/midsommar")

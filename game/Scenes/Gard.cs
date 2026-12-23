@@ -60,6 +60,9 @@ public partial class Gard : Node2D
     public WorldView World => _world;
     public Camera2D Camera => _camera;
 
+    /// <summary>Matchen är just avgjord och kameran är på väg dit.</summary>
+    public bool IsDeciding => _hud.IsDeciding;
+
     public override void _Ready()
     {
         // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
@@ -215,6 +218,7 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        _advisor.Visible = !_hud.IsDeciding;
 
         var pan = Vector2.Zero;
         if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;

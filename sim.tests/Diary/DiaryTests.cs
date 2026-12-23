@@ -72,8 +72,11 @@ public class DiaryTests
 
         // Sixten vann och Major förlorade, samma händelse.
         string sixten = All(Write(farm.State, ours, 0)), major = All(Write(farm.State, theirs, 0));
-        Assert.Contains("Tio gäss gick in på måndagen klockan", sixten);
-        Assert.Contains("Gärningsmän: tio gäss.", major);
+        foreach (string diary in new[] { sixten, major })
+        {
+            Assert.Contains("tio gäss", diary, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("boden", diary, StringComparison.OrdinalIgnoreCase);
+        }
         // Ingen slogs, men hus togs: det är inte samma sak som att ingenting hände.
         Assert.Contains("Ingen stod i vägen", sixten);
         Assert.DoesNotContain("Ingen slog någon", sixten);
@@ -143,11 +146,12 @@ public class DiaryTests
         Assert.Equal(BuildingStage.Done, site.Stage);
         Assert.Equal("Kvarnen", memory.FirstHouse?.Name);
         // Den som just har blivit klar har inte haft tid att användas.
-        Assert.DoesNotContain("gjorde ingenting där", All(Write(farm.State, memory, 0)));
+        const string unused = "kvarnen också|till ingen nytta var kvarnen";
+        Assert.DoesNotMatch(unused, All(Write(farm.State, memory, 0)));
         Run(farm, 4000, memory);
-        Assert.Contains("Vi byggde kvarnen också", All(Write(farm.State, memory, 0)));
+        Assert.Matches(unused, All(Write(farm.State, memory, 0)));
         farm.State.Players[0].Produced[farm.G("mjol")] = 1;
-        Assert.DoesNotContain("kvarnen också", All(Write(farm.State, memory, 0)));
+        Assert.DoesNotMatch(unused, All(Write(farm.State, memory, 0)));
     }
 
     [Theory]
@@ -166,8 +170,9 @@ public class DiaryTests
         using var doc = JsonDocument.Parse(Voices);
         JsonElement sixten = doc.RootElement.GetProperty("sixten"), major = doc.RootElement.GetProperty("major");
         Assert.Equal(sixten.EnumerateObject().Select(p => p.Name), major.EnumerateObject().Select(p => p.Name));
+        static IEnumerable<string> One(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(v => v.GetString()!) : new[] { e.GetString()! };
         static IEnumerable<string> Texts(JsonElement e) => e.EnumerateObject().SelectMany(p => p.Value.ValueKind == JsonValueKind.Array
-            ? p.Value.EnumerateArray().Select(v => v.GetString()!) : p.Value.EnumerateObject().Select(v => v.Value.GetString()!)).Where(t => t != "");
+            ? One(p.Value) : p.Value.EnumerateObject().SelectMany(v => One(v.Value))).Where(t => t != "");
         Assert.Empty(Texts(sixten).Intersect(Texts(major)));
     }
 

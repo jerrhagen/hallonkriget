@@ -28,12 +28,14 @@ public sealed class NarratorLines
         using var doc = JsonDocument.Parse(json);
         foreach (var p in (voice is null ? doc.RootElement : doc.RootElement.GetProperty(voice)).EnumerateObject())
         {
-            if (p.Value.ValueKind == JsonValueKind.Array) result._lines[p.Name] = p.Value.EnumerateArray().Select(v => v.GetString()!).ToArray();
+            if (p.Value.ValueKind == JsonValueKind.Array) result._lines[p.Name] = Texts(p.Value);
             if (p.Value.ValueKind == JsonValueKind.Object)
-                foreach (var form in p.Value.EnumerateObject()) result._lines[$"{p.Name}.{form.Name}"] = new[] { form.Value.GetString()! };
+                foreach (var form in p.Value.EnumerateObject()) result._lines[$"{p.Name}.{form.Name}"] = Texts(form.Value);
         }
         return result;
     }
+
+    private static string[] Texts(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray().Select(v => v.GetString()!).ToArray() : new[] { e.GetString()! };
 
     /// <summary>En rad med luckorna ifyllda. pick väljer mellan flera, så att samma händelse ger samma rad.</summary>
     public string Say(string key, int pick, params (string Name, string Value)[] fill)
@@ -46,8 +48,10 @@ public sealed class NarratorLines
     }
 
     /// <summary>En rad som räknar något, i rätt form.</summary>
-    public string Count(string key, int n, params (string, string)[] fill) =>
-        Say($"{key}.{(n == 0 ? "noll" : n == 1 ? "en" : "flera")}", 0, fill.Append(("antal", Word(n))).ToArray());
+    public string Count(string key, int n, params (string, string)[] fill) => Count(key, n, 0, fill);
+
+    public string Count(string key, int n, int pick, params (string, string)[] fill) =>
+        Say($"{key}.{(n == 0 ? "noll" : n == 1 ? "en" : "flera")}", pick, fill.Append(("antal", Word(n))).ToArray());
 
     /// <summary>"tio gäss", "en man med räfsa", eller Algot och Holger vid namn.</summary>
     public string Units(GameState state, int unit, int count, byte owner) =>

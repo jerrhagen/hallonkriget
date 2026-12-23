@@ -87,9 +87,15 @@ Målade bilder som visas i en enda storlek. En enhet i gränssnittet är två bi
 | Bild | Enheter | Källa | Till |
 | --- | --- | --- | --- |
 | `skylt` | 240×74 | `skylt.py` | Spelets namn i huvudmenyn |
-| `dagbok` | 640×560 | `skylt.py` | Statistiken. Linjernas läge står i `dagbok.json` |
-| `slutscen` | 800×400 | `slutscen.py` | Gärdsgården. Husen är spelets egna bilder, så de ska ritas först |
-| `slutscen_algot`, `slutscen_holger` | 6 bilder à 200×240 | `slutscen.py` | Gubbarna tar en klunk. Var de sitter och var kopparna står finns i `slutscen.json` |
+| `dagbok` | 1000×540 | `skylt.py` | Uppslaget efter matchen: det skrivna till vänster, siffrorna till höger. Linjerna och var texten börjar och slutar står i `dagbok.json` |
+| `slutscen_dag`, `slutscen_kvall` | 800×400 | `slutscen.py` | Himlen, gårdarna och snåret. Husen är spelets egna bilder, så de ska ritas först. `python art/ui/slutscen.py prov.png` sätter ihop alla bilderna |
+| `slutscen_mur` | 800×400 | `slutscen.py` | Muren och gräset, som ligger framför folket |
+| `slutscen_algot`, `slutscen_holger` | 11 bilder à 200×240 | `slutscen.py` | Den som sitter: sex bilder där han dricker, fem med tom kopp. Alla platser står i `slutscen.json` |
+| `slutscen_algot_haller`, `slutscen_holger_haller` | 3 bilder à 260×320 | `slutscen.py` | Den som serverar, stående bakom muren |
+| `slutscen_folk_t`, `slutscen_folk_s` | en ruta à 130×176 per slag | `slutscen.py` | Vinnarens folk |
+| `slutscen_djur` | 8 rutor à 170×130 | `slutscen.py` | Sixten och Major, sittande och liggande, och fåglarna vid sina fat |
+| `slutscen_strale`, `slutscen_termos` | 8×40, 40×80 | `slutscen.py` | Kaffet på väg ner, och termosen när ingen serverar |
+| `efter_midsommar` | 380×330 | `midsommar.py` | Bredvid dagboken efter uppdrag 1. Ett annat uppdrag får sin bild av en fil som heter `efter_<id>` |
 | `kartbord_*` | se `kartbord.json` | `kartbord.py` | Kampanjens kartbord. `kartbord_bord` upprepar sig i sidled. Husen på kartan är spelets egna bilder |
 | `papper_dagbok`, `papper_brev`, `papper_tidning` | 480×330 | `kartbord.py` | Texten efter ett uppdrag |
 | `skordefest` | 800×400 | `skordefest.py` | Epilogen |

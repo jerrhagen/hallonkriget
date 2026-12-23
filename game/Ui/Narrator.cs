@@ -76,7 +76,7 @@ public partial class Narrator : PanelContainer
         AddChild(_text);
         AnchorLeft = AnchorRight = 0.5f;
         GrowHorizontal = GrowDirection.Both;
-        OffsetLeft = OffsetRight = Hud.PanelWidth / 2;
+        OffsetLeft = OffsetRight = Middle;
         OffsetTop = 64;
     }
 
@@ -124,6 +124,8 @@ public partial class Narrator : PanelContainer
 
     private void OnTick()
     {
+        // Den sista raden är sagd, eller sägs av Announce.
+        if (_hud.IsDeciding || _hud.Mission is null && _hud.State.Winner >= 0) return;
         int tick = _hud.State.TickCount;
         // Händelserna finns bara i ticket då de sker. Alla som blev utan kaffe blir det i samma tick.
         bool dry = false;
@@ -198,6 +200,8 @@ public partial class Narrator : PanelContainer
             if (!ours && now != _hud.Me) continue;
             if (b.Def.IsStorage && _hud.Mission is null)
             {
+                // Det sista förrådet: då säger slutet vem som tog det (Announce).
+                if (_hud.State.Players[b.Owner].Defeated && (ours || _hud.State.Winner >= 0)) continue;
                 // Förråden avgör matchen, så där sägs hur många som är kvar.
                 int left = _hud.State.Buildings.Count(o => o.Owner == b.Owner && o.Def.IsStorage && o.Stage == BuildingStage.Done && !o.IsTaken);
                 Add(new NewsItem(tick, Lines.Count(ours ? "forlorat_forrad" : "tagit_forrad", left, name), b.Entrance));
@@ -250,6 +254,22 @@ public partial class Narrator : PanelContainer
         if (!quiet && _waiting.Count < 2) _waiting.Add(item);
     }
 
+    /// <summary>
+    /// Det som avgjorde matchen: raden tar plats genast, mitt på skärmen, och de som väntade är för gamla. Gränssnittet
+    /// är undanplockat så länge (EndMoment).
+    /// </summary>
+    public void Announce(int tick, string line, TilePoint at)
+    {
+        _waiting.Clear();
+        Add(new NewsItem(tick, line, at));
+        _left = 0;
+    }
+
+    /// <summary>Raden står mitt på skärmen i stället för mitt på kartan bredvid panelen.</summary>
+    public bool IsAlone { get; set; }
+
+    private float Middle => IsAlone ? 0 : Hud.PanelWidth / 2;
+
     /// <summary>Ett besked som inte hör till kriget, som att spelet är sparat. Hamnar inte i loggen.</summary>
     public void Notify(string line)
     {
@@ -285,7 +305,7 @@ public partial class Narrator : PanelContainer
     {
         var font = GetThemeDefaultFont();
         float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, 16).X;
-        float room = Mathf.Min(620, GetViewportRect().Size.X - Hud.PanelWidth - 60), whole = Measure(_text.Text);
+        float room = Mathf.Min(620, GetViewportRect().Size.X - 2 * Middle - 60), whole = Measure(_text.Text);
         if (whole > room)
         {
             float line = whole / Mathf.Ceil(whole / room) * 1.06f;
@@ -299,7 +319,7 @@ public partial class Narrator : PanelContainer
         }
         // Rutan krymper runt mitten av kartan, inte runt sitt vänstra hörn.
         Size = Vector2.Zero;
-        OffsetLeft = OffsetRight = Hud.PanelWidth / 2;
+        OffsetLeft = OffsetRight = Middle;
     }
 
     public override void _GuiInput(InputEvent e)

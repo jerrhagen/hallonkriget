@@ -34,6 +34,12 @@ public sealed class DiaryWriter
     private readonly NarratorLines _voice, _narrator;
     private readonly int _winner;
     private readonly bool _human;
+
+    /// <summary>Väljer mellan rader som säger samma sak. Hur länge matchen varade är slump nog, och samma match ger samma dagbok.</summary>
+    private readonly int _pick;
+
+    /// <summary>Olika för olika rader, så att det inte alltid är samma som följs åt.</summary>
+    private int Pick(string key) => (_pick >> key.Length % 4) + key.Length;
     private readonly Player _me;
 
     /// <param name="winner">Vinnaren, eller -1 när bara den egna gården är ute.</param>
@@ -42,6 +48,7 @@ public sealed class DiaryWriter
     {
         (_state, _memory, _narrator, _winner, _human) = (state, memory, narrator, winner, human);
         _me = state.Players[memory.Me];
+        _pick = (memory.OverAt >= 0 ? memory.OverAt : state.TickCount) / GameState.TicksPerSecond;
         _voice = NarratorLines.Parse(voices, _me.Faction == Faction.Torpet ? "sixten" : "major");
     }
 
@@ -54,7 +61,7 @@ public sealed class DiaryWriter
         {
             if (_winner < 0) return _voice.Say("ute", 0);
             string how = _winner == _me.Id ? "vinst" : "forlust";
-            return _voice.Say(how + (_state.Players.Count > 2 ? "_flera" : _human ? "_manniska" : ""), 0);
+            return _voice.Say(how + (_state.Players.Count > 2 ? "_flera" : _human ? "_manniska" : ""), Pick(how));
         }
     }
 
@@ -80,7 +87,7 @@ public sealed class DiaryWriter
         int cakes = _state.Data.GoodIndex("pannkakor"), ours = _me.Eaten[cakes];
         int theirs = _state.Players.Where(p => p.Id != _me.Id).Select(p => p.Eaten[cakes]).DefaultIfEmpty(-1).Max();
         if (theirs < 0 || ours == 0 && theirs == 0) return "";
-        return _voice.Say(ours > theirs ? "moral_vi" : ours < theirs ? "moral_de" : "moral_lika", 0);
+        return _voice.Say(ours > theirs ? "moral_vi" : ours < theirs ? _winner == _me.Id ? "moral_de_vinst" : "moral_de" : "moral_lika", 0);
     }
 
     /// <summary>Raderna som ska stå på sidan, i den ordning det hände. rows räknar hur många rader en text tar av de room som finns.</summary>
@@ -150,7 +157,7 @@ public sealed class DiaryWriter
         if (biggest is not null && biggest.Ours + biggest.Theirs >= BigBattle)
         {
             string home = biggest.OursHome + biggest.TheirsHome == 0 ? "" : _voice.Say("storsta_hem", 0, ("hem_vi", Few(biggest.OursHome)), ("hem_de", Few(biggest.TheirsHome)));
-            add(98, biggest.Tick, true, _voice.Say("storsta", 0, When(biggest.Tick), ("plats", biggest.Place), ("vi", NarratorLines.Word(biggest.Ours)), ("de", NarratorLines.Word(biggest.Theirs)),
+            add(98, biggest.Tick, true, _voice.Say("storsta", biggest.Tick / GameState.TicksPerSecond, When(biggest.Tick), ("plats", biggest.Place), ("vi", NarratorLines.Word(biggest.Ours)), ("de", NarratorLines.Word(biggest.Theirs)),
                 ("hem", home)).TrimEnd());
         }
         else biggest = null;
@@ -169,17 +176,20 @@ public sealed class DiaryWriter
     private void Farm(Action<int, int?, bool, string> add)
     {
         var data = _state.Data;
-        if (_memory.DryBreaks > 0) add(58 + Math.Min(8, 2 * _memory.DryBreaks), null, false, _voice.Count("utan_kaffe", _memory.DryBreaks));
-        if (_memory.Trapped > 0) add(57, null, false, _voice.Count("fallor", _memory.Trapped));
-        if (Unused() is { } unused) add(56, null, false, unused);
-        if (_memory.MostOftenHome is { Times: >= 3 } sleepy && data.Professions.FirstOrDefault(p => p.Id == sleepy.Profession) is { } profession)
-            add(54, null, false, _voice.Count("hem_ofta", sleepy.Times, ("yrke", NarratorLines.Small(profession.Name))));
-        if (_me.Produced[data.GoodIndex("hallon")] is > 0 and var berries) add(48, null, false, _voice.Count("hallon", berries));
+        // Det som nästan alltid finns att säga turas om, så att två matcher inte får samma sida.
+        int Turn(int line) => (_pick / 3 + line * 5) % 13;
+        if (_memory.DryBreaks > 0) add(62 + Math.Min(8, 2 * _memory.DryBreaks), null, false, _voice.Count("utan_kaffe", _memory.DryBreaks, Pick("kaffe")));
+        if (_memory.Trapped > 0) add(63, null, false, _voice.Count("fallor", _memory.Trapped, Pick("fallor")));
+        if (Unused() is { } unused) add(46 + Turn(0), null, false, unused);
+        if (_memory.MostOftenHome is { Times: >= 2 } sleepy && data.Professions.FirstOrDefault(p => p.Id == sleepy.Profession) is { } profession)
+            add(40 + 4 * Math.Min(5, sleepy.Times), null, false, _voice.Count("hem_ofta", sleepy.Times, Pick("hem"), ("yrke", NarratorLines.Small(profession.Name))));
+        if (_me.Produced[data.GoodIndex("hallon")] is > 0 and var berries) add(46 + Turn(1), null, false, _voice.Count("hallon", berries, Pick("hallon")));
 
         // Kaffet dricks, och räknas för sig.
         var most = data.Foods.Where(f => data.Goods[f.Good].Id is not ("kaffe" or "surrogatkaffe")).OrderByDescending(f => _me.Eaten[f.Good]).FirstOrDefault();
-        if (most is not null && _me.Eaten[most.Good] >= 5) add(44, null, false, _voice.Count("mest_atet", _me.Eaten[most.Good], ("mat", NarratorLines.Small(data.Goods[most.Good].Name))));
+        if (most is not null && _me.Eaten[most.Good] >= 5) add(42 + Turn(2), null, false, _voice.Count("mest_atet", _me.Eaten[most.Good], Pick("mest_atet"), ("mat", NarratorLines.Small(data.Goods[most.Good].Name))));
         if (_memory.FirstSoldier is { } soldier) add(30, soldier.Tick, false, _voice.Say("forsta_soldaten", 0, When(soldier.Tick)));
+        if (_memory.FirstHouse is null) add(52, null, false, _voice.Say("inget_byggt", 0));
         if (_memory.FirstHouse is { } house) add(28, house.Tick, false, _voice.Say("forsta_huset", 0, ("hus", NarratorLines.Small(house.Name)), When(house.Tick)));
     }
 
@@ -194,7 +204,7 @@ public sealed class DiaryWriter
         bool IsIdle(BuildingDef b) => !b.IsTrade && b.Recipes.Length > 0 && b.Recipes.All(r => r.Out.Length > 0 && r.Out.All(a => _me.Produced[a.Good] == 0)) &&
             _memory.BuiltAt(b.Index) is >= 0 and var at && _state.TickCount - at >= UnusedTicks;
         var house = data.Buildings.Where(IsIdle).MaxBy(b => b.Cost.Sum(c => c.Count));
-        return house is null ? null : _voice.Say("oanvant_hus", 0, ("hus", NarratorLines.Small(house.Name)));
+        return house is null ? null : _voice.Say("oanvant_hus", Pick("oanvant"), ("hus", NarratorLines.Small(house.Name)));
     }
 
     // ---- Klockan ----
