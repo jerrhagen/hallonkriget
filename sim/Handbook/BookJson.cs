@@ -181,6 +181,12 @@ public static class BookJson
                 w.WriteNumber("width", map.Width);
                 w.WriteNumber("height", map.Height);
                 List(w, "starts", map.Starts, s => { w.WriteNumber("x", s.X); w.WriteNumber("y", s.Y); });
+                if (map.Thicket is { } t)
+                {
+                    w.WriteStartObject("thicket");
+                    foreach (var (name, n) in new[] { ("x0", t.X0), ("y0", t.Y0), ("x1", t.X1), ("y1", t.Y1) }) w.WriteNumber(name, n);
+                    w.WriteEndObject();
+                }
                 Strings(w, "rows", Rows(map));
             });
             List(w, "missions", data.Campaign.Missions, m =>
@@ -205,7 +211,7 @@ public static class BookJson
         var paths = new List<string>();
         foreach (var u in data.Units)
         {
-            foreach (string key in new[] { "attack", "defence", "mood", "speed", "range", "recruits", "squad" }) paths.Add($"units.{u.Id}.{key}");
+            foreach (string key in new[] { "attack", "defence", "mood", "speed", "range", "storm", "recruits", "squad" }) paths.Add($"units.{u.Id}.{key}");
             foreach (var d in data.Units)
                 if (u.Attack > 0) paths.Add($"slag.{u.Id}.{d.Id}");
         }

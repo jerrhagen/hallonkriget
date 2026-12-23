@@ -181,7 +181,7 @@ class Hafte:
 
     def bakgrund(self) -> str:
         return (self.kapitel("bakgrund") + f'<figure>{self.foto("snaret", "height:78mm")}<figcaption>Hallonsnåret, sett från tomtgränsen.</figcaption></figure>'
-                f'<div style="margin-top:5mm;font-size:10pt;line-height:14.4pt">{self.stycken(self.kap["bakgrund"]["lines"])}</div>')
+                f'<div style="margin-top:5mm;font-size:11pt;line-height:14.4pt">{self.stycken(self.kap["bakgrund"]["lines"])}</div>')
 
     def fyra(self) -> str:
         bild = {"algot": lambda: klipp("t_gubben", "vila_axel", 0), "holger": lambda: klipp("s_gubben", "vila_axel", 0, spegel=True),
@@ -192,18 +192,18 @@ class Hafte:
 
     def regler(self) -> str:
         return (self.kapitel("regler") + self.stycken(self.kap["regler"]["lines"]) +
-                f'<figure style="margin-top:5mm">{self.foto("kaffe", "height:70mm", ruta=(33.5, 1.5, 100, 64))}<figcaption>Kafferast i fält. Fanan står kvar.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("kaffe", "height:46mm", ruta=(33.5, 1.5, 100, 45))}<figcaption>Kafferast i fält. Fanan står kvar.</figcaption></figure>')
 
     def skarmen(self) -> str:
         # Var delarna sitter, i hundradelar av bilden
-        var = {"minikartan": (22.8, 18.5), "flikarna": (22.8, 30), "husen": (22.8, 62), "klockan": (28, 11), "raden": (47, 11), "boken": (54.8, 11), "radgivaren": (88, 93)}
+        var = {"minikartan": (22.8, 18.5), "flikarna": (22.8, 30), "husen": (22.8, 62), "klockan": (28, 11), "raden": (47, 11), "boken": (54.8, 11), "snaret": (76, 5), "radgivaren": (88, 93)}
         punkter = "".join(f'<span class="punkt" style="left:{var[e["id"]][0]}%;top:{var[e["id"]][1]}%">{i + 1}</span>' for i, e in enumerate(self.d["screen"]))
         delar = "".join(f'<div><span class="punkt">{i + 1}</span><div><h2>{self.text(e["title"])}</h2><p>{self.text(e["text"])}</p></div></div>' for i, e in enumerate(self.d["screen"]))
         return self.rubrik("Skärmen", "Allt som behövs syns på en gång. Peka på en sak för att få veta vad den är.") + f'<div class="skarm">{self.foto("skarmen", "", 86)}{punkter}</div><div class="delar">{delar}</div>'
 
     def steg(self, fran: int, till: int, hojd: float) -> str:
-        bild = {"skogshuggarkojan": ("skogshuggarkojan", None), "sagboden": ("sagboden", None), "stigen": ("stigen", None), "veden": ("veden", (0, 10, 100, 100)), "maten": ("maten", (10, 0, 100, 92)),
-                "lillstugan": ("lillstugan", (0, 12.5, 100, 52.6)), "handeln": ("lanthandeln", (0, 13.4, 100, 55.6)), "brodet": ("garden", (8, 20, 70, 84))}
+        bild = {"skogshuggarkojan": ("skogshuggarkojan", None), "sagboden": ("sagboden", None), "stigen": ("stigen", None), "veden": ("veden", None), "maten": ("maten", (10, 2, 100, 82)),
+                "lillstugan": ("lillstugan", (0, 12.5, 100, 52.6)), "handeln": ("lanthandeln", (0, 13.4, 100, 55.6)), "brodet": ("garden", (10, 10, 100, 100))}
         ut = []
         for i in range(fran, till):
             e = self.d["steps"][i]
@@ -214,7 +214,7 @@ class Hafte:
         return "".join(ut)
 
     def steg1(self) -> str:
-        return self.rubrik("De första tio minuterna", "Åtta steg, från tom gård till bröd på bordet.") + self.steg(0, 4, 34.5)
+        return self.rubrik("De första tio minuterna", "Åtta steg, från första granen till bröd på bordet.") + self.steg(0, 4, 34.5)
 
     def steg2(self) -> str:
         return self.fortsatt("De första tio minuterna") + self.steg(4, 8, 36.6)
@@ -346,7 +346,7 @@ class Hafte:
             return self.bild("yrke-" + p["id"], hamta, 13.4, 12.6)
         def plats(p): return self.hus[p["house"]]["name"] if p["house"] else {"rekryt": "Logen"}.get(p["id"], "Överallt")
         k = self.kap["folket"]
-        return (self.kapitel("folket") + f'<div class="spalter" style="font-size:8pt;line-height:11pt">{self.stycken(k["lines"])}</div><div class="yrken">' +
+        return (self.kapitel("folket") + f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div><div class="yrken">' +
                 "".join(f'<div class="yrke">{bild(p)}<div><b lang="sv">{p["name"]}</b><span lang="sv">{plats(p)}</span></div></div>' for p in self.d["folk"]) + "</div>")
 
     def maten(self) -> str:
@@ -355,7 +355,7 @@ class Hafte:
                         f'<td style="padding-left:6mm">{egen.get(f["bonus"], "")}</td></tr>' for f in self.d["food"])
         return (self.kapitel("maten") + f'<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:7mm"><div>{self.stycken(self.kap["maten"]["lines"])}</div>'
                 f'<div><table><tr><th>På bordet</th><th class="tal">Humör</th><th style="padding-left:6mm">Dessutom</th></tr>{rader}</table></div></div>'
-                f'<figure style="margin-top:5mm">{self.foto("maten", "height:53mm", ruta=(0, 4, 100, 75))}<figcaption>Kafferepet, dukat.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("maten", "height:53mm", ruta=(0, 3, 100, 67))}<figcaption>Kafferepet, dukat.</figcaption></figure>')
 
     def kaffet(self) -> str:
         rader, nr = [], {}
@@ -387,6 +387,8 @@ class Hafte:
             dl = varde("Anfall", "attack") + varde("Når", "range", "2" if False else "nära")
         else:
             dl = varde("Anfall", "attack") + varde("Försvar", "defence", None) + varde("Humör", "mood") + varde("Fart", "speed") + varde("Når", "range", "nära")
+            if n.get(v + "storm"):
+                dl += f'<div>Storm<dd>+{self.tal(v + "storm", n[v + "storm"])}</dd></div>'
         gear = self.antal(u["gear"], v + "gear.")
         folk = f'{self.tal(v + "recruits", u["recruits"])} {"rekryter" if u["recruits"] > 1 else "rekryt"}' if u["recruits"] else ""
         blir = f'var, {self.tal(v + "squad", u["squad"])} åt gången' if u["squad"] > 1 else ""
@@ -395,7 +397,7 @@ class Hafte:
                 f'<p>{self.text(u["strong"])} <i>{self.text(u["weak"])}</i></p>{kostar}</div>')
 
     def armen1(self) -> str:
-        return self.kapitel("armen") + f'<div class="spalter" style="font-size:7.9pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:61mm">' + "".join(self.en_trupp(u) for u in self.d["units"][:4]) + "</div>"
+        return self.kapitel("armen") + f'<div class="spalter" style="font-size:8.7pt;line-height:10.8pt;margin-bottom:3mm">{self.stycken(self.kap["armen"]["lines"])}</div><div class="trupper" style="--h:61mm">' + "".join(self.en_trupp(u) for u in self.d["units"][:4]) + "</div>"
 
     def armen2(self) -> str:
         return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.d["units"][4:10]) + "</div>"
@@ -417,12 +419,12 @@ class Hafte:
                   "".join(f'<tr><th><div class="med-bild">{huvud(u, "width:6mm;height:5.3mm")}{u["name"]}</div></th>' + ("".join(ruta(u, b) for b in kol) if u["attack"] else f'<td colspan="{len(kol)}">Slåss inte</td>') + "</tr>" for u in fotfolk) + "</tbody></table>")
         k = self.kap["forsvaret"]
         return (self.rubrik("Vad som slår vad", "Så många slag eller träffar tar det innan den i kolumnen ger upp. Från sidan eller bakifrån räcker hälften.") + tabell +
-                f'<h1 style="font-size:16pt;line-height:17pt;margin-top:6mm">{self.text(k["title"])}</h1><p class="ingress" style="font-size:9.4pt;margin-bottom:2mm">{self.text(k["lead"])}</p>'
-                f'<div class="spalter" style="font-size:8pt;line-height:11pt">{self.stycken(k["lines"])}</div>')
+                f'<h1 style="font-size:17.6pt;line-height:17pt;margin-top:6mm">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.35pt;margin-bottom:2mm">{self.text(k["lead"])}</p>'
+                f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div>')
 
     def striden(self) -> str:
         return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
-                f'<figure style="margin-top:5mm">{self.foto("strid", "height:58mm", ruta=(8, 10, 88, 84))}<figcaption>Ett sammanträffande på gränsen. Fanan visar var gruppen är.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("strid", "height:32mm", ruta=(0, 26, 100, 70))}<figcaption>Fläskkavalleriet stormar. Räfsorna står kvar.</figcaption></figure>')
 
     def spejarna(self) -> str:
         delar, nu = {"": []}, ""
@@ -434,7 +436,7 @@ class Hafte:
                 delar[nu].append(r)
         sixten = self.bild("sixten-gar", lambda: klipp("sixten", "ga", 2), 62, 46, "width:56mm;height:44mm", "Sixten")
         major = self.bild("major-springer", lambda: klipp("major", "spring", 2, spegel=True), 66, 48, "width:62mm;height:46mm", "Major")
-        def stor(namn): return f'<div><h2 style="font-size:15pt;line-height:17pt;margin-bottom:1mm">{namn}</h2>{self.stycken(delar.pop(namn))}</div>'
+        def stor(namn): return f'<div><h2 style="font-size:16.5pt;line-height:17pt;margin-bottom:1mm">{namn}</h2>{self.stycken(delar.pop(namn))}</div>'
         forst = self.stycken(delar.pop(""))
         ut = (f'<div style="max-width:112mm">{forst}</div><div class="spejare" style="grid-template-columns:56mm 1fr">{sixten}{stor("Sixten")}</div>'
               f'<div class="spejare" style="grid-template-columns:1fr 62mm">{stor("Major")}{major}</div>')
@@ -443,19 +445,19 @@ class Hafte:
 
     def lagren(self) -> str:
         return (self.kapitel("lagren") + f'<div class="spalter">{self.stycken(self.kap["lagren"]["lines"])}</div>'
-                f'<figure style="margin-top:4.5mm">{self.foto("torpet", "height:58mm", ruta=(0, 6, 100, 88))}<figcaption>Torpet.</figcaption></figure>'
-                f'<figure style="margin-top:3mm">{self.foto("storgarden", "height:58mm", ruta=(0, 6, 100, 88))}<figcaption>Storgården.</figcaption></figure>')
+                f'<figure style="margin-top:4.5mm">{self.foto("torpet", "height:56mm", ruta=(0, 6, 100, 88))}<figcaption>Torpet.</figcaption></figure>'
+                f'<figure style="margin-top:3mm">{self.foto("storgarden", "height:56mm", ruta=(0, 6, 100, 88))}<figcaption>Storgården.</figcaption></figure>')
 
     def kartorna(self) -> str:
         def karta(m, b):
-            k = self.bilder.lagg("karta-" + m["id"], lambda: kartor.rita(m["rows"], m["starts"], round(b * PUNKTER)), b, 90, 90)
+            k = self.bilder.lagg("karta-" + m["id"], lambda: kartor.rita(m["rows"], m["starts"], round(b * PUNKTER), m.get("thicket")), b, 90, 90)
             gardar = f'{len(m["starts"])} gårdar'
             return (f'<div class="karta"><span class="bild {k}" role="img" aria-label="{m["name"]}" style="width:{b}mm;height:{b * m["height"] / m["width"]:.1f}mm"></span>'
                     f'<h2>{self.text(m["name"])} <span class="matt">{gardar}, {m["width"]} × {m["height"]} rutor</span></h2><p>{self.text(m["about"])}</p></div>')
         ordning = sorted(self.d["maps"], key=lambda k: k["height"] / k["width"])
         hoger = [k for k in ordning if k["height"] >= k["width"]]
         vanster = [k for k in ordning if k["height"] < k["width"]]
-        return (self.kapitel("kartorna") + f'<div style="font-size:8pt;line-height:11pt;margin-bottom:3mm">{self.stycken(self.kap["kartorna"]["lines"])}</div>'
+        return (self.kapitel("kartorna") + f'<div style="font-size:8.8pt;line-height:11pt;margin-bottom:3mm">{self.stycken(self.kap["kartorna"]["lines"])}</div>'
                 f'<div style="display:grid;grid-template-columns:54mm 59mm;column-gap:11mm"><div style="display:grid;gap:3mm;align-content:start">{"".join(karta(k, 54) for k in vanster)}</div>'
                 f'<div style="display:grid;gap:3mm;align-content:start">{"".join(karta(k, 59) for k in hoger)}</div></div>')
 
@@ -463,8 +465,8 @@ class Hafte:
         k = self.kap["tillsammans"]
         rader = "".join(f'<tr><td class="tal" style="color:var(--rott);font-weight:700;padding-right:4mm">{m["number"]}</td><td style="font-weight:700">{self.text(m["name"])}</td><td class="tal">{m["date"].removesuffix(" 1958")}</td></tr>' for m in self.d["missions"])
         return (self.kapitel("kampanjen") + self.stycken(self.kap["kampanjen"]["lines"]) + f'<table style="margin-top:3mm">{rader}</table>'
-                f'<h1 style="margin-top:7mm;font-size:17pt;line-height:18pt">{self.text(k["title"])}</h1><p class="ingress" style="font-size:9.6pt;line-height:13pt;margin-bottom:2.5mm">{self.text(k["lead"])}</p>'
-                f'<div class="spalter" style="font-size:8.1pt;line-height:11.2pt">{self.stycken(k["lines"])}</div>')
+                f'<h1 style="margin-top:7mm;font-size:18.7pt;line-height:18pt">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.55pt;line-height:13pt;margin-bottom:2.5mm">{self.text(k["lead"])}</p>'
+                f'<div class="spalter" style="font-size:8.9pt;line-height:11.2pt">{self.stycken(k["lines"])}</div>')
 
     def raden(self) -> str:
         katt = self.bild("person-sixten", lambda: klipp("sixten_sitter", "vila", 0), 36, 34.5, "position:absolute;right:14mm;top:13.1mm;width:27mm;height:26mm;background-position:right bottom", "Sixten")
@@ -473,7 +475,7 @@ class Hafte:
 
     def tangenterna(self) -> str:
         return self.rubrik("Tangenter och klick", "Lägg häftet med den här sidan uppåt bredvid tangentbordet.") + "".join(
-            f'<h2 style="color:var(--rott);font-size:11pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d["keys"])
+            f'<h2 style="color:var(--rott);font-size:12.1pt;margin:3.6mm 0 1mm">{g["title"]}</h2>' + "".join(f'<div class="tangent"><b>{html.escape(l["key"])}</b><span>{self.text(l["text"])}</span></div>' for l in g["lines"]) for g in self.d["keys"])
 
     # --- ihopsättningen -------------------------------------------------------------------------
 
@@ -484,14 +486,15 @@ class Hafte:
             sida = "hoger" if nr % 2 else "vanster"
             ram = "" if s.klass else f'<div class="nummer">{nr}</div><div class="fot">Hallonkriget {self.d["year"]}</div>' + (f'<div class="flik" style="--del:{s.del_}">{DELAR[s.del_]}</div>' if s.del_ >= 0 else "")
             sidor.append(f'<section class="sida {sida} {s.klass}" id="s{nr}">{s.rita(self)}{ram}</section>')
-        typ = "".join(f"@font-face{{font-family:{n};font-weight:{v};font-style:{st};src:url(data:font/woff2;base64,{base64.b64encode((HAR / 'typsnitt' / f).read_bytes()).decode()}) format('woff2')}}\n"
+        typ = "".join(f"@font-face{{font-family:'{n}';font-weight:{v};font-style:{st};src:url(data:font/woff2;base64,{base64.b64encode((HAR / 'typsnitt' / f).read_bytes()).decode()}) format('woff2')}}\n"
                       for n, v, st, f in TYPSNITT)
         return (f'<!DOCTYPE html>\n<html lang="sv">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width">\n<meta name="stampel" content="{self.stampel}">\n'
                 f'<title>{html.escape(self.d["title"])}: handbok</title>\n<style>\n{typ}{(HAR / "stil.css").read_text(encoding="utf-8")}\n{self.bilder.css()}\n</style>\n</head>\n<body>\n' + "\n".join(sidor) + "\n</body>\n</html>\n")
 
 
-TYPSNITT = [("Jost", 500, "normal", "jost-latin-500-normal.woff2"), ("Jost", 700, "normal", "jost-latin-700-normal.woff2"), ("Jost", 800, "normal", "jost-latin-800-normal.woff2"),
-            ("Caslon", 400, "normal", "libre-caslon-text-latin-400-normal.woff2"), ("Caslon", 400, "italic", "libre-caslon-text-latin-400-italic.woff2"), ("Caslon", 700, "normal", "libre-caslon-text-latin-700-normal.woff2")]
+TYPSNITT = [("Alegreya", 400, "normal", "alegreya-latin-400-normal.woff2"), ("Alegreya", 400, "italic", "alegreya-latin-400-italic.woff2"), ("Alegreya", 700, "normal", "alegreya-latin-700-normal.woff2"),
+            ("Alegreya", 800, "normal", "alegreya-latin-800-normal.woff2"), ("Alegreya Sans", 500, "normal", "alegreya-sans-latin-500-normal.woff2"), ("Alegreya Sans", 700, "normal", "alegreya-sans-latin-700-normal.woff2"),
+            ("Alegreya Sans", 800, "normal", "alegreya-sans-latin-800-normal.woff2"), ("Courier Prime", 400, "normal", "courier-prime-latin-400-normal.woff2"), ("Caveat", 500, "normal", "caveat-latin-500-normal.woff2")]
 
 KEDJOR = [("brodet", "kaffet", "korven"), ("mjolkkaffet", "pannkakorna", "sylten"), ("verktyget", "honsen", "pojkarna"), ("gardet", "kavalleriet")]
 

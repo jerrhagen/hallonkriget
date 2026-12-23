@@ -15,7 +15,7 @@ YTOR = {"s": ("#cfc6b4", .9), "ä": ("#cdcf84", .9), "m": ("#c4bd8c", 1.1), "g":
         "h": ("#8f9c55", .7), "p": ("#aab566", .7), "#": ("#a9917a", .6), "o": ("#b58a5a", .4)}
 
 
-def rita(rader: list[str], hem: list[dict], bredd: int) -> Image.Image:
+def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = None) -> Image.Image:
     w, h = len(rader[0]), len(rader)
     im = Image.new("RGB", (w * R, h * R), GRAS)
     fro = random.Random(1958)
@@ -40,6 +40,9 @@ def rita(rader: list[str], hem: list[dict], bredd: int) -> Image.Image:
     if len(hem) == 2 and hem[0]["y"] == hem[1]["y"]:
         for y in range(0, h * R, 3 * R):
             d.line([(w * R // 2, y), (w * R // 2, y + 1.7 * R)], fill=ROTT, width=R // 3)
+    # Platsen som ska hållas för att vinna, som ringen på spelets minikarta.
+    if snaret:
+        d.ellipse([snaret["x0"] * R, snaret["y0"] * R, (snaret["x1"] + 1) * R, (snaret["y1"] + 1) * R], outline=ROTT, width=round(R * .55 * max(1, w / 96)))
     for i, s in enumerate(hem):
         _hus(d, (s["x"] + 1.5) * R, (s["y"] + 1.5) * R, 2.6 * R * max(1, w / 96), ROTT if i % 2 == 0 else BLACK)
     im = im.resize((bredd, round(bredd * h / w)), Image.LANCZOS)

@@ -75,7 +75,7 @@ public sealed class BookArticle
         if (def.Table > 0)
         {
             Heading("Det som ställs på bordet");
-            foreach (var f in _data.Foods) _rows.AddChild(Flow(6).With(From(f.Good, side), Arrow(), Named(f.Good), BookText.Small($"{f.Mood} i humör{Bonus(f)}")));
+            foreach (var f in _data.Foods) _rows.AddChild(Flow(6).With(From(f.Good, side), Arrow(), Named(f.Good), Note($"{f.Mood} i humör{Bonus(f)}")));
         }
         if (def.School is { } school)
         {
@@ -229,7 +229,7 @@ public sealed class BookArticle
         Say(text.Strong);
         Say(text.Weak, Style.Faded);
 
-        var numbers = Row(22);
+        var numbers = Flow(22);
         void Number(string name, string value) => numbers.AddChild(Column(-2).With(BookText.Small(name), BookText.Number(value)));
         if (unit.Attack > 0) Number("Anfall", unit.Attack.ToString());
         if (unit.Fixed is null)
@@ -239,7 +239,7 @@ public sealed class BookArticle
         }
         Number("Når", unit.IsRanged ? $"{unit.Range} rutor" : unit.Reach > 1 ? $"{unit.Reach} rutor" : "nära");
         if (unit.MinRange > 0) Number("Inte närmare än", $"{unit.MinRange} rutor");
-        if (unit.Storm > 0) Number("Första slaget i en stormning", $"+{unit.Storm}");
+        if (unit.Storm > 0) Number("Vid stormning", $"+{unit.Storm}");
         _rows.AddChild(numbers);
 
         if (unit.Gear.Length > 0 || unit.Recruits > 0 || unit.Fixed is not null)
@@ -362,6 +362,13 @@ public sealed class BookArticle
     }
 
     private static Label Text(string text, float width, Color? color = null) => Style.Wrapped(BookText.Text(text, color), width);
+
+    /// <summary>En förklaring sist på en rad. Är den längre än hela bladet bryts den.</summary>
+    private Label Note(string text)
+    {
+        var label = BookText.Small(text);
+        return label.GetCombinedMinimumSize().X <= _width ? label : Style.Wrapped(label, _width);
+    }
 
     /// <summary>Ett namn intill en bild, brutet på den bredd det får.</summary>
     private static Label Beside(string text, float width) => Style.Wrapped(BookText.Name(text), width);
