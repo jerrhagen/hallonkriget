@@ -156,6 +156,7 @@ public partial class WorldView : Node2D
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
+        Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X;
         bool dabs = Underfoot.ShowsDabs(zoom);
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         // Lite utanför kanten, så att den som är på väg in redan är ritad.

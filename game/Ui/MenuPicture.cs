@@ -148,7 +148,7 @@ public partial class MenuPicture : Node2D
 
     private void Stand(string figure, float x, float y, string motion, float phase, bool left)
     {
-        var doll = new Klippdocka(figure) { Position = new Vector2(x, y) * Tile, Scale = Vector2.One * PersonView.ScaleOf(figure) };
+        var doll = new Klippdocka(figure) { Plain = true, Position = new Vector2(x, y) * Tile, Scale = Vector2.One * PersonView.ScaleOf(figure) };
         doll.Face(new Vector2(left ? -1 : 1, 0));
         doll.SetPhase(phase);
         if (motion != "") doll.Play(motion);
@@ -160,7 +160,7 @@ public partial class MenuPicture : Node2D
     {
         var points = new Vector2[way.Length];
         for (int i = 0; i < way.Length; i++) points[i] = new Vector2(way[i].X, way[i].Y) * Tile;
-        var s = new Stroller(new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure) }, points, good, start);
+        var s = new Stroller(new Klippdocka(figure) { Plain = true, Scale = Vector2.One * PersonView.ScaleOf(figure) }, points, good, start);
         _strollers.Add(s);
         _objects.AddChild(s.Doll);
     }

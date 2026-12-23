@@ -4,41 +4,7 @@ framifrån och bakifrån; hatten är det som gör att man känner igen yrket på
 """
 from __future__ import annotations
 
-from people.dockstil import (Duk, blanda, lapp, ljusare, mjuk, morkare, oval, prickigt, randigt, spegla, stickat, tvarrandigt)
-
-
-def luva(farg="mossa_rod", lappfarg="falurott_mork", tofs="bjorkvitt", monster=None):
-    """Pysslingens långa luva: för stor, lappad, med tofsen dinglande."""
-    def rita(c: Duk, vy: str, slokar: bool = False):
-        if vy == "sida" and slokar:
-            # Toppen har fallit fram över näsan
-            pts = [(-15.5, 1, 1), (-17, -8), (-14.5, -19), (-5, -28), (7, -31), (18, -27), (26, -17), (28.5, -4), (24, -7), (19, -14), (17, -6, 1),
-                   (4, -8.5), (-8, -4)]
-            c.form(pts, farg, 1.6, monster=monster)
-            if lappfarg:
-                lapp(c, -3, -19, 9, 8.5, lappfarg, -0.1)
-            c.strek([(7, -25), (14, -21), (18, -14)], 0.9, opacity=0.6)
-            c.form([(-16.5, -3), (-6, -9.5), (6, -13), (17, -11.5), (18, -6), (6, -6.5), (-5, -2.8), (-15.5, 3)], ljusare(farg, 0.12), 1.3, skugga=0.15)
-            c.form(oval(28, -0.5, 4.4, 4.2), tofs, 1.2, skugga=0.15)
-        elif vy == "sida":
-            pts = [(-15.5, 1, 1), (-17, -8), (-15, -19), (-20, -29), (-29, -33), (-32.5, -29), (-27, -39), (-14, -41), (-1, -35), (10, -24), (16.5, -10), (17, -6, 1),
-                   (4, -8.5), (-8, -4)]
-            c.form(pts, farg, 1.6, monster=monster)
-            if lappfarg:
-                lapp(c, -3, -21, 9, 8.5, lappfarg, -0.25)
-            c.form([(-16.5, -3), (-6, -9.5), (6, -13), (17, -11.5), (18, -6), (6, -6.5), (-5, -2.8), (-15.5, 3)], ljusare(farg, 0.12), 1.3, skugga=0.15)
-            c.form(oval(-31, -27.5, 4.4, 4.2), tofs, 1.2, skugga=0.15)
-        else:
-            s = 1 if vy == "fram" else -1
-            pts = [(-16.5, -5, 1), (-16, -15), (-9, -29), (0, -39), (11, -41.5), (20, -34), (24.5, -24), (19, -27), (12, -30), (14, -19), (16.5, -5, 1), (0, -8.5)]
-            pts = [(s * p[0], *p[1:]) for p in pts]
-            c.form(pts, farg, 1.6, monster=monster)
-            if lappfarg and vy == "fram":
-                lapp(c, -4, -23, 9, 8.5, lappfarg, 0.12)
-            y = 0 if vy == "fram" else 5
-            c.form([(-17.5, -9), (0, -14 + y * 0.3), (17.5, -9), (18, -3 + y * .6), (0, -7.5 + y * 1.3), (-18, -3 + y * .6)], ljusare(farg, 0.12), 1.3, skugga=0.15)
-            c.form(oval(s * 24.5, -21, 4.4, 4.2), tofs, 1.2, skugga=0.15)
-    return rita
+from people.dockstil import (Duk, ljusare, mjuk, morkare, oval, prickigt, randigt, spegla, stickat, tvarrandigt)
 
 
 def stickad(farg="#8a5a44", rand="#e8dcc0", tofs=None, hojd=1.0):
@@ -59,7 +25,7 @@ def stickad(farg="#8a5a44", rand="#e8dcc0", tofs=None, hojd=1.0):
     return rita
 
 
-def keps(farg="#6d6a63", skarm=None, knapp=True, monster=None, blank=False, bakvand=False):
+def keps(farg="#6d6a63", skarm=None, knapp=True, monster=None, blank=False, bakvand=False, glasogon=False):
     """Vegamössa eller keps: mjuk kulle som påsar sig över skärmen."""
     sk = skarm or morkare(farg, 0.2)
 
@@ -78,6 +44,9 @@ def keps(farg="#6d6a63", skarm=None, knapp=True, monster=None, blank=False, bakv
                 c.strek(v([(-15.5, -5.4), (0, -9), (15, -8.6)]), 2.0, "#2f2b2a", spets=False)
             if knapp:
                 c.dot(-2 * f, -22.2, 1.5)
+            if glasogon:
+                c.band([(-15, -8), (0, -12.4), (13, -13)], 2.2, "#5a4030", 0.8)
+                c.form(oval(12, -14, 4.8, 4.2), "vatten_ljus", 1.3, skugga=0.1)
         else:
             y = 5 if vy == "bak" else 0
             c.form([(-15.6, -5 + y * .5, 1), (-20, -10.6), (-19, -17), (-8, -21.4), (4, -22.4), (15, -19.6), (20.6, -13), (15.8, -5.6 + y * .5, 1), (0, -9 + y)], farg, 1.5, monster=monster)
@@ -91,10 +60,14 @@ def keps(farg="#6d6a63", skarm=None, knapp=True, monster=None, blank=False, bakv
                 c.form([(-13, -5), (0, -8), (13, -5), (12, 0), (0, 2.5), (-12, 0)], sk, 1.3, skugga=0.1)
             if knapp:
                 c.dot(0.6, -22.4, 1.5)
+            if glasogon:
+                c.band([(-16, -9 + y), (0, -14 + y), (16, -9 + y)], 2.2, "#5a4030", 0.8)
+                for x in (-6, 6) if vy == "fram" else ():
+                    c.form(oval(x, -15.4, 4.8, 4.2), "vatten_ljus", 1.3, skugga=0.1)
     return rita
 
 
-def bratte(farg="halmgult", kulle=15, bredd=30, band="mossa_rod", platt=False, flata=False, hang=2.5, fjader=None, vass=False, uppvik=0):
+def bratte(farg="halmgult", kulle=15, bredd=30, band="mossa_rod", platt=False, flata=False, hang=2.5, fjader=None, vass=False, uppvik=0, ax=False):
     """Hatt med brätte: halmhatt, filthatt, båthatt och plommonstop beroende på måtten."""
     def rita(c: Duk, vy: str):
         dx = -1 if vy == "sida" else 0
@@ -116,6 +89,14 @@ def bratte(farg="halmgult", kulle=15, bredd=30, band="mossa_rod", platt=False, f
         yb = y0 + (3 if vy == "bak" else 0)
         c.form([(-b, yb + hang - uppvik), (-b * 0.55, yb - 3.4), (0, yb - 4.2), (b * 0.55, yb - 3.4), (b, yb + hang - uppvik), (b * 0.6, yb + 3.2), (0, yb + 4.4), (-b * 0.6, yb + 3.2)],
                ljusare(farg, 0.1), 1.6, monster=mon, skugga=0.18)
+        if ax:
+            # Ett ax i bandet
+            s = -1 if vy == "bak" else 1
+            x = 6 * s
+            c.strek([(x, y0 - 2), (x + s * 5, top - 4), (x + s * 9, top - 14)], 1.1, "#a27a2c")
+            for i in range(4):
+                for k in (-1, 1):
+                    c.form(oval(x + s * (5.4 + i) + k * 2, top - 5 - i * 3.2, 1.5, 2.6, k * 0.5), "halmgult", 0.7, skugga=0)
         if fjader:
             s = -1 if vy == "bak" else 1
             x = -8 if vy == "sida" else 11 * s
@@ -262,17 +243,6 @@ def knutduk(farg="#f4eedf"):
     return rita
 
 
-def basker(farg="#6b4534"):
-    def rita(c: Duk, vy: str):
-        s = {"sida": -1, "fram": 1, "bak": -1}[vy]
-        pts = [(-14, -9, 1), (-21, -13), (-22, -20), (-10, -25), (6, -23), (15, -16), (15, -9, 1), (0, -11)]
-        c.form([(-s * p[0], *p[1:]) for p in pts], farg, 1.6)
-        c.strek([(s * 4, -24), (s * 5, -29)], 1.8)
-        y = 4 if vy == "bak" else 0
-        c.strek([(-15.5, -8 + y * .3), (0, -11 + y), (15.5, -9 + y * .3)], 2.4, morkare(farg, 0.3), spets=False)
-    return rita
-
-
 def skinnkalott(farg="#4f3a2c"):
     """Smedens lilla skinnkalott."""
     def rita(c: Duk, vy: str):
@@ -366,6 +336,25 @@ def durkslag(farg="#aeb4b6"):
         c.strek([(-9, -19), (-5, -22.4)], 1.8, "#ffffff", 0.85)
         if vy == "sida":
             c.band([(-3, -7), (-4.6, -1.4), (3.4, -1.4), (2.6, -7.6)], 1.9, "#8b9194", 0.8)
+    return rita
+
+
+def kastrullhjalm(farg="#7f97b4"):
+    """Vedkastaren på Storgården: en emaljkastrull med skaftet i nacken."""
+    def rita(c: Duk, vy: str):
+        y = 4 if vy == "bak" else 0
+        if vy == "sida":
+            c.band([(-15, -12), (-26, -15), (-37, -15)], 3.6, "#3c4650", 1.1)
+            c.strek([(-3, -7), (1, 8), (7, 20)], 1.1, "#7a5a38")
+        elif vy == "fram":
+            for s in (-1, 1):
+                c.strek([(s * 14, -6), (s * 12, 9), (0, 20)], 1.1, "#7a5a38")
+        c.form([(-17, -5 + y * .6, 1), (-17, -23), (-14, -27), (0, -28.6), (14, -27), (17, -23.6), (17.2, -7 + y * .6, 1), (0, -8 + y)], farg, 1.5, skugga=0.32)
+        c.strek([(-17.4, -6.4 + y * .6), (0, -9.8 + y), (17.6, -8 + y * .6)], 2.4, "#efe9da", spets=False)
+        c.strek([(-10, -23), (-10.6, -14)], 1.9, "#ffffff", 0.75)
+        c.form(oval(7, -17, 2.6, 2.0), "#3c4650", 0.5, skugga=0)      # en flisa ur emaljen
+        if vy == "bak":
+            c.band([(0, -13), (3, -8), (4, 3)], 3.6, "#3c4650", 1.1)
     return rita
 
 

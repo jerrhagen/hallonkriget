@@ -236,11 +236,18 @@ class Duk(Canvas):
         pts = wobble(mjuk(points, closed=False), self.rng, amp=amp, step=2.6, freq=0.15)
         self._penna(pts, bredd * (0.95 if bredd < 2 else 1), farg, opacity, spets=4 if spets else 0)
 
-    def band(self, points, bredd: float, farg: str, ink: float = 1.0) -> None:
-        """Ett band (rem, skaft, snöre) med kontur på båda sidor."""
+    def band(self, points, bredd: float, farg: str, ink: float = 1.0, rund: bool = False) -> None:
+        """Ett band (rem, skaft, snöre) med kontur på båda sidor. rund: ändarna är runda och har kontur, som en svans."""
         pts = mjuk(points, closed=False)
-        self.ink(pts, width=bredd + ink * 1.7, color=BLACK, taper=False, opacity=1.0, amp=0.3, jitter=0.12)
+        ut = bredd + ink * 1.7
+        self.ink(pts, width=ut, color=BLACK, taper=False, opacity=1.0, amp=0.3, jitter=0.12)
+        if rund:
+            for x, y in (pts[0], pts[-1]):
+                self.dot(x, y, ut / 2, BLACK, 1)
         self.ink(pts, width=bredd, color=farg, taper=False, opacity=1.0, amp=0.3, jitter=0.1)
+        if rund:
+            for x, y in (pts[0], pts[-1]):
+                self.dot(x, y, bredd / 2, farg, 1)
 
     def skaft(self, a, b, bredd: float = 3.0, farg: str = "#b08a5c") -> None:
         """Ett träskaft med ljus sida och en kvist."""

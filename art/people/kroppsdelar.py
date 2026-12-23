@@ -4,7 +4,8 @@ samma kod ger den gängliga drängen, den runda mjölnaren och pysslingen under 
 med näsa, haka, kinder, bryn och skägg (Ansikte), så att ingen blir en annan i ny hatt.
 
 Människorna är fyra och ett halvt till fem huvuden höga, med lite krum rygg, långa armar och stora händer
-och fötter. Pysslingen är tre huvuden hög, med musöron, pinnsmala ben och en näsa som en palsternacka.
+och fötter. Pysslingen är två och ett halvt huvud hög: ett barn i för stora kläder, med
+runda kinder, stora ögon, mjuka öron och en trubbig liten palsternacka till näsa.
 """
 from __future__ import annotations
 
@@ -50,22 +51,36 @@ class Matt:
     hatt: float = 1.08              # hattarna är lite för stora, så att yrket syns på håll
 
 
+# Människorna. Alla är av släktet manniska och delar rörelser; kropparna skiljer.
 MANNISKA = Matt("manniska", "manniska", (9.5, -130), 14, (4.5, -111), -112, -57, 11, 10.5, 2.5, 15, 13.4, (-2.5, -102), 13.6,
                 (25, 23), 9.6, -62, 3.2, 7.2, (29, 33), 11.6, 28, 7.8, kut=5)
+LANG = replace(MANNISKA, typ="lang", huvud=(11, -139), hals=(5, -120), topp=-120, fall=-63, bak=9.5, fram=9.5, mage=1, axelbredd=13.6, hoftbredd=12, axel=(-3, -110), axel_dx=12.4,
+               arm=(27, 25), armtjock=8.6, hoft_y=-68, ben_dx_fram=6.6, ben=(32, 36), bentjock=10.4, sko=29, kut=6.5)
+BRED = replace(MANNISKA, typ="bred", huvud=(9, -125), r=14.4, hals=(3, -107), topp=-108, fall=-52, bak=15, fram=15, mage=4, axelbredd=21, hoftbredd=16.4, axel=(-3, -97), axel_dx=19.4,
+               arm=(24, 22), armtjock=13, hoft_y=-57, ben_dx=4, ben_dx_fram=8.6, ben=(27, 30), bentjock=13.4, sko=29, hand=9, kut=6)
+RUND = replace(MANNISKA, typ="rund", huvud=(7, -122), r=14.4, hals=(2.5, -104), topp=-104, fall=-49, bak=15, fram=15.5, mage=11, axelbredd=16.4, hoftbredd=20.5, axel=(-3, -94), axel_dx=15.4,
+               arm=(22.5, 21), armtjock=10.8, hoft_y=-54, ben_dx=4, ben_dx_fram=9.4, ben=(25, 29), bentjock=12.6, sko=27, kut=2, midja=0.7)
+POJKE = replace(MANNISKA, typ="pojke", huvud=(7, -112), r=13.8, hals=(3.4, -95), topp=-95, fall=-50, bak=9, fram=8.6, mage=1, axelbredd=12, hoftbredd=11, axel=(-2, -87), axel_dx=11,
+                arm=(21, 20), armtjock=8, hoft_y=-54, ben_dx_fram=6, ben=(25, 29), bentjock=9.6, sko=27, hand=7.4, kut=3)
 STADIG = Matt("manniska", "stadig", (7, -122), 14, (3, -105), -105, -50, 17, 15.5, 10, 18.5, 23.5, (-2, -96), 17.5,
               (22.5, 21), 12, -56, 3.5, 7, (26, 30), 11, 24, 7.2, kut=3, barm=7, kjol=-15)
+SMAL = replace(STADIG, typ="smal", huvud=(7.5, -123), r=13.6, hals=(3, -106), topp=-106, bak=11, fram=10.5, mage=2, axelbredd=13, hoftbredd=16, axel=(-2, -97), axel_dx=12.4, arm=(23, 21.5), armtjock=9, barm=4.5, sko=23, hand=6.8)
+GUMMA = replace(STADIG, typ="gumma", huvud=(14, -106), r=13.8, hals=(8, -91), topp=-92, fall=-45, bak=13.5, fram=12, mage=5, axelbredd=14, hoftbredd=18.5, axel=(0, -83), axel_dx=13.4, arm=(20.5, 19), armtjock=9.8, hoft_y=-50,
+                ben=(23, 27), kut=9, barm=5, kjol=-13)
 ALGOT = Matt("algot", "algot", (11, -113), 15.5, (6, -96), -95, -41, 15, 14, 9, 16.5, 19, (-1, -87), 16,
              (22, 20.5), 10.6, -46, 4, 8.6, (21, 25), 12.5, 28, 8.0, kut=7)
 HOLGER = Matt("holger", "holger", (7, -143), 16, (3, -124), -124, -61, 17, 18, 15, 21.5, 22.5, (-4, -113), 20.5,
               (27, 24.5), 12.4, -66, 4.5, 9.6, (31, 35), 13, 28, 8.6, kut=2, midja=0.7)
-def _storre(m: Matt, k: float) -> Matt:
-    """Samma kropp, k gånger så stor."""
-    slat = ("midja", "hatt")
-    return replace(m, **{f: tuple(q * k for q in v) if isinstance(v, tuple) else v * k for f, v in vars(m).items() if not isinstance(v, str) and f not in slat})
 
 
-PYSSLING = _storre(Matt("pyssling", "pyssling", (3.5, -66.5), 14.5, (1.5, -54), -54, -23, 11, 11, 3.5, 9.5, 15, (-1, -47), 10.4,
-                (15, 14), 6.6, -28, 3.6, 5.6, (13, 15), 6.0, 18, 6.4, kut=4, kjol=-11, hatt=0.94), 1.07)
+# Pysslingarna: som barn i för stora kläder.
+PYSSLING = Matt("pyssling", "pyssling", (3.5, -72), 17, (1.5, -57), -57, -22, 13, 13, 3, 11.5, 17.5, (-1, -49), 12,
+                (15.5, 14.5), 8.2, -29, 4, 6.2, (13.5, 15.5), 6.6, 19, 6.6, kut=2.5, kjol=-11, hatt=0.96)
+P_RUND = replace(PYSSLING, typ="p_rund", bak=17, fram=17, mage=7, axelbredd=15, hoftbredd=22.5, axel_dx=15.6, armtjock=9.6, ben_dx_fram=7.6, bentjock=7.6, hand=7.2)
+P_LANG = replace(PYSSLING, typ="p_lang", huvud=(4.5, -80), r=16, hals=(2, -66), topp=-66, fall=-26, bak=11, fram=10.5, mage=1.5, axelbredd=10, hoftbredd=14.5, axel=(-1, -58), axel_dx=10.6, arm=(18, 17),
+                 armtjock=7.4, hoft_y=-34, ben=(16, 18), bentjock=6)
+P_LITEN = replace(PYSSLING, typ="p_liten", huvud=(3, -62), r=16.4, hals=(1.4, -48), topp=-48, fall=-21, bak=10.5, fram=10.5, mage=2, axelbredd=9.6, hoftbredd=13, axel=(-1, -41.5), axel_dx=10, arm=(13, 12.5),
+                  armtjock=7, hoft_y=-25, ben=(11.5, 13.5), bentjock=6.6, sko=17.5, hand=6)
 
 
 @dataclass(frozen=True)
@@ -874,92 +889,133 @@ def _huvud_bak(c, a, humor):
 
 
 # ---------------------------------------------------------------------------
-# Pysslingen: bor under golvet, hör allt med sina musöron och har näsan i vädret
+# Pysslingen: bor under golvet och är nyfiken på allt. Runda ögon, runda kinder och en trubbig liten palsternacka till näsa
 
 
-def _ora(c, pts, inre, hud):
-    c.form(pts, hud, 1.25, skugga=0.15)
-    c.glaze(oval(*inre), HUDROD, 0.5, 0.8)
+def _runt_oga(c, x, y, humor, s=1):
+    """Stort runt öga med glimt. s är åt vilket håll näsan ligger."""
+    if humor == "ledsen":
+        c.dot(x, y + 0.6, 2.7, "#2f241c", 1)
+        c.dot(x + 0.8, y - 0.1, 0.75, "#ffffff", 1)
+        c.strek([(x - 3.4, y - 0.4), (x, y - 1.8), (x + 3.4, y - 0.6)], 1.0)
+        return
+    c.dot(x, y, 3.2, "#2f241c", 1)
+    c.dot(x + 0.9, y - 1.2, 1.0, "#ffffff", 1)
+    if humor == "arg":
+        c.strek([(x - s * 3.4, y - 3.6), (x + s * 3.2, y - 1.6)], 1.3)
 
 
-def _palsternacka(c, p, hud, ringar):
-    """Näsan: lång, knölig och med ringar som en rotfrukt."""
-    c.form(p, blanda(hud, "#e9d3a4", 0.35), 1.25, skugga=0.14, utom=ringar[0])
-    for q in ringar[1]:
-        c.strek(q, 0.65, opacity=0.65)
+def _latta_bryn(c, x, y, s, humor, farg, tjock):
+    lut = {"glad": -0.6, "ledsen": -2.0, "arg": 1.8}[humor]
+    c.strek([(x - s * 3.2, y - lut * 0.7 + 0.8), (x, y - 0.8), (x + s * 3.2, y + lut * 0.7 + 0.4)], 1.7 * tjock, farg, 0.95)
+
+
+def _oron(c, pts, inre, hud):
+    c.form(pts, hud, 1.2, skugga=0.12)
+    c.glaze(oval(*inre), HUDROD, 0.45, 0.8)
+
+
+def _tuss(c, a, pts, langd, bredd=1.05):
+    if a.har:
+        c.form(lurv(pts, langd, c.rng), a.har, bredd, skugga=0.12)
+
+
+def _pyssling_mun(c, humor, y, sida: bool):
+    if sida:
+        if humor == "ledsen":
+            c.strek([(4.4, y + 1.6), (7.4, y), (10.6, y + 1)], 1.0)
+        elif humor == "arg":
+            c.strek([(4, y + 0.6), (10.8, y)], 1.2)
+        else:
+            c.strek([(2.6, y - 2.4), (5.4, y + 0.6), (10.6, y)], 1.05)
+            c.strek([(1.8, y - 3.2), (2.6, y - 1.6)], 0.8)
+    elif humor == "ledsen":
+        c.strek([(-4, y + 1.6), (0, y), (4, y + 1.6)], 1.0)
+    elif humor == "arg":
+        c.strek([(-4.4, y + 0.6), (4.4, y)], 1.2)
+    else:
+        c.strek([(-6, y - 2), (0, y + 1.4), (6, y - 2.2)], 1.05)
+        for s in (-1, 1):
+            c.strek([(s * 6.8, y - 2.6), (s * 5.6, y - 1.4)], 0.8)
 
 
 def _pyssling_sida(c, a, humor):
-    har = a.har or "#a58a5e"
-    # Örat bakom huvudet
-    face = [(-13, -8), (-14, 2), (-10, 10), (-3, 15 + a.lang), (5, 16 + a.lang), (10.4 + a.haka, 12.4 + a.lang * .8), (12, 7), (12, 0), (12.4, -6), (9.4, -13), (0, -16.5), (-9, -14)]
-    c.form(lurv([(-8, -12), (-17, -6), (-17, 4), (-12, 12), (-4, 8), (-4, -8)], 3.8, c.rng), har, 1.1)
-    f = c.form(face, a.hud, 1.35, skugga=0.22)
+    har = a.har or "#c4ab74"
+    _tuss(c, a, [(-8, -12), (-16, -7), (-16.6, 3), (-12, 10), (-4, 8), (-4, -8)], 3.2)
+    f = mjuk([(-13.6, -7), (-14, 2), (-10.4, 10), (-3, 14.4), (4.6, 14.6), (10.6, 11), (13.2, 5), (12.6, -1), (12.8, -7), (9.4, -13.4), (0, -16.5), (-9, -14)])
+    c.yta(f, a.hud)
+    c.skugga(f, 0.18, streck=False)
+    c.kontur(f, 1.25)
     with c.klipp(f):
-        c.glaze(oval(4, 6.5, 4.2, 3.2), HUDROD, a.rod, 1.3)
-    _ora(c, [(-3, -1), (-5, -7), (-11.5, -12.5), (-19.5, -13), (-20.5, -7), (-15.5, 0), (-8, 3.4)], (-12.8, -6.2, 4.8, 3.4, 0.5), a.hud)
-    c.strek([(-5, -3), (-11, -5), (-15, -9)], 0.7, opacity=0.6)
-    if a.har:
-        c.form(lurv([(-7, -14), (-5, -4), (-1, 3), (1, -4), (3, -13)], 2.0, c.rng), har, 1.0, skugga=0.1)
+        c.glaze(oval(4.6, 6.4, 4.4, 3.6), HUDROD, 0.8, 1.2)
+    _oron(c, [(-3.6, 0), (-4.6, -6), (-9.4, -10), (-15.4, -9.6), (-18.4, -5), (-16.4, 1), (-10, 4)], (-11.4, -3.6, 4.2, 3.4), a.hud)
+    c.strek([(-6, -2.4), (-10.6, -4.6), (-13.8, -3)], 0.7, opacity=0.6)
+    _tuss(c, a, [(-6, -14), (-5, -6), (-1.6, 0), (0.4, -6), (3, -13)], 1.8, 0.95)
     if a.skagg:
-        c.form(lurv([(-2, 9), (0, 17 + a.lang), (6, 21 + a.lang), (11, 16 + a.lang), (9, 13)], 2.0, c.rng), a.skagg, 1.0, skugga=0.1)
-    y = 11.4 + a.lang * .5
-    if humor == "ledsen":
-        c.strek([(3.6, y + 2), (7, y), (11, y + 0.8)], 1.0)
-    elif humor == "arg":
-        c.strek([(3, y + 1), (11.4, y - 0.4)], 1.2)
-    else:
-        c.strek([(1.6, y - 2.6), (5, y + 0.6), (11.4, y - 0.6)], 1.0)
+        c.form(lurv([(-3, 9), (0, 15), (6, 18), (10.6, 14), (9, 12)], 1.6, c.rng), a.skagg, 0.95, skugga=0.1)
+    _pyssling_mun(c, humor, 9.6, True)
     k = a.naslangd
-    c_nasa = [(9.6, -4), (14 * k, -1.8), (20 * k, -1), (26 * k, -3.4), (28.6 * k, -2.4), (27 * k, 1.4), (20 * k, 5), (14 * k, 7), (9.6, 7)]
-    _palsternacka(c, c_nasa, a.hud, (lambda x, y: x < 10.8, [[(16 * k, -1), (17 * k, 1.6)], [(20.5 * k, -0.6), (21.4 * k, 1.8)], [(18 * k, 5), (17.4 * k, 3)]]))
-    _oga(c, 7, -3.6, humor, 1, a.rynkor, r=1.8)
-    if humor != "ledsen":
-        c.dot(7.6, -4.2, 0.5, "#ffffff")
-    _bryn(c, 7.2, -8.6, 1, humor, morkare(har, 0.3), a.bryn * 0.85)
-    for q in ([(8, 8.6), (3, 9.6), (-1.6, 9)], [(8.4, 9.4), (4, 11.6)]):        # morrhår
-        c.strek(q, 0.55, opacity=0.55)
+    p = [(10.4, -2.6), (14.6 * k, -2.2), (19.4 * k, -1.6), (22 * k, 0.8), (21 * k, 4), (16.6 * k, 5.4), (10.8, 5.2)]
+    c.form(p, blanda(a.hud, HUDROD, 0.3), 1.2, skugga=0.12, utom=lambda x, y: x < 11.8)
+    c.strek([(16.4 * k, -1.4), (17 * k, 0.8)], 0.65, opacity=0.6)
+    _runt_oga(c, 7.4, -3.4, humor, 1)
+    _latta_bryn(c, 7.2, -9, 1, humor, morkare(har, 0.35), a.bryn)
+    if a.frakn:
+        for x, y in ((2.4, 3.6), (4.8, 5.4), (6.8, 3), (3.4, 7)):
+            c.dot(x, y, 0.65, "#a8623c", 0.8)
+    if a.glasogon:
+        c.ink(oval(7.6, -3.2, 5, 5, n=12), closed=True, width=0.95)
+        c.strek([(2.8, -3.8), (-6, -3)], 0.9)
+    if a.harform == "flator":
+        c.form([(-10, 6), (-15, 12), (-16, 21), (-12.6, 25), (-10.6, 17)], har, 1.1)
+        c.strek([(-15.4, 21), (-11.6, 20.4)], 1.7, "mossa_rod", spets=False)
 
 
 def _pyssling_fram(c, a, humor):
-    har = a.har or "#a58a5e"
+    har = a.har or "#c4ab74"
     for s in (-1, 1):
-        lut = 1.5 if s > 0 else 0
-        _ora(c, [(s * 10, 2), (s * 11, -4), (s * 16, -9.6 + lut), (s * 23.6, -11.4 + lut), (s * 24, -6 + lut), (s * 19.6, -0.4 + lut), (s * 14, 3)], (s * 18.4, -5.4 + lut, 4.2, 3.2), a.hud)
-        c.strek([(s * 12.4, -0.6), (s * 16, -4), (s * 20.6, -8)], 0.7, opacity=0.6)
-        c.form(lurv([(s * 7, -12), (s * 13.6, -8), (s * 14.6, 0), (s * 11.6, 8), (s * 8, 2)], 2.8, c.rng), har, 1.05)
-    b = 11.8 + a.kind
-    half = [(9, -14), (12.2, -7), (b, 2), (b - 1.6, 9.4), (6, 14.8 + a.lang)]
-    f = c.form([(0, -16.5), *half, (0, 16.6 + a.lang), *spegla(half)[::-1]], a.hud, 1.35, skugga=0.2)
+        lut = 1.2 if s > 0 else 0
+        _oron(c, [(s * 11, 2.6), (s * 11.6, -4), (s * 15.4, -8 + lut), (s * 20.6, -7.4 + lut), (s * 22.6, -2.6 + lut), (s * 19.8, 2.6 + lut), (s * 14.6, 4.4)], (s * 17.4, -2.2 + lut, 3.8, 3.4), a.hud)
+        c.strek([(s * 13.4, 0.6), (s * 16.6, -2.4), (s * 19.4, -4)], 0.65, opacity=0.6)
+        _tuss(c, a, [(s * 7, -13), (s * 13.6, -9), (s * 14.4, -1), (s * 11.6, 5), (s * 9.4, -1)], 2.2, 1.0)
+        if a.harform == "flator":
+            c.form([(s * 11.6, 6), (s * 16.4, 12), (s * 17, 20), (s * 13.8, 25), (s * 12, 17)], har, 1.1)
+            c.strek([(s * 13, 20.6), (s * 17, 20.6)], 1.7, "mossa_rod", spets=False)
+    half = [(9, -14), (12.8, -7), (13.4, 1), (12, 8.6), (6.6, 14)]
+    f = mjuk([(0, -16.5), *half, (0, 15.4), *spegla(half)[::-1]])
+    c.yta(f, a.hud)
+    c.skugga(f, 0.16, streck=False)
+    c.kontur(f, 1.25)
     with c.klipp(f):
         for s in (-1, 1):
-            c.glaze(oval(s * 7.4, 6.4, 3.4, 2.8), HUDROD, a.rod, 1.3)
+            c.glaze(oval(s * 8.4, 5.4, 3.8, 3.2), HUDROD, 0.8, 1.2)
     if a.skagg:
-        half = [(5.4, 13), (6, 18 + a.lang), (2.6, 23 + a.lang)]
-        c.form(lurv([(0, 15 + a.lang * .5), *half, *spegla(half)[::-1]], 1.8, c.rng), a.skagg, 1.0, skugga=0.1)
-    y = 11.8 + a.lang * .5
-    if humor == "ledsen":
-        c.strek([(-4.6, y + 2), (0, y), (4.6, y + 2)], 1.0)
-    elif humor == "arg":
-        c.strek([(-5, y + 0.8), (5, y)], 1.2)
-    else:
-        c.strek([(-6.4, y - 2), (0, y + 1.2), (6.4, y - 2.4)], 1.0)
-    # Näsan kommer rakt mot oss och lite åt sidan
+        half = [(5.4, 12.4), (5.4, 17), (2.4, 20.4)]
+        c.form(lurv([(0, 13.6), *half, *spegla(half)[::-1]], 1.5, c.rng), a.skagg, 0.95, skugga=0.1)
+    _pyssling_mun(c, humor, 10, False)
     k = a.naslangd
-    _palsternacka(c, [(-2.2, -4), (2.4, -4), (4.6, 1.4), (8.4, 6 * k), (11, 9.4 * k), (9, 11.6 * k), (4.4, 9.8 * k), (-0.6, 6), (-2.8, 1)], a.hud,
-                  (lambda x, y: y < -1.6, [[(-0.6, 2.4), (1.8, 2.6)], [(3.4, 7), (5.6, 5.4)], [(6.6, 9), (8, 7.4)]]))
+    c.form([(-2.2, -2), (2.6, -2), (4.4, 1.4), (5.8 * k, 4.4), (3.8 * k, 7), (-0.4, 7.2), (-3.4, 5), (-3.2, 1)], blanda(a.hud, HUDROD, 0.3), 1.15, skugga=0.12, utom=lambda x, y: y < -0.6)
+    c.strek([(-1, 1.6), (1.4, 2)], 0.65, opacity=0.55)
     for s in (-1, 1):
-        _oga(c, s * 5.4, -3.6, humor, -s, a.rynkor, r=1.8)
-        if humor != "ledsen":
-            c.dot(s * 5.4 + 0.6, -4.2, 0.5, "#ffffff")
-        _bryn(c, s * 6, -8.4, -s, humor, morkare(har, 0.3), a.bryn * 0.85)
-        c.strek([(s * 5, 9), (s * 9, 9.4), (s * 13.4, 8)], 0.55, opacity=0.55)
+        _runt_oga(c, s * 6, -3.2, humor, -s)
+        _latta_bryn(c, s * 6.6, -9, -s, humor, morkare(har, 0.35), a.bryn)
+        if a.frakn:
+            for x, y in ((6.6, 3.4), (9.2, 4.8), (8, 6.8)):
+                c.dot(s * x, y, 0.65, "#a8623c", 0.8)
+        if a.glasogon:
+            c.ink(oval(s * 6, -3, 4.9, 4.9, n=12), closed=True, width=0.95)
+    if a.glasogon:
+        c.strek([(-1.4, -3.4), (1.4, -3.4)], 0.95)
 
 
 def _pyssling_bak(c, a, humor):
-    har = a.har or "#a58a5e"
+    har = a.har or "#c4ab74"
     for s in (-1, 1):
-        c.form([(s * 10, 2), (s * 11, -4), (s * 16, -9.6), (s * 23.6, -11.4), (s * 24, -6), (s * 19.6, -0.4), (s * 14, 3)], a.hud, 1.25, skugga=0.25)
-    half = [(9, -14), (12.6, -7), (12.4, 2), (9.4, 9.4), (4.4, 13.8)]
-    c.form(lurv([(0, -16.5), *half, (0, 14.6), *spegla(half)[::-1]], 3.2, c.rng), har, 1.25)
+        c.form([(s * 11, 2.6), (s * 11.6, -4), (s * 15.4, -8), (s * 20.6, -7.4), (s * 22.6, -2.6), (s * 19.8, 2.6), (s * 14.6, 4.4)], a.hud, 1.2, skugga=0.22)
+    half = [(9, -14), (13, -7), (13.4, 2), (10.4, 9.4), (4.4, 13)]
+    c.form(lurv([(0, -16.5), *half, (0, 13.4), *spegla(half)[::-1]], 2.8, c.rng), har, 1.25)
     _harstreck(c, [[(x, -2), (x * 1.1, 8)] for x in (-8, -4, 0, 4.5, 8)], har)
+    if a.harform == "flator":
+        for s in (-1, 1):
+            c.form([(s * 7, 6), (s * 12.4, 12), (s * 13, 20), (s * 9.8, 25), (s * 7.4, 17)], har, 1.1)
+            c.strek([(s * 8.4, 20.6), (s * 12.8, 20.6)], 1.7, "mossa_rod", spets=False)

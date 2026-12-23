@@ -505,6 +505,36 @@ def korvband(vy, m):
     return rita
 
 
+# --- på bröstet ---------------------------------------------------------------
+
+def grytlapp(c: Duk, m, vy: str):
+    """Gardets bröstplåt på Torpet: en virkad grytlapp i ett snöre."""
+    y = m.topp + (m.fall - m.topp) * 0.44
+    x = {"sida": m.fram * 0.62 + m.mage * 0.6, "fram": 0, "bak": 0}[vy]
+    b, h = (6.5, 11) if vy == "sida" else (11.5, 11.5)
+    if vy == "bak":
+        c.strek([(-m.axelbredd * .6, m.topp + 4), (0, y - 2), (m.axelbredd * .6, m.topp + 4)], 1.4, "#cdb27a", spets=False)
+        return
+    c.strek([(x - b * .7, m.topp + 1), (x - b * .5, y - h)], 1.4, "#cdb27a", spets=False)
+    c.strek([(x + b * .6, m.topp + 1), (x + b * .5, y - h)], 1.4, "#cdb27a", spets=False)
+    c.form([(x - b, y - h, 1), (x + b, y - h - .6, 1), (x + b + .6, y + h, 1), (x - b + .4, y + h + .5, 1)], "#efe3c8", 1.4, monster=flera(randigt("#b4473a", 5.4, 1.7, 0.8), tvarrandigt("#b4473a", 5.4, 1.7, 0.8)), skugga=0.2)
+
+
+def brodplat(c: Duk, m, vy: str):
+    """Gardets bröstplåt på Storgården: en bakplåt med uppvikt kant."""
+    y = m.topp + (m.fall - m.topp) * 0.46
+    if vy == "bak":
+        for s in (-1, 1):
+            c.band([(s * m.axelbredd * .55, m.topp + 3), (-s * m.axelbredd * .5, y + 14)], 2.6, "#6b4a30", 0.8)
+        return
+    x, b = (m.fram * 0.62 + m.mage * 0.5, 7) if vy == "sida" else (0, 14.5)
+    for s in (-1, 1):
+        c.band([(x + s * b * .6, m.topp + 1), (x + s * b * .6, y - 13)], 2.4, "#6b4a30", 0.8)
+    c.form([(x - b, y - 16, 1), (x + b, y - 16.6, 1), (x + b + 1, y + 16, 1), (x - b + .5, y + 16.6, 1)], "#8f959a", 1.5, skugga=0.3)
+    c.form([(x - b + 2.4, y - 13.4, 1), (x + b - 2.4, y - 14, 1), (x + b - 1.6, y + 13.4, 1), (x - b + 2.8, y + 14, 1)], "#a9b0b4", 0.9, skugga=0.12)
+    c.strek([(x - b * .4, y - 9), (x - b * .5, y + 4)], 1.8, "#ffffff", 0.7)
+
+
 # --- bördor -------------------------------------------------------------------
 
 def sack(c: Duk):
