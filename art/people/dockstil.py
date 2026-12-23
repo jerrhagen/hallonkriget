@@ -1,7 +1,8 @@
 """
-Ritandet för klippdockorna: mjuka former, rutigt och randigt tyg, skuggor som håller sig innanför
-konturen. Bygger på svglib men i figurens egna mått: origo är fötterna (eller greppet, för verktyg),
-y uppåt är negativt, 1 enhet = 1 px i 1×.
+Ritandet för klippdockorna: samma tusch och akvarell som husen, i figurens storlek. Konturen dras i
+några penndrag som darrar, är tjockare på skuggsidan och inte riktigt möts. Skuggan är streckad och
+färgen når inte ända ut mot ljuset. Bygger på svglib men i figurens egna mått: origo är fötterna (eller
+greppet, för verktyg), y uppåt är negativt, 1 enhet = 1 px i 1×.
 
 En punkt (x, y) ligger på en mjuk kurva. En punkt (x, y, 1) är ett hörn.
 """
@@ -10,10 +11,11 @@ from __future__ import annotations
 import math
 import random
 
-from svglib import Canvas, col, ellipse_points, smooth_path
+from svglib import Canvas, Noise1D, col, ellipse_points, smooth_path, wobble
 
 BLACK = "blck"
 RAM = 130  # hälften av dukens sida, i 1×
+TUNN = 0.92  # konturernas tjocklek mot det som står i ritfunktionerna
 
 
 def blanda(a: str, b: str, t: float) -> str:
@@ -71,24 +73,121 @@ class Duk(Canvas):
         """ner är hur långt under origo duken når; verktyg behöver mer än kroppar."""
         super().__init__(RAM * 2, RAM * 2, seed, fx=fx)
         self.ner = ner
+        self.ljus = (0.55, -0.83)     # åt vilket håll ljuset finns; klippdockan speglas, så hon har det alltid framför sig
+        self._klippt = 0
+        self._ruta = [1e9, 1e9, -1e9, -1e9]
+
+    def _matt(self, pts, marg: float = 1.0) -> None:
+        """Håller reda på hur stor bilden blir. Det som är klippt räknas inte."""
+        if self._klippt:
+            return
+        r = self._ruta
+        for p in pts:
+            r[0], r[1], r[2], r[3] = min(r[0], p[0] - marg), min(r[1], p[1] - marg), max(r[2], p[0] + marg), max(r[3], p[1] + marg)
 
     def to_svg(self) -> str:
+        """Bara så stor som det som är ritat: en liten bild går mycket fortare att rita. Flyttade grupper mäts inte."""
+        x0, y0, x1, y1 = -RAM, -RAM * 2 + self.ner, RAM, self.ner
+        if self._ruta[0] < 1e9 and not any("transform=" in b for b in self.body):
+            x0, y0 = max(x0, math.floor(self._ruta[0]) - 5), max(y0, math.floor(self._ruta[1]) - 5)
+            x1, y1 = min(x1, math.ceil(self._ruta[2]) + 5), min(y1, math.ceil(self._ruta[3]) + 5)
         return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{RAM * 2}" height="{RAM * 2}" '
-            f'viewBox="{-RAM} {-RAM * 2 + self.ner} {RAM * 2} {RAM * 2}">\n<defs>{"".join(self.defs)}\n</defs>\n'
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{x1 - x0}" height="{y1 - y0}" '
+            f'viewBox="{x0} {y0} {x1 - x0} {y1 - y0}">\n<defs>{"".join(self.defs)}\n</defs>\n'
             + "\n".join(self.body) + "\n</svg>\n")
+
+    def ink(self, points, *arg, **kw) -> None:
+        self._matt(points, 3)
+        super().ink(points, *arg, **kw)
+
+    def dot(self, x, y, r, *arg, **kw) -> None:
+        self._matt([(x, y)], r + 1)
+        super().dot(x, y, r, *arg, **kw)
+
+    def glaze(self, points, color, opacity=0.35, blur=3.0) -> None:
+        self._matt(points, 2 * blur)
+        super().glaze(points, color, opacity, blur)
+
+    # --- pennan ---------------------------------------------------------------
+
+    def _penna(self, pts, bredd, farg=BLACK, opacity=0.95, spets=3.5, ut=0) -> None:
+        """
+        Ett penndrag. bredd är en siffra, darret och trycket läggs på här: linjen smalnar av de sista spets
+        enheterna. ut är 1 eller -1 när linjen är en kontur (vilken sida som är utsidan) och 0 annars; en
+        kontur är tjockare där den vetter mot skuggan.
+        """
+        n = len(pts)
+        if n < 2:
+            return
+        self._matt(pts, bredd + 1)
+        brus, off = Noise1D(self.rng), self.rng.uniform(0, 40)
+        langd = sum(math.dist(pts[i], pts[i + 1]) for i in range(n - 1)) or 1.0
+        spets = min(spets, langd * 0.45)
+        v, h, d = [], [], 0.0
+        for i, p in enumerate(pts):
+            if i:
+                d += math.dist(pts[i - 1], p)
+            a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+            tx, ty = b[0] - a[0], b[1] - a[1]
+            ln = math.hypot(tx, ty) or 1.0
+            nx, ny = -ty / ln, tx / ln
+            w = bredd * (1 + 0.38 * brus(off + d * 0.17))
+            if ut:
+                w *= 1 + 0.32 * ut * (nx * self.ljus[0] + ny * self.ljus[1])
+            if spets > 0:
+                w *= min(1.0, 0.3 + 0.7 * d / spets, 0.3 + 0.7 * (langd - d) / spets)
+            w = max(w, 0.22)
+            v.append((p[0] + nx * w / 2, p[1] + ny * w / 2))
+            h.append((p[0] - nx * w / 2, p[1] - ny * w / 2))
+        self.body.append(f'<path d="{smooth_path(v + h[::-1], True)}" fill="{col(farg)}" opacity="{opacity:.2f}"/>')
+
+    def kontur(self, pts, bredd: float = 1.3, farg: str = BLACK, utom=None, amp: float = 0.55) -> None:
+        """Konturen runt en sluten form, i ett till fyra drag. utom(x, y) sant: där lyfts pennan."""
+        n = len(pts)
+        yta = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+        ut = 1 if yta > 0 else -1
+        k = self.rng.randrange(n)
+        if utom:
+            k = next((i for i in range(n) if utom(*pts[i]) and not utom(*pts[(i + 1) % n])), k)
+        slinga = [pts[(k + i) % n] for i in range(n + 1)]
+        omkrets = sum(math.dist(slinga[i], slinga[i + 1]) for i in range(n))
+        skakig = wobble(slinga, self.rng, amp=min(amp, omkrets * 0.02), step=2.4, freq=0.15)
+        drag, nu = [], []
+        for p in skakig:
+            if utom and utom(*p):
+                drag, nu = drag + [nu], []
+            else:
+                nu.append(p)
+        drag.append(nu)
+        for d in drag:
+            if len(d) < 2:
+                continue
+            ln = sum(math.dist(d[i], d[i + 1]) for i in range(len(d) - 1))
+            delar = 1 if ln < 26 else 2 if ln < 90 else 3
+            gr = [0, *(round(len(d) * (i + self.rng.uniform(-.12, .12)) / delar) for i in range(1, delar)), len(d)]
+            for a, b in zip(gr, gr[1:]):
+                self._penna(d[max(0, a - 1):b + 1], bredd * self.rng.uniform(0.92, 1.08), farg, ut=ut, spets=2.2 if ln < 26 else 4)
 
     # --- former ---------------------------------------------------------------
 
-    def yta(self, pts, farg: str, wet: float = 0.45) -> None:
-        """Akvarell utan kontur. pts är redan samplade."""
+    def yta(self, pts, farg: str, wet: float = 0.45, fyll=None) -> None:
+        """
+        Akvarell utan kontur. pts är redan samplade. Färgen glider mot skuggan, så att en ljus kant blir kvar mot
+        ljuset. fyll är en större yta att måla när kanten ska vara täckt, som i lederna.
+        """
         # Botten är halvvägs mot färgen i stället för rent papper: små figurer behöver mättnad mot gräset
-        self.raw(f'<path d="{smooth_path(pts, True)}" fill="{blanda("papper", farg, 0.6)}"/>')
-        self.wash(pts, farg, wet=wet, grain=0.8, offset=0.9, wobble_amp=0.8, solid=False)
+        self._matt(pts, 1)
+        botten = blanda("papper", farg, 0.5)
+        if not fyll:
+            self.raw(f'<path d="{smooth_path(pts, True)}" fill="{botten}"/>')
+        with self.klipp(pts):
+            if fyll:
+                self.raw(f'<path d="{smooth_path(fyll, True)}" fill="{botten}"/>')
+            dx, dy = self.ljus[0] * -0.75, self.ljus[1] * -0.75
+            self.wash(fyll or [(x + dx, y + dy) for x, y in pts], farg, wet=wet, grain=0.9, offset=0.5, wobble_amp=1.2, solid=False)
 
-    def form(self, points, farg: str, ink: float = 1.5, monster=None, skugga: float = 0.28, wet: float = 0.45,
-             ljus: bool = False):
-        """En fylld form: akvarell, mönster, skugga längs vänsterkanten och undersidan, kontur."""
+    def form(self, points, farg: str, ink: float = 1.5, monster=None, skugga: float = 0.28, wet: float = 0.45, utom=None):
+        """En fylld form: akvarell, mönster, streckad skugga, kontur. utom: där konturen inte ritas."""
         pts = mjuk(points)
         self.yta(pts, farg, wet)
         if monster:
@@ -97,22 +196,35 @@ class Duk(Canvas):
         if skugga:
             self.skugga(pts, skugga)
         if ink:
-            self.ink(pts, closed=True, width=ink, amp=0.55, jitter=0.4)
+            self.kontur(pts, ink * TUNN, utom=utom)
         return pts
 
-    def skugga(self, pts, styrka: float = 0.28, dx: float = 0.2, dy: float = -0.14) -> None:
-        """Skuggan är formen minus samma form förskjuten mot ljuset."""
+    def skugga(self, pts, styrka: float = 0.28, dx: float | None = None, dy: float | None = None, streck: bool = True) -> None:
+        """Skuggan är formen minus samma form förskjuten mot ljuset: en tunn lavering och streck ovanpå."""
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         w, h = max(xs) - min(xs), max(ys) - min(ys)
-        fid = self._id("sk")
-        blur = max(0.6, min(w, h) * 0.06)
-        self.defs.append(f'<filter id="{fid}" x="-30%" y="-30%" width="160%" height="160%">'
-                         f'<feGaussianBlur stdDeviation="{blur:.2f}"/></filter>')
-        big = smooth_path([(x + w * dx, y + h * dy) for x, y in pts][::-1], True)
+        dx = self.ljus[0] * -0.24 if dx is None else dx
+        dy = self.ljus[1] * -0.14 if dy is None else dy
+        big = smooth_path([(x - w * dx, y - h * dy) for x, y in pts], True)
         pad = f"M{min(xs) - 9:.1f},{min(ys) - 9:.1f}h{w + 18:.1f}v{h + 18:.1f}h{-w - 18:.1f}Z"
+        cid = self._id("sk")
+        self.defs.append(f'<clipPath id="{cid}"><path clip-rule="evenodd" d="{pad} {big}"/></clipPath>')
         with self.klipp(pts):
-            self.raw(f'<path d="{pad} {big}" fill="{col("skugga")}" fill-rule="evenodd" opacity="{styrka:.2f}" '
-                     f'filter="url(#{fid})"/>')
+            self.raw(f'<path d="{pad} {big}" fill="{col("skugga")}" fill-rule="evenodd" opacity="{styrka * 0.55:.2f}"/>')
+            if streck and min(w, h) > 5:
+                self.body.append(f'<g clip-path="url(#{cid})">')
+                self.streckning(min(xs), min(ys), max(xs), max(ys), opacity=min(0.75, styrka * 1.9))
+                self.body.append("</g>")
+
+    def streckning(self, x0, y0, x1, y1, tat: float = 2.5, bredd: float = 0.6, opacity: float = 0.5) -> None:
+        """Snedstreck över en ruta. Klipp till ytan som ska skuggas."""
+        h, lut = y1 - y0, 0.62
+        x = x0 - 2
+        while x < x1 + h * lut + 2:
+            a, b = (x + self.rng.uniform(-.5, .5), y0 - 1), (x - h * lut, y1 + 1)
+            m = ((a[0] + b[0]) / 2 + self.rng.uniform(-.7, .7), (a[1] + b[1]) / 2)
+            self._penna(mjuk([a, m, b], closed=False, step=5), bredd, opacity=opacity * self.rng.uniform(0.7, 1.0))
+            x += tat * self.rng.uniform(0.75, 1.3)
 
     def klipp(self, pts):
         cid = self._id("cl")
@@ -121,7 +233,8 @@ class Duk(Canvas):
 
     def strek(self, points, bredd: float = 1.2, farg: str = BLACK, opacity: float = 0.92, spets: bool = True,
               amp: float = 0.45) -> None:
-        self.ink(mjuk(points, closed=False), width=bredd, color=farg, taper=spets, opacity=opacity, amp=amp, jitter=0.35)
+        pts = wobble(mjuk(points, closed=False), self.rng, amp=amp, step=2.6, freq=0.15)
+        self._penna(pts, bredd * (0.95 if bredd < 2 else 1), farg, opacity, spets=4 if spets else 0)
 
     def band(self, points, bredd: float, farg: str, ink: float = 1.0) -> None:
         """Ett band (rem, skaft, snöre) med kontur på båda sidor."""
@@ -138,33 +251,40 @@ class Duk(Canvas):
         self.ink([(a[0] + nx + dx * .06, a[1] + ny + dy * .06), (b[0] + nx - dx * .06, b[1] + ny - dy * .06)],
                  width=0.7, color="#7a5a38", opacity=0.6, amp=0.4)
 
-    def lem(self, x, y0, y1, w0, w1, farg, ink=1.5, monster=None, topp=True, botten=False, skugga=0.25) -> None:
+    def lank(self, vanster, hoger, farg, ink=1.5, monster=None, skugga=0.25, topp=None, botten=None, wet=0.35, rak=False) -> list:
         """
-        En arm- eller bendel som hänger rakt ner från y0 till y1. Runda ändar som täcker leden;
-        konturen ritas bara längs sidorna (och över axeln när topp är sant), så att armbågar och
-        knän går ihop.
+        En arm- eller bendel. vanster och hoger är sidorna uppifrån och ner; ändarna rundas så att de täcker leden.
+        Konturen ritas bara längs sidorna, så att armbågar och knän går ihop. topp och botten: bredden på strecket
+        över änden, när det ska synas (axeln på en skjorta, armbågen när armen är böjd). rak: nederänden är avskuren.
         """
-        r0, r1 = w0 / 2, w1 / 2
-        topbow = [(x + r0 * math.cos(a), y0 - r0 * math.sin(a)) for a in [math.pi * i / 8 for i in range(9)]]
-        botbow = [(x - r1 * math.cos(a), y1 + r1 * math.sin(a)) for a in [math.pi * i / 8 for i in range(9)]]
-        # medurs: höger topp -> vänster topp -> vänster botten -> höger botten
-        pts = topbow + botbow
-        self.yta(mjuk([(p[0], p[1]) for p in pts], step=3), farg, 0.35)
+        def bage(a, b, upp):
+            mx, my, r = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.dist(a[:2], b[:2]) / 2
+            v0 = math.atan2(a[1] - my, a[0] - mx)
+            return [(mx + r * math.cos(v0 + math.pi * i / 7), my + r * math.sin(v0 + math.pi * i / 7)) for i in range(1, 7)]
+        v, h = mjuk(vanster, closed=False), mjuk(hoger, closed=False)
+        ovan, under = bage(v[0], h[0], True), [] if rak else bage(h[-1], v[-1], False)
+        pts = v[::-1] + ovan + h + under
+        # Ingen ljus kant i lederna, bara längs den ljusa sidan
+        y0, y1 = min(q[1] for q in pts) - 4, max(q[1] for q in pts) + 4
+        kant = [(x - 0.7, y) for x, y in h]
+        self.yta(pts, farg, wet, fyll=[(v[-1][0] - 3, y1), *[(x - 2, y) for x, y in v[::-1]], (v[0][0] - 3, y0), (kant[0][0], y0), *kant, (kant[-1][0], y1)])
         if monster:
             with self.klipp(pts):
                 monster(self, pts)
         if skugga:
-            self.skugga(pts, skugga, dx=0.35, dy=0.0)
-        left = [(x - r0, y0), (x - (r0 + r1) / 2, (y0 + y1) / 2), (x - r1, y1)]
-        right = [(x + r0, y0), (x + (r0 + r1) / 2, (y0 + y1) / 2), (x + r1, y1)]
-        if botten:
-            # Armbågen eller knät: syns bara när leden är böjd, annars ligger nästa del över
-            self.strek(botbow[::-1], ink, spets=False)
+            self.skugga(pts, skugga, dy=0.02)
+        for sida, ut in ((v, -1), (h, 1)):
+            self._penna(wobble(sida, self.rng, amp=0.5, step=2.4, freq=0.15), ink * TUNN, ut=ut, spets=1.2)
         if topp:
-            self.strek(left[::-1] + topbow[::-1][1:-1] + right, ink, spets=False)
-        else:
-            self.strek(left, ink, spets=False)
-            self.strek(right, ink, spets=False)
+            self.strek([v[0], *ovan, h[0]], topp, spets=False)
+        if botten:
+            self.strek([h[-1], *under, v[-1]], botten)
+        return pts
+
+    def lem(self, x, y0, y1, w0, w1, farg, ink=1.5, monster=None, topp=True, botten=False, skugga=0.25) -> None:
+        """En rak lem från y0 till y1, w0 bred upptill och w1 nertill."""
+        self.lank([(x - w0 / 2, y0), (x - (w0 + w1) / 4, (y0 + y1) / 2), (x - w1 / 2, y1)], [(x + w0 / 2, y0), (x + (w0 + w1) / 4, (y0 + y1) / 2), (x + w1 / 2, y1)],
+                  farg, ink, monster, skugga, ink if topp else None, ink if botten else None)
 
 
 class _Klipp:
@@ -173,10 +293,12 @@ class _Klipp:
 
     def __enter__(self):
         self.duk.body.append(f'<g clip-path="url(#{self.cid})">')
+        self.duk._klippt += 1
         return self.duk
 
     def __exit__(self, *exc):
         self.duk.body.append("</g>")
+        self.duk._klippt -= 1
 
 
 # ---------------------------------------------------------------------------
@@ -193,8 +315,8 @@ def randigt(farg, avstand=5.0, bredd=1.8, opacity=0.8, lutning=0.0):
         x0, y0, x1, y1 = _box(pts)
         x = x0 + avstand * 0.5
         while x < x1 + 4:
-            c.ink([(x, y0 - 2), (x + lutning, (y0 + y1) / 2), (x, y1 + 2)], width=bredd, color=farg, opacity=opacity,
-                  taper=False, amp=0.5)
+            c.ink([(x, y0 - 2), (x + lutning + c.rng.uniform(-.6, .6), (y0 + y1) / 2), (x, y1 + 2)], width=bredd, color=farg, opacity=opacity * c.rng.uniform(.8, 1),
+                  taper=False, amp=1.6)
             x += avstand
     return rita
 
@@ -204,8 +326,8 @@ def tvarrandigt(farg, avstand=6.0, bredd=3.0, opacity=0.9):
         x0, y0, x1, y1 = _box(pts)
         y = y0 + avstand * 0.6
         while y < y1 + 3:
-            c.ink([(x0 - 2, y), ((x0 + x1) / 2, y + 1.6), (x1 + 2, y)], width=bredd, color=farg, opacity=opacity,
-                  taper=False, amp=0.5)
+            c.ink([(x0 - 2, y), ((x0 + x1) / 2, y + 1.6 + c.rng.uniform(-.6, .6)), (x1 + 2, y)], width=bredd, color=farg, opacity=opacity * c.rng.uniform(.8, 1),
+                  taper=False, amp=1.6)
             y += avstand
     return rita
 
@@ -231,7 +353,7 @@ def prickigt(farg, avstand=6.5, r=1.25, opacity=0.95):
     return rita
 
 
-def stickat(farg=BLACK, opacity=0.35):
+def stickat(farg=BLACK, opacity=0.28):
     """Små v:n, som maskor."""
     def rita(c, pts):
         x0, y0, x1, y1 = _box(pts)
@@ -264,3 +386,27 @@ def lapp(c: Duk, x, y, w, h, farg, rot=0.1) -> None:
             px, py = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
             ox, oy = (px - x) * 0.22, (py - y) * 0.22
             c.strek([(px - ox, py - oy), (px + ox, py + oy)], 0.7, spets=False)
+
+
+def lurv(points, langd: float = 2.6, rng=None, tat: float = 2.6, ner: float = 0.5, seed: int = 7):
+    """
+    Gör kanten på en form hårig: tofsar som sticker ut, och drar sig neråt (ner 0..1). Punkterna är som till
+    form; svaret också. En punkt med en etta (hörn) lämnas slät fram till nästa hörn.
+    """
+    rng = rng or random.Random(seed)
+    pts = mjuk(points, step=tat)
+    n = len(pts)
+    yta = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    ut = 1 if yta > 0 else -1
+    svar = []
+    for i, p in enumerate(pts):
+        a, b = pts[i - 1], pts[(i + 1) % n]
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(tx, ty) or 1
+        nx, ny = ut * ty / ln, -ut * tx / ln
+        if i % 2 or ny < -0.75:
+            svar.append(p)
+        else:
+            k = langd * rng.uniform(0.35, 1.1)
+            svar.append((p[0] + nx * k, p[1] + ny * k + k * ner, 1))
+    return svar

@@ -22,7 +22,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from people.dockstil import RAM, Duk
+from people.dockstil import Duk
 
 ZOOM = 2
 CACHE = Path(__file__).resolve().parent.parent / "out" / "delar"
@@ -149,9 +149,10 @@ def _rendera(svg: str) -> tuple[bytes, int, int]:
 
 
 def _uppgift(jobb):
-    namn, svg, ner = jobb
+    namn, svg, _ = jobb
     img, x, y = _rendera(svg)
-    return namn, img, RAM * ZOOM - x, (RAM * 2 - ner) * ZOOM - y
+    x0, y0 = (float(v) for v in svg.split('viewBox="', 1)[1].split()[:2])
+    return namn, img, -x0 * ZOOM - x, -y0 * ZOOM - y
 
 
 def _jobb(namn, rita, ner):
@@ -325,6 +326,7 @@ class Rigg:
 
 def _skugga(c: Duk) -> None:
     """Skuggan under figuren, 100 bred. Skalas till varje figurs bredd."""
+    c._matt([(-50, -13), (50, 13)])
     c.raw('<defs><radialGradient id="g"><stop offset="0" stop-color="#4a4033" stop-opacity="0.55"/><stop offset="0.55" stop-color="#4a4033" stop-opacity="0.38"/>'
           '<stop offset="1" stop-color="#4a4033" stop-opacity="0"/></radialGradient></defs><ellipse cx="0" cy="0" rx="50" ry="13" fill="url(#g)"/>')
 
@@ -389,7 +391,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
         if plats == "verktyg" and r.verktyg is not None and (r.verktyg_till < 0 or bild % r.bilder < r.verktyg_till):
             spec = (r.verktyg, spec[1] if spec else 1, 0, 0) if r.verktyg else None
         if plats == "andra" and r.andra is not None:
-            spec = (r.andra, spec[1] if spec else 1 if sk.namn == "pyssling" else 1.28, 0, 0) if r.andra else None
+            spec = (r.andra, spec[1] if spec else 1 if getattr(sk.matt, "namn", "") == "pyssling" else 1.28, 0, 0) if r.andra else None
         if plats == "verktyg" and 0 <= r.tappar <= bild % r.bilder:
             spec = None
         if plats == "vara" and vara:

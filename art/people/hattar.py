@@ -60,7 +60,7 @@ def stickad(farg="#8a5a44", rand="#e8dcc0", tofs=None, hojd=1.0):
 
 
 def keps(farg="#6d6a63", skarm=None, knapp=True, monster=None, blank=False, bakvand=False):
-    """Sixpence eller skärmmössa: platt, med skärm."""
+    """Vegamössa eller keps: mjuk kulle som påsar sig över skärmen."""
     sk = skarm or morkare(farg, 0.2)
 
     def rita(c: Duk, vy: str):
@@ -69,24 +69,28 @@ def keps(farg="#6d6a63", skarm=None, knapp=True, monster=None, blank=False, bakv
 
             def v(p):
                 return [(f * q[0], *q[1:]) for q in p]
-            c.form(v([(12, -11), (22, -9.5), (27, -5.5), (20, -5.5), (11, -6.5)]), sk, 1.4, skugga=0.1)
-            c.form(v([(-16.5, -5, 1), (-19, -12), (-14, -20), (-2, -23.5), (11, -20.5), (18, -13), (15.5, -7.5, 1), (0, -8.5)]), farg, 1.6, monster=monster)
-            c.strek(v([(-15.5, -8), (0, -12), (15.5, -10.5)]), 1.0, opacity=0.7)
+            c.form(v([(9, -11), (17, -12), (25, -8.5), (28, -4.6), (21, -5.4), (12, -6)]), sk, 1.35, skugga=0.12)
+            c.form(v([(-15.6, -3.6, 1), (-19, -9), (-19.4, -15), (-13, -20.4), (-3, -22), (8, -20.6), (17, -16), (21, -11.4), (15, -8.4, 1), (0, -8)]), farg, 1.5, monster=monster)
+            c.strek(v([(-15.6, -5.6), (-2, -9.6), (14.6, -10)]), 1.0, opacity=0.75)
+            c.strek(v([(9, -11), (12, -14), (17, -14.6)]), 0.8, opacity=0.6)
+            c.strek(v([(-15, -9), (-10, -13), (-9, -17)]), 0.8, opacity=0.5)
             if blank:
-                c.strek(v([(-15.5, -7), (0, -10), (15.5, -8.8)]), 2.0, "#2f2b2a", spets=False)
+                c.strek(v([(-15.5, -5.4), (0, -9), (15, -8.6)]), 2.0, "#2f2b2a", spets=False)
             if knapp:
-                c.dot(-2 * f, -23.5, 1.8)
+                c.dot(-2 * f, -22.2, 1.5)
         else:
             y = 5 if vy == "bak" else 0
-            c.form([(-17, -6 + y * .5, 1), (-20, -13), (-13, -21.5), (0, -24), (13, -21.5), (20, -13), (17, -6 + y * .5, 1), (0, -9 + y)], farg, 1.6, monster=monster)
+            c.form([(-15.6, -5 + y * .5, 1), (-20, -10.6), (-19, -17), (-8, -21.4), (4, -22.4), (15, -19.6), (20.6, -13), (15.8, -5.6 + y * .5, 1), (0, -9 + y)], farg, 1.5, monster=monster)
+            c.strek([(-14, -10), (-11, -14), (-13, -17.6)], 0.8, opacity=0.5)
+            c.strek([(15, -9.6), (11, -13), (12, -17)], 0.8, opacity=0.5)
             if blank:
-                c.strek([(-17, -8 + y * .4), (0, -11 + y), (17, -8 + y * .4)], 2.4, "#2f2b2a", spets=False)
+                c.strek([(-16, -7 + y * .4), (0, -10.6 + y), (16, -7 + y * .4)], 2.4, "#2f2b2a", spets=False)
             if (vy == "fram") != bakvand:
-                c.form([(-13.5, -11), (0, -14.5), (13.5, -11), (16, -5.5), (0, -8.5), (-16, -5.5)], sk, 1.4, skugga=0.1)
+                c.form([(-12.6, -10.4), (0, -13.6), (12.6, -10.8), (15, -5), (6, -6.2), (0, -6.8), (-7, -6), (-15, -4.6)], sk, 1.35, skugga=0.12)
             elif bakvand and vy == "bak":
                 c.form([(-13, -5), (0, -8), (13, -5), (12, 0), (0, 2.5), (-12, 0)], sk, 1.3, skugga=0.1)
             if knapp:
-                c.dot(0, -24, 1.8)
+                c.dot(0.6, -22.4, 1.5)
     return rita
 
 
@@ -306,3 +310,77 @@ def fjallhatt(farg="#5d7043", fjader="#e9e2d0"):
 
 prick_rod = huvudduk("#c04a3c", prickigt("#fbf3e2", 6.5, 1.3))
 rand_bla = huvudduk("#6f8fb4", randigt("#f3ecda", 5, 1.7, 0.9))
+
+
+
+def vante(farg="#b4473a", monster=None):
+    """Pysslingens mössa: en vante ur stugans vantlåda. Mudden sitter om huvudet och tummen står rakt ut."""
+    def mon(c, p):
+        if monster:
+            monster(c, p)
+        stickat()(c, p)
+
+    def mudd(c, pts, y):
+        c.form(pts, ljusare(farg, 0.2), 1.2, monster=randigt("blck", 2.9, 0.6, 0.5), skugga=0.15)
+
+    def rita(c: Duk, vy: str, slokar: bool = False):
+        if vy == "sida" and slokar:
+            c.form([(-13, -14), (-19, -21), (-19, -29), (-11, -32), (-5, -27), (-4, -17)], farg, 1.25, monster=mon)      # tummen hänger bakåt
+            c.form([(-15, -11, 1), (-13, -24), (-3, -31), (9, -31), (20, -25), (25, -13), (23.5, -2), (18, 1), (14.5, -4), (14.5, -12, 1)], farg, 1.4, monster=mon)
+            mudd(c, [(-15.6, -2.4), (0, -7.6), (15.6, -6.6), (16.4, -13), (0, -16), (-16.6, -10.4)], 0)
+        elif vy == "sida":
+            c.form([(2, -18), (8, -27), (15, -33), (21, -31.6), (21.6, -25), (15, -18.6), (11, -13)], farg, 1.25, monster=mon)      # tummen
+            c.form([(-15.4, -11, 1), (-17.4, -22), (-22, -32), (-21.6, -41), (-13, -45.6), (-3, -42.4), (3, -33), (9, -23), (14.6, -12, 1)], farg, 1.4, monster=mon)
+            mudd(c, [(-15.6, -2.4), (0, -7.6), (15.6, -6.6), (16.4, -13), (0, -16), (-16.6, -10.4)], 0)
+        else:
+            s = 1 if vy == "fram" else -1
+            y = 0 if vy == "fram" else 5
+
+            def v(p):
+                return [(s * q[0], *q[1:]) for q in p]
+            c.form(v([(7, -17), (15, -25), (22, -30), (27, -27), (26, -20), (19, -13), (13, -10)]), farg, 1.25, monster=mon)
+            c.form(v([(-14.6, -11, 1), (-15.4, -24), (-15, -36), (-8, -44), (2, -44.6), (8, -38), (10.4, -28), (14.4, -11, 1)]), farg, 1.4, monster=mon)
+            mudd(c, [(-15.8, -4 + y * .6), (0, -7.4 + y), (15.8, -4 + y * .6), (16.8, -12), (0, -15.6 + y * .4), (-16.8, -12)], y)
+    return rita
+
+
+def durkslag(farg="#aeb4b6"):
+    """Räfsbrigadens hjälm på Storgården: kökets durkslag, med öronen kvar och ett snöre under hakan."""
+    def rita(c: Duk, vy: str):
+        def hal(k, p):
+            for rad, y in enumerate((-11, -15, -19)):
+                for i in range(-4, 5):
+                    x = i * (4.4 - rad * 0.5) + (2 if rad % 2 else 0)
+                    k.dot(x, y + abs(i) * 0.3, 0.8, "#3b3f42", 0.9)
+        y = 3 if vy == "bak" else 0
+        if vy == "sida":
+            c.strek([(-3, -7), (1, 8), (7, 20)], 1.1, "#7a5a38")
+        elif vy == "fram":
+            for s in (-1, 1):
+                c.strek([(s * 14, -6), (s * 12, 9), (0, 20)], 1.1, "#7a5a38")
+        for s in ((-1, 1) if vy != "sida" else (0,)):
+            if s:
+                c.band([(s * 16, -9 + y * .5), (s * 23, -11), (s * 23, -5), (s * 16, -5.4 + y * .5)], 1.9, "#8b9194", 0.8)
+        c.form([(-16.6, -6 + y * .5, 1), (-16, -15), (-9.6, -23), (0, -25.6), (9.6, -23), (16, -15), (16.6, -7 + y * .5, 1), (0, -8 + y)], farg, 1.5, monster=hal, skugga=0.34)
+        c.form([(-18.4, -8.6 + y * .4), (0, -11.4 + y), (18.4, -9.4 + y * .4), (18.4, -5.6 + y * .4), (0, -7.4 + y), (-18.4, -4.6 + y * .4)], ljusare(farg, 0.3), 1.2, skugga=0.12)
+        c.strek([(-9, -19), (-5, -22.4)], 1.8, "#ffffff", 0.85)
+        if vy == "sida":
+            c.band([(-3, -7), (-4.6, -1.4), (3.4, -1.4), (2.6, -7.6)], 1.9, "#8b9194", 0.8)
+    return rita
+
+
+def kopphjalm(farg="#f4efe2", rand="#b4473a"):
+    """Räfsbrigadens hjälm på Torpet: en kaffekopp upp och ner, med örat bakåt."""
+    def rita(c: Duk, vy: str):
+        y = 4 if vy == "bak" else 0
+        if vy == "sida":
+            c.band([(-15, -11), (-23, -12), (-24, -21), (-13, -22)], 3.0, farg, 1.0)
+        elif vy == "bak":
+            c.band([(3, -11), (6, -16), (3, -22)], 3.0, farg, 1.0)
+        c.form([(-16.8, -5 + y * .5, 1), (-15.6, -16), (-11, -26, 1), (0, -27.6), (11, -26, 1), (15.8, -16), (17, -6 + y * .5, 1), (0, -8 + y)], farg, 1.5, skugga=0.3)
+        c.strek([(-15.8, -9 + y * .5), (0, -11.8 + y), (16, -10 + y * .5)], 2.8, rand, spets=False)
+        c.form([(-9, -26, 1), (-8, -30, 1), (8, -30, 1), (9, -26, 1), (0, -27)], farg, 1.2, skugga=0.2)
+        c.strek([(8, -24), (6, -19), (9, -15)], 0.8, opacity=0.7)       # en spricka
+        if vy == "bak":
+            c.band([(0, -11), (6.5, -13), (5.5, -20), (0, -21)], 3.0, farg, 1.0)
+    return rita
