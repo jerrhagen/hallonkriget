@@ -96,6 +96,69 @@
     "Söndag. Lanthandeln håller stängt. Kriget gör det inte."
   ],
 
+  "_spejarna": "Sixten och Major i reglerna. {namn} är vår egen, {katt} och {hund} grannens. {sak} är varan med sin artikel (vara nedan), {garden} är grannens gård.",
+  "katt_hem": [
+    "{Namn} har varit {garden}. Han har {sak} med sig.",
+    "{Namn} är hemma igen, med {sak}. Han säger att det låg framme."
+  ],
+  "katt_hittat": [
+    "{Namn} kom hem med {sak}. Han hittade det, vilket den här gången är sant."
+  ],
+  "katt_tom": [
+    "{Namn} har varit {garden}. Det fanns inget att ta, så han tittade i stället."
+  ],
+  "katt_bord": [
+    "{Namn} sitter på grannens bord. Ingen äter förrän han har gått."
+  ],
+  "stulet": [
+    "Grannens katt har setts vid {hus}. Efteråt saknades {sak}.",
+    "{Sak} har försvunnit ur {hus}. En katt lämnade platsen utan att springa."
+  ],
+  "vart_bord": [
+    "Grannens katt sitter på bordet i vårt kafferep. Folket står runt om och väntar."
+  ],
+  "hund_skramde": [
+    "Grannens hund har varit här och skällt. En bärare tappade {sak} och sprang.",
+    "{Tid}, {plats}. En bärare mötte en hund. {Sak} ligger kvar på marken, till vem som helst."
+  ],
+  "hund_verkade": [
+    "{Namn} har skällt {garden}. {Sak} ligger på marken där, och bäraren ligger i skogsbrynet.",
+    "{Namn} rapporterar från andra sidan: en bärare avvisad, {sak} kvarlämnad."
+  ],
+  "bortjagad": [
+    "{Namn} blev bortjagad av {vem} och har sprungit hem. Han är tillbaka i tjänst om en minut.",
+    "{Namn} har återvänt i hög fart efter ett möte med {vem}. Han vill inte tala om det än."
+  ],
+  "bortjagad_andra": [
+    "Grannens {djur} har jagats av gården. Ordningen är återställd.",
+    "Grannens {djur} lämnade gården springande. Ingen följde med."
+  ],
+  "potatis": [
+    "Kavalleriet har gjort halt vid potatisen. Ryttarna säger att det var planerat."
+  ],
+  "kyrktid": [
+    "Klockorna ringer. Soldaterna på båda sidor står med böjt huvud och slår ingen. Gässen gör som de vill."
+  ],
+  "gast": [
+    "Grannens soldat blev bjuden på kaffe av vår kaffedräng. Han tackade, och går ingenstans förrän det är gjort ordentligt."
+  ],
+  "gast_hos_oss": [
+    "Grannens kaffedräng hade kaffe över och bjöd en av våra. Det är svårt att anfalla någon man just har tackat."
+  ],
+  "vara": {
+    "timmer": "en stock", "brador": "en bräda", "ved": "ett vedträ", "sten": "en sten",
+    "vatten": "ett ämbar vatten", "skrot": "en bit skrot", "jarn": "en järnbit", "sad": "en kärve säd",
+    "potatis": "en potatis", "ho": "en hötapp", "hallon": "en näve hallon", "kart": "en kart",
+    "agg": "ett ägg", "hona": "en höna", "gas": "en gås", "gris": "en gris",
+    "sugga": "en sugga", "mjolk": "en flaska mjölk", "ull": "en ulltuss", "skinn": "ett skinn",
+    "abborre": "en abborre", "mjol": "en påse mjöl", "knackebrod": "ett knäckebröd", "pannkakor": "en pannkaka",
+    "korv": "en korv", "sylt": "en burk sylt", "svagdricka": "en flaska svagdricka", "surrogatkaffe": "en påse surrogat",
+    "kaffe": "en påse kaffe", "verktyg": "ett verktyg", "rafsa": "en räfsa", "hogaffel": "en högaffel",
+    "tralans": "en trälans", "slangbella": "en slangbella", "kastrullock": "ett kastrullock", "syfingerborgar": "en syfingerborg",
+    "stickad_mossa": "en stickad mössa", "lader": "en bit läder", "bensin": "en dunk bensin", "vedkatapult": "en vedkatapult",
+    "traktor": "en traktor"
+  },
+
   "avgorandet_vinst": [
     "{tid}, {plats}. {Vilka} håller dörren. Det var grannens sista förråd.",
     "{tid}, {plats}. {Vilka} har gått in utan att knacka. Grannen har inga förråd kvar."

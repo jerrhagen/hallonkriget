@@ -779,6 +779,23 @@ def fika(p: Pose, t: float):
     na_rel(p, "B", 0.42, 0.6)
 
 
+def roka(p: Pose, t: float):
+    """Drängen har stannat mitt på stigen. Ena handen i sidan, pipan i den andra, blicken mot horisonten."""
+    sta(p, 6)
+    bloss = nyckla(t, (0, 1.0), (0.22, 1.0), (0.34, 0.0), (0.72, 0.0), (0.86, 1.0), (1, 1.0))
+    p.vrid("kropp", -4 - 2 * bloss)
+    p.vrid("huvud", -5 + 7 * bloss)
+    # Skaftets ände ska nå mungipan, och handen håller om pipans huvud.
+    m = p.sk.matt
+    x, y = p.punkt("huvud", m.huvud[0] - m.hals[0] + 13 * m.r / 17, m.huvud[1] - m.hals[1] + 11 * m.r / 17)
+    x, y = x + 17, y + 17
+    ax, ay = axel(p, "F")
+    L = armlangd(p.sk.matt)
+    na(p, "F", ax + 0.5 * L + (x - ax - 0.5 * L) * bloss, ay + 0.22 * L + (y - ay - 0.22 * L) * bloss)
+    rikta(p, 8 * (1 - bloss))
+    na_rel(p, "B", 0.12, 0.62)
+
+
 def sitta(p: Pose, t: float):
     """Kafferasten har börjat men koppen har inte kommit: sitter, tittar efter pannan och trummar på knät."""
     _sitt(p)
@@ -938,6 +955,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "ge_upp": Rorelse(ge_upp, 12, HEMVAG["pyssling" if liten else "manniska"].varv(m), humor="ledsen", verktyg=""),
         "sur": Rorelse(sur, 24, humor="ledsen", verktyg="", vyer=SIDA, fart=8),
         "fika": Rorelse(fika, 24, verktyg="kopp", vyer=SIDA, fart=8),
+        "roka": Rorelse(roka, 36, verktyg="pipa", vyer=SIDA, fart=8),
         "sitta": Rorelse(sitta, 24, verktyg="", vyer=SIDA, fart=8),
         "hoppa": Rorelse(hoppa, 10, humor="ledsen", verktyg="", vyer=SIDA),
         "veva": Rorelse(veva, 14, vyer=SIDA),

@@ -178,7 +178,7 @@ public sealed class Watchdog
             if (was.To != d.To) was = (d.To, was.Turns + 1, was.Since);
             _deliveries[d.Id] = was;
             if (_state.Players[_state.People.First(p => p.Id == d.Carrier).Owner].Defeated) continue;
-            string what = $"{_state.Data.Goods[d.Good].Id} från {Name(_state.Buildings[d.From])} till {(d.Tile is { } road ? $"vägen vid {road}" : Name(_state.Buildings[d.To]))}";
+            string what = $"{_state.Data.Goods[d.Good].Id} från {(d.From < 0 ? "marken" : Name(_state.Buildings[d.From]))} till {(d.Tile is { } road ? $"vägen vid {road}" : Name(_state.Buildings[d.To]))}";
             if (was.Turns >= 6) Say("fram och tillbaka", $"{what} har bytt mål {was.Turns} gånger", $"{d.Id}");
             if (_state.TickCount - was.Since > StillFor) Say("leverans", $"{what} har tagit fem minuter", $"{d.Id}");
         }

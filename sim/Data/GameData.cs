@@ -338,14 +338,17 @@ public sealed class GameData
 
     /// <summary>Datorspelarens plan från data/ai/dator.json, eller null utan datorspelare.</summary>
     public Ai.ComputerPlan? Computer { get; }
+    /// <summary>De komiska detaljernas regler från data/humor.json, eller null när datan inte har några.</summary>
+    public HumorRules? Humor { get; }
     public ulong Fingerprint { get; }
 
     public static readonly GameData Empty = new(Array.Empty<GoodDef>(), Array.Empty<BuildingDef>(),
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, QuickStartDef? quickTorpet = null, QuickStartDef? quickStorgarden = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, QuickStartDef? quickTorpet = null, QuickStartDef? quickStorgarden = null, HumorRules? humor = null)
     {
+        Humor = humor;
         (_quickTorpet, _quickStorgarden) = (quickTorpet, quickStorgarden);
         Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
@@ -366,7 +369,7 @@ public sealed class GameData
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"));
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("humor.json"));
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -425,7 +428,7 @@ public sealed class GameData
     /// </summary>
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
-        string? computerJson = null, string? quickStartJson = null)
+        string? computerJson = null, string? quickStartJson = null, string? humorJson = null)
     {
         var goods = new List<GoodDef>();
         using (var doc = JsonDocument.Parse(goodsJson))
@@ -745,7 +748,7 @@ public sealed class GameData
             (quickTorpet, quickStorgarden) = (Quick("torpet", Sim.Faction.Torpet), Quick("storgarden", Sim.Faction.Storgarden));
         }
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
-            units.ToArray(), combat, computer, outdoor, gravel, quickTorpet, quickStorgarden);
+            units.ToArray(), combat, computer, outdoor, gravel, quickTorpet, quickStorgarden, humorJson is null ? null : HumorRules.Parse(humorJson, Good, units));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
@@ -1028,6 +1031,7 @@ public sealed class GameData
         h.Add(_quickTorpet is not null);
         _quickTorpet?.AddToHash(ref h);
         _quickStorgarden?.AddToHash(ref h);
+        Humor?.AddToHash(ref h);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);

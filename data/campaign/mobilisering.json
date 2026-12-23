@@ -7,7 +7,7 @@
   "pin": [850, 330],
   "before": [
     "Hela bygden är uppställd. Prosten ber för båda sidor, i tur och ordning. Algot har torkat av salthagelbössan och ritat en vedkatapult på ett kuvert. Fem gäss ska övertalas att byta sida.",
-    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av femton man och en hund. Innan dess väntas Holger hit, i tre omgångar."
+    "Krigets regler är kända. Den som tar grannens bod har vunnit, och sedan dricks det kaffe. Storgårdens bod står mitt på gården, vaktad av elva man och en hund. Innan dess väntas Holger hit, i tre omgångar."
   ],
   "after": {
     "kind": "notis",
@@ -115,9 +115,9 @@
       { "id": "logen", "at": [82, 26] }
     ],
     "soldiers": [
-      { "unit": "rafsbrigaden", "count": 8, "at": [69, 26], "facing": 6 },
-      { "unit": "hogaffelgardet", "count": 4, "at": [73, 27], "facing": 6 },
-      { "unit": "slangbellepojkarna", "count": 3, "at": [76, 27], "facing": 6 }
+      { "unit": "rafsbrigaden", "count": 6, "at": [69, 26], "facing": 6 },
+      { "unit": "hogaffelgardet", "count": 3, "at": [73, 27], "facing": 6 },
+      { "unit": "slangbellepojkarna", "count": 2, "at": [76, 27], "facing": 6 }
     ],
     "paths": [
       [[67, 19], [91, 19]],
@@ -163,8 +163,8 @@
       "say": "Holger har satt sig på traktorn. Han har inte sagt vart han ska, men den går åt vårt håll.",
       "wave": [
         { "unit": "traktorn", "count": 1, "at": [66, 30], "targets": ["boden", "stugan"] },
-        { "unit": "flaskkavalleriet", "count": 6, "at": [66, 33], "targets": ["boden", "stugan"] },
-        { "unit": "hogaffelgardet", "count": 6, "at": [66, 27], "targets": ["stugan", "boden"] }
+        { "unit": "flaskkavalleriet", "count": 5, "at": [66, 33], "targets": ["boden", "stugan"] },
+        { "unit": "hogaffelgardet", "count": 5, "at": [66, 27], "targets": ["stugan", "boden"] }
       ]
     },
     { "when": { "equipped": "vedkatapulten" }, "say": "Vedkatapulten rullar ut ur logen. Folket står bakom den, vilket är rätt sida." }

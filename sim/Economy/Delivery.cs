@@ -13,6 +13,8 @@ public sealed class Delivery
 
     /// <summary>Hur många av varan: högst så många som bäraren orkar.</summary>
     public int Count { get; internal set; }
+
+    /// <summary>Huset varan hämtades i, eller -1 när den låg på marken.</summary>
     public int From { get; }
 
     /// <summary>Byggnaden varan ska till, eller -1 när det är sten till en grusväg (Tile).</summary>
