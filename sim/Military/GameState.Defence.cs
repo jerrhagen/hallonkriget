@@ -54,7 +54,9 @@ public sealed partial class GameState
     /// <summary>Kan soldaten slå på byggnaden? Gärdsgård och vedtrave bara den som slår sönder sånt, hunden alla.</summary>
     private bool CanHit(Person p, UnitDef u, Building b)
     {
-        if (b.Owner == p.Owner || b.Stage != BuildingStage.Done || u.Attack == 0) return false;
+        if (b.Owner == p.Owner || u.Attack == 0) return false;
+        if (b.Id == p.Breach) return b.Stage != BuildingStage.Ruined;
+        if (b.Stage != BuildingStage.Done) return false;
         if (b.Def.IsWall) return u.BreaksWalls;
         if (b.Def.FixedUnit < 0) return false;
         var fixedUnit = Data.Units[b.Def.FixedUnit];
@@ -67,6 +69,11 @@ public sealed partial class GameState
     {
         int reach = u.IsRanged ? u.Range : u.Reach;
         if (u.IsRanged && p.Shots <= 0) return null;
+        if (p.Breach >= 0)
+        {
+            if (!IsBreaching(p)) p.Breach = -1;
+            else if (DistanceTo(_buildings[p.Breach], p.Tile) <= reach) return _buildings[p.Breach];
+        }
         Building? best = null;
         int bestDistance = int.MaxValue;
         foreach (var b in _targets)
@@ -95,6 +102,11 @@ public sealed partial class GameState
 
     private void HitBuilding(Person p, UnitDef u, Building b)
     {
+        if (b.Id == p.Breach && MaxStrength(b) == 0)
+        {
+            HitObstacle(p, u, b);
+            return;
+        }
         int defence = b.Def.FixedUnit >= 0 ? Data.Units[b.Def.FixedUnit].Defence : 0;
         int damage = IntMath.Max(1, u.Attack + (p.Medal ? 1 : 0) - defence);
         if (u.IsRanged) p.Shots--;
@@ -288,28 +300,40 @@ public sealed partial class GameState
     /// Var sekund: en fiendesoldat vid dörren och ingen försvarare inom fyra rutor räknar upp mot 20
     /// sekunder, och då är byggnaden tagen. En tagen byggnad blir ägarens igen när en egen soldat har
     /// stått vid den i 20 sekunder utan att någon fiende synts.
+    ///
+    /// Bara människor tar hus, och tar tillbaka dem. Djuren kan stå i vägen för det ena och det andra, och jaga ut folk
+    /// (Besiege), men tio gäss blir aldrig ägare till en bod.
     /// </summary>
     private void Captures()
     {
         foreach (var b in _buildings)
         {
             if (b.Def.IsWall || b.Stage != BuildingStage.Done) continue;
-            byte attacker = GameMap.NoOwner;
+            byte attacker = GameMap.NoOwner, herd = GameMap.NoOwner;
+            int animal = -1;
             bool defended = false, enemyNear = false, ownNear = false;
             foreach (var q in _people)
             {
                 if (q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering) continue;
                 int d = Chebyshev(q.Tile, b.Entrance);
                 if (d > CaptureRadius) continue;
-                if (q.Owner == b.Owner) defended = ownNear = true;
+                bool takes = Data.Units[q.Unit].TakesHouses;
+                if (q.Owner == b.Owner)
+                {
+                    defended = true;
+                    ownNear |= takes;
+                }
                 else
                 {
                     enemyNear = true;
-                    if (d <= 1) attacker = q.Owner;
+                    if (d > 1) continue;
+                    if (takes) attacker = q.Owner;
+                    else (herd, animal) = (q.Owner, q.Unit);
                 }
             }
             if (b.Def.FixedUnit >= 0 && b.AwayUntil == 0 && (b.Def.Worker is null || b.HasWorker)) defended = true;
 
+            Besiege(b, defended || b.IsTaken ? GameMap.NoOwner : herd, animal);
             if (b.IsTaken)
             {
                 // Ägaren återtar den med en egen soldat vid dörren och ingen fiende i närheten.
@@ -338,6 +362,22 @@ public sealed partial class GameState
             b.CaptureTicks += TicksPerSecond;
             if (b.CaptureTicks >= Data.Combat.CaptureTicks) TakeBuilding(b, attacker);
         }
+    }
+
+    /// <summary>
+    /// Djur vid dörren och ingen som försvarar: när de har stått där lika länge som det tar att ta ett hus går den som arbetar
+    /// i det hem, och så länge de står kvar blir ingen annan långvarig heller. Lagren rör de inte, och rekryterna i logen är
+    /// inte rädda för gäss. I ett uppdrag kan huset räknas som förlorat när de har hållit det länge nog (GoalKind.Keep).
+    /// </summary>
+    private void Besiege(Building b, byte herd, int animal)
+    {
+        if (b.SiegeBy != herd) b.SiegeTicks = 0;
+        b.SiegeBy = herd;
+        if (herd == GameMap.NoOwner) return;
+        b.SiegeTicks += TicksPerSecond;
+        if (b.SiegeTicks % Data.Combat.CaptureTicks != 0 || b.WorkerId < 0 || FindPerson(b.WorkerId) is not { Inside: true } worker) return;
+        GiveUp(worker);
+        Emit(new GameEvent(GameEventKind.ChasedOut, herd, worker.Id, Building: b.Id, At: b.Entrance, Unit: animal));
     }
 
     /// <summary>Arbetaren går hem sur, lagren ligger på marken och byggnaden står tom.</summary>

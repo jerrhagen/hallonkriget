@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
@@ -28,6 +29,8 @@ public static class Tournament
         public long Waited;
         /// <summary>Minuten för det första egna anfallet, eller -1, och soldaterna då.</summary>
         public int AttackMinute = -1, AttackTick, AttackArmy, AttackKinds;
+        /// <summary>Ticket då utkiken varslade om det första anfallet mot gården, och då det första slaget eller huset där kom, eller -1.</summary>
+        public int WarnedTick = -1, HitTick = -1;
         /// <summary>Hus, folk och soldater var tionde minut.</summary>
         public readonly List<(int Buildings, int People, int Army, int Idle)> Curve = new();
         public int[] Equipped = Array.Empty<int>(), Produced = Array.Empty<int>(), Built = Array.Empty<int>(), Eaten = Array.Empty<int>();
@@ -94,6 +97,14 @@ public static class Tournament
         var opened = decided.Where(r => r.Sides.Any(x => x.AttackMinute >= 0) && r.Sides[0].AttackTick != r.Sides[1].AttackTick).ToList();
         int Opener(Result r) => r.Sides[1].AttackMinute < 0 || (r.Sides[0].AttackMinute >= 0 && r.Sides[0].AttackTick < r.Sides[1].AttackTick) ? 0 : 1;
         Console.WriteLine($"Den som anföll först vann {Percent(opened.Count(r => r.Winner == Opener(r)), opened.Count)}.");
+        // Den som blir anfallen först har inte varit ute och slagits. Den andra får ofta ett motanfall av dem som redan står utanför.
+        var hits = results.Select(r => r.Sides.Where(s => s.HitTick >= 0).OrderBy(s => s.HitTick).ToList()).ToList();
+        foreach (var (what, hit) in new[] { ("matchens första anfall", hits.Where(h => h.Count > 0).Select(h => h[0]).ToList()), ("första anfallet mot den andra gården", hits.Where(h => h.Count > 1).Select(h => h[1]).ToList()) })
+        {
+            var notice = hit.Where(s => s.WarnedTick >= 0).Select(s => (s.HitTick - s.WarnedTick) / GameState.TicksPerSecond).OrderBy(n => n).ToList();
+            if (notice.Count > 0)
+                Console.WriteLine($"Varslet om {what} kom {notice.Average():F0} sekunder före det första slaget på gården (en tiondel under {notice[notice.Count / 10]}, hälften över {notice[notice.Count / 2]}). Inget varsel: {Percent(hit.Count - notice.Count, hit.Count)}.");
+        }
         if (decided.Count > 0) Console.WriteLine($"Avgjorda inom 30–40 minuter: {Percent(decided.Count(r => r.Minutes is >= 30 and <= 40), n)}, inom 25–45: {Percent(decided.Count(r => r.Minutes is >= 25 and <= 45), n)}.");
         Console.WriteLine($"Avgjorda inom 45–75 minuter: {Percent(decided.Count(r => r.Minutes is >= 45 and <= 75), n)} av alla matcher.");
 
@@ -146,6 +157,7 @@ public static class Tournament
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var none = Array.Empty<Command>();
+        var lookouts = state.Players.Select(p => new Lookout(p.Id)).ToArray();
         int minute = 0;
         while (state.Winner < 0 && minute < maxMinutes)
         {
@@ -154,6 +166,12 @@ public static class Tournament
                 state.Tick(none);
                 foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
+                foreach (var p in state.Players)
+                {
+                    if (sides[p.Id].HitTick >= 0) continue;
+                    if (lookouts[p.Id].Update(state, Lookout.Approaching(state, p.Id)) is not null && sides[p.Id].WarnedTick < 0) sides[p.Id].WarnedTick = state.TickCount;
+                    if (IsHit(state, p.Id)) sides[p.Id].HitTick = state.TickCount;
+                }
                 foreach (var p in state.Players)
                     if (sides[p.Id].AttackMinute < 0 && state.Computer(p.Id)!.Attacking) NoteAttack(state, p, sides[p.Id]);
             }
@@ -194,6 +212,14 @@ public static class Tournament
         }
         if (show) ShowEnd(state, minute);
         return new Result(state.Winner, minute, sides);
+    }
+
+    /// <summary>Slåss någon på gården, eller håller någon på att ta ett hus där?</summary>
+    private static bool IsHit(GameState state, byte player)
+    {
+        var houses = state.Buildings.Where(b => b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined).ToList();
+        return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 &&
+            houses.Any(b => Math.Max(Math.Abs(b.Entrance.X - p.Tile.X), Math.Abs(b.Entrance.Y - p.Tile.Y)) <= 12));
     }
 
     private static void NoteAttack(GameState state, Player p, Side side)

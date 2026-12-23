@@ -149,8 +149,28 @@ public sealed class MapTools
             if (!IsDoorFree(def, origin)) return "Ingen kommer fram till dörren.";
             return def.NextTo is not null ? Catalog.Needs(def) : "Här går det inte att bygga.";
         }
+        if (ShutsIn(def, origin) is { Length: > 0 } shut) return shut;
         // Det går att bygga ändå, men då står arbetaren still.
         return !Gathers(def).Any() || Harvest(def, origin).Any() ? "" : Catalog.Needs(def);
+    }
+
+    private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
+
+    /// <summary>Vad som blir instängt om huset ställs där, eller en tom rad. Det går att bygga så ändå. Räknas ut en gång per plats.</summary>
+    private string ShutsIn(BuildingDef def, TilePoint origin)
+    {
+        if (_shut.Def == def && _shut.Origin == origin && _shut.Version == State.Map.Version) return _shut.Text;
+        var shut = State.WouldShutIn(_hud.Me, def, origin);
+        string text = shut.Kind switch
+        {
+            EnclosureKind.NewDoor => "Ingen kommer hit: dörren hamnar på fel sida om det som redan står.",
+            EnclosureKind.House => $"Då kommer ingen till {NarratorLines.Small(State.Buildings[shut.Building].Def.Name)}.",
+            EnclosureKind.People => $"Då blir {NarratorLines.Word(shut.People)} av oss inbyggd{(shut.People == 1 ? "" : "a")} och kommer inte hem.",
+            EnclosureKind.Farm => "Då är gården stängd: ingen kommer ut, och ingen in.",
+            _ => "",
+        };
+        _shut = (def, origin, State.Map.Version, text);
+        return text;
     }
 
     /// <summary>Det huset hämtar ute på marken.</summary>
@@ -292,7 +312,15 @@ public sealed class MapTools
                 return;
             case Tool.Build when Placing is not null:
                 var origin = OriginFor(Placing, tile);
-                if (!CanPlace(Placing, origin)) return;
+                if (!CanPlace(Placing, origin))
+                {
+                    // Den som redan har flyttat musen ser varken de röda rutorna eller raden vid den.
+                    if (Placing.IsWall) return;
+                    _hud.Notify($"{Placing.Name} ställdes inte ut. {PlacingHint()}");
+                    _marks.Add(new OrderMark { Tile = tile, Attack = true, Left = 3 });
+                    return;
+                }
+                if (ShutsIn(Placing, origin) is { Length: > 0 } shut) _hud.Notify($"{Placing.Name}: {NarratorLines.Small(shut)}");
                 _hud.Submit(CommandType.PlaceBuilding, Placing.Index, origin.X, origin.Y);
                 if (!shift && !Placing.IsWall) Place(null);
                 return;

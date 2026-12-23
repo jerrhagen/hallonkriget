@@ -7,7 +7,7 @@
   "pin": [430, 300],
   "before": [
     "Kommunalnämnden har beslutat att stenbacken öster om Torpet ska tillfalla den som röjer den. Ordförande i nämnden är Holger på Storgården. Han har redan mätt upp var hans havre ska stå.",
-    "Beslutet gäller till veckans slut. Sex rutor mark ska bli fria från sten, och stenen ska ligga någonstans. En bod till behövs. Den som vill får grusa sina stigar med resten. Nämnden har inget att invända."
+    "Beslutet gäller till veckans slut. Tre rutor mark ska bli fria från sten, och stenen ska ligga någonstans. En bod till behövs. Den som vill får grusa sina stigar med resten. Nämnden har inget att invända."
   ],
   "after": {
     "kind": "insandare",
@@ -58,13 +58,13 @@
   "minutes": 30,
   "gravel": true,
   "goals": [
-    { "clear": "stony", "rect": [34, 6, 48, 19], "count": 6, "text": "Röj sex rutor av stenbacken" },
+    { "clear": "stony", "rect": [34, 6, 48, 19], "count": 3, "text": "Röj tre rutor av stenbacken" },
     { "build": "boden", "count": 2, "text": "En bod till" }
   ],
   "events": [
     { "when": { "built": "stenrojarboden" }, "say": "Röjningen av stenbacken har inletts. Stenen gör motstånd." },
     { "when": { "built": { "boden": 2 } }, "say": "Boden är rest. Den är tom, men det går över." },
-    { "minute": 20, "say": "Holger har setts vid stenbacken med ett måttband. Han mätte ingenting." },
-    { "minute": 25, "say": "Fem minuter återstår av nämndens frist. Holger har satt sig på en stol vid gränsen." }
+    { "minute": 20, "say": "Kommunalnämnden har fått en förfrågan om stenbacken. Den är undertecknad av nämndens ordförande." },
+    { "minute": 25, "say": "Fem minuter återstår av nämndens frist. På Storgården är havren redan beställd." }
   ]
 }

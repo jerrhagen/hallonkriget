@@ -1,0 +1,77 @@
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
+
+namespace Hallonkriget.Sim;
+
+/// <summary>
+/// Är en grupp på väg mot en gård? Frågan ställs av utkiken (sim/Advice/Lookout.cs), som varslar den som ska få besök.
+/// Ändrar ingenting i tillståndet.
+/// </summary>
+public sealed partial class GameState
+{
+    /// <summary>Så långt från sina egna hus har en grupp lämnat gården.</summary>
+    private const int LeftHome = 6;
+
+    /// <summary>Den som skickas hit nära en gård är på väg till den.</summary>
+    private const int NearFarm = 12;
+
+    /// <summary>
+    /// Har gruppen lämnat sin gård, på väg mot spelarens? En människa som bara flyttar sina soldater hemma syns inte, och inte
+    /// den som står still. En dator som samlar sin våg utanför grannens gård är på väg också medan den väntar in de sista.
+    /// </summary>
+    internal bool IsApproaching(Group g, byte player)
+    {
+        if (g.IsEmpty || g.Owner == player || Data.Units[g.Unit].Server) return false;
+        // Datorns våg syns när den bryter upp: hela kolonnen är på väg då, fast de sista inte har hunnit ut från gården.
+        if (Computer(g.Owner) is not { Attacking: true })
+        {
+            var at = GroupCenter(g);
+            int theirs = NearestFarmHouse(g.Owner, at), ours = NearestFarmHouse(player, at);
+            if (theirs <= LeftHome && theirs <= ours) return false;
+        }
+        switch (g.Order)
+        {
+            case GroupOrder.AttackBuilding:
+                return _buildings[g.Target] is { IsTaken: false } b && b.Owner == player;
+            case GroupOrder.AttackGroup:
+                return _groups[g.Target] is { IsEmpty: false } o && o.Owner == player && NearestFarmHouse(player, GroupCenter(o)) <= NearFarm;
+        }
+        if (Computer(g.Owner) is { Attacking: true } ai && HomeOf(g.Owner) is { } home)
+            return (HasMarchedOut(g, home) || WaitsForTheSlow(g, ai, home)) && EnemyBuildingToTake(g.Owner, home) is { } target && target.Owner == player;
+        return g.Order == GroupOrder.Move && NearestFarmHouse(player, g.Anchor) is var near && near <= NearFarm && near < NearestFarmHouse(g.Owner, g.Anchor);
+    }
+
+    private static bool HasMarchedOut(Group g, Building home) => Chebyshev(g.Anchor, home.Entrance) >= 20;
+
+    /// <summary>
+    /// Datorn skickar de långsamma först och de snabba när de hinner ikapp. När de första har gått räknas hela vågen, så att
+    /// varslet säger hur många som kommer och inte bara att en traktor har åkt.
+    /// </summary>
+    private bool WaitsForTheSlow(Group g, ComputerState ai, Building home)
+    {
+        if (!ai.Departures.Exists(d => d.Group == g.Id)) return false;
+        foreach (var o in _groups)
+            if (o.Owner == g.Owner && o.Id < ai.WaveGroups && !o.IsEmpty && !Data.Units[o.Unit].Server && HasMarchedOut(o, home)) return true;
+        return false;
+    }
+
+    /// <summary>Ungefär hur många sekunder gruppen har kvar till huset den ska ta, eller till spelarens närmaste hus.</summary>
+    internal int SecondsAway(Group g, byte player)
+    {
+        var at = GroupCenter(g);
+        int tiles = g.Order == GroupOrder.AttackBuilding ? Chebyshev(at, _buildings[g.Target].Entrance) : NearestFarmHouse(player, at);
+        // Ingen går rakt fram hela vägen.
+        return tiles * 5 / 4 * TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot) * Pathfinder.Straight * 10 / (IntMath.Max(1, Data.Units[g.Unit].Speed) * TicksPerSecond);
+    }
+
+    /// <summary>Rutor till dörren på spelarens närmaste hus.</summary>
+    private int NearestFarmHouse(byte player, TilePoint at)
+    {
+        int nearest = int.MaxValue;
+        foreach (var b in _buildings)
+            if (b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined) nearest = IntMath.Min(nearest, Chebyshev(b.Entrance, at));
+        return nearest;
+    }
+}

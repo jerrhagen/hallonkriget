@@ -49,6 +49,8 @@ public sealed partial class MapOverlay : Node2D
         foreach (var place in _hud.PlacesToHold()) DrawPlace(place);
         DrawWaiting();
         foreach (var b in _hud.AdvisedHouses().Concat(_hud.Targets())) Circle(b);
+        foreach (var army in _hud.Approaching)
+            if (army.House >= 0) Circle(_hud.State.Buildings[army.House]);
         foreach (var b in Alarms.Threatened(_hud)) DrawThreat(b);
         DrawSigns();
         DrawBox();
@@ -201,7 +203,8 @@ public sealed partial class MapOverlay : Node2D
     /// <summary>Någon håller på att ta vårt hus: en röd ram som blir hel när det är förlorat.</summary>
     private void DrawThreat(Building b)
     {
-        float share = b.CaptureTicks / (float)Mathf.Max(1, _hud.Data.Combat.CaptureTicks);
+        if (Alarms.Danger(_hud, b) is not { } danger) return;
+        float share = Mathf.Min(1, danger.Ticks / (float)danger.Limit);
         var box = new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(6);
         var around = new[] { box.Position, new Vector2(box.End.X, box.Position.Y), box.End, new Vector2(box.Position.X, box.End.Y), box.Position };
         DrawPolyline(around, new Color(Bad, 0.35f), Pen(3));
@@ -237,7 +240,7 @@ public sealed partial class MapOverlay : Node2D
     private void Frame(Building b) =>
         DrawRect(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(-4), Bad, false, 7);
 
-    /// <summary>Var ordern gavs: ett kryss på marken, och en pil när hållet är utpekat.</summary>
+    /// <summary>Var ordern gavs, eller där ett hus inte fick plats: ett kryss på marken, och en pil när hållet är utpekat.</summary>
     private void DrawOrders()
     {
         foreach (var m in _hud.Tools.Marks)

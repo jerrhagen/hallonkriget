@@ -42,7 +42,7 @@ Kampanjens uppdrag. Ett uppdrag är en vanlig match med en egen början, låsta 
 | `repel` | så många vågor har kommit och är borta |
 | `endure_minutes` | så lång tid har gått |
 | `hold` med `radius`, `minutes` | egna soldater har stått där utan fiender så länge sammanlagt |
-| `keep` | minst ett hus av slaget är kvar. Är alla tagna är uppdraget förlorat genast |
+| `keep` | minst ett hus av slaget är kvar. Är alla tagna är uppdraget förlorat genast. Med `animals_seconds` räknas huset också som förlorat när djur har stått vid dörren så länge utan att någon försvarat det: de tar inga hus, men folket har gått hem |
 
 Uppdraget är också förlorat när tiden är ute eller när alla förråd är tagna och inga soldater finns kvar.
 

@@ -92,7 +92,13 @@ public partial class MissionEnd : CanvasLayer
         int minutes = Math.Max(1, state.EndedAt / 600);
         var time = ("tid", minutes == 1 ? "en minut" : $"{NarratorLines.Word(minutes)} minuter");
         if (state.Outcome == MissionOutcome.Won) return _lines.Say("uppdrag_klart", state.Mission.Number, time);
-        if (state.FailedGoal >= 0) return _lines.Say("uppdrag_hus", 0, ("hus", NarratorLines.Small(_hud.Data.Buildings[state.Mission.Goals[state.FailedGoal].Index].Name)), time);
+        if (state.FailedGoal >= 0)
+        {
+            var house = _hud.Data.Buildings[state.Mission.Goals[state.FailedGoal].Index];
+            // Djuren tog inte huset, men de höll det.
+            bool animals = !_hud.MyBuildings.Any(b => b.Def == house && b.IsTaken) && _hud.MyBuildings.Any(b => b.Def == house && b.SiegeTicks > 0);
+            return _lines.Say(animals ? "uppdrag_hus_djur" : "uppdrag_hus", 0, ("hus", NarratorLines.Small(house.Name)), time);
+        }
         return _lines.Say(state.TimeRanOut ? "uppdrag_tiden" : "uppdrag_garden", 0, time);
     }
 

@@ -583,7 +583,7 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var g in _groups)
         {
-            if (g.Owner != player || g.IsEmpty || g.Order != GroupOrder.Idle || Data.Units[g.Unit].Server) continue;
+            if (g.Owner != player || g.IsEmpty || g.Order != GroupOrder.Idle || Data.Units[g.Unit].Server || !Data.Units[g.Unit].TakesHouses) continue;
             int d = Distance(g.Anchor, taken.Entrance);
             if (d > 10 * CaptureRadius && !WaitsAtHome(g, home)) continue;
             if (IsFightingGroup(g)) d -= 1_000_000;
@@ -616,7 +616,8 @@ public sealed partial class GameState
         {
             // När striden väl har börjat räcker en mindre armé, och den som är dubbelt så stark går till motanfall med ännu färre.
             int enough = !ai.WasAttacked ? level.AttackAt : army >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
-            if (!(level.Attacks || ai.WasAttacked) || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
+            bool dares = level.Attacks || ai.WasAttacked || (level.AttacksAfter > 0 && TickCount >= level.AttacksAfter);
+            if (!dares || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
                 || (army < 2 * theirs && !ArrivesBeforeBreak(player.Id, home))) return;
             byte against = EnemyToAttack(player.Id, home);
             if (against == GameMap.NoOwner) return;

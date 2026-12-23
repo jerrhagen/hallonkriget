@@ -18,6 +18,8 @@ public partial class Card : PanelContainer
     private Control? _target;
     private Action<Card>? _fill;
     private double _age;
+    private readonly NameTag _tag = new() { TopLevel = true };
+    private string _name = "";
 
     public Card(Hud hud)
     {
@@ -32,12 +34,20 @@ public partial class Card : PanelContainer
         AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         _rows.AddThemeConstantOverride("separation", 2);
         AddChild(_rows);
+        AddChild(_tag);
     }
 
-    /// <summary>Kopplar rutan till en kontroll. Innehållet byggs varje gång den visas.</summary>
-    public void Explain(Control target, Action<Card> fill)
+    /// <summary>
+    /// Kopplar rutan till en kontroll. Innehållet byggs varje gång den visas. Med ett namn står det också på en lapp alldeles
+    /// ovanför kontrollen, för små bilder som är svåra att skilja åt.
+    /// </summary>
+    public void Explain(Control target, Action<Card> fill, string name = "")
     {
-        target.MouseEntered += () => Open(target, fill);
+        target.MouseEntered += () =>
+        {
+            _name = name;
+            Open(target, fill);
+        };
         target.MouseExited += () => Close(target);
         target.TreeExiting += () => Close(target);
     }
@@ -84,6 +94,37 @@ public partial class Card : PanelContainer
         else if (target.Position.Y < screen.Y / 2) at = new Vector2(target.Position.X, target.End.Y + 8);
         else at = new Vector2(target.Position.X - Size.X - 8, target.Position.Y);
         Position = at.Clamp(new Vector2(4, 4), (screen - Size - new Vector2(4, 4)).Max(new Vector2(4, 4)));
+        _tag.Show(_name, target);
+    }
+
+    /// <summary>Lappen med namnet, ovanför det man pekar på.</summary>
+    private sealed partial class NameTag : Control
+    {
+        private const int FontSize = 14;
+        private string _text = "";
+
+        public NameTag()
+        {
+            MouseFilter = MouseFilterEnum.Ignore;
+            ZIndex = 11;
+        }
+
+        public void Show(string text, Rect2 target)
+        {
+            Visible = text != "";
+            if (!Visible) return;
+            if (_text != text) QueueRedraw();
+            _text = text;
+            Size = new Vector2(GetThemeDefaultFont().GetStringSize(text, HorizontalAlignment.Left, -1, FontSize).X + 14, 22);
+            Position = new Vector2(Mathf.Clamp(target.GetCenter().X - Size.X / 2, 6, Hud.PanelWidth - Size.X - 6), target.Position.Y - Size.Y + 1);
+        }
+
+        public override void _Draw()
+        {
+            DrawRect(new Rect2(Vector2.Zero, Size), Style.PaperLight);
+            DrawRect(new Rect2(Vector2.Zero, Size), Style.Ink, false, 1.4f);
+            DrawString(GetThemeDefaultFont(), new Vector2(7, 16), _text, HorizontalAlignment.Left, -1, FontSize, Style.Ink);
+        }
     }
 
     // ---- Innehållet ----

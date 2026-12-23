@@ -15,7 +15,7 @@ public class DeliveryTests
         int ticks = farm.RunUntil(() => site.Stage == BuildingStage.Done, 3000, "vedboden byggd");
 
         Assert.Equal(16 - 3, farm.Home.OutputCount(farm.G("brador")));
-        Assert.Equal(9 - 1, farm.Home.OutputCount(farm.G("sten")));
+        Assert.Equal(12 - 1, farm.Home.OutputCount(farm.G("sten")));
         Assert.Empty(farm.State.Deliveries);
         // 60 sekunders arbete, delat på två hantlangare, plus att bära dit materialet.
         Assert.InRange(ticks, 300, 1200);
@@ -103,7 +103,7 @@ public class DeliveryTests
         Assert.Equal(load, most);
         // Materialet blev varken fler eller färre på vägen.
         Assert.Equal(16 - 3, state.Buildings[0].OutputCount(state.Data.GoodIndex("brador")));
-        Assert.Equal(9 - 1, state.Buildings[0].OutputCount(state.Data.GoodIndex("sten")));
+        Assert.Equal(12 - 1, state.Buildings[0].OutputCount(state.Data.GoodIndex("sten")));
         Assert.All(carriers, c => Assert.Equal((-1, 0), (c.Carrying, c.CarryingCount)));
     }
 

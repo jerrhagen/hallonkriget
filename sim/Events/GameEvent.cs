@@ -46,6 +46,12 @@ public enum GameEventKind : byte
 
     /// <summary>Target fick Good av kaffedrängen Person, eller hämtade kaffet själv på kafferepet Building (Person är då -1).</summary>
     Served,
+
+    /// <summary>Djur från Player har stått vid Building så länge att de som arbetade där har gått hem. Unit är djurens enhet.</summary>
+    ChasedOut,
+
+    /// <summary>Player har slagit sönder Building, som stängde enda vägen fram.</summary>
+    BrokenDown,
 }
 
 /// <summary>
