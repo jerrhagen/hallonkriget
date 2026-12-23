@@ -98,7 +98,7 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).Line(GroupStatus.Of(Hud, g).Text));
+        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).About(BookTopic.Of(unit)).Line(GroupStatus.Of(Hud, g).Text));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
@@ -143,7 +143,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).About(BookTopic.Of(first)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first)));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;

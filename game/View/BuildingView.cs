@@ -104,6 +104,8 @@ public partial class BuildingView : Node2D
 
     public void Sync()
     {
+        // Huset finns inte längre. Skedet det hade säger om det redan är nerrivet eller ska rasa (BeginCollapse).
+        if (Building.Demolished) return;
         bool newStage = Building.Stage != _stage;
         if (newStage) SetStage();
         if (_waitsForArt && (Building.WorkDone > 0 || _art!.Ready))

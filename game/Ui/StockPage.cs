@@ -70,7 +70,7 @@ public partial class StockPage : Page
         });
         Hud.Card.Explain(cell, c =>
         {
-            c.Title(Hud.Data.Goods[good].Name);
+            c.Title(Hud.Data.Goods[good].Name).About(BookTopic.Of(Hud.Data.Goods[good]));
             c.Line(Names("Görs i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) &&
                 d.Recipes.Any(r => Catalog.AllowedFor(r, Hud.Faction) && r.Out.Any(a => a.Good == good)))));
             c.Line(Names("Används i", Hud.Data.Buildings.Where(d => Hud.InPlay(d) && Catalog.UsesGood(Hud.Data, d, good, Hud.Faction))));
