@@ -255,6 +255,7 @@ Fas 4 och 5 i den första planen är ersatta av stegen här. Varför står i `do
 - [x] M2 ENet: värd och klienter, lobby, val av läger och karta
 - [x] M3 Kontrollsummor var 10:e tick, paus vid avvikelse, reprisfiler, verktyg som hittar första avvikande tick
 - [x] M4 Återanslutning och övertagande av datorspelaren
+- [x] M5 En annan spelare blir värd när värden försvinner
 
 **Kontrollfråga:** håller en match på en timme mellan två datorer utan avvikelse? (Aron provar med en kompis.)
 

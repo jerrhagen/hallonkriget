@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Stridsenheterna, designdokumentet (Enheter, Strid) och Produktionskedjor (Vad varje enhet kräver). attack och defence är humör per slag, mood är enhetens max, speed är tiondels rutor per sekund på gräs, range är rutor (0 är närstrid). reload_at_home_seconds: laddar om vid stugans dörr på så lång tid, utan att det kostar någon vara (gubben). gear är det logen förbrukar per figur, recruits hur många rekryter. squad: så många figurer ger en beställning i logen. group_max: största grupp. ammo: varan som fyller på skotten och hur många skott en vara ger; varje figur bär högst 10. melee: anfallet på nära håll för den som skjutit slut. splash: skottet träffar alla fiender inom så många rutor från nedslaget. min_range: fiender närmare än så går inte att skjuta på. soldier_eat_percent: soldater går och äter vid så många procent av sitt humör. scare: sänker fiendens humör per sekund inom radien, och flera källor läggs inte ihop; timid_only betyder bara höns och pysslingar. timid: höns och liknande tappar dubbelt av skräms. breaks_walls: slår sönder gärdsgård och staket. hit_one_in: avståndsvapen som bara träffar en gång av så många, men den som träffas ger upp direkt (salthagelbössan). fixed: enheten sitter i den byggnaden (vedtraven, hundkojan), som tar emot ammunitionen och det som står under eats.",
+  "_kommentar": "Stridsenheterna, designdokumentet (Enheter, Strid) och Produktionskedjor (Vad varje enhet kräver). attack och defence är humör per slag, mood är enhetens max, speed är tiondels rutor per sekund på gräs, range är rutor (0 är närstrid). reload_at_home_seconds: laddar om vid stugans dörr på så lång tid, utan att det kostar någon vara (gubben). gear är det logen förbrukar per figur, recruits hur många rekryter. squad: så många figurer ger en beställning i logen. group_max: största grupp. ammo: varan som fyller på skotten och hur många skott en vara ger; varje figur bär högst 10. melee: anfallet på nära håll för den som skjutit slut. splash: skottet träffar alla fiender inom så många rutor från nedslaget. min_range: fiender närmare än så går inte att skjuta på. soldier_eat_percent: soldater går och äter vid så många procent av sitt humör. scare: sänker fiendens humör per sekund inom radien, och flera källor läggs inte ihop; timid_only betyder bara höns och pysslingar. timid: höns och liknande tappar dubbelt av skräms. breaks_walls: slår sönder gärdsgård och staket. hit_one_in: avståndsvapen som bara träffar en gång av så många, men den som träffas ger upp direkt (salthagelbössan). tray: så många portioner mat, och minst så många koppar kaffe, bär kaffedrängen. tray_coffee: så många koppar som mest, när armén är så stor. serve_radius: han räcker kaffet och maten till dem som står så många rutor bort. fixed: enheten sitter i den byggnaden (vedtraven, hundkojan), som tar emot ammunitionen och det som står under eats.",
   "rules": {
     "strike_seconds": 2,
     "sight": 6,
@@ -14,6 +14,8 @@
     "coffee_break_seconds": 60,
     "no_coffee_mood": 20,
     "tray": 4,
+    "tray_coffee": 10,
+    "serve_radius": 2,
     "soldier_eat_percent": 60
   },
   "units": [

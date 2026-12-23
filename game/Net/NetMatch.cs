@@ -14,7 +14,9 @@ namespace Hallonkriget.Game.Net;
 /// <summary>
 /// En match mot andra datorer, med samma yta som LocalMatch. Sessionen har kommit förbi lobbyn: skapa
 /// den här när session.MatchStarted kommer. Kommandona körs två steg senare, hos alla samtidigt.
-/// Går spelen isär sparas reprisen genast i user://spara/.
+/// Går spelen isär, eller tar matchen slut för att förbindelsen gör det, sparas reprisen genast i user://spara/.
+///
+/// Försvinner värden byts Session mot en där vi eller någon annan är värd, och matchen går vidare.
 /// </summary>
 public sealed class NetMatch : IMatch, IDisposable
 {
@@ -23,11 +25,12 @@ public sealed class NetMatch : IMatch, IDisposable
 
     private readonly Lockstep _game;
     private readonly Func<long>? _clock;
+    private readonly System.Collections.Generic.List<string> _left = new();
     private string? _news;
     private ulong _newsUntil;
     private bool _skippedTick;
 
-    public NetSession Session { get; }
+    public NetSession Session { get; private set; }
     public GameState State => _game.State;
     public GameData Data => _game.Data;
     public SimReplay Replay => _game.Replay;
@@ -40,6 +43,9 @@ public sealed class NetMatch : IMatch, IDisposable
 
     /// <summary>Reprisen som sparades när spelen gick isär, eller null.</summary>
     public string? DesyncFile { get; private set; }
+
+    /// <summary>Reprisen som sparades när förbindelsen tog slut mitt i matchen, eller null.</summary>
+    public string? EndFile { get; private set; }
 
     /// <summary>1 när spelet går, 0 när det har stått still så länge att det märks. Går inte att ändra.</summary>
     public int Speed
@@ -55,6 +61,16 @@ public sealed class NetMatch : IMatch, IDisposable
         Session = session;
         _clock = clock;
         _game = session.Game ?? throw new InvalidOperationException("Matchen har inte börjat");
+        _host = session.HostPlayer;
+        Listen();
+    }
+
+    private int _host;
+    private bool _leaving, _newHost;
+
+    private void Listen()
+    {
+        var session = Session;
         session.Ticked += () =>
         {
             // Vyn behöver inte rita varje tick när tusentals ska köras ikapp. Den får det sista.
@@ -64,9 +80,32 @@ public sealed class NetMatch : IMatch, IDisposable
         session.Desynced += SaveDesync;
         session.TakenOver += p =>
         {
-            _news = $"{session.Names[p]} har lämnat. Datorn sköter gården nu.";
-            _newsUntil = Time.GetTicksMsec() + ShowTakeoverMs;
+            // Går flera samtidigt, som när ingen kom till den nya värden, nämns alla.
+            if (Time.GetTicksMsec() >= _newsUntil)
+            {
+                _left.Clear();
+                _newHost = false;
+            }
+            _left.Add(session.Names[p]);
+            _newHost |= session.HostPlayer != _host;
+            _host = session.HostPlayer;
+            string text = string.Join(" och ", _left) + (_left.Count > 1 ? " har lämnat. Datorn sköter gårdarna nu." : " har lämnat. Datorn sköter gården nu.");
+            bool others = Enumerable.Range(0, _game.PlayerCount).Any(q => q != LocalPlayer && _game.IsHuman(q));
+            if (_newHost && others) text += session.IsHost ? " Du är värd." : $" {session.Names[_host]} är värd.";
+            Tell(text);
         };
+        session.Ended += _ => SaveEnd();
+        session.BecameHost += host =>
+        {
+            Session = host;
+            Listen();
+        };
+    }
+
+    private void Tell(string news)
+    {
+        _news = news;
+        _newsUntil = Time.GetTicksMsec() + ShowTakeoverMs;
     }
 
     public string? Notice
@@ -75,7 +114,9 @@ public sealed class NetMatch : IMatch, IDisposable
         {
             // Sedan spelen gått isär är det viktigast, också när de andra har gått.
             if (DesyncFile is not null) return $"Spelen gick isär vid tick {Session.DesyncTick}. Reprisen är sparad: {DesyncFile}";
-            if (Session.Phase == SessionPhase.Ended) return $"{NetGame.Explain(Session.EndReason)} Matchen är slut. Lämna den i menyn (Esc).";
+            if (Session.Phase == SessionPhase.Ended) return $"{NetGame.Explain(Session.EndReason)} Matchen är slut. Lämna den i menyn (Esc)." + (EndFile is null ? "" : $" Reprisen är sparad: {EndFile}");
+            if (Session is ClientSession { Heir: >= 0 and var heir }) return $"{Session.Names[Session.HostPlayer]} är borta. {Session.Names[heir]} blir värd. Ansluter dit.";
+            if (Session is HostSession { GatheringFor: { Count: > 0 } coming }) return $"{Session.Names[_host]} är borta, och du är värd nu. Väntar på {string.Join(" och ", coming.Select(p => Session.Names[p]))}.";
             if (!Session.Connected) return "Tappade kontakten med värden. Försöker igen.";
             if (Session.StalledMs >= ShowWaitAfterMs)
             {
@@ -108,6 +149,18 @@ public sealed class NetMatch : IMatch, IDisposable
         GD.PrintErr($"Spelen gick isär vid tick {tick}. Reprisen: {DesyncFile}");
     }
 
+    /// <summary>Värden sa hej då, eller förbindelsen bröts för gott, innan någon hade vunnit. Den som själv lämnar har inget att spara.</summary>
+    private void SaveEnd()
+    {
+        if (_leaving || DesyncFile is not null || State.Winner >= 0) return;
+        EndFile = Path.Combine(GameFiles.SaveDir, $"avbruten_{DateTime.Now:yyyy-MM-dd_HHmmss}_spelare{LocalPlayer}.hkr");
+        Save(EndFile);
+    }
+
     /// <summary>Lämnar matchen och stänger förbindelsen.</summary>
-    public void Dispose() => Session.Dispose();
+    public void Dispose()
+    {
+        _leaving = true;
+        Session.Dispose();
+    }
 }

@@ -29,7 +29,7 @@ public sealed class Replay
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 13;
+    public const int RulesVersion = 14;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -105,9 +105,10 @@ public sealed class Replay
 
     /// <summary>
     /// Spelar upp matchen från början till sista ticket (eller till untilTick) och kontrollerar
-    /// kontrollsummorna. Kastar ReplayMismatchException med första avvikande tick.
+    /// kontrollsummorna. Kastar ReplayMismatchException med första avvikande tick. afterTick är för den som ska ha
+    /// sett hela matchen, som rådgivaren.
     /// </summary>
-    public GameState Play(GameData data, int untilTick = int.MaxValue)
+    public GameState Play(GameData data, int untilTick = int.MaxValue, Action<GameState>? afterTick = null)
     {
         if (!FitsData(data))
             throw new ReplayMismatchException(0, "Reprisen spelades in med annan speldata");
@@ -123,6 +124,7 @@ public sealed class Replay
             while (check < _checksums.Count && _checksums[check].Item1 < state.TickCount) check++;
             if (check < _checksums.Count && _checksums[check].Item1 == state.TickCount && _checksums[check].Item2 != state.Hash())
                 throw new ReplayMismatchException(state.TickCount, $"Kontrollsumman skiljer sig vid tick {state.TickCount}");
+            afterTick?.Invoke(state);
         }
         return state;
     }

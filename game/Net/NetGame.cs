@@ -36,7 +36,7 @@ public static class NetGame
     public static ClientSession Join(GameData data, string name, string address)
     {
         var (host, port) = ParseAddress(address);
-        return new ClientSession(EnetTransport.Client(host, port), data, name);
+        return new ClientSession(EnetTransport.Client(host, port), data, name, new EnetHeirs(port));
     }
 
     /// <summary>Porten i adressen, eller den vanliga.</summary>

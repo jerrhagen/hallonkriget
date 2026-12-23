@@ -62,7 +62,7 @@ public partial class BuildPage : Page
         Hud.Card.Explain(b, c =>
         {
             c.Title(def.Name).Cost(def.Cost).Line(Catalog.Describe(def)).Line(Catalog.Needs(def));
-            if (def.Daily) c.Recipe(def.Recipes[0]).Line("En gång om dagen, men inte på söndagar.");
+            if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (def.MaxFor(Hud.Faction) is > 0 and var most)
                 c.Line($"{Hud.MyBuildings.Count(x => x.Def == def)} av högst {most}.");
         });

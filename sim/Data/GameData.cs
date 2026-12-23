@@ -17,7 +17,15 @@ public readonly record struct GoodAmount(int Good, int Count);
 /// Ett recept: det som går in, det som kommer ut och hur många tick det tar. Lanthandelns byten är
 /// också recept, och en del av dem finns bara för ett läger.
 /// </summary>
-public sealed record Recipe(GoodAmount[] In, GoodAmount[] Out, int Ticks, FactionRule Faction = FactionRule.Both, GatherDef? Gather = null);
+public sealed record Recipe(GoodAmount[] In, GoodAmount[] Out, int Ticks, FactionRule Faction = FactionRule.Both, GatherDef? Gather = null)
+{
+    public bool AllowedFor(Faction faction) => Faction switch
+    {
+        FactionRule.Torpet => faction == Sim.Faction.Torpet,
+        FactionRule.Storgarden => faction == Sim.Faction.Storgarden,
+        _ => true,
+    };
+}
 
 /// <summary>
 /// Det en samlare tar från kartan: terrängen, hur långt bort från dörren och, för det som tar slut,
@@ -88,7 +96,8 @@ public sealed record FuelDef(int Good, int Ticks);
 /// <summary>Stridens regler från units.json, i tick där det är tid.</summary>
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
-    int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60)
+    int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60,
+    int TrayCoffee = 10, int ServeRadius = 2)
 {
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
@@ -209,8 +218,11 @@ public sealed class BuildingDef
     public int FieldWidth { get; init; }
     public int FieldHeight { get; init; }
 
-    /// <summary>Ett recept per speldag, på morgonen, och inget på söndagar (mjölkpallen).</summary>
-    public bool Daily { get; init; }
+    /// <summary>
+    /// Mjölkpallen: receptet görs klockan sex varje morgon utom på söndagen, på en gång så många gånger som varorna
+    /// räcker till, men högst så här många. Noll för andra hus.
+    /// </summary>
+    public int MorningTrades { get; init; }
     public Recipe[] Recipes { get; init; } = Array.Empty<Recipe>();
 
     /// <summary>Sovplatser när byggnaden är färdig. Summan är befolkningstaket.</summary>
@@ -626,10 +638,13 @@ public sealed class GameData
                     if (maxTorpet < 1 || maxStorgarden < 1) throw new GameDataException($"{id}: max_per_player måste vara minst 1");
                 }
 
+                int mornings = b.TryGetProperty("morning_trades", out var mt) ? mt.GetInt32() : 0;
+                if (mornings < 0) throw new GameDataException($"{id}: morning_trades kan inte vara mindre än noll");
+
                 // Inlagret ska rymma en hel omgång av varje recept.
                 int stock = barracks ? combat.BarracksStock : Sim.Buildings.Building.StockLimit;
                 foreach (var r in recipes)
-                    foreach (var a in r.In) stock = IntMath.Max(stock, a.Count);
+                    foreach (var a in r.In) stock = IntMath.Max(stock, a.Count * IntMath.Max(1, mornings));
 
                 var blocked = new List<int>();
                 if (b.TryGetProperty("blocked", out var bl))
@@ -653,7 +668,7 @@ public sealed class GameData
                     DefaultRecipe = defaultRecipe,
                     FieldWidth = fieldW,
                     FieldHeight = fieldH,
-                    Daily = b.TryGetProperty("daily", out var dy) && dy.GetBoolean(),
+                    MorningTrades = mornings,
                     Recipes = recipes.ToArray(),
                     Beds = b.TryGetProperty("beds", out var bd) ? bd.GetInt32() : 1,
                     StartPeople = startPeople.ToArray(),
@@ -698,8 +713,9 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"));
-        if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0)
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"));
+        if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
+            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
 
         var units = new List<UnitDef>();
@@ -841,7 +857,7 @@ public sealed class GameData
             h.Add(b.DefaultRecipe);
             h.Add(b.FieldWidth);
             h.Add(b.FieldHeight);
-            h.Add(b.Daily);
+            h.Add(b.MorningTrades);
             h.Add(b.Recipes.Length);
             foreach (var r in b.Recipes)
             {
@@ -898,6 +914,8 @@ public sealed class GameData
         h.Add(Combat.NoCoffeeMood);
         h.Add(Combat.Tray);
         h.Add(Combat.SoldierEatAt);
+        h.Add(Combat.TrayCoffee);
+        h.Add(Combat.ServeRadius);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
         h.Add(Units.Count);

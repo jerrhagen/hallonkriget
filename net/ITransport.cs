@@ -28,6 +28,40 @@ public interface ITransport : IDisposable
     /// <summary>Kopplar ner när det som redan skickats har kommit fram.</summary>
     void Disconnect(int peer);
 
+    /// <summary>Adressen den andra sidan har på nätet, sedd härifrån, eller "" om den inte är känd.</summary>
+    string AddressOf(int peer);
+
     /// <summary>Nästa händelse, eller false när inget mer har kommit.</summary>
     bool TryReceive(out TransportEvent e);
+}
+
+/// <summary>
+/// Vägen till en ny värd när den första försvinner. Spelaren som tar över öppnar en egen port, och de andra
+/// ansluter till adressen som den gamla värden såg. Porten räknas ut av spelarens nummer, så att två spel på samma
+/// dator inte vill ha samma.
+/// </summary>
+public interface IHeirs
+{
+    /// <summary>Börjar ta emot anslutningar. Kastar InvalidOperationException om det inte går.</summary>
+    ITransport OpenHost(int player);
+
+    /// <summary>En klient till spelaren på adressen. Anslutningen görs med Connect.</summary>
+    ITransport ClientTo(string address, int player);
+}
+
+/// <summary>Ett nät där ingen finns, för den som inte kan öppna sin port och spelar vidare ensam.</summary>
+internal sealed class NoTransport : ITransport
+{
+    public void Connect() { }
+    public void Send(int peer, byte[] data) { }
+    public void Disconnect(int peer) { }
+    public string AddressOf(int peer) => "";
+
+    public bool TryReceive(out TransportEvent e)
+    {
+        e = default;
+        return false;
+    }
+
+    public void Dispose() { }
 }

@@ -2,6 +2,7 @@ using System.IO;
 using Godot;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
+using Hallonkriget.Sim;
 using Hallonkriget.Sim.Advice;
 
 namespace Hallonkriget.Game.Ui;
@@ -48,14 +49,21 @@ public partial class AdvisorCorner : CanvasLayer
     {
         if (_match is not null) _match.Ticked -= OnTick;
         _match = match;
-        var faction = match.State.Players[match.LocalPlayer].Faction;
-        string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
-        var lessons = match.State.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, match.Data) : Lesson.ParseMatch(file, faction, match.Data);
-        _advisor = new Advisor(AdvisorLines.Parse(file, faction), match.LocalPlayer) { Chatter = Settings.Chatter, Lessons = lessons };
-        _last = null;
+        _advisor = (match as LocalMatch)?.Advisor ?? AdvisorFor(match.State, match.LocalPlayer);
+        // Rådet som väntade när spelet sparades står kvar i bubblan.
+        _last = Advice is { } waiting ? new Remark(match.State.TickCount, waiting.Text, null) : null;
         _hushed = false;
         match.Ticked += OnTick;
         if (IsInsideTree()) Refresh();
+    }
+
+    /// <summary>Sixten eller Major, med råden för uppdraget eller för en vanlig match.</summary>
+    public static Advisor AdvisorFor(GameState state, byte player)
+    {
+        var faction = state.Players[player].Faction;
+        string file = File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json"));
+        var lessons = state.Mission is { } mission ? Lesson.Parse(file, mission.Mission.Id, state.Data) : Lesson.ParseMatch(file, faction, state.Data);
+        return new Advisor(AdvisorLines.Parse(file, faction), player) { Chatter = Settings.Chatter, Lessons = lessons };
     }
 
     private void OnTick()

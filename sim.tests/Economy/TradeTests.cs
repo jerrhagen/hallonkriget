@@ -95,9 +95,9 @@ public class TradeTests
         shop.HasWorker = true;
         shop.SelectRecipe(Recipe(farm, shop, "verktyg", "ved"));
         farm.Put(shop, "ved", 3);
-        Assert.Null(shop.UpdateProduction(0, (_, _) => true, closed: true));
+        Assert.Null(shop.UpdateProduction(0, closed: true));
         Assert.Equal(-1, shop.CurrentRecipe);
-        shop.UpdateProduction(0, (_, _) => true, closed: false);
+        shop.UpdateProduction(0, closed: false);
         Assert.NotEqual(-1, shop.CurrentRecipe);
     }
 

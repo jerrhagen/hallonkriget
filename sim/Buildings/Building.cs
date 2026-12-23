@@ -22,6 +22,19 @@ public enum BuildingStage : byte
     Demolishing,
 }
 
+/// <summary>Hur bråttom det är med ett recept i ett hus som turas om (GameState.NeedFor).</summary>
+public enum RecipeNeed : byte
+{
+    /// <summary>Det finns redan nog på gården, och ingen väntar på varan.</summary>
+    Enough,
+
+    /// <summary>Varan behövs, men gården saknar något som ska i den.</summary>
+    NoMaterial,
+
+    /// <summary>Varan behövs, och allt som ska i den finns i huset eller någon annanstans på gården.</summary>
+    Needed,
+}
+
 /// <summary>Husets plats i kön hos bärarna.</summary>
 public enum Priority : byte
 {
@@ -65,6 +78,16 @@ public sealed class Building
 
     /// <summary>Receptet spelaren valt, eller -1: turas om mellan de recept som går att göra.</summary>
     public int SelectedRecipe { get; private set; }
+
+    /// <summary>
+    /// Recepten som ägaren har nytta av, ett svar per recept. Räknas ut av GameState (UsefulRecipes) ur lägret,
+    /// uppdraget och husen på gården, så det står inte i kontrollsumman. Null: alla.
+    /// </summary>
+    internal bool[]? Useful { get; set; }
+
+    /// <summary>Gör huset receptet: det valda, eller när det turas om de som ägaren har nytta av?</summary>
+    public bool TakesTurn(int recipe) =>
+        SelectedRecipe >= 0 ? recipe == SelectedRecipe : !Def.IsTrade && (Useful is null || Useful[recipe]);
 
     /// <summary>Receptet som pågår, eller -1.</summary>
     public int CurrentRecipe { get; private set; } = -1;
@@ -136,8 +159,8 @@ public sealed class Building
     /// <summary>Yrket som utbildas just nu, eller -1.</summary>
     public int Training { get; private set; } = -1;
 
-    /// <summary>Speldagen då ett dagligt recept senast startade, eller -1.</summary>
-    private int _lastDay = -1;
+    /// <summary>Hur många gånger receptet som pågår (eller nyss blev klart) görs på en gång. Mer än en bara på mjölkpallen.</summary>
+    internal int Times { get; private set; } = 1;
 
     /// <summary>Hur mycket byggnaden har tagit från kartan. Skogshuggaren planterar efter det.</summary>
     internal int Gathered;
@@ -406,10 +429,9 @@ public sealed class Building
         if (Def.School is { } school) return SchoolUses(school, good);
         for (int i = 0; i < Accepts.Count; i++)
             if (Accepts[i] == good) return true;
-        if (Def.IsTrade && SelectedRecipe < 0) return false;
         for (int r = 0; r < Def.Recipes.Length; r++)
         {
-            if (SelectedRecipe >= 0 && r != SelectedRecipe) continue;
+            if (!TakesTurn(r)) continue;
             foreach (var a in Def.Recipes[r].In)
                 if (a.Good == good) return true;
         }
@@ -426,10 +448,10 @@ public sealed class Building
 
     /// <summary>
     /// Ett tick produktion. Returnerar receptet om en omgång blev klar.
-    /// gather: tar det receptet behöver från kartan, eller svarar false om inget finns inom räckhåll.
     /// closed: söndag för lanthandeln. workBonus: arbetaren har druckit svagdricka och jobbar fortare.
+    /// need: hur bråttom det är med ett recept, för hus som turas om.
     /// </summary>
-    internal Recipe? UpdateProduction(int tick, Func<Building, GatherDef, bool> gather, bool closed = false, int workBonus = 0)
+    internal Recipe? UpdateProduction(int tick, bool closed = false, int workBonus = 0, Func<Building, int, RecipeNeed>? need = null)
     {
         if (Stage != BuildingStage.Done || Def.Recipes.Length == 0 || Def.WorksOutside) return null;
         if (Def.IsTrade && SelectedRecipe < 0 && CurrentRecipe < 0) return null;
@@ -441,51 +463,80 @@ public sealed class Building
             if (workBonus > 0 && HasWorker && tick % (100 / workBonus) == 0) CycleTicksLeft--;
             if (CycleTicksLeft > 0) return null;
             var finished = Def.Recipes[CurrentRecipe];
-            foreach (var a in finished.Out) _output[a.Good] += a.Count;
+            foreach (var a in finished.Out) _output[a.Good] += a.Count * Times;
             CurrentRecipe = -1;
             return finished;
         }
 
         if (Def.Worker is not null && !HasWorker) return null;
         if (closed && Def.ClosedSundays) return null;
-        if (Def.Daily && (GameClock.Day(tick) == _lastDay || GameClock.IsSunday(tick))) return null;
+        if (Def.MorningTrades > 0 && !GameClock.IsDairyTime(tick)) return null;
 
-        int n = Def.Recipes.Length;
+        int next = NextRecipe(CanStart, need);
+        if (next < 0) return null;
+        Times = Def.MorningTrades > 0 ? MorningTrades(Def.Recipes[next]) : 1;
+        foreach (var a in Def.Recipes[next].In) _input[a.Good] -= a.Count * Times;
+        CurrentRecipe = next;
+        CycleTicksLeft = Def.Recipes[next].Ticks;
+        _nextAutoRecipe = (next + 1) % Def.Recipes.Length;
+        return null;
+    }
+
+    /// <summary>
+    /// Receptet som ska göras härnäst, bland dem som kan börja nu (ready), eller -1. Det valda, om spelaren har
+    /// valt. Annars i tur och ordning bland dem ägaren har nytta av, först det som behövs. Det som det redan finns
+    /// nog av görs bara när inget av det som behövs är på väg: det sista järnet ska inte bli till något onödigt
+    /// medan brädan till högaffeln bärs hit.
+    /// </summary>
+    private int NextRecipe(Func<Recipe, bool> ready, Func<Building, int, RecipeNeed>? need)
+    {
+        if (SelectedRecipe >= 0) return ready(Def.Recipes[SelectedRecipe]) ? SelectedRecipe : -1;
+        int n = Def.Recipes.Length, spare = -1;
+        Span<bool> now = stackalloc bool[n];
+        bool any = false;
+        for (int r = 0; r < n; r++) any |= now[r] = TakesTurn(r) && ready(Def.Recipes[r]);
+        // Behovet är dyrt att räkna ut, och utan något att börja med spelar det ingen roll.
+        if (!any) return -1;
+        bool wait = false;
         for (int k = 0; k < n; k++)
         {
-            int r = SelectedRecipe >= 0 ? SelectedRecipe : (_nextAutoRecipe + k) % n;
-            var recipe = Def.Recipes[r];
-            if (CanStart(recipe) && (recipe.Gather ?? Def.Gather) is var g && (g is null || gather(this, g)))
+            int r = (_nextAutoRecipe + k) % n;
+            if (!TakesTurn(r)) continue;
+            var how = need?.Invoke(this, r) ?? RecipeNeed.Needed;
+            if (how == RecipeNeed.Enough)
             {
-                foreach (var a in recipe.In) _input[a.Good] -= a.Count;
-                CurrentRecipe = r;
-                CycleTicksLeft = recipe.Ticks;
-                _nextAutoRecipe = (r + 1) % n;
-                if (Def.Daily) _lastDay = GameClock.Day(tick);
-                return null;
+                if (now[r] && spare < 0) spare = r;
             }
-            if (SelectedRecipe >= 0) return null;
+            else if (now[r]) return r;
+            else if (how == RecipeNeed.Needed && HasSpaceFor(Def.Recipes[r])) wait = true;
         }
-        return null;
+        return wait ? -1 : spare;
     }
 
     // ---- Arbete ute på kartan (sim/People/GameState.Outdoor.cs) ----
 
     /// <summary>
-    /// Receptet samlaren ska ut och göra härnäst: det valda, eller i tur och ordning bland dem som har
+    /// Receptet samlaren ska ut och göra härnäst: det valda, eller det som står på tur bland dem som har
     /// plats i utlagret och något att hämta (available). -1 när inget går.
     /// </summary>
-    internal int NextOutdoorRecipe(Func<Recipe, bool> available)
+    internal int NextOutdoorRecipe(Func<Recipe, bool> available, Func<Building, int, RecipeNeed>? need = null) =>
+        Stage != BuildingStage.Done || CurrentRecipe >= 0 ? -1 : NextRecipe(r => CanStart(r) && available(r), need);
+
+    /// <summary>
+    /// Grödan som sås härnäst: den valda, eller varannan ruta av varje. Finns det nog av den ena sås bara den andra.
+    /// </summary>
+    internal int NextCrop(Func<Building, int, RecipeNeed> need)
     {
-        if (Stage != BuildingStage.Done || CurrentRecipe >= 0) return -1;
-        int n = Def.Recipes.Length;
+        if (SelectedRecipe >= 0) return SelectedRecipe;
+        int n = Def.Recipes.Length, useful = -1;
         for (int k = 0; k < n; k++)
         {
-            int r = SelectedRecipe >= 0 ? SelectedRecipe : (_nextAutoRecipe + k) % n;
-            if (CanStart(Def.Recipes[r]) && available(Def.Recipes[r])) return r;
-            if (SelectedRecipe >= 0) break;
+            int r = (Gathered + k) % n;
+            if (!TakesTurn(r)) continue;
+            if (need(this, r) != RecipeNeed.Enough) return r;
+            if (useful < 0) useful = r;
         }
-        return -1;
+        return useful;
     }
 
     /// <summary>Ligger det så mycket av varan i utlagret att nästa omgång inte får plats?</summary>
@@ -525,6 +576,26 @@ public sealed class Building
     {
         foreach (var a in recipe.In)
             if (_input[a.Good] < a.Count) return false;
+        return HasSpaceFor(recipe);
+    }
+
+    /// <summary>Så många byten räcker mjölken på pallen till, så länge kaffet får plats. Minst ett: receptet kan starta.</summary>
+    private int MorningTrades(Recipe recipe)
+    {
+        int times = Def.MorningTrades;
+        foreach (var a in recipe.In) times = IntMath.Min(times, _input[a.Good] / a.Count);
+        foreach (var a in recipe.Out) times = IntMath.Min(times, Def.MorningTrades - _output[a.Good] / a.Count);
+        return IntMath.Max(1, times);
+    }
+
+    private bool HasSpaceFor(Recipe recipe)
+    {
+        if (Def.MorningTrades > 0)
+        {
+            foreach (var a in recipe.Out)
+                if (_output[a.Good] + a.Count > Def.MorningTrades * a.Count) return false;
+            return true;
+        }
         // Utlagret rymmer 5, men ett recept som ger fler (syfingerborgar ×10)
         // får alltid starta när utlagret är tomt nog.
         foreach (var a in recipe.Out)
@@ -666,7 +737,7 @@ public sealed class Building
         h.Add(CurrentRecipe);
         h.Add(CycleTicksLeft);
         h.Add(_nextAutoRecipe);
-        h.Add(_lastDay);
+        h.Add(Times);
         h.Add(Gathered);
         h.Add(TakenBy);
         h.Add(CaptureTicks);

@@ -26,7 +26,9 @@ Det finns två sätt att nå värden:
 - **Ett gemensamt virtuellt nätverk (enklast).** Alla installerar Tailscale eller ZeroTier, som är gratis för en handfull personer, och går med i samma nätverk. Värdens adress är då den adress värdens dator har i det nätverket (i Tailscale står den i programmets lista över enheter, och börjar på 100).
 - **En öppen port.** Värden öppnar port 7958 (UDP) i sin router och pekar den mot sin dator. Värdens adress är då hemmets adress mot internet.
 
-Om någon tappar kontakten väntar spelet i högst 30 sekunder. Kommer spelaren tillbaka räknar spelet ikapp; annars tar datorn över gården. Försvinner värden är matchen slut.
+Om någon tappar kontakten väntar spelet i högst 30 sekunder. Kommer spelaren tillbaka räknar spelet ikapp; annars tar datorn över gården.
+
+Försvinner värden blir en av de andra värd, och matchen går vidare. Går värden med flit tar det någon sekund. Kraschar värdens dator väntar de andra i 30 sekunder först. För att det ska fungera måste de andra kunna nå den nya värden, vars port är 7958 plus platsen i lobbyn (7959, 7960 och så vidare). I ett gemensamt virtuellt nätverk går det av sig självt, om Windows brandvägg får släppa in spelet. Med en öppen port i värdens router går det inte: då spelar var och en vidare mot datorn.
 
 Om spelet säger att matchen har gått isär har de två datorerna räknat olika. Då sparas en reprisfil hos var och en. Skicka båda filerna till Aron.
 

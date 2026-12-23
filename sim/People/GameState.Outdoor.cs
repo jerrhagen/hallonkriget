@@ -1,3 +1,4 @@
+using System;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -36,8 +37,12 @@ public sealed partial class GameState
         TilePoint? target = null;
         if (home.Def.FieldWidth > 0) recipe = NextFieldJob(home, p.Id, out target);
         else
+        {
+            var tiles = new TilePoint?[home.Def.Recipes.Length];
             recipe = home.NextOutdoorRecipe(r =>
-                (r.Gather ?? home.Def.Gather) is { } g && (target = FindGatherTile(home.Entrance, g, p.Id, IsInTheEast(p.Owner))) is not null);
+                (r.Gather ?? home.Def.Gather) is { } g && (tiles[Array.IndexOf(home.Def.Recipes, r)] = FindGatherTile(home.Entrance, g, p.Id, IsInTheEast(p.Owner))) is not null, _needFor ??= NeedFor);
+            if (recipe >= 0) target = tiles[recipe];
+        }
         if (recipe < 0 || target is not { } tile || !WalkTo(p, tile)) return false;
 
         home.BeginOutdoor(recipe);
@@ -110,8 +115,7 @@ public sealed partial class GameState
         }
         if (sow is null) return -1;
         target = sow;
-        int n = farm.Def.Recipes.Length;
-        return farm.SelectedRecipe >= 0 ? farm.SelectedRecipe : farm.Gathered % n;
+        return farm.NextCrop(_needFor ??= NeedFor);
     }
 
     /// <summary>Framme vid rutan: arbetet börjar. Gångtiden dit och hem dras från receptets tid.</summary>

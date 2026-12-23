@@ -15,7 +15,8 @@ namespace Hallonkriget.Game.Net;
 ///
 /// Efter "--": --roll=vard|gast, --namn, --logg=fil, --repris=fil, --port, --adress, --karta, --spelare=2 (så
 /// många innan värden startar), --minuter=3 (speltid), --takt=1 (klockans fart), --avvik=tick planterar ett fel,
-/// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas.
+/// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas, och --lamna=tick
+/// lämnar matchen med flit.
 /// </summary>
 public partial class Natprov : Node
 {
@@ -51,6 +52,12 @@ public partial class Natprov : Node
             : NetGame.Join(data, name, $"{Arg("adress", "127.0.0.1")}:{port}");
         _session.LobbyChanged += OnLobby;
         _session.MatchStarted += OnStarted;
+        Listen();
+        Log($"REDO {name}");
+    }
+
+    private void Listen()
+    {
         _session.Desynced += tick => Log($"AVVIKELSE {tick}");
         _session.TakenOver += p => Log($"OVERTAG {p} {_session.Game!.State.TickCount}");
         _session.Ended += reason =>
@@ -58,8 +65,16 @@ public partial class Natprov : Node
             Log($"SLUT {reason}");
             QuitSoon(0);
         };
-        Log($"REDO {name}");
+        _session.BecameHost += host =>
+        {
+            Log($"VARD {host.HostPlayer} {host.Game!.State.TickCount}");
+            _session = host;
+            Listen();
+        };
+        if (_onTick is not null) _session.Ticked += _onTick;
     }
+
+    private Action? _onTick;
 
     private void Log(string line) => _log.WriteLine(line);
 
@@ -79,9 +94,11 @@ public partial class Natprov : Node
         var player = new RandomPlayer(game.LocalPlayer, (ulong)(1958 + game.LocalPlayer)) { Percent = 10 };
         int wrongAt = int.Parse(Arg("avvik", "-1"));
         var freeze = Arg("frys", "-1,0").Split(',').Select(int.Parse).ToArray();
-        _session.Ticked += () =>
+        int leaveAt = int.Parse(Arg("lamna", "-1"));
+        _onTick = () =>
         {
             var state = game.State;
+            if (state.TickCount == leaveAt) QuitSoon(0);
             if (state.TickCount == wrongAt) state.Rng.NextULong();
             if (state.TickCount == freeze[0]) OS.DelayMsec(freeze[1] * 1000);
             if (state.TickCount % Lockstep.ChecksumInterval == 0 && state.TickCount <= _lastTick) Log($"SUMMA {state.TickCount} {state.Hash():x16}");
@@ -94,6 +111,7 @@ public partial class Natprov : Node
             }
             if (state.TickCount < _lastTick) player.Play(state, _match.Submit);
         };
+        _session.Ticked += _onTick;
     }
 
     private void SaveReplay()
