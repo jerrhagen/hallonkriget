@@ -8,7 +8,7 @@ Spelets sida av multiplayer. Logiken ligger i `net/`; här finns ENet, matchen s
 | `LocalMatch.cs` | En match på den här datorn |
 | `NetMatch.cs` | En match mot andra |
 | `NetGame.cs` | Vägen in: `Host`, `Join`, `Update`, och texter när det tar slut |
-| `EnetTransport.cs` | Transporten med `ENetConnection`, port 7958 (UDP) |
+| `EnetTransport.cs` | Transporten med `ENetConnection`, port 7958 (UDP). Den som blir värd mitt i matchen öppnar 7958 plus sitt spelarnummer (`EnetHeirs`) |
 | `Natprov.tscn`, `natprov.py` | Provet |
 
 ## Så används det
@@ -34,7 +34,7 @@ Skapa `NetMatch` i `MatchStarted`, inte senare: den sparar reprisen om spelen g�
 
 `NetMatch.Notice` är texten spelaren ska se ("Väntar på Kalle, 22 s"), eller null. `Speed` går inte att ändra och är 0 medan matchen står still.
 
-Går spelen isär sparar varje spelare `user://spara/avvikelse_<tid>_tick<n>_spelare<n>.hkr`. Samla in filerna och kör
+Tar matchen slut för att förbindelsen gör det sparas reprisen som `avbruten_<tid>_spelare<n>.hkr` i samma mapp. Går spelen isär sparar varje spelare `user://spara/avvikelse_<tid>_tick<n>_spelare<n>.hkr`. Samla in filerna och kör
 
 ```
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr
@@ -60,7 +60,7 @@ python game/Net/natprov.py                        # 3 minuter i normal fart
 python game/Net/natprov.py --fall alla --takt 4   # alla fallen, klockan fyra gånger så fort
 ```
 
-Fallen är `normal`, `avvik` (ett planterat fel), `ater` (gästens process dödas och startas om), `frys` (gästen står still tills förbindelsen bryts) och `overtag` (gästen kommer aldrig tillbaka). Skriptet jämför kontrollsumman var tionde tick och sedan repriserna med `jamfor`, och svarar med 0 om allt gick bra. Projektet ska vara importerat och byggt (se `CLAUDE.md`), och `--godot` eller `GODOT` pekar ut Godot om det inte ligger på standardplatsen. Testerna i `net.tests/` prövar samma saker i minnet, med fyra spelare, fördröjning och omkastning.
+Fallen är `normal`, `avvik` (ett planterat fel), `ater` (gästens process dödas och startas om), `frys` (gästen står still tills förbindelsen bryts) och `overtag` (gästen kommer aldrig tillbaka), `vardgar` och `varddod` (tre spelare, och värden lämnar eller dödas: en gäst blir värd och de två spelar klart). Skriptet jämför kontrollsumman var tionde tick och sedan repriserna med `jamfor`, och svarar med 0 om allt gick bra. Projektet ska vara importerat och byggt (se `CLAUDE.md`), och `--godot` eller `GODOT` pekar ut Godot om det inte ligger på standardplatsen. Testerna i `net.tests/` prövar samma saker i minnet, med fyra spelare, fördröjning och omkastning.
 
 ## Över internet
 

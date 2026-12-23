@@ -47,7 +47,7 @@ public partial class GameMenu : Control
             leave.OnPress(() =>
             {
                 if (asked || _hud.State.Winner >= 0 || _hud.Match is NetMatch { Session.Phase: SessionPhase.Ended }) _hud.LeaveRequested?.Invoke();
-                else leave.Text = _hud.Match is NetMatch { Session: HostSession } ? "Slut för alla. Lämna?" : "Datorn tar över. Lämna?";
+                else leave.Text = "Datorn tar över. Lämna?";
                 asked = true;
             });
             rows.With(

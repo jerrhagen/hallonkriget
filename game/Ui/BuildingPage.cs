@@ -253,11 +253,13 @@ public partial class BuildingPage : Page
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);
-        if (b.Def.Daily)
+        if (b.Def.MorningTrades > 0)
         {
-            // Ett byte om dagen, så snart det ligger tillräckligt på pallen.
-            if (GameClock.IsSunday(Hud.State.TickCount)) return ("Ingen hämtning på söndagar", Style.Faded);
-            return b.Def.Recipes[0].In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count) is { Count: > 0 } wanted ? ($"Väntar på {Named(wanted.Good)}", Style.Faded) : ("Hämtat för i dag", Style.Faded);
+            // Allt som står på pallen byts på en gång när bilen kommer.
+            int now = Hud.State.TickCount;
+            bool later = GameClock.Hour(now) >= GameClock.DairyHour;
+            string when = GameClock.Weekday(now) == 6 || (later && GameClock.Weekday(now) == 5) ? "på måndag" : later ? "i morgon" : "i dag";
+            return ($"Hämtas {when} klockan 6", Style.Faded);
         }
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);
@@ -276,7 +278,8 @@ public partial class BuildingPage : Page
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
         // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
-        if (b.Def.Recipes.Length > 0 && b.Def.Recipes[Math.Max(0, b.SelectedRecipe)].In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good)) is { Count: > 0 } locked)
+        var locks = Turns(b).Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good))).ToList();
+        if (locks.Count > 0 && locks.All(a => a.Count > 0) && locks[0] is var locked)
             return ($"Spärrat: {Named(locked.Good)}", Style.Red);
         return (Idle(b, who), Style.Faded);
     }
@@ -313,13 +316,19 @@ public partial class BuildingPage : Page
     /// <summary>Varför arbetaren står still: utlagret är fullt, eller så saknas en vara.</summary>
     private string Idle(Building b, string who)
     {
-        if (b.Def.Recipes.Length == 0) return $"{who} är på plats";
-        var recipe = b.Def.Recipes[Math.Max(0, b.SelectedRecipe)];
-        if (recipe.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))) return "Utlagret är fullt";
-        if (recipe.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count) is { Count: > 0 } lacking) return $"Väntar på {Named(lacking.Good)}";
+        var turns = Turns(b).ToList();
+        if (turns.Count == 0) return $"{who} är på plats";
+        // Huset som turas om står still först när inget av recepten går. Då sägs det som fattas till det första med plats i utlagret.
+        var roomy = turns.Where(r => !r.Out.Any(a => b.OutputCount(a.Good) + a.Count > Math.Max(Building.StockLimit, a.Count))).ToList();
+        if (roomy.Count == 0) return "Utlagret är fullt";
+        var missing = roomy.Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count)).Where(a => a.Count > 0).ToList();
+        if (missing.Count > 0) return $"Väntar på {Named(missing[0].Good)}";
         if (b.Def.FieldWidth > 0) return "Grödan växer";
-        return (recipe.Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
+        return (roomy[0].Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
     }
+
+    /// <summary>Receptet som är valt, eller alla som huset turas om mellan.</summary>
+    private static IEnumerable<Recipe> Turns(Building b) => b.Def.Recipes.Where((_, i) => b.TakesTurn(i));
 
     /// <summary>Mätaren under namnet, i procent, eller -1 när huset inte har någon.</summary>
     private (double Percent, string Color) Progress(Building b)
@@ -509,7 +518,7 @@ public partial class BuildingPage : Page
     /// <summary>Varan behövs för det som ska göras och är slut här.</summary>
     private bool Lacks(Building b, int good) =>
         b.InputCount(good) == 0 && (b.Def.Table == 0 || b.InputTotal == 0) && !Hud.Waiting.IsBlocked(b, good) && b.CurrentRecipe < 0 &&
-        (b.SelectedRecipe < 0 ? !b.Def.IsTrade : b.Def.Recipes[b.SelectedRecipe].In.Any(a => a.Good == good));
+        (b.Def.Recipes.Length == 0 || Turns(b).Any(r => r.In.Any(a => a.Good == good)));
 
     // ---- Recepten och bytena ----
 
@@ -526,9 +535,7 @@ public partial class BuildingPage : Page
     {
         AddChild(Style.Divider());
         var row = Grid(5);
-        // Kärnan turas om mellan alla recept, också de som lägret eller uppdraget inte har nytta av. Finns det sådana får
-        // man välja ett: annars går järnet åt till syfingerborgar som ingen ska ha.
-        bool takesTurns = Products(b).Count() == b.Def.Recipes.Length;
+        bool takesTurns = Products(b).Count() > 1;
         foreach (var recipe in Products(b))
         {
             int index = Array.IndexOf(b.Def.Recipes, recipe);
@@ -544,7 +551,7 @@ public partial class BuildingPage : Page
                 button.Circled = Hud.Waiting.Recipe(b) != index && Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
             });
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
-                .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om mellan alla." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om. Klicka för att bara göra den här." : ""));
+                .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om. Det som behövs går först." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om, det som behövs först. Klicka för att bara göra den här." : ""));
             row.AddChild(button);
         }
         AddChild(row);

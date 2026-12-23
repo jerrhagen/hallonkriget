@@ -312,8 +312,9 @@ public class AllBuildingsTests
         Assert.Equal(1, hall.OutputCount(G("traktor")));
     }
 
+    /// <summary>Mejeribilen kommer klockan sex varje morgon utom på söndagen, och köper all mjölk som står på pallen.</summary>
     [Fact]
-    public void MilkStandTradesMilkForCoffeeEveryMorningButSunday()
+    public void MilkStandTradesAllItsMilkForCoffeeEveryMorningButSunday()
     {
         var s = NewMatch();
         s.Map.SetTerrain(new TilePoint(20, 31), Terrain.Road);
@@ -321,19 +322,57 @@ public class AllBuildingsTests
         var pall = Working(s, "mjolkpallen", 20, 30, player: 1);
         for (int i = 0; i < 4; i++) pall.PutInput(G("mjolk"));
 
-        int day = GameClock.WeekTicks / 7;
-        Run(s, day - 2);
-        Assert.Equal(1, pall.OutputCount(G("kaffe")));
-        Run(s, day);
-        Assert.Equal(2, pall.OutputCount(G("kaffe")));
+        const int day = GameClock.WeekTicks / 7, soon = 20;
+        int morning = day / 4;
+        Run(s, morning - s.TickCount - 5);
+        Assert.Equal(0, pall.OutputCount(G("kaffe")));
+        Run(s, soon);
+        Assert.Equal(4, pall.OutputCount(G("kaffe")));
+        Assert.Equal(4, s.Players[1].Produced[G("kaffe")]);
         Assert.Equal(0, pall.InputCount(G("mjolk")));
 
+        // Mjölken som kommer efter bilen får vänta till nästa morgon.
+        while (pall.TakeOutput(G("kaffe"))) { }
+        while (pall.InputSpace(G("mjolk")) > 0) pall.PutInput(G("mjolk"));
+        Assert.Equal(10, pall.InputCount(G("mjolk")));
+        Run(s, day - 2 * soon);
+        Assert.Equal(0, pall.OutputCount(G("kaffe")));
+        Run(s, 2 * soon);
+        Assert.Equal(10, pall.OutputCount(G("kaffe")));
+
         // Söndag: ingen mejeribil.
+        while (pall.TakeOutput(G("kaffe"))) { }
         while (!GameClock.IsSunday(s.TickCount)) Run(s, 1);
         for (int i = 0; i < 2; i++) pall.PutInput(G("mjolk"));
-        Run(s, day - 10);
+        Run(s, day);
+        Assert.Equal(0, pall.OutputCount(G("kaffe")));
+        Run(s, morning + soon);
         Assert.Equal(2, pall.OutputCount(G("kaffe")));
-        Run(s, 25);
-        Assert.Equal(3, pall.OutputCount(G("kaffe")));
+    }
+
+    /// <summary>
+    /// Pallen är Storgårdens eget hus och ska löna sig: samma mjölk ger dubbelt så mycket kaffe som i lanthandeln,
+    /// ingen arbetare behövs, och en pall ger sextio koppar i veckan. Gården dricker runt hundra på en match.
+    /// </summary>
+    [Fact]
+    public void MilkStandBeatsTheShop()
+    {
+        var stand = Data.Building("mjolkpallen");
+        var here = Assert.Single(stand.Recipes);
+        var shop = Data.Building("lanthandeln").Recipes.Single(r => r.Out[0].Good == G("kaffe") && r.In[0].Good == G("mjolk"));
+        Assert.True(here.Out[0].Count * shop.In[0].Count >= 2 * shop.Out[0].Count * here.In[0].Count);
+        Assert.Null(stand.Worker);
+
+        var s = NewMatch();
+        s.Map.SetTerrain(new TilePoint(20, 31), Terrain.Road);
+        var pall = Working(s, "mjolkpallen", 20, 30, player: 1);
+        int cups = 0;
+        for (int t = 0; t < GameClock.WeekTicks; t++)
+        {
+            while (pall.InputSpace(G("mjolk")) > 0) pall.PutInput(G("mjolk"));
+            Run(s, 1);
+            while (pall.TakeOutput(G("kaffe"))) cups++;
+        }
+        Assert.Equal(60, cups);
     }
 }

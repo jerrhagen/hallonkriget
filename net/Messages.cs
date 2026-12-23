@@ -49,9 +49,16 @@ public sealed record Choose(int Revision, Faction Faction, bool Ready) : NetMess
 /// <summary>
 /// Matchen börjar, eller fortsätter för den som återansluter. Setup är en tom reprisfil: frö, karta,
 /// spelare, regelversion och speldatans kontrollsumma. OwnFrom är första steget där värden saknar
-/// mottagarens egna kommandon.
+/// mottagarens egna kommandon. Host är värdens spelarnummer och Step första steget den inte har kört: är det en ny värd
+/// skickar mottagaren alla listor den har från det steget.
 /// </summary>
-public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup) : NetMessage;
+public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup, byte Host = 0, int Step = 0) : NetMessage;
+
+/// <summary>
+/// Spelarnas adresser, i nummerordning, som värden ser dem. Försvinner värden ansluter de andra till den första av dem.
+/// Tom för datorn, för värden själv och för den som inte går att nå.
+/// </summary>
+public sealed record Heirs(IReadOnlyList<string> Addresses) : NetMessage;
 
 /// <summary>En spelares alla kommandon för ett steg, oftast inga.</summary>
 public sealed record StepBatch(byte Player, int Step, Command[] Commands) : NetMessage;
@@ -75,7 +82,7 @@ public sealed record Leave : NetMessage;
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 1;
+    public const int ProtocolVersion = 2;
 
     public const int MaxNameLength = 20;
     private const int MaxCommandsPerBatch = 20_000;
@@ -93,6 +100,7 @@ public static class NetCodec
         Checksum = 8,
         Desync = 9,
         Leave = 10,
+        Heirs = 11,
     }
 
     public static byte[] Encode(NetMessage message)
@@ -145,6 +153,13 @@ public static class NetCodec
                 foreach (var name in m.Names) WriteString(s, name);
                 WriteInt(s, m.Setup.Length);
                 s.Write(m.Setup);
+                s.WriteByte(m.Host);
+                WriteInt(s, m.Step);
+                break;
+            case Heirs m:
+                s.WriteByte((byte)Kind.Heirs);
+                WriteInt(s, m.Addresses.Count);
+                foreach (var address in m.Addresses) WriteString(s, address);
                 break;
             case StepBatch m:
                 s.WriteByte((byte)Kind.Batch);
@@ -239,7 +254,15 @@ public static class NetCodec
                 for (int i = 0; i < names.Length; i++) names[i] = ReadString(s);
                 var setup = new byte[ReadCount(s, s.Length - s.Position)];
                 s.ReadExactly(setup);
-                return new StartMatch(you, token, ownFrom, names, setup);
+                byte host = ReadByte(s);
+                if (you >= names.Length || host >= names.Length) throw new InvalidDataException("Spelaren finns inte i matchen");
+                return new StartMatch(you, token, ownFrom, names, setup, host, ReadCount(s, int.MaxValue / Lockstep.TicksPerStep));
+            }
+            case Kind.Heirs:
+            {
+                var addresses = new string[ReadCount(s, 8)];
+                for (int i = 0; i < addresses.Length; i++) addresses[i] = ReadString(s);
+                return new Heirs(addresses);
             }
             case Kind.Batch:
             {

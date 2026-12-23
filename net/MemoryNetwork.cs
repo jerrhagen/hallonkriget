@@ -6,11 +6,14 @@ namespace Hallonkriget.Net;
 /// Ett nät i minnet, för tester: en värd och hur många klienter som helst i samma process. Klockan
 /// ställs av testet. Varje meddelande fördröjs slumpmässigt mellan MinDelayMs och MaxDelayMs, och med
 /// Reorder kan ett senare meddelande hinna före ett tidigare. Samma frö ger samma nät varje gång.
+///
+/// Varje klient sitter vid en egen dator med en egen adress, och kan själv bli värd där (HeirsFor).
 /// </summary>
 public sealed class MemoryNetwork
 {
     private readonly Rng _rng;
     private readonly Host _host;
+    private readonly List<Machine> _machines = new();
     private long _order;
 
     public long Now { get; set; }
@@ -23,13 +26,39 @@ public sealed class MemoryNetwork
 
     public ITransport HostTransport => _host;
 
+    /// <summary>De andra sitter bakom var sin router: ingen når den som blir värd senare.</summary>
+    public bool OnlyTheFirstHostCanBeReached { get; set; }
+
     public MemoryNetwork(ulong seed)
     {
         _rng = new Rng(seed);
-        _host = new Host(this);
+        _host = new Host(this, NewMachine());
+        _host.Machine.Host = _host;
     }
 
-    public ITransport CreateClient() => new Client(this);
+    private Machine NewMachine()
+    {
+        _machines.Add(new Machine($"dator {_machines.Count}"));
+        return _machines[^1];
+    }
+
+    public ITransport CreateClient()
+    {
+        var machine = NewMachine();
+        return machine.Client = new Client(this, machine, _host.Machine);
+    }
+
+    /// <summary>Vägen till en ny värd för den som sitter vid klientens dator.</summary>
+    public IHeirs HeirsFor(ITransport client) => new MemoryHeirs(this, ((Client)client).Machine);
+
+    /// <summary>Datorn dör. Allt på väg till och från den försvinner, och de andra märker att förbindelsen är bruten.</summary>
+    public void Kill(ITransport transport)
+    {
+        var machine = transport is Host h ? h.Machine : ((Client)transport).Machine;
+        machine.Blocked = true;
+        machine.Host?.CutAll();
+        if (machine.Client?.Link is { Open: true } link) link.Cut(0);
+    }
 
     /// <summary>
     /// Klipper en klients förbindelse. Det som är på väg försvinner. Klienten märker det genast, värden
@@ -37,12 +66,29 @@ public sealed class MemoryNetwork
     /// </summary>
     public void Cut(ITransport client, int hostNoticesAfterMs = 0, bool blocked = false)
     {
-        var c = (Client)client;
-        c.Blocked = blocked;
-        if (c.Link is { Open: true } link) link.Cut(hostNoticesAfterMs);
+        var machine = ((Client)client).Machine;
+        machine.Blocked = blocked;
+        if (machine.Client?.Link is { Open: true } link) link.Cut(hostNoticesAfterMs);
     }
 
-    public void Unblock(ITransport client) => ((Client)client).Blocked = false;
+    public void Unblock(ITransport client) => ((Client)client).Machine.Blocked = false;
+
+    /// <summary>En dator på nätet. Klienten byts när spelaren ansluter till en ny värd.</summary>
+    private sealed class Machine(string address)
+    {
+        public string Address => address;
+        public bool Blocked { get; set; }
+        public Host? Host { get; set; }
+        public Client? Client { get; set; }
+    }
+
+    private sealed class MemoryHeirs(MemoryNetwork net, Machine machine) : IHeirs
+    {
+        public ITransport OpenHost(int player) => machine.Host = new Host(net, machine);
+
+        public ITransport ClientTo(string address, int player) =>
+            machine.Client = new Client(net, machine, net._machines.Single(m => m.Address == address));
+    }
 
     /// <summary>Brevlådan i en ände: det som är på väg, med tiden det kommer fram.</summary>
     private sealed class Inbox
@@ -76,14 +122,14 @@ public sealed class MemoryNetwork
     }
 
     /// <summary>En anslutning mellan en klient och värden.</summary>
-    private sealed class Link(MemoryNetwork net, Client client, int peer)
+    private sealed class Link(MemoryNetwork net, Client client, Host host, int peer)
     {
-        public int Peer => peer;
+        public Client Client => client;
         public bool Open { get; private set; } = true;
 
         public void Send(bool toHost, TransportEventKind kind, byte[]? data = null)
         {
-            var box = toHost ? net._host.Inbox : client.Inbox;
+            var box = toHost ? host.Inbox : client.Inbox;
             long at = net.Now + net._rng.Range(net.MinDelayMs, net.MaxDelayMs);
             if (!net.Reorder || kind != TransportEventKind.Message) at = Math.Max(at, box.LatestFrom(this, net.Now));
             box.Post(at, ++net._order, this, new TransportEvent(kind, toHost ? peer : ITransport.HostPeer, data ?? Array.Empty<byte>()));
@@ -100,21 +146,22 @@ public sealed class MemoryNetwork
         public void Cut(int hostNoticesAfterMs)
         {
             Open = false;
-            net._host.Inbox.DropFrom(this);
+            host.Inbox.DropFrom(this);
             client.Inbox.DropFrom(this);
             client.Inbox.Post(net.Now, ++net._order, this, new TransportEvent(TransportEventKind.Disconnected, ITransport.HostPeer, Array.Empty<byte>()));
-            net._host.Inbox.Post(net.Now + hostNoticesAfterMs, ++net._order, this, new TransportEvent(TransportEventKind.Disconnected, peer, Array.Empty<byte>()));
+            host.Inbox.Post(net.Now + hostNoticesAfterMs, ++net._order, this, new TransportEvent(TransportEventKind.Disconnected, peer, Array.Empty<byte>()));
         }
     }
 
-    private sealed class Host(MemoryNetwork net) : ITransport
+    private sealed class Host(MemoryNetwork net, Machine machine) : ITransport
     {
         private readonly List<Link> _links = new();
+        public Machine Machine => machine;
         public Inbox Inbox { get; } = new();
 
         public Link Accept(Client client)
         {
-            var link = new Link(net, client, _links.Count + 1);
+            var link = new Link(net, client, this, _links.Count + 1);
             _links.Add(link);
             return link;
         }
@@ -130,28 +177,37 @@ public sealed class MemoryNetwork
 
         public void Disconnect(int peer) => _links[peer - 1].Close(byHost: true);
 
+        public string AddressOf(int peer) => _links[peer - 1].Client.Machine.Address;
+
         public bool TryReceive(out TransportEvent e) => Inbox.TryTake(net, out e);
+
+        public void CutAll()
+        {
+            foreach (var link in _links)
+                if (link.Open) link.Cut(0);
+        }
 
         public void Dispose()
         {
+            if (machine.Host == this) machine.Host = null;
             foreach (var link in _links) link.Close(byHost: true);
         }
     }
 
-    private sealed class Client(MemoryNetwork net) : ITransport
+    private sealed class Client(MemoryNetwork net, Machine machine, Machine target) : ITransport
     {
         public Inbox Inbox { get; } = new();
         public Link? Link { get; private set; }
-        public bool Blocked { get; set; }
+        public Machine Machine => machine;
 
         public void Connect()
         {
-            if (Blocked)
+            if (machine.Blocked || target.Blocked || target.Host is not { } host || (net.OnlyTheFirstHostCanBeReached && host != net._host))
             {
                 Inbox.Post(net.Now + net.MaxDelayMs, ++net._order, null, new TransportEvent(TransportEventKind.Disconnected, ITransport.HostPeer, Array.Empty<byte>()));
                 return;
             }
-            Link = net._host.Accept(this);
+            Link = host.Accept(this);
             Link.Send(toHost: true, TransportEventKind.Connected);
             Link.Send(toHost: false, TransportEventKind.Connected);
         }
@@ -162,6 +218,8 @@ public sealed class MemoryNetwork
         }
 
         public void Disconnect(int peer) => Link?.Close(byHost: false);
+
+        public string AddressOf(int peer) => target.Address;
 
         public bool TryReceive(out TransportEvent e) => Inbox.TryTake(net, out e);
 

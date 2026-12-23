@@ -233,17 +233,8 @@ public class MatchTests
         table.RunUntil(() => rest.All(s => s.Ticks > stopped + 600), 120_000, "igång igen");
         Assert.All(rest, s => Assert.Equal(new[] { 2 }, s.TakenOverAt.Keys));
         Table.AssertSame(rest, stopped + 600);
-        Assert.Equal(GoodbyeReason.LostContact, gone.Session.EndReason);
-    }
-
-    [Fact]
-    public void WhenTheHostLeavesTheMatchEnds()
-    {
-        var table = Table.Playing(2, seed: 2);
-        table.Run(10_000);
-        table.Host.Leave();
-        table.Run(1_000);
-        Assert.Equal(GoodbyeReason.HostLeft, table.Seats[1].Session.EndReason);
+        // Den som inte når någon alls spelar vidare för sig själv, mot datorn.
+        Assert.True(gone.Session.IsHost);
     }
 
     /// <summary>En värd med en datorspelare och en gäst: datorn skickar inget, och ingen väntar på den.</summary>

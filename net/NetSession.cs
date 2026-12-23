@@ -44,7 +44,7 @@ public abstract class NetSession : IDisposable
     private const int CushionMs = TickMs / 2;
     private const int CushionEveryMs = 5_000;
 
-    protected readonly ITransport Transport;
+    protected ITransport Transport { get; private set; }
     protected readonly GameData Data;
     private bool _started;
     private long _accumulator, _lastCushion = -CushionEveryMs;
@@ -69,6 +69,9 @@ public abstract class NetSession : IDisposable
     public LobbyUpdate Lobby { get; protected set; } = new(0, 0, "", 0, Array.Empty<LobbySlot>());
 
     public abstract bool IsHost { get; }
+
+    /// <summary>Spelaren som är värd. Det är den första tills hen lämnar matchen.</summary>
+    public int HostPlayer { get; protected set; }
 
     /// <summary>Står förbindelsen med värden? För värden själv alltid sant.</summary>
     public virtual bool Connected => true;
@@ -99,6 +102,12 @@ public abstract class NetSession : IDisposable
     public event Action<int>? TakenOver;
 
     public event Action<GoodbyeReason>? Ended;
+
+    /// <summary>
+    /// Värden är borta och vi är värd nu. Den här sessionen är slut, och matchen går vidare i den nya: byt till den.
+    /// Lyssnar ingen på händelsen tar matchen slut i stället.
+    /// </summary>
+    public event Action<HostSession>? BecameHost;
 
     protected NetSession(ITransport transport, GameData data)
     {
@@ -210,14 +219,45 @@ public abstract class NetSession : IDisposable
 
     protected void BeginMatch(Lockstep game, IReadOnlyList<string> names)
     {
+        AdoptMatch(game, names);
+        MatchStarted?.Invoke();
+    }
+
+    /// <summary>Kopplar sessionen till matchen, som kan ha pågått en stund i en annan session.</summary>
+    protected void AdoptMatch(Lockstep game, IReadOnlyList<string> names)
+    {
         Game = game;
         Names = names;
         game.BatchReady += SendToOthers;
         game.ChecksumReady += SendToOthers;
-        game.Ticked += () => Ticked?.Invoke();
-        game.TakenOver += p => TakenOver?.Invoke(p);
+        game.Ticked += OnTicked;
+        game.TakenOver += OnTakenOver;
         Phase = SessionPhase.Playing;
-        MatchStarted?.Invoke();
+    }
+
+    private void OnTicked() => Ticked?.Invoke();
+    private void OnTakenOver(int player) => TakenOver?.Invoke(player);
+
+    protected bool CanBecomeHost => BecameHost is not null;
+
+    /// <summary>Lämnar över matchen till en ny session med oss som värd. Den här är slut, utan besked till någon.</summary>
+    protected void HandOver(HostSession host)
+    {
+        Game!.BatchReady -= SendToOthers;
+        Game.ChecksumReady -= SendToOthers;
+        Game.Ticked -= OnTicked;
+        Game.TakenOver -= OnTakenOver;
+        Phase = SessionPhase.Ended;
+        StalledSince = -1;
+        Transport.Dispose();
+        BecameHost!.Invoke(host);
+    }
+
+    /// <summary>Byter nät, för den som ska ansluta till en ny värd.</summary>
+    protected void UseTransport(ITransport transport)
+    {
+        Transport.Dispose();
+        Transport = transport;
     }
 
     protected void RaiseLobbyChanged() => LobbyChanged?.Invoke();

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Ai;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -44,6 +46,9 @@ public sealed class LocalMatch : IMatch
 
     /// <summary>Likadant i ett uppdrag, med dess spelplan.</summary>
     public MissionPlanPlayer? MissionPilot { get; set; }
+
+    /// <summary>Rådgivaren som har följt en laddad match från början, så att den minns vad den har sagt. Null i en ny match.</summary>
+    public Advisor? Advisor { get; private init; }
 
     private readonly List<Command> _pending = new();
     private readonly List<Command> _tickCommands = new();
@@ -134,7 +139,12 @@ public sealed class LocalMatch : IMatch
     public static LocalMatch Load(string path, GameData data)
     {
         var replay = SimReplay.FromBytes(File.ReadAllBytes(path));
-        var state = replay.Play(data);
-        return new LocalMatch(data, replay, state);
+        Advisor? advisor = null;
+        var state = replay.Play(data, afterTick: s =>
+        {
+            advisor ??= AdvisorCorner.AdvisorFor(s, 0);
+            if (!s.Players[0].Defeated) advisor.Update(s);
+        });
+        return new LocalMatch(data, replay, state) { Advisor = advisor };
     }
 }

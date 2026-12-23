@@ -2,6 +2,59 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Efter andra speltestet (O6)
+
+De fyra felen utanför gränssnittet som andra speltestet hittade, och rådgivarens minne.
+
+**Hus som turas om** gör bara det gården har nytta av, och det som behövs först (`sim/Buildings/GameState.Turns.cs`):
+
+- *Nytta*: varan går till ett hus, en enhet eller ett yrke som lägret får och uppdraget har låst upp, till ett av uppdragets mål, eller in i ett annat recept som är till nytta. Torpets snickarbod gör inga trälansar, Storgårdens smedja inga syfingerborgar, och i uppdrag 6 gör ingen det. Huset begär inte heller varorna till de andra recepten.
+- *Behövs*: det finns färre än fem på gården, eller mindre än husen och byggena väntar på. Målens varor behövs alltid.
+- Det som det finns nog av görs bara när inget av det som behövs kan göras. Ligger brädan till högaffeln i boden väntar smeden på den i stället för att göra lock av det sista järnet.
+- Samma regel gäller för bärplockaren och för vad bonden sår. Den som själv väljer ett recept får det, också om det är onödigt.
+- Panelen låter en välja "turas om" i alla hus med fler än ett recept igen.
+
+**Mjölkpallen:** mejeribilen kommer klockan sex varje morgon utom på söndagen och köper all mjölk som står på pallen, högst tio, en kopp per mjölk (`morning_trades` i `buildings.json`). Förut var det en kopp för två mjölk, en gång om dagen. Lanthandeln vill fortfarande ha två mjölk för koppen och kräver en handlare. En pall ger upp till 60 koppar i veckan (en timme) i stället för sex; en gård dricker runt hundra på en match. Bilen väntar inte: mjölken ska stå där klockan sex. Ändrar beslutet från fas 2 om "när dagen börjar", eftersom bilen annars åkte med den första flaskan.
+
+**Kaffedrängen** räcker till tio man, och två till tjugo:
+
+| | Före | Nu |
+| --- | --- | --- |
+| Koppar på brickan | 4 | en till var och en i armén som ingen annan dräng bär till, minst 4 och högst 10 (`tray_coffee`) |
+| Portioner mat | 4 | 4 |
+| Räcker till dem som står | intill | inom två rutor (`serve_radius`) |
+| Två drängar | gick till samma man | går åt var sitt håll |
+| Hungrig dräng mitt i rasten | gick och åt | bjuder först |
+| Sista minuten före rasten | gick hem efter mer | stannar om han har kaffe |
+| Hämtar kaffe | i förråden | i förråden, Lanthandeln och på mjölkpallen |
+
+Rasten är fortfarande en minut. Tio koppar till en ensam dräng från början vore fel: kaffet betalar också eleverna, så han tar inte mer än det finns soldater. Designdokumentet säger fyra koppar; det är ändrat här och i `produktionskedjor.md`.
+
+**Värden kan försvinna.** Den första av de andra blir värd och matchen går vidare från samma steg, med datorn på den gamla värdens gård. Hur det går till står i `net/README.md`. Säger värden hej då tar det någon sekund. Dör värdens dator väntar de andra först i 30 sekunder, lika länge som värden väntar på dem, så att den som bara har ett dåligt nät inte tappar sin plats. Provat med 1 600 slumpade matcher i minnet, där värden försvann mitt i ett steg, och i vissa av dem den nya värden också, och med tre riktiga processer (`natprov.py --fall vardgar` och `varddod`). `NetCodec.ProtocolVersion` är 2.
+
+- *Det som krävs:* de andra måste nå den nya värden på port 7958 plus dess plats i lobbyn. I Tailscale, ZeroTier och på samma hemmanät går det. Har bara den första värden öppnat en port i sin router når ingen någon annan; då spelar var och en vidare för sig själv mot datorn, från samma läge. Att ta sig förbi det kräver en server mellan spelarna, och det är förkastat.
+- *Med två spelare* spelar den som är kvar vidare mot datorn, som när gästen går.
+- Tar matchen ändå slut för att förbindelsen gör det sparas reprisen (`avbruten_…`), och beskedet säger var.
+
+**Rådgivaren minns efter en laddning.** Att ladda är att spela upp reprisen, och rådgivaren lyssnar nu medan det sker. Sparfilen är oförändrad.
+
+**Mätt** dator mot dator på Grannarna, normal, högst 120 minuter:
+
+| Mått | Före, 800 matcher | Nu, 800 matcher | `dator 400 normal --minuter=120` |
+| --- | --- | --- | --- |
+| Torpet, Storgården, oavgjort | 47,6, 52,1, 0,2 % | 48,4, 51,5, 0,1 % | 49,8, 50,3, 0 % |
+| Slut inom 45–75 minuter | 91,8 % | 92,8 % | 92,5 % |
+| Soldater utan kaffe per match, Torpet | 1,1 (6 % av dem som hade rast) | 0,9 (5 %) | |
+| Soldater utan kaffe per match, Storgården | 2,9 (15 %) | 1,3 (7 %) | |
+| Kaffe från pallen per match | 0,8 | 2,2 | |
+| Matchens första anfall | | | 27,7 soldater, minst 26, tidigast minut 41 |
+
+På de andra kartorna vann Storgården 55,5 procent på Slätten, 51 på Myrbäcken och 52,5 på Skogstjärnen (200 matcher var, slumpen ±7).
+
+De två första kolumnerna är mätta med delvis olika frön. Slumpen ensam ger ungefär ±3,5 procentenheter på 800 matcher. Datorn har sällan nytta av pallen: den bygger den runt minut 55, och matchen är slut runt 60. Pallen är till för den som spelar. Vill man att Storgårdens dator också ska använda den ska den flyttas till strax efter ladugården i `dator.json`, och lägren mätas om.
+
+Brödgården svarar ja, och alla uppdrag vinns av sina spelplaner med tre frön. Minst marginal har Kaffebrist: 15–21 soldater kvar och 6–12 förlorade. `Replay.RulesVersion` är 13, så äldre sparfiler går inte att ladda.
+
 ## 2026-12-23: Rättvisa startplatser (K1b)
 
 **Speglade i stället för vridna.** Marken var redan lika för alla, men husens dörrar vetter alltid åt söder. På en vriden karta hade den ena gården dörrarna mot grannen och den andra bort från den. Slätten, Myrbäcken och Skogstjärnen är nu speglade i sidled (`mirror`) och Hallonbacken i sidled och i höjdled (`mirror_both`). `half_turn` och `quarter_turn` finns kvar i formatet. Grannarna har fått namn och beskrivning i menyn; terrängen är orörd.

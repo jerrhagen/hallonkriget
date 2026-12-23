@@ -11,6 +11,8 @@ Fallen:
   frys      gästen står still i 12 sekunder så att förbindelsen bryts; den ska ansluta igen och
             räkna ikapp. Går alltid i normal fart
   overtag   gästens process dödas för gott; datorn ska ta över efter 30 sekunder
+  vardgar   tre spelare, och värden lämnar matchen; en gäst ska bli värd och de två spela klart
+  varddod   likadant, men värdens process dödas, så att gästerna först väntar i 30 sekunder
 
 Kräver Godot 4.4 .NET (--godot eller miljövariabeln GODOT) och dotnet. Svarar med 0 om allt gick bra.
 """
@@ -26,6 +28,9 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 GUESS = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64.exe"
 
 
+CASES = ["normal", "avvik", "ater", "frys", "overtag", "vardgar", "varddod"]
+
+
 class Failure(Exception):
     pass
 
@@ -37,8 +42,8 @@ class Peer:
         self.label = label
         self.log = folder / f"{label}.log"
         self.replay = folder / f"{label}.hkr"
-        args = dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
-                    karta=opts.karta, logg=self.log, repris=self.replay, **extra)
+        args = {**dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
+                       karta=opts.karta, logg=self.log, repris=self.replay), **extra}
         command = [str(opts.godot), "--headless", "--path", str(REPO / "game"), "res://Net/Natprov.tscn", "--"]
         self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
         self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
@@ -94,8 +99,51 @@ def compare_replays(a, b):
     return result.returncode, result.stdout.strip()
 
 
+def run_without_host(case, opts, folder):
+    """Värden försvinner efter en tredjedel. Gästerna ska mötas hos den första av dem och spela klart, lika."""
+    opts = argparse.Namespace(**{**vars(opts), "karta": "hallonbacken"})
+    last = opts.minuter * 600
+    playtime = opts.minuter * 60 / opts.takt
+    slack = 60
+    host = Peer(opts, folder, "vard", "vard", spelare=3, **({"lamna": last // 3} if case == "vardgar" else {}))
+    peers = [host]
+    try:
+        wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
+        for label in ("gast", "gast2"):
+            peers.append(Peer(opts, folder, label, "gast", namn=label))
+            wait("att gästen är med i lobbyn", lambda: any(label + ":" in " ".join(l) for l in host.lines("LOBBY")), slack, peers)
+        wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), slack, peers)
+        wait("en tredjedel av matchen", lambda: peers[1].tick() >= last // 3 - 20, playtime + slack, peers)
+        guests = peers[1:]
+        if case == "varddod":
+            host.kill()
+        gone = time.monotonic()
+        wait("att en gäst blir värd", lambda: any(p.lines("VARD") for p in guests), 2 * slack, guests)
+        waited = time.monotonic() - gone
+        wait("att matchen är slut", lambda: all(p.lines("KLART") for p in guests), playtime + 2 * slack, guests)
+        for p in guests:
+            p.sums_cache = p.sums()
+        wait("att processerna avslutas", lambda: all(p.process.poll() == 0 for p in guests), slack, guests)
+        if [len(p.lines("VARD")) for p in guests] != [1, 0]:
+            raise Failure("den första gästen och ingen annan ska bli värd")
+        # Den gäst som är klar först går, och då tar datorn över också den. Det första övertagandet är värdens.
+        taken = [p.lines("OVERTAG")[0][1:] for p in guests]
+        if taken[0] != taken[1] or taken[0][0] != "0":
+            raise Failure(f"datorn tog inte över värdens gård på samma tick: {taken}")
+        count = compare(guests, last)
+        code, text = compare_replays(*guests)
+        if code != 0:
+            raise Failure(f"repriserna skiljer sig:\n{text}")
+        return f"en gäst blev värd efter {waited:.0f} s, datorn tog över värdens gård vid tick {taken[0][1]}, {count} kontrollsummor lika hos båda gästerna och repriserna lika"
+    finally:
+        for p in peers:
+            p.close()
+
+
 def run(case, opts, folder):
     folder.mkdir(parents=True)
+    if case in ("vardgar", "varddod"):
+        return run_without_host(case, opts, folder)
     if case == "frys":
         opts = argparse.Namespace(**{**vars(opts), "takt": 1})
     last = opts.minuter * 600
@@ -162,7 +210,7 @@ def run(case, opts, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--fall", default="normal", choices=["normal", "avvik", "ater", "frys", "overtag", "alla"])
+    parser.add_argument("--fall", default="normal", choices=CASES + ["alla"])
     parser.add_argument("--minuter", type=int, default=3, help="speltid")
     parser.add_argument("--takt", type=int, default=1, help="klockans fart; 1 är som i spelet")
     parser.add_argument("--port", type=int, default=7958)
@@ -175,7 +223,7 @@ def main():
     # Jämförelsen körs med dotnet run, och ska inte behöva bygga mitt i ett prov.
     subprocess.run(["dotnet", "build", str(REPO / "sim.cli"), "-c", "Release", "-v", "q", "--nologo"], check=True, stdout=subprocess.DEVNULL)
     root = pathlib.Path(tempfile.mkdtemp(prefix="hallonkriget_natprov_"))
-    cases = ["normal", "avvik", "ater", "frys", "overtag"] if opts.fall == "alla" else [opts.fall]
+    cases = CASES if opts.fall == "alla" else [opts.fall]
     failed = 0
     for case in cases:
         try:

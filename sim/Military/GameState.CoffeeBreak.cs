@@ -10,8 +10,9 @@ namespace Hallonkriget.Sim;
 /// <summary>
 /// Kafferasten och kaffedrängen, designdokumentet (Mat och humör). Var tionde minut tar alla soldater
 /// rast där de står i en minut. Den som inte har fått kaffe när rasten är slut tappar 20 humör, och
-/// gruppen står still en minut till. Kaffet kommer med kaffedrängen, som bär 4 koppar och 4 portioner
-/// mat, eller från ett eget kafferep inom 8 rutor. Utanför rasten bjuder drängen hungriga soldater på mat.
+/// gruppen står still en minut till. Kaffet kommer med kaffedrängen, som bär upp till 10 koppar och 4 portioner
+/// mat och räcker dem till alla inom två rutor, eller från ett eget kafferep inom 8 rutor. Utanför rasten bjuder
+/// drängen hungriga soldater på mat.
 /// </summary>
 public sealed partial class GameState
 {
@@ -116,8 +117,9 @@ public sealed partial class GameState
     // ---- Kaffedrängen ----
 
     /// <summary>
-    /// Under rasten går drängen till närmaste soldat som väntar på kaffe. Annars till närmaste hungriga
-    /// soldat inom 20 rutor. Är brickan tom hämtar han kaffe och den bästa maten i närmaste förråd.
+    /// Under rasten går drängen till närmaste soldat som väntar på kaffe, och två drängar går åt var sitt håll.
+    /// Annars till närmaste hungriga soldat inom 20 rutor. Fattas det något på brickan hämtar han kaffe och den bästa
+    /// maten i närmaste förråd, men inte den sista minuten före rasten om han har kaffe att ge.
     /// </summary>
     private void UpdateServer(Person p, UnitDef u)
     {
@@ -127,8 +129,13 @@ public sealed partial class GameState
             return;
         }
 
+        // Kaffet först: rasten är kort, och hungern kan vänta en minut.
+        Person? guest = null;
+        if (p.TrayCoffee > 0) guest = NearestOwnSoldier(p, q => q.CoffeeDue, Data.Combat.ServeRadius)
+            ?? NearestOwnSoldier(p, q => q.CoffeeDue && !HasOtherServer(p, q), 40) ?? NearestOwnSoldier(p, q => q.CoffeeDue, 40);
+
         // Drängen äter själv ur brickan, eller på kafferepet när den är tom.
-        if (Hungry(p) || p.MealDue)
+        if (guest is null && (Hungry(p) || p.MealDue))
         {
             if (p.TrayFood > 0)
             {
@@ -139,13 +146,11 @@ public sealed partial class GameState
             if (TryGoEat(p)) return;
         }
 
-        Person? guest = null;
-        if (p.TrayCoffee > 0) guest = NearestOwnSoldier(p, q => q.CoffeeDue, 40);
         if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => q.MealDue && q.Job == PersonJob.Soldiering && !Data.Units[q.Unit].Server && Data.Units[q.Unit].Recruits > 0, int.MaxValue);
         if (guest is null && p.TrayFood > 0) guest = NearestOwnSoldier(p, q => q.Mood * 100 <= MaxMood(q) * Data.Combat.SoldierEatAt && q.Job == PersonJob.Soldiering && Data.Units[q.Unit].Recruits > 0, 20);
         if (guest is not null)
         {
-            if (Chebyshev(guest.Tile, p.Tile) <= 1)
+            if (Chebyshev(guest.Tile, p.Tile) <= Data.Combat.ServeRadius)
             {
                 StopWalking(p);
                 Serve(p, guest);
@@ -156,7 +161,7 @@ public sealed partial class GameState
             return;
         }
 
-        if ((p.TrayCoffee < Data.Combat.Tray || p.TrayFood < Data.Combat.Tray) && NearestStoreWithTray(p) is { } store)
+        if (!(p.TrayCoffee > 0 && BreakIsNear) && (p.TrayCoffee < CoffeeWanted(p) || p.TrayFood < Data.Combat.Tray) && NearestStoreWithTray(p) is { } store)
         {
             if (p.Tile == store.Entrance)
             {
@@ -173,6 +178,41 @@ public sealed partial class GameState
         var slot = SlotFor(g, g.Members.IndexOf(p.Id), p);
         if (p.Tile == slot) StopWalking(p);
         else if (PathGoal(p) == slot || WalkTo(p, slot)) FollowPath(p, u);
+    }
+
+    /// <summary>Mindre än en minut till nästa rast, eller mitt i den.</summary>
+    private bool BreakIsNear
+    {
+        get
+        {
+            int every = Data.Combat.BreakEveryTicks;
+            return every > 0 && (IsCoffeeBreak || every - TickCount % every <= Data.Combat.BreakTicks);
+        }
+    }
+
+    /// <summary>Är en annan dräng med kaffe redan framme hos soldaten eller på väg dit?</summary>
+    private bool HasOtherServer(Person p, Person guest)
+    {
+        foreach (var q in _people)
+            if (q.Owner == p.Owner && q.Id != p.Id && q.TrayCoffee > 0 && q.Role == PersonRole.Soldier
+                && Chebyshev(PathGoal(q) ?? q.Tile, guest.Tile) <= Data.Combat.ServeRadius) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Så många koppar vill drängen ha på brickan: en till var och en i armén som ingen annan dräng bär till, minst fyra
+    /// och högst tio. Kaffet betalar också eleverna i Lillstugan, så han tar inte mer än det finns soldater.
+    /// </summary>
+    private int CoffeeWanted(Person p)
+    {
+        int cups = 0;
+        foreach (var q in _people)
+        {
+            if (q.Owner != p.Owner) continue;
+            if (DrinksCoffee(q)) cups++;
+            else if (q.Id != p.Id) cups -= q.TrayCoffee;
+        }
+        return IntMath.Clamp(cups, Data.Combat.Tray, Data.Combat.TrayCoffee);
     }
 
     private Person? NearestOwnSoldier(Person p, System.Func<Person, bool> wants, int radius)
@@ -207,16 +247,19 @@ public sealed partial class GameState
         }
     }
 
-    /// <summary>Närmaste egna förråd som har kaffe eller mat som får plats på brickan.</summary>
+    /// <summary>
+    /// Närmaste egna hus som har kaffe eller mat som får plats på brickan: ett förråd, eller Lanthandeln och mjölkpallen
+    /// med kaffe som ingen bärare är på väg efter.
+    /// </summary>
     private Building? NearestStoreWithTray(Person p)
     {
-        int coffee = Data.GoodIndex("kaffe");
+        int coffee = Data.GoodIndex("kaffe"), cups = CoffeeWanted(p);
         Building? best = null;
         int bestDistance = int.MaxValue;
         foreach (var b in _buildings)
         {
-            if (b.Owner != p.Owner || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            bool useful = (p.TrayCoffee < Data.Combat.Tray && b.CanGive(coffee) > 0) || (p.TrayFood < Data.Combat.Tray && TrayFoodIn(b, p) >= 0);
+            if (b.Owner != p.Owner || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            bool useful = (p.TrayCoffee < cups && Available(b, coffee) > 0) || (b.Def.IsStorage && p.TrayFood < Data.Combat.Tray && TrayFoodIn(b, p) >= 0);
             if (!useful) continue;
             int d = Distance(p.Tile, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
@@ -236,8 +279,9 @@ public sealed partial class GameState
 
     private void FillTray(Person p, Building store)
     {
-        int coffee = Data.GoodIndex("kaffe");
-        while (p.TrayCoffee < Data.Combat.Tray && store.CanGive(coffee) > 0 && store.TakeOutput(coffee)) p.TrayCoffee++;
+        int coffee = Data.GoodIndex("kaffe"), cups = CoffeeWanted(p);
+        while (p.TrayCoffee < cups && Available(store, coffee) > 0 && store.TakeOutput(coffee)) p.TrayCoffee++;
+        if (!store.Def.IsStorage) return;
         int food = TrayFoodIn(store, p);
         if (food < 0) return;
         p.TrayFoodGood = food;

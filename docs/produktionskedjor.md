@@ -34,7 +34,7 @@
 | Sylt | Köket | Hallon ×2 + ved | Kafferepet (+15, anfallsbonus) |
 | Svagdricka | Bryggstugan | Säd + vatten + ved | Kafferepet (+10, arbetsbonus) |
 | Surrogatkaffe | Rosteriet (Torpet) | Säd + ved | Lillstugan (2 per utbildning) |
-| Kaffe | Lanthandeln, mjölkpallen (Storgården) | Köps för 3 ägg, 2 ved, 1 korv eller 2 mjölk | Lillstugan, kafferasten, kafferepet (+20) |
+| Kaffe | Lanthandeln, mjölkpallen (Storgården) | Köps för 3 ägg, 2 ved, 1 korv eller 2 mjölk. På mjölkpallen räcker 1 mjölk | Lillstugan, kafferasten, kafferepet (+20) |
 | Verktyg | Snickarboden, lanthandeln | Brädor + järn, eller köps för 2 ved | Lillstugan (alla yrken utom bärare, hantlangare och rekryt) |
 | Räfsa | Snickarboden | Brädor | Logen: räfsbrigaden |
 | Högaffel | Smedjan | Järn + brädor | Logen: högaffelgardet |
@@ -89,7 +89,7 @@ Storlek är i rutor. Cykel är sekunder för en produktionsomgång när allt fin
 | Hundkojan | 1×1. Torpet får bygga en, Storgården tre | Båda | Ingen (hunden) | Korv ibland | Vakthund i kedja |  |
 | Uppfinnarverkstan | 2×2 | Torpet | Uppfinnare | Brädor ×3 + järn ×2 | Vedkatapult | 60 |
 | Maskinhallen | 3×3 | Storgården | Maskinist | Järn ×4 + brädor ×2 | Traktor | 90 |
-| Mjölkpallen | 1×1, vid landsväg | Storgården | Ingen | Mjölk ×2 | Kaffe, varje morgon utom söndag |  |
+| Mjölkpallen | 1×1, vid landsväg | Storgården | Ingen | Mjölk | Kaffe. Klockan sex varje morgon utom söndag, all mjölk som står där, högst 10 |  |
 
 ## Arbete ute på kartan
 
@@ -146,7 +146,7 @@ Allt levereras till logen av bärare. *Led* är hur många byggnader den längst
 | Högaffelgardet | Rekryt + högaffel + kastrullock + mössa | 3 | Trä, skrot, ull |
 | Slangbellepojkarna | Rekryt + slangbella. Ammunition kårt | 5 | Trä, gris och läder, bär |
 | Gåsskvadronen | Gås ×5 | 2 | Säd |
-| Kaffedrängen | Rekryt. Hämtar kaffe ×4 och mat ×4 i förråden | 0 | Kaffe, mat |
+| Kaffedrängen | Rekryt. Hämtar kaffe och mat ×4 i förråden, kaffet upp till ×10 när armén är så stor | 0 | Kaffe, mat |
 | Vedtraven | Byggnad + vedkastare + ved | 2 | Trä |
 | Hundkojan | Byggnad, hunden ingår. Korv ibland | 3 | Gris |
 | Höns-chocktruppen | Höna ×10 + syfingerborgar ×10. Ammunition ägg, ett ägg räcker till tio kast | 3 | Säd, skrot, trä |
