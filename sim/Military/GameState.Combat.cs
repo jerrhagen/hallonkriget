@@ -23,6 +23,7 @@ public sealed partial class GameState
     private void ResolveCombat()
     {
         CoffeeBreak();
+        ChurchTime();
         foreach (var p in _people)
         {
             if (p.Role != PersonRole.Soldier) continue;
@@ -33,7 +34,7 @@ public sealed partial class GameState
         foreach (var p in _people)
         {
             if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.StrikeTimer > 0) continue;
-            if (p.StepProgress < p.StepTotal) continue;
+            if (p.StepProgress < p.StepTotal || p.PauseTicks > 0 || IsInChurch(p)) continue;
             var u = Data.Units[p.Unit];
             if (p.Foe < 0)
             {
@@ -123,6 +124,7 @@ public sealed partial class GameState
     private void Hurt(Person target, int damage, Person? attacker)
     {
         if (target.Mood <= 0 || target.Job is PersonJob.ToHome or PersonJob.Resting) return;
+        EndPause(target);
         target.Mood -= damage;
         if (target.Role == PersonRole.Soldier)
         {
@@ -150,11 +152,13 @@ public sealed partial class GameState
             if (q.Inside || q.Mood <= 0 || q.Job is PersonJob.Resting or PersonJob.ToHome) continue;
             bool timid = IsTimid(q);
             int worst = 0;
+            var from = q.Tile;
             foreach (var (owner, tile, scare) in sources)
                 if (owner != q.Owner && scare.PerSecond > worst && (timid || !scare.TimidOnly) && Chebyshev(tile, q.Tile) <= scare.Radius)
-                    worst = scare.PerSecond;
+                    (worst, from) = (scare.PerSecond, tile);
             // Hönsen tappar dubbelt. Pysslingarna hör det andra inte bryr sig om (hunden, traktorn), men tappar inte mer än andra.
             if (worst > 0) Hurt(q, q.Unit >= 0 && timid ? worst * 2 : worst, null);
+            if (worst > 0) Frighten(q, from);
         }
     }
 

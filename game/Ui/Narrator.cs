@@ -94,6 +94,8 @@ public partial class Narrator : PanelContainer
         _left = 0;
         _taken.Clear();
         _threatened.Clear();
+        _pranks.Clear();
+        _stole = false;
         _besieged.Clear();
         _chased.Clear();
         _lookout = new(_hud.Me);
@@ -139,6 +141,7 @@ public partial class Narrator : PanelContainer
         bool dry = false;
         foreach (var e in _hud.State.Events)
         {
+            TellPrank(e);
             // En rad per rast, vid den första koppen.
             if (e.Kind == GameEventKind.Served && e.Player == _hud.Me && _hud.Data.Goods[e.Good].Id == "surrogatkaffe" && tick - _lastSurrogate > _hud.Data.Combat.BreakTicks)
             {

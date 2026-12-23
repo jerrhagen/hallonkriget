@@ -50,7 +50,7 @@ public sealed partial class GameState
                 MakeIdle(p);
                 continue;
             }
-            if (p.Job == PersonJob.ToHome || IsHero(p) || IsFed(p.Owner)) continue;
+            if (p.Job == PersonJob.ToHome || IsHero(p) || IsFed(p.Owner) || IsHappy(p)) continue;
             if (--p.MoodTimer > 0) continue;
             p.MoodTimer = MoodTicks(p);
             if (--p.Mood <= 0) GiveUp(p);
@@ -120,6 +120,7 @@ public sealed partial class GameState
             if (!WalkTo(p, table.Entrance)) MakeIdle(p);
             return;
         }
+        if (WaitsForCat(p, table)) return;
 
         p.MealDue = false;
         int best = -1;
@@ -152,6 +153,7 @@ public sealed partial class GameState
         _players[p.Owner].GaveUp++;
         Emit(new GameEvent(GameEventKind.GaveUp, p.Owner, p.Id, At: p.Tile, Unit: p.Unit));
         if (p.Role == PersonRole.Soldier) SoldierGivesUp(p);
+        EndPause(p);
         if (_leaving.Contains(p.Id)) return;
         LeaveBuilding(p);
         LeaveTrip(p);

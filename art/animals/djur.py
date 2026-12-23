@@ -114,6 +114,16 @@ def _hona_vila(p: Pose, t: float):
     p.vrid("vinge", 3 * max(0, math.sin(TAU * t * 2)))
 
 
+def _hona_sova(p: Pose, t: float):
+    """Sover på stående fot: huvudet på bröstet, och hela hönan vajar. Ibland är hon nära att trilla."""
+    vaj = math.sin(TAU * t) + 1.6 * nyckla(t, (0, 0), (0.7, 0), (0.78, 1), (0.84, -0.3), (0.9, 0))
+    p.vrid("kropp", 5 * vaj)
+    for k in ("ben1", "ben2"):
+        p.vrid(k, -5 * vaj)
+    p.lagg("huvud", 44 + 6 * vaj, 1, 8)
+    p.skala("vinge", 1, 1 + 0.05 * math.sin(TAU * t * 2))
+
+
 def _hona_pick(p: Pose, t: float):
     n = nyckla(t, (0, 0), (0.15, 1), (0.25, 0.75), (0.35, 1), (0.45, 0.75), (0.55, 1), (0.75, 0), (1, 0))
     p.vrid("kropp", 26 * n)
@@ -144,7 +154,7 @@ def _hona():
         "vinge": ("kropp", (4, -20), _hona_vinge(v)),
         "verktyg": ("vinge", (-16, -15), None),
     }
-    ror = {"ga": Rorelse(_fagel_ga(), 6, 26), "vila": Rorelse(_hona_vila, 24, fart=8), "ata": Rorelse(_hona_pick, 14),
+    ror = {"ga": Rorelse(_fagel_ga(), 6, 26), "vila": Rorelse(_hona_vila, 24, fart=8), "ata": Rorelse(_hona_pick, 14), "sova": Rorelse(_hona_sova, 40, fart=8),
            "sla": Rorelse(_hona_kast, 10, om=False, verktyg="agg", verktyg_till=5, slag=5)}
     brun = "hona_brun"
     byt = {"kropp": _hona_kropp(brun), "huvud": _hona_huvud(brun), "vinge": _hona_vinge(brun)}
@@ -685,7 +695,9 @@ def _hundar():
         p.v["kropp"][1] = 1.4 * vick * math.sin(TAU * t * 14)
         p.vrid("svans", -62 + 16 * math.sin(TAU * t * 3))
 
-    docka("sixten", d, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "huvud"],
+    # Det han har tagit hänger i munnen.
+    d["vara"] = ("huvud", (43, -29), None)
+    docka("sixten", d, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "huvud", "vara"],
           {"ga": Rorelse(med_svans(_gangart(fot, 30, lyft=0.08, nick=3, hopp=1, svans=5), 27), 8, 44),
            "lunka": Rorelse(med_svans(_gangart(fot, 40, lyft=0.14, gung=2, nick=3, hopp=3, svans=6), 14), 8, 76),
            "spring": Rorelse(med_svans(_sprang(fot, 48, 7), -48), 8, 112),

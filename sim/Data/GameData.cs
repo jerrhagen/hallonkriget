@@ -355,14 +355,17 @@ public sealed class GameData
 
     /// <summary>Datorspelarens plan från data/ai/dator.json, eller null utan datorspelare.</summary>
     public Ai.ComputerPlan? Computer { get; }
+    /// <summary>De komiska detaljernas regler från data/humor.json, eller null när datan inte har några.</summary>
+    public HumorRules? Humor { get; }
     public ulong Fingerprint { get; }
 
     public static readonly GameData Empty = new(Array.Empty<GoodDef>(), Array.Empty<BuildingDef>(),
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null)
     {
+        Humor = humor;
         (_quickTorpet, _quickStorgarden) = (quick?.Torpet, quick?.Storgarden);
         (_startTorpet, _startStorgarden) = (start?.Torpet, start?.Storgarden);
         Thicket = thicket;
@@ -385,7 +388,7 @@ public sealed class GameData
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"));
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"));
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -444,7 +447,7 @@ public sealed class GameData
     /// </summary>
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
-        string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null)
+        string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null)
     {
         var goods = new List<GoodDef>();
         using (var doc = JsonDocument.Parse(goodsJson))
@@ -765,7 +768,8 @@ public sealed class GameData
         }
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
             units.ToArray(), combat, computer, outdoor, gravel,
-            Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson));
+            Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
+            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
@@ -1053,6 +1057,7 @@ public sealed class GameData
         _startStorgarden?.AddToHash(ref h);
         h.Add(Thicket is not null);
         Thicket?.AddToHash(ref h);
+        Humor?.AddToHash(ref h);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
         h.Add(Mood.EatAt);

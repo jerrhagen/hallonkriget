@@ -85,6 +85,7 @@ public sealed class RandomCommands(ulong seed, int percent)
             case CommandType.AttackGroup: return (group, others.Count == 0 ? 0 : others[_rng.Next(others.Count)].Id, 0);
             case CommandType.AttackBuilding: return (group, _rng.Range(-1, s.Buildings.Count), 0);
             case CommandType.SetFormation: return (group, _rng.Range(-1, 25), 0);
+            case CommandType.SendScout: return _rng.Chance(50) ? (x, y, -1) : (x, y, _rng.Range(-1, s.Buildings.Count));
             case CommandType.TurnGroup: return (group, _rng.Range(-1, 8), 0);
             case CommandType.MergeGroups: return (group, groups.Count == 0 ? 0 : groups[_rng.Next(groups.Count)].Id, 0);
             default: return (group, 0, 0);

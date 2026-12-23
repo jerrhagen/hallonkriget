@@ -52,6 +52,58 @@ public enum GameEventKind : byte
 
     /// <summary>Player har slagit sönder Building, som stängde enda vägen fram.</summary>
     BrokenDown,
+
+    // ---- Sixten och Major: Player är den vars katt eller hund det är. ----
+
+    /// <summary>Player skickade sin katt eller hund till At. Building är huset, eller -1.</summary>
+    ScoutSent,
+
+    /// <summary>Katten tog Good ur Building. Good är -1 när det inte fanns något att ta.</summary>
+    Stole,
+
+    /// <summary>Katten kom hem med Good.</summary>
+    BroughtHome,
+
+    /// <summary>Katten satte sig på bordet i kafferepet Building.</summary>
+    CatOnTable,
+
+    /// <summary>Hunden skällde på At.</summary>
+    Barked,
+
+    /// <summary>Hunden bet Target på At.</summary>
+    Bit,
+
+    /// <summary>Hunden hämtade hunden i kojan Building.</summary>
+    DogJoined,
+
+    /// <summary>
+    /// Players katt eller hund blev bortjagad på At. Person är soldaten, Building hundkojan, och Target spelaren vars katt eller
+    /// hund jagade; de andra är -1.
+    /// </summary>
+    ChasedOff,
+
+    // ---- Humorn i reglerna ----
+
+    /// <summary>Person blev skrämd på At och tappade Good, eller -1 när hen inte bar något.</summary>
+    Frightened,
+
+    /// <summary>Person plockade upp Good från marken på At.</summary>
+    PickedUp,
+
+    /// <summary>Drängen Person stannade på At och tände pipan.</summary>
+    LitPipe,
+
+    /// <summary>Suggan Person stannade och åt potatis på At, ur Building eller från marken (-1).</summary>
+    AtePotato,
+
+    /// <summary>Hönan Person somnade på stående fot.</summary>
+    FellAsleep,
+
+    /// <summary>Det är kyrktid och Players soldater har tagit av sig mössan.</summary>
+    ChurchBegan,
+
+    /// <summary>Kaffedrängen Person bjöd fienden Target på kaffe.</summary>
+    GuestServed,
 }
 
 /// <summary>
