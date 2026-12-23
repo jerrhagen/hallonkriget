@@ -155,7 +155,7 @@ public sealed partial class GameState
         {
             if (b.Owner != p.Owner || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             int d = Distance(p.Tile, b.Entrance);
-            if (d < bestDistance) (bestDistance, best) = (d, b);
+            if (d < bestDistance && CanReach(p, b.Entrance)) (bestDistance, best) = (d, b);
         }
         if (best is null || !WalkTo(p, best.Entrance)) return;
         p.Job = PersonJob.ToWorkplace;
@@ -232,6 +232,8 @@ public sealed partial class GameState
     {
         g.March = ++_marches;
         g.OrderedAt = TickCount;
+        g.IsNewOrder = true;
+        DropRoute(g);
         foreach (var o in _groups)
         {
             if (o == g || o.IsEmpty || o.Owner != g.Owner || o.OrderedAt != TickCount || o.Order != g.Order || o.Target != g.Target) continue;
@@ -277,6 +279,7 @@ public sealed partial class GameState
         g.Anchor = Map.Inside(middle) && Map.IsWalkable(middle, MoveClass.Foot) ? middle : leader;
         g.Order = GroupOrder.Idle;
         g.Target = -1;
+        DropRoute(g);
     }
 
     /// <summary>Delar gruppen: den bakre halvan blir en ny grupp bredvid.</summary>
@@ -389,9 +392,11 @@ public sealed partial class GameState
 
     private void UpdateGroups()
     {
+        FormMarches();
         foreach (var g in _groups)
         {
             if (g.IsEmpty) continue;
+            FollowRoute(g);
             switch (g.Order)
             {
                 case GroupOrder.AttackGroup:
@@ -416,13 +421,23 @@ public sealed partial class GameState
         g.Order = GroupOrder.Idle;
         g.Target = -1;
         g.Anchor = GroupCenter(g);
+        DropRoute(g);
     }
 
     private bool AllInPlace(Group g)
     {
+        // Den som ser en fiende lämnar sin plats för att slåss. Är det hälften av gruppen långt före målet fortsätter
+        // marschen, men ett par som har fastnat i en strid på vägen håller inte kvar de andra.
+        int behind = 0;
         for (int i = 0; i < g.Members.Count; i++)
-            if (FindPerson(g.Members[i]) is { } p && p.Job == PersonJob.Soldiering && p.Foe < 0 && p.Tile != SlotFor(g, i, p) ) return false;
-        return true;
+        {
+            if (FindPerson(g.Members[i]) is not { Job: PersonJob.Soldiering } p) continue;
+            var slot = SlotFor(g, i, p);
+            if (p.Tile == slot) continue;
+            if (p.Foe < 0) return false;
+            if (Chebyshev(p.Tile, slot) > Data.Combat.Sight) behind++;
+        }
+        return behind * 2 < g.Members.Count || behind == 0;
     }
 
     /// <summary>Platsen i formationen, eller närmaste ruta som går att stå på.</summary>
@@ -542,7 +557,7 @@ public sealed partial class GameState
         if (p.MealDue && p.Foe < 0 && GoForMeal(p)) return;
         if (p.Foe < 0 && g.Order != GroupOrder.Move && !u.Hero && SoldierWantsFood(p, g) && TryGoEat(p)) return;
 
-        var slot = SlotFor(g, g.Members.IndexOf(p.Id), p);
+        var slot = PlaceOnRoute(g, p) ?? SlotFor(g, g.Members.IndexOf(p.Id), p);
         if (p.Tile == slot)
         {
             StopWalking(p);
@@ -609,6 +624,8 @@ public sealed partial class GameState
     /// </summary>
     private TilePoint? FightingSpot(Person p, Person foe, int reach)
     {
+        // Den som slår sönder murar går mot fienden också bakom en stängd mur: då är det muren som är i vägen.
+        bool breaks = Data.Units[p.Unit].BreaksWalls;
         TilePoint? best = null;
         int bestDistance = int.MaxValue;
         bool mirrored = IsInTheEast(p.Owner);
@@ -620,7 +637,7 @@ public sealed partial class GameState
             int who = _standing[Map.Index(t)];
             if (who != 0 && who != p.Id + 1) continue;
             int d = Distance(p.Tile, t);
-            if (d < bestDistance) (bestDistance, best) = (d, t);
+            if (d < bestDistance && (breaks || CanReach(p, t))) (bestDistance, best) = (d, t);
         }
         return best;
     }

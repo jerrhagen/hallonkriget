@@ -105,4 +105,35 @@ public class ManyPlayersTests
         Assert.NotNull(attacking);
         Assert.Equal(expected, s.Buildings[attacking!.Target].Owner);
     }
+
+    /// <summary>Den som kommer till en dörr där en annan nyss stod får börja om på de tjugo sekunderna.</summary>
+    [Fact]
+    public void ANewAttackerStartsOverAtTheDoor()
+    {
+        var s = ThreeFarms();
+        var home = HomeOf(s, 1);
+        int army = Squad(s, 2, 10, 48, 20);
+        Give(s, 2, CommandType.AttackBuilding, army, home.Id);
+        RunUntil(s, () => home.CaptureBy == 2, 3000, "framme vid dörren");
+        // Som om spelare 0 nyss stod där och nästan var klar.
+        home.CaptureBy = 0;
+        home.CaptureTicks = s.Data.Combat.CaptureTicks - GameState.TicksPerSecond;
+        for (int i = 0; i < 3 * GameState.TicksPerSecond; i++) s.Tick(None);
+        Assert.False(home.IsTaken, "den nya tog huset på den förras tid");
+        RunUntil(s, () => home.IsTaken, 30 * GameState.TicksPerSecond, "taget");
+        Assert.Equal(2, home.TakenBy);
+    }
+
+    /// <summary>Faller de sista gårdarna i samma sekund vinner den som har tagit flest hus. Annars tar matchen aldrig slut.</summary>
+    [Fact]
+    public void SomeoneWinsWhenTheLastTwoFallTogether()
+    {
+        var s = ThreeFarms();
+        foreach (var p in s.People) p.Role = PersonRole.Worker;
+        s.Players[2].BuildingsTaken = 3;
+        foreach (var b in s.Buildings) b.Plunder((byte)((b.Owner + 1) % 3));
+        for (int i = 0; i < 2 * GameState.TicksPerSecond; i++) s.Tick(None);
+        Assert.All(s.Players, p => Assert.True(p.Defeated));
+        Assert.Equal(2, s.Winner);
+    }
 }
