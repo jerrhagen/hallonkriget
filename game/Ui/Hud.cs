@@ -184,7 +184,9 @@ public partial class Hud : CanvasLayer
 
     private void AddTab(HBoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
     {
-        var b = new IconButton(Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }.Fill();
+        // Folket på Storgården är inga pysslingar.
+        var b = (tab == Tab.People && Faction == Faction.Storgarden ? IconButton.WithPicture(Icons.Folk(Faction, 38), 52, Style.TabButton)
+            : new IconButton(Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }).Fill();
         b.OnPress(() => ShowTab(tab));
         Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);

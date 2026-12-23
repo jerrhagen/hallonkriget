@@ -143,7 +143,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Describe(first)).Line(Catalog.Strength(first)));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;

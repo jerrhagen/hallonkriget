@@ -188,6 +188,7 @@
       { "tills": { "placed": "boden" }, "text": "Bygg en bod. Den rymmer varor, och tio man sover på loftet." },
       { "tills": { "placed": { "akern": 1, "brunnen": 1, "kvarnen": 1, "bagarstugan": 1} }, "text": "Till brödet behövs en åker, en brunn, en kvarn och en bagarstuga. Nära varandra. Gärna i en rak linje." },
       { "efter": { "placed": "bagarstugan" }, "tills": { "profession": { "mjolnare": 1, "bagare": 1} }, "text": "Utbilda en mjölnare och en bagare. Ett rött tal under Folk betyder att ett hus står obemannat." },
+      { "efter": { "made": { "knackebrod": 3} }, "text": "Kaffet behöver inte kosta ved. En ladugård ger mjölk av hö och vatten, och mjölk blir kaffe i Lanthandeln. Mjölkpallen vid landsvägen tar emot utan handlare, men bara en gång om dagen." },
       { "efter": { "made": { "knackebrod": 3} }, "tills": { "placed": "logen" }, "text": "Brödet är säkrat. Bygg Logen. Där får folket utrustning." },
       { "efter": { "built": "logen" }, "rekryter": 4, "text": "Utbilda rekryter i Lillstugan. De anmäler sig i Logen." },
       { "efter": { "built": "logen" }, "tills": { "placed": "snickarboden" }, "text": "Snickarboden gör räfsor av brädor. Välj räfsor. En man utan räfsa är bara en man." },
@@ -196,7 +197,8 @@
       { "efter": { "built": "logen", "made": { "rafsa": 1 } }, "tills": { "equipped": { "rafsbrigaden": 4 } }, "text": "Klicka på Logen och beställ Räfsbrigaden, ett klick per rekryt. Välj gruppen med vänster musknapp och ge order med höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffedräng i Logen. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Fyra man är ingen styrka. Grannen kommer med över tjugo. Utbilda fler rekryter. Och mer bröd." },
-      { "efter": { "equipped": { "rafsbrigaden": 12 } }, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." }
+      { "efter": { "equipped": { "rafsbrigaden": 12 } }, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
+      { "efter": { "placed": "maskinhallen" }, "text": "En traktor. Äntligen. Den går på bensin, och bensinen köps i Lanthandeln för ägg eller korv. Utan bensin är den en bänk." }
     ]
   },
   "uppdrag": {

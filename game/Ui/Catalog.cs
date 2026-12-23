@@ -133,7 +133,24 @@ public static class Catalog
         _ => "åker",
     };
 
-    public static string Strength(UnitDef u) =>
+    /// <summary>Vad enheten är bra på, och vad den ska akta sig för.</summary>
+    private static readonly Dictionary<string, string> UnitLines = new()
+    {
+        ["rafsbrigaden"] = "Snabb att utrusta. Bra när de är många.",
+        ["hogaffelgardet"] = "Tål mest och slår hårt. Ställ dem främst.",
+        ["slangbellepojkarna"] = "Skjuter kårt på långt håll. Ställ dem bakom de andra.",
+        ["gasskvadronen"] = "Snabba. Fiender inom två rutor tappar humöret av dem.",
+        ["kaffedrangen"] = "Slåss inte. Bär ut kaffe på rasten, och mat till den som är hungrig.",
+        ["honschocktruppen"] = "Kastar ägg på nära håll. Rädda för hunden och traktorn.",
+        ["vedkatapulten"] = "Kastar ved långt och slår sönder murar. Långsam, och hjälplös på nära håll.",
+        ["flaskkavalleriet"] = "Snabba, och rider sönder gärdsgårdar.",
+        ["traktorn"] = "Tål mycket, kör sönder gärdsgårdar och skrämmer höns. Går på bensin från Lanthandeln.",
+        ["gubben"] = "Salthagelbössan träffar var tredje gång, men då går den som träffas hem.",
+    };
+
+    public static string Describe(UnitDef unit) => UnitLines.GetValueOrDefault(unit.Id, "");
+
+    public static string Strength(UnitDef u) => u.Server ? "" :
         $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");
 
     /// <summary>"Bagaren", "Kokerskan", "Smeden".</summary>

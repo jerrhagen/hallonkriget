@@ -147,7 +147,8 @@ public partial class SchoolView : VBoxContainer
 
     private string Task(ProfessionDef profession) => profession.Role switch
     {
-        PersonRole.Carrier => "Bär varor mellan husen.",
+        PersonRole.Carrier => profession.For(_hud.Faction).Load is > 1 and var load
+            ? $"Bär varor mellan husen, {NarratorLines.Word(load)} av samma slag åt gången." : "Bär varor mellan husen, en i taget.",
         PersonRole.Laborer => "Bygger hus och trampar stigar.",
         PersonRole.Recruit => "Väntar i logen på utrustning.",
         _ => $"Arbetar i {string.Join(" och ", _hud.Data.Buildings.Where(d => d.Worker == profession.Id && d.AllowedFor(_hud.Faction)).Select(d => d.Name))}.",
