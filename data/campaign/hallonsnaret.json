@@ -85,6 +85,7 @@
   "units": ["rafsbrigaden", "hogaffelgardet"],
   "new": ["barplockarstugan", "fiskeboden", "gardsgard"],
   "minutes": 40,
+  "gravel": true,
   "goals": [
     { "have": "sylt", "count": 10, "text": "Tio burkar sylt i förrådet" },
     { "hold": [46, 20], "radius": 7, "minutes": 12, "text": "Håll snåret i tolv minuter" },

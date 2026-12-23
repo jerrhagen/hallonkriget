@@ -14,6 +14,9 @@ namespace Hallonkriget.Sim;
 public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOnlyList<PlayerSetup> Players,
     GameData? Data = null, MapDef? Map = null, Mission? Mission = null)
 {
+    /// <summary>Hur alla i matchen börjar. Ett uppdrag har sin egen början.</summary>
+    public MatchStart Start { get; init; }
+
     /// <summary>En match på kartan, med spelarna på kartans startplatser i tur och ordning.</summary>
     public static MatchSetup OnMap(ulong seed, MapDef map, GameData data, params (Faction Faction, bool IsComputer)[] players)
     {
@@ -47,6 +50,15 @@ public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOn
 /// Difficulty gäller datorspelaren.
 /// </summary>
 public sealed record PlayerSetup(Faction Faction, bool IsComputer, TilePoint? Start = null, Difficulty Difficulty = Difficulty.Normal);
+
+/// <summary>
+/// Quick: alla börjar med en gård som redan går runt och mer i förråden (data/snabbstart.json), så att matchen går fortare.
+/// </summary>
+public enum MatchStart : byte
+{
+    Normal,
+    Quick,
+}
 
 /// <summary>Datorspelarens svårighetsgrad, designdokumentet (Datorspelaren).</summary>
 public enum Difficulty : byte

@@ -17,15 +17,15 @@ namespace Hallonkriget.Game;
 /// Styrning: pilar, WASD eller musen mot skärmens kant flyttar kartan, mellersta musknappen drar den och
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
-/// öppnar menyn när inget är valt. Q är stigverktyget och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
+/// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
 /// hastighet. F5 sparar och F9 laddar snabbsparet.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
-/// rymmer, --dator låter datorn spela alla gårdarna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
+/// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
-/// placeras, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// placeras, --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// </summary>
 public partial class Gard : Node2D
 {
@@ -69,7 +69,7 @@ public partial class Gard : Node2D
         var net = NetGame.TakeNext();
         if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
         var data = net?.Data ?? Loaded?.Data ?? GameFiles.LoadData();
-        var local = net is not null ? null : Loaded ?? Choice?.Start(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Start(data));
+        var local = net is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
         _match = (IMatch?)net ?? local!;
         if (local is not null && Args.TryGetValue("byggordning", out var order))
         {
@@ -129,6 +129,8 @@ public partial class Gard : Node2D
             if (cam is null) _hud.LookAt(WorldView.TileCenter(_match.State.GroupCenter(_match.State.Groups[int.Parse(grp)])));
         }
         if (Args.TryGetValue("bygga", out var place)) _hud.Tools.Place(data.Building(place));
+        if (Args.TryGetValue("verktyg", out var tool))
+            _hud.Tools.Use(tool switch { "grus" => MapTools.Tool.Gravel, "riv" => MapTools.Tool.Demolish, _ => MapTools.Tool.Path });
         if (Args.TryGetValue("mus", out var mouse))
         {
             var xy = mouse.Split(',');
@@ -166,6 +168,7 @@ public partial class Gard : Node2D
         Args.TryGetValue("grannar", out var others) ? int.Parse(others) : MatchChoice.Everyone)
     {
         Mission = Args.GetValueOrDefault("uppdrag"),
+        Start = Args.ContainsKey("snabbstart") ? MatchStart.Quick : MatchStart.Normal,
     };
 
     /// <summary>Byter till en annan match på plats, för --provspara.</summary>
@@ -268,6 +271,7 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.Escape) _hud.Escape();
             if (key.Keycode == Key.H) ShowHome();
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
+            if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
             if (key.Keycode == Key.F5 && !_match.IsNetwork) Save(SaveFiles.Quick);
             if (key.Keycode == Key.F9 && !_match.IsNetwork && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);

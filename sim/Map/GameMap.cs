@@ -272,8 +272,15 @@ public sealed class GameMap
     /// <summary>Kostnaden för att gå in på rutan, rakt. Upptrampad stig går före terrängen.</summary>
     public int StepCost(TilePoint p, MoveClass move) => StepCost(Index(p), move);
 
-    internal int StepCost(int index, MoveClass move) =>
-        _path[index] == PathState.Trodden ? TerrainRules.PathStepCost : TerrainRules.StepCost(_terrain[index], move);
+    internal int StepCost(int index, MoveClass move) => _path[index] switch
+    {
+        PathState.Trodden => TerrainRules.PathStepCost,
+        PathState.Gravel => TerrainRules.GravelStepCost,
+        _ => TerrainRules.StepCost(_terrain[index], move),
+    };
+
+    /// <summary>Går det fort här: en upptrampad stig eller en grusväg?</summary>
+    public bool IsTrodden(TilePoint p) => _path[Index(p)] is PathState.Trodden or PathState.Gravel;
 
     public void AddToHash(ref StateHasher h)
     {

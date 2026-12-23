@@ -14,7 +14,12 @@ public sealed class Delivery
     /// <summary>Hur många av varan: högst så många som bäraren orkar.</summary>
     public int Count { get; internal set; }
     public int From { get; }
+
+    /// <summary>Byggnaden varan ska till, eller -1 när det är sten till en grusväg (Tile).</summary>
     public int To { get; internal set; }
+
+    /// <summary>Stigrutan som ska grusas, när varan inte ska till en byggnad.</summary>
+    public Map.TilePoint? Tile { get; internal set; }
     public int Carrier { get; }
 
     /// <summary>Varan är hämtad och på väg till To.</summary>
@@ -39,5 +44,7 @@ public sealed class Delivery
         h.Add(To);
         h.Add(Carrier);
         h.Add(PickedUp);
+        h.Add(Tile is { } t ? t.X : -1);
+        h.Add(Tile is { } u ? u.Y : -1);
     }
 }

@@ -20,6 +20,9 @@ public class NewCommandsReplayTests
             CommandType.FeedGroup, CommandType.CancelTraining, CommandType.BlockGood, CommandType.Train };
         for (int t = 0; t < ticks; t++)
         {
+            // Varannan stig grusas också.
+            foreach (var c in script[t].Where(c => c.Type == CommandType.PlanPath).ToList())
+                if (rng.Chance(50)) script[t].Add(c with { Type = CommandType.PlanGravel });
             if (!rng.Chance(8)) continue;
             var type = types[rng.Next(types.Length)];
             int a = type == CommandType.RemovePath ? rng.Range(-2, 98) : rng.Range(-1, 60);
@@ -60,6 +63,7 @@ public class NewCommandsReplayTests
         Assert.Equal(a.Hash(), b.Hash());
         Assert.True(events > 15, $"bara {events} händelser");
         Assert.Contains(a.Buildings, x => x.Demolished);
+        Assert.NotEmpty(a.GravelSites);
         Assert.Contains(a.Buildings, x => (x.Priority == Priority.High) != x.Def.HighPriority && !x.Demolished);
     }
 

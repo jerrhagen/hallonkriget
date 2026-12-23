@@ -69,6 +69,10 @@ public enum PersonJob : byte
 
     /// <summary>Går hem till sitt hus med det hen har hämtat.</summary>
     FromField,
+
+    /// <summary>Hantlangaren går till en stigruta där stenen ligger, och lägger grus (TargetTile).</summary>
+    ToGravel,
+    LayingGravel,
 }
 
 /// <summary>

@@ -23,11 +23,11 @@ public class LongMatchTests(ITestOutputHelper output)
 
     public static int Rounds => int.TryParse(Environment.GetEnvironmentVariable("HALLON_LANGKORNING"), out int n) ? n : 0;
 
-    /// <summary>En match på kartan, med så många gårdar som får plats.</summary>
+    /// <summary>En match på kartan, med så många gårdar som får plats. Varannan med snabbstart.</summary>
     public static GameState Match(MapDef map, int index, Difficulty level)
     {
         var players = map.Starts.Select((_, i) => new PlayerSetup((i + index) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true, null, level)).ToArray();
-        return GameState.NewMatch(MatchSetup.OnMap((ulong)(9000 + index), map, TestData.Game, players));
+        return GameState.NewMatch(MatchSetup.OnMap((ulong)(9000 + index), map, TestData.Game, players) with { Start = (index + (int)level) % 2 == 0 ? MatchStart.Normal : MatchStart.Quick });
     }
 
     [Fact]

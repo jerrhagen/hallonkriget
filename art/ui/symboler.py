@@ -117,6 +117,18 @@ def stig(c: Ikon) -> None:
         c.streck([(x - 5, y - 8), (x, y), (x + 5, y - 9)], 2.6, "mossgront_mork")
 
 
+def grusvag(c: Ikon) -> None:
+    # Stigens tuva, men vägen är rak, ljus och bred, med kantsten på båda sidor.
+    c.form("M6,104 C2,70 20,34 60,26 C96,20 124,44 122,84 C120,112 88,120 60,118 C32,120 10,118 6,104 Z", "ang", 3.2,
+           skugga=(-5, -6))
+    c.form("M26,119 L47,27 L80,25 L103,117 Z", "#e2dccb", 3.0, skugga=None)
+    for x, y in ((52, 108), (76, 104), (62, 88), (83, 84), (55, 70), (72, 62), (63, 46)):
+        c.prick(x, y, 2.6, "#a79f8d")
+    for v, h, r in (((25, 112), (104, 110), 9), ((31, 88), (97, 87), 8), ((37, 66), (91, 65), 7), ((42, 46), (86, 45), 6), ((46, 30), (81, 29), 5)):
+        for x, y in (v, h):
+            c.form(oval(x, y, r, r * .74), "granit", 2.8, skugga=(-2, -2))
+
+
 def gardsgard(c: Ikon) -> None:
     # Stengärdsgård.
     g = "granit"
@@ -401,7 +413,7 @@ def patron(c: Ikon) -> None:
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut]
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag]
 
 ZOOMS = (1,)
 

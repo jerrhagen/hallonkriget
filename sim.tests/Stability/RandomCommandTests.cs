@@ -20,7 +20,7 @@ public class RandomCommandTests(ITestOutputHelper output)
     {
         var map = TestData.Map(Maps[i % Maps.Length]);
         var players = map.Starts.Select((_, p) => new PlayerSetup((p + i) % 2 == 0 ? Faction.Torpet : Faction.Storgarden, (p + i) % 3 != 0, null, (Difficulty)(i % 3))).ToArray();
-        return MatchSetup.OnMap((ulong)(500 + i), map, TestData.Game, players);
+        return MatchSetup.OnMap((ulong)(500 + i), map, TestData.Game, players) with { Start = i % 2 == 0 ? MatchStart.Normal : MatchStart.Quick };
     }
 
     [Fact]

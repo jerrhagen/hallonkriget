@@ -46,7 +46,8 @@ public sealed class RandomPlayer(byte player, ulong seed)
                 return;
             }
         }
-        else if (kind < 50) submit(CommandType.PlanPath, near.X, near.Y, 0);
+        else if (kind < 45) submit(CommandType.PlanPath, near.X, near.Y, 0);
+        else if (kind < 50) submit(CommandType.PlanGravel, near.X, near.Y, 0);
         else if (kind < 65)
         {
             var school = own.Find(b => b.Def.School is not null && b.Stage == BuildingStage.Done) ?? some;

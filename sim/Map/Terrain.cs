@@ -42,22 +42,29 @@ public enum MoveClass : byte
     Vehicle,
 }
 
-/// <summary>En stig planeras av spelaren och trampas upp av en hantlangare. Bara upptrampad stig går fort.</summary>
+/// <summary>
+/// En stig planeras av spelaren och trampas upp av en hantlangare. Bara upptrampad stig går fort. En upptrampad stig kan
+/// grusas (sim/Economy/GameState.Gravel.cs). Landsvägen är terräng och ingen stig.
+/// </summary>
 public enum PathState : byte
 {
     None,
     Planned,
     Trodden,
+    Gravel,
 }
 
 /// <summary>
 /// Reglerna för terrängen: vad som går att bygga på, var man kan gå och hur fort.
-/// Stegkostnaden är relativ: stig 4, gräs 8, skog 16, som designdokumentets
+/// Stegkostnaden är relativ: stig 4, grusväg och landsväg 3, gräs 8, skog 16, som designdokumentets
 /// "2× så fort på stig som på gräs, 4× så fort som i skog".
 /// </summary>
 public static class TerrainRules
 {
     public const int PathStepCost = 4;
+
+    /// <summary>Grusväg: en fjärdedel kortare tid än på stig, som på landsvägen.</summary>
+    public const int GravelStepCost = 3;
 
     /// <summary>Den lägsta stegkostnaden som finns. A* behöver den för att uppskatta avstånd.</summary>
     public const int MinStepCost = 3;

@@ -35,18 +35,18 @@ public static class StartPositions
             Console.Error.WriteLine($"Det finns ingen karta med minst två startplatser som heter {mapId}");
             return 1;
         }
-        foreach (var map in maps) Measure(data, map, matches, level, maxMinutes, seedFrom);
+        foreach (var map in maps) Measure(data, map, matches, level, maxMinutes, seedFrom, args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal);
         return 0;
     }
 
-    private static void Measure(GameData data, MapDef map, int matches, Difficulty level, int maxMinutes, int seedFrom)
+    private static void Measure(GameData data, MapDef map, int matches, Difficulty level, int maxMinutes, int seedFrom, MatchStart start)
     {
         var line = Lineups(map.Starts.Length);
         // Bara hela varv, annars är lägren inte lika ofta på varje plats.
         matches = (matches + line.Count - 1) / line.Count * line.Count;
         var results = new Result[matches];
         var sw = Stopwatch.StartNew();
-        Parallel.For(0, matches, i => results[i] = Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes));
+        Parallel.For(0, matches, i => results[i] = Play(data, map, seedFrom + i, line[i % line.Count], level, maxMinutes, start));
 
         int farms = map.Starts.Length;
         Console.WriteLine($"{map.Id}: {matches} matcher, {farms} gårdar, {Tournament.Name(level)}, högst {maxMinutes} minuter ({sw.Elapsed.TotalSeconds:F0} s)");
@@ -74,9 +74,9 @@ public static class StartPositions
         return all.Select(m => Enumerable.Range(0, farms).Select(i => (m >> i & 1) == 0 ? Faction.Storgarden : Faction.Torpet).ToArray()).ToList();
     }
 
-    private static Result Play(GameData data, MapDef map, int seed, Faction[] factions, Difficulty level, int maxMinutes)
+    private static Result Play(GameData data, MapDef map, int seed, Faction[] factions, Difficulty level, int maxMinutes, MatchStart start)
     {
-        var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(1958_07_14 + seed), map, data, factions.Select(f => new PlayerSetup(f, true, null, level)).ToArray()));
+        var state = GameState.NewMatch(MatchSetup.OnMap((ulong)(1958_07_14 + seed), map, data, factions.Select(f => new PlayerSetup(f, true, null, level)).ToArray()) with { Start = start });
         var none = Array.Empty<Command>();
         const int minute = 60 * GameState.TicksPerSecond;
         while (state.Winner < 0 && state.TickCount < maxMinutes * minute) state.Tick(none);

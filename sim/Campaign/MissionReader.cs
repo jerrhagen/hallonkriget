@@ -56,6 +56,7 @@ public static class MissionReader
                 Neighbour = neighbour,
                 Unlocked = Flags(data.Buildings.Count, Ids(root, "buildings", s => data.Building(s).Index)),
                 Units = Flags(data.Units.Count, Ids(root, "units", s => data.Unit(s).Index)),
+                Gravel = Flag(root, "gravel"),
                 NewBuildings = Ids(root, "new", s => data.Building(s).Index),
                 NewUnits = Ids(root, "new_units", s => data.Unit(s).Index),
                 SoldOut = Ids(root, "sold_out", data.GoodIndex),
@@ -194,6 +195,8 @@ public static class MissionReader
                 "gone" => With(ConditionKind.Gone, null),
                 "goal" => With(ConditionKind.Goal, null),
                 "minute" => With(ConditionKind.Minute, null),
+                "gravel" => With(ConditionKind.Gravel, null),
+                "crowded" => With(ConditionKind.Crowded, null),
                 _ => throw new FormatException($"okänt villkor {p.Name}"),
             };
             if (find is null) list.Add(new MissionCondition(kind, -1, p.Value.GetInt32()));

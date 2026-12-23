@@ -58,6 +58,9 @@ public sealed class Waiting
     /// <summary>Stigrutor på kartan som ska bort.</summary>
     public IEnumerable<TilePoint> RemovedPaths => PathsLeft(CommandType.RemovePath);
 
+    /// <summary>Stigrutor som ska grusas.</summary>
+    public IEnumerable<TilePoint> Gravel => Of(CommandType.PlanGravel).Select(g => new TilePoint(g.A, g.B));
+
     /// <summary>Rutorna där det sista som sades om stigen var det här kommandot.</summary>
     private List<TilePoint> PathsLeft(CommandType wanted)
     {

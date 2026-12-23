@@ -47,6 +47,9 @@ public sealed class Mission
     /// <summary>Enheterna logen får göra, per enhetsnummer.</summary>
     public bool[] Units { get; init; } = Array.Empty<bool>();
 
+    /// <summary>Får spelaren grusa sina stigar?</summary>
+    public bool Gravel { get; init; }
+
     /// <summary>Husen och enheterna som är nya i uppdraget, för texten före.</summary>
     public int[] NewBuildings { get; init; } = Array.Empty<int>();
     public int[] NewUnits { get; init; } = Array.Empty<int>();
@@ -162,7 +165,7 @@ public sealed record WaveGroup(int Unit, int Count, TilePoint At, int[] Targets,
 
 public enum ConditionKind : byte
 {
-    Built, Placed, Staffed, Made, Have, Profession, Paths, Trades, Blocked, Equipped, Traps, Gone, Goal, Minute,
+    Built, Placed, Staffed, Made, Have, Profession, Paths, Trades, Blocked, Equipped, Traps, Gone, Goal, Minute, Gravel, Crowded,
 }
 
 /// <summary>

@@ -16,6 +16,7 @@ namespace Hallonkriget.Game.Ui;
 public sealed partial class MapOverlay : Node2D
 {
     private const int T = WorldView.Tile;
+    private static readonly Color Shingle = new(0.80f, 0.77f, 0.70f);
     private static readonly Color Good = new(0.36f, 0.45f, 0.2f);
     private static readonly Color Trail = new(0.62f, 0.47f, 0.29f);
     private static readonly Color Bad = new(0.62f, 0.18f, 0.12f);
@@ -60,6 +61,11 @@ public sealed partial class MapOverlay : Node2D
                 DrawLooseDoors();
                 Mark(hover, _hud.Tools.CanLayPath(hover) || (_hud.State.Map.Inside(hover) && _hud.State.Map.PathAt(hover) != PathState.None) || _hud.Waiting.Paths.Contains(hover));
                 break;
+            case MapTools.Tool.Gravel:
+                // Grus som redan ligger eller är beställt är inget fel, som med stigen.
+                var map = _hud.State.Map;
+                Mark(hover, _hud.Tools.CanLayGravel(hover) || (map.Inside(hover) && (map.PathAt(hover) == PathState.Gravel || _hud.State.GravelSiteAt(hover) is not null)) || _hud.Waiting.Gravel.Contains(hover));
+                break;
             case MapTools.Tool.Demolish:
                 if (_hud.Tools.CanRemovePath(hover)) Mark(hover, false);
                 else if (_hud.Tools.DemolishAt(hover) is { } old) Frame(old);
@@ -101,6 +107,9 @@ public sealed partial class MapOverlay : Node2D
             Plank(p, 0.55f);
             Peg(p);
         }
+        float light = _hud.Tools.Current == MapTools.Tool.Gravel ? 0.6f : 0.35f;
+        foreach (var s in _hud.State.GravelSites) if (s.Owner == _hud.Me) Plank(s.Tile, light, Shingle);
+        foreach (var p in _hud.Waiting.Gravel) Plank(p, 0.6f, Shingle);
         foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
         foreach (var b in _hud.MyBuildings)
             if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
@@ -112,7 +121,7 @@ public sealed partial class MapOverlay : Node2D
     }
 
     /// <summary>Var stigen ska gå. Pinnarna syns knappt när man har zoomat ut.</summary>
-    private void Plank(TilePoint p, float alpha) => DrawRect(new Rect2(p.X * T + 14, p.Y * T + 14, T - 28, T - 28), new Color(Trail, alpha));
+    private void Plank(TilePoint p, float alpha, Color? color = null) => DrawRect(new Rect2(p.X * T + 14, p.Y * T + 14, T - 28, T - 28), new Color(color ?? Trail, alpha));
 
     /// <summary>De egna stigrutorna som är planerade men inte trampade. De letas upp på nytt bara när kartan har ändrats.</summary>
     private void DrawPlannedPaths(float alpha)

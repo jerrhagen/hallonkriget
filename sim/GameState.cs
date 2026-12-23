@@ -28,6 +28,9 @@ public sealed partial class GameState
     public int MapHeight => Map.Height;
     public IReadOnlyList<Player> Players => _players;
 
+    /// <summary>Hur matchen började. Det påverkar inget efter starten, men rådgivaren säger andra saker.</summary>
+    public MatchStart Start { get; private init; }
+
     /// <summary>Alla byggnader i den ordning de placerades. Id är platsen i listan.</summary>
     public IReadOnlyList<Building> Buildings => _buildings;
 
@@ -45,7 +48,7 @@ public sealed partial class GameState
 
         if (setup.Map is { } mapDef && (mapDef.Width != setup.MapWidth || mapDef.Height != setup.MapHeight))
             throw new ArgumentException("Kartans storlek stämmer inte");
-        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty);
+        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start };
         setup.Map?.Apply(state.Map);
         for (int i = 0; i < setup.Players.Count; i++)
         {
@@ -63,8 +66,9 @@ public sealed partial class GameState
                 throw new ArgumentException($"Spelare {i} kan inte börja på {start}");
             var home = state.AddBuilding((byte)i, def, start);
             var side = state.SideOf(i);
-            home.CompleteAtOnce(side?.Stock ?? def.StartStock);
-            var startPeople = side?.People ?? def.StartPeople;
+            var quick = state.QuickStartOf(setup, i);
+            home.CompleteAtOnce(side?.Stock ?? quick?.Stock ?? def.StartStock);
+            var startPeople = side?.People ?? quick?.People ?? def.StartPeople;
             if (startPeople.Length == 0 && side is null)
             {
                 // Designdokumentet: tre bärare och två hantlangare från start.
@@ -79,6 +83,9 @@ public sealed partial class GameState
             if (side?.Hero ?? true) state.SpawnHero((byte)i, home);
         }
         if (state.Mission is not null) state.SetUpMission();
+        // Först när alla stugor står, så att ingen bygger där grannens ska vara.
+        for (int i = 0; i < setup.Players.Count; i++)
+            if (state.QuickStartOf(setup, i) is { } farm) state.SetUpQuickStart((byte)i, farm);
         return state;
     }
 
@@ -114,6 +121,7 @@ public sealed partial class GameState
         foreach (var b in _buildings) b.AddToHash(ref h);
         AddPeopleToHash(ref h);
         AddDeliveriesToHash(ref h);
+        AddGravelToHash(ref h);
         AddMilitaryToHash(ref h);
         AddDefenceToHash(ref h);
         AddComputersToHash(ref h);
@@ -201,6 +209,9 @@ public sealed partial class GameState
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
                     break;
+                case CommandType.PlanGravel:
+                    PlanGravel(c.Player, new TilePoint(c.A, c.B));
+                    break;
             }
         }
     }
@@ -272,7 +283,8 @@ public sealed partial class GameState
     /// <summary>Glänta som ingen annan äger, där inget står och som inte är någons dörr.</summary>
     private bool FreeToBuild(byte player, TilePoint p)
     {
-        if (!Map.Inside(p) || !TerrainRules.IsBuildable(Map.TerrainAt(p)) || Map.OccupantAt(p) != 0) return false;
+        // En stig får ge plats åt ett hus, men inte en grusväg som har kostat sten.
+        if (!Map.Inside(p) || !TerrainRules.IsBuildable(Map.TerrainAt(p)) || Map.OccupantAt(p) != 0 || Map.PathAt(p) == PathState.Gravel) return false;
         if (Map.OwnerAt(p) != GameMap.NoOwner && Map.OwnerAt(p) != player) return false;
         foreach (var other in _buildings)
             if (other.Entrance == p && other.Stage != BuildingStage.Ruined) return false;
@@ -329,9 +341,7 @@ public sealed partial class GameState
     {
         for (int i = _traps.Count - 1; i >= 0; i--)
             if (_traps[i].Tile == p) _traps.RemoveAt(i);
-        if (Map.PathAt(p) == PathState.None) return;
-        Map.SetPath(p, PathState.None);
-        RemovePlannedPath(p);
+        DropPath(p);
     }
 
     private void UpdateProduction()

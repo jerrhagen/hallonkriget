@@ -537,7 +537,7 @@ public sealed class Mascots
         for (int x = home.Entrance.X - Yard; x <= home.Entrance.X + Yard; x++)
         {
             var p = new TilePoint(x, y);
-            if (!_map.Inside(p) || _map.PathAt(p) != PathState.Trodden || _map.OwnerAt(p) != home.Owner || Apart(p, home.Entrance) < 5) continue;
+            if (!_map.Inside(p) || !_map.IsTrodden(p) || _map.OwnerAt(p) != home.Owner || Apart(p, home.Entrance) < 5) continue;
             if (y == 0 || _map.OccupantAt(new TilePoint(x, y - 1)) != 0) continue;
             if (random.Next() * ++seen < 1) spot = p;
         }
