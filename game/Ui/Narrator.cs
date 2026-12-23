@@ -130,15 +130,15 @@ public partial class Narrator : PanelContainer
                 dry = true;
                 Tell(Soldiers().Any(p => _hud.Data.Units[p.Unit].Server) ? "utan_kaffe_med_drang" : "utan_kaffe", e.At);
             }
-            if (e.Kind == GameEventKind.CaptureStarted && e.Player != _hud.Me && _hud.State.Buildings[e.Building] is var b && b.Owner == _hud.Me &&
-                tick - _threatened.GetValueOrDefault(b.Id, -ThreatTicks) >= ThreatTicks)
-            {
-                _threatened[b.Id] = tick;
-                Tell("hus_hotat", b.Entrance, ("hus", NarratorLines.Small(b.Def.Name)));
-            }
         }
         if (tick % GameState.TicksPerSecond != 0) return;
 
+        foreach (var b in Alarms.Threatened(_hud))
+        {
+            if (tick - _threatened.GetValueOrDefault(b.Id, -ThreatTicks) < ThreatTicks) continue;
+            _threatened[b.Id] = tick;
+            Tell("hus_hotat", b.Entrance, ("hus", NarratorLines.Small(b.Def.Name)));
+        }
         TellMission();
         if (!_anyHouse && FirstHouse() is { } house)
         {

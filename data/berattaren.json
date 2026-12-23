@@ -28,7 +28,7 @@
     "Grannen håller {hus} och svarar inte på frågor."
   ],
   "hus_hotat": [
-    "Grannen står vid dörren till {hus}. Kommer ingen till försvar inom tjugo sekunder är huset förlorat.",
+    "Grannen står vid dörren till {hus}. Kommer ingen till försvar är huset snart förlorat.",
     "Främmande folk vid {hus}, och ingen som försvarar. Huset är förlorat inom kort."
   ],
   "tagit_forrad": {
