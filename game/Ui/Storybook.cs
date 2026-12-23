@@ -76,6 +76,10 @@ public partial class Storybook : Node
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) Turn(1);
         };
         layer.AddChild(root);
+        // Papperet syns en kort stund medan nästa sida tonas in.
+        var paper = new ColorRect { Color = Style.Paper, MouseFilter = Control.MouseFilterEnum.Ignore };
+        paper.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(paper);
         _place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _place.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(_place);
@@ -85,6 +89,7 @@ public partial class Storybook : Node
         _skip.CustomMinimumSize = new Vector2(112, 40);
         root.AddChild(_buttons.With(_skip.OnPress(() => Finished?.Invoke()), _next.OnPress(() => Turn(1))));
         ShowPage();
+        FadeIn();
         GetTree().Root.SizeChanged += ShowPage;
     }
 
@@ -102,7 +107,12 @@ public partial class Storybook : Node
         _at += by;
         _shown = 0;
         ShowPage();
-        // Papper över papper: den nya sidan tonas in över en halv sekund. Knapparna ligger still.
+        FadeIn();
+    }
+
+    /// <summary>Den nya sidan tonas in över en halv sekund. Knapparna ligger still. En skärmbild väntar inte på det.</summary>
+    private void FadeIn()
+    {
         if (Regi.Active) return;
         _place.Modulate = new Color(1, 1, 1, 0);
         CreateTween().TweenProperty(_place, "modulate:a", 1, 0.45);

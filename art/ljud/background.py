@@ -1,134 +1,112 @@
 """
-Sommar på landet, i två slingor med olika längd: luften (vind i granarna och gräshoppor) och fåglarna.
-De går i otakt med varandra, så att blandningen inte upprepar sig förrän efter en dryg halvtimme.
-Allt läggs runt slutet, så att skarven inte hörs.
+Sommar på landet, i tre slingor med olika längd: luften (vind och gräshoppor), fåglarna och kvällen
+(syrsor och en näktergal). Luften går jämt; fåglarna tystnar om kvällen och syrsorna tar vid. Slingorna
+går i otakt med varandra, så blandningen upprepar sig sällan. Allt läggs runt slutet, så att skarven
+inte hörs.
+
+Varje fågel är en egen inspelning. Det som inte är fågel filtreras bort, och fågeln får en plats åt
+sidan och ett avstånd: ju längre bort, desto mer skog och desto mindre diskant.
 """
 import numpy as np
 
-from synth import TAU, bandpass, curve, mix_wrapped, drift, room, seeded_rng
+from dsp import highpass, lowpass, mix_wrapped, room, seeded_rng
+from recordings import clip, load, unit
 
-SR = 32000
-
-
-def wrapped_noise(rng, n, shape):
-    """Brus med spektrumet form(frekvens), periodiskt på n sampel."""
-    f = np.fft.rfftfreq(n, 1 / SR)
-    x = np.fft.irfft(shape(f) * np.exp(1j * rng.uniform(0, TAU, len(f))), n)
-    return x / np.std(x)
+SR = 44100
 
 
-def wrapped_wave(rng, n, periods):
+def placed(x, side, distance, rng):
+    """side -1 till 1, distance 0 (nära) till 1 (andra sidan sjön). Ger stereo."""
+    x = lowpass(x, 11000 - 6500 * distance, SR, 1)
+    wet = room(x, SR, 1.0 + 1.4 * distance, .15 + .75 * distance, rng, bright=5200 - 2000 * distance)
+    v = (side + 1) * np.pi / 4
+    return wet * np.array([np.cos(v), np.sin(v)]) * np.sqrt(2)
+
+
+def scatter(out, sounds, rng):
+    """sounds: (klipp, sekunder där det börjar, sida, avstånd, styrka)."""
+    for x, starts, side, distance, level in sounds:
+        for i, s in enumerate(starts):
+            one = x[i % len(x)] if isinstance(x, list) else x
+            mix_wrapped(out, placed(unit(one), side + rng.uniform(-.1, .1), distance, rng), s + rng.uniform(-.4, .4), SR,
+                        level * rng.uniform(.8, 1.1))
+
+
+def endless(name, start, end, secs, rng, hp, lp=None, piece=5.0):
+    """
+    En jämn slinga av ett kort stycke vind: bitar från slumpade ställen läggs omlott, tills varvet är
+    fullt. Kanalerna får olika bitar och blir breda.
+    """
+    x = highpass(load(name, SR), hp, SR)
+    if lp:
+        x = lowpass(x, lp, SR)
+    x = x[int(start * SR):int(end * SR)]
+    n, m = int(secs * SR), int(piece * SR)
+    count = int(np.ceil(2 * secs / piece))
+    window = np.sin(np.pi * np.arange(m) / m)
+    out = np.zeros((n, 2))
+    for channel in range(2):
+        for i in range(count):
+            a = rng.integers(0, len(x) - m)
+            mix_wrapped(out[:, channel], x[a:a + m] * window, (i + .5 * channel) * secs / count, SR)
+    return out / np.std(out)
+
+
+def swell(rng, n, periods):
     """Långsam rörelse 0–1 som går jämnt ut på n sampel."""
     t = np.arange(n) / n
-    x = sum(rng.uniform(.5, 1) * np.sin(TAU * (k * t + rng.uniform())) for k in periods)
-    return (x - x.min()) / (x.max() - x.min())
+    x = sum(rng.uniform(.5, 1) * np.sin(2 * np.pi * (k * t + rng.uniform())) for k in periods)
+    return ((x - x.min()) / (x.max() - x.min()))[:, None]
 
 
 def luft():
     rng = seeded_rng("luft")
-    n = int(37 * SR)
-    gust = wrapped_wave(rng, n, (1, 2, 3, 5, 7))
-    rush = wrapped_noise(rng, n, lambda f: np.exp(-((np.log2(np.maximum(f, 1) / 520)) / 1.1) ** 2) / np.sqrt(np.maximum(f, 30)))
-    needles = wrapped_noise(rng, n, lambda f: np.exp(-((np.log2(np.maximum(f, 1) / 2300)) / .8) ** 2) / np.sqrt(np.maximum(f, 30)))
-    out = rush * (.35 + .65 * gust) + .32 * needles * gust ** 1.8
-    # Gräshoppor i ängen: korta raspande strofer, var och en från sitt håll.
-    for singer in range(3):
-        s = rng.uniform(0, 5)
-        while s < 36:
-            length = rng.uniform(1.1, 2.2)
-            m = int(length * SR)
-            t = np.arange(m) / SR
-            beat_len = (15.5, 18, 13.5)[singer]
-            rasp = np.maximum(0, np.sin(TAU * beat_len * t)) ** 1.5 * (.7 + .3 * np.sin(TAU * beat_len * 7 * t))
-            call = bandpass(rng.standard_normal(m), (5200, 6200, 4700)[singer], (8200, 9500, 7300)[singer], SR)
-            mix_wrapped(out, call * rasp * np.minimum(1, t / .5) * np.minimum(1, (length - t) / .12), s, SR, (.2, .13, .16)[singer])
-            s += length + rng.uniform(3, 8)
-    return out
-
-
-def whistle(rng, points, sr=SR, over=.06):
-    """En fågelton: nästan ren sinus längs en kurva av (sekund, Hz, styrka)."""
-    n = int(points[-1][0] * sr)
-    f = np.exp(curve([(p[0], np.log(p[1])) for p in points], n, sr))
-    a = curve([(p[0], p[2]) for p in points], n, sr)
-    phase = TAU * np.cumsum(f) / sr
-    return a * (np.sin(phase) + over * np.sin(2 * phase))
-
-
-def lovsangare(rng):
-    """Mjuk fallande strof."""
-    out, s = np.zeros(int(3.2 * SR)), 0.0
-    k = 17
-    for i in range(k):
-        x = i / (k - 1)
-        f = 4700 - 2100 * x ** .9 + rng.uniform(-120, 120)
-        l = .07 + .06 * x
-        tone = whistle(rng, [(0, f * 1.12, 0), (.015, f * 1.05, 1), (l * .6, f, .8), (l, f * .88, 0)])
-        i0 = int(s * SR)
-        out[i0:i0 + len(tone)] += tone * (.35 + .65 * np.sin(np.pi * (.12 + .8 * x)))
-        s += l + .035 + .02 * x
-    return out
-
-
-def bofink(rng):
-    """Drill som faller i steg och slutar med en snärt."""
-    out, s = np.zeros(int(2.6 * SR)), 0.0
-    for count, f, l in ((5, 4300, .09), (5, 3700, .085), (6, 3000, .07)):
-        for _ in range(count):
-            tone = whistle(rng, [(0, f * 1.25, 0), (.012, f * 1.18, 1), (l * .7, f * .85, .7), (l, f * .8, 0)])
-            i0 = int(s * SR)
-            out[i0:i0 + len(tone)] += tone
-            s += l + .022
-    for p in ([(0, 2600, 0), (.02, 2900, 1), (.09, 4300, .9), (.11, 4400, 0)], [(0, 4200, 0), (.02, 4000, 1), (.13, 2300, .6), (.16, 2200, 0)]):
-        tone = whistle(rng, p)
-        i0 = int(s * SR)
-        out[i0:i0 + len(tone)] += tone
-        s += .12
-    return out
-
-
-def koltrast(rng):
-    """Några lugna flöjttoner och ett pladder."""
-    out, s = np.zeros(int(3.2 * SR)), 0.0
-    f = rng.uniform(1650, 1950)
-    for _ in range(rng.integers(3, 6)):
-        g = f * rng.choice([1, 1.122, 1.26, 1.335, 1.5, .89])
-        l = rng.uniform(.16, .36)
-        tone = whistle(rng, [(0, f, 0), (.03, (f + g) / 2, .9), (l * .5, g, 1), (l, g * rng.uniform(.93, 1.05), 0)], over=.1)
-        i0 = int(s * SR)
-        out[i0:i0 + len(tone)] += tone
-        s += l * rng.uniform(.95, 1.25)
-        f = g
-    for _ in range(rng.integers(3, 7)):
-        g = rng.uniform(2800, 4800)
-        tone = whistle(rng, [(0, g, 0), (.01, g * 1.1, .3), (.045, g * rng.uniform(.75, 1.2), 0)])
-        i0 = int(s * SR)
-        out[i0:i0 + len(tone)] += tone
-        s += .055
-    return out
-
-
-def talgoxe(rng):
-    out, s = np.zeros(int(2.2 * SR)), 0.0
-    for _ in range(rng.integers(3, 6)):
-        for f, l in ((4600, .11), (3650, .16)):
-            tone = whistle(rng, [(0, f, 0), (.015, f, 1), (l * .8, f * .99, .8), (l, f * .97, 0)], over=.12)
-            i0 = int(s * SR)
-            out[i0:i0 + len(tone)] += tone
-            s += l + .03
+    secs = 47
+    n = int(secs * SR)
+    gust = swell(rng, n, (1, 2, 3, 5))
+    out = endless("vind_1", .3, 11.5, secs, rng, 150) * (.3 + .7 * gust)
+    out += .3 * endless("vind_2", .2, 7, secs, rng, 90, piece=3.5) * (.5 + .5 * np.roll(gust, n // 7, axis=0))
+    # Gräshoppor i ängen: tre stycken, var och en från sitt håll.
+    songs = [clip("grashoppa", a, b, SR, hp=5500, clean=15, fade_in=.05, fade_out=.1) for a, b in ((.6, 5.0), (8.6, 12.4), (15.0, 19.6))]
+    scatter(out, [(songs, (4, 19, 33), -.6, .35, 1.1), (songs[1:], (11.5, 27, 41), .7, .6, .9)], rng)
     return out
 
 
 def faglar():
+    """Bofink, koltrast, talgoxe, gransångare, taltrast och en lärka högt uppe."""
     rng = seeded_rng("faglar")
-    secs = 53
-    n = int(secs * SR)
-    out = np.zeros(n)
-    plan = [(lovsangare, .55, (1.5, 14.2, 27.4, 41.0)), (koltrast, .6, (6.3, 11.0, 32.5, 37.2)),
-            (bofink, .32, (19.5, 45.8)), (talgoxe, .2, (23.6, 49.6))]
-    for bird, level, starts in plan:
-        for s in starts:
-            # Långt bort: mer skog än fågel.
-            call = room(bird(rng), SR, 1.6, .75, rng, bright=5200, stereo=False)
-            mix_wrapped(out, call, s + rng.uniform(-.4, .4), SR, level * rng.uniform(.75, 1.1))
+    out = np.zeros((int(83 * SR), 2))
+
+    def song(name, a, b, hp, clean=14):
+        return clip(name, a, b, SR, hp=hp, clean=clean, fade_in=.05, fade_out=.12)
+
+    chaffinch = [song("bofink", a, b, 1900) for a, b in ((.15, 2.6), (4.8, 7.4), (10.0, 12.7))]
+    blackbird = [song("koltrast_1", 0, 4.4, 1100), song("koltrast_2", 0, 3.2, 1100), song("koltrast_3", 0, 2.75, 1100),
+                 song("koltrast_4", 0, 3.7, 1100), song("koltrast_5", 13.7, 16.0, 1100)]
+    tit = [song("talgoxe", a, b, 2500) for a, b in ((2.35, 4.75), (8.5, 10.3), (13.4, 15.2))]
+    chiffchaff = [song("gransangare", 1.6, 12.6, 2800, 20)]
+    thrush = [lowpass(song("taltrast", a, b, 2100, 20), 5200, SR) for a, b in ((.5, 6.2), (6.75, 11.2))]
+    lark = [song("larka", 1, 14, 1800, 9)]
+    scatter(out, [
+        (chaffinch, (3, 12.5, 23, 47, 57.5, 69), -.55, .35, .8),
+        (chaffinch[::-1], (7.8, 18, 52.5, 63), .75, .85, .35),
+        (blackbird, (15.5, 28, 35.5, 43, 75.5), .3, .3, .75),
+        (tit, (31.5, 40, 66), .8, .45, .4),
+        (chiffchaff, (72,), -.8, .6, .4),
+        (thrush, (20.5, 60), -.15, .75, .45),
+        (lark, (32, 1), .1, .9, .3),
+    ], rng)
+    return out
+
+
+def kvall():
+    """Syrsor nära och långt bort. Näktergalen sjunger nere vid tjärnen."""
+    rng = seeded_rng("kvall")
+    secs = 61
+    # Det mesta av inspelningen ligger över tio kilohertz och skulle bli ett väsande.
+    out = endless("natt_1", .8, 11.4, secs, rng, 2000, 6500, piece=9.5) * .5
+    cricket = clip("syrsa", .1, 10.4, SR, hp=3300, clean=12, fade_in=.6, fade_out=.8)
+    nightingale = [clip(f"naktergal_{k}", 0, b, SR, hp=900, fade_in=.02, fade_out=.1) for k, b in ((1, 4.6), (2, 3.4), (3, 4.7))]
+    scatter(out, [(cricket, (2, 21, 44), -.7, .3, .5), (cricket, (12, 33, 53), .6, .7, .3),
+                  (nightingale, (6, 13.5, 20, 36, 42.5, 50), .25, .6, 2.6)], rng)
     return out

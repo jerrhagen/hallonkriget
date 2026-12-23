@@ -2,6 +2,55 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Kampanjen som berättelse (F18)
+
+Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild efter, bygdens tidning, och tillbaka till kartbordet. Efter det tionde kommer tre sidor till och eftertexterna. Uppdragens mål, siffror, kartor och frön är orörda.
+
+**Bågen** hänger på ett brev. Holger skriver den 18 juni *"Algot. Vi har sill över till midsommar. Det finns stolar. Holger."* och får det aldrig ur handen. Kuvertet syns i bilderna hela sommaren, utan att texten säger det.
+
+| Del | Uppdrag | Vad som händer mellan gubbarna |
+| --- | --- | --- |
+| Början | 1–4, 20 juni–12 juli | Holger har dukat för två, letar ärenden, och köper verktyg i stället för att fråga |
+| Kriget | 5–8, 14 juli–17 augusti | Major biter Sixten i svansen, utan order. Båda går längre än de tänkt, och till slut rider suggorna ner det de slåss om |
+| Vändpunkten | 9, 29 augusti | Hönsen tar mjölkpallen, och på den ligger brevet |
+| Slutet | 10, 6 september | Kriget är för sent att ställa in, så Algot packar termosen |
+
+- *Algot var Holgers lärare.* Det står i designdokumentet att Algot har varit småskollärare; resten är nytt, och det sägs bara i förbifarten, av systern Elsa.
+- *Major skäms över bettet*, Sixten sparar allt han läser, och ingen av dem säger något till husbonden. Därför är det de två som ser snåret flytta sig i sista bilden.
+- *Bygden har egna röster:* prosten (inte prästen, för han heter så i texterna sedan förut), Elsa i Norrköping, handlaren och Evert Blom med mejeribilen.
+- *En text är högst omkring 60 ord*, och det prövas av testerna. Uppgiften står för sig på kartbordets blad (`task`), så att berättelsen (`before`) slipper förklara vad man ska göra.
+
+**Tidningen** heter *Tre Socknars Allehanda* och kommer ut måndag, onsdag och fredag. Notisen, insändaren och vädret är skrivna för varje nummer; de två sista av fyra småannonser byts efter hur det gick: tiden, hur många som gick hem på var sida, hus som togs och förlorades. Den påstår aldrig något som inte har hänt, och det prövas.
+
+- *Resultatet sparas i en egen fil*, `user://tidningen.json`. `kampanj.json` har samma format som förut, så den som är mitt i kampanjen fortsätter där. För uppdrag som klarades innan tidningen fanns trycks bara numrets egna annonser.
+- *Texterna räknas inte i uppdragets kontrollsumma*, inte de nya fälten heller. Alla tio summorna är desamma som före ändringen, så sparade uppdrag går att ladda.
+
+**Kartbordet:** ett streckat blyertsstreck visar resten av sommaren med datumen, och det röda snöret det som är gjort. Träpjäserna har en ställning inför varje uppdrag (`table` i `kampanj.json`) och flyttas en i taget när man kommer från ett klarat uppdrag. Den som spelar om ett gammalt uppdrag ändrar inte kriget. Det klarade går att läsa om från bladet.
+
+**Boken:** ett klick, mellanslag eller Enter vänder blad, vänsterpilen går tillbaka, Escape eller *Hoppa över* går direkt till det som kommer sedan. Texten står i en sidfot och bilden skjuts upp, så att ingen tappar fötterna. Den som försöker igen eller börjar om hamnar direkt i gården, utan bilden.
+
+- *Old Standard* är typsnittet i det tryckta: tidningen, boken och eftertexterna. Resten av gränssnittet har kvar sitt tills F25. Licensen ligger i `game/Fonts/OFL.txt` och i paketens `Licenser.txt`.
+- *Bilderna är WebP i 1920 × 1080*, för tjugotre PNG i den storleken hade blivit över hundra megabyte. De ritas av `python3 art/render.py berattelse`, på drygt två minuter.
+- *Bort:* papperen på kartbordet, den gamla skördefesten och midsommarbordet. Bilderna i boken har tagit över.
+
+## 2026-12-23: Utgåvor, så att en kompis kan få spelet (F23)
+
+Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md`.
+
+- *Versionen börjar på 0.9.0* och står bara i `config/version` i `game/project.godot`. 1.0.0 är när Aron tycker att spelet är färdigt.
+- *Spela tillsammans kräver samma version*, inte bara samma regler. Båda sidor får veta vilken den andra har, och den som har den äldre får en knapp som öppnar hämtningen. Därför är nätets protokoll 4.
+- *En sparfil prövas på reglerna och speldatan, inte på versionen.* Versionen står i filen (reprisformat 5), så att Ladda kan säga "Sparad i version 0.8.0" i stället för att filen försvinner ur listan. Början av filen är fryst: den ska gå att läsa i alla kommande versioner.
+- *Mappen för sparade spel är Godots vanliga* (`app_userdata/Hallonkriget`). Den hänger på spelets namn och inte på var programmet ligger, så den överlever en uppdatering. Den ska aldrig byta namn.
+- *En utgåva är ett utkast* tills Aron trycker på Publish release. Flödet vägrar om ett paket inte har startat på sitt system, eller om filen inte är exakt den som startades.
+- *Mac med Apple-processor får saknas i beviset*, men då står det i utgåvans text. GitHub har inte alltid en sådan maskin. Tre försök görs.
+- *Ingen installerare.* Den hade gett samma varning från Windows, och bara lagt till en genväg och en avinstallation.
+- *Ingen köpt signatur.* 99 dollar om året till Apple och en månadsavgift till Microsoft är inte värt det för fem kompisar. Guiden visar i stället vad man klickar på.
+- *Ett Mac-paket för båda processorerna*, så att ingen behöver veta vilken man har.
+- *Linux följer med*, för det kostade ingenting: samma maskin bygger det, och Steam Deck kan köra det.
+- *Ikonen är hallonet*, ritat av samma kod som varan. Den och versionen läggs i Windowsprogrammet av `tools/exe.py`, i stället för rcedit som kräver wine. Därför ligger speldatan i en egen fil bredvid programmet.
+- *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
+- *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
+
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)
 
 Granskaren fann att skämten mest satt i texterna. Nu är de regler. Alla siffror står i `data/humor.json`; reglerna ligger i `sim/Scouts` och `sim/Humor`, med en README var.
@@ -125,6 +174,34 @@ Underlaget är de tre dagböckerna (`docs/granskning/dagbocker.md`) och det som 
 - Djurregeln för sig, med den gamla starten: Torpet 45,3 och Storgården 54,8 procent av 400. Troligen är det Torpets höns, som ofta var de första vid dörren. Med den mildare starten blev det jämnt igen.
 - *Marginalen är liten på matchlängden.* De två omgångarna gav 75,5 och 78,5 procent inom 45–75 minuter, och gränsen är 75. De långa matcherna är dragkamper där båda arméerna tar slut i varje anfall. F9 skriver om närstriden, och då mäts det om (F7).
 - Brödgården svarar ja (18–21 bröd per fem minuter). Uppdragens tio spelplaner vinner med tre frön. Uppdrag 10 med frö 7 tar 43 minuter i stället för 34, men det gjorde det redan efter O8.
+
+## 2026-12-23: Ljudet med riktiga inspelningar (F11)
+
+Aron sade att filer får laddas ner. Allt som förut räknades fram av kod är nu klippt ur inspelningar, och musiken
+spelas på inspelade instrument. Det ersätter första punkten under "Ljud och musik (L1)"; resten där gäller.
+
+- **Källorna** är CC0, public domain och CC BY 3.0, 139 filer på 44 MB. De ligger i `art/ljud/inspelningar/` och står
+  en och en i `art/ljud/KALLOR.md`. Det mesta är ur FSD50K på Zenodo, som är klipp från Freesound med licens per
+  klipp och går att hämta utan konto. Instrumenten är från FreePats och Versilian Studios.
+- **De som ska nämnas** enligt CC BY står längst ner i Inställningar. `check.py` klagar om någon fattas.
+- **Används inte:** BigSoundBank, vars ägare inte vill att program hämtar ljudfilerna, soundfonter som GeneralUser GS,
+  där upphovspersonen själv inte vet var alla ljud kommer ifrån, och klipp som är gjorda av andras klipp.
+- **Sammansatta ljud.** Det finns ingen fri inspelning av en lie, en kvarnsten, en slangbella, en gås som väser eller
+  ett salthagelskott. Lien är en kvist genom luften och gräs. Kvarnen är ett kugghjul och en handvevad kaffekvarn i halv
+  fart. Slangbellan är ett gummiband och ett vin. Gåsen är en människa som väser. Skottet är ett hagelgevär, en plåt
+  och salt.
+- **Fem låtar på gården:** gånglåten, en polska i e-moll, en vals i G, en schottis i A och en visa i a-moll. Alla är
+  skrivna för spelet (`tunes.py`). Gånglåten kommer först i varje match, sedan alla i slumpad ordning. Marschen och
+  stridslåten är fortfarande gånglåten.
+- **Instrumenten** är ett durspel (Hohner i G och D), fiol, kontrabas, stor trumma och en marschtrumma med repspända skinn.
+  Fiolens vibrato är nedtonat till en tredjedel. Nyckelharpan är fiolen helt utan vibrato, i en mörkare låda och med
+  resonanssträngar, eftersom det inte finns någon fri inspelad nyckelharpa.
+- **Fåglarna** är bofink, koltrast, talgoxe, gransångare, taltrast och lärka, var för sig och på olika avstånd.
+- **Nytt:** om kvällen (21 till 4 i spelets timmar) tystnar fåglarna och syrsor och en näktergal tar vid. Göken ropar någon
+  gång om dagen. Tuppen gal klockan fem hos den som har hönshus. En dörr hörs när folk går ut och in, högst var femte
+  sekund, och steg i grus på landsvägen och grusvägarna.
+- **Musiken och bakgrunden är OGG**, effekterna WAV. Mappen blev 26 MB i stället för 29, med dubbelt så mycket musik.
+- **Kontrollen** mäter nivå, toppar, kanter, skarvar, hål och licenser. Ingen människa har lyssnat.
 
 ## 2026-12-23: Datorn med fyra gårdar (O8)
 

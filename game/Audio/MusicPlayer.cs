@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
 namespace Hallonkriget.Game.Audio;
 
 public enum MusicMode
 {
-    /// <summary>Ingen armé: gånglåten en gång då och då.</summary>
+    /// <summary>Ingen armé: en av gårdens låtar då och då.</summary>
     Farm,
 
     /// <summary>Armén finns: marschen när den samlas, sedan då och då.</summary>
@@ -16,15 +17,23 @@ public enum MusicMode
 }
 
 /// <summary>
-/// Samma melodi i tre lägen. Utanför strid spelas låten ett varv och sedan är det tyst en stund, så
-/// att man hör gården. Vid byte tonar den gamla ut medan den nya tonar in.
+/// Gården har fem låtar som turas om, med gånglåten först i varje match. Marschen och stridslåten är
+/// gånglåtens melodi igen. Utanför strid spelas en låt ett varv och sedan är det tyst en stund, så att man
+/// hör gården. Vid byte tonar den gamla ut medan den nya tonar in.
 /// </summary>
 public partial class MusicPlayer : Node
 {
     private const double FirstPause = 12, ShortestPause = 100, LongestPause = 190, PauseAfterBattle = 45;
     private const float Silent = -60;
 
-    private readonly AudioStream?[] _tracks = new AudioStream?[3];
+    private static readonly string[] FarmTunes = { "garden", "polska", "vals", "schottis", "visa" };
+
+    private readonly List<AudioStream> _farm = new();
+
+    /// <summary>De av gårdens låtar som är kvar innan alla har spelats och de blandas om, som nummer i _farm.</summary>
+    private readonly List<int> _left = new();
+    private AudioStream? _march, _battle;
+    private int _lastFarm = -1;
     private readonly AudioStreamPlayer[] _decks = new AudioStreamPlayer[2];
     private readonly float[] _gain = { Silent, Silent };
     private readonly float[] _target = { Silent, Silent };
@@ -42,9 +51,10 @@ public partial class MusicPlayer : Node
     public void Setup(SoundBank bank, Random random, string bus)
     {
         _random = random;
-        _tracks[(int)MusicMode.Farm] = bank.Track("music/garden");
-        _tracks[(int)MusicMode.Mobilising] = bank.Track("music/mobilisering");
-        _tracks[(int)MusicMode.Battle] = bank.Track("music/strid");
+        foreach (var name in FarmTunes)
+            if (bank.Track($"music/{name}", loop: false) is { } tune) _farm.Add(tune);
+        _march = bank.Track("music/mobilisering", loop: true);
+        _battle = bank.Track("music/strid", loop: true);
         for (int i = 0; i < 2; i++)
         {
             _decks[i] = new AudioStreamPlayer { Bus = bus, VolumeDb = Silent };
@@ -72,12 +82,39 @@ public partial class MusicPlayer : Node
     {
         Stop(1);
         Mode = MusicMode.Farm;
+        _left.Clear();
+        _lastFarm = -1;
         _pause = FirstPause;
+    }
+
+    /// <summary>Gånglåten först, sedan alla i slumpad ordning, och aldrig samma två gånger i rad.</summary>
+    private AudioStream? NextFarmTune()
+    {
+        if (_farm.Count == 0) return null;
+        if (_lastFarm < 0)
+        {
+            for (int i = 1; i < _farm.Count; i++) _left.Add(i);
+            _lastFarm = 0;
+            return _farm[0];
+        }
+        if (_left.Count == 0)
+            for (int i = 0; i < _farm.Count; i++)
+                if (i != _lastFarm || _farm.Count == 1) _left.Add(i);
+        int pick = _random.Next(_left.Count);
+        _lastFarm = _left[pick];
+        _left.RemoveAt(pick);
+        return _farm[_lastFarm];
     }
 
     private void Start()
     {
-        if (_tracks[(int)Mode] is not { } track) return;
+        var next = Mode switch
+        {
+            MusicMode.Battle => _battle,
+            MusicMode.Mobilising => _march,
+            _ => NextFarmTune(),
+        };
+        if (next is not { } track) return;
         bool crossfade = Playing is not null;
         if (crossfade) Stop(2.5);
         _deck = 1 - _deck;
@@ -111,7 +148,7 @@ public partial class MusicPlayer : Node
         if (Playing is { } playing)
         {
             if (playing == MusicMode.Battle) return;
-            // Marschen är en slinga: den tonar ut när varvet är slut. Gånglåten slutar själv.
+            // Marschen är en slinga: den tonar ut när varvet är slut. Gårdens låtar slutar själva.
             var deck = _decks[_deck];
             _playedFor += delta;
             bool done = !deck.Playing || _playedFor >= deck.Stream.GetLength() - 0.1;
