@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons synpunkter på filmerna (23 december 2026)
+
+Aron såg fyra klipp ur spelet på mobilen, utan ljud. Det han sade, och vad det leder till:
+
+- **Striden var det sämsta.** Räfsbrigaderna går in i och igenom varandra och slår åt fel håll. Närstriden görs om så att var och en söker upp en motståndare och står man mot man (F9). Balansen mäts om efteråt.
+- **Folk som står stilla ska leva.** I dag finns en enda vilorörelse. Det blir ett tiotal små rörelser som väljs slumpvis i vyn (F9).
+- **Figurerna ritas om** (F10): mindre trädgårdstomte med bollnäsa, mer svensk bilderbok. Regeln från omtaget står kvar: inget lånas från någon annans figurer. Först ett prov med sex figurer som Aron får se, sedan alla.
+- Ljudet har han inte hört än.
+
 ## 2026-12-23: Snabbstart och grusväg (F0)
 
 Aron bad om två saker: ett läge där en match går fortare, och en bättre väg som kostar.
