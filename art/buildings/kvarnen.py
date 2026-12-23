@@ -48,12 +48,13 @@ def draw(faction: str, frame: bool, vingar: bool = True):
     hus = House(x=x, y=y - 8 - lyft, w=w, d=d, wall=98, rise=40, form="gavel", walls="panel",
                 roof={"torpet": "span", "storgarden": "tegel"}, base=0, overhang=7, shadow=False, seed="kvarnhus",
                 openings=[Window(40, 14, 17, 18, panes=(2, 2)), Window(34, 40, 34, 20, panes=(2, 2), wall="side")])
-    hus.render(c, clad=0.0)
+    hus.render(c)
     if not frame:
         ribbon(c, hus.front().line((-3, 0), (w + 3, 0)), 6.0, c.f.trim, ink=1.1)
-    bod.render(c, clad=0.0)
+    bod.render(c)
     nx, ny = hus.front().at(w / 2, 92)
     c.nav = (nx - 1, ny)
+    c.kalla("mjol", (190, y - 24))
     if vingar:
         kvarnvingar(c, *c.nav, VINGLANGD, vinkel=0.38)
     else:                                   # axeln sticker ut och väntar på vingarna

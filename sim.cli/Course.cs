@@ -50,11 +50,11 @@ public static class Course
         public int SecondsAway;
     }
 
-    public sealed record Match(int Seed, int Winner, int Ticks, Farm[] Farms);
+    public sealed record Match(int Seed, int Winner, int Ticks, Farm[] Farms, bool AtThicket = false);
 
-    public static Match Play(GameData data, MapDef map, int seed, Faction[] factions, Difficulty level, int maxMinutes, MatchStart start = MatchStart.Normal, int showSeconds = 0)
+    public static Match Play(GameData data, MapDef map, int seed, Faction[] factions, Difficulty level, int maxMinutes, MatchStart start = MatchStart.Normal, int showSeconds = 0, VictoryRule victory = VictoryRule.ThicketOrStores)
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(1958_07_14 + seed), map, data, factions.Select(f => new PlayerSetup(f, true, null, level)).ToArray()) with { Start = start });
+        var s = GameState.NewMatch(MatchSetup.OnMap((ulong)(1958_07_14 + seed), map, data, factions.Select(f => new PlayerSetup(f, true, null, level)).ToArray()) with { Start = start, Victory = victory });
         int n = factions.Length;
         var farms = factions.Select(f => new Farm { Faction = f }).ToArray();
         var lastThere = new int[n, n];
@@ -136,7 +136,7 @@ public static class Course
                     }
         }
         foreach (var p in s.Players) (farms[p.Id].Equipped, farms[p.Id].Kinds) = (Equipped(data, p), p.Equipped);
-        return new Match(seed, s.Winner, s.TickCount, farms);
+        return new Match(seed, s.Winner, s.TickCount, farms, s.WonAtThicket);
     }
 
     private static int Equipped(GameData data, Player p) => data.Units.Where(u => !u.Server).Sum(u => p.Equipped[u.Index]);

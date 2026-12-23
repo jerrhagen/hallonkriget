@@ -25,7 +25,7 @@ def draw(faction: str, frame: bool):
     skydd = House(x=98, y=y - 82, w=108, d=46, wall=44, rise=14, form="pulpet", walls="gles",
                   roof={"torpet": "torv", "storgarden": "brader"}, base=0, overhang=8,
                   openings=[Gate(54, 94, 37, leaves=0, inside=_inne)])
-    skydd.render(c, clad=0.0)
+    skydd.render(c)
     if frame:
         props.lumber(c, 84, y - 26, w=66, n=4)
     else:
@@ -43,8 +43,9 @@ def draw(faction: str, frame: bool):
         return c
     # Ullen: en korg vid grinden och tappar som fastnat i gärdsgården
     ullkorg(c, 226, y + 16, s=1.05)
-    for x, dy in ((36, 25), (96, 21)):
-        ulltapp(c, x, y - dy + 6, s=0.42)
+    for i, (x, dy) in enumerate(((36, 25), (96, 21))):
+        with c.part(f"ulltapp_{i}", (x, y - dy), "pendel", grader=14):
+            ulltapp(c, x, y - dy + 6, s=0.42)
     if c.torpet:
         props.weeds(c, 60, y + 7, n=5)
     return c

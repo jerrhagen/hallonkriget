@@ -67,7 +67,7 @@ public class AllBuildingsTests
         // Gärdsgård och staket (fas 3) är inte byggnader i tabellen utan försvar som läggs ruta för ruta.
         Assert.Equal(table.Order(), Data.Buildings.Where(b => !b.IsWall).Select(b => b.Id).Order());
         Assert.Equal(36, table.Length - 1);
-        Assert.Equal(41, Data.Goods.Count);
+        Assert.Equal(42, Data.Goods.Count);
     }
 
     [Fact]
@@ -265,6 +265,7 @@ public class AllBuildingsTests
     [InlineData("koket", "hallon:2 ved:1", "sylt:2")]
     [InlineData("slakteriet", "gris:1 ved:1", "korv:3 skinn:2")]
     [InlineData("bryggstugan", "sad:1 vatten:1 ved:1", "svagdricka:3")]
+    [InlineData("bryggstugan", "hallon:1 vatten:1 ved:1", "saft:3")]
     [InlineData("rosteriet", "sad:1 ved:1", "surrogatkaffe:4")]
     [InlineData("honshuset", "sad:1", "agg:2")]
     [InlineData("honshuset", "sad:2", "hona:2")]

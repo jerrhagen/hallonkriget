@@ -418,6 +418,8 @@ public sealed partial class GameState
             case ConditionKind.Gone: n = Mission is null ? 0 : WavesGone(Mission); break;
             // Mål nummer Count, räknat från ett.
             case ConditionKind.Goal: return Mission is not null && Progress(c.Count - 1).Met;
+            // Sekunder som spelaren har hållit hallonsnåret i en vanlig match.
+            case ConditionKind.Thicket: n = _players[player].ThicketTicks / TicksPerSecond; break;
             case ConditionKind.Minute: n = TickCount / (60 * TicksPerSecond); break;
             // Rutor grusväg, lagda och beställda, och trängseln på den värsta av spelarens stigrutor.
             case ConditionKind.Gravel:

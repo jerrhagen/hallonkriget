@@ -399,6 +399,8 @@ public sealed partial class GameState
         foreach (var g in _groups)
         {
             if (g.IsEmpty) continue;
+            g.InBattle = false;
+            foreach (int m in g.Members) g.InBattle |= FindPerson(m) is { CombatTicks: > 0 };
             FollowRoute(g);
             switch (g.Order)
             {
@@ -477,6 +479,7 @@ public sealed partial class GameState
     private void UpdateSoldier(Person p)
     {
         var u = Data.Units[p.Unit];
+        CatchBreath(p);
         if (p.Job == PersonJob.Idle)
         {
             p.Job = PersonJob.Soldiering;
@@ -501,41 +504,12 @@ public sealed partial class GameState
 
         if (u.Attack > 0)
         {
-            var foe = CurrentFoe(p, u);
-            p.Foe = foe?.Id ?? -1;
-            if (foe is not null)
+            bool mayMove = canMove && g.Order != GroupOrder.Move && g.StillUntil <= TickCount;
+            if (!u.IsRanged || (p.Shots <= 0 && u.Melee > 0 && !AmmoNearby(p, u)))
             {
-                int reach = ReachOf(p, u);
-                bool armed = !u.IsRanged || p.Shots > 0 || (u.Melee > 0 && !AmmoNearby(p, u));
-                bool mayMove = canMove && g.Order != GroupOrder.Move && g.StillUntil <= TickCount;
-                if (armed && Chebyshev(p.Tile, foe.Tile) <= reach && (!mayMove || HasFooting(p)))
-                {
-                    StopWalking(p);
-                    return;
-                }
-                if (armed && mayMove)
-                {
-                    // En egen ruta intill fienden. Är det fullt där väntar hen bakom de andra.
-                    var spot = FightingSpot(p, foe, reach);
-                    if (spot is null || spot == p.Tile)
-                    {
-                        StopWalking(p);
-                        return;
-                    }
-                    if (PathGoal(p) == spot || WalkTo(p, spot.Value))
-                    {
-                        FollowPath(p, u);
-                        return;
-                    }
-                    // Fienden står bakom en stängd mur. Den som kan slår sönder muren, de andra följer gruppens order.
-                    p.Foe = -1;
-                    if (u.BreaksWalls && BuildingFoeInReach(p, u) is null && WalkToObstacle(p, u, foe.Tile))
-                    {
-                        FollowPath(p, u);
-                        return;
-                    }
-                }
+                if (FightHandToHand(p, u, mayMove)) return;
             }
+            else if (FightFromAfar(p, u, mayMove)) return;
         }
 
         p.FoeBuilding = -1;
@@ -565,6 +539,7 @@ public sealed partial class GameState
         if (p.Tile == slot)
         {
             StopWalking(p);
+            p.Facing = g.Facing;
             return;
         }
         // På väg mot en gärdsgård som står i vägen: fortsätt dit.
@@ -577,10 +552,40 @@ public sealed partial class GameState
         FollowPath(p, u);
     }
 
-    // ---- Skotten ----
+    /// <summary>
+    /// Skjuter på den närmaste inom synhåll, från en egen ruta på avstånd. Den som är utan skott gör inget här: hen hämtar nya. Svarar
+    /// nej när soldaten ska följa gruppens order.
+    /// </summary>
+    private bool FightFromAfar(Person p, UnitDef u, bool mayMove)
+    {
+        var foe = CurrentFoe(p, u);
+        p.Foe = foe?.Id ?? -1;
+        if (foe is null || p.Shots <= 0) return false;
+        if (Chebyshev(p.Tile, foe.Tile) <= u.Range && (!mayMove || HasFooting(p)))
+        {
+            StopWalking(p);
+            TurnTo(p, foe.Tile);
+            return true;
+        }
+        if (!mayMove) return false;
+        var spot = ShootingSpot(p, foe, u.Range);
+        if (spot is null || spot == p.Tile)
+        {
+            StopWalking(p);
+            TurnTo(p, foe.Tile);
+            return true;
+        }
+        if (PathGoal(p) != spot && !WalkTo(p, spot.Value))
+        {
+            // Fienden står bakom en stängd mur. Den som kan slår sönder muren, de andra följer gruppens order.
+            p.Foe = -1;
+            if (!u.BreaksWalls || BuildingFoeInReach(p, u) is not null || !WalkToObstacle(p, u, foe.Tile)) return false;
+        }
+        FollowPath(p, u);
+        return true;
+    }
 
-    /// <summary>Så långt når soldaten just nu. Den som har skjutit slut slåss på nära håll.</summary>
-    private static int ReachOf(Person p, UnitDef u) => u.IsRanged && p.Shots > 0 ? u.Range : u.Reach;
+    // ---- Skotten ----
 
     /// <summary>Så långt bort hämtar en soldat nya skott mitt i ett anfall. Längre bort slåss hen vidare utan.</summary>
     private const int AmmoReach = 25;
@@ -623,10 +628,10 @@ public sealed partial class GameState
     private bool HasFooting(Person p) => _standing[Map.Index(p.Tile)] == p.Id + 1;
 
     /// <summary>
-    /// Den närmaste lediga rutan där fienden är inom räckhåll, eller null när alla är upptagna. Av två lika
-    /// nära tar soldaten den på sin egen sida, så att ingen av gårdarna oftare hamnar i den andras rygg.
+    /// Den närmaste lediga rutan att skjuta från, eller null när alla är upptagna. Helst ingen intill en fiende: skyttar håller sig ur
+    /// närstriden. Av två lika nära tar soldaten den på sin egen sida.
     /// </summary>
-    private TilePoint? FightingSpot(Person p, Person foe, int reach)
+    private TilePoint? ShootingSpot(Person p, Person foe, int reach)
     {
         // Den som slår sönder murar går mot fienden också bakom en stängd mur: då är det muren som är i vägen.
         bool breaks = Data.Units[p.Unit].BreaksWalls;
@@ -637,14 +642,18 @@ public sealed partial class GameState
         for (int dx = -reach; dx <= reach; dx++)
         {
             var t = new TilePoint(mirrored ? foe.Tile.X - dx : foe.Tile.X + dx, foe.Tile.Y + dy);
-            if (!Map.Inside(t) || !Map.IsWalkable(t, MoveOf(p))) continue;
+            if (!Map.Inside(t) || !Map.IsWalkable(t, MoveOf(p)) || IsHeldByEnemy(p, t)) continue;
             int who = _standing[Map.Index(t)];
             if (who != 0 && who != p.Id + 1) continue;
             int d = Distance(p.Tile, t);
+            if (d < bestDistance && Beside(p, t, out _, out _)) d += CloseCombatPenalty;
             if (d < bestDistance && (breaks || CanReach(p, t))) (bestDistance, best) = (d, t);
         }
         return best;
     }
+
+    /// <summary>Så mycket längre går en skytt hellre än att ställa sig intill en fiende.</summary>
+    private const int CloseCombatPenalty = 200;
 
     /// <summary>
     /// Soldater äter innan de är riktigt hungriga när de står hemma, så att de är mätta när ordern kommer.
@@ -724,7 +733,7 @@ public sealed partial class GameState
     /// <summary>Fienden soldaten redan slåss med om hen fortfarande går att nå, annars den närmaste inom synhåll.</summary>
     private Person? CurrentFoe(Person p, UnitDef u)
     {
-        int sight = IntMath.Max(Data.Combat.Sight, u.Range);
+        int sight = IntMath.Max(p.StormTicks > 0 ? Storming.Reach : Data.Combat.Sight, u.Range);
         if (p.Foe >= 0 && FindPerson(p.Foe) is { } old && IsTarget(p, old)
             && Chebyshev(p.Tile, old.Tile) <= (old.Role == PersonRole.Soldier ? sight + 2 : CivilianReach)) return old;
         if (p.Foe < 0)
@@ -747,7 +756,10 @@ public sealed partial class GameState
     /// <summary>Folk som arbetar jagas inte, bara den som står i vägen: annars springer armén runt på gården i stället för att ta den.</summary>
     private const int CivilianReach = 1;
 
-    /// <summary>Närmaste fiendesoldat inom radien, annars en fiende av annat slag alldeles intill.</summary>
+    /// <summary>
+    /// Närmaste fiendesoldat inom radien, annars en fiende av annat slag alldeles intill. Den som slåss på nära håll tar hellre någon lite
+    /// längre bort som ingen annan är på.
+    /// </summary>
     private Person? FindFoe(Person p, int radius)
     {
         Person? soldier = null, civilian = null;
@@ -759,11 +771,36 @@ public sealed partial class GameState
             if (d > radius) continue;
             if (q.Role == PersonRole.Soldier)
             {
-                if (d < bestSoldier) (bestSoldier, soldier) = (d, q);
+                int score = 2 * d + (p.Shots > 0 ? 0 : q.Pursuers);
+                if (score < bestSoldier) (bestSoldier, soldier) = (score, q);
             }
             else if (d <= CivilianReach && d < bestCivilian) (bestCivilian, civilian) = (d, q);
         }
         return soldier ?? civilian;
+    }
+
+    /// <summary>För tester: en tom grupp uppställd på rutan. Fylls på med SpawnSoldierIn.</summary>
+    internal Group NewGroupForTest(byte owner, UnitDef u, TilePoint anchor, int facing, int columns)
+    {
+        var g = NewGroup(owner, u.Index, anchor, facing);
+        g.Columns = columns;
+        return g;
+    }
+
+    /// <summary>För tester: en soldat till i gruppen, på rad bakom de andra tills hen har gått till sin plats.</summary>
+    internal Person SpawnSoldierIn(Group g, UnitDef u)
+    {
+        g.Members.Add(-1);
+        var p = SpawnSoldier(g.Owner, u, g.Anchor);
+        g.Members[^1] = p.Id;
+        p.Group = g.Id;
+        p.Facing = g.Facing;
+        PeopleOnTile[Map.Index(p.Tile)]--;
+        // Platserna ändras när gruppen blir större, så alla ställs om.
+        for (int i = 0; i < g.Members.Count; i++)
+            if (FindPerson(g.Members[i]) is { } m) (m.Tile, m.From) = (g.SlotTile(i), g.SlotTile(i));
+        PeopleOnTile[Map.Index(p.Tile)]++;
+        return p;
     }
 
     /// <summary>För tester: en soldat av enheten, direkt på rutan, utan logen.</summary>

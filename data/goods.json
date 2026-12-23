@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Alla 41 varor i ordningen i docs/produktionskedjor.md. Ordningen ger varornas nummer i simuleringen: lägg nya varor sist.",
+  "_kommentar": "Alla 42 varor, i samma ordning som i docs/produktionskedjor.md utom saften, som kom sist. Ordningen ger varornas nummer i simuleringen: lägg nya varor sist.",
   "goods": [
     {
       "id": "timmer",
@@ -164,6 +164,10 @@
     {
       "id": "traktor",
       "name": "Traktor"
+    },
+    {
+      "id": "saft",
+      "name": "Saft"
     }
   ]
 }

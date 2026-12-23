@@ -58,6 +58,12 @@ public sealed class Group
     /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pace { get; set; }
 
+    /// <summary>Tidigast då kan gruppen storma igen.</summary>
+    public int StormReadyAt { get; internal set; }
+
+    /// <summary>Är någon i gruppen i strid? Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
+    internal bool InBattle { get; set; }
+
     /// <summary>Ordern är ny, och marschen har inte ställts upp och fått sin väg än (GameState.FormMarches).</summary>
     internal bool IsNewOrder { get; set; }
 
@@ -146,6 +152,7 @@ public sealed class Group
         h.Add((byte)Order);
         h.Add(Target);
         h.Add(StillUntil);
+        h.Add(StormReadyAt);
         h.Add(March);
         h.Add(OrderedAt);
         h.Add(IsNewOrder);

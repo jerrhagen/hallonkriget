@@ -23,6 +23,7 @@ public sealed class HostSession : NetSession
 
     private MapDef _map;
     private MatchStart _start;
+    private VictoryRule _victory;
     private int _revision;
     private readonly List<Seat> _seats = new();
     private byte[] _setup = Array.Empty<byte>();
@@ -115,6 +116,14 @@ public sealed class HostSession : NetSession
         PublishLobby();
     }
 
+    /// <summary>Räknas hallonsnåret, eller bara förråden? För alla i matchen.</summary>
+    public void SetVictory(VictoryRule victory)
+    {
+        if (Phase != SessionPhase.Lobby || victory == _victory) return;
+        _victory = victory;
+        PublishLobby();
+    }
+
     public void SetFaction(Faction faction)
     {
         if (Phase != SessionPhase.Lobby) return;
@@ -151,7 +160,7 @@ public sealed class HostSession : NetSession
     {
         if (!CanStart) return false;
         var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty)).ToArray();
-        var replay = Replay.For(MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start });
+        var replay = Replay.For(MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory });
         _setup = replay.ToBytes();
         foreach (var seat in _seats) seat.Token = NewToken();
         BeginMatch(new Lockstep(Data, replay, 0), _seats.Select(s => s.Slot.Name).ToArray());
@@ -167,7 +176,7 @@ public sealed class HostSession : NetSession
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start);
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory);
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }

@@ -2,7 +2,7 @@
 Renderar all grafik: kör ritskripten, skriver SVG till art/out/svg/ och PNG i 1× och 2×
 till game/art/, där Godot läser dem.
 
-    pip install resvg-py pillow
+    pip install resvg-py pillow numpy
     python3 art/render.py              # allt
     python3 art/render.py honshus      # bara moduler vars namn innehåller "honshus"
 
@@ -22,6 +22,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import resvg_py
 from PIL import Image
 
@@ -31,6 +32,8 @@ OUT_SVG = ART / "out" / "svg"
 GAME_ART = ROOT / "game" / "art"
 
 sys.path.insert(0, str(ART))
+
+from kit import liv  # noqa: E402
 
 # (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna och effekterna har i stället bygg(mapp), som
 # skriver en atlas och en rigg (se art/people/README.md).
@@ -50,6 +53,7 @@ ASSETS = [
     ("goods", "goods.bars"),
     ("effects", "effects.rok"),
     ("effekter", "effekter.effekter"),
+    ("liv", "liv.bilder"),
     ("ui", "ui.symboler"),
     ("ui", "ui.material"),
     ("ui", "ui.slutscen"),
@@ -83,8 +87,65 @@ def render(svg: str, zoom: float) -> Image.Image:
     return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg, zoom=zoom, skip_system_fonts=True)))).convert("RGBA")
 
 
-def _job(job: tuple[str, int, Path | None]) -> Image.Image:
+def _vidga(kanaler: np.ndarray, steg: int = 2) -> np.ndarray:
+    """Bildpunkter utan tid får grannens: bläcket når någon pixel utanför formen."""
+    for _ in range(steg):
+        tom = ~kanaler.any(axis=-1)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            granne = np.roll(kanaler, (dy, dx), (0, 1))
+            tag = tom & granne.any(axis=-1)
+            kanaler[tag] = granne[tag]
+            tom &= ~tag
+    return kanaler
+
+
+def _tidkarta(karta) -> Image.Image:
+    """
+    Husets och stommens tidkartor i en bild: rött är när stommen reses, grönt när det råa huset syns, blått när
+    bildpunkten är färdig, och genomskinligt är golvet i stommen, som är bar jord tills bjälken ligger där.
+    Ett hus som inte är byggt av House växer nerifrån och upp, i ojämna bitar.
+    """
+    hus, saker, stomme, golv = (np.array(render(svg, 1)) for svg in (karta.hus, karta.saker, karta.stomme, karta.golv))
+    h, w = hus.shape[:2]
+    ut = np.zeros((h, w, 4), np.uint8)
+    ut[..., :1] = _vidga(np.where(stomme[..., 3:] > 127, stomme[..., :1], 0).astype(np.uint8))
+    tid = np.where(hus[..., 3:] > 127, hus[..., 1:3], 0).astype(np.uint8)
+    sak = np.where(saker[..., 3:] > 127, saker[..., 1:3], 0).astype(np.uint8)
+    if karta.eget:
+        tid = np.maximum(tid, sak)
+        rows, cols = np.nonzero(tid[..., 1])
+        if len(rows):
+            top, low = rows.min(), rows.max()
+            ojamn = np.random.default_rng(1958).uniform(-0.05, 0.05, w // 7 + 1)[cols // 7]
+            t = np.clip((low - rows) / max(1, low - top) * 0.92 + 0.04 + ojamn, 0, 1)
+            # Väggskedet och takskedet: allt utom det sista
+            tid[rows, cols, 1] = 1 + np.round(t * 99).astype(np.uint8)
+    else:
+        # En sak framför väggen: slät vägg tills den ställs dit. På taket hör den till taket.
+        pa = sak[..., 1] > 0
+        vagg = pa & (tid[..., 0] > 0) & (tid[..., 0] < 85)
+        rad = (tid[..., 0].astype(int) - 1) % 84
+        tid[vagg, 0] = 169 + np.minimum(rad[vagg], 79)
+        nytt = pa & ((tid[..., 0] > 0) | (tid[..., 1] == 0))
+        # Det som hänger på väggen (verktygen, lappen, hästskon) kommer upp när den målas, det som står framför sist
+        for tal in np.unique(sak[pa, 1]):
+            har = pa & (sak[..., 1] == tal)
+            if (har & vagg).sum() > 0.8 * har.sum():
+                nytt &= ~(har & vagg)
+        tid[nytt, 1] = sak[nytt, 1]
+    ut[..., 1:3] = _vidga(tid)
+    ut[..., 3] = np.where(golv[..., 3] > 127, 200, 255)
+    return Image.fromarray(ut)
+
+
+def _job(job) -> Image.Image:
     svg, zoom, out = job
+    if isinstance(svg, liv.Tidkarta):
+        img = _tidkarta(svg)
+        img.save(out, optimize=True)
+        return img
+    if isinstance(svg, liv.Ark):
+        svg = svg.svg
     img = render(svg, zoom)
     if out is not None:
         img.save(out, optimize=True)
@@ -119,7 +180,8 @@ def main() -> None:
         (OUT_SVG / category).mkdir(parents=True, exist_ok=True)
         (GAME_ART / category).mkdir(parents=True, exist_ok=True)
         for name, svg in svgs.items():
-            (OUT_SVG / category / f"{name}.svg").write_text(svg, encoding="utf-8")
+            if isinstance(svg, str):
+                (OUT_SVG / category / f"{name}.svg").write_text(svg, encoding="utf-8")
             zooms = (2,) if only_2x else (1,) if name in ONLY_1X else getattr(module, "ZOOMS", (1, 2))
             for z in zooms:
                 suffix = "" if z == 1 or only_2x else f"@{z}x"
