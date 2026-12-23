@@ -30,7 +30,7 @@ public partial class WorldView : Node2D
 
     /// <summary>Hur varje ruta såg ut när den ritades senast, så att bara det som ändrats ritas om.</summary>
     private ulong[] _drawn = System.Array.Empty<ulong>();
-    private List<Sprite2D>?[] _standing = System.Array.Empty<List<Sprite2D>?>();
+    private Standing _standing = null!;
     private readonly List<TilePoint> _changed = new();
 
     /// <summary>Hur många av tillståndets byggnader som har fått en vy: antingen ett hus eller en mur.</summary>
@@ -103,7 +103,6 @@ public partial class WorldView : Node2D
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
-        _standing = new List<Sprite2D>?[map.TileCount];
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         _ground = new GroundView { Name = "Mark" };
@@ -118,6 +117,7 @@ public partial class WorldView : Node2D
         AddChild(_underfoot = new Underfoot());
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
+        _objects.AddChild(_standing = new Standing(map));
         AddChild(Effects = new Effects(marks));
         Mascots = new Mascots(match, _objects);
 
@@ -165,6 +165,7 @@ public partial class WorldView : Node2D
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
+        _standing.Show(view);
         _clouds.Clear();
         _underfoot.Feet.Clear();
         foreach (var p in _people.Values)
@@ -475,13 +476,10 @@ public partial class WorldView : Node2D
         }
         foreach (int i in stale)
         {
-            if (_standing[i] is { } old)
-                foreach (var sprite in old) sprite.QueueFree();
             var sprites = new List<Sprite2D>();
             _reaped.Remove(map.PointOf(i));
             _props.AddStanding(map.PointOf(i), sprites);
-            foreach (var sprite in sprites) _objects.AddChild(sprite);
-            _standing[i] = sprites.Count > 0 ? sprites : null;
+            _standing.Set(map.PointOf(i), sprites);
         }
     }
 
@@ -499,7 +497,7 @@ public partial class WorldView : Node2D
     /// <summary>Rader som är tagna på en ruta som skördas just nu: raden som är på gång och hur långt den är tagen.</summary>
     private readonly Dictionary<TilePoint, (int Row, float Cut)> _reaped = new(), _reaping = new();
 
-    private Sprite2D? StandingAt(TilePoint p, int index) => _standing[_match.State.Map.Index(p)] is { } s && index >= 0 && index < s.Count && IsInstanceValid(s[index]) ? s[index] : null;
+    private Sprite2D? StandingAt(TilePoint p, int index) => _standing.At(p, index);
 
     /// <summary>Det som står på rutan (trädet på platsen index, eller blocket) darrar av ett slag från sidan.</summary>
     public void Tremble(TilePoint p, int index, float size, int side)

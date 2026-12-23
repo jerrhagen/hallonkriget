@@ -18,6 +18,7 @@ namespace Hallonkriget.Game;
 /// just kommer från ett.
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
+/// --matare=5 mäter fem sekunder, skriver vad en bildruta kostar och avslutar (Matare.cs).
 /// </summary>
 public partial class Spel : Node
 {
@@ -44,6 +45,7 @@ public partial class Spel : Node
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else ShowFarm(new Gard { Name = "Gard", Args = args });
         if (staged) AddChild(new Regi(args) { Name = "Regi" });
+        if (args.ContainsKey("matare")) AddChild(new Matare(args));
     }
 
     private void Show(Node node)
