@@ -73,12 +73,13 @@ jobs:
             /docs/handbok/
             /game/project.godot
             /CHANGELOG.md
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: Hallonkriget-*
           path: paket
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+          skip-decompress: true
+      - uses: actions/download-artifact@v8
         with:
           pattern: prov-*
           path: prov
