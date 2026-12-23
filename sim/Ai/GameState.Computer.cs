@@ -54,6 +54,7 @@ public sealed partial class GameState
             HoldThicket(player, ai, plan, level, home);
             Defend(player, ai, home);
             Attack(player, ai, plan, level, home);
+            if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id);
             PlayScout(player);
         }
     }

@@ -121,8 +121,18 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// <summary>Per vara: det en ensam rekryt bär, till skillnad från maskinerna och djurens saker.</summary>
     public bool[] GearPerRecruit { get; init; } = System.Array.Empty<bool>();
 
+    /// <summary>Stormningens regler. Utan dem stormar ingen.</summary>
+    public StormRules Storm { get; init; } = new(0, 100, 0, 100, 0, 0, 0, 0);
+
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
+
+/// <summary>
+/// Att storma: så länge springer de och så fort (i procent av gången), så länge är de andfådda efteråt, så fort går de då och så mycket
+/// sämre är försvaret. Reach är hur nära fienden måste vara, i rutor, RestTicks vilan innan gruppen kan storma igen och CrashMood
+/// det man tappar av att springa in i en gärdsgård.
+/// </summary>
+public sealed record StormRules(int Ticks, int SpeedPercent, int WindedTicks, int WindedSpeedPercent, int WindedDefence, int Reach, int RestTicks, int CrashMood);
 
 /// <summary>
 /// En stridsenhet från units.json. Attack och Defence är humör per slag, Mood enhetens max.
@@ -161,6 +171,15 @@ public sealed class UnitDef
     public int MaxShots { get; init; }
     public ScareDef? Scare { get; init; }
     public FuelDef? Fuel { get; init; }
+
+    /// <summary>Så mycket mer anfall har det första slaget efter en stormning. Noll: enheten stormar inte.</summary>
+    public int Storm { get; init; }
+
+    /// <summary>Den som träffas av stormningen knuffas ett steg bakåt (kavalleriet).</summary>
+    public bool Pushes { get; init; }
+
+    /// <summary>Tar emot den som stormar med vapnet framför sig, när den står still och är vänd dit (högafflarna).</summary>
+    public bool Braces { get; init; }
 
     /// <summary>Höns: tappar dubbelt av skräms.</summary>
     public bool Timid { get; init; }
@@ -784,6 +803,17 @@ public sealed class GameData
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
             Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"));
+        if (r.TryGetProperty("storm", out var st))
+        {
+            int Of(string name) => st.GetProperty(name).GetInt32();
+            combat = combat with
+            {
+                Storm = new StormRules(Of("seconds") * GameState.TicksPerSecond, Of("speed_percent"), Of("winded_seconds") * GameState.TicksPerSecond, Of("winded_speed_percent"),
+                    Of("winded_defence"), Of("reach"), Of("rest_seconds") * GameState.TicksPerSecond, Of("crash_mood")),
+            };
+            if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
+                throw new GameDataException("units.json: stormningens siffror går inte ihop");
+        }
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
             || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
@@ -831,6 +861,9 @@ public sealed class GameData
                 MaxShots = ammo is null && Int("reload_at_home_seconds") == 0 ? 0 : Int("max_shots", combat.MaxShots),
                 Scare = scare,
                 Fuel = fuel,
+                Storm = Int("storm"),
+                Pushes = Flag("pushes"),
+                Braces = Flag("braces"),
                 Timid = Flag("timid"),
                 BreaksWalls = Flag("breaks_walls"),
                 Vehicle = Flag("vehicle"),
@@ -1000,6 +1033,8 @@ public sealed class GameData
         h.Add(Combat.ServeRadius);
         h.Add(Combat.SurrogateMood);
         h.Add(Combat.HouseStrength);
+        foreach (int n in new[] { Combat.Storm.Ticks, Combat.Storm.SpeedPercent, Combat.Storm.WindedTicks, Combat.Storm.WindedSpeedPercent, Combat.Storm.WindedDefence,
+            Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood }) h.Add(n);
         foreach (int n in Combat.GearEnough) h.Add(n);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
@@ -1029,6 +1064,9 @@ public sealed class GameData
             h.Add(u.Scare?.TimidOnly ?? false);
             h.Add(u.Fuel?.Good ?? -1);
             h.Add(u.Fuel?.Ticks ?? 0);
+            h.Add(u.Storm);
+            h.Add(u.Pushes);
+            h.Add(u.Braces);
             h.Add(u.Timid);
             h.Add(u.BreaksWalls);
             h.Add(u.Vehicle);

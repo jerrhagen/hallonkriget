@@ -59,7 +59,7 @@ public class BattleRulesTests
         {
             var farm = Field();
             Squad(farm, 0, "gasskvadronen", geese, 10, 10);
-            var man = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(12, 11));
+            var man = farm.State.SpawnSoldier(1, farm.Data.Unit("rafsbrigaden"), new TilePoint(12, 11));
             man.MoodTimer = 10_000;
             foreach (var p in farm.State.People.Where(p => p.Owner == 0)) p.StrikeTimer = 10_000; // bara väsandet
             int before = man.Mood;

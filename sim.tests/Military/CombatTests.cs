@@ -104,11 +104,14 @@ public class CombatTests
     public void AnAttackFromBehindHurtsTwiceAsMuch(int fromX, int damage)
     {
         var farm = Field();
-        var target = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(20, 20));
+        var target = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(20, 17));
         farm.Run(1);
         farm.Command(CommandType.TurnGroup, target.Group, 6, player: 1); // mot väster
+        farm.Run(60);
+        Assert.Equal(new TilePoint(20, 20), target.Tile);
         target.MoodTimer = 10_000;
-        var attacker = farm.State.SpawnSoldier(0, farm.Data.Unit("hogaffelgardet"), new TilePoint(fromX, 20));
+        target.Timer = 4; // har just sett sig om
+        farm.State.SpawnSoldier(0, farm.Data.Unit("hogaffelgardet"), new TilePoint(fromX, 20));
         farm.RunUntil(() => target.Mood < 90, 100, "första slaget");
         Assert.Equal(90 - damage, target.Mood);
     }

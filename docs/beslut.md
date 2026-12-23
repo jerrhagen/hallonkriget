@@ -2,6 +2,70 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Strid och rörelser (F9)
+
+Arons synpunkt på filmerna: räfsbrigaderna gick igenom varandra och slog åt fel håll, och den som står stilla ska leva.
+
+**Vad som var fel.** Bara den som slog höll sin ruta; att gå var fritt, så leden gick rakt igenom varandra. Motståndaren var den närmaste, vem som helst, så tre kunde slå på en medan två stod utan. Riktningen fanns bara på gruppen, och vyn gissade: den ställde de slagna i två täta led där ingen stod mitt emot sin motståndare. Slagen fanns bara från sidan. Storgårdens grupper ritades glest, för att vyn inte visste att de är uppställda spegelvänt.
+
+**Närstriden nu**, som i förebilden (`sim/Military/GameState.Melee.cs`):
+
+- En ruta rymmer en soldat i närstrid. Ingen kliver in på en fiendes ruta, byter plats med en fiende eller går snett förbi en. På vanlig marsch utan fiender i sikte får de egna fortfarande gå om varandra.
+- Den som har en fiende intill sig stannar. Hen väljer helst den som redan slåss med hen, rakt framför och utan andra på sig, så leden löser upp sig i par. Två par som slår i kors byter motståndare.
+- Den som inte har någon går kortaste vägen till en ledig ruta intill en fiende, runt ledet, och hamnar i flanken. Är allt fullt väntar hen bakom.
+- `Person.Facing` är åt vilket håll soldaten är vänd och ingår i kontrollsumman. **Dubbel skada från sidan och ryggen räknas nu från soldaten och inte från gruppen**: den som slåss med någon framför sig har ryggen bar, och en grupp som blir anfallen bakifrån vänder sig om efter första slaget.
+- Två som slåss slår varannan gång. Mellan slagen är det 1,8–2,2 sekunder, i snitt två, så att ledet inte slår i takt.
+- En grupp som anfaller håller ledet tills fienden är tre rutor bort. Skyttarna söker en ruta på avstånd och går inte in i närstriden.
+
+**I bild:** slaget börjar så långt före att träffen och det tappade humöret kommer samtidigt. Räfsan har tre slag och högaffeln tre stötar, från sidan, framifrån och bakifrån. Den slagne parerar eller rycker till, molnet över huvudet växer från 65 procents humör, och den som ger upp slänger räfsan, stampar och går. Höns och gäss rusar fram, nyper och flaxar undan.
+
+**Den som står stilla** gör en av tjugo små rörelser (kliar sig, drar upp byxorna, gäspar, sparkar i gruset, vinkar åt den som går förbi, pratar med grannen). Den hungrige håller sig för magen, den sure står med armarna i kors och den som väntar på varor spanar längs stigen. Valet är vyns eget och räknas ur personens nummer och ticket, så en film blir densamma två gånger. Alla går med lite olika steg och hållning.
+
+**Att storma** (Arons fråga om KaM:s stormning). En order till för räfsbrigaden, högaffelgardet och fläskkavalleriet, i arméfliken bredvid Anfall (`StormGroup`, `sim/Military/GameState.Storm.cs`). Den är ett beslut, inte ett klickande: en gång per strid, och tidpunkten avgör.
+
+| | Siffror (`rules.storm` och `storm` i `data/units.json`) |
+| --- | --- |
+| Språnget | 4 sekunder, 1,9 gånger så fort, med en fiende inom 8 rutor. Var och en springer för sig, så ledet löses upp |
+| Första slaget | Räfsan och högaffeln 8 mer i anfall, kavalleriet 15 mer och den träffade knuffas ett steg bakåt (är det fullt bakom tar det hårdare i stället) |
+| Priset | Andfådda i 8 sekunder: 65 procent av farten och 2 sämre försvar. Gruppen kan storma igen efter 40 sekunder |
+| För tidigt | Språnget tar slut på vägen, och det är bara priset kvar |
+| Rakt på högafflar | Ett garde som har stått still och är vänt dit tar emot: den som springer får ett dubbelt slag och slår inte själv. Från sidan och bakifrån går det bra |
+| In i en gärdsgård | 12 humör och slut på språnget |
+| I en råttfälla | Dubbelt mot annars |
+
+- *Ett garde utan order håller sin plats* tills en fiende är framme, någon har slagit det eller fienden redan slåss med andra. Annars sprang det alltid ut och fick aldrig stå med högafflarna framme. Det är "håller linjen, stoppar kavalleri" i designdokumentet.
+- *Datorn* stormar när fienden är tre till fem rutor bort och halva gruppen är med, men inte mot ett garde som står och väntar. På lätt stormar den inte.
+- *En stormande sugga stannar inte för potatis*, och i kyrktid stormar ingen.
+
+**Siffrorna** (`data/units.json`). I den nya striden kommer fler åt att slå, och det gynnade traktorn och suggorna mest: de slog två till tre gånger så många slag som förut. Utan ändringar vann Torpet 30 procent.
+
+| Enhet | Förut | Nu |
+| --- | --- | --- |
+| Traktorn | anfall 12, humör 150 | anfall 8, humör 120 |
+| Fläskkavalleriet | anfall 8, humör 100 | anfall 7, humör 90 |
+| Höns-chocktruppen | anfall 14, humör 50 | anfall 18, humör 55 |
+| Gåsskvadronen | väsandet tar 3 humör i sekunden | 2 i sekunden |
+
+Räfsorna fick stå kvar på anfall 4: med 5 klarar sex suggor inte längre sexton räfsor, och det ska de.
+
+Uppdraget Fläskkavalleriet kommer har fem suggor i sista vågen i stället för fyra, annars gick det att vinna utan att göra något.
+
+**Mätningarna**, dator mot dator på Grannarna, normal, med stormningen (slumpen är ungefär ±5 procentenheter på 400 matcher). Traktorns humör valdes bland fyra varianter på frö 0–399 och prövades sedan på 400 nya:
+
+| | Före (F5, main) | Frö 0–399 | Frö 400–799 |
+| --- | --- | --- | --- |
+| Vanlig start, Torpet / Storgården | 47,1 / 51,8 % av 800 | 49 / 49,8 % | 48 / 51 % |
+| Slut inom 45–75 minuter | 77,8 % | 75 % | 77,3 % |
+| Matchlängd i snitt | 68 min | 70 min | 68 min |
+| Snabbstart, Torpet / Storgården | 52,8 / 46,8 % av 400 | 45 / 54,8 % | 44 / 55,8 % |
+
+- *Datorn stormar inte på marschen* till samlingsplatsen. Då blev marschen ett anfall, och gardet gav sig av utan de andra.
+- *Den som jagar ut arbetare stänger inte en öppning* för de egna. Det gör bara den som slåss med en soldat; annars stod armén i kö i över två minuter.
+- Brödgården svarar ja, alla uppdragens spelplaner vinner med tre frön, och inget uppdrag går att vinna utan att göra något.
+- *Kvar till balanssteget (F7):* snabbstarten lutar åt Storgården. De andra kartorna är inte mätta.
+
+`Replay.RulesVersion` är 21.
+
 ## 2026-12-23: Hallonsnåret som ett andra sätt att vinna, och lägrens första minuter (F3, F6b)
 
 Granskaren fann att hallonen inte spelade någon roll utanför uppdrag 7, att de två lägren kändes lika i fyrtio minuter, och att en vanlig match saknade något att göra, hota och försvara före det stora anfallet.

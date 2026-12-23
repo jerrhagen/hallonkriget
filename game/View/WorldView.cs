@@ -82,6 +82,9 @@ public partial class WorldView : Node2D
     public bool IsPath(int x, int y) => _field.IsPath(x, y);
     public bool IsGravel(int x, int y) => _field.IsGravel(x, y);
 
+    /// <summary>De som står och väntar, så att två bredvid varandra inte gör samma småsak samtidigt.</summary>
+    public FidgetCrowd Crowd { get; private set; } = new();
+
     public IEnumerable<PersonView> People => _people.Values;
 
     public void Attach(IMatch match)
@@ -105,6 +108,7 @@ public partial class WorldView : Node2D
         (_scanned, _placeWaits, _tickedNow) = (-1, false, false);
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
+        Crowd = new FidgetCrowd();
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -184,7 +188,7 @@ public partial class WorldView : Node2D
         {
             p.Interpolate(alpha, seconds, zoom, near);
             if (!p.Visible) continue;
-            if (p.Sulking || p.Sour) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.75f));
+            if (p.Gloom > 0) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
             bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
@@ -222,8 +226,10 @@ public partial class WorldView : Node2D
     private void SyncAll(bool snap)
     {
         var state = _match.State;
-        Order.Update(state, PersonById, id => _people.TryGetValue(id, out var view) ? view.Position : null);
+        if (snap) SyncMap(everything: true);
+        Order.Update(state, PersonById);
 
+        Crowd.NextTick(state.TickCount);
         foreach (var person in state.People)
         {
             if (!_people.TryGetValue(person.Id, out var view))
@@ -353,6 +359,12 @@ public partial class WorldView : Node2D
                 // Djuren tas bort när de ger upp. Här får man se dem springa hem.
                 case GameEventKind.GaveUp when e.Unit >= 0 && _match.Data.Units[e.Unit] is { Recruits: 0, Hero: false } && ViewOf(e.Person) is { Visible: true } animal:
                     RunHome(animal.Figure, animal.Position, e.Player, 190);
+                    break;
+                case GameEventKind.Shock when ViewOf(e.Target) is { } shocked && ViewOf(e.Person) is { } runner:
+                    shocked.Shocked(runner);
+                    break;
+                case GameEventKind.Crash:
+                    ViewOf(e.Person)?.Crashed();
                     break;
                 case GameEventKind.NoCoffee:
                     ViewOf(e.Person)?.WentWithout();

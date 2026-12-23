@@ -50,6 +50,7 @@ public partial class BuildingView : Node2D
     private Smoke[] _smoke = Array.Empty<Smoke>();
     private Vanes? _vanes;
     private Klippdocka? _worker;
+    private readonly Fidgets _fidgets;
     private GroupFlag? _flag;
     private float _raise, _shake;
     private ChainDog? _dog;
@@ -72,6 +73,7 @@ public partial class BuildingView : Node2D
         _world = world;
         _flat = flat;
         _seed = building.Id * 31 + 7;
+        _fidgets = new Fidgets(_seed + 5000);
         _turn = building.Id;
         _faction = state.Players[building.Owner].Faction == Faction.Storgarden ? "storgarden" : "torpet";
         var def = building.Def;
@@ -444,6 +446,7 @@ public partial class BuildingView : Node2D
             var holder = new Node2D { Position = new Vector2(at.X, Mathf.Max(at.Y, -_foot + 1)) };
             _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y) };
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
+            _worker.SetManner(1, 0, new TileRandom(_seed, 4, 61).Range(0.85f, 1.15f));
             _worker.Hit += () => _onThrow?.Invoke();
             holder.AddChild(_worker);
             AddChild(holder);
@@ -453,6 +456,10 @@ public partial class BuildingView : Node2D
             _worker.Visible = here;
             if (busy) _worker.Work();
             else _worker.Rest();
+            // Mellan två omgångar väntar arbetaren på varor och ser sig om efter bäraren.
+            if (here && !busy && _worker.Idle)
+                _fidgets.Tick(_worker, _world.Match.State.TickCount, Mind.Waiting, Position + WorkPlace(), _world.Crowd);
+            else _fidgets.Leave(_worker);
         }
 
         if (_vanes is not null)

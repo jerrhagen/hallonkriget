@@ -21,11 +21,11 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|matt
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|storma|matt
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
-/// scenens mitt, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna.
+/// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna.
 /// </summary>
 public partial class Stridsprov : Node2D
 {
@@ -65,8 +65,13 @@ public partial class Stridsprov : Node2D
             case "traktor": Tractor(); break;
             case "hund": Dog(); break;
             case "matt": Crowd(); break;
+            case "vila": Waiting(); break;
+            case "storma": Storm(); break;
             default: Rakes(); break;
         }
+        // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
+        if (args.TryGetValue("humor", out var mood))
+            foreach (var p in State.People.Where(p => p.Unit >= 0)) Set(p, nameof(Person.Mood), State.MaxMood(p) * int.Parse(mood) / 100 + p.Id % 5);
         _match.FastForward(int.Parse(args.GetValueOrDefault("tick", "0")));
 
         var world = new WorldView();
@@ -190,6 +195,42 @@ public partial class Stridsprov : Node2D
         Squad(0, "slangbellepojkarna", 4, At(-4, 2), East, 4);
     }
 
+    /// <summary>Kavalleriet och en räfsbrigad stormar ett led räfsor. Längre ner springer några rakt på ett garde som väntar.</summary>
+    private void Storm()
+    {
+        var line = Squad(0, "rafsbrigaden", 10, At(-2, -1), East, 5);
+        var guard = Squad(0, "hogaffelgardet", 3, At(-2, 3), East, 3);
+        var pigs = Squad(1, "flaskkavalleriet", 5, At(6, -1), West, 5);
+        var rash = Squad(1, "rafsbrigaden", 3, At(6, 3), West, 3);
+        // De väntar in dem.
+        foreach (var g in new[] { line, guard }) Set(g, nameof(Group.StillUntil), 75);
+        foreach (var (g, target) in new[] { (pigs, line), (rash, guard) })
+        {
+            Attack(g, target);
+            _storms.Add(g);
+        }
+    }
+
+    private readonly List<Group> _storms = new();
+
+    /// <summary>Folk som väntar: två högar arbetslösa, en hungrig, en sur, arbetare utan varor och en grupp i givakt.</summary>
+    private void Waiting()
+    {
+        House(0, "boden", At(-4, -2));
+        foreach (var (id, x, y) in new[] { ("sagboden", -1, -2), ("bagarstugan", 2, -2) })
+        {
+            var house = House(0, id, At(x, y), staffed: true);
+            for (int g = 0; g < Data.Goods.Count; g++) while (house.TakeInput(g)) { }
+        }
+        void Stand(byte owner, PersonRole role, int x, int y, int mood = 90) => Set((Person)Call(State, "SpawnPerson", owner, role, At(x, y))!, nameof(Person.Mood), mood);
+        foreach (int i in Enumerable.Range(0, 6)) Stand(0, PersonRole.Carrier, -4 + i % 3, 0 + i / 3);
+        foreach (int i in Enumerable.Range(0, 6)) Stand(1, i % 3 == 0 ? PersonRole.Laborer : PersonRole.Carrier, 1 + i % 3, 0 + i / 3);
+        Stand(0, PersonRole.Carrier, -5, 1, 32);
+        Stand(1, PersonRole.Carrier, 4, 1, 14);
+        Squad(0, "rafsbrigaden", 8, At(-2, 3), East, 4);
+        Squad(0, "hogaffelgardet", 4, At(2, 3), South, 4);
+    }
+
     private void March()
     {
         var a = Squad(0, "rafsbrigaden", 12, At(-6, -4), East, 4);
@@ -305,6 +346,9 @@ public partial class Stridsprov : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        foreach (var g in _storms)
+            if (State.CanStorm(g.Owner, g.Id) && State.People.Any(p => p.Group == g.Id && State.People.Any(q => q.Owner != p.Owner && Math.Abs(q.Tile.X - p.Tile.X) <= 5 && Math.Abs(q.Tile.Y - p.Tile.Y) <= 2)))
+                Call(State, "StormGroup", g.Owner, g.Id);
         if (--_wait > 0) return;
         if (_measure > 0)
         {
