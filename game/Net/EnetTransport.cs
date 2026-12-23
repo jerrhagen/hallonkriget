@@ -30,8 +30,8 @@ public sealed class EnetTransport : ITransport
     private readonly Dictionary<int, ENetPacketPeer> _peers = new();
     private readonly Queue<TransportEvent> _queued = new();
 
-    /// <summary>Platserna vi försöker nå, tills en av dem svarar.</summary>
-    private readonly List<ENetPacketPeer> _calling = new();
+    /// <summary>Ett försök för varje plats, tills en av dem svarar. Godot klarar bara en utgående förbindelse åt gången i var och en.</summary>
+    private readonly List<ENetConnection> _calling = new();
     private Task<List<Place>>? _lookup;
     private ENetConnection? _connection;
     private int _nextNumber = 1;
@@ -90,15 +90,60 @@ public sealed class EnetTransport : ITransport
     private void Call(List<Place> places)
     {
         Unknown = places.Count == 0;
-        _connection = new ENetConnection();
-        if (places.Count > 0 && _connection.CreateHost(places.Count, Channels) == Error.Ok)
-            foreach (var place in places)
+        foreach (var place in places)
+        {
+            var call = new ENetConnection();
+            if (call.CreateHost(1, Channels) != Error.Ok) continue;
+            if (call.ConnectToHost(place.Address, place.Port, Channels) is { } peer)
             {
-                if (_connection.ConnectToHost(place.Address, place.Port, Channels) is not { } peer) continue;
                 peer.SetTimeout(TimeoutLimit, ConnectTimeoutMin, ConnectTimeoutMax);
-                _calling.Add(peer);
+                _calling.Add(call);
             }
+            else call.Destroy();
+        }
         if (_calling.Count == 0) _queued.Enqueue(new TransportEvent(TransportEventKind.Disconnected, ITransport.HostPeer, Array.Empty<byte>()));
+    }
+
+    /// <summary>Den plats som svarar först gäller, och de andra läggs på.</summary>
+    private bool TryAnswer(out TransportEvent e)
+    {
+        e = default;
+        for (int i = 0; i < _calling.Count; i++)
+        {
+            var result = _calling[i].Service(0);
+            switch ((ENetConnection.EventType)result[0].AsInt64())
+            {
+                case ENetConnection.EventType.Connect:
+                    var peer = (ENetPacketPeer)result[1].AsGodotObject();
+                    _connection = _calling[i];
+                    _calling.RemoveAt(i);
+                    HangUp();
+                    Tune(peer);
+                    Remember(peer, ITransport.HostPeer);
+                    e = new TransportEvent(TransportEventKind.Connected, ITransport.HostPeer, Array.Empty<byte>());
+                    return true;
+                case ENetConnection.EventType.Disconnect:
+                    _calling[i].Destroy();
+                    _calling.RemoveAt(i--);
+                    if (_calling.Count > 0) break;
+                    e = new TransportEvent(TransportEventKind.Disconnected, ITransport.HostPeer, Array.Empty<byte>());
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private void HangUp()
+    {
+        foreach (var call in _calling) call.Destroy();
+        _calling.Clear();
+    }
+
+    private static void Tune(ENetPacketPeer peer)
+    {
+        peer.SetTimeout(TimeoutLimit, TimeoutMin, TimeoutMax);
+        // ENet låter annars bli att skicka en del av de okvitterade paketen när nätet är ojämnt, just när de behövs.
+        peer.ThrottleConfigure(5_000, 2, 0);
     }
 
     public void Send(int peer, byte[] data) => Send(peer, data, Reliable, (int)ENetPacketPeer.FlagReliable);
@@ -129,6 +174,7 @@ public sealed class EnetTransport : ITransport
             Call(done.IsCompletedSuccessfully ? done.Result : new List<Place>());
             if (_queued.TryDequeue(out e)) return true;
         }
+        if (_calling.Count > 0) return TryAnswer(out e);
         while (_connection is not null)
         {
             var result = _connection.Service(0);
@@ -138,30 +184,15 @@ public sealed class EnetTransport : ITransport
             switch (type)
             {
                 case ENetConnection.EventType.Connect:
-                    peer.SetTimeout(TimeoutLimit, TimeoutMin, TimeoutMax);
-                    // ENet låter annars bli att skicka en del av de okvitterade paketen när nätet är ojämnt, just när de behövs.
-                    peer.ThrottleConfigure(5_000, 2, 0);
-                    if (_isHost) Remember(peer, _nextNumber++);
-                    else
-                    {
-                        foreach (var other in _calling)
-                            if (other.GetInstanceId() != peer.GetInstanceId()) other.Reset();
-                        _calling.Clear();
-                        Remember(peer, ITransport.HostPeer);
-                    }
+                    Tune(peer);
+                    Remember(peer, _nextNumber++);
                     e = new TransportEvent(TransportEventKind.Connected, NumberOf(peer), Array.Empty<byte>());
                     return true;
                 case ENetConnection.EventType.Disconnect:
                 {
                     int number = NumberOf(peer);
                     _numbers.Remove(peer.GetInstanceId());
-                    // Ett av försöken gav upp. Först när alla har gjort det är det slut.
-                    if (_calling.RemoveAll(p => p.GetInstanceId() == peer.GetInstanceId()) > 0)
-                    {
-                        if (_calling.Count > 0) continue;
-                        number = ITransport.HostPeer;
-                    }
-                    else if (number < 0 || !_peers.Remove(number)) continue;
+                    if (number < 0 || !_peers.Remove(number)) continue;
                     e = new TransportEvent(TransportEventKind.Disconnected, number, Array.Empty<byte>());
                     return true;
                 }
@@ -189,7 +220,7 @@ public sealed class EnetTransport : ITransport
     private void Forget()
     {
         _lookup = null;
-        _calling.Clear();
+        HangUp();
         _numbers.Clear();
         _peers.Clear();
         _connection?.Destroy();

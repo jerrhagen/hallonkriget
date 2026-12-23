@@ -61,7 +61,7 @@ public partial class InviteBox : VBoxContainer
             (RouterPort.Reply.Asking, _, _, _) => ("Ber routern släppa in de andra …", Style.Faded),
             (_, _, true, _) => ("Inbjudan har din adress utifrån. Den fungerar om porten är öppen i routern.", Style.Ink),
             (_, _, _, true) => ($"Inbjudan fungerar för den som är med i samma {private_}.", Style.Green),
-            (RouterPort.Reply.Shared, _, _, _) => ("Din bredbandsleverantör släpper inte in någon utifrån. Inbjudan fungerar bara hemma hos dig.", Style.Red),
+            (RouterPort.Reply.Shared, _, _, _) => ("Det sitter en router till utanför din, oftast leverantörens. Inbjudan fungerar bara hemma hos dig.", Style.Red),
             (RouterPort.Reply.Refused, _, _, _) => ("Routern sa nej. Inbjudan fungerar bara hemma hos dig.", Style.Red),
             _ => ("Routern svarade inte. Inbjudan fungerar bara hemma hos dig.", Style.Red),
         };

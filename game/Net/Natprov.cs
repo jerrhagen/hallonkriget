@@ -17,7 +17,8 @@ namespace Hallonkriget.Game.Net;
 /// många innan värden startar), --minuter=3 (speltid), --takt=1 (klockans fart), --avvik=tick planterar ett fel,
 /// --frys=tick,sekunder låter processen stå helt still en stund, så att förbindelsen hinner brytas, --hack=2 låter den
 /// stå still upp till en sekund efter två procent av tickarna, och --lamna=tick
-/// lämnar matchen med flit.
+/// lämnar matchen med flit. --router=ja ber routern öppna porten och skriver svaret och inbjudan i loggen, --utifran=adress är
+/// adressen som värden själv har letat upp, och --inbjudan=rad är det gästen klistrar in i stället för en adress.
 /// </summary>
 public partial class Natprov : Node
 {
@@ -26,6 +27,7 @@ public partial class Natprov : Node
     private NetSession _session = null!;
     private NetMatch? _match;
     private int _lastTick, _rate, _players;
+    private IReadOnlyList<Place> _places = Array.Empty<Place>();
     private ulong _quitAt = ulong.MaxValue;
     private string? _notice;
 
@@ -48,12 +50,15 @@ public partial class Natprov : Node
         var data = GameFiles.LoadData();
         int port = int.Parse(Arg("port", NetSession.DefaultPort.ToString()));
         string name = Arg("namn", Arg("roll", "gast"));
+        _places = _args.TryGetValue("inbjudan", out var invite) ? Invite.Read(invite).Places : new[] { Invite.ReadAddress($"{Arg("adress", "127.0.0.1")}:{port}") };
+        Ui.InviteBox.TypedAddress = Arg("utifran", "");
         _session = Arg("roll", "gast") == "vard"
-            ? NetGame.Host(data, name, GameFiles.LoadMap(Arg("karta", "grannarna")), port: port)
-            : NetGame.Join(data, name, _args.TryGetValue("inbjudan", out var invite) ? Invite.Read(invite).Places : new[] { Invite.ReadAddress($"{Arg("adress", "127.0.0.1")}:{port}") });
+            ? NetGame.Host(data, name, GameFiles.LoadMap(Arg("karta", "grannarna")), port: port, router: _args.ContainsKey("router"))
+            : NetGame.Join(data, name, _places);
         _session.LobbyChanged += OnLobby;
         _session.MatchStarted += OnStarted;
         Listen();
+        _reached = _session.IsHost;
         Log($"REDO {name}");
     }
 
@@ -63,7 +68,8 @@ public partial class Natprov : Node
         _session.TakenOver += p => Log($"OVERTAG {p} {_session.Game!.State.TickCount}");
         _session.Ended += reason =>
         {
-            Log($"SLUT {reason}");
+            var (what, advice) = _session.Phase == SessionPhase.Connecting || !_reached && reason == GoodbyeReason.LostContact ? NetGame.NobodyThere(_places, _session.NameUnknown()) : NetGame.Explain(_session);
+            Log($"SLUT {reason} {what} {advice}");
             QuitSoon(0);
         };
         _session.Returned += p => Log($"TILLBAKA {p} {_session.Game!.State.TickCount}");
@@ -82,8 +88,11 @@ public partial class Natprov : Node
 
     private void QuitSoon(ulong ms) => _quitAt = Math.Min(_quitAt, Time.GetTicksMsec() + ms);
 
+    private bool _reached;
+
     private void OnLobby()
     {
+        _reached = true;
         Log($"LOBBY {string.Join(", ", _session.Lobby.Slots.Select(s => $"{s.Name}:{s.Faction}:{(s.Ready ? "klar" : "väntar")}"))}");
         if (_session is ClientSession client && !_session.Lobby.Slots[_session.Lobby.You].Ready) client.Choose(Faction.Storgarden, ready: true);
     }
@@ -101,7 +110,8 @@ public partial class Natprov : Node
         var jerks = new Hallonkriget.Sim.Determinism.Rng(7919);
         _onTick = () =>
         {
-            var state = game.State;
+            // Efter en omstart är det en ny match i samma session.
+            var state = _session.Game!.State;
             if (state.TickCount == leaveAt) QuitSoon(0);
             if (state.TickCount == wrongAt) state.Rng.NextULong();
             if (state.TickCount == freeze[0]) OS.DelayMsec(freeze[1] * 1000);
@@ -130,6 +140,13 @@ public partial class Natprov : Node
         else NetGame.Update(_session, Clock);
 
         if (_session is HostSession { CanStart: true } host && host.Lobby.Slots.Count >= _players) host.Start(1958_07_14UL);
+        if (NetGame.Router is { Changed: true } router)
+        {
+            router.Changed = false;
+            Log($"ROUTER {router.Answer} {router.Address}");
+            Log($"INBJUDAN {Ui.InviteBox.Invitation(int.Parse(Arg("port", NetSession.DefaultPort.ToString())))}");
+        }
+        if (_match is { Next: { } again }) _match = again;
         if (_match?.Notice is var notice && notice != _notice)
         {
             _notice = notice;

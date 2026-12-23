@@ -158,7 +158,7 @@ public static class NetGame
         if (places.All(p => Addresses.KindOf(p.Address) == AddressKind.Shared) && own.All(o => o.Network != OwnAddresses.Network.Tailscale))
             return ("Det är en adress i Tailscale, och det är inte igång på den här datorn.", "Starta Tailscale, logga in och försök igen.");
         if (places.All(p => Addresses.KindOf(p.Address) == AddressKind.Home))
-            return ("Ingen svarade på adressen.", "Har värden lobbyn öppen? Sitter ni i samma hem: är båda på samma trådlösa nät, och svarade värden ja när datorn frågade om spelet får ta emot anslutningar?");
+            return ("Ingen svarade på adressen, som bara gäller hemma hos värden.", "Sitter ni i samma hem: är båda på samma nät, har värden lobbyn öppen, och svarade värden ja när datorn frågade om spelet får ta emot anslutningar? Sitter ni i var sitt måste vägen in vara öppen hos värden. Det står i värdens lobby.");
         return ("Ingen svarade hos värden.", $"Har värden lobbyn öppen, och står det där att vägen in är öppen? Annars stoppas ni av värdens router, som behöver släppa in {port}.");
     }
 }

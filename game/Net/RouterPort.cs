@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
@@ -24,8 +25,8 @@ public sealed class RouterPort : IDisposable
         Open,
 
         /// <summary>
-        /// Routern öppnade, men dess egen adress gäller inte på internet: bredbandsleverantören har en router till, som delas
-        /// av flera kunder. Den går inte att be om något.
+        /// Routerns egen adress gäller inte på internet. Oftast har bredbandsleverantören en router till som delas av flera
+        /// kunder, ibland står det två i hemmet. Den yttre går inte att be om något.
         /// </summary>
         Shared,
 
@@ -41,6 +42,7 @@ public sealed class RouterPort : IDisposable
 
     private readonly CancellationTokenSource _closing = new();
     private readonly int _port;
+    private bool _cutOff;
 
     public Reply Answer { get; private set; } = Reply.Asking;
 
@@ -77,11 +79,12 @@ public sealed class RouterPort : IDisposable
             var door = Find(upnp);
             if (door is null)
             {
-                Say(Reply.Silent);
+                Say(_cutOff ? Reply.Shared : Reply.Silent);
                 return;
             }
             HomeAddress = door.IgdOurAddr;
             Address = door.QueryExternalAddress();
+            bool isOutside = IPAddress.TryParse(Address, out var ip) && !ip.Equals(IPAddress.Any) && Addresses.KindOf(Address) == AddressKind.Public;
             // En del routrar kan bara öppna för alltid. Då stänger vi själva.
             int lease = LeaseSeconds;
             bool Ask() => door.AddPortMapping(_port, _port, "Hallonkriget", "UDP", lease) == (int)Upnp.UpnpResult.Success;
@@ -90,11 +93,12 @@ public sealed class RouterPort : IDisposable
                 lease = 0;
                 if (!Ask())
                 {
-                    Say(Reply.Refused);
+                    // En del routrar säger nej redan för att de själva inte når ut.
+                    Say(isOutside ? Reply.Refused : Reply.Shared);
                     return;
                 }
             }
-            Say(Address.Length > 0 && Addresses.KindOf(Address) == AddressKind.Public ? Reply.Open : Reply.Shared);
+            Say(isOutside ? Reply.Open : Reply.Shared);
             while (!_closing.Token.WaitHandle.WaitOne(RenewMs))
                 if (lease > 0) Ask();
             door.DeletePortMapping(_port, "UDP");
@@ -115,7 +119,15 @@ public sealed class RouterPort : IDisposable
             if (upnp.Discover(DiscoverMs, 2) != (int)Upnp.UpnpResult.Success) continue;
             if (upnp.GetGateway() is { } gateway && gateway.IsValidGateway()) return gateway;
             for (int i = 0; i < upnp.GetDeviceCount(); i++)
-                if (upnp.GetDevice(i) is { IgdControlUrl.Length: > 0 } device) return device;
+                switch (upnp.GetDevice(i))
+                {
+                    case { IgdControlUrl.Length: > 0 } device:
+                        return device;
+                    // En router som svarar men säger att den inte är på internet: dess egen adress är någon annans hemnät.
+                    case { IgdStatus: UpnpDevice.IgdStatusEnum.Disconnected }:
+                        _cutOff = true;
+                        break;
+                }
         }
         return null;
     }
