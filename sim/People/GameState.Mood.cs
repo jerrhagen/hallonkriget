@@ -74,7 +74,7 @@ public sealed partial class GameState
     private bool HasFood(Building table)
     {
         foreach (var f in Data.Foods)
-            if (f.With < 0 && table.InputCount(f.Good) > 0) return true;
+            if (f.IsMeal && table.InputCount(f.Good) > 0) return true;
         return false;
     }
 
@@ -110,7 +110,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// Äter det bästa som står på bordet, en portion av varje sort, tills humöret är fullt.
-    /// Mat som bara räknas ihop med en annan (sylt med pannkakor) äts bara efter den.
+    /// Mat som bara räknas ihop med en annan (sylt på pannkakor och på bröd) äts bara efter den.
     /// </summary>
     private void ArriveAtTable(Person p)
     {
@@ -123,14 +123,15 @@ public sealed partial class GameState
         if (WaitsForCat(p, table)) return;
 
         p.MealDue = false;
-        int ateWith = -1, best = -1;
+        int best = -1;
+        var plate = new bool[Data.Goods.Count];
         foreach (var f in Data.Foods)
         {
             if (p.Mood >= MaxMood(p)) break;
-            if (f.With >= 0 && f.With != ateWith) continue;
+            if (!f.IsMeal && !System.Array.Exists(f.With, w => plate[w])) continue;
             if (!table.TakeInput(f.Good)) continue;
             p.Mood = IntMath.Min(MaxMood(p), p.Mood + f.Mood);
-            ateWith = f.Good;
+            plate[f.Good] = true;
             if (best < 0) best = f.Good;
             _players[p.Owner].Eaten[f.Good]++;
             switch (f.Bonus)

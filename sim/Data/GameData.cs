@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Map;
@@ -43,8 +44,14 @@ public enum FoodBonus : byte
     Attack,  // "anfall": soldater slår hårdare (fas 3)
 }
 
-/// <summary>Mat på kafferepet: hur mycket humör den ger. With: maten räknas bara ihop med den varan (sylt med pannkakor).</summary>
-public sealed record FoodDef(int Good, int Mood, int With, FoodBonus Bonus, int BonusPercent, int BonusTicks);
+/// <summary>
+/// Mat på kafferepet: hur mycket humör den ger. With: maten äts bara till någon av de varorna (sylt på pannkakor och på
+/// knäckebröd). Tomt för det som går att äta som det är.
+/// </summary>
+public sealed record FoodDef(int Good, int Mood, int[] With, FoodBonus Bonus, int BonusPercent, int BonusTicks)
+{
+    public bool IsMeal => With.Length == 0;
+}
 
 /// <summary>
 /// Reglerna för arbete ute på kartan, från "outdoor" i buildings.json, i tick. TreeGrowTicks och
@@ -114,8 +121,18 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// <summary>Per vara: det en ensam rekryt bär, till skillnad från maskinerna och djurens saker.</summary>
     public bool[] GearPerRecruit { get; init; } = System.Array.Empty<bool>();
 
+    /// <summary>Stormningens regler. Utan dem stormar ingen.</summary>
+    public StormRules Storm { get; init; } = new(0, 100, 0, 100, 0, 0, 0, 0);
+
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
+
+/// <summary>
+/// Att storma: så länge springer de och så fort (i procent av gången), så länge är de andfådda efteråt, så fort går de då och så mycket
+/// sämre är försvaret. Reach är hur nära fienden måste vara, i rutor, RestTicks vilan innan gruppen kan storma igen och CrashMood
+/// det man tappar av att springa in i en gärdsgård.
+/// </summary>
+public sealed record StormRules(int Ticks, int SpeedPercent, int WindedTicks, int WindedSpeedPercent, int WindedDefence, int Reach, int RestTicks, int CrashMood);
 
 /// <summary>
 /// En stridsenhet från units.json. Attack och Defence är humör per slag, Mood enhetens max.
@@ -154,6 +171,15 @@ public sealed class UnitDef
     public int MaxShots { get; init; }
     public ScareDef? Scare { get; init; }
     public FuelDef? Fuel { get; init; }
+
+    /// <summary>Så mycket mer anfall har det första slaget efter en stormning. Noll: enheten stormar inte.</summary>
+    public int Storm { get; init; }
+
+    /// <summary>Den som träffas av stormningen knuffas ett steg bakåt (kavalleriet).</summary>
+    public bool Pushes { get; init; }
+
+    /// <summary>Tar emot den som stormar med vapnet framför sig, när den står still och är vänd dit (högafflarna).</summary>
+    public bool Braces { get; init; }
 
     /// <summary>Höns: tappar dubbelt av skräms.</summary>
     public bool Timid { get; init; }
@@ -330,6 +356,16 @@ public sealed class GameData
     public QuickStartDef? QuickStartFor(Faction faction) => faction == Faction.Torpet ? _quickTorpet : _quickStorgarden;
     private readonly QuickStartDef? _quickTorpet, _quickStorgarden;
 
+    /// <summary>
+    /// Det som skiljer lägrens gårdar åt i en vanlig match redan när den börjar (data/start.json), eller null när datan inte
+    /// har något.
+    /// </summary>
+    public QuickStartDef? StartFor(Faction faction) => faction == Faction.Torpet ? _startTorpet : _startStorgarden;
+    private readonly QuickStartDef? _startTorpet, _startStorgarden;
+
+    /// <summary>Vad som krävs för att vinna vid hallonsnåret, eller null när datan inte har något om det.</summary>
+    public ThicketRules? Thicket { get; }
+
     /// <summary>Grusvägens regler, eller null när datan inte har någon.</summary>
     public GravelRules? Gravel { get; }
     public IReadOnlyList<ProfessionDef> Professions { get; }
@@ -346,10 +382,12 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, QuickStartDef? quickTorpet = null, QuickStartDef? quickStorgarden = null, HumorRules? humor = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null)
     {
         Humor = humor;
-        (_quickTorpet, _quickStorgarden) = (quickTorpet, quickStorgarden);
+        (_quickTorpet, _quickStorgarden) = (quick?.Torpet, quick?.Storgarden);
+        (_startTorpet, _startStorgarden) = (start?.Torpet, start?.Storgarden);
+        Thicket = thicket;
         Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
         Computer = computer;
@@ -369,7 +407,7 @@ public sealed class GameData
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("humor.json"));
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"));
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -428,7 +466,7 @@ public sealed class GameData
     /// </summary>
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
-        string? computerJson = null, string? quickStartJson = null, string? humorJson = null)
+        string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null)
     {
         var goods = new List<GoodDef>();
         using (var doc = JsonDocument.Parse(goodsJson))
@@ -482,7 +520,7 @@ public sealed class GameData
                 int value = f.GetProperty("mood").GetInt32();
                 if (value <= 0) throw new GameDataException($"food.json: {id} måste ge humör");
                 foods.Add(new FoodDef(good, value,
-                    f.TryGetProperty("with", out var w) ? Good(w.GetString()!, "food.json") : -1,
+                    f.TryGetProperty("with", out var w) ? w.EnumerateArray().Select(x => Good(x.GetString()!, "food.json")).ToArray() : Array.Empty<int>(),
                     f.TryGetProperty("bonus", out var bo) ? ParseBonus(bo.GetString()!) : FoodBonus.None,
                     f.TryGetProperty("percent", out var pc) ? pc.GetInt32() : 0,
                     f.TryGetProperty("seconds", out var sc) ? sc.GetInt32() * GameState.TicksPerSecond : 0));
@@ -740,15 +778,17 @@ public sealed class GameData
             home.FixedUnit = u.Index;
         }
         var computer = computerJson is null ? null : Ai.ComputerPlan.Parse(computerJson, goods, buildings, units);
-        QuickStartDef? quickTorpet = null, quickStorgarden = null;
-        if (quickStartJson is not null)
+        (QuickStartDef, QuickStartDef)? Farms(string? json, string file)
         {
-            using var doc = JsonDocument.Parse(quickStartJson);
-            QuickStartDef Quick(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), name, side, buildings, professions, Good, Amounts);
-            (quickTorpet, quickStorgarden) = (Quick("torpet", Sim.Faction.Torpet), Quick("storgarden", Sim.Faction.Storgarden));
+            if (json is null) return null;
+            using var doc = JsonDocument.Parse(json);
+            QuickStartDef Farm(string name, Faction side) => QuickStartDef.Parse(doc.RootElement.GetProperty(name), $"{file}, {name}", side, buildings, professions, Good, Amounts);
+            return (Farm("torpet", Sim.Faction.Torpet), Farm("storgarden", Sim.Faction.Storgarden));
         }
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
-            units.ToArray(), combat, computer, outdoor, gravel, quickTorpet, quickStorgarden, humorJson is null ? null : HumorRules.Parse(humorJson, Good, units));
+            units.ToArray(), combat, computer, outdoor, gravel,
+            Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
+            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units));
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
@@ -763,6 +803,17 @@ public sealed class GameData
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
             Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"));
+        if (r.TryGetProperty("storm", out var st))
+        {
+            int Of(string name) => st.GetProperty(name).GetInt32();
+            combat = combat with
+            {
+                Storm = new StormRules(Of("seconds") * GameState.TicksPerSecond, Of("speed_percent"), Of("winded_seconds") * GameState.TicksPerSecond, Of("winded_speed_percent"),
+                    Of("winded_defence"), Of("reach"), Of("rest_seconds") * GameState.TicksPerSecond, Of("crash_mood")),
+            };
+            if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
+                throw new GameDataException("units.json: stormningens siffror går inte ihop");
+        }
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
             || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
@@ -810,6 +861,9 @@ public sealed class GameData
                 MaxShots = ammo is null && Int("reload_at_home_seconds") == 0 ? 0 : Int("max_shots", combat.MaxShots),
                 Scare = scare,
                 Fuel = fuel,
+                Storm = Int("storm"),
+                Pushes = Flag("pushes"),
+                Braces = Flag("braces"),
                 Timid = Flag("timid"),
                 BreaksWalls = Flag("breaks_walls"),
                 Vehicle = Flag("vehicle"),
@@ -979,6 +1033,8 @@ public sealed class GameData
         h.Add(Combat.ServeRadius);
         h.Add(Combat.SurrogateMood);
         h.Add(Combat.HouseStrength);
+        foreach (int n in new[] { Combat.Storm.Ticks, Combat.Storm.SpeedPercent, Combat.Storm.WindedTicks, Combat.Storm.WindedSpeedPercent, Combat.Storm.WindedDefence,
+            Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood }) h.Add(n);
         foreach (int n in Combat.GearEnough) h.Add(n);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
@@ -1008,6 +1064,9 @@ public sealed class GameData
             h.Add(u.Scare?.TimidOnly ?? false);
             h.Add(u.Fuel?.Good ?? -1);
             h.Add(u.Fuel?.Ticks ?? 0);
+            h.Add(u.Storm);
+            h.Add(u.Pushes);
+            h.Add(u.Braces);
             h.Add(u.Timid);
             h.Add(u.BreaksWalls);
             h.Add(u.Vehicle);
@@ -1031,6 +1090,11 @@ public sealed class GameData
         h.Add(_quickTorpet is not null);
         _quickTorpet?.AddToHash(ref h);
         _quickStorgarden?.AddToHash(ref h);
+        h.Add(_startTorpet is not null);
+        _startTorpet?.AddToHash(ref h);
+        _startStorgarden?.AddToHash(ref h);
+        h.Add(Thicket is not null);
+        Thicket?.AddToHash(ref h);
         Humor?.AddToHash(ref h);
         h.Add(Mood.Max);
         h.Add(Mood.TicksPerPoint);
@@ -1042,7 +1106,8 @@ public sealed class GameData
         {
             h.Add(f.Good);
             h.Add(f.Mood);
-            h.Add(f.With);
+            h.Add(f.With.Length);
+            foreach (int w in f.With) h.Add(w);
             h.Add((byte)f.Bonus);
             h.Add(f.BonusPercent);
             h.Add(f.BonusTicks);

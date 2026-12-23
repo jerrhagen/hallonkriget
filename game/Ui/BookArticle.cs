@@ -449,7 +449,7 @@ public sealed class BookArticle
         FoodBonus.Speed => $", och går {f.BonusPercent} procent fortare",
         FoodBonus.Work => $", och arbetar {f.BonusPercent} procent fortare",
         // Anfallets tal är inte procent utan läggs till varje slag.
-        FoodBonus.Attack => $" till {_data.Goods[f.With].Name.ToLowerInvariant()}, och soldater får {f.BonusPercent} till i anfall",
+        FoodBonus.Attack => $" till {string.Join(" eller ", f.With.Select(w => _data.Goods[w].Name.ToLowerInvariant()))}, och soldater får {f.BonusPercent} till i anfall",
         _ => "",
     };
 

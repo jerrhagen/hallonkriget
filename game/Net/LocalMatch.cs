@@ -60,11 +60,11 @@ public sealed class LocalMatch : IMatch
     /// En ny match mot så många grannar som sägs, högst så många som kartan rymmer. De spelas av datorn med
     /// den svårighetsgrad som anges.
     /// </summary>
-    public LocalMatch(GameData data, MapDef map, ulong seed, Faction faction, Difficulty opponent = Difficulty.Normal, int neighbours = 1, MatchStart start = MatchStart.Normal)
+    public LocalMatch(GameData data, MapDef map, ulong seed, Faction faction, Difficulty opponent = Difficulty.Normal, int neighbours = 1, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores)
     {
         Data = data;
         LocalPlayer = 0;
-        var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false)) with { Start = start };
+        var setup = MatchSetup.OnMap(seed, map, data, Players(map, faction, opponent, neighbours, computer: false)) with { Start = start, Victory = victory };
         State = GameState.NewMatch(setup);
         Replay = SimReplay.For(setup);
         Memory = new MatchMemory(State, LocalPlayer);

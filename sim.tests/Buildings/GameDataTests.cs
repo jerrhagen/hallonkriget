@@ -13,7 +13,7 @@ public class GameDataTests
     public void RealDataLoads()
     {
         var data = TestData.Game;
-        Assert.Equal(41, data.Goods.Count);
+        Assert.Equal(42, data.Goods.Count);
         Assert.Equal(data.Goods.Count, data.Goods.Select(g => g.Id).Distinct().Count());
         Assert.Contains(data.Buildings, b => b.Id == "bagarstugan");
         Assert.All(data.Goods, g => Assert.Matches("^[a-z_]+$", g.Id));
@@ -121,10 +121,10 @@ public class GameDataTests
         Assert.Equal(15, mood["sylt"]);
         Assert.Equal(10, mood["svagdricka"]);
         Assert.Equal(20, mood["kaffe"]);
-        Assert.Equal(data.GoodIndex("pannkakor"), data.Food(data.GoodIndex("sylt"))!.With);
+        Assert.Equal(new[] { data.GoodIndex("pannkakor"), data.GoodIndex("knackebrod") }, data.Food(data.GoodIndex("sylt"))!.With);
         // Det bästa står först, så att det äts först.
-        Assert.Equal(data.Foods.Where(f => f.With < 0).OrderByDescending(f => f.Mood).Select(f => f.Good),
-                     data.Foods.Where(f => f.With < 0).Select(f => f.Good));
+        Assert.Equal(data.Foods.Where(f => f.IsMeal).OrderByDescending(f => f.Mood).Select(f => f.Good),
+                     data.Foods.Where(f => f.IsMeal).Select(f => f.Good));
         Assert.Equal(120, data.Mood.TicksPerPoint); // specen säger 6 s; 9 s sedan 2026-10-08, 12 s sedan O3
         Assert.Equal(30, data.Mood.EatAt);
         Assert.Equal(1800, data.Mood.RestTicks);

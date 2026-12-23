@@ -8,6 +8,8 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 
 - **Kampanjen Grannfejden 1958**, tio uppdrag på Torpet från midsommar till skördefest. Börja här. De första uppdragen lär ut hur gården fungerar.
 - **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär trekvart.
+- **Två sätt att vinna:** ta grannens förråd, eller koka tio burkar sylt och håll hallonsnåret mitt emellan gårdarna i tio minuter. Det andra går att stänga av när du väljer match.
+- **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
 - **Spela tillsammans** över nätet, två till fyra gårdar. Alla ska ha samma version av spelet.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.

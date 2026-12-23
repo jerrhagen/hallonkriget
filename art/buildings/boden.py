@@ -51,8 +51,8 @@ def draw(faction: str, frame: bool):
                roof={"torpet": "torv", "storgarden": "tegel"}, base=0, overhang=9, shadow=False, seed="loft", lean=0.02,
                openings=[Hatch(w / 2 + o, 26, 34, 34)])
     if frame:
-        low.draw_frame(c, clad=0, battens=False)
-        up.draw_frame(c, clad=0.35)
+        low.draw_frame(c, battens=False)
+        up.draw_frame(c)
         site_clutter(c)
         return c
     low.draw(c)
@@ -72,8 +72,9 @@ def draw(faction: str, frame: bool):
     c.ink(ellipse_points(ex + 1, ey, 4.6, 5, n=12), width=1.6, closed=True)
     c.path(ellipse_points(ex + 1, ey, 4, 4.4, n=12), "#7b6146", 1.0)
     sx, sy = ex + 1, y - 66
-    c.ink([(ex + 2, ey + 4), (sx, sy - 26)], width=1.5, color="#7d5c30", opacity=1)
-    props.sack(c, sx, sy, s=1.0)
+    with c.part("hisssack", (ex + 2, ey + 4), "pendel", grader=5):
+        c.ink([(ex + 2, ey + 4), (sx, sy - 26)], width=1.5, color="#7d5c30", opacity=1)
+        props.sack(c, sx, sy, s=1.0)
     # Trappan av kluvna stockar upp till dörren
     dx, dy = low.front().at(90, 0)
     for i, (v, k) in enumerate(((3, 25), (11, 28))):

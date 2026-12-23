@@ -1,6 +1,6 @@
 # Produktionskedjor
 
-41 varor, 36 byggnader och kedjor i upp till fem led. Knights and Merchants har 28 varor och 30 byggnader. Allt bärs av bärare mellan byggnaderna. Tabellerna stämmer med `data/` sedan trädet krymptes (omtaget, 22 december 2026, se `beslut.md`); siffrorna ställs in i speltest och balanskörningar.
+42 varor, 36 byggnader och kedjor i upp till fem led. Knights and Merchants har 28 varor och 30 byggnader. Allt bärs av bärare mellan byggnaderna. Tabellerna stämmer med `data/` sedan trädet krymptes (omtaget, 22 december 2026, se `beslut.md`); siffrorna ställs in i speltest och balanskörningar.
 
 ## Alla varor
 
@@ -16,7 +16,7 @@
 | Säd | Åkern | Odling | Mjöl, hönshuset, gåshagen, svagdricka, surrogatkaffe |
 | Potatis | Åkern | Odling | Grisstian |
 | Hö | Ängen | Slåtter | Ladugården, fårhagen, grisstian |
-| Hallon | Bärplockarstugan | Hallonsnår på gränsen | Sylt |
+| Hallon | Bärplockarstugan | Hallonsnår på gränsen | Sylt, saft |
 | Kårt | Bärplockarstugan | Plommonträd | Slangbellornas ammunition |
 | Ägg | Hönshuset | Säd | Pannkakor, hönsens ammunition, betalning i lanthandeln |
 | Höna | Hönshuset | Säd ×2 (ger 2) | Logen: höns-chocktruppen |
@@ -31,7 +31,8 @@
 | Knäckebröd | Bagarstugan | Mjöl + vatten + ved | Kafferepet (+30) |
 | Pannkakor | Köket | Mjöl + ägg + mjölk + ved | Kafferepet (+60), kaffedrängens bricka |
 | Korv | Slakteriet | Gris + ved | Kafferepet (+45), hundkojan, betalning i lanthandeln |
-| Sylt | Köket | Hallon ×2 + ved | Kafferepet (+15, anfallsbonus) |
+| Sylt | Köket | Hallon ×2 + ved (ger 2) | Kafferepet, på pannkakor och på knäckebröd (+15, anfallsbonus). Tio burkar behövs för att vinna vid hallonsnåret |
+| Saft | Bryggstugan | Hallon + vatten + ved (ger 3) | Kafferepet (+15, går 10 procent fortare) |
 | Svagdricka | Bryggstugan | Säd + vatten + ved | Kafferepet (+10, arbetsbonus) |
 | Surrogatkaffe | Rosteriet (Torpet) | Säd + ved | Lillstugan (2 per utbildning), kaffedrängens bricka när kaffet är slut |
 | Kaffe | Lanthandeln, mjölkpallen (Storgården) | Köps för 3 ägg, 2 ved, 1 korv eller 2 mjölk. På mjölkpallen räcker 1 mjölk | Lillstugan, kafferasten, kafferepet (+20) |
@@ -78,7 +79,7 @@ Storlek är i rutor. Cykel är sekunder för en produktionsomgång när allt fin
 | Bärplockarstugan | 1×1 | Båda | Bärplockare | Hallonsnår eller plommonträd inom 10 rutor | Hallon eller kårt | 25 |
 | Köket | 2×2 | Båda | Kokerska | Mjöl + ägg + mjölk + ved, eller hallon ×2 + ved | Pannkakor ×3, eller sylt ×2 | 30 |
 | Slakteriet | 2×2 | Båda | Slaktare | Gris + ved | Korv ×3 + skinn ×2 | 30 |
-| Bryggstugan | 2×2 | Båda | Bryggare | Säd + vatten + ved | Svagdricka ×3 | 35 |
+| Bryggstugan | 2×2 | Båda | Bryggare | Säd + vatten + ved, eller hallon + vatten + ved | Svagdricka ×3, eller saft ×3 | 35 (saft 30) |
 | Skrotboden | 1×1 | Båda | Skrotsamlare | Skrothög inom 8 rutor | Skrot, 20 per ruta | 25 |
 | Smedjan | 2×2 | Båda | Smed | Skrot + ved, eller järn + brädor, eller järn | Järn, eller högaffel, eller kastrullock, eller syfingerborgar ×10 | 25 (lock och syfingerborgar 20) |
 | Snickarboden | 2×2 | Båda | Snickare | Brädor, plus järn eller läder enligt varan | Verktyg, räfsa, trälans, slangbellor ×2 | 20 (verktyg 30) |
@@ -133,12 +134,24 @@ Högst tre bärare åt gången bär sten till vägarna, och byggplatserna får s
 
 Alla i matchen börjar med 17 färdiga hus, arbetare i dem, upptrampade stigar, fjorton bärare och fyra hantlangare. Vad som ingår står i `data/snabbstart.json`, per läger.
 
+## Från början
+
+I en vanlig match mot någon står två hus till på gården (`data/start.json`). Uppdragen och kartorna för en ensam gård börjar med det som står i deras egna filer.
+
+| | Torpet | Storgården |
+| --- | --- | --- |
+| Hus | Hönshuset och Rosteriet, med arbetare | Ladugården med ladugårdspiga, och Mjölkpallen |
+| Första kaffet | Säd och ved i Rosteriet blir surrogat genast. Sedan behövs en åker | Mjölken på pallen blir tre koppar klockan sex första morgonen, efter två minuter. Sedan behövs hö och vatten till kon |
+| I förrådet | 2 kaffe, 6 ved, 2 säd | 4 kaffe, 4 ved |
+| Söndagen | Rosteriet går som vanligt | Varken mejeribil eller handlare |
+
 ## Matkedjan
 
 - Säd → kvarnen → mjöl → bagarstugan → knäckebröd. Bagarstugan tar också vatten och ved.
 - Mjöl, ägg (hönshuset) och mjölk (ladugården) → köket → pannkakor. Det är den längsta matkedjan: tre råvaror från tre byggnader, varav en redan gått genom kvarnen.
 - Potatis och hö → grisstian → slakteriet → korv, och skinn på köpet.
-- Hallon → köket → sylt. Köket gör pannkakor från början; den som vill ha sylt också väljer det eller bygger ett kök till.
+- Hallon → köket → sylt. Köket gör pannkakor från början; den som vill ha sylt också väljer det eller bygger ett kök till. Sylten äts på pannkakor och på knäckebröd, och den som inte vill vinna på snåret har alltså nytta av den ändå.
+- Hallon → bryggstugan → saft, ett hallon till tre glas.
 - Abborren går direkt från fiskeboden. Svagdricka görs av säd i bryggstugan. Kaffe kommer från lanthandeln.
 
 ## Skrot, metall och verktyg

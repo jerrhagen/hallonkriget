@@ -8,14 +8,19 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim;
 
 /// <summary>
-/// Snabbstart: alla börjar med en gård som redan går runt (data/snabbstart.json). Husen ställs ut av samma kod som
-/// datorspelaren använder, så att det fungerar på alla kartor och blir spegelvänt i öster. Alla i matchen får det,
-/// också datorn, som räknar av husen mot sin byggordning.
+/// Husen som står när matchen börjar. Snabbstart: en gård som redan går runt (data/snabbstart.json). Vanlig start: det
+/// som skiljer lägren åt, Torpets höns och rosteri och Storgårdens ko och mjölkpall (data/start.json), på en karta som har
+/// en granne. Husen ställs ut av samma kod som datorspelaren använder, så att det fungerar på alla kartor och blir
+/// spegelvänt i öster. Alla i matchen får det, också datorn, som räknar av husen mot sin byggordning.
 /// </summary>
 public sealed partial class GameState
 {
-    private QuickStartDef? QuickStartOf(MatchSetup setup, int player) =>
-        setup.Start == MatchStart.Quick && setup.Mission is null ? Data.QuickStartFor(setup.Players[player].Faction) : null;
+    private QuickStartDef? QuickStartOf(MatchSetup setup, int player)
+    {
+        if (setup.Mission is not null) return null;
+        var faction = setup.Players[player].Faction;
+        return setup.Start == MatchStart.Quick ? Data.QuickStartFor(faction) : setup.Map is { Starts.Length: > 1 } ? Data.StartFor(faction) : null;
+    }
 
     /// <summary>Husen, arbetarna och stigarna. Stugan står redan, och bärarna och hantlangarna med den.</summary>
     private void SetUpQuickStart(byte player, QuickStartDef quick)
@@ -43,7 +48,7 @@ public sealed partial class GameState
                 Map.SetOwner(t, player);
             }
         }
-        SpreadHunger(player);
+        if (Start == MatchStart.Quick) SpreadHunger(player);
         if (_computers[player] is { } ai) _computers[player] = new ComputerState { Inherited = CountBuildings(player), Grudges = ai.Grudges, Taste = ai.Taste };
     }
 

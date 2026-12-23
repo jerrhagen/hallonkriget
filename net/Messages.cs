@@ -50,7 +50,8 @@ public sealed record HostVersion(string Version) : NetMessage;
 public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 
 /// <summary>Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny.</summary>
-public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal) : NetMessage;
+public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
+    VictoryRule Victory = VictoryRule.ThicketOrStores) : NetMessage;
 
 public sealed record Choose(int Revision, Faction Faction, bool Ready) : NetMessage;
 
@@ -90,7 +91,7 @@ public sealed record Leave : NetMessage;
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 4;
+    public const int ProtocolVersion = 5;
 
     /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
     public const int FirstWithVersion = 4;
@@ -155,6 +156,7 @@ public static class NetCodec
                     WriteBool(s, slot.Ready);
                 }
                 s.WriteByte((byte)m.Start);
+                s.WriteByte((byte)m.Victory);
                 break;
             case Choose m:
                 s.WriteByte((byte)Kind.Choose);
@@ -262,7 +264,7 @@ public static class NetCodec
                 for (int i = 0; i < slots.Length; i++)
                     slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s));
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
-                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s));
+                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s));
             }
             case Kind.Choose:
                 return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s));

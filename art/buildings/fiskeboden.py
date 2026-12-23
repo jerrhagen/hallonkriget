@@ -12,8 +12,9 @@ def draw(faction: str, frame: bool):
     c.ground(64, y + 9, 58, 24)
     bod = House(x=20, y=y, w=76, d=40, wall=42, rise=1, form="langsida", walls={"torpet": "panel", "storgarden": "panel"},
                 roof="brader", base=3, overhang=2, openings=[Door(44, w=23, h=36), Window(17, 15, 14, 13, panes=(2, 2))])
-    bod.render(c, **({"clad": 0.0, "battens": False} if frame else {}))
-    batskrov(c, 9, 108, y - 39, 34, 40)
+    bod.render(c, **({"battens": False} if frame else {}))
+    with c.skede(liv.TAK, 0.9):
+        batskrov(c, 9, 108, y - 39, 34, 40)
     if frame:
         site_clutter(c)
         return c

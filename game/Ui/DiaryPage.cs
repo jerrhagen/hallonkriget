@@ -93,6 +93,7 @@ public partial class DiaryPage : Control
         Line(Icons.Good(_hud.Data, Good("pannkakor")), "Pannkakor ätna", p => p.Eaten[Good("pannkakor")]);
         Line(Icons.Good(_hud.Data, Good("kaffe")), "Koppar kaffe", p => p.Eaten[Good("kaffe")]);
         Line(Icons.Good(_hud.Data, Good("hallon")), "Hallon plockade", p => p.Produced[Good("hallon")]);
+        if (state.HasThicketVictory) Line(Icons.Good(_hud.Data, Good("sylt")), "Burkar sylt", p => p.Produced[Good("sylt")]);
         Line(Icons.Symbol("forrad"), "Varor tillverkade", p => p.Produced.Sum());
         Line(Icons.Symbol("bygg"), "Hus som togs", p => p.BuildingsTaken);
         Line(Icons.Symbol("arme"), "Soldater som gick hem", p => p.SoldiersLost - p.AnimalsLost);
