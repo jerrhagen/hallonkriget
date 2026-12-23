@@ -95,6 +95,7 @@ public sealed class Crew
             b.Motion = there ? motion : "stampa";
         }
         else b.Motion = Go(b, at) ? motion : null;
+        if (b.Lift > 0) site.Climbed(state.TickCount);
         if (b.Motion == motion && state.TickCount % 7 == p.Id % 7) site.WorkDust(b.At, b.Lift, motion, side);
         return b.At - sim;
     }

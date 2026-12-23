@@ -134,7 +134,12 @@ public partial class BuildSite : Node2D
 
     // ---- Läget ----
 
-    private bool WantsScaffold => _shape is not null && !_breaking && _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1) && _building.Stage == BuildingStage.Construction;
+    private int _climbedAt = -10;
+
+    /// <summary>Någon är uppe på ställningen, taket eller stegen just nu. Så länge står de kvar.</summary>
+    public void Climbed(int tick) => _climbedAt = tick;
+
+    private bool WantsScaffold => _shape is not null && !_breaking && (_world.Match.State.TickCount - _climbedAt < 3 || _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1)) && _building.Stage == BuildingStage.Construction;
 
     /// <summary>Varje tick: hur långt varje skede har kommit.</summary>
     public void Sync()

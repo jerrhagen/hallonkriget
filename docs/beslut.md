@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
+
+**Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
+
+**Varje karta har sitt eget småkrafs.** Stenar, blommor, vagnar och markens fläckar räknas nu ur kartans id och matchens frö tillsammans med rutan. Samma match ser likadan ut på alla datorer, men en ny match på samma karta får nya blommor.
+
+**Hjälpen på marken är krita, pinnar och snöre** i stället för genomskinliga fyrkanter. En planerad stig är ett snöre mellan pinnar, en planerad grusväg streckad krita längs kanterna, och ett hus som ska ställas ut får sin tomt kritad. Där det inte går står ett rött kryss, så att den som inte ser skillnad på rött och grönt också förstår.
+
+**Husen har två eller tre utseenden** ur samma källa och med samma mått. Vilket ett hus får följer ordningen det byggdes i på gården, inte platsen som granskningen föreslog: då står aldrig två likadana kojor i rad, och huset ser ändå likadant ut hela matchen. Bilderna av husen växte från 40 till 62 megabyte. Vill vi ha tillbaka dem är `looks` stället.
+
+**Hantlangaren målar med pensel,** och stegen står kvar tills alla är nere.
+
 ## 2026-12-23: Folk som samlas, och hur striden gick
 
 Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.
