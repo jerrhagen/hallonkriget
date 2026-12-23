@@ -29,6 +29,11 @@ def _berget(c, x, y, b, h, fro=0) -> None:
         px, py = x + r.uniform(-.5, .5) * b, y - r.random() * h
         if inne(px, py - 4):
             block.append((py, px, r.uniform(26, 52) * (.7 + .5 * (py - y + h) / h)))
+    # Ett led längs kanten, så att backen inte tar slut i en slät yta
+    for (x0, y0), (x1, y1) in zip(grund, grund[1:]):
+        for i in range(max(1, round(math.dist((x0, y0), (x1, y1)) / 30))):
+            u = (i + .5) / max(1, round(math.dist((x0, y0), (x1, y1)) / 30))
+            block.append((y0 + (y1 - y0) * u + 12, x0 + (x1 - x0) * u + (8 if x0 < x else -8), r.uniform(22, 34)))
     for py, px, rx in sorted(block):
         N.sten(c, px, py, rx, rx * r.uniform(.52, .72), r.choice((*N.STENFARG, "#a39a8a", "#8c8a86")), 1.6, mossa=.4)
     for _ in range(18):

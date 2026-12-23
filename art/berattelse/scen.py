@@ -151,6 +151,13 @@ def _sprite(namn: str) -> tuple[Image.Image, tuple[float, float]]:
     raise KeyError(namn)
 
 
+def _riggar(forst) -> list:
+    """Djuren kan ha folk på sig: katapulten har två skyttar."""
+    from animals import djur
+    from people import folk
+    return [forst, folk.RIGG, djur.RIGG]
+
+
 class Scen:
     def __init__(self, namn: str, fro: int, skugga=(.55, .16, .30)):
         """skugga: hur långt åt höger och uppåt skuggan faller per höjdenhet, och hur mörk den är."""
@@ -303,7 +310,7 @@ class Scen:
             figur = figur + "*"
         w, h, fx, fy = ram
         ut = Image.new("RGBA", (w * STOR, h * STOR))
-        satt_ihop(rigg, figur, vy, rorelse, bild, zoom=STOR, fot=(fx, fy), bakgrund=ut)
+        satt_ihop(rigg, figur, vy, rorelse, bild, zoom=STOR, fot=(fx, fy), bakgrund=ut, riggar=_riggar(rigg))
         self._stall(ut, (fx * STOR, fy * STOR), x, y, skala * ZOOM / STOR, **kw)
 
     def folk(self, figur, x, y, skala=1.0, rorelse="", bild=0, vy="sida", humor=None, verktyg=None, andra=None, ram=(380, 330, 180, 250), **kw) -> None:
@@ -399,7 +406,7 @@ LJUS = {
     "morgon": {"ovan": (1.02, .99, .95), "under": (.99, .97, .93), "sol": [(1180, 120, 900, .16, "#ffdf9a")]},
     "eftermiddag": {"ovan": (1.03, .985, .90), "under": (1.0, .95, .85), "sol": [(120, 120, 900, .16, "#ffd27a")]},
     "kvall": {"ovan": (1.02, .93, .84), "under": (.90, .82, .76), "vinjett": .26, "sken": .12},
-    "skymning": {"ovan": (.80, .78, .86), "under": (.64, .63, .74), "vinjett": .3, "sken": .12, "mattnad": .92},
+    "skymning": {"ovan": (.90, .87, .92), "under": (.76, .74, .82), "vinjett": .3, "sken": .12, "mattnad": .92},
     "natt": {"ovan": (.48, .57, .80), "under": (.40, .48, .68), "vinjett": .34, "sken": .10, "mattnad": .85},
     "inne": {"ovan": (1.0, .96, .88), "under": (.98, .93, .84), "vinjett": .3},
 }

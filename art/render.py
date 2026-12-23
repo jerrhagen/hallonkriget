@@ -57,6 +57,7 @@ ASSETS = [
     ("ui", "ui.kartbord"),
     ("ui", "ui.skordefest"),
     ("ui", "ui.midsommar"),
+    ("berattelse", "berattelse.bilder"),
 ]
 
 # Rutor läggs dessutom ihop till en atlas per terräng, för Godots TileSet.
