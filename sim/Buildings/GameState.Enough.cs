@@ -1,0 +1,92 @@
+using System;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Sim;
+
+/// <summary>
+/// Husen som gör utrustning och maskiner slutar när gården har nog av det ("gear_enough" i units.json). Annars gör
+/// Uppfinnarverkstan katapulter av allt järn så länge någon tar emot dem. Det ett uppdrags mål räknar har ingen gräns.
+/// </summary>
+public sealed partial class GameState
+{
+    /// <summary>
+    /// Per spelare och vara med gräns: det som ligger färdigt på gården, bärs eller håller på att göras. Räknas om i början
+    /// av produktionen i varje tick, så det behövs inte i Hash().
+    /// </summary>
+    private int[]? _gear;
+    private Func<Building, int, bool>? _hasEnough;
+
+    /// <summary>Har gården nog av det receptet ger, så att huset inte gör mer av det just nu?</summary>
+    public bool HasEnough(Building b, int recipe) => MoreToMake(b.Owner, b.Def.Recipes[recipe]) <= 0;
+
+    /// <summary>Så många av varan får ligga färdiga på gården innan husen väntar, eller noll när det inte finns någon gräns.</summary>
+    public int GearLimit(byte player, int good)
+    {
+        var rules = Data.Combat;
+        if (good >= rules.GearEnough.Length || rules.GearEnough[good] is 0 || (HasWantedGoods(player) && IsWantedGood(good))) return 0;
+        int limit = rules.GearEnough[good];
+        if (rules.GearPerRecruit[good])
+            foreach (var p in _people)
+                if (p.Owner == player && p.Role == PersonRole.Recruit) limit++;
+        return limit;
+    }
+
+    /// <summary>Hur många omgångar till av receptet som får göras.</summary>
+    private int MoreToMake(byte player, Recipe recipe)
+    {
+        int good = recipe.Out[0].Good, limit = GearLimit(player, good);
+        if (limit == 0) return int.MaxValue;
+        if (_gear is null) CountGear();
+        int missing = limit - _gear![player * Data.Goods.Count + good];
+        return missing <= 0 ? 0 : (missing + recipe.Out[0].Count - 1) / recipe.Out[0].Count;
+    }
+
+    private void CountGear()
+    {
+        var limits = Data.Combat.GearEnough;
+        if (limits.Length == 0) limits = new int[Data.Goods.Count];
+        _gear ??= new int[_players.Count * Data.Goods.Count];
+        Array.Clear(_gear);
+        foreach (var b in _buildings)
+        {
+            if (b.IsTaken || b.Stage != BuildingStage.Done) continue;
+            int first = b.Owner * Data.Goods.Count;
+            for (int g = 0; g < limits.Length; g++)
+                if (limits[g] > 0) _gear[first + g] += b.OutputCount(g) + (b.Def.Barracks ? b.InputCount(g) : 0);
+            if (b.CurrentRecipe >= 0) NoteGear(b, b.CurrentRecipe);
+        }
+        foreach (var p in _people)
+            if (p.Carrying >= 0) _gear[p.Owner * Data.Goods.Count + p.Carrying] += p.CarryingCount;
+    }
+
+    private void NoteGear(Building b, int recipe)
+    {
+        foreach (var a in b.Def.Recipes[recipe].Out) _gear![b.Owner * Data.Goods.Count + a.Good] += a.Count * b.Times;
+    }
+
+    /// <summary>
+    /// Hur många till av varan huset har användning för innan gården har nog: det som ska i en katapult till, och inte i
+    /// fem. Utan gräns för det huset gör, eller när varan går till annat också, spelar det ingen roll.
+    /// </summary>
+    private int GearRoom(Building b, int good)
+    {
+        if (b.Def.Recipes.Length == 0 || b.Def.IsTrade) return int.MaxValue;
+        foreach (int g in b.Accepts) if (g == good) return int.MaxValue;
+        int wanted = 0;
+        for (int r = 0; r < b.Def.Recipes.Length; r++)
+        {
+            if (!b.TakesTurn(r)) continue;
+            foreach (var a in b.Def.Recipes[r].In)
+            {
+                if (a.Good != good) continue;
+                int more = MoreToMake(b.Owner, b.Def.Recipes[r]);
+                if (more == int.MaxValue) return int.MaxValue;
+                wanted += more * a.Count;
+            }
+        }
+        return IntMath.Max(0, wanted - b.InputCount(good) - b.Incoming[good]);
+    }
+}

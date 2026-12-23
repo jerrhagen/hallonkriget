@@ -33,7 +33,7 @@
 | Korv | Slakteriet | Gris + ved | Kafferepet (+45), hundkojan, betalning i lanthandeln |
 | Sylt | Köket | Hallon ×2 + ved | Kafferepet (+15, anfallsbonus) |
 | Svagdricka | Bryggstugan | Säd + vatten + ved | Kafferepet (+10, arbetsbonus) |
-| Surrogatkaffe | Rosteriet (Torpet) | Säd + ved | Lillstugan (2 per utbildning) |
+| Surrogatkaffe | Rosteriet (Torpet) | Säd + ved | Lillstugan (2 per utbildning), kaffedrängens bricka när kaffet är slut |
 | Kaffe | Lanthandeln, mjölkpallen (Storgården) | Köps för 3 ägg, 2 ved, 1 korv eller 2 mjölk. På mjölkpallen räcker 1 mjölk | Lillstugan, kafferasten, kafferepet (+20) |
 | Verktyg | Snickarboden, lanthandeln | Brädor + järn, eller köps för 2 ved | Lillstugan (alla yrken utom bärare, hantlangare och rekryt) |
 | Räfsa | Snickarboden | Brädor | Logen: räfsbrigaden |
@@ -126,6 +126,8 @@ Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamla
 
 ## Skrot, metall och verktyg
 
+Husen som gör utrustning slutar när gården har nog: sex räfsor, högafflar, kastrullock, mössor, trälansar och slangbellor och en till för varje rekryt som väntar, tjugo syfingerborgar, två vedkatapulter och en traktor. Sedan räcker järnet och brädorna till annat.
+
 Smedjan är spelets flaskhals: den gör järn av skrot och ved, men också högafflar, kastrullock och syfingerborgar, och den kan bara göra en sak i taget. Verktygen går till Lillstugan, järnet till snickarboden och till uppfinnarverkstan eller maskinhallen, allt annat till logen. Skrothögarna tar slut, så den som slarvar med järnet tidigt får en armé med räfsor sent.
 
 ## Ull, läder och utrustning
@@ -146,7 +148,7 @@ Allt levereras till logen av bärare. *Led* är hur många byggnader den längst
 | Högaffelgardet | Rekryt + högaffel + kastrullock + mössa | 3 | Trä, skrot, ull |
 | Slangbellepojkarna | Rekryt + slangbella. Ammunition kårt | 5 | Trä, gris och läder, bär |
 | Gåsskvadronen | Gås ×5 | 2 | Säd |
-| Kaffedrängen | Rekryt. Hämtar kaffe och mat ×4 i förråden, kaffet upp till ×10 när armén är så stor | 0 | Kaffe, mat |
+| Kaffedrängen | Rekryt. Hämtar kaffe och mat ×4 i förråden, kaffet upp till ×10 när armén är så stor, surrogat när det inte finns kaffe | 0 | Kaffe, mat |
 | Vedtraven | Byggnad + vedkastare + ved | 2 | Trä |
 | Hundkojan | Byggnad, hunden ingår. Korv ibland | 3 | Gris |
 | Höns-chocktruppen | Höna ×10 + syfingerborgar ×10. Ammunition ägg, ett ägg räcker till tio kast | 3 | Säd, skrot, trä |

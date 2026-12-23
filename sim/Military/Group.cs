@@ -48,6 +48,16 @@ public sealed class Group
     /// <summary>Gruppen står still till det här ticket (kafferasten).</summary>
     public int StillUntil { get; internal set; }
 
+    /// <summary>
+    /// Marschen gruppen är med i sedan den senaste ordern, och ticket då den gavs. Grupper som fick samma order på en gång
+    /// har samma nummer (GameState.JoinMarch).
+    /// </summary>
+    public int March { get; internal set; }
+    public int OrderedAt { get; internal set; } = -1;
+
+    /// <summary>Högst så fort går soldaterna medan marschen pågår, eller noll. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
+    internal int Pace { get; set; }
+
     public bool IsEmpty => Members.Count == 0;
 
     internal Group(int id, byte owner, int unit, TilePoint anchor, int facing, int columns)
@@ -103,5 +113,7 @@ public sealed class Group
         h.Add((byte)Order);
         h.Add(Target);
         h.Add(StillUntil);
+        h.Add(March);
+        h.Add(OrderedAt);
     }
 }

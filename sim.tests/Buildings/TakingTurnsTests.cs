@@ -124,14 +124,14 @@ public class TakingTurnsTests
         Assert.Equal(G("hogaffel"), smithy.Def.Recipes[smithy.CurrentRecipe].Out[0].Good);
     }
 
-    /// <summary>Finns det nog av allt står huset ändå inte still: förrådets gräns sätter stopp.</summary>
+    /// <summary>Finns det nog av allt står huset ändå inte still: gränsen för utrustningen (EnoughGearTests) och förrådets sätter stopp.</summary>
     [Fact]
     public void WithEnoughOfEverythingItGoesOnInTurn()
     {
         var farm = new Farm(start: new TilePoint(5, 5));
         var smithy = Working(farm, "smedjan", 12, 12);
         foreach (var g in new[] { "jarn", "hogaffel", "kastrullock", "syfingerborgar" })
-            for (int i = 0; i < 10; i++) farm.Home.AddByHand(G(g));
+            for (int i = 0; i < 5; i++) farm.Home.AddByHand(G(g));
         var made = Make(farm, smithy, 1500, "jarn", "brador");
         Assert.True(made[G("kastrullock")] > 0 && made[G("hogaffel")] > 0 && made[G("syfingerborgar")] > 0);
     }

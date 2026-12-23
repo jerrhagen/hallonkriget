@@ -97,8 +97,17 @@ public sealed record FuelDef(int Good, int Ticks);
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
     int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60,
-    int TrayCoffee = 10, int ServeRadius = 2)
+    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5)
 {
+    /// <summary>
+    /// Per vara: ligger så många färdiga på gården gör husen inga fler, noll när det inte finns någon gräns. Raden GearPerRecruit
+    /// säger om det får vara en till för varje rekryt som väntar.
+    /// </summary>
+    public int[] GearEnough { get; init; } = System.Array.Empty<int>();
+
+    /// <summary>Per vara: det en ensam rekryt bär, till skillnad från maskinerna och djurens saker.</summary>
+    public bool[] GearPerRecruit { get; init; } = System.Array.Empty<bool>();
+
     public static readonly CombatRules Default = new(20, 6, 20, 10, 150, 200, 3, 200, 20);
 }
 
@@ -513,7 +522,7 @@ public sealed class GameData
             }
         }
 
-        var (units, combat) = unitsJson is null ? (new List<UnitDef>(), CombatRules.Default) : ParseUnits(unitsJson, Good, Amounts);
+        var (units, combat) = unitsJson is null ? (new List<UnitDef>(), CombatRules.Default) : ParseUnits(unitsJson, goods.Count, Good, Amounts);
         // Logen tar emot utrustning, ammunition och bränsle till de enheter ägarens läger kan göra.
         List<int> Gear(Func<UnitDef, bool> which)
         {
@@ -702,7 +711,7 @@ public sealed class GameData
             units.ToArray(), combat, computer, outdoor);
     }
 
-    private static (List<UnitDef>, CombatRules) ParseUnits(string json, Func<string, string, int> good,
+    private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
         Func<JsonElement, string, string, GoodAmount[]> amounts)
     {
         using var doc = JsonDocument.Parse(json);
@@ -713,7 +722,7 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"));
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
             || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
@@ -777,7 +786,19 @@ public sealed class GameData
                 throw new GameDataException($"{id}: kostar ingenting i logen");
             units.Add(unit);
         }
-        return (units, combat);
+
+        var enough = new int[goodCount];
+        var perRecruit = new bool[goodCount];
+        if (r.TryGetProperty("gear_enough", out var limits))
+            foreach (var g in limits.EnumerateObject())
+            {
+                int index = good(g.Name, "gear_enough");
+                enough[index] = g.Value.GetInt32();
+                if (enough[index] < 1) throw new GameDataException($"gear_enough: {g.Name} måste vara minst 1");
+                var user = units.Find(u => Array.Exists(u.Gear, a => a.Good == index)) ?? throw new GameDataException($"gear_enough: ingen enhet använder {g.Name}");
+                perRecruit[index] = user is { Recruits: 1, GroupMax: > 1 };
+            }
+        return (units, combat with { GearEnough = enough, GearPerRecruit = perRecruit });
     }
 
     private static string RequireString(JsonElement e, string property, string where)
@@ -916,6 +937,8 @@ public sealed class GameData
         h.Add(Combat.SoldierEatAt);
         h.Add(Combat.TrayCoffee);
         h.Add(Combat.ServeRadius);
+        h.Add(Combat.SurrogateMood);
+        foreach (int n in Combat.GearEnough) h.Add(n);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
         h.Add(Units.Count);

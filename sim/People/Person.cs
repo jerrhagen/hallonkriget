@@ -123,6 +123,12 @@ public sealed class Person
 
     /// <summary>Kaffedrängens bricka: koppar kaffe, portioner mat och vilken mat.</summary>
     public int TrayCoffee { get; internal set; }
+
+    /// <summary>Kopparna med surrogat på brickan. De räcks när kaffet är slut.</summary>
+    public int TraySurrogate { get; internal set; }
+
+    /// <summary>Alla koppar på brickan.</summary>
+    public int TrayCups => TrayCoffee + TraySurrogate;
     public int TrayFood { get; internal set; }
     public int TrayFoodGood { get; internal set; } = -1;
 
@@ -237,6 +243,7 @@ public sealed class Person
         h.Add(CoffeeDue);
         h.Add(MealDue);
         h.Add(TrayCoffee);
+        h.Add(TraySurrogate);
         h.Add(TrayFood);
         h.Add(TrayFoodGood);
         h.Add(PathIndex);

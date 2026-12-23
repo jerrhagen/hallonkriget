@@ -167,7 +167,7 @@ public sealed partial class GameState
                     if (OwnBuilding(c.Player, c.A) is { } school) school.CancelTraining(c.B);
                     break;
                 case CommandType.BlockGood:
-                    if (OwnBuilding(c.Player, c.A) is { } blocked) blocked.SetBlocked(c.B, c.C != 0);
+                    if (OwnBuilding(c.Player, c.A) is { } blocked) blocked.ChooseBlocked(c.B, c.C != 0);
                     break;
                 case CommandType.Equip:
                     Equip(c.Player, c.A, c.B, c.C);
@@ -411,11 +411,14 @@ public sealed partial class GameState
         Map.Grow(TickCount, Data.Outdoor.TreeGrowTicks, Data.Outdoor.CropGrowTicks);
         UpdateSchools();
         UpdateDemolitions();
+        CountGear();
         foreach (var b in _buildings)
         {
             if (b.IsTaken) continue;
             int bonus = b.HasWorker && FindPerson(b.WorkerId) is { WorkBonusTicks: > 0 } ? Data.BonusPercent(FoodBonus.Work) : 0;
-            var done = b.UpdateProduction(TickCount, closed: IsTradeClosed(b.Owner), workBonus: bonus, need: _needFor ??= NeedFor);
+            int before = b.CurrentRecipe;
+            var done = b.UpdateProduction(TickCount, closed: IsTradeClosed(b.Owner), workBonus: bonus, need: _needFor ??= NeedFor, enough: _hasEnough ??= HasEnough);
+            if (before < 0 && b.CurrentRecipe >= 0) NoteGear(b, b.CurrentRecipe);
             if (done is null) continue;
             foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count * b.Times;
         }
