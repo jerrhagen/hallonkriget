@@ -73,7 +73,7 @@ public sealed partial class MapOverlay : Node2D
                 else if (_hud.Tools.DemolishAt(hover) is { } old) Frame(old);
                 break;
             case MapTools.Tool.Trap:
-                Mark(hover, _hud.State.Map.Inside(hover) && _hud.State.Map.OccupantAt(hover) == 0);
+                Mark(hover, _hud.Tools.CanTrap(hover));
                 break;
             case MapTools.Tool.March:
                 Mark(hover, true);

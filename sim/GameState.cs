@@ -342,6 +342,7 @@ public sealed partial class GameState
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }
+        MoveDroppedFromUnder(building);
         if (Mission is not null) BlockUselessGear(building);
         SetUsefulRecipes(building);
         return building;

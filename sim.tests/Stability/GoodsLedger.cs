@@ -15,8 +15,7 @@ namespace Hallonkriget.Sim.Tests.Stability;
 ///            fram till ett bygge, utrustningen till en enhet i logen, och sten som blev grus
 ///
 /// Det som blir över ska vara noll. En förlust godtas bara när något som får kosta varor hände i samma tick: ett hus togs
-/// eller revs, Lillstugan tog betalt, någon gav upp med händerna fulla eller med brickan full, suggan åt, en grusbeställning
-/// togs tillbaka.
+/// eller revs, Lillstugan tog betalt, någon gav upp med händerna fulla, suggan åt, en grusbeställning togs tillbaka.
 /// Ammunition, bensin och hundmat går åt i sim/Military utan att räknas någonstans, så för dem kontrolleras bara att
 /// inget kommer till. En vara som kommer ur intet godtas aldrig.
 /// </summary>
@@ -100,8 +99,8 @@ public sealed class GoodsLedger
         {
             if (p.Carrying >= 0 && p.CarryingCount > 0) snap.World[p.Carrying] += p.CarryingCount;
             snap.Hands[p.Id] = (p.Carrying, p.CarryingCount, p.Job);
-            // Brickan räknas så länge den som bär den är kaffedräng. Ger han upp blir den kvar hos rekryten, där ingen kommer åt den.
-            if (p.Unit < 0 || !s.Data.Units[p.Unit].Server) continue;
+            // Brickan följer med den som bär den, också när han har gett upp och är rekryt igen: då blir den stående tills han rustas om.
+            if (p.TrayCups == 0 && p.TrayFood == 0) continue;
             var tray = new[] { (s.Data.GoodIndex("kaffe"), p.TrayCoffee), (s.Data.GoodIndex("surrogatkaffe"), p.TraySurrogate), (p.TrayFoodGood, p.TrayFood) };
             foreach (var (good, count) in tray)
                 if (count > 0) snap.World[good] += count;
@@ -171,8 +170,8 @@ public sealed class GoodsLedger
         foreach (var e in s.Events)
             if (e.Kind == GameEventKind.AtePotato) Allow(e.Good, 1, "suggan åt");
         foreach (var (id, tray) in was.Trays)
-            if (!now.Trays.ContainsKey(id))
-                foreach (var (good, count) in tray) Allow(good, count, "en kaffedräng gav upp med kaffe eller mat på brickan");
+            if (!now.Hands.ContainsKey(id))
+                foreach (var (good, count) in tray) Allow(good, count, "en rekryt med en gammal bricka gick upp i en katapult");
         // Den som bär något till ett hus som är rivet, eller ett grus som är avbeställt, och inte har något förråd kvar att gå till.
         foreach (var (id, held) in was.Hands)
             if (held.Count > 0 && held.Job == PersonJob.ToDropoff && s.People.FirstOrDefault(p => p.Id == id) is { CarryingCount: 0 } p && !HasStore(p.Owner))

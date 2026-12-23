@@ -167,6 +167,28 @@ public sealed class Inspector
         }
     }
 
+    private IEnumerable<TilePoint> Around(TilePoint t)
+    {
+        foreach (var (dx, dy) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1) })
+            if (_s.Map.Inside(new TilePoint(t.X + dx, t.Y + dy))) yield return new TilePoint(t.X + dx, t.Y + dy);
+    }
+
+    /// <summary>Kommer den som står i huset på rutan ut ur det? Genom husets egna rutor till en öppen ruta intill.</summary>
+    private bool HasWayOut(TilePoint from)
+    {
+        var map = _s.Map;
+        int house = map.OccupantAt(from);
+        var seen = new HashSet<TilePoint> { from };
+        var next = new Queue<TilePoint>(seen);
+        while (next.TryDequeue(out var t))
+            foreach (var n in Around(t))
+            {
+                if (map.IsWalkable(n, MoveClass.Foot)) return true;
+                if (map.OccupantAt(n) == house && TerrainRules.IsPassable(map.TerrainAt(n), MoveClass.Foot) && seen.Add(n)) next.Enqueue(n);
+            }
+        return false;
+    }
+
     // ---- En gång i sekunden: det som har hängt sig ----
 
     public void Linger()
@@ -194,15 +216,15 @@ public sealed class Inspector
                 SayIfItLasts($"{Name(p)} står med {p.CarryingCount} {s.Data.Goods[p.Carrying].Id} i händerna och gör {p.Job}", $"händer{p.Id}", 5 * Second);
             if (p.Role != PersonRole.Soldier && p.Carrying >= 0 && p.CarryingCount == 0 && p.Job is not (PersonJob.FromField or PersonJob.ToHome or PersonJob.Gathering))
                 SayIfItLasts($"{Name(p)} bär {s.Data.Goods[p.Carrying].Id} från marken men gör {p.Job}", $"skörd{p.Id}", 5 * Second);
-            // I ett hus som ställdes ut där hen stod går man ut. Den som bygger eller lagar en mur står på den.
-            if (!p.Inside && map.OccupantAt(p.Tile) is > 0 and var house && !s.Buildings[house - 1].Def.IsWall)
-                SayIfItLasts($"{Name(p)} står mitt i {Name(s.Buildings[house - 1])} med {p.Job}", $"ihus{p.Id}", 3 * Minute);
+            // I ett hus som ställdes ut där hen stod går man ut, om det går. Den som bygger eller lagar en mur står på den.
+            if (!p.Inside && map.OccupantAt(p.Tile) is > 0 and var house && !s.Buildings[house - 1].Def.IsWall && (p.Job != PersonJob.Idle || !HasWayOut(p.Tile)))
+                SayIfItLasts($"{Name(p)} står mitt i {Name(s.Buildings[house - 1])} med {p.Job}{(HasWayOut(p.Tile) ? "" : " och kommer inte ut")}", $"ihus{p.Id}", 3 * Minute);
             if (p.Pause != PauseKind.None && p.PauseTicks <= 0) SayIfItLasts($"{Name(p)} har pausen {p.Pause} utan tid kvar", $"paus{p.Id}", 5 * Second);
         }
         // Det som ligger på marken där ingen kommer åt det blir liggande för alltid.
         foreach (var d in s.Dropped)
-            if (map.OccupantAt(d.Tile) != 0 || !TerrainRules.IsPassable(map.TerrainAt(d.Tile), MoveClass.Foot))
-                SayIfItLasts($"{d.Count} {s.Data.Goods[d.Good].Id} ligger under ett hus vid {d.Tile}", $"under{d.Id}", 5 * Second);
+            if (!TerrainRules.IsPassable(map.TerrainAt(d.Tile), MoveClass.Foot) || (map.OccupantAt(d.Tile) != 0 && !Around(d.Tile).Any(t => map.IsWalkable(t, MoveClass.Foot))))
+                SayIfItLasts($"{d.Count} {s.Data.Goods[d.Good].Id} ligger mitt under ett hus vid {d.Tile}, där ingen kommer åt det", $"under{d.Id}", 5 * Second);
         for (int i = 0; i < s.Players.Count; i++)
         {
             if (s.ScoutOf(i) is not { } scout) continue;

@@ -66,4 +66,50 @@ public class LedgerScenarioTests
         Assert.Equal(made + 1, s.Players[0].Produced[G("timmer")]);
         Assert.Empty(ledger.Found);
     }
+
+    /// <summary>
+    /// Det som ligger på marken där ett hus ställs ut ska gå att hämta. Mitt under en ladugård är alla rutor runt om
+    /// stängda, och då låg det kvar där för alltid, utan att synas och utan att någon kom åt det.
+    /// </summary>
+    [Fact]
+    public void WhatLiesWhereAHouseIsPlacedIsMovedToTheDoor()
+    {
+        var s = NewMatch();
+        var home = s.Buildings[0];
+        int ved = G("ved"), stored = home.OutputCount(ved);
+        s.Drop(new TilePoint(11, 9), ved, 2);
+        var barn = s.PlaceForTest(0, Data.Building("ladugarden"), new TilePoint(10, 8));
+        Assert.True(barn.Covers(new TilePoint(11, 9)));
+
+        var lying = Assert.Single(s.Dropped);
+        Assert.Equal(2, lying.Count);
+        Assert.Equal(barn.Entrance, lying.Tile);
+
+        for (int i = 0; i < 3000 && s.Dropped.Count > 0; i++) s.Tick(Array.Empty<Command>());
+        for (int i = 0; i < 600 && s.Deliveries.Count > 0; i++) s.Tick(Array.Empty<Command>());
+        Assert.Empty(s.Dropped);
+        Assert.Equal(stored + 2, home.OutputCount(ved));
+    }
+
+    /// <summary>
+    /// "Sylt räknas bara ihop med pannkakor" (beslut 2026-10-08): den som har ätit pannkakor får sylten också. Förut gällde
+    /// det bara när pannkakorna var det sista hen åt, så en kopp kaffe emellan gjorde att sylten blev stående.
+    /// </summary>
+    [Fact]
+    public void JamGoesWithThePancakesAlsoAfterACupOfCoffee()
+    {
+        var farm = new Farm();
+        var table = farm.PlaceDone("kafferepet", 10, 5);
+        table.SetBlocked(farm.G("kaffe"), false);
+        farm.Put(table, "pannkakor");
+        farm.Put(table, "kaffe");
+        farm.Put(table, "sylt");
+        var p = farm.State.SpawnPerson(0, PersonRole.Worker, table.Entrance, "ingen");
+        p.Mood = 3;
+        farm.Run(2);
+        Assert.Equal(0, table.InputCount(farm.G("pannkakor")));
+        Assert.Equal(0, table.InputCount(farm.G("kaffe")));
+        Assert.Equal(0, table.InputCount(farm.G("sylt")));
+        Assert.Equal(3 + 60 + 20 + 15, p.Mood);
+    }
 }

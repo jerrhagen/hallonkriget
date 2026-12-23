@@ -1,0 +1,93 @@
+using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Replay;
+using Hallonkriget.Sim.Tests.Stability;
+using Xunit.Abstractions;
+
+namespace Hallonkriget.Sim.Tests.Replay;
+
+/// <summary>
+/// En sparfil som har gått sönder ska inte kunna hänga spelet eller ta allt minne när den laddas. Att ladda är att spela
+/// upp, så en fil som säger att matchen var två miljarder tick lång, eller att kartan är hundra tusen rutor bred, måste
+/// vägras redan när den läses. Det som går att läsa ska gå att spela upp på en stund, eller vägras med ett fel.
+/// </summary>
+public class BrokenSaveTests(ITestOutputHelper output)
+{
+    private static Sim.Replay.Replay Record()
+    {
+        var setup = MatchSetup.OnMap(11, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true));
+        var state = GameState.NewMatch(setup);
+        var replay = Sim.Replay.Replay.For(setup);
+        var random = new RandomCommands(12, percent: 30);
+        for (int t = 0; t < 450; t++)
+        {
+            var commands = random.Next(state, _ => true);
+            replay.Record(t, commands);
+            state.Tick(commands);
+            replay.AfterTick(state);
+        }
+        return replay;
+    }
+
+    [Fact]
+    public void ABrokenSaveNeverAsksForMoreThanAWholeMatchCanBe()
+    {
+        var whole = Record();
+        var bytes = whole.ToBytes();
+        var rng = new Rng(77);
+        int refused = 0, read = 0;
+        var worst = new List<string>();
+        for (int i = 0; i < 6000; i++)
+        {
+            var broken = (byte[])bytes.Clone();
+            for (int k = rng.Range(1, 3); k > 0; k--) broken[rng.Range(8, broken.Length - 1)] = (byte)rng.Next(256);
+            Sim.Replay.Replay replay;
+            try
+            {
+                replay = Sim.Replay.Replay.FromBytes(broken);
+            }
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+            {
+                refused++;
+                continue;
+            }
+            read++;
+            if (replay.Map.Width > Sim.Map.MapDef.MaxSize || replay.Map.Height > Sim.Map.MapDef.MaxSize || replay.Map.Width < 1 || replay.Map.Height < 1)
+                worst.Add($"en karta på {replay.Map.Width}×{replay.Map.Height} rutor");
+            if (replay.EndTick > whole.EndTick + Sim.Replay.Replay.ChecksumInterval) worst.Add($"en match på {replay.EndTick} tick, den riktiga var {whole.EndTick}");
+        }
+        output.WriteLine($"{refused} vägrade, {read} lästa");
+        Assert.True(worst.Count == 0, $"{worst.Count} trasiga filer lästes som om de var hela, till exempel: {string.Join("; ", worst.Distinct().Take(8))}");
+    }
+
+    /// <summary>Det som går att läsa spelas upp, eller vägras. Inget annat fel än de tre som den som laddar väntar sig.</summary>
+    [Fact]
+    public void ABrokenSaveIsPlayedOrRefused()
+    {
+        var bytes = Record().ToBytes();
+        var rng = new Rng(78);
+        var thrown = new Dictionary<string, int>();
+        int played = 0;
+        for (int i = 0; i < 1500; i++)
+        {
+            var broken = (byte[])bytes.Clone();
+            for (int k = rng.Range(1, 2); k > 0; k--) broken[rng.Range(8, broken.Length - 1)] = (byte)rng.Next(256);
+            try
+            {
+                Sim.Replay.Replay.FromBytes(broken).Play(TestData.Game);
+                played++;
+            }
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException or ReplayMismatchException)
+            {
+            }
+            catch (Exception e)
+            {
+                string what = $"{e.GetType().Name}: {e.Message.Split('\n')[0]}";
+                thrown[what] = thrown.GetValueOrDefault(what) + 1;
+            }
+        }
+        foreach (var (what, count) in thrown.OrderByDescending(t => t.Value)) output.WriteLine($"{count} gånger {what}");
+        output.WriteLine($"{played} spelades upp");
+        Assert.True(thrown.Count == 0, "Andra fel än de väntade:\n" + string.Join("\n", thrown.OrderByDescending(t => t.Value).Select(t => $"{t.Value} gånger {t.Key}")));
+    }
+}

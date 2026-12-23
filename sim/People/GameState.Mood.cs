@@ -1,3 +1,4 @@
+using System;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -123,14 +124,16 @@ public sealed partial class GameState
         if (WaitsForCat(p, table)) return;
 
         p.MealDue = false;
-        int ateWith = -1, best = -1;
+        int best = -1;
+        // Det hen har ätit vid det här bordet: sylten hör till pannkakorna också när något annat har kommit emellan.
+        Span<bool> eaten = stackalloc bool[Data.Goods.Count];
         foreach (var f in Data.Foods)
         {
             if (p.Mood >= MaxMood(p)) break;
-            if (f.With >= 0 && f.With != ateWith) continue;
+            if (f.With >= 0 && !eaten[f.With]) continue;
             if (!table.TakeInput(f.Good)) continue;
             p.Mood = IntMath.Min(MaxMood(p), p.Mood + f.Mood);
-            ateWith = f.Good;
+            eaten[f.Good] = true;
             if (best < 0) best = f.Good;
             _players[p.Owner].Eaten[f.Good]++;
             switch (f.Bonus)
