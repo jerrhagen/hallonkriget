@@ -126,6 +126,34 @@ Underlaget är de tre dagböckerna (`docs/granskning/dagbocker.md`) och det som 
 - *Marginalen är liten på matchlängden.* De två omgångarna gav 75,5 och 78,5 procent inom 45–75 minuter, och gränsen är 75. De långa matcherna är dragkamper där båda arméerna tar slut i varje anfall. F9 skriver om närstriden, och då mäts det om (F7).
 - Brödgården svarar ja (18–21 bröd per fem minuter). Uppdragens tio spelplaner vinner med tre frön. Uppdrag 10 med frö 7 tar 43 minuter i stället för 34, men det gjorde det redan efter O8.
 
+## 2026-12-23: Ljudet med riktiga inspelningar (F11)
+
+Aron sade att filer får laddas ner. Allt som förut räknades fram av kod är nu klippt ur inspelningar, och musiken
+spelas på inspelade instrument. Det ersätter första punkten under "Ljud och musik (L1)"; resten där gäller.
+
+- **Källorna** är CC0, public domain och CC BY 3.0, 139 filer på 44 MB. De ligger i `art/ljud/inspelningar/` och står
+  en och en i `art/ljud/KALLOR.md`. Det mesta är ur FSD50K på Zenodo, som är klipp från Freesound med licens per
+  klipp och går att hämta utan konto. Instrumenten är från FreePats och Versilian Studios.
+- **De som ska nämnas** enligt CC BY står längst ner i Inställningar. `check.py` klagar om någon fattas.
+- **Används inte:** BigSoundBank, vars ägare inte vill att program hämtar ljudfilerna, soundfonter som GeneralUser GS,
+  där upphovspersonen själv inte vet var alla ljud kommer ifrån, och klipp som är gjorda av andras klipp.
+- **Sammansatta ljud.** Det finns ingen fri inspelning av en lie, en kvarnsten, en slangbella, en gås som väser eller
+  ett salthagelskott. Lien är en kvist genom luften och gräs. Kvarnen är ett kugghjul och en handvevad kaffekvarn i halv
+  fart. Slangbellan är ett gummiband och ett vin. Gåsen är en människa som väser. Skottet är ett hagelgevär, en plåt
+  och salt.
+- **Fem låtar på gården:** gånglåten, en polska i e-moll, en vals i G, en schottis i A och en visa i a-moll. Alla är
+  skrivna för spelet (`tunes.py`). Gånglåten kommer först i varje match, sedan alla i slumpad ordning. Marschen och
+  stridslåten är fortfarande gånglåten.
+- **Instrumenten** är ett durspel (Hohner i G och D), fiol, kontrabas, stor trumma och en marschtrumma med repspända skinn.
+  Fiolens vibrato är nedtonat till en tredjedel. Nyckelharpan är fiolen helt utan vibrato, i en mörkare låda och med
+  resonanssträngar, eftersom det inte finns någon fri inspelad nyckelharpa.
+- **Fåglarna** är bofink, koltrast, talgoxe, gransångare, taltrast och lärka, var för sig och på olika avstånd.
+- **Nytt:** om kvällen (21 till 4 i spelets timmar) tystnar fåglarna och syrsor och en näktergal tar vid. Göken ropar någon
+  gång om dagen. Tuppen gal klockan fem hos den som har hönshus. En dörr hörs när folk går ut och in, högst var femte
+  sekund, och steg i grus på landsvägen och grusvägarna.
+- **Musiken och bakgrunden är OGG**, effekterna WAV. Mappen blev 26 MB i stället för 29, med dubbelt så mycket musik.
+- **Kontrollen** mäter nivå, toppar, kanter, skarvar, hål och licenser. Ingen människa har lyssnat.
+
 ## 2026-12-23: Datorn med fyra gårdar (O8)
 
 På Hallonbacken vann Torpet 33–36 procent, trots att lägren är jämna med två gårdar. Målet är 40–60. **Det är inte nått: 35,5 procent av 408 matcher.** Orsaken är känd och till en del rättad, startplatserna är jämna och kartorna för två är kvar inom sina mål.
