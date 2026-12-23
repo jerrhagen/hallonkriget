@@ -99,8 +99,10 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         if (g.Order != GroupOrder.AttackBuilding || g.Target < 0) return "Tar ett hus.";
         var b = hud.State.Buildings[g.Target];
         string name = NarratorLines.Small(b.Def.Name);
-        return SecondsLeft(hud, b) is { } left && b.CaptureBy == hud.Me ? $"Tar {name}. {left} sekunder kvar." : $"På väg till {name}.";
+        return SecondsLeft(hud, b) is { } left && b.CaptureBy == hud.Me ? $"Tar {name}. {NarratorLines.Capital(Seconds(left))} kvar." : $"På väg till {name}.";
     }
+
+    public static string Seconds(int n) => n == 1 ? "en sekund" : $"{n} sekunder";
 
     /// <summary>Hur många sekunder det är kvar tills den som står vid dörren har tagit huset, eller null när ingen gör det.</summary>
     public static int? SecondsLeft(Hud hud, Hallonkriget.Sim.Buildings.Building b) => b.IsTaken || b.CaptureTicks <= 0 || b.CaptureBy == Hallonkriget.Sim.Map.GameMap.NoOwner

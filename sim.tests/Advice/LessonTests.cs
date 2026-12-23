@@ -152,6 +152,21 @@ public class LessonTests
         Assert.Contains(Of("gassen"), l => l.Choose == rake);
     }
 
+    /// <summary>Den som har låtit smedjan turas om har gjort det rådet bad om, fast ingen högaffel är klar än.</summary>
+    [Fact]
+    public void AnAdviceCanAskAHouseToTakeTurns()
+    {
+        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Turas om.", Turns: TestData.Game.Building("smedjan").Index);
+        var smithy = farm.PlaceDone("smedjan", 20, 20);
+        Assert.False(advice.Once);
+        Assert.False(advice.IsFollowed(farm.State, 0));
+        farm.State.Give(CommandType.SelectRecipe, smithy.Id, -1);
+        farm.State.Run(1);
+        Assert.True(advice.IsFollowed(farm.State, 0));
+        foreach (var id in new[] { "hallonsnaret", "kaffebrist", "mobilisering" }) Assert.Contains(Of(id), l => l.Turns >= 0);
+    }
+
     /// <summary>Uppmaningen att anfalla ska komma också till den som har rustat med något annat än räfsor. Kaffedrängen slåss inte.</summary>
     [Fact]
     public void AnAdviceCanWaitForSoldiersOfAnyKind()
@@ -245,7 +260,8 @@ public class LessonTests
     {
         var mission = TestData.Game.Campaign.Find(id)!;
         var lessons = Of(id);
-        Assert.InRange(lessons.Length, 5, 13);
+        // De sista uppdragen är långa, och striden där har råd om både det som ska rustas och var alla ska stå.
+        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 16);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
         foreach (var l in lessons.Where(l => l.IsDue(s, 0))) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))

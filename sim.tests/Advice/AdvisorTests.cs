@@ -136,6 +136,23 @@ public class AdvisorTests
         Assert.Contains("kaffe", said.First(r => r.Warning == WarningKind.SchoolWaits).Text);
     }
 
+    /// <summary>I Kaffebrist är Lanthandeln stängd. Där hjälper ingen handlare, hur slut kaffet än är.</summary>
+    [Fact]
+    public void NoTraderIsAskedForWhileTheShopIsClosed()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("kaffebrist")!, TestData.Game));
+        var advisor = new Advisor(Lines(), 0);
+        int school = s.Buildings.First(b => b.Owner == 0 && b.Def.School is not null).Id;
+        var said = new List<Remark>();
+        for (int t = 0; t < 6 * 600; t++)
+        {
+            s.Tick(t % 100 == 0 ? new[] { new Command(s.TickCount, 0, CommandType.Train, school, TestData.Game.ProfessionIndex("barare")) } : Array.Empty<Command>());
+            if (advisor.Update(s) is { } remark) said.Add(remark);
+        }
+        Assert.NotEmpty(s.Buildings[school].TrainingQueue);
+        Assert.DoesNotContain(said, r => r.Warning is WarningKind.NoTrader or WarningKind.SchoolWaits);
+    }
+
     [Fact]
     public void HandWorkIsPointedOutWithTheHouseThatIsMissing()
     {
@@ -165,7 +182,7 @@ public class AdvisorTests
         });
         var r = Assert.Single(said, r => r.Warning == WarningKind.LowCoffeeSaturday);
         Assert.True(r.Tick >= saturday + Advisor.Grace);
-        Assert.Equal("Vi har 2 kaffe kvar och det är lördag. Jag säger inget mer.", r.Text);
+        Assert.Equal("Vi har två kaffe kvar och det är lördag. Jag säger inget mer.", r.Text);
     }
 
     [Fact]

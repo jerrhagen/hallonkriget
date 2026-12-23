@@ -228,12 +228,12 @@ public partial class BuildingPage : Page
         if (b.Owner != Hud.Me)
         {
             if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : "Taget av en annan granne", Style.Faded);
-            if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {left} sekunder kvar", Style.Faded);
+            if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
             // Det som avgör en vanlig match, sagt där man pekar.
             return (b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Grannens förråd. Den som inte har några kvar har förlorat." : "Grannens", Style.Faded);
         }
         if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : "Taget av grannen", Style.Red);
-        if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.SecondsLeft(Hud, b)} sekunder kvar", Style.Red);
+        if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.Seconds(GroupStatus.SecondsLeft(Hud, b) ?? 0)} kvar", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
         if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
         if (Hud.Waiting.IsDemolishing(b)) return ("Rivs", Style.Red);
@@ -557,7 +557,7 @@ public partial class BuildingPage : Page
             Live(() =>
             {
                 button.SetChosen(Hud.Waiting.Recipe(b) == index);
-                button.Circled = Hud.Waiting.Recipe(b) != index && Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
+                button.Circled = Hud.Waiting.Recipe(b) == index ? takesTurns && Hud.ShouldTakeTurns(b) : Hud.IsAdvised(ConditionKind.Made, recipe.Out[0].Good);
             });
             Hud.Card.Explain(button, c => c.Title(Data.Goods[recipe.Out[0].Good].Name).Recipe(recipe)
                 .Line(Hud.Waiting.Recipe(b) == index ? takesTurns ? "Klicka igen för att turas om. Det som behövs går först." : "" : Hud.Waiting.Recipe(b) < 0 ? "Turas om, det som behövs först. Klicka för att bara göra den här." : "")

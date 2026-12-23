@@ -393,10 +393,16 @@ public partial class Hud : CanvasLayer
     public bool IsAdvised(ConditionKind kind, int index) =>
         Advice?.Invoke() is { } advice && (kind == ConditionKind.Made && advice.Choose == index || kind == ConditionKind.Profession && advice.Recruits > 0 && Data.Professions[index].Role == Hallonkriget.Sim.People.PersonRole.Recruit || advice.Until.Any(c => c.Kind == kind && c.Index == index && !State.Meets(Me, c) && !IsGiven(c)));
 
+    /// <summary>Ber rådet om att huset ska turas om? Det gör man med ett klick till på det valda receptet.</summary>
+    public bool ShouldTakeTurns(Building b) =>
+        Advice?.Invoke() is { Turns: >= 0 } advice && b.Def.Index == advice.Turns && !MyBuildings.Any(o => o.Def.Index == advice.Turns && Waiting.Recipe(o) < 0);
+
     /// <summary>Husen på kartan som rådet säger att man ska klicka på: där något ska väljas eller beställas.</summary>
     public IEnumerable<Building> AdvisedHouses()
     {
         if (Advice?.Invoke() is not { } advice) yield break;
+        foreach (var b in MyBuildings)
+            if (b.Id != SelectedBuilding && b.Stage == BuildingStage.Done && !b.IsTaken && ShouldTakeTurns(b)) yield return b;
         var wanted = advice.Until.Where(c => !State.Meets(Me, c)).ToList();
         if (advice.Choose >= 0 && !wanted.Any(c => c.Kind == ConditionKind.Made)) wanted.Add(new MissionCondition(ConditionKind.Made, advice.Choose, 1));
         foreach (var c in wanted)
