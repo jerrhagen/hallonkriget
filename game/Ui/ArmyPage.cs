@@ -246,6 +246,15 @@ public partial class ArmyPage : Page
         }
 
         var attack = Add("anfall", "Anfall", "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
+        var storm = Add("storma", "Storma", "", () =>
+        {
+            foreach (var g in chosen.Where(g => Hud.State.CanStorm(Hud.Me, g.Id))) Hud.Submit(CommandType.StormGroup, g.Id);
+        });
+        Hud.Card.Explain(storm, c =>
+        {
+            c.Title("Storma").Line("Springer sista biten. Första slaget är mycket hårdare, men sedan är de andfådda. Aldrig rakt på högafflar som väntar.");
+            if (storm.Disabled) c.Line(WhyNoStorm(chosen), Style.Red);
+        });
         var march = Add("ga", "Gå", "Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", () => Hud.Tools.Toggle(MapTools.Tool.March));
         Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));
         Add("vand_vanster", "Vänster om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 7) % 8));
@@ -265,6 +274,8 @@ public partial class ArmyPage : Page
         {
             attack.SetChosen(Hud.Tools.Current == MapTools.Tool.Attack);
             march.SetChosen(Hud.Tools.Current == MapTools.Tool.March);
+            storm.Disabled = !chosen.Any(g => Hud.State.CanStorm(Hud.Me, g.Id));
+            storm.SetChosen(chosen.Any(g => Hud.Waiting.IsStorming(g) || Members(g).Any(p => p.StormTicks > 0)));
             deeper.Disabled = chosen.All(g => Width(g) <= 1);
             wider.Disabled = chosen.All(g => Width(g) >= g.Members.Count);
             // Det som väntar i paus ser nedtryckt ut.
@@ -273,6 +284,20 @@ public partial class ArmyPage : Page
             merge.SetChosen(chosen.Any(Hud.Waiting.IsMerging));
             merge.Disabled = Merges(chosen).Count == 0;
         });
+    }
+
+    /// <summary>Varför ingen av de valda kan storma: det som är närmast att gå över.</summary>
+    private string WhyNoStorm(List<Group> chosen)
+    {
+        var best = chosen.Select(g => (Group: g, Why: Hud.State.StormStatusOf(Hud.Me, g.Id))).Where(x => x.Why != StormStatus.NotThisUnit).ToList();
+        if (best.Count == 0) return "De här stormar inte.";
+        return best[0].Why switch
+        {
+            StormStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Min(x => x.Group.StormReadyAt) - Hud.State.TickCount) / GameState.TicksPerSecond))} till.",
+            StormStatus.OnBreak => "De har rast.",
+            StormStatus.Locked => "De är redan framme.",
+            _ => $"Ingen fiende inom {Hud.Data.Combat.Storm.Reach} rutor.",
+        };
     }
 
     /// <summary>Hur många som faktiskt står i bredd: Columns kan vara större än gruppen.</summary>

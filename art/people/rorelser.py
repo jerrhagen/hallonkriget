@@ -827,6 +827,19 @@ def rida_still(p: Pose, t: float):
     p.vrid("huvud", 5 * math.sin(TAU * t))
 
 
+def rida_storma(p: Pose, t: float):
+    """I full galopp: lansen fälld, kroppen framåt över suggans nacke."""
+    fas = TAU * t
+    _grensle(p, -60 + 5 * math.sin(fas), 74)
+    p.v["rot"][2] = -p.sk.matt.hoft_y - 3 * abs(math.sin(fas))
+    p.vrid("kropp", 27 + 4 * math.sin(fas))
+    p.vrid("huvud", -20 - 4 * math.sin(fas + 0.6))
+    p.vrid("hatt", -9 + 5 * math.sin(fas + 1.4))
+    na_rel(p, "F", 0.4, 0.44)
+    rikta(p, 85 + 3 * math.sin(fas))
+    na_rel(p, "B", 0.7, 0.44)
+
+
 def rida_sla(p: Pose, t: float):
     fram = nyckla(t, (0, 0.0), (0.3, -0.35), (0.42, -0.35), (0.58, 1.0), (0.76, 0.9), (1.0, 0.0))
     _grensle(p)
@@ -930,10 +943,11 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "veva": Rorelse(veva, 14, vyer=SIDA),
         "rida": Rorelse(rida, 8, vyer=SIDA),
         "rida_still": Rorelse(rida_still, 12, vyer=SIDA, fart=8),
+        "rida_storma": Rorelse(rida_storma, 8, vyer=SIDA),
         "rida_sla": Rorelse(rida_sla, 10, om=False, humor="arg", slag=5, vyer=SIDA),
         "kora": Rorelse(kora, 8, vyer=SIDA),
         "knuffa": Rorelse(knuffa, n, varv * 0.8, vyer=SIDA),
         "knuffa_still": Rorelse(knuffa_still, 12, vyer=SIDA, fart=8),
         "heja": Rorelse(heja, 8, vyer=SIDA),
     }
-    return ut | strid() | gester()
+    return ut | strid(m) | gester()

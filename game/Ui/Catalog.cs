@@ -155,13 +155,13 @@ public static class Catalog
     private static readonly Dictionary<string, string> UnitLines = new()
     {
         ["rafsbrigaden"] = "Snabb att utrusta. Bra när de är många.",
-        ["hogaffelgardet"] = "Tål mest och slår hårt. Ställ dem främst.",
+        ["hogaffelgardet"] = "Tål mest och slår hårt. Ställ dem främst: står de still stoppar högafflarna den som stormar.",
         ["slangbellepojkarna"] = "Skjuter kårt på långt håll. Ställ dem bakom de andra.",
         ["gasskvadronen"] = "Snabba. Fiender inom två rutor tappar humöret av dem.",
         ["kaffedrangen"] = "Slåss inte. Bär ut kaffe till tio man på rasten, och mat till den som är hungrig.",
         ["honschocktruppen"] = "Kastar ägg på nära håll. Rädda för hunden och traktorn.",
         ["vedkatapulten"] = "Kastar ved långt och slår sönder murar. Bryter sig igenom ett hus som stänger enda vägen. Långsam, och hjälplös på nära håll.",
-        ["flaskkavalleriet"] = "Snabba, och rider sönder gärdsgårdar, och hus som stänger enda vägen.",
+        ["flaskkavalleriet"] = "Snabba. Stormar hårdast av alla och knuffar tillbaka den de träffar. Rider sönder gärdsgårdar, och hus som stänger enda vägen.",
         ["traktorn"] = "Tål mycket, kör sönder gärdsgårdar, och hus som stänger enda vägen, och skrämmer höns. Går på bensin från Lanthandeln.",
         ["gubben"] = "Salthagelbössan träffar var tredje gång, men då går den som träffas hem.",
     };

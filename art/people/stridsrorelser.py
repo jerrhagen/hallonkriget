@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 
 from people.docka import Pose, Rorelse
-from people.rorelser import TAU, _armar_fria, armlangd, axel, langs, m_liten, marken, na, na_rel, nyckla, rikta, sta
+from people.rorelser import TAU, Takt, _armar_fria, _ben_i_takt, _pa_marken, armlangd, axel, langs, m_liten, marken, na, na_rel, nyckla, rikta, sta
 
 GARD = (0.40, 0.46, 58, 5, 10, 0)       # F-handen i armlängder från axeln, verktygets vinkel, ryggen, knäna, huvudet
 GARD_D = (0.46, 0.38, 0.74, 17, 9)      # handen i sidled och höjdled, v, vridning, knäna
@@ -131,6 +131,68 @@ def beredd(lock: bool):
     return rita
 
 
+# Språnget: långa kliv, mycket luft och framåtlutad.
+SPRANG = {"pyssling": Takt(1.85, 0.25, 9, 24, 0, 108), "manniska": Takt(1.42, 0.25, 10, 22, 0, 104)}
+
+
+def storma(lock: bool):
+    """Stormar: springer allt vad hen kan med vapnet rakt fram och munnen öppen."""
+    def rita(p: Pose, t: float):
+        k = SPRANG["pyssling" if m_liten(p) else "manniska"]
+        fas = TAU * t
+        _ben_i_takt(p, t, k)
+        g = math.sin(fas * 2)
+        if p.vy == "sida":
+            p.vrid("kropp", k.lut + 2.5 * g)
+            p.vrid("huvud", -k.lut * 0.8 + 3 * math.sin(fas * 2 + 1))
+            p.vrid("hatt", -11 + 5 * math.sin(fas * 2 + 2))
+            p.vrid("kjol", 6 * math.sin(fas))
+            _pa_marken(p, t, k)
+            na_rel(p, "F", 0.56 + 0.05 * g, 0.36 + 0.04 * g)
+            rikta(p, 84 + 5 * g)
+            _andra_handen(p, None if lock else 0.6, LOCK if lock else None)
+        else:
+            u = _ut(p)
+            p.vrid("rot", 3.5 * math.sin(fas))
+            p.vrid("hatt", 5 * math.sin(fas + 1))
+            p.lagg("huvud", 0, 0, 2.5 if p.vy == "fram" else -1.5)
+            _pa_marken(p, t, k)
+            L = armlangd(p.sk.matt)
+            x, y = axel(p, "F")
+            na(p, "F", x - u * 0.12 * L, y + (0.46 + 0.04 * g) * L, boj=u)
+            rikta(p, 6 * u)
+            p.skala("verktyg", 1, -0.55 if p.vy == "fram" else 0.8)
+            _andra_handen(p, None if lock else (-0.5 if p.vy == "fram" else 0.5), LOCK if lock else None)
+    return rita
+
+
+def andfadd(p: Pose, t: float):
+    """Har stormat och hämtar andan: hänger på skaftet med ena handen på knät, och ryggen går upp och ner."""
+    a = 0.5 - 0.5 * math.cos(TAU * t * 2)
+    m = p.sk.matt
+    L = armlangd(m)
+    sta(p, 13, 9 + 3 * a)
+    grepp = -(42 if m_liten(p) else 42 * 1.28)
+    if p.vy == "sida":
+        p.vrid("kropp", 31 - 7 * a)
+        p.vrid("huvud", 6 - 11 * a)
+        x = axel(p, "F")[0] + 0.9 * L
+        na(p, "F", x, grepp)
+        rikta(p, 9)
+        p.skala("verktyg", 0.42, 1)
+        knax, knay = p.punkt("benB_u")
+        na(p, "B", knax + 3, knay - 4)
+    else:
+        u = _ut(p)
+        p.lagg("huvud", 0, 0, (7 if p.vy == "fram" else 5) - 3.5 * a)
+        p.lagg("kropp", 0, 0, 2 - 1.5 * a)
+        x = axel(p, "F")[0] + u * 0.45 * L
+        na(p, "F", x, grepp, boj=-u)
+        rikta(p, 3 * u)
+        _armar_fria(p, TAU * 0.25, 0, sidor="B")
+    p.vrid("hatt", 7 - 4 * a)
+
+
 def parera(lock: bool):
     """Tar emot slaget med skaftet, eller med locket."""
     def rita(p: Pose, t: float):
@@ -232,11 +294,13 @@ def otalig(p: Pose, t: float):
 VAPEN = ("vapen",)
 
 
-def strid() -> dict[str, Rorelse]:
+def strid(m) -> dict[str, Rorelse]:
     ut = {n: Rorelse(r, bilder, om=False, humor="arg", slag=traff, hallen=VAPEN) for n, (r, bilder, traff) in SLAG.items()}
     for namn, lock in (("", False), ("_lock", True)):
         ut[f"beredd{namn}"] = Rorelse(beredd(lock), 24, humor="arg", hallen=VAPEN)
         ut[f"parera{namn}"] = Rorelse(parera(lock), 9, om=False, humor="arg", hallen=VAPEN)
+        ut[f"storma{namn}"] = Rorelse(storma(lock), 12, SPRANG["pyssling" if m.namn == "pyssling" else "manniska"].varv(m), humor="arg", hallen=VAPEN)
+    ut["andfadd"] = Rorelse(andfadd, 18, humor="ledsen", hallen=VAPEN, fart=12)
     rita, n = slanga(False)
     ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang"))
     ut["vila_vapen"] = Rorelse(vila_vapen, 24, fart=8)

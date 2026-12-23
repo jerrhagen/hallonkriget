@@ -644,6 +644,14 @@ public partial class PersonView : Node2D
         bool still = Person.Job == PersonJob.Soldiering && group is not null && group.StillUntil > state.TickCount;
         if (walking && !(still && !_shuffling))
         {
+            if (Person.StormTicks > 0 && _doll.Can(StormMotion))
+            {
+                _doll.Play(StormMotion);
+                // Tuvorna yr efter dem.
+                bool heavy = _data.Units[Person.Unit].Vehicle;
+                if ((state.TickCount + Person.Id) % (heavy ? 2 : 3) == 0) _world.Effects.KickUp(_to - (_to - _from).Normalized() * (heavy ? 22 : 9), heavy ? 1.1f : 0.6f);
+                return;
+            }
             _doll.Shouldered = Person.Foe < 0 && Person.CombatTicks == 0;
             _doll.Walk(_pace / _doll.Scale.X);
             return;
@@ -685,6 +693,10 @@ public partial class PersonView : Node2D
                 _doll.Face(new Vector2(Person.Id % 2 == 0 ? 1 : -1, 0));
                 if (_doll.Motion == "fika" && (state.TickCount + Person.Id * 11) % 26 == 0) _world.Effects.Steam(_to + new Vector2(Heading * 11, 1), Tall * 0.42f);
                 break;
+            // Har stormat och hämtar andan, om ingen är inpå hen.
+            case PersonJob.Soldiering when Person.WindedTicks > 0 && _doll.Can("andfadd") && !(Person.Foe >= 0 && FoeIsClose(state)):
+                _doll.Play("andfadd");
+                break;
             // Den som slåss står i gard. I ledet bakom är ungefär varannan det, och de andra väntar.
             case PersonJob.Soldiering when _doll.Figure.Hold == "vapen" && _doll.Can("beredd") && Person.Foe >= 0 && (fighting && FoeIsClose(state) || Person.Id % 2 == 0):
                 _doll.Play(_doll.HasShield ? "beredd_lock" : "beredd");
@@ -693,6 +705,27 @@ public partial class PersonView : Node2D
                 _doll.Rest();
                 break;
         }
+    }
+
+    private string StormMotion => _doll.HasShield ? "storma_lock" : "storma";
+
+    /// <summary>Slaget i språng tog: den träffade flyger bakåt i en dammsky.</summary>
+    public void Shocked(PersonView by)
+    {
+        _world.Effects.Thud(Position, _data.Units[by.Person.Unit].Vehicle ? 1.3f : 0.8f, splinters: false);
+        Flinch((Position - by.Position).Normalized() * 20);
+        if (Person.Unit >= 0) _doll.Gesture("rycka", atOnce: true);
+    }
+
+    /// <summary>Sprang in i en gärdsgård eller rakt på en högaffel.</summary>
+    public void Crashed()
+    {
+        var facing = Group.Directions[Person.Facing];
+        var ahead = new Vector2(facing.X, facing.Y).Normalized();
+        _world.Effects.Smack(Position + ahead * 16, Tall * 0.7f);
+        _world.Effects.Thud(Position + ahead * 18, 0.9f);
+        Flinch(-ahead * 24);
+        _doll.Gesture("rycka", atOnce: true);
     }
 
     private bool FoeIsClose(GameState state) =>
