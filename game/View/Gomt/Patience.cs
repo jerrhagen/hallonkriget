@@ -15,6 +15,9 @@ public sealed class PetSecret : Secret
     /// <summary>Så länge ska de ha fått vara i fred för att räkna från början igen, och så länge är de borta. I sekunder.</summary>
     private const float Forgives = 25, Away = 75;
 
+    /// <summary>Så länge sitter hen kvar, så att den sista raden hinner läsas. I tick.</summary>
+    private const int Lingers = 14;
+
     private sealed class Patience
     {
         public int Clicks, Round, Strangers;
@@ -69,7 +72,7 @@ public sealed class PetSecret : Secret
         (p.Clicks, p.Round) = (0, p.Round + 1);
         if (pet.IsLed) return;
         p.BackAt = Now + (int)(Away * Second);
-        World.Mascots.Offend(pet, p.BackAt, texts.Say(who + "_gor", 0), texts.Say(who + "_gor", 1));
+        World.Mascots.Offend(pet, Now + Lingers, p.BackAt, texts.Say(who + "_gor", 0), texts.Say(who + "_gor", 1));
     }
 
     public override void Tick()
@@ -91,14 +94,14 @@ public sealed class PetSecret : Secret
 
 public sealed partial class Mascots
 {
-    private readonly Dictionary<Mascot, (int Until, string Doing, string Going)> _offended = new();
+    private readonly Dictionary<Mascot, (int From, int Until, string Doing, string Going)> _offended = new();
 
-    /// <summary>Hen har tröttnat på att bli klickad och går därifrån tills ticket until.</summary>
-    public void Offend(Mascot pet, int until, string doing, string going) => _offended[pet] = (until, doing, going);
+    /// <summary>Hen har tröttnat på att bli klickad och håller sig borta mellan de två ticken.</summary>
+    public void Offend(Mascot pet, int from, int until, string doing, string going) => _offended[pet] = (from, until, doing, going);
 
     private MascotPost? Offended(Keeper k)
     {
-        if (!_offended.TryGetValue(k.Pet, out var how) || Now >= how.Until || Home(k.Pet.Player) is not { } home) return null;
+        if (!_offended.TryGetValue(k.Pet, out var how) || Now < how.From || Now >= how.Until || Home(k.Pet.Player) is not { } home) return null;
         if (k.Pet.IsCat && home.Def.StartPeople.Length > 0)
             return new MascotPost($"trott{home.Id}", HidingPlace(home), home.Entrance, MascotPose.Peek, how.Doing) { Pace = MascotPace.Trot, Going = how.Going };
         // Major går till tomtens bortre hörn och sätter sig med ryggen mot gården. Katten utan stuga gör likadant.

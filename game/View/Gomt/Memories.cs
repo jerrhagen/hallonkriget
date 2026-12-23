@@ -95,6 +95,7 @@ public sealed class CrabSecret : Secret
     {
         var view = All.View.Grow(-0.8f * T);
         List<Vector2> best = new();
+        if (!SeesWater(view)) return best;
         for (int side = -1; side <= 1; side += 2)
         {
             var run = new List<Vector2>();
@@ -120,6 +121,16 @@ public sealed class CrabSecret : Secret
             if (run.Count > best.Count) best = run;
         }
         return best.Count < 8 ? new() : best.Take(26).ToList();
+    }
+
+    /// <summary>Att leta efter strandlinjen kostar några millisekunder. Finns det inget vatten i bilden är det inte värt det.</summary>
+    private bool SeesWater(Rect2 view)
+    {
+        var (a, b) = (WorldView.TileAt(view.Position), WorldView.TileAt(view.End));
+        for (int y = a.Y; y <= b.Y; y++)
+        for (int x = a.X; x <= b.X; x++)
+            if (new TilePoint(x, y) is var p && Map.Inside(p) && Map.TerrainAt(p) == Terrain.Water) return true;
+        return false;
     }
 
     private float Water(float x, float y) => World.Field.Sample(new Vector2(x, y) / T, Ground.Water);

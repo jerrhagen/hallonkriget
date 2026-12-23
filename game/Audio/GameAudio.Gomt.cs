@@ -46,7 +46,7 @@ public partial class GameAudio
             Count("radio");
         }
         if (at is { } window) _radio.GlobalPosition = PanPosition(window);
-        _radioGain = Mathf.MoveToward(_radioGain, on ? GainAt(at!.Value) - 9 : -60, seconds * (on ? 24 : 40));
+        _radioGain = Mathf.MoveToward(_radioGain, on ? GainAt(at!.Value) - 4 : -60, seconds * (on ? 24 : 40));
         _radio.VolumeDb = _radioGain;
         if (!on && _radioGain <= -59) _radio.Stop();
     }

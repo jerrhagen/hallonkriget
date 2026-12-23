@@ -56,7 +56,9 @@ public sealed class SkvaderSecret : Secret
         {
             if (_done) return;
             _calm = All.Zoom >= 0.8f && All.IsCalm && All.Still > 1 ? _calm + seconds : 0;
-            if (_calm > Waits) Sit(Edge(2.2f * Shy));
+            if (_calm < Waits) return;
+            _calm = 0;
+            Sit(Edge(2.2f * Shy));
             return;
         }
         if (seconds <= 0) return;

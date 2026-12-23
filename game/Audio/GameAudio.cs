@@ -384,7 +384,6 @@ public partial class GameAudio : Node
     {
         _tractors.Clear();
         if (running) _listener!.CollectTractors(_tractors);
-        if (running && Aeroplane is { } plane) _tractors.Add(plane);
         float best = -60;
         foreach (var at in _tractors)
             if (GainAt(at) is var gain && gain > best)
@@ -392,6 +391,8 @@ public partial class GameAudio : Node
                 best = gain;
                 _tractor.GlobalPosition = PanPosition(at);
             }
+        // Flygplanet är högt upp, och går bara att höra när ingen kör traktor närmare.
+        if (running && Aeroplane is { } plane && GainAt(plane) - 5 is var far && far > best) (best, _tractor.GlobalPosition) = (far, PanPosition(plane));
         float target = best <= Inaudible ? -60 : best;
         _tractor.VolumeDb = Mathf.MoveToward(_tractor.VolumeDb, target, 60 * (float)delta);
         if (_tractor.VolumeDb > -55 && !_tractor.Playing)
