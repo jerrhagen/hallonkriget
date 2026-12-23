@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Livet i ett färdigt hus: de rörliga delarna (HousePart), det som sprutar, ångar och surrar, dörren som öppnas när
+/// någon går in eller ut, och luckorna och lakanet när huset är taget. Allt som hör till arbetet står still när ingen
+/// arbetar. Nodens läge är framväggens fot, strax framför husets bild.
+/// </summary>
+public partial class HouseLife : Node2D
+{
+    private const float DoorTime = 0.9f;
+
+    private readonly HouseArt _art;
+    private readonly WorldView _world;
+    private readonly Vector2 _corner;
+    private readonly List<HousePart> _parts = new();
+    private readonly float[] _next;
+    private readonly List<Swarm> _swarms = new();
+    private readonly RandomNumberGenerator _random = new();
+    private readonly string _faction;
+    private readonly float _phase;
+    private Node2D? _closed;
+    private Sprite2D? _spider;
+    private float _clock, _doorLeft, _open, _shut;
+    private bool _taken;
+
+    /// <summary>corner är husets nedre vänstra hörn i världen.</summary>
+    public HouseLife(HouseArt art, WorldView world, Vector2 corner, string faction, int seed)
+    {
+        (_art, _world, _corner, _faction) = (art, world, corner, faction);
+        Position = new Vector2(0, -art.Foot + 0.3f);
+        _random.Seed = (ulong)seed;
+        _phase = _random.Randf();
+        _clock = _phase * 10;
+        foreach (var p in art.Parts)
+        {
+            var part = new HousePart(p, art.PartSheet, Position, _phase + _parts.Count * 0.37f);
+            _parts.Add(part);
+            AddChild(part);
+        }
+        _next = new float[art.Sources.Length];
+        for (int i = 0; i < _next.Length; i++) _next[i] = _random.Randf();
+        foreach (var (kind, at, _) in art.Sources)
+        {
+            if (kind is not ("flugor" or "bin" or "fjaril")) continue;
+            var swarm = new Swarm(kind, seed) { Position = at - Position };
+            _swarms.Add(swarm);
+            AddChild(swarm);
+        }
+        // I vart fjärde hus bor det en spindel i ett fönster
+        if (seed % 4 == 1 && art.Shapes.Length > 0 && art.Shapes[0].Windows.Length > 0)
+        {
+            var w = art.Shapes[0].Windows[^1];
+            AddChild(_spider = LifeArt.Node(LifeArt.Get("spindel")));
+            _spider.Position = new Vector2(w.Position.X + w.Size.X * 0.74f, w.Position.Y) - Position;
+        }
+    }
+
+    /// <summary>Någon går in eller ut.</summary>
+    public void OpenDoor()
+    {
+        if (!_taken) _doorLeft = DoorTime;
+    }
+
+    /// <summary>Var dörren är, i världen: tröskelns mitt.</summary>
+    public Vector2? Door
+    {
+        get
+        {
+            foreach (var p in _art.Parts)
+                if (p.IsDoor) return _corner + new Vector2(p.Pivot.X + p.Width / 2, p.Pivot.Y);
+            return null;
+        }
+    }
+
+    public bool Taken
+    {
+        set
+        {
+            _taken = value;
+            foreach (var p in _parts) p.Tone = value ? BuildingView.TakenTone : Colors.White;
+            if (value && _closed is null) AddChild(_closed = Shutters());
+        }
+    }
+
+    public void StartAtOnce(bool working, bool fire)
+    {
+        foreach (var p in _parts)
+            if (p.Spec.When == "arbete" && working || p.Spec.When == "eld" && fire) p.StartAtOnce();
+        if (_taken) _shut = 1;
+    }
+
+    /// <summary>Luckorna för fönstren, och ett lakan ur det första.</summary>
+    private Node2D Shutters()
+    {
+        var node = new Node2D();
+        var leaf = LifeArt.Get(_faction == "storgarden" ? "lucka_1" : "lucka_0");
+        bool sheet = false;
+        foreach (var shape in _art.Shapes)
+        foreach (var w in shape.Windows)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                var half = LifeArt.Node(leaf);
+                half.Position = new Vector2(side == 0 ? w.Position.X - 1 : w.End.X + 1, w.End.Y + 1) - Position;
+                half.SetMeta("full", new Vector2((w.Size.X / 2 + 1.2f) / 12 * (side == 0 ? 1 : -1), (w.Size.Y + 2) / 30) * half.Scale);
+                node.AddChild(half);
+            }
+            if (sheet) continue;
+            sheet = true;
+            var hung = LifeArt.Node(LifeArt.Get("lakan"));
+            hung.Position = new Vector2(w.GetCenter().X, w.End.Y - 2) - Position;
+            hung.SetMeta("full", hung.Scale);
+            node.AddChild(hung);
+        }
+        return node;
+    }
+
+    public void Advance(float seconds, bool working, bool fire, bool table)
+    {
+        _clock += seconds;
+        float wind = Wind.At(_corner);
+        _doorLeft = Mathf.Max(0, _doorLeft - seconds);
+        _open = Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
+        foreach (var p in _parts)
+            p.Advance(seconds, _clock, p.Spec.When switch { "arbete" => working, "eld" => fire, _ => true }, _open, wind);
+        foreach (var s in _swarms) s.Advance(seconds, !_taken);
+        if (_spider is not null) _spider.Scale = new Vector2(_spider.Scale.X, _spider.Scale.X * (0.75f + 0.45f * Mathf.Sin(_clock * 0.31f)));
+        SwingShutters(seconds);
+        for (int i = 0; i < _next.Length; i++)
+        {
+            var (kind, at, when) = _art.Sources[i];
+            if ((_next[i] -= seconds) > 0) continue;
+            bool on = when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
+            _next[i] = on ? Emit(kind, at, wind) : 0.4f;
+        }
+    }
+
+    private void SwingShutters(float seconds)
+    {
+        if (_closed is null) return;
+        float want = _taken ? 1 : 0;
+        if (_shut == want && _shut == 1) return;
+        _shut = Mathf.MoveToward(_shut, want, seconds * 1.1f);
+        int n = _closed.GetChildCount();
+        for (int i = 0; i < n; i++)
+        {
+            var piece = _closed.GetChild<Sprite2D>(i);
+            var full = (Vector2)piece.GetMeta("full");
+            float t = Mathf.Clamp(_shut * (1 + n * 0.12f) - i * 0.12f, 0, 1);
+            // Slår igen med en liten studs
+            float swing = t < 0.7f ? t / 0.7f : 1 - 0.12f * Mathf.Sin((t - 0.7f) / 0.3f * Mathf.Pi);
+            piece.Visible = t > 0.02f;
+            bool sheet = i == 2 && n > 2;
+            piece.Scale = sheet ? full * new Vector2(1, swing) : full * new Vector2(swing, 1);
+        }
+        if (_shut > 0) return;
+        _closed.QueueFree();
+        _closed = null;
+    }
+
+    /// <summary>Släpper iväg det källan ger och svarar hur länge det är till nästa gång.</summary>
+    private float Emit(string kind, Vector2 at, float wind)
+    {
+        // Effekterna räknar från marken framför huset och uppåt
+        var ground = new Vector2(_corner.X + at.X, Mathf.Max(_corner.Y + at.Y, _corner.Y - _art.Foot + 6));
+        float height = ground.Y - (_corner.Y + at.Y);
+        switch (kind)
+        {
+            case "span":
+                _world.Effects.Sawdust(ground, height, 1, 2);
+                return 0.13f;
+            case "flis":
+                _world.Effects.Chips(ground, height, _random.Randf() < 0.5f ? -1 : 1, 3);
+                return 1.17f;
+            case "gnistor":
+                _world.Life.Critters.Sparks(_corner + at, 3 + (int)(_random.Randf() * 5));
+                return _random.RandfRange(0.7f, 1.6f);
+            case "svets":
+                _world.Life.Critters.Sparks(_corner + at, 5);
+                return _random.Randf() < 0.75f ? 0.09f : _random.RandfRange(1.2f, 2.6f);
+            case "anga":
+                _world.Effects.Steam(ground, height);
+                return _random.RandfRange(0.7f, 1.3f);
+            case "mjol":
+                _world.Effects.Dust(ground, height, 1.1f);
+                return _random.RandfRange(0.7f, 1.4f);
+            case "avgas":
+                _world.Effects.Wisp(ground, height, wind);
+                return 0.35f;
+            case "rok":
+                _world.Effects.Wisp(ground, height, wind);
+                return 0.8f;
+            case "bubblor":
+                _world.Effects.Ripple(new Vector2(_corner.X + at.X + _random.RandfRange(-14, 14), _corner.Y + at.Y + _random.RandfRange(-4, 4)), 0.34f);
+                return _random.RandfRange(0.4f, 1.3f);
+            case "ringar":
+                _world.Effects.Ripple(new Vector2(_corner.X + at.X + _random.RandfRange(-18, 18), _corner.Y + at.Y + _random.RandfRange(-3, 3)), 0.6f);
+                return _random.RandfRange(1.6f, 3.4f);
+            default:
+                return 5;
+        }
+    }
+
+    /// <summary>Flugorna över gödselstacken, bina i blommorna och fjärilen som inte kan bestämma sig.</summary>
+    private sealed partial class Swarm : Node2D
+    {
+        private readonly string _kind;
+        private readonly int _seed, _count;
+        private float _clock, _beat, _there = 1;
+
+        public Swarm(string kind, int seed)
+        {
+            (_kind, _seed) = (kind, seed);
+            _count = kind switch { "flugor" => 5, "bin" => 3, _ => 1 };
+            _clock = seed * 1.7f % 50;
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        }
+
+        public void Advance(float seconds, bool there)
+        {
+            _clock += seconds;
+            _there = Mathf.MoveToward(_there, there ? 1 : 0, seconds * 0.5f);
+            _beat += seconds * Klippdocka.Fps;
+            if (_beat < 1) return;
+            _beat -= (int)_beat;
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            if (_there <= 0) return;
+            var tone = new Color(1, 1, 1, _there);
+            for (int i = 0; i < _count; i++)
+            {
+                float t = _clock * (_kind == "flugor" ? 1.5f : _kind == "bin" ? 0.9f : 0.42f) + i * 2.4f + _seed;
+                float reach = _kind == "fjaril" ? 52 : _kind == "bin" ? 30 : 19;
+                var at = new Vector2(Mathf.Sin(t * 1.3f + i) + 0.5f * Mathf.Sin(t * 3.1f), 0.5f * Mathf.Cos(t * 1.7f) + 0.35f * Mathf.Sin(t * 4.3f + i)) * reach;
+                bool left = Mathf.Cos(t * 1.3f + i) < 0;
+                DrawSetTransform(at, _kind == "fjaril" ? 0.3f * Mathf.Sin(t * 2) : 0, new Vector2(left ? -1 : 1, 1));
+                LifeArt.Draw(this, _kind == "fjaril" ? LifeArt.Pick("fjaril", _seed % 3 * 2 + ((int)(_clock * 9) & 1)) : LifeArt.Pick("surr", _kind == "bin" ? 1 : 0), tone);
+            }
+        }
+    }
+}

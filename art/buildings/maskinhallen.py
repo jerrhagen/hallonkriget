@@ -16,9 +16,12 @@ def _bay(c, s, u0, u1, v0, v1):
     c.line((a[0] - 5, a[1] - 1), (a[0] + 33, a[1] - 1), width=2.2, color="#a57c48")
     # Taljan i sin kedja
     t = s.at(u0 + 62, v1)
-    c.ink([t, (t[0], t[1] + 26)], width=2.0, color="#a3adad", opacity=1)
-    c.fill([(t[0] - 5, t[1] + 14), (t[0] + 5, t[1] + 14), (t[0] + 4, t[1] + 24), (t[0] - 4, t[1] + 24)], "halmgult", width=1.0)
+    with c.part("talja", t, "folj", "arbete", dy=9, takt=4.0, clip=True):
+        c.ink([(t[0], t[1] - 12), (t[0], t[1] + 26)], width=2.0, color="#a3adad", opacity=1)
+        c.fill([(t[0] - 5, t[1] + 14), (t[0] + 5, t[1] + 14), (t[0] + 4, t[1] + 24), (t[0] - 4, t[1] + 24)], "halmgult", width=1.0)
     g.tractor(c, x + 6, y, s=0.98)
+    c.kalla("svets", (x - 48, y - 34))
+    c.kalla("avgas", (x - 20, y - 92))
 
 
 def draw(faction: str = "storgarden", frame: bool = False):
@@ -29,7 +32,7 @@ def draw(faction: str = "storgarden", frame: bool = False):
     hall = g.ArchHall(x=44, y=y, w=262, d=132, wall=46, rise=88, form="gavel", base=7, overhang=6, seed="hall",
                       openings=[Gate(134, 154, 92, leaves=0, inside=_bay), Window(131, 104, 34, 15, panes=(4, 1)),
                                 Window(28, 34, 22, 26, panes=(2, 2)), Window(66, 16, 46, 20, panes=(3, 1), wall="side")])
-    hall.render(c, clad=0)
+    hall.render(c)
     if frame:
         site_clutter(c)
         return c
@@ -49,8 +52,9 @@ def draw(faction: str = "storgarden", frame: bool = False):
     ribbon(c, [a, e], 3.6, g.JARN)
     # Ventilationshuv på taket
     px, py = hall.P(131, 60, hall.wall + hall.rise)
-    g.stovepipe(c, px, py + 5, h=22, r=9, color="#a9b0ac")
-    c.fill([(px - 15, py - 17), (px, py - 29), (px + 15, py - 17), (px + 9, py - 14.5), (px - 9, py - 14.5)], "#8d9795", width=1.3)
+    with c.skede(liv.SKORSTEN, 0.6):
+        g.stovepipe(c, px, py + 5, h=22, r=9, color="#a9b0ac")
+        c.fill([(px - 15, py - 17), (px, py - 29), (px + 15, py - 17), (px + 9, py - 14.5), (px - 9, py - 14.5)], "#8d9795", width=1.3)
     # Gården: framhjulet, järnet och bensinfaten
     g.tractor_wheel(c, 98, b - 26, s=1.3)
     g.ingots(c, 46, b - 30, n=3, s=1.05)

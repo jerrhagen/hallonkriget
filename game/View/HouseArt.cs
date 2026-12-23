@@ -29,7 +29,25 @@ public sealed class HouseArt
     public Rect2? Pen { get; private init; }
     public Vector2? Work { get; private init; }
 
-    /// <summary>Det färdiga huset.</summary>
+    /// <summary>Delarna som rör sig: dörren, flaggan, sågklingan ... De ingår inte i Done.</summary>
+    public PartSpec[] Parts { get; private init; } = Array.Empty<PartSpec>();
+
+    /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord".</summary>
+    public (string Kind, Vector2 At, string When)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string)>();
+
+    /// <summary>Husets väggar och tak i bilden, det största huset först. Tomt för det som inte är ett hus, som brunnen.</summary>
+    public HouseShape[] Shapes { get; private init; } = Array.Empty<HouseShape>();
+
+    /// <summary>Är väggarna av sten? Då syns stenens färg och inte virkets bakom det som ställs dit sist.</summary>
+    public bool StoneWalls { get; private init; }
+
+    /// <summary>Arket med delarna.</summary>
+    public Texture2D PartSheet => Picture("_delar");
+
+    /// <summary>Tidkartan: när varje bildpunkt blir klar under bygget (art/kit/liv.py).</summary>
+    public Texture2D? Timemap => _hasFrame ? Picture("_tid") : null;
+
+    /// <summary>Det färdiga huset, utan de delar som rör sig.</summary>
     public Texture2D Done => Picture("");
 
     /// <summary>Stommen, medan huset byggs.</summary>
@@ -42,6 +60,8 @@ public sealed class HouseArt
     {
         yield return "";
         if (_hasFrame) yield return "_stomme";
+        if (_hasFrame) yield return "_tid";
+        if (Parts.Length > 0) yield return "_delar";
         if (_isMill) yield return "_hus";
         if (_isMill) yield return "_vingar";
     }
@@ -105,6 +125,10 @@ public sealed class HouseArt
         var smoke = Array.Empty<Vector2>();
         Rect2? pen = null;
         Vector2? work = null, hub = null;
+        var parts = Array.Empty<PartSpec>();
+        var sources = Array.Empty<(string, Vector2, string)>();
+        var shapes = Array.Empty<HouseShape>();
+        bool stone = false;
         _measures ??= JsonDocument.Parse(FileAccess.FileExists("res://art/buildings/husmatt.json")
             ? FileAccess.GetFileAsString("res://art/buildings/husmatt.json") : "{}");
         if (_measures.RootElement.TryGetProperty(name, out var m))
@@ -114,13 +138,40 @@ public sealed class HouseArt
             if (m.TryGetProperty("hage", out var p)) pen = Area(p);
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
             if (m.TryGetProperty("nav", out var n)) hub = Spot(n);
+            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(PartSpec.Read).ToArray();
+            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!)).ToArray();
+            if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
+            stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
-        return new HouseArt(name, Exists(name + "_stomme"), hub) { Foot = foot, Smoke = smoke, Pen = pen, Work = work };
+        return new HouseArt(name, Exists(name + "_stomme") && Exists(name + "_tid"), hub)
+        {
+            Foot = foot, Smoke = smoke, Pen = pen, Work = work, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
+        };
     }
 
-    private static Vector2 Spot(JsonElement e) => new(e[0].GetSingle(), -e[1].GetSingle());
+    internal static Vector2 Spot(JsonElement e) => new(e[0].GetSingle(), -e[1].GetSingle());
 
     /// <summary>[x0, y0, x1, y1] med y uppåt blir en rektangel med y nedåt.</summary>
     private static Rect2 Area(JsonElement e) =>
         new(e[0].GetSingle(), -e[3].GetSingle(), e[2].GetSingle() - e[0].GetSingle(), e[3].GetSingle() - e[1].GetSingle());
+}
+
+/// <summary>
+/// Ett hus i bilden, mätt av art/kit/liv.py: framväggens fot och takfot (vänster och höger), takfallet som syns
+/// (takfoten från vänster till höger och sedan nocken från höger till vänster), skorstenen och fönstren.
+/// </summary>
+public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2? Chimney, Rect2[] Windows)
+{
+    /// <summary>En punkt på takfallet: u längs takfoten och v uppåt mot nocken, båda 0 till 1.</summary>
+    public Vector2 OnRoof(float u, float v) => Roof[0].Lerp(Roof[1], u).Lerp(Roof[3].Lerp(Roof[2], u), v);
+
+    internal static HouseShape Read(JsonElement e)
+    {
+        Vector2 At(string name, int i) => HouseArt.Spot(e.GetProperty(name)[i]);
+        var windows = e.TryGetProperty("fonster", out var f)
+            ? f.EnumerateArray().Select(w => (A: HouseArt.Spot(w[0]), B: HouseArt.Spot(w[1]))).Select(w => new Rect2(w.A.X, w.B.Y, w.B.X - w.A.X, w.A.Y - w.B.Y)).ToArray()
+            : Array.Empty<Rect2>();
+        return new HouseShape(At("fot", 0), At("fot", 1), At("takfot", 0), At("takfot", 1), Enumerable.Range(0, 4).Select(i => At("tak", i)).ToArray(),
+            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows);
+    }
 }

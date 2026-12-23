@@ -66,6 +66,7 @@ public static class TerrainArt
         Offset = -s.Foot * 2,
         Position = foot,
         Scale = new Vector2(0.5f, 0.5f) * scale,
+        Material = Wind.PlantMaterial(s.Name),
     };
 }
 

@@ -28,7 +28,7 @@ def draw(faction: str, frame: bool):
                 roof={"torpet": "torv", "storgarden": "span"}, base=3, overhang=6, lean=0.04, corners=False,
                 openings=[Door(37, w=23, h=39, step=False)],
                 chimneys=[Chimney(0.62, w=8, h=17, d=8, kind="sten", lean={"torpet": 3, "storgarden": 0}, drop=0.18)])
-    hut.render(c, clad=0.3)
+    hut.render(c)
     if frame:
         site_clutter(c)
         return c

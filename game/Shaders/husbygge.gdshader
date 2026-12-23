@@ -1,25 +1,58 @@
-// Ett hus som byggs. TEXTURE är stommen och fardig det färdiga huset, lika stora. Stommen växer upp
-// ur marken till höjden stomme, sedan kläs den nerifrån till höjden hus. Kanten är ojämn, bräda för
-// bräda. Nedanför väggens fot (fot) syns byggets egen bråte tills huset är klart. Höjder är 0..1 från
-// bildens underkant.
+// Ett hus som byggs eller rivs. TEXTURE är stommen, fardig det färdiga huset och tid tidkartan (art/kit/liv.py):
+// rött när bjälken reses, grönt när det råa huset syns, blått när bildpunkten är färdig, alfa under ett är golvet.
+// skeden[0..7] är hur långt vart och ett av skedena har kommit, 0 till 1.
 shader_type canvas_item;
+render_mode unshaded;
 
 uniform sampler2D fardig : filter_linear_mipmap;
-uniform float stomme = 1.0;
-uniform float hus = 0.0;
-uniform float fot = 0.2;
-uniform vec2 storlek = vec2(256.0, 320.0); // i världspixlar
+uniform sampler2D tid : filter_nearest;
+uniform float skeden[8];
+uniform vec3 virke = vec3(0.90, 0.76, 0.55);
+uniform vec3 vagg = vec3(0.86, 0.72, 0.51); // slät vägg bakom en sak som inte har ställts dit än
+uniform float blek = 0.0;                   // stommens rester tonar bort i slutet
 
-float slump(float n) {
-	return fract(sin(n * 91.7 + 3.1) * 4375.5);
+varying vec4 ton;
+
+void vertex() {
+	ton = COLOR;
+}
+
+bool framme(float tal, int forsta, float langd) {
+	int k = int(floor((tal - 1.0) / langd));
+	float lokal = (tal - 1.0 - float(k) * langd) / (langd - 1.0);
+	return skeden[forsta + k] >= max(lokal, 0.004);
+}
+
+vec4 over(vec4 under, vec4 pa) {
+	float a = pa.a + under.a * (1.0 - pa.a);
+	return vec4(a > 0.0 ? (pa.rgb * pa.a + under.rgb * under.a * (1.0 - pa.a)) / a : pa.rgb, a);
 }
 
 void fragment() {
-	float upp = 1.0 - UV.y;
-	float x = UV.x * storlek.x;
-	float ojamn = (slump(floor(x / 7.0)) * 0.7 + slump(floor(x / 23.0)) * 0.6) * 20.0 / storlek.y;
-	vec4 col = texture(TEXTURE, UV);
-	col.a *= step(upp, max(fot * 0.9, stomme - ojamn * 0.5));
-	float klatt = step(fot + 0.004, upp) * step(upp, hus - ojamn);
-	COLOR = mix(col, texture(fardig, UV), klatt);
+	vec4 t = floor(texture(tid, UV) * 255.0 + 0.5);
+	vec4 stomme = texture(TEXTURE, UV);
+	vec4 hus = texture(fardig, UV);
+	vec4 col = vec4(0.0);
+	float mark = smoothstep(0.0, 0.35, skeden[0]);
+	if (t.a < 230.0) col = vec4(0.66, 0.57, 0.44, mark);
+	if (t.r > 0.0) {
+		if (framme(t.r, 0, 80.0)) col = over(col, stomme);
+	} else {
+		col = over(col, vec4(stomme.rgb, stomme.a * mark));
+	}
+	col.a *= 1.0 - blek;
+	if (t.g > 0.0) {
+		float k = floor((t.g - 1.0) / 84.0);
+		if (skeden[3] >= max((t.g - 1.0 - k * 84.0) / 79.0, 0.004)) {
+			float ljus = dot(hus.rgb, vec3(0.30, 0.59, 0.11));
+			vec3 ra = k < 0.5 ? virke * clamp(0.35 + ljus * 1.5, 0.0, 1.08) : k < 1.5 ? vec3(0.235, 0.18, 0.15) : vagg;
+			col = vec4(ra, 1.0);
+		}
+	}
+	if (t.b > 0.0) {
+		if (framme(t.b, 3, 50.0)) col = t.g > 0.0 ? over(col, hus) : hus.a > 0.9 ? hus : over(col, hus);
+	} else {
+		col = over(col, vec4(hus.rgb, hus.a * smoothstep(0.75, 1.0, skeden[7])));
+	}
+	COLOR = col * ton;
 }

@@ -147,6 +147,7 @@ def draw(faction: str, frame: bool):
     props.crate(c, 58, y + 18, contents="pelargon", s=0.98)
     props.crate(c, 91, y + 20, contents="halmgult", s=0.98)
     props.crate(c, 124, y + 18, contents="#9aab4a", s=0.98)
+    c.kalla("fjaril", (60, y - 4), "alltid")
     broom_barrel(c, 24, y + 14, s=0.98)
     props.sack(c, 32, y + 40, s=1.0)
     props.sack(c, 52, y + 44, s=0.86, flip=-1)

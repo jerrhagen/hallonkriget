@@ -38,7 +38,7 @@ public partial class GroupFlag : Node2D
 
     public void Advance(float seconds)
     {
-        _clock += seconds * 5;
+        _clock += seconds * (2.5f + 5 * Wind.At(GlobalPosition));
         int frame = (int)_clock % _cloth.Length;
         if (frame == _frame) return;
         _frame = frame;

@@ -16,11 +16,13 @@ Former (`form`):
 from __future__ import annotations
 
 import math
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Callable
 
-from svglib import Point, densify, ellipse_points, translate
+from svglib import Point, densify, ellipse_points, smooth_path, translate
 
+from kit import liv
 from kit.roofs import RIDGE, ROOFS
 from kit.sheet import Sheet, Surface
 from kit.walls import WALLS, stones
@@ -220,6 +222,7 @@ class House:
 
     def draw(self, c: Sheet) -> "House":
         self._bind(c)
+        c.houses.append(self)
         with c.own_rng(self.seed, self.x, self.y):
             if self.shadow:
                 self._shadow(c)
@@ -227,25 +230,75 @@ class House:
             color, dark = pick(c, self.wall_color), pick(c, self.wall_dark)
             slopes = self.slopes()
             if slopes[0][0] == "back":
-                ROOFS[roof](c, slopes[0][1], side=True, color=pick(c, self.roof_color))
+                with c.skede(liv.TAK, 0.0):
+                    ROOFS[roof](c, slopes[0][1], side=True, color=pick(c, self.roof_color))
+                self._tid_tak(c, roof, slopes[0][1], 0.0, 0.35)
             if self.open_front:
-                self._posts(c)
+                with c.skede(liv.VAGG, 0.9):
+                    self._posts(c)
             else:
-                self._foundation(c)
-                WALLS[walls](c, self.side(), self.side_poly(), side=True, color=color, dark=dark or color)
+                with c.skede(liv.VAGG, 0.0):
+                    self._foundation(c)
+                with c.skede(liv.VAGG, 0.5):
+                    WALLS[walls](c, self.side(), self.side_poly(), side=True, color=color, dark=dark or color)
+                self._tid_vagg(c, walls, "side")
                 self._openings(c, "side")
-                WALLS[walls](c, self.front(), self.front_poly(), side=False, color=color, dark=dark)
+                with c.skede(liv.VAGG, 0.5):
+                    WALLS[walls](c, self.front(), self.front_poly(), side=False, color=color, dark=dark)
+                self._tid_vagg(c, walls, "front")
                 self._eave_shade(c)
                 if self.corners if self.corners is not None else (walls == "panel"):
-                    self._corner_boards(c)
+                    with c.skede(liv.FARG, 0.66, raw=liv.TRA, r=0.6):
+                        self._corner_boards(c)
                 self._openings(c, "front")
             for name, s in slopes:
                 if name != "back":
-                    ROOFS[roof](c, s, side=name == "right", color=pick(c, self.roof_color))
-            self._trim(c, roof, slopes)
+                    with c.skede(liv.TAK, 0.5):
+                        ROOFS[roof](c, s, side=name == "right", color=pick(c, self.roof_color))
+                    fore = 0.0 if name == "left" or len(slopes) == 1 else 0.35 if slopes[0][0] == "back" else 0.45
+                    self._tid_tak(c, roof, s, fore, 0.92 if name != "left" or len(slopes) == 1 else 0.45)
+            with c.skede(liv.TAK, 0.96):
+                self._trim(c, roof, slopes)
             for ch in self.chimneys:
                 self._chimney(c, ch)
         return self
+
+    # --- tidkartan: i vilken ordning huset byggs ------------------------------------
+
+    def _tid_vagg(self, c: Sheet, kind: str, wall: str) -> None:
+        """Bräderna spikas en i taget och växer nerifrån; stockar och stenar läggs varv för varv. Färgen stryks från hörnet."""
+        poly = self.front_poly() if wall == "front" else self.side_poly()
+        # Sidan görs först, sedan framsidan
+        t0, t1 = (0.0, 0.34) if wall == "side" else (0.34, 1.0)
+        f0, f1 = (0.0, 0.22) if wall == "side" else (0.22, 0.62)
+        varv = kind in ("timmer", "sten", "puts") or kind.startswith("g3b_")
+        w = self.w if wall == "front" else self.d
+        n = max(2, round(w / 9))
+        h = max(v for _, v in poly)
+        nv = max(2, round(h / 10))
+
+        def fn(u, v):
+            t = (math.floor(v * nv) + u) / nv if varv else (math.floor(u * n) + v) / n
+            t = t0 + (t1 - t0) * min(1, t)
+            if kind == "sten":
+                return liv.VAGG, t, None, 0
+            # Penseln går i breda tag uppifrån och ner
+            tag = max(2, round(w / 17))
+            stryk = (math.floor(u * tag) + 1 - v) / tag
+            return liv.FARG, f0 + (f1 - f0) * stryk, liv.TRA, t
+
+        c.tidrutor(self.surface(wall), poly, 4.5 if wall == "front" else 9, 5, fn)
+
+    def _tid_tak(self, c: Sheet, kind: str, s: Surface, t0: float, t1: float) -> None:
+        """Pannor och spån läggs i rader från takfoten, bräder och plåt våd för våd, halm och torv i breda varv."""
+        rader = {"tegel": 8.5, "span": 9.0, "halm": 17.0, "torv": 19.0, "papp": 22.0}.get(kind)
+        n = max(3, round(s.h / rader)) if rader else max(3, round(s.w / (11 if kind == "brader" else 19)))
+
+        def fn(u, v):
+            t = (math.floor(v * n) + u) / n if rader else (math.floor(u * n) + v) / n
+            return liv.TAK, t0 + (t1 - t0) * t, None, 0
+
+        c.tidrutor(s, [(0, 0), (s.w, 0), (s.w, s.h), (0, s.h)], 7, 5, fn)
 
     def _shadow(self, c: Sheet) -> None:
         reach = 12 + 0.13 * (self.wall + self.rise)
@@ -310,7 +363,11 @@ class House:
         for o in self.openings:
             if o.wall != wall:
                 continue
-            {Window: draw_window, Door: draw_door, Gate: draw_gate, Hatch: draw_hatch}[type(o)](c, s, o)
+            # Hålet lämnas när väggen kläs; dörren och fönstret sätts i sedan
+            t = o.u / (self.w if wall == "front" else self.d)
+            r = 0.34 * t if wall == "side" else 0.34 + 0.66 * t
+            with c.skede(liv.DORR, 0.1 if wall == "side" else 0.2 + 0.8 * t, raw=liv.HAL, r=r):
+                {Window: draw_window, Door: draw_door, Gate: draw_gate, Hatch: draw_hatch}[type(o)](c, s, o)
 
     # --- takets kanter --------------------------------------------------------------
 
@@ -365,6 +422,10 @@ class House:
             u += c.rng.uniform(19, 25)
 
     def _chimney(self, c: Sheet, ch: Chimney) -> None:
+        with c.skede(liv.SKORSTEN, 1.0):
+            self._murad_skorsten(c, ch)
+
+    def _murad_skorsten(self, c: Sheet, ch: Chimney) -> None:
         lean = pick(c, ch.lean)
         kind = pick(c, ch.kind)
         s = self.slopes()[-1][1]
@@ -399,6 +460,9 @@ class House:
                 if dark:
                     c.shade(pts, opacity=0.45, blur=1)
             c.ink(pts, closed=True, width=1.4, amp=0.6)
+            varv = max(3, round(ln / 5))
+            c.tidrutor(srf, [(-1, 0), (srf.w + 1, 0), (srf.w + 1, ln), (-1, ln)], 5, 3,
+                       lambda u, v: (liv.SKORSTEN, 0.92 * (math.floor(v * varv) + u) / varv, None, 0))
         # Krönet: en list som skjuter ut, och hålet
         k0, k1 = ln - 1, ln + 5
         o = 2.4
@@ -418,187 +482,162 @@ class House:
 
     # --- stommen -------------------------------------------------------------------
 
-    def draw_frame(self, c: Sheet, clad: float = 0.45, battens: bool = True) -> "House":
+    def draw_frame(self, c: Sheet, battens: bool = True) -> "House":
         """
-        Bygget halvvägs: grund, syll, stolpar, hammarband, takstolar och nockås i husets egen form.
-        clad är hur stor del av framväggen som har fått bräder. Timmer- och stenväggar visas i
-        stället uppmurade eller upptimrade till halva höjden.
+        Bygget innan det kläs: grund, syll, stolpar, hammarband, takstolar och läkt i husets egen form.
+        Bräder, stenar och pannor ritas inte här. De kommer ur bilden av det färdiga huset, i tidkartans ordning.
         """
         self._bind(c)
         w, d, P = self.w, self.d, self.P
-        beam = lambda a, b, t=5.0, dark=False: _beam(c, P(*a), P(*b), t, dark)  # noqa: E731
-        solid = pick(c, self.walls) if pick(c, self.walls) in ("timmer", "sten", "puts") else None
+
+        def beam(a, b, t=5.0, dark=False, tid=None):
+            """tid = (skede, från, till): när bjälken reses, från a till b."""
+            with c.skede(*tid) if tid else nullcontext():
+                _beam(c, P(*a), P(*b), t, dark)
+
         with c.own_rng(self.seed, "stomme", self.x, self.y):
-            r = c.rng
             if self.shadow:
                 self._shadow(c)
             # Golvet: jord och några bjälkar
             floor = [P(0, 0, 0), P(w, 0, 0), P(w, d, 0), P(0, d, 0)]
-            c.wash(floor, "jord", wet=0.8, opacity=0.85)
+            if c.karta:
+                c.body.golv.append(f'<path d="{smooth_path(floor, True)}" fill="#fff"/>')
+            else:
+                c.wash(floor, "jord", wet=0.8, opacity=0.85)
             c.shade(floor, opacity=0.25, blur=4)
             if not self.open_front:
                 n = max(2, int(w / 26))
                 for i in range(1, n):
-                    beam((w * i / n, 2, 1), (w * i / n, d, 1), 3.2, True)
+                    beam((w * i / n, 2, 1), (w * i / n, d, 1), 3.2, True, (liv.STOMME, 0.10 + 0.10 * i / n, 0.14 + 0.10 * i / n))
             nx, nd = max(2, round(w / 34)), max(2, round(d / 42))
             xs = [w * i / nx for i in range(nx + 1)]
             ds = [d * i / nd for i in range(nd + 1)]
             tp = self.top
+            syll = lambda k: (liv.STOMME, 0.025 * k, 0.025 * k + 0.025)  # noqa: E731
+            # Stolparna reses bakifrån och fram, var och en nerifrån och upp
+            def rest(k: float, dt: float = 0.05):
+                return (liv.STOMME, 0.24 + 0.50 * k, 0.24 + 0.50 * k + dt)
+            band = lambda k: (liv.STOMME, 0.80 + 0.045 * k, 0.845 + 0.045 * k)  # noqa: E731
             # Bakväggen och vänsterväggen
-            beam((0, d, 0), (w, d, 0), 4.5, True)
+            beam((0, d, 0), (w, d, 0), 4.5, True, syll(0))
             for x in xs:
-                beam((x, d, 0), (x, d, tp(x, d)), 4.2, True)
+                beam((x, d, 0), (x, d, tp(x, d)), 4.2, True, rest(0.25 * x / w))
             if self.form != "gavel":
-                beam((0, d, tp(0, d)), (w, d, tp(w, d)), 4.5, True)
+                beam((0, d, tp(0, d)), (w, d, tp(w, d)), 4.5, True, band(0))
             for q in ds[1:-1]:
-                beam((0, q, 0), (0, q, tp(0, q)), 4.2, True)
-            beam((0, 0, 0), (0, d, 0), 4.5, True)
+                beam((0, q, 0), (0, q, tp(0, q)), 4.2, True, rest(0.30))
+            beam((0, 0, 0), (0, d, 0), 4.5, True, syll(1))
             if self.base and not self.open_front:
-                self._foundation(c)
+                with c.skede(liv.GRUND, 0.9):
+                    self._foundation(c)
+                b = self.base
+                for s, ln, t0 in ((self.side(), d, 0.25), (self.front(), w, 0.55)):
+                    c.tidrutor(s, [(-2, -b), (ln + 2, -b), (ln + 2, 3), (-2, 3)], 11, 20, lambda u, v, t0=t0: (liv.GRUND, t0 + 0.42 * u))
             # Högerväggen
-            if solid:
-                self._half_wall(c, solid, "side")
             for q in ds[1:]:
-                beam((w, q, 0), (w, q, tp(w, q)), 4.4, True)
-            beam((w, 0, 0), (w, d, 0), 4.8, True)
+                beam((w, q, 0), (w, q, tp(w, q)), 4.4, True, rest(0.45 - 0.1 * q / d))
+            beam((w, 0, 0), (w, d, 0), 4.8, True, syll(2))
             # Takstolarna, bakifrån och fram
-            self._trusses(c, beam, xs, ds)
+            with c.skede(liv.TAKSTOL, 0.0, 0.6):
+                self._trusses(c, beam, xs, ds)
             # Framväggen
-            if solid:
-                self._half_wall(c, solid, "front")
-            if clad and not solid and not self.open_front:
-                self._cladding(c, clad)
             gaps = [(o.u - o.w / 2, o.u + o.w / 2, o) for o in self.openings if o.wall == "front"]
             for x in xs:
                 if any(a - 2 < x < b + 2 for a, b, _ in gaps) and x not in (0, w):
                     continue
-                beam((x, 0, 0), (x, 0, tp(x, 0)), 5.4)
+                beam((x, 0, 0), (x, 0, tp(x, 0)), 5.4, tid=rest(0.55 + 0.35 * x / w))
             for a, b, o in gaps:
                 v = getattr(o, "v", 0)
+                k = 0.80 + 0.12 * o.u / w
                 for x in (a, b):
-                    beam((x, 0, v if isinstance(o, (Window, Hatch)) else 0), (x, 0, min(v + o.h, tp(x, 0))), 4.0)
-                beam((a - 2, 0, v + o.h), (b + 2, 0, v + o.h), 4.4)
+                    beam((x, 0, v if isinstance(o, (Window, Hatch)) else 0), (x, 0, min(v + o.h, tp(x, 0))), 4.0, tid=rest(k, 0.03))
+                beam((a - 2, 0, v + o.h), (b + 2, 0, v + o.h), 4.4, tid=rest(k + 0.06, 0.03))
                 if v > 2 and isinstance(o, (Window, Hatch)):
-                    beam((a - 2, 0, v), (b + 2, 0, v), 4.0)
+                    beam((a - 2, 0, v), (b + 2, 0, v), 4.0, tid=rest(k + 0.03, 0.03))
             if not self.open_front:
                 # Snedsträvor i hörnen
                 hh = min(tp(0, 0), tp(w, 0)) * 0.55
                 if not any(a < 24 for a, _, _ in gaps):
-                    beam((0, 0, tp(0, 0) * 0.35), (min(24, w * 0.3), 0, tp(0, 0) * 0.35 + hh), 3.6)
+                    beam((0, 0, tp(0, 0) * 0.35), (min(24, w * 0.3), 0, tp(0, 0) * 0.35 + hh), 3.6, tid=rest(1.02, 0.03))
                 if not any(b > w - 24 for _, b, _ in gaps):
-                    beam((w, 0, tp(w, 0) * 0.35), (w - min(24, w * 0.3), 0, tp(w, 0) * 0.35 + hh), 3.6)
-                beam((-3, 0, 0), (w + 3, 0, 0), 5.6)
+                    beam((w, 0, tp(w, 0) * 0.35), (w - min(24, w * 0.3), 0, tp(w, 0) * 0.35 + hh), 3.6, tid=rest(1.06, 0.03))
+                beam((-3, 0, 0), (w + 3, 0, 0), 5.6, tid=syll(3))
             if self.form == "gavel":
-                beam((-3, 0, self.wall), (w + 3, 0, self.wall), 5.4)
+                beam((-3, 0, self.wall), (w + 3, 0, self.wall), 5.4, tid=band(3))
             else:
-                beam((-3, 0, tp(0, 0)), (w + 3, 0, tp(w, 0)), 5.6)
-            self._front_rafters(c, beam, xs)
+                beam((-3, 0, tp(0, 0)), (w + 3, 0, tp(w, 0)), 5.6, tid=band(3))
+            with c.skede(liv.TAKSTOL, 0.3, 0.6):
+                self._front_rafters(c, beam, xs)
             if battens and not self.open_front:
                 self._battens(c)
         return self
 
     def _trusses(self, c: Sheet, beam, xs, ds) -> None:
         w, d, e, r_, o = self.w, self.d, self.wall, self.rise, self.overhang
+        tid = lambda t, dt=0.05: (liv.TAKSTOL, t, t + dt)  # noqa: E731
         if self.form == "gavel":
             k = r_ / (w / 2)
-            beam((w, 0, e), (w, d, e), 4.8, True)
-            beam((0, 0, e), (0, d, e), 4.8, True)
+            beam((w, 0, e), (w, d, e), 4.8, True, tid(0))
+            beam((0, 0, e), (0, d, e), 4.8, True, tid(0))
             n = max(2, round(d / 24))
             for i in range(n, 0, -1):
                 q = d * i / n
-                beam((0, q, e), (w, q, e), 3.4, True)
-                beam((-o, q, e - o * k), (w / 2, q, e + r_), 4.2, True)
-                beam((w + o, q, e - o * k), (w / 2, q, e + r_), 4.2, True)
-            beam((w / 2, -o, e + r_), (w / 2, d + o, e + r_), 5.0)
+                t = 0.08 + 0.38 * (n - i) / n
+                beam((0, q, e), (w, q, e), 3.4, True, tid(t, 0.03))
+                beam((-o, q, e - o * k), (w / 2, q, e + r_), 4.2, True, tid(t + 0.03))
+                beam((w + o, q, e - o * k), (w / 2, q, e + r_), 4.2, True, tid(t + 0.03))
+            beam((w / 2, -o, e + r_), (w / 2, d + o, e + r_), 5.0, tid=tid(0.58, 0.08))
         elif self.form == "langsida":
             k = r_ / (d / 2)
             n = max(3, round(w / 27))
+            beam((0, 0, e), (0, d, e), 4.0, True, tid(0))
             for i in range(n + 1):
                 x = w * i / n
-                beam((x, d + 2, e - 2 * k), (x, d / 2, e + r_), 4.0, True)
-            beam((0, 0, e), (0, d, e), 4.0, True)
-            beam((w, 0, e), (w, d, e), 4.6, True)
-            beam((w, d / 2, e), (w, d / 2, e + r_), 4.2, True)
-            beam((-o, d / 2, e + r_), (w + o, d / 2, e + r_), 5.2)
+                beam((x, d + 2, e - 2 * k), (x, d / 2, e + r_), 4.0, True, tid(0.12 + 0.45 * i / (n + 1)))
+            beam((w, 0, e), (w, d, e), 4.6, True, tid(0))
+            beam((w, d / 2, e), (w, d / 2, e + r_), 4.2, True, tid(0.05))
+            beam((-o, d / 2, e + r_), (w + o, d / 2, e + r_), 5.2, tid=tid(0.08, 0.08))
         else:
-            beam((w, 0, self.top(w, 0)), (w, d, self.top(w, d)), 4.6, True)
+            beam((w, 0, self.top(w, 0)), (w, d, self.top(w, d)), 4.6, True, tid(0))
 
     def _front_rafters(self, c: Sheet, beam, xs) -> None:
         w, d, e, r_, o = self.w, self.d, self.wall, self.rise, self.overhang
+        tid = lambda t, dt=0.05: (liv.TAKSTOL, t, t + dt)  # noqa: E731
         if self.form == "gavel":
             k = r_ / (w / 2)
-            beam((-o, 0, e - o * k), (w / 2, 0, e + r_), 5.4)
-            beam((w + o, 0, e - o * k), (w / 2, 0, e + r_), 5.4)
+            beam((-o, 0, e - o * k), (w / 2, 0, e + r_), 5.4, tid=tid(0.50))
+            beam((w + o, 0, e - o * k), (w / 2, 0, e + r_), 5.4, tid=tid(0.50))
             if not any(isinstance(q, (Window, Hatch)) and q.wall == "front" and abs(q.u - w / 2) < q.w / 2 for q in self.openings):
-                beam((w / 2, 0, e), (w / 2, 0, e + r_ - 4), 4.0)
+                beam((w / 2, 0, e), (w / 2, 0, e + r_ - 4), 4.0, tid=tid(0.46, 0.03))
         elif self.form == "langsida":
             k = r_ / (d / 2)
             n = max(3, round(w / 27))
             for i in range(n + 1):
                 x = w * i / n
-                beam((x, -o, e - o * k + 3), (x, d / 2, e + r_ + 2), 4.8)
+                beam((x, -o, e - o * k + 3), (x, d / 2, e + r_ + 2), 4.8, tid=tid(0.15 + 0.45 * i / (n + 1)))
         elif self.form == "pulpet":
             k = r_ / d
             n = max(3, round(w / 22))
             for i in range(n + 1):
                 x = w * i / n
-                beam((x, -o, e - o * k + 3), (x, d + o, e + r_ + 3), 4.6)
+                beam((x, -o, e - o * k + 3), (x, d + o, e + r_ + 3), 4.6, tid=tid(0.05 + 0.5 * i / (n + 1)))
         else:
             n = max(2, round(d / 24))
             for i in range(n, -1, -1):
                 q = d * i / n
-                beam((-o if self.form == "halvtak_v" else 0, q, self.top(0, q)), (w if self.form == "halvtak_v" else w + o, q, self.top(w, q)), 4.4)
+                beam((-o if self.form == "halvtak_v" else 0, q, self.top(0, q)), (w if self.form == "halvtak_v" else w + o, q, self.top(w, q)), 4.4,
+                     tid=tid(0.05 + 0.5 * (n - i) / (n + 1)))
 
     def _battens(self, c: Sheet) -> None:
-        """Några läkt på ena takfallet: taket är påbörjat nerifrån."""
-        name, s = self.slopes()[-1]
-        reach = c.rng.uniform(0.5, 0.66)
-        for i in range(4):
-            v = s.h * (0.06 + 0.13 * i)
-            u1 = s.w * (reach - 0.09 * i + c.rng.uniform(-0.03, 0.03))
-            a = s.line((s.w * 0.0, v), (u1, v))
-            ribbon(c, a, 2.8, "nytt_tra", ink=0.7, shade=0.25 if name == "right" else 0)
-
-    def _cladding(self, c: Sheet, clad: float) -> None:
-        """De första väggbräderna, olika höga, omålade."""
-        s, r = self.front(), c.rng
-        u, stop = 3.0, self.w * clad
-        gaps = [(o.u - o.w / 2, o.u + o.w / 2) for o in self.openings if o.wall == "front"]
-        while u < stop:
-            bw = r.uniform(8, 11)
-            if any(a < u + bw and u < b for a, b in gaps):
-                u += bw
-                continue
-            h = self.top(u + bw / 2, 0) * r.uniform(0.82, 1.0) if u < stop * 0.7 else self.top(u, 0) * r.uniform(0.35, 0.8)
-            q = s.path([(u, 0), (u + bw - 0.8, 0), (u + bw - 0.8, h + r.uniform(-3, 3)), (u, h)], step=10)
-            c.fill(q, r.choice(["nytt_tra", "#e8c792", "#d2a86c"]), width=0.9)
-            for _ in range(2):
-                a = u + bw * r.uniform(0.3, 0.75)
-                b = r.uniform(4, max(6, h - 16))
-                c.ink(s.line((a, b), (a, b + 12)), width=0.4, opacity=0.4)
-            u += bw
-
-    def _half_wall(self, c: Sheet, kind: str, wall: str) -> None:
-        s = self.surface(wall)
-        w = self.w if wall == "front" else self.d
-        h = self.wall * 0.5
-        n = max(3, int(w / 24))
-        r = c.rng
-        if kind == "puts":
-            kind = "sten"
-        cut = [(0, 0), (w, 0)]
-        for i in range(n, -1, -1):
-            cut.append((w * i / n, h + (r.uniform(-7, 7) if kind == "sten" else 0)))
-        kw = dict(color="nytt_tra", dark="nytt_tra_mork") if kind == "timmer" else {}
-        gaps = sorted((o.u - o.w / 2, o.u + o.w / 2) for o in self.openings
-                      if o.wall == wall and not (isinstance(o, (Window, Hatch)) and o.v > h))
-        WALLS[kind](c, s, cut, side=wall == "side", **kw)
-        for o in self.openings:
-            if o.wall == wall and getattr(o, "v", 0) < h and gaps:
-                v = o.v if isinstance(o, (Window, Hatch)) else 0
-                q = s.path([(o.u - o.w / 2, v), (o.u + o.w / 2, v), (o.u + o.w / 2, h + 9), (o.u - o.w / 2, h + 9)])
-                c.path(q, "#6a5846", 1.0)
-                c.ink(q[:len(q)], closed=True, width=1.0)
+        """Läkten över takstolarna, rad för rad från takfoten."""
+        slopes = [q for q in self.slopes() if q[0] != "back"]
+        for name, s in slopes:
+            n = max(3, round(s.h / 13))
+            for i in range(n):
+                v = s.h * (i + 0.45) / n
+                a = s.line((s.w * 0.0, v), (s.w * c.rng.uniform(0.985, 1.0), v))
+                with c.skede(liv.TAKSTOL, 0.66 + 0.30 * i / n, 0.70 + 0.30 * i / n):
+                    ribbon(c, a, 2.4, "nytt_tra_mork" if name == "left" and len(slopes) > 1 else "nytt_tra", ink=0.6, shade=0.25 if name == "right" else 0)
 
 
 @dataclass
@@ -627,7 +666,7 @@ class Porch:
             return self
         p._bind(c)
         w, d, f = self.w, self.d, self.floor
-        with c.own_rng("kvist", self.u):
+        with c.own_rng("kvist", self.u), c.skede(liv.DORR, 0.02, raw=liv.TRA, r=0.96):
             a, b = p.P(0, 0, 0), p.P(w, 0, 0)
             c.glaze([(a[0] - 4, a[1] - 3), (b[0] + 16, b[1] - 6), (b[0] + 18, b[1] + 5), (a[0], a[1] + 6)], "skugga", opacity=0.42, blur=3)
             wood, dark = (c.f.raw, c.f.raw_dark)
@@ -671,9 +710,10 @@ class Porch:
             WALLS["panel"](c, tri, [(0, p.wall), (w, p.wall), (w / 2, p.wall + self.rise)])
             c.shade(g, opacity=0.25, blur=2)
             slopes = p.slopes()
-            for name, s in slopes:
-                ROOFS[pick(c, self.roof)](c, s, side=name == "right")
-            p._trim(c, pick(c, self.roof), slopes)
+            with c.skede(liv.TAK, 0.98):
+                for name, s in slopes:
+                    ROOFS[pick(c, self.roof)](c, s, side=name == "right")
+                p._trim(c, pick(c, self.roof), slopes)
             # Trappstegen
             m = w / 2
             for i, v in enumerate((f * 0.5, 0)):
@@ -689,9 +729,28 @@ class Porch:
 # Delar
 
 
+def _reses(c: Sheet, pts: list[Point], width: float) -> bool:
+    """Tidkartan för en bjälke i stommen: den växer från sin första ände till den andra under sitt skede. Svarar om det var tidkartan som ritades."""
+    if not (c.karta and c.frame):
+        return False
+    stage, t0, t1 = c._skede[:3] if c._skede else (None, 0, 0)
+    n = len(pts) - 1
+    for i in range(n):
+        (ax, ay), (bx, by) = pts[i], pts[i + 1]
+        ln = math.hypot(bx - ax, by - ay) or 1
+        ex, ey = (bx - ax) / ln, (by - ay) / ln
+        k = width / 2 + 0.8
+        q = [(ax - ex - ey * k, ay - ey + ex * k), (bx + ex - ey * k, by + ey + ex * k), (bx + ex + ey * k, by + ey - ex * k), (ax - ex + ey * k, ay - ey - ex * k)]
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in q) + "Z"
+        c.body.balk(liv.stomtal(stage, t0 + (t1 - t0) * i / n) if stage is not None else c.stomtid(d), d)
+    return True
+
+
 def ribbon(c: Sheet, line: list[Point], width: float, color: str, ink: float = 0.95, shade: float = 0.0) -> None:
     """En bräda som följer en linje: vindskivor, nock, läkt, käppar."""
     pts = densify(line, False, 8)
+    if _reses(c, pts, width):
+        return
     n = len(pts)
     left, right = [], []
     for i, p in enumerate(pts):
@@ -711,6 +770,8 @@ def ribbon(c: Sheet, line: list[Point], width: float, color: str, ink: float = 0
 
 def _beam(c: Sheet, a: Point, b: Point, t: float, dark: bool) -> None:
     """En bjälke i nytt virke, ljusare på ena kanten."""
+    if _reses(c, densify([a, b], False, 7), t):
+        return
     tx, ty = b[0] - a[0], b[1] - a[1]
     ln = math.hypot(tx, ty) or 1
     nx, ny = -ty / ln * t / 2, tx / ln * t / 2
@@ -839,13 +900,27 @@ def _door_boards(c: Sheet, s: Surface, u0: float, u1: float, v0: float, v1: floa
 
 
 def draw_door(c: Sheet, s: Surface, o: Door) -> None:
-    r = c.rng
     color = pick(c, o.color) or c.f.door
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     if o.step:
-        door_step(c, s, o.u, o.w, o.v)
+        with c.utanfor():
+            door_step(c, s, o.u, o.w, o.v)
     c.fill(_jig(c, s, u0 - 4, v0, u1 + 4, v1 + 5, 1.0), trim, width=1.2)
+    _doorway(c, s, u0, u1, v0, v1)
+    # Själva dörren är en egen bild, som svänger kring gångjärnen till vänster (HouseParts.cs)
+    with c.part("dorr", at=s.at(u0, v0), motion="dorr", when="dorr", mitt=round(s.at(o.u, v0)[0]), bredd=round(o.w, 1)):
+        _leaf(c, s, o, color, u0, u1, v0, v1)
+
+
+def _doorway(c: Sheet, s: Surface, u0: float, u1: float, v0: float, v1: float) -> None:
+    """Mörkret innanför en stängd dörr. Syns när den öppnas."""
+    c.path(s.path([(u0, v0), (u1, v0), (u1, v1), (u0, v1)]), "morker")
+    c.path(s.path([(u0, v0), (u1, v0), (u1 - (u1 - u0) * 0.2, v0 + (v1 - v0) * 0.16), (u0 + (u1 - u0) * 0.2, v0 + (v1 - v0) * 0.16)]), "#8a7050", 0.6)
+
+
+def _leaf(c: Sheet, s: Surface, o: Door, color: str, u0: float, u1: float, v0: float, v1: float) -> None:
+    r = c.rng
     split = v0 + o.h * 0.55
     if o.style == "delad":
         q = s.path([(u0, split), (u1, split), (u1, v1), (u0, v1)])
@@ -908,20 +983,25 @@ def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
     mid = o.u
     for i, (a, b) in enumerate(((u0, mid), (mid, u1))):
         if o.leaves == 1 or (o.leaves == 3 and i == 1):
-            _door_boards(c, s, a + 0.4, b - 0.4, v0, v1, color)
-            _braces(c, s, a, b, v0, v1, color, i == 0)
+            hang = a if i == 0 else b
+            if o.leaves == 1:
+                _doorway(c, s, a, b, v0, v1)
+            with c.part(f"port_{'vh'[i]}", at=s.at(hang, v0), motion="dorr", when="dorr" if o.leaves == 1 else "fast", mitt=round(s.at(o.u, v0)[0]), bredd=round((b - a) * (1 if i == 0 else -1), 1)):
+                _door_boards(c, s, a + 0.4, b - 0.4, v0, v1, color)
+                _braces(c, s, a, b, v0, v1, color, i == 0)
         elif o.leaves in (2, 3):
             # Öppen dörr: hänger i gångjärnen och pekar ut mot betraktaren
-            hinge = a if i == 0 else b
-            sgn = -1 if i == 0 else 1
-            lw = o.w / 2
-            leaf = Surface(lambda p, q, hinge=hinge, sgn=sgn: _swing(s, hinge, sgn, p, q), lw, o.h)
-            x, y = leaf.at(lw * 0.5, v0)
-            c.glaze(ellipse_points(x + 6, y + 3, lw * 0.5, 4), "skugga", opacity=0.35, blur=2)
-            _door_boards(c, leaf, 0, lw, v0, v1, color)
-            _braces(c, leaf, 0, lw, v0, v1, color, i == 0)
-            if i == 1:
-                c.shade(leaf.path([(0, v0), (lw, v0), (lw, v1), (0, v1)]), opacity=0.25, blur=1)
+            with c.utanfor():
+                hinge = a if i == 0 else b
+                sgn = -1 if i == 0 else 1
+                lw = o.w / 2
+                leaf = Surface(lambda p, q, hinge=hinge, sgn=sgn: _swing(s, hinge, sgn, p, q), lw, o.h)
+                x, y = leaf.at(lw * 0.5, v0)
+                c.glaze(ellipse_points(x + 6, y + 3, lw * 0.5, 4), "skugga", opacity=0.35, blur=2)
+                _door_boards(c, leaf, 0, lw, v0, v1, color)
+                _braces(c, leaf, 0, lw, v0, v1, color, i == 0)
+                if i == 1:
+                    c.shade(leaf.path([(0, v0), (lw, v0), (lw, v1), (0, v1)]), opacity=0.25, blur=1)
 
 
 def _swing(s: Surface, hinge: float, sgn: int, p: float, q: float) -> Point:

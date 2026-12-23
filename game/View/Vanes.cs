@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public partial class Vanes : Node2D
 {
-    /// <summary>Full fart, i radianer per sekund: ett varv på sju sekunder.</summary>
+    /// <summary>Lagom fart, i radianer per sekund: ett varv på sju sekunder.</summary>
     private const float Full = Mathf.Tau / 7;
 
     private readonly Sprite2D _vanes, _shadow;
@@ -38,7 +38,8 @@ public partial class Vanes : Node2D
 
     public void Advance(float seconds)
     {
-        _speed = Mathf.MoveToward(_speed, Turning ? Full : 0, seconds * Full / 4);
+        // I en by går den nästan dubbelt så fort som i lä
+        _speed = Mathf.MoveToward(_speed, Turning ? Full * (0.7f + 0.9f * Wind.At(GlobalPosition)) : 0, seconds * Full / 4);
         if (_speed <= 0) return;
         _angle = Mathf.PosMod(_angle + _speed * seconds, Mathf.Tau);
         _clock += seconds * Klippdocka.Fps;
