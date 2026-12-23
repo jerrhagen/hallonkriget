@@ -14,8 +14,11 @@ from __future__ import annotations
 import math
 import random
 
+from contextlib import contextmanager, nullcontext
+
 from svglib import Canvas, Point, col, densify, ellipse_points, smooth_path, translate, wobble
 
+from kit import liv
 from kit.factions import FACTIONS, Faction
 
 TILE = 128
@@ -68,6 +71,9 @@ class Surface:
 
 
 class Sheet(Canvas):
+    # Ritas tidkartan i stället för bilden? Sätts av kit.building.variants.
+    KARTA = False
+
     def __init__(self, tiles_w: int, tiles_h: int, over: int, seed: int,
                  faction: str = "torpet", frame: bool = False):
         """
@@ -85,10 +91,149 @@ class Sheet(Canvas):
         self.warp = Warp(seed, self.f.warp)
         # Dörrutan är rutan under byggnaden, kolumn bredd/2 avrundat nedåt (se Building.EntranceFor).
         self.door_x = (tiles_w // 2 + 0.5) * TILE
+        self.parts: list[liv.Del] = []
+        self.kallor: list[tuple[str, Point, str]] = []
+        self.houses: list = []            # husen som ritats, i ordning (House.draw)
+        self._clips: list[str] = []
+        self._skede: tuple | None = None  # (skede, från, till, rått, råfrån)
+        self._saker = 0
+        self._mur: tuple | None = None
+        self.karta = Sheet.KARTA
+        if self.karta:
+            self.body = liv.Tidlapp(self)
 
     @property
     def torpet(self) -> bool:
         return self.f.id == "torpet"
+
+    # --- liv och bygge ---------------------------------------------------------
+
+    @contextmanager
+    def part(self, name: str, at: Point, motion: str, when: str = "alltid", clip: bool = False, **extra):
+        """
+        Det som ritas i blocket rör sig i spelet och hamnar i en egen bild. at är fästet, motion och when
+        står i STIL.md. clip tar med ytorna man ritar innanför, så att delen inte sticker ut ur en port.
+        """
+        if self.frame:
+            yield self
+            return
+        kept, self.body = self.body, liv.Tidlapp(self) if self.karta else []
+        try:
+            yield self
+        finally:
+            body, self.body = self.body, kept
+            if not self.karta and body:
+                if clip:
+                    body = [f'<g clip-path="url(#{i})">' for i in self._clips] + body + ["</g>"] * len(self._clips)
+                self.parts.append(liv.Del(name, at, motion, when, extra, body, len(self.body)))
+                self.body.append("")
+
+    def kalla(self, kind: str, at: Point, when: str = "arbete") -> None:
+        """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång. Spelet ritar dem (HouseLife.cs)."""
+        if not self.frame and not self.karta:
+            self.kallor.append((kind, at, when))
+
+    def fast(self, part: "liv.Del") -> None:
+        """Delen ska inte röra sig: lägg tillbaka den där den ritades."""
+        self.body[part.slot] = "\n".join(part.body)
+        self.parts.remove(part)
+
+    @contextmanager
+    def skede(self, stage: int, t0: float = 0.0, t1: float | None = None, raw: str | None = None, r: float = 0.0):
+        """När det som ritas i blocket byggs. raw och r säger vad som syns på platsen innan, och från när (skedet VAGG)."""
+        before, self._skede = self._skede, (stage, t0, t0 if t1 is None else t1, raw, r)
+        try:
+            yield self
+        finally:
+            self._skede = before
+
+    @contextmanager
+    def utanfor(self):
+        """Det som ritas i blocket sticker ut från väggen (en öppen port, ett trappsteg) och kommer dit för sig."""
+        before, self._skede = self._skede, None
+        try:
+            yield self
+        finally:
+            self._skede = before
+
+    @contextmanager
+    def mura(self, stage: int, low: float, high: float, t0: float = 0.0, t1: float = 1.0):
+        """Som skede, men varje penseldrag får tiden efter hur högt det sitter: low är foten och high toppen, i bildens y."""
+        with self.skede(stage, t0):
+            before, self._mur = self._mur, (low, high, t0, t1)
+            try:
+                yield self
+            finally:
+                self._mur = before
+
+    def en_sak(self) -> None:
+        """Nästa sak på gården. Sakerna ställs dit en i taget när huset är färdigt."""
+        self._saker += 1
+
+    def sak(self):
+        """Bråten vid ett bygge (virke, sågbock, hink) ligger där från början."""
+        if self.karta and self.frame and self._skede is None:
+            return self.skede(liv.GRUND, 0.0)
+        return self.skede(*self._skede) if self._skede else nullcontext()
+
+    def tidfarg(self, d: str = "") -> str:
+        if self._skede and self._mur:
+            low, high, t0, t1 = self._mur
+            ys = [float(v) for v in liv._NUM.findall(d)][1::2]
+            t = min(1.0, max(0.0, (low - sum(ys) / len(ys)) / (low - high)))
+            return f"rgb(0,0,{liv.hustal(self._skede[0], t0 + (t1 - t0) * t)})"
+        if self._skede:
+            stage, t0, _, raw, r = self._skede
+            return f"rgb(0,{liv.ratal(raw, r)},{liv.hustal(stage, t0)})"
+        return f"rgb(0,0,{liv.hustal(liv.FARG, 0.70 + 0.30 * (self._saker * 0.618 % 1))})"
+
+    def stomtid(self, d: str) -> int:
+        """Tiden för ett penseldrag i stommen: skedet som gäller, annars efter hur högt det sitter."""
+        if self._skede:
+            return liv.stomtal(self._skede[0], self._skede[1])
+        ys = [float(v) for v in liv._NUM.findall(d)][1::2]
+        if max(ys) < self.height * 0.36:       # det som sitter uppe på taket (klockstapeln, skylten) reses med det
+            return liv.stomtal(liv.TAKSTOL, 0.98)
+        return liv.stomtal(liv.STOMME, 1 - (sum(ys) / len(ys)) / self.height)
+
+    def tidrutor(self, s: "Surface", poly: list[Point], du: float, dv: float, fn) -> None:
+        """
+        Tidkartans rutnät på en vägg eller ett takfall: fn(u, v) ger (skede, tid, rått, råtid) för rutan. u och v är
+        0–1 över ytan. Ritar inget i den vanliga bilden.
+        """
+        if not self.karta:
+            return
+        us, vs = [p[0] for p in poly], [p[1] for p in poly]
+        u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+        nu, nv = max(1, round((u1 - u0) / du)), max(1, round((v1 - v0) / dv))
+        body = self.body
+        if not self.frame:
+            with self.clip(s.path(poly)):
+                self._rutor(s, u0, u1, v0, v1, nu, nv, fn, lambda t, d: list.append(
+                    body, f'<path d="{d}" fill="rgb(0,{liv.ratal(t[2], t[3])},{liv.hustal(t[0], t[1])})"/>'))
+        else:
+            self._rutor(s, u0, u1, v0, v1, nu, nv, fn, lambda t, d: body.balk(liv.stomtal(t[0], t[1]), d))
+
+    @staticmethod
+    def _rutor(s, u0, u1, v0, v1, nu, nv, fn, put) -> None:
+        for i in range(nu):
+            for j in range(nv):
+                a, b = u0 + (u1 - u0) * i / nu, u0 + (u1 - u0) * (i + 1) / nu + 0.6
+                e, f = v0 + (v1 - v0) * j / nv, v0 + (v1 - v0) * (j + 1) / nv + 0.6
+                pts = [s.at(a, e), s.at(b, e), s.at(b, f), s.at(a, f)]
+                put(fn((i + 0.5) / nu, (j + 0.5) / nv), "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + "Z")
+
+    def tidlager(self) -> tuple[str, str]:
+        """Tidkartans två lager: (huset, sakerna) för det färdiga huset, (bjälkarna, golvet) för stommen."""
+        k = self.body
+        if self.frame:
+            # Det som byggs först ligger överst, så att ingen bjälke får hål där nästa ska sitta
+            lager, clips = ([b for _, b in sorted(k.balkar, key=lambda q: -q[0])], k.golv), ""
+        else:
+            lager, clips = (list(k), k.saker), "".join(d for d in self.defs if d.startswith("<clipPath"))
+        head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" '
+                f'viewBox="0 0 {self.width} {self.height}" shape-rendering="crispEdges">\n<defs>{clips}</defs>\n')
+        return tuple(head + "\n".join(body) + "\n</svg>\n" for body in lager)
 
     # --- slump ---------------------------------------------------------------
 
@@ -231,7 +376,9 @@ class _Clip:
 
     def __enter__(self):
         self.sheet.body.append(f'<g clip-path="url(#{self.cid})">')
+        self.sheet._clips.append(self.cid)
         return self.sheet
 
     def __exit__(self, *exc):
+        self.sheet._clips.pop()
         self.sheet.body.append("</g>")

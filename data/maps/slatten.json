@@ -6,6 +6,7 @@
   "symmetry": "mirror",
   "starts": [[12, 26]],
   "territories": [[0, 0, 47, 63]],
+  "thicket": [39, 13, 56, 28],
   "heights": {
     "base": 24,
     "rolling": 6,

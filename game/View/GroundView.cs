@@ -25,6 +25,7 @@ public partial class GroundView : Node2D
     private int _cw, _ch;
     private Node2D[] _chunks = Array.Empty<Node2D>();
     private readonly List<GroundItem> _items = new();
+    private readonly ShaderMaterial _swaying = new() { Shader = GD.Load<Shader>("res://Shaders/markvaxt.gdshader") };
 
     /// <summary>Bitar som ska räknas om, en per bildruta.</summary>
     private readonly Queue<int> _waiting = new();
@@ -122,7 +123,7 @@ public partial class GroundView : Node2D
             var texture = _items[start].Sprite.Texture;
             int end = start;
             while (end < _items.Count && _items[end].Sprite.Texture == texture) end++;
-            node.AddChild(new MeshInstance2D { Mesh = Quads(_items, start, end), Texture = texture });
+            node.AddChild(new MeshInstance2D { Mesh = Quads(_items, start, end), Texture = texture, Material = _swaying });
             start = end;
         }
     }
@@ -132,12 +133,13 @@ public partial class GroundView : Node2D
         int n = end - start;
         var vertices = new Vector2[n * 4];
         var uvs = new Vector2[n * 4];
+        var colors = new Color[n * 4];
         var indices = new int[n * 6];
         for (int i = 0; i < n; i++)
         {
             var item = items[start + i];
             var s = item.Sprite;
-            var at = item.Position - s.Foot * item.Scale;
+            var at = Lay.Point(item.Position) - s.Foot * item.Scale;
             var size = s.Size * item.Scale;
             var full = s.Texture.GetSize();
             var uv = new Rect2(s.Region.Position / full, s.Region.Size / full);
@@ -163,12 +165,16 @@ public partial class GroundView : Node2D
             uvs[v + 1] = uv.Position + new Vector2(uv.Size.X, 0);
             uvs[v + 2] = uv.End;
             uvs[v + 3] = uv.Position + new Vector2(0, uv.Size.Y);
+            // Överkanten rör sig i vinden (markvaxt.gdshader), underkanten står fast
+            var top = new Color(Wind.GroundBend(s.Name) * Mathf.Min(1, size.Y / 40), 0, 0);
+            (colors[v], colors[v + 1], colors[v + 2], colors[v + 3]) = (top, top, Colors.Black, Colors.Black);
             (indices[t], indices[t + 1], indices[t + 2], indices[t + 3], indices[t + 4], indices[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
         arrays[(int)Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)Mesh.ArrayType.Color] = colors;
         arrays[(int)Mesh.ArrayType.Index] = indices;
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);

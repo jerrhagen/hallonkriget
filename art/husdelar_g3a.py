@@ -238,11 +238,12 @@ def bell_turret(c: Sheet, x: float, y: float, w: float = 24, h: float = 30, roof
         hole = [(x0 + 4, y0 - 9), (x0 + w - 4, y0 - 9), (x0 + w - 4, y0 - h * 0.82), (x0 + w * 0.5, y0 - h - 2), (x0 + 4, y0 - h * 0.82)]
         c.path(hole, "morker", 1.0)
         c.ink(hole, closed=True, width=1.0)
-        # Själva klockan
+        # Själva klockan ringer när någon lärs upp
         bx, by = x0 + w / 2, y0 - h * 0.86
-        c.fill([(bx - 2, by), (bx - 3.6, by + 5), (bx - 4.6, by + 9.5), (bx - 7, by + 13), (bx + 7, by + 13), (bx + 4.6, by + 9.5), (bx + 3.6, by + 5), (bx + 2, by)],
-               "#d9a53c", width=1.0, dark="#9a6c22")
-        c.dot(bx + 0.6, by + 15, 1.8, color="#7a5520", opacity=1)
+        with c.part("klocka", (bx, by), "pendel", "arbete", grader=16, takt=1.1):
+            c.fill([(bx - 2, by), (bx - 3.6, by + 5), (bx - 4.6, by + 9.5), (bx - 7, by + 13), (bx + 7, by + 13), (bx + 4.6, by + 9.5), (bx + 3.6, by + 5), (bx + 2, by)],
+                   "#d9a53c", width=1.0, dark="#9a6c22")
+            c.dot(bx + 0.6, by + 15, 1.8, color="#7a5520", opacity=1)
         ribbon(c, [(x0 - 1, y0 - 7), (x0 + w + 1, y0 - 7)], 3.2, trim, ink=0.8)
         for u in (x0 + 1.5, x0 + w - 1.5):
             ribbon(c, [(u, y0), (u, y0 - h - 5)], 3.4, trim, ink=0.8)

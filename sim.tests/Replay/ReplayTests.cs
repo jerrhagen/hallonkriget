@@ -1,4 +1,5 @@
 using Hallonkriget.Sim.Ai;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Replay;
 
 namespace Hallonkriget.Sim.Tests.Replay;
@@ -7,14 +8,14 @@ public class ReplayTests
 {
     /// <summary>Brödgårdens byggordning i några minuter, inspelad.</summary>
     /// <summary>flat: kartan som den var före höjderna, för filer i äldre format.</summary>
-    private static (Sim.Replay.Replay Replay, GameState State) Record(int minutes, bool flat = false)
+    private static (Sim.Replay.Replay Replay, GameState State) Record(int minutes, VictoryRule victory = VictoryRule.ThicketOrStores, bool flat = false)
     {
         var order = TestData.Order("brodgarden");
         var map = TestData.Map(order.MapId);
         if (flat) map = map with { Heights = Array.Empty<byte>() };
-        var setup = MatchSetup.OnMap(1958, map, TestData.Game, (Faction.Torpet, false));
+        var setup = MatchSetup.OnMap(1958, map, TestData.Game, (Faction.Torpet, false)) with { Victory = victory };
         var state = GameState.NewMatch(setup);
-        var replay = new Sim.Replay.Replay(1958, map, setup.Players, TestData.Game.Fingerprint);
+        var replay = new Sim.Replay.Replay(1958, map, setup.Players, TestData.Game.Fingerprint) { Victory = victory };
         var player = new BuildOrderPlayer(order, 0);
         for (int t = 0; t < minutes * 600; t++)
         {
@@ -85,24 +86,35 @@ public class ReplayTests
         Assert.Equal(new ReplayHeader(50, 30, "1.4.0"), Sim.Replay.Replay.ReadHeader(new MemoryStream(file)));
     }
 
-    [Fact]
-    public void FilesFromBeforeTheVersionCanStillBeRead()
+    /// <summary>Filen som spelet skrev den i ett äldre format: format 6 utan höjderna, format 5 också utan hur matchen går att vinna och snåret, format 4 också utan spelets version.</summary>
+    private static byte[] InFormat(int format, Sim.Replay.Replay replay)
     {
-        // Format 4 har varken spelets version eller kartans höjder, och kartorna var platta då.
-        var old = Record(1, flat: true).Replay.ToBytes(4);
-        var replay = Sim.Replay.Replay.FromBytes(old);
-        Assert.Equal("", replay.Version);
-        Assert.True(replay.Fits(TestData.Game));
-        Assert.Equal(600, replay.Play(TestData.Game).TickCount);
+        // Format 6 skriver spelet självt, utan höjderna. De äldre görs ur det.
+        var bytes = replay.ToBytes(6);
+        if (format == 6) return bytes;
+        // Snårets byte är den första som skiljer sig när kartan får ett snår.
+        var withThicket = new Sim.Replay.Replay(replay.Seed, replay.Map with { Thicket = new TerrainArea(Terrain.RaspberryThicket, 1, 1, 2, 2) }, replay.Players, replay.DataFingerprint) { Victory = replay.Victory }.ToBytes(6);
+        int thicket = Enumerable.Range(0, bytes.Length).First(k => bytes[k] != withThicket[k]);
+        // "HKREPRIS", formatet, reglerna, versionen med sin längd, två kontrollsummor om åtta byte, ett tomt uppdrag, starten, hur den går att vinna.
+        int version = 1 + GameVersion.Current.Length, victory = 10 + version + 16 + 1 + 1;
+        var old = bytes.Where((_, k) => k != thicket && k != victory && (format >= 5 || k < 10 || k >= 10 + version)).ToArray();
+        old[8] = (byte)(2 * format); // zigzag-varint
+        return old;
     }
 
-    [Fact]
-    public void FilesFromBeforeTheHeightsCanStillBeRead()
+    /// <summary>Kartorna var platta före format 7, så de gamla filerna spelas på en platt karta.</summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void FilesInOlderFormatsCanStillBeRead(int format)
     {
-        // Format 5 har spelets version men inga höjder.
-        var replay = Sim.Replay.Replay.FromBytes(Record(1, flat: true).Replay.ToBytes(5));
-        Assert.Equal(GameVersion.Current, replay.Version);
+        var replay = Sim.Replay.Replay.FromBytes(InFormat(format, Record(1, VictoryRule.StoresOnly, flat: true).Replay));
+        Assert.Equal(format == 4 ? "" : GameVersion.Current, replay.Version);
+        Assert.Equal(VictoryRule.StoresOnly, replay.Victory);
+        Assert.Null(replay.Map.Thicket);
         Assert.Empty(replay.Map.Heights);
+        Assert.True(replay.Fits(TestData.Game));
         Assert.Equal(600, replay.Play(TestData.Game).TickCount);
     }
 

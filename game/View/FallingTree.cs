@@ -19,6 +19,7 @@ public partial class FallingTree : Node2D
     {
         (_side, _world) = (side, world);
         _tree = new Sprite2D { Texture = tree.Texture, RegionEnabled = true, RegionRect = tree.RegionRect, Centered = false, Offset = tree.Offset, Scale = tree.Scale, Modulate = tree.Modulate };
+        // Trädet faller stelt: vinden får inte tag i det längre
         _tall = tree.RegionRect.Size.Y * tree.Scale.Y;
         Position = tree.Position;
         // Ovanför stubben, som står på samma ställe

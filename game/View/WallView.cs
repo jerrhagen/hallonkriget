@@ -7,7 +7,8 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// En ruta gärdsgård eller staket: en mittbit och en arm åt varje håll där grannrutan också är mur.
-/// Skadad ritas med luckor och nedfallna stenar, sönderslagen som en ruin i gräset.
+/// Skadad ritas med luckor och nedfallna stenar, sönderslagen som en ruin i gräset. Stenarna rasar en och en när muren
+/// får stryk, och under bygget läggs den varv för varv.
 /// </summary>
 public partial class WallView : Node2D
 {
@@ -26,9 +27,12 @@ public partial class WallView : Node2D
     /// <summary>Kritstrecket runt rutan när muren är vald, räknat från rutans mitt.</summary>
     private readonly Vector2[] _ring;
 
-    public WallView(Building building, GameState state)
+    private readonly WorldView _world;
+
+    public WallView(Building building, GameState state, WorldView world)
     {
         Building = building;
+        _world = world;
         _state = state;
         _kind = building.Def.Id == "staket" ? "staket" : "mur";
         _variant = new TileRandom(building.Origin.X, building.Origin.Y, 9).Next() < 0.5f ? 0 : 1;
@@ -75,12 +79,28 @@ public partial class WallView : Node2D
     public void Sync()
     {
         if (_state.TickCount >= _holdUntil) (_damage, _stage) = (Building.Damage, Building.Stage);
-        int look = (int)_stage * 256 + Broken * 32;
+        int broken = _stage == BuildingStage.Ruined ? 4 : _stage == BuildingStage.Done ? Broken : 0;
+        if (broken > _broken && _look >= 0) Tumble(_world, 3 + 4 * (broken - _broken));
+        _broken = broken;
+        int look = (int)_stage * 256 + broken * 32 + (_stage == BuildingStage.Construction ? (int)(Built * 14) * 8192 : 0);
         for (int i = 0; i < Order.Length; i++)
             if (Order[i].Part == "mitt" || Joins(Order[i].Dx, Order[i].Dy)) look |= 1 << i;
         if (look == _look) return;
         _look = look;
         QueueRedraw();
+    }
+
+    private int _broken;
+
+    /// <summary>Hur mycket av muren som är lagt, 0 till 1.</summary>
+    private float Built => Building.Def.BuildTicks == 0 ? 0 : Building.WorkDone / (float)Building.Def.BuildTicks;
+
+    /// <summary>Stenar eller spjälor rasar ur muren.</summary>
+    public void Tumble(WorldView world, int count = 9)
+    {
+        var at = WorldView.TileCenter(Building.Origin) + new Vector2(0, 14);
+        world.Life.Burst(_kind == "staket" ? "brada" : "sten", at, 30, count);
+        world.Effects.Thud(at, 0.9f, splinters: _kind == "staket");
     }
 
     private bool Joins(int dx, int dy)
@@ -110,6 +130,9 @@ public partial class WallView : Node2D
                 break;
             default:
                 Piece($"{_kind}_bygge");
+                // Varv för varv nerifrån
+                for (int i = 0; i < Order.Length; i++)
+                    if ((_look & 1 << i) != 0 && Follow(Order[i].Part)) Piece($"{_kind}_{Order[i].Part}_hel_{_variant}", Mathf.Clamp(Built * 1.05f, 0, 1));
                 break;
         }
     }
@@ -135,9 +158,13 @@ public partial class WallView : Node2D
         return true;
     }
 
-    private void Piece(string name)
+    /// <summary>En bit av muren. share är hur stor del av den som syns, räknat nerifrån.</summary>
+    private void Piece(string name, float share = 1)
     {
+        if (share <= 0.02f) return;
         var s = TerrainArt.Get(name);
-        DrawTextureRectRegion(s.Texture, new Rect2(-s.Foot, s.Size), s.Region);
+        float hidden = 1 - share;
+        DrawTextureRectRegion(s.Texture, new Rect2(-s.Foot + new Vector2(0, s.Size.Y * hidden), new Vector2(s.Size.X, s.Size.Y * share)),
+            new Rect2(s.Region.Position + new Vector2(0, s.Region.Size.Y * hidden), new Vector2(s.Region.Size.X, s.Region.Size.Y * share)));
     }
 }

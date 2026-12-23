@@ -27,6 +27,12 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
     /// </summary>
     public byte[] Heights { get; init; } = System.Array.Empty<byte>();
 
+    /// <summary>
+    /// Platsen runt hallonsnåret som gårdarna slåss om, lika långt från alla. Den som håller den vinner (GameState.Thicket.cs).
+    /// Null på kartor utan ett sådant snår.
+    /// </summary>
+    public TerrainArea? Thicket { get; init; }
+
     /// <summary>Namnet som visas, med å, ä och ö. Tomt om filen inte har något. Följer inte med i reprisfilerna.</summary>
     public string Name { get; init; } = "";
 
@@ -93,6 +99,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         {
             Heights = heights,
             Territories = territories.ToArray(),
+            Thicket = root.TryGetProperty("thicket", out var th) ? ParseRect(th, Terrain.RaspberryThicket, id, w, h, "snåret") : null,
             Name = Text(root, "name"),
             About = Text(root, "about"),
         };

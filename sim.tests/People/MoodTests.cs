@@ -75,7 +75,7 @@ public class MoodTests
     }
 
     [Fact]
-    public void JamCountsOnlyWithPancakes()
+    public void JamIsNotAMealOnItsOwn()
     {
         var farm = Empty();
         var table = farm.PlaceDone("kafferepet", 10, 5);
@@ -89,6 +89,21 @@ public class MoodTests
         farm.Run(2);
         Assert.Equal(20 + 60 + 15, p.Mood);
         Assert.Equal(0, table.InputCount(farm.G("sylt")));
+    }
+
+    /// <summary>Hallonen är värda något också för den som inte har råd med pannkakor: sylt på brödet, och något annat emellan gör inget.</summary>
+    [Fact]
+    public void JamGoesOnBreadToo()
+    {
+        var farm = Empty();
+        var table = farm.PlaceDone("kafferepet", 10, 5);
+        foreach (var good in new[] { "knackebrod", "abborre", "sylt" }) farm.Put(table, good);
+        var p = farm.State.SpawnPerson(0, PersonRole.Worker, table.Entrance, "ingen");
+        p.Mood = 20;
+        farm.Run(2);
+        Assert.Equal(20 + 30 + 30 + 15, p.Mood);
+        Assert.Equal(0, table.InputCount(farm.G("sylt")));
+        Assert.True(p.AttackBonusTicks > 0);
     }
 
     [Fact]

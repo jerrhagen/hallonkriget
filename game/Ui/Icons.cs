@@ -35,6 +35,7 @@ public static class Icons
             if (image.IsCompressed()) image.Decompress();
             image.ClearMipmaps();
             image.Convert(Image.Format.Rgba8);
+            HouseArt.AddParts(path, image);
             // Husen har luft ovanför taket. Varorna och symbolerna behåller sin ruta, så att de är lika stora.
             if (path.Contains("/buildings/") && image.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used) image = image.GetRegion(used);
         }

@@ -40,7 +40,7 @@ public sealed partial class GameState
         {
             var tiles = new TilePoint?[home.Def.Recipes.Length];
             recipe = home.NextOutdoorRecipe(r =>
-                (r.Gather ?? home.Def.Gather) is { } g && (tiles[Array.IndexOf(home.Def.Recipes, r)] = FindGatherTile(home.Entrance, g, p.Id, IsInTheEast(p.Owner))) is not null, _needFor ??= NeedFor);
+                (r.Gather ?? home.Def.Gather) is { } g && (tiles[Array.IndexOf(home.Def.Recipes, r)] = FindGatherTile(home, g, p.Id, IsInTheEast(p.Owner))) is not null, _needFor ??= NeedFor);
             if (recipe >= 0) target = tiles[recipe];
         }
         if (recipe < 0 || target is not { } tile || !WalkTo(p, tile)) return false;
@@ -58,12 +58,15 @@ public sealed partial class GameState
     /// Närmaste ruta med något att hämta som ingen annan är på väg till. Vatten går man inte ut i:
     /// fiskaren ställer sig på närmaste strandkant.
     /// </summary>
-    private TilePoint? FindGatherTile(TilePoint from, GatherDef g, int person, bool mirrored = false)
+    private TilePoint? FindGatherTile(Building home, GatherDef g, int person, bool mirrored = false)
     {
+        // Grannens soldater står i snåret: då plockar ingen annan där.
+        bool closed = g.Terrain == Terrain.RaspberryThicket && !MayPickInThicket(home.Owner);
+        var from = home.Entrance;
         bool shore = !TerrainRules.IsPassable(g.Terrain, MoveClass.Foot);
         return NearestTile(from, g.Radius, t =>
             (shore ? Map.IsWalkable(t, MoveClass.Foot) && NextTo(t, g.Terrain) : HasResource(t, g))
-            && !TileWorked(t, person) && Connected(from, t), mirrored);
+            && !(closed && IsAtThicket(t)) && !TileWorked(t, person) && Connected(from, t), mirrored);
     }
 
     /// <summary>Finns det något att ta på rutan? I skogen ska en gran vara fullvuxen.</summary>

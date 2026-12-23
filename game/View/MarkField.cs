@@ -125,7 +125,7 @@ public sealed class MarkField
     public float Sample(Vector2 p, Ground kind)
     {
         var n = Noise(p / 16);
-        float warp = kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, Ground.Path or Ground.Gravel => 0.75f, _ => Warp };
+        float warp = WarpOf(kind);
         var q = p + new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp;
         if (kind is Ground.Path or Ground.Gravel) return _net.Sample(q, kind == Ground.Gravel);
         q -= new Vector2(0.5f, 0.5f);
@@ -145,6 +145,25 @@ public sealed class MarkField
         }
         return sum / 255;
     }
+
+    /// <summary>
+    /// Var en punkt i fältet hamnar när shadern har slingrat det: stigens mitt mellan två rutor är en rät linje i
+    /// fältet, och här på kartan ligger den där den syns. Punkter i rutor.
+    /// </summary>
+    public Vector2 Shown(Vector2 inField, Ground kind)
+    {
+        float warp = WarpOf(kind);
+        var p = inField;
+        // Bruset ändras sakta, så två varv räcker för att hitta punkten som förskjuts hit.
+        for (int i = 0; i < 2; i++)
+        {
+            var n = Noise(p / 16);
+            p = inField - new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp;
+        }
+        return p;
+    }
+
+    private static float WarpOf(Ground kind) => kind switch { Ground.Field or Ground.Yard => 0.25f, Ground.Road => 0.40f, Ground.Path or Ground.Gravel => 0.75f, _ => Warp };
 
     private static void Weights(float f, Span<float> w)
     {

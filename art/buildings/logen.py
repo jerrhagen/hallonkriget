@@ -20,7 +20,7 @@ def draw(faction: str, frame: bool):
     shed = House(x=14, y=y - 4, w=72, d=104, wall=52, rise=34, form="halvtak_v", walls="gles",
                  roof={"torpet": "brader", "storgarden": "plat"}, base=4, overhang=7, seed="halvtak",
                  openings=[Gate(38, 58, 44, leaves=0, inside=_rack)])
-    shed.render(c, clad=0)
+    shed.render(c)
     barn = House(x=86, y=y, w=226, d=128, wall=104, rise=98, form="gavel",
                  walls="panel", roof={"torpet": "halm", "storgarden": "tegel"}, base=8, overhang=11,
                  openings=[Gate(106, 82, 84, leaves=2, inside=_barn), Hatch(113, 128, 36, 34, hay=True),

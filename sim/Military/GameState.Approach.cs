@@ -24,6 +24,8 @@ public sealed partial class GameState
     internal bool IsApproaching(Group g, byte player)
     {
         if (g.IsEmpty || g.Owner == player || Data.Units[g.Unit].Server) return false;
+        // Den som ska till hallonsnåret är inte på väg till gården, fast bärplockarens stuga står alldeles intill.
+        if (HasThicketVictory && g.Order is GroupOrder.Move or GroupOrder.AttackGroup && IsNearThicket(g.Anchor)) return false;
         // Datorns våg syns när den bryter upp: hela kolonnen är på väg då, fast de sista inte har hunnit ut från gården.
         if (Computer(g.Owner) is not { Attacking: true })
         {
