@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Hallonkriget.Game.Ui;
@@ -54,7 +55,8 @@ public sealed class AutoSaves
         if (_since < _every || _writing is not null) return;
         _since = 0;
         byte[] bytes = match();
-        _writing = Task.Run(() => Write(bytes, DateTime.Now));
+        // En egen tråd: i den gemensamma kön kan det dröja, och matchen kan vara på väg att stängas.
+        _writing = Task.Factory.StartNew(() => Write(bytes, DateTime.Now), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     /// <summary>Matchen är avgjord eller lämnad som den ska. Filerna får ligga kvar, för den som vill gå tillbaka en bit.</summary>
