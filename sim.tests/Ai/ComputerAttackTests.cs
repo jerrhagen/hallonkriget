@@ -8,7 +8,7 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Sim.Tests.Ai;
 
 /// <summary>
-/// Datorns anfall med flera grannar och på långa avstånd: djuren väntar i logen, de långsamma går först, ingen ger sig
+/// Datorns anfall med flera grannar och på långa avstånd: de långsamma går först, ingen ger sig
 /// av strax före kafferasten, och när en granne är ute går armén hem innan den tar sig an nästa.
 /// </summary>
 public class ComputerAttackTests
@@ -30,21 +30,10 @@ public class ComputerAttackTests
 
     private static Building Home(GameState s, int player) => s.Buildings.First(b => b.Owner == player);
 
-    private static Building Barn(GameState s, params (string Good, int Count)[] stock)
+    private static void Squad(GameState s, string unit, int count, int x, int y, byte owner = 0)
     {
-        var barn = s.PlaceForTest(0, s.Data.Building("logen"), new TilePoint(16, 8));
-        barn.CompleteAtOnce(Array.Empty<GoodAmount>());
-        foreach (var (good, count) in stock)
-            for (int i = 0; i < count; i++) Assert.True(barn.PutInput(s.Data.GoodIndex(good)));
-        return barn;
+        for (int i = 0; i < count; i++) s.SpawnSoldier(owner, s.Data.Unit(unit), new TilePoint(x + i % 5, y + i / 5));
     }
-
-    private static void Squad(GameState s, string unit, int count, int x, int y)
-    {
-        for (int i = 0; i < count; i++) s.SpawnSoldier(0, s.Data.Unit(unit), new TilePoint(x + i % 5, y + i / 5));
-    }
-
-    private static int Count(GameState s, string unit) => s.People.Count(p => p.Owner == 0 && p.Unit == s.Data.Unit(unit).Index);
 
     /// <summary>Ett tick, där ingen blir hungrig och datorn alltid har kaffe.</summary>
     private static void Tick(GameState s)
@@ -66,35 +55,6 @@ public class ComputerAttackTests
     {
         for (int i = 0; i < max && !done(); i++) Tick(s);
         Assert.True(done(), $"efter {max} tick: inte {what}");
-    }
-
-    [Fact]
-    public void TheAnimalsStayInTheBarnUntilTheAttack()
-    {
-        var s = ThreeFarms();
-        Barn(s, ("gas", 10));
-        Squad(s, "hogaffelgardet", 10, 10, 22);
-        RunTo(s, 31 * Minute);
-        Assert.Equal(0, Count(s, "gasskvadronen"));
-        Assert.False(s.Computer(0)!.Attacking);
-
-        // Med tio till är de 20, och de 10 gässen i logen räknas med.
-        Squad(s, "hogaffelgardet", 10, 10, 28);
-        RunUntil(s, () => s.Computer(0)!.Attacking, 200, "till anfall");
-        Assert.Equal(10, Count(s, "gasskvadronen"));
-        RunUntil(s, () => s.Groups.Any(g => g.Unit == s.Data.Unit("gasskvadronen").Index && g.Order != GroupOrder.Idle), 3 * Minute, "gässen är med i vågen");
-    }
-
-    [Fact]
-    public void TheAnimalsComeOutWhenTheEnemyIsHere()
-    {
-        var s = ThreeFarms();
-        Barn(s, ("gas", 10));
-        RunTo(s, 100);
-        Assert.Equal(0, Count(s, "gasskvadronen"));
-        s.SpawnSoldier(1, s.Data.Unit("rafsbrigaden"), new TilePoint(22, 16));
-        RunTo(s, 200);
-        Assert.Equal(10, Count(s, "gasskvadronen"));
     }
 
     [Fact]
@@ -138,6 +98,8 @@ public class ComputerAttackTests
         RunTo(s, armyAt * Minute + Minute / 2);
         Squad(s, "hogaffelgardet", 20, 10, 22);
         Squad(s, "rafsbrigaden", 10, 18, 22);
+        // Grannen har folk kvar, annars går datorn direkt.
+        Squad(s, "rafsbrigaden", 18, 50, 22, owner: 1);
         RunUntil(s, () => s.Computer(0)!.Attacking, 6 * Minute, "till anfall");
         Assert.InRange(s.TickCount / Minute, latest == 32 ? 31 : 41, latest);
     }

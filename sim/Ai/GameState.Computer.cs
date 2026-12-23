@@ -47,7 +47,7 @@ public sealed partial class GameState
             Staff(player, plan, level);
             Trade(player, plan);
             ChooseRecipes(player, plan);
-            Arm(player, ai, plan, level);
+            Arm(player, plan, level);
             MergeAtHome(player.Id, home);
             Defend(player, ai, home);
             Attack(player, ai, plan, level, home);
@@ -459,14 +459,9 @@ public sealed partial class GameState
 
     // ---- Armén ----
 
-    /// <summary>
-    /// Logen gör enheterna i planens ordning. Djuren står kvar i logen tills de behövs, när anfallet ska gå eller
-    /// fienden är här: där äter de inget. En gås blir hungrig lika fort som en traktor men har en fjärdedel så mycket
-    /// humör, så en flock som väntar på gården äter upp maten för alla andra och går till anfall halvt uppgiven.
-    /// </summary>
-    private void Arm(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level)
+    /// <summary>Logen gör enheterna i planens ordning.</summary>
+    private void Arm(Player player, ComputerPlan plan, DifficultyPlan level)
     {
-        bool animals = ai.Attacking || ai.Mustering || ai.Threatened;
         int servers = 0;
         foreach (var p in _people)
             if (p.Owner == player.Id && p.Unit >= 0 && Data.Units[p.Unit].Server) servers++;
@@ -477,7 +472,7 @@ public sealed partial class GameState
             foreach (var (unit, max) in plan.Army)
             {
                 var u = Data.Units[unit];
-                if (!u.AllowedFor(player.Faction) || (u.Recruits == 0 && !animals)) continue;
+                if (!u.AllowedFor(player.Faction)) continue;
                 // Taket gäller inte när rekryterna blir stående: hellre en räfsa än en tomhänt.
                 if (UnitCount(player.Id, unit) >= max && (u.Recruits == 0 || RecruitsIn(barn).Count < IdleRecruits)) continue;
                 // Drängarna först när det finns några att bjuda: fem soldater per dräng.
@@ -491,27 +486,6 @@ public sealed partial class GameState
         foreach (var g in _groups)
             if (g.Owner == player.Id && !g.IsEmpty && g.Columns != IntMath.Min(level.Columns, Data.Units[g.Unit].GroupMax))
                 g.Columns = IntMath.Min(level.Columns, Data.Units[g.Unit].GroupMax);
-    }
-
-    /// <summary>Djuren som logen kan släppa ut med en gång, i hela flockar och högst så många som planen vill ha.</summary>
-    private int AnimalsReady(byte player, ComputerPlan plan)
-    {
-        int ready = 0;
-        foreach (var (unit, max) in plan.Army)
-        {
-            var u = Data.Units[unit];
-            if (u.Recruits > 0 || !u.AllowedFor(_players[player].Faction)) continue;
-            int room = max - UnitCount(player, unit);
-            foreach (var barn in _buildings)
-            {
-                if (barn.Owner != player || !barn.Def.Barracks || barn.Stage != BuildingStage.Done || barn.IsTaken) continue;
-                if (u.Ammo is { } ammo && !barn.IsBlocked(ammo.Good) && barn.InputCount(ammo.Good) == 0) continue;
-                int squads = int.MaxValue;
-                foreach (var a in u.Gear) squads = IntMath.Min(squads, barn.InputCount(a.Good) / (a.Count * u.Squad));
-                for (; squads > 0 && room > 0; squads--, room -= u.Squad) ready += u.Squad;
-            }
-        }
-        return ready;
     }
 
     /// <summary>Halva grupper av samma slag som står hemma går ihop, så att de slåss i en linje i stället för en och en.</summary>
@@ -569,7 +543,6 @@ public sealed partial class GameState
             }
             if (threat is not null) break;
         }
-        ai.Threatened = threat is not null;
         // Den som flyr hem till sin egen gård förföljs inte.
         if (!ai.Attacking)
             foreach (var g in _groups)
@@ -640,14 +613,10 @@ public sealed partial class GameState
         int army = ArmySize(player.Id), theirs = ArmyAgainst(player.Id, home);
         if (!ai.Attacking)
         {
-            int animals = AnimalsReady(player.Id, plan);
             // När striden väl har börjat räcker en mindre armé, och den som är dubbelt så stark går till motanfall med ännu färre.
-            int ready = army + animals, enough = !ai.WasAttacked ? level.AttackAt : ready >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
-            ai.Mustering = (level.Attacks || ai.WasAttacked) && ready >= enough && ready * 100 >= theirs * level.EdgePercent && TickCount >= level.NotBefore
-                && CoffeeForBreak(player.Id) && ArrivesBeforeBreak(player.Id, home);
-            // Djuren släpps ut först, och vågen går när de har ställt upp sig.
-            if (!ai.Mustering || animals > 0 || !AllInGroups(player.Id)) return;
-            ai.Mustering = false;
+            int enough = !ai.WasAttacked ? level.AttackAt : army >= 2 * theirs ? level.AgainAt / 2 : level.AgainAt;
+            if (!(level.Attacks || ai.WasAttacked) || army < enough || army * 100 < theirs * level.EdgePercent || TickCount < level.NotBefore || !CoffeeForBreak(player.Id)
+                || (army < 2 * theirs && !ArrivesBeforeBreak(player.Id, home))) return;
             ai.Attacking = ai.WasAttacked = true;
             ai.Against = EnemyToAttack(player.Id, home);
             StartWave(player.Id, ai, level, home);
@@ -678,7 +647,7 @@ public sealed partial class GameState
             int atHome = 0;
             foreach (var g in _groups)
                 if (g.Owner == player.Id && IsFightingGroup(g) && WaitsAtHome(g, home)) atHome += g.Members.Count;
-            if (atHome >= level.Wave && ArrivesBeforeBreak(player.Id, home)) StartWave(player.Id, ai, level, home);
+            if (atHome >= level.Wave && (army >= 2 * theirs || ArrivesBeforeBreak(player.Id, home))) StartWave(player.Id, ai, level, home);
         }
 
         var target = EnemyBuildingToTake(player.Id, home);
@@ -702,13 +671,6 @@ public sealed partial class GameState
                 MoveGroup(player.Id, g.Id, GroupCenter(biggest));
     }
 
-    private bool AllInGroups(byte player)
-    {
-        foreach (var p in _people)
-            if (p.Owner == player && p.Role == PersonRole.Soldier && p.Group < 0 && IsFighter(p)) return false;
-        return true;
-    }
-
     private void EndAttack(byte player, ComputerState ai, Building home)
     {
         ai.Attacking = false;
@@ -725,7 +687,8 @@ public sealed partial class GameState
     /// <summary>
     /// Hinner de som väntar hemma fram och slåss innan nästa kafferast? Annars står de stilla framför fienden
     /// i en minut, långt från kaffet, medan djuren går vidare ensamma. Då är det bättre att dricka kaffet hemma
-    /// och gå när rasten är slut. Är vägen så lång att det aldrig går att hinna går de strax efter rasten.
+    /// och gå när rasten är slut. Den som är dubbelt så stark frågar inte: då gäller det att komma fram innan
+    /// fienden har rustat nya soldater. Är vägen så lång att det aldrig går att hinna går de strax efter rasten.
     /// </summary>
     private bool ArrivesBeforeBreak(byte player, Building home)
     {
@@ -954,11 +917,6 @@ public sealed class ComputerState
     public int NextStepTick { get; internal set; }
     public bool WasAttacked { get; internal set; }
     public bool Attacking { get; internal set; }
-    /// <summary>Anfallet är på väg: logen släpper ut djuren.</summary>
-    public bool Mustering { get; internal set; }
-    /// <summary>Fienden är nära gården.</summary>
-    public bool Threatened { get; internal set; }
-
     /// <summary>Grannen som anfallet gäller. Det tar slut när hen är ute, och nästa granne är ett nytt anfall.</summary>
     public byte Against { get; internal set; } = GameMap.NoOwner;
     /// <summary>När den senaste vågen började gå, och var den samlas.</summary>
@@ -999,8 +957,6 @@ public sealed class ComputerState
         h.Add(WasAttacked);
         h.Add(Attacking);
         h.Add(Against);
-        h.Add(Mustering);
-        h.Add(Threatened);
         h.Add(WaveStart);
         h.Add(Rally.X);
         h.Add(Rally.Y);
