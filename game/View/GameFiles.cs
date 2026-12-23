@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using Godot;
 using Hallonkriget.Sim.Ai;
@@ -26,7 +28,6 @@ public static class GameFiles
         if (Godot.FileAccess.FileExists("res://data/goods.json"))
         {
             string target = ProjectSettings.GlobalizePath("user://speldata");
-            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
             Unpack("res://data", target);
             return target;
         }
@@ -37,19 +38,33 @@ public static class GameFiles
         throw new DirectoryNotFoundException("Hittar inte speldatan (data/goods.json)");
     }
 
-    /// <summary>Kopierar en mapp ur programmets paket till en vanlig mapp på disken.</summary>
+    /// <summary>
+    /// Kopierar en mapp ur programmets paket till en vanlig mapp på disken. Bara det som skiljer sig skrivs: efter en
+    /// uppdatering det som är nytt, annars ingenting, så att två spel som är igång samtidigt inte rycker undan filerna för varandra.
+    /// </summary>
     private static void Unpack(string from, string to)
     {
         Directory.CreateDirectory(to);
         using var dir = DirAccess.Open(from);
         if (dir is null) return;
+        var kept = new HashSet<string>();
         foreach (string name in dir.GetFiles())
         {
             // Godot kan lägga .import och .remap bredvid; bara speldatans egna filer ska med.
             if (!name.EndsWith(".json")) continue;
-            File.WriteAllBytes(Path.Combine(to, name), Godot.FileAccess.GetFileAsBytes($"{from}/{name}"));
+            string file = Path.Combine(to, name);
+            byte[] bytes = Godot.FileAccess.GetFileAsBytes($"{from}/{name}");
+            kept.Add(name);
+            if (!File.Exists(file) || !bytes.AsSpan().SequenceEqual(File.ReadAllBytes(file))) File.WriteAllBytes(file, bytes);
         }
-        foreach (string sub in dir.GetDirectories()) Unpack($"{from}/{sub}", Path.Combine(to, sub));
+        foreach (string sub in dir.GetDirectories())
+        {
+            kept.Add(sub);
+            Unpack($"{from}/{sub}", Path.Combine(to, sub));
+        }
+        // Det som en äldre version hade men inte den här.
+        foreach (string old in Directory.GetFiles(to)) if (!kept.Contains(Path.GetFileName(old))) File.Delete(old);
+        foreach (string old in Directory.GetDirectories(to)) if (!kept.Contains(Path.GetFileName(old))) Directory.Delete(old, recursive: true);
     }
 
     public static GameData LoadData() => GameData.FromFiles(ReadText);

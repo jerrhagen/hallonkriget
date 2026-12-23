@@ -35,7 +35,7 @@ public static class Catalog
         new[] { "timmer", "brador", "ved", "sten", "skrot", "jarn", "lader", "verktyg" },
         new[] { "sad", "potatis", "ho", "mjol", "hallon", "kart", "vatten" },
         new[] { "agg", "mjolk", "ull", "skinn", "hona", "gas", "gris", "sugga" },
-        new[] { "knackebrod", "abborre", "pannkakor", "korv", "sylt", "svagdricka", "kaffe", "surrogatkaffe" },
+        new[] { "knackebrod", "abborre", "pannkakor", "korv", "sylt", "saft", "svagdricka", "kaffe", "surrogatkaffe" },
         new[] { "rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans",
             "traktor", "bensin" },
     };
@@ -64,7 +64,6 @@ public static class Catalog
         ["kvarnen"] = "Mal säd till mjöl.",
         ["bagarstugan"] = "Bakar knäckebröd av mjöl, vatten och ved.",
         ["slakteriet"] = "Grisen blir korv och skinn.",
-        ["bryggstugan"] = "Brygger svagdricka, som får folk att arbeta fortare.",
         ["smedjan"] = "Smälter skrot till järn och smider av det.",
         ["stickstugan"] = "Stickar mössor av ull.",
         ["garveriet"] = "Garvar skinn till läder.",
@@ -81,13 +80,21 @@ public static class Catalog
 
     /// <summary>Raden om hur matchen börjar, i Nytt spel.</summary>
     public static string Describe(MatchStart start) => start == MatchStart.Quick
-        ? "Alla får en gård som redan går runt, och mer i förråden. En match tar en dryg halvtimme."
-        : "Alla börjar med en stuga och sexton brädor. En match tar ungefär en timme.";
+        ? "Alla får en gård som redan går runt. En match tar en dryg halvtimme."
+        : "Från en stuga och två hus. En match tar ungefär en timme.";
+
+    /// <summary>Raden om hur matchen går att vinna.</summary>
+    public static string Describe(GameData data, VictoryRule victory) => victory == VictoryRule.StoresOnly
+        ? "Ta alla grannens förråd."
+        : $"Ta grannens förråd, eller {Hold(data)}.";
+
+    /// <summary>"koka tio burkar sylt och håll snåret i tio minuter".</summary>
+    private static string Hold(GameData data) => data.Thicket is { } r ? $"koka {NarratorLines.Word(r.Jars)} burkar sylt och håll snåret i {NarratorLines.Word(r.HoldTicks / (60 * GameState.TicksPerSecond))} minuter" : "";
 
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
-        ? "Rostar eget kaffe. Har höns med syfingerborgar och en vedkatapult."
-        : "Säljer mjölk för kaffe men köper bensin. Har fläskkavalleri och traktor.";
+        ? "Börjar med höns och ett rosteri, och gör eget kaffe. Har en vedkatapult."
+        : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
 
@@ -98,7 +105,8 @@ public static class Catalog
         ["barplockarstugan"] = ("Plockar ", new[] { ("hallon", "hallon i snåret"), ("kart", "kårt under plommonträden") }),
         ["honshuset"] = ("Säd blir ", new[] { ("agg", "ägg"), ("hona", "höns") }),
         ["grisstian"] = ("Föder upp ", new[] { ("gris", "grisar"), ("sugga", "suggor att rida på") }),
-        ["koket"] = ("Gör ", new[] { ("pannkakor", "pannkakor"), ("sylt", "sylt") }),
+        ["koket"] = ("Gör ", new[] { ("pannkakor", "pannkakor"), ("sylt", "sylt av hallon, till pannkakor och bröd") }),
+        ["bryggstugan"] = ("Brygger ", new[] { ("svagdricka", "svagdricka av säd, som får folk att arbeta fortare"), ("saft", "saft av hallon, som får dem att gå fortare") }),
         ["snickarboden"] = ("Gör ", new[] { ("verktyg", "verktyg"), ("rafsa", "räfsor"), ("tralans", "trälansar"), ("slangbella", "slangbellor") }),
     };
 

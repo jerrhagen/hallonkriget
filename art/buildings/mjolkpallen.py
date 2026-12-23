@@ -56,6 +56,7 @@ def draw(faction: str = "storgarden", frame: bool = False):
     c.fill([(84, y + 7), (89, y + 2), (110, y + 2), (107, y + 7)], wood, width=1.1)
     c.fill([(84, y + 7), (107, y + 7), (107, y + 10), (84, y + 10)], dark, width=0.9)
     props.bucket(c, 32, b - 13, s=0.95)
+    c.kalla("fjaril", (30, y - 40), "alltid")
     props.weeds(c, 14, y + 7, n=5, h=12)
     props.weeds(c, 119, y - 2, n=4, h=12)
     return c

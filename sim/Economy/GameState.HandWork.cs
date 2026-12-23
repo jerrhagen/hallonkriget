@@ -64,7 +64,7 @@ public sealed partial class GameState
 
     /// <summary>Finns det något att hämta inom räckhåll? En skog som växer räknas, för granarna blir stora av sig själva.</summary>
     private bool HasSource(Building b, GatherDef g) =>
-        FindGatherTile(b.Entrance, g, -1) is not null || (g.Terrain == Terrain.Forest && AnyTerrainNear(b.Entrance, g.Terrain, g.Radius));
+        FindGatherTile(b, g, -1) is not null || (g.Terrain == Terrain.Forest && AnyTerrainNear(b.Entrance, g.Terrain, g.Radius));
 
     /// <summary>Hantlangaren som inte har något annat att göra går till närmaste förråd och börjar såga. Kollas en gång i sekunden.</summary>
     private void FindHandWork(Person p)

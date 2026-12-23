@@ -13,7 +13,7 @@ using Hallonkriget.Sim.People;
 /// vinstandel per läger och svårighetsgrad, matchlängd, arméerna när de anfaller och vad i
 /// produktionsträdet som används.
 ///
-///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--snabb] [--visa] [--fro=0]
+///   dotnet run --project sim.cli -c Release -- dator [matcher] [svårighet] [svårighet 2] [--karta=grannarna] [--minuter=120] [--snabb] [--bara-bodarna] [--visa] [--fro=0]
 ///   dotnet run --project sim.cli -c Release -- dator 1000 normal
 ///   dotnet run --project sim.cli -c Release -- dator 400 svar normal      (svår mot normal, lägren byts varannan match)
 /// </summary>
@@ -31,13 +31,15 @@ public static class Tournament
         public int AttackMinute = -1, AttackTick, AttackArmy, AttackKinds;
         /// <summary>Ticket då utkiken varslade om det första anfallet mot gården, och då det första slaget eller huset där kom, eller -1.</summary>
         public int WarnedTick = -1, HitTick = -1;
+        /// <summary>Sekunder som gården höll hallonsnåret, sekunden då den först gjorde det (eller -1), och då sylten räckte (eller -1).</summary>
+        public int Held, HeldFrom = -1, JamFrom = -1;
         /// <summary>Hus, folk och soldater var tionde minut.</summary>
         public readonly List<(int Buildings, int People, int Army, int Idle)> Curve = new();
         public int[] Equipped = Array.Empty<int>(), Produced = Array.Empty<int>(), Built = Array.Empty<int>(), Eaten = Array.Empty<int>();
     }
 
     /// <summary>Winner är spelarens nummer, eller -1.</summary>
-    public sealed record Result(int Winner, int Minutes, Side[] Sides);
+    public sealed record Result(int Winner, int Minutes, Side[] Sides, bool AtThicket = false, int Swings = 0);
 
     public static void Run(string[] args, string dataDir)
     {
@@ -50,18 +52,19 @@ public static class Tournament
         int seedFrom = int.Parse(Option(args, "fro") ?? "0");
         bool show = args.Contains("--visa");
         var start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal;
+        var victory = args.Contains("--bara-bodarna") ? VictoryRule.StoresOnly : VictoryRule.ThicketOrStores;
         int dumpAt = int.Parse(Option(args, "dumpa") ?? "-1");
 
         var data = GameData.FromFiles(name => File.ReadAllText(Path.Combine(dataDir, name)));
         var map = MapDef.Parse(File.ReadAllText(Path.Combine(dataDir, "maps", mapId + ".json")));
-        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}, högst {maxMinutes} minuter");
+        Console.WriteLine($"{matches} matcher dator mot dator på {map.Id}, {Name(first)} mot {Name(second)}{(start == MatchStart.Quick ? ", snabbstart" : "")}{(victory == VictoryRule.StoresOnly ? ", bara bodarna" : "")}, högst {maxMinutes} minuter");
 
         var sw = Stopwatch.StartNew();
         var results = new Result[matches];
         int done = 0;
         Parallel.For(0, matches, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
         {
-            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start);
+            results[i] = Play(data, map, seedFrom + i, first, second, maxMinutes, show && matches == 1, dumpAt, int.Parse(Option(args, "var") ?? "5"), start, victory);
             int n = Interlocked.Increment(ref done);
             if (!show && n % 100 == 0) Console.Error.WriteLine($"  {n} klara");
         });
@@ -89,6 +92,7 @@ public static class Tournament
             Console.WriteLine($"Matchlängd när någon vann: snitt {lengths.Average():F0} minuter ({lengths[0]}–{lengths[^1]}), " +
                 $"en fjärdedel under {lengths[lengths.Count / 4]}, en fjärdedel över {lengths[lengths.Count * 3 / 4]}.");
         }
+        Thicket(results);
         // Vem gick till anfall först, och hjälpte det?
         var opening = results.Select(r => r.Sides.Where(x => x.AttackMinute >= 0).OrderBy(x => x.AttackTick).FirstOrDefault()).OfType<Side>().ToList();
         if (opening.Count > 0)
@@ -144,21 +148,43 @@ public static class Tournament
         Console.WriteLine($"Används aldrig: byggnader {(idleBuildings.Count == 0 ? "inga" : string.Join(", ", idleBuildings))}; varor {(idleGoods.Count == 0 ? "inga" : string.Join(", ", idleGoods))}.");
     }
 
+    /// <summary>Hur ofta och när matcherna avgjordes vid hallonsnåret, och hur mycket det byter ägare.</summary>
+    private static void Thicket(Result[] results)
+    {
+        var there = results.Where(r => r.AtThicket).ToList();
+        int n = results.Length;
+        Console.WriteLine($"Avgjorda vid snåret: {Percent(there.Count, n)}, med förråden {Percent(results.Count(r => r.Winner >= 0 && !r.AtThicket), n)}. Vid snåret vann Torpet {Percent(there.Count(r => r.Sides[r.Winner].Faction == Faction.Torpet), there.Count)}, " +
+            $"och med förråden {Percent(results.Count(r => r.Winner >= 0 && !r.AtThicket && r.Sides[r.Winner].Faction == Faction.Torpet), results.Count(r => r.Winner >= 0 && !r.AtThicket))}.");
+        foreach (var (what, those) in new[] { ("vid snåret", there), ("med förråden", results.Where(r => r.Winner >= 0 && !r.AtThicket).ToList()) })
+            if (those.Count > 0) Console.WriteLine($"  Längden {what}: {those.Average(r => r.Minutes):F0} minuter i snitt ({those.Min(r => r.Minutes)}–{those.Max(r => r.Minutes)}).");
+        var held = results.Where(r => r.Sides.Any(s => s.HeldFrom >= 0)).ToList();
+        if (held.Count == 0) return;
+        Console.WriteLine($"  Första vakten vid snåret minut {held.Average(r => r.Sides.Where(s => s.HeldFrom >= 0).Min(s => s.HeldFrom) / 60.0):F0}. Snåret bytte ägare {results.Average(r => r.Swings):F1} gånger per match, och hölls av någon {results.Average(r => r.Sides.Sum(s => s.Held) / 60.0):F0} minuter.");
+        foreach (var f in new[] { Faction.Torpet, Faction.Storgarden })
+        {
+            var sides = results.SelectMany(r => r.Sides).Where(s => s.Faction == f).ToList();
+            if (sides.Count == 0) continue;
+            var jam = sides.Where(s => s.JamFrom >= 0).ToList();
+            Console.WriteLine($"  {f} höll det {sides.Average(s => s.Held / 60.0):F1} minuter, och hade sylten i {Percent(jam.Count, sides.Count)} av matcherna, minut {(jam.Count > 0 ? jam.Average(s => s.JamFrom / 60.0) : 0):F0}.");
+        }
+    }
+
     private static int Kinds(GameData data, Side s) => data.Units.Count(u => !u.Server && s.Equipped[u.Index] > 0);
 
     /// <summary>En match. Lägren byter sida varannan match, så att kartan inte avgör, och svårigheterna byter läger varannan omgång om två.</summary>
-    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal)
+    public static Result Play(GameData data, MapDef map, int index, Difficulty first, Difficulty second, int maxMinutes, bool show = false, int dumpAt = -1, int showEvery = 5, MatchStart start = MatchStart.Normal, VictoryRule victory = VictoryRule.ThicketOrStores)
     {
         bool swap = index % 2 == 1, swapLevels = index / 2 % 2 == 1;
         var west = swap ? Faction.Storgarden : Faction.Torpet;
         var east = swap ? Faction.Torpet : Faction.Storgarden;
         var setup = MatchSetup.OnMap((ulong)(1958_07_14 + index), map, data,
-            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start };
+            new PlayerSetup(west, true, null, swapLevels ? second : first), new PlayerSetup(east, true, null, swapLevels ? first : second)) with { Start = start, Victory = victory };
         var state = GameState.NewMatch(setup);
         var sides = state.Players.Select(p => new Side { Faction = p.Faction, Difficulty = p.Difficulty }).ToArray();
         var none = Array.Empty<Command>();
         var lookouts = state.Players.Select(p => new Lookout(p.Id)).ToArray();
-        int minute = 0;
+        int minute = 0, swings = 0;
+        byte lastHolder = GameMap.NoOwner;
         while (state.Winner < 0 && minute < maxMinutes)
         {
             for (int t = 0; t < 60 * GameState.TicksPerSecond && state.Winner < 0; t++)
@@ -166,6 +192,16 @@ public static class Tournament
                 state.Tick(none);
                 foreach (var q in state.People) if (q.WaitTicks > 0) sides[q.Owner].Waited++;
                 if (t % GameState.TicksPerSecond != 0) continue;
+                if (state.ThicketHolder is var holder && holder != GameMap.NoOwner)
+                {
+                    sides[holder].Held++;
+                    if (sides[holder].HeldFrom < 0) sides[holder].HeldFrom = state.TickCount / GameState.TicksPerSecond;
+                    if (lastHolder != GameMap.NoOwner && lastHolder != holder) swings++;
+                    lastHolder = holder;
+                }
+                if (data.Thicket is { } rules)
+                    foreach (var p in state.Players)
+                        if (sides[p.Id].JamFrom < 0 && state.JarsMade(p.Id) >= rules.Jars) sides[p.Id].JamFrom = state.TickCount / GameState.TicksPerSecond;
                 foreach (var p in state.Players)
                 {
                     if (sides[p.Id].HitTick >= 0) continue;
@@ -211,14 +247,14 @@ public static class Tournament
                 }
         }
         if (show) ShowEnd(state, minute);
-        return new Result(state.Winner, minute, sides);
+        return new Result(state.Winner, minute, sides, state.WonAtThicket, swings);
     }
 
     /// <summary>Slåss någon på gården, eller håller någon på att ta ett hus där?</summary>
     private static bool IsHit(GameState state, byte player)
     {
         var houses = state.Buildings.Where(b => b.Owner == player && !b.Def.IsWall && b.Stage != BuildingStage.Ruined).ToList();
-        return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 &&
+        return houses.Any(b => b.CaptureTicks > 0 || b.SiegeTicks > 0) || state.People.Any(p => p.Owner == player && p.CombatTicks > 0 && !(state.HasThicketVictory && state.IsAtThicket(p.Tile)) &&
             houses.Any(b => Math.Max(Math.Abs(b.Entrance.X - p.Tile.X), Math.Abs(b.Entrance.Y - p.Tile.Y)) <= 12));
     }
 

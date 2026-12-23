@@ -44,7 +44,7 @@ public partial class PersonView : Node2D
     private GroupFlag? _flag;
     private Vector2 _offset, _lastSim;
     private Vector2 _from, _to, _drawn, _jolt;
-    private float _pace;
+    private float _pace, _lift;
     private int _carrying = -2, _carryingCount;
     private int _unit = -1, _hopUntil, _strikes, _hits, _loadedAt, _eatUntil;
     private bool _shuffling, _noCoffee, _caught, _sits, _swung, _settled;
@@ -177,6 +177,12 @@ public partial class PersonView : Node2D
     {
         // Den som klev i en råttfälla gjorde det mitt på rutan.
         if (_caught || _hopUntil > state.TickCount) return Vector2.Zero;
+        // Stigen och bygget bestämmer var hen går (FarmLife)
+        if (_world.Life.Offset(Person, sim, _to) is { } led)
+        {
+            if (!Person.IsMoving && !Person.Inside) _world.Places.Reserve(Person.Id, sim + led, Half, Height);
+            return led;
+        }
         if (_work is not null) return _work.At - sim;
         if (Person.Role == PersonRole.Soldier && Person.Job == PersonJob.Soldiering)
         {
@@ -291,11 +297,24 @@ public partial class PersonView : Node2D
         float off = _offset.DistanceTo(wanted);
         _shuffling = stepping || off > (_shuffling || Person.CombatTicks > 0 ? 0.5f : 8);
         // Den som satt kvar vid bordet skyndar sig ikapp.
-        if (_shuffling) _offset = _offset.MoveToward(wanted, Birds && Person.Foe >= 0 ? 15 : Late ? 14 : Person.Role == PersonRole.Soldier ? 8 : stepping ? Mathf.Max(5, off / 12) : 6);
+        // Den som ger sig av från sin fläck, eller kommer ut genom en dörr, är snart ute på stigen. Den som bara byter fläck går dit i lugn takt.
+        if (_shuffling) _offset = _offset.MoveToward(wanted, Birds && Person.Foe >= 0 ? 15 : Late ? 14 : Person.Role == PersonRole.Soldier ? Mathf.Clamp(off * 0.35f, 8, 16)
+            : stepping ? Mathf.Clamp(off * 0.35f, 5, 16) : 6);
     }
+
+    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats.</summary>
+    public void ComeFrom(Vector2 sill)
+    {
+        _offset = sill - _lastSim;
+        _from = _to = Position = _drawn = sill;
+    }
+
+    /// <summary>Lämnade nyss det hen bar.</summary>
+    public bool DroppedOff { get; private set; }
 
     public void Sync(bool snap)
     {
+        DroppedOff = Person.Carrying < 0 && _carrying >= 0;
         var state = State;
         var sim = SimPosition();
         var before = _offset;
@@ -657,10 +676,12 @@ public partial class PersonView : Node2D
     private void FaceStanding(GameState state, Group? group)
     {
         if (_work is not null) _doll.Face(new Vector2(_work.Side, 0));
-        if (IsHammering(Person)) _doll.Face(new Vector2(-_offset.X, 0));
+        if (IsHammering(Person)) _doll.Face(new Vector2(_world.Life.Doing(Person.Id)?.Side ?? -_offset.X, 0));
+        bool admires = _world.Life.Admires(Person.Id);
+        if (admires) _doll.Face(new Vector2(0, -1));
         if (Person.Role != PersonRole.Soldier)
         {
-            if (!_settled && Person.Job == PersonJob.Idle) LookAround();
+            if (!_settled && !admires && Person.Job == PersonJob.Idle) LookAround();
             _settled = true;
             return;
         }
@@ -749,10 +770,10 @@ public partial class PersonView : Node2D
                 _doll.Play("sur");
                 break;
             case PersonJob.Building or PersonJob.Repairing:
-                _doll.Play("hamra");
+                _doll.Play(_world.Life.Doing(Person.Id) is { } doing ? doing.Motion ?? "hamra" : "hamra");
                 break;
             case PersonJob.Treading or PersonJob.LayingGravel:
-                _doll.Play("stampa");
+                _doll.Play(Person.Job == PersonJob.LayingGravel ? "kratta" : "stampa");
                 break;
             case PersonJob.Gathering when _work is { Motion: not "" } && _doll.Can(_work.Motion):
                 _doll.Play(_work.Motion);
@@ -867,8 +888,11 @@ public partial class PersonView : Node2D
         _doll.OnScreen = view.HasPoint(Position);
         _doll.Advance(seconds, Position.DistanceTo(_drawn) / _doll.Scale.X);
         _drawn = Position;
+        if (Person.Unit >= 0 && _data.Units[Person.Unit].Vehicle) _world.Life.Rolled(Person.Id, Position);
+        // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
+        _lift = _world.Life.LiftOf(Person.Id, alpha);
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);
-        _doll.Position = _jolt + Lunge();
+        _doll.Position = _jolt + Lunge() - new Vector2(0, _lift);
         if (_flag is null) return;
         _flag.Position = new Vector2(-Heading * Mathf.Max(11, FootWidth * 0.55f), -2);
         _flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);

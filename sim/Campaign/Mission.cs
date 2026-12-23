@@ -168,7 +168,7 @@ public sealed record WaveGroup(int Unit, int Count, TilePoint At, int[] Targets,
 
 public enum ConditionKind : byte
 {
-    Built, Placed, Staffed, Made, Have, Profession, Paths, Trades, Blocked, Equipped, Traps, Gone, Goal, Minute, Gravel, Crowded,
+    Built, Placed, Staffed, Made, Have, Profession, Paths, Trades, Blocked, Equipped, Traps, Gone, Goal, Minute, Gravel, Crowded, Thicket,
 }
 
 /// <summary>

@@ -22,6 +22,9 @@ public static class Settings
     /// <summary>[spel] prat: rådgivarens prat. Varningarna går inte att slå av.</summary>
     public static bool Chatter { get; private set; } = true;
 
+    /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
+    public static bool NewVersions { get; private set; } = true;
+
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; }
     public static int Scale { get; private set; } = 100;
@@ -42,6 +45,7 @@ public static class Settings
         if (file.Load(Path) == Error.Ok)
         {
             Chatter = file.GetValue("spel", "prat", Chatter).AsBool();
+            NewVersions = file.GetValue("spel", "nya_versioner", NewVersions).AsBool();
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
             if (Array.IndexOf(Scales, Scale) < 0) Scale = 100;
@@ -64,6 +68,7 @@ public static class Settings
     }
 
     public static void SetChatter(bool on) => Store(() => Chatter = on);
+    public static void SetNewVersions(bool on) => Store(() => NewVersions = on);
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
     public static void SetPlayerName(string name) => Store(() => PlayerName = name);
@@ -74,6 +79,7 @@ public static class Settings
         change();
         var file = new ConfigFile();
         file.SetValue("spel", "prat", Chatter);
+        file.SetValue("spel", "nya_versioner", NewVersions);
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
         file.SetValue("flera", "namn", PlayerName);

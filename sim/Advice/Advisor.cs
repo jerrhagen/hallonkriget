@@ -12,6 +12,7 @@ public enum WarningKind : byte
 {
     // Striden går före allt annat, och medan den pågår sägs inget annat.
     HouseFalls,
+    ThicketFalls,
     ArmyComes,
     ArmyTakes,
     RecruitsReady,
@@ -44,7 +45,7 @@ public sealed class AdvisorLines
 {
     public static readonly string[] WarningIds =
     {
-        "hus_faller", "anfall_pa_vag", "anfall_mot_hus", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
+        "hus_faller", "snaret_faller", "anfall_pa_vag", "anfall_mot_hus", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
         "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
         "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare",
@@ -122,6 +123,9 @@ public sealed class Advisor
 
     /// <summary>Så lång tid går det innan samma sak om striden sägs för andra gången.</summary>
     public const int WarRepeat = 45 * GameState.TicksPerSecond;
+
+    /// <summary>Så lång tid har en granne kvar vid hallonsnåret när han säger till.</summary>
+    public const int ThicketLate = 4 * 60 * GameState.TicksPerSecond;
 
     /// <summary>Faller hus på hus räcker det med ett i taget: han hinner inte läsa upp hela gården.</summary>
     public const int HousePause = 20 * GameState.TicksPerSecond;
@@ -321,6 +325,7 @@ public sealed class Advisor
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
             .Replace("{rekryter}", count == 1 ? "en rekryt" : $"{many} rekryter").Replace("{folk}", count == 1 ? "En av oss" : $"{many} av oss")
+            .Replace("{minuter}", count == 1 ? "en minut" : $"{many} minuter")
             .Replace("{utrustning}", extra >= 0 && extra < Words.Length ? Words[extra] : extra.ToString());
         if (_news is { Army: var army }) text = text.Replace("{vilka}", Force(s, army)).Replace("{tid}", When(army.Seconds));
         text = char.ToUpperInvariant(text[0]) + text[1..];
@@ -380,6 +385,9 @@ public sealed class Advisor
             if (lost && (falls is null || (b.Def.IsStorage && !falls.Def.IsStorage))) falls = b;
         }
         if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
+        // Grannen håller snåret och har snart vunnit. Det gäller hela matchen, så det går före det mesta.
+        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.ThicketHolder != _player && s.ThicketTicksLeft(s.ThicketHolder) is var left && left <= ThicketLate)
+            found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
         if (coming.Count > 0 || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
         _war = s.TickCount - _lastWar < WarMemory;
         if (!_war) return;
@@ -468,7 +476,7 @@ public sealed class Advisor
             {
                 anyTable = true;
                 foreach (var f in data.Foods)
-                    if (f.With < 0 && b.InputCount(f.Good) > 0) anyFood = true;
+                    if (f.IsMeal && b.InputCount(f.Good) > 0) anyFood = true;
             }
             // Det som står färdigt i Lanthandeln är också vårt.
             if (kaffe >= 0 && !b.IsTaken) coffee += b.OutputCount(kaffe);

@@ -265,6 +265,14 @@ public sealed class Person
     /// <summary>Rutor kvar på vägen.</summary>
     public int StepsLeft => IntMath.Max(0, Path.Count - 1 - PathIndex);
 
+    /// <summary>
+    /// Rutan före From och rutan efter Tile på vägen, för den som ritar en mjuk linje genom rutorna. Där vägen börjar
+    /// eller slutar är svaret From och Tile själva.
+    /// </summary>
+    public (TilePoint Before, TilePoint After) Around => (
+        PathIndex >= 2 && PathIndex - 1 < Path.Count && Path[PathIndex - 1] == From ? Path[PathIndex - 2] : From,
+        PathIndex + 1 < Path.Count && Path[PathIndex] == Tile ? Path[PathIndex + 1] : Tile);
+
     public bool IsMoving => PathIndex < Path.Count - 1 || StepProgress < StepTotal;
 
     internal void AddToHash(ref StateHasher h)
