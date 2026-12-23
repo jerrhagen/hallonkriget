@@ -24,9 +24,13 @@ public sealed partial class GameState
     internal bool IsApproaching(Group g, byte player)
     {
         if (g.IsEmpty || g.Owner == player || Data.Units[g.Unit].Server) return false;
-        var at = GroupCenter(g);
-        int theirs = NearestFarmHouse(g.Owner, at), ours = NearestFarmHouse(player, at);
-        if (theirs <= LeftHome && theirs <= ours) return false;
+        // Datorns våg syns när den bryter upp: hela kolonnen är på väg då, fast de sista inte har hunnit ut från gården.
+        if (Computer(g.Owner) is not { Attacking: true })
+        {
+            var at = GroupCenter(g);
+            int theirs = NearestFarmHouse(g.Owner, at), ours = NearestFarmHouse(player, at);
+            if (theirs <= LeftHome && theirs <= ours) return false;
+        }
         switch (g.Order)
         {
             case GroupOrder.AttackBuilding:

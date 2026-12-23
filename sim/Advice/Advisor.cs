@@ -123,6 +123,9 @@ public sealed class Advisor
     /// <summary>Så lång tid går det innan samma sak om striden sägs för andra gången.</summary>
     public const int WarRepeat = 45 * GameState.TicksPerSecond;
 
+    /// <summary>Faller hus på hus räcker det med ett i taget: han hinner inte läsa upp hela gården.</summary>
+    public const int HousePause = 20 * GameState.TicksPerSecond;
+
     /// <summary>Humöret där en person räknas som nära att ge upp.</summary>
     public const int StarvingMood = 10;
 
@@ -225,7 +228,7 @@ public sealed class Advisor
             // Ett läge som kommer och går är inte nytt varje gång.
             bool again = kind > WarningKind.GearWithoutRecruits && !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
             // Under striden får samma sak sägas en gång till om inget har hänt.
-            if (kind <= WarningKind.GearWithoutRecruits && !IsNews(kind)) _said[k] = _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < WarRepeat;
+            if (kind <= WarningKind.GearWithoutRecruits && !IsNews(kind)) _said[k] = _spoken[k] > 0 && tick - _spoken[k] < (_spokenOf[k] == found[k].Subject ? WarRepeat : HousePause);
             if (!_said[k] && fresh is null && !again && IsWorthSaying(kind))
             {
                 _said[k] = true;

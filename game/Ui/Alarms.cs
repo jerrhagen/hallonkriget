@@ -46,7 +46,7 @@ public static class Alarms
         hud.State.Buildings.Where(b => b.Owner == hud.Me && Danger(hud, b) is { } danger && danger.Ticks >= PassingTicks);
 
     /// <summary>Våra hus med djur på trappan: ingen tar dem, men folket där inne ger sig snart av.</summary>
-    public static bool IsBesieged(Building b) => !b.IsTaken && b.SiegeBy != GameMap.NoOwner && b.SiegeTicks >= PassingTicks;
+    public static bool IsBesieged(Building b) => !b.IsTaken && b.HasWorker && b.SiegeBy != GameMap.NoOwner && b.SiegeTicks >= PassingTicks;
 
     /// <summary>Platserna att ringa in på minikartan.</summary>
     public static List<TilePoint> Places(Hud hud)

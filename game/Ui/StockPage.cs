@@ -60,7 +60,7 @@ public partial class StockPage : Page
             _asked = -1;
             foreach (var b in Users(good)) Hud.Submit(CommandType.BlockGood, b.Id, good, block ? 1 : 0);
             string name = Hud.Data.Goods[good].Name;
-            Hud.Notify(block ? $"{name}: spärrat. Inget hus hämtar det förrän du klickar på det igen." : $"{name}: inte spärrat längre.");
+            Hud.Notify(block ? $"{name}: spärrad. Inget hus hämtar varan förrän du klickar på den igen." : $"{name}: inte spärrad längre.");
         });
         cell.MouseExited += () => _asked = -1;
         Live(() =>

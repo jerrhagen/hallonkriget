@@ -43,7 +43,7 @@
     "{De} står på trappan till {hus}. De tar inga hus, men den som är där inne går snart hem."
   ],
   "djur_skramde": [
-    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser nöjda ut."
+    "{Hus} är tomt på folk. De har gått hem, och {de} står kvar och ser nöjd ut."
   ],
   "vara_djur_skramde": [
     "Grannens folk har gått hem från {hus}. Vår egen fågelstyrka håller trappan. För att ta huset behövs det en människa."
@@ -193,6 +193,9 @@
   ],
   "uppdrag_hus": [
     "{Hus} är i grannens händer efter {tid}. Uppdraget är inte utfört."
+  ],
+  "uppdrag_hus_djur": [
+    "{Hus} står kvar, men efter {tid} är det fåglarna som bestämmer där. Uppdraget är inte utfört."
   ],
   "uppdrag_garden": [
     "Gården är i grannens händer efter {tid}. Vi har blivit bjudna på kaffe, vilket gör det värre."

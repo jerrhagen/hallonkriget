@@ -46,7 +46,7 @@ public partial class Narrator : PanelContainer
     private int _lastClash = -CalmTicks, _day;
     private int _out;
     private readonly Dictionary<int, int> _taken = new();
-    private readonly Dictionary<int, int> _threatened = new(), _besieged = new();
+    private readonly Dictionary<int, int> _threatened = new(), _besieged = new(), _chased = new();
     private Hallonkriget.Sim.Advice.Lookout _lookout = new(0);
     private int _lastHouse = -HouseTicks;
     private int _lastSurrogate = -HouseTicks;
@@ -94,6 +94,7 @@ public partial class Narrator : PanelContainer
         _taken.Clear();
         _threatened.Clear();
         _besieged.Clear();
+        _chased.Clear();
         _lookout = new(_hud.Me);
         _lastHouse = _lastSurrogate = -HouseTicks;
         // Den som laddar en match med soldater har varit med om en rast.
@@ -243,6 +244,12 @@ public partial class Narrator : PanelContainer
         var b = _hud.State.Buildings[e.Building];
         bool ours = b.Owner == _hud.Me;
         if (!ours && e.Player != _hud.Me) return;
+        // Den som tar över efter den som gick hem går också hem. Det räcker att säga det en gång.
+        if (e.Kind == GameEventKind.ChasedOut)
+        {
+            if (_hud.State.TickCount - _chased.GetValueOrDefault(b.Id, -2 * ThreatTicks) < 2 * ThreatTicks) return;
+            _chased[b.Id] = _hud.State.TickCount;
+        }
         string key = e.Kind == GameEventKind.BrokenDown ? ours ? "hus_brutet" : "vi_brot_hus" : ours ? "djur_skramde" : "vara_djur_skramde";
         Tell(key, e.At, ("hus", NarratorLines.Small(b.Def.Name)), ("de", NarratorLines.UnitName(_hud.State, e.Unit, e.Player)));
     }

@@ -12,12 +12,13 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Utbildningen: kön med sex platser och ett rutnät med alla yrken. Används både i folkfliken, för alla
-/// Lillstugor tillsammans, och när en Lillstuga är vald.
+/// Lillstugor tillsammans, och när en Lillstuga är vald. Yrkena är små figurer i hatt, så var och en har huset där den
+/// arbetar i hörnet, och namnet på en lapp när man pekar.
 /// </summary>
 public partial class SchoolView : VBoxContainer
 {
-    private const int Columns = 6;
-    private const float Cell = 39.5f, FigureSize = 34;
+    private const int Places = 6, Columns = 5;
+    private const float Place = 39.5f, Cell = 48, FigureSize = 34, ButtonFigure = 40;
 
     private readonly Hud _hud;
     private readonly Building? _only;
@@ -33,7 +34,7 @@ public partial class SchoolView : VBoxContainer
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         AddThemeConstantOverride("separation", 6);
         _queue.AddThemeConstantOverride("separation", 3);
-        _queue.CustomMinimumSize = new Vector2(0, Cell);
+        _queue.CustomMinimumSize = new Vector2(0, Place);
         AddChild(_queue);
         // I folkfliken står mätaren här. En vald Lillstuga har den under namnet.
         if (only is null) AddChild(_progress);
@@ -62,8 +63,8 @@ public partial class SchoolView : VBoxContainer
     public void Refresh()
     {
         var schools = Schools();
-        var waiting = schools.SelectMany(s => _hud.Waiting.Queue(s).Select((p, i) => new Place(s, i, p))).ToList();
-        string shape = string.Join(",", waiting.Select(w => $"{w.School.Id}{w.Profession.Id}{w.Taught}")) + schools.Count;
+        var waiting = schools.SelectMany(s => _hud.Waiting.Queue(s).Select((p, i) => new Pupil(s, i, p))).ToList();
+        string shape = string.Join(",", waiting.Select(w => $"{w.School.Id}{w.Profession.Id}{w.Taught}{_hud.State.HasToolFor(w.School, w.Profession)}")) + schools.Count;
         if (shape != _queueShape)
         {
             _queueShape = shape;
@@ -76,12 +77,12 @@ public partial class SchoolView : VBoxContainer
     }
 
     /// <summary>En plats i en av köerna. Den första lärs upp just nu om utbildningen har börjat.</summary>
-    private readonly record struct Place(Building School, int Index, ProfessionDef Profession)
+    private readonly record struct Pupil(Building School, int Index, ProfessionDef Profession)
     {
         public bool Taught => Index == 0 && School.Training >= 0;
     }
 
-    private void BuildQueue(List<Building> schools, List<Place> waiting)
+    private void BuildQueue(List<Building> schools, List<Pupil> waiting)
     {
         _queue.Clear();
         if (schools.Count == 0)
@@ -89,29 +90,33 @@ public partial class SchoolView : VBoxContainer
             _queue.AddChild(Style.Text("Ingen Lillstuga än", 13, Style.Red));
             return;
         }
-        for (int i = 0; i < Columns; i++)
+        for (int i = 0; i < Places; i++)
         {
             // En plats i kön: tom ruta tills någon väntar på den.
             if (i >= waiting.Count)
             {
-                var empty = new Panel { CustomMinimumSize = new Vector2(Cell, Cell), Modulate = new Color(1, 1, 1, 0.45f), MouseFilter = MouseFilterEnum.Ignore };
+                var empty = new Panel { CustomMinimumSize = new Vector2(Place, Place), Modulate = new Color(1, 1, 1, 0.45f), MouseFilter = MouseFilterEnum.Ignore };
                 empty.AddThemeStyleboxOverride("panel", Style.Nine("knapp_liten_avstangd"));
                 _queue.AddChild(empty);
                 continue;
             }
             var place = waiting[i];
-            var b = IconButton.WithPicture(new DollIcon(Icons.Figure(place.Profession, _hud.Faction), FigureSize), Cell);
-            if (i == Columns - 1 && waiting.Count > Columns) b.Mark = $"+{waiting.Count - Columns}";
+            var b = IconButton.WithPicture(new DollIcon(Icons.Figure(place.Profession, _hud.Faction), FigureSize), Place);
+            if (i == Places - 1 && waiting.Count > Places) b.Mark = $"+{waiting.Count - Places}";
             (b.Disabled, b.Bright) = (place.Taught, true);
+            bool lacksTool = !place.Taught && !_hud.State.HasToolFor(place.School, place.Profession);
+            b.Dim = lacksTool;
             b.OnPress(() => _hud.Submit(CommandType.CancelTraining, place.School.Id, place.Index + 1));
-            _hud.Card.Explain(b, c => c.Title(place.Profession.Name).Line(place.Taught ? "Lärs upp just nu." : "Klicka för att ta bort ur kön."));
+            _hud.Card.Explain(b, c => c.Title(place.Profession.Name).Line(place.Taught ? "Lärs upp just nu." : "Klicka för att ta bort ur kön.")
+                .Line(lacksTool ? "Väntar på ett verktyg. De som inte behöver något går före." : "", Style.Red), place.Profession.Name);
             _queue.AddChild(b);
         }
     }
 
     private IconButton ProfessionButton(ProfessionDef profession)
     {
-        var b = IconButton.WithPicture(new DollIcon(Icons.Figure(profession, _hud.Faction), FigureSize), Cell);
+        var house = _hud.Data.Buildings.FirstOrDefault(d => profession.Role == PersonRole.Recruit ? d.Barracks : profession.Role == PersonRole.Worker && d.Worker == profession.Id && d.AllowedFor(_hud.Faction));
+        var b = IconButton.WithPicture(new DollIcon(Icons.Figure(profession, _hud.Faction), ButtonFigure), Cell, badge: house is null ? null : Icons.House(house, _hud.Faction));
         b.OnPress(() =>
         {
             if (WithRoom(_hud, Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
@@ -133,7 +138,7 @@ public partial class SchoolView : VBoxContainer
             c.Line(Task(profession));
             if (Schools().Count > 0 && WithRoom(_hud, Schools()) is null) c.Line("Kön är full. Den blir kortare när någon är utlärd.", Style.Red);
             if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
-        });
+        }, profession.Name);
         return b;
     }
 
