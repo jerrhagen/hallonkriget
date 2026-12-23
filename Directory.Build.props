@@ -5,4 +5,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+
+  <!-- Spelets version står på ett ställe: config/version i game/project.godot. GameVersion i sim/ läser den härifrån. -->
+  <PropertyGroup>
+    <GodotProjectText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)game/project.godot'))</GodotProjectText>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(GodotProjectText), 'config/version="([0-9.]+)"').Groups[1].Value)</Version>
+    <GodotProjectText />
+  </PropertyGroup>
 </Project>
