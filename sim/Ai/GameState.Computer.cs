@@ -52,6 +52,7 @@ public sealed partial class GameState
             MergeAtHome(player.Id, home);
             Defend(player, ai, home);
             Attack(player, ai, plan, level, home);
+            if (player.Difficulty != Difficulty.Easy) StormWhenItPays(player.Id);
         }
     }
 

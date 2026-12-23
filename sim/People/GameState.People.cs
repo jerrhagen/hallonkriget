@@ -166,6 +166,8 @@ public sealed partial class GameState
     public int EffectiveSpeed(Person p)
     {
         int speed = p.SpeedBonusTicks > 0 ? p.Speed * (100 + Data.BonusPercent(FoodBonus.Speed)) / 100 : p.Speed;
+        if (p.WindedTicks > 0) speed = speed * Storming.WindedSpeedPercent / 100;
+        if (p.StormTicks > 0) return speed * Storming.SpeedPercent / 100;
         if (p.Group < 0 || p.Foe >= 0 || p.Job != PersonJob.Soldiering) return speed;
         int pace = _groups[p.Group].Pace;
         return pace > 0 ? IntMath.Min(speed, pace) : speed;

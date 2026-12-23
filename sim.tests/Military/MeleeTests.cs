@@ -140,15 +140,18 @@ public class MeleeTests
         var farm = Field();
         var man = farm.State.SpawnSoldier(1, farm.Data.Unit("hogaffelgardet"), new TilePoint(20, 20));
         var front = farm.State.SpawnSoldier(0, farm.Data.Unit("hogaffelgardet"), new TilePoint(19, 20));
-        farm.RunUntil(() => man.CombatTicks > 0 && man.Foe == front.Id, 100, "de slåss");
-        Assert.Equal(6, man.Facing);
-        var behind = farm.State.SpawnSoldier(0, farm.Data.Unit("hogaffelgardet"), new TilePoint(21, 20));
+        farm.Run(1);
+        farm.Command(CommandType.AttackGroup, front.Group, man.Group);
+        farm.RunUntil(() => man.CombatTicks > 0 && man.Foe == front.Id && front.StepProgress >= front.StepTotal, 200, "de slåss");
+        int facing = man.Facing;
+        var (fx, fy) = Group.Directions[facing];
+        var behind = farm.State.SpawnSoldier(0, farm.Data.Unit("hogaffelgardet"), new TilePoint(man.Tile.X - fx, man.Tile.Y - fy));
         front.StrikeTimer = 10_000;
         man.MoodTimer = 10_000;
         int before = man.Mood;
         farm.RunUntil(() => man.Mood < before, 100, "slaget i ryggen");
         Assert.Equal(6, before - man.Mood);
-        Assert.Equal(6, man.Facing);
+        Assert.Equal(facing, man.Facing);
     }
 
     /// <summary>Ett led slår inte i takt, och två som slåss slår varannan gång.</summary>

@@ -17,7 +17,7 @@ public class NewCommandsReplayTests
         var rng = new Rng(77);
         var script = CommandScript.Generate(42, ticks, players: 4);
         CommandType[] types = { CommandType.Demolish, CommandType.RemovePath, CommandType.SetPriority, CommandType.HoldGood,
-            CommandType.FeedGroup, CommandType.CancelTraining, CommandType.BlockGood, CommandType.Train };
+            CommandType.FeedGroup, CommandType.StormGroup, CommandType.CancelTraining, CommandType.BlockGood, CommandType.Train };
         for (int t = 0; t < ticks; t++)
         {
             // Varannan stig grusas också.

@@ -93,6 +93,9 @@ public enum CommandType : byte
     /// minus. De görs i tur och ordning när rekryterna och utrustningen finns.
     /// </summary>
     OrderUnits = 26,
+
+    /// <summary>Storma: gruppen springer de sista rutorna mot den närmaste fienden, och det första slaget blir hårdare. A: gruppen.</summary>
+    StormGroup = 27,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

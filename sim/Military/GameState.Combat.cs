@@ -56,10 +56,20 @@ public sealed partial class GameState
             else
             {
                 int attack = u.IsRanged ? u.Melee : u.Attack;
-                if (attack == 0 || d > u.Reach || !HasFooting(p) || TakesAim(p, foe)) continue;
+                bool storm = p.StormTicks > 0;
+                if (attack == 0 || d > u.Reach || !HasFooting(p) || (!storm && TakesAim(p, foe))) continue;
                 TurnTo(p, foe.Tile);
+                if (storm)
+                {
+                    EndStorm(p);
+                    p.CombatTicks = CombatHold;
+                    if (IsMetByForks(p, foe)) continue;
+                    attack += u.Storm;
+                    Emit(new GameEvent(GameEventKind.Shock, p.Owner, p.Id, foe.Id, At: foe.Tile));
+                }
                 Emit(new GameEvent(GameEventKind.Strike, p.Owner, p.Id, foe.Id, At: foe.Tile));
                 Hurt(foe, Damage(p, attack, foe, flank: true), p);
+                if (storm && u.Pushes) Push(p, foe, u.Storm);
                 // Den som just fick ett slag av sin motståndare hinner inte slå i samma ögonblick: de slår varannan gång.
                 if (foe.Foe == p.Id && foe.StrikeTimer <= SwingTicks) foe.StrikeTimer = SwingTicks + 1;
             }
@@ -104,6 +114,7 @@ public sealed partial class GameState
     {
         int attack = strength + (attacker.Medal ? 1 : 0) + (attacker.AttackBonusTicks > 0 ? Data.BonusPercent(FoodBonus.Attack) : 0);
         int defence = target.Unit >= 0 ? Data.Units[target.Unit].Defence : 0;
+        if (target.WindedTicks > 0) defence = IntMath.Max(0, defence - Storming.WindedDefence);
         int damage = IntMath.Max(1, attack - defence);
         if (flank && target.Group >= 0 && IsFlanked(target, attacker.Tile)) damage *= 2;
         return damage;
@@ -213,5 +224,6 @@ public sealed partial class GameState
         p.Fuel = 0;
         p.Clashes = 0;
         p.Medal = false;
+        p.StormTicks = p.WindedTicks = 0;
     }
 }

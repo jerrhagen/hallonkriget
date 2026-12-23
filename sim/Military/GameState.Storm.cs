@@ -1,0 +1,191 @@
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.Events;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Sim;
+
+/// <summary>Kan gruppen storma nu, och annars varför inte?</summary>
+public enum StormStatus : byte { Ready, NotThisUnit, Resting, OnBreak, NoFoeNear, Locked }
+
+/// <summary>
+/// Att storma. Gruppen springer de sista rutorna mot fienden, var och en så fort hen kan, och det första slaget är mycket
+/// hårdare. Kavalleriet knuffar dessutom den träffade ett steg bakåt. Priset: ledet löses upp, de är andfådda efteråt (långsammare
+/// och lättare att slå), och gruppen måste vila innan den kan göra om det. Räcker inte språnget fram är det bara priset kvar.
+/// Den som springer rakt på ett garde som står still med högafflarna fram, in i en gärdsgård eller i en råttfälla gör sig illa.
+/// Siffrorna står i data/units.json (rules.storm, storm, pushes, braces).
+/// </summary>
+public sealed partial class GameState
+{
+    private StormRules Storming => Data.Combat.Storm;
+
+    /// <summary>Så länge måste den som tar emot ett språng ha stått still.</summary>
+    private const int BraceTicks = 15;
+
+    public bool CanStorm(byte player, int group) => StormStatusOf(player, group) == StormStatus.Ready;
+
+    public StormStatus StormStatusOf(byte player, int group)
+    {
+        if (OwnGroup(player, group) is not { } g || Data.Units[g.Unit].Storm <= 0 || Storming.Ticks <= 0) return StormStatus.NotThisUnit;
+        if (TickCount < g.StormReadyAt) return StormStatus.Resting;
+        if (g.StillUntil > TickCount) return StormStatus.OnBreak;
+        return NearestFoe(g, out bool free) > Storming.Reach ? StormStatus.NoFoeNear : free ? StormStatus.Ready : StormStatus.Locked;
+    }
+
+    /// <summary>Rutorna till den fiendesoldat som är närmast någon i gruppen. free är sant när någon i gruppen inte har en fiende intill sig.</summary>
+    private int NearestFoe(Group g, out bool free)
+    {
+        int nearest = int.MaxValue;
+        free = false;
+        foreach (int m in g.Members)
+        {
+            if (FindPerson(m) is not { Job: PersonJob.Soldiering } p) continue;
+            int near = int.MaxValue;
+            foreach (var q in _people)
+                if (q.Owner != p.Owner && TakesRoom(q)) near = IntMath.Min(near, Chebyshev(p.Tile, q.Tile));
+            free |= near > 1;
+            nearest = IntMath.Min(nearest, near);
+        }
+        return nearest;
+    }
+
+    private void StormGroup(byte player, int id)
+    {
+        if (!CanStorm(player, id)) return;
+        var g = _groups[id];
+        if (g.Order == GroupOrder.Move)
+        {
+            if (NearestEnemyOf(g) is not { } enemy) return;
+            g.Order = GroupOrder.AttackGroup;
+            g.Target = enemy.Id;
+            JoinMarch(g);
+            AimAtTarget(g);
+        }
+        g.StormReadyAt = TickCount + Storming.RestTicks;
+        foreach (int m in g.Members)
+        {
+            if (FindPerson(m) is not { Job: PersonJob.Soldiering } p || HasFoeBeside(p)) continue;
+            p.StormTicks = Storming.Ticks;
+            p.WindedTicks = p.StrikeTimer = p.Timer = p.WaitTicks = 0;
+        }
+        Emit(new GameEvent(GameEventKind.Storm, player, Target: g.Id, At: GroupCenter(g), Unit: g.Unit));
+    }
+
+    private Group? NearestEnemyOf(Group g)
+    {
+        Group? best = null;
+        int nearest = int.MaxValue;
+        var from = GroupMiddle(g);
+        foreach (var q in _people)
+        {
+            if (q.Owner == g.Owner || !TakesRoom(q) || q.Group < 0 || Distance(from, q.Tile) is var d && d >= nearest) continue;
+            (nearest, best) = (d, _groups[q.Group]);
+        }
+        return best;
+    }
+
+    private bool HasFoeBeside(Person p)
+    {
+        foreach (var q in _people)
+            if (q.Owner != p.Owner && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) <= 1) return true;
+        return false;
+    }
+
+    /// <summary>Ett tick av språnget eller av att hämta andan.</summary>
+    private void CatchBreath(Person p)
+    {
+        if (p.WindedTicks > 0) p.WindedTicks--;
+        if (p.StormTicks > 0 && --p.StormTicks == 0) EndStorm(p);
+    }
+
+    private void EndStorm(Person p)
+    {
+        p.StormTicks = 0;
+        p.WindedTicks = Storming.WindedTicks;
+    }
+
+    /// <summary>
+    /// Fram till fienden i språng. Svarar ja när den andre tog emot med vapnet: då är det den som sprang som får slaget, och hens eget
+    /// blir inget av.
+    /// </summary>
+    private bool IsMetByForks(Person p, Person foe)
+    {
+        if (foe.Role != PersonRole.Soldier || !Data.Units[foe.Unit].Braces || foe.StepProgress < foe.StepTotal || TickCount - foe.LastStepAt < BraceTicks
+            || foe.WindedTicks > 0 || IsFlanked(foe, p.Tile)) return false;
+        // Den som redan slåss med någon annan har inte tid.
+        if (foe.Foe >= 0 && foe.Foe != p.Id && FindPerson(foe.Foe) is { } other && Chebyshev(other.Tile, foe.Tile) <= 1 && foe.CombatTicks > 0) return false;
+        Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, foe.Id, At: p.Tile));
+        Emit(new GameEvent(GameEventKind.Strike, foe.Owner, foe.Id, p.Id, At: p.Tile));
+        foe.CombatTicks = CombatHold;
+        foe.StrikeTimer = Data.Combat.StrikeTicks;
+        p.StrikeTimer = Data.Combat.StrikeTicks;
+        Hurt(p, Damage(foe, 2 * Data.Units[foe.Unit].Attack + 2, p, flank: false), foe);
+        return true;
+    }
+
+    /// <summary>Knuffar den träffade ett steg bakåt. Finns det ingen plats bakom tar det i stället hårdare.</summary>
+    private void Push(Person by, Person q, int storm)
+    {
+        if (q.Role != PersonRole.Soldier || q.Mood <= 0 || Data.Units[q.Unit].Vehicle || Data.Units[q.Unit].Hero || q.StepProgress < q.StepTotal) return;
+        var back = new TilePoint(q.Tile.X + IntMath.Sign(q.Tile.X - by.Tile.X), q.Tile.Y + IntMath.Sign(q.Tile.Y - by.Tile.Y));
+        if (!Map.Inside(back) || !Map.IsWalkable(back, MoveClass.Foot) || _soldiersOn[Map.Index(back)] > 0)
+        {
+            Hurt(q, storm / 2, by);
+            return;
+        }
+        int facing = q.Facing;
+        StopWalking(q);
+        PeopleOnTile[Map.Index(q.Tile)]--;
+        PeopleOnTile[Map.Index(back)]++;
+        NoteStep(q, q.Tile, back);
+        (q.From, q.Tile, q.Facing) = (q.Tile, back, facing);
+        (q.StepProgress, q.StepTotal) = (0, PushSteps * EffectiveSpeed(q));
+        q.StrikeTimer = IntMath.Max(q.StrikeTimer, SwingTicks + PushSteps);
+    }
+
+    /// <summary>Så många tick tar det att bli knuffad en ruta.</summary>
+    private const int PushSteps = 4;
+
+    /// <summary>
+    /// Den som stormar mot en fiende som inte går att nå springer rakt fram, och tar det stopp i en gärdsgård gör det ont. Svarar nej när något
+    /// annat är i vägen.
+    /// </summary>
+    private bool RunBlindly(Person p, UnitDef u, Person foe)
+    {
+        var next = new TilePoint(p.Tile.X + IntMath.Sign(foe.Tile.X - p.Tile.X), p.Tile.Y + IntMath.Sign(foe.Tile.Y - p.Tile.Y));
+        if (Map.OccupantAt(next) is > 0 and var occupant && _buildings[occupant - 1].Def.IsWall)
+        {
+            StopWalking(p);
+            TurnTo(p, next);
+            EndStorm(p);
+            Emit(new GameEvent(GameEventKind.Crash, p.Owner, p.Id, At: p.Tile));
+            Hurt(p, Storming.CrashMood, null);
+            return true;
+        }
+        if (!Map.IsWalkable(next, MoveOf(p)) || !WalkTo(p, next)) return false;
+        FollowPath(p, u);
+        return true;
+    }
+
+    // ---- Datorn ----
+
+    /// <summary>
+    /// Datorn stormar när den närmaste fienden är tre till fem rutor bort och minst halva gruppen är med, men inte rakt på ett garde som
+    /// står och väntar.
+    /// </summary>
+    private void StormWhenItPays(byte player)
+    {
+        foreach (var g in _groups)
+        {
+            if (g.Owner != player || g.IsEmpty || g.InBattle || !CanStorm(player, g.Id) || NearestFoe(g, out _) is < 3 or > 5) continue;
+            if (NearestEnemyOf(g) is not { } enemy || (Data.Units[enemy.Unit].Braces && enemy is { Order: GroupOrder.Idle, InBattle: false })) continue;
+            var at = GroupMiddle(enemy);
+            int near = 0;
+            foreach (int m in g.Members)
+                if (FindPerson(m) is { } p && Chebyshev(p.Tile, at) <= Storming.Reach) near++;
+            if (near * 2 >= g.Members.Count) StormGroup(player, g.Id);
+        }
+    }
+}

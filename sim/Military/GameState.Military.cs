@@ -479,6 +479,7 @@ public sealed partial class GameState
     private void UpdateSoldier(Person p)
     {
         var u = Data.Units[p.Unit];
+        CatchBreath(p);
         if (p.Job == PersonJob.Idle)
         {
             p.Job = PersonJob.Soldiering;
@@ -731,7 +732,7 @@ public sealed partial class GameState
     /// <summary>Fienden soldaten redan slåss med om hen fortfarande går att nå, annars den närmaste inom synhåll.</summary>
     private Person? CurrentFoe(Person p, UnitDef u)
     {
-        int sight = IntMath.Max(Data.Combat.Sight, u.Range);
+        int sight = IntMath.Max(p.StormTicks > 0 ? Storming.Reach : Data.Combat.Sight, u.Range);
         if (p.Foe >= 0 && FindPerson(p.Foe) is { } old && IsTarget(p, old)
             && Chebyshev(p.Tile, old.Tile) <= (old.Role == PersonRole.Soldier ? sight + 2 : CivilianReach)) return old;
         if (p.Foe < 0)
@@ -775,6 +776,30 @@ public sealed partial class GameState
             else if (d <= CivilianReach && d < bestCivilian) (bestCivilian, civilian) = (d, q);
         }
         return soldier ?? civilian;
+    }
+
+    /// <summary>För tester: en tom grupp uppställd på rutan. Fylls på med SpawnSoldierIn.</summary>
+    internal Group NewGroupForTest(byte owner, UnitDef u, TilePoint anchor, int facing, int columns)
+    {
+        var g = NewGroup(owner, u.Index, anchor, facing);
+        g.Columns = columns;
+        return g;
+    }
+
+    /// <summary>För tester: en soldat till i gruppen, på rad bakom de andra tills hen har gått till sin plats.</summary>
+    internal Person SpawnSoldierIn(Group g, UnitDef u)
+    {
+        g.Members.Add(-1);
+        var p = SpawnSoldier(g.Owner, u, g.Anchor);
+        g.Members[^1] = p.Id;
+        p.Group = g.Id;
+        p.Facing = g.Facing;
+        PeopleOnTile[Map.Index(p.Tile)]--;
+        // Platserna ändras när gruppen blir större, så alla ställs om.
+        for (int i = 0; i < g.Members.Count; i++)
+            if (FindPerson(g.Members[i]) is { } m) (m.Tile, m.From) = (g.SlotTile(i), g.SlotTile(i));
+        PeopleOnTile[Map.Index(p.Tile)]++;
+        return p;
     }
 
     /// <summary>För tester: en soldat av enheten, direkt på rutan, utan logen.</summary>

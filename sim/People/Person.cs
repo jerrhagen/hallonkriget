@@ -125,6 +125,15 @@ public sealed class Person
     /// </summary>
     public int Facing { get; internal set; } = 4;
 
+    /// <summary>Ticket då soldaten senast tog ett steg. Den som har stått still kan ta emot en stormning.</summary>
+    public int LastStepAt { get; internal set; }
+
+    /// <summary>Tick kvar av språnget när gruppen stormar, eller noll.</summary>
+    public int StormTicks { get; internal set; }
+
+    /// <summary>Tick tills soldaten har hämtat andan efter en stormning: så länge går hen långsammare och har sämre försvar.</summary>
+    public int WindedTicks { get; internal set; }
+
     /// <summary>Hur många som slåss med eller är på väg mot soldaten. Räknas ut i varje tick, så det står inte i kontrollsumman.</summary>
     internal int Pursuers { get; set; }
 
@@ -260,6 +269,9 @@ public sealed class Person
         h.Add(Foe);
         h.Add(FoeBuilding);
         h.Add(Facing);
+        h.Add(LastStepAt);
+        h.Add(StormTicks);
+        h.Add(WindedTicks);
         h.Add(Breach);
         h.Add(BreachTo.X);
         h.Add(BreachTo.Y);

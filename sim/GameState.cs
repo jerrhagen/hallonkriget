@@ -209,6 +209,9 @@ public sealed partial class GameState
                 case CommandType.HoldGood:
                     if (OwnBuilding(c.Player, c.A) is { } store) store.SetHeld(c.B, c.C != 0);
                     break;
+                case CommandType.StormGroup:
+                    StormGroup(c.Player, c.A);
+                    break;
                 case CommandType.FeedGroup:
                     FeedGroup(c.Player, c.A);
                     break;

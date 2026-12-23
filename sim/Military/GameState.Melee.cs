@@ -85,6 +85,7 @@ public sealed partial class GameState
         if (_soldierAt[a] == p.Id + 1) _soldierAt[a] = 0;
         Enter(p, b);
         p.Facing = Group.DirectionTo(from, to, p.Facing);
+        p.LastStepAt = TickCount;
     }
 
     /// <summary>Står det en fiende på rutan, eller är på väg in i den?</summary>
@@ -183,7 +184,10 @@ public sealed partial class GameState
             return true;
         }
         // På väg till anfall håller ledet ihop tills det är nära eller någon har börjat slåss.
+        // Den som stormar springer på en gång, och ett garde som står kvar väntar in dem med högafflarna fram.
         var g = _groups[p.Group];
+        if (p.StormTicks > 0) return mayMove && CloseIn(p, u, close);
+        if (u.Braces && g.Order == GroupOrder.Idle && !g.InBattle && close is { Role: PersonRole.Soldier, CombatTicks: 0 }) return false;
         if (g.Order is GroupOrder.AttackGroup or GroupOrder.AttackBuilding && !g.InBattle && Chebyshev(p.Tile, close.Tile) > ChargeDistance
             && Paths.CanReach(p.Tile, close.Tile, MoveOf(p))) return false;
         return mayMove && CloseIn(p, u, close);
@@ -238,6 +242,7 @@ public sealed partial class GameState
             return true;
         }
         bool open = Paths.CanReach(p.Tile, foe.Tile, MoveOf(p));
+        if (!open && p.StormTicks > 0 && RunBlindly(p, u, foe)) return true;
         if (open && full)
         {
             if (wait is { } near && near != p.Tile)

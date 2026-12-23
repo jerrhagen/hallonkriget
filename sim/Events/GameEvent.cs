@@ -52,6 +52,15 @@ public enum GameEventKind : byte
 
     /// <summary>Player har slagit sönder Building, som stängde enda vägen fram.</summary>
     BrokenDown,
+
+    /// <summary>Player har gett Target (en grupp) order att storma. At är där gruppen är.</summary>
+    Storm,
+
+    /// <summary>Person kom fram i språng och slog Target, på At. Kommer strax före slaget (Strike).</summary>
+    Shock,
+
+    /// <summary>Person sprang in i en gärdsgård eller rakt på Targets högaffel, på rutan At.</summary>
+    Crash,
 }
 
 /// <summary>
