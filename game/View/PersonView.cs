@@ -180,7 +180,9 @@ public partial class PersonView : Node2D
         // Stigen och bygget bestämmer var hen går (FarmLife)
         if (_world.Life.Offset(Person, sim, _to) is { } led)
         {
-            if (!Person.IsMoving && !Person.Inside) _world.Places.Reserve(Person.Id, sim + led, Half, Height);
+            if (Person.Inside) return led;
+            if (Person.IsMoving) return led + InCompany(state);
+            _world.Places.Reserve(Person.Id, sim + led, Half, Height);
             return led;
         }
         if (_work is not null) return _work.At - sim;
@@ -218,8 +220,7 @@ public partial class PersonView : Node2D
             _world.Places.Reserve(Person.Id, sim + at, Half, Height);
             return at;
         }
-        if (Person.Inside) return _spread;
-        if (Person.IsMoving) return InCompany(state);
+        if (Person.Inside || Person.IsMoving) return _spread;
         if (Person.Job is not (PersonJob.Idle or PersonJob.Resting))
         {
             _world.Places.Reserve(Person.Id, sim + _spread, Half, Height);
@@ -231,11 +232,12 @@ public partial class PersonView : Node2D
 
     /// <summary>
     /// De som ger sig av från samma ställe i samma stund går i samma takt hela vägen. De går två och två efter varandra i stället för i
-    /// varandra. Följet drar ihop sig på slutet, så att ingen försvinner in genom dörren långt ifrån den.
+    /// varandra. Följet drar ihop sig på slutet, så att ingen försvinner in genom dörren långt ifrån den. Läggs till linjen som hen går
+    /// (PathWalk), och är noll för den som går ensam.
     /// </summary>
     private Vector2 InCompany(GameState state)
     {
-        if (Person.StepProgress >= Person.StepTotal || Person.From == Person.Tile) return _spread;
+        if (Person.StepProgress >= Person.StepTotal || Person.From == Person.Tile) return Vector2.Zero;
         int before = 0, all = 0;
         foreach (var p in state.People)
         {
@@ -243,10 +245,10 @@ public partial class PersonView : Node2D
             all++;
             if (p.Id < Person.Id) before++;
         }
-        if (all < 2) return _spread;
+        if (all < 2) return Vector2.Zero;
         var ahead = (WorldView.TileCenter(Person.Tile) - WorldView.TileCenter(Person.From)).Normalized();
         float left = Mathf.Clamp(Person.StepsLeft / 3f, 0, 1);
-        return new Vector2(-ahead.Y, ahead.X) * (before % 2 == 0 ? -15 : 15) - ahead * Mathf.Min(before, 6) * 34 * left + _spread * 0.3f;
+        return new Vector2(-ahead.Y, ahead.X) * (before % 2 == 0 ? -12 : 12) - ahead * Mathf.Min(before, 5) * 30 * left;
     }
 
     private const int Second = GameState.TicksPerSecond;

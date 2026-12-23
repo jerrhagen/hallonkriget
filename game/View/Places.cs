@@ -18,11 +18,11 @@ public sealed class Places
     private const float T = WorldView.Tile;
 
     /// <summary>Så många fläckar provas, i en spiral ut från rutan, och så långt är det mellan varven.</summary>
-    private const int Tries = 240;
+    private const int Tries = 560;
     private const float Step = 15;
 
     /// <summary>Så långt går någon för att slippa stå på stigen. Är det fullt på gräset får hen stå där.</summary>
-    private const float Stroll = T * 2.1f;
+    private const float Stroll = T * 2.7f;
 
     private sealed class Spot
     {
@@ -35,6 +35,9 @@ public sealed class Places
     private readonly List<int> _gone = new();
     private readonly HashSet<TilePoint> _doors = new();
     private readonly List<Vector2> _pets = new();
+
+    /// <summary>Husen med raden framför: där står rabatten, staketet och varorna.</summary>
+    private readonly List<Rect2> _yards = new();
     private GameState _state = null!;
     private int _tick;
 
@@ -48,8 +51,13 @@ public sealed class Places
             if (s.Seen < _tick - 1) _gone.Add(id);
         foreach (int id in _gone) _spots.Remove(id);
         _doors.Clear();
+        _yards.Clear();
         foreach (var b in state.Buildings)
-            if (!b.Def.IsWall && b.Stage != BuildingStage.Ruined) _doors.Add(b.Entrance);
+        {
+            if (b.Def.IsWall || b.Stage == BuildingStage.Ruined) continue;
+            _doors.Add(b.Entrance);
+            _yards.Add(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, (b.Def.Height + 0.9f) * T));
+        }
         _pets.Clear();
         _pets.AddRange(pets);
     }
@@ -102,6 +110,9 @@ public sealed class Places
 
     private bool IsOpen(Vector2 at, float half, bool grass)
     {
+        if (grass)
+            foreach (var yard in _yards)
+                if (yard.HasPoint(at)) return false;
         for (int side = -1; side <= 1; side++)
         {
             var tile = WorldView.TileAt(at + new Vector2(side * half * 0.7f, 0));
