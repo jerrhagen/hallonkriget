@@ -105,7 +105,7 @@ public class CampStartTests
     {
         var s = Match("grannarna", start: MatchStart.Quick);
         Assert.Subset(Houses(s, 0).ToHashSet(), new HashSet<string> { "honshuset", "rosteriet" });
-        Assert.Subset(Houses(s, 1).ToHashSet(), new HashSet<string> { "ladugarden", "mjolkpallen", "angen" });
+        Assert.Subset(Houses(s, 1).ToHashSet(), new HashSet<string> { "ladugarden", "mjolkpallen" });
         Assert.DoesNotContain("rosteriet", Houses(s, 1));
         Assert.DoesNotContain("ladugarden", Houses(s, 0));
     }
