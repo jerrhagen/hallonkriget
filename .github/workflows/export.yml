@@ -42,7 +42,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Hallonkriget-windows
-          path: bygge/Hallonkriget-windows.zip
+          # Mappen laddas upp som den är, så att filen man hämtar är en enda zip med spelet i.
+          path: bygge/windows
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -60,9 +61,7 @@ jobs:
       - name: Starta spelet utan fönster
         shell: bash
         run: |
-          unzip -q Hallonkriget-windows.zip
-          ls Hallonkriget | head -20
-          cd Hallonkriget
+          ls | head -20
           exe=$(ls *.console.exe 2>/dev/null | head -1)
           test -n "$exe" || exe=Hallonkriget.exe
           # En kort match mot datorn, spolad tio minuter, och en bild som bevis på att allt laddades.
