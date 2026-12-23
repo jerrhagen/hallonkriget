@@ -9,7 +9,7 @@
 | Timmer | Skogshuggarkojan | Granskog | Brädor, ved |
 | Brädor | Sågboden | Timmer | Byggnader, staket, snickarboden, högaffel, vedkatapult, traktor |
 | Ved | Vedboden | Timmer | Allt som eldas, smedjan, vedtraven, katapultens ammunition, betalning i lanthandeln |
-| Sten | Stenröjarboden | Stenig mark | Byggnader, gärdsgård |
+| Sten | Stenröjarboden | Stenig mark | Byggnader, gärdsgård, grusväg |
 | Vatten | Brunnen | Brunn | Bagarstugan, ladugården, bryggstugan |
 | Skrot | Skrotboden | Skrothög (tar slut) | Smedjan |
 | Järn | Smedjan | Skrot + ved | Verktyg, högaffel, kastrullock, syfingerborgar, vedkatapult, traktor |
@@ -115,6 +115,23 @@ Skogshuggaren, stenröjaren, slåtterkarlen, fiskaren, bärplockaren, skrotsamla
 - Överskott bärs till ett förråd när tre av samma vara ligger färdiga vid huset, eller när nästa omgång inte får plats. Ett förråd tar högst 25 av varje sort som överskott, stugan 12.
 - Väntar en byggplats på brädor eller sten som gården varken har eller gör, gör hantlangarna dem för hand vid förrådet, en minut styck. Det räcker för att komma i gång men ersätter inte sågboden.
 - Är kaffet eller verktygen slut och gården saknar handlare kommer den första handlaren till Lillstugan utan betalning.
+
+## Stig och grusväg
+
+| | Stig | Grusväg |
+| --- | --- | --- |
+| Läggs på | Glänta | En stig som finns |
+| Kostar per ruta | Inget | 1 sten |
+| Arbete per ruta | En hantlangare trampar i 4 sekunder | Bärare bär dit stenen, en hantlangare lägger den på 6 sekunder |
+| Fart | Dubbelt så fort som på gräs | En tredjedel fortare än på stig, som på landsvägen |
+| Ryms på en ruta innan nästa får vänta | 2 | 3 |
+| Ett hus ovanpå | Går, stigen försvinner | Går inte, vägen får rivas först |
+
+Högst tre bärare åt gången bär sten till vägarna, och byggplatserna får sin sten först. Riv på en stig som väntar på grus tar tillbaka beställningen; på en färdig grusväg tar det bort vägen. Stenen kommer inte tillbaka.
+
+## Snabbstart
+
+Alla i matchen börjar med 17 färdiga hus, arbetare i dem, upptrampade stigar, fjorton bärare och fyra hantlangare. Vad som ingår står i `data/snabbstart.json`, per läger.
 
 ## Matkedjan
 
