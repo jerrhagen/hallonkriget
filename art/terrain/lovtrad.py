@@ -8,6 +8,7 @@ och några fullvuxna, och lånar plantan av björken eller granen. Vilket träd 
 from __future__ import annotations
 
 import math
+import random
 
 from svglib import smooth_path
 from terrain.rit import BARK, BARK_LJUS, BARK_MORK, LAV, MOSSA, MOSSA_MORK, Canvas, Sheet, blade, ellipse_points, flat, group_wash, leaf, stroke, tuft
@@ -31,13 +32,15 @@ def _punkt(line: list, t: float) -> tuple[float, float]:
     return line[i][0] + (line[i + 1][0] - line[i][0]) * f, line[i][1] + (line[i + 1][1] - line[i][1]) * f
 
 
-def _stam(c: Canvas, line: list, w0: float, w1: float, color: str, dark: str, light: str, ink: float = 1.1, flare: float = 1.7) -> list:
-    """En stam längs line, w0 bred vid marken och w1 i toppen, ljus till vänster och mörk till höger."""
+def _stam(c: Canvas, line: list, w0: float, w1: float, color: str, dark: str, light: str, ink: float = 1.1, flare: float = 1.7, rot: float = 0.0) -> list:
+    """
+    En stam längs line, w0 bred vid marken och w1 i toppen, ljus till vänster och mörk till höger.
+    rot är hur stor del av höjden som foten vidgar sig på: 0 är en jämn kon, ett litet tal är en rak stam med rothalsen vid marken.
+    """
     left, right = [], []
-    for i in range(9):
-        t = i / 8
+    for t in [i / 8 for i in range(9)] if not rot else [0, rot * 0.35, rot, 0.125] + [i / 8 for i in range(2, 9)]:
         x, y = _punkt(line, t)
-        w = (w0 + (w1 - w0) * t ** 0.8) / 2 * (1 + (flare - 1) * max(0.0, 1 - t * 9))
+        w = (w0 + (w1 - w0) * t ** 0.8) / 2 * (1 + (flare - 1) * (max(0.0, 1 - t * 9) if not rot else max(0.0, 1 - t / rot) ** 1.6))
         left.append((x - w, y))
         right.append((x + w, y))
     shape = left + right[::-1]
@@ -119,8 +122,18 @@ def _bjork(c: Canvas, foot: float, h: float, stammar: list, w: float, tat: float
         blobs.append((x1 + r.uniform(-3, 3), foot - tall * 0.90, w * 0.13 * part + 4, tall * 0.06 + 2))
     for line, (_, _, _, part) in zip(lines, stammar):
         tw = h * 0.034 * (0.6 + 0.4 * part) + 1.4
-        _stam(c, line, tw, tw * 0.22, "#ece6d8", "#b9b1a3", "#fbf6ea", ink=1.0, flare=1.6)
-        # Näver: svarta tvärstreck, och en mörk, sprucken sockel
+        _stam(c, line, tw, tw * 0.22, "#ece6d8", "#b9b1a3", "#fbf6ea", ink=1.0, flare=1.45, rot=0.05)
+        # Den gamla barken vid foten är mörk och sprucken, och nävern tar vid i flikar ovanför
+        fot = random.Random(int(line[0][0] * 7 + h))
+        topp = [(q, foot - h * part * fot.uniform(0.035, 0.062) * (1.25 if j % 2 else 0.7)) for j, q in enumerate((-1.0, -0.55, -0.15, 0.25, 0.65, 1.0))]
+        def kant(q: float, y: float) -> tuple[float, float]:
+            t = (foot - y) / (h * part)
+            x, _ = _punkt(line, t)
+            return x + q * (tw * (1 - 0.78 * t ** 0.8)) / 2 * (1 + 0.45 * max(0.0, 1 - t / 0.05) ** 1.6), y
+        sockel = [kant(q, y) for q, y in topp] + [kant(1.0, foot - h * part * 0.017), kant(1.0, foot), kant(-1.0, foot), kant(-1.0, foot - h * part * 0.017)]
+        flat(c, sockel, "#6d6157", 0.92)
+        group_wash(c, [(sockel, "#544840", 0.55)], wet=0.35, amp=0.3)
+        # Näver: svarta tvärstreck
         for _ in range(int(h * part / 9)):
             t = r.uniform(0.03, 0.88)
             x, y = _punkt(line, t)
@@ -128,8 +141,8 @@ def _bjork(c: Canvas, foot: float, h: float, stammar: list, w: float, tat: float
             a, b = r.uniform(-0.9, 0.1), r.uniform(0.2, 1.0)
             stroke(c, [(x + ww * a, y), (x + ww * b, y + r.uniform(-0.5, 0.7))], r.uniform(0.8, 1.9) * (1.1 - 0.5 * t), "#3b3129", 0.85, amp=0.2)
         for _ in range(5):
-            x = line[0][0] + r.uniform(-0.5, 0.5) * tw * 1.2
-            stroke(c, [(x, foot + 0.5), (x + r.uniform(-0.6, 0.6), foot - h * r.uniform(0.02, 0.06))], 1.1, "#4a3d33", 0.8)
+            x = line[0][0] + r.uniform(-0.45, 0.45) * tw
+            stroke(c, [(x, foot + 0.5), (x + r.uniform(-0.6, 0.6), foot - h * r.uniform(0.02, 0.05))], 1.0, "#352a23", 0.8)
     _krona(c, blobs, BJORK, 5.8, hang=0.6, tight=1.05 * tat, djup=0.66)
     # Riset som hänger: tunna trådar med små löv, det som gör en björk till en björk
     for x, y, ln in sloja:
