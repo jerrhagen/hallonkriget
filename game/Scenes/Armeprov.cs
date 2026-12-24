@@ -27,7 +27,7 @@ public partial class Stridsprov
 
     private static bool IsArmyScene(string scene) => scene is "armeer" or "moter" or "tjugo" || ShowsPlanned(scene);
 
-    /// <summary>Provar scenen de avstängda enheterna? De finns bara när speldatan läses med allt.</summary>
+    /// <summary>Provar scenen det som bara det ena lägret har? Speldatan läses med allt, så att en enhet går att titta på innan den är på.</summary>
     private static bool ShowsPlanned(string scene) => scene.StartsWith("nya");
 
     private bool Armies(string scene)

@@ -119,9 +119,10 @@ public sealed partial class GameState
     // ---- Lanthandeln ----
 
     /// <summary>
-    /// Verktyg när det finns färre än två och inte fler än kaffe. Bensin när gården har en traktor eller
-    /// ska göra en och bensinen är på väg att ta slut; den första dunken också när kaffet är slut. Utrustning (cyklarna) när det fattas och gården har råd. Annars
-    /// kaffe. Det betalas med det gården har mest av, räknat i hur många byten det räcker till, med veden först när två är lika.
+    /// Verktyg när det finns färre än två och inte fler än kaffe. Bensin när gården har en traktor eller ska göra en och bensinen
+    /// är på väg att ta slut; den första dunken också när kaffet är slut. Utrustning (cyklarna) när det fattas och gården har råd.
+    /// Annars kaffe. Det betalas med det gården har mest av, räknat i hur många byten det räcker till, med veden först när två är
+    /// lika.
     /// </summary>
     private void Trade(Player player, ComputerPlan plan)
     {
