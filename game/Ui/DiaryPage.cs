@@ -15,7 +15,9 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class DiaryPage : Control
 {
-    private const int TextSize = 15;
+    /// <summary>Dagboken är skriven för hand. Bara siffrorna till höger står i gränssnittets typsnitt, så att de går att jämföra.</summary>
+    private const string Kind = Style.Hand;
+    private const int TextSize = Style.HandSize;
 
     private readonly Hud _hud;
     private readonly DiaryWriter _writer;
@@ -60,8 +62,8 @@ public partial class DiaryPage : Control
     {
         _page = _leftPage;
         _row = 0;
-        Write(_writer.Title, _page.X, _first - 36, 20);
-        Place(Style.Text(Catalog.Clock(_hud.State.TickCount).Split(' ')[0], 15, Style.Faded), _page.Y, _first - 36, HorizontalAlignment.Right);
+        Write(_writer.Title, _page.X, _first - 36, Style.HandSize + 5);
+        Place(Style.Text(Catalog.Clock(_hud.State.TickCount).Split(' ')[0], Style.HandSize, Style.Faded, Kind), _page.Y, _first - 36, HorizontalAlignment.Right);
         string verdict = _writer.Verdict;
         foreach (string line in _writer.Choose(RowsOf, _rowsOnPage - RowsOf(verdict) - 1)) Say(line);
         _row++;
@@ -109,7 +111,7 @@ public partial class DiaryPage : Control
     /// <summary>Hur många av sidans rader en text tar.</summary>
     private int RowsOf(string text)
     {
-        var font = GetThemeDefaultFont();
+        var font = GetThemeFont("font", Kind);
         float height = font.GetMultilineStringSize(text, HorizontalAlignment.Left, _page.Y - _page.X, TextSize).Y;
         return Mathf.RoundToInt(height / font.GetHeight(TextSize));
     }
@@ -117,7 +119,7 @@ public partial class DiaryPage : Control
     /// <summary>En text på sidans linjer, så många rader som den behöver.</summary>
     private void Say(string text)
     {
-        var label = Style.Text(text, TextSize);
+        var label = Style.Text(text, TextSize, kind: Kind);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.VerticalAlignment = VerticalAlignment.Top;
         AddChild(label);
@@ -138,14 +140,14 @@ public partial class DiaryPage : Control
             var view = new IconView(icon, 26) { Position = new Vector2(_page.X - 2, Baseline - 27), Size = new Vector2(26, 26) };
             AddChild(view);
         }
-        if (name != "") Write(name, _page.X + 34, Baseline, 15);
+        if (name != "") Write(name, _page.X + 34, Baseline, TextSize);
         bool head = icon is null;
         for (int i = 0; i < values.Length; i++)
-            Place(Style.Text(values[i], !head ? 16 : values.Length > 2 ? 11 : 13, head ? Style.Faded : Style.Ink), ColumnAt(i, values.Length), Baseline, HorizontalAlignment.Right);
+            Place(Style.Text(values[i], !head ? Style.TextSize + 1 : values.Length > 2 ? 13 : Style.SmallSize, head ? Style.Faded : Style.Ink), ColumnAt(i, values.Length), Baseline, HorizontalAlignment.Right);
         _row++;
     }
 
-    private void Write(string text, float x, float baseline, int size) => Place(Style.Text(text, size), x, baseline, HorizontalAlignment.Left);
+    private void Write(string text, float x, float baseline, int size) => Place(Style.Text(text, size, kind: Kind), x, baseline, HorizontalAlignment.Left);
 
     /// <summary>Texten står på linjen, med vänster eller höger kant i x.</summary>
     private void Place(Label label, float x, float baseline, HorizontalAlignment align)

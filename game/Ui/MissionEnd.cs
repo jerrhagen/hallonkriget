@@ -33,16 +33,16 @@ public partial class MissionEnd : CanvasLayer
         AddChild(root);
         var shade = new ColorRect { Color = new Color(Style.Ink, 0.55f), MouseFilter = Control.MouseFilterEnum.Ignore };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var place = new CenterContainer();
+        var place = new SheetPlace();
         place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.With(shade, place);
+        root.With(shade, place, new KeyFocus());
 
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 12);
         place.AddChild(new PanelContainer().With(rows));
         rows.With(
             Style.Title($"{mission.Number}. {mission.Name}"),
-            Style.Wrapped(Style.Text(Story(state)), Width));
+            Style.Wrapped(Style.Text(Story(state), 0, kind: Style.Report), Width));
         var goals = new VBoxContainer();
         goals.AddThemeConstantOverride("separation", 2);
         for (int i = 0; i < mission.Goals.Length; i++) goals.AddChild(GoalLine(i));
@@ -58,7 +58,7 @@ public partial class MissionEnd : CanvasLayer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         string count = Goals.Count(goal, progress);
-        return row.With(Goals.Picture(_hud.Data, goal, 28), Style.Text(goal.Text).Fill(), Style.Text(progress.Met ? "" : count, 15, Style.Red),
+        return row.With(Goals.Picture(_hud.Data, goal, 28), Style.Text(goal.Text).Fill(), Style.Text(progress.Met ? "" : count, color: Style.Red),
             new IconView(Icons.Symbol(progress.Met ? "klart" : "stang"), 20));
     }
 

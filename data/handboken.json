@@ -407,7 +407,7 @@
 
   "tangenter": [
     { "titel": "Musen", "rader": [
-      ["Vänsterklick", "Väljer ett hus eller en grupp, ställer ut det du bygger"],
+      ["Vänsterklick", "Väljer ett hus, en person eller en grupp, ställer ut det du bygger"],
       ["Dra med vänster", "Väljer alla grupper i rutan. Skift lägger till"],
       ["Högerklick", "Gå dit, anfall gruppen eller ta huset"],
       ["Dra med höger", "Går dit och ställer sig åt det hållet"],

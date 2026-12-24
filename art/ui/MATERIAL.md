@@ -37,7 +37,9 @@ I Godot: `StyleBoxTexture` med `axis_stretch_horizontal` och `axis_stretch_verti
 
 **Mätaren** är en `TextureProgressBar` med `nine_patch_stretch = true`, `stretch_margin_left` och `stretch_margin_right` 8: `matare_bakgrund` under, `matare_gron`, `matare_gul` eller `matare_rod` som fyllning och `matare_ram` över. Humör: grön över 60, gul 30–60, röd under 30 (ett förslag; gränserna hör till spelet). Byggets framsteg: gul.
 
-Materialen finns bara i 1×, eftersom `StyleBoxTexture` ritar en bildpunkt per enhet. De har inga mipmaps.
+Materialen finns bara i fyra gånger så många bildpunkter (`panel@4x.png` och så vidare). Måtten i tabellen och i `material.json` är i enheter. `Style.Picture` räknar om dem till så många punkter som en enhet är på skärmen, och gör om det när fönstret eller gränssnittets storlek ändras, så kanterna är skarpa i 1280×720, i 2560×1440 och med 115 %. De har inga mipmaps och behöver inga.
+
+Papperets brus är eget (`_brus` i `material.py`): det går jämnt upp i rutans mått, så att skarven inte syns när rutan upprepas. SVG:ns eget brus med `stitchTiles` gör inte det, eftersom programmet som ritar bilderna hoppar över det.
 
 ## Färger
 
@@ -56,9 +58,17 @@ Panelen är med flit mörkare än knapparna: det ljusa går att trycka på, det 
 
 ## Typsnitt
 
-Godots inbyggda typsnitt, Open Sans SemiBold, som spelet redan använder (`ThemeDB.fallback_font`). Det har öppen licens, har å, ä och ö, är lätt att läsa i 13 px och behöver ingen fil i repot. Ingen handstil: den blir svårläst i de storlekar gränssnittet behöver.
+Fyra fria typsnitt i `game/Ui/typsnitt/` (vilka filer och varför: `README.md` där). `Style.Build()` är det enda stället som väljer typsnitt. En text har ett slag:
 
-Storlekar: 20 för en byggnads namn, 16 för rubriker, 15 för text och siffror, 13 för förklaringar. Inget under 13.
+| Slag | Typsnitt | Storlek | Till |
+| --- | --- | --- | --- |
+| (inget) | Alegreya Sans Medium | 17, förklaringar 15 | Knappar, tal, förklaringar. Siffrorna är lika breda, så de står i kolumn |
+| `Style.Head` | Alegreya Bold | 24 för ett namn, 19 för en rubrik | Rubriker |
+| `Style.Story` | Alegreya Medium | 19, uppdragens texter 17 | Berättaren, uppdragen, slutscenen, tidningen |
+| `Style.Report` | Courier Prime | 15 | Rapporter från fronten: loggen och raderna om en strid |
+| `Style.Hand` | Caveat | 23 | Det som är skrivet för hand: dagboken, breven, lapparna på kartbordet |
+
+Inget under 13, och Caveat aldrig under 20.
 
 ## Ikoner
 
