@@ -42,4 +42,22 @@ public class ReplayComparisonEdgeTests
         var c = ReplayComparison.Compare(Record(setup, 200), Record(setup with { Start = MatchStart.Quick }, 200), TestData.Game);
         Assert.NotNull(c.DifferentMatch);
     }
+
+    /// <summary>
+    /// Två matcher där bara den ena går att vinna vid snåret, eller där snåret ligger på olika platser, är inte samma match.
+    /// Jämförelsen såg dem som samma, och pekade då på första ticket där en soldat gick till snåret som om spelen hade gått isär.
+    /// </summary>
+    [Fact]
+    public void AMatchWithoutTheThicketIsAnotherMatch()
+    {
+        var map = TestData.Map("grannarna");
+        Assert.NotNull(map.Thicket);
+        var setup = MatchSetup.OnMap(7, map, TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false));
+        var usual = Record(setup, 200);
+        Assert.NotNull(ReplayComparison.Compare(usual, Record(setup with { Victory = VictoryRule.StoresOnly }, 200), TestData.Game).DifferentMatch);
+
+        var moved = map with { Thicket = map.Thicket!.Value with { X0 = map.Thicket.Value.X0 + 1 } };
+        Assert.NotNull(ReplayComparison.Compare(usual, Record(setup with { Map = moved }, 200), TestData.Game).DifferentMatch);
+        Assert.Null(ReplayComparison.Compare(usual, Record(setup, 200), TestData.Game).DifferentMatch);
+    }
 }

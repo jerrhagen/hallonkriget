@@ -568,7 +568,10 @@ public sealed class GameData
                     int speed = c.GetProperty("speed").GetInt32(), load = c.GetProperty("load").GetInt32();
                     if (speed < 1 || load < 1) throw new GameDataException($"{id}: fart och last ska vara minst 1");
                     // Hundradels rutor per sekund på upptrampad stig.
-                    return new CarrierDef(speed * TerrainRules.PathStepCost * Pathfinder.Straight / (GameState.TicksPerSecond * 10), load);
+                    var carrier = new CarrierDef(speed * TerrainRules.PathStepCost * Pathfinder.Straight / (GameState.TicksPerSecond * 10), load);
+                    // Farten räknas i heltal. Blir den noll kommer bäraren aldrig ur fläcken.
+                    if (carrier.Speed < 1) throw new GameDataException($"{id}: farten {speed} är för låg för att räknas");
+                    return carrier;
                 }
                 professions.Add(new ProfessionDef(professions.Count, id, RequireString(p, "name", id), role, tool)
                 {
@@ -584,11 +587,16 @@ public sealed class GameData
             throw new GameDataException($"{where}: okänt yrke {id}");
         }
 
+        // Priset dras från inlagret. Noll vore gratis, och ett negativt pris lade dit varor.
+        static int Price(JsonProperty p, string where) =>
+            p.Value.GetInt32() is > 0 and var count ? count : throw new GameDataException($"{where}: {p.Name} måste kosta minst 1");
+
         var trade = new List<Recipe>();
         if (tradeJson is not null)
         {
             using var doc = JsonDocument.Parse(tradeJson);
             int ticks = doc.RootElement.GetProperty("seconds").GetInt32() * GameState.TicksPerSecond;
+            if (ticks < 1) throw new GameDataException("trade.json: ett byte måste ta tid");
             foreach (var o in doc.RootElement.GetProperty("offers").EnumerateArray())
             {
                 if (IsOff(o)) continue;
@@ -597,7 +605,7 @@ public sealed class GameData
                 foreach (var pay in o.GetProperty("pay").EnumerateArray())
                 {
                     var price = new List<GoodAmount>();
-                    foreach (var p in pay.EnumerateObject()) price.Add(new GoodAmount(Good(p.Name, "trade.json"), p.Value.GetInt32()));
+                    foreach (var p in pay.EnumerateObject()) price.Add(new GoodAmount(Good(p.Name, "trade.json"), Price(p, "trade.json")));
                     trade.Add(new Recipe(price.ToArray(), new[] { new GoodAmount(buy, 1) }, ticks, faction));
                 }
             }
@@ -713,7 +721,7 @@ public sealed class GameData
                     foreach (var p in sc.GetProperty("pay").EnumerateArray())
                     {
                         var price = new List<GoodAmount>();
-                        foreach (var a in p.EnumerateObject()) price.Add(new GoodAmount(Good(a.Name, id), a.Value.GetInt32()));
+                        foreach (var a in p.EnumerateObject()) price.Add(new GoodAmount(Good(a.Name, id), Price(a, id)));
                         pay.Add(price.ToArray());
                         foreach (var a in price) if (!accepts.Contains(a.Good)) accepts.Add(a.Good);
                     }
@@ -837,8 +845,9 @@ public sealed class GameData
             if (combat.Storm.Ticks <= 0 || combat.Storm.SpeedPercent < 100 || combat.Storm.WindedSpeedPercent is < 1 or > 100 || combat.Storm.RestTicks < combat.Storm.Ticks)
                 throw new GameDataException("units.json: stormningens siffror går inte ihop");
         }
+        // CaptureTicks: hönsen vid en dörr räknas i jämna sådana tider, så noll vore en division med noll.
         if (combat.StrikeTicks <= 0 || combat.Sight <= 0 || combat.GroupMax <= 0 || combat.SoldierHungerPercent <= 0 || combat.CombatHungerPercent <= 0
-            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1)
+            || combat.TrayCoffee < combat.Tray || combat.ServeRadius < 1 || combat.HouseStrength < 1 || combat.CaptureTicks < 1)
             throw new GameDataException("units.json: reglerna går inte ihop");
 
         var units = new List<UnitDef>();
@@ -905,6 +914,9 @@ public sealed class GameData
                 throw new GameDataException($"{id}: siffrorna går inte ihop");
             if (unit.Fixed is null && !unit.Hero && unit.Gear.Length == 0 && unit.Recruits == 0)
                 throw new GameDataException($"{id}: kostar ingenting i logen");
+            // Den som inte sitter i ett hus ska kunna gå, och den som skjuter ska få skott av sin ammunition.
+            if (unit.Fixed is null && unit.Speed < 1) throw new GameDataException($"{id}: saknar fart");
+            if (unit.Ammo is { ShotsPerGood: < 1 }) throw new GameDataException($"{id}: ammunitionen måste ge minst ett skott");
             units.Add(unit);
         }
 
