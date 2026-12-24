@@ -7,11 +7,11 @@
   "seed": 1966,
   "pin": [790, 560],
   "before": [
-    "Lanthandeln är stängd. Holger har talat med handlaren, och handlaren har åkt till Öland. På Torpet återstår en böna.",
-    "Den visas för folket klockan nio, under tystnad. Algot säger att det aldrig har handlat om kaffet. Ingen frågar vad det har handlat om."
+    "Lanthandeln är stängd. Holger har talat med handlaren, och handlaren har åkt till Öland. På Torpet räcker kaffet till sex koppar.",
+    "Den sista bönan visas för folket klockan nio, under tystnad. Algot säger att det aldrig har handlat om kaffet. Ingen frågar vad det har handlat om."
   ],
   "task": [
-    "Riktigt kaffe kommer med mejeribilen till Storgårdens mjölkpall om femtio minuter. Pallen är vaktad mot det mesta, men ingen har tänkt på höns. Tio stycken ska rustas, och pallen ska tas. Så länge gör rosteriet kaffe av säd. Det smakar som det låter."
+    "Riktigt kaffe kommer bara med mejeribilen, klockan åtta, till Storgårdens mjölkpall. Den är vaktad mot det mesta, men ingen har tänkt på höns. Tio ska rustas, och pallen ska tas inom femtio minuter. Så länge gör rosteriet kaffe av säd. Det smakar som det låter."
   ],
   "after": {
     "kind": "dagbok",
@@ -178,6 +178,6 @@
         { "unit": "flaskkavalleriet", "count": 2, "at": [60, 35], "targets": ["rosteriet", "kafferepet"] }
       ]
     },
-    { "minute": 42, "say": "Mejeribilen har lämnat Vimmerby. Åtta minuter återstår." }
+    { "minute": 42, "say": "Folket har börjat dricka varmt vatten ur kaffekopparna. Åtta minuter återstår." }
   ]
 }

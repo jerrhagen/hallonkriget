@@ -25,15 +25,15 @@ public static class Weather
     /// <summary>Klart väder, med några vita moln.</summary>
     public static readonly Sky Fair = new(0.32f, 0, 0);
 
-    /// <summary>Vädret så många timmar efter måndag klockan noll den första veckan.</summary>
-    public static Sky At(ulong seed, double hours)
+    /// <summary>Vädret så många timmar efter måndag klockan noll den första veckan. start är timmen då matchen började, räknad likadant.</summary>
+    public static Sky At(ulong seed, double hours, int start)
     {
         int day = (int)Math.Floor(hours / 24);
         var sky = Fair with { Clouds = Mathf.Lerp(Cover(seed, day), Cover(seed, day + 1), (float)(hours / 24 - day)) };
         // Gårdagens skur kan ha torkat färdigt först efter midnatt.
-        for (int d = Math.Max(0, day - 1); d <= day; d++)
+        for (int d = Math.Max(start / 24, day - 1); d <= day; d++)
         {
-            if (Shower(seed, d) is not var (from, to, strength)) continue;
+            if (Shower(seed, d, start) is not var (from, to, strength)) continue;
             float t = (float)(hours - d * 24.0);
             float clouds = Mathf.SmoothStep(from - Gathers, from, t) * (1 - Mathf.SmoothStep(to, to + Clears, t));
             float rain = strength * Mathf.SmoothStep(from, from + Swells, t) * (1 - Mathf.SmoothStep(to - Swells, to, t));
@@ -44,12 +44,13 @@ public static class Weather
     }
 
     /// <summary>Dagens skur: när den börjar och slutar, i timmar, och hur mycket det regnar. Null för en dag utan regn.</summary>
-    public static (float From, float To, float Strength)? Shower(ulong seed, int day)
+    public static (float From, float To, float Strength)? Shower(ulong seed, int day, int start)
     {
         ulong r = Mix(seed ^ (ulong)(day + 1) * 0x9E3779B97F4A7C15);
         if (r % 100 >= RainyDays) return null;
-        // Aldrig den första förmiddagen: den som börjar en match ska få se gården i sol först.
-        float from = (day == 0 ? 12 : 9) + (r >> 8) % 1000 / 1000f * (day == 0 ? 7 : 10), length = 1.8f + (r >> 24) % 1000 / 1000f * 1.3f;
+        // Aldrig de första sex timmarna: den som börjar en match eller ett uppdrag ska få se gården i sol först.
+        bool first = day == start / 24;
+        float from = (first ? start % 24 + 6 : 9) + (r >> 8) % 1000 / 1000f * (first ? 7 : 10), length = 1.8f + (r >> 24) % 1000 / 1000f * 1.3f;
         return (from, from + length, 0.65f + (r >> 40) % 1000 / 1000f * 0.35f);
     }
 
