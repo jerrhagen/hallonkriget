@@ -1,0 +1,36 @@
+{
+  "titel": "Hallonkriget, 30 sekunder",
+  "om": "Nedklippningen. Manuset står i docs/trailer/manus-3-kort.md",
+  "fil": "hallonkriget_kort",
+  "adress": "(adressen kommer här)",
+  "efterklang": 1.5,
+  "musikniva": 0.8,
+  "gardsniva": 0.7,
+  "musik": [
+    { "lat": "schottis", "fran_takt": 8, "takter": 8 },
+    { "lat": "strid", "fran_takt": 14, "takter": 2, "slut": "tvart" },
+    { "tyst": 4.2, "slag": 2 },
+    { "lat": "schottis", "fran_takt": 46, "takter": 2 }
+  ],
+  "ljud": [
+    { "fil": "effects/kyrkklocka_1.wav", "slag": 40, "niva": 0.9, "langd": 4.5 },
+    { "fil": "effects/kaffepanna_1.wav", "slag": 41, "niva": 0.7 }
+  ],
+  "klipp": [
+    { "tagning": "tvisten", "slag": 8, "texter": [ { "text": "Den 14 juli plockas det på fel sida om snåret.", "fran": 0.5, "till": 7.75, "uppe": true } ] },
+    { "tagning": "tidningen", "slag": 4 },
+    { "tagning": "vaxer", "slag": 8, "hus_varje": 1, "hus_per_gang": 3, "texter": [ { "text": "Gården byggs ut." } ] },
+    { "tagning": "bygget", "slag": 4, "med": { "match": { "karta": "grannarna", "fro": 1958, "dator": true, "spola": 10, "hastighet": 40 } } },
+    { "tagning": "honorna", "slag": 4, "texter": [ { "text": "Tio höns får syfingerborgar.", "fran": 0, "till": 4 } ] },
+    { "tagning": "grannen", "slag": 4, "texter": [ { "text": "Grannen svarar med suggor.", "fran": 0, "till": 4 } ] },
+    { "tagning": "slaget", "slag": 4, "texter": [ { "text": "14.10. Utgången är oviss.", "fran": 0.25 } ] },
+    { "tagning": "narstrid", "slag": 4 },
+    { "tagning": "rasten", "slag": 2, "ur": 3.0, "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 0.25, "till": 1.9 } ] },
+    { "tagning": "slutet", "slag": 8, "ur": 3,
+      "texter": [
+        { "namn": true, "fran": 0.25, "till": "slut" },
+        { "text": "Sommaren 1958.", "fran": 0.75, "till": 3.25 },
+        { "text": "Gratis. För Windows, Mac och Linux.", "blek": "{adress}", "fran": 3.5, "till": "slut" }
+      ] }
+  ]
+}

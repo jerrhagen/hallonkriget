@@ -34,6 +34,10 @@ window/stretch/aspect="expand"
 
 project/assembly_name="Hallonkriget"
 
+[editor]
+
+movie_writer/mjpeg_quality=0.95
+
 [gui]
 
 theme/custom_font="res://Ui/typsnitt/AlegreyaSans-Medium.ttf"

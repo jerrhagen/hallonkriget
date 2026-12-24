@@ -26,6 +26,8 @@ namespace Hallonkriget.Game;
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
 /// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
+///
+/// --film är en tagning till trailern, med kamerans väg och motivet i Filmning.cs. tools/trailer.py sköter den.
 /// </summary>
 public partial class Regi : Node
 {
@@ -47,11 +49,12 @@ public partial class Regi : Node
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
-    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela" }.Any(args.ContainsKey);
+    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela", "film" }.Any(args.ContainsKey);
 
     public Regi(Dictionary<string, string> args)
     {
-        Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela");
+        if (args.ContainsKey("film")) AddChild(new Filmning(args) { Name = "Filmning" });
+        Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela") || args.ContainsKey("film");
         if (args.ContainsKey("tatt")) _every = 1;
         _live = args.GetValueOrDefault("spela");
         _picture = args.GetValueOrDefault("skarmbild");
