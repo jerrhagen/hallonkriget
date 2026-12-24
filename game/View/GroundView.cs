@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Sim;
@@ -11,6 +12,9 @@ namespace Hallonkriget.Game.View;
 /// Marken: en enda yta som mark.gdshader målar, och ovanpå den allt som ligger platt (tuvor, blommor,
 /// stenar, skuggor). Det platta byggs i bitar om 4×4 rutor, en triangellista per bit och ark, så att
 /// en hel karta är några hundra ritanrop och bara de bitar som har ändrats räknas om.
+///
+/// När en match öppnas räknas bara det som syns med en gång. Resten kommer lite i taget i bildrutorna efter (Fill), eller när
+/// kameran når dit, precis som det som står på marken (Standing).
 /// </summary>
 public partial class GroundView : Node2D
 {
@@ -33,6 +37,11 @@ public partial class GroundView : Node2D
 
     /// <summary>Bitar som ska räknas om, en per bildruta.</summary>
     private readonly Queue<int> _waiting = new();
+
+    /// <summary>Bitarna som ska räknas innan de syns, eller när det finns tid: när nästan allt är nytt är det för många på en gång.</summary>
+    private bool[] _later = Array.Empty<bool>();
+    private int _left, _next;
+    private readonly List<int> _now = new();
 
     /// <summary>relief är kartans höjder i vyn. Den som bara visar en bild av en platt karta (menyn) lämnar den tom.</summary>
     public void Attach(GameMap map, MarkField field, TerrainProps props, Relief? relief = null)
@@ -62,17 +71,21 @@ public partial class GroundView : Node2D
         _cw = (map.Width + Chunk - 1) / Chunk;
         _ch = (map.Height + Chunk - 1) / Chunk;
         _chunks = new Node2D[_cw * _ch];
+        _later = new bool[_chunks.Length];
+        // Ordlistorna fylls i innan trådarna börjar, så att de bara läses.
+        TerrainArt.Load();
+        LifeArt.Pick("grushog", 0);
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
     }
 
-    /// <summary>Höjderna har ändrats: ytan och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
+    /// <summary>Höjderna har ändrats: ytan flyttas där, och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
     public void Reshape()
     {
-        _painting.Mesh = _relief.Surface(Margin);
+        _relief.Reshape((ArrayMesh)_painting.Mesh, Margin);
         _heights.Update(_relief.HeightImage());
     }
 
-    /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne.</summary>
+    /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne. Är de många syns de först när Show har räknat dem.</summary>
     public void Rebuild(IEnumerable<TilePoint> changed)
     {
         var dirty = new bool[_chunks.Length];
@@ -83,28 +96,59 @@ public partial class GroundView : Node2D
             int cx = Math.Clamp(p.X + dx, 0, _map.Width - 1) / Chunk, cy = Math.Clamp(p.Y + dy, 0, _map.Height - 1) / Chunk;
             dirty[cy * _cw + cx] = true;
         }
-        // Hela kartan ritas på en gång när den är ny. Sedan tas en bit per bildruta: ett fällt träd kan
-        // röra fyra bitar, och tillsammans tar de längre tid än en bildruta har.
-        var stale = new List<int>();
-        for (int i = 0; i < dirty.Length; i++) if (dirty[i]) stale.Add(i);
-        if (stale.Count > 16) BuildAll(stale);
-        else
-            foreach (int i in stale) if (!_waiting.Contains(i)) _waiting.Enqueue(i);
+        // En bit per bildruta: ett fällt träd kan röra fyra bitar, och tillsammans tar de längre tid än en bildruta har.
+        // Är det många, som när kartan är ny, räknas de som syns på en gång (Show) och resten efterhand.
+        int count = dirty.Count(d => d);
+        for (int i = 0; i < dirty.Length; i++)
+        {
+            if (!dirty[i] || _later[i]) continue;
+            if (count > 16)
+            {
+                _later[i] = true;
+                _left++;
+            }
+            else if (!_waiting.Contains(i)) _waiting.Enqueue(i);
+        }
     }
+
+    /// <summary>Räknar de bitar som når in i bilden och fortfarande väntar. area är det som syns, i världens mått.</summary>
+    public void Show(Rect2 area)
+    {
+        if (_left == 0) return;
+        // Tuvorna och skuggorna sticker ut utanför sin ruta.
+        var near = area.Grow(2 * WorldView.Tile);
+        const float size = Chunk * WorldView.Tile;
+        for (int i = 0; i < _chunks.Length; i++)
+            if (_later[i] && near.Intersects(new Rect2(i % _cw * size, i / _cw * size, size, size))) _now.Add(i);
+        BuildNow();
+    }
+
+    /// <summary>Räknar några av bitarna som väntar, en på varje kärna.</summary>
+    public void Fill()
+    {
+        for (int tried = 0; _now.Count < Math.Min(_left, Together) && tried < _chunks.Length; tried++, _next = (_next + 1) % _chunks.Length)
+            if (_later[_next]) _now.Add(_next);
+        BuildNow();
+    }
+
+    private static readonly int Together = Math.Clamp(System.Environment.ProcessorCount, 1, 4);
 
     /// <summary>
     /// Bitarna beror inte på varandra. Det som ska ligga på dem räknas ut på alla kärnor, och bara det som lämnas till motorn
     /// görs här i tur och ordning.
     /// </summary>
-    private void BuildAll(List<int> chunks)
+    private void BuildNow()
     {
-        _waiting.Clear();
-        // Ordlistorna fylls i innan trådarna börjar, så att de bara läses.
-        TerrainArt.Load();
-        LifeArt.Pick("grushog", 0);
-        var patches = new List<Patch>[chunks.Count];
-        Parallel.For(0, chunks.Count, i => patches[i] = Compose(chunks[i]));
-        for (int i = 0; i < chunks.Count; i++) Show(chunks[i], patches[i]);
+        if (_now.Count == 0) return;
+        var patches = new List<Patch>[_now.Count];
+        Parallel.For(0, _now.Count, i => patches[i] = Compose(_now[i]));
+        for (int i = 0; i < _now.Count; i++)
+        {
+            Place(_now[i], patches[i]);
+            _later[_now[i]] = false;
+        }
+        _left -= _now.Count;
+        _now.Clear();
     }
 
     /// <summary>I den här bildrutan har simuleringen räknat ett tick. Då får bitarna vänta, men inte hur länge som helst.</summary>
@@ -121,7 +165,7 @@ public partial class GroundView : Node2D
         }
         if (Busy && _waited++ < 3) return;
         _waited = 0;
-        if (_waiting.TryDequeue(out int chunk)) Show(chunk, Compose(chunk));
+        if (_waiting.TryDequeue(out int chunk)) Place(chunk, Compose(chunk));
     }
 
     /// <summary>Det på en bit som ligger i samma ark, som motorn vill ha det.</summary>
@@ -153,7 +197,7 @@ public partial class GroundView : Node2D
         return patches;
     }
 
-    private void Show(int index, List<Patch> patches)
+    private void Place(int index, List<Patch> patches)
     {
         var node = _chunks[index];
         foreach (var child in node.GetChildren()) child.QueueFree();

@@ -426,7 +426,7 @@ def _ek(c: Canvas, cx: float, foot: float, h: float) -> None:
 
 
 def sheet() -> Sheet:
-    s = Sheet(1900)
+    s = Sheet()
     # Fullvuxna björkar: smal och hög, tvillingstam, lutande, bred, gles
     full = [
         (226, 112, [(0, 5, 3, 1.0)], 1.0, 0), (208, 126, [(-7, -16, -3, 1.0), (8, 20, 4, 0.86)], 1.0, 0), (214, 108, [(0, 20, 6, 1.0)], 1.0, 1),

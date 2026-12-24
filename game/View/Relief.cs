@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Godot;
 using Hallonkriget.Sim.Map;
 
@@ -25,6 +26,9 @@ public sealed partial class Relief : Node
     private readonly GameMap _map;
     private readonly int _cw, _ch;
     private float[] _lift;
+
+    /// <summary>Från och till vilket hörn höjden har ändrats i varje rad sedan ytan ritades om. Från är större än till där inget har hänt.</summary>
+    private readonly int[] _from, _to;
     private int _seen = -1;
     private readonly List<Node2D> _following = new();
     private readonly HashSet<ulong> _known = new();
@@ -41,7 +45,10 @@ public sealed partial class Relief : Node
         _map = map;
         (_cw, _ch) = (map.Width + 1, map.Height + 1);
         _lift = new float[_cw * _ch];
+        (_from, _to) = (new int[_ch], new int[_ch]);
         Read();
+        Array.Fill(_from, _cw);
+        Array.Fill(_to, -1);
         _current = this;
     }
 
@@ -61,7 +68,13 @@ public sealed partial class Relief : Node
         float highest = 0;
         for (int y = 0; y < _ch; y++)
         for (int x = 0; x < _cw; x++)
-            highest = Mathf.Max(highest, _lift[y * _cw + x] = _map.HeightAt(x, y) * StepPixels);
+        {
+            float lift = _map.HeightAt(x, y) * StepPixels;
+            highest = Mathf.Max(highest, lift);
+            if (_lift[y * _cw + x] == lift) continue;
+            _lift[y * _cw + x] = lift;
+            (_from[y], _to[y]) = (Math.Min(_from[y], x), Math.Max(_to[y], x));
+        }
         Highest = highest;
         return true;
     }
@@ -141,7 +154,7 @@ public sealed partial class Relief : Node
         RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
     }
 
-    /// <summary>Strax innan bilden ritas, när alla har flyttat sig färdigt.</summary>
+    /// <summary>Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar.</summary>
     private void PlaceAll()
     {
         for (int i = _following.Count - 1; i >= 0; i--)
@@ -172,7 +185,7 @@ public sealed partial class Relief : Node
     /// </summary>
     public ArrayMesh Surface(int margin)
     {
-        const int split = 2;
+        const int split = Split;
         int w = (_map.Width + 2 * margin) * split + 1, h = (_map.Height + 2 * margin) * split + 1;
         var vertices = new Vector2[w * h];
         var uvs = new Vector2[w * h];
@@ -203,11 +216,44 @@ public sealed partial class Relief : Node
         return mesh;
     }
 
+    /// <summary>I så många delar delas varje ruta åt varje håll i nätet.</summary>
+    private const int Split = 2;
+
     /// <summary>
-    /// Höjderna som en bild åt shadern, en bildpunkt per hörn med två flyttal. Rött är höjden i steg, utjämnad över
-    /// ett par rutor: höjderna är hela steg, och utan det syns varje steg som en rand i skuggningen. Grönt är hur
-    /// marken kröker sig i stort: hur mycket högre punkten ligger än landskapet några rutor omkring, över noll på ett
-    /// krön och under noll i en sänka. Shadern läser lutningen ur det röda och skuggar marken.
+    /// Flyttar de punkter i ytan som hör till hörnen som har ändrats. Ett bygge jämnar en handfull rutor fyra gånger, och
+    /// att göra om nätet för hela kartan tog tio millisekunder varje gång.
+    /// </summary>
+    public void Reshape(ArrayMesh surface, int margin)
+    {
+        int w = (_map.Width + 2 * margin) * Split + 1, h = (_map.Height + 2 * margin) * Split + 1;
+        for (int y = 0; y < h; y++)
+        {
+            // Punkten ligger mellan två rader av hörn. Utanför kartan fortsätter marken på kantens höjd.
+            float row = (float)y / Split - margin;
+            int above = Math.Clamp((int)MathF.Floor(row), 0, _ch - 1), below = Math.Clamp((int)MathF.Ceiling(row), 0, _ch - 1);
+            int from = Math.Min(_from[above], _from[below]), to = Math.Max(_to[above], _to[below]);
+            if (from > to) continue;
+            int x0 = from == 0 ? 0 : (from - 1 + margin) * Split, x1 = to == _cw - 1 ? w - 1 : (to + 1 + margin) * Split;
+            var points = new Vector2[x1 - x0 + 1];
+            for (int x = x0; x <= x1; x++)
+            {
+                var ground = new Vector2((float)x / Split - margin, row) * WorldView.Tile;
+                points[x - x0] = new Vector2(ground.X, ground.Y - LiftAt(ground));
+            }
+            var bytes = MemoryMarshal.AsBytes(points.AsSpan());
+            surface.SurfaceUpdateVertexRegion(0, (y * w + x0) * (bytes.Length / points.Length), bytes.ToArray());
+        }
+        Array.Fill(_from, _cw);
+        Array.Fill(_to, -1);
+    }
+
+    /// <summary>
+    /// Marken som en bild åt shadern, en bildpunkt per hörn. Rött och grönt är hur marken lutar åt höger och nedåt på
+    /// kartan, i steg per ruta. Blått är hur den kröker sig i stort: hur mycket högre punkten ligger än landskapet några
+    /// rutor omkring, över noll på ett krön och under noll i en sänka. Alfa är höjden i steg. Allt är utjämnat över ett par
+    /// rutor: höjderna är hela steg, och utan det syns varje steg som en rand i skuggningen.
+    ///
+    /// Lutningen räknas ut här och inte i shadern. Där kostade den tjugo uppslag i varje bildpunkt, nu är det fyra för allt.
     /// </summary>
     public Image HeightImage()
     {
@@ -216,11 +262,17 @@ public sealed partial class Relief : Node
         Blur(near, 1);
         var far = (float[])near.Clone();
         Blur(far, 10);
-        var both = new float[near.Length * 2];
-        for (int i = 0; i < near.Length; i++) (both[i * 2], both[i * 2 + 1]) = (near[i], near[i] - far[i]);
-        var data = new byte[both.Length * sizeof(float)];
-        Buffer.BlockCopy(both, 0, data, 0, data.Length);
-        return Image.CreateFromData(_cw, _ch, false, Image.Format.Rgf, data);
+        var shape = new Half[near.Length * 4];
+        for (int y = 0; y < _ch; y++)
+        for (int x = 0; x < _cw; x++)
+        {
+            int i = y * _cw + x;
+            shape[i * 4] = (Half)((near[y * _cw + Math.Min(x + 1, _cw - 1)] - near[y * _cw + Math.Max(x - 1, 0)]) / 2);
+            shape[i * 4 + 1] = (Half)((near[Math.Min(y + 1, _ch - 1) * _cw + x] - near[Math.Max(y - 1, 0) * _cw + x]) / 2);
+            shape[i * 4 + 2] = (Half)(near[i] - far[i]);
+            shape[i * 4 + 3] = (Half)near[i];
+        }
+        return Image.CreateFromData(_cw, _ch, false, Image.Format.Rgbah, MemoryMarshal.AsBytes(shape.AsSpan()).ToArray());
     }
 
     /// <summary>Jämnar ut med vikterna 1, 2, 1 åt varje håll, passes varv. Fyra varv är ungefär en och en halv ruta.</summary>

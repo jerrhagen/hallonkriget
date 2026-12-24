@@ -4,8 +4,8 @@
     python tools/matspelet.py meny ny                  bara de här vyerna
     python tools/matspelet.py --mot ../main/game       samma vyer i ett annat bygge också, varannan gång, och förhållandet
 
-Bygg med "dotnet build -p:Optimize=true" i båda, som i det färdiga spelet, importera (se CLAUDE.md), och kör ingenting annat
-samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
+Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
+redan är byggt inte om), importera (se CLAUDE.md), och kör ingenting annat samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
 bästa gången räknas, för allt annat på datorn kan bara göra den sämre. Talen kommer ur game/Scenes/Matare.cs.
 Utan grafikkort (xvfb, llvmpipe) säger "ritning" bara något om förhållandet mellan två mätningar.
 """
@@ -16,8 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Matchen är densamma varje gång: frö 13 pågår i över två timmar, och efter en timme finns 391 personer och 224 hus.
-LONG = ["--karta=hallonbacken", "--dator", "--fro=13", "--bara-bodarna"]
+# Matchen är densamma varje gång: frö 6 pågår i över två timmar, och har då 435 personer och 278 hus. Ändras reglerna kan den ta slut
+# tidigare, och då syns slutscenen i stället (under hundra ritanrop): leta upp ett nytt frö.
+LONG = ["--karta=hallonbacken", "--dator", "--fro=6", "--bara-bodarna"]
 VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),
@@ -28,7 +29,7 @@ PARTS = {
     "första bilden": r"första bilden (\d+) ms",
     "kod": r" kod ([\d.]+)/", "omritning": r"omritning ([\d.]+)/",
     "ihop": r"ihop ([\d.]+)/", "ihop 99 %": r"ihop [\d.]+/([\d.]+)/", "ihop värst": r"ihop [\d.]+/[\d.]+/([\d.]+)",
-    "ritning": r"; ritning ([\d.]+)/", "ritanrop": r"ritanrop (\d+)", "noder": r"noder (\d+)",
+    "ritning": r"; ritning ([\d.]+)/", "ritanrop": r"ritanrop (\d+)", "ritade ting": r"föremål (\d+)", "noder": r"noder (\d+)",
     "skräp kB": r"skräp ([\d.]+) kB",
     "bilder MB": r"bilder (\d+) MB", "C# MB": r"C# (\d+) MB", "motorn MB": r"motorn (\d+) MB", "programmet MB": r"programmet (\d+) MB",
 }
@@ -45,6 +46,10 @@ def run(project, view, opts):
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
             "--fixed-fps", "60", "--resolution", "1280x720", "--", *args]
     said = subprocess.run(line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+    if slow := re.search("OOPTIMERAT.*", said.stdout):
+        sys.exit(f"{project}: {slow[0]}")
+    if many := re.search("FÖR MÅNGA TING.*", said.stdout):
+        print(f"{project}: {many[0]}", flush=True)
     found = re.findall("MATARE.*", said.stdout)
     if len(found) != max(1, len(zooms)):
         sys.exit(f"Ingen mätning av {' '.join(args)}:\n" + (said.stdout + said.stderr)[-2000:])

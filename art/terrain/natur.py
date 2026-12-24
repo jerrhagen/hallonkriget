@@ -385,7 +385,7 @@ def _dack(c, x0, x1, y, w, klackar) -> None:
 
 
 def sheet() -> Sheet:
-    s = Sheet(1400)
+    s = Sheet()
     for i, (rx, ry) in enumerate([(58, 24), (42, 19), (72, 31), (34, 14), (52, 27)]):
         c = s.new(f"hall_{i}", int(rx * 2.5 + 30), int(ry * 2.5 + 34), (rx * 1.25 + 15, ry * 1.25 + 17), seed=9300 + i)
         _hall(c, rx * 1.25 + 15, ry * 1.25 + 17, rx, ry)

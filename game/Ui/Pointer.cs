@@ -44,7 +44,7 @@ public static class Pointer
         if (_shown == kind && _pixels == pixels || DisplayServer.GetName() == "headless") return;
         (_shown, _pixels) = (kind, pixels);
         var (name, tip) = Kinds[kind];
-        var image = (Image)GD.Load<Texture2D>($"res://art/ui/{name}.png").GetImage().Duplicate();
+        var image = (Image)View.Pictures.Get($"res://art/ui/{name}.png").GetImage().Duplicate();
         image.Resize(pixels, pixels, Image.Interpolation.Lanczos);
         var picture = ImageTexture.CreateFromImage(image);
         foreach (var shape in Shapes)

@@ -19,13 +19,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import zipfile
 from pathlib import Path
 
 from utgava import checksum, version
 
-BAD = re.compile(r"SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception", re.I)
+BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|Unhandled|Hittar inte speldatan|Exception", re.I)
 SECONDS = 600
 
 
@@ -68,15 +69,29 @@ def play(program: Path, env: dict[str, str], runner: list[str], room: Path) -> s
     # Wine vill ha en Windowssökväg; i övrigt är det programmets egen.
     where = f"Z:{sound}" if runner else str(sound)
     command = [*runner, str(program), "--headless", "--", "--karta=grannarna", "--spola=5", f"--ljudprov={where}", "--ljudsekunder=5"]
-    log, began = room / "logg.txt", time.monotonic()
-    with open(log, "wb") as out:
-        try:
-            code = subprocess.run(command, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env, cwd=room, timeout=SECONDS).returncode
-        except subprocess.TimeoutExpired:
-            code = None
-    text = log.read_text(encoding="utf-8", errors="replace")
-    print("\n".join("    " + line for line in text.splitlines()[-25:]))
-    print(f"    {time.monotonic() - began:.0f} s, kod {code}", flush=True)
+    # Raderna får en tid, så att det syns om ett fel kom under matchen eller när spelet stängdes. Fel skrivs genast, resten
+    # kommer ofta först på slutet.
+    lines: list[tuple[float, str]] = []
+    began, clock = time.monotonic(), time.time()
+    game = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env, cwd=room)
+
+    def listen() -> None:
+        for line in game.stdout:
+            lines.append((time.monotonic() - began, line.decode("utf-8", errors="replace").rstrip()))
+
+    reader = threading.Thread(target=listen, daemon=True)
+    reader.start()
+    try:
+        code = game.wait(SECONDS)
+    except subprocess.TimeoutExpired:
+        game.kill()
+        code = None
+    ended = time.monotonic() - began
+    reader.join(10)
+    text = "\n".join(line for _, line in lines)
+    print("\n".join(f"    {when:5.1f} {line}" for when, line in lines[-25:]))
+    saved = f", ljudet sparat efter {sound.stat().st_mtime - clock:.1f}" if sound.exists() else ""
+    print(f"    {ended:.1f} s, kod {code}{saved}", flush=True)
     if code is None:
         return f"spelet blev inte klart på {SECONDS} sekunder"
     if code == -9 and sys.platform == "darwin":

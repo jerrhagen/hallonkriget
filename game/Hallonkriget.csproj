@@ -7,10 +7,17 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- Det färdiga spelet har koden översatt till maskinkod i förväg. Menyn kommer 0,3 s tidigare, och paketet blir 5 MB större. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
   <!-- Spelet läser simuleringskärnan; kärnan vet ingenting om spelet. -->
   <ItemGroup>
     <ProjectReference Include="..\sim\Hallonkriget.Sim.csproj" />
     <ProjectReference Include="..\net\Hallonkriget.Net.csproj" />
   </ItemGroup>
+
+  <Import Project="Ramverket.targets" />
 
 </Project>

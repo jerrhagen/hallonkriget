@@ -83,6 +83,14 @@ public sealed class InkBatch
 
     public void Line(Vector2 from, Vector2 to, Color color, float width) => Line(stackalloc[] { from, to }, color, width);
 
+    /// <summary>En streckad linje som börjar och slutar med ett streck: luckorna är lika långa som strecken, ungefär dash.</summary>
+    public void Dashes(Vector2 from, Vector2 to, Color color, float width, float dash)
+    {
+        int count = Mathf.Max(1, (int)(from.DistanceTo(to) / dash) / 2 * 2 + 1);
+        var step = (to - from) / count;
+        for (int i = 0; i < count; i += 2) Line(from + step * i, from + step * (i + 1), color, width);
+    }
+
     /// <summary>En linje genom punkterna. Slutar den där den började är den sluten.</summary>
     public void Line(ReadOnlySpan<Vector2> points, Color color, float width)
     {
