@@ -22,7 +22,7 @@
   "gravel": { "from": 16, "keep": 8, "traffic": 20 },
   "house": "boden",
   "first": ["fiskare", "mjolnare", "bagare", "bonde", "vattenbarare"],
-  "big_farm": { "houses": 52, "torpet": 6, "storgarden": 0 },
+  "big_farm": { "houses": 54, "torpet": 12, "storgarden": 0 },
   "stock": {
     "syfingerborgar": 10, "hogaffel": 6, "kastrullock": 6, "jarn": 3,
     "vedkatapult": 1, "traktor": 1, "hona": 12, "agg": 12, "gas": 10,
