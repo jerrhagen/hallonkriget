@@ -97,3 +97,19 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 35:40 "Algot tar boden. 12 sekunder kvar." Algot själv, med hatten på. 36:01 vunnet. 
 - Epilogen: Major skriver slutrapport, Algot knackar på med termosen, "Posten har varit långsam i sommar", sade Algot. "Ja", sade Holger. "Den har det." Skördefesten, bänken, hallonskottet 1959. Slutet känns rätt. Jag blev rörd. 
 - Slutrutan sade "Folket har gått till kafferepet" i tre av fem uppdrag. Den raden borde inte komma så ofta.
+
+## Grannarna, Torpet mot datorn, normal
+
+- 4:00 "Klicka på mig och högerklicka på ett av grannens hus." Kommer mitt i bygget av de första husen. Roligt, men jag har fullt upp.
+- 7:55 Alla råd hittills i rätt ordning, och varje hus de nämner är inringat. Jag har aldrig undrat vad jag ska göra. Men 5 bärare och 2 hantlangare ska bygga nio hus, och jag har inget att göra utom att vänta på brädor från 5:00 till 9:00.
+- 11:30 Lanthandeln på en svag lutning: muren framför är fin, men slänten bakom huset är en brun kil med linjalraka kanter. Det ser ut som en pappbit under huset.
+- 12:10 "Till brödet behövs en brunn, en kvarn och en bagarstuga, och en åker till" stod framme i åtta sekunder. Sedan kom rådet om kaffe mot ved ovanpå. Det var det viktigaste rådet på flera minuter, och jag hann nätt och jämnt läsa det.
+- 13:00 Bordet är tomt innan bröd ens går att göra. En fiskebod räcker inte till tjugo. Rådet kom i rätt tid och sade vad som hjälper: en fiskebod till.
+- 17:40 Rosteriet: "Väntar på säd". Åkern fyra rutor bort: "Utlagret är fullt". Då klickade jag på tre bärare. Två bar varsin abborre från sjön till kafferepet, den tredje gick efter kaffe till Lillstugan. Då förstod jag: för få bärare, inte ett fel. Att klicka på folk är det bästa som har hänt sedan förra rundan.
+- 21:15 En älg står och tittar på bygget av den tredje skogshuggarkojan. Alla stannar upp. (bild algen)
+- 20:20 Brädor: 0 i fem minuter. Allt timmer blev ved, och all ved blev kaffe i Lanthandeln, medan sex ägg låg orörda. Ingen sade till. Sixten har varit tyst om bygget sedan 16:00. Det är här en ny spelare undrar varför inget händer.
+- 22:14 Flygplanet över gården: "UPPHITTAD: FEL HATT". Och älgen mitt på gårdsplanen. (bild fel_hatt) Bröd efter 22 minuter, och först nu säger Sixten "då kan vi tänka på Holger".
+- 26:00–30:00 "Ingen snickare", ringen runt Snickarboden, "Klicka på Logen": varje steg pekas ut på kartan. Men bubblan lägger sig över den ringade logen när den står nere till höger (bild bubblan_over_logen).
+- 29:00 Mina brädor är 0 hela tiden. Två sågbodar, fyra skogshuggare, ändå noll: allt går åt direkt. Det är bra: jag bygger så fort jag hinner. 
+- 31:30 "Välj dem, högerklicka mitt i ringen." Ringen finns bara på minikartan. Högerklick på minikartan gjorde ingenting. (Rättat: det är samma order som på kartan.)
+- 34:00 "Nu ställer vi fyra man i hallonsnåret." Jag skickade fem. Där stod åtta av Holgers. Alla fem gick hem, ingen av deras. Rådet borde räkna dem som redan är där: "de är åtta, vänta tills vi är fler".
