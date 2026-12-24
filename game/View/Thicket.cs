@@ -155,13 +155,14 @@ public sealed partial class Thicket : YieldingPlant
         var sheet = _sheet!.GetSize();
         foreach (var p in _bush.Parts)
         {
-            var hang = p.Berries ? p.At + p.Region.Size / 2 : Vector2.Zero;
-            if (p.Berries) hang = Along(p.Cane, hang, out _) - hang;
+            // Bären hänger rakt ner från sin reva. På en som är nervikt hamnar de under bladen, annars ligger de kvar som en röd hög
+            Vector2 middle = p.At + p.Region.Size / 2, hangs = p.Berries ? Along(p.Cane, middle, out _) : middle;
+            float seen = p.Berries ? (1 - Mathf.SmoothStep(0.10f, 0.55f, _fold[p.Cane])) * (1 - 0.4f * Mathf.SmoothStep(0.6f, Furthest, Mathf.Abs(_angle[p.Cane]))) : 1;
             for (int k = 0; k <= Steps; k++)
             {
                 float y = p.At.Y + p.Region.Size.Y * (Steps - k) / Steps, v = p.Region.End.Y - p.Region.Size.Y * k / Steps;
                 Vector2 left = new(p.At.X, y), right = new(p.At.X + p.Region.Size.X, y);
-                if (p.Berries) (left, right) = (left + hang, right + hang);
+                if (p.Berries) (left, right) = (hangs + (left - middle) * seen, hangs + (right - middle) * seen);
                 else if (p.Cane >= 0)
                 {
                     left = Along(p.Cane, left, out var across);
