@@ -21,10 +21,13 @@ public sealed class Undergrowth
     /// <summary>Så långt går någon innan öppningen följer med, i punkter på kartan.</summary>
     private const float Slack = 4;
 
+    /// <summary>Så långt framför den som går börjar det vika undan.</summary>
+    private const float Ahead = 8;
+
     private sealed class Someone
     {
         public PersonView Who = null!;
-        public float X, Heading, Wait;
+        public float X, Heading, Below, Wait;
         public bool Behind;
     }
 
@@ -55,7 +58,7 @@ public sealed class Undergrowth
         {
             if (!p.Visible || !view.HasPoint(p.Position)) continue;
             // Kroppen utan fötterna: strån kring stövlarna döljer ingen. Lite bredare än hen är, så att växten hinner undan
-            float half = p.FootWidth * 0.4f + 10;
+            float half = p.FootWidth * 0.4f + 14;
             var body = new Rect2(p.Position.X - half, p.Position.Y - p.Tall, half * 2, p.Tall * 0.72f);
             var tile = WorldView.TileAt(p.Position);
             for (int dy = 0; dy <= Reach; dy++)
@@ -121,7 +124,10 @@ public sealed class Undergrowth
                 s.Heading = Mathf.Sign(ahead);
             }
             else if (!s.Who.Person.IsMoving) s.Heading = 0;
-            _openings.Add(new Opening(s.X, s.Who.FootWidth * 0.5f + 5, sprite.Position.Y - s.Who.Position.Y + s.Who.Tall * 0.32f, s.Heading));
+            // Den som kommer uppifrån är strax närmare, och då måste det som växer ligga lägre
+            float below = sprite.Position.Y - s.Who.Position.Y, sinks = below < s.Below - 0.01f ? Ahead : 0;
+            s.Below = below;
+            _openings.Add(new Opening(s.X + s.Heading * Ahead, s.Who.FootWidth * 0.5f + 5, below - sinks + s.Who.Tall * 0.32f, s.Heading));
         }
         if (IsTree(sprite)) return Sketch(plant, sprite, seconds);
         plant.Yielding ??= Thicket.Is(sprite) ? new Thicket(sprite) : new Straw(sprite, tuft: !row);

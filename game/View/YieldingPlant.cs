@@ -27,6 +27,7 @@ public abstract partial class YieldingPlant : Node2D
         Plant = plant;
         UseParentMaterial = true;
         plant.AddChild(this);
+        // Shadern läser alfa, och bilden själv syns inte så länge nätet ritas
         plant.SelfModulate = new Color(1, 1, 1, 0);
     }
 
@@ -37,7 +38,7 @@ public abstract partial class YieldingPlant : Node2D
     public abstract bool Move(float seconds, List<Opening> openings);
 
     /// <summary>Bilden står som förut igen.</summary>
-    public void Close()
+    public virtual void Close()
     {
         if (IsInstanceValid(Plant)) Plant.SelfModulate = Colors.White;
         QueueFree();

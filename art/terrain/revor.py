@@ -7,7 +7,7 @@ ovanpå varandra är de snåret.
     python art/terrain/revor.py --prov     # och jämför delarna med hela snåret
 
 Varje snår i revor.json är en lista med delar i den ordning de ritas: först foten (skuggan och gräset, utan linje), sedan
-revorna och sist bären. rect är platsen i arket och at hörnet från snårets fot, i 1×-pixlar. linje är revans mittlinje.
+revorna och sist bären, en klase i taget. rect är platsen i arket och at hörnet från snårets fot, i 1×-pixlar. linje är revans mittlinje.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def bushes() -> dict[str, list[dict]]:
         first = min(r["blad"][0] for r in revor)
         parts = [(None, list(range(first)), 12)]
         parts += [(k, r["blad"], 4) for k, r in enumerate(revor)]
-        parts += [(k, r["bar"], 3) for k, r in enumerate(revor) if r["bar"]]
+        parts += [(k, klase, 3) for k, r in enumerate(revor) for klase in r["bar"]]
         out[f"hallon_{i}"] = [{
             "svg": (bit := _bit(c, items, pad))[0], "box": bit[1], "foot": (fx, fy), "reva": k,
             "linje": None if k is None else [(round(x - fx, 1), round(y - fy, 1)) for x, y in revor[k]["linje"]],

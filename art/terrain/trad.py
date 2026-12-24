@@ -261,7 +261,7 @@ def hallon(i: int, new) -> tuple[Canvas, list[dict]]:
 def _hallon(c: Canvas, cx: float, foot: float, w: float, h: float, berries: int) -> list[dict]:
     """
     Ett hallonsnår: bågnande revor, flikiga blad med ljus undersida och små röda bär i klasar. Ger tillbaka revorna i
-    den ordning de ritas: mittlinjen, och vilka delar av c.body som är revan med sina blad och vilka som är dess bär.
+    den ordning de ritas: mittlinjen, och vilka delar av c.body som är revan med sina blad och vilka som är dess bär, klase för klase.
     """
     r = c.rng
     canes = []
@@ -317,7 +317,7 @@ def _hallon(c: Canvas, cx: float, foot: float, w: float, h: float, berries: int)
             flat(c, berry, r.choice(["#b8324a", "#c64a58", "#a3283d", "#d98a80"]))
             c.dot(qx - 0.4, qy - 0.4, 0.45, color="#f0b9b2", opacity=0.7)
             c.ink(berry, closed=True, width=0.45, color="#4a1820", opacity=0.65, amp=0.15)
-        revor[ci]["bar"] += range(start, len(c.body))
+        revor[ci]["bar"].append(list(range(start, len(c.body))))
     return revor
 
 

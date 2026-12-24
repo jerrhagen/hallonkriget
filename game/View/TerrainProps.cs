@@ -174,7 +174,8 @@ public sealed class TerrainProps
                 {
                     FieldStage.Plowed => "aker_plojd",
                     FieldStage.Sown => "aker_sadd",
-                    FieldStage.Stubble => "aker_stubb",
+                    // Under den mogna säden ligger stubben redan, så att det inte är bar jord där någon har lagt ner den (Straw)
+                    FieldStage.RipeGrain or FieldStage.Stubble => "aker_stubb",
                     _ => null,
                 };
                 if (flat is not null) items.Add(new GroundItem(TerrainArt.Pick(flat, r.Next()), new Vector2(p.X + 0.5f, p.Y + 1) * Tile, 1, 1));
