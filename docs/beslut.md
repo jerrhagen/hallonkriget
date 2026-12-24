@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-24: Rosa, Ångpiskan, Höskrindan och Cykelkåren är med (F7a, andra delen)
 
-De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för nästa gång, men ingenting i speldatan använder det nu. `Replay.RulesVersion` är 25.
+De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för nästa gång, men ingenting i speldatan använder det nu. `Replay.RulesVersion` är 26.
 
 | | Strid | Kostar | Ändrat sedan F13 |
 | --- | --- | --- | --- |
@@ -24,61 +24,62 @@ De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för n
 
 - **Beställer och bygger** dem i `army`, `stock` och `steps` i `dator.json`. Torpets uppfinnarverkstad och ladugård, och Storgårdens hönshus, kommer tidigare än förut.
 - **En maskin går före.** Huset som samlar till en maskin får hög prioritet hos bärarna tills allt är där, och rekryter sparas till dess besättning.
-- **Bensinen köps i tid.** Datorn valde bensin också när den inte hade ägg eller korv att betala med, och då stod handlaren stilla över hela söndagen. Nu väljer den bara byten den har råd med, och köper den första dunken medan traktorn byggs. Traktorn är med i 59 procent av matcherna på Grannarna, mot 47 förut.
-- **Snabbstarten:** Torpet börjar med tolv bärare i stället för fjorton. Med fjorton vann Torpet 60,5 procent på Grannarna och Myrbäcken och 61,5 på Slätten: Rosa och räfsorna var framme innan Storgården hade sina maskiner.
+- **Bensinen köps i tid.** Datorn valde bensin också när den inte hade ägg eller korv att betala med, och då stod handlaren stilla över hela söndagen. Nu väljer den bara byten den har råd med, och köper den första dunken medan traktorn byggs. Traktorn är med i 61 procent av matcherna på Grannarna, mot 45 förut.
+- **Cyklisterna väntar.** Storgårdens dator gjorde först cyklister av sina första rekryter. De har anfall 4 och inget försvar, och tolv räfsor vid minut 35 slog ut den i 47 procent av 1024 matcher mot 30 på main. Nu gör den räfsor tills gården har åtta soldater, lika många som i den första truppen (`after` i `army`). Cyklarna köps tidigt som förut: hindrades också köpet var cykelkåren med i var tionde match i stället för sex av tio.
+- **Snabbstarten:** Torpet börjar med tolv bärare i stället för fjorton. Med fjorton vann Torpet 60,5 procent på Grannarna och Myrbäcken och 61,5 på Slätten: Rosa och räfsorna var framme innan Storgården hade sina maskiner. Elva gav samma sak som tolv (52,9 mot 53,6 procent, 800 matcher var).
 - **Lätt** gör 47 steg i stället för 48, så att Torpet inte får någon gåshage, och Torpet har arton bärare i stället för fjorton. Utan det vann Torpet 86 procent av lätt mot lätt.
 
 ### Före och efter
 
-*Mäts om (pågår):* siffrorna nedan är från innan kullarna slogs ihop, och kolumnen "före" i räfstabellen är mätt på en kopia av main där ett eget försök låg kvar.
+Dator mot dator, högst 120 minuter. Före är main med kullarna (324e915, regelversion 25) och efter är den här grenen, mätta parvis med samma frön från 80000. Inget tal i datan är valt med de fröna. Osäkerheten är ungefär ±3,5 procentenheter på 200 matcher och ±2,5 på 400.
 
-Dator mot dator, högst 120 minuter. Före är regelversion 23 (tabellen nedan), efter är 25. Frön från 20000 om inget annat står. Siffrorna i `dator.json` och `units.json` valdes med frön från 60000 på Grannarna, men snabbstartens bärare och det lätta lägets steg valdes delvis med samma frön som i tabellen. Osäkerheten är ungefär ±3,5 procentenheter på 200 matcher och ±2,5 på 400.
-
-| | Matcher före / efter | T/S före | T/S efter | Vid snåret före → efter | 45–75 min före → efter |
+| | Matcher | T/S före | T/S efter | Vid snåret före → efter | 45–75 min före → efter |
 | --- | --- | --- | --- | --- | --- |
-| Grannarna | 800 / 400 | 45/55 | **48,5/51,5** | 35,5 → 28,5 % | 84,5 → 84 % |
-| Slätten | 200 / 200 | 55/45 | **56/44** | 39,5 → 38,5 % | 82 → 83,5 % |
-| Myrbäcken | 200 / 200 | 54,5/45,5 | **52,5/47,5** | 35,5 → 32,5 % | 89 → 91 % |
-| Skogstjärnen (frön från 40000, efter också från 60000) | 400 / 400 | 56/44 | **54/46** | 25 → 28 % | 71,5 → 76 % |
-| Grannarna, snabbstart | 400 / 200 | 46/54 | **52/48** | 41 → 34 % | – |
-| Slätten, snabbstart | 200 / 200 | 47/53 | **53,5/46,5** | 43 → 34,5 % | – |
-| Myrbäcken, snabbstart | 200 / 200 | 58/42 | **56/44** | 45 → 41 % | – |
-| Skogstjärnen, snabbstart (frön från 40000) | 200 / 200 | 59/41 | **51/49** | 33,5 → 27 % | – |
-| Grannarna, `--bara-bodarna` | 200 / 200 | 54/45,5 | **57,5/42,5** | – | 91,5 → 81 % |
-| Hallonbacken, fyra gårdar (efter: frön från 20000 och 60000) | 204 / 300 | 49,5/50,5 | **42/58** | 42 → 34 % | – |
+| Grannarna | 400 | 48,5/51,5 | **50/50** | 39 → 30 % | 78 → 81 % |
+| Slätten | 200 | 44/56 | **53/47** | 42 → 42 % | 86,5 → 84 % |
+| Myrbäcken | 200 | 56/44 | **58,5/41,5** | 38,5 → 34,5 % | 87 → 91 % |
+| Skogstjärnen | 200 | 54,5/45,5 | **57,5/42,5** | 27 → 29 % | 73,5 → 77 % |
+| Hallonbacken, fyra gårdar | 200 | 47,5/52,5 | **48,5/51,5** | 44 → 37 % | 81 → 81,5 % |
+| Grannarna, snabbstart | 200 | 55/45 | **57/43** | 34 → 30 % | – |
+| Slätten, snabbstart | 200 | 51,5/48,5 | **52,5/47,5** | 35 → 37 % | – |
+| Myrbäcken, snabbstart | 200 | 49,5/50,5 | **59,5/40,5** | 38,5 → 35,5 % | – |
+| Skogstjärnen, snabbstart | 200 | 55/45 | **57/43** | 29,5 → 34 % | – |
+| Grannarna, `--bara-bodarna` | 200 | 48/52 | **53/47** | – | 85 → 85,5 % |
+
+Grenen fick 800 matcher till från 100000 på varje start: Grannarna 50,5, Slätten 61,5, Myrbäcken 46 och Skogstjärnen 53 procent till Torpet, och med snabbstart 47, 52,5, 60,5 och 54,5. Med allt ihop vinner Torpet **53,4 procent** på kartorna för två (1800 matcher) och **55,1** med snabbstart (1600).
 
 | Grannarna | Före | Efter | Mål |
 | --- | --- | --- | --- |
 | Första anfallet med över 20 soldater | 99 % | 99 % (26 i snitt) | alla |
-| Svår mot normal, 200 | svår 89,5 % | svår 82 % | klart |
-| Normal mot lätt, 200 | normal 99 % | normal 83 % | fyra av fem |
-| Svår mot svår, 200 | 47,5/52,5, 69 % vid snåret | 49,5/50,5 | – |
-| Lätt mot lätt, 200 | 49,5/50,5, alltid en vinnare (180 min) | 51,5/45,5, 3 % oavgjort efter 120 min | alltid en vinnare |
+| Svår mot normal, 400 (frön från 80000 och 100000) | svår 85 % | svår 80 % | klart |
+| Normal mot lätt, 200 | normal 98,5 % | normal 88 % | fyra av fem |
+| Svår mot svår, 200 | 47/53, 66 % vid snåret | 49,5/50,5, 60,5 % vid snåret | – |
+| Lätt mot lätt, 200 | 61,5/36,5, 2 % oavgjort | 47/52, 1 % oavgjort | alltid en vinnare |
 
-Så ofta är de med på Grannarna: Rosa i 65 procent av matcherna, Ångpiskan i 83, Höskrindan i 82 och Cykelkåren i 63. Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
+Så ofta är de med på Grannarna: Rosa i 65 procent av matcherna, Ångpiskan i 83, Höskrindan i 85 och Cykelkåren i 64. Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
 
-**Ett tidigt anfall med räfsor**, 256 matcher per rad, frön 500–627 och 1500–1627. "Försprång" är hur länge människans loge har stått färdig när räfsorna kommer:
+**Ett tidigt anfall med räfsor**, 512 matcher per ruta med samma frön i alla tre, hälften mot varje läger. "Försprång" är hur länge människans loge har stått färdig när räfsorna kommer. Siffran är hur ofta datorn slås ut:
 
-| Räfsor | Minut | Försprång | Slår datorn före | efter |
-| --- | --- | --- | --- | --- |
-| 6 | 20 | 8 min | 12 % | 14 % |
-| 8 | 25 | 8 min | 4 % | 2 % |
-| 10 | 30 | 8 min | 56 % | 58 % |
-| 10 | 30 | 12 min | 9 % | 11 % |
-| 12 | 35 | 8 min | 28 % | 31 % |
+| Räfsor | Minut | Försprång | Balansen (#83) | Main | Nu |
+| --- | --- | --- | --- | --- | --- |
+| 6 | 20 | 8 min | 15 % | 15 % | 11 % |
+| 8 | 25 | 8 min | 3 % | 4 % | 5 % |
+| 10 | 30 | 8 min | 53 % | 56 % | 56 % |
+| 10 | 30 | 12 min | 8 % | 11 % | 9 % |
+| 12 | 35 | 8 min | 26 % | 25 % | 24 % |
 
-**Rättelse av tabellen nedan.** Raden "Tio räfsor minut 30: 5 %" gällde tolv minuters försprång, medan de andra raderna och siffran före hade åtta. Det stod inte där. Med åtta minuter slog tio räfsor datorn i drygt hälften av matcherna redan då.
+**Rättelse av tabellen från balansens första del.** Raden "Tio räfsor minut 30: 5 %" gällde tolv minuters försprång, medan de andra raderna och siffran före hade åtta. Det stod inte där. Med åtta minuter slog tio räfsor datorn i ungefär hälften av matcherna redan då.
 
 **Det som inte nådde målet:**
 
-- *Tio räfsor vid minut 30* slår en normal dator i 58 procent, om logen byggs åtta minuter innan. Datorns egen loge står klar minut 26, och då hinner den ha fem soldater. De nya enheterna ändrar det inte. Det är det största hålet som är kvar i datorns försvar, och hör till F7.
-- *Hallonbacken* är 42/58, inom 40–60 men sämre än de 49,5 den hade. Storgården vinner där med förråden, inte vid snåret.
-- *Slätten* är 56/44, *Myrbäcken med snabbstart* 56/44 och *`--bara-bodarna`* 57,5/42,5, alltså strax utanför 55.
-- *Lätt* har blivit jämnare mot normal och svår mot normal likaså. Lätt mot lätt avgörs av ett enda slag minut 75, där en bärare mer eller mindre flyttar tiotals procent. På Slätten, Myrbäcken och Grannarna med andra frön vann Torpet 40 procent.
-- *Slangbellepojkarna* på Storgården är med i en procent av matcherna. Så var det förut också.
+- *Tio räfsor vid minut 30* slår en normal dator i 56 procent, om logen byggs åtta minuter innan. Datorns egen loge står klar minut 26, och då hinner den ha fem soldater. Så var det också före de nya enheterna. Det är det största hålet som är kvar i datorns försvar, och hör till F7.
+- *Torpet har ett litet övertag* på alla kartorna för två, ungefär tre procentenheter mer än på main. Myrbäcken med snabbstart är utanför 45–55 i båda omgångarna (59,5 och 60,5). Slätten, Myrbäcken och Skogstjärnen, och Grannarna och Skogstjärnen med snabbstart, är utanför i den ena omgången och innanför i den andra.
+- *Gässen på Torpet* är med i 56 procent av matcherna mot 94 på main: ladugården byggs före gåshagen, och armén har Rosa och Ångpiskan i stället.
+- *Lätt mot lätt* saknar vinnare efter två timmar i en match av hundra (två på main).
+- *Slangbellepojkarna på Storgården* är med i en procent av matcherna eller färre. Så var det förut också.
 - *Mätt mellan två datorer.* Ingen människa har spelat med eller mot de nya enheterna.
 
-**Provat och bortvalt:** svagare Rosa (humör 100–180, försvar 3–5, anfall 6, fart 8) flyttade snabbstarten högst sex procentenheter av de arton som behövdes: det var tiden som avgjorde, inte styrkan. Ladugården tre steg senare än nu gav Rosa i bara hälften av matcherna. Tre rekryter i höskrindan med anfall 26 och humör 150 hjälpte inte Storgården på någon av starterna.
+**Provat och bortvalt:** svagare Rosa (humör 100–180, försvar 3–5, anfall 6, fart 8) flyttade snabbstarten högst sex procentenheter av de arton som behövdes: det var tiden som avgjorde, inte styrkan. Ladugården tre steg senare än nu gav Rosa i bara hälften av matcherna. Tre rekryter i höskrindan med anfall 26 och humör 150 hjälpte inte Storgården på någon av starterna. En bärare till för Storgården på normal slog över: Torpet vann då 39 procent på Grannarna.
 
 ## 2026-12-24: Kullarna, andra delen: avsatsen, backens form och berget (F16)
 
@@ -260,7 +261,7 @@ Raden för Hallonbacken före är den siffra steget började med, inte en egen m
 | Svår mot svår, 200 | 61/39, 95 % vid snåret (100 matcher) | 47,5/52,5, 69 % vid snåret | – |
 | Lätt mot lätt, 200, 180 min (frön från 40000) | – | 49,5/50,5, alltid en vinnare | alltid en vinnare |
 | Sex räfsor minut 20 slår datorn, 128 | 100 % | 12 % | – |
-| Tio räfsor minut 30 (rättat, stod 5 %: det gällde tolv minuters försprång, se delen ovan) | 100 % | 56 % | – |
+| Tio räfsor minut 30 (rättat, stod 5 %: det gällde tolv minuters försprång, se delen överst) | 100 % | 53 % | – |
 | Tolv räfsor minut 35 | 94 % | 27 % | – |
 
 Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
