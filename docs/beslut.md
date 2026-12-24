@@ -16,7 +16,13 @@ Hela rapporten står i `docs/granskning/felsokning.md`. Det som är beslut, för
 - **Sparfilen och nätet:** en ögonblicksbild vars längd inte ryms i filen är en trasig bild, och då gäller reprisen. Inget steg efter två dygn i ett sträck tas emot i ett nätspel (`Lockstep.LastStep`). Nätreprisen har spelarens nummer i filnamnet, och märket om en pågående match tas bort innan menyn visas.
 - **Inte ändrat, och lämnat vidare:** `SplitGroup` lägger den nya halvans samlingsplats utan att fråga om någon kan stå där, datorn murar igen en glugg utan att se efter om någon står i den, och `JarsMade` och `ThicketTicksLeft` kastar för en spelare som inte finns. De står i rapporten med fil och rad.
 
-`Replay.RulesVersion` är 23, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad: 200 matcher dator mot dator på Grannarna ger Torpet 58,5 procent och 68 minuter i snitt, mot 59 procent och 68 minuter på main.
+Efter sammanslagningen med balansen (main vid `be7242d`), när vakterna hade gått över måltiden, klockan och bärarnas stig:
+
+- **Sixten bär en sak i taget.** Den som skickade honom vidare till grannens hus medan han bar hem något fick honom att ta en sak till, och den första var borta. Nu sitter han av tiden och går hem med det han har.
+- **Rådgivaren säger inget till den som är ute**, varken i hörnet eller som ljud. Frågan ställs i `Advisor.Update`, inte av var och en som lyssnar.
+- **Det som bärs in i ett hus i samma tick som huset tas, tas med resten.** Så var det redan, och varuräkningen godtar det nu.
+
+`Replay.RulesVersion` är 24, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad: 200 matcher dator mot dator på Grannarna ger Torpet 47 procent och 64 minuter i snitt på grenen, mot 48 procent och 64 minuter på main vid `be7242d`. Före balansen (main vid `8604479`) var det 58,5 mot 59 procent och 68 minuter i båda.
 
 Från den första omgången (main vid `2c7f99a`):
 
