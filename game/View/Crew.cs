@@ -27,6 +27,9 @@ public sealed class Crew
         public int Site;
         public bool Fresh;
 
+        /// <summary>När hen tog i på bygget, eller -1. Den som var där först behåller sin plats när nästa kommer.</summary>
+        public int Started = -1;
+
         /// <summary>Bygget hen väntar vid, eller -1, sedan när, och platsen bredvid tomten.</summary>
         public int Waits = -1, Since, Turn;
         public Vector2 Aside;
@@ -40,7 +43,6 @@ public sealed class Crew
     private readonly WorldView _world;
     private readonly Dictionary<int, Builder> _builders = new();
     private readonly List<int> _gone = new();
-
     private readonly Node2D _objects;
 
     /// <summary>objects är lagret där folk och hus sorteras efter hur långt fram de står.</summary>
@@ -77,7 +79,7 @@ public sealed class Crew
         if (!works)
         {
             // Klar, eller på väg till något annat: först ner från taket
-            b.Motion = null;
+            (b.Motion, b.Started) = (null, -1);
             if (b.Lift > 0)
             {
                 b.Lift = Mathf.Max(0, b.Lift - Climb * 1.6f);
@@ -94,10 +96,14 @@ public sealed class Crew
 
         b.Waits = -1;
         var site = _world.HouseOf(p.Target)!.Site!;
-        b.Site = p.Target;
+        if (b.Started < 0 || b.Site != p.Target) (b.Site, b.Started) = (p.Target, state.TickCount);
         int index = 0;
         foreach (var q in state.People)
-            if (q.Id < p.Id && q.Target == p.Target && q.Job == PersonJob.Building) index++;
+        {
+            if (q.Id == p.Id || q.Target != p.Target || q.Job != PersonJob.Building || q.IsMoving) continue;
+            int started = _builders.TryGetValue(q.Id, out var other) && other.Started >= 0 && other.Site == p.Target ? other.Started : state.TickCount;
+            if (started < b.Started || started == b.Started && q.Id < p.Id) index++;
+        }
         var (at, lift, motion, side) = site.Place(index, state.TickCount);
         b.Side = side;
         bool up = b.Lift > 1, high = lift > 1;
