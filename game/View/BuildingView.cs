@@ -156,6 +156,20 @@ public partial class BuildingView : Node2D
     private Rect2 Bounds => new Rect2(Position + new Vector2(-T, -(Building.Def.Height + 1.5f) * T),
         new Vector2(Building.Def.Width + 2, Building.Def.Height + 2) * T).Grow(_dog is null ? 0 : 2 * T);
 
+    // ---- När matchen öppnas ----
+
+    /// <summary>
+    /// Huset stod klart när matchen öppnades och är inte ditställt än. En stor match har över hundra megabyte bilder av hus, och
+    /// bara de som syns behöver vara lästa innan gården visas. Gårdarnas första hus väntar aldrig: det gömda letar efter dem.
+    /// </summary>
+    public bool Waits => _firstSync && Building.Stage == BuildingStage.Done && !Building.Demolished && _art is not null && Building.Def.StartPeople.Length == 0;
+
+    /// <summary>Ska ett hus som väntar ställas dit nu? near är det som syns och lite till.</summary>
+    public bool IsNear(Rect2 near) => near.Intersects(Bounds);
+
+    /// <summary>Är bilderna till ett hus som väntar lästa?</summary>
+    public bool HasArt => _art!.Ready;
+
     // ---- Varje tick ----
 
     public void Sync()
@@ -314,7 +328,7 @@ public partial class BuildingView : Node2D
     /// </summary>
     public bool BeginCollapse()
     {
-        if (_stage == BuildingStage.Demolishing || _art?.HasFrame != true || !_onScreen) return false;
+        if (_firstSync || _stage == BuildingStage.Demolishing || _art?.HasFrame != true || !_onScreen) return false;
         Borrow(true);
         SendEveryoneAway();
         _life?.QueueFree();

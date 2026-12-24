@@ -122,9 +122,10 @@ public partial class WorldView : Node2D
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
         Places = new Places();
-        // Husens bilder läses på andra trådar medan marken läggs, och ska visas först när den är klar.
+        // Husens bilder läses på andra trådar medan marken läggs. Den egna gården syns först, så dess hus får gå före.
+        foreach (bool mine in new[] { true, false })
         foreach (var b in match.State.Buildings)
-            if (b.Stage == BuildingStage.Done) BuildingView.ArtOf(b, match.State)?.PrepareDone();
+            if (b.Stage == BuildingStage.Done && b.Owner == match.LocalPlayer == mine) BuildingView.ArtOf(b, match.State)?.PrepareDone();
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -195,7 +196,7 @@ public partial class WorldView : Node2D
             _placeWaits = false;
             SyncPlace(snap: false);
         }
-        _ground.Busy = _tickedNow;
+        bool ticked = _ground.Busy = _tickedNow;
         _tickedNow = false;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
@@ -207,6 +208,8 @@ public partial class WorldView : Node2D
         var near = view.Grow(Tile);
         _standing.Show(view);
         _standing.Fill(FillTime);
+        _ground.Show(view);
+        if (!ticked) _ground.Fill();
         _view = near;
         Life.Advance(seconds, view, zoom);
         _undergrowth.Advance(seconds);
@@ -231,7 +234,17 @@ public partial class WorldView : Node2D
             _runaways[i].QueueFree();
             _runaways.RemoveAt(i);
         }
-        foreach (var b in _buildings) b.Animate(seconds, view);
+        bool placed = false;
+        foreach (var b in _buildings)
+        {
+            // De som syns ställs dit på en gång när matchen öppnas, och sedan ett i varje bildruta när bilderna är lästa.
+            if (b.Waits && (b.IsNear(near) || !placed && b.HasArt))
+            {
+                placed = true;
+                b.Sync();
+            }
+            b.Animate(seconds, view);
+        }
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);
@@ -322,7 +335,8 @@ public partial class WorldView : Node2D
             _objects.AddChild(view);
         }
         StandUpAgain();
-        foreach (var b in _buildings) b.Sync();
+        foreach (var b in _buildings)
+            if (!b.Waits) b.Sync();
         foreach (var w in _walls) w.Sync();
         ClearDemolished(snap);
     }
