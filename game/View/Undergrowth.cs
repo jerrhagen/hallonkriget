@@ -9,7 +9,8 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Det som växer framför folk ska inte dölja dem. Den som går eller slåss bakom ett hallonsnår får revorna att böjas undan åt
 /// sidorna (Thicket), säd och högt gräs läggs ner i en fåra (Straw), och av ett träd blir bara tuschen kvar, som en bild
-/// ingen har hunnit måla (vaxt_skiss.gdshader). Träden framför det hus spelaren har valt gör likadant. Bara utseende.
+/// ingen har hunnit måla (vaxt_skiss.gdshader). Träden framför en dörr, och framför hela det hus spelaren
+/// har valt, gör likadant. Bara utseende.
 /// </summary>
 public sealed class Undergrowth
 {
@@ -18,6 +19,9 @@ public sealed class Undergrowth
 
     /// <summary>Så länge väntar en växt innan den reser sig, så att den som kliver fram och tillbaka i ett slag inte får den att vela.</summary>
     private const float Patience = 0.35f;
+
+    /// <summary>Dörren och trappan, i punkter på kartan.</summary>
+    private const float DoorWidth = 92, DoorHeight = 118;
 
     /// <summary>Så långt går någon innan öppningen följer med, i punkter på kartan.</summary>
     private const float Slack = 4;
@@ -39,7 +43,7 @@ public sealed class Undergrowth
         public ShaderMaterial? Painted;
         public float Sketched;
 
-        /// <summary>Så länge till står den framför det valda huset.</summary>
+        /// <summary>Så länge till står den framför en dörr eller det valda huset.</summary>
         public float Front;
         public readonly List<Someone> Behind = new();
     }
@@ -53,14 +57,14 @@ public sealed class Undergrowth
     private readonly List<(TilePoint, int)> _over = new();
     private readonly List<Opening> _openings = new();
 
-    /// <summary>Huset som är valt. Träden framför det blir tusch, så att dörren och skylten syns.</summary>
+    /// <summary>Huset som är valt. Träden framför hela det blir tusch, och inte bara de framför dörren.</summary>
     public Building? Chosen { get; set; }
 
     /// <summary>standing ger det som står på en ruta, i ordning, eller null när det inte finns fler.</summary>
     public Undergrowth(GameMap map, Func<TilePoint, int, Sprite2D?> standing) => (_map, _standing) = (map, standing);
 
-    /// <summary>Varje tick: vilka växter står framför någon som syns i bilden?</summary>
-    public void Tick(IEnumerable<PersonView> people, Rect2 view)
+    /// <summary>Varje tick: vilka växter står framför någon, eller en dörr, som syns i bilden?</summary>
+    public void Tick(IEnumerable<PersonView> people, IReadOnlyList<BuildingView> houses, Rect2 view)
     {
         foreach (var plant in _plants.Values)
         foreach (var s in plant.Behind) s.Behind = false;
@@ -83,17 +87,27 @@ public sealed class Undergrowth
                     if (!Wind.IsStill(sprite.Material) && Lay.Point(sprite.Position) is var foot && foot.Y > feet.Y && Covers(sprite, foot, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
             }
         }
-        if (Chosen is { Demolished: false } house) Uncover(house);
+        const float T = WorldView.Tile;
+        // Dörren ska synas på varje hus: där går folk ut och in, och där ser man vad huset är.
+        foreach (var h in houses)
+        {
+            if (h.Building is not { Demolished: false } b || b.Def.IsWall) continue;
+            var sill = new Vector2(b.Entrance.X + 0.5f, b.Entrance.Y) * T;
+            if (view.HasPoint(sill)) Uncover(new Rect2(Lay.Point(sill) - new Vector2(DoorWidth / 2, DoorHeight), DoorWidth, DoorHeight), b.Entrance.X, b.Entrance.X, b.Entrance.Y);
+        }
+        if (Chosen is { Demolished: false } house)
+        {
+            var (from, wide, high) = (house.Origin, house.Def.Width, house.Def.Height);
+            var foot = Lay.Point(new Vector2(from.X, from.Y + high) * T);
+            Uncover(new Rect2(foot - new Vector2(0, high * T * 0.9f), wide * T, high * T * 0.9f), from.X, from.X + wide - 1, from.Y + high);
+        }
     }
 
-    private void Uncover(Building house)
+    /// <summary>Träden som täcker front i bilden blir tusch. De står i raderna från below och nedåt, från rutan left till right eller precis bredvid.</summary>
+    private void Uncover(Rect2 front, int left, int right, int below)
     {
-        const float T = WorldView.Tile;
-        var (from, wide, high) = (house.Origin, house.Def.Width, house.Def.Height);
-        var foot = Lay.Point(new Vector2(from.X, from.Y + high) * T);
-        var front = new Rect2(foot - new Vector2(0, high * T * 0.9f), wide * T, high * T * 0.9f);
-        for (int y = from.Y + high; y <= from.Y + high + Reach; y++)
-        for (int x = from.X - 1; x <= from.X + wide; x++)
+        for (int y = below; y <= below + Reach; y++)
+        for (int x = left - 1; x <= right + 1; x++)
         {
             var at = new TilePoint(x, y);
             if (!_map.Inside(at) || !Grows(_map.TerrainAt(at))) continue;

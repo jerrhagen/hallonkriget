@@ -351,7 +351,7 @@ public partial class WorldView : Node2D
             if (!snap && person.Unit < 0 && (outside != was || view.DroppedOff)) Life.AtDoor(view, was && !outside, outside && !was);
         }
         Life.Tick();
-        _undergrowth.Tick(_people.Values, _view);
+        _undergrowth.Tick(_people.Values, _buildings, _view);
         // Efter att alla har flyttat sig men innan de som är borta plockas bort: den slagne ska gå att träffa.
         if (!snap) ShowEvents(state);
         SyncTraps();
