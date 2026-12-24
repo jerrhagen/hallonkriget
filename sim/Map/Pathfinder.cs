@@ -53,7 +53,9 @@ public sealed class Pathfinder
     {
         result.Clear();
         LastCost = 0;
-        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        if (!CanReach(start, goal, move)) return false;
+        // Först som alla andra går. Bara den som inte kommer ut ur huset hen står i på det sättet får tränga sig ut snett.
+        return Search(start, goal, move, result, mirrored, null) || Search(start, goal, move, result, mirrored, null, squeeze: true);
     }
 
     /// <summary>
@@ -73,7 +75,7 @@ public sealed class Pathfinder
     private const int BreakCost = 400;
     private readonly List<TilePoint> _through = new();
 
-    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable)
+    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable, bool squeeze = false)
     {
         result.Clear();
         LastCost = 0;
@@ -111,10 +113,10 @@ public sealed class Pathfinder
                 if (_closed[next] == _search) continue;
                 if (next != goalIndex && !Open(next)) continue;
 
-                // Snett går ingen mellan två stängda hörn, utom den som står i ett hus eller en mur som ställdes ut där hen stod:
-                // hen får ta sig ut till öppen mark, annars blir hen stående där för alltid när de raka rutorna är stängda.
+                // Snett går ingen mellan två stängda hörn. Med squeeze får den som står i ett hus eller en mur som ställdes ut där
+                // hen stod ta sig ut till öppen mark ändå: annars blir hen stående där för alltid när de raka rutorna är stängda.
                 bool diagonal = d >= 4;
-                if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx)) && !(IsSameHouse(current, home, move) && _map.IsWalkable(next, move))) continue;
+                if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx)) && !(squeeze && IsSameHouse(current, home, move) && _map.IsWalkable(next, move))) continue;
 
                 int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : _map.StepCost(next, move));
                 if (_seen[next] == _search && g >= _g[next]) continue;
