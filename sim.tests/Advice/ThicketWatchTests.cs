@@ -130,6 +130,30 @@ public class ThicketWatchTests
         foreach (string key in new[] { "avgorandet_snaret_vinst", "avgorandet_snaret_forlust", "slut_snaret_vinst", "slut_snaret_forlust", "slut_sist_snaret" }) Assert.NotEmpty(lines.Say(key, 0));
     }
 
+    /// <summary>
+    /// Femte speltestet: "om fyra minuter är det avgjort", när grannen inte hade en enda burk. Då är det burkarna som räknas,
+    /// och det sägs också när tiden redan är ute.
+    /// </summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void WithoutJamTheAdvisorCountsJarsAndNotMinutes(Faction me)
+    {
+        var s = Match(me);
+        var advisor = new Advisor(AdvisorLines.Parse(TestData.Read("radgivare.json"), me), 0) { Chatter = false };
+        Guard(s, 1);
+        s.Players[1].ThicketTicks = Hold - 100;
+        s.Players[1].Produced[Jam] = 9;
+        var said = new List<Remark>();
+        for (int i = 0; i < 900; i++)
+        {
+            foreach (var p in s.People) p.Mood = s.MaxMood(p);
+            s.Tick(Array.Empty<Command>());
+            if (advisor.Update(s) is { } r) said.Add(r);
+        }
+        Assert.Equal(-1, s.Winner);
+        Assert.DoesNotContain(said, r => r.Warning == WarningKind.ThicketFalls);
+        Assert.Contains(said, r => r.Warning == WarningKind.ThicketJam && r.Text.Contains("en burk sylt", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Råden om snåret hör till matcher där det går att vinna där.</summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void TheLessonsAboutTheThicketCanBeLeftOut(Faction me)
@@ -137,7 +161,7 @@ public class ThicketWatchTests
         string file = TestData.Read("radgivare.json");
         var with = Lesson.ParseMatch(file, me, TestData.Game);
         var without = Lesson.ParseMatch(file, me, TestData.Game, thicket: false);
-        Assert.Equal(5, with.Length - without.Length);
+        Assert.Equal(6, with.Length - without.Length);
         Assert.DoesNotContain(without, l => l.Text.Contains("snåret"));
     }
 }

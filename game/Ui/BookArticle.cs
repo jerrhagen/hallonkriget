@@ -93,7 +93,7 @@ public sealed class BookArticle
                 var gear = Flow(4);
                 foreach (var a in u.Gear) gear.AddChild(_page.GoodButton(a.Good, Cell).Button);
                 if (u.Recruits > 0) gear.AddChild(BookText.Small("och " + Recruits(u.Recruits)));
-                _rows.AddChild(Row(4).With(_page.UnitButton(u, Cell).Button, Beside(u.Name, 142), gear));
+                _rows.AddChild(Row(4).With(_page.UnitButton(u, Cell).Button, Beside(NameOf(u), 142), gear));
             }
         }
         if (def.FixedUnit >= 0) Guard(def, _data.Units[def.FixedUnit], side);
