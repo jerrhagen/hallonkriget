@@ -182,7 +182,7 @@ public partial class MainMenu : Node
         if (_open != "") Toggle(_open);
     }
 
-    public void LoadFailed() => _note.Text = "Det gick inte att ladda.";
+    public void LoadFailed(string? why) => _note.Text = why ?? "Det gick inte att ladda.";
 
     public override void _UnhandledInput(InputEvent e)
     {

@@ -350,7 +350,7 @@ public partial class Gard : Node2D
     }
 
     /// <summary>Den laddade filen gick inte att spela upp.</summary>
-    public void LoadFailed() => _hud.Notify("Det gick inte att ladda.");
+    public void LoadFailed(string? why) => _hud.Notify(why is null ? "Det gick inte att ladda." : $"Det gick inte att ladda. {why}");
 
     /// <summary>--provspara: sparar, laddar och jämför kontrollsumman. Skriver resultatet.</summary>
     private void TrySaveAndLoad()
