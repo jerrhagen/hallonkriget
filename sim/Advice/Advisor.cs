@@ -397,11 +397,15 @@ public sealed class Advisor
         {
             if (b.Owner != _player || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             int recruits = s.RecruitsIn(b).Count, gear = 0;
+            // Två enheter kan dela på en vara (den stickade mössan): det som har räknats till den ena finns inte kvar till den andra.
+            var stock = new int[s.Data.Goods.Count];
+            for (int g = 0; g < stock.Length; g++) stock[g] = b.InputCount(g);
             foreach (var u in s.Data.Units)
             {
                 if (u.Recruits != 1 || u.Server || u.Gear.Length == 0 || !u.AllowedFor(s.Players[_player].Faction) || !s.IsUnlocked(_player, u)) continue;
                 int sets = int.MaxValue;
-                foreach (var a in u.Gear) sets = IntMath.Min(sets, b.InputCount(a.Good) / a.Count);
+                foreach (var a in u.Gear) sets = IntMath.Min(sets, stock[a.Good] / a.Count);
+                foreach (var a in u.Gear) stock[a.Good] -= sets * a.Count;
                 gear += sets;
             }
             // En ensam rekryt är inget att avbryta en strid för.

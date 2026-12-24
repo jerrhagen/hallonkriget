@@ -290,14 +290,15 @@ public static class NetCodec
             case Kind.Batch:
             {
                 byte player = ReadByte(s);
-                int step = ReadCount(s, int.MaxValue / Lockstep.TicksPerStep);
+                int step = ReadCount(s, Lockstep.LastStep);
                 return new StepBatch(player, step, ReadCommands(s, ReadInt(s), player, step));
             }
             case Kind.History:
             {
-                int first = ReadCount(s, int.MaxValue / 4), players = ReadCount(s, 8);
+                int first = ReadCount(s, Lockstep.LastStep), players = ReadCount(s, 8);
                 var steps = new List<Command[]?[]>();
-                int count = ReadCount(s, s.Length);
+                // Historien får inte gå förbi det sista steget en match kan nå.
+                int count = ReadCount(s, Math.Min(s.Length, (long)Lockstep.LastStep + 1 - first));
                 for (int i = 0; i < count; i++)
                 {
                     var step = new Command[]?[players];

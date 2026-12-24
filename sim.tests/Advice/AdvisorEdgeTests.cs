@@ -117,4 +117,29 @@ public class AdvisorEdgeTests
         });
         Assert.DoesNotContain(said, r => r.Warning == WarningKind.LowCoffeeSaturday);
     }
+
+    /// <summary>
+    /// Högaffelgardet och fläskkavalleriet delar på den stickade mössan. Med en mössa och resten till båda räknade rådgivaren
+    /// en uppsättning för var och en, och sade "utrustning till två" fast det räcker till en.
+    /// </summary>
+    [Fact]
+    public void GearThatTwoUnitsShareIsCountedOnce()
+    {
+        var players = new[] { new PlayerSetup(Faction.Storgarden, false, new TilePoint(4, 4)), new PlayerSetup(Faction.Torpet, false, new TilePoint(50, 30)) };
+        var s = GameState.NewMatch(new MatchSetup(5, 64, 44, players, TestData.Game));
+        var advisor = new Advisor(Lines(Faction.Storgarden), 0) { Chatter = false };
+        var barracks = s.PlaceForTest(0, TestData.Game.Building("logen"), new TilePoint(20, 8));
+        barracks.CompleteAtOnce(Array.Empty<Data.GoodAmount>());
+        foreach (string good in new[] { "stickad_mossa", "hogaffel", "kastrullock", "sugga", "tralans", "lader" })
+            Assert.True(barracks.PutInput(TestData.Game.GoodIndex(good)), good);
+        // En strid, så att rådgivaren tittar i logen.
+        var unit = TestData.Game.Unit("rafsbrigaden");
+        s.SpawnGroupForTest(0, unit, 3, new TilePoint(30, 20));
+        s.SpawnGroupForTest(1, unit, 3, new TilePoint(30, 21));
+        var said = Run(s, advisor, Advisor.Grace + 300, () =>
+        {
+            foreach (var p in s.People) p.Mood = s.MaxMood(p);
+        });
+        Assert.DoesNotContain(said, r => r.Warning == WarningKind.GearWithoutRecruits);
+    }
 }

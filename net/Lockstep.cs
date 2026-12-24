@@ -20,6 +20,12 @@ public sealed class Lockstep
     /// <summary>Så många steg efter att det gavs körs ett kommando.</summary>
     public const int Delay = 2;
 
+    /// <summary>
+    /// Det sista steget en match kan nå: två dygn i ett sträck. Listor för senare steg tas inte emot, så att ett stegnummer
+    /// som inte kan stämma aldrig får listan över steg att växa dit.
+    /// </summary>
+    public const int LastStep = 48 * 3600 * GameState.TicksPerSecond / TicksPerStep;
+
     /// <summary>Så ofta jämförs kontrollsummor, i tick.</summary>
     public const int ChecksumInterval = 10;
 
@@ -98,7 +104,7 @@ public sealed class Lockstep
     /// </summary>
     public bool AddBatch(int player, int step, Command[] commands)
     {
-        if (player < 0 || player >= PlayerCount || step < NextStep || !Needed(player, step) || HasBatch(player, step)) return false;
+        if (player < 0 || player >= PlayerCount || step < NextStep || step > LastStep || !Needed(player, step) || HasBatch(player, step)) return false;
         Slot(step)[player] = commands.Length == 0 ? NoCommands : commands;
         if (commands.Any(c => c.Type == CommandType.ComputerTakeover))
         {
