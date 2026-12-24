@@ -561,8 +561,8 @@ public partial class Gard : Node2D
         // Under gränssnittet: panelens material har sitt eget papper, och texten ska vara lätt att läsa.
         _paper = new CanvasLayer { Name = "Papper", Layer = 4 };
         AddChild(_paper);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/papper.gdshader") };
-        material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        var material = new ShaderMaterial { Shader = Pictures.Shader("papper") };
+        material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _paper.AddChild(rect);

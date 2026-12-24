@@ -26,7 +26,7 @@ public static class EffectArt
     private static void Load()
     {
         if (_texture is not null) return;
-        _texture = GD.Load<Texture2D>("res://art/effekter/effekter@2x.png");
+        _texture = Pictures.Get("res://art/effekter/effekter@2x.png");
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/effekter/effekter.json"));
         foreach (var e in doc.RootElement.EnumerateObject())
         {

@@ -65,9 +65,9 @@ public partial class Terrace : Node2D
         _state = state;
         _shift = building.Id * 37 % 256;
         TextureRepeat = TextureRepeatEnum.Enabled;
-        _wall ??= GD.Load<Texture2D>("res://art/terrain/terrass_mur@2x.png");
-        _bank ??= GD.Load<Texture2D>("res://art/terrain/terrass_slant@2x.png");
-        _edge ??= GD.Load<Texture2D>("res://art/terrain/terrass_kant@2x.png");
+        _wall ??= Pictures.Get("res://art/terrain/terrass_mur@2x.png");
+        _bank ??= Pictures.Get("res://art/terrain/terrass_slant@2x.png");
+        _edge ??= Pictures.Get("res://art/terrain/terrass_kant@2x.png");
     }
 
     /// <summary>Behöver huset en avsats? Bara det som har fått marken jämnad.</summary>

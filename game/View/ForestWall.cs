@@ -30,8 +30,8 @@ public sealed class ForestWall
     private readonly FirstMap _first;
     private readonly Woods _woods;
     private readonly Node2D _behind = new() { Name = "Skogen_bortom" }, _before = new() { Name = "Skogen_framfor" };
-    private readonly ShaderMaterial _trees = new() { Shader = GD.Load<Shader>("res://Shaders/skogsvagg.gdshader") };
-    private readonly ShaderMaterial _low = new() { Shader = GD.Load<Shader>("res://Shaders/markvaxt.gdshader") };
+    private readonly ShaderMaterial _trees = new() { Shader = Pictures.Shader("skogsvagg") };
+    private readonly ShaderMaterial _low = new() { Shader = Pictures.Shader("markvaxt") };
 
     private readonly record struct Tree(TerrainSprite Look, Vector2 Foot, float Scale, float Bare, float Warmth, float Shown);
 

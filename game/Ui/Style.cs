@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -108,7 +109,7 @@ public static class Style
     public static Texture2D Picture(string name)
     {
         if (Materials.TryGetValue(name, out var known)) return known.Texture;
-        var source = GD.Load<Texture2D>($"res://art/ui/{name}@{MaterialDetail}x.png").GetImage();
+        var source = Pictures.Get($"res://art/ui/{name}@{MaterialDetail}x.png").GetImage();
         source.Convert(Image.Format.Rgba8);
         var made = Materials[name] = new Material(source, source.GetSize() / MaterialDetail, new ImageTexture());
         Fill(made);
@@ -164,7 +165,7 @@ public static class Style
         string key = $"{file}/{weight}/{columns}";
         if (Fonts.TryGetValue(key, out var known)) return known;
         var text = TextServerManager.GetPrimaryInterface();
-        var font = new FontVariation { BaseFont = GD.Load<FontFile>($"res://Ui/typsnitt/{file}.ttf") };
+        var font = new FontVariation { BaseFont = Pictures.Keep<FontFile>($"res://Ui/typsnitt/{file}.ttf") };
         if (weight > 0) font.VariationOpentype = new Godot.Collections.Dictionary { [text.NameToTag("wght")] = weight };
         if (columns) font.OpentypeFeatures = new Godot.Collections.Dictionary { [text.NameToTag("lnum")] = 1, [text.NameToTag("tnum")] = 1 };
         // Tecken som handstilen och skrivmaskinen saknar, som pilen.

@@ -160,6 +160,7 @@ def main():
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
     parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -168,7 +169,7 @@ def main():
     done = turn = bad = quits = 0
     seen = Counter()
     while done < opts.klick:
-        args = start_args(opts.lage, rng, turn + opts.fro - 1)
+        args = start_args(opts.lage, rng, turn + opts.fro - 1) + ([f"--skrap={opts.skrap}"] if opts.skrap else [])
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Audio;
 
@@ -67,7 +68,7 @@ public sealed class SoundBank
     {
         path = $"res://Audio/{path}";
         if (!ResourceLoader.Exists(path)) return null;
-        if (GD.Load<AudioStream>(path) is not { } stream) return null;
+        if (Pictures.Keep<AudioStream>(path) is not { } stream) return null;
         FileCount++;
         return stream;
     }

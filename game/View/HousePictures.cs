@@ -11,6 +11,8 @@ namespace Hallonkriget.Game.View;
 /// En bild som ingen behöver avslutas i Sweep, på huvudtråden och bara när ingen annan har den. Får skräpsamlaren göra det sker
 /// det på en annan tråd, och läses samma fil då igen tappar Godot 4.4 bort sig och kan krascha. Avslutas den medan någon har den
 /// kvar ger GD.Load tillbaka samma avslutade objekt. Därför får ingen annan spara en husbild i ett fält: fråga HouseArt igen.
+///
+/// Slutscenen, dagboken, kartbordet och berättelsens sidor är lika stora och visas bara en stund. De går samma väg, med For.
 /// </summary>
 public static class HousePictures
 {
@@ -66,6 +68,20 @@ public static class HousePictures
     {
         Borrowed[path] = Borrowed.GetValueOrDefault(path) + 1;
         Ask(path);
+    }
+
+    /// <summary>En stor bild som owner visar. Den läses nu och släpps när owner lämnar trädet, så owner får spara den i ett fält.</summary>
+    public static Texture2D For(Node owner, string path)
+    {
+        Borrow(path);
+        bool returned = false;
+        owner.TreeExited += () =>
+        {
+            if (returned) return;
+            returned = true;
+            Return(path);
+        };
+        return Get(path);
     }
 
     public static void Return(string path)

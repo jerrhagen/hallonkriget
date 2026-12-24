@@ -160,7 +160,7 @@ public partial class HousePart : Node2D
     private static MeshInstance2D Cloth(PartSpec spec, Texture2D sheet)
     {
         bool flag = spec.Motion == "vaj";
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/tyg.gdshader") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader("tyg") };
         var mesh = Net(spec, sheet, flag && spec.Way < 0);
         material.SetShaderParameter("slag", spec.Motion switch { "hang" => 0, "vaj" => 1, _ => 2 });
         material.SetShaderParameter("storlek", spec.Place.Size);

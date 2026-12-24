@@ -199,7 +199,7 @@ public sealed class HouseArt
 
     private static readonly Texture2D?[] Sites = new Texture2D?[3];
 
-    public static Texture2D? Site(int tiles) => Exists($"byggplats_{tiles}x{tiles}") ? GD.Load<Texture2D>(PathOf($"byggplats_{tiles}x{tiles}")) : null;
+    public static Texture2D? Site(int tiles) => Exists($"byggplats_{tiles}x{tiles}") ? View.Pictures.Get(PathOf($"byggplats_{tiles}x{tiles}")) : null;
 
     private static string PathOf(string name) => $"res://art/buildings/{name}.png";
     private static bool Exists(string name) => ResourceLoader.Exists(PathOf(name));

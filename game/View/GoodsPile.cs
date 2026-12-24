@@ -66,7 +66,7 @@ public partial class GoodsPile : Node2D
         if (Textures.TryGetValue(good, out var known)) return known;
         // Kons och hästens ikon är bara huvudet. På marken sitter de i sin kont, som när de bärs.
         string path = $"res://art/goods/{(good is "ko" or "hast" ? good + "_bars" : good)}.png";
-        return Textures[good] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+        return Textures[good] = ResourceLoader.Exists(path) ? Pictures.Get(path) : null;
     }
 
     public void SetCount(int count)

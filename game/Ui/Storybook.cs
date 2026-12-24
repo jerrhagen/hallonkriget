@@ -192,7 +192,7 @@ public partial class StoryPage : Control
         float text = Typeface.Height(_text, TextSize, Leading, width, _cut);
         float foot = Mathf.Max(Least, Above + Head + text + 16), top = window.Y - foot;
 
-        var picture = GD.Load<Texture2D>($"res://art/berattelse/{_picture}.webp");
+        var picture = HousePictures.For(this, $"res://art/berattelse/{_picture}.webp");
         // Så stor att den fyller fönstret. I ett mycket brett fönster ryms inte alla på höjden då: bilden får vara mindre,
         // med papper på sidorna. Är det lite som fattas går det mer himmel i stället.
         float fill = Mathf.Max(window.X / picture.GetWidth(), window.Y / picture.GetHeight()), fits = top / (picture.GetHeight() * (Floor - MostSky));

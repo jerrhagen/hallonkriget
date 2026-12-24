@@ -165,8 +165,7 @@ public partial class TableView : Control
 
     private readonly GameData _data;
     private readonly IReadOnlyList<Mission> _missions;
-    private readonly Texture2D _board = TableArt.Load("kartbord_bord"), _map = TableArt.Load("kartbord_karta"), _cup = TableArt.Load("kartbord_kopp"),
-        _pencil = TableArt.Load("kartbord_penna"), _pin = TableArt.Load("kartbord_nal");
+    private readonly Texture2D _board, _map, _cup, _pencil, _pin;
 
     /// <summary>En pjäs på väg: From är null om den just ställs dit, To om den tas bort.</summary>
     private sealed record Moving(Texture2D Picture, Vector2? From, Vector2? To, int Turn);
@@ -185,6 +184,8 @@ public partial class TableView : Control
     public TableView(GameData data, Mission? from)
     {
         (_data, _missions) = (data, data.Campaign.Missions);
+        Texture2D Art(string name) => TableArt.Load(this, "kartbord_" + name);
+        (_board, _map, _cup, _pencil, _pin) = (Art("bord"), Art("karta"), Art("kopp"), Art("penna"), Art("nal"));
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 
         // Pjäserna står som inför uppdraget på tur. De flyttas bara när det var det senaste som just klarades:

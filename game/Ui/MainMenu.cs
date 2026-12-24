@@ -59,7 +59,7 @@ public partial class MainMenu : Node
         _panel.AddChild(rows);
         var sign = new TextureRect
         {
-            Texture = GD.Load<Texture2D>(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Texture = Pictures.Get(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, 78),
         };
         rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14) });
