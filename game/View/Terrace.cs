@@ -265,6 +265,8 @@ public partial class Terrace : Node2D
         }
         Face(_wall!, xa, xb, 0, ya, yb, Lit);
         Grass(new Vector2(xa, ya), new Vector2(xb, yb));
+        // Och längs murens krön, där gården slutar: annars syns snittet genom muren som ett svart streck.
+        Grass(new Vector2(xa, 5), new Vector2(xb, 5));
         End(xa, ya, 1);
         End(xb, yb, -1);
     }
