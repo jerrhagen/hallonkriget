@@ -94,14 +94,15 @@ def ark(ut: str) -> None:
             if figur not in ("s_barare", "t_barare_2") and r.partition("+")[2] not in ("samtal", "lyssna", "luta", "luta_lock", "vikt"):
                 continue
             n = folk.RIGG.rorelser[folk.RIGG.figurer[figur].skelett][r.partition("+")[2]].bilder
-            im = Image.new("RGBA", (8 * 74 + 96, 134 if figur[0] == "s" else 92), "#96a45f")
+            im = Image.new("RGBA", (8 * 74 + 96, 136 if figur[0] == "s" else 104), "#96a45f")
             for i in range(8):
                 satt_ihop(folk.RIGG, figur, "sida", r, round(i * (n - 1) / 7), zoom=SKALA * 2, fot=((132 + i * 74) / SKALA / 2, (im.height - 9) / SKALA / 2), bakgrund=im)
             ImageDraw.Draw(im).text((4, 4), f"{figur}\n{r.partition('+')[2]}\n{n / 12:.1f} s", fill="#3b342b")
             rader.append(im.convert("RGB"))
-    halva = (len(rader) + 1) // 2
-    kol = [rader[:halva], rader[halva:]]
-    bild = Image.new("RGB", (rader[0].width * 2, max(sum(r.height for r in k) for k in kol)), "#96a45f")
+    kol, plats = [[], [], []], sum(r.height for r in rader) / 3
+    for r in rader:
+        kol[next(i for i, k in enumerate(kol) if i == 2 or sum(q.height for q in k) < plats)].append(r)
+    bild = Image.new("RGB", (rader[0].width * 3, max(sum(r.height for r in k) for k in kol)), "#96a45f")
     for i, k in enumerate(kol):
         y = 0
         for r in k:

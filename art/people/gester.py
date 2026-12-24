@@ -172,7 +172,7 @@ def vinka(s, n):
         u = 1 if p.vy == "sida" else _ut(p, s)
         if p.vy != "sida":
             p.vrid("huvud", -u * 5 * a)
-        hand(p, s, (x + u * (0.10 + 0.17 * v if p.vy == "sida" else 0.34 + 0.15 * v) * L, y - (0.95 - 0.04 * abs(v)) * L), a, bage=0.34 if p.vy == "sida" else 0.5)
+        hand(p, s, (x + u * ((0.42 if m_liten(p) else 0.30) + 0.15 * v if p.vy == "sida" else 0.34 + 0.15 * v) * L, y - (0.88 - 0.04 * abs(v)) * L), a, bage=0.16 if p.vy == "sida" else 0.5)
     return rita
 
 
