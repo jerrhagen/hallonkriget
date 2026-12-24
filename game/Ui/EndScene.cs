@@ -71,10 +71,11 @@ public partial class EndScene : CanvasLayer
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 10);
         _place.AddChild(rows);
-        rows.With(new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture)));
+        rows.With(new DiaryPage(_hud, _lines, _winner), Buttons(("Tillbaka", ShowPicture), onDark: true));
     }
 
-    private Control Buttons((string Text, Action Press) first)
+    /// <summary>Knapparna längst ner. Dagboken har inget papper bakom dem, och raden under måste vara ljus.</summary>
+    private Control Buttons((string Text, Action Press) first, bool onDark = false)
     {
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         row.AddThemeConstantOverride("separation", 8);
@@ -98,7 +99,7 @@ public partial class EndScene : CanvasLayer
         _lobby.CustomMinimumSize = new Vector2(168, 40);
         row.AddChild(_lobby.OnPress(_hud.ToLobby));
         row.MoveChild(_lobby, 1);
-        _lobbyLine = Style.Small("");
+        _lobbyLine = Style.Text("", Style.SmallSize, onDark ? Style.PaperLight : Style.Faded);
         _lobbyLine.HorizontalAlignment = HorizontalAlignment.Center;
         var rows = new VBoxContainer();
         rows.With(row, _lobbyLine);
