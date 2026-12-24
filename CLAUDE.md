@@ -96,7 +96,9 @@ Gränssnittet ligger i `game/Ui/`; vad varje fil gör står överst i `Hud.cs`. 
 
 Kartfilernas format (mjuka former, symmetri, namn) står i `sim/Map/README.md`. En ny skirmishkarta läggs till i listan i `sim.tests/Map/SkirmishMapTests.cs`, som kontrollerar att den är rättvis och att datorn klarar den.
 
-Efter `art/render.py`: nya 2×-bilder ska ha `mipmaps/generate=true` i sin `.import`-fil.
+Efter `art/render.py`: nya 2×-bilder ska ha `mipmaps/generate=true` i sin `.import`-fil. Kör `python tools/bildformat.py` när en ny bild har importerats: husen, marken och de stora menybilderna packas med hög kvalitet i stället för förlustfritt (`--kontrollera` säger om något är fel, och exporten varnar).
+
+Bara det av .NET som spelets kod når följer med i det färdiga spelet (`game/Ramverket.targets`, räknas ut vid varje export). Hämtas något ur ramverket bara med ett namn i en text, så att ingen referens syns, måste det stå där.
 
 ## Determinismregler för sim/
 

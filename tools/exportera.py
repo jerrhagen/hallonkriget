@@ -27,6 +27,7 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+import bildformat
 import exe
 import handbok
 from utgava import ROOT, version
@@ -168,6 +169,8 @@ def main() -> int:
     if not handbok.aktuell():
         # Raden blir en gul lapp på körningens sida i Actions.
         print("::warning::Handboken är byggd av en äldre speldata. Kör python tools/handbok.py och checka in den.", flush=True)
+    if wrong := bildformat.wrong():
+        print(f"::warning::{len(wrong)} bilder är inte packade som de ska ({wrong[0][1]} ...). Kör python tools/bildformat.py, importera och checka in.", flush=True)
     if PACKED_DATA.exists():
         shutil.rmtree(PACKED_DATA)
     shutil.copytree(ROOT / "data", PACKED_DATA, ignore=shutil.ignore_patterns("*.md"))

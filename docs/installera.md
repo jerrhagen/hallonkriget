@@ -10,7 +10,7 @@ Spelet är gratis, och det finns för Windows, Mac och Linux. Ingenting installe
 | Mac, alla sorter, med macOS 11 eller nyare | `-mac.zip` |
 | Linux och Steam Deck | `-linux.tar.gz` |
 
-Filen är på omkring 200 MB. `Source code` ska du inte ha: det är spelets källkod.
+Filen är på 160–210 MB. `Source code` ska du inte ha: det är spelets källkod.
 
 Första gången varnar datorn. Det gör den för alla program vars utgivare inte har betalat Microsoft eller Apple för att bli godkänd. Du behöver bara gå förbi varningen en gång för varje version.
 
