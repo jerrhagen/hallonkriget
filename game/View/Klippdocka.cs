@@ -79,7 +79,13 @@ public partial class Klippdocka : Node2D
     /// <summary>Står utanför kartan, som en ikon: ingen ytterkontur hur långt ut kartan än är zoomad.</summary>
     public bool Plain { get; init; }
 
-    private bool Edged => !Plain && WorldZoom < EdgeBelow;
+    /// <summary>Ett vilt djur: ingen ytterkontur på långt håll, så att det inte ser ut som någon att räkna med.</summary>
+    public bool Quiet { get; init; }
+
+    /// <summary>Så högt över marken den flyger, i världspixlar. Den som är i luften har ingen skugga vid fötterna: den faller på marken (Shadows).</summary>
+    public float Aloft { get; set; }
+
+    private bool Edged => !Plain && !Quiet && WorldZoom < EdgeBelow;
 
     /// <summary>Alla dockor på kartan, för den som ritar deras slagskuggor (Shadows).</summary>
     public static IReadOnlyList<Klippdocka> OnMap => Everyone;
@@ -94,7 +100,7 @@ public partial class Klippdocka : Node2D
         if (Plain) return;
         Everyone.Add(this);
         // Folket lyses för sig, så att det syns lika bra på natten (folk.gdshader).
-        Material = Daylight.PeopleMaterial;
+        Material = Quiet ? Daylight.WildMaterial : Daylight.PeopleMaterial;
     }
 
     public override void _ExitTree() => Everyone.Remove(this);
@@ -413,7 +419,7 @@ public partial class Klippdocka : Node2D
         _drawnOver = _over is null ? -1 : _overFrame;
         var shadow = new Vector2(_figure.ShadowWidth / 100, _figure.ShadowWidth / 100);
         DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
-        DrawPart(_figure.Shadow, Colors.White);
+        if (Aloft <= 0) DrawPart(_figure.Shadow, Colors.White);
         var root = new Transform2D(0, new Vector2(_mirrored ? -1 : 1, 1), 0, Vector2.Zero);
         _drawnEdge = Edged;
         if (_drawnEdge)

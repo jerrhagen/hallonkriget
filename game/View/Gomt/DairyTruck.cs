@@ -90,6 +90,9 @@ public sealed partial class DairyTruckSecret : Secret
             if (!blocked) _waited = Mathf.Max(0, _waited - seconds * 2);
             _speed = Mathf.MoveToward(_speed, blocked ? 60 : Speed, Starts * seconds);
         }
+        // Ett stycke hjulspår i gruset för var trettioandra pixel, bakom bakhjulen
+        for (int piece = (int)((_at - 70) / 32); piece >= 1 && piece < (int)((_at - 70 + _speed * seconds) / 32); piece++)
+            World.Traces.Roll(Lay.Ground(_road.At(piece * 32) - new Vector2(0, 8)), Lay.Ground(_road.At(piece * 32 + 32) - new Vector2(0, 8)), 11, narrow: false);
         _at += _speed * seconds;
         _honks = Mathf.Max(0, _honks - seconds);
         _node.Visible = All.View.Grow(2 * T).HasPoint(at);

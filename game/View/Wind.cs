@@ -47,8 +47,8 @@ public static class Wind
     public static ShaderMaterial PlantMaterial(string sprite)
     {
         (float Bends, float Pace, float Leaves) h =
-            sprite.StartsWith("gran_stubbe") ? default
-            : sprite.StartsWith("gran_") ? (0.050f, 1.7f, 0.9f)
+            sprite.Contains("_stubbe") ? default
+            : IsTree(sprite) ? (0.050f, 1.7f, 0.9f)
             : sprite.StartsWith("torrtall") ? (0.026f, 1.5f, 0)
             : sprite.StartsWith("plommon") || sprite.StartsWith("hallon") ? (0.055f, 2.1f, 2.0f)
             : sprite.StartsWith("aker_sad") || sprite.StartsWith("aker_vaxande") ? (0.30f, 2.6f, 0)
@@ -63,6 +63,11 @@ public static class Wind
         if (h.Leaves > 0) material.SetShaderParameter("lov", h.Leaves);
         return Plants[key] = material;
     }
+
+    /// <summary>Allt som står i skogen och på backarna har granens material: då ritas en blandskog i samma svep som en granskog.</summary>
+    private static bool IsTree(string sprite) =>
+        sprite.StartsWith("gran_") || sprite.StartsWith("bjork_") || sprite.StartsWith("asp_") || sprite.StartsWith("ronn_") || sprite.StartsWith("tall_")
+        || sprite.StartsWith("buske_") || sprite.StartsWith("en_") || sprite.StartsWith("ek_");
 
     /// <summary>Är det något som inte växer: en sten, en stubbe, en skrothög?</summary>
     public static bool IsStill(Material? material) => material is null || material == (_still ??= PlantMaterial("block"));
@@ -85,5 +90,6 @@ public static class Wind
     public static float GroundBend(string sprite) =>
         sprite.StartsWith("hogt_gras") || sprite.StartsWith("starr") || sprite.StartsWith("angsull") ? 0.42f
         : sprite.StartsWith("tuva") || sprite.StartsWith("prastkrage") || sprite.StartsWith("blaklocka") || sprite.StartsWith("smorblomma") || sprite.StartsWith("vallmo") || sprite.StartsWith("klover") ? 0.22f
+        : sprite.StartsWith("algort") || sprite.StartsWith("mjolkort") ? 0.34f
         : sprite.StartsWith("braken") ? 0.20f : 0;
 }

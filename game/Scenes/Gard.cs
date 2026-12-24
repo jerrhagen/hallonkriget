@@ -532,7 +532,7 @@ public partial class Gard : Node2D
     private void ZoomBy(float factor, Vector2? mouse = null) => _glide.ZoomBy(factor, mouse is { } at ? at - GetViewportRect().Size / 2 : Vector2.Zero);
 
     /// <summary>
-    /// Kartan fyller det som syns bredvid panelen, med högst en rutas tomt papper utanför kanten. Är
+    /// Kartan fyller det som syns bredvid panelen, med skogen utanför kanten och lite tomt papper bortom den. Är
     /// kartan mindre än så står den mitt i.
     /// </summary>
     private void ClampCamera()
@@ -548,8 +548,9 @@ public partial class Gard : Node2D
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
         float panel = Hud.PanelWidth / _camera.Zoom.X;
         // Kartans övre kant ligger högre upp på skärmen där marken är hög.
-        var min = half - new Vector2(panel + WorldView.Tile, WorldView.Tile + Lay.Height(new Vector2(_camera.Position.X, 0)));
-        var max = size - half + Vector2.One * WorldView.Tile;
+        const float outside = ForestWall.Seen * WorldView.Tile;
+        var min = half - new Vector2(panel + outside, outside + Lay.Height(new Vector2(_camera.Position.X, 0)));
+        var max = size - half + Vector2.One * outside;
         _camera.Position = new Vector2(
             min.X > max.X ? (min.X + max.X) / 2 : Mathf.Clamp(_camera.Position.X, min.X, max.X),
             min.Y > max.Y ? (min.Y + max.Y) / 2 : Mathf.Clamp(_camera.Position.Y, min.Y, max.Y));

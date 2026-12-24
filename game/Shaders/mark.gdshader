@@ -24,6 +24,7 @@ uniform sampler2D sten : repeat_enable, filter_linear_mipmap;
 uniform sampler2D berg : repeat_enable, filter_linear_mipmap;
 uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
 uniform vec2 karta = vec2(64.0, 48.0);
+uniform float malat = 0.45; // så många rutor utanför kartan är målade; mer än en halv är skogsmark (ForestWall.cs)
 uniform vec2 forskjutning = vec2(0.0); // kartans egen plats i bruset, i rutor (TerrainProps.NoiseShift)
 // Marken i varje hörn i rutnätet, en bildpunkt per hörn: lutning, krökning och höjd (Relief.cs), och ljuset (Sun.cs).
 uniform sampler2D hojd : repeat_disable, filter_linear;
@@ -160,6 +161,14 @@ void fragment() {
 	float snar = cq.r;
 	vec2 vagar = texture(falt_stig, (ruta + stort.rg * 0.75) / karta).rg;
 	float stig = vagar.r;
+
+	// Utanför kartan står skogen. Vägen, vattnet och myren fortsätter ut, men åkrar, gårdar och stigar slutar vid kanten.
+	vec2 kvar = min(ruta, karta - ruta);
+	float ute = smoothstep(0.0, 0.7, -min(kvar.x, kvar.y)) * step(0.5, malat);
+	a.b = max(a.b, ute * (1.0 - clamp(1.6 * max(a.a, max(b.a, landsvag)), 0.0, 1.0)));
+	c.gb *= 1.0 - ute;
+	stig *= 1.0 - ute;
+	vagar.g *= 1.0 - ute;
 
 	// e river upp kanterna, i två storlekar. l är stora, lugna skiftningar över hela kartan.
 	float e = (texture(brus, har / 6.0).b - 0.5) * 0.75 + (texture(brus, har / 2.3 + 0.31).b - 0.5) * 0.4;
@@ -387,8 +396,7 @@ void fragment() {
 	}
 
 	// Målningens kant: färgen slutar ojämnt mot pappret
-	vec2 ut = min(ruta, karta - ruta);
-	float kant = min(ut.x, ut.y) + 0.45 + e * 0.9;
+	float kant = min(kvar.x, kvar.y) + malat + e * 0.9;
 	float mal = inside(kant, 0.02, px);
 	col *= 1.0 - 0.14 * rim(kant, 0.18);
 	COLOR = vec4(col, mal);
