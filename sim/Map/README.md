@@ -52,7 +52,7 @@ Vad en ny skirmishkarta ska klara står i `sim.tests/Map/SkirmishMapTests.cs`: l
 
 ## Höjderna
 
-Kartan har ett heltal i höjd per hörn i rutnätet, från 0 till 255 steg. Höjderna ingår i `Hash()`, följer med i reprisfilerna som de är (format 7) och ändras under matchen bara när hantlangarna jämnar marken under ett bygge (`sim/Buildings/GameState.Ground.cs`).
+Kartan har ett heltal i höjd per hörn i rutnätet, från 0 till 255 steg. Höjderna ingår i `Hash()`, följer med i reprisfilerna som de är (format 8) och ändras under matchen bara när hantlangarna jämnar marken under ett bygge (`sim/Buildings/GameState.Ground.cs`).
 
 **Vad höjden gör i reglerna.** En rutas lutning är skillnaden mellan dess högsta och lägsta hörn (`SlopeAt`).
 
@@ -60,7 +60,7 @@ Kartan har ett heltal i höjd per hörn i rutnätet, från 0 till 255 steg. Höj
 | --- | --- |
 | hörnen under ett hus skiljer högst 2 steg (`EvenEnough`) | jämnt nog: bygget börjar direkt |
 | mer än så | hantlangarna jämnar marken först, i fyra omgångar som syns. Sex tick arbete per steg och hörn, högst 30 sekunder, och arbetet räknas av från husets eget: bygget går dubbelt så fort tills det är avräknat |
-| någon ruta under huset lutar mer än 12 (`MaxBuildSlope`) | för brant: där går det inte att bygga. Murar och åkerns odlingsrutor följer marken som den är |
+| någon ruta under huset lutade mer än 12 (`MaxBuildSlope`) innan någon grävde (`NaturalSlopeAt`) | för brant: där går det inte att bygga. Slänten runt ett hus som har jämnats in i en backe räknas inte, så tomten bredvid går att bygga på som förut. Murar och åkerns odlingsrutor följer marken som den är |
 | 20 eller mer (`CliffSlope`) när kartan läses | rutan blir terrängen `Cliff`: berg i dagen som ingen går över och inget byggs på |
 
 Höjden ger ingen fördel i strid och ändrar inte gångfarten. Att jämna marken ändrar aldrig var man kan gå: det avgör terrängen, och en brant är en brant hur det än grävs omkring den.
@@ -87,7 +87,7 @@ Höjden ger ingen fördel i strid och ändrar inte gångfarten. Att jämna marke
 | `features` | former ovanpå: `hill` och `hollow` som `[x, y, rx, ry]` med `height` eller `depth`, `ridge` och `valley` som en kurva genom punkter med `width`, `slope` som `[x0, y0, x1, y1]` (marken stiger `height` steg från den första punkten till den andra) och `flat` som `[x, y, rx, ry]` (ett plan på markens höjd där) |
 | `symmetry` | i `heights` eller på en form: gäller i stället för kartans, som för terrängens former |
 
-Efter formerna, i den här ordningen: gårdsplanen läggs plan (helt inom fyra rutor från stugan, tillbaka i landskapet vid tio), sjöar och myrar sjunker ner i sina sänkor med flacka stränder, och det som blev för brant blir `Cliff`. En platå som bara gränsar till branter och vatten blir berg den också. Landsvägen blir aldrig en brant.
+Efter formerna, i den här ordningen: gårdsplanen läggs plan (helt inom fyra rutor från stugan, tillbaka i landskapet vid tio), sjöar och myrar sjunker ner i sina sänkor med flacka stränder, bygglandet mjukas upp, och det som blev för brant blir `Cliff`. Bygglandet är gläntan inom tjugo rutor från en stuga: där går allt att jämna och bygga på, så en kulle som ritas för brant nära en gård blir flackare på sin brantaste sida. Rita det som ska vara för brant eller berg längre bort än så. En platå som bara gränsar till branter och vatten blir berg den också. Landsvägen blir aldrig en brant.
 
 **Rättvist.** Som terrängen: nära stugan är höjderna en spegelbild av den första gårdens, och längre bort är landskapet sitt eget.
 

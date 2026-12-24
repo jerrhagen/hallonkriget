@@ -6,11 +6,12 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. Nu har kartan höjd, marken ritas efter den, och ett hus vill stå plant.
 
-**Höjden i reglerna.** Kartan har ett heltal per hörn i rutnätet, 0–255 steg. Det ingår i `Hash()`, följer med i reprisfilerna (format 7) och ändras under matchen bara när marken jämnas.
+**Höjden i reglerna.** Kartan har ett heltal per hörn i rutnätet, 0–255 steg. Det ingår i `Hash()`, följer med i reprisfilerna (format 8; lagen tog 7) och ändras under matchen bara när marken jämnas. Reglerna har version 24.
 
 - *Jämn mark.* Skiljer hörnen under ett hus högst 2 steg börjar bygget direkt. Annars jämnar hantlangarna tomten först, i fyra omgångar som syns, och marken två hörn utanför huset följer med så att slänten blir mjuk.
 - *Jämningen är byggets första del, inte ett tillägg.* Sex tick per steg och hörn, högst 30 sekunder, och arbetet räknas av från husets eget: bygget går dubbelt så fort tills det är avräknat. Ett hus i en backe kostar hantlangarna lika mycket som ett på plan mark. Utan avräkningen blev hela den sena ekonomin fyra procent långsammare.
 - *För brant.* Lutar någon ruta under huset mer än 12 steg går det inte att bygga där, och rutan får ett rött kryss när man håller huset över den. Gränsen var först 8. Då räknades kullarnas sidor som för branta, datorns gård glesades ut och Storgården hade 15,0 soldater vid minut 50 mot 17,3 på main. Med 12 är det 16,9.
+- *Det är marken som den låg från början som räknas.* Ett hus som jämnas in i en backe gör slänten intill brantare än backen var, och mätt på marken som den ligger blev tomten bredvid för brant. Då stängde varje hus i en backe platsen intill sig. Kartan minns därför hur marken låg innan någon grävde (`GameMap.NaturalSlopeAt`), och huset bredvid ställer sig på samma avsats.
 - *Berg i dagen.* 20 steg eller mer när kartan läses blir terrängen `Cliff`: ingen går över och inget byggs. En platå som bara gränsar till branter blir berg den också.
 - *Ingen fördel.* Höjden ändrar varken var man går, hur fort eller hur hårt man slår. Att jämna marken kan därför aldrig stänga in någon eller öppna ett pass.
 - *Datorn* bygger i backen som på plan mark. Att välja jämnare mark en bit bort provades med två vikter och gav båda gångerna en glesare gård och färre soldater, så det är borta.
@@ -19,6 +20,7 @@ Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. 
 
 - *Småkullarna är det som syns.* De första landskapen hade bara stora, flacka kullar längs kanterna, och i bild var de inte mer än en toning. En kulle på fyra till sju rutor och tio till tjugo steg ger en gård i en sluttning.
 - *Rättvist som terrängen.* Bruset och kullarna är speglade inom tjugo rutor från stugan och fria längre bort. En sjö som bara finns hos en gård drar ner marken lika mycket hos de andra. Testerna kräver att höjderna nära stugan är speglade, att lika stor del av gläntan är jämn där gården byggs och att lika stor del går att bygga på.
+- *Bygglandet går alltid att jämna.* Inom tjugo rutor från stugan mjukar `MapHeights` upp varje glänta som lutar mer än ett hus tål, tills den går att bygga på. Kullen är kvar, bara dess brantaste sida blir flackare. Datorn lägger nio hus av tio inom sexton rutor och nästan inget längre bort än tjugo, så gården byggs på samma platser som på en platt karta. Det var skälet: en för brant kulle elva rutor från stugan på Grannarna flyttade datorns Lillstuga, folket kom senare, och datorn klarade sex tidiga räfsor i 78 procent av 256 matcher mot 86 på main. Nu är det 85. Det som är för brant att bygga på hör till landskapet längre ut: åsarna på Myrbäcken, Skogstjärnen och Hallonbacken. Grannarna och Slätten har ingen sådan mark. Ett test håller varje karta till det, och till att inget berg står inom sexton rutor från en stuga.
 - *Myrbäcken* har fått ett riktigt pass: åsen i sydväst är två ryggar med en lucka emellan. Förut var passet stängt av en enda brantruta.
 - *Kampanjen, Brödgården och Hemmanet* har småkullar de också.
 
@@ -30,20 +32,32 @@ Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. 
 - *Ljuset kommer från sydväst*, snett framifrån vänster. Sidan mot betraktaren ligger då i ljus och baksidan i skugga, och husen, som är målade med ljuset från vänster, stämmer med marken. Riktning, färg och styrka sätts bara i `game/View/Sun.cs`: dygnets ljus och molnskuggorna (F15) ändrar värdena där.
 - Minikartan och handbokens kartor har en svag skuggning efter höjderna.
 
-**Mätt** (`dator 200 normal --minuter=120` på Grannarna, före på main och efter):
+**Mätt** mot main efter balansändringen i F7a (`dator 200 normal --minuter=120` på Grannarna, samma frön):
 
-| | Före | Efter |
+| | Main | F16 |
 | --- | --- | --- |
-| Torpet vann | 59 % | 55,5 % |
-| Startplats 1 och 2 | 45 och 55 % | 47,5 och 52,5 % |
-| Matchlängd | 68 minuter | 65 minuter |
-| Avgjorda inom 45–75 minuter | 70 % | 78,5 % |
-| Avgjorda vid snåret | 73 % | 71 % |
-| Soldater vid minut 50, Torpet och Storgården | 20,8 och 17,3 | 21,2 och 16,2 |
+| Torpet vann | 48 % | 48 % |
+| Startplats 1 och 2 | 46 och 54 % | 42 och 58 % |
+| Matchlängd | 64 minuter | 64 minuter |
+| Avgjorda inom 45–75 minuter | 83 % | 80 % |
+| Avgjorda vid snåret | 31,5 % | 37,5 % |
+| Soldater vid minut 50, Torpet och Storgården | 17,4 och 16,9 | 18,9 och 16,6 |
+| Hus vid minut 50, Torpet och Storgården | 44 och 44 | 44 och 44 |
+| Hönstruppen syns | 78,5 % | 78,5 % |
+| Datorn klarar sex räfsor minut 20 (256 matcher) | 86 % | 85 % |
 
-Slumpen ensam ger ±7 procentenheter med 200 matcher, och ett annat frö på main gav 60,5 procent och 68 minuter. Startplatserna på de andra kartorna (`startplatser alla 200`, före och efter): Slätten 51 och 52 procent för den första, Skogstjärnen 47,5 och 46,5, Myrbäcken 55,5 och 55, och på Hallonbacken 24,5, 21,1, 12,3 och 11,3 mot 23,5, 21,6, 14,7 och 10,3. Brödgården svarar ja, och alla tio uppdrag vinns av sina spelplaner med tre frön.
+Slumpen ensam ger ±7 procentenheter med 200 matcher. De andra kartorna (`startplatser alla 200`, main och F16):
 
-**Det som blev sämre.** Matcherna är tre minuter kortare på Grannarna, och det som kommer sist i datorns plan hinner inte med lika ofta: hönstruppen syns i 31 procent av matcherna mot 41. Testet för lägrens egna enheter räknar därför med snabbstartsmatcherna och kräver en fjärdedel i stället för en tredjedel av sexton. Balansen mellan lägren (F7) är densamma som förut, alltså fortfarande i Torpets favör.
+| | Första startplatsen | Torpet vann | Matchlängd |
+| --- | --- | --- | --- |
+| Slätten | 52 och 45 % | 55,5 och 55 % | 62 och 64 minuter |
+| Skogstjärnen | 45 och 46 % | 57 och 53 % | 66 och 66 minuter |
+| Myrbäcken | 44 och 46 % | 49 och 46 % | 62 och 62 minuter |
+| Hallonbacken, fyra gårdar | 28,9, 22,1, 16,2 och 16,2 % mot 24,5, 20,6, 18,6 och 21,6 % | 37,7 och 44,6 % | 87 och 88 minuter |
+
+Main är här läget efter F7a (#83). Det som slogs ihop senare (lag och F29) ändrar inte en match mellan två datorer: 200 matcher på Grannarna ger samma utskrift rad för rad före och efter. Brödgården svarar ja, och alla tio uppdrag vinns av sina spelplaner med tre frön, 30 av 30.
+
+**Det som mättes först och rättades.** Före bygglandet och regeln om marken från början var matcherna på Grannarna tre minuter kortare än på main, hönstruppen syntes i 31 procent mot 41, och ett golv i testet för lägrens egna enheter fick sänkas. Det testet är nu mains igen, orört.
 
 **Kvar.** En sluttning syns mest genom ljuset och det som står på den; i öppen äng på nära håll är det bara en toning. Husen står på en avsats utan någon synlig slänt eller stödmur. Sågklingan och annat som hör till husets saker syns på tomten redan medan marken jämnas (det gäller bygget i stort, F14). Branten är målad som mossig häll; riktiga klippor med tusch hör till naturen i F15.
 
