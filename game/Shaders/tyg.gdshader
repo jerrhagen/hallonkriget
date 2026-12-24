@@ -4,6 +4,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 #include "vind.gdshaderinc"
+#include "dygn.gdshaderinc"
 
 uniform int slag = 0;       // 0 hänger i överkanten, 1 flagga i en stång, 2 står på sin fot
 uniform vec2 storlek = vec2(64.0);
@@ -40,5 +41,5 @@ void vertex() {
 
 void fragment() {
 	COLOR = ton * texture(TEXTURE, UV);
-	COLOR.rgb *= ljus;
+	COLOR.rgb *= ljus * dag_sak.rgb;
 }

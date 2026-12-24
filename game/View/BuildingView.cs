@@ -88,7 +88,7 @@ public partial class BuildingView : Node2D
         // Ett hus i en backe står på en avsats: stödmur där marken föll undan, skuren slänt där den reste sig.
         if (Terrace.Wanted(building))
         {
-            _terrace = new Terrace(building, state) { Position = Position };
+            _terrace = new Terrace(building, state) { Position = Position, Material = Daylight.OnGround(Position) };
             _flat.AddChild(_terrace);
         }
     }
@@ -105,6 +105,17 @@ public partial class BuildingView : Node2D
     }
 
     // ---- Det gömda (Gomt/) frågar ----
+
+    /// <summary>Husets bilder och mått, eller null när det inte är ritat.</summary>
+    public HouseArt? Art => _art;
+
+    /// <summary>Hur mycket av huset som står, 0 till 1, för slagskuggan (Shadows).</summary>
+    public float Risen => _stage switch
+    {
+        BuildingStage.Done => _falling >= 0 ? Mathf.Clamp(1 - _falling * _falling, 0, 1) : 1,
+        BuildingStage.Construction or BuildingStage.Demolishing => Site?.Shade ?? 0,
+        _ => 0,
+    };
 
     /// <summary>Djuren på gården. Deras läge är räknat från husets.</summary>
     public IReadOnlyList<YardAnimal> Animals => _animals;
@@ -204,6 +215,7 @@ public partial class BuildingView : Node2D
         _stage = Building.Stage;
         _life?.QueueFree();
         _life = null;
+        Light = null;
         Site = null;
         _house?.QueueFree();
         _site?.QueueFree();
@@ -236,6 +248,8 @@ public partial class BuildingView : Node2D
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
                 AddChild(_life = new HouseLife(_art, _world, Position, _faction, _seed));
+                Light = new HouseLight(_art, _life, Position, _seed);
+                _house.Material = Light.Material;
                 if (justBuilt && !_firstSync) Celebrate();
                 break;
             case BuildingStage.Done:
@@ -250,6 +264,9 @@ public partial class BuildingView : Node2D
 
     /// <summary>Huset medan det byggs eller rivs.</summary>
     private Node2D Frame() => _art?.Frame is null ? new UnpaintedHouse(Building.Def.Width, _foot) : Site = new BuildSite(Building, _data, _world, _art);
+
+    /// <summary>Fönstren och lyktan när det är mörkt. Null medan huset byggs.</summary>
+    public HouseLight? Light { get; private set; }
 
     /// <summary>Bygget, medan det pågår.</summary>
     public BuildSite? Site { get; private set; }
@@ -310,6 +327,7 @@ public partial class BuildingView : Node2D
         SendEveryoneAway();
         _life?.QueueFree();
         _life = null;
+        Light = null;
         foreach (var s in _smoke) s.QueueFree();
         _smoke = Array.Empty<Smoke>();
         _vanes?.QueueFree();
@@ -696,12 +714,16 @@ public partial class BuildingView : Node2D
 
     public void Animate(float seconds, Rect2 view)
     {
+        bool was = _onScreen;
         _onScreen = view.Intersects(Bounds);
+        // Det har kunnat bli natt sedan huset syntes senast
+        if (_onScreen && !was) Light?.Settle();
         if (Visible != _onScreen) Visible = _onScreen;
         if (!_onScreen) return;
         Site?.Advance(seconds);
         if (_stage is not (BuildingStage.Done or BuildingStage.Demolishing)) return;
         _life?.Advance(seconds, _working, _fire, _table);
+        Light?.Advance(seconds, Building.IsTaken);
         if (_wreath is not null && (_feast -= seconds) < 1)
         {
             _wreath.Modulate = new Color(1, 1, 1, Mathf.Max(0, _feast));

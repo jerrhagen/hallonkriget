@@ -11,7 +11,11 @@ public partial class ChalkRing : Node2D
 
     private readonly Vector2[] _line;
 
-    public ChalkRing(Vector2 size, int seed) => _line = Line(new Rect2(0, -size.Y, size), seed);
+    public ChalkRing(Vector2 size, int seed)
+    {
+        _line = Line(new Rect2(0, -size.Y, size), seed);
+        Material = Daylight.Untouched;
+    }
 
     /// <summary>Strecket strax utanför en ruta, med runda hörn och en hand som darrar.</summary>
     public static Vector2[] Line(Rect2 around, int seed)

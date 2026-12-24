@@ -31,6 +31,7 @@ public sealed partial class MapOverlay : Node2D
         _hud = hud;
         Name = "Overlay";
         ZIndex = 50;
+        Material = Daylight.Untouched;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
