@@ -192,7 +192,7 @@ public partial class LobbyPage : CenterContainer
         void Check()
         {
             bool nameless = name.Text.Trim() == "";
-            hostLine.Text = nameless ? "Skriv ditt namn först." : "Du bestämmer kartan och får en inbjudan att skicka till de andra.";
+            hostLine.Text = nameless ? "Skriv ditt namn först." : "Du bestämmer kartan och bjuder in de andra.";
             joinLine.Text = nameless ? "Skriv ditt namn först." : invite.Text.Trim() == "" ? "Inbjudan får du av den som är värd." : "";
             host.Disabled = nameless || _maps.Count == 0;
             join.Disabled = nameless || invite.Text.Trim() == "";

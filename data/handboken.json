@@ -189,11 +189,11 @@
         "# Lag",
         "Lagkamrater slåss inte, håller hallonsnåret ihop och vinner tillsammans. Knappen vid lagkamratens namn skickar varor dit. Lasset är framme efter en halv minut.",
         "# När någon försvinner",
-        "Tappar någon kontakten väntar de andra i {=30} sekunder. Sedan sköter datorn gården. Den som ansluter igen med samma namn får den tillbaka. Försvinner värden tar en av de andra över.",
+        "Tappar någon kontakten väntar de andra i {=30} sekunder. Sedan sköter datorn gården. Den som ansluter igen med samma namn får den tillbaka. Försvinner värden tar en annan över.",
         "# När de andra inte kommer in",
-        "Spelet ber värdens router att släppa in de andra. Säger den nej får någon annan vara värd, eller så går alla med i samma privata nät, till exempel Tailscale eller ZeroTier. Den som kan sin router öppnar port {=7958} för UDP.",
+        "Spelet ber värdens router att släppa in de andra. Säger den nej får någon annan vara värd, eller så går alla med i samma privata nät, till exempel Tailscale. Annars får port {=7958} för UDP öppnas i routern.",
         "# Efteråt",
-        "Hela matchen ligger under Repriser i menyn. Där går det att se den med de andras ögon."
+        "Matchen ligger under Repriser i menyn."
       ]
     }
   ],
