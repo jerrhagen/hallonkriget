@@ -133,10 +133,10 @@ public partial class Gard : Node2D
         _hud.Spoken += line => Spoken?.Invoke(line);
         _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); MenuRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
-        _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
-        _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.StoryRequested = () => { SaveOnLeaving(); LeaveNoMark(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
@@ -174,6 +174,15 @@ public partial class Gard : Node2D
             AddChild(opening);
         }
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
+    }
+
+    /// <summary>
+    /// Märket tas bort innan menyn visas. Menyn läser det när den skapas, och det är före _ExitTree här: annars stod det
+    /// "Spelet stängdes oväntat" efter en match som lämnades som den ska, om märket låg kvar från en krasch.
+    /// </summary>
+    private void LeaveNoMark()
+    {
+        if (!_lost) _autoSaves?.Finish();
     }
 
     public override void _ExitTree()
@@ -242,7 +251,8 @@ public partial class Gard : Node2D
 
     private void StartAutoSaves(double seconds)
     {
-        _autoSaves = new AutoSaves(GameFiles.SaveDir, seconds, replayOnly: _match.IsNetwork);
+        // Två fönster på samma dator delar mapp: reprisen får spelarens nummer, annars skriver de över varandras.
+        _autoSaves = new AutoSaves(GameFiles.SaveDir, seconds, replayOnly: _match.IsNetwork, tag: _match.IsNetwork ? $"spelare{_match.LocalPlayer}" : "");
         _autoSaves.Failed += why =>
         {
             GD.PrintErr($"Kunde inte spara av sig självt: {why}");

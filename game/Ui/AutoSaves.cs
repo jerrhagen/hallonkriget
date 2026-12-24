@@ -37,10 +37,14 @@ public sealed class AutoSaves
     /// <summary>Det gick inte att skriva, och varför. Sägs en gång per match.</summary>
     public event Action<string>? Failed;
 
-    public AutoSaves(string folder, double every = Every, bool replayOnly = false)
+    /// <summary>tag: ett namn sist i filnamnet, för två fönster på samma dator som spelar mot varandra och delar mapp.</summary>
+    public AutoSaves(string folder, double every = Every, bool replayOnly = false, string tag = "")
     {
         (_folder, _every, _replayOnly) = (folder, every, replayOnly);
+        _tag = tag.Length == 0 ? "" : "_" + tag;
     }
+
+    private readonly string _tag;
 
     /// <summary>
     /// Varje bildruta: så många sekunder har gått på klockan (noll i paus). match skriver av den när det är dags, och det den
@@ -91,12 +95,12 @@ public sealed class AutoSaves
     public void Write(byte[] bytes, DateTime now, Action<string>? picture = null)
     {
         string prefix = _replayOnly ? ReplayPrefix : SavePrefix;
-        string path = Path.Combine(_folder, $"{prefix}{now:yyyyMMdd_HHmmss}.hkr");
+        string path = Path.Combine(_folder, $"{prefix}{now:yyyyMMdd_HHmmss}{_tag}.hkr");
         WriteSafely(path, bytes);
         if (!_replayOnly) File.WriteAllText(Path.Combine(_folder, Mark), Environment.ProcessId.ToString());
         picture?.Invoke(path);
         // Efter när de skrevs och inte efter namnet: klockan kan ha ställts tillbaka.
-        var old = new DirectoryInfo(_folder).GetFiles(prefix + "*.hkr").Where(f => f.FullName != Path.GetFullPath(path)).OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name, StringComparer.Ordinal);
+        var old = new DirectoryInfo(_folder).GetFiles(prefix + "*" + _tag + ".hkr").Where(f => f.FullName != Path.GetFullPath(path)).OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name, StringComparer.Ordinal);
         foreach (var file in old.Skip(Kept - 1))
         {
             file.Delete();
