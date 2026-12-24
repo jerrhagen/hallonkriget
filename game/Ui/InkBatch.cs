@@ -1,0 +1,149 @@
+using System;
+using Godot;
+
+namespace Hallonkriget.Game.Ui;
+
+/// <summary>
+/// Prickar, streck och linjer som ritas i ett enda svep. Motorn gör annars minst två ritanrop av varje mjuk cirkel, och på
+/// minikartan med alla hus och soldater blev det fler än för hela gården. Kanterna är lika mjuka som motorns egna
+/// (DrawCircle, DrawLine och DrawPolyline med antialiased).
+///
+///     var ink = new InkBatch();
+///     ink.Disc(at, 2, color);
+///     ink.Show(on);            // i on:s _Draw, sedan är den tom igen
+/// </summary>
+public sealed class InkBatch
+{
+    /// <summary>Motorns mjuka kant utanför formen, i gränssnittets mått. Det som är smalare än en enhet får en smalare.</summary>
+    private const float Soft = 1.25f;
+
+    // Fält som återanvänds, för motorn vill ha hela fält och minikartan ritas om tio gånger i sekunden. Det som är över i slutet
+    // blir trekanter där alla hörn är samma punkt, och de syns inte.
+    private Vector2[] _points = new Vector2[64];
+    private Color[] _colors = new Color[64];
+    private int[] _corners = new int[384];
+    private int _pointCount, _cornerCount;
+
+    private static float Edge(float width) => width < 1 ? Soft * width : Soft;
+
+    private int Point(Vector2 at, Color color)
+    {
+        if (_pointCount == _points.Length)
+        {
+            Array.Resize(ref _points, _pointCount * 2);
+            Array.Resize(ref _colors, _pointCount * 2);
+        }
+        (_points[_pointCount], _colors[_pointCount]) = (at, color);
+        return _pointCount++;
+    }
+
+    private void Triangle(int a, int b, int c)
+    {
+        if (_cornerCount + 3 > _corners.Length) Array.Resize(ref _corners, _corners.Length * 2);
+        _corners[_cornerCount++] = a;
+        _corners[_cornerCount++] = b;
+        _corners[_cornerCount++] = c;
+    }
+
+    private void Quad(int a, int b, int c, int d)
+    {
+        Triangle(a, b, c);
+        Triangle(a, c, d);
+    }
+
+    /// <summary>En fylld cirkel.</summary>
+    public void Disc(Vector2 at, float radius, Color color)
+    {
+        // På minikartan är de några punkter stora. Fler hörn än så syns inte.
+        int sides = Mathf.Clamp((int)(radius * 5) + 10, 12, 48);
+        var clear = new Color(color, 0);
+        float outer = radius + Edge(radius);
+        int middle = Point(at, color), first = middle + 1;
+        for (int i = 0; i < sides; i++)
+        {
+            var way = Vector2.FromAngle(i * Mathf.Tau / sides);
+            Point(at + way * radius, color);
+            Point(at + way * outer, clear);
+        }
+        for (int i = 0; i < sides; i++)
+        {
+            int a = first + i * 2, b = first + (i + 1) % sides * 2;
+            Triangle(middle, a, b);
+            Quad(a, a + 1, b + 1, b);
+        }
+    }
+
+    /// <summary>En cirkel som bara är en linje.</summary>
+    public void Ring(Vector2 at, float radius, int sides, Color color, float width)
+    {
+        Span<Vector2> points = stackalloc Vector2[sides + 1];
+        for (int i = 0; i <= sides; i++) points[i] = at + Vector2.FromAngle(i % sides * Mathf.Tau / sides) * radius;
+        Line(points, color, width);
+    }
+
+    public void Line(Vector2 from, Vector2 to, Color color, float width) => Line(stackalloc[] { from, to }, color, width);
+
+    /// <summary>En linje genom punkterna. Slutar den där den började är den sluten.</summary>
+    public void Line(ReadOnlySpan<Vector2> points, Color color, float width)
+    {
+        int n = points.Length;
+        if (n < 2) return;
+        bool closed = n > 2 && points[0].IsEqualApprox(points[^1]);
+        float half = width / 2, edge = Edge(width);
+        var clear = new Color(color, 0);
+        int first = _pointCount;
+        var start = (points[1] - points[0]).Normalized();
+        if (!closed) Across(points[0] - start * edge, start.Orthogonal(), clear);
+        int along = _pointCount;
+        for (int i = 0; i < n; i++)
+        {
+            var before = i > 0 ? points[i] - points[i - 1] : closed ? points[0] - points[n - 2] : points[1] - points[0];
+            var after = i < n - 1 ? points[i + 1] - points[i] : closed ? points[1] - points[0] : before;
+            Vector2 a = before.Normalized().Orthogonal(), b = after.Normalized().Orthogonal(), side = (a + b).Normalized();
+            if (side == Vector2.Zero) side = a;
+            // Längre i ett hörn, så att linjen är lika bred genom det, men inte hur långt som helst i ett vasst.
+            side *= 1 / Mathf.Max(0.35f, side.Dot(a));
+            Across(points[i], side, color);
+        }
+        for (int i = 0; i < n - 1; i++) Strip(along + i * 4, along + (i + 1) * 4);
+        if (!closed)
+        {
+            // En mjuk kant också i ändarna.
+            Strip(first, along);
+            var end = (points[^1] - points[^2]).Normalized();
+            Across(points[^1] + end * edge, end.Orthogonal(), clear);
+            Strip(along + (n - 1) * 4, _pointCount - 4);
+        }
+
+        void Across(Vector2 at, Vector2 side, Color tone)
+        {
+            Point(at + side * (half + edge), clear);
+            Point(at + side * half, tone);
+            Point(at - side * half, tone);
+            Point(at - side * (half + edge), clear);
+        }
+        void Strip(int a, int b)
+        {
+            for (int k = 0; k < 3; k++) Quad(a + k, a + k + 1, b + k + 1, b + k);
+        }
+    }
+
+    /// <summary>En trekant eller en annan form utan bukter, med skarp kant.</summary>
+    public void Shape(ReadOnlySpan<Vector2> points, Color color)
+    {
+        int first = _pointCount;
+        foreach (var p in points) Point(p, color);
+        for (int i = 2; i < points.Length; i++) Triangle(first, first + i - 1, first + i);
+    }
+
+    /// <summary>Ritar allt på on, som måste vara mitt i sin _Draw, och börjar om från början.</summary>
+    public void Show(CanvasItem on)
+    {
+        if (_cornerCount > 0)
+        {
+            Array.Clear(_corners, _cornerCount, _corners.Length - _cornerCount);
+            RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), _corners, _points, _colors);
+        }
+        _pointCount = _cornerCount = 0;
+    }
+}

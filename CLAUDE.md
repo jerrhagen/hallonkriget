@@ -51,6 +51,8 @@ dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning,
 dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, hur ofta det avgörs vid hallonsnåret, arméer och vad som används (--visa för en match, --karta=slatten, --snabb för snabbstart, --bara-bodarna utan snåret)
 dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
 dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta, --snabb för snabbstart; mät om när reglerna eller datorn ändras; --karta skriver bara ut kartan som text)
+dotnet run --project sim.cli -c Release -- prestanda tick   # vad ett tick kostar, del för del, i en lång match (strid: 60 mot 60, ladda: spara och ladda, start; summor: kontrollsummor ur 20 matcher, lika före och efter betyder att reglerna är desamma)
+python tools/matspelet.py --mot ../main/game   # bildrutor och minne i menyn, en ny match och på långt håll, före och efter (se docs/beslut.md, Prestanda)
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
 python3 art/byggprov.py smedjan_torpet   # bygget av ett hus i tolv bilder, i art/out/byggprov.jpg
