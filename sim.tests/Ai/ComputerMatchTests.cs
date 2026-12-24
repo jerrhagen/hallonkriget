@@ -28,8 +28,8 @@ public sealed class ComputerMatches
 
     public ComputerMatches()
     {
-        Normal = PlayAll(16, Difficulty.Normal, Difficulty.Normal);
-        Quick = PlayAll(16, Difficulty.Normal, Difficulty.Normal, MatchStart.Quick);
+        Normal = PlayAll(24, Difficulty.Normal, Difficulty.Normal);
+        Quick = PlayAll(24, Difficulty.Normal, Difficulty.Normal, MatchStart.Quick);
         StoresOnly = PlayAll(8, Difficulty.Normal, Difficulty.Normal, victory: VictoryRule.StoresOnly);
     }
 
@@ -105,7 +105,7 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
 
     /// <summary>
     /// Ett hus som ingen behöver, eller en vara som inget hus gör, ska synas här. De snabbstartade matcherna räknas med:
-    /// svagdrickan görs bara i var tionde gård, och i sexton matcher kan den saknas av en slump.
+    /// svagdrickan görs bara i var tionde gård, och i tjugofyra matcher kan den saknas av en slump.
     /// </summary>
     [Fact]
     public void TheWholeTreeIsUsed()
@@ -171,7 +171,7 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         }
     }
 
-    /// <summary>Målet är tre av fyra matcher i tid, mätt på många (F7a, docs/beslut.md). Med sexton är gränsen lägre, annars avgör fröna.</summary>
+    /// <summary>Målet är tre av fyra matcher i tid, mätt på många (F7a, docs/beslut.md). Med tjugofyra är gränsen lägre, annars avgör fröna.</summary>
     [Fact]
     public void MostMatchesEndInTime()
     {
@@ -181,7 +181,7 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
     }
 
     /// <summary>
-    /// Med snabbstart är matcherna i snitt minst tio minuter kortare än de vanliga. Hur många av sexton som slutar före en viss minut avgör fröna.
+    /// Med snabbstart är matcherna i snitt minst tio minuter kortare än de vanliga (sjutton till tjugo när många mäts). Hur många som slutar före en viss minut avgör fröna.
     /// </summary>
     [Fact]
     public void AQuickMatchIsShort()
