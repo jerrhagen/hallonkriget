@@ -20,14 +20,17 @@ public sealed class Countryside
     private readonly GameMap _map;
     private readonly MarkField _field;
     private readonly FirstMap _first;
-    private readonly TilePoint? _oak;
+    private readonly Lazy<TilePoint?> _oak;
 
     public Countryside(GameMap map, MarkField field, FirstMap first)
     {
         (_map, _field, _first) = (map, field, first);
-        _oak = OakSpot();
+        _oak = new Lazy<TilePoint?>(OakSpot);
         _ditches = new Lazy<Dictionary<TilePoint, List<DitchPiece>>>(TraceDitches);
     }
+
+    /// <summary>Räknar ut det som gäller hela kartan: dikena och ekens plats. Går på vilken tråd som helst när marken är läst.</summary>
+    public void Survey() => _ = (_oak.Value, _ditches.Value);
 
     // Egna salt, så att inget som fanns förut flyttar sig (TerrainProps har dem till och med 50, Woods 60–63).
     private static TileRandom Random(TilePoint p, int salt) => new(p.X, p.Y, salt + TerrainProps.Salt);
@@ -381,10 +384,10 @@ public sealed class Countryside
 
     // ---- Eken ----
 
-    private bool IsOak(TilePoint p) => p == _oak && _map.TerrainAt(p) is Terrain.Clearing or Terrain.Meadow or Terrain.Stony;
+    private bool IsOak(TilePoint p) => p == _oak.Value && _map.TerrainAt(p) is Terrain.Clearing or Terrain.Meadow or Terrain.Stony;
     private static Vector2 OakFoot(TilePoint p) => TileCenter(p) + new Vector2(0, 20);
 
-    private bool NearOak(TilePoint p, int d) => _oak is { } o && Mathf.Abs(o.X - p.X) <= d && Mathf.Abs(o.Y - p.Y) <= d;
+    private bool NearOak(TilePoint p, int d) => _oak.Value is { } o && Mathf.Abs(o.X - p.X) <= d && Mathf.Abs(o.Y - p.Y) <= d;
 
     /// <summary>
     /// En gammal ek per karta, på den högsta kullen som ligger en bit från alla gårdar och från snåret: ett landmärke, där ingen bygger
@@ -404,13 +407,17 @@ public sealed class Countryside
             foreach (var s in def.Starts) home = Mathf.Min(home, new Vector2(s.X + 1 - x, s.Y + 1 - y).Length());
             if (def.Thicket is { } t) home = Mathf.Min(home, new Vector2((t.X0 + t.X1) / 2f - x, (t.Y0 + t.Y1) / 2f - y).Length() + 3);
             if (home < 13 || _first.Near(p, 2, Terrain.Water) || _first.Near(p, 2, Terrain.Road) || _first.Near(p, 2, Terrain.Forest) || _first.Near(p, 1, Terrain.Bog)) continue;
-            // Hur mycket högre det är här än fem rutor bort åt alla håll, och lite slump så att två lika kullar inte blir en jämn kamp
+            // Hur mycket högre det är här än fem rutor bort åt alla håll, och lite slump så att två lika kullar inte blir en jämn kamp.
+            // Marken som den var före alla hus: annars kunde eken stå någon annanstans hos den som laddar matchen
             float rise = 0;
-            foreach (var (dx, dy) in Sides) rise += _map.HeightOf(p) - _map.HeightOf(new TilePoint(Mathf.Clamp(x + dx * 5, 0, _map.Width - 1), Mathf.Clamp(y + dy * 5, 0, _map.Height - 1)));
-            float score = rise + _map.HeightOf(p) * 0.5f + Mathf.Min(home, 24) * 0.4f + Random(p, 81).Next() * 3;
+            foreach (var (dx, dy) in Sides) rise += Natural(p) - Natural(new TilePoint(Mathf.Clamp(x + dx * 5, 0, _map.Width - 1), Mathf.Clamp(y + dy * 5, 0, _map.Height - 1)));
+            float score = rise + Natural(p) * 0.5f + Mathf.Min(home, 24) * 0.4f + Random(p, 81).Next() * 3;
             if (score > most) (most, best) = (score, p);
         }
         return best;
+
+        // Som GameMap.HeightOf, fast innan någon grävde
+        int Natural(TilePoint p) => (_map.NaturalHeightAt(p.X, p.Y) + _map.NaturalHeightAt(p.X + 1, p.Y) + _map.NaturalHeightAt(p.X, p.Y + 1) + _map.NaturalHeightAt(p.X + 1, p.Y + 1) + 2) / 4;
     }
 
     // ---- Platser ----

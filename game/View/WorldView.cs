@@ -202,6 +202,7 @@ public partial class WorldView : Node2D
 
         _match.Ticked += OnTicked;
         SyncMap(everything: true);
+        _props.Survey();
         SyncAll(snap: true);
         // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
         Wild = new Vilt.Wildlife(match, this, _field, _objects);
@@ -214,6 +215,7 @@ public partial class WorldView : Node2D
 
     private void OnTicked()
     {
+        _props.Finish();
         // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
         if (_placeWaits) SyncPlace(snap: false);
         SyncAll(snap: false);
@@ -237,6 +239,7 @@ public partial class WorldView : Node2D
     public override void _Process(double delta)
     {
         if (_match is null) return;
+        _props.Finish();
         if (_placeWaits && !_tickedNow)
         {
             _placeWaits = false;

@@ -42,29 +42,33 @@ public sealed class ForestWall
         objects.AddSibling(_before);
         objects.GetParent().AddChild(_behind);
         objects.GetParent().MoveChild(_behind, objects.GetIndex());
-        Build();
     }
 
-    /// <summary>Markens höjd vid kanten har ändrats.</summary>
-    public void Build()
+    private readonly SortedDictionary<(bool Before, int X, int Y), (List<Tree> Trees, List<GroundItem> Low)> _pieces = new();
+
+    /// <summary>Bestämmer vad som växer var. Rör inga noder och frågar inte efter höjden, så det går på vilken tråd som helst.</summary>
+    public void Plan()
     {
-        foreach (var layer in new[] { _behind, _before })
-            foreach (var child in layer.GetChildren()) child.QueueFree();
-        var trees = new SortedDictionary<(bool Before, int X, int Y), (List<Tree> Trees, List<GroundItem> Low)>();
         for (int y = -Depth; y < _map.Height + Depth; y++)
         for (int x = -Depth; x < _map.Width + Depth; x++)
         {
             if (x >= 0 && y >= 0 && x < _map.Width && y < _map.Height) continue;
             var key = (y >= 0, Mathf.FloorToInt((float)x / Along), y < 0 ? 0 : y >= _map.Height ? 1000 : Mathf.FloorToInt((float)y / Along));
-            if (!trees.TryGetValue(key, out var piece)) trees[key] = piece = (new List<Tree>(), new List<GroundItem>());
+            if (!_pieces.TryGetValue(key, out var piece)) _pieces[key] = piece = (new List<Tree>(), new List<GroundItem>());
             Plant(new TilePoint(x, y), piece.Trees, piece.Low);
         }
-        foreach (var (key, (standing, low)) in trees)
+    }
+
+    /// <summary>Ställer dit det som Plan bestämde, på markens höjd.</summary>
+    public void Stand()
+    {
+        foreach (var (key, (standing, low)) in _pieces)
         {
             var layer = key.Before ? _before : _behind;
             if (low.Count > 0) layer.AddChild(LowMesh(low));
             if (standing.Count > 0) layer.AddChild(TreeMesh(standing));
         }
+        _pieces.Clear();
     }
 
     // ---- Vad som växer på en ruta utanför kartan ----

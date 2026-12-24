@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Map;
@@ -41,8 +42,26 @@ public sealed class TerrainProps
         _country = new Countryside(map, field, _first);
     }
 
-    /// <summary>Skogen utanför kartan, kring lagret med allt som står.</summary>
-    public ForestWall Surround(Node2D objects) => new(_map, _field, _first, _woods, objects);
+    private ForestWall? _wall;
+    private Task? _survey;
+
+    /// <summary>Lägger skogen utanför kartan kring lagret med allt som står. Den syns efter Finish.</summary>
+    public void Surround(Node2D objects) => _wall = new ForestWall(_map, _field, _first, _woods, objects);
+
+    /// <summary>
+    /// Börjar räkna ut det som gäller hela kartan, på andra trådar: skogen utanför, dikena och eken. Det tar en tiondels sekund,
+    /// och huvudtråden har annat att göra innan gården visas. Marken ska vara läst, och får inte läsas igen före Finish.
+    /// </summary>
+    public void Survey() => _survey = Task.WhenAll(Task.Run(_country.Survey), Task.Run(() => _wall?.Plan()));
+
+    /// <summary>Väntar på Survey och ställer dit skogen. Gör ingenting andra gången.</summary>
+    public void Finish()
+    {
+        if (_survey is null) return;
+        _survey.Wait();
+        _survey = null;
+        _wall?.Stand();
+    }
 
     /// <summary>
     /// Kartans eget tal, ur dess id och matchens frö. Utan det låg vagnen, stenarna och blommorna på samma rutor på alla
