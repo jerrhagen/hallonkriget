@@ -2,6 +2,53 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Kuperad terräng (F16)
+
+Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. Nu har kartan höjd, marken ritas efter den, och ett hus vill stå plant.
+
+**Höjden i reglerna.** Kartan har ett heltal per hörn i rutnätet, 0–255 steg. Det ingår i `Hash()`, följer med i reprisfilerna (format 7) och ändras under matchen bara när marken jämnas.
+
+- *Jämn mark.* Skiljer hörnen under ett hus högst 2 steg börjar bygget direkt. Annars jämnar hantlangarna tomten först, i fyra omgångar som syns, och marken två hörn utanför huset följer med så att slänten blir mjuk.
+- *Jämningen är byggets första del, inte ett tillägg.* Sex tick per steg och hörn, högst 30 sekunder, och arbetet räknas av från husets eget: bygget går dubbelt så fort tills det är avräknat. Ett hus i en backe kostar hantlangarna lika mycket som ett på plan mark. Utan avräkningen blev hela den sena ekonomin fyra procent långsammare.
+- *För brant.* Lutar någon ruta under huset mer än 12 steg går det inte att bygga där, och rutan får ett rött kryss när man håller huset över den. Gränsen var först 8. Då räknades kullarnas sidor som för branta, datorns gård glesades ut och Storgården hade 15,0 soldater vid minut 50 mot 17,3 på main. Med 12 är det 16,9.
+- *Berg i dagen.* 20 steg eller mer när kartan läses blir terrängen `Cliff`: ingen går över och inget byggs. En platå som bara gränsar till branter blir berg den också.
+- *Ingen fördel.* Höjden ändrar varken var man går, hur fort eller hur hårt man slår. Att jämna marken kan därför aldrig stänga in någon eller öppna ett pass.
+- *Datorn* bygger i backen som på plan mark. Att välja jämnare mark en bit bort provades med två vikter och gav båda gångerna en glesare gård och färre soldater, så det är borta.
+
+**Kartorna.** Höjderna beskrivs i kartfilen (`heights`, se `sim/Map/README.md`) och räknas ut i heltal av `MapHeights`: ett böljande brus, småkullar strödda av ett frö (`knolls`), och kullar, åsar, sänkor och backar ovanpå. Gårdsplanen läggs plan. Sjöar och bäckar ligger åtta steg under sin lägsta strand, så att det går en brink runt dem.
+
+- *Småkullarna är det som syns.* De första landskapen hade bara stora, flacka kullar längs kanterna, och i bild var de inte mer än en toning. En kulle på fyra till sju rutor och tio till tjugo steg ger en gård i en sluttning.
+- *Rättvist som terrängen.* Bruset och kullarna är speglade inom tjugo rutor från stugan och fria längre bort. En sjö som bara finns hos en gård drar ner marken lika mycket hos de andra. Testerna kräver att höjderna nära stugan är speglade, att lika stor del av gläntan är jämn där gården byggs och att lika stor del går att bygga på.
+- *Myrbäcken* har fått ett riktigt pass: åsen i sydväst är två ryggar med en lucka emellan. Förut var passet stängt av en enda brantruta.
+- *Kampanjen, Brödgården och Hemmanet* har småkullar de också.
+
+**Vyn.** All kod i vyn räknar på marken som om kartan vore platt. `game/View/Lay.cs` är det enda stället där en punkt på marken blir en punkt i bild och tillbaka; `Relief` håller talen.
+
+- Noderna i världens lager har sitt läge på marken och lyfts strax innan bilden ritas. Det som står still (träd, säd, stenar) ställs en gång. Den som ritar hela kartan själv frågar `Lay.Point` för varje punkt, och musen går tillbaka genom `Lay.Ground`. Det valdes framför att ge varje nod ett lyft läge, för då hade varje avstånd och varje fråga om vilken ruta något står på behövt räknas om.
+- Marken är ett nät som följer hörnen, sex världspixlar per steg. Stigar, åkrar, strandlinjer och tomtgränser målas på det och böjer sig med det. Sädesrader och gärdsgårdens armar skjuvas efter lutningen.
+- *Skuggan är en lavering med kant.* En mjuk toning efter lutningen gick inte att skilja från gräsets egna solfläckar. Nu är sidan som vetter mot ljuset och den som vetter bort två former med kant, som allt annat i målningen, och krönen bleks.
+- *Ljuset kommer från sydväst*, snett framifrån vänster. Sidan mot betraktaren ligger då i ljus och baksidan i skugga, och husen, som är målade med ljuset från vänster, stämmer med marken. Riktning, färg och styrka sätts bara i `game/View/Sun.cs`: dygnets ljus och molnskuggorna (F15) ändrar värdena där.
+- Minikartan och handbokens kartor har en svag skuggning efter höjderna.
+
+**Mätt** (`dator 200 normal --minuter=120` på Grannarna, före på main och efter):
+
+| | Före | Efter |
+| --- | --- | --- |
+| Torpet vann | 59 % | 55,5 % |
+| Startplats 1 och 2 | 45 och 55 % | 47,5 och 52,5 % |
+| Matchlängd | 68 minuter | 65 minuter |
+| Avgjorda inom 45–75 minuter | 70 % | 78,5 % |
+| Avgjorda vid snåret | 73 % | 71 % |
+| Soldater vid minut 50, Torpet och Storgården | 20,8 och 17,3 | 21,2 och 16,2 |
+
+Slumpen ensam ger ±7 procentenheter med 200 matcher, och ett annat frö på main gav 60,5 procent och 68 minuter. Startplatserna på de andra kartorna (`startplatser alla 200`, före och efter): Slätten 51 och 52 procent för den första, Skogstjärnen 47,5 och 46,5, Myrbäcken 55,5 och 55, och på Hallonbacken 24,5, 21,1, 12,3 och 11,3 mot 23,5, 21,6, 14,7 och 10,3. Brödgården svarar ja, och alla tio uppdrag vinns av sina spelplaner med tre frön.
+
+**Det som blev sämre.** Matcherna är tre minuter kortare på Grannarna, och det som kommer sist i datorns plan hinner inte med lika ofta: hönstruppen syns i 31 procent av matcherna mot 41. Testet för lägrens egna enheter räknar därför med snabbstartsmatcherna och kräver en fjärdedel i stället för en tredjedel av sexton. Balansen mellan lägren (F7) är densamma som förut, alltså fortfarande i Torpets favör.
+
+**Kvar.** En sluttning syns mest genom ljuset och det som står på den; i öppen äng på nära håll är det bara en toning. Husen står på en avsats utan någon synlig slänt eller stödmur. Sågklingan och annat som hör till husets saker syns på tomten redan medan marken jämnas (det gäller bygget i stort, F14). Branten är målad som mossig häll; riktiga klippor med tusch hör till naturen i F15.
+
+Bilder: `docs/stilprov/kullar-gard.jpg`, `kullar-aker.jpg`, `kullar-pass.jpg`, `kullar-tjarn.jpg`, `kullar-arme.jpg` och `kullar-brant.jpg`.
+
 ## Arons synpunkter 24 december 2026
 
 Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
