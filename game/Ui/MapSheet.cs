@@ -151,10 +151,17 @@ public partial class MapSheet : Control
 
     private void DrawInk()
     {
-        if (_paths.Count > 0) _ink.DrawMultiline(_paths.ToArray(), new Color(Sepia, 0.6f), 0.35f, true);
-        if (_gravel.Count > 0) _ink.DrawMultiline(_gravel.ToArray(), new Color(Sepia, 0.85f), 0.9f, true);
-        foreach (var (a, b) in _borders) _ink.DrawDashedLine(a, b, new Color(Border, 0.7f), 0.6f, 3.2f, true, true);
+        // I ett svep, som tecknen: motorns egna mjuka streck blir tre ritade ting var, och det blev tretton tusen i varje bildruta.
+        Strokes(_paths, new Color(Sepia, 0.6f), 0.35f);
+        Strokes(_gravel, new Color(Sepia, 0.85f), 0.9f);
+        foreach (var (a, b) in _borders) _batch.Dashes(a, b, new Color(Border, 0.7f), 0.6f, 3.2f);
+        _batch.Show(_ink);
         _ink.DrawRect(new Rect2(Vector2.Zero, Size), new Color(Sepia, 0.9f), false, 1);
+    }
+
+    private void Strokes(List<Vector2> pairs, Color color, float width)
+    {
+        for (int i = 0; i + 1 < pairs.Count; i += 2) _batch.Line(pairs[i], pairs[i + 1], color, width);
     }
 
     /// <summary>
