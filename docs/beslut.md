@@ -10,14 +10,17 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 - *Ur höjdskillnaden, inte en bild per hus.* Murens och släntens höjd i varje hörn är skillnaden mellan husets nivå och marken som den låg före jämningen, sex världspixlar per steg som resten av landskapet. Samma kod för alla hus, och tre remsor som går kant i kant (`art/terrain/terrass.py`): muren, slänten och gräskanten.
 - *Muren växer fram* i takt med att hantlangarna jämnar marken, så att arbetet syns.
-- *Bara det som vetter mot den som tittar.* Stödmuren ritas framför tomten och slänten bakom den. Längs sidorna smalnar de av till kilar. En mur bakom huset, där marken faller bort från betraktaren, ritas inte: den står vänd åt andra hållet, och ett streck där såg ut som ett fel.
+- *Bara det som vetter mot den som tittar.* Stödmuren ritas framför tomten och slänten bakom den. En mur bakom huset, där marken faller bort från betraktaren, ritas inte: den står vänd åt andra hållet, och ett streck där såg ut som ett fel.
+- *Slänten är en enda mjuk form.* Först var den en trapets med raka kanter, och längs tomtens sidor smalnade muren och slänten av till långa kilar. Det såg ut som ett lock över tomten, och kilarna drog en rak linje runt gårdsplanen. Nu har slänten runda hörn och löper ut i en rundad flik längs sidan, krönet buktar, foten mot gårdsplanen är ojämn med en skugga framför, under gräskanten ligger skugga, och överkanten bryts av tuvor, en rot och en sten. Muren viker runt hörnet och slutar i en kort stenhög.
 - *Inget mot grannen.* Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting, så två hus intill varandra står på samma avsats med en mur runt båda.
 - *Marken under är densamma.* Simuleringen jämnar ut slänten över två rutor, och muren ritas ovanpå den. Nätet har alltså inget steg vid muren. Att ge marken ett riktigt steg hade krävt att höjderna runt huset inte följde med, och det är en regeländring som fick vänta.
 
-**Backens form (`game/View/SlopeMarks.cs`).** Grupper av korta kilformade tuschstreck nedför backen, som en tecknare skuggar en slänt och som på en gammal karta: tre till sex streck bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Strecken ligger på marken, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
+**Backens form (`game/View/SlopeMarks.cs`).** Skraffering, som en tecknare skuggar en slänt och som på en gammal ekonomisk karta: grupper av två till sex korta, lätt böjda tuschstreck nedför backen, bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Mest ritas de på den sida som vetter från ljuset; solsidan får ett streck här och där. Vid en del grupper står en grästuva vars strån lutar nedför backen. Strecken ligger på marken, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
 
 - *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
 - *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
+- *Inga långa linjer.* De första strecken lästes som sprickor i torr jord. Ett streck är nu högst 38 världspixlar, inget grenar sig, och inga två i en grupp är lika långa eller går åt precis samma håll.
+- *Skuggsidan räknas ur `Sun.Direction` när strecken ritas.* Flyttar solen sig under dagen (F15) står strecken kvar där de ritades.
 - *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
 
@@ -28,9 +31,11 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 **Kontrollerat.** `dotnet test -c Release`: 1081 + 106 gröna, med samma regelversion och samma kontrollsummor som main, så reglerna är orörda. Spelet bygger. `python tools/slumpklick.py match --klick 6000`: tre matcher utan fel. Granskat i bild i zoom 0,5, 1,0 och 1,7 på Grannarna och Myrbäcken: hus i en backe som faller åt söder, åt norr och åt väster, två hus på samma avsats, ett bygge medan marken jämnas, och datorns gård efter 44 minuter. Där syntes låga avsatser först som tunna mörka ramar runt tomterna; därför ritas ingen mur och ingen slänt under drygt två steg.
 
-**Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. På plan mark syns ingenting av det här, och på Slätten nästan ingenting. Bildrutor per sekund är inte mätta mot main.
+**Mätt mot main före andra delen** (`tools/matspelet.py`). MÄTNING
 
-Bilder, före och efter: `docs/stilprov/kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg`, `kullar2-snar-zoom10.jpg`, `kullar2-snar-zoom17.jpg` och `kullar2-berg-zoom10.jpg`. Åsen med vakten i snåret: `kullar-arme.jpg`.
+**Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
+
+Bilder, före och efter: `docs/stilprov/kullar2-ang-zoom10.jpg` och `kullar2-ang-zoom17.jpg` (öppen äng öster om åsens krön, utan gränssnitt), `kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg`, `kullar2-snar-zoom10.jpg`, `kullar2-snar-zoom17.jpg` och `kullar2-berg-zoom10.jpg`. Åsen med vakten i snåret: `kullar-arme.jpg`.
 
 ## 2026-12-24: Kuperad terräng (F16)
 

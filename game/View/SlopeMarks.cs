@@ -8,8 +8,9 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Sluttningens form på nära håll. I öppen äng är en backe annars bara en toning, och det som står på den ser ut
 /// att stå på plan mark. En tecknare hade gett den form med några tuschstreck, och det är vad det här är: grupper
-/// av korta kilformade streck nedför backen, som på en gammal karta. Brantare mark får fler, längre och mörkare
-/// streck, plan mark inga.
+/// av korta, lätt böjda kilformade streck nedför backen, som skrafferingen på en gammal ekonomisk karta. Brantare
+/// mark får fler, längre och mörkare streck, plan mark inga, och mest ritas de på den sida som vetter från ljuset.
+/// Här och där står en grästuva vars strån lutar nedför backen.
 ///
 /// Strecken ligger på marken, under allt som står, där inget är byggt eller trampat: på gläntan och ängen, och mellan
 /// buskarna i snåret, plommonträden och stenarna, så att det syns att de står högre upp eller längre ner i backen.
@@ -31,6 +32,7 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     private const float FullFrom = 0.85f, GoneBelow = 0.5f;
 
     private static readonly Color Ink = new(0.17f, 0.13f, 0.10f);
+    private static readonly Color Grass = new(0.34f, 0.43f, 0.19f), LightGrass = new(0.54f, 0.60f, 0.30f);
 
     private readonly GameMap _map;
     private readonly int _cols, _rows;
@@ -113,26 +115,43 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
         int slope = _map.SlopeAt(p);
         if (slope < Gentlest) return;
         var r = new TileRandom(p.X, p.Y, 977 + TerrainProps.Salt);
-        int groups = Mathf.Min(3, 1 + (slope - Gentlest) / 3);
-        float strength = Mathf.Clamp(0.34f + slope * 0.024f, 0.42f, 0.70f);
+        // Tecknaren skuggar den sida som vetter från ljuset. Solsidan får bara ett streck här och där.
+        float lit = Facing(Gradient(new Vector2(p.X + 0.5f, p.Y + 0.5f)));
+        float keep = lit > 0.25f ? 0.4f : lit > -0.25f ? 0.75f : 1;
+        int groups = Mathf.Min(3, 1 + (slope - Gentlest) / 3) + (lit < -0.25f && slope >= 7 ? 1 : 0);
+        float strength = Mathf.Clamp(0.34f + slope * 0.024f, 0.42f, 0.70f) * (lit > 0.25f ? 0.8f : 1);
         for (int g = 0; g < groups; g++)
         {
             var at = new Vector2(p.X + r.Range(0.08f, 0.92f), p.Y + r.Range(0.08f, 0.92f));
-            Group(at, slope, strength * r.Range(0.75f, 1.1f), r.Chance(0.5f), ref r);
+            float alpha = strength * r.Range(0.75f, 1.1f);
+            bool leftward = r.Chance(0.5f), tuft = r.Chance(0.3f + slope * 0.02f);
+            if (!r.Chance(keep)) continue;
+            Group(at, slope, alpha, leftward, ref r);
+            if (tuft) Tuft(at, ref r);
         }
     }
 
+    /// <summary>Hur mycket marken vetter mot ljuset: 1 rakt mot, -1 rakt från. g är lutningen (Gradient).</summary>
+    private static float Facing(Vector2 g)
+    {
+        var light = new Vector2(Sun.Direction.X, Sun.Direction.Y);
+        if (g.LengthSquared() < 0.01f || light.LengthSquared() < 0.01f) return 0;
+        // Marken vetter åt det håll den faller.
+        return (-g.Normalized()).Dot(light.Normalized());
+    }
+
     /// <summary>
-    /// En grupp streck nedför backen, som en tecknare skuggar en slänt: tre till sex korta kilar bredvid varandra
-    /// längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. I bild lutar de med marken, eftersom
-    /// nedre änden lyfts mindre än den övre, och det är det som visar åt vilket håll det bär. at är i rutor.
+    /// En grupp streck nedför backen, som en tecknare skuggar en slänt: tre till sex korta, lätt böjda kilar bredvid
+    /// varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. I bild lutar de med marken,
+    /// eftersom nedre änden lyfts mindre än den övre, och det är det som visar åt vilket håll det bär. at är i rutor.
     /// </summary>
     private void Group(Vector2 at, int slope, float alpha, bool leftward, ref TileRandom r)
     {
-        int count = 3 + (int)(r.Next() * 3.99f);
-        float apart = r.Range(10, 15) / T, reach = Mathf.Clamp(14 + slope * 2.0f, 18, 38);
+        int count = 2 + (int)(r.Next() * 4.99f);
+        float apart = r.Range(9, 16) / T, reach = Mathf.Clamp(14 + slope * 2.0f, 18, 38);
+        // Handen böjer alla streck i en grupp åt samma håll.
+        float bend = r.Range(0.10f, 0.22f) * (r.Chance(0.5f) ? 1 : -1);
         var here = at;
-        var ink = Ink;
         for (int i = 0; i < count; i++)
         {
             var g = Gradient(here);
@@ -141,25 +160,71 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
             // Pennan trycker hårdast mitt i gruppen, och strecken är aldrig riktigt lika långa.
             float press = 0.55f + 0.45f * Mathf.Sin((i + 0.5f) / count * Mathf.Pi);
             float length = reach * r.Range(0.7f, 1.15f) * press, width = r.Range(2.1f, 3.2f) * press;
-            var top = Lay.Point(here * T) + new Vector2(r.Range(-1.2f, 1.2f), r.Range(-1.2f, 1.2f));
-            var foot = Lay.Point((here + down * (length / T)) * T);
-            var dir = foot - top;
-            if (dir.LengthSquared() >= 9)
-            {
-                var side = new Vector2(-dir.Y, dir.X).Normalized() * (width * 0.5f);
-                int a = _points.Count;
-                _points.Add(top + side);
-                _points.Add(top - side);
-                _points.Add(foot);
-                ink.A = alpha * press;
-                _colors.Add(ink);
-                _colors.Add(ink);
-                ink.A = alpha * press * 0.35f;
-                _colors.Add(ink);
-                _corners.Add(a); _corners.Add(a + 1); _corners.Add(a + 2);
-            }
-            // Nästa streck en bit bort längs höjdkurvan: vinkelrätt mot lutningen.
-            here += new Vector2(-down.Y, down.X) * (leftward ? -apart : apart);
+            var top = Lay.Point(here * T) + new Vector2(r.Range(-1.6f, 1.6f), r.Range(-1.6f, 1.6f));
+            // Ingen hand drar två streck åt precis samma håll.
+            var foot = Lay.Point((here + down.Rotated(r.Range(-0.16f, 0.16f)) * (length / T)) * T);
+            Wedge(top, foot, bend * r.Range(0.6f, 1.3f), width, alpha * press);
+            // Nästa streck en bit bort längs höjdkurvan: vinkelrätt mot lutningen, och aldrig på jämnt avstånd.
+            here += new Vector2(-down.Y, down.X) * (leftward ? -apart : apart) * r.Range(0.7f, 1.35f);
+        }
+    }
+
+    /// <summary>Ett böjt, kilformat streck från top till foot i bilden: brett och mörkt upptill, smalt och ljust nedtill.</summary>
+    private void Wedge(Vector2 top, Vector2 foot, float bend, float width, float alpha)
+    {
+        const int parts = 4;
+        var dir = foot - top;
+        if (dir.LengthSquared() < 9) return;
+        var across = new Vector2(-dir.Y, dir.X);
+        var ink = Ink;
+        int first = _points.Count;
+        for (int k = 0; k <= parts; k++)
+        {
+            float t = k / (float)parts;
+            // En båge: mest ut på mitten.
+            var on = top + dir * t + across * (bend * Mathf.Sin(t * Mathf.Pi));
+            var along = dir + across * (bend * Mathf.Pi * Mathf.Cos(t * Mathf.Pi));
+            var side = new Vector2(-along.Y, along.X).Normalized() * (width * 0.5f * (1 - 0.85f * t));
+            _points.Add(on + side);
+            _points.Add(on - side);
+            ink.A = alpha * (1 - 0.65f * t);
+            _colors.Add(ink);
+            _colors.Add(ink);
+            if (k == 0) continue;
+            int a = first + (k - 1) * 2;
+            _corners.Add(a); _corners.Add(a + 1); _corners.Add(a + 2);
+            _corners.Add(a + 1); _corners.Add(a + 3); _corners.Add(a + 2);
+        }
+    }
+
+    /// <summary>En grästuva i backen: några strån som lutar nedför, som gräs gör där marken sluttar.</summary>
+    private void Tuft(Vector2 at, ref TileRandom r)
+    {
+        var g = Gradient(at);
+        if (g.LengthSquared() < 1.2f * 1.2f) return;
+        var foot = Lay.Point(at * T);
+        // Åt vilket håll det bär i bilden.
+        var fall = Lay.Point((at - g.Normalized() * 0.2f) * T) - foot;
+        if (fall.LengthSquared() < 1) return;
+        fall = fall.Normalized();
+        int blades = 4 + (int)(r.Next() * 2.99f);
+        for (int b = 0; b < blades; b++)
+        {
+            float t = (b + 0.5f) / blades - 0.5f, length = r.Range(9, 17);
+            var root = foot + new Vector2(t * 11, r.Range(-1, 1));
+            // Rakt upp, och sedan böjt nedför backen.
+            var tip = root + new Vector2(t * 5, -length) + fall * (length * r.Range(0.45f, 0.8f));
+            var blade = r.Chance(0.3f) ? LightGrass : Grass;
+            blade.A = r.Range(0.7f, 0.9f);
+            int a = _points.Count;
+            _points.Add(root + new Vector2(-1.1f, 0));
+            _points.Add(root + new Vector2(1.1f, 0));
+            _points.Add(tip);
+            _colors.Add(blade);
+            _colors.Add(blade);
+            blade.A *= 0.75f;
+            _colors.Add(blade);
+            _corners.Add(a); _corners.Add(a + 1); _corners.Add(a + 2);
         }
     }
 
