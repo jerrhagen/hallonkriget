@@ -98,4 +98,57 @@ public class StuckScenarioTests
         Assert.True(paths.FindPath(from, new TilePoint(8, 5), MoveClass.Foot, way));
         Assert.Equal(new TilePoint(8, 5), way[^1]);
     }
+
+    /// <summary>
+    /// En gärdsgård ställs ut i gluggen mellan två hus, rakt på rutan där en bärare står. De fyra raka grannrutorna är stängda,
+    /// och snett gick ingen mellan stängda hörn, så han stod i muren för alltid, med det han bar. Vakthunden hittade honom
+    /// efter 42 minuter på Grannarna, där datorn stängde gluggen mellan boden och logen. Den som står på en stängd ruta
+    /// får nu ta sig ut snett.
+    /// </summary>
+    [Fact]
+    public void SomeoneAWallIsBuiltOnGetsOut()
+    {
+        var farm = new Farm(60, 40, new TilePoint(4, 4));
+        var s = farm.State;
+        foreach (var p in s.People) if (p.Role == PersonRole.Carrier) p.Role = PersonRole.Recruit;
+        var table = s.PlaceForTest(0, farm.Data.Building("kafferepet"), new TilePoint(30, 8));
+        table.CompleteAtOnce(Array.Empty<GoodAmount>());
+        Assert.True(farm.Home.OutputCount(farm.G("knackebrod")) > 0);
+
+        // Bäraren står i en glugg, och gluggen muras igen: på hans ruta, norr, söder, öster och väster om den.
+        var at = new TilePoint(20, 20);
+        var carrier = s.SpawnPerson(0, PersonRole.Carrier, at);
+        var wall = farm.Data.Building("gardsgard");
+        foreach (var (dx, dy) in new[] { (0, 0), (0, -1), (0, 1), (1, 0), (-1, 0) })
+            s.PlaceForTest(0, wall, new TilePoint(at.X + dx, at.Y + dy)).CompleteAtOnce(Array.Empty<GoodAmount>());
+        Assert.False(s.Map.IsWalkable(at, MoveClass.Foot));
+
+        farm.Run(900);
+        Assert.NotEqual(at, carrier.Tile);
+        Assert.True(table.InputCount(farm.G("knackebrod")) > 0, "Bäraren kom aldrig ut ur muren, så bordet fick inget bröd");
+    }
+
+    /// <summary>Från en stängd ruta går det att ta sig ut snett till öppen mark. Är allt runt om stängt går det inte.</summary>
+    [Fact]
+    public void TheWayOutOfAClosedTileMayBeDiagonal()
+    {
+        var map = new GameMap(12, 12);
+        var at = new TilePoint(5, 5);
+        int house = 1;
+        foreach (var (dx, dy) in new[] { (0, 0), (0, -1), (0, 1), (1, 0), (-1, 0) })
+            map.SetOccupant(new TilePoint(at.X + dx, at.Y + dy), house++);
+        var paths = new Pathfinder(map);
+        var way = new List<TilePoint>();
+        var far = new TilePoint(10, 10);
+        Assert.True(paths.CanReach(at, far, MoveClass.Foot));
+        Assert.True(paths.FindPath(at, far, MoveClass.Foot, way));
+        Assert.Equal(1, Math.Abs(way[1].X - at.X) * Math.Abs(way[1].Y - at.Y));
+        // Den som står på öppen mark går inte snett mellan två stängda hörn, som förut.
+        Assert.False(paths.FindPath(new TilePoint(4, 4), new TilePoint(5, 5), MoveClass.Foot, way) && way.Count == 2);
+
+        foreach (var (dx, dy) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1) })
+            map.SetOccupant(new TilePoint(at.X + dx, at.Y + dy), house++);
+        Assert.False(paths.CanReach(at, far, MoveClass.Foot));
+        Assert.False(paths.FindPath(at, far, MoveClass.Foot, way));
+    }
 }

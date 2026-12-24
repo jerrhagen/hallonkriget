@@ -272,7 +272,9 @@ public class PathfinderTests
                 {
                     var q = new TilePoint(p.X + dx, p.Y + dy);
                     if (!map.Inside(q) || !(Open(q) || q == goal)) continue;
-                    if (dx != 0 && dy != 0 && !(Open(new TilePoint(p.X + dx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
+                    // Snett bara mellan öppna hörn, utom för den som tar sig ut ur huset hen står i till öppen mark.
+                    bool squeeze = home != 0 && map.OccupantAt(p) == home && TerrainRules.IsPassable(map.TerrainAt(p), move) && map.IsWalkable(q, move);
+                    if (dx != 0 && dy != 0 && !squeeze && !(Open(new TilePoint(p.X + dx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
                     if (seen.Add(q)) next.Enqueue(q);
                 }
             }

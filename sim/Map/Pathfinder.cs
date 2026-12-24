@@ -46,7 +46,7 @@ public sealed class Pathfinder
     /// <summary>
     /// Letar en väg från start till mål och lägger den i result, start och mål inräknade.
     /// Målet får vara en ruta som ett hus eller en mur står på, men inte vatten, och inte myr för den som kör.
-    /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
+    /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den, också snett mellan stängda hörn.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
     /// </summary>
     public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false)
@@ -111,8 +111,10 @@ public sealed class Pathfinder
                 if (_closed[next] == _search) continue;
                 if (next != goalIndex && !Open(next)) continue;
 
+                // Snett går ingen mellan två stängda hörn, utom den som står i ett hus eller en mur som ställdes ut där hen stod:
+                // hen får ta sig ut till öppen mark, annars blir hen stående där för alltid när de raka rutorna är stängda.
                 bool diagonal = d >= 4;
-                if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx))) continue;
+                if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx)) && !(IsSameHouse(current, home, move) && _map.IsWalkable(next, move))) continue;
 
                 int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : _map.StepCost(next, move));
                 if (_seen[next] == _search && g >= _g[next]) continue;
@@ -154,6 +156,10 @@ public sealed class Pathfinder
                 if (outside != 0 && Touches(to, outside, move)) return true;
                 if (IsSameHouse(next, home, move) && !_inside.Contains(next)) _inside.Add(next);
             }
+        // Och snett ut till öppen mark, som i Search.
+        for (int k = 0; home != 0 && k < _inside.Count; k++)
+            for (int d = 4; d < 8; d++)
+                if (Beside(_inside[k], d) is >= 0 and var corner && _map.RegionAt(corner, move) is not 0 and var outside && Touches(to, outside, move)) return true;
         return false;
     }
 
