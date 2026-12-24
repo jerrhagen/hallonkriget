@@ -54,7 +54,7 @@ public sealed partial class Thicket : YieldingPlant
     public static bool Is(Sprite2D plant)
     {
         Load();
-        return Bushes.ContainsKey(plant.RegionRect.Position) && plant.Texture == TerrainArt.Get("hallon_0").Texture;
+        return plant.Texture == TerrainArt.Get("hallon_0").Texture && Bushes.ContainsKey(plant.RegionRect.Position);
     }
 
     public Thicket(Sprite2D plant) : base(plant)
@@ -66,6 +66,16 @@ public sealed partial class Thicket : YieldingPlant
         _foldSpeed = new float[_bush.Canes.Length];
         _side = new int[_bush.Canes.Length];
         Strips(_bush.Parts.Length);
+    }
+
+    public override void Inherit(YieldingPlant before)
+    {
+        if (before is not Thicket t || t._bush != _bush) return;
+        t._angle.CopyTo(_angle, 0);
+        t._speed.CopyTo(_speed, 0);
+        t._fold.CopyTo(_fold, 0);
+        t._foldSpeed.CopyTo(_foldSpeed, 0);
+        t._side.CopyTo(_side, 0);
     }
 
     /// <summary>Halva bredden på en revas blad, och hur långt en reva går att böja.</summary>

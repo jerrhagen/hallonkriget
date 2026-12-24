@@ -22,6 +22,9 @@ public sealed class TerrainProps
 {
     public const int TreesPerTile = 4;
 
+    /// <summary>Så många rader säd eller potatis står på en åkerruta.</summary>
+    public const int RowsPerTile = 3;
+
     private readonly GameMap _map;
     private readonly MarkField _field;
 
@@ -254,7 +257,7 @@ public sealed class TerrainProps
                     _ => null,
                 };
                 if (row is null) break;
-                for (int i = 0; i < 3; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / 3)));
+                for (int i = 0; i < RowsPerTile; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / RowsPerTile)));
                 break;
         }
         Reeds(p, sprites);

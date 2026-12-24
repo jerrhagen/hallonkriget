@@ -37,6 +37,12 @@ public abstract partial class YieldingPlant : Node2D
     /// <summary>Flyttar växten en bit mot det läge öppningarna vill ha. Falskt när den har rest sig helt.</summary>
     public abstract bool Move(float seconds, List<Opening> openings);
 
+    /// <summary>
+    /// Rutan ritas om när något på den växer eller skördas bredvid. Den nya bilden ska ligga precis som den gamla, annars
+    /// reser den sig med ett hopp. Växte det något annat där blir det inget av.
+    /// </summary>
+    public abstract void Inherit(YieldingPlant before);
+
     /// <summary>Bilden står som förut igen.</summary>
     public virtual void Close()
     {

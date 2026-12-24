@@ -33,7 +33,7 @@ public sealed class Undergrowth
 
     private sealed class Plant
     {
-        public Sprite2D Sprite = null!;
+        public Sprite2D? Sprite;
         public YieldingPlant? Yielding;
         public ShaderMaterial? Painted;
         public float Sketched;
@@ -65,26 +65,26 @@ public sealed class Undergrowth
             for (int dx = -1; dx <= 1; dx++)
             {
                 var at = new TilePoint(tile.X + dx, tile.Y + dy);
-                if (!_map.Inside(at) || !Grows(_map.TerrainAt(at))) continue;
+                if (!_map.Inside(at) || _map.TerrainAt(at) is var terrain && !Grows(terrain)) continue;
                 for (int i = 0; _standing(at, i) is { } sprite; i++)
-                    if (sprite.Material is not null && sprite.Position.Y > p.Position.Y && Covers(sprite, body)) Note((at, i), sprite, p);
+                    if (sprite.Material is not null && sprite.Position.Y > p.Position.Y && Covers(sprite, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
             }
         }
     }
 
     private static bool Grows(Terrain t) => t is Terrain.Forest or Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Field or Terrain.Meadow or Terrain.Bog or Terrain.Water;
 
-    private static bool Covers(Sprite2D sprite, Rect2 body)
+    private static bool Covers(Sprite2D sprite, Rect2 body, bool thicket)
     {
         var size = sprite.RegionRect.Size * sprite.Scale;
         // Kronan är gles, så ramen dras in. Men revorna i ett snår böjs ut åt sidorna och får inte lägga sig över någon annan
-        float side = Thicket.Is(sprite) ? 0.05f : -0.14f;
+        float side = thicket ? 0.05f : -0.14f;
         return new Rect2(sprite.Position + sprite.Offset * sprite.Scale, size).GrowIndividual(size.X * side, -size.Y * 0.10f, size.X * side, 0).Intersects(body);
     }
 
-    private void Note((TilePoint, int) key, Sprite2D sprite, PersonView who)
+    private void Note((TilePoint, int) key, PersonView who)
     {
-        if (!_plants.TryGetValue(key, out var plant)) _plants[key] = plant = new Plant { Sprite = sprite };
+        if (!_plants.TryGetValue(key, out var plant)) _plants[key] = plant = new Plant();
         var one = plant.Behind.Find(s => s.Who == who);
         if (one is null) plant.Behind.Add(one = new Someone { Who = who, X = who.Position.X });
         (one.Behind, one.Wait) = (true, Patience);
@@ -94,17 +94,16 @@ public sealed class Undergrowth
     {
         if (_plants.Count == 0) return;
         foreach (var (key, plant) in _plants)
-            if (!Advance(plant, _standing(key.Tile, key.Index), key.Index < 3 && _map.TerrainAt(key.Tile) == Terrain.Field, seconds)) _over.Add(key);
+            if (!Advance(plant, key.Tile, key.Index, seconds)) _over.Add(key);
         foreach (var key in _over) _plants.Remove(key);
         _over.Clear();
     }
 
     /// <summary>Falskt när växten står som förut, eller är borta.</summary>
-    private bool Advance(Plant plant, Sprite2D? sprite, bool row, float seconds)
+    private bool Advance(Plant plant, TilePoint tile, int index, float seconds)
     {
-        if (sprite is null) return false;
-        // Rutan ritas om när något på den växer: den nya bilden börjar om, men den som står där märks med en gång
-        if (sprite != plant.Sprite) (plant.Sprite, plant.Yielding, plant.Painted) = (sprite, null, null);
+        if (_standing(tile, index) is not { } sprite) return false;
+        if (sprite != plant.Sprite) Meet(plant, sprite, inRow: index < TerrainProps.RowsPerTile && _map.TerrainAt(tile) == Terrain.Field);
         _openings.Clear();
         for (int i = plant.Behind.Count - 1; i >= 0; i--)
         {
@@ -129,15 +128,23 @@ public sealed class Undergrowth
             s.Below = below;
             _openings.Add(new Opening(s.X + s.Heading * Ahead, s.Who.FootWidth * 0.5f + 5, below - sinks + s.Who.Tall * 0.32f, s.Heading));
         }
-        if (IsTree(sprite)) return Sketch(plant, sprite, seconds);
-        plant.Yielding ??= Thicket.Is(sprite) ? new Thicket(sprite) : new Straw(sprite, tuft: !row);
-        if (plant.Yielding.Move(seconds, _openings)) return true;
-        plant.Yielding.Close();
+        if (plant.Yielding is not { } yielding) return Sketch(plant, sprite, seconds);
+        if (yielding.Move(seconds, _openings)) return true;
+        yielding.Close();
         return false;
     }
 
-    /// <summary>Träden står i arket för träd, och det gör hallonsnåren också.</summary>
-    private static bool IsTree(Sprite2D sprite) => sprite.Texture == TerrainArt.Get("gran_full_0").Texture && !Thicket.Is(sprite);
+    /// <summary>Växten är ny här, eller så har rutan ritats om och den har fått en ny bild.</summary>
+    private static void Meet(Plant plant, Sprite2D sprite, bool inRow)
+    {
+        var before = plant.Yielding;
+        (plant.Sprite, plant.Painted) = (sprite, null);
+        // Träden ligger i samma ark som snåren
+        plant.Yielding = Thicket.Is(sprite) ? new Thicket(sprite)
+            : sprite.Texture == TerrainArt.Get("gran_full_0").Texture ? null
+            : new Straw(sprite, tuft: !inRow);
+        if (before is not null) plant.Yielding?.Inherit(before);
+    }
 
     private bool Sketch(Plant plant, Sprite2D sprite, float seconds)
     {

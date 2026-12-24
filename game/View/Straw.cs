@@ -50,6 +50,15 @@ public sealed partial class Straw : YieldingPlant
         if (_laid is not null && IsInstanceValid(_laid)) _laid.QueueFree();
     }
 
+    public override void Inherit(YieldingPlant before)
+    {
+        if (before is not Straw s || s._columns != _columns || s._tuft != _tuft) return;
+        s._low.CopyTo(_low, 0);
+        s._lowSpeed.CopyTo(_lowSpeed, 0);
+        s._lean.CopyTo(_lean, 0);
+        s._leanSpeed.CopyTo(_leanSpeed, 0);
+    }
+
     private float At(int column) => _start + _width * column / _columns;
 
     public override bool Move(float seconds, List<Opening> openings)
@@ -78,6 +87,7 @@ public sealed partial class Straw : YieldingPlant
             bent |= _low[i] > 0.004f || low > 0 || Mathf.Abs(_lean[i]) > 0.1f;
             moved |= Mathf.Abs(_low[i] - before) > 0.0005f || Mathf.Abs(_lean[i] - leaned) > 0.02f;
         }
+        if (_laid is not null) _laid.Visible = Plant.Visible;
         if (!moved) return bent;
         QueueRedraw();
         _laid?.QueueRedraw();
@@ -132,7 +142,7 @@ public sealed partial class Straw : YieldingPlant
 
         public override void _Draw()
         {
-            if (!IsInstanceValid(_row.Plant) || !_row.Plant.Visible) return;
+            if (!IsInstanceValid(_row.Plant)) return;
             var (region, sheet) = (_row.Plant.RegionRect, _row.Plant.Texture);
             float ground = Behind / _row.Plant.Scale.Y, length = region.Size.Y * 0.8f;
             for (int i = 1; i < _row._columns; i += Every)
