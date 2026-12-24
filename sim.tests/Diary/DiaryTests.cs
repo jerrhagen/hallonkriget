@@ -325,4 +325,24 @@ public class DiaryTests
             Assert.Equal(lines, Write(again, loaded![i], again.Winner).Choose(t => 1 + t.Length / 54, 12));
         }
     }
+
+    /// <summary>
+    /// I ett uppdrag är det målen som avgör. Grannens enda förråd kan vara taget långt innan dess, och då har kärnan en vinnare
+    /// fast uppdraget pågår. Minnet slutade lyssna där, så striderna och husen som togs efteråt kom aldrig med i tidningen.
+    /// </summary>
+    [Fact]
+    public void TheMemoryKeepsListeningInAMissionAfterTheNeighbourHasFallen()
+    {
+        var mission = TestData.Game.Campaign.Find("kaffebrist")!;
+        var state = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
+        var memory = new MatchMemory(state, 0);
+        typeof(GameState).GetProperty(nameof(GameState.Winner))!.SetValue(state, 0);
+        for (int t = 0; t < 20; t++)
+        {
+            state.Tick(Array.Empty<Command>());
+            memory.Update(state);
+        }
+        Assert.Equal(Sim.Campaign.MissionOutcome.Ongoing, state.Mission!.Outcome);
+        Assert.False(memory.IsOver, "Minnet slutade lyssna fast uppdraget pågår");
+    }
 }

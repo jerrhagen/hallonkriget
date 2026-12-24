@@ -335,8 +335,11 @@ public partial class Hud : CanvasLayer
     {
         _menu.Close();
         if (_news.Visible) _news.Toggle();
-        // Allt utom berättaren går undan, och kommer tillbaka som det var.
-        var hidden = _narrator.GetParent().GetChildren().OfType<Control>().Where(c => c != _narrator && c.Visible).ToList();
+        // Allt utom berättaren går undan, och kommer tillbaka som det var. Berättaren ligger i lagret över kartan, och panelen,
+        // minikartan och Gårdsboken bredvid det: båda leden göms. Är boken uppe är lagret gömt, och ska fram.
+        _overMap.Visible = true;
+        var hidden = _narrator.GetParent().GetChildren().OfType<Control>().Where(c => c != _narrator && c.Visible)
+            .Concat(_overMap.GetParent().GetChildren().OfType<Control>().Where(c => c != _overMap && c.Visible)).ToList();
         foreach (var c in hidden) c.Visible = false;
         _overlay!.Visible = false;
         _narrator.IsAlone = true;

@@ -293,7 +293,8 @@ public partial class ArmyPage : Page
         if (best.Count == 0) return "De här stormar inte.";
         return best[0].Why switch
         {
-            StormStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Min(x => x.Group.StormReadyAt) - Hud.State.TickCount) / GameState.TicksPerSecond))} till.",
+            // Bara de som vilar räknas: en grupp som aldrig har stormat har tiden noll, och då stod det "en sekund".
+            StormStatus.Resting => $"Vilar i {GroupStatus.Seconds(Math.Max(1, (best.Where(x => x.Why == StormStatus.Resting).Min(x => x.Group.StormReadyAt) - Hud.State.TickCount) / GameState.TicksPerSecond))} till.",
             StormStatus.OnBreak => "De har rast.",
             StormStatus.InChurch => "Det är kyrktid.",
             StormStatus.Locked => "De är redan framme.",

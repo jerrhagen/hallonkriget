@@ -225,7 +225,8 @@ public sealed class MatchMemory
                 if (b.EndedAt < 0) Conclude(s, b);
             Gather();
         }
-        if (s.Winner >= 0) OverAt = s.TickCount;
+        // Ett uppdrag slutar på sina mål. Grannens förråd kan vara tagna långt innan dess, och det som händer sedan hör till uppdraget.
+        if (s.Mission is { } mission ? mission.Outcome != Sim.Campaign.MissionOutcome.Ongoing : s.Winner >= 0) OverAt = s.TickCount;
     }
 
     /// <summary>När matchen fick en vinnare, eller -1. Det som händer sedan hör inte till den.</summary>
