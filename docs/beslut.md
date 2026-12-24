@@ -46,6 +46,20 @@ Målet är fyra kompisar på fyra olika uppkopplingar en kväll. **Ingen männis
 - *Att hoppa framåt är att räkna vidare, och bakåt att räkna om från början.* Det tar några sekunder i en lång match. Sparade mellanlägen hade gått fortare men krävt att hela tillståndet går att skriva ner, och det går det inte i dag.
 - *Byta ögon* visar den spelarens förråd, folk och besked. Kartan är densamma, för spelet har ingen dimma.
 
+## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
+
+**Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
+
+**Varje karta har sitt eget småkrafs.** Stenar, blommor, vagnar och markens fläckar räknas nu ur kartans id och matchens frö tillsammans med rutan. Samma match ser likadan ut på alla datorer, men en ny match på samma karta får nya blommor.
+
+**Hjälpen på marken är krita, pinnar och snöre** i stället för genomskinliga fyrkanter. En planerad stig är ett snöre mellan pinnar, en planerad grusväg streckad krita längs kanterna, och ett hus som ska ställas ut får sin tomt kritad. Där det inte går står ett rött kryss, så att den som inte ser skillnad på rött och grönt också förstår.
+
+**Husen har två eller tre utseenden** ur samma källa och med samma mått. Vilket ett hus får följer ordningen det byggdes i på gården, inte platsen som granskningen föreslog: då står aldrig två likadana kojor i rad, och huset ser ändå likadant ut hela matchen. Bilderna av husen växte från 40 till 62 megabyte. Vill vi ha tillbaka dem är `looks` stället.
+
+**Hantlangaren målar med pensel,** och stegen står kvar tills alla är nere.
+
+**Gässen i gåshagen är gårdens egna.** På Torpet är de grå och bruna lantgäss, samma fåglar som Mårtensgässen men utan halsduk, och på Storgården vita med sidenband.
+
 ## 2026-12-23: Handboken och Gårdsboken (F21)
 
 Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **handboken**, ett häfte på 32 sidor i A5 (`docs/handbok/hallonkriget-handbok.pdf`, och samma sak som en enda html-fil), och **Gårdsboken** inne i spelet.

@@ -228,6 +228,10 @@ def rosett(c: Duk):
     c.form(oval(18.4, -25.4, 3.8, 3.8), "#e6bf45", 1.0, skugga=0.1)
 
 
+def _utan(delar, *namn):
+    return {k: v for k, v in delar.items() if k not in namn}
+
+
 def _gas():
     def band(c):
         """Halsduken som stridsgässen har: vit här, färgas i spelet så att man ser vems de är."""
@@ -277,7 +281,8 @@ def _gas():
     gra = {"kropp": _gaskropp(GRAGAS), "vinge": _gasvinge("#857c6e"), "huvud": _gashuvud(GRAGAS), "band": band}
     docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "band", "rosett", "vinge"],
           {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}, 72,
-          {"gas": {}, "gas_marten": marten | {"hatt": sassnipa}, "gas_marten_2": gra, "gas_marten_3": marten, "gas_parad": {"band": halsband, "rosett": rosett}}, skugga=66)
+          {"gas": {}, "gas_marten": marten | {"hatt": sassnipa}, "gas_marten_2": gra, "gas_marten_3": marten, "gas_gra": _utan(gra, "band"), "gas_brun": _utan(marten, "band"),
+           "gas_parad": {"band": halsband, "rosett": rosett}}, skugga=66)
     RIGG.figurer["gas_marten"].hojd = 88        # med såssnipan
 
 
