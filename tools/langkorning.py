@@ -32,10 +32,11 @@ def main():
         if answer is None:
             sys.exit("Spelet avslutades. Se " + str(game.log))
         print(f"{label}: {re.search('Mätning: (.*)', answer)[1]}", flush=True)
+        return int(re.search(r"losa (\d+)", answer)[1])
 
     if opts.byten:
         game = Game(room, ["--meny"], opts.fonster)
-        show(game, "menyn")
+        before = show(game, "menyn")
         for i in range(opts.byten):
             # Nytt spel, Hallonbacken, Snabbstart, Starta, tio sekunder, menyn, Till huvudmenyn.
             answer = game.play(["143,199", "v10", "590,265", "658,447", "v5", "995,630", "v30", "t10", "Escape", "v5"])
@@ -45,7 +46,10 @@ def main():
             answer = game.play(["784,456", "v60"])
             if "I huvudmenyn" not in answer:
                 print("  matchen lämnades inte: " + answer.splitlines()[0])
-            show(game, f"menyn {i + 1}")
+            after = show(game, f"menyn {i + 1}")
+        # En nod som skapas men aldrig läggs in i trädet städas inte bort med matchen.
+        if after > before:
+            print(f"{after - before} NODER BLEV KVAR efter {opts.byten} matcher. Node.PrintOrphanNodes() säger vilka.")
     else:
         game = Game(room, ["--dator", f"--karta={opts.karta}", f"--fro={opts.fro}", *(opts.med or ["--svarighet=svar"])], opts.fonster)
         for minute in range(0, opts.minuter + 1, 10):

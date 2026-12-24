@@ -22,3 +22,13 @@ De tre första ändrar reglerna. `Replay.RulesVersion` är 27 (28 är den sista 
 
 **Undantaget i `HouseArt.AddParts`** (sett en gång, under slumpklick). Slumpklicken kör spelet utan fönster, och då har Godot en låtsasritare vars bildregister inte har något skydd mellan trådar. Läses en bild på en tråd medan en annan frågar efter sin kan svaret bli tomt. I det lilla provet hände det 6 gånger utan fönster och ingen gång med: den riktiga ritaren har ett lås. Det kan alltså inte hända den som spelar. Ikonerna tål nu ett tomt svar, så att proven inte faller på det.
 
+## Vad som kördes
+
+Allt på en Linuxdator i molnet med fyra kärnor och utan grafikkort. Grenen är mains `2c5a078` med rättningarna, om inget annat sägs. Sammanslagningen med main efteråt (femte speltestet) ändrade inte reglerna: `prestanda summor` ger samma kontrollsummor ur 20 matcher före och efter.
+
+| Körning | Hur länge | Vad den gav |
+|---|---|---|
+| `HALLON_LANGKORNING=14`, NothingGetsStuck: 210 datormatcher på alla kartor, i alla svårigheter | 15 min | **Föll på main** i 2 matcher av 210 (kaffedrängen och hönsen). Grön efter rättningarna. Sex matcher har ingen vinnare efter 240 minuter. Alla är mot en lätt dator, och ingen i dem står fast |
+| `HALLON_LANGKORNING=4`, de sex vakterna (varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet, ögonblicksbild mitt i striden) | 20 min | **Föll på main** (spejaren; där hann ScratchTests och SaveMidBattleTests inte köras). Alla 20 prov gröna efter rättningen |
+| `HALLON_LANGKORNING=40`, ChaosTests: avbrott och värdbyten | 3,5 min | 9 av 9 gröna |
+| `tools/slumpklick.py`: match, uppdrag (alla tio), meny och slut, från dygnets alla timmar, i sol och regn, med snabbstart och två mot två | 63 000 steg i 69 spel | Inga fel. 8 000 av stegen gick med en skräpsamlare som med flit var långsam (`--skrap 30`) |
