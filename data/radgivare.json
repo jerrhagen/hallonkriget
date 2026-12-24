@@ -217,7 +217,7 @@
       ],
       "anfall_pa_vag": [
         "Fiende på marsch: {vilka}. Framme {tid}. Samla hela styrkan på ett ställe.",
-        "Rapport från gränsen. {vilka} på väg hit. Framme {tid}."
+        "Rapport från gränsen. {Vilka} på väg hit. Framme {tid}."
       ],
       "anfall_mot_hus": [
         "Deras anfallsmål är {byggnad}. Styrka: {vilka}. Framme {tid}.",

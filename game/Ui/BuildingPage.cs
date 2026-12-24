@@ -707,11 +707,12 @@ public partial class BuildingPage : Page
         AddChild(Style.Divider());
         AddOrders(b);
         var list = new VBoxContainer();
-        list.AddThemeConstantOverride("separation", 3);
+        list.AddThemeConstantOverride("separation", 1);
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
         foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
-            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 41);
+            // Nio enheter ska få plats utan att rulla.
+            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 32), 37);
             button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1));
             Live(() =>
             {
