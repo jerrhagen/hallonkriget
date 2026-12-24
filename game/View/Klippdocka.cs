@@ -569,7 +569,7 @@ public partial class Klippdocka : Node2D
             if (_mouthful == value) return;
             _mouthful = value;
             string path = $"res://art/goods/{value}.png";
-            _goodTexture = value is not null && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+            _goodTexture = value is not null && ResourceLoader.Exists(path) ? Pictures.Get(path) : null;
             _good = value;
             _goodCount = 1;
             QueueRedraw();

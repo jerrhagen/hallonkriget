@@ -46,6 +46,7 @@ theme/custom_font="res://Ui/typsnitt/AlegreyaSans-Medium.ttf"
 
 textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=2
+gl_compatibility/item_buffer_size=32768
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.957, 0.925, 0.851, 1)

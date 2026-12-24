@@ -202,6 +202,8 @@ public partial class Gard : Node2D
             _hud.Opening = opening;
             AddChild(opening);
         }
+        _camera.ForceUpdateScroll();
+        _world.ShowFirst();
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
 
@@ -251,6 +253,7 @@ public partial class Gard : Node2D
         _advisor.Attach(match);
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         AddSecrets();
+        _world.ShowFirst();
     }
 
     /// <summary>Det gömda (View/Gomt/). Läggs på när gränssnittet finns, som det lånar loggen och raden vid musen av.</summary>

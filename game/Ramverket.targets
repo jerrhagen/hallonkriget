@@ -1,0 +1,80 @@
+<Project>
+
+  <!--
+    Det färdiga spelet har med sig .NET, så att ingen behöver installera något. Hela ramverket är 70 MB, och hälften av det
+    (XML, databaser, HTTP ...) går inte att nå från spelets kod. Här följs referenserna från spelets egna filer genom ramverket
+    när spelet exporteras, och de filer som ingen pekar på lämnas utanför. Listan räknas ut vid varje export: börjar koden
+    använda en ny del följer den med av sig själv. Filerna som är kvar är orörda (till skillnad från PublishTrimmed, som
+    skär i dem och inte ser det som hämtas med reflektion, som ögonblicksbilden i sim/Replay).
+    Felsökarens filer behövs bara av den som kopplar en avlusare till det färdiga spelet.
+  -->
+  <UsingTask TaskName="FindUnreached" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Roots ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Framework ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Unreached ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Reflection" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Läsaren finns i den .NET som bygger, men inte bland det som en uppgift här får kompileras mot. Därför reflektion.
+        var library = Assembly.Load("System.Reflection.Metadata");
+        var peType = library.GetType("System.Reflection.PortableExecutable.PEReader", true);
+        var readerType = library.GetType("System.Reflection.Metadata.MetadataReader", true);
+        var open = library.GetType("System.Reflection.Metadata.PEReaderExtensions", true).GetMethod("GetMetadataReader", new[] { peType });
+        // Vilka andra en fil pekar på, eller null om den inte är .NET.
+        Func<string, string[]> references = file =>
+        {
+            using (var stream = File.OpenRead(file))
+            using (var pe = (IDisposable)Activator.CreateInstance(peType, stream))
+            {
+                try { if (!(bool)peType.GetProperty("HasMetadata").GetValue(pe)) return null; }
+                catch (TargetInvocationException) { return null; }
+                object reader = open.Invoke(null, new object[] { pe });
+                var names = new List<string>();
+                foreach (object handle in (System.Collections.IEnumerable)readerType.GetProperty("AssemblyReferences").GetValue(reader))
+                {
+                    object reference = readerType.GetMethod("GetAssemblyReference").Invoke(reader, new[] { handle });
+                    object name = reference.GetType().GetProperty("Name").GetValue(reference);
+                    names.Add((string)readerType.GetMethod("GetString", new[] { name.GetType() }).Invoke(reader, new[] { name }));
+                }
+                return names.ToArray();
+            }
+        };
+        var framework = Framework.Where(f => f.ItemSpec.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(f => new { Item = f, Name = Path.GetFileNameWithoutExtension(f.ItemSpec), Refers = references(f.ItemSpec) }).Where(f => f.Refers != null).ToList();
+        var byName = framework.ToDictionary(f => f.Name, f => f.Refers, StringComparer.OrdinalIgnoreCase);
+        var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "System.Private.CoreLib" };
+        var queue = new Queue<string>(Roots.SelectMany(r => references(r.ItemSpec) ?? new string[0]));
+        while (queue.Count > 0)
+        {
+            string name = queue.Dequeue();
+            if (reached.Add(name) && byName.ContainsKey(name)) foreach (string next in byName[name]) queue.Enqueue(next);
+        }
+        Unreached = framework.Where(f => !reached.Contains(f.Name)).Select(f => f.Item).ToArray();
+        Log.LogMessage(Microsoft.Build.Framework.MessageImportance.High, "Ramverket: " + (framework.Count - Unreached.Length) + " av " + framework.Count + " filer följer med.");
+        Success = framework.Count == 0 || Unreached.Length < framework.Count;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="LeaveOutUnreached" BeforeTargets="GenerateBuildDependencyFile" Condition="'$(Configuration)' == 'ExportRelease' and '$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_GameAssembly Include="@(IntermediateAssembly->'%(FullPath)')" />
+      <_GameAssembly Include="@(ReferenceCopyLocalPaths)" Exclude="@(RuntimePackAsset)" Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+    </ItemGroup>
+    <FindUnreached Roots="@(_GameAssembly)" Framework="@(RuntimePackAsset)">
+      <Output TaskParameter="Unreached" ItemName="_LeftOut" />
+    </FindUnreached>
+    <ItemGroup>
+      <_LeftOut Include="@(RuntimePackAsset)" Condition="$([System.String]::new('%(Filename)').StartsWith('mscordaccore')) or '%(Filename)' == 'mscordbi' or '%(Filename)' == 'libmscordaccore' or '%(Filename)' == 'libmscordbi' or '%(Filename)' == 'createdump' or $([System.String]::new('%(Filename)').StartsWith('Microsoft.DiaSymReader.Native'))" />
+      <RuntimePackAsset Remove="@(_LeftOut)" />
+      <ReferenceCopyLocalPaths Remove="@(_LeftOut)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

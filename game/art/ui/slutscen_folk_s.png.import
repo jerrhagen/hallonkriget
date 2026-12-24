@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/slutscen_folk_s.png-d0728d60d6d03508b6f98d3c4
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
