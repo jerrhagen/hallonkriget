@@ -216,6 +216,19 @@ public class LessonTests
         Assert.True(carriers.IsDue(s, 0));
     }
 
+    /// <summary>Femte speltestet: rådet att ta grannens bod kom när tolv hade rustats, och då var två kvar.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void NobodyIsToldToTakeTheStoreWithTwoMen(Faction me)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var attack = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Text.Contains("har förlorat"));
+        s.Players[0].Equipped[TestData.Game.Unit("rafsbrigaden").Index] = 14;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, new TilePoint(24, 30));
+        Assert.False(attack.IsDue(s, 0));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 10, new TilePoint(24, 32));
+        Assert.True(attack.IsDue(s, 0));
+    }
+
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {

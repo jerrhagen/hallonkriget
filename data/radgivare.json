@@ -374,7 +374,7 @@
       { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Nu ställer vi fyra man i hallonsnåret. Välj dem, högerklicka mitt i ringen. Så länge bara vi står där går klockan åt vårt håll. Uppe till höger syns det." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut tar soldaterna rast och vill ha kaffe. Beställ en kaffepyssling i Logen, så bär han ut det till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. Grannen kommer med över tjugo. Utbilda rekryter tills vi är lika många, och mer bröd åt dem." },
-      { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
+      { "under_vapen": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
     ],
     "major": [
       { "start": "snabb", "text": "Gården är i drift: trä, sten, ved, fisk, bröd och en ko. Mejeribilen byter mjölken mot kaffe klockan åtta, Lanthandeln veden. På söndagen gör ingen av dem det. Allt enligt plan, fast ingen har visat mig planen." },
@@ -413,13 +413,13 @@
       { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Posta fyra man i hallonsnåret. Välj gruppen och högerklicka mitt i ringen. Tiden räknas så länge bara vi är på plats. Den står uppe till höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffepiga i Logen. Hon räcker till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Grannen kommer med över tjugo man. Utbilda rekryter tills vi är lika många. Och mer bröd." },
-      { "rustade": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
+      { "under_vapen": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },
       { "rustade": 8, "tills": { "placed": "grisstian" }, "text": "Grisstian föder upp suggor på potatis och hö. Till Fläskkavalleriet behövs också trälans, läder och mössa. Det rider ifrån räfsorna, så skicka det sist." },
       { "efter": { "placed": "maskinhallen" }, "text": "En traktor. Äntligen. Den går på bensin, och bensinen köps i Lanthandeln för ägg eller korv. Utan bensin är den en bänk." }
     ]
   },
   "uppdrag": {
-    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd, rekryter så många som ska ha kallats in sammanlagt, och valt en vara som ett hus ska ställas på (rådet är följt redan då). rustade väntar med rådet tills så många soldater har fått utrustning, av vilket slag som helst. Villkoren är de som står i sim/Campaign/README.md.",
+    "_om": "Sixtens råd i kampanjen. Det första i listan som är aktuellt sägs: efter gäller, och tills gäller inte än. Utan tills sägs det en gång. stig_till är ett hus som ska få en stig till ett förråd, rekryter så många som ska ha kallats in sammanlagt, och valt en vara som ett hus ska ställas på (rådet är följt redan då). rustade väntar med rådet tills så många soldater har fått utrustning, av vilket slag som helst, och under_vapen tills så många finns på en gång. Villkoren är de som står i sim/Campaign/README.md.",
     "midsommar": [
       { "tills": { "placed": "skogshuggarkojan" }, "text": "Det börjar med ved. Välj Skogshuggarkojan till vänster, under Bygg, och ställ den intill skogen. Bärarna sköter resten." },
       { "efter": { "placed": "skogshuggarkojan" }, "stig_till": "skogshuggarkojan", "text": "Dra en stig från kojans dörr till stigen vid stugan. Stigen är den första knappen under Bygg. På en stig går alla dubbelt så fort." },
