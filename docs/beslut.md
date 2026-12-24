@@ -40,6 +40,7 @@ Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabe
 - Mellan meny och gård vänds en sida på en halv sekund.
 - Uppdrag 7 visar snåret i två sekunder innan kameran går hem. Matchen står stilla så länge, och ett klick hoppar över det. Det gäller varje uppdrag där en plats utanför bilden ska hållas.
 - Gårdsboken (F21) hämtar sina typsnitt ur temat. Med stort gränssnitt har den sex bilder i rad i stället för åtta, så att kedjorna får plats.
+- Arméflikens kommandon står sex i bredd och är lite mindre när gränssnittet är 115 procent eller större, så att listan över grupperna får plats. Listan rullar till den grupp man väljer.
 - Rödpennans ring visar vilken knapp man står på med tangentbordet i menyerna.
 - Ett blad som är högre än fönstret ritas mindre, så att knapparna längst ner alltid syns.
 
