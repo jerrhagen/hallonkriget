@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. Nu har kartan höjd, marken ritas efter den, och ett hus vill stå plant.
 
-**Höjden i reglerna.** Kartan har ett heltal per hörn i rutnätet, 0–255 steg. Det ingår i `Hash()`, följer med i reprisfilerna (format 8; lagen tog 7) och ändras under matchen bara när marken jämnas. Reglerna har version 24.
+**Höjden i reglerna.** Kartan har ett heltal per hörn i rutnätet, 0–255 steg. Det ingår i `Hash()`, följer med i reprisfilerna (format 8; lagen tog 7) och ändras under matchen bara när marken jämnas. Reglerna har version 25: felsökningen (#73) tog 24.
 
 - *Jämn mark.* Skiljer hörnen under ett hus högst 2 steg börjar bygget direkt. Annars jämnar hantlangarna tomten först, i fyra omgångar som syns, och marken två hörn utanför huset följer med så att slänten blir mjuk.
 - *Jämningen är byggets första del, inte ett tillägg.* Sex tick per steg och hörn, högst 30 sekunder, och arbetet räknas av från husets eget: bygget går dubbelt så fort tills det är avräknat. Ett hus i en backe kostar hantlangarna lika mycket som ett på plan mark. Utan avräkningen blev hela den sena ekonomin fyra procent långsammare.
