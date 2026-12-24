@@ -181,7 +181,7 @@ public partial class ArmyPage : Page
         var name = Style.Title(alone ? Catalog.UnitName(first, Hud.Faction) : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = Style.TitleSize;
-        while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
+        while (size > Style.SmallSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
         name.AddThemeFontSizeOverride("font_size", size);
         if (alone)
         {

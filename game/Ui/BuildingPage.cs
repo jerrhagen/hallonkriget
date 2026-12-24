@@ -825,7 +825,7 @@ public partial class BuildingPage : Page
         var cell = UnitCell(Icons.Good(Data, good), true, need, narrow);
         cell.OnPress(() => ToggleBlock(b, good));
         Live(() => cell.SetNeed(Hud.Waiting.Gear(b, good), need, Hud.Waiting.IsBlocked(b, good) && !Hud.Waiting.OpensByItself(b, good)));
-        Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name)
+        Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good]))
             .Line(need == 0 ? "Ammunition. Hämtas här." : need > 1 ? $"Det går åt {need}." : "")
             .Line(Hud.Waiting.OpensByItself(b, good) ? "Bärs hit när den första som skjuter med den är på plats. Klicka för att hämta redan nu." : BlockText(b, good)));
         return cell;

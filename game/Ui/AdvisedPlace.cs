@@ -65,7 +65,7 @@ public static class AdvisedPlace
         return kind switch
         {
             WarningKind.HouseFalls => Alarms.Threatened(hud).FirstOrDefault() ?? Home(),
-            WarningKind.ThicketFalls => mine.FirstOrDefault(b => b.Def.Recipes.Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) ?? Home(),
+            WarningKind.ThicketFalls or WarningKind.ArmyToThicket => mine.FirstOrDefault(b => b.Def.Recipes.Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) ?? Home(),
             WarningKind.ArmyTakes => hud.Approaching.FirstOrDefault(a => a.House >= 0) is { } army ? hud.State.Buildings[army.House] : Home(),
             WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits => mine.FirstOrDefault(b => b.Def.Barracks) ?? Home(),
             WarningKind.ShutInHouse => hud.State.ShutIn(hud.Me) is { Building: >= 0 } shut ? hud.State.Buildings[shut.Building] : Home(),

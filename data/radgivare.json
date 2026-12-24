@@ -1,5 +1,5 @@
 {
-  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de sex första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk} och {utrustning}.",
+  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de åtta första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk} och {utrustning}.",
   "sixten": {
     "namn": "Sixten",
     "forsta": {
@@ -29,6 +29,10 @@
       "borta": [
         "Vi gick dit och {antal} gick hem. Nästa gång behöver vi vara fler, eller komma från sidan.",
         "Det var deras gård och de var hemma. Vila, ät, rusta om. Sedan kan man tänka på det igen."
+      ],
+      "emellan": [
+        "Vi förlorade, och {antal} gick hem. Samla alla innan ni går igen. En i taget hjälper inte.",
+        "De står kvar och vi gör det inte. {Antal} av oss ligger och sover. Rusta om, och gå allihop på en gång."
       ],
       "djuren": [
         "Fåglarna sprang hem till sig. De kommer inte tillbaka, så det behövs nya.",
@@ -63,6 +67,10 @@
       "anfall_mot_hus": [
         "{vilka} går mot {byggnad}. De är där {tid}.",
         "Det är {byggnad} de vill åt. Jag räknar till {vilka}, framme {tid}."
+      ],
+      "anfall_mot_snaret": [
+        "{vilka} går mot snåret. De är där {tid}.",
+        "De ska till snåret, inte hit. Jag räknar till {vilka}, framme {tid}."
       ],
       "loge_redo": [
         "I logen står {rekryter}, och där finns utrustning till {utrustning}. Klicka på Logen och beställ.",
@@ -188,6 +196,10 @@
         "Anfallet är tillbakaslaget. {Antal} man hemma. Rusta om, bli fler, gå runt till flanken.",
         "Vi var för få. Det är inte modet det är fel på, det är antalet."
       ],
+      "emellan": [
+        "Platsen är förlorad. {Antal} man hemma. Samla hela styrkan innan vi går ut igen.",
+        "Fienden håller fältet. Rusta om och anfall med alla på en gång. Inte en grupp i taget."
+      ],
       "djuren": [
         "Fåglarna har rymt fältet. De återkommer inte. Nya krävs.",
         "Förluster: djur. De går inte att kalla in igen. Skaffa nya."
@@ -221,6 +233,10 @@
       "anfall_mot_hus": [
         "Deras anfallsmål är {byggnad}. Styrka: {vilka}. Framme {tid}.",
         "{vilka} går mot {byggnad}. Framme {tid}. Vi ska vara där först."
+      ],
+      "anfall_mot_snaret": [
+        "Deras mål är hallonsnåret. Styrka: {vilka}. Framme {tid}.",
+        "{vilka} går mot snåret. Framme {tid}. Vi ska stå där först."
       ],
       "loge_redo": [
         "I logen: {rekryter}. Utrustning till {utrustning}. Klicka på Logen och beställ. Det är bråttom.",

@@ -149,7 +149,7 @@ public class DiaryTests
         var lost = Assert.Single(toldThem);
         Assert.Equal((BattleEnd.Theirs, 4, 4), (lost.End, lost.OursHome, lost.OurMenHome));
         Assert.Contains("Av våra gick fyra hem, av deras ingen.", BattleReport.Tell(Narrator, lost, "14.10"));
-        Assert.Contains(BattleReport.Meaning(farm.State, lost, 1), new[] { "hemma", "borta" });
+        Assert.Equal("emellan", BattleReport.Meaning(farm.State, lost, 1));
         Assert.Contains("Platsen hölls av de andra", All(Write(farm.State, theirs, -1)));
         Assert.Contains("Vi stod kvar", All(Write(farm.State, ours, -1)));
     }
@@ -200,6 +200,18 @@ public class DiaryTests
         Assert.Equal(("snaret_vi", "snaret_de"), (At(there, BattleEnd.Ours), At(there, BattleEnd.Theirs)));
         Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
         Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
+        Assert.Equal("borta", At(s.Buildings.First(b => b.Owner == 1).Entrance, BattleEnd.Theirs));
+    }
+
+    /// <summary>Uppdrag 7: en förlorad strid vid snåret, långt från båda gårdarna, hette "det var deras gård och de var hemma".</summary>
+    [Fact]
+    public void ALostBattleBetweenTheFarmsIsNotAtTheirFarm()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("hallonsnaret")!, TestData.Game));
+        string At(TilePoint at) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = BattleEnd.Theirs, OursHome = 5, OurMenHome = 5, TheirsHome = 2 }, 0);
+        var hold = s.Mission!.Mission.Goals.Single(g => g.Kind == Sim.Campaign.GoalKind.Hold).At;
+        Assert.Equal("emellan", At(hold));
+        Assert.Equal("hemma", At(s.Buildings.First(b => b.Owner == 0).Entrance));
     }
 
     /// <summary>Varje utgång har en hel rad hos berättaren och hos båda rådgivarna.</summary>
@@ -212,7 +224,7 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "djuren", "jamnt", "snaret_vi", "snaret_de" })
+            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de" })
                 for (int pick = 0; pick < 2; pick++)
                     Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
         }
