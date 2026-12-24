@@ -262,8 +262,18 @@ def texter(film: dict, klipp: list[dict], tid: Tid, storlek: tuple[int, int]) ->
                 tecken = len((t["text"] + blek).replace("\n", ""))
                 if till - fran < tecken / 17:
                     print(f"  Obs: \"{t['text']}\" syns i {till - fran:.1f} s, det är kort för {tecken} tecken")
-            ut.append({"fil": fil, "plats": plats, "fran": fran, "till": till})
+            for namn in (u for u in ut if u["namn"] and "namn" not in t and u["fran"] < till and fran < u["till"]):
+                if (over := skymmer(fil, plats, namn["fil"], namn["plats"])) > 0.02 * storlek[1]:
+                    print(f"  Obs: \"{t['text']}\" täcker {over} punkter av spelets namn. Korta den till en rad")
+            ut.append({"fil": fil, "plats": plats, "fran": fran, "till": till, "namn": "namn" in t})
     return ut
+
+
+def skymmer(fil: Path, plats: tuple[int, int], under: Path, dar: tuple[int, int]) -> int:
+    """Så många punkter på höjden som den ena skylten ligger över den andra."""
+    from PIL import Image
+    (_, a0, _, a1), (_, b0, _, b1) = Image.open(fil).getbbox(), Image.open(under).getbbox()
+    return min(a1 + plats[1], b1 + dar[1]) - max(a0 + plats[1], b0 + dar[1])
 
 
 # ---- Klippningen ----

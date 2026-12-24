@@ -15,4 +15,4 @@
 | 13,9–17,4 s | `slaget` | Arméerna möts | Från ovan, sakta in | 14.10. Utgången är oviss. | Stridslåten |
 | 17,4–20 s | `narstrid` | Mitt i slaget | Jämn | | Stridslåten |
 | 20–25,1 s | `rasten` | De två leden, klockan slår, alla sätter sig | Stilla. På höjden: från det ena ledet till det andra | Klockan 15.00. Kaffe. | Tyst från 20,9 s. Kyrkklockan, kaffepannan, fåglar |
-| 25,1–30 s | `slutet` | Gårdarna och snåret | Sakta ut | Namnet. Sommaren 1958. Gratis, för Windows, Mac och Linux. *(adressen)* | Schottisens två sista takter |
+| 25,1–30 s | `slutet` | Gårdarna och snåret | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. *(adressen)* | Schottisens två sista takter |

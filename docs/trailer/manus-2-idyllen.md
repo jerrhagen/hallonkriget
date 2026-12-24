@@ -22,7 +22,7 @@
 | 12 | 49,5–54,7 s | `slaget` | Suggorna stormar Torpets led med fällda lansar | Från ovan, sakta in | 14.10. Norra ängen. Utgången är oviss. | **Stridslåten börjar på klippet**, skott och räfsor |
 | 13 | 54,7–59,9 s | `narstrid` | Mitt i slaget, man mot man. De sura lommar redan hemåt | Jämn | Ingen skadas. Den som blir för sur går hem. | Stridslåten |
 | 14 | 59,9–72,1 s | `rasten` | Två led går fram och ställer sig öga mot öga. Klockan slår. Alla sätter sig, på båda sidor, och Sixten sätter sig med | Stilla, sedan sakta in mot Torpets led. På höjden åker kameran från det ena ledet till det andra | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt vid 63,4 s.** Kyrkklockan, fåglar, kaffepannan. Sedan visan på ensam nyckelharpa |
-| 15 | 72,1–85 s | `slutet` | Båda gårdarna med snåret emellan, bilden bakom huvudmenyn | Sakta ut | Namnet. Sommaren 1958. Gratis. På svenska. För Windows, Mac och Linux. *(adressen)* | Gånglåtens fyra sista takter med hela kapellet, och efterklangen |
+| 15 | 72,1–85 s | `slutet` | Båda gårdarna med snåret emellan, bilden bakom huvudmenyn | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. *(adressen)* | Gånglåtens fyra sista takter med hela kapellet, och efterklangen |
 
 **Valt framför manus 1** för att det visar gården växa, som är det en van KaM-spelare vill se, och för att vändningen gör skämtet starkare än om filmen är krigisk från början.
 

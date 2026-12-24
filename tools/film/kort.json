@@ -29,7 +29,8 @@
     { "tagning": "slutet", "slag": 8, "ur": 3,
       "texter": [
         { "namn": true, "fran": 0.25, "till": "slut" },
-        { "text": "Sommaren 1958. Gratis, för Windows, Mac och Linux.", "blek": "{adress}", "fran": 1.5, "till": "slut" }
+        { "text": "Sommaren 1958.", "fran": 0.75, "till": 3.25 },
+        { "text": "Gratis. För Windows, Mac och Linux.", "blek": "{adress}", "fran": 3.5, "till": "slut" }
       ] }
   ]
 }

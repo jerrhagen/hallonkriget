@@ -19,7 +19,7 @@ Journalfilm rakt igenom, 80 sekunder. En reporter från Bygdejournalen har åkt 
 | 9 | 46–54 s | Slaget mellan gårdarna, från ovan | Långsamt in | | 14.10. Norra ängen. Utgången är oviss. | Stridslåten |
 | 10 | 54–59 s | Närbild ur slaget | Stilla | | Ingen skadas. Den som blir för sur går hem. | Stridslåten, räfsor mot räfsor |
 | 11 | 59–68 s | Båda arméerna sätter sig i gräset med var sin kopp | Ut ur stillheten, sedan sakta in | | Klockan 15.00. Kaffe. | Musiken tystnar tvärt. Kyrkklockan, kaffepannan, fåglar |
-| 12 | 68–80 s | Gården i färg, som den ser ut bakom huvudmenyn | Sakta ut | Namnet. Sommaren 1958. Gratis. På svenska. För Windows, Mac och Linux. *(adressen)* | | Gånglåtens fyra sista takter |
+| 12 | 68–80 s | Gården i färg, som den ser ut bakom huvudmenyn | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. *(adressen)* | | Gånglåtens fyra sista takter |
 
 **För:** tonen är spelets egen från första sekunden, och formen är enkel att hålla.
 

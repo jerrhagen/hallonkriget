@@ -57,7 +57,7 @@
       "texter": [
         { "namn": true, "fran": 1.5, "till": "slut" },
         { "text": "Sommaren 1958.", "fran": 3, "till": 6.75 },
-        { "text": "Gratis. På svenska. För Windows, Mac och Linux.", "blek": "{adress}", "fran": 7, "till": "slut" }
+        { "text": "Gratis. För Windows, Mac och Linux.", "blek": "{adress}", "fran": 7, "till": "slut" }
       ] }
   ]
 }
