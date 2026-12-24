@@ -20,6 +20,7 @@ public partial class GroupFlag : Node2D
     public GroupFlag(Faction faction, Color color, float phase)
     {
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        Material = Daylight.PeopleMaterial;
         _cloth = EffectArt.All(faction == Faction.Storgarden ? "vimpel_storgarden" : "vimpel_torpet");
         _color = color;
         _clock = phase * 3;

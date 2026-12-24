@@ -45,6 +45,10 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
     private readonly int[] _waiting;
     private int _left, _next;
 
+    /// <summary>Bitens slagskuggor, färdiga att lägga i en samling (Stamps), eller null när de ska räknas om.</summary>
+    private readonly (float[] Data, int Count)?[] _casts;
+    private readonly int[] _version;
+
     public Standing(GameMap map, Action<TilePoint, List<Sprite2D>> grow)
     {
         _map = map;
@@ -58,6 +62,8 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         _bounds = new Rect2[_chunks.Length];
         _seen = new bool[_chunks.Length];
         _waiting = new int[_chunks.Length];
+        _casts = new (float[], int)?[_chunks.Length];
+        _version = new int[_chunks.Length];
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { YSortEnabled = true, Visible = false });
     }
 
@@ -108,6 +114,11 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         _grow(tile, sprites);
         if (_tiles[index] is { } old)
             foreach (var sprite in old) sprite.QueueFree();
+        if (_tiles[index] is not null || sprites.Count > 0)
+        {
+            _casts[chunk] = null;
+            _version[chunk]++;
+        }
         _tiles[index] = sprites.Count > 0 ? sprites : null;
         // En rad säd är bred och följer markens lutning i sidled; ett träd står rakt.
         float lean = _map.TerrainAt(tile) == Terrain.Field ? WorldView.Tile : 0;
@@ -124,6 +135,61 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
     /// <summary>Bilden med ett visst nummer på rutan, eller null om det inte står någon där.</summary>
     public Sprite2D? At(TilePoint tile, int index) =>
         _tiles[_map.Index(tile)] is { } there && index >= 0 && index < there.Count && IsInstanceValid(there[index]) ? there[index] : null;
+
+    // ---- Slagskuggorna ----
+
+    private bool Near(int chunk, Rect2 area) => area.Intersects(new Rect2(new Vector2(chunk % _across, chunk / _across) * Chunk * WorldView.Tile, Vector2.One * Chunk * WorldView.Tile));
+
+    /// <summary>Ett tal som ändras när det som kastar skugga inom området har ändrats, eller området når andra bitar.</summary>
+    public int CastVersion(Rect2 area)
+    {
+        int sum = 17;
+        for (int i = 0; i < _chunks.Length; i++)
+            if (Near(i, area)) sum = sum * 31 + i * 1009 + _version[i];
+        return sum;
+    }
+
+    /// <summary>Lägger skuggorna av allt högt inom området i samlingen: träd, buskar, stenblock och skrothögar.</summary>
+    public void AddCasts(Rect2 area, Stamps stamps)
+    {
+        for (int i = 0; i < _chunks.Length; i++)
+        {
+            if (!Near(i, area)) continue;
+            var (data, count) = _casts[i] ??= CastsOf(i);
+            stamps.Add(data, count);
+        }
+    }
+
+    private (float[], int) CastsOf(int chunk)
+    {
+        var data = new float[Stamps.SizeOf(64)];
+        int count = 0, x0 = chunk % _across * Chunk, y0 = chunk / _across * Chunk;
+        var tall = TerrainArt.Tall;
+        var sheet = tall.GetSize();
+        for (int y = y0; y < y0 + Chunk && y < _map.Height; y++)
+        for (int x = x0; x < x0 + Chunk && x < _map.Width; x++)
+        {
+            var tile = new TilePoint(x, y);
+            var terrain = _map.TerrainAt(tile);
+            if (terrain is Terrain.Field or Terrain.Meadow or Terrain.Water || _tiles[_map.Index(tile)] is not { } sprites) continue;
+            foreach (var s in sprites)
+            {
+                var region = s.RegionRect;
+                var size = region.Size * s.Scale;
+                // Stubbar, plantor och vass är för låga för att det ska synas
+                if (size.Y < 34) continue;
+                bool tree = s.Texture == tall;
+                if (!tree && (terrain is not (Terrain.Stony or Terrain.ScrapHeap) || !Wind.IsStill(s.Material))) continue;
+                if (Stamps.SizeOf(count + 1) > data.Length) Array.Resize(ref data, data.Length * 2);
+                // Foten sitter strax ovanför bildens underkant
+                float foot = -s.Offset.Y * s.Scale.Y;
+                Stamps.Write(data, Stamps.SizeOf(count++), s.Position, Vector2.One,
+                    tree ? new Color(size.X, foot, 0, 0) : new Color(size.X, foot * 0.75f, 3, 0),
+                    tree ? new Color(region.Position.X / sheet.X, region.Position.Y / sheet.Y, region.Size.X / sheet.X, foot / s.Scale.Y / sheet.Y) : default);
+            }
+        }
+        return (data, count);
+    }
 
     /// <summary>Visar de bitar som når in i bilden och gömmer de andra. area är det som syns, i världens mått.</summary>
     public void Show(Rect2 area)

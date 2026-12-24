@@ -1,5 +1,6 @@
 // Träd och buskar i vinden. Med SKISS kan färgen lyftas bort, så att bara tuschen blir kvar.
 #include "vind.gdshaderinc"
+#include "dygn.gdshaderinc"
 
 uniform float bojer = 0.05;  // så många pixlar i sidled per pixel höjd, i full vind
 uniform float takt = 2.2;    // hur fort saken gungar för egen del
@@ -7,11 +8,15 @@ uniform float lov = 0.0;     // lövens eget sus, i bildpunkter
 
 varying float upp;
 varying vec4 ton;
+varying float moln;
+varying float vid;
 
 void vertex() {
 	ton = COLOR;
 	vec2 fot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	upp = max(0.0, -VERTEX.y);
+	moln = moln_i(fot);
+	vid = VERTEX.x / 120.0;
 	float g = gung(fot, takt) * bojer;
 	VERTEX.x += upp * g;
 	VERTEX.y += upp * g * g * 0.5;
@@ -38,6 +43,7 @@ void fragment() {
 	}
 #endif
 	COLOR = vec4(ton.rgb, 1.0) * col;
+	COLOR.rgb = staende(COLOR.rgb, vid, upp * 0.5, moln);
 #ifndef SKISS
 	COLOR.a *= ton.a;
 #endif

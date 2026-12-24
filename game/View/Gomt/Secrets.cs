@@ -97,8 +97,6 @@ public sealed partial class Secrets : Node2D
             // Årets dagar
             new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
         };
-        Glow.Darkness = args.TryGetValue("morker", out var dark) ? Mathf.Clamp(dark.ToFloat(), 0, 1) : 0;
-        if (Glow.Darkness > 0) AddChild(new Dusk(this));
         foreach (string name in _wanted)
             if (Find(name) is null) GD.PrintErr($"--gomt={name} finns inte. Det finns {string.Join(", ", _all.Select(s => s.Name))}.");
     }

@@ -336,6 +336,9 @@ public sealed class DollFigure
     public DollPart Shadow { get; init; } = null!;
     public float ShadowWidth { get; init; }
     public float ShadowX { get; init; }
+
+    /// <summary>Står på två ben, som folk och tomtar. Djur och maskiner är breda.</summary>
+    public bool IsPerson => Height > ShadowWidth * 1.6f;
     public Dictionary<string, DollPiece>?[] Pieces { get; } = new Dictionary<string, DollPiece>?[3];
     public List<DollChild> Children { get; } = new();
 }

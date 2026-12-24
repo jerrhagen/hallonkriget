@@ -26,7 +26,7 @@ namespace Hallonkriget.Game;
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
-/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --dygn=6,12,18,20.5,23 tar varje vy vid de timmarna (--timme=21.5 låser en, --timme=dag ger samma dagsljus jämt och --regn=1 regnar), --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
 {
@@ -34,6 +34,8 @@ public partial class Vyprov : Node2D
     private Camera2D _camera = null!;
     private readonly List<(Vector2 At, float Zoom)> _views = new();
     private string _screenshot = "";
+    private float[] _hours = Array.Empty<float>();
+    private int _hour;
     private int _wait, _view;
     private double _measure, _measured, _worst, _slowestTick;
     private int _frames, _slow;
@@ -66,6 +68,12 @@ public partial class Vyprov : Node2D
         {
             var a = arg.TrimStart('-').Split('=', 2);
             args[a[0]] = a.Length > 1 ? a[1] : "";
+        }
+        Daylight.Read(args);
+        if (args.TryGetValue("dygn", out var hours))
+        {
+            _hours = hours.Split(',').Select(Number).ToArray();
+            Daylight.FixedHour = _hours[0];
         }
         _scene = args.GetValueOrDefault("scen", "");
         _match = Play(args.GetValueOrDefault("karta", "grannarna"), ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
@@ -216,9 +224,18 @@ public partial class Vyprov : Node2D
         }
         else if (_screenshot != "")
         {
-            GetViewport().GetTexture().GetImage().SavePng(_views.Count > 1 ? _screenshot.Replace(".png", $"_{_view}.png") : _screenshot);
+            string name = _views.Count > 1 ? _screenshot.Replace(".png", $"_{_view}.png") : _screenshot;
+            if (_hours.Length > 0) name = name.Replace(".png", $"_kl{_hours[_hour].ToString("00.0", CultureInfo.InvariantCulture)}.png");
+            GetViewport().GetTexture().GetImage().SavePng(name);
         }
         else return;
+        if (_hour + 1 < _hours.Length)
+        {
+            Daylight.FixedHour = _hours[++_hour];
+            _wait = 4;
+            return;
+        }
+        if (_hours.Length > 0) Daylight.FixedHour = _hours[_hour = 0];
         if (_view + 1 >= _views.Count)
         {
             GetTree().Quit();
