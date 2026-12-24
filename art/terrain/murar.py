@@ -186,7 +186,7 @@ def _rattfalla(c: Canvas, gillrad: bool) -> None:
 
 
 def sheet() -> Sheet:
-    s = Sheet(1800)
+    s = Sheet(trim=True)
     for name, draw in (("mur", _mur), ("staket", _staket)):
         for v in range(2):
             for state in ("hel", "skadad"):

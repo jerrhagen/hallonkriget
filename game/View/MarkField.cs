@@ -49,7 +49,7 @@ public sealed class MarkField
             _textures[i] = ImageTexture.CreateFromImage(ToImage(i));
         }
         _paths = ImageTexture.CreateFromImage(PathImage());
-        var noise = GD.Load<Texture2D>("res://art/terrain/mark_brus.png").GetImage();
+        var noise = Pictures.Get("res://art/terrain/mark_brus.png").GetImage();
         if (noise.IsCompressed()) noise.Decompress();
         noise.ClearMipmaps();
         noise.Convert(Image.Format.Rgb8);

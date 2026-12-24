@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/slutscen_holger_haller.png-1d53e190f1fdfe6cfe
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

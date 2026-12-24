@@ -358,7 +358,7 @@ def _skrothog(c: Canvas, x: float, foot: float, v: int) -> None:
 
 
 def sheet() -> Sheet:
-    s = Sheet(1400)
+    s = Sheet()
     # Markskuggor: läggs under träd, buskar och block.
     for i, (rx, ry) in enumerate([(56, 20), (30, 11), (78, 26)]):
         c = s.new(f"skugga_{i}", int(rx * 2.6), int(ry * 3), (rx * 1.3, ry * 1.5), seed=9000 + i)

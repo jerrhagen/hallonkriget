@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/byggplats_3x3.png-5a4d5c17ac7335b06d2d1eb6d8f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

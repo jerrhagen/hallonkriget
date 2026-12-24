@@ -28,12 +28,7 @@ def sheets() -> dict[str, Sheet]:
 
 
 def build() -> dict[str, str]:
-    """Anropas av art/render.py. Bilderna skrivs av rendera.py, som gör det parallellt."""
+    """Anropas av art/render.py. Bilderna och terrang.json skrivs av rendera.py, som gör det parallellt."""
     from terrain import rendera
     rendera.main()
     return {}
-
-
-def meta() -> dict:
-    """Skrivs till terrang.json: varje bilds plats i arket och dess fotpunkt."""
-    return {name: sheet.meta() for name, sheet in sheets().items()}
