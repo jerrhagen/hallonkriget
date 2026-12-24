@@ -62,3 +62,22 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 
 ## Uppdrag 9 Kaffebrist
 - Bilden före: en enda böna under glaskupa. Bästa bilden hittills.
+- 0:01 Målet "Tio höns ur logen". Logen: rutan om Höns-chocktruppen säger allt: "Skrämmer ut folk, men för att ta ett hus krävs det händer. 10 stycken på en gång. Väntar på höna och syfingerborgar". Bästa kortet i spelet: på en gång vet jag att jag behöver både höns och folk.
+- Gårdsboken: syfingerborgar = 1 järn ger tio, i Smedjan. "Hjälm i minsta storleken."
+- Gårdsboken kallar dem Räfsbrigaden och Högaffelgardet, hela resten av spelet säger Krattkompaniet och Dörrvakten (jag är Torpet). Trodde att det var andra soldater.
+- B över en vara i Logens panel slår upp Logen, inte varan man pekar på.
+- 1:10-2:40 råden kommer i takt: rosteriet, sjutton rekryter, syfingerborgen räcker, en smedja till, kaffepyssling före rasten. Jag vet hela tiden vad nästa sak är och väljer ordningen själv. Uppdraget är roligare än 7 som ekonomi.
+- 2:30 åker i sluttningen: gick lika lätt som på slätten, ramen lutar med backen. Enda som skaver är den röda raden "Marken är ojämn. Hantlangarna jämnar den först".
+- 4:00 Lillstugan: "Ett hus står utan" i rött på Bonde. Utmärkt.
+- 7:45 "Fyra man går mot Rosteriet. De är där om en minut." Rätt hus, rätt antal, rätt tid. Så ska varslet vara.
+- 9:08 efter Logen-kön: Smedjan turas om och gör lock i stället för gaffel som fattas? (0 gafflar, 1 lock, 6 mössor)
+- 8:56 "Tio höns med syfingerborg står uppställda på gården. Det är första gången i svensk historia." Målet ett klart efter 9 minuter.
+- Rutan för gruppen: "Höns-chocktruppe" är avhugget, namnet går in under skålen (n48).
+- Skift och klick i Logen ger fem. I Lillstugan ger det en. Sjutton rekryter är sjutton klick, högst sex åt gången.
+- 13:18 andra vågen, sju man mot Rosteriet: rätt varsel, en minut. Tre sekunder senare överskrivet av "Utrustning till sex, och en tom loge" igen.
+- 14:30 vann mot sju, förlorade fem: jag hade delat upp folket. Rådet hade sagt det: "Ställ alla på ett ställe öster om rosteriet".
+- 17:18 tredje vågen, "gardet och kavalleriet": alla samlade, 2 mot 4. 
+- 17:59 "Nu har Holger ingen fler att skicka. Samla minst tjugofem ... Gå alla på en gång till den inringade pallen, strax efter rasten, och stå där i tjugo sekunder." Bästa rådet i hela spelet: vad, hur många, när, var, hur länge.
+- 20:00 rasten: 11 av 24 fick surrogat, resten tappar humör från 75 till 45 %. 21:15 "Det står ingenting på bordet i kafferepet": säden har gått till höns, surrogat och bröd samtidigt. Sixten sade "bygg en åker och en bagarstuga" vid 7:00. Jag byggde åkrarna men inte bagarstugan. Mitt fel, och jag förstår det. BRA.
+- 24:54 anfallet med 33. "Dörrvakten: tar mjölkpallen. 6 sekunder kvar." Hönsen springer hem åt alla håll. 25:50 vunnet. Avgörandet: kameran går till pallen, röda flaggan, soldaterna runt den, en höna som har somnat på vägen. "En höna har somnat på stående fot. Det gör de när humöret är lågt." DEN BÄSTA STUNDEN i hela speltestet (bild s5-mjolkpallen_tagen). 
+- Slangbellorna: "Slut på skott. Hämtar i logen" mitt i anfallet, tre man på väg hem. Lärde mig: titta på kartet före anfall (18/30 stod där).
