@@ -115,6 +115,9 @@ public partial class WorldView : Node2D
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
         Places = new Places();
+        // Husens bilder läses på andra trådar medan marken läggs, och ska visas först när den är klar.
+        foreach (var b in match.State.Buildings)
+            if (b.Stage == BuildingStage.Done) BuildingView.ArtOf(b, match.State)?.PrepareDone();
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -122,6 +125,7 @@ public partial class WorldView : Node2D
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
+        _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
@@ -137,7 +141,11 @@ public partial class WorldView : Node2D
         AddChild(_underfoot = new Underfoot());
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
-        _objects.AddChild(_standing = new Standing(map));
+        _objects.AddChild(_standing = new Standing(map, (p, sprites) =>
+        {
+            _reaped.Remove(p);
+            _props.AddStanding(p, sprites);
+        }));
         AddChild(Effects = new Effects(marks));
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
@@ -190,6 +198,7 @@ public partial class WorldView : Node2D
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
         _standing.Show(view);
+        _standing.Fill(FillTime);
         _view = near;
         Life.Advance(seconds, view, zoom);
         _undergrowth.Advance(seconds);
@@ -524,22 +533,33 @@ public partial class WorldView : Node2D
         _field.Read(map, HasHouse, IsUnderDoor);
         _ground.Rebuild(_changed);
         // Det som står på en ruta beror också på grannarna: vassen på vattnet, bråten på husen.
-        var stale = new SortedSet<int>();
+        _stale.Clear();
         foreach (var p in _changed)
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++)
         {
             var q = new TilePoint(p.X + dx, p.Y + dy);
-            if (map.Inside(q)) stale.Add(map.Index(q));
+            if (!map.Inside(q) || _isStale[map.Index(q)]) continue;
+            _isStale[map.Index(q)] = true;
+            _stale.Add(map.Index(q));
         }
-        foreach (int i in stale)
+        _stale.Sort();
+        // När matchen öppnas är det hela kartan. Då ställs bara det som syns dit nu, och resten efterhand.
+        bool all = _stale.Count > map.TileCount / 2;
+        foreach (int i in _stale)
         {
-            var sprites = new List<Sprite2D>();
-            _reaped.Remove(map.PointOf(i));
-            _props.AddStanding(map.PointOf(i), sprites);
-            _standing.Set(map.PointOf(i), sprites);
+            _isStale[i] = false;
+            if (all) _standing.SetLater(map.PointOf(i));
+            else _standing.Set(map.PointOf(i));
         }
     }
+
+    /// <summary>Rutorna vars stående saker ska ställas om, i ordning, och vilka som redan är med.</summary>
+    private readonly List<int> _stale = new();
+    private bool[] _isStale = System.Array.Empty<bool>();
+
+    /// <summary>Så många millisekunder av en bildruta får gå till det som står utanför bilden, tills allt är på plats.</summary>
+    private const float FillTime = 1.5f;
 
     /// <summary>Stigrutorna som väntar på grus: 1 beställd, 2 stenen ligger där, 3 den krattas ut (WayWork).</summary>
     private Dictionary<TilePoint, int> _gravelling = new(), _gravelled = new();

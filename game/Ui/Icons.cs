@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
@@ -26,20 +27,74 @@ public static class Icons
         return ResourceLoader.Exists(path) ? path : null;
     }
 
+    /// <summary>
+    /// Bilden i full storlek. Varornas och symbolernas sparas, men husens är flera megabyte var och läses igen den gång
+    /// de ska visas i en ny storlek.
+    /// </summary>
     private static Image? Source(string path)
     {
         if (Sources.TryGetValue(path, out var known)) return known;
-        var image = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path).GetImage() : null;
-        if (image is not null)
+        if (!ResourceLoader.Exists(path)) return Sources[path] = null;
+        if (IsHouse(path)) return Full(Read(path));
+        return Sources[path] = Full(Read(path));
+    }
+
+    private static bool IsHouse(string path) => path.Contains("/buildings/");
+
+    /// <summary>Det som måste hämtas på huvudtråden: bilden, och för ett hus delarna som rör sig.</summary>
+    private static (string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts) Read(string path)
+    {
+        var image = (Asked.Remove(path) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path)).GetImage();
+        return (path, image, HouseArt.PartsOn(path, image.GetWidth()));
+    }
+
+    private static Image Full((string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts) from)
+    {
+        var image = from.Image;
+        if (image.IsCompressed()) image.Decompress();
+        image.ClearMipmaps();
+        image.Convert(Image.Format.Rgba8);
+        if (from.Parts is { } parts) HouseArt.AddParts(image, parts.Sheet, parts.Parts);
+        // Husen har luft ovanför taket. Varorna och symbolerna behåller sin ruta, så att de är lika stora.
+        return IsHouse(from.Path) && image.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used ? image.GetRegion(used) : image;
+    }
+
+    private static readonly HashSet<string> Asked = new();
+
+    /// <summary>Börjar läsa husens bilder i bakgrunden, för Prepare.</summary>
+    public static void Begin(IEnumerable<string> houses)
+    {
+        foreach (string path in houses)
+            if (!Prepared.Contains(path) && Asked.Add(path)) ResourceLoader.LoadThreadedRequest(path);
+    }
+
+    private static readonly HashSet<string> Prepared = new();
+
+    /// <summary>
+    /// Räknar om många ikoner på en gång, på alla kärnor. Byggfliken har trettio hus, och ett i taget tog de över en halv
+    /// sekund av den första bildrutan.
+    /// </summary>
+    public static void Prepare(CanvasItem on, IReadOnlyCollection<string> houses, float size)
+    {
+        int pixels = Mathf.RoundToInt(size * PixelScale(on));
+        var read = new List<(string Path, Image Image, (Image, PartSpec[])? Parts)>();
+        foreach (string path in houses)
+            if (!Scaled.ContainsKey((path, pixels)) && ResourceLoader.Exists(path)) read.Add(Read(path));
+        var done = new Image[read.Count];
+        Parallel.For(0, done.Length, i => done[i] = Resized(Full(read[i]), pixels));
+        for (int i = 0; i < done.Length; i++)
         {
-            if (image.IsCompressed()) image.Decompress();
-            image.ClearMipmaps();
-            image.Convert(Image.Format.Rgba8);
-            HouseArt.AddParts(path, image);
-            // Husen har luft ovanför taket. Varorna och symbolerna behåller sin ruta, så att de är lika stora.
-            if (path.Contains("/buildings/") && image.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used) image = image.GetRegion(used);
+            Scaled[(read[i].Path, pixels)] = ImageTexture.CreateFromImage(done[i]);
+            Prepared.Add(read[i].Path);
         }
-        return Sources[path] = image;
+    }
+
+    private static Image Resized(Image image, int pixels)
+    {
+        float scale = pixels / (float)Mathf.Max(image.GetWidth(), image.GetHeight());
+        image.Resize(Mathf.Max(1, Mathf.RoundToInt(image.GetWidth() * scale)), Mathf.Max(1, Mathf.RoundToInt(image.GetHeight() * scale)),
+            Image.Interpolation.Lanczos);
+        return image;
     }
 
     /// <summary>Bilden så stor att den får plats i en ruta med sidan pixels, i skärmpunkter.</summary>
@@ -48,13 +103,7 @@ public static class Icons
         if (Scaled.TryGetValue((path, pixels), out var known)) return known;
         Texture2D? texture = null;
         if (Source(path) is { } source)
-        {
-            float scale = pixels / (float)Mathf.Max(source.GetWidth(), source.GetHeight());
-            var copy = (Image)source.Duplicate();
-            copy.Resize(Mathf.Max(1, Mathf.RoundToInt(source.GetWidth() * scale)), Mathf.Max(1, Mathf.RoundToInt(source.GetHeight() * scale)),
-                Image.Interpolation.Lanczos);
-            texture = ImageTexture.CreateFromImage(copy);
-        }
+            texture = ImageTexture.CreateFromImage(Resized(IsHouse(path) ? source : (Image)source.Duplicate(), pixels));
         return Scaled[(path, pixels)] = texture;
     }
 
@@ -62,7 +111,11 @@ public static class Icons
     public static float PixelScale(CanvasItem item) => Mathf.Max(0.1f, item.GetViewport().GetFinalTransform().X.X);
 
     /// <summary>Glöm de omräknade bilderna, när fönstret har bytt storlek.</summary>
-    public static void Forget() => Scaled.Clear();
+    public static void Forget()
+    {
+        Scaled.Clear();
+        Prepared.Clear();
+    }
 
     /// <summary>Ritar bilden mitt i rutan. Anropas från kontrollens _Draw.</summary>
     public static void Draw(Control on, string path, Rect2 box, float alpha = 1)

@@ -427,7 +427,7 @@ public sealed class TerrainProps
         if (!stone) return;
         // Lasset är tippat mitt på stigen. När någon krattar ut det ritas högen av WayWork i stället, på samma ställe.
         var heap = LifeArt.Pick("grushog", p.X + p.Y);
-        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
+        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, LifeArt.Sheet, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
     }
 
     /// <summary>Väntar stigrutan på grus? 0 nej, 1 beställd, 2 stenen ligger där. Sätts av WorldView.</summary>
