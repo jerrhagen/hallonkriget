@@ -40,14 +40,16 @@ public partial class GoodsPile : Node2D
     {
         _texture = Texture(good);
         _size = SizeOf(good);
-        _machine = good is "vedkatapult" or "traktor";
+        _machine = good is "vedkatapult" or "traktor" or "angpiska" or "skrinda";
         Position = foot;
     }
 
     /// <summary>Småsaker är mindre än knippen och säckar, men inte skalenliga: man ska se vad det är.</summary>
     private static float SizeOf(string good) => good switch
     {
-        "vedkatapult" or "traktor" => 74,
+        "vedkatapult" or "traktor" or "angpiska" or "skrinda" => 74,
+        "ko" or "hast" => 46,
+        "cykel" => 40,
         "ho" or "timmer" or "brador" => 32,
         "agg" or "korv" or "syfingerborgar" or "kaffe" or "hallon" or "kart" or "sylt" or "surrogatkaffe" or "svagdricka" or "saft" or "stickad_mossa" => 24,
         _ => 28,
@@ -62,7 +64,8 @@ public partial class GoodsPile : Node2D
     private static Texture2D? Texture(string good)
     {
         if (Textures.TryGetValue(good, out var known)) return known;
-        string path = $"res://art/goods/{good}.png";
+        // Kons och hästens ikon är bara huvudet. På marken sitter de i sin kont, som när de bärs.
+        string path = $"res://art/goods/{(good is "ko" or "hast" ? good + "_bars" : good)}.png";
         return Textures[good] = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 

@@ -196,7 +196,7 @@ public sealed class Waiting
     public int Gear(Building b, int good) => b.InputCount(good) - Equipping(b).Sum(u => u.Gear.Where(a => a.Good == good).Sum(a => a.Count * u.Squad));
 
     public bool CanEquip(Building b, UnitDef unit) =>
-        Recruits(b) >= unit.Recruits && unit.Gear.All(a => Gear(b, a.Good) >= a.Count * unit.Squad);
+        !State.HasMost(b.Owner, unit) && Recruits(b) >= unit.Recruits && unit.Gear.All(a => Gear(b, a.Good) >= a.Count * unit.Squad);
 
     // ---- I armén ----
 

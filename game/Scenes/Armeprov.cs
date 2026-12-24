@@ -15,7 +15,7 @@ namespace Hallonkriget.Game;
 ///     res://Scenes/Stridsprov.tscn -- --visa=armeer      uppställda mitt emot varandra
 ///                                     --visa=moter       marscherar mot varandra och drabbar samman
 ///                                     --visa=tjugo       tjugo mot tjugo, bara räfsor
-///                                     --visa=nya         enheterna som är avstängda i units.json, i strid
+///                                     --visa=nya         lägrens egna fyra i strid: Rosa och ångpiskan mot höskrindan och cykelkåren
 ///                                     --visa=nya-stilla  samma, uppställda
 ///
 /// --akning låter kameran gå längs Torpets led, längs Storgårdens och sedan ut över slaget. --sekunder=18 avslutar.

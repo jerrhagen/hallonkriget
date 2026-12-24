@@ -64,7 +64,7 @@ public partial class Narrator
                     Prank("bortjagad_andra", e.At, ("djur", s.ScoutOf(e.Player)?.IsCat == true ? "katt" : "hund"));
                 break;
             case GameEventKind.AteTreat when mine:
-                Prank("potatis", e.At);
+                Prank(s.Data.Goods[e.Good].Id == "ho" ? "ho" : "potatis", e.At);
                 break;
             case GameEventKind.ChurchBegan when mine:
                 Prank("kyrktid", e.At);

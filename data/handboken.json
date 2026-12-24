@@ -31,7 +31,7 @@
         "# Ingen skadas",
         "Man slår med räfsa, och den som blir slagen blir på sämre humör. Den som tappar allt sitt humör ger upp, lägger ifrån sig verktyget och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar hen igen.",
         "# Allt görs på gården",
-        "Räfsan är en gran som har sågats och snickrats. Mössan har varit ett får. Bara kaffe, verktyg och bensin får köpas, och det görs i lanthandeln.",
+        "Räfsan är en gran som har sågats och snickrats. Mössan har varit ett får. Bara kaffe, verktyg, bensin och cyklar får köpas, och det görs i lanthandeln.",
         "# Kaffet är heligt",
         "Var {ordning:units.rules.coffee_break_minutes} minut sätter sig soldaterna och dricker kaffe, också mitt i ett anfall. På söndagen mellan klockan {ord:humor.church.from_hour} och {ord:humor.church.to_hour} är det kyrktid. Då slår ingen människa en annan, och inga hus tas. Gäss är inte troende.",
         "# Så tar kriget slut",
@@ -131,7 +131,7 @@
       "ingress": "Grannen kommer. Frågan är vad som står i vägen.",
       "text": [
         "När en fientlig armé bryter upp säger berättaren till, och Sixten eller Major räknar dem. Följ ringen på minikartan och ställ alla på ett ställe.",
-        "- Gärdsgård av sten tål {buildings.gardsgard.wall}, staket av brädor {buildings.staket.wall}. Räfsor och gäss kommer inte förbi. Vedkatapulten, traktorn och fläskkavalleriet slår sönder dem.",
+        "- Gärdsgård av sten tål {buildings.gardsgard.wall}, staket av brädor {buildings.staket.wall}. Räfsor och gäss kommer inte förbi. Suggor, traktorer, Rosa, vedkatapulten och ångpiskan slår sönder dem.",
         "- Vedtraven har en vedkastare som når {ord:units.vedtraven.range} rutor. Den tiger när veden är slut.",
         "- Hunden i kojan biter den som kommer inom {ord:units.hundkojan.reach} rutor, och vill ha korv.",
         "- Råttfällor läggs ut från fliken Armé, högst {ord:regel.fallor}. Den som kliver i en tappar {regel.falla_skada} i humör.",
@@ -158,9 +158,9 @@
       "ingress": "Husen är nästan desamma. Folket är det inte.",
       "text": [
         "# Torpet",
-        "Pysslingar gör allt arbete. De bär lite, går fort och är rädda för hundar. Hönshuset och rosteriet står redan när matchen börjar, men båda äter säd, så åkern kan inte vänta. Senare får hönsen hjälm, och Algot bygger vedkatapult. Armén går ut i det som blev över.",
+        "Pysslingar gör allt arbete. De bär lite, går fort och är rädda för hundar. Hönshuset och rosteriet står redan när matchen börjar, men båda äter säd, så åkern kan inte vänta. Senare får hönsen hjälm och kon sadel, och Algot bygger vedkatapult. Armén går ut i det som blev över.",
         "# Storgården",
-        "Drängar och pigor. De bär dubbelt och tar det lugnare, och var {ordning:minuter:humor.pipe.every_seconds} minut stannar var och en på stigen och röker pipa. Ladugården och mjölkpallen står redan när matchen börjar, men kon vill ha äng och brunn. Senare rider man på suggor och kör traktor. Armén är folk från granngårdarna, med samma mössa och armbindel."
+        "Drängar och pigor. De bär dubbelt och tar det lugnare, och var {ordning:minuter:humor.pipe.every_seconds} minut stannar var och en på stigen och röker pipa. Ladugården och mjölkpallen står redan när matchen börjar, men kon vill ha äng och brunn. Senare rider man på suggor, kör traktor och lånar prästens cyklar. Armén är folk från granngårdarna, med samma mössa och armbindel."
       ]
     },
     {
@@ -232,9 +232,9 @@
 
   "varugrupper": [
     { "titel": "Till bygget och smedjan", "varor": ["timmer", "brador", "ved", "sten", "skrot", "jarn", "verktyg", "skinn", "lader"] },
-    { "titel": "Till armén", "varor": ["rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans", "traktor", "bensin"] },
+    { "titel": "Till armén", "varor": ["rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "angpiska", "tralans", "traktor", "bensin", "skrinda", "cykel"] },
     { "titel": "Från åkern och snåret", "varor": ["sad", "potatis", "ho", "mjol", "hallon", "kart", "vatten"] },
-    { "titel": "Från djuren", "varor": ["agg", "mjolk", "ull", "hona", "gas", "gris", "sugga"] },
+    { "titel": "Från djuren", "varor": ["agg", "mjolk", "ull", "hona", "gas", "gris", "sugga", "ko", "hast"] },
     { "titel": "På bordet", "varor": ["pannkakor", "sylt", "korv", "knackebrod", "abborre", "svagdricka", "saft", "kaffe", "surrogatkaffe"] }
   ],
 
@@ -252,13 +252,13 @@
     "bagarstugan": { "text": "Bakar knäckebröd av mjöl, vatten och ved, {ord:buildings.bagarstugan.recipes.0.out.knackebrod} åt gången.", "rad": "Gårdens vardagsmat. När folket blir fler behövs en till." },
     "kafferepet": { "text": "Här äter alla. Bordet rymmer {buildings.kafferepet.table} portioner, högst {buildings.kafferepet.per_food} av varje slag.", "rad": "Kaffet är låst här från början, så att det räcker till eleverna. Ett klick på låset släpper fram det." },
     "lillstugan": { "text": "Lär upp nytt folk, en i taget. Det kostar kaffe, och för de flesta yrken ett verktyg.", "rad": "Kön rymmer {ord:buildings.lillstugan.school.queue}. Det måste finnas en ledig säng." },
-    "lanthandeln": { "text": "Byter det gården gör mot kaffe och verktyg. Handlaren gör inget byte förrän du har valt ett.", "rad": "Stängt på söndagar." },
+    "lanthandeln": { "text": "Byter det gården gör mot kaffe och verktyg, och på Storgården också mot bensin och cyklar. Handlaren gör inget byte förrän du har valt ett.", "rad": "Stängt på söndagar." },
     "rosteriet": { "text": "Rostar säd till surrogatkaffe, {ord:buildings.rosteriet.recipes.0.out.surrogatkaffe} koppar åt gången.", "rad": "Torpet har ett från början. Kaffet duger till eleverna, och på rasten är det bättre än inget." },
     "angen": { "text": "Slåtterkarlen slår hö på ängen intill och hässjar det.", "rad": "Ängen växer igen och tar aldrig slut." },
     "honshuset": { "text": "Hönsen äter säd och värper ägg. Torpet kan också föda upp höns till chocktruppen.", "rad": "Torpet har ett från början, men hönsen vill ha säd. Ägg går att byta mot kaffe." },
     "gashagen": { "text": "Föder upp gäss på säd. {Ord:units.gasskvadronen.squad} gäss blir en skvadron.", "rad": "En gås behöver varken rekryt eller verktyg." },
     "grisstian": { "text": "Potatis och hö blir gris till slakteriet. Storgården kan också föda upp suggor att rida på.", "rad": "Behöver en åker som odlar potatis." },
-    "ladugarden": { "text": "Kor på hö och vatten ger mjölk, {ord:buildings.ladugarden.recipes.0.out.mjolk} kannor åt gången.", "rad": "Storgården har en från början. Huset är stort, så på Torpet får man spara plats i tid." },
+    "ladugarden": { "text": "Kor på hö och vatten ger mjölk, {ord:buildings.ladugarden.recipes.0.out.mjolk} kannor åt gången. Här får också Torpet sin Rosa, och Storgården hästen till skrindan.", "rad": "Storgården har en från början. Huset är stort, så på Torpet får man spara plats i tid." },
     "farhagen": { "text": "Får på hö ger ull till mössorna.", "rad": "Ställ den vid ängen." },
     "fiskeboden": { "text": "Fiskaren drar abborre ur sjön. Fisken går rakt på bordet.", "rad": "Den mat som går fortast att få fram." },
     "barplockarstugan": { "text": "Plockar hallon i snåret och kårt under plommonträden.", "rad": "Hallonen blir sylt och saft, kårten blir skott till slangbellorna. Den som håller snåret bestämmer vem som plockar där." },
@@ -275,8 +275,8 @@
     "staket": { "text": "Brädor på stolpar, en ruta i taget. Tål {buildings.staket.wall}.", "rad": "Står färdigt på {ord:buildings.staket.build_seconds} sekunder." },
     "vedtraven": { "text": "En vedkastare bakom traven kastar ved på fiender inom {ord:units.vedtraven.range} rutor.", "rad": "Tiger när veden är slut." },
     "hundkojan": { "text": "Hunden biter fiender inom {ord:units.hundkojan.reach} rutor och skrämmer höns och pysslingar.", "rad": "Äter korv. Torpet får ha {en:buildings.hundkojan.max_per_player.torpet}, Storgården {en:buildings.hundkojan.max_per_player.storgarden}." },
-    "uppfinnarverkstan": { "text": "Algots verkstad. Här byggs vedkatapulten.", "rad": "Katapulten bärs till logen, där {ord:units.vedkatapulten.recruits} rekryter tar hand om den." },
-    "maskinhallen": { "text": "Här skruvas traktorn ihop av järn och brädor.", "rad": "Traktorn behöver också bensin. Den köps i Lanthandeln." },
+    "uppfinnarverkstan": { "text": "Algots verkstad. Här byggs vedkatapulten och ångpiskan.", "rad": "Båda är tunga. Katapulten bärs till logen, där {ord:units.vedkatapulten.recruits} rekryter tar hand om den." },
+    "maskinhallen": { "text": "Här skruvas traktorn ihop av järn och brädor, och här snickras höskrindan.", "rad": "Traktorn behöver också bensin. Den köps i Lanthandeln." },
     "mjolkpallen": { "text": "Mejeribilen kommer klockan {ord:regel.mejeribilen} på morgonen, tar högst {ord:buildings.mjolkpallen.morning_trades} kannor mjölk och lämnar en kopp kaffe för varje.", "rad": "Storgården har en från början. Bilen kommer inte på söndagen, och väntar inte." }
   },
 
@@ -290,7 +290,7 @@
     "jarn": "Allt som är hårt på gården.",
     "sad": "Mjöl, höns, gäss, svagdricka och surrogat. Det blir aldrig för mycket.",
     "potatis": "Till grisarna. Suggor stannar gärna vid den.",
-    "ho": "Till kor, får och grisar.",
+    "ho": "Till kor, får och grisar. Rosa stannar alltid vid det.",
     "hallon": "Det som kriget gäller. Blir sylt eller saft.",
     "kart": "Omogna plommon. Hårda, och lagom stora för en slangbella.",
     "agg": "Till pannkakor, till handlaren och till att kasta.",
@@ -322,7 +322,12 @@
     "lader": "Slangbellor och sadlar.",
     "bensin": "Till traktorn. En dunk räcker i {ord:minuter:units.traktorn.fuel.seconds} minuter.",
     "vedkatapult": "Bärs till logen i delar.",
-    "traktor": "Skruvas ihop hemma på gården."
+    "traktor": "Skruvas ihop hemma på gården.",
+    "ko": "Rosa. Gården får bara ha {en:units.rosa.most_per_farm} ute.",
+    "angpiska": "En brygghuspanna på hjul, med {=fyra} mattpiskor.",
+    "hast": "Brunte. Drar höskrindan och har egen hatt.",
+    "skrinda": "Den som annars kör hem höet.",
+    "cykel": "Prästens. Lånas ut i lanthandeln mot mjölk eller korv."
   },
 
   "folk": {
@@ -357,7 +362,7 @@
     "garvare": "Gör läder av skinn.",
     "vedkastare": "Står bakom vedtraven och kastar.",
     "uppfinnare": "Bygger katapulter efter Algots ritning.",
-    "maskinist": "Skruvar ihop traktorer."
+    "maskinist": "Skruvar ihop traktorer och skrindor."
   },
 
   "enheter": {
@@ -369,7 +374,11 @@
     "honschocktruppen": { "text": "{Ord:units.honschocktruppen.squad} höns med syfingerborgar på huvudet. Kastar ägg på {ord:units.honschocktruppen.range} rutors håll.", "bra": "Snabba och svåra att hinna undan.", "akta": "Rädda för hundar och traktorn. Kan inte ta hus." },
     "vedkatapulten": { "text": "Kastar ved {ord:units.vedkatapulten.range} rutor och träffar alla som står tätt. Slår sönder murar.", "bra": "Bakom en bred front, mot den som står still.", "akta": "Kan inte skjuta på någon som är närmare än {ord:units.vedkatapulten.min_range} rutor." },
     "flaskkavalleriet": { "text": "En dräng med lans på en sugga. Rider sönder gärdsgårdar.", "bra": "Snabbt, och stormar hårdast av alla. Gå runt och ta skyttarna.", "akta": "Suggan stannar om det finns potatis i närheten." },
-    "traktorn": { "text": "Tål mest av allt, kör igenom murar och skrämmer höns.", "bra": "Först genom gärdsgården, med gardet efter.", "akta": "Står still utan bensin. En dunk räcker i {ord:minuter:units.traktorn.fuel.seconds} minuter." },
+    "traktorn": { "text": "Tål mycket, kör igenom murar och skrämmer höns.", "bra": "Först genom gärdsgården, med gardet efter.", "akta": "Står still utan bensin. En dunk räcker i {ord:minuter:units.traktorn.fuel.seconds} minuter." },
+    "rosa": { "text": "En ko med en pyssling på ryggen. Tål mest av allt och går rakt igenom gärdsgårdar.", "bra": "Först av alla, med räfsorna bakom. Hon tar stötarna.", "akta": "Går inte förbi hö. Gården får bara ha {en:units.rosa.most_per_farm} ute." },
+    "angpiskan": { "text": "Brygghuspannan på hjul, med mattpiskor som går runt. Den som stormar rakt på den ångrar sig.", "bra": "Där suggorna kommer. Låt dem springa in i den.", "akta": "Långsam. Eldas med ved, och ett lass räcker i {ord:minuter:units.angpiskan.fuel.seconds} minuter." },
+    "hoskrindan": { "text": "Brunte drar {ord:units.hoskrindan.recruits} pojkar med slangbella på ett hölass. Skjuter {ord:units.hoskrindan.range} rutor.", "bra": "Bakom fronten, och snabbt någon annanstans när det blir trångt.", "akta": "Kommer inte fram i myr. Gården får bara ha {en:units.hoskrindan.most_per_farm} ute." },
+    "cykelkaren": { "text": "Prästens cyklar, med räfsan längs ramen. Fortast av allt folk.", "bra": "Runt fronten och in i ett hus som ingen vaktar.", "akta": "Tål nästan ingenting, och kommer inte fram i myr." },
     "gubben": { "text": "Algot eller Holger, med salthagelbössa. Träffar var {ordning:units.gubben.hit_one_in} gång, men den som träffas går hem direkt.", "bra": "Hemma vid stugan, där han laddar om.", "akta": "Har {ord:units.gubben.max_shots} skott. Sedan ska han hem." },
     "vedtraven": { "text": "Ett hus som kastar ved. En vedkastare står bakom traven.", "bra": "Där vägen är smal.", "akta": "Vedkatapulten når längre." },
     "hundkojan": { "text": "En hund i kedja. Når {ord:units.hundkojan.reach} rutor.", "bra": "Vid det som katten annars tar.", "akta": "Behöver korv för att bli sig själv igen efter ett slagsmål." }

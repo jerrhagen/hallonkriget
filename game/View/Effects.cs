@@ -289,12 +289,12 @@ public partial class GroundMarks : Node2D
     }
 
     /// <summary>Två hjulspår från en punkt till en annan.</summary>
-    public void AddTrack(Vector2 from, Vector2 to, float seconds)
+    public void AddTrack(Vector2 from, Vector2 to, float seconds, bool single)
     {
         var way = to - from;
         // Marken ses snett uppifrån: på tvären är spåren närmare varandra i höjdled
         var side = new Vector2(-way.Y, way.X * 0.55f).Normalized() * 13;
-        foreach (int k in new[] { -1, 1 })
+        foreach (int k in single ? new[] { 0 } : new[] { -1, 1 })
         {
             var s = LifeArt.Get("hjulspar");
             Add(LifeArt.Texture, s.Target, s.Region, new Transform2D(way.Angle(), new Vector2(way.Length() / 28, 1), 0, (from + to) / 2 + side * k), seconds);

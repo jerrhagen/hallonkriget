@@ -21,6 +21,7 @@ public static class PersonTexts
         ["rafsa"] = ("en räfsa", "räfsor"), ["hogaffel"] = ("en högaffel", "högafflar"), ["tralans"] = ("en trälans", "trälansar"),
         ["slangbella"] = ("en slangbella", "slangbellor"), ["kastrullock"] = ("ett kastrullock", "kastrullock"), ["stickad_mossa"] = ("en mössa", "mössor"),
         ["verktyg"] = ("ett verktyg", "verktyg"), ["abborre"] = ("en abborre", "abborrar"), ["vedkatapult"] = ("en vedkatapult", "vedkatapulter"), ["traktor"] = ("en traktor", "traktorer"),
+        ["ko"] = ("en ko", "kor"), ["hast"] = ("en häst", "hästar"), ["skrinda"] = ("en skrinda", "skrindor"), ["angpiska"] = ("en ångpiska", "ångpiskor"), ["cykel"] = ("en cykel", "cyklar"),
     };
 
     /// <summary>Hus som man inte är i.</summary>
@@ -69,6 +70,7 @@ public static class PersonTexts
     public static string? Odd(GameState state, Person p) => p.Pause switch
     {
         PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
+        PauseKind.Treat when p.Unit >= 0 && state.Data.Units[p.Unit].Id == "rosa" => "Rosa äter hö. Hötappen på metspöet är inte lika intressant längre.",
         PauseKind.Treat => "Suggan äter potatis. Det går inte att resonera med henne.",
         PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
         PauseKind.FullTable => "Väntar på en plats vid bordet.",
