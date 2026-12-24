@@ -14,9 +14,11 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 - *Inget mot grannen.* Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting, så två hus intill varandra står på samma avsats med en mur runt båda.
 - *Marken under är densamma.* Simuleringen jämnar ut slänten över två rutor, och muren ritas ovanpå den. Nätet har alltså inget steg vid muren. Att ge marken ett riktigt steg hade krävt att höjderna runt huset inte följde med, och det är en regeländring som fick vänta.
 
-**Backens form (`game/View/SlopeMarks.cs`).** Korta, tunna tuschstreck som följer höjdkurvan, med ett par hack nedför backen under sig. Brantare mark får fler och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Strecken ligger på öppet gräs, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
+**Backens form (`game/View/SlopeMarks.cs`).** Grupper av korta kilformade tuschstreck nedför backen, som en tecknare skuggar en slänt och som på en gammal karta: tre till sex streck bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Strecken ligger på marken, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
 
-- *Längs höjdkurvan och inte nedför backen.* En höjdkurva ser likadan ut i bild som på marken, eftersom hela kurvan lyfts lika mycket. Streck nedför backen hade dragits ut eller tryckts ihop av lyftet; därför är det bara de korta hacken som går åt det hållet.
+- *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
+- *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
+- *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
 
 **Berget (`mark_berg`, `mark.gdshader`).** Branten är berg i tusch: stora oregelbundna hällar med sprickor emellan, en ljus sida åt vänster och en mörk åt höger, streck efter skiktningen, lav och mossa. Första försöket var block i rader och såg ut som en murad vägg.
@@ -28,7 +30,7 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 **Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. På plan mark syns ingenting av det här, och på Slätten nästan ingenting. Bildrutor per sekund är inte mätta mot main.
 
-Bilder, före och efter: `docs/stilprov/kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg` och `kullar2-berg-zoom10.jpg`.
+Bilder, före och efter: `docs/stilprov/kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg`, `kullar2-snar-zoom10.jpg`, `kullar2-snar-zoom17.jpg` och `kullar2-berg-zoom10.jpg`. Åsen med vakten i snåret: `kullar-arme.jpg`.
 
 ## 2026-12-24: Kuperad terräng (F16)
 
