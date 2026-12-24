@@ -116,37 +116,32 @@ def _murbit_v(c: Canvas, cx: float, y0: float, y1: float) -> None:
         tuft(c, cx + s * r.uniform(10, 14), r.uniform(y0 + 8, y1 + 4), r.uniform(8, 12), GRAS + GRAS_GUL, n=5)
 
 
-def _dike(c: Canvas, line: list, wide: float, vatten: bool) -> None:
-    """Ett grävt dike: en mörk, fuktig fåra, ibland med en strimma vatten. Vyn vrider bitarna efter vägen och strör ut starren."""
+def _dike(c: Canvas, cx: float, cy: float, l: float, vatten: bool) -> None:
+    """
+    En bit av ett grävt dike. Bitarna läggs omlott längs vägen, vridna efter den (Countryside.cs), så allt tonar ut mot ändarna:
+    då syns inga skarvar. Botten är mörk och fuktig, med gräs som hänger ner från båda sidor.
+    """
     r = c.rng
-    n = 9
-    pts = []
-    for i in range(n):
-        t = i / (n - 1) * (len(line) - 1)
-        k = min(int(t), len(line) - 2)
-        f = t - k
-        pts.append((line[k][0] + (line[k + 1][0] - line[k][0]) * f + r.uniform(-1, 1), line[k][1] + (line[k + 1][1] - line[k][1]) * f + r.uniform(-1, 1)))
-    dx, dy = line[-1][0] - line[0][0], line[-1][1] - line[0][1]
-    ln = math.hypot(dx, dy)
-    nx, ny = -dy / ln, dx / ln
 
-    def band(w0: float, off: float = 0.0):
-        up, down = [], []
-        for i, (x, y) in enumerate(pts):
-            w = w0 / 2 * r.uniform(0.85, 1.12)
-            up.append((x + nx * (off + w), y + ny * (off + w)))
-            down.append((x + nx * (off - w), y + ny * (off - w)))
-        return up + down[::-1]
+    def spole(w: float, h: float, dy: float = 0.0):
+        return [(cx + math.cos(a) * w, cy + dy + math.copysign(abs(math.sin(a)) ** 0.7, math.sin(a)) * h) for a in (math.tau * k / 24 for k in range(24))]
 
-    # Fårans båda slänter: den vänstra tar ljuset, den andra ligger i skugga. Ändarna är öppna, så att nästa bit tar vid
-    group_wash(c, [(band(wide * 1.3), "#84884a", 0.42), (band(wide * 0.8), "#757041", 0.55), (band(wide * 0.36, wide * 0.05), "#5a5535", 0.72)], wet=1.2, grain=1.3, amp=1.8)
+    c.glaze(spole(l * 0.44, 10), "#7d7d42", opacity=0.36, blur=5)
+    c.glaze(spole(l * 0.40, 5.0, 0.5), "#4d4c2b", opacity=0.50, blur=2.6)
     if vatten:
-        group_wash(c, [(band(wide * 0.26, wide * 0.05), "#4a5a54", 0.9)], wet=0.6, amp=1.0)
-        for _ in range(3):
-            i = r.randrange(1, n - 2)
-            stroke(c, [(pts[i][0] - nx * 1.2, pts[i][1] - ny * 1.2), (pts[i + 1][0] - nx * 1.2, pts[i + 1][1] - ny * 1.2)], 1.5, "#93acaa", 0.75, amp=0.6)
-    kant = band(wide * 0.9)
-    c.ink(kant[1:n - 2], width=0.8, opacity=0.24, amp=1.2)
+        c.glaze(spole(l * 0.34, 1.7, 1.0), "#5b7472", opacity=0.75, blur=1.2)
+        x = cx + r.uniform(-14, 6)
+        stroke(c, [(x, cy + 0.4), (x + 7, cy + 0.9), (x + 13, cy + 0.5)], 1.1, "#b9cbc6", 0.7, amp=0.3)
+    else:
+        for _ in range(2):
+            x = cx + r.uniform(-22, 8)
+            stroke(c, [(x, cy + r.uniform(-0.5, 2)), (x + r.uniform(10, 18), cy + r.uniform(-0.5, 2))], 1.1, "#37351f", 0.42, amp=0.5)
+    # Gräset på kanterna hänger ner mot botten
+    for _ in range(26):
+        x, sida = cx + max(-1, min(1, r.gauss(0, 0.45))) * l * 0.42, r.choice((-1, 1))
+        y = cy + sida * r.uniform(5.5, 9.5)
+        lang = r.uniform(4, 7.5)
+        stroke(c, [(x, y), (x + r.uniform(-1.5, 1.5), y - sida * lang * 0.5), (x + r.uniform(-3, 3), y - sida * lang)], r.uniform(0.8, 1.3), r.choice(["#6d7b38", "#8a9246", "#a09a50", "#55632f"]), 0.7, amp=0.2)
 
 
 def _kabbleka(c: Canvas, x: float, y: float, n: int) -> None:
@@ -404,9 +399,9 @@ def sheet() -> Sheet:
     for i in range(4):
         c = s.new(f"murbit_v_{i}", 60, 96, (30, 86), seed=9330 + i)
         _murbit_v(c, 28, 12, 84)
-    for i in range(3):
-        c = s.new(f"dike_{i}", 116, 46, (58, 23), seed=9340 + i)
-        _dike(c, [(5, 23), (38, 22 + i), (76, 25 - i), (111, 23)], 23, i != 1)
+    for i in range(5):
+        c = s.new(f"dike_{i}", 100, 40, (50, 20), seed=9340 + i)
+        _dike(c, 50, 20, 92, i in (1, 3))
     for i in range(2):
         c = s.new(f"kabbleka_{i}", 50, 40, (25, 30), seed=9360 + i)
         _kabbleka(c, 25, 30, 4 + i * 2)

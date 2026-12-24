@@ -26,6 +26,7 @@ public sealed class Countryside
     {
         (_map, _field, _first) = (map, field, first);
         _oak = OakSpot();
+        _ditches = new Lazy<Dictionary<TilePoint, List<DitchPiece>>>(TraceDitches);
     }
 
     // Egna salt, så att inget som fanns förut flyttar sig (TerrainProps har dem till och med 50, Woods 60–63).
@@ -126,52 +127,129 @@ public sealed class Countryside
     /// <summary>Vägens fält där dikets botten går: en bit utanför grusets kant.</summary>
     private const float DitchAt = 0.215f;
 
+    /// <summary>En bit av diket: mitten i rutor, åt vilket håll det går, och ut från vägen.</summary>
+    private readonly record struct DitchPiece(Vector2 At, Vector2 Along, Vector2 Away);
+
+    /// <summary>Vägen flyttar sig aldrig, så dikena räknas ut en gång. Marken byggs på flera trådar: den första räknar och de andra väntar.</summary>
+    private readonly Lazy<Dictionary<TilePoint, List<DitchPiece>>> _ditches;
+
     /// <summary>
-    /// Diket på var sida om landsvägen. Punkter på rutan skjuts ut till linjen där vägens fält har ett visst värde, och där
-    /// läggs en bit som är vriden efter vägen. Bitarna går i varandra, och det är glipor där en stig går ut på vägen och där någon har byggt.
+    /// Diket på var sida om landsvägen: korta bitar som ligger omlott längs linjen. Det är glipor där en stig går ut på vägen och
+    /// där någon har byggt.
     /// </summary>
     private void Ditch(TilePoint p, List<GroundItem> items)
     {
+        if (!_ditches.Value.TryGetValue(p, out var pieces)) return;
         var r = Random(p, 73);
-        Span<Vector2> laid = stackalloc Vector2[8];
-        int count = 0;
-        for (int j = 0; j < 4; j++)
-        for (int i = 0; i < 4; i++)
+        foreach (var d in pieces)
         {
-            float pick = r.Next(), growth = r.Next(), lush = r.Next();
-            var q = new Vector2(p.X + (i + 0.5f) / 4, p.Y + (j + 0.5f) / 4);
-            Vector2 away = default;
-            bool found = false;
-            for (int step = 0; step < 5; step++)
+            float pick = r.Next(), growth = r.Next(), lush = r.Next(), side = r.Next();
+            if (!IsDug(d.At)) continue;
+            items.Add(new GroundItem(TerrainArt.Pick("dike", pick), d.At * Tile, 0.86f, 0, Mathf.Atan(d.Along.Y / (Mathf.Abs(d.Along.X) < 0.001f ? 0.001f : d.Along.X))));
+            // Det som växer i dikesrenen: mest på den sida som inte är väg
+            if (growth < 0.30f)
             {
-                float v = _field.Sample(q, Ground.Road);
-                if (v < 0.03f) break;
-                const float h = 0.07f;
-                var slope = new Vector2(_field.Sample(q + new Vector2(h, 0), Ground.Road) - _field.Sample(q - new Vector2(h, 0), Ground.Road),
-                    _field.Sample(q + new Vector2(0, h), Ground.Road) - _field.Sample(q - new Vector2(0, h), Ground.Road)) / (2 * h);
-                float steep = slope.LengthSquared();
-                if (steep < 0.02f) break;
-                away = -slope / Mathf.Sqrt(steep);
-                if (Mathf.Abs(v - DitchAt) < 0.012f)
-                {
-                    found = true;
-                    break;
-                }
-                q += slope * Mathf.Clamp((DitchAt - v) / steep, -0.4f, 0.4f);
+                string plant = growth < 0.09f ? "algort" : growth < 0.14f ? "mjolkort" : growth < 0.19f ? "kabbleka" : growth < 0.25f ? "hundkex" : "starr";
+                items.Add(new GroundItem(TerrainArt.Pick(plant, lush), (d.At + d.Away * Mathf.Lerp(0.04f, 0.20f, side)) * Tile, 0.72f + 0.28f * lush, 1));
             }
-            if (!found || q.X < p.X || q.Y < p.Y || q.X >= p.X + 1 || q.Y >= p.Y + 1 || count == laid.Length) continue;
-            bool near = false;
-            for (int k = 0; k < count; k++) near |= laid[k].DistanceTo(q) < 0.46f;
-            if (near || !IsDug(q)) continue;
-            laid[count++] = q;
-            float turn = Mathf.Atan(-away.X / (Mathf.Abs(away.Y) < 0.001f ? 0.001f : away.Y));
-            items.Add(new GroundItem(TerrainArt.Pick("dike", pick), q * Tile, 0.80f, 0, turn));
-            // Det som växer i dikesrenen, på den sida som inte är väg
-            string plant = growth < 0.24f ? "algort" : growth < 0.36f ? "mjolkort" : growth < 0.48f ? "kabbleka" : growth < 0.62f ? "hundkex" : "starr";
-            var beside = q + away * Mathf.Lerp(0.02f, 0.20f, lush) + new Vector2(-away.Y, away.X) * (pick - 0.5f) * 0.5f;
-            items.Add(new GroundItem(TerrainArt.Pick(plant, lush), beside * Tile, 0.75f + 0.3f * lush, 1));
-            items.Add(new GroundItem(TerrainArt.Pick(lush < 0.5f ? "starr" : "hogt_gras", growth), (q + away * 0.10f - new Vector2(-away.Y, away.X) * (growth - 0.3f) * 0.5f) * Tile, 0.6f + 0.25f * pick, 1));
+            else if (growth < 0.62f) items.Add(new GroundItem(TerrainArt.Pick(lush < 0.6f ? "starr" : "hogt_gras", side), (d.At + d.Away * (side < 0.3f ? -0.08f : 0.10f)) * Tile, 0.55f + 0.25f * lush, 1));
         }
+    }
+
+    /// <summary>Följer linjen där vägens fält har värdet DitchAt genom hela kartan, slätar ut den och delar den i lika långa bitar.</summary>
+    private Dictionary<TilePoint, List<DitchPiece>> TraceDitches()
+    {
+        const float step = 0.1f;
+        const int apart = 3, calm = 5;
+        var pieces = new Dictionary<TilePoint, List<DitchPiece>>();
+        var taken = new HashSet<TilePoint>();
+        foreach (var p in _map.AllTiles())
+        {
+            if (!_first.Near(p, 1, Terrain.Road)) continue;
+            for (int i = 0; i < 4; i++)
+            {
+                var seed = new Vector2(p.X + 0.25f + 0.5f * (i % 2), p.Y + 0.25f + 0.5f * (i / 2));
+                if (!ToLine(ref seed, out _) || IsTaken(seed)) continue;
+                var ahead = Follow(seed, 1);
+                var line = Follow(seed, -1);
+                line.Reverse();
+                line.AddRange(ahead.GetRange(1, ahead.Count - 1));
+                foreach (var q in line) taken.Add(Cell(q));
+                if (line.Count < 12) continue;
+                for (int k = apart; k < line.Count - 1; k += apart)
+                {
+                    var (at, before, after) = (Calm(line, k), Calm(line, k - 1), Calm(line, k + 1));
+                    var along = (after - before).Normalized();
+                    // Vägen ligger på samma sida längs hela linjen, men vilken det är säger fältet
+                    var away = new Vector2(-along.Y, along.X);
+                    if (_field.Sample(at + away * 0.15f, Ground.Road) > _field.Sample(at - away * 0.15f, Ground.Road)) away = -away;
+                    var tile = new TilePoint(Mathf.FloorToInt(at.X), Mathf.FloorToInt(at.Y));
+                    if (!_map.Inside(tile)) continue;
+                    if (!pieces.TryGetValue(tile, out var here)) pieces[tile] = here = new List<DitchPiece>();
+                    here.Add(new DitchPiece(at, along, away));
+                }
+            }
+        }
+        return pieces;
+
+        static TilePoint Cell(Vector2 q) => new(Mathf.FloorToInt(q.X * 4), Mathf.FloorToInt(q.Y * 4));
+
+        bool IsTaken(Vector2 q)
+        {
+            var c = Cell(q);
+            for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+                if (taken.Contains(new TilePoint(c.X + x, c.Y + y))) return true;
+            return false;
+        }
+
+        List<Vector2> Follow(Vector2 from, int way)
+        {
+            var line = new List<Vector2> { from };
+            var at = from;
+            Vector2 last = default;
+            while (line.Count < 4000)
+            {
+                if (!ToLine(ref at, out var away)) break;
+                var along = new Vector2(-away.Y, away.X) * way;
+                // En tvär vändning är vägens ände eller en öppning, inget dike
+                if (last != default && along.Dot(last) < 0.3f) break;
+                last = along;
+                at += along * step;
+                if (at.X < -0.5f || at.Y < -0.5f || at.X > _map.Width + 0.5f || at.Y > _map.Height + 0.5f || (line.Count > 20 && at.DistanceTo(from) < step)) break;
+                line.Add(at);
+            }
+            return line;
+        }
+
+        static Vector2 Calm(List<Vector2> line, int k)
+        {
+            // Fältets kant skakar som vägens grus. Den som gräver håller en jämnare linje
+            int reach = Math.Min(calm, Math.Min(k, line.Count - 1 - k));
+            var sum = Vector2.Zero;
+            for (int i = k - reach; i <= k + reach; i++) sum += line[i];
+            return sum / (2 * reach + 1);
+        }
+    }
+
+    /// <summary>Skjuter punkten till linjen. away pekar bort från vägen. Falskt där det inte finns någon linje i närheten.</summary>
+    private bool ToLine(ref Vector2 q, out Vector2 away)
+    {
+        away = default;
+        for (int step = 0; step < 6; step++)
+        {
+            float v = _field.Sample(q, Ground.Road);
+            if (v < 0.03f) return false;
+            const float h = 0.07f;
+            var slope = new Vector2(_field.Sample(q + new Vector2(h, 0), Ground.Road) - _field.Sample(q - new Vector2(h, 0), Ground.Road),
+                _field.Sample(q + new Vector2(0, h), Ground.Road) - _field.Sample(q - new Vector2(0, h), Ground.Road)) / (2 * h);
+            float steep = slope.LengthSquared();
+            if (steep < 0.02f) return false;
+            away = -slope / Mathf.Sqrt(steep);
+            if (Mathf.Abs(v - DitchAt) < 0.012f) return true;
+            q += slope * Mathf.Clamp((DitchAt - v) / steep, -0.4f, 0.4f);
+        }
+        return false;
     }
 
     private bool IsDug(Vector2 q) =>
