@@ -81,3 +81,19 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 20:00 rasten: 11 av 24 fick surrogat, resten tappar humör från 75 till 45 %. 21:15 "Det står ingenting på bordet i kafferepet": säden har gått till höns, surrogat och bröd samtidigt. Sixten sade "bygg en åker och en bagarstuga" vid 7:00. Jag byggde åkrarna men inte bagarstugan. Mitt fel, och jag förstår det. BRA.
 - 24:54 anfallet med 33. "Dörrvakten: tar mjölkpallen. 6 sekunder kvar." Hönsen springer hem åt alla håll. 25:50 vunnet. Avgörandet: kameran går till pallen, röda flaggan, soldaterna runt den, en höna som har somnat på vägen. "En höna har somnat på stående fot. Det gör de när humöret är lågt." DEN BÄSTA STUNDEN i hela speltestet (bild s5-mjolkpallen_tagen). 
 - Slangbellorna: "Slut på skott. Hämtar i logen" mitt i anfallet, tre man på väg hem. Lärde mig: titta på kartet före anfall (18/30 stod där).
+
+## Uppdrag 10 Total mobilisering
+- Före: brevet på pallen, elva veckor gammalt: "Vi har sill över till midsommar. Det finns stolar. Holger." Den träffade. Kriget är för sent att ställa in.
+- 3:42 vedkatapulten klar. "Vedkatapulten rullar ut ur logen. Folket står bakom den, vilket är rätt sida."
+- 7:20 fem gäss i tjänst: de heter Mårtensgässen. "Algot står i fält. Det är första gången sedan beredskapen, och då var det i köket."
+- 7:55 "Holger kommer hit tre gånger, första gången minut tolv. Ställ alla på ett ställe öster om gården, vid det bortre kafferepet." Tydligt.
+- 11:48 första anfallet, åtta man, två av våra hem. 17:20 andra, "kavalleriet är ute", fem mot fem. Boden de siktar på är inringad med rödpenna på kartan: utmärkt.
+- "Vedkatapulten: går och äter." Katapulten kör till kafferepet.
+- 14:20 kaffet slut, söndag, handeln stängd. Ingen sade det på lördagen den här gången. Kom på Rosteriet själv, från uppdrag 9. Nöjd.
+- 24:30 tredje anfallet: varslet säger "Fem man går mot Boden". Det var över tjugo, och Holger på traktorn. Först en minut senare "Jag räknar till tio man". Varslet räknar en grupp, inte anfallet.
+- "Ställ alla på ett ställe" går inte: tolv grupper valda och ett högerklick ställer dem i en rad som är trettio rutor lång (42,15 till 42,40). Katapulten och Dörrvakten stod för långt bort för att hinna fram. Förlorade 27 man av 46.
+- 28:00 "Det var allt han hade. Samla minst trettio och katapulten, och gå alla på en gång till den inringade boden, strax efter rasten. Katapulten tar vedtraven, ni tar boden." Två bodar inringade, på kartan och minikartan.
+- Slangbellorna fick slut på kart och gick mot logen, men stod sedan still i tjugo minuter: logen hade 0 kart och ingen bärplockare fanns. "Slut på skott. Hämtar i logen" stod kvar hela tiden, men där fanns inget att hämta.
+- 35:40 "Algot tar boden. 12 sekunder kvar." Algot själv, med hatten på. 36:01 vunnet. 
+- Epilogen: Major skriver slutrapport, Algot knackar på med termosen, "Posten har varit långsam i sommar", sade Algot. "Ja", sade Holger. "Den har det." Skördefesten, bänken, hallonskottet 1959. Slutet känns rätt. Jag blev rörd. 
+- Slutrutan sade "Folket har gått till kafferepet" i tre av fem uppdrag. Den raden borde inte komma så ofta.
