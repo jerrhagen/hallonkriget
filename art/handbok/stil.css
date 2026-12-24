@@ -193,3 +193,11 @@ td .bild { width: 7mm; height: 7mm; }
   @media (max-width: 300mm) { body { gap: 0; } .omslag { margin-left: 0; margin-right: 0; } }
 }
 @media print { .sida { box-shadow: none; } }
+
+/* Två gårdar: en spalt per gård, och dess folk under bilden */
+.gardar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; }
+.gardar > div > p { font-size: 8.8pt; line-height: 11pt; min-height: 32mm; margin: 0 0 1.4mm; }
+.uppbad { margin-top: 2mm; }
+.uppbad > div { display: grid; grid-template-columns: 9.5mm 1fr; column-gap: 2mm; align-items: center; margin-bottom: 1.1mm; }
+.uppbad .bild { width: 9.5mm; height: 9.3mm; background-position: center bottom; }
+.uppbad p { margin: 0; font-size: 7.9pt; line-height: 9.2pt; }

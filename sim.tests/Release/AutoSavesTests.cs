@@ -45,6 +45,19 @@ public sealed class AutoSavesTests : IDisposable
     }
 
     [Fact]
+    public void The_picture_lies_beside_the_save_and_goes_away_with_it()
+    {
+        File.WriteAllText(Path.Combine(_folder, "snabbspar.hkr.jpg"), "min bild");
+        var saves = new AutoSaves(_folder);
+        var start = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Local);
+        for (int i = 0; i < 5; i++) saves.Write(Bytes("match"), start.AddMinutes(5 * i), path => File.WriteAllText(path + AutoSaves.Picture, "bild"));
+
+        Assert.Equal(Files("auto_*.hkr").Select(f => f + ".jpg"), Files("auto_*.jpg"));
+        Assert.Equal(3, Files("auto_*.jpg").Length);
+        Assert.Single(Files("snabbspar.hkr.jpg"));
+    }
+
+    [Fact]
     public void Only_the_three_latest_are_kept_and_no_other_file_is_touched()
     {
         File.WriteAllText(Path.Combine(_folder, "snabbspar.hkr"), "mitt");

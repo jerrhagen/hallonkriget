@@ -23,7 +23,7 @@ public partial class PeoplePage : Page
             c.Title("Lediga sängar").Line(all > people ? $"{people} i folket och {all} sängar." : $"{people} i folket men bara {all} sängar. Bygg en bod för att få utbilda fler.");
         });
         var mood = new Meter("gron");
-        var percent = Style.Text("", 15);
+        var percent = Style.Text("");
         var moodRow = Row(6).Fill();
         moodRow.MouseFilter = MouseFilterEnum.Stop;
         moodRow.With(Style.Small("Humör"), mood, percent);

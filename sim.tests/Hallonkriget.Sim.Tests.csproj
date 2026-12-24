@@ -25,6 +25,8 @@
   <ItemGroup>
     <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs;..\game\Ui\NewspaperWriter.cs;..\game\Ui\BattleReport.cs" LinkBase="Diary\Ui" />
     <Compile Include="..\game\Net\SaveFile.cs" LinkBase="Replay\Net" />
+    <!-- Personens namn och det som sägs om hen. -->
+    <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs" LinkBase="Diary\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
     <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
   </ItemGroup>

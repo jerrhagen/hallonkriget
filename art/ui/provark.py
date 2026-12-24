@@ -31,7 +31,13 @@ NAMN = {v["id"]: v["name"] for v in json.loads((ROOT / "data" / "goods.json").re
 
 
 def bild(vag: str, storlek: int | None = None) -> Image.Image:
-    b = Image.open(KONST / f"{vag}.png").convert("RGBA")
+    fil = KONST / f"{vag}.png"
+    if not fil.exists():
+        # Materialen finns bara i fyrdubbel storlek.
+        b = Image.open(KONST / f"{vag}@4x.png").convert("RGBA")
+        b = b.resize((b.width // 4, b.height // 4), Image.LANCZOS)
+    else:
+        b = Image.open(fil).convert("RGBA")
     if storlek and b.width != storlek:
         b = b.resize((storlek, round(b.height * storlek / b.width)), Image.LANCZOS)
     return b
@@ -39,7 +45,7 @@ def bild(vag: str, storlek: int | None = None) -> Image.Image:
 
 def typsnitt(storlek: int) -> ImageFont.FreeTypeFont:
     egna = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--typsnitt=")]
-    for namn in egna + ["OpenSans-SemiBold.ttf", "DejaVuSans.ttf", "segoeui.ttf", "Arial.ttf"]:
+    for namn in egna + [str(ROOT / "game/Ui/typsnitt/AlegreyaSans-Medium.ttf"), "DejaVuSans.ttf", "segoeui.ttf", "Arial.ttf"]:
         try:
             return ImageFont.truetype(namn, storlek)
         except OSError:
@@ -122,7 +128,7 @@ def rutnat(a: Ark, x: int, y: int, rubrik: str, vagar: list[str], kolumner: int,
 
 
 def flikar(a: Ark, x: int, y: int, vald: int) -> None:
-    for i, n in enumerate(("bygg", "forrad", "folk", "arme")):
+    for i, n in enumerate(("bygg", "forrad", "folk_torpet", "arme")):
         a.nio("flik_vald" if i == vald else "flik_vanlig", x + i * 63, y, 64, 52)
         a.lagg(bild(f"ui/{n}", 38), x + i * 63 + 13, y + (8 if i == vald else 11))
 

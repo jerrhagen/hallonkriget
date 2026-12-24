@@ -56,6 +56,7 @@ ASSETS = [
     ("effekter", "effekter.effekter"),
     ("liv", "liv.bilder"),
     ("ui", "ui.symboler"),
+    ("ui", "ui.pekare"),
     ("ui", "ui.material"),
     ("ui", "ui.slutscen"),
     ("ui", "ui.skylt"),

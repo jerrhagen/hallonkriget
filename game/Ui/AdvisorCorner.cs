@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
@@ -49,6 +50,12 @@ public partial class AdvisorCorner : CanvasLayer
 
     /// <summary>Syns en strid på skärmen? Då viker råden och pratet undan, så att det går att se vem som slår vem.</summary>
     public System.Func<bool>? Busy { get; set; }
+
+    /// <summary>Husen på skärmen som det han säger handlar om. Bubblan lägger sig inte över dem.</summary>
+    public System.Func<IEnumerable<Rect2>>? Pointed { get; set; }
+
+    /// <summary>Det han tar upp av skärmen just nu: porträttet, och bubblan när den syns.</summary>
+    public IEnumerable<Rect2> Taken => _bubble.Visible ? new[] { _portrait.GetRect(), _bubble.GetRect() } : new[] { _portrait.GetRect() };
 
     /// <summary>Rådet som väntar på att bli följt, eller null.</summary>
     public Lesson? Advice => _advisor is { Chatter: true } a ? a.Current : null;
@@ -133,28 +140,27 @@ public partial class AdvisorCorner : CanvasLayer
             .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
         _root.AddChild(_portrait);
 
-        // Bubblan står ovanför porträttet och växer uppåt.
         _bubble = new PanelContainer
         {
-            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -8 - BubbleWidth, OffsetRight = -8,
-            OffsetTop = -PortraitSize - 22, OffsetBottom = -PortraitSize - 22, GrowVertical = Control.GrowDirection.Begin,
+            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, GrowVertical = Control.GrowDirection.Begin,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         _bubble.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 8);
         _warning = new IconView(Icons.Symbol("varning"), 28) { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        _text = Style.Text("").Fill();
+        _text = Style.Tale("", Style.TextSize + 1).Fill();
+        _text.AddThemeConstantOverride("line_spacing", -4);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _bubble.AddChild(row.With(_warning, _text));
         _root.AddChild(_bubble);
 
         _tail = new TextureRect
         {
-            Texture = GD.Load<Texture2D>(Icons.Symbol("pratbubbla_pil_ner")), MouseFilter = Control.MouseFilterEnum.Ignore,
-            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, OffsetLeft = -PortraitSize / 2 - 14, OffsetTop = -PortraitSize - 26,
-            OffsetRight = -PortraitSize / 2 + 14, OffsetBottom = -PortraitSize + 2,
+            Texture = Style.Picture("pratbubbla_pil_ner"), MouseFilter = Control.MouseFilterEnum.Ignore,
+            AnchorLeft = 1, AnchorTop = 1, AnchorRight = 1, AnchorBottom = 1, PivotOffset = new Vector2(14, 14),
         };
+        Place();
         _root.AddChild(_tail);
         Settings.Changed += OnSettings;
         Refresh();
@@ -181,7 +187,7 @@ public partial class AdvisorCorner : CanvasLayer
 
     private void OnSettings()
     {
-        if (_advisor is null || _advisor.Chatter == Settings.Chatter) return;
+        if (_advisor is null) return;
         _advisor.Chatter = Settings.Chatter;
         Refresh();
     }
@@ -195,6 +201,47 @@ public partial class AdvisorCorner : CanvasLayer
         if (_asked && _shown > BubbleSeconds) _asked = false;
         // Varningen har fått sin tid: då står rådet där igen, om det inte är följt.
         if (Said() != _text.Text || _bubble.Visible != (Said() is not null)) Refresh();
+        _look -= delta;
+        if (!_bubble.Visible || _look > 0) return;
+        _look = 0.2;
+        StepAside();
+    }
+
+    private double _look;
+    private bool _beside;
+
+    /// <summary>
+    /// Bubblan står ovanför porträttet. Ligger huset den handlar om under den flyttar den sig till vänster om porträttet
+    /// i stället, och går tillbaka när det är gott om plats igen. Täcks något på båda ställena tar den det som täcker minst.
+    /// </summary>
+    private void StepAside()
+    {
+        if (Pointed is null) return;
+        var screen = _root.Size;
+        var size = _bubble.Size;
+        var above = new Rect2(screen + new Vector2(-8 - BubbleWidth, -PortraitSize - 22 - size.Y), size);
+        var beside = new Rect2(screen + new Vector2(-PortraitSize - 22 - BubbleWidth, -10 - size.Y), size);
+        // Lite marginal när den redan har flyttat sig, så att den inte hoppar fram och tillbaka medan kartan rullar.
+        float over = 0, left = 0;
+        foreach (var house in Pointed())
+        {
+            over += above.Grow(_beside ? 24 : 0).Intersection(house).Area;
+            left += beside.Intersection(house).Area;
+        }
+        bool wanted = over > left;
+        if (wanted == _beside) return;
+        _beside = wanted;
+        Place();
+    }
+
+    /// <summary>Bubblan och dess pil, ovanför porträttet eller till vänster om det.</summary>
+    private void Place()
+    {
+        float right = _beside ? -PortraitSize - 22 : -8, bottom = _beside ? -10 : -PortraitSize - 22;
+        (_bubble.OffsetLeft, _bubble.OffsetRight, _bubble.OffsetBottom, _bubble.OffsetTop) = (right - BubbleWidth, right, bottom, bottom);
+        var tail = _beside ? new Vector2(-PortraitSize - 26, -58) : new Vector2(-PortraitSize / 2 - 14, -PortraitSize - 26);
+        (_tail.OffsetLeft, _tail.OffsetTop, _tail.OffsetRight, _tail.OffsetBottom) = (tail.X, tail.Y, tail.X + 28, tail.Y + 28);
+        _tail.RotationDegrees = _beside ? -90 : 0;
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>
@@ -208,6 +255,7 @@ public partial class AdvisorCorner : CanvasLayer
         _bubble.Visible = _tail.Visible = said is not null;
         if (said is null) return;
         _text.Text = said;
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(Style.TextSize + 1));
         _warning.Visible = _last?.Warning is not null && said == _last.Text;
         // Krymp till den nya texten; bubblan växer uppåt från porträttet.
         _bubble.OffsetTop = _bubble.OffsetBottom;
