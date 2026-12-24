@@ -40,6 +40,9 @@ public sealed class Mission
     public string Name { get; init; } = "";
     public string Date { get; init; } = "";
 
+    /// <summary>Klockan när uppdraget börjar, på sin veckodag (GameClock).</summary>
+    public int ClockStart { get; init; }
+
     /// <summary>Berättelsen på bildsidan före uppdraget, och dagen den handlar om (samma som Date om inget annat sägs).</summary>
     public string Before { get; init; } = "";
     public string BeforeDate { get; init; } = "";

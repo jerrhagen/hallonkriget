@@ -16,6 +16,6 @@
     { "trade": "lanthandeln", "buy": "kaffe", "pay": "ved" },
     { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 5 },
     { "recipe": "andra", "index": 2, "when_produced": { "hogaffel": 5 } },
-    { "train": "lillstugan", "profession": "rekryt", "count": 3, "minute": 9 }
+    { "train": "lillstugan", "profession": "rekryt", "count": 4, "minute": 9 }
   ]
 }

@@ -39,6 +39,7 @@ public sealed partial class GameState
 
     private bool NobodyCanArrive(Group g)
     {
+        if (AllAtTheTable(g)) return false;
         for (int i = 0; i < g.Members.Count; i++)
         {
             if (FindPerson(g.Members[i]) is not { } p || p.Job != PersonJob.Soldiering) continue;

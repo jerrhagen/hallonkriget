@@ -78,8 +78,8 @@ public sealed partial class GameState
     /// <summary>För tester: hen tänder pipan där hen står.</summary>
     internal void LightForTest(Person p) => StartPause(p, PauseKind.Pipe, Data.Humor!.Pipe.Ticks);
 
-    /// <summary>De som står på rutan, och platsen som pipan tar.</summary>
-    private int CrowdAt(int tile) => PeopleOnTile[tile] + (Smoke[tile] ? Data.Humor!.Pipe.Room - 1 : 0);
+    /// <summary>De som står på rutan, och platsen som pipan tar. De som sitter vid kafferepet är inte i vägen.</summary>
+    private int CrowdAt(int tile) => PeopleOnTile[tile] - AtTable[tile] + (Smoke[tile] ? Data.Humor!.Pipe.Room - 1 : 0);
 
     /// <summary>Så länge väntar man på en full stigruta. En dräng med pipa väntar man lite längre på, av artighet.</summary>
     private int PatienceAt(int tile) => Smoke[tile] ? Data.Humor!.Pipe.WaitTicks : MaxWaitTicks;
@@ -172,7 +172,7 @@ public sealed partial class GameState
     // ---- Kyrktiden ----
 
     /// <summary>Söndag förmiddag, när klockorna ringer.</summary>
-    public bool IsChurchTime => Data.Humor is { } rules && GameClock.IsSunday(TickCount) && GameClock.Hour(TickCount) is var hour && hour >= rules.ChurchFrom && hour < rules.ChurchTo;
+    public bool IsChurchTime => Data.Humor is { } rules && GameClock.IsSunday(Clock) && GameClock.Hour(Clock) is var hour && hour >= rules.ChurchFrom && hour < rules.ChurchTo;
 
     /// <summary>Folk står med mössan i handen. Djur och maskiner utan folk bryr sig inte.</summary>
     public bool IsInChurch(Person p) => IsChurchTime && IsChurchgoer(p);
@@ -183,7 +183,7 @@ public sealed partial class GameState
     private void ChurchTime()
     {
         if (!IsChurchTime) return;
-        bool begins = TickCount == 0 || GameClock.Hour(TickCount - 1) < Data.Humor!.ChurchFrom;
+        bool begins = TickCount == 0 || GameClock.Hour(Clock - 1) < Data.Humor!.ChurchFrom;
         foreach (var player in _players)
         {
             int soldier = -1;

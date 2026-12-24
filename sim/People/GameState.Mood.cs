@@ -3,6 +3,7 @@ using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Events;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim;
@@ -10,7 +11,8 @@ namespace Hallonkriget.Sim;
 /// <summary>
 /// Humör, mat och Lillstugan, som i designdokumentet (Mat och humör, Folk och yrken). Humöret
 /// sjunker en enhet var 6:e sekund. Vid 30 går personen till närmaste kafferep och äter när hen har
-/// gjort klart det hen håller på med. Vid 0 ger hen upp: släpper det hen bär, går hem och vilar i
+/// gjort klart det hen håller på med. Att äta tar tid, en stund per portion, och bordet har så många platser som står i
+/// buildings.json; de andra väntar på sin tur. Vid 0 ger hen upp: släpper det hen bär, går hem och vilar i
 /// tre minuter, och kommer sedan tillbaka med fullt humör.
 /// </summary>
 public sealed partial class GameState
@@ -50,14 +52,63 @@ public sealed partial class GameState
                 MakeIdle(p);
                 continue;
             }
-            if (p.Job == PersonJob.ToHome || IsHero(p) || IsFed(p.Owner) || IsHappy(p)) continue;
+            if (p.Job is PersonJob.ToHome or PersonJob.Eating || IsHero(p) || IsFed(p.Owner) || IsHappy(p)) continue;
             if (--p.MoodTimer > 0) continue;
             p.MoodTimer = MoodTicks(p);
             if (--p.Mood <= 0) GiveUp(p);
         }
     }
 
-    /// <summary>Närmaste färdiga kafferep med något att äta på bordet.</summary>
+    // ---- Vid kafferepet ----
+
+    /// <summary>
+    /// Hur många som sitter vid eller är på väg till varje bord, och hur många som sitter eller väntar vid varje bords dörr.
+    /// Räknas om i varje tick ur _people, så det behövs inte i Hash().
+    /// </summary>
+    private readonly System.Collections.Generic.List<int> _guests = new();
+    private int[] AtTable => _atTable ??= new int[Map.TileCount];
+    private int[]? _atTable;
+
+    /// <summary>Så många rutor längre bort får ett bord ligga för varje omgång som redan sitter eller står i kö vid det närmaste.</summary>
+    private const int RoundOfGuests = 20 * Pathfinder.Straight;
+
+    private void CountGuests()
+    {
+        _guests.Clear();
+        foreach (var b in _buildings)
+        {
+            _guests.Add(0);
+            if (b.Def.Table > 0) AtTable[Map.Index(b.Entrance)] = 0;
+        }
+        foreach (var p in _people)
+        {
+            if (p.Job is not (PersonJob.ToEat or PersonJob.Eating) || p.Target < 0) continue;
+            _guests[p.Target]++;
+            // Den som sitter vid bordet står inte i vägen för den som bär dit maten.
+            if (!p.IsMoving && p.Tile == _buildings[p.Target].Entrance) AtTable[Map.Index(p.Tile)]++;
+        }
+    }
+
+    private int QueueAt(Building table) =>
+        table.Def.Seats > 0 && table.Id < _guests.Count ? _guests[table.Id] / table.Def.Seats * RoundOfGuests : 0;
+
+    /// <summary>Hur många som sitter och äter vid bordet.</summary>
+    public int SeatsTaken(Building table)
+    {
+        int n = 0;
+        foreach (var p in _people) if (p.Job == PersonJob.Eating && p.Target == table.Id) n++;
+        return n;
+    }
+
+    /// <summary>Hur många som står och väntar på en plats vid bordet.</summary>
+    public int WaitingForSeat(Building table)
+    {
+        int n = 0;
+        foreach (var p in _people) if (p.Job == PersonJob.ToEat && p.Pause == PauseKind.FullTable && p.Target == table.Id) n++;
+        return n;
+    }
+
+    /// <summary>Närmaste färdiga kafferep med något att äta på bordet. Är det fullt där går man hellre till nästa, om det inte är för långt.</summary>
     private Building? FindTable(Person p)
     {
         Building? best = null;
@@ -65,7 +116,7 @@ public sealed partial class GameState
         foreach (var b in _buildings)
         {
             if (b.Owner != p.Owner || b.Stage != BuildingStage.Done || b.Def.Table == 0 || !HasFood(b)) continue;
-            int d = Distance(p.Tile, b.Entrance);
+            int d = Distance(p.Tile, b.Entrance) + QueueAt(b);
             if (d < bestDistance && CanReach(p, b.Entrance)) (bestDistance, best) = (d, b);
         }
         return best;
@@ -86,6 +137,7 @@ public sealed partial class GameState
         p.Job = PersonJob.ToEat;
         p.Target = table.Id;
         p.Timer = 0;
+        if (table.Id < _guests.Count) _guests[table.Id]++;
         return true;
     }
 
@@ -108,10 +160,7 @@ public sealed partial class GameState
         if (p.Job == PersonJob.AtWork) _buildings[p.Target].HasWorker = false;
     }
 
-    /// <summary>
-    /// Äter det bästa som står på bordet, en portion av varje sort, tills humöret är fullt.
-    /// Mat som bara räknas ihop med en annan (sylt på pannkakor och på bröd) äts bara efter den.
-    /// </summary>
+    /// <summary>Framme vid kafferepet: sätter sig om det finns mat och en ledig plats, och väntar annars på en plats.</summary>
     private void ArriveAtTable(Person p)
     {
         var table = _buildings[p.Target];
@@ -121,18 +170,49 @@ public sealed partial class GameState
             return;
         }
         if (WaitsForCat(p, table)) return;
+        if (table.Def.Seats > 0 && HasFood(table) && SeatsTaken(table) >= table.Def.Seats)
+        {
+            if (IsCalledAway(p)) MakeIdle(p);
+            else StartPause(p, PauseKind.FullTable, TicksPerSecond);
+            return;
+        }
 
         p.MealDue = false;
-        int best = -1;
-        var plate = new bool[Data.Goods.Count];
-        foreach (var f in Data.Foods)
+        p.Plate = 0;
+        int best = TakePortion(p, table);
+        if (best < 0)
         {
-            if (p.Mood >= MaxMood(p)) break;
-            if (!f.IsMeal && !System.Array.Exists(f.With, w => plate[w])) continue;
-            if (!table.TakeInput(f.Good)) continue;
+            MakeIdle(p);
+            return;
+        }
+        p.Job = PersonJob.Eating;
+        Emit(new GameEvent(GameEventKind.Ate, p.Owner, p.Id, Building: table.Id, At: p.Tile, Good: best));
+    }
+
+    /// <summary>Sitter vid bordet. När portionen är uppäten tar hen nästa, eller reser sig.</summary>
+    private void Eat(Person p)
+    {
+        if (--p.Timer > 0) return;
+        if (IsCalledAway(p) || TakePortion(p, _buildings[p.Target]) < 0) MakeIdle(p);
+    }
+
+    /// <summary>Gruppen har fått en order, och soldaten är inte hungrigare än att hen kan gå.</summary>
+    private bool IsCalledAway(Person p) => p.Role == PersonRole.Soldier && p.Group >= 0 && _groups[p.Group].Order != GroupOrder.Idle && !Hungry(p);
+
+    /// <summary>
+    /// Tar det bästa som står på bordet, en portion av varje sort, tills humöret är fullt. Mat som bara räknas ihop med en
+    /// annan (sylt på pannkakor och på bröd) äts bara efter den. Svarar varan, eller -1 när hen är mätt eller inget finns.
+    /// </summary>
+    private int TakePortion(Person p, Building table)
+    {
+        if (p.Mood >= MaxMood(p)) return -1;
+        for (int i = 0; i < Data.Foods.Count; i++)
+        {
+            var f = Data.Foods[i];
+            if ((p.Plate >> i & 1) != 0 || (!f.IsMeal && !System.Array.Exists(f.With, w => HasEaten(p, w))) || !table.TakeInput(f.Good)) continue;
+            p.Plate |= 1 << i;
+            p.Timer = Data.Mood.PortionTicks;
             p.Mood = IntMath.Min(MaxMood(p), p.Mood + f.Mood);
-            plate[f.Good] = true;
-            if (best < 0) best = f.Good;
             _players[p.Owner].Eaten[f.Good]++;
             switch (f.Bonus)
             {
@@ -140,9 +220,16 @@ public sealed partial class GameState
                 case FoodBonus.Work: p.WorkBonusTicks = IntMath.Max(p.WorkBonusTicks, f.BonusTicks); break;
                 case FoodBonus.Attack: p.AttackBonusTicks = IntMath.Max(p.AttackBonusTicks, f.BonusTicks); break;
             }
+            return f.Good;
         }
-        if (best >= 0) Emit(new GameEvent(GameEventKind.Ate, p.Owner, p.Id, Building: table.Id, At: p.Tile, Good: best));
-        MakeIdle(p);
+        return -1;
+    }
+
+    private bool HasEaten(Person p, int good)
+    {
+        for (int i = 0; i < Data.Foods.Count; i++)
+            if (Data.Foods[i].Good == good && (p.Plate >> i & 1) != 0) return true;
+        return false;
     }
 
     /// <summary>Humöret tog slut. Det personen bär är borta, och hen går hem till stugan.</summary>

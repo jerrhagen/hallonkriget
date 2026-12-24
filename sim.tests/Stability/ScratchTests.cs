@@ -19,13 +19,14 @@ public class ScratchTests(ITestOutputHelper output)
     {
         "GameState._soldierAt", "GameState._soldiersOn", "GameState._soldierOwner", "GameState._claimed", "GameState._standing", "GameState._gear",
         "GameState._cost", "GameState._cameFrom", "GameState._done", "GameState._byCost", "Person.Pursuers", "Group.InBattle", "Group.Pace",
+        "GameState._guests", "GameState._atTable",
     };
 
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
     [Theory]
     [InlineData("grannarna", 7)]
-    [InlineData("myrbacken", 11)]
+    [InlineData("skogstjarnen", 9)]
     [InlineData("hallonbacken", 5)]
     public void WhatIsCountedAgainInEveryTickCarriesNothingOver(string mapId, int index)
     {
@@ -40,7 +41,7 @@ public class ScratchTests(ITestOutputHelper output)
                 .Select(r => $"{r.Field} (tick {r.Run.Differs}{r.Run.Why})").ToList();
             Assert.Fail($"Olika tillstånd vid tick {differs}{why}: arbetsminne lästes innan det räknades om. Var för sig: {(guilty.Count > 0 ? string.Join(", ", guilty) : "inget ensamt")}");
         }
-        Assert.True(fights > 2000, $"Det slogs bara i {fights} tick, så stridens arbetsminne prövades knappt");
+        Assert.True(fights > 2000, $"Det slogs bara i {fights} tick, så stridens arbetsminne prövades knappt. Välj en annan match: balansen har ändrats");
     }
 
     /// <summary>Första ticket där matchen med skräp i fälten skiljer sig från den utan, eller -1.</summary>
@@ -93,6 +94,20 @@ public class ScratchTests(ITestOutputHelper output)
                     break;
                 case "Group.Pace":
                     foreach (var g in s.Groups) g.Pace = junk.Next(40);
+                    break;
+                case "GameState._guests":
+                    // En rad per hus, och gärna några för många: listan töms och fylls på nytt i varje tick.
+                    var guests = (List<int>)typeof(GameState).GetField(name, Hidden)!.GetValue(s)!;
+                    for (int i = 0; i < guests.Count; i++) guests[i] = junk.Chance(30) ? 0 : junk.Range(1, 400);
+                    for (int i = junk.Next(3); i > 0; i--) guests.Add(junk.Range(1, 400));
+                    break;
+                case "GameState._atTable":
+                    // Nollställs bara vid bordens dörrar: skräpet läggs där, och utanför dem ska kartan vara tom.
+                    if (typeof(GameState).GetField(name, Hidden)!.GetValue(s) is not int[] atTable) break;
+                    var doors = s.Buildings.Where(b => b.Def.Table > 0).Select(b => s.Map.Index(b.Entrance)).ToHashSet();
+                    for (int i = 0; i < atTable.Length; i++)
+                        if (!doors.Contains(i) && atTable[i] != 0) throw new InvalidOperationException($"{name} har något på ruta {i}, som inte är dörren till ett bord");
+                    foreach (int i in doors) atTable[i] = junk.Chance(30) ? 0 : junk.Range(1, 12);
                     break;
                 case "GameState._byCost":
                     foreach (var bucket in (List<int>[])typeof(GameState).GetField(name, Hidden)!.GetValue(s)!)

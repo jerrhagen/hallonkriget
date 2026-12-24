@@ -353,7 +353,7 @@ class Hafte:
                         f'<td style="padding-left:6mm">{egen.get(f["bonus"], "")}</td></tr>' for f in self.d["food"])
         return (self.kapitel("maten") + f'<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:7mm"><div>{self.stycken(self.kap["maten"]["lines"])}</div>'
                 f'<div><table><tr><th>På bordet</th><th class="tal">Humör</th><th style="padding-left:6mm">Dessutom</th></tr>{rader}</table></div></div>'
-                f'<figure style="margin-top:5mm">{self.foto("maten", "height:53mm", ruta=(0, 3, 100, 67))}<figcaption>Kafferepet, dukat.</figcaption></figure>')
+                f'<figure style="margin-top:5mm">{self.foto("maten", "height:43mm", ruta=(0, 6, 100, 67))}<figcaption>Kafferepet, dukat.</figcaption></figure>')
 
     def kaffet(self) -> str:
         rader, nr = [], {}

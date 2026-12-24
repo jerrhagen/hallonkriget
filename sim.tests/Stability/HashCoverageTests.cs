@@ -55,6 +55,8 @@ public class HashCoverageTests(ITestOutputHelper output)
         ["GameState._inTheField"] = "arbetsminne när husen som tas räknas: töms före och efter varje användning (Captures)",
         ["GameState._noted"] = "rutorna som stridens kartor har något på, så att bara de nollställs (NoteSoldiers, ScratchTests)",
         ["GameState._stoodOn"] = "rutorna där någon står, så att bara de nollställs (NoteStandingSoldiers, ScratchTests)",
+        ["GameState._guests"] = "hur många som sitter vid eller är på väg till varje bord: räknas om i varje tick ur folket (CountGuests, ScratchTests)",
+        ["GameState._atTable"] = "hur många som sitter vid varje bords dörr: räknas om i varje tick ur folket (CountGuests, ScratchTests)",
         ["GameState._risky"] = "arbetsminne när spejaren väljer väg: nollställs före varje användning, och sparas inte ([NotSaved])",
         ["GameState._fromHere"] = "spejarens arbetsyta för vägsökning: sparas inte ([NotSaved])",
         ["GameState._toThere"] = "spejarens arbetsyta för vägsökning: sparas inte ([NotSaved])",

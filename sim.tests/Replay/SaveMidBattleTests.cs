@@ -102,7 +102,7 @@ public class SaveMidBattleTests(ITestOutputHelper output)
     /// </summary>
     [Theory]
     [InlineData("grannarna", 7)]
-    [InlineData("myrbacken", 11)]
+    [InlineData("skogstjarnen", 9)]
     [InlineData("hallonbacken", 5)]
     public void AMatchLoadedFromItsSnapshotAgainAndAgainIsTheSameMatch(string mapId, int index)
     {
@@ -125,6 +125,6 @@ public class SaveMidBattleTests(ITestOutputHelper output)
             loads++;
         }
         output.WriteLine($"{mapId} {index}: {loads} laddningar, strid i {fights} tick");
-        Assert.True(loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite");
+        Assert.True(loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite. Välj en annan match: balansen har ändrats");
     }
 }

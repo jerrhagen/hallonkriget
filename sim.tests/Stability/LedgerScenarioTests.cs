@@ -106,7 +106,8 @@ public class LedgerScenarioTests
         farm.Put(table, "sylt");
         var p = farm.State.SpawnPerson(0, PersonRole.Worker, table.Entrance, "ingen");
         p.Mood = 3;
-        farm.Run(2);
+        // Tre portioner, och varje portion tar sin tid sedan måltiden blev en stund vid bordet: den tredje tas när två är uppätna.
+        farm.Run(2 * TestData.Game.Mood.PortionTicks + 5);
         Assert.Equal(0, table.InputCount(farm.G("pannkakor")));
         Assert.Equal(0, table.InputCount(farm.G("kaffe")));
         Assert.Equal(0, table.InputCount(farm.G("sylt")));

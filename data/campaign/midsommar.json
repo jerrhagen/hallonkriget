@@ -2,6 +2,7 @@
   "id": "midsommar",
   "name": "Midsommar",
   "date": "Midsommarafton, den 20 juni 1958",
+  "weekday": "fredag", "hour": 6,
   "map": "midsommar",
   "seed": 1958,
   "pin": [250, 560],

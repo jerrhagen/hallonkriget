@@ -22,6 +22,15 @@ public sealed partial class GameState
     private List<Building>[]? _ownBuildings;
 
     public int TickCount { get; private set; }
+
+    /// <summary>Klockan när matchen började, i tick sedan måndag klockan noll (GameClock).</summary>
+    public int ClockStart { get; private init; } = GameClock.At(0, GameClock.StartHour);
+
+    /// <summary>Klockan just nu, för GameClock.</summary>
+    public int Clock => ClockStart + TickCount;
+
+    /// <summary>Klockan vid ett tick i matchen.</summary>
+    public int ClockAt(int tick) => ClockStart + tick;
     public Rng Rng { get; }
     public GameData Data { get; }
     public GameMap Map { get; }
@@ -52,7 +61,7 @@ public sealed partial class GameState
 
         if (setup.Map is { } mapDef && (mapDef.Width != setup.MapWidth || mapDef.Height != setup.MapHeight))
             throw new ArgumentException("Kartans storlek stämmer inte");
-        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start, Victory = setup.Victory, Thicket = setup.Map?.Thicket };
+        var state = new GameState(setup.Seed, setup.MapWidth, setup.MapHeight, setup.Data ?? GameData.Empty) { Start = setup.Start, Victory = setup.Victory, Thicket = setup.Map?.Thicket, ClockStart = setup.Mission?.ClockStart ?? GameClock.At(0, GameClock.StartHour) };
         setup.Map?.Apply(state.Map);
         for (int i = 0; i < setup.Players.Count; i++)
         {
@@ -146,6 +155,7 @@ public sealed partial class GameState
     {
         var h = new StateHasher();
         h.Add(TickCount);
+        h.Add(ClockStart);
         h.Add(Rng.State);
         Map.AddToHash(ref h);
         h.Add(_players.Count);
@@ -417,7 +427,7 @@ public sealed partial class GameState
             if (b.IsTaken) continue;
             int bonus = b.HasWorker && FindPerson(b.WorkerId) is { WorkBonusTicks: > 0 } ? Data.BonusPercent(FoodBonus.Work) : 0;
             int before = b.CurrentRecipe;
-            var done = b.UpdateProduction(TickCount, closed: IsTradeClosed(b.Owner), workBonus: bonus, need: _needFor ??= NeedFor, enough: _hasEnough ??= HasEnough);
+            var done = b.UpdateProduction(Clock, closed: IsTradeClosed(b.Owner), workBonus: bonus, need: _needFor ??= NeedFor, enough: _hasEnough ??= HasEnough);
             if (before < 0 && b.CurrentRecipe >= 0) NoteGear(b, b.CurrentRecipe);
             if (done is null) continue;
             foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count * b.Times;
