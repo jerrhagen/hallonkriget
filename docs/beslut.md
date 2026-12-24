@@ -6,17 +6,22 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Mål: spelet ska ladda fort och aldrig hacka på en vanlig bärbar dator som är några år gammal. Reglerna är orörda: de två GoldenHash är desamma som på main, och `sim.cli prestanda summor` ger samma kontrollsummor som main i 20 matcher och uppdrag.
 
-Före är main (`c062dc5`), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick är mikrosekunder; ett tick får ta högst 100 000, och en bildruta i 60 bilder per sekund är 16 700.
+Före är main (`8604479`), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick och i striden är mikrosekunder; ett tick får ta högst 100 000. En bildruta är spelets eget arbete, utan grafikkortets; i 60 bilder per sekund får allt tillsammans ta 16,7 ms.
 
 | | Före | Efter |
 | --- | --- | --- |
-| Ladda en match på `hallonbacken` i ett nystartat program, 30 / 60 / 120 minuter | 1 965 / 8 329 / 29 669 ms | 59 / 70 / 72 ms |
-| Samma match sparad av en annan version av spelet (reprisen spelas) | 1 965 / 8 329 / 29 669 ms | 745 / 4 836 / 18 168 ms |
-| Matchen står still när den sparas | 0,2 ms | 5 / 9 / 9 ms |
+| Ladda en match på `hallonbacken` i ett nystartat program, 30 / 60 / 120 minuter | 1 971 / 8 883 / 32 638 ms | 68 / 66 / 72 ms |
+| Samma match sparad av en annan version av spelet (reprisen spelas) | samma som ovan | 934 / 4 671 / 15 446 ms |
+| Matchen står still när den sparas | 0,1–0,3 ms | 7 / 9 / 9 ms |
 | Sparfilens storlek | 7 / 9 / 13 kB | 40 / 64 / 78 kB |
-| Tick, fyra gårdar i 120 min: medel / 99 % / sämsta | 385 / 2 301 / 47 044 | 202 / 915 / 7 349 |
-| Medel per halvtimme i samma match | 110, 357, 509, 563 | 32, 199, 275, 304 |
-| Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 125 / 700 / 2 400 | 92 / 390 / 1 330 |
+| Tick med fyra gårdar, medel per halvtimme i två timmar | 87, 295, 459, 558 | 37, 193, 259, 305 |
+| Sista halvtimmen: 99 % / sämsta | 3 760 / 32 570 | 1 095 / 7 200 |
+| Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 106–148 / 642–802 / 2 088–2 448 | 92–93 / 391–419 / 1 162–1 267 |
+| En bildruta i en ny match, inzoomning 0,7: medel / 99 % / sämsta | 4,1 / 28,4 / 30,1 ms | 2,2 / 7,4 / 14,2 ms |
+| Efter en timme med fyra gårdar, nära (1,7) | 4,2 / 20,7 / 22,8 ms | 2,4 / 8,7 / 10,0 ms |
+| Efter en timme, normalt (1,0) | 4,3 / 21,5 / 25,0 ms | 2,1 / 7,2 / 13,4 ms |
+| Efter en timme, helt utzoomat (0,2) | 5,3 / 22,8 / 25,2 ms | 2,9 / 8,5 / 12,0 ms |
+| Ritanrop efter en timme, inzoomning 1,7 / 1,0 / 0,2 | 1 085 / 1 106 / 3 135 | 160 / 187 / 1 604 |
 
 - **Sparfilen är reprisen och en ögonblicksbild** (`sim/Replay/Snapshot.cs`, `game/Net/SaveFile.cs`). Bilden gäller bara samma bygge av spelet. I ett annat bygge spelas reprisen, precis som förut, så en gammal sparfil slutar aldrig att fungera av att bilden inte går att läsa. Nätmatcher sparar bara reprisen.
 - **Det kostar att spara:** matchen står still medan den skrivs av, 9 ms efter en timme med fyra gårdar. Det är en halv bildruta var femte minut. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
@@ -24,9 +29,12 @@ Före är main (`c062dc5`), efter är grenen, mätt med samma verktyg på samma 
 - **Sökvägarna** använder fack per kostnad i stället för en hög. Spejarens omväg räknas med två genomgångar av kartan i stället för med femtio sökvägar.
 - **Striden** nollställer bara de rutor där någon har stått, och datorn räknar inte ut en väg när svaret redan är givet.
 - **Det som står på marken ritas i bitar** (`game/View/Standing.cs`), så att ett träd som växer inte kostar en hel bildruta.
+- **Granarnas ton skickas med i ritkommandot** (`game/View/TintedSprite.cs`). Motorn ritar grannar ur samma ark i ett svep, men inte när deras `Modulate` skiljer sig. Den som lägger till många bilder med egen ton gör likadant.
+- **Minikartan ritas i ett svep per lager** (`game/Ui/InkBatch.cs`). Den stod för 923 av de 1 083 ritanropen vid normal inzoomning.
+- **Personerna i vyn minns sin plats själva**, och den som är långt utanför bilden är gömd i motorn. En fråga till motorn kostar mycket mer än ett fält.
 - Ett nytt fält i tillståndet följer med i bilden av sig självt. `SaveFileTests` sparar mitt i en stormning, i närstriden och vid snåret, laddar, och jämför `Hash()` i varje tick i 100 tick.
 
-**Kvar till nästa del:** bildrutorna, storleken på det exporterade spelet, minnet, och målen som tester.
+**Kvar till nästa del:** tiden det tar att bygga upp vyn när en match öppnas (1,7 s, nu när själva laddningen är borta), figurerna på långt håll, storleken på det exporterade spelet, minnet, och målen som tester.
 
 ## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
 
