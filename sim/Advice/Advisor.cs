@@ -13,6 +13,7 @@ public enum WarningKind : byte
     // Striden går före allt annat, och medan den pågår sägs inget annat.
     HouseFalls,
     ThicketFalls,
+    ThicketJam,
     ArmyComes,
     ArmyTakes,
     ArmyToThicket,
@@ -46,7 +47,7 @@ public sealed class AdvisorLines
 {
     public static readonly string[] WarningIds =
     {
-        "hus_faller", "snaret_faller", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
+        "hus_faller", "snaret_faller", "snaret_utan_sylt", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
         "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
         "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare",
@@ -336,6 +337,7 @@ public sealed class Advisor
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
             .Replace("{rekryter}", count == 1 ? "en rekryt" : $"{many} rekryter").Replace("{folk}", count == 1 ? "En av oss" : $"{many} av oss")
+            .Replace("{burkar}", count == 1 ? "en burk" : $"{many} burkar")
             .Replace("{minuter}", count == 1 ? "en minut" : $"{many} minuter")
             .Replace("{utrustning}", extra >= 0 && extra < Words.Length ? Words[extra] : extra.ToString());
         if (_news is { Army: var army }) text = text.Replace("{vilka}", Force(s, army)).Replace("{tid}", When(army.Seconds));
@@ -398,8 +400,12 @@ public sealed class Advisor
         if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
         // Grannen håller snåret och har snart vunnit. Det gäller hela matchen, så det går före det mesta.
         // När tiden är ute hänger det på sylten, och då finns inga minuter kvar att räkna (ThicketWatch säger det).
-        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left > 0 && left <= ThicketLate)
-            found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
+        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left <= ThicketLate)
+        {
+            // Fattas det sylt är ingenting avgjort när tiden är ute, och då är det burkarna som räknas och inte minuterna.
+            if (s.Data.Thicket!.Jars - s.JarsMade(s.ThicketHolder) is > 0 and var jars) found[(int)WarningKind.ThicketJam] = (true, jars, -1, -1);
+            else if (left > 0) found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
+        }
         // De som går till snåret i ett uppdrag är inte här än. Råden får fortsätta medan de går.
         if (coming.Exists(a => !a.ToThicket) || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
         _war = s.TickCount - _lastWar < WarMemory;

@@ -1,5 +1,5 @@
 {
-  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de åtta första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk} och {utrustning}.",
+  "_om": "Sixten (Torpet) och Major (Storgården) i hörnet. Varningarna är alltid rätt, pratet sällan. Samma varning sägs högst två gånger, och under en strid bara de nio första. {antal}, {byggnad}, {yrke} och {vara} byts ut, och om striden {vilka} (tjugo man och tio gäss), {tid} (om en minut), {rekryter}, {folk}, {burkar} och {utrustning}.",
   "sixten": {
     "namn": "Sixten",
     "forsta": {
@@ -55,6 +55,10 @@
       "hus_faller": [
         "Någon står i dörren till {byggnad} och låtsas bo där. Skicka soldater dit nu.",
         "{byggnad} är snart grannens. Det räcker att någon av våra ställer sig vid dörren."
+      ],
+      "snaret_utan_sylt": [
+        "De har snart stått färdigt i hallonen. Det som fattas är {burkar} sylt. Skicka dit alla vi har medan det kokar.",
+        "{burkar} sylt till, sedan är hallonen deras. En enda man i snåret stannar det hela. Fler går bättre."
       ],
       "snaret_faller": [
         "De står i hallonen, och om {minuter} är det avgjort. Skicka dit alla vi har. Jag stannar här och räknar.",
@@ -221,6 +225,10 @@
       "hus_faller": [
         "Fiende vid dörren till {byggnad}. Skicka soldater dit genast.",
         "{byggnad} är nära att falla. En man vid dörren stoppar det."
+      ],
+      "snaret_utan_sylt": [
+        "Motparten har strax hållit hallonsnåret så länge som krävs. Det saknas {burkar} sylt. Skicka dit styrkan medan den kokar.",
+        "{burkar} sylt kvar innan motparten har vunnit. En man på plats i snåret stoppar det. Flera får bort dem."
       ],
       "snaret_faller": [
         "Hallonsnåret är i orätta händer. Tid kvar: {minuter}. Skicka dit styrkan.",

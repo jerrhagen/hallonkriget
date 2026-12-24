@@ -113,3 +113,13 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 29:00 Mina brädor är 0 hela tiden. Två sågbodar, fyra skogshuggare, ändå noll: allt går åt direkt. Det är bra: jag bygger så fort jag hinner. 
 - 31:30 "Välj dem, högerklicka mitt i ringen." Ringen finns bara på minikartan. Högerklick på minikartan gjorde ingenting. (Rättat: det är samma order som på kartan.)
 - 34:00 "Nu ställer vi fyra man i hallonsnåret." Jag skickade fem. Där stod åtta av Holgers. Alla fem gick hem, ingen av deras. Rådet borde räkna dem som redan är där: "de är åtta, vänta tills vi är fler".
+- 43:00 Sixten: "De står i hallonen, och om fyra minuter är det avgjort." Uppe till höger står det 0/10 burkar för grannen. Då är ingenting avgjort. Berättaren vet det ("sylten är inte färdigkokt"), Sixten inte.
+- 41:40 Logen: "0 rekryter väntar". Folkfliken: 15 rekryter. De som gav upp i striden vilade hemma. (Rättat: "0 inne, 14 vilar hemma".)
+- 42:00 Natt med ljus i fönstren. Gården är som finast då.
+- 37:40 Andra försöket: fjorton krattor mot åtta. Ingen av oss gick hem, fyra av deras. Då hade jag två burkar sylt och nio minuter kvar på klockan. Sedan blev jag girig, tog deras bärplockarstuga och möttes av hela armén: elva hem. Sixten: "Vi gick dit och tre gick hem. Nästa gång behöver vi vara fler, eller komma från sidan."
+- 40:00 Kafferast. Ingen kaffepyssling hos mig, för räfsorna låg före i kön: "Humöret har sjunkit." Jag visste varför, för rådet hade sagt det två gånger.
+- 46:00 Tredje försöket: sexton av mina med 73 % humör mot arton av deras. Alla sexton hem. Det började regna, med pölar på stigen (bild regnet).
+- 47:40 "Grannen har hållit snåret länge nog och väntar bara på sylten. Det kokar." Det är den bästa sekunden i matchen. 6 av 10, 8 av 10. Jag skickade Algot och tio krattor i mörkret (bild natt_vid_snaret). De kom fram fyra sekunder för sent.
+- **48:50 Förlust.** "61 man gick hem och lade sig. Grannen hade tretton man kvar, och hällde upp tretton koppar." Det känns rätt: jag visste i fem minuter att det var på väg, vad som krävdes och vad jag hade gjort fel. Jag ville trycka på Spela igen.
+- Dagboken efteråt minns rätt: elva som tog stugan på fredagen, sjutton mot tjugoen på lördagen, sexton hem.
+- Det jag undrar: jag följde vartenda råd i tur och ordning och låg ändå tio minuter efter. Min första räfsa kom vid 28 minuter. Grannens åtta stod i snåret vid 31:36.
