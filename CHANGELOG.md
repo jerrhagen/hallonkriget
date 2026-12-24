@@ -23,7 +23,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
-- **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen.
+- **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför det hus du har valt blir bara tusch, så att du ser det.
 - **Folket har namn.** Klicka på en person för att se vem det är, vad hen gör och hur hen mår, och låt kameran följa med.
 - **På bygget** har var och en sin plats, och ingen står i vägen för hammaren. Den som väntar på virke lutar sig mot spaden bredvid tomten.
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.

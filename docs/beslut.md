@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Helheten (F7)
+
+Hela spelet granskat med färska ögon, med före och efter i bild: `docs/granskning/helheten.md`. Bara vy och text är ändrade. `sim/` och `net/` är orörda.
+
+- **En stödmur bara där den behövs.** Är fallet lägre än ett stenskift ligger det lösa stenar där i stället, och framför dörren går stigen fri. Trappan finns kvar där det är högt på båda sidor om den (`Terrace.cs`).
+- **Grått, vitt och bar jord håller sin färg om natten.** Bara det gröna blir blått. En ny skuggare som använder `pa_marken` får det med sig (`dygn.gdshaderinc`).
+- **Skuggor av låga ting ligger ner.** Stenar, djur och maskiner får en ihoptryckt skugga från foten. Hus, träd och folk är som förut (`skuggbild.gdshader`).
+- **Träden framför det valda huset blir tusch,** på samma sätt som framför folk (`Undergrowth.Chosen`). Hus som inte är valda kan fortfarande skymmas.
+- **Raden vid musen ritas överst** av det som ligger över kartan.
+- **Kvar att bestämma:** alla fem kartorna börjar med samma bild. Förslaget är en kort öppning som visar kartans eget innan kameran glider hem.
+
 ## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
 
 Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, och det som har hänt syns i marken en stund. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Hash()` är orörda. Allt nytt räknas ur kartans id, matchens frö och rutan (`TileRandom`), och djuren och spåren dessutom ur ticket och var folk är. Därför ser samma match likadan ut varje gång och hos alla i en nätmatch.
