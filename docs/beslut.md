@@ -31,7 +31,7 @@ Före är main (`be7242d`, med första delen), efter är grenen, mätt med samma
 
 **Storleken.**
 
-- *Bilderna* var två tredjedelar av paketet. Husen, marken och de stora menybilderna packas nu med hög kvalitet i stället för förlustfritt (`tools/bildformat.py`): 143 blev 91 MB. Figurernas ark är kvar förlustfritt (19 MB). Med samma packning skulle det bli hälften så stort, men felet i de tunna tuschlinjerna är två till tre gånger så stort som i husen, och arket tar 150 ms längre att läsa.
+- *Bilderna* var två tredjedelar av paketet. Husen, marken och de stora menybilderna packas nu med hög kvalitet i stället för förlustfritt (`tools/bildformat.py`): 143 blev 91 MB. Skillnaden syns inte ens tre gånger förstorad (`docs/stilprov/f19-packning.jpg`). Figurernas ark är kvar förlustfritt (19 MB). Med samma packning skulle det bli hälften så stort, men felet i de tunna tuschlinjerna är två till tre gånger så stort som i husen, och arket tar 150 ms längre att läsa.
 - *Ramverket:* bara det av .NET som spelets kod når följer med (`game/Ramverket.targets`), 60–63 filer i stället för 188. Koden är i gengäld översatt i förväg (ReadyToRun). Det kostar 5–9 MB per paket och är skälet till att menyn kommer 0,3 s tidigare.
 - *Ljudet* är inte rört. Det är 18,4 MB i paketet: 16,4 MB ogg och 2,0 MB korta ljud.
 - `tools/exportera.py` varnar när ett paket blir större än 200 MB (Mac 250) eller när en bild är packad på fel sätt.
