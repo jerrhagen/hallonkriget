@@ -27,7 +27,7 @@ Före är main (`7abf5e1`, med första delen), efter är grenen, mätt med samma
 - Det egna arbetet i en bildruta är alltså detsamma, inom vad mätningen klarar. Ritningen är det som har blivit billigare: minikartans streck och markens shader.
 - Paketen är jämförda mot `0702a28`, före F19. Menyns tid är med och utan att koden är översatt i förväg (se nedan), och "före" för Fortsätt i det färdiga spelet är grenen innan öppningen gjordes om. Resten är mot main.
 - Före F19 spelades reprisen upp när man tryckte på Fortsätt, och då tog samma sak 15–16 sekunder.
-- En match på två timmar i ett fönster gick till slutet (`287401c`; avgjord efter 68 minuter, sedan stod slutscenen): inga fel i loggen och inget minne som växer.
+- En hel match i ett fönster, fyra datorer på `hallonbacken`, gick till slutet (avgjord efter 68 minuter): inga fel i loggen. C# ligger på 48–54 MB från minut 10 till slutet, och bilderna växer med husen till 433 MB när slutscenen visas.
 
 **Storleken.**
 
@@ -43,7 +43,7 @@ Före är main (`7abf5e1`, med första delen), efter är grenen, mätt med samma
 - *Murarnas ark* var till 94 procent tomt och tog 39 MB. Det är ihoplagt på nytt, bild för bild detsamma, och tar 5.
 - *Husens stomme och tidkarta* behövs bara medan ett hus byggs, rivs eller rasar. De låg kvar för alltid; nu släpps de när ingen behöver dem, och resten av husen när man lämnar gården. Bilderna hör till filen (`game/View/HousePictures.cs`), för två varianter kan ha samma stomme.
 - *Husens varianter (frågan från F27):* de delar stommen och kvarnens vingar med grundhuset, och en variant läses först när det står ett sådant hus på kartan. Alla på en gång är som mest 106 MB varianter till 110 MB grundhus. Två varianter är exakt lika sitt grundhus och kan ritas om eller tas bort: `kafferepet_storgarden_b` och `maskinhallen_storgarden_b`.
-- *Två fällor i Godot 4.4.* Efter `Dispose()` på en resurs som någon fortfarande har ger `GD.Load` tillbaka samma döda objekt. Och samlas en bild som skräp i samma stund som filen läses in igen kommer felet `Handle is not initialized`, i ett litet prov också en krasch. Grenen tvingade först fram en samling när bilderna skulle bort, och slumpklicken fångade felet. Nu avslutas en husbild på huvudtråden när ingen annan har den. Efter det: 48 000 slumpade klick i matcher och uppdrag utan ett fel, med samma frön.
+- *Två fällor i Godot 4.4.* Efter `Dispose()` på en resurs som någon fortfarande har ger `GD.Load` tillbaka samma döda objekt. Och samlas en bild som skräp i samma stund som filen läses in igen kommer felet `Handle is not initialized`, i ett litet prov också en krasch. Grenen tvingade först fram en samling när bilderna skulle bort, och slumpklicken fångade felet. Nu avslutas en husbild på huvudtråden när ingen annan har den. Efter det: 56 000 slumpade klick utan ett fel, med samma frön.
 
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 
@@ -62,7 +62,7 @@ Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,
 
 **Provat och förkastat:** att skära bort tomrummet kring träd och småsaker (10 MB, men lövens shader läser utanför kanten), bilder i grafikkortets eget format (sämre utseende, större filer och osäkert stöd på Mac), och att skära husens bilder (12 procent). Buskarna som viker undan (F30) är inte rörda: ritanropen är desamma efter två timmar, och de kostar bara där någon står i snåret.
 
-**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen för Windows, Linux och Mac (båda processorerna) startade i GitHub Actions (körning 51611169324, `287401c`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
+**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen för Windows, Linux och Mac (båda processorerna) startade i GitHub Actions (körning 51619707864, `cd20e19`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
 
 ## 2026-12-24: Balansen efter snåret, närstriden och lägrens starter (F7a)
 
