@@ -203,7 +203,8 @@ public static class NetCodec
 
     public const int MaxNameLength = 20, MaxTextLength = 160;
     private const int MaxCommandsPerBatch = 20_000;
-    private const int MaxStep = int.MaxValue / 4;
+    /// <summary>Inget steg efter det sista en match kan nå tas emot: den som fick ett sådant fyllde listan över steg ända dit.</summary>
+    private const int MaxStep = Lockstep.LastStep;
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("HKNET");
 
     private enum Kind : byte
@@ -481,7 +482,8 @@ public static class NetCodec
                 byte round = ReadByte(s);
                 int first = ReadCount(s, MaxStep), players = ReadCount(s, 8);
                 var steps = new List<Command[]?[]>();
-                int count = ReadCount(s, s.Length);
+                // Historien får inte gå förbi det sista steget en match kan nå.
+                int count = ReadCount(s, Math.Min(s.Length, (long)Lockstep.LastStep + 1 - first));
                 for (int i = 0; i < count; i++)
                 {
                     var step = new Command[]?[players];

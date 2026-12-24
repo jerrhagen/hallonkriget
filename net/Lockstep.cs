@@ -28,6 +28,12 @@ public sealed class Lockstep
     /// <summary>Ingen får skicka listor för steg längre fram än så.</summary>
     public const int MaxStepsAhead = 64;
 
+    /// <summary>
+    /// Det sista steget en match kan nå: två dygn i ett sträck. Listor för senare steg tas inte emot, så att ett stegnummer
+    /// som inte kan stämma aldrig får listan över steg att växa dit.
+    /// </summary>
+    public const int LastStep = 48 * 3600 * GameState.TicksPerSecond;
+
     /// <summary>Så ofta jämförs kontrollsummor, i tick.</summary>
     public const int ChecksumInterval = 10;
 
@@ -152,7 +158,7 @@ public sealed class Lockstep
     /// <summary>Lägger in en spelares lista för ett steg. Den första som kommer gäller; svaret är false om den redan fanns.</summary>
     public bool AddBatch(int player, int step, Command[] commands)
     {
-        if (player < 0 || player >= PlayerCount || step < NextStep || HasBatch(player, step)) return false;
+        if (player < 0 || player >= PlayerCount || step < NextStep || step > LastStep || HasBatch(player, step)) return false;
         while (_steps.Count <= step) _steps.Add(new Command[]?[PlayerCount]);
         _steps[step][player] = commands.Length == 0 ? NoCommands : commands;
         _newest[player] = Math.Max(_newest[player], step);

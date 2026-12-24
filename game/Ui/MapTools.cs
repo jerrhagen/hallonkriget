@@ -310,7 +310,7 @@ public sealed class MapTools
                 else Drag(tile);
                 return;
             case Tool.Trap:
-                if (!State.Map.Inside(tile)) return;
+                if (!CanTrap(tile)) return;
                 _hud.Submit(CommandType.PlaceTrap, tile.X, tile.Y);
                 if (!shift) Use(Tool.None);
                 return;
@@ -341,6 +341,15 @@ public sealed class MapTools
                 return;
         }
     }
+
+    /// <summary>
+    /// Går det att lägga en råttfälla på rutan? Samma villkor som kärnan har (GameState.PlanTrap), så att rutan inte är grön där
+    /// inget händer. Utom ett: en ruta där grannen redan har en fälla visas som ledig, annars vore verktyget ett sätt att leta upp dem.
+    /// </summary>
+    public bool CanTrap(TilePoint tile) =>
+        State.Map.Inside(tile) && State.Map.IsWalkable(tile, MoveClass.Foot)
+        && (State.Map.OwnerAt(tile) == GameMap.NoOwner || State.Map.OwnerAt(tile) == _hud.Me)
+        && State.Traps.All(t => t.Tile != tile || t.Owner != _hud.Me) && State.Traps.Count(t => t.Owner == _hud.Me) < GameState.MaxTraps;
 
     // ---- Välja ----
 

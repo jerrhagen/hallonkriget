@@ -36,7 +36,7 @@ public sealed class FirstTimes
             bool mine = e.Player == _player;
             switch (e.Kind)
             {
-                case GameEventKind.ScoutSent when mine: _said.Add("skicka"); break;
+                case GameEventKind.ScoutSent when mine && !_said.Contains("skicka"): _said.Add("skicka"); break;
                 case GameEventKind.LitPipe when mine: Note("pipa"); break;
                 case GameEventKind.Frightened when mine && e.Good >= 0: Note("tappat"); break;
                 case GameEventKind.AteTreat when mine: Note(s.Data.Goods[e.Good].Id); break;
