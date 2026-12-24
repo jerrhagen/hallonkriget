@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -61,8 +62,25 @@ public partial class Spel : Node
         else if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else ShowFarm(new Gard { Name = "Gard", Data = _data, Args = args });
+        if (args.TryGetValue("ladda", out var file)) GetTree().CreateTimer(3).Timeout += () => LoadTimed(file);
         if (staged) AddChild(new Regi(args) { Name = "Regi" });
         if (args.ContainsKey("matare")) AddChild(new Matare(args));
+    }
+
+    /// <summary>
+    /// --meny --ladda=fil.hkr gör som Fortsätt när menyn har stått i tre sekunder, och säger hur lång tid det tog tills gården syntes.
+    /// </summary>
+    private void LoadTimed(string file)
+    {
+        long asked = Stopwatch.GetTimestamp();
+        Load(file);
+        RenderingServer.FramePostDraw += Seen;
+        void Seen()
+        {
+            if (_shown is not Gard) return;
+            RenderingServer.FramePostDraw -= Seen;
+            GD.Print($"Gården syns {Stopwatch.GetElapsedTime(asked).TotalMilliseconds:F0} ms efter Fortsätt");
+        }
     }
 
     public override void _ExitTree()

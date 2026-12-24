@@ -42,6 +42,8 @@ TARGETS = {
     "mac": ("macOS", OUT / "mac" / "Hallonkriget.zip"),
     "linux": ("Linux", OUT / "linux" / "Hallonkriget.x86_64"),
 }
+# Så stora paketen får bli, i MB. De var 160-207 den 24 december 2026; det som gör dem större än så här ska vara menat.
+LARGEST = {"windows": 200, "mac": 250, "linux": 200}
 START = {
     "windows": "Dubbelklicka på Hallonkriget.exe. Alla filer i mappen behövs, så packa upp allt först.\n"
                "Säger Windows att det skyddade datorn: välj Mer information och sedan Kör ändå.",
@@ -79,7 +81,10 @@ def export(target: str) -> bool:
             exe.dress(out, ROOT / "game" / "art" / "ui" / "ikon.ico", "Hallonkriget", version())
         texts(target, out.parent)
         packed = pack(out.parent, OUT / (name + (".zip" if target == "windows" else ".tar.gz")))
-    print(f"  {packed} ({packed.stat().st_size // (1024 * 1024)} MB)")
+    size = packed.stat().st_size // (1024 * 1024)
+    print(f"  {packed} ({size} MB)")
+    if size > LARGEST[target]:
+        print(f"::warning::{packed.name} är {size} MB och ska vara högst {LARGEST[target]} (docs/beslut.md, Prestanda). Är nya bilder packade och ligger inget extra i paketet?", flush=True)
     return True
 
 

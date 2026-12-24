@@ -47,6 +47,8 @@ def run(project, view, opts):
     said = subprocess.run(line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
     if slow := re.search("OOPTIMERAT.*", said.stdout):
         sys.exit(f"{project}: {slow[0]}")
+    if many := re.search("FÖR MÅNGA TING.*", said.stdout):
+        print(f"{project}: {many[0]}", flush=True)
     found = re.findall("MATARE.*", said.stdout)
     if len(found) != max(1, len(zooms)):
         sys.exit(f"Ingen mätning av {' '.join(args)}:\n" + (said.stdout + said.stderr)[-2000:])
