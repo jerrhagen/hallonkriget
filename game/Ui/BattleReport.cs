@@ -29,11 +29,12 @@ public static class BattleReport
 
     /// <summary>
     /// vunnet, dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
-    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vem som står där: snaret_vi och snaret_de.
+    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
+    /// som går: snaret_vi, snaret_de och snaret_tomt när den står. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
-        if (IsAtThicket(s, b) && b.End is BattleEnd.Ours or BattleEnd.Theirs) return b.End == BattleEnd.Ours ? "snaret_vi" : "snaret_de";
+        if (IsAtThicket(s, b)) return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi";
         if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome) return "vunnet";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);

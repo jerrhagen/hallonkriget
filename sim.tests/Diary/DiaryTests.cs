@@ -196,8 +196,13 @@ public class DiaryTests
         Assert.True(s.HasThicketVictory);
         var t = s.Thicket!.Value;
         var there = new TilePoint((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2);
-        string At(TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, 0);
-        Assert.Equal(("snaret_vi", "snaret_de"), (At(there, BattleEnd.Ours), At(there, BattleEnd.Theirs)));
+        string For(byte me, TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = (byte)(1 - me), At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, me);
+        string At(TilePoint at, BattleEnd end) => For(0, at, end);
+        // Femte speltestet: "vi står i hallonen", när de som vann hade jagat ut ur snåret eller gått hem och ätit och klockan stod.
+        foreach (var end in new[] { BattleEnd.Ours, BattleEnd.Theirs, BattleEnd.Neither, BattleEnd.Both }) Assert.Equal("snaret_tomt", At(there, end));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, there);
+        for (int i = 0; i < 20; i++) s.Tick([]);
+        Assert.Equal(("snaret_vi", "snaret_de"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
         Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
         Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
         Assert.Equal("borta", At(s.Buildings.First(b => b.Owner == 1).Entrance, BattleEnd.Theirs));
@@ -224,7 +229,7 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de" })
+            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt" })
                 for (int pick = 0; pick < 2; pick++)
                     Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
         }

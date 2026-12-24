@@ -23,8 +23,8 @@
         "Vi vann, sägs det. {Antal} av oss ligger och sover. Rusta om innan grannen räknar oss."
       ],
       "hemma": [
-        "Vi förlorade, och de står nästan på trappan. {Antal} gick hem. Beställ i logen och samla resten vid huset som de går mot.",
-        "Det gick inte. De är kvar och tar det hus som ingen står vid. Ställ någon vid dörren."
+        "Vi förlorade, och det var nästan på trappan. {Antal} gick hem. Beställ i logen och samla resten vid huset som de går mot.",
+        "Det gick inte. Nu tar de det hus som ingen står vid. Ställ någon vid dörren."
       ],
       "borta": [
         "Vi gick dit och {antal} gick hem. Nästa gång behöver vi vara fler, eller komma från sidan.",
@@ -32,7 +32,7 @@
       ],
       "emellan": [
         "Vi förlorade, och {antal} gick hem. Samla alla innan ni går igen. En i taget hjälper inte.",
-        "De står kvar och vi gör det inte. {Antal} av oss ligger och sover. Rusta om, och gå allihop på en gång."
+        "Det gick inte. {Antal} av oss ligger och sover. Rusta om, och gå allihop på en gång."
       ],
       "djuren": [
         "Fåglarna sprang hem till sig. De kommer inte tillbaka, så det behövs nya.",
@@ -45,6 +45,10 @@
       "snaret_de": [
         "De står i snåret nu, och då går klockan för dem. Vi behöver dit igen, och vara fler.",
         "Hallonen är grannens så länge vi inte gör något åt det. Samla alla först. En i taget hjälper inte."
+      ],
+      "snaret_tomt": [
+        "Slaget är slut och klockan står. Den går bara när vi är ensamma i snåret. Skicka in några och låt dem stanna.",
+        "Ingen är ensam i hallonen nu, och då räknas det inte åt någon. Gå in med några man. De som jagar får gå tillbaka."
       ],
       "jamnt": [
         "Ingen vann. Den som rustar först vinner nästa gång. Jag säger bara det.",
@@ -194,7 +198,7 @@
       ],
       "hemma": [
         "Vi har förlorat på egen mark. {Antal} man hemma. Beställ i Logen och ställ alla som finns vid huset de går mot.",
-        "Fienden står kvar på vår gård. Han tar det hus som är obevakat. Bevaka det."
+        "Förlust på egen mark. Nu tar fienden det hus som är obevakat. Bevaka det."
       ],
       "borta": [
         "Anfallet är tillbakaslaget. {Antal} man hemma. Rusta om, bli fler, gå runt till flanken.",
@@ -202,7 +206,7 @@
       ],
       "emellan": [
         "Platsen är förlorad. {Antal} man hemma. Samla hela styrkan innan vi går ut igen.",
-        "Fienden håller fältet. Rusta om och anfall med alla på en gång. Inte en grupp i taget."
+        "Fältet är inte vårt. Rusta om och anfall med alla på en gång. Inte en grupp i taget."
       ],
       "djuren": [
         "Fåglarna har rymt fältet. De återkommer inte. Nya krävs.",
@@ -215,6 +219,10 @@
       "snaret_de": [
         "Snåret är förlorat, och klockan går för fienden. Samla styrkan och ta tillbaka det.",
         "Fienden håller hallonen. Varje minut räknas honom till godo. Gå dit med alla på en gång."
+      ],
+      "snaret_tomt": [
+        "Klockan vid hallonen står. Den går bara när vårt folk är ensamt där. Skicka in en vakt och låt den stanna.",
+        "Snåret är inte säkrat, och klockan står. Samla dem som har lämnat det och ställ dem där igen."
       ],
       "jamnt": [
         "Oavgjort. Den som rustar snabbast avgör nästa. Det bör vara vi.",
