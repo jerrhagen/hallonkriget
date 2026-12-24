@@ -175,16 +175,16 @@
       "titel": "Grannfejden {=1958}",
       "ingress": "Kampanjen är {ord:antal.uppdrag} uppdrag på Torpet, från midsommar till september. Den är också det bästa sättet att lära sig gården.",
       "text": [
-        "Uppdragen väljs på kartbordet och låser upp husen efter hand. De första går i lugn och ro. Från och med det femte har grannen synpunkter. Efter varje uppdrag kommer tidningen."
+        "Uppdragen väljs på kartbordet och låser upp husen efter hand. Efter varje uppdrag kommer {=Tre} Socknars Allehanda. De första uppdragen går i lugn och ro. Från och med det femte har grannen synpunkter."
       ]
     },
     {
       "id": "tillsammans",
       "titel": "Spela tillsammans",
-      "ingress": "Upp till {=fyra} gårdar kan vara osams på samma gång. Alla ska ha samma version av spelet.",
+      "ingress": "Upp till {=fyra} gårdar kan vara osams på samma gång.",
       "text": [
         "- Värden väljer Flera spelare och Bli värd, trycker på Kopiera inbjudan och skickar raden till de andra.",
-        "- De andra väljer Flera spelare, klistrar in raden och väljer Anslut.",
+        "- De andra ska ha samma version av spelet. De klistrar in raden under Flera spelare.",
         "- Värden väljer karta och hur man vinner. Var och en väljer gård, färg och lag, och trycker på Klar. Datorn kan ta de platser som blir över.",
         "# Lag",
         "Lagkamrater slåss inte, håller hallonsnåret ihop och vinner tillsammans. Knappen vid lagkamratens namn skickar varor dit. Lasset är framme efter en halv minut.",
