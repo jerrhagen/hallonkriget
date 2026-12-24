@@ -23,5 +23,5 @@ public partial class PauseSign : PanelContainer
         AddChild(row.With(Style.Text("Paus", Style.HeadSize, Style.Red, Style.Head), Style.Small("Mellanslag fortsätter")));
     }
 
-    public override void _Process(double delta) => Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
+    public override void _Process(double delta) => Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.IsReplay && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
 }

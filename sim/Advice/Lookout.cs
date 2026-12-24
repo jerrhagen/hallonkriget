@@ -48,7 +48,7 @@ public sealed class Lookout
         var found = new List<Approach>();
         for (byte enemy = 0; enemy < s.Players.Count; enemy++)
         {
-            if (enemy == player || s.Players[enemy].Defeated) continue;
+            if (!s.AreEnemies(player, enemy) || s.Players[enemy].Defeated) continue;
             var groups = new List<int>();
             int men = 0, animals = 0, most = 0, seconds = int.MaxValue, house = -1, sent = 0;
             TilePoint at = default;

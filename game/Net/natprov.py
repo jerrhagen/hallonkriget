@@ -3,6 +3,7 @@
 
     python game/Net/natprov.py                         vanlig match, 3 minuter i normal fart
     python game/Net/natprov.py --fall alla --takt 4    alla fallen, med klockan fyra gånger så fort
+    python game/Net/natprov.py --mot ../aldre          två versioner av spelet: den här mot en annan, byggd, kopia av repot
 
 Fallen:
   normal    värd och gäst spelar hela tiden; alla kontrollsummor ska vara lika
@@ -16,10 +17,14 @@ Fallen:
   hackig    gästens dator står still upp till en sekund om och om igen
   fyra      fyra spelare på kartan för fyra, och en av dem har en hackig dator
   varddod   likadant som vardgar, men värdens process dödas, så att gästerna först väntar i 30 sekunder
+  storning  fyra spelare där var gäst har en egen dålig ledning (storning.py): 100–300 ms åt vart håll, i oordning,
+            och 3 procent av paketen borta. En av dem har dessutom en hackig dator. Alltid i normal fart
+  avbrott   likadana ledningar, och en av dem är död i tio sekunder mitt i matchen. Alltid i normal fart
 
 Kräver Godot 4.4 .NET (--godot eller miljövariabeln GODOT) och dotnet. Svarar med 0 om allt gick bra.
 """
 import argparse
+import json
 import os
 import pathlib
 import subprocess
@@ -27,11 +32,13 @@ import sys
 import tempfile
 import time
 
+from storning import BadLine
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 GUESS = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Godot/Godot_v4.4.1-stable_mono_win64/Godot_v4.4.1-stable_mono_win64.exe"
 
 
-CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod"]
+CASES = ["normal", "avvik", "ater", "frys", "overtag", "hackig", "fyra", "vardgar", "varddod", "storning", "avbrott"]
 
 
 class Failure(Exception):
@@ -41,13 +48,13 @@ class Failure(Exception):
 class Peer:
     """En Godot-process och det den har skrivit i sin logg."""
 
-    def __init__(self, opts, folder, label, role, **extra):
+    def __init__(self, opts, folder, label, role, repo=REPO, **extra):
         self.label = label
         self.log = folder / f"{label}.log"
         self.replay = folder / f"{label}.hkr"
         args = {**dict(roll=role, namn=role, port=opts.port, minuter=opts.minuter, takt=opts.takt,
                        karta=opts.karta, logg=self.log, repris=self.replay), **extra}
-        command = [str(opts.godot), "--headless", "--path", str(REPO / "game"), "res://Net/Natprov.tscn", "--"]
+        command = [str(opts.godot), "--headless", "--path", str(repo / "game"), "res://Net/Natprov.tscn", "--"]
         self.output = open(folder / f"{label}.godot.txt", "w", encoding="utf-8")
         self.process = subprocess.Popen(command + [f"--{k}={v}" for k, v in args.items()],
                                         stdout=self.output, stderr=subprocess.STDOUT)
@@ -60,7 +67,16 @@ class Peer:
         return [l.split() for l in text.split("\n")[:-1] if l.startswith(word + " ")]
 
     def sums(self):
-        return {int(l[1]): l[2] for l in self.lines("SUMMA")}
+        found = {}
+        for l in self.lines("SUMMA"):
+            # Den som har börjat om räknar samma tick igen, och ska få samma svar.
+            if found.setdefault(int(l[1]), l[2]) != l[2]:
+                raise Failure(f"{self.label} räknade två olika svar för tick {l[1]}")
+        return found
+
+    def measured(self):
+        """Det spelet mätte: försprång och väntan (se MATT i Natprov.cs)."""
+        return json.loads(" ".join(self.lines("MATT")[-1][1:])) if self.lines("MATT") else {}
 
     def tick(self):
         return max(self.sums(), default=0)
@@ -143,19 +159,28 @@ def run_without_host(case, opts, folder):
             p.close()
 
 
-def run_four(opts, folder):
-    """Fyra processer på kartan för fyra, alla klickar på måfå hela tiden."""
+def run_four(opts, folder, line=None, cut=0):
+    """Fyra processer på kartan för fyra, alla klickar på måfå hela tiden. line: (kortast, längst, procent borta) för gästernas ledningar."""
     opts = argparse.Namespace(**{**vars(opts), "karta": "hallonbacken"})
     last = opts.minuter * 600
     slack = 60
     host = Peer(opts, folder, "vard", "vard", spelare=4)
-    peers = [host]
+    peers, lines = [host], []
     try:
         wait("att värden öppnar porten", lambda: host.lines("REDO"), slack, peers)
-        for label in ("gast", "gast2", "gast3"):
-            peers.append(Peer(opts, folder, label, "gast", namn=label, **({"hack": 1} if label == "gast3" else {})))
+        # Alla ansluter på en gång.
+        for i, label in enumerate(("gast", "gast2", "gast3")):
+            port = {}
+            if line:
+                lines.append(BadLine(opts.port + 41 + i, opts.port, *line, seed=1958 + i))
+                lines[-1].start()
+                port = {"port": opts.port + 41 + i}
+            peers.append(Peer(opts, folder, label, "gast", namn=label, **port, **({"hack": 1} if label == "gast3" else {})))
         wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), 2 * slack, peers)
         started = time.monotonic()
+        if cut:
+            wait("en tredjedel av matchen", lambda: host.tick() >= last // 3, opts.minuter * 60 / opts.takt + slack, peers)
+            lines[1].cut(cut)
         wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), 2 * opts.minuter * 60 / opts.takt + 2 * slack, peers)
         seconds = time.monotonic() - started
         for p in peers:
@@ -166,8 +191,17 @@ def run_four(opts, folder):
             code, text = compare_replays(host, guest)
             if code != 0:
                 raise Failure(f"repriserna skiljer sig:\n{text}")
-        return f"{count} kontrollsummor lika hos alla fyra på {seconds:.0f} s, repriserna lika. Slut vid tick {' '.join(host.lines('KLART')[0][1:])}"
+        told = f"{count} kontrollsummor lika hos alla fyra på {seconds:.0f} s, repriserna lika. Slut vid tick {' '.join(host.lines('KLART')[0][1:])}"
+        if cut and not any("tappat" in " ".join(l) or "Väntar på gast2" in " ".join(l) for p in peers for l in p.lines("BESKED")):
+            raise Failure("avbrottet märktes aldrig, så provet prövade ingenting")
+        for p in peers:
+            told += f"\n    {p.label}: {p.measured()}"
+        for l in lines:
+            told += f"\n    ledning: {l}"
+        return told
     finally:
+        for l in lines:
+            l.stop()
         for p in peers:
             p.close()
 
@@ -176,6 +210,8 @@ def run(case, opts, folder):
     folder.mkdir(parents=True)
     if case == "fyra":
         return run_four(opts, folder)
+    if case in ("storning", "avbrott"):
+        return run_four(argparse.Namespace(**{**vars(opts), "takt": 1}), folder, line=(100, 300, 3), cut=10 if case == "avbrott" else 0)
     if case in ("vardgar", "varddod"):
         return run_without_host(case, opts, folder)
     # Datorn tar över efter 30 sekunder på klockan. Går den fyra gånger så fort hinner Godot inte starta om på den tiden.
@@ -243,9 +279,34 @@ def run(case, opts, folder):
             p.close()
 
 
+def run_versions(opts, folder, other):
+    """Åt bägge hållen: den som ansluter ska få nej direkt, och få veta varför på det sätt som dess egen version kan säga det."""
+    said = []
+    for name, host_repo, guest_repo in (("vi-ar-vard", REPO, other), ("vi-ansluter", other, REPO)):
+        (folder / name).mkdir(parents=True)
+        host = Peer(opts, folder / name, "vard", "vard", repo=host_repo)
+        peers = [host]
+        try:
+            wait("att värden är redo", lambda: host.lines("REDO"), 60, peers)
+            guest = Peer(opts, folder / name, "gast", "gast", repo=guest_repo)
+            peers.append(guest)
+            wait("att gästen får svar", lambda: guest.lines("SLUT"), 60, [guest])
+            answer = guest.lines("SLUT")[0]
+            if answer[1] not in ("OtherProtocol", "OtherVersion"):
+                raise Failure(f"{name}: gästen fick svaret {' '.join(answer)}")
+            if host.process.poll() is not None or host.lines("START"):
+                raise Failure(f"{name}: värdens lobby klarade inte en gäst med en annan version")
+            said.append(f"{name}: {' '.join(answer[1:])}")
+        finally:
+            for p in peers:
+                p.close()
+    return "gästen fick nej åt bägge hållen, och lobbyn stod kvar\n    " + "\n    ".join(said)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fall", default="normal", choices=CASES + ["alla"])
+    parser.add_argument("--mot", type=pathlib.Path, help="mappen med en annan version av spelet, byggd")
     parser.add_argument("--minuter", type=int, default=3, help="speltid")
     parser.add_argument("--takt", type=int, default=1, help="klockans fart; 1 är som i spelet")
     parser.add_argument("--port", type=int, default=7958)
@@ -258,11 +319,11 @@ def main():
     # Jämförelsen körs med dotnet run, och ska inte behöva bygga mitt i ett prov.
     subprocess.run(["dotnet", "build", str(REPO / "sim.cli"), "-c", "Release", "-v", "q", "--nologo"], check=True, stdout=subprocess.DEVNULL)
     root = pathlib.Path(tempfile.mkdtemp(prefix="hallonkriget_natprov_"))
-    cases = CASES if opts.fall == "alla" else [opts.fall]
+    cases = ["versioner"] if opts.mot else CASES if opts.fall == "alla" else [opts.fall]
     failed = 0
     for case in cases:
         try:
-            print(f"{case}: {run(case, opts, root / case)}", flush=True)
+            print(f"{case}: {run_versions(opts, root / case, opts.mot.resolve()) if opts.mot else run(case, opts, root / case)}", flush=True)
         except Failure as e:
             failed += 1
             print(f"{case}: FEL, {e}", flush=True)

@@ -42,20 +42,22 @@ public class MatchTests
         foreach (var seat in table.Seats) Assert.InRange(seat.Ticks, expected - 20, expected + 5);
     }
 
-    /// <summary>Ett kommando som ges i steg N körs i steg N+2, hos alla.</summary>
+    /// <summary>Ett kommando körs på samma tick hos alla, när försprånget har gått, och det är det tick som sessionen lovade.</summary>
     [Fact]
-    public void ACommandRunsTwoStepsLater()
+    public void ACommandRunsWhenTheLeadHasPassed()
     {
         var table = Table.Playing(2, seed: 3, map: TestData.Neighbours);
         foreach (var seat in table.Seats) seat.Player = null;
         var client = table.Seats[1];
         table.RunUntil(() => client.Ticks == 101, 20_000, "framme vid tick 101");
+        int promised = client.Session.Game!.NextCommandTick;
+        Assert.InRange(promised, 101, 103);
         client.Session.Submit(CommandType.PlanPath, 70, 30);
         table.RunUntil(() => table.Seats.All(s => s.Ticks > 120), 20_000, "förbi tick 120");
         foreach (var seat in table.Seats)
         {
             var command = Assert.Single(seat.Session.Game!.Replay.Commands);
-            Assert.Equal(new Command(104, 1, CommandType.PlanPath, 70, 30), command);
+            Assert.Equal(new Command(promised, 1, CommandType.PlanPath, 70, 30), command);
         }
     }
 
@@ -180,11 +182,18 @@ public class MatchTests
         }
         Table.AssertSame(table.Seats, stopped + 1800);
 
-        // Den som kommer tillbaka för sent får veta det.
+        // Den som kommer tillbaka för sent räknar ikapp medan de andra spelar vidare, och får sin gård av datorn på samma tick hos alla.
+        foreach (var seat in table.Seats) seat.ForgetWaits();
         var late = table.Join("Spelare 3");
-        table.Run(1000);
-        Assert.Equal(SessionPhase.Ended, late.Session.Phase);
-        Assert.Equal(GoodbyeReason.TakenOver, late.Session.EndReason);
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(3)), 60_000, "spelare 3 tillbaka");
+        Assert.Single(table.Seats.Select(s => s.ReturnedAt[3]).Distinct());
+        late.Player = new RandomPlayer(3, 99);
+        int back = late.Ticks;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= back + 600), 90_000, "en minut till");
+        Table.AssertSame(table.Seats, back + 600);
+        Assert.All(table.Seats, s => Assert.False(s.State.Players[3].IsComputer));
+        Assert.Contains(table.Host.Game!.Replay.Commands, c => c.Player == 3 && c.Tick > back && c.Type != CommandType.ComputerTakeover);
+        Assert.All(table.Seats.Take(3), s => Assert.True(s.WaitedMs < 1500, $"de andra fick vänta {s.WaitedMs} ms"));
     }
 
     /// <summary>Förbindelsen står kvar men spelet svarar inte. Också då tar datorn över.</summary>
@@ -199,9 +208,13 @@ public class MatchTests
         table.Run(5_000);
         Assert.True(table.Seats[0].TakenOverAt.ContainsKey(1));
         Assert.Equal(table.Seats[0].TakenOverAt[1], table.Seats[2].TakenOverAt[1]);
+        // När den vaknar får den gården tillbaka av sig själv.
         table.Seats[1].Frozen = false;
-        table.Run(2_000);
-        Assert.Equal(GoodbyeReason.TakenOver, table.Seats[1].Session.EndReason);
+        table.RunUntil(() => table.Seats.All(s => s.ReturnedAt.ContainsKey(1)), 60_000, "tillbaka");
+        Assert.Equal(1, table.Seats[1].Restarts);
+        int back = table.Seats[0].Ticks;
+        table.RunUntil(() => table.Seats.All(s => s.Ticks >= back + 600), 90_000, "en minut till");
+        Table.AssertSame(table.Seats, back + 600);
     }
 
     [Fact]

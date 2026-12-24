@@ -67,7 +67,7 @@ public sealed partial class GameState
         {
             var p = setup.Players[i];
             state._computers.Add(p.IsComputer ? new ComputerState { Grudges = state.DrawGrudges(setup.Players.Count), Taste = state.DrawTaste() } : null);
-            state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty));
+            state._players.Add(new Player((byte)i, p.Faction, p.IsComputer, state.Data.Goods.Count, state.Data.Units.Count, p.Difficulty, p.Team));
         }
         setup.Map?.ApplyTerritories(state.Map, setup.Players.Count);
         if (setup.Mission is { } mission) state.Mission = new Campaign.MissionState(mission);
@@ -120,6 +120,7 @@ public sealed partial class GameState
         UpdateProduction();
         Meter?.Done(TickPart.Production);
         MatchDeliveries();
+        UpdateParcels();
         Meter?.Done(TickPart.Deliveries);
         UpdateMood();
         Meter?.Done(TickPart.Mood);
@@ -168,6 +169,7 @@ public sealed partial class GameState
         AddComputersToHash(ref h);
         AddHumorToHash(ref h);
         Mission?.AddToHash(ref h);
+        AddParcelsToHash(ref h);
         return h.Value;
     }
 
@@ -180,7 +182,7 @@ public sealed partial class GameState
                 throw new ArgumentException($"Kommando för tick {c.Tick} kom till tick {TickCount}");
             if (c.Player >= _players.Count) continue;
             // Den som är ute ger inga fler order. Datorn får ändå ta över platsen, så att nätspelet slipper vänta på den som går.
-            if (_players[c.Player].Defeated && c.Type != CommandType.ComputerTakeover) continue;
+            if (_players[c.Player].Defeated && c.Type is not (CommandType.ComputerTakeover or CommandType.HumanReturns)) continue;
 
             switch (c.Type)
             {
@@ -238,6 +240,12 @@ public sealed partial class GameState
                     break;
                 case CommandType.ComputerTakeover:
                     HandOverToComputer(c.Player, c.A);
+                    break;
+                case CommandType.HumanReturns:
+                    TakeBackFromComputer(c.A);
+                    break;
+                case CommandType.SendGoods:
+                    SendGoods(c.Player, c.A, c.B, c.C);
                     break;
                 case CommandType.Demolish:
                     Demolish(c.Player, c.A);

@@ -33,7 +33,7 @@ public sealed class FarmLife
     public FarmLife(WorldView world, Node2D objects, Node2D flat)
     {
         (_world, _objects) = (world, objects);
-        _crew = new Crew(world);
+        _crew = new Crew(world, objects);
         flat.AddChild(_ways = new WayWork(world.Field));
         world.AddChild(_debris = new Debris(world.Effects));
         world.AddChild(Critters = new Critters(world));
@@ -119,6 +119,9 @@ public sealed class FarmLife
 
     public float LiftOf(int person, float alpha) => _crew.LiftOf(person, alpha);
     public (string? Motion, int Side)? Doing(int person) => _crew.Doing(person);
+    public (string? Motion, int Side)? Waiting(int person) => _crew.Waiting(person);
+    public Vector2? Goal(int person) => _crew.Goal(person);
+    public bool Swings(int person) => _crew.Swings(person);
     public bool Admires(int person) => _crew.Admires(person, State.TickCount);
 
     // ---- Dörrarna ----

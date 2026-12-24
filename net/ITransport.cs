@@ -11,7 +11,8 @@ public enum TransportEventKind : byte
 public readonly record struct TransportEvent(TransportEventKind Kind, int Peer, byte[] Data);
 
 /// <summary>
-/// Det låstegslogiken behöver av nätet: hela meddelanden som kommer fram så länge anslutningen står.
+/// Det låstegslogiken behöver av nätet: hela meddelanden som kommer fram så länge anslutningen står, och en genväg för
+/// det som är till ingen nytta om det kommer sent.
 /// Ordningen spelar ingen roll, det klarar protokollet. En värd har en peer per klient, en klient
 /// har bara peer 0, som är värden.
 /// </summary>
@@ -24,6 +25,11 @@ public interface ITransport : IDisposable
 
     /// <summary>Skickar ett meddelande. Finns inte anslutningen händer ingenting.</summary>
     void Send(int peer, byte[] data);
+
+    /// <summary>
+    /// Skickar ett meddelande en gång, utan kvittens. Det kommer fram fort eller inte alls, och kan komma i fel ordning.
+    /// </summary>
+    void SendFast(int peer, byte[] data);
 
     /// <summary>Kopplar ner när det som redan skickats har kommit fram.</summary>
     void Disconnect(int peer);
@@ -54,6 +60,7 @@ internal sealed class NoTransport : ITransport
 {
     public void Connect() { }
     public void Send(int peer, byte[] data) { }
+    public void SendFast(int peer, byte[] data) { }
     public void Disconnect(int peer) { }
     public string AddressOf(int peer) => "";
 

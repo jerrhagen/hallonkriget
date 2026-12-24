@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Godot;
@@ -8,6 +9,7 @@ using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game;
 
@@ -21,26 +23,42 @@ internal static class Filmscen
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
     private static int _step;
-    private static Building? _house, _taken;
+    private static Building? _house, _taken, _looksAt;
     private static Building[] _walls = Array.Empty<Building>();
 
-    public static void Prepare(LocalMatch match, string scene)
+    /// <summary>
+    /// args för bygget: agare=1 bygger på Storgården, hantlangare=6 är så många där, och virke=bars låter bärarna hämta allt själva,
+    /// i omgångar. virke=slut är halva virket och sedan inget mer: då tillverkar hantlangarna för hand vid stugan (titta=stugan).
+    /// </summary>
+    public static void Prepare(LocalMatch match, string scene, IReadOnlyDictionary<string, string> args)
     {
         _step = 0;
         var state = match.State;
-        var home = state.Buildings.First(b => b.Owner == 0);
+        byte owner = byte.Parse(args.GetValueOrDefault("agare", "0"));
+        var home = state.Buildings.First(b => b.Owner == owner);
         if (scene.StartsWith("bygge"))
         {
             var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "koket"));
             var at = Near(state, home.Origin, def, 1);
-            match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
+            if (owner == 0) match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
+            else Call(state, "AddBuilding", owner, def, at);
             match.Step();
             _house = state.Buildings[^1];
+            int wanted = int.Parse(args.GetValueOrDefault("hantlangare", "0"));
+            var laborers = state.People.Where(p => p.Owner == owner && p.Role == PersonRole.Laborer).ToList();
+            for (int i = laborers.Count; i < wanted; i++) Call(state, "SpawnPerson", owner, PersonRole.Laborer, _house.Entrance, "");
+            if (wanted > 0) foreach (var p in laborers.Skip(wanted)) Call(state, "RemovePerson", p);
             // Virket ligger framme, så att filmen handlar om bygget och inte om bärarna
+            string wood = args.GetValueOrDefault("virke", "framme");
+            _looksAt = args.GetValueOrDefault("titta") == "stugan" ? home : _house;
             foreach (var c in def.Cost)
-                for (int i = 0; i < c.Count; i++) _house.DeliverMaterial(c.Good);
+                for (int i = 0; wood != "bars" && i < (wood == "slut" ? (c.Count + 1) / 2 : c.Count); i++) _house.DeliverMaterial(c.Good);
+            if (wood == "slut")
+                foreach (var b in state.Buildings.Where(b => b.Owner == owner))
+                foreach (var c in def.Cost)
+                    while (b.TakeOutput(c.Good)) { }
             // Den som ska arbeta där väntar vid tomten
-            if (def.Worker is { } worker) Call(state, "SpawnProfession", (byte)0, match.Data.Professions[match.Data.ProfessionIndex(worker)], new TilePoint(_house.Entrance.X + 2, _house.Entrance.Y));
+            if (def.Worker is { } worker) Call(state, "SpawnProfession", owner, match.Data.Professions[match.Data.ProfessionIndex(worker)], new TilePoint(_house.Entrance.X + 2, _house.Entrance.Y));
             GD.Print($"{def.Id} på {at}");
             return;
         }
@@ -63,7 +81,7 @@ internal static class Filmscen
     {
         if (scene.StartsWith("bygge"))
         {
-            camera.Position = Middle(_house!);
+            camera.Position = Middle(_looksAt!) + (_looksAt == _house ? Vector2.Zero : new Vector2(0, 150));
             if (_step > 0 || _house!.Stage != BuildingStage.Done) return;
             _step = 1;
             // Varorna är redan framme, så att arbetet börjar när hen har flyttat in

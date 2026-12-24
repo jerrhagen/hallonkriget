@@ -120,14 +120,18 @@ public sealed class AutoSavesTests : IDisposable
     }
 
     [Fact]
-    public void Against_others_only_a_replay_is_written_and_nothing_to_go_on_from()
+    public void Against_others_the_same_replay_is_written_over_and_there_is_nothing_to_go_on_from()
     {
-        var saves = new AutoSaves(_folder, every: 1, replayOnly: true);
-        saves.Update(1, () => () => Bytes("match"));
-        saves.Wait();
-        Assert.Empty(Files("auto_*"));
-        string file = Assert.Single(Files("*.hkr"));
-        Assert.StartsWith("repris_", file);
+        string replay = Path.Combine(_folder, "kvallen.hkr");
+        var saves = new AutoSaves(_folder, every: 1, replay);
+        foreach (string part in new[] { "början", "mera" })
+        {
+            saves.Update(1, () => () => Bytes(part));
+            saves.Wait();
+            saves.Update(0, () => () => Bytes("fel"));
+        }
+        Assert.Equal("kvallen.hkr", Assert.Single(Files("*")));
+        Assert.Equal(Bytes("mera"), File.ReadAllBytes(replay));
         Assert.False(File.Exists(Path.Combine(_folder, AutoSaves.Mark)));
     }
 
@@ -135,7 +139,7 @@ public sealed class AutoSavesTests : IDisposable
     public void A_match_against_others_does_not_forget_the_one_that_was_interrupted()
     {
         File.WriteAllText(Path.Combine(_folder, AutoSaves.Mark), int.MaxValue.ToString());
-        new AutoSaves(_folder, replayOnly: true).Finish();
+        new AutoSaves(_folder, replay: Path.Combine(_folder, "kvallen.hkr")).Finish();
         Assert.True(AutoSaves.WasInterrupted(_folder));
     }
 

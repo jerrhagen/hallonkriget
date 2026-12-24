@@ -40,6 +40,32 @@ public class ReplayTests
     }
 
     [Fact]
+    public void TeamsNamesAndColoursAreSaved()
+    {
+        var map = TestData.Map("hallonbacken");
+        var players = Enumerable.Range(0, 4).Select(i => new PlayerSetup((Faction)(i % 2), i == 3, null, Difficulty.Hard, (byte)(i / 2 + 1))).ToArray();
+        var setup = MatchSetup.OnMap(4, map, TestData.Game, players) with { Start = MatchStart.Quick };
+        var replay = new Sim.Replay.Replay(4, map, setup.Players, TestData.Game.Fingerprint)
+        {
+            Start = setup.Start, Names = new[] { "Aron", "Åsa", "Kalle", "Datorn" }, Colors = new byte[] { 3, 0, 5, 1 },
+        };
+        var state = GameState.NewMatch(replay.Setup(TestData.Game));
+        for (int t = 0; t < 200; t++)
+        {
+            state.Tick(Array.Empty<Sim.Commands.Command>());
+            replay.AfterTick(state);
+        }
+        var loaded = Sim.Replay.Replay.FromBytes(replay.ToBytes());
+        Assert.Equal(replay.Names, loaded.Names);
+        Assert.Equal(replay.Colors, loaded.Colors);
+        Assert.Equal(new byte[] { 1, 1, 2, 2 }, loaded.Players.Select(p => p.Team));
+        Assert.Equal(state.Hash(), loaded.Play(TestData.Game).Hash());
+        // Lagen hör till tillståndet: samma match utan lag är en annan.
+        var alone = GameState.NewMatch(new Sim.Replay.Replay(4, map, setup.Players.Select(p => p with { Team = 0 }).ToArray(), TestData.Game.Fingerprint) { Start = setup.Start }.Setup(TestData.Game));
+        Assert.NotEqual(GameState.NewMatch(replay.Setup(TestData.Game)).Hash(), alone.Hash());
+    }
+
+    [Fact]
     public void LoadingCanStopAtAnEarlierTick()
     {
         var (replay, _) = Record(3);
@@ -86,10 +112,14 @@ public class ReplayTests
         Assert.Equal(new ReplayHeader(50, 30, "1.4.0"), Sim.Replay.Replay.ReadHeader(new MemoryStream(file)));
     }
 
-    /// <summary>Filen som spelet skrev den i ett äldre format: format 6 utan höjderna, format 5 också utan hur matchen går att vinna och snåret, format 4 också utan spelets version.</summary>
+    /// <summary>
+    /// Filen som spelet skrev den i ett äldre format: format 7 utan höjderna, format 6 också utan lag, namn och färger, format 5 också utan
+    /// hur matchen går att vinna och snåret, format 4 också utan spelets version.
+    /// </summary>
     private static byte[] InFormat(int format, Sim.Replay.Replay replay)
     {
-        // Format 6 skriver spelet självt, utan höjderna. De äldre görs ur det.
+        // Format 6 och 7 skriver spelet självt: 7 utan höjderna, 6 också utan lagen. De äldre görs ur format 6.
+        if (format == 7) return replay.ToBytes(7);
         var bytes = replay.ToBytes(6);
         if (format == 6) return bytes;
         // Snårets byte är den första som skiljer sig när kartan får ett snår.
@@ -107,6 +137,7 @@ public class ReplayTests
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
+    [InlineData(7)]
     public void FilesInOlderFormatsCanStillBeRead(int format)
     {
         var replay = Sim.Replay.Replay.FromBytes(InFormat(format, Record(1, VictoryRule.StoresOnly, flat: true).Replay));

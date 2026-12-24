@@ -184,13 +184,19 @@
     {
       "id": "tillsammans",
       "titel": "Spela tillsammans",
-      "ingress": "Upp till {=fyra} gårdar kan vara osams på samma gång. Alla ska ha samma version av spelet.",
+      "ingress": "Upp till {=fyra} gårdar kan vara osams på samma gång.",
       "text": [
-        "- Värden väljer Flera spelare och Bli värd, och läser upp sin adress för de andra.",
-        "- De andra väljer Flera spelare, skriver adressen och väljer Anslut.",
-        "- Värden väljer karta, och om man kan vinna med hallonen. Alla väljer gård. Värden startar.",
-        "Enklast är att alla går med i samma virtuella nätverk, till exempel Tailscale eller ZeroTier, som är gratis för några få. Annars öppnar värden port {=7958} för UDP i sin router.",
-        "Tappar någon kontakten väntar de andra i {=30} sekunder. Sedan sköter datorn gården. Försvinner värden tar en av de andra över."
+        "- Värden väljer Flera spelare och Bli värd, trycker på Kopiera inbjudan och skickar raden till de andra.",
+        "- De andra ska ha samma version av spelet. De klistrar in raden under Flera spelare.",
+        "- Värden väljer karta och hur man vinner. Var och en väljer gård, färg och lag, och trycker på Klar. Datorn kan ta de platser som blir över.",
+        "# Lag",
+        "Lagkamrater slåss inte, håller hallonsnåret ihop och vinner tillsammans. Knappen vid lagkamratens namn skickar varor dit. Lasset är framme efter en halv minut.",
+        "# När någon försvinner",
+        "Tappar någon kontakten väntar de andra i {=30} sekunder. Sedan sköter datorn gården. Den som ansluter igen med samma namn får den tillbaka. Försvinner värden tar en annan över.",
+        "# När de andra inte kommer in",
+        "Spelet ber värdens router att släppa in de andra. Säger den nej får någon annan vara värd, eller så går alla med i samma privata nät, till exempel Tailscale. Annars får port {=7958} för UDP öppnas i routern.",
+        "# Efteråt",
+        "Matchen ligger under Repriser i menyn."
       ]
     }
   ],
@@ -420,7 +426,9 @@
     { "titel": "Kartan", "rader": [
       ["Pilar eller W A S D", "Flyttar kartan"],
       ["H", "Hem till gården"],
-      ["+ och −", "Närmare eller längre bort"]
+      ["+ och −", "Närmare eller längre bort"],
+      ["E", "Pekar på ett ställe för dem du spelar med"],
+      ["Enter", "Skriver till dem"]
     ] },
     { "titel": "Arbetet", "rader": [
       ["F1 F2 F3 F4", "Bygg, Förråd, Folk, Armé"],

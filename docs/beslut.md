@@ -167,6 +167,54 @@ Aron har gått igenom det som har visats för honom till och med den 23 december
 
 Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
 
+## 2026-12-24: Ingen blir hamrad på (F29)
+
+Aron såg det på klippet av huset som byggs: några stod och bankade med hammare medan andra väntade, och de som väntade såg ut att bli bankade på. Bara vyn är ändrad; reglerna och `Replay.RulesVersion` är desamma. Före och efter: `docs/stilprov/bygget-fore-efter.mp4` och bildarken `bygget-*.jpg`.
+
+**Vad som såg ut som slag på bygget:**
+
+- *När virket var slut.* Då tillverkar hantlangarna plankor för hand vid förrådet (`GameState.HandWork`), hur många som helst på samma ruta. Vyn ställde dem två och två med hammaren mot varandra, mitt bland bärarna som väntade. Det är tydligast av allt, och troligen det Aron såg.
+- *På tomten.* De två som bygger följde samma punkt längs väggen, den ena tätt bakom den andra. De gick mest fram och tillbaka, och när de väl slog hade den bakre den främre framför hammaren. På taket slog den ena under den andras fötter.
+- *De som väntade* stod kvar vid dörren, där de andra arbetade.
+
+**Så är det nu:**
+
+- *Fasta platser.* Den ena bygger det som växer fram, den andra hjälper till från motsatt håll. Var och en står kvar ett par sekunder på varje plats, vänd mot huset. Finns ingen plats utom räckhåll för hammaren sågar den andra vid bocken eller hämtar virke (`BuildSite.Place`). Den som var där först behåller sin plats.
+- *Den som slår håller inne* medan en annan byggare går förbi framför.
+- *Den som väntar går åt sidan*, bredvid tomten, vänd mot bygget. Efter en stund lutar hen sig mot spaden, och varannan sätter sig till slut (`Crew.Wait`).
+- *För hand vid förrådet* har var och en sin egen plats på gräset, på var sin sida om gången, med en bunt framför sig. De sågar brädor eller hugger sten.
+- *Hantlangaren sågar med en bågsåg*, också vid bocken på bygget. Förut var det med spaden.
+- *Grävarna syns.* På stora hus stod de förut bakom den nya marken de första sekunderna.
+
+**Mätt.** `--hammare` i Vyprov räknar hur ofta någon står inom räckhåll framför den som slår, gräver eller sågar:
+
+| | Före | Efter |
+| --- | --- | --- |
+| Virket ligger framme, 12 byggen | 28 % | 0 % |
+| Virket bärs dit i omgångar, 12 byggen | 22 % | 0 % |
+| Virket tar slut, 12 byggen | 79 % | 0 % |
+| Vanlig match dator mot dator, minut 2 till 17, tre frön | 38–49 % | 0 % |
+
+De tolv byggena är vedboden, köket och logen, på båda gårdarna, med det vanliga antalet hantlangare och med sex.
+
+**Småsakerna hos den som står stilla.** Steget började där, eftersom synpunkten först lästes som klippet "vila". Några av dem såg verkligen ut som slag, så de rättningarna är kvar. I spelets vanliga avstånd är en dräng 50 bildpunkter hög och handen fyra: man ser att handen rör sig, åt vilket håll och hur fort, men inte vad den gör.
+
+| Småsak | Vad man såg |
+| --- | --- |
+| Prata | Underarmen pumpade tre gånger mot den andre, som ofta stod med ryggen till |
+| Prata med spade | Skaftet pekade 28 bildpunkter fram i midjehöjd, nästan fram till grannen |
+| Nicka | Ett ryck i huvudet strax efter att den andre hade pumpat |
+| Räfsan i backen (soldat) | Tre dunk på två sekunder |
+| Vinka | 171 bildpunkter i sekunden och elva vändningar. Ett riktigt slag med räfsan går i 181 för en pyssling |
+| Vända sig om | Den som bar spaden på axeln svepte skaftet förbi grannen |
+
+- *Två som pratar vänder sig mot varandra först.* En berättar med en öppen hand vid magen, den andre lyssnar, och sedan byter de.
+- *Den som håller ett verktyg eller ett vapen rör det inte.* Soldaten lutar sig mot räfsan.
+- *Färre och lugnare:* 23 småsaker mot 35 i samma tio sekunder av samma klunga. Borta är att gnugga händerna, stampa, nicka, titta upp med handen för ögonen och dunka räfsan i backen.
+- *Gränserna är mätta* i `art/people/vantark.py`: en hand går högst 95 bildpunkter i sekunden, når högst 24 fram och byter håll högst fyra gånger (vinkningen, som är ovanför mössan, får sju).
+
+Före och efter står i `docs/stilprov/vantan-*.jpg` och `vantan-fore-efter.mp4`. Kafferasten och gruppen som väntar hemma på gården sitter med sina koppar, och där fanns inget att ändra. Rekryterna väntar inne i logen och eleverna i Lillstugan, så där syns ingen kö.
+
 ## 2026-12-24: Det som växer viker undan (F30)
 
 Syftet är detsamma som förut: ingen som går eller slåss ska döljas av det som växer framför. Bara sättet är nytt, och bara vyn är ändrad.
@@ -209,6 +257,50 @@ I vanligt spel märks det inte. Efter en timme med fyra gårdar (`tools/matspele
 | 1,7 | 180 / 180 | 3,0 / 3,0 ms |
 | 1,0 | 204 / 204 | 2,4 / 2,5 ms |
 | 0,2 | 1 622 / 1 624 | 3,2 / 3,4 ms |
+
+## 2026-12-23: Flera spelare på riktigt (F20)
+
+Målet är fyra kompisar på fyra olika uppkopplingar en kväll. **Ingen människa har spelat en match mot en annan än.** Allt nedan är prövat i minnet, mellan processer på samma maskin och över ett låtsat internet på samma maskin. Ingenting är prövat mellan två riktiga hem.
+
+**Försprånget.** Ett steg är nu ett tick, och tiden från klick till handling följer nätet i stället för att vara fast.
+
+- Värden mäter hur sent listorna kommer och väljer ett försprång för alla, 30–1000 ms. Det växer genast och krymper långsamt, så att det inte hoppar.
+- Varje lista skickas en gång säkert och sex gånger fort. Ett tappat paket märks därför inte.
+- Uppmätt i minnet: 85 ms försprång och 137 ms i snitt från klick till handling på ett bra nät (förut 300–500), omkring 510 ms med 100–300 ms åt vart håll och 3 procent förluster.
+- *Det syns och hörs genast att en order är hörd:* klicket låter, gruppens vimpel nickar och målet får sin markör innan något har skickats. Det ligger i vyn och rör inte simuleringen.
+
+**När någon försvinner.**
+
+- Matchen väntar 30 sekunder. De tre första säger spelet ingenting mer än en rad, för det mesta går över. Sedan kommer en nedräkning, och vem som helst kan ge en minut till eller låta datorn ta över genast.
+- *Den som kommer tillbaka får alltid sin gård åter*, också efter att datorn har tagit över (`HumanReturns`). Matchen räknas om från början hos den som varit borta, medan de andra spelar vidare.
+- *Försvinner värden* blir en av de andra värd. Når ingen någon annan frågar spelet innan datorn får de andras gårdar. Annars skulle ett dåligt nät ge fyra olika fortsättningar av samma kväll.
+- *Vem som helst får pausa och sätta igång*, och alla ser vem. Mellan kompisar behövs ingen regel mot den som pausar för ofta.
+
+**Anslutningen över internet.**
+
+- *Inbjudan* är en rad att klistra in i chatten. I den ligger alla värdens adresser (utifrån, privat nät, hemma), och gästen provar alla på en gång. Den som sitter i samma hem kan därför använda samma rad.
+- *Routern får frågan om att öppna porten* med UPnP. Porten lånas i en timme, förnyas, och stängs när värden slutar.
+- *Går det inte säger spelet varför*: routern svarade inte, den sa nej, eller det sitter en router till hos leverantören. Då är ett privat nät (Tailscale, ZeroTier) den väg som fungerar, och guiden beskriver den steg för steg. Spelet installerar eller kräver inget sådant.
+- *Hålslagning utan server är inte med.* Provat: det fungerar bara när bägge routrarna behåller portnumret, och inte alls när värdens router byter det eller sitter bakom leverantörens. Bägge måste dessutom veta sin adress utifrån, och den vet ingen utan att fråga en tjänst. Vi vill inte ha en server, så det blev inte värt det.
+
+**Lag.** Två lag, som lobbyn delar upp. Lagkamrater slåss inte, kan titta i varandras hus, vinner tillsammans och kan skicka varor (högst 25 åt gången, framme efter en halv minut).
+
+- *Den vars gård har fallit vinner ändå* om laget gör det.
+- *Laget håller snåret ihop:* de räknas som en vid snåret, och sylten räknas ihop.
+- `sim/` är rörd för att lagen kräver det. En match utan lag spelas precis som förut, reprisen och kontrollsummorna i testerna var desamma före och efter, så lagen höjde inte regelversionen. Protokollet är 6 och reprisformatet 7. Äldre sparfiler går att läsa.
+
+**Lobbyn och matchen.**
+
+- *Blir ni fler än kartan rymmer byter lobbyn själv karta*, till nästa med plats. Förut fick den tredje kompisen nej för att förvalet är en karta för två.
+- *Datorspelare fyller tomma platser*, och kan vara med i ett lag.
+- *Peka på kartan* (E): spelet väljer själv om det är "anfall här", "hjälp här" eller "titta här", efter vems mark det är. Det ska gå fortare än att skriva det.
+- *Spelarnas lista uppe till höger* säger vem som är vem, vem som har dåligt nät, och visar snårets klocka. Mätaren för två gårdar visas bara i matcher mot datorn.
+- *Efter matchen* går hela gruppen tillbaka till samma lobby med Spela igen.
+
+**Repriser.** Varje avgjord match läggs under Repriser i menyn, och en match mot andra också om den avbryts eller spelet kraschar. De 30 senaste ligger kvar. En match på 51 minuter mellan fyra datorspelare blev 8 kB.
+
+- *Att hoppa framåt är att räkna vidare, och bakåt att räkna från en ögonblicksbild.* En bild sparas i minnet var femte minut i matchen (samma bilder som i en sparfil). Uppmätt på fyra lagmatcher om 52 minuter med fyra gårdar: högst 2 sekunder bakåt, mot 13–17 när allt räknades om. En bild tar runt 10 ms och 1,2 MB.
+- *Byta ögon* visar den spelarens förråd, folk och besked. Kartan är densamma, för spelet har ingen dimma.
 
 ## 2026-12-24: Det gömda (F12)
 
@@ -643,7 +735,7 @@ Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md
 - *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
 - *Spelet sparar av sig självt var femte minut* och behåller de tre senaste, bredvid dem man sparar själv. Matchen packas mellan två bildrutor (högst 9 ms för tre timmars match) och skrivs vid sidan av. Tiden tas från klockan och inte från spelet, för på en långsam dator går spelets tid långsammare.
 - *Fortsätt erbjuder det bara efter en krasch.* Ett märke (`pagar.txt`) ligger i mappen så länge matchen pågår. Annars skulle en match man just har vunnit ligga under Fortsätt, fem minuter före slutet. Två spel samtidigt på samma dator räknas inte som en krasch.
-- *Mot andra blir det en repris* (`repris_*.hkr`, tre stycken) som inte syns under Ladda, för den matchen går inte att fortsätta. Den duger till felsökning.
+- *Mot andra blir det en repris* som inte syns under Ladda, för den matchen går inte att fortsätta. Den ligger bland repriserna, en fil per match (F20).
 - *Startbilden* är skylten, muren med hallonsnåret, och Sixten och Major på var sin sida. Den ritas av `art/ui/startbild.py` av samma delar som menyn och slutscenen, och pappersfärgen runt om fyller fönstret vilken form det än har. Den får inte ligga kvar längre än spelet behöver.
 - *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
 

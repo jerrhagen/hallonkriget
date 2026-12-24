@@ -49,6 +49,8 @@ En schemalagd uppgift väcker den styrande sessionen en gång i timmen. Finns in
 
 Alla sessioner delar på samma kvot. Den 23 december tog tio sessioner slut på ett femtimmarsfönster på under två timmar, och det fönstret kostade 14 % av veckans kvot. Fler sessioner ger alltså inte mer arbete per vecka, bara fler steg i luften på en gång. Hellre sex eller sju sessioner som blir klara än tio som stannar halvvägs.
 
+Den styrande sessionen är dyrast per steg, eftersom dess sammanhang är störst och läses om vid varje verktygsanrop. Den 24 december drog den 28 procentenheter av veckans Fable-kvot på tre och en halv timme. Håll den snål: få anrop per granskning, bilder bara när de avgör något, och ingen puls som bara tittar. En fråga som Aron ska godkänna i appen (en ny miljö, öppnat nät) stängs så fort en annan händelse kommer in, så be honom i stället göra ändringen i inställningarna.
+
 En molnsession kan inte läsa av hur många procent som är använda. `get_session` på den egna sessionen visar under `rate_limit_info` om fönstret är öppet och när det nollställs. Taket syns annars på att sessionerna stannar, med ett besked om samma klockslag. Pulsen fortsätter att gå och väcker dem efter det. Säg till sessionerna att pusha ofta: en behållare som har stått stilla länge kan försvinna, och det som inte är pushat försvinner med den.
 
 Ordningen när kvoten inte räcker till allt: balansen (F7a) och kullarna (F16) först, eftersom andra steg väntar på dem, sedan de pull requests som redan är öppna, sedan resten.

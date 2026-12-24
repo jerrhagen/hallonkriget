@@ -13,12 +13,16 @@ public static class VersionTexts
     /// <summary>Till gästen som fick nej av värden. host är värdens version, eller tom om den inte sade någon.</summary>
     public static string ForGuest(string host, string own) =>
         host.Length == 0 ? $"Värden har en annan version av spelet än du ({own}). Alla måste ha samma."
+        // Samma nummer men gjorda vid olika tillfällen. Händer den som bygger spelet själv.
+        : host == own ? $"Ni har båda version {own}, men spelen är gjorda vid olika tillfällen. Hämta det på nytt, båda två."
         : GameVersion.IsNewer(host, own) ? $"Värden har version {host} och du har {own}. Hämta den nya, så kan ni spela ihop."
         : $"Värden har version {host} och du har {own}. Värden behöver hämta den nya.";
 
     /// <summary>Till värden, om en gäst som fick nej. Ryms på två rader bredvid knapparna; gästen får veta resten.</summary>
     public static string ForHost(string guest, string own) =>
-        guest.Length == 0 ? "Någon med en annan version försökte ansluta." : $"Någon med {guest} försökte ansluta. Du har {own}.";
+        guest.Length == 0 ? "Någon med en annan version försökte ansluta."
+        : guest == own ? $"Någon med ett annat {own} försökte ansluta. Hämta spelet på nytt, båda två."
+        : $"Någon med {guest} försökte ansluta. Du har {own}.";
 
     /// <summary>
     /// Varför en sparfil inte går att öppna, eller null om den gör det. file är filens början, fits om reglerna och

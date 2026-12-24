@@ -310,8 +310,8 @@ public partial class MapSheet : Control
 /// </summary>
 public partial class MapThumb : Control
 {
-    /// <summary>own är startplatsen som är spelarens egen.</summary>
-    public MapThumb(MapDef map, Vector2 room, int own = 0)
+    /// <summary>own är startplatsen som är spelarens egen. colors är nålarnas färger i lobbyn, där en plats som ingen har är blek.</summary>
+    public MapThumb(MapDef map, Vector2 room, int own = 0, IReadOnlyList<Color>? colors = null)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         float tile = Mathf.Min(room.X / map.Width, room.Y / map.Height);
@@ -348,7 +348,7 @@ public partial class MapThumb : Control
             for (int i = 0; i < map.Starts.Length; i++)
             {
                 var at = new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile;
-                MapSheet.House(signs, at, Minimap.ColorOf(i, own, map.Starts.Length));
+                MapSheet.House(signs, at, colors is null ? Minimap.ColorOf(i, own, map.Starts.Length) : i < colors.Count ? colors[i] : new Color(Style.PaperLight, 0.9f));
                 if (i == own) Write("du", at + new Vector2(0, 21));
             }
         };

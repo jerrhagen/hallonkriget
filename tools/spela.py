@@ -47,7 +47,7 @@ def play(steps, picture=None):
             print(ANSWER.read_text(encoding="utf-8") if ANSWER.exists() else "")
             return
         time.sleep(0.1)
-        if ALIVE.exists() and time.time() - ALIVE.stat().st_mtime > 20:
+        if ALIVE.exists() and time.time() - ALIVE.stat().st_mtime > 60:
             break
     ORDER.unlink(missing_ok=True)
     sys.exit("Spelet svarar inte. Se " + str(ROOM / "logg.txt"))

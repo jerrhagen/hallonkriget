@@ -308,4 +308,55 @@ public class ThicketTests
         var arriving = Guards().First(g => Near(g, foe, 3));
         Assert.Equal((GroupOrder.AttackGroup, foe.Id), (arriving.Order, arriving.Target));
     }
+
+    // ---- Lag ----
+
+    /// <summary>Två mot två på hallonbacken: 0 och 1 är ett lag, 2 och 3 det andra.</summary>
+    private static GameState TwoAgainstTwo() => GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("hallonbacken"), TestData.Game,
+        Enumerable.Range(0, 4).Select(i => new PlayerSetup(i % 2 == 0 ? Faction.Torpet : Faction.Storgarden, false, Team: (byte)(1 + i / 2))).ToArray()));
+
+    private static TilePoint InTheThicket(GameState s, int dx)
+    {
+        var a = s.Thicket!.Value;
+        return new TilePoint((a.X0 + a.X1) / 2 + dx, (a.Y0 + a.Y1) / 2);
+    }
+
+    [Fact]
+    public void ATeamHoldsItTogether()
+    {
+        var s = TwoAgainstTwo();
+        // Lagkamrater stör inte varandra, och bådas klockor går. Den första av dem står som hållare.
+        Put(s, 1, "rafsbrigaden", InTheThicket(s, -2));
+        Run(s, 100);
+        Assert.Equal(1, s.ThicketHolder);
+        Put(s, 0, "rafsbrigaden", InTheThicket(s, 2));
+        Run(s, 100);
+        Assert.Equal(0, s.ThicketHolder);
+        Assert.Equal(new[] { 200, 200, 0, 0 }, s.Players.Select(p => p.ThicketTicks));
+        Assert.True(s.MayPickInThicket(0) && s.MayPickInThicket(1));
+        Assert.False(s.MayPickInThicket(2) || s.MayPickInThicket(3));
+
+        // En fiende gör att ingen håller det.
+        Put(s, 3, "gasskvadronen", InTheThicket(s, 0));
+        Run(s, 10);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+    }
+
+    [Fact]
+    public void ATeamWinsThereTogetherWithTheJamOfBoth()
+    {
+        var s = TwoAgainstTwo();
+        Put(s, 1, "rafsbrigaden", InTheThicket(s, 0));
+        s.Players[0].Produced[Jam] = Jars - 3;
+        s.Players[1].Produced[Jam] = 2;
+        s.Players[2].Produced[Jam] = 50;
+        s.Players[0].ThicketTicks = s.Players[1].ThicketTicks = Hold - 20;
+        RunFed(s, 100);
+        Assert.Equal(Jars - 1, s.JarsMade(0));
+        Assert.Equal(-1, s.Winner);
+        s.Players[1].Produced[Jam] = 3;
+        RunFed(s, 20);
+        Assert.True(s.WonAtThicket);
+        Assert.Equal(new[] { true, true, false, false }, s.Players.Select(p => s.HasWon(p.Id)));
+    }
 }

@@ -159,12 +159,14 @@ public partial class MapPicker : HBoxContainer
     private readonly CenterContainer _picture = new() { CustomMinimumSize = Room };
     private readonly Label _about = Style.Small("");
     private readonly int _own;
+    private readonly IReadOnlyList<Color>? _colors;
 
     public MapInfo? Chosen { get; private set; }
 
-    public MapPicker(string map, Action<MapInfo>? changed, int own = 0, int needs = 2)
+    /// <param name="colors">Gårdarnas färger i lobbyn, i startplatsernas ordning.</param>
+    public MapPicker(string map, Action<MapInfo>? changed, int own = 0, int needs = 2, IReadOnlyList<Color>? colors = null)
     {
-        _own = own;
+        (_own, _colors) = (own, colors);
         AddThemeConstantOverride("separation", 20);
         var maps = MapInfo.ForMatch();
         var names = new VBoxContainer().Fill();
@@ -199,7 +201,7 @@ public partial class MapPicker : HBoxContainer
     {
         Chosen = info;
         _picture.Clear();
-        _picture.AddChild(new MapThumb(info.Map, Room, _own));
+        _picture.AddChild(new MapThumb(info.Map, Room, _own, _colors));
         _about.Text = info.Map.About;
         foreach (var (id, b) in _buttons) MenuParts.SetChosen(b, id == info.Map.Id);
     }
@@ -246,16 +248,23 @@ public static class MenuParts
 /// <summary>Skylten medan en sparad match spelas upp.</summary>
 public partial class LoadingSign : CanvasLayer
 {
+    private readonly Label _text = Style.Heading("Laddar …");
+    private volatile float _part;
+
+    /// <summary>Hur långt det har kommit, 0–1. Får sättas från tråden som räknar.</summary>
+    public float Part { set => _part = value; }
+
     public LoadingSign() => Layer = 40;
+
+    public override void _Process(double delta) => _text.Text = _part > 0 ? $"Laddar … {_part * 100:F0} %" : "Laddar …";
 
     public override void _Ready()
     {
         var root = new CenterContainer { Theme = Style.Build() };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var panel = new PanelContainer();
-        var text = Style.Heading("Laddar …");
-        text.CustomMinimumSize = new Vector2(200, 40);
-        text.HorizontalAlignment = HorizontalAlignment.Center;
-        AddChild(root.With(panel.With(text)));
+        _text.CustomMinimumSize = new Vector2(200, 40);
+        _text.HorizontalAlignment = HorizontalAlignment.Center;
+        AddChild(root.With(panel.With(_text)));
     }
 }
