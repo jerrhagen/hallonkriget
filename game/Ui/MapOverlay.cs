@@ -326,7 +326,10 @@ public sealed partial class MapOverlay : Node2D
     {
         bool can = _hud.Tools.CanPlace(def, origin);
         // Det huset hämtar ringas in: ängen och den steniga marken är annars svåra att skilja från gräset.
-        Chalk.Around(this, _hud.Tools.Harvest(def, origin).ToHashSet(), new Color(Chalk.White, 0.8f), 4, dashed: true);
+        // Det gör också ängen när ett annat hus står på den: kanten säger var det går att bygga i stället.
+        var harvest = _hud.Tools.Harvest(def, origin).ToHashSet();
+        Chalk.Around(this, harvest, new Color(Chalk.White, 0.8f), 4, dashed: true);
+        if (!can && harvest.Count == 0) Chalk.Around(this, _hud.Tools.MeadowUnder(def, origin), new Color(Chalk.White, 0.8f), 4, dashed: true);
         Stake(def, origin);
         DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.72f, 0.66f, 0.55f));
 
