@@ -53,6 +53,7 @@ public partial class Spel : Node
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
+        View.Daylight.Read(args);
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
         Style.Fit(GetTree().Root);
         GetTree().Root.SizeChanged += OnScale;

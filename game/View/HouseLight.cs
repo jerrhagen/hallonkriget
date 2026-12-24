@@ -57,13 +57,10 @@ public sealed class HouseLight
             return;
         }
         _lamp = LifeArt.Node(LifeArt.Get("stallykta"));
-        (_lamp.Position, _lamp.Visible, _lamp.Material) = (hook - holder.Position, false, Lamplit);
+        (_lamp.Position, _lamp.Visible, _lamp.Material) = (hook - holder.Position, false, Daylight.Untouched);
         _lamp.AddChild(new Glow(new Vector2(0, 11) / _lamp.Scale, 46 / _lamp.Scale.X, Glow.Flame, 0.55f));
         holder.AddChild(_lamp);
     }
-
-    /// <summary>Det som lyser självt tar ingen färg av natten.</summary>
-    private static readonly CanvasItemMaterial Lamplit = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
 
     /// <summary>Var lyktan hänger, från husets hörn: vid dörren på den sida där den inte slår, annars under takfoten i högra hörnet.</summary>
     private static Vector2? HookOf(HouseArt art)

@@ -7,6 +7,8 @@ render_mode unshaded;
 
 #include "dygn.gdshaderinc"
 
+global uniform float vind_tid;
+
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
 uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b brant, a vatten
 uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
@@ -107,6 +109,18 @@ float rim(float d, float width) {
 float ink(float d, float px, float thick) {
 	float dist = abs(d) / SLOPE;
 	return (1.0 - smoothstep(thick * 0.5, thick * 0.5 + 0.9 / px, dist)) * smoothstep(0.15, 0.55, px);
+}
+
+// Ringen efter en droppe som slår i vattnet: en i varje liten ruta, på ett nytt ställe varje gång.
+float droppringar(vec2 q, float fas) {
+	vec2 p = q * vec2(2.1, 3.6);
+	vec2 cell = floor(p);
+	float t = vind_tid * 1.25 + fas + fract(sin(dot(cell, vec2(12.7, 78.2))) * 437.5);
+	float gang = floor(t);
+	vec3 h = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 71.9))) + gang * vec3(3.1, 5.7, 9.2)) * 4375.85);
+	t -= gang;
+	float avst = length(p - cell - 0.34 - h.xy * 0.32);
+	return step(h.z, dag_mark2.a * 0.75) * smoothstep(0.045, 0.012, abs(avst - 0.05 - t * 0.27)) * (1.0 - t);
 }
 
 void fragment() {
@@ -259,19 +273,24 @@ void fragment() {
 	// står vattnet kvar i pölar som speglar himlen.
 	float blot = dag_sak.a;
 	vec2 form = lutning(ruta);
+	float sta = 0.0;
 	if (blot > 0.0) {
 		float bart = max(max(smoothstep(0.52, 0.64, stig), smoothstep(0.36, 0.46, landsvag)), smoothstep(0.30, 0.42, c.b));
 		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.76, 0.75, 0.78), bart) - 0.02, blot * (1.0 - m));
-		float pol = texture(brus, har / vec2(5.1, 2.9) + 0.19).r * 0.65 + texture(brus, har / vec2(2.2, 1.3) + 0.57).g * 0.35;
-		float d2 = pol - mix(0.86, mix(0.70, 0.60, bart), blot) - clamp(form.y * 0.02, -0.04, 0.10);
-		float sta = inside(d2, 0.008, px) * (1.0 - m) * smoothstep(0.55, 0.30, a.b);
+		float pol = texture(brus, har / vec2(8.4, 4.4) + 0.19).r * 0.82 + texture(brus, har / vec2(2.9, 1.7) + 0.57).g * 0.18;
+		float d2 = pol - mix(0.90, mix(0.76, 0.655, bart), blot) - clamp(form.y * 0.02, -0.04, 0.10);
+		sta = inside(d2, 0.008, px) * (1.0 - m) * smoothstep(0.55, 0.30, a.b);
 		vec3 spegel = mix(dag_himmel.rgb, col, 0.52) * vec3(0.80, 0.88, 0.94);
 		spegel += 0.10 * smoothstep(0.010, 0.0, abs(d2 - 0.035));
-		col = mix(col, spegel, sta * 0.72);
+		col = mix(col, spegel, sta * 0.62);
 		col *= 1.0 - 0.16 * rim(d2, 0.02) * sta;
 	}
-	// Vattnet tar himlens färg, och i regnet slår dropparna ringar i det.
+	// Vattnet tar himlens färg, och i regnet slår dropparna ringar i det och i pölarna.
 	col = mix(col, col * mix(vec3(1.0), dag_himmel.rgb * 1.12, 0.6), m);
+	if (dag_mark2.a > 0.0) {
+		float slar = max(m, sta) * (droppringar(ruta, 0.0) + droppringar(ruta * 1.31 + 7.3, 0.41));
+		col = mix(col, vec3(0.93, 0.96, 0.95), clamp(slar, 0.0, 1.0) * 0.50);
+	}
 
 	// Ljuset. Kullarna: den sida som vetter mot solen blir varm och ljus, den andra sval och mörk, som två laveringar.
 	// Vattnet ligger plant och tar inget ljus av lutningen.

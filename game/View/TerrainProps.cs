@@ -119,7 +119,7 @@ public sealed class TerrainProps
                     var (foot, scale) = TreeSpot(p, i);
                     var stage = TreeAt(p, i);
                     if (stage == TreeStage.Stump) continue;
-                    items.Add(new GroundItem(TerrainArt.Get(stage == TreeStage.Grown ? "skugga_0" : "skugga_1"), foot + new Vector2(16, 2) * scale, scale * 0.95f, 0));
+                    items.Add(new GroundItem(TerrainArt.Get(stage == TreeStage.Grown ? "skugga_0" : "skugga_1"), foot + new Vector2(2, 1) * scale, scale * 0.72f, 0));
                 }
                 Scatter(p, ref r, items, "ris", 1 + (int)(r.Next() * 2), 0.8f, 1.15f);
                 Scatter(p, ref r, items, "braken", r.Chance(0.55f) ? 1 : 0, 0.7f, 1.0f);
@@ -159,12 +159,12 @@ public sealed class TerrainProps
                 if (r.Chance(0.5f)) Put(p, ref r, items, TerrainArt.Get(Junk[(int)(r.Next() * Junk.Length)]), 0.9f, 1.05f);
                 break;
             case Terrain.RaspberryThicket:
-                foreach (var (foot, scale, _) in Bushes(p)) items.Add(new GroundItem(TerrainArt.Get("skugga_1"), foot + new Vector2(8, 0), scale * 1.35f, 0));
+                foreach (var (foot, scale, _) in Bushes(p)) items.Add(new GroundItem(TerrainArt.Get("skugga_1"), foot + new Vector2(1, 0), scale * 1.2f, 0));
                 Scatter(p, ref r, items, "hogt_gras", 2, 0.7f, 1.0f);
                 Scatter(p, ref r, items, "tuva", 3, 1.0f, 1.3f);
                 break;
             case Terrain.PlumTree:
-                items.Add(new GroundItem(TerrainArt.Get("skugga_2"), PlumFoot(p) + new Vector2(22, 0), 0.95f, 0));
+                items.Add(new GroundItem(TerrainArt.Get("skugga_2"), PlumFoot(p) + new Vector2(3, 0), 0.72f, 0));
                 Scatter(p, ref r, items, "tuva", 4, 0.9f, 1.3f);
                 Scatter(p, ref r, items, "hogt_gras", 1, 0.7f, 0.95f);
                 if (r.Chance(0.6f)) Scatter(p, ref r, items, Flower(ref r), 1, 0.9f, 1.1f);

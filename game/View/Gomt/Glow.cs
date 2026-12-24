@@ -27,6 +27,9 @@ public sealed partial class Glow : Sprite2D
     /// <summary>Hur mörkt det är, 0 till 1.</summary>
     public static float Darkness => Daylight.Darkness;
 
+    /// <summary>Är det mörkt nog för dem som kommer på natten? Den som har valt alltid dag får se dem ändå.</summary>
+    public static bool IsNight => Darkness > 0.6f || Daylight.Still;
+
     /// <summary>radius är i pixlar i noden den hänger i. flicker är hur mycket lågan fladdrar.</summary>
     public Glow(Vector2 at, float radius, Color color, float strength = 0.6f, float flicker = 0.12f)
     {

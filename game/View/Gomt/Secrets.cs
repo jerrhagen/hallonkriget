@@ -17,7 +17,7 @@ namespace Hallonkriget.Game.View;
 /// står i docs/gomt.md.
 ///
 /// Från kommandoraden, efter "--": --gomt=alg får älgen att komma med en gång (flera med komma mellan), och --datum=1224,
-/// --datum=midsommar eller --datum=pask låtsas att det är en annan dag. --morker=0.7 gör det natt, tills F15 gör det på riktigt.
+/// --datum=midsommar eller --datum=pask låtsas att det är en annan dag. --timme=23 gör det natt.
 /// I en följd för Regi.cs: gomt:alg.
 /// </summary>
 public sealed partial class Secrets : Node2D

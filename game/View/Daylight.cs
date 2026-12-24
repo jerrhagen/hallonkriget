@@ -34,19 +34,19 @@ public static class Daylight
     /// <summary>Dygnet. Mellan två rader blandas de. Solen går upp strax före fyra och ner strax före nio.</summary>
     private static readonly Look[] Day =
     {
-        new( 0.0f, C(0.66f, 0.78f, 0.98f), C(0.71f, 0.88f, 0.97f), C(0.74f, 0.83f, 0.97f), C(0.93f, 0.97f, 1.04f), C(1.07f, 1.11f, 1.10f), C(0.72f, 0.78f, 0.94f), C(0.62f, 0.77f, 0.90f), 0.42f, 0.10f, 1),
-        new( 1.6f, C(0.67f, 0.79f, 0.98f), C(0.73f, 0.89f, 0.97f), C(0.75f, 0.84f, 0.97f), C(0.93f, 0.97f, 1.04f), C(1.07f, 1.11f, 1.10f), C(0.72f, 0.78f, 0.94f), C(0.67f, 0.80f, 0.91f), 0.38f, 0.30f, 1),
-        new( 2.8f, C(0.76f, 0.84f, 0.99f), C(0.89f, 0.86f, 0.93f), C(0.81f, 0.86f, 0.99f), C(0.95f, 0.96f, 1.02f), C(1.09f, 1.08f, 1.05f), C(0.73f, 0.77f, 0.92f), C(0.88f, 0.84f, 0.88f), 0.30f, 0.65f, 0.62f),
-        new( 4.0f, C(0.89f, 0.91f, 0.99f), C(1.01f, 0.91f, 0.88f), C(0.95f, 0.92f, 0.96f), C(0.98f, 0.97f, 0.98f), C(1.15f, 1.05f, 0.94f), C(0.69f, 0.73f, 0.91f), C(0.98f, 0.90f, 0.86f), 0.55f, 1.00f, 0.18f),
+        new( 0.0f, C(0.77f, 0.88f, 1.08f), C(0.82f, 0.98f, 1.07f), C(0.80f, 0.89f, 1.02f), C(1.07f, 1.11f, 1.16f), C(1.07f, 1.10f, 1.09f), C(0.76f, 0.81f, 0.95f), C(0.68f, 0.82f, 0.95f), 0.42f, 0.10f, 1),
+        new( 1.6f, C(0.78f, 0.89f, 1.08f), C(0.83f, 0.98f, 1.06f), C(0.81f, 0.89f, 1.02f), C(1.07f, 1.11f, 1.16f), C(1.07f, 1.10f, 1.09f), C(0.76f, 0.81f, 0.95f), C(0.73f, 0.85f, 0.95f), 0.38f, 0.30f, 1),
+        new( 2.8f, C(0.86f, 0.92f, 1.06f), C(0.97f, 0.93f, 1.00f), C(0.87f, 0.90f, 1.01f), C(1.07f, 1.08f, 1.11f), C(1.09f, 1.07f, 1.05f), C(0.76f, 0.79f, 0.93f), C(0.92f, 0.88f, 0.91f), 0.30f, 0.65f, 0.62f),
+        new( 4.0f, C(0.94f, 0.95f, 1.02f), C(1.05f, 0.95f, 0.92f), C(0.97f, 0.94f, 0.97f), C(1.04f, 1.03f, 1.03f), C(1.14f, 1.05f, 0.95f), C(0.72f, 0.75f, 0.92f), C(0.99f, 0.91f, 0.87f), 0.55f, 1.00f, 0.18f),
         new( 5.4f, C(1.01f, 0.98f, 0.93f), C(0.94f, 0.97f, 1.00f), C(1.02f, 0.98f, 0.93f), C(1.01f, 0.99f, 0.96f), C(1.17f, 1.10f, 0.94f), C(0.66f, 0.72f, 0.90f), C(0.97f, 0.95f, 0.90f), 0.95f, 0.95f, 0),
         new( 7.5f, C(1.02f, 1.00f, 0.96f), C(0.97f, 0.99f, 1.00f), C(1.02f, 1.00f, 0.96f), C(1.01f, 1.00f, 0.98f), C(1.18f, 1.13f, 0.96f), C(0.66f, 0.72f, 0.88f), C(0.94f, 0.95f, 0.92f), 1, 0.38f, 0),
         new(10.0f, C(1.01f, 1.01f, 0.99f), C(0.98f, 1.00f, 1.00f), C(1.01f, 1.01f, 0.99f), C(1, 1, 1), C(1.20f, 1.17f, 0.99f), C(0.66f, 0.72f, 0.86f), C(0.86f, 0.93f, 0.95f), 1, 0, 0),
         new(14.0f, C(1.01f, 1.00f, 0.98f), C(0.99f, 1.00f, 0.99f), C(1.01f, 1.00f, 0.98f), C(1, 1, 1), C(1.20f, 1.16f, 0.98f), C(0.66f, 0.72f, 0.86f), C(0.86f, 0.93f, 0.95f), 1, 0, 0),
-        new(17.0f, C(1.04f, 1.00f, 0.92f), C(1.02f, 0.99f, 0.94f), C(1.05f, 1.00f, 0.93f), C(1.02f, 1.00f, 0.97f), C(1.21f, 1.13f, 0.92f), C(0.66f, 0.71f, 0.86f), C(0.95f, 0.93f, 0.86f), 1, 0, 0),
-        new(19.3f, C(1.08f, 0.98f, 0.82f), C(1.02f, 0.93f, 0.88f), C(1.11f, 0.98f, 0.84f), C(1.05f, 0.99f, 0.93f), C(1.22f, 1.07f, 0.84f), C(0.66f, 0.66f, 0.85f), C(1.04f, 0.90f, 0.72f), 1, 0.06f, 0.05f),
-        new(20.5f, C(1.04f, 0.89f, 0.81f), C(0.92f, 0.82f, 0.93f), C(1.06f, 0.90f, 0.85f), C(1.03f, 0.97f, 0.94f), C(1.20f, 1.00f, 0.84f), C(0.68f, 0.67f, 0.87f), C(1.04f, 0.82f, 0.74f), 0.75f, 0.18f, 0.32f),
-        new(21.6f, C(0.83f, 0.81f, 0.94f), C(0.76f, 0.80f, 0.98f), C(0.87f, 0.84f, 0.96f), C(0.97f, 0.96f, 1.00f), C(1.10f, 1.03f, 1.00f), C(0.71f, 0.73f, 0.92f), C(0.86f, 0.78f, 0.87f), 0.38f, 0.22f, 0.75f),
-        new(22.8f, C(0.68f, 0.77f, 0.98f), C(0.70f, 0.85f, 0.98f), C(0.75f, 0.83f, 0.97f), C(0.93f, 0.97f, 1.04f), C(1.07f, 1.10f, 1.08f), C(0.72f, 0.77f, 0.94f), C(0.64f, 0.75f, 0.90f), 0.40f, 0.12f, 1),
+        new(17.0f, C(1.05f, 1.01f, 0.94f), C(1.03f, 1.00f, 0.96f), C(1.05f, 1.01f, 0.94f), C(1.04f, 1.02f, 0.98f), C(1.19f, 1.12f, 0.93f), C(0.68f, 0.72f, 0.87f), C(0.95f, 0.93f, 0.86f), 1, 0, 0),
+        new(19.3f, C(1.12f, 1.02f, 0.87f), C(1.07f, 0.98f, 0.94f), C(1.12f, 1.00f, 0.86f), C(1.13f, 1.05f, 0.97f), C(1.18f, 1.06f, 0.86f), C(0.73f, 0.72f, 0.88f), C(1.04f, 0.91f, 0.75f), 0.95f, 0.06f, 0.05f),
+        new(20.5f, C(1.10f, 0.97f, 0.90f), C(1.01f, 0.93f, 1.02f), C(1.08f, 0.94f, 0.89f), C(1.13f, 1.06f, 1.02f), C(1.15f, 1.00f, 0.87f), C(0.77f, 0.76f, 0.92f), C(1.05f, 0.86f, 0.80f), 0.75f, 0.18f, 0.32f),
+        new(21.6f, C(0.94f, 0.93f, 1.05f), C(0.88f, 0.93f, 1.08f), C(0.92f, 0.90f, 1.01f), C(1.10f, 1.09f, 1.12f), C(1.08f, 1.03f, 1.01f), C(0.79f, 0.80f, 0.95f), C(0.91f, 0.84f, 0.92f), 0.42f, 0.22f, 0.75f),
+        new(22.8f, C(0.79f, 0.87f, 1.08f), C(0.81f, 0.96f, 1.08f), C(0.81f, 0.89f, 1.02f), C(1.07f, 1.11f, 1.16f), C(1.07f, 1.09f, 1.07f), C(0.77f, 0.81f, 0.95f), C(0.70f, 0.80f, 0.95f), 0.40f, 0.12f, 1),
     };
 
     /// <summary>Lampljuset på marken: det som en fotogenlykta gör med en blå natt.</summary>
@@ -64,6 +64,9 @@ public static class Daylight
     public static float Darkness { get; private set; }
 
     public static Weather.Sky Sky { get; private set; }
+
+    /// <summary>Hur det regnar, 0 till 1.</summary>
+    public static float Rain => Sky.Rain;
 
     /// <summary>Färgen på allt som ritas utan egen skuggare (WorldView lägger den i en CanvasModulate).</summary>
     public static Color Things { get; private set; } = Colors.White;
@@ -95,6 +98,9 @@ public static class Daylight
 
     /// <summary>Det folk, djur, vimplar och det som flyger ritas med. Alla delar det, så att en armé ritas i ett svep.</summary>
     public static ShaderMaterial PeopleMaterial => _people is not null && GodotObject.IsInstanceValid(_people) ? _people : _people = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/folk.gdshader") };
+
+    /// <summary>Markeringar och skyltar på kartan, som ska se likadana ut hela dygnet: utan ljus och utan nattens ton.</summary>
+    public static readonly CanvasItemMaterial Untouched = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
 
     // ---- Varje bildruta ----
 
@@ -165,11 +171,11 @@ public static class Daylight
         Things = Under(look.Things, 0.8f);
         var people = Under(look.People, 0.35f);
         float direct = look.Direct * (1 - 0.86f * grey);
-        Sun.Set(sun, look.Lit.Lerp(new Color(1.07f, 1.07f, 1.05f), grey), look.Shaded.Lerp(new Color(0.80f, 0.84f, 0.90f), grey), 1);
+        Sun.Set(sun, look.Lit.Lerp(new Color(1.07f, 1.07f, 1.05f), grey), look.Shaded.Lerp(new Color(0.80f, 0.84f, 0.90f), grey), 1 - 0.35f * look.Dark);
         Set("dag_mark", Under(look.Ground, 1), look.Dark);
         Set("dag_mark2", Under(look.Ground2, 1), sky.Rain);
         Set("dag_sak", Things, sky.Wet);
-        Set("dag_folk", people, 0);
+        Set("dag_folk", people, Mathf.Max(look.Dark, 0.65f * (1 - Mathf.SmoothStep(0.15f, 0.8f, sun.Z))));
         RenderingServer.GlobalShaderParameterSet("dag_sol", new Vector4(Sun.Direction.X, Sun.Direction.Y, Sun.Direction.Z, direct));
         Set("dag_skugga", Sun.Shaded, sky.Clouds);
         Set("dag_himmel", Under(look.Sky, 1), Mathf.Max(look.Mist * (1 - 0.5f * grey), 0.35f * sky.Rain));

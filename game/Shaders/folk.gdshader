@@ -13,5 +13,10 @@ void vertex() {
 
 void fragment() {
 	COLOR = texture(TEXTURE, UV) * ton;
-	COLOR.rgb *= dag_folk.rgb;
+	vec3 col = COLOR.rgb;
+	// När marken mörknar blir de ljusa tygerna ljusare och färgerna mättare, men bläcket är lika svart: annars sjunker de
+	// grå och blå in i natten (tools/lasbarhet.py mäter det).
+	float ljust = dot(col, vec3(0.30, 0.59, 0.11));
+	col = mix(vec3(ljust), col, 1.0 + 0.20 * dag_folk.a) * (1.0 + 0.30 * dag_folk.a * smoothstep(0.12, 0.45, ljust));
+	COLOR.rgb = col * dag_folk.rgb;
 }

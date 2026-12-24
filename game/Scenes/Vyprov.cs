@@ -26,7 +26,7 @@ namespace Hallonkriget.Game;
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
-/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --dygn=6,12,18,20.5,23 tar varje vy vid de timmarna (--timme=21.5 låser en, --timme=dag ger samma dagsljus jämt och --regn=1 regnar), --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --dygn=06,12,15r,20.5,23 tar varje vy vid de timmarna, och r är regn (--utan-folk gömmer alla, för tools/lasbarhet.py) (--timme=21.5 låser en, --timme=dag ger samma dagsljus jämt och --regn=1 regnar), --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
 {
@@ -34,9 +34,10 @@ public partial class Vyprov : Node2D
     private Camera2D _camera = null!;
     private readonly List<(Vector2 At, float Zoom)> _views = new();
     private string _screenshot = "";
-    private float[] _hours = Array.Empty<float>();
+    private string[] _hours = Array.Empty<string>();
     private int _hour;
     private int _wait, _view;
+    private bool _nobody;
     private double _measure, _measured, _worst, _slowestTick;
     private int _frames, _slow;
     private double _cpu, _gpu;
@@ -72,8 +73,8 @@ public partial class Vyprov : Node2D
         Daylight.Read(args);
         if (args.TryGetValue("dygn", out var hours))
         {
-            _hours = hours.Split(',').Select(Number).ToArray();
-            Daylight.FixedHour = _hours[0];
+            _hours = hours.Split(',');
+            ShowHour(0);
         }
         _scene = args.GetValueOrDefault("scen", "");
         _match = Play(args.GetValueOrDefault("karta", "grannarna"), ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
@@ -103,7 +104,7 @@ public partial class Vyprov : Node2D
             var n = v.Split(',').Select(Number).ToArray();
             _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile + (args.ContainsKey("strid") ? Battle(_match.State) : args.ContainsKey("bord") ? Table(_match.State) : Vector2.Zero), n[2]));
         }
-        (_world, _measuresPaths) = (world, args.ContainsKey("stigmatt"));
+        (_world, _measuresPaths, _nobody) = (world, args.ContainsKey("stigmatt"), args.ContainsKey("utan-folk"));
         AddChild(_camera = new Camera2D());
         AddPaper();
         Show(0);
@@ -114,6 +115,14 @@ public partial class Vyprov : Node2D
             _measure = Number(seconds);
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         }
+    }
+
+    private void ShowHour(int i)
+    {
+        string hour = _hours[_hour = i];
+        Daylight.FixedHour = Number(hour.TrimEnd('r'));
+        if (hour.EndsWith('r')) Daylight.FixedRain = 1;
+        else if (Daylight.FixedRain == 1 && Array.Exists(_hours, h => h.EndsWith('r'))) Daylight.FixedRain = null;
     }
 
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
@@ -206,6 +215,8 @@ public partial class Vyprov : Node2D
             }
             return;
         }
+        if (_nobody)
+            foreach (var p in _world.People) p.Modulate = Colors.Transparent;
         if (--_wait > 0) return;
         if (_measure > 0)
         {
@@ -225,17 +236,17 @@ public partial class Vyprov : Node2D
         else if (_screenshot != "")
         {
             string name = _views.Count > 1 ? _screenshot.Replace(".png", $"_{_view}.png") : _screenshot;
-            if (_hours.Length > 0) name = name.Replace(".png", $"_kl{_hours[_hour].ToString("00.0", CultureInfo.InvariantCulture)}.png");
+            if (_hours.Length > 0) name = name.Replace(".png", $"_kl{_hours[_hour]}.png");
             GetViewport().GetTexture().GetImage().SavePng(name);
         }
         else return;
         if (_hour + 1 < _hours.Length)
         {
-            Daylight.FixedHour = _hours[++_hour];
+            ShowHour(_hour + 1);
             _wait = 4;
             return;
         }
-        if (_hours.Length > 0) Daylight.FixedHour = _hours[_hour = 0];
+        if (_hours.Length > 0) ShowHour(0);
         if (_view + 1 >= _views.Count)
         {
             GetTree().Quit();
