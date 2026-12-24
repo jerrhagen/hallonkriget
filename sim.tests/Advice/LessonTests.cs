@@ -182,7 +182,6 @@ public class LessonTests
         Assert.True(advice.IsDue(farm.State, 0));
     }
 
-    /// <summary>Ett råd som bara ber om ett val är följt när varan är vald, och inte förr.</summary>
     /// <summary>Femte speltestet: "ställ fyra man i hallonsnåret" sades när åtta av grannens stod där. Ingen av de fem jag skickade blev kvar.</summary>
     [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
     public void FourMenAreNotSentToAThicketTheNeighbourHolds(Faction me)
@@ -200,6 +199,13 @@ public class LessonTests
         s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(47, 19));
         s.Run(20);
         Assert.Equal(1, s.ThicketHolder);
+        Assert.False(free.IsDue(s, 0));
+        Assert.True(taken.IsDue(s, 0));
+
+        // Två av våra i samma ring: då håller ingen den, men grannens åtta står kvar.
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, new TilePoint(47, 23));
+        s.Run(10);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
         Assert.False(free.IsDue(s, 0));
         Assert.True(taken.IsDue(s, 0));
     }

@@ -169,9 +169,18 @@ public sealed class MapTools
         return "";
     }
 
-    /// <summary>Det som är bra att veta om platsen när inget hindrar. Det får inte se ut som ett nej.</summary>
-    public string PlacingNote() => Current == Tool.Build && Placing is { IsWall: false } def && OriginFor(def, Hover) is var origin
-        && CanPlace(def, origin) && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna jämnar marken först." : "";
+    /// <summary>
+    /// Det som är bra att veta om platsen när inget hindrar. Det får inte se ut som ett nej. En stig under huset försvinner,
+    /// och i femte speltestet klippte en loge av vägen till fiskarna utan att någon sade det.
+    /// </summary>
+    public string PlacingNote()
+    {
+        if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
+        for (int y = 0; y < def.Height; y++)
+        for (int x = 0; x < def.Width; x++)
+            if (State.Map.IsTrodden(new TilePoint(origin.X + x, origin.Y + y))) return "Det går bra, men stigen under huset försvinner.";
+        return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna jämnar marken först." : "";
+    }
 
     private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
 
