@@ -76,7 +76,7 @@
         "Arbete gör folk hungriga. Humöret sjunker ett steg var {ordning:food.mood.seconds_per_point} sekund. Vid {food.mood.eat_at} går man till kafferepet, när man är klar med det man håller på med.",
         "Alla äter det bästa som står på bordet först, en portion av varje slag, tills de är nöjda. Ett bord med bara knäckebröd håller folk i arbete. Ett bord med pannkakor håller dem borta från kafferepet dubbelt så länge.",
         "- Kafferepets bord rymmer {buildings.kafferepet.table} portioner, högst {buildings.kafferepet.per_food} av varje slag.",
-        "- {Ord:buildings.kafferepet.seats} sitter vid bordet på samma gång, och en portion tar {food.mood.portion_seconds} sekunder. De andra väntar. Bygg ett kafferep till när gården växer.",
+        "- {Ord:buildings.kafferepet.seats} ryms vid bordet, och en portion tar {food.mood.portion_seconds} sekunder. De andra får vänta.",
         "- Soldater blir hungriga fortare än andra, och fortast när de slåss.",
         "- Den som har ätit pannkakor går {food.pannkakor.percent} procent fortare i {ord:minuter:food.pannkakor.seconds} minuter. Den som bär pannkakor går långsammare, och är lycklig så länge.",
         "- Saft får folk att gå {food.saft.percent} procent fortare, och svagdricka får dem att arbeta fortare.",

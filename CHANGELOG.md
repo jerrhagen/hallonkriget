@@ -10,6 +10,9 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär trekvart. Datorn ser när du rustar och bygger logen genast, så det lönar sig inte längre att bara komma först med några räfsor.
 - **Två sätt att vinna:** ta grannens förråd, eller koka tio burkar sylt och håll hallonsnåret mitt emellan gårdarna i tio minuter. Det andra går att stänga av när du väljer match.
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
+- **Folk sitter ner och äter.** Vid kafferepet ryms sex åt gången, och en portion tar en stund. Är det fullt får man vänta eller gå till nästa bord.
+- **Bärarna går på stigen** när det finns en, även om det är en omväg.
+- **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.
 - **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel.
 - **Spela tillsammans** över nätet, två till fyra gårdar. Alla ska ha samma version av spelet.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.

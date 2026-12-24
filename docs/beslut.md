@@ -21,6 +21,54 @@ Mätt på Grannarna, normal, frö 0–199, 200 matcher per rad, högst 120 minut
 - **Varslet var inte trasigt.** "Inget varsel: 98,5 %" var mätverktygets fel: det räknade skärmytslingar vid snåret och kaffedrängar på väg dit som ett anfall mot gården. Utkiken bortser från dem med flit. Med bara bodarna saknades varslet i 1,5 procent. Verktyget räknar nu bara slag på gården medan grannens armé är ute på anfall.
 - **Grusgatan** fick ett hål där folk genade över gräset i ett hörn utan stig. Datorn lägger nu stigen först.
 
+*Tabellen före och efter kommer när slutmätningen är klar.*
+
+### Vad som ändrades
+
+**Datorn försvarar sig med folk.** Ser den en färdig loge hos en granne bygger den sin egen före allt annat och beställer en trupp räfsor i logens kö: 4 på lätt, 8 på normal och 10 på svår (`squad` i `data/ai/dator.json`, `sim/Ai/GameState.ComputerAlarm.cs`). Förut stod den utan soldater till minut 40, och sex räfsor vid minut 20 vann matchen.
+
+**Armén håller ihop.** Datorn delar den inte mellan anfallet och snåret, blåser inte av ett anfall medan det börjar, och möter fienden vid snåret i anfallsordning i stället för i marschordning.
+
+**Snåret:** båda lägren har fem man i vakten (förut fem på Torpet och fyra på Storgården). När någon annan tar över snåret går klockan bakåt med halva farten i stället för 70 procent, så att det går att komma tillbaka till sitt.
+
+**Enheterna i tid.** Varje läger bygger det som är dess eget före det andra: Storgården gäss, grisar och traktor, Torpet syfingerborgar till hönsen. Maskinhallen kom först för sent: traktorn var med i 41 procent av matcherna, och är det nu i 47. Första anfallet kommer med 21 man på normal (förut 24, men då kom det ofta aldrig).
+
+**Drängen går 1,15 rutor per sekund igen**, som designdokumentet säger (förut 1,40). I gengäld har datorn på Storgården två bärare fler än på Torpet på normal, mot fyra färre förut. En gård på Torpet med fler än 54 hus får en bärare till per hus, högst tolv (`big_farm`): vägarna är långa, och pysslingen går dem dubbelt så ofta som drängen.
+
+**Kartorna.** Skog nära stugan gynnar Storgården. På Myrbäcken började den fyra rutor från dörren och på Skogstjärnen åtta, och där vann Torpet 38 och 61 procent. Nu börjar den sex rutor bort på alla kartor för två, och närmaste skrothög ligger 15–18 rutor bort (på Skogstjärnen låg den på nio, och hönsen behöver järn). Det är små flyttningar: en eller två rutor på Myrbäcken och Slätten, en ny dunge och en flyttad skrothög på Skogstjärnen.
+
+**Kaffebrist** vaktas av elva i stället för femton vid mjölkpallen. Den nya spelaren vann alltid men tappade mer än hälften av sitt folk i 7 av 80 matcher, och nu i 2.
+
+**En speglad karta är speglad.** Dörren sitter inte mitt på huset, så vid en strand kunde ett hus stå på ena sidan men inte på den andra. Datorn väljer nu bara platser där också den spegelvända dörren går att nå.
+
+### Bärarna håller sig på stigen
+
+En ruta utan stig, grus eller landsväg räknas som 8 dyrare när en bärare letar väg (`off_path` i `data/professions.json`; gräs kostar 8, stig 4). Hen går inte långsammare där för det. Gäller inte soldater och hantlangare.
+
+- Det räckte inte: vart femte hus hos datorn saknade en hel stig hem. Stigen ritades över en äng, en åker eller en skrothög, där ingen stig får läggas, och hålet lagades aldrig. Datorn drar den nu runt, och lagar ett hus i taget.
+- Bärarna är på stig eller väg 92–94 procent av tiden de går (förut 80–82). Ekonomin mättes med regeln på och av: lika många hus, soldater och varor inom slumpen.
+- `sim.cli -- dator` skriver andelen i varje mätning.
+
+### Klockan
+
+En match börjar klockan sex på måndag morgon, ett uppdrag på sin veckodag och en rimlig timme (`weekday` och `hour` i uppdragets fil). Ett test räknar ut veckodagen ur uppdragets datum, så att de inte kan säga olika.
+
+- **Mejeribilen kommer klockan åtta** i stället för sex. Annars kom den i samma sekund som matchen började, innan någon hade hunnit bära ut en kanna.
+- **Den första söndagen** börjar efter 49 minuter (förut 51), så Storgården förlorar inget på det.
+- **Prästen kommer** började egentligen på en söndag och hade en lanthandel som måste vara öppen. Det börjar nu torsdagen den 26 juni och slutar på söndagen efter högmässan, när prästen kommer. Lanthandeln är öppen i tjugo minuter, och uppdraget säger att den stänger.
+- Berättarens rad om söndagen och kyrkklockorna kommer till högmässan klockan tio, inte vid midnatt.
+
+### Måltiden
+
+Att äta tar 15 sekunder per portion (`portion_seconds` i `data/food.json`), och kafferepet har sex platser (`seats` i `data/buildings.json`). En vanlig måltid är en eller två portioner, alltså 15–30 sekunder.
+
+- Är det fullt väntar man, eller går till ett annat bord när det går fortare. Kafferepets rad säger hur många som väntar.
+- De som sitter står inte i vägen för den som bär dit maten. Humöret sjunker inte under måltiden.
+- En soldat som blir slagen reser sig genast. Får gruppen en order reser hen sig efter portionen, om hen inte är riktigt hungrig.
+- Mätt på 24 matcher sitter två eller tre vid bordet i snitt från minut 40, med ett eller två kafferep och 80–100 personer. Någon väntar på en plats några procent av tiden, mest när armén ska äta. Tio sekunder och åtta platser provades först: då väntade ingen någonsin.
+- Vyn låtsades förut att de satt i två sekunder. Nu sitter de på bänken och stolarna så länge de äter. Platserna bakom bordet är tomma, för dit skulle man få gå genom kaffepannan.
+- Spelplanen för Kalla nätter utbildar en rekryt till. Den femte högaffeln stod annars utan man i tio minuter.
+
 ## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
 
 **Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
