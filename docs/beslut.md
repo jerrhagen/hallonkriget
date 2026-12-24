@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons synpunkter 24 december 2026
+
+Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
+
+- *Klippet "vila"* (stridsprovets scen med folk som står och väntar): "där stod gubbar och i princip bankade på andra väntande gubbar, det såg lite tokigt ut". Det är småsakerna hos den som står stilla som läses fel. Det blir steg F29.
+- *Buskarna:* "buskarna som studsar/plattas ihop ser rätt konstiga ut, kan man få dom att skingras eller på något sätt se lite bättre ut?" Det blir steg F30.
+
+Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
+
 ## 2026-12-24: Styrningen flyttar till molnet
 
 Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
