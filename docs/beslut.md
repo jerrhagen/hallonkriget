@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
 
-- *Klippet "vila"* (stridsprovets scen med folk som står och väntar): "där stod gubbar och i princip bankade på andra väntande gubbar, det såg lite tokigt ut". Det är småsakerna hos den som står stilla som läses fel. Det blir steg F29.
+- *Klippet "villa"* (ett hus som byggs): "några stod och bankade med hammare medan andra väntade (på sitt material?) och såg ut att bli bankade av de andra byggarna". De som väntar står för nära dem som hamrar. Det blir steg F29. Jag läste först "vila" och trodde att det gällde småsakerna hos den som står stilla; Aron rättade det samma dag.
 - *Buskarna:* "buskarna som studsar/plattas ihop ser rätt konstiga ut, kan man få dom att skingras eller på något sätt se lite bättre ut?" Det blir steg F30.
 
 Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
