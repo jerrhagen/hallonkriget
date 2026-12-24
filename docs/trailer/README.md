@@ -61,7 +61,7 @@ Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det g�
 
 ## Vad som väntar på vad
 
-Utkastet är inspelat med spelet som det såg ut den 23 december 2026, efter närstriden (F9), lägrens arméer (F13), bygget och vinden (F14), ljudet (F11) och kampanjens bilderbok (F18). När ett steg till i planen är klart:
+Utkastet är inspelat med spelet som det såg ut den 24 december 2026, efter närstriden (F9), lägrens arméer (F13), bygget, vinden och husens varianter (F14 och F27), ljudet (F11) och kampanjens bilderbok (F18). När ett steg till i planen är klart:
 
 | Steg | Tagningar | Det som ska göras |
 | --- | --- | --- |
@@ -69,7 +69,6 @@ Utkastet är inspelat med spelet som det såg ut den 23 december 2026, efter nä
 | **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka |
 | **F16 Kullarna** | `snaret`, `vaxer`, `bygget`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
 | **F26 Måltiden** | ny | När det sitter folk vid kafferepet är det värt ett klipp i idyllen, mellan `bararen` och `vaxer` |
-| **F27 Varianter av husen** | `vaxer` | Spela in om |
 | **F23 Utgåvorna** | slutskylten | Skriv adressen i `adress` i båda filmerna, eller ge den med `--adress` |
 
 Efter varje omtagning: titta igenom filmen en gång på en telefon, med ljud.

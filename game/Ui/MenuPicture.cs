@@ -37,6 +37,7 @@ public partial class MenuPicture : Node2D
     public override void _Ready()
     {
         LayOut();
+        TerrainProps.ChooseMap("", 0);
         var field = new MarkField(Width, Height);
         field.Read(_map, p => _map.OccupantAt(p) != 0, p => _doors.Contains(new TilePoint(p.X, p.Y + 1)));
         var props = new TerrainProps(_map, field);

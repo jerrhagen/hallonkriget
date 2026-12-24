@@ -65,6 +65,18 @@ public static class Wind
         return Plants[key] = material;
     }
 
+    /// <summary>Samma växt, men så att bara tuschen kan bli kvar (Undergrowth).</summary>
+    public static ShaderMaterial Sketched(ShaderMaterial plant)
+    {
+        if (Sketches.TryGetValue(plant, out var known) && GodotObject.IsInstanceValid(known)) return known;
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/vaxt_skiss.gdshader") };
+        foreach (string name in new[] { "bojer", "takt", "lov" })
+            if (plant.GetShaderParameter(name) is { VariantType: not Variant.Type.Nil } value) material.SetShaderParameter(name, value);
+        return Sketches[plant] = material;
+    }
+
+    private static readonly Dictionary<ShaderMaterial, ShaderMaterial> Sketches = new();
+
     /// <summary>Hur mycket överkanten på det som ligger i markens bitar rör sig, 0 till 1.</summary>
     public static float GroundBend(string sprite) =>
         sprite.StartsWith("hogt_gras") || sprite.StartsWith("starr") || sprite.StartsWith("angsull") ? 0.42f

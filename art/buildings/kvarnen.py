@@ -1,6 +1,7 @@
 """Kvarnen, 2×2: en hemsnickrad stubbkvarn på bockar, med vingar av lakan och bolstervar, och mjölboden intill."""
 from husdelar_g3b import kvarnsten, kvarnvingar
 from kit import *
+from kit import building
 
 ONLY_2X = True
 
@@ -88,6 +89,7 @@ def build() -> dict[str, str]:
     """kvarnen_<läger> har vingarna på och används i menyn och medan huset byggs. I spelet ritas _hus med _vingar ovanpå."""
     ut = variants("kvarnen", draw)
     for f in ("torpet", "storgarden"):
-        ut[f"kvarnen_{f}_hus"] = draw(f, False, vingar=False).to_svg()
+        for i, look in enumerate(building.looks("kvarnen")):
+            ut[f"kvarnen_{f}{look}_hus"] = building.dressed(lambda laget, _: draw(laget, False, vingar=False), f, i).to_svg()
         ut[f"kvarnen_{f}_vingar"] = draw_vingar(f).to_svg()
     return ut

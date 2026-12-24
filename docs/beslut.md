@@ -17,7 +17,20 @@ Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett 
 - *Tvisten och krigsförklaringen är hämtade ur kampanjens bilderbok:* bilden av Algot och Holger på var sin sida om snåret, och tidningens förstasida. Det är enda gången figurerna syns stort, och de är spelets egna bilder.
 - *Bygget spolas* sexton gånger så fort (`--hastighet`), så att väderkvarnen reser sig från pinnar till vingar på åtta taktslag.
 - *Adressen* på slutskylten står öppen (`(adressen kommer här)`) tills Aron har bestämt var filmen ska peka.
-- *Rättat i vyn på vägen:* suggorna drog traktorspår i gräset. `vehicle` i reglerna betyder att enheten inte kommer genom en gärdsgård, inte att den har hjul. Nu gör traktorn och vedkatapulten spår (`PersonView.HasWheels`).
+
+## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
+
+**Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
+
+**Varje karta har sitt eget småkrafs.** Stenar, blommor, vagnar och markens fläckar räknas nu ur kartans id och matchens frö tillsammans med rutan. Samma match ser likadan ut på alla datorer, men en ny match på samma karta får nya blommor.
+
+**Hjälpen på marken är krita, pinnar och snöre** i stället för genomskinliga fyrkanter. En planerad stig är ett snöre mellan pinnar, en planerad grusväg streckad krita längs kanterna, och ett hus som ska ställas ut får sin tomt kritad. Där det inte går står ett rött kryss, så att den som inte ser skillnad på rött och grönt också förstår.
+
+**Husen har två eller tre utseenden** ur samma källa och med samma mått. Vilket ett hus får följer ordningen det byggdes i på gården, inte platsen som granskningen föreslog: då står aldrig två likadana kojor i rad, och huset ser ändå likadant ut hela matchen. Bilderna av husen växte från 40 till 62 megabyte. Vill vi ha tillbaka dem är `looks` stället.
+
+**Hantlangaren målar med pensel,** och stegen står kvar tills alla är nere.
+
+**Gässen i gåshagen är gårdens egna.** På Torpet är de grå och bruna lantgäss, samma fåglar som Mårtensgässen men utan halsduk, och på Storgården vita med sidenband.
 
 ## 2026-12-23: Handboken och Gårdsboken (F21)
 
@@ -51,7 +64,6 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 **Handboken i paketen.** Windows och Linux får `Handboken.pdf` bredvid programmet. På Mac får det inte plats i ett signerat program på ett sätt som någon hittar, så där ligger den bredvid i utgåvan.
 
 **När reglerna ändras.** Siffror, kostnader och kedjor följer med av sig själva. Det som är skrivet i ord gör det inte: striden (`avsnitt` striden, armen och forsvaret), hur kriget tar slut (regler), de första minuterna (`steg`), Två gårdar, Kartorna och Spela tillsammans. Den som ändrar de reglerna läser de avsnitten. Bilderna ur spelet tas om med `python tools/handbok.py --bilder`.
-
 
 ## 2026-12-23: Kampanjen som berättelse (F18)
 

@@ -17,6 +17,9 @@ public partial class YardAnimal : Node2D
 
     public string Figure { get; }
 
+    /// <summary>Gårdens färg, på det djuret har om halsen.</summary>
+    public Color Team { init => _doll.Team = value; }
+
     /// <summary>front är husväggens fot: djuret sorteras alltid framför den, också långt in i en hage.</summary>
     public YardAnimal(string figure, Rect2 area, float front, int seed)
     {
