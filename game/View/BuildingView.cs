@@ -88,7 +88,7 @@ public partial class BuildingView : Node2D
         // Ett hus i en backe står på en avsats: stödmur där marken föll undan, skuren slänt där den reste sig.
         if (Terrace.Wanted(building))
         {
-            _terrace = new Terrace(building, state) { Position = Position };
+            _terrace = new Terrace(building, state) { Position = Position, Material = Daylight.OnGround(Position) };
             _flat.AddChild(_terrace);
         }
     }

@@ -99,6 +99,14 @@ public static class Daylight
     /// <summary>Det folk, djur, vimplar och det som flyger ritas med. Alla delar det, så att en armé ritas i ett svep.</summary>
     public static ShaderMaterial PeopleMaterial => _people is not null && GodotObject.IsInstanceValid(_people) ? _people : _people = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/folk.gdshader") };
 
+    /// <summary>Murar och slänter kring en tomt, som ska ta samma skuggor och lampsken som marken. corner är nodens läge på marken.</summary>
+    public static ShaderMaterial OnGround(Vector2 corner)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/avsats.gdshader") };
+        material.SetShaderParameter("horn", corner);
+        return material;
+    }
+
     /// <summary>Markeringar och skyltar på kartan, som ska se likadana ut hela dygnet: utan ljus och utan nattens ton.</summary>
     public static readonly CanvasItemMaterial Untouched = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
 

@@ -12,6 +12,7 @@ Solen går över gården, och natten kommer var åttonde minut. Bara vyn är än
 - *Kullarnas* ljusa och mörka sida, husens slagskugga och molnens är samma lavering med kant och pigmentrand, och den mörkaste gäller. Två skuggor på varandra blir inte dubbelt så mörka.
 - *Hus och träd* är varmare på sidan mot solen, och när den står lågt når den bara topparna.
 - *Folk, djur och vimplar* behåller sin färg och lyfts lite när marken mörknar: tygerna ljusnar, bläcket är lika svart.
+- *Stödmurar och slänter* kring ett hus i en backe tar samma skugga, lampsken och ton som marken intill (`avsats.gdshader`).
 - *Markeringar och skyltar på kartan* tar ingen ton alls (`Daylight.Untouched`). Gränssnittet ligger ovanför allt detta.
 
 **Skuggorna räknas ut och målas inte.** Husens form tas ur måtten i `husmatt.json` (väggar, takfot, nock, skorsten), trädens ur bilderna och folkets är en enkel figur med benen i takt. Allt ritas en gång per bildruta på en liten platt karta av marken (`LightMap.cs`): slagskuggor, lampsken, moln och dis i var sin färgkanal. Markens skuggare frågar kartan efter läget på marken, och därför faller skuggorna över backarna av sig själva. De är högst två och en halv gånger så långa som det som kastar dem: med solens riktiga höjd klockan åtta på kvällen låg halva gården under dem.
