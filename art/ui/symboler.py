@@ -389,6 +389,17 @@ def tidning(c: Ikon) -> None:
     c.streck([(24, 90), (102, 84)], 2.6, "#6a5a4a")
 
 
+def bok(c: Ikon) -> None:
+    # Gårdsboken: röda klotpärmar, en etikett på framsidan och papperet som syns nertill.
+    c.form("M22,96 L98,88 L108,100 L104,114 L30,122 L20,110 Z", "papper", 3.4, skugga=None)
+    c.streck([(32, 112), (103, 104)], 2.2, "#8a7a66")
+    c.form("M20,18 Q20,10 28,9 L92,4 Q99,4 100,11 L107,92 Q107,98 100,99 L30,107 Q22,107 21,99 Z", ROD, skugga=(-6, -7))
+    c.streck("M33,10 L40,105", 3.0)
+    c.form("M50,28 L88,24 L91,54 L53,58 Z", "papper", 2.8, skugga=None)
+    c.streck([(58, 38), (82, 36)], 2.8, "#6a5a4a")
+    c.streck([(59, 47), (76, 45)], 2.8, "#6a5a4a")
+
+
 def klart(c: Ikon) -> None:
     """Bocken för ett klarat mål, i grönt bläck."""
     d = "M24,70 C34,78 42,90 50,104 C62,70 80,42 106,22"
@@ -437,7 +448,7 @@ def storma(c: Ikon) -> None:
 SYMBOLER: list[Callable[[Ikon], None]] = [
     bygg, forrad, folk, arme, stig, gardsgard, staket, riv, sparra, oppna, paus, hastighet_1,
     hastighet_2, spara, ladda, meny, utbilda, stang, anfall, ga, halt, vand_vanster, vand_hoger, fler_rader, farre_rader,
-    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma]
+    dela, sla_ihop, mata, varning, sang, medalj, tidning, patron, klart, klocka, ej_in, ej_ut, grusvag, storma, bok]
 
 ZOOMS = (1,)
 

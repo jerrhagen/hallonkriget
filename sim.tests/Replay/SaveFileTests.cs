@@ -216,6 +216,45 @@ public class SaveFileTests
         }
     }
 
+    /// <summary>
+    /// Spelet sparar av sig självt medan matchen går. Filen packas vid sidan av, och matchen hinner långt innan den är klar: det
+    /// som står i filen ska ändå vara ögonblicket då den skrevs av, och den ska öppnas ur bilden och inte ur reprisen.
+    /// </summary>
+    [Fact]
+    public void AMatchThatWasSavedByItselfOpensAtOnce()
+    {
+        string folder = Directory.CreateTempSubdirectory("hallon").FullName;
+        try
+        {
+            var game = Short(900);
+            ulong then = game.Moment.State.Hash();
+            var saves = new AutoSaves(folder, every: 1);
+            using var gate = new ManualResetEventSlim();
+            saves.Update(1, () =>
+            {
+                var pack = SaveFile.Take(game.Replay, game.Moment);
+                return () =>
+                {
+                    gate.Wait();
+                    return pack();
+                };
+            });
+            for (int t = 0; t < 200; t++) game.Tick(Array.Empty<Command>());
+            gate.Set();
+            saves.Wait();
+
+            var file = Assert.Single(Directory.GetFiles(folder, "*.hkr"));
+            var (replay, moment) = SaveFile.Read(File.ReadAllBytes(file), TestData.Game);
+            Assert.Equal(900, replay.EndTick);
+            Assert.NotNull(moment);
+            Assert.Equal(then, moment!.State.Hash());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     /// <summary>Vad som än har hänt med bilden finns reprisen kvar, och ingen får se ett tillstånd som är nästan rätt.</summary>
     [Fact]
     public void ABrokenSnapshotIsNeverUsed()

@@ -31,6 +31,27 @@ public sealed class TerrainProps
         _field = field;
     }
 
+    /// <summary>
+    /// Kartans eget tal, ur dess id och matchens frö. Utan det låg vagnen, stenarna och blommorna på samma rutor på alla
+    /// kartor. Sätts av WorldView när en match visas; FieldWork frågar samma platser.
+    /// </summary>
+    public static int Salt { get; private set; }
+
+    /// <summary>Väljer kartans tal. Samma id och frö ger samma småkrafs på alla datorer.</summary>
+    public static void ChooseMap(string id, ulong seed)
+    {
+        uint hash = 2166136261;
+        foreach (char c in id) hash = (hash ^ c) * 16777619;
+        hash = (hash ^ (uint)(seed ^ seed >> 32)) * 16777619;
+        // Menyns gård har inget id och ser ut som den alltid har gjort
+        Salt = id == "" ? 0 : (int)(hash >> 8 & 0xffff) * 1009;
+    }
+
+    /// <summary>Så långt är markens brus förskjutet på den här kartan, i rutor (mark.gdshader och MarkField).</summary>
+    public static Vector2 NoiseShift => new(Salt / 1009 % 251 * 1.37f, Salt / 1009 / 251 * 1.91f);
+
+    private static TileRandom Random(int x, int y, int salt) => new(x, y, salt + Salt);
+
     // ---- Steg ur simuleringen ----
 
     /// <summary>
@@ -57,7 +78,7 @@ public sealed class TerrainProps
 
     public void AddGround(TilePoint p, List<GroundItem> items)
     {
-        var r = new TileRandom(p.X, p.Y, 1);
+        var r = Random(p.X, p.Y, 1);
         bool gravel = _map.PathAt(p) == PathState.Gravel, path = _map.PathAt(p) == PathState.Trodden || gravel;
         bool free = _map.OccupantAt(p) == 0;
         if (_map.PathAt(p) == PathState.Planned) Pegs(p, items);
@@ -67,7 +88,7 @@ public sealed class TerrainProps
         Border(p, items);
         Shore(p, items);
         // Blommorna kommer i drivor: samma lugna brus som markens skiftningar säger var.
-        float lush = _field.Noise(new Vector2(p.X + 0.5f, p.Y + 0.5f) / 13).X;
+        float lush = _field.Noise(new Vector2(p.X + 0.5f, p.Y + 0.5f), 13).X;
 
         switch (_map.TerrainAt(p))
         {
@@ -165,7 +186,7 @@ public sealed class TerrainProps
 
     public void AddStanding(TilePoint p, List<Sprite2D> sprites)
     {
-        var r = new TileRandom(p.X, p.Y, 2);
+        var r = Random(p.X, p.Y, 2);
         bool empty = _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None;
         switch (_map.TerrainAt(p))
         {
@@ -186,13 +207,13 @@ public sealed class TerrainProps
                         _ => null,
                     };
                     if (name is null) continue;
-                    var random = new TileRandom(p.X, p.Y, 40 + i);
+                    var random = Random(p.X, p.Y, 40 + i);
                     var look = TerrainArt.Pick(name, random.Next());
                     Color? tone = null;
                     // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
                     if (stage != TreeStage.Stump)
                     {
-                        float t = Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile / 9).Y * 1.3f - 0.4f, 0, 1);
+                        float t = Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1);
                         tone = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
                     }
                     sprites.Add(TerrainArt.Stand(look, foot, scale, tone));
@@ -249,14 +270,14 @@ public sealed class TerrainProps
     public static (Vector2 Foot, float Scale) TreeSpot(TilePoint p, int slot)
     {
         // En fjärdedel av rutan var, rejält skakade så att raderna försvinner.
-        var r = new TileRandom(p.X, p.Y, 20 + slot);
+        var r = Random(p.X, p.Y, 20 + slot);
         float x = 0.25f + 0.5f * (slot % 2) + r.Range(-0.22f, 0.22f), y = 0.27f + 0.5f * (slot / 2) + r.Range(-0.20f, 0.20f);
         return (At(p, x, y), 0.62f + 0.40f * r.Next());
     }
 
     public static IEnumerable<(Vector2 Foot, float Scale, float Pick)> Bushes(TilePoint p)
     {
-        var r = new TileRandom(p.X, p.Y, 30);
+        var r = Random(p.X, p.Y, 30);
         int n = r.Chance(0.45f) ? 3 : 2;
         for (int i = 0; i < n; i++)
             yield return (At(p, (i + 0.5f) / n + r.Range(-0.24f, 0.24f), r.Range(0.02f, 1.05f)), r.Range(0.8f, 1.2f), r.Next());
@@ -271,7 +292,7 @@ public sealed class TerrainProps
 
     private static (TerrainSprite Sprite, Vector2 Foot, float Scale) Block(TilePoint p)
     {
-        var r = new TileRandom(p.X, p.Y, 2);
+        var r = Random(p.X, p.Y, 2);
         var sprite = TerrainArt.Pick("block", r.Next());
         var foot = At(p, r.Range(0.3f, 0.7f), r.Range(0.4f, 0.8f));
         return (sprite, foot, r.Range(0.6f, 0.95f));
@@ -280,14 +301,14 @@ public sealed class TerrainProps
     /// <summary>Var skrothögen på rutan står.</summary>
     public static Vector2 Heap(TilePoint p)
     {
-        var r = new TileRandom(p.X, p.Y, 2);
+        var r = Random(p.X, p.Y, 2);
         r.Next();
         return At(p, r.Range(0.22f, 0.78f), r.Range(0.30f, 0.98f));
     }
 
     public static Vector2 PlumFoot(TilePoint p)
     {
-        var r = new TileRandom(p.X, p.Y, 31);
+        var r = Random(p.X, p.Y, 31);
         return At(p, r.Range(0.3f, 0.7f), r.Range(0.45f, 0.95f));
     }
 
@@ -299,7 +320,7 @@ public sealed class TerrainProps
     {
         const int area = 14;
         int ax = p.X / area, ay = p.Y / area;
-        var r = new TileRandom(ax, ay, 50);
+        var r = Random(ax, ay, 50);
         bool here = p.X % area == (int)(r.Next() * area) && p.Y % area == (int)(r.Next() * area);
         return here ? (ax + ay) % 2 == 0 ? "karra" : "cykel" : null;
     }
@@ -366,7 +387,7 @@ public sealed class TerrainProps
     /// </summary>
     private void KerbStones(TilePoint p, List<GroundItem> items)
     {
-        var r = new TileRandom(p.X, p.Y, 8);
+        var r = Random(p.X, p.Y, 8);
         // Över och under, till vänster och höger: varje kant av rutan gås igenom med jämna steg.
         const int steps = 7;
         for (int side = 0; side < 4; side++)
@@ -428,12 +449,12 @@ public sealed class TerrainProps
     private void Shore(TilePoint p, List<GroundItem> items)
     {
         if (!NearWater(p)) return;
-        var r = new TileRandom(p.X, p.Y, 3);
+        var r = Random(p.X, p.Y, 3);
         for (int i = 0; i < 14; i++)
         {
             var q = Spot(p, ref r);
             float v = _field.Sample(q, Ground.Water), pick = r.Next(), scale = r.Range(0.75f, 1.2f);
-            bool stone = _field.Noise(q / 7).Y > 0.56f;
+            bool stone = _field.Noise(q, 7).Y > 0.56f;
             if (v is > 0.36f and < 0.47f) items.Add(new GroundItem(TerrainArt.Pick(stone ? "sten" : r.Chance(0.5f) ? "starr" : "tuva", pick), q * Tile, scale, 1));
         }
     }
@@ -442,12 +463,12 @@ public sealed class TerrainProps
     private void Reeds(TilePoint p, List<Sprite2D> sprites)
     {
         if (!NearWater(p)) return;
-        var r = new TileRandom(p.X, p.Y, 4);
+        var r = Random(p.X, p.Y, 4);
         for (int i = 0; i < 10; i++)
         {
             var q = new Vector2(p.X + r.Next(), p.Y + r.Next());
             float v = _field.Sample(q, Ground.Water), pick = r.Next(), scale = r.Range(0.75f, 1.2f);
-            if (v is > 0.44f and < 0.60f && _field.Noise(q / 11).X > 0.50f) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("vass", pick), q * Tile, scale));
+            if (v is > 0.44f and < 0.60f && _field.Noise(q, 11).X > 0.50f) sprites.Add(TerrainArt.Stand(TerrainArt.Pick("vass", pick), q * Tile, scale));
         }
     }
 
@@ -462,12 +483,17 @@ public sealed class TerrainProps
         return false;
     }
 
-    /// <summary>Pinnar med vita band där spelaren har planerat en stig.</summary>
+    /// <summary>En pinne med vitt band där spelaren har planerat en stig.</summary>
     private static void Pegs(TilePoint p, List<GroundItem> items)
     {
-        var r = new TileRandom(p.X, p.Y, 5);
-        items.Add(new GroundItem(TerrainArt.Pick("pinne", r.Next()), At(p, 0.30f + r.Range(-0.05f, 0.05f), 0.45f), 1, 1));
-        items.Add(new GroundItem(TerrainArt.Pick("pinne", r.Next()), At(p, 0.72f + r.Range(-0.05f, 0.05f), 0.78f), 1, 1));
+        items.Add(new GroundItem(TerrainArt.Pick("pinne", Random(p.X, p.Y, 5).Next()), PegFoot(p), 1, 1));
+    }
+
+    /// <summary>Var pinnen på en planerad stigruta står. Snöret mellan dem ritas av gränssnittet (MapOverlay).</summary>
+    public static Vector2 PegFoot(TilePoint p)
+    {
+        var r = Random(p.X, p.Y, 6);
+        return At(p, 0.5f + r.Range(-0.07f, 0.07f), 0.58f + r.Range(-0.05f, 0.05f));
     }
 
     /// <summary>
@@ -489,7 +515,7 @@ public sealed class TerrainProps
     private void Wall(TilePoint a, TilePoint b, bool vertical, List<GroundItem> items)
     {
         if (!Holds(a) || !Holds(b)) return;
-        var r = new TileRandom(a.X, a.Y, vertical ? 6 : 7);
+        var r = Random(a.X, a.Y, vertical ? 6 : 7);
         const int n = 9;
         for (int i = 0; i < n; i++)
         for (int side = 0; side < 2; side++)
@@ -497,7 +523,7 @@ public sealed class TerrainProps
             float t = (i + 0.5f + r.Range(-0.3f, 0.3f)) / n, off = (side - 0.5f) * 0.13f + r.Range(-0.03f, 0.03f);
             var q = vertical ? new Vector2(b.X + off, a.Y + t) : new Vector2(a.X + t, b.Y + off);
             // Muren slingrar sig lite, och är sämst där bruset är lågt.
-            var n2 = _field.Noise(q / 9);
+            var n2 = _field.Noise(q, 9);
             float wave = (n2.X - 0.5f) * 0.3f, state = n2.Y;
             q += vertical ? new Vector2(wave, 0) : new Vector2(0, wave);
             float pick = r.Next(), scale = 0.75f + 0.6f * r.Next() * r.Next() + 0.1f;

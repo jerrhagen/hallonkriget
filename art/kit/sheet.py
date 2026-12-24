@@ -74,6 +74,9 @@ class Sheet(Canvas):
     # Ritas tidkartan i stället för bilden? Sätts av kit.building.variants.
     KARTA = False
 
+    # Vilken variant av huset som ritas: 0 är huset som modulen beskriver det. Sätts också av variants.
+    VARIANT = 0
+
     def __init__(self, tiles_w: int, tiles_h: int, over: int, seed: int,
                  faction: str = "torpet", frame: bool = False):
         """
@@ -98,6 +101,8 @@ class Sheet(Canvas):
         self._skede: tuple | None = None  # (skede, från, till, rått, råfrån)
         self._saker = 0
         self._mur: tuple | None = None
+        self.variant = Sheet.VARIANT
+        self.ground_props: list[Point] = []       # var det står saker på gården
         self.karta = Sheet.KARTA
         if self.karta:
             self.body = liv.Tidlapp(self)
@@ -234,6 +239,18 @@ class Sheet(Canvas):
         head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" '
                 f'viewBox="0 0 {self.width} {self.height}" shape-rendering="crispEdges">\n<defs>{clips}</defs>\n')
         return tuple(head + "\n".join(body) + "\n</svg>\n" for body in lager)
+
+    # --- varianter --------------------------------------------------------------
+
+    def annan(self, *key) -> random.Random | None:
+        """Slumpen för en variant av huset, eller None i grundutförandet."""
+        return random.Random(f"variant{self.variant}|{self.seed}|" + "|".join(str(k) for k in key)) if self.variant else None
+
+    def nyans(self, pts: list[Point]) -> None:
+        """Takets ton i en variant: mörkare och brunare, eller urblekt av solen."""
+        if self.variant and not self.karta:
+            with self.clip(pts):
+                self.path(pts, ("#5b4032", "#f0dcae")[(self.variant - 1) % 2], (0.26, 0.24)[(self.variant - 1) % 2])
 
     # --- slump ---------------------------------------------------------------
 
