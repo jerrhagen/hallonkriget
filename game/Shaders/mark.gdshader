@@ -254,6 +254,7 @@ void fragment() {
 	col *= 1.0 - 0.25 * rim(d, 0.06) * m;
 
 	// Landsvägen: grus med två hjulspår och en grässträng i mitten
+	float grusat = 0.0; // hur mycket grus som syns här, för nattens färg
 	d = landsvag - 0.40 + e * 0.12;
 	if (max(d, d + 0.09 + e * 0.1) > -max(smal, 0.05)) {
 		m = inside(d, 0.012, px);
@@ -264,6 +265,7 @@ void fragment() {
 		vag = mix(vag, gront * 0.94, strang * 0.62);
 		col = mix(col, col * vec3(0.90, 0.85, 0.72), inside(d + 0.09 + e * 0.1, 0.05, px) * 0.7);
 		col = mix(col, vag, m * 0.95);
+		grusat = m * (1.0 - strang) * 0.7;
 		col *= 1.0 - 0.16 * rim(d, 0.05) * m;
 	}
 
@@ -302,6 +304,7 @@ void fragment() {
 		singel *= 1.0 - 0.07 * smoothstep(0.52, 0.70, korn(har, 1.7, vec2(0.13), grov).b);
 		col = mix(col, mark * vec3(0.80, 0.78, 0.70), inside(d + 0.055 + e * 0.03, 0.03, px) * 0.62);
 		col = mix(col, singel, m);
+		grusat = max(grusat, m);
 		col *= 1.0 - 0.12 * rim(d, 0.045) * m;
 		col = mix(col, BLACK, ink(d, px, 1.5) * smoothstep(0.42, 0.58, tork) * 0.50);
 	}
@@ -386,7 +389,10 @@ void fragment() {
 		float lampa = smoothstep(0.05, 0.16, k1.g + e * 0.05) * 0.26 + smoothstep(0.26, 0.42, k1.g + e * 0.07) * 0.28 + k1.g * 0.42;
 		ton = mix(ton, dag_lampa.rgb, clamp(lampa, 0.0, 1.0) * dag_lampa.a);
 	}
-	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0))) * ton;
+	// Ljust grus blir inte blått om natten som gräset. Då såg vägen ut som en å genom gården.
+	grusat *= 1.0 - vatten_har;
+	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 0.96, 1.03), grusat * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
+	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0)) * (1.0 - 0.5 * grusat)) * ton;
 
 	// Morgondiset ligger lågt: över vattnet, myren och ängarna och i sänkorna, i slöjor som driver.
 	if (dag_himmel.a > 0.0) {
