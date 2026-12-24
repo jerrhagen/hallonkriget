@@ -1,12 +1,13 @@
 name: Tester
 
-# Alla tester körs lokalt (Windows) innan något slås ihop. Här körs det som inte går att köra
-# lokalt: samma tester på Linux och macOS, så att kontrollsummorna stämmer mellan plattformarna.
-# Spelet ska gå mellan Windows och Mac, och det hänger på att alla räknar exakt lika.
+# Alla tester körs där sessionen arbetar innan något slås ihop. Sedan den 24 december 2026 är det
+# i molnet, på Linux. Här körs samma tester på Windows, macOS och Linux, så att kontrollsummorna
+# stämmer mellan plattformarna. Spelet ska gå mellan Windows och Mac, och det hänger på att alla
+# räknar exakt lika.
 # - bara när simuleringen, nätet, speldatan eller testerna har ändrats
 # - på pull requests, och på main efter en sammanslagning (två ändringar kan vara gröna var för sig
 #   men inte tillsammans)
-# - ingen Windows-körning: den gör samma sak som de lokala testerna
+# - Windows är med igen: ingen kör längre testerna på en Windows-dator före en sammanslagning
 # - en ny push avbryter en körning som inte hunnit klart på samma gren
 on:
   pull_request:
@@ -25,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
