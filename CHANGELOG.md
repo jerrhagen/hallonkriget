@@ -14,7 +14,8 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
 - **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.
 - **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel.
-- **Spela tillsammans** över nätet, två till fyra gårdar. Alla ska ha samma version av spelet.
+- **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
+- **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.

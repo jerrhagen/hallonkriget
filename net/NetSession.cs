@@ -19,42 +19,49 @@ public enum SessionPhase : byte
 }
 
 /// <summary>
-/// En spelares del i ett nätverksspel, från lobbyn till matchens slut. HostSession och ClientSession är de
-/// två sorterna. Update anropas varje bildruta med en klocka i millisekunder och gör allt arbete; inget
-/// händer i andra trådar.
+/// En spelares del i ett nätverksspel, från lobbyn till matchens slut och tillbaka till lobbyn. HostSession och
+/// ClientSession är de två sorterna. Update anropas varje bildruta med en klocka i millisekunder och gör allt arbete;
+/// inget händer i andra trådar.
 ///
-/// Matchen går alltid i normal fart: 10 tick i sekunden. Saknas någons kommandon står den still. Den som
-/// ligger efter de andra, för att den återansluter, räknar ikapp så fort den hinner.
+/// Matchen går i normal fart: 10 tick i sekunden. Var och en gör sina listor färdiga LeadMs i förväg, och så länge dröjer
+/// det från ett klick till att det händer. Värden håller försprånget så kort som förbindelserna tål. Saknas någons lista
+/// står matchen still. Den som ligger efter de andra räknar ikapp så fort den hinner.
 /// </summary>
 public abstract class NetSession : IDisposable
 {
     public const int DefaultPort = 7958;
     public const int TickMs = 1000 / GameState.TicksPerSecond;
 
-    /// <summary>Så länge väntar matchen på en spelare innan datorn tar över gården.</summary>
-    public const int PatienceMs = 30_000;
+    /// <summary>Så länge väntar matchen på en spelare innan datorn tar över gården, och på den som är tillbaka och räknar ikapp.</summary>
+    public const int PatienceMs = 30_000, CatchUpPatienceMs = 60_000;
 
-    /// <summary>Fler steg än så här efter de andra och vi räknar ikapp. I vanlig takt är det högst 4.</summary>
-    private const int CatchUpSteps = 4;
+    /// <summary>Det kortaste och längsta försprånget.</summary>
+    public const int MinLeadMs = 30, MaxLeadMs = 1000;
 
-    /// <summary>
-    /// Efter en väntan börjar vi om en halv tick senare, så att nästa lista hinner fram i god tid. Annars
-    /// skulle den som har den snabbaste klockan hacka till vid varje steg.
-    /// </summary>
-    private const int CushionMs = TickMs / 2;
-    private const int CushionEveryMs = 5_000;
+    /// <summary>Så många steg mer än försprånget efter de andra, och vi räknar ikapp.</summary>
+    private const int CatchUpSteps = 5;
+
+    /// <summary>De senaste listorna skickas om så här ofta, och så många av dem.</summary>
+    private const int RecentEveryMs = 50, RecentSteps = 6;
 
     protected ITransport Transport { get; private set; }
     protected readonly GameData Data;
-    private bool _started;
-    private long _accumulator, _lastCushion = -CushionEveryMs;
-    private bool _desyncTold;
+    private readonly NeedMeter _need = new();
+    private bool _started, _recentDue, _desyncTold;
+    private double _accumulator;
+    private long _lastRecent, _statusAt;
 
     /// <summary>Klockan vid senaste Update.</summary>
     protected long Now { get; private set; }
 
     /// <summary>Sedan när nästa tick har väntat på kommandon, eller -1.</summary>
     protected long StalledSince { get; private set; } = -1;
+
+    /// <summary>Matchen står still här tills vi får veta mer: datorn har tagit över vår gård, och vi får börja om från början.</summary>
+    protected bool OnHold { get; set; }
+
+    /// <summary>Vilken av gruppens matcher det är, räknat från 1. I lobbyn är det den som ska börja.</summary>
+    public byte Round { get; protected set; } = 1;
 
     public SessionPhase Phase { get; protected set; }
     public GoodbyeReason EndReason { get; private set; }
@@ -68,13 +75,22 @@ public abstract class NetSession : IDisposable
     /// <summary>Lobbyn som den ser ut nu.</summary>
     public LobbyUpdate Lobby { get; protected set; } = new(0, 0, "", 0, Array.Empty<LobbySlot>());
 
+    /// <summary>Det senaste värden sa om matchens gång.</summary>
+    public Status Status { get; private set; } = new(0, 200, -1, 0, -1, -1, Array.Empty<PlayerLink>());
+
     public abstract bool IsHost { get; }
 
     /// <summary>Spelaren som är värd. Det är den första tills hen lämnar matchen.</summary>
     public int HostPlayer { get; protected set; }
 
+    /// <summary>Vårt nummer: i matchen, eller i lobbyn.</summary>
+    public int You => Game?.LocalPlayer ?? Lobby.You;
+
     /// <summary>Står förbindelsen med värden? För värden själv alltid sant.</summary>
     public virtual bool Connected => true;
+
+    /// <summary>Hur långt i matchen vi har kommit, i millisekunder.</summary>
+    public int Position => Game is null ? 0 : Game.State.TickCount * TickMs + (int)_accumulator;
 
     /// <summary>Hur långt mot nästa tick vi har kommit, i tusendelar.</summary>
     public int TickProgress => (int)Math.Clamp(_accumulator * 1000 / TickMs, 0, 1000);
@@ -85,15 +101,45 @@ public abstract class NetSession : IDisposable
     /// <summary>Spelarna vi väntar på just nu.</summary>
     public IReadOnlyList<int> WaitingFor => StalledSince >= 0 && Game is not null ? Game.Missing() : Array.Empty<int>();
 
+    /// <summary>Spelaren som pausade, eller -1.</summary>
+    public int PausedBy => Phase == SessionPhase.Playing ? Status.PausedBy : -1;
+
+    /// <summary>Någon har tryckt på fortsätt: så här långt är det kvar, annars -1.</summary>
+    public int ResumeInMs => Status.ResumeInMs < 0 ? -1 : (int)Math.Max(0, Status.ResumeInMs - (Now - _statusAt));
+
+    /// <summary>Så länge väntar matchen till på den som saknas innan datorn tar över, eller -1.</summary>
+    public int PatienceLeftMs => Status.PatienceMs < 0 || StalledSince < 0 ? -1 : (int)Math.Max(0, Status.PatienceMs - (Now - _statusAt));
+
     /// <summary>Räknar vi ikapp de andra?</summary>
-    public bool CatchingUp => Phase == SessionPhase.Playing && Game!.StepsBehind(CatchUpSteps + 1) > CatchUpSteps && Game.CanTick;
+    public bool CatchingUp => Phase == SessionPhase.Playing && !OnHold && IsBehind;
+
+    private bool IsBehind
+    {
+        get
+        {
+            int normal = Status.LeadMs / TickMs + CatchUpSteps;
+            return Game!.StepsBehind(normal + 1) > normal;
+        }
+    }
+
+    /// <summary>Styr vi vår gård? Inte medan datorn sköter den åt den som är på väg tillbaka.</summary>
+    public bool InControl => Phase == SessionPhase.Playing && !OnHold && Game!.InControl;
 
     /// <summary>Första tick där spelen skiljer sig, eller -1.</summary>
     public int DesyncTick { get; private set; } = -1;
 
     public event Action? LobbyChanged;
     public event Action? MatchStarted;
+
+    /// <summary>Vi har varit borta och fick börja om från början i samma match. Game är ny.</summary>
+    public event Action? Restarted;
+
+    /// <summary>Värden har öppnat lobbyn igen för en ny match med samma grupp.</summary>
+    public event Action? BackInLobby;
     public event Action? Ticked;
+
+    /// <summary>Värden sa något nytt om matchens gång: en paus, försprånget, någons förbindelse.</summary>
+    public event Action? StatusChanged;
 
     /// <summary>Spelen har gått isär vid det här ticket. Kommer en gång. Spara reprisen.</summary>
     public event Action<int>? Desynced;
@@ -101,18 +147,31 @@ public abstract class NetSession : IDisposable
     /// <summary>Datorn har tagit över spelarens gård.</summary>
     public event Action<int>? TakenOver;
 
+    /// <summary>Spelaren sköter sin gård igen.</summary>
+    public event Action<int>? Returned;
+
+    /// <summary>Någon sa något, också vi själva.</summary>
+    public event Action<Say>? Said;
+
+    /// <summary>Någon pekade på kartan, också vi själva.</summary>
+    public event Action<Mark>? Marked;
+
     public event Action<GoodbyeReason>? Ended;
 
     /// <summary>
-    /// Värden är borta och vi är värd nu. Den här sessionen är slut, och matchen går vidare i den nya: byt till den.
-    /// Lyssnar ingen på händelsen tar matchen slut i stället.
+    /// Matchen går vidare i en annan session, och den här är slut: byt till den nya. Vi har blivit värd efter den som är
+    /// borta, eller så har vi hittat tillbaka till den. Lyssnar ingen på händelsen tar matchen slut i stället.
     /// </summary>
-    public event Action<HostSession>? BecameHost;
+    public event Action<NetSession>? MovedTo;
 
-    protected NetSession(ITransport transport, GameData data)
+    /// <param name="now">Klockan, när sessionen tar över en match från en annan. Annars ser det ut som att allt hände för länge sedan.</param>
+    protected NetSession(ITransport transport, GameData data, long now = -1)
     {
         Transport = transport;
         Data = data;
+        if (now < 0) return;
+        Now = now;
+        _started = true;
     }
 
     /// <summary>
@@ -150,44 +209,60 @@ public abstract class NetSession : IDisposable
         if (Phase == SessionPhase.Ended) return;
         CheckDesync();
         OnUpdate();
-        if (Phase == SessionPhase.Playing) Advance(passed, maxTicks);
+        if (Phase != SessionPhase.Playing) return;
+        if (!OnHold)
+        {
+            _need.Observe(Game!, Position, StalledMs, Status.LeadMs, judge: !IsBehind && PausedBy < 0);
+            Advance(passed, maxTicks);
+        }
+        if (Phase == SessionPhase.Playing && (_recentDue || Now - _lastRecent >= RecentEveryMs))
+        {
+            (_recentDue, _lastRecent) = (false, Now);
+            SendRecent();
+        }
     }
 
     private void Advance(long passed, int maxTicks)
     {
         var game = Game!;
         int ticks = 0;
-        if (CatchingUp)
+        if (IsBehind)
         {
-            while (ticks++ < maxTicks && CatchingUp) Tick();
+            while (ticks++ < maxTicks && Phase == SessionPhase.Playing && IsBehind)
+            {
+                game.SealThrough(game.NextStep);
+                Tick();
+            }
             _accumulator = 0;
             StalledSince = -1;
             return;
         }
+        // Vid en paus går var och en fram till där värden stannade, så att alla ser samma bild.
+        if (Status.PausedBy >= 0 && Position >= Status.PausedAt)
+        {
+            StalledSince = -1;
+            return;
+        }
 
-        _accumulator += passed;
+        _accumulator += passed * Rate;
         while (_accumulator >= TickMs && ticks++ < maxTicks && Phase == SessionPhase.Playing)
         {
+            Seal();
             if (!game.CanTick)
             {
                 if (StalledSince < 0) StalledSince = Now;
                 _accumulator = TickMs;
                 return;
             }
-            if (StalledSince >= 0)
-            {
-                StalledSince = -1;
-                if (Now - _lastCushion >= CushionEveryMs)
-                {
-                    _lastCushion = Now;
-                    _accumulator = TickMs - CushionMs;
-                    return;
-                }
-            }
+            StalledSince = -1;
             Tick();
             _accumulator -= TickMs;
         }
+        if (Phase == SessionPhase.Playing) Seal();
     }
+
+    /// <summary>Gör listorna färdiga för alla steg som ska köras inom försprånget.</summary>
+    private void Seal() => Game!.SealThrough((Position + Status.LeadMs) / TickMs - 1);
 
     private void Tick()
     {
@@ -195,11 +270,59 @@ public abstract class NetSession : IDisposable
         CheckDesync();
     }
 
-    /// <summary>Ett kommando från spelaren här. Det körs två steg senare, hos alla samtidigt.</summary>
+    /// <summary>Spelets fart i förhållande till klockan. Värdens klocka är den som gäller.</summary>
+    protected virtual double Rate => 1;
+
+    /// <summary>Försprånget vi själva skulle ha behövt på sista tiden.</summary>
+    protected int Need => _need.Need;
+
+    /// <summary>Ett kommando från spelaren här. Det körs när försprånget har gått, hos alla samtidigt.</summary>
     public void Submit(CommandType type, int a = 0, int b = 0, int c = 0)
     {
-        if (Phase == SessionPhase.Playing) Game!.Submit(type, a, b, c);
+        if (InControl) Game!.Submit(type, a, b, c);
     }
+
+    // ---- Det man säger och pekar på, och pausen ----
+
+    /// <summary>Säger något till alla, eller bara till laget.</summary>
+    public void Say(string text, bool team = false)
+    {
+        text = Clean(text, NetCodec.MaxTextLength);
+        if (text.Length == 0 || Phase is SessionPhase.Connecting or SessionPhase.Ended) return;
+        var names = Game is null ? Lobby.Slots.Select(s => s.Name).ToList() : Names;
+        var said = new Say((byte)You, team, names[You], text);
+        SendTalk(said);
+        Said?.Invoke(said);
+    }
+
+    /// <summary>Pekar på en ruta. Med lag är det bara laget som ser det, annars alla.</summary>
+    public void Point(MarkKind kind, int x, int y)
+    {
+        if (Phase != SessionPhase.Playing) return;
+        var mark = new Mark((byte)You, kind, x, y);
+        SendTalk(mark);
+        Marked?.Invoke(mark);
+    }
+
+    /// <summary>Ber om paus, att fortsätta, att vänta längre eller att datorn tar över. Värden utför det.</summary>
+    public abstract void Request(Wish wish);
+
+    protected abstract void SendTalk(NetMessage message);
+
+    protected void RaiseSaid(Say said) => Said?.Invoke(said);
+    protected void RaiseMarked(Mark mark) => Marked?.Invoke(mark);
+
+    /// <summary>Text från någon annan: inga styrtecken, och inte hur lång som helst.</summary>
+    protected static string Clean(string text, int most)
+    {
+        var clean = new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (clean.Length <= most) return clean;
+        // Inte mitt i ett tecken som tar två platser.
+        if (char.IsHighSurrogate(clean[most - 1])) most--;
+        return clean[..most].Trim();
+    }
+
+    // ---- För de två sorterna ----
 
     /// <summary>Lämnar spelet med flit.</summary>
     public abstract void Leave();
@@ -215,7 +338,43 @@ public abstract class NetSession : IDisposable
     /// <summary>Skickar till alla andra: värden till alla klienter, en klient till värden som skickar vidare.</summary>
     protected abstract void SendToOthers(NetMessage message);
 
+    /// <summary>Skickar de senaste listorna en gång till, utan kvittens.</summary>
+    protected abstract void SendRecent();
+
+    /// <summary>De senaste listorna från de spelare som avses, så många som får plats i ett paket.</summary>
+    protected byte[]? EncodeRecent(IEnumerable<int> players)
+    {
+        // Ett paket som måste delas upp är inte snabbt längre. Stora listor går bara den pålitliga vägen.
+        const int packet = 1100;
+        var who = players.ToList();
+        for (int steps = RecentSteps; steps > 0; steps /= 2)
+        {
+            var lists = who.Select(p => Game!.Recent(p, steps)).OfType<RecentLists>().ToList();
+            if (lists.Count == 0) return null;
+            var bytes = NetCodec.Encode(new Recent(lists) { Round = Round });
+            if (bytes.Length <= packet) return bytes;
+        }
+        return null;
+    }
+
+    /// <summary>En ny lista ska ut i ett paket utan att vänta på nästa omgång.</summary>
+    protected void RecentIsDue() => _recentDue = true;
+
     protected void Send(int peer, NetMessage message) => Transport.Send(peer, NetCodec.Encode(message));
+    protected void SendFast(int peer, NetMessage message) => Transport.SendFast(peer, NetCodec.Encode(message));
+
+    /// <summary>Hör meddelandet till en match, så att Round gäller?</summary>
+    protected static bool BelongsToMatch(NetMessage message) =>
+        message is StepBatch or Recent or History or Checksum or DesyncFound or Ping or Pong or Hallonkriget.Net.Status or Mark;
+
+    protected void SetStatus(Status status)
+    {
+        bool sameLead = status.LeadMs == Status.LeadMs;
+        Status = status;
+        _statusAt = Now;
+        if (!sameLead && Game is not null) _need.LeadChanged((Position + status.LeadMs) / TickMs + 3);
+        StatusChanged?.Invoke();
+    }
 
     protected void BeginMatch(Lockstep game, IReadOnlyList<string> names)
     {
@@ -223,34 +382,74 @@ public abstract class NetSession : IDisposable
         MatchStarted?.Invoke();
     }
 
+    /// <summary>Byter till samma match räknad från början.</summary>
+    protected void RestartMatch(Lockstep game, IReadOnlyList<string> names)
+    {
+        DropMatch();
+        AdoptMatch(game, names);
+        Restarted?.Invoke();
+    }
+
     /// <summary>Kopplar sessionen till matchen, som kan ha pågått en stund i en annan session.</summary>
     protected void AdoptMatch(Lockstep game, IReadOnlyList<string> names)
     {
         Game = game;
         Names = names;
-        game.BatchReady += SendToOthers;
-        game.ChecksumReady += SendToOthers;
+        game.BatchReady += OnBatchReady;
+        game.ChecksumReady += SendToOthersInMatch;
         game.Ticked += OnTicked;
         game.TakenOver += OnTakenOver;
+        game.Returned += OnReturned;
+        _need.Clear();
+        (OnHold, _desyncTold, DesyncTick) = (false, false, -1);
         Phase = SessionPhase.Playing;
     }
 
+    /// <summary>Släpper matchen. Den som tittar på den kan fortsätta med det.</summary>
+    protected void DropMatch()
+    {
+        if (Game is not { } game) return;
+        game.BatchReady -= OnBatchReady;
+        game.ChecksumReady -= SendToOthersInMatch;
+        game.Ticked -= OnTicked;
+        game.TakenOver -= OnTakenOver;
+        game.Returned -= OnReturned;
+        Game = null;
+        StalledSince = -1;
+        _accumulator = 0;
+    }
+
+    /// <summary>Tillbaka i lobbyn med samma grupp.</summary>
+    protected void EnterLobbyAgain(byte round)
+    {
+        DropMatch();
+        Round = round;
+        OnHold = false;
+        Phase = SessionPhase.Lobby;
+        SetStatus(Status with { PausedBy = -1, ResumeInMs = -1, PatienceMs = -1 });
+        BackInLobby?.Invoke();
+    }
+
+    private void OnBatchReady(StepBatch batch)
+    {
+        RecentIsDue();
+        SendToOthersInMatch(batch);
+    }
+
+    private void SendToOthersInMatch(NetMessage message) => SendToOthers(message with { Round = Round });
+
     private void OnTicked() => Ticked?.Invoke();
     private void OnTakenOver(int player) => TakenOver?.Invoke(player);
+    private void OnReturned(int player) => Returned?.Invoke(player);
 
-    protected bool CanBecomeHost => BecameHost is not null;
+    protected bool CanMove => MovedTo is not null;
 
-    /// <summary>Lämnar över matchen till en ny session med oss som värd. Den här är slut, utan besked till någon.</summary>
-    protected void HandOver(HostSession host)
+    /// <summary>Lämnar över matchen till en ny session. Den här är slut, utan besked till någon. Matchen ska släppas först.</summary>
+    protected void HandOver(NetSession next)
     {
-        Game!.BatchReady -= SendToOthers;
-        Game.ChecksumReady -= SendToOthers;
-        Game.Ticked -= OnTicked;
-        Game.TakenOver -= OnTakenOver;
         Phase = SessionPhase.Ended;
-        StalledSince = -1;
         Transport.Dispose();
-        BecameHost!.Invoke(host);
+        MovedTo!.Invoke(next);
     }
 
     /// <summary>Byter nät, för den som ska ansluta till en ny värd.</summary>
@@ -265,7 +464,7 @@ public abstract class NetSession : IDisposable
     /// <summary>Har vi själva sett en avvikelse stannar vi och säger det till de andra.</summary>
     private void CheckDesync()
     {
-        if (Game is { DesyncTick: >= 0 } game) StopAt(game.DesyncTick);
+        if (!OnHold && Game is { DesyncTick: >= 0 } game) StopAt(game.DesyncTick);
     }
 
     /// <summary>Spelen skiljer sig vid ticket. Kommer besked om ett tidigare tick gäller det.</summary>
@@ -276,7 +475,7 @@ public abstract class NetSession : IDisposable
         DesyncTick = tick;
         Phase = SessionPhase.Desynced;
         StalledSince = -1;
-        SendToOthers(new DesyncFound(tick));
+        SendToOthersInMatch(new DesyncFound(tick));
         if (_desyncTold) return;
         _desyncTold = true;
         Desynced?.Invoke(tick);

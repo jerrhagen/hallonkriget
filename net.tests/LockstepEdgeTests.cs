@@ -31,7 +31,7 @@ public class LockstepEdgeTests
         Assert.False(game.HasBatch(1, 400_000_000));
         Assert.True(GC.GetTotalMemory(true) - before < 50_000_000, "Listan över steg växte med stegnumret");
         // Det som hör till matchen tas emot som förut.
-        Assert.True(game.AddBatch(1, Lockstep.Delay, Array.Empty<Command>()));
+        Assert.True(game.AddBatch(1, Lockstep.HeadStart, Array.Empty<Command>()));
         Assert.True(game.AddBatch(1, 10_000, Array.Empty<Command>()));
     }
 

@@ -14,6 +14,8 @@ public enum GoodbyeReason : byte
     OtherData = 3,
     LobbyFull = 4,
     MatchRunning = 5,
+
+    /// <summary>Datorn tog över gården. Användes till och med protokoll 3; nu får man komma tillbaka.</summary>
     TakenOver = 6,
     HostLeft = 7,
     Removed = 8,
@@ -21,6 +23,9 @@ public enum GoodbyeReason : byte
     LostContact = 10,
     MatchStopped = 11,
     OtherVersion = 12,
+
+    /// <summary>Den som kom tillbaka räknade fram en annan match än de andra.</summary>
+    Diverged = 13,
 }
 
 public enum SlotKind : byte
@@ -29,10 +34,58 @@ public enum SlotKind : byte
     Computer,
 }
 
-/// <summary>En plats i lobbyn. Platsens nummer blir spelarens nummer i matchen.</summary>
-public sealed record LobbySlot(string Name, SlotKind Kind, Faction Faction, Difficulty Difficulty, bool Ready);
+/// <summary>
+/// En plats i lobbyn. Platsens nummer är spelarens nummer i lobbyn; när matchen börjar sitter lagkamrater bredvid varandra.
+/// Team är laget från 1, eller 0 för ingen. Color är ett nummer i vyns färgkarta, och två har aldrig samma.
+/// </summary>
+public sealed record LobbySlot(string Name, SlotKind Kind, Faction Faction, Difficulty Difficulty, bool Ready, byte Team = 0, byte Color = 0);
 
-public abstract record NetMessage;
+/// <summary>Hur det står till med en spelares förbindelse, sett från värden.</summary>
+public enum LinkState : byte
+{
+    Here,
+
+    /// <summary>Förbindelsen är bruten eller har tystnat.</summary>
+    Gone,
+
+    /// <summary>Tillbaka, och räknar ikapp. Progress säger hur långt, i tusendelar.</summary>
+    CatchingUp,
+
+    /// <summary>En datorspelare, eller en gård som datorn har tagit över.</summary>
+    Computer,
+}
+
+public readonly record struct PlayerLink(LinkState State, int PingMs = 0, int Progress = 0);
+
+/// <summary>Det man kan peka ut på kartan för sina lagkamrater.</summary>
+public enum MarkKind : byte
+{
+    Look,
+    Attack,
+    Help,
+}
+
+/// <summary>Det en gäst kan be värden om.</summary>
+public enum Wish : byte
+{
+    Pause,
+    Resume,
+
+    /// <summary>Vänta en minut till på den som saknas.</summary>
+    WaitLonger,
+
+    /// <summary>Låt datorn ta över gårdarna vi väntar på nu.</summary>
+    LetComputer,
+}
+
+public abstract record NetMessage
+{
+    /// <summary>
+    /// Vilken av gruppens matcher meddelandet hör till. Samma grupp kan spela igen, och det som är kvar på nätet från förra
+    /// matchen får inte hamna i den nya. Skickas bara med de meddelanden som hör till en match.
+    /// </summary>
+    public byte Round { get; init; }
+}
 
 /// <summary>
 /// Klientens första meddelande. Token är 0 för den som är ny; den som återansluter visar den hen
@@ -49,28 +102,56 @@ public sealed record HostVersion(string Version) : NetMessage;
 
 public sealed record Goodbye(GoodbyeReason Reason) : NetMessage;
 
-/// <summary>Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny.</summary>
+/// <summary>
+/// Hela lobbyn. Revision ökar, så att en gammal lobby som kommer sent inte skriver över en ny. Choice är det senaste av
+/// mottagarens egna val som är med.
+/// </summary>
 public sealed record LobbyUpdate(int Revision, int You, string MapId, int MaxPlayers, IReadOnlyList<LobbySlot> Slots, MatchStart Start = MatchStart.Normal,
-    VictoryRule Victory = VictoryRule.ThicketOrStores) : NetMessage;
+    VictoryRule Victory = VictoryRule.ThicketOrStores, int Choice = 0) : NetMessage
+{
+    /// <summary>Platserna i den ordning de får kartans startplatser: som i lobbyn, men med lagkamrater bredvid varandra.</summary>
+    public static List<int> Seating(IReadOnlyList<LobbySlot> slots)
+    {
+        var order = new List<int>();
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (order.Contains(i)) continue;
+            order.Add(i);
+            if (slots[i].Team != 0) order.AddRange(Enumerable.Range(i + 1, slots.Count - i - 1).Where(o => slots[o].Team == slots[i].Team));
+        }
+        return order;
+    }
+}
 
-public sealed record Choose(int Revision, Faction Faction, bool Ready) : NetMessage;
+
+public sealed record Choose(int Revision, Faction Faction, bool Ready, byte Team = 0, byte Color = 0) : NetMessage;
 
 /// <summary>
 /// Matchen börjar, eller fortsätter för den som återansluter. Setup är en tom reprisfil: frö, karta,
 /// spelare, regelversion och speldatans kontrollsumma. OwnFrom är första steget där värden saknar
 /// mottagarens egna kommandon. Host är värdens spelarnummer och Step första steget den inte har kört: är det en ny värd
-/// skickar mottagaren alla listor den har från det steget.
+/// skickar mottagaren alla listor den har från det steget. Fresh: datorn sköter mottagarens gård, så det hen har räknat fram
+/// själv kan vara fel, och hen börjar om från början.
 /// </summary>
-public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup, byte Host = 0, int Step = 0) : NetMessage;
+public sealed record StartMatch(byte You, ulong Token, int OwnFrom, IReadOnlyList<string> Names, byte[] Setup, byte Host, int Step, bool Fresh = false) : NetMessage;
 
 /// <summary>
-/// Spelarnas adresser, i nummerordning, som värden ser dem. Försvinner värden ansluter de andra till den första av dem.
-/// Tom för datorn, för värden själv och för den som inte går att nå.
+/// Vilka som kan ta över som värd, och var de finns: spelarnas adresser som värden ser dem, tomt för den som inte går att
+/// nå. Skickas till alla när matchen börjar och när någon kommer tillbaka.
 /// </summary>
 public sealed record Heirs(IReadOnlyList<string> Addresses) : NetMessage;
 
 /// <summary>En spelares alla kommandon för ett steg, oftast inga.</summary>
 public sealed record StepBatch(byte Player, int Step, Command[] Commands) : NetMessage;
+
+/// <summary>En spelares senaste listor i följd, null där en saknas.</summary>
+public sealed record RecentLists(byte Player, int First, Command[]?[] Lists);
+
+/// <summary>
+/// De senaste listorna en gång till, i ett paket utan kvittens. Går ett paket förlorat kommer listan med nästa i stället för
+/// när det pålitliga paketet har skickats om.
+/// </summary>
+public sealed record Recent(IReadOnlyList<RecentLists> Players) : NetMessage;
 
 /// <summary>Steg som den som återansluter saknar. Batches[steg][spelare], null där värden inte har något.</summary>
 public sealed record History(int FirstStep, int Players, IReadOnlyList<Command[]?[]> Steps) : NetMessage;
@@ -84,6 +165,30 @@ public sealed record DesyncFound(int Tick) : NetMessage;
 public sealed record Leave : NetMessage;
 
 /// <summary>
+/// Gästens klocka, som värden svarar med Pong på. Rtt är det senaste gästen mätte, Position hur långt den har kommit i
+/// matchen i millisekunder, och Need försprånget den skulle ha behövt för att aldrig få vänta.
+/// </summary>
+public sealed record Ping(int Time, int Rtt, int Position, int Need) : NetMessage;
+
+/// <summary>Svaret: gästens klocka tillbaka, och hur långt värden har kommit.</summary>
+public sealed record Pong(int Time, int Position) : NetMessage;
+
+/// <summary>
+/// Det värden bestämmer om matchens gång, och hur det står till med var och en. LeadMs är försprånget. PausedBy är den som
+/// pausade, eller -1, PausedAt var värden stannade, och ResumeInMs nedräkningen när någon har tryckt på fortsätt. PatienceMs är
+/// hur länge matchen väntar till på den som saknas.
+/// </summary>
+public sealed record Status(int Revision, int LeadMs, int PausedBy, int PausedAt, int ResumeInMs, int PatienceMs, IReadOnlyList<PlayerLink> Players) : NetMessage;
+
+public sealed record Ask(Wish Wish) : NetMessage;
+
+/// <summary>Något någon säger. Värden fyller i vem det är.</summary>
+public sealed record Say(byte Player, bool Team, string Name, string Text) : NetMessage;
+
+/// <summary>Någon pekar på kartan.</summary>
+public sealed record Mark(byte Player, MarkKind Kind, int X, int Y) : NetMessage;
+
+/// <summary>
 /// Meddelandena som byte. Första byten är slaget. Heltal är zigzag-varint, kontrollsummor åtta byte och
 /// kommandon skrivs med CommandCodec, som i reprisfilerna. Hello börjar alltid med "HKNET", protokollversionen
 /// och spelets version, och HostVersion och Goodbye ändras aldrig, så att två versioner av spelet kan säga nej till varandra.
@@ -91,13 +196,15 @@ public sealed record Leave : NetMessage;
 public static class NetCodec
 {
     /// <summary>Höjs när meddelandena eller låstegsreglerna ändras.</summary>
-    public const int ProtocolVersion = 5;
+    public const int ProtocolVersion = 6;
 
     /// <summary>Från och med det här protokollet står spelets version i Hello, och klienten förstår HostVersion.</summary>
     public const int FirstWithVersion = 4;
 
-    public const int MaxNameLength = 20;
+    public const int MaxNameLength = 20, MaxTextLength = 160;
     private const int MaxCommandsPerBatch = 20_000;
+    /// <summary>Inget steg efter det sista en match kan nå tas emot: den som fick ett sådant fyllde listan över steg ända dit.</summary>
+    private const int MaxStep = Lockstep.LastStep;
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("HKNET");
 
     private enum Kind : byte
@@ -114,6 +221,13 @@ public static class NetCodec
         Leave = 10,
         Heirs = 11,
         HostVersion = 12,
+        Recent = 13,
+        Ping = 14,
+        Pong = 15,
+        Status = 16,
+        Ask = 17,
+        Say = 18,
+        Mark = 19,
     }
 
     public static byte[] Encode(NetMessage message)
@@ -142,6 +256,7 @@ public static class NetCodec
                 break;
             case LobbyUpdate m:
                 s.WriteByte((byte)Kind.Lobby);
+                s.WriteByte(m.Round);
                 WriteInt(s, m.Revision);
                 WriteInt(s, m.You);
                 WriteString(s, m.MapId);
@@ -154,18 +269,24 @@ public static class NetCodec
                     s.WriteByte((byte)slot.Faction);
                     s.WriteByte((byte)slot.Difficulty);
                     WriteBool(s, slot.Ready);
+                    s.WriteByte(slot.Team);
+                    s.WriteByte(slot.Color);
                 }
                 s.WriteByte((byte)m.Start);
                 s.WriteByte((byte)m.Victory);
+                WriteInt(s, m.Choice);
                 break;
             case Choose m:
                 s.WriteByte((byte)Kind.Choose);
                 WriteInt(s, m.Revision);
                 s.WriteByte((byte)m.Faction);
                 WriteBool(s, m.Ready);
+                s.WriteByte(m.Team);
+                s.WriteByte(m.Color);
                 break;
             case StartMatch m:
                 s.WriteByte((byte)Kind.Start);
+                s.WriteByte(m.Round);
                 s.WriteByte(m.You);
                 WriteULong(s, m.Token);
                 WriteInt(s, m.OwnFrom);
@@ -175,6 +296,7 @@ public static class NetCodec
                 s.Write(m.Setup);
                 s.WriteByte(m.Host);
                 WriteInt(s, m.Step);
+                WriteBool(s, m.Fresh);
                 break;
             case Heirs m:
                 s.WriteByte((byte)Kind.Heirs);
@@ -183,35 +305,96 @@ public static class NetCodec
                 break;
             case StepBatch m:
                 s.WriteByte((byte)Kind.Batch);
+                s.WriteByte(m.Round);
                 s.WriteByte(m.Player);
                 WriteInt(s, m.Step);
                 WriteCommands(s, m.Commands);
                 break;
             case History m:
                 s.WriteByte((byte)Kind.History);
+                s.WriteByte(m.Round);
                 WriteInt(s, m.FirstStep);
                 WriteInt(s, m.Players);
                 WriteInt(s, m.Steps.Count);
                 foreach (var step in m.Steps)
-                    for (int p = 0; p < m.Players; p++)
-                    {
-                        // -1 betyder att värden inte har något från spelaren för steget.
-                        if (step[p] is { } commands) WriteCommands(s, commands);
-                        else WriteInt(s, -1);
-                    }
+                    for (int p = 0; p < m.Players; p++) WriteList(s, step[p]);
+                break;
+            case Recent m:
+                s.WriteByte((byte)Kind.Recent);
+                s.WriteByte(m.Round);
+                WriteInt(s, m.Players.Count);
+                foreach (var p in m.Players)
+                {
+                    s.WriteByte(p.Player);
+                    WriteInt(s, p.First);
+                    WriteInt(s, p.Lists.Length);
+                    foreach (var list in p.Lists) WriteList(s, list);
+                }
                 break;
             case Checksum m:
                 s.WriteByte((byte)Kind.Checksum);
+                s.WriteByte(m.Round);
                 s.WriteByte(m.Player);
                 WriteInt(s, m.Tick);
                 WriteULong(s, m.Hash);
                 break;
             case DesyncFound m:
                 s.WriteByte((byte)Kind.Desync);
+                s.WriteByte(m.Round);
                 WriteInt(s, m.Tick);
                 break;
             case Leave:
                 s.WriteByte((byte)Kind.Leave);
+                break;
+            case Ping m:
+                s.WriteByte((byte)Kind.Ping);
+                s.WriteByte(m.Round);
+                WriteInt(s, m.Time);
+                WriteInt(s, m.Rtt);
+                WriteInt(s, m.Position);
+                WriteInt(s, m.Need);
+                break;
+            case Pong m:
+                s.WriteByte((byte)Kind.Pong);
+                s.WriteByte(m.Round);
+                WriteInt(s, m.Time);
+                WriteInt(s, m.Position);
+                break;
+            case Status m:
+                s.WriteByte((byte)Kind.Status);
+                s.WriteByte(m.Round);
+                WriteInt(s, m.Revision);
+                WriteInt(s, m.LeadMs);
+                WriteInt(s, m.PausedBy);
+                WriteInt(s, m.PausedAt);
+                WriteInt(s, m.ResumeInMs);
+                WriteInt(s, m.PatienceMs);
+                WriteInt(s, m.Players.Count);
+                foreach (var p in m.Players)
+                {
+                    s.WriteByte((byte)p.State);
+                    WriteInt(s, p.PingMs);
+                    WriteInt(s, p.Progress);
+                }
+                break;
+            case Ask m:
+                s.WriteByte((byte)Kind.Ask);
+                s.WriteByte((byte)m.Wish);
+                break;
+            case Say m:
+                s.WriteByte((byte)Kind.Say);
+                s.WriteByte(m.Player);
+                WriteBool(s, m.Team);
+                WriteString(s, m.Name);
+                WriteString(s, m.Text);
+                break;
+            case Mark m:
+                s.WriteByte((byte)Kind.Mark);
+                s.WriteByte(m.Round);
+                s.WriteByte(m.Player);
+                s.WriteByte((byte)m.Kind);
+                WriteInt(s, m.X);
+                WriteInt(s, m.Y);
                 break;
             default:
                 throw new ArgumentException($"Okänt meddelande {message.GetType().Name}");
@@ -226,8 +409,8 @@ public static class NetCodec
         {
             using var s = new MemoryStream(data, writable: false);
             var message = Read(s);
-            // Ett Hello från en annan version kan ha mer på slutet. Det räcker att veta att versionen är en annan.
-            bool other = message is Hello h && h.Protocol != ProtocolVersion;
+            // Ett Hello eller Goodbye från en annan version kan ha mer på slutet. Början räcker för att säga vad som är fel.
+            bool other = message is Goodbye || (message is Hello h && h.Protocol != ProtocolVersion);
             if (s.Position != s.Length && !other) throw new InvalidDataException("Skräp efter meddelandet");
             return message;
         }
@@ -257,20 +440,21 @@ public static class NetCodec
                 return new Goodbye((GoodbyeReason)ReadByte(s));
             case Kind.Lobby:
             {
+                byte round = ReadByte(s);
                 int revision = ReadInt(s), you = ReadInt(s);
                 string map = ReadString(s);
                 int max = ReadInt(s);
                 var slots = new LobbySlot[ReadCount(s, 8)];
                 for (int i = 0; i < slots.Length; i++)
-                    slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s));
+                    slots[i] = new LobbySlot(ReadString(s), ReadEnum<SlotKind>(s), ReadEnum<Faction>(s), ReadEnum<Difficulty>(s), ReadBool(s), ReadByte(s), ReadByte(s));
                 if (you < 0 || you >= slots.Length) throw new InvalidDataException("Mottagaren finns inte i lobbyn");
-                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s));
+                return new LobbyUpdate(revision, you, map, max, slots, ReadEnum<MatchStart>(s), ReadEnum<VictoryRule>(s), ReadInt(s)) { Round = round };
             }
             case Kind.Choose:
-                return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s));
+                return new Choose(ReadInt(s), ReadEnum<Faction>(s), ReadBool(s), ReadByte(s), ReadByte(s));
             case Kind.Start:
             {
-                byte you = ReadByte(s);
+                byte round = ReadByte(s), you = ReadByte(s);
                 ulong token = ReadULong(s);
                 int ownFrom = ReadCount(s, int.MaxValue);
                 var names = new string[ReadCount(s, 8)];
@@ -279,7 +463,7 @@ public static class NetCodec
                 s.ReadExactly(setup);
                 byte host = ReadByte(s);
                 if (you >= names.Length || host >= names.Length) throw new InvalidDataException("Spelaren finns inte i matchen");
-                return new StartMatch(you, token, ownFrom, names, setup, host, ReadCount(s, int.MaxValue / Lockstep.TicksPerStep));
+                return new StartMatch(you, token, ownFrom, names, setup, host, ReadCount(s, MaxStep), ReadBool(s)) { Round = round };
             }
             case Kind.Heirs:
             {
@@ -289,34 +473,78 @@ public static class NetCodec
             }
             case Kind.Batch:
             {
-                byte player = ReadByte(s);
-                int step = ReadCount(s, Lockstep.LastStep);
-                return new StepBatch(player, step, ReadCommands(s, ReadInt(s), player, step));
+                byte round = ReadByte(s), player = ReadByte(s);
+                int step = ReadCount(s, MaxStep);
+                return new StepBatch(player, step, ReadCommands(s, ReadInt(s), player, step)) { Round = round };
             }
             case Kind.History:
             {
-                int first = ReadCount(s, Lockstep.LastStep), players = ReadCount(s, 8);
+                byte round = ReadByte(s);
+                int first = ReadCount(s, MaxStep), players = ReadCount(s, 8);
                 var steps = new List<Command[]?[]>();
                 // Historien får inte gå förbi det sista steget en match kan nå.
                 int count = ReadCount(s, Math.Min(s.Length, (long)Lockstep.LastStep + 1 - first));
                 for (int i = 0; i < count; i++)
                 {
                     var step = new Command[]?[players];
-                    for (int p = 0; p < players; p++)
-                    {
-                        int n = ReadInt(s);
-                        if (n >= 0) step[p] = ReadCommands(s, n, (byte)p, first + i);
-                    }
+                    for (int p = 0; p < players; p++) step[p] = ReadList(s, (byte)p, first + i);
                     steps.Add(step);
                 }
-                return new History(first, players, steps);
+                return new History(first, players, steps) { Round = round };
+            }
+            case Kind.Recent:
+            {
+                byte round = ReadByte(s);
+                var players = new RecentLists[ReadCount(s, 8)];
+                for (int i = 0; i < players.Length; i++)
+                {
+                    byte player = ReadByte(s);
+                    int first = ReadCount(s, MaxStep);
+                    var lists = new Command[]?[ReadCount(s, 64)];
+                    for (int k = 0; k < lists.Length; k++) lists[k] = ReadList(s, player, first + k);
+                    players[i] = new RecentLists(player, first, lists);
+                }
+                return new Recent(players) { Round = round };
             }
             case Kind.Checksum:
-                return new Checksum(ReadByte(s), ReadInt(s), ReadULong(s));
+            {
+                byte round = ReadByte(s);
+                return new Checksum(ReadByte(s), ReadInt(s), ReadULong(s)) { Round = round };
+            }
             case Kind.Desync:
-                return new DesyncFound(ReadInt(s));
+            {
+                byte round = ReadByte(s);
+                return new DesyncFound(ReadInt(s)) { Round = round };
+            }
             case Kind.Leave:
                 return new Leave();
+            case Kind.Ping:
+            {
+                byte round = ReadByte(s);
+                return new Ping(ReadInt(s), ReadInt(s), ReadInt(s), ReadInt(s)) { Round = round };
+            }
+            case Kind.Pong:
+            {
+                byte round = ReadByte(s);
+                return new Pong(ReadInt(s), ReadInt(s)) { Round = round };
+            }
+            case Kind.Status:
+            {
+                byte round = ReadByte(s);
+                int revision = ReadInt(s), lead = ReadInt(s), pausedBy = ReadInt(s), pausedAt = ReadInt(s), resume = ReadInt(s), patience = ReadInt(s);
+                var players = new PlayerLink[ReadCount(s, 8)];
+                for (int i = 0; i < players.Length; i++) players[i] = new PlayerLink(ReadEnum<LinkState>(s), ReadInt(s), ReadInt(s));
+                return new Status(revision, lead, pausedBy, pausedAt, resume, patience, players) { Round = round };
+            }
+            case Kind.Ask:
+                return new Ask(ReadEnum<Wish>(s));
+            case Kind.Say:
+                return new Say(ReadByte(s), ReadBool(s), ReadString(s), ReadString(s, 4 * MaxTextLength));
+            case Kind.Mark:
+            {
+                byte round = ReadByte(s);
+                return new Mark(ReadByte(s), ReadEnum<MarkKind>(s), ReadInt(s), ReadInt(s)) { Round = round };
+            }
             default:
                 throw new InvalidDataException($"Okänt meddelande {(byte)kind}");
         }
@@ -330,7 +558,17 @@ public static class NetCodec
         foreach (var c in commands) CommandCodec.Write(s, c);
     }
 
-    /// <summary>Kommandona ska vara spelarens egna och gälla stegets första tick.</summary>
+    /// <summary>En lista, eller -1 när den saknas.</summary>
+    private static void WriteList(Stream s, Command[]? commands)
+    {
+        if (commands is null) WriteInt(s, -1);
+        else WriteCommands(s, commands);
+    }
+
+    private static Command[]? ReadList(MemoryStream s, byte player, int step) =>
+        ReadInt(s) is >= 0 and var n ? ReadCommands(s, n, player, step) : null;
+
+    /// <summary>Kommandona ska vara spelarens egna och gälla steget.</summary>
     private static Command[] ReadCommands(MemoryStream s, int count, byte player, int step)
     {
         if (count == 0) return Array.Empty<Command>();
@@ -339,7 +577,7 @@ public static class NetCodec
         for (int i = 0; i < count; i++)
         {
             commands[i] = CommandCodec.Read(s);
-            if (commands[i].Player != player || commands[i].Tick != step * Lockstep.TicksPerStep)
+            if (commands[i].Player != player || commands[i].Tick != step)
                 throw new InvalidDataException("Kommandot hör inte till steget");
         }
         return commands;
@@ -412,9 +650,9 @@ public static class NetCodec
     /// <summary>Visas för spelaren, så bara det som är en version får komma igenom. Annars tomt.</summary>
     private static string ReadVersion(Stream s) => GameVersion.Clean(ReadString(s)) ?? "";
 
-    private static string ReadString(Stream s)
+    private static string ReadString(Stream s, int most = 200)
     {
-        var bytes = new byte[ReadCount(s, 200)];
+        var bytes = new byte[ReadCount(s, most)];
         s.ReadExactly(bytes);
         return Encoding.UTF8.GetString(bytes);
     }

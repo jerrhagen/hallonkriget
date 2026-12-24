@@ -138,11 +138,11 @@ public sealed partial class GameState
         _risky ??= new bool[Map.TileCount];
         System.Array.Clear(_risky);
         foreach (var other in _players)
-            if (other.Id != s.Owner && !other.Defeated && HomeOf(other.Id) is { } farm) Mark(farm.Entrance, rules.HomeRadius + 1);
+            if (AreEnemies(s.Owner, other.Id) && !other.Defeated && HomeOf(other.Id) is { } farm) Mark(farm.Entrance, rules.HomeRadius + 1);
         foreach (var b in _targets)
-            if (b.Owner != s.Owner && IsKennel(b) && b.Stage == BuildingStage.Done) Mark(b.Origin, rules.DogRadius);
+            if (AreEnemies(s.Owner, b.Owner) && IsKennel(b) && b.Stage == BuildingStage.Done) Mark(b.Origin, rules.DogRadius);
         foreach (var p in _people)
-            if (p.Owner != s.Owner && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && !p.IsMoving) Mark(p.Tile, rules.SoldierRadius);
+            if (AreEnemies(s.Owner, p.Owner) && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && !p.IsMoving) Mark(p.Tile, rules.SoldierRadius);
         return _risky;
 
         void Mark(TilePoint at, int radius)
@@ -286,7 +286,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Förråden är låsta. Allt annat hos grannen har ett utlager som står öppet.</summary>
-    private static bool CanStealFrom(Scout s, Building? b) => b is { Def: { IsStorage: false, Table: 0 }, Stage: BuildingStage.Done, IsTaken: false } && b.Owner != s.Owner;
+    private bool CanStealFrom(Scout s, Building? b) => b is { Def: { IsStorage: false, Table: 0 }, Stage: BuildingStage.Done, IsTaken: false } && AreEnemies(s.Owner, b.Owner);
 
     /// <summary>Det han tycker bäst om, annars det sista i listan: det längst fram i kedjan. Det som någon redan är på väg efter får vara.</summary>
     private int BestLoot(Building house, ScoutRules rules)
@@ -326,14 +326,14 @@ public sealed partial class GameState
         int near = 0, soldier = -1;
         foreach (var p in _people)
         {
-            if (p.Owner == s.Owner || p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Mood <= 0 || p.PauseTicks > 0 || Data.Units[p.Unit] is { Timid: true } or { Server: true }) continue;
+            if (!AreEnemies(s.Owner, p.Owner) || p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Mood <= 0 || p.PauseTicks > 0 || Data.Units[p.Unit] is { Timid: true } or { Server: true }) continue;
             if (Chebyshev(p.Tile, s.Tile) > rules.SoldierRadius) continue;
             near++;
             if (soldier < 0) soldier = p.Id;
         }
         if (near > s.Pack.Count) return (soldier, -1);
         foreach (var b in _targets)
-            if (b.Owner != s.Owner && b.Stage == BuildingStage.Done && !b.IsTaken && b.AwayUntil == 0 && b.Def.FixedUnit >= 0 && Data.Units[b.Def.FixedUnit].Eats >= 0
+            if (AreEnemies(s.Owner, b.Owner) && b.Stage == BuildingStage.Done && !b.IsTaken && b.AwayUntil == 0 && b.Def.FixedUnit >= 0 && Data.Units[b.Def.FixedUnit].Eats >= 0
                 && Chebyshev(b.Origin, s.Tile) <= rules.DogRadius && s.Pack.Count == 0) return (-1, b.Id);
         return (-1, -1);
     }
@@ -364,7 +364,7 @@ public sealed partial class GameState
         for (int i = 0; i < _scouts.Count; i++)
         for (int j = i + 1; j < _scouts.Count; j++)
         {
-            if (_scouts[i] is not { } a || _scouts[j] is not { } b || !CanMeet(a) || !CanMeet(b) || !(a.IsOut || b.IsOut)) continue;
+            if (_scouts[i] is not { } a || _scouts[j] is not { } b || !AreEnemies(a.Owner, b.Owner) || !CanMeet(a) || !CanMeet(b) || !(a.IsOut || b.IsOut)) continue;
             if (Chebyshev(a.Tile, b.Tile) > (a.IsOut && b.IsOut ? rules.MeetRadius : rules.HomeRadius)) continue;
             bool mine = IsOnOwnLand(a, rules), theirs = IsOnOwnLand(b, rules);
             // Hemma är man modig. På ingens mark jagar hunden katten, och två av samma slag ser åt varsitt håll.
@@ -406,7 +406,7 @@ public sealed partial class GameState
         bool barked = false;
         foreach (var q in _people)
         {
-            if (q.Owner == s.Owner || q.Inside || q.Mood <= 0 || q.Job is PersonJob.ToHome or PersonJob.Resting || Chebyshev(q.Tile, s.Tile) > radius) continue;
+            if (!AreEnemies(s.Owner, q.Owner) || q.Inside || q.Mood <= 0 || q.Job is PersonJob.ToHome or PersonJob.Resting || Chebyshev(q.Tile, s.Tile) > radius) continue;
             if (IsTimid(q))
             {
                 if (q.Unit >= 0) Hurt(q, rules.HenScare, null);

@@ -24,7 +24,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public sealed class MapTools
 {
-    public enum Tool { None, Build, Path, Gravel, Demolish, Trap, March, Attack }
+    public enum Tool { None, Build, Path, Gravel, Demolish, Trap, March, Attack, Point }
 
     /// <summary>Kortare än så (i skärmens enheter) är ett klick och inget drag.</summary>
     private const float DragLength = 10;
@@ -83,6 +83,7 @@ public sealed class MapTools
 
     public void Use(Tool tool)
     {
+        if (_hud.IsReplay) tool = Tool.None;
         Current = tool;
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
@@ -114,7 +115,7 @@ public sealed class MapTools
         var map = State.Map;
         if (!map.Inside(p)) return "Utanför kartan.";
         if (_hud.Waiting.IsUnderHouse(p)) return "Här ska det redan stå ett hus.";
-        if (map.OwnerAt(p) != GameMap.NoOwner && map.OwnerAt(p) != _hud.Me) return "Det här är grannens mark.";
+        if (map.OwnerAt(p) != GameMap.NoOwner && map.OwnerAt(p) != _hud.Me) return $"Det här är {_hud.WhoseSmall(map.OwnerAt(p))} mark.";
         if (map.OccupantAt(p) != 0) return "Det står redan något här.";
         if (map.PathAt(p) == PathState.Gravel) return "Här går en grusväg. Riv den först.";
         if (!TerrainRules.IsBuildable(map.TerrainAt(p))) return Catalog.InTheWay(map.TerrainAt(p));
@@ -275,6 +276,7 @@ public sealed class MapTools
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
+        if (_hud.IsReplay) return;
         if (pressed)
         {
             // Med ett verktyg i handen, eller utan någon vald grupp, är höger att avbryta.
@@ -332,6 +334,10 @@ public sealed class MapTools
                 return;
             case Tool.Attack:
                 if (Attack(tile, world)) Use(Tool.None);
+                return;
+            case Tool.Point when State.Map.Inside(tile):
+                _hud.Marks?.Point(tile, world);
+                Use(Tool.None);
                 return;
         }
     }
@@ -405,7 +411,8 @@ public sealed class MapTools
         }
         var house = BuildingAt(tile) is { Def.IsWall: false } b ? b : null;
         _hud.Submit(CommandType.SendScout, tile.X, tile.Y, house?.Id ?? -1);
-        _marks.Add(new OrderMark { Tile = house?.Entrance ?? tile, Attack = house is not null && house.Owner != _hud.Me });
+        _marks.Add(new OrderMark { Tile = house?.Entrance ?? tile, Attack = house is not null && State.AreEnemies(house.Owner, _hud.Me) });
+        _hud.Answered(-1);
     }
 
     /// <summary>Vad ett högerklick här skulle be Sixten eller Major om.</summary>
@@ -468,6 +475,7 @@ public sealed class MapTools
             }
         }
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
+        foreach (var g in groups) _hud.Answered(g.Id);
     }
 
     /// <summary>Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där.</summary>
@@ -477,14 +485,15 @@ public sealed class MapTools
         foreach (int id in _hud.SelectedGroups)
             _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
+        foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
         return true;
     }
 
     /// <summary>Fiendegruppen eller fiendehuset under musen, det som ett högerklick skulle anfalla.</summary>
     public (int Group, int Building)? TargetAt(TilePoint tile, Vector2 world)
     {
-        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } enemy && enemy.Owner != _hud.Me) return (enemy.Group, -1);
-        if (BuildingAt(tile) is { } b && b.Owner != _hud.Me && b.TakenBy != _hud.Me) return (-1, b.Id);
+        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } enemy && State.AreEnemies(enemy.Owner, _hud.Me)) return (enemy.Group, -1);
+        if (BuildingAt(tile) is { } b && State.AreEnemies(b.Owner, _hud.Me) && !(b.IsTaken && _hud.IsOurSide(b.TakenBy))) return (-1, b.Id);
         return null;
     }
 
@@ -494,7 +503,7 @@ public sealed class MapTools
     /// <summary>Huset under musen, eller null.</summary>
     public Building? HoveredHouse => BuildingAt(Hover);
 
-    private Building? BuildingAt(TilePoint tile)
+    public Building? BuildingAt(TilePoint tile)
     {
         if (!State.Map.Inside(tile)) return null;
         if (State.Map.OccupantAt(tile) is > 0 and var occupant) return State.Buildings[occupant - 1];

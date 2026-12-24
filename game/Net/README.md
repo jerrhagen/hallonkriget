@@ -6,17 +6,20 @@ Spelets sida av multiplayer. Logiken ligger i `net/`; här finns ENet, matchen s
 |---|---|
 | `IMatch.cs` | Det spelscenen, vyn och gränssnittet använder av en match |
 | `LocalMatch.cs` | En match på den här datorn |
-| `NetMatch.cs` | En match mot andra |
-| `NetGame.cs` | Vägen in: `Host`, `Join`, `Update`, och texter när det tar slut |
-| `EnetTransport.cs` | Transporten med `ENetConnection`, port 7958 (UDP). Den som blir värd mitt i matchen öppnar 7958 plus sitt spelarnummer (`EnetHeirs`) |
-| `Natprov.tscn`, `natprov.py` | Provet |
+| `NetMatch.cs` | En match mot andra. `Situation` säger vad som är fel just nu, och `Marked` att någon har pekat på kartan |
+| `ReplayMatch.cs` | En sparad match att titta på |
+| `NetGame.cs` | Vägen in: `Host`, `Join`, `Update`, tillbaka till en match eller lobbyn, och texter när det tar slut |
+| `Talk.cs` | Pratet från lobbyn till lobbyn igen, med det spelet själv säger om de andra |
+| `EnetTransport.cs` | Transporten med `ENetConnection`, port 7958 (UDP): en pålitlig kanal och en snabb. Den som blir värd mitt i matchen öppnar 7958 plus sitt spelarnummer (`EnetHeirs`) |
+| `RouterPort.cs`, `OwnAddresses.cs` | Porten i routern med UPnP, och datorns egna adresser |
+| `Natprov.tscn`, `natprov.py`, `storning.py` | Provet mellan processer, och en dålig ledning att lägga emellan |
 
 ## Så används det
 
 ```csharp
 // Lobbyn
 HostSession host = NetGame.Host(data, "Aron", map, Faction.Torpet);   // InvalidOperationException om porten är upptagen
-ClientSession guest = NetGame.Join(data, "Kalle", "100.64.0.3");      // eller "adress:port"
+ClientSession guest = NetGame.Join(data, "Kalle", Invite.Read(rad).Places);   // eller Invite.ReadAddress("adress:port")
 
 session.LobbyChanged += ...;   // session.Lobby.Slots: namn, läger, människa eller dator, klar
 guest.Choose(Faction.Storgarden, ready: true);
@@ -24,7 +27,7 @@ host.SetMap(map); host.SetFaction(f); host.AddComputer(f, svårighet); host.Remo
 if (host.CanStart) host.Start(seed);
 
 session.MatchStarted += () => { NetGame.SetNext(new NetMatch(session)); /* byt till Gard.tscn */ };
-session.Ended += orsak => NetGame.Explain(orsak);
+session.Ended += orsak => NetGame.Explain(session);   // vad som hände, och vad man gör åt det
 
 // Varje bildruta i lobbyn. I matchen gör NetMatch.Update det.
 NetGame.Update(session);
@@ -32,7 +35,9 @@ NetGame.Update(session);
 
 Skapa `NetMatch` i `MatchStarted`, inte senare: den sparar reprisen om spelen går isär. `Dispose` lämnar matchen och ska anropas när spelaren går därifrån eller stänger fönstret, annars väntar de andra i 30 sekunder.
 
-`NetMatch.Notice` är texten spelaren ska se ("Väntar på Kalle, 22 s"), eller null. `Speed` går inte att ändra och är 0 medan matchen står still.
+`NetMatch.Situation` är det spelaren ska se (vem vi väntar på, pausen, att vi är ensamma kvar), och `NetSign` visar den. `Speed` går inte att ändra och är 0 medan matchen står still.
+
+Efter matchen öppnar värden lobbyn igen med `GoToLobby`, och de andra följer med när de trycker på Till lobbyn. `Gard.LobbyRequested` visar menyn, där `LobbyPage` hämtar sessionen med `TakeLobby`.
 
 Tar matchen slut för att förbindelsen gör det sparas reprisen som `avbruten_<tid>_spelare<n>.hkr` i samma mapp. Går spelen isär sparar varje spelare `user://spara/avvikelse_<tid>_tick<n>_spelare<n>.hkr`. Samla in filerna och kör
 
@@ -49,7 +54,7 @@ godot --path game -- --lobby=vard --namn=Aron
 godot --path game -- --lobby=127.0.0.1 --namn=Kalle
 ```
 
-Den som startar om spelet och ansluter med samma namn inom 30 sekunder kommer rakt in i matchen igen.
+`--takt=8` låter matchen gå åtta gånger så fort; alla fönstren ska ha samma. Den som startar om spelet och ansluter med samma namn kommer in i matchen igen, också efter att datorn har tagit över.
 
 ## Provet
 
@@ -60,8 +65,14 @@ python game/Net/natprov.py                        # 3 minuter i normal fart
 python game/Net/natprov.py --fall alla --takt 4   # alla fallen, klockan fyra gånger så fort
 ```
 
-Fallen är `normal`, `avvik` (ett planterat fel), `ater` (gästens process dödas och startas om), `frys` (gästen står still tills förbindelsen bryts) och `overtag` (gästen kommer aldrig tillbaka), `vardgar` och `varddod` (tre spelare, och värden lämnar eller dödas: en gäst blir värd och de två spelar klart). Skriptet jämför kontrollsumman var tionde tick och sedan repriserna med `jamfor`, och svarar med 0 om allt gick bra. Projektet ska vara importerat och byggt (se `CLAUDE.md`), och `--godot` eller `GODOT` pekar ut Godot om det inte ligger på standardplatsen. Testerna i `net.tests/` prövar samma saker i minnet, med fyra spelare, fördröjning och omkastning.
+Fallen står överst i `natprov.py`. Med `--mot mapp` möts två versioner av spelet i stället: mappen är en byggd kopia av repot från en annan tid. `storning` och `avbrott` är de som liknar en riktig kväll: fyra spelare där var gäst har sin egen dåliga ledning genom `storning.py`, 100–300 ms åt vart håll, i oordning och med 3 procent förluster. Skriptet jämför kontrollsumman var tionde tick och sedan repriserna med `jamfor`, och svarar med 0 om allt gick bra. Projektet ska vara importerat och byggt (se `CLAUDE.md`), och `--godot` eller `GODOT` pekar ut Godot om det inte ligger på standardplatsen. Testerna i `net.tests/` prövar samma saker i minnet, med fyra spelare, fördröjning och omkastning.
 
 ## Över internet
 
-Värden öppnar UDP-port 7958 i sin router, eller så går alla med i samma virtuella nätverk (Tailscale eller ZeroTier) och ansluter till värdens adress där. Windows brandvägg frågar första gången. Det här är inte provat mellan två datorer än.
+Värden ber routern öppna porten med UPnP (`RouterPort`, i en egen tråd med Godots klass), och får samtidigt veta hemmets adress utifrån. Porten är lånad i en timme och förnyas; den stängs när värden slutar. Inbjudan (`net/Invite.cs`) har alla adresser som kan fungera: den yttre, ett privat näts och hemmets. Gästen provar alla på en gång och tar den som svarar först, så samma rad fungerar i samma hem och utifrån.
+
+`tools/internetprov.py` ställer upp två hem med var sin router på en Linuxdator (nätverksnamnrum, nftables och miniupnpd) och spelar riktiga matcher mellan dem: med UPnP, med stängd router, med porten öppnad för hand, bakom leverantörens router, i ett privat nät och i samma hem.
+
+**Hålslagning utan server** provades där också (`--fall halslag`) och är inte med i spelet. Den går bara om bägge routrarna behåller portnumret när de översätter, och bägge måste veta den andras adress och börja samtidigt. Byter värdens router port, eller sitter värden bakom leverantörens router, kommer inget fram. Att få veta porten utifrån kräver en server att fråga, och en sådan vill vi inte ha. Då är ett privat nät enklare för den som spelar, och det fungerar i fler fall.
+
+Inget av det här är prövat mellan två riktiga hem än.

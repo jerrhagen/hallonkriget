@@ -262,7 +262,8 @@ public sealed class MatchMemory
         foreach (var p in s.People)
         {
             if (p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || p.Unit < 0 || s.Data.Units[p.Unit].Server || Apart(p.Tile, b.At) > HoldReach) continue;
-            if (p.Owner == _me) ours = true;
+            // En lagkamrat som håller platsen håller den åt oss båda.
+            if (!s.AreEnemies(p.Owner, _me)) ours = true;
             else theirs = true;
         }
         if (ours && theirs && calm < BattleCalm) return;

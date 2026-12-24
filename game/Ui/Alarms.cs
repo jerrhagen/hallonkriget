@@ -25,7 +25,7 @@ public static class Alarms
     /// </summary>
     public static IEnumerable<Person> Fighters(Hud hud) => hud.State.People.Where(p => p.Owner == hud.Me && p.CombatTicks > 0 && IsNearFoe(hud, p));
 
-    private static bool IsNearFoe(Hud hud, Person p) => p.Foe >= 0 || hud.State.People.Any(q => q.Owner != hud.Me && q.Unit >= 0 && !q.Inside && Apart(q.Tile, p.Tile) <= FoeReach);
+    private static bool IsNearFoe(Hud hud, Person p) => p.Foe >= 0 || hud.State.People.Any(q => hud.State.AreEnemies(q.Owner, hud.Me) && q.Unit >= 0 && !q.Inside && Apart(q.Tile, p.Tile) <= FoeReach);
 
     /// <summary>Den som bara går förbi en dörr räknas inte. Så länge ska någon ha stått där.</summary>
     private const int PassingTicks = Hallonkriget.Sim.Advice.Advisor.DoorTicks;

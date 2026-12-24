@@ -115,7 +115,7 @@ public sealed class BattleOrder
         bool NearFoe(Person p)
         {
             foreach (var q in state.People)
-                if (q.Owner != p.Owner && q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && Distance(p.Tile, q.Tile) <= 1) return true;
+                if (state.AreEnemies(q.Owner, p.Owner) && q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && Distance(p.Tile, q.Tile) <= 1) return true;
             return false;
         }
     }

@@ -13,7 +13,8 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// Bredvid ligger ett märke (Mark) så länge matchen pågår. Det tas bort när matchen är slut eller lämnas som den ska. Ligger det
 /// kvar när spelet startar, och programmet som skrev det är borta, stängdes spelet oväntat, och då erbjuder menyn att fortsätta
-/// därifrån. En match mot andra går inte att fortsätta: där blir det bara en repris (repris_*.hkr), och inget märke.
+/// därifrån. En match mot andra går inte att fortsätta: där blir det bara en repris, i en och samma fil (replay) som ReplayFiles
+/// skriver klart när matchen är slut, och inget märke.
 ///
 /// Matchen skrivs av mellan två bildrutor. Den packas ihop och filen skrivs vid sidan av, för det kan ta tid.
 /// Klarar sig utan Godot och provas i sim.tests/Release.
@@ -22,14 +23,14 @@ public sealed class AutoSaves
 {
     public const double Every = 5 * 60;
     public const int Kept = 3;
-    public const string SavePrefix = "auto_", ReplayPrefix = "repris_", Mark = "pagar.txt";
+    public const string SavePrefix = "auto_", Mark = "pagar.txt";
 
     /// <summary>Bilden till sparlistan heter som filen med det här efter.</summary>
     public const string Picture = ".jpg";
 
     private readonly string _folder;
     private readonly double _every;
-    private readonly bool _replayOnly;
+    private readonly string? _replay;
     private double _since;
     private Task? _writing;
     private bool _told;
@@ -37,14 +38,10 @@ public sealed class AutoSaves
     /// <summary>Det gick inte att skriva, och varför. Sägs en gång per match.</summary>
     public event Action<string>? Failed;
 
-    /// <summary>tag: ett namn sist i filnamnet, för två fönster på samma dator som spelar mot varandra och delar mapp.</summary>
-    public AutoSaves(string folder, double every = Every, bool replayOnly = false, string tag = "")
+    public AutoSaves(string folder, double every = Every, string? replay = null)
     {
-        (_folder, _every, _replayOnly) = (folder, every, replayOnly);
-        _tag = tag.Length == 0 ? "" : "_" + tag;
+        (_folder, _every, _replay) = (folder, every, replay);
     }
-
-    private readonly string _tag;
 
     /// <summary>
     /// Varje bildruta: så många sekunder har gått på klockan (noll i paus). match skriver av den när det är dags, och det den
@@ -65,7 +62,7 @@ public sealed class AutoSaves
         if (_since < _every || _writing is not null) return;
         _since = 0;
         var pack = match();
-        var picture = _replayOnly ? null : photograph?.Invoke();
+        var picture = _replay is not null ? null : photograph?.Invoke();
         // En egen tråd: i den gemensamma kön kan det dröja, och matchen kan vara på väg att stängas.
         _writing = Task.Factory.StartNew(() => Write(pack(), DateTime.Now, picture), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -74,7 +71,7 @@ public sealed class AutoSaves
     public void Finish()
     {
         Wait();
-        if (_replayOnly) return;
+        if (_replay is not null) return;
         try
         {
             File.Delete(Path.Combine(_folder, Mark));
@@ -94,13 +91,17 @@ public sealed class AutoSaves
     /// <summary>Skriver filen, märket, och tar bort dem som är för gamla.</summary>
     public void Write(byte[] bytes, DateTime now, Action<string>? picture = null)
     {
-        string prefix = _replayOnly ? ReplayPrefix : SavePrefix;
-        string path = Path.Combine(_folder, $"{prefix}{now:yyyyMMdd_HHmmss}{_tag}.hkr");
+        if (_replay is not null)
+        {
+            WriteSafely(_replay, bytes);
+            return;
+        }
+        string path = Path.Combine(_folder, $"{SavePrefix}{now:yyyyMMdd_HHmmss}.hkr");
         WriteSafely(path, bytes);
-        if (!_replayOnly) File.WriteAllText(Path.Combine(_folder, Mark), Environment.ProcessId.ToString());
+        File.WriteAllText(Path.Combine(_folder, Mark), Environment.ProcessId.ToString());
         picture?.Invoke(path);
         // Efter när de skrevs och inte efter namnet: klockan kan ha ställts tillbaka.
-        var old = new DirectoryInfo(_folder).GetFiles(prefix + "*" + _tag + ".hkr").Where(f => f.FullName != Path.GetFullPath(path)).OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name, StringComparer.Ordinal);
+        var old = new DirectoryInfo(_folder).GetFiles(SavePrefix + "*.hkr").Where(f => f.FullName != Path.GetFullPath(path)).OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name, StringComparer.Ordinal);
         foreach (var file in old.Skip(Kept - 1))
         {
             file.Delete();

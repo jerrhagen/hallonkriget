@@ -7,7 +7,7 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Menyn under spelet: fortsätt, Gårdsboken, spara, ladda, inställningar, huvudmenyn och avsluta. Spelet står still
 /// medan den är öppen. Den som lämnar matchen behöver inte spara först: den ligger kvar under Fortsätt.
-/// Mot andra går matchen vidare bakom menyn, och det finns inget att spara eller ladda.
+/// Mot andra går matchen vidare bakom menyn, om ingen pausar den, och det finns inget att spara eller ladda.
 /// </summary>
 public partial class GameMenu : Control
 {
@@ -49,6 +49,14 @@ public partial class GameMenu : Control
         rows.AddThemeConstantOverride("separation", 6);
         _place.AddChild(new PanelContainer().With(rows));
         rows.With(MenuParts.Button("Fortsätt").OnPress(Close), MenuParts.Button("Gårdsboken").OnPress(() => ShowBook(null)));
+        if (_hud.IsReplay)
+        {
+            rows.With(
+                MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
+                Style.Divider(),
+                MenuParts.Button("Till repriserna").OnPress(() => _hud.LeaveRequested?.Invoke()));
+            return;
+        }
         if (_hud.Match.IsNetwork)
         {
             // Den som lämnar en match mot andra kommer inte tillbaka, så knappen frågar en gång.
@@ -60,6 +68,8 @@ public partial class GameMenu : Control
                 else leave.Text = "Datorn tar över. Lämna?";
                 asked = true;
             });
+            if (_hud.Match is NetMatch { Session.Phase: SessionPhase.Playing } net && _hud.State.Winner < 0)
+                rows.AddChild(MenuParts.Button(net.Paused ? "Sätt igång spelet" : "Pausa för alla").OnPress(() => { Close(); _hud.TogglePause(); }));
             rows.With(
                 MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
                 Style.Divider(),

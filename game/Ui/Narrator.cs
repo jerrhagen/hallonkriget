@@ -45,7 +45,7 @@ public partial class Narrator : PanelContainer
     private bool _anyHouse, _anySoldier;
     private int _lastClash = -CalmTicks;
     private bool _church;
-    private int _out;
+    private HashSet<byte> _out = new();
     private readonly Dictionary<int, int> _taken = new();
     private readonly Dictionary<int, int> _threatened = new(), _besieged = new(), _chased = new();
     private Hallonkriget.Sim.Advice.Lookout _lookout = new(0);
@@ -110,13 +110,11 @@ public partial class Narrator : PanelContainer
         _anySoldier = Soldiers().Any();
         _lastClash = Fighters().Any() ? _hud.State.TickCount : -CalmTicks;
         _church = _hud.State.IsChurchTime;
-        _out = NeighboursOut();
+        _out = Out().ToHashSet();
         _told.Clear();
         if (_hud.State.Mission is { } mission)
             for (int i = 0; i < mission.FiredAt.Length; i++) if (mission.FiredAt[i] >= 0) _told.Add(i);
     }
-
-    private int NeighboursOut() => _hud.State.Players.Count(p => p.Id != _hud.Me && p.Defeated);
 
     public override void _ExitTree()
     {
@@ -143,6 +141,7 @@ public partial class Narrator : PanelContainer
         foreach (var e in _hud.State.Events)
         {
             TellPrank(e);
+            TellParcel(e);
             // En rad per rast, vid den första koppen.
             if (e.Kind == GameEventKind.Served && e.Player == _hud.Me && _hud.Data.Goods[e.Good].Id == "surrogatkaffe" && tick - _lastSurrogate > _hud.Data.Combat.BreakTicks)
             {
@@ -203,12 +202,7 @@ public partial class Narrator : PanelContainer
             _church = church;
             if (church) Tell("sondag", null);
         }
-        if (NeighboursOut() is var gone && gone != _out)
-        {
-            _out = gone;
-            // När den sista är ute tar slutscenen vid.
-            if (_hud.State.Winner < 0) Tell("granne_ute", null);
-        }
+        TellOut();
         foreach (var b in _hud.State.Buildings)
         {
             int before = _taken.GetValueOrDefault(b.Id, -1), now = b.IsTaken ? b.TakenBy : -1;
@@ -301,7 +295,7 @@ public partial class Narrator : PanelContainer
         // Helst en soldat: en bärare som blir jagad är ett överfall, inte en sammanstötning.
         var front = Fighters().FirstOrDefault(p => p.Unit >= 0) ?? ours;
         var foe = _hud.State.People.FirstOrDefault(p => p.Id == front.Foe) ?? _hud.State.People
-            .Where(p => p.Owner != _hud.Me && p.Unit >= 0 && !p.Inside)
+            .Where(p => _hud.State.AreEnemies(p.Owner, _hud.Me) && p.Unit >= 0 && !p.Inside)
             .MinBy(p => Math.Max(Math.Abs(p.Tile.X - front.Tile.X), Math.Abs(p.Tile.Y - front.Tile.Y)));
         // Gubbarna har namn.
         string Unit(Person? p) => p is null ? "" : NarratorLines.UnitName(_hud.State, p.Unit, p.Owner);

@@ -63,7 +63,9 @@ public partial class BuildingPage : Page
     {
         var b = Selected;
         AddHeader(b);
-        if (b.Owner != Hud.Me) AddNeighbours(b);
+        bool ours = Hud.State.AreTeammates(b.Owner, Hud.Me);
+        if (ours && b.Def.IsStorage && b.Stage == BuildingStage.Done && !b.IsTaken) AddContents(b);
+        else if (b.Owner != Hud.Me) AddNeighbours(b);
         if (b.Owner != Hud.Me || b.IsTaken || b.Stage == BuildingStage.Ruined) return;
         if (b.Stage == BuildingStage.Construction)
         {
@@ -260,19 +262,21 @@ public partial class BuildingPage : Page
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
     /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
-    public string Stakes(Building b) => b.Owner != Hud.Me && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har några förråd kvar har förlorat." : "";
+    public string Stakes(Building b) => !Hud.IsOurSide(b.Owner) && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har några förråd kvar har förlorat." : "";
 
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
     {
         if (b.Owner != Hud.Me)
         {
-            if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : "Taget av en annan granne", Style.Faded);
+            if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : Hud.NameOf(b.TakenBy) is { } taker ? $"Taget av {taker}" : "Taget av en annan granne", Style.Faded);
             if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
-            return (b.Def.IsStorage ? "Grannens förråd" : "Grannens", Style.Faded);
+            string whose = Hud.Whose(b.Owner);
+            if (Hud.State.AreTeammates(b.Owner, Hud.Me) && b.Def.IsStorage && b.Stage == BuildingStage.Done) return ($"{whose} förråd, {b.StoredTotal} av {b.Def.Storage}", Style.Faded);
+            return (b.Def.IsStorage ? $"{whose} förråd" : whose, Style.Faded);
         }
-        if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : "Taget av grannen", Style.Red);
-        if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.Seconds(GroupStatus.SecondsLeft(Hud, b) ?? 0)} kvar", Style.Red);
+        if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : $"Taget av {Taker(b.TakenBy)}", Style.Red);
+        if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av {Taker(b.CaptureTicks > 0 ? b.CaptureBy : b.SiegeBy)}, {GroupStatus.Seconds(GroupStatus.SecondsLeft(Hud, b) ?? 0)} kvar", Style.Red);
         if (Alarms.IsBesieged(b)) return ("Fåglar på trappan. Folket går hem", Style.Red);
         if (b.Stage == BuildingStage.Ruined) return ("Sönderslaget", Style.Red);
         if (_asked == b.Id) return ("Riva? Klicka igen", Style.Red);
@@ -319,13 +323,15 @@ public partial class BuildingPage : Page
         if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.Clock)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
         // Grannens folk står i snåret, och då får ingen annan plocka där.
-        if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ("Grannen står i snåret", Style.Red);
+        if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ($"{Hud.Called(Hud.State.ThicketHolder)} står i snåret", Style.Red);
         // En vara som spelaren själv har spärrat kommer inte hur länge man än väntar.
         var locks = Turns(b).Select(r => r.In.FirstOrDefault(a => b.InputCount(a.Good) < a.Count && Hud.Waiting.IsBlocked(b, a.Good))).ToList();
         if (locks.Count > 0 && locks.All(a => a.Count > 0) && locks[0] is var locked)
             return ($"Spärrat: {Named(locked.Good)}", Style.Red);
         return (Idle(b, who), Style.Faded);
     }
+
+    private string Taker(byte player) => Hud.NameOf(player) ?? "grannen";
 
     private string Named(int good) => Data.Goods[good].Name.ToLowerInvariant();
 
@@ -410,6 +416,8 @@ public partial class BuildingPage : Page
     {
         if (Icons.House(b.Def, Hud.State.Players[b.Owner].Faction) is { } picture)
             AddChild(new IconView(picture, 168) { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkBegin });
+        // Raderna är skrivna om en motståndare. En lagkamrats hus får tala för sig självt.
+        if (Hud.IsOurSide(b.Owner)) return;
         AddChild(Style.Divider());
         var said = Style.Wrapped(Style.Tale(Voice.Say(b.Def.Id, 0), Style.TextSize + 1), Hud.InnerWidth);
         said.AddThemeConstantOverride("line_spacing", -3);
@@ -464,6 +472,21 @@ public partial class BuildingPage : Page
     /// Förrådets varor med två spärrar var: det som inte tas emot och det som inte lämnas ut. De två knapparna
     /// överst väljer vilken av dem ett klick på en vara gäller.
     /// </summary>
+    /// <summary>Det som ligger i en lagkamrats förråd. Bara att se på: det är hen som bestämmer där.</summary>
+    private void AddContents(Building b)
+    {
+        var grid = Grid(5);
+        grid.AddThemeConstantOverride("h_separation", 0);
+        foreach (int good in Catalog.GoodGroups.SelectMany(g => g).Select(Data.GoodIndex).Where(g => b.OutputCount(g) > 0))
+        {
+            var cell = new GoodCell(Icons.Good(Data, good), pressable: false) { FontSize = 13, CustomMinimumSize = new Vector2(Hud.InnerWidth / 5, GoodCell.Height) };
+            Live(() => cell.Set(b.OutputCount(good)));
+            Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name));
+            grid.AddChild(cell);
+        }
+        AddChild(grid);
+    }
+
     private void AddStorage(Building b)
     {
         var row = Row(3);

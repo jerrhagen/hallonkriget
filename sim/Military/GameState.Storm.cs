@@ -45,7 +45,7 @@ public sealed partial class GameState
             if (FindPerson(m) is not { Job: PersonJob.Soldiering } p) continue;
             int near = int.MaxValue;
             foreach (var q in _people)
-                if (q.Owner != p.Owner && TakesRoom(q)) near = IntMath.Min(near, Chebyshev(p.Tile, q.Tile));
+                if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q)) near = IntMath.Min(near, Chebyshev(p.Tile, q.Tile));
             free |= near > 1;
             nearest = IntMath.Min(nearest, near);
         }
@@ -82,7 +82,7 @@ public sealed partial class GameState
         var from = GroupMiddle(g);
         foreach (var q in _people)
         {
-            if (q.Owner == g.Owner || !TakesRoom(q) || q.Group < 0 || Distance(from, q.Tile) is var d && d >= nearest) continue;
+            if (!AreEnemies(q.Owner, g.Owner) || !TakesRoom(q) || q.Group < 0 || Distance(from, q.Tile) is var d && d >= nearest) continue;
             (nearest, best) = (d, _groups[q.Group]);
         }
         return best;
@@ -91,7 +91,7 @@ public sealed partial class GameState
     private bool HasFoeBeside(Person p)
     {
         foreach (var q in _people)
-            if (q.Owner != p.Owner && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) <= 1) return true;
+            if (AreEnemies(q.Owner, p.Owner) && TakesRoom(q) && Chebyshev(p.Tile, q.Tile) <= 1) return true;
         return false;
     }
 

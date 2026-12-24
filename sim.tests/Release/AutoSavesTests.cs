@@ -120,14 +120,18 @@ public sealed class AutoSavesTests : IDisposable
     }
 
     [Fact]
-    public void Against_others_only_a_replay_is_written_and_nothing_to_go_on_from()
+    public void Against_others_the_same_replay_is_written_over_and_there_is_nothing_to_go_on_from()
     {
-        var saves = new AutoSaves(_folder, every: 1, replayOnly: true);
-        saves.Update(1, () => () => Bytes("match"));
-        saves.Wait();
-        Assert.Empty(Files("auto_*"));
-        string file = Assert.Single(Files("*.hkr"));
-        Assert.StartsWith("repris_", file);
+        string replay = Path.Combine(_folder, "kvallen.hkr");
+        var saves = new AutoSaves(_folder, every: 1, replay);
+        foreach (string part in new[] { "början", "mera" })
+        {
+            saves.Update(1, () => () => Bytes(part));
+            saves.Wait();
+            saves.Update(0, () => () => Bytes("fel"));
+        }
+        Assert.Equal("kvallen.hkr", Assert.Single(Files("*")));
+        Assert.Equal(Bytes("mera"), File.ReadAllBytes(replay));
         Assert.False(File.Exists(Path.Combine(_folder, AutoSaves.Mark)));
     }
 
@@ -135,7 +139,7 @@ public sealed class AutoSavesTests : IDisposable
     public void A_match_against_others_does_not_forget_the_one_that_was_interrupted()
     {
         File.WriteAllText(Path.Combine(_folder, AutoSaves.Mark), int.MaxValue.ToString());
-        new AutoSaves(_folder, replayOnly: true).Finish();
+        new AutoSaves(_folder, replay: Path.Combine(_folder, "kvallen.hkr")).Finish();
         Assert.True(AutoSaves.WasInterrupted(_folder));
     }
 
@@ -154,29 +158,5 @@ public sealed class AutoSavesTests : IDisposable
         saves.Update(0, () => () => Bytes("match"));
         Assert.Single(told);
         saves.Finish();
-    }
-
-    /// <summary>
-    /// Två fönster på samma dator spelar mot varandra och delar mapp. Reprisen hette bara efter klockan, så båda skrev samma fil
-    /// i samma sekund, och var och en städade bort den andras. Nu har filen spelarens namn i sig.
-    /// </summary>
-    [Fact]
-    public void Two_windows_on_the_same_computer_keep_their_own_replays()
-    {
-        var host = new AutoSaves(_folder, every: 10, replayOnly: true, tag: "spelare0");
-        var guest = new AutoSaves(_folder, every: 10, replayOnly: true, tag: "spelare1");
-        var now = new DateTime(1958, 7, 14, 12, 0, 0);
-        for (int i = 0; i < 5; i++)
-        {
-            host.Write(Bytes("vardens " + i), now.AddMinutes(5 * i));
-            guest.Write(Bytes("gastens " + i), now.AddMinutes(5 * i));
-        }
-        Assert.Equal(AutoSaves.Kept, Files("repris_*spelare0.hkr").Length);
-        Assert.Equal(AutoSaves.Kept, Files("repris_*spelare1.hkr").Length);
-        Assert.Equal("vardens 4", File.ReadAllText(Path.Combine(_folder, Files("repris_*spelare0.hkr")[^1])));
-        Assert.Equal("gastens 4", File.ReadAllText(Path.Combine(_folder, Files("repris_*spelare1.hkr")[^1])));
-        // Utan namn heter filerna som förut.
-        new AutoSaves(_folder, every: 10).Write(Bytes("ensam"), now);
-        Assert.Equal(new[] { "auto_19580714_120000.hkr" }, Files("auto_*.hkr"));
     }
 }

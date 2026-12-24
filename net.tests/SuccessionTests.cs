@@ -36,7 +36,7 @@ public class SuccessionTests
         var table = Table.Playing(4, seed, reorder: reorder, minDelay: 10, maxDelay: 120);
         table.Run(60_000);
         int stopped = table.Seats[0].Ticks;
-        table.Host.Leave();
+        table.Host.Dispose();
         var left = table.Seats.Skip(1).ToList();
         table.Seats.RemoveAt(0);
         table.Run(6_000);
@@ -48,7 +48,8 @@ public class SuccessionTests
         Assert.All(new[] { 1, 2, 3 }, p => Assert.Contains(left[2].Session.Game!.Replay.Commands, c => c.Player == p && c.Tick > stopped + 600));
         // Reprisen hos en av dem spelar upp samma match.
         var replay = Replay.FromBytes(left[1].Session.Game!.Replay.ToBytes());
-        Assert.Equal(left[0].Hashes[stopped + ThreeMinutes], replay.Play(TestData.Game, stopped + ThreeMinutes).Hash());
+        int last = (stopped + ThreeMinutes) / 10 * 10;
+        Assert.Equal(left[0].Hashes[last], replay.Play(TestData.Game, last).Hash());
     }
 
     /// <summary>Värdens dator dör: ingen hinner säga något, och det värden just skickade har bara nått några av de andra.</summary>
@@ -92,10 +93,10 @@ public class SuccessionTests
     {
         var table = Table.Playing(4, seed: 22, minDelay: 10, maxDelay: 60);
         table.Run(30_000);
-        table.Host.Leave();
+        table.Host.Dispose();
         table.Seats.RemoveAt(0);
         table.Run(30_000);
-        table.Seats[0].Session.Leave();
+        table.Seats[0].Session.Dispose();
         table.Seats.RemoveAt(0);
         int stopped = table.Seats[0].Ticks;
         AssertGoesOn(table, table.Seats, stopped + 600, 0, 1);
@@ -110,7 +111,7 @@ public class SuccessionTests
         var gone = table.Seats[3];
         table.Seats.Remove(gone);
         table.Network.Cut(gone.Transport, blocked: true);
-        table.Host.Leave();
+        table.Host.Dispose();
         table.Seats.RemoveAt(0);
         int stopped = table.Seats[0].Ticks;
         table.Run(20_000);
@@ -125,7 +126,7 @@ public class SuccessionTests
         var table = Table.Playing(2, seed: 2);
         table.Run(10_000);
         int stopped = table.Seats[0].Ticks;
-        table.Host.Leave();
+        table.Host.Dispose();
         table.Seats.RemoveAt(0);
         AssertGoesOn(table, table.Seats, stopped + 600, 0);
     }
@@ -136,7 +137,7 @@ public class SuccessionTests
     {
         var table = Table.Playing(3, seed: 24, minDelay: 10, maxDelay: 60);
         table.Run(30_000);
-        table.Host.Leave();
+        table.Host.Dispose();
         table.Seats.RemoveAt(0);
         table.Run(20_000);
         var lost = table.Seats[1];
@@ -154,7 +155,7 @@ public class SuccessionTests
         table.Run(30_000);
         int stopped = table.Seats[0].Ticks;
         table.Network.OnlyTheFirstHostCanBeReached = true;
-        table.Host.Leave();
+        table.Host.Dispose();
         table.Seats.RemoveAt(0);
         table.RunUntil(() => table.Seats.All(s => s.Ticks > stopped + 600), 120_000, "igång var för sig");
         Assert.All(table.Seats, s => Assert.True(s.Session.IsHost));
@@ -168,7 +169,7 @@ public class SuccessionTests
         var table = new Table(4, TestData.FourFarms);
         var kalle = table.Join("Kalle");
         table.Run(500);
-        table.Host.Leave();
+        table.Host.Dispose();
         table.Run(500);
         Assert.Equal(GoodbyeReason.HostLeft, kalle.Session.EndReason);
     }
@@ -199,7 +200,7 @@ public class SuccessionTests
             {
                 if (round > 0) table.Run(rng.Next(40_000));
                 if (silent || round > 0) table.Network.Kill(table.Seats[0].Transport);
-                else table.Host.Leave();
+                else table.Host.Dispose();
                 table.Seats.RemoveAt(0);
             }
             int until = table.Seats.Max(s => s.Ticks) + 200;

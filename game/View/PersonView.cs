@@ -468,6 +468,9 @@ public partial class PersonView : Node2D
         _fidgets.Tick(_doll, state.TickCount, mind, _to, _world.Crowd, maySwing: !soldier);
     }
 
+    /// <summary>Den som bär gruppens vimpel svarar på en order.</summary>
+    public void Dip() => _flag?.Dip();
+
     private void SyncFlag(GameState state, Group? group)
     {
         // Vid bordet får flaggan stå utanför.

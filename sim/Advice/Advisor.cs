@@ -393,7 +393,7 @@ public sealed class Advisor
         if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
         // Grannen håller snåret och har snart vunnit. Det gäller hela matchen, så det går före det mesta.
         // När tiden är ute hänger det på sylten, och då finns inga minuter kvar att räkna (ThicketWatch säger det).
-        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.ThicketHolder != _player && s.ThicketTicksLeft(s.ThicketHolder) is var left && left > 0 && left <= ThicketLate)
+        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left > 0 && left <= ThicketLate)
             found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
         if (coming.Count > 0 || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
         _war = s.TickCount - _lastWar < WarMemory;

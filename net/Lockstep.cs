@@ -9,48 +9,65 @@ namespace Hallonkriget.Net;
 /// En spelares simulering i en match i låsteg. Den här klassen vet inget om nätet: den får in allas
 /// kommandon steg för steg, säger när nästa tick får köras och vem som saknas, och jämför kontrollsummor.
 ///
-/// Ett steg är 2 tick. Det spelaren gör medan steg N pågår körs i steg N+2. När steg N är kört är
-/// spelarens lista för N+2 färdig och ska till alla andra, även när den är tom. Ett steg är komplett när
+/// Ett steg är ett tick. Var och en gör sina listor färdiga en stund i förväg (SealThrough), så att de hinner
+/// fram till de andra innan steget ska köras. Hur lång stunden är bestämmer sessionen, och den får vara olika hos olika
+/// spelare: det enda som måste vara lika är listorna. En lista skickas även när den är tom. Ett steg är komplett när
 /// alla människors listor finns. Datorspelarna räknas ut av simuleringen och skickar ingenting.
+///
+/// En människa kan bytas mot datorn mitt i matchen och komma tillbaka. Båda sakerna är kommandon i listorna, så alla
+/// vet från vilket steg spelarens listor inte behövs, och från vilket de behövs igen.
 /// </summary>
 public sealed class Lockstep
 {
-    public const int TicksPerStep = 2;
+    /// <summary>De första stegen är tomma för alla: ingen kan ha hunnit få dem.</summary>
+    public const int HeadStart = 5;
 
-    /// <summary>Så många steg efter att det gavs körs ett kommando.</summary>
-    public const int Delay = 2;
+    /// <summary>Så många steg efter HumanReturns behövs spelarens listor igen. De ska hinna fram innan dess.</summary>
+    public const int ReturnLead = 20;
+
+    /// <summary>Ingen får skicka listor för steg längre fram än så.</summary>
+    public const int MaxStepsAhead = 64;
 
     /// <summary>
     /// Det sista steget en match kan nå: två dygn i ett sträck. Listor för senare steg tas inte emot, så att ett stegnummer
     /// som inte kan stämma aldrig får listan över steg att växa dit.
     /// </summary>
-    public const int LastStep = 48 * 3600 * GameState.TicksPerSecond / TicksPerStep;
+    public const int LastStep = 48 * 3600 * GameState.TicksPerSecond;
 
     /// <summary>Så ofta jämförs kontrollsummor, i tick.</summary>
     public const int ChecksumInterval = 10;
 
-    private const int NeverLeaves = int.MaxValue;
+    private const int Forever = int.MaxValue;
     private static readonly Command[] NoCommands = Array.Empty<Command>();
 
     /// <summary>_steps[steg][spelare]: listorna som har kommit. De sparas hela matchen, för den som återansluter.</summary>
     private readonly List<Command[]?[]> _steps = new();
 
-    /// <summary>Sista steget där spelarens lista behövs: det där datorn tar över. -1 för en datorspelare.</summary>
-    private readonly int[] _lastStep;
+    /// <summary>
+    /// Bytena mellan människa och dator, per spelare och i ordning. Listorna kan komma i vilken ordning som helst, så
+    /// spannen räknas om från början när ett byte blir känt.
+    /// </summary>
+    private readonly List<(int Step, bool Returns)>[] _changes;
 
+    /// <summary>Stegen där spelarens lista behövs: från och med From till och med To.</summary>
+    private readonly List<(int From, int To)>[] _spans;
+
+    private readonly bool[] _isComputer;
+    private readonly int[] _newest;
     private readonly List<(CommandType Type, int A, int B, int C)> _pending = new();
     private readonly List<Command> _tickCommands = new();
     private readonly List<ulong> _hashes = new();
     private readonly List<Checksum> _earlyChecksums = new();
+    private int _sealed = HeadStart - 1;
 
     public GameState State { get; }
     public GameData Data { get; }
     public Replay Replay { get; }
     public byte LocalPlayer { get; }
-    public int PlayerCount => _lastStep.Length;
+    public int PlayerCount => _spans.Length;
 
-    /// <summary>Steget som körs nu, eller härnäst.</summary>
-    public int NextStep => State.TickCount / TicksPerStep;
+    /// <summary>Steget som ska köras härnäst.</summary>
+    public int NextStep => State.TickCount;
 
     /// <summary>Första tick där någons kontrollsumma skiljde sig från vår, eller -1.</summary>
     public int DesyncTick { get; private set; } = -1;
@@ -70,6 +87,9 @@ public sealed class Lockstep
     /// <summary>Datorn har tagit över spelarens gård.</summary>
     public event Action<int>? TakenOver;
 
+    /// <summary>Spelaren har fått tillbaka sin gård av datorn.</summary>
+    public event Action<int>? Returned;
+
     /// <summary>Matchen enligt uppsättningen i en tom repris, sedd av en av spelarna.</summary>
     public Lockstep(GameData data, Replay setup, byte localPlayer)
     {
@@ -79,74 +99,126 @@ public sealed class Lockstep
         Data = data;
         LocalPlayer = localPlayer;
         State = GameState.NewMatch(setup.Setup(data));
-        Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint) { Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory };
-        _lastStep = setup.Players.Select(p => p.IsComputer ? -1 : NeverLeaves).ToArray();
-        // Inget kan ha getts för de första stegen, så de är tomma för alla.
-        for (int step = 0; step < Delay; step++)
-            for (int p = 0; p < PlayerCount; p++)
-                if (Needed(p, step)) Slot(step)[p] = NoCommands;
+        Replay = new Replay(setup.Seed, setup.Map, setup.Players, data.Fingerprint)
+        {
+            Interval = ChecksumInterval, Start = setup.Start, Victory = setup.Victory, Names = setup.Names, Colors = setup.Colors,
+        };
+        int players = setup.Players.Count;
+        _changes = new List<(int, bool)>[players];
+        _spans = new List<(int, int)>[players];
+        _isComputer = new bool[players];
+        _newest = new int[players];
+        for (int p = 0; p < players; p++)
+        {
+            _changes[p] = new List<(int, bool)>();
+            _spans[p] = new List<(int, int)>();
+            if (!(_isComputer[p] = setup.Players[p].IsComputer)) _spans[p].Add((0, Forever));
+            for (int step = 0; step < HeadStart && !_isComputer[p]; step++) AddBatch(p, step, NoCommands);
+        }
     }
+
+    // ---- Listorna ----
 
     /// <summary>Ett kommando från spelaren här.</summary>
     public void Submit(CommandType type, int a, int b, int c) => _pending.Add((type, a, b, c));
 
+    /// <summary>Glömmer det som inte har kommit med i någon lista.</summary>
+    public void ForgetPending() => _pending.Clear();
+
     /// <summary>Behövs spelarens lista för att köra steget?</summary>
-    public bool Needed(int player, int step) => step <= _lastStep[player];
+    public bool Needed(int player, int step)
+    {
+        foreach (var (from, to) in _spans[player])
+            if (step >= from && step <= to) return true;
+        return false;
+    }
 
     public bool HasBatch(int player, int step) => step < _steps.Count && _steps[step][player] is not null;
 
-    /// <summary>Spelar en människa fortfarande gården, så vitt vi vet?</summary>
-    public bool IsHuman(int player) => _lastStep[player] == NeverLeaves;
+    /// <summary>Sköter en människa gården, eller ska hen göra det snart, så vitt vi vet?</summary>
+    public bool IsHuman(int player) => _spans[player].Count > 0 && _spans[player][^1].To == Forever;
 
-    /// <summary>
-    /// Lägger in en spelares lista för ett steg. Den första som kommer gäller; svaret är false om den
-    /// redan fanns eller inte behövs. En lista där datorn tar över gör spelarens senare listor ogiltiga.
-    /// </summary>
+    /// <summary>Var spelaren människa när matchen började? Då kan hen få tillbaka gården.</summary>
+    public bool StartedAsHuman(int player) => !Replay.Players[player].IsComputer;
+
+    /// <summary>Steget där datorn senast tog över, eller -1.</summary>
+    public int LastTakeover(int player)
+    {
+        for (int i = _changes[player].Count - 1; i >= 0; i--)
+            if (!_changes[player][i].Returns) return _changes[player][i].Step;
+        return -1;
+    }
+
+    /// <summary>Styr spelaren här sin gård just nu?</summary>
+    public bool InControl => IsHuman(LocalPlayer) && NextStep >= _spans[LocalPlayer][^1].From;
+
+    /// <summary>Tog datorn över spelarens gård i steget?</summary>
+    public bool HasTakeover(int player, int step) => _changes[player].Exists(c => c.Step == step && !c.Returns);
+
+    /// <summary>Lägger in en spelares lista för ett steg. Den första som kommer gäller; svaret är false om den redan fanns.</summary>
     public bool AddBatch(int player, int step, Command[] commands)
     {
-        if (player < 0 || player >= PlayerCount || step < NextStep || step > LastStep || !Needed(player, step) || HasBatch(player, step)) return false;
-        Slot(step)[player] = commands.Length == 0 ? NoCommands : commands;
-        if (commands.Any(c => c.Type == CommandType.ComputerTakeover))
+        if (player < 0 || player >= PlayerCount || step < NextStep || step > LastStep || HasBatch(player, step)) return false;
+        while (_steps.Count <= step) _steps.Add(new Command[]?[PlayerCount]);
+        _steps[step][player] = commands.Length == 0 ? NoCommands : commands;
+        _newest[player] = Math.Max(_newest[player], step);
+        foreach (var c in commands)
         {
-            _lastStep[player] = step;
-            for (int later = step + 1; later < _steps.Count; later++) _steps[later][player] = null;
+            if (c.Type == CommandType.ComputerTakeover) Change(player, step, returns: false);
+            else if (c.Type == CommandType.HumanReturns && c.A >= 0 && c.A < PlayerCount && StartedAsHuman(c.A)) Change(c.A, step, returns: true);
         }
         return true;
     }
 
-    /// <summary>Första steget, från och med nästa, där spelarens lista saknas. Bara för en människa.</summary>
+    private void Change(int player, int step, bool returns)
+    {
+        var changes = _changes[player];
+        int at = changes.Count;
+        while (at > 0 && changes[at - 1].Step > step) at--;
+        changes.Insert(at, (step, returns));
+        var spans = _spans[player];
+        spans.Clear();
+        spans.Add((0, Forever));
+        foreach (var (when, back) in changes)
+        {
+            bool human = spans[^1].To == Forever;
+            if (human && !back) spans[^1] = (spans[^1].From, when);
+            else if (!human && back) spans.Add((when + ReturnLead, Forever));
+        }
+    }
+
+    /// <summary>Första steget, från och med nästa, där spelarens lista behövs och saknas. Bara för en människa.</summary>
     public int FirstMissing(int player)
     {
         int step = NextStep;
-        while (HasBatch(player, step)) step++;
+        if (!IsHuman(player)) return step;
+        while (!Needed(player, step) || HasBatch(player, step)) step++;
         return step;
     }
 
-    /// <summary>Får nästa tick köras? Det andra ticket i ett steg får det alltid.</summary>
-    public bool CanTick
+    /// <summary>Får nästa tick köras?</summary>
+    public bool CanTick => IsComplete(NextStep);
+
+    /// <summary>Finns alla listor som behövs för steget?</summary>
+    public bool IsComplete(int step)
     {
-        get
-        {
-            if (State.TickCount % TicksPerStep != 0) return true;
-            for (int p = 0; p < PlayerCount; p++)
-                if (Needed(p, NextStep) && !HasBatch(p, NextStep)) return false;
-            return true;
-        }
+        for (int p = 0; p < PlayerCount; p++)
+            if (Needed(p, step) && !HasBatch(p, step)) return false;
+        return true;
     }
 
     /// <summary>Spelarna vars listor saknas för nästa steg: de vi väntar på.</summary>
     public List<int> Missing()
     {
         var missing = new List<int>();
-        if (CanTick) return missing;
         for (int p = 0; p < PlayerCount; p++)
             if (Needed(p, NextStep) && !HasBatch(p, NextStep)) missing.Add(p);
         return missing;
     }
 
     /// <summary>
-    /// Hur många steg framåt alla andras listor redan finns, högst most. I vanlig takt är det som mest 4;
-    /// mer betyder att de andra är längre fram och att vi ska räkna ikapp.
+    /// Hur många steg framåt alla andras listor redan finns, högst most. I vanlig takt är det ungefär så många som
+    /// försprånget; många fler betyder att de andra är längre fram och att vi ska räkna ikapp.
     /// </summary>
     public int StepsBehind(int most)
     {
@@ -159,45 +231,77 @@ public sealed class Lockstep
         return most;
     }
 
+    // ---- Våra egna listor ----
+
+    /// <summary>
+    /// Gör våra listor färdiga till och med steget. Det som väntar kommer med i den första. En lista som redan finns får
+    /// stå: den som har startat om spelet får sina egna gamla listor av värden.
+    /// </summary>
+    public void SealThrough(int step)
+    {
+        for (int s = Math.Max(_sealed + 1, NextStep); s <= step; s++)
+        {
+            _sealed = s;
+            if (!Needed(LocalPlayer, s) || HasBatch(LocalPlayer, s)) continue;
+            var commands = NoCommands;
+            if (_pending.Count > 0)
+            {
+                commands = _pending.Select(c => new Command(s, LocalPlayer, c.Type, c.A, c.B, c.C)).ToArray();
+                _pending.Clear();
+            }
+            AddBatch(LocalPlayer, s, commands);
+            BatchReady?.Invoke(new StepBatch(LocalPlayer, s, commands));
+        }
+    }
+
+    /// <summary>Våra listor före steget finns redan hos värden och kommer därifrån. Vi gör inga nya för dem.</summary>
+    public void SealFrom(int step) => _sealed = Math.Max(_sealed, step - 1);
+
+    /// <summary>Tick där ett kommando som ges nu körs.</summary>
+    public int NextCommandTick
+    {
+        get
+        {
+            int step = Math.Max(_sealed + 1, NextStep);
+            while (IsHuman(LocalPlayer) && (!Needed(LocalPlayer, step) || HasBatch(LocalPlayer, step))) step++;
+            return step;
+        }
+    }
+
+    /// <summary>
+    /// Spelarens senaste listor, högst most, för paketen som skickas utan kvittens. Null för den som inte har några på gång.
+    /// </summary>
+    public RecentLists? Recent(int player, int most)
+    {
+        int last = _newest[player], first = Math.Max(0, last - most + 1);
+        if (!IsHuman(player) || last < NextStep - most) return null;
+        return new RecentLists((byte)player, first, Enumerable.Range(first, last - first + 1).Select(s => _steps[s][player]).ToArray());
+    }
+
+    // ---- Tick ----
+
     /// <summary>Kör ett tick om alla kommandon finns.</summary>
     public bool TryTick()
     {
         if (!CanTick) return false;
-        int tick = State.TickCount, step = NextStep;
-        bool first = tick % TicksPerStep == 0;
+        int step = NextStep;
         _tickCommands.Clear();
-        if (first)
-            for (int p = 0; p < PlayerCount; p++)
-                if (Needed(p, step)) _tickCommands.AddRange(_steps[step][p]!);
+        for (int p = 0; p < PlayerCount; p++)
+            if (Needed(p, step)) _tickCommands.AddRange(_steps[step][p]!);
 
-        Replay.Record(tick, _tickCommands);
+        Replay.Record(step, _tickCommands);
         State.Tick(_tickCommands);
         Replay.AfterTick(State);
 
-        if (first)
-            for (int p = 0; p < PlayerCount; p++)
-                if (_lastStep[p] == step) TakenOver?.Invoke(p);
-        if (!first) SealBatch(step + Delay);
+        for (int p = 0; p < PlayerCount; p++)
+        {
+            if (State.Players[p].IsComputer == _isComputer[p]) continue;
+            _isComputer[p] = !_isComputer[p];
+            (_isComputer[p] ? TakenOver : Returned)?.Invoke(p);
+        }
         if (State.TickCount % ChecksumInterval == 0) CompareOwnChecksum();
         Ticked?.Invoke();
         return true;
-    }
-
-    /// <summary>
-    /// Gör spelarens lista för steget färdig. Finns den redan (den som startat om spelet får sina egna
-    /// gamla listor av värden) väntar det nya till nästa steg.
-    /// </summary>
-    private void SealBatch(int step)
-    {
-        if (!Needed(LocalPlayer, step) || HasBatch(LocalPlayer, step)) return;
-        var commands = NoCommands;
-        if (_pending.Count > 0)
-        {
-            commands = _pending.Select(c => new Command(step * TicksPerStep, LocalPlayer, c.Type, c.A, c.B, c.C)).ToArray();
-            _pending.Clear();
-        }
-        AddBatch(LocalPlayer, step, commands);
-        BatchReady?.Invoke(new StepBatch(LocalPlayer, step, commands));
     }
 
     // ---- För den som återansluter ----
@@ -221,7 +325,7 @@ public sealed class Lockstep
     public IEnumerable<StepBatch> OwnBatchesFrom(int step)
     {
         for (int s = Math.Max(0, step); s < _steps.Count; s++)
-            if (_steps[s][LocalPlayer] is { } commands) yield return new StepBatch(LocalPlayer, s, commands);
+            if (_steps[s][LocalPlayer] is { } commands && Needed(LocalPlayer, s)) yield return new StepBatch(LocalPlayer, s, commands);
     }
 
     // ---- Kontrollsummor ----
@@ -233,6 +337,10 @@ public sealed class Lockstep
         if (c.Tick / ChecksumInterval <= _hashes.Count) Compare(c);
         else if (_earlyChecksums.Count < 10_000) _earlyChecksums.Add(c);
     }
+
+    /// <summary>Stämmer summan med vår? Null när vi inte har räknat dit.</summary>
+    public bool? Agrees(Checksum c) =>
+        c.Tick <= 0 || c.Tick % ChecksumInterval != 0 || c.Tick / ChecksumInterval > _hashes.Count ? null : _hashes[c.Tick / ChecksumInterval - 1] == c.Hash;
 
     /// <summary>
     /// Glömmer summorna som väntar på att vi ska komma dit. En värd som dog kan ha kört ett steg med en lista som ingen
@@ -255,14 +363,10 @@ public sealed class Lockstep
     private void Compare(Checksum c)
     {
         if (_hashes[c.Tick / ChecksumInterval - 1] == c.Hash) return;
+        // Datorn tog över gården medan summan var på väg. Då har spelaren kört egna listor som inte gäller, och börjar om.
+        if (!Needed(c.Player, c.Tick)) return;
         if (DesyncTick >= 0 && DesyncTick <= c.Tick) return;
         DesyncTick = c.Tick;
         DesyncPlayer = c.Player;
-    }
-
-    private Command[]?[] Slot(int step)
-    {
-        while (_steps.Count <= step) _steps.Add(new Command[]?[PlayerCount]);
-        return _steps[step];
     }
 }

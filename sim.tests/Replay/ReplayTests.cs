@@ -38,6 +38,32 @@ public class ReplayTests
     }
 
     [Fact]
+    public void TeamsNamesAndColoursAreSaved()
+    {
+        var map = TestData.Map("hallonbacken");
+        var players = Enumerable.Range(0, 4).Select(i => new PlayerSetup((Faction)(i % 2), i == 3, null, Difficulty.Hard, (byte)(i / 2 + 1))).ToArray();
+        var setup = MatchSetup.OnMap(4, map, TestData.Game, players) with { Start = MatchStart.Quick };
+        var replay = new Sim.Replay.Replay(4, map, setup.Players, TestData.Game.Fingerprint)
+        {
+            Start = setup.Start, Names = new[] { "Aron", "Åsa", "Kalle", "Datorn" }, Colors = new byte[] { 3, 0, 5, 1 },
+        };
+        var state = GameState.NewMatch(replay.Setup(TestData.Game));
+        for (int t = 0; t < 200; t++)
+        {
+            state.Tick(Array.Empty<Sim.Commands.Command>());
+            replay.AfterTick(state);
+        }
+        var loaded = Sim.Replay.Replay.FromBytes(replay.ToBytes());
+        Assert.Equal(replay.Names, loaded.Names);
+        Assert.Equal(replay.Colors, loaded.Colors);
+        Assert.Equal(new byte[] { 1, 1, 2, 2 }, loaded.Players.Select(p => p.Team));
+        Assert.Equal(state.Hash(), loaded.Play(TestData.Game).Hash());
+        // Lagen hör till tillståndet: samma match utan lag är en annan.
+        var alone = GameState.NewMatch(new Sim.Replay.Replay(4, map, setup.Players.Select(p => p with { Team = 0 }).ToArray(), TestData.Game.Fingerprint) { Start = setup.Start }.Setup(TestData.Game));
+        Assert.NotEqual(GameState.NewMatch(replay.Setup(TestData.Game)).Hash(), alone.Hash());
+    }
+
+    [Fact]
     public void LoadingCanStopAtAnEarlierTick()
     {
         var (replay, _) = Record(3);
@@ -84,16 +110,20 @@ public class ReplayTests
         Assert.Equal(new ReplayHeader(50, 30, "1.4.0"), Sim.Replay.Replay.ReadHeader(new MemoryStream(file)));
     }
 
-    /// <summary>Filen som spelet skrev den i ett äldre format: format 5 utan hur matchen går att vinna och snåret, format 4 också utan spelets version.</summary>
+    /// <summary>Filen som spelet skrev den i ett äldre format: format 6 utan lag, namn och färger, format 5 också utan hur matchen går att vinna och snåret, format 4 också utan spelets version.</summary>
     private static byte[] InFormat(int format, Sim.Replay.Replay replay)
     {
         var bytes = replay.ToBytes();
         // Snårets byte är den första som skiljer sig när kartan får ett snår.
         var withThicket = new Sim.Replay.Replay(replay.Seed, replay.Map with { Thicket = new TerrainArea(Terrain.RaspberryThicket, 1, 1, 2, 2) }, replay.Players, replay.DataFingerprint) { Victory = replay.Victory }.ToBytes();
         int thicket = Enumerable.Range(0, bytes.Length).First(k => bytes[k] != withThicket[k]);
+        // Lagen är de byte som skiljer sig när alla får ett lag. Efter det sista kommer antalet namn och antalet färger, som är noll.
+        var withTeams = new Sim.Replay.Replay(replay.Seed, replay.Map, replay.Players.Select(p => p with { Team = 1 }).ToArray(), replay.DataFingerprint) { Victory = replay.Victory }.ToBytes();
+        var teams = Enumerable.Range(0, withTeams.Length).TakeWhile(k => k < bytes.Length).Where(k => bytes[k] == 0 && withTeams[k] == 1).Take(replay.Players.Count).ToList();
+        teams.AddRange(new[] { teams[^1] + 1, teams[^1] + 2 });
         // "HKREPRIS", formatet, reglerna, versionen med sin längd, två kontrollsummor om åtta byte, ett tomt uppdrag, starten, hur den går att vinna.
         int version = 1 + GameVersion.Current.Length, victory = 10 + version + 16 + 1 + 1;
-        var old = bytes.Where((_, k) => k != thicket && k != victory && (format >= 5 || k < 10 || k >= 10 + version)).ToArray();
+        var old = bytes.Where((_, k) => !teams.Contains(k) && (format >= 6 || (k != thicket && k != victory)) && (format >= 5 || k < 10 || k >= 10 + version)).ToArray();
         old[8] = (byte)(2 * format); // zigzag-varint
         return old;
     }
@@ -101,6 +131,7 @@ public class ReplayTests
     [Theory]
     [InlineData(4)]
     [InlineData(5)]
+    [InlineData(6)]
     public void FilesInOlderFormatsCanStillBeRead(int format)
     {
         var replay = Sim.Replay.Replay.FromBytes(InFormat(format, Record(1, VictoryRule.StoresOnly).Replay));
