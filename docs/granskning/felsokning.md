@@ -203,7 +203,7 @@ Allt är kört i en molnbehållare med Linux, .NET 8 och Godot 4.4.1. De långa 
 
 | Kommando | Resultat |
 |---|---|
-| `dotnet test -c Release` | Grönt efter sammanslagningen med main vid `8b5dd98`: 973 av 976 i `sim.tests` (tre hoppas över, som på main) och 54 av 54 i `net.tests` |
+| `dotnet test -c Release` | Grönt efter den senaste sammanslagningen med main (`d7e9f68`): 980 av 983 i `sim.tests` (tre hoppas över, som på main) och 56 av 56 i `net.tests` |
 | `dotnet build` i `game/` | Utan fel och varningar |
 | `HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests\|InspectionTests\|LookingTests\|BrokenSaveTests\|ScratchTests"` | Tolv av tolv, också efter den sista sammanslagningen. 20 matcher och tio uppdrag med varuräkning, 20 matcher och 20 uppdrag med inspektion, 516 000 frågor på var och en av två kartor, 6 000 trasiga filer lästa (4 223 vägrade) och 3 000 spelade, tre matcher på 90 minuter med skräp i arbetsminnet |
 | `HALLON_LANGKORNING=1 dotnet test sim.tests -c Release --filter NothingGetsStuck` | Femton matcher på upp till fyra timmar, inget fastnade, också efter den sista sammanslagningen. Före rättningen: en bärare inmurad på Grannarna i minut 42. Hallonbacken med svår dator hade ingen vinnare efter fyra timmar |
