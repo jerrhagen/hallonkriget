@@ -122,12 +122,12 @@ public partial class ArmyPage : Page
             if (Input.IsKeyPressed(Key.Shift)) Hud.SelectGroups(now.Contains(g.Id) ? now.Where(i => i != g.Id).ToList() : now.Append(g.Id).ToList());
             else
             {
-                // En grupp man inte ser går inte att ge order. Är den redan vald men utanför bild går kameran dit.
+                // Ett klick väljer och låter kameran stå: man tittar ofta redan på platsen dit gruppen ska, och flyttas kartan
+                // hamnar högerklicket någon annanstans. Ett klick till går dit där gruppen är, och ser man den släpps den.
                 var at = WorldView.TileCenter(Hud.State.GroupCenter(g));
-                bool seen = Hud.Sees(at);
-                if (now.Count == 1 && now[0] == g.Id && seen) Hud.SelectGroups(Array.Empty<int>());
-                else Hud.SelectGroup(g.Id);
-                if (!seen) Hud.LookAt(at);
+                if (now.Count != 1 || now[0] != g.Id) Hud.SelectGroup(g.Id);
+                else if (Hud.Sees(at)) Hud.SelectGroups(Array.Empty<int>());
+                else Hud.LookAt(at);
             }
         });
         var row = Row(6);
@@ -141,7 +141,8 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).About(BookTopic.Of(unit)).Line(GroupStatus.Of(Hud, g).Text));
+        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).About(BookTopic.Of(unit)).Line(GroupStatus.Of(Hud, g).Text)
+            .Line(Hud.Sees(WorldView.TileCenter(Hud.State.GroupCenter(g))) ? "" : Hud.SelectedGroups.Contains(g.Id) ? "Klicka igen för att se den på kartan." : "Klicka för att välja den, och igen för att se den."));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
@@ -181,7 +182,7 @@ public partial class ArmyPage : Page
         var name = Style.Title(alone ? Catalog.UnitName(first, Hud.Faction) : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = Style.TitleSize;
-        while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
+        while (size > Style.SmallSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
         name.AddThemeFontSizeOverride("font_size", size);
         if (alone)
         {

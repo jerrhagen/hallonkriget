@@ -294,7 +294,9 @@ public partial class BuildingPage : Page
         if (b.Def.Barracks)
         {
             int recruits = Hud.Waiting.Recruits(b);
-            return (recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
+            var (away, resting) = Hud.Waiting.RecruitsAway(b);
+            if (resting > 0) return ($"{recruits} inne, {resting} vilar hemma", Style.Faded);
+            return (away > 0 ? $"{recruits} av {recruits + away} rekryter inne" : recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);
@@ -833,7 +835,7 @@ public partial class BuildingPage : Page
         var cell = UnitCell(Icons.Good(Data, good), true, need, narrow);
         cell.OnPress(() => ToggleBlock(b, good));
         Live(() => cell.SetNeed(Hud.Waiting.Gear(b, good), need, Hud.Waiting.IsBlocked(b, good) && !Hud.Waiting.OpensByItself(b, good)));
-        Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name)
+        Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good]))
             .Line(need == 0 ? "Ammunition. Hämtas här." : need > 1 ? $"Det går åt {need}." : "")
             .Line(Hud.Waiting.OpensByItself(b, good) ? "Bärs hit när den första som skjuter med den är på plats. Klicka för att hämta redan nu." : BlockText(b, good)));
         return cell;

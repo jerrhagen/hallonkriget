@@ -18,6 +18,9 @@ namespace Hallonkriget.Game.Ui;
 public partial class SchoolView : VBoxContainer
 {
     private const int Places = 6, Columns = 5;
+
+    /// <summary>Så många ställer sig i kön med skift nere, som i logen.</summary>
+    private const int ManyAtOnce = 5;
     private const float Place = 39.5f, Cell = 48, CellHeight = 38, FigureSize = 34, ButtonFigure = 35, HouseSize = 33, HeadSize = 25;
 
     private readonly Hud _hud;
@@ -151,7 +154,9 @@ public partial class SchoolView : VBoxContainer
         b.CustomMinimumSize = new Vector2(Cell, CellHeight);
         b.OnPress(() =>
         {
-            if (WithRoom(_hud, Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
+            // Kön räknar med det som just har beställts (Waiting), så fem på en gång fyller den och inte mer.
+            for (int i = 0; i < (Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1); i++)
+                if (WithRoom(_hud, Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);
         });
         _live.Add(() =>
         {
@@ -167,7 +172,7 @@ public partial class SchoolView : VBoxContainer
             c.Title(profession.Name).About(BookTopic.Of(profession)).Cost(Price(profession));
             int vacant = Vacant(profession);
             if (vacant > 0) c.Line(vacant == 1 ? "Ett hus står utan." : $"{vacant} hus står utan.", Style.Red);
-            c.Line(Task(profession));
+            c.Line(Task(profession)).Line(profession.Role == PersonRole.Worker ? "" : "Skift ger fem.");
             if (Schools().Count > 0 && WithRoom(_hud, Schools()) is null) c.Line("Kön är full. Den blir kortare när någon är utlärd.", Style.Red);
             if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
         }, profession.Name);

@@ -59,6 +59,7 @@ public partial class MapHint : PanelContainer
     private bool Fill()
     {
         if (_hud.Tools.PlacingHint() is { Length: > 0 } hint) return Set("", hint, Style.Red);
+        if (_hud.Tools.PlacingNote() is { Length: > 0 } note) return Set("", note, Style.Faded);
         if (_hud.Tools.Current == MapTools.Tool.Point && _hud.Marks is { } marks && _hud.State.Map.Inside(_hud.Tools.Hover))
             return Set(MapMarks.TextOf(marks.KindAt(_hud.Tools.Hover, _hud.Tools.Mouse)), "", Style.Ink);
         if ((Visible || _still > Rest) && _hud.Tools.ScoutHint() is { Length: > 0 } scout) return Set(_hud.ScoutName, scout, Style.Faded);

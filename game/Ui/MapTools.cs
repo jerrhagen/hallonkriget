@@ -40,6 +40,12 @@ public sealed class MapTools
 
     private readonly Hud _hud;
     private Vector2? _leftFrom, _rightFrom;
+
+    /// <summary>
+    /// Verktyget sattes i marken med ett tryck på kartan och hålls fortfarande nere. Utan det drog ett klick på minikartan en
+    /// stig, eller rev en, från rutan där musen lämnade kartan till den som hamnade där när kameran hoppade.
+    /// </summary>
+    private bool _working;
     private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
@@ -87,6 +93,7 @@ public sealed class MapTools
         Current = tool;
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
+        _working = false;
         Changed?.Invoke();
     }
 
@@ -159,8 +166,12 @@ public sealed class MapTools
         if (ShutsIn(def, origin) is { Length: > 0 } shut) return shut;
         // Det går att bygga ändå, men då står arbetaren still.
         if (Gathers(def).Any() && !Harvest(def, origin).Any()) return Catalog.Needs(def);
-        return !def.IsWall && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Marken är ojämn. Hantlangarna jämnar den först." : "";
+        return "";
     }
+
+    /// <summary>Det som är bra att veta om platsen när inget hindrar. Det får inte se ut som ett nej.</summary>
+    public string PlacingNote() => Current == Tool.Build && Placing is { IsWall: false } def && OriginFor(def, Hover) is var origin
+        && CanPlace(def, origin) && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna jämnar marken först." : "";
 
     private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
 
@@ -230,13 +241,13 @@ public sealed class MapTools
     {
         Mouse = world;
         // Knappen kan ha släppts utanför kartan, över panelen.
-        if ((held & MouseButtonMask.Left) == 0) _leftFrom = null;
+        if ((held & MouseButtonMask.Left) == 0) (_leftFrom, _working) = (null, false);
         if ((held & MouseButtonMask.Right) == 0) _rightFrom = null;
         var tile = WorldView.TileAt(world);
         if (tile == Hover) return;
         var from = Hover;
         Hover = tile;
-        if ((held & MouseButtonMask.Left) == 0) return;
+        if (!_working) return;
         // Musen kan hoppa över rutor. Stigen och muren ska ändå bli hela.
         while (from != tile)
         {
@@ -261,6 +272,7 @@ public sealed class MapTools
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
+        _working = pressed && Current != Tool.None;
         if (Current != Tool.None)
         {
             if (pressed) UseTool(Hover, world, shift);
@@ -297,6 +309,15 @@ public sealed class MapTools
         var tile = WorldView.TileAt(from);
         if (!State.Map.Inside(tile)) return;
         if (facing >= 0 || !Attack(tile, from)) March(tile, facing);
+    }
+
+    /// <summary>Högerklick på minikartan: samma order som på kartan, till grupperna eller den katt eller hund som är vald.</summary>
+    public void OrderTo(Vector2 world)
+    {
+        var tile = WorldView.TileAt(world);
+        if (_hud.IsReplay || Current != Tool.None || !State.Map.Inside(tile)) return;
+        if (_hud.ScoutSelected) SendScout(tile);
+        else if (_hud.SelectedGroups.Count > 0 && !Attack(tile, world)) March(tile, -1);
     }
 
     private void UseTool(TilePoint tile, Vector2 world, bool shift)
@@ -440,7 +461,7 @@ public sealed class MapTools
     /// <summary>
     /// Skickar de valda grupperna till rutan. Flera grupper ställer sig bredvid varandra med rutan i mitten,
     /// i samma ordning som de står, så att de inte korsar varandra. De som skjuter eller bär kaffe går i ett led
-    /// bakom de andra.
+    /// bakom de andra, och är de många blir det flera led (sim/Military/Lineup.cs).
     /// </summary>
     private void March(TilePoint to, int facing)
     {
@@ -458,27 +479,15 @@ public sealed class MapTools
 
         int Wide(Group g) => Math.Max(1, Math.Min(_hud.Waiting.Columns(g), g.Members.Count));
         bool StaysBehind(Group g) => _hud.Data.Units[g.Unit] is { IsRanged: true } or { Server: true };
-        var front = groups.Where(g => !StaysBehind(g)).ToList();
-        var back = groups.Where(StaysBehind).ToList();
-        if (front.Count == 0) (front, back) = (back, front);
-        int depth = front.Max(g => (g.Members.Count + Wide(g) - 1) / Wide(g)) + 1;
-        LineUp(front, to);
-        LineUp(back, new TilePoint(to.X - depth * fx, to.Y - depth * fy));
-
-        void LineUp(List<Group> line, TilePoint middleOf)
+        var places = Lineup.Arrange(groups.Select(g => (Wide(g), (g.Members.Count + Wide(g) - 1) / Wide(g), StaysBehind(g))).ToList());
+        for (int i = 0; i < groups.Count; i++)
         {
-            int at = -(line.Sum(Wide) + line.Count - 1) / 2;
-            foreach (var g in line)
-            {
-                // Rutan är mitten av främsta raden; SlotTile lägger den udda mannen åt höger.
-                int offset = line.Count == 1 ? 0 : at + (Wide(g) - 1) / 2;
-                at += Wide(g) + 1;
-                var tile = new TilePoint(middleOf.X + offset * rx, middleOf.Y + offset * ry);
-                if (!State.Map.Inside(tile) || !State.Map.IsWalkable(tile, MoveClass.Foot)) tile = to;
-                _hud.Submit(CommandType.MoveGroup, g.Id, tile.X, tile.Y);
-                // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
-                if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, g.Id, toward);
-            }
+            var (along, behind) = places[i];
+            var tile = new TilePoint(to.X + along * rx - behind * fx, to.Y + along * ry - behind * fy);
+            if (!State.Map.Inside(tile) || !State.Map.IsWalkable(tile, MoveClass.Foot)) tile = to;
+            _hud.Submit(CommandType.MoveGroup, groups[i].Id, tile.X, tile.Y);
+            // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
+            if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, groups[i].Id, toward);
         }
         _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
         foreach (var g in groups) _hud.Answered(g.Id);

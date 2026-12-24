@@ -403,6 +403,8 @@ void fragment() {
 	if (dag_himmel.a > 0.0) {
 		float lagt = 0.30 + 0.50 * smoothstep(0.2, 0.7, a.r) + 0.75 * smoothstep(0.1, 0.6, b.a) + 0.55 * smoothstep(0.2, 0.7, a.a) - 0.10 * form.y;
 		float sloja = smoothstep(0.36, 0.74, k0.a + lagt * 0.20 - 0.08) * clamp(lagt, 0.0, 1.0);
+		// Över öppet vatten är slöjan tunnare: det speglar redan samma himmel, och en hel sjö i dis såg ut som betong.
+		sloja *= 1.0 - 0.55 * smoothstep(0.1, 0.6, b.a);
 		col = mix(col, dag_himmel.rgb, sloja * dag_himmel.a * 0.66);
 	}
 

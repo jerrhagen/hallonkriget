@@ -13,6 +13,9 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark jämnar hantlangarna tomten först, och där det är för brant går det inte att bygga. Huset i backen står sedan på en avsats, med en stödmur av gråsten på nedsidan, en skuren slänt på uppsidan och en trappa vid dörren.
 - **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, så att det går att spela också då. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
 - **Skog, äng och djur.** Björk, asp, rönn och tall växer bland granarna, det ligger stengärdsgårdar i brynen och näckrosor i tjärnen, och runt kartan står skogen i stället för ett tomt papper. I ängen betar en hare som sätter av när någon kommer för nära, kråkorna lyfter från åkern när bonden kommer, och i skymningen kommer rådjuren ut. Där en armé har gått ligger gräset ner en stund.
+- **Rådgivaren ser vad som händer.** Sixten och Major räknar alla som är på väg och inte bara den första gruppen, säger till när klockan i hallonsnåret står, och skickar inte fyra man mot åtta.
+- **Grupper går att styra från minikartan:** högerklick skickar den valda gruppen dit. Ett klick på en grupp i arméfliken väljer den utan att kartan flyttar sig, ett klick till visar den.
+- **Matchen börjar vid hallonsnåret.** Kameran visar var det ligger och glider sedan hem till gården. Ett klick hoppar över.
 - **Kartan rullar mjukt.** Den tar fart och bromsar in, och zoomen glider dit man pekar.
 - **Folk sitter ner och äter.** Vid kafferepet ryms sex åt gången, och en portion tar en stund. Är det fullt får man vänta eller gå till nästa bord.
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
@@ -23,7 +26,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
-- **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför det hus du har valt blir bara tusch, så att du ser det.
+- **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen. Träden framför en dörr, och framför det hus du har valt, blir bara tusch, så att du ser vad som står där.
 - **Folket har namn.** Klicka på en person för att se vem det är, vad hen gör och hur hen mår, och låt kameran följa med.
 - **På bygget** har var och en sin plats, och ingen står i vägen för hammaren. Den som väntar på virke lutar sig mot spaden bredvid tomten.
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.

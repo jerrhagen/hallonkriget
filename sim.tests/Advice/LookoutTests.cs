@@ -180,4 +180,73 @@ public class LookoutTests
         var said = Listen(farm.State, Sixten(), 190);
         Assert.Contains("Boden", said.First(r => r.Warning == WarningKind.HouseFalls).Text);
     }
+
+    // ---- Femte speltestet ----
+
+    /// <summary>
+    /// "Fem man går mot Boden", och en halv minut senare stod tjugo man och en traktor där: vågen räknades en grupp i taget,
+    /// allteftersom de hann ut från Holgers gård. Varslet ska säga hur många som kommer.
+    /// </summary>
+    [Fact]
+    public void AMissionsWholeWaveIsCountedFromTheStart()
+    {
+        var mission = TestData.Game.Campaign.Find("mobilisering")!;
+        int last = Enumerable.Range(0, mission.Events.Length).Last(i => mission.Events[i].Wave.Length > 1);
+        int men = mission.Events[last].Wave.Where(w => TestData.Game.Units[w.Unit].TakesHouses).Sum(w => w.Count);
+        var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
+        var plan = new Sim.Campaign.MissionPlanPlayer(Sim.Campaign.MissionPlan.Parse(TestData.Read("ai/uppdrag/mobilisering.json"), TestData.Game));
+        var lookout = new Lookout(0);
+        while (s.Mission!.FiredAt[last] < 0 && s.Mission.Outcome == Sim.Campaign.MissionOutcome.Ongoing) s.Tick(plan.Next(s));
+        Assert.True(s.Mission.FiredAt[last] >= 0, "spelplanen kom inte till det sista anfallet");
+        Sim.Advice.Warning? w = null;
+        for (int i = 0; i < 100 && w is null; i++)
+        {
+            s.Tick(plan.Next(s));
+            w = lookout.Update(s, Lookout.Approaching(s, 0));
+        }
+        Assert.NotNull(w);
+        Assert.Equal((men, true), (w.Army.Men, w.Army.House >= 0));
+    }
+
+    /// <summary>Uppdrag 7: Holgers drängar går till snåret mitt emellan gårdarna. Då är de inte "på väg hit".</summary>
+    [Fact]
+    public void ThoseWhoGoToTheThicketAreNotComingHere()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("hallonsnaret")!, TestData.Game));
+        var said = Listen(s, Sixten(), 600).Where(r => r.Warning is WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket).ToList();
+        var r = Assert.Single(said);
+        Assert.Equal(WarningKind.ArmyToThicket, r.Warning);
+        Assert.StartsWith("Fem man går mot snåret.", r.Text);
+    }
+
+    /// <summary>
+    /// Tre sekunder efter varje varsel sade Sixten "utrustning till tolv, och en tom loge", och varslet var borta innan det var läst.
+    /// Rekryterna sov ut efter förra striden, och det fanns inget att göra åt det.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheWarningStaysWhileTheRecruitsAreOnTheirWay(bool recruitAsleep)
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var s = farm.State;
+        var barn = farm.PlaceDone("logen", 14, 5);
+        farm.Put(barn, "rafsa", 12);
+        if (recruitAsleep)
+        {
+            var p = s.SpawnPerson(0, PersonRole.Recruit, farm.Home.Entrance);
+            (p.Job, p.Target) = (PersonJob.Resting, farm.Home.Id);
+            p.Timer = 100_000;
+        }
+        var men = s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 5, new TilePoint(34, 22));
+        farm.Command(CommandType.AttackBuilding, men.Id, farm.Home.Id, player: 1);
+        var said = Listen(s, Sixten(), 1200, () =>
+        {
+            foreach (var p in s.People) p.Mood = s.MaxMood(p);
+        });
+        var warning = said.First(r => r.Warning == WarningKind.ArmyTakes);
+        Assert.DoesNotContain(said, r => r != warning && r.Tick >= warning.Tick && r.Tick < warning.Tick + Advisor.NewsPause && r.Warning > WarningKind.ArmyToThicket);
+        // Finns det ingen rekryt någonstans ska det sägas, när varslet har fått stå.
+        Assert.Equal(!recruitAsleep, said.Any(r => r.Warning == WarningKind.GearWithoutRecruits));
+    }
 }

@@ -13,8 +13,10 @@ public enum WarningKind : byte
     // Striden går före allt annat, och medan den pågår sägs inget annat.
     HouseFalls,
     ThicketFalls,
+    ThicketJam,
     ArmyComes,
     ArmyTakes,
+    ArmyToThicket,
     RecruitsReady,
     RecruitsWithoutGear,
     GearWithoutRecruits,
@@ -45,7 +47,7 @@ public sealed class AdvisorLines
 {
     public static readonly string[] WarningIds =
     {
-        "hus_faller", "snaret_faller", "anfall_pa_vag", "anfall_mot_hus", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
+        "hus_faller", "snaret_faller", "snaret_utan_sylt", "anfall_pa_vag", "anfall_mot_hus", "anfall_mot_snaret", "loge_redo", "loge_utan_utrustning", "loge_utan_rekryter",
         "instangt_hus", "instangt_folk", "instangd_gard",
         "inget_kafferep", "inget_pa_bordet", "svalt", "gav_upp", "lite_kaffe_lordag",
         "ingen_arbetare", "inga_barare", "bararna_hinner_inte", "forradet_fullt", "inga_sangar", "skolan_vantar", "for_hand", "ingen_handlare",
@@ -110,7 +112,7 @@ public sealed class Advisor
     public const int CheckInterval = GameState.TicksPerSecond;
 
     /// <summary>Så länge väntar nästa råd, så att det förra hinner läsas, längre när det förra bara sägs en gång, och så lång tid går det innan ett råd sägs för andra gången.</summary>
-    public const int LessonPause = 8 * GameState.TicksPerSecond, OncePause = 20 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
+    public const int LessonPause = 12 * GameState.TicksPerSecond, OncePause = 20 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
 
     /// <summary>Så många gånger sägs ett råd eller en varning. Den som inte vill dra en stig ska få höra resten, och inte höra det igen.</summary>
     public const int MostTimes = 2;
@@ -123,6 +125,9 @@ public sealed class Advisor
 
     /// <summary>Så lång tid går det innan samma sak om striden sägs för andra gången.</summary>
     public const int WarRepeat = 45 * GameState.TicksPerSecond;
+
+    /// <summary>Så länge får ett varsel stå kvar innan han talar om logen. Det är varslet man behöver hinna läsa.</summary>
+    public const int NewsPause = 15 * GameState.TicksPerSecond;
 
     /// <summary>Så lång tid har en granne kvar vid hallonsnåret när han säger till.</summary>
     public const int ThicketLate = 4 * 60 * GameState.TicksPerSecond;
@@ -146,7 +151,7 @@ public sealed class Advisor
     private readonly int[] _times = new int[WarningCount], _lastOn = new int[WarningCount]; // hur många gånger läget är sagt, och när det gällde senast
     private readonly Lookout _lookout;
     private Warning? _news; // varslet som är på väg att sägas
-    private int _newsTick;
+    private int _newsTick, _newsSaid = -NewsPause;
     private bool _war;
     private int _lastWar = -WarMemory;
     private int _chatterIndex;
@@ -246,7 +251,8 @@ public sealed class Advisor
             bool again = kind > WarningKind.GearWithoutRecruits && !instant && _spoken[k] > 0 && _spokenOf[k] == found[k].Subject && tick - _spoken[k] < BubbleInterval;
             // Under striden får samma sak sägas en gång till om inget har hänt.
             if (kind <= WarningKind.GearWithoutRecruits && !IsNews(kind)) _said[k] = _spoken[k] > 0 && tick - _spoken[k] < (_spokenOf[k] == found[k].Subject ? WarRepeat : HousePause);
-            if (!_said[k] && fresh is null && !again && IsWorthSaying(kind))
+            bool waits = kind is WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits && tick - _newsSaid < NewsPause;
+            if (!_said[k] && fresh is null && !again && !waits && IsWorthSaying(kind))
             {
                 _said[k] = true;
                 fresh = Say(s, kind, found[k].Count, found[k].Subject, found[k].Extra);
@@ -280,7 +286,7 @@ public sealed class Advisor
         return new Remark(tick, text, null);
     }
 
-    private static bool IsNews(WarningKind kind) => kind is WarningKind.ArmyComes or WarningKind.ArmyTakes;
+    private static bool IsNews(WarningKind kind) => kind is WarningKind.ArmyComes or WarningKind.ArmyTakes or WarningKind.ArmyToThicket;
 
     /// <summary>Samma läge sägs högst två gånger, tills det har varit borta en stund. Den som ger upp är en ny varje gång, och en armé som kommer också.</summary>
     private bool IsWorthSaying(WarningKind kind) => kind == WarningKind.GaveUp || IsNews(kind) || _times[(int)kind] < MostTimes;
@@ -331,6 +337,7 @@ public sealed class Advisor
         string many = count >= 0 && count < Words.Length ? Words[count] : count.ToString();
         var text = options[_lineIndex[(int)kind]++ % options.Length].Replace("{antal}", many)
             .Replace("{rekryter}", count == 1 ? "en rekryt" : $"{many} rekryter").Replace("{folk}", count == 1 ? "En av oss" : $"{many} av oss")
+            .Replace("{burkar}", count == 1 ? "en burk" : $"{many} burkar")
             .Replace("{minuter}", count == 1 ? "en minut" : $"{many} minuter")
             .Replace("{utrustning}", extra >= 0 && extra < Words.Length ? Words[extra] : extra.ToString());
         if (_news is { Army: var army })
@@ -346,7 +353,7 @@ public sealed class Advisor
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant());
         if (extra >= 0 && kind == WarningKind.HandWork)
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant()).Replace("{hus}", MissingMaker(s, extra)!.Name);
-        if (IsNews(kind)) _news = null;
+        if (IsNews(kind)) (_news, _newsSaid) = (null, s.TickCount);
         return new Remark(s.TickCount, text, kind);
     }
 
@@ -381,7 +388,7 @@ public sealed class Advisor
         else if (_news is not null && s.TickCount - _newsTick > LessonPause) _news = null;
         if (_news is { } news)
         {
-            var kind = news.Army.House >= 0 ? WarningKind.ArmyTakes : WarningKind.ArmyComes;
+            var kind = news.Army.House >= 0 ? WarningKind.ArmyTakes : news.Army.ToThicket ? WarningKind.ArmyToThicket : WarningKind.ArmyComes;
             found[(int)kind] = (true, news.Army.Count, news.Army.House, -1);
             // Varje varsel är nytt.
             _since[(int)kind] = -1;
@@ -397,9 +404,14 @@ public sealed class Advisor
         if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
         // Grannen håller snåret och har snart vunnit. Det gäller hela matchen, så det går före det mesta.
         // När tiden är ute hänger det på sylten, och då finns inga minuter kvar att räkna (ThicketWatch säger det).
-        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left > 0 && left <= ThicketLate)
-            found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
-        if (coming.Count > 0 || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
+        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left <= ThicketLate)
+        {
+            // Fattas det sylt är ingenting avgjort när tiden är ute, och då är det burkarna som räknas och inte minuterna.
+            if (s.Data.Thicket!.Jars - s.JarsMade(s.ThicketHolder) is > 0 and var jars) found[(int)WarningKind.ThicketJam] = (true, jars, -1, -1);
+            else if (left > 0) found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
+        }
+        // De som går till snåret i ett uppdrag är inte här än. Råden får fortsätta medan de går.
+        if (coming.Exists(a => !a.ToThicket) || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
         _war = s.TickCount - _lastWar < WarMemory;
         if (!_war) return;
 
@@ -421,10 +433,22 @@ public sealed class Advisor
             // En ensam rekryt är inget att avbryta en strid för.
             if (recruits >= 2 && gear > 0) found[(int)WarningKind.RecruitsReady] = (true, recruits, b.Id, gear);
             else if (recruits >= 2) found[(int)WarningKind.RecruitsWithoutGear] = (true, recruits, b.Id, 0);
-            else if (gear >= 2 && recruits == 0) found[(int)WarningKind.GearWithoutRecruits] = (true, 0, b.Id, gear);
+            else if (gear >= 2 && recruits == 0 && !AreRecruitsComing(s)) found[(int)WarningKind.GearWithoutRecruits] = (true, 0, b.Id, gear);
             else continue;
             break;
         }
+    }
+
+    /// <summary>Lärs någon rekryt upp, är på väg eller sover ut efter förra striden? Då är logen inte tom länge till, och det finns inget att göra åt det.</summary>
+    private bool AreRecruitsComing(GameState s)
+    {
+        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Recruit) return true;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _player || b.IsTaken) continue;
+            foreach (var q in b.TrainingQueue) if (q.Role == PersonRole.Recruit) return true;
+        }
+        return false;
     }
 
     /// <summary>Den som bara går förbi en dörr räknas inte. Så länge ska någon ha stått där.</summary>
@@ -525,9 +549,14 @@ public sealed class Advisor
         if (kaffe >= 0 && GameClock.Weekday(s.Clock) == 5 && coffee <= 2 && CanShop(s))
             found[(int)WarningKind.LowCoffeeSaturday] = (true, coffee, -1, -1);
 
-        // En färdig byggnad som saknar arbetare, och ingen med yrket finns.
+        // En färdig byggnad som saknar arbetare, och ingen med yrket finns. Innan Lillstugan står går det inte att göra något åt
+        // det, och då är det hon som ska byggas. Det säger råden.
+        bool school = false;
+        foreach (var b in s.Buildings) school |= b.Owner == _player && b.Def.School is not null && b.Stage == BuildingStage.Done;
+        bool more = CanBuild(s, d => d.School is not null);
         foreach (var b in s.Buildings)
         {
+            if (more && !school) break;
             if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.Worker is null || b.HasWorker) continue;
             int profession = data.ProfessionIndex(b.Def.Worker);
             if (HasProfession(s, b.Def.Worker)) continue;
@@ -536,10 +565,9 @@ public sealed class Advisor
         }
 
         // Bärarna. I ett uppdrag utan Lillstuga går det inte att få fler, och då är det inget att säga.
-        bool more = CanBuild(s, d => d.School is not null);
         if (more && carriers == 0) found[(int)WarningKind.NoCarriers] = (true, 0, -1, -1);
         // Medan ett råd i ett uppdrag väntar vet det bättre vad som ska göras härnäst.
-        else if (more && Current is null && idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
+        else if (more && school && Current is null && idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
 
         // Förråden och sängarna. Ett fullt förråd gör inget så länge det finns plats i ett annat.
         int full = -1;

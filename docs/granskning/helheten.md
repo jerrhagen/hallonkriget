@@ -4,11 +4,11 @@ Granskning i slutrundan (F7), 24 december 2026, på grenen `claude/f7-helheten` 
 
 ## Kort svar
 
-Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsnitt, ramar och färger är desamma överallt, och figurerna, husen och ikonerna hör ihop. Det som skar sig låg nästan bara i det som kom in samma vecka och ritades var för sig: backarna, ljuset och naturen. Det mesta gick att rätta i vyn. Fyra saker är kvar, och bara en av dem märks i varje match.
+Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsnitt, ramar och färger är desamma överallt, och figurerna, husen och ikonerna hör ihop. Det som skar sig låg nästan bara i det som kom in samma vecka och ritades var för sig: backarna, ljuset och naturen. Allt på listan nedan gick att rätta i vyn, och är rättat.
 
 **Bäst nu:** gården efter 40 minuter, när allt arbetar samtidigt på stigarna. Natten med tända fönster. Bilderboken, tidningen och kartbordet, och texterna: de låter som en och samma berättare.
 
-**Svagast nu:** första bilden av en match. Alla fem kartorna öppnar på samma stuga på samma gräs, så det som skiljer dem åt syns inte förrän man har flyttat kameran (punkt 3).
+**Svagast nu:** marken närmast stugan är likadan på alla fem kartorna, eftersom starten ska vara rättvis. Kameran visar numera kartans eget först (punkt 3), men man börjar bygga på samma gräs.
 
 ## Listan, efter hur mycket det stör
 
@@ -16,8 +16,8 @@ Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsn
 |---|---|---|
 | 1 | Stödmurar och slänter kring husen var avklippta rakt av och låg tvärs över stigen | rättat |
 | 2 | Vägar, stenar och vita blommor lyste klarblå om natten | rättat |
-| 3 | Alla fem kartorna börjar med samma bild | kvar |
-| 4 | Träden döljer huset som står bakom dem | rättat för det hus man har valt, annars kvar |
+| 3 | Alla fem kartorna börjar med samma bild | rättat, utom mot andra |
+| 4 | Träden döljer huset som står bakom dem | rättat för dörren, och för hela det hus man har valt |
 | 5 | Stenarnas och djurens skuggor stod på högkant | rättat |
 | 6 | Texten om Torpet rann ut ur sin ruta i Nytt spel | rättat |
 | 7 | Jorden framför varje dörr slutade i ett rakt streck | rättat |
@@ -26,8 +26,8 @@ Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsn
 | 10 | Strecken i backarna hade taggiga kanter | rättat |
 | 11 | Raden vid musen kunde hamna bakom poängrutan | rättat |
 | 12 | Fältet för värdens rad i Flera spelare förklarade fel sak | rättat |
-| 13 | Folkfliken är ett rutnät utan rubriker | kvar |
-| 14 | Tjärnens blå är starkare än allt annat på kartan | kvar |
+| 13 | Folkfliken är ett rutnät utan rubriker | rättat |
+| 14 | Tjärnens blå är starkare än allt annat på kartan | rättat |
 
 ## Rättat
 
@@ -43,11 +43,28 @@ Nattens blå lades lika på allt. Det gröna klarade det, men ljust grus blev kl
 
 ![Myrbäcken klockan 23.30, före och efter](helheten/01-natten.jpg)
 
-### 4. Träden framför husen (till hälften)
+### 3. Matchens första bild
 
-På Skogstjärnen kan ett träd stå så att man inte ser dörren. Folk bakom träd syns redan, för då blir trädet bara tusch. Nu gör träden likadant framför det hus man har valt (`game/View/Undergrowth.cs`). Ett hus som inte är valt kan fortfarande döljas. Det får man leva med eller bestämma en regel för: antingen får datorn och spelaren inte bygga tätt norr om skog, eller så fälls träden närmast vid bygget.
+Matchen öppnade nära stugan, och där är marken likadan på alla kartor. Nu börjar en match från menyn vid hallonsnåret, som ligger olika på varje karta och är det man ska slåss om. Kameran står stilla där i två sekunder och glider sedan hem på drygt två (`game/Ui/OpeningView.cs`, samma som uppdragen har). Tiden står stilla så länge, och ett klick eller en tangent går hem direkt.
 
-![Åkern på Skogstjärnen, före och efter](helheten/04-skogen.jpg)
+Så här började alla fem förut:
+
+![Den gamla starten på de fem kartorna](helheten/03-kartorna.jpg)
+
+Så här börjar de nu:
+
+![Den nya starten på de fem kartorna](helheten/03-oppningen.jpg)
+
+Mot andra spelare finns ingen öppning. Jag provade en kortare med två fönster mot varandra. Tiden går där, och den som hade den långsammare starten såg den aldrig, medan den andre tappade sina första sekunder. Lobbyns karta visar redan var snåret ligger. En laddad match och en repris börjar också som förut.
+
+### 4. Träden framför husen
+
+
+På Skogstjärnen kan ett träd stå så att man inte ser dörren. Folk bakom träd syns redan, för då blir trädet bara tusch. Nu gör träden likadant framför dörren till varje hus, och framför hela det hus man har valt (`game/View/Undergrowth.cs`). Taket och väggarna på ett hus som inte är valt kan fortfarande skymmas. Inga träd fälls, och man får bygga där man fick förut.
+
+![Dörrarna i skogen, före och efter](helheten/04-dorren.jpg)
+
+![Åkern på Skogstjärnen när den är vald, före och efter](helheten/04-skogen.jpg)
 
 ### 5. Skuggorna
 
@@ -90,28 +107,17 @@ Alla fjorton bilder ur spelet är tagna om med `python tools/handbok.py --bilder
 
 Raden som säger varför ett hus inte går att ställa på en plats låg under poängrutan i övre högra hörnet. Den ritas nu sist, alltså överst (`game/Ui/Hud.cs`).
 
-## Kvar
-
-### 3. Alla kartor börjar med samma bild
-
-- **Fel:** matchen öppnar nära stugan, och marken intill är likadan överallt eftersom starten ska vara rättvis. Bara den lilla kartan skiljer.
-- **Borde vara:** man ser på en gång att man är på Myrbäcken och inte på Slätten.
-- **Hur:** antingen en öppning där kameran börjar vid det som är kartans eget (bäcken, tjärnen, snåret) och glider hem till stugan på några sekunder, som uppdragen redan gör. Eller ett landmärke intill varje start: eken, bron, berget. Det första är bara vy. Det andra rör kartfilerna och måste mätas om med `startplatser`.
-- **Storlek:** liten till medel. Jag rättade det inte, för det ändrar hur varje match börjar och borde bestämmas för sig.
-
-![Starten på de fem kartorna](helheten/03-kartorna.jpg)
-
 ### 13. Folkfliken
 
-- **Fel:** byggfliken är ordnad under rubriker, men folkfliken är ett enda rutnät av små bilder som liknar varandra.
-- **Borde vara:** samma rubriker som i byggfliken (Grunden, Mat och foder, Djur, Hantverk), så att man letar på samma ställe i båda.
-- **Storlek:** liten, men fliken blir högre och måste provas i 115 procent.
+Fliken var ett enda rutnät av små bilder som liknar varandra. Nu har den samma rubriker som byggfliken (Grunden, Mat och foder, Djur, Hantverk, Armé, Försvar), så att man letar på samma ställe i båda. Bäraren, hantlangaren och rekryten står kvar först. Allt ryms utan att rulla i 100 procent. I 115 procent får man rulla lite.
+
+![Folkfliken, före och efter](helheten/13-folkfliken.jpg)
 
 ### 14. Tjärnens blå
 
-- **Fel:** vattnet är kallare och starkare än resten av kartan, mest mitt på dagen.
-- **Borde vara:** ett steg gråare och grönare.
-- **Storlek:** liten i `mark.gdshader`, men färgen delas av alla kartor, stränderna och näckrosorna, så den ska provas i hela dygnet.
+Vattnet var kallare och starkare än allt annat på kartan. Nu är det gråare och grönare, och om natten är det mörkt i stället för klarblått (`mark.gdshader`). Provat klockan 07, 12, 20.30 och 23.30 och i regn.
+
+![Tjärnen, före och efter](helheten/14-vattnet.jpg)
 
 ## Vad jag har tittat på
 

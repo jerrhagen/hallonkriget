@@ -2,6 +2,33 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Slutrundan (F7), vad som bestämdes
+
+Allt bygge i planen är inne utom ljudet för det nya (F31). Aron kan inte spela på några veckor och sade den 24 december att det som återstår är upp till den styrande sessionen. Efter planen byggs inget nytt förrän han har spelat. Slutrundan har fyra delar: femte speltestet, en granskning av helheten, långa och hårda körningar, och den sista balansen. Det här bestämde den styrande sessionen under rundan:
+
+- **Regelversionerna i ordning.** 27 är de riktiga fel som de långa körningarna hittar. De tre första: spejaren som fastnar när ett hus byggs på hans ruta, kaffedrängen som behåller sin fiende så att grupper står fast, och höns utan skott som vänder vid gränsen till logens räckvidd. 28 är den sista balansen, som mäts ovanpå dem.
+- **Den som följer rådgivaren ska kunna vinna på normal.** Femte speltestet förlorade båda matcherna på normal vid snåret: grannens åtta man stod där strax efter 31:20, nybörjaren hade högst fem, och grannens klocka gick fast han inte hade en enda burk. Målet för balansen är att nybörjaren vinner minst en match av tre på normal och två av tre på lätt. Förstahandsvalet är att klockan går för en gård först när den har kokat sin första burk. Balanssessionen väljer medlet efter mätning och skriver utfallet i ett eget avsnitt.
+- **En grupp som står på en plats stannar där.** Den släpper en fiende som är mer än ungefär åtta rutor från platsen, och vid snåret äter högst hälften åt gången. En grupp som har fått order att anfalla jagar som förut.
+- **Småsaker i reglerna ur speltestet.** Ett nytt hus ärver låset på en vara, Lanthandeln lämnar ved kvar, den som har allt går förbi i logens kö, och smedjans "turas om" hoppar över det ingen väntar på.
+- **Matchens första bild.** Helhetsgranskningen fann att alla fem kartorna börjar med samma bild av samma stuga. En vanlig match som startas från menyn börjar med kameran vid hallonsnåret och glider hem till stugan, som uppdragen redan gör. Det är inte pynt: speltestet visar att en ny spelare inte vet var snåret ligger. Landmärken i kartfilerna görs inte, eftersom startplatserna då måste mätas om.
+- **Dörren till ett hus ska alltid synas.** Träd som skymmer en dörr ritas som bara tusch. Ingen regel om var man får bygga.
+- **Rådgivaren följer kedjan bakåt.** När ett bygge har väntat länge på en vara säger han vilket hus det hänger på, ett eller två led bakåt.
+- **Efter rundan** spelar en ny session om som nybörjare, med de nya enheterna och de uppdrag som inte hanns med. Sedan kommer en ny tagning av trailern, ett utkast till utgåva (bara Aron publicerar) och en provlista till Aron med det bara en människa kan avgöra.
+
+Mac: main gick grönt på macOS den 25 december med kullarna och de nya enheterna inne (`aaab5fd`). Femte speltestet slogs ihop på Windows och Linux sedan GitHub hade avbrutit Mac-jobbet två gånger, och körs om på main.
+
+## 2026-12-24: Femte speltestet
+
+Hela spelet spelat genom gränssnittet efter att balansen, måltiderna, klockan, kullarna och ljuset landat: sex uppdrag och tre matcher. Listan, tiderna och det som inte är spelat står i `docs/speltest.md` (Femte omgången), dagboken i `docs/granskning/speltest-5.md`. Bara text, råd och vy är ändrat. Det som kräver en regeländring står som förslag där, med vad som sågs.
+
+- **Ett klick på en grupp i arméfliken flyttar inte kameran.** Förut gick kameran till gruppen om den var utanför bilden, med skälet att en grupp man inte ser inte går att ge order. Men man tittar oftast redan på platsen dit den ska, och då hamnade ordern fel, tre gånger på en kvart. Nu visar ett klick till var den är, och minikartan ringar in den valda gruppen.
+- **Högerklick på minikartan ger order**, samma som på kartan. Rådet om snåret säger "mitt i ringen", och ringen finns bara där.
+- **Råd om armén räknar dem som finns nu** (`under_vapen` i `data/radgivare.json`). `rustade` räknar alla som någonsin har rustats och används kvar i uppdragen, där råden följer en plan.
+- **Raden efter ett slag vid snåret** följer vems klocka som går (`ThicketHolder`), inte vem som vann slaget. Den som vinner och jagar vidare står inte i snåret.
+- **Yrken nämns först när skolan står.** En varning som inte går att följa är värre än ingen.
+- **Ett råd står minst tolv sekunder** innan nästa kommer, förut åtta.
+- **Dimman är tunnare över vatten.** Sjön speglar redan himlen i samma ton, och båda på en gång blev en platt grå yta.
+
 ## 2026-12-24: Helheten (F7)
 
 Hela spelet granskat med färska ögon, med före och efter i bild: `docs/granskning/helheten.md`. Bara vy och text är ändrade. `sim/` och `net/` är orörda.
@@ -9,9 +36,11 @@ Hela spelet granskat med färska ögon, med före och efter i bild: `docs/gransk
 - **En stödmur bara där den behövs.** Är fallet lägre än ett stenskift ligger det lösa stenar där i stället, och framför dörren går stigen fri. Trappan finns kvar där det är högt på båda sidor om den (`Terrace.cs`).
 - **Grått, vitt och bar jord håller sin färg om natten.** Bara det gröna blir blått. En ny skuggare som använder `pa_marken` får det med sig (`dygn.gdshaderinc`).
 - **Skuggor av låga ting ligger ner.** Stenar, djur och maskiner får en ihoptryckt skugga från foten. Hus, träd och folk är som förut (`skuggbild.gdshader`).
-- **Träden framför det valda huset blir tusch,** på samma sätt som framför folk (`Undergrowth.Chosen`). Hus som inte är valda kan fortfarande skymmas.
+- **Träden framför dörren till varje hus blir tusch,** på samma sätt som framför folk, och framför hela det hus som är valt (`Undergrowth.Uncover`, `Undergrowth.Chosen`).
 - **Raden vid musen ritas överst** av det som ligger över kartan.
-- **Kvar att bestämma:** alla fem kartorna börjar med samma bild. Förslaget är en kort öppning som visar kartans eget innan kameran glider hem.
+- **En match från menyn börjar vid hallonsnåret** och kameran glider hem på drygt fyra sekunder (`OpeningView`). Tiden står stilla så länge, och ett klick går hem direkt. Mot andra finns ingen öppning: där går tiden, och den som startar långsammare ser den ändå inte. `--oppning` visar den när spelet startas med argument.
+- **Folkfliken har samma rubriker som byggfliken** (`Catalog.ProfessionGroups`). Bäraren, hantlangaren och rekryten står först under Grunden.
+- **Vattnet är gråare och grönare** än den målade förlagan (`mark.gdshader`), så att det inte är starkare än gräset.
 
 ## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
 
