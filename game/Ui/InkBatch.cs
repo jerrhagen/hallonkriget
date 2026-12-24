@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Godot;
 
 namespace Hallonkriget.Game.Ui;
@@ -18,24 +17,32 @@ public sealed class InkBatch
     /// <summary>Motorns mjuka kant utanför formen, i gränssnittets mått. Det som är smalare än en enhet får en smalare.</summary>
     private const float Soft = 1.25f;
 
-    private readonly List<Vector2> _points = new();
-    private readonly List<Color> _colors = new();
-    private readonly List<int> _corners = new();
+    // Fält som återanvänds, för motorn vill ha hela fält och minikartan ritas om tio gånger i sekunden. Det som är över i slutet
+    // blir trekanter där alla hörn är samma punkt, och de syns inte.
+    private Vector2[] _points = new Vector2[64];
+    private Color[] _colors = new Color[64];
+    private int[] _corners = new int[384];
+    private int _pointCount, _cornerCount;
 
     private static float Edge(float width) => width < 1 ? Soft * width : Soft;
 
     private int Point(Vector2 at, Color color)
     {
-        _points.Add(at);
-        _colors.Add(color);
-        return _points.Count - 1;
+        if (_pointCount == _points.Length)
+        {
+            Array.Resize(ref _points, _pointCount * 2);
+            Array.Resize(ref _colors, _pointCount * 2);
+        }
+        (_points[_pointCount], _colors[_pointCount]) = (at, color);
+        return _pointCount++;
     }
 
     private void Triangle(int a, int b, int c)
     {
-        _corners.Add(a);
-        _corners.Add(b);
-        _corners.Add(c);
+        if (_cornerCount + 3 > _corners.Length) Array.Resize(ref _corners, _corners.Length * 2);
+        _corners[_cornerCount++] = a;
+        _corners[_cornerCount++] = b;
+        _corners[_cornerCount++] = c;
     }
 
     private void Quad(int a, int b, int c, int d)
@@ -69,12 +76,12 @@ public sealed class InkBatch
     /// <summary>En cirkel som bara är en linje.</summary>
     public void Ring(Vector2 at, float radius, int sides, Color color, float width)
     {
-        var points = new Vector2[sides + 1];
+        Span<Vector2> points = stackalloc Vector2[sides + 1];
         for (int i = 0; i <= sides; i++) points[i] = at + Vector2.FromAngle(i % sides * Mathf.Tau / sides) * radius;
         Line(points, color, width);
     }
 
-    public void Line(Vector2 from, Vector2 to, Color color, float width) => Line(new[] { from, to }, color, width);
+    public void Line(Vector2 from, Vector2 to, Color color, float width) => Line(stackalloc[] { from, to }, color, width);
 
     /// <summary>En linje genom punkterna. Slutar den där den började är den sluten.</summary>
     public void Line(ReadOnlySpan<Vector2> points, Color color, float width)
@@ -84,10 +91,10 @@ public sealed class InkBatch
         bool closed = n > 2 && points[0].IsEqualApprox(points[^1]);
         float half = width / 2, edge = Edge(width);
         var clear = new Color(color, 0);
-        int first = _points.Count;
+        int first = _pointCount;
         var start = (points[1] - points[0]).Normalized();
         if (!closed) Across(points[0] - start * edge, start.Orthogonal(), clear);
-        int along = _points.Count;
+        int along = _pointCount;
         for (int i = 0; i < n; i++)
         {
             var before = i > 0 ? points[i] - points[i - 1] : closed ? points[0] - points[n - 2] : points[1] - points[0];
@@ -105,7 +112,7 @@ public sealed class InkBatch
             Strip(first, along);
             var end = (points[^1] - points[^2]).Normalized();
             Across(points[^1] + end * edge, end.Orthogonal(), clear);
-            Strip(along + (n - 1) * 4, _points.Count - 4);
+            Strip(along + (n - 1) * 4, _pointCount - 4);
         }
 
         void Across(Vector2 at, Vector2 side, Color tone)
@@ -124,7 +131,7 @@ public sealed class InkBatch
     /// <summary>En trekant eller en annan form utan bukter, med skarp kant.</summary>
     public void Shape(ReadOnlySpan<Vector2> points, Color color)
     {
-        int first = _points.Count;
+        int first = _pointCount;
         foreach (var p in points) Point(p, color);
         for (int i = 2; i < points.Length; i++) Triangle(first, first + i - 1, first + i);
     }
@@ -132,10 +139,11 @@ public sealed class InkBatch
     /// <summary>Ritar allt på on, som måste vara mitt i sin _Draw, och börjar om från början.</summary>
     public void Show(CanvasItem on)
     {
-        if (_corners.Count > 0)
-            RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), _corners.ToArray(), _points.ToArray(), _colors.ToArray());
-        _points.Clear();
-        _colors.Clear();
-        _corners.Clear();
+        if (_cornerCount > 0)
+        {
+            Array.Clear(_corners, _cornerCount, _corners.Length - _cornerCount);
+            RenderingServer.CanvasItemAddTriangleArray(on.GetCanvasItem(), _corners, _points, _colors);
+        }
+        _pointCount = _cornerCount = 0;
     }
 }
