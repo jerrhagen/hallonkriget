@@ -44,8 +44,10 @@ internal static class Filmscen
             else Call(state, "AddBuilding", owner, def, at);
             match.Step();
             _house = state.Buildings[^1];
-            for (int i = state.People.Count(p => p.Owner == owner && p.Role == PersonRole.Laborer); i < int.Parse(args.GetValueOrDefault("hantlangare", "0")); i++)
-                Call(state, "SpawnPerson", owner, PersonRole.Laborer, _house.Entrance, "");
+            int wanted = int.Parse(args.GetValueOrDefault("hantlangare", "0"));
+            var laborers = state.People.Where(p => p.Owner == owner && p.Role == PersonRole.Laborer).ToList();
+            for (int i = laborers.Count; i < wanted; i++) Call(state, "SpawnPerson", owner, PersonRole.Laborer, _house.Entrance, "");
+            if (wanted > 0) foreach (var p in laborers.Skip(wanted)) Call(state, "RemovePerson", p);
             // Virket ligger framme, så att filmen handlar om bygget och inte om bärarna
             string wood = args.GetValueOrDefault("virke", "framme");
             _looksAt = args.GetValueOrDefault("titta") == "stugan" ? home : _house;

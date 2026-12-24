@@ -295,6 +295,9 @@ public partial class BuildSite : Node2D
     private bool Climbs => _shape is not null && _scaffold is not null;
     private string Hits => _art.StoneWalls && _progress.Now is BuildStep.Walls ? "plocka" : "hamra";
 
+    /// <summary>Halva avståndet mellan två som böjer sig mot varandra: på en liten tomt står de utanför hörnen, annars slår de ihop huvudena.</summary>
+    private float Bent => Mathf.Max(0.39f, 58 / Room);
+
     /// <summary>Framför väggen, u från vänster till höger, vänd längs med den.</summary>
     private Spot Front(float u, string motion, int side = 1) => new(Left + Room * u, Edge + 9, 0, motion, side);
 
@@ -315,8 +318,8 @@ public partial class BuildSite : Node2D
         switch (step)
         {
             case BuildStep.Ground:
-                // Gräver åt var sitt håll, stampar till och lägger stenarna runt kanten
-                return t < 0.42f ? new(Left + Room * 0.30f, Edge - 18, 0, "grava", -1) : t < 0.58f ? new(Left + Room * 0.30f, Edge - 14, 0, "stampa", -1) : Front(0.12f, "plocka");
+                // Gräver åt var sitt håll, stampar till och lägger stenarna runt kanten. Vid framkanten: längre in skymmer marken dem.
+                return t < 0.42f ? Front(0.30f, "grava", -1) : t < 0.58f ? Front(0.24f, "stampa", -1) : Front(0.5f - Bent, "plocka");
             case BuildStep.Rafters when Climbs:
                 return OnDeck(Stop(t, 1, 2) == 0 ? 0.06f : 0.5f, 1);
             case BuildStep.Walls:
@@ -357,7 +360,7 @@ public partial class BuildSite : Node2D
         float t = _steps[(int)step];
         Spot? helps = step switch
         {
-            BuildStep.Ground => t < 0.42f ? new(Left + Room * 0.74f, Edge - 14, 0, "grava", 1) : t < 0.58f ? new(Left + Room * 0.74f, Edge - 10, 0, "stampa", 1) : Front(0.90f, "plocka", -1),
+            BuildStep.Ground => t < 0.42f ? Front(0.74f, "grava") : t < 0.58f ? Front(0.80f, "stampa") : Front(0.5f + Bent, "plocka", -1),
             BuildStep.Frame or BuildStep.Walls => Corner(-1, Hits),
             BuildStep.Rafters or BuildStep.Roof when Climbs && Room > 200 => OnDeck(first.X < Left + Room / 2 ? 0.94f : 0.06f, first.X < Left + Room / 2 ? -1 : 1),
             BuildStep.Openings => Front(0.92f, "hamra", -1),
