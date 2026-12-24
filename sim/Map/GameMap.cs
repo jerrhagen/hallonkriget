@@ -145,6 +145,12 @@ public sealed class GameMap
     /// </summary>
     public int NaturalSlopeAt(TilePoint p) => Slope(_natural, p);
 
+    /// <summary>
+    /// Hörnets höjd innan någon grävde. Reglerna läser bara lutningen; vyn läser höjden för att rita stödmuren och
+    /// slänten kring ett hus som har jämnats in i en backe.
+    /// </summary>
+    public int NaturalHeightAt(int cornerX, int cornerY) => _natural[cornerY * (Width + 1) + cornerX];
+
     /// <summary>Rutans lutning: skillnaden mellan dess högsta och lägsta hörn.</summary>
     public int SlopeAt(TilePoint p) => Slope(_height, p);
 
