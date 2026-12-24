@@ -319,7 +319,7 @@
     "_om": "Råden i en vanlig match, med samma villkor som i uppdragen: fram till de första bröden och de första soldaterna. start: rådet sägs bara i en match med vanlig start eller snabbstart. snaret: bara när det går att vinna vid hallonsnåret.",
     "sixten": [
       { "start": "snabb", "text": "Allt det här stod när jag vaknade. Trä, sten, ved, fisk och bröd, höns, och ett rosteri som gör kaffe av säd. Lanthandeln köper det riktiga för veden. Rör den inte." },
-      { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "En stuga, sexton brädor, höns och ett rosteri. Jag hade nöjt mig med hönsen. Börja med Skogshuggarkojan intill granarna, så blir det fler brädor." },
+      { "start": "vanlig", "tills": { "placed": "skogshuggarkojan" }, "text": "En stuga, sexton brädor, höns och ett rosteri. Jag hade nöjt mig med hönsen. Börja med Skogshuggarkojan intill skogen, så blir det fler brädor." },
       { "start": "vanlig", "tills": { "placed": "sagboden" }, "text": "Sågboden gör timmer till brädor. Bygg den innan de sexton är slut, annars blir det inte mer." },
       { "start": "vanlig", "efter": { "placed": "sagboden" }, "stig_till": "sagboden", "text": "Dra en stig mellan Sågboden och stugan. På en stig går alla dubbelt så fort, och de ska gå många gånger." },
       { "start": "vanlig", "tills": { "placed": { "vedboden": 1, "stenrojarboden": 1} }, "text": "Vedboden klyver ved, och en stenröjare tar sten ur den grå marken. Stenen vi har räcker till de första husen, inte till alla." },

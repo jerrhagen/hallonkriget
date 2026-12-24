@@ -33,7 +33,7 @@ public static class PersonTexts
     /// <summary>Det samlaren gör ute på sin ruta.</summary>
     private static readonly Dictionary<string, (string Out, string Work)> Outdoors = new()
     {
-        ["skogshuggare"] = ("Går ut i skogen.", "Fäller och planterar gran."),
+        ["skogshuggare"] = ("Går ut i skogen.", "Fäller och planterar träd."),
         ["stenrojare"] = ("Går ut till stenbacken.", "Röjer sten."),
         ["skrotsamlare"] = ("Går till skrothögen.", "Letar i skrothögen."),
         ["bonde"] = ("Går ut på åkern.", "Arbetar på åkern."),

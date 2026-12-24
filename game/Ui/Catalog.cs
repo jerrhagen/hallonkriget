@@ -58,7 +58,7 @@ public static class Catalog
         ["lanthandeln"] = "Byter det gården gör mot kaffe och verktyg. Stängt på söndagar.",
         ["rosteriet"] = "Rostar säd till surrogatkaffe.",
         ["mjolkpallen"] = "Mejeribilen hämtar mjölken klockan åtta varje morgon utom på söndagen, och betalar med kaffe.",
-        ["skogshuggarkojan"] = "Fäller granar i närheten och planterar nya.",
+        ["skogshuggarkojan"] = "Fäller träd i närheten och planterar nya.",
         ["sagboden"] = "Sågar timmer till brädor.",
         ["vedboden"] = "Klyver timmer till ved.",
         ["stenrojarboden"] = "Röjer sten ur marken i närheten.",
@@ -98,7 +98,7 @@ public static class Catalog
 
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
-        ? "Börjar med höns och ett rosteri, och gör eget kaffe. Har en vedkatapult och en ko att rida på."
+        ? "Börjar med höns, och gör eget kaffe av säd. Har vedkatapult och en sadlad ko."
         : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri och traktor.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
