@@ -49,7 +49,12 @@ public partial class Matare : Node
 
     public override void _Ready()
     {
-        AddChild(new Last { ProcessPriority = int.MaxValue, Seen = () => _ends = Stopwatch.GetTimestamp() });
+        AddChild(new Last { ProcessPriority = int.MaxValue, Seen = () =>
+        {
+            // Kullarna lyfter noderna strax innan bilden ritas. Ritas den inte görs det här, annars syns inte vad det kostar.
+            if (!RenderingServer.RenderLoopEnabled) View.Relief.Current?.PlaceAll();
+            _ends = Stopwatch.GetTimestamp();
+        } });
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         RenderingServer.FramePreDraw += OnDraw;
         RenderingServer.FramePostDraw += OnDrawn;

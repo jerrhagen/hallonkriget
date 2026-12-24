@@ -25,7 +25,7 @@ from pathlib import Path
 
 from utgava import checksum, version
 
-BAD = re.compile(r"SCRIPT ERROR|Unhandled|Hittar inte speldatan|Exception", re.I)
+BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|Unhandled|Hittar inte speldatan|Exception", re.I)
 SECONDS = 600
 
 

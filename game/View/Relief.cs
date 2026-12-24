@@ -141,8 +141,8 @@ public sealed partial class Relief : Node
         RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
     }
 
-    /// <summary>Strax innan bilden ritas, när alla har flyttat sig färdigt.</summary>
-    private void PlaceAll()
+    /// <summary>Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar.</summary>
+    internal void PlaceAll()
     {
         for (int i = _following.Count - 1; i >= 0; i--)
         {
