@@ -20,8 +20,7 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class BookPage : Sheet
 {
-    private const float Widest = 960, Tallest = 684, Gap = 20;
-    private const int Columns = 8;
+    private const float Widest = 960, Tallest = 684;
 
     private static Book? _book;
 
@@ -44,6 +43,10 @@ public partial class BookPage : Sheet
     private readonly ScrollContainer _articleScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }.Fill();
     private readonly Card.NameTag _tag = new() { TopLevel = true };
     private float _cell;
+
+    /// <summary>Så många bilder i rad till vänster. Med stort gränssnitt färre, så att kedjorna till höger får plats.</summary>
+    private int _columns = 8;
+    private int _gap = 20;
     private BookTab? _shownTab;
     private BookTopic _topic;
 
@@ -52,7 +55,6 @@ public partial class BookPage : Sheet
     {
         (_data, _faction, _close) = (data, faction, close);
         _topic = topic ?? _last;
-        Theme = BookText.Theme();
     }
 
     public override void _Ready()
@@ -61,6 +63,8 @@ public partial class BookPage : Sheet
         var room = GetViewportRect().Size;
         CustomMinimumSize = new Vector2(Mathf.Min(Widest, room.X - Hud.PanelWidth - 16), Mathf.Min(Tallest, room.Y - 20));
         _cell = CustomMinimumSize.X > 900 ? 42 : 36;
+        bool narrow = CustomMinimumSize.X < 760;
+        if (narrow) (_columns, _gap) = (6, 12);
 
         var top = (HBoxContainer)Rows.GetChild(0);
         // Bladets eget namn är skrivet med spelets vanliga bokstäver.
@@ -73,23 +77,23 @@ public partial class BookPage : Sheet
         foreach (var (tab, label) in new[] { (BookTab.Houses, "Hus"), (BookTab.Goods, "Varor"), (BookTab.Folk, "Folk"), (BookTab.Army, "Armé"), (BookTab.Advice, "Råd") })
         {
             var b = MenuParts.Button(label, 32);
-            b.CustomMinimumSize = new Vector2(84, 32);
+            b.CustomMinimumSize = new Vector2(narrow ? 72 : 84, 32);
             b.OnPress(() => Open(First(tab)));
             tabs.AddChild(_tabs[tab] = b);
         }
-        top.AddThemeConstantOverride("separation", 16);
+        top.AddThemeConstantOverride("separation", narrow ? 12 : 16);
         top.With(tabs, _back);
         top.MoveChild(tabs, 1);
         top.MoveChild(_back, 2);
         // Tillbaka tar sin plats också när det inte finns något att gå tillbaka till, så att inget flyttar sig.
         _back.OnPress(() => Show(_way.Pop()));
 
-        float index = Columns * (_cell + 3) - 3 + 17;
+        float index = _columns * (_cell + 3) - 3 + 17;
         _indexScroll.CustomMinimumSize = new Vector2(index, 0);
         _index.AddThemeConstantOverride("separation", 4);
         _article.AddThemeConstantOverride("separation", 12);
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", (int)Gap);
+        body.AddThemeConstantOverride("separation", _gap);
         Rows.AddChild(body.With(_indexScroll.Rolling(_index.Fill()), _articleScroll.Rolling(_article.Fill())));
         AddChild(_tag);
         Show(_topic);
@@ -119,7 +123,7 @@ public partial class BookPage : Sheet
         foreach (var (tab, b) in _tabs) MenuParts.SetChosen(b, tab == topic.Tab);
         foreach (var (entry, b) in _entries) MenuParts.SetChosen(b, entry == topic);
         _article.Clear();
-        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - Gap - 17;
+        float width = CustomMinimumSize.X - 36 - _indexScroll.CustomMinimumSize.X - _gap - 17;
         new BookArticle(this, _data, Read(_data), _faction, _article, width).Write(topic);
         _articleScroll.ScrollVertical = 0;
     }
@@ -172,7 +176,7 @@ public partial class BookPage : Sheet
                 break;
             case BookTab.Army:
                 const int across = 4;
-                float side = Columns * (_cell + 3) / across - 3;
+                float side = _columns * (_cell + 3) / across - 3;
                 Group("Går i fält", _data.Units.Where(u => u.Fixed is null).Select(u => UnitButton(u, side)), across);
                 Group("Vaktar gården", _data.Units.Where(u => u.Fixed is not null).Select(u => UnitButton(u, side)), across);
                 break;
@@ -191,9 +195,9 @@ public partial class BookPage : Sheet
         _index.AddThemeConstantOverride("separation", 4);
     }
 
-    private void Group(string title, IEnumerable<(BookTopic Topic, IconButton Button)> entries, int columns = Columns)
+    private void Group(string title, IEnumerable<(BookTopic Topic, IconButton Button)> entries, int columns = 0)
     {
-        var grid = new GridContainer { Columns = columns };
+        var grid = new GridContainer { Columns = columns > 0 ? columns : _columns };
         foreach (var (topic, button) in entries)
         {
             _entries[topic] = button;
@@ -244,7 +248,7 @@ public partial class BookPage : Sheet
     /// <summary>Namnet på en lapp ovanför det man pekar på, för bilder som saknar text.</summary>
     public T Pointed<T>(T control, string name) where T : Control
     {
-        control.MouseEntered += () => _tag.Show(name, control.GetGlobalRect(), GetViewportRect().Size.X);
+        control.MouseEntered += () => _tag.Show(name, System.Array.Empty<(string, int, bool)>(), control.GetGlobalRect(), GetViewportRect().Size.X);
         control.MouseExited += () => _tag.Visible = false;
         return control;
     }

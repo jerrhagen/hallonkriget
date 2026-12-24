@@ -2,6 +2,59 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Styrningen flyttar till molnet
+
+Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
+
+- En molnsession styr nu, med samma uppdrag och samma regler som förut. Reglerna står i `docs/styrning.md`, så att de inte ligger i en enda session igen.
+- Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
+- Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
+- Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+
+## 2026-12-23: Gränssnittets finish (F25)
+
+Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabeller som är gränssnittets. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma. Före och efter står i `docs/stilprov/finish-*.jpg`.
+
+**Typsnitten** ligger i `game/Ui/typsnitt/` med sina licenser och sätts på ett ställe, temat i `game/Ui/Style.cs`. Ingen annan kod väljer typsnitt; den säger vilken sorts text det är (`Style.Head`, `Story`, `Report`, `Hand`). Kampanjens bok och tidning (F18) sätts av `Typeface`, som hämtar sina typsnitt ur samma tema.
+
+| Typsnitt | Används till |
+| --- | --- |
+| Alegreya | Rubriker, berättaren, uppdragens texter, slutscenen och rådgivarens bubbla |
+| Alegreya Sans | Allt kort: raden överst, flikarna, husens sidor, knapparna och rutorna vid musen. Siffrorna är lika breda, så de står i kolumn |
+| Courier Prime | Rapporterna från fronten |
+| Caveat | Det som är skrivet för hand: dagboken, lapparna på kartbordet, brev och Sixtens underskrift |
+
+- *Dagboken är i Caveat* och inte i Alegreya som det var tänkt: den är skriven för hand av en katt, på linjerat papper.
+- *Bubblan är i Alegreya* och inte i Caveat: råden läses i farten.
+
+**Skärpan.** Ramar, knappar och mätare ritas i fyra gånger storleken och räknas om till skärmens punkter, som ikonerna redan gjorde. Därför är de skarpa också i 2560 × 1440 och med `--storlek=130`.
+
+**Folk går att klicka på.** Sidan säger namn och yrke, vad hen gör och är på väg, vad hen bär, humör, när hen blir hungrig, och var hen bor eller arbetar. En knapp låter kameran följa med. Den som klickar på en soldat får gruppens sida med soldaten på en egen rad. Grannens folk har namn och yrke, men säger inte vad de gör. Namnen står i `data/namn.json` och räknas ur personens nummer i vyn, så de är inte med i tillståndet. Kaffepigan heter som en kvinna så länge hon bär brickan.
+
+**Byggfliken** har sex grupper med rubrik: Grunden, Mat och foder, Djur, Hantverk, Armé och Försvar. Det rapporten föreslog (en rubrik per rad) tog för mycket plats. Överst står bräderna och stenen som inte är lovade till något bygge, och hus de inte räcker till är bleka. De går att ställa ut ändå, för bygget väntar. Namn och pris står vid musen, och rutan säger vad som fattas.
+
+**Rådgivarens bubbla** går åt sidan när den skulle täcka huset den handlar om.
+
+**Resten av rapportens punkter om gränssnittet:**
+
+- Husens sidor visar receptet med tid. Logen visar alltid *har/behöver*. Handelns knappar visar bytet, till exempel *2 ved → 1 kaffe*.
+- Sidorna krymper inte längre. Den som är för lång rullar.
+- Förrådet börjar med det som finns på gården. Resten står litet under *Inte på gården än*.
+- Grannens hus har en bild och en rad i Sixtens eller Majors röst (`data/grannens_hus.json`).
+- Muspekaren är en hand, en spade när man bygger, en kofot när man river och en räfsa när ett klick anfaller.
+- *Paus* står på en lapp under raden överst.
+- Inställningarna har fått kartans fart, rullning mot kanten och textens storlek. Det sista gäller berättaren, rådgivaren och förklaringarna.
+- Sparlistan har en bild av gården (`<sparfilen>.jpg` bredvid), också för det som sparas av sig självt.
+- Fortsätt syns först när det finns något att fortsätta, och fröet ligger bakom *Mer*. Kartan i Nytt spel har små hus och orden *du* och *snåret*.
+- Mellan meny och gård vänds en sida på en halv sekund.
+- Uppdrag 7 visar snåret i två sekunder innan kameran går hem. Matchen står stilla så länge, och ett klick hoppar över det. Det gäller varje uppdrag där en plats utanför bilden ska hållas.
+- Gårdsboken (F21) hämtar sina typsnitt ur temat. Med stort gränssnitt har den sex bilder i rad i stället för åtta, så att kedjorna får plats.
+- Arméflikens kommandon står sex i bredd och är lite mindre när gränssnittet är 115 procent eller större, så att listan över grupperna får plats. Listan rullar till den grupp man väljer.
+- Rödpennans ring visar vilken knapp man står på med tangentbordet i menyerna.
+- Ett blad som är högre än fönstret ritas mindre, så att knapparna längst ner alltid syns.
+
+**Inte här**, för att andra steg har det: det automatiska sparandet och startbilden (F23), paus mot andra (F20), rött och grönt på marken, skyltar på hus som står stilla (husens rörelser), epilogen (kampanjen) och klockan (F28).
+
 ## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
 
 **Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
@@ -39,11 +92,11 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda.
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 
-**Typsnitten** är desamma som i resten av gränssnittet (F25): Alegreya till det som berättas och till rubrikerna, Alegreya Sans till korta texter, tabeller och tal, Courier Prime till bildtexterna i häftet och Caveat till Sixtens råd. Spelets filer ligger i `game/Ui/typsnitt`, och bara `BookText.cs` väljer typsnitt i Gårdsboken. Häftet har mindre filer med bara de tecken det behöver, i `art/handbok/typsnitt`.
+**Typsnitten** är desamma som i resten av gränssnittet (F25): Alegreya till det som berättas och till rubrikerna, Alegreya Sans till korta texter, tabeller och tal, Courier Prime till bildtexterna i häftet och Caveat till Sixtens råd. Spelets filer ligger i `game/Ui/typsnitt`, och Gårdsboken hämtar sina ur temat i `Style.cs`, genom `BookText.cs`. Häftet har mindre filer med bara de tecken det behöver, i `art/handbok/typsnitt`.
 
 **Handboken i paketen.** Windows och Linux får `Handboken.pdf` bredvid programmet. På Mac får det inte plats i ett signerat program på ett sätt som någon hittar, så där ligger den bredvid i utgåvan.
 

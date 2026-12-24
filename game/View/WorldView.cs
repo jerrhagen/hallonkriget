@@ -206,7 +206,7 @@ public partial class WorldView : Node2D
             p.Interpolate(alpha, seconds, zoom, near);
             if (!p.Visible) continue;
             if (p.Gloom > 0) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
-            bool selected = p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
+            bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
                 _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }
@@ -468,11 +468,11 @@ public partial class WorldView : Node2D
         }
     }
 
-    /// <summary>Den synliga person som står närmast punkten, inom en halv ruta.</summary>
-    public Person? PersonAt(Vector2 world)
+    /// <summary>Den synliga person som står närmast punkten, inom räckhåll: en halv ruta om inget annat sägs.</summary>
+    public Person? PersonAt(Vector2 world, float reach = Tile * 0.45f)
     {
         Person? best = null;
-        float bestDistance = Tile * 0.45f;
+        float bestDistance = reach;
         foreach (var view in _people.Values)
         {
             if (!view.Visible) continue;
@@ -481,6 +481,12 @@ public partial class WorldView : Node2D
         }
         return best;
     }
+
+    /// <summary>Den som är vald i panelen och har en kritring under sig, eller null.</summary>
+    public Person? SelectedPerson { get; set; }
+
+    /// <summary>Personen som bild i panelen: samma figur som går på kartan.</summary>
+    public Ui.DollIcon Portrait(Person p, float size) => new(_people.TryGetValue(p.Id, out var view) ? view.Figure : "t_barare", size);
 
     /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
     public Vector2? PositionOf(Person p) => _people.TryGetValue(p.Id, out var view) && view.Visible ? view.Position : null;

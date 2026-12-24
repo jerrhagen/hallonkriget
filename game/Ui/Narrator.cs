@@ -12,8 +12,8 @@ using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
-/// <summary>En rad i loggen: när och var det hände.</summary>
-public sealed record NewsItem(int Tick, string Text, TilePoint? At);
+/// <summary>En rad i loggen: när och var det hände. Front är en rapport om en strid; den skrivs på maskin.</summary>
+public sealed record NewsItem(int Tick, string Text, TilePoint? At, bool Front = false);
 
 /// <summary>
 /// Berättarrösten: en rad i journalfilmsstil överst på skärmen när något händer. Den jämför
@@ -36,7 +36,7 @@ public partial class Narrator : PanelContainer
     private const int MostNews = 60;
 
     private readonly Hud _hud;
-    private readonly Label _text = Style.Heading("");
+    private readonly Label _text = Style.Tale("");
     private readonly List<NewsItem> _waiting = new();
     private readonly List<NewsItem> _news = new();
     private IMatch? _match;
@@ -158,7 +158,7 @@ public partial class Narrator : PanelContainer
 
         TellComing();
         foreach (var b in _hud.Match.Memory.JustEnded)
-            if (BattleReport.IsWorthTelling(b)) Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At), first: true);
+            if (BattleReport.IsWorthTelling(b)) Add(new NewsItem(tick, BattleReport.Tell(Lines, b, ClockNow()), b.At, Front: true), first: true);
         TellThicket();
         foreach (var b in Alarms.Threatened(_hud))
         {
@@ -315,7 +315,10 @@ public partial class Narrator : PanelContainer
 
     /// <summary>quiet: bara i loggen.</summary>
     private void Tell(string key, TilePoint? at, bool quiet, params (string, string)[] fill) =>
-        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at), quiet);
+        Add(new NewsItem(_hud.State.TickCount, Lines.Say(key, _hud.State.TickCount / GameState.TicksPerSecond, fill), at, IsFront(key)), quiet);
+
+    /// <summary>Raderna om en strid: en rapport från fronten, som börjar med klockslag och plats.</summary>
+    private static bool IsFront(string key) => key.StartsWith("sammanstotning") || key.StartsWith("overfall") || key.StartsWith("anfall_");
 
     /// <summary>En rad utifrån. Den hamnar i loggen, och sägs bara om aloud.</summary>
     public void Report(string line, TilePoint? at, bool aloud) => Add(new NewsItem(_hud.State.TickCount, line, at), quiet: !aloud);
@@ -337,7 +340,7 @@ public partial class Narrator : PanelContainer
     public void Announce(int tick, string line, TilePoint at)
     {
         _waiting.Clear();
-        Add(new NewsItem(tick, line, at));
+        Add(new NewsItem(tick, line, at, Front: true));
         _left = 0;
     }
 
@@ -373,6 +376,8 @@ public partial class Narrator : PanelContainer
         _waiting.RemoveAt(0);
         Spoken?.Invoke($"{Catalog.ShortClock(_shown.Tick)} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
+        _text.ThemeTypeVariation = _shown.Front ? Style.Report : Style.Story;
+        _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Style.HeadSize));
         Fit();
         // Ett besked läses på ett ögonblick.
         _left = _shown.At is null && _shown.Text.Length < 30 ? Seconds / 3 : Seconds;
@@ -381,8 +386,9 @@ public partial class Narrator : PanelContainer
     /// <summary>En lång rad delas i två eller tre lika långa, så att den inte går ut över kartans kanter.</summary>
     private void Fit()
     {
-        var font = GetThemeDefaultFont();
-        float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, 16).X;
+        var font = _text.GetThemeFont("font");
+        int size = _text.GetThemeFontSize("font_size");
+        float Measure(string text) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
         float room = Mathf.Min(620, IsAlone ? GetViewportRect().Size.X - 60 : GetViewportRect().Size.X - Hud.PanelWidth - _hud.CornerWidth - 40), whole = Measure(_text.Text);
         if (whole > room)
         {
@@ -465,15 +471,16 @@ public partial class NewsPanel : PanelContainer
 
     private Button Row(NewsItem item)
     {
-        const int size = 14;
         const float left = 92, textWidth = Width - 17 - left - 12;
         var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None };
-        var time = Style.Text(Catalog.ShortClock(item.Tick), 13, Style.Faded);
-        time.Position = new Vector2(6, 5);
-        var text = Style.Wrapped(Style.Text(item.Text, size), textWidth);
+        var time = Style.Text(Catalog.ShortClock(item.Tick), 14, Style.Faded, Style.Report);
+        time.Position = new Vector2(4, 6);
+        string kind = item.Front ? Style.Report : Style.Story;
+        int size = Style.Reading(item.Front ? Style.SmallSize : Style.TextSize);
+        var text = Style.Wrapped(Style.Text(item.Text, size, kind: kind), textWidth);
         text.Position = new Vector2(left, 4);
         text.VerticalAlignment = VerticalAlignment.Top;
-        float height = GetThemeDefaultFont().GetMultilineStringSize(item.Text, HorizontalAlignment.Left, textWidth, size).Y;
+        float height = GetThemeFont("font", kind).GetMultilineStringSize(item.Text, HorizontalAlignment.Left, textWidth, size).Y;
         b.CustomMinimumSize = new Vector2(0, height + 12);
         b.With(time, text);
         b.Disabled = item.At is null;

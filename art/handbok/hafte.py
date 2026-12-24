@@ -50,8 +50,6 @@ UPPSTALLNING = {
     "traktorn": [("traktorn", "ga", 0, False)],
     "gubben": [("t_gubben", "skjut_bossa", 6, False), ("s_gubben", "skjut_bossa", 6, False)],
 }
-# Figuren som står för enheten i tabellen över slagen
-ENHET = {"rafsbrigaden": "t_rafsbrigaden", "hogaffelgardet": "t_hogaffelgardet", "slangbellepojkarna": "t_slangbellepojkarna", "gasskvadronen": "gas_marten", "kaffedrangen": "t_kaffedrangen", "gubben": "t_gubben"}
 
 PIL = '<svg viewBox="0 0 34 22"><path d="M1 11H28M19 3l10 8-10 8" fill="none" stroke="#a3341f" stroke-width="4"/></svg>'
 
@@ -203,12 +201,12 @@ class Hafte:
 
     def steg(self, fran: int, till: int, hojd: float) -> str:
         bild = {"skogshuggarkojan": ("skogshuggarkojan", None), "sagboden": ("sagboden", None), "stigen": ("stigen", None), "veden": ("veden", None), "maten": ("maten", (10, 2, 100, 82)),
-                "lillstugan": ("lillstugan", (0, 12.5, 100, 52.6)), "handeln": ("lanthandeln", (0, 13.4, 100, 55.6)), "brodet": ("garden", (10, 10, 100, 100))}
+                "lillstugan": ("lillstugan", (0, 12.5, 100, 52.6)), "handeln": ("lanthandeln", (0, 13.4, 100, 60.3)), "brodet": ("garden", (10, 10, 100, 100))}
         ut = []
         for i in range(fran, till):
             e = self.d["steps"][i]
             namn, ruta = bild[e["id"]]
-            panel = {"lillstugan": ";width:50mm;margin-left:auto", "handeln": ";width:46mm;margin-left:auto"}.get(e["id"], "")
+            panel = {"lillstugan": ";width:50mm;margin-left:auto", "handeln": ";width:41.5mm;margin-left:auto"}.get(e["id"], "")
             ut.append(f'<div class="steg" style="--h:{hojd}mm">{self.foto(namn, "object-position:top" + panel, 86, 62, ruta)}'
                       f'<div><div class="nr">{i + 1}</div><h2>{self.text(e["title"])}</h2><p>{self.text(e["text"])}</p></div></div>')
         return "".join(ut)
@@ -413,7 +411,7 @@ class Hafte:
         def huvud(u, stil=""):
             if u["id"] not in UPPSTALLNING:
                 return self.husbild(u["id"], 8.4, 9.4, stil)
-            figur = ENHET.get(u["id"], u["id"])
+            figur = u["names"][0]["figure"]
             return self.bild("huvud-" + u["id"], lambda: klipp(figur, _hall(figur), 0), 8.4, 9.4, stil, u["name"])
         n = self.d["numbers"]
         def ruta(a, b):
@@ -449,9 +447,18 @@ class Hafte:
         return self.kapitel("spejarna") + ut + f'<div class="spejare" style="display:block">{rest}</div>'
 
     def lagren(self) -> str:
-        return (self.kapitel("lagren") + f'<div class="spalter">{self.stycken(self.kap["lagren"]["lines"])}</div>'
-                f'<figure style="margin-top:4.5mm">{self.foto("torpet", "height:54mm", ruta=(0, 6, 100, 85))}<figcaption>Torpet.</figcaption></figure>'
-                f'<figure style="margin-top:3mm">{self.foto("storgarden", "height:54mm", ruta=(0, 6, 100, 85))}<figcaption>Storgården.</figcaption></figure>')
+        """En spalt per gård: vad som skiljer den från den andra, en bild, och vilka som går ut i dess armé (berättelserna i units.json)."""
+        rader = self.kap["lagren"]["lines"]
+        delar = [i for i, r in enumerate(rader) if r.startswith("# ")] + [len(rader)]
+        def folk_(lager):
+            for u in self.d["units"]:
+                for n in u["names"]:
+                    if n["faction"] == lager and n["story"]:
+                        figur = self.bild("vem-" + n["figure"], lambda f=n["figure"]: klipp(f, _hall(f), 0), 10, 10, "", n["name"])
+                        yield f'<div>{figur}<p><b>{self.text(n["name"])}.</b> {self.text(n["story"])}</p></div>'
+        def gard(lager, a, b):
+            return (f'<div>{self.stycken(rader[a:b])}{self.foto(lager, "height:22mm", ruta=(8, 14, 84, 58))}<div class="uppbad">{"".join(folk_(lager))}</div></div>')
+        return self.kapitel("lagren") + f'<div class="gardar">{gard("torpet", *delar[:2])}{gard("storgarden", *delar[1:3])}</div>'
 
     def kartorna(self) -> str:
         def karta(m, b):
