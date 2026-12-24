@@ -70,8 +70,8 @@ public partial class Narrator
                 Prank("kyrktid", e.At);
                 break;
             case GameEventKind.GuestServed:
-                if (mine) Prank("gast", e.At);
-                else if (s.People.Any(p => p.Id == e.Target && p.Owner == _hud.Me)) Prank("gast_hos_oss", e.At);
+                if (mine) Prank("gast", e.At, Lines.ServerOf(s, e.Player));
+                else if (s.People.Any(p => p.Id == e.Target && p.Owner == _hud.Me)) Prank("gast_hos_oss", e.At, Lines.ServerOf(s, e.Player));
                 break;
         }
 

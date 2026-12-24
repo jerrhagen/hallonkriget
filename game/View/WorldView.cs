@@ -43,6 +43,8 @@ public partial class WorldView : Node2D
     private readonly List<(Vector2 At, float Scale)> _clouds = new();
     private Underfoot _underfoot = null!;
     private readonly HashSet<int> _outside = new();
+    private Undergrowth _undergrowth = null!;
+    private Rect2 _view;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
     public FarmLife Life { get; private set; } = null!;
@@ -121,6 +123,7 @@ public partial class WorldView : Node2D
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
         _standing = new List<Sprite2D>?[map.TileCount];
+        TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         _ground = new GroundView { Name = "Mark" };
@@ -137,6 +140,7 @@ public partial class WorldView : Node2D
         AddChild(_objects);
         AddChild(Effects = new Effects(marks));
         _outside.Clear();
+        _undergrowth = new Undergrowth(map, StandingAt);
         Life = new FarmLife(this, _objects, _flat);
         Mascots = new Mascots(match, _objects);
 
@@ -185,7 +189,9 @@ public partial class WorldView : Node2D
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
+        _view = near;
         Life.Advance(seconds, view, zoom);
+        _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
         foreach (var p in _people.Values)
@@ -257,6 +263,7 @@ public partial class WorldView : Node2D
             if (!snap && person.Unit < 0 && (outside != was || view.DroppedOff)) Life.AtDoor(view, was && !outside, outside && !was);
         }
         Life.Tick();
+        _undergrowth.Tick(_people.Values, _view);
         // Efter att alla har flyttat sig men innan de som är borta plockas bort: den slagne ska gå att träffa.
         if (!snap) ShowEvents(state);
         SyncTraps();
@@ -410,7 +417,7 @@ public partial class WorldView : Node2D
             if (b.Def.Id == house) home = b;
             else if (b.Def.StartPeople.Length > 0) home ??= b;
         }
-        AddRunaway(new Runaway(figure, from, home is null ? null : TileCenter(home.Entrance), speed, 7));
+        AddRunaway(new Runaway(figure, from, home is null ? null : TileCenter(home.Entrance), speed, 7, PersonView.PlayerColors[owner % PersonView.PlayerColors.Length]));
     }
 
     /// <summary>Maskinen som föraren har gått ifrån.</summary>

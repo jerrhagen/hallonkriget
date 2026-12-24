@@ -144,6 +144,14 @@ Spelet bygger huset bit för bit ur två bilder, stommen och det färdiga huset,
 
 Stegen, ställningen, kransen, luckorna, högarna efter en rivning och fjärilarna finns i `art/liv/bilder.py`.
 
+## Varianter
+
+Ett hus man bygger flera av ska inte vara samma stämpel. `looks` i `kit/building.py` säger hur många utseenden huset har: ett för stugan och mangårdsbyggnaden, tre för dem man har flest av, två för resten. Varianterna heter `<hus>_b` och `<hus>_c` och ritas av samma modul med samma mått och samma stomme. Kitet ändrar takets ton, brädor och pannor, var lapparna sitter, dörrarnas färg och Torpets skorstenar, flyttar och byter kryddorna på gården (`KRYDDOR` i `props.py`) och ställer dit en eller två saker till. Det som säger vad huset är till för står kvar.
+
+Husen spegelvänds inte: ljuset kommer uppifrån vänster i hela bilden, och på 2×2 sitter dörren i högra halvan.
+
+I egen kod ger `c.annan("nyckel")` slumpen för varianten, eller `None` i grundutförandet. Använd aldrig husets vanliga slump till något som bara finns i en variant: då ändras grundbilden.
+
 ## Undvik
 
 - Raka linjer, räta vinklar, spegelsymmetri och jämna mellanrum.
@@ -199,7 +207,9 @@ Torpets folk bor under golvtiljorna och klär sig i det som ramlat ner. De är n
 ## Lägren och soldaterna
 
 - Torpet är små runda figurer i rost, senap, mossa och ull. Storgården är människor i blått, vitt och grått. Blå tröja hör till Storgården; röd, gul och brun till Torpet.
-- Varje enhet har en egen siluett, i båda lägren: räfsbrigaden har hjälm ur köket (kaffekopp, durkslag) och räfsan högt, högaffelgardet är brett med mössa, lock och en plåt på bröstet (grytlapp, bakplåt), slangbellepojkarna är små, vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
+- Varje enhet har en egen siluett, och den är olika i de två lägren. **Torpets armé är det som blev över:** inga två har likadan hjälm, och allt är lagat eller hopsnickrat. Krattkompaniet har krattor av gafflar och hjälmar ur köket, Dörrvakten går bakom var sin dörr, Gummibandet har armborst med klädnypa, Kaffepysslingen en panna större än han själv. **Storgårdens armé är ett uppbåd:** folket är olika, men mössan, armbindeln och redskapet är lika på alla. Räfsbrigaden har båtmössa, Högaffelgardet brandhjälm och såll på bröstet.
+- Armbindeln (vit med blå rand, `bindel` i `Drakt`) har alla på Storgården som slåss, också hästen, och ingen på Torpet.
+- Vedkastaren har ved på ryggen och vedskiva eller kastrull på huvudet, rekryten ett rött knyte.
 
 ## Linje, färg och skugga
 

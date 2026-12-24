@@ -170,26 +170,79 @@ def _hona():
 GAS = "#f1ede2"
 
 
-def _gas():
-    def kropp(c):
-        c.form([(-25, -30), (-38, -36), (-36, -29), (-30, -20), (-18, -12), (0, -10), (15, -14), (22, -24), (18, -35), (4, -37), (-12, -36)], GAS, 1.7)
+# Torpets gäss är lantras: vita med brun sadel och brunt huvud, eller grå rakt igenom.
+BRUNGAS, GRAGAS = "#8d7a62", "#a8a092"
 
-    def vinge(c):
-        c.form([(12, -30), (0, -34), (-16, -32), (-31, -27), (-22, -24), (-24, -20), (-13, -20), (-13, -16), (2, -18), (11, -23)], "#cfc8b8", 1.4)
+
+def _gaskropp(farg, sadel=None):
+    def rita(c):
+        q = c.form([(-25, -30), (-38, -36), (-36, -29), (-30, -20), (-18, -12), (0, -10), (15, -14), (22, -24), (18, -35), (4, -37), (-12, -36)], farg, 1.7)
+        if sadel:
+            with c.klipp(q):
+                c.yta([(-34, -40), (8, -42), (14, -33), (2, -25), (-20, -22), (-32, -26)], sadel)
+            c.kontur(q, 1.5)
+    return rita
+
+
+def _gasvinge(farg):
+    def rita(c):
+        c.form([(12, -30), (0, -34), (-16, -32), (-31, -27), (-22, -24), (-24, -20), (-13, -20), (-13, -16), (2, -18), (11, -23)], farg, 1.4)
         for a in ([(-20, -26), (-6, -28)], [(-12, -21), (0, -24)]):
             c.strek(a, 0.8, opacity=0.6)
+    return rita
 
-    def huvud(c):
-        c.form([(8, -28), (14, -42), (13, -56), (15, -67), (24, -71), (31, -66), (30, -59), (24, -56), (24, -44), (23, -28), (16, -21)], GAS, 1.7)
+
+def _gashuvud(farg, topp=None):
+    def rita(c):
+        q = c.form([(8, -28), (14, -42), (13, -56), (15, -67), (24, -71), (31, -66), (30, -59), (24, -56), (24, -44), (23, -28), (16, -21)], farg, 1.7)
+        if topp:
+            with c.klipp(q):
+                c.yta([(10, -74), (34, -74), (34, -56), (25, -54), (24, -46), (12, -44)], topp)
+            c.kontur(q, 1.5)
         c.form([(30, -67), (37, -63), (44, -60), (43, -57.5), (30, -58)], "#e08a3a", 1.4, skugga=0.12)
         c.strek([(31, -61), (42, -59.6)], 0.8)
         c.dot(24.5, -64.5, 1.8)
         c.strek([(21, -69), (27, -68)], 1.3)
+    return rita
 
+
+def sassnipa(c: Duk):
+    """Mårtensgåsens hjälm: såssnipan som var dukad åt henne."""
+    c.band([(8, -72), (0, -76), (-3, -84), (5, -88), (10, -82)], 2.5, "#f4efe2", 1.0)
+    c.form([(15, -68.4), (13, -71, 1), (28, -71, 1), (27, -68), (21, -66.6)], "#f4efe2", 1.2, skugga=0.2)
+    c.form([(5.4, -82, 1), (20, -79.6), (34, -81), (43, -86.6, 1), (41, -78), (33, -71), (24, -69), (12, -70.4), (6.4, -75)], "#f4efe2", 1.5, skugga=0.24)
+    c.form([(8, -81.8), (20, -79.4), (34, -80.6), (26, -84.4), (14, -84.6)], "#8a5a34", 1.0, skugga=0.1)       # sås kvar
+    c.strek([(6.6, -77.6), (20, -75.2), (38, -79)], 1.8, "#6f8fb4", spets=False)
+    c.form([(38, -80.6), (41.4, -76), (40.4, -72.6), (38, -73.4)], "#8a5a34", 0.7, skugga=0)       # och en droppe i pipen
+
+
+def rosett(c: Duk):
+    """Första pris på lantbruksutställningen, i blått och gult."""
+    for x, y in ((14, -12), (22, -13)):
+        c.form([(18, -23), (x - 2, y + 2, 1), (x + 1, y - 1, 1), (x + 4, y + 2, 1), (21, -23)], "#3f66a0", 1.0, skugga=0.1)
+    kant = []
+    for i in range(16):
+        a, r = TAU * i / 16, 7.6 if i % 2 else 6.2
+        kant.append((18.4 + r * math.cos(a), -25.4 + r * math.sin(a)))
+    c.form(kant, "#3f66a0", 1.2, skugga=0.12)
+    c.form(oval(18.4, -25.4, 3.8, 3.8), "#e6bf45", 1.0, skugga=0.1)
+
+
+def _utan(delar, *namn):
+    return {k: v for k, v in delar.items() if k not in namn}
+
+
+def _gas():
     def band(c):
         """Halsduken som stridsgässen har: vit här, färgas i spelet så att man ser vems de är."""
         c.form([(10, -44, 1), (18, -41), (26, -45, 1), (26, -38, 1), (18, -34), (11, -37, 1)], "#ffffff", 1.5, skugga=0.12)
         c.form([(12, -39, 1), (4, -34), (-2, -25, 1), (6, -24, 1), (12, -31), (17, -36, 1)], "#ffffff", 1.4, skugga=0.12)
+
+    def halsband(c):
+        """Paradgåsens sidenband, knutet i nacken. Vitt här och färgat i spelet."""
+        c.form([(11, -40), (2, -48), (-3, -42), (2, -36), (10, -36)], "#ffffff", 1.3, skugga=0.14)
+        c.form([(12, -37), (5, -30), (7, -23, 1), (13, -27), (15, -35)], "#ffffff", 1.2, skugga=0.12)
+        c.form([(11, -42, 1), (18, -40), (25, -42, 1), (25, -36, 1), (18, -34), (11, -36, 1)], "#ffffff", 1.4, skugga=0.12)
 
     def ga(p, t):
         _fagel_ga(1.0, 28, 4)(p, t)
@@ -215,16 +268,22 @@ def _gas():
         p.vrid("vinge", 25 + 55 * a + 10 * math.sin(TAU * t * 3))
 
     delar = {
-        "kropp": (None, (0, -14), kropp),
+        "kropp": (None, (0, -14), _gaskropp(GAS)),
         "ben1": ("kropp", (3, -14), _fagelben(3, "#e08a3a", -14, 1.4)),
         "ben2": ("kropp", (-4, -14), _fagelben(-4, "#e08a3a", -14, 1.4)),
-        "huvud": ("kropp", (15, -28), huvud),
-        "vinge": ("kropp", (10, -30), vinge),
+        "huvud": ("kropp", (15, -28), _gashuvud(GAS)),
+        "hatt": ("huvud", (22, -70), None),
+        "vinge": ("kropp", (10, -30), _gasvinge("#cfc8b8")),
         "band": ("huvud", (18, -40), None),
+        "rosett": ("kropp", (18, -26), None),
     }
-    docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "band", "vinge"],
+    marten = {"kropp": _gaskropp(GAS, BRUNGAS), "vinge": _gasvinge("#7d6b55"), "huvud": _gashuvud(GAS, BRUNGAS), "band": band}
+    gra = {"kropp": _gaskropp(GRAGAS), "vinge": _gasvinge("#857c6e"), "huvud": _gashuvud(GRAGAS), "band": band}
+    docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "band", "rosett", "vinge"],
           {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}, 72,
-          {"gas": {}, "gasskvadronen": {"band": band}}, skugga=66)
+          {"gas": {}, "gas_marten": marten | {"hatt": sassnipa}, "gas_marten_2": gra, "gas_marten_3": marten, "gas_gra": _utan(gra, "band"), "gas_brun": _utan(marten, "band"),
+           "gas_parad": {"band": halsband, "rosett": rosett}}, skugga=66)
+    RIGG.figurer["gas_marten"].hojd = 88        # med såssnipan
 
 
 # ---------------------------------------------------------------------------
@@ -462,8 +521,10 @@ def _ko():
         o, u = ben(x, BRUN if k in ("ben1", "ben3") else morkare(BRUN, 0.25), bak)
         delar[k] = ("kropp", (x, -54), o)
         delar[k + "u"] = (k, (x, -27), u)
+    # Det som bara Rosa har (armedjur.py): mattan, kransen och någon på ryggen
+    delar |= {"tacke": ("kropp", (0, -94), None), "sits": ("kropp", (-6, -95), None), "krans": ("huvud", (60, -112), None)}
     fot = [("ben1u", 39, 0), ("ben2u", 29, 0), ("ben3u", -45, 0), ("ben4u", -54, 0)]
-    docka("ko", delar, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "huvud"],
+    docka("ko", delar, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "tacke", "barn1", "huvud", "krans"],
           {"ga": Rorelse(_gangart(fot, 19, lyft=0.06, gung=0.8, nick=3, trav=False), 12, 76), "vila": Rorelse(_sta(5, 14), 24, fart=8),
            "ata": Rorelse(_beta(72, 14, 3), 28, fart=8), "sla": Rorelse(_buffa(8, 14), 10, om=False)}, 125, skugga=150)
 
@@ -717,8 +778,9 @@ def _samla():
     _ko()
     _far()
     _hundar()
-    from animals import maskiner
+    from animals import armedjur, maskiner
     maskiner.samla(RIGG)
+    armedjur.samla(RIGG)
 
 
 def bygg(mapp) -> None:

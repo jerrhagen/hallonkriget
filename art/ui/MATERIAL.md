@@ -71,7 +71,7 @@ Varor: `game/art/goods/<id>.png`, 128×128, för 24–64 px. Symboler: `game/art
 | Lager och byggnad | `sparra` (varan är spärrad), `oppna` (varan släpps in), `prioritet_1`–`prioritet_3`, `utbilda`, `sang` (sovplatser) |
 | Spelet | `paus`, `hastighet_1`, `hastighet_2`, `spara`, `ladda`, `meny`, `stang`, `varning` |
 | Kampanjen | `klart` (målet är nått), `klocka` (tiden som är kvar) |
-| Berättaren och gruppen | `tidning` (loggen), `medalj`, `patron` (gubbens skott) |
+| Berättaren och gruppen | `tidning` (loggen), `bok` (Gårdsboken), `medalj`, `patron` (gubbens skott) |
 | Armén | `anfall`, `ga`, `halt`, `vand_vanster`, `vand_hoger`, `fler_rader`, `farre_rader`, `dela`, `sla_ihop`, `mata` |
 
 ### På ryggen
@@ -95,8 +95,5 @@ Målade bilder som visas i en enda storlek. En enhet i gränssnittet är två bi
 | `slutscen_folk_t`, `slutscen_folk_s` | en ruta à 130×176 per slag | `slutscen.py` | Vinnarens folk |
 | `slutscen_djur` | 8 rutor à 170×130 | `slutscen.py` | Sixten och Major, sittande och liggande, och fåglarna vid sina fat |
 | `slutscen_strale`, `slutscen_termos` | 8×40, 40×80 | `slutscen.py` | Kaffet på väg ner, och termosen när ingen serverar |
-| `efter_midsommar` | 380×330 | `midsommar.py` | Bredvid dagboken efter uppdrag 1. Ett annat uppdrag får sin bild av en fil som heter `efter_<id>` |
-| `kartbord_*` | se `kartbord.json` | `kartbord.py` | Kampanjens kartbord. `kartbord_bord` upprepar sig i sidled. Husen på kartan är spelets egna bilder |
-| `papper_dagbok`, `papper_brev`, `papper_tidning` | 480×330 | `kartbord.py` | Texten efter ett uppdrag |
-| `skordefest` | 800×400 | `skordefest.py` | Epilogen |
+| `kartbord_*` | se `kartbord.json` | `kartbord.py` | Kampanjens kartbord. `kartbord_bord` upprepar sig i sidled. Husen på kartan är spelets egna bilder. Kampanjens övriga bilder, med bilderboken, tidningen och träpjäserna, ligger i `game/art/berattelse/` och ritas av `art/berattelse/` |
 | `slutscen_kopp` | 22×22 | `slutscen.py` | En kopp |

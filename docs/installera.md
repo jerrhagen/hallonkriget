@@ -62,6 +62,10 @@ Om det inte går:
 1. Packa upp filen, och starta `Hallonkriget.x86_64` i mappen som kom fram. I en terminal: `tar xf Hallonkriget-*-linux.tar.gz` och `./Hallonkriget/Hallonkriget.x86_64`.
 2. På Steam Deck: gör det i skrivbordsläget. Högerklicka sedan på filen och välj Add to Steam, så finns spelet i spelläget också. Spelet styrs med mus, så använd styrplattan, eller koppla in en mus.
 
+## Handboken
+
+`Handboken.pdf` ligger i spelets mapp på Windows och Linux, och på [sidan där du hämtade spelet](https://github.com/jerrhagen/hallonkriget/releases/latest) för alla. Den är på 32 sidor och går att skriva ut som ett häfte i A5. Läs sidorna om de första tio minuterna innan du börjar. Resten går att slå upp i spelet: tryck **B**.
+
 ## När det kommer en ny version
 
 ![Menyn säger att en ny version finns](bilder/menyn.jpg)
@@ -77,6 +81,8 @@ Packa upp den nya versionen som första gången och släng den gamla mappen. På
 | Windows | `%APPDATA%\Godot\app_userdata\Hallonkriget` |
 | Mac | `~/Library/Application Support/Godot/app_userdata/Hallonkriget` |
 | Linux | `~/.local/share/godot/app_userdata/Hallonkriget` |
+
+Spelet sparar också av sig självt: när du lämnar en match, och var femte minut medan du spelar. Skulle det stängas oväntat står det under Fortsätt i menyn, och du är tillbaka där det sparades senast. Under Ladda ligger de tre senaste. En match mot kompisar går inte att fortsätta.
 
 Har spelets regler ändrats går det inte att fortsätta en match som är sparad i den gamla versionen. Då står det under Ladda, med vilken version den hör till. Spela klart den först om den är viktig. Kampanjen påverkas inte: de uppdrag du har klarat är klarade.
 

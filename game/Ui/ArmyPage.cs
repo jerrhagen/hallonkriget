@@ -98,7 +98,7 @@ public partial class ArmyPage : Page
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
         b.AddChild(row.With(Icons.Unit(Hud.Data, unit, Hud.Faction, 36), count, mood, order));
-        Hud.Card.Explain(b, c => c.Title(unit.Name).Line(GroupStatus.Of(Hud, g).Text));
+        Hud.Card.Explain(b, c => c.Title(Catalog.UnitName(unit, Hud.Faction)).About(BookTopic.Of(unit)).Line(GroupStatus.Of(Hud, g).Text));
         Live(() =>
         {
             count.Text = g.Members.Count.ToString();
@@ -135,7 +135,7 @@ public partial class ArmyPage : Page
             foreach (int unit in kinds) faces.AddChild(Icons.Unit(Hud.Data, Hud.Data.Units[unit], Hud.Faction, faceWidth / kinds.Count));
             head.AddChild(faces);
         }
-        var name = Style.Title(alone ? first.Name : $"{chosen.Count} grupper").Fill();
+        var name = Style.Title(alone ? Catalog.UnitName(first, Hud.Faction) : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
         int size = 20;
         while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
@@ -143,7 +143,7 @@ public partial class ArmyPage : Page
         if (alone)
         {
             name.MouseFilter = MouseFilterEnum.Stop;
-            Hud.Card.Explain(name, c => c.Title(first.Name).Line(Catalog.Describe(first)).Line(Catalog.Strength(first)));
+            Hud.Card.Explain(name, c => c.Title(Catalog.UnitName(first, Hud.Faction)).About(BookTopic.Of(first)).Line(Catalog.Describe(first, Hud.Faction)).Line(Catalog.Strength(first)));
         }
         var status = Style.Small("");
         status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -222,7 +222,7 @@ public partial class ArmyPage : Page
         });
         Hud.Card.Explain(feed, c =>
         {
-            c.Title("Mata").Line("Kaffedrängen går till dem med mat. Utan dräng går de själva till kafferepet och kommer sedan tillbaka.");
+            c.Title("Mata").Line($"{Hud.Data.Units.First(u => u.Server).NameIn(Hud.Faction)} går till dem med mat. Annars går de själva till kafferepet och kommer sedan tillbaka.");
             if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Hero) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
         });
         return feed;

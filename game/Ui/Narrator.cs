@@ -152,7 +152,7 @@ public partial class Narrator : PanelContainer
             if (e.Kind == GameEventKind.NoCoffee && e.Player == _hud.Me && !dry)
             {
                 dry = true;
-                Tell(!AnyCoffee() ? "utan_kaffe_slut" : Soldiers().Any(p => _hud.Data.Units[p.Unit].Server) ? "utan_kaffe_med_drang" : "utan_kaffe", e.At);
+                Tell(!AnyCoffee() ? "utan_kaffe_slut" : Soldiers().Any(p => _hud.Data.Units[p.Unit].Server) ? "utan_kaffe_med_barare" : "utan_kaffe", e.At, Lines.ServerOf(_hud.State, _hud.Me));
             }
         }
         if (tick % GameState.TicksPerSecond != 0) return;
@@ -306,7 +306,7 @@ public partial class Narrator : PanelContainer
         // Gubbarna har namn.
         string Unit(Person? p) => p is null ? "" : NarratorLines.UnitName(_hud.State, p.Unit, p.Owner);
         string clock = ClockNow();
-        // Möter räfsbrigaden en räfsbrigad ska det gå att höra vems som är vems.
+        // Möter en räfsbrigad en räfsbrigad, när två gårdar är av samma sort, ska det gå att höra vems som är vems.
         string de = Unit(foe) == Unit(front) ? $"{Unit(foe)} från andra sidan" : Unit(foe);
         string key = Unit(foe) == "" ? "sammanstotning_okand" : front.Unit < 0 ? "overfall" : "sammanstotning";
         Tell(key, front.Tile, ("tid", clock), ("plats", NarratorLines.PlaceOf(_hud.State, front.Tile, _hud.Me)),

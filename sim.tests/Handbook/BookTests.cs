@@ -1,0 +1,146 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Handbook;
+
+namespace Hallonkriget.Sim.Tests.Handbook;
+
+/// <summary>Texterna i data/handboken.json: att allt som finns i spelet har en, och att inget tal i dem är skrivet för hand.</summary>
+public class BookTests
+{
+    internal static readonly Book Book = Book.Read(TestData.Game, TestData.Read);
+
+    [Fact]
+    public void EverythingInTheGameHasAText()
+    {
+        var missing = new List<string>();
+        foreach (var b in TestData.Game.Buildings) if (Book.For(b) is not { Text.Length: > 0, Advice.Length: > 0 }) missing.Add(b.Id);
+        foreach (var u in TestData.Game.Units) if (Book.For(u) is not { Text.Length: > 0, Strong.Length: > 0, Weak.Length: > 0 }) missing.Add(u.Id);
+        foreach (var g in TestData.Game.Goods) if (Book.For(g).Length == 0) missing.Add(g.Id);
+        foreach (var p in TestData.Game.Professions) if (Book.For(p).Length == 0) missing.Add(p.Id);
+        Assert.True(missing.Count == 0, "Saknar text i data/handboken.json: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    public void TheSpeedOfAUnitIsTheOneInTheData()
+    {
+        using var doc = JsonDocument.Parse(TestData.Read("units.json"));
+        var speeds = doc.RootElement.GetProperty("units").EnumerateArray().Where(u => u.TryGetProperty("speed", out _))
+            .ToDictionary(u => u.GetProperty("id").GetString()!, u => u.GetProperty("speed").GetInt32());
+        foreach (var u in TestData.Game.Units.Where(u => u.Fixed is null)) Assert.Equal(speeds[u.Id], Book.Speed(u));
+    }
+
+    [Fact]
+    public void AUnitHasTheNameItHasOnEachFarm()
+    {
+        string Names(string id) => string.Join(", ", Links.Names(TestData.Game.Units.Single(u => u.Id == id)).Select(n => $"{n.Camp}:{n.Name}"));
+        Assert.Equal("Torpet:Krattkompaniet, Storgarden:Räfsbrigaden", Names("rafsbrigaden"));
+        Assert.Equal("Torpet:Vedkatapulten", Names("vedkatapulten"));
+        Assert.Equal(":Vedtraven", Names("vedtraven"));
+    }
+
+    [Fact]
+    public void NoTextIsAboutSomethingThatIsGone()
+    {
+        using var doc = JsonDocument.Parse(TestData.Read("handboken.json"));
+        var known = new Dictionary<string, HashSet<string>>
+        {
+            ["hus"] = TestData.Game.Buildings.Select(b => b.Id).ToHashSet(),
+            ["enheter"] = TestData.Game.Units.Select(u => u.Id).ToHashSet(),
+            ["varor"] = TestData.Game.Goods.Select(g => g.Id).ToHashSet(),
+            ["folk"] = TestData.Game.Professions.Select(p => p.Id).ToHashSet(),
+        };
+        var gone = new List<string>();
+        foreach (var (part, ids) in known)
+            foreach (var e in doc.RootElement.GetProperty(part).EnumerateObject()) if (!ids.Contains(e.Name)) gone.Add($"{part}.{e.Name}");
+        Assert.True(gone.Count == 0, "Finns inte i spelet längre: " + string.Join(", ", gone));
+    }
+
+    /// <summary>Ett tal i en text ska hämtas ur datan, så att det följer med när datan ändras. Det som inte finns där skrivs {=1889}.</summary>
+    [Fact]
+    public void NoNumberIsWrittenByHand()
+    {
+        using var doc = JsonDocument.Parse(TestData.Read("handboken.json"));
+        var words = new Regex(@"\d|\b(två|tre|fyra|fem|sex|sju|åtta|nio|tio|elva|tolv|tretton|fjorton|femton|sexton|sjutton|arton|nitton|tjugo|trettio|fyrtio|femtio|sextio|hundra)\b",
+            RegexOptions.IgnoreCase);
+        var found = new List<string>();
+        void Look(JsonElement e, string path)
+        {
+            if (e.ValueKind == JsonValueKind.Object) foreach (var p in e.EnumerateObject()) Look(p.Value, path + "." + p.Name);
+            if (e.ValueKind == JsonValueKind.Array) for (int i = 0; i < e.GetArrayLength(); i++) Look(e[i], $"{path}.{i}");
+            if (e.ValueKind != JsonValueKind.String) return;
+            string text = Regex.Replace(e.GetString()!, @"\{[^}]*\}|\bF\d\b", "");
+            if (words.Match(text) is { Success: true } m) found.Add($"{path}: \"{m.Value}\" i \"{e.GetString()}\"");
+        }
+        foreach (var p in doc.RootElement.EnumerateObject())
+            if (p.Name is not ("_kommentar" or "tangenter")) Look(p.Value, p.Name);
+        Assert.True(found.Count == 0, "Tal som är skrivna för hand:\n" + string.Join("\n", found));
+    }
+
+    [Fact]
+    public void NothingIsLeftUnfilled()
+    {
+        var texts = Book.Chapters.SelectMany(c => c.Lines.Append(c.Lead).Append(c.Title))
+            .Concat(new[] { Book.People, Book.Screen, Book.Steps, Book.Advice }.SelectMany(l => l).SelectMany(e => new[] { e.Title, e.Text }))
+            .Concat(Book.Colophon).Concat(Book.Chains.SelectMany(c => new[] { c.Title, c.Text }))
+            .Concat(TestData.Game.Buildings.SelectMany(b => new[] { Book.For(b).Text, Book.For(b).Advice }));
+        Assert.All(texts, t => { Assert.False(string.IsNullOrWhiteSpace(t)); Assert.DoesNotContain("{", t); Assert.DoesNotContain("  ", t); });
+        Assert.Equal(10, Book.Advice.Count);
+        Assert.Equal(4, Book.People.Count);
+    }
+
+    /// <summary>Varje karta som går att välja i menyn (den har ett namn) står i handboken, och inga andra.</summary>
+    [Fact]
+    public void EveryMapIsInTheBook()
+    {
+        var files = Directory.GetFiles(Path.Combine(ArchitectureTests.RepoRoot(), "data", "maps"), "*.json").Select(Path.GetFileNameWithoutExtension);
+        Assert.Equal(files.Where(id => TestData.Map(id!).Name.Length > 0).Order(), Book.Maps.Order());
+    }
+
+    [Theory]
+    [InlineData("{units.rafsbrigaden.attack}", "units.json", "units", "rafsbrigaden", "attack")]
+    [InlineData("{buildings.boden.storage}", "buildings.json", "buildings", "boden", "storage")]
+    public void NumbersComeFromTheFile(string text, string file, string list, string id, string key)
+    {
+        using var doc = JsonDocument.Parse(TestData.Read(file));
+        int expected = doc.RootElement.GetProperty(list).EnumerateArray().Single(e => e.GetProperty("id").GetString() == id).GetProperty(key).GetInt32();
+        Assert.Equal(expected.ToString(), Read().Fill(text));
+    }
+
+    [Fact]
+    public void NumbersCanBeWrittenInMoreThanOneWay()
+    {
+        // Egen data, så att provet inte bryr sig om vad spelets siffror är.
+        string File(string name) => name == "humor.json" ? """{"en":1,"tre":3,"tid":180,"lista":[{"id":"a","n":[7,40]}]}""" : "{}";
+        var n = new Numbers(TestData.Game, File, maps: 5);
+        Assert.Equal("Tre och tre", n.Fill("{Ord:humor.tre} och {ord:humor.tre}"));
+        Assert.Equal("var tredje, 3 minuter, tre minuter", n.Fill("var {ordning:humor.tre}, {minuter:humor.tid} minuter, {ord:minuter:humor.tid} minuter"));
+        Assert.Equal("ett en", n.Fill("{ord:humor.en} {en:humor.en}"));
+        Assert.Equal("7 fyrtio 1889", n.Fill("{humor.a.n.0} {ord:humor.lista.a.n.1} {=1889}"));
+        Assert.Equal("5 fem", n.Fill("{antal.kartor} {ord:antal.kartor}"));
+        Assert.Equal("[humor.tre=3] 4", n.Fill("{humor.tre} {=4}", (path, value) => $"[{path}={value}]"));
+        foreach (string wrong in new[] { "{humor.inte}", "{humor.a}", "{inte.alls}", "{konstigt:humor.tre}", "{regel.inte}", "{humor.tre", "{minuter:humor.tre}" })
+            Assert.Throws<GameDataException>(() => n.Fill(wrong));
+    }
+
+    /// <summary>Det som sägs om när folk blir hungriga stämmer med en riktig match: den första lämnar sitt arbete den minuten.</summary>
+    [Fact]
+    public void TheFirstHungryLeavesWhenTheBookSays()
+    {
+        int minute = Read().Lookup("regel.forsta_hungriga");
+        var map = TestData.Map("grannarna");
+        var state = GameState.NewMatch(MatchSetup.OnMap(1, map, TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)));
+        int eatAt = TestData.Game.Mood.EatAt;
+        while (state.People.All(p => p.Mood > eatAt) && state.TickCount < 30 * 600) state.Tick(Array.Empty<Hallonkriget.Sim.Commands.Command>());
+        Assert.InRange(state.TickCount / 600.0, minute - 0.75, minute + 0.75);
+    }
+
+    internal static Numbers Read() => new(TestData.Game, TestData.Read, Book.Maps.Count);
+
+    [Fact]
+    public void EveryHouseAndGoodIsInOneGroup()
+    {
+        Assert.Equal(Enumerable.Range(0, TestData.Game.Buildings.Count), Book.HouseGroups.SelectMany(g => g.Items).Order());
+        Assert.Equal(Enumerable.Range(0, TestData.Game.Goods.Count), Book.GoodGroups.SelectMany(g => g.Items).Order());
+    }
+}

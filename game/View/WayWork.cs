@@ -13,7 +13,7 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public partial class WayWork : Node2D
 {
-    private const int Specks = 90;
+    private const int Specks = 90, Pebbles = 420;
 
     /// <summary>Så länge ligger fläckarna kvar när rutan är målad, medan marken under dem byts.</summary>
     private const float Fade = 0.8f;
@@ -75,16 +75,17 @@ public partial class WayWork : Node2D
             float done = 1 - job.Left / (float)Mathf.Max(1, job.Total), alpha = 1 - job.Fading / Fade;
             var r = new TileRandom(tile.X, tile.Y, job.Gravel ? 71 : 70);
             var tones = job.Gravel ? Stone : Soil;
-            float half = job.Gravel ? 0.33f : 0.26f;
-            for (int i = 0; i < Specks; i++)
+            float half = job.Gravel ? 0.45f : 0.26f;
+            int specks = job.Gravel ? Pebbles : Specks;
+            for (int i = 0; i < specks; i++)
             {
                 // Inifrån och ut: gruset krattas från högen, och stigen nöts från mitten
-                float share = (i + 0.5f) / Specks, angle = r.Next() * Mathf.Tau, reach = Mathf.Sqrt(r.Next());
-                float size = r.Range(3.5f, 9), tone = r.Next();
+                float share = (i + 0.5f) / specks, angle = r.Next() * Mathf.Tau, reach = Mathf.Sqrt(r.Next());
+                float size = job.Gravel ? r.Range(1.8f, 4.6f) : r.Range(3.5f, 9), tone = r.Next();
                 if (share > done) continue;
                 var at = new Vector2(tile.X + 0.5f, tile.Y + 0.5f) + new Vector2(Mathf.Cos(angle) * 0.5f, Mathf.Sin(angle) * half) * reach * Mathf.Lerp(0.45f, 1, done);
                 DrawSetTransform(Lay.Point(_field.Shown(at, Ground.Path) * WorldView.Tile), angle, new Vector2(1, 0.55f));
-                DrawCircle(Vector2.Zero, size, tones[(int)(tone * tones.Length)] with { A = 0.75f * alpha });
+                DrawCircle(Vector2.Zero, size, tones[(int)(tone * tones.Length)] with { A = (job.Gravel ? 1 : 0.75f) * alpha });
             }
             if (!job.Gravel || done > 0.95f) continue;
             var heap = Lay.Point(_field.Shown(new Vector2(tile.X + 0.5f, tile.Y + 0.56f), Ground.Path) * WorldView.Tile);

@@ -22,7 +22,7 @@ namespace Hallonkriget.Game;
 ///
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
-/// --scen=bygge|rivning spelar upp ett bygge eller en rivning vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
+/// --scen=bygge|rivning|ras spelar upp ett bygge, en rivning eller ett hus som någon bryter sig igenom vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
@@ -37,6 +37,7 @@ public partial class Vyprov : Node2D
     private int _wait, _view;
     private double _measure, _measured, _worst, _slowestTick;
     private int _frames, _slow;
+    private double _cpu, _gpu;
     private string _scene = "";
     private double _seconds, _played;
     private bool _glides, _measuresPaths;
@@ -172,7 +173,7 @@ public partial class Vyprov : Node2D
         var watch = System.Diagnostics.Stopwatch.StartNew();
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
-        if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera);
+        if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera, _world);
         if (_measuresPaths) MeasurePaths();
         if (_seconds > 0)
         {
@@ -194,12 +195,17 @@ public partial class Vyprov : Node2D
         if (--_wait > 0) return;
         if (_measure > 0)
         {
+            var screen = GetViewport().GetViewportRid();
+            RenderingServer.ViewportSetMeasureRenderTime(screen, true);
+            _cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(screen);
+            _gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(screen);
             _measured += delta;
             _worst = Math.Max(_worst, delta);
             _frames++;
             if (delta > 1 / 60.0) _slow++;
             if (_measured < _measure) return;
-            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, {_slow} av {_frames} över 16,7 ms, sämsta {_worst * 1000:F1} ms, sämsta tick {_slowestTick:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop");
+            GD.Print($"Vy {_view}: {_frames / _measured:F0} bilder/s i snitt, {_slow} av {_frames} över 16,7 ms, sämsta {_worst * 1000:F1} ms, sämsta tick {_slowestTick:F1} ms, {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} ritanrop, ritning på processorn {_cpu / _frames:F2} ms, på grafikkortet {_gpu / _frames:F2} ms");
+            (_cpu, _gpu) = (0, 0);
             (_measured, _frames, _worst, _slow, _slowestTick) = (0, 0, 0, 0, 0);
         }
         else if (_screenshot != "")

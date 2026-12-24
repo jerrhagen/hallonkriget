@@ -15,7 +15,7 @@ from people.attribut import FISKEVINKEL, NAPPVINKEL
 from people.kroppsdelar import Matt
 
 TAU = math.tau
-HALL = ("fri", "axel", "hang", "hand", "stav", "fram", "bar", "ok", "vapen")
+HALL = ("fri", "axel", "hang", "hand", "stav", "fram", "bar", "ok", "vapen", "bricka", "gevar")
 
 
 def skelett(m: Matt) -> Skelett:
@@ -168,6 +168,11 @@ def sta(p: Pose, brett: float = 0.0, knabojning: float = 0.0) -> None:
     marken(p)
 
 
+def ratt_upp(p: Pose) -> None:
+    """Skölden hänger rätt upp vad armen än gör. På ett runt lock syns det inte, men på en dörr."""
+    p.vrid("andra", -p.global_vridning("armB_u"))
+
+
 # ---------------------------------------------------------------------------
 # Gång
 
@@ -289,6 +294,20 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
                 x, y = axel(p, s)
                 na(p, s, x - u * 0.44 * L, y + 0.1 * L, boj=u)
         p.vrid("over", -p.global_vridning("kropp") + 1.8 * gung)
+    elif hall == "bricka":
+        # Brickan vågrät framför sig, med en hand i var kant
+        _bar_bricka(p, 0.62, 0.52 + 0.015 * gung, 1.2 * gung)
+    elif hall == "gevar":
+        # Snett över bröstet, med båda händerna om stocken
+        if side:
+            na_rel(p, "F", 0.34, 0.56 + 0.02 * gung)
+            rikta(p, 34 + 2 * gung)
+            na(p, "B", *langs(p, -0.46 * L))
+        else:
+            x, y = axel(p, "F")
+            na(p, "F", x + ut * 0.16 * L, y + (0.62 + 0.02 * gung) * L, boj=ut)
+            rikta(p, ut * 34)
+            na(p, "B", *langs(p, -0.5 * L), boj=-ut)
     elif hall == "vapen":
         # Räfsa, högaffel och lans snett framför sig, beredd
         if side:
@@ -300,6 +319,23 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             na(p, "F", x + ut * 0.15 * L, y + (0.55 + 0.02 * gung) * L, boj=ut)
             rikta(p, -ut * 14)
             _armar_fria(p, fas, sving, sidor="B")
+
+
+def _bar_bricka(p: Pose, fx: float, fy: float, lut: float = 0.0) -> None:
+    L = armlangd(p.sk.matt)
+    k = 1 if p.sk.matt.namn == "pyssling" else 1.28
+    ut = 1 if p.vy == "fram" else -1
+    if p.vy == "sida":
+        na_rel(p, "F", fx, fy)
+        rikta(p, lut)
+        x, y = p.punkt("verktyg", 17 * k, 2)
+        na(p, "B", x, y)
+        return
+    y = axel(p, "F")[1] + fy * L
+    halva = 19 * k
+    na(p, "F", -ut * halva, y, boj=ut)
+    rikta(p, lut)
+    na(p, "B", ut * halva, y, boj=-ut)
 
 
 @dataclass(frozen=True)
@@ -441,6 +477,8 @@ def ga(hall: str, takt: str = "ga"):
         p.vrid("kjol", 3.5 * math.sin(fas + 0.5))
         _pa_marken(p, t, k)
         _hall(p, hall, fas, k.armar)
+        if hall in ("vapen", "axel"):
+            ratt_upp(p)
         p.vrid("rygg", 2.6 * math.sin(fas * 2 + 1.7))
         if not liten:
             p.vrid("vara", 1.6 * math.sin(fas * 2 + 1.7))
@@ -502,6 +540,10 @@ GRAV = tvahands([
     (0.82, (0.60, 0.05, 74, -4, 4, -4)), (1.0, (0.52, 0.45, 160, 18, 12, 10))], grepp=-0.6)
 KRATTA = tvahands([
     (0.0, (0.52, 0.22, 122, 16, 8, 8)), (0.45, (0.84, 0.30, 116, 27, 12, 10)), (0.55, (0.84, 0.36, 118, 27, 12, 10)), (1.0, (0.52, 0.22, 122, 16, 8, 8))], grepp=-0.55)
+# Långa drag uppifrån och ner på väggen framför
+MALA = tvahands([
+    (0.0, (0.72, -0.50, 48, 2, 3, -10)), (0.10, (0.84, -0.46, 58, 5, 4, -8)), (0.52, (0.86, 0.34, 92, 15, 12, 8)), (0.64, (0.74, 0.36, 84, 13, 11, 8)),
+    (1.0, (0.72, -0.50, 48, 2, 3, -10))], grepp=None, brett=14)
 SAGA = tvahands([
     (0.0, (0.52, 0.40, 98, 18, 12, 10)), (0.5, (0.92, 0.42, 98, 27, 15, 12)), (1.0, (0.52, 0.40, 98, 18, 12, 10))], grepp=None, brett=18)
 MEJA = tvahands([
@@ -645,6 +687,28 @@ def bjud(p: Pose, t: float):
     na_rel(p, "B", 0.45, 0.5)
 
 
+def bjud_bricka(p: Pose, t: float):
+    """Kaffepigan niger och håller fram brickan. Inget spills."""
+    a = nyckla(t, (0, 0.0), (0.3, 1.0), (0.7, 1.0), (1.0, 0.0))
+    sta(p, 3 + 9 * a, 3 + 17 * a)
+    p.vrid("kropp", 3 + 7 * a)
+    p.vrid("huvud", 9 * a + 2 * math.sin(TAU * t * 2))
+    p.vrid("kjol", -3 * a)
+    _bar_bricka(p, 0.62 + 0.16 * a, 0.52 - 0.12 * a)
+
+
+def bjud_panna(p: Pose, t: float):
+    """Kaffepysslingen bugar, och kaffet rinner ur pipan över hans eget huvud ner i koppen."""
+    a = nyckla(t, (0, 0.0), (0.32, 1.0), (0.74, 1.0), (1.0, 0.0))
+    sta(p, 10, 4 + 12 * a)
+    p.vrid("kropp", 9 + 33 * a)
+    p.vrid("huvud", -5 - 14 * a)
+    p.vrid("hatt", 4 * a)
+    na_rel(p, "F", 0.55 + 0.42 * a, 0.42 - 0.2 * a)
+    rikta(p, 0)
+    na_rel(p, "B", 0.4, 0.2)
+
+
 def stampa(p: Pose, t: float):
     """Trampar upp en stig: höga knän, spaden på axeln."""
     fas = TAU * t
@@ -679,6 +743,20 @@ def sikta(p: Pose, t: float):
     hx, hy = p.punkt("verktyg", 0, -13 if m_liten(p) else -16)
     k = 1 if m_liten(p) else 1.28
     na(p, "B", hx - (30 * spann + 6 * (1 - spann)) * k, hy + 1)
+
+
+def klyka(p: Pose, t: float):
+    """Gummibandets uppfinning: laddar, lägger an, klämmer på klädnypan vid 0,6 och får stocken i axeln."""
+    upp = nyckla(t, (0, 0.0), (0.12, 0.0), (0.38, 1.0), (0.82, 1.0), (1.0, 0.0))
+    rekyl = nyckla(t, (0, 0.0), (0.58, 0.0), (0.66, 1.0), (0.86, 0.0), (1.0, 0.0))
+    sta(p, 17, 6 + 4 * rekyl)
+    p.vrid("kropp", 2 + 5 * upp - 15 * rekyl)
+    p.vrid("huvud", 7 * upp + 5 * rekyl)
+    p.vrid("hatt", -10 * rekyl)
+    L = armlangd(p.sk.matt)
+    na_rel(p, "F", 0.34 + 0.34 * upp - 0.2 * rekyl, 0.56 - 0.50 * upp)
+    rikta(p, 34 + 54 * upp - 18 * rekyl)
+    na(p, "B", *langs(p, -0.46 * L))
 
 
 def bosskott(p: Pose, t: float):
@@ -868,6 +946,55 @@ def rida_sla(p: Pose, t: float):
     na_rel(p, "B", 0.68, 0.52)
 
 
+def rida_locka(p: Pose, t: float):
+    """På Rosas rygg, med hötappen på metspöet framför mulen."""
+    fas = TAU * t
+    _grensle(p, -64, 70)
+    p.v["rot"][2] = -p.sk.matt.hoft_y
+    p.vrid("kropp", 5 + 2 * math.sin(fas))
+    p.vrid("huvud", -3 - 3 * math.sin(fas + 0.6))
+    p.vrid("hatt", 3 * math.sin(fas + 1.4))
+    na_rel(p, "F", 0.62, 0.3)
+    rikta(p, 68 + 1.5 * math.sin(fas))
+    na(p, "B", *langs(p, -0.36 * armlangd(p.sk.matt)))
+
+
+def _pedal(p: Pose, sida: str, x: float, y: float) -> None:
+    """Foten på trampan: som na, men för benet, med knäet framåt."""
+    m = p.sk.matt
+    a, b = m.ben[0], m.ben[1] - 3
+    o, u = f"ben{sida}_o", f"ben{sida}_u"
+    p.vrid(o, 0)
+    p.vrid(u, 0)
+    sx, sy = p.punkt(o)
+    d = max(abs(a - b) + 0.5, min(a + b - 0.05, math.hypot(x - sx, y - sy)))
+    phi = math.degrees(math.atan2(-(x - sx), y - sy))
+    al = math.degrees(math.acos(max(-1, min(1, (a * a + d * d - b * b) / (2 * a * d)))))
+    be = math.degrees(math.acos(max(-1, min(1, (b * b + d * d - a * a) / (2 * b * d)))))
+    p.vrid(o, phi - al)
+    p.vrid(u, al + be)
+
+
+def cykla(lut: float, trampar: bool, ringer: bool = False):
+    """
+    På prästens cykel. Höften är på sadeln, i (0, 0). Vevpartiet sitter 14 fram och 50 ner, och styret 40 fram och 8
+    upp (se cykel i armedjur.py).
+    """
+    def rita(p: Pose, t: float):
+        m = p.sk.matt
+        p.v["rot"][2] = -m.hoft_y
+        fas = TAU * t if trampar else math.pi / 2
+        for s, f in (("F", fas), ("B", fas + math.pi)):
+            _pedal(p, s, 14 + 9.6 * math.sin(f) - 5, 50 - 9.6 * math.cos(f))
+        a = nyckla(t, (0, 0.0), (0.26, -0.5), (0.5, 1.0), (0.68, 0.6), (1, 0.0)) if ringer else 0
+        p.vrid("kropp", lut + 1.6 * math.sin(fas * 2) * trampar + 9 * a)
+        p.vrid("huvud", -lut * 0.7 - 6 * a + (6 * nyckla(t, (0, 0), (0.3, 0), (0.4, 1), (0.6, 1), (0.7, 0)) if not trampar and not ringer else 0))
+        p.vrid("hatt", (-5 if lut > 20 else 0) + 2 * math.sin(fas * 2 + 1))
+        na(p, "F", 37 + (4 if ringer and int(t * 12) % 2 else 0), -11)
+        na(p, "B", 41, -11)
+    return rita
+
+
 def kora(p: Pose, t: float):
     fas = TAU * t
     _grensle(p, -76, 66)
@@ -929,6 +1056,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     ut |= {
         "hugga": Rorelse(HUGG, 14, slag=9, vyer=SIDA),
         "hamra": Rorelse(HAMMARE, 9, slag=6, verktyg="hammare", vyer=SIDA),
+        "mala": Rorelse(MALA, 16, verktyg="pensel", vyer=SIDA),
         "hacka": Rorelse(HAMMARE, 9, slag=6, vyer=SIDA),
         "grava": Rorelse(GRAV, 16, vyer=SIDA),
         "kratta": Rorelse(KRATTA, 12, vyer=SIDA),
@@ -948,15 +1076,16 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "skaka": Rorelse(skaka, 6, slag=2, vyer=SIDA, verktyg=""),
         "mata": Rorelse(mata, 16, vyer=SIDA),
         "bjud": Rorelse(bjud, 16, vyer=SIDA),
+        "bjud_bricka": Rorelse(bjud_bricka, 18, vyer=SIDA, hallen=("bricka",)),
         "stampa": Rorelse(stampa, 8, vyer=SIDA),
         "skjut_slang": Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8, vyer=SIDA),
         "skjut_bossa": Rorelse(bosskott, 16, om=False, humor="arg", slag=8, vyer=SIDA),
         "kasta": Rorelse(kasta, 12, om=False, humor="arg", slag=7, tappar=7, vyer=SIDA),
         "ge_upp": Rorelse(ge_upp, 12, HEMVAG["pyssling" if liten else "manniska"].varv(m), humor="ledsen", verktyg=""),
         "sur": Rorelse(sur, 24, humor="ledsen", verktyg="", vyer=SIDA, fart=8),
-        "fika": Rorelse(fika, 24, verktyg="kopp", vyer=SIDA, fart=8),
+        "fika": Rorelse(fika, 24, verktyg="kopp", andra="", vyer=SIDA, fart=8),
         "roka": Rorelse(roka, 36, verktyg="pipa", vyer=SIDA, fart=8),
-        "sitta": Rorelse(sitta, 24, verktyg="", vyer=SIDA, fart=8),
+        "sitta": Rorelse(sitta, 24, verktyg="", andra="", vyer=SIDA, fart=8),
         "hoppa": Rorelse(hoppa, 10, humor="ledsen", verktyg="", vyer=SIDA),
         "veva": Rorelse(veva, 14, vyer=SIDA),
         "rida": Rorelse(rida, 8, vyer=SIDA),
@@ -968,4 +1097,12 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "knuffa_still": Rorelse(knuffa_still, 12, vyer=SIDA, fart=8),
         "heja": Rorelse(heja, 8, vyer=SIDA),
     }
+    if m.typ in ("pojke", "manniska"):
+        ut |= {"cykla": Rorelse(cykla(13, True), 24, vyer=SIDA), "cykla_storma": Rorelse(cykla(29, True), 24, humor="arg", vyer=SIDA),
+               "cykla_still": Rorelse(cykla(6, False), 24, vyer=SIDA, fart=8), "cykla_sla": Rorelse(cykla(16, False, True), 12, om=False, humor="arg", slag=6, vyer=SIDA)}
+    if m.typ == "p_liten":
+        ut["rida_locka"] = Rorelse(rida_locka, 12, vyer=SIDA)
+        ut["bjud_panna"] = Rorelse(bjud_panna, 18, vyer=SIDA, verktyg="kopp")
+    if liten:
+        ut["skjut_klyka"] = Rorelse(klyka, 14, om=False, humor="arg", verktyg="armborst_spand", verktyg_till=8, slag=8, vyer=SIDA, hallen=("gevar",))
     return ut | strid(m) | gester()

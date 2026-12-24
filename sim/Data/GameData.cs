@@ -146,6 +146,13 @@ public sealed class UnitDef
     public int Index { get; init; }
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
+
+    /// <summary>Namnet, figuren och beskrivningen på var gård. Räfsbrigaden heter Krattkompaniet på Torpet, men reglerna är samma.</summary>
+    public UnitLook Torpet { get; init; } = new("", "");
+    public UnitLook Storgarden { get; init; } = new("", "");
+    public UnitLook LookOf(Faction faction) => faction == Sim.Faction.Torpet ? Torpet : Storgarden;
+    public string NameIn(Faction faction) => LookOf(faction).Name;
+
     public FactionRule Faction { get; init; }
     public int Attack { get; init; }
     public int Defence { get; init; }
@@ -412,12 +419,16 @@ public sealed class GameData
     }
 
     /// <summary>Läser alla datafiler med readFile("goods.json") och så vidare.</summary>
-    public static GameData FromFiles(Func<string, string> readFile)
+    /// <param name="everything">
+    /// Tar med det som är avstängt ("off": true i filerna): enheter, varor, recept och byten som är ritade och beskrivna men
+    /// inte med i spelet än. För tester och provscener; en sådan match har en annan kontrollsumma än de vanliga.
+    /// </param>
+    public static GameData FromFiles(Func<string, string> readFile, bool everything = false)
     {
         var data = Parse(
             readFile("goods.json"), readFile("buildings.json"),
             readFile("food.json"), readFile("professions.json"), readFile("trade.json"), readFile("units.json"),
-            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"));
+            readFile("ai/dator.json"), readFile("snabbstart.json"), readFile("start.json"), readFile("snaret.json"), readFile("humor.json"), everything);
         data.Campaign = Sim.Campaign.MissionReader.Read(data, readFile);
         return data;
     }
@@ -476,13 +487,18 @@ public sealed class GameData
     /// </summary>
     public static GameData Parse(string goodsJson, string buildingsJson,
         string? foodJson = null, string? professionsJson = null, string? tradeJson = null, string? unitsJson = null,
-        string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null)
+        string? computerJson = null, string? quickStartJson = null, string? startJson = null, string? thicketJson = null, string? humorJson = null,
+        bool everything = false)
     {
+        // Det som är avstängt finns inte: ingen regel, ingen datorspelare och ingen kontrollsumma ser det.
+        bool IsOff(JsonElement e) => !everything && e.TryGetProperty("off", out var off) && off.GetBoolean();
+
         var goods = new List<GoodDef>();
         using (var doc = JsonDocument.Parse(goodsJson))
         {
             foreach (var g in doc.RootElement.GetProperty("goods").EnumerateArray())
             {
+                if (IsOff(g)) continue;
                 string id = RequireString(g, "id", "vara");
                 if (goods.Exists(x => x.Id == id)) throw new GameDataException($"Varan {id} finns två gånger");
                 goods.Add(new GoodDef(goods.Count, id, RequireString(g, "name", id)));
@@ -585,6 +601,7 @@ public sealed class GameData
             int ticks = doc.RootElement.GetProperty("seconds").GetInt32() * GameState.TicksPerSecond;
             foreach (var o in doc.RootElement.GetProperty("offers").EnumerateArray())
             {
+                if (IsOff(o)) continue;
                 int buy = Good(RequireString(o, "buy", "lanthandeln"), "trade.json");
                 var faction = o.TryGetProperty("faction", out var fa) ? ParseFaction(fa.GetString()!, "trade.json") : FactionRule.Both;
                 foreach (var pay in o.GetProperty("pay").EnumerateArray())
@@ -596,7 +613,7 @@ public sealed class GameData
             }
         }
 
-        var (units, combat) = unitsJson is null ? (new List<UnitDef>(), CombatRules.Default) : ParseUnits(unitsJson, goods.Count, Good, Amounts);
+        var (units, combat) = unitsJson is null ? (new List<UnitDef>(), CombatRules.Default) : ParseUnits(unitsJson, goods.Count, Good, Amounts, IsOff);
         // Logen tar emot utrustning, ammunition och bränsle till de enheter ägarens läger kan göra.
         List<int> Gear(Func<UnitDef, bool> which)
         {
@@ -661,12 +678,14 @@ public sealed class GameData
                 {
                     foreach (var r in rs.EnumerateArray())
                     {
+                        if (IsOff(r)) continue;
                         int seconds = r.GetProperty("seconds").GetInt32();
                         if (seconds <= 0) throw new GameDataException($"{id}: receptets tid måste vara positiv");
                         var output = Amounts(r, "out", id);
                         if (output.Length == 0) throw new GameDataException($"{id}: ett recept måste ge något");
                         var recipeGather = r.TryGetProperty("gathers", out var rg) ? ParseGather(rg, id) : null;
-                        recipes.Add(new Recipe(Amounts(r, "in", id), output, seconds * GameState.TicksPerSecond, Gather: recipeGather));
+                        var side = r.TryGetProperty("faction", out var rf) ? ParseFaction(rf.GetString()!, id) : FactionRule.Both;
+                        recipes.Add(new Recipe(Amounts(r, "in", id), output, seconds * GameState.TicksPerSecond, side, recipeGather));
                     }
                 }
 
@@ -805,7 +824,7 @@ public sealed class GameData
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
-        Func<JsonElement, string, string, GoodAmount[]> amounts)
+        Func<JsonElement, string, string, GoodAmount[]> amounts, Func<JsonElement, bool> isOff)
     {
         using var doc = JsonDocument.Parse(json);
         var r = doc.RootElement.GetProperty("rules");
@@ -832,9 +851,11 @@ public sealed class GameData
             throw new GameDataException("units.json: reglerna går inte ihop");
 
         var units = new List<UnitDef>();
+        UnitLook.Check(doc.RootElement);
         foreach (var u in doc.RootElement.GetProperty("units").EnumerateArray())
         {
-            string id = RequireString(u, "id", "enhet");
+            if (isOff(u)) continue;
+            string id = RequireString(u, "id", "enhet"), name = RequireString(u, "name", id);
             if (units.Exists(x => x.Id == id)) throw new GameDataException($"Enheten {id} finns två gånger");
             int Int(string name, int fallback = 0) => u.TryGetProperty(name, out var v) ? v.GetInt32() : fallback;
             bool Flag(string name) => u.TryGetProperty(name, out var v) && v.GetBoolean();
@@ -854,7 +875,9 @@ public sealed class GameData
             {
                 Index = units.Count,
                 Id = id,
-                Name = RequireString(u, "name", id),
+                Name = name,
+                Torpet = UnitLook.Read(doc.RootElement, "torpet", id, name),
+                Storgarden = UnitLook.Read(doc.RootElement, "storgarden", id, name),
                 Faction = ParseFaction(RequireString(u, "faction", id), id),
                 Attack = Int("attack"),
                 Defence = Int("defence"),
