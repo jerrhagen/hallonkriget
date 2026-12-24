@@ -4,7 +4,7 @@ Varning: här står allt som är gömt i spelet. Den som hellre hittar det själ
 
 Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontrollsumman, reprisen eller nätspelet, och ett klick på dem gör också det som klicket annars skulle ha gjort. Var i matchen de händer bestäms av matchens frö, så samma match har samma saker gömda. Mot andra spelare får var och en sina egna.
 
-**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag, och `--morker=0.7` att det är natt. I en följd för `Regi.cs` heter det `gomt:<namn>`. Utan `--datum` är det en vanlig måndag i allt som startas från kommandoraden, så att skärmbilderna och trailern inte beror på när de togs. Bara den som spelar får årets dagar av sig själv.
+**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag, och `--timme=23` att det är natt. I en följd för `Regi.cs` heter det `gomt:<namn>`. Utan `--datum` är det en vanlig måndag i allt som startas från kommandoraden, så att skärmbilderna och trailern inte beror på när de togs. Bara den som spelar får årets dagar av sig själv.
 
 ## Det man klickar på
 
@@ -55,19 +55,12 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 | Torsdag till söndag vid midsommar | `midsommar`, `midsommar` | Majstången står på gården, och de lediga dansar runt den |
 | 14 juli | `0714`, `flaggan` | Flaggan hissas på båda gårdarna. Storgården har redan en stång och tar ner vimpeln för dagen. På Torpet står det en pannkakstårta vid trappan: Sixten fyller år |
 | 7–31 augusti | `0815`, `kraftskiva` | Kräftskiva med lyktor och måne. De lediga sätter sig |
-| 13 december | `1213`, `lucia` | Hönsen går Lucia, från hönshuset och runt gården, en gång per speldag |
-| 24–26 december | `1224`, `jul` | De gamla figurerna, med röd bollnäsa och toppluva, kommer fram under stugan med lykta, gröt och sked. Fatet är tomt nästa gång man tittar |
+| 13 december | `1213`, `lucia` | Hönsen går Lucia, från hönshuset och runt gården, en gång per speldag när det är mörkt |
+| 24–26 december | `1224`, `jul` | De gamla figurerna, med röd bollnäsa och toppluva, kommer fram under stugan när det är mörkt, med lykta, gröt och sked. Fatet är tomt nästa gång man tittar |
 
 ## På natten
 
-Spelet har ingen natt förrän dygnets ljus är byggt (F15). Det som ska lysa då är klart och väntar: Sputnik, tomtens lykta, luciakronan, kräftskivans lyktor och måne, och skalan på radion har var sitt sken (`Glow.cs`). `--morker=0.7` lägger en blå hinna över gården så att det går att se.
-
-Det F15 behöver göra:
-
-1. Sätta `Glow.Darkness` i varje bildruta, från 0 på dagen till 1 när det är som mörkast.
-2. Ta bort klassen `Dusk` och argumentet `--morker`, eller låta argumentet styra det nya ljuset.
-3. Lägga mörkret under lagret `Glow.Layer` (60) om det är en hinna över bilden. En `CanvasModulate` räcker inte: marken, skogen, växterna och tvätten har egna skuggare utan ljussättning och förblir ljusa.
-4. Låta tomtarna och Lucia komma när det är mörkt. I dag kommer de tolv respektive åtta sekunder in i matchen, och sedan en gång per speldag (`_next` i `Feasts.cs`). Sputnik går redan klockan tio på kvällen.
+När det skymmer, efter klockan åtta på kvällen, tänds skenet kring Sputnik, tomtens lykta, luciakronan, kräftskivans lyktor och måne, och skalan på radion (`Glow.cs`, som läser `Daylight.Darkness`). Tomtarna och Lucia väntar tills det är mörkt, den första kvällen runt fem minuter in i matchen. Den som har valt alltid dag under Inställningar får se dem ändå, strax efter start, men utan sken.
 
 ## I dagboken
 
