@@ -168,7 +168,10 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 - *Första mätningen visade två fel.* Med hela kartan i bild var ritanropen hälften fler (1689 mot 1124), och vid kullen dubbelt så många (369 mot 178): varje liten yta i en avsats var ett eget ritanrop. Nu ritas en avsats som sex nät, ett per lager (skuggan på gårdsplanen, slänten, muren, tusch och skuggor, gräskanten, småsakerna), och under zoom 0,3 ritas den inte alls.
 - *Streckens nät finns bara för det som är i bild.* Först hade hela kartan sina nät hela tiden, och programmet tog 55–90 MB mer. Bitarna ritas nu när de kommer in i bilden, högst sex per bildruta, och släpps när de har lämnat den.
 
-**Mätt mot main före kullarna** (`639ab58` mot `b5bf367`, som är alla tre delarna utan dygnets ljus; bästa av två varv, mjukvarurendering). `matspelet.py timme` går inte att använda till det: i bygget före kullarna är matchen med frö 13 avgjord efter en timme, så där mäts slutscenen, där ingenting rör sig. De 0,6 ms mot 1,8 och 84 ritanrop mot 189 som den jämförelsen ger är alltså inte en skillnad mellan byggena. I stället mättes två lägen som är lika i båda, på Hallonbacken med samma frö: en ny match, och en färdig gård ur snabbstarten.
+**Mätt mot main före kullarna** (`639ab58` mot `b5bf367`: alla tre delarna, före dygnets ljus och före prestandans andra del; bästa av två varv, mjukvarurendering). Prestandasteget (F19) har mätt samma sak och rättat det som gick att rätta; det står under F19, *Vad kullarna (F16) kostar*. Det här är vad den här mätningen lade till.
+
+- *Timmen gick inte att jämföra över kullarna.* I bygget före dem var mätverktygets match (frö 13) avgjord efter en timme, så där mättes slutscenen, där ingenting rör sig. De 0,6 ms mot 1,8 och 84 ritanrop mot 189 som den jämförelsen gav var alltså inte en skillnad mellan byggena. Efter kullarna var samma match avgjord efter två timmar. F19 har bytt till frö 6.
+- *I lägen som är lika i båda var ritanropen och tiden i koden desamma.* En ny match, och en färdig gård ur snabbstarten, på Hallonbacken. Lyftet av noderna efter marken är inte med i tiden: mätaren körde det inte då (F19 mätte det till 0,06–0,28 ms).
 
 | Före och efter | zoom 1,7 | zoom 1,0 | zoom 0,2 |
 | --- | --- | --- | --- |
@@ -179,10 +182,7 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 | Ritning i ms utan grafikkort, ny match | 118 och 160 | 116 och 164 | 136 och 248 |
 | Ritning i ms utan grafikkort, snabbstart | 120 och 157 | 114 och 155 | 133 och 250 |
 
-- *Koden och ritanropen kostar detsamma som före kullarna.* Programmet tar 22–25 MB mer av 1 200–1 300.
-- *Ritningen tar längre tid utan grafikkort:* 1,3–1,4 gånger på nära håll och 1,8–1,9 gånger med hela kartan i bild. Det kommer ur första delen; den andra och tredje ändrar inte den tiden. Marken målas sedan dess på ett nät som följer höjderna, åtta trianglar per ruta, i stället för på en enda fyrkant, och skuggaren läser höjderna för varje bildpunkt. I ett prov med två trianglar per ruta försvann ungefär hälften av ökningen (151, 153 och 201 ms i de tre zoomerna), så nätet och skuggaren står för ungefär hälften var.
-- *Vad det betyder med ett grafikkort går inte att mäta här.* Blir marken för tung på någons dator finns två saker att göra: ett glesare nät på långt håll (`Relief.Surface`), och skuggningen räknad per hörn i stället för per bildpunkt (`mark.gdshader`). Inget av det är gjort.
-- *Mätverktygets långa match stämmer inte längre.* Efter kullarna pågår frö 13 efter en timme men är avgjord efter två, så `matspelet.py sent` mäter slutscenen.
+- *Ritningen utan grafikkort tog längre tid:* 1,3–1,4 gånger på nära håll och 1,8–1,9 gånger med hela kartan i bild. Det kom ur första delen; den andra och tredje ändrade inte den tiden. I ett prov med två trianglar per ruta i markens nät i stället för åtta försvann ungefär hälften av ökningen (151, 153 och 201 ms i de tre zoomerna), så nätet och skuggaren stod för ungefär hälften var. Skuggarens del har F19 sedan tagit bort. Nätets del är kvar, och vad den betyder med ett grafikkort är inte mätt.
 
 **Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
 
