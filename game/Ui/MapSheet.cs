@@ -20,6 +20,7 @@ public partial class MapSheet : Control
     private readonly byte[] _washA, _washB;
     private readonly ImageTexture _textureA, _textureB;
     private readonly Control _signs = new() { MouseFilter = MouseFilterEnum.Ignore }, _ink = new() { MouseFilter = MouseFilterEnum.Ignore };
+    private readonly InkBatch _batch = new();
     private readonly Terrain[] _terrain;
     private readonly List<(Vector2 A, Vector2 B)> _borders = new();
 
@@ -188,10 +189,10 @@ public partial class MapSheet : Control
                     Stroke(at + new Vector2(-1.1f, 1.5f), at + new Vector2(1.3f, 1.5f), ink, 0.7f);
                     break;
                 case Terrain.Stony:
-                    _signs.DrawArc(at, r.Range(0.9f, 1.5f), 0, Mathf.Tau, 8, ink, 0.6f, true);
+                    _batch.Ring(at, r.Range(0.9f, 1.5f), 8, ink, 0.6f);
                     break;
                 case Terrain.RaspberryThicket:
-                    _signs.DrawCircle(at, 0.7f, new Color("98363a"), true, -1, true);
+                    _batch.Disc(at, 0.7f, new Color("98363a"));
                     break;
                 case Terrain.Field:
                     foreach (float d in new[] { -1.4f, 0.6f }) Stroke(at + new Vector2(-2.6f, d), at + new Vector2(2.6f, d), new Color(Sepia, 0.35f), 0.6f);
@@ -211,13 +212,14 @@ public partial class MapSheet : Control
             if (t == Terrain.PlumTree)
             {
                 Stroke(at + new Vector2(0, 0.5f), at + new Vector2(0, 3.2f), ink, 0.8f);
-                _signs.DrawCircle(at - new Vector2(0, 1), 2.3f, new Color("9aa86a"), true, -1, true);
-                _signs.DrawArc(at - new Vector2(0, 1), 2.3f, 0, Mathf.Tau, 12, ink, 0.7f, true);
+                _batch.Disc(at - new Vector2(0, 1), 2.3f, new Color("9aa86a"));
+                _batch.Ring(at - new Vector2(0, 1), 2.3f, 12, ink, 0.7f);
                 continue;
             }
             var rust = new Color("8a4f2c");
             foreach (float a in new[] { 0.3f, 1.35f, 2.4f }) Stroke(at - Vector2.FromAngle(a) * 2.4f, at + Vector2.FromAngle(a) * 2.4f, rust, 0.8f);
         }
+        _batch.Show(_signs);
     }
 
     private void Spruce(Vector2 at, float size)
@@ -231,7 +233,7 @@ public partial class MapSheet : Control
         }
     }
 
-    private void Stroke(Vector2 a, Vector2 b, Color color, float width) => _signs.DrawLine(a, b, color, width, true);
+    private void Stroke(Vector2 a, Vector2 b, Color color, float width) => _batch.Line(a, b, color, width);
 
     private Terrain? At(Vector2 p)
     {
@@ -241,26 +243,41 @@ public partial class MapSheet : Control
 
     // ---- Det som sätts på kartan ----
 
-    /// <summary>Ett knappnålshuvud: ett av de egna husen, eller en gård i menyn.</summary>
-    public static void Pin(CanvasItem on, Vector2 at, Color color, float radius = 2)
+    /// <summary>Ett knappnålshuvud: ett av de egna husen.</summary>
+    public static void Pin(InkBatch ink, Vector2 at, Color color, float radius = 2)
     {
-        on.DrawCircle(at + new Vector2(0.6f, 0.8f), radius + 0.3f, new Color(Sepia, 0.35f), true, -1, true);
-        on.DrawCircle(at, radius + 0.3f, Style.Ink, true, -1, true);
-        on.DrawCircle(at, radius, color, true, -1, true);
-        on.DrawCircle(at - Vector2.One * radius * 0.35f, radius * 0.28f, new Color(Style.PaperLight, 0.85f), true, -1, true);
+        ink.Disc(at + new Vector2(0.6f, 0.8f), radius + 0.3f, new Color(Sepia, 0.35f));
+        ink.Disc(at, radius + 0.3f, Style.Ink);
+        ink.Disc(at, radius, color);
+        ink.Disc(at - Vector2.One * radius * 0.35f, radius * 0.28f, new Color(Style.PaperLight, 0.85f));
+    }
+
+    /// <summary>En gård i menyn: ett litet hus med färgad vägg, som på en turistkarta.</summary>
+    public static void House(CanvasItem on, Vector2 at, Color wall)
+    {
+        var body = new Rect2(at + new Vector2(-6.5f, -2), new Vector2(13, 8.5f));
+        var roof = new[] { at + new Vector2(-9, -1.5f), at + new Vector2(-5, -8.5f), at + new Vector2(5.5f, -8.5f), at + new Vector2(9, -1.5f) };
+        on.DrawRect(new Rect2(at + new Vector2(2.5f, -12), new Vector2(3, 5)), Style.Ink);
+        on.DrawRect(body, wall);
+        on.DrawRect(body, Style.Ink, false, 1.3f, true);
+        on.DrawColoredPolygon(roof, new Color("6d5a48"));
+        on.DrawPolyline(new[] { roof[0], roof[1], roof[2], roof[3], roof[0] }, Style.Ink, 1.3f, true);
+        on.DrawRect(new Rect2(at + new Vector2(-1.5f, 1.5f), new Vector2(3.4f, 5)), Style.PaperLight);
+        on.DrawRect(new Rect2(at + new Vector2(-5.2f, 0.6f), new Vector2(2.2f, 2.4f)), Style.PaperLight);
+        on.DrawRect(new Rect2(at + new Vector2(3.4f, 0.6f), new Vector2(2.2f, 2.4f)), Style.PaperLight);
     }
 
     /// <summary>Ett litet kryss med blyerts: ett av grannens hus.</summary>
-    public static void Cross(CanvasItem on, Vector2 at, Color color, float radius = 1.9f)
+    public static void Cross(InkBatch ink, Vector2 at, Color color, float radius = 1.9f)
     {
-        on.DrawLine(at - Vector2.One * radius, at + new Vector2(radius, radius * 0.8f), color, 0.55f, true);
-        on.DrawLine(at + new Vector2(-radius * 0.9f, radius), at + new Vector2(radius, -radius), color, 0.55f, true);
+        ink.Line(at - Vector2.One * radius, at + new Vector2(radius, radius * 0.8f), color, 0.55f);
+        ink.Line(at + new Vector2(-radius * 0.9f, radius), at + new Vector2(radius, -radius), color, 0.55f);
     }
 }
 
 /// <summary>
-/// En karta i litet format i menyn: samma blad som minikartan, med en knappnål för varje gård i samma
-/// färger som på minikartan.
+/// En karta i litet format i menyn: samma blad som minikartan, med ett litet hus för varje gård i samma
+/// färger som på minikartan, och för hand vilket som är ens eget och var snåret är.
 /// </summary>
 public partial class MapThumb : Control
 {
@@ -285,12 +302,28 @@ public partial class MapThumb : Control
         var sheet = new MapSheet(map.Width, map.Height, tile);
         sheet.Paint(p => terrain[p.Y * map.Width + p.X], null, p => owner[p.Y * map.Width + p.X]);
         AddChild(sheet);
-        var pins = new Control { MouseFilter = MouseFilterEnum.Ignore };
-        pins.Draw += () =>
+        var signs = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        signs.Draw += () =>
         {
+            var hand = signs.GetThemeFont("font", Style.Hand);
+            void Write(string what, Vector2 at)
+            {
+                // Orden ska hålla sig på bladet.
+                float wide = hand.GetStringSize(what, HorizontalAlignment.Left, -1, NameSize).X;
+                at.X = Mathf.Clamp(at.X - wide / 2, 3, sheet.Size.X - wide - 3);
+                signs.DrawStringOutline(hand, at, what, HorizontalAlignment.Left, -1, NameSize, 5, new Color(Style.Paper, 0.85f));
+                signs.DrawString(hand, at, what, HorizontalAlignment.Left, -1, NameSize, Style.Ink);
+            }
+            if (map.Thicket is { } t) Write("snåret", new Vector2((t.X0 + t.X1 + 1) / 2f * tile, (t.Y1 + 1) * tile + 13));
             for (int i = 0; i < map.Starts.Length; i++)
-                MapSheet.Pin(pins, new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile, Minimap.ColorOf(i, own, map.Starts.Length), 3.6f);
+            {
+                var at = new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile;
+                MapSheet.House(signs, at, Minimap.ColorOf(i, own, map.Starts.Length));
+                if (i == own) Write("du", at + new Vector2(0, 21));
+            }
         };
-        AddChild(pins);
+        AddChild(signs);
     }
+
+    private const int NameSize = 18;
 }

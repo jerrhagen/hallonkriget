@@ -754,11 +754,13 @@ public sealed partial class GameState
         if (every <= 0 || !HasCoffeeBreak(player)) return true;
         int sinceBreak = TickCount % every - Data.Combat.BreakTicks;
         if (sinceBreak < 0) return TickCount < every;
-        if (EnemyBuildingToTake(player, home) is not { } target) return true;
-        int march = 0;
+        if (sinceBreak <= FightTicks || EnemyBuildingToTake(player, home) is not { } target) return true;
+        // Vägen räknas bara ut när den kan avgöra svaret: frågan ställs varje gång datorn tänker, och vägen är lång.
+        int left = every - Data.Combat.BreakTicks - sinceBreak - MealTicks - FightTicks;
+        if (left < 0) return false;
         foreach (var g in _groups)
-            if (g.Owner == player && IsFightingGroup(g) && WaitsAtHome(g, home)) march = IntMath.Max(march, TravelTicks(g, target.Entrance, home));
-        return sinceBreak + MealTicks + march + FightTicks <= every - Data.Combat.BreakTicks || sinceBreak <= FightTicks;
+            if (g.Owner == player && IsFightingGroup(g) && WaitsAtHome(g, home) && TravelTicks(g, target.Entrance, home) > left) return false;
+        return true;
     }
 
     /// <summary>Den som har mindre humör än så äter innan vågen går, och så länge väntar de andra.</summary>

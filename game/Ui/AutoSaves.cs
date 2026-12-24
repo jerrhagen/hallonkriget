@@ -15,7 +15,7 @@ namespace Hallonkriget.Game.Ui;
 /// kvar när spelet startar, och programmet som skrev det är borta, stängdes spelet oväntat, och då erbjuder menyn att fortsätta
 /// därifrån. En match mot andra går inte att fortsätta: där blir det bara en repris (repris_*.hkr), och inget märke.
 ///
-/// Matchen packas ihop mellan två bildrutor, vilket går på nolltid. Filen skrivs vid sidan av, för en disk kan ta tid på sig.
+/// Matchen skrivs av mellan två bildrutor. Den packas ihop och filen skrivs vid sidan av, för det kan ta tid.
 /// Klarar sig utan Godot och provas i sim.tests/Release.
 /// </summary>
 public sealed class AutoSaves
@@ -23,6 +23,9 @@ public sealed class AutoSaves
     public const double Every = 5 * 60;
     public const int Kept = 3;
     public const string SavePrefix = "auto_", ReplayPrefix = "repris_", Mark = "pagar.txt";
+
+    /// <summary>Bilden till sparlistan heter som filen med det här efter.</summary>
+    public const string Picture = ".jpg";
 
     private readonly string _folder;
     private readonly double _every;
@@ -39,8 +42,11 @@ public sealed class AutoSaves
         (_folder, _every, _replayOnly) = (folder, every, replayOnly);
     }
 
-    /// <summary>Varje bildruta: så många sekunder har gått på klockan (noll i paus). match packar ihop den när det är dags.</summary>
-    public void Update(double seconds, Func<byte[]> match)
+    /// <summary>
+    /// Varje bildruta: så många sekunder har gått på klockan (noll i paus). match skriver av den när det är dags, och det den
+    /// svarar med packar ihop den vid sidan av. photograph tar bilden som läggs bredvid.
+    /// </summary>
+    public void Update(double seconds, Func<Func<byte[]>> match, Func<Action<string>?>? photograph = null)
     {
         if (_writing is { IsCompleted: true } done)
         {
@@ -54,9 +60,10 @@ public sealed class AutoSaves
         _since += seconds;
         if (_since < _every || _writing is not null) return;
         _since = 0;
-        byte[] bytes = match();
+        var pack = match();
+        var picture = _replayOnly ? null : photograph?.Invoke();
         // En egen tråd: i den gemensamma kön kan det dröja, och matchen kan vara på väg att stängas.
-        _writing = Task.Factory.StartNew(() => Write(bytes, DateTime.Now), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        _writing = Task.Factory.StartNew(() => Write(pack(), DateTime.Now, picture), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     /// <summary>Matchen är avgjord eller lämnad som den ska. Filerna får ligga kvar, för den som vill gå tillbaka en bit.</summary>
@@ -81,15 +88,20 @@ public sealed class AutoSaves
     }
 
     /// <summary>Skriver filen, märket, och tar bort dem som är för gamla.</summary>
-    public void Write(byte[] bytes, DateTime now)
+    public void Write(byte[] bytes, DateTime now, Action<string>? picture = null)
     {
         string prefix = _replayOnly ? ReplayPrefix : SavePrefix;
         string path = Path.Combine(_folder, $"{prefix}{now:yyyyMMdd_HHmmss}.hkr");
         WriteSafely(path, bytes);
         if (!_replayOnly) File.WriteAllText(Path.Combine(_folder, Mark), Environment.ProcessId.ToString());
+        picture?.Invoke(path);
         // Efter när de skrevs och inte efter namnet: klockan kan ha ställts tillbaka.
         var old = new DirectoryInfo(_folder).GetFiles(prefix + "*.hkr").Where(f => f.FullName != Path.GetFullPath(path)).OrderByDescending(f => f.LastWriteTimeUtc).ThenByDescending(f => f.Name, StringComparer.Ordinal);
-        foreach (var file in old.Skip(Kept - 1)) file.Delete();
+        foreach (var file in old.Skip(Kept - 1))
+        {
+            file.Delete();
+            File.Delete(file.FullName + Picture);
+        }
     }
 
     /// <summary>

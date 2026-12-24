@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Hallonkriget.Game.View;
@@ -9,18 +10,38 @@ namespace Hallonkriget.Game.View;
 public enum DollView { Side, Front, Back }
 
 /// <summary>
-/// Riggarna från art/people/folk.py och art/animals/djur.py: atlasen med delar, skeletten med sina
-/// rörelser och figurerna. Läses en gång. Formatet står i art/people/README.md.
+/// Riggarna från art/people/folk.py, art/animals/djur.py och art/gomt/figurer.py: atlasen med delar, skeletten med sina
+/// rörelser och figurerna. Läses en gång, på en egen tråd (WarmStart). Formatet står i art/people/README.md.
 /// </summary>
 public static class DollLibrary
 {
-    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur" };
+    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer" };
     private static readonly string[] ViewNames = { "sida", "fram", "bak" };
 
-    private static Dictionary<string, DollFigure>? _figures;
-    private static readonly Dictionary<string, DollPart> Parts = new();
+    private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets);
 
-    private static Dictionary<string, DollFigure> Figures => _figures ??= Load();
+    private static Task<Library>? _reading;
+    private static Library? _library;
+
+    private static Dictionary<string, DollFigure> Figures => (_library ??= Finish()).Figures;
+
+    /// <summary>Börjar läsa riggen och arken vid sidan av.</summary>
+    public static void Begin()
+    {
+        if (_reading is not null) return;
+        _reading = Task.Run(Load);
+        // Arken är det som tar längst tid. Heter de något annat i riggen läses de när det syns.
+        foreach (var rig in Rigs) ResourceLoader.LoadThreadedRequest($"{rig}@2x.png");
+    }
+
+    /// <summary>Väntar på riggen och hämtar arken. Bilderna rörs bara på huvudtråden.</summary>
+    private static Library Finish()
+    {
+        Begin();
+        var library = _reading!.GetAwaiter().GetResult();
+        foreach (var sheet in library.Sheets) sheet.Load();
+        return library;
+    }
 
     public static bool Has(string figure) => Figures.ContainsKey(figure);
 
@@ -30,29 +51,33 @@ public static class DollLibrary
     public static DollPart? Part(string name)
     {
         _ = Figures;
-        return Parts.GetValueOrDefault(name);
+        return _library!.Parts.GetValueOrDefault(name);
     }
 
-    private static Dictionary<string, DollFigure> Load()
+    private static Library Load()
     {
         var figures = new Dictionary<string, DollFigure>();
+        var parts = new Dictionary<string, DollPart>();
+        var sheets = new List<DollSheet>();
         foreach (var rig in Rigs)
         {
-            using var doc = JsonDocument.Parse(FileAccess.GetFileAsString(rig + "_rig.json"));
+            // Som bytes: att göra text av sex megabyte tar lika lång tid som att tolka dem.
+            using var doc = JsonDocument.Parse(FileAccess.GetFileAsBytes(rig + "_rig.json"));
             var root = doc.RootElement;
-            var texture = GD.Load<Texture2D>($"{rig[..rig.LastIndexOf('/')]}/{root.GetProperty("atlas").GetString()}");
+            var sheet = new DollSheet($"{rig[..rig.LastIndexOf('/')]}/{root.GetProperty("atlas").GetString()}");
+            sheets.Add(sheet);
             float zoom = root.GetProperty("zoom").GetSingle();
 
             // En del heter ibland likadant i båda atlaserna (skuggan); inom riggen gäller den egna.
             var own = new Dictionary<string, DollPart>();
-            var edges = ReadEdges(root, rig);
+            var edges = ReadEdges(root, rig, sheets);
             foreach (var p in root.GetProperty("delar").EnumerateObject())
             {
                 var v = p.Value;
                 var region = new Rect2(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle(), v[3].GetSingle());
-                var part = new DollPart(texture, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom)) { Edge = edges.GetValueOrDefault(p.Name) };
+                var part = new DollPart(sheet, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom)) { Edge = edges.GetValueOrDefault(p.Name) };
                 own[p.Name] = part;
-                Parts.TryAdd(p.Name, part);
+                parts.TryAdd(p.Name, part);
             }
 
             var skeletons = new Dictionary<string, DollSkeleton>();
@@ -60,21 +85,22 @@ public static class DollLibrary
             foreach (var f in root.GetProperty("figurer").EnumerateObject())
                 figures[f.Name] = ReadFigure(f.Name, f.Value, skeletons, own);
         }
-        return figures;
+        return new Library(figures, parts, sheets);
     }
 
     /// <summary>Delarnas mörka kanter, för vyn på håll: egna bilder i en egen liten atlas (se kanter i docka.py).</summary>
-    private static Dictionary<string, DollPart> ReadEdges(JsonElement root, string rig)
+    private static Dictionary<string, DollPart> ReadEdges(JsonElement root, string rig, List<DollSheet> sheets)
     {
         var edges = new Dictionary<string, DollPart>();
         if (!root.TryGetProperty("kant", out var kant)) return edges;
-        var texture = GD.Load<Texture2D>($"{rig[..rig.LastIndexOf('/')]}/{kant.GetProperty("atlas").GetString()}");
+        var sheet = new DollSheet($"{rig[..rig.LastIndexOf('/')]}/{kant.GetProperty("atlas").GetString()}");
+        sheets.Add(sheet);
         float zoom = kant.GetProperty("zoom").GetSingle();
         foreach (var p in kant.GetProperty("delar").EnumerateObject())
         {
             var v = p.Value;
             var region = new Rect2(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle(), v[3].GetSingle());
-            edges[p.Name] = new DollPart(texture, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom));
+            edges[p.Name] = new DollPart(sheet, region, new Rect2(-new Vector2(v[4].GetSingle(), v[5].GetSingle()) / zoom, region.Size / zoom));
         }
         return edges;
     }
@@ -220,9 +246,23 @@ public static class DollLibrary
     }
 }
 
-/// <summary>En bit av atlasen. Target är var den ritas kring sin vridpunkt, i världspixlar.</summary>
-public sealed record DollPart(Texture2D Texture, Rect2 Region, Rect2 Target)
+/// <summary>Ett ark med delar. Riggen läses på en egen tråd, och bilden hämtas efteråt på huvudtråden.</summary>
+public sealed class DollSheet
 {
+    private readonly string _path;
+
+    public DollSheet(string path) => _path = path;
+
+    public Texture2D Texture { get; private set; } = null!;
+
+    public void Load() => Texture = GD.Load<Texture2D>(_path);
+}
+
+/// <summary>En bit av atlasen. Target är var den ritas kring sin vridpunkt, i världspixlar.</summary>
+public sealed record DollPart(DollSheet Sheet, Rect2 Region, Rect2 Target)
+{
+    public Texture2D Texture => Sheet.Texture;
+
     /// <summary>Delens siluett, lite bredare än delen. Ritas bakom hela figuren när den är liten på skärmen.</summary>
     public DollPart? Edge { get; init; }
 }

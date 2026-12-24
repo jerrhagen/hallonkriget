@@ -12,13 +12,13 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Utbildningen: kön med sex platser och ett rutnät med alla yrken. Används både i folkfliken, för alla
-/// Lillstugor tillsammans, och när en Lillstuga är vald. Yrkena är små figurer i hatt, så var och en har huset där den
-/// arbetar i hörnet, och namnet på en lapp när man pekar.
+/// Lillstugor tillsammans, och när en Lillstuga är vald. Trettio små figurer i mössa går inte att skilja åt, så knappen är
+/// huset där den arbetar, med figuren i hörnet, i samma ordning som husen i byggfliken. Namnet står på en lapp när man pekar.
 /// </summary>
 public partial class SchoolView : VBoxContainer
 {
     private const int Places = 6, Columns = 5;
-    private const float Place = 39.5f, Cell = 48, FigureSize = 34, ButtonFigure = 40;
+    private const float Place = 39.5f, Cell = 48, CellHeight = 40, FigureSize = 34, ButtonFigure = 36, HouseSize = 34, HeadSize = 25;
 
     private readonly Hud _hud;
     private readonly Building? _only;
@@ -36,8 +36,7 @@ public partial class SchoolView : VBoxContainer
         _queue.AddThemeConstantOverride("separation", 3);
         _queue.CustomMinimumSize = new Vector2(0, Place);
         AddChild(_queue);
-        // I folkfliken står mätaren här. En vald Lillstuga har den under namnet.
-        if (only is null) AddChild(_progress);
+        AddChild(_progress);
 
         var grid = new GridContainer { Columns = Columns };
         foreach (var p in Catalog.Professions(hud.Data, hud.Faction).Where(HasUse)) grid.AddChild(ProfessionButton(p));
@@ -87,7 +86,7 @@ public partial class SchoolView : VBoxContainer
         _queue.Clear();
         if (schools.Count == 0)
         {
-            _queue.AddChild(Style.Text("Ingen Lillstuga än", 13, Style.Red));
+            _queue.AddChild(Style.Text("Ingen Lillstuga än", Style.SmallSize, Style.Red));
             return;
         }
         for (int i = 0; i < Places; i++)
@@ -116,7 +115,17 @@ public partial class SchoolView : VBoxContainer
     private IconButton ProfessionButton(ProfessionDef profession)
     {
         var house = _hud.Data.Buildings.FirstOrDefault(d => profession.Role == PersonRole.Recruit ? d.Barracks : profession.Role == PersonRole.Worker && d.Worker == profession.Id && d.AllowedFor(_hud.Faction));
-        var b = IconButton.WithPicture(new DollIcon(Icons.Figure(profession, _hud.Faction), ButtonFigure), Cell, badge: house is null ? null : Icons.House(house, _hud.Faction));
+        string figure = Icons.Figure(profession, _hud.Faction);
+        IconButton b;
+        if (profession.Role == PersonRole.Worker && house is not null && Icons.House(house, _hud.Faction) is { } picture)
+        {
+            b = new IconButton(picture, Cell) { IconSize = HouseSize, Shift = new Vector2(-6, 2) };
+            var head = new DollIcon(figure, HeadSize) { Position = new Vector2(Cell - HeadSize, -1) };
+            b.AddChild(head);
+            _live.Add(() => head.Modulate = new Color(1, 1, 1, b.Disabled && !b.Bright ? Style.Dim : 1));
+        }
+        else b = IconButton.WithPicture(new DollIcon(figure, ButtonFigure), Cell);
+        b.CustomMinimumSize = new Vector2(Cell, CellHeight);
         b.OnPress(() =>
         {
             if (WithRoom(_hud, Schools()) is { } school) _hud.Submit(CommandType.Train, school.Id, profession.Index);

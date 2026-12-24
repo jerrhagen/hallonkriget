@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
@@ -44,7 +45,8 @@ public partial class BuildingPage : Page
     protected override string Shape()
     {
         var b = Selected;
-        string stock = b.Def.IsStorage || b.Stage == BuildingStage.Demolishing ? string.Join(",", Stored(b)) : "";
+        string stock = b.Stage == BuildingStage.Demolishing ? string.Join(",", Stored(b)) : b.Def.IsStorage && b.Owner == Hud.Me
+            ? string.Join(",", Enumerable.Range(0, Data.Goods.Count).Where(g => Hud.IsAround(g) || b.OutputCount(g) > 0 || Hud.Waiting.IsBlocked(b, g) || Hud.Waiting.IsHeld(b, g))) : "";
         return $"{b.Id}/{b.Stage}/{b.IsTaken}/{b.WorkerId >= 0}/{stock}";
     }
 
@@ -58,6 +60,7 @@ public partial class BuildingPage : Page
     {
         var b = Selected;
         AddHeader(b);
+        if (b.Owner != Hud.Me) AddNeighbours(b);
         if (b.Owner != Hud.Me || b.IsTaken || b.Stage == BuildingStage.Ruined) return;
         if (b.Stage == BuildingStage.Construction)
         {
@@ -73,7 +76,6 @@ public partial class BuildingPage : Page
         }
         else if (b.Def.School is not null)
         {
-            AddStock(b);
             var school = new SchoolView(Hud, b);
             AddChild(school);
             Live(school.Refresh);
@@ -85,7 +87,11 @@ public partial class BuildingPage : Page
         else
         {
             if (b.Def.IsTrade) AddTrades(b);
-            else if (Products(b).Count() > 1) AddRecipes(b);
+            else
+            {
+                AddRecipe(b);
+                if (Products(b).Count() > 1) AddRecipes(b);
+            }
             AddStock(b);
         }
     }
@@ -109,17 +115,45 @@ public partial class BuildingPage : Page
         var header = Row(6);
         if (hasFigure && Worker(b) is { } profession)
         {
-            var figure = new DollIcon(Icons.Figure(profession, Hud.Faction), 42);
+            // Den som arbetar här. Ett klick visar vem det är.
+            var figure = new DollIcon(Icons.Figure(profession, Hud.Faction), 42) { MouseFilter = MouseFilterEnum.Stop };
+            figure.GuiInput += e =>
+            {
+                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } && b.WorkerId >= 0) Hud.SelectPerson(b.WorkerId);
+            };
+            Hud.Card.Explain(figure, c =>
+            {
+                if (Hud.State.People.FirstOrDefault(p => p.Id == b.WorkerId) is { } who) c.Title(Hud.NameOf(who)).Line($"{profession.Name}. {PersonTexts.Doing(Hud.State, who)}");
+                else c.Title(profession.Name).Line("Ingen arbetar här än.");
+            });
             header.AddChild(figure);
-            Live(() => figure.Modulate = new Color(1, 1, 1, b.HasWorker ? 1 : Style.Dim));
+            Live(() =>
+            {
+                figure.Modulate = new Color(1, 1, 1, b.HasWorker ? 1 : Style.Dim);
+                figure.MouseDefaultCursorShape = b.WorkerId >= 0 ? CursorShape.PointingHand : CursorShape.Arrow;
+            });
         }
-        AddChild(header.With(texts.With(name, status), close));
+        header.With(texts.With(name, status));
+        // Logen har ingen mätare. Knapparna står då här uppe, så att alla enheterna får plats.
+        if (b.Def.Barracks && b.Owner == Hud.Me && !b.IsTaken && b.Stage == BuildingStage.Done)
+        {
+            var buttons = Row(3).With(PriorityButton(b), DemolishButton(b));
+            foreach (var button in buttons.GetChildren().OfType<Control>()) button.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            AddChild(header.With(buttons, close));
+            Live(() => status.Text = Status(b).Text);
+            Live(() => status.AddThemeColorOverride("font_color", Status(b).Color));
+            return;
+        }
+        AddChild(header.With(close));
 
         var meter = new Meter("gul");
         if (b.Owner == Hud.Me && !b.IsTaken)
         {
             var row = Row(3);
-            row.With(Row(0).Fill().With(meter), new Control { CustomMinimumSize = new Vector2(4, 0) });
+            // Lillstugans mätare står under kön, och här står kaffet och verktygen i stället, så att alla yrken får plats under.
+            bool school = b.Stage == BuildingStage.Done && b.Def.School is not null;
+            Control first = school ? InputGrid(b, InputsOf(b)) : meter;
+            row.With(Row(0).Fill().With(first), new Control { CustomMinimumSize = new Vector2(4, 0) });
             if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
             if (b.Stage != BuildingStage.Demolishing)
             {
@@ -197,17 +231,17 @@ public partial class BuildingPage : Page
     }
 
     /// <summary>De längsta namnen får lite mindre text i stället för att huggas av.</summary>
-    private void FitName(Label label, string name, float room)
+    public static void FitName(Label label, string name, float room)
     {
-        int size = 20;
-        while (size > 15 && GetThemeDefaultFont().GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
+        int size = Style.TitleSize;
+        while (size > Style.TextSize && Style.FontOf(Style.Head).GetStringSize(name, HorizontalAlignment.Left, -1, size).X > room) size--;
         label.AddThemeFontSizeOverride("font_size", size);
     }
 
     /// <summary>Saknas arbetaren går det att ställa en i kön direkt härifrån.</summary>
     private IconButton TrainButton(ProfessionDef missing)
     {
-        var train = new IconButton(Icons.Symbol("utbilda"), 32) { IconSize = 24 };
+        var train = new IconButton(Icons.Symbol("utbilda", Hud.Faction), 32) { IconSize = 24 };
         train.OnPress(() =>
         {
             if (FreeSchool() is { } school) Hud.Submit(CommandType.Train, school.Id, missing.Index);
@@ -222,6 +256,9 @@ public partial class BuildingPage : Page
 
     private ProfessionDef? Worker(Building b) => b.Def.Worker is { } id ? Data.Professions[Data.ProfessionIndex(id)] : null;
 
+    /// <summary>Det som avgör en vanlig match, sagt där man pekar på grannens förråd. Annars en tom rad.</summary>
+    public string Stakes(Building b) => b.Owner != Hud.Me && !b.IsTaken && b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Den som inte har några förråd kvar har förlorat." : "";
+
     /// <summary>Hur det är med huset, i några ord. Rött när spelaren behöver göra något.</summary>
     public (string Text, Color Color) Status(Building b)
     {
@@ -229,8 +266,7 @@ public partial class BuildingPage : Page
         {
             if (b.IsTaken) return (b.TakenBy == Hud.Me ? "Taget av oss" : "Taget av en annan granne", Style.Faded);
             if (GroupStatus.SecondsLeft(Hud, b) is { } left) return ($"Tas, {GroupStatus.Seconds(left)} kvar", Style.Faded);
-            // Det som avgör en vanlig match, sagt där man pekar.
-            return (b.Def.IsStorage && b.Stage == BuildingStage.Done && Hud.Mission is null ? "Grannens förråd. Den som inte har några kvar har förlorat." : "Grannens", Style.Faded);
+            return (b.Def.IsStorage ? "Grannens förråd" : "Grannens", Style.Faded);
         }
         if (b.IsTaken) return (GameState.TicksPerSecond <= b.CaptureTicks ? "Tas tillbaka" : "Taget av grannen", Style.Red);
         if (Alarms.Threatened(Hud).Contains(b)) return ($"Tas av grannen, {GroupStatus.Seconds(GroupStatus.SecondsLeft(Hud, b) ?? 0)} kvar", Style.Red);
@@ -360,6 +396,27 @@ public partial class BuildingPage : Page
         return (b.Def.Recipes.Length > 0 ? 0 : -1, "gul");
     }
 
+    // ---- Grannens ----
+
+    /// <summary>Raderna om grannens hus, i rådgivarens röst.</summary>
+    private NarratorLines Voice => _voice ??= NarratorLines.Parse(GameFiles.ReadText("grannens_hus.json"), Hud.Faction == Faction.Torpet ? "sixten" : "major");
+    private NarratorLines? _voice;
+
+    /// <summary>Vi ser inte in, men vi ser huset, och rådgivaren har varit där.</summary>
+    private void AddNeighbours(Building b)
+    {
+        if (Icons.House(b.Def, Hud.State.Players[b.Owner].Faction) is { } picture)
+            AddChild(new IconView(picture, 168) { SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkBegin });
+        AddChild(Style.Divider());
+        var said = Style.Wrapped(Style.Tale(Voice.Say(b.Def.Id, 0), Style.TextSize + 1), Hud.InnerWidth);
+        said.AddThemeConstantOverride("line_spacing", -3);
+        AddChild(said);
+        var who = Style.Text(Hud.Faction == Faction.Torpet ? "Sixten" : "Major", kind: Style.Hand, size: 0, color: Style.Faded);
+        who.HorizontalAlignment = HorizontalAlignment.Right;
+        AddChild(who.Fill());
+        if (Stakes(b) is { Length: > 0 } stakes) this.With(Style.Divider(), Style.Wrapped(Style.Small(stakes), Hud.InnerWidth));
+    }
+
     // ---- Lagren ----
 
     /// <summary>En rad: ikon, namn, antal och låset, som på provarket.</summary>
@@ -428,43 +485,51 @@ public partial class BuildingPage : Page
         Live(() => what.Text = _locksOut ? "Lämnas inte ut" : "Tas inte emot");
         AddChild(row.With(new Control { CustomMinimumSize = new Vector2(3, 0) }, what));
 
-        var shown = new List<int>();
-        foreach (var id in Catalog.GoodGroups.SelectMany(g => g))
-            if (Data.GoodIndex(id) is var good && (Hud.IsUseful(good) || b.OutputCount(good) > 0)) shown.Add(good);
-        // Fem i bredd, så att alla varor får plats utan att rulla.
+        // Det som finns på gården först och stort. Resten är små rutor under, för den som vill spärra i förväg.
+        var useful = Catalog.GoodGroups.SelectMany(g => g).Select(Data.GoodIndex).Where(g => Hud.IsUseful(g) || b.OutputCount(g) > 0).ToList();
+        var shown = useful.Where(g => Hud.IsAround(g) || b.OutputCount(g) > 0 || Hud.Waiting.IsBlocked(b, g) || Hud.Waiting.IsHeld(b, g)).ToList();
         var grid = Grid(5);
         grid.AddThemeConstantOverride("h_separation", 0);
-        grid.AddThemeConstantOverride("v_separation", 3);
-        foreach (int good in shown)
-        {
-            var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { FontSize = 13, CustomMinimumSize = new Vector2(Hud.InnerWidth / 5, GoodCell.Height) };
-            cell.OnPress(() =>
-            {
-                if (_locksOut) Hud.Submit(CommandType.HoldGood, b.Id, good, Hud.Waiting.IsHeld(b, good) ? 0 : 1);
-                else ToggleBlock(b, good);
-            });
-            Live(() => cell.SetStored(b.OutputCount(good), Hud.Waiting.IsBlocked(b, good), Hud.Waiting.IsHeld(b, good)));
-            Hud.Card.Explain(cell, c =>
-            {
-                c.Title(Data.Goods[good].Name);
-                if (Hud.Waiting.IsBlocked(b, good)) c.Line("Tas inte emot här.", Style.Red);
-                if (Hud.Waiting.IsHeld(b, good)) c.Line("Lämnas inte ut härifrån.", Style.Red);
-                bool set = _locksOut ? Hud.Waiting.IsHeld(b, good) : Hud.Waiting.IsBlocked(b, good);
-                c.Line(set ? "Klicka för att häva spärren." : _locksOut ? "Klicka: då ligger den kvar här." : "Klicka: då bärs den till ett annat förråd.");
-            });
-            grid.AddChild(cell);
-        }
+        grid.AddThemeConstantOverride("v_separation", 0);
         AddChild(grid);
+        foreach (int good in shown) grid.AddChild(StorageCell(b, good, 28, Hud.InnerWidth / 5));
+        var rest = useful.Except(shown).ToList();
+        if (rest.Count == 0) return;
+        AddChild(new SectionTitle("Inte på gården än"));
+        const int columns = 7;
+        var small = Grid(columns);
+        small.AddThemeConstantOverride("h_separation", 0);
+        foreach (int good in rest) small.AddChild(StorageCell(b, good, 26, Hud.InnerWidth / columns, counted: false));
+        AddChild(small);
+    }
+
+    private GoodCell StorageCell(Building b, int good, float icon, float width, bool counted = true)
+    {
+        var cell = new GoodCell(Icons.Good(Data, good), pressable: true) { IconSize = icon, FontSize = Style.SmallSize, CustomMinimumSize = new Vector2(width, icon + 8) };
+        cell.OnPress(() =>
+        {
+            if (_locksOut) Hud.Submit(CommandType.HoldGood, b.Id, good, Hud.Waiting.IsHeld(b, good) ? 0 : 1);
+            else ToggleBlock(b, good);
+        });
+        Live(() => cell.SetStored(counted ? b.OutputCount(good) : -1, Hud.Waiting.IsBlocked(b, good), Hud.Waiting.IsHeld(b, good)));
+        Hud.Card.Explain(cell, c =>
+        {
+            c.Title(Data.Goods[good].Name);
+            if (Hud.Waiting.IsBlocked(b, good)) c.Line("Tas inte emot här.", Style.Red);
+            if (Hud.Waiting.IsHeld(b, good)) c.Line("Lämnas inte ut härifrån.", Style.Red);
+            bool set = _locksOut ? Hud.Waiting.IsHeld(b, good) : Hud.Waiting.IsBlocked(b, good);
+            c.Line(set ? "Klicka för att häva spärren." : _locksOut ? "Klicka: då ligger den kvar här." : "Klicka: då bärs den till ett annat förråd.");
+        });
+        return cell;
     }
 
     private void AddStock(Building b)
     {
-        var inputs = Catalog.Inputs(Data, b, Hud.Faction).Where(g => Hud.IsUseful(g) || b.InputCount(g) > 0).ToList();
+        var inputs = InputsOf(b);
         if (inputs.Count > 0)
         {
-            AddChild(Style.Divider());
-            if (b.Def.School is null) AddChild(Style.Small("In"));
-            if (b.Def.IsTrade || b.Def.School is not null || inputs.Count > MostLines) AddInputGrid(b, inputs);
+            this.With(Style.Divider(), Style.Small("In"));
+            if (b.Def.IsTrade || inputs.Count > MostLines) AddChild(InputGrid(b, inputs));
             else
             {
                 var list = new VBoxContainer();
@@ -497,18 +562,21 @@ public partial class BuildingPage : Page
         AddChild(grid);
     }
 
-    private void AddInputGrid(Building b, List<int> inputs)
+    private List<int> InputsOf(Building b) => Catalog.Inputs(Data, b, Hud.Faction).Where(g => Hud.IsUseful(g) || b.InputCount(g) > 0).ToList();
+
+    private GridContainer InputGrid(Building b, List<int> inputs)
     {
         var grid = Grid(4);
         foreach (int good in inputs)
         {
             var cell = new GoodCell(Icons.Good(Data, good), pressable: true);
+            if (b.Def.School is not null) cell.CustomMinimumSize = new Vector2(52, 32);
             cell.OnPress(() => ToggleBlock(b, good));
             Live(() => cell.Set(b.InputCount(good), Hud.Waiting.IsBlocked(b, good)));
             Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good])).Line(BlockText(b, good)));
             grid.AddChild(cell);
         }
-        AddChild(grid);
+        return grid;
     }
 
     private IconButton LockButton(Building b, int good)
@@ -535,6 +603,21 @@ public partial class BuildingPage : Page
         (b.Def.Recipes.Length == 0 || Turns(b).Any(r => !HasEnough(b, r) && r.In.Any(a => a.Good == good)));
 
     // ---- Recepten och bytena ----
+
+    /// <summary>Vad som blir av vad och hur fort: det huset gör nu, eller det som står först på tur.</summary>
+    private void AddRecipe(Building b)
+    {
+        var products = Products(b).ToList();
+        if (products.Count == 0) return;
+        // Mejeribilen kommer en gång om dagen, och det står redan under namnet.
+        bool timed = b.Def.MorningTrades == 0;
+        var row = new RecipeRow(Data, timed) { MouseFilter = MouseFilterEnum.Stop };
+        Recipe Now() => b.CurrentRecipe >= 0 ? b.Def.Recipes[b.CurrentRecipe] : Hud.Waiting.Recipe(b) is >= 0 and var chosen ? b.Def.Recipes[chosen] : products[0];
+        Live(() => row.Set(Now()));
+        Hud.Card.Explain(row, c => c.Title(products.Count > 1 ? "Görs nu" : "Så går det till")
+            .Line($"{(Now().In.Length > 0 ? "Det till vänster går åt och det till höger blir." : "Det här blir det.")}" + (timed ? $" En gång tar {RecipeRow.Time(Now().Ticks)}{(b.Def.WorksOutside ? ", med vägen ut och hem" : "")}. Den som har druckit svagdricka är snabbare." : "")));
+        AddChild(row);
+    }
 
     /// <summary>Recepten lägret har nytta av. Torpet gör till exempel inga trälansar.</summary>
     private IEnumerable<Recipe> Products(Building b) => b.Def.Recipes.Where(r => r.Out.Any(a => Hud.IsUseful(a.Good)) && r.In.All(a => Hud.CanGet(a.Good)));
@@ -572,29 +655,23 @@ public partial class BuildingPage : Page
         AddChild(row);
     }
 
-    /// <summary>Prislistan: det som köps till vänster och de olika sätten att betala till höger.</summary>
+    /// <summary>Prislistan: varje byte är en knapp där det står vad man ger och vad man får.</summary>
     private void AddTrades(Building b)
     {
         AddChild(Style.Divider());
-        var list = new VBoxContainer();
-        list.AddThemeConstantOverride("separation", 6);
-        var offers = Trades(b).GroupBy(r => r.Out[0].Good);
-        foreach (var offer in offers)
+        foreach (var offer in Trades(b).GroupBy(r => r.Out[0].Good))
         {
-            var row = Row(3);
-            var bought = new IconView(Icons.Good(Data, offer.Key), 42);
-            row.With(bought, new Control { CustomMinimumSize = new Vector2(4, 0) });
             if (!Hud.State.IsSold(Hud.Me, offer.First()))
             {
-                bought.Alpha = Style.Dim;
-                list.AddChild(row.With(Style.Small("Slut i handeln")));
+                AddChild(Row(6).With(new IconView(Icons.Good(Data, offer.Key), 30) { Alpha = Style.Dim }, Style.Small("Slut i handeln")));
                 continue;
             }
+            var grid = Grid(2);
             foreach (var recipe in offer)
             {
                 int index = Array.IndexOf(b.Def.Recipes, recipe);
                 var pay = recipe.In[0];
-                var button = new IconButton(Icons.Good(Data, pay.Good), 47, Style.BigButton) { IconSize = 34, Mark = pay.Count.ToString() };
+                var button = new TradeButton(Data, recipe, (Hud.InnerWidth - 3) / 2);
                 button.OnPress(() => Hud.Submit(CommandType.SelectRecipe, b.Id, Hud.Waiting.Recipe(b) == index ? -1 : index));
                 Live(() =>
                 {
@@ -602,13 +679,14 @@ public partial class BuildingPage : Page
                     // Rådet säger vad som ska köpas. Betalningen som ringas in är något gården gör.
                     button.Circled = Hud.Waiting.Recipe(b) != index && (Hud.IsAdvised(ConditionKind.Made, offer.Key) || Hud.IsAdvised(ConditionKind.Trades, offer.Key)) && Makes(pay.Good);
                 });
-                Hud.Card.Explain(button, c => c.Title($"{Data.Goods[offer.Key].Name} för {Data.Goods[pay.Good].Name.ToLowerInvariant()}").Recipe(recipe)
+                Hud.Card.Explain(button, c => c.Title($"{Data.Goods[offer.Key].Name} för {Data.Goods[pay.Good].Name.ToLowerInvariant()}")
+                    .Line($"Du ger {pay.Count} {Named(pay.Good)} och får {recipe.Out[0].Count} {Named(offer.Key)}. Ett byte tar {RecipeRow.Time(recipe.Ticks)}.")
+                    .Line($"I förrådet: {Hud.InStorage(pay.Good)} {Named(pay.Good)}.", Hud.InStorage(pay.Good) < pay.Count ? Style.Red : null)
                     .Line(Hud.Waiting.Recipe(b) == index ? "Klicka igen för att sluta handla." : "Bärarna bär hit betalningen."));
-                row.AddChild(button);
+                grid.AddChild(button);
             }
-            list.AddChild(row);
+            AddChild(grid);
         }
-        AddChild(list);
     }
 
     // ---- Logen ----
@@ -627,7 +705,7 @@ public partial class BuildingPage : Page
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
         foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
-            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 36), 44);
+            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 41);
             button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1));
             Live(() =>
             {
@@ -712,7 +790,7 @@ public partial class BuildingPage : Page
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
     {
         // I den smala raden ska två siffror få plats bredvid ikonen.
-        IconSize = narrow ? UnitIcon - 4 : UnitIcon, FontSize = narrow ? 12 : 13, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        IconSize = narrow ? UnitIcon - 4 : UnitIcon, FontSize = narrow ? 14 : Style.SmallSize, SizeFlagsVertical = SizeFlags.ShrinkCenter,
         CustomMinimumSize = new Vector2(narrow ? 41 : need > 1 ? 64 : 50, GoodCell.Height),
     };
 

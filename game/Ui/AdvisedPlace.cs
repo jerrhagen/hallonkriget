@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
@@ -16,6 +18,16 @@ public static class AdvisedPlace
     {
         if (advisor.Warning is { } kind && OfWarning(hud, kind) is { } troubled) return (troubled, true);
         return advisor.Advice is { } lesson && OfLesson(hud, lesson) is { } house ? (house, false) : null;
+    }
+
+    /// <summary>Husen som det han säger handlar om, som de ligger på skärmen, med taket och en bit framför dörren.</summary>
+    public static IEnumerable<Rect2> OnScreen(Hud hud, AdvisorCorner advisor)
+    {
+        var toScreen = hud.GetViewport().GetCanvasTransform();
+        var houses = advisor.Advice is null ? new List<Building>() : hud.AdvisedHouses().ToList();
+        if (Of(hud, advisor) is { } place) houses.Add(place.House);
+        foreach (var b in houses.Distinct())
+            yield return toScreen * new Rect2(b.Origin.X * WorldView.Tile, (b.Origin.Y - 1) * WorldView.Tile, b.Def.Width * WorldView.Tile, (b.Def.Height + 1.7f) * WorldView.Tile);
     }
 
     private static Building? OfLesson(Hud hud, Lesson lesson)

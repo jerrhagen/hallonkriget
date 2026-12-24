@@ -271,6 +271,104 @@ public class PathfinderTests
         }
     }
 
+    /// <summary>
+    /// Av flera lika billiga vägar ska samma väljas varje gång, på alla datorer och i alla versioner: annars går en sparad match
+    /// åt ett annat håll. Facit är en A* som är skriven så enkelt det går: lägst uppskattad kostnad först, av lika den som kom först.
+    /// </summary>
+    [Fact]
+    public void PicksTheSameOfManyEquallyCheapPathsAsTheSimplestSearch()
+    {
+        var rng = new Hallonkriget.Sim.Determinism.Rng(62);
+        var terrains = new[] { Terrain.Clearing, Terrain.Clearing, Terrain.Clearing, Terrain.Clearing, Terrain.Forest, Terrain.Water, Terrain.Road, Terrain.Bog };
+        int found = 0;
+        for (int round = 0; round < 60; round++)
+        {
+            var map = new GameMap(40, 30);
+            var pf = new Pathfinder(map);
+            foreach (var p in map.AllTiles())
+            {
+                map.SetTerrain(p, terrains[rng.Range(0, terrains.Length - 1)]);
+                if (map.CanLayPath(p) && rng.Chance(15)) map.SetPath(p, rng.Chance(50) ? PathState.Gravel : PathState.Trodden);
+                if (map.TerrainAt(p) == Terrain.Clearing && rng.Chance(8)) map.SetOccupant(p, 1 + rng.Range(0, 2));
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                var start = new TilePoint(rng.Range(0, 39), rng.Range(0, 29));
+                var goal = new TilePoint(rng.Range(0, 39), rng.Range(0, 29));
+                var move = i % 3 == 2 ? MoveClass.Vehicle : MoveClass.Foot;
+                bool mirrored = i % 2 == 1;
+                var path = new List<TilePoint>();
+                bool exists = pf.FindPath(start, goal, move, path, mirrored);
+                Assert.Equal(SimplestSearch(map, start, goal, move, mirrored), path);
+                if (exists) found++;
+            }
+        }
+        Assert.InRange(found, 100, 360);
+    }
+
+    /// <summary>Kön i Pathfinder bygger på att inget steg är billigare än så. Den som lägger till en snabbare väg ändrar talet här.</summary>
+    [Fact]
+    public void NothingIsCheaperThanTheLowestStepCost()
+    {
+        var map = new GameMap(2, 1);
+        var tile = new TilePoint(0, 0);
+        int lowest = int.MaxValue;
+        foreach (var move in Enum.GetValues<MoveClass>())
+            foreach (var terrain in Enum.GetValues<Terrain>())
+            {
+                map.SetTerrain(tile, terrain);
+                lowest = Math.Min(lowest, map.StepCost(map.Index(tile), move));
+                foreach (var state in Enum.GetValues<PathState>())
+                {
+                    if (!map.CanLayPath(tile)) continue;
+                    map.SetPath(tile, state);
+                    lowest = Math.Min(lowest, map.StepCost(map.Index(tile), move));
+                }
+            }
+        Assert.Equal(TerrainRules.MinStepCost, lowest);
+    }
+
+    private static List<TilePoint> SimplestSearch(GameMap map, TilePoint start, TilePoint goal, MoveClass move, bool mirrored)
+    {
+        var path = new List<TilePoint>();
+        int home = map.OccupantAt(start), sequence = 0;
+        var cost = new Dictionary<TilePoint, int> { [start] = 0 };
+        var from = new Dictionary<TilePoint, TilePoint>();
+        var closed = new HashSet<TilePoint>();
+        var queue = new PriorityQueue<TilePoint, (int, int)>();
+        queue.Enqueue(start, (Guess(start), sequence++));
+        while (queue.TryDequeue(out var p, out _))
+        {
+            if (!closed.Add(p)) continue;
+            if (p == goal)
+            {
+                for (path.Add(p); from.TryGetValue(p, out var before); p = before) path.Add(before);
+                path.Reverse();
+                return path;
+            }
+            foreach (var (dx, dy) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1) })
+            {
+                int sx = mirrored ? -dx : dx;
+                var q = new TilePoint(p.X + sx, p.Y + dy);
+                if (!map.Inside(q) || closed.Contains(q) || !(q == goal || Open(q))) continue;
+                if (dx != 0 && dy != 0 && !(Open(new TilePoint(p.X + sx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
+                int g = cost[p] + (dx != 0 && dy != 0 ? Pathfinder.Diagonal : Pathfinder.Straight) * map.StepCost(map.Index(q), move);
+                if (cost.TryGetValue(q, out int known) && g >= known) continue;
+                (cost[q], from[q]) = (g, p);
+                queue.Enqueue(q, (g + Guess(q), sequence++));
+            }
+        }
+        return path;
+
+        bool Open(TilePoint p) => map.IsWalkable(p, move) || (home != 0 && map.IsOccupiedBy(map.Index(p), home, move));
+
+        int Guess(TilePoint p)
+        {
+            int dx = Math.Abs(p.X - goal.X), dy = Math.Abs(p.Y - goal.Y), diagonal = Math.Min(dx, dy);
+            return (Pathfinder.Straight * (Math.Max(dx, dy) - diagonal) + Pathfinder.Diagonal * diagonal) * TerrainRules.MinStepCost;
+        }
+    }
+
     [Fact]
     public void CanReachAnswersLikeALongSearch()
     {

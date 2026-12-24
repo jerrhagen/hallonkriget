@@ -319,6 +319,9 @@ public partial class GameAudio : Node
         _listener = null;
         _next.Clear();
         _music.Reset();
+        // Motorn hör till gården man lämnade. Utan en match är det ingen som sänker den.
+        _tractor.Stop();
+        _tractor.VolumeDb = -60;
         if (match is null) return;
         _listener = new MatchListener(match);
         _listener.Happened += OnHappened;
@@ -391,6 +394,8 @@ public partial class GameAudio : Node
                 best = gain;
                 _tractor.GlobalPosition = PanPosition(at);
             }
+        // Flygplanet är högt upp, och går bara att höra när ingen kör traktor närmare.
+        if (running && Aeroplane is { } plane && GainAt(plane) - 5 is var far && far > best) (best, _tractor.GlobalPosition) = (far, PanPosition(plane));
         float target = best <= Inaudible ? -60 : best;
         _tractor.VolumeDb = Mathf.MoveToward(_tractor.VolumeDb, target, 60 * (float)delta);
         if (_tractor.VolumeDb > -55 && !_tractor.Playing)
@@ -425,7 +430,7 @@ public partial class GameAudio : Node
         Count(name);
     }
 
-    private bool PlayAt(SoundSource source, float gain)
+    private bool PlayAt(SoundSource source, float gain, float pitch = 1)
     {
         bool quiet = source.Kind is SoundKind.Work or SoundKind.Animal;
         Voice? free = null, replace = null;
@@ -446,7 +451,7 @@ public partial class GameAudio : Node
         voice.Kind = source.Kind;
         voice.Player.Stream = stream;
         voice.Player.VolumeDb = gain + (float)(_random.NextDouble() * 3 - 2);
-        voice.Player.PitchScale = 1 + (float)(_random.NextDouble() - 0.5) * 0.12f;
+        voice.Player.PitchScale = pitch * (1 + (float)(_random.NextDouble() - 0.5) * 0.12f);
         voice.Player.GlobalPosition = PanPosition(source.Position);
         voice.Player.Play();
         Count(source.Name);

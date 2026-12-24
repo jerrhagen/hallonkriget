@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 
 namespace Hallonkriget.Game.Ui;
@@ -25,6 +26,10 @@ public sealed class DiaryWriter
 
     /// <summary>Så länge ska ett hus ha stått klart innan det går att säga att det aldrig användes.</summary>
     private const int UnusedTicks = 6 * 60 * GameState.TicksPerSecond;
+
+    /// <summary>Så länge ska kriget ha varat innan det är värt att nämna att ingen loge byggdes, och så många är ovanligt många hönshus och klick.</summary>
+    public const int LongWar = 45 * 60 * GameState.TicksPerSecond;
+    private const int ManyHenHouses = 10, ManyPokes = 100;
 
     private static readonly string[] Days = { "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag" };
     private static readonly string[] Weeks = { "", "andra ", "tredje ", "fjärde ", "femte ", "sjätte " };
@@ -191,6 +196,13 @@ public sealed class DiaryWriter
         if (_memory.MostOftenHome is { Times: >= 2 } sleepy && data.Professions.FirstOrDefault(p => p.Id == sleepy.Profession) is { } profession)
             add(40 + 4 * Math.Min(5, sleepy.Times), null, false, _voice.Count("hem_ofta", sleepy.Times, Pick("hem"), ("yrke", NarratorLines.Small(profession.Name))));
         if (_me.Produced[data.GoodIndex("hallon")] is > 0 and var berries) add(46 + Turn(1), null, false, _voice.Count("hallon", berries, Pick("hallon")));
+
+        // Det udda (docs/gomt.md).
+        int Standing(Func<BuildingDef, bool> kind) => _state.Buildings.Count(b => b.Owner == _me.Id && b.Stage == BuildingStage.Done && !b.Demolished && kind(b.Def));
+        if (_memory.Pokes >= ManyPokes) add(84, null, false, _voice.Count("klickad", _memory.Pokes));
+        if (Standing(d => d.Id == "honshuset") is >= ManyHenHouses and var hens) add(82, null, false, _voice.Count("honshus", hens));
+        if (_memory.ElkAt is { } elk) add(78, elk, false, _voice.Say("alg", 0, When(elk)));
+        if (_state.Mission is null && _state.TickCount >= LongWar && Standing(d => d.Barracks) == 0 && data.Buildings.All(d => !d.Barracks || _memory.BuiltAt(d.Index) < 0)) add(66, null, false, _voice.Say("ingen_loge", 0));
 
         // Kaffet dricks, och räknas för sig.
         var most = data.Foods.Where(f => data.Goods[f.Good].Id is not ("kaffe" or "surrogatkaffe")).OrderByDescending(f => _me.Eaten[f.Good]).FirstOrDefault();

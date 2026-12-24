@@ -111,6 +111,137 @@ Att äta tar 15 sekunder per portion (`portion_seconds` i `data/food.json`), och
 - Vyn låtsades förut att de satt i två sekunder. Nu sitter de på bänken och stolarna så länge de äter. Platserna bakom bordet är tomma, för dit skulle man få gå genom kaffepannan.
 - Spelplanen för Kalla nätter utbildar en rekryt till. Den femte högaffeln stod annars utan man i tio minuter.
 
+## Arons synpunkter 24 december 2026
+
+Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
+
+- *Klippet "villa"* (ett hus som byggs): "några stod och bankade med hammare medan andra väntade (på sitt material?) och såg ut att bli bankade av de andra byggarna". De som väntar står för nära dem som hamrar. Det blir steg F29. Jag läste först "vila" och trodde att det gällde småsakerna hos den som står stilla; Aron rättade det samma dag.
+- *Buskarna:* "buskarna som studsar/plattas ihop ser rätt konstiga ut, kan man få dom att skingras eller på något sätt se lite bättre ut?" Det blir steg F30.
+
+Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
+
+## 2026-12-24: Det gömda (F12)
+
+Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och bilderna heter `docs/stilprov/gomt-*`. Ändringsloggen säger bara att det finns något.
+
+**Bara vy och ljud.** Inget av det finns i reglerna, kontrollsumman, reprisen eller nätspelet. Matchens frö bestämmer vad som händer och när, så samma match har samma saker gömda, men mot andra får var och en sina egna. Ett klick på något gömt gör också det som klicket annars skulle ha gjort.
+
+**Får aldrig vara i vägen.**
+
+- *Ingen skylt för den som bygger nära.* Radion sade en rad var elfte sekund så länge man var inzoomad på sin egen stuga. Nu växer pausen för den som sitter kvar, upp till fyrtiofem sekunder.
+- *Aldrig bakom papper.* Det som kommer fram i bilden väljer en plats där topplisten, ställningen och rådgivarens bubbla inte ligger över (`Secrets.InTheClear`).
+- *Tröttnar gör man på riktigt.* Den som har klickat bort Sixten eller Major får klara sig utan honom en dryg minut, också när rådgivaren varnar för något. Bara riktig fara går före.
+- *De gamla tomtarna* är figurerna som spelet hade innan de ritades om (F10), med bollnäsa och toppluva. De kommer på julafton, ställer ner gröten och går hem. Resten av året är de borta, som bestämt.
+
+**Radion står i fönstret** på det egna huset, vilken gård man än spelar, också för den som inte lyssnar. Det som bara finns som text är ingen upptäckt.
+
+**Årets dagar följer datorns klocka**, inte spelets. Kriget pågår i juli, men den som spelar på julafton är den som ska få besök. Matcher som startas från kommandoraden har alltid en vanlig måndag: annars hade handbokens bilder och trailern fått tomtar när de togs om i dag.
+
+**Natten är förberedd men inte byggd.** Det som ska lysa har ett sken som är osynligt tills någon säger att det är mörkt. Vad F15 behöver göra står under På natten i `docs/gomt.md`.
+
+## 2026-12-24: Styrningen flyttar till molnet
+
+Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
+
+- En molnsession styr nu, med samma uppdrag och samma regler som förut. Reglerna står i `docs/styrning.md`, så att de inte ligger i en enda session igen.
+- Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
+- Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
+- Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+
+## 2026-12-23: Prestanda och laddtider (F19), första delen
+
+Mål: spelet ska ladda fort och aldrig hacka på en vanlig bärbar dator som är några år gammal. Reglerna är orörda: de två GoldenHash är desamma som på main, och `sim.cli prestanda summor` ger samma kontrollsummor som main i 20 matcher och uppdrag.
+
+Före är main (vyn mot `0702a28`, resten mot `8604479`; `sim/` skiljer inte i det som mäts), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick och i striden är mikrosekunder; ett tick får ta högst 100 000. En bildruta är spelets eget arbete, utan grafikkortets; i 60 bilder per sekund får allt tillsammans ta 16,7 ms.
+
+| | Före | Efter |
+| --- | --- | --- |
+| Ladda en match på `hallonbacken` i ett nystartat program, 30 / 60 / 120 minuter | 1 971 / 8 883 / 32 638 ms | 68 / 66 / 72 ms |
+| Samma match sparad av en annan version av spelet (reprisen spelas) | samma som ovan | 934 / 4 671 / 15 446 ms |
+| Matchen står still när den sparas | 0,1–0,3 ms | 7 / 9 / 9 ms |
+| Sparfilens storlek | 7 / 9 / 13 kB | 40 / 64 / 78 kB |
+| Tick med fyra gårdar, medel per halvtimme i två timmar | 87, 295, 459, 558 | 37, 193, 259, 305 |
+| Sista halvtimmen: 99 % / sämsta | 3 760 / 32 570 | 1 095 / 7 200 |
+| Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 106–148 / 642–802 / 2 088–2 448 | 92–93 / 391–419 / 1 162–1 267 |
+| En bildruta i en ny match, inzoomning 0,7: medel / 99 % / sämsta | 4,1 / 26,1 / 28,0 ms | 2,0 / 6,6 / 8,0 ms |
+| Efter en timme med fyra gårdar, nära (1,7) | 4,6 / 22,2 / 25,3 ms | 2,4 / 8,1 / 8,7 ms |
+| Efter en timme, normalt (1,0) | 4,6 / 21,8 / 30,4 ms | 2,5 / 9,1 / 13,9 ms |
+| Efter en timme, helt utzoomat (0,2) | 5,0 / 21,9 / 25,2 ms | 3,3 / 9,5 / 13,0 ms |
+| Ritanrop efter en timme, inzoomning 1,7 / 1,0 / 0,2 | 1 101 / 1 122 / 3 151 | 177 / 203 / 1 620 |
+
+- **Sparfilen är reprisen och en ögonblicksbild** (`sim/Replay/Snapshot.cs`, `game/Net/SaveFile.cs`). Bilden gäller bara samma bygge av spelet. I ett annat bygge spelas reprisen, precis som förut, så en gammal sparfil slutar aldrig att fungera av att bilden inte går att läsa. Nätmatcher sparar bara reprisen.
+- **Det kostar att spara:** matchen står still medan den skrivs av, 9 ms efter en timme med fyra gårdar. Det är en halv bildruta var femte minut. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
+- **Det som växer i en lång match** är folket, husen och de tomma grupperna: 472 grupper efter två timmar, varav 25 lever. De tomma räknas inte längre med i marschen. Resten av tillväxten är att gårdarna är större, och den planar ut.
+- **Sökvägarna** använder fack per kostnad i stället för en hög. Spejarens omväg räknas med två genomgångar av kartan i stället för med femtio sökvägar.
+- **Striden** nollställer bara de rutor där någon har stått, och datorn räknar inte ut en väg när svaret redan är givet.
+- **Det som står på marken ritas i bitar** (`game/View/Standing.cs`), så att ett träd som växer inte kostar en hel bildruta.
+- **Granarnas ton skickas med i ritkommandot** (`game/View/TintedSprite.cs`). Motorn ritar grannar ur samma ark i ett svep, men inte när deras `Modulate` skiljer sig. Den som lägger till många bilder med egen ton gör likadant.
+- **Minikartan ritas i ett svep per lager** (`game/Ui/InkBatch.cs`). Den stod för 923 av de 1 083 ritanropen vid normal inzoomning.
+- **Personerna i vyn minns sin plats själva**, och den som är långt utanför bilden är gömd i motorn. En fråga till motorn kostar mycket mer än ett fält.
+- Ett nytt fält i tillståndet följer med i bilden av sig självt. `SaveFileTests` sparar mitt i en stormning, i närstriden och vid snåret, laddar, och jämför `Hash()` i varje tick i 100 tick.
+
+**Kvar till nästa del:** tiden det tar att bygga upp vyn när en match öppnas (1,7 s, nu när själva laddningen är borta), figurerna på långt håll, storleken på det exporterade spelet, minnet, och målen som tester.
+
+## 2026-12-23: Trailern (F22)
+
+Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett skript: `python tools/trailer.py` spelar in den om när spelet har blivit snyggare.
+
+- *Huvudfilmen är idyllen som glider över i mobilisering* (85 sekunder), inte det rena reportaget. Den visar gården växa, som är det en van KaM-spelare vill se, och vändningen gör skämtet starkare. Reportagets titelkort och ton följde med. Den korta (30 sekunder) är nedklippt till vändningen.
+- *Toppen är kaffet, inte slaget.* Musiken tystnar tvärt, klockan slår och två arméer sätter sig.
+- *Musiken bär klippningen.* Klippens längd räknas i taktslag, så varje hårt klipp sitter på ett slag. Huvudfilmen går från gånglåten på ensamt dragspel till samma låt som marsch, i moll, tystnad, visan på nyckelharpa och gånglåten med hela kapellet. Den korta har schottisen.
+- *Tagningarna söker upp sitt motiv* i stället för att stå på en ruta: "smedjan när någon arbetar där", "logen medan den byggs". Då överlever de att regler och byggordningar ändras.
+- *Mönstringen, slaget och kafferasten är uppställda* (`game/Scenes/Stridsprov.Film.cs`), men det som händer sedan är spelets egna regler. Soldater med en fiende inom sex rutor sätter sig inte på rasten, så leden i filmen stannar sju rutor isär.
+- *Inget gränssnitt i bild.* Det säljer ingen på 85 sekunder.
+- *Den 14 juli står utan veckodag.* Designdokumentet säger tisdag, men 1958 var det en måndag.
+- *Skyltarna* är husens papper och satta med Alegreya som berättaren, och namnet är huvudmenyns skylt. De ritas av `art/film/skyltar.py`.
+- *Tvisten och krigsförklaringen är hämtade ur kampanjens bilderbok:* bilden av Algot och Holger på var sin sida om snåret, och tidningens förstasida. Det är enda gången figurerna syns stort, och de är spelets egna bilder.
+- *Bygget spolas* sexton gånger så fort (`--hastighet`), så att väderkvarnen reser sig från pinnar till vingar på åtta taktslag.
+- *Adressen* på slutskylten står öppen (`(adressen kommer här)`) tills Aron har bestämt var filmen ska peka.
+
+## 2026-12-23: Gränssnittets finish (F25)
+
+Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabeller som är gränssnittets. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma. Före och efter står i `docs/stilprov/finish-*.jpg`.
+
+**Typsnitten** ligger i `game/Ui/typsnitt/` med sina licenser och sätts på ett ställe, temat i `game/Ui/Style.cs`. Ingen annan kod väljer typsnitt; den säger vilken sorts text det är (`Style.Head`, `Story`, `Report`, `Hand`). Kampanjens bok och tidning (F18) sätts av `Typeface`, som hämtar sina typsnitt ur samma tema.
+
+| Typsnitt | Används till |
+| --- | --- |
+| Alegreya | Rubriker, berättaren, uppdragens texter, slutscenen och rådgivarens bubbla |
+| Alegreya Sans | Allt kort: raden överst, flikarna, husens sidor, knapparna och rutorna vid musen. Siffrorna är lika breda, så de står i kolumn |
+| Courier Prime | Rapporterna från fronten |
+| Caveat | Det som är skrivet för hand: dagboken, lapparna på kartbordet, brev och Sixtens underskrift |
+
+- *Dagboken är i Caveat* och inte i Alegreya som det var tänkt: den är skriven för hand av en katt, på linjerat papper.
+- *Bubblan är i Alegreya* och inte i Caveat: råden läses i farten.
+
+**Skärpan.** Ramar, knappar och mätare ritas i fyra gånger storleken och räknas om till skärmens punkter, som ikonerna redan gjorde. Därför är de skarpa också i 2560 × 1440 och med `--storlek=130`.
+
+**Folk går att klicka på.** Sidan säger namn och yrke, vad hen gör och är på väg, vad hen bär, humör, när hen blir hungrig, och var hen bor eller arbetar. En knapp låter kameran följa med. Den som klickar på en soldat får gruppens sida med soldaten på en egen rad. Grannens folk har namn och yrke, men säger inte vad de gör. Namnen står i `data/namn.json` och räknas ur personens nummer i vyn, så de är inte med i tillståndet. Kaffepigan heter som en kvinna så länge hon bär brickan.
+
+**Byggfliken** har sex grupper med rubrik: Grunden, Mat och foder, Djur, Hantverk, Armé och Försvar. Det rapporten föreslog (en rubrik per rad) tog för mycket plats. Överst står bräderna och stenen som inte är lovade till något bygge, och hus de inte räcker till är bleka. De går att ställa ut ändå, för bygget väntar. Namn och pris står vid musen, och rutan säger vad som fattas.
+
+**Rådgivarens bubbla** går åt sidan när den skulle täcka huset den handlar om.
+
+**Resten av rapportens punkter om gränssnittet:**
+
+- Husens sidor visar receptet med tid. Logen visar alltid *har/behöver*. Handelns knappar visar bytet, till exempel *2 ved → 1 kaffe*.
+- Sidorna krymper inte längre. Den som är för lång rullar.
+- Förrådet börjar med det som finns på gården. Resten står litet under *Inte på gården än*.
+- Grannens hus har en bild och en rad i Sixtens eller Majors röst (`data/grannens_hus.json`).
+- Muspekaren är en hand, en spade när man bygger, en kofot när man river och en räfsa när ett klick anfaller.
+- *Paus* står på en lapp under raden överst.
+- Inställningarna har fått kartans fart, rullning mot kanten och textens storlek. Det sista gäller berättaren, rådgivaren och förklaringarna.
+- Sparlistan har en bild av gården (`<sparfilen>.jpg` bredvid), också för det som sparas av sig självt.
+- Fortsätt syns först när det finns något att fortsätta, och fröet ligger bakom *Mer*. Kartan i Nytt spel har små hus och orden *du* och *snåret*.
+- Mellan meny och gård vänds en sida på en halv sekund.
+- Uppdrag 7 visar snåret i två sekunder innan kameran går hem. Matchen står stilla så länge, och ett klick hoppar över det. Det gäller varje uppdrag där en plats utanför bilden ska hållas.
+- Gårdsboken (F21) hämtar sina typsnitt ur temat. Med stort gränssnitt har den sex bilder i rad i stället för åtta, så att kedjorna får plats.
+- Arméflikens kommandon står sex i bredd och är lite mindre när gränssnittet är 115 procent eller större, så att listan över grupperna får plats. Listan rullar till den grupp man väljer.
+- Rödpennans ring visar vilken knapp man står på med tangentbordet i menyerna.
+- Ett blad som är högre än fönstret ritas mindre, så att knapparna längst ner alltid syns.
+
+**Inte här**, för att andra steg har det: det automatiska sparandet och startbilden (F23), paus mot andra (F20), rött och grönt på marken, skyltar på hus som står stilla (husens rörelser), epilogen (kampanjen) och klockan (F28).
+
 ## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
 
 **Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
@@ -148,11 +279,11 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda.
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 
-**Typsnitten** är desamma som i resten av gränssnittet (F25): Alegreya till det som berättas och till rubrikerna, Alegreya Sans till korta texter, tabeller och tal, Courier Prime till bildtexterna i häftet och Caveat till Sixtens råd. Spelets filer ligger i `game/Ui/typsnitt`, och bara `BookText.cs` väljer typsnitt i Gårdsboken. Häftet har mindre filer med bara de tecken det behöver, i `art/handbok/typsnitt`.
+**Typsnitten** är desamma som i resten av gränssnittet (F25): Alegreya till det som berättas och till rubrikerna, Alegreya Sans till korta texter, tabeller och tal, Courier Prime till bildtexterna i häftet och Caveat till Sixtens råd. Spelets filer ligger i `game/Ui/typsnitt`, och Gårdsboken hämtar sina ur temat i `Style.cs`, genom `BookText.cs`. Häftet har mindre filer med bara de tecken det behöver, i `art/handbok/typsnitt`.
 
 **Handboken i paketen.** Windows och Linux får `Handboken.pdf` bredvid programmet. På Mac får det inte plats i ett signerat program på ett sätt som någon hittar, så där ligger den bredvid i utgåvan.
 

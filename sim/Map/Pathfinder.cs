@@ -12,7 +12,7 @@ namespace Hallonkriget.Sim.Map;
 /// Arrayerna återanvänds mellan sökningar, så en Pathfinder per karta räcker.
 /// Den är inte en del av tillståndet och behöver inte vara med i Hash().
 /// </summary>
-public sealed class Pathfinder
+public sealed partial class Pathfinder
 {
     /// <summary>Faktor på stegkostnaden rakt och diagonalt (ungefär 10 och 10·√2).</summary>
     public const int Straight = 10, Diagonal = 14;
@@ -21,26 +21,28 @@ public sealed class Pathfinder
     private static readonly int[] Dy = { 0, 1, 0, -1, 1, 1, -1, -1 };
 
     private readonly GameMap _map;
-    private readonly int[] _g;
-    private readonly int[] _parent;
-    private readonly int[] _seen;    // sökningens nummer när rutan senast fick ett g-värde
-    private readonly int[] _closed;  // sökningens nummer när rutan senast stängdes
+    private readonly Cell[] _cells;
     private int _search;
+    private int _visited;            // undersökta rutor sedan början, för mätaren
 
-    private Node[] _heap = new Node[256];
-    private int _heapCount;
-    private int _sequence;
+    /// <summary>En rutas läge i sökningen. Det som hör ihop ligger ihop i minnet: där tog det mesta av tiden vägen.</summary>
+    private struct Cell
+    {
+        public int G, Parent;
+        public int Seen;    // sökningens nummer när rutan senast fick ett g-värde
+        public int Closed;  // sökningens nummer när rutan senast stängdes
+    }
 
     /// <summary>Kostnaden för den senast hittade vägen, i stegkostnad × Straight/Diagonal.</summary>
     public int LastCost { get; private set; }
 
+    /// <summary>Den som tar tid på sökningarna, eller null.</summary>
+    internal ITickMeter? Meter { get; set; }
+
     public Pathfinder(GameMap map)
     {
         _map = map;
-        _g = new int[map.TileCount];
-        _parent = new int[map.TileCount];
-        _seen = new int[map.TileCount];
-        _closed = new int[map.TileCount];
+        _cells = new Cell[map.TileCount];
     }
 
     /// <summary>
@@ -56,7 +58,12 @@ public sealed class Pathfinder
     {
         result.Clear();
         LastCost = 0;
-        return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
+        if (Meter is null) return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
+        Meter.PathBegins();
+        int before = _visited;
+        bool found = CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
+        Meter.PathEnds(_visited - before);
+        return found;
     }
 
     /// <summary>
@@ -79,63 +86,76 @@ public sealed class Pathfinder
     {
         result.Clear();
         LastCost = 0;
-        int home = _map.OccupantAt(start);
+        int home = _map.OccupantAt(start), width = _map.Width, height = _map.Height;
+        var cells = _cells;
+        byte[] steps = _map.Steps(move);
 
-        _search++;
-        _heapCount = 0;
-        _sequence = 0;
+        int search = ++_search;
+        EmptyQueue();
         int startIndex = _map.Index(start), goalIndex = _map.Index(goal);
-        _g[startIndex] = 0;
-        _parent[startIndex] = -1;
-        _seen[startIndex] = _search;
-        Push(startIndex, Heuristic(start, goal));
+        cells[startIndex] = new Cell { G = 0, Parent = -1, Seen = search, Closed = cells[startIndex].Closed };
+        Push(startIndex, Heuristic(start.X, start.Y, goal));
 
-        while (_heapCount > 0)
+        while (_queued > 0)
         {
             int current = Pop();
-            if (_closed[current] == _search) continue;
-            _closed[current] = _search;
+            if (cells[current].Closed == search) continue;
+            cells[current].Closed = search;
+            _visited++;
 
             if (current == goalIndex)
             {
-                LastCost = _g[current];
-                for (int i = current; i >= 0; i = _parent[i]) result.Add(_map.PointOf(i));
+                LastCost = cells[current].G;
+                int length = 0;
+                for (int i = current; i >= 0; i = cells[i].Parent) length++;
+                result.EnsureCapacity(length); // annars växer listan i flera steg, och det gamla blir skräp varje gång
+                for (int i = current; i >= 0; i = cells[i].Parent) result.Add(_map.PointOf(i));
                 result.Reverse();
                 return true;
             }
 
-            int cx = current % _map.Width, cy = current / _map.Width;
+            int cx = current % width, cy = current / width, reached = cells[current].G;
+            int open = 0; // vilka av de fyra raka grannarna som är öppna, för hörnen
             for (int d = 0; d < 8; d++)
             {
                 int nx = cx + (mirrored ? -Dx[d] : Dx[d]), ny = cy + Dy[d];
-                if (nx < 0 || ny < 0 || nx >= _map.Width || ny >= _map.Height) continue;
-                int next = ny * _map.Width + nx;
-                if (_closed[next] == _search) continue;
-                if (next != goalIndex && !Open(next)) continue;
+                if ((uint)nx >= (uint)width || (uint)ny >= (uint)height) continue;
+                int next = ny * width + nx;
+                int step = steps[next];
+                bool isOpen = step != 0 || (home != 0 && IsSameHouse(next, home, move)) || breakable?.Invoke(next) == true;
+                if (d < 4)
+                {
+                    if (isOpen) open |= 1 << d;
+                }
+                else if ((open & Corners[d - 4]) != Corners[d - 4]) continue;
+                ref var cell = ref cells[next];
+                if (cell.Closed == search || (!isOpen && next != goalIndex)) continue;
 
-                bool diagonal = d >= 4;
-                if (diagonal && (!Open(cy * _map.Width + nx) || !Open(ny * _map.Width + cx))) continue;
-
-                int g = _g[current] + (diagonal ? Diagonal : Straight) * (breakable is not null && !_map.IsWalkable(next, move) ? BreakCost : Cost(next));
-                if (_seen[next] == _search && g >= _g[next]) continue;
-                _g[next] = g;
-                _parent[next] = current;
-                _seen[next] = _search;
-                Push(next, g + Heuristic(new TilePoint(nx, ny), goal));
+                // Målet får vara stängt, och den som går ut ur ett hus går på husets rutor: då gäller terrängen.
+                if (step == 0) step = breakable is null ? _map.StepCost(next, move) : BreakCost;
+                if (offPath != 0) step = Preferred(next, step);
+                int g = reached + (d >= 4 ? Diagonal : Straight) * step;
+                if (cell.Seen == search && g >= cell.G) continue;
+                cell.G = g;
+                cell.Parent = current;
+                cell.Seen = search;
+                Push(next, g + Heuristic(nx, ny, goal));
             }
         }
         return false;
 
-        int Cost(int index)
+        // Kostnaden för den som helst håller sig på stigen, eller som ska lägga en (FindPath).
+        int Preferred(int index, int step)
         {
-            if (offPath == 0 || _map.IsWay(index)) return _map.StepCost(index, move);
-            if (!laying) return _map.StepCost(index, move) + offPath;
+            if (_map.IsWay(index)) return step;
+            if (!laying) return step + offPath;
             if (_map.IsPlannedPath(index)) return TerrainRules.PathStepCost;
-            return _map.StepCost(index, move) + (_map.CanLayPath(_map.PointOf(index)) ? 0 : offPath);
+            return step + (_map.CanLayPath(_map.PointOf(index)) ? 0 : offPath);
         }
-
-        bool Open(int index) => _map.IsWalkable(index, move) || IsSameHouse(index, home, move) || breakable?.Invoke(index) == true;
     }
+
+    /// <summary>De två raka riktningarna som ska vara öppna för varje sned riktning, i samma ordning som Dx och Dy.</summary>
+    private static readonly int[] Corners = { 0b0011, 0b0110, 0b1100, 0b1001 };
 
     /// <summary>
     /// Finns det en väg? Samma svar som FindPath, men utan att leta: kartan vet vilka rutor som hänger ihop. Den som ska
@@ -188,52 +208,63 @@ public sealed class Pathfinder
     private bool IsSameHouse(int index, int home, MoveClass move) => home != 0 && _map.IsOccupiedBy(index, home, move);
 
     /// <summary>Oktilavstånd med den billigaste stegkostnaden. Överskattar aldrig.</summary>
-    private static int Heuristic(TilePoint a, TilePoint b)
+    private static int Heuristic(int x, int y, TilePoint goal)
     {
-        int dx = IntMath.Abs(a.X - b.X), dy = IntMath.Abs(a.Y - b.Y);
+        int dx = IntMath.Abs(x - goal.X), dy = IntMath.Abs(y - goal.Y);
         int diag = dx < dy ? dx : dy, straight = (dx > dy ? dx : dy) - diag;
         return (Straight * straight + Diagonal * diag) * TerrainRules.MinStepCost;
     }
 
-    private struct Node
-    {
-        public int F;
-        public int Sequence;
-        public int Index;
-    }
+    // ---- Kön ----
 
-    private static bool Before(in Node a, in Node b) => a.F != b.F ? a.F < b.F : a.Sequence < b.Sequence;
+    // Rutorna som väntar, den med lägst uppskattad kostnad (F) först och av lika den som kom först. F blir aldrig lägre
+    // under en sökning, eftersom inget steg är billigare än MinStepCost, och ett steg höjer det med högst MostPerStep. Allt
+    // som väntar ryms därför i en ring av fack, ett per F, och i varje fack ligger rutorna i den ordning de kom. Det är
+    // samma ordning som i en hög, men att lägga i och ta ur kostar lika lite hur många som än väntar. Alla kostnader är jämna.
+    private const int MostPerStep = Diagonal * (BreakCost + TerrainRules.MinStepCost);
+    private const int Slots = 4096; // en tvåpotens större än MostPerStep / 2
+    private readonly int[] _first = new int[Slots], _last = new int[Slots];
+    private readonly ulong[] _filled = new ulong[Slots / 64];
+    private (int Index, int Next)[] _waiting = new (int, int)[256];
+    private int _queued, _used, _lowest;
+
+    private void EmptyQueue()
+    {
+        Array.Clear(_filled);
+        _queued = _used = 0;
+        _lowest = -1;
+    }
 
     private void Push(int index, int f)
     {
-        if (_heapCount == _heap.Length) Array.Resize(ref _heap, _heap.Length * 2);
-        var node = new Node { F = f, Sequence = _sequence++, Index = index };
-        int i = _heapCount++;
-        while (i > 0)
+        int slot = f / 2 & Slots - 1;
+        if (_lowest < 0) _lowest = slot;
+        if (_used == _waiting.Length) Array.Resize(ref _waiting, _waiting.Length * 2);
+        int node = _used++;
+        _waiting[node] = (index, -1);
+        ref ulong word = ref _filled[slot >> 6];
+        ulong bit = 1UL << (slot & 63);
+        if ((word & bit) == 0)
         {
-            int parent = (i - 1) / 2;
-            if (!Before(node, _heap[parent])) break;
-            _heap[i] = _heap[parent];
-            i = parent;
+            word |= bit;
+            _first[slot] = node;
         }
-        _heap[i] = node;
+        else _waiting[_last[slot]].Next = node;
+        _last[slot] = node;
+        _queued++;
     }
 
     private int Pop()
     {
-        int top = _heap[0].Index;
-        var last = _heap[--_heapCount];
-        int i = 0;
-        while (true)
-        {
-            int child = 2 * i + 1;
-            if (child >= _heapCount) break;
-            if (child + 1 < _heapCount && Before(_heap[child + 1], _heap[child])) child++;
-            if (!Before(_heap[child], last)) break;
-            _heap[i] = _heap[child];
-            i = child;
-        }
-        _heap[i] = last;
-        return top;
+        // Första fyllda facket från och med det förra, runt ringen.
+        int at = _lowest >> 6;
+        ulong word = _filled[at] & ulong.MaxValue << (_lowest & 63);
+        while (word == 0) word = _filled[at = at + 1 & Slots / 64 - 1];
+        int slot = _lowest = at << 6 | System.Numerics.BitOperations.TrailingZeroCount(word);
+        var (index, next) = _waiting[_first[slot]];
+        if (next < 0) _filled[at] &= ~(1UL << (slot & 63));
+        else _first[slot] = next;
+        _queued--;
+        return index;
     }
 }

@@ -99,6 +99,20 @@
         "Vi fick ihop {antal} hallon. Räkna gärna ut vad vart och ett har kostat."
       ]
     },
+    "klickad": {
+      "en": "",
+      "flera": "Jag blev klickad på {antal} gånger. Jag har svarat på de flesta, vilket jag ångrar."
+    },
+    "honshus": {
+      "en": "",
+      "flera": "{Antal} hönshus. Jag säger inte att det är för många. Hönsen säger det."
+    },
+    "alg": [
+      "{Nar} gick en älg förbi. Vi såg på varandra. Den hade bättre saker för sig."
+    ],
+    "ingen_loge": [
+      "Vi byggde aldrig någon loge. Man kan inte rycka in i något som inte finns. Jag prövade."
+    ],
     "forsta_soldaten": [
       "Den första soldaten ryckte in {nar} och frågade var maten stod."
     ],
@@ -223,6 +237,20 @@
         "Hallon i beslag: {antal}. De förvaras svalt."
       ]
     },
+    "klickad": {
+      "en": "",
+      "flera": "Klick på tjänstgörande hund: {antal} gånger. Samtliga är diarieförda."
+    },
+    "honshus": {
+      "en": "",
+      "flera": "Hönshus: {antal}. Vad som planeras är inte klarlagt."
+    },
+    "alg": [
+      "{Nar}. Älg passerade området. Legitimerade sig inte."
+    ],
+    "ingen_loge": [
+      "Loge: saknas. Inryckningen skedde ingenstans."
+    ],
     "forsta_soldaten": [
       "{Nar}. Första soldaten i tjänst. Skorna var inte putsade."
     ],
