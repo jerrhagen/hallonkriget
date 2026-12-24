@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|storma|matt, och armeer|moter|tjugo|nya (Armeprov.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
@@ -72,6 +72,7 @@ public partial class Stridsprov : Node2D
             case "vila": Waiting(); break;
             case "storma": Storm(); break;
             case var trailer when FilmScene(trailer): break;
+            case var growth when GrowthScene(growth): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
