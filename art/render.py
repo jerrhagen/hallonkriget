@@ -46,6 +46,7 @@ ASSETS = [
     ("terrain", "terrain.ang_ton"),
     ("terrain", "terrain.stig_prov"),
     ("terrain", "terrain.terrang"),
+    ("terrain", "terrain.revor"),
     ("terrain", "terrain.stigar"),
     ("ui", "ui.papper"),
     ("ui", "ui.radgivare"),
