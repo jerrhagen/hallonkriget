@@ -38,6 +38,41 @@ Arons synpunkt på klippet "vila". Bara vyn; reglerna och `Replay.RulesVersion` 
 
 **På andra ställen:** folket utanför stugan när matchen börjar hade samma fel och är det tydligaste före och efter. Kafferasten och gruppen som väntar hemma på gården sitter med sina koppar, och där fanns inget att ändra. Rekryterna väntar inne i logen och eleverna i Lillstugan, så där syns ingen kö.
 
+## 2026-12-24: Det som växer viker undan (F30)
+
+Syftet är detsamma som förut: ingen som går eller slåss ska döljas av det som växer framför. Bara sättet är nytt, och bara vyn är ändrad.
+
+**Vad som såg konstigt ut** (filmat i inzoomning 1 till 2,6):
+
+- Busken trycktes ihop till en platt kaka på marken, medan skuggan under den låg kvar i full storlek.
+- Säden försvann en hel ruta i taget, så att det blev bruna rektanglar i åkern.
+- Av två buskar bredvid varandra kunde den ena bli tusch och den andra platt.
+- Lutningen bytte håll tvärt när den som gick passerade mitten (läst ur koden, inte sett på filmen).
+
+**Fyra sätt provades på film** (`docs/stilprov/f30-satten.jpg`):
+
+- *a. Busken delar sig på mitten.* Halvorna blir tårtbitar med raka snitt, och i säden syns snittet på långt håll.
+- *b. Hela busken lutar undan.* Bladen töjs som gummi, och en bred buske döljer ändå den som står bakom.
+- *c. Färgen bleknar till tusch.* Lugnast av alla, men folk ser ut att stå framför busken i stället för i den. Granarna behåller det sättet: de är för höga för att vika undan.
+- *d. Varje reva för sig, och säden i en fåra.* Valt. Det enda som ser ut som något som växer.
+
+**Så blev det.**
+
+- *Hallonsnåret* ritas som sina egna revor när någon tränger sig igenom. Varje reva böjs åt sitt håll, de närmaste mest. Revorna kommer ur samma teckning som busken i arket (`art/terrain/revor.py`), så ingenting byts synligt när det börjar. Får en reva inte plats viks den ner, och då göms bären under bladen.
+- *Mogen säd* läggs ner åt det håll man går och reser sig sakta efteråt, så att fåran syns en stund med strå på marken. Under den mogna säden ligger nu stubb i stället för bar jord.
+- *Blast och brodd* når bara till knäna och sjunker därför bara lite. När de trycktes lika långt ner som säden blev blommorna utsmetade streck.
+- *Ingenting studsar.* Rörelsen går fram till sitt läge och stannar. Växten följer inte små rörelser i ett slag och väntar en tredjedels sekund innan den reser sig, så att den står still medan någon slåss i den.
+
+**Vad det kostar.** Tjugo räfsor i snåret, utan grafikkort (allt ritas av processorn), i optimerat bygge:
+
+| Bilder per sekund | Före | Efter |
+| --- | --- | --- |
+| Snåret i 1280×720, två mätningar | 8 och 8 | 7 och 8 |
+| Snåret i 320×180, tre mätningar | 56, 56, 62 | 45, 45, 50 |
+| Säden i 320×180, tre mätningar | 62, 67, 70 | 46, 48, 52 |
+
+I den lilla bilden är det spelets eget arbete och ritanropen som syns, och där är det nya dyrare. Det mesta är ritanropen: varje buske och rad som viker undan ritas för sig, för att folk ska kunna stå mellan dem (122 ritanrop i stället för 81 i snåret, 140 i stället för 53 i säden). C#-koden tar ungefär en millisekund per bildruta. Ett riktigt grafikkort är inte mätt.
+
 ## 2026-12-24: Det gömda (F12)
 
 Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och bilderna heter `docs/stilprov/gomt-*`. Ändringsloggen säger bara att det finns något.
