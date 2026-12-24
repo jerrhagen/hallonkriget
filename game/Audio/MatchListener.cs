@@ -170,7 +170,7 @@ public sealed class MatchListener
                 case GameEventKind.Frightened:
                     Hear("suck", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;
-                case GameEventKind.AtePotato:
+                case GameEventKind.AteTreat:
                     Hear("gris", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;
                 case GameEventKind.ChurchBegan when own:

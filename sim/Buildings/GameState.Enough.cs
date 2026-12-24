@@ -36,11 +36,19 @@ public sealed partial class GameState
         return limit;
     }
 
+    /// <summary>
+    /// Enheten som varan bara går till, när gården redan har så många av den som den får ha, eller null. En ko till görs
+    /// först när Rosa har gått hem: annars äter hon upp höet åt fåren medan hon väntar.
+    /// </summary>
+    public UnitDef? OnlyOneFor(byte player, int good) =>
+        good < Data.Combat.GearOnlyFor.Length && Data.Combat.GearOnlyFor[good] is >= 0 and var unit && HasMost(player, Data.Units[unit]) ? Data.Units[unit] : null;
+
     /// <summary>Hur många omgångar till av receptet som får göras.</summary>
     private int MoreToMake(byte player, Recipe recipe)
     {
         int good = recipe.Out[0].Good, limit = GearLimit(player, good);
         if (limit == 0) return int.MaxValue;
+        if (OnlyOneFor(player, good) is not null) return 0;
         if (_gear is null) CountGear();
         int missing = limit - _gear![player * Data.Goods.Count + good];
         return missing <= 0 ? 0 : (missing + recipe.Out[0].Count - 1) / recipe.Out[0].Count;
@@ -90,9 +98,20 @@ public sealed partial class GameState
                 if (a.Good != good) continue;
                 int more = MoreToMake(b.Owner, b.Def.Recipes[r]);
                 if (more == int.MaxValue) return int.MaxValue;
-                wanted += more * a.Count;
+                if (more > 0 && !IsMissingAPart(b, b.Def.Recipes[r], good)) wanted += more * a.Count;
             }
         }
         return IntMath.Max(0, wanted - b.InputCount(good) - b.Incoming[good]);
+    }
+
+    /// <summary>
+    /// Finns något annat som ska i receptet inte alls på gården? Då får resten ligga kvar i förrådet: ångpiskan kräver
+    /// läder, och tre järn ska inte vänta i verkstan på ett garveri som inte är byggt.
+    /// </summary>
+    private bool IsMissingAPart(Building b, Recipe recipe, int good)
+    {
+        foreach (var a in recipe.In)
+            if (a.Good != good && b.InputCount(a.Good) + b.Incoming[a.Good] == 0 && Offered(b.Owner, a.Good, b) == 0) return true;
+        return false;
     }
 }

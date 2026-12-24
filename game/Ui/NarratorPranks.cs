@@ -63,7 +63,7 @@ public partial class Narrator
                 else if ((e.Person >= 0 && s.People.Any(p => p.Id == e.Person && p.Owner == _hud.Me)) || e.Target == _hud.Me || (e.Building >= 0 && s.Buildings[e.Building].Owner == _hud.Me))
                     Prank("bortjagad_andra", e.At, ("djur", s.ScoutOf(e.Player)?.IsCat == true ? "katt" : "hund"));
                 break;
-            case GameEventKind.AtePotato when mine:
+            case GameEventKind.AteTreat when mine:
                 Prank("potatis", e.At);
                 break;
             case GameEventKind.ChurchBegan when mine:

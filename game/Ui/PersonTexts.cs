@@ -69,7 +69,7 @@ public static class PersonTexts
     public static string? Odd(GameState state, Person p) => p.Pause switch
     {
         PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
-        PauseKind.Potato => "Suggan äter potatis. Det går inte att resonera med henne.",
+        PauseKind.Treat => "Suggan äter potatis. Det går inte att resonera med henne.",
         PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
         PauseKind.FullTable => "Väntar på en plats vid bordet.",
         PauseKind.CatOnTable => "Väntar. Det sitter en katt på bordet.",

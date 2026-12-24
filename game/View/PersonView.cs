@@ -924,7 +924,7 @@ public partial class PersonView : Node2D
                 _doll.Play("roka");
                 if (beat % 9 == 0) _world.Effects.Puff(_to + new Vector2(Heading * 17, 0), Tall * 0.74f, beat % 27 == 0 ? 0.62f : 0.4f, exhaust: true);
                 break;
-            case PauseKind.Potato:
+            case PauseKind.Treat:
                 _doll.Play("ata");
                 if (beat % 8 == 0) _world.Effects.Seeds(_to + new Vector2(Heading * 26, 0), 6, Heading);
                 break;

@@ -549,7 +549,6 @@
           "seconds": 30
         },
         {
-          "off": true,
           "faction": "torpet",
           "in": {
             "ho": 4,
@@ -561,7 +560,6 @@
           "seconds": 90
         },
         {
-          "off": true,
           "faction": "storgarden",
           "in": {
             "ho": 4,
@@ -1065,7 +1063,6 @@
           "seconds": 60
         },
         {
-          "off": true,
           "in": {
             "jarn": 3,
             "brador": 2,
@@ -1104,7 +1101,6 @@
           "seconds": 90
         },
         {
-          "off": true,
           "in": {
             "brador": 4,
             "jarn": 1

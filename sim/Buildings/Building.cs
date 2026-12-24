@@ -768,12 +768,12 @@ public sealed class Building
     /// <summary>Högst så många beställningar av samma enhet får vänta på en gång.</summary>
     public const int MostOrdered = 40;
 
-    /// <summary>Lägger till eller tar bort beställningar av en enhet. En ny enhet ställer sig sist.</summary>
-    internal void ChangeOrder(int unit, int change)
+    /// <summary>Lägger till eller tar bort beställningar av en enhet, högst most i kön. En ny enhet ställer sig sist.</summary>
+    internal void ChangeOrder(int unit, int change, int most = MostOrdered)
     {
         change = IntMath.Clamp(change, -MostOrdered, MostOrdered);
         int i = _orders.FindIndex(o => o.Unit == unit);
-        int count = IntMath.Min(MostOrdered, (i < 0 ? 0 : _orders[i].Count) + change);
+        int count = IntMath.Min(most, (i < 0 ? 0 : _orders[i].Count) + change);
         if (count <= 0)
         {
             if (i >= 0) _orders.RemoveAt(i);

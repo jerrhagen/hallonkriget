@@ -91,7 +91,20 @@ public class EnoughGearTests
         Assert.False(farm.State.HasEnough(shop, 0));
     }
 
-    [Theory, InlineData("vedkatapult", 2), InlineData("traktor", 1), InlineData("rafsa", 6)]
+    /// <summary>Ångpiskan kräver läder. Finns det inget på gården väntar inget järn på det i verkstan, och finns det går båda maskinerna att göra.</summary>
+    [Fact]
+    public void TheIronWaitsInTheStoreUntilThereIsLeather()
+    {
+        var farm = WithWorkshop("uppfinnarverkstan", "uppfinnare", out var shop, ("jarn", 12), ("brador", 20));
+        farm.PlaceDone("logen", 20, 12);
+        KeepFed(farm, 9000);
+        Assert.Equal((0, 0), (shop.InputCount(farm.G("jarn")), shop.InputCount(farm.G("brador"))));
+        farm.Home.AddByHand(farm.G("lader"));
+        KeepFed(farm, 6000);
+        Assert.Equal((2, 1), (OnTheFarm(farm, "vedkatapult"), OnTheFarm(farm, "angpiska")));
+    }
+
+    [Theory, InlineData("vedkatapult", 2), InlineData("traktor", 1), InlineData("rafsa", 6), InlineData("ko", 1), InlineData("angpiska", 1), InlineData("hast", 1), InlineData("skrinda", 1), InlineData("cykel", 4)]
     public void TheLimitsAreInTheData(string good, int enough) =>
         Assert.Equal(enough, TestData.Game.Combat.GearEnough[TestData.Game.GoodIndex(good)]);
 }

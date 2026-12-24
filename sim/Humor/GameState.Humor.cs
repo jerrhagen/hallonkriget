@@ -34,7 +34,7 @@ public sealed partial class GameState
         if (p.PauseTicks <= 0) return false;
         if (--p.PauseTicks > 0) return true;
         // Den som inte blev störd har fått det hen stannade för.
-        if (p.Pause == PauseKind.Potato) p.Mood = IntMath.Min(MaxMood(p), p.Mood + Data.Humor!.Potato.Mood);
+        if (p.Pause == PauseKind.Treat && Data.Humor!.TreatFor(p.Unit) is { } treat) p.Mood = IntMath.Min(MaxMood(p), p.Mood + treat.Mood);
         if (p.Pause == PauseKind.Nap) p.Mood = IntMath.Min(MaxMood(p), p.Mood + Data.Humor!.Nap.Mood);
         EndPause(p);
         return true;
@@ -121,24 +121,27 @@ public sealed partial class GameState
         return true;
     }
 
-    // ---- Potatisen ----
+    // ---- Potatisen och höet ----
 
-    /// <summary>En sugga på väg förbi mogen potatis, en låda utanför ett hus eller en potatis på marken stannar och äter. Mitt i en strid eller en stormning har hon annat för sig.</summary>
+    /// <summary>
+    /// En sugga på väg förbi mogen potatis, en låda utanför ett hus eller en potatis på marken stannar och äter, och Rosa gör
+    /// detsamma vid hö. Mitt i en strid eller en stormning har de annat för sig.
+    /// </summary>
     private bool StopsToEat(Person p)
     {
-        if (Data.Humor?.Potato is not { } rules || p.Unit != rules.Unit || p.Foe >= 0 || p.CombatTicks > 0 || p.StormTicks > 0 || TickCount < p.SatedUntil || p.PathIndex >= p.Path.Count - 1) return false;
+        if (Data.Humor?.TreatFor(p.Unit) is not { } rules || p.Foe >= 0 || p.CombatTicks > 0 || p.StormTicks > 0 || TickCount < p.SatedUntil || p.PathIndex >= p.Path.Count - 1) return false;
         int house = -1;
         if (DroppedNear(p.Tile, rules.Radius, rules.Good) is { } found) TakeDropped(found, 1);
-        else if (PotatoHouse(p.Tile, rules) is { } b) house = b.Id;
+        else if (TreatHouse(p.Tile, rules) is { } b) house = b.Id;
         else return false;
         p.SatedUntil = TickCount + rules.Ticks + rules.FullTicks;
-        StartPause(p, PauseKind.Potato, rules.Ticks);
-        Emit(new GameEvent(GameEventKind.AtePotato, p.Owner, p.Id, Building: house, At: p.Tile, Good: rules.Good, Unit: p.Unit));
+        StartPause(p, PauseKind.Treat, rules.Ticks);
+        Emit(new GameEvent(GameEventKind.AteTreat, p.Owner, p.Id, Building: house, At: p.Tile, Good: rules.Good, Unit: p.Unit));
         return true;
     }
 
-    /// <summary>Åkern eller huset som potatisen togs ur. Vems det är spelar ingen roll för en sugga.</summary>
-    private Building? PotatoHouse(TilePoint at, PotatoRules rules)
+    /// <summary>Åkern eller huset som godsaken togs ur. Vems det är spelar ingen roll för ett djur.</summary>
+    private Building? TreatHouse(TilePoint at, TreatRules rules)
     {
         foreach (var b in _buildings)
         {

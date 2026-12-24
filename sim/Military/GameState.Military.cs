@@ -48,10 +48,13 @@ public sealed partial class GameState
         return list;
     }
 
+    /// <summary>Har gården redan så många av enheten som den får ha? Nästa får vänta tills den förra har gått hem.</summary>
+    public bool HasMost(byte player, UnitDef u) => u.MostPerFarm > 0 && UnitCount(player, u.Index) + u.Squad > u.MostPerFarm;
+
     /// <summary>Kan logen göra en beställning av enheten just nu?</summary>
     public bool CanEquip(Building barracks, UnitDef u)
     {
-        if (RecruitsIn(barracks).Count < u.Recruits) return false;
+        if (HasMost(barracks.Owner, u) || RecruitsIn(barracks).Count < u.Recruits) return false;
         foreach (var a in u.Gear)
             if (barracks.InputCount(a.Good) < a.Count * u.Squad) return false;
         return true;
@@ -84,12 +87,13 @@ public sealed partial class GameState
     }
 
     /// <summary>
-    /// Ammunition som logen spärrar från början (katapultens ved) börjar den hämta när det första som skjuter den är på
-    /// plats, så att katapulten rullar ut med något att kasta. Har spelaren själv valt gäller det.
+    /// Ammunition och bränsle som logen spärrar från början (katapultens och ångpiskans ved) börjar den hämta när det
+    /// första som ska ha det är på plats, så att katapulten rullar ut med något att kasta. Har spelaren själv valt gäller det.
     /// </summary>
     private static void LetInAmmo(Building barracks, UnitDef u)
     {
         if (u.Ammo is { } ammo && !barracks.IsLockChosen(ammo.Good)) barracks.SetBlocked(ammo.Good, false);
+        if (u.Fuel is { } fuel && !barracks.IsLockChosen(fuel.Good)) barracks.SetBlocked(fuel.Good, false);
     }
 
     private void WelcomeGear(Building to, int good)
