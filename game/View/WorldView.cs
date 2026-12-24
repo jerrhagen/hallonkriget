@@ -157,7 +157,7 @@ public partial class WorldView : Node2D
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
-        AddChild(_slopes = new SlopeMarks(map));
+        AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnGround(Vector2.Zero) });
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };

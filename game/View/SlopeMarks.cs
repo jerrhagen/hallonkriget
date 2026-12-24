@@ -156,7 +156,7 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
         arrays[(int)Mesh.ArrayType.Index] = _corners.ToArray();
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        if (_bits[bit] is null) AddChild(_bits[bit] = new MeshInstance2D { Name = $"Bit_{x0}_{y0}" });
+        if (_bits[bit] is null) AddChild(_bits[bit] = new MeshInstance2D { Name = $"Bit_{x0}_{y0}", UseParentMaterial = true });
         _bits[bit]!.Mesh = mesh;
     }
 
