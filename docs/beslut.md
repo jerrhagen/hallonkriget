@@ -81,6 +81,61 @@ Så ofta är de med på Grannarna: Rosa i 65 procent av matcherna, Ångpiskan i 
 
 **Provat och bortvalt:** svagare Rosa (humör 100–180, försvar 3–5, anfall 6, fart 8) flyttade snabbstarten högst sex procentenheter av de arton som behövdes: det var tiden som avgjorde, inte styrkan. Ladugården tre steg senare än nu gav Rosa i bara hälften av matcherna. Tre rekryter i höskrindan med anfall 26 och humör 150 hjälpte inte Storgården på någon av starterna. En bärare till för Storgården på normal slog över: Torpet vann då 39 procent på Grannarna.
 
+## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
+
+Solen går över gården, och natten kommer var åttonde minut. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Replay.RulesVersion` är desamma. Naturen och de vilda djuren är den andra delen.
+
+**Ingen hinna över bilden.** En blå ruta över allt gör natten till en mörk dag och folket till siluetter. I stället får var sak sin egen ton efter klockan (`Daylight.cs`, en rad per klockslag med tretton rader på dygnet):
+
+- *Marken* får två laveringar som flyter i varandra i stora fläckar, gul och rosa på kvällen, blå och grön på natten. Grönt tappar mättnad i mörkret, som för ögat.
+- *Kullarnas* ljusa och mörka sida, husens slagskugga och molnens är samma lavering med kant och pigmentrand, och den mörkaste gäller. Två skuggor på varandra blir inte dubbelt så mörka.
+- *Hus och träd* är varmare på sidan mot solen, och när den står lågt når den bara topparna.
+- *Folk, djur och vimplar* behåller sin färg och lyfts lite när marken mörknar: tygerna ljusnar, bläcket är lika svart.
+- *Stödmurar och slänter* kring ett hus i en backe tar samma skugga, lampsken och ton som marken intill (`avsats.gdshader`).
+- *Markeringar och skyltar på kartan* tar ingen ton alls (`Daylight.Untouched`). Gränssnittet ligger ovanför allt detta.
+
+**Skuggorna räknas ut och målas inte.** Husens form tas ur måtten i `husmatt.json` (väggar, takfot, nock, skorsten), trädens ur bilderna och folkets är en enkel figur med benen i takt. Allt ritas en gång per bildruta på en liten platt karta av marken (`LightMap.cs`): slagskuggor, lampsken, moln och dis i var sin färgkanal. Markens skuggare frågar kartan efter läget på marken, och därför faller skuggorna över backarna av sig själva. De är högst två och en halv gånger så långa som det som kastar dem: med solens riktiga höjd klockan åtta på kvällen låg halva gården under dem.
+
+**Solen** går som över Småland i slutet av juni: upp i nordost före fyra, i söder halv ett, ner i nordväst före nio. Kullarnas sidor byter alltså plats mellan morgon och kväll. För marken räknas den aldrig lägre än ungefär 40 grader, annars blev hela den bortvända sidan av varje kulle en mörk fläck.
+
+**Fönstren** tänds ett och ett när det skymmer, i olika ordning i varje hus, och släcks när folk lägger sig; i vart tredje lyser det hela natten. Vid dörren hängs en stallykta ut. Ett taget hus är släckt. Skenet på marken målas med kant det också.
+
+**Det gömda** (F12) har fått sitt mörker: `Glow.Darkness` läser klockan, och tomtarna och Lucia väntar tills det är natt.
+
+**Vädret** följer av matchens frö och klockan (`Weather.cs`), så alla i samma match har samma väder och en sparad match fortsätter i samma regn utan att något behöver sparas. Drygt varannan dag kommer en skur på en dryg halvminut till en minut, aldrig före klockan tolv den första dagen. Regnet är glesa streck, gräset mörknar, pölar står på stigarna och torkar på några timmar i spelet. Regnet har inget ljud än; det hör till F31, som väntar på nätet.
+
+**Kameran** (`CameraGlide.cs`) tar fart på 45 millisekunder och bromsar på 85, zoomen glider till sitt mål på 60 med punkten under pekaren kvar, och kartan som man släpper med mittenknappen rullar ut en bit. Farten är densamma som förut. Minikartan och hemknappen hoppar som de gjorde. I skärmbilder och prov (Regi) är allt framme direkt.
+
+**Inställningen** heter Dygnets ljus: På eller Alltid dag. Alltid dag är solen från den riktning husen är målade för, utan moln och regn. Handbokens bilder tas i det ljuset (`--timme=dag`).
+
+**Syns folket lika bra?** `python3 tools/lasbarhet.py` tar en strid vid snåret med och utan folk och räknar avståndet mellan figurens färg och marken bakom den (CIELAB, medel över samma bildpunkter). "Svagast" är den tiondel av de 19 personerna som syns sämst, från hatten till stövlarna:
+
+| | Folk mot mark | Mot klockan 12 | Svagast | Mot klockan 12 |
+| --- | --- | --- | --- | --- |
+| Klockan 12 | 27,7 | 100 % | 25,5 | 100 % |
+| 6 | 28,6 | 103 % | 27,4 | 107 % |
+| 19.30 | 28,1 | 102 % | 25,6 | 100 % |
+| 21 | 25,8 | 93 % | 23,6 | 93 % |
+| 23 | 31,8 | 115 % | 27,1 | 106 % |
+| 15 i regn | 26,5 | 96 % | 23,3 | 92 % |
+| 23 i regn | 33,8 | 122 % | 30,4 | 119 % |
+
+I det första försöket var det 66 procent klockan nio och 74 på natten: Storgårdens grå och blå kläder sjönk in i den blå marken. Marken blev ljusare och folkets tyger lyftes.
+
+*Byxorna.* Först räknade verktyget rutor i bilden och inte personer, och sade att de sämsta låg på 70 procent på natten. Det var rutor med bara stövlar och byxben i. Per person var det 86 procent klockan nio och 93 på natten, men byxorna var på riktigt lika ljusa som marken. Nu lyfts de mörkare mellantonerna för sig (`folk.gdshader`). Ett lyft av alla mellantoner gav högre tal men bleka ansikten och vita skjortor på Storgården. Räknat i de gamla rutorna är det 87 procent på natten, men fortfarande 74 klockan nio.
+
+**Mätt** mot main före F15 (`tools/matspelet.py timme`: fyra gårdar på Hallonbacken efter en timme, 391 personer och 224 hus, bästa av två varv, utan grafikkort):
+
+| Inzoomning | Ritanrop, före och nu | Kod per bildruta | Kod och omritning |
+| --- | --- | --- | --- |
+| 1,7 | 189 och 193 | 1,7 och 2,0 ms | 2,5 och 2,9 ms |
+| 1,0 | 212 och 216 | 1,1 och 1,6 ms | 2,0 och 2,5 ms |
+| 0,2 | 1 185 och 1 190 | 1,3 och 2,0 ms | 3,0 och 3,9 ms |
+
+Ritningen är dyrare, men hur mycket går inte att säga säkert här: utan grafikkort ritar processorn, och en mätning gav 14, 11 och 9 procent i de tre vyerna och nästa 0, 13 och 17. Inget är provat på ett riktigt grafikkort. Bilderna tar 5–7 MB mer, och hela programmet ungefär 50–75 MB mer (1 570 mot 1 619 i den senaste mätningen). Skuggorna själva tar 0,2 ms. Natten med alla lyktor och regnet kostar inga fler ritanrop än dagen (Vyprov på Grannarna, före sammanslagningen med kullarna: 96 på dagen, 96 på natten, 89 i regn).
+
+**Titta på:** `docs/stilprov/f15-dygnet.jpg` (sex klockslag), `f15-dygnet.mp4` (ett dygn på Myrbacken), `f15-skymning.mp4` och `f15-regn.mp4` (strid vid snåret).
+
 ## 2026-12-24: Kullarna, andra delen: avsatsen, backens form och berget (F16)
 
 Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med ett hus i souterräng. Tre saker i första delen var inte bra nog: huset stod på en avsats utan synlig slänt, en backe i öppen äng var på nära håll bara en toning, och branten var en mossig häll. Den här delen rör bara vyn. Reglerna och regelversionen är desamma; kartan lämnar ut hörnens höjd före grävandet (`GameMap.NaturalHeightAt`) åt vyn.
@@ -89,13 +144,18 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 - *Ur höjdskillnaden, inte en bild per hus.* Murens och släntens höjd i varje hörn är skillnaden mellan husets nivå och marken som den låg före jämningen, sex världspixlar per steg som resten av landskapet. Samma kod för alla hus, och tre remsor som går kant i kant (`art/terrain/terrass.py`): muren, slänten och gräskanten.
 - *Muren växer fram* i takt med att hantlangarna jämnar marken, så att arbetet syns.
-- *Bara det som vetter mot den som tittar.* Stödmuren ritas framför tomten och slänten bakom den. Längs sidorna smalnar de av till kilar. En mur bakom huset, där marken faller bort från betraktaren, ritas inte: den står vänd åt andra hållet, och ett streck där såg ut som ett fel.
+- *Bara det som vetter mot den som tittar.* Stödmuren ritas framför tomten och slänten bakom den. En mur bakom huset, där marken faller bort från betraktaren, ritas inte: den står vänd åt andra hållet, och ett streck där såg ut som ett fel.
+- *Slänten är en enda mjuk form.* Först var den en trapets med raka kanter, och längs tomtens sidor smalnade muren och slänten av till långa kilar. Det såg ut som ett lock över tomten, och kilarna drog en rak linje runt gårdsplanen. Nu har slänten runda hörn och löper ut i en rundad flik längs sidan, krönet buktar, foten mot gårdsplanen är ojämn med en skugga framför, under gräskanten ligger skugga, och överkanten bryts av tuvor, en rot och en sten. Muren viker runt hörnet och slutar i en kort stenhög.
 - *Inget mot grannen.* Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting, så två hus intill varandra står på samma avsats med en mur runt båda.
 - *Marken under är densamma.* Simuleringen jämnar ut slänten över två rutor, och muren ritas ovanpå den. Nätet har alltså inget steg vid muren. Att ge marken ett riktigt steg hade krävt att höjderna runt huset inte följde med, och det är en regeländring som fick vänta.
 
-**Backens form (`game/View/SlopeMarks.cs`).** Korta, tunna tuschstreck som följer höjdkurvan, med ett par hack nedför backen under sig. Brantare mark får fler och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Strecken ligger på öppet gräs, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
+**Backens form (`game/View/SlopeMarks.cs`).** Skraffering, som en tecknare skuggar en slänt och som på en gammal ekonomisk karta: grupper av två till sex korta, lätt böjda tuschstreck nedför backen, bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Mest ritas de på den sida som vetter från ljuset; solsidan får ett streck här och där. Vid en del grupper står en grästuva vars strån lutar nedför backen. Strecken ligger på marken, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
 
-- *Längs höjdkurvan och inte nedför backen.* En höjdkurva ser likadan ut i bild som på marken, eftersom hela kurvan lyfts lika mycket. Streck nedför backen hade dragits ut eller tryckts ihop av lyftet; därför är det bara de korta hacken som går åt det hållet.
+- *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
+- *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
+- *Inga långa linjer.* De första strecken lästes som sprickor i torr jord. Ett streck är nu högst 38 världspixlar, inget grenar sig, och inga två i en grupp är lika långa eller går åt precis samma håll.
+- *Skuggsidan är den som vetter från ljuset som husen är målade i* (`Sun.Standing`), inte från dygnets sol. Strecken står alltså kvar på samma sida hela dagen, som i en teckning.
+- *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
 
 **Berget (`mark_berg`, `mark.gdshader`).** Branten är berg i tusch: stora oregelbundna hällar med sprickor emellan, en ljus sida åt vänster och en mörk åt höger, streck efter skiktningen, lav och mossa. Första försöket var block i rader och såg ut som en murad vägg.
@@ -105,9 +165,14 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 **Kontrollerat.** `dotnet test -c Release`: 1081 + 106 gröna, med samma regelversion och samma kontrollsummor som main, så reglerna är orörda. Spelet bygger. `python tools/slumpklick.py match --klick 6000`: tre matcher utan fel. Granskat i bild i zoom 0,5, 1,0 och 1,7 på Grannarna och Myrbäcken: hus i en backe som faller åt söder, åt norr och åt väster, två hus på samma avsats, ett bygge medan marken jämnas, och datorns gård efter 44 minuter. Där syntes låga avsatser först som tunna mörka ramar runt tomterna; därför ritas ingen mur och ingen slänt under drygt två steg.
 
-**Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. På plan mark syns ingenting av det här, och på Slätten nästan ingenting. Bildrutor per sekund är inte mätta mot main.
+**Mätt mot main före andra delen** (`ee42cfe`, `python tools/matspelet.py timme --mot …`, Hallonbacken efter en timme, bästa av två varv, mjukvarurendering). Ritanrop före och efter: i den vanliga vyn 189 och 189 i zoom 1,7, 212 och 212 i zoom 1,0 och 1124 och 1124 i zoom 0,2. Vid en kulle med hus tio rutor från stugan (`--kamera=47,30`) 178 och 194 i zoom 1,7, 602 och 618 i zoom 1,0 och 1061 och 1061 i zoom 0,2. Tiden per bildruta (kod och omritning) är 1,8–2,7 ms före och 1,7–2,7 efter, noderna 65 fler av 21 400, och programmet tar 15–18 MB mer av 1 550, varav sex eller sju är de nya bilderna.
 
-Bilder, före och efter: `docs/stilprov/kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg` och `kullar2-berg-zoom10.jpg`.
+- *Första mätningen visade två fel.* Med hela kartan i bild var ritanropen hälften fler (1689 mot 1124), och vid kullen dubbelt så många (369 mot 178): varje liten yta i en avsats var ett eget ritanrop. Nu ritas en avsats som sex nät, ett per lager (skuggan på gårdsplanen, slänten, muren, tusch och skuggor, gräskanten, småsakerna), och under zoom 0,3 ritas den inte alls.
+- *Streckens nät finns bara för det som är i bild.* Först hade hela kartan sina nät hela tiden, och programmet tog 55–90 MB mer. Bitarna ritas nu när de kommer in i bilden, högst sex per bildruta, och släpps när de har lämnat den.
+
+**Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
+
+Bilder, före och efter: `docs/stilprov/kullar2-ang-zoom10.jpg` och `kullar2-ang-zoom17.jpg` (öppen äng öster om åsens krön, utan gränssnitt), `kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg`, `kullar2-snar-zoom10.jpg`, `kullar2-snar-zoom17.jpg` och `kullar2-berg-zoom10.jpg`. Åsen med vakten i snåret: `kullar-arme.jpg`.
 
 ## 2026-12-24: Kuperad terräng (F16)
 

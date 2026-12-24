@@ -47,6 +47,7 @@ public partial class Effects : Node2D
         Marks = marks;
         Name = "Effekter";
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        Material = Daylight.PeopleMaterial;
     }
 
     private float R(float a, float b) => _random.RandfRange(a, b);
