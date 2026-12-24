@@ -35,6 +35,7 @@ class Game:
 
     def __init__(self, room, args, window):
         self.room = room
+        self.window = window
         room.mkdir(parents=True, exist_ok=True)
         for name in ("in.txt", "ut.txt", "lever.txt"):
             (room / name).unlink(missing_ok=True)
@@ -74,6 +75,10 @@ class Game:
         text = self.log.read_text(encoding="utf-8", errors="replace")
         # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
         real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
+        # Samma sak när två trådar läser var sin fil: låtsasritarens register har inget lås, och båda får samma plats. Den riktiga
+        # ritarens register har det (docs/granskning/stabilitet.md).
+        if not self.window:
+            real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
         # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
         real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
         real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
