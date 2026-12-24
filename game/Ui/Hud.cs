@@ -37,7 +37,7 @@ namespace Hallonkriget.Game.Ui;
 ///     BookPage, BookArticle, ChainView              Gårdsboken: bladet, sidorna och kedjorna (sim/Handbook)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och beskedet efter ett uppdrag
 ///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
-///     PauseSign, Pointer, KeyFocus, OpeningView     skylten i paus, muspekaren, rödpennans ring i menyerna, och början på ett uppdrag
+///     PauseSign, Pointer, KeyFocus, OpeningView     skylten i paus, muspekaren, rödpennans ring i menyerna, och början på en match
 ///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
