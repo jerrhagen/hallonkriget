@@ -143,3 +143,21 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - Kameran åkte till snåret i avgörandet, och där stod de, med kaffepysslingen i mitten, Sixten på ena sidan och en hund som skällde på den andra (bild avgorandet_myrbacken).
 - "Majors rapport" i dagboken: "Hallonsnåret förlorat, enligt tidtagning. Deras sylt är räknad. Det var nog. … Läget: förlorat. Åtgärd: skällt en gång. Avslutat." Perfekt ton.
 - Om marken: jag byggde på tre lutningar utan att tänka på det. Murarna under husen är fina i den nya tonen, och ingenting stod i vägen. Berg och branter såg jag knappt: de ligger längs kanterna, och jag gick aldrig dit.
+
+# Grannarna, Torpet, snabbstart mot svår
+- 0:11 "Allt det här stod när jag vaknade." Bästa öppningsraden i spelet.
+- 1:50 Logen klar. 2:53 första snickarboden. 5:15 kaffepyssling. Jag bygger hela tiden, och det är alltid något på gång. Snabbstarten är roligast av de tre matcherna.
+- 7:55 Gryning vid sjön: dimman ligger så tjock på vattnet att sjön ser ut som ett betonggolv med blå pölar (bild dimma_som_betong).
+- 9:00 Åtta krattor i ett tomt snåre. Femton minuter tidigare än i de andra matcherna. Klockan börjar gå åt mitt håll och jag känner mig smart.
+- 10:20 Kaffepysslingen går själv ut till dem i snåret med fyra koppar, och alla dricker. Det enda jag behövde göra var att skaffa en.
+- 13:50 Jag klickar på en grupp i Arméfliken och högerklickar i snåret på kartan. De går till en mosse. Ett klick på raden flyttar kameran till gruppen, så platsen jag pekade på var en annan. Det hände tre gånger på en kvart. Högerklick på minikartan räddade mig.
+- 15:00 Tio av tio burkar, 3:48 kvar, och då kommer elva räfsor söderifrån. Fyra av våra hem, tio av deras.
+- 16:00 En älg går genom striden. "Båda sidor gjorde uppehåll. Älgen gjorde det inte."
+- 18:20 Planet flyger över slaget med "BORTTAPPAD HATT" (bild hatten_over_snaret). Två varv senare: "UPPHITTAD. FEL HATT".
+- 18:20 Två av mina har jagat en räfsa ända till grannens lillstuga. Jag bad dem stå i snåret. "Av våra gick tre hem, av deras ingen."
+- 19:40 46 sekunder kvar, och en lång rad räfsor (bild fyrtiosex_sekunder). Klockan stannar.
+- 21:00 Nio nya krattor står hemma: "Inget kaffe kom. Står still en stund." (bild inget_kaffe_kom). Kaffepysslingen var vid fronten. Jag skrek åt skärmen och skrattade samtidigt.
+- 21:45 Sixten: "Vi förlorade, och de står nästan på trappan." Slaget stod vid grannens stuga på andra sidan kartan.
+- 23:00 Snåret är vårt igen. Åtta man går hem och äter med 38 sekunder kvar.
+- **24:42 Vinst.** "03.07, vid hallonsnåret. Vårt folk står kvar, och ingen annan gör det. Sylten är inburen." En sekund stod kvar på klockan när jag senast tittade. Elva koppar på muren, elva man kvar (bild vinst_svar). Rundans bästa tio minuter.
+- Snabbstarten är den match jag skulle visa en kompis först. Den börjar där det roliga börjar, och man hinner förstå klockan innan någon annan har tagit den.
