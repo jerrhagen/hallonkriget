@@ -241,13 +241,28 @@ public partial class MapSheet : Control
 
     // ---- Det som sätts på kartan ----
 
-    /// <summary>Ett knappnålshuvud: ett av de egna husen, eller en gård i menyn.</summary>
+    /// <summary>Ett knappnålshuvud: ett av de egna husen.</summary>
     public static void Pin(CanvasItem on, Vector2 at, Color color, float radius = 2)
     {
         on.DrawCircle(at + new Vector2(0.6f, 0.8f), radius + 0.3f, new Color(Sepia, 0.35f), true, -1, true);
         on.DrawCircle(at, radius + 0.3f, Style.Ink, true, -1, true);
         on.DrawCircle(at, radius, color, true, -1, true);
         on.DrawCircle(at - Vector2.One * radius * 0.35f, radius * 0.28f, new Color(Style.PaperLight, 0.85f), true, -1, true);
+    }
+
+    /// <summary>En gård i menyn: ett litet hus med färgad vägg, som på en turistkarta.</summary>
+    public static void House(CanvasItem on, Vector2 at, Color wall)
+    {
+        var body = new Rect2(at + new Vector2(-6.5f, -2), new Vector2(13, 8.5f));
+        var roof = new[] { at + new Vector2(-9, -1.5f), at + new Vector2(-5, -8.5f), at + new Vector2(5.5f, -8.5f), at + new Vector2(9, -1.5f) };
+        on.DrawRect(new Rect2(at + new Vector2(2.5f, -12), new Vector2(3, 5)), Style.Ink);
+        on.DrawRect(body, wall);
+        on.DrawRect(body, Style.Ink, false, 1.3f, true);
+        on.DrawColoredPolygon(roof, new Color("6d5a48"));
+        on.DrawPolyline(new[] { roof[0], roof[1], roof[2], roof[3], roof[0] }, Style.Ink, 1.3f, true);
+        on.DrawRect(new Rect2(at + new Vector2(-1.5f, 1.5f), new Vector2(3.4f, 5)), Style.PaperLight);
+        on.DrawRect(new Rect2(at + new Vector2(-5.2f, 0.6f), new Vector2(2.2f, 2.4f)), Style.PaperLight);
+        on.DrawRect(new Rect2(at + new Vector2(3.4f, 0.6f), new Vector2(2.2f, 2.4f)), Style.PaperLight);
     }
 
     /// <summary>Ett litet kryss med blyerts: ett av grannens hus.</summary>
@@ -259,8 +274,8 @@ public partial class MapSheet : Control
 }
 
 /// <summary>
-/// En karta i litet format i menyn: samma blad som minikartan, med en knappnål för varje gård i samma
-/// färger som på minikartan.
+/// En karta i litet format i menyn: samma blad som minikartan, med ett litet hus för varje gård i samma
+/// färger som på minikartan, och för hand vilket som är ens eget och var snåret är.
 /// </summary>
 public partial class MapThumb : Control
 {
@@ -285,12 +300,28 @@ public partial class MapThumb : Control
         var sheet = new MapSheet(map.Width, map.Height, tile);
         sheet.Paint(p => terrain[p.Y * map.Width + p.X], null, p => owner[p.Y * map.Width + p.X]);
         AddChild(sheet);
-        var pins = new Control { MouseFilter = MouseFilterEnum.Ignore };
-        pins.Draw += () =>
+        var signs = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        signs.Draw += () =>
         {
+            var hand = signs.GetThemeFont("font", Style.Hand);
+            void Write(string what, Vector2 at)
+            {
+                // Orden ska hålla sig på bladet.
+                float wide = hand.GetStringSize(what, HorizontalAlignment.Left, -1, NameSize).X;
+                at.X = Mathf.Clamp(at.X - wide / 2, 3, sheet.Size.X - wide - 3);
+                signs.DrawStringOutline(hand, at, what, HorizontalAlignment.Left, -1, NameSize, 5, new Color(Style.Paper, 0.85f));
+                signs.DrawString(hand, at, what, HorizontalAlignment.Left, -1, NameSize, Style.Ink);
+            }
+            if (map.Thicket is { } t) Write("snåret", new Vector2((t.X0 + t.X1 + 1) / 2f * tile, (t.Y1 + 1) * tile + 13));
             for (int i = 0; i < map.Starts.Length; i++)
-                MapSheet.Pin(pins, new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile, Minimap.ColorOf(i, own, map.Starts.Length), 3.6f);
+            {
+                var at = new Vector2(map.Starts[i].X + 1.5f, map.Starts[i].Y + 1.5f) * tile;
+                MapSheet.House(signs, at, Minimap.ColorOf(i, own, map.Starts.Length));
+                if (i == own) Write("du", at + new Vector2(0, 21));
+            }
         };
-        AddChild(pins);
+        AddChild(signs);
     }
+
+    private const int NameSize = 18;
 }

@@ -9,8 +9,12 @@ Materialen ska vara lugna: ett par toner, låg kontrast, inga skuggor utanför f
 """
 from __future__ import annotations
 
+import base64
+import io
 import math
 import random
+
+from PIL import Image
 
 from svglib import col
 
@@ -23,6 +27,43 @@ NEDTRYCKT = "#d9c08c"
 TRA = "#a58d6c"
 TRA_LJUS = "#c0a985"
 BLACK = "blck"
+
+# Bilderna renderas i fyrdubbel storlek, och bruset räknas ut i de bildpunkterna.
+TAT = 4
+
+
+def _brus(w: int, h: int, fx: float, fy: float, kontrast: float, fro: int) -> str:
+    """
+    Brunt brus med perioden w gånger h enheter, som en bild i SVG:n. resvg bryr sig inte om stitchTiles i
+    feTurbulence, så det bruset har en skarv där materialet upprepas.
+    """
+    rng = random.Random(fro)
+    lager = []
+    for oktav in (1, 2):
+        nx, ny = max(1, round(fx * w * oktav)), max(1, round(fy * h * oktav))
+        vinklar = [[rng.uniform(0, 2 * math.pi) for _ in range(nx)] for _ in range(ny)]
+        lager.append((nx, ny, [[(math.cos(v), math.sin(v)) for v in rad] for rad in vinklar], 1 / oktav))
+    W, H = w * TAT, h * TAT
+    mjuk = lambda t: t * t * t * (t * (6 * t - 15) + 10)
+    ut = bytearray()
+    for y in range(H):
+        for x in range(W):
+            summa = 0.0
+            for nx, ny, g, styrka in lager:
+                u, v = (x + .5) / W * nx, (y + .5) / H * ny
+                i, j = int(u), int(v)
+                u, v = u - i, v - j
+                i2, j2 = (i + 1) % nx, (j + 1) % ny
+                a, b, c, d = g[j][i], g[j][i2], g[j2][i], g[j2][i2]
+                su, sv = mjuk(u), mjuk(v)
+                upp = (a[0] * u + a[1] * v) * (1 - su) + (b[0] * (u - 1) + b[1] * v) * su
+                ner = (c[0] * u + c[1] * (v - 1)) * (1 - su) + (d[0] * (u - 1) + d[1] * (v - 1)) * su
+                summa += (upp * (1 - sv) + ner * sv) * styrka * 1.4
+            alfa = kontrast * ((summa + 1) / 2 - .42)
+            ut += bytes((66, 43, 23, max(0, min(255, round(alfa * 255)))))
+    fil = io.BytesIO()
+    Image.frombytes("RGBA", (W, H), bytes(ut)).save(fil, "PNG")
+    return "data:image/png;base64," + base64.b64encode(fil.getvalue()).decode()
 
 
 class Yta:
@@ -84,16 +125,12 @@ class Yta:
 
     def fyll(self, bana: str, farg: str, sort: str = "papper", styrka: float = 1.0, utom: str = "") -> None:
         """Fyller en bana med papper eller trä. Bruset upprepas med perioden, räknat från marginalen."""
-        fid, gid, cid = self._id(), self._id(), self._id()
+        gid, cid = self._id(), self._id()
         px, py = self.px, self.py
-        fx, fy, oktaver = {"papper": (.36, .28, 2), "tra_v": (2 / px, .42, 2), "tra_l": (.42, 2 / py, 2)}[sort]
+        fx, fy = {"papper": (.36, .28), "tra_v": (2 / px, .42), "tra_l": (.42, 2 / py)}[sort]
         kontrast = {"papper": .2, "tra_v": 1.1, "tra_l": 1.1}[sort] * styrka
         self.defs.append(
-            f'<filter id="{fid}" filterUnits="userSpaceOnUse" x="0" y="0" width="{px}" height="{py}" '
-            f'color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="{fx:.4f} {fy:.4f}" '
-            f'numOctaves="{oktaver}" seed="{self.rng.randint(1, 999)}" stitchTiles="stitch"/>'
-            f'<feColorMatrix type="matrix" values="0 0 0 0 .26 0 0 0 0 .17 0 0 0 0 .09 {kontrast} 0 0 0 {-.42 * kontrast:.3f}"/></filter>'
-            f'<g id="{gid}"><rect width="{px}" height="{py}" filter="url(#{fid})"/></g>'
+            f'<image id="{gid}" width="{px}" height="{py}" href="{_brus(px, py, fx, fy, kontrast, self.rng.randint(1, 999))}"/>'
             f'<clipPath id="{cid}"><path d="{bana} {utom}" clip-rule="evenodd"/></clipPath>')
         self.body.append(f'<path d="{bana} {utom}" fill="{col(farg)}" fill-rule="evenodd"/><g clip-path="url(#{cid})">')
         x = self.mx - math.ceil(self.mx / px) * px
@@ -301,7 +338,8 @@ def alla() -> dict[str, Yta]:
     return ut
 
 
-ZOOMS = (1,)
+# Bara i fyrdubbel storlek: spelet räknar om bilderna till exakt de punkter de får på skärmen (Style.Fit).
+ZOOMS = (TAT,)
 
 # Niodelningens marginaler (vänster, uppe, höger, nere) och innehållets, i pixlar.
 _M = {"panel": ((24,) * 4, (18,) * 4), "ram_karta": ((24,) * 4, (12,) * 4), "ram_radgivare": ((24,) * 4, (16,) * 4),

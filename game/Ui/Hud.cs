@@ -23,6 +23,7 @@ namespace Hallonkriget.Game.Ui;
 ///     Narrator, NewsPanel, NarratorLines            berättaren, loggen och texterna i data/berattaren.json
 ///     BuildPage, StockPage, PeoplePage, ArmyPage    flikarna
 ///     BuildingPage                                  ett valt hus
+///     PersonPage, PersonNames, PersonTexts          en vald person: vem det är och vad hen gör (namnen i data/namn.json)
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
@@ -33,6 +34,8 @@ namespace Hallonkriget.Game.Ui;
 ///     BookPage, BookArticle, ChainView              Gårdsboken: bladet, sidorna och kedjorna (sim/Handbook)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och beskedet efter ett uppdrag
 ///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
+///     PauseSign, Pointer, KeyFocus, OpeningView     skylten i paus, muspekaren, rödpennans ring i menyerna, och början på ett uppdrag
+///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
 /// Utanför matchen: MainMenu och MenuPicture är huvudmenyn, MenuPages, LobbyPage och MenuWidgets dess sidor
@@ -52,6 +55,10 @@ public partial class Hud : CanvasLayer
     /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
     public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : 0;
 
+    /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
+    public float CornerTop(float width) =>
+        _bar.GetViewportRect().Size.X - width - 16 < _bar.Position.X + _bar.Size.X ? _bar.Size.Y + 4 : 8;
+
     /// <summary>Bredden inuti panelens ram.</summary>
     public const float InnerWidth = 252;
 
@@ -61,6 +68,8 @@ public partial class Hud : CanvasLayer
     private readonly Dictionary<Tab, IconButton> _tabButtons = new();
     private readonly Dictionary<Tab, Page> _pages = new();
     private BuildingPage _buildingPage = null!;
+    private PersonPage _personPage = null!;
+    private readonly PersonNames _names = PersonNames.Parse(GameFiles.ReadText("namn.json"));
     private ScrollContainer _scroll = null!;
     private Minimap _minimap = null!;
     private TopBar _bar = null!;
@@ -97,6 +106,17 @@ public partial class Hud : CanvasLayer
     public Tab Current { get; private set; }
     public int SelectedBuilding { get; private set; } = -1;
 
+    /// <summary>Den som visas på personens sida, eller null.</summary>
+    public Sim.People.Person? SelectedPerson { get; private set; }
+
+    /// <summary>Den i den valda gruppen som man klickade på.</summary>
+    public Sim.People.Person? SelectedSoldier { get; private set; }
+
+    /// <summary>Den som kameran följer. Man slutar följa genom att flytta kartan själv.</summary>
+    public Sim.People.Person? Followed { get; private set; }
+
+    public event Action? FollowChanged;
+
     /// <summary>De valda grupperna, i den ordning de valdes.</summary>
     public IReadOnlyList<int> SelectedGroups => _selectedGroups;
     private readonly List<int> _selectedGroups = new();
@@ -110,6 +130,9 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Rådet som väntar på att bli följt, från rådgivaren.</summary>
     public Func<Lesson?>? Advice;
+
+    /// <summary>Det rådgivarens porträtt och bubbla tar upp av skärmen, för det som annars skulle hamna ovanpå.</summary>
+    public Func<IEnumerable<Rect2>>? Taken;
 
     /// <summary>Det rådgivaren just har varnat för, eller null.</summary>
     public Func<WarningKind?>? Warns;
@@ -134,6 +157,13 @@ public partial class Hud : CanvasLayer
 
     public bool NewsOpen => _news.Visible;
 
+    /// <summary>Kameran visar uppdragets mål och är på väg hem.</summary>
+    public OpeningView? Opening { get; set; }
+    public bool IsOpening => IsInstanceValid(Opening);
+
+    /// <summary>Det som syntes när menyn öppnades, eller null när den är stängd. Sparlistans bild tas ur den.</summary>
+    public Image? BeforeMenu => _menu.Behind;
+
     public Hud()
     {
         Layer = 5;
@@ -149,6 +179,8 @@ public partial class Hud : CanvasLayer
         // Vyn ritar kritringarna och läser samma lista som sidorna.
         World.SelectedGroups = _selectedGroups;
         SelectedBuilding = -1;
+        ForgetPerson();
+        Follow(null);
         _selectedGroups.Clear();
         Waiting.Attach(match);
         Tools.Reset();
@@ -162,6 +194,7 @@ public partial class Hud : CanvasLayer
         _narrator.Attach();
         foreach (var page in _pages.Values) page.Reset();
         _buildingPage.Reset();
+        _personPage.Reset();
         ShowTab(Current);
     }
 
@@ -196,7 +229,8 @@ public partial class Hud : CanvasLayer
         column.AddChild(new Fitted(_scroll, stack) { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
         _buildingPage = new BuildingPage(this) { Visible = false };
         foreach (var page in _pages.Values) stack.AddChild(page);
-        stack.AddChild(_buildingPage);
+        _personPage = new PersonPage(this) { Visible = false };
+        stack.With(_buildingPage, _personPage);
 
         _menu = new GameMenu(this) { Name = "Meny" };
         _narrator = new Narrator(this) { Name = "Berattare" };
@@ -207,7 +241,7 @@ public partial class Hud : CanvasLayer
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _overMap.With(new MapHint(this) { Name = "Varfor" }, _goals, _thicket, _narrator, _news, _bar, _notice);
+        _overMap.With(new MapHint(this) { Name = "Varfor" }, new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _narrator, _news, _bar, _notice);
         root.With(_overMap, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
@@ -217,8 +251,7 @@ public partial class Hud : CanvasLayer
     private void AddTab(HBoxContainer tabs, Tab tab, string symbol, string name, string key, Page page)
     {
         // Folket på Storgården är inga pysslingar.
-        var b = (tab == Tab.People && Faction == Faction.Storgarden ? IconButton.WithPicture(Icons.Folk(Faction, 38), 52, Style.TabButton)
-            : new IconButton(Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }).Fill();
+        var b = new IconButton(tab == Tab.People ? Icons.Symbol(symbol, Faction) : Icons.Symbol(symbol), 52, Style.TabButton) { IconSize = 38 }.Fill();
         b.OnPress(() => ShowTab(tab));
         Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
@@ -245,9 +278,22 @@ public partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>Handen över panelerna och i menyn, och på kartan det som är i handen just nu.</summary>
+    private void ShowPointer()
+    {
+        bool onMap = !Blocked && GetViewport().GuiGetHoveredControl() is null;
+        Pointer.Show(!onMap ? Pointer.Kind.Hand : Tools.Current switch
+        {
+            MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Gravel => Pointer.Kind.Spade,
+            MapTools.Tool.Demolish => Pointer.Kind.Crowbar,
+            _ => Tools.WouldAttack ? Pointer.Kind.Rake : Pointer.Kind.Hand,
+        }, _bar.GetViewport().GetFinalTransform().X.X);
+    }
+
     public override void _Process(double delta)
     {
         if (Match is null || IsDeciding) return;
+        ShowPointer();
         _overMap.Visible = !Reading;
         _refresh -= delta;
         if (_refresh > 0) return;
@@ -272,7 +318,12 @@ public partial class Hud : CanvasLayer
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
         CircleTab();
         if (SelectedBuilding >= 0 && State.Buildings[SelectedBuilding].Demolished) CloseBuilding();
-        if (SelectedBuilding >= 0) _buildingPage.Refresh();
+        // Den som har gått hem för gott finns inte att titta på.
+        if (Followed is { } followed && !State.People.Contains(followed)) Follow(null);
+        if (SelectedSoldier is { } soldier && (!_selectedGroups.Contains(soldier.Group) || !State.People.Contains(soldier))) SelectedSoldier = null;
+        if (SelectedPerson is { } person && !State.People.Contains(person)) CloseBuilding();
+        if (SelectedPerson is not null) _personPage.Refresh();
+        else if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
         if (State.Mission is { } mission)
         {
@@ -336,7 +387,7 @@ public partial class Hud : CanvasLayer
         _menu.Close();
         if (_news.Visible) _news.Toggle();
         // Allt utom berättaren går undan, och kommer tillbaka som det var.
-        var hidden = _narrator.GetParent().GetChildren().OfType<Control>().Where(c => c != _narrator && c.Visible).ToList();
+        var hidden = _overMap.GetChildren().Concat(_overMap.GetParent().GetChildren()).OfType<Control>().Where(c => c != _narrator && c != _overMap && c.Visible).ToList();
         foreach (var c in hidden) c.Visible = false;
         _overlay!.Visible = false;
         _narrator.IsAlone = true;
@@ -415,6 +466,7 @@ public partial class Hud : CanvasLayer
     {
         Current = tab;
         SelectedBuilding = -1;
+        ForgetPerson();
         World.SetSelected(-1);
         if (tab != Tab.Army) DropGroup();
         // Byggflikens verktyg hör till den: den som har gått vidare ska inte råka ställa ut ett hus.
@@ -426,6 +478,7 @@ public partial class Hud : CanvasLayer
     {
         if (id < 0 || id >= State.Buildings.Count) return;
         SelectedBuilding = id;
+        ForgetPerson();
         DropGroup();
         World.SetSelected(id);
         ShowPages();
@@ -438,10 +491,56 @@ public partial class Hud : CanvasLayer
         _buildingPage.AskToDemolish();
     }
 
-    /// <summary>Stänger det valda huset och visar fliken igen.</summary>
+    /// <summary>Stänger det valda huset eller personen och visar fliken igen.</summary>
     public void CloseBuilding()
     {
-        if (SelectedBuilding >= 0) ShowTab(Current);
+        if (SelectedBuilding < 0 && SelectedPerson is null) return;
+        if (SelectedPerson == Followed) Follow(null);
+        ShowTab(Current);
+    }
+
+    // ---- Folket ----
+
+    /// <summary>Visar en person. En egen soldat visas bland gruppens kommandon i arméfliken, för det är där man ger order.</summary>
+    public void SelectPerson(int id)
+    {
+        if (State.People.FirstOrDefault(p => p.Id == id) is not { } p) return;
+        if (p.Owner == Me && p.Group >= 0)
+        {
+            SelectGroup(p.Group);
+            SelectedSoldier = p;
+            return;
+        }
+        SelectedBuilding = -1;
+        World.SetSelected(-1);
+        DropGroup();
+        World.SelectedPerson = SelectedPerson = p;
+        ShowPages();
+    }
+
+    private void ForgetPerson()
+    {
+        SelectedPerson = SelectedSoldier = null;
+        World.SelectedPerson = null;
+    }
+
+    /// <summary>Vad hen heter.</summary>
+    public string NameOf(Sim.People.Person p) => _names.Of(State, p);
+
+    /// <summary>Kameran följer personen, eller ingen.</summary>
+    public void Follow(Sim.People.Person? p)
+    {
+        if (Followed == p) return;
+        Followed = p;
+        FollowChanged?.Invoke();
+    }
+
+    /// <summary>Flyttar kameran mjukt efter den som följs. Är hen inomhus står den över huset.</summary>
+    public void KeepUp(double delta)
+    {
+        if (Followed is not { } p) return;
+        var at = World.PositionOf(p) ?? WorldView.TileCenter(p.Tile);
+        Camera.Position = Camera.Position.Lerp(Beside(at), 1 - Mathf.Exp(-6 * (float)delta));
     }
 
     /// <summary>Väljer en grupp och öppnar arméfliken.</summary>
@@ -467,7 +566,7 @@ public partial class Hud : CanvasLayer
     {
         if (State.ScoutOf(Me) is null || Player.Defeated) return;
         if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
-        if (SelectedBuilding >= 0) CloseBuilding();
+        CloseBuilding();
         Tools.Use(MapTools.Tool.None);
         World.ScoutSelected = ScoutSelected = true;
     }
@@ -483,8 +582,9 @@ public partial class Hud : CanvasLayer
 
     private void ShowPages()
     {
-        bool building = SelectedBuilding >= 0;
-        _buildingPage.Visible = building;
+        bool building = SelectedBuilding >= 0 || SelectedPerson is not null;
+        _buildingPage.Visible = SelectedBuilding >= 0;
+        _personPage.Visible = SelectedPerson is not null;
         foreach (var (tab, page) in _pages)
         {
             page.Visible = !building && tab == Current;
@@ -527,7 +627,7 @@ public partial class Hud : CanvasLayer
         if (Tools.Current != MapTools.Tool.None) Tools.Use(MapTools.Tool.None);
         else if (_selectedGroups.Count > 0) SelectGroups(Array.Empty<int>());
         else if (ScoutSelected) DropScout();
-        else if (SelectedBuilding >= 0) CloseBuilding();
+        else if (SelectedBuilding >= 0 || SelectedPerson is not null) CloseBuilding();
         else return false;
         return true;
     }
@@ -619,46 +719,31 @@ public partial class Hud : CanvasLayer
     /// <summary>Slåss våra soldater på den del av kartan som syns?</summary>
     public bool SeesFight { get; private set; }
 
-    /// <summary>Namnet på gruppen eller huset under musen och hur det är med den, för raden vid musen.</summary>
+    /// <summary>Vem eller vad som är under musen och hur det är med det, för raden vid musen.</summary>
     public (string Name, string Status, Color Color)? Hovered()
     {
         if (Tools.Current is not (MapTools.Tool.None or MapTools.Tool.Attack) || Tools.Box is not null) return null;
-        if (World.PersonAt(Tools.Mouse) is { Role: Hallonkriget.Sim.People.PersonRole.Soldier, Group: >= 0 } soldier)
+        var person = Tools.PersonUnder();
+        if (person is { Group: >= 0 } soldier)
         {
             var g = State.Groups[soldier.Group];
             string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
-            if (g.Owner != Me) return (who, Odd(soldier) is { } odd ? $"Grannens. {odd}" : "Grannens", Style.Faded);
+            string? odd = PersonTexts.Odd(State, soldier);
+            if (g.Owner != Me) return (who, odd is null ? "Grannens" : $"Grannens. {odd}", Style.Faded);
             var now = GroupStatus.Of(this, g);
-            return (who, Odd(soldier) ?? now.Text, now.Color);
+            return (who, odd ?? now.Text, now.Color);
         }
         if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
-        if (World.PersonAt(Tools.Mouse) is { Unit: < 0 } person && Odd(person) is { } why) return (NameOf(person), why, Style.Faded);
+        if (person is { Unit: < 0 })
+        {
+            string who = $"{NameOf(person)}, {NarratorLines.Small(PersonTexts.Trade(State, person))}";
+            return (who, person.Owner == Me ? PersonTexts.Doing(State, person) : PersonTexts.Odd(State, person) is { } odd ? $"Grannens. {odd}" : "Grannens", Style.Faded);
+        }
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
         var (status, color) = _buildingPage.Status(b);
-        return (b.Def.Name, status, color);
+        return (b.Def.Name, _buildingPage.Stakes(b) is { Length: > 0 } stakes ? $"{status}. {stakes}" : status, color);
     }
-
-    /// <summary>Varför någon beter sig konstigt just nu, eller null när hen inte gör det.</summary>
-    private string? Odd(Sim.People.Person p) => p.Pause switch
-    {
-        Sim.People.PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
-        Sim.People.PauseKind.Potato => "Suggan äter potatis. Det går inte att resonera med henne.",
-        Sim.People.PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
-        Sim.People.PauseKind.CatOnTable => "Väntar. Det sitter en katt på bordet.",
-        _ when State.IsInChurch(p) => "Kyrktid. Slår ingen förrän klockorna har tystnat.",
-        _ when State.IsHappy(p) => "Bär pannkakor. Går långsamt och är lycklig.",
-        _ when p.Job == Sim.People.PersonJob.Scared => "Blev skrämd och springer.",
-        _ => null,
-    };
-
-    private string NameOf(Sim.People.Person p) => p.Role switch
-    {
-        Sim.People.PersonRole.Carrier => "Bärare",
-        Sim.People.PersonRole.Laborer => "Hantlangare",
-        Sim.People.PersonRole.Recruit => "Rekryt",
-        _ => Data.Professions.FirstOrDefault(j => j.Id == p.Profession)?.Name ?? "",
-    };
 
     /// <summary>Sixten eller Major under musen. Långt ifrån behöver man inte pricka dem på pixeln.</summary>
     public Mascot? MascotAt(Vector2 world) => World.Mascots.At(world, Mathf.Max(24, 13 / Camera.Zoom.X));
@@ -726,6 +811,31 @@ public partial class Hud : CanvasLayer
         return n;
     }
 
+    /// <summary>
+    /// Har gården med varan att göra än: ligger den i ett förråd, eller finns ett hus som gör den eller gör något av den? De
+    /// andra visas små, sist, så att det som finns går att hitta. Det alla börjar med har sin plats även när det är slut.
+    /// </summary>
+    public bool IsAround(int good) => InStorage(good) > 0 || Catalog.Basics.Contains(Data.Goods[good].Id) || MyBuildings.Any(b => b.Stage == BuildingStage.Done && Doing(b).Any(r =>
+        r.In.Concat(r.Out).Any(a => a.Good == good)));
+
+    /// <summary>Recepten huset håller på med: i handeln bara bytet som är valt.</summary>
+    private IEnumerable<Recipe> Doing(Building b) => b.Def.Recipes.Where((r, i) => b.Def.IsTrade ? i == Waiting.Recipe(b) : Catalog.AllowedFor(r, Faction));
+
+    /// <summary>
+    /// Det som ligger i förrådet och inte är lovat bort: byggena som pågår och husen som väntar i paus ska ha sitt först. Det
+    /// som en bärare redan har i famnen är taget ur förrådet.
+    /// </summary>
+    public int ToSpare(int good)
+    {
+        int promised = 0;
+        foreach (var b in MyBuildings)
+            if (b.Stage == BuildingStage.Construction) promised += b.MaterialNeeded(good);
+        foreach (var d in State.Deliveries)
+            if (d.Good == good && d.PickedUp && d.To >= 0 && State.Buildings[d.To] is { Stage: BuildingStage.Construction } site && site.Owner == Me) promised -= d.Count;
+        foreach (var (def, _) in Waiting.Houses) promised += def.Cost.Where(c => c.Good == good).Sum(c => c.Count);
+        return Math.Max(0, InStorage(good) - Math.Max(0, promised));
+    }
+
     /// <summary>Humöret i snitt i procent av vad var och en kan ha. Gubben och soldaterna har högre tak än 100.</summary>
     public int MoodPercent(IEnumerable<Hallonkriget.Sim.People.Person> people)
     {
@@ -747,6 +857,12 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>En annan vy av kartan: minikartan har flyttat kameran.</summary>
-    public void LookAt(Vector2 world) =>
-        Camera.Position = world - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
+    public void LookAt(Vector2 world)
+    {
+        Follow(null);
+        Camera.Position = Beside(world);
+    }
+
+    /// <summary>Kamerans plats när punkten ska vara mitt i det som syns bredvid panelen.</summary>
+    private Vector2 Beside(Vector2 world) => world - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
 }
