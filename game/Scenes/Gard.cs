@@ -85,6 +85,7 @@ public partial class Gard : Node2D
         _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))
             local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
+        if (local is not null) Motiv.From(Args)?.Await(local);
 
         _world = new WorldView { Name = "Varld" };
         AddChild(_world);
@@ -487,7 +488,7 @@ public partial class Gard : Node2D
     {
         var map = _match.State.Map;
         var size = new Vector2(map.Width, map.Height) * WorldView.Tile;
-        if (Args.ContainsKey("kamera"))
+        if (Args.ContainsKey("kamera") || Args.ContainsKey("film"))
         {
             // En skärmbild får titta precis dit den vill.
             _camera.Position = _camera.Position.Clamp(Vector2.Zero, size);

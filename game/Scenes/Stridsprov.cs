@@ -71,12 +71,21 @@ public partial class Stridsprov : Node2D
             case "matt": Crowd(); break;
             case "vila": Waiting(); break;
             case "storma": Storm(); break;
+            case var trailer when FilmScene(trailer): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
         if (args.TryGetValue("humor", out var mood))
             foreach (var p in State.People.Where(p => p.Unit >= 0)) Set(p, nameof(Person.Mood), State.MaxMood(p) * int.Parse(mood) / 100 + p.Id % 5);
         _match.FastForward(int.Parse(args.GetValueOrDefault("tick", "0")));
+        if (args.ContainsKey("film"))
+        {
+            // Med gården runt slaget hörs det också, och kameran är filmens (Filmning.cs).
+            AddChild(new Gard { Name = "Gard", Loaded = _match, Args = args });
+            AddChild(new Regi(args) { Name = "Regi" });
+            _onlyOrders = true;
+            return;
+        }
 
         var world = new WorldView();
         AddChild(world);
@@ -217,6 +226,15 @@ public partial class Stridsprov : Node2D
     }
 
     private readonly List<Group> _storms = new();
+    private bool _onlyOrders;
+
+    /// <summary>De som ska storma gör det när fienden är fem rutor bort.</summary>
+    private void OrderStorms()
+    {
+        foreach (var g in _storms)
+            if (State.CanStorm(g.Owner, g.Id) && State.People.Any(p => p.Group == g.Id && State.People.Any(q => q.Owner != p.Owner && Math.Abs(q.Tile.X - p.Tile.X) <= 5 && Math.Abs(q.Tile.Y - p.Tile.Y) <= 2)))
+                Call(State, "StormGroup", g.Owner, g.Id);
+    }
 
     /// <summary>Folk som väntar: två högar arbetslösa, en hungrig, en sur, arbetare utan varor och en grupp i givakt.</summary>
     private void Waiting()
@@ -350,11 +368,15 @@ public partial class Stridsprov : Node2D
 
     public override void _Process(double delta)
     {
+        if (_onlyOrders)
+        {
+            // Gården sköter matchen.
+            OrderStorms();
+            return;
+        }
         _match.Update(delta);
         Play(delta);
-        foreach (var g in _storms)
-            if (State.CanStorm(g.Owner, g.Id) && State.People.Any(p => p.Group == g.Id && State.People.Any(q => q.Owner != p.Owner && Math.Abs(q.Tile.X - p.Tile.X) <= 5 && Math.Abs(q.Tile.Y - p.Tile.Y) <= 2)))
-                Call(State, "StormGroup", g.Owner, g.Id);
+        OrderStorms();
         if (--_wait > 0) return;
         if (_measure > 0)
         {
