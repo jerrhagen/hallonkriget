@@ -154,6 +154,54 @@ Aron har gått igenom det som har visats för honom till och med den 23 december
 
 Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
 
+## 2026-12-24: Ingen blir hamrad på (F29)
+
+Aron såg det på klippet av huset som byggs: några stod och bankade med hammare medan andra väntade, och de som väntade såg ut att bli bankade på. Bara vyn är ändrad; reglerna och `Replay.RulesVersion` är desamma. Före och efter: `docs/stilprov/bygget-fore-efter.mp4` och bildarken `bygget-*.jpg`.
+
+**Vad som såg ut som slag på bygget:**
+
+- *När virket var slut.* Då tillverkar hantlangarna plankor för hand vid förrådet (`GameState.HandWork`), hur många som helst på samma ruta. Vyn ställde dem två och två med hammaren mot varandra, mitt bland bärarna som väntade. Det är tydligast av allt, och troligen det Aron såg.
+- *På tomten.* De två som bygger följde samma punkt längs väggen, den ena tätt bakom den andra. De gick mest fram och tillbaka, och när de väl slog hade den bakre den främre framför hammaren. På taket slog den ena under den andras fötter.
+- *De som väntade* stod kvar vid dörren, där de andra arbetade.
+
+**Så är det nu:**
+
+- *Fasta platser.* Den ena bygger det som växer fram, den andra hjälper till från motsatt håll. Var och en står kvar ett par sekunder på varje plats, vänd mot huset. Finns ingen plats utom räckhåll för hammaren sågar den andra vid bocken eller hämtar virke (`BuildSite.Place`). Den som var där först behåller sin plats.
+- *Den som slår håller inne* medan en annan byggare går förbi framför.
+- *Den som väntar går åt sidan*, bredvid tomten, vänd mot bygget. Efter en stund lutar hen sig mot spaden, och varannan sätter sig till slut (`Crew.Wait`).
+- *För hand vid förrådet* har var och en sin egen plats på gräset, på var sin sida om gången, med en bunt framför sig. De sågar brädor eller hugger sten.
+- *Hantlangaren sågar med en bågsåg*, också vid bocken på bygget. Förut var det med spaden.
+- *Grävarna syns.* På stora hus stod de förut bakom den nya marken de första sekunderna.
+
+**Mätt.** `--hammare` i Vyprov räknar hur ofta någon står inom räckhåll framför den som slår, gräver eller sågar:
+
+| | Före | Efter |
+| --- | --- | --- |
+| Virket ligger framme, 12 byggen | 28 % | 0 % |
+| Virket bärs dit i omgångar, 12 byggen | 22 % | 0 % |
+| Virket tar slut, 12 byggen | 79 % | 0 % |
+| Vanlig match dator mot dator, minut 2 till 17, tre frön | 38–49 % | 0 % |
+
+De tolv byggena är vedboden, köket och logen, på båda gårdarna, med det vanliga antalet hantlangare och med sex.
+
+**Småsakerna hos den som står stilla.** Steget började där, eftersom synpunkten först lästes som klippet "vila". Några av dem såg verkligen ut som slag, så de rättningarna är kvar. I spelets vanliga avstånd är en dräng 50 bildpunkter hög och handen fyra: man ser att handen rör sig, åt vilket håll och hur fort, men inte vad den gör.
+
+| Småsak | Vad man såg |
+| --- | --- |
+| Prata | Underarmen pumpade tre gånger mot den andre, som ofta stod med ryggen till |
+| Prata med spade | Skaftet pekade 28 bildpunkter fram i midjehöjd, nästan fram till grannen |
+| Nicka | Ett ryck i huvudet strax efter att den andre hade pumpat |
+| Räfsan i backen (soldat) | Tre dunk på två sekunder |
+| Vinka | 171 bildpunkter i sekunden och elva vändningar. Ett riktigt slag med räfsan går i 181 för en pyssling |
+| Vända sig om | Den som bar spaden på axeln svepte skaftet förbi grannen |
+
+- *Två som pratar vänder sig mot varandra först.* En berättar med en öppen hand vid magen, den andre lyssnar, och sedan byter de.
+- *Den som håller ett verktyg eller ett vapen rör det inte.* Soldaten lutar sig mot räfsan.
+- *Färre och lugnare:* 23 småsaker mot 35 i samma tio sekunder av samma klunga. Borta är att gnugga händerna, stampa, nicka, titta upp med handen för ögonen och dunka räfsan i backen.
+- *Gränserna är mätta* i `art/people/vantark.py`: en hand går högst 95 bildpunkter i sekunden, når högst 24 fram och byter håll högst fyra gånger (vinkningen, som är ovanför mössan, får sju).
+
+Före och efter står i `docs/stilprov/vantan-*.jpg` och `vantan-fore-efter.mp4`. Kafferasten och gruppen som väntar hemma på gården sitter med sina koppar, och där fanns inget att ändra. Rekryterna väntar inne i logen och eleverna i Lillstugan, så där syns ingen kö.
+
 ## 2026-12-24: Det som växer viker undan (F30)
 
 Syftet är detsamma som förut: ingen som går eller slåss ska döljas av det som växer framför. Bara sättet är nytt, och bara vyn är ändrad.
