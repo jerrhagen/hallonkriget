@@ -343,8 +343,10 @@
 
   "uppdrag_klart": [
     "Uppdraget är utfört. Det tog {tid}. Inga tal hölls.",
-    "Uppdraget är utfört efter {tid}. Folket har gått till kafferepet.",
-    "Uppdraget är utfört. Det tog {tid}, inräknat en paus för kaffe."
+    "Uppdraget är utfört efter {tid}. Det är antecknat, med blyerts.",
+    "Uppdraget är utfört. Det tog {tid}, inräknat en paus för kaffe.",
+    "Uppdraget är utfört efter {tid}. Ingen har frågat vad det var bra för.",
+    "Uppdraget är utfört efter {tid}. Folket har gått till kafferepet."
   ],
   "uppdrag_tiden": [
     "Tiden är ute. Uppdraget är inte utfört, och det har noterats på andra sidan snåret."

@@ -14,7 +14,7 @@ Svaret: på den här maskinen gör det inget av det. Körningarna hittade fem fe
 | **Gick snabbsparet inte att ladda sade F9 bara "Det gick inte att ladda."** Listan i menyn sade varför, men inte F9 | Provet med gamla och trasiga sparfiler | Samma besked på båda ställena: "Sparad med andra regler. Går inte att öppna.", "Filen är trasig" | För hand, i spelet |
 | **Flera på samma gård hette likadant.** Namnet räknas ur personens nummer, och namnen tog slut för fort: med fyra gårdar delade 9 till 32 personer namn med någon annan på gården | Ett befintligt prov föll när de rättade reglerna gav en lite annan match. Sedan mätt i 18 matcher | Fler förled i `data/namn.json`: ingen i samma 18 matcher | `NobodySharesANameOnTheirFarmInAMatchWithFourFarms` |
 
-De tre första ändrar reglerna. `Replay.RulesVersion` är 28 (27 är balansens), och reprisen i `sim.tests/Replays` är inspelad igen.
+De tre första ändrar reglerna. `Replay.RulesVersion` är 27 (28 är den sista balansen, som kommer ovanpå), och reprisen i `sim.tests/Replays` är inspelad igen.
 
 ## De två oförklarade felen
 

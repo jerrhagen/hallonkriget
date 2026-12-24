@@ -108,7 +108,7 @@
   "events": [
     {
       "when": { "built": "barplockarstugan" },
-      "say": "Bärplockaren har gått ut till snåret. Korgen är märkt med namn, för säkerhets skull."
+      "say": "Bärplockarstugan är färdig. Korgen är märkt med namn, för säkerhets skull."
     },
     {
       "second": 20,

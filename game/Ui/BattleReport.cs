@@ -28,19 +28,20 @@ public static class BattleReport
         voice.Say("slaget." + Meaning(s, b, me), b.Tick / GameState.TicksPerSecond, ("antal", NarratorLines.Word(b.OurMenHome)));
 
     /// <summary>
-    /// vunnet, dyrt (vi höll platsen men förlorade fler), hemma och borta (vi förlorade, på vår eller deras mark), djuren (bara djur
-    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vem som står där: snaret_vi och snaret_de.
+    /// vunnet, dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
+    /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
+    /// som går: snaret_vi, snaret_de och snaret_tomt när den står. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
-        if (IsAtThicket(s, b) && b.End is BattleEnd.Ours or BattleEnd.Theirs) return b.End == BattleEnd.Ours ? "snaret_vi" : "snaret_de";
+        if (IsAtThicket(s, b)) return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi";
         if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome) return "vunnet";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.
         bool lost = b.OursHome > 0 && (b.End == BattleEnd.Theirs || b.End == BattleEnd.Neither && b.OursHome > b.TheirsHome);
         if (!lost && b.End != BattleEnd.Ours) return "jamnt";
         if (b.OurMenHome == 0) return "djuren";
         if (b.End == BattleEnd.Ours) return "dyrt";
-        return IsAtHome(s, b, me) ? "hemma" : "borta";
+        return IsNear(s, b, o => o == me) ? "hemma" : IsNear(s, b, o => s.AreEnemies(o, me)) ? "borta" : "emellan";
     }
 
     private static bool IsAtThicket(GameState s, Battle b) => s.HasThicketVictory && s.Thicket is { } t
@@ -49,7 +50,8 @@ public static class BattleReport
     /// <summary>Så många rutor utanför snåret gäller striden fortfarande det.</summary>
     private const int Near = 5;
 
-    private static bool IsAtHome(GameState s, Battle b, byte me) => s.Map.OwnerAt(b.At) == me || s.Buildings.Any(h => h.Owner == me && !h.Def.IsWall
+    /// <summary>Föll striden på ett sådant lägers mark, eller intill ett av dess hus?</summary>
+    private static bool IsNear(GameState s, Battle b, Func<byte, bool> whose) => s.Map.OwnerAt(b.At) is var owner && owner != Sim.Map.GameMap.NoOwner && whose(owner) || s.Buildings.Any(h => whose(h.Owner) && !h.Def.IsWall
         && h.Stage != BuildingStage.Ruined && Math.Max(Math.Abs(h.Entrance.X - b.At.X), Math.Abs(h.Entrance.Y - b.At.Y)) <= 10);
 
     /// <summary>Den som håller platsen, som raderna i filerna heter.</summary>

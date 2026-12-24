@@ -240,6 +240,13 @@ public partial class Minimap : Control
             var tile = State.GroupCenter(g);
             var foot = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
             var top = foot - new Vector2(0, 9.5f);
+            if (_hud.SelectedGroups.Contains(g.Id))
+            {
+                // Den valda gruppen syns här, också när kameran tittar någon annanstans: det är den som ett högerklick skickar.
+                _ink.Disc(foot, 4.6f, Style.Ink);
+                _ink.Disc(foot, 3.8f, Style.PaperLight);
+                _ink.Disc(foot, 2f, ColorOf(g.Owner, _hud.Me, players));
+            }
             _ink.Line(foot, top, Style.Ink, 0.5f);
             var cloth = new[] { top, top + new Vector2(7.5f, 2.3f), top + new Vector2(0, 4.6f) };
             _ink.Shape(cloth, ColorOf(g.Owner, _hud.Me, players));
@@ -289,6 +296,13 @@ public partial class Minimap : Control
     {
         bool click = e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true };
         bool drag = e is InputEventMouseMotion m && (m.ButtonMask & MouseButtonMask.Left) != 0;
+        // Hallonsnåret är inringat här och inte på kartan, och det är hit rådgivaren säger att man ska skicka folk.
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } order && _paper.HasPoint(order.Position))
+        {
+            _hud.Tools.OrderTo((order.Position - _paper.Position) / _tile * WorldView.Tile);
+            AcceptEvent();
+            return;
+        }
         if (!click && !drag) return;
         var at = ((InputEventMouse)e).Position.Clamp(_paper.Position, _paper.End);
         if (_hud.Tools.Current == MapTools.Tool.Point)

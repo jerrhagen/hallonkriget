@@ -1,4 +1,5 @@
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
@@ -27,7 +28,8 @@ public sealed partial class GameState
         // Den som ska till hallonsnåret är inte på väg till gården, fast bärplockarens stuga står alldeles intill.
         if (HasThicketVictory && g.Order is GroupOrder.Move or GroupOrder.AttackGroup && IsNearThicket(g.Anchor)) return false;
         // Datorns våg syns när den bryter upp: hela kolonnen är på väg då, fast de sista inte har hunnit ut från gården.
-        if (Computer(g.Owner) is not { Attacking: true })
+        // Likadant med vågen i ett uppdrag. Den börjar gå när den kommer, och varslet ska säga hur många den är.
+        if (Computer(g.Owner) is not { Attacking: true } && !IsWave(g))
         {
             var at = GroupCenter(g);
             int theirs = NearestFarmHouse(g.Owner, at), ours = NearestFarmHouse(player, at);
@@ -42,7 +44,19 @@ public sealed partial class GameState
         }
         if (Computer(g.Owner) is { Attacking: true } ai && HomeOf(g.Owner) is { } home)
             return (HasMarchedOut(g, home) || WaitsForTheSlow(g, ai, home)) && EnemyBuildingToTake(g.Owner, home) is { } target && target.Owner == player;
+        if (IsGoingToHeldPlace(g, player)) return true;
         return g.Order == GroupOrder.Move && NearestFarmHouse(player, g.Anchor) is var near && near <= NearFarm && near < NearestFarmHouse(g.Owner, g.Anchor);
+    }
+
+    private bool IsWave(Group g) => Mission is { } m && m.Waves.Exists(w => w.Group == g.Id);
+
+    /// <summary>Ska gruppen till platsen som spelaren håller i uppdraget? Den ligger mitt emellan gårdarna, och då är det dit de är på väg och inte hit.</summary>
+    internal bool IsGoingToHeldPlace(Group g, byte player)
+    {
+        if (Mission is null || player != MissionPlayer || g.Order != GroupOrder.Move) return false;
+        foreach (var goal in Mission.Mission.Goals)
+            if (goal.Kind == GoalKind.Hold && Chebyshev(g.Anchor, goal.At) <= goal.Radius) return true;
+        return false;
     }
 
     private static bool HasMarchedOut(Group g, Building home) => Chebyshev(g.Anchor, home.Entrance) >= 20;
@@ -59,11 +73,11 @@ public sealed partial class GameState
         return false;
     }
 
-    /// <summary>Ungefär hur många sekunder gruppen har kvar till huset den ska ta, eller till spelarens närmaste hus.</summary>
+    /// <summary>Ungefär hur många sekunder gruppen har kvar till huset den ska ta, platsen som spelaren håller i uppdraget eller spelarens närmaste hus.</summary>
     internal int SecondsAway(Group g, byte player)
     {
         var at = GroupCenter(g);
-        int tiles = g.Order == GroupOrder.AttackBuilding ? Chebyshev(at, _buildings[g.Target].Entrance) : NearestFarmHouse(player, at);
+        int tiles = g.Order == GroupOrder.AttackBuilding ? Chebyshev(at, _buildings[g.Target].Entrance) : IsGoingToHeldPlace(g, player) ? Chebyshev(at, g.Anchor) : NearestFarmHouse(player, at);
         // Ingen går rakt fram hela vägen.
         return tiles * 5 / 4 * TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot) * Pathfinder.Straight * 10 / (IntMath.Max(1, Data.Units[g.Unit].Speed) * TicksPerSecond);
     }

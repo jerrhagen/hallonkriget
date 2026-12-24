@@ -5,9 +5,10 @@ namespace Hallonkriget.Sim.Advice;
 
 /// <summary>
 /// En grannes armé på väg mot spelaren. Groups är dess grupper, Men och Animals hur många, At den största gruppen, House
-/// huset de flesta ska ta (eller -1) och Seconds ungefär när de första är framme.
+/// huset de flesta ska ta (eller -1) och Seconds ungefär när de första är framme. ToThicket: de ska till snåret som ett uppdrag
+/// gäller, och inte till gården.
 /// </summary>
-public sealed record Approach(byte Enemy, IReadOnlyList<int> Groups, int Men, int Animals, TilePoint At, int House, int Seconds)
+public sealed record Approach(byte Enemy, IReadOnlyList<int> Groups, int Men, int Animals, TilePoint At, int House, int Seconds, bool ToThicket = false)
 {
     public int Count => Men + Animals;
 }
@@ -52,10 +53,12 @@ public sealed class Lookout
             var groups = new List<int>();
             int men = 0, animals = 0, most = 0, seconds = int.MaxValue, house = -1, sent = 0;
             TilePoint at = default;
+            bool elsewhere = true;
             foreach (var g in s.Groups)
             {
                 if (g.Owner != enemy || !s.IsApproaching(g, player)) continue;
                 groups.Add(g.Id);
+                elsewhere &= s.IsGoingToHeldPlace(g, player);
                 if (s.Data.Units[g.Unit].TakesHouses) men += g.Members.Count;
                 else animals += g.Members.Count;
                 if (g.Members.Count > most) (most, at) = (g.Members.Count, s.GroupCenter(g));
@@ -63,7 +66,7 @@ public sealed class Lookout
                 if (away < seconds) seconds = away;
                 if (g.Order == Military.GroupOrder.AttackBuilding && g.Members.Count > sent) (sent, house) = (g.Members.Count, g.Target);
             }
-            if (groups.Count > 0) found.Add(new Approach(enemy, groups, men, animals, at, house, seconds));
+            if (groups.Count > 0) found.Add(new Approach(enemy, groups, men, animals, at, house, seconds, elsewhere));
         }
         return found;
     }

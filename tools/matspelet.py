@@ -16,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Matchen är densamma varje gång: frö 13 pågår i över tre timmar med regelversion 28, och har efter två 466 personer och 310 hus. Ändras
+# Matchen är densamma varje gång: frö 13 pågår i över tre timmar med regelversion 27, och har efter två 466 personer och 310 hus. Ändras
 # reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till: leta upp ett nytt frö.
 LONG = ["--karta=hallonbacken", "--dator", "--fro=13", "--bara-bodarna"]
 VIEWS = {

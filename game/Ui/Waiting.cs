@@ -9,6 +9,7 @@ using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Military;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -193,6 +194,22 @@ public sealed class Waiting
 
     /// <summary>Rekryterna i logen som inte redan är beställda till en enhet.</summary>
     public int Recruits(Building b) => State.RecruitsIn(b).Count - Equipping(b).Sum(u => u.Recruits);
+
+    /// <summary>
+    /// Rekryterna som är någon annanstans, och hur många av dem som gav upp i en strid och vilar hemma. I speltestet stod det
+    /// "0 rekryter väntar" i logen när gården hade femton, och ingenting sade var de var.
+    /// </summary>
+    public (int Away, int Resting) RecruitsAway(Building b)
+    {
+        int away = 0, resting = 0;
+        foreach (var p in State.People)
+        {
+            if (p.Owner != b.Owner || p.Role != PersonRole.Recruit || p.Job == PersonJob.InBarracks) continue;
+            away++;
+            if (p.Job is PersonJob.ToHome or PersonJob.Resting) resting++;
+        }
+        return (away, resting);
+    }
 
     /// <summary>Varan i logen som inte redan är beställd till en enhet.</summary>
     public int Gear(Building b, int good) => b.InputCount(good) - Equipping(b).Sum(u => u.Gear.Where(a => a.Good == good).Sum(a => a.Count * u.Squad));

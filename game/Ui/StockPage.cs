@@ -27,7 +27,8 @@ public partial class StockPage : Page
     /// <summary>Sidan byggs om när en ny vara kommer till gården: då får den en stor ruta i sin grupp.</summary>
     protected override string Shape() => Hud.Faction + "/" + string.Join(",", Around().Concat(Blocked()));
 
-    private IEnumerable<int> Around() => Enumerable.Range(0, Hud.Data.Goods.Count).Where(Hud.IsAround);
+    /// <summary>Det som finns eller görs här, och det som rådgivaren just nu ber om en spärr på: det måste gå att klicka på innan det finns.</summary>
+    private IEnumerable<int> Around() => Enumerable.Range(0, Hud.Data.Goods.Count).Where(g => Hud.IsAround(g) || Hud.IsAdvised(ConditionKind.Blocked, g));
     private IEnumerable<int> Blocked() => Enumerable.Range(0, Hud.Data.Goods.Count).Where(IsBlocked);
 
     protected override void Build()
