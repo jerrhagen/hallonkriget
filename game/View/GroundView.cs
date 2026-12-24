@@ -73,10 +73,10 @@ public partial class GroundView : Node2D
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
     }
 
-    /// <summary>Höjderna har ändrats: ytan och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
+    /// <summary>Höjderna har ändrats: ytan flyttas där, och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
     public void Reshape()
     {
-        _painting.Mesh = _relief.Surface(Margin / WorldView.Tile);
+        _relief.Reshape((ArrayMesh)_painting.Mesh, Margin / WorldView.Tile);
         _heights.Update(_relief.HeightImage());
     }
 

@@ -20,7 +20,7 @@ uniform sampler2D sten : repeat_enable, filter_linear_mipmap;
 uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
 uniform vec2 karta = vec2(64.0, 48.0);
 uniform vec2 forskjutning = vec2(0.0); // kartans egen plats i bruset, i rutor (TerrainProps.NoiseShift)
-// Höjden i varje hörn i rutnätet, en bildpunkt per hörn (Relief.cs), och ljuset (Sun.cs).
+// Marken i varje hörn i rutnätet, en bildpunkt per hörn: lutning, krökning och höjd (Relief.cs), och ljuset (Sun.cs).
 uniform sampler2D hojd : repeat_disable, filter_linear;
 uniform vec3 ljus = vec3(-0.67, 0.32, 0.67);        // riktningen mot ljuset: x höger, y nedåt på kartan, z upp (sätts av Sun.cs)
 uniform vec3 ljus_farg = vec3(1.16, 1.12, 0.94);    // där marken vetter mot ljuset
@@ -38,8 +38,9 @@ void vertex() {
 	ruta = UV;
 }
 
-// Höjden i en punkt på marken (x, i steg) och hur marken kröker sig där (y), mjukt mellan hörnen.
-vec2 hojd_i(vec2 p) {
+// Marken i en punkt, mjukt mellan hörnen: lutningen åt höger och nedåt (xy, i steg per ruta), hur den kröker sig (z) och höjden
+// (w, i steg).
+vec4 hojd_i(vec2 p) {
 	vec2 n = karta + 1.0;
 	vec2 i = floor(p);
 	vec2 f = p - i;
@@ -52,16 +53,16 @@ vec2 hojd_i(vec2 p) {
 	vec2 g1 = 1.0 - g0;
 	vec2 h0 = (i - 0.5 + w1 / g0) / n;
 	vec2 h1 = (i + 1.5 + w3 / g1) / n;
-	return (textureLod(hojd, h0, 0.0).rg * g0.x + textureLod(hojd, vec2(h1.x, h0.y), 0.0).rg * g1.x) * g0.y
-		+ (textureLod(hojd, vec2(h0.x, h1.y), 0.0).rg * g0.x + textureLod(hojd, h1, 0.0).rg * g1.x) * g1.y;
+	return (textureLod(hojd, h0, 0.0) * g0.x + textureLod(hojd, vec2(h1.x, h0.y), 0.0) * g1.x) * g0.y
+		+ (textureLod(hojd, vec2(h0.x, h1.y), 0.0) * g0.x + textureLod(hojd, h1, 0.0) * g1.x) * g1.y;
 }
 
 // x: hur mycket ljusare (över noll) eller mörkare (under noll) marken är än plan mark, av sin lutning mot ljuset.
 // y: över noll på ett krön, under noll i en sänka, i steg.
 vec2 lutning(vec2 p) {
-	vec2 g = vec2(hojd_i(p + vec2(0.5, 0.0)).x - hojd_i(p - vec2(0.5, 0.0)).x, hojd_i(p + vec2(0.0, 0.5)).x - hojd_i(p - vec2(0.0, 0.5)).x) * ljus_relief;
-	vec3 n = normalize(vec3(-g, 1.0));
-	return vec2(dot(n, ljus) / max(ljus.z, 0.05) - 1.0, hojd_i(p).y);
+	vec4 mark = hojd_i(p);
+	vec3 n = normalize(vec3(-mark.xy * ljus_relief, 1.0));
+	return vec2(dot(n, ljus) / max(ljus.z, 0.05) - 1.0, mark.z);
 }
 
 // Kubisk utjämning med fyra prov: var de tas (h) och hur mycket de väger (g). Samma för alla fält i samma punkt.
