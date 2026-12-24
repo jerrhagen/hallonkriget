@@ -110,7 +110,7 @@ public partial class ChatBox : VBoxContainer
         ChatLog.Dress(text);
         text.AppendText(ChatLog.Marked(line));
         // En kort rad täcker inte mer av kartan än den behöver.
-        float wide = GetThemeDefaultFont().GetStringSize(text.GetParsedText(), HorizontalAlignment.Left, -1, ChatLog.Size).X + 6;
+        float wide = GetThemeDefaultFont().GetStringSize(text.GetParsedText(), HorizontalAlignment.Left, -1, ChatLog.LineSize).X + 6;
         text.CustomMinimumSize = new Vector2(Mathf.Min(wide, Wide - 20), 0);
         var strip = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkBegin, MouseFilter = line.Place is null ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop };
         strip.AddThemeStyleboxOverride("panel", new StyleBoxFlat
