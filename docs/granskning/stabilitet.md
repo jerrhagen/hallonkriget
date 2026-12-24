@@ -2,7 +2,7 @@
 
 Långa och hårda körningar av allt på en gång, innan Aron och hans kompisar sätter sig. Frågan var om spelet kraschar, hänger sig eller tappar en sparad match. Utgångspunkten var main vid `2c5a078`.
 
-Svaret: på den här maskinen gör det inget av det. Körningarna hittade fem fel på vägen, och de är rättade. Det som inte gick att köra står sist, och det är inte lite: inget här har gått på ett riktigt grafikkort.
+Svaret: på den här maskinen gör det inget av det. Körningarna hittade sex fel på vägen, och de är rättade. Det som inte gick att köra står sist, och det är inte lite: inget här har gått på ett riktigt grafikkort.
 
 ## Det som var fel
 
@@ -13,6 +13,7 @@ Svaret: på den här maskinen gör det inget av det. Körningarna hittade fem fe
 | **Höns utan skott gick fram och tillbaka mellan två rutor i evighet.** De går till logen när den är inom 25 rutor fågelvägen. Leder vägen dit först bort från logen är den utom räckhåll efter ett steg, och då vände de, och så om igen. Gruppen kom aldrig fram | Vakthunden, lång variant, Hallonbacken | Den som är på väg till en loge går klart, och byter inte till en annan på vägen | `AHenOnHerWayToTheEggsDoesNotTurnBack` |
 | **Gick snabbsparet inte att ladda sade F9 bara "Det gick inte att ladda."** Listan i menyn sade varför, men inte F9 | Provet med gamla och trasiga sparfiler | Samma besked på båda ställena: "Sparad med andra regler. Går inte att öppna.", "Filen är trasig" | För hand, i spelet |
 | **Flera på samma gård hette likadant.** Namnet räknas ur personens nummer, och namnen tog slut för fort: med fyra gårdar delade 9 till 32 personer namn med någon annan på gården | Ett befintligt prov föll när de rättade reglerna gav en lite annan match. Sedan mätt i 18 matcher | Fler förled i `data/namn.json`: ingen i samma 18 matcher | `NobodySharesANameOnTheirFarmInAMatchWithFourFarms` |
+| **Varje match lämnade tre noder efter sig i minnet.** Kontrollraden för repriser skapades i alla matcher, men lade bara ut sina delar i en repris. Det rör sig om några kilobyte per match | Långkörningen med byten mellan meny och match, räknaren "losa" | Raden skapas bara i en repris | `tools/langkorning.py --byten` säger till om något blir kvar |
 
 De tre första ändrar reglerna. `Replay.RulesVersion` är 27 (28 är den sista balansen, som kommer ovanpå), och reprisen i `sim.tests/Replays` är inspelad igen.
 
@@ -32,3 +33,30 @@ Allt på en Linuxdator i molnet med fyra kärnor och utan grafikkort. Grenen är
 | `HALLON_LANGKORNING=4`, de sex vakterna (varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet, ögonblicksbild mitt i striden) | 20 min | **Föll på main** (spejaren; där hann ScratchTests och SaveMidBattleTests inte köras). Alla 20 prov gröna efter rättningen |
 | `HALLON_LANGKORNING=40`, ChaosTests: avbrott och värdbyten | 3,5 min | 9 av 9 gröna |
 | `tools/slumpklick.py`: match, uppdrag (alla tio), meny och slut, från dygnets alla timmar, i sol och regn, med snabbstart och två mot två | 63 000 steg i 69 spel | Inga fel. 8 000 av stegen gick med en skräpsamlare som med flit var långsam (`--skrap 30`) |
+| Spelet i fönster: fyra gårdar på Hallonbacken i 150 minuter speltid, med dygnets ljus, vädret och naturen (`tools/langkorning.py --fonster --fro 13`) | LANGTID | LANGRESULTAT |
+| Spelet i fönster: 20 byten mellan menyn och en snabbstartad match | BYTID | BYTRESULTAT |
+| `tools/matspelet.py sent`: två timmar in, på dagen och klockan elva på kvällen i hällregn | | 7 030 ritade ting utzoomat på dagen, 7 160 på natten. Gränsen är 32 768. Bilderna tar 446 MB |
+| `game/Net/natprov.py --fall alla --takt 4`: elva fall på samma dator, också hackig dator, dåliga ledningar och en värd som dör | 21 min | Alla elva gröna, samma kontrollsummor hos alla |
+| Samma, `--fall fyra --minuter 120 --takt 8`: fyra spelare i två timmar, varav en på en dator som med flit hackar | NATTID | NATRESULTAT |
+| `sudo python3 tools/internetprov.py`: två hem med var sin router, med nätverk som byggs upp i datorn | 7 min | Alla åtta fallen som väntat. När routern inte går att öppna får både värden och gästen veta varför |
+| Spara och ladda i proven: strid, hallonsnår, storm, och nytt en lagmatch på natten i backarna, med halvt jämnad tomt, strid och lass på väg mellan lagkamrater | | Gröna |
+| Spara och ladda i spelet (`--provspara`): två mot två efter 70 minuter klockan 23 i regn, Myrbacken efter 46 minuter på natten, snabbstart i regn | | Samma tillstånd efter laddningen i alla tre |
+| Stänga fönstret eller döda spelet medan det sparar av sig självt varannan sekund | 12 varv | Stängt: slut på 1–2 sekunder, matchen finns under Fortsätt. Dödat: den senaste automatiska sparningen är hel. Alla 27 filer gick att läsa och gav samma kontrollsumma när de spelades upp från början |
+| En sparfil från förra regelversionen (26) | | Listan säger "Sparad med andra regler. Går inte att öppna." En kort match där reglerna inte hann göra skillnad öppnas ändå med F9 |
+| Paketen (flödet Export, körning 51682834741, `59971c3`) | | Byggda och startade utan fönster på Windows, Linux, Mac med Intel och Mac med Apple-processor. De är gjorda före sammanslagningen med femte speltestet |
+| Linuxpaketet exporterat och startat här med `tools/provstart.py` | 1 min | Startar två gånger av två |
+
+## Det som inte gick att köra här
+
+- **Ett riktigt grafikkort.** Allt i fönster ritades av processorn, i 2–3 bilder i sekunden. Det säger att inget undantag kastas, hur många ting som ritas och hur stora bilderna är. Det säger inget om drivrutiner, om hur det flyter, eller om bildminnet räcker på ett svagt kort.
+- **Windows och Mac i fönster.** Paketen startar på alla systemen i GitHub Actions, men utan fönster och bara i några minuter. Ingen har spelat en lång match på någon av dem.
+- **Riktiga routrar och ett riktigt internet.** De låtsade routrarna är av de vanligaste slagen. En hemrouter som svarar konstigt på UPnP, eller en brandvägg i Windows som frågar i fel ögonblick, syns först hos en kompis.
+- **Dvala, byte av skärm och hörlurar som dras ur** under en match.
+- **En människa som spelar.** Slumpade klick hittar krascher, inte det som är obegripligt.
+
+## Kvar att veta om
+
+- "Handle is not initialized" är inte framkallat i själva spelet. Orsaken är bevisad i ett litet prov, och alla ställen där den kunde uppstå är borta, men helt säkert blir det först när det inte har synts på länge.
+- När spelet avslutas skriver motorn några rader om bilder och typsnitt som inte släpptes ("leaked at exit"). De finns på main också, kommer efter att allt är sparat, och felkoden är 0.
+- Med den konstgjort långsamma städaren kraschade den gamla versionen när den avslutades. Den nya har inte gjort det i någon körning, men de var få.
+- En lätt dator avgör inte alltid en match mot en annan lätt dator på fyra timmar. Så är det i 6 av 210. Det är inget som har fastnat, bara två som inte får tummen ur.
