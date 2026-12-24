@@ -41,4 +41,61 @@ public class StuckScenarioTests
         farm.Run(300);
         Assert.True(table.InputCount(farm.G("knackebrod")) > 0, "Kafferepet på ön fick ingen mat från boden bredvid");
     }
+
+    /// <summary>
+    /// Den som delar en grupp intill en sjö får den nya halvans samlingsplats i vattnet (SplitGroup frågar bara om rutan
+    /// ligger på kartan). Den vars plats i ledet ligger längre ut än två rutor från land får samlingsplatsen i stället
+    /// (SlotFor), och vägsökningen tog emot vilket mål som helst som låg intill en öppen ruta, för att husens rutor ska gå
+    /// att gå till. Så soldaten gick ut i sjön och blev stående där. Inspektionen hittade en gås på vattnet efter en timme
+    /// på Myrbacken.
+    /// </summary>
+    [Fact]
+    public void NobodyWalksIntoTheLake()
+    {
+        var farm = new Farm(60, 40, new TilePoint(4, 4));
+        var s = farm.State;
+        for (int x = 36; x <= 44; x++)
+        for (int y = 14; y <= 26; y++)
+            s.Map.SetTerrain(new TilePoint(x, y), Terrain.Water);
+
+        // Vänd mot norr, fem i bredd: den nya halvan hamnar sex rutor österut, med samlingsplatsen på sjöns första ruta.
+        var unit = farm.Data.Unit("rafsbrigaden");
+        var group = s.NewGroupForTest(0, unit, new TilePoint(30, 20), facing: 0, columns: 5);
+        for (int i = 0; i < 10; i++) s.SpawnSoldierIn(group, unit);
+        Assert.DoesNotContain(s.People, p => s.Map.TerrainAt(p.Tile) == Terrain.Water);
+        farm.Command(CommandType.SplitGroup, group.Id);
+        var half = s.Groups[group.Id + 1];
+        Assert.True(half.Id != group.Id && half.Members.Count == 5, "Gruppen delades inte");
+        Assert.Equal(Terrain.Water, s.Map.TerrainAt(half.Anchor));
+
+        for (int t = 0; t < 900; t++)
+        {
+            farm.Run(1);
+            foreach (var p in s.People)
+                Assert.True(p.Inside || s.Map.TerrainAt(p.Tile) != Terrain.Water, $"{p.Id} står i sjön vid {p.Tile} efter {t} tick");
+        }
+        // Och ingen står kvar med en order som inte går att följa.
+        Assert.NotEqual(Sim.Military.GroupOrder.Move, half.Order);
+        Assert.NotEqual(Sim.Military.GroupOrder.Move, group.Order);
+    }
+
+    /// <summary>Vägen får sluta på ett hus eller en mur, men inte i vatten, och inte i myr för den som kör.</summary>
+    [Fact]
+    public void AWayNeverEndsWhereNobodyCanStand()
+    {
+        var map = new GameMap(12, 12);
+        map.SetTerrain(new TilePoint(6, 5), Terrain.Water);
+        map.SetTerrain(new TilePoint(6, 7), Terrain.Bog);
+        map.SetOccupant(new TilePoint(8, 5), 1);
+        var paths = new Pathfinder(map);
+        var way = new List<TilePoint>();
+        var from = new TilePoint(2, 5);
+        Assert.False(paths.CanReach(from, new TilePoint(6, 5), MoveClass.Foot));
+        Assert.False(paths.FindPath(from, new TilePoint(6, 5), MoveClass.Foot, way));
+        Assert.True(paths.FindPath(from, new TilePoint(6, 7), MoveClass.Foot, way));
+        Assert.False(paths.FindPath(from, new TilePoint(6, 7), MoveClass.Vehicle, way));
+        // Ett hus är ett mål som förut.
+        Assert.True(paths.FindPath(from, new TilePoint(8, 5), MoveClass.Foot, way));
+        Assert.Equal(new TilePoint(8, 5), way[^1]);
+    }
 }

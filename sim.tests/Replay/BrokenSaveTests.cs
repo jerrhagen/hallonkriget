@@ -90,4 +90,20 @@ public class BrokenSaveTests(ITestOutputHelper output)
         output.WriteLine($"{played} spelades upp");
         Assert.True(thrown.Count == 0, "Andra fel än de väntade:\n" + string.Join("\n", thrown.OrderByDescending(t => t.Value).Select(t => $"{t.Value} gånger {t.Key}")));
     }
+
+    /// <summary>
+    /// Snåret står i filen sedan format 6. Det ska ligga på kartan som startplatserna, terrängen och tomterna: annars
+    /// lästes en fil som hel fast platsen runt snåret låg utanför allt.
+    /// </summary>
+    [Fact]
+    public void ASaveWithTheThicketOutsideTheMapIsRefused()
+    {
+        var map = TestData.Map("grannarna");
+        var setup = MatchSetup.OnMap(11, map, TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true));
+        Assert.Equal(map.Thicket, Sim.Replay.Replay.FromBytes(Sim.Replay.Replay.For(setup).ToBytes()).Map.Thicket);
+
+        var outside = map with { Thicket = map.Thicket!.Value with { X1 = map.Width + 40 } };
+        byte[] bytes = Sim.Replay.Replay.For(setup with { Map = outside }).ToBytes();
+        Assert.Throws<InvalidDataException>(() => Sim.Replay.Replay.FromBytes(bytes));
+    }
 }

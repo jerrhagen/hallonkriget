@@ -258,6 +258,8 @@ public class PathfinderTests
 
         static bool Walk(GameMap map, TilePoint start, TilePoint goal, MoveClass move)
         {
+            // Målet får vara ett hus, men inte vatten, och inte myr för den som kör.
+            if (start != goal && !TerrainRules.IsPassable(map.TerrainAt(goal), move)) return false;
             int home = map.OccupantAt(start);
             bool Open(TilePoint p) => map.Inside(p) && (map.IsWalkable(p, move) || (home != 0 && map.OccupantAt(p) == home));
             var seen = new HashSet<TilePoint> { start };

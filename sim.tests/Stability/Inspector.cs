@@ -77,6 +77,19 @@ public sealed class Inspector
         if (!targets.SequenceEqual(s.Buildings.Where(b => b.Def.IsWall || b.Def.FixedUnit >= 0))) Say("listan med murar och vedtravar stämmer inte med husen", "mål");
         if (Private<List<int>>(s, "_leaving").Count > 0) Say("någon som skulle tas bort är kvar efter ticket", "lämnar");
 
+        // Snåret och burkarna. En burk som katten bär hem flyttas från den ena gården till den andra, så summan är noll, och ingen
+        // har färre burkar än inga. Den som håller snåret finns, och den som vann där hade tiden och burkarna.
+        int jam = s.Data.GoodIndex("sylt"), moved = 0;
+        foreach (var player in s.Players)
+        {
+            moved += player.JarsStolen;
+            if (player.Produced[jam] + player.JarsStolen < 0) Say($"gård {player.Id} har kokat {player.Produced[jam]} burkar och blivit av med {-player.JarsStolen}", $"burkar{player.Id}");
+            if (player.ThicketTicks < 0 || (s.Data.Thicket is { } rules && player.ThicketTicks > rules.HoldTicks)) Say($"gård {player.Id} har hållit snåret i {player.ThicketTicks} tick", $"klocka{player.Id}");
+        }
+        if (moved != 0) Say($"burkarna som katterna har flyttat går inte jämnt ut: {moved}", "stulna");
+        if (s.ThicketHolder != GameMap.NoOwner && (s.ThicketHolder >= s.Players.Count || !s.HasThicketVictory)) Say($"snåret hålls av gård {s.ThicketHolder}", "hållare");
+        if (s.WonAtThicket && (s.Winner < 0 || s.ThicketTicksLeft(s.Winner) > 0 || s.JarsMade(s.Winner) < s.Data.Thicket!.Jars)) Say($"gård {s.Winner} vann vid snåret utan tiden eller burkarna", "vann");
+
         // Kartan och husen.
         var stands = new int[map.TileCount];
         foreach (var b in s.Buildings)
@@ -140,6 +153,9 @@ public sealed class Inspector
                 Say($"{Name(p)} bär {p.CarryingCount} av {p.Carrying} men leveransen är {carried.Count} av {carried.Good}", $"antal{p.Id}");
             if (p.CarryingCount < 0 || (p.CarryingCount > 0 && p.CarryingCount > p.Load)) Say($"{Name(p)} bär {p.CarryingCount} och orkar {p.Load}", $"last{p.Id}");
             if (p.PathIndex < 0 || (p.Path.Count > 0 && p.PathIndex >= p.Path.Count)) Say($"{Name(p)} är på steg {p.PathIndex} av {p.Path.Count}", $"väg{p.Id}");
+            if (p.Facing is < 0 or > 7) Say($"{Name(p)} är vänd åt håll {p.Facing}", $"håll{p.Id}");
+            if (p.StormTicks < 0 || p.WindedTicks < 0 || (p.StormTicks > 0 && p.Role != PersonRole.Soldier)) Say($"{Name(p)} stormar i {p.StormTicks} tick och är andfådd i {p.WindedTicks}", $"storm{p.Id}");
+            if (p.Mood < 0 || p.Mood > s.MaxMood(p)) Say($"{Name(p)} har humöret {p.Mood} av {s.MaxMood(p)}", $"humör{p.Id}");
         }
 
         // Grupper, leveranser, det som ligger på marken och spejarna.

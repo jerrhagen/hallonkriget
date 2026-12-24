@@ -45,7 +45,7 @@ public sealed class Pathfinder
 
     /// <summary>
     /// Letar en väg från start till mål och lägger den i result, start och mål inräknade.
-    /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
+    /// Målet får vara en ruta som ett hus eller en mur står på, men inte vatten, och inte myr för den som kör.
     /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
     /// </summary>
@@ -63,7 +63,8 @@ public sealed class Pathfinder
     /// </summary>
     public TilePoint? FirstObstacle(TilePoint start, TilePoint goal, MoveClass move, Func<int, bool> breakable)
     {
-        if (!_map.Inside(start) || !_map.Inside(goal) || CanReach(start, goal, move) || !Search(start, goal, move, _through, false, breakable)) return null;
+        if (!_map.Inside(start) || !_map.Inside(goal) || !TerrainRules.IsPassable(_map.TerrainAt(goal), move)
+            || CanReach(start, goal, move) || !Search(start, goal, move, _through, false, breakable)) return null;
         for (int i = 1; i < _through.Count; i++)
             if (!_map.IsWalkable(_through[i], move) && breakable(_map.Index(_through[i]))) return _through[i];
         return null;
@@ -134,6 +135,8 @@ public sealed class Pathfinder
     {
         if (!_map.Inside(start) || !_map.Inside(goal)) return false;
         if (start == goal) return true;
+        // Målet får vara stängt av ett hus eller en mur, men inte av terrängen: ut i sjön går ingen, och ingen kör ut i myren.
+        if (!TerrainRules.IsPassable(_map.TerrainAt(goal), move)) return false;
         int from = _map.Index(start), to = _map.Index(goal);
         int region = _map.RegionAt(from, move);
         if (region != 0) return Touches(to, region, move);
