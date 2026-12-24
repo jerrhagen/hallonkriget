@@ -46,6 +46,8 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
   står i `looks` under `camps` i `data/units.json`, där också namnet på enheten står. Heter figuren något annat, som gässen, står det i `figure`. Ett test ser till att alla är ritade.
 - **En rörelse**: en funktion `(Pose, t)` i `rorelser.py`, in i `rorelser()`. `na` lägger handen på en punkt, `rikta` vrider
   verktyget i världen och `marken` ställer fötterna på marken. Arbete och skott ritas bara från sidan.
+  Ett annat verktyg än figurens eget lånas med `verktyg=`: hantlangaren bär på en spade men sågar (`kapa`) med bågsågen.
+  Den som väntar vid ett bygge lutar sig mot spaden (`stodja`). Båda finns bara för de två kroppar som hantlangarna har.
 - **Ett slag**: en rad i `SLAG` i `stridsrorelser.py`. Tabellerna anger bildrutor: ansats, träff (`slag`) och återgång. Heter det som ett annat med `_2`, `_3`
   på slutet blir det en variant av det, och vyn växlar mellan dem. Framifrån och bakifrån svänger vapnet i djupled genom skaftets skala.
 - **En gest**: en funktion i `gester.py` som börjar och slutar i vila, in i `gester()` med benen den rör (`ben`). `_f` och `_b` är vilken hand; `framfor` säger vilka
