@@ -207,15 +207,16 @@ public sealed class TerrainProps
                         _ => null,
                     };
                     if (name is null) continue;
-                    var tone = Random(p.X, p.Y, 40 + i);
-                    var tree = TerrainArt.Stand(TerrainArt.Pick(name, tone.Next()), foot, scale);
+                    var random = Random(p.X, p.Y, 40 + i);
+                    var look = TerrainArt.Pick(name, random.Next());
+                    Color? tone = null;
                     // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
                     if (stage != TreeStage.Stump)
                     {
-                        float t = Mathf.Clamp(tone.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1);
-                        tree.Modulate = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
+                        float t = Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1);
+                        tone = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
                     }
-                    sprites.Add(tree);
+                    sprites.Add(TerrainArt.Stand(look, foot, scale, tone));
                 }
                 break;
             case Terrain.Stony:
@@ -426,7 +427,7 @@ public sealed class TerrainProps
         if (!stone) return;
         // Lasset är tippat mitt på stigen. När någon krattar ut det ritas högen av WayWork i stället, på samma ställe.
         var heap = LifeArt.Pick("grushog", p.X + p.Y);
-        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
+        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, LifeArt.Sheet, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
     }
 
     /// <summary>Väntar stigrutan på grus? 0 nej, 1 beställd, 2 stenen ligger där. Sätts av WorldView.</summary>

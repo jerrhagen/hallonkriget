@@ -71,6 +71,13 @@ public class ScratchTests(ITestOutputHelper output)
         return (-1, fights, "");
     }
 
+    /// <summary>Rutorna som kartan nollställs på i nästa tick, för de kartor som inte nollställs helt.</summary>
+    private static HashSet<int>? Listed(GameState s, string name)
+    {
+        string? list = name switch { "_soldierAt" or "_soldiersOn" or "_soldierOwner" or "_claimed" => "_noted", "_standing" => "_stoodOn", _ => null };
+        return list is null ? null : new HashSet<int>((List<int>)typeof(GameState).GetField(list, Hidden)!.GetValue(s)!);
+    }
+
     private static void Disturb(GameState s, Rng junk, string[] fields)
     {
         foreach (string field in fields)
@@ -93,8 +100,14 @@ public class ScratchTests(ITestOutputHelper output)
                     break;
                 default:
                     if (typeof(GameState).GetField(name, Hidden)!.GetValue(s) is not IList array) break;
+                    // Stridens kartor nollställs bara på rutorna som står i en lista bredvid (_noted, _stoodOn): skräpet läggs där
+                    // något redan står. Utanför dem ska kartan vara tom, och det kontrolleras här.
+                    var listed = Listed(s, name);
+                    if (listed is not null && name != "_soldierOwner")
+                        for (int i = 0; i < array.Count; i++)
+                            if (!listed.Contains(i) && Convert.ToInt32(array[i]) != 0) throw new InvalidOperationException($"{name} har något på ruta {i} som inte står i listan över rutor att nollställa");
                     // Stort nog att peka utanför allt: den som läser skräpet kastar hellre än går i en slinga.
-                    for (int i = 0; i < array.Count; i++)
+                    foreach (int i in listed as IEnumerable<int> ?? Enumerable.Range(0, array.Count))
                         array[i] = array switch
                         {
                             bool[] => junk.Chance(50),

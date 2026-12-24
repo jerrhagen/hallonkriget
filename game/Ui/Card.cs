@@ -20,6 +20,7 @@ public partial class Card : PanelContainer
     private double _age;
     private readonly NameTag _tag = new() { TopLevel = true };
     private string _name = "";
+    private GoodAmount[] _cost = Array.Empty<GoodAmount>();
 
     /// <summary>Sidan i Gårdsboken om det man pekar på, eller null. B slår upp den.</summary>
     public BookTopic? Topic { get; private set; }
@@ -42,13 +43,13 @@ public partial class Card : PanelContainer
 
     /// <summary>
     /// Kopplar rutan till en kontroll. Innehållet byggs varje gång den visas. Med ett namn står det också på en lapp alldeles
-    /// ovanför kontrollen, för små bilder som är svåra att skilja åt.
+    /// ovanför kontrollen, för små bilder som är svåra att skilja åt, och bredvid namnet det som saken kostar.
     /// </summary>
-    public void Explain(Control target, Action<Card> fill, string name = "")
+    public void Explain(Control target, Action<Card> fill, string name = "", GoodAmount[]? cost = null)
     {
         target.MouseEntered += () =>
         {
-            _name = name;
+            (_name, _cost) = (name, cost ?? Array.Empty<GoodAmount>());
             Open(target, fill);
         };
         target.MouseExited += () => Close(target);
@@ -105,14 +106,16 @@ public partial class Card : PanelContainer
         else if (target.Position.Y < screen.Y / 2) at = new Vector2(target.Position.X, target.End.Y + 8);
         else at = new Vector2(target.Position.X - Size.X - 8, target.Position.Y);
         Position = at.Clamp(new Vector2(4, 4), (screen - Size - new Vector2(4, 4)).Max(new Vector2(4, 4)));
-        _tag.Show(_name, target);
+        _tag.Show(_name, Array.ConvertAll(_cost, c => (Icons.Good(_hud.Data, c.Good), c.Count, _hud.ToSpare(c.Good) < c.Count)), target);
     }
 
     /// <summary>Lappen med namnet, ovanför det man pekar på.</summary>
     internal sealed partial class NameTag : Control
     {
-        private const int FontSize = 14;
+        private const int FontSize = Style.SmallSize;
+        private const float Icon = 20;
         private string _text = "";
+        private (string Icon, int Count, bool Lacks)[] _cost = Array.Empty<(string, int, bool)>();
 
         public NameTag()
         {
@@ -120,13 +123,16 @@ public partial class Card : PanelContainer
             ZIndex = 11;
         }
 
-        public void Show(string text, Rect2 target, float right = Hud.PanelWidth)
+        /// <summary>right är hur långt åt höger lappen får stå.</summary>
+        public void Show(string text, (string Icon, int Count, bool Lacks)[] cost, Rect2 target, float right = Hud.PanelWidth)
         {
             Visible = text != "";
             if (!Visible) return;
-            if (_text != text) QueueRedraw();
-            _text = text;
-            Size = new Vector2(GetThemeDefaultFont().GetStringSize(text, HorizontalAlignment.Left, -1, FontSize).X + 14, 22);
+            if (_text != text || !cost.AsSpan().SequenceEqual(_cost)) QueueRedraw();
+            (_text, _cost) = (text, cost);
+            float width = Measure(text) + 14;
+            foreach (var c in cost) width += Icon + 12 + Measure(c.Count.ToString());
+            Size = new Vector2(width, 23);
             Position = new Vector2(Mathf.Clamp(target.GetCenter().X - Size.X / 2, 6, right - Size.X - 6), target.Position.Y - Size.Y + 1);
         }
 
@@ -135,7 +141,16 @@ public partial class Card : PanelContainer
             DrawRect(new Rect2(Vector2.Zero, Size), Style.PaperLight);
             DrawRect(new Rect2(Vector2.Zero, Size), Style.Ink, false, 1.4f);
             DrawString(GetThemeDefaultFont(), new Vector2(7, 16), _text, HorizontalAlignment.Left, -1, FontSize, Style.Ink);
+            float x = 7 + Measure(_text) + 9;
+            foreach (var (icon, count, lacks) in _cost)
+            {
+                Icons.Draw(this, icon, new Rect2(x, 1, Icon, Icon));
+                DrawString(GetThemeDefaultFont(), new Vector2(x + Icon + 3, 16), count.ToString(), HorizontalAlignment.Left, -1, FontSize, lacks ? Style.Red : Style.Ink);
+                x += Icon + 12 + Measure(count.ToString());
+            }
         }
+
+        private float Measure(string text) => GetThemeDefaultFont().GetStringSize(text, HorizontalAlignment.Left, -1, FontSize).X;
     }
 
     // ---- Innehållet ----
@@ -155,7 +170,7 @@ public partial class Card : PanelContainer
 
     public Card Line(string text, Color? color = null)
     {
-        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, 13, color ?? Style.Faded), TextWidth));
+        if (text != "") _rows.AddChild(Style.Wrapped(Style.Text(text, Style.Reading(Style.SmallSize), color ?? Style.Faded), TextWidth * Style.Reading(100) / 100f));
         return this;
     }
 
@@ -178,14 +193,7 @@ public partial class Card : PanelContainer
     /// <summary>Ett recept: det som går åt, en pil och det som blir.</summary>
     public Card Recipe(Recipe recipe)
     {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 6);
-        foreach (var a in recipe.In) row.AddChild(Amount(a));
-        if (recipe.In.Length > 0) row.AddChild(Style.Text("→"));
-        foreach (var a in recipe.Out) row.AddChild(Amount(a));
-        _rows.AddChild(row);
+        _rows.AddChild(new RecipeRow(_hud.Data).Set(recipe));
         return this;
     }
-
-    private IconCount Amount(GoodAmount a) => new(Icons.Good(_hud.Data, a.Good), 26, a.Count > 1 ? a.Count.ToString() : "");
 }

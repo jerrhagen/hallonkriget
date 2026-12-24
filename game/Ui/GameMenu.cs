@@ -12,9 +12,12 @@ namespace Hallonkriget.Game.Ui;
 public partial class GameMenu : Control
 {
     private readonly Hud _hud;
-    private readonly CenterContainer _place = new();
+    private readonly SheetPlace _place = new();
     private int _speed;
     private bool _onPage;
+
+    /// <summary>Det som syntes när menyn öppnades.</summary>
+    public Image? Behind { get; private set; }
 
     /// <summary>Boken är öppnad rakt från spelet: att stänga den är att gå tillbaka dit.</summary>
     private bool _straight;
@@ -35,6 +38,7 @@ public partial class GameMenu : Control
         _place.MouseFilter = MouseFilterEnum.Ignore;
         (_place.OffsetLeft, _place.AnchorRight, _place.AnchorBottom) = (Hud.PanelWidth, 1, 1);
         AddChild(_place);
+        AddChild(new KeyFocus());
     }
 
     private void ShowButtons()
@@ -63,7 +67,7 @@ public partial class GameMenu : Control
             return;
         }
         rows.With(
-            MenuParts.Button("Spara").OnPress(() => { Close(); _hud.SaveRequested?.Invoke(SaveFiles.Fresh); }),
+            MenuParts.Button("Spara").OnPress(() => { _hud.SaveRequested?.Invoke(SaveFiles.Fresh); Close(); }),
             MenuParts.Button("Ladda").OnPress(() => ShowPage(new LoadPage(_hud.Data, path => { Close(); _hud.LoadRequested?.Invoke(path); }, ShowButtons))),
             MenuParts.Button("Inställningar").OnPress(() => ShowPage(new SettingsPage(ShowButtons))),
             Style.Divider());
@@ -103,6 +107,7 @@ public partial class GameMenu : Control
 
     private void Stop()
     {
+        Behind = _hud.Match.IsNetwork ? null : Gard.Open?.Screen();
         _speed = _hud.Match.Speed;
         _hud.Match.Speed = 0;
         _straight = false;
@@ -115,6 +120,7 @@ public partial class GameMenu : Control
     {
         if (!Visible) return;
         Visible = Reading = false;
+        Behind = null;
         _place.Clear();
         _hud.Match.Speed = _speed;
         _hud.RefreshSoon();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -17,7 +18,8 @@ public sealed partial class GameState
     /// av varje tick och igen före produktionen, så det behövs inte i Hash().
     /// </summary>
     private int[]? _gear;
-    private Func<Building, int, bool>? _hasEnough;
+    private List<int>? _limited; // varorna som har en gräns
+    [Replay.NotSaved] private Func<Building, int, bool>? _hasEnough;
 
     /// <summary>Har gården nog av det receptet ger, så att huset inte gör mer av det just nu?</summary>
     public bool HasEnough(Building b, int recipe) => MoreToMake(b.Owner, b.Def.Recipes[recipe]) <= 0;
@@ -46,16 +48,20 @@ public sealed partial class GameState
 
     private void CountGear()
     {
-        var limits = Data.Combat.GearEnough;
-        if (limits.Length == 0) limits = new int[Data.Goods.Count];
+        if (_limited is null)
+        {
+            _limited = new List<int>();
+            for (int g = 0; g < Data.Combat.GearEnough.Length; g++)
+                if (Data.Combat.GearEnough[g] > 0) _limited.Add(g);
+        }
         _gear ??= new int[_players.Count * Data.Goods.Count];
         Array.Clear(_gear);
         foreach (var b in _buildings)
         {
             if (b.IsTaken || b.Stage != BuildingStage.Done) continue;
             int first = b.Owner * Data.Goods.Count;
-            for (int g = 0; g < limits.Length; g++)
-                if (limits[g] > 0) _gear[first + g] += b.OutputCount(g) + (b.Def.Barracks ? b.InputCount(g) : 0);
+            foreach (int g in _limited)
+                _gear[first + g] += b.OutputCount(g) + (b.Def.Barracks ? b.InputCount(g) : 0);
             if (b.CurrentRecipe >= 0) NoteGear(b, b.CurrentRecipe);
         }
         foreach (var p in _people)

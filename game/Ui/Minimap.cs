@@ -47,6 +47,9 @@ public partial class Minimap : Control
     private double _pulse;
     private float _tile = 1;
 
+    /// <summary>Allt i ett lager i ett enda ritanrop.</summary>
+    private readonly InkBatch _ink = new();
+
     public static readonly Color Own = new("a8402c");
     public static readonly Color Enemy = new("2b2119");
     private static readonly Color Pencil = new("3d3b3c");
@@ -164,23 +167,24 @@ public partial class Minimap : Control
             // Gärdsgården är en rad prickar, som tillsammans blir ett streck.
             if (b.Def.IsWall)
             {
-                on.DrawCircle(at, 0.8f, new Color(MapSheet.Sepia, 0.85f), true, -1, true);
+                _ink.Disc(at, 0.8f, new Color(MapSheet.Sepia, 0.85f));
                 continue;
             }
             float size = b.Def.Width >= 3 ? 2.2f : b.Def.Width == 2 ? 1.7f : 1.35f;
-            if (b.Owner != _hud.Me) MapSheet.Cross(on, at, players > 2 ? color.Darkened(0.15f) : Pencil, size);
+            if (b.Owner != _hud.Me) MapSheet.Cross(_ink, at, players > 2 ? color.Darkened(0.15f) : Pencil, size);
             // En byggplats är nålen som inte är satt än.
-            else if (b.Stage == BuildingStage.Construction) on.DrawArc(at, size, 0, Mathf.Tau, 12, color, 1, true);
-            else MapSheet.Pin(on, at, color, size);
+            else if (b.Stage == BuildingStage.Construction) _ink.Ring(at, size, 12, color, 1);
+            else MapSheet.Pin(_ink, at, color, size);
         }
         foreach (var b in _hud.Targets())
-            on.DrawArc(OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f), 5.5f, 0, Mathf.Tau, 24, Style.Pencil, 1.4f, true);
+            _ink.Ring(OnPaper(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f), 5.5f, 24, Style.Pencil, 1.4f);
         foreach (var (tiles, holder) in _hud.PlacesToHold())
         {
             var middle = tiles.GetCenter();
             var color = _hud.Mission is not null || holder == GameMap.NoOwner ? Style.Pencil : ColorOf(holder, _hud.Me, players);
-            on.DrawPolyline(Style.PencilRing(OnPaper(middle.X, middle.Y), tiles.Size / 2 * _tile), color, holder == GameMap.NoOwner ? 1.4f : 1.9f, true);
+            _ink.Line(Style.PencilRing(OnPaper(middle.X, middle.Y), tiles.Size / 2 * _tile), color, holder == GameMap.NoOwner ? 1.4f : 1.9f);
         }
+        _ink.Show(on);
     }
 
     /// <summary>Det närmaste stället på den egna marken med det huset behöver, ett för varje slags mark.</summary>
@@ -219,8 +223,8 @@ public partial class Minimap : Control
         {
             if (p.Role != PersonRole.Soldier || p.Inside) continue;
             var at = OnPaper(p.Tile.X + 0.5f, p.Tile.Y + 0.5f);
-            on.DrawCircle(at, 1.7f, Style.PaperLight, true, -1, true);
-            on.DrawCircle(at, 1.1f, ColorOf(p.Owner, _hud.Me, players), true, -1, true);
+            _ink.Disc(at, 1.7f, Style.PaperLight);
+            _ink.Disc(at, 1.1f, ColorOf(p.Owner, _hud.Me, players));
         }
         foreach (var g in State.Groups)
         {
@@ -228,11 +232,12 @@ public partial class Minimap : Control
             var tile = State.GroupCenter(g);
             var foot = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
             var top = foot - new Vector2(0, 9.5f);
-            on.DrawLine(foot, top, Style.Ink, 0.5f, true);
+            _ink.Line(foot, top, Style.Ink, 0.5f);
             var cloth = new[] { top, top + new Vector2(7.5f, 2.3f), top + new Vector2(0, 4.6f) };
-            on.DrawColoredPolygon(cloth, ColorOf(g.Owner, _hud.Me, players));
-            on.DrawPolyline(new[] { cloth[0], cloth[1], cloth[2] }, Style.Ink, 0.3f, true);
+            _ink.Shape(cloth, ColorOf(g.Owner, _hud.Me, players));
+            _ink.Line(cloth, Style.Ink, 0.3f);
         }
+        _ink.Show(on);
     }
 
     /// <summary>Ringen drar ihop sig mot platsen en gång i sekunden.</summary>

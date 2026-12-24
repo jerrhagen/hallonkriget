@@ -212,8 +212,8 @@ public sealed partial class GameState
     public int Beds(byte owner)
     {
         int beds = 0;
-        foreach (var b in _buildings)
-            if (b.Owner == owner && b.Stage == BuildingStage.Done) beds += b.Def.Beds;
+        foreach (var b in OwnBuildings(owner))
+            if (b.Stage == BuildingStage.Done) beds += b.Def.Beds;
         return beds;
     }
 
@@ -222,7 +222,7 @@ public sealed partial class GameState
     {
         int n = 0;
         foreach (var p in _people) if (p.Owner == owner && !NeedsNoBed(p)) n++;
-        foreach (var b in _buildings) if (b.Owner == owner && b.Training >= 0) n++;
+        foreach (var b in OwnBuildings(owner)) if (b.Training >= 0) n++;
         return n;
     }
 
@@ -231,7 +231,9 @@ public sealed partial class GameState
         foreach (var b in _buildings)
         {
             if (b.Def.School is null || b.IsTaken) continue;
-            var done = b.UpdateSchool(room: Population(b.Owner) < Beds(b.Owner), unpaid: b.Training < 0 ? TraderWithoutPay(b) : -1, turn: b.Training < 0 ? NextInLine(b) : 0);
+            // Om det finns en säng till frågar bara den som ska börja lära upp någon.
+            bool begins = b.Training < 0 && b.TrainingQueue.Count > 0;
+            var done = b.UpdateSchool(room: begins && Population(b.Owner) < Beds(b.Owner), unpaid: b.Training < 0 ? TraderWithoutPay(b) : -1, turn: b.Training < 0 ? NextInLine(b) : 0);
             if (done is not null) SpawnProfession(b.Owner, done, b.Entrance);
         }
     }

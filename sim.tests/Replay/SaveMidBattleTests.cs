@@ -9,7 +9,8 @@ namespace Hallonkriget.Sim.Tests.Replay;
 /// Att spara och ladda mitt i det som är svårast att få med: ett snår som hålls, en grupp som stormar, folk som slåss.
 /// Sparfilen är reprisen, så det som inte följer av uppsättningen och kommandona kommer inte tillbaka. Matchen sparas i
 /// samma tick som snåret hålls och någon springer i en stormning, laddas, och båda spelas hundra tick till med samma
-/// kommandon. Kontrollsumman ska vara lika i varje tick, och den laddade ska gå att spara och ladda en gång till.
+/// kommandon. Kontrollsumman ska vara lika i varje tick, och den laddade ska gå att spara och ladda en gång till. Detsamma
+/// gäller ögonblicksbilden, som sparfilen har efter reprisen sedan autosparandet kom.
 /// </summary>
 [Collection(HeavyTests.Name)]
 public class SaveMidBattleTests(ITestOutputHelper output)
@@ -69,6 +70,20 @@ public class SaveMidBattleTests(ITestOutputHelper output)
             Step(state, replay, commands);
             Step(loaded, loadedReplay, commands);
             Assert.True(state.Hash() == loaded.Hash(), $"Den laddade matchen går isär {i + 1} tick efter laddningen");
+        }
+
+        // Sparfilen har också en ögonblicksbild (Snapshot), som laddas i stället för att matchen spelas upp. Den tas mitt i samma
+        // strid, läses tillbaka, och ska sedan gå likadant som matchen den togs av: allt som inte sparas ska räknas fram igen.
+        var copy = Sim.Replay.Snapshot.Read<GameState>(Sim.Replay.Snapshot.Write(state, TestData.Game), TestData.Game);
+        Assert.Equal(state.Hash(), copy.Hash());
+        for (int i = 0; i < 100 && state.Winner < 0; i++)
+        {
+            var commands = random.Next(state, _ => true);
+            Step(state, replay, commands);
+            Step(loaded, loadedReplay, commands);
+            copy.Tick(commands);
+            Assert.True(state.Hash() == copy.Hash(), $"Matchen ur ögonblicksbilden går isär {i + 1} tick efter laddningen");
+            Assert.True(state.Hash() == loaded.Hash(), $"Den laddade matchen går isär {i + 101} tick efter laddningen");
         }
 
         // Och en gång till: det som sparas av den laddade matchen är samma match.

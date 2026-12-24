@@ -73,13 +73,20 @@ public sealed partial class GameState
     private bool LeadAround(Scout s, TilePoint to)
     {
         if (!Lead(s, to)) return false;
-        var risks = Risks(s);
-        int best = Exposed(s.Path, risks);
+        var risky = MarkRisks(s);
+        int best = Exposed(s.Path, risky);
         if (best == 0) return true;
-        var way = new List<TilePoint>(s.Path);
-        int length = way.Count;
-        List<TilePoint> first = new(), second = new();
+        int length = s.Path.Count;
         bool mirrored = IsInTheEast(s.Owner);
+
+        // Hörnen runt grannarnas hus. En sökväg över halva kartan är det dyraste som finns i ett tick, och det är två per hörn.
+        // Därför går kartan igenom en gång från varje ände: då syns det hur bra omvägen över varje hörn som mest kan bli, och
+        // bara de lovande räknas ut, den bästa först.
+        var detours = new List<(int Exposed, int Length, TilePoint Corner)>();
+        _fromHere ??= new Pathfinder.Survey(Map.TileCount);
+        _toThere ??= new Pathfinder.Survey(Map.TileCount);
+        Paths.Explore(s.Tile, MoveClass.Foot, backwards: false, risky, _fromHere);
+        Paths.Explore(to, MoveClass.Foot, backwards: true, risky, _toThere);
         foreach (var other in _players)
         {
             if (other.Id == s.Owner || HomeOf(other.Id) is not { } farm) continue;
@@ -87,48 +94,70 @@ public sealed partial class GameState
             {
                 var via = new TilePoint(farm.Entrance.X + dx * DetourTiles, farm.Entrance.Y + dy * DetourTiles);
                 if (NearestTile(via, 3, t => Map.IsWalkable(t, MoveClass.Foot) && Map.OccupantAt(t) == 0 && Connected(s.Tile, t), mirrored) is not { } corner) continue;
-                first.Clear();
-                second.Clear();
-                if (!Paths.FindPath(s.Tile, corner, MoveClass.Foot, first, mirrored) || !Paths.FindPath(corner, to, MoveClass.Foot, second, mirrored)) continue;
-                for (int i = 1; i < second.Count; i++) first.Add(second[i]);
-                int exposed = Exposed(first, risks);
-                if (exposed > best || (exposed == best && first.Count >= length)) continue;
-                (best, length) = (exposed, first.Count);
-                way.Clear();
-                way.AddRange(first);
+                int at = Map.Index(corner);
+                if (!_fromHere.Reaches(at) || !_toThere.Reaches(at)) continue;
+                detours.Add((_fromHere.Marked[at] + _toThere.Marked[at] - (risky[at] ? 1 : 0), _fromHere.Steps[at] + _toThere.Steps[at] + 1, corner));
             }
         }
+
+        // Av lika bra vinner den raka vägen, och sedan hörnet som kommer först.
+        List<TilePoint> first = new(), second = new(), way = new();
+        for (int chosen = -1; ;)
+        {
+            int next = -1;
+            for (int i = 0; i < detours.Count; i++)
+                if (Better(detours[i], i, best, length, chosen) && (next < 0 || Better(detours[i], i, detours[next].Exposed, detours[next].Length, next))) next = i;
+            if (next < 0) break;
+            var corner = detours[next].Corner;
+            detours[next] = (int.MaxValue, 0, corner);
+            if (!Paths.FindPath(s.Tile, corner, MoveClass.Foot, first, mirrored) || !Paths.FindPath(corner, to, MoveClass.Foot, second, mirrored)) continue;
+            for (int i = 1; i < second.Count; i++) first.Add(second[i]);
+            int exposed = Exposed(first, risky);
+            if (!Better((exposed, first.Count, corner), next, best, length, chosen)) continue;
+            (best, length, chosen) = (exposed, first.Count, next);
+            (way, first) = (first, way);
+        }
+        if (way.Count == 0) return true;
         s.Path.Clear();
         s.Path.AddRange(way);
         return true;
+
+        static bool Better((int Exposed, int Length, TilePoint) a, int index, int exposed, int length, int other) =>
+            a.Exposed != exposed ? a.Exposed < exposed : a.Length != length ? a.Length < length : index < other;
     }
+
+    [Replay.NotSaved] private Pathfinder.Survey? _fromHere, _toThere;
+    [Replay.NotSaved] private bool[]? _risky;
 
     private const int DetourTiles = 11;
 
-    /// <summary>Platserna där den kan bli jagad, och hur långt från dem den ska hålla sig.</summary>
-    private List<(TilePoint At, int Radius)> Risks(Scout s)
+    /// <summary>Rutorna där den kan bli jagad: för nära en grannes dörr, en hund i kedja eller en soldat som står stilla.</summary>
+    private bool[] MarkRisks(Scout s)
     {
         var rules = Data.Humor!.Scouts;
-        var risks = new List<(TilePoint, int)>();
+        _risky ??= new bool[Map.TileCount];
+        System.Array.Clear(_risky);
         foreach (var other in _players)
-            if (other.Id != s.Owner && !other.Defeated && HomeOf(other.Id) is { } farm) risks.Add((farm.Entrance, rules.HomeRadius + 1));
+            if (other.Id != s.Owner && !other.Defeated && HomeOf(other.Id) is { } farm) Mark(farm.Entrance, rules.HomeRadius + 1);
         foreach (var b in _targets)
-            if (b.Owner != s.Owner && IsKennel(b) && b.Stage == BuildingStage.Done) risks.Add((b.Origin, rules.DogRadius));
+            if (b.Owner != s.Owner && IsKennel(b) && b.Stage == BuildingStage.Done) Mark(b.Origin, rules.DogRadius);
         foreach (var p in _people)
-            if (p.Owner != s.Owner && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && !p.IsMoving) risks.Add((p.Tile, rules.SoldierRadius));
-        return risks;
+            if (p.Owner != s.Owner && p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && !p.IsMoving) Mark(p.Tile, rules.SoldierRadius);
+        return _risky;
+
+        void Mark(TilePoint at, int radius)
+        {
+            for (int y = IntMath.Max(0, at.Y - radius); y <= IntMath.Min(MapHeight - 1, at.Y + radius); y++)
+            for (int x = IntMath.Max(0, at.X - radius); x <= IntMath.Min(MapWidth - 1, at.X + radius); x++)
+                _risky[Map.Index(new TilePoint(x, y))] = true;
+        }
     }
 
-    private static int Exposed(List<TilePoint> path, List<(TilePoint At, int Radius)> risks)
+    private int Exposed(List<TilePoint> path, bool[] risky)
     {
         int n = 0;
         foreach (var t in path)
-            foreach (var (at, radius) in risks)
-                if (Chebyshev(t, at) <= radius)
-                {
-                    n++;
-                    break;
-                }
+            if (risky[Map.Index(t)]) n++;
         return n;
     }
 

@@ -78,6 +78,13 @@ public sealed class HouseArt
             if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));
     }
 
+    /// <summary>Börjar läsa det ett färdigt hus visar, utan stommen och tidkartan som bara bygget behöver.</summary>
+    public void PrepareDone()
+    {
+        foreach (var p in Pictures())
+            if (p is not "_stomme" and not "_tid" && !(p == "" && _isMill) && !_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));
+    }
+
     /// <summary>Är allt som Prepare bad om läst?</summary>
     public bool Ready
     {
@@ -102,14 +109,25 @@ public sealed class HouseArt
     /// </summary>
     public static void AddParts(string path, Image image)
     {
+        if (PartsOn(path, image.GetWidth()) is { } parts) AddParts(image, parts.Sheet, parts.Parts);
+    }
+
+    /// <summary>De rörliga delarna till bilden av ett hus och arket de ligger i, eller null om huset inga har.</summary>
+    public static (Image Sheet, PartSpec[] Parts)? PartsOn(string path, int width)
+    {
         string name = path.GetFile().GetBaseName();
         int split = name.LastIndexOf('_');
-        if (split < 0 || !path.StartsWith("res://art/buildings/") || Find(name[..split], name[(split + 1)..], image.GetWidth() / 256) is not { Parts.Length: > 0 } art) return;
-        var sheet = art.PartSheet.GetImage();
+        if (split < 0 || !path.StartsWith("res://art/buildings/") || Find(name[..split], name[(split + 1)..], width / 256) is not { Parts.Length: > 0 } art) return null;
+        return (art.PartSheet.GetImage(), art.Parts);
+    }
+
+    /// <summary>Rör bara de två bilderna, så det går att göra på vilken tråd som helst.</summary>
+    public static void AddParts(Image image, Image sheet, PartSpec[] parts)
+    {
         if (sheet.IsCompressed()) sheet.Decompress();
         sheet.ClearMipmaps();
         sheet.Convert(Image.Format.Rgba8);
-        foreach (var p in art.Parts)
+        foreach (var p in parts)
             image.BlendRect(sheet, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), (Vector2I)(p.Place.Position * 2 + new Vector2(0, image.GetHeight())));
     }
 

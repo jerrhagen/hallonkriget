@@ -136,7 +136,8 @@ public partial class GoalNote : PanelContainer
     private void Fit()
     {
         var size = GetCombinedMinimumSize();
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, Corner, Corner + size.Y);
+        float top = _hud.CornerTop(size.X);
+        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, top, top + size.Y);
     }
 
     public void Refresh()
@@ -149,6 +150,7 @@ public partial class GoalNote : PanelContainer
             _shown = mission;
             Build(mission);
         }
+        else Fit();
         for (int i = 0; i < _goals.Count; i++)
         {
             var (goal, count, tick) = _goals[i];

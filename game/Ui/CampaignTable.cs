@@ -87,7 +87,7 @@ public partial class CampaignTable : Node
 
         var body = new VBoxContainer().Fill();
         body.AddThemeConstantOverride("separation", 12);
-        body.AddChild(Style.Wrapped(Style.Text(m.Order), width));
+        body.AddChild(Style.Wrapped(Style.Tale(m.Order), width));
         body.AddChild(Style.Divider());
         var goals = new VBoxContainer();
         goals.AddThemeConstantOverride("separation", 3);
@@ -115,7 +115,7 @@ public partial class CampaignTable : Node
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
         var go = Wide(done ? "Spela igen" : "Börja", () => StartRequested?.Invoke(m), 44);
-        go.AddThemeFontSizeOverride("font_size", 16);
+        go.ThemeTypeVariation = Style.MenuButton;
         _rows.AddChild(buttons.With(Wide("Till huvudmenyn", () => MenuRequested?.Invoke(), 44), go));
     }
 
@@ -290,11 +290,11 @@ public partial class TableView : Control
 
     private void Number(Mission m, Vector2 at, Color color)
     {
-        const int size = 15;
-        var font = GetThemeDefaultFont();
+        const int size = Style.HandSize - 2;
+        var font = GetThemeFont("font", Style.Hand);
         string text = m.Number.ToString();
         float width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        DrawString(font, at + new Vector2(-width / 2, size * 0.36f), text, HorizontalAlignment.Left, -1, size, color);
+        DrawString(font, at + new Vector2(-width / 2, size * 0.3f), text, HorizontalAlignment.Left, -1, size, color);
     }
 
     /// <summary>Snöret hänger lite mellan nålarna.</summary>
@@ -396,14 +396,14 @@ public partial class TableView : Control
     /// <summary>En lapp med namnet vid den nål man pekar på.</summary>
     private void DrawTag(Mission m)
     {
-        const int size = 15;
-        var font = GetThemeDefaultFont();
+        const int size = Style.HandSize;
+        var font = GetThemeFont("font", Style.Hand);
         string text = $"{m.Number}. {m.Name}";
         var box = Style.Nine("pratbubbla");
         var wide = new Vector2(font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 26, 34);
         var at = PinAt(m) + new Vector2(-wide.X / 2, 18 * Fit);
         at.X = Mathf.Clamp(at.X, 6, Size.X - RightEdge - wide.X - 6);
         DrawStyleBox(box, new Rect2(at, wide));
-        DrawString(font, at + new Vector2(13, 22), text, HorizontalAlignment.Left, -1, size, Style.Ink);
+        DrawString(font, at + new Vector2(13, 24), text, HorizontalAlignment.Left, -1, size, Style.Ink);
     }
 }

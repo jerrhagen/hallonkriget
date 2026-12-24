@@ -16,8 +16,18 @@ namespace Hallonkriget.Game.Ui;
 /// </summary>
 public partial class ArmyPage : Page
 {
-    private const int Columns = 5;
     private const float Cell = 48;
+
+    /// <summary>
+    /// Med stort gränssnitt är fönstret lågt, räknat i enheter. Då står kommandona sex i bredd och är lite mindre,
+    /// så att de ryms på två rader och listan över grupperna får plats under.
+    /// </summary>
+    private bool Low => GetViewportRect().Size.Y < 660;
+    private int Columns => Low ? 6 : 5;
+    private float Command => Low ? 39 : Cell;
+
+    private int _scrolled;
+    private string _shown = "";
 
     public ArmyPage(Hud hud) : base(hud)
     {
@@ -25,14 +35,17 @@ public partial class ArmyPage : Page
 
     private List<Group> Chosen => Hud.SelectedGroups.Select(id => Hud.State.Groups[id]).Where(g => !g.IsEmpty).ToList();
 
-    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups);
+    protected override string Shape() => string.Join(",", Hud.MyGroups.Select(g => g.Id)) + "/" + string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id + "/" + Low;
 
     protected override void Build()
     {
         var chosen = Chosen;
+        Control? person = null;
         if (chosen.Count > 0)
         {
             BuildHeader(chosen);
+            if (chosen.Count == 1 && Hud.SelectedSoldier is { } soldier && !Hud.Data.Units[soldier.Unit].Hero) person = SoldierRow(soldier);
+            if (person is not null && !Low) AddChild(person);
             BuildCommands(chosen);
             AddChild(Style.Divider());
         }
@@ -41,22 +54,52 @@ public partial class ArmyPage : Page
         SizeFlagsVertical = SizeFlags.ExpandFill;
         var list = new VBoxContainer().Fill();
         list.AddThemeConstantOverride("separation", 3);
-        foreach (var g in Hud.MyGroups) list.AddChild(GroupRow(g));
+        // I ett lågt fönster rullar den man klickade på med listan i stället för att tränga undan den.
+        if (person is not null && Low) list.AddChild(person);
+        Control? first = null;
+        foreach (var g in Hud.MyGroups)
+        {
+            var row = GroupRow(g);
+            list.AddChild(row);
+            if (chosen.Contains(g)) first ??= row;
+        }
         if (!Hud.MyGroups.Any()) list.AddChild(Style.Wrapped(Style.Small("Inga soldater. Rekryter får utrustning i logen."), Hud.InnerWidth - 20));
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         AddChild(scroll.Rolling(list));
+        KeepPlace(scroll, person is not null && Low ? person : first);
 
         // Med en vald grupp står fällan sist bland kommandona, så att listan får plats.
         if (chosen.Count > 0) return;
         AddChild(Style.Divider());
-        var trap = TrapButton();
+        var trap = TrapButton(Cell);
         trap.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         AddChild(trap);
     }
 
-    private IconButton TrapButton()
+    /// <summary>Listan står kvar där den var när sidan görs om, och rullar fram en grupp som just har valts.</summary>
+    private void KeepPlace(ScrollContainer scroll, Control? chosen)
     {
-        var trap = IconButton.WithPicture(new TrapIcon(), Cell, Style.BigButton);
+        string now = string.Join(",", Hud.SelectedGroups) + "/" + Hud.SelectedSoldier?.Id;
+        bool changed = now != _shown, settled = false;
+        int at = _scrolled;
+        _shown = now;
+        Live(() =>
+        {
+            if (settled) _scrolled = scroll.ScrollVertical;
+        });
+        // Först i nästa bildruta har raderna fått sina platser.
+        GetTree().Connect(SceneTree.SignalName.ProcessFrame, Callable.From(() =>
+        {
+            if (!IsInstanceValid(scroll) || !scroll.IsInsideTree()) return;
+            scroll.ScrollVertical = at;
+            if (changed && IsInstanceValid(chosen) && chosen!.IsInsideTree()) scroll.EnsureControlVisible(chosen);
+            settled = true;
+        }), (uint)ConnectFlags.OneShot);
+    }
+
+    private IconButton TrapButton(float cell)
+    {
+        var trap = IconButton.WithPicture(new TrapIcon(), cell, Style.BigButton);
         trap.OnPress(() => Hud.Tools.Toggle(MapTools.Tool.Trap));
         Live(() => trap.SetChosen(Hud.Tools.Current == MapTools.Tool.Trap));
         Hud.Card.Explain(trap, c => c.Title("Råttfälla")
@@ -93,7 +136,7 @@ public partial class ArmyPage : Page
         row.OffsetLeft = 8;
         row.OffsetRight = -10;
         row.OffsetBottom = -3;
-        var count = Style.Text("", 15);
+        var count = Style.Text("");
         count.CustomMinimumSize = new Vector2(24, 0);
         var mood = new Meter("gron");
         var order = new IconView(Icons.Symbol("halt"), 26);
@@ -120,11 +163,11 @@ public partial class ArmyPage : Page
 
         var head = Row(8);
         // Alltid lika hög: kommandona under får inte flytta sig när raden om vad gruppen gör ändras.
-        head.CustomMinimumSize = new Vector2(0, 60);
-        float faceWidth = 60;
+        float faceWidth = Low ? Cell : 60;
+        head.CustomMinimumSize = new Vector2(0, faceWidth);
         if (alone)
         {
-            head.AddChild(Icons.Unit(Hud.Data, first, Hud.Faction, 60));
+            head.AddChild(Icons.Unit(Hud.Data, first, Hud.Faction, faceWidth));
         }
         else
         {
@@ -137,8 +180,8 @@ public partial class ArmyPage : Page
         }
         var name = Style.Title(alone ? Catalog.UnitName(first, Hud.Faction) : $"{chosen.Count} grupper").Fill();
         name.ClipText = true;
-        int size = 20;
-        while (size > 15 && GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
+        int size = Style.TitleSize;
+        while (size > Style.TextSize && GetThemeFont("font", Style.Head).GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X > Hud.InnerWidth - faceWidth - Cell - 18) size--;
         name.AddThemeFontSizeOverride("font_size", size);
         if (alone)
         {
@@ -170,7 +213,7 @@ public partial class ArmyPage : Page
             facts.AddChild(f);
             return f;
         }
-        var count = Fact(Icons.Symbol("folk"), "Antal", "Så många är kvar.");
+        var count = Fact(Icons.Symbol("folk", Hud.Faction), "Antal", "Så många är kvar.");
         IconCount? shots = null, fuel = null;
         if (alone && first.IsRanged)
             shots = Fact(first.Ammo is { } ammo ? Icons.Good(Hud.Data, ammo.Good) : Icons.Symbol("patron"), "Skott kvar",
@@ -207,6 +250,28 @@ public partial class ArmyPage : Page
         });
     }
 
+    /// <summary>Den i gruppen som man klickade på: namnet, det egna humöret, medaljen och kikaren.</summary>
+    private Control SoldierRow(Person p)
+    {
+        var name = Style.Text(Hud.NameOf(p)).Fill();
+        name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var medal = new IconView(Icons.Symbol("medalj"), 24);
+        var mood = new Meter("gron");
+        // Namnet står ovanför strecket: på Storgården har alla efternamn.
+        var words = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter }.Fill();
+        words.AddThemeConstantOverride("separation", 0);
+        var row = Row(6);
+        row.MouseFilter = MouseFilterEnum.Stop;
+        Hud.Card.Explain(row, c => c.Title(Hud.NameOf(p)).Line($"{PersonTexts.Trade(Hud.State, p)}. Humör {Hud.MoodPercent(new[] { p })}.").Line(p.Medal ? "Har medalj och slår hårdare." : ""));
+        Live(() =>
+        {
+            medal.Visible = p.Medal;
+            mood.SetMood(Hud.MoodPercent(new[] { p }));
+        });
+        return row.With(Hud.World.Portrait(p, 40), words.With(name, mood), medal, PersonPage.FollowButton(Hud, p));
+    }
+
     /// <summary>Skålen bredvid humöret: mata de valda.</summary>
     private IconButton FeedButton(List<Group> chosen)
     {
@@ -234,7 +299,7 @@ public partial class ArmyPage : Page
         AddChild(grid);
         IconButton Add(string symbol, string title, string line, Action action)
         {
-            var b = new IconButton(Icons.Symbol(symbol), Cell, Style.BigButton) { IconSize = 36 };
+            var b = new IconButton(Icons.Symbol(symbol), Command, Style.BigButton) { IconSize = Command * 0.75f };
             b.OnPress(action);
             Hud.Card.Explain(b, c => c.Title(title).Line(line));
             grid.AddChild(b);
@@ -269,7 +334,7 @@ public partial class ArmyPage : Page
         {
             foreach (var (into, from) in Merges(chosen)) Hud.Submit(CommandType.MergeGroups, into.Id, from.Id);
         });
-        grid.AddChild(TrapButton());
+        grid.AddChild(TrapButton(Command));
         Live(() =>
         {
             attack.SetChosen(Hud.Tools.Current == MapTools.Tool.Attack);

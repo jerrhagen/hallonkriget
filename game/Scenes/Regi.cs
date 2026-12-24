@@ -20,12 +20,15 @@ namespace Hallonkriget.Game;
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
-/// matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
+/// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
 ///
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
 /// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
+///
+/// --film är en tagning till trailern, med kamerans väg och motivet i Filmning.cs. tools/trailer.py sköter den.
 /// </summary>
 public partial class Regi : Node
 {
@@ -47,11 +50,12 @@ public partial class Regi : Node
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
-    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela" }.Any(args.ContainsKey);
+    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela", "film" }.Any(args.ContainsKey);
 
     public Regi(Dictionary<string, string> args)
     {
-        Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela");
+        if (args.ContainsKey("film")) AddChild(new Filmning(args) { Name = "Filmning" });
+        Active = args.ContainsKey("skarmbild") || args.ContainsKey("spela") || args.ContainsKey("film");
         if (args.ContainsKey("tatt")) _every = 1;
         _live = args.GetValueOrDefault("spela");
         _picture = args.GetValueOrDefault("skarmbild");
@@ -208,6 +212,16 @@ public partial class Regi : Node
         if (step.StartsWith("bild:"))
         {
             _steps.Enqueue(() => Save(step[5..]));
+            return;
+        }
+        if (step.StartsWith("gomt:"))
+        {
+            _steps.Enqueue(() => Gard.Open?.World.Secrets?.Force(step[5..]));
+            return;
+        }
+        if (step.StartsWith("valj:"))
+        {
+            _steps.Enqueue(() => Gard.Open?.Choose(step[5..]));
             return;
         }
         if (step.StartsWith("skriv:"))

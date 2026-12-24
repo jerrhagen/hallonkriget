@@ -1,0 +1,9 @@
+{
+  "garden": { "fil": "game/Audio/music/garden.ogg", "om": "Gånglåten", "slag_per_minut": 86, "slag_per_takt": 4 },
+  "polska": { "fil": "game/Audio/music/polska.ogg", "om": "Polskan", "slag_per_minut": 112, "slag_per_takt": 3 },
+  "vals": { "fil": "game/Audio/music/vals.ogg", "om": "Valsen", "slag_per_minut": 142, "slag_per_takt": 3 },
+  "schottis": { "fil": "game/Audio/music/schottis.ogg", "om": "Schottisen", "slag_per_minut": 138, "slag_per_takt": 4 },
+  "visa": { "fil": "game/Audio/music/visa.ogg", "om": "Visan", "slag_per_minut": 74, "slag_per_takt": 4 },
+  "mobilisering": { "fil": "game/Audio/music/mobilisering.ogg", "om": "Gånglåten som marsch", "slag_per_minut": 106, "slag_per_takt": 4 },
+  "strid": { "fil": "game/Audio/music/strid.ogg", "om": "Gånglåten i moll", "slag_per_minut": 69, "slag_per_takt": 4 }
+}

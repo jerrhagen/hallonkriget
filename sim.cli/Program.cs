@@ -16,6 +16,7 @@ using Hallonkriget.Sim.People;
 //   dotnet run --project sim.cli -- startplatser alla 200 (är kartorna rättvisa? Se StartPositions.cs)
 //   dotnet run --project sim.cli -- uppdrag midsommar     (kampanjens uppdrag, se Missions.cs)
 //   dotnet run --project sim.cli -- jamfor a.hkr b.hkr    (första tick där två repriser skiljer sig, se CompareReplays.cs)
+//   dotnet run --project sim.cli -- prestanda             (vad ett tick, ett spar och en laddning kostar, se Performance.cs)
 //   dotnet run --project sim.cli -- handbok               (handbokens innehåll som JSON, för tools/handbok.py)
 
 // Annars blir å, ä och ö fel när utskriften hamnar i en fil.
@@ -28,6 +29,7 @@ if (args.FirstOrDefault() == "dator")
 }
 if (args.FirstOrDefault() == "startplatser") return StartPositions.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "uppdrag") return Missions.Run(args[1..], FindDataDir());
+if (args.FirstOrDefault() == "prestanda") return Performance.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "jamfor") return CompareReplays.Run(args[1..], FindDataDir());
 if (args.FirstOrDefault() == "handbok")
 {

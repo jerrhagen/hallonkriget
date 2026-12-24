@@ -25,7 +25,7 @@ namespace Hallonkriget.Game;
 /// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
-/// placeras, --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
@@ -47,6 +47,9 @@ public partial class Gard : Node2D
     /// <summary>Hur matchen börjar: valet i menyn, en laddad match, eller argumenten om inget av dem finns.</summary>
     public MatchChoice? Choice { get; init; }
     public LocalMatch? Loaded { get; init; }
+
+    /// <summary>Speldatan som redan är läst. Den ändras aldrig, så alla matcher kan dela på den.</summary>
+    public Hallonkriget.Sim.Data.GameData? Data { get; init; }
     public Dictionary<string, string> Args { get; set; } = new();
 
     public event System.Action? MenuRequested;
@@ -74,9 +77,11 @@ public partial class Gard : Node2D
         // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
         var net = NetGame.TakeNext();
         if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
-        var data = net?.Data ?? Loaded?.Data ?? GameFiles.LoadData();
+        var data = net?.Data ?? Loaded?.Data ?? Data ?? GameFiles.LoadData();
         var local = net is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
         _match = (IMatch?)net ?? local!;
+        Icons.Begin(BuildPage.Pictures(data, _match.State, _match.LocalPlayer));
+
         if (local is not null && Args.TryGetValue("byggordning", out var order))
         {
             if (local.State.Mission is { } mission) local.MissionPilot = new Hallonkriget.Sim.Campaign.MissionPlanPlayer(GameFiles.LoadMissionPlan(mission.Mission.Id, data));
@@ -85,6 +90,7 @@ public partial class Gard : Node2D
         _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))
             local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
+        if (local is not null) Motiv.From(Args)?.Await(local);
 
         _world = new WorldView { Name = "Varld" };
         AddChild(_world);
@@ -113,12 +119,15 @@ public partial class Gard : Node2D
         _advisor.Covered = () => _hud.Blocked;
         _advisor.Away = () => _hud.Reading;
         _advisor.Busy = () => _hud.SeesFight;
+        _advisor.Pointed = () => AdvisedPlace.OnScreen(_hud, _advisor);
         _hud.Advice = () => _advisor.Advice;
+        _hud.Taken = () => _advisor.Taken;
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         _world.Mascots.Wish = Args.GetValueOrDefault("gor");
+        AddSecrets();
         AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         _hud.Spoken += line => Spoken?.Invoke(line);
@@ -129,8 +138,7 @@ public partial class Gard : Node2D
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
         _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
-        if (Args.TryGetValue("valj", out var sel))
-            _hud.SelectBuilding(int.TryParse(sel, out int id) ? id : _match.State.Buildings.Where(b => b.Def.Id == sel).MinBy(b => b.Owner != _match.LocalPlayer)!.Id);
+        if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
             _hud.ShowTab(tab switch { "forrad" => Hud.Tab.Stock, "folk" => Hud.Tab.People, "arme" => Hud.Tab.Army, _ => Hud.Tab.Build });
         if (Args.TryGetValue("grupp", out var grp))
@@ -159,12 +167,18 @@ public partial class Gard : Node2D
         if (Args.ContainsKey("dagbok")) _hud.ShowDiary();
         if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
+        SaveFiles.Photograph = TakePicture;
+        if ((Choice is not null || Args.ContainsKey("oppning")) && OpeningView.For(_match, _camera, GetViewportRect().Size) is { } opening)
+        {
+            _hud.Opening = opening;
+            AddChild(opening);
+        }
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
 
     public override void _ExitTree()
     {
-        if (Open == this) Open = null;
+        if (Open == this) (Open, SaveFiles.Photograph) = (null, null);
         // Gick det inte att spara när man lämnade ska det som sparades av sig självt erbjudas i stället.
         if (!_lost) _autoSaves?.Finish();
         // Så att de andra slipper vänta på den som har gått.
@@ -196,6 +210,34 @@ public partial class Gard : Node2D
         _hud.Attach(match, _world, _camera);
         _advisor.Attach(match);
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
+        AddSecrets();
+    }
+
+    /// <summary>Det gömda (View/Gomt/). Läggs på när gränssnittet finns, som det lånar loggen och raden vid musen av.</summary>
+    private void AddSecrets()
+    {
+        _world.Secrets = new Secrets(_world, _hud, Args);
+        _world.AddChild(_world.Secrets);
+    }
+
+    /// <summary>Öppnar ett hus efter namn eller nummer, för skärmbilder och Regi.cs. Finns det flera är det egna först.</summary>
+    public void Choose(string house)
+    {
+        if (house.StartsWith("person:") || house.StartsWith("folk:"))
+        {
+            // Ett nummer, eller den första med yrket eller enheten: folk:barare, folk:rafsbrigaden. Grannens med ! före.
+            string who = house.Split(':')[1].TrimStart('!');
+            bool ours = !house.Contains('!');
+            var found = _match.State.People.FirstOrDefault(p => int.TryParse(who, out int number) ? p.Id == number
+                : (p.Owner == _match.LocalPlayer) == ours && (p.Unit >= 0 ? _match.Data.Units[p.Unit].Id == who
+                    : p.Profession == who || who == (p.Role switch { Sim.People.PersonRole.Carrier => "barare", Sim.People.PersonRole.Laborer => "hantlangare", Sim.People.PersonRole.Recruit => "rekryt", _ => "" })));
+            if (found is not null) _hud.SelectPerson(found.Id);
+            return;
+        }
+        // Helst vårt eget. Med ! före grannens.
+        bool mine = !house.StartsWith('!');
+        if (int.TryParse(house, out int id)) _hud.SelectBuilding(id);
+        else if (_match.State.Buildings.Where(b => b.Def.Id == house.TrimStart('!') && !b.Demolished).OrderBy(b => b.Owner == _match.LocalPlayer == mine ? 0 : 1).FirstOrDefault() is { } found) _hud.SelectBuilding(found.Id);
     }
 
     private void StartAutoSaves(double seconds)
@@ -228,6 +270,29 @@ public partial class Gard : Node2D
             return false;
         }
     }
+
+    /// <summary>
+    /// Bilden av gården till sparlistan: det som syns mitt på kartan just nu, utan panelerna runt om. Med menyn öppen är det
+    /// bilden från innan den öppnades.
+    /// </summary>
+    private System.Action<string>? TakePicture()
+    {
+        if ((_hud.BeforeMenu ?? Screen()) is not { } image) return null;
+        // Raden överst, panelen till vänster och rådgivaren i hörnet ska inte vara med.
+        float scale = image.GetHeight() / GetViewportRect().Size.Y;
+        var room = new Rect2(Hud.PanelWidth + 20, 70, GetViewportRect().Size.X - Hud.PanelWidth - 330, GetViewportRect().Size.Y - 110);
+        var size = new Vector2(room.Size.Y * SaveFiles.PictureShape, room.Size.Y);
+        if (size.X > room.Size.X) size = new Vector2(room.Size.X, room.Size.X / SaveFiles.PictureShape);
+        return path =>
+        {
+            var part = image.GetRegion((Rect2I)new Rect2((room.GetCenter() - size / 2) * scale, size * scale));
+            part.Resize(SaveFiles.PictureWidth, Mathf.RoundToInt(SaveFiles.PictureWidth / SaveFiles.PictureShape), Image.Interpolation.Lanczos);
+            part.SaveJpg(SaveFiles.PictureOf(path), 0.85f);
+        };
+    }
+
+    /// <summary>Den senast ritade bilden, eller null utan fönster.</summary>
+    public Image? Screen() => DisplayServer.GetName() == "headless" ? null : GetViewport().GetTexture().GetImage();
 
     /// <summary>
     /// Den som lämnar en match mitt i kan fortsätta den från menyn. En avgjord match sparas inte, och en match
@@ -264,9 +329,12 @@ public partial class Gard : Node2D
         if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
         if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
         if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
-        if (!Regi.Active) pan += EdgePan();
+        if (!Regi.Active && Settings.EdgeScroll) pan += EdgePan();
         FollowMascot();
-        _camera.Position += pan.LimitLength(1) * 700 * (float)delta / _camera.Zoom.X;
+        // Den som flyttar kartan själv har slutat följa.
+        if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
+        _hud.KeepUp(delta);
+        _camera.Position += pan.LimitLength(1) * 7 * Settings.MapSpeed * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
         if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
@@ -283,7 +351,7 @@ public partial class Gard : Node2D
         double seconds = (now - _lastFrame) / 1000.0;
         _lastFrame = now;
         if (_autoSaves is null) return;
-        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : seconds, _match.Replay.ToBytes);
+        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : seconds, _match.Pack, TakePicture);
         else
         {
             _autoSaves.Finish();
@@ -332,7 +400,7 @@ public partial class Gard : Node2D
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
-            if (mb.ButtonIndex == MouseButton.Left) _hud.Tools.Left(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
+            if (mb.ButtonIndex == MouseButton.Left) LeftClick(mb);
             if (mb.ButtonIndex == MouseButton.Right) _hud.Tools.Right(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
         }
         if (e is InputEventMouseMotion motion)
@@ -342,6 +410,17 @@ public partial class Gard : Node2D
             _hud.Tools.MouseMoved(ToWorld(motion), motion.ButtonMask);
         }
     }
+
+    /// <summary>Ett klick utan verktyg och utan drag når också det gömda.</summary>
+    private void LeftClick(InputEventMouseButton mb)
+    {
+        bool free = _hud.Tools.Current == MapTools.Tool.None && !_hud.Blocked;
+        if (mb.Pressed) _pressedAt = free ? mb.Position : null;
+        else if (_pressedAt is { } from && free && from.DistanceTo(mb.Position) < 10) _world.Secrets?.Click(ToWorld(mb));
+        _hud.Tools.Left(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
+    }
+
+    private Vector2? _pressedAt;
 
     private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
 
@@ -414,7 +493,7 @@ public partial class Gard : Node2D
     {
         var map = _match.State.Map;
         var size = new Vector2(map.Width, map.Height) * WorldView.Tile;
-        if (Args.ContainsKey("kamera"))
+        if (Args.ContainsKey("kamera") || Args.ContainsKey("film"))
         {
             // En skärmbild får titta precis dit den vill.
             _camera.Position = _camera.Position.Clamp(Vector2.Zero, size);

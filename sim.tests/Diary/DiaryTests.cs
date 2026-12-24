@@ -254,6 +254,43 @@ public class DiaryTests
         Assert.DoesNotMatch(unused, All(Write(farm.State, memory, 0)));
     }
 
+    /// <summary>Det udda spelaren har gjort får en egen rad (docs/gomt.md), men bara när det har hänt.</summary>
+    [Fact]
+    public void OddHabitsAreWrittenDown()
+    {
+        var farm = new Farm();
+        var memory = new MatchMemory(farm.State, 0);
+        const string odd = "älg|hönshus|klick|[Ll]oge";
+        Assert.DoesNotMatch(odd, All(Write(farm.State, memory, 0)));
+
+        for (int i = 0; i < 9; i++) House(farm, 0, "honshuset", 2 + i % 5 * 4, 2 + i / 5 * 5);
+        House(farm, 1, "honshuset", 30, 2);
+        memory.Pokes = 99;
+        Assert.DoesNotMatch(odd, All(Write(farm.State, memory, 0)));
+
+        House(farm, 0, "honshuset", 2, 14);
+        memory.Pokes = 100;
+        memory.ElkAt = 12000;
+        string diary = All(Write(farm.State, memory, 0));
+        Assert.Contains("Tio hönshus", diary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("100 gånger", diary);
+        Assert.Contains("älg", diary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch("[Ll]oge", diary);
+    }
+
+    /// <summary>Den som aldrig byggde någon loge får höra det, men först när kriget har varat så länge att det var ett val.</summary>
+    [Fact]
+    public void ALongWarWithoutBarracksIsNoticed()
+    {
+        var farm = new Farm();
+        var memory = new MatchMemory(farm.State, 0);
+        Run(farm, DiaryWriter.LongWar, memory);
+        Assert.Matches("[Ll]oge", All(Write(farm.State, memory, 0)));
+        var barracks = House(farm, 0, "logen", 10, 10);
+        Assert.DoesNotMatch("[Ll]oge", All(Write(farm.State, memory, 0)));
+        Assert.True(barracks.Def.Barracks);
+    }
+
     [Theory]
     [InlineData(0, "tolv")]
     [InlineData(2 * 60 + 30, "halv tre")]
