@@ -60,13 +60,57 @@ class Pen:
         self.c.glaze(ellipse_points(x + 2.5, y + 0.5, rx * self.s, (ry or rx * 0.3) * self.s, n=14), "skugga", opacity=opacity, blur=1.8)
 
 
+# Kryddorna på gården: det som får flytta på sig och bytas mot något annat i en variant av huset. De andra sakerna
+# säger vad huset är till för och står kvar.
+KRYDDOR = ("bucket", "barrel", "milk_can", "basket", "crate", "sack", "flower_pot", "weeds", "stone", "boots", "split_wood")
+BYTEN = {"bucket": "milk_can", "barrel": "crate", "milk_can": "bucket", "flower_pot": "weeds", "weeds": "stone", "stone": "weeds"}
+
+
 def prop(fn):
+    name = fn.__name__
+
     @functools.wraps(fn)
     def wrapped(c: Sheet, x: float, y: float, s: float = 1.0, flip: int = 1, rot: float = 0.0, **kw):
         c.en_sak()
-        with c.own_rng(fn.__name__, round(x, 1), round(y, 1)), c.sak():
-            return fn(Pen(c, x, y, s, flip, rot), **kw)
+        do = fn
+        pa_marken = not c.frame and c._skede is None and y > max((h.y + 2 for h in c.houses), default=c.height - 34)
+        if pa_marken:
+            if name in KRYDDOR and (r := c.annan(name, round(x), round(y))):
+                if r.random() < 0.16:
+                    return None
+                if r.random() < 0.40 and name in BYTEN and not kw.get("contents"):
+                    do, kw = globals()[BYTEN[name]].__wrapped__, {}
+                x, y = min(c.width - 14, max(14, x + r.uniform(-9, 9))), min(c.height - 5, y + r.uniform(-3, 4))
+                flip = flip if r.random() < 0.5 else -flip
+            c.ground_props.append((x, y))
+        with c.own_rng(name, round(x, 1), round(y, 1)), c.sak():
+            return do(Pen(c, x, y, s, flip, rot), **kw)
     return wrapped
+
+
+def krafs(c: Sheet) -> None:
+    """En eller två saker till vid väggens fot i en variant, där inget annat står och inte framför en dörr."""
+    r = c.annan("krafs")
+    if not r or not c.houses:
+        return
+    h = max(c.houses, key=lambda q: q.w)
+    dorrar = [h.front().at(o.u, 0)[0] for o in h.openings if o.wall == "front" and type(o).__name__ in ("Door", "Gate")]
+    bredd = [o.w for o in h.openings if o.wall == "front" and type(o).__name__ in ("Door", "Gate")]
+    platser = [h.x + 4 + i * 11 for i in range(int(h.w / 11))]
+    r.shuffle(platser)
+    val = ["flower_pot", "stone", "weeds", "basket", "boots", "bucket", "barrel"] if c.torpet else ["flower_pot", "bucket", "milk_can", "barrel", "crate"]
+    r.shuffle(val)
+    kvar = 2 if c.tiles[0] > 1 else 1
+    for x in platser:
+        y = h.y + r.uniform(5, 9)
+        if any(abs(x - d) < b * 0.75 + 12 for d, b in zip(dorrar, bredd)) or abs(x - c.door_x) < 24:
+            continue
+        if any(abs(x - a) < 19 and abs(y - b) < 26 for a, b in c.ground_props):
+            continue
+        globals()[val.pop()](c, x, y, s=0.85)
+        kvar -= 1
+        if not kvar:
+            return
 
 
 # --- kärl ------------------------------------------------------------------------
@@ -697,7 +741,13 @@ def fence_line(c: Sheet, a: Point, b: Point, h: float = 17, kind: str | None = N
 
 
 def patch(c: Sheet, s: Surface, u: float, v: float, w: float = 22, h: float = 16, color: str = "takpapp", rot: float = 0.1) -> None:
-    """En lapp av papp, plåt eller bräda, spikad på en vägg eller ett takfall. (u, v) är mitten."""
+    """En lapp av papp, plåt eller bräda, spikad på en vägg eller ett takfall. (u, v) är mitten. I en variant sitter den någon annanstans."""
+    if annan := c.annan("lapp", round(u), round(v)):
+        if annan.random() < 0.2:
+            return
+        u = min(s.w - w * 0.7, max(w * 0.7, u + annan.choice((-1, 1)) * s.w * annan.uniform(0.18, 0.42)))
+        v = min(s.h - h * 0.8, max(h * 0.8, v + s.h * annan.uniform(-0.25, 0.25)))
+        color, rot = annan.choice(("rost", "takpapp", "gratt_tra", color)), -rot * annan.uniform(0.6, 1.5)
     with c.own_rng("patch", u, v):
         r = c.rng
         q = rotate([(-w / 2, -h / 2), (w / 2, -h / 2 + r.uniform(-1.5, 1.5)), (w / 2 + r.uniform(-1.5, 1.5), h / 2), (-w / 2, h / 2)], 0, 0, rot)

@@ -16,9 +16,6 @@ namespace Hallonkriget.Game.Ui;
 public sealed partial class MapOverlay : Node2D
 {
     private const int T = WorldView.Tile;
-    private static readonly Color Shingle = new(0.80f, 0.77f, 0.70f);
-    private static readonly Color Good = new(0.36f, 0.45f, 0.2f);
-    private static readonly Color Trail = new(0.62f, 0.47f, 0.29f);
     private static readonly Color Bad = new(0.62f, 0.18f, 0.12f);
 
     /// <summary>Flaggstångens topp ovanför fötterna.</summary>
@@ -26,7 +23,7 @@ public sealed partial class MapOverlay : Node2D
 
     private readonly Hud _hud;
     private readonly Dictionary<string, Texture2D?> _houses = new();
-    private readonly List<TilePoint> _planned = new();
+    private readonly HashSet<TilePoint> _planned = new(), _gravel = new();
     private int _seen = -1;
 
     public MapOverlay(Hud hud)
@@ -99,19 +96,17 @@ public sealed partial class MapOverlay : Node2D
     {
         foreach (var (def, origin) in _hud.Waiting.Houses)
         {
-            foreach (var p in Building.FieldTiles(def, origin)) Mark(p, true);
+            Stake(def, origin);
             DrawHouse(def, origin, new Color(1, 1, 1, 0.75f));
         }
-        // Tydligare medan man drar stigar, annars bara så att det syns att de väntar på en hantlangare.
-        DrawPlannedPaths(_hud.Tools.Current == MapTools.Tool.Path ? 0.55f : 0.4f);
-        foreach (var p in _hud.Waiting.Paths)
-        {
-            Plank(p, 0.55f);
-            Peg(p);
-        }
-        float light = _hud.Tools.Current == MapTools.Tool.Gravel ? 0.6f : 0.35f;
-        foreach (var s in _hud.State.GravelSites) if (s.Owner == _hud.Me) Plank(s.Tile, light, Shingle);
-        foreach (var p in _hud.Waiting.Gravel) Plank(p, 0.6f, Shingle);
+        // Snöret mellan pinnarna är starkare medan man drar stigar.
+        FindPlannedPaths();
+        Strings(_planned, _hud.Tools.Current == MapTools.Tool.Path ? 1 : 0.7f, pegs: false);
+        Strings(_hud.Waiting.Paths.ToHashSet(), 1, pegs: true);
+        _gravel.Clear();
+        foreach (var site in _hud.State.GravelSites) if (site.Owner == _hud.Me) _gravel.Add(site.Tile);
+        Kerbs(_gravel, _hud.Tools.Current == MapTools.Tool.Gravel ? 1 : 0.7f);
+        Kerbs(_hud.Waiting.Gravel.ToHashSet(), 1);
         foreach (var p in _hud.Waiting.RemovedPaths) Mark(p, false);
         foreach (var b in _hud.MyBuildings)
             if (b.Stage != BuildingStage.Demolishing && _hud.Waiting.IsDemolishing(b)) Frame(b);
@@ -122,37 +117,44 @@ public sealed partial class MapOverlay : Node2D
         }
     }
 
-    /// <summary>Var stigen ska gå. Pinnarna syns knappt när man har zoomat ut.</summary>
-    private void Plank(TilePoint p, float alpha, Color? color = null) => DrawRect(new Rect2(p.X * T + 14, p.Y * T + 14, T - 28, T - 28), new Color(color ?? Trail, alpha));
-
     /// <summary>De egna stigrutorna som är planerade men inte trampade. De letas upp på nytt bara när kartan har ändrats.</summary>
-    private void DrawPlannedPaths(float alpha)
+    private void FindPlannedPaths()
     {
         var map = _hud.State.Map;
-        if (_seen != map.Version)
-        {
-            _seen = map.Version;
-            _planned.Clear();
-            FindPlannedPaths(map);
-        }
-        foreach (var p in _planned) Plank(p, alpha);
-    }
-
-    private void FindPlannedPaths(GameMap map)
-    {
+        if (_seen == map.Version) return;
+        _seen = map.Version;
+        _planned.Clear();
         for (int y = 0; y < map.Height; y++)
         for (int x = 0; x < map.Width; x++)
             if (new TilePoint(x, y) is var p && map.PathAt(p) == PathState.Planned && map.OwnerAt(p) == _hud.Me) _planned.Add(p);
     }
 
-    /// <summary>Samma pinnar som marken får när stigen är planerad.</summary>
-    private void Peg(TilePoint p)
+    /// <summary>
+    /// Var stigen ska gå: ett snöre från ruta till ruta, i toppen av pinnarna. Marken har redan sina pinnar där
+    /// simuleringen vet om stigen; pegs sätter dit dem för det som väntar i paus.
+    /// </summary>
+    private void Strings(IReadOnlyCollection<TilePoint> tiles, float alpha, bool pegs)
     {
-        foreach (var (at, name) in new[] { (new Vector2(0.30f, 0.45f), "pinne_0"), (new Vector2(0.72f, 0.78f), "pinne_1") })
+        foreach (var p in tiles)
         {
-            var s = TerrainArt.Get(name);
-            DrawTextureRectRegion(s.Texture, new Rect2((new Vector2(p.X, p.Y) + at) * T - s.Foot, s.Size), s.Region);
+            var at = Peg(p);
+            foreach (var (dx, dy) in Ahead)
+                if (new TilePoint(p.X + dx, p.Y + dy) is var q && tiles.Contains(q) && !(dx != 0 && dy != 0 && (tiles.Contains(new TilePoint(p.X + dx, p.Y)) || tiles.Contains(new TilePoint(p.X, p.Y + dy)))))
+                    Chalk.String(this, at, Peg(q), alpha);
+            if (pegs) Chalk.Peg(this, at + new Vector2(0, PegTall), p.X + p.Y, alpha);
         }
+    }
+
+    private const float PegTall = 26;
+    private static readonly (int, int)[] Ahead = { (1, 0), (0, 1), (1, 1), (-1, 1) };
+
+    /// <summary>Toppen av den ena pinnen på en planerad stigruta (TerrainProps.Pegs).</summary>
+    private static Vector2 Peg(TilePoint p) => TerrainProps.PegFoot(p) - new Vector2(0, PegTall);
+
+    /// <summary>Var gruset ska ligga: krita längs vägens båda kanter.</summary>
+    private void Kerbs(IReadOnlyCollection<TilePoint> tiles, float alpha)
+    {
+        if (tiles.Count > 0) Chalk.Around(this, tiles, new Color(Chalk.White, 0.85f * alpha), 4, dashed: true);
     }
 
     private void DrawBox()
@@ -187,9 +189,9 @@ public sealed partial class MapOverlay : Node2D
     private void DrawPlace(Rect2 box, byte holder)
     {
         var (from, to) = (box.Position * T, box.End * T);
-        var color = new Color(holder == _hud.Me ? Good : holder != GameMap.NoOwner ? Bad : Style.PaperLight, 0.85f);
+        var color = new Color(holder == _hud.Me ? Chalk.Green : holder != GameMap.NoOwner ? Chalk.Red : Chalk.White, 0.9f);
         foreach (var (a, b) in new[] { (from, new Vector2(to.X, from.Y)), (new Vector2(to.X, from.Y), to), (to, new Vector2(from.X, to.Y)), (new Vector2(from.X, to.Y), from) })
-            DrawDashedLine(a, b, color, Pen(3), T * 0.4f);
+            Chalk.Line(this, a, b, color, Mathf.Max(5, Pen(3)), dashed: true);
     }
 
     /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
@@ -235,9 +237,16 @@ public sealed partial class MapOverlay : Node2D
         }
     }
 
-    /// <summary>En röd ram runt huset: det som ska anfallas eller rivas.</summary>
-    private void Frame(Building b) =>
-        DrawRect(new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(-4), Bad, false, 7);
+    /// <summary>Röd krita runt huset: det som ska anfallas eller rivas.</summary>
+    private void Frame(Building b) => Chalk.Around(this, Footprint(b.Def, b.Origin), Chalk.Red, 8);
+
+    private static HashSet<TilePoint> Footprint(BuildingDef def, TilePoint origin)
+    {
+        var tiles = new HashSet<TilePoint>();
+        for (int y = 0; y < def.Height; y++)
+        for (int x = 0; x < def.Width; x++) tiles.Add(new TilePoint(origin.X + x, origin.Y + y));
+        return tiles;
+    }
 
     /// <summary>Var ordern gavs, eller där ett hus inte fick plats: ett kryss på marken, och en pil när hållet är utpekat.</summary>
     private void DrawOrders()
@@ -271,41 +280,51 @@ public sealed partial class MapOverlay : Node2D
         DrawColoredPolygon(new[] { b + way * 4 + side * 22, at + way * 153, b + way * 4 - side * 22 }, new Color(Style.PaperLight, alpha));
     }
 
+    /// <summary>Rutan under pekaren: ett kritstreck runt den, eller ett rött kryss där det inte går.</summary>
     private void Mark(TilePoint tile, bool ok)
     {
-        var rect = new Rect2(tile.X * T + 6, tile.Y * T + 6, T - 12, T - 12);
-        DrawRect(rect, new Color(ok ? Good : Bad, 0.35f));
-        DrawRect(rect, new Color(ok ? Good : Bad, 0.9f), false, 4);
+        if (ok) Chalk.Around(this, new HashSet<TilePoint> { tile }, Chalk.White, 5);
+        else Chalk.Cross(this, WorldView.TileCenter(tile), Chalk.Red);
+    }
+
+    /// <summary>Husets tomt stakas ut med krita, och åkern bredvid med streckad.</summary>
+    private void Stake(BuildingDef def, TilePoint origin)
+    {
+        Chalk.Around(this, Footprint(def, origin), Chalk.White, 5);
+        var field = Building.FieldTiles(def, origin).ToHashSet();
+        if (field.Count > 0) Chalk.Around(this, field, Chalk.White, 4, dashed: true);
     }
 
     private void DrawPlacing(BuildingDef def, TilePoint origin)
     {
         bool can = _hud.Tools.CanPlace(def, origin);
-        // Det huset hämtar syns inom räckvidden: ängen och den steniga marken är annars svåra att skilja från gräset.
-        foreach (var p in _hud.Tools.Harvest(def, origin)) DrawRect(new Rect2(p.X * T, p.Y * T, T, T), new Color(Style.PaperLight, 0.22f));
-        var tiles = Building.FieldTiles(def, origin).ToList();
-        for (int y = 0; y < def.Height; y++)
-        for (int x = 0; x < def.Width; x++)
-            tiles.Add(new TilePoint(origin.X + x, origin.Y + y));
-        // Bara de rutor som är i vägen blir röda. Är det något annat än en ruta som hindrar är alla röda.
-        bool doorFree = def.IsWall || _hud.Tools.IsDoorFree(def, origin);
-        bool some = !can && (!doorFree || tiles.Any(p => _hud.Tools.Obstacle(p) is not null));
-        foreach (var p in tiles) Mark(p, some ? _hud.Tools.Obstacle(p) is null : can);
-        if (!doorFree) Mark(Building.EntranceFor(def, origin), false);
+        // Det huset hämtar ringas in: ängen och den steniga marken är annars svåra att skilja från gräset.
+        Chalk.Around(this, _hud.Tools.Harvest(def, origin).ToHashSet(), new Color(Chalk.White, 0.8f), 4, dashed: true);
+        Stake(def, origin);
+        DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.72f, 0.66f, 0.55f));
 
-        DrawHouse(def, origin, can ? new Color(1, 1, 1, 0.8f) : new Color(1, 0.6f, 0.55f, 0.6f));
+        // Ett kryss på varje ruta som är i vägen. Är det något annat än en ruta som hindrar står det ett stort kryss över huset.
+        bool doorFree = def.IsWall || _hud.Tools.IsDoorFree(def, origin);
+        if (!can)
+        {
+            var blocked = Footprint(def, origin).Concat(Building.FieldTiles(def, origin)).Where(p => _hud.Tools.Obstacle(p) is not null).ToList();
+            foreach (var p in blocked) Chalk.Cross(this, WorldView.TileCenter(p), Chalk.Red);
+            if (!doorFree) Chalk.Cross(this, WorldView.TileCenter(Building.EntranceFor(def, origin)), Chalk.Red);
+            else if (blocked.Count == 0) Chalk.Cross(this, Lay.Point(new Vector2(origin.X + def.Width / 2f, origin.Y + def.Height / 2f) * T), Chalk.Red, 44 * def.Width);
+        }
         if (def.IsWall) return;
 
         var door = WorldView.TileCenter(Building.EntranceFor(def, origin));
-        DrawDoor(door);
-        if (def.Gather is { } g) DrawArc(door, g.Radius * T, 0, Mathf.Tau, 96, new Color(Style.Ink, 0.45f), 5);
+        if (doorFree) DrawDoor(door);
+        if (def.Gather is { } g) Chalk.Circle(this, door, g.Radius * T, new Color(Chalk.White, 0.7f));
     }
 
-    /// <summary>En pil in mot dörren: hit ska stigen gå.</summary>
+    /// <summary>En pil i krita in mot dörren: hit ska stigen gå.</summary>
     private void DrawDoor(Vector2 at)
     {
-        DrawColoredPolygon(new[] { at + new Vector2(-34, 26), at + new Vector2(0, -34), at + new Vector2(34, 26) }, Style.Ink);
-        DrawColoredPolygon(new[] { at + new Vector2(-21, 18), at + new Vector2(0, -20), at + new Vector2(21, 18) }, Style.PaperLight);
+        Chalk.Line(this, at + new Vector2(1, 44), at + new Vector2(0, -34), Chalk.White, 7);
+        Chalk.Line(this, at + new Vector2(-25, -6), at + new Vector2(0, -36), Chalk.White, 7);
+        Chalk.Line(this, at + new Vector2(0, -36), at + new Vector2(26, -4), Chalk.White, 7);
     }
 
     /// <summary>Medan man drar stigar: dörrarna som ingen stig går till.</summary>

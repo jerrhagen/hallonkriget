@@ -43,6 +43,15 @@ def hammare(c: Duk):
     c.form([(-5, -26), (-12, -21), (-11, -18), (-5, -20)], JARN_MORK, 1.2)
 
 
+def pensel(c: Duk):
+    """Väggpenseln på sitt skaft, bred och full av färg."""
+    c.skaft((0, 14), (0, -19), 3.0)
+    c.form([(-6.5, -18, 1), (6.5, -18, 1), (7, -25, 1), (-7, -25, 1)], JARN, 1.2)
+    c.form([(-7, -25, 1), (7, -25, 1), (8.4, -34), (5, -38.5), (0.5, -36.5), (-4, -39), (-8, -34)], "falurott", 1.3)
+    c.strek([(-3, -27), (-3.4, -34)], 0.8, opacity=0.6)
+    c.strek([(2.6, -27), (3.2, -34)], 0.8, opacity=0.6)
+
+
 def hacka(c: Duk):
     c.skaft((0, 24), (0, -38), 3.6)
     c.form([(-23, -28, 1), (-14, -38), (0, -42.5), (14, -38), (23, -28, 1), (12, -33.5), (0, -36), (-12, -33.5)], JARN, 1.5)
@@ -577,7 +586,7 @@ def medalj(c: Duk):
 
 
 VERKTYG = {f.__name__: f for f in (
-    yxa, klyvyxa, slagga, hammare, hacka, jordhacka, spade, rafsa, hogaffel, lie, bagsag, brodspade, slev, metspo, herdestav,
+    yxa, klyvyxa, slagga, hammare, pensel, hacka, jordhacka, spade, rafsa, hogaffel, lie, bagsag, brodspade, slev, metspo, herdestav,
     vidja, rostpanna, magnet, bylte, vedtra, skiftnyckel, tralans, pipa, tumstock, kniv, bagge, kaffepanna, stickning, slangbella,
     slangbella_spand, bossa, kopp, agg, hink_skulor, mjolkkanna, korg_hona, korg_kaffe, skoppa, vag, skinn, oljekanna, baerhink,
     kastrullock, sack, vimpel, vimpelstang, medalj, spett)}

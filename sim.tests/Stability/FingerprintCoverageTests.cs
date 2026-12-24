@@ -64,7 +64,8 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
             string map = "campaign/maps/" + JsonNode.Parse(TestData.Read(file))!["map"]!.GetValue<string>() + ".json";
             var files = new[] { file, map };
             var texts = files.ToDictionary(f => f, f => TestData.Read(f));
-            Check(files, texts, read => MissionReader.Read(game, f => texts.ContainsKey(f) ? read(f) : TestData.Read(f)).Find(mission.Id)!.Fingerprint, NotMissionRules, notRules);
+            // Bara det här uppdraget läses om för varje ändring: hela kampanjen vore samma prov tio gånger så långsamt.
+            Check(files, texts, read => MissionReader.Parse(game, read(file), f => texts.ContainsKey(f) ? read(f) : TestData.Read(f), mission.Number).Fingerprint, NotMissionRules, notRules);
         }
         var stale = NotMissionRules.Keys.Where(k => !notRules.ContainsKey(k)).Order().ToList();
         Assert.True(stale.Count == 0, "NotMissionRules nämner sådant som inte finns längre eller som står i kontrollsumman:\n" + string.Join("\n", stale));
@@ -137,9 +138,13 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
         switch (node)
         {
             case JsonObject o:
+                // Det som är avstängt ("off": true) finns inte i spelet än, så bara själva avstängningen prövas.
+                bool off = o["off"] is JsonValue flag && flag.TryGetValue(out bool isOff) && isOff;
                 foreach (var (key, child) in o.ToList())
                 {
-                    if (child is null || key.StartsWith('_') || key == "name") continue;
+                    if (child is null || key.StartsWith('_') || key == "name" || (off && key != "off")) continue;
+                    // Vad enheterna heter och hur de ser ut på var gård (UnitLook): reglerna läser det aldrig.
+                    if (file == "units.json" && path.Count == 0 && key == "camps") continue;
                     path.Add(key);
                     Leaves(child, path, file, jobs);
                     path.RemoveAt(path.Count - 1);
@@ -184,7 +189,10 @@ public class FingerprintCoverageTests(ITestOutputHelper output)
         switch (at)
         {
             case JsonArray a:
-                a.RemoveAt(step == 0 ? a.Count - 1 : 0);
+                // Det sista eller det första som är med i spelet: det avstängda finns ändå inte.
+                var on = Enumerable.Range(0, a.Count).Where(i => !(a[i] is JsonObject o && o["off"] is JsonValue f && f.TryGetValue(out bool isOff) && isOff)).ToList();
+                if (on.Count == 0) on.Add(0);
+                a.RemoveAt(step == 0 ? on[^1] : on[0]);
                 return step == 0 ? "utan det sista i listan" : "utan det första i listan";
             case JsonValue v when v.TryGetValue(out bool flag):
                 Set(JsonValue.Create(!flag));

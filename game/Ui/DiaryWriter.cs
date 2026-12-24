@@ -207,7 +207,7 @@ public sealed class DiaryWriter
         var data = _state.Data;
         // En maskin är värd mer än ett hus: den är gjord av det husen gör.
         var machine = data.Units.Where(u => _me.Equipped[u.Index] > 0 && u.GroupMax == 1 && !u.Hero && !_memory.HasFought(u.Index)).MaxBy(u => u.Attack);
-        if (machine is not null) return _voice.Say("oanvand_enhet", 0, ("enhet", NarratorLines.Small(machine.Name)));
+        if (machine is not null) return _voice.Say("oanvand_enhet", 0, ("enhet", NarratorLines.Small(machine.NameIn(_me.Faction))));
 
         bool IsIdle(BuildingDef b) => !b.IsTrade && b.Recipes.Length > 0 && b.Recipes.All(r => r.Out.Length > 0 && r.Out.All(a => _me.Produced[a.Good] == 0)) &&
             _memory.BuiltAt(b.Index) is >= 0 and var at && _state.TickCount - at >= UnusedTicks;

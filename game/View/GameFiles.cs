@@ -67,7 +67,8 @@ public static class GameFiles
         foreach (string old in Directory.GetDirectories(to)) if (!kept.Contains(Path.GetFileName(old))) Directory.Delete(old, recursive: true);
     }
 
-    public static GameData LoadData() => GameData.FromFiles(ReadText);
+    /// <summary>everything: också det som är avstängt i filerna, för provscenerna.</summary>
+    public static GameData LoadData(bool everything = false) => GameData.FromFiles(ReadText, everything);
 
     /// <summary>En av filerna i data/.</summary>
     public static string ReadText(string name) => File.ReadAllText(Path.Combine(DataDir, name));

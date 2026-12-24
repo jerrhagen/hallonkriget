@@ -223,7 +223,7 @@ class House:
     def draw(self, c: Sheet) -> "House":
         self._bind(c)
         c.houses.append(self)
-        with c.own_rng(self.seed, self.x, self.y):
+        with c.own_rng(self.seed, self.x, self.y, *([c.variant] if c.variant else [])):
             if self.shadow:
                 self._shadow(c)
             walls, roof = pick(c, self.walls), pick(c, self.roof)
@@ -232,6 +232,7 @@ class House:
             if slopes[0][0] == "back":
                 with c.skede(liv.TAK, 0.0):
                     ROOFS[roof](c, slopes[0][1], side=True, color=pick(c, self.roof_color))
+                    c.nyans(slopes[0][1].full())
                 self._tid_tak(c, roof, slopes[0][1], 0.0, 0.35)
             if self.open_front:
                 with c.skede(liv.VAGG, 0.9):
@@ -255,6 +256,7 @@ class House:
                 if name != "back":
                     with c.skede(liv.TAK, 0.5):
                         ROOFS[roof](c, s, side=name == "right", color=pick(c, self.roof_color))
+                        c.nyans(s.full())
                     fore = 0.0 if name == "left" or len(slopes) == 1 else 0.35 if slopes[0][0] == "back" else 0.45
                     self._tid_tak(c, roof, s, fore, 0.92 if name != "left" or len(slopes) == 1 else 0.45)
             with c.skede(liv.TAK, 0.96):
@@ -427,6 +429,8 @@ class House:
 
     def _murad_skorsten(self, c: Sheet, ch: Chimney) -> None:
         lean = pick(c, ch.lean)
+        if c.torpet and (r := c.annan("skorsten", self.x)):
+            lean = -lean * 0.6 + r.uniform(-2, 2)
         kind = pick(c, ch.kind)
         s = self.slopes()[-1][1]
         u, v = s.w * ch.t, s.h * (1 - ch.drop)
@@ -899,8 +903,17 @@ def _door_boards(c: Sheet, s: Surface, u0: float, u1: float, v0: float, v1: floa
     c.ink(q, closed=True, width=1.25, amp=0.4)
 
 
+def dorrfarg(c: Sheet, color: str) -> str:
+    """Dörrarnas färg. I en variant har någon haft en annan burk framme, och alla dörrar på huset blev likadana."""
+    r = c.annan("dorr")
+    if not r or color not in ("gron_farg", "bla_farg", "gra_farg", "mossa_rod", c.f.door):
+        return color
+    burkar = ["gron_farg", "bla_farg", "gra_farg", "halmgult", "mossa_rod"] if c.torpet else ["gra_farg", "#5f7a72", "#8a7a62", "bla_farg"]
+    return r.choice([b for b in burkar if b != color])
+
+
 def draw_door(c: Sheet, s: Surface, o: Door) -> None:
-    color = pick(c, o.color) or c.f.door
+    color = dorrfarg(c, pick(c, o.color) or c.f.door)
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     if o.step:
@@ -966,7 +979,7 @@ def door_step(c: Sheet, s: Surface, u: float, w: float, v: float = 0) -> None:
 
 
 def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
-    color = pick(c, o.color) or c.f.door
+    color = dorrfarg(c, pick(c, o.color) or c.f.door)
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     c.fill(_jig(c, s, u0 - 4, v0, u1 + 4, v1 + 5.5, 1.0), trim if o.leaves else c.f.raw, width=1.2)

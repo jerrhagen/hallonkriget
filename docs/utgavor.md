@@ -30,6 +30,8 @@ Flödet (`.github/workflows/utgava.yml`) gör det här:
 - **program** (`export.yml`, som också går att köra ensam): bygger de tre paketen på Linux, signerar Mac-programmet på en Mac, och startar varje paket två gånger på sitt system med `tools/provstart.py`, på en maskin där .NET är undanflyttad.
 - **utkast:** `tools/utgava.py samla` lägger ihop paketen, handboken om `docs/handbok/` finns, `kontrollsummor.txt` och texten. Den vägrar om något inte har startat, eller om en fil inte är just den som startades. Sedan läggs allt upp som ett utkast. Finns det redan ett utkast för versionen byts filerna i det. Något som är publicerat rörs aldrig.
 
+De tre paketen ligger också längst ner på körningens sida, under Artifacts. De är just de filer som läggs upp i en utgåva, inte packade en gång till. Det kräver att man är inloggad på GitHub, så till en kompis duger bara utgåvan.
+
 Inget av detta körs när någon pushar till en gren eller öppnar en pull request. Repot är publikt, så maskinerna kostar inget.
 
 När utkastet publiceras skapar GitHub taggen, och den startar flödet en gång till. Körningen ser att versionen är utgiven och slutar efter några sekunder.

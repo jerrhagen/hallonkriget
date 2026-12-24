@@ -4,6 +4,7 @@ Provar utgava.py, exe.py och licenserna i paketen, med påhittade paket. Tar nå
     python tools/utgava_prov.py
 """
 import json
+import re
 import struct
 import tempfile
 import unittest
@@ -152,6 +153,12 @@ class Licences(unittest.TestCase):
         for sound in sounds:
             if sound["licens"] == "CC BY 3.0":
                 self.assertIn(f"{sound['upphov']}: {sound['titel']}\n", text)
+        # Varje typsnitt har sin licensfil bredvid sig, och den är med i texten.
+        fonts = utgava.ROOT / "game/Ui/typsnitt"
+        for font in fonts.glob("*.ttf"):
+            owner = (fonts / f"{font.stem.split('-')[0]}-OFL.txt").read_text(encoding="utf-8").split("\n")[0]
+            self.assertIn(owner, text)
+        self.assertIn("SIL OPEN FONT LICENSE", text)
 
     def test_the_mac_program_is_the_same_with_the_licences_in(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -164,6 +171,34 @@ class Licences(unittest.TestCase):
                 self.assertEqual(z.read(program.filename), b"program")
                 modes = {f.filename.rsplit("/", 1)[1]: f.external_attr >> 16 for f in z.infolist()}
         self.assertEqual(modes, {"Hallonkriget": 0o100755, "Licenser.txt": 0o100644})
+
+
+class Workflows(unittest.TestCase):
+    """Paketen ligger som de är under körningen, inte i en zip till. Då är det lätt att få ett steg att packa upp dem igen."""
+
+    @staticmethod
+    def steps(action: str) -> list[str]:
+        files = [*(utgava.ROOT / ".github").rglob("*.yml")]
+        text = "\n".join(f.read_text(encoding="utf-8") for f in files)
+        # Ett steg slutar där nästa börjar, eller där indraget tar slut.
+        return [m.group(0) for m in re.finditer(rf"^( *)- uses: actions/{action}@.*\n(?:\1 .*\n?)*", text, re.M)]
+
+    def test_a_package_is_uploaded_as_it_is_and_named_as_the_file(self):
+        whole = [s for s in self.steps("upload-artifact") if "archive: false" in s]
+        self.assertEqual(len(whole), len(utgava.PACKAGES))
+        for (ending, _), step in zip(sorted(utgava.PACKAGES), sorted(whole, key=lambda s: re.search(r"-(\w+)\.[\w.]+$", s, re.M).group(1))):
+            name, path = (re.search(rf"^ *{key}: (.+)$", step, re.M).group(1) for key in ("name", "path"))
+            self.assertTrue(path.endswith("-" + ending), path)
+            # overwrite tar bort den som heter name, men den nya heter som filen. Annars går det inte att köra om ett jobb.
+            self.assertEqual(name, path.rsplit("/", 1)[-1])
+            self.assertIn("overwrite: true", step)
+
+    def test_a_package_is_never_unpacked_on_the_way(self):
+        steps = [s for s in self.steps("download-artifact") if "path: paket" in s]
+        self.assertEqual(len(steps), 2)
+        for step in steps:
+            self.assertIn("skip-decompress: true", step)
+            self.assertIn("merge-multiple: true", step)
 
 
 if __name__ == "__main__":

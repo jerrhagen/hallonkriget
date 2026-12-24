@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
@@ -11,7 +12,7 @@ namespace Hallonkriget.Sim.Campaign;
 public static class MissionReader
 {
     /// <summary>Fält som bara är text eller hör till kartbordet. De ingår inte i uppdragets kontrollsumma.</summary>
-    private static readonly string[] Words = { "_kommentar", "name", "date", "before", "after", "about", "text", "say", "new", "new_units", "pin", "number" };
+    private static readonly string[] Words = { "_kommentar", "name", "date", "before", "before_date", "task", "after", "about", "text", "say", "new", "new_units", "pin", "number" };
 
     public static CampaignDef Read(GameData data, Func<string, string> readFile)
     {
@@ -25,7 +26,30 @@ public static class MissionReader
             if (mission.Id != id) throw new GameDataException($"campaign/{id}.json: id är {mission.Id}");
             missions.Add(mission);
         }
-        return new CampaignDef(missions, ParseDocument(doc.RootElement.GetProperty("epilogue")));
+        var root = doc.RootElement;
+        return new CampaignDef(missions, List(root, "epilogue", ParseDocument), List(root, "credits", ParseDocument), ParseTable(root.GetProperty("table")));
+    }
+
+    /// <summary>Varje steg i filen säger bara det som har ändrats: en pjäs på en ny plats, eller null när den tas bort.</summary>
+    private static List<TablePiece[]> ParseTable(JsonElement steps)
+    {
+        var result = new List<TablePiece[]>();
+        var now = new List<TablePiece>();
+        foreach (var step in steps.EnumerateArray())
+        {
+            foreach (var p in step.EnumerateObject())
+            {
+                int i = now.FindIndex(piece => piece.Name == p.Name);
+                if (p.Value.ValueKind == JsonValueKind.Null)
+                {
+                    if (i >= 0) now.RemoveAt(i);
+                }
+                else if (i >= 0) now[i] = new TablePiece(p.Name, Point(p.Value));
+                else now.Add(new TablePiece(p.Name, Point(p.Value)));
+            }
+            result.Add(now.ToArray());
+        }
+        return result;
     }
 
     public static Mission Parse(GameData data, string json, Func<string, string> readFile, int number)
@@ -48,6 +72,8 @@ public static class MissionReader
                 Name = Text(root, "name"),
                 Date = Text(root, "date"),
                 Before = Text(root, "before"),
+                BeforeDate = root.TryGetProperty("before_date", out _) ? Text(root, "before_date") : Text(root, "date"),
+                Order = Text(root, "task"),
                 After = ParseDocument(root.GetProperty("after")),
                 Pin = Point(root.GetProperty("pin")),
                 Seed = root.GetProperty("seed").GetUInt64(),
@@ -115,7 +141,7 @@ public static class MissionReader
         People = People(data, e),
         Buildings = List(e, "buildings", b => new StartBuilding(data.Building(Text(b, "id")).Index, Point(b.GetProperty("at")),
             Amounts(data, b, "stock"), Amounts(data, b, "in"), Int(b, "recipe", -2))),
-        Paths = List(e, "paths", p => (Point(p[0]), Point(p[1]))),
+        Paths = List(e, "paths", p => p.EnumerateArray().Select(Point).ToArray()),
         Soldiers = List(e, "soldiers", s => new StartSoldiers(data.Unit(Text(s, "unit")).Index, Int(s, "count", 1), Point(s.GetProperty("at")), Int(s, "facing", 4))),
         Hero = Flag(e, "hero"),
         Fed = Flag(e, "fed"),
