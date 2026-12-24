@@ -18,6 +18,10 @@ public class CampArmiesTests
 
     private static GameData With(string units) => GameData.FromFiles(f => f == "units.json" ? units : TestData.Read(f));
 
+    /// <summary>Datafilen med de här enheterna, och utan cykelkåren i datorns plan: den som är avstängd kan inte stå där.</summary>
+    private static string WithoutBicycles(string file, string units) => file == "units.json" ? units
+        : file.EndsWith("dator.json") ? Regex.Replace(TestData.Read(file), @"\{ ""unit"": ""cykelkaren"", ""max"": \d+ \},\s*", "") : TestData.Read(file);
+
     // ---- Namnen och figurerna ----
 
     [Fact]
@@ -86,14 +90,15 @@ public class CampArmiesTests
     [Fact]
     public void WhatIsSwitchedOffLeavesNoTrace()
     {
+        static GameData Read(string units) => GameData.FromFiles(f => WithoutBicycles(f, units));
         string units = TestData.Read("units.json"), row = units.Split('\n').Single(l => l.Contains("\"id\": \"cykelkaren\""));
         // Cykeln används inte av någon annan, så dess gräns faller med den.
         string rest = units.Replace(", \"cykel\": 4", ""), off = rest.Replace(row, row.Replace("{ \"id\"", "{ \"off\": true, \"id\"")), gone = Regex.Replace(rest.Replace(row, ""), @",\s*""cykelkaren"": \{[^}]*\}", "");
         Assert.NotEqual(off, rest);
-        Assert.DoesNotContain(With(off).Units, u => u.Id == "cykelkaren");
-        Assert.Equal(TestData.Game.Units.Count - 1, With(off).Units.Count);
-        Assert.Equal(With(gone).Fingerprint, With(off).Fingerprint);
-        Assert.Contains(GameData.FromFiles(f => f == "units.json" ? off : TestData.Read(f), everything: true).Units, u => u.Id == "cykelkaren");
+        Assert.DoesNotContain(Read(off).Units, u => u.Id == "cykelkaren");
+        Assert.Equal(TestData.Game.Units.Count - 1, Read(off).Units.Count);
+        Assert.Equal(Read(gone).Fingerprint, Read(off).Fingerprint);
+        Assert.Contains(GameData.FromFiles(f => WithoutBicycles(f, off), everything: true).Units, u => u.Id == "cykelkaren");
     }
 
     // ---- Lägrens egna fyra ----

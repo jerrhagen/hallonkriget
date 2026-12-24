@@ -42,7 +42,7 @@ public class TradeTests
         Assert.Equal(new[] { ("agg", 4), ("korv", 2) }, petrol);
         // Prästens cyklar: 5 mjölk eller 3 korv, bara på Storgården (F13).
         var bicycles = def.Recipes.Where(r => r.Out[0].Good == farm.G("cykel")).ToList();
-        Assert.Equal(new[] { ("mjolk", 5), ("korv", 3) }, bicycles.Select(r => (farm.Data.Goods[r.In[0].Good].Id, r.In[0].Count)));
+        Assert.Equal(new[] { ("mjolk", 3), ("korv", 2) }, bicycles.Select(r => (farm.Data.Goods[r.In[0].Good].Id, r.In[0].Count)));
         Assert.All(bicycles, r => Assert.Equal(FactionRule.Storgarden, r.Faction));
         Assert.Equal(9, def.Recipes.Length);
         var tools = Assert.Single(def.Recipes, r => r.Out[0].Good == farm.G("verktyg"));

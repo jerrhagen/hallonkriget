@@ -5,6 +5,6 @@
     { "buy": "kaffe", "pay": [ { "agg": 3 }, { "ved": 2 }, { "korv": 1 }, { "mjolk": 2 } ] },
     { "buy": "bensin", "pay": [ { "agg": 4 }, { "korv": 2 } ], "faction": "storgarden" },
     { "buy": "verktyg", "pay": [ { "ved": 2 } ] },
-    { "buy": "cykel", "pay": [ { "mjolk": 5 }, { "korv": 3 } ], "faction": "storgarden" }
+    { "buy": "cykel", "pay": [ { "mjolk": 3 }, { "korv": 2 } ], "faction": "storgarden" }
   ]
 }
