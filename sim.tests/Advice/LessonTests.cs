@@ -133,7 +133,7 @@ public class LessonTests
         Assert.False(advice.Once);
         farm.State.SpawnPerson(0, Hallonkriget.Sim.People.PersonRole.Recruit, farm.Home.Entrance);
         Assert.False(advice.IsFollowed(farm.State, 0));
-        farm.State.Players[0].Equipped[TestData.Game.Unit("rafsbrigaden").Index]++;
+        farm.State.SpawnSoldier(0, TestData.Game.Unit("rafsbrigaden"), new Hallonkriget.Sim.Map.TilePoint(12, 12));
         Assert.True(advice.IsFollowed(farm.State, 0));
     }
 
