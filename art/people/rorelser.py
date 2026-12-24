@@ -219,8 +219,10 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
     if hall == "axel":
         if side:
             _armar_fria(p, fas, sving, sidor="B")
-            na_rel(p, "F", 0.44, 0.24 + 0.02 * gung)
-            rikta(p, -58 + 2.5 * gung)
+            # Den som står still håller skaftet brantare och närmare kroppen, så att änden inte pekar på den som står framför.
+            still = 1 - min(1, sving / 14)
+            na_rel(p, "F", 0.44 - 0.12 * still, 0.24 + 0.10 * still + 0.02 * gung)
+            rikta(p, -58 + 18 * still + 2.5 * gung)
         else:
             _armar_fria(p, fas, sving, sidor="B")
             x, y = axel(p, "F")
