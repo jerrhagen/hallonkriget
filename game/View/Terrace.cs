@@ -15,6 +15,7 @@ namespace Hallonkriget.Game.View;
 /// Allt räknas ur höjdskillnaden på tomten före jämningen (GameMap.NaturalHeightAt mot husets nivå), så det är
 /// samma kod för alla hus och ingen bild per hus. Muren växer fram i takt med att hantlangarna jämnar marken.
 /// Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting: där finns ingen slänt.
+/// En mur bakom huset, där marken faller bort från den som tittar, syns inte heller: den står vänd åt andra hållet.
 ///
 /// Noden ligger i lagret för tomter, under allt som står, med läget i fotavtryckets nedre vänstra hörn som husets
 /// egen nod. Relief lyfter den med det hörnet, som ligger på husets nivå, och formerna är räknade därifrån.
@@ -35,9 +36,6 @@ public partial class Terrace : Node2D
 
     /// <summary>Lägre än så här är det ingen mur, bara en gräskant som redan finns.</summary>
     private const float Least = 5;
-
-    /// <summary>Så mycket syns av krönet på en mur som står vänd från den som tittar.</summary>
-    private const float Crown = 9;
 
     /// <summary>Trappans steg är ungefär så här höga, och så här långt in från rutans kanter börjar den.</summary>
     private const float Tread = 15, Inset = 26;
@@ -123,9 +121,6 @@ public partial class Terrace : Node2D
         {
             if (Kind(i, -1) != 0) continue;
             float a = Cut(x0 + i, y0), b = Cut(x0 + i + 1, y0);
-            // Faller marken undan bakom huset står stödmuren där, vänd från den som tittar: bara krönet syns.
-            float fa = Fill(x0 + i, y0), fb = Fill(x0 + i + 1, y0);
-            if (Mathf.Min(fa, fb) >= Least) Face(_wall!, i * T, (i + 1) * T, back, -Crown, -Crown, Top);
             if (Mathf.Max(a, b) < Least) continue;
             Face(_bank!, i * T, (i + 1) * T, back, -a, -b, Lit);
             Grass(new Vector2(i * T, back - a), new Vector2((i + 1) * T, back - b));
