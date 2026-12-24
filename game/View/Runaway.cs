@@ -15,11 +15,11 @@ public partial class Runaway : Node2D
     private float _left;
 
     /// <summary>home är vart den springer, eller null för den som blir stående.</summary>
-    public Runaway(string figure, Vector2 at, Vector2? home, float speed, float seconds)
+    public Runaway(string figure, Vector2 at, Vector2? home, float speed, float seconds, Color? team = null)
     {
         Position = at;
         _left = seconds;
-        _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure), Crewless = true };
+        _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure), Crewless = true, Team = team ?? Colors.White };
         AddChild(_doll);
         if (home is not { } goal || goal.DistanceTo(at) < 8) return;
         _velocity = (goal - at).Normalized() * speed;

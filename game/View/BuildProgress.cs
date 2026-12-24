@@ -17,7 +17,7 @@ public sealed class BuildProgress
     public const int Steps = 8;
 
     /// <summary>Hur mycket arbete varje skede är, mot de andra som görs av samma material.</summary>
-    private static readonly float[] Weight = { 0.62f, 0.17f, 0.15f, 0.22f, 0.20f, 0.38f, 0.08f, 0.16f };
+    private static readonly float[] Weight = { 0.62f, 0.17f, 0.15f, 0.22f, 0.20f, 0.38f, 0.08f, 0.23f };
 
     private readonly Building _building;
     private readonly int _stone, _wood, _units;
