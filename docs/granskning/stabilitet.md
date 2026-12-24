@@ -2,7 +2,7 @@
 
 Långa och hårda körningar av allt på en gång, innan Aron och hans kompisar sätter sig. Frågan var om spelet kraschar, hänger sig eller tappar en sparad match. Utgångspunkten var main vid `2c5a078`.
 
-Svaret: på den här maskinen gör det inget av det. Körningarna hittade fyra fel på vägen, och de är rättade. Det som inte gick att köra står sist, och det är inte lite: inget här har gått på ett riktigt grafikkort.
+Svaret: på den här maskinen gör det inget av det. Körningarna hittade fem fel på vägen, och de är rättade. Det som inte gick att köra står sist, och det är inte lite: inget här har gått på ett riktigt grafikkort.
 
 ## Det som var fel
 
@@ -12,6 +12,7 @@ Svaret: på den här maskinen gör det inget av det. Körningarna hittade fyra f
 | **En kaffedräng som hade fått ett slag spärrade vägen för alla.** Hon slår aldrig tillbaka, men mindes den som slog så länge fienden levde, också på andra sidan kartan. Då räknades hon som i strid: ingen av de egna fick gå in på hennes ruta, och hon inte på någon annans | Vakthunden, lång variant: fem grupper stod fast kring en bod på Hallonbacken medan deras humör sjönk | `Hurt` ger henne ingen fiende att minnas | `TheCoffeeHandForgetsTheOneWhoHitHer` |
 | **Höns utan skott gick fram och tillbaka mellan två rutor i evighet.** De går till logen när den är inom 25 rutor fågelvägen. Leder vägen dit först bort från logen är den utom räckhåll efter ett steg, och då vände de, och så om igen. Gruppen kom aldrig fram | Vakthunden, lång variant, Hallonbacken | Den som är på väg till en loge går klart, och byter inte till en annan på vägen | `AHenOnHerWayToTheEggsDoesNotTurnBack` |
 | **Gick snabbsparet inte att ladda sade F9 bara "Det gick inte att ladda."** Listan i menyn sade varför, men inte F9 | Provet med gamla och trasiga sparfiler | Samma besked på båda ställena: "Sparad med andra regler. Går inte att öppna.", "Filen är trasig" | För hand, i spelet |
+| **Flera på samma gård hette likadant.** Namnet räknas ur personens nummer, och namnen tog slut för fort: med fyra gårdar delade 9 till 32 personer namn med någon annan på gården | Ett befintligt prov föll när de rättade reglerna gav en lite annan match. Sedan mätt i 18 matcher | Fler förled i `data/namn.json`: ingen i samma 18 matcher | `NobodySharesANameOnTheirFarmInAMatchWithFourFarms` |
 
 De tre första ändrar reglerna. `Replay.RulesVersion` är 28 (27 är balansens), och reprisen i `sim.tests/Replays` är inspelad igen.
 
