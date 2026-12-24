@@ -1,0 +1,18 @@
+{
+  "om": "Hallonsnåret på tomtgränsen, stilla. Kameran går upp längs stenmuren till bären",
+  "vantar_pa": "F15 (ljuset: gryning i stället för mitt på dagen) och F16 (muren över en kulle)",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 3
+  },
+  "motiv": "snaret",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, 0.8, 1.9, 1.0],
+      [6, 0.8, -0.7, 1.4]
+    ]
+  }
+}

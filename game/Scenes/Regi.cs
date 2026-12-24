@@ -26,6 +26,8 @@ namespace Hallonkriget.Game;
 /// --spela=mapp låter någon annan spela medan spelet är igång, ett steg i taget: skriv en följd som ovan till
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
 /// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
+///
+/// --film är en tagning till trailern, med kamerans väg och motivet i Filmning.cs. tools/trailer.py sköter den.
 /// </summary>
 public partial class Regi : Node
 {
@@ -47,17 +49,19 @@ public partial class Regi : Node
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
-    /// <summary>En enda bild ska tas. Då sparas ingenting.</summary>
+    /// <summary>En enda bild eller en film ska tas. Då sparas ingenting.</summary>
     public static bool Posed { get; private set; }
 
     /// <summary>--router=oppen|delad|tyst|nej|fragar: vad värdens router svarar på en skärmbild.</summary>
     public static Net.RouterPort.Reply Router { get; private set; } = Net.RouterPort.Reply.Open;
 
-    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela" }.Any(args.ContainsKey);
+    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela", "film" }.Any(args.ContainsKey);
 
     public Regi(Dictionary<string, string> args)
     {
-        Posed = args.ContainsKey("skarmbild");
+        if (args.ContainsKey("film")) AddChild(new Filmning(args) { Name = "Filmning" });
+        // En trailer är ingen match att spara en repris av.
+        Posed = args.ContainsKey("skarmbild") || args.ContainsKey("film");
         Active = Posed || args.ContainsKey("spela");
         if (args.TryGetValue("router", out var router))
             Router = router switch { "delad" => Net.RouterPort.Reply.Shared, "tyst" => Net.RouterPort.Reply.Silent, "nej" => Net.RouterPort.Reply.Refused, "fragar" => Net.RouterPort.Reply.Asking, _ => Net.RouterPort.Reply.Open };

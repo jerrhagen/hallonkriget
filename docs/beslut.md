@@ -55,6 +55,22 @@ Arons dator kraschade natten mot den 24 december medan han var bortrest. Session
 - Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
 - Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
 
+## 2026-12-23: Trailern (F22)
+
+Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett skript: `python tools/trailer.py` spelar in den om när spelet har blivit snyggare.
+
+- *Huvudfilmen är idyllen som glider över i mobilisering* (85 sekunder), inte det rena reportaget. Den visar gården växa, som är det en van KaM-spelare vill se, och vändningen gör skämtet starkare. Reportagets titelkort och ton följde med. Den korta (30 sekunder) är nedklippt till vändningen.
+- *Toppen är kaffet, inte slaget.* Musiken tystnar tvärt, klockan slår och två arméer sätter sig.
+- *Musiken bär klippningen.* Klippens längd räknas i taktslag, så varje hårt klipp sitter på ett slag. Huvudfilmen går från gånglåten på ensamt dragspel till samma låt som marsch, i moll, tystnad, visan på nyckelharpa och gånglåten med hela kapellet. Den korta har schottisen.
+- *Tagningarna söker upp sitt motiv* i stället för att stå på en ruta: "smedjan när någon arbetar där", "logen medan den byggs". Då överlever de att regler och byggordningar ändras.
+- *Mönstringen, slaget och kafferasten är uppställda* (`game/Scenes/Stridsprov.Film.cs`), men det som händer sedan är spelets egna regler. Soldater med en fiende inom sex rutor sätter sig inte på rasten, så leden i filmen stannar sju rutor isär.
+- *Inget gränssnitt i bild.* Det säljer ingen på 85 sekunder.
+- *Den 14 juli står utan veckodag.* Designdokumentet säger tisdag, men 1958 var det en måndag.
+- *Skyltarna* är husens papper och satta med Alegreya som berättaren, och namnet är huvudmenyns skylt. De ritas av `art/film/skyltar.py`.
+- *Tvisten och krigsförklaringen är hämtade ur kampanjens bilderbok:* bilden av Algot och Holger på var sin sida om snåret, och tidningens förstasida. Det är enda gången figurerna syns stort, och de är spelets egna bilder.
+- *Bygget spolas* sexton gånger så fort (`--hastighet`), så att väderkvarnen reser sig från pinnar till vingar på åtta taktslag.
+- *Adressen* på slutskylten står öppen (`(adressen kommer här)`) tills Aron har bestämt var filmen ska peka.
+
 ## 2026-12-23: Gränssnittets finish (F25)
 
 Punkterna 5, 6 och 8 i `docs/granskning/toppklass.md`, och det i rapportens tabeller som är gränssnittets. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma. Före och efter står i `docs/stilprov/finish-*.jpg`.
