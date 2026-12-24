@@ -18,7 +18,7 @@ public static class WarmStart
         "effekter/effekter@2x", "liv/liv@2x", "buildings/byggplats_1x1", "buildings/byggplats_2x2", "buildings/byggplats_3x3",
         "terrain/mark_gras@2x", "terrain/mark_ang@2x", "terrain/mark_skog@2x", "terrain/mark_myr@2x",
         "terrain/mark_vatten@2x", "terrain/mark_grus@2x", "terrain/mark_sten@2x", "terrain/mark_jord@2x", "terrain/mark_brus",
-        "terrain/ark_trad@2x", "terrain/ark_smasaker@2x", "terrain/ark_murar@2x",
+        "terrain/ark_trad@2x", "terrain/ark_smasaker@2x", "terrain/ark_murar@2x", "gomt/gomt@2x",
     };
 
     private static bool _begun;

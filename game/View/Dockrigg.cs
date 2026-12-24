@@ -10,12 +10,12 @@ namespace Hallonkriget.Game.View;
 public enum DollView { Side, Front, Back }
 
 /// <summary>
-/// Riggarna från art/people/folk.py och art/animals/djur.py: atlasen med delar, skeletten med sina
+/// Riggarna från art/people/folk.py, art/animals/djur.py och art/gomt/figurer.py: atlasen med delar, skeletten med sina
 /// rörelser och figurerna. Läses en gång, på en egen tråd (WarmStart). Formatet står i art/people/README.md.
 /// </summary>
 public static class DollLibrary
 {
-    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur" };
+    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer" };
     private static readonly string[] ViewNames = { "sida", "fram", "bak" };
 
     private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets);

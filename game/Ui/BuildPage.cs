@@ -95,7 +95,7 @@ public partial class BuildPage : Page
     private Control Group(string name, List<BuildingDef> houses, float width, bool first)
     {
         var line = new SectionTitle(name);
-        if (first) line.AddChild(Material());
+        if (first) line.AddChild(InStock());
         var row = Grid(Columns);
         foreach (var def in houses) row.AddChild(House(def, Icons.House(def, Hud.Faction)));
         var group = new VBoxContainer { CustomMinimumSize = new Vector2(width, 0) };
@@ -105,7 +105,7 @@ public partial class BuildPage : Page
     }
 
     /// <summary>Bräderna och stenen som inte är lovade till något bygge.</summary>
-    private Control Material()
+    private Control InStock()
     {
         var row = Row(8);
         row.MouseFilter = MouseFilterEnum.Stop;
