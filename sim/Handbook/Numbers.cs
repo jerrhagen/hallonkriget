@@ -186,6 +186,7 @@ public sealed class Numbers
         "regel.falla_skada" => GameState.TrapDamage,
         "regel.forsvar" => GameState.CaptureRadius,
         "regel.mejeribilen" => GameClock.DairyHour,
+        "regel.start_klockan" => GameClock.StartHour,
         "regel.granar" => GameMap.TreesPerTile,
         "regel.vecka_minuter" => GameClock.WeekTicks / (60 * GameState.TicksPerSecond),
         "regel.forsta_hungriga" => FirstHungryMinute(),

@@ -313,7 +313,7 @@ public class AllBuildingsTests
         Assert.Equal(1, hall.OutputCount(G("traktor")));
     }
 
-    /// <summary>Mejeribilen kommer klockan sex varje morgon utom på söndagen, och köper all mjölk som står på pallen.</summary>
+    /// <summary>Mejeribilen kommer klockan åtta varje morgon utom på söndagen, och köper all mjölk som står på pallen.</summary>
     [Fact]
     public void MilkStandTradesAllItsMilkForCoffeeEveryMorningButSunday()
     {
@@ -324,8 +324,8 @@ public class AllBuildingsTests
         for (int i = 0; i < 4; i++) pall.PutInput(G("mjolk"));
 
         const int day = GameClock.WeekTicks / 7, soon = 20;
-        int morning = day / 4;
-        Run(s, morning - s.TickCount - 5);
+        int morning = GameClock.At(0, GameClock.DairyHour);
+        Run(s, morning - s.Clock - 5);
         Assert.Equal(0, pall.OutputCount(G("kaffe")));
         Run(s, soon);
         Assert.Equal(4, pall.OutputCount(G("kaffe")));
@@ -343,7 +343,7 @@ public class AllBuildingsTests
 
         // Söndag: ingen mejeribil.
         while (pall.TakeOutput(G("kaffe"))) { }
-        while (!GameClock.IsSunday(s.TickCount)) Run(s, 1);
+        while (!GameClock.IsSunday(s.Clock)) Run(s, 1);
         for (int i = 0; i < 2; i++) pall.PutInput(G("mjolk"));
         Run(s, day);
         Assert.Equal(0, pall.OutputCount(G("kaffe")));

@@ -87,6 +87,7 @@ public sealed partial class GameState
         UpdateGroups();
         NoteStandingSoldiers();
         NoteSoldiers();
+        CountGuests();
         FadeTraffic();
         foreach (var p in _people)
         {
@@ -183,7 +184,7 @@ public sealed partial class GameState
     /// <summary>Går det en väg mellan två dörrar, för den som går till fots?</summary>
     private bool Connected(TilePoint a, TilePoint b) => Paths.CanReach(a, b, MoveClass.Foot);
 
-    /// <summary>Räknar ut vägen dit. Står personen redan där är den framme direkt.</summary>
+    /// <summary>Räknar ut vägen dit. Står personen redan där är den framme direkt. Bäraren tar hellre stigen än genar över gräset.</summary>
     private bool WalkTo(Person p, TilePoint destination)
     {
         p.Path.Clear();
@@ -191,7 +192,7 @@ public sealed partial class GameState
         p.StepProgress = p.StepTotal = 0;
         p.From = p.Tile;
         if (p.Tile == destination) return true;
-        if (!Paths.FindPath(p.Tile, destination, MoveOf(p), p.Path, IsInTheEast(p.Owner)))
+        if (!Paths.FindPath(p.Tile, destination, MoveOf(p), p.Path, IsInTheEast(p.Owner), p.Role == PersonRole.Carrier ? Data.CarrierOffPath : 0))
         {
             p.Path.Clear();
             return false;
@@ -305,6 +306,10 @@ public sealed partial class GameState
 
             case PersonJob.ToEat:
                 ArriveAtTable(p);
+                break;
+
+            case PersonJob.Eating:
+                Eat(p);
                 break;
 
             case PersonJob.ToHome:

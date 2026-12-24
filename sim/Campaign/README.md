@@ -18,6 +18,7 @@ Tidningen som följer efter bildsidan står i `data/tidningen.json` och skrivs a
 | Fält | Vad det är |
 | --- | --- |
 | `id`, `name`, `date`, `map`, `seed` | kartan är filens namn i `maps/`. Fröet är alltid detsamma |
+| `weekday`, `hour` | veckodagen (`mandag`–`sondag`, samma som i `date`) och timmen då uppdraget börjar. Utelämnat: måndag klockan sex. En speltimme är en vecka, så lanthandeln är stängd ungefär 8,5 minuter på söndagen. En minut i uppdraget är 2,8 timmar på klockan |
 | `pin` | var nålen sitter på kartbordets karta, i tusendelar |
 | `before` | berättelsen på bildsidan före uppdraget, en lista med stycken. Bilden är `game/art/berattelse/<id>_fore.webp` |
 | `before_date` | dagen den handlar om, om den inte är uppdragets |

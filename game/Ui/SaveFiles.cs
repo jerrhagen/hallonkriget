@@ -12,9 +12,9 @@ using SimReplay = Hallonkriget.Sim.Replay.Replay;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>En sparfil: vad det är för match, hur långt den har kommit, och varför den inte går att öppna om den inte gör det.</summary>
-public sealed record SaveFile(string Path, DateTime Saved, string Title, int Tick, string? Problem)
+public sealed record SaveFile(string Path, DateTime Saved, string Title, int Clock, string? Problem)
 {
-    public string Progress => Catalog.Clock(Tick);
+    public string Progress => Catalog.Clock(Clock);
 
     public bool IsAutomatic => System.IO.Path.GetFileName(Path).StartsWith(AutoSaves.SavePrefix);
 
@@ -78,9 +78,10 @@ public static class SaveFiles
                 bytes = File.ReadAllBytes(path);
                 var replay = SimReplay.FromBytes(bytes);
                 var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
+                var mission = replay.MissionId.Length == 0 ? null : data.Campaign.Find(replay.MissionId);
                 string name = replay.MissionId.Length == 0 ? $"{MapInfo.NameOf(replay.Map.Id)}, {Catalog.Name(replay.Players[0].Faction)}{(replay.Start == Hallonkriget.Sim.MatchStart.Quick ? ", snabbstart" : "")}{(replay.Victory == Hallonkriget.Sim.VictoryRule.StoresOnly && replay.Map.Thicket is not null ? ", bara bodarna" : "")}"
-                    : data.Campaign.Find(replay.MissionId) is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
+                    : mission is { } m ? $"Uppdrag {m.Number}, {m.Name}" : "Ett uppdrag i kampanjen";
+                list.Add(new SaveFile(path, File.GetLastWriteTime(path), name, (mission?.ClockStart ?? GameClock.At(0, GameClock.StartHour)) + replay.EndTick, VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
             {

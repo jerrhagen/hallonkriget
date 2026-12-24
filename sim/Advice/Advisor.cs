@@ -503,7 +503,7 @@ public sealed class Advisor
         }
 
         // Lördag och lite kaffe: lanthandeln är stängd i morgon.
-        if (kaffe >= 0 && GameClock.Weekday(s.TickCount) == 5 && coffee <= 2)
+        if (kaffe >= 0 && GameClock.Weekday(s.Clock) == 5 && coffee <= 2)
             found[(int)WarningKind.LowCoffeeSaturday] = (true, coffee, -1, -1);
 
         // En färdig byggnad som saknar arbetare, och ingen med yrket finns.

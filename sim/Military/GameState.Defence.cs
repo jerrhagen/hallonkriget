@@ -433,7 +433,7 @@ public sealed partial class GameState
                 if (!b.IsTaken) allTaken = false;
             }
             foreach (var p in _people)
-                if (p.Owner == player.Id && p.Role == PersonRole.Soldier && p.Job is PersonJob.Soldiering or PersonJob.Idle or PersonJob.ToEat)
+                if (p.Owner == player.Id && p.Role == PersonRole.Soldier && p.Job is PersonJob.Soldiering or PersonJob.Idle or PersonJob.ToEat or PersonJob.Eating)
                 {
                     soldiers = true;
                     break;
