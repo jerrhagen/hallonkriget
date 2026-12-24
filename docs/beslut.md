@@ -2,6 +2,25 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Det gömda (F12)
+
+Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och ingen annanstans: ändringsloggen säger bara att det finns något.
+
+**Bara vy och ljud.** Inget av det finns i reglerna, kontrollsumman, reprisen eller nätspelet. Matchens frö bestämmer vad som händer och när, så samma match har samma saker gömda, men mot andra får var och en sina egna. Ett klick på något gömt gör också det som klicket annars skulle ha gjort.
+
+**Får aldrig vara i vägen.**
+
+- *Ingen skylt för den som bygger nära.* Radion sade en rad var elfte sekund så länge man var inzoomad på sin egen stuga. Nu växer pausen för den som sitter kvar, upp till fyrtiofem sekunder.
+- *Aldrig bakom papper.* Det som kommer fram i bilden väljer en plats där topplisten, ställningen och rådgivarens bubbla inte ligger över (`Secrets.InTheClear`).
+- *Tröttnar gör man på riktigt.* Den som har klickat bort Sixten eller Major får klara sig utan honom en dryg minut, också när rådgivaren varnar för något. Bara riktig fara går före.
+- *De gamla tomtarna* är figurerna som spelet hade innan de ritades om (F10), med bollnäsa och toppluva. De kommer på julafton, ställer ner gröten och går hem. Resten av året är de borta, som bestämt.
+
+**Radion står i fönstret** på båda gårdarna, också för den som inte lyssnar. Det som bara finns som text är ingen upptäckt.
+
+**Årets dagar följer datorns klocka**, inte spelets. Kriget pågår i juli, men den som spelar på julafton är den som ska få besök.
+
+**Natten är förberedd men inte byggd.** Det som ska lysa har ett sken som är osynligt tills någon säger att det är mörkt. Vad F15 behöver göra står under På natten i `docs/gomt.md`.
+
 ## 2026-12-24: Styrningen flyttar till molnet
 
 Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.

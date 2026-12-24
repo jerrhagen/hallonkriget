@@ -34,7 +34,7 @@ public sealed class RadioSecret : Secret
         _order = _order.Select(i => (i + from) % _order.Length).ToArray();
         _paper = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Theme = Style.Build() };
         _paper.AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
-        _text = Style.Wrapped(Style.Text("", 13, Style.Faded), 230);
+        _text = Style.Wrapped(Style.Tale("", Style.Reading(16)), 260);
         _text.HorizontalAlignment = HorizontalAlignment.Center;
         _text.MouseFilter = Control.MouseFilterEnum.Ignore;
         _paper.AddChild(_text);

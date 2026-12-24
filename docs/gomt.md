@@ -4,14 +4,14 @@ Varning: här står allt som är gömt i spelet. Den som hellre hittar det själ
 
 Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontrollsumman, reprisen eller nätspelet, och ett klick på dem gör också det som klicket annars skulle ha gjort. Var i matchen de händer bestäms av matchens frö, så samma match har samma saker gömda. Mot andra spelare får var och en sina egna.
 
-**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag. I en följd för `Regi.cs` heter det `gomt:<namn>`.
+**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag, och `--morker=0.7` att det är natt. I en följd för `Regi.cs` heter det `gomt:<namn>`.
 
 ## Det man klickar på
 
 | Vad | `--gomt=` | Hur det hittas |
 | --- | --- | --- |
 | **Sixten tröttnar** | `sixten` | Klicka på honom. En rad per klick, vid musen, och efter åtta går han under stugan i en dryg minut. Nästa gång har han kortare stubin och andra rader, i tre omgångar. Den som klickar medan han är borta får veta det |
-| **Major för protokoll** | `sixten` | Likadant på Storgården, men han antecknar, och till sist går han rond och sitter med ryggen hitåt. Grannens djur svarar också, inte vänligt |
+| **Major för protokoll** | `sixten` | Likadant på Storgården, men han antecknar, och till sist går han rond och sitter med ryggen hitåt. Den som är på ett ärende går inte ifrån det. Grannens djur svarar också, inte vänligt |
 | **Hönan värper** | `honan` | Tio klick på samma höna. Ligger ägget kvar i åttio sekunder kläcks det, och kycklingen går efter en höna resten av matchen. Klicka på den med |
 | **Gåsen jagar musen** | `honan` | Tre klick på samma gås i Gåshagen. Hon följer muspekaren i åtta sekunder, två rutor utanför hagen, och hugger efter den. De andra djuren hoppar till och låter |
 | **Fågelskrämman vänder sig** | `skramman` | Klicka på den och ta bort musen. Den vänder sig först när ingen är där. Ibland har den gjort det av sig själv medan Åkern var utanför bilden |
@@ -24,7 +24,7 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 
 | Vad | `--gomt=` | Hur det hittas |
 | --- | --- | --- |
-| **Radion i köksfönstret** | `radion` | Zooma in på den egna stugan när det är lugnt och vänta två sekunder. Tjugo rader ur sändningen, efterdyningar av finalen den 29 juni, och gårdens vals genom en liten högtalare när musiken har paus |
+| **Radion i köksfönstret** | `radion` | Radion står alltid i fönstret längst till vänster, på båda gårdarna. Zooma in på det egna huset när det är lugnt och vänta två sekunder. Tjugo rader ur sändningen, efterdyningar av finalen den 29 juni, och gårdens vals genom en liten högtalare när musiken har paus. Pausen mellan raderna växer för den som sitter kvar, från sex sekunder till fyrtiofem |
 | **Sputnik 3** | `sputnik` | En gång per match, klockan tio på kvällen någon av dag ett till fyra. Den säger pip. De som står still tittar upp, och loggen noterar ett föremål |
 | **Mejeribilen** | `bilen` | Går längs landsvägen varje morgon utom söndag och är halvvägs klockan sex. Väntar på den som står i vägen och tutar, också på den som klickar |
 | **Annonserna** | `annonsen` | I loggen, varannan dag. Ingen läser upp dem |
@@ -36,7 +36,7 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 | --- | --- | --- |
 | **Älgen** | `algen` | I sex matcher av tio, efter minut 10–34. Den väntar i nio minuter på att det ska bli strid och går då rakt genom den: alla inom två rutor slutar slåss och tittar. Annars går den tvärs över det man tittar på. Stannar halvvägs och ser på den som spelar. Klicka på den, så gör den det igen |
 | **Det i tjärnen** | `tjarnen` | I var tionde match, en gång, när vattnet har varit i bild i nio sekunder och det är lugnt |
-| **Skvadern** | `skvader` | I var tredje match, när någon har zoomat in mot skogsbrynet och väntat i sex sekunder. Den flyger när musen kommer nära |
+| **Skvadern** | `skvader` | I var tredje match, när någon har zoomat in mot skogsbrynet och väntat i sex sekunder. Den sitter i gräset nedanför eller vid sidan av skogen, aldrig bakom en skylt. Den flyger när musen kommer nära |
 | **Hatten** | `hatten` | I två matcher av tre, två gånger. En man springer efter |
 
 ## För den som har spelat Knights and Merchants
@@ -53,10 +53,21 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 | Skärtorsdag till annandag påsk | `pask`, `honan` | Äggen som hönan värper är målade |
 | 1 april | `0401` | Sixten heter Major och Major heter Sixten. Ingen av dem säger något om det |
 | Torsdag till söndag vid midsommar | `midsommar`, `midsommar` | Majstången står på gården, och de lediga dansar runt den |
-| 14 juli | `0714`, `flaggan` | Flaggan hissas på båda gårdarna. På Torpet står det en pannkakstårta vid trappan: Sixten fyller år |
+| 14 juli | `0714`, `flaggan` | Flaggan hissas på båda gårdarna. Storgården har redan en stång och tar ner vimpeln för dagen. På Torpet står det en pannkakstårta vid trappan: Sixten fyller år |
 | 7–31 augusti | `0815`, `kraftskiva` | Kräftskiva med lyktor och måne. De lediga sätter sig |
 | 13 december | `1213`, `lucia` | Hönsen går Lucia, från hönshuset och runt gården, en gång per speldag |
 | 24–26 december | `1224`, `jul` | De gamla figurerna, med röd bollnäsa och toppluva, kommer fram under stugan med lykta, gröt och sked. Fatet är tomt nästa gång man tittar |
+
+## På natten
+
+Spelet har ingen natt förrän dygnets ljus är byggt (F15). Det som ska lysa då är klart och väntar: Sputnik, tomtens lykta, luciakronan, kräftskivans lyktor och måne, och skalan på radion har var sitt sken (`Glow.cs`). `--morker=0.7` lägger en blå hinna över gården så att det går att se.
+
+Det F15 behöver göra:
+
+1. Sätta `Glow.Darkness` i varje bildruta, från 0 på dagen till 1 när det är som mörkast.
+2. Ta bort klassen `Dusk` och argumentet `--morker`, eller låta argumentet styra det nya ljuset.
+3. Lägga mörkret under lagret `Glow.Layer` (60) om det är en hinna över bilden. En `CanvasModulate` räcker inte: marken, skogen, växterna och tvätten har egna skuggare utan ljussättning och förblir ljusa.
+4. Låta tomtarna och Lucia komma när det är mörkt. I dag kommer de tolv respektive åtta sekunder in i matchen, och sedan en gång per speldag (`_next` i `Feasts.cs`). Sputnik går redan klockan tio på kvällen.
 
 ## I dagboken
 
