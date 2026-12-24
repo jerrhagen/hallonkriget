@@ -224,7 +224,7 @@ Allt är kört i en molnbehållare med Linux, .NET 8 och Godot 4.4.1. Talen här
 
 | Kommando | Resultat |
 |---|---|
-| `dotnet test -c Release` | Grönt på `feb5a97`: 1 009 av 1 009 i `sim.tests` och 56 av 56 i `net.tests` |
+| `dotnet test -c Release` | Grönt på `feb5a97`, och igen på `8afd43f` efter sammanslagningen med main vid `6685e62` (de som väntar vid bygget: bara vyn, inget i `sim/`, `net/` eller `data/`): 1 009 av 1 009 i `sim.tests` och 56 av 56 i `net.tests` |
 | `dotnet build` i `game/` | Utan fel och varningar |
 | `HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests\|InspectionTests\|LookingTests\|BrokenSaveTests\|ScratchTests\|SaveMidBattleTests"` | Arton av nitton i första körningen: varuräkningen föll på katten som tog en sak till (se ovan). Efter rättningen går varuräkningen igenom, 20 matcher och tio uppdrag. De andra: 20 matcher och 20 uppdrag med inspektion, 516 000 frågor på var och en av två kartor, 6 000 trasiga filer lästa (4 223 vägrade) och 709 spelade, 6 000 trasiga filer med bild (722 vägrade, 162 lästa ur bilden, resten ur reprisen), tre matcher på 90 minuter med skräp i arbetsminnet (strid i 17 000, 9 700 och 34 000 tick), och samma tre bytta mot sin egen ögonblicksbild 279, 178 och 360 gånger |
 | `HALLON_LANGKORNING=1 dotnet test sim.tests -c Release --filter NothingGetsStuck` | Femton matcher på upp till fyra timmar, inget fastnade. Kört före de två sista rättningarna, som inte ändrar datorns matcher (se `prestanda summor`). Hallonbacken med lätt dator hade ingen vinnare efter fyra timmar. I den andra omgången, före rättningen i vägsökningen: en bärare inmurad på Grannarna i minut 42 |
