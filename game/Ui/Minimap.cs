@@ -240,6 +240,13 @@ public partial class Minimap : Control
             var tile = State.GroupCenter(g);
             var foot = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
             var top = foot - new Vector2(0, 9.5f);
+            if (_hud.SelectedGroups.Contains(g.Id))
+            {
+                // Den valda gruppen syns här, också när kameran tittar någon annanstans: det är den som ett högerklick skickar.
+                _ink.Disc(foot, 4.6f, Style.Ink);
+                _ink.Disc(foot, 3.8f, Style.PaperLight);
+                _ink.Disc(foot, 2f, ColorOf(g.Owner, _hud.Me, players));
+            }
             _ink.Line(foot, top, Style.Ink, 0.5f);
             var cloth = new[] { top, top + new Vector2(7.5f, 2.3f), top + new Vector2(0, 4.6f) };
             _ink.Shape(cloth, ColorOf(g.Owner, _hud.Me, players));
