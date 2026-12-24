@@ -2,7 +2,7 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
-## 2026-12-23: Balansen efter snåret, närstriden och lägrens starter (F7a)
+## 2026-12-24: Balansen efter snåret, närstriden och lägrens starter (F7a)
 
 ### Varför den rubbades
 
