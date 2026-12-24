@@ -31,7 +31,10 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 **Kontrollerat.** `dotnet test -c Release`: 1081 + 106 gröna, med samma regelversion och samma kontrollsummor som main, så reglerna är orörda. Spelet bygger. `python tools/slumpklick.py match --klick 6000`: tre matcher utan fel. Granskat i bild i zoom 0,5, 1,0 och 1,7 på Grannarna och Myrbäcken: hus i en backe som faller åt söder, åt norr och åt väster, två hus på samma avsats, ett bygge medan marken jämnas, och datorns gård efter 44 minuter. Där syntes låga avsatser först som tunna mörka ramar runt tomterna; därför ritas ingen mur och ingen slänt under drygt två steg.
 
-**Mätt mot main före andra delen** (`tools/matspelet.py`). MÄTNING
+**Mätt mot main före andra delen** (`ee42cfe`, `python tools/matspelet.py timme --mot …`, Hallonbacken efter en timme, bästa av två varv, mjukvarurendering). Ritanrop före och efter: i den vanliga vyn 189 och 189 i zoom 1,7, 212 och 212 i zoom 1,0 och 1124 och 1124 i zoom 0,2. Vid en kulle med hus tio rutor från stugan (`--kamera=47,30`) 178 och 194 i zoom 1,7, 602 och 618 i zoom 1,0 och 1061 och 1061 i zoom 0,2. Tiden per bildruta (kod och omritning) är 1,8–2,7 ms före och 1,7–2,7 efter, noderna 65 fler av 21 400, och programmet tar 15–18 MB mer av 1 550, varav sex eller sju är de nya bilderna.
+
+- *Första mätningen visade två fel.* Med hela kartan i bild var ritanropen hälften fler (1689 mot 1124), och vid kullen dubbelt så många (369 mot 178): varje liten yta i en avsats var ett eget ritanrop. Nu ritas en avsats som sex nät, ett per lager (skuggan på gårdsplanen, slänten, muren, tusch och skuggor, gräskanten, småsakerna), och under zoom 0,3 ritas den inte alls.
+- *Streckens nät finns bara för det som är i bild.* Först hade hela kartan sina nät hela tiden, och programmet tog 55–90 MB mer. Bitarna ritas nu när de kommer in i bilden, högst sex per bildruta, och släpps när de har lämnat den.
 
 **Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
 

@@ -14,9 +14,10 @@ namespace Hallonkriget.Game.View;
 ///
 /// Strecken ligger på marken, under allt som står, där inget är byggt eller trampat: på gläntan och ängen, och mellan
 /// buskarna i snåret, plommonträden och stenarna, så att det syns att de står högre upp eller längre ner i backen.
-/// De räknas ur kartans höjder och rutans egen slump, så samma karta ger samma streck, och de ritas om bara där
-/// marken eller det som står på den har ändrats (bitar om sex gånger sex rutor, ett nät per bit). På långt håll
-/// tonas de bort: där säger laveringen redan allt, och strecken hade bara blivit grus.
+/// De räknas ur kartans höjder och rutans egen slump, så samma karta ger samma streck. Kartan är delad i bitar om
+/// sex gånger sex rutor med ett nät per bit, och bara bitarna i bild har ett: de ritas när de kommer in i bilden och
+/// släpps när de har lämnat den, och ritas om där marken eller det som står på den har ändrats. På långt håll
+/// tonas strecken bort: där säger laveringen redan allt, och strecken hade bara blivit grus.
 ///
 /// Noden ritar hela kartan själv, så Relief följer den inte: varje punkt lyfts med Lay.Point när nätet byggs.
 /// </summary>
@@ -28,6 +29,9 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     /// <summary>Flackare än så här (i steg mellan rutans högsta och lägsta hörn) ritas ingenting.</summary>
     private const int Gentlest = 3;
 
+    /// <summary>Så många bitar ritas högst på en bildruta, så att en snabb flytt av kartan inte hackar.</summary>
+    private const int PerFrame = 6;
+
     /// <summary>Strecken syns fullt från den här zoomen och inte alls under den andra.</summary>
     private const float FullFrom = 0.85f, GoneBelow = 0.5f;
 
@@ -37,7 +41,8 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     private readonly GameMap _map;
     private readonly int _cols, _rows;
     private readonly MeshInstance2D?[] _bits;
-    private readonly HashSet<int> _stale = new();
+    private readonly HashSet<int> _stale = new(), _drawn = new();
+    private (int X0, int X1, int Y0, int Y1) _seen;
     private readonly List<Vector2> _points = new();
     private readonly List<Color> _colors = new();
     private readonly List<int> _corners = new();
@@ -51,26 +56,59 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
         _bits = new MeshInstance2D?[_cols * _rows];
     }
 
-    /// <summary>Tonar bort strecken på långt håll.</summary>
-    public void Show(float zoom)
+    /// <summary>
+    /// Tonar bort strecken på långt håll, och ser till att bitarna i bild finns. view är det som syns, räknat på marken.
+    /// Bara bitarna i och strax utanför bilden har ett nät: på långt håll syns inga streck, och på nära håll ryms bara
+    /// ett tiotal bitar i bild, så resten av kartan kostar varken minne eller noder. Högst några bitar ritas per bildruta.
+    /// </summary>
+    public void Show(float zoom, Rect2 view)
     {
         float alpha = Mathf.SmoothStep(GoneBelow, FullFrom, zoom);
         Visible = alpha > 0.01f;
         Modulate = new Color(1, 1, 1, alpha);
+        if (!Visible) return;
+
+        var near = view.Grow(Bit * T * 0.5f);
+        int x0 = Mathf.Clamp(Mathf.FloorToInt(near.Position.X / (Bit * T)), 0, _cols - 1), x1 = Mathf.Clamp(Mathf.FloorToInt(near.End.X / (Bit * T)), 0, _cols - 1);
+        int y0 = Mathf.Clamp(Mathf.FloorToInt(near.Position.Y / (Bit * T)), 0, _rows - 1), y1 = Mathf.Clamp(Mathf.FloorToInt(near.End.Y / (Bit * T)), 0, _rows - 1);
+        // Det som har hamnat långt utanför bilden släpps.
+        if (_drawn.Count > 0 && (x0 != _seen.X0 || x1 != _seen.X1 || y0 != _seen.Y0 || y1 != _seen.Y1))
+        {
+            _drawn.RemoveWhere(bit =>
+            {
+                int bx = bit % _cols, by = bit / _cols;
+                if (bx >= x0 - 1 && bx <= x1 + 1 && by >= y0 - 1 && by <= y1 + 1) return false;
+                _bits[bit]?.QueueFree();
+                _bits[bit] = null;
+                return true;
+            });
+        }
+        _seen = (x0, x1, y0, y1);
+        int budget = PerFrame;
+        for (int by = y0; by <= y1 && budget > 0; by++)
+        for (int bx = x0; bx <= x1 && budget > 0; bx++)
+        {
+            int bit = by * _cols + bx;
+            if (_drawn.Contains(bit) && !_stale.Contains(bit)) continue;
+            Redraw(bit);
+            _drawn.Add(bit);
+            _stale.Remove(bit);
+            budget--;
+        }
     }
 
-    /// <summary>Ritar om bitarna kring rutorna som har ändrats: marken, eller det som står på den.</summary>
+    /// <summary>Marken, eller det som står på den, har ändrats på rutorna: bitarna kring dem ritas om nästa gång de syns.</summary>
     public void Rebuild(IReadOnlyCollection<TilePoint> changed)
     {
-        _stale.Clear();
         foreach (var p in changed)
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++)
         {
             int x = p.X + dx, y = p.Y + dy;
-            if (x >= 0 && y >= 0 && x < _map.Width && y < _map.Height) _stale.Add(y / Bit * _cols + x / Bit);
+            if (x < 0 || y < 0 || x >= _map.Width || y >= _map.Height) continue;
+            int bit = y / Bit * _cols + x / Bit;
+            if (_drawn.Contains(bit)) _stale.Add(bit);
         }
-        foreach (int bit in _stale) Redraw(bit);
     }
 
     private void Redraw(int bit)

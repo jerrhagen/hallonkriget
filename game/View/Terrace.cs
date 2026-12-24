@@ -73,9 +73,18 @@ public partial class Terrace : Node2D
     /// <summary>Behöver huset en avsats? Bara det som har fått marken jämnad.</summary>
     public static bool Wanted(Building building) => !building.Def.IsWall && building.GroundWorkTotal > 0;
 
+    /// <summary>
+    /// Kamerans zoom, satt av WorldView. På långt håll är en mur några få bildpunkter hög, och varje avsats kostar ett
+    /// tiotal ritanrop: med hela kartan i bild blev det hälften fler ritanrop än utan avsatser. Under HideBelow ritas de inte.
+    /// </summary>
+    public static float Zoom { get; set; } = 1;
+
+    private const float HideBelow = 0.3f;
+
     /// <summary>Följer jämningen och grannarna. Ritar om bara när något av dem har ändrats.</summary>
     public void Sync()
     {
+        Visible = Zoom >= HideBelow;
         float share = _building.GroundWorkTotal == 0 ? 0 : 1 - _building.GroundWork / (float)_building.GroundWorkTotal;
         long around = Around();
         if (share == _share && around == _around) return;
@@ -112,9 +121,77 @@ public partial class Terrace : Node2D
         return id > 0 && id != _building.Id + 1 && !_state.Buildings[id - 1].Def.IsWall ? 3 + id : 0;
     }
 
+    /// <summary>
+    /// Avsatsen ritas i sex lager, vart och ett ett enda nät och ett enda ritanrop: skuggan på gårdsplanen, slänten,
+    /// muren, tusch och skuggor ovanpå, gräskanten och småsakerna. Förut var varje liten yta ett eget ritanrop, och
+    /// en gård i en backe fördubblade antalet ritanrop i bilden.
+    /// </summary>
+    private readonly Layer _under = new(), _earth = new(), _stone = new(), _over = new(), _fringe = new(), _small = new();
+
+    /// <summary>Trianglar som väntar på att bli ett nät.</summary>
+    private sealed class Layer
+    {
+        private readonly List<Vector2> _points = new(), _uvs = new();
+        private readonly List<Color> _colors = new();
+        private readonly List<int> _corners = new();
+        private ArrayMesh? _mesh;
+
+        public Texture2D? Texture { get; set; }
+
+        public void Clear()
+        {
+            _points.Clear();
+            _uvs.Clear();
+            _colors.Clear();
+            _corners.Clear();
+        }
+
+        /// <summary>En konvex yta, som en solfjäder från första hörnet. Utan uvs är den bara färg.</summary>
+        public void Fan(Vector2[] points, Color[] colors, Vector2[]? uvs = null)
+        {
+            int first = _points.Count;
+            for (int i = 0; i < points.Length; i++)
+            {
+                _points.Add(points[i]);
+                _colors.Add(colors[i]);
+                _uvs.Add(uvs is null ? Vector2.Zero : uvs[i]);
+            }
+            for (int i = 1; i + 1 < points.Length; i++)
+            {
+                _corners.Add(first);
+                _corners.Add(first + i);
+                _corners.Add(first + i + 1);
+            }
+        }
+
+        public void Draw(CanvasItem on)
+        {
+            if (_corners.Count == 0) return;
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = _points.ToArray();
+            arrays[(int)Mesh.ArrayType.Color] = _colors.ToArray();
+            arrays[(int)Mesh.ArrayType.TexUV] = _uvs.ToArray();
+            arrays[(int)Mesh.ArrayType.Index] = _corners.ToArray();
+            // Nätet hålls kvar här: ritanropet pekar på det tills nästa omritning.
+            _mesh = new ArrayMesh();
+            _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            on.DrawMesh(_mesh, Texture);
+        }
+    }
+
     public override void _Draw()
     {
         if (_share <= 0 || _wall is null || _bank is null || _edge is null) return;
+        foreach (var layer in new[] { _under, _earth, _stone, _over, _fringe, _small }) layer.Clear();
+        (_earth.Texture, _stone.Texture, _fringe.Texture) = (_bank, _wall, _edge);
+        Compose();
+        foreach (var layer in new[] { _under, _earth, _stone, _over, _fringe, _small }) layer.Draw(this);
+    }
+
+    /// <summary>Lägger avsatsens alla ytor i sina lager.</summary>
+    private void Compose()
+    {
         var map = _state.Map;
         var def = _building.Def;
         int x0 = _building.Origin.X, y0 = _building.Origin.Y, w = def.Width, h = def.Height, level = _building.GroundLevel;
@@ -258,7 +335,7 @@ public partial class Terrace : Node2D
         {
             var a = inner[i] + (centre - inner[i]).Normalized() * 13;
             var b = inner[i + 1] + (centre - inner[i + 1]).Normalized() * 13;
-            DrawPolygon(new[] { inner[i], inner[i + 1], b, a }, new[] { Shadow with { A = 0.22f }, Shadow with { A = 0.22f }, Shadow with { A = 0 }, Shadow with { A = 0 } });
+            _under.Fan(new[] { inner[i], inner[i + 1], b, a }, new[] { Shadow with { A = 0.22f }, Shadow with { A = 0.22f }, Shadow with { A = 0 }, Shadow with { A = 0 } });
         }
         // Själva slänten.
         for (int i = 0; i + 1 < outer.Count; i++)
@@ -272,7 +349,7 @@ public partial class Terrace : Node2D
             Vector2 a = outer[i] + (inner[i] - outer[i]) * 0.5f, b = outer[i + 1] + (inner[i + 1] - outer[i + 1]) * 0.5f;
             if (a.DistanceTo(outer[i]) > 16) a = outer[i] + (inner[i] - outer[i]).Normalized() * 16;
             if (b.DistanceTo(outer[i + 1]) > 16) b = outer[i + 1] + (inner[i + 1] - outer[i + 1]).Normalized() * 16;
-            DrawPolygon(new[] { outer[i], outer[i + 1], b, a }, new[] { Shadow with { A = 0.5f }, Shadow with { A = 0.5f }, Shadow with { A = 0 }, Shadow with { A = 0 } });
+            _over.Fan(new[] { outer[i], outer[i + 1], b, a }, new[] { Shadow with { A = 0.5f }, Shadow with { A = 0.5f }, Shadow with { A = 0 }, Shadow with { A = 0 } });
         }
 
         // En rot som hänger ner ur kanten och en sten som spaden gick runt, där slänten är hög nog att rymma dem.
@@ -284,8 +361,8 @@ public partial class Terrace : Node2D
             {
                 var at = outer[i] + new Vector2(0, 5);
                 var root = new[] { at, at + new Vector2(r.Range(-5, 5), tall * 0.22f), at + new Vector2(r.Range(-9, 9), tall * 0.42f), at + new Vector2(r.Range(-12, 12), tall * r.Range(0.5f, 0.7f)) };
-                DrawPolyline(root, Root, 1.5f, true);
-                DrawLine(root[1], root[1] + new Vector2(r.Range(-9, 9), r.Range(6, 11)), Root with { A = 0.6f }, 1.0f, true);
+                Stroke(root, Root, 1.5f);
+                Line(root[1], root[1] + new Vector2(r.Range(-9, 9), r.Range(6, 11)), Root with { A = 0.6f }, 1.0f);
             }
             else if (r.Chance(0.11f))
                 Put(TerrainArt.Pick("sten", r.Next() * 0.5f), outer[i] + new Vector2(r.Range(-4, 4), tall * r.Range(0.4f, 0.75f)), r.Range(0.55f, 0.85f));
@@ -308,8 +385,17 @@ public partial class Terrace : Node2D
     private static float Wave(float t) => 0.6f * Mathf.Sin(t) + 0.4f * Mathf.Sin(t * 2.3f + 1.3f);
 
     /// <summary>En bild ur terrängens ark med foten i punkten.</summary>
-    private void Put(TerrainSprite sprite, Vector2 foot, float scale) =>
-        DrawTextureRectRegion(sprite.Texture, new Rect2(foot - sprite.Foot * scale, sprite.Size * scale), sprite.Region);
+    private void Put(TerrainSprite sprite, Vector2 foot, float scale)
+    {
+        var at = new Rect2(foot - sprite.Foot * scale, sprite.Size * scale);
+        var from = new Rect2(sprite.Region.Position / sprite.Sheet, sprite.Region.Size / sprite.Sheet);
+        if (_small.Texture is null) _small.Texture = sprite.Texture;
+        // Tuvorna och stenarna ligger i samma ark. Skulle en bild komma ur ett annat ritas den inte, hellre än fel.
+        if (_small.Texture != sprite.Texture) return;
+        _small.Fan(new[] { at.Position, new Vector2(at.End.X, at.Position.Y), at.End, new Vector2(at.Position.X, at.End.Y) },
+            new[] { Lit, Lit, Lit, Lit },
+            new[] { from.Position, new Vector2(from.End.X, from.Position.Y), from.End, new Vector2(from.Position.X, from.End.Y) });
+    }
 
     // ---- Muren ----
 
@@ -322,8 +408,8 @@ public partial class Terrace : Node2D
         var points = new[] { new Vector2(xa, y), new Vector2(xb, y), new Vector2(xb, y + yb), new Vector2(xa, y + ya) };
         Paint(texture, points, tint);
         // Tusch längs kanten där ytan möter avsatsen, och tunnare längs den andra.
-        DrawLine(points[0], points[1], Ink with { A = 0.42f }, 1.2f, true);
-        DrawLine(points[3], points[2], Ink with { A = 0.38f }, 1.1f, true);
+        Line(points[0], points[1], Ink with { A = 0.42f }, 1.2f);
+        Line(points[3], points[2], Ink with { A = 0.38f }, 1.1f);
     }
 
     private void Paint(Texture2D texture, Vector2[] points, Color tint)
@@ -335,7 +421,21 @@ public partial class Terrace : Node2D
             uvs[i] = new Vector2((points[i].X + _shift) / Strip, points[i].Y / Strip);
             colors[i] = tint;
         }
-        DrawPolygon(points, colors, uvs, texture);
+        (texture == _wall ? _stone : _earth).Fan(points, colors, uvs);
+    }
+
+    /// <summary>Ett tuschstreck som en smal fyrkant, i lagret ovanpå muren och slänten.</summary>
+    private void Line(Vector2 a, Vector2 b, Color color, float width)
+    {
+        var across = b - a;
+        if (across.LengthSquared() < 0.01f) return;
+        across = new Vector2(-across.Y, across.X).Normalized() * (width * 0.5f);
+        _over.Fan(new[] { a + across, b + across, b - across, a - across }, new[] { color, color, color, color });
+    }
+
+    private void Stroke(Vector2[] points, Color color, float width)
+    {
+        for (int i = 0; i + 1 < points.Length; i++) Line(points[i], points[i + 1], color, width);
     }
 
     /// <summary>
@@ -352,7 +452,7 @@ public partial class Terrace : Node2D
             new Vector2(x + outward * wide, 0), new Vector2(x + outward * wide, foot), new Vector2(x, foot),
         };
         Paint(_wall!, points, tint);
-        DrawPolyline(new[] { points[0], points[1], points[2], points[3], points[4] }, Ink with { A = 0.45f }, 1.2f, true);
+        Stroke(new[] { points[0], points[1], points[2], points[3], points[4] }, Ink with { A = 0.45f }, 1.2f);
         Grass(new Vector2(Mathf.Min(x, x + outward * wide), foot), new Vector2(Mathf.Max(x, x + outward * wide), foot));
     }
 
@@ -367,7 +467,7 @@ public partial class Terrace : Node2D
         };
         float ua = (a.X + _shift * 3) / Strip, ub = (b.X + _shift * 3) / Strip;
         var uvs = new[] { new Vector2(ua, 0.02f), new Vector2(ub, 0.02f), new Vector2(ub, 0.98f), new Vector2(ua, 0.98f) };
-        DrawPolygon(points, new[] { Lit, Lit, Lit, Lit }, uvs, _edge);
+        _fringe.Fan(points, new[] { Lit, Lit, Lit, Lit }, uvs);
     }
 
     /// <summary>Trappan genom muren mitt för dörren: stenhällar som steg, ljusa ovanpå och mörka framtill.</summary>
@@ -383,11 +483,11 @@ public partial class Terrace : Node2D
             var riser = new[] { tread[3], tread[2], new Vector2(xb + wide, top + step), new Vector2(xa - wide, top + step) };
             Paint(_wall!, tread, Top);
             Paint(_wall!, riser, Riser);
-            DrawLine(tread[0], tread[1], Ink with { A = 0.55f }, 1.2f, true);
-            DrawLine(riser[0], riser[1], Ink with { A = 0.4f }, 1.0f, true);
-            DrawLine(tread[0], riser[3], Ink with { A = 0.6f }, 1.2f, true);
-            DrawLine(tread[1], riser[2], Ink with { A = 0.6f }, 1.2f, true);
+            Line(tread[0], tread[1], Ink with { A = 0.55f }, 1.2f);
+            Line(riser[0], riser[1], Ink with { A = 0.4f }, 1.0f);
+            Line(tread[0], riser[3], Ink with { A = 0.6f }, 1.2f);
+            Line(tread[1], riser[2], Ink with { A = 0.6f }, 1.2f);
         }
-        DrawLine(new Vector2(xa - (n - 1) * 1.5f, height), new Vector2(xb + (n - 1) * 1.5f, height), Ink with { A = 0.6f }, 1.3f, true);
+        Line(new Vector2(xa - (n - 1) * 1.5f, height), new Vector2(xb + (n - 1) * 1.5f, height), Ink with { A = 0.6f }, 1.3f);
     }
 }

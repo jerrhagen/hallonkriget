@@ -241,7 +241,8 @@ public partial class WorldView : Node2D
         foreach (var m in Mascots.All)
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
-        _slopes.Show(zoom);
+        _slopes.Show(zoom, near);
+        Terrace.Zoom = zoom;
         Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
