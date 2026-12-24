@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Stabiliteten (F7)
+
+Långa och hårda körningar av allt på en gång. Vad som kördes och vad det gav står i `docs/granskning/stabilitet.md`; här står bara det som ändrar hur vi gör.
+
+**Reglerna (`Replay.RulesVersion` 28).** Tre fel som gjorde att någon stod fast resten av matchen, och inget annat:
+
+- Sixten och Major går ut genom ett hus som ställs ut där de sitter, precis som folket redan gjorde.
+- En kaffedräng minns inte den som slog henne. Hon slår aldrig tillbaka, men räknades som i strid så länge fienden levde, och då kom ingen av de egna förbi henne.
+- Höns som är på väg till en loge efter skott går hela vägen. Förut vände de när vägen först ledde bort från logen, och så om igen.
+
+**Filer läses på ett enda sätt.** `GD.Load` finns bara i `Pictures`, som behåller det den läser, och i `HousePictures`, som släpper de stora bilderna på huvudtråden när ingen visar dem. Skälet är ett fel i Godot 4.4: samlar skräpsamlaren en resurs medan samma fil läses in igen tappar motorn bort handtaget. `LoadingTests` faller om någon läser på egen hand.
+
+**Samma besked överallt när en sparad match inte går att öppna.** F9 och Fortsätt säger nu samma sak som listan i menyn: andra regler, en nyare version eller en trasig fil.
+
 ## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
 
 Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, och det som har hänt syns i marken en stund. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Hash()` är orörda. Allt nytt räknas ur kartans id, matchens frö och rutan (`TileRandom`), och djuren och spåren dessutom ur ticket och var folk är. Därför ser samma match likadan ut varje gång och hos alla i en nätmatch.
