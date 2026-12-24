@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Styrningen flyttar till molnet
+
+Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
+
+- En molnsession styr nu, med samma uppdrag och samma regler som förut. Reglerna står i `docs/styrning.md`, så att de inte ligger i en enda session igen.
+- Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
+- Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
+- Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+
 ## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
 
 **Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.

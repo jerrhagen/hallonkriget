@@ -9,6 +9,7 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 - `docs/designdokument.md`, `docs/produktionskedjor.md`, `docs/implementationsplan.md`: hela specen, exporterad från designdokumentet. Läs det avsnitt som gäller innan du bygger något. Ändra inte det specen fastslår utan att fråga Aron.
 - `docs/beslut.md`: beslut som tagits efter designdokumentet.
 - `docs/utgavor.md`: versionen och hur en utgåva görs. `docs/installera.md` är för kompisen som ska spela.
+- `docs/styrning.md`: hur den styrande sessionen arbetar (uppdraget, pulsen, nya sessioner, granskningen före en sammanslagning). `docs/arbetssatt.md` är underlaget för varje session som får ett eget steg.
 - **Omtaget (22 december 2026)** står överst i `docs/beslut.md` och går före designdokumentet och Produktionskedjor där de säger olika. Stegen står i `docs/implementationsplan.md` under Omtaget.
 
 ## Målet
@@ -19,7 +20,7 @@ Den här filen är projektets grundlag. Uppdatera den när ett beslut tas.
 
 ## Git
 
-Repot är Arons privata projekt och ligger under `jerrhagen` (publikt på GitHub). `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...`. Testerna körs lokalt innan något slås ihop: `dotnet test -c Release`, och `dotnet build` i `game/`. GitHub Actions används bara för det som inte går att göra lokalt: testerna på Linux och macOS när `sim/`, `net/` eller `data/` har ändrats (kontrollsummorna ska stämma mellan plattformarna), och exporten av programmen för Windows, Mac och Linux (`gh workflow run export.yml`, körs för hand). Flödet Utgåva (`utgava.yml`) gör samma sak och lägger upp ett utkast under Releases; bara Aron publicerar. Lägg bara till körningar där som ger något de lokala testerna inte ger. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva.
+Repot är Arons privata projekt och ligger under `jerrhagen` (publikt på GitHub). `git config user.email` ska svara `svensson.aron@gmail.com`. Kör gh med `GH_TOKEN=$(gh auth token --user jerrhagen) gh ...` på Arons dator; i en molnsession är gh redan inloggad, och där går bara `gh api`. Testerna körs där sessionen arbetar innan något slås ihop: `dotnet test -c Release`, och `dotnet build` i `game/`. Sedan den 24 december 2026 arbetar alla sessioner i molnet, på Linux. GitHub Actions används bara för det som inte går att göra där: testerna på Windows, macOS och Linux när `sim/`, `net/` eller `data/` har ändrats (kontrollsummorna ska stämma mellan plattformarna), och exporten av programmen för Windows, Mac och Linux (`gh workflow run export.yml`, körs för hand). Flödet Utgåva (`utgava.yml`) gör samma sak och lägger upp ett utkast under Releases; bara Aron publicerar. Lägg bara till körningar där som ger något de lokala testerna inte ger. Ett steg är en gren och en pull request. Den styrande sessionen slår ihop; andra sessioner slår inte ihop själva. Hur den arbetar står i `docs/styrning.md`.
 
 ## Mappar
 
