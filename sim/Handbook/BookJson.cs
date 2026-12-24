@@ -133,6 +133,9 @@ public static class BookJson
                     w.WriteStartObject();
                     w.WriteString("faction", camp switch { Faction.Torpet => "torpet", Faction.Storgarden => "storgarden", _ => "" });
                     w.WriteString("name", name);
+                    var look = u.LookOf(camp ?? Faction.Torpet);
+                    w.WriteString("figure", look.Figure);
+                    w.WriteString("story", look.Story);
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();

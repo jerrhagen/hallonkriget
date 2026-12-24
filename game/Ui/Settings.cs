@@ -25,6 +25,14 @@ public static class Settings
     /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
     public static bool NewVersions { get; private set; } = true;
 
+    /// <summary>[karta] fart i procent och rulla: hur fort kartan flyttas, och om musen mot fönstrets kant flyttar den.</summary>
+    public static readonly int[] MapSpeeds = { 60, 100, 160 };
+    public static int MapSpeed { get; private set; } = 100;
+    public static bool EdgeScroll { get; private set; } = true;
+
+    /// <summary>[skarm] stor_text: det som berättas och förklaras skrivs större. Panelernas tal följer storleken.</summary>
+    public static bool LargeText { get; private set; }
+
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; }
     public static int Scale { get; private set; } = 100;
@@ -49,6 +57,10 @@ public static class Settings
             Fullscreen = file.GetValue("skarm", "helskarm", Fullscreen).AsBool();
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
             if (Array.IndexOf(Scales, Scale) < 0) Scale = 100;
+            LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
+            MapSpeed = file.GetValue("karta", "fart", MapSpeed).AsInt32();
+            if (Array.IndexOf(MapSpeeds, MapSpeed) < 0) MapSpeed = 100;
+            EdgeScroll = file.GetValue("karta", "rulla", EdgeScroll).AsBool();
             PlayerName = file.GetValue("flera", "namn", "").AsString();
             HostAddress = file.GetValue("flera", "adress", "").AsString();
         }
@@ -71,6 +83,9 @@ public static class Settings
     public static void SetNewVersions(bool on) => Store(() => NewVersions = on);
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
+    public static void SetLargeText(bool on) => Store(() => LargeText = on);
+    public static void SetMapSpeed(int percent) => Store(() => MapSpeed = percent);
+    public static void SetEdgeScroll(bool on) => Store(() => EdgeScroll = on);
     public static void SetPlayerName(string name) => Store(() => PlayerName = name);
     public static void SetHostAddress(string address) => Store(() => HostAddress = address);
 
@@ -82,6 +97,9 @@ public static class Settings
         file.SetValue("spel", "nya_versioner", NewVersions);
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
+        file.SetValue("skarm", "stor_text", LargeText);
+        file.SetValue("karta", "fart", MapSpeed);
+        file.SetValue("karta", "rulla", EdgeScroll);
         file.SetValue("flera", "namn", PlayerName);
         file.SetValue("flera", "adress", HostAddress);
         file.Save(Path);

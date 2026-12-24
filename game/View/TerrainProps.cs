@@ -22,6 +22,9 @@ public sealed class TerrainProps
 {
     public const int TreesPerTile = 4;
 
+    /// <summary>Så många rader säd eller potatis står på en åkerruta.</summary>
+    public const int RowsPerTile = 3;
+
     private readonly GameMap _map;
     private readonly MarkField _field;
 
@@ -174,7 +177,8 @@ public sealed class TerrainProps
                 {
                     FieldStage.Plowed => "aker_plojd",
                     FieldStage.Sown => "aker_sadd",
-                    FieldStage.Stubble => "aker_stubb",
+                    // Under den mogna säden ligger stubben redan, så att det inte är bar jord där någon har lagt ner den (Straw)
+                    FieldStage.RipeGrain or FieldStage.Stubble => "aker_stubb",
                     _ => null,
                 };
                 if (flat is not null) items.Add(new GroundItem(TerrainArt.Pick(flat, r.Next()), new Vector2(p.X + 0.5f, p.Y + 1) * Tile, 1, 1));
@@ -207,15 +211,16 @@ public sealed class TerrainProps
                         _ => null,
                     };
                     if (name is null) continue;
-                    var tone = Random(p.X, p.Y, 40 + i);
-                    var tree = TerrainArt.Stand(TerrainArt.Pick(name, tone.Next()), foot, scale);
+                    var random = Random(p.X, p.Y, 40 + i);
+                    var look = TerrainArt.Pick(name, random.Next());
+                    Color? tone = null;
                     // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
                     if (stage != TreeStage.Stump)
                     {
-                        float t = Mathf.Clamp(tone.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1);
-                        tree.Modulate = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
+                        float t = Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1);
+                        tone = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
                     }
-                    sprites.Add(tree);
+                    sprites.Add(TerrainArt.Stand(look, foot, scale, tone));
                 }
                 break;
             case Terrain.Stony:
@@ -253,7 +258,7 @@ public sealed class TerrainProps
                     _ => null,
                 };
                 if (row is null) break;
-                for (int i = 0; i < 3; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / 3)));
+                for (int i = 0; i < RowsPerTile; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / RowsPerTile)));
                 break;
         }
         Reeds(p, sprites);
@@ -426,7 +431,7 @@ public sealed class TerrainProps
         if (!stone) return;
         // Lasset är tippat mitt på stigen. När någon krattar ut det ritas högen av WayWork i stället, på samma ställe.
         var heap = LifeArt.Pick("grushog", p.X + p.Y);
-        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
+        items.Add(new GroundItem(new TerrainSprite("grushog", LifeArt.Texture, LifeArt.Sheet, heap.Region, -heap.Target.Position), _field.Shown(new Vector2(p.X + 0.5f, p.Y + 0.56f), Ground.Path) * Tile, 1.05f, 1));
     }
 
     /// <summary>Väntar stigrutan på grus? 0 nej, 1 beställd, 2 stenen ligger där. Sätts av WorldView.</summary>

@@ -1,0 +1,17 @@
+{
+  "om": "Torpets gårdsplan mitt på dagen. Kameran går med en bärare",
+  "match": {
+    "karta": "grannarna",
+    "fro": 1958,
+    "dator": true,
+    "spola": 30
+  },
+  "motiv": "bar",
+  "folja": true,
+  "kamera": {
+    "bana": [
+      [0, 0, -0.3, 1.3],
+      [6, 0, -0.3, 1.1]
+    ]
+  }
+}

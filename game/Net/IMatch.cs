@@ -45,5 +45,9 @@ public interface IMatch
     /// <summary>Kör de tick som hunnit gå. Anropas varje bildruta.</summary>
     void Update(double delta);
 
-    void Save(string path);
+    /// <summary>
+    /// Matchen som sparfil. Den skrivs av genast; att packa ihop den (det som kommer tillbaka) får göras på en annan tråd medan
+    /// matchen fortsätter.
+    /// </summary>
+    Func<byte[]> Pack();
 }

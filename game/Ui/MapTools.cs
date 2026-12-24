@@ -105,7 +105,7 @@ public sealed class MapTools
         State.CanPlace(_hud.Me, def, origin) && _hud.Waiting.HasRoom(def, origin) && !IsOneTooMany(def);
 
     /// <summary>Kärnan räknar bara husen som finns. Det som väntar räknas här.</summary>
-    private bool IsOneTooMany(BuildingDef def) => def.MaxFor(_hud.Faction) is > 0 and var most &&
+    public bool IsOneTooMany(BuildingDef def) => def.MaxFor(_hud.Faction) is > 0 and var most &&
         _hud.MyBuildings.Count(b => b.Def == def) + _hud.Waiting.Houses.Count(h => h.Def == def) >= most;
 
     /// <summary>Vad som hindrar att huset står just här på rutan, eller null.</summary>
@@ -344,12 +344,24 @@ public sealed class MapTools
 
     // ---- Välja ----
 
+    /// <summary>
+    /// Personen under musen. Den som går förbi framför ett hus måste man pricka, så att huset fortfarande är lätt att
+    /// träffa. Soldater går före: dem ska man kunna välja mitt i en strid.
+    /// </summary>
+    public Person? PersonUnder()
+    {
+        if (_hud.World.PersonAt(Mouse) is not { } p) return null;
+        return p.Group >= 0 || BuildingAt(Hover) is null ? p : _hud.World.PersonAt(Mouse, WorldView.Tile * 0.2f);
+    }
+
     private void Select(TilePoint tile, Vector2 world, bool shift)
     {
         if (!State.Map.Inside(tile)) return;
-        if (_hud.World.PersonAt(world) is { Role: PersonRole.Soldier, Group: >= 0 } own && own.Owner == _hud.Me)
+        var person = PersonUnder();
+        if (person is { Group: >= 0 } own && own.Owner == _hud.Me)
         {
-            _hud.SelectGroups(shift ? _hud.SelectedGroups.Append(own.Group) : new[] { own.Group });
+            if (shift) _hud.SelectGroups(_hud.SelectedGroups.Append(own.Group));
+            else _hud.SelectPerson(own.Id);
             return;
         }
         if (_hud.MascotAt(world) is { } mascot && mascot.Player == _hud.Me)
@@ -357,7 +369,8 @@ public sealed class MapTools
             _hud.SelectScout();
             return;
         }
-        if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
+        if (person is not null) _hud.SelectPerson(person.Id);
+        else if (BuildingAt(tile) is { } building) _hud.SelectBuilding(building.Id);
         else if (_hud.SelectedGroups.Count > 0) _hud.SelectGroups(Array.Empty<int>());
         else if (_hud.ScoutSelected) _hud.DropScout();
         else _hud.CloseBuilding();
@@ -396,6 +409,8 @@ public sealed class MapTools
     public string ScoutHint()
     {
         if (!_hud.ScoutSelected || Current != Tool.None || !State.Map.Inside(Hover)) return "";
+        // Han svarar den som klickade. Då är det hans rad som gäller.
+        if (_hud.MascotAt(Mouse) is { Says: not null }) return "";
         if (!State.CanSendScout(_hud.Me)) return $"{_hud.ScoutName} är borta en stund.";
         bool cat = _hud.Faction == Faction.Torpet;
         if (BuildingAt(Hover) is not { Def.IsWall: false, Stage: BuildingStage.Done } b)
@@ -469,6 +484,9 @@ public sealed class MapTools
         if (BuildingAt(tile) is { } b && b.Owner != _hud.Me && b.TakenBy != _hud.Me) return (-1, b.Id);
         return null;
     }
+
+    /// <summary>Skulle ett högerklick här anfalla, eller är verktyget till för det?</summary>
+    public bool WouldAttack => Current == Tool.Attack || (Current == Tool.None && _hud.SelectedGroups.Count > 0 && TargetAt(Hover, Mouse) is not null);
 
     /// <summary>Huset under musen, eller null.</summary>
     public Building? HoveredHouse => BuildingAt(Hover);

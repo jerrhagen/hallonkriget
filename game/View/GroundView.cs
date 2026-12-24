@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Map;
@@ -24,7 +25,6 @@ public partial class GroundView : Node2D
     private ShaderMaterial _material = null!;
     private int _cw, _ch;
     private Node2D[] _chunks = Array.Empty<Node2D>();
-    private readonly List<GroundItem> _items = new();
     private readonly ShaderMaterial _swaying = new() { Shader = GD.Load<Shader>("res://Shaders/markvaxt.gdshader") };
 
     /// <summary>Bitar som ska räknas om, en per bildruta.</summary>
@@ -80,14 +80,26 @@ public partial class GroundView : Node2D
         }
         // Hela kartan ritas på en gång när den är ny. Sedan tas en bit per bildruta: ett fällt träd kan
         // röra fyra bitar, och tillsammans tar de längre tid än en bildruta har.
-        int count = 0;
-        foreach (bool d in dirty) if (d) count++;
-        for (int i = 0; i < dirty.Length; i++)
-        {
-            if (!dirty[i]) continue;
-            if (count > 16) BuildChunk(i);
-            else if (!_waiting.Contains(i)) _waiting.Enqueue(i);
-        }
+        var stale = new List<int>();
+        for (int i = 0; i < dirty.Length; i++) if (dirty[i]) stale.Add(i);
+        if (stale.Count > 16) BuildAll(stale);
+        else
+            foreach (int i in stale) if (!_waiting.Contains(i)) _waiting.Enqueue(i);
+    }
+
+    /// <summary>
+    /// Bitarna beror inte på varandra. Det som ska ligga på dem räknas ut på alla kärnor, och bara det som lämnas till motorn
+    /// görs här i tur och ordning.
+    /// </summary>
+    private void BuildAll(List<int> chunks)
+    {
+        _waiting.Clear();
+        // Ordlistorna fylls i innan trådarna börjar, så att de bara läses.
+        TerrainArt.Load();
+        LifeArt.Pick("grushog", 0);
+        var patches = new List<Patch>[chunks.Count];
+        Parallel.For(0, chunks.Count, i => patches[i] = Compose(chunks[i]));
+        for (int i = 0; i < chunks.Count; i++) Show(chunks[i], patches[i]);
     }
 
     /// <summary>I den här bildrutan har simuleringen räknat ett tick. Då får bitarna vänta, men inte hur länge som helst.</summary>
@@ -100,36 +112,57 @@ public partial class GroundView : Node2D
         Sun.Apply(_material);
         if (Busy && _waited++ < 3) return;
         _waited = 0;
-        if (_waiting.TryDequeue(out int chunk)) BuildChunk(chunk);
+        if (_waiting.TryDequeue(out int chunk)) Show(chunk, Compose(chunk));
     }
 
-    private void BuildChunk(int index)
+    /// <summary>Det på en bit som ligger i samma ark, som motorn vill ha det.</summary>
+    private sealed record Patch(Texture2D Texture, Vector2[] Corners, Vector2[] Uvs, Color[] Colors, int[] Triangles);
+
+    /// <summary>Räknar ut vad som ligger på en bit. Rör ingenting i motorn, så det går att göra på vilken tråd som helst.</summary>
+    private List<Patch> Compose(int index)
     {
-        var node = _chunks[index];
-        foreach (var child in node.GetChildren()) child.QueueFree();
-        _items.Clear();
+        var items = new List<GroundItem>();
+        var patches = new List<Patch>();
         int x0 = index % _cw * Chunk, y0 = index / _cw * Chunk;
         for (int y = y0; y < Math.Min(y0 + Chunk, _map.Height); y++)
         for (int x = x0; x < Math.Min(x0 + Chunk, _map.Width); x++)
-            _props.AddGround(new TilePoint(x, y), _items);
-        if (_items.Count == 0) return;
+            _props.AddGround(new TilePoint(x, y), items);
         // Nerifrån och upp på skärmen täcker rätt: det som står närmast ritas sist. Lika läge avgörs av x,
         // så att ordningen är densamma varje gång.
-        _items.Sort((a, b) => a.Layer != b.Layer ? a.Layer.CompareTo(b.Layer)
+        items.Sort((a, b) => a.Layer != b.Layer ? a.Layer.CompareTo(b.Layer)
             : a.Position.Y != b.Position.Y ? a.Position.Y.CompareTo(b.Position.Y) : a.Position.X.CompareTo(b.Position.X));
 
         int start = 0;
-        while (start < _items.Count)
+        while (start < items.Count)
         {
-            var texture = _items[start].Sprite.Texture;
+            var texture = items[start].Sprite.Texture;
             int end = start;
-            while (end < _items.Count && _items[end].Sprite.Texture == texture) end++;
-            node.AddChild(new MeshInstance2D { Mesh = Quads(_items, start, end), Texture = texture, Material = _swaying });
+            while (end < items.Count && items[end].Sprite.Texture == texture) end++;
+            patches.Add(Quads(items, start, end));
             start = end;
+        }
+        return patches;
+    }
+
+    private void Show(int index, List<Patch> patches)
+    {
+        var node = _chunks[index];
+        foreach (var child in node.GetChildren()) child.QueueFree();
+        foreach (var patch in patches)
+        {
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = patch.Corners;
+            arrays[(int)Mesh.ArrayType.TexUV] = patch.Uvs;
+            arrays[(int)Mesh.ArrayType.Color] = patch.Colors;
+            arrays[(int)Mesh.ArrayType.Index] = patch.Triangles;
+            var mesh = new ArrayMesh();
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            node.AddChild(new MeshInstance2D { Mesh = mesh, Texture = patch.Texture, Material = _swaying });
         }
     }
 
-    private static ArrayMesh Quads(List<GroundItem> items, int start, int end)
+    private static Patch Quads(List<GroundItem> items, int start, int end)
     {
         int n = end - start;
         var vertices = new Vector2[n * 4];
@@ -142,8 +175,7 @@ public partial class GroundView : Node2D
             var s = item.Sprite;
             var at = item.Position - s.Foot * item.Scale;
             var size = s.Size * item.Scale;
-            var full = s.Texture.GetSize();
-            var uv = new Rect2(s.Region.Position / full, s.Region.Size / full);
+            var uv = new Rect2(s.Region.Position / s.Sheet, s.Region.Size / s.Sheet);
             int v = i * 4, t = i * 6;
             if (LiesFlat(item))
             {
@@ -167,19 +199,11 @@ public partial class GroundView : Node2D
             uvs[v + 2] = uv.End;
             uvs[v + 3] = uv.Position + new Vector2(0, uv.Size.Y);
             // Överkanten rör sig i vinden (markvaxt.gdshader), underkanten står fast
-            var top = new Color(Wind.GroundBend(s.Name) * Mathf.Min(1, size.Y / 40), 0, 0);
+            var top = new Color(s.Bend * Mathf.Min(1, size.Y / 40), 0, 0);
             (colors[v], colors[v + 1], colors[v + 2], colors[v + 3]) = (top, top, Colors.Black, Colors.Black);
             (indices[t], indices[t + 1], indices[t + 2], indices[t + 3], indices[t + 4], indices[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
         }
-        var arrays = new Godot.Collections.Array();
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
-        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
-        arrays[(int)Mesh.ArrayType.Color] = colors;
-        arrays[(int)Mesh.ArrayType.Index] = indices;
-        var mesh = new ArrayMesh();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
+        return new Patch(items[start].Sprite.Texture, vertices, uvs, colors, indices);
     }
 
     /// <summary>Ligger bilden platt på marken, så att den ska böja sig med den? Skuggor och pölar (lager 0), åkerns jord och näckrosorna.</summary>

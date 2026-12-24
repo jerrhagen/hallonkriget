@@ -28,9 +28,8 @@ public sealed partial class GameState
     private int MissingFor(byte owner, int good)
     {
         int missing = 0;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(owner))
         {
-            if (b.Owner != owner) continue;
             if (b.Stage == BuildingStage.Construction) missing += Wanted(b, good);
             else missing -= b.OutputCount(good) - b.Outgoing[good];
         }
@@ -41,9 +40,9 @@ public sealed partial class GameState
     private bool IsMade(byte owner, int good, int depth)
     {
         if (depth == 0) return false;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(owner))
         {
-            if (b.Owner != owner || b.Stage != BuildingStage.Done || b.IsTaken || b.Def.IsTrade) continue;
+            if (b.Stage != BuildingStage.Done || b.IsTaken || b.Def.IsTrade) continue;
             if (b.Def.Worker is not null && b.WorkerId < 0) continue;
             for (int r = 0; r < b.Def.Recipes.Length; r++)
             {
@@ -75,9 +74,9 @@ public sealed partial class GameState
         int busy = 0;
         Building? store = null;
         int best = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(p.Owner))
         {
-            if (b.Owner != p.Owner || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            if (!b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             busy += CountWithTarget(PersonJob.ToRepair, PersonJob.Repairing, b.Id);
             int d = Distance(p.Tile, b.Entrance);
             if (d < best && CanReach(p, b.Entrance)) (best, store) = (d, b);

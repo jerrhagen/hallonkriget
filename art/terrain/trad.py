@@ -247,8 +247,22 @@ def _plommon(c: Canvas, cx: float, foot: float, h: float, v: int) -> None:
                 c.ink(p, closed=True, width=0.5, color="#3b3a20", opacity=0.7, amp=0.15)
 
 
-def _hallon(c: Canvas, cx: float, foot: float, w: float, h: float, berries: int) -> None:
-    """Ett hallonsnår: bågnande revor, flikiga blad med ljus undersida och små röda bär i klasar."""
+# Hallonsnåren: bredd, höjd och antal bär. terrain/revor.py ritar om dem och delar dem i sina revor.
+HALLON = [(92, 62, 26), (80, 70, 22), (104, 56, 30), (66, 48, 14)]
+
+
+def hallon(i: int, new) -> tuple[Canvas, list[dict]]:
+    """Snår nummer i på en duk från new (Sheet.new), och dess revor."""
+    w, h, n = HALLON[i]
+    c = new(f"hallon_{i}", w + 64, h + 34, ((w + 64) / 2, h + 24), seed=8600 + i)
+    return c, _hallon(c, (w + 64) / 2, h + 24, w, h, n)
+
+
+def _hallon(c: Canvas, cx: float, foot: float, w: float, h: float, berries: int) -> list[dict]:
+    """
+    Ett hallonsnår: bågnande revor, flikiga blad med ljus undersida och små röda bär i klasar. Ger tillbaka revorna i
+    den ordning de ritas: mittlinjen, och vilka delar av c.body som är revan med sina blad och vilka som är dess bär, klase för klase.
+    """
     r = c.rng
     canes = []
     n = max(9, round(w / 7))
@@ -268,8 +282,9 @@ def _hallon(c: Canvas, cx: float, foot: float, w: float, h: float, berries: int)
         return (1 - t) ** 2 * ax + 2 * t * (1 - t) * bx + t * t * dx, (1 - t) ** 2 * ay + 2 * t * (1 - t) * by + t * t * dy
 
     spots = []
+    revor = []
     for ci, cane in enumerate(canes):
-        front = ci / len(canes)
+        front, start = ci / len(canes), len(c.body)
         stroke(c, cane, 1.5, "#8f6c49", 0.95)
         c.ink([(x + 0.7, y) for x, y in cane], width=0.6, opacity=0.5)
         leaves = []
@@ -285,21 +300,25 @@ def _hallon(c: Canvas, cx: float, foot: float, w: float, h: float, berries: int)
             for da, k2 in ((-0.75, 0.75), (0.75, 0.75), (0.0, 1.0)):
                 b = (x + math.cos(a + da) * ln * k2, y + math.sin(a + da) * ln * k2 * 0.85)
                 leaves.append(((leaf((x, y), b, ln * 0.52, 0.42)), "#c9cfae" if r.random() < 0.06 else color))
-            spots.append((x + math.cos(a) * 4, y + 3, t))
+            spots.append((x + math.cos(a) * 4, y + 3, ci))
         for p, color in leaves:
             flat(c, p, color, 0.95)
         group_wash(c, [(p, color, 0.9) for p, color in leaves], wet=0.3, grain=1.2, amp=0.35)
         for p, _ in leaves:
             if r.random() < 0.5:
                 c.ink(p[1:5] if r.random() < 0.5 else p[5:9], width=0.65, color="#2f3320", opacity=0.6, amp=0.2)
+        revor.append({"linje": [at(cane, t / 6) for t in range(7)], "blad": list(range(start, len(c.body))), "bar": []})
     for _ in range(berries // 2):
-        x, y, _t = r.choice(spots)
+        x, y, ci = r.choice(spots)
+        start = len(c.body)
         for k in range(r.randint(1, 3)):
             qx, qy = x + k * 3.4 + r.uniform(-1, 1), y + r.uniform(-1, 4)
             berry = [(qx - 1.9, qy - 1.4), (qx, qy - 2.1), (qx + 1.9, qy - 1.4), (qx + 1.5, qy + 1.2), (qx, qy + 2.6), (qx - 1.5, qy + 1.2)]
             flat(c, berry, r.choice(["#b8324a", "#c64a58", "#a3283d", "#d98a80"]))
             c.dot(qx - 0.4, qy - 0.4, 0.45, color="#f0b9b2", opacity=0.7)
             c.ink(berry, closed=True, width=0.45, color="#4a1820", opacity=0.65, amp=0.15)
+        revor[ci]["bar"].append(list(range(start, len(c.body))))
+    return revor
 
 
 def _torrtall(c: Canvas, cx: float, foot: float, h: float, v: int) -> None:
@@ -374,9 +393,8 @@ def sheet() -> Sheet:
         W, H = int(h * 1.42), h + 22
         c = s.new(f"plommon_{i}", W, H, (W / 2, H - 8), seed=8500 + i, fx=0.7)
         _plommon(c, W / 2, H - 8, h, i)
-    for i, (w, h, n) in enumerate([(92, 62, 26), (80, 70, 22), (104, 56, 30), (66, 48, 14)]):
-        c = s.new(f"hallon_{i}", w + 64, h + 34, ((w + 64) / 2, h + 24), seed=8600 + i)
-        _hallon(c, (w + 64) / 2, h + 24, w, h, n)
+    for i in range(len(HALLON)):
+        hallon(i, s.new)
     for i, h in enumerate([104, 122]):
         c = s.new(f"torrtall_{i}", 116, h + 34, (58, h + 24), seed=8700 + i)
         _torrtall(c, 58, h + 24, h, i)
