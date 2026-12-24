@@ -24,6 +24,34 @@ public partial class MapSheet : Control
     private readonly Terrain[] _terrain;
     private readonly List<(Vector2 A, Vector2 B)> _borders = new();
 
+    /// <summary>Höjderna som en svag skuggning över lavyren: ljust där marken vetter mot ljuset, mörkt på andra sidan.</summary>
+    private readonly TextureRect _relief = new() { MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale, TextureFilter = TextureFilterEnum.Linear };
+
+    /// <summary>
+    /// Skuggar bladet efter höjderna, en bildpunkt per ruta. heightAt svarar höjden i ett hörn i rutnätet. Ljuset
+    /// kommer från samma håll som över gården (Sun).
+    /// </summary>
+    public void Shade(Func<int, int, int> heightAt)
+    {
+        var light = new Vector2(Sun.Direction.X, Sun.Direction.Y).Normalized();
+        var data = new byte[_w * _h * 4];
+        bool any = false;
+        for (int y = 0; y < _h; y++)
+        for (int x = 0; x < _w; x++)
+        {
+            int a = heightAt(x, y), b = heightAt(x + 1, y), c = heightAt(x, y + 1), d = heightAt(x + 1, y + 1);
+            // Marken är ljus där den sluttar ner mot det håll ljuset kommer ifrån (Sun.Direction).
+            float lit = -(((b + d) - (a + c)) * light.X + ((c + d) - (a + b)) * light.Y) * 0.5f / 10;
+            any |= lit != 0;
+            int i = (y * _w + x) * 4;
+            var tone = lit > 0 ? new Color(1, 0.98f, 0.9f) : Sepia;
+            (data[i], data[i + 1], data[i + 2]) = ((byte)(tone.R * 255), (byte)(tone.G * 255), (byte)(tone.B * 255));
+            data[i + 3] = (byte)(Mathf.Clamp(Mathf.Abs(lit), 0, 1) * (lit > 0 ? 110 : 96));
+        }
+        _relief.Size = Size;
+        _relief.Texture = any ? ImageTexture.CreateFromImage(Image.CreateFromData(_w, _h, false, Image.Format.Rgba8, data)) : null;
+    }
+
     /// <summary>Stigarnas streck, två punkter för varje.</summary>
     private readonly List<Vector2> _paths = new(), _gravel = new();
 
@@ -49,6 +77,7 @@ public partial class MapSheet : Control
         material.SetShaderParameter("karta", new Vector2(width, height));
         material.SetShaderParameter("storlek", Size);
         AddChild(new ColorRect { Material = material, Size = Size, MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(_relief);
         _signs.Draw += DrawSigns;
         _ink.Draw += DrawInk;
         foreach (var layer in new[] { _signs, _ink })
@@ -80,7 +109,7 @@ public partial class MapSheet : Control
                 Terrain.Meadow => (_washA, 1),
                 Terrain.Water => (_washA, 2),
                 Terrain.Bog => (_washA, 3),
-                Terrain.Stony => (_washB, 0),
+                Terrain.Stony or Terrain.Cliff => (_washB, 0),
                 Terrain.RaspberryThicket => (_washB, 1),
                 Terrain.Field => (_washB, 2),
                 Terrain.Road => (_washB, 3),
@@ -301,6 +330,7 @@ public partial class MapThumb : Control
 
         var sheet = new MapSheet(map.Width, map.Height, tile);
         sheet.Paint(p => terrain[p.Y * map.Width + p.X], null, p => owner[p.Y * map.Width + p.X]);
+        if (map.Heights.Length > 0) sheet.Shade((x, y) => map.Heights[y * (map.Width + 1) + x]);
         AddChild(sheet);
         var signs = new Control { MouseFilter = MouseFilterEnum.Ignore };
         signs.Draw += () =>

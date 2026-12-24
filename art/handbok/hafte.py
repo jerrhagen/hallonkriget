@@ -462,7 +462,7 @@ class Hafte:
 
     def kartorna(self) -> str:
         def karta(m, b):
-            k = self.bilder.lagg("karta-" + m["id"], lambda: kartor.rita(m["rows"], m["starts"], round(b * PUNKTER), m.get("thicket")), b, 90, 90)
+            k = self.bilder.lagg("karta-" + m["id"], lambda: kartor.rita(m["rows"], m["starts"], round(b * PUNKTER), m.get("thicket"), m.get("heights")), b, 90, 90)
             gardar = f'{len(m["starts"])} gårdar'
             return (f'<div class="karta"><span class="bild {k}" role="img" aria-label="{m["name"]}" style="width:{b}mm;height:{b * m["height"] / m["width"]:.1f}mm"></span>'
                     f'<h2>{self.text(m["name"])} <span class="matt">{gardar}, {m["width"]} × {m["height"]} rutor</span></h2><p>{self.text(m["about"])}</p></div>')

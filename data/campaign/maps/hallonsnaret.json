@@ -4,6 +4,17 @@
   "name": "Snåret",
   "size": [64, 44],
   "starts": [[14, 14]],
+  "heights": {
+    "base": 24,
+    "rolling": 7,
+    "seed": 33,
+    "knolls": { "spacing": 11, "share": 55, "radius": [4, 6], "height": [9, 16] },
+    "features": [
+    { "hill": [1, 22, 9, 14], "height": 22 },
+    { "hill": [32, 0, 21, 6], "height": 18 },
+    { "hill": [44, 20, 9, 7], "height": 26 }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "ellipse": [0, 18, 5, 20], "rough": 1 },
     { "terrain": "forest", "band": [[-2, 1], [16, 3], [34, 2], [67, 1]], "width": 6, "rough": 2 },

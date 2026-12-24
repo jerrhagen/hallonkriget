@@ -9,6 +9,9 @@ namespace Hallonkriget.Game.Ui;
 /// <summary>
 /// Hjälpen på marken ritas som någon på gården skulle ha gjort det: krita på gräset, och pinnar med snöre emellan, som
 /// när ett hus stakas ut. Strecken darrar men ligger still, för allt darr räknas ur platsen.
+///
+/// Line, Cross, String och Peg ritar där de blir tillsagda, i bilden: den som anropar lyfter punkterna med Lay.Point.
+/// Around och Circle får rutor och en punkt på marken och lyfter själva, ruta för ruta, så att strecket följer backen.
 /// </summary>
 public static class Chalk
 {
@@ -68,14 +71,14 @@ public static class Chalk
         return Lay.Point(new Vector2(x * T + r.Range(-5, 5), y * T + r.Range(-5, 5)));
     }
 
-    /// <summary>En streckad cirkel: så långt når det.</summary>
+    /// <summary>En streckad cirkel på marken kring middle: så långt når det. Den följer marken över kullarna (Lay).</summary>
     public static void Circle(CanvasItem on, Vector2 middle, float radius, Color color, float thick = 5)
     {
         int n = Mathf.Max(24, Mathf.RoundToInt(radius * Mathf.Tau / 34));
         Vector2 At(int i)
         {
             float angle = Mathf.Tau * i / n;
-            return middle + Vector2.FromAngle(angle) * (radius + 3 * Mathf.Sin(angle * 7 + 1));
+            return Lay.Point(middle + Vector2.FromAngle(angle) * (radius + 3 * Mathf.Sin(angle * 7 + 1)));
         }
         for (int i = 0; i < n; i += 2) Line(on, At(i), At(i + 1), color, thick);
     }

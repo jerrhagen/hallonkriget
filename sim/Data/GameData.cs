@@ -1000,6 +1000,7 @@ public sealed class GameData
         "raspberry_thicket" => Terrain.RaspberryThicket,
         "plum_tree" => Terrain.PlumTree,
         "road" => Terrain.Road,
+        "cliff" => Terrain.Cliff,
         _ => throw new GameDataException($"{where}: okänd terräng {name}"),
     };
 

@@ -2,6 +2,67 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Kuperad terräng (F16)
+
+Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. Nu har kartan höjd, marken ritas efter den, och ett hus vill stå plant.
+
+**Höjden i reglerna.** Kartan har ett heltal per hörn i rutnätet, 0–255 steg. Det ingår i `Hash()`, följer med i reprisfilerna (format 8; lagen tog 7) och ändras under matchen bara när marken jämnas. Reglerna har version 25: felsökningen (#73) tog 24.
+
+- *Jämn mark.* Skiljer hörnen under ett hus högst 2 steg börjar bygget direkt. Annars jämnar hantlangarna tomten först, i fyra omgångar som syns, och marken två hörn utanför huset följer med så att slänten blir mjuk.
+- *Jämningen är byggets första del, inte ett tillägg.* Sex tick per steg och hörn, högst 30 sekunder, och arbetet räknas av från husets eget: bygget går dubbelt så fort tills det är avräknat. Ett hus i en backe kostar hantlangarna lika mycket som ett på plan mark. Utan avräkningen blev hela den sena ekonomin fyra procent långsammare.
+- *För brant.* Lutar någon ruta under huset mer än 12 steg går det inte att bygga där, och rutan får ett rött kryss när man håller huset över den. Gränsen var först 8. Då räknades kullarnas sidor som för branta, datorns gård glesades ut och Storgården hade 15,0 soldater vid minut 50 mot 17,3 på main. Med 12 är det 16,9.
+- *Det är marken som den låg från början som räknas.* Ett hus som jämnas in i en backe gör slänten intill brantare än backen var, och mätt på marken som den ligger blev tomten bredvid för brant. Då stängde varje hus i en backe platsen intill sig. Kartan minns därför hur marken låg innan någon grävde (`GameMap.NaturalSlopeAt`), och huset bredvid ställer sig på samma avsats.
+- *Berg i dagen.* 20 steg eller mer när kartan läses blir terrängen `Cliff`: ingen går över och inget byggs. En platå som bara gränsar till branter blir berg den också.
+- *Ingen fördel.* Höjden ändrar varken var man går, hur fort eller hur hårt man slår. Att jämna marken kan därför aldrig stänga in någon eller öppna ett pass.
+- *Datorn* bygger i backen som på plan mark. Att välja jämnare mark en bit bort provades med två vikter och gav båda gångerna en glesare gård och färre soldater, så det är borta.
+
+**Kartorna.** Höjderna beskrivs i kartfilen (`heights`, se `sim/Map/README.md`) och räknas ut i heltal av `MapHeights`: ett böljande brus, småkullar strödda av ett frö (`knolls`), och kullar, åsar, sänkor och backar ovanpå. Gårdsplanen läggs plan. Sjöar och bäckar ligger åtta steg under sin lägsta strand, så att det går en brink runt dem.
+
+- *Småkullarna är det som syns.* De första landskapen hade bara stora, flacka kullar längs kanterna, och i bild var de inte mer än en toning. En kulle på fyra till sju rutor och tio till tjugo steg ger en gård i en sluttning.
+- *Rättvist som terrängen.* Bruset och kullarna är speglade inom tjugo rutor från stugan och fria längre bort. En sjö som bara finns hos en gård drar ner marken lika mycket hos de andra. Testerna kräver att höjderna nära stugan är speglade, att lika stor del av gläntan är jämn där gården byggs och att lika stor del går att bygga på.
+- *Bygglandet går alltid att jämna.* Inom tjugo rutor från stugan mjukar `MapHeights` upp varje glänta som lutar mer än ett hus tål, tills den går att bygga på. Kullen är kvar, bara dess brantaste sida blir flackare. Datorn lägger nio hus av tio inom sexton rutor och nästan inget längre bort än tjugo, så gården byggs på samma platser som på en platt karta. Det var skälet: en för brant kulle elva rutor från stugan på Grannarna flyttade datorns Lillstuga, folket kom senare, och datorn klarade sex tidiga räfsor i 78 procent av 256 matcher mot 86 på main. Nu är det 85. Det som är för brant att bygga på hör till landskapet längre ut: åsarna på Myrbäcken, Skogstjärnen och Hallonbacken. Grannarna och Slätten har ingen sådan mark. Ett test håller varje karta till det, och till att inget berg står inom sexton rutor från en stuga.
+- *Myrbäcken* har fått ett riktigt pass: åsen i sydväst är två ryggar med en lucka emellan. Förut var passet stängt av en enda brantruta.
+- *Kampanjen, Brödgården och Hemmanet* har småkullar de också.
+
+**Vyn.** All kod i vyn räknar på marken som om kartan vore platt. `game/View/Lay.cs` är det enda stället där en punkt på marken blir en punkt i bild och tillbaka; `Relief` håller talen.
+
+- Noderna i världens lager har sitt läge på marken och lyfts strax innan bilden ritas. Det som står still (träd, säd, stenar) ställs en gång. Den som ritar hela kartan själv frågar `Lay.Point` för varje punkt, och musen går tillbaka genom `Lay.Ground`. Det valdes framför att ge varje nod ett lyft läge, för då hade varje avstånd och varje fråga om vilken ruta något står på behövt räknas om.
+- Marken är ett nät som följer hörnen, sex världspixlar per steg. Stigar, åkrar, strandlinjer och tomtgränser målas på det och böjer sig med det. Sädesrader och gärdsgårdens armar skjuvas efter lutningen.
+- *Skuggan är en lavering med kant.* En mjuk toning efter lutningen gick inte att skilja från gräsets egna solfläckar. Nu är sidan som vetter mot ljuset och den som vetter bort två former med kant, som allt annat i målningen, och krönen bleks.
+- *Ljuset kommer från sydväst*, snett framifrån vänster. Sidan mot betraktaren ligger då i ljus och baksidan i skugga, och husen, som är målade med ljuset från vänster, stämmer med marken. Riktning, färg och styrka sätts bara i `game/View/Sun.cs`: dygnets ljus och molnskuggorna (F15) ändrar värdena där.
+- Minikartan och handbokens kartor har en svag skuggning efter höjderna.
+
+**Mätt** mot main efter balansändringen i F7a (`dator 200 normal --minuter=120` på Grannarna, samma frön):
+
+| | Main | F16 |
+| --- | --- | --- |
+| Torpet vann | 48 % | 48 % |
+| Startplats 1 och 2 | 46 och 54 % | 42 och 58 % |
+| Matchlängd | 64 minuter | 64 minuter |
+| Avgjorda inom 45–75 minuter | 83 % | 80 % |
+| Avgjorda vid snåret | 31,5 % | 37,5 % |
+| Soldater vid minut 50, Torpet och Storgården | 17,4 och 16,9 | 18,9 och 16,6 |
+| Hus vid minut 50, Torpet och Storgården | 44 och 44 | 44 och 44 |
+| Hönstruppen syns | 78,5 % | 78,5 % |
+| Datorn klarar sex räfsor minut 20 (256 matcher) | 86 % | 85 % |
+
+Slumpen ensam ger ±7 procentenheter med 200 matcher. De andra kartorna (`startplatser alla 200`, main och F16):
+
+| | Första startplatsen | Torpet vann | Matchlängd |
+| --- | --- | --- | --- |
+| Slätten | 52 och 45 % | 55,5 och 55 % | 62 och 64 minuter |
+| Skogstjärnen | 45 och 46 % | 57 och 53 % | 66 och 66 minuter |
+| Myrbäcken | 44 och 46 % | 49 och 46 % | 62 och 62 minuter |
+| Hallonbacken, fyra gårdar | 28,9, 22,1, 16,2 och 16,2 % mot 24,5, 20,6, 18,6 och 21,6 % | 37,7 och 44,6 % | 87 och 88 minuter |
+
+Main är här läget efter F7a (#83). Det som slogs ihop senare (lag och F29) ändrar inte en match mellan två datorer: 200 matcher på Grannarna ger samma utskrift rad för rad före och efter. Efter felsökningen (#73), som ändrar reglerna, är samma mätning på Grannarna 47 procent för Torpet, 64 minuter och 30 procent vid snåret på main, och 48,5 procent, 64 minuter och 36 procent med F16. Brödgården svarar ja, och alla tio uppdrag vinns av sina spelplaner med tre frön, 30 av 30.
+
+**Det som mättes först och rättades.** Före bygglandet och regeln om marken från början var matcherna på Grannarna tre minuter kortare än på main, hönstruppen syntes i 31 procent mot 41, och ett golv i testet för lägrens egna enheter fick sänkas. Det testet är nu mains igen, orört.
+
+**Kvar.** En sluttning syns mest genom ljuset och det som står på den; i öppen äng på nära håll är det bara en toning. Husen står på en avsats utan någon synlig slänt eller stödmur. Sågklingan och annat som hör till husets saker syns på tomten redan medan marken jämnas (det gäller bygget i stort, F14). Branten är målad som mossig häll; riktiga klippor med tusch hör till naturen i F15.
+
+Bilder: `docs/stilprov/kullar-gard.jpg`, `kullar-aker.jpg`, `kullar-pass.jpg`, `kullar-tjarn.jpg`, `kullar-arme.jpg` och `kullar-brant.jpg`.
+
 ## 2026-12-24: Felsökningen (F24)
 
 Hela rapporten står i `docs/granskning/felsokning.md`. Det som är beslut, först från den andra omgången efter snåret, stormningen och närstriden:

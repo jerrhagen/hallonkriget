@@ -50,6 +50,7 @@ public sealed partial class GameState
             throw new ArgumentException($"{Mission!.Mission.Id}: {def.Id} får inte plats på {b.At}");
         var building = AddBuilding(player, def, b.At);
         building.CompleteAtOnce(b.Stock);
+        LevelAtOnce(building);
         foreach (var a in b.Input)
             for (int i = 0; i < a.Count; i++) building.PutInput(a.Good);
         if (b.Recipe >= -1) building.SelectRecipe(b.Recipe);

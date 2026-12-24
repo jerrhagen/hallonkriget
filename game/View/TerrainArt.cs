@@ -66,7 +66,7 @@ public static class TerrainArt
         return group[Mathf.Clamp((int)(t * group.Length), 0, group.Length - 1)];
     }
 
-    /// <summary>En stående bild med foten i nodens läge, så att den sorteras rätt mot folk och hus. tone är en egen färgton.</summary>
+    /// <summary>En stående bild med foten i nodens läge på marken, så att den sorteras rätt mot folk och hus. Lyfts av lagret den läggs i (Lay). tone är en egen färgton.</summary>
     public static Sprite2D Stand(TerrainSprite s, Vector2 foot, float scale = 1, Color? tone = null)
     {
         var sprite = tone is { } own ? new TintedSprite { Tone = own } : new Sprite2D();
@@ -75,7 +75,7 @@ public static class TerrainArt
         sprite.RegionRect = s.Region;
         sprite.Centered = false;
         sprite.Offset = -s.Foot * 2;
-        sprite.Position = Lay.Point(foot);
+        sprite.Position = foot;
         sprite.Scale = new Vector2(0.5f, 0.5f) * scale;
         sprite.Material = Wind.PlantMaterial(s.Name);
         return sprite;

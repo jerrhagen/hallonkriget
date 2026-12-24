@@ -7,6 +7,20 @@
   "starts": [[35, 26]],
   "territories": [[0, 0, 63, 63]],
   "thicket": [53, 53, 74, 74],
+  "heights": {
+    "base": 24,
+    "rolling": 9,
+    "seed": 41,
+    "knolls": { "spacing": 11, "share": 60, "radius": [4, 7], "height": [10, 20] },
+    "features": [
+    { "hill": [63, 63, 30, 26], "height": 64 },
+    { "hill": [10, 10, 12, 10], "height": 30 },
+    { "hill": [63, 12, 12, 8], "height": 26 },
+    { "hill": [12, 60, 9, 12], "height": 22 },
+    { "ridge": [[36, 44], [42, 52], [44, 58]], "width": 6, "height": 46 },
+    { "hollow": [40, 49, 3, 3], "depth": 40 }
+    ]
+  },
   "terrain": [
     { "terrain": "meadow", "ellipse": [16, 60, 10, 6], "rough": 5, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [90, 56, 9, 4], "rough": 4, "seed": 3, "symmetry": "none" },

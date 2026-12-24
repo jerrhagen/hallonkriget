@@ -72,6 +72,7 @@ public class HashCoverageTests(ITestOutputHelper output)
         ["Group.InBattle"] = "räknas ut i varje tick (UpdateGroups, ScratchTests)",
         ["Person.Pursuers"] = "räknas ut i varje tick (NoteSoldiers, ScratchTests)",
         ["MissionState.Mission"] = "uppdraget ändras inte under matchen, och dess Fingerprint står i summan",
+        ["GameMap.HeightVersion"] = "räknar hur ofta ett hörn har fått en ny höjd, så att vyn vet när marken ska ritas om: simuleringen läser den aldrig",
     };
 
     private const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;

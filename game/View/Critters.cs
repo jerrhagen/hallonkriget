@@ -175,14 +175,14 @@ public partial class Critters : Node2D
     {
         foreach (var g in _glints)
         {
-            DrawSetTransform(g.At);
+            DrawSetTransform(Lay.Point(g.At));
             LifeArt.Draw(this, LifeArt.Pick("glimt", g.Look), new Color(1, 1, 1, 0.8f * Mathf.Sin(g.Age / g.Life * Mathf.Pi)));
         }
         foreach (var f in _flies)
         {
             float t = f.Clock * 0.5f;
             var at = f.Home + new Vector2(Mathf.Sin(t * 1.3f) + 0.4f * Mathf.Sin(t * 4.1f), 0.6f * Mathf.Sin(t * 1.9f) + 0.3f * Mathf.Cos(t * 5.3f)) * 62 - new Vector2(0, 26);
-            DrawSetTransform(at, 0.35f * Mathf.Sin(t * 3), Vector2.One);
+            DrawSetTransform(Lay.Point(at), 0.35f * Mathf.Sin(t * 3), Vector2.One);
             LifeArt.Draw(this, LifeArt.Pick("fjaril", f.Kind * 2 + ((int)(f.Clock * 9) & 1)), Colors.White);
         }
         foreach (var b in _birds)
@@ -190,12 +190,12 @@ public partial class Critters : Node2D
             int look = b.Flies ? 1 + (int)(b.Clock * 12) % 3 : 0;
             // Stjärten vippar när den står
             float tilt = b.Flies ? 0 : 0.09f * Mathf.Max(0, Mathf.Sin(b.Clock * 7));
-            DrawSetTransform(b.At - new Vector2(0, b.Height), b.Left ? -tilt : tilt, new Vector2(b.Left ? -0.85f : 0.85f, 0.85f));
+            DrawSetTransform(Lay.Point(b.At, b.Height), b.Left ? -tilt : tilt, new Vector2(b.Left ? -0.85f : 0.85f, 0.85f));
             LifeArt.Draw(this, LifeArt.Pick("fagel", look), Colors.White);
         }
         foreach (var s in _sparks)
         {
-            DrawSetTransform(s.At, s.Velocity.Angle(), Vector2.One);
+            DrawSetTransform(Lay.Point(s.At), s.Velocity.Angle(), Vector2.One);
             LifeArt.Draw(this, LifeArt.Pick("gnista", s.Look), new Color(1, 1, 1, 1 - s.Age / s.Life));
         }
     }

@@ -47,7 +47,7 @@ public sealed partial class Pathfinder
 
     /// <summary>
     /// Letar en väg från start till mål och lägger den i result, start och mål inräknade.
-    /// Målet får vara en ruta som ett hus eller en mur står på, men inte vatten, och inte myr för den som kör.
+    /// Målet får vara en ruta som ett hus eller en mur står på, men inte vatten eller berg i dagen, och inte myr för den som kör.
     /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den, också snett mellan stängda hörn.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
     /// offPath: så mycket dyrare räknas en ruta utan stig, grusväg eller landsväg i letandet, för den som helst håller sig på
@@ -172,7 +172,7 @@ public sealed partial class Pathfinder
     {
         if (!_map.Inside(start) || !_map.Inside(goal)) return false;
         if (start == goal) return true;
-        // Målet får vara stängt av ett hus eller en mur, men inte av terrängen: ut i sjön går ingen, och ingen kör ut i myren.
+        // Målet får vara stängt av ett hus eller en mur, men inte av terrängen: ut i sjön eller upp på berget går ingen, och ingen kör ut i myren.
         if (!TerrainRules.IsPassable(_map.TerrainAt(goal), move)) return false;
         int from = _map.Index(start), to = _map.Index(goal);
         int region = _map.RegionAt(from, move);

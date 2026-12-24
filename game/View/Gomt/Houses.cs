@@ -138,7 +138,8 @@ public sealed class WellSecret : Secret
             }
             _coming.RemoveAt(i);
             var sprite = SecretArt.Node($"rop_{word}");
-            sprite.Position = at;
+            // Lagret ovanför gården följer inte marken: ropet lyfts dit huset står i bilden.
+            sprite.Position = Lay.Point(at);
             All.Sky.AddChild(sprite);
             _words.Add((sprite, 0, size * sprite.Scale.X * Mathf.Clamp(0.95f / All.Zoom, 1.1f, 2.1f)));
             if (word > 0) Secrets.Sound("plask", at, 14 + word * 3, 0.6f);
@@ -215,7 +216,7 @@ public sealed class LaundrySecret : Secret
             var from = middle + new Vector2(-33 + i * 22, 16);
             var perch = i == Drawers ? FindPerch(from) : null;
             var to = perch is not null ? perch.Top : from + new Vector2(_random.Range(3.5f, 7.5f), _random.Range(0.2f, 2.4f)) * T;
-            sprite.Position = from;
+            sprite.Position = Lay.Point(from);
             All.Sky.AddChild(sprite);
             _garments.Add(new Garment
             {
@@ -277,7 +278,7 @@ public sealed class LaundrySecret : Secret
             {
                 // Lyfter fort, tumlar i byarna och singlar ner
                 float sway = Mathf.Sin(g.Age * 3.1f) * 18 * (1 - t);
-                g.Sprite.Position = g.From.Lerp(g.To, Mathf.Pow(t, 1.25f)) - new Vector2(0, 4 * g.Arc * t * (1 - t) + sway);
+                g.Sprite.Position = Lay.Point(g.From.Lerp(g.To, Mathf.Pow(t, 1.25f)), 4 * g.Arc * t * (1 - t) + sway);
                 g.Sprite.Rotation = g.Spin * t * (1.6f - t) + 0.4f * Mathf.Sin(g.Age * 5);
                 continue;
             }

@@ -81,7 +81,7 @@ public partial class Debris : Node2D
         {
             // Liggande bitar trycks ihop: marken ses snett uppifrån
             float flat = p.Height > 0 ? 1 : 0.72f;
-            DrawSetTransformMatrix(new Transform2D(0, new Vector2(1, flat), 0, p.At - new Vector2(0, p.Height)) * new Transform2D(p.Turn, Vector2.Zero));
+            DrawSetTransformMatrix(new Transform2D(0, new Vector2(1, flat), 0, Lay.Point(p.At, p.Height)) * new Transform2D(p.Turn, Vector2.Zero));
             LifeArt.Draw(this, p.Sprite, new Color(1, 1, 1, Mathf.Min(1, p.Rest / 1.5f)));
         }
     }

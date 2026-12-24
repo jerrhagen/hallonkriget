@@ -53,6 +53,7 @@ dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, hur ofta det avgörs vid hallonsnåret, arméer och vad som används (--visa för en match, --karta=slatten, --snabb för snabbstart, --bara-bodarna utan snåret)
 dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
+dotnet run --project sim.cli -- hojder myrbacken --bild=/tmp/myrbacken.ppm   # kartans höjder i siffror och som skuggad bild (utan namn: alla kartor)
 dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta, --snabb för snabbstart; mät om när reglerna eller datorn ändras; --karta skriver bara ut kartan som text)
 dotnet run --project sim.cli -c Release -- prestanda tick   # vad ett tick kostar, del för del, i en lång match (strid: 60 mot 60, ladda: spara och ladda, start; summor: kontrollsummor ur 20 matcher, lika före och efter betyder att reglerna är desamma)
 python tools/matspelet.py --mot ../main/game   # bildrutor och minne i menyn, en ny match och på långt håll, före och efter (se docs/beslut.md, Prestanda)
@@ -99,9 +100,11 @@ I spelet: vänsterklick väljer och bygger, och ett drag väljer alla grupper i 
 
 Handbokens innehåll ligger i `sim/Handbook` och delas av häftet (`tools/handbok.py`, sidorna i `art/handbok/hafte.py`) och Gårdsboken (`game/Ui/BookPage.cs`). Texterna står i `data/handboken.json`, där tal ur spelet skrivs som vägen till dem, aldrig för hand (`sim/Handbook/README.md`). Ändras speldatan: kör `python tools/handbok.py` och checka in. Ett nytt hus, en ny vara eller en ny enhet behöver en text där. `--klicka="v5;bokprov;slut"` med `--bok=stugan` bläddrar igenom alla Gårdsbokens sidor och säger vilka som är för breda (går med `--headless`; prova också `--storlek=115`).
 
+Marken har höjd, men vyn räknar på marken som om kartan vore platt: en nods `Position`, `WorldView.TileCenter` och musens punkt är alla på marken. `game/View/Lay.cs` är det enda stället där en punkt på marken blir en punkt i bild (`Lay.Point`) och tillbaka (`Lay.Ground`); läs kommentaren där innan du ritar något nytt på kartan. Ljusets riktning och färg sätts i `game/View/Sun.cs`.
+
 Gränssnittet ligger i `game/Ui/`; vad varje fil gör står överst i `Hud.cs`. Typsnitt, färger och ramar sätts bara i `Style.cs` (typsnitten och licenserna i `game/Ui/typsnitt/`): annan kod säger vilket slag av text det är. Folkets namn står i `data/namn.json` och raderna om grannens hus i `data/grannens_hus.json`. Berättarens texter står i `data/berattaren.json`, tidningens i `data/tidningen.json`, kampanjens bildtexter i uppdragens filer och dagbokens i `data/dagboken.json` (Sixtens och Majors röster var för sig). Det som hände under matchen samlas av `MatchMemory` (`IMatch.Memory`) och skrivs av `DiaryWriter`; båda klarar sig utan Godot och provas i `sim.tests/Diary`. Det mäts i enheter där fönstret är 720 högt, och ikonerna räknas om till skärmens punkter av `Icons`.
 
-Kartfilernas format (mjuka former, symmetri, namn) står i `sim/Map/README.md`. En ny skirmishkarta läggs till i listan i `sim.tests/Map/SkirmishMapTests.cs`, som kontrollerar att den är rättvis och att datorn klarar den.
+Kartfilernas format (mjuka former, symmetri, höjder, namn) står i `sim/Map/README.md`. En ny skirmishkarta läggs till i listan i `sim.tests/Map/SkirmishMapTests.cs`, som kontrollerar att den är rättvis och att datorn klarar den.
 
 Efter `art/render.py`: nya 2×-bilder ska ha `mipmaps/generate=true` i sin `.import`-fil.
 
