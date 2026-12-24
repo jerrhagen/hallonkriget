@@ -73,7 +73,7 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 - *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
 - *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
 - *Inga långa linjer.* De första strecken lästes som sprickor i torr jord. Ett streck är nu högst 38 världspixlar, inget grenar sig, och inga två i en grupp är lika långa eller går åt precis samma håll.
-- *Skuggsidan räknas ur `Sun.Direction` när strecken ritas.* Flyttar solen sig under dagen (F15) står strecken kvar där de ritades.
+- *Skuggsidan är den som vetter från ljuset som husen är målade i* (`Sun.Standing`), inte från dygnets sol. Strecken står alltså kvar på samma sida hela dagen, som i en teckning.
 - *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
 

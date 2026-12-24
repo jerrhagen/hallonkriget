@@ -172,7 +172,8 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     /// <summary>Hur mycket marken vetter mot ljuset: 1 rakt mot, -1 rakt från. g är lutningen (Gradient).</summary>
     private static float Facing(Vector2 g)
     {
-        var light = new Vector2(Sun.Direction.X, Sun.Direction.Y);
+        // Ljuset som husen är målade i, inte dygnets: strecken ska stå kvar där de ritades när solen går.
+        var light = new Vector2(Sun.Standing.X, Sun.Standing.Y);
         if (g.LengthSquared() < 0.01f || light.LengthSquared() < 0.01f) return 0;
         // Marken vetter åt det håll den faller.
         return (-g.Normalized()).Dot(light.Normalized());
