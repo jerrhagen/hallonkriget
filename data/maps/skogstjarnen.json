@@ -11,6 +11,7 @@
     "base": 30,
     "rolling": 9,
     "seed": 11,
+    "knolls": { "spacing": 11, "share": 60, "radius": [4, 7], "height": [10, 20] },
     "features": [
     { "hill": [11, 7, 10, 7], "height": 34 },
     { "hill": [8, 44, 9, 10], "height": 30 },

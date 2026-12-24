@@ -11,6 +11,7 @@
     "base": 24,
     "rolling": 6,
     "seed": 5,
+    "knolls": { "spacing": 12, "share": 50, "radius": [4, 7], "height": [8, 16] },
     "features": [
     { "hill": [47, 5, 20, 8], "height": 22, "symmetry": "none" },
     { "hill": [8, 10, 9, 7], "height": 20 },

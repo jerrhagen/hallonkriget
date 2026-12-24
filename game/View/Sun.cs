@@ -3,11 +3,14 @@ using Godot;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Ljuset över gården: varifrån det kommer, vilken färg det har och hur mörk skuggan är. Marken skuggas efter
-/// det (mark.gdshader läser värdena genom Apply), så att kullarna får en ljus och en mörk sida.
+/// Ljuset över gården: varifrån det kommer, vilken färg det har och hur mörk skuggan är. Det här är det enda stället
+/// där ljusets riktning och färg sätts. Marken skuggas efter det (mark.gdshader får värdena genom Apply, varje
+/// bildruta), minikartan läser riktningen (MapSheet.Shade), och allt annat som vill lysas likadant läser härifrån.
 ///
-/// Det här är stället där ljusets riktning och färg sätts. I dag står solen stilla snett uppifrån vänster.
-/// Dygnets ljus, molnskuggor och väder ändrar värdena här, och allt som vill lysas likadant läser dem härifrån.
+/// I dag står solen stilla i sydväst, snett framifrån vänster i bilden. Då ligger den sida av en kulle som vetter mot
+/// betraktaren i ljus och baksidan i skugga, och husen, som är målade med ljuset från vänster, stämmer med marken.
+/// Dygnets ljus, molnskuggor och väder (F15) ändrar värdena här: sätt Direction, Lit, Shaded och Strength när klockan
+/// går, så följer marken med utan att något annat behöver röras.
 /// </summary>
 public static class Sun
 {

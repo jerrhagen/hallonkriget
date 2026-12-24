@@ -20,10 +20,10 @@ public sealed partial class GameState
     public const int GroundStages = 4;
 
     /// <summary>Så många tick arbete kostar det att flytta ett hörn ett steg.</summary>
-    public const int GroundTicksPerStep = 3;
+    public const int GroundTicksPerStep = 2;
 
     /// <summary>Längre än så här tar inget markarbete, hur ojämnt det än är.</summary>
-    public const int MaxGroundTicks = 45 * TicksPerSecond;
+    public const int MaxGroundTicks = 30 * TicksPerSecond;
 
     /// <summary>Så många ringar av hörn runt huset följer med, allt mindre ju längre ut: slänten blir mjuk i stället för en kant.</summary>
     public const int GroundReach = 2;

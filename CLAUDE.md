@@ -49,6 +49,7 @@ dotnet run --project sim.cli        # kör byggordningen brodgarden i 90 min och
 dotnet run --project sim.cli -- brodgarden 120 1958 --byggnader   # byggordning, minuter, frö, byggnadernas läge
 dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator, vinstandel per läger, hur ofta det avgörs vid hallonsnåret, arméer och vad som används (--visa för en match, --karta=slatten, --snabb för snabbstart, --bara-bodarna utan snåret)
 dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
+dotnet run --project sim.cli -- hojder myrbacken --bild=/tmp/myrbacken.ppm   # kartans höjder i siffror och som skuggad bild (utan namn: alla kartor)
 dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta, --snabb för snabbstart; mät om när reglerna eller datorn ändras; --karta skriver bara ut kartan som text)
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
@@ -85,9 +86,11 @@ För att provspela klick för klick medan spelet är igång: `python tools/spela
 
 I spelet: vänsterklick väljer och bygger, och ett drag väljer alla grupper i rutan (skift lägger till). Högerklick ger de valda grupperna order: gå dit, anfall gruppen eller ta huset; dra för att välja åt vilket håll de ska stå. Ett klick på Sixten eller Major, eller på porträttet, väljer honom, och då skickar högerklick honom till rutan eller huset. Utan något valt avbryter högerklick. Escape avbryter och öppnar menyn när inget är valt. Pilar, WASD, musen mot kanten eller mittenknappen flyttar kartan, hjulet zoomar mot pekaren, H visar gården. Q är stigen, F1–F4 flikarna. Kofoten i byggfliken river: dra över stigar och murar, eller klicka på ett hus och svara i panelen. Mellanslag pausar, 1 och 2 väljer hastighet, F5 sparar och F9 laddar snabbsparet i `user://spara/`. Den som lämnar en match fortsätter den med Fortsätt i huvudmenyn. Inställningarna ligger i `user://installningar.cfg` och volymen i `user://ljud.cfg`.
 
+Marken har höjd, men vyn räknar på marken som om kartan vore platt: en nods `Position`, `WorldView.TileCenter` och musens punkt är alla på marken. `game/View/Lay.cs` är det enda stället där en punkt på marken blir en punkt i bild (`Lay.Point`) och tillbaka (`Lay.Ground`); läs kommentaren där innan du ritar något nytt på kartan. Ljusets riktning och färg sätts i `game/View/Sun.cs`.
+
 Gränssnittet ligger i `game/Ui/`; vad varje fil gör står överst i `Hud.cs`. Berättarens texter står i `data/berattaren.json` och dagbokens i `data/dagboken.json` (Sixtens och Majors röster var för sig). Det som hände under matchen samlas av `MatchMemory` (`IMatch.Memory`) och skrivs av `DiaryWriter`; båda klarar sig utan Godot och provas i `sim.tests/Diary`. Det mäts i enheter där fönstret är 720 högt, och ikonerna räknas om till skärmens punkter av `Icons`.
 
-Kartfilernas format (mjuka former, symmetri, namn) står i `sim/Map/README.md`. En ny skirmishkarta läggs till i listan i `sim.tests/Map/SkirmishMapTests.cs`, som kontrollerar att den är rättvis och att datorn klarar den.
+Kartfilernas format (mjuka former, symmetri, höjder, namn) står i `sim/Map/README.md`. En ny skirmishkarta läggs till i listan i `sim.tests/Map/SkirmishMapTests.cs`, som kontrollerar att den är rättvis och att datorn klarar den.
 
 Efter `art/render.py`: nya 2×-bilder ska ha `mipmaps/generate=true` i sin `.import`-fil.
 

@@ -39,7 +39,7 @@ public partial class MapSheet : Control
         for (int x = 0; x < _w; x++)
         {
             int a = heightAt(x, y), b = heightAt(x + 1, y), c = heightAt(x, y + 1), d = heightAt(x + 1, y + 1);
-            // Marken stiger åt öster och söder där den vetter mot väster och norr, dit ljuset kommer ifrån.
+            // Marken är ljus där den sluttar ner mot det håll ljuset kommer ifrån (Sun.Direction).
             float lit = -(((b + d) - (a + c)) * light.X + ((c + d) - (a + b)) * light.Y) * 0.5f / 10;
             any |= lit != 0;
             int i = (y * _w + x) * 4;

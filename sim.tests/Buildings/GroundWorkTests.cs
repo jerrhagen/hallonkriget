@@ -182,4 +182,26 @@ public class GroundWorkTests
         }
         Assert.Equal(Play(), Play());
     }
+
+    /// <summary>
+    /// Datorn, och byggordningarna som letar plats på samma sätt, räknar ojämn mark som lite sämre: av två platser som
+    /// ligger lika nära väljs den jämna, men ingen flyttar en hel ruta för att slippa spaden. En gård som sprids ut får
+    /// längre vägar, och det kostar mer.
+    /// </summary>
+    [Fact]
+    public void UnevenGroundIsALittleWorseForTheOneWhoLooksForASpot()
+    {
+        var farm = Sloping(3);
+        var s = farm.State;
+        var small = s.Data.Building("vedboden");
+        var big = s.Data.Building("ladugarden");
+        Assert.Equal(0, s.UnevenGround(big, new TilePoint(8, 20)));
+        int smallCost = s.UnevenGround(small, new TilePoint(20, 20)), bigCost = s.UnevenGround(big, new TilePoint(20, 20));
+        Assert.InRange(smallCost, 1, 59);
+        Assert.True(bigCost > smallCost);
+        // Också i en backe hittar den en plats, och då jämnas marken först.
+        var all = Sloping(3, from: 0);
+        var spot = all.State.FindSpot(0, small)!.Value;
+        Assert.True(all.Place("vedboden", spot.X, spot.Y).GroundWork > 0);
+    }
 }

@@ -116,6 +116,7 @@ internal static class MapHeights
 
         var steps = new int[h.Length];
         for (int i = 0; i < h.Length; i++) steps[i] = IntMath.Clamp((h[i] + 128) >> 8, 0, GameMap.MaxHeight);
+        if (copies > 1) ShareHollows(steps, tiles, symmetry, width, height, starts);
         Sink(steps, tiles, width, height, Terrain.Bog, rim: false);
         Sink(steps, tiles, width, height, Terrain.Water, rim: true);
 
@@ -312,6 +313,48 @@ internal static class MapHeights
 
         static int Rise(int r) => r == 0 ? 0 : r <= ShoreRise.Length ? ShoreRise[r - 1] : ShoreRise[^1] + (r - ShoreRise.Length) * (ShoreRise[^1] - ShoreRise[^2]);
     }
+
+    /// <summary>
+    /// En sjö eller myr som bara finns hos en gård drar ändå ner marken omkring sig, och sänkan kan nå in på gårdens
+    /// mark. Därför får de andra gårdarna samma sänka, speglad: där marken sjunker hos en sjunker den lika mycket hos
+    /// alla inom ShareWithin rutor från stugan, och sedan allt mindre. Två speglade tjärnar hamnar då också på samma nivå.
+    /// </summary>
+    private static void ShareHollows(int[] steps, Terrain[] tiles, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts)
+    {
+        int cw = width + 1, ch = height + 1;
+        var sunk = (int[])steps.Clone();
+        Sink(sunk, tiles, width, height, Terrain.Bog, rim: false);
+        Sink(sunk, tiles, width, height, Terrain.Water, rim: true);
+        var shared = (int[])steps.Clone();
+        for (int cy = 0; cy < ch; cy++)
+        for (int cx = 0; cx < cw; cx++)
+        {
+            int c = cy * cw + cx;
+            if (sunk[c] >= steps[c]) continue;
+            for (int copy = 1; copy < MapPainter.Copies(symmetry); copy++)
+            {
+                var (qx, qy) = MapPainter.TurnFine(cx * 256L - 128, cy * 256L - 128, copy, symmetry, width, height);
+                int mx = (int)((qx + 128) / 256), my = (int)((qy + 128) / 256);
+                if (mx < 0 || my < 0 || mx >= cw || my >= ch) continue;
+                // Räknat som gårdens mark räknas: i rutor åt det håll som är längst.
+                long away = long.MaxValue;
+                foreach (var s in starts)
+                {
+                    long dx = qx - (s.X + MapPainter.HouseSize / 2) * 256L, dy = qy - (s.Y + MapPainter.HouseSize / 2) * 256L;
+                    (dx, dy) = (dx < 0 ? -dx : dx, dy < 0 ? -dy : dy);
+                    long d = dx > dy ? dx : dy;
+                    if (d < away) away = d;
+                }
+                int beyond = IntMath.Max(0, (int)(away / 256) - ShareWithin);
+                int m = my * cw + mx;
+                shared[m] = IntMath.Min(shared[m], sunk[c] + ShareFade * beyond);
+            }
+        }
+        Array.Copy(shared, steps, steps.Length);
+    }
+
+    /// <summary>Inom så här många rutor från en stuga är sänkorna lika hos alla, och sedan avtar de med ShareFade steg per ruta.</summary>
+    private const int ShareWithin = 12, ShareFade = 3;
 
     /// <summary>Mjuk övergång från 0 till 256 (smoothstep) för t från 0 till 256.</summary>
     internal static int Smooth(int t)

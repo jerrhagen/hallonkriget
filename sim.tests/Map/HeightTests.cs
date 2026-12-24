@@ -127,6 +127,97 @@ public class HeightTests
     }
 
     [Fact]
+    public void KnollsAreScatteredHillsThatCanBeBuiltOn()
+    {
+        const string spec = """ "base": 20, "knolls": { "spacing": 10, "share": 70, "radius": [4, 6], "height": [10, 18], "seed": {0} } """;
+        var def = Draw(spec.Replace("{0}", "3"), size: "[80, 60]");
+        var map = MapOf(def);
+        // Samma fil ger samma kullar, och ett annat frö andra.
+        Assert.Equal(def.Heights, Draw(spec.Replace("{0}", "3"), size: "[80, 60]").Heights);
+        Assert.NotEqual(def.Heights, Draw(spec.Replace("{0}", "4"), size: "[80, 60]").Heights);
+
+        // Mellan kullarna ligger marken kvar, och ingen kulle är högre än den får vara.
+        Assert.Equal(20, def.Heights.Min());
+        Assert.InRange(def.Heights.Max(), 30, 38);
+        Assert.InRange(map.AllTiles().Count(p => map.SlopeAt(p) == 0), map.TileCount / 4, map.TileCount * 3 / 4);
+
+        // Flera kullar, var för sig: toppar som är högre än allt inom tre rutor.
+        int tops = 0;
+        for (int y = 3; y <= 57; y++)
+        for (int x = 3; x <= 77; x++)
+        {
+            int here = map.HeightAt(x, y);
+            if (here < 28) continue;
+            bool top = true;
+            for (int dy = -3; dy <= 3 && top; dy++)
+            for (int dx = -3; dx <= 3 && top; dx++)
+                top = map.HeightAt(x + dx, y + dy) < here || (dx, dy) == (0, 0) || (map.HeightAt(x + dx, y + dy) == here && (dy > 0 || (dy == 0 && dx > 0)));
+            if (top) tops++;
+        }
+        Assert.InRange(tops, 8, 40);
+
+        // Flacka nog att bygga på, men marken måste jämnas, och ingenting blir berg.
+        Assert.All(map.AllTiles(), p => Assert.True(map.SlopeAt(p) <= TerrainRules.MaxBuildSlope, $"{p} lutar {map.SlopeAt(p)}"));
+        Assert.Contains(map.AllTiles(), p => map.SlopeAt(p) > TerrainRules.EvenEnough);
+        Assert.DoesNotContain(map.AllTiles(), p => map.TerrainAt(p) == Terrain.Cliff);
+    }
+
+    [Fact]
+    public void KnollsStandTheSameAtEveryFarmAndFreelyFarAway()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [96, 64], "symmetry": "mirror", "starts": [[12, 30]], "territories": [[0, 0, 47, 63]],
+              "heights": { "knolls": { "spacing": 9, "share": 80, "radius": [4, 6], "height": [10, 16] } } }
+            """);
+        int Height(int x, int y) => def.Heights[y * 97 + x];
+        int different = 0, hilly = 0;
+        for (int y = 0; y <= 64; y++)
+        for (int x = 0; x <= 48; x++)
+        {
+            bool near = Math.Max(Math.Abs(x - 13), Math.Abs(y - 31)) <= 14;
+            if (near) Assert.Equal(Height(x, y), Height(96 - x, y));
+            else if (Height(x, y) != Height(96 - x, y)) different++;
+            if (near && Height(x, y) > 30) hilly++;
+        }
+        Assert.True(different > 200, $"bara {different} hörn skiljer sig från sin spegelbild");
+        // Gårdsplanen är plan, men det finns kullar inom räckhåll att bygga i.
+        Assert.True(hilly > 20, $"bara {hilly} hörn nära stugan ligger på en kulle");
+    }
+
+    [Fact]
+    public void BadKnollsAreRefused()
+    {
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "knolls": { "spacing": 6, "radius": [4, 9] } """));
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "knolls": { "height": [10, 99] } """));
+        Assert.Throws<Data.GameDataException>(() => Draw(""" "knolls": { "share": 0 } """));
+    }
+
+    /// <summary>
+    /// En tjärn som bara finns hos den ena gården ligger i en sänka. Den andra gården får samma sänka i sin mark,
+    /// så att ingen har en backe nära stugan som den andra slipper.
+    /// </summary>
+    [Fact]
+    public void AHollowAroundAPondAtOneFarmIsSharedByTheOther()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [96, 64], "symmetry": "mirror", "starts": [[12, 30]], "territories": [[0, 0, 47, 63]],
+              "terrain": [ { "terrain": "water", "ellipse": [24, 22, 3, 2], "symmetry": "none" } ],
+              "heights": { "base": 30, "features": [ { "hill": [28, 22, 8, 8], "height": 24 } ] } }
+            """);
+        int Height(int x, int y) => def.Heights[y * 97 + x];
+        // Utan tjärnen ligger där en kulle hos båda gårdarna. Tjärnen har dragit ner den västra.
+        var plain = MapDef.Parse("""
+            { "id": "prov", "size": [96, 64], "symmetry": "mirror", "starts": [[12, 30]], "territories": [[0, 0, 47, 63]],
+              "heights": { "base": 30, "features": [ { "hill": [28, 22, 8, 8], "height": 24 } ] } }
+            """);
+        Assert.True(Height(28, 22) < plain.Heights[22 * 97 + 28]);
+        for (int y = 19; y <= 43; y++)
+        for (int x = 1; x <= 25; x++)
+            // På ett steg när: strandkanten ligger alltid ett steg över vattnet, och den andra gården har ingen strand.
+            Assert.True(Math.Abs(Height(x, y) - Height(96 - x, y)) <= 1, $"hörnet {x},{y} är {Height(x, y)}, men {Height(96 - x, y)} hos den andra gården");
+    }
+
+    [Fact]
     public void TheYardAroundTheCottageIsFlat()
     {
         var def = MapDef.Parse("""

@@ -21,7 +21,7 @@ uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
 uniform vec2 karta = vec2(64.0, 48.0);
 // Höjden i varje hörn i rutnätet, en bildpunkt per hörn (Relief.cs), och ljuset (Sun.cs).
 uniform sampler2D hojd : repeat_disable, filter_linear;
-uniform vec3 ljus = vec3(-0.47, -0.53, 0.71);       // riktningen mot ljuset: x höger, y nedåt på kartan, z upp
+uniform vec3 ljus = vec3(-0.67, 0.32, 0.67);        // riktningen mot ljuset: x höger, y nedåt på kartan, z upp (sätts av Sun.cs)
 uniform vec3 ljus_farg = vec3(1.16, 1.12, 0.94);    // där marken vetter mot ljuset
 uniform vec3 skugg_farg = vec3(0.62, 0.68, 0.82);   // där den vetter bort
 uniform float ljus_styrka = 1.0;
