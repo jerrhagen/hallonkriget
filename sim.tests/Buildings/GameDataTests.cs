@@ -154,7 +154,7 @@ public class GameDataTests
     public void FingerprintChangesWithTheFood()
     {
         const string buildings = """{ "buildings": [] }""";
-        string Food(int mood) => $$"""{ "mood": { "max": 100, "seconds_per_point": 6, "eat_at": 30, "rest_seconds": 180 }, "food": [ { "good": "ved", "mood": {{mood}} } ] }""";
+        string Food(int mood) => $$"""{ "mood": { "max": 100, "seconds_per_point": 6, "eat_at": 30, "rest_seconds": 180, "portion_seconds": 10 }, "food": [ { "good": "ved", "mood": {{mood}} } ] }""";
         Assert.NotEqual(GameData.Parse(Goods, buildings, Food(30)).Fingerprint, GameData.Parse(Goods, buildings, Food(31)).Fingerprint);
     }
 }

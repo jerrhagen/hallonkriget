@@ -14,14 +14,14 @@ namespace Hallonkriget.Sim.Ai;
 /// AttackAt och AgainAt: soldater innan armén anfaller första gången, och när striden har börjat.
 /// EdgePercent: så stor ska armén vara, i procent av fiendens. Wave: så många nya soldater samlas hemma
 /// innan de går efter ett anfall som pågår.
-/// Guard och GuardTorpet: så många räfsor vill den ha vid hallonsnåret; noll är inga.
+/// Guard: så många räfsor vill den ha vid hallonsnåret; noll är inga.
+/// Squad: så många räfsor beställer den så snart en granne har rustat.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
-    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int GuardTorpet)
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int Squad)
 {
     public int CarriersFor(Faction faction) => faction == Faction.Torpet ? CarriersTorpet : Carriers;
-    public int GuardFor(Faction faction) => faction == Faction.Torpet ? GuardTorpet : Guard;
 }
 
 /// <summary>
@@ -50,6 +50,15 @@ public sealed record ComputerUnit(int Unit, int Max);
 public sealed record ComputerGravel(int From, int Keep, int Traffic);
 
 /// <summary>
+/// En gård med fler än Houses hus har långa vägar: där får den en bärare till per hus, högst så många som står för lägret. Pysslingen bär
+/// en vara och drängen två, så det är Torpet som behöver dem. I matcher med fyra gårdar vann Torpet elva procent av finalerna utan dem (F7a).
+/// </summary>
+public sealed record ComputerBigFarm(int Houses, int Torpet, int Storgarden)
+{
+    public int MoreCarriers(Faction faction, int houses) => IntMath.Max(0, IntMath.Min(houses - Houses, faction == Faction.Torpet ? Torpet : Storgarden));
+}
+
+/// <summary>
 /// Datorspelarens plan från data/ai/dator.json: byggordningen, armén, vad som ska finnas i lager och
 /// svårighetsgraderna. Den ingår i speldatan, så att alla datorer i en match har samma datorspelare.
 /// </summary>
@@ -69,6 +78,8 @@ public sealed class ComputerPlan
 
     /// <summary>Null: datorn grusar inte.</summary>
     public ComputerGravel? Gravel { get; init; }
+
+    public ComputerBigFarm BigFarm { get; init; } = new(0, 0, 0);
 
     public ComputerThicket Thicket { get; init; } = new(50, 130, 160);
 
@@ -101,7 +112,7 @@ public sealed class ComputerPlan
             int Int(string property) => e.GetProperty(property).GetInt32();
             return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
                 Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"),
-                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("guard_torpet"));
+                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("squad"));
         }
 
         int Building(string id)
@@ -175,6 +186,8 @@ public sealed class ComputerPlan
             First = ParseFirst(root),
             House = Building(root.GetProperty("house").GetString() ?? ""),
             Steps = steps.ToArray(),
+            BigFarm = root.TryGetProperty("big_farm", out var big)
+                ? new ComputerBigFarm(big.GetProperty("houses").GetInt32(), big.GetProperty("torpet").GetInt32(), big.GetProperty("storgarden").GetInt32()) : new(0, 0, 0),
             Gravel = root.TryGetProperty("gravel", out var gr)
                 ? new ComputerGravel(gr.GetProperty("from").GetInt32(), gr.GetProperty("keep").GetInt32(), gr.GetProperty("traffic").GetInt32()) : null,
             Thicket = new ComputerThicket(root.GetProperty("thicket").GetProperty("relief_percent").GetInt32(), root.GetProperty("thicket").GetProperty("against_percent").GetInt32(), root.GetProperty("thicket").GetProperty("most_percent").GetInt32()),
@@ -224,7 +237,7 @@ public sealed class ComputerPlan
             h.Add(d.CarriersTorpet);
             h.Add(d.AttacksAfter);
             h.Add(d.Guard);
-            h.Add(d.GuardTorpet);
+            h.Add(d.Squad);
         }
         h.Add(Laborers);
         h.Add(Servers);
@@ -253,6 +266,9 @@ public sealed class ComputerPlan
         h.Add(Thicket.ReliefPercent);
         h.Add(Thicket.AgainstPercent);
         h.Add(Thicket.MostPercent);
+        h.Add(BigFarm.Houses);
+        h.Add(BigFarm.Torpet);
+        h.Add(BigFarm.Storgarden);
         h.Add(Gravel?.From ?? -1);
         h.Add(Gravel?.Keep ?? 0);
         h.Add(Gravel?.Traffic ?? 0);

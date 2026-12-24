@@ -109,9 +109,9 @@ public class TradeTests
     [InlineData(30858, 6)]     // söndag
     [InlineData(35999, 6)]
     [InlineData(36000, 0)]     // en ny vecka efter en timme
-    public void TheWeekIsOneHourLong(int tick, int weekday)
+    public void TheWeekIsOneHourLong(int clock, int weekday)
     {
-        Assert.Equal(weekday, GameClock.Weekday(tick));
-        Assert.Equal(weekday == 6, GameClock.IsSunday(tick));
+        Assert.Equal(weekday, GameClock.Weekday(clock));
+        Assert.Equal(weekday == 6, GameClock.IsSunday(clock));
     }
 }

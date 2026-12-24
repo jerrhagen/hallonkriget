@@ -27,7 +27,9 @@ public sealed partial class GameState
         foreach (var t in street)
         {
             if (tiles <= 0) return;
-            if (Map.PathAt(t) != PathState.Trodden || !CanPlanGravel(player.Id, t)) continue;
+            // Folk genar över gräset i hörnet av två stigar: där blir det stig först, annars får gatan ett hål.
+            if (Map.PathAt(t) == PathState.None && Map.CanLayPath(t)) PlanPath(player.Id, t);
+            if (!CanPlanGravel(player.Id, t)) continue;
             PlanGravel(player.Id, t);
             tiles--;
         }

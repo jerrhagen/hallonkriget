@@ -67,7 +67,7 @@ public class CampStartTests
     public void OnSundaysOnlyTheRoastingGoesOn()
     {
         var s = Match("grannarna");
-        while (!GameClock.IsSunday(s.TickCount))
+        while (!GameClock.IsSunday(s.Clock))
         {
             foreach (var p in s.People) p.Mood = s.MaxMood(p);
             s.Tick(Array.Empty<Command>());
@@ -79,7 +79,7 @@ public class CampStartTests
             if (b.Def.Id == "mjolkpallen") for (int i = 0; i < 5; i++) b.PutInput(G("mjolk"));
         }
         int roasted = s.Players[0].Produced[G("surrogatkaffe")], bought = s.Players[1].Produced[G("kaffe")];
-        while (GameClock.IsSunday(s.TickCount))
+        while (GameClock.IsSunday(s.Clock))
         {
             foreach (var p in s.People) p.Mood = s.MaxMood(p);
             s.Tick(Array.Empty<Command>());

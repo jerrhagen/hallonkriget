@@ -145,4 +145,23 @@ public class ComputerAttackTests
         Assert.True(s.Winner == 0 || ai.Against == 1);
         RunUntil(s, () => s.Winner == 0, 15 * Minute, "grannen är ute");
     }
+
+    /// <summary>Har fienden inga soldater kvar tar grupperna var sitt hus. Förut gick alla till samma dörr, och slutet drog ut på tiden (F7a).</summary>
+    [Fact]
+    public void ABeatenFarmIsTakenHouseByHouse()
+    {
+        var s = ThreeFarms();
+        s.Players[2].Defeated = true;
+        foreach (var id in new[] { "logen", "boden", "boden" })
+        {
+            var spot = s.FindSpot(1, s.Data.Building(id), Home(s, 1))!.Value;
+            s.Tick(new[] { new Command(s.TickCount, 1, CommandType.PlaceBuilding, s.Data.Building(id).Index, spot.X, spot.Y) });
+            s.Buildings[^1].CompleteAtOnce(Array.Empty<GoodAmount>());
+        }
+        RunTo(s, 31 * Minute);
+        for (int k = 0; k < 3; k++) s.SpawnGroupForTest(0, s.Data.Unit("hogaffelgardet"), 10, new TilePoint(10 + 6 * k, 22));
+        RunUntil(s, () => s.Computer(0)!.Attacking, 2 * Minute, "till anfall");
+        int Targets() => s.Groups.Where(g => g.Owner == 0 && !g.IsEmpty && g.Order == GroupOrder.AttackBuilding).Select(g => g.Target).Distinct().Count();
+        RunUntil(s, () => Targets() >= 2, 8 * Minute, "två hus på en gång");
+    }
 }

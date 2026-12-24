@@ -232,12 +232,12 @@ public sealed class DiaryWriter
 
     private string WhenText(int tick)
     {
-        string week = Weeks[Math.Min(tick / GameClock.WeekTicks, Weeks.Length - 1)], day = Days[GameClock.Weekday(tick)];
-        int minutes = MinuteOfDay(tick);
+        // "Andra måndagen" är den andra sedan matchen började, vilken veckodag den än började på.
+        int clock = _state.ClockAt(tick), days = GameClock.Day(clock) - GameClock.Day(_state.ClockStart);
+        string week = Weeks[Math.Min(days / 7, Weeks.Length - 1)], day = Days[GameClock.Weekday(clock)];
+        int minutes = GameClock.MinuteOfDay(clock);
         return _voice.Say("nar", 0, ("dagen", $"{week}{day}en"), ("dag", week == "" ? day : $"{week}{day}en"), ("ord", InWords(minutes)), ("siffror", $"{minutes / 60:00}.{minutes % 60:00}"));
     }
-
-    private static int MinuteOfDay(int tick) => (int)((long)(tick % GameClock.WeekTicks) * 7 % GameClock.WeekTicks * 24 * 60 / GameClock.WeekTicks);
 
     /// <summary>Som man säger det, på närmaste kvart: "halv tre", "kvart över två".</summary>
     public static string InWords(int minutes)

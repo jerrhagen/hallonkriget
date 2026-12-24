@@ -33,7 +33,7 @@ public class FoodBonusTests
         farm.Put(table, "sylt");
         var p = farm.State.SpawnPerson(0, PersonRole.Worker, table.Entrance, "ingen");
         p.Mood = 10;
-        farm.Run(2);
+        farm.RunUntil(() => p.AttackBonusTicks > 0, 200, "sylten uppäten"); // efter pannkakorna
         Assert.InRange(p.AttackBonusTicks, 1798, 1800);
     }
 

@@ -50,15 +50,18 @@ public sealed partial class Pathfinder
     /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
     /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
+    /// offPath: så mycket dyrare räknas en ruta utan stig, grusväg eller landsväg i letandet, för den som helst håller sig på
+    /// stigen. Att gå på den tar inte längre tid för det. laying: vägen är till för att lägga en stig på, så det som är dyrare är i
+    /// stället rutorna där ingen stig får läggas, och en planerad stig räknas som en färdig.
     /// </summary>
-    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false)
+    public bool FindPath(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored = false, int offPath = 0, bool laying = false)
     {
         result.Clear();
         LastCost = 0;
-        if (Meter is null) return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        if (Meter is null) return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
         Meter.PathBegins();
         int before = _visited;
-        bool found = CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null);
+        bool found = CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
         Meter.PathEnds(_visited - before);
         return found;
     }
@@ -79,7 +82,7 @@ public sealed partial class Pathfinder
     private const int BreakCost = 400;
     private readonly List<TilePoint> _through = new();
 
-    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable)
+    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable, int offPath = 0, bool laying = false)
     {
         result.Clear();
         LastCost = 0;
@@ -130,6 +133,7 @@ public sealed partial class Pathfinder
 
                 // Målet får vara stängt, och den som går ut ur ett hus går på husets rutor: då gäller terrängen.
                 if (step == 0) step = breakable is null ? _map.StepCost(next, move) : BreakCost;
+                if (offPath != 0) step = Preferred(next, step);
                 int g = reached + (d >= 4 ? Diagonal : Straight) * step;
                 if (cell.Seen == search && g >= cell.G) continue;
                 cell.G = g;
@@ -139,6 +143,15 @@ public sealed partial class Pathfinder
             }
         }
         return false;
+
+        // Kostnaden för den som helst håller sig på stigen, eller som ska lägga en (FindPath).
+        int Preferred(int index, int step)
+        {
+            if (_map.IsWay(index)) return step;
+            if (!laying) return step + offPath;
+            if (_map.IsPlannedPath(index)) return TerrainRules.PathStepCost;
+            return step + (_map.CanLayPath(_map.PointOf(index)) ? 0 : offPath);
+        }
     }
 
     /// <summary>De två raka riktningarna som ska vara öppna för varje sned riktning, i samma ordning som Dx och Dy.</summary>

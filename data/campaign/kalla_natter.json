@@ -2,6 +2,7 @@
   "id": "kalla_natter",
   "name": "Kalla nätter",
   "date": "Fredagen den 1 augusti 1958",
+  "weekday": "fredag", "hour": 6,
   "map": "kalla_natter",
   "seed": 1963,
   "pin": [380, 150],
