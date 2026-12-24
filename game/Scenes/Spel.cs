@@ -16,13 +16,15 @@ namespace Hallonkriget.Game;
 /// Där spelet börjar: visar huvudmenyn, eller gården när en match är vald, och byter mellan dem.
 ///
 /// Med argument på kommandoraden (efter "--") hoppar spelet över menyn och startar i en gård; de står i
-/// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|boken|installningar öppnar en av dess sidor.
+/// Gard.cs. --meny visar menyn ändå, och --meny=nytt|ladda|flera|repriser|boken|installningar öppnar en av dess
+/// sidor, och --titta=fil.hkr spelar upp en repris.
 /// --meny=kampanj visar kartbordet; --klarade=4 låtsas att så många uppdrag är klarade, och --efter=gassen att man
 /// just kommer från ett. --berattelse=gassen visar sidorna kring ett uppdrag, och --sida=fore|efter|tidning en av dem;
 /// --berattelse=epilog slutet, med --sida=1 till 4. --resultat=35,2,8,mjölkpallen,boden är det tidningen vet: minuter,
 /// egna och grannens hemgångna, ett hus som togs och ett som förlorades.
 /// --utgavor=http://127.0.0.1:8000/svar.json frågar någon annan än GitHub om det finns en nyare version (NewVersion.cs).
-/// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
+/// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958. --takt=8 låter
+/// matchen gå åtta gånger fortare (samma i alla fönster).
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
 /// --matare=5 mäter fem sekunder, skriver vad en bildruta kostar och avslutar (Matare.cs).
 /// </summary>
@@ -30,7 +32,9 @@ public partial class Spel : Node
 {
     private GameData _data = null!;
     private Node? _shown;
-    private Task<LocalMatch>? _loading;
+
+    // Svarar null så länge matchen räknas.
+    private Func<Gard?>? _loading;
     private LoadingSign? _sign;
 
     /// <summary>Ett sparat spel spelas upp, och det som visas står still så länge.</summary>
@@ -43,6 +47,9 @@ public partial class Spel : Node
         GD.Print($"Hallonkriget {GameVersion.Current}");
         View.WarmStart.Begin();
         bool staged = Regi.IsWanted(args);
+        if (args.TryGetValue("takt", out var pace)) NetGame.Pace = int.Parse(pace);
+        // Före allt annat: på en skärmbild frågas ingen router, och inga riktiga adresser visas.
+        var regi = staged ? new Regi(args) { Name = "Regi" } : null;
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
@@ -60,13 +67,16 @@ public partial class Spel : Node
         if (args.TryGetValue("berattelse", out var story)) ShowStaged(story, args);
         else if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
+        else if (args.TryGetValue("titta", out var film)) Watch(() => ReplayMatch.Load(film, _data).At(args.TryGetValue("spola", out var to) ? (int)(float.Parse(to, System.Globalization.CultureInfo.InvariantCulture) * 60 * Hallonkriget.Sim.GameState.TicksPerSecond) : 0), null);
         else ShowFarm(new Gard { Name = "Gard", Data = _data, Args = args });
-        if (staged) AddChild(new Regi(args) { Name = "Regi" });
+        if (regi is not null) AddChild(regi);
         if (args.ContainsKey("matare")) AddChild(new Matare(args));
     }
 
     public override void _ExitTree()
     {
+        // Porten i värdens router stängs innan spelet gör det.
+        RouterPort.Finish();
         Pointer.Forget();
         GetTree().Root.SizeChanged -= OnScale;
         Settings.Changed -= OnScale;
@@ -90,6 +100,7 @@ public partial class Spel : Node
         var menu = new MainMenu(_data, page) { Name = "Huvudmeny", BookTopicWanted = Arguments.Parse().TryGetValue("bok", out var topic) ? BookTopic.Named(_data, BookPage.Read(_data), topic) : null };
         menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = choice });
         menu.LoadRequested += Load;
+        menu.WatchRequested += path => Watch(() => ReplayMatch.Load(path, _data), null);
         menu.CampaignRequested += () => ShowTable();
         // Lobbyn har lagt matchen i NetGame, där gården hämtar den.
         menu.NetMatchStarted += () => ShowFarm(new Gard { Name = "Gard" });
@@ -156,8 +167,16 @@ public partial class Spel : Node
         farm.TableRequested += id => ShowTable(id);
         farm.StoryRequested += id => ShowStory(Storybook.Following(_data, _data.Campaign.Find(id)!), "Till kartbordet", () => ShowTable(id));
         farm.MenuRequested += () => ShowMenu();
+        farm.LobbyRequested += () => ShowMenu("flera");
         farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = choice });
         farm.LoadRequested += Load;
+        farm.ReplaysRequested += () => ShowMenu("repriser");
+        farm.JumpRequested += (tick, player) => Watch(() =>
+        {
+            var match = farm.Watched!.At(tick, part => _sign!.Part = part);
+            match.WatchAs(player);
+            return match;
+        }, farm.Seen);
         Show(farm);
     }
 
@@ -166,31 +185,55 @@ public partial class Spel : Node
     /// spelas matchen upp från början i stället, och det kan ta många sekunder. Därför görs det vid sidan av, så att
     /// fönstret inte fryser. Det man kom ifrån ligger kvar tills matchen är klar.
     /// </summary>
-    private void Load(string path)
+    private void Load(string path) => Prepare(() =>
+    {
+        var match = LocalMatch.Load(path, _data);
+        // Man får se var man är innan det fortsätter.
+        match.Speed = 0;
+        return match;
+    }, match => new Gard { Name = "Gard", Loaded = match });
+
+    /// <summary>En repris från början, eller samma repris någon annanstans i matchen.</summary>
+    private void Watch(Func<ReplayMatch> open, (Vector2, float, Hud.Tab)? view) => Prepare(open, match => new Gard { Name = "Gard", Watched = match, View = view });
+
+    private void Prepare<T>(Func<T> count, Func<T, Gard> show)
     {
         if (_loading is not null) return;
         Loading = true;
-        _loading = Task.Run(() => LocalMatch.Load(path, _data));
         AddChild(_sign = new LoadingSign());
+        var counting = Task.Run(count);
+        // Gården själv görs i spelets egen tråd.
+        _loading = () => counting.IsCompleted ? show(counting.GetAwaiter().GetResult()) : null;
         if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Disabled;
     }
 
     public override void _Process(double delta)
     {
-        if (_loading is not { IsCompleted: true } done) return;
+        if (_loading is null) return;
+        Gard? farm = null;
+        string? wrong = null;
+        try
+        {
+            farm = _loading();
+            if (farm is null) return;
+        }
+        catch (Exception ex)
+        {
+            wrong = ex.Message;
+        }
         _loading = null;
         Loading = false;
         _sign?.QueueFree();
         _sign = null;
         if (_shown is not null) _shown.ProcessMode = ProcessModeEnum.Inherit;
-        if (done.IsCompletedSuccessfully)
+        if (farm is not null)
         {
-            // Man får se var man är innan det fortsätter.
-            done.Result.Speed = 0;
-            ShowFarm(new Gard { Name = "Gard", Loaded = done.Result });
+            ShowFarm(farm);
             return;
         }
-        GD.PrintErr($"Kunde inte ladda: {done.Exception?.InnerException?.Message}");
+        GD.PrintErr($"Kunde inte ladda: {wrong}");
+        // Direkt från kommandoraden finns ingen sida att säga det på.
+        if (_shown is null) ShowMenu("repriser");
         (_shown as MainMenu)?.LoadFailed();
         (_shown as Gard)?.LoadFailed();
     }

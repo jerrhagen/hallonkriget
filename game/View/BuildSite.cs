@@ -40,7 +40,8 @@ public partial class BuildSite : Node2D
     /// <summary>Hur högt över marken man står på ställningen.</summary>
     private float Deck => _eave - 34;
 
-    private float Front => -_art.Foot;
+    /// <summary>Husets framkant.</summary>
+    private float Edge => -_art.Foot;
 
     /// <summary>collapses: någon har brutit sig igenom huset, och CollapseTo säger hur mycket som står kvar.</summary>
     public BuildSite(Building building, GameData data, WorldView world, HouseArt art, bool collapses = false)
@@ -65,8 +66,8 @@ public partial class BuildSite : Node2D
         foreach (var p in art.Parts)
         {
             if (!p.IsDoor) continue;
-            var door = new HousePart(p, art.PartSheet, new Vector2(0, Front + 0.3f), 0) { Visible = false };
-            var holder = new Node2D { Position = new Vector2(0, Front + 0.3f) };
+            var door = new HousePart(p, art.PartSheet, new Vector2(0, Edge + 0.3f), 0) { Visible = false };
+            var holder = new Node2D { Position = new Vector2(0, Edge + 0.3f) };
             holder.AddChild(door);
             AddChild(holder);
             _doors.Add(door);
@@ -84,8 +85,8 @@ public partial class BuildSite : Node2D
         if (_breaking)
         {
             float width = building.Def.Width * T;
-            AddChild(_wood = Heap("rasvirke", new Vector2(width * 0.40f, Front + 26)));
-            AddChild(_stone = Heap("rassten", new Vector2(width * 0.72f, Front + 20)));
+            AddChild(_wood = Heap("rasvirke", new Vector2(width * 0.40f, Edge + 26)));
+            AddChild(_stone = Heap("rassten", new Vector2(width * 0.72f, Edge + 20)));
         }
         if (collapses) CollapseTo(1);
         else Sync();
@@ -229,7 +230,7 @@ public partial class BuildSite : Node2D
     private (Vector2 Ground, float Height) Loose()
     {
         float width = _building.Def.Width * T;
-        if (_shape is not { } s) return (new Vector2(_random.RandfRange(0.2f, 0.8f) * width, Front + 6), _random.RandfRange(10, 60));
+        if (_shape is not { } s) return (new Vector2(_random.RandfRange(0.2f, 0.8f) * width, Edge + 6), _random.RandfRange(10, 60));
         float u = _random.Randf();
         var foot = s.Left.Lerp(s.Right, u);
         float height = _progress.Now switch
@@ -238,7 +239,7 @@ public partial class BuildSite : Node2D
             BuildStep.Walls or BuildStep.Paint or BuildStep.Openings => _eave * _random.RandfRange(0.3f, 1),
             _ => _eave * _random.RandfRange(0.1f, 0.6f),
         };
-        return (new Vector2(foot.X, Front + _random.RandfRange(4, 20)), height);
+        return (new Vector2(foot.X, Edge + _random.RandfRange(4, 20)), height);
     }
 
     /// <summary>Något lossnar och faller: brädor och pannor, och damm där det slår i.</summary>
@@ -266,90 +267,156 @@ public partial class BuildSite : Node2D
 
     // ---- Hantlangarna ----
 
+    /// <summary>En plats att arbeta på: i husets rum, hur högt upp, rörelsen och åt vilket håll man är vänd.</summary>
+    private readonly record struct Spot(float X, float Y, float Lift, string Motion, int Side)
+    {
+        /// <summary>Hammaren och spaden går ut framför den som håller dem.</summary>
+        public bool Swings => Motion is "hamra" or "grava";
+    }
+
+    /// <summary>Så långt framför sig behöver den som slår, till mitten av nästa person, och så nära får två stå utan att skymma varandra.</summary>
+    private const float Reach = 66, Beside = 38;
+
     /// <summary>
     /// Var den nummer index av byggarna arbetar just nu: läget på marken, hur högt upp hen är, rörelsen och åt vilket håll
-    /// hen tittar. Den första gör det som syns växa. Den andra sågar en stund, bär och hamrar sedan på ett annat ställe.
+    /// hen tittar. Den första gör det som syns växa. Den andra tar en plats där ingen av dem har den andre inom räckhåll för
+    /// hammaren, och finns ingen sådan sågar hen och plockar virke. Man står kvar på en plats och slår några slag innan man byter.
     /// </summary>
     public (Vector2 At, float Lift, string Motion, int Side) Place(int index, int tick)
     {
-        float width = _building.Def.Width * T;
+        var spot = First();
+        if (index > 0) spot = Second(spot, tick);
+        return (World(new Vector2(spot.X, spot.Y)), spot.Lift, spot.Motion, spot.Side);
+    }
+
+    private float Width => _building.Def.Width * T;
+    private float Left => _shape?.Left.X ?? Width * 0.2f;
+    private float Room => Mathf.Max(20, (_shape?.Right.X ?? Width * 0.75f) - Left);
+    private bool Climbs => _shape is not null && _scaffold is not null;
+    private string Hits => _art.StoneWalls && _progress.Now is BuildStep.Walls ? "plocka" : "hamra";
+
+    /// <summary>Halva avståndet mellan två som böjer sig mot varandra: på en liten tomt står de utanför hörnen, annars slår de ihop huvudena.</summary>
+    private float Bent => Mathf.Max(0.39f, 58 / Room);
+
+    /// <summary>Framför väggen, u från vänster till höger, vänd längs med den.</summary>
+    private Spot Front(float u, string motion, int side = 1) => new(Left + Room * u, Edge + 9, 0, motion, side);
+
+    /// <summary>Utanför hörnet, vänd mot huset. Till höger är gaveln, och där står stegen.</summary>
+    private Spot Corner(int side, string motion) => side > 0 ? new(Left - 17, Edge + 9, 0, motion, 1) : new(Left + Room + (Climbs ? 24 : 17), Edge + 1, 0, motion, -1);
+
+    /// <summary>Vilken plats i ordningen: skedet delas så att man hinner stå några sekunder på varje.</summary>
+    private int Stop(float t, float share, int most)
+    {
+        int n = Mathf.Clamp(Mathf.RoundToInt(_progress.Seconds(_progress.Now) * share / 2.4f), 1, most);
+        return Mathf.Clamp((int)(t * n), 0, n - 1);
+    }
+
+    private Spot First()
+    {
         var step = _progress.Now;
         float t = _steps[(int)step];
-        var s = _shape;
-        float left = s?.Left.X ?? width * 0.2f, right = s?.Right.X ?? width * 0.75f, foot = Front;
-        float ground = foot + 9;
-        if (index % 2 == 1)
-        {
-            int turn = (tick + _building.Id * 37) / 70 % 3;
-            if (turn == 0 && step is not (BuildStep.Ground or BuildStep.Paint)) return Sawing(width);
-            // Annars på andra sidan, lite efter den första
-            t = Mathf.Clamp(t - 0.35f, 0, 1);
-        }
-        float room = Mathf.Max(20, right - left);
         switch (step)
         {
             case BuildStep.Ground:
-            {
-                // Gräver, stampar till och lägger stenarna runt kanten
-                float x = left + room * (index % 2 == 0 ? Mathf.PosMod(t * 1.0f, 1) : Mathf.PosMod(0.55f + t * 0.5f, 1));
-                return t < 0.28f ? (World(new Vector2(x, foot - 22 + 20 * (index % 2))), 0, "grava", index % 2 == 0 ? 1 : -1)
-                    : t < 0.45f ? (World(new Vector2(x, foot - 14)), 0, "stampa", 1) : (World(new Vector2(x, ground)), 0, "plocka", 1);
-            }
-            case BuildStep.Frame:
-                return (World(new Vector2(left + room * Mathf.Clamp(t * 1.1f, 0.04f, 0.96f), ground)), 0, "hamra", index % 2 == 0 ? 1 : -1);
-            case BuildStep.Rafters when s is not null && _scaffold is not null:
-                return OnDeck(s, Mathf.PosMod(t * 1.6f, 1));
+                // Gräver åt var sitt håll, stampar till och lägger stenarna runt kanten. Vid framkanten: längre in skymmer marken dem.
+                return t < 0.42f ? Front(0.30f, "grava", -1) : t < 0.58f ? Front(0.24f, "stampa", -1) : Front(0.5f - Bent, "plocka");
+            case BuildStep.Rafters when Climbs:
+                return OnDeck(Stop(t, 1, 2) == 0 ? 0.06f : 0.5f, 1);
             case BuildStep.Walls:
-            {
                 // Högra sidan först, sedan framsidan från vänster
-                float u = t < 0.34f ? 1.04f : (t - 0.34f) / 0.66f;
-                return (World(new Vector2(left + room * u, ground - (t < 0.34f ? 10 : 0))), 0, _art.StoneWalls ? "plocka" : "hamra", t < 0.34f ? -1 : 1);
-            }
-            case BuildStep.Roof when s is not null && _scaffold is not null:
+                if (t < 0.34f) return Corner(-1, Hits);
+                return Stop((t - 0.34f) / 0.66f, 0.66f, 3) switch { 0 => Corner(1, Hits), 1 => Front(0.30f, Hits), _ => Front(0.58f, Hits) };
+            case BuildStep.Roof when Climbs:
             {
-                // Radvis från takfoten: den första lägger, den andra langar från ställningen
-                if (index % 2 == 1) return OnDeck(s, Mathf.PosMod(t * 5, 1));
-                float rows = 6, on = Mathf.Clamp((t - s.RoofFrom) / (0.92f - s.RoofFrom), 0, 1), v = on * 0.86f, u = Mathf.PosMod(on * rows, 1);
-                return OnRoof(s, 0.12f + 0.76f * u, v, "hamra", 1);
+                // Radvis från takfoten: åt höger på den första raden och tillbaka på nästa
+                float on = Mathf.Clamp((t - _shape!.RoofFrom) / (0.92f - _shape.RoofFrom), 0, 1);
+                int n = Mathf.Clamp(Mathf.RoundToInt(_progress.Seconds(step) / 2.4f), 1, 6), k = Mathf.Min(n - 1, (int)(on * n));
+                bool west = k % 4 is 0 or 3;
+                return OnRoof(west ? 0.24f : 0.72f, 0.84f * (k + 0.5f) / n, "hamra", west ? 1 : -1);
             }
-            case BuildStep.Chimney when s is not null && _scaffold is not null:
+            case BuildStep.Chimney when Climbs:
             {
+                var s = _shape!;
                 var top = s.Chimney is { } c ? c : _art.Smoke.Length > 0 ? _art.Smoke[0] : s.OnRoof(0.5f, 0.9f);
                 float u = Mathf.Clamp((top.X - s.Roof[3].X) / Mathf.Max(1, s.Roof[2].X - s.Roof[3].X), 0.12f, 0.88f);
-                return OnRoof(s, u + (index % 2 == 0 ? -0.14f : 0.16f), 0.74f, index % 2 == 0 ? "plocka" : "hamra", index % 2 == 0 ? 1 : -1);
+                return OnRoof(u - 0.14f, 0.74f, "plocka", 1);
             }
             case BuildStep.Openings:
-                return (World(new Vector2(left + room * Mathf.Clamp(t, 0.06f, 0.94f), ground)), 0, "hamra", 1);
+                return Front(Stop(t, 1, 2) == 0 ? 0.10f : 0.52f, "hamra");
             case BuildStep.Paint:
-            {
-                float u = t < 0.22f ? 1.02f : Mathf.Clamp((t - 0.22f) / 0.40f, 0, 0.97f);
-                if (t > 0.70f) return (World(new Vector2(left + room * Mathf.PosMod(t * 5 + index * 0.4f, 1), foot + 30)), 0, "plocka", index % 2 == 0 ? 1 : -1);
-                return (World(new Vector2(left + room * u - 12, ground)), 0, _art.StoneWalls ? "plocka" : "mala", 1);
-            }
+                if (t > 0.70f) return Tidy(0.2f);
+                string paints = _art.StoneWalls ? "plocka" : "mala";
+                if (t < 0.22f) return Corner(-1, paints);
+                return Stop((t - 0.22f) / 0.48f, 0.48f, 3) switch { 0 => Corner(1, paints), 1 => Front(0.28f, paints), _ => Front(0.6f, paints) };
             default:
-                return (World(new Vector2(left + room * Mathf.Clamp(t, 0.05f, 0.95f), ground)), 0, "hamra", 1);
+                return Stop(t, 1, 2) == 0 ? Corner(1, "hamra") : Front(0.36f, "hamra");
         }
     }
 
-    private (Vector2, float, string, int) OnDeck(HouseShape s, float u)
+    /// <summary>Kamraten: hellre med vid huset än vid virket, men ibland måste någon såga.</summary>
+    private Spot Second(Spot first, int tick)
     {
-        float x = Mathf.Lerp(s.Left.X + 8, s.Right.X - 8, u);
-        return (World(new Vector2(x, Mathf.Max(s.Left.Y, s.Right.Y) + 6)), Deck, "hamra", u < 0.5f ? 1 : -1);
+        var step = _progress.Now;
+        float t = _steps[(int)step];
+        Spot? helps = step switch
+        {
+            BuildStep.Ground => t < 0.42f ? Front(0.74f, "grava") : t < 0.58f ? Front(0.80f, "stampa") : Front(0.5f + Bent, "plocka", -1),
+            BuildStep.Frame or BuildStep.Walls => Corner(-1, Hits),
+            BuildStep.Rafters or BuildStep.Roof when Climbs && Room > 200 => OnDeck(first.X < Left + Room / 2 ? 0.94f : 0.06f, first.X < Left + Room / 2 ? -1 : 1),
+            BuildStep.Openings => Front(0.92f, "hamra", -1),
+            BuildStep.Paint => Tidy(0.8f),
+            _ => null,
+        };
+        int turn = (tick + _building.Id * 37) / 80 % 4;
+        var other = turn % 2 == 0 ? Sawing() : Stacking();
+        var last = turn % 2 == 0 ? Stacking() : Sawing();
+        if (step == BuildStep.Ground) (other, last) = (helps!.Value, Stacking());
+        // Var fjärde gång är det virket som är viktigast.
+        if (turn == 3 && step != BuildStep.Paint && Clear(first, other)) return other;
+        if (helps is { } help && Clear(first, help)) return help;
+        return Clear(first, other) ? other : Clear(first, last) ? last : Aside(first);
     }
 
-    private (Vector2, float, string, int) OnRoof(HouseShape s, float u, float v, string motion, int side)
+    /// <summary>Har de plats för varandra, så att ingen slår mot den andre och ingen skymmer den andre? I bild, så den som är uppe räknas där hen syns.</summary>
+    private static bool Clear(Spot a, Spot b)
     {
+        float x = b.X - a.X, y = b.Y - b.Lift - (a.Y - a.Lift);
+        if (Mathf.Abs(x) < Beside && Mathf.Abs(y) < 54) return false;
+        return !(a.Swings && Struck(x * a.Side, y)) && !(b.Swings && Struck(-x * b.Side, y));
+    }
+
+    private static bool Struck(float ahead, float y) => ahead is > -10 and < Reach && Mathf.Abs(y) < 44;
+
+    /// <summary>Plockar upp spillet framför huset.</summary>
+    private Spot Tidy(float u) => new(Left + Room * u, Edge + 30, 0, "plocka", u < 0.5f ? 1 : -1);
+
+    /// <summary>Hämtar virke ur högen (BuildingView.InPlaces).</summary>
+    private Spot Stacking() => new(_building.Def.Width switch { 1 => 24, 2 => 100, _ => 122 } + 32, -7, 0, "plocka", -1);
+
+    /// <summary>Vid sågbocken. En liten tomt har ingen, och då är det stenen till höger som ska bäras undan.</summary>
+    private Spot Sawing() => _building.Def.Width switch
+    {
+        1 => new(Width * 0.90f, -7, 0, "plocka", 1),
+        2 => new(Width * 0.86f - 26, -13, 0, "kapa", 1),
+        _ => new(Width * 0.80f - 30, -13, 0, "kapa", 1),
+    };
+
+    /// <summary>Ingen av platserna går: står på andra sidan av tomten.</summary>
+    private Spot Aside(Spot first) => first.X < Left + Room / 2 ? new(Width - 6, -6, 0, "plocka", -1) : new(6, -6, 0, "plocka", 1);
+
+    private Spot OnDeck(float u, int side)
+    {
+        var s = _shape!;
+        return new(Mathf.Lerp(s.Left.X + 8, s.Right.X - 8, u), Mathf.Max(s.Left.Y, s.Right.Y) + 6, Deck, "hamra", side);
+    }
+
+    private Spot OnRoof(float u, float v, string motion, int side)
+    {
+        var s = _shape!;
         var at = s.OnRoof(Mathf.Clamp(u, 0.05f, 0.95f), v);
         float ground = Mathf.Max(s.Left.Y, s.Right.Y) + 7;
-        return (World(new Vector2(at.X, ground)), ground - at.Y - 3, motion, side);
+        return new(at.X, ground, ground - at.Y - 3, motion, side);
     }
-
-    private (Vector2, float, string, int) Sawing(float width) => _building.Def.Width switch
-    {
-        1 => (World(new Vector2(width * 0.30f, -12)), 0, "plocka", 1),
-        2 => (World(new Vector2(width * 0.86f - 26, -13)), 0, "saga", 1),
-        _ => (World(new Vector2(width * 0.80f - 30, -13)), 0, "saga", 1),
-    };
 
     /// <summary>Var man går upp: stegens fot, i världen. Null när det inte finns någon stege.</summary>
     public Vector2? LadderFoot => _ladder is null ? null : World(_ladder.Position + new Vector2(0, 1));
@@ -362,7 +429,7 @@ public partial class BuildSite : Node2D
             case "hamra":
                 if (_progress.Now is BuildStep.Roof or BuildStep.Openings || _random.Randf() < 0.4f) _world.Effects.Chips(at + new Vector2(side * 13, 0), lift + 14, -side, 1);
                 break;
-            case "saga":
+            case "kapa":
                 _world.Effects.Sawdust(at + new Vector2(side * 24, 2), 15, side, 3);
                 break;
             case "grava" or "stampa":

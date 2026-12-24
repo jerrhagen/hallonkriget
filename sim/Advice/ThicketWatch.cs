@@ -53,9 +53,18 @@ public sealed class ThicketWatch
     public void StartFrom(GameState s)
     {
         if (!s.HasThicketVictory) return;
-        _holder = s.ThicketHolder;
+        _holder = Holder(s);
         if (_holder != GameMap.NoOwner) _taken[_holder] = s.TickCount;
         foreach (var p in s.Players) _told[p.Id] = (int)Stage(s, p.Id);
+    }
+
+    /// <summary>Den som håller snåret. Ett lag räknas som en: vi själva om det är vårt, annars den första i laget.</summary>
+    private byte Holder(GameState s)
+    {
+        byte holder = s.ThicketHolder;
+        if (holder == GameMap.NoOwner || s.AreTeammates(holder, _player)) return holder == GameMap.NoOwner ? holder : _player;
+        foreach (var p in s.Players) if (!s.AreEnemies(p.Id, holder)) return p.Id;
+        return holder;
     }
 
     /// <summary>Hur långt gården har kommit.</summary>
@@ -76,9 +85,9 @@ public sealed class ThicketWatch
         foreach (var p in s.Players)
         {
             var stage = Stage(s, p.Id);
-            if (_told[p.Id] > (int)stage && s.ThicketHolder != p.Id && s.ThicketHolder != GameMap.NoOwner) _told[p.Id] = (int)stage;
+            if (_told[p.Id] > (int)stage && s.ThicketHolder != GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, p.Id)) _told[p.Id] = (int)stage;
         }
-        byte holder = s.ThicketHolder;
+        byte holder = Holder(s);
         if (holder == GameMap.NoOwner) return null;
         ThicketReport Report(ThicketNews news) => new(news, holder, holder == _player, s.ThicketTicksLeft(holder), s.JarsMade(holder) >= s.Data.Thicket!.Jars);
         var now = Stage(s, holder);

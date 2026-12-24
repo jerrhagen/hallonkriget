@@ -50,9 +50,9 @@ public sealed record MatchSetup(ulong Seed, int MapWidth, int MapHeight, IReadOn
 
 /// <summary>
 /// En spelare. Start är övre vänstra rutan för stugan eller mangårdsbyggnaden, om den ska stå där från början.
-/// Difficulty gäller datorspelaren.
+/// Difficulty gäller datorspelaren. Team är laget, från 1, eller 0 för den som spelar själv.
 /// </summary>
-public sealed record PlayerSetup(Faction Faction, bool IsComputer, TilePoint? Start = null, Difficulty Difficulty = Difficulty.Normal);
+public sealed record PlayerSetup(Faction Faction, bool IsComputer, TilePoint? Start = null, Difficulty Difficulty = Difficulty.Normal, byte Team = 0);
 
 /// <summary>
 /// Quick: alla börjar med en gård som redan går runt och mer i förråden (data/snabbstart.json), så att matchen går fortare.

@@ -49,7 +49,7 @@ public partial class Klippdocka : Node2D
     private float _clock, _phase;
     private int _onceFrame;
     private DollMotion? _over;
-    private int _overFrame;
+    private int _overFrame, _overLeft;
     private bool _overAtOnce;
     private float _stride = 1, _posture, _tempo = 1;
     private int _drawnFrame = -1, _drawnOver = -1;
@@ -207,18 +207,15 @@ public partial class Klippdocka : Node2D
     public void Gesture(string motion, bool atOnce = false)
     {
         if (!_figure.Skeleton.Motions.TryGetValue(motion, out var m) || m.Moves[0] is null) return;
-        (_over, _overFrame, _overAtOnce) = (m, 0, atOnce);
+        (_over, _overFrame, _overLeft, _overAtOnce) = (m, 0, m.Frames, atOnce);
         QueueRedraw();
     }
 
     /// <summary>Gesten som pågår, eller null.</summary>
     public string? Gesturing => _over?.Name;
 
-    /// <summary>Avbryter gesten: den tonar ut på ett par bildrutor.</summary>
-    public void StopGesture()
-    {
-        if (_over is not null) _overFrame = Mathf.Max(_overFrame, _over.Frames - Fade);
-    }
+    /// <summary>Avbryter gesten: den tonar ut på ett par bildrutor från där den är, så att handen inte faller på en gång.</summary>
+    public void StopGesture() => _overLeft = Mathf.Min(_overLeft, Fade + 1);
 
     /// <summary>Står still utan att göra något annat än att andas.</summary>
     public bool Idle => _once is null && _motion.Name.StartsWith("vila");
@@ -334,7 +331,11 @@ public partial class Klippdocka : Node2D
             if (_once.Drops > before && _once.Drops <= _onceFrame) Dropped?.Invoke();
             if (_onceFrame >= _once.Frames) _once = null;
         }
-        if (_over is not null && (_overFrame += steps) >= _over.Frames) _over = null;
+        if (_over is not null)
+        {
+            _overFrame += steps;
+            if ((_overLeft -= steps) <= 0) _over = null;
+        }
         RedrawIfNew();
     }
 
@@ -427,7 +428,7 @@ public partial class Klippdocka : Node2D
         var over = figure == _figure && _over?.Poses[view] is not null ? _over : null;
         var moves = over?.Moves[view];
         var gesture = over?.Poses[view]![Mathf.Min(_overFrame, over.Frames - 1)];
-        float weight = over is null ? 0 : Mathf.Min(1, Mathf.Min(_overAtOnce ? 1 : (_overFrame + 1f) / Fade, (over.Frames - _overFrame) / (float)Fade));
+        float weight = over is null ? 0 : Mathf.Min(1, Mathf.Min(_overAtOnce ? 1 : (_overFrame + 1f) / Fade, _overLeft / (float)(_overLeft < over.Frames - _overFrame ? Fade + 2 : Fade)));
         string inFront = over is null || weight < 0.5f ? "" : over.InFront[view];
         // Hållningen syns bara från sidan, och inte i arbetet, där verktyget ska träffa.
         float posture = figure == _figure && view == 0 && motion.Hit < 0 ? Mathf.DegToRad(_posture) : 0;

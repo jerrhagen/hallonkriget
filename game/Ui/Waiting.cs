@@ -35,11 +35,10 @@ public sealed class Waiting
 
     private void OnTick() => _given.RemoveAll(g => State.TickCount >= g.Until);
 
-    /// <summary>I en egen match körs kommandot i nästa tick, mot andra i första ticket två steg senare.</summary>
+    /// <summary>I en egen match körs kommandot i nästa tick, mot andra när försprånget har gått.</summary>
     public void Add(CommandType type, int a, int b, int c)
     {
-        int now = State.TickCount;
-        int runs = _match!.IsNetwork ? (now / Lockstep.TicksPerStep + Lockstep.Delay) * Lockstep.TicksPerStep : now;
+        int runs = _match is NetMatch { Session.Game: { } game } ? game.NextCommandTick : State.TickCount;
         _given.Add(new Given(type, a, b, c, runs + 1));
     }
 
@@ -148,6 +147,9 @@ public sealed class Waiting
 
     /// <summary>Har spelaren valt prioriteten, eller är det husets egen?</summary>
     public bool IsPriorityChosen(Building b) => b.IsPriorityChosen || Of(CommandType.SetPriority).Any(g => g.A == b.Id);
+
+    /// <summary>Så mycket av varan är på väg att lastas till en lagkamrat.</summary>
+    public int Sending(int good) => Of(CommandType.SendGoods).Where(g => g.B == good).Sum(g => g.C);
 
     public bool IsFeeding(Group g) => Of(CommandType.FeedGroup).Any(c => c.A == g.Id);
 

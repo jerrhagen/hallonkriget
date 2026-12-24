@@ -102,6 +102,17 @@ public enum CommandType : byte
 
     /// <summary>Storma: gruppen springer de sista rutorna mot den närmaste fienden, och det första slaget blir hårdare. A: gruppen.</summary>
     StormGroup = 28,
+
+    // 29–39 är lediga för reglerna. Från 40: det som bara finns när flera spelar.
+
+    /// <summary>
+    /// En människa som tappade kontakten får tillbaka gården av datorn. A: spelaren. Värden lägger det i sin egen lista när
+    /// hen har räknat ikapp.
+    /// </summary>
+    HumanReturns = 40,
+
+    /// <summary>Skicka varor ur förråden till en lagkamrat. A: spelaren, B: varan, C: hur många, högst GameState.ParcelMax.</summary>
+    SendGoods = 41,
 }
 
 /// <summary>Ett kommando: vem, när, vad och upp till tre heltalsparametrar.</summary>

@@ -14,6 +14,8 @@ namespace Hallonkriget.Sim;
 /// annars vore det bara att ställa honom där. Då går gårdens klocka framåt och alla andras bakåt. Är flera där, eller
 /// ingen, står klockorna still. Den som håller snåret bestämmer också vem som plockar: de andras bärplockare får vänta.
 ///
+/// Ett lag håller det tillsammans: lagkamrater stör inte varandra där, deras klockor går lika, och allas burkar räknas ihop.
+///
 /// Räknas en gång i sekunden, efter striden. Uppdragen har sina egna mål och rörs inte.
 /// </summary>
 public sealed partial class GameState
@@ -21,7 +23,7 @@ public sealed partial class GameState
     /// <summary>Platsen runt snåret, eller null när kartan inte har något.</summary>
     public TerrainArea? Thicket { get; private init; }
 
-    /// <summary>Gården som håller snåret just nu, eller NoOwner när ingen gör det eller flera är där.</summary>
+    /// <summary>Gården som håller snåret just nu, eller NoOwner när ingen gör det eller flera är där. Är det flera i ett lag är det den första av dem.</summary>
     public byte ThicketHolder { get; private set; } = GameMap.NoOwner;
 
     /// <summary>Matchen avgjordes vid snåret, och inte genom att förråden togs.</summary>
@@ -43,9 +45,14 @@ public sealed partial class GameState
 
     /// <summary>
     /// Burkarna sylt som gården har kokat under matchen. De som är uppätna räknas också. En burk som Sixten har stulit räknas
-    /// hos den som fick hem den, och inte hos den som kokade den.
+    /// hos den som fick hem den, och inte hos den som kokade den. I ett lag är det alla lagkamraters burkar.
     /// </summary>
-    public int JarsMade(int player) => IntMath.Max(0, _players[player].Produced[Jam] + _players[player].JarsStolen);
+    public int JarsMade(int player)
+    {
+        int n = 0;
+        foreach (var p in _players) if (!AreEnemies(p.Id, player)) n += p.Produced[Jam] + p.JarsStolen;
+        return IntMath.Max(0, n);
+    }
     private int Jam => _jam ??= Data.GoodIndex("sylt");
     private int? _jam;
 
@@ -60,7 +67,7 @@ public sealed partial class GameState
         cat.TakenFrom = GameMap.NoOwner;
     }
 
-    /// <summary>Tick kvar för gården att hålla snåret.</summary>
+    /// <summary>Tick kvar för gården att hålla snåret, eller för laget.</summary>
     public int ThicketTicksLeft(int player) => Data.Thicket is { } rules ? IntMath.Max(0, rules.HoldTicks - _players[player].ThicketTicks) : 0;
 
     /// <summary>Soldater ute i fält vid snåret. Kaffedrängen räknas inte: han är där för att servera.</summary>
@@ -68,7 +75,7 @@ public sealed partial class GameState
         p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && !Data.Units[p.Unit].Server && IsAtThicket(p.Tile);
 
     /// <summary>Får gårdens bärplockare plocka i snåret, eller står någon annans soldater där?</summary>
-    public bool MayPickInThicket(byte player) => !HasThicketVictory || ThicketHolder == GameMap.NoOwner || ThicketHolder == player;
+    public bool MayPickInThicket(byte player) => !HasThicketVictory || ThicketHolder == GameMap.NoOwner || !AreEnemies(ThicketHolder, player);
 
     private void UpdateThicket()
     {
@@ -78,16 +85,16 @@ public sealed partial class GameState
         foreach (var p in _people)
         {
             if (!GuardsThicket(p)) continue;
-            several |= there != GameMap.NoOwner && there != p.Owner;
+            several |= there != GameMap.NoOwner && AreEnemies(there, p.Owner);
             there = p.Owner;
-            if (Data.Units[p.Unit] is { TakesHouses: true, Hero: false }) holder = p.Owner;
+            if (Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && (holder == GameMap.NoOwner || p.Owner < holder)) holder = p.Owner;
         }
         ThicketHolder = several ? GameMap.NoOwner : holder;
         if (ThicketHolder == GameMap.NoOwner) return;
 
         var rules = Data.Thicket!;
         foreach (var player in _players)
-            player.ThicketTicks = player.Id == ThicketHolder
+            player.ThicketTicks = !AreEnemies(player.Id, ThicketHolder)
                 ? IntMath.Min(rules.HoldTicks, player.ThicketTicks + TicksPerSecond)
                 : IntMath.Max(0, player.ThicketTicks - TicksPerSecond * rules.UnwindPercent / 100);
         if (ThicketTicksLeft(ThicketHolder) > 0 || JarsMade(ThicketHolder) < rules.Jars) return;

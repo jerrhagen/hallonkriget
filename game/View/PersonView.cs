@@ -143,7 +143,8 @@ public partial class PersonView : Node2D
 
     public float FootWidth => _doll.Figure.ShadowWidth * _size * 0.62f + 6;
     public string Figure => _doll.Figure.Name;
-    private float Heading => _doll.Mirrored ? -1 : 1;
+    public string Motion => _doll.Motion;
+    public float Heading => _doll.Mirrored ? -1 : 1;
 
     private void UpdateFigure(GameState state)
     {
@@ -229,7 +230,7 @@ public partial class PersonView : Node2D
         {
             if (Person.Inside) return led;
             if (Person.IsMoving) return led + InCompany(state);
-            _world.Places.Reserve(Person.Id, sim + led, Half, Height);
+            _world.Places.Reserve(Person.Id, _world.Life.Goal(Person.Id) ?? sim + led, _world.Life.Swings(Person.Id) ? Half + 30 : Half, Height);
             return led;
         }
         if (_work is not null) return _work.At - sim;
@@ -263,8 +264,8 @@ public partial class PersonView : Node2D
             int before = 0;
             foreach (var p in state.People)
                 if (p.Id < Person.Id && !p.Inside && p.Tile == Person.Tile && IsHammering(p)) before++;
-            // Byggarna står på var sin sida om det de hamrar på
-            var at = new Vector2((before % 2 == 0 ? -1 : 1) * (24 + before / 2 * 38), before / 2 * 14);
+            // De som sätter en gärdsgård står på var sin sida om den. Den ena slår, den andra räcker sten.
+            var at = new Vector2((before % 2 == 0 ? -1 : 1) * (32 + before / 2 * 38), before / 2 * 14);
             _world.Places.Reserve(Person.Id, sim + at, Half, Height);
             return at;
         }
@@ -466,6 +467,9 @@ public partial class PersonView : Node2D
             : Person.Job == PersonJob.Idle ? Mind.Calm : Mind.Waiting;
         _fidgets.Tick(_doll, state.TickCount, mind, _to, _world.Crowd, maySwing: !soldier);
     }
+
+    /// <summary>Den som bär gruppens vimpel svarar på en order.</summary>
+    public void Dip() => _flag?.Dip();
 
     private void SyncFlag(GameState state, Group? group)
     {
@@ -753,7 +757,8 @@ public partial class PersonView : Node2D
         if (admires) _doll.Face(new Vector2(0, -1));
         if (Person.Role != PersonRole.Soldier)
         {
-            if (!_settled && !admires && Person.Job == PersonJob.Idle) LookAround();
+            if (!_settled && _world.Life.Waiting(Person.Id) is { } waits) _doll.Face(new Vector2(waits.Side, 0));
+            else if (!_settled && !admires && Person.Job == PersonJob.Idle) LookAround();
             _settled = true;
             return;
         }
@@ -852,7 +857,9 @@ public partial class PersonView : Node2D
                 _doll.Play("sur");
                 break;
             case PersonJob.Building or PersonJob.Repairing:
-                _doll.Play(_world.Life.Doing(Person.Id) is { } doing ? doing.Motion ?? "hamra" : "hamra");
+                if (_world.Life.Doing(Person.Id) is not { } doing) _doll.Play(_offset.X > 0 ? "plocka" : "hamra");
+                else if (doing.Motion is { } does) _doll.Play(does);
+                else _doll.Rest();
                 break;
             case PersonJob.Treading or PersonJob.LayingGravel:
                 _doll.Play(Person.Job == PersonJob.LayingGravel ? "kratta" : "stampa");
@@ -870,6 +877,11 @@ public partial class PersonView : Node2D
                 // De sätter sig vända mot varandra och inte på led.
                 _doll.Face(new Vector2(Person.Id % 2 == 0 ? 1 : -1, 0));
                 if (_doll.Motion == "fika" && (state.TickCount + Person.Id * 11) % 26 == 0) _world.Effects.Steam(_to + new Vector2(Heading * 11, 1), Tall * 0.42f);
+                break;
+            case PersonJob.Idle when _world.Life.Waiting(Person.Id) is { } waits:
+                if (waits.Motion is { } leans && _doll.Can(leans)) _doll.Play(leans);
+                else _doll.Rest();
+                _sits = waits.Motion == "sitta";
                 break;
             case PersonJob.Idle when SitsInGrass(state):
                 _doll.Play("sitta");

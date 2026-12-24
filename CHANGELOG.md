@@ -14,12 +14,15 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
 - **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.
 - **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel.
-- **Spela tillsammans** över nätet, två till fyra gårdar. Alla ska ha samma version av spelet.
+- **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
+- **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Snåren och säden viker undan** för den som går där: hallonrevorna böjs åt sidorna och säden läggs i en fåra som sakta reser sig igen.
 - **Folket har namn.** Klicka på en person för att se vem det är, vad hen gör och hur hen mår, och låt kameran följa med.
+- **På bygget** har var och en sin plats, och ingen står i vägen för hammaren. Den som väntar på virke lutar sig mot spaden bredvid tomten.
+- **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.
 - **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.
 - **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn. En sparad match öppnas på ett par sekunder, hur lång den än är.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.

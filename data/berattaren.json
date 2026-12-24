@@ -119,6 +119,21 @@
   "ater_hus": [
     "{Hus} är åter i våra händer."
   ],
+  "spelare_ute": [
+    "{Namn} har inga förråd kvar och har gått hem och lagt sig.",
+    "{Namn} är ute ur kriget. Hallonen räcker till fler nu."
+  ],
+  "lagkamrat_ute": [
+    "{Namn} har inga förråd kvar, men sitter på gärdsgården och hejar på oss.",
+    "{Namn} är utan förråd. Nu hänger det på oss."
+  ],
+  "lass_kom": [
+    "Ett lass från {namn} står vid {hus}: {varor}.",
+    "{Namn} har skickat {varor}. Lasset står vid {hus}."
+  ],
+  "lass_tillbaka": [
+    "Lasset kom tillbaka. Det fanns ingen kvar att lämna det hos."
+  ],
   "granne_ute": [
     "En granne har inga förråd kvar och har gått hem och lagt sig.",
     "Ännu en granne är ute ur kriget. Hallonen räcker till fler nu."

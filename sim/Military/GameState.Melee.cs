@@ -97,7 +97,7 @@ public sealed partial class GameState
     private bool IsHeldByEnemy(Person p, TilePoint t)
     {
         int i = Map.Index(t);
-        return _soldiersOn[i] > 0 && _soldierOwner[i] != p.Owner;
+        return _soldiersOn[i] > 0 && AreEnemies(_soldierOwner[i], p.Owner);
     }
 
     /// <summary>Ledig för den här soldaten: ingen annan soldat är där.</summary>
@@ -349,7 +349,7 @@ public sealed partial class GameState
 
     private static readonly int[] StepX = { 1, 0, 0, -1, 1, 1, -1, -1 }, StepY = { 0, 1, -1, 0, 1, -1, 1, -1 };
 
-    private bool IsMine(Person p, int id) => FindPerson(id) is { } q && q.Owner == p.Owner;
+    private bool IsMine(Person p, int id) => FindPerson(id) is { } q && !AreEnemies(q.Owner, p.Owner);
 
     /// <summary>
     /// Står någon fiende intill rutan? enemy är den som är bäst att ta sig an därifrån, och pressure hur mycket sämre rutan är för att den fienden

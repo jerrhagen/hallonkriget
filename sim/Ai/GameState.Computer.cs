@@ -568,7 +568,7 @@ public sealed partial class GameState
         Person? threat = null;
         foreach (var q in _people)
         {
-            if (q.Owner == player.Id || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0) continue;
+            if (!AreEnemies(player.Id, q.Owner) || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering || q.Group < 0) continue;
             // Den som är på väg till eller från hallonen går förbi samlarnas hus och är inget hot mot gården. Dem tar vakten vid
             // snåret hand om. Den räknas först när den kommer nära stugan, bodarna eller logen, eller har fått order att ta ett hus.
             bool passing = HasThicketVictory && _groups[q.Group].Order != GroupOrder.AttackBuilding;
@@ -876,7 +876,7 @@ public sealed partial class GameState
     private bool SeenByEnemy(byte player, TilePoint t)
     {
         foreach (var b in _buildings)
-            if (b.Owner != player && !_players[b.Owner].Defeated && b.Stage != BuildingStage.Ruined && !b.Def.IsWall && Chebyshev(b.Entrance, t) <= ThreatRadius + 2) return true;
+            if (AreEnemies(player, b.Owner) && !_players[b.Owner].Defeated && b.Stage != BuildingStage.Ruined && !b.Def.IsWall && Chebyshev(b.Entrance, t) <= ThreatRadius + 2) return true;
         return false;
     }
 
@@ -905,7 +905,7 @@ public sealed partial class GameState
         var bestNeighbour = (Empty: true, Distance: int.MaxValue, Grudge: 0);
         foreach (var enemy in _players)
         {
-            if (enemy.Id == player || enemy.Defeated || HomeOf(enemy.Id) is not { } farm) continue;
+            if (!AreEnemies(player, enemy.Id) || enemy.Defeated || HomeOf(enemy.Id) is not { } farm) continue;
             var neighbour = (Empty: BuildingToTake(home, enemy.Id) is null, Distance: Distance(home.Entrance, farm.Entrance), Grudge: ai is null ? 0 : ai.Grudges[enemy.Id]);
             if (neighbour.CompareTo(bestNeighbour) < 0) (best, bestNeighbour) = (enemy.Id, neighbour);
         }

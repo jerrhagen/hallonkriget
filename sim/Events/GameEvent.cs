@@ -115,10 +115,18 @@ public enum GameEventKind : byte
 
     /// <summary>Person sprang in i en gärdsgård eller rakt på Targets högaffel, på rutan At.</summary>
     Crash,
+
+    // ---- Lag ----
+
+    /// <summary>Player skickade Count av Good till lagkamraten Target.</summary>
+    ParcelSent,
+
+    /// <summary>Count av Good från Target är framme hos Player, i förrådet Building.</summary>
+    ParcelArrived,
 }
 
 /// <summary>
 /// En händelse i det senaste ticket. Player är den som gjorde det, om inget annat står vid slaget.
 /// </summary>
 public readonly record struct GameEvent(GameEventKind Kind, byte Player, int Person = -1, int Target = -1, int Building = -1,
-    TilePoint At = default, int Good = -1, int Unit = -1);
+    TilePoint At = default, int Good = -1, int Unit = -1, int Count = 0);
