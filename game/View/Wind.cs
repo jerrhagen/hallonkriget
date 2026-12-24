@@ -65,7 +65,9 @@ public static class Wind
     }
 
     /// <summary>Är det något som inte växer: en sten, en stubbe, en skrothög?</summary>
-    public static bool IsStill(Material? material) => material is null || material == PlantMaterial("block");
+    public static bool IsStill(Material? material) => material is null || material == (_still ??= PlantMaterial("block"));
+
+    private static ShaderMaterial? _still;
 
     /// <summary>Samma växt, men så att bara tuschen kan bli kvar (Undergrowth).</summary>
     public static ShaderMaterial Sketched(ShaderMaterial plant)

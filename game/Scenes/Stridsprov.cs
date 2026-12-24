@@ -51,6 +51,7 @@ public partial class Stridsprov : Node2D
             var a = arg.TrimStart('-').Split('=', 2);
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
+        Daylight.Read(args);
         string scene = args.GetValueOrDefault("visa", "rafsor");
         // Arméerna behöver mer plats än de små slagen, och ingen gränsmur tvärs igenom.
         if (IsArmyScene(scene)) Middle = new(31, 24);
