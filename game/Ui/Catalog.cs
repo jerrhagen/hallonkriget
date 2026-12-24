@@ -37,15 +37,15 @@ public static class Catalog
     /// <summary>Vad avsnitten i Förrådet heter.</summary>
     public static readonly string[] GoodGroupNames = { "Material", "Skörd", "Djur", "Mat och dryck", "Redskap" };
 
-    /// <summary>Förrådets avsnitt. Högst två rader om fyra var i båda lägren.</summary>
+    /// <summary>Förrådets avsnitt. Högst två rader om fem var i båda lägren.</summary>
     public static readonly string[][] GoodGroups =
     {
         new[] { "timmer", "brador", "ved", "sten", "skrot", "jarn", "lader", "verktyg" },
         new[] { "sad", "potatis", "ho", "mjol", "hallon", "kart", "vatten" },
-        new[] { "agg", "mjolk", "ull", "skinn", "hona", "gas", "gris", "sugga" },
+        new[] { "agg", "mjolk", "ull", "skinn", "hona", "gas", "gris", "sugga", "ko", "hast" },
         new[] { "knackebrod", "abborre", "pannkakor", "korv", "sylt", "saft", "svagdricka", "kaffe", "surrogatkaffe" },
-        new[] { "rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "tralans",
-            "traktor", "bensin" },
+        new[] { "rafsa", "hogaffel", "kastrullock", "stickad_mossa", "slangbella", "syfingerborgar", "vedkatapult", "angpiska",
+            "tralans", "traktor", "bensin", "skrinda", "cykel" },
     };
 
     private static readonly Dictionary<string, string> Lines = new()
@@ -67,7 +67,6 @@ public static class Catalog
         ["brunnen"] = "Ger vatten.",
         ["fiskeboden"] = "Fiskar abborre.",
         ["gashagen"] = "Föder upp gäss på säd.",
-        ["ladugarden"] = "Kor på hö och vatten ger mjölk.",
         ["farhagen"] = "Får på hö ger ull.",
         ["kvarnen"] = "Mal säd till mjöl.",
         ["bagarstugan"] = "Bakar knäckebröd av mjöl, vatten och ved.",
@@ -75,8 +74,6 @@ public static class Catalog
         ["smedjan"] = "Smälter skrot till järn och smider av det.",
         ["stickstugan"] = "Stickar mössor av ull.",
         ["garveriet"] = "Garvar skinn till läder.",
-        ["uppfinnarverkstan"] = "Bygger vedkatapulter.",
-        ["maskinhallen"] = "Bygger traktorer.",
         ["logen"] = "Rekryter får sin utrustning här och blir soldater.",
         ["vedtraven"] = "En vedkastare bakom traven kastar ved på fiender.",
         ["hundkojan"] = "Hunden vaktar kojan och äter korv.",
@@ -101,8 +98,8 @@ public static class Catalog
 
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
-        ? "Börjar med höns och ett rosteri, och gör eget kaffe. Har en vedkatapult."
-        : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri.";
+        ? "Börjar med höns och ett rosteri, och gör eget kaffe. Har en vedkatapult och en ko att rida på."
+        : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri och traktor.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
 
@@ -115,6 +112,9 @@ public static class Catalog
         ["grisstian"] = ("Föder upp ", new[] { ("gris", "grisar"), ("sugga", "suggor att rida på") }),
         ["koket"] = ("Gör ", new[] { ("pannkakor", "pannkakor"), ("sylt", "sylt av hallon, till pannkakor och bröd") }),
         ["bryggstugan"] = ("Brygger ", new[] { ("svagdricka", "svagdricka av säd, som får folk att arbeta fortare"), ("saft", "saft av hallon, som får dem att gå fortare") }),
+        ["ladugarden"] = ("Hö och vatten blir ", new[] { ("mjolk", "mjölk"), ("ko", "en ko att rida på"), ("hast", "en häst till skrindan") }),
+        ["uppfinnarverkstan"] = ("Bygger ", new[] { ("vedkatapult", "vedkatapulter"), ("angpiska", "ångpiskor") }),
+        ["maskinhallen"] = ("Bygger ", new[] { ("traktor", "traktorer"), ("skrinda", "skrindor") }),
         ["snickarboden"] = ("Gör ", new[] { ("verktyg", "verktyg"), ("rafsa", "räfsor"), ("tralans", "trälansar"), ("slangbella", "slangbellor") }),
     };
 

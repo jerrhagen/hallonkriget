@@ -36,11 +36,19 @@ public sealed partial class GameState
         return limit;
     }
 
+    /// <summary>
+    /// Enheten som varan bara går till, när gården redan har så många av den som den får ha, eller null. En ko till görs
+    /// först när Rosa har gått hem: annars äter hon upp höet åt fåren medan hon väntar.
+    /// </summary>
+    public UnitDef? OnlyOneFor(byte player, int good) =>
+        good < Data.Combat.GearOnlyFor.Length && Data.Combat.GearOnlyFor[good] is >= 0 and var unit && HasMost(player, Data.Units[unit]) ? Data.Units[unit] : null;
+
     /// <summary>Hur många omgångar till av receptet som får göras.</summary>
     private int MoreToMake(byte player, Recipe recipe)
     {
         int good = recipe.Out[0].Good, limit = GearLimit(player, good);
         if (limit == 0) return int.MaxValue;
+        if (OnlyOneFor(player, good) is not null) return 0;
         if (_gear is null) CountGear();
         int missing = limit - _gear![player * Data.Goods.Count + good];
         return missing <= 0 ? 0 : (missing + recipe.Out[0].Count - 1) / recipe.Out[0].Count;

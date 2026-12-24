@@ -92,8 +92,8 @@ public enum PauseKind : byte
     /// <summary>Drängen röker en pipa, och står i vägen.</summary>
     Pipe,
 
-    /// <summary>Suggan äter potatis.</summary>
-    Potato,
+    /// <summary>Suggan äter potatis, eller Rosa hö.</summary>
+    Treat,
 
     /// <summary>Hönan sover på stående fot.</summary>
     Nap,

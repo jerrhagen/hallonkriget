@@ -13,7 +13,7 @@ public class GameDataTests
     public void RealDataLoads()
     {
         var data = TestData.Game;
-        Assert.Equal(42, data.Goods.Count);
+        Assert.Equal(47, data.Goods.Count);
         Assert.Equal(data.Goods.Count, data.Goods.Select(g => g.Id).Distinct().Count());
         Assert.Contains(data.Buildings, b => b.Id == "bagarstugan");
         Assert.All(data.Goods, g => Assert.Matches("^[a-z_]+$", g.Id));

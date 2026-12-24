@@ -2,6 +2,85 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Rosa, Ångpiskan, Höskrindan och Cykelkåren är med (F7a, andra delen)
+
+De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för nästa gång, men ingenting i speldatan använder det nu. `Replay.RulesVersion` är 26.
+
+| | Strid | Kostar | Ändrat sedan F13 |
+| --- | --- | --- | --- |
+| **Rosa** | anfall 8, försvar 5, humör 220 | rekryt och ko. Kon: 4 hö och 3 vatten | Höet är borta ur utrustningen: det ligger i kons recept, och Logen skulle annars hämta foder. En per gård |
+| **Ångpiskan** | anfall 12, försvar 5, humör 110 | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn och 2 brädor | Inget läder: Torpet får sitt garveri så sent att den aldrig hann bli av |
+| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kårt | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
+| **Cykelkåren** | anfall 4, storm +10, humör 50 | rekryt, räfsa och cykel | Cykeln kostar 3 mjölk eller 2 korv i stället för 5 eller 3 |
+
+- **En per gård** (`most_per_farm` i `units.json`): det går att ställa en till i kö, och hon kommer när den första har gått hem. Ladugården gör ingen ko till så länge en står i logen eller Rosa är ute.
+- **Ladugården visar bara lägrets egna recept.** Båda gör mjölk, Torpet kon och Storgården hästen.
+- **Rosa stannar för hö** som suggan för potatis. Regeln är en lista nu (`treats` i `humor.json`), och händelsen heter `AteTreat`.
+- **Ett hus som väljer recept själv** gör klart en maskin åt gången, och `gear_enough` säger hur många av varje som får ligga på lager: en katapult (förut två), en traktor, en av varje ny maskin och fyra cyklar.
+- **I vyn:** kon och hästen bärs i en kont, maskinerna står parkerade vid huset, cykeln gör ett spår i gräset, och Rosa äter och vägrar som hon ritades. Ljuden är de inspelningar som finns: kons råmande till Rosa, kvarnen till Ångpiskan och slangbellan till Höskrindan. Egna ljud hör till F31.
+- **Häftet** är fortfarande 32 sidor. Det som bara den ena gården har och Sixten och Major delar sida 25.
+
+### Datorn
+
+- **Beställer och bygger** dem i `army`, `stock` och `steps` i `dator.json`. Torpets uppfinnarverkstad och ladugård, och Storgårdens hönshus, kommer tidigare än förut.
+- **En maskin går före.** Huset som samlar till en maskin får hög prioritet hos bärarna tills allt är där, och rekryter sparas till dess besättning.
+- **Bensinen köps i tid.** Datorn valde bensin också när den inte hade ägg eller korv att betala med, och då stod handlaren stilla över hela söndagen. Nu väljer den bara byten den har råd med, och köper den första dunken medan traktorn byggs. Traktorn är med i 61 procent av matcherna på Grannarna, mot 45 förut.
+- **Cyklisterna väntar.** Storgårdens dator gjorde först cyklister av sina första rekryter. De har anfall 4 och inget försvar, och tolv räfsor vid minut 35 slog ut den i 47 procent av 1024 matcher mot 30 på main. Nu gör den räfsor tills gården har åtta soldater, lika många som i den första truppen (`after` i `army`). Cyklarna köps tidigt som förut: hindrades också köpet var cykelkåren med i var tionde match i stället för sex av tio.
+- **Snabbstarten:** Torpet börjar med tolv bärare i stället för fjorton. Med fjorton vann Torpet 60,5 procent på Grannarna och Myrbäcken och 61,5 på Slätten: Rosa och räfsorna var framme innan Storgården hade sina maskiner. Elva gav samma sak som tolv (52,9 mot 53,6 procent, 800 matcher var).
+- **Lätt** gör 47 steg i stället för 48, så att Torpet inte får någon gåshage, och Torpet har arton bärare i stället för fjorton. Utan det vann Torpet 86 procent av lätt mot lätt.
+
+### Före och efter
+
+Dator mot dator, högst 120 minuter. Före är main med kullarna (324e915, regelversion 25) och efter är den här grenen, mätta parvis med samma frön från 80000. Inget tal i datan är valt med de fröna. Osäkerheten är ungefär ±3,5 procentenheter på 200 matcher och ±2,5 på 400.
+
+| | Matcher | T/S före | T/S efter | Vid snåret före → efter | 45–75 min före → efter |
+| --- | --- | --- | --- | --- | --- |
+| Grannarna | 400 | 48,5/51,5 | **50/50** | 39 → 30 % | 78 → 81 % |
+| Slätten | 200 | 44/56 | **53/47** | 42 → 42 % | 86,5 → 84 % |
+| Myrbäcken | 200 | 56/44 | **58,5/41,5** | 38,5 → 34,5 % | 87 → 91 % |
+| Skogstjärnen | 200 | 54,5/45,5 | **57,5/42,5** | 27 → 29 % | 73,5 → 77 % |
+| Hallonbacken, fyra gårdar | 200 | 47,5/52,5 | **48,5/51,5** | 44 → 37 % | 81 → 81,5 % |
+| Grannarna, snabbstart | 200 | 55/45 | **57/43** | 34 → 30 % | – |
+| Slätten, snabbstart | 200 | 51,5/48,5 | **52,5/47,5** | 35 → 37 % | – |
+| Myrbäcken, snabbstart | 200 | 49,5/50,5 | **59,5/40,5** | 38,5 → 35,5 % | – |
+| Skogstjärnen, snabbstart | 200 | 55/45 | **57/43** | 29,5 → 34 % | – |
+| Grannarna, `--bara-bodarna` | 200 | 48/52 | **53/47** | – | 85 → 85,5 % |
+
+Grenen fick 800 matcher till från 100000 på varje start: Grannarna 50,5, Slätten 61,5, Myrbäcken 46 och Skogstjärnen 53 procent till Torpet, och med snabbstart 47, 52,5, 60,5 och 54,5. Med allt ihop vinner Torpet **53,4 procent** på kartorna för två (1800 matcher) och **55,1** med snabbstart (1600).
+
+| Grannarna | Före | Efter | Mål |
+| --- | --- | --- | --- |
+| Första anfallet med över 20 soldater | 99 % | 99 % (26 i snitt) | alla |
+| Svår mot normal, 400 (frön från 80000 och 100000) | svår 85 % | svår 80 % | klart |
+| Normal mot lätt, 200 | normal 98,5 % | normal 88 % | fyra av fem |
+| Svår mot svår, 200 | 47/53, 66 % vid snåret | 49,5/50,5, 60,5 % vid snåret | – |
+| Lätt mot lätt, 200 | 61,5/36,5, 2 % oavgjort | 47/52, 1 % oavgjort | alltid en vinnare |
+
+Så ofta är de med på Grannarna: Rosa i 65 procent av matcherna, Ångpiskan i 83, Höskrindan i 85 och Cykelkåren i 64. Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
+
+**Ett tidigt anfall med räfsor**, 512 matcher per ruta med samma frön i alla tre, hälften mot varje läger. "Försprång" är hur länge människans loge har stått färdig när räfsorna kommer. Siffran är hur ofta datorn slås ut:
+
+| Räfsor | Minut | Försprång | Balansen (#83) | Main | Nu |
+| --- | --- | --- | --- | --- | --- |
+| 6 | 20 | 8 min | 15 % | 15 % | 11 % |
+| 8 | 25 | 8 min | 3 % | 4 % | 5 % |
+| 10 | 30 | 8 min | 53 % | 56 % | 56 % |
+| 10 | 30 | 12 min | 8 % | 11 % | 9 % |
+| 12 | 35 | 8 min | 26 % | 25 % | 24 % |
+
+**Rättelse av tabellen från balansens första del.** Raden "Tio räfsor minut 30: 5 %" gällde tolv minuters försprång, medan de andra raderna och siffran före hade åtta. Det stod inte där. Med åtta minuter slog tio räfsor datorn i ungefär hälften av matcherna redan då.
+
+**Det som inte nådde målet:**
+
+- *Tio räfsor vid minut 30* slår en normal dator i 56 procent, om logen byggs åtta minuter innan. Datorns egen loge står klar minut 26, och då hinner den ha fem soldater. Så var det också före de nya enheterna. Det är det största hålet som är kvar i datorns försvar, och hör till F7.
+- *Torpet har ett litet övertag* på alla kartorna för två, ungefär tre procentenheter mer än på main. Myrbäcken med snabbstart är utanför 45–55 i båda omgångarna (59,5 och 60,5). Slätten, Myrbäcken och Skogstjärnen, och Grannarna och Skogstjärnen med snabbstart, är utanför i den ena omgången och innanför i den andra.
+- *Gässen på Torpet* är med i 56 procent av matcherna mot 94 på main: ladugården byggs före gåshagen, och armén har Rosa och Ångpiskan i stället.
+- *Lätt mot lätt* saknar vinnare efter två timmar i en match av hundra (två på main).
+- *Slangbellepojkarna på Storgården* är med i en procent av matcherna eller färre. Så var det förut också.
+- *Mätt mellan två datorer.* Ingen människa har spelat med eller mot de nya enheterna.
+
+**Provat och bortvalt:** svagare Rosa (humör 100–180, försvar 3–5, anfall 6, fart 8) flyttade snabbstarten högst sex procentenheter av de arton som behövdes: det var tiden som avgjorde, inte styrkan. Ladugården tre steg senare än nu gav Rosa i bara hälften av matcherna. Tre rekryter i höskrindan med anfall 26 och humör 150 hjälpte inte Storgården på någon av starterna. En bärare till för Storgården på normal slog över: Torpet vann då 39 procent på Grannarna.
+
 ## 2026-12-24: Prestanda, storlek och minne (F19), andra delen
 
 Första delen (23 december, längre ner) gällde simuleringen, sparfilen och vyn. Den här gäller det en kompis märker: hur stort paketet är, hur fort det startar, hur mycket minne det tar, och om det håller hela vägen. `sim/` och `data/` är inte rörda, så reglerna och de två GoldenHash är desamma som på main.
@@ -340,7 +419,7 @@ Raden för Hallonbacken före är den siffra steget började med, inte en egen m
 | Svår mot svår, 200 | 61/39, 95 % vid snåret (100 matcher) | 47,5/52,5, 69 % vid snåret | – |
 | Lätt mot lätt, 200, 180 min (frön från 40000) | – | 49,5/50,5, alltid en vinnare | alltid en vinnare |
 | Sex räfsor minut 20 slår datorn, 128 | 100 % | 12 % | – |
-| Tio räfsor minut 30 | 100 % | 5 % | – |
+| Tio räfsor minut 30 (rättat, stod 5 %: det gällde tolv minuters försprång, se delen överst) | 100 % | 53 % | – |
 | Tolv räfsor minut 35 | 94 % | 27 % | – |
 
 Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
@@ -773,7 +852,7 @@ Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, h
 - *Det som blir kvar i gräset* när någon ger upp är det hen bar: krattan, dörren, kaffepannan.
 - Slutscenens folk och gäss är också olika per läger.
 
-**Fyra nya enheter, avstängda.** Varje läger saknade något. De är ritade med rörelser och ikoner, och ligger i datan med `"off": true`. Då finns de inte: varken i `GameData.Units`, hos datorspelaren, i Logen eller i kontrollsumman. Detsamma gäller deras varor (`goods.json`), recept (`buildings.json`) och byte (`trade.json`).
+**Fyra nya enheter, avstängda.** (Påslagna i F7a den 24 december, med ändrade siffror: se överst.) Varje läger saknade något. De är ritade med rörelser och ikoner, och ligger i datan med `"off": true`. Då finns de inte: varken i `GameData.Units`, hos datorspelaren, i Logen eller i kontrollsumman. Detsamma gäller deras varor (`goods.json`), recept (`buildings.json`) och byte (`trade.json`).
 
 | | Vad de gör i strid | Kostar | Kommer från |
 | --- | --- | --- | --- |

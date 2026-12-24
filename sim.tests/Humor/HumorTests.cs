@@ -157,14 +157,14 @@ public class HumorTests
         sow.Mood = 50;
         n.Run(3);
         n.State.Tick(new[] { new Command(n.State.TickCount, 1, CommandType.MoveGroup, sow.Group, 25, 21) });
-        n.RunUntil(() => n.Saw(GameEventKind.AtePotato));
-        Assert.Equal(PauseKind.Potato, sow.Pause);
+        n.RunUntil(() => n.Saw(GameEventKind.AteTreat));
+        Assert.Equal(PauseKind.Treat, sow.Pause);
         Assert.Equal(2, pile.OutputCount(n.G("potatis")));
         var at = sow.Tile;
-        n.Run(n.Data.Humor!.Potato.Ticks - 2);
+        n.Run(n.Data.Humor!.TreatFor(sow.Unit)!.Ticks - 2);
         Assert.Equal(at, sow.Tile);
         n.RunUntil(() => sow.Tile.X <= 26);
-        Assert.Equal(1, n.Seen.Count(e => e.Kind == GameEventKind.AtePotato));
+        Assert.Equal(1, n.Seen.Count(e => e.Kind == GameEventKind.AteTreat));
         Assert.Equal(55, sow.Mood);
     }
 
@@ -179,7 +179,7 @@ public class HumorTests
         n.State.Tick(new[] { new Command(n.State.TickCount, 1, CommandType.MoveGroup, sow.Group, 25, 21) });
         sow.StormTicks = 200;
         n.RunUntil(() => sow.Tile.X <= 32);
-        Assert.False(n.Saw(GameEventKind.AtePotato));
+        Assert.False(n.Saw(GameEventKind.AteTreat));
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public class HumorTests
         var sow = Soldier(n, 1, "flaskkavalleriet", 50, 17);
         n.Run(3);
         n.State.Tick(new[] { new Command(n.State.TickCount, 1, CommandType.MoveGroup, sow.Group, 25, 20) });
-        n.RunUntil(() => n.Saw(GameEventKind.AtePotato));
+        n.RunUntil(() => n.Saw(GameEventKind.AteTreat));
         Assert.Equal(1, field.Count(t => n.State.Map.CropAt(t) == CropStage.Stubble));
     }
 
@@ -205,10 +205,42 @@ public class HumorTests
         var sow = Soldier(n, 1, "flaskkavalleriet", 50, 21);
         n.Run(3);
         n.State.Tick(new[] { new Command(n.State.TickCount, 1, CommandType.MoveGroup, sow.Group, 25, 21) });
-        n.RunUntil(() => sow.Pause == PauseKind.Potato);
+        n.RunUntil(() => sow.Pause == PauseKind.Treat);
         Soldier(n, 0, "rafsbrigaden", sow.Tile.X, sow.Tile.Y + 1);
         n.RunUntil(() => sow.Pause == PauseKind.None, 60);
         Assert.True(sow.Mood < 100);
+    }
+
+    // ---- Höet ----
+
+    /// <summary>Rosa går dit höet går. Suggan bryr sig inte om hö, och Rosa inte om potatis.</summary>
+    [Fact]
+    public void RosaStopsForHayAndNotForPotatoes()
+    {
+        var n = Quiet();
+        var hay = n.House(1, "angen", 34, 20, "ho", 3);
+        var potatoes = n.House(1, "akern", 44, 18, "potatis", 3);
+        var rosa = Soldier(n, 0, "rosa", 52, 21);
+        rosa.Mood = 100;
+        n.Run(3);
+        n.State.Tick(new[] { new Command(n.State.TickCount, 0, CommandType.MoveGroup, rosa.Group, 22, 21) });
+        n.RunUntil(() => n.Saw(GameEventKind.AteTreat));
+        var ate = n.Seen.Single(e => e.Kind == GameEventKind.AteTreat);
+        Assert.Equal((n.G("ho"), rosa.Unit, hay.Id), (ate.Good, ate.Unit, ate.Building));
+        Assert.Equal(PauseKind.Treat, rosa.Pause);
+        n.RunUntil(() => rosa.Pause == PauseKind.None);
+        Assert.Equal(100 + n.Data.Humor!.TreatFor(rosa.Unit)!.Mood, rosa.Mood);
+        Assert.Equal((2, 3), (hay.OutputCount(n.G("ho")), potatoes.OutputCount(n.G("potatis"))));
+        n.RunUntil(() => rosa.Tile.X <= 24);
+        Assert.Equal(1, n.Seen.Count(e => e.Kind == GameEventKind.AteTreat));
+
+        var other = Quiet();
+        other.House(0, "angen", 34, 20, "ho", 3);
+        var sow = Soldier(other, 1, "flaskkavalleriet", 50, 21);
+        other.Run(3);
+        other.State.Tick(new[] { new Command(other.State.TickCount, 1, CommandType.MoveGroup, sow.Group, 25, 21) });
+        other.RunUntil(() => sow.Tile.X <= 26);
+        Assert.False(other.Saw(GameEventKind.AteTreat));
     }
 
     // ---- Sömnen ----

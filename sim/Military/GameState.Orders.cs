@@ -12,7 +12,8 @@ public sealed partial class GameState
     {
         if (OwnBuilding(player, building) is not { Def.Barracks: true, Stage: BuildingStage.Done, IsTaken: false } b) return;
         if (unit < 0 || unit >= Data.Units.Count || !CanOrder(player, Data.Units[unit])) return;
-        b.ChangeOrder(unit, change);
+        int most = Data.Units[unit].MostPerFarm;
+        b.ChangeOrder(unit, change, most > 0 ? most : Building.MostOrdered);
         FillOrders(b);
     }
 

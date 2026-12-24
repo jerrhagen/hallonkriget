@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from . import varor as v
+from . import kommande, varor as v
 from .pensel import Ikon, bana, flytta, ljus, mork, oval, stav
 
 REP = "#d9c08a"
@@ -149,6 +149,19 @@ def gris(c: Ikon) -> None:
     _kont(c, i)
 
 
+def ko(c: Ikon) -> None:
+    """En hel ko får inte plats i en kont. Hon tittar ut."""
+    def i(c):
+        _i(c, kommande.ko, 62, 46, .86, -6)
+    _kont(c, i)
+
+
+def hast(c: Ikon) -> None:
+    def i(c):
+        _i(c, kommande.hast, 60, 44, .84)
+    _kont(c, i)
+
+
 def abborre(c: Ikon) -> None:
     def i(c):
         _i(c, v.abborre, 44, 42, .72, 74)
@@ -267,7 +280,7 @@ def tralans(c: Ikon) -> None:
 
 
 BARS = [timmer, brador, ved, sten, skrot, jarn, potatis, ho, hallon, kart, agg, hona, gas, gris, abborre, ull, skinn,
-        knackebrod, pannkakor, korv, sylt, svagdricka, kaffe, verktyg, syfingerborgar, rafsa, hogaffel, tralans, saft]
+        knackebrod, pannkakor, korv, sylt, svagdricka, kaffe, verktyg, syfingerborgar, rafsa, hogaffel, tralans, saft, ko, hast]
 
 ZOOMS = (1,)
 

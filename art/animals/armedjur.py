@@ -1,6 +1,6 @@
 """
 Det som lägren saknar (F13 del 2): Torpets ko Rosa och den ångdrivna mattpiskaren, Storgårdens höskrinda med hästen Brunte
-och prästens lånade cykelkår. Enheterna ligger avstängda i data/units.json ("off") tills balansen är klar.
+och prästens lånade cykelkår.
 
 Samma mått som i djur.py: fötterna på y = 0 och nosen åt höger. Hästen och skrindan är bredare än en duk och ritas
 därför var för sig, med mitten i x = 0; `flytt` säger var de står i figuren.
