@@ -146,12 +146,13 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 - *Inget mot grannen.* Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting, så två hus intill varandra står på samma avsats med en mur runt båda.
 - *Marken under är densamma.* Simuleringen jämnar ut slänten över två rutor, och muren ritas ovanpå den. Nätet har alltså inget steg vid muren. Att ge marken ett riktigt steg hade krävt att höjderna runt huset inte följde med, och det är en regeländring som fick vänta.
 
-**Backens form (`game/View/SlopeMarks.cs`).** Skraffering, som en tecknare skuggar en slänt och som på en gammal ekonomisk karta: grupper av två till sex korta, lätt böjda tuschstreck nedför backen, bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Mest ritas de på den sida som vetter från ljuset; solsidan får ett streck här och där. Vid en del grupper står en grästuva vars strån lutar nedför backen. Strecken ligger på marken, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
+**Backens form (`game/View/SlopeMarks.cs`).** Skraffering, som en tecknare skuggar en slänt och som på en gammal ekonomisk karta: grupper av två till sex korta, lätt böjda tuschstreck nedför backen, bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Mest ritas de på den sida som vetter från ljuset; solsidan får ett streck här och där. Vid en del grupper står en grästuva vars strån lutar nedför backen. Strecken ligger på marken, under allt som står, glesas ut på längre håll och är borta vid zoom 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
 
 - *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
 - *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
 - *Inga långa linjer.* De första strecken lästes som sprickor i torr jord. Ett streck är nu högst 38 världspixlar, inget grenar sig, och inga två i en grupp är lika långa eller går åt precis samma håll.
-- *Skuggsidan är den som vetter från ljuset som husen är målade i* (`Sun.Standing`), inte från dygnets sol. Strecken står alltså kvar på samma sida hela dagen, som i en teckning.
+- *Skuggsidan följer solen.* Med dygnets ljus (F15) byter backens skugga sida under dagen. Först stod strecken kvar på den sida som vetter från ljuset som husen är målade i, och då låg de på solsidan på eftermiddagen. Nu räknas skuggsidan ur `Sun.Direction` i fyrtioåtta lägen runt horisonten, och eftersom varje grupp har sin egen tröskel byter de sida några i taget: ett dygn är åtta och en halv minut, och med sexton lägen bytte upp till var sjätte grupp sida på en gång. Åsen klockan 7, 12, 18 och 23 står i `docs/stilprov/kullar2-dygn.jpg`.
+- *Glesare på håll, inte svagare.* Från zoom 0,85 ritas alla grupper, under den sex av tio och under 0,7 var tredje, lika mörka. Först alldeles innan de är borta vid 0,5 tonas de bort. Solsidan har färre streck men lika mörka.
 - *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
 
@@ -166,6 +167,22 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 - *Första mätningen visade två fel.* Med hela kartan i bild var ritanropen hälften fler (1689 mot 1124), och vid kullen dubbelt så många (369 mot 178): varje liten yta i en avsats var ett eget ritanrop. Nu ritas en avsats som sex nät, ett per lager (skuggan på gårdsplanen, slänten, muren, tusch och skuggor, gräskanten, småsakerna), och under zoom 0,3 ritas den inte alls.
 - *Streckens nät finns bara för det som är i bild.* Först hade hela kartan sina nät hela tiden, och programmet tog 55–90 MB mer. Bitarna ritas nu när de kommer in i bilden, högst sex per bildruta, och släpps när de har lämnat den.
+
+**Mätt mot main före kullarna** (`639ab58` mot `b5bf367`: alla tre delarna, före dygnets ljus och före prestandans andra del; bästa av två varv, mjukvarurendering). Prestandasteget (F19) har mätt samma sak och rättat det som gick att rätta; det står under F19, *Vad kullarna (F16) kostar*. Det här är vad den här mätningen lade till.
+
+- *Timmen gick inte att jämföra över kullarna.* I bygget före dem var mätverktygets match (frö 13) avgjord efter en timme, så där mättes slutscenen, där ingenting rör sig. De 0,6 ms mot 1,8 och 84 ritanrop mot 189 som den jämförelsen gav var alltså inte en skillnad mellan byggena. Efter kullarna var samma match avgjord efter två timmar. F19 har bytt till frö 6.
+- *I lägen som är lika i båda var ritanropen och tiden i koden desamma.* En ny match, och en färdig gård ur snabbstarten, på Hallonbacken. Lyftet av noderna efter marken är inte med i tiden: mätaren körde det inte då (F19 mätte det till 0,06–0,28 ms).
+
+| Före och efter | zoom 1,7 | zoom 1,0 | zoom 0,2 |
+| --- | --- | --- | --- |
+| Ritanrop, ny match | 159 och 160 | 175 och 176 | 765 och 761 |
+| Ritanrop, snabbstart | 163 och 164 | 189 och 188 | 829 och 833 |
+| Kod och omritning i ms, ny match | 2,2 och 2,2 | 1,8 och 1,7 | 1,8 och 1,8 |
+| Kod och omritning i ms, snabbstart | 2,2 och 2,3 | 1,6 och 1,7 | 2,5 och 2,4 |
+| Ritning i ms utan grafikkort, ny match | 118 och 160 | 116 och 164 | 136 och 248 |
+| Ritning i ms utan grafikkort, snabbstart | 120 och 157 | 114 och 155 | 133 och 250 |
+
+- *Ritningen utan grafikkort tog längre tid:* 1,3–1,4 gånger på nära håll och 1,8–1,9 gånger med hela kartan i bild. Det kom ur första delen; den andra och tredje ändrade inte den tiden. I ett prov med två trianglar per ruta i markens nät i stället för åtta försvann ungefär hälften av ökningen (151, 153 och 201 ms i de tre zoomerna), så nätet och skuggaren stod för ungefär hälften var. Skuggarens del har F19 sedan tagit bort. Nätets del är kvar, och vad den betyder med ett grafikkort är inte mätt.
 
 **Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
 
