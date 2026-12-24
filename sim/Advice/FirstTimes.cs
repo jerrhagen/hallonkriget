@@ -39,7 +39,7 @@ public sealed class FirstTimes
                 case GameEventKind.ScoutSent when mine && !_said.Contains("skicka"): _said.Add("skicka"); break;
                 case GameEventKind.LitPipe when mine: Note("pipa"); break;
                 case GameEventKind.Frightened when mine && e.Good >= 0: Note("tappat"); break;
-                case GameEventKind.AtePotato when mine: Note("potatis"); break;
+                case GameEventKind.AteTreat when mine: Note(s.Data.Goods[e.Good].Id); break;
                 case GameEventKind.FellAsleep when mine: Note("somnat"); break;
                 case GameEventKind.Stole when !mine && e.Good >= 0 && s.Buildings[e.Building].Owner == _player: Note("stulet"); break;
                 case GameEventKind.CatOnTable when !mine && s.Buildings[e.Building].Owner == _player: Note("bordet"); break;

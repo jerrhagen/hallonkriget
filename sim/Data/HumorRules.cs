@@ -25,8 +25,8 @@ public sealed record FrightRules(int RunTiles, int SpeedPercent, int CalmTicks, 
 /// <summary>Drängens pipa: hur ofta och hur länge, hur många personers plats han tar, och hur länge de bakom väntar.</summary>
 public sealed record PipeRules(int EveryTicks, int Ticks, int Room, int WaitTicks, int LateTicks);
 
-/// <summary>Suggan och potatisen. Unit är enhetens nummer.</summary>
-public sealed record PotatoRules(int Good, int Unit, int Radius, int Ticks, int FullTicks, int Mood);
+/// <summary>Ett djur som inte går förbi sin godsak: suggan och potatisen, Rosa och höet. Unit är enhetens nummer.</summary>
+public sealed record TreatRules(int Good, int Unit, int Radius, int Ticks, int FullTicks, int Mood);
 
 /// <summary>Hönan som somnar på stående fot.</summary>
 public sealed record NapRules(int BelowPercent, int Ticks, int Mood, int AgainTicks);
@@ -34,7 +34,7 @@ public sealed record NapRules(int BelowPercent, int Ticks, int Mood, int AgainTi
 /// <summary>
 /// De komiska detaljerna som också är regler, från data/humor.json. Reglerna används i sim/Humor och sim/Scouts.
 /// </summary>
-public sealed record HumorRules(ScoutRules Scouts, FrightRules Fright, PipeRules Pipe, int HappyGood, int HappySlowerPercent, PotatoRules Potato, NapRules Nap,
+public sealed record HumorRules(ScoutRules Scouts, FrightRules Fright, PipeRules Pipe, int HappyGood, int HappySlowerPercent, TreatRules[] Treats, NapRules Nap,
     int ChurchFrom, int ChurchTo, int GuestRadius, int GuestStillTicks)
 {
     internal static HumorRules Parse(string json, Func<string, string, int> good, IReadOnlyList<UnitDef> units)
@@ -71,26 +71,37 @@ public sealed record HumorRules(ScoutRules Scouts, FrightRules Fright, PipeRules
         var f = root.GetProperty("fright");
         var pipe = root.GetProperty("pipe");
         var happy = root.GetProperty("happy");
-        var potato = root.GetProperty("potato");
         var nap = root.GetProperty("nap");
         var church = root.GetProperty("church");
         var guest = root.GetProperty("guest");
-        string eater = potato.GetProperty("unit").GetString() ?? "";
-        int unit = -1;
-        foreach (var u in units) if (u.Id == eater) unit = u.Index;
-        if (unit < 0) throw new GameDataException($"{where}: okänd enhet {eater}");
+        var treats = new List<TreatRules>();
+        foreach (var t in root.GetProperty("treats").EnumerateArray())
+        {
+            string eater = t.GetProperty("unit").GetString() ?? "";
+            int unit = -1;
+            foreach (var u in units) if (u.Id == eater) unit = u.Index;
+            if (unit < 0 || treats.Exists(x => x.Unit == unit)) throw new GameDataException($"{where}: treats: {eater} finns inte, eller står två gånger");
+            treats.Add(new TreatRules(Good(t.GetProperty("good")), unit, Int(t, "radius"), Ticks(t, "seconds"), Ticks(t, "full_seconds"), Int(t, "mood")));
+        }
 
         var rules = new HumorRules(scouts,
             new FrightRules(Int(f, "run_tiles"), Int(f, "speed_percent"), Ticks(f, "calm_seconds"), Int(f, "fetch_radius")),
             new PipeRules(Ticks(pipe, "every_seconds"), Ticks(pipe, "seconds"), Int(pipe, "room"), Ticks(pipe, "wait_seconds"), Ticks(pipe, "late_seconds")),
             Good(happy.GetProperty("good")), Int(happy, "slower_percent"),
-            new PotatoRules(Good(potato.GetProperty("good")), unit, Int(potato, "radius"), Ticks(potato, "seconds"), Ticks(potato, "full_seconds"), Int(potato, "mood")),
+            treats.ToArray(),
             new NapRules(Int(nap, "below_percent"), Ticks(nap, "seconds"), Int(nap, "mood"), Ticks(nap, "again_seconds")),
             Int(church, "from_hour"), Int(church, "to_hour"), Int(guest, "radius"), Ticks(guest, "still_seconds"));
         if (scouts.Speed < 1 || scouts.FleeSpeed < 1 || scouts.TableOneIn < 1 || rules.Fright.SpeedPercent < 1 || rules.Pipe.EveryTicks <= rules.Pipe.Ticks || rules.Pipe.Room < 1
             || rules.HappySlowerPercent is < 0 or > 90 || rules.ChurchFrom < 0 || rules.ChurchTo > 24 || rules.ChurchTo < rules.ChurchFrom)
             throw new GameDataException($"{where}: siffrorna går inte ihop");
         return rules;
+    }
+
+    /// <summary>Det djuret inte går förbi, eller null.</summary>
+    public TreatRules? TreatFor(int unit)
+    {
+        foreach (var t in Treats) if (t.Unit == unit) return t;
+        return null;
     }
 
     internal void AddToHash(ref StateHasher h)
@@ -102,7 +113,9 @@ public sealed record HumorRules(ScoutRules Scouts, FrightRules Fright, PipeRules
         foreach (int n in s.FirstTick) h.Add(n);
         foreach (int n in s.EveryTicks) h.Add(n);
         foreach (int n in new[] { Fright.RunTiles, Fright.SpeedPercent, Fright.CalmTicks, Fright.FetchRadius, Pipe.EveryTicks, Pipe.Ticks, Pipe.Room, Pipe.WaitTicks, Pipe.LateTicks,
-                     HappyGood, HappySlowerPercent, Potato.Good, Potato.Unit, Potato.Radius, Potato.Ticks, Potato.FullTicks, Potato.Mood,
+                     HappyGood, HappySlowerPercent, Treats.Length,
                      Nap.BelowPercent, Nap.Ticks, Nap.Mood, Nap.AgainTicks, ChurchFrom, ChurchTo, GuestRadius, GuestStillTicks }) h.Add(n);
+        foreach (var t in Treats)
+            foreach (int n in new[] { t.Good, t.Unit, t.Radius, t.Ticks, t.FullTicks, t.Mood }) h.Add(n);
     }
 }

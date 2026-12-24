@@ -122,7 +122,7 @@ public sealed partial class GameState
 
     /// <summary>
     /// Färdiga byggnader i omgångar, en vara per byggnad och omgång, så att två som vill ha samma knappa
-    /// vara (sågboden och vedboden vill båda ha timmer) delar på den.
+    /// vara (sågboden och vedboden vill båda ha timmer) delar på den. Det hus som står helt utan går först.
     /// </summary>
     private bool MatchHouses(byte owner, int turn, List<int> goods)
     {
@@ -132,8 +132,10 @@ public sealed partial class GameState
         // Turen går runt bland allas hus: den börjar med det första egna från och med det som står på tur.
         int turnOf = (TickCount / DeliveryInterval) % _buildings.Count, start = 0;
         while (start < n && own[start].Id < turnOf) start++;
+        // I den första omgången bara det som ett hus står helt utan. Annars fyller de som redan har fyra vedträn på till
+        // fem, medan slakteriet står med grisarna och väntar på sitt första.
         bool progress = true;
-        while (progress)
+        for (int round = 0; progress || round <= 1; round++)
         {
             progress = false;
             for (int k = 0; k < n; k++)
@@ -143,7 +145,7 @@ public sealed partial class GameState
                 RequestedGoods(to, goods);
                 foreach (int good in goods)
                 {
-                    if (Wanted(to, good) <= 0) continue;
+                    if (Wanted(to, good) <= 0 || (round == 0 && to.InputCount(good) + to.Incoming[good] > 0)) continue;
                     var from = FindOffer(owner, good, to);
                     if (from is null) continue;
                     if (FindIdleCarrier(owner, from) is not { } carrier)

@@ -91,8 +91,8 @@ public sealed class FarmLife
     /// <summary>Krattas gruset på rutan ut just nu?</summary>
     public bool IsSpreading(TilePoint tile) => _ways.IsSpreading(tile);
 
-    /// <summary>Traktorn och katapulten är tunga: hjulen gör spår i gräset som ligger kvar en stund.</summary>
-    public void Rolled(int person, Vector2 at)
+    /// <summary>Det som är tungt och har hjul gör två spår i gräset som ligger kvar en stund. En cykel gör ett.</summary>
+    public void Rolled(int person, Vector2 at, bool single)
     {
         if (!_tracks.TryGetValue(person, out var last))
         {
@@ -100,7 +100,7 @@ public sealed class FarmLife
             return;
         }
         if (at.DistanceTo(last) < 26) return;
-        _world.Effects.Marks.AddTrack(last, at, 16);
+        _world.Effects.Marks.AddTrack(last, at, 16, single);
         _tracks[person] = at;
     }
 
