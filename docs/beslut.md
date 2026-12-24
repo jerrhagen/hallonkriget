@@ -2,6 +2,68 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Prestanda, storlek och minne (F19), andra delen
+
+Första delen (23 december, längre ner) gällde simuleringen, sparfilen och vyn. Den här gäller det en kompis märker: hur stort paketet är, hur fort det startar, hur mycket minne det tar, och om det håller hela vägen. `sim/` och `data/` är inte rörda, så reglerna och de två GoldenHash är desamma som på main.
+
+**En lång match kraschade.** Godot 4.4 går sönder när en bildruta ritar precis så många ting som motorns buffert rymmer, 16 384 eller en jämn multipel: partierna blir kvar och ritas ur nästa bildrutas buffert. Det går att visa i ett projekt med en enda nod (16 383 och 16 385 går bra, 16 384 kraschar varje gång). På `hallonbacken` med fyra gårdar låg spelet på 18 000 till 22 000 efter en timme och passerade gränsen på vägen dit, och båda långa körningarna, med och utan grenens ändringar, föll efter 40 till 60 minuter. Nästan allt var minikartans stigar: motorns egna mjuka streck blir tre ting var. Nu ritas de i ett svep (`InkBatch`), en bildruta har som mest haft 5 400 ting, också i 2560 × 1440, och bufferten rymmer 32 768 (`item_buffer_size` i `project.godot`). `tools/matspelet.py` säger till om det närmar sig hälften.
+
+Före är main (`be7242d`, med första delen), efter är grenen, mätt med samma verktyg på samma dator: Linux, fyra kärnor, inget grafikkort. Matchen är fyra datorer på `hallonbacken`, frö 6. En bildruta får ta 16,7 ms.
+
+| | Före | Efter |
+| --- | --- | --- |
+| Paketet att hämta, Windows / Mac / Linux | 226 / 276 / 218 MB | 168 / 210 / 162 MB |
+| Från start till menyns första bild, i det färdiga spelet | 2 378 ms | 2 061 ms |
+| Från Fortsätt till att gården syns, en timme in | 1 720 ms | 1 331 ms |
+| Samma i det färdiga spelet | 1 481 ms | 749 ms |
+| En bildruta i en ny match: medel / 99 % / sämsta | 2,4 / 6,7 / 12,1 ms | 2,5 / 7,3 / 13,0 ms |
+| Efter två timmar, nära (1,7) | 2,5 / 7,5 / 9,9 ms | 2,5 / 7,1 / 8,8 ms |
+| Efter två timmar, helt utzoomat (0,2) | 4,8 / 9,6 / 13,8 ms | 4,3 / 9,4 / 12,2 ms |
+| Ritningen av en bildruta utan grafikkort: ny match / nära / utzoomat | 132 / 137 / 168 ms | 79 / 84 / 107 ms |
+| Ritade ting i en bildruta efter en timme: nära / utzoomat | 18 004 / 21 654 | 1 769 / 5 401 |
+| Bilder i minnet: menyn / ny match / två timmar | 243 / 309 / 422 MB | 205 / 270 / 383 MB |
+| Bilder i menyn efter en spelad match | 306 MB | 212 MB |
+| C# efter två timmar | 84–110 MB | 50 MB |
+
+- Paketen är jämförda mot `0702a28`, före F19. Menyns tid är med och utan att koden är översatt i förväg (se nedan), och "före" för Fortsätt i det färdiga spelet är grenen innan öppningen gjordes om. De ritade tingen och menyn efter en match är mätta på grenen före och efter just de ändringarna, innan balansen (F7a) kom in. Resten är mot main.
+- Före F19 spelades reprisen upp när man tryckte på Fortsätt, och då tog samma sak 15–16 sekunder.
+- En match på två timmar i ett fönster gick till slutet (avgjord efter 68 minuter, sedan stod slutscenen): inga fel i loggen och inget minne som växer.
+
+**Storleken.**
+
+- *Bilderna* var två tredjedelar av paketet. Husen, marken och de stora menybilderna packas nu med hög kvalitet i stället för förlustfritt (`tools/bildformat.py`): 143 blev 91 MB. Figurernas ark är kvar förlustfritt (19 MB). Med samma packning skulle det bli hälften så stort, men felet i de tunna tuschlinjerna är två till tre gånger så stort som i husen, och arket tar 150 ms längre att läsa.
+- *Ramverket:* bara det av .NET som spelets kod når följer med (`game/Ramverket.targets`), 60–63 filer i stället för 188. Koden är i gengäld översatt i förväg (ReadyToRun). Det kostar 5–9 MB per paket och är skälet till att menyn kommer 0,3 s tidigare.
+- *Ljudet* är inte rört. Det är 18,4 MB i paketet: 16,4 MB ogg och 2,0 MB korta ljud.
+- `tools/exportera.py` varnar när ett paket blir större än 200 MB (Mac 250) eller när en bild är packad på fel sätt.
+
+**Vad som händer när en match öppnas.** Bara det som är i bild räknas innan gården visas: marken, det som står på den och husen. Resten kommer i bildrutorna efter, och den egna gårdens hus läses först. De första fyra sekunderna kostar en bildruta därför 7 ms i medel i stället för 5.
+
+**Minnet.**
+
+- *Murarnas ark* var till 94 procent tomt och tog 39 MB. Det är ihoplagt på nytt, bild för bild detsamma, och tar 5.
+- *Husens stomme och tidkarta* behövs bara medan ett hus byggs, rivs eller rasar. De låg kvar för alltid; nu släpps de när ingen behöver dem, och resten av husen när man lämnar gården.
+- *Husens varianter (frågan från F27):* de delar stommen och kvarnens vingar med grundhuset, och en variant läses först när det står ett sådant hus på kartan. Alla på en gång är som mest 106 MB varianter till 110 MB grundhus. Två varianter är exakt lika sitt grundhus och kan ritas om eller tas bort: `kafferepet_storgarden_b` och `maskinhallen_storgarden_b`.
+- *En fälla i Godot 4.4:* efter `Dispose()` på en resurs som motorn fortfarande har ger `GD.Load` tillbaka samma döda objekt. Släpp referensen i stället och låt skräpet samlas i bakgrunden, det kostar 1,2–1,6 ms.
+
+**Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
+
+| | Mål | Var det kontrolleras |
+| --- | --- | --- |
+| Ett tick sent i en stor match | under 2 ms i medel, det värsta under 16 | `SpeedTests` |
+| Matchen står still när den sparas | under 60 ms | `SpeedTests` |
+| Öppna en sparad match | under 200 ms utan vyn | `SpeedTests` |
+| Från Fortsätt till att gården syns | under 2 s | `--meny --ladda=fil.hkr` skriver tiden |
+| Spelets eget arbete i en bildruta | 99 av 100 under 12 ms | `tools/matspelet.py` |
+| Ritade ting i en bildruta | under 16 000 | `tools/matspelet.py` säger till |
+| Bilder i minnet | under 300 MB i en ny match, 450 MB efter två timmar | `tools/matspelet.py` |
+| Paketet | under 200 MB, Mac 250 | `tools/exportera.py` varnar |
+
+Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,8, 12 och 13 ms), och den bästa av fem omgångar räknas: de ska bli röda när något har blivit en annan storleksordning, inte när datorn är långsam.
+
+**Provat och förkastat:** att skära bort tomrummet kring träd och småsaker (10 MB, men lövens shader läser utanför kanten), bilder i grafikkortets eget format (sämre utseende, större filer och osäkert stöd på Mac), och att skära husens bilder (12 procent). Buskarna som viker undan (F30) är inte rörda: ritanropen är desamma efter två timmar, och de kostar bara där någon står i snåret.
+
+**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen för Windows, Linux och Mac (båda processorerna) startade i GitHub Actions (körning 51611169324, `287401c`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
+
 ## 2026-12-24: Balansen efter snåret, närstriden och lägrens starter (F7a)
 
 ### Varför den rubbades
@@ -315,7 +377,7 @@ Före är main (vyn mot `0702a28`, resten mot `8604479`; `sim/` skiljer inte i d
 - **Personerna i vyn minns sin plats själva**, och den som är långt utanför bilden är gömd i motorn. En fråga till motorn kostar mycket mer än ett fält.
 - Ett nytt fält i tillståndet följer med i bilden av sig självt. `SaveFileTests` sparar mitt i en stormning, i närstriden och vid snåret, laddar, och jämför `Hash()` i varje tick i 100 tick.
 
-**Kvar till nästa del:** tiden det tar att bygga upp vyn när en match öppnas (1,7 s, nu när själva laddningen är borta), figurerna på långt håll, storleken på det exporterade spelet, minnet, och målen som tester.
+Resten står under andra delen, den 24 december.
 
 ## 2026-12-23: Trailern (F22)
 
