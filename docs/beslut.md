@@ -6,7 +6,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Mål: spelet ska ladda fort och aldrig hacka på en vanlig bärbar dator som är några år gammal. Reglerna är orörda: de två GoldenHash är desamma som på main, och `sim.cli prestanda summor` ger samma kontrollsummor som main i 20 matcher och uppdrag.
 
-Före är main (`8604479`), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick och i striden är mikrosekunder; ett tick får ta högst 100 000. En bildruta är spelets eget arbete, utan grafikkortets; i 60 bilder per sekund får allt tillsammans ta 16,7 ms.
+Före är main (vyn mot `0702a28`, resten mot `8604479`; `sim/` skiljer inte i det som mäts), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick och i striden är mikrosekunder; ett tick får ta högst 100 000. En bildruta är spelets eget arbete, utan grafikkortets; i 60 bilder per sekund får allt tillsammans ta 16,7 ms.
 
 | | Före | Efter |
 | --- | --- | --- |
@@ -17,11 +17,11 @@ Före är main (`8604479`), efter är grenen, mätt med samma verktyg på samma 
 | Tick med fyra gårdar, medel per halvtimme i två timmar | 87, 295, 459, 558 | 37, 193, 259, 305 |
 | Sista halvtimmen: 99 % / sämsta | 3 760 / 32 570 | 1 095 / 7 200 |
 | Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 106–148 / 642–802 / 2 088–2 448 | 92–93 / 391–419 / 1 162–1 267 |
-| En bildruta i en ny match, inzoomning 0,7: medel / 99 % / sämsta | 4,1 / 28,4 / 30,1 ms | 2,2 / 7,4 / 14,2 ms |
-| Efter en timme med fyra gårdar, nära (1,7) | 4,2 / 20,7 / 22,8 ms | 2,4 / 8,7 / 10,0 ms |
-| Efter en timme, normalt (1,0) | 4,3 / 21,5 / 25,0 ms | 2,1 / 7,2 / 13,4 ms |
-| Efter en timme, helt utzoomat (0,2) | 5,3 / 22,8 / 25,2 ms | 2,9 / 8,5 / 12,0 ms |
-| Ritanrop efter en timme, inzoomning 1,7 / 1,0 / 0,2 | 1 085 / 1 106 / 3 135 | 160 / 187 / 1 604 |
+| En bildruta i en ny match, inzoomning 0,7: medel / 99 % / sämsta | 4,1 / 26,1 / 28,0 ms | 2,0 / 6,6 / 8,0 ms |
+| Efter en timme med fyra gårdar, nära (1,7) | 4,6 / 22,2 / 25,3 ms | 2,4 / 8,1 / 8,7 ms |
+| Efter en timme, normalt (1,0) | 4,6 / 21,8 / 30,4 ms | 2,5 / 9,1 / 13,9 ms |
+| Efter en timme, helt utzoomat (0,2) | 5,0 / 21,9 / 25,2 ms | 3,3 / 9,5 / 13,0 ms |
+| Ritanrop efter en timme, inzoomning 1,7 / 1,0 / 0,2 | 1 101 / 1 122 / 3 151 | 177 / 203 / 1 620 |
 
 - **Sparfilen är reprisen och en ögonblicksbild** (`sim/Replay/Snapshot.cs`, `game/Net/SaveFile.cs`). Bilden gäller bara samma bygge av spelet. I ett annat bygge spelas reprisen, precis som förut, så en gammal sparfil slutar aldrig att fungera av att bilden inte går att läsa. Nätmatcher sparar bara reprisen.
 - **Det kostar att spara:** matchen står still medan den skrivs av, 9 ms efter en timme med fyra gårdar. Det är en halv bildruta var femte minut. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
