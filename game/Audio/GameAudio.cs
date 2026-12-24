@@ -319,6 +319,9 @@ public partial class GameAudio : Node
         _listener = null;
         _next.Clear();
         _music.Reset();
+        // Motorn hör till gården man lämnade. Utan en match är det ingen som sänker den.
+        _tractor.Stop();
+        _tractor.VolumeDb = -60;
         if (match is null) return;
         _listener = new MatchListener(match);
         _listener.Happened += OnHappened;
