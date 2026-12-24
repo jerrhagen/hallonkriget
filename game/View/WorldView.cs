@@ -163,7 +163,7 @@ public partial class WorldView : Node2D
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
-        AddChild(_slopes = new SlopeMarks(map));
+        AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnGround(Vector2.Zero) });
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
@@ -246,12 +246,7 @@ public partial class WorldView : Node2D
         _standing.Show(view);
         _standing.Fill(FillTime);
         _ground.Show(view);
-        _slopes.Show(zoom, view);
-        if (!ticked)
-        {
-            _ground.Fill();
-            _slopes.Fill();
-        }
+        if (!ticked) _ground.Fill();
         _view = near;
         Life.Advance(seconds, view, zoom);
         _rain.Advance(seconds, GetViewportRect().Size, view.GetCenter(), zoom);
@@ -270,6 +265,8 @@ public partial class WorldView : Node2D
         foreach (var m in Mascots.All)
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
+        _slopes.Show(zoom, near);
+        Terrace.Zoom = zoom;
         Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
