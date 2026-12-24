@@ -188,7 +188,7 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
     {
         var matches = _matches.Quick;
         Assert.All(matches, m => Assert.True(m.Minutes >= 25, $"slut redan minut {m.Minutes}"));
-        Assert.True(matches.Sum(m => m.Minutes) + 10 * matches.Count <= _matches.Normal.Sum(m => m.Minutes) * matches.Count / _matches.Normal.Count, string.Join(", ", matches.Select(m => m.Minutes)));
+        Assert.True(matches.Sum(m => m.Minutes) + 10 * matches.Count <= _matches.Normal.Sum(m => m.Minutes) * matches.Count / _matches.Normal.Count, string.Join(", ", matches.Select(m => m.Minutes)) + " mot " + string.Join(", ", _matches.Normal.Select(m => m.Minutes)));
         Assert.All(matches, m =>
         {
             Assert.All(m.Sides, s => Assert.True(s.Produced[TestData.Game.GoodIndex("knackebrod")] > 0));

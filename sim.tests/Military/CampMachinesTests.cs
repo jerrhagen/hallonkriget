@@ -17,7 +17,7 @@ public class CampMachinesTests
 
     private static (Farm Farm, Building Barn) Start(Faction faction = Faction.Torpet)
     {
-        var farm = Farm.OnMap("grannarna", faction);
+        var farm = Farm.OnMap("grannarna", faction, faction == Faction.Torpet ? Faction.Storgarden : Faction.Torpet);
         return (farm, House(farm, "logen"));
     }
 
