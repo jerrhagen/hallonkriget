@@ -9,7 +9,8 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public sealed partial class Straw : YieldingPlant
 {
-    private const float Column = 13;
+    /// <summary>Spalternas bredd, och så lågt ligger säden i fåran när den som gick där är borta.</summary>
+    private const float Column = 13, Furrow = 0.34f;
 
     private readonly int _columns;
     private readonly float _width, _start;
@@ -55,10 +56,11 @@ public sealed partial class Straw : YieldingPlant
                 float side = Mathf.Clamp(away / half, -1, 1);
                 lean = near * (o.Heading * 20 + side * (o.Heading == 0 ? 18 : 8));
             }
-            // Fort ner, sakta upp
+            // Fort ner, halvvägs upp så att jorden inte lyser igenom när hen har gått, och resten sakta: då syns fåran en stund
             float before = _low[i], leaned = _lean[i];
-            Ease(ref _low[i], ref _lowSpeed[i], low, low > _low[i] ? 13 : 2.6f, seconds);
-            Ease(ref _lean[i], ref _leanSpeed[i], low > 0 ? lean : 0, low > 0 ? 9 : 2.6f, seconds);
+            bool rises = low < _low[i];
+            Ease(ref _low[i], ref _lowSpeed[i], low, !rises ? 13 : _low[i] > Furrow ? 5.5f : 1.9f, seconds);
+            Ease(ref _lean[i], ref _leanSpeed[i], lean, low > 0 ? 9 : 1.9f, seconds);
             bent |= _low[i] > 0.004f || low > 0 || Mathf.Abs(_lean[i]) > 0.1f;
             moved |= Mathf.Abs(_low[i] - before) > 0.0005f || Mathf.Abs(_lean[i] - leaned) > 0.02f;
         }

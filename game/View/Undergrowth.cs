@@ -74,8 +74,9 @@ public sealed class Undergrowth
     private static bool Covers(Sprite2D sprite, Rect2 body)
     {
         var size = sprite.RegionRect.Size * sprite.Scale;
-        // Kronan och buskens kanter är glesa, så ramen dras in
-        return new Rect2(sprite.Position + sprite.Offset * sprite.Scale, size).GrowIndividual(-size.X * 0.14f, -size.Y * 0.10f, -size.X * 0.14f, 0).Intersects(body);
+        // Kronan är gles, så ramen dras in. Men revorna i ett snår böjs ut åt sidorna och får inte lägga sig över någon annan
+        float side = Thicket.Is(sprite) ? 0.05f : -0.14f;
+        return new Rect2(sprite.Position + sprite.Offset * sprite.Scale, size).GrowIndividual(size.X * side, -size.Y * 0.10f, size.X * side, 0).Intersects(body);
     }
 
     private void Note((TilePoint, int) key, Sprite2D sprite, PersonView who)
@@ -90,13 +91,13 @@ public sealed class Undergrowth
     {
         if (_plants.Count == 0) return;
         foreach (var (key, plant) in _plants)
-            if (!Advance(plant, _standing(key.Tile, key.Index), seconds)) _over.Add(key);
+            if (!Advance(plant, _standing(key.Tile, key.Index), key.Index < 3 && _map.TerrainAt(key.Tile) == Terrain.Field, seconds)) _over.Add(key);
         foreach (var key in _over) _plants.Remove(key);
         _over.Clear();
     }
 
     /// <summary>Falskt när växten står som förut, eller är borta.</summary>
-    private bool Advance(Plant plant, Sprite2D? sprite, float seconds)
+    private bool Advance(Plant plant, Sprite2D? sprite, bool row, float seconds)
     {
         if (sprite is null) return false;
         // Rutan ritas om när något på den växer: den nya bilden börjar om, men den som står där märks med en gång
@@ -123,7 +124,7 @@ public sealed class Undergrowth
             _openings.Add(new Opening(s.X, s.Who.FootWidth * 0.5f + 5, sprite.Position.Y - s.Who.Position.Y + s.Who.Tall * 0.32f, s.Heading));
         }
         if (IsTree(sprite)) return Sketch(plant, sprite, seconds);
-        plant.Yielding ??= Thicket.Is(sprite) ? new Thicket(sprite) : new Straw(sprite, sprite.RegionRect.Size.X < 200);
+        plant.Yielding ??= Thicket.Is(sprite) ? new Thicket(sprite) : new Straw(sprite, tuft: !row);
         if (plant.Yielding.Move(seconds, _openings)) return true;
         plant.Yielding.Close();
         return false;

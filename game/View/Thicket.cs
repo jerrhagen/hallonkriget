@@ -24,8 +24,9 @@ public sealed partial class Thicket : YieldingPlant
     private static Texture2D? _sheet;
 
     private readonly Bush _bush;
-    private readonly float[] _angle, _speed;
+    private readonly float[] _angle, _speed, _fold, _foldSpeed;
     private readonly int[] _side;
+    private readonly List<(float From, float To, float Knee)> _gaps = new();
 
     private static void Load()
     {
@@ -61,47 +62,71 @@ public sealed partial class Thicket : YieldingPlant
         _bush = Bushes[plant.RegionRect.Position];
         _angle = new float[_bush.Canes.Length];
         _speed = new float[_bush.Canes.Length];
+        _fold = new float[_bush.Canes.Length];
+        _foldSpeed = new float[_bush.Canes.Length];
         _side = new int[_bush.Canes.Length];
         Strips(_bush.Parts.Length);
     }
 
-    /// <summary>Halva bredden på en revas blad.</summary>
-    private const float Leaves = 20;
+    /// <summary>Halva bredden på en revas blad, och hur långt en reva går att böja.</summary>
+    private const float Leaves = 26, Furthest = 1.3f;
 
     public override bool Move(float seconds, List<Opening> openings)
     {
+        Gather(openings);
         bool bent = false, moved = false;
         for (int i = 0; i < _bush.Canes.Length; i++)
         {
-            float to = Wanted(i, openings), before = _angle[i];
-            Ease(ref _angle[i], ref _speed[i], to, openings.Count > 0 ? 11 : 4.5f, seconds);
-            bent |= Mathf.Abs(_angle[i]) > 0.004f || to != 0;
-            moved |= Mathf.Abs(_angle[i] - before) > 0.0005f;
+            var (angle, fold) = Wanted(i);
+            float pace = _gaps.Count > 0 ? 11 : 4.2f, before = _angle[i], folded = _fold[i];
+            Ease(ref _angle[i], ref _speed[i], angle, pace, seconds);
+            Ease(ref _fold[i], ref _foldSpeed[i], fold, pace, seconds);
+            bent |= Mathf.Abs(_angle[i]) > 0.004f || _fold[i] > 0.004f;
+            moved |= Mathf.Abs(_angle[i] - before) > 0.0005f || Mathf.Abs(_fold[i] - folded) > 0.0005f;
         }
         if (moved) QueueRedraw();
-        return bent;
+        return bent || _gaps.Count > 0;
     }
 
-    private float Wanted(int i, List<Opening> openings)
+    /// <summary>Luckorna i snåret. Står två så nära att ingen reva får plats emellan blir det en enda.</summary>
+    private void Gather(List<Opening> openings)
+    {
+        _gaps.Clear();
+        foreach (var o in openings) _gaps.Add((Local(o.X) - o.Half / Plant.Scale.X, Local(o.X) + o.Half / Plant.Scale.X, o.Knee / Plant.Scale.Y));
+        _gaps.Sort((a, b) => a.From.CompareTo(b.From));
+        for (int i = _gaps.Count - 1; i > 0; i--)
+        {
+            var (a, b) = (_gaps[i - 1], _gaps[i]);
+            if (b.From - a.To > Leaves * 2) continue;
+            _gaps[i - 1] = (a.From, Mathf.Max(a.To, b.To), Mathf.Min(a.Knee, b.Knee));
+            _gaps.RemoveAt(i);
+        }
+    }
+
+    /// <summary>Så mycket ska revan böjas åt sidan, och så mycket ska den vikas ner när det inte räcker.</summary>
+    private (float Angle, float Fold) Wanted(int i)
     {
         var cane = _bush.Canes[i];
-        float angle = 0;
-        foreach (var o in openings)
+        float most = 0, turn = 0, fold = 0;
+        foreach (var (from, to, knee) in _gaps)
         {
             // En reva som inte når upp över knäna döljer ingen
-            float high = Mathf.SmoothStep(0, 26, cane.Top - o.Knee / Plant.Scale.Y);
-            if (high <= 0) continue;
-            float away = cane.Leaves.X - Local(o.X), half = o.Half / Plant.Scale.X + Leaves, reach = half * 2.3f;
+            float high = Mathf.SmoothStep(0, 22, cane.Top - knee);
+            float away = cane.Leaves.X - (from + to) / 2, half = (to - from) / 2 + Leaves, reach = half * 1.5f + 34;
             // Den som står nästan mitt för en reva ska inte få den att vela
-            if (_side[i] == 0 || away * _side[i] < -5) _side[i] = away < 0 ? -1 : 1;
-            float d = away * _side[i];
-            if (d >= reach) continue;
-            float shift = half - Mathf.Max(d, -half) * half / reach;
-            float turn = _side[i] * shift / (-cane.Leaves.Y * 0.8f) * high;
-            angle = Mathf.Abs(turn) > Mathf.Abs(angle) ? turn : angle;
+            if (_side[i] == 0 || away * _side[i] < -6) _side[i] = away < 0 ? -1 : 1;
+            float d = Mathf.Max(away * _side[i], 0);
+            if (high <= 0 || d >= reach) continue;
+            // De närmaste går ända ut till kanten, och de utanför makar på sig
+            float shift = half * (1 - d / reach) * high, tall = -cane.Leaves.Y;
+            if (shift <= most) continue;
+            most = shift;
+            turn = _side[i] * Mathf.Min(Mathf.Asin(Mathf.Min(shift / tall, 1)) / 0.87f, Furthest);
+            float left = shift - Mathf.Sin(Furthest * 0.87f) * tall;
+            fold = Mathf.Clamp(left / 24, 0, 1) * Mathf.Clamp(1 - knee / cane.Top, 0, 0.7f);
         }
-        if (openings.Count == 0) _side[i] = 0;
-        return Mathf.Clamp(angle, -1.15f, 1.15f);
+        if (_gaps.Count == 0) _side[i] = 0;
+        return (turn, fold);
     }
 
     public override void _Draw()
@@ -112,7 +137,7 @@ public sealed partial class Thicket : YieldingPlant
         for (int s = 0; s < _bush.Parts.Length; s++)
         {
             var p = _bush.Parts[s];
-            float turn = p.Cane < 0 ? 0 : _angle[p.Cane];
+            float turn = p.Cane < 0 ? 0 : _angle[p.Cane], upright = p.Cane < 0 ? 1 : 1 - _fold[p.Cane];
             // Skuggan mellan revorna glesnar när ljuset kommer in
             if (p.Cane < 0) Fade(s, 1 - 0.75f * Mathf.Min(1, open * 1.6f));
             var root = p.Cane < 0 ? new Vector2(0, 0) : _bush.Canes[p.Cane].Root;
@@ -122,13 +147,13 @@ public sealed partial class Thicket : YieldingPlant
             {
                 float y = bottom - p.Region.Size.Y * k / Steps;
                 Vector2 left = new(p.At.X, y), right = new(p.At.X + p.Region.Size.X, y);
-                if (turn != 0)
+                if (p.Cane >= 0 && y < root.Y)
                 {
                     float t = Mathf.Max(0, (root.Y - y) / length), lean = turn * (0.6f + 0.8f * t);
                     // Revan böjs mer ju högre upp: medelvinkeln fram till höjden t ger platsen, vinkeln där vrider bladen
                     float mean = turn * (0.6f + 0.4f * t);
-                    var spine = root + new Vector2(Mathf.Sin(mean), -Mathf.Cos(mean)) * (root.Y - y);
-                    var across = new Vector2(Mathf.Cos(lean), Mathf.Sin(lean));
+                    var spine = root + new Vector2(Mathf.Sin(mean), -Mathf.Cos(mean) * upright) * (root.Y - y);
+                    var across = new Vector2(Mathf.Cos(lean), Mathf.Sin(lean) * upright);
                     left = spine + across * (left.X - root.X);
                     right = spine + across * (right.X - root.X);
                 }
