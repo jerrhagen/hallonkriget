@@ -160,6 +160,18 @@ public partial class Vyprov : Node2D
         return new Vector2(b.Origin.X + 1, b.Origin.Y + 1) * WorldView.Tile;
     }
 
+    /// <summary>Var i bilden varje person står: vänster, överkant, bredd och höjd i bildpunkter (för tools/lasbarhet.py).</summary>
+    private void ListPeople()
+    {
+        var view = _world.GetCanvasTransform();
+        foreach (var p in _world.People)
+        {
+            var foot = view * Lay.Point(p.Position);
+            var size = new Vector2(p.FootWidth, p.Tall) * view.Scale;
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"PERSON {foot.X - size.X / 2:F0} {foot.Y - size.Y:F0} {size.X:F0} {size.Y:F0}"));
+        }
+    }
+
     /// <summary>Mitten av den tätaste striden.</summary>
     private static Vector2 Battle(GameState state)
     {
@@ -238,6 +250,7 @@ public partial class Vyprov : Node2D
             string name = _views.Count > 1 ? _screenshot.Replace(".png", $"_{_view}.png") : _screenshot;
             if (_hours.Length > 0) name = name.Replace(".png", $"_kl{_hours[_hour]}.png");
             GetViewport().GetTexture().GetImage().SavePng(name);
+            if (_hours.Length > 0 && _hour == 0) ListPeople();
         }
         else return;
         if (_hour + 1 < _hours.Length)
