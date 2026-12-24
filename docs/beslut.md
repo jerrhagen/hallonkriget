@@ -63,29 +63,31 @@ Solen går över gården, och natten kommer var åttonde minut. Bara vyn är än
 
 **Inställningen** heter Dygnets ljus: På eller Alltid dag. Alltid dag är solen från den riktning husen är målade för, utan moln och regn. Handbokens bilder tas i det ljuset (`--timme=dag`).
 
-**Syns folket lika bra?** `python3 tools/lasbarhet.py` tar en strid vid snåret med och utan folk och räknar avståndet mellan figurens färg och marken bakom den (CIELAB, medel över samma bildpunkter):
+**Syns folket lika bra?** `python3 tools/lasbarhet.py` tar en strid vid snåret med och utan folk och räknar avståndet mellan figurens färg och marken bakom den (CIELAB, medel över samma bildpunkter). "Svagast" är den tiondel av de 19 personerna som syns sämst, från hatten till stövlarna:
 
-| | Folk mot mark | Mot klockan 12 | Den tiondel som syns sämst |
+| | Folk mot mark | Mot klockan 12 | Svagast | Mot klockan 12 |
+| --- | --- | --- | --- | --- |
+| Klockan 12 | 27,7 | 100 % | 25,5 | 100 % |
+| 6 | 28,6 | 103 % | 27,4 | 107 % |
+| 19.30 | 28,1 | 102 % | 25,6 | 100 % |
+| 21 | 25,8 | 93 % | 23,6 | 93 % |
+| 23 | 31,8 | 115 % | 27,1 | 106 % |
+| 15 i regn | 26,5 | 96 % | 23,3 | 92 % |
+| 23 i regn | 33,8 | 122 % | 30,4 | 119 % |
+
+I det första försöket var det 66 procent klockan nio och 74 på natten: Storgårdens grå och blå kläder sjönk in i den blå marken. Marken blev ljusare och folkets tyger lyftes.
+
+*Byxorna.* Först räknade verktyget rutor i bilden och inte personer, och sade att de sämsta låg på 70 procent på natten. Det var rutor med bara stövlar och byxben i. Per person var det 86 procent klockan nio och 93 på natten, men byxorna var på riktigt lika ljusa som marken. Nu lyfts de mörkare mellantonerna för sig (`folk.gdshader`). Ett lyft av alla mellantoner gav högre tal men bleka ansikten och vita skjortor på Storgården. Räknat i de gamla rutorna är det 87 procent på natten, men fortfarande 74 klockan nio.
+
+**Mätt** mot main före F15 (`tools/matspelet.py timme`: fyra gårdar på Hallonbacken efter en timme, 391 personer och 224 hus, bästa av två varv, utan grafikkort):
+
+| Inzoomning | Ritanrop, före och nu | Kod per bildruta | Kod och omritning |
 | --- | --- | --- | --- |
-| Klockan 12 | 27,8 | 100 % | 23,2 |
-| 6 | 28,8 | 104 % | 22,2 |
-| 19.30 | 26,6 | 96 % | 17,7 |
-| 21 | 24,3 | 87 % | 16,7 |
-| 23 | 28,6 | 103 % | 16,2 |
-| 15 i regn | 26,5 | 95 % | 20,6 |
-| 23 i regn | 29,9 | 108 % | 16,0 |
+| 1,7 | 189 och 193 | 1,7 och 2,0 ms | 2,5 och 2,9 ms |
+| 1,0 | 212 och 216 | 1,1 och 1,6 ms | 2,0 och 2,5 ms |
+| 0,2 | 1 185 och 1 190 | 1,3 och 2,0 ms | 3,0 och 3,9 ms |
 
-I det första försöket var det 66 procent klockan nio och 74 på natten: Storgårdens grå och blå kläder sjönk in i den blå marken. Marken blev ljusare och folkets tyger lyftes. Skymningen är fortfarande den svåraste stunden, och de som syns sämst på natten har ungefär 70 procent av dagens kontrast.
-
-**Mätt** mot main med kullarnas andra del inne (`tools/matspelet.py timme`, en timslång match på Hallonbacken, bästa av två, utan grafikkort, så tiden för ritningen säger bara något om förhållandet):
-
-| Inzoomning | Ritanrop, main och nu | Ritning | Kod per bildruta |
-| --- | --- | --- | --- |
-| 1,7 | 189 och 193 | +14 % | 1,7 och 2,3 ms |
-| 1,0 | 212 och 216 | +11 % | 1,1 och 1,6 ms |
-| 0,2 | 1 185 och 1 190 | +9 % | 1,3 och 1,8 ms |
-
-Bilderna tar 5–7 MB mer på grafikkortet, och hela programmet ungefär 75 MB mer (1 574 mot 1 648). Skuggorna själva tar 0,2 ms. Natten med alla lyktor och regnet kostar inga fler ritanrop än dagen (Vyprov på Grannarna, före sammanslagningen med kullarna: 96 på dagen, 96 på natten, 89 i regn). Inget är provat på ett riktigt grafikkort.
+Ritningen är dyrare, men hur mycket går inte att säga säkert här: utan grafikkort ritar processorn, och en mätning gav 14, 11 och 9 procent i de tre vyerna och nästa 0, 13 och 17. Inget är provat på ett riktigt grafikkort. Bilderna tar 5–7 MB mer, och hela programmet ungefär 50–75 MB mer (1 570 mot 1 619 i den senaste mätningen). Skuggorna själva tar 0,2 ms. Natten med alla lyktor och regnet kostar inga fler ritanrop än dagen (Vyprov på Grannarna, före sammanslagningen med kullarna: 96 på dagen, 96 på natten, 89 i regn).
 
 **Titta på:** `docs/stilprov/f15-dygnet.jpg` (sex klockslag), `f15-dygnet.mp4` (ett dygn på Myrbacken), `f15-skymning.mp4` och `f15-regn.mp4` (strid vid snåret).
 

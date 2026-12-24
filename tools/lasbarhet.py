@@ -6,11 +6,13 @@
     python3 tools/lasbarhet.py --mapp=bilder                    # sparar bilderna
 
 Talet är hur långt det är mellan figurens färg och marken bakom den, i CIELAB (delta E), räknat på samma bildpunkter i
-varje ljus. Första ljuset är måttstocken. "Svagast" är den tiondel av figurerna som syns sämst.
+varje ljus. Första ljuset är måttstocken. "Svagast" är den tiondel av personerna som syns sämst: varje person räknas för
+sig, från hatten till stövlarna, där provscenen säger att den står.
 Kräver $GODOT och xvfb-run, och: pip install numpy pillow
 """
 import argparse
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -32,7 +34,7 @@ def lab(fil: Path) -> np.ndarray:
 def ta(mapp: Path, namn: str, a, *extra: str) -> subprocess.Popen:
     return subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", os.environ.get("GODOT", "godot"), "--path", str(ROT / "game"), "--rendering-driver", "opengl3",
         "--audio-driver", "Dummy", "--fixed-fps", "30", "--resolution", "1280x720", "res://Scenes/Vyprov.tscn", "--", f"--karta={a.karta}", f"--spola={a.spola}", f"--vyer=0,0,{a.zoom}", f"--strid={a.strid}",
-        "--hastighet=0", "--vanta=20", f"--dygn={a.ljus}", f"--skarmbild={mapp / namn}.png", *extra], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        "--hastighet=0", "--vanta=20", f"--dygn={a.ljus}", f"--skarmbild={mapp / namn}.png", *extra], stdout=open(mapp / f"{namn}.txt", "w"), stderr=subprocess.DEVNULL)
 
 
 def main() -> None:
@@ -52,15 +54,19 @@ def main() -> None:
         timmar = a.ljus.split(",")
         par = [(lab(mapp / f"med_kl{t}.png"), lab(mapp / f"utan_kl{t}.png")) for t in timmar]
         figur = np.linalg.norm(par[0][0] - par[0][1], axis=-1) > 6
-        # Rutor på 32 punkter med tillräckligt mycket figur i är ungefär en person var.
-        rutor = [(y, x) for y in range(0, 720, 32) for x in range(0, 1280, 32) if figur[y:y + 32, x:x + 32].sum() > 90]
-        print(f"{'ljus':>6} {'folk mot mark':>14} {'svagast':>8} {'av dagens':>10} {'marken L':>9}")
+        # Bara de som syns helt i bilden, och inte någon som står bakom ett hus eller en buske.
+        rutor = []
+        for x, y, b, h in (map(int, m) for m in re.findall(r"PERSON (-?\d+) (-?\d+) (\d+) (\d+)", (mapp / "med.txt").read_text())):
+            if x >= 0 and y >= 0 and x + b <= 1280 and y + h <= 720 and figur[y:y + h, x:x + b].mean() > 0.4:
+                rutor.append((slice(y, y + h), slice(x, x + b)))
+        print(f"{len(rutor)} personer")
+        print(f"{'ljus':>6} {'folk mot mark':>14} {'av dagens':>10} {'svagast':>8} {'av dagens':>10} {'marken L':>9}")
         forst = None
         for t, (med, utan) in zip(timmar, par):
             d = np.linalg.norm(med - utan, axis=-1)
-            per = [d[y:y + 32, x:x + 32][figur[y:y + 32, x:x + 32]].mean() for y, x in rutor]
-            forst = forst or d[figur].mean()
-            print(f"{t:>6} {d[figur].mean():14.1f} {np.percentile(per, 10):8.1f} {100 * d[figur].mean() / forst:8.0f} % {utan[figur][:, 0].mean():9.0f}")
+            alla, svagast = d[figur].mean(), np.percentile([d[r][figur[r]].mean() for r in rutor], 10)
+            forst = forst or (alla, svagast)
+            print(f"{t:>6} {alla:14.1f} {100 * alla / forst[0]:8.0f} % {svagast:8.1f} {100 * svagast / forst[1]:8.0f} % {utan[figur][:, 0].mean():9.0f}")
 
 
 if __name__ == "__main__":
