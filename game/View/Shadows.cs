@@ -62,6 +62,13 @@ public sealed class Shadows
         {
             if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;
             var at = doll.GlobalPosition;
+            if (doll.Aloft > 0)
+            {
+                // Det som flyger: en liten fläck på marken, så långt bort som höjden gör den
+                var below = at + new Vector2(0, doll.Aloft) + Sun.Cast * doll.Aloft;
+                if (near.HasPoint(below)) _people.Add(below, Vector2.One, new Color(doll.Figure.ShadowWidth * doll.Scale.Y * 0.8f, 9, 3, 0));
+                continue;
+            }
             if (!near.HasPoint(at)) continue;
             var figure = doll.Figure;
             float size = doll.Scale.Y, height = figure.Height * size;

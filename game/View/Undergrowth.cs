@@ -78,7 +78,8 @@ public sealed class Undergrowth
         }
     }
 
-    private static bool Grows(Terrain t) => t is Terrain.Forest or Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Field or Terrain.Meadow or Terrain.Bog or Terrain.Water;
+    private static bool Grows(Terrain t) =>
+        t is Terrain.Forest or Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Field or Terrain.Meadow or Terrain.Bog or Terrain.Water or Terrain.Stony or Terrain.Clearing;
 
     /// <summary>foot är var växten står i bilden.</summary>
     private static bool Covers(Sprite2D sprite, Vector2 foot, Rect2 body, bool thicket)

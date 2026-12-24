@@ -6,7 +6,7 @@
 global uniform vec4 dag_mark;    // rgb vad ljuset gör med markens färg, a hur mörkt det är (0 dag, 1 natt)
 global uniform vec4 dag_mark2;   // rgb samma i de andra fläckarna: två laveringar som flyter ihop, a hur det regnar
 global uniform vec4 dag_sak;     // rgb hus, träd och annat som står på marken, a hur blött det är
-global uniform vec4 dag_folk;    // rgb folk, djur, vimplar och det som flyger, a hur mycket de lyfts mot en mörk mark
+global uniform vec4 dag_folk;    // rgb folk, husdjur, vimplar och det som flyger, a hur mycket de lyfts mot en mörk mark
 global uniform vec4 dag_sol;     // xyz riktningen mot ljuset (x höger, y nedåt på kartan, z upp), w hur skarpa skuggorna är
 global uniform vec4 dag_skugga;  // rgb vad skuggan gör med färgen, a hur mycket moln
 global uniform vec4 dag_himmel;  // rgb himlens färg i vattnet och diset, a hur mycket dis

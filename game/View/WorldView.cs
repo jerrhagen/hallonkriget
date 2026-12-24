@@ -75,6 +75,12 @@ public partial class WorldView : Node2D
     /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
     public Mascots Mascots { get; private set; } = null!;
 
+    /// <summary>Nedtrampat gräs och hjulspår.</summary>
+    public Traces Traces { get; private set; } = null!;
+
+    /// <summary>De vilda djuren (Vilt/).</summary>
+    public Vilt.Wildlife Wild { get; private set; } = null!;
+
     /// <summary>Det gömda (Gomt/). Null där ingen spelar, som i provscenerna.</summary>
     public Secrets? Secrets { get; set; }
 
@@ -153,17 +159,18 @@ public partial class WorldView : Node2D
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
-        _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
+        _props = new TerrainProps(map, _field, match.Replay.Map) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         AddChild(_relief = new Relief(map));
         // Klockans ljus: tonen på allt som ritas utan egen skuggare, och kartan med det som faller på marken.
         Daylight.Follow(match);
         AddChild(_tone = new CanvasModulate { Name = "Ton", Color = Daylight.Things });
         AddChild(_light = new LightMap(() => Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect())));
-        _ground = new GroundView { Name = "Mark" };
+        _ground = new GroundView { Name = "Mark", Painted = ForestWall.Painted };
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
         AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnGround(Vector2.Zero) });
+        AddChild(Traces = new Traces(match, _field));
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
@@ -181,6 +188,7 @@ public partial class WorldView : Node2D
         _ = new Shadows(this, _standing, _light);
         // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
         // sina bilder själv, en gång.
+        _props.Surround(_objects);
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
@@ -194,7 +202,10 @@ public partial class WorldView : Node2D
 
         _match.Ticked += OnTicked;
         SyncMap(everything: true);
+        _props.Survey();
         SyncAll(snap: true);
+        // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
+        Wild = new Vilt.Wildlife(match, this, _field, _objects);
     }
 
     public override void _ExitTree()
@@ -204,10 +215,13 @@ public partial class WorldView : Node2D
 
     private void OnTicked()
     {
+        _props.Finish();
         // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
         if (_placeWaits) SyncPlace(snap: false);
         SyncAll(snap: false);
         Mascots.Tick();
+        Wild.Tick();
+        Traces.Tick();
         _placeWaits = true;
         _tickedNow = true;
     }
@@ -225,6 +239,7 @@ public partial class WorldView : Node2D
     public override void _Process(double delta)
     {
         if (_match is null) return;
+        _props.Finish();
         if (_placeWaits && !_tickedNow)
         {
             _placeWaits = false;
@@ -268,6 +283,7 @@ public partial class WorldView : Node2D
         _slopes.Show(zoom, near);
         Terrace.Zoom = zoom;
         Mascots.Show(alpha, seconds, near);
+        Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
             if (_runaways[i].Advance(seconds)) continue;

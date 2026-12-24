@@ -2,6 +2,54 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
+
+Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, och det som har hänt syns i marken en stund. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Hash()` är orörda. Allt nytt räknas ur kartans id, matchens frö och rutan (`TileRandom`), och djuren och spåren dessutom ur ticket och var folk är. Därför ser samma match likadan ut varje gång och hos alla i en nätmatch.
+
+**Skogen (`Woods.cs`).** Björk, asp, rönn och tall växer bland granarna, i dungar efter ett lugnt brus: björkar mest i brynen och vid vattnet, tallar där det är torrt och på myren. Granen är fortfarande vanligast, så att skogen läses som skog på långt håll. Varje träd behåller sina fyra stadier, så skogshuggaren fäller och planterar som förut.
+
+**Det som ligger och står i landskapet (`Countryside.cs`).** Hällar, blåbärsris, mossiga stockar och myrstackar, enbuskar i den steniga marken, stenrösen i åkerhörnen, kabbleka och älgört vid stränderna, vass i ruggar och näckrosor i flak. En gammal ek står på en kulle, en på varje karta. Stengärdsgården går i brynet mellan skog och äng.
+
+- *Inget av det är ett hinder, och inget får se ut som ett.* Det mesta ligger platt. Det som står är sådant som viker undan för folk (`Undergrowth.cs`), och där någon bygger, plöjer eller går upp en stig försvinner det. Röset ligger på åkerns runda hörn, som aldrig plöjs.
+- *Diket* följer landsvägen. Första försöket var en bit per ruta, och på nära håll syntes varje skarv. Nu följs linjen genom hela kartan en gång, slätas ut och delas i lika långa bitar som ligger omlott och tonar ut mot ändarna. Det är glipor där en stig går ut på vägen.
+
+**Kartans kant (`ForestWall.cs`)** är skog i stället för ett slut. Gården ligger i en glänta: skogen börjar precis där kartan slutar, så att det syns vart man kan gå, och två rutor ut tar målningen slut. Först är träden bara tusch, sedan är det tomt papper. Landsvägen, vattnet och myren fortsätter ut. Inget träd utanför når in över kartan i söder: de närmaste är buskar och ungskog, och kameran når nu 2,4 rutor utanför kanten. Den räknas i nät om sexton rutor, så hela skogen är ett par ritanrop.
+
+**Djuren (`game/View/Vilt/`)** är vardagen; överraskningarna finns i `docs/gomt.md`.
+
+| Djur | Vad det gör | När någon kommer |
+| --- | --- | --- |
+| Haren | Betar i ängen, två skutt och en paus. Tre till tolv på en karta, två av tre nära en gård | Lyssnar på fem rutor, trycker på fyra, sätter av i sicksack på knappt tre, gärna in i skogen |
+| Rådjuren | Kommer ut ur brynet i gryningen och skymningen och betar, minst nio rutor från husen | Lyfter huvudet på nio rutor, är borta i några språng på sex |
+| Kråkorna | En flock på tre till fem går på åkern när jorden är öppen, eller i gräset intill | Lyfter en efter en när bonden kommer, och slår sig ner någon annanstans |
+| Svalorna | Tre jagar kring varje färdig ladugård och loge, från fyra på morgonen till nio på kvällen | Bryr sig inte |
+| Grodan | Sitter i strandkanten | Två rutor ifrån: ett hopp och ett plums, och upp igen efter en halv minut |
+
+- *De räknas en gång per tick*, ur simuleringens platser, och ritas däremellan. En sparad match som laddas börjar om från det djuren brukar göra vid den tiden.
+- *De kan aldrig stå fel.* Varje steg frågar om rutan är fri från vatten, berg och hus. `res://Scenes/Viltprov.tscn -- --kontroll=10` spelar tio minuter och kontrollerar varje djur i varje tick.
+- *De liknar ingen enhet.* På långt håll saknar de den mörka ytterkontur som folket har, de har inga lägerfärger, och de håller sig undan folk och ännu längre undan strid.
+- *Inga ljud.* Det är F31.
+
+**Spåren (`Traces.cs`).** Gräset ligger ner där soldater har gått och där det var slagsmål. En ensam man syns knappt, trettio i rad gör en bred gata, och gräset reser sig på drygt fyra minuter. De tunga ekipagen lämnar hjulspår som bleknar på knappt tre, och mejeribilen två rader i landsvägens grus. Förut låg hjulspåren i sexton sekunder, och bara där kameran råkade titta. De nya räknas ur simuleringens steg. Första försökets nedtrampade gräs var avgränsade fläckar och såg ut som löv; nu är kanterna mjuka så att de flyter ihop. Spåren sparas inte: den som laddar en match börjar med rent gräs.
+
+**I dygnets ljus.** Skogen utanför kartan lyses som träden, spåren som marken, buskar och enar kastar skugga också på ängen, och fåglarnas skugga faller så långt bort som höjden och solen säger. De vilda djuren har en egen ton (`vilt.gdshader`), mellan folkets och trädens: med folkets lyste rådjuren orange i skymningen.
+
+**Prestandan**, mätt mot main med F19:s andra del, utan grafikkort. Matchen efter två timmar är fyra datorer på hallonbacken, frö 6.
+
+| | Main | Med naturen |
+| --- | --- | --- |
+| Ritanrop: menyn / ny match | 97 / 290 | 97 / 290 |
+| Ritanrop efter två timmar, zoom 1,7 / 1,0 / 0,5 / 0,2 | 193 / 230 / 477 / 1 598 | 193 / 230 / 478 / 1 609 |
+| Ritade ting efter två timmar, samma zoom | 695 / 1 405 / 2 498 / 6 682 | 696 / 1 405 / 2 505 / 6 927 |
+| Ritningen av kartans hörn, zoom 0,4 / 0,7 | 54 / 82 ms | 76 / 94 ms |
+| Första bilden i en ny match, mitten av sex starter | 2 975 ms | 2 994 ms |
+| Bilder i minnet: menyn / ny match / två timmar | 209 / 236 / 404 MB | 242 / 269 / 438 MB |
+
+- *Allt nytt ligger i bitarna i `Standing.cs` och i nät,* så ritanropen står kvar.
+- *Kartans hörn* är det enda ställe där ritningen märks. Skogens skuggare hoppar över det tomma i trädens rutor, som är ungefär två tredjedelar, och räknar tuschen bara där träden är tusch. Det halverade skogens del.
+- *Starten* tog först 0,2–0,3 sekunder längre: dikena följs genom hela kartan (80 ms), och utanför den ska några tusen träd få sin plats (60 ms). Nu räknas det på andra trådar medan huset och folket ställs dit (`TerrainProps.Survey`).
+- *Bildminnet* är nära målet på 450 MB efter två timmar. Trädens ark är det största, 33 MB.
+
 ## 2026-12-24: Rosa, Ångpiskan, Höskrindan och Cykelkåren är med (F7a, andra delen)
 
 De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för nästa gång, men ingenting i speldatan använder det nu. `Replay.RulesVersion` är 26.

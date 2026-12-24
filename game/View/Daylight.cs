@@ -94,10 +94,13 @@ public static class Daylight
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }
 
-    private static ShaderMaterial? _people;
+    private static ShaderMaterial? _people, _wild;
 
     /// <summary>Det folk, djur, vimplar och det som flyger ritas med. Alla delar det, så att en armé ritas i ett svep.</summary>
     public static ShaderMaterial PeopleMaterial => _people is not null && GodotObject.IsInstanceValid(_people) ? _people : _people = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/folk.gdshader") };
+
+    /// <summary>De vilda djuren: de lyses mer som landskapet än som folket.</summary>
+    public static ShaderMaterial WildMaterial => _wild is not null && GodotObject.IsInstanceValid(_wild) ? _wild : _wild = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/vilt.gdshader") };
 
     /// <summary>Murar och slänter kring en tomt, som ska ta samma skuggor och lampsken som marken. corner är nodens läge på marken.</summary>
     public static ShaderMaterial OnGround(Vector2 corner)
