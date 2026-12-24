@@ -330,6 +330,15 @@ public class PathfinderTests
 
     private static List<TilePoint> SimplestSearch(GameMap map, TilePoint start, TilePoint goal, MoveClass move, bool mirrored)
     {
+        // Målet får vara ett hus, men inte vatten, och inte myr för den som kör.
+        if (start != goal && !TerrainRules.IsPassable(map.TerrainAt(goal), move)) return new List<TilePoint>();
+        var path = SimplestSearch(map, start, goal, move, mirrored, squeeze: false);
+        // Bara den som inte kommer ut ur huset hen står i på vanligt sätt får tränga sig ut snett.
+        return path.Count > 0 || map.OccupantAt(start) == 0 ? path : SimplestSearch(map, start, goal, move, mirrored, squeeze: true);
+    }
+
+    private static List<TilePoint> SimplestSearch(GameMap map, TilePoint start, TilePoint goal, MoveClass move, bool mirrored, bool squeeze)
+    {
         var path = new List<TilePoint>();
         int home = map.OccupantAt(start), sequence = 0;
         var cost = new Dictionary<TilePoint, int> { [start] = 0 };
@@ -351,7 +360,8 @@ public class PathfinderTests
                 int sx = mirrored ? -dx : dx;
                 var q = new TilePoint(p.X + sx, p.Y + dy);
                 if (!map.Inside(q) || closed.Contains(q) || !(q == goal || Open(q))) continue;
-                if (dx != 0 && dy != 0 && !(Open(new TilePoint(p.X + sx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
+                bool out_ = squeeze && home != 0 && map.IsOccupiedBy(map.Index(p), home, move) && map.IsWalkable(q, move);
+                if (dx != 0 && dy != 0 && !out_ && !(Open(new TilePoint(p.X + sx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
                 int g = cost[p] + (dx != 0 && dy != 0 ? Pathfinder.Diagonal : Pathfinder.Straight) * map.StepCost(map.Index(q), move);
                 if (cost.TryGetValue(q, out int known) && g >= known) continue;
                 (cost[q], from[q]) = (g, p);
@@ -405,6 +415,8 @@ public class PathfinderTests
 
         static bool Walk(GameMap map, TilePoint start, TilePoint goal, MoveClass move)
         {
+            // Målet får vara ett hus, men inte vatten, och inte myr för den som kör.
+            if (start != goal && !TerrainRules.IsPassable(map.TerrainAt(goal), move)) return false;
             int home = map.OccupantAt(start);
             bool Open(TilePoint p) => map.Inside(p) && (map.IsWalkable(p, move) || (home != 0 && map.OccupantAt(p) == home));
             var seen = new HashSet<TilePoint> { start };
@@ -417,7 +429,9 @@ public class PathfinderTests
                 {
                     var q = new TilePoint(p.X + dx, p.Y + dy);
                     if (!map.Inside(q) || !(Open(q) || q == goal)) continue;
-                    if (dx != 0 && dy != 0 && !(Open(new TilePoint(p.X + dx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
+                    // Snett bara mellan öppna hörn, utom för den som tar sig ut ur huset hen står i till öppen mark.
+                    bool squeeze = home != 0 && map.OccupantAt(p) == home && TerrainRules.IsPassable(map.TerrainAt(p), move) && map.IsWalkable(q, move);
+                    if (dx != 0 && dy != 0 && !squeeze && !(Open(new TilePoint(p.X + dx, p.Y)) && Open(new TilePoint(p.X, p.Y + dy)))) continue;
                     if (seen.Add(q)) next.Enqueue(q);
                 }
             }

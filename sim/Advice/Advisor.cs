@@ -201,6 +201,12 @@ public sealed class Advisor
     {
         int tick = s.TickCount;
         Firsts?.Read(s);
+        // Den som är ute kan inte göra något åt det som är fel. Det gäller också den som bara lyssnar efter varningar (ljudet).
+        if (_player < s.Players.Count && s.Players[_player].Defeated)
+        {
+            Active.Clear();
+            return null;
+        }
         if (tick - _lastCheck < CheckInterval) return null;
         _lastCheck = _now = tick;
 
@@ -386,7 +392,8 @@ public sealed class Advisor
         }
         if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
         // Grannen håller snåret och har snart vunnit. Det gäller hela matchen, så det går före det mesta.
-        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left <= ThicketLate)
+        // När tiden är ute hänger det på sylten, och då finns inga minuter kvar att räkna (ThicketWatch säger det).
+        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left > 0 && left <= ThicketLate)
             found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
         if (coming.Count > 0 || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
         _war = s.TickCount - _lastWar < WarMemory;
@@ -396,11 +403,15 @@ public sealed class Advisor
         {
             if (b.Owner != _player || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             int recruits = s.RecruitsIn(b).Count, gear = 0;
+            // Två enheter kan dela på en vara (den stickade mössan): det som har räknats till den ena finns inte kvar till den andra.
+            var stock = new int[s.Data.Goods.Count];
+            for (int g = 0; g < stock.Length; g++) stock[g] = b.InputCount(g);
             foreach (var u in s.Data.Units)
             {
                 if (u.Recruits != 1 || u.Server || u.Gear.Length == 0 || !u.AllowedFor(s.Players[_player].Faction) || !s.IsUnlocked(_player, u)) continue;
                 int sets = int.MaxValue;
-                foreach (var a in u.Gear) sets = IntMath.Min(sets, b.InputCount(a.Good) / a.Count);
+                foreach (var a in u.Gear) sets = IntMath.Min(sets, stock[a.Good] / a.Count);
+                foreach (var a in u.Gear) stock[a.Good] -= sets * a.Count;
                 gear += sets;
             }
             // En ensam rekryt är inget att avbryta en strid för.
@@ -464,8 +475,12 @@ public sealed class Advisor
                 if (p.Job == PersonJob.Idle) idleCarriers++;
             }
             if (p.Job is PersonJob.Resting or PersonJob.ToHome) continue;
-            if (p.Mood <= data.Mood.EatAt) hungry++;
-            if (p.Mood <= StarvingMood) starving++;
+            // Gubben och djuren äter aldrig vid bordet, så deras humör säger inget om maten. Gränserna är andelar av fullt humör,
+            // som i kärnan: en gås med 30 av 40 är inte hungrig.
+            if (p.Unit >= 0 && data.Units[p.Unit] is { Hero: true } or { Recruits: 0 }) continue;
+            int most = s.MaxMood(p);
+            if (p.Mood * data.Mood.Max <= data.Mood.EatAt * most) hungry++;
+            if (p.Mood * data.Mood.Max <= StarvingMood * most) starving++;
         }
         bool anyTable = false, anyFood = false;
         int coffee = 0, kaffe = Has(s, "kaffe");
@@ -502,8 +517,8 @@ public sealed class Advisor
             found[(int)WarningKind.GaveUp] = (true, n, -1, -1);
         }
 
-        // Lördag och lite kaffe: lanthandeln är stängd i morgon.
-        if (kaffe >= 0 && GameClock.Weekday(s.Clock) == 5 && coffee <= 2)
+        // Lördag och lite kaffe: lanthandeln är stängd i morgon. I ett uppdrag utan lanthandel finns inget att köpa.
+        if (kaffe >= 0 && GameClock.Weekday(s.Clock) == 5 && coffee <= 2 && CanShop(s))
             found[(int)WarningKind.LowCoffeeSaturday] = (true, coffee, -1, -1);
 
         // En färdig byggnad som saknar arbetare, och ingen med yrket finns.
@@ -622,11 +637,27 @@ public sealed class Advisor
 
     private bool HasJustFought(GameState s) => _lastFight >= 0 && s.TickCount - _lastFight < FightMemory;
 
-    /// <summary>Slåss någon fiende just nu, var som helst?</summary>
+    /// <summary>Slåss någon med oss just nu, var som helst? Två grannar som slåss med varandra räknas inte.</summary>
     private bool IsAttacked(GameState s)
     {
         foreach (var p in s.People)
-            if (s.AreEnemies(_player, p.Owner) && p.Role == PersonRole.Soldier && (p.Foe >= 0 || p.CombatTicks > 0)) return true;
+        {
+            if (p.Role != PersonRole.Soldier || (p.Foe < 0 && p.CombatTicks == 0)) continue;
+            if (p.Owner == _player) return true;
+            if (p.Foe < 0) continue;
+            foreach (var q in s.People)
+                if (q.Id == p.Foe && q.Owner == _player) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Går det att handla? Inte i ett uppdrag där lanthandeln är låst eller stängd.</summary>
+    private bool CanShop(GameState s)
+    {
+        if (s.Mission is not { } mission) return true;
+        if (mission.TradeClosed) return false;
+        foreach (var d in s.Data.Buildings)
+            if (d.IsTrade && s.IsUnlocked(_player, d)) return true;
         return false;
     }
 

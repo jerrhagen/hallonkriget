@@ -32,6 +32,22 @@ public sealed partial class GameState
         _dropped.Add(new DroppedGood(_nextDroppedId++, good, count, tile));
     }
 
+    /// <summary>
+    /// Det som ligger där ett hus ställs ut flyttas till dörren. Mitt under ett stort hus kommer ingen åt det, och då låg det
+    /// kvar för alltid. En mur har ingen dörr, och det som ligger under den nås från sidan.
+    /// </summary>
+    private void MoveDroppedFromUnder(Building b)
+    {
+        if (b.Def.IsWall) return;
+        for (int i = _dropped.Count - 1; i >= 0; i--)
+        {
+            var d = _dropped[i];
+            if (!b.Covers(d.Tile)) continue;
+            _dropped.RemoveAt(i);
+            Drop(b.Entrance, d.Good, d.Count);
+        }
+    }
+
     private DroppedGood? FindDropped(int id)
     {
         foreach (var d in _dropped) if (d.Id == id) return d;

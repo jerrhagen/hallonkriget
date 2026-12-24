@@ -22,7 +22,7 @@ Målet står i `CLAUDE.md` (tre punkter) och mandatet i `docs/arbetssatt.md`. De
 1. Slå ihop `origin/main` i grenen och kör `dotnet test -c Release`: grönt.
 2. Spelet bygger (`dotnet build` i `game/`, eller `$GODOT --headless --path game --build-solutions --quit`).
 3. Flödet Tester är grönt på GitHub när pull requesten rör `sim/`, `net/`, `data/` eller testerna. Det är där Windows och macOS räknar samma kontrollsummor som Linux.
-   GitHub får ibland ingen Mac-maskin på en kvart eller mer. Är Windows och Linux gröna och `git diff origin/main -- sim net` tom, går det att slå ihop utan att vänta: kontrollsummorna kan inte ha ändrats, och körningen på main efter sammanslagningen går på alla tre. Rör pull requesten `sim/` eller `net/` väntar man på Mac.
+   GitHub får ibland ingen Mac-maskin på en kvart eller mer. Är Windows och Linux gröna och `git diff origin/main -- sim net` tom, går det att slå ihop utan att vänta: kontrollsummorna kan inte ha ändrats, och körningen på main efter sammanslagningen går på alla tre. Rör pull requesten `sim/` eller `net/` väntar man på Mac. Undantaget är när GitHub inte har några Mac-maskiner alls (jobbet avbryts två gånger med "not acquired by Runner", som den 24 december): då slås den ihop på Windows och Linux, Mac-jobbet på main körs om tills det har gått grönt, och ett prov som faller där går före allt annat. Ingen utgåva görs innan main har gått grönt på Mac.
 4. Bilderna och filmerna som rapporten pekar på är granskade och håller måttet. Datormatcherna ser rimliga ut när reglerna har ändrats.
 5. Efter sammanslagningen: kryssa i steget i planen, säg till de sessioner som berörs att `main` har rört sig, och skicka bilder och filmer till Aron som filer. Han läser på mobilen och ser bara det som skickas dit.
 

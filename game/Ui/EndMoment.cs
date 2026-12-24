@@ -35,6 +35,8 @@ public partial class EndMoment : Node
 
     public override void _Process(double delta)
     {
+        // Noden lever bildrutan ut efter Finish. Då står matchen redan still bakom slutscenen, och ska göra det.
+        if (_done) return;
         _time += delta;
         _match.Speed = _time < Still ? 0 : 1;
         float t = (float)Mathf.SmoothStep(0, 1, Math.Min(1, _time / Travel));

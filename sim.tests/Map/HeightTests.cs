@@ -366,4 +366,24 @@ public class HeightTests
         Assert.Equal(state.Map.HeightAt(12, 12), again.Map.HeightAt(12, 12));
         Assert.True(again.Map.HeightAt(12, 12) > again.Map.HeightAt(36, 2));
     }
+
+    /// <summary>
+    /// Berg i dagen är en terräng bland de andra i filen. En sparad match är en repris, så en karta med branter måste
+    /// gå att läsa tillbaka: annars går ingen match på Myrbäcken att ladda.
+    /// </summary>
+    [Fact]
+    public void AMapWithCliffsGoesThroughTheReplayFile()
+    {
+        var def = MapDef.Parse("""
+            { "id": "prov", "size": [48, 30], "starts": [[4, 14]],
+              "heights": { "features": [ { "ridge": [[38, 4], [38, 26]], "width": 4, "height": 70 } ] } }
+            """);
+        Assert.Contains(def.Areas, a => a.Terrain == Terrain.Cliff);
+        var setup = MatchSetup.OnMap(3, def, TestData.Game, (Faction.Torpet, false));
+        var read = Sim.Replay.Replay.FromBytes(Sim.Replay.Replay.For(setup).ToBytes());
+        Assert.Equal(def.Areas, read.Map.Areas);
+        var state = GameState.NewMatch(read.Setup(TestData.Game));
+        Assert.Contains(state.Map.AllTiles(), p => state.Map.TerrainAt(p) == Terrain.Cliff);
+        Assert.Equal(GameState.NewMatch(setup).Hash(), state.Hash());
+    }
 }

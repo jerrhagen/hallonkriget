@@ -157,11 +157,11 @@ public partial class Gard : Node2D
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.LobbyRequested = () => LobbyRequested?.Invoke();
-        _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
-        _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.StoryRequested = () => { SaveOnLeaving(); LeaveNoMark(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
@@ -199,6 +199,15 @@ public partial class Gard : Node2D
             AddChild(opening);
         }
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
+    }
+
+    /// <summary>
+    /// Märket tas bort innan menyn visas. Menyn läser det när den skapas, och det är före _ExitTree här: annars stod det
+    /// "Spelet stängdes oväntat" efter en match som lämnades som den ska, om märket låg kvar från en krasch.
+    /// </summary>
+    private void LeaveNoMark()
+    {
+        if (!_lost) _autoSaves?.Finish();
     }
 
     public override void _ExitTree()

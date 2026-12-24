@@ -383,7 +383,7 @@ public partial class Hud : CanvasLayer
             return;
         }
         // Den som föll sist är den det handlar om.
-        var loser = State.Players.Where(p => p.Defeated).MaxBy(p => p.DefeatedAt);
+        var loser = State.Players.Where(p => p.Defeated && p.Id != State.Winner).MaxBy(p => p.DefeatedAt);
         if (_end is not null || loser is null || Match.Memory.BlowTo(loser.Id) is not { } blow)
         {
             Show();
@@ -415,7 +415,8 @@ public partial class Hud : CanvasLayer
     {
         _menu.Close();
         if (_news.Visible) _news.Toggle();
-        // Allt utom berättaren går undan, och kommer tillbaka som det var.
+        // Allt utom berättaren går undan, och kommer tillbaka som det var. Är Gårdsboken uppe är lagret över kartan gömt, och ska fram.
+        _overMap.Visible = true;
         var hidden = _overMap.GetChildren().Concat(_overMap.GetParent().GetChildren()).OfType<Control>().Where(c => c != _narrator && c != _overMap && c.Visible).ToList();
         foreach (var c in hidden) c.Visible = false;
         _overlay!.Visible = false;
@@ -527,11 +528,13 @@ public partial class Hud : CanvasLayer
     {
         Current = tab;
         SelectedBuilding = -1;
+        _buildingPage?.ForgetQuestion();
         ForgetPerson();
         World.SetSelected(-1);
         if (tab != Tab.Army) DropGroup();
-        // Byggflikens verktyg hör till den: den som har gått vidare ska inte råka ställa ut ett hus.
-        if (tab != Tab.Build && Tools.Current is MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Demolish) Tools.Use(MapTools.Tool.None);
+        // Byggflikens verktyg hör till den: den som har gått vidare ska inte råka ställa ut ett hus eller grusa. Fällan hör till arméfliken.
+        if (tab != Tab.Build && Tools.Current is MapTools.Tool.Build or MapTools.Tool.Path or MapTools.Tool.Demolish or MapTools.Tool.Gravel) Tools.Use(MapTools.Tool.None);
+        if (tab != Tab.Army && Tools.Current == MapTools.Tool.Trap) Tools.Use(MapTools.Tool.None);
         ShowPages();
     }
 
@@ -539,6 +542,7 @@ public partial class Hud : CanvasLayer
     {
         if (id < 0 || id >= State.Buildings.Count) return;
         SelectedBuilding = id;
+        _buildingPage?.ForgetQuestion();
         ForgetPerson();
         DropGroup();
         World.SetSelected(id);
@@ -612,6 +616,8 @@ public partial class Hud : CanvasLayer
     {
         var wanted = ids.Where(id => id >= 0 && id < State.Groups.Count && !State.Groups[id].IsEmpty).Distinct().ToList();
         ShowTab(Tab.Army);
+        // Med Sixten också vald gick varje högerklick till honom, och gruppen fick aldrig sin order.
+        if (wanted.Count > 0) DropScout();
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
         RefreshSoon();
