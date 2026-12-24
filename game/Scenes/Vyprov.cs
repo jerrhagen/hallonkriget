@@ -26,7 +26,7 @@ namespace Hallonkriget.Game;
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
-/// i rutor och zoomen), --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
 {
@@ -68,7 +68,7 @@ public partial class Vyprov : Node2D
         _scene = args.GetValueOrDefault("scen", "");
         _match = Play(args.GetValueOrDefault("karta", "grannarna"), ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
             args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal }, computers: _scene == "",
-            fighting: int.Parse(args.GetValueOrDefault("strid", "0")));
+            fighting: int.Parse(args.GetValueOrDefault("strid", "0")), eating: int.Parse(args.GetValueOrDefault("bord", "0")));
         _match.Speed = int.Parse(args.GetValueOrDefault("hastighet", "1"));
         _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
         _glides = args.ContainsKey("folj");
@@ -89,7 +89,7 @@ public partial class Vyprov : Node2D
         foreach (var v in args.GetValueOrDefault("vyer", "11,24,0.5").Split(';'))
         {
             var n = v.Split(',').Select(Number).ToArray();
-            _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile + (args.ContainsKey("strid") ? Battle(_match.State) : Vector2.Zero), n[2]));
+            _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile + (args.ContainsKey("strid") ? Battle(_match.State) : args.ContainsKey("bord") ? Table(_match.State) : Vector2.Zero), n[2]));
         }
         (_world, _measuresPaths) = (world, args.ContainsKey("stigmatt"));
         AddChild(_camera = new Camera2D());
@@ -107,14 +107,14 @@ public partial class Vyprov : Node2D
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
-    private static LocalMatch Play(string mapId, ulong seed, int ticks, Difficulty difficulty, bool computers, int fighting)
+    private static LocalMatch Play(string mapId, ulong seed, int ticks, Difficulty difficulty, bool computers, int fighting, int eating)
     {
         var data = GameFiles.LoadData();
         var map = GameFiles.LoadMap(mapId);
         var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, computers, null, difficulty), new PlayerSetup(Faction.Storgarden, computers, null, difficulty));
         var state = GameState.NewMatch(setup);
         var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
-        while ((state.TickCount < ticks || Fighters(state).Count() < fighting) && state.Winner < 0)
+        while ((state.TickCount < ticks || Fighters(state).Count() < fighting || eating > 0 && !state.Buildings.Any(b => b.Def.Table > 0 && state.SeatsTaken(b) >= eating)) && state.Winner < 0)
         {
             state.Tick(Array.Empty<Command>());
             replay.AfterTick(state);
@@ -130,6 +130,14 @@ public partial class Vyprov : Node2D
     /// <summary>De som har en fiende intill sig.</summary>
     private static IEnumerable<Person> Fighters(GameState state) => state.People.Where(p => p.Unit >= 0 && p.CombatTicks > 0 && p.Foe >= 0
         && state.People.Any(q => q.Id == p.Foe && q.Unit >= 0 && Math.Max(Math.Abs(q.Tile.X - p.Tile.X), Math.Abs(q.Tile.Y - p.Tile.Y)) <= 1));
+
+    /// <summary>Det bord där flest sitter.</summary>
+    private static Vector2 Table(GameState state)
+    {
+        if (state.Buildings.Where(b => b.Def.Table > 0).MaxBy(state.SeatsTaken) is not { } b) return Vector2.Zero;
+        GD.Print($"Bordet: {state.SeatsTaken(b)} äter och {state.WaitingForSeat(b)} väntar vid {b.Origin.X},{b.Origin.Y} efter {state.TickCount / 600.0:F2} minuter");
+        return new Vector2(b.Origin.X + 1, b.Origin.Y + 1) * WorldView.Tile;
+    }
 
     /// <summary>Mitten av den tätaste striden.</summary>
     private static Vector2 Battle(GameState state)

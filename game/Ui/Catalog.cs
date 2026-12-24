@@ -57,7 +57,7 @@ public static class Catalog
         ["kafferepet"] = "Här äter alla. Maten bärs hit och ställs på bordet.",
         ["lanthandeln"] = "Byter det gården gör mot kaffe och verktyg. Stängt på söndagar.",
         ["rosteriet"] = "Rostar säd till surrogatkaffe.",
-        ["mjolkpallen"] = "Mejeribilen hämtar mjölken klockan sex varje morgon utom på söndagen, och betalar med kaffe.",
+        ["mjolkpallen"] = "Mejeribilen hämtar mjölken klockan åtta varje morgon utom på söndagen, och betalar med kaffe.",
         ["skogshuggarkojan"] = "Fäller granar i närheten och planterar nya.",
         ["sagboden"] = "Sågar timmer till brädor.",
         ["vedboden"] = "Klyver timmer till ved.",
@@ -234,18 +234,18 @@ public static class Catalog
         _ => true,
     };
 
-    public static string Clock(int tick)
+    /// <summary>"Tisdag 14:10", av GameState.Clock.</summary>
+    public static string Clock(int clock)
     {
         string[] days = { "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag" };
-        long inDay = (long)(tick % GameClock.WeekTicks) * 7 % GameClock.WeekTicks;
-        int minutes = (int)(inDay * 24 * 60 / GameClock.WeekTicks);
-        return $"{days[GameClock.Weekday(tick)]} {minutes / 60:00}:{minutes % 60:00}";
+        int minutes = GameClock.MinuteOfDay(clock);
+        return $"{days[GameClock.Weekday(clock)]} {minutes / 60:00}:{minutes % 60:00}";
     }
 
     /// <summary>"tis 14:10".</summary>
-    public static string ShortClock(int tick)
+    public static string ShortClock(int clock)
     {
-        var parts = Clock(tick).Split(' ');
+        var parts = Clock(clock).Split(' ');
         return $"{parts[0][..3].ToLowerInvariant()} {parts[1]}";
     }
 }

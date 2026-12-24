@@ -30,7 +30,7 @@ En form kan ha en egen `symmetry`, som gäller i stället för kartans. Med `"sy
 
 **Lika mycket mark är inte samma sak som rättvist.** Husens dörrar vetter alltid åt söder. På en vriden karta har den ena gården dörrarna mot grannen och den andra bort från den, och då vinner den ena oftare. Använd `mirror` för två gårdar och `mirror_both` för fyra, med kortare väg till grannen i sidled än i höjdled: då har alla en närmaste granne som står likadant.
 
-Datorns gård, folkets vägar och soldaternas uppställning räknas spegelvänt i kartans östra halva (`GameState.IsInTheEast`), så att en flyttad skog eller äng inte längre gör den ena platsen bättre. Lägrens andel ändras däremot med kartan. Det som har visat sig betyda mest är skog och äng nära stugan, inom tio rutor: ligger de långt bort vinner Torpet oftare.
+Datorns gård, folkets vägar och soldaternas uppställning räknas spegelvänt i kartans östra halva (`GameState.IsInTheEast`), så att en flyttad skog eller äng inte längre gör den ena platsen bättre. Lägrens andel ändras däremot med kartan. Det som har visat sig betyda mest är skog och äng nära stugan, inom tio rutor: ligger de långt bort vinner Torpet oftare. På Myrbäcken började skogen fyra rutor från dörren och Torpet vann 38 procent; med den på sex rutor blev det 49. Skrothögen betyder också något, för hönsen behöver järn. Därför börjar skogen sex rutor bort på alla kartor för två, och närmaste skrothög ligger 15–21 rutor bort.
 
 Så här ser en karta ut som ett landskap och är ändå rättvis:
 

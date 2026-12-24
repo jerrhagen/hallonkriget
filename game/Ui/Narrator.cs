@@ -43,7 +43,8 @@ public partial class Narrator : PanelContainer
     private NewsItem? _shown;
     private double _left;
     private bool _anyHouse, _anySoldier;
-    private int _lastClash = -CalmTicks, _day;
+    private int _lastClash = -CalmTicks;
+    private bool _church;
     private int _out;
     private readonly Dictionary<int, int> _taken = new();
     private readonly Dictionary<int, int> _threatened = new(), _besieged = new(), _chased = new();
@@ -108,7 +109,7 @@ public partial class Narrator : PanelContainer
         _anyHouse = FirstHouse() is not null;
         _anySoldier = Soldiers().Any();
         _lastClash = Fighters().Any() ? _hud.State.TickCount : -CalmTicks;
-        _day = GameClock.Day(_hud.State.TickCount);
+        _church = _hud.State.IsChurchTime;
         _out = NeighboursOut();
         _told.Clear();
         if (_hud.State.Mission is { } mission)
@@ -196,10 +197,11 @@ public partial class Narrator : PanelContainer
             if (tick - _lastClash >= CalmTicks) TellClash(fighter);
             _lastClash = tick;
         }
-        if (GameClock.Day(tick) is var day && day != _day)
+        // Raden säger att kyrkan är välbesökt, så den väntar tills klockorna ringer.
+        if (_hud.State.IsChurchTime is var church && church != _church)
         {
-            _day = day;
-            if (GameClock.IsSunday(tick)) Tell("sondag", null);
+            _church = church;
+            if (church) Tell("sondag", null);
         }
         if (NeighboursOut() is var gone && gone != _out)
         {
@@ -292,7 +294,7 @@ public partial class Narrator : PanelContainer
     }
 
     /// <summary>"14.10".</summary>
-    private string ClockNow() => Catalog.Clock(_hud.State.TickCount).Split(' ')[1].Replace(':', '.');
+    private string ClockNow() => Catalog.Clock(_hud.State.Clock).Split(' ')[1].Replace(':', '.');
 
     private void TellClash(Person ours)
     {
@@ -374,7 +376,7 @@ public partial class Narrator : PanelContainer
         if (!Visible) return;
         _shown = _waiting[0];
         _waiting.RemoveAt(0);
-        Spoken?.Invoke($"{Catalog.ShortClock(_shown.Tick)} Berättaren: {_shown.Text}");
+        Spoken?.Invoke($"{Catalog.ShortClock(_hud.State.ClockAt(_shown.Tick))} Berättaren: {_shown.Text}");
         _text.Text = _shown.Text;
         _text.ThemeTypeVariation = _shown.Front ? Style.Report : Style.Story;
         _text.AddThemeFontSizeOverride("font_size", Style.Reading(_shown.Front ? Style.SmallSize : Style.HeadSize));
@@ -473,7 +475,7 @@ public partial class NewsPanel : PanelContainer
     {
         const float left = 92, textWidth = Width - 17 - left - 12;
         var b = new Button { ThemeTypeVariation = Style.FlatButton, FocusMode = FocusModeEnum.None };
-        var time = Style.Text(Catalog.ShortClock(item.Tick), 14, Style.Faded, Style.Report);
+        var time = Style.Text(Catalog.ShortClock(_hud.State.ClockAt(item.Tick)), 14, Style.Faded, Style.Report);
         time.Position = new Vector2(4, 6);
         string kind = item.Front ? Style.Report : Style.Story;
         int size = Style.Reading(item.Front ? Style.SmallSize : Style.TextSize);

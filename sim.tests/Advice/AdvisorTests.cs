@@ -177,7 +177,7 @@ public class AdvisorTests
         var advisor = new Advisor(Lines(), 0);
         farm.Home.TakeOutput(farm.G("kaffe"));
         farm.Home.TakeOutput(farm.G("kaffe"));
-        int saturday = GameClock.WeekTicks * 5 / 7 + 1;
+        int saturday = GameClock.At(5, 0) - farm.State.ClockStart;
         var said = Run(farm, advisor, saturday + Advisor.Grace + 20, () =>
         {
             foreach (var p in farm.State.People) if (p.Owner == 0) p.Mood = 100;

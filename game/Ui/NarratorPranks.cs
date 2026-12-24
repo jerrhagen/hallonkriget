@@ -50,7 +50,7 @@ public partial class Narrator
             case GameEventKind.Frightened when e.Good >= 0:
                 // Bara det en hund gjorde. Gässen och traktorn hör till slaget.
                 if (DogNear(e.At, e.Player) is not { } dog) break;
-                string clock = Catalog.Clock(s.TickCount).Split(' ')[1].Replace(':', '.');
+                string clock = Catalog.Clock(s.Clock).Split(' ')[1].Replace(':', '.');
                 if (mine) Prank("hund_skramde", e.At, Good(e.Good), ("tid", clock), ("plats", NarratorLines.PlaceOf(s, e.At, _hud.Me)));
                 else if (dog == _hud.Me) Prank("hund_verkade", e.At, name, FarmOf(e.Player), Good(e.Good));
                 break;

@@ -64,8 +64,8 @@ public sealed record OutdoorRules(int TreeGrowTicks, int CropGrowTicks, int MinW
     public static readonly OutdoorRules Default = new(1500, 300, 30, 20, 600);
 }
 
-/// <summary>Humörets regler från food.json, i tick. StartSpread: så mycket lägre börjar varje person i startfolket än den före.</summary>
-public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks, int StartSpread = 0)
+/// <summary>Humörets regler från food.json, i tick. StartSpread: så mycket lägre börjar varje person i startfolket än den före. PortionTicks: så länge sitter man med en portion.</summary>
+public sealed record MoodRules(int Max, int TicksPerPoint, int EatAt, int RestTicks, int StartSpread = 0, int PortionTicks = 1)
 {
     public static readonly MoodRules Default = new(100, 6 * GameState.TicksPerSecond, 30, 180 * GameState.TicksPerSecond);
 }
@@ -81,6 +81,9 @@ public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole
 {
     public CarrierDef Torpet { get; init; } = CarrierDef.Default;
     public CarrierDef Storgarden { get; init; } = CarrierDef.Default;
+
+    /// <summary>Så mycket dyrare än den är att gå på räknas en ruta utan väg, när bäraren letar väg. Noll: hen genar.</summary>
+    public int OffPath { get; init; }
 
     public CarrierDef For(Faction faction) => faction == Faction.Torpet ? Torpet : Storgarden;
 }
@@ -273,7 +276,7 @@ public sealed class BuildingDef
     public int FieldHeight { get; init; }
 
     /// <summary>
-    /// Mjölkpallen: receptet görs klockan sex varje morgon utom på söndagen, på en gång så många gånger som varorna
+    /// Mjölkpallen: receptet görs klockan åtta varje morgon utom på söndagen, på en gång så många gånger som varorna
     /// räcker till, men högst så här många. Noll för andra hus.
     /// </summary>
     public int MorningTrades { get; init; }
@@ -287,6 +290,9 @@ public sealed class BuildingDef
 
     /// <summary>Kafferepet: hur många portioner bordet rymmer. Noll för andra byggnader.</summary>
     public int Table { get; init; }
+
+    /// <summary>Kafferepet: hur många som sitter och äter samtidigt. Noll: hur många som helst.</summary>
+    public int Seats { get; init; }
 
     /// <summary>Får sina varor före andra hus, designdokumentet (Bärare och logistik).</summary>
     public bool HighPriority { get; init; }
@@ -376,6 +382,9 @@ public sealed class GameData
     /// <summary>Grusvägens regler, eller null när datan inte har någon.</summary>
     public GravelRules? Gravel { get; }
     public IReadOnlyList<ProfessionDef> Professions { get; }
+
+    /// <summary>Hur gärna bärarna håller sig på stigen, se ProfessionDef.OffPath.</summary>
+    public int CarrierOffPath { get; }
     public IReadOnlyList<UnitDef> Units { get; }
     public CombatRules Combat { get; }
 
@@ -403,6 +412,7 @@ public sealed class GameData
         Foods = foods;
         Mood = mood;
         Professions = professions;
+        foreach (var p in professions) if (p.Role == PersonRole.Carrier) CarrierOffPath = p.OffPath;
         Units = units;
         Combat = combat;
         Fingerprint = ComputeFingerprint();
@@ -525,8 +535,9 @@ public sealed class GameData
                 m.GetProperty("seconds_per_point").GetInt32() * GameState.TicksPerSecond,
                 m.GetProperty("eat_at").GetInt32(),
                 m.GetProperty("rest_seconds").GetInt32() * GameState.TicksPerSecond,
-                m.TryGetProperty("start_spread", out var ss) ? ss.GetInt32() : 0);
-            if (mood.Max <= 0 || mood.TicksPerPoint <= 0 || mood.EatAt <= 0 || mood.EatAt >= mood.Max)
+                m.TryGetProperty("start_spread", out var ss) ? ss.GetInt32() : 0,
+                m.GetProperty("portion_seconds").GetInt32() * GameState.TicksPerSecond);
+            if (mood.Max <= 0 || mood.PortionTicks <= 0 || mood.TicksPerPoint <= 0 || mood.EatAt <= 0 || mood.EatAt >= mood.Max)
                 throw new GameDataException("food.json: humörets regler går inte ihop");
             foreach (var f in doc.RootElement.GetProperty("food").EnumerateArray())
             {
@@ -572,6 +583,7 @@ public sealed class GameData
                 {
                     Torpet = Carrier("torpet"),
                     Storgarden = Carrier("storgarden"),
+                    OffPath = p.TryGetProperty("off_path", out var off) ? off.GetInt32() : 0,
                 });
             }
         }
@@ -772,6 +784,7 @@ public sealed class GameData
                     Beds = b.TryGetProperty("beds", out var bd) ? bd.GetInt32() : 1,
                     StartPeople = startPeople.ToArray(),
                     Table = table,
+                    Seats = b.TryGetProperty("seats", out var se) ? se.GetInt32() : 0,
                     PerFood = perFood,
                     HighPriority = b.TryGetProperty("high_priority", out var hp) && hp.GetBoolean(),
                     Accepts = accepts.ToArray(),
@@ -1014,6 +1027,7 @@ public sealed class GameData
                 h.Add(p.Count);
             }
             h.Add(b.Table);
+            h.Add(b.Seats);
             h.Add(b.PerFood);
             h.Add(b.HighPriority);
             h.Add(b.Accepts.Length);
@@ -1125,6 +1139,7 @@ public sealed class GameData
         h.Add(Mood.EatAt);
         h.Add(Mood.RestTicks);
         h.Add(Mood.StartSpread);
+        h.Add(Mood.PortionTicks);
         h.Add(Foods.Count);
         foreach (var f in Foods)
         {
@@ -1142,6 +1157,7 @@ public sealed class GameData
             AddString(ref h, p.Id);
             h.Add((byte)p.Role);
             h.Add(p.Tool);
+            h.Add(p.OffPath);
             h.Add(p.Torpet.Speed);
             h.Add(p.Torpet.Load);
             h.Add(p.Storgarden.Speed);

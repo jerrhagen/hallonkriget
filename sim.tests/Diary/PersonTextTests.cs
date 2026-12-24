@@ -44,7 +44,7 @@ public class PersonTextTests
         Assert.Contains("Algot", called.Values);
         Assert.Contains("Holger", called.Values);
         // Minst så mycket hinner sägas i en match: bära, bygga, arbeta, äta och slåss.
-        foreach (string word in new[] { "Bär ", "Bygger ", "Arbetar i ", "Går till kafferepet", "Är i fält", "Trampar upp", "Ledig." })
+        foreach (string word in new[] { "Bär ", "Bygger ", "Arbetar i ", "Går till kafferepet", "Sitter vid kafferepet", "Är i fält", "Trampar upp", "Ledig." })
             Assert.Contains(heard, h => h.StartsWith(word));
         Assert.DoesNotContain(heard, h => h is "Är ute och bär." or "Arbetar." or "Arbetar ute." or "Går ut och arbetar.");
     }

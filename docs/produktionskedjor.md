@@ -90,7 +90,7 @@ Storlek är i rutor. Cykel är sekunder för en produktionsomgång när allt fin
 | Hundkojan | 1×1. Torpet får bygga en, Storgården tre | Båda | Ingen (hunden) | Korv ibland | Vakthund i kedja |  |
 | Uppfinnarverkstan | 2×2 | Torpet | Uppfinnare | Brädor ×3 + järn ×2 | Vedkatapult | 60 |
 | Maskinhallen | 3×3 | Storgården | Maskinist | Järn ×4 + brädor ×2 | Traktor | 90 |
-| Mjölkpallen | 1×1, vid landsväg | Storgården | Ingen | Mjölk | Kaffe. Klockan sex varje morgon utom söndag, all mjölk som står där, högst 10 |  |
+| Mjölkpallen | 1×1, vid landsväg | Storgården | Ingen | Mjölk | Kaffe. Klockan åtta varje morgon utom söndag, all mjölk som står där, högst 10 |  |
 
 ## Arbete ute på kartan
 
@@ -141,7 +141,7 @@ I en vanlig match mot någon står två hus till på gården (`data/start.json`)
 | | Torpet | Storgården |
 | --- | --- | --- |
 | Hus | Hönshuset och Rosteriet, med arbetare | Ladugården med ladugårdspiga, och Mjölkpallen |
-| Första kaffet | Säd och ved i Rosteriet blir surrogat genast. Sedan behövs en åker | Mjölken på pallen blir tre koppar klockan sex första morgonen, efter två minuter. Sedan behövs hö och vatten till kon |
+| Första kaffet | Säd och ved i Rosteriet blir surrogat genast. Sedan behövs en åker | Mjölken på pallen blir tre koppar klockan åtta första morgonen, efter knappt en minut. Sedan behövs hö och vatten till kon |
 | I förrådet | 2 kaffe, 6 ved, 2 säd | 4 kaffe, 4 ved |
 | Söndagen | Rosteriet går som vanligt | Varken mejeribil eller handlare |
 
