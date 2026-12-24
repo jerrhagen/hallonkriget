@@ -72,4 +72,33 @@ public class TeamEdgeTests
             Assert.Null(s.Computer(0));
         }
     }
+
+    /// <summary>
+    /// I ett lag är snåret vårt när någon i laget håller det. Men höll vi det själva, och hade en lagkamrat med lägre nummer,
+    /// sade bevakaren att lagkamraten höll det och att det inte var vårt: "vi själva" gällde bara när hållaren var en annan.
+    /// </summary>
+    [Fact]
+    public void TheThicketWeHoldOurselvesIsOursAlsoInATeam()
+    {
+        var map = TestData.Map("hallonbacken");
+        var players = map.Starts.Select((_, i) => new PlayerSetup(i % 2 == 0 ? Faction.Torpet : Faction.Storgarden, false, null, Difficulty.Normal, Team: (byte)(1 + i / 2))).ToArray();
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, map, TestData.Game, players));
+        var thicket = map.Thicket!.Value;
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 3, new TilePoint((thicket.X0 + thicket.X1) / 2, (thicket.Y0 + thicket.Y1) / 2));
+        Hallonkriget.Sim.Advice.ThicketWatch mine = new(1), mates = new(0), theirs = new(2);
+        var said = new List<(int Watcher, Hallonkriget.Sim.Advice.ThicketReport Report)>();
+        for (int i = 0; i < 300; i++)
+        {
+            foreach (var p in s.People) p.Mood = s.MaxMood(p);
+            s.Tick(Array.Empty<Command>());
+            if (s.TickCount % 10 != 0) continue;
+            if (mine.Update(s) is { } a) said.Add((1, a));
+            if (mates.Update(s) is { } b) said.Add((0, b));
+            if (theirs.Update(s) is { } c) said.Add((2, c));
+        }
+        Assert.Equal(1, s.ThicketHolder);
+        Assert.Equal(new[] { 0, 1, 2 }, said.Select(r => r.Watcher).Distinct().Order());
+        Assert.All(said, r => Assert.Equal(r.Watcher != 2, r.Report.Ours));
+        Assert.All(said.Where(r => r.Watcher != 2), r => Assert.Equal(r.Watcher, r.Report.Player));
+    }
 }

@@ -23,8 +23,9 @@ public class LookingTests(ITestOutputHelper output)
     /// <summary>
     /// Frågor i sim/Military som kastar för en spelare som inte finns. Där skriver en annan session, så de står i
     /// docs/granskning/felsokning.md i stället för att rättas här. Gränssnittet frågar bara för spelare som finns.
+    /// JarsMade stod här tills lagen kom: den frågar nu AreEnemies, som svarar för den som inte finns.
     /// </summary>
-    private static readonly string[] LeftToOthers = { "JarsMade(player): ArgumentOutOfRangeException", "ThicketTicksLeft(player): ArgumentOutOfRangeException" };
+    private static readonly string[] LeftToOthers = { "ThicketTicksLeft(player): ArgumentOutOfRangeException" };
 
     [Theory]
     [InlineData("grannarna", 3)]

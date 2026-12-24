@@ -62,7 +62,9 @@ public sealed class ThicketWatch
     private byte Holder(GameState s)
     {
         byte holder = s.ThicketHolder;
-        if (holder == GameMap.NoOwner || s.AreTeammates(holder, _player)) return holder == GameMap.NoOwner ? holder : _player;
+        if (holder == GameMap.NoOwner) return holder;
+        // Vi själva eller en lagkamrat. Förut gällde det bara lagkamraten: den som själv höll snåret fick höra att den första i laget gjorde det.
+        if (!s.AreEnemies(holder, _player)) return _player;
         foreach (var p in s.Players) if (!s.AreEnemies(p.Id, holder)) return p.Id;
         return holder;
     }
