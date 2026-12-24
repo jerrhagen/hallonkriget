@@ -35,6 +35,10 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     private readonly int _cols, _rows;
     private readonly MeshInstance2D?[] _bits;
     private readonly HashSet<int> _stale = new();
+
+    /// <summary>Bitarna som väntar när kartan är ny: de som syns räknas först (Show), resten några i taget (Fill).</summary>
+    private readonly bool[] _later;
+    private int _left, _next;
     private readonly List<Vector2> _points = new();
     private readonly List<Color> _colors = new();
     private readonly List<int> _corners = new();
@@ -47,17 +51,35 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
         _cols = (map.Width + Bit - 1) / Bit;
         _rows = (map.Height + Bit - 1) / Bit;
         _bits = new MeshInstance2D?[_cols * _rows];
+        _later = new bool[_bits.Length];
     }
 
-    /// <summary>Tonar bort strecken på långt håll.</summary>
-    public void Show(float zoom)
+    /// <summary>Tonar bort strecken på långt håll, och räknar de som syns och fortfarande väntar. area är det som syns, i världens mått.</summary>
+    public void Show(float zoom, Rect2 area)
     {
         float alpha = Mathf.SmoothStep(GoneBelow, FullFrom, zoom);
         Visible = alpha > 0.01f;
         Modulate = new Color(1, 1, 1, alpha);
+        if (!Visible || _left == 0) return;
+        // Strecken i en bits kant går en bit utanför den.
+        var near = area.Grow(T);
+        const float size = Bit * T;
+        for (int i = 0; i < _later.Length; i++)
+            if (_later[i] && near.Intersects(new Rect2(i % _cols * size, i / _cols * size, size, size))) Build(i);
     }
 
-    /// <summary>Ritar om bitarna kring rutorna som har ändrats: marken, eller det som står på den.</summary>
+    /// <summary>Räknar ett par av bitarna som väntar.</summary>
+    public void Fill()
+    {
+        for (int built = 0; _left > 0 && built < 2; _next = (_next + 1) % _later.Length)
+            if (_later[_next])
+            {
+                Build(_next);
+                built++;
+            }
+    }
+
+    /// <summary>Ritar om bitarna kring rutorna som har ändrats: marken, eller det som står på den. Är de många får de vänta.</summary>
     public void Rebuild(IReadOnlyCollection<TilePoint> changed)
     {
         _stale.Clear();
@@ -68,11 +90,24 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
             int x = p.X + dx, y = p.Y + dy;
             if (x >= 0 && y >= 0 && x < _map.Width && y < _map.Height) _stale.Add(y / Bit * _cols + x / Bit);
         }
-        foreach (int bit in _stale) Build(bit);
+        foreach (int bit in _stale)
+        {
+            if (_stale.Count <= 32) Build(bit);
+            else if (!_later[bit])
+            {
+                _later[bit] = true;
+                _left++;
+            }
+        }
     }
 
     private void Build(int bit)
     {
+        if (_later[bit])
+        {
+            _later[bit] = false;
+            _left--;
+        }
         _points.Clear();
         _colors.Clear();
         _corners.Clear();
