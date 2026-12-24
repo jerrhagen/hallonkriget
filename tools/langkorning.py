@@ -1,6 +1,7 @@
 """Kör ett spel länge och mäter om minnet växer, och om något blir kvar när man byter match.
 
     python tools/langkorning.py                       dator mot dator i 90 minuter speltid, mätt var tionde minut
+    python tools/langkorning.py --fro 13 --minuter 180 --med --svarighet=normal --bara-bodarna   en viss match, längre
     python tools/langkorning.py --byten 20            startar och lämnar en match tjugo gånger från huvudmenyn
 
 Spelet körs utan fönster (--fonster visar det, och mäter då också bilderna i grafikkortet). Kräver $GODOT.
@@ -18,8 +19,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--karta", default="hallonbacken")
     parser.add_argument("--minuter", type=int, default=90)
+    parser.add_argument("--fro", type=int, default=1958_07_14, help="alla matcher räcker inte lika länge")
     parser.add_argument("--byten", type=int, default=0)
     parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--med", nargs=argparse.REMAINDER, default=[], help="resten går till spelet som det är")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     room = Path(tempfile.gettempdir()) / "hallonkriget-slump" / "langkorning"
@@ -44,7 +47,7 @@ def main():
                 print("  matchen lämnades inte: " + answer.splitlines()[0])
             show(game, f"menyn {i + 1}")
     else:
-        game = Game(room, ["--dator", f"--karta={opts.karta}", "--svarighet=svar"], opts.fonster)
+        game = Game(room, ["--dator", f"--karta={opts.karta}", f"--fro={opts.fro}", *(opts.med or ["--svarighet=svar"])], opts.fonster)
         for minute in range(0, opts.minuter + 1, 10):
             show(game, f"minut {minute}")
             answer = game.play(["2", "t600"], seconds=1200)
