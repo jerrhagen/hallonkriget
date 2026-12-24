@@ -21,7 +21,49 @@ Mätt på Grannarna, normal, frö 0–199, 200 matcher per rad, högst 120 minut
 - **Varslet var inte trasigt.** "Inget varsel: 98,5 %" var mätverktygets fel: det räknade skärmytslingar vid snåret och kaffedrängar på väg dit som ett anfall mot gården. Utkiken bortser från dem med flit. Med bara bodarna saknades varslet i 1,5 procent. Verktyget räknar nu bara slag på gården medan grannens armé är ute på anfall.
 - **Grusgatan** fick ett hål där folk genade över gräset i ett hörn utan stig. Datorn lägger nu stigen först.
 
-*Tabellen före och efter kommer när slutmätningen är klar.*
+### Före och efter
+
+Dator mot dator, högst 120 minuter, normal om inget annat står. Före är main med regelversion 22. Frön från 20000 om inget annat står, samma före och efter, och inga av dem har använts för att välja siffrorna. T/S är Torpet/Storgården i procent. Osäkerheten är ungefär ±3,5 procentenheter på 200 matcher, ±2,5 på 400 och ±1,8 på 800.
+
+| | Matcher före / efter | T/S före | T/S efter | Vid snåret före → efter | 45–75 min före → efter |
+| --- | --- | --- | --- | --- | --- |
+| Grannarna | 400 / 800 | 57/43 | **45/55** | 72 → 35,5 % | 72 → 84,5 % |
+| Slätten | 200 / 200 | 64/36 | **55/45** | 77 → 39,5 % | 81,5 → 82 % |
+| Myrbäcken | 200 / 200 | 52/48 | **54,5/45,5** | 73 → 35,5 % | 84 → 89 % |
+| Skogstjärnen (efter: frön från 40000) | 200 / 400 | 67/33 | **56/44** | 62 → 25 % | 75,5 → 71,5 % |
+| Grannarna, snabbstart | 200 / 400 | 56,5/43,5 | **46/54** | 67,5 → 41 % | – |
+| Slätten, snabbstart | – / 200 | – | **47/53** | – → 43 % | – |
+| Myrbäcken, snabbstart | – / 200 | – | **58/42** | – → 45 % | – |
+| Skogstjärnen, snabbstart (frön från 40000) | – / 200 | – | **59/41** | – → 33,5 % | – |
+| Grannarna, `--bara-bodarna` (före: frö 0–199) | 200 / 200 | 56/44 | **54/45,5** | – | 74,5 → 91,5 % |
+| Hallonbacken, fyra gårdar, 180 min | – / 204 | 28/72 | **49,5/50,5** | – → 42 % | – |
+
+Raden för Hallonbacken före är den siffra steget började med, inte en egen mätning, och efteråt är fröna delvis de som `big_farm` valdes med.
+
+| Grannarna | Före | Efter | Mål |
+| --- | --- | --- | --- |
+| Första anfallet kommer | i 82 %, minut 54 | i 93 %, minut 50 | – |
+| Första anfallet med över 20 soldater | 97 % | 99 % (27 i snitt) | alla |
+| Anfall utan varsel | 97 % (mätfel) | 1,4 % | – |
+| Svår mot normal, 200 | svår 85,5 % | svår 89,5 % | klart |
+| Normal mot lätt, 200 (frön från 40000) | – | normal 99 % | – |
+| Svår mot svår, 200 | 61/39, 95 % vid snåret (100 matcher) | 47,5/52,5, 69 % vid snåret | – |
+| Lätt mot lätt, 200, 180 min (frön från 40000) | – | 49,5/50,5, alltid en vinnare | alltid en vinnare |
+| Sex räfsor minut 20 slår datorn, 128 | 100 % | 12 % | – |
+| Tio räfsor minut 30 | 100 % | 5 % | – |
+| Tolv räfsor minut 35 | 94 % | 27 % | – |
+
+Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
+
+**Det som inte nådde målet:**
+
+- *Skogstjärnen* är 56/44 i stället för högst 55/45, och 71,5 procent slutar i tid i stället för 75. Två tidigare omgångar på 200 med samma karta gav 50,5 och 52,5 procent, och 78 i tid.
+- *Snabbstarten på Myrbäcken och Skogstjärnen* är 58/42 och 59/41. Fyra försök med skogen en ruta närmare (200 matcher var) gav Torpet 56, 59, 54,5 och 60,5 procent, alltså ingen säker skillnad. På Grannarna och Slätten vinner Storgården lite oftare, så inget läger kan få mer utan att de två blir sämre. Det är kartan som skiljer, och jag har inte hittat vad.
+- *Svår mot svår* avgörs i 69 procent vid snåret. Målet på 25–50 gällde normal.
+- *Tolv räfsor vid minut 35* slår fortfarande en normal dator i var fjärde match.
+- *Mätt mellan två datorer.* De har olika många bärare. En människa på Storgården har långsammare drängar än förut och får själv skaffa de två extra.
+
+**Provat och bortvalt:** höns från första minuten på Torpet (ett järn i startförrådet flyttade Myrbäcken och Skogstjärnen lika mycket), högst tio höns, fler plommonträd och glesare skog på Skogstjärnen, gränsen 52 hus och högst sex extra bärare för `big_farm` (Torpet 35 procent på Hallonbacken), tio sekunder per portion och åtta platser vid bordet.
 
 ### Vad som ändrades
 
