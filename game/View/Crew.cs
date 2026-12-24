@@ -30,6 +30,9 @@ public sealed class Crew
         /// <summary>När hen tog i på bygget, eller -1. Den som var där först behåller sin plats när nästa kommer.</summary>
         public int Started = -1;
 
+        /// <summary>Håller inne med slaget till och med det här ticket, för att någon gick förbi.</summary>
+        public int Holds = -1;
+
         /// <summary>Bygget hen väntar vid, eller -1, sedan när, och platsen bredvid tomten.</summary>
         public int Waits = -1, Since, Turn;
         public Vector2 Aside;
@@ -129,7 +132,7 @@ public sealed class Crew
             b.Motion = there ? motion : "stampa";
         }
         else b.Motion = Go(b, at) ? motion : null;
-        if (b.Motion == motion && Swinging(motion) && Passed(b)) b.Motion = null;
+        if (b.Motion == motion && Swinging(motion) && Passed(b, state.TickCount)) b.Motion = null;
         if (b.Lift > 0) site.Climbed(state.TickCount);
         if (b.Motion == motion && state.TickCount % 7 == p.Id % 7) site.WorkDust(b.At, b.Lift, motion, side);
         return b.At - sim;
@@ -137,17 +140,17 @@ public sealed class Crew
 
     private static bool Swinging(string? motion) => motion is "hamra" or "grava" or "kapa";
 
-    /// <summary>Går någon förbi alldeles framför? Då håller man inne med hammaren så länge.</summary>
-    private bool Passed(Builder b)
+    /// <summary>Går någon förbi alldeles framför? Då håller man inne med hammaren så länge, och en halv sekund till: figuren i bild ligger lite efter.</summary>
+    private bool Passed(Builder b, int tick)
     {
         foreach (var o in _builders.Values)
         {
             if (o == b) continue;
             var to = o.At - new Vector2(0, o.Lift) - (b.At - new Vector2(0, b.Lift));
             // Snävare än BuildSite.Clear, så att två som har sina platser aldrig hindrar varandra
-            if (to.X * b.Side is > -36 and < 62 && Mathf.Abs(to.Y) < 42) return true;
+            if (to.X * b.Side is > -36 and < 62 && Mathf.Abs(to.Y) < 42) b.Holds = tick + 6;
         }
-        return false;
+        return tick <= b.Holds;
     }
 
     // ---- För hand vid förrådet ----
@@ -165,7 +168,11 @@ public sealed class Crew
             (b.Hand, b.Waits) = (p.Target, -1);
             var store = state.Buildings[p.Target];
             var middle = store.Origin.CornerOf(store.Def.Height) + new Vector2(store.Def.Width * WorldView.Tile / 2f, 0);
-            b.Aside = _world.Places.Stand(p.Id, middle + new Vector2(0, WorldView.Tile), Elbows, 56, inRank: false);
+            // På gräset på var sin sida om gången till dörren
+            int before = 0;
+            foreach (var o in _builders.Values) if (o != b && o.Hand == b.Hand) before++;
+            var wish = middle + new Vector2(before % 2 == 0 ? -190 : 190, 70 + before / 2 * 64);
+            b.Aside = _world.Places.Stand(p.Id, wish, Elbows, 56, inRank: false);
             b.Side = b.Aside.X < middle.X ? 1 : -1;
         }
         b.Motion = null;
@@ -179,7 +186,7 @@ public sealed class Crew
             _objects.AddChild(b.Stack = new GoodsPile(id, b.Aside + new Vector2(b.Side * (tall ? 31 : 25), 2)) { Scale = Vector2.One * (tall ? 1.1f : 0.75f) });
             b.Stack.SetCount(1);
         }
-        if (Passed(b)) return b.At;
+        if (Passed(b, state.TickCount)) return b.At;
         b.Motion = b.Stone ? "hamra" : "kapa";
         if (state.TickCount % 7 != p.Id % 7) return b.At;
         if (b.Stone) _world.Effects.Chips(b.At + new Vector2(b.Side * 20, 2), 12, -b.Side, 1);

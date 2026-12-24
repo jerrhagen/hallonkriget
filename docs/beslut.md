@@ -133,9 +133,9 @@ Aron såg det på klippet av huset som byggs: några stod och bankade med hammar
 **Så är det nu:**
 
 - *Fasta platser.* Den ena bygger det som växer fram, den andra hjälper till från motsatt håll. Var och en står kvar ett par sekunder på varje plats, vänd mot huset. Finns ingen plats utom räckhåll för hammaren sågar den andra vid bocken eller hämtar virke (`BuildSite.Place`). Den som var där först behåller sin plats.
-- *Den som slår håller inne* medan någon går förbi framför.
+- *Den som slår håller inne* medan en annan byggare går förbi framför.
 - *Den som väntar går åt sidan*, bredvid tomten, vänd mot bygget. Efter en stund lutar hen sig mot spaden, och varannan sätter sig till slut (`Crew.Wait`).
-- *För hand vid förrådet* har var och en sin egen plats med luft omkring sig och en bunt framför sig. De sågar brädor med en bågsåg, förut med spaden, eller hugger sten.
+- *För hand vid förrådet* har var och en sin egen plats på gräset, på var sin sida om gången, med en bunt framför sig. De sågar brädor med en bågsåg, förut med spaden, eller hugger sten.
 - *Grävarna syns.* På stora hus stod de förut bakom den nya marken de första sekunderna.
 
 **Mätt.** `--hammare` i Vyprov räknar hur ofta någon står inom räckhåll framför den som slår, gräver eller sågar:
@@ -144,7 +144,7 @@ Aron såg det på klippet av huset som byggs: några stod och bankade med hammar
 | --- | --- | --- |
 | Virket ligger framme, 12 byggen | 28 % | 0 % |
 | Virket bärs dit i omgångar, 12 byggen | 22 % | 0 % |
-| Virket tar slut, 12 byggen | 79 % | 0,02 % |
+| Virket tar slut, 12 byggen | 79 % | 0 % |
 | Vanlig match dator mot dator, minut 2 till 17, tre frön | 38–49 % | 0 % |
 
 De tolv byggena är vedboden, köket och logen, på båda gårdarna, med det vanliga antalet hantlangare och med sex.
