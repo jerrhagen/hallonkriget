@@ -24,8 +24,10 @@ public sealed partial class GameState
     /// <summary>Lassen som är på väg mellan lagkamrater.</summary>
     public IReadOnlyList<Parcel> Parcels => _parcels;
 
-    /// <summary>Slåss de två mot varandra? Ingen är sin egen fiende, och inte sin lagkamrats.</summary>
-    public bool AreEnemies(int a, int b) => a != b && (_players[a].Team == 0 || _players[a].Team != _players[b].Team);
+    /// <summary>Slåss de två mot varandra? Ingen är sin egen fiende, och inte sin lagkamrats. Den som inte finns är ingens lagkamrat.</summary>
+    public bool AreEnemies(int a, int b) => a != b && (!Exists(a) || !Exists(b) || _players[a].Team == 0 || _players[a].Team != _players[b].Team);
+
+    private bool Exists(int player) => (uint)player < (uint)_players.Count;
 
     /// <summary>Två olika spelare i samma lag.</summary>
     public bool AreTeammates(int a, int b) => a != b && !AreEnemies(a, b);
@@ -82,10 +84,11 @@ public sealed partial class GameState
 
     /// <summary>
     /// En människa sköter gården igen. Datorns planer glöms, men soldaterna fortsätter dit de var på väg tills de får andra order.
+    /// Bara den som var människa när matchen började: en gård som datorn alltid har skött har ingen att lämnas tillbaka till.
     /// </summary>
     private void TakeBackFromComputer(int player)
     {
-        if (player < 0 || player >= _players.Count || !_players[player].IsComputer) return;
+        if (player < 0 || player >= _players.Count || !_players[player].IsComputer || !_players[player].StartedAsHuman) return;
         _players[player].IsComputer = false;
         _computers[player] = null;
     }

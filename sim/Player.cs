@@ -19,6 +19,9 @@ public sealed class Player
 
     /// <summary>Datorn styr gården, från början eller sedan den tog över efter en människa.</summary>
     public bool IsComputer { get; internal set; }
+
+    /// <summary>Var det en människas gård när matchen började? Bara då kan en människa få tillbaka den av datorn (HumanReturns).</summary>
+    public bool StartedAsHuman { get; }
     public Difficulty Difficulty { get; internal set; }
 
     /// <summary>Hur många av varje vara spelarens byggnader har tillverkat under matchen.</summary>
@@ -57,6 +60,7 @@ public sealed class Player
     public Player(byte id, Faction faction, bool isComputer, int goodCount, int unitCount = 0, Difficulty difficulty = Difficulty.Normal, byte team = 0)
     {
         Team = team;
+        StartedAsHuman = !isComputer;
         Difficulty = difficulty;
         Equipped = new int[unitCount];
         Id = id;

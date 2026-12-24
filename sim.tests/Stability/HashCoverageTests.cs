@@ -67,6 +67,7 @@ public class HashCoverageTests(ITestOutputHelper output)
         ["Building.Entrance"] = "följer av husets slag och plats",
         ["Building.Accepts"] = "följer av husets slag och lägret",
         ["Building.Useful"] = "följer av lägret, uppdraget och husen",
+        ["Player.StartedAsHuman"] = "ändras aldrig efter att matchen har börjat: det är IsComputer vid tick 0, som står i summan då",
         ["Group.Pace"] = "räknas ut i varje tick (SetPace, ScratchTests)",
         ["Group.InBattle"] = "räknas ut i varje tick (UpdateGroups, ScratchTests)",
         ["Person.Pursuers"] = "räknas ut i varje tick (NoteSoldiers, ScratchTests)",

@@ -42,7 +42,7 @@ public class ForeignCommandTests
             right.Tick(commands);
             Assert.True(left.Hash() == right.Hash(), $"Tick {left.TickCount}: ett av de här ändrade något hos grannen: {string.Join("; ", commands)}");
         }
-        Assert.True(sent.Count >= 21, $"Bara {sent.Count} slags kommandon prövades");
+        Assert.True(sent.Count >= 23, $"Bara {sent.Count} slags kommandon prövades");
     }
 
     /// <summary>Ett kommando från en spelare om något som tillhör en annan.</summary>
@@ -60,7 +60,7 @@ public class ForeignCommandTests
         int good = rng.Next(s.Data.Goods.Count), unit = rng.Next(s.Data.Units.Count);
         Command C(CommandType type, int a = 0, int b = 0, int c = 0) => new(s.TickCount, me, type, a, b, c);
 
-        return rng.Next(25) switch
+        return rng.Next(27) switch
         {
             0 => C(CommandType.SelectRecipe, House(b => b.Def.Recipes.Length > 1), rng.Range(-1, 2)),
             1 => C(CommandType.Train, House(b => b.Def.School is not null), rng.Next(s.Data.Professions.Count)),
@@ -76,6 +76,9 @@ public class ForeignCommandTests
             11 => C(CommandType.RemovePath, tile.X, tile.Y),
             12 => C(CommandType.PlanGravel, tile.X, tile.Y),
             13 => C(CommandType.PlaceTrap, tile.X, tile.Y),
+            // Ingen här är i lag med någon, och ingen gård har varit en människas: lasset skickas inte, och datorn sitter kvar.
+            24 => C(CommandType.SendGoods, rng.Range(-1, s.Players.Count), good, rng.Range(1, 30)),
+            25 => C(CommandType.HumanReturns, rng.Range(-1, s.Players.Count)),
             _ when group < 0 => null,
             14 => C(CommandType.MoveGroup, group, tile.X, tile.Y),
             15 => C(CommandType.AttackGroup, group, s.Groups.FirstOrDefault(g => g.Owner == me && !g.IsEmpty)?.Id ?? 0),
