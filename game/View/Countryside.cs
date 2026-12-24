@@ -285,9 +285,9 @@ public sealed class Countryside
 
     /// <summary>
     /// En halv ruta mur. at är punkten i fältet (i rutor); muren slingrar sig som den målade kanten av slaget along, och vrids efter
-    /// den. Den är låg: folk kliver över.
+    /// den. Den är låg: folk kliver över. Gränsen mellan två gårdar är grövre än den gamla muren i brynet (scale).
     /// </summary>
-    public void WallPiece(Vector2 at, bool vertical, Ground along, List<GroundItem> items, float holes)
+    public void WallPiece(Vector2 at, bool vertical, Ground along, List<GroundItem> items, float holes, float scale = 0.80f)
     {
         var step = vertical ? new Vector2(0, 0.25f) : new Vector2(0.25f, 0);
         Vector2 q = _field.Shown(at, along), a = _field.Shown(at - step, along), b = _field.Shown(at + step, along), way = b - a;
@@ -299,7 +299,7 @@ public sealed class Countryside
         // Sten på högkant tål bara en liten vridning; går muren mer på snedden tas den andra bilden
         bool up = Mathf.Abs(way.Y) > Mathf.Abs(way.X);
         float turn = up ? Mathf.Atan(-way.X / way.Y) : Mathf.Atan(way.Y / way.X), length = way.Length() / (0.5f);
-        items.Add(new GroundItem(TerrainArt.Pick(up ? "murbit_v" : "murbit_h", pick), q * Tile + (up ? new Vector2(0, 34) : new Vector2(0, 8)), 0.80f * Mathf.Clamp(length, 0.9f, 1.2f), 1, turn * 0.8f));
+        items.Add(new GroundItem(TerrainArt.Pick(up ? "murbit_v" : "murbit_h", pick), q * Tile + (up ? new Vector2(0, 34) : new Vector2(0, 8)), scale * Mathf.Clamp(length, 0.9f, 1.2f), 1, turn * 0.8f));
         if (grass < 0.5f) items.Add(new GroundItem(TerrainArt.Pick(grass < 0.14f ? "braken" : grass < 0.3f ? "hogt_gras" : "tuva", pick), q * Tile + new Vector2((pick - 0.5f) * 40, 14), 0.85f, 1));
     }
 

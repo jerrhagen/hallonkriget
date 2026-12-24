@@ -548,7 +548,7 @@ public sealed class TerrainProps
             float t = 0.25f + 0.5f * i;
             var q = vertical ? new Vector2(b.X, a.Y + t) : new Vector2(a.X + t, b.Y);
             // Här och var har den rasat, och är sämst där bruset är lågt.
-            _country.WallPiece(q, vertical, Ground.Road, items, holes: _field.Noise(q, 9).Y < 0.38f ? 0.6f : 0.10f);
+            _country.WallPiece(q, vertical, Ground.Road, items, holes: _field.Noise(q, 9).Y < 0.36f ? 0.6f : 0.05f, scale: 1.12f);
         }
     }
 
