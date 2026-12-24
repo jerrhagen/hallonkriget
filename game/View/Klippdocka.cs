@@ -79,7 +79,10 @@ public partial class Klippdocka : Node2D
     /// <summary>Står utanför kartan, som en ikon: ingen ytterkontur hur långt ut kartan än är zoomad.</summary>
     public bool Plain { get; init; }
 
-    private bool Edged => !Plain && WorldZoom < EdgeBelow;
+    /// <summary>Ett vilt djur: ingen ytterkontur på långt håll, så att det inte ser ut som någon att räkna med.</summary>
+    public bool Quiet { get; init; }
+
+    private bool Edged => !Plain && !Quiet && WorldZoom < EdgeBelow;
 
     /// <summary>Rörelsen som visas just nu.</summary>
     public string Motion => (_once ?? _motion).Name;

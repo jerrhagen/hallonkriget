@@ -71,6 +71,9 @@ public partial class WorldView : Node2D
     /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
     public Mascots Mascots { get; private set; } = null!;
 
+    /// <summary>De vilda djuren (Vilt/).</summary>
+    public Vilt.Wildlife Wild { get; private set; } = null!;
+
     /// <summary>Det gömda (Gomt/). Null där ingen spelar, som i provscenerna.</summary>
     public Secrets? Secrets { get; set; }
 
@@ -180,6 +183,8 @@ public partial class WorldView : Node2D
         _match.Ticked += OnTicked;
         SyncMap(everything: true);
         SyncAll(snap: true);
+        // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
+        Wild = new Vilt.Wildlife(match, this, _field, _objects);
     }
 
     public override void _ExitTree()
@@ -193,6 +198,7 @@ public partial class WorldView : Node2D
         if (_placeWaits) SyncPlace(snap: false);
         SyncAll(snap: false);
         Mascots.Tick();
+        Wild.Tick();
         _placeWaits = true;
         _tickedNow = true;
     }
@@ -244,6 +250,7 @@ public partial class WorldView : Node2D
         _underfoot.Show(zoom);
         _slopes.Show(zoom);
         Mascots.Show(alpha, seconds, near);
+        Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
             if (_runaways[i].Advance(seconds)) continue;

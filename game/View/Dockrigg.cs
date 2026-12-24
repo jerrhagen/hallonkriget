@@ -15,7 +15,7 @@ public enum DollView { Side, Front, Back }
 /// </summary>
 public static class DollLibrary
 {
-    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer" };
+    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer", "res://art/vilt/vilt" };
     private static readonly string[] ViewNames = { "sida", "fram", "bak" };
 
     private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets);
