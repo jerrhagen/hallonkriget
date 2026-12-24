@@ -101,6 +101,9 @@ public class AdvisorTests
         SetMood(farm, 100);
         // Det finns ingen bagare från början.
         farm.PlaceDone("bagarstugan", 20, 20);
+        // Innan Lillstugan står går det inte att göra något åt det, och då sägs det inte.
+        Assert.DoesNotContain(Run(farm, advisor, Advisor.Grace + 100), r => r.Warning == WarningKind.NoWorker);
+        farm.PlaceDone("lillstugan", 26, 20);
         var said = Run(farm, advisor, Advisor.Grace + 100);
         var r = Assert.Single(said, r => r.Warning == WarningKind.NoWorker);
         Assert.Contains("Bagarstugan", r.Text);
@@ -244,6 +247,7 @@ public class AdvisorTests
         var advisor = new Advisor(Lines(), 0);
         farm.Place("sagboden", 12, 5);
         farm.Place("vedboden", 16, 5);
+        farm.PlaceDone("lillstugan", 26, 20);
         var said = Run(farm, advisor, Advisor.Grace + 300);
         Assert.DoesNotContain(said, r => r.Warning == WarningKind.CarriersBusy);
 

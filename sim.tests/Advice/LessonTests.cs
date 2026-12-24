@@ -204,6 +204,18 @@ public class LessonTests
         Assert.True(taken.IsDue(s, 0));
     }
 
+    /// <summary>Femte speltestet: Major bad om tre bärare till innan Lillstugan var byggd, för mejeribilen hade redan kommit med kaffet.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void NobodyIsToBeTaughtBeforeThereIsASchool(Faction me)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var carriers = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Text.Contains("tre bärare till"));
+        s.Players[0].Produced[TestData.Game.GoodIndex("kaffe")] = 1;
+        Assert.False(carriers.IsDue(s, 0));
+        s.PlaceForTest(0, TestData.Game.Building("lillstugan"), new TilePoint(20, 32)).CompleteAtOnce([]);
+        Assert.True(carriers.IsDue(s, 0));
+    }
+
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {

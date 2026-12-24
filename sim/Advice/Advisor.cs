@@ -545,9 +545,14 @@ public sealed class Advisor
         if (kaffe >= 0 && GameClock.Weekday(s.Clock) == 5 && coffee <= 2 && CanShop(s))
             found[(int)WarningKind.LowCoffeeSaturday] = (true, coffee, -1, -1);
 
-        // En färdig byggnad som saknar arbetare, och ingen med yrket finns.
+        // En färdig byggnad som saknar arbetare, och ingen med yrket finns. Innan Lillstugan står går det inte att göra något åt
+        // det, och då är det hon som ska byggas. Det säger råden.
+        bool school = false;
+        foreach (var b in s.Buildings) school |= b.Owner == _player && b.Def.School is not null && b.Stage == BuildingStage.Done;
+        bool more = CanBuild(s, d => d.School is not null);
         foreach (var b in s.Buildings)
         {
+            if (more && !school) break;
             if (b.Owner != _player || b.Stage != BuildingStage.Done || b.Def.Worker is null || b.HasWorker) continue;
             int profession = data.ProfessionIndex(b.Def.Worker);
             if (HasProfession(s, b.Def.Worker)) continue;
@@ -556,10 +561,9 @@ public sealed class Advisor
         }
 
         // Bärarna. I ett uppdrag utan Lillstuga går det inte att få fler, och då är det inget att säga.
-        bool more = CanBuild(s, d => d.School is not null);
         if (more && carriers == 0) found[(int)WarningKind.NoCarriers] = (true, 0, -1, -1);
         // Medan ett råd i ett uppdrag väntar vet det bättre vad som ska göras härnäst.
-        else if (more && Current is null && idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
+        else if (more && school && Current is null && idleCarriers == 0 && FullOutputs(s) >= BusyWhenFull) found[(int)WarningKind.CarriersBusy] = (true, carriers, -1, -1);
 
         // Förråden och sängarna. Ett fullt förråd gör inget så länge det finns plats i ett annat.
         int full = -1;

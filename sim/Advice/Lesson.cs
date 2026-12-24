@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Map;
@@ -24,11 +25,22 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
     public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
 
     /// <summary>Är det dags för rådet?</summary>
-    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men &&
+    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) &&
         (NeighbourInThicket is not { } taken || taken == (s.ThicketHolder != GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, player)));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
         (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
+
+    /// <summary>
+    /// Ett råd om att utbilda någon väntar på Lillstugan. I femte speltestet sade Major "utbilda tre bärare till" två gånger
+    /// innan den var byggd, och sedan inte mer.
+    /// </summary>
+    private bool CanBeTaught(GameState s, byte player)
+    {
+        if (!Array.Exists(Until, c => c.Kind == ConditionKind.Profession)) return true;
+        foreach (var b in s.Buildings) if (b.Owner == player && b.Def.School is not null && b.Stage == BuildingStage.Done && !b.IsTaken) return true;
+        return false;
+    }
 
     private bool TakesTurns(GameState s, byte player)
     {
