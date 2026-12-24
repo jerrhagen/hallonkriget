@@ -16,9 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Matchen är densamma varje gång: frö 6 pågår i över två timmar, och har då 435 personer och 278 hus. Ändras reglerna kan den ta slut
-# tidigare, och då syns slutscenen i stället (under hundra ritanrop): leta upp ett nytt frö.
-LONG = ["--karta=hallonbacken", "--dator", "--fro=6", "--bara-bodarna"]
+# Matchen är densamma varje gång: frö 24 pågår i minst 130 minuter med regelversion 26, och det gör
+# inget av fröna före. Ändras reglerna kan den ta slut tidigare, och då syns slutscenen i stället. Mätaren säger till: leta upp ett nytt frö.
+LONG = ["--karta=hallonbacken", "--dator", "--fro=24", "--bara-bodarna"]
 VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),
@@ -50,6 +50,8 @@ def run(project, view, opts):
         sys.exit(f"{project}: {slow[0]}")
     if many := re.search("FÖR MÅNGA TING.*", said.stdout):
         print(f"{project}: {many[0]}", flush=True)
+    if over := re.search("MATCHEN ÄR AVGJORD.*", said.stdout):
+        print(f"{project}: {over[0]}", flush=True)
     found = re.findall("MATARE.*", said.stdout)
     if len(found) != max(1, len(zooms)):
         sys.exit(f"Ingen mätning av {' '.join(args)}:\n" + (said.stdout + said.stderr)[-2000:])

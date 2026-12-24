@@ -188,6 +188,16 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 
 *Ett fel som långkörningen fångade:* `Parameter "mesh" is null` en gång på 75 minuter. Husens skuggor och himlens yta fick ett nytt nät strax före ritningen, när noderna redan var ritade. Noden pekade då på det gamla en bildruta till, och hann skräpsamlaren ta det ritades ett nät som inte fanns. Med en skräpsamling efter varje byte gav 25 byten 23 fel. Nu behåller noden sitt nät och får nytt innehåll (`LightMap.Reshape`), och samma prov ger inget. Regeln: byt aldrig ut en resurs på en nod i `FramePreDraw`, ändra i den.
 
+**Efter de nya enheterna och naturen** (main `2c5a0786`, regelversion 26, den långsamma datorn). Fröt som mättes, 6, är nu avgjort före två timmar, och då mäts slutscenen. Mätaren säger till när det händer, och `tools/matspelet.py` har bytt till frö 24. Talen går därför inte att jämföra med tabellen ovanför:
+
+| Frö 24 | Ny match | Två timmar, nära | Två timmar, utzoomat |
+| --- | --- | --- | --- |
+| Eget arbete i en bildruta: medel / 99 % / sämsta | 3,7 / 10,8 / 16,0 ms | 6,1 / 11,9 / 18,3 ms | 9,8 / 19,2 / 21,1 ms |
+| Ritanrop / ritade ting | 400 / 1 010 | 172 / 556 | 1 514 / 5 863 |
+| Bilder i minnet | 263 MB | 439 MB | 444 MB |
+
+Ett tick kostar i medel 54, 288, 440 och 478 µs per halvtimme, och det dyraste 9,1 ms. Bilderna är 6 MB under målet efter två timmar: nästa stora ark tar det över. Att rita marken med färre trianglar på långt håll är inte gjort. Det gav kullsteget halva den extra tiden när processorn ritar, men för ett grafikkort är nätet litet.
+
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 
 | | Mål | Var det kontrolleras |
