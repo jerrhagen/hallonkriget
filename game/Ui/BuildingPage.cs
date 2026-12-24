@@ -751,7 +751,7 @@ public partial class BuildingPage : Page
             });
             Hud.Card.Explain(button, c => c.Title(unit.NameIn(Hud.Faction)).About(BookTopic.Of(unit)).Line(Catalog.Describe(unit, Hud.Faction))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
-                .Line(Missing(b, unit), Style.Red).Line(Starved(b, unit))
+                .Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line(Resting(b, unit))
                 .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
                 .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
@@ -807,7 +807,7 @@ public partial class BuildingPage : Page
                 var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
-                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line(Resting(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
                 row.AddChild(button);
             }
         });
@@ -832,6 +832,13 @@ public partial class BuildingPage : Page
         if (unit.Recruits < 2 || Hud.Waiting.Recruits(b) >= unit.Recruits || Ordered(b, unit.Index) == 0 || Hud.State.HasMost(Hud.Me, unit)) return "";
         var first = Hud.Waiting.Orders(b).Select(o => Data.Units[o.Unit]).FirstOrDefault(u => u.Index != unit.Index && u.Recruits > 0 && u.Recruits < unit.Recruits);
         return first is null ? "" : $"Den tar {NarratorLines.Word(unit.Recruits)} rekryter på en gång. {first.NameIn(Hud.Faction)} i samma kö tar dem en och en.";
+    }
+
+    /// <summary>När rekryterna fattas för att de vilar efter en strid: när den första är tillbaka.</summary>
+    private string Resting(Building b, UnitDef unit)
+    {
+        if (Hud.Waiting.Recruits(b) >= unit.Recruits || Hud.Waiting.RecruitsAway(b).Resting is not (> 0 and var resting)) return "";
+        return $"{(resting == 1 ? "En" : resting.ToString())} vilar hemma efter striden. {(resting == 1 ? "Tillbaka" : "Den första är tillbaka")} om {RecipeRow.Time(Hud.Waiting.BackIn(Hud.Me))}.";
     }
 
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
