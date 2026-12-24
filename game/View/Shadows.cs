@@ -26,7 +26,7 @@ public sealed class Shadows
     public Shadows(WorldView world, Standing standing, LightMap map)
     {
         (_world, _standing) = (world, standing);
-        map.Ground.AddChild(_houses = new MeshInstance2D { Name = "Hus", Material = _solid });
+        map.Ground.AddChild(_houses = new MeshInstance2D { Name = "Hus", Material = _solid, Mesh = new ArrayMesh() });
         map.Ground.AddChild(_trees = new Stamps(_figures, TerrainArt.Tall) { Name = "Trad" });
         map.Ground.AddChild(_people = new Stamps(_figures) { Name = "Folk" });
         map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = Pictures.Shader("lampsken") }) { Name = "Lampor" });
@@ -110,7 +110,7 @@ public sealed class Shadows
         }
         foreach (var w in _world.Walls)
             foreach (var (from, to) in w.Runs) AddFence(from, to, w.Height);
-        _houses.Mesh = LightMap.MeshOf(_corners.ToArray(), _heights.ToArray(), _indices.ToArray());
+        LightMap.Reshape((ArrayMesh)_houses.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());
     }
 
     /// <summary>Det som inte är ett hus med väggar och tak: vänster, höger, framkant, djup och höjd i världspixlar från fotavtryckets hörn.</summary>
