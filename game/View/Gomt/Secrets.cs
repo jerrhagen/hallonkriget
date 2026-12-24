@@ -45,14 +45,20 @@ public sealed partial class Secrets : Node2D
     /// <summary>Lagret ovanför gården, för det som flyger.</summary>
     public Node2D Sky => this;
 
-    /// <summary>Det som syns av världen bredvid panelen, och hur inzoomad den är.</summary>
+    /// <summary>
+    /// Marken som kan synas bredvid panelen, och hur inzoomad den är. Marken är lyft efter höjden i bilden (Lay), så det
+    /// är lite mer än det som syns: det som står på en kulle strax nedanför bildens kant är med.
+    /// </summary>
     public Rect2 View { get; private set; }
+
+    /// <summary>Det som syns bredvid panelen, i bilden.</summary>
+    private Rect2 _seen;
     public float Zoom { get; private set; } = 0.5f;
 
     /// <summary>Syns punkten, utan att topplisten, ställningen eller rådgivarens bubbla ligger över den? Måtten är i skärmens enheter.</summary>
     public bool InTheClear(Vector2 at)
     {
-        var (p, size) = ((at - View.Position) * Zoom, View.Size * Zoom);
+        var (p, size) = ((Lay.Point(at) - _seen.Position) * Zoom, _seen.Size * Zoom);
         if (p.X < 40 || p.X > size.X - 40 || p.Y < 90 || p.Y > size.Y - 40) return false;
         return p.X < size.X - 300 || p.Y > 120 && p.Y < size.Y - 250;
     }
@@ -118,8 +124,8 @@ public sealed partial class Secrets : Node2D
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         Zoom = GetCanvasTransform().X.Length();
         view = view.GrowIndividual(-Hud.PanelWidth / Zoom, 0, 0, 0);
-        Still = view.GetCenter().DistanceTo(View.GetCenter()) < 3 && Mathf.IsEqualApprox(view.Size.X, View.Size.X) ? Still + (float)delta : 0;
-        View = view;
+        Still = view.GetCenter().DistanceTo(_seen.GetCenter()) < 3 && Mathf.IsEqualApprox(view.Size.X, _seen.Size.X) ? Still + (float)delta : 0;
+        (_seen, View) = (view, Lay.Reach(view));
         float seconds = Mathf.Min((float)delta, 0.25f) * Match.Speed;
         foreach (var s in _all) s.Show(seconds);
         // En sekund in, så att kameran står där den ska.

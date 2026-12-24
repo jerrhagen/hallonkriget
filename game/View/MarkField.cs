@@ -14,6 +14,9 @@ public enum Ground
 
     /// <summary>Grusvägen. Som Path ett eget, finare fält (PathNet) och ingen kanal i texturerna.</summary>
     Gravel,
+
+    /// <summary>Branten: berg i dagen. Ligger i kanalen som stigen inte använder (blått i falt_b).</summary>
+    Cliff,
 }
 
 /// <summary>
@@ -93,6 +96,7 @@ public sealed class MarkField
                 Terrain.Water => Ground.Water,
                 Terrain.RaspberryThicket or Terrain.PlumTree => Ground.Thicket,
                 Terrain.Field => Ground.Field,
+                Terrain.Cliff => Ground.Cliff,
                 _ => null,
             };
             if (kind is { } g) Set(x, y, g, g == Ground.Road && IsBend(map, p) ? BendWeight : 1);
@@ -115,7 +119,10 @@ public sealed class MarkField
     }
 
     private void Set(int x, int y, Ground kind, float weight) =>
-        _data[(int)kind / 4][(y * _w + x) * 4 + (int)kind % 4] = (byte)Mathf.Clamp(Mathf.RoundToInt(weight * 255), 0, 255);
+        _data[Slot(kind) / 4][(y * _w + x) * 4 + Slot(kind) % 4] = (byte)Mathf.Clamp(Mathf.RoundToInt(weight * 255), 0, 255);
+
+    /// <summary>Kanalen markslaget ligger i, räknat över de tre texturerna.</summary>
+    private static int Slot(Ground kind) => kind == Ground.Cliff ? (int)Ground.Path : (int)kind;
 
     /// <summary>Hur mycket av markslaget som finns i punkten (i rutor), 0..1 som i shadern.</summary>
     public float Sample(Vector2 p, Ground kind)
@@ -129,8 +136,8 @@ public sealed class MarkField
         Span<float> wx = stackalloc float[4], wy = stackalloc float[4];
         Weights(q.X - ix, wx);
         Weights(q.Y - iy, wy);
-        var data = _data[(int)kind / 4];
-        int channel = (int)kind % 4;
+        var data = _data[Slot(kind) / 4];
+        int channel = Slot(kind) % 4;
         float sum = 0;
         for (int j = 0; j < 4; j++)
         {

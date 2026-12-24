@@ -156,6 +156,9 @@ public sealed partial class GameState
     /// och åkerns rutor. Då står husen spegelvänt på en speglad karta, och ingen sida bygger närmare grannen.
     /// Bland platser som är ungefär lika bra avgör datorns smak, som slumpen ger den när den börjar spela.
     /// Annars vore gården likadan i varje match på en karta, och en flyttad ruta kunde avgöra vem som vinner där.
+    ///
+    /// Marken får vara ojämn: den jämnas före bygget. Att välja jämnare mark längre bort har provats och gav en glesare
+    /// gård med längre vägar och färre soldater (docs/beslut.md, F16). Bara det som är för brant väljs bort, av CanPlace.
     /// </summary>
     internal TilePoint? FindSpot(byte player, BuildingDef def, Building home, int recipe = -1)
     {
@@ -501,10 +504,10 @@ public sealed partial class GameState
             if (barn.Owner != player.Id || !barn.Def.Barracks || barn.Stage != BuildingStage.Done || barn.IsTaken) continue;
             // Står maskinen klar och väntar på sin besättning tar ingen räfsa rekryterna från den: höskrindan kräver tre på en gång.
             bool saving = false;
-            foreach (var (unit, max) in plan.Army)
+            foreach (var (unit, max, after) in plan.Army)
             {
                 var u = Data.Units[unit];
-                if (!u.AllowedFor(player.Faction) || (saving && u.Recruits > 0)) continue;
+                if (!u.AllowedFor(player.Faction) || (saving && u.Recruits > 0) || (after > 0 && ArmySize(player.Id) < after)) continue;
                 // Taket gäller inte när rekryterna blir stående: hellre en räfsa än en tomhänt.
                 // Vakten vid snåret räknas inte: armén ska bli lika stor ändå.
                 if (UnitCount(player.Id, unit) - Guards(player.Id, unit) >= max && (u.Recruits == 0 || RecruitsIn(barn).Count < IdleRecruits)) continue;

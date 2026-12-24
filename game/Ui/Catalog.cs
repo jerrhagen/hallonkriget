@@ -149,6 +149,7 @@ public static class Catalog
         Terrain.RaspberryThicket => "Hallonsnåret är i vägen.",
         Terrain.PlumTree => "Plommonträden står i vägen.",
         Terrain.Road => "Landsvägen ska vara fri.",
+        Terrain.Cliff => "Här är berget för brant.",
         _ => "Åkern är i vägen.",
     };
 
@@ -164,6 +165,7 @@ public static class Catalog
         Terrain.RaspberryThicket => "hallonsnår",
         Terrain.PlumTree => "plommonträd",
         Terrain.Road => "landsvägen",
+        Terrain.Cliff => "en brant",
         _ => "åker",
     };
 

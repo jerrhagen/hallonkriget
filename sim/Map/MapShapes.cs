@@ -115,6 +115,25 @@ internal sealed class BandShape : MapShape
         return (int)(sum * 128 / (s * s * s));
     }
 
+    /// <summary>Avståndet från en punkt (i 1/256 ruta) till bandets mittlinje, i 1/256 ruta.</summary>
+    internal long ToMiddle(long px, long py)
+    {
+        long best = long.MaxValue;
+        for (int i = 0; i + 1 < _px.Length; i++)
+        {
+            long ax = _px[i], ay = _py[i], ux = _px[i + 1] - ax, uy = _py[i + 1] - ay;
+            long length = ux * ux + uy * uy, along = (px - ax) * ux + (py - ay) * uy;
+            if (length > 0)
+            {
+                if (along >= length) (ax, ay) = (ax + ux, ay + uy);
+                else if (along > 0) (ax, ay) = (ax + ux * along / length, ay + uy * along / length);
+            }
+            long d = (px - ax) * (px - ax) + (py - ay) * (py - ay);
+            if (d < best) best = d;
+        }
+        return IntMath.Sqrt(best);
+    }
+
     protected override long Distance(int x, int y)
     {
         long px = x * 256L, py = y * 256L;
@@ -146,7 +165,7 @@ internal static class MapNoise
     /// <summary>Från -256 till 256.</summary>
     public static int At(int x, int y, uint seed) => (2 * Layer(x, y, 7, seed) + Layer(x, y, 3, seed + 101)) / 3;
 
-    private static int Layer(int x, int y, int cell, uint seed)
+    internal static int Layer(int x, int y, int cell, uint seed)
     {
         // Kartans kant ligger en bit in i nätet, så att x och y aldrig blir negativa.
         x += cell * 4;
@@ -230,8 +249,18 @@ internal static class MapPainter
         return ToAreas(tiles, width, height);
     }
 
-    /// <summary>Så stora rektanglar som möjligt, uppifrån och ner. Gläntan är det som blir över.</summary>
-    private static TerrainArea[] ToAreas(Terrain[] tiles, int width, int height)
+    /// <summary>Punkten (i 1/256 ruta, räknat från mitten av rutan längst upp till vänster) speglad eller vriden till kopia nummer copy.</summary>
+    public static (long X, long Y) TurnFine(long x, long y, int copy, MapSymmetry s, int width, int height)
+    {
+        long w = (width - 1) * 256L, h = (height - 1) * 256L;
+        if (s is MapSymmetry.Mirror or MapSymmetry.MirrorBoth) return (copy is 1 or 2 ? w - x : x, copy is 2 or 3 ? h - y : y);
+        if (s == MapSymmetry.HalfTurn) return copy == 0 ? (x, y) : (w - x, h - y);
+        for (int i = 0; i < copy; i++) (x, y) = (w - y, x);
+        return (x, y);
+    }
+
+    /// <summary>Så stora rektanglar som möjligt, uppifrån och ner. Gläntan är det som blir över; med only bara den terrängen.</summary>
+    internal static TerrainArea[] ToAreas(Terrain[] tiles, int width, int height, Terrain? only = null)
     {
         var areas = new List<TerrainArea>();
         var done = new bool[tiles.Length];
@@ -239,7 +268,7 @@ internal static class MapPainter
         for (int x = 0; x < width; x++)
         {
             var terrain = tiles[y * width + x];
-            if (terrain == Terrain.Clearing || done[y * width + x]) continue;
+            if (terrain == Terrain.Clearing || done[y * width + x] || (only is { } o && terrain != o)) continue;
             int x1 = x, y1 = y;
             while (x1 + 1 < width && Free(x1 + 1, x1 + 1, y)) x1++;
             while (y1 + 1 < height && Free(x, x1, y1 + 1)) y1++;

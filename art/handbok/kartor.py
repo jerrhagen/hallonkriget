@@ -1,4 +1,6 @@
-"""Kartorna i handboken, ritade ur kartfilerna som ett tryck i några få färger: mjuka former, granar, vågor och en röd knappnål per gård."""
+"""Kartorna i handboken, ritade ur kartfilerna som ett tryck i några få färger: mjuka former, granar, vågor och en röd knappnål per gård.
+
+Kullarna syns som en svag skuggning, ljus på den sida som vetter mot ljuset och mörk på den andra, och berg i dagen som grå streck."""
 from __future__ import annotations
 
 import math
@@ -12,10 +14,15 @@ R = 16      # punkter per ruta medan kartan ritas
 
 # tecknet i raderna från sim.cli -- handbok: (färg, hur mjuk kanten är i rutor)
 YTOR = {"s": ("#cfc6b4", .9), "ä": ("#cdcf84", .9), "m": ("#c4bd8c", 1.1), "g": ("#7f9152", .9), "v": ("#8fb2b5", 1.1), "=": ("#f2ead3", .35),
-        "h": ("#8f9c55", .7), "p": ("#aab566", .7), "#": ("#a9917a", .6), "o": ("#b58a5a", .4)}
+        "h": ("#8f9c55", .7), "p": ("#aab566", .7), "#": ("#a9917a", .6), "o": ("#b58a5a", .4), "b": ("#b5ad9e", .55)}
+
+# Ljuset över kartan: från vänster och lite uppifrån, som på en tryckt karta. (I spelet står solen i sydväst, game/View/Sun.cs,
+# men en karta sedd rakt uppifrån läses bäst med ljuset uppifrån vänster.)
+LJUS = (-0.85, -0.5)
 
 
-def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = None) -> Image.Image:
+def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = None, hojder: list[str] | None = None) -> Image.Image:
+    """hojder: en rad per rad av hörn och ett tecken per hörn, '0' och uppåt för var fjärde steg (sim.cli -- handbok)."""
     w, h = len(rader[0]), len(rader)
     im = Image.new("RGB", (w * R, h * R), GRAS)
     fro = random.Random(1958)
@@ -30,11 +37,13 @@ def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = No
         stor = mask.resize((mask.width * R, mask.height * R), Image.NEAREST).filter(ImageFilter.GaussianBlur(mjuk * R))
         yta = stor.point(lambda a: 255 if a > 116 else 0).filter(ImageFilter.GaussianBlur(1.2)).crop((2 * R, 2 * R, (w + 2) * R, (h + 2) * R))
         im.paste(Image.new("RGB", im.size, farg), (0, 0), yta)
-        if tecken in "gvhms#p":
+        if tecken in "gvhms#pb":
             d_lager = Image.new("RGBA", im.size, (0, 0, 0, 0))
             _monster(ImageDraw.Draw(d_lager), tecken, rader, fro)
             alfa = ImageChops.multiply(d_lager.getchannel("A"), yta)
             im.paste(d_lager.convert("RGB"), (0, 0), alfa)
+    if hojder:
+        im = _skugga(im, rader, hojder)
     d = ImageDraw.Draw(im)
     # Tomtgränsen, när gårdarna ligger mitt emot varandra.
     if len(hem) == 2 and hem[0]["y"] == hem[1]["y"]:
@@ -47,6 +56,29 @@ def rita(rader: list[str], hem: list[dict], bredd: int, snaret: dict | None = No
         _hus(d, (s["x"] + 1.5) * R, (s["y"] + 1.5) * R, 2.6 * R * max(1, w / 96), ROTT if i % 2 == 0 else BLACK)
     im = im.resize((bredd, round(bredd * h / w)), Image.LANCZOS)
     ImageDraw.Draw(im).rectangle((0, 0, im.width - 1, im.height - 1), outline=BLACK, width=max(1, bredd // 320))
+    return im
+
+
+def _skugga(im: Image.Image, rader: list[str], hojder: list[str]) -> Image.Image:
+    """Lägger kullarnas ljusa och mörka sida över kartan. Vattnet ligger plant och får ingen skugga."""
+    w, h = len(rader[0]), len(rader)
+    ljus, mork = Image.new("L", (w, h), 0), Image.new("L", (w, h), 0)
+    for y in range(h):
+        for x in range(w):
+            if rader[y][x] == "v":
+                continue
+            a, b, c, e = (ord(hojder[y][x]) - 48, ord(hojder[y][x + 1]) - 48, ord(hojder[y + 1][x]) - 48, ord(hojder[y + 1][x + 1]) - 48)
+            # Marken är ljus där den sluttar ner mot ljuset. Talen är fjärdedels steg, och åtta steg per ruta är brant.
+            lutning = -(((b + e) - (a + c)) * LJUS[0] + ((c + e) - (a + b)) * LJUS[1]) / 2 * 4 / 7
+            if lutning > 0:
+                ljus.putpixel((x, y), min(255, round(lutning * 255)))
+            else:
+                mork.putpixel((x, y), min(255, round(-lutning * 255)))
+    def stor(mask: Image.Image, styrka: float) -> Image.Image:
+        return mask.resize(im.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(R * .8)).point(lambda v: round(v * styrka))
+    im = im.copy()
+    im.paste(Image.new("RGB", im.size, "#fbf6e2"), (0, 0), stor(ljus, .55))
+    im.paste(Image.new("RGB", im.size, "#5d5a3c"), (0, 0), stor(mork, .42))
     return im
 
 
@@ -74,6 +106,11 @@ def _monster(d: ImageDraw.ImageDraw, tecken: str, rader: list[str], fro: random.
                 d.ellipse((px - 6, py - 4, px + 5, py + 4), fill="#8f877a" if tecken == "s" else "#6f5a48")
             elif tecken == "p" and (x + y) % 2 == 0:
                 d.ellipse((px - 9, py - 9, px + 9, py + 9), fill="#5f7038")
+            elif tecken == "b":
+                # Berg i dagen: korta streck nerför branten
+                for k in range(2):
+                    a, b = px + fro.uniform(-6, 6), py + fro.uniform(-6, 5)
+                    d.line([(a, b - 5), (a + fro.uniform(-2, 2), b + 6)], fill="#6f675c", width=2)
 
 
 def _hus(d: ImageDraw.ImageDraw, x: float, y: float, s: float, farg: str) -> None:

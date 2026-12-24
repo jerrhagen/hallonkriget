@@ -925,7 +925,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Syns platsen på skärmen, bredvid panelen?</summary>
     public bool Sees(Vector2 world)
     {
-        var at = GetViewport().GetCanvasTransform() * world;
+        var at = GetViewport().GetCanvasTransform() * Lay.Point(world);
         var screen = GetViewport().GetVisibleRect().Size;
         return at.X > PanelWidth && at.X < screen.X && at.Y > 0 && at.Y < screen.Y;
     }
@@ -938,5 +938,5 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Kamerans plats när punkten ska vara mitt i det som syns bredvid panelen.</summary>
-    private Vector2 Beside(Vector2 world) => world - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
+    private Vector2 Beside(Vector2 world) => Lay.Point(world) - new Vector2(PanelWidth / 2 / Camera.Zoom.X, 0);
 }

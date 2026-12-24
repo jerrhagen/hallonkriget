@@ -47,6 +47,8 @@ public sealed partial class LaidStraw : Node2D
     /// <summary>Ett knippe: mitten av foten, hur det är vridet, halva bredden och längden, och platsen i arket (0 till 1).</summary>
     public void Bundle(Vector2 foot, float turn, float half, float length, Rect2 uv, Color color)
     {
+        // Knippet ligger på marken, där den är: läget räknas på den platta kartan och lyfts efter höjden.
+        foot = Lay.Point(foot);
         int at = _points.Count;
         Vector2 across = Vector2.Right.Rotated(turn) * half, along = Vector2.Up.Rotated(turn) * length;
         _points.AddRange([foot + along - across, foot + along + across, foot + across, foot - across]);

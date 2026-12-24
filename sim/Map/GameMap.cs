@@ -19,6 +19,10 @@ public sealed class GameMap
     private readonly byte[] _taken;
     private readonly byte[] _trees;
     private readonly byte[] _crop;
+    private readonly byte[] _height;
+
+    /// <summary>Marken som den låg innan någon grävde i den. Ändras aldrig under matchen.</summary>
+    private readonly byte[] _natural;
 
     /// <summary>Fyra granar ryms på en skogsruta.</summary>
     public const int TreesPerTile = 4;
@@ -45,6 +49,8 @@ public sealed class GameMap
         _taken = new byte[width * height];
         _trees = new byte[width * height];
         _crop = new byte[width * height];
+        _height = new byte[(width + 1) * (height + 1)];
+        _natural = new byte[(width + 1) * (height + 1)];
         _steps = new[] { new byte[width * height], new byte[width * height] };
         Array.Fill(_owner, NoOwner);
         foreach (var steps in _steps) Array.Fill(steps, (byte)TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot));
@@ -87,6 +93,79 @@ public sealed class GameMap
         _trees[i] = terrain == Terrain.Forest ? MixedForest(i) : (byte)0;
         if (!TerrainRules.IsBuildable(terrain)) _path[i] = PathState.None;
         NoteStep(i);
+    }
+
+    // ---- Höjder ----
+
+    /// <summary>Högsta höjden ett hörn kan ha.</summary>
+    public const int MaxHeight = 255;
+
+    /// <summary>Ökar varje gång ett hörn får en ny höjd, så att vyn vet när marken ska ritas om. Hör inte till tillståndet.</summary>
+    public int HeightVersion { get; private set; }
+
+    /// <summary>
+    /// Höjden i ett hörn i rutnätet, i steg. Hörnet (x, y) är rutan (x, y):s övre vänstra, så det finns ett hörn
+    /// mer än rutor åt varje håll. Höjden ändrar varken var man kan gå eller hur fort: brant mark är terrängen Cliff.
+    /// </summary>
+    public int HeightAt(int cornerX, int cornerY) => _height[cornerY * (Width + 1) + cornerX];
+
+    /// <summary>Lägger landskapet: hörnet får höjden, och det är så marken ligger av sig själv.</summary>
+    public void SetHeight(int cornerX, int cornerY, int height)
+    {
+        int i = cornerY * (Width + 1) + cornerX;
+        byte h = (byte)IntMath.Clamp(height, 0, MaxHeight);
+        _natural[i] = h;
+        if (_height[i] == h) return;
+        _height[i] = h;
+        HeightVersion++;
+    }
+
+    /// <summary>Gräver eller fyller i ett hörn. Marken som den låg av sig själv (NaturalSlopeAt) minns hur det var.</summary>
+    internal void Dig(int cornerX, int cornerY, int height)
+    {
+        int i = cornerY * (Width + 1) + cornerX;
+        byte h = (byte)IntMath.Clamp(height, 0, MaxHeight);
+        if (_height[i] == h) return;
+        _height[i] = h;
+        HeightVersion++;
+    }
+
+    /// <summary>Alla hörn på en gång, rad för rad: (Width + 1) × (Height + 1) tal.</summary>
+    public void SetHeights(ReadOnlySpan<byte> heights)
+    {
+        if (heights.Length != _height.Length) throw new ArgumentException("En höjd per hörn i rutnätet");
+        heights.CopyTo(_height);
+        heights.CopyTo(_natural);
+        HeightVersion++;
+    }
+
+    /// <summary>
+    /// Rutans lutning innan någon grävde: det är den som avgör var det går att bygga. När ett hus jämnas in i en backe
+    /// blir slänten intill brantare, och räknades den skulle grannen till ett hus plötsligt vara för brant att bygga på.
+    /// </summary>
+    public int NaturalSlopeAt(TilePoint p) => Slope(_natural, p);
+
+    /// <summary>
+    /// Hörnets höjd innan någon grävde. Reglerna läser bara lutningen; vyn läser höjden för att rita stödmuren och
+    /// slänten kring ett hus som har jämnats in i en backe.
+    /// </summary>
+    public int NaturalHeightAt(int cornerX, int cornerY) => _natural[cornerY * (Width + 1) + cornerX];
+
+    /// <summary>Rutans lutning: skillnaden mellan dess högsta och lägsta hörn.</summary>
+    public int SlopeAt(TilePoint p) => Slope(_height, p);
+
+    private int Slope(byte[] heights, TilePoint p)
+    {
+        int i = p.Y * (Width + 1) + p.X;
+        int a = heights[i], b = heights[i + 1], c = heights[i + Width + 1], d = heights[i + Width + 2];
+        return IntMath.Max(IntMath.Max(a, b), IntMath.Max(c, d)) - IntMath.Min(IntMath.Min(a, b), IntMath.Min(c, d));
+    }
+
+    /// <summary>Höjden mitt på rutan: medelvärdet av de fyra hörnen, avrundat.</summary>
+    public int HeightOf(TilePoint p)
+    {
+        int i = p.Y * (Width + 1) + p.X;
+        return (_height[i] + _height[i + 1] + _height[i + Width + 1] + _height[i + Width + 2] + 2) / 4;
     }
 
     // ---- Granar ----
@@ -314,6 +393,20 @@ public sealed class GameMap
             h.Add((uint)_terrain[i] | (uint)_path[i] << 8 | (uint)_owner[i] << 16);
             h.Add(_occupant[i]);
             h.Add((uint)_taken[i] | (uint)_trees[i] << 8 | (uint)_crop[i] << 16);
+        }
+        // Fyra hörn i taget. Platt mark, som i kartorna före höjderna, ger en rad nollor.
+        for (int i = 0; i < _height.Length; i += 4)
+        {
+            uint four = 0;
+            for (int k = 0; k < 4 && i + k < _height.Length; k++) four |= (uint)_height[i + k] << (8 * k);
+            h.Add(four);
+        }
+        // Marken som den låg från början ändras aldrig, men den avgör var det går att bygga.
+        for (int i = 0; i < _natural.Length; i += 4)
+        {
+            uint four = 0;
+            for (int k = 0; k < 4 && i + k < _natural.Length; k++) four |= (uint)_natural[i + k] << (8 * k);
+            h.Add(four);
         }
     }
 }

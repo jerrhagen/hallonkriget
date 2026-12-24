@@ -18,7 +18,7 @@
     { "unit": "slangbellepojkarna", "max": 8 },
     { "unit": "honschocktruppen", "max": 20 },
     { "unit": "gasskvadronen", "max": 10 },
-    { "unit": "cykelkaren", "max": 4 },
+    { "unit": "cykelkaren", "max": 4, "after": 8 },
     { "unit": "rafsbrigaden", "max": 10 }
   ],
   "servers": 2,

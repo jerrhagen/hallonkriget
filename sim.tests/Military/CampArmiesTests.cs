@@ -20,7 +20,7 @@ public class CampArmiesTests
 
     /// <summary>Datafilen med de här enheterna, och utan cykelkåren i datorns plan: den som är avstängd kan inte stå där.</summary>
     private static string WithoutBicycles(string file, string units) => file == "units.json" ? units
-        : file.EndsWith("dator.json") ? Regex.Replace(TestData.Read(file), @"\{ ""unit"": ""cykelkaren"", ""max"": \d+ \},\s*", "") : TestData.Read(file);
+        : file.EndsWith("dator.json") ? Regex.Replace(TestData.Read(file), @"\{ ""unit"": ""cykelkaren""[^}]*\},\s*", "") : TestData.Read(file);
 
     // ---- Namnen och figurerna ----
 

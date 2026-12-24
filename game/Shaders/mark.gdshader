@@ -6,7 +6,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
-uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, a vatten
+uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b brant, a vatten
 uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
 uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, g grusvägen, åtta punkter per ruta (PathNet.cs)
 uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
@@ -17,9 +17,17 @@ uniform sampler2D myr : repeat_enable, filter_linear_mipmap;
 uniform sampler2D vatten : repeat_enable, filter_linear_mipmap;
 uniform sampler2D grus : repeat_enable, filter_linear_mipmap;
 uniform sampler2D sten : repeat_enable, filter_linear_mipmap;
+uniform sampler2D berg : repeat_enable, filter_linear_mipmap;
 uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
 uniform vec2 karta = vec2(64.0, 48.0);
 uniform vec2 forskjutning = vec2(0.0); // kartans egen plats i bruset, i rutor (TerrainProps.NoiseShift)
+// Höjden i varje hörn i rutnätet, en bildpunkt per hörn (Relief.cs), och ljuset (Sun.cs).
+uniform sampler2D hojd : repeat_disable, filter_linear;
+uniform vec3 ljus = vec3(-0.67, 0.32, 0.67);        // riktningen mot ljuset: x höger, y nedåt på kartan, z upp (sätts av Sun.cs)
+uniform vec3 ljus_farg = vec3(1.16, 1.12, 0.94);    // där marken vetter mot ljuset
+uniform vec3 skugg_farg = vec3(0.62, 0.68, 0.82);   // där den vetter bort
+uniform float ljus_styrka = 1.0;
+uniform float ljus_relief = 0.07;                   // lutning per steg höjd och ruta, som ljuset ser den
 
 const float WARP = 1.25;
 const vec3 BLACK = vec3(0.17, 0.13, 0.10);
@@ -27,7 +35,34 @@ const vec3 BLACK = vec3(0.17, 0.13, 0.10);
 varying vec2 ruta;
 
 void vertex() {
-	ruta = VERTEX / 128.0;
+	// Nätets hörn är lyfta efter höjden; UV är läget på marken i rutor (Relief.Surface).
+	ruta = UV;
+}
+
+// Höjden i en punkt på marken (x, i steg) och hur marken kröker sig där (y), mjukt mellan hörnen.
+vec2 hojd_i(vec2 p) {
+	vec2 n = karta + 1.0;
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	vec2 f2 = f * f;
+	vec2 f3 = f2 * f;
+	vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+	vec2 w3 = f3 / 6.0;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = 1.0 - g0;
+	vec2 h0 = (i - 0.5 + w1 / g0) / n;
+	vec2 h1 = (i + 1.5 + w3 / g1) / n;
+	return (textureLod(hojd, h0, 0.0).rg * g0.x + textureLod(hojd, vec2(h1.x, h0.y), 0.0).rg * g1.x) * g0.y
+		+ (textureLod(hojd, vec2(h0.x, h1.y), 0.0).rg * g0.x + textureLod(hojd, h1, 0.0).rg * g1.x) * g1.y;
+}
+
+// x: hur mycket ljusare (över noll) eller mörkare (under noll) marken är än plan mark, av sin lutning mot ljuset.
+// y: över noll på ett krön, under noll i en sänka, i steg.
+vec2 lutning(vec2 p) {
+	vec2 g = vec2(hojd_i(p + vec2(0.5, 0.0)).x - hojd_i(p - vec2(0.5, 0.0)).x, hojd_i(p + vec2(0.0, 0.5)).x - hojd_i(p - vec2(0.0, 0.5)).x) * ljus_relief;
+	vec3 n = normalize(vec3(-g, 1.0));
+	return vec2(dot(n, ljus) / max(ljus.z, 0.05) - 1.0, hojd_i(p).y);
 }
 
 vec4 cubic(sampler2D t, vec2 p) {
@@ -131,6 +166,21 @@ void fragment() {
 	col = mix(col, torv, m * smoothstep(-0.06, 0.16, d) * 0.55 + m * 0.40);
 	col *= 1.0 - 0.10 * rim(d, 0.09) * m;
 
+	// Branten: berg i dagen. Hällarna, sprickorna och laven är ritade i mark_berg; här läggs mossan som kryper in
+	// från gräset, torkranden och tuschkonturen där berget möter marken.
+	d = b.b - 0.42 + e * 0.34;
+	m = inside(d, 0.02, px);
+	// Hällarna ligger i bildens plan och inte i markens: en brant sida drar annars ut dem till långa skivor.
+	// Sex världspixlar per steg höjd och 128 per ruta, som Relief lyfter nätet.
+	float bergm = m;
+	vec2 bild = vec2(ruta.x, ruta.y - hojd_i(ruta).x * (6.0 / 128.0));
+	vec3 hall = texture(berg, bild / 3.2).rgb;
+	hall = mix(hall, hall * vec3(0.78, 0.92, 0.66), (1.0 - smoothstep(0.02, 0.22, d)) * smoothstep(0.40, 0.62, texture(brus, ruta / 3.1 + 0.61).g) * 0.7);
+	col = mix(col, col * vec3(0.82, 0.80, 0.72), inside(d + 0.12 + e * 0.1, 0.07, px) * 0.75);
+	col = mix(col, hall, m * 0.97);
+	col *= 1.0 - 0.22 * rim(d, 0.08) * m;
+	col = mix(col, BLACK, ink(d, px, 2.0) * smoothstep(0.26, 0.50, tork) * 0.78);
+
 	// Bar jord: gårdsplanen kring husen, skrothögen och åkern
 	vec3 mark = pigment(jord, har, k);
 	d = c.b - 0.30 + e * 0.34;
@@ -205,6 +255,22 @@ void fragment() {
 	col = mix(col, sjo, m);
 	col *= 1.0 - 0.28 * rim(d, 0.035) * m;
 	col = mix(col, BLACK, ink(d, px, 2.0) * smoothstep(0.30, 0.50, tork) * 0.72);
+
+	// Kullarna: den sida som vetter mot ljuset blir varm och ljus, den andra sval och mörk, som två laveringar.
+	// Vattnet ligger plant och tar inget ljus av lutningen.
+	// Båda är former med kant, som allt annat i målningen, och inte en mjuk toning: annars går de inte att skilja
+	// från gräsets egna solfläckar. Inne i formen blir det mörkare ju brantare det är.
+	vec2 form = lutning(ruta) * ljus_styrka * (1.0 - m);
+	float sol = smoothstep(0.07, 0.20, form.x + e * 0.05);
+	float skugga = smoothstep(0.09, 0.24, -form.x + e * 0.05);
+	// Sten tar ljuset blekare än gräs: annars blir berget sandgult i solen.
+	col *= mix(vec3(1.0), mix(ljus_farg, vec3(1.13, 1.11, 1.03), bergm), sol * (0.55 + 0.45 * clamp(form.x / 0.45, 0.0, 1.0)));
+	col *= mix(vec3(1.0), skugg_farg, skugga * (0.55 + 0.45 * clamp(-form.x / 0.60, 0.0, 1.0)));
+	// Pigmentet samlas i skuggans kant, där laveringen torkade.
+	col *= 1.0 - 0.07 * rim(-form.x - 0.09 + e * 0.05, 0.16);
+	// Krönen torkar och bleks i solen, och i sänkorna står gräset saftigt och mörkt.
+	col *= mix(vec3(1.0), mix(vec3(1.10, 1.07, 0.90), vec3(1.05, 1.04, 1.00), bergm), smoothstep(0.4, 5.0, form.y));
+	col *= mix(vec3(1.0), vec3(0.86, 0.92, 0.88), smoothstep(0.4, 5.0, -form.y));
 
 	// Målningens kant: färgen slutar ojämnt mot pappret
 	vec2 ut = min(ruta, karta - ruta);

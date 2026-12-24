@@ -42,6 +42,7 @@ public partial class BuildingView : Node2D
 
     private readonly Node2D _flat;
     private readonly ChalkRing _ring;
+    private readonly Terrace? _terrace;
     private Sprite2D? _site;
     private Node2D _house = null!;
     private HouseLife? _life;
@@ -61,7 +62,7 @@ public partial class BuildingView : Node2D
     private readonly List<string> _wanted = new();
 
     private BuildingStage? _stage;
-    private int _work = -1, _takenBy = -1;
+    private int _work = -1, _groundWork = -1, _takenBy = -1;
     private bool _onScreen = true, _firstSync = true;
     private int _turn;
     private bool _waitsForArt;
@@ -84,6 +85,12 @@ public partial class BuildingView : Node2D
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
         _flat.AddChild(_ring);
+        // Ett hus i en backe står på en avsats: stödmur där marken föll undan, skuren slänt där den reste sig.
+        if (Terrace.Wanted(building))
+        {
+            _terrace = new Terrace(building, state) { Position = Position };
+            _flat.AddChild(_terrace);
+        }
     }
 
     /// <summary>Husets bilder. De ligger i en egen metod för att WorldView ska kunna börja läsa dem innan vyn finns.</summary>
@@ -164,6 +171,7 @@ public partial class BuildingView : Node2D
         if (Building.Demolished) return;
         bool newStage = Building.Stage != _stage;
         if (newStage) SetStage();
+        _terrace?.Sync();
         if (_waitsForArt && (Building.WorkDone > 0 || _art!.Ready))
         {
             _waitsForArt = false;
@@ -174,7 +182,7 @@ public partial class BuildingView : Node2D
         if (Building.Stage is BuildingStage.Construction or BuildingStage.Demolishing)
         {
             Site?.Sync();
-            if (Building.WorkDone != _work) SetProgress();
+            if (Building.WorkDone != _work || Building.GroundWork != _groundWork) SetProgress();
         }
         // Högarna och djuren ses över var tredje gång, husen i tur och ordning: det är mycket att räkna och ändras sällan.
         bool turn = _firstSync || newStage || ++_turn % 3 == 0;
@@ -283,9 +291,10 @@ public partial class BuildingView : Node2D
     /// <summary>Tomten är utstakad tills någon börjar bygga. Pinnarna och snöret tas bort när marken är jämnad.</summary>
     private void SetProgress()
     {
-        _work = Building.WorkDone;
+        (_work, _groundWork) = (Building.WorkDone, Building.GroundWork);
         float done = Building.Def.BuildTicks == 0 ? 1 : _work / (float)Building.Def.BuildTicks;
-        _house.Visible = _work > 0;
+        // Jorden syns så fort första spadtaget är taget: antingen jämnas marken först, eller så börjar bygget direkt.
+        _house.Visible = _work > 0 || Building.GroundWork < Building.GroundWorkTotal;
         if (_site is not null && Site is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.3f - done * 14, 0, 1));
         if (_house is UnpaintedHouse plain) plain.SetProgress(done);
     }
@@ -344,6 +353,7 @@ public partial class BuildingView : Node2D
     {
         _site?.QueueFree();
         _ring.QueueFree();
+        _terrace?.QueueFree();
         QueueFree();
     }
 

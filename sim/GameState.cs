@@ -81,6 +81,7 @@ public sealed partial class GameState
             var side = state.SideOf(i);
             var quick = state.QuickStartOf(setup, i);
             home.CompleteAtOnce(side?.Stock ?? (quick is { Stock.Length: > 0 } ? quick.Stock : def.StartStock));
+            state.LevelAtOnce(home);
             var startPeople = side?.People ?? (quick is { People.Length: > 0 } ? quick.People : def.StartPeople);
             if (startPeople.Length == 0 && side is null)
             {
@@ -337,7 +338,8 @@ public sealed partial class GameState
 
     /// <summary>
     /// Kan spelaren placera byggnaden här? Hela fotavtrycket ska vara glänta som ingen annan äger
-    /// och där inget står, och dörren ska gå att nå. Ingen byggnad får stå på en annans dörr.
+    /// och där inget står, marken får inte vara för brant (IsTooSteep), och dörren ska gå att nå. Ingen byggnad
+    /// får stå på en annans dörr.
     /// </summary>
     public bool CanPlace(byte player, BuildingDef def, TilePoint origin, bool ignoreBuildable = false)
     {
@@ -350,6 +352,8 @@ public sealed partial class GameState
         foreach (var p in Building.FieldTiles(def, origin))
             if (!FreeToBuild(player, p)) return false;
 
+        // Det som ställs ut när matchen börjar står där det står: marken jämnas på en gång.
+        if (!ignoreBuildable && IsTooSteep(def, origin)) return false;
         if (def.MaxFor(_players[player].Faction) is > 0 and var most && CountOf(player, def) >= most) return false;
         var door = Building.EntranceFor(def, origin);
         if (!Map.Inside(door) || !Map.IsWalkable(door, MoveClass.Foot)) return false;
@@ -412,6 +416,7 @@ public sealed partial class GameState
         MoveDroppedFromUnder(building);
         if (Mission is not null) BlockUselessGear(building);
         SetUsefulRecipes(building);
+        PlanGroundWork(building);
         return building;
     }
 

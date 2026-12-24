@@ -33,6 +33,7 @@ public sealed partial class GameState
             if (FindSpot(player, def, home, house.Recipe) is not { } spot) continue;
             var b = AddBuilding(player, def, spot);
             b.CompleteAtOnce(house.Stock);
+            LevelAtOnce(b);
             foreach (var a in house.Input)
                 for (int i = 0; i < a.Count; i++) b.PutInput(a.Good);
             if (house.Recipe >= 0) b.SelectRecipe(house.Recipe);

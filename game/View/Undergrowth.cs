@@ -61,8 +61,11 @@ public sealed class Undergrowth
         {
             if (!p.Visible || !view.HasPoint(p.Position)) continue;
             // Kroppen utan fötterna: strån kring stövlarna döljer ingen. Lite bredare än hen är, så att växten hinner undan
+            // Vad som skymmer vad avgörs i bilden, där marken är lyft efter höjden (Lay): en buske i en sänka når inte upp
+            // framför den som står på kullen bakom.
             float half = p.FootWidth * 0.4f + 14;
-            var body = new Rect2(p.Position.X - half, p.Position.Y - p.Tall, half * 2, p.Tall * 0.72f);
+            var feet = Lay.Point(p.Position);
+            var body = new Rect2(feet.X - half, feet.Y - p.Tall, half * 2, p.Tall * 0.72f);
             var tile = WorldView.TileAt(p.Position);
             for (int dy = 0; dy <= Reach; dy++)
             for (int dx = -1; dx <= 1; dx++)
@@ -70,19 +73,20 @@ public sealed class Undergrowth
                 var at = new TilePoint(tile.X + dx, tile.Y + dy);
                 if (!_map.Inside(at) || _map.TerrainAt(at) is var terrain && !Grows(terrain)) continue;
                 for (int i = 0; _standing(at, i) is { } sprite; i++)
-                    if (sprite.Material is not null && sprite.Position.Y > p.Position.Y && Covers(sprite, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
+                    if (sprite.Material is not null && Lay.Point(sprite.Position) is var foot && foot.Y > feet.Y && Covers(sprite, foot, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
             }
         }
     }
 
     private static bool Grows(Terrain t) => t is Terrain.Forest or Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Field or Terrain.Meadow or Terrain.Bog or Terrain.Water;
 
-    private static bool Covers(Sprite2D sprite, Rect2 body, bool thicket)
+    /// <summary>foot är var växten står i bilden.</summary>
+    private static bool Covers(Sprite2D sprite, Vector2 foot, Rect2 body, bool thicket)
     {
         var size = sprite.RegionRect.Size * sprite.Scale;
         // Kronan är gles, så ramen dras in. Men revorna i ett snår böjs ut åt sidorna och får inte lägga sig över någon annan
         float side = thicket ? 0.05f : -0.14f;
-        return new Rect2(sprite.Position + sprite.Offset * sprite.Scale, size).GrowIndividual(size.X * side, -size.Y * 0.10f, size.X * side, 0).Intersects(body);
+        return new Rect2(foot + sprite.Offset * sprite.Scale, size).GrowIndividual(size.X * side, -size.Y * 0.10f, size.X * side, 0).Intersects(body);
     }
 
     private void Note((TilePoint, int) key, PersonView who)
@@ -128,7 +132,7 @@ public sealed class Undergrowth
             }
             else if (!s.Who.Person.IsMoving) s.Heading = 0;
             // Den som kommer uppifrån är strax närmare, och då måste det som växer ligga lägre
-            float below = sprite.Position.Y - s.Who.Position.Y, sinks = below < s.Below - 0.01f ? Ahead : 0;
+            float below = Lay.Point(sprite.Position).Y - Lay.Point(s.Who.Position).Y, sinks = below < s.Below - 0.01f ? Ahead : 0;
             s.Below = below;
             _openings.Add(new Opening(s.X + s.Heading * Ahead, s.Who.FootWidth * 0.5f + 5, below - sinks + s.Who.Tall * 0.32f, s.Heading));
         }

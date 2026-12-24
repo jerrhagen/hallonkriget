@@ -73,6 +73,65 @@ public sealed class Building
     /// <summary>Byggarbete i tick, utfört av hantlangare.</summary>
     public int WorkDone { get; private set; }
 
+    /// <summary>
+    /// Markarbete i tick som är kvar innan bygget kan börja: hantlangarna jämnar marken under huset i GroundStages
+    /// omgångar (GameState.Ground.cs). Noll när marken är jämn nog.
+    /// </summary>
+    public int GroundWork { get; private set; }
+
+    /// <summary>Hur mycket markarbete bygget hade från början, i tick. Noll när marken var jämn nog. För vyn, som visar hur långt jämningen har kommit.</summary>
+    public int GroundWorkTotal => GroundStageTicks * GameState.GroundStages;
+
+    /// <summary>Höjden som marken under huset jämnas till, i steg.</summary>
+    public int GroundLevel { get; private set; }
+
+    /// <summary>Så många tick markarbete går det på en omgång.</summary>
+    internal int GroundStageTicks { get; private set; }
+
+    /// <summary>
+    /// Hur långt varje hörn under och omkring huset ska flyttas, rad för rad med GameState.GroundReach hörn utanför
+    /// fotavtrycket åt varje håll. Null när inget markarbete pågår.
+    /// </summary>
+    internal int[]? GroundPlan { get; private set; }
+
+    /// <summary>Marken är ojämn: så här ska den flyttas, och så här mycket arbete krävs, i stages lika långa omgångar.</summary>
+    internal void BeginGroundWork(int level, int[] plan, int stageTicks, int stages)
+    {
+        GroundLevel = level;
+        GroundPlan = plan;
+        GroundStageTicks = stageTicks;
+        GroundWork = stageTicks * stages;
+    }
+
+    /// <summary>Ett tick markarbete. Svarar hur många omgångar som var kvar när en just blev klar, annars noll.</summary>
+    internal int AddGroundWork()
+    {
+        if (Stage != BuildingStage.Construction || GroundWork <= 0) return 0;
+        GroundWork--;
+        return GroundWork % GroundStageTicks == 0 ? GroundWork / GroundStageTicks + 1 : 0;
+    }
+
+    /// <summary>
+    /// Arbete som redan är gjort med spaden och räknas av från husets: så många tick går bygget dubbelt så fort.
+    /// Jämningen är byggets första del och inget tillägg, så ett hus i en backe tar lika mycket arbete som ett på
+    /// plan mark. Högst halva huset kan vara gjort med spaden.
+    /// </summary>
+    public int GroundCredit { get; private set; }
+
+    /// <summary>Hantlangarna har jämnat färdigt: arbetet räknas av från husets.</summary>
+    internal void GroundLevelled()
+    {
+        GroundCredit = IntMath.Min(GroundWorkTotal, Def.BuildTicks / 2);
+        GroundDone();
+    }
+
+    /// <summary>Marken är jämnad, eller huset är borta: planen behövs inte mer.</summary>
+    internal void GroundDone()
+    {
+        GroundWork = 0;
+        GroundPlan = null;
+    }
+
     /// <summary>Om byggnadens arbetare är på plats. Sätts av personerna (sim/People).</summary>
     public bool HasWorker { get; set; }
 
@@ -265,6 +324,12 @@ public sealed class Building
     {
         if (Stage != BuildingStage.Construction || WorkDone >= WorkAllowed) return false;
         WorkDone++;
+        // Det som redan är gjort med spaden: två tick i taget tills det är avräknat.
+        if (GroundCredit > 0 && WorkDone < WorkAllowed)
+        {
+            WorkDone++;
+            GroundCredit--;
+        }
         if (WorkDone < Def.BuildTicks) return false;
         Stage = BuildingStage.Done;
         return true;
@@ -307,6 +372,7 @@ public sealed class Building
     {
         Stage = BuildingStage.Ruined;
         Demolished = true;
+        GroundDone();
         WorkDone = 0;
         CycleTicksLeft = 0;
         WorkerId = -1;
@@ -791,6 +857,11 @@ public sealed class Building
         h.Add(Origin.Y);
         h.Add((byte)Stage);
         h.Add(WorkDone);
+        h.Add(GroundWork);
+        h.Add(GroundLevel);
+        h.Add(GroundStageTicks);
+        h.Add(GroundCredit);
+        if (GroundPlan is not null) h.AddSparse(GroundPlan);
         h.Add(HasWorker);
         h.Add(WorkerId);
         h.Add(Training);

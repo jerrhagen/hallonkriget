@@ -13,6 +13,23 @@
     [48, 0, 95, 47]
   ],
   "thicket": [40, 12, 55, 26],
+  "heights": {
+    "symmetry": "mirror",
+    "base": 26,
+    "rolling": 9,
+    "seed": 58,
+    "knolls": { "spacing": 11, "share": 60, "radius": [4, 7], "height": [10, 20] },
+    "features": [
+    { "hill": [15, 7, 10, 7], "height": 44 },
+    { "hill": [3, 19, 8, 9], "height": 36 },
+    { "hill": [8, 35, 9, 8], "height": 30 },
+    { "hill": [28, 44, 10, 6], "height": 20 },
+    { "hill": [22, 19, 5, 4], "height": 14 },
+    { "hill": [23, 31, 6, 5], "height": 16 },
+    { "ridge": [[47, -6], [48, 12], [47, 27], [48, 40], [47, 54]], "width": 16, "height": 36, "symmetry": "none" },
+    { "hollow": [47, 28, 5, 4], "depth": 14, "symmetry": "none" }
+    ]
+  },
   "terrain": [
     {
       "terrain": "forest",

@@ -15,8 +15,13 @@ namespace Hallonkriget.Game.View;
 ///
 /// När en match öppnas ställs bara det som syns dit med en gång. Resten kommer lite i taget i bildrutorna efter (Fill), eller
 /// när kameran når dit.
+///
+/// Bilderna har sitt läge på marken och lyfts efter höjden en gång, när de ställs dit (Lay.Stand): de står still, och
+/// tiotusen träd ska inte flyttas i varje bildruta. En rad säd skjuvas dessutom efter markens lutning i sidled. Rutan
+/// ställs om när marken under den ändras (WorldView.SyncMap). Bitarnas mått räknas på marken, och den som frågar efter
+/// det som syns ger marken som kan synas (Lay.Reach).
 /// </summary>
-public partial class Standing : Node2D
+public partial class Standing : Node2D, Lay.IDrawsWholeMap
 {
     private const int Chunk = 4;
 
@@ -104,9 +109,12 @@ public partial class Standing : Node2D
         if (_tiles[index] is { } old)
             foreach (var sprite in old) sprite.QueueFree();
         _tiles[index] = sprites.Count > 0 ? sprites : null;
+        // En rad säd är bred och följer markens lutning i sidled; ett träd står rakt.
+        float lean = _map.TerrainAt(tile) == Terrain.Field ? WorldView.Tile : 0;
         foreach (var sprite in sprites)
         {
             _chunks[chunk].AddChild(sprite);
+            Lay.Stand(sprite, lean);
             // Bara utåt: att ett träd har blivit stubbe gör biten högst lite för stor.
             var covers = (sprite.Transform * sprite.GetRect()).Grow(Sway);
             _bounds[chunk] = _bounds[chunk].HasArea() ? _bounds[chunk].Merge(covers) : covers;

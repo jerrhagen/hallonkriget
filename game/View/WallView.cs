@@ -123,7 +123,7 @@ public partial class WallView : Node2D
                 int broken = Broken;
                 // Mitten går först, sedan den ena sidan och till sist den andra.
                 for (int i = 0; i < Order.Length; i++)
-                    if ((_look & 1 << i) != 0) Piece($"{_kind}_{Order[i].Part}_{(broken > (Order[i].Part switch { "mitt" => 0, "o" or "n" => 1, _ => 2 }) ? "skadad" : "hel")}_{_variant}");
+                    if ((_look & 1 << i) != 0 && Follow(Order[i].Part)) Piece($"{_kind}_{Order[i].Part}_{(broken > (Order[i].Part switch { "mitt" => 0, "o" or "n" => 1, _ => 2 }) ? "skadad" : "hel")}_{_variant}");
                 if (broken < 2) break;
                 DrawSetTransform(new Vector2(broken == 2 ? 8 : -4, 24));
                 EffectArt.Draw(this, _rubble, Colors.White);
@@ -132,9 +132,30 @@ public partial class WallView : Node2D
                 Piece($"{_kind}_bygge");
                 // Varv för varv nerifrån
                 for (int i = 0; i < Order.Length; i++)
-                    if ((_look & 1 << i) != 0) Piece($"{_kind}_{Order[i].Part}_hel_{_variant}", Mathf.Clamp(Built * 1.05f, 0, 1));
+                    if ((_look & 1 << i) != 0 && Follow(Order[i].Part)) Piece($"{_kind}_{Order[i].Part}_hel_{_variant}", Mathf.Clamp(Built * 1.05f, 0, 1));
                 break;
         }
+    }
+
+    /// <summary>
+    /// Armen följer marken ut till rutans kant, där grannens arm tar vid: i sidled skjuvas den efter lutningen, och
+    /// i höjdled sträcks eller kortas den, eftersom en backe upp från betraktaren syns kortare (Relief).
+    /// </summary>
+    private bool Follow(string part)
+    {
+        const float half = WorldView.Tile / 2f;
+        var at = WorldView.TileCenter(Building.Origin);
+        float here = Lay.Height(at);
+        var t = Transform2D.Identity;
+        switch (part)
+        {
+            case "o": t.X = new Vector2(1, (here - Lay.Height(at + new Vector2(half, 0))) / half); break;
+            case "v": t.X = new Vector2(1, (Lay.Height(at - new Vector2(half, 0)) - here) / half); break;
+            case "n": t.Y = new Vector2(0, 1 + (Lay.Height(at - new Vector2(0, half)) - here) / half); break;
+            case "s": t.Y = new Vector2(0, 1 - (Lay.Height(at + new Vector2(0, half)) - here) / half); break;
+        }
+        DrawSetTransformMatrix(t);
+        return true;
     }
 
     /// <summary>En bit av muren. share är hur stor del av den som syns, räknat nerifrån.</summary>

@@ -81,6 +81,111 @@ public class SkirmishMapTests
         }
     }
 
+    /// <summary>Alla kartor för två eller fler har höjder, Grannarna också.</summary>
+    public static readonly TheoryData<string, int> Hilly = new()
+    {
+        { "grannarna", 2 }, { "slatten", 2 }, { "skogstjarnen", 2 }, { "myrbacken", 2 }, { "hallonbacken", 4 },
+    };
+
+    /// <summary>
+    /// Kullarna står likadant hos alla. I kartfilen är höjden i varje hörn nära stugan en spegelbild av den första
+    /// gårdens (ett par steg när, där en fri sjös sänka når in). Av gläntan där gården byggs först är lika stor del jämn
+    /// hos alla, och av gläntan omkring går lika stor del att bygga på. Längre bort får landskapet vara sitt eget.
+    /// </summary>
+    [Theory, MemberData(nameof(Hilly))]
+    public void TheHillsAreTheSameAroundEveryFarm(string id, int farms)
+    {
+        var def = TestData.Map(id);
+        var s = Start(id);
+        var map = s.Map;
+        var even = new int[farms];
+        var buildable = new int[farms];
+        for (int i = 0; i < farms; i++)
+        {
+            List<TilePoint> Around(int within) => map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Clearing && map.OwnerAt(p) == i && Distance(p, HomeMiddle(s, i)) <= within).ToList();
+            // Där gården byggs först ska lika mycket vara jämnt. Längre ut är landskapet fritt, men lika mycket ska gå att bygga på.
+            var core = Around(16);
+            var wide = Around(24);
+            even[i] = 100 * core.Count(p => map.SlopeAt(p) <= TerrainRules.EvenEnough) / core.Count;
+            buildable[i] = 100 * wide.Count(p => map.SlopeAt(p) <= TerrainRules.MaxBuildSlope) / wide.Count;
+        }
+        Assert.True(buildable.Max() - buildable.Min() <= 3, $"procent av gläntan inom 24 rutor som går att bygga på: {string.Join(", ", buildable)}");
+        Assert.True(even.Max() - even.Min() <= 3, $"procent av gläntan inom 16 rutor som är jämn: {string.Join(", ", even)}");
+
+        int Height(int x, int y) => def.Heights[y * (def.Width + 1) + x];
+        var home = Middle(def.Starts[0]);
+        for (int i = 1; i < farms; i++)
+        {
+            bool east = i is 1 or 2, south = i is 2 or 3;
+            int different = 0;
+            for (int y = 0; y <= def.Height; y++)
+            for (int x = 0; x <= def.Width; x++)
+            {
+                int here = Height(x, y), there = Height(east ? def.Width - x : x, south ? def.Height - y : y);
+                // Hörnet hör till de fyra rutorna omkring det. Stugans mitt ligger en halv ruta från hörnen.
+                int away = Math.Max(Math.Abs(2 * x - 2 * home.X - 1), Math.Abs(2 * y - 2 * home.Y - 1)) / 2;
+                if (away <= 8) Assert.True(here == there, $"hörnet {x},{y} är {here}, men {there} hos gård {i}");
+                else if (away <= 11) Assert.True(Math.Abs(here - there) <= 3, $"hörnet {x},{y} är {here}, men {there} hos gård {i}");
+                else if (here != there) different++;
+            }
+            Assert.True(different > 200, $"bara {different} hörn skiljer sig hos gård {i}: höjderna är ett mönster");
+        }
+    }
+
+    /// <summary>
+    /// Det ska synas att kartan är kuperad: det skiljer minst trettio steg mellan lägst och högst, minst en tiondel av
+    /// gläntan lutar så att marken måste jämnas, och ändå går det mesta att bygga på. Gårdsplanen är plan.
+    /// </summary>
+    [Theory, MemberData(nameof(Hilly))]
+    public void TheMapHasHillsAndStillRoomToBuild(string id, int farms)
+    {
+        var s = Start(id);
+        var map = s.Map;
+        int low = int.MaxValue, high = 0;
+        for (int y = 0; y <= map.Height; y++)
+        for (int x = 0; x <= map.Width; x++)
+            (low, high) = (Math.Min(low, map.HeightAt(x, y)), Math.Max(high, map.HeightAt(x, y)));
+        Assert.True(high - low >= 30, $"{id}: bara {high - low} steg mellan lägst och högst");
+
+        var clearing = map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Clearing).ToList();
+        int sloping = clearing.Count(p => map.SlopeAt(p) > TerrainRules.EvenEnough), steep = clearing.Count(p => map.SlopeAt(p) > TerrainRules.MaxBuildSlope);
+        Assert.True(sloping * 10 >= clearing.Count, $"{id}: bara {sloping} av {clearing.Count} gläntrutor lutar");
+        Assert.True(steep * 8 <= clearing.Count, $"{id}: {steep} av {clearing.Count} gläntrutor är för branta att bygga på");
+        for (int i = 0; i < farms; i++)
+        {
+            var home = HomeMiddle(s, i);
+            foreach (var p in map.AllTiles().Where(p => Distance(p, home) <= 3))
+                Assert.True(map.SlopeAt(p) <= TerrainRules.EvenEnough, $"{id}: gårdsplanen lutar {map.SlopeAt(p)} på {p}");
+        }
+        // Ingen brant stänger vägen mellan gårdarna, varken till fots eller med traktor.
+        var paths = new Pathfinder(map);
+        for (int i = 1; i < farms; i++)
+        foreach (var move in new[] { MoveClass.Foot, MoveClass.Vehicle })
+            Assert.True(paths.CanReach(Home(s, 0).Entrance, Home(s, i).Entrance, move), $"{id}: gård {i} går inte att nå");
+    }
+
+    /// <summary>
+    /// Där gården byggs går varje glänta att jämna och bygga på, och där står inget berg. Annars får datorn ställa husen
+    /// på andra ställen än på en platt karta, vägarna blir längre och balansen en annan: en för brant kulle elva rutor
+    /// från stugan på Grannarna flyttade Lillstugan, och datorn klarade ett tidigt anfall i 78 procent av 256 matcher
+    /// mot 86.
+    /// </summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void WhereTheFarmIsBuiltTheGroundCanAlwaysBeLevelled(string id, int farms)
+    {
+        var s = Start(id);
+        var map = s.Map;
+        for (int i = 0; i < farms; i++)
+        {
+            var home = HomeMiddle(s, i);
+            foreach (var p in map.AllTiles().Where(p => (p.X - home.X) * (p.X - home.X) + (p.Y - home.Y) * (p.Y - home.Y) <= 20 * 20))
+            {
+                if (map.TerrainAt(p) == Terrain.Clearing) Assert.True(map.SlopeAt(p) <= TerrainRules.MaxBuildSlope, $"{id}: {p} vid gård {i} lutar {map.SlopeAt(p)} och går inte att bygga på");
+                if ((p.X - home.X) * (p.X - home.X) + (p.Y - home.Y) * (p.Y - home.Y) <= 16 * 16) Assert.True(map.TerrainAt(p) != Terrain.Cliff, $"{id}: berg i dagen på {p}, mitt i gård {i}");
+            }
+        }
+    }
+
     /// <summary>Längre bort behöver marken inte vara lika, men ingen ska ha mycket mer än en annan av det som en gård lever av.</summary>
     [Theory, MemberData(nameof(Maps))]
     public void NoFarmHasMuchMoreThanAnother(string id, int farms)
