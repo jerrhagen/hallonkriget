@@ -61,7 +61,7 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         }
         if (unit.Fuel is { } tank && members.All(p => p.Fuel <= 0)) return new(Kind.OutOfFuel, "Slut på bensin.", Icons.Good(hud.Data, tank.Good));
         if (unit.IsRanged && members.All(p => p.Shots == 0))
-            return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
+            return new(Kind.OutOfShots, unit.Hero ? "Slut på skott. Går hem och laddar." : IsAmmoLocked(hud, unit) ? $"Slut på skott. Spärrat i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : IsAmmoGone(hud, unit) ? $"Slut på skott. Saknas i logen: {hud.Data.Goods[unit.Ammo!.Good].Name.ToLowerInvariant()}." : "Slut på skott. Hämtar i logen.", unit.Ammo is { } ammo ? Icons.Good(hud.Data, ammo.Good) : Icons.Symbol("patron"));
         if (members.Any(p => p.Job is PersonJob.ToEat or PersonJob.Eating))
             return members.All(p => p.Job is PersonJob.ToEat or PersonJob.Eating) ? new(Kind.Eats, members.All(p => p.Job == PersonJob.Eating) ? "Sitter och äter." : "Går och äter.", food) : new(Kind.Eats, "En del äter.", food);
         if (members.Any(p => p.MealDue)) return new(Kind.WaitsForFood, "Väntar på maten.", food);
@@ -90,6 +90,10 @@ public sealed record GroupStatus(GroupStatus.Kind What, string Text, string Icon
         var lofts = hud.MyBuildings.Where(b => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken).ToList();
         return unit.Ammo is { } ammo && lofts.Count > 0 && lofts.All(b => b.InputCount(ammo.Good) == 0 && hud.Waiting.IsBlocked(b, ammo.Good) && !hud.Waiting.OpensByItself(b, ammo.Good));
     }
+
+    /// <summary>Finns det ingen ammunition i någon loge står de där och väntar, och det kan ta en hel match om ingen gör ny.</summary>
+    private static bool IsAmmoGone(Hud hud, UnitDef unit) =>
+        unit.Ammo is { } ammo && hud.MyBuildings.Where(b => b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken).All(b => b.InputCount(ammo.Good) == 0);
 
     private static GroupStatus Coffee(Hud hud, List<Person> members)
     {

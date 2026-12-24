@@ -112,7 +112,7 @@ public sealed class Advisor
     public const int CheckInterval = GameState.TicksPerSecond;
 
     /// <summary>Så länge väntar nästa råd, så att det förra hinner läsas, längre när det förra bara sägs en gång, och så lång tid går det innan ett råd sägs för andra gången.</summary>
-    public const int LessonPause = 8 * GameState.TicksPerSecond, OncePause = 20 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
+    public const int LessonPause = 12 * GameState.TicksPerSecond, OncePause = 20 * GameState.TicksPerSecond, LessonRepeat = 90 * GameState.TicksPerSecond;
 
     /// <summary>Så många gånger sägs ett råd eller en varning. Den som inte vill dra en stig ska få höra resten, och inte höra det igen.</summary>
     public const int MostTimes = 2;
