@@ -15,7 +15,7 @@ public sealed partial class GameState
     /// <summary>Färre än så här på gården, och det behövs mer också när ingen har frågat efter varan.</summary>
     private const int EnoughOfAGood = Building.StockLimit;
 
-    private Func<Building, int, RecipeNeed>? _needFor;
+    [Replay.NotSaved] private Func<Building, int, RecipeNeed>? _needFor;
 
     /// <summary>Per spelare och slags hus: vilka recept spelaren har nytta av. Uträknat ur lägret, uppdraget och husen.</summary>
     private bool[][]?[]? _usefulRecipes;

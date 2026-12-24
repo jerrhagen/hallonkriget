@@ -410,6 +410,8 @@ public sealed class MapTools
     public string ScoutHint()
     {
         if (!_hud.ScoutSelected || Current != Tool.None || !State.Map.Inside(Hover)) return "";
+        // Han svarar den som klickade. Då är det hans rad som gäller.
+        if (_hud.MascotAt(Mouse) is { Says: not null }) return "";
         if (!State.CanSendScout(_hud.Me)) return $"{_hud.ScoutName} är borta en stund.";
         bool cat = _hud.Faction == Faction.Torpet;
         if (BuildingAt(Hover) is not { Def.IsWall: false, Stage: BuildingStage.Done } b)

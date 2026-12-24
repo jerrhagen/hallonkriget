@@ -153,6 +153,12 @@ public sealed class MatchMemory
         }
     }
 
+    /// <summary>Så många gånger spelaren har klickat på den egna Sixten eller Major. Räknas av vyn (Secrets), och finns inte i reprisen.</summary>
+    public int Pokes { get; set; }
+
+    /// <summary>När spelaren såg älgen gå förbi. Också från vyn.</summary>
+    public int? ElkAt { get; set; }
+
     /// <summary>När vi senast byggde klart ett hus av det slaget, eller -1.</summary>
     public int BuiltAt(int building) => _built.GetValueOrDefault(building, -1);
 

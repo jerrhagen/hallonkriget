@@ -188,6 +188,27 @@ public class TeamTests
         Assert.True(HomeOf(s, 0).OutputCount(planks) > left);
     }
 
+    /// <summary>Ögonblicksbilden (sparfilen, och hoppen i en repris) har med lagen och lassen som är på väg.</summary>
+    [Fact]
+    public void ASavedMatchRemembersTheTeamsAndTheLoads()
+    {
+        var s = TwoAgainstTwo();
+        int coffee = s.Data.GoodIndex("kaffe");
+        HomeOf(s, 0).CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(coffee, 8) });
+        Give(s, 0, CommandType.SendGoods, 1, coffee, 5);
+        Assert.Single(s.Parcels);
+        var copy = Hallonkriget.Sim.Replay.Snapshot.Read<GameState>(Hallonkriget.Sim.Replay.Snapshot.Write(s, s.Data), s.Data);
+        Assert.Equal(s.Parcels, copy.Parcels);
+        Assert.True(copy.AreTeammates(0, 1));
+        for (int i = 0; i <= GameState.ParcelTicks; i++)
+        {
+            s.Tick(None);
+            copy.Tick(None);
+            Assert.Equal(s.Hash(), copy.Hash());
+        }
+        Assert.Empty(copy.Parcels);
+    }
+
     [Fact]
     public void AHumanGetsTheFarmBack()
     {

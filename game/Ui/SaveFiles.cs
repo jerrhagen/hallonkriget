@@ -120,7 +120,7 @@ public static class SaveFiles
     /// <summary>Skriver först till en tillfällig fil, så att ett avbrott inte förstör det förra sparet.</summary>
     public static void Save(IMatch match, string path)
     {
-        AutoSaves.WriteSafely(path, match.Replay.ToBytes());
+        AutoSaves.WriteSafely(path, match.Pack()());
         // Sparet är det viktiga. Går bilden inte att skriva står raden utan.
         if (Photograph?.Invoke() is { } picture) picture(path);
         else File.Delete(PictureOf(path));

@@ -34,6 +34,9 @@ public sealed partial class GameState
     /// <summary>Rutan i närstriden som en soldat är på väg till (id + 1), så att två av samma sida inte väljer samma.</summary>
     private int[] _claimed = Array.Empty<int>();
 
+    /// <summary>Rutorna där något står i de fyra ovanför. Bara de nollställs i nästa tick: på en stor karta kostade det annars mer än striden.</summary>
+    private readonly List<int> _noted = new();
+
     private void NoteSoldiers()
     {
         if (_soldierAt.Length == 0)
@@ -45,9 +48,9 @@ public sealed partial class GameState
         }
         else
         {
-            Array.Clear(_soldierAt);
-            Array.Clear(_soldiersOn);
-            Array.Clear(_claimed);
+            foreach (int tile in _noted) _soldierAt[tile] = _soldiersOn[tile] = 0;
+            foreach (int tile in _noted) _claimed[tile] = 0;
+            _noted.Clear();
         }
         foreach (var p in _people) p.Pursuers = 0;
         foreach (var p in _people)
@@ -65,7 +68,7 @@ public sealed partial class GameState
 
     private void Enter(Person p, int tile)
     {
-        _soldiersOn[tile]++;
+        if (_soldiersOn[tile]++ == 0) _noted.Add(tile);
         if (_soldierAt[tile] != 0) return;
         _soldierAt[tile] = p.Id + 1;
         _soldierOwner[tile] = p.Owner;
@@ -74,7 +77,9 @@ public sealed partial class GameState
     private void Claim(Person p, TilePoint t)
     {
         ref int who = ref _claimed[Map.Index(t)];
-        if (who == 0) who = p.Id + 1;
+        if (who != 0) return;
+        who = p.Id + 1;
+        _noted.Add(Map.Index(t));
     }
 
     /// <summary>Soldaten tar ett steg: kartan över vem som är var följer med.</summary>

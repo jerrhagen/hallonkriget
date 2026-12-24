@@ -512,6 +512,12 @@ public partial class Hud : CanvasLayer
         if (group >= 0) World.Answer(State.Groups[group]);
     }
 
+    /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
+    public void Report(string line, TilePoint? at, bool aloud = false) => _narrator.Report(line, at, aloud);
+
+    /// <summary>Klockan som berättaren säger den: "14.10".</summary>
+    public string ClockNow() => Catalog.Clock(State.TickCount).Split(' ')[1].Replace(':', '.');
+
     /// <summary>Ett besked överst på skärmen, som att spelet är sparat.</summary>
     public void Notify(string line) => _narrator.Notify(line);
 
@@ -790,6 +796,7 @@ public partial class Hud : CanvasLayer
             return (who, odd ?? now.Text, now.Color);
         }
         if (MascotAt(Tools.Mouse) is { } mascot) return (mascot.Called, mascot.Doing, Style.Faded);
+        if (World.Secrets?.HintAt(Tools.Mouse) is { } secret) return (secret.Name, secret.Text, Style.Faded);
         if (person is { Unit: < 0 })
         {
             string who = $"{NameOf(person)}, {NarratorLines.Small(PersonTexts.Trade(State, person))}";

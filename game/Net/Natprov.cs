@@ -138,7 +138,7 @@ public partial class Natprov : Node
 
     private void SaveReplay()
     {
-        if (_args.TryGetValue("repris", out var path)) _match!.Save(path);
+        if (_args.TryGetValue("repris", out var path)) File.WriteAllBytes(path, _match!.Pack()());
     }
 
     public override void _Process(double delta)

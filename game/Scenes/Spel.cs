@@ -26,6 +26,7 @@ namespace Hallonkriget.Game;
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958. --takt=8 låter
 /// matchen gå åtta gånger fortare (samma i alla fönster).
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
+/// --matare=5 mäter fem sekunder, skriver vad en bildruta kostar och avslutar (Matare.cs).
 /// </summary>
 public partial class Spel : Node
 {
@@ -44,6 +45,7 @@ public partial class Spel : Node
         var args = Arguments.Parse();
         // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
         GD.Print($"Hallonkriget {GameVersion.Current}");
+        View.WarmStart.Begin();
         bool staged = Regi.IsWanted(args);
         if (args.TryGetValue("takt", out var pace)) NetGame.Pace = int.Parse(pace);
         // Före allt annat: på en skärmbild frågas ingen router, och inga riktiga adresser visas.
@@ -66,8 +68,9 @@ public partial class Spel : Node
         else if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
         else if (args.TryGetValue("titta", out var film)) Watch(() => ReplayMatch.Load(film, _data).At(args.TryGetValue("spola", out var to) ? (int)(float.Parse(to, System.Globalization.CultureInfo.InvariantCulture) * 60 * Hallonkriget.Sim.GameState.TicksPerSecond) : 0), null);
-        else ShowFarm(new Gard { Name = "Gard", Args = args });
+        else ShowFarm(new Gard { Name = "Gard", Data = _data, Args = args });
         if (regi is not null) AddChild(regi);
+        if (args.ContainsKey("matare")) AddChild(new Matare(args));
     }
 
     public override void _ExitTree()
@@ -95,7 +98,7 @@ public partial class Spel : Node
     private void ShowMenu(string page = "")
     {
         var menu = new MainMenu(_data, page) { Name = "Huvudmeny", BookTopicWanted = Arguments.Parse().TryGetValue("bok", out var topic) ? BookTopic.Named(_data, BookPage.Read(_data), topic) : null };
-        menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
+        menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = choice });
         menu.LoadRequested += Load;
         menu.WatchRequested += path => Watch(() => ReplayMatch.Load(path, _data), null);
         menu.CampaignRequested += () => ShowTable();
@@ -108,7 +111,7 @@ public partial class Spel : Node
     private void ShowTable(string after = "", string at = "")
     {
         var table = new CampaignTable(_data, after, at) { Name = "Kartbord" };
-        table.StartRequested += m => ShowStory(new[] { Storybook.Before(m) }, "Till gården", () => ShowFarm(new Gard { Name = "Gard", Choice = MatchChoice.ForMission(m.Id) }));
+        table.StartRequested += m => ShowStory(new[] { Storybook.Before(m) }, "Till gården", () => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = MatchChoice.ForMission(m.Id) }));
         table.ReadRequested += (m, pages) => ShowStory(pages, "Till kartbordet", () => ShowTable(at: m.Id));
         table.MenuRequested += () => ShowMenu();
         Show(table);
@@ -165,7 +168,7 @@ public partial class Spel : Node
         farm.StoryRequested += id => ShowStory(Storybook.Following(_data, _data.Campaign.Find(id)!), "Till kartbordet", () => ShowTable(id));
         farm.MenuRequested += () => ShowMenu();
         farm.LobbyRequested += () => ShowMenu("flera");
-        farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
+        farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = choice });
         farm.LoadRequested += Load;
         farm.ReplaysRequested += () => ShowMenu("repriser");
         farm.JumpRequested += (tick, player) => Watch(() =>
@@ -178,8 +181,9 @@ public partial class Spel : Node
     }
 
     /// <summary>
-    /// Att ladda är att spela upp matchen från början, vilket tar några sekunder för en lång match. Det görs
-    /// vid sidan av, så att fönstret inte fryser. Det man kom ifrån ligger kvar tills matchen är klar.
+    /// Oftast läses ögonblicksbilden i sparfilen, på mindre än en tiondels sekund. Är den från en annan version av spelet
+    /// spelas matchen upp från början i stället, och det kan ta många sekunder. Därför görs det vid sidan av, så att
+    /// fönstret inte fryser. Det man kom ifrån ligger kvar tills matchen är klar.
     /// </summary>
     private void Load(string path) => Prepare(() =>
     {

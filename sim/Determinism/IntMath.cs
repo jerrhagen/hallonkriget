@@ -9,9 +9,10 @@ public static class IntMath
         if (value < 0) throw new System.ArgumentOutOfRangeException(nameof(value));
         if (value < 2) return value;
 
-        // Newtons metod med heltal. Startar över roten och går nedåt.
-        long x = value;
-        long y = (x >> 1) + (x & 1);
+        // Newtons metod med heltal, uppifrån och ner. Talet är mindre än två upphöjt till antalet bitar, så två upphöjt till
+        // hälften av dem ligger över roten, och nära den: fyra eller fem varv räcker.
+        long x = long.MaxValue;
+        long y = 1L << ((65 - System.Numerics.BitOperations.LeadingZeroCount((ulong)value)) / 2);
         while (y < x)
         {
             x = y;

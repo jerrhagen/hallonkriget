@@ -24,7 +24,7 @@ public sealed class AutoSavesTests : IDisposable
     {
         var saves = new AutoSaves(_folder, every: 10);
         int asked = 0;
-        byte[] Match() { asked++; return Bytes("match"); }
+        Func<byte[]> Match() { asked++; return () => Bytes("match"); }
 
         for (int i = 0; i < 9; i++) saves.Update(1, Match);
         Assert.Equal(0, asked);
@@ -86,7 +86,7 @@ public sealed class AutoSavesTests : IDisposable
     public void A_match_that_ends_as_it_should_leaves_no_mark()
     {
         var saves = new AutoSaves(_folder, every: 1);
-        saves.Update(1, () => Bytes("match"));
+        saves.Update(1, () => () => Bytes("match"));
         saves.Finish();
         Assert.Single(Files("auto_*.hkr"));
         Assert.False(AutoSaves.WasInterrupted(_folder));
@@ -97,7 +97,7 @@ public sealed class AutoSavesTests : IDisposable
     public void A_game_that_is_gone_without_finishing_was_interrupted()
     {
         var saves = new AutoSaves(_folder, every: 1);
-        saves.Update(1, () => Bytes("match"));
+        saves.Update(1, () => () => Bytes("match"));
         saves.Wait();
         // Den som spelar just nu är igång: det är ingen krasch, bara ett spel till på samma dator.
         Assert.False(AutoSaves.WasInterrupted(_folder));
@@ -126,9 +126,9 @@ public sealed class AutoSavesTests : IDisposable
         var saves = new AutoSaves(_folder, every: 1, replay);
         foreach (string part in new[] { "början", "mera" })
         {
-            saves.Update(1, () => Bytes(part));
+            saves.Update(1, () => () => Bytes(part));
             saves.Wait();
-            saves.Update(0, () => Bytes("fel"));
+            saves.Update(0, () => () => Bytes("fel"));
         }
         Assert.Equal("kvallen.hkr", Assert.Single(Files("*")));
         Assert.Equal(Bytes("mera"), File.ReadAllBytes(replay));
@@ -152,10 +152,10 @@ public sealed class AutoSavesTests : IDisposable
         saves.Failed += told.Add;
         for (int i = 0; i < 5; i++)
         {
-            saves.Update(1, () => Bytes("match"));
+            saves.Update(1, () => () => Bytes("match"));
             saves.Wait();
         }
-        saves.Update(0, () => Bytes("match"));
+        saves.Update(0, () => () => Bytes("match"));
         Assert.Single(told);
         saves.Finish();
     }

@@ -21,15 +21,18 @@
     <ProjectReference Include="..\sim\Hallonkriget.Sim.csproj" />
   </ItemGroup>
 
-  <!-- Dagboken efter matchen och tidningen mellan uppdragen hör till gränssnittet, men de här filerna klarar sig utan Godot och provas i Diary/ och Campaign/. -->
+  <!-- Dagboken efter matchen och tidningen mellan uppdragen hör till gränssnittet, men de här filerna klarar sig utan Godot och provas i Diary/ och Campaign/. Sparfilen provas i Replay/. -->
   <ItemGroup>
     <Compile Include="..\game\Ui\NarratorLines.cs;..\game\Ui\MatchMemory.cs;..\game\Ui\DiaryWriter.cs;..\game\Ui\NewspaperWriter.cs;..\game\Ui\BattleReport.cs" LinkBase="Diary\Ui" />
+    <Compile Include="..\game\Net\SaveFile.cs" LinkBase="Replay\Net" />
     <!-- Personens namn och det som sägs om hen. -->
     <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs" LinkBase="Diary\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
     <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
     <!-- Repriserna att titta på. -->
     <Compile Include="..\game\Net\IMatch.cs;..\game\Net\ReplayMatch.cs" LinkBase="Replay\Net" />
+    <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->
+    <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
   </ItemGroup>
 
   <ItemGroup>

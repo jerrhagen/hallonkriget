@@ -55,6 +55,25 @@ Målet är fyra kompisar på fyra olika uppkopplingar en kväll. **Ingen männis
 - *Att hoppa framåt är att räkna vidare, och bakåt att räkna om från början.* Det tar några sekunder i en lång match. Sparade mellanlägen hade gått fortare men krävt att hela tillståndet går att skriva ner, och det går det inte i dag.
 - *Byta ögon* visar den spelarens förråd, folk och besked. Kartan är densamma, för spelet har ingen dimma.
 
+## 2026-12-24: Det gömda (F12)
+
+Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och bilderna heter `docs/stilprov/gomt-*`. Ändringsloggen säger bara att det finns något.
+
+**Bara vy och ljud.** Inget av det finns i reglerna, kontrollsumman, reprisen eller nätspelet. Matchens frö bestämmer vad som händer och när, så samma match har samma saker gömda, men mot andra får var och en sina egna. Ett klick på något gömt gör också det som klicket annars skulle ha gjort.
+
+**Får aldrig vara i vägen.**
+
+- *Ingen skylt för den som bygger nära.* Radion sade en rad var elfte sekund så länge man var inzoomad på sin egen stuga. Nu växer pausen för den som sitter kvar, upp till fyrtiofem sekunder.
+- *Aldrig bakom papper.* Det som kommer fram i bilden väljer en plats där topplisten, ställningen och rådgivarens bubbla inte ligger över (`Secrets.InTheClear`).
+- *Tröttnar gör man på riktigt.* Den som har klickat bort Sixten eller Major får klara sig utan honom en dryg minut, också när rådgivaren varnar för något. Bara riktig fara går före.
+- *De gamla tomtarna* är figurerna som spelet hade innan de ritades om (F10), med bollnäsa och toppluva. De kommer på julafton, ställer ner gröten och går hem. Resten av året är de borta, som bestämt.
+
+**Radion står i fönstret** på det egna huset, vilken gård man än spelar, också för den som inte lyssnar. Det som bara finns som text är ingen upptäckt.
+
+**Årets dagar följer datorns klocka**, inte spelets. Kriget pågår i juli, men den som spelar på julafton är den som ska få besök. Matcher som startas från kommandoraden har alltid en vanlig måndag: annars hade handbokens bilder och trailern fått tomtar när de togs om i dag.
+
+**Natten är förberedd men inte byggd.** Det som ska lysa har ett sken som är osynligt tills någon säger att det är mörkt. Vad F15 behöver göra står under På natten i `docs/gomt.md`.
+
 ## 2026-12-24: Styrningen flyttar till molnet
 
 Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
@@ -63,6 +82,40 @@ Arons dator kraschade natten mot den 24 december medan han var bortrest. Session
 - Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
 - Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
 - Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+
+## 2026-12-23: Prestanda och laddtider (F19), första delen
+
+Mål: spelet ska ladda fort och aldrig hacka på en vanlig bärbar dator som är några år gammal. Reglerna är orörda: de två GoldenHash är desamma som på main, och `sim.cli prestanda summor` ger samma kontrollsummor som main i 20 matcher och uppdrag.
+
+Före är main (vyn mot `0702a28`, resten mot `8604479`; `sim/` skiljer inte i det som mäts), efter är grenen, mätt med samma verktyg på samma dator (Linux, fyra kärnor, inget grafikkort). Tiderna i ett tick och i striden är mikrosekunder; ett tick får ta högst 100 000. En bildruta är spelets eget arbete, utan grafikkortets; i 60 bilder per sekund får allt tillsammans ta 16,7 ms.
+
+| | Före | Efter |
+| --- | --- | --- |
+| Ladda en match på `hallonbacken` i ett nystartat program, 30 / 60 / 120 minuter | 1 971 / 8 883 / 32 638 ms | 68 / 66 / 72 ms |
+| Samma match sparad av en annan version av spelet (reprisen spelas) | samma som ovan | 934 / 4 671 / 15 446 ms |
+| Matchen står still när den sparas | 0,1–0,3 ms | 7 / 9 / 9 ms |
+| Sparfilens storlek | 7 / 9 / 13 kB | 40 / 64 / 78 kB |
+| Tick med fyra gårdar, medel per halvtimme i två timmar | 87, 295, 459, 558 | 37, 193, 259, 305 |
+| Sista halvtimmen: 99 % / sämsta | 3 760 / 32 570 | 1 095 / 7 200 |
+| Strid 60 mot 60, första minuten: medel / 99 % / sämsta | 106–148 / 642–802 / 2 088–2 448 | 92–93 / 391–419 / 1 162–1 267 |
+| En bildruta i en ny match, inzoomning 0,7: medel / 99 % / sämsta | 4,1 / 26,1 / 28,0 ms | 2,0 / 6,6 / 8,0 ms |
+| Efter en timme med fyra gårdar, nära (1,7) | 4,6 / 22,2 / 25,3 ms | 2,4 / 8,1 / 8,7 ms |
+| Efter en timme, normalt (1,0) | 4,6 / 21,8 / 30,4 ms | 2,5 / 9,1 / 13,9 ms |
+| Efter en timme, helt utzoomat (0,2) | 5,0 / 21,9 / 25,2 ms | 3,3 / 9,5 / 13,0 ms |
+| Ritanrop efter en timme, inzoomning 1,7 / 1,0 / 0,2 | 1 101 / 1 122 / 3 151 | 177 / 203 / 1 620 |
+
+- **Sparfilen är reprisen och en ögonblicksbild** (`sim/Replay/Snapshot.cs`, `game/Net/SaveFile.cs`). Bilden gäller bara samma bygge av spelet. I ett annat bygge spelas reprisen, precis som förut, så en gammal sparfil slutar aldrig att fungera av att bilden inte går att läsa. Nätmatcher sparar bara reprisen.
+- **Det kostar att spara:** matchen står still medan den skrivs av, 9 ms efter en timme med fyra gårdar. Det är en halv bildruta var femte minut. Packningen och skrivningen till disken görs på en egen tråd, också när spelet sparar av sig självt.
+- **Det som växer i en lång match** är folket, husen och de tomma grupperna: 472 grupper efter två timmar, varav 25 lever. De tomma räknas inte längre med i marschen. Resten av tillväxten är att gårdarna är större, och den planar ut.
+- **Sökvägarna** använder fack per kostnad i stället för en hög. Spejarens omväg räknas med två genomgångar av kartan i stället för med femtio sökvägar.
+- **Striden** nollställer bara de rutor där någon har stått, och datorn räknar inte ut en väg när svaret redan är givet.
+- **Det som står på marken ritas i bitar** (`game/View/Standing.cs`), så att ett träd som växer inte kostar en hel bildruta.
+- **Granarnas ton skickas med i ritkommandot** (`game/View/TintedSprite.cs`). Motorn ritar grannar ur samma ark i ett svep, men inte när deras `Modulate` skiljer sig. Den som lägger till många bilder med egen ton gör likadant.
+- **Minikartan ritas i ett svep per lager** (`game/Ui/InkBatch.cs`). Den stod för 923 av de 1 083 ritanropen vid normal inzoomning.
+- **Personerna i vyn minns sin plats själva**, och den som är långt utanför bilden är gömd i motorn. En fråga till motorn kostar mycket mer än ett fält.
+- Ett nytt fält i tillståndet följer med i bilden av sig självt. `SaveFileTests` sparar mitt i en stormning, i närstriden och vid snåret, laddar, och jämför `Hash()` i varje tick i 100 tick.
+
+**Kvar till nästa del:** tiden det tar att bygga upp vyn när en match öppnas (1,7 s, nu när själva laddningen är borta), figurerna på långt håll, storleken på det exporterade spelet, minnet, och målen som tester.
 
 ## 2026-12-23: Trailern (F22)
 

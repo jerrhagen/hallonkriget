@@ -73,6 +73,18 @@ public partial class HousePart : Node2D
     /// <summary>Redan i gång när spelet börjar visas.</summary>
     public void StartAtOnce() => _power = 1;
 
+    /// <summary>Vänd åt andra hållet kring sitt fäste, som fågelskrämman på sin påle. Bara tyg och löv, som inte räknas om här.</summary>
+    public bool Turned
+    {
+        get => Scale.X < 0;
+        set => Scale = new Vector2(value ? -1 : 1, 1);
+    }
+
+    /// <summary>Någon har petat på vindflöjeln: den snurrar några varv innan den hittar vinden igen.</summary>
+    public void Whirl() => _whirl = Mathf.Min(_whirl + 3.2f, 8);
+
+    private float _whirl;
+
     /// <summary>on: det som delen hör till är i gång. clock är husets egen klocka, så att vippan och hinken går i takt. open är hur öppen dörren är.</summary>
     public void Advance(float seconds, float clock, bool on, float open, float wind)
     {
@@ -124,6 +136,14 @@ public partial class HousePart : Node2D
                 break;
             case "flojel":
                 // Tuppen söker vinden: den svänger mest när en by kommer eller går
+                if (_whirl > 0)
+                {
+                    _whirl -= seconds;
+                    _angle += seconds * Mathf.Min(_whirl, 3) * 6.5f;
+                    _turn = Mathf.Cos(_angle);
+                    Scale = new Vector2(_turn, 1);
+                    break;
+                }
                 float aim = Mathf.Cos(0.35f + 0.75f * Mathf.Sin(Wind.Time * 0.5f + _phase) * (1.25f - wind));
                 _turn = Mathf.MoveToward(_turn, aim, seconds * 1.4f);
                 Scale = new Vector2(_turn, 1);

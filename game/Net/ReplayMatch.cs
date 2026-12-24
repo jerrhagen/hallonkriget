@@ -6,6 +6,7 @@ using Hallonkriget.Game.Ui;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
+using Snapshot = Hallonkriget.Sim.Replay.Snapshot;
 using SimReplay = Hallonkriget.Sim.Replay.Replay;
 
 namespace Hallonkriget.Game.Net;
@@ -14,7 +15,8 @@ namespace Hallonkriget.Game.Net;
 /// En sparad match att titta på. Den spelas upp ur reprisen, tick för tick, i den fart man vill. LocalPlayer är den vars ögon
 /// man ser med: panelen, färgerna och berättaren är hens. Det går inte att ge kommandon.
 ///
-/// Bakåt går det bara genom att räkna om från början (At). Det tar några sekunder och ska göras vid sidan av bildrutan.
+/// Var femte minut i matchen sparas en ögonblicksbild (sim/Replay/Snapshot.cs) i minnet. Bakåt går det genom att räkna från den
+/// närmaste (At). Det tar ett ögonblick, och ska ändå göras vid sidan av bildrutan.
 ///
 /// Utan Godot, så att den provas av sim.tests.
 /// </summary>
@@ -26,6 +28,16 @@ public sealed class ReplayMatch : IMatch
     public static readonly int[] Speeds = { 1, 2, 4, 8 };
 
     private const int MaxTicksPerFrame = 20;
+
+    /// <summary>Så ofta sparas en bild att hoppa tillbaka till.</summary>
+    public const int MarkEvery = 5 * 60 * GameState.TicksPerSecond;
+
+    /// <summary>Det som finns i en bild: matchen, och alla gårdarnas minnen.</summary>
+    private sealed record Moment(GameState State, MatchMemory[] Memories);
+
+    /// <summary>Bilderna, i ordning efter tick. Delas av alla hopp i samma repris, också av den som visas medan en annan räknas fram.</summary>
+    private readonly SortedList<int, byte[]> _marks;
+    private readonly int _markEvery;
 
     private readonly List<Command> _tickCommands = new();
     private readonly MatchMemory[] _memories;
@@ -52,16 +64,31 @@ public sealed class ReplayMatch : IMatch
     /// <summary>Första ticket där kontrollsumman inte stämde, eller -1. Då är det inte längre den matchen som visas.</summary>
     public int WrongAt { get; private set; } = -1;
 
+    /// <summary>Var det senaste hoppet började räkna.</summary>
+    public int CountedFrom { get; private set; }
+
     public event Action? Ticked;
 
     /// <exception cref="InvalidDataException">Reprisen kommer från andra regler eller annan speldata.</exception>
-    public ReplayMatch(GameData data, SimReplay replay, byte watching = 0)
+    public ReplayMatch(GameData data, SimReplay replay, byte watching = 0, int markEvery = MarkEvery)
     {
         if (!replay.Fits(data)) throw new InvalidDataException("Reprisen kommer från en annan version av spelet");
         (Data, Replay) = (data, replay);
         State = GameState.NewMatch(replay.Setup(data));
-        _memories = State.Players.Select(p => new MatchMemory(State, p.Id)).ToArray();
+        _memories = Follow(State);
         LocalPlayer = watching < State.Players.Count ? watching : (byte)0;
+        (_marks, _markEvery) = (new(), markEvery);
+    }
+
+    /// <summary>Samma repris från en av bilderna.</summary>
+    private ReplayMatch(ReplayMatch from, Moment moment)
+    {
+        (Data, Replay, _marks, _markEvery) = (from.Data, from.Replay, from._marks, from._markEvery);
+        (State, _memories) = (moment.State, moment.Memories);
+        (LocalPlayer, Speed) = (from.LocalPlayer, from.Speed);
+        int tick = State.TickCount;
+        while (_next < Replay.Commands.Count && Replay.Commands[_next].Tick < tick) _next++;
+        if (from.WrongAt >= 0 && from.WrongAt <= tick) WrongAt = from.WrongAt;
     }
 
     public static ReplayMatch Load(string path, GameData data) => new(data, SimReplay.FromBytes(File.ReadAllBytes(path)));
@@ -72,13 +99,13 @@ public sealed class ReplayMatch : IMatch
         if (player < State.Players.Count) LocalPlayer = player;
     }
 
-    /// <summary>Den här matchen vid ett annat tick. Framåt räknas den vidare, och bakåt blir det en ny från början.</summary>
+    /// <summary>Den här matchen vid ett annat tick. Framåt räknas den vidare, och bakåt blir det en ny från närmaste bild.</summary>
     /// <param name="reached">Får veta hur långt räkningen har kommit, 0–1. Kommer från samma tråd som räknar.</param>
     public ReplayMatch At(int tick, Action<float>? reached = null)
     {
         tick = Math.Clamp(tick, 0, Length);
-        var match = tick >= State.TickCount ? this : new ReplayMatch(Data, Replay, LocalPlayer) { Speed = Speed };
-        int from = match.State.TickCount;
+        var match = tick >= State.TickCount ? this : Earlier(tick);
+        int from = match.CountedFrom = match.State.TickCount;
         while (match.State.TickCount < tick)
         {
             match.Step();
@@ -86,6 +113,24 @@ public sealed class ReplayMatch : IMatch
         }
         match._accumulator = 0;
         return match;
+    }
+
+    /// <summary>Från början, med bilderna som redan finns.</summary>
+    private ReplayMatch FromStart()
+    {
+        var state = GameState.NewMatch(Replay.Setup(Data));
+        return new ReplayMatch(this, new Moment(state, Follow(state)));
+    }
+
+    private static MatchMemory[] Follow(GameState state) => state.Players.Select(p => new MatchMemory(state, p.Id)).ToArray();
+
+    private ReplayMatch Earlier(int tick)
+    {
+        byte[]? mark = null;
+        lock (_marks)
+            foreach (var (at, bytes) in _marks)
+                if (at <= tick) mark = bytes;
+        return mark is null ? FromStart() : new ReplayMatch(this, Snapshot.Read<Moment>(mark, Data));
     }
 
     /// <summary>Här finns ingen att lyda.</summary>
@@ -117,7 +162,14 @@ public sealed class ReplayMatch : IMatch
         var sums = Replay.Checksums;
         while (_check < sums.Count && sums[_check].Tick < State.TickCount) _check++;
         if (WrongAt < 0 && _check < sums.Count && sums[_check].Tick == State.TickCount && sums[_check].Hash != State.Hash()) WrongAt = State.TickCount;
+        if (State.TickCount % _markEvery == 0) Mark();
     }
 
-    public void Save(string path) => File.WriteAllBytes(path, Replay.ToBytes());
+    private void Mark()
+    {
+        lock (_marks)
+            if (!_marks.ContainsKey(State.TickCount)) _marks.Add(State.TickCount, Snapshot.Write(new Moment(State, _memories), Data));
+    }
+
+    public Func<byte[]> Pack() => Replay.ToBytes;
 }

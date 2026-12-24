@@ -69,7 +69,16 @@ public partial class Mascot : Node2D
     public bool IsCat => Faction == Faction.Torpet;
 
     /// <summary>Namnet vid musen.</summary>
-    public string Called { get; }
+    public string Called { get; set; }
+
+    /// <summary>Svarar den som klickar: raden står vid musen i stället för det hen gör, också när spelet är pausat.</summary>
+    public void Say(string line, float seconds) => (_said, _saidUntil) = (line, Time.GetTicksMsec() + (ulong)(seconds * 1000));
+
+    /// <summary>Det hen just svarade, eller null.</summary>
+    public string? Says => Time.GetTicksMsec() < _saidUntil ? _said : null;
+
+    private string? _said;
+    private ulong _saidUntil;
 
     public MascotPost? Post { get; private set; }
 
@@ -160,7 +169,7 @@ public partial class Mascot : Node2D
     private const float Hurry = 520;
 
     /// <summary>Vad hen gör just nu, till raden vid musen.</summary>
-    public string Doing => _stuck ? "Sitter här. Det går inte att komma fram." : IsThere || Post!.Going == "" && Post.Doing == "" ? Post!.Doing : Post!.Going != "" ? Post.Going : "På väg. Inget brådskande.";
+    public string Doing => Says is { } said ? said : _stuck ? "Sitter här. Det går inte att komma fram." : IsThere || Post!.Going == "" && Post.Doing == "" ? Post!.Doing : Post!.Going != "" ? Post.Going : "På väg. Inget brådskande.";
 
     /// <summary>Mitt på figuren som den ritas, för den som pekar på den.</summary>
     public Vector2 Middle => Position - new Vector2(0, _lift + _doll.Figure.Height * _doll.Scale.Y * 0.5f);

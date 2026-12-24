@@ -65,6 +65,31 @@ public class ReplayMatchTests
         }
     }
 
+    /// <summary>Den sparar en bild av matchen då och då, så att den inte behöver räkna om allt för att gå bakåt.</summary>
+    [Fact]
+    public void GoingBackStartsAtTheNearestMark()
+    {
+        var (replay, hashes) = Played.Value;
+        var match = new ReplayMatch(Data, replay, watching: 1, markEvery: 400).At(1450);
+        foreach (var (to, from) in new[] { (1390, 1200), (1200, 1200), (1199, 800), (399, 0), (950, 399), (410, 400) })
+        {
+            match = match.At(to);
+            Assert.Equal((to, from), (match.State.TickCount, match.CountedFrom));
+            Assert.Equal(hashes[to], match.State.Hash());
+            // Det som hände gårdarna är detsamma som om den hade spelats dit från början, också för den man inte ser med.
+            var whole = new ReplayMatch(Data, replay).At(to);
+            foreach (byte player in new byte[] { 0, 1 })
+            {
+                whole.WatchAs(player);
+                match.WatchAs(player);
+                Assert.Equal(Hallonkriget.Sim.Replay.Snapshot.Write(whole.Memory, Data), Hallonkriget.Sim.Replay.Snapshot.Write(match.Memory, Data));
+            }
+        }
+        // Och härifrån går den vidare till samma slut.
+        Assert.Equal(hashes[1500], match.At(1500).State.Hash());
+        Assert.Equal(-1, match.WrongAt);
+    }
+
     [Fact]
     public void NothingYouDoChangesIt()
     {
