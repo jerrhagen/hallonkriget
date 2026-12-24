@@ -4,8 +4,8 @@
     python tools/matspelet.py meny ny                  bara de här vyerna
     python tools/matspelet.py --mot ../main/game       samma vyer i ett annat bygge också, varannan gång, och förhållandet
 
-Bygg med "dotnet build -p:Optimize=true" i båda, som i det färdiga spelet, importera (se CLAUDE.md), och kör ingenting annat
-samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
+Bygg med "dotnet build --no-incremental -p:Optimize=true" i båda, som i det färdiga spelet (utan --no-incremental byggs det som
+redan är byggt inte om), importera (se CLAUDE.md), och kör ingenting annat samtidigt. Kräver $GODOT. Varje vy körs --varv gånger och den
 bästa gången räknas, för allt annat på datorn kan bara göra den sämre. Talen kommer ur game/Scenes/Matare.cs.
 Utan grafikkort (xvfb, llvmpipe) säger "ritning" bara något om förhållandet mellan två mätningar.
 """
@@ -45,6 +45,8 @@ def run(project, view, opts):
     line = [*screen, os.environ.get("GODOT", "godot"), "--path", str(project), "--audio-driver", "Dummy", "--rendering-driver", "opengl3",
             "--fixed-fps", "60", "--resolution", "1280x720", "--", *args]
     said = subprocess.run(line, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+    if slow := re.search("OOPTIMERAT.*", said.stdout):
+        sys.exit(f"{project}: {slow[0]}")
     found = re.findall("MATARE.*", said.stdout)
     if len(found) != max(1, len(zooms)):
         sys.exit(f"Ingen mätning av {' '.join(args)}:\n" + (said.stdout + said.stderr)[-2000:])

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using Godot;
 
 namespace Hallonkriget.Game;
@@ -119,6 +120,9 @@ public partial class Matare : Node
         double Monitor(Performance.Monitor m) => Performance.GetMonitor(m);
         double perFrame = (GC.GetAllocatedBytesForCurrentThread() - _allocated) / 1024.0 / Math.Max(1, _code.Count);
         long managed = GC.GetTotalMemory(true);
+        // Ett bygge som inte är optimerat är ungefär hälften så fort, och det syns inte på talen att det är därför.
+        if (typeof(Sim.GameState).Assembly.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == true)
+            GD.Print("OOPTIMERAT: bygg med dotnet build --no-incremental -p:Optimize=true");
         GD.Print(string.Create(CultureInfo.InvariantCulture,
             $"MATARE första bilden {_firstFrame:F0} ms; bildrutor {_code.Count}; kod {Spread(_code)} ms; omritning {Spread(_repaint)} ms; ihop {Spread(_whole)} ms; ritning {Spread(_drawing)} ms; skräp {perFrame:F1} kB/bild; noder {Monitor(Performance.Monitor.ObjectNodeCount)}; ritanrop {_calls}; föremål {_objects}; bilder {Monitor(Performance.Monitor.RenderTextureMemUsed) / 1e6:F0} MB; C# {managed / 1e6:F0} MB; motorn {Monitor(Performance.Monitor.MemoryStatic) / 1e6:F0} MB; hela programmet {System.Environment.WorkingSet / 1e6:F0} MB"));
     }
