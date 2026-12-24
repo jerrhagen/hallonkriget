@@ -153,6 +153,11 @@ def start_args(mode, rng, turn):
             f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 5, 25, 45])}", "--byggordning=brodgarden"] + rng.choice([["--snabbstart"], []])
 
 
+def weather(rng, turn):
+    """Var tredje gång spelets eget dygn, och annars en låst timme, för det mesta mörk, med eller utan regn."""
+    return [] if turn % 3 == 0 else [f"--timme={rng.choice([5, 13, 21.5, 23, 2])}", f"--regn={rng.choice([0, 0.5, 1])}"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut"])
@@ -160,6 +165,7 @@ def main():
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
     parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
     opts = parser.parse_args()
@@ -169,7 +175,10 @@ def main():
     done = turn = bad = quits = 0
     seen = Counter()
     while done < opts.klick:
-        args = start_args(opts.lage, rng, turn + opts.fro - 1) + ([f"--skrap={opts.skrap}"] if opts.skrap else [])
+        args = start_args(opts.lage, rng, turn + opts.fro - 1)
+        if opts.lag:
+            args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else [])
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
