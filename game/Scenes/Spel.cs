@@ -107,8 +107,8 @@ public partial class Spel : Node
     {
         // På en skärmbild ska det nya synas direkt.
         if (_shown is not null && !Regi.Active && PageTurn.Of(GetViewport()) is { } page) AddChild(page);
-        // En hel match är skräp, och dess bilder ligger kvar tills det är samlat. Motorn släpper dem när noderna är borta.
-        if (_shown is Gard) GetTree().CreateTimer(0.5).Timeout += () => GC.Collect(2, GCCollectionMode.Forced, blocking: false);
+        // Efter en lång match är husens bilder 180 MB, och menyn behöver dem inte. De släpps när gårdens noder är borta (Sweep).
+        if (_shown is Gard) HouseArt.ForgetAll();
         _shown?.QueueFree();
         _shown = node;
         AddChild(node);
@@ -229,6 +229,7 @@ public partial class Spel : Node
 
     public override void _Process(double delta)
     {
+        HousePictures.Sweep();
         if (_loading is null) return;
         Gard? farm = null;
         string? wrong = null;

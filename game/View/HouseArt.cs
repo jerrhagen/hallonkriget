@@ -19,15 +19,13 @@ public sealed class HouseArt
     private readonly string _base;
     private readonly bool _hasFrame, _isMill;
     private readonly Vector2 _hub;
-    private readonly Dictionary<string, Texture2D> _loaded = new();
-    private readonly HashSet<string> _asked = new();
 
     private HouseArt(string name, string plain, bool hasFrame, Vector2? hub)
     {
         (_name, _base, _hasFrame, _isMill, _hub) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default);
     }
 
-    private string FileOf(string part) => (part is "_stomme" or "_vingar" ? _base : _name) + part;
+    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" ? _base : _name) + part);
 
     public float Foot { get; private init; }
     public Vector2[] Smoke { get; private init; } = Array.Empty<Vector2>();
@@ -75,8 +73,6 @@ public sealed class HouseArt
 
     private static readonly string[] BuildingOnly = { "_stomme", "_tid" };
 
-    private int _sites;
-
     /// <summary>Har huset en stomme, så att det syns hur det byggs och rivs?</summary>
     public bool HasFrame => _hasFrame;
 
@@ -86,77 +82,42 @@ public sealed class HouseArt
     /// </summary>
     public void Borrow()
     {
-        _sites++;
+        foreach (string p in BuildingOnly) if (_hasFrame) HousePictures.Borrow(FileOf(p));
         Prepare();
     }
 
     public void Return()
     {
-        if (--_sites > 0) return;
-        foreach (string p in BuildingOnly)
-            if (Forget(p)) _litter++;
-        // C# håller i en bild tills skräpet samlas, och det skräp som är gammalt samlas sällan. Dispose går inte: så länge någon
-        // annan har bilden ger Godot 4.4 tillbaka samma avslutade objekt till den som laddar den igen.
-        if (_litter < 16) return;
-        _litter = 0;
-        GC.Collect(2, GCCollectionMode.Forced, blocking: false);
+        foreach (string p in BuildingOnly) if (_hasFrame) HousePictures.Return(FileOf(p));
     }
 
-    /// <summary>Matchen är slut: inget hus behöver sina bilder. Det som menyn eller nästa match visar läses igen.</summary>
+    /// <summary>
+    /// Matchen är slut. Det som menyn eller nästa match visar läses igen, så det här ska göras innan den nya byggs upp: det den
+    /// ber om stannar.
+    /// </summary>
     public static void ForgetAll()
     {
-        foreach (var art in Cache.Values)
-            if (art is not null)
-                foreach (string p in art.Pictures()) art.Forget(p);
+        HousePictures.ForgetAll();
         Wholes.Clear();
-    }
-
-    private static int _litter;
-
-    private bool Forget(string part)
-    {
-        if (_asked.Contains(part) && !_loaded.ContainsKey(part))
-        {
-            // Det som är bett om måste hämtas, annars behåller motorn det. Är det inte läst än får det ligga till nästa gång.
-            string path = PathOf(FileOf(part));
-            if (ResourceLoader.LoadThreadedGetStatus(path) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
-            _loaded[part] = (Texture2D)ResourceLoader.LoadThreadedGet(path);
-        }
-        _asked.Remove(part);
-        return _loaded.Remove(part);
     }
 
     /// <summary>Börjar läsa bilderna i bakgrunden. Ett hus är några megabyte, och det märks om de läses mitt i en bildruta.</summary>
     public void Prepare()
     {
-        foreach (var p in Pictures())
-            if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));
+        foreach (var p in Pictures()) HousePictures.Ask(FileOf(p));
     }
 
     /// <summary>Börjar läsa det ett färdigt hus visar, utan stommen och tidkartan som bara bygget behöver.</summary>
     public void PrepareDone()
     {
         foreach (var p in Pictures())
-            if (p is not "_stomme" and not "_tid" && !(p == "" && _isMill) && !_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));
+            if (p is not "_stomme" and not "_tid" && !(p == "" && _isMill)) HousePictures.Ask(FileOf(p));
     }
 
     /// <summary>Är allt som Prepare bad om läst?</summary>
-    public bool Ready
-    {
-        get
-        {
-            foreach (var p in _asked)
-                if (!_loaded.ContainsKey(p) && ResourceLoader.LoadThreadedGetStatus(PathOf(FileOf(p))) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
-            return true;
-        }
-    }
+    public bool Ready => !Pictures().Any(p => HousePictures.IsReading(FileOf(p)));
 
-    private Texture2D Picture(string part)
-    {
-        if (_loaded.TryGetValue(part, out var known)) return known;
-        string path = PathOf(FileOf(part));
-        return _loaded[part] = _asked.Contains(part) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
-    }
+    private Texture2D Picture(string part) => HousePictures.Get(FileOf(part));
 
     /// <summary>
     /// Lägger in de rörliga delarna i en bild av huset, för ikoner och annat som visar huset stilla. path är husets bild,
