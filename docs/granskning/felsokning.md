@@ -10,7 +10,7 @@ Det mesta hittades inte genom läsning utan av vakter, som nu går i varje testk
 
 | Vakt | Vad den gör | Hur mycket den har gått |
 |---|---|---|
-| `HashCoverageTests` | Letar upp varje fält i tillståndet med reflektion, från `GameState` och ut i allt det håller i. Ändrar ett fält i taget i matcher som pågår och kräver att `Hash()` blir en annan. Det som inte hör till tillståndet står i en lista med skälet. Ett nytt fält som glöms fäller testet med fältets namn | 228 fält, 36 000 ändringar, i två matcher och två uppdrag |
+| `HashCoverageTests` | Letar upp varje fält i tillståndet med reflektion, från `GameState` och ut i allt det håller i. Ändrar ett fält i taget i matcher som pågår och kräver att `Hash()` blir en annan. Det som inte hör till tillståndet står i en lista med skälet. Ett nytt fält som glöms fäller testet med fältets namn | 253 fält, 39 000 ändringar, i två matcher och två uppdrag |
 | `GoodsLedger` | Räknar alla varor i världen efter varje tick: i husen, i händerna, i kattens mun, på marken, på brickorna och på stigar som väntar på grus. Skillnaden mot förra ticket ska vara det som tillverkats minus det som ätits, gått in i recept, byggen, utrustning och grus. En förlust godtas bara när något som får kosta varor hände i samma tick, och en vara ur intet godtas aldrig | 20 matcher på de fem kartorna, två timmar var eller till en vinnare, hälften med slumpade kommandon, och alla tio uppdragen |
 | `Inspector` | Efter varje tick: det som inte står i kontrollsumman för att det "följer av" annat ska göra det (rök, dörrar, mål för soldater, listan över dem som ska bort), kartan och husen ska säga samma sak, och inget ska peka på något som inte finns. En gång i sekunden: sådant som har hängt sig för gott, som ett hus som väntar på en arbetare som inte är ute, en vara som blivit kvar i händerna, en hund som aldrig kommer hem. Rådgivaren ser samma matcher för alla spelare | 35 matcher på två timmar eller till en vinnare och 40 uppdrag, med slumpade kommandon i två av tre matcher |
 | `LookingTests` | Samma match två gånger. I den ena anropas allt som är publikt på `GameState` med slumpade argument mellan tickarna, också med rutor utanför kartan. Kontrollsummorna ska vara lika i varje tick, och ingen fråga får kasta | En halv miljon frågor, 60 metoder, 35 minuter på två kartor |
@@ -103,7 +103,7 @@ Inget fel hittades som gick att bevisa. `Lockstep.cs`, `NetSession.cs`, `HostSes
 
 ## Inget fel hittades
 
-- **Kontrollsumman täcker hela tillståndet.** Av FÄLT fält ändrar alla `Hash()` utom de som räknas ut ur resten, och de står i `HashCoverageTests.NotState` med skälet. Tre av dem (`_smoke`, `_doors`, `_targets`) räknar `Inspector` efter i varje tick, och tretton fylls med skräp av `ScratchTests`. Det som kom med snåret, stormningen, närstriden och spejarna står i summan: riktning, motståndare, språng och andfåddhet på soldaten, gruppens vila, snårets klocka och burkarna, kattens byte. `GameState.Thicket` (platsen runt snåret) står inte där: den följer av kartan, ändras inte under matchen och står i reprisfilen.
+- **Kontrollsumman täcker hela tillståndet.** Av 253 fält ändrar alla `Hash()` utom 34 som räknas ut ur resten eller är arbetsminne, och de står i `HashCoverageTests.NotState` med skälet. Tre av dem (`_smoke`, `_doors`, `_targets`) räknar `Inspector` efter i varje tick, och tretton fylls med skräp av `ScratchTests`. Det som kom med snåret, stormningen, närstriden och spejarna står i summan: riktning, motståndare, språng och andfåddhet på soldaten, gruppens vila, snårets klocka och burkarna, kattens byte. `GameState.Thicket` (platsen runt snåret) står inte där: den följer av kartan, ändras inte under matchen och står i reprisfilen.
 - **Stridens arbetsminne bär inget mellan två tick.** `_soldierAt`, `_soldiersOn`, `_soldierOwner`, `_claimed`, `_standing`, `_cost`, `_cameFrom`, `_done`, `_byCost`, `Person.Pursuers`, `Group.InBattle` och `Group.Pace` räknas alla om innan de läses (`ScratchTests`).
 - **Spara och ladda mitt i en strid ger samma match**, också när snåret hålls och en grupp stormar (`SaveMidBattleTests`). Det finns inga ögonblicksbilder: en sparfil är uppsättningen och kommandona, och att ladda är att spela upp.
 - **Speldatans kontrollsumma täcker hela speldatan.** Inget tal i de elva filerna går att ändra utan att `Fingerprint` ändras eller datan vägras. Uppdragens summa räknas ur filen själv, utom texterna, och ingen vara, enhet eller byggnad heter som ett av de undantagna orden. Det som är avstängt i datan (`"off": true`) och enheternas utseende per läger (`camps`) läses aldrig av reglerna.
@@ -129,6 +129,8 @@ Förluster som reglerna tillåter, i 20 matcher à två timmar (dator mot dator,
 | Suggan åt | 62 |
 | En grusbeställning togs tillbaka med sten framme | 6 |
 | En rekryt med en gammal bricka gick upp i en katapult | 4 |
+
+I den andra omgången, efter snåret och spejarna (20 matcher till en vinnare, hälften med slumpade kommandon): 4 016 varor i hus som togs, 3 720 ammunition, bensin och hundmat, 3 789 i betalning och 1 728 verktyg i Lillstugan, 360 i hus som revs, 279 hos den som gav upp med stugan full eller tagen, 45 som suggan åt, 31 på gamla brickor och 4 stenar. Matcherna är kortare nu, eftersom de flesta avgörs vid snåret efter en dryg timme. Inget kom ur intet, och inget försvann utan en av orsakerna.
 
 ## Funnet och inte rättat
 
@@ -193,4 +195,18 @@ Vad som verkligen lästes i den andra omgången, så att nästa som letar vet va
 
 ## Kontrollerna
 
-KONTROLLER
+Allt är kört i en molnbehållare med Linux, .NET 8 och Godot 4.4.1, på grenen efter sammanslagningen med main vid `8604479`.
+
+| Kommando | Resultat |
+|---|---|
+| `dotnet test -c Release` | Grönt: 933 av 936 i `sim.tests` (tre hoppas över, som på main) och 54 av 54 i `net.tests` |
+| `dotnet build` i `game/` | Utan fel och varningar |
+| `HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests\|InspectionTests\|LookingTests\|BrokenSaveTests\|ScratchTests"` | Tolv av tolv. 20 matcher och tio uppdrag med varuräkning, 20 matcher och 20 uppdrag med inspektion, 516 000 frågor på var och en av två kartor, 6 000 trasiga filer lästa (4 223 vägrade) och 3 000 spelade, tre matcher på 90 minuter med skräp i arbetsminnet |
+| `HALLON_LANGKORNING=1 dotnet test sim.tests -c Release --filter NothingGetsStuck` | Femton matcher på upp till fyra timmar, inget fastnade. Före rättningen: en bärare inmurad på Grannarna i minut 42. Hallonbacken med svår dator hade ingen vinnare efter fyra timmar |
+| `dotnet run --project sim.cli -c Release -- dator 200 normal` | Grenen: Torpet 58,5 procent, Storgården 41, oavgjort 0,5; 68 minuter i snitt (47–110), en fjärdedel under 58 och en fjärdedel över 76; 74 procent avgjorda vid snåret. Main vid `8604479`: Torpet 59, Storgården 41, oavgjort 0; 68 minuter (47–110), 58 och 77; 73 procent vid snåret. Skillnaden är en match av 200 |
+| `dotnet run --project sim.cli -c Release -- brodgarden 10 --spela-in=sim.tests/Replays/brodgarden.hkr` | Reprisen inspelad med regelversion 23 |
+| `tools/spela.py` och skärmbilder med `--skarmbild` | Rättningarna i gränssnittet, se ovan |
+
+En sak om rättningen för den inmurade: i en första version fick alla som stod på en mur gå snett ut, också de som hade en rak väg. Då spelades matcherna om, och `MostMatchesEndInTime` föll med 9 av 16 matcher inom 45–75 minuter. Nu prövas den sneda vägen bara när den vanliga sökningen inte hittar någon, och alla vägar som fanns förut är desamma.
+
+Pull requesten kör också testerna på macOS i GitHub Actions, eftersom `sim/` har ändrats: där ska reprisens kontrollsummor och de två `GoldenHash` stämma.

@@ -15,7 +15,7 @@ Hela rapporten står i `docs/granskning/felsokning.md`. Det som är beslut, för
 - **Speldatans kontrollsumma täcker hela speldatan**, och det prövas: `FingerprintCoverageTests` ändrar varje tal i datafilerna och i uppdragen. Det som är avstängt (`"off": true`) och enheternas utseende per läger hör inte dit.
 - **Inte ändrat, och lämnat vidare:** `SplitGroup` lägger den nya halvans samlingsplats utan att fråga om någon kan stå där, datorn murar igen en glugg utan att se efter om någon står i den, `JarsMade` och `ThicketTicksLeft` kastar för en spelare som inte finns, och en gäst i ett nätspel litar på värdens stegnummer. De står i rapporten med fil och rad.
 
-`Replay.RulesVersion` är 23, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad med flit: MÄTNING
+`Replay.RulesVersion` är 23, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad: 200 matcher dator mot dator på Grannarna ger Torpet 58,5 procent och 68 minuter i snitt, mot 59 procent och 68 minuter på main.
 
 Från den första omgången (main vid `2c7f99a`):
 
