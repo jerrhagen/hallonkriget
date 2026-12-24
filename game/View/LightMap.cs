@@ -5,7 +5,7 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Ljuskartan: en liten bild av marken uppifrån, omritad i varje bildruta, som säger vad som faller på den. Rött är
-/// slagskuggor (Shadows), grönt lampornas sken (Lamps), blått molnens skuggor och alfa morgonens dis (ljuskarta.gdshader).
+/// slagskuggor (Shadows), grönt lampornas sken (HouseLight), blått molnens skuggor och alfa morgonens dis (ljuskarta.gdshader).
 ///
 /// Den är platt, i rutor på marken, fast marken har kullar: mark.gdshader frågar den efter läget på marken, och så faller
 /// skuggorna över backarna av sig själva. Marken målar dem sedan som allt annat i målningen, med kant och brus. Två

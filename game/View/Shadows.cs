@@ -9,8 +9,9 @@ namespace Hallonkriget.Game.View;
 /// Slagskuggorna: husens, murarnas, trädens och folkets, ritade på ljuskartan (LightMap). Skuggan är inte målad i bilderna
 /// utan räknas ur hur högt något är och var solen står (Sun.Cast), så den vrider sig och växer under dagen.
 ///
-/// Lampornas sken läggs på samma karta (HouseLight). Fyra ritanrop i allt: husen och murarna är ett nät som byggs om när något byggs eller rivs, träden och folket två
-/// samlingar av fyrkanter (Stamps), och lamporna en. Trädens räknas bara om när kameran når nya träd eller något har fällts.
+/// Lampornas sken läggs på samma karta (HouseLight). Fyra ritanrop i allt: husen och murarna är ett nät som byggs om när
+/// något byggs eller rivs, träden och folket två samlingar av fyrkanter (Stamps), och lamporna en. Trädens räknas bara om
+/// när kameran når nya träd eller något har fällts.
 /// </summary>
 public sealed class Shadows
 {
@@ -172,7 +173,7 @@ public sealed class Shadows
         if (s.Chimney is not { } pipe || risen < 1) return;
         // Skorstenen står på nocken
         var on = a + s.Back / 2 + new Vector2(pipe.X - s.Left.X - s.Back.X / 2, 0);
-        AddBox(new Vector2(on.X - 8, on.Y + 6), 16, 12, at.Y + -pipe.Y - at.Y + on.Y - at.Y);
+        AddBox(new Vector2(on.X - 8, on.Y + 6), 16, 12, on.Y - at.Y - pipe.Y);
     }
 
     /// <summary>En låda med framkantens vänstra hörn i at.</summary>

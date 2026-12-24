@@ -20,7 +20,7 @@ vec4 kast_i(vec2 ruta) {
 
 // I skymningen går färgerna ur det gröna och det drar åt blått, som ögat ser det. Folket behåller sina.
 vec3 skumt(vec3 col, float hur) {
-	return mix(col, dot(col, vec3(0.30, 0.56, 0.14)) * vec3(0.74, 0.98, 1.36), dag_mark.a * hur);
+	return mix(col, dot(col, vec3(0.30, 0.56, 0.14)) * vec3(0.77, 0.98, 1.27), dag_mark.a * hur);
 }
 
 // Den sida av något stående som vetter mot solen är varm, den andra sval. vid går från -1 i dess vänstra kant till 1 i den högra.

@@ -102,11 +102,11 @@ public partial class BuildingView : Node2D
     /// <summary>Husets bilder och mått, eller null när det inte är ritat.</summary>
     public HouseArt? Art => _art;
 
-    /// <summary>Hur mycket av huset som står, 0 till 1, för slagskuggan (Shadows). Först läggs grunden, som inte kastar någon.</summary>
+    /// <summary>Hur mycket av huset som står, 0 till 1, för slagskuggan (Shadows).</summary>
     public float Risen => _stage switch
     {
         BuildingStage.Done => _falling >= 0 ? Mathf.Clamp(1 - _falling * _falling, 0, 1) : 1,
-        BuildingStage.Construction or BuildingStage.Demolishing => Mathf.Clamp((Building.WorkDone / (float)Mathf.Max(1, Building.Def.BuildTicks) - 0.15f) / 0.5f, 0, 1),
+        BuildingStage.Construction or BuildingStage.Demolishing => Site?.Shade ?? 0,
         _ => 0,
     };
 
