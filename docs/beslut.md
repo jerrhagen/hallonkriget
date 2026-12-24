@@ -48,7 +48,7 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda.
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 
