@@ -9,15 +9,16 @@ namespace Hallonkriget.Game.View;
 /// Sluttningens form på nära håll. I öppen äng är en backe annars bara en toning, och det som står på den ser ut
 /// att stå på plan mark. En tecknare hade gett den form med några tuschstreck, och det är vad det här är: grupper
 /// av korta, lätt böjda kilformade streck nedför backen, som skrafferingen på en gammal ekonomisk karta. Brantare
-/// mark får fler, längre och mörkare streck, plan mark inga, och mest ritas de på den sida som vetter från ljuset.
+/// mark får fler, längre och mörkare streck, plan mark inga, och mest ritas de på den sida som vetter från ljuset, som flyttar sig med solen.
 /// Här och där står en grästuva vars strån lutar nedför backen.
 ///
 /// Strecken ligger på marken, under allt som står, där inget är byggt eller trampat: på gläntan och ängen, och mellan
 /// buskarna i snåret, plommonträden och stenarna, så att det syns att de står högre upp eller längre ner i backen.
 /// De räknas ur kartans höjder och rutans egen slump, så samma karta ger samma streck. Kartan är delad i bitar om
 /// sex gånger sex rutor med ett nät per bit, och bara bitarna i bild har ett: de ritas när de kommer in i bilden och
-/// släpps när de har lämnat den, och ritas om där marken eller det som står på den har ändrats. På långt håll
-/// tonas strecken bort: där säger laveringen redan allt, och strecken hade bara blivit grus.
+/// släpps när de har lämnat den, och ritas om där marken eller det som står på den har ändrats. På längre håll
+/// glesas strecken ut, lika mörka men färre, och till sist är de borta: där säger laveringen redan allt, och
+/// strecken hade bara blivit grus.
 ///
 /// Noden ritar hela kartan själv, så Relief följer den inte: varje punkt lyfts med Lay.Point när nätet byggs.
 /// </summary>
@@ -32,8 +33,14 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     /// <summary>Så många bitar ritas högst på en bildruta, så att en snabb flytt av kartan inte hackar.</summary>
     private const int PerFrame = 6;
 
-    /// <summary>Strecken syns fullt från den här zoomen och inte alls under den andra.</summary>
-    private const float FullFrom = 0.85f, GoneBelow = 0.5f;
+    /// <summary>
+    /// Alla grupper ritas från zoomen FullFrom. Under den ritas sex av tio, under Sparse var tredje, och under
+    /// GoneBelow inga alls.
+    /// </summary>
+    private const float FullFrom = 0.85f, Sparse = 0.7f, GoneBelow = 0.5f;
+
+    /// <summary>Så många lägen har ljuset runt horisonten, när skuggsidan räknas ut.</summary>
+    private const int LightSteps = 16;
 
     private static readonly Color Ink = new(0.17f, 0.13f, 0.10f);
     private static readonly Color Grass = new(0.34f, 0.43f, 0.19f), LightGrass = new(0.54f, 0.60f, 0.30f);
@@ -43,6 +50,9 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     private readonly MeshInstance2D?[] _bits;
     private readonly HashSet<int> _stale = new(), _drawn = new();
     private (int X0, int X1, int Y0, int Y1) _seen;
+    private float _share = 1;
+    private int _lightStep = int.MinValue;
+    private Vector2 _light = new Vector2(Sun.Standing.X, Sun.Standing.Y).Normalized();
     private readonly List<Vector2> _points = new();
     private readonly List<Color> _colors = new();
     private readonly List<int> _corners = new();
@@ -63,10 +73,22 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     /// </summary>
     public void Show(float zoom, Rect2 view)
     {
-        float alpha = Mathf.SmoothStep(GoneBelow, FullFrom, zoom);
+        // På längre håll glesas strecken ut i stället för att blekna: färre grupper, lika mörka. Först alldeles
+        // innan de försvinner tonas de bort, så att de sista inte slocknar i ett steg.
+        float alpha = Mathf.SmoothStep(GoneBelow, GoneBelow + 0.06f, zoom);
         Visible = alpha > 0.01f;
         Modulate = new Color(1, 1, 1, alpha);
         if (!Visible) return;
+        float share = zoom >= FullFrom ? 1 : zoom >= Sparse ? 0.62f : 0.34f;
+        // Solen går över himlen (Sun.Direction), och skuggsidan med den. Strecken följer efter i sexton steg per varv,
+        // och eftersom varje grupp har sin egen tröskel byter de sida en i taget och inte alla på en gång.
+        int step = Mathf.RoundToInt(Mathf.Atan2(Sun.Direction.Y, Sun.Direction.X) / Mathf.Tau * LightSteps);
+        if (share != _share || step != _lightStep)
+        {
+            (_share, _lightStep) = (share, step);
+            _light = Vector2.FromAngle(step * Mathf.Tau / LightSteps);
+            foreach (int bit in _drawn) _stale.Add(bit);
+        }
 
         var near = view.Grow(Bit * T * 0.5f);
         int x0 = Mathf.Clamp(Mathf.FloorToInt(near.Position.X / (Bit * T)), 0, _cols - 1), x1 = Mathf.Clamp(Mathf.FloorToInt(near.End.X / (Bit * T)), 0, _cols - 1);
@@ -152,32 +174,27 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
         if (!IsOpen(p)) return;
         int slope = _map.SlopeAt(p);
         if (slope < Gentlest) return;
-        var r = new TileRandom(p.X, p.Y, 977 + TerrainProps.Salt);
-        // Tecknaren skuggar den sida som vetter från ljuset. Solsidan får bara ett streck här och där.
+        // Tecknaren skuggar den sida som vetter från ljuset. Solsidan får bara ett streck här och där, men lika mörkt:
+        // strecken glesas ut, de görs aldrig svagare.
         float lit = Facing(Gradient(new Vector2(p.X + 0.5f, p.Y + 0.5f)));
-        float keep = lit > 0.25f ? 0.4f : lit > -0.25f ? 0.75f : 1;
+        float keep = Mathf.Clamp(0.7f - 0.45f * lit, 0.3f, 1);
         int groups = Mathf.Min(3, 1 + (slope - Gentlest) / 3) + (lit < -0.25f && slope >= 7 ? 1 : 0);
-        float strength = Mathf.Clamp(0.34f + slope * 0.024f, 0.42f, 0.70f) * (lit > 0.25f ? 0.8f : 1);
+        float strength = Mathf.Clamp(0.34f + slope * 0.024f, 0.42f, 0.70f);
         for (int g = 0; g < groups; g++)
         {
+            // Varje grupp har sin egen slump, så att den står kvar på sin plats när andra glesas bort.
+            var r = new TileRandom(p.X, p.Y, 977 + TerrainProps.Salt + g * 7919);
             var at = new Vector2(p.X + r.Range(0.08f, 0.92f), p.Y + r.Range(0.08f, 0.92f));
             float alpha = strength * r.Range(0.75f, 1.1f);
             bool leftward = r.Chance(0.5f), tuft = r.Chance(0.3f + slope * 0.02f);
-            if (!r.Chance(keep)) continue;
+            if (!r.Chance(keep) || r.Next() >= _share) continue;
             Group(at, slope, alpha, leftward, ref r);
             if (tuft) Tuft(at, ref r);
         }
     }
 
     /// <summary>Hur mycket marken vetter mot ljuset: 1 rakt mot, -1 rakt från. g är lutningen (Gradient).</summary>
-    private static float Facing(Vector2 g)
-    {
-        // Ljuset som husen är målade i, inte dygnets: strecken ska stå kvar där de ritades när solen går.
-        var light = new Vector2(Sun.Standing.X, Sun.Standing.Y);
-        if (g.LengthSquared() < 0.01f || light.LengthSquared() < 0.01f) return 0;
-        // Marken vetter åt det håll den faller.
-        return (-g.Normalized()).Dot(light.Normalized());
-    }
+    private float Facing(Vector2 g) => g.LengthSquared() < 0.01f ? 0 : (-g.Normalized()).Dot(_light);   // marken vetter åt det håll den faller
 
     /// <summary>
     /// En grupp streck nedför backen, som en tecknare skuggar en slänt: tre till sex korta, lätt böjda kilar bredvid
