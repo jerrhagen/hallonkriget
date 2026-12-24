@@ -38,16 +38,16 @@ public class EnoughGearTests
     }
 
     [Fact]
-    public void TwoCatapultsAreEnoughAndTheIronIsLeft()
+    public void OneOfEachMachineIsEnoughAndTheIronIsLeft()
     {
         var farm = WithWorkshop("uppfinnarverkstan", "uppfinnare", out var shop, ("jarn", 12), ("brador", 20));
         farm.PlaceDone("logen", 20, 12);
         int iron = farm.Home.OutputCount(farm.G("jarn"));
         KeepFed(farm, 9000);
-        Assert.Equal(2, OnTheFarm(farm, "vedkatapult"));
-        Assert.True(farm.State.HasEnough(shop, 0));
-        // Fyra järn till två katapulter, och inget som ligger och väntar i verkstan.
-        Assert.Equal(iron - 4, farm.Home.OutputCount(farm.G("jarn")));
+        Assert.Equal((1, 1), (OnTheFarm(farm, "vedkatapult"), OnTheFarm(farm, "angpiska")));
+        Assert.True(farm.State.HasEnough(shop, 0) && farm.State.HasEnough(shop, 1));
+        // Två järn till katapulten och tre till ångpiskan, och inget som ligger och väntar i verkstan.
+        Assert.Equal(iron - 5, farm.Home.OutputCount(farm.G("jarn")));
         Assert.Equal(0, shop.InputCount(farm.G("jarn")));
     }
 
@@ -57,12 +57,12 @@ public class EnoughGearTests
         var farm = WithWorkshop("uppfinnarverkstan", "uppfinnare", out _, ("jarn", 12), ("brador", 20));
         var barn = farm.PlaceDone("logen", 20, 12);
         KeepFed(farm, 6000);
-        Assert.Equal(2, farm.State.Players[0].Produced[farm.G("vedkatapult")]);
+        Assert.Equal(1, farm.State.Players[0].Produced[farm.G("vedkatapult")]);
         for (int i = 0; i < 2; i++) farm.State.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
         farm.RunUntil(() => farm.State.RecruitsIn(barn).Count == 2, 200, "rekryterna");
         farm.Command(CommandType.Equip, barn.Id, farm.Data.Unit("vedkatapulten").Index, 1);
         KeepFed(farm, 3000);
-        Assert.Equal(3, farm.State.Players[0].Produced[farm.G("vedkatapult")]);
+        Assert.Equal(2, farm.State.Players[0].Produced[farm.G("vedkatapult")]);
     }
 
     [Fact]
@@ -91,20 +91,7 @@ public class EnoughGearTests
         Assert.False(farm.State.HasEnough(shop, 0));
     }
 
-    /// <summary>Ångpiskan kräver läder. Finns det inget på gården väntar inget järn på det i verkstan, och finns det går båda maskinerna att göra.</summary>
-    [Fact]
-    public void TheIronWaitsInTheStoreUntilThereIsLeather()
-    {
-        var farm = WithWorkshop("uppfinnarverkstan", "uppfinnare", out var shop, ("jarn", 12), ("brador", 20));
-        farm.PlaceDone("logen", 20, 12);
-        KeepFed(farm, 9000);
-        Assert.Equal((0, 0), (shop.InputCount(farm.G("jarn")), shop.InputCount(farm.G("brador"))));
-        farm.Home.AddByHand(farm.G("lader"));
-        KeepFed(farm, 6000);
-        Assert.Equal((2, 1), (OnTheFarm(farm, "vedkatapult"), OnTheFarm(farm, "angpiska")));
-    }
-
-    [Theory, InlineData("vedkatapult", 2), InlineData("traktor", 1), InlineData("rafsa", 6), InlineData("ko", 1), InlineData("angpiska", 1), InlineData("hast", 1), InlineData("skrinda", 1), InlineData("cykel", 4)]
+    [Theory, InlineData("vedkatapult", 1), InlineData("traktor", 1), InlineData("rafsa", 6), InlineData("ko", 1), InlineData("angpiska", 1), InlineData("hast", 1), InlineData("skrinda", 1), InlineData("cykel", 4)]
     public void TheLimitsAreInTheData(string good, int enough) =>
         Assert.Equal(enough, TestData.Game.Combat.GearEnough[TestData.Game.GoodIndex(good)]);
 }

@@ -26,8 +26,8 @@ public class MachineChainTests
         store.CompleteAtOnce(new[]
         {
             new GoodAmount(farm.G("skrot"), 12), new GoodAmount(farm.G("ved"), 30), new GoodAmount(farm.G("brador"), 10),
-            new GoodAmount(farm.G("bensin"), faction == Faction.Storgarden ? 2 : 0), new GoodAmount(farm.G("lader"), 1),
-            new GoodAmount(farm.G("hast"), faction == Faction.Storgarden ? 1 : 0), new GoodAmount(farm.G("slangbella"), 2), new GoodAmount(farm.G("kart"), 3),
+            new GoodAmount(farm.G("bensin"), faction == Faction.Storgarden ? 2 : 0),
+            new GoodAmount(farm.G("hast"), faction == Faction.Storgarden ? 1 : 0), new GoodAmount(farm.G("kart"), 3),
         });
         foreach (var (id, x, y) in new[] { ("smedjan", 9, 10), (workshop, 13, farm.Data.Building(workshop).Height == 3 ? 9 : 10) })
         {

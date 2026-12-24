@@ -54,7 +54,12 @@ public sealed partial class GameState
     /// <summary>Kan logen göra en beställning av enheten just nu?</summary>
     public bool CanEquip(Building barracks, UnitDef u)
     {
-        if (HasMost(barracks.Owner, u) || RecruitsIn(barracks).Count < u.Recruits) return false;
+        return !HasMost(barracks.Owner, u) && RecruitsIn(barracks).Count >= u.Recruits && HasGear(barracks, u);
+    }
+
+    /// <summary>Ligger all utrustning till en beställning av enheten i logen?</summary>
+    private static bool HasGear(Building barracks, UnitDef u)
+    {
         foreach (var a in u.Gear)
             if (barracks.InputCount(a.Good) < a.Count * u.Squad) return false;
         return true;

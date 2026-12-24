@@ -1065,8 +1065,7 @@
         {
           "in": {
             "jarn": 3,
-            "brador": 2,
-            "lader": 1
+            "brador": 2
           },
           "out": {
             "angpiska": 1

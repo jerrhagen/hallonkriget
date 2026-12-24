@@ -13,7 +13,7 @@
     "logen_stock": 12,
     "gear_enough": {
       "rafsa": 6, "hogaffel": 6, "kastrullock": 6, "stickad_mossa": 6, "tralans": 6, "slangbella": 6, "syfingerborgar": 20,
-      "vedkatapult": 2, "traktor": 1, "ko": 1, "angpiska": 1, "hast": 1, "skrinda": 1, "cykel": 4
+      "vedkatapult": 1, "traktor": 1, "ko": 1, "angpiska": 1, "hast": 1, "skrinda": 1, "cykel": 4
     },
     "coffee_break_minutes": 10,
     "coffee_break_seconds": 60,
@@ -105,7 +105,7 @@
     { "id": "gubben", "name": "Gubben", "faction": "both", "attack": 15, "range": 5, "defence": 2, "mood": 120, "speed": 7, "recruits": 0, "group_max": 1, "hero": true, "hit_one_in": 3, "max_shots": 6, "reload_at_home_seconds": 30 },
     { "id": "rosa", "name": "Rosa", "faction": "torpet", "attack": 8, "defence": 5, "mood": 220, "speed": 5, "recruits": 1, "group_max": 1, "most_per_farm": 1, "breaks_walls": true, "vehicle": true, "gear": { "ko": 1 } },
     { "id": "angpiskan", "name": "Ångpiskan", "faction": "torpet", "attack": 12, "defence": 5, "mood": 110, "speed": 5, "braces": true, "recruits": 2, "group_max": 1, "breaks_walls": true, "vehicle": true, "gear": { "angpiska": 1, "ved": 2 }, "fuel": { "good": "ved", "seconds": 120 } },
-    { "id": "hoskrindan", "name": "Höskrindan", "faction": "storgarden", "attack": 16, "melee": 4, "range": 6, "defence": 3, "mood": 130, "speed": 8, "recruits": 3, "group_max": 1, "most_per_farm": 1, "vehicle": true, "gear": { "hast": 1, "skrinda": 1, "slangbella": 2 }, "ammo": { "good": "kart", "shots": 1 } },
+    { "id": "hoskrindan", "name": "Höskrindan", "faction": "storgarden", "attack": 16, "melee": 4, "range": 6, "defence": 3, "mood": 130, "speed": 8, "recruits": 3, "group_max": 1, "most_per_farm": 1, "vehicle": true, "gear": { "hast": 1, "skrinda": 1 }, "ammo": { "good": "kart", "shots": 1 } },
     { "id": "cykelkaren", "name": "Cykelkåren", "faction": "storgarden", "attack": 4, "defence": 0, "mood": 50, "speed": 17, "storm": 10, "recruits": 1, "group_max": 12, "vehicle": true, "gear": { "cykel": 1, "rafsa": 1 } },
     { "id": "vedtraven", "name": "Vedtraven", "faction": "both", "attack": 5, "range": 5, "defence": 6, "mood": 100, "speed": 0, "fixed": "vedtraven", "ammo": { "good": "ved", "shots": 1 } },
     { "id": "hundkojan", "name": "Hundkojan", "faction": "both", "attack": 6, "range": 0, "reach": 2, "defence": 3, "mood": 80, "speed": 0, "fixed": "hundkojan", "eats": "korv", "scare": { "radius": 2, "per_second": 3, "timid_only": true } }

@@ -98,20 +98,9 @@ public sealed partial class GameState
                 if (a.Good != good) continue;
                 int more = MoreToMake(b.Owner, b.Def.Recipes[r]);
                 if (more == int.MaxValue) return int.MaxValue;
-                if (more > 0 && !IsMissingAPart(b, b.Def.Recipes[r], good)) wanted += more * a.Count;
+                wanted += more * a.Count;
             }
         }
         return IntMath.Max(0, wanted - b.InputCount(good) - b.Incoming[good]);
-    }
-
-    /// <summary>
-    /// Finns något annat som ska i receptet inte alls på gården? Då får resten ligga kvar i förrådet: ångpiskan kräver
-    /// läder, och tre järn ska inte vänta i verkstan på ett garveri som inte är byggt.
-    /// </summary>
-    private bool IsMissingAPart(Building b, Recipe recipe, int good)
-    {
-        foreach (var a in recipe.In)
-            if (a.Good != good && b.InputCount(a.Good) + b.Incoming[a.Good] == 0 && Offered(b.Owner, a.Good, b) == 0) return true;
-        return false;
     }
 }
