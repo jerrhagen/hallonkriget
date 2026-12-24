@@ -32,7 +32,9 @@ Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, o
 
 **Spåren (`Traces.cs`).** Gräset ligger ner där soldater har gått och där det var slagsmål. En ensam man syns knappt, trettio i rad gör en bred gata, och gräset reser sig på drygt fyra minuter. De tunga ekipagen lämnar hjulspår som bleknar på knappt tre, och mejeribilen två rader i landsvägens grus. Förut låg hjulspåren i sexton sekunder, och bara där kameran råkade titta. De nya räknas ur simuleringens steg. Första försökets nedtrampade gräs var avgränsade fläckar och såg ut som löv; nu är kanterna mjuka så att de flyter ihop. Spåren sparas inte: den som laddar en match börjar med rent gräs.
 
-**I dygnets ljus.** Skogen utanför kartan lyses som träden, spåren som marken, buskar och enar kastar skugga också på ängen, och fåglarnas skugga faller så långt bort som höjden och solen säger.
+**I dygnets ljus.** Skogen utanför kartan lyses som träden, spåren som marken, buskar och enar kastar skugga också på ängen, och fåglarnas skugga faller så långt bort som höjden och solen säger. De vilda djuren har en egen ton (`vilt.gdshader`), mellan folkets och trädens: med folkets lyste rådjuren orange i skymningen.
+
+**Prestandan.** Allt nytt ligger i bitarna i `Standing.cs` och i nät, så ritanropen står kvar: 97 i menyn och 297 i en ny match, lika före och efter, och 193, 217 och 1 129 efter en timme på hallonbacken i zoom 1,7, 1,0 och 0,2 (före: 193, 216 och 1 129). En bildruta tar upp till 0,3 ms mer på processorn, och arken 34 MB mer bildminne. Vid kartans hörn, där skogen utanför syns, är det 30 ritanrop mot 22. Mätt med `tools/matspelet.py` och `--matt` utan grafikkort: där tog hörnet 187 ms att rita mot 136, och det säger bara något om förhållandet.
 
 ## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
 
