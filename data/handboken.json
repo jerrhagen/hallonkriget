@@ -209,7 +209,7 @@
   ],
 
   "skarmen": [
-    { "id": "minikartan", "titel": "Minikartan", "text": "Klicka för att titta där. Egna hus är knappnålar, grannens är kryss." },
+    { "id": "minikartan", "titel": "Minikartan", "text": "Klicka för att titta där. Högerklicka för att skicka dit den grupp som är vald. Egna hus är knappnålar, grannens är kryss." },
     { "id": "flikarna", "titel": "Flikarna", "text": "Bygg, Förråd, Folk och Armé. F1 till F4." },
     { "id": "husen", "titel": "Husen", "text": "Klicka och ställ ut. Peka för att se vad huset kostar, håll skift och klicka för att slå upp det i Gårdsboken." },
     { "id": "klockan", "titel": "Klockan", "text": "Dag, tid och fart. En vecka går på {regel.vecka_minuter} minuter. Matchen börjar en måndag klockan {ord:regel.start_klockan}. Mellanslag stannar tiden." },

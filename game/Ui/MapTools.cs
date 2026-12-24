@@ -311,6 +311,15 @@ public sealed class MapTools
         if (facing >= 0 || !Attack(tile, from)) March(tile, facing);
     }
 
+    /// <summary>Högerklick på minikartan: samma order som på kartan, till grupperna eller den katt eller hund som är vald.</summary>
+    public void OrderTo(Vector2 world)
+    {
+        var tile = WorldView.TileAt(world);
+        if (_hud.IsReplay || Current != Tool.None || !State.Map.Inside(tile)) return;
+        if (_hud.ScoutSelected) SendScout(tile);
+        else if (_hud.SelectedGroups.Count > 0 && !Attack(tile, world)) March(tile, -1);
+    }
+
     private void UseTool(TilePoint tile, Vector2 world, bool shift)
     {
         switch (Current)

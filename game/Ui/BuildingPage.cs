@@ -293,8 +293,8 @@ public partial class BuildingPage : Page
         if (b.Def.Table > 0) return ($"{b.InputTotal} av {b.Def.Table} portioner på bordet", b.InputTotal == 0 ? Style.Red : Style.Faded);
         if (b.Def.Barracks)
         {
-            int recruits = Hud.Waiting.Recruits(b);
-            return (recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
+            int recruits = Hud.Waiting.Recruits(b), away = Hud.Waiting.RecruitsAway(b);
+            return ((recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar") + (away > 0 ? $", {away} äter eller är på väg" : ""), Style.Faded);
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);

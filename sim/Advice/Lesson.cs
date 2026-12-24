@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim.Advice;
@@ -14,15 +15,17 @@ namespace Hallonkriget.Sim.Advice;
 /// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan. Choose är en vara som ett hus
 /// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord. Men är så många soldater som ska ha
 /// rustats innan rådet är aktuellt, vilket slag de än är av. Turns är ett hus som ska turas om mellan recepten i stället för
-/// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart.
+/// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart. NeighbourInThicket är
+/// vem hallonsnåret är hos när rådet är aktuellt: hos en granne, eller inte hos en granne. Utan det spelar det ingen roll.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
     public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
 
     /// <summary>Är det dags för rådet?</summary>
-    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men;
+    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men &&
+        (NeighbourInThicket is not { } taken || taken == (s.ThicketHolder != GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, player)));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
         (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
@@ -111,8 +114,9 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
             int choose = e.TryGetProperty("valt", out var good) ? data.GoodIndex(good.GetString()!) : -1;
             int turns = e.TryGetProperty("turas_om", out var shop) ? data.Building(shop.GetString()!).Index : -1;
+            bool? neighbour = !e.TryGetProperty("snaret_hos_grannen", out var holder) ? null : holder.GetBoolean();
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour));
         }
         return lessons.ToArray();
     }

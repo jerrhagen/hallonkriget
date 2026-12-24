@@ -1,6 +1,7 @@
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Tests.Campaign;
 
 namespace Hallonkriget.Sim.Tests.Advice;
@@ -182,6 +183,27 @@ public class LessonTests
     }
 
     /// <summary>Ett råd som bara ber om ett val är följt när varan är vald, och inte förr.</summary>
+    /// <summary>Femte speltestet: "ställ fyra man i hallonsnåret" sades när åtta av grannens stod där. Ingen av de fem jag skickade blev kvar.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void FourMenAreNotSentToAThicketTheNeighbourHolds(Faction me)
+    {
+        var other = me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (other, false)));
+        var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game);
+        var free = lessons.Single(l => l.NeighbourInThicket == false);
+        var taken = lessons.Single(l => l.NeighbourInThicket == true);
+        int rakes = TestData.Game.Unit("rafsbrigaden").Index;
+        s.Players[0].Equipped[rakes] = 4;
+        Assert.True(free.IsDue(s, 0));
+        Assert.False(taken.IsDue(s, 0));
+
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(47, 19));
+        s.Run(20);
+        Assert.Equal(1, s.ThicketHolder);
+        Assert.False(free.IsDue(s, 0));
+        Assert.True(taken.IsDue(s, 0));
+    }
+
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {

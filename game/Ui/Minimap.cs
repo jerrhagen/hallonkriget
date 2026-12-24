@@ -289,6 +289,13 @@ public partial class Minimap : Control
     {
         bool click = e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true };
         bool drag = e is InputEventMouseMotion m && (m.ButtonMask & MouseButtonMask.Left) != 0;
+        // Hallonsnåret är inringat här och inte på kartan, och det är hit rådgivaren säger att man ska skicka folk.
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } order && _paper.HasPoint(order.Position))
+        {
+            _hud.Tools.OrderTo((order.Position - _paper.Position) / _tile * WorldView.Tile);
+            AcceptEvent();
+            return;
+        }
         if (!click && !drag) return;
         var at = ((InputEventMouse)e).Position.Clamp(_paper.Position, _paper.End);
         if (_hud.Tools.Current == MapTools.Tool.Point)
