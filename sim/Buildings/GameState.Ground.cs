@@ -20,7 +20,7 @@ public sealed partial class GameState
     public const int GroundStages = 4;
 
     /// <summary>Så många tick arbete kostar det att flytta ett hörn ett steg.</summary>
-    public const int GroundTicksPerStep = 2;
+    public const int GroundTicksPerStep = 6;
 
     /// <summary>Längre än så här tar inget markarbete, hur ojämnt det än är.</summary>
     public const int MaxGroundTicks = 30 * TicksPerSecond;

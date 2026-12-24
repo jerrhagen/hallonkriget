@@ -134,8 +134,12 @@ public class ComputerMatchTests : IClassFixture<ComputerMatches>
         foreach (var faction in new[] { Faction.Torpet, Faction.Storgarden })
         foreach (var own in data.Units.Where(u => u.AllowedFor(faction) && u.Faction != Hallonkriget.Sim.Data.FactionRule.Both))
         {
-            var sides = Sides.Where(s => s.Faction == faction).ToList();
-            Assert.True(sides.Count(s => s.Equipped[own.Index] > 0) >= sides.Count / 3, $"{own.Id} syns för sällan");
+            // De snabbstartade matcherna räknas med, och golvet är en fjärdedel. Det som kommer sist i planen, som hönstruppen,
+            // finns i en knapp tredjedel av gårdarna (31–33 procent av 200 matcher med kuperad mark, 39–41 före), och i sexton
+            // matcher avgör slumpen om det blir fyra eller sex.
+            var sides = _matches.Normal.Concat(_matches.Quick).SelectMany(m => m.Sides).Where(s => s.Faction == faction).ToList();
+            int have = sides.Count(s => s.Equipped[own.Index] > 0);
+            Assert.True(have >= sides.Count / 4, $"{own.Id} syns för sällan: hos {have} av {sides.Count}");
         }
     }
 
