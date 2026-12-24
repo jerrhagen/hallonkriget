@@ -2,6 +2,7 @@
   "id": "hallonsnaret",
   "name": "Hallonsnåret",
   "date": "Lördagen den 9 augusti 1958",
+  "weekday": "lordag", "hour": 6,
   "map": "hallonsnaret",
   "seed": 1964,
   "pin": [500, 500],

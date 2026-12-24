@@ -200,7 +200,7 @@ public partial class LoadPage : Sheet
         // Namnet på en match med många val är långt: hellre tre prickar än utanför raden.
         var title = Style.Text(file.Title);
         (title.TextOverrunBehavior, title.ClipText) = (TextServer.OverrunBehavior.TrimEllipsis, true);
-        words.With(title, file.Problem is { } problem ? Style.Wrapped(Style.Small(problem), 240) : Style.Small(_replays ? $"{ReplayBar.Time(file.Tick)} lång" : file.How == "" ? file.Progress : $"{file.Progress}, {file.How}"));
+        words.With(title, file.Problem is { } problem ? Style.Wrapped(Style.Small(problem), 240) : Style.Small(_replays ? $"{ReplayBar.Time(file.Clock)} lång" : file.How == "" ? file.Progress : $"{file.Progress}, {file.How}"));
         var saved = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         saved.AddThemeConstantOverride("separation", -2);
         foreach (string format in new[] { "HH:mm", "yyyy-MM-dd" }) saved.AddChild(Style.Small(file.Saved.ToString(format)).Aligned(HorizontalAlignment.Right));

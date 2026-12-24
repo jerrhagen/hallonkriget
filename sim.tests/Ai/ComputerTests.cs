@@ -28,6 +28,21 @@ public class ComputerTests
     private static bool Has(GameState s, byte player, string building) =>
         s.Buildings.Any(b => b.Owner == player && b.Def.Id == building && b.Stage == BuildingStage.Done);
 
+    /// <summary>
+    /// På en stor gård är vägarna långa, och pysslingen bär en vara i taget: där får Torpet fler bärare. Utan dem räckte inte bärarna när
+    /// kriget blev långt (F7a). En gård som är mindre får inga extra, för då avgör de också den första striden.
+    /// </summary>
+    [Fact]
+    public void ABigFarmGetsMoreCarriers()
+    {
+        var big = TestData.Game.Computer!.BigFarm;
+        Assert.Equal(0, big.MoreCarriers(Faction.Torpet, 20));
+        Assert.Equal(0, big.MoreCarriers(Faction.Torpet, big.Houses));
+        Assert.Equal(1, big.MoreCarriers(Faction.Torpet, big.Houses + 1));
+        Assert.Equal(big.Torpet, big.MoreCarriers(Faction.Torpet, big.Houses + 50));
+        Assert.True(big.Torpet > big.Storgarden);
+    }
+
     [Fact]
     public void TheComputerBuildsTheBreadEconomyAndTrainsATrader()
     {
@@ -146,6 +161,40 @@ public class ComputerTests
         for (int i = 0; i < 10; i++) store.TakeOutput(s.Data.GoodIndex("mjol"));
         RunSeconds(s, 10);
         Assert.False(mill.IsBlocked(grain));
+    }
+
+    /// <summary>
+    /// Som i Knights and Merchants går bärarna på vägen. Datorns stignät ska därför hänga ihop hela vägen hem, och bärarna
+    /// ska vara på stig, grus eller landsväg nio tiondelar av tiden de går (81 procent innan de fick en vilja att hålla sig där).
+    /// </summary>
+    [Fact]
+    public void CarriersKeepToThePaths()
+    {
+        long walked = 0, onWay = 0;
+        int houses = 0, whole = 0;
+        var path = new List<TilePoint>();
+        for (ulong seed = 5; seed <= 7; seed++)
+        {
+            var s = Match(seed);
+            for (int second = 0; second < 40 * 60; second++)
+            {
+                RunSeconds(s, 1);
+                foreach (var p in s.People.Where(p => p.Role == PersonRole.Carrier && p.IsMoving))
+                {
+                    walked++;
+                    if (s.Map.IsWay(p.Tile)) onWay++;
+                }
+            }
+            var finder = new Pathfinder(s.Map);
+            foreach (var home in s.Buildings.Where(b => !b.Def.Buildable))
+                foreach (var b in s.Buildings.Where(b => b.Owner == home.Owner && b != home && b.Stage == BuildingStage.Done && s.Map.CanLayPath(b.Entrance)))
+                {
+                    houses++;
+                    if (finder.FindPath(b.Entrance, home.Entrance, MoveClass.Foot, path, offPath: 200) && path.All(s.Map.IsWay)) whole++;
+                }
+        }
+        Assert.True(onWay * 10 >= walked * 9, $"bärarna går på väg {100 * onWay / walked} procent av tiden");
+        Assert.True(whole * 10 >= houses * 9, $"{whole} av {houses} hus har hel stig hem");
     }
 
     // ---- Försvaret efteråt, och vem som anfalls ----

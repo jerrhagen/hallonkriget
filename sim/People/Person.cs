@@ -79,6 +79,9 @@ public enum PersonJob : byte
 
     /// <summary>Bäraren går och hämtar något som ligger på marken (Target är DroppedGood.Id).</summary>
     ToDropped,
+
+    /// <summary>Sitter vid kafferepet och äter. Timer är det som är kvar av portionen.</summary>
+    Eating,
 }
 
 /// <summary>Varför någon står still mitt i det hen gör (sim/Humor). Sedan går hen vidare som om inget hade hänt.</summary>
@@ -97,6 +100,9 @@ public enum PauseKind : byte
 
     /// <summary>Det sitter en katt på bordet.</summary>
     CatOnTable,
+
+    /// <summary>Det är fullt vid kafferepet, och hen väntar på en plats.</summary>
+    FullTable,
 }
 
 /// <summary>
@@ -166,6 +172,9 @@ public sealed class Person
 
     /// <summary>Spelaren har sagt att gruppen ska matas, och soldaten har inte ätit än.</summary>
     public bool MealDue { get; internal set; }
+
+    /// <summary>Det hen har ätit under måltiden: en bit per rad i food.json. En portion av varje sort.</summary>
+    internal int Plate { get; set; }
 
     /// <summary>Kaffedrängens bricka: koppar kaffe, portioner mat och vilken mat.</summary>
     public int TrayCoffee { get; internal set; }
@@ -325,6 +334,7 @@ public sealed class Person
         h.Add(BreachTo.Y);
         h.Add(CoffeeDue);
         h.Add(MealDue);
+        h.Add(Plate);
         h.Add(TrayCoffee);
         h.Add(TraySurrogate);
         h.Add(TrayFood);

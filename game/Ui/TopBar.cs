@@ -80,7 +80,7 @@ public partial class TopBar : PanelContainer
     public void Refresh()
     {
         _log.SetChosen(_news.Visible);
-        _clock.Text = Catalog.Clock(_hud.State.TickCount);
+        _clock.Text = Catalog.Clock(_hud.State.Clock);
         // Klockan är röd när den står still, så att den som har råkat pausa ser det.
         _clock.AddThemeColorOverride("font_color", (_hud.Match is NetMatch waits ? waits.Paused : _hud.Match.Speed == 0) ? Style.Red : Style.Ink);
         foreach (var (speed, b) in _speeds)

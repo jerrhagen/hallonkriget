@@ -286,6 +286,7 @@ public partial class BuildingPage : Page
             return (missing.Count > 0 ? $"Väntar på {Named(missing[0])}" : "Väntar på en hantlangare", Style.Faded);
         }
         if (b.Def.IsStorage) return ($"{b.StoredTotal} av {b.Def.Storage}", b.StoredTotal >= b.Def.Storage ? Style.Red : Style.Faded);
+        if (b.Def.Table > 0 && b.InputTotal > 0 && Hud.State.WaitingForSeat(b) is > 0 and var queue) return ($"Fullt vid bordet. {queue} väntar på en plats", Style.Red);
         if (b.Def.Table > 0) return ($"{b.InputTotal} av {b.Def.Table} portioner på bordet", b.InputTotal == 0 ? Style.Red : Style.Faded);
         if (b.Def.Barracks)
         {
@@ -297,10 +298,10 @@ public partial class BuildingPage : Page
         if (b.Def.MorningTrades > 0)
         {
             // Allt som står på pallen byts på en gång när bilen kommer.
-            int now = Hud.State.TickCount;
+            int now = Hud.State.Clock;
             bool later = GameClock.Hour(now) >= GameClock.DairyHour;
             string when = GameClock.Weekday(now) == 6 || (later && GameClock.Weekday(now) == 5) ? "på måndag" : later ? "i morgon" : "i dag";
-            return ($"Hämtas {when} klockan 6", Style.Faded);
+            return ($"Hämtas {when} klockan {GameClock.DairyHour}", Style.Faded);
         }
         if (Worker(b) is not { } worker) return (b.AwayUntil > 0 ? "Hunden har sprungit hem" : b.CurrentRecipe >= 0 ? "Arbetar" : "", Style.Faded);
         string who = Catalog.Definite(worker.Name);
@@ -316,7 +317,7 @@ public partial class BuildingPage : Page
             }, Style.Faded);
         }
         if (Hud.State.Mission is { TradeClosed: true } && b.Def.IsTrade) return ("Stängt tills vidare", Style.Red);
-        if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.TickCount)) return ("Stängt på söndagar", Style.Faded);
+        if (b.Def.ClosedSundays && GameClock.IsSunday(Hud.State.Clock)) return ("Stängt på söndagar", Style.Faded);
         if (b.Def.IsTrade && b.SelectedRecipe < 0) return ("Inget byte valt", Style.Red);
         // Grannens folk står i snåret, och då får ingen annan plocka där.
         if (!Hud.State.MayPickInThicket(Hud.Me) && Turns(b).Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) return ($"{Hud.Called(Hud.State.ThicketHolder)} står i snåret", Style.Red);

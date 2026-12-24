@@ -127,7 +127,7 @@ public partial class Regi : Node
             if (_script.Count > 0 || _steps.Count > 0 || _pause > 0 || _until > 0) return;
             if (Gard.Open is { } farm)
             {
-                _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.TickCount)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}{farm.Over}");
+                _heard.Insert(0, $"{Catalog.Clock(farm.Match.State.Clock)}, {farm.Match.State.TickCount / 10} s, hastighet {farm.Match.Speed}{farm.Over}");
                 if (farm.Army() is { } army) _heard.Insert(1, army);
             }
             else _heard.Insert(0, "I huvudmenyn");

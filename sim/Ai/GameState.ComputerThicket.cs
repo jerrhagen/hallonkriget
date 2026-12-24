@@ -23,9 +23,12 @@ public sealed partial class GameState
     /// <summary>Så stor del av tiden, i procent, får en granne ha hållit snåret innan datorn släpper det andra.</summary>
     private const int WorriedPercent = 30, DesperatePercent = 60;
 
+    /// <summary>Så nära den som står vid snåret går vakten över från marsch till anfall.</summary>
+    private const int ReadyTiles = 8;
+
     private void HoldThicket(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
-        int guard = level.GuardFor(player.Faction);
+        int guard = level.Guard;
         if (guard == 0 || !HasThicketVictory) return;
         ai.Guard.RemoveAll(id => _groups[id].IsEmpty);
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
@@ -67,7 +70,8 @@ public sealed partial class GameState
         // Hellre ingen vakt än en som blir hemskickad, och inte fler än att gården har folk kvar, förrän det är bråttom. Den som är
         // där och har blivit för få går hem och kommer tillbaka när de är fler, i stället för att gå åt en och en.
         bool enough = guards + atHome >= wanted && (worried || ending || wanted <= guard * Rake * plan.Thicket.MostPercent / 100);
-        bool goes = (enough && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
+        // Under ett anfall håller armén ihop. Delad i två räcker den varken till grannens loge eller till snåret.
+        bool goes = (enough && !ai.Attacking && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
         else if (!goes && foes > guards && guards > 0 && !worried && !ending)
         {
@@ -86,6 +90,8 @@ public sealed partial class GameState
                 continue;
             }
             if (g.Order == GroupOrder.AttackGroup && !IsAtThicket(GroupCenter(_groups[g.Target]))) MoveGroup(player.Id, id, middle);
+            // Framme möter de fienden i led och med vapnet redo. Den som bara går dit får alla de första slagen på sig.
+            if (g.Order == GroupOrder.Move && enemy is not null && Chebyshev(GroupCenter(g), GroupCenter(enemy)) <= ReadyTiles) AttackGroup(player.Id, id, enemy.Id);
             if (g.Order != GroupOrder.Idle) continue;
             if (enemy is not null && IsAtThicket(GroupCenter(g))) AttackGroup(player.Id, id, enemy.Id);
             else if (Chebyshev(g.Anchor, middle) > 4) MoveGroup(player.Id, id, middle);
@@ -134,9 +140,12 @@ public sealed partial class GameState
         return NearestTile(middle, 6, t => Map.IsWalkable(t, MoveClass.Foot) && Map.TerrainAt(t) != Terrain.Bog, east) ?? middle;
     }
 
-    /// <summary>Hemma, till fots och med något att hålla i: räfsor och högafflar, inte maskinerna och kavalleriet.</summary>
+    /// <summary>
+    /// Hemma, till fots och med något att hålla i: räfsor och högafflar, inte maskinerna och kavalleriet, och inte den som väntar på
+    /// sin tur att gå i ett anfall. Förut plockade vakten folk ur armén medan den gav sig av, anfallet blåstes av, och allt började om.
+    /// </summary>
     private bool CanGuard(Group g, byte player, Building home) =>
-        g.Owner == player && WaitsAtHome(g, home) && IsFightingGroup(g) && Data.Units[g.Unit] is { Recruits: 1, GroupMax: > 1, Vehicle: false } && !_computers[player]!.Guard.Contains(g.Id)
+        g.Owner == player && WaitsAtHome(g, home) && !_computers[player]!.Departures.Exists(d => d.Group == g.Id) && IsFightingGroup(g) && Data.Units[g.Unit] is { Recruits: 1, GroupMax: > 1, Vehicle: false } && !_computers[player]!.Guard.Contains(g.Id)
         && AverageMood(g) >= FedPercent - 15;
 
     /// <summary>En mätt räfsa i Worth.</summary>

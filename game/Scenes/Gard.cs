@@ -400,7 +400,7 @@ public partial class Gard : Node2D
         _hud.LookAt(pet.Position);
         if (_followed == pet.Doing) return;
         _followed = pet.Doing;
-        GD.Print($"{Catalog.ShortClock(_match.State.TickCount)} {_match.State.TickCount / 10} s @{pet.Tile.X},{pet.Tile.Y} {pet.Called}: {pet.Doing}");
+        GD.Print($"{Catalog.ShortClock(_match.State.Clock)} {_match.State.TickCount / 10} s @{pet.Tile.X},{pet.Tile.Y} {pet.Called}: {pet.Doing}");
     }
 
     private string _followed = "";

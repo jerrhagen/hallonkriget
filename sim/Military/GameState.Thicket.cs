@@ -37,7 +37,11 @@ public sealed partial class GameState
     /// <summary>Så nära snåret, i rutor från platsens kant, står husen som plockar där.</summary>
     private const int ThicketEdge = 8;
 
-    internal bool IsNearThicket(TilePoint t) => Thicket is { } a && t.X >= a.X0 - ThicketEdge && t.X <= a.X1 + ThicketEdge && t.Y >= a.Y0 - ThicketEdge && t.Y <= a.Y1 + ThicketEdge;
+    /// <summary>
+    /// Vid snåret eller strax intill. Där slåss gårdarna om hallonen och går förbi varandras bärplockarstugor, och det är inget
+    /// anfall mot gården: varken datorn, utkiken eller mätningarna i sim.cli räknar det.
+    /// </summary>
+    public bool IsNearThicket(TilePoint t) => Thicket is { } a && t.X >= a.X0 - ThicketEdge && t.X <= a.X1 + ThicketEdge && t.Y >= a.Y0 - ThicketEdge && t.Y <= a.Y1 + ThicketEdge;
 
     /// <summary>
     /// Burkarna sylt som gården har kokat under matchen. De som är uppätna räknas också. En burk som Sixten har stulit räknas

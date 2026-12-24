@@ -31,7 +31,7 @@ public static class ReplayFiles
         }
     }
 
-    public static List<SaveFile> All(GameData data) => SaveFiles.In(Folder, data, Title);
+    public static List<SaveFile> All(GameData data) => SaveFiles.In(Folder, data, Title, replay => replay.EndTick);
 
     /// <summary>Vilka som spelade, och på vilken karta.</summary>
     private static string Title(Sim.Replay.Replay replay)

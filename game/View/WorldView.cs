@@ -404,9 +404,6 @@ public partial class WorldView : Node2D
                     guest.GotServed(e.Good);
                     ViewOf(e.Person)?.Serve(guest);
                     break;
-                case GameEventKind.Ate:
-                    ViewOf(e.Person)?.SitDownToEat();
-                    break;
                 case GameEventKind.Frightened:
                     ViewOf(e.Person)?.Startle();
                     if (e.Good >= 0) Effects.Puff(TileCenter(e.At), 4, 0.6f, exhaust: false);

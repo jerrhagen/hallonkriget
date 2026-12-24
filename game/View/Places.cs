@@ -49,7 +49,11 @@ public sealed class Places
         _gone.Clear();
         foreach (var (id, s) in _spots)
             if (s.Seen < _tick - 1) _gone.Add(id);
-        foreach (int id in _gone) _spots.Remove(id);
+        foreach (int id in _gone)
+        {
+            _spots.Remove(id);
+            _seated.Remove(id);
+        }
         _doors.Clear();
         _yards.Clear();
         foreach (var b in state.Buildings)
@@ -79,6 +83,36 @@ public sealed class Places
         s.At = Find(id, wish, half, tall, inRank);
         return s.At;
     }
+
+    // ---- Kafferepet ----
+
+    /// <summary>
+    /// Platserna runt bordet, räknade från husets nedre vänstra hörn: på bänken och stolarna framför och vid båda kortsidorna.
+    /// De bakom bordet lämnas tomma: dit skulle man få gå rakt igenom kaffepannan.
+    /// </summary>
+    private static readonly Vector2[] Seats =
+    {
+        new(62, -46), new(142, -46), new(218, -48), new(100, -46), new(28, -42), new(182, -34),
+    };
+
+    private readonly Dictionary<int, (int Table, int Seat)> _seated = new();
+
+    /// <summary>Platsen vid bordet för den som äter. Hen behåller den tills hen reser sig.</summary>
+    public Vector2 Seat(int id, Building table, float half, float tall)
+    {
+        if (!_seated.TryGetValue(id, out var mine) || mine.Table != table.Id)
+        {
+            int free = 0;
+            while (free < Seats.Length - 1 && _seated.ContainsValue((table.Id, free))) free++;
+            _seated[id] = mine = (table.Id, free);
+        }
+        var at = new Vector2(table.Origin.X * T, (table.Origin.Y + table.Def.Height) * T) + Seats[mine.Seat];
+        Reserve(id, at, half, tall);
+        return at;
+    }
+
+    /// <summary>Till vänster om bordets mitt tittar man åt höger, och tvärtom.</summary>
+    public static float TowardsTable(Building table, Vector2 at) => (table.Origin.X + table.Def.Width * 0.5f) * T - at.X;
 
     /// <summary>Den som har en bestämd plats, som vid bygget. De andra ställer sig utanför.</summary>
     public void Reserve(int id, Vector2 at, float half, float tall)

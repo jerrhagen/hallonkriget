@@ -71,6 +71,7 @@ public static class PersonTexts
         PauseKind.Pipe => $"Röker en pipa. Klar om {p.PauseTicks / 10 + 1} sekunder. Han står i vägen.",
         PauseKind.Potato => "Suggan äter potatis. Det går inte att resonera med henne.",
         PauseKind.Nap => "Sover på stående fot. På för dåligt humör för att vara vaken.",
+        PauseKind.FullTable => "Väntar på en plats vid bordet.",
         PauseKind.CatOnTable => "Väntar. Det sitter en katt på bordet.",
         _ when state.IsInChurch(p) => "Kyrktid. Slår ingen förrän klockorna har tystnat.",
         _ when state.IsHappy(p) => "Bär pannkakor. Går långsamt och är lycklig.",
@@ -124,7 +125,9 @@ public static class PersonTexts
             case PersonJob.FromField:
                 return p.Carrying >= 0 ? $"Går hem med {Goods(state.Data, p.Carrying, Math.Max(1, p.CarryingCount))}." : "Går hem igen.";
             case PersonJob.ToEat:
-                return "Går till kafferepet och äter.";
+                return "Går till kafferepet för att äta.";
+            case PersonJob.Eating:
+                return "Sitter vid kafferepet och äter.";
             case PersonJob.ToHome:
                 return p.Unit >= 0 && state.Data.Units[p.Unit].Hero ? "Går hem." : "Har gett upp för i dag. Går hem och vilar.";
             case PersonJob.Resting:

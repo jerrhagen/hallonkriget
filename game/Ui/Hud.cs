@@ -377,7 +377,7 @@ public partial class Hud : CanvasLayer
         {
             // Kameran går till dem som står kvar i snåret.
             var last = State.People.FirstOrDefault(p => State.HasWon(p.Owner) && p.Unit >= 0 && !p.Inside && State.IsAtThicket(p.Tile))?.Tile ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
-            string said = _narrator.Lines.Say(State.HasWon(Me) ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.TickCount).Split(' ')[1].Replace(':', '.')));
+            string said = _narrator.Lines.Say(State.HasWon(Me) ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.')));
             Decide(last, Show);
             _narrator.Announce(State.TickCount, said, last);
             return;
@@ -391,7 +391,7 @@ public partial class Hud : CanvasLayer
         }
         string key = !State.AreEnemies(loser.Id, Me) ? "avgorandet_forlust" : State.HasWon(Me) ? "avgorandet_vinst" : "avgorandet_andra";
         if (key != "avgorandet_andra" && blow.House is null) key += "_man";
-        string line = _narrator.Lines.Say(key, blow.Tick / GameState.TicksPerSecond, ("tid", Catalog.Clock(blow.Tick).Split(' ')[1].Replace(':', '.')), ("plats", blow.Place),
+        string line = _narrator.Lines.Say(key, blow.Tick / GameState.TicksPerSecond, ("tid", Catalog.Clock(State.ClockAt(blow.Tick)).Split(' ')[1].Replace(':', '.')), ("plats", blow.Place),
             ("vilka", blow.House is { } house ? _narrator.Lines.Units(State, house.Unit, house.Count, house.By) : ""));
         Decide(blow.At, Show);
         _narrator.Announce(blow.Tick, line, blow.At);
@@ -516,7 +516,7 @@ public partial class Hud : CanvasLayer
     public void Report(string line, TilePoint? at, bool aloud = false) => _narrator.Report(line, at, aloud);
 
     /// <summary>Klockan som berättaren säger den: "14.10".</summary>
-    public string ClockNow() => Catalog.Clock(State.TickCount).Split(' ')[1].Replace(':', '.');
+    public string ClockNow() => Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.');
 
     /// <summary>Ett besked överst på skärmen, som att spelet är sparat.</summary>
     public void Notify(string line) => _narrator.Notify(line);

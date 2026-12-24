@@ -44,7 +44,8 @@ public class MirroredComputerTests
         foreach (var step in s.Data.Computer!.Steps)
         {
             var def = s.Data.Buildings[step.Building];
-            if (def.IsWall || !def.AllowedFor(faction)) continue;
+            // Som datorn: bara stegen som gäller lägret. Med båda lägrens steg blir den lilla kartan full.
+            if (def.IsWall || !def.AllowedFor(faction) || !step.IsFor(faction)) continue;
             var west = s.FindSpot(0, def, homes[0], step.Recipe);
             var east = s.FindSpot(1, def, homes[1], step.Recipe);
             Assert.Equal(west is null, east is null);
