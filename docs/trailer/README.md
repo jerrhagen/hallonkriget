@@ -62,7 +62,7 @@ Motivet måste finnas. Annars stannar verktyget och säger vilken tagning det g�
 
 ## Vad som väntar på vad
 
-Utkastet är inspelat med spelet som det såg ut den 24 december 2026, efter närstriden (F9), lägrens arméer (F13), bygget, vinden och husens varianter (F14 och F27), ljudet (F11) och kampanjens bilderbok (F18). När ett steg till i planen är klart:
+Utkastet är inspelat med spelet som det såg ut den 24 december 2026, efter närstriden (F9), lägrens arméer (F13), bygget, vinden och husens varianter (F14 och F27), ljudet (F11) och kampanjens bilderbok (F18). Efter gränssnittets finish (F25) spelades alla tre filmerna in igen och jämfördes: det enda som skiljer är att tidningens rubriker är lite tunnare, så utkastet ligger kvar. Filmerna är stora; checka in nya först när bilden har ändrats så att det syns. När ett steg till i planen är klart:
 
 | Steg | Tagningar | Det som ska göras |
 | --- | --- | --- |
