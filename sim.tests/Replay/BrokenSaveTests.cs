@@ -106,4 +106,84 @@ public class BrokenSaveTests(ITestOutputHelper output)
         byte[] bytes = Sim.Replay.Replay.For(setup with { Map = outside }).ToBytes();
         Assert.Throws<InvalidDataException>(() => Sim.Replay.Replay.FromBytes(bytes));
     }
+
+    /// <summary>En sparfil som spelet skriver den: reprisen, och efter den ögonblicksbilden med matchens minne och rådgivaren.</summary>
+    private static (byte[] File, int Picture, ulong Hash, int Tick) SaveWithPicture()
+    {
+        var setup = MatchSetup.OnMap(11, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true));
+        var state = GameState.NewMatch(setup);
+        var replay = Sim.Replay.Replay.For(setup);
+        var random = new RandomCommands(12, percent: 30);
+        for (int t = 0; t < 450; t++)
+        {
+            var commands = random.Next(state, _ => true);
+            replay.Record(t, commands);
+            state.Tick(commands);
+            replay.AfterTick(state);
+        }
+        string lines = TestData.Read("radgivare.json");
+        var moment = new Hallonkriget.Game.Net.SaveFile.Moment(state, new Hallonkriget.Game.Ui.MatchMemory(state, 0), new Sim.Advice.Advisor(Sim.Advice.AdvisorLines.Parse(lines, Faction.Torpet), 0));
+        return (Hallonkriget.Game.Net.SaveFile.Write(replay, moment), replay.ToBytes().Length, state.Hash(), state.TickCount);
+    }
+
+    /// <summary>
+    /// Hela sparfilen, med bilden efter reprisen, förstörd var som helst. Antingen vägras filen som en trasig repris, eller så
+    /// går matchen att ladda: ur bilden om den är hel, annars ur reprisen. Inget annat fel, och aldrig en bild som är nästan rätt.
+    /// </summary>
+    [Fact]
+    public void ABrokenSaveFileWithASnapshotIsLoadedOrRefused()
+    {
+        var (whole, picture, hash, tick) = SaveWithPicture();
+        Assert.NotNull(Hallonkriget.Game.Net.SaveFile.Read(whole, TestData.Game).Moment);
+        var rng = new Rng(79);
+        var thrown = new Dictionary<string, int>();
+        int refused = 0, pictures = 0, replays = 0;
+        for (int i = 0; i < (LongMatchTests.Rounds > 0 ? 6000 : 1500); i++)
+        {
+            var broken = (byte[])whole.Clone();
+            // Varannan gång i bildens huvud, där bygget, ticket, summorna och längden står.
+            for (int k = rng.Range(1, 3); k > 0; k--) broken[i % 2 == 0 ? rng.Range(8, broken.Length - 1) : rng.Range(picture, picture + 39)] = (byte)rng.Next(256);
+            try
+            {
+                var (replay, moment) = Hallonkriget.Game.Net.SaveFile.Read(broken, TestData.Game);
+                if (moment is null) replays++;
+                else
+                {
+                    pictures++;
+                    Assert.True(moment.State.Hash() == hash && moment.State.TickCount == tick, "En trasig bild lästes som en annan match");
+                }
+            }
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException)
+            {
+                refused++;
+            }
+            catch (Exception e) when (e is not Xunit.Sdk.XunitException)
+            {
+                string what = $"{e.GetType().Name}: {e.Message.Split('\n')[0]}";
+                thrown[what] = thrown.GetValueOrDefault(what) + 1;
+            }
+        }
+        output.WriteLine($"{refused} vägrade, {pictures} lästa ur bilden, {replays} lämnade till reprisen");
+        Assert.True(thrown.Count == 0, "Andra fel än de väntade:\n" + string.Join("\n", thrown.OrderByDescending(t => t.Value).Select(t => $"{t.Value} gånger {t.Key}")));
+    }
+
+    /// <summary>
+    /// Bildens längd står i filen. En längd som är större än filen ska ge samma svar som en bild som saknas: matchen spelas upp
+    /// ur reprisen. Med den största längden som går att skriva bad läsaren om två miljarder byte, och felet som då kommer
+    /// (minnet räcker inte) är det enda som sparfilen inte fångar.
+    /// </summary>
+    [Fact]
+    public void ASnapshotLongerThanTheFileIsNotAskedFor()
+    {
+        var (whole, picture, _, tick) = SaveWithPicture();
+        // Huvudet: åtta tecken, bygget (8), ticket (4), kontrollsumman av tillståndet (8) och av bilden (8), sedan längden.
+        foreach (int length in new[] { int.MaxValue, int.MaxValue - 100, whole.Length, 1 << 30 })
+        {
+            var broken = (byte[])whole.Clone();
+            BitConverter.GetBytes(length).CopyTo(broken, picture + 36);
+            var (replay, moment) = Hallonkriget.Game.Net.SaveFile.Read(broken, TestData.Game);
+            Assert.Null(moment);
+            Assert.Equal(tick, replay.EndTick);
+        }
+    }
 }

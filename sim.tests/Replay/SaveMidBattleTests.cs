@@ -93,4 +93,38 @@ public class SaveMidBattleTests(ITestOutputHelper output)
         Assert.Equal(replay.ToBytes(), loadedReplay.ToBytes());
         return true;
     }
+
+    /// <summary>
+    /// Samma match två gånger, där den ena byts mot sin egen ögonblicksbild var femtonde sekund, hela matchen igenom. Det som
+    /// inte följer med i bilden ([NotSaved]) är då tomt gång på gång, mitt i byggen, strider, stormningar och spejarnas ärenden,
+    /// och ska räknas fram igen utan att något märks: kontrollsumman ska vara lika i varje tick. SaveFileTests laddar tre gånger
+    /// under de första fjorton minuterna; här laddas det sent också, när arméerna möts.
+    /// </summary>
+    [Theory]
+    [InlineData("grannarna", 7)]
+    [InlineData("myrbacken", 11)]
+    [InlineData("hallonbacken", 5)]
+    public void AMatchLoadedFromItsSnapshotAgainAndAgainIsTheSameMatch(string mapId, int index)
+    {
+        if (LongMatchTests.Rounds == 0 && mapId == "hallonbacken") return;
+        int minutes = LongMatchTests.Rounds > 0 ? 90 : 40;
+        var map = TestData.Map(mapId);
+        var alone = LongMatchTests.Match(map, index, Difficulty.Hard);
+        var loaded = LongMatchTests.Match(map, index, Difficulty.Hard);
+        var random = new RandomCommands((ulong)(60 + index), percent: 4);
+        int loads = 0, fights = 0;
+        for (int t = 0; t < minutes * 600 && alone.Winner < 0; t++)
+        {
+            var commands = random.Next(alone, _ => true);
+            alone.Tick(commands);
+            loaded.Tick(commands);
+            Assert.True(alone.Hash() == loaded.Hash(), $"Olika tillstånd vid tick {t}, {t % 150} tick efter den senaste laddningen (nummer {loads})");
+            if (alone.People.Any(p => p.Foe >= 0)) fights++;
+            if (t % 150 != 149) continue;
+            loaded = Sim.Replay.Snapshot.Read<GameState>(Sim.Replay.Snapshot.Write(loaded, TestData.Game), TestData.Game);
+            loads++;
+        }
+        output.WriteLine($"{mapId} {index}: {loads} laddningar, strid i {fights} tick");
+        Assert.True(loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite");
+    }
 }

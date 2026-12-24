@@ -95,6 +95,8 @@ public static class SaveFile
         if (reader.ReadUInt64() != Snapshot.Build(typeof(Moment), data) || reader.ReadInt32() != replay.EndTick) return null;
         ulong hash = reader.ReadUInt64(), checksum = reader.ReadUInt64();
         int length = reader.ReadInt32();
+        // En längd som inte ryms i filen är en trasig bild. Utan frågan bad ReadBytes om så mycket minne som längden sade.
+        if (length < 0 || length > file.Length - file.Position) return null;
         byte[] bytes = reader.ReadBytes(length);
         if (bytes.Length != length || Snapshot.Checksum(bytes) != checksum) return null;
         using var unpacked = new MemoryStream();
