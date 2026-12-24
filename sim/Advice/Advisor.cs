@@ -201,6 +201,12 @@ public sealed class Advisor
     {
         int tick = s.TickCount;
         Firsts?.Read(s);
+        // Den som är ute kan inte göra något åt det som är fel. Det gäller också den som bara lyssnar efter varningar (ljudet).
+        if (_player < s.Players.Count && s.Players[_player].Defeated)
+        {
+            Active.Clear();
+            return null;
+        }
         if (tick - _lastCheck < CheckInterval) return null;
         _lastCheck = _now = tick;
 

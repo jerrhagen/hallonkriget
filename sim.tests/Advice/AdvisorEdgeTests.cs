@@ -142,4 +142,32 @@ public class AdvisorEdgeTests
         });
         Assert.DoesNotContain(said, r => r.Warning == WarningKind.GearWithoutRecruits);
     }
+
+    /// <summary>
+    /// Den som är ute kan inte göra något åt det som är fel, och i hörnet tiger rådgivaren då. Men rådgivaren själv frågade
+    /// inte, så ljudets egen (game/Audio/MatchListener.cs) plingade för varningar som ingen sade, och den som spelades upp
+    /// när en match laddades fortsatte att räkna.
+    /// </summary>
+    [Fact]
+    public void TheAdvisorSaysNothingToSomeoneWhoIsOut()
+    {
+        var players = new[] { new PlayerSetup(Faction.Torpet, false, new TilePoint(4, 4)), new PlayerSetup(Faction.Storgarden, false, new TilePoint(50, 4)), new PlayerSetup(Faction.Torpet, false, new TilePoint(26, 34)) };
+        var s = GameState.NewMatch(new MatchSetup(5, 64, 44, players, TestData.Game));
+        var advisor = new Advisor(Lines(), 0) { Chatter = false };
+        var said = Run(s, advisor, Advisor.Grace + 300, () =>
+        {
+            foreach (var p in s.People) p.Mood = p.Owner == 0 ? 5 : s.MaxMood(p);
+        });
+        Assert.Contains(said, r => r.Warning == WarningKind.Starving);
+        Assert.Contains(WarningKind.Starving, advisor.Active);
+
+        s.Players[0].Defeated = true;
+        said = Run(s, advisor, Advisor.Grace + 300, () =>
+        {
+            foreach (var p in s.People) p.Mood = p.Owner == 0 ? 5 : s.MaxMood(p);
+        });
+        Assert.True(s.Winner < 0, "Matchen tog slut, så provet prövade inget");
+        Assert.Empty(said);
+        Assert.Empty(advisor.Active);
+    }
 }
