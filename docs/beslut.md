@@ -27,7 +27,7 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 - *Datorn i molnet byttes under arbetet, mot en som är ungefär hälften så snabb.* Jämför därför bara inom en rad. På den första var Fortsätt 2 043 ms före och 1 562 efter, och det egna arbetet 99 bildrutor av 100 under 9 ms; då var dygnets ljus inte med. På den långsamma klaras inte målen för Fortsätt (2 s) och för det egna arbetet (12 ms). Hur en vanlig bärbar dator ligger till vet vi först när någon provar.
 - Paketens "före" är `0702a28`, före F19. Tiden till menyn och minnet i menyn är mätta på den första datorn, innan kullarna kom in.
 - Före F19 spelades reprisen upp när man tryckte på Fortsätt, och då tog samma sak 15–16 sekunder.
-- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna men före dygnets ljus: inga fel i loggen. C# ligger på 49–52 MB från minut 10. Bilderna växer med husen, från 251 MB till 406 efter 70 minuter.
+- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna och dygnets ljus: inga fel i loggen. C# ligger på 48–53 MB från minut 10. Bilderna växer med husen, från 236 MB till 422 efter 70 minuter.
 
 **Storleken.**
 
@@ -59,6 +59,8 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 
 **Vad dygnets ljus (F15) kostar,** mätt på samma sätt: 19–30 procent i ritningen och 0,7–1,6 ms av det egna arbetet i en bildruta, 4 ritanrop och 3–7 MB bilder. Markens shader frågar ljuskartan nio gånger i varje bildpunkt. Känns spelet trögt på en dator med svagt grafikkort är det där man ska börja. Mätaren såg inte heller det här, för ljuskartan görs strax före ritningen; nu skickar `Matare.cs` motorns egen signal.
 
+*Ett fel som långkörningen fångade:* `Parameter "mesh" is null` en gång på 75 minuter. Husens skuggor och himlens yta fick ett nytt nät strax före ritningen, när noderna redan var ritade. Noden pekade då på det gamla en bildruta till, och hann skräpsamlaren ta det ritades ett nät som inte fanns. Med en skräpsamling efter varje byte gav 25 byten 23 fel. Nu behåller noden sitt nät och får nytt innehåll (`LightMap.Reshape`), och samma prov ger inget. Regeln: byt aldrig ut en resurs på en nod i `FramePreDraw`, ändra i den.
+
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 
 | | Mål | Var det kontrolleras |
@@ -76,7 +78,7 @@ Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,
 
 **Provat och förkastat:** att skära bort tomrummet kring träd och småsaker (10 MB, men lövens shader läser utanför kanten), bilder i grafikkortets eget format (sämre utseende, större filer och osäkert stöd på Mac), och att skära husens bilder (12 procent). Buskarna som viker undan (F30) är inte rörda: ritanropen är desamma efter två timmar, och de kostar bara där någon står i snåret.
 
-**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen startade i GitHub Actions på Windows, Linux, Mac med Intel och Mac med Apple-processor (körning 51662055707, `5da3fc18`), men ingen har spelat en lång match i dem på ett riktigt grafikkort. Långkörningen är inte omkörd med dygnets ljus.
+**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen startade i GitHub Actions på Windows, Linux, Mac med Intel och Mac med Apple-processor (körning 51662055707, `5da3fc18`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
 
 ## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
 
