@@ -73,7 +73,7 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 - *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
 - *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
 - *Inga långa linjer.* De första strecken lästes som sprickor i torr jord. Ett streck är nu högst 38 världspixlar, inget grenar sig, och inga två i en grupp är lika långa eller går åt precis samma håll.
-- *Skuggsidan följer solen.* Med dygnets ljus (F15) byter backens skugga sida under dagen. Först stod strecken kvar på den sida som vetter från ljuset som husen är målade i, och då låg de på solsidan på eftermiddagen. Nu räknas skuggsidan ur `Sun.Direction` i sexton lägen runt horisonten, och eftersom varje grupp har sin egen tröskel byter de sida en i taget.
+- *Skuggsidan följer solen.* Med dygnets ljus (F15) byter backens skugga sida under dagen. Först stod strecken kvar på den sida som vetter från ljuset som husen är målade i, och då låg de på solsidan på eftermiddagen. Nu räknas skuggsidan ur `Sun.Direction` i fyrtioåtta lägen runt horisonten, och eftersom varje grupp har sin egen tröskel byter de sida några i taget: ett dygn är åtta och en halv minut, och med sexton lägen bytte upp till var sjätte grupp sida på en gång.
 - *Glesare på håll, inte svagare.* Från zoom 0,85 ritas alla grupper, under den sex av tio och under 0,7 var tredje, lika mörka. Först alldeles innan de är borta vid 0,5 tonas de bort. Solsidan har färre streck men lika mörka.
 - *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
@@ -89,6 +89,22 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 - *Första mätningen visade två fel.* Med hela kartan i bild var ritanropen hälften fler (1689 mot 1124), och vid kullen dubbelt så många (369 mot 178): varje liten yta i en avsats var ett eget ritanrop. Nu ritas en avsats som sex nät, ett per lager (skuggan på gårdsplanen, slänten, muren, tusch och skuggor, gräskanten, småsakerna), och under zoom 0,3 ritas den inte alls.
 - *Streckens nät finns bara för det som är i bild.* Först hade hela kartan sina nät hela tiden, och programmet tog 55–90 MB mer. Bitarna ritas nu när de kommer in i bilden, högst sex per bildruta, och släpps när de har lämnat den.
+
+**Mätt mot main före kullarna** (`639ab58` mot `b5bf367`, som är alla tre delarna utan dygnets ljus; bästa av två varv, mjukvarurendering). `matspelet.py timme` går inte att använda till det: i bygget före kullarna är matchen med frö 13 avgjord efter en timme, så där mäts slutscenen, där ingenting rör sig. De 0,6 ms mot 1,8 och 84 ritanrop mot 189 som den jämförelsen ger är alltså inte en skillnad mellan byggena. I stället mättes två lägen som är lika i båda, på Hallonbacken med samma frö: en ny match, och en färdig gård ur snabbstarten.
+
+| Före och efter | zoom 1,7 | zoom 1,0 | zoom 0,2 |
+| --- | --- | --- | --- |
+| Ritanrop, ny match | 159 och 160 | 175 och 176 | 765 och 761 |
+| Ritanrop, snabbstart | 163 och 164 | 189 och 188 | 829 och 833 |
+| Kod och omritning i ms, ny match | 2,2 och 2,2 | 1,8 och 1,7 | 1,8 och 1,8 |
+| Kod och omritning i ms, snabbstart | 2,2 och 2,3 | 1,6 och 1,7 | 2,5 och 2,4 |
+| Ritning i ms utan grafikkort, ny match | 118 och 160 | 116 och 164 | 136 och 248 |
+| Ritning i ms utan grafikkort, snabbstart | 120 och 157 | 114 och 155 | 133 och 250 |
+
+- *Koden och ritanropen kostar detsamma som före kullarna.* Programmet tar 22–25 MB mer av 1 200–1 300.
+- *Ritningen tar längre tid utan grafikkort:* 1,3–1,4 gånger på nära håll och 1,8–1,9 gånger med hela kartan i bild. Det kommer ur första delen; den andra och tredje ändrar inte den tiden. Marken målas sedan dess på ett nät som följer höjderna, åtta trianglar per ruta, i stället för på en enda fyrkant, och skuggaren läser höjderna för varje bildpunkt. I ett prov med två trianglar per ruta försvann ungefär hälften av ökningen (151, 153 och 201 ms i de tre zoomerna), så nätet och skuggaren står för ungefär hälften var.
+- *Vad det betyder med ett grafikkort går inte att mäta här.* Blir marken för tung på någons dator finns två saker att göra: ett glesare nät på långt håll (`Relief.Surface`), och skuggningen räknad per hörn i stället för per bildpunkt (`mark.gdshader`). Inget av det är gjort.
+- *Mätverktygets långa match stämmer inte längre.* Efter kullarna pågår frö 13 efter en timme men är avgjord efter två, så `matspelet.py sent` mäter slutscenen.
 
 **Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
 

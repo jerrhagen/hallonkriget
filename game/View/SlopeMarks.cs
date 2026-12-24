@@ -40,7 +40,7 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     private const float FullFrom = 0.85f, Sparse = 0.7f, GoneBelow = 0.5f;
 
     /// <summary>Så många lägen har ljuset runt horisonten, när skuggsidan räknas ut.</summary>
-    private const int LightSteps = 16;
+    private const int LightSteps = 48;
 
     private static readonly Color Ink = new(0.17f, 0.13f, 0.10f);
     private static readonly Color Grass = new(0.34f, 0.43f, 0.19f), LightGrass = new(0.54f, 0.60f, 0.30f);
@@ -80,7 +80,7 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
         Modulate = new Color(1, 1, 1, alpha);
         if (!Visible) return;
         float share = zoom >= FullFrom ? 1 : zoom >= Sparse ? 0.62f : 0.34f;
-        // Solen går över himlen (Sun.Direction), och skuggsidan med den. Strecken följer efter i sexton steg per varv,
+        // Solen går över himlen (Sun.Direction), och skuggsidan med den. Strecken följer efter i fyrtioåtta steg per varv,
         // och eftersom varje grupp har sin egen tröskel byter de sida en i taget och inte alla på en gång.
         int step = Mathf.RoundToInt(Mathf.Atan2(Sun.Direction.Y, Sun.Direction.X) / Mathf.Tau * LightSteps);
         if (share != _share || step != _lightStep)
