@@ -213,6 +213,8 @@ public partial class Spel : Node
             return;
         }
         GD.PrintErr($"Kunde inte ladda: {wrong}");
+        // Direkt från kommandoraden finns ingen sida att säga det på.
+        if (_shown is null) ShowMenu("repriser");
         (_shown as MainMenu)?.LoadFailed();
         (_shown as Gard)?.LoadFailed();
     }
