@@ -72,6 +72,34 @@ Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,
 
 **Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen för Windows, Linux och Mac med Intel startade i GitHub Actions med kullarna (körning 51641408496, `d430d3ff`), och Mac med Apple-processor strax innan (51619707864, `cd20e19`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
 
+## 2026-12-24: Kullarna, andra delen: avsatsen, backens form och berget (F16)
+
+Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med ett hus i souterräng. Tre saker i första delen var inte bra nog: huset stod på en avsats utan synlig slänt, en backe i öppen äng var på nära håll bara en toning, och branten var en mossig häll. Den här delen rör bara vyn. Reglerna och regelversionen är desamma; kartan lämnar ut hörnens höjd före grävandet (`GameMap.NaturalHeightAt`) åt vyn.
+
+**Huset i backen (`game/View/Terrace.cs`).** På en småländsk gård löses en sluttning med sten. Där marken föll undan under huset står en stödmur av kallmurad gråsten, hög på nedsidan och låg där backen tar vid, och där marken reste sig är slänten skuren med spaden och gräset hänger över kanten. Mitt för dörren går en trappa genom muren.
+
+- *Ur höjdskillnaden, inte en bild per hus.* Murens och släntens höjd i varje hörn är skillnaden mellan husets nivå och marken som den låg före jämningen, sex världspixlar per steg som resten av landskapet. Samma kod för alla hus, och tre remsor som går kant i kant (`art/terrain/terrass.py`): muren, slänten och gräskanten.
+- *Muren växer fram* i takt med att hantlangarna jämnar marken, så att arbetet syns.
+- *Bara det som vetter mot den som tittar.* Stödmuren ritas framför tomten och slänten bakom den. Längs sidorna smalnar de av till kilar. En mur bakom huset, där marken faller bort från betraktaren, ritas inte: den står vänd åt andra hållet, och ett streck där såg ut som ett fel.
+- *Inget mot grannen.* Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting, så två hus intill varandra står på samma avsats med en mur runt båda.
+- *Marken under är densamma.* Simuleringen jämnar ut slänten över två rutor, och muren ritas ovanpå den. Nätet har alltså inget steg vid muren. Att ge marken ett riktigt steg hade krävt att höjderna runt huset inte följde med, och det är en regeländring som fick vänta.
+
+**Backens form (`game/View/SlopeMarks.cs`).** Korta, tunna tuschstreck som följer höjdkurvan, med ett par hack nedför backen under sig. Brantare mark får fler och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Strecken ligger på öppet gräs, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
+
+- *Längs höjdkurvan och inte nedför backen.* En höjdkurva ser likadan ut i bild som på marken, eftersom hela kurvan lyfts lika mycket. Streck nedför backen hade dragits ut eller tryckts ihop av lyftet; därför är det bara de korta hacken som går åt det hållet.
+- *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
+
+**Berget (`mark_berg`, `mark.gdshader`).** Branten är berg i tusch: stora oregelbundna hällar med sprickor emellan, en ljus sida åt vänster och en mörk åt höger, streck efter skiktningen, lav och mossa. Första försöket var block i rader och såg ut som en murad vägg.
+
+- *Bilden ligger i bildens plan, inte i markens.* En brant sida lyfts mycket, och en bild som ligger på marken drogs ut till långa skivor. Shadern drar därför av lyftet när den läser bilden.
+- *Sten tar ljuset blekare än gräs*, annars blev berget sandgult på solsidan.
+
+**Kontrollerat.** `dotnet test -c Release`: 1081 + 106 gröna, med samma regelversion och samma kontrollsummor som main, så reglerna är orörda. Spelet bygger. `python tools/slumpklick.py match --klick 6000`: tre matcher utan fel. Granskat i bild i zoom 0,5, 1,0 och 1,7 på Grannarna och Myrbäcken: hus i en backe som faller åt söder, åt norr och åt väster, två hus på samma avsats, ett bygge medan marken jämnas, och datorns gård efter 44 minuter. Där syntes låga avsatser först som tunna mörka ramar runt tomterna; därför ritas ingen mur och ingen slänt under drygt två steg.
+
+**Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. På plan mark syns ingenting av det här, och på Slätten nästan ingenting. Bildrutor per sekund är inte mätta mot main.
+
+Bilder, före och efter: `docs/stilprov/kullar2-hus-zoom10.jpg`, `kullar2-hus-zoom17.jpg`, `kullar2-backe-zoom10.jpg`, `kullar2-backe-zoom17.jpg` och `kullar2-berg-zoom10.jpg`.
+
 ## 2026-12-24: Kuperad terräng (F16)
 
 Aron minns kullarna i Knights and Merchants och frågade om spelet kan få dem. Nu har kartan höjd, marken ritas efter den, och ett hus vill stå plant.
@@ -129,7 +157,7 @@ Main är här läget efter F7a (#83). Det som slogs ihop senare (lag och F29) ä
 
 **Det som mättes först och rättades.** Före bygglandet och regeln om marken från början var matcherna på Grannarna tre minuter kortare än på main, hönstruppen syntes i 31 procent mot 41, och ett golv i testet för lägrens egna enheter fick sänkas. Det testet är nu mains igen, orört.
 
-**Kvar.** En sluttning syns mest genom ljuset och det som står på den; i öppen äng på nära håll är det bara en toning. Husen står på en avsats utan någon synlig slänt eller stödmur. Sågklingan och annat som hör till husets saker syns på tomten redan medan marken jämnas (det gäller bygget i stort, F14). Branten är målad som mossig häll; riktiga klippor med tusch hör till naturen i F15.
+**Kvar** när den här delen slogs ihop, och rättat i andra delen ovan: en sluttning i öppen äng var på nära håll bara en toning, husen stod på en avsats utan synlig slänt eller stödmur, och branten var målad som mossig häll. Fortfarande kvar: sågklingan och annat som hör till husets saker syns på tomten redan medan marken jämnas (det gäller bygget i stort, F14).
 
 Bilder: `docs/stilprov/kullar-gard.jpg`, `kullar-aker.jpg`, `kullar-pass.jpg`, `kullar-tjarn.jpg`, `kullar-arme.jpg` och `kullar-brant.jpg`.
 
