@@ -55,7 +55,7 @@ Slumpen ensam ger ±7 procentenheter med 200 matcher. De andra kartorna (`startp
 | Myrbäcken | 44 och 46 % | 49 och 46 % | 62 och 62 minuter |
 | Hallonbacken, fyra gårdar | 28,9, 22,1, 16,2 och 16,2 % mot 24,5, 20,6, 18,6 och 21,6 % | 37,7 och 44,6 % | 87 och 88 minuter |
 
-Main är här läget efter F7a (#83). Det som slogs ihop senare (lag och F29) ändrar inte en match mellan två datorer: 200 matcher på Grannarna ger samma utskrift rad för rad före och efter. Brödgården svarar ja, och alla tio uppdrag vinns av sina spelplaner med tre frön, 30 av 30.
+Main är här läget efter F7a (#83). Det som slogs ihop senare (lag och F29) ändrar inte en match mellan två datorer: 200 matcher på Grannarna ger samma utskrift rad för rad före och efter. Efter felsökningen (#73), som ändrar reglerna, är samma mätning på Grannarna 47 procent för Torpet, 64 minuter och 30 procent vid snåret på main, och 48,5 procent, 64 minuter och 36 procent med F16. Brödgården svarar ja, och alla tio uppdrag vinns av sina spelplaner med tre frön, 30 av 30.
 
 **Det som mättes först och rättades.** Före bygglandet och regeln om marken från början var matcherna på Grannarna tre minuter kortare än på main, hönstruppen syntes i 31 procent mot 41, och ett golv i testet för lägrens egna enheter fick sänkas. Det testet är nu mains igen, orört.
 
