@@ -313,6 +313,7 @@ public partial class Stridsprov : Node2D
         Call(State, "AddBuilding", owner, def, at);
         var b = State.Buildings[^1];
         Call(b, "CompleteAtOnce", (object)Array.Empty<GoodAmount>());
+        Call(State, "LevelAtOnce", b);
         for (int g = 0; g < Data.Goods.Count && !def.IsStorage; g++)
             for (int i = 0; i < Building.StockLimit; i++) b.PutInput(g);
         if (!staffed || def.Worker is not { } worker) return b;

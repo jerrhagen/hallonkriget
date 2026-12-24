@@ -89,8 +89,8 @@ public class SkirmishMapTests
 
     /// <summary>
     /// Kullarna står likadant hos alla. I kartfilen är höjden i varje hörn nära stugan en spegelbild av den första
-    /// gårdens (ett par steg när, där en fri sjös sänka når in), och av gläntan omkring är lika stor del jämn och lika
-    /// stor del för brant hos alla. Längre bort får landskapet vara sitt eget.
+    /// gårdens (ett par steg när, där en fri sjös sänka når in). Av gläntan där gården byggs först är lika stor del jämn
+    /// hos alla, och av gläntan omkring går lika stor del att bygga på. Längre bort får landskapet vara sitt eget.
     /// </summary>
     [Theory, MemberData(nameof(Hilly))]
     public void TheHillsAreTheSameAroundEveryFarm(string id, int farms)
@@ -102,12 +102,15 @@ public class SkirmishMapTests
         var buildable = new int[farms];
         for (int i = 0; i < farms; i++)
         {
-            var around = map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Clearing && map.OwnerAt(p) == i && Distance(p, HomeMiddle(s, i)) <= 24).ToList();
-            even[i] = 100 * around.Count(p => map.SlopeAt(p) <= TerrainRules.EvenEnough) / around.Count;
-            buildable[i] = 100 * around.Count(p => map.SlopeAt(p) <= TerrainRules.MaxBuildSlope) / around.Count;
+            List<TilePoint> Around(int within) => map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Clearing && map.OwnerAt(p) == i && Distance(p, HomeMiddle(s, i)) <= within).ToList();
+            // Där gården byggs först ska lika mycket vara jämnt. Längre ut är landskapet fritt, men lika mycket ska gå att bygga på.
+            var core = Around(16);
+            var wide = Around(24);
+            even[i] = 100 * core.Count(p => map.SlopeAt(p) <= TerrainRules.EvenEnough) / core.Count;
+            buildable[i] = 100 * wide.Count(p => map.SlopeAt(p) <= TerrainRules.MaxBuildSlope) / wide.Count;
         }
         Assert.True(buildable.Max() - buildable.Min() <= 3, $"procent av gläntan inom 24 rutor som går att bygga på: {string.Join(", ", buildable)}");
-        Assert.True(even.Max() - even.Min() <= 6, $"procent av gläntan inom 24 rutor som är jämn: {string.Join(", ", even)}");
+        Assert.True(even.Max() - even.Min() <= 3, $"procent av gläntan inom 16 rutor som är jämn: {string.Join(", ", even)}");
 
         int Height(int x, int y) => def.Heights[y * (def.Width + 1) + x];
         var home = Middle(def.Starts[0]);

@@ -32,6 +32,9 @@ internal static class MapHeights
     /// </summary>
     private static readonly int[] ShoreRise = { 2, 5, 9, 14, 20, 27 };
 
+    /// <summary>Så många steg under sin lägsta punkt ligger en sjö eller en bäck. Brinken ner till vattnet blir då tre rutor bred.</summary>
+    private const int WaterDrop = 8;
+
     public static byte[] Build(JsonElement spec, string id, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts, Terrain[] tiles)
     {
         // Höjderna kan vara speglade fast kartans former inte är det: Grannarna är speglad för hand, rektangel för rektangel.
@@ -116,7 +119,10 @@ internal static class MapHeights
 
         var steps = new int[h.Length];
         for (int i = 0; i < h.Length; i++) steps[i] = IntMath.Clamp((h[i] + 128) >> 8, 0, GameMap.MaxHeight);
-        if (copies > 1) ShareHollows(steps, tiles, symmetry, width, height, starts);
+        // Först sjunker vattnet under sin strand, en gång. Sedan formas sänkorna omkring det och myrarna.
+        var before = (int[])steps.Clone();
+        Sink(steps, tiles, width, height, Terrain.Water, rim: true, drop: WaterDrop, shores: false);
+        if (copies > 1) ShareHollows(before, steps, tiles, symmetry, width, height, starts);
         Sink(steps, tiles, width, height, Terrain.Bog, rim: false);
         Sink(steps, tiles, width, height, Terrain.Water, rim: true);
 
@@ -231,7 +237,8 @@ internal static class MapHeights
     /// än ShoreRise tillåter: då ligger tjärnen i en sänka och stranden blir flack. Sänkan slutar där marken redan
     /// ligger lågt nog. Med rim ligger stranden alltid minst ett steg över vattnet, också på den sida dit marken sluttar.
     /// </summary>
-    private static void Sink(int[] steps, Terrain[] tiles, int width, int height, Terrain terrain, bool rim)
+    /// <summary>drop: så många steg under sin lägsta punkt läggs ytan. Utan shores läggs bara ytan plan, och marken omkring lämnas.</summary>
+    private static void Sink(int[] steps, Terrain[] tiles, int width, int height, Terrain terrain, bool rim, int drop = 0, bool shores = true)
     {
         int cw = width + 1, ch = height + 1;
         var seen = new bool[tiles.Length];
@@ -270,12 +277,16 @@ internal static class MapHeights
                     queue.Enqueue(n);
                 }
             }
+            // Vattnet ligger en bit under sin lägsta strand, så att det syns en brink runt hela tjärnen och längs bäcken.
+            lowest = IntMath.Max(0, lowest - drop);
             foreach (int c in corners)
             {
                 steps[c] = limit[c] = lowest;
                 now.Add(c);
             }
         }
+
+        if (!shores) return;
 
         // Ring för ring ut från stränderna. Ett hörn som två sjöar når i samma ring får den lägsta gränsen, så att
         // ordningen de hittades i inte spelar någon roll.
@@ -319,7 +330,8 @@ internal static class MapHeights
     /// mark. Därför får de andra gårdarna samma sänka, speglad: där marken sjunker hos en sjunker den lika mycket hos
     /// alla inom ShareWithin rutor från stugan, och sedan allt mindre. Två speglade tjärnar hamnar då också på samma nivå.
     /// </summary>
-    private static void ShareHollows(int[] steps, Terrain[] tiles, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts)
+    /// <summary>before är marken innan vattnet sjönk, och steps den med vattnet på sin nivå.</summary>
+    private static void ShareHollows(int[] before, int[] steps, Terrain[] tiles, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts)
     {
         int cw = width + 1, ch = height + 1;
         var sunk = (int[])steps.Clone();
@@ -330,7 +342,7 @@ internal static class MapHeights
         for (int cx = 0; cx < cw; cx++)
         {
             int c = cy * cw + cx;
-            if (sunk[c] >= steps[c]) continue;
+            if (sunk[c] >= before[c]) continue;
             for (int copy = 1; copy < MapPainter.Copies(symmetry); copy++)
             {
                 var (qx, qy) = MapPainter.TurnFine(cx * 256L - 128, cy * 256L - 128, copy, symmetry, width, height);

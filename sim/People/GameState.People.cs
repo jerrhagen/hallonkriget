@@ -230,7 +230,7 @@ public sealed partial class GameState
                 if (site.GroundWork > 0)
                 {
                     WorkTheGround(site);
-                    if (site.GroundWork == 0) site.GroundDone();
+                    if (site.GroundWork == 0) site.GroundLevelled();
                 }
                 else if (site.AddWork()) Emit(new GameEvent(GameEventKind.Built, site.Owner, Building: site.Id, At: site.Entrance));
                 if (site.Stage != BuildingStage.Construction || (site.GroundWork == 0 && site.WorkDone >= site.WorkAllowed)) MakeIdle(p);

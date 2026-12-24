@@ -74,6 +74,8 @@ internal static class Uppvisning
     internal static void Finish(GameState state, Building b, int n, GameData data, bool taken)
     {
         Call(b, "CompleteAtOnce", (object)Array.Empty<GoodAmount>());
+        // Ett hus som står färdigt står på jämnad mark, som de som finns när en match börjar.
+        Call(state, "LevelAtOnce", b);
         var output = (int[])typeof(Building).GetField("_output", Any)!.GetValue(b)!;
         for (int g = 0; g < data.Goods.Count && !b.Def.IsStorage; g++)
             for (int i = 0; i < 1 + (n + g) % 5; i++) b.PutInput(g);

@@ -17,8 +17,8 @@
     { "hill": [7, 23, 8, 8], "height": 22 },
     { "hill": [24, 50, 9, 6], "height": 24 },
     { "hill": [14, 64, 12, 7], "height": 26 },
-    { "ridge": [[3, 52], [9, 58], [18, 60]], "width": 5, "height": 46 },
-    { "hollow": [9, 58, 2, 2], "depth": 42 }
+    { "ridge": [[3, 52], [7, 56]], "width": 5, "height": 46 },
+    { "ridge": [[12, 59], [18, 60]], "width": 5, "height": 46 }
     ]
   },
   "terrain": [
@@ -26,6 +26,7 @@
     { "terrain": "meadow", "ellipse": [70, 5, 8, 4], "rough": 4, "seed": 3, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [31, 49, 8, 4], "rough": 4, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [13, 55, 7, 4], "rough": 3, "symmetry": "none" },
+    { "terrain": "clearing", "rect": [8, 51, 11, 57], "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [74, 53, 10, 4], "rough": 4, "seed": 5, "symmetry": "none" },
     { "terrain": "forest", "ellipse": [3, 67, 9, 6], "rough": 5, "symmetry": "none" },
     { "terrain": "forest", "ellipse": [27, 67, 6, 4], "rough": 4, "symmetry": "none" },

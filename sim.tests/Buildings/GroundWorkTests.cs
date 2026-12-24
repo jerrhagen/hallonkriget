@@ -64,6 +64,27 @@ public class GroundWorkTests
         farm.RunUntil(() => site.Stage == BuildingStage.Done, 6000, "marken");
     }
 
+    /// <summary>
+    /// Jämningen är byggets första del och inget tillägg: arbetet med spaden räknas av från husets, så ett hus i en
+    /// backe står färdigt ungefär lika fort som samma hus på plan mark.
+    /// </summary>
+    [Fact]
+    public void LevellingIsTheFirstPartOfTheBuildingAndNotExtraWork()
+    {
+        static (int Ticks, Building Site) Build(Farm farm)
+        {
+            var site = farm.Place("ladugarden", 16, 12);
+            int from = farm.State.TickCount;
+            farm.RunUntil(() => site.Stage == BuildingStage.Done, 9000, "bygget");
+            return (farm.State.TickCount - from, site);
+        }
+        var (flat, _) = Build(new Farm(start: new TilePoint(4, 12)));
+        var (sloping, site) = Build(Sloping(6));
+        Assert.True(site.GroundWorkTotal > 100, $"bara {site.GroundWorkTotal} tick markarbete");
+        Assert.InRange(sloping, flat * 85 / 100, flat * 110 / 100);
+        Assert.Equal(0, site.GroundCredit);
+    }
+
     [Fact]
     public void TheSteeperTheGroundTheLongerItTakes()
     {
