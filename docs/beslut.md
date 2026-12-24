@@ -34,7 +34,21 @@ Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, o
 
 **I dygnets ljus.** Skogen utanför kartan lyses som träden, spåren som marken, buskar och enar kastar skugga också på ängen, och fåglarnas skugga faller så långt bort som höjden och solen säger. De vilda djuren har en egen ton (`vilt.gdshader`), mellan folkets och trädens: med folkets lyste rådjuren orange i skymningen.
 
-**Prestandan.** Allt nytt ligger i bitarna i `Standing.cs` och i nät, så ritanropen står kvar: 97 i menyn och 297 i en ny match, lika före och efter, och 193, 217 och 1 129 efter en timme på hallonbacken i zoom 1,7, 1,0 och 0,2 (före: 193, 216 och 1 129). Antalet ritade föremål efter en timme är 18 340, 17 859, 18 749 och 21 270 i zoom 1,7, 1,0, 0,5 och 0,2, mot 18 341, 17 854, 18 733 och 21 198 före. En bildruta tar 0,1–0,8 ms mer på processorn, och arken 34 MB mer bildminne. Vid kartans hörn, där skogen utanför syns, är det 30 ritanrop mot 22. Mätt med `tools/matspelet.py` och `--matt` utan grafikkort: där tog hörnet 187 ms att rita mot 136, och det säger bara något om förhållandet. Sedan dess hoppar skogens skuggare över det tomma i trädens rutor, som är ungefär två tredjedelar, och räknar tuschen bara där träden är tusch. Bilden är densamma. På Grannarnas hörn i zoom 0,4 gick ritningen från 138 till 119 ms, och utan skogen utanför är den omkring 100.
+**Prestandan**, mätt mot main med F19:s andra del, utan grafikkort. Matchen efter två timmar är fyra datorer på hallonbacken, frö 6.
+
+| | Main | Med naturen |
+| --- | --- | --- |
+| Ritanrop: menyn / ny match | 97 / 290 | 97 / 290 |
+| Ritanrop efter två timmar, zoom 1,7 / 1,0 / 0,5 / 0,2 | 193 / 230 / 477 / 1 598 | 193 / 230 / 478 / 1 609 |
+| Ritade ting efter två timmar, samma zoom | 695 / 1 405 / 2 498 / 6 682 | 696 / 1 405 / 2 505 / 6 927 |
+| Ritningen av kartans hörn, zoom 0,4 / 0,7 | 54 / 82 ms | 76 / 94 ms |
+| Första bilden i en ny match, mitten av sex starter | 2 975 ms | 2 994 ms |
+| Bilder i minnet: menyn / ny match / två timmar | 209 / 236 / 404 MB | 242 / 269 / 438 MB |
+
+- *Allt nytt ligger i bitarna i `Standing.cs` och i nät,* så ritanropen står kvar.
+- *Kartans hörn* är det enda ställe där ritningen märks. Skogens skuggare hoppar över det tomma i trädens rutor, som är ungefär två tredjedelar, och räknar tuschen bara där träden är tusch. Det halverade skogens del.
+- *Starten* tog först 0,2–0,3 sekunder längre: dikena följs genom hela kartan (80 ms), och utanför den ska några tusen träd få sin plats (60 ms). Nu räknas det på andra trådar medan huset och folket ställs dit (`TerrainProps.Survey`).
+- *Bildminnet* är nära målet på 450 MB efter två timmar. Trädens ark är det största, 33 MB.
 
 ## 2026-12-24: Prestanda, storlek och minne (F19), andra delen
 
