@@ -179,6 +179,7 @@ public sealed class Numbers
     {
         "regel.stig_sekunder" => GameState.TreadTicks / GameState.TicksPerSecond,
         "regel.stig_folk" => GameState.PeoplePerPathTile,
+        "regel.jamning_hogst" => GameState.MaxGroundTicks / GameState.TicksPerSecond,
         "regel.inlager" => Building.StockLimit,
         "regel.sang" => UsualBeds(),
         "regel.riv_sekunder" => GameState.DemolishTicks / GameState.TicksPerSecond,

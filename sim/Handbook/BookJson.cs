@@ -17,7 +17,7 @@ namespace Hallonkriget.Sim.Handbook;
 public static class BookJson
 {
     /// <summary>Tecknet för varje terräng i kartornas rader, i terrängens ordning.</summary>
-    private const string TerrainSigns = ".sgämv#hp=o";
+    private const string TerrainSigns = ".sgämv#hp=ob";
 
     /// <summary>Ett tal i en text skrivs som vägen och talet mellan de här tecknen, så att häftet kan märka upp det.</summary>
     public const char MarkStart = '\u0001', MarkMiddle = '\u0002', MarkEnd = '\u0003';
@@ -197,6 +197,7 @@ public static class BookJson
                     w.WriteEndObject();
                 }
                 Strings(w, "rows", Rows(map));
+                if (map.Heights.Length > 0) Strings(w, "heights", Heights(map));
             });
             List(w, "missions", data.Campaign.Missions, m =>
             {
@@ -247,6 +248,22 @@ public static class BookJson
         return Array.ConvertAll(rows, r => new string(r));
     }
 
+    /// <summary>
+    /// Kartans höjder som text, en rad per rad av hörn och ett tecken per hörn: '0' och uppåt, ett tecken för var fjärde
+    /// steg. Det räcker för skuggningen på en tryckt karta.
+    /// </summary>
+    private static string[] Heights(MapDef map)
+    {
+        var rows = new string[map.Height + 1];
+        for (int y = 0; y <= map.Height; y++)
+        {
+            var row = new char[map.Width + 1];
+            for (int x = 0; x <= map.Width; x++) row[x] = (char)('0' + map.Heights[y * (map.Width + 1) + x] / 4);
+            rows[y] = new string(row);
+        }
+        return rows;
+    }
+
     /// <summary>Terrängen med ett ord, som det står i husens tabell.</summary>
     public static string Name(Terrain t) => t switch
     {
@@ -260,6 +277,7 @@ public static class BookJson
         Terrain.RaspberryThicket => "hallonsnår",
         Terrain.PlumTree => "plommonträd",
         Terrain.Road => "landsvägen",
+        Terrain.Cliff => "berg",
         _ => "åker",
     };
 

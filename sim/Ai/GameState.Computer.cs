@@ -152,6 +152,9 @@ public sealed partial class GameState
     /// och åkerns rutor. Då står husen spegelvänt på en speglad karta, och ingen sida bygger närmare grannen.
     /// Bland platser som är ungefär lika bra avgör datorns smak, som slumpen ger den när den börjar spela.
     /// Annars vore gården likadan i varje match på en karta, och en flyttad ruta kunde avgöra vem som vinner där.
+    ///
+    /// Marken får vara ojämn: den jämnas före bygget. Att välja jämnare mark längre bort har provats och gav en glesare
+    /// gård med längre vägar och färre soldater (docs/beslut.md, F16). Bara det som är för brant väljs bort, av CanPlace.
     /// </summary>
     internal TilePoint? FindSpot(byte player, BuildingDef def, Building home, int recipe = -1)
     {
@@ -181,8 +184,7 @@ public sealed partial class GameState
                 if (!CanPlace(player, def, origin) || !Roomy(def, origin)) continue;
                 var door = Building.EntranceFor(def, origin);
                 if (gather is { } near && NearestTile(door, near.Radius - 1, p => Map.TerrainAt(p) == near.Terrain) is null) continue;
-                // Ojämn mark ska jämnas först, och det tar tid: hellre en bit längre bort där det är plant.
-                int score = 2 * ToMiddle(prefer) + ToMiddle(center) + Fancy(taste, def.Index, dx, dy) + UnevenGround(def, origin);
+                int score = 2 * ToMiddle(prefer) + ToMiddle(center) + Fancy(taste, def.Index, dx, dy);
                 if (score < bestScore)
                 {
                     (bestScore, best) = (score, origin);
@@ -214,15 +216,6 @@ public sealed partial class GameState
 
     /// <summary>Så mycket sämre får en plats vara och ändå väljas: 60 är en ruta längre bort.</summary>
     private const int Whim = 60;
-
-    /// <summary>
-    /// Så mycket sämre är en plats för varje steg marken under huset är ojämn: femton steg är som en ruta längre bort.
-    /// Mer än så sprider ut gården, och långa vägar kostar mer än spaden (mätt: tolv gav färre soldater än noll).
-    /// </summary>
-    private const int UnevenCost = 4;
-
-    /// <summary>Hur mycket sämre platsen är för att marken måste jämnas, i samma mått som avståndet (60 är en ruta).</summary>
-    internal int UnevenGround(BuildingDef def, TilePoint origin) => UnevenCost * IntMath.Max(0, Unevenness(def, origin) - TerrainRules.EvenEnough);
 
     /// <summary>
     /// Gärdsgården och staketet: en rad tvärs över gränsen mot grannen, med luckor där folk går. Raden

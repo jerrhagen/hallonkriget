@@ -77,7 +77,7 @@ public static class TerrainRules
     public const int CliffSlope = 20;
 
     /// <summary>Brantare än så här får ingen ruta under ett hus vara: då går det inte att bygga där.</summary>
-    public const int MaxBuildSlope = 8;
+    public const int MaxBuildSlope = 12;
 
     /// <summary>Skiljer det högst så här mycket mellan hörnen under ett hus är marken jämn nog, och ingen behöver jämna den.</summary>
     public const int EvenEnough = 2;

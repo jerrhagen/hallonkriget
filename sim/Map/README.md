@@ -60,7 +60,7 @@ Kartan har ett heltal i höjd per hörn i rutnätet, från 0 till 255 steg. Höj
 | --- | --- |
 | hörnen under ett hus skiljer högst 2 steg (`EvenEnough`) | jämnt nog: bygget börjar direkt |
 | mer än så | hantlangarna jämnar marken först, i fyra omgångar som syns. Två tick arbete per steg och hörn, högst 30 sekunder |
-| någon ruta under huset lutar mer än 8 (`MaxBuildSlope`) | för brant: där går det inte att bygga. Murar och åkerns odlingsrutor följer marken som den är |
+| någon ruta under huset lutar mer än 12 (`MaxBuildSlope`) | för brant: där går det inte att bygga. Murar och åkerns odlingsrutor följer marken som den är |
 | 20 eller mer (`CliffSlope`) när kartan läses | rutan blir terrängen `Cliff`: berg i dagen som ingen går över och inget byggs på |
 
 Höjden ger ingen fördel i strid och ändrar inte gångfarten. Att jämna marken ändrar aldrig var man kan gå: det avgör terrängen, och en brant är en brant hur det än grävs omkring den.

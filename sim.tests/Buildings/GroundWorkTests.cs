@@ -184,24 +184,26 @@ public class GroundWorkTests
     }
 
     /// <summary>
-    /// Datorn, och byggordningarna som letar plats på samma sätt, räknar ojämn mark som lite sämre: av två platser som
-    /// ligger lika nära väljs den jämna, men ingen flyttar en hel ruta för att slippa spaden. En gård som sprids ut får
-    /// längre vägar, och det kostar mer.
+    /// Datorn, och byggordningarna som letar plats på samma sätt, bygger i backen som på plan mark: närmast är bäst, och
+    /// marken jämnas först. Bara det som är för brant väljs bort.
     /// </summary>
     [Fact]
-    public void UnevenGroundIsALittleWorseForTheOneWhoLooksForASpot()
+    public void TheOneWhoLooksForASpotBuildsOnASlopeAndLevelsIt()
     {
-        var farm = Sloping(3);
-        var s = farm.State;
-        var small = s.Data.Building("vedboden");
-        var big = s.Data.Building("ladugarden");
-        Assert.Equal(0, s.UnevenGround(big, new TilePoint(8, 20)));
-        int smallCost = s.UnevenGround(small, new TilePoint(20, 20)), bigCost = s.UnevenGround(big, new TilePoint(20, 20));
-        Assert.InRange(smallCost, 1, 59);
-        Assert.True(bigCost > smallCost);
-        // Också i en backe hittar den en plats, och då jämnas marken först.
-        var all = Sloping(3, from: 0);
-        var spot = all.State.FindSpot(0, small)!.Value;
-        Assert.True(all.Place("vedboden", spot.X, spot.Y).GroundWork > 0);
+        var flat = new Farm(start: new TilePoint(4, 12));
+        var def = flat.State.Data.Building("vedboden");
+        var first = flat.State.FindSpot(0, def)!.Value;
+
+        var sloping = Sloping(3, from: 0);
+        var spot = sloping.State.FindSpot(0, def)!.Value;
+        Assert.Equal(first, spot);
+        Assert.True(sloping.Place("vedboden", spot.X, spot.Y).GroundWork > 0);
+
+        // Där det är för brant letar den vidare, och hittar ingen plats om hela gården är veckad som ett tvättbräde.
+        var steep = new Farm(start: new TilePoint(4, 12));
+        for (int y = 0; y <= steep.State.Map.Height; y++)
+        for (int x = 0; x <= steep.State.Map.Width; x++)
+            steep.State.Map.SetHeight(x, y, 20 + x % 2 * (TerrainRules.MaxBuildSlope + 1));
+        Assert.Null(steep.State.FindSpot(0, def));
     }
 }
