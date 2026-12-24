@@ -22,7 +22,16 @@ Efter sammanslagningen med balansen (main vid `be7242d`), när vakterna hade gå
 - **Rådgivaren säger inget till den som är ute**, varken i hörnet eller som ljud. Frågan ställs i `Advisor.Update`, inte av var och en som lyssnar.
 - **Det som bärs in i ett hus i samma tick som huset tas, tas med resten.** Så var det redan, och varuräkningen godtar det nu.
 
-`Replay.RulesVersion` är 24, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad: 200 matcher dator mot dator på Grannarna ger Torpet 47 procent och 64 minuter i snitt på grenen, mot 48 procent och 64 minuter på main vid `be7242d`. Före balansen (main vid `8604479`) var det 58,5 mot 59 procent och 68 minuter i båda.
+Efter sammanslagningen med flerspelarläget (main vid `62ad80d`), när vakterna hade gått över lagen och lassen:
+
+- **Bara den som var människa när matchen började får gården tillbaka av datorn.** `HumanReturns` stängde annars av en datorspelare som alltid hade varit dator. Spelaren minns hur den började (`Player.StartedAsHuman`). Det står inte i `Hash()`, för det ändras aldrig: det är `IsComputer` vid tick 0.
+- **Snåret vi själva håller är vårt, också i ett lag.** Bevakaren sade annars att lagkamraten höll det.
+- **Den som inte finns är ingens lagkamrat.** `AreEnemies` och `AreTeammates` svarar för vilket nummer som helst i stället för att kasta.
+- **Inget steg efter två dygn tas emot i nätet**, inte heller i det nya protokollet, som hade en egen gräns på en halv miljard steg. Ett steg är ett tick där, så `Lockstep.LastStep` räknas i tick.
+- **Nätreprisens filnamn med spelarens nummer utgår.** Flerspelarläget skriver en fil per match, och då behövs det inte.
+- **Vakterna letar själva upp matcher med strid** (`LongMatchTests.MatchesWithFighting`). Vilka det är ändras med balansen och med kommandona, och två gånger samma dag föll proven på att de inskrivna matcherna hade blivit lugna.
+
+`Replay.RulesVersion` är 24, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad: 200 matcher dator mot dator på Grannarna ger Torpet 47 procent och 64 minuter i snitt på grenen, mot 48 procent och 64 minuter på main vid `be7242d`, och samma tal på båda sidor efter flerspelarläget (main vid `62ad80d`). Före balansen (main vid `8604479`) var det 58,5 mot 59 procent och 68 minuter i båda.
 
 Från den första omgången (main vid `2c7f99a`):
 
