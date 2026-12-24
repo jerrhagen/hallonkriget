@@ -47,8 +47,8 @@ public sealed partial class Pathfinder
 
     /// <summary>
     /// Letar en väg från start till mål och lägger den i result, start och mål inräknade.
-    /// Målet får vara en ruta man annars inte kan gå på, till exempel en byggnad.
-    /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den.
+    /// Målet får vara en ruta som ett hus eller en mur står på, men inte vatten, och inte myr för den som kör.
+    /// Den som står i en byggnad, för att den ställdes ut där hen stod, får gå ut genom den, också snett mellan stängda hörn.
     /// Med mirrored prövas väster före öster: då blir vägen på en speglad karta en spegelbild när flera är lika korta.
     /// offPath: så mycket dyrare räknas en ruta utan stig, grusväg eller landsväg i letandet, för den som helst håller sig på
     /// stigen. Att gå på den tar inte längre tid för det. laying: vägen är till för att lägga en stig på, så det som är dyrare är i
@@ -58,10 +58,14 @@ public sealed partial class Pathfinder
     {
         result.Clear();
         LastCost = 0;
-        if (Meter is null) return CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
+        // Först som alla andra går. Bara den som inte kommer ut ur huset hen står i på det sättet får tränga sig ut snett.
+        if (Meter is null)
+            return CanReach(start, goal, move) && (Search(start, goal, move, result, mirrored, null, offPath, laying)
+                || Search(start, goal, move, result, mirrored, null, offPath, laying, squeeze: true));
         Meter.PathBegins();
         int before = _visited;
-        bool found = CanReach(start, goal, move) && Search(start, goal, move, result, mirrored, null, offPath, laying);
+        bool found = CanReach(start, goal, move) && (Search(start, goal, move, result, mirrored, null, offPath, laying)
+            || Search(start, goal, move, result, mirrored, null, offPath, laying, squeeze: true));
         Meter.PathEnds(_visited - before);
         return found;
     }
@@ -73,7 +77,8 @@ public sealed partial class Pathfinder
     /// </summary>
     public TilePoint? FirstObstacle(TilePoint start, TilePoint goal, MoveClass move, Func<int, bool> breakable)
     {
-        if (!_map.Inside(start) || !_map.Inside(goal) || CanReach(start, goal, move) || !Search(start, goal, move, _through, false, breakable)) return null;
+        if (!_map.Inside(start) || !_map.Inside(goal) || !TerrainRules.IsPassable(_map.TerrainAt(goal), move)
+            || CanReach(start, goal, move) || !Search(start, goal, move, _through, false, breakable)) return null;
         for (int i = 1; i < _through.Count; i++)
             if (!_map.IsWalkable(_through[i], move) && breakable(_map.Index(_through[i]))) return _through[i];
         return null;
@@ -82,7 +87,7 @@ public sealed partial class Pathfinder
     private const int BreakCost = 400;
     private readonly List<TilePoint> _through = new();
 
-    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable, int offPath = 0, bool laying = false)
+    private bool Search(TilePoint start, TilePoint goal, MoveClass move, List<TilePoint> result, bool mirrored, Func<int, bool>? breakable, int offPath = 0, bool laying = false, bool squeeze = false)
     {
         result.Clear();
         LastCost = 0;
@@ -127,7 +132,9 @@ public sealed partial class Pathfinder
                 {
                     if (isOpen) open |= 1 << d;
                 }
-                else if ((open & Corners[d - 4]) != Corners[d - 4]) continue;
+                // Snett går ingen mellan två stängda hörn. Med squeeze får den som står i ett hus eller en mur som ställdes ut där
+                // hen stod ta sig ut till öppen mark ändå: annars blir hen stående där för alltid när de raka rutorna är stängda.
+                else if ((open & Corners[d - 4]) != Corners[d - 4] && !(squeeze && step != 0 && IsSameHouse(current, home, move))) continue;
                 ref var cell = ref cells[next];
                 if (cell.Closed == search || (!isOpen && next != goalIndex)) continue;
 
@@ -165,6 +172,8 @@ public sealed partial class Pathfinder
     {
         if (!_map.Inside(start) || !_map.Inside(goal)) return false;
         if (start == goal) return true;
+        // Målet får vara stängt av ett hus eller en mur, men inte av terrängen: ut i sjön går ingen, och ingen kör ut i myren.
+        if (!TerrainRules.IsPassable(_map.TerrainAt(goal), move)) return false;
         int from = _map.Index(start), to = _map.Index(goal);
         int region = _map.RegionAt(from, move);
         if (region != 0) return Touches(to, region, move);
@@ -182,6 +191,10 @@ public sealed partial class Pathfinder
                 if (outside != 0 && Touches(to, outside, move)) return true;
                 if (IsSameHouse(next, home, move) && !_inside.Contains(next)) _inside.Add(next);
             }
+        // Och snett ut till öppen mark, som i Search.
+        for (int k = 0; home != 0 && k < _inside.Count; k++)
+            for (int d = 4; d < 8; d++)
+                if (Beside(_inside[k], d) is >= 0 and var corner && _map.RegionAt(corner, move) is not 0 and var outside && Touches(to, outside, move)) return true;
         return false;
     }
 

@@ -112,6 +112,9 @@ public sealed partial class GameState
         _events.Clear();
         ApplyCommands(commands);
         Meter?.Done(TickPart.Commands);
+        // Bärarna och de som arbetar ute frågar efter gårdens utrustning innan produktionen har räknat den. Utan den här
+        // räkningen svarade förra tickets, och den står inte i Hash().
+        CountGear();
         UpdatePeople();
         Meter?.Done(TickPart.People);
         UpdateScouts();
@@ -130,6 +133,8 @@ public sealed partial class GameState
         RunComputerPlayers();
         Meter?.Done(TickPart.Computers);
         UpdateMission();
+        // Datorn rustar efter striden. Den som då går upp i en katapult ska vara borta innan ticket är slut: listan står inte i Hash().
+        RemoveLeavers();
         Meter?.Done(TickPart.Mission);
         TickCount++;
     }
@@ -404,6 +409,7 @@ public sealed partial class GameState
             Map.SetTerrain(p, Terrain.Field);
             Map.SetOwner(p, player);
         }
+        MoveDroppedFromUnder(building);
         if (Mission is not null) BlockUselessGear(building);
         SetUsefulRecipes(building);
         return building;

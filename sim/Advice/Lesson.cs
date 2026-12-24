@@ -55,9 +55,18 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
 
     private static int CalledUp(GameState s, byte player)
     {
+        // De som är soldater nu och de som är rekryter nu. Den som har gett upp är rekryt igen, och räknades två gånger när
+        // det var de rustade som räknades: Equipped minskar aldrig.
         int n = 0;
-        for (int u = 0; u < s.Data.Units.Count; u++) n += s.Players[player].Equipped[u] * s.Data.Units[u].Recruits;
-        foreach (var p in s.People) if (p.Owner == player && p.Role == PersonRole.Recruit) n++;
+        foreach (var p in s.People)
+        {
+            if (p.Owner != player) continue;
+            if (p.Role == PersonRole.Recruit) n++;
+            else if (p.Role == PersonRole.Soldier && p.Unit >= 0 && !s.Data.Units[p.Unit].Hero) n += s.Data.Units[p.Unit].Recruits;
+        }
+        // De som stod där när uppdraget började är inte inkallade.
+        if (s.Mission is { } mission && player == 0)
+            foreach (var there in mission.Mission.Player.Soldiers) n -= there.Count * s.Data.Units[there.Unit].Recruits;
         foreach (var b in s.Buildings)
         {
             if (b.Owner != player) continue;

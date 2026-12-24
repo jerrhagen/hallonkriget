@@ -2,6 +2,49 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Felsökningen (F24)
+
+Hela rapporten står i `docs/granskning/felsokning.md`. Det som är beslut, först från den andra omgången efter snåret, stormningen och närstriden:
+
+- **Det som räknas om i varje tick räknas om först i ticket.** Räkningen av gårdens utrustning (`_gear`) står inte i `Hash()`, och lästes av bärarna innan produktionen hade räknat om den. Nu räknas den före folket. Det som står utanför `Hash()` med skälet att det räknas om ska stå i `ScratchTests`, som fyller det med skräp mellan tickarna.
+- **Vägen får sluta på ett hus eller en mur, men inte i vatten**, och inte i myr för den som kör. Vägsökningen tog emot vilket mål som helst som låg intill en öppen ruta, och då gick en soldat ut i sjön när gruppens samlingsplats hamnade där.
+- **Den som står på en ruta där ett hus eller en mur har ställts ut får gå ut snett**, också mellan två stängda hörn. Annars stod den som blev inmurad kvar för alltid. Alla andra går snett bara mellan öppna hörn, som förut.
+- **Speldatan vägrar fem tal till:** noll sekunder för att ta ett hus, pris på noll eller mindre i lanthandeln och Lillstugan, en fart som blir noll i heltal, och ammunition som ger noll skott.
+- **Rådgivaren:** varningen om snåret räknar bara minuter som finns kvar; bara strider där vi är med tystar hungern; inkallade är de som är soldater och rekryter nu, utom dem som stod där när uppdraget började; gubben och djuren räknas inte som hungriga, och gränserna är andelar av fullt humör; lördagskaffet sägs inte i ett uppdrag utan lanthandel.
+- **Gränssnittet:** under avgörandet syns bara kartan och berättaren; matchens minne lyssnar till uppdragets slut; fällverktyget visar grannens dolda fälla som en ledig ruta.
+- **Speldatans kontrollsumma täcker hela speldatan**, och det prövas: `FingerprintCoverageTests` ändrar varje tal i datafilerna och i uppdragen. Det som är avstängt (`"off": true`) och enheternas utseende per läger hör inte dit.
+- **Sparfilen och nätet:** en ögonblicksbild vars längd inte ryms i filen är en trasig bild, och då gäller reprisen. Inget steg efter två dygn i ett sträck tas emot i ett nätspel (`Lockstep.LastStep`). Nätreprisen har spelarens nummer i filnamnet, och märket om en pågående match tas bort innan menyn visas.
+- **Inte ändrat, och lämnat vidare:** `SplitGroup` lägger den nya halvans samlingsplats utan att fråga om någon kan stå där, datorn murar igen en glugg utan att se efter om någon står i den, och `JarsMade` och `ThicketTicksLeft` kastar för en spelare som inte finns. De står i rapporten med fil och rad.
+
+Efter sammanslagningen med balansen (main vid `be7242d`), när vakterna hade gått över måltiden, klockan och bärarnas stig:
+
+- **Sixten bär en sak i taget.** Den som skickade honom vidare till grannens hus medan han bar hem något fick honom att ta en sak till, och den första var borta. Nu sitter han av tiden och går hem med det han har.
+- **Rådgivaren säger inget till den som är ute**, varken i hörnet eller som ljud. Frågan ställs i `Advisor.Update`, inte av var och en som lyssnar.
+- **Det som bärs in i ett hus i samma tick som huset tas, tas med resten.** Så var det redan, och varuräkningen godtar det nu.
+
+Efter sammanslagningen med flerspelarläget (main vid `62ad80d`), när vakterna hade gått över lagen och lassen:
+
+- **Bara den som var människa när matchen började får gården tillbaka av datorn.** `HumanReturns` stängde annars av en datorspelare som alltid hade varit dator. Spelaren minns hur den började (`Player.StartedAsHuman`). Det står inte i `Hash()`, för det ändras aldrig: det är `IsComputer` vid tick 0.
+- **Snåret vi själva håller är vårt, också i ett lag.** Bevakaren sade annars att lagkamraten höll det.
+- **Den som inte finns är ingens lagkamrat.** `AreEnemies` och `AreTeammates` svarar för vilket nummer som helst i stället för att kasta.
+- **Inget steg efter två dygn tas emot i nätet**, inte heller i det nya protokollet, som hade en egen gräns på en halv miljard steg. Ett steg är ett tick där, så `Lockstep.LastStep` räknas i tick.
+- **Nätreprisens filnamn med spelarens nummer utgår.** Flerspelarläget skriver en fil per match, och då behövs det inte.
+- **Vakterna letar själva upp matcher med strid** (`LongMatchTests.MatchesWithFighting`). Vilka det är ändras med balansen och med kommandona, och två gånger samma dag föll proven på att de inskrivna matcherna hade blivit lugna.
+
+`Replay.RulesVersion` är 24, ett steg över main. Brödgårdens repris är inspelad igen, och de två `GoldenHash` är oförändrade. Balansen är inte ändrad: 200 matcher dator mot dator på Grannarna ger Torpet 47 procent och 64 minuter i snitt på grenen, mot 48 procent och 64 minuter på main vid `be7242d`, och samma tal på båda sidor efter flerspelarläget (main vid `62ad80d`). Före balansen (main vid `8604479`) var det 58,5 mot 59 procent och 68 minuter i båda.
+
+Från den första omgången (main vid `2c7f99a`):
+
+- **Den som ger upp på väg hem från skogen har gjort sin vara.** Stocken, höet eller fisken som samlaren bär hem till stugan räknas som tillverkad (`Player.Produced`), så att uppdragens mål och dagboken räknar den. Förut fanns den i förrådet utan att någon hade gjort den.
+- **Det som ligger på marken där ett hus ställs ut flyttas till dörren.** Under en mur får det ligga: den nås från sidan.
+- **Sylten hör till pannkakorna hela måltiden**, inte bara när pannkakorna var det sista man åt.
+- **En sparfil ska gå ihop innan den spelas upp.** `Replay.Read` vägrar en karta som inte är 1–128 rutor, platser utanför kartan, kommandon och kontrollsummor i fel ordning och ett slut som inte följer av dem. Sparfiler som spelet har skrivit läses som förut.
+- **Listan över dem som ska bort töms sist i ticket.** Datorn rustar efter striden, och den som då gick upp i en katapult låg kvar i en lista som inte står i `Hash()`.
+- **Gränssnittet:** en vald grupp släpper Sixten, rivfrågan gäller bara medan panelen är öppen, grus och fälla hör till sin flik, och fällan visas grön bara där kärnan tar emot den.
+- **Inte ändrat, Arons att avgöra:** varan som bärs hem av den som ger upp är borta om stugan är full (453 varor i 20 långa matcher), stenen som ligger framme är borta när grusbeställningen tas tillbaka, och en planerad stig gör marken till spelarens för gott.
+
+Efter den första omgången var `Replay.RulesVersion` 21.
+
 ## 2026-12-24: Balansen efter snåret, närstriden och lägrens starter (F7a)
 
 ### Varför den rubbades

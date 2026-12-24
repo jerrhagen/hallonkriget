@@ -75,7 +75,8 @@ public sealed class DiaryWriter
 
     public string Length()
     {
-        int tick = _winner < 0 && _me.Defeated ? _me.DefeatedAt : _state.TickCount, minutes = tick / (60 * GameState.TicksPerSecond);
+        int over = _memory.OverAt >= 0 ? _memory.OverAt : _state.TickCount;
+        int tick = _winner < 0 && _me.Defeated ? _me.DefeatedAt : over, minutes = tick / (60 * GameState.TicksPerSecond);
         return _voice.Say(_winner < 0 ? "langd_ute" : "langd", 0, ("langd", LengthOf(tick)), ("minuter", minutes == 1 ? "en minut" : $"{minutes} minuter"));
     }
 

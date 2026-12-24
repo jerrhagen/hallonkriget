@@ -43,6 +43,7 @@ Speldatan läses av `sim/Data` till `GameData`. Varje mapp under `sim/` är en m
 ```
 dotnet test -c Release              # alla tester, ska alltid vara gröna (Release går flera gånger fortare)
 HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck   # långa datormatcher med en vakthund som letar efter det som fastnar
+HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests|InspectionTests|LookingTests|BrokenSaveTests|ScratchTests|SaveMidBattleTests"   # varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet och ögonblicksbilden över långa matcher (docs/granskning/felsokning.md)
 python tools/slumpklick.py match    # tusentals slumpade klick i spelet, utan fönster (även uppdrag, meny, slut)
 python tools/langkorning.py         # lång körning som mäter minne
 python game/Net/natprov.py --fall alla   # flera spelare på riktigt, elva fall, mellan processer på samma dator (--mot mapp: mot en annan version av spelet)
@@ -114,7 +115,7 @@ Kärnan är `GameState.Tick(kommandon)`. Samma tillstånd och samma kommandon ge
 4. Ingen klocka, ingen `DateTime`, `Stopwatch`, `Environment.TickCount`, inga trådar eller `Task`. Tiden är tickräknaren.
 5. Ingen referens till Godot.
 6. Händelserna till vyn och ljudet (`GameState.Events`) är inte tillstånd: simuleringen läser dem aldrig. Vyn läser dem i stället för att gissa.
-7. `Hash()` täcker hela tillståndet. Lägger du till ett fält i tillståndet ska det in i `Hash()`.
+7. `Hash()` täcker hela tillståndet. Lägger du till ett fält i tillståndet ska det in i `Hash()`. Det som bara är arbetsminne står i `HashCoverageTests.NotState` med skälet, och räknas det om i varje tick ska det också stå i `ScratchTests`, som fyller det med skräp mellan tickarna. Speldatan har samma regel: det som styr spelet ska in i `GameData.Fingerprint` (`FingerprintCoverageTests`).
 
 Tick: 10 per sekund. Ordning inom ett tick: tillämpa kommandon, flytta personer, produktion, leveranser, humör, strid, hallonsnåret, datorspelare, uppdraget, öka tickräknaren.
 

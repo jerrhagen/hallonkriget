@@ -39,6 +39,9 @@ public partial class BuildingPage : Page
 
     public void AskToDemolish() => _asked = Hud.SelectedBuilding;
 
+    /// <summary>Frågan gäller så länge panelen är öppen. Annars rev ett enda klick huset nästa gång det valdes.</summary>
+    public void ForgetQuestion() => _asked = -1;
+
     private Building Selected => Hud.State.Buildings[Hud.SelectedBuilding];
     private GameData Data => Hud.Data;
 

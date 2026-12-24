@@ -20,6 +20,7 @@ Multiplayer i låsteg, rent C# utan Godot. Alla kör samma simulering och skicka
 - När ett tick är kört skickas spelarens lista för det tick som ligger ett försprång bort, även tom. Den skickas en gång på den pålitliga kanalen, och de sex senaste om igen var 50:e ms på den opålitliga (`Recent`). Därför stannar ingen av att ett paket försvinner.
 - Ett steg körs när alla människors listor finns. Annars står allt still, och `WaitingFor` säger vem som saknas.
 - Den första listan för en spelare och ett steg gäller. Ordningen meddelanden kommer i spelar ingen roll.
+- Ingen lista tas emot för ett steg efter `Lockstep.LastStep` (två dygn i ett sträck), varken av värden eller av en gäst. Ett stegnummer som inte kan stämma får alltså aldrig listan över steg att växa dit.
 - Var 10:e tick skickar alla sin kontrollsumma. Skiljer den sig stannar alla (`Phase == Desynced`), och `DesyncTick` är första ticket som skiljer sig.
 - Värden väntar 30 sekunder på den som saknas, och en minut på den som är tillbaka och räknar ikapp. Vem som helst kan be om en minut till (`Wish.WaitLonger`) eller att datorn tar över genast (`Wish.LetComputer`). Sedan lägger värden kommandot `ComputerTakeover` i spelarens namn i det första steget där hens lista saknas. Ingen kan ha kört det steget, så alla kör det på samma tick. Den som lämnar med flit tas över genast.
 - Den som ansluter igen visar sitt nummer från starten, eller sitt namn om spelet har startats om, och får alla listor den saknar. Den räknar ikapp så fort den hinner.
