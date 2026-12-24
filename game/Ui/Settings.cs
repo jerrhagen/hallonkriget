@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using Hallonkriget.Game.Audio;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -33,6 +34,9 @@ public static class Settings
     /// <summary>[skarm] stor_text: det som berättas och förklaras skrivs större. Panelernas tal följer storleken.</summary>
     public static bool LargeText { get; private set; }
 
+    /// <summary>[skarm] dygn: ljuset och vädret följer spelets klocka. Annars är det samma klara dag hela tiden.</summary>
+    public static bool DayAndNight { get; private set; } = true;
+
     /// <summary>[skarm] helskarm och storlek.</summary>
     public static bool Fullscreen { get; private set; }
     public static int Scale { get; private set; } = 100;
@@ -58,12 +62,14 @@ public static class Settings
             Scale = file.GetValue("skarm", "storlek", Scale).AsInt32();
             if (Array.IndexOf(Scales, Scale) < 0) Scale = 100;
             LargeText = file.GetValue("skarm", "stor_text", LargeText).AsBool();
+            DayAndNight = file.GetValue("skarm", "dygn", DayAndNight).AsBool();
             MapSpeed = file.GetValue("karta", "fart", MapSpeed).AsInt32();
             if (Array.IndexOf(MapSpeeds, MapSpeed) < 0) MapSpeed = 100;
             EdgeScroll = file.GetValue("karta", "rulla", EdgeScroll).AsBool();
             PlayerName = file.GetValue("flera", "namn", "").AsString();
             HostAddress = file.GetValue("flera", "adress", "").AsString();
         }
+        Daylight.Still = !DayAndNight;
         ApplyWindow();
     }
 
@@ -84,6 +90,12 @@ public static class Settings
     public static void SetFullscreen(bool on) => Store(() => Fullscreen = on, window: true);
     public static void SetScale(int percent) => Store(() => Scale = percent, window: true);
     public static void SetLargeText(bool on) => Store(() => LargeText = on);
+    public static void SetDayAndNight(bool on)
+    {
+        Daylight.Still = !on;
+        Store(() => DayAndNight = on);
+    }
+
     public static void SetMapSpeed(int percent) => Store(() => MapSpeed = percent);
     public static void SetEdgeScroll(bool on) => Store(() => EdgeScroll = on);
     public static void SetPlayerName(string name) => Store(() => PlayerName = name);
@@ -98,6 +110,7 @@ public static class Settings
         file.SetValue("skarm", "helskarm", Fullscreen);
         file.SetValue("skarm", "storlek", Scale);
         file.SetValue("skarm", "stor_text", LargeText);
+        file.SetValue("skarm", "dygn", DayAndNight);
         file.SetValue("karta", "fart", MapSpeed);
         file.SetValue("karta", "rulla", EdgeScroll);
         file.SetValue("flera", "namn", PlayerName);

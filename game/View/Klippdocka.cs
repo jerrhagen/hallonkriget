@@ -81,6 +81,24 @@ public partial class Klippdocka : Node2D
 
     private bool Edged => !Plain && WorldZoom < EdgeBelow;
 
+    /// <summary>Alla dockor på kartan, för den som ritar deras slagskuggor (Shadows).</summary>
+    public static IReadOnlyList<Klippdocka> OnMap => Everyone;
+
+    private static readonly List<Klippdocka> Everyone = new();
+
+    /// <summary>Var i steget hen är, 0 till 1. Noll för den som står still.</summary>
+    public float StepPhase => _motion.Length > 0 ? _phase : 0;
+
+    public override void _EnterTree()
+    {
+        if (Plain) return;
+        Everyone.Add(this);
+        // Folket lyses för sig, så att det syns lika bra på natten (folk.gdshader).
+        Material = Daylight.PeopleMaterial;
+    }
+
+    public override void _ExitTree() => Everyone.Remove(this);
+
     /// <summary>Rörelsen som visas just nu.</summary>
     public string Motion => (_once ?? _motion).Name;
     public bool Striking => _once is not null;

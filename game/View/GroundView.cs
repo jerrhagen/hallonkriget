@@ -105,11 +105,15 @@ public partial class GroundView : Node2D
     /// <summary>I den här bildrutan har simuleringen räknat ett tick. Då får bitarna vänta, men inte hur länge som helst.</summary>
     public bool Busy { get; set; }
 
-    private int _waited;
+    private int _waited, _light = -1;
 
     public override void _Process(double delta)
     {
-        Sun.Apply(_material);
+        if (_light != Sun.Version)
+        {
+            _light = Sun.Version;
+            Sun.Apply(_material);
+        }
         if (Busy && _waited++ < 3) return;
         _waited = 0;
         if (_waiting.TryDequeue(out int chunk)) Show(chunk, Compose(chunk));
@@ -198,9 +202,14 @@ public partial class GroundView : Node2D
             uvs[v + 1] = uv.Position + new Vector2(uv.Size.X, 0);
             uvs[v + 2] = uv.End;
             uvs[v + 3] = uv.Position + new Vector2(0, uv.Size.Y);
-            // Överkanten rör sig i vinden (markvaxt.gdshader), underkanten står fast
-            var top = new Color(s.Bend * Mathf.Min(1, size.Y / 40), 0, 0);
-            (colors[v], colors[v + 1], colors[v + 2], colors[v + 3]) = (top, top, Colors.Black, Colors.Black);
+            // Överkanten rör sig i vinden (markvaxt.gdshader), underkanten står fast. Grönt är hur långt hörnet är lyft från sin plats
+            // på marken, så att skuggaren vet vilken skugga det står i.
+            float bend = s.Bend * Mathf.Min(1, size.Y / 40);
+            for (int c = 0; c < 4; c++)
+            {
+                var ground = LiesFlat(item) ? at + new Vector2(c is 1 or 2 ? size.X : 0, c >= 2 ? size.Y : 0) : new Vector2(vertices[v + c].X, item.Position.Y);
+                colors[v + c] = new Color(c < 2 ? bend : 0, (ground.Y - vertices[v + c].Y) / 255, 0);
+            }
             (indices[t], indices[t + 1], indices[t + 2], indices[t + 3], indices[t + 4], indices[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
         }
         return new Patch(items[start].Sprite.Texture, vertices, uvs, colors, indices);

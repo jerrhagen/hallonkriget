@@ -151,6 +151,9 @@ public partial class BuildSite : Node2D
 
     private bool WantsScaffold => _shape is not null && !_breaking && (_world.Match.State.TickCount - _climbedAt < 3 || _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1)) && _building.Stage == BuildingStage.Construction;
 
+    /// <summary>Hur mycket av huset som skuggar, 0 till 1: väggarna och sedan taket. Grunden och den glesa stommen släpper igenom ljuset.</summary>
+    public float Shade => 0.6f * _steps[(int)BuildStep.Walls] + 0.4f * _steps[(int)BuildStep.Roof];
+
     /// <summary>Varje tick: hur långt varje skede har kommit.</summary>
     public void Sync()
     {

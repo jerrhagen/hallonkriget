@@ -2,6 +2,59 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
+
+Solen går över gården, och natten kommer var åttonde minut. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Replay.RulesVersion` är desamma. Naturen och de vilda djuren är den andra delen.
+
+**Ingen hinna över bilden.** En blå ruta över allt gör natten till en mörk dag och folket till siluetter. I stället får var sak sin egen ton efter klockan (`Daylight.cs`, en rad per klockslag med tretton rader på dygnet):
+
+- *Marken* får två laveringar som flyter i varandra i stora fläckar, gul och rosa på kvällen, blå och grön på natten. Grönt tappar mättnad i mörkret, som för ögat.
+- *Kullarnas* ljusa och mörka sida, husens slagskugga och molnens är samma lavering med kant och pigmentrand, och den mörkaste gäller. Två skuggor på varandra blir inte dubbelt så mörka.
+- *Hus och träd* är varmare på sidan mot solen, och när den står lågt når den bara topparna.
+- *Folk, djur och vimplar* behåller sin färg och lyfts lite när marken mörknar: tygerna ljusnar, bläcket är lika svart.
+- *Stödmurar och slänter* kring ett hus i en backe tar samma skugga, lampsken och ton som marken intill (`avsats.gdshader`).
+- *Markeringar och skyltar på kartan* tar ingen ton alls (`Daylight.Untouched`). Gränssnittet ligger ovanför allt detta.
+
+**Skuggorna räknas ut och målas inte.** Husens form tas ur måtten i `husmatt.json` (väggar, takfot, nock, skorsten), trädens ur bilderna och folkets är en enkel figur med benen i takt. Allt ritas en gång per bildruta på en liten platt karta av marken (`LightMap.cs`): slagskuggor, lampsken, moln och dis i var sin färgkanal. Markens skuggare frågar kartan efter läget på marken, och därför faller skuggorna över backarna av sig själva. De är högst två och en halv gånger så långa som det som kastar dem: med solens riktiga höjd klockan åtta på kvällen låg halva gården under dem.
+
+**Solen** går som över Småland i slutet av juni: upp i nordost före fyra, i söder halv ett, ner i nordväst före nio. Kullarnas sidor byter alltså plats mellan morgon och kväll. För marken räknas den aldrig lägre än ungefär 40 grader, annars blev hela den bortvända sidan av varje kulle en mörk fläck.
+
+**Fönstren** tänds ett och ett när det skymmer, i olika ordning i varje hus, och släcks när folk lägger sig; i vart tredje lyser det hela natten. Vid dörren hängs en stallykta ut. Ett taget hus är släckt. Skenet på marken målas med kant det också.
+
+**Det gömda** (F12) har fått sitt mörker: `Glow.Darkness` läser klockan, och tomtarna och Lucia väntar tills det är natt.
+
+**Vädret** följer av matchens frö och klockan (`Weather.cs`), så alla i samma match har samma väder och en sparad match fortsätter i samma regn utan att något behöver sparas. Drygt varannan dag kommer en skur på en dryg halvminut till en minut, aldrig före klockan tolv den första dagen. Regnet är glesa streck, gräset mörknar, pölar står på stigarna och torkar på några timmar i spelet. Regnet har inget ljud än; det hör till F31, som väntar på nätet.
+
+**Kameran** (`CameraGlide.cs`) tar fart på 45 millisekunder och bromsar på 85, zoomen glider till sitt mål på 60 med punkten under pekaren kvar, och kartan som man släpper med mittenknappen rullar ut en bit. Farten är densamma som förut. Minikartan och hemknappen hoppar som de gjorde. I skärmbilder och prov (Regi) är allt framme direkt.
+
+**Inställningen** heter Dygnets ljus: På eller Alltid dag. Alltid dag är solen från den riktning husen är målade för, utan moln och regn. Handbokens bilder tas i det ljuset (`--timme=dag`).
+
+**Syns folket lika bra?** `python3 tools/lasbarhet.py` tar en strid vid snåret med och utan folk och räknar avståndet mellan figurens färg och marken bakom den (CIELAB, medel över samma bildpunkter):
+
+| | Folk mot mark | Mot klockan 12 | Den tiondel som syns sämst |
+| --- | --- | --- | --- |
+| Klockan 12 | 27,8 | 100 % | 23,2 |
+| 6 | 28,8 | 104 % | 22,2 |
+| 19.30 | 26,6 | 96 % | 17,7 |
+| 21 | 24,3 | 87 % | 16,7 |
+| 23 | 28,6 | 103 % | 16,2 |
+| 15 i regn | 26,5 | 95 % | 20,6 |
+| 23 i regn | 29,9 | 108 % | 16,0 |
+
+I det första försöket var det 66 procent klockan nio och 74 på natten: Storgårdens grå och blå kläder sjönk in i den blå marken. Marken blev ljusare och folkets tyger lyftes. Skymningen är fortfarande den svåraste stunden, och de som syns sämst på natten har ungefär 70 procent av dagens kontrast.
+
+**Mätt** mot main med kullarnas andra del inne (`tools/matspelet.py timme`, en timslång match på Hallonbacken, bästa av två, utan grafikkort, så tiden för ritningen säger bara något om förhållandet):
+
+| Inzoomning | Ritanrop, main och nu | Ritning | Kod per bildruta |
+| --- | --- | --- | --- |
+| 1,7 | 189 och 193 | +14 % | 1,7 och 2,3 ms |
+| 1,0 | 212 och 216 | +11 % | 1,1 och 1,6 ms |
+| 0,2 | 1 185 och 1 190 | +9 % | 1,3 och 1,8 ms |
+
+Bilderna tar 5–7 MB mer på grafikkortet, och hela programmet ungefär 75 MB mer (1 574 mot 1 648). Skuggorna själva tar 0,2 ms. Natten med alla lyktor och regnet kostar inga fler ritanrop än dagen (Vyprov på Grannarna, före sammanslagningen med kullarna: 96 på dagen, 96 på natten, 89 i regn). Inget är provat på ett riktigt grafikkort.
+
+**Titta på:** `docs/stilprov/f15-dygnet.jpg` (sex klockslag), `f15-dygnet.mp4` (ett dygn på Myrbacken), `f15-skymning.mp4` och `f15-regn.mp4` (strid vid snåret).
+
 ## 2026-12-24: Kullarna, andra delen: avsatsen, backens form och berget (F16)
 
 Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med ett hus i souterräng. Tre saker i första delen var inte bra nog: huset stod på en avsats utan synlig slänt, en backe i öppen äng var på nära håll bara en toning, och branten var en mossig häll. Den här delen rör bara vyn. Reglerna och regelversionen är desamma; kartan lämnar ut hörnens höjd före grävandet (`GameMap.NaturalHeightAt`) åt vyn.
