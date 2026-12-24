@@ -93,8 +93,8 @@ public enum GameEventKind : byte
     /// <summary>Drängen Person stannade på At och tände pipan.</summary>
     LitPipe,
 
-    /// <summary>Suggan Person stannade och åt potatis på At, ur Building eller från marken (-1).</summary>
-    AtePotato,
+    /// <summary>Djuret Person stannade och åt sin godsak Good på At, ur Building eller från marken (-1): suggan potatis, Rosa hö.</summary>
+    AteTreat,
 
     /// <summary>Hönan Person somnade på stående fot.</summary>
     FellAsleep,

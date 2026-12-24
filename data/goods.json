@@ -171,28 +171,23 @@
     },
     {
       "id": "ko",
-      "name": "Ko",
-      "off": true
+      "name": "Ko"
     },
     {
       "id": "angpiska",
-      "name": "Ångpiska",
-      "off": true
+      "name": "Ångpiska"
     },
     {
       "id": "hast",
-      "name": "Häst",
-      "off": true
+      "name": "Häst"
     },
     {
       "id": "skrinda",
-      "name": "Skrinda",
-      "off": true
+      "name": "Skrinda"
     },
     {
       "id": "cykel",
-      "name": "Cykel",
-      "off": true
+      "name": "Cykel"
     }
   ]
 }

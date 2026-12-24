@@ -118,8 +118,8 @@ figcaption { font: 400 7.2pt/9pt "Courier Prime", monospace; color: var(--gra); 
 .varor h2 { margin: 0; padding-top: 1mm; border-top: .3mm solid var(--blck); font-size: 9.9pt; color: var(--rott); break-after: avoid; }
 .varor .grupp { margin-bottom: 1.8mm; }
 .varor .grupp:nth-child(3) { break-before: column; }
-.vara { display: grid; grid-template-columns: 7mm 1fr; column-gap: 1.6mm; align-items: center; min-height: 6.6mm; break-inside: avoid; }
-.vara .bild { width: 7mm; height: 6.6mm; }
+.vara { display: grid; grid-template-columns: 7mm 1fr; column-gap: 1.6mm; align-items: center; min-height: 6mm; break-inside: avoid; }
+.vara .bild { width: 7mm; height: 6mm; }
 .vara div { font-size: 7.8pt; line-height: 8.6pt; }
 .vara b { font: 700 8.15pt/8.6pt "Alegreya Sans", sans-serif; }
 
@@ -146,6 +146,7 @@ td .bild { width: 7mm; height: 7mm; }
 .tatt .trupp p { line-height: 9.2pt; }
 .trupp > .bild { width: 58mm; height: 21mm; background-position: center bottom; }
 .tatt .trupp > .bild { height: 18.4mm; }
+.tatt.lagre .trupp > .bild { height: 16mm; }
 .trupp h2 { margin: .8mm 0 .3mm; font-size: 12.1pt; line-height: 12.6pt; display: flex; justify-content: space-between; }
 .trupp h2 .lager { margin-left: 1.2mm; }
 .trupp h2 span:not(:only-child):not(.lager) { font-size: 11pt; line-height: 11.6pt; }
@@ -157,7 +158,7 @@ td .bild { width: 7mm; height: 7mm; }
 .trupp .kostar { font: 500 7.25pt/9pt "Alegreya Sans", sans-serif; margin-top: .6mm; min-height: 4.6mm; display: flex; align-items: center; flex-wrap: wrap; white-space: pre-wrap; }
 .slag th, .slag td { text-align: center; padding: .2mm 0; }
 .slag th { border: 0; vertical-align: bottom; }
-.slag th .bild { width: 8.4mm; height: 9.4mm; margin: 0 auto; background-position: center bottom; }
+.slag th .bild { width: 6.6mm; height: 8.2mm; margin: 0 auto; background-position: center bottom; }
 .slag thead th { border-bottom: .5mm solid var(--rott); }
 .slag tbody .med-bild { gap: 1.2mm; }
 .slag tbody th .bild { margin: 0; }
@@ -170,8 +171,13 @@ td .bild { width: 7mm; height: 7mm; }
 .karta .matt { font: 500 7.25pt/9pt "Alegreya Sans", sans-serif; color: var(--gra); margin-left: 1mm; }
 
 /* Sixten och Major */
-.spejare { display: grid; column-gap: 7mm; align-items: center; border-top: .3mm solid var(--blck); padding: 4mm 0; margin-top: 4mm; }
-.spejare + .spejare { margin-top: 0; }
+.sist { position: relative; margin-top: 3mm; }
+.sist h1 { font-size: 17.6pt; line-height: 17pt; }
+.sist .ingress { font-size: 10.35pt; line-height: 12pt; margin: .8mm 0 1.2mm; max-width: 78mm; }
+.sist p { font-size: 8.4pt; line-height: 9.8pt; margin: 0; }
+.sist > .bild { position: absolute; top: 2.4mm; background-position: center bottom; }
+.spejare { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; margin: 1mm 0 .8mm; }
+.spejare h2 { font-size: 11pt; line-height: 12pt; }
 
 /* Råden */
 .rad { counter-reset: r; display: grid; gap: 0; margin-top: 15mm; }
@@ -198,6 +204,6 @@ td .bild { width: 7mm; height: 7mm; }
 .gardar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 7mm; }
 .gardar > div > p { font-size: 8.8pt; line-height: 11pt; min-height: 32mm; margin: 0 0 1.4mm; }
 .uppbad { margin-top: 2mm; }
-.uppbad > div { display: grid; grid-template-columns: 9.5mm 1fr; column-gap: 2mm; align-items: center; margin-bottom: 1.1mm; }
-.uppbad .bild { width: 9.5mm; height: 9.3mm; background-position: center bottom; }
-.uppbad p { margin: 0; font-size: 7.9pt; line-height: 9.2pt; }
+.uppbad > div { display: grid; grid-template-columns: 8.4mm 1fr; column-gap: 1.6mm; align-items: center; margin-bottom: .8mm; }
+.uppbad .bild { width: 8.4mm; height: 8.2mm; background-position: center bottom; }
+.uppbad p { margin: 0; font-size: 7.7pt; line-height: 8.7pt; }

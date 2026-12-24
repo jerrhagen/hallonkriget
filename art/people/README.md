@@ -33,7 +33,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
-| `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren, som är avstängda i datan |
+| `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren |
 
 ## Lägga till
 

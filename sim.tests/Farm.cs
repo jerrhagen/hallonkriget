@@ -25,9 +25,11 @@ public sealed class Farm
 
     private Farm(GameState state) => State = state;
 
-    /// <summary>En gård på en karta från data/maps, med stugan på kartans första startplats.</summary>
-    public static Farm OnMap(string mapId, Faction faction = Faction.Torpet) =>
-        new(GameState.NewMatch(MatchSetup.OnMap(7, TestData.Map(mapId), TestData.Game, (faction, false))));
+    /// <summary>En gård på en karta från data/maps, med stugan på kartans första startplats. Med foe har den en granne på den andra.</summary>
+    public static Farm OnMap(string mapId, Faction faction = Faction.Torpet, Faction? foe = null) =>
+        new(GameState.NewMatch(foe is { } other
+            ? MatchSetup.OnMap(7, TestData.Map(mapId), TestData.Game, (faction, false), (other, false))
+            : MatchSetup.OnMap(7, TestData.Map(mapId), TestData.Game, (faction, false))));
 
     public int G(string id) => Data.GoodIndex(id);
 

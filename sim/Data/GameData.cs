@@ -124,6 +124,9 @@ public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int M
     /// <summary>Per vara: det en ensam rekryt bär, till skillnad från maskinerna och djurens saker.</summary>
     public bool[] GearPerRecruit { get; init; } = System.Array.Empty<bool>();
 
+    /// <summary>Per vara: enheten som är ensam om den och som gården bara får ha ett visst antal av (kon till Rosa), annars -1.</summary>
+    public int[] GearOnlyFor { get; init; } = System.Array.Empty<int>();
+
     /// <summary>Stormningens regler. Utan dem stormar ingen.</summary>
     public StormRules Storm { get; init; } = new(0, 100, 0, 100, 0, 0, 0, 0);
 
@@ -176,6 +179,9 @@ public sealed class UnitDef
     /// <summary>Så många figurer ger en beställning i logen. Utrustningen gäller per figur.</summary>
     public int Squad { get; init; } = 1;
     public int GroupMax { get; init; }
+
+    /// <summary>Högst så många åt gången på en gård: det finns bara en Rosa. Noll: ingen gräns.</summary>
+    public int MostPerFarm { get; init; }
     public GoodAmount[] Gear { get; init; } = Array.Empty<GoodAmount>();
     public AmmoDef? Ammo { get; init; }
     public int MaxShots { get; init; }
@@ -905,6 +911,7 @@ public sealed class GameData
                 Recruits = Int("recruits"),
                 Squad = Int("squad", 1),
                 GroupMax = Int("group_max", combat.GroupMax),
+                MostPerFarm = Int("most_per_farm"),
                 Gear = amounts(u, "gear", id),
                 Ammo = ammo,
                 MaxShots = ammo is null && Int("reload_at_home_seconds") == 0 ? 0 : Int("max_shots", combat.MaxShots),
@@ -944,7 +951,13 @@ public sealed class GameData
                 var user = units.Find(u => Array.Exists(u.Gear, a => a.Good == index)) ?? throw new GameDataException($"gear_enough: ingen enhet använder {g.Name}");
                 perRecruit[index] = user is { Recruits: 1, GroupMax: > 1 };
             }
-        return (units, combat with { GearEnough = enough, GearPerRecruit = perRecruit });
+        var onlyFor = new int[goodCount];
+        for (int g = 0; g < goodCount; g++)
+        {
+            var users = units.FindAll(u => Array.Exists(u.Gear, a => a.Good == g));
+            onlyFor[g] = users.Count == 1 && users[0].MostPerFarm > 0 ? users[0].Index : -1;
+        }
+        return (units, combat with { GearEnough = enough, GearPerRecruit = perRecruit, GearOnlyFor = onlyFor });
     }
 
     private static string RequireString(JsonElement e, string property, string where)
@@ -1109,6 +1122,7 @@ public sealed class GameData
             h.Add(u.Recruits);
             h.Add(u.Squad);
             h.Add(u.GroupMax);
+            h.Add(u.MostPerFarm);
             AddAmounts(ref h, u.Gear);
             h.Add(u.Ammo?.Good ?? -1);
             h.Add(u.Ammo?.ShotsPerGood ?? 0);

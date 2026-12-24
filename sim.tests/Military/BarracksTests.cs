@@ -13,7 +13,7 @@ public class BarracksTests
     public void UnitsAreReadFromData()
     {
         var data = TestData.Game;
-        Assert.Equal(12, data.Units.Count);
+        Assert.Equal(16, data.Units.Count);
         var fork = data.Unit("hogaffelgardet");
         Assert.Equal((7, 4, 90), (fork.Attack, fork.Defence, fork.Mood));
         // 0,8 rutor per sekund på gräs, i samma enhet som personernas fart.

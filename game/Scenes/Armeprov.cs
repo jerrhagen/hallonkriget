@@ -15,7 +15,7 @@ namespace Hallonkriget.Game;
 ///     res://Scenes/Stridsprov.tscn -- --visa=armeer      uppställda mitt emot varandra
 ///                                     --visa=moter       marscherar mot varandra och drabbar samman
 ///                                     --visa=tjugo       tjugo mot tjugo, bara räfsor
-///                                     --visa=nya         enheterna som är avstängda i units.json, i strid
+///                                     --visa=nya         lägrens egna fyra i strid: Rosa och ångpiskan mot höskrindan och cykelkåren
 ///                                     --visa=nya-stilla  samma, uppställda
 ///
 /// --akning låter kameran gå längs Torpets led, längs Storgårdens och sedan ut över slaget. --sekunder=18 avslutar.
@@ -27,7 +27,7 @@ public partial class Stridsprov
 
     private static bool IsArmyScene(string scene) => scene is "armeer" or "moter" or "tjugo" || ShowsPlanned(scene);
 
-    /// <summary>Provar scenen de avstängda enheterna? De finns bara när speldatan läses med allt.</summary>
+    /// <summary>Provar scenen det som bara det ena lägret har? Speldatan läses med allt, så att en enhet går att titta på innan den är på.</summary>
     private static bool ShowsPlanned(string scene) => scene.StartsWith("nya");
 
     private bool Armies(string scene)

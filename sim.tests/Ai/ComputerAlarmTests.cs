@@ -104,4 +104,32 @@ public class ComputerAlarmTests
         });
         Assert.True(survived.Count(x => x) >= 12, $"{survived.Count(x => x)} av {survived.Length}");
     }
+
+    /// <summary>
+    /// Cyklisterna är snabba men orkar inte försvara en gård. Gjorde datorn dem av sina första rekryter slog tolv räfsor vid minut 35
+    /// ut Storgården i 47 procent av 1024 matcher, mot 32 utan dem. Nu går räfsorna före tills det finns några som försvarar gården.
+    /// </summary>
+    [Fact]
+    public void BicyclesWaitUntilTheFarmIsGuarded()
+    {
+        var plan = TestData.Game.Computer!.Army.Single(a => a.Unit == TestData.Game.Unit("cykelkaren").Index);
+        var early = new string?[12];
+        var rode = new bool[early.Length];
+        Parallel.For(0, early.Length, i =>
+        {
+            // Jämna frön: datorn är Storgården. Grannen rustar vid minut 27, som i mätningen.
+            var s = Against(2 * i);
+            BuildABarnAt(s, 27 * Minute);
+            int most = 0;
+            while (s.TickCount < 60 * Minute && !rode[i])
+            {
+                s.Tick(Array.Empty<Command>());
+                most = Math.Max(most, s.ArmySize(1));
+                rode[i] = s.People.Any(p => p.Owner == 1 && p.Unit == plan.Unit);
+                if (rode[i] && most < plan.After) early[i] = $"frö {2 * i}: cyklist minut {s.TickCount / Minute}, gården har haft högst {most} soldater";
+            }
+        });
+        Assert.True(early.All(e => e is null), string.Join("\n", early.Where(e => e is not null)));
+        Assert.True(rode.Count(r => r) >= 3, $"cyklister i {rode.Count(r => r)} av {rode.Length} matcher");
+    }
 }

@@ -926,7 +926,7 @@ public partial class PersonView : Node2D
     private bool FoeIsClose(GameState state) =>
         _world.PersonById(Person.Foe) is { } foe && Mathf.Max(Mathf.Abs(foe.Tile.X - Person.Tile.X), Mathf.Abs(foe.Tile.Y - Person.Tile.Y)) <= 1;
 
-    /// <summary>Står still av ett skäl som ska synas: pipan, potatisen, sömnen eller katten på bordet.</summary>
+    /// <summary>Står still av ett skäl som ska synas: pipan, potatisen eller höet, sömnen eller katten på bordet.</summary>
     private void ShowPause(GameState state)
     {
         int beat = state.TickCount + Person.Id * 3;
@@ -936,8 +936,8 @@ public partial class PersonView : Node2D
                 _doll.Play("roka");
                 if (beat % 9 == 0) _world.Effects.Puff(_to + new Vector2(Heading * 17, 0), Tall * 0.74f, beat % 27 == 0 ? 0.62f : 0.4f, exhaust: true);
                 break;
-            case PauseKind.Potato:
-                _doll.Play("ata");
+            case PauseKind.Treat:
+                _doll.Play(_doll.Can("ata") ? "ata" : "vagra");
                 if (beat % 8 == 0) _world.Effects.Seeds(_to + new Vector2(Heading * 26, 0), 6, Heading);
                 break;
             case PauseKind.Nap:

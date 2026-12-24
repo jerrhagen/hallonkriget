@@ -273,6 +273,8 @@ public sealed class BookArticle
         var others = _data.Units.Where(u => u.Fixed is null && u != unit).ToList();
         float cell = Mathf.Min(Cell, (_width - 88) / others.Count - 3);
         var grid = new GridContainer { Columns = others.Count + 1 };
+        // Ett tresiffrigt tal är bredare än den minsta figuren, och tar då av luften emellan.
+        grid.AddThemeConstantOverride("h_separation", 1);
         grid.AddChild(new Control { CustomMinimumSize = new Vector2(82, 0) });
         foreach (var u in others) grid.AddChild(_page.UnitButton(u, cell).Button);
         void Line(string name, Func<UnitDef, int> strikes)

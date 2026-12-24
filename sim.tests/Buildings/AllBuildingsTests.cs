@@ -67,7 +67,7 @@ public class AllBuildingsTests
         // Gärdsgård och staket (fas 3) är inte byggnader i tabellen utan försvar som läggs ruta för ruta.
         Assert.Equal(table.Order(), Data.Buildings.Where(b => !b.IsWall).Select(b => b.Id).Order());
         Assert.Equal(36, table.Length - 1);
-        Assert.Equal(42, Data.Goods.Count);
+        Assert.Equal(47, Data.Goods.Count);
     }
 
     [Fact]

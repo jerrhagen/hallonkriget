@@ -27,8 +27,11 @@
   "pipe": { "every_seconds": 300, "seconds": 8, "room": 2, "wait_seconds": 5, "late_seconds": 30 },
   "_happy": "Den som bär good går så mycket långsammare och tappar inget humör så länge.",
   "happy": { "good": "pannkakor", "slower_percent": 10 },
-  "_potato": "Enheten unit som går förbi mogen eller skördad potatis inom radius rutor stannar och äter en i seconds, får mood i humör och är sedan mätt i full_seconds.",
-  "potato": { "good": "potatis", "unit": "flaskkavalleriet", "radius": 2, "seconds": 10, "full_seconds": 60, "mood": 5 },
+  "_treats": "Djuret unit som går förbi godsaken good inom radius rutor stannar och äter i seconds, får mood i humör och är sedan mätt i full_seconds. Det kan vara moget på åkern, ligga utanför ett hus eller på marken, vems det än är. Suggan stannar för potatis och Rosa för hö.",
+  "treats": [
+    { "good": "potatis", "unit": "flaskkavalleriet", "radius": 2, "seconds": 10, "full_seconds": 60, "mood": 5 },
+    { "good": "ho", "unit": "rosa", "radius": 2, "seconds": 10, "full_seconds": 60, "mood": 5 }
+  ],
   "_nap": "En höna under below_percent av sitt humör som inte slåss somnar i seconds, och har fått mood i humör när hon vaknar av sig själv. Sedan håller hon sig vaken i again_seconds.",
   "nap": { "below_percent": 35, "seconds": 12, "mood": 8, "again_seconds": 60 },
   "_church": "Kyrktid på söndagen: soldaterna står med mössan i handen och slår inte. Djuren är inte troende.",

@@ -129,6 +129,29 @@ public class DeliveryTests
         }
     }
 
+    /// <summary>
+    /// Bagarstugan har fyra vedträn och Slakteriet inget. Det femte går till Slakteriet, vem det än är som står på tur: förut
+    /// kunde det stå i tjugo minuter med fem grisar och vänta.
+    /// </summary>
+    [Fact]
+    public void TheHouseWithNoneGoesBeforeTheOneThatHasSome()
+    {
+        for (int offset = 0; offset < 30; offset += 5)
+        {
+            var farm = new Farm(width: 40, height: 20);
+            var store = farm.PlaceDone("boden", 5, 5);
+            var bakery = farm.PlaceDone("bagarstugan", 9, 5);
+            var butcher = farm.PlaceDone("slakteriet", 25, 5);
+            (bakery.WorkerId, butcher.WorkerId) = (998, 999);
+            farm.Put(bakery, "ved", 4);
+            farm.Run(offset);
+            farm.Put(store, "ved");
+            farm.State.SpawnPerson(0, PersonRole.Carrier, store.Entrance);
+            farm.RunUntil(() => farm.State.Deliveries.Count > 0, 50, "en leverans");
+            Assert.Equal(butcher.Id, farm.State.Deliveries[0].To);
+        }
+    }
+
     [Fact]
     public void WithoutCarriersNothingMoves()
     {

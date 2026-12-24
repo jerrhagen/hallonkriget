@@ -48,12 +48,12 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
 
     private GameState State => _match.State;
 
-    /// <summary>De tunga ekipagen på hjul: halva spårvidden och hur breda däcken är.</summary>
+    /// <summary>De tunga ekipagen på hjul: halva spårvidden och hur breda däcken är. En cykel gör ett enda spår.</summary>
     private static (float Half, bool Narrow)? Wheels(string unit) => unit switch
     {
         "traktorn" or "angpiskan" => (14, false),
         "vedkatapulten" or "hoskrindan" => (13, true),
-        "cykelkaren" => (8, true),
+        "cykelkaren" => (0, true),
         _ => null,
     };
 
@@ -129,7 +129,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
         }
     }
 
-    /// <summary>Ett kort stycke hjulspår, två hjul brett.</summary>
+    /// <summary>Ett kort stycke hjulspår, två hjul brett (ett om half är noll).</summary>
     public void Roll(Vector2 from, Vector2 to, float half, bool narrow) => Roll(from, to, half, narrow, State.TickCount);
 
     private void Roll(Vector2 from, Vector2 to, float half, bool narrow, int now)
@@ -139,7 +139,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
         var side = new Vector2(-way.Y, way.X * 0.6f).Normalized() * half;
         if (PatchAt((from + to) / 2) is not { } patch) return;
         patch.Roll(from + side, to + side, narrow, now);
-        patch.Roll(from - side, to - side, narrow, now);
+        if (half > 0) patch.Roll(from - side, to - side, narrow, now);
     }
 
     /// <summary>Den bit där det är mest nedtrampat, eller där flest hjul har rullat, och hur mycket. För den som ska granska spåren (Viltprov).</summary>
