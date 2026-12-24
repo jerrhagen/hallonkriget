@@ -121,7 +121,8 @@ public sealed partial class Straw : YieldingPlant
         float length = region.Size.Y * 0.8f;
         for (int i = 1; i < _columns; i += every)
         {
-            float there = Mathf.SmoothStep(0.30f, 0.46f, _low[i]), x = At(i);
+            // De ligger kvar tills raden har rest sig så långt att den täcker dem
+            float there = Mathf.SmoothStep(0.05f, 0.28f, _low[i]), x = At(i);
             float left = Mathf.Clamp(x - wide / 2f - _start, 0, _width - wide) - (_width - region.Size.X);
             if (there <= 0 || x < Plant.Offset.X || left < 0) continue;
             // Liggande åt det håll raden lutar
