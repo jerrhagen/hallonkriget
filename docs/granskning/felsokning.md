@@ -1,8 +1,10 @@
-# Felsökning med nya ögon, 23 december 2026
+# Felsökning med nya ögon, 23–24 december 2026
 
-En genomgång som bara letar fel, efter stabilitetsgranskningen i `kod.md`. Utgångspunkten är main vid `2c7f99a`. Delarna som gicks igenom: `sim/Economy`, `sim/Buildings`, `sim/Map`, `sim/People`, `sim/Advice`, `sim/Data`, `sim/Scouts`, `sim/Humor`, kommandona, repriserna och sparfilerna, `net/`, `sim.cli/` och på vysidan `game/Ui` och `game/Scenes`. `sim/Military` och `sim/Ai` är lästa men inte rörda: det som syntes där står under ett eget avsnitt.
+En genomgång som bara letar fel, efter stabilitetsgranskningen i `kod.md`. Den är gjord i två omgångar. Den första utgick från main vid `2c7f99a`. Den andra började om efter att main hade fått hallonsnåret som segerväg, stormningen och närstriden, lägrens olika start, Sixten och Major som figurer i reglerna, handboken och lägrens arméer (main vid `8604479`, regelversion 22), och lät alla vakterna gå över det nya.
 
-Det mesta hittades inte genom läsning utan av fem nya vakter, som nu går i varje testkörning i en kort variant och i en lång med `HALLON_LANGKORNING`.
+Delarna som gicks igenom: `sim/Economy`, `sim/Buildings`, `sim/Map`, `sim/People`, `sim/Advice`, `sim/Data`, `sim/Scouts`, `sim/Humor`, kommandona, repriserna och sparfilerna, `net/`, `sim.cli/` och på vysidan `game/Ui` och `game/Scenes`. `sim/Military` och `sim/Ai` är lästa men inte rörda: det som syntes där står under ett eget avsnitt. Hur mycket av varje del som verkligen lästes i den andra omgången står under "Det jag inte hann".
+
+Det mesta hittades inte genom läsning utan av vakter, som nu går i varje testkörning i en kort variant och i en lång med `HALLON_LANGKORNING`.
 
 ## De nya vakterna
 
@@ -14,11 +16,14 @@ Det mesta hittades inte genom läsning utan av fem nya vakter, som nu går i var
 | `LookingTests` | Samma match två gånger. I den ena anropas allt som är publikt på `GameState` med slumpade argument mellan tickarna, också med rutor utanför kartan. Kontrollsummorna ska vara lika i varje tick, och ingen fråga får kasta | En halv miljon frågor, 60 metoder, 35 minuter på två kartor |
 | `ForeignCommandTests` | Samma match två gånger. I den ena skickar spelarna hela tiden order om varandras hus, grupper och mark. Kontrollsummorna ska vara lika i varje tick | 36 000 kommandon av minst 20 slag |
 | `BrokenSaveTests` | Förstör en till tre byte i en sparfil. Det som går att läsa får inte begära en större karta eller en längre match än en riktig, och uppspelningen får bara ge de tre fel som den som laddar väntar sig | 6 000 filer lästa, 1 500 spelade |
+| `ScratchTests` (ny i andra omgången) | Det som står utanför `Hash()` för att det "räknas om i varje tick" ska verkligen räknas om innan någon läser det. Samma match två gånger, och i den ena fylls tretton sådana fält med skräp efter varje tick: stridens kartor över vem som står var, platssökningens arbetsminne, gruppernas takt, räkningen av utrustning. Kontrollsummorna ska vara lika i varje tick. Skiljer de sig prövas fälten ett i taget, så att felet har ett namn | Två matcher på 40 minuter med strid, stormning och ett hållet snår, och i den långa varianten tre på 90 minuter |
+| `FingerprintCoverageTests` (ny) | Varje tal, ja eller nej, text och lista i speldatans elva filer ändras, ett i taget. Datan ska då vägras eller få en annan `Fingerprint`. Samma sak för varje uppdrag och dess karta | 1 311 ställen i speldatan och 5 594 i de tio uppdragen |
+| `SaveMidBattleTests` (ny) | Sparar i samma tick som snåret hålls, någon springer i en stormning och folk slåss, laddar, och spelar båda hundra tick till med samma kommandon. Kontrollsumman ska vara lika i varje tick, och den laddade ska gå att spara och ladda igen | Två matcher (Myrbacken och Slätten, snabbstart, svår dator) |
 
 Den långa varianten:
 
 ```
-HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests|InspectionTests|LookingTests|BrokenSaveTests"
+HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests|InspectionTests|LookingTests|BrokenSaveTests|ScratchTests"
 ```
 
 ## Funnet och rättat
@@ -31,7 +36,7 @@ Varje rad har ett test som föll före rättningen.
 |---|---|---|---|
 | **En samlare som gav upp på väg hem lade varan i stugan utan att den räknades som tillverkad.** Stocken, höet, fisken eller skrotet fanns i förrådet men inte i `Produced`. Ett uppdrag som räknar det som görs (`GoalKind.Make`), datorns byggordning (`WhenProducedGood`) och dagbokens "hallon plockade" räknade för lite | Varuräkningen: "1 timmer ur intet", nio gånger i 15 långa matcher | `LieDown` räknar varan när stugan tar emot den (`sim/People/GameState.Mood.cs`) | `TheLogOfAWoodcutterWhoGivesUpOnTheWayHomeCountsAsMade` |
 | **Det som låg på marken där ett hus ställdes ut blev liggande under huset.** Mitt under en ladugård, en loge eller en maskinhall är alla rutor runt om stängda, så ingen bärare och ingen katt kom åt det, och det låg kvar i listan för alltid | Inspektionen, i ett uppdrag med gäss och slumpade byggen | `AddBuilding` flyttar det till dörren (`MoveDroppedFromUnder`) | `WhatLiesWhereAHouseIsPlacedIsMovedToTheDoor` |
-| **Sylten åts bara när pannkakorna var det sista man åt.** Beslutet säger att sylt räknas ihop med pannkakor. En kopp kaffe eller en abborre emellan gjorde att sylten blev stående, och anfallsbonusen med den | Läsning av `ArriveAtTable` | Det som har ätits vid bordet räknas, inte bara det senaste | `JamGoesWithThePancakesAlsoAfterACupOfCoffee` |
+| **Sylten åts bara när pannkakorna var det sista man åt.** Beslutet säger att sylt räknas ihop med pannkakor. En kopp kaffe eller en abborre emellan gjorde att sylten blev stående, och anfallsbonusen med den | Läsning av `ArriveAtTable` | Det som har ätits vid bordet räknas, inte bara det senaste. Main rättade samma sak under tiden (`With` är en lista), och det är mains kod som står kvar | `JamGoesWithThePancakesAlsoAfterACupOfCoffee` |
 | **Listan över personer som ska tas bort kunde ligga kvar till nästa tick.** Datorn rustar efter att listan har tömts, så den som gick upp i en katapult fanns kvar i ett tick till. Listan står inte i `Hash()`, så tillståndet mellan två tick var inte hela tillståndet | Inspektionen, minut 26 i en match på Hallonbacken | `Tick` tömmer listan sist (`sim/GameState.cs`) | `InspectionTests` |
 | **En trasig sparfil kunde begära vad som helst när den laddades.** `Replay.Read` kontrollerade antalen men inte innehållet. Att ladda är att spela upp, så en fil med en karta på 6 944 rutor i bredd, en negativ höjd eller en match på 57 000 tick i stället för 450 lästes som hel. Uppspelningen kastade `IndexOutOfRangeException` och `ArgumentException` i stället för det som den som laddar väntar sig. Ett kommando med fel tick stoppade tyst alla kommandon efter det | 5 av 6 000 förstörda filer lästes som hela, och 29 av 1 500 gav oväntade fel | `Read` vägrar en karta utanför 1–128 rutor, platser utanför kartan, okänd terräng, okänt läger och okänd svårighet, kommandon och kontrollsummor i fel ordning och ett slut som inte stämmer med dem. `Play` gör om en uppsättning som inte går att starta till `ReplayMismatchException` | `BrokenSaveTests` |
 | **Avvikelsesökningen spelade aldrig upp två repriser av ett uppdrag**, och sade att speldatan var en annan: den jämförde med speldatans kontrollsumma, och ett uppdrags repris har uppdragets. En vanlig start och en snabbstart räknades som samma match | Läsning av `ReplayComparison` | `Fits` i stället, och uppdraget och starten jämförs | `ReplayComparisonEdgeTests` |
@@ -39,11 +44,25 @@ Varje rad har ett test som föll före rättningen.
 | **Grus som ingen kunde bära stoppade de andra leveranserna.** Fanns det ingen ledig bärare som nådde stenen svarade `MatchGravel` att bärarna var slut, fast en stod ledig på andra sidan vattnet. Då fick inget hus med vanlig tur något den omgången, så länge gruset väntade. Det är samma fel som `kod.md` rättade på de andra ställena | Läsning av `MatchGravel` | Frågar `HasIdleCarrier`, som de andra | `GravelNobodyCanCarryDoesNotStopTheOtherDeliveries` |
 | **Två tal i speldatan som kärnan inte tålde.** En arbetsbonus över hundra procent gav en division med noll i varje hus med en arbetare som druckit svagdricka. Ett hus med byggtiden noll blev aldrig klart | Läsning av `Building.UpdateProduction` och `AddWork` | `GameData` vägrar dem | `GameDataEdgeTests` |
 
-`Replay.RulesVersion` är 21. Brödgårdens repris är inspelad igen. De två `GoldenHash` är oförändrade: rättningarna rör inget i de matcherna. Balansen är inte ändrad.
+Efter den första omgången var `Replay.RulesVersion` 21.
+
+**Andra omgången**, efter sammanslagningen med regelversion 22:
+
+| Fel | Hur det syntes | Rättning | Test |
+|---|---|---|---|
+| **Räkningen av gårdens utrustning lästes innan den räknades om.** `_gear` står inte i `Hash()`, med skälet att det räknas om i början av produktionen i varje tick. Men bärare som fyller på vid hämtningen (`ArriveAtPickup`) och arbetare som väljer vad de ska ut och göra (`WorkOutdoors`) frågar före produktionen, och fick då förra tickets räkning. Tillståndet mellan två tick var alltså mer än det som står i kontrollsumman. Med repriser som spelas från början märks det inte i dag, men varje ögonblicksbild eller sen anslutning hade gått isär | `ScratchTests`: skilde sig vid tick 17 317 på Grannarna, och ensamt för `_gear` vid tick 16 662. Stridens tolv nya fält höll | `Tick` räknar utrustningen först, före folket (`sim/GameState.cs`). Produktionen räknar som förut | `ScratchTests` |
+| **Noll sekunder för att ta ett hus gav en division med noll.** Höns som står vid en dörr räknas i jämna tider av `CaptureTicks` (`sim/Military/GameState.Defence.cs` 382) | Läsning av var speldatans tal används som nämnare | `GameData` vägrar `capture_seconds` under 1 | `AHouseThatIsTakenInNoTimeIsRefused` |
+| **Ett pris på noll eller mindre gav varor ur intet.** Priset i lanthandeln och betalningen i Lillstugan dras från inlagret utan att ha kontrollerats, till skillnad från recepten. Noll var gratis, och ett negativt pris lade dit varor | Läsning av `GameData.Parse` | `GameData` vägrar priser under 1, och ett byte som inte tar tid | `APriceOfNothingIsRefused` |
+| **En bärare med farten 1 eller 2, och en soldat utan fart, kom aldrig ur fläcken.** Farten räknas om i heltal och blev noll, och den som har farten noll tar aldrig ett steg | Läsning | `GameData` vägrar en fart som blir noll, utom för det som sitter i ett hus | `SomeoneWhoWouldNeverMoveIsRefused` |
+| **Ammunition som ger noll skott tömde logen.** `TopUpShots` tar varor tills skotten räcker, och med noll skott per vara tog den alla | Läsning av `TopUpShots` | `GameData` vägrar det | `AmmunitionWithoutShotsIsRefused` |
+| **Avvikelsesökningen såg inte snåret.** Två repriser där bara den ena räknar hallonsnåret, eller där det ligger på olika platser, sågs som samma match, och sökningen pekade då på första ticket där en soldat gick dit | Läsning av `ReplayComparison` efter sammanslagningen | Snåret hör till kartan, och segervägen jämförs | `AMatchWithoutTheThicketIsAnotherMatch` |
+| **En sparfil kunde lägga snåret utanför kartan.** Mains nya fält i filen lästes utan de kontroller som resten av kartan har. Inget kastade av det, men filen lästes som hel | Sammanslagningen av `Replay.Read` | Snåret läses som de andra platserna | `ASaveWithTheThicketOutsideTheMapIsRefused` |
+
+`Replay.RulesVersion` är 23, ett steg över main. Brödgårdens repris är inspelad igen. De två `GoldenHash` är oförändrade: rättningarna rör inget i de matcherna. Balansen är inte ändrad, se Kontrollerna.
 
 ### Gränssnittet
 
-Funnet vid genomläsning av hela `game/Ui` och `game/Scenes`. Rättningarna är byggda (`dotnet build` i `game/`) men inte provspelade: Godot finns inte i den här behållaren.
+Funnet vid genomläsning av hela `game/Ui` och `game/Scenes` i den första omgången. I den andra omgången installerades Godot 4.4.1, och de fyra första är provspelade med `tools/spela.py` efter sammanslagningen: med Major vald och sedan en grupp gick högerklicket till gruppen ("Går dit den blev skickad"); sågen visade "Riva? Klicka igen", och efter Escape visade den "Utlagret är fullt" och stod kvar efter två klick till; med grusverktyget valt och sedan förrådsfliken gav ett klick på stigen inget grus, och likadant med fällan. Fällan är grön i skogen, och det är rätt: kärnan tar emot den där. De tre sista är inte provspelade.
 
 | Fel | Rättning |
 |---|---|
@@ -59,16 +78,24 @@ Alla 21 ställen i gränssnittet som skapar kommandon jämfördes med `ApplyComm
 
 ### Nätet
 
-NÄTET
+Inget fel hittades som gick att bevisa. `Lockstep.cs`, `NetSession.cs`, `HostSession.cs`, `ClientSession.cs` och `Messages.cs` är lästa i sin helhet i den andra omgången (den första omgångens anteckningar om nätet gick förlorade). Det som kontrollerades:
+
+- **Kommandon i en annans namn kommer inte in.** `NetCodec.ReadCommands` vägrar ett kommando vars spelare eller tick inte är stegets, och värden vägrar en lista eller en kontrollsumma som sägs komma från en annan plats än avsändarens (`HostSession.OnMessage`).
+- **Steg långt fram:** värden tar inte emot en lista mer än 64 steg fram. En gäst litar däremot på värden, se "Funnet och inte rättat".
+- **Uppsättningen** skickas som en tom reprisfil, så snåret och segervägen följer med till alla, och till den som blir ny värd (`HostSession` skapar den ur `Replay.Setup`).
+- **Ordningen** i ett tick är spelarnas nummer, inte den ordning listorna kom i.
 
 ## Inget fel hittades
 
-- **Kontrollsumman täcker hela tillståndet.** Av 228 fält ändrar alla `Hash()` utom tjugotvå som räknas ut ur resten, och de står i `HashCoverageTests.NotState` med skälet. Tre av dem (`_smoke`, `_doors`, `_targets`) räknar `Inspector` efter i varje tick.
-- **Att titta ändrar ingenting.** Ingen av de 60 publika frågorna på `GameState` lämnar spår efter sig. Två datorer i ett nätspel kan alltså ha olika paneler öppna.
-- **Order om grannens saker gör ingenting.** Varje kommando kontrollerar ägaren.
-- **Inget kommer ur intet.** Efter rättningen ovan stämmer varuräkningen i varje tick av de 20 långa matcherna och de tio uppdragen. Det som försvinner har en av orsakerna i tabellen nedan.
+- **Kontrollsumman täcker hela tillståndet.** Av FÄLT fält ändrar alla `Hash()` utom de som räknas ut ur resten, och de står i `HashCoverageTests.NotState` med skälet. Tre av dem (`_smoke`, `_doors`, `_targets`) räknar `Inspector` efter i varje tick, och tretton fylls med skräp av `ScratchTests`. Det som kom med snåret, stormningen, närstriden och spejarna står i summan: riktning, motståndare, språng och andfåddhet på soldaten, gruppens vila, snårets klocka och burkarna, kattens byte. `GameState.Thicket` (platsen runt snåret) står inte där: den följer av kartan, ändras inte under matchen och står i reprisfilen.
+- **Stridens arbetsminne bär inget mellan två tick.** `_soldierAt`, `_soldiersOn`, `_soldierOwner`, `_claimed`, `_standing`, `_cost`, `_cameFrom`, `_done`, `_byCost`, `Person.Pursuers`, `Group.InBattle` och `Group.Pace` räknas alla om innan de läses (`ScratchTests`).
+- **Spara och ladda mitt i en strid ger samma match**, också när snåret hålls och en grupp stormar (`SaveMidBattleTests`). Det finns inga ögonblicksbilder: en sparfil är uppsättningen och kommandona, och att ladda är att spela upp.
+- **Speldatans kontrollsumma täcker hela speldatan.** Inget tal i de elva filerna går att ändra utan att `Fingerprint` ändras eller datan vägras. Uppdragens summa räknas ur filen själv, utom texterna, och ingen vara, enhet eller byggnad heter som ett av de undantagna orden. Det som är avstängt i datan (`"off": true`) och enheternas utseende per läger (`camps`) läses aldrig av reglerna.
+- **Att titta ändrar ingenting.** Ingen av de 71 publika frågorna på `GameState` lämnar spår efter sig, inte heller de nya om snåret, stormningen och spejarna. Två datorer i ett nätspel kan alltså ha olika paneler öppna. Två frågor kastar för en spelare som inte finns, se `sim/Military` nedan.
+- **Order om grannens saker gör ingenting.** Varje kommando kontrollerar ägaren, också `StormGroup` och `OrderUnits`. `SendScout` får peka på grannens hus, och ska det. Kommandon med orimliga tal (`int.MinValue`, rutor utanför kartan) ges av `RandomCommands` i de långa matcherna, för alla slag av kommandon.
+- **Inget kommer ur intet.** Varuräkningen stämmer i varje tick av de långa matcherna och uppdragen, också efter sammanslagningen: sylten och saften, det Sixten tar ur ett hus och bär hem eller tappar, det en skrämd bärare tappar och en annan plockar upp. Det som försvinner har en av orsakerna i tabellen nedan.
 - **Inget hängde sig** i de 35 långa matcherna och 40 uppdragen: inget hus väntade på en arbetare som inte var ute, ingen stod med en vara i händerna utan att vara på väg med den, ingen hund blev borta, ingen planerad stig glömdes, och ingen stod instängd i ett hus.
-- **Ordning som beror på `Dictionary` eller `HashSet`:** inga sådana i `sim/`. `net/` NÄTORDNING
+- **Ordning som beror på `Dictionary` eller `HashSet`:** inga sådana i `sim/`. `net/` har en enda `Dictionary` (`ClientSession._addresses`), som bara slås upp med nyckel.
 - **Heltal:** inget i de genomgångna delarna kan slå runt inom en match. Kommandon med `int.MaxValue` som koordinat faller på dörrens plats (`CanPlace`), och `CancelTraining` med `int.MinValue` faller på köns längd.
 - **Rådgivaren** kastade inte för någon spelare i någon av matcherna.
 
@@ -100,6 +127,9 @@ Förluster som reglerna tillåter, i 20 matcher à två timmar (dator mot dator,
 | `sim.cli/` | Fel argument ger en stackutskrift: `dator abc`, `dator -3`, `uppdrag finnsinte`, en karta som inte finns. `startplatser grannarna 0` skriver "±Infinity procentenheter" | Ett verktyg för oss själva, och en annan session ändrar i filerna |
 | `game/Ui/StockPage.cs` 23 | I ett uppdrag byggs förrådsfliken inte om när en vara som uppdraget inte gör kommer in ändå, till exempel det Sixten bär hem. Den syns i stugans egen sida men inte i fliken | Misstänkt, inte prövat |
 | `game/Scenes/Gard.cs` 131, `Regi.cs` 60 och 177, `game/Ui/EndScene.cs` 98 | Kastar med provargument: `--grupp=0` utan grupper, `--klicka=` med ett semikolon sist, `--slut` med en ensam gård | Går inte att nå i vanligt spel |
+| `net/Lockstep.cs` (`Slot`), `net/ClientSession.cs` (`StepBatch`, `History`) | En gäst litar på värdens stegnummer. En lista eller en historia för steg en miljard får `Slot` att fylla på listan över steg ända dit, och minnet tar slut. Värden har en gräns på 64 steg för det gästerna skickar, men gästen har ingen för det värden skickar | Bara värden kan skicka det, och den som startar om spelet får med rätta steg långt framför sina egna, så en enkel gräns räcker inte. Nätet har en egen session |
+| `sim/Campaign/MissionPlan.cs` 179 (`AfterBreak`) | Delar med tiden mellan kafferasterna innan den frågar om det finns någon rast. Med `coffee_break_minutes` noll, som betyder ingen rast, kastar spelplanen | Bara spelplanerna, och bara med speldata som ingen har. `sim/Campaign` hörde inte till uppdraget |
+| `sim/Economy/GameState.Gravel.cs` (`GravelRoom`, `MatchGravel`) | Sten som är på väg till en grusväg räknas hos den som äger huset stenen hämtades i. Tas huset medan bäraren går räknas stenen hos fel gård tills den är framme, och den som bär får bära en sten för mycket | Misstänkt, inte prövat. Det som blir över bärs till ett förråd |
 
 ## Det som syntes i `sim/Military` och `sim/Ai`
 
@@ -113,7 +143,15 @@ Inte rört. Fil och rad gäller main vid `2c7f99a`.
 | `sim/Ai/GameState.Computer.cs` 35 (`Computer`) | Kastar för ett negativt spelarnummer. Alla andra frågor med ett nummer svarar null | `player >= 0 &&` |
 | `sim/Military/GameState.Combat.cs` 77 och `sim/GameState.cs` (`Tick`) | Ordningen i ett tick är strid, sedan datorn. Det datorn tar bort blev därför liggande till nästa tick. Rättat i `Tick`, se ovan, men den som flyttar om i `ResolveCombat` bör veta om det | |
 
-Det som stod under "I de upptagna mapparna" i `kod.md` är inte prövat igen här.
+Sett i den andra omgången, i main vid `8604479`:
+
+| Var | Vad | Förslag |
+|---|---|---|
+| `sim/Military/GameState.Thicket.cs` 47 och 62 (`JarsMade`, `ThicketTicksLeft`) | Kastar för ett spelarnummer som inte finns. Alla andra publika frågor svarar noll eller null. Gränssnittet frågar bara för spelare som finns, så det har inte hänt. `LookingTests` har dem i en lista över det som är lämnat vidare | `player >= 0 && player < _players.Count` |
+| `sim/Military/GameState.Thicket.cs` 69 (`UpdateThicket`) | Frågar inte om gården som håller snåret är ute (`Defeated`). En gård vars förråd är tagna lever vidare, och logen rustar det som är beställt. Står en sådan soldat vid snåret går klockan, och har gården kokat sina burkar vinner den som redan har förlorat. Misstänkt, inte prövat | Hoppa över soldater vars gård är `Defeated` |
+| `sim/Military/GameState.Melee.cs` 66 och 81 (`Enter`, `NoteStep`) | `_soldierOwner` sätts bara av den första på rutan. Står två från olika gårdar på samma ruta (en ny soldat kommer ut genom logens dörr där en fiende står) och den första går, står den andras ruta kvar som den förstas till nästa tick. Misstänkt, inte prövat | Sätt ägaren också när den som stod först går |
+
+Det som stod under "I de upptagna mapparna" i `kod.md` är inte prövat igen här. Raderna i den första tabellen är inte heller prövade mot dagens main.
 
 ## Det jag inte hann
 
