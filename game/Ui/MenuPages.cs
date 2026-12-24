@@ -28,6 +28,7 @@ public partial class NewGamePage : Sheet
     public NewGamePage(GameData data, Action<MatchChoice> start, Action close) : base("Nytt spel", 640, close)
     {
         _data = data;
+        Rows.AddThemeConstantOverride("separation", 10);
         _maps = new MapPicker("", _ => Mark());
         Rows.AddChild(_maps);
 
@@ -39,9 +40,19 @@ public partial class NewGamePage : Sheet
             Style.Heading("Svårighet"),
             new Choice<Difficulty>(_difficulty, d => { _difficulty = d; Mark(); }, 84, (Difficulty.Easy, "Lätt"), (Difficulty.Normal, "Normal"), (Difficulty.Hard, "Svår")),
             Style.Wrapped(_about, Left));
+        // Fröet är för den som vill spela om samma match, så det visas först när man ber om det.
         var right = new VBoxContainer();
         right.AddThemeConstantOverride("separation", 6);
-        right.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
+        var seed = new VBoxContainer { Visible = false };
+        seed.AddThemeConstantOverride("separation", 6);
+        seed.With(Style.Heading("Frö"), SeedRow(), Style.Small("Samma frö ger samma match."));
+        var more = MenuParts.Button("Mer", 34);
+        (more.CustomMinimumSize, more.SizeFlagsHorizontal, more.TooltipText) = (new Vector2(70, 34), SizeFlags.ShrinkBegin, "Fröet, för den som vill spela samma match igen.");
+        // Knappen står i höjd med de andra valen.
+        var closed = new VBoxContainer();
+        closed.AddThemeConstantOverride("separation", 6);
+        closed.With(Style.Heading(""), more.OnPress(() => (closed.Visible, seed.Visible) = (false, true)));
+        right.With(closed, seed);
         _several.AddThemeConstantOverride("separation", 6);
         _several.With(Style.Heading("Grannar"), new Choice<int>(_neighbours, n => _neighbours = n, 38, (1, "1"), (2, "2"), (3, "3")));
         Rows.AddChild(settings.With(left, right, _several));
@@ -59,7 +70,7 @@ public partial class NewGamePage : Sheet
         Rows.AddChild(factions);
 
         var go = MenuParts.Button("Starta", 44);
-        go.AddThemeFontSizeOverride("font_size", 16);
+        go.ThemeTypeVariation = Style.MenuButton;
         go.CustomMinimumSize = new Vector2(180, 44);
         go.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         go.Disabled = _maps.Chosen is null;
@@ -93,16 +104,18 @@ public partial class NewGamePage : Sheet
 
     private Button FactionButton(GameData data, Faction faction)
     {
-        const float height = 148, house = 66;
+        const float height = 96, house = 70, room = 298;
         var b = MenuParts.Button("", height);
-        b.CustomMinimumSize = new Vector2(298, height);
+        b.CustomMinimumSize = new Vector2(room, height);
         string home = faction == Faction.Torpet ? "stugan" : "mangardsbyggnaden";
-        var picture = new Control { CustomMinimumSize = new Vector2(276, house), MouseFilter = MouseFilterEnum.Ignore };
-        picture.Draw += () => Icons.Draw(picture, Icons.House(data.Building(home), faction)!, new Rect2(30, 0, house, house));
-        var hero = new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 62, whole: true) { Position = new Vector2(150, 5) };
-        picture.AddChild(hero);
-        var words = Style.Wrapped(Style.Small(Catalog.Describe(faction)), 276);
-        b.Containing(new VBoxContainer().With(picture, Style.Heading(Catalog.Name(faction)), words));
+        // Huset med husbonden framför, och orden bredvid.
+        var picture = new Control { CustomMinimumSize = new Vector2(house + 26, house), MouseFilter = MouseFilterEnum.Ignore };
+        picture.Draw += () => Icons.Draw(picture, Icons.House(data.Building(home), faction)!, new Rect2(0, 2, house, house));
+        picture.AddChild(new DollIcon(faction == Faction.Torpet ? "t_gubben" : "s_gubben", 56, whole: true) { Position = new Vector2(52, 22) });
+        var words = new VBoxContainer();
+        words.AddThemeConstantOverride("separation", 0);
+        words.With(Style.Heading(Catalog.Name(faction)), Style.Wrapped(Style.Small(Catalog.Describe(faction)), room - house - 26 - 28));
+        b.Containing(new HBoxContainer().With(picture, words), 8);
         b.OnPress(() => { _faction = faction; Mark(); });
         _factions[faction] = b;
         return b;
@@ -171,23 +184,39 @@ public partial class LoadPage : Sheet
     private Control Row(SaveFile file)
     {
         var row = new HBoxContainer().Fill();
-        var b = MenuParts.Button("", 48).Fill();
+        const float height = 62;
+        var b = MenuParts.Button("", height).Fill();
         b.Disabled = file.Problem is not null;
-        var when = Style.Text(file.Saved.ToString("yyyy-MM-dd HH:mm"), 13, Style.Faded);
-        var words = new VBoxContainer().Fill();
+        // Bilden av gården, eller ett tomt papper när spelet sparades utan.
+        var picture = new Panel { CustomMinimumSize = new Vector2((height - 14) * SaveFiles.PictureShape, height - 14), SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+        picture.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Style.Paper });
+        picture.Draw += () =>
+        {
+            if (SaveFiles.Picture(file.Path) is { } farm) picture.DrawTextureRect(farm, new Rect2(Vector2.Zero, picture.Size), false, new Color(1, 1, 1, file.Problem is null ? 1 : Style.Dim));
+            picture.DrawRect(new Rect2(Vector2.Zero, picture.Size), new Color(Style.Ink, 0.6f), false, 1.4f);
+        };
+        var words = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }.Fill();
         words.AddThemeConstantOverride("separation", -2);
-        words.With(Style.Text(file.Title), Style.Small(file.Problem ?? (_replays ? $"{ReplayBar.Time(file.Tick)} lång" : file.How == "" ? file.Progress : $"{file.Progress}, {file.How}")));
-        b.Containing(new HBoxContainer().With(words, when), 6);
+        // Namnet på en match med många val är långt: hellre tre prickar än utanför raden.
+        var title = Style.Text(file.Title);
+        (title.TextOverrunBehavior, title.ClipText) = (TextServer.OverrunBehavior.TrimEllipsis, true);
+        words.With(title, file.Problem is { } problem ? Style.Wrapped(Style.Small(problem), 240) : Style.Small(_replays ? $"{ReplayBar.Time(file.Tick)} lång" : file.How == "" ? file.Progress : $"{file.Progress}, {file.How}"));
+        var saved = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        saved.AddThemeConstantOverride("separation", -2);
+        foreach (string format in new[] { "HH:mm", "yyyy-MM-dd" }) saved.AddChild(Style.Small(file.Saved.ToString(format)).Aligned(HorizontalAlignment.Right));
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 10);
+        if (!_replays) line.AddChild(picture);
+        b.Containing(line.With(words, saved), 6);
         b.OnPress(() => _load(file.Path));
 
-        var remove = _removing == file.Path ? MenuParts.Button("Ta bort", 48) : new IconButton(Icons.Symbol("stang"), 32) { IconSize = 18 };
-        if (_removing == file.Path) remove.CustomMinimumSize = new Vector2(78, 48);
+        var remove = _removing == file.Path ? MenuParts.Button("Ta bort", height) : new IconButton(Icons.Symbol("stang"), 32) { IconSize = 18 };
+        if (_removing == file.Path) remove.CustomMinimumSize = new Vector2(78, height);
         remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         remove.OnPress(() =>
         {
             // Första klicket frågar. Filen hamnar i papperskorgen, utom när Regi spelar: då är den bara skräp.
-            if (_removing == file.Path && Regi.Active) System.IO.File.Delete(file.Path);
-            else if (_removing == file.Path) OS.MoveToTrash(file.Path);
+            if (_removing == file.Path) SaveFiles.Remove(file.Path, trash: !Regi.Active);
             _removing = _removing == file.Path ? null : file.Path;
             Fill();
         });
@@ -200,6 +229,8 @@ public partial class SettingsPage : Sheet
 {
     public SettingsPage(Action close) : base("Inställningar", 520, close)
     {
+        // Många rader: de står tätare än på de andra bladen, så att allt får plats även när gränssnittet är stort.
+        Rows.AddThemeConstantOverride("separation", 6);
         Rows.With(
             MenuParts.Line("Ljud", new Volume(Settings.Sound, Settings.SetSound)),
             MenuParts.Line("Musik", new Volume(Settings.Music, Settings.SetMusic)),
@@ -211,8 +242,14 @@ public partial class SettingsPage : Sheet
             MenuParts.Line("Skärm", new Choice<bool>(Settings.Fullscreen, Settings.SetFullscreen, (false, "Fönster"), (true, "Helskärm"))),
             MenuParts.Line("Storlek", new Choice<int>(Settings.Scale, Settings.SetScale,
                 (Settings.Scales[0], "Liten"), (Settings.Scales[1], "Vanlig"), (Settings.Scales[2], "Stor"))),
+            MenuParts.Line("Textens storlek", new Choice<bool>(Settings.LargeText, Settings.SetLargeText, (false, "Vanlig"), (true, "Större"))
+                { TooltipText = "Det berättaren och rådgivaren säger, och förklaringarna när man pekar." }),
+            Style.Divider(),
+            MenuParts.Line("Kartans fart", new Choice<int>(Settings.MapSpeed, Settings.SetMapSpeed,
+                (Settings.MapSpeeds[0], "Långsam"), (Settings.MapSpeeds[1], "Vanlig"), (Settings.MapSpeeds[2], "Snabb"))),
+            MenuParts.Line("Musen mot kanten", new Choice<bool>(Settings.EdgeScroll, Settings.SetEdgeScroll, (true, "Rullar"), (false, "Av"))),
             Style.Divider(),
             // Licenserna kräver att de här nämns i spelet.
-            Style.Wrapped(Style.Small(GameAudio.Credits), 460));
+            Style.Wrapped(Style.Small(GameAudio.Credits + "\n" + Style.FontCredits), 460));
     }
 }

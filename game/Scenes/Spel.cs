@@ -52,6 +52,9 @@ public partial class Spel : Node
         // med --spela har egna inställningar, och de ska gå att prova.
         Settings.Load(staged && !args.ContainsKey("spela") ? null : GetWindow());
         if (args.TryGetValue("storlek", out var scale)) GetWindow().ContentScaleFactor = int.Parse(scale) / 100f;
+        Style.Fit(GetTree().Root);
+        GetTree().Root.SizeChanged += OnScale;
+        Settings.Changed += OnScale;
         _data = GameFiles.LoadData();
 
         // Bara när någon spelar på riktigt: skärmbilder, prov och matcher från kommandoraden frågar inte.
@@ -67,14 +70,26 @@ public partial class Spel : Node
         if (regi is not null) AddChild(regi);
     }
 
-    /// <summary>Porten i värdens router stängs innan spelet gör det.</summary>
-    public override void _ExitTree() => RouterPort.Finish();
+    public override void _ExitTree()
+    {
+        // Porten i värdens router stängs innan spelet gör det.
+        RouterPort.Finish();
+        Pointer.Forget();
+        GetTree().Root.SizeChanged -= OnScale;
+        Settings.Changed -= OnScale;
+    }
+
+    /// <summary>Materialen i gränssnittet räknas om till skärmens punkter när fönstret eller gränssnittet byter storlek.</summary>
+    private void OnScale() => Style.Fit(GetTree().Root);
 
     private void Show(Node node)
     {
+        // På en skärmbild ska det nya synas direkt.
+        if (_shown is not null && !Regi.Active && PageTurn.Of(GetViewport()) is { } page) AddChild(page);
         _shown?.QueueFree();
         _shown = node;
         AddChild(node);
+        Pointer.Show(Pointer.Kind.Hand, GetViewport().GetFinalTransform().X.X);
     }
 
     private void ShowMenu(string page = "")

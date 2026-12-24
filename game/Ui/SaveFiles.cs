@@ -32,6 +32,35 @@ public static class SaveFiles
     public static string Left => Path.Combine(GameFiles.SaveDir, "lamnad.hkr");
     public static string Fresh => Path.Combine(GameFiles.SaveDir, $"{DateTime.Now:yyyyMMdd_HHmmss}.hkr");
 
+    /// <summary>Bildens bredd i punkter, och bredden mot höjden. Den visas i halva måttet eller mindre.</summary>
+    public const int PictureWidth = 256;
+    public const float PictureShape = 1.6f;
+
+    /// <summary>
+    /// Tar bilden av gården som visas, och svarar med det som lägger den bredvid sparfilen. Det senare får ske på en annan
+    /// tråd. Sätts av scenen; utan den sparas ingen bild.
+    /// </summary>
+    public static Func<Action<string>?>? Photograph { get; set; }
+
+    /// <summary>Bilden ligger bredvid sparfilen och är bara till för listan.</summary>
+    public static string PictureOf(string path) => path + AutoSaves.Picture;
+
+    public static Godot.Texture2D? Picture(string path)
+    {
+        if (!File.Exists(PictureOf(path))) return null;
+        var image = new Godot.Image();
+        return image.LoadJpgFromBuffer(File.ReadAllBytes(PictureOf(path))) == Godot.Error.Ok ? Godot.ImageTexture.CreateFromImage(image) : null;
+    }
+
+    /// <summary>Tar bort sparfilen och bilden. trash lägger dem i papperskorgen.</summary>
+    public static void Remove(string path, bool trash)
+    {
+        foreach (var file in new[] { path, PictureOf(path) })
+            if (!File.Exists(file)) continue;
+            else if (trash) Godot.OS.MoveToTrash(file);
+            else File.Delete(file);
+    }
+
     /// <summary>
     /// Alla sparfiler, nyast först. En fil från en annan version av speldatan eller reglerna går inte att
     /// spela upp, men finns med i listan så att man ser vart den tog vägen och varför.
@@ -92,6 +121,9 @@ public static class SaveFiles
     public static void Save(IMatch match, string path)
     {
         AutoSaves.WriteSafely(path, match.Replay.ToBytes());
+        // Sparet är det viktiga. Går bilden inte att skriva står raden utan.
+        if (Photograph?.Invoke() is { } picture) picture(path);
+        else File.Delete(PictureOf(path));
         Godot.GD.Print($"Sparat: {path}");
     }
 }

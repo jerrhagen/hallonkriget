@@ -217,8 +217,8 @@ public partial class LobbyPage : CenterContainer
         if (_error.What is { Length: > 0 })
         {
             var why = new VBoxContainer();
-            sheet.Rows.With(Style.Divider(), why.With(Style.Wrapped(Style.Text(_error.What, 15, Style.Red), Narrow - 60)));
-            if (_error.Advice != "") why.AddChild(Style.Wrapped(Style.Text(_error.Advice, 14), Narrow - 60));
+            sheet.Rows.With(Style.Divider(), why.With(Style.Wrapped(Style.Text(_error.What, color: Style.Red), Narrow - 60)));
+            if (_error.Advice != "") why.AddChild(Style.Wrapped(Style.Text(_error.Advice, Style.SmallSize), Narrow - 60));
             if (_fetch) sheet.Rows.AddChild(Big("Hämta").OnPress(NewVersion.OpenPage));
             else if (NetGame.CanRejoin) sheet.Rows.AddChild(Big("Anslut igen").OnPress(Rejoin));
         }
@@ -276,7 +276,7 @@ public partial class LobbyPage : CenterContainer
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
         string waits = session is HostSession { RefusedVersion: { } other } ? VersionTexts.ForHost(other, GameVersion.Current) : LobbyTable.WaitsFor(session);
-        var line = Style.Text(waits, 14, Style.Faded).Fill();
+        var line = Style.Small(waits).Fill();
         row.With(line, Big("Lämna").OnPress(Leave));
         if (session is HostSession host)
         {

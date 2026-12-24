@@ -201,12 +201,12 @@ class Hafte:
 
     def steg(self, fran: int, till: int, hojd: float) -> str:
         bild = {"skogshuggarkojan": ("skogshuggarkojan", None), "sagboden": ("sagboden", None), "stigen": ("stigen", None), "veden": ("veden", None), "maten": ("maten", (10, 2, 100, 82)),
-                "lillstugan": ("lillstugan", (0, 12.5, 100, 52.6)), "handeln": ("lanthandeln", (0, 13.4, 100, 55.6)), "brodet": ("garden", (10, 10, 100, 100))}
+                "lillstugan": ("lillstugan", (0, 12.5, 100, 52.6)), "handeln": ("lanthandeln", (0, 13.4, 100, 60.3)), "brodet": ("garden", (10, 10, 100, 100))}
         ut = []
         for i in range(fran, till):
             e = self.d["steps"][i]
             namn, ruta = bild[e["id"]]
-            panel = {"lillstugan": ";width:50mm;margin-left:auto", "handeln": ";width:46mm;margin-left:auto"}.get(e["id"], "")
+            panel = {"lillstugan": ";width:50mm;margin-left:auto", "handeln": ";width:41.5mm;margin-left:auto"}.get(e["id"], "")
             ut.append(f'<div class="steg" style="--h:{hojd}mm">{self.foto(namn, "object-position:top" + panel, 86, 62, ruta)}'
                       f'<div><div class="nr">{i + 1}</div><h2>{self.text(e["title"])}</h2><p>{self.text(e["text"])}</p></div></div>')
         return "".join(ut)

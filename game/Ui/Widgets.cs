@@ -45,6 +45,12 @@ public partial class IconButton : Button
     /// <summary>Blek ikon fast knappen går att trycka på, som en vara det finns noll av.</summary>
     public bool Dim { get => _dim; set => Set(ref _dim, value); }
 
+    /// <summary>Så långt från mitten ikonen står, när något annat ska få plats bredvid.</summary>
+    public Vector2 Shift { get; init; }
+
+    /// <summary>Hur blek. En avstängd knapp är alltid lika blek.</summary>
+    public float DimTo { get; init; } = Style.Dim;
+
     /// <summary>Ikonen behåller färgen fast knappen är avstängd: yrken som finns på gården men inte kan utbildas nu.</summary>
     public bool Bright { get => _bright; set => Set(ref _bright, value); }
 
@@ -83,8 +89,8 @@ public partial class IconButton : Button
     public override void _Draw()
     {
         var inner = Inner();
-        float alpha = _dim || (Disabled && !_bright) ? Style.Dim : 1;
-        var at = inner.GetCenter() - Vector2.One * IconSize / 2;
+        float alpha = Disabled && !_bright ? Style.Dim : _dim ? DimTo : 1;
+        var at = inner.GetCenter() - Vector2.One * IconSize / 2 + Shift;
         if (_picture is not null)
         {
             _picture.Position = inner.GetCenter() - _picture.CustomMinimumSize / 2 - (Badge is null ? Vector2.Zero : new Vector2(BadgeSize * 0.3f, 0));
@@ -105,7 +111,7 @@ public partial class IconButton : Button
             if (_circled) top.DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One * 2, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
             if (_mark == "") return;
             var font = GetThemeDefaultFont();
-            const int size = 13;
+            const int size = Style.SmallSize;
             float width = font.GetStringSize(_mark, HorizontalAlignment.Left, -1, size).X;
             var at = new Vector2(Size.X - width - 5, Size.Y - 7);
             top.DrawStringOutline(font, at, _mark, HorizontalAlignment.Left, -1, size, 5, Style.PaperLight);
@@ -124,8 +130,8 @@ public partial class Meter : TextureProgressBar
     {
         NinePatchStretch = true;
         StretchMarginLeft = StretchMarginRight = 8;
-        TextureUnder = GD.Load<Texture2D>(Icons.Symbol("matare_bakgrund"));
-        TextureOver = GD.Load<Texture2D>(Icons.Symbol("matare_ram"));
+        TextureUnder = Style.Picture("matare_bakgrund");
+        TextureOver = Style.Picture("matare_ram");
         CustomMinimumSize = new Vector2(width, 14);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -138,7 +144,7 @@ public partial class Meter : TextureProgressBar
     {
         if (_color == color) return;
         _color = color;
-        TextureProgress = GD.Load<Texture2D>(Icons.Symbol("matare_" + color));
+        TextureProgress = Style.Picture("matare_" + color);
     }
 
     /// <summary>Humöret i procent: grönt över 60, gult från 30, rött under.</summary>
@@ -150,12 +156,12 @@ public partial class Meter : TextureProgressBar
 }
 
 /// <summary>
-/// Rutan för panelens sidor. Får sidan inte plats på höjden, som när gränssnittet är stort, ritas den lite mindre så
-/// att allt syns. Räcker inte det rullar den.
+/// Rutan för panelens sidor. Får sidan inte plats på höjden, som när gränssnittet är stort, rullar den. Den ritas då så
+/// mycket mindre som rullisten är bred, så att raderna får plats bredvid den. Annars har allt samma mått på alla sidor.
 /// </summary>
 public partial class Fitted : Control
 {
-    private const float Smallest = 0.76f;
+    private const float Beside = 1 - 17 / Hud.InnerWidth;
 
     private readonly ScrollContainer _scroll;
     private readonly Control _content;
@@ -171,10 +177,32 @@ public partial class Fitted : Control
     public override void _Process(double delta)
     {
         float needed = _content.GetCombinedMinimumSize().Y;
-        float scale = needed <= Size.Y ? 1 : Mathf.Clamp(Size.Y / needed, Smallest, 1);
+        // Lite för hög får krympa in: då behövs ingen rullist.
+        float scale = needed <= Size.Y ? 1 : Mathf.Max(Size.Y / needed, Beside);
         if (Mathf.IsEqualApprox(_scroll.Scale.X, scale) && _scroll.Size.IsEqualApprox(Size / scale)) return;
         _scroll.Scale = Vector2.One * scale;
         _scroll.Size = Size / scale;
+    }
+}
+
+/// <summary>Rubriken över en grupp i en flik, med ett tunt pennstreck efter.</summary>
+public partial class SectionTitle : HBoxContainer
+{
+    public SectionTitle(string name)
+    {
+        // Raden är lite lägre än texten vill, för bokstäverna har luft över sig.
+        const float height = 18;
+        AddThemeConstantOverride("separation", 8);
+        var title = Style.Text(name, Style.SmallSize, Style.Faded, Style.Head);
+        CustomMinimumSize = title.CustomMinimumSize = new Vector2(0, height);
+        this.With(title, new Rule().Fill());
+    }
+
+    private sealed partial class Rule : Control
+    {
+        public Rule() => MouseFilter = MouseFilterEnum.Ignore;
+
+        public override void _Draw() => DrawLine(new Vector2(0, Size.Y * 0.62f), new Vector2(Size.X, Size.Y * 0.62f), new Color(Style.Ink, 0.3f), 1.2f, true);
     }
 }
 
@@ -184,7 +212,7 @@ public partial class IconCount : HBoxContainer
     public IconView Icon { get; }
     private readonly Label _label;
 
-    public IconCount(string path, float size, string text = "", int fontSize = 15)
+    public IconCount(string path, float size, string text = "", int fontSize = Style.TextSize)
     {
         MouseFilter = MouseFilterEnum.Pass;
         AddThemeConstantOverride("separation", 4);
@@ -250,7 +278,7 @@ public partial class GoodCell : Button
     public const float Width = 60, Height = 36;
 
     public float IconSize { get; init; } = 28;
-    public int FontSize { get; init; } = 15;
+    public int FontSize { get; init; } = Style.TextSize;
 
     private readonly string? _path;
     private readonly bool _pressable;
@@ -298,12 +326,14 @@ public partial class GoodCell : Button
     {
         if (_notIn != notIn || _notOut != notOut) QueueRedraw();
         (_notIn, _notOut) = (notIn, notOut);
-        Set(count);
+        // Under noll: varan har aldrig funnits, och då säger ett tal ingenting.
+        if (count < 0) Set("", empty: true);
+        else Set(count);
     }
 
-    /// <summary>Det som finns mot det som går åt: "3/10", eller bara antalet när det går åt högst en.</summary>
+    /// <summary>Det som finns mot det som går åt: "3/10". Går inget åt, som av ammunitionen, står bara antalet.</summary>
     public void SetNeed(int count, int need, bool locked = false) =>
-        Set(need > 1 ? $"{count}/{need}" : count.ToString(), count == 0, locked, count < need);
+        Set(need > 0 ? $"{count}/{need}" : count.ToString(), count == 0, locked, count < need);
 
     public override void _Draw()
     {
@@ -312,7 +342,7 @@ public partial class GoodCell : Button
         if (_notOut) Icons.Draw(this, Icons.Symbol("ej_ut"), new Rect2(IconSize - 15, Size.Y - 21, 18, 18));
         if (_locked) Icons.Draw(this, Icons.Symbol("sparra"), new Rect2(IconSize - 14, Size.Y - 21, 20, 20));
         var color = _short ? Style.Red : _empty ? new Color(Style.Ink, 0.5f) : Style.Ink;
-        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < 15 ? 3 : 6), Size.Y / 2 + 4), _count, HorizontalAlignment.Left, -1, FontSize, color);
+        DrawString(GetThemeDefaultFont(), new Vector2(IconSize + (FontSize < Style.TextSize ? 3 : 6), Size.Y / 2 + FontSize * 0.27f), _count, HorizontalAlignment.Left, -1, FontSize, color);
         if (_circled) DrawPolyline(Style.PencilRing(Size / 2, Size / 2 - Vector2.One, square: true), new Color(Style.Pencil, 0.9f), 2.6f, true);
     }
 }

@@ -35,10 +35,13 @@ public partial class ChatLog : VBoxContainer
         _lines.AppendText(Marked(line));
     }
 
+    /// <summary>Det de andra skriver ska gå att läsa i farten.</summary>
+    public const int Size = Style.TextSize;
+
     public static void Dress(RichTextLabel label)
     {
-        label.AddThemeFontSizeOverride("normal_font_size", 14);
-        label.AddThemeFontSizeOverride("bold_font_size", 14);
+        label.AddThemeFontSizeOverride("normal_font_size", Size);
+        label.AddThemeFontSizeOverride("bold_font_size", Size);
         label.AddThemeColorOverride("default_color", Style.Ink);
         label.AddThemeConstantOverride("line_separation", 2);
     }

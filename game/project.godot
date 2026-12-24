@@ -34,6 +34,10 @@ window/stretch/aspect="expand"
 
 project/assembly_name="Hallonkriget"
 
+[gui]
+
+theme/custom_font="res://Ui/typsnitt/AlegreyaSans-Medium.ttf"
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

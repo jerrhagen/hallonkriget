@@ -14,7 +14,7 @@ public partial class TopBar : PanelContainer
     private readonly Dictionary<int, IconButton> _speeds = new();
     private readonly HBoxContainer _speedRow = new();
     private readonly Label _clock = Style.Text("");
-    private readonly IconCount _people = new(Icons.Symbol("folk"), 28), _beds = new(Icons.Symbol("sang"), 28);
+    private readonly IconCount _people = new(Icons.Symbol("folk_torpet"), 28), _beds = new(Icons.Symbol("sang"), 28);
 
     public TopBar(Hud hud, GameMenu menu, NewsPanel news)
     {
@@ -54,13 +54,7 @@ public partial class TopBar : PanelContainer
         var folk = new HBoxContainer { MouseFilter = MouseFilterEnum.Stop };
         folk.AddThemeConstantOverride("separation", 12);
         folk.With(_people, _beds);
-        if (_hud.Faction != Hallonkriget.Sim.Faction.Torpet)
-        {
-            var figure = Icons.Folk(_hud.Faction, 28);
-            _people.AddChild(figure);
-            _people.MoveChild(figure, 0);
-            _people.Icon.Visible = false;
-        }
+        _people.Icon.Path = Icons.Symbol("folk", _hud.Faction);
         row.AddChild(folk);
         _hud.Card.Explain(folk, c =>
         {

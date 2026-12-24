@@ -108,7 +108,7 @@ public partial class LobbyTable : VBoxContainer
     {
         var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 40) };
         row.AddThemeConstantOverride("separation", 8);
-        row.With(new Control { CustomMinimumSize = new Vector2(70, 0) }, Style.Text("Ledig plats", 15, Style.Faded).Fill());
+        row.With(new Control { CustomMinimumSize = new Vector2(70, 0) }, Style.Text("Ledig plats", color: Style.Faded).Fill());
         if (_host is null) return row;
         var add = MenuParts.Button("Låt datorn spela", 34);
         add.CustomMinimumSize = new Vector2(160, 34);
@@ -161,7 +161,7 @@ public partial class LobbyTable : VBoxContainer
 
     private static Label Cell(string text, float width, Color color)
     {
-        var label = Style.Text(text, 14, color);
+        var label = Style.Text(text, Style.SmallSize + 1, color);
         label.CustomMinimumSize = new Vector2(width, 0);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         return label;

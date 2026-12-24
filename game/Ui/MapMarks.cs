@@ -109,7 +109,7 @@ public sealed partial class MapMarks : Node2D
                 DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 40, new Color(color, alpha * turn), Pen(4), true);
             }
             DrawSetTransform(Vector2.Zero);
-            Label(at - new Vector2(0, Pen(48)), $"{_hud.Called(m.Mark.Player)}: {TextOf(m.Mark.Kind).ToLowerInvariant()}", color, 15, alpha);
+            Label(at - new Vector2(0, Pen(48)), $"{_hud.Called(m.Mark.Player)}: {TextOf(m.Mark.Kind).ToLowerInvariant()}", color, Style.TextSize, alpha);
         }
     }
 
@@ -126,13 +126,13 @@ public sealed partial class MapMarks : Node2D
             if (_hud.World.PositionOf(g.Members[0]) is not { } feet || armies.Any(a => a.Owner == g.Owner && a.At.DistanceTo(feet) < Pen(Together))) continue;
             armies.Add((g.Owner, feet, g.Members.Count));
         }
-        foreach (var (owner, at, _) in armies) Label(at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), 13, 1);
+        foreach (var (owner, at, _) in armies) Label(at - new Vector2(0, 92 + Pen(12)), _hud.Called(owner), ColorOf(owner), Style.SmallSize, 1);
     }
 
     /// <summary>En papperslapp med ett streck i spelarens färg, lika stor hur man än har zoomat. at är mitten av underkanten.</summary>
     private void Label(Vector2 at, string text, Color color, int size, float alpha)
     {
-        var font = ThemeDB.FallbackFont;
+        var font = Style.FontOf("");
         var room = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
         DrawSetTransform(at, 0, Vector2.One * Pen(1));
         var box = new Rect2(-room.X / 2 - 8, -size - 10, room.X + 16, size + 10);

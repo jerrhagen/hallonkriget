@@ -30,6 +30,37 @@ public partial class Sheet : PanelContainer
     }
 }
 
+/// <summary>
+/// Platsen där menyernas blad ligger: mitt i, och lite mindre om bladet är högre än fönstret, som när gränssnittet är stort.
+/// Då syns alltid knappen längst ner.
+/// </summary>
+public partial class SheetPlace : Control
+{
+    private const float Margin = 6;
+
+    public SheetPlace()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        ChildEnteredTree += _ => CallDeferred(MethodName.Fit);
+    }
+
+    public override void _Process(double delta) => Fit();
+
+    private void Fit()
+    {
+        foreach (var node in GetChildren())
+        {
+            if (node is not Control sheet) continue;
+            var needed = sheet.GetCombinedMinimumSize();
+            if (needed.X <= 0 || needed.Y <= 0) continue;
+            float scale = Mathf.Min(1, Mathf.Min((Size.X - 2 * Margin) / needed.X, (Size.Y - 2 * Margin) / needed.Y));
+            var at = ((Size - needed * scale) / 2).Round();
+            if (sheet.Size.IsEqualApprox(needed) && sheet.Position.IsEqualApprox(at) && Mathf.IsEqualApprox(sheet.Scale.X, scale)) continue;
+            (sheet.Scale, sheet.Size, sheet.Position) = (Vector2.One * scale, needed, at);
+        }
+    }
+}
+
 /// <summary>Några knappar i rad där en är vald.</summary>
 public partial class Choice<T> : HBoxContainer where T : notnull
 {
@@ -149,7 +180,7 @@ public partial class MapPicker : HBoxContainer
                 var b = MenuParts.Button("", 34);
                 b.Disabled = info.Map.Starts.Length < needs;
                 var ink = b.Disabled ? Style.Faded : Style.Ink;
-                b.Containing(new HBoxContainer().With(Style.Text(info.Name, 15, ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", 13, Style.Faded)), 8);
+                b.Containing(new HBoxContainer().With(Style.Text(info.Name, color: ink).Fill(), Style.Text($"{info.Map.Starts.Length} gårdar", Style.SmallSize, Style.Faded)), 8);
                 b.OnPress(() => { Show(info); changed(info); });
                 _buttons[info.Map.Id] = b;
                 names.AddChild(b);
@@ -181,7 +212,7 @@ public static class MenuParts
 {
     public static Button Button(string text, float height = 40)
     {
-        var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, height), FocusMode = Control.FocusModeEnum.None };
+        var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, height), FocusMode = Control.FocusModeEnum.All };
         return b;
     }
 

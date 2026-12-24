@@ -16,9 +16,9 @@ public partial class MainMenu : Node
     private readonly GameData _data;
     private readonly string _first;
     private readonly Dictionary<string, Button> _buttons = new();
-    private readonly CenterContainer _place = new();
+    private readonly SheetPlace _place = new();
     private readonly PanelContainer _panel = new() { OffsetRight = Hud.PanelWidth, AnchorBottom = 1 };
-    private readonly Label _note = Style.Text("", 13, Style.Red);
+    private readonly Label _note = Style.Text("", Style.SmallSize, Style.Red);
     private readonly VBoxContainer _news = new();
     private string _open = "";
 
@@ -46,6 +46,7 @@ public partial class MainMenu : Node
         var root = new Control { Theme = Style.Build(), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(root);
+        root.AddChild(new KeyFocus());
 
         _place.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _place.OffsetLeft = Hud.PanelWidth;
@@ -67,10 +68,10 @@ public partial class MainMenu : Node
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
         bool interrupted = AutoSaves.WasInterrupted(GameFiles.SaveDir);
         var latest = SaveFiles.Latest(_data, interrupted);
-        var go = Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest!.Path));
-        go.Disabled = latest is null;
+        // Den som aldrig har spelat har inget att fortsätta.
         if (latest is not null)
         {
+            Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest.Path));
             // Uppdragens namn är för långa för en rad.
             var what = Style.Wrapped(Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}"), Hud.InnerWidth);
             what.HorizontalAlignment = HorizontalAlignment.Center;
@@ -78,7 +79,7 @@ public partial class MainMenu : Node
             if (interrupted)
             {
                 string when = latest.Saved.ToString(latest.Saved.Date == DateTime.Today ? "HH:mm" : "yyyy-MM-dd HH:mm");
-                var why = Style.Wrapped(Style.Text($"Spelet stängdes oväntat. Det sparades senast {when}.", 13, Style.Red), Hud.InnerWidth);
+                var why = Style.Wrapped(Style.Text($"Spelet stängdes oväntat. Det sparades senast {when}.", Style.SmallSize, Style.Red), Hud.InnerWidth);
                 why.HorizontalAlignment = HorizontalAlignment.Center;
                 rows.With(why);
             }
@@ -101,7 +102,19 @@ public partial class MainMenu : Node
 
         if (_buttons.ContainsKey(_first) && _first is not ("fortsatt" or "avsluta")) Toggle(_first);
         GetTree().Root.SizeChanged += Icons.Forget;
+
+        // Med stort gränssnitt är fönstret lågt: då står raderna tätare, så att Avsluta alltid syns.
+        void Fit()
+        {
+            bool low = root.Size.Y < 640;
+            rows.AddThemeConstantOverride("separation", low ? 3 : 8);
+            foreach (var button in _buttons.Values) button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, low ? 36 : ButtonHeight);
+        }
+        root.Resized += Fit;
+        Fit();
     }
+
+    private const float ButtonHeight = 44;
 
     public override void _ExitTree()
     {
@@ -122,8 +135,8 @@ public partial class MainMenu : Node
 
     private Button Add(VBoxContainer rows, string id, string text, Action press)
     {
-        var b = MenuParts.Button(text, 44);
-        b.AddThemeFontSizeOverride("font_size", 16);
+        var b = MenuParts.Button(text, ButtonHeight);
+        b.ThemeTypeVariation = Style.MenuButton;
         b.OnPress(press);
         rows.AddChild(b);
         return _buttons[id] = b;

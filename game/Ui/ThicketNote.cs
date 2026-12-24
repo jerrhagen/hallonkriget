@@ -56,7 +56,7 @@ public partial class ThicketNote : PanelContainer
         if (hud.Data.Thicket is not { } rules || !state.HasThicketVictory) return;
         c.Title("Hallonsnåret");
         c.Line($"Den som har kokat {NarratorLines.Word(rules.Jars)} burkar sylt och hållit snåret i {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter har vunnit.");
-        c.Line("Tiden går medan bara våra soldater är där, och bakåt medan grannens är det. Djur och gubbar kan stå i vägen, men inte hålla det.");
+        c.Line("Tiden går medan bara våra soldater är där, och bakåt medan grannens är det. Djur, Algot och Holger kan stå i vägen, men inte hålla det.");
         if (state.Players[hud.Me].Team > 0) c.Line("Laget har burkarna och tiden gemensamt.");
         c.Line(Now(hud), hud.IsOurSide(state.ThicketHolder) ? Style.Green : state.ThicketHolder != GameMap.NoOwner ? Style.Red : null);
     }
@@ -107,7 +107,8 @@ public partial class ThicketNote : PanelContainer
     private void Fit()
     {
         var size = GetCombinedMinimumSize();
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, Corner, Corner + size.Y);
+        float top = _hud.CornerTop(size.X);
+        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, top, top + size.Y);
     }
 
     public void Refresh()
@@ -119,6 +120,7 @@ public partial class ThicketNote : PanelContainer
             _shown = State;
             Build();
         }
+        else Fit();
         foreach (var (player, row, jars, line, time) in _farms)
         {
             row.Visible = !State.Players[player].Defeated;

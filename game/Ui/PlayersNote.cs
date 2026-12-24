@@ -77,7 +77,7 @@ public partial class PlayersNote : PanelContainer
             var name = Style.Text(_hud.Called(id));
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             // Ett långt namn kortas, men lappen är inte bredare än den behöver.
-            name.CustomMinimumSize = new Vector2(Mathf.Min(116, name.GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, 15).X + 2), 26);
+            name.CustomMinimumSize = new Vector2(Mathf.Min(116, name.GetThemeDefaultFont().GetStringSize(name.Text, HorizontalAlignment.Left, -1, Style.TextSize).X + 2), 26);
             name.MouseFilter = MouseFilterEnum.Stop;
             name.MouseDefaultCursorShape = CursorShape.PointingHand;
             name.GuiInput += e => { if (IsClick(e)) LookAtFarm(id); };
@@ -134,7 +134,8 @@ public partial class PlayersNote : PanelContainer
     private void Fit()
     {
         var size = GetCombinedMinimumSize();
-        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, Corner, Corner + size.Y);
+        float top = _hud.CornerTop(size.X);
+        (OffsetLeft, OffsetRight, OffsetTop, OffsetBottom) = (-Corner - size.X, -Corner, top, top + size.Y);
         _gift.Below = OffsetBottom + 4;
     }
 

@@ -70,7 +70,7 @@ public partial class InviteBox : VBoxContainer
         // Går det bra behöver ingen hjälpen, men den ska gå att hitta.
         var help = MenuParts.Button(color == Style.Red ? "Vad gör jag?" : "Hjälp", 30);
         help.CustomMinimumSize = new Vector2(color == Style.Red ? 118 : 74, 30);
-        this.With(top.With(help.OnPress(_help)), Style.Wrapped(Style.Text(text, 14, color), Wide));
+        this.With(top.With(help.OnPress(_help)), Style.Wrapped(Style.Text(text, Style.SmallSize, color), Wide));
 
         string invitation = Invitation(_port);
         var copy = MenuParts.Button("Kopiera inbjudan", 38);
@@ -93,8 +93,8 @@ public partial class InviteBox : VBoxContainer
         name.CustomMinimumSize = new Vector2(92, 0);
         var copy = MenuParts.Button("Kopiera", 28);
         copy.CustomMinimumSize = new Vector2(76, 28);
-        copy.AddThemeFontSizeOverride("font_size", 13);
-        AddChild(row.With(name, Style.Text(whole, 14).Fill(), copy.OnPress(() => Copy(whole, "Adressen är kopierad."))));
+        copy.AddThemeFontSizeOverride("font_size", Style.SmallSize);
+        AddChild(row.With(name, Style.Text(whole).Fill(), copy.OnPress(() => Copy(whole, "Adressen är kopierad."))));
     }
 
     private void Copy(string text, string said)
@@ -130,12 +130,12 @@ public partial class InviteHelp : VBoxContainer
         back.CustomMinimumSize = new Vector2(100, 32);
         this.With(top.With(Style.Heading("När de andra inte kommer in").Fill(), back.OnPress(close)));
 
-        void Step(string title, string text) => this.With(Style.Text(title), Style.Wrapped(Style.Text(text, 14, Style.Faded), Wide));
+        void Step(string title, string text) => this.With(Style.Text(title), Style.Wrapped(Style.Small(text), Wide));
         string home = OwnAddresses.Find().FirstOrDefault(o => o.Network == OwnAddresses.Network.Home).Address ?? "datorns adress";
         Step("1. Låt någon annan vara värd", "Det räcker att en av er har en router som släpper in. Prova det först.");
         Step("2. Använd ett privat nät", "Tailscale och ZeroTier är gratis program som får era datorer att tro att de står i samma hem. Alla installerar samma, och ni går med i samma nät. Kopiera sedan en ny inbjudan här. Det fungerar också när bredbandsleverantören är den som stänger.");
         Step("3. Öppna porten själv", $"Logga in på routern, oftast 192.168.1.1 eller 192.168.0.1 i webbläsaren. Leta efter Port forwarding eller Portvidarebefordran och lägg till port {port}, UDP, till {home}. Slå på UPnP om det finns, så sköter spelet det nästa gång.");
-        this.With(Style.Wrapped(Style.Text("Skriv sedan din adress utifrån här, så kommer den med i inbjudan. Den står i routern som WAN eller extern IP.", 14, Style.Faded), Wide));
+        this.With(Style.Wrapped(Style.Text("Skriv sedan din adress utifrån här, så kommer den med i inbjudan. Den står i routern som WAN eller extern IP.", Style.SmallSize, Style.Faded), Wide));
         var field = new LineEdit { Text = InviteBox.TypedAddress, PlaceholderText = "till exempel 81.224.13.7", MaxLength = 40, CustomMinimumSize = new Vector2(240, 34) };
         var note = Style.Small("");
         void Check()
