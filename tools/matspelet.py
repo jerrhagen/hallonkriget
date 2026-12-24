@@ -16,9 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Matchen är densamma varje gång: frö 6 pågår i över två timmar, och har då 435 personer och 278 hus. Ändras reglerna kan den ta slut
+# Matchen är densamma varje gång: frö 13 pågår i över tre timmar, och har efter två 466 personer och 310 hus. Ändras reglerna kan den ta slut
 # tidigare, och då syns slutscenen i stället (under hundra ritanrop): leta upp ett nytt frö.
-LONG = ["--karta=hallonbacken", "--dator", "--fro=6", "--bara-bodarna"]
+LONG = ["--karta=hallonbacken", "--dator", "--fro=13", "--bara-bodarna"]
 VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),
@@ -40,6 +40,8 @@ def run(project, view, opts):
     args = args + [f"--matare={opts.sekunder}", f"--uppvarmning={opts.uppvarmning}"]
     if zooms:
         args.append("--zoomar=" + ",".join(map(str, zooms)))
+    if opts.natt:
+        args += ["--timme=23", "--regn=1"]
     if opts.kamera:
         args.append(f"--kamera={opts.kamera}")
     screen = [] if os.name == "nt" or os.environ.get("DISPLAY") else ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"]
@@ -63,6 +65,7 @@ def main():
     parser.add_argument("--varv", type=int, default=2)
     parser.add_argument("--sekunder", type=float, default=4)
     parser.add_argument("--uppvarmning", type=int, default=120)
+    parser.add_argument("--natt", action="store_true", help="klockan elva på kvällen i hällande regn, med alla lyktor tända")
     parser.add_argument("--kamera", help="rutan i mitten, 24,12")
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
