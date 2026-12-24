@@ -15,7 +15,7 @@ namespace Hallonkriget.Sim.Replay;
 /// Sparfiler är reprisfiler: att ladda är att spela upp kommandona till sista ticket.
 ///
 /// Formatet: "HKREPRIS", formatversion, regelversion, spelets version, datans kontrollsumma, fröet, uppdragets id, hur matchen börjar och går att vinna,
-/// uppsättningen, kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint. De fyra första ändras
+/// uppsättningen (kartan med sina höjder, spelarna), kommandona med CommandCodec, kontrollsummorna och sista ticket. Heltal som zigzag-varint. De fyra första ändras
 /// aldrig, så att varje version av spelet kan säga vilken version en fil kommer från (ReplayHeader).
 /// </summary>
 public sealed class Replay
@@ -25,16 +25,16 @@ public sealed class Replay
     /// <summary>
     /// Filformatets version. Höjs när filens uppbyggnad ändras. 3: uppdragets id efter fröet. 4: hur matchen börjar efter det. 5: spelets
     /// version efter regelversionen. 6: hur matchen går att vinna efter hur den börjar, och snåret efter tomterna. 7: lag, namn och färger.
-    /// Filer från format 2 går att läsa.
+    /// 8: kartans höjder efter snåret. Filer från format 2 går att läsa.
     /// </summary>
-    public const int FormatVersion = 7;
-    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5, WithoutTeams = 6;
+    public const int FormatVersion = 8;
+    private const int WithoutMission = 2, WithoutStart = 3, WithoutVersion = 4, WithoutVictory = 5, WithoutTeams = 6, WithoutHeights = 7;
 
     /// <summary>
     /// Reglernas version. Höjs med flit när en ändring i simuleringen gör att gamla repriser spelas
     /// upp annorlunda. Reprisregressionen kräver att sparade repriser med samma version stämmer.
     /// </summary>
-    public const int RulesVersion = 23;
+    public const int RulesVersion = 25;
 
     /// <summary>Så här ofta sparas en kontrollsumma, i tick, om inget annat sägs.</summary>
     public const int ChecksumInterval = 100;
@@ -133,7 +133,16 @@ public sealed class Replay
     {
         if (!FitsData(data))
             throw new ReplayMismatchException(0, "Reprisen spelades in med annan speldata");
-        var state = GameState.NewMatch(Setup(data));
+        GameState state;
+        try
+        {
+            state = GameState.NewMatch(Setup(data));
+        }
+        catch (ArgumentException e)
+        {
+            // En startplats där stugan inte får stå: filen är trasig, eller kartan hör till en annan version.
+            throw new ReplayMismatchException(0, "Reprisens uppsättning går inte att starta: " + e.Message);
+        }
         int next = 0, check = 0;
         var tickCommands = new List<Command>();
         int end = IntMath.Min(EndTick, untilTick);
@@ -152,17 +161,20 @@ public sealed class Replay
 
     // ---- Fil ----
 
-    public void Write(Stream stream)
+    public void Write(Stream stream) => Write(stream, FormatVersion);
+
+    /// <summary>Skriver filen i ett äldre format, för testerna som ska veta att gamla filer går att läsa.</summary>
+    internal void Write(Stream stream, int format)
     {
         stream.Write(Magic);
-        CommandCodec.WriteVarInt(stream, FormatVersion);
+        CommandCodec.WriteVarInt(stream, format);
         CommandCodec.WriteVarInt(stream, Rules);
-        WriteString(stream, GameVersion.Current);
+        if (format > WithoutVersion) WriteString(stream, GameVersion.Current);
         WriteULong(stream, DataFingerprint);
         WriteULong(stream, Seed);
-        WriteString(stream, MissionId);
-        stream.WriteByte((byte)Start);
-        stream.WriteByte((byte)Victory);
+        if (format > WithoutMission) WriteString(stream, MissionId);
+        if (format > WithoutStart) stream.WriteByte((byte)Start);
+        if (format > WithoutVictory) stream.WriteByte((byte)Victory);
 
         WriteString(stream, Map.Id);
         CommandCodec.WriteVarInt(stream, Map.Width);
@@ -186,13 +198,22 @@ public sealed class Replay
             CommandCodec.WriteVarInt(stream, a.X1);
             CommandCodec.WriteVarInt(stream, a.Y1);
         }
-        stream.WriteByte(Map.Thicket.HasValue ? (byte)1 : (byte)0);
-        if (Map.Thicket is { } thicket)
+        if (format > WithoutVictory)
         {
-            CommandCodec.WriteVarInt(stream, thicket.X0);
-            CommandCodec.WriteVarInt(stream, thicket.Y0);
-            CommandCodec.WriteVarInt(stream, thicket.X1);
-            CommandCodec.WriteVarInt(stream, thicket.Y1);
+            stream.WriteByte(Map.Thicket.HasValue ? (byte)1 : (byte)0);
+            if (Map.Thicket is { } thicket)
+            {
+                CommandCodec.WriteVarInt(stream, thicket.X0);
+                CommandCodec.WriteVarInt(stream, thicket.Y0);
+                CommandCodec.WriteVarInt(stream, thicket.X1);
+                CommandCodec.WriteVarInt(stream, thicket.Y1);
+            }
+        }
+        // Höjderna som de är: en byte per hörn, eller inga alls för en platt karta.
+        if (format > WithoutHeights)
+        {
+            CommandCodec.WriteVarInt(stream, Map.Heights.Length);
+            stream.Write(Map.Heights);
         }
 
         CommandCodec.WriteVarInt(stream, Players.Count);
@@ -203,12 +224,15 @@ public sealed class Replay
             stream.WriteByte((byte)p.Difficulty);
             stream.WriteByte(p.Start.HasValue ? (byte)1 : (byte)0);
             if (p.Start is { } start) WritePoint(stream, start);
-            stream.WriteByte(p.Team);
+            if (format > WithoutTeams) stream.WriteByte(p.Team);
         }
-        CommandCodec.WriteVarInt(stream, Names.Count);
-        foreach (var name in Names) WriteString(stream, name);
-        CommandCodec.WriteVarInt(stream, Colors.Count);
-        foreach (byte color in Colors) stream.WriteByte(color);
+        if (format > WithoutTeams)
+        {
+            CommandCodec.WriteVarInt(stream, Names.Count);
+            foreach (var name in Names) WriteString(stream, name);
+            CommandCodec.WriteVarInt(stream, Colors.Count);
+            foreach (byte color in Colors) stream.WriteByte(color);
+        }
 
         CommandCodec.WriteVarInt(stream, _commands.Count);
         foreach (var c in _commands) CommandCodec.Write(stream, c);
@@ -247,22 +271,33 @@ public sealed class Replay
 
         string mapId = ReadString(stream);
         int w = CommandCodec.ReadVarInt(stream), h = CommandCodec.ReadVarInt(stream);
+        // Att ladda är att spela upp. Det filen säger om kartan och matchens längd ska därför gå att lita på innan något ställs ut:
+        // en trasig fil får inte begära en karta på hundra tusen rutor i bredd eller en match på två miljarder tick.
+        if (w < 1 || h < 1 || w > MapDef.MaxSize || h > MapDef.MaxSize) throw new InvalidDataException($"Reprisfilens karta är {w}×{h} rutor");
+        TilePoint OnMap(TilePoint p) => p.X >= 0 && p.Y >= 0 && p.X < w && p.Y < h ? p : throw new InvalidDataException($"Reprisfilen har en plats utanför kartan: {p}");
+        TerrainArea ReadArea(Terrain terrain)
+        {
+            var from = OnMap(ReadPoint(stream));
+            var to = OnMap(ReadPoint(stream));
+            return new TerrainArea(terrain, from.X, from.Y, to.X, to.Y);
+        }
         var starts = new TilePoint[ReadCount(stream)];
-        for (int i = 0; i < starts.Length; i++) starts[i] = ReadPoint(stream);
+        for (int i = 0; i < starts.Length; i++) starts[i] = OnMap(ReadPoint(stream));
         var areas = new TerrainArea[ReadCount(stream)];
         for (int i = 0; i < areas.Length; i++)
         {
-            var terrain = (Terrain)CommandCodec.ReadByte(stream);
-            areas[i] = new TerrainArea(terrain, CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream),
-                CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream));
+            byte terrain = CommandCodec.ReadByte(stream);
+            if (terrain > (byte)Terrain.Cliff) throw new InvalidDataException($"Okänd terräng {terrain} i reprisfilen");
+            areas[i] = ReadArea((Terrain)terrain);
         }
         var territories = new TerrainArea[ReadCount(stream)];
-        for (int i = 0; i < territories.Length; i++)
-            territories[i] = new TerrainArea(Terrain.Clearing, CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream),
-                CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream));
+        for (int i = 0; i < territories.Length; i++) territories[i] = ReadArea(Terrain.Clearing);
 
-        TerrainArea? thicket = format > WithoutVictory && CommandCodec.ReadByte(stream) != 0
-            ? new TerrainArea(Terrain.RaspberryThicket, CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream), CommandCodec.ReadVarInt(stream)) : null;
+        TerrainArea? thicket = format > WithoutVictory && CommandCodec.ReadByte(stream) != 0 ? ReadArea(Terrain.RaspberryThicket) : null;
+        var heights = new byte[format > WithoutHeights ? ReadCount(stream) : 0];
+        if (heights.Length != 0 && (w is < 1 or > MapDef.MaxSize || h is < 1 or > MapDef.MaxSize || heights.Length != (w + 1) * (h + 1)))
+            throw new InvalidDataException("Höjderna i reprisfilen passar inte kartan");
+        for (int i = 0; i < heights.Length; i++) heights[i] = CommandCodec.ReadByte(stream);
 
         var players = new List<PlayerSetup>();
         int playerCount = ReadCount(stream);
@@ -272,7 +307,8 @@ public sealed class Replay
             var faction = (Faction)CommandCodec.ReadByte(stream);
             bool computer = CommandCodec.ReadByte(stream) != 0;
             var difficulty = (Difficulty)CommandCodec.ReadByte(stream);
-            TilePoint? home = CommandCodec.ReadByte(stream) != 0 ? ReadPoint(stream) : null;
+            if (faction > Faction.Storgarden || difficulty > Difficulty.Hard) throw new InvalidDataException("Okänt läger eller okänd svårighetsgrad i reprisfilen");
+            TilePoint? home = CommandCodec.ReadByte(stream) != 0 ? OnMap(ReadPoint(stream)) : null;
             byte team = format > WithoutTeams ? CommandCodec.ReadByte(stream) : (byte)0;
             players.Add(new PlayerSetup(faction, computer, home, difficulty, team));
         }
@@ -282,22 +318,41 @@ public sealed class Replay
         for (int i = 0; i < colors.Length; i++) colors[i] = CommandCodec.ReadByte(stream);
         if (names.Length > playerCount || colors.Length > playerCount) throw new InvalidDataException("Fler namn än spelare i reprisfilen");
 
-        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Thicket = thicket }, players, fingerprint, rules)
+        var replay = new Replay(seed, new MapDef(mapId, w, h, starts, areas) { Territories = territories, Thicket = thicket, Heights = heights }, players, fingerprint, rules)
         {
             MissionId = mission, Start = start, Victory = victory, Version = version, Names = names, Colors = colors,
         };
-        int count = ReadCount(stream);
-        for (int i = 0; i < count; i++) replay._commands.Add(CommandCodec.Read(stream));
-        int checks = ReadCount(stream);
-        for (int i = 0; i < checks; i++) replay._checksums.Add((CommandCodec.ReadVarInt(stream), ReadULong(stream)));
-        replay.EndTick = CommandCodec.ReadVarInt(stream);
+        // Kommandona står i den ordning de gavs, och kontrollsummorna i den ordning de togs. Ett kommando med ett tidigare tick
+        // än det före skulle aldrig köras, och inte heller något av dem som står efter det.
+        int count = ReadCount(stream), last = 0;
+        for (int i = 0; i < count; i++)
+        {
+            var command = CommandCodec.Read(stream);
+            if (command.Tick < last) throw new InvalidDataException($"Kommandona i reprisfilen står i fel ordning vid tick {command.Tick}");
+            last = command.Tick;
+            replay._commands.Add(command);
+        }
+        int checks = ReadCount(stream), summed = 0;
+        for (int i = 0; i < checks; i++)
+        {
+            int tick = CommandCodec.ReadVarInt(stream);
+            if (tick <= summed) throw new InvalidDataException($"Kontrollsummorna i reprisfilen står i fel ordning vid tick {tick}");
+            summed = tick;
+            replay._checksums.Add((tick, ReadULong(stream)));
+        }
+        // Matchen slutar efter det sista kommandot och mindre än ett mellanrum efter den sista kontrollsumman (AfterTick).
+        int end = CommandCodec.ReadVarInt(stream);
+        if (end < summed || end - summed >= ChecksumInterval || (count > 0 && end <= last)) throw new InvalidDataException($"Reprisfilen slutar vid tick {end}, som inte stämmer med innehållet");
+        replay.EndTick = end;
         return replay;
     }
 
-    public byte[] ToBytes()
+    public byte[] ToBytes() => ToBytes(FormatVersion);
+
+    internal byte[] ToBytes(int format)
     {
         using var ms = new MemoryStream();
-        Write(ms);
+        Write(ms, format);
         return ms.ToArray();
     }
 

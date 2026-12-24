@@ -70,7 +70,7 @@ public abstract class Feast : Secret
             }
             if (home is null || (Ready(home) ?? All.Lawn(home.Entrance, Within, Room.Width, Room.Height)) is not { } at) continue;
             var node = Build(home);
-            node.Position = Lay.Point(at);
+            node.Position = at;
             World.Objects.AddChild(node);
             _places[player.Id] = new Place { Player = player.Id, At = at, Node = node, Home = home };
         }

@@ -46,7 +46,7 @@ public partial class MapHint : PanelContainer
         _text.AddThemeFontSizeOverride("font_size", Style.Reading(Style.SmallSize));
         Size = GetCombinedMinimumSize();
         var screen = GetViewportRect().Size;
-        var mouse = GetViewport().GetCanvasTransform() * _at;
+        var mouse = GetViewport().GetCanvasTransform() * View.Lay.Point(_at);
         var at = mouse + new Vector2(18, 26);
         var least = new Vector2(Hud.PanelWidth + 4, 4);
         at = at.Clamp(least, (screen - Size - Vector2.One * 4).Max(least));

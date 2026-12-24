@@ -22,6 +22,12 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
     public TerrainArea[] Territories { get; init; } = System.Array.Empty<TerrainArea>();
 
     /// <summary>
+    /// Höjden i varje hörn i rutnätet, rad för rad: (Width + 1) × (Height + 1) tal. Tomt för en platt karta.
+    /// Räknas ut av MapHeights när filen läses och följer med i reprisfilerna som den är.
+    /// </summary>
+    public byte[] Heights { get; init; } = System.Array.Empty<byte>();
+
+    /// <summary>
     /// Platsen runt hallonsnåret som gårdarna slåss om, lika långt från alla. Den som håller den vinner (GameState.Thicket.cs).
     /// Null på kartor utan ett sådant snår.
     /// </summary>
@@ -72,8 +78,26 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
             }
             if (territories.Count != starts.Count) throw new GameDataException($"{id}: en tomt per startplats");
         }
-        return new MapDef(id, w, h, starts.ToArray(), soft ? MapPainter.Paint(shapes, symmetry, w, h) : areas.ToArray())
+        var painted = soft ? MapPainter.Paint(shapes, symmetry, w, h) : areas.ToArray();
+        var heights = System.Array.Empty<byte>();
+        if (root.TryGetProperty("heights", out var hs))
         {
+            // Höjderna behöver veta var vattnet och myren ligger, och det som blir för brant läggs sist bland rektanglarna.
+            var tiles = new Terrain[w * h];
+            foreach (var a in painted)
+            for (int y = a.Y0; y <= a.Y1; y++)
+                System.Array.Fill(tiles, a.Terrain, y * w + a.X0, a.X1 - a.X0 + 1);
+            heights = MapHeights.Build(hs, id, symmetry, w, h, starts, tiles);
+            if (MapHeights.MarkCliffs(heights, tiles, w, h))
+            {
+                var all = new List<TerrainArea>(painted);
+                all.AddRange(MapPainter.ToAreas(tiles, w, h, Terrain.Cliff));
+                painted = all.ToArray();
+            }
+        }
+        return new MapDef(id, w, h, starts.ToArray(), painted)
+        {
+            Heights = heights,
             Territories = territories.ToArray(),
             Thicket = root.TryGetProperty("thicket", out var th) ? ParseRect(th, Terrain.RaspberryThicket, id, w, h, "snåret") : null,
             Name = Text(root, "name"),
@@ -149,6 +173,7 @@ public sealed record MapDef(string Id, int Width, int Height, TilePoint[] Starts
         for (int y = a.Y0; y <= a.Y1; y++)
         for (int x = a.X0; x <= a.X1; x++)
             map.SetTerrain(new TilePoint(x, y), a.Terrain);
+        if (Heights.Length > 0) map.SetHeights(Heights);
     }
 
     /// <summary>Lägger ut tomterna för de spelare som finns i matchen.</summary>

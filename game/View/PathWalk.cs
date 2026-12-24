@@ -41,7 +41,7 @@ public static class PathWalk
         var right = new Vector2(-way.Y, way.X).Normalized();
         float lane = Mathf.Lerp(3, KeepRight + (p.Id % 5 - 2) * 1.2f, onPath);
         var shown = onPath > 0 ? at.Lerp(field.Shown(at, map.TerrainAt(b) == Terrain.Road ? Ground.Road : Ground.Path), onPath) : at;
-        return Lay.Point(shown * WorldView.Tile + right * lane);
+        return shown * WorldView.Tile + right * lane;
     }
 
     /// <summary>Stigrutan i hörnet mellan två stigrutor som ligger snett intill varandra, som i PathNet.</summary>

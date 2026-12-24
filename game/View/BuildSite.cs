@@ -35,7 +35,16 @@ public partial class BuildSite : Node2D
     private readonly bool _breaking;
     private readonly RandomNumberGenerator _random = new() { Seed = 1958 };
     private float _raised, _clock, _nextBit;
-    private float _seenDone = -1;
+    private float _seenDone = -1, _seenLevelled = -1;
+
+    /// <summary>
+    /// Så stor del av det första skedet är jämningen av marken, när marken var ojämn (GameState.Ground.cs): jorden
+    /// banas av medan hantlangarna gräver och stampar, och höjderna under huset flyttar sig. Sedan läggs grunden.
+    /// </summary>
+    private const float LevelShare = 0.42f;
+
+    /// <summary>Hur stor del av markjämningen som är gjord, 0 till 1. Hela tiden 1 när marken var jämn nog från början.</summary>
+    private float Levelled => _building.GroundWorkTotal == 0 ? 1 : 1 - _building.GroundWork / (float)_building.GroundWorkTotal;
 
     /// <summary>Hur högt över marken man står på ställningen.</summary>
     private float Deck => _eave - 34;
@@ -158,10 +167,13 @@ public partial class BuildSite : Node2D
 
     private void ShowProgress()
     {
-        if (_seenDone == _progress.Done) return;
+        float levelled = _breaking ? 1 : Levelled;
+        if (_seenDone == _progress.Done && _seenLevelled == levelled) return;
         if (_breaking && _seenDone > 0) Tumble();
-        _seenDone = _progress.Done;
+        (_seenDone, _seenLevelled) = (_progress.Done, levelled);
         for (int i = 0; i < _steps.Length; i++) _steps[i] = _progress[i];
+        // Ett bygge på ojämn mark börjar med spaden: först jämningen, sedan grunden på resten av skedet.
+        if (!_breaking && _building.GroundWorkTotal > 0) _steps[0] = LevelShare * levelled + (1 - LevelShare) * _steps[0];
         // Ett skede som huset inte har följer med det före, så att inget i bilden hoppar fram.
         if (_art.Smoke.Length == 0) _steps[5] = _steps[4];
         _material.SetShaderParameter("skeden", _steps);

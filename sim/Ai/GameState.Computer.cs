@@ -156,6 +156,9 @@ public sealed partial class GameState
     /// och åkerns rutor. Då står husen spegelvänt på en speglad karta, och ingen sida bygger närmare grannen.
     /// Bland platser som är ungefär lika bra avgör datorns smak, som slumpen ger den när den börjar spela.
     /// Annars vore gården likadan i varje match på en karta, och en flyttad ruta kunde avgöra vem som vinner där.
+    ///
+    /// Marken får vara ojämn: den jämnas före bygget. Att välja jämnare mark längre bort har provats och gav en glesare
+    /// gård med längre vägar och färre soldater (docs/beslut.md, F16). Bara det som är för brant väljs bort, av CanPlace.
     /// </summary>
     internal TilePoint? FindSpot(byte player, BuildingDef def, Building home, int recipe = -1)
     {

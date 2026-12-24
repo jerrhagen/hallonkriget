@@ -28,8 +28,13 @@ public partial class WorldView : Node2D
     private Node2D _trapLayer = null!;
     private Node2D _objects = null!;
 
+    private Relief _relief = null!;
+
     /// <summary>Hur varje ruta såg ut när den ritades senast, så att bara det som ändrats ritas om.</summary>
     private ulong[] _drawn = System.Array.Empty<ulong>();
+
+    /// <summary>Höjden i rutans fyra hörn när den ritades senast.</summary>
+    private uint[] _drawnHeights = System.Array.Empty<uint>();
     private Standing _standing = null!;
     private readonly List<TilePoint> _changed = new();
 
@@ -139,13 +144,15 @@ public partial class WorldView : Node2D
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
+        _drawnHeights = new uint[map.TileCount];
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
+        AddChild(_relief = new Relief(map));
         _ground = new GroundView { Name = "Mark" };
         AddChild(_ground);
-        _ground.Attach(map, _field, _props);
+        _ground.Attach(map, _field, _props, _relief);
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
@@ -160,6 +167,11 @@ public partial class WorldView : Node2D
             _reaped.Remove(p);
             _props.AddStanding(p, sprites);
         }));
+        // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
+        // sina bilder själv, en gång.
+        _relief.FollowChildrenOf(_objects);
+        _relief.FollowChildrenOf(_flat);
+        _relief.FollowChildrenOf(_trapLayer);
         AddChild(Effects = new Effects(marks));
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
@@ -212,7 +224,8 @@ public partial class WorldView : Node2D
         float zoom = GetCanvasTransform().X.Length();
         Klippdocka.WorldZoom = zoom * GetViewport().GetFinalTransform().X.X;
         bool dabs = Underfoot.ShowsDabs(zoom);
-        var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
+        // Det som syns, räknat på marken: den som står på en kulle nedanför bildens kant lyfts in i bilden.
+        var view = Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect());
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
         _standing.Show(view);
@@ -228,13 +241,13 @@ public partial class WorldView : Node2D
         {
             p.Interpolate(alpha, seconds, zoom, near);
             if (!p.Visible) continue;
-            if (p.Gloom > 0) _clouds.Add((p.Position - new Vector2(0, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
+            if (p.Gloom > 0) _clouds.Add((Lay.Point(p.Position, p.Tall + 7), 0.32f + 0.5f * p.Gloom));
             bool selected = p.Person == SelectedPerson || p.Person.Group >= 0 && SelectedGroups.Contains(p.Person.Group);
             if (selected || (dabs && p.Person.Unit >= 0))
-                _underfoot.Feet.Add((p.Position, p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
+                _underfoot.Feet.Add((Lay.Point(p.Position), p.FootWidth, PersonView.PlayerColors[p.Person.Owner % PersonView.PlayerColors.Length], selected));
         }
         foreach (var m in Mascots.All)
-            if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((m.Position, 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
+            if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -269,7 +282,7 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Världskoordinat för mitten av en ruta.</summary>
-    public static Vector2 TileCenter(TilePoint p) => Lay.Point(new Vector2((p.X + 0.5f) * Tile, (p.Y + 0.5f) * Tile));
+    public static Vector2 TileCenter(TilePoint p) => new((p.X + 0.5f) * Tile, (p.Y + 0.5f) * Tile);
 
     public static TilePoint TileAt(Vector2 world) => new(Mathf.FloorToInt(world.X / Tile), Mathf.FloorToInt(world.Y / Tile));
 
@@ -539,7 +552,9 @@ public partial class WorldView : Node2D
     {
         var map = _match.State.Map;
         _changed.Clear();
-        everything |= map.Version != _scanned;
+        // Höjderna ändras när hantlangarna jämnar marken under ett bygge. Då ritas ytan om, och det som står på rutorna omkring.
+        bool reshaped = _relief.Read();
+        everything |= map.Version != _scanned || reshaped;
         _scanned = map.Version;
         _turn = (_turn + 1) % ScanTurns;
         for (int y = everything ? 0 : _turn; y < map.Height; y += everything ? 1 : ScanTurns)
@@ -559,11 +574,14 @@ public partial class WorldView : Node2D
             ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)_gravelling.GetValueOrDefault(p) << 12) + ((ulong)map.OwnerAt(p) << 16)
                 + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
-            if (_drawn[i] == look) return;
-            if (_drawn[i] != 0) FellTrees(p, _drawn[i] - 1);
+            uint corners = (uint)(map.HeightAt(p.X, p.Y) | map.HeightAt(p.X + 1, p.Y) << 8 | map.HeightAt(p.X, p.Y + 1) << 16 | map.HeightAt(p.X + 1, p.Y + 1) << 24);
+            if (_drawn[i] == look && _drawnHeights[i] == corners) return;
+            if (_drawn[i] != 0 && _drawn[i] != look) FellTrees(p, _drawn[i] - 1);
             _drawn[i] = look;
+            _drawnHeights[i] = corners;
             _changed.Add(p);
         }
+        if (reshaped) _ground.Reshape();
         if (_changed.Count == 0) return;
 
         _field.Read(map, HasHouse, IsUnderDoor);
@@ -629,7 +647,12 @@ public partial class WorldView : Node2D
             var (sprite, size, age) = _trembling[i];
             age += seconds;
             bool over = !IsInstanceValid(sprite) || age > 0.7f;
-            if (IsInstanceValid(sprite)) sprite.Rotation = over ? 0 : Mathf.Sin(age * 24) * size * Mathf.Exp(-age * 6);
+            if (IsInstanceValid(sprite))
+            {
+                sprite.Rotation = over ? 0 : Mathf.Sin(age * 24) * size * Mathf.Exp(-age * 6);
+                // Den som vrids har flyttats tillbaka till den platta marken, och ska upp igen.
+                Lay.Stand(sprite);
+            }
             if (over) _trembling.RemoveAt(i);
             else _trembling[i] = (sprite, size, age);
         }

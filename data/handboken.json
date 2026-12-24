@@ -52,6 +52,8 @@
         "Tryck Q och dra. En hantlangare trampar upp en ruta på {ord:regel.stig_sekunder} sekunder, och stigen kostar ingenting. På en stig går alla dubbelt så fort som i gräset, men bara {ord:regel.stig_folk} ryms på varje ruta. De andra får vänta. Bärarna håller sig till stigen när det finns en, även om det är en omväg.",
         "# Grusvägen",
         "Tryck G och dra över en stig. Varje ruta kostar {en:buildings.gravel.cost.sten} sten. På grus går det fortare än på stig, och {ord:buildings.gravel.people_per_tile} ryms i bredd. Grusa där folk står och väntar.",
+        "# Marken",
+        "Ett hus vill stå plant. I en backe jämnar hantlangarna tomten först, på högst {ord:regel.jamning_hogst} sekunder, och sedan börjar bygget. Där det är för brant står ett rött kryss, och där går det inte att bygga. Åkrar, gärdsgårdar och stigar följer marken som den är.",
         "# Vad som går först",
         "Byggplatserna får sina varor i den ordning de ställdes ut, före de hus som redan står. Klickar du på staplarna i ett hus ruta går det huset före allt annat, eller efter. Låset vid en vara stänger den ute från huset.",
         "# När något fattas",
@@ -110,7 +112,7 @@
       "ingress": "Ett slag tar anfallarens anfall minus försvararens försvar, men alltid minst ett. Den som tappar allt humör går hem.",
       "text": [
         "# Uppställningen",
-        "Högerklicka och dra för att välja åt vilket håll gruppen ska stå. Räfsor och högafflar främst, slangbellor bakom. Få rader ger fler som når fram, många rader håller längre. En soldat ser {ord:units.rules.sight} rutor.",
+        "Högerklicka och dra för att välja åt vilket håll gruppen ska stå. Räfsor och högafflar främst, slangbellor bakom. Få rader ger fler som når fram, många rader håller längre. En soldat ser {ord:units.rules.sight} rutor. Den som står på en kulle slår inte hårdare och går inte fortare, men berg i dagen stänger vägen.",
         "# Flanken",
         "Den som blir slagen från sidan eller bakifrån tappar dubbelt så mycket, och den som redan slåss med någon har ryggen bar. Håll därför kvar fienden med en grupp och gå runt med en annan. Skott räknas inte dit.",
         "# Storma",
@@ -168,7 +170,7 @@
       "titel": "Kartorna",
       "ingress": "{Ord:antal.kartor} ställen att vara osams på.",
       "text": [
-        "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=tre} kvart. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas."
+        "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=tre} kvart. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas. Kullarna står likadant vid alla gårdar, och över berg i dagen går ingen."
       ]
     },
     {
@@ -219,7 +221,7 @@
 
   "steg": [
     { "id": "skogshuggarkojan", "titel": "Först granarna", "text": "Öppna byggfliken med F1. Välj Skogshuggarkojan och ställ den där skogen börjar. Skogshuggaren når {ord:buildings.skogshuggarkojan.gathers.radius} rutor." },
-    { "id": "sagboden", "titel": "Sedan brädorna", "text": "Stugan har {ord:start.torpet.stock.brador} brädor. Kojan kostar {ord:buildings.skogshuggarkojan.cost.brador}, Sågboden {ord:buildings.sagboden.cost.brador}. Bygg Sågboden nu, innan de är slut." },
+    { "id": "sagboden", "titel": "Sedan brädorna", "text": "Stugan har {ord:start.torpet.stock.brador} brädor. Kojan kostar {ord:buildings.skogshuggarkojan.cost.brador}, Sågboden {ord:buildings.sagboden.cost.brador}. Bygg Sågboden nu, innan de är slut. Lutar marken jämnar hantlangarna den först." },
     { "id": "stigen", "titel": "Dra en stig", "text": "Tryck Q och dra från Sågbodens dörr till stugan. På stigen går alla dubbelt så fort. Tryck Q igen när du är klar." },
     { "id": "veden", "titel": "Ved och sten", "text": "Vedboden klyver timmer. Stenröjarboden ska stå vid den grå, steniga marken. Stugans {ord:start.torpet.stock.sten} stenar räcker till de första husen, inte till alla." },
     { "id": "maten", "titel": "Någon att laga mat åt", "text": "Kafferepet ska stå innan folk blir hungriga, och det blir de runt minut {ord:regel.forsta_hungriga}. Ställ Fiskeboden vid vattnet, så finns det något på bordet." },

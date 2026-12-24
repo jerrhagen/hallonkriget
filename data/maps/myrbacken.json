@@ -7,11 +7,26 @@
   "starts": [[11, 29]],
   "territories": [[0, 0, 47, 71]],
   "thicket": [38, 29, 57, 43],
+  "heights": {
+    "base": 22,
+    "rolling": 8,
+    "seed": 23,
+    "knolls": { "spacing": 11, "share": 60, "radius": [4, 7], "height": [10, 20] },
+    "features": [
+    { "slope": [42, 36, 6, 36], "height": 34 },
+    { "hill": [7, 23, 8, 8], "height": 22 },
+    { "hill": [24, 50, 9, 6], "height": 24 },
+    { "hill": [14, 64, 12, 7], "height": 26 },
+    { "ridge": [[3, 52], [7, 56]], "width": 5, "height": 46 },
+    { "ridge": [[12, 59], [18, 60]], "width": 5, "height": 46 }
+    ]
+  },
   "terrain": [
     { "terrain": "meadow", "ellipse": [13, 6, 10, 3], "rough": 3, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [70, 5, 8, 4], "rough": 4, "seed": 3, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [31, 49, 8, 4], "rough": 4, "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [13, 55, 7, 4], "rough": 3, "symmetry": "none" },
+    { "terrain": "clearing", "rect": [8, 51, 11, 57], "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [74, 53, 10, 4], "rough": 4, "seed": 5, "symmetry": "none" },
     { "terrain": "forest", "ellipse": [3, 67, 9, 6], "rough": 5, "symmetry": "none" },
     { "terrain": "forest", "ellipse": [27, 67, 6, 4], "rough": 4, "symmetry": "none" },

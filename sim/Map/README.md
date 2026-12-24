@@ -2,8 +2,8 @@
 
 Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokument.md (Kartan, Stigar) och docs/implementationsplan.md (Sökvägar).
 
-- `GameMap`: ett lager per egenskap (terräng, stig, ägare, vad som står där), en plats per ruta i radordning. `Version` ökar när något ändras som påverkar gåendet, så att sparade vägar vet när de är gamla. Ingår i `GameState.Hash()`.
-- `TerrainRules`: vad som går att bygga på, var man kan gå och hur mycket ett steg kostar. Stig 4, grusväg och landsväg 3, gräs 8, stenig mark 12, skog och myr 16, vatten stängt. Myr är stängd för fordon (`MoveClass.Vehicle`).
+- `GameMap`: ett lager per egenskap (terräng, stig, ägare, vad som står där), en plats per ruta i radordning, och en höjd per hörn i rutnätet (`HeightAt`, ett hörn mer än rutor åt varje håll). `Version` ökar när något ändras som påverkar gåendet, så att sparade vägar vet när de är gamla. Ingår i `GameState.Hash()`.
+- `TerrainRules`: vad som går att bygga på, var man kan gå och hur mycket ett steg kostar. Stig 4, grusväg och landsväg 3, gräs 8, stenig mark 12, skog och myr 16, vatten stängt. Myr är stängd för fordon (`MoveClass.Vehicle`). En brant (`Cliff`) är stängd för alla. Höjden ändrar varken var man går eller hur fort.
 - `PathState`: en stig planeras av spelaren och trampas upp av en hantlangare. Bara upptrampad stig är snabb. En upptrampad stig kan grusas (`Gravel`, se sim/Economy).
 - `Pathfinder`: A* i åtta riktningar, inga diagonaler över stängda hörn. Byggnader stänger sin ruta men kan vara mål. Samma fråga ger alltid samma väg, och med `mirrored` blir den en spegelbild. Inte en del av tillståndet.
 - `Pathfinder.CanReach`: finns det en väg? Samma svar som `FindPath` men utan att leta, för kartan håller reda på vilka rutor som hänger ihop (`RegionAt`, räknas om när en ruta stängs eller öppnas). Den som väljer det närmaste av flera mål frågar här först.
@@ -21,6 +21,7 @@ Rutnät, terräng, ägare per ruta, stigar och sökvägar. Se docs/designdokumen
 | `starts` | övre vänstra rutan för stugan, en per gård |
 | `territories` | tomterna som `[x0, y0, x1, y1]`, i samma ordning |
 | `thicket` | platsen runt hallonsnåret som går att vinna matchen på, `[x0, y0, x1, y1]`, sin egen spegelbild så att den är lika långt bort för alla. Alla hallon på en skirmishkarta ska stå i den |
+| `heights` | kartans höjder, se Höjderna nedan. Utan fältet är kartan platt |
 | `terrain` | formerna, i ordning: en senare täcker en tidigare. Allt annat är glänta |
 
 Med `symmetry` beskriver filen bara den första gården. Starter, tomter och former speglas i sidled eller vrids medurs runt kartans mitt till de andra, så att alla får exakt lika mycket.
@@ -48,3 +49,52 @@ och, om man vill, `"rough"`: hur många rutor kanten högst flyttas in eller ut,
 Formerna räknas i heltal av `MapPainter` när filen läses, och resultatet är rektanglar (`MapDef.Areas`). Därför är reprisfilerna, nätmatcherna och menyns kartbild oförändrade: de känner bara till rektanglar. En karta med bara rektanglar går igenom som den står i filen.
 
 Vad en ny skirmishkarta ska klara står i `sim.tests/Map/SkirmishMapTests.cs`: lägg till den i listan `Maps`. Mät den sedan med `dotnet run --project sim.cli -c Release -- startplatser <karta> 400`: 45–55 procent per startplats och 40–60 för Torpet.
+
+## Höjderna
+
+Kartan har ett heltal i höjd per hörn i rutnätet, från 0 till 255 steg. Höjderna ingår i `Hash()`, följer med i reprisfilerna som de är (format 8) och ändras under matchen bara när hantlangarna jämnar marken under ett bygge (`sim/Buildings/GameState.Ground.cs`).
+
+**Vad höjden gör i reglerna.** En rutas lutning är skillnaden mellan dess högsta och lägsta hörn (`SlopeAt`).
+
+| Lutning | Följd |
+| --- | --- |
+| hörnen under ett hus skiljer högst 2 steg (`EvenEnough`) | jämnt nog: bygget börjar direkt |
+| mer än så | hantlangarna jämnar marken först, i fyra omgångar som syns. Sex tick arbete per steg och hörn, högst 30 sekunder, och arbetet räknas av från husets eget: bygget går dubbelt så fort tills det är avräknat |
+| någon ruta under huset lutade mer än 12 (`MaxBuildSlope`) innan någon grävde (`NaturalSlopeAt`) | för brant: där går det inte att bygga. Slänten runt ett hus som har jämnats in i en backe räknas inte, så tomten bredvid går att bygga på som förut. Murar och åkerns odlingsrutor följer marken som den är |
+| 20 eller mer (`CliffSlope`) när kartan läses | rutan blir terrängen `Cliff`: berg i dagen som ingen går över och inget byggs på |
+
+Höjden ger ingen fördel i strid och ändrar inte gångfarten. Att jämna marken ändrar aldrig var man kan gå: det avgör terrängen, och en brant är en brant hur det än grävs omkring den.
+
+**Beskrivningen i kartfilen.** `MapHeights` räknar ut höjderna i heltal när filen läses, så att samma fil ger samma höjder på alla datorer.
+
+```json
+"heights": {
+  "base": 26, "rolling": 9, "seed": 58,
+  "knolls": { "spacing": 11, "share": 60, "radius": [4, 7], "height": [10, 20] },
+  "features": [
+    { "hill": [15, 7, 10, 7], "height": 44 },
+    { "ridge": [[47, -6], [48, 12], [47, 54]], "width": 16, "height": 36, "symmetry": "none" },
+    { "hollow": [47, 28, 5, 4], "depth": 14, "symmetry": "none" }
+  ]
+}
+```
+
+| Fält | Vad det är |
+| --- | --- |
+| `base` | markens höjd där inget annat sägs (24) |
+| `rolling`, `seed` | ett böljande brus, så många steg upp och ner, i vågor på tolv och fem rutor |
+| `knolls` | småkullar strödda över kartan: i varje ruta av ett nät med `spacing` rutors sida står en kulle med `share` procents chans, med en radie och en höjd ur `radius` och `height`. Stora kullar är också höga. Det är de som gör att en gård ligger i en backe |
+| `features` | former ovanpå: `hill` och `hollow` som `[x, y, rx, ry]` med `height` eller `depth`, `ridge` och `valley` som en kurva genom punkter med `width`, `slope` som `[x0, y0, x1, y1]` (marken stiger `height` steg från den första punkten till den andra) och `flat` som `[x, y, rx, ry]` (ett plan på markens höjd där) |
+| `symmetry` | i `heights` eller på en form: gäller i stället för kartans, som för terrängens former |
+
+Efter formerna, i den här ordningen: gårdsplanen läggs plan (helt inom fyra rutor från stugan, tillbaka i landskapet vid tio), sjöar och myrar sjunker ner i sina sänkor med flacka stränder, bygglandet mjukas upp, och det som blev för brant blir `Cliff`. Bygglandet är gläntan inom tjugo rutor från en stuga: där går allt att jämna och bygga på, så en kulle som ritas för brant nära en gård blir flackare på sin brantaste sida. Rita det som ska vara för brant eller berg längre bort än så. En platå som bara gränsar till branter och vatten blir berg den också. Landsvägen blir aldrig en brant.
+
+**Rättvist.** Som terrängen: nära stugan är höjderna en spegelbild av den första gårdens, och längre bort är landskapet sitt eget.
+
+- Bruset och småkullarna är speglade inom tjugo rutor från stugan och fria därefter.
+- En sjö eller myr som bara finns hos en gård drar ner marken lika mycket hos de andra, inom tolv rutor från stugan.
+- Former i `features` speglas som kartan säger. Lägg det som ska vara fritt (åsen i mitten, kullar i hörnen) med `"symmetry": "none"`, minst tolv rutor från stugorna.
+
+`sim.tests/Map/SkirmishMapTests.cs` kräver att höjderna nära stugan är speglade, att lika stor del av gläntan går att bygga på hos alla, att kartan har kullar som syns och att ingen brant stänger vägen mellan gårdarna.
+
+**Se dem.** `dotnet run --project sim.cli -- hojder` skriver för varje karta lägst och högst, hur stor del av gläntan som är jämn, måste jämnas eller är för brant, antalet branter och om stugorna når varandra. `hojder myrbacken --bild=/tmp/myrbacken.ppm` ritar en skuggad karta.

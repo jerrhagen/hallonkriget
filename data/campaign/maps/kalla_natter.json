@@ -4,6 +4,17 @@
   "name": "Höjden",
   "size": [60, 42],
   "starts": [[14, 12]],
+  "heights": {
+    "base": 24,
+    "rolling": 7,
+    "seed": 35,
+    "knolls": { "spacing": 11, "share": 55, "radius": [4, 6], "height": [9, 16] },
+    "features": [
+    { "hill": [1, 21, 9, 14], "height": 22 },
+    { "hill": [30, 0, 20, 6], "height": 18 },
+    { "hill": [44, 12, 10, 8], "height": 24 }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "ellipse": [0, 16, 5, 19], "rough": 1 },
     { "terrain": "forest", "band": [[-2, 1], [16, 2], [34, 1], [63, 3]], "width": 5, "rough": 2 },

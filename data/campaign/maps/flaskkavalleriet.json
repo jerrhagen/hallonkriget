@@ -4,6 +4,17 @@
   "name": "Öppna fältet",
   "size": [66, 46],
   "starts": [[14, 14]],
+  "heights": {
+    "base": 24,
+    "rolling": 7,
+    "seed": 31,
+    "knolls": { "spacing": 11, "share": 55, "radius": [4, 6], "height": [9, 16] },
+    "features": [
+    { "hill": [1, 23, 9, 15], "height": 22 },
+    { "hill": [33, 0, 22, 6], "height": 18 },
+    { "hill": [50, 14, 10, 7], "height": 22 }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "ellipse": [0, 18, 5, 21], "rough": 1 },
     { "terrain": "forest", "band": [[-2, 1], [16, 3], [34, 2], [69, 2]], "width": 6, "rough": 2 },

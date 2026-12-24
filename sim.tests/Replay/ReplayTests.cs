@@ -7,10 +7,12 @@ namespace Hallonkriget.Sim.Tests.Replay;
 public class ReplayTests
 {
     /// <summary>Brödgårdens byggordning i några minuter, inspelad.</summary>
-    private static (Sim.Replay.Replay Replay, GameState State) Record(int minutes, VictoryRule victory = VictoryRule.ThicketOrStores)
+    /// <summary>flat: kartan som den var före höjderna, för filer i äldre format.</summary>
+    private static (Sim.Replay.Replay Replay, GameState State) Record(int minutes, VictoryRule victory = VictoryRule.ThicketOrStores, bool flat = false)
     {
         var order = TestData.Order("brodgarden");
         var map = TestData.Map(order.MapId);
+        if (flat) map = map with { Heights = Array.Empty<byte>() };
         var setup = MatchSetup.OnMap(1958, map, TestData.Game, (Faction.Torpet, false)) with { Victory = victory };
         var state = GameState.NewMatch(setup);
         var replay = new Sim.Replay.Replay(1958, map, setup.Players, TestData.Game.Fingerprint) { Victory = victory };
@@ -110,34 +112,39 @@ public class ReplayTests
         Assert.Equal(new ReplayHeader(50, 30, "1.4.0"), Sim.Replay.Replay.ReadHeader(new MemoryStream(file)));
     }
 
-    /// <summary>Filen som spelet skrev den i ett äldre format: format 6 utan lag, namn och färger, format 5 också utan hur matchen går att vinna och snåret, format 4 också utan spelets version.</summary>
+    /// <summary>
+    /// Filen som spelet skrev den i ett äldre format: format 7 utan höjderna, format 6 också utan lag, namn och färger, format 5 också utan
+    /// hur matchen går att vinna och snåret, format 4 också utan spelets version.
+    /// </summary>
     private static byte[] InFormat(int format, Sim.Replay.Replay replay)
     {
-        var bytes = replay.ToBytes();
+        // Format 6 och 7 skriver spelet självt: 7 utan höjderna, 6 också utan lagen. De äldre görs ur format 6.
+        if (format == 7) return replay.ToBytes(7);
+        var bytes = replay.ToBytes(6);
+        if (format == 6) return bytes;
         // Snårets byte är den första som skiljer sig när kartan får ett snår.
-        var withThicket = new Sim.Replay.Replay(replay.Seed, replay.Map with { Thicket = new TerrainArea(Terrain.RaspberryThicket, 1, 1, 2, 2) }, replay.Players, replay.DataFingerprint) { Victory = replay.Victory }.ToBytes();
+        var withThicket = new Sim.Replay.Replay(replay.Seed, replay.Map with { Thicket = new TerrainArea(Terrain.RaspberryThicket, 1, 1, 2, 2) }, replay.Players, replay.DataFingerprint) { Victory = replay.Victory }.ToBytes(6);
         int thicket = Enumerable.Range(0, bytes.Length).First(k => bytes[k] != withThicket[k]);
-        // Lagen är de byte som skiljer sig när alla får ett lag. Efter det sista kommer antalet namn och antalet färger, som är noll.
-        var withTeams = new Sim.Replay.Replay(replay.Seed, replay.Map, replay.Players.Select(p => p with { Team = 1 }).ToArray(), replay.DataFingerprint) { Victory = replay.Victory }.ToBytes();
-        var teams = Enumerable.Range(0, withTeams.Length).TakeWhile(k => k < bytes.Length).Where(k => bytes[k] == 0 && withTeams[k] == 1).Take(replay.Players.Count).ToList();
-        teams.AddRange(new[] { teams[^1] + 1, teams[^1] + 2 });
         // "HKREPRIS", formatet, reglerna, versionen med sin längd, två kontrollsummor om åtta byte, ett tomt uppdrag, starten, hur den går att vinna.
         int version = 1 + GameVersion.Current.Length, victory = 10 + version + 16 + 1 + 1;
-        var old = bytes.Where((_, k) => !teams.Contains(k) && (format >= 6 || (k != thicket && k != victory)) && (format >= 5 || k < 10 || k >= 10 + version)).ToArray();
+        var old = bytes.Where((_, k) => k != thicket && k != victory && (format >= 5 || k < 10 || k >= 10 + version)).ToArray();
         old[8] = (byte)(2 * format); // zigzag-varint
         return old;
     }
 
+    /// <summary>Kartorna var platta före format 7, så de gamla filerna spelas på en platt karta.</summary>
     [Theory]
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
+    [InlineData(7)]
     public void FilesInOlderFormatsCanStillBeRead(int format)
     {
-        var replay = Sim.Replay.Replay.FromBytes(InFormat(format, Record(1, VictoryRule.StoresOnly).Replay));
+        var replay = Sim.Replay.Replay.FromBytes(InFormat(format, Record(1, VictoryRule.StoresOnly, flat: true).Replay));
         Assert.Equal(format == 4 ? "" : GameVersion.Current, replay.Version);
         Assert.Equal(VictoryRule.StoresOnly, replay.Victory);
         Assert.Null(replay.Map.Thicket);
+        Assert.Empty(replay.Map.Heights);
         Assert.True(replay.Fits(TestData.Game));
         Assert.Equal(600, replay.Play(TestData.Game).TickCount);
     }

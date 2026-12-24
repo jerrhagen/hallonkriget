@@ -124,8 +124,8 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("kamera", out var cam))
         {
             var xy = cam.Split(',');
-            _camera.Position = new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture),
-                float.Parse(xy[1], CultureInfo.InvariantCulture)) * WorldView.Tile;
+            _camera.Position = Lay.Point(new Vector2(float.Parse(xy[0], CultureInfo.InvariantCulture),
+                float.Parse(xy[1], CultureInfo.InvariantCulture)) * WorldView.Tile);
         }
         if (Args.TryGetValue("zoom", out var z))
         {
@@ -157,11 +157,11 @@ public partial class Gard : Node2D
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
         _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
         _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
+        _hud.LeaveRequested = () => { SaveOnLeaving(); LeaveNoMark(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
         _hud.LobbyRequested = () => LobbyRequested?.Invoke();
-        _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
-        _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.TableRequested = () => { SaveOnLeaving(); LeaveNoMark(); TableRequested?.Invoke(_match.Replay.MissionId); };
+        _hud.StoryRequested = () => { SaveOnLeaving(); LeaveNoMark(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
         if (Args.TryGetValue("valj", out var sel)) Choose(sel);
         if (Args.TryGetValue("flik", out var tab))
@@ -201,6 +201,15 @@ public partial class Gard : Node2D
         _camera.ForceUpdateScroll();
         _world.ShowFirst();
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
+    }
+
+    /// <summary>
+    /// Märket tas bort innan menyn visas. Menyn läser det när den skapas, och det är före _ExitTree här: annars stod det
+    /// "Spelet stängdes oväntat" efter en match som lämnades som den ska, om märket låg kvar från en krasch.
+    /// </summary>
+    private void LeaveNoMark()
+    {
+        if (!_lost) _autoSaves?.Finish();
     }
 
     public override void _ExitTree()
@@ -374,7 +383,7 @@ public partial class Gard : Node2D
         _camera.Position += pan.LimitLength(1) * 7 * Settings.MapSpeed * (float)delta / _camera.Zoom.X;
         ClampCamera();
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
-        if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X, Input.GetMouseButtonMask());
+        if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(Lay.Ground(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X), Input.GetMouseButtonMask());
         _cameraAt = _camera.Position;
     }
 
@@ -463,7 +472,8 @@ public partial class Gard : Node2D
 
     private Vector2? _pressedAt;
 
-    private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
+    /// <summary>Punkten på marken under pekaren. Marken är lyft efter höjden i bilden, och Lay räknar tillbaka.</summary>
+    private Vector2 ToWorld(InputEventMouse e) => Lay.Ground(GetCanvasTransform().AffineInverse() * e.Position);
 
     /// <summary>Flyttar kameran dit, för den som spelar genom Regi.cs.</summary>
     public new void LookAt(Vector2 world) => _hud.LookAt(world);
@@ -492,7 +502,7 @@ public partial class Gard : Node2D
     {
         var home = _match.State.Buildings.First(b => b.Owner == _match.LocalPlayer);
         var middle = new Vector2(home.Origin.X + home.Def.Width / 2f, home.Origin.Y + home.Def.Height / 2f) * WorldView.Tile;
-        _camera.Position = middle - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
+        _camera.Position = Lay.Point(middle) - new Vector2(Hud.PanelWidth / 2 / _camera.Zoom.X, 0);
     }
 
     /// <summary>Musen mot fönstrets kant rullar kartan, när fönstret är aktivt och musen är i det.</summary>
@@ -542,7 +552,8 @@ public partial class Gard : Node2D
         }
         var half = GetViewportRect().Size / 2 / _camera.Zoom.X;
         float panel = Hud.PanelWidth / _camera.Zoom.X;
-        var min = half - new Vector2(panel + WorldView.Tile, WorldView.Tile);
+        // Kartans övre kant ligger högre upp på skärmen där marken är hög.
+        var min = half - new Vector2(panel + WorldView.Tile, WorldView.Tile + Lay.Height(new Vector2(_camera.Position.X, 0)));
         var max = size - half + Vector2.One * WorldView.Tile;
         _camera.Position = new Vector2(
             min.X > max.X ? (min.X + max.X) / 2 : Mathf.Clamp(_camera.Position.X, min.X, max.X),

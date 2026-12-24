@@ -3,6 +3,15 @@
   "id": "brodgarden",
   "size": [44, 26],
   "starts": [[5, 5]],
+  "heights": {
+    "base": 24,
+    "rolling": 7,
+    "seed": 41,
+    "knolls": { "spacing": 11, "share": 55, "radius": [4, 6], "height": [9, 16] },
+    "features": [
+    { "hill": [34, 8, 9, 6], "height": 22 }
+    ]
+  },
   "terrain": [
     { "terrain": "forest", "rect": [1, 14, 9, 19] },
     { "terrain": "stony", "rect": [33, 14, 37, 16] },

@@ -29,12 +29,14 @@ public partial class EndMoment : Node
     {
         _match = match;
         // Huset står ovanför sin dörr.
-        (_camera, _to, _then) = (camera, to + new Vector2(0, -View.WorldView.Tile * 0.8f), then);
+        (_camera, _to, _then) = (camera, View.Lay.Point(to) + new Vector2(0, -View.WorldView.Tile * 0.8f), then);
         (_from, _zoomFrom) = (camera.Position, camera.Zoom.X);
     }
 
     public override void _Process(double delta)
     {
+        // Noden lever bildrutan ut efter Finish. Då står matchen redan still bakom slutscenen, och ska göra det.
+        if (_done) return;
         _time += delta;
         _match.Speed = _time < Still ? 0 : 1;
         float t = (float)Mathf.SmoothStep(0, 1, Math.Min(1, _time / Travel));

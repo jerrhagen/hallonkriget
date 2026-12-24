@@ -20,7 +20,7 @@ namespace Hallonkriget.Game;
 ///
 ///     godot --path game res://Scenes/Vyprov.tscn -- --spola=40 --skarmbild=gard.png --vyer=11,24,0.5;82,24,1
 ///
-/// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --fro=1,
+/// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --karta=slatten, --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
 /// --scen=bygge|rivning|ras spelar upp ett bygge, en rivning eller ett hus som någon bryter sig igenom vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
@@ -68,7 +68,7 @@ public partial class Vyprov : Node2D
             args[a[0]] = a.Length > 1 ? a[1] : "";
         }
         _scene = args.GetValueOrDefault("scen", "");
-        _match = Play(ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
+        _match = Play(args.GetValueOrDefault("karta", "grannarna"), ulong.Parse(args.GetValueOrDefault("fro", "1")), (int)(Number(args.GetValueOrDefault("spola", "40")) * 600),
             args.GetValueOrDefault("svarighet") switch { "latt" => Difficulty.Easy, "svar" => Difficulty.Hard, _ => Difficulty.Normal }, computers: _scene == "",
             fighting: int.Parse(args.GetValueOrDefault("strid", "0")), eating: int.Parse(args.GetValueOrDefault("bord", "0")));
         _match.Speed = int.Parse(args.GetValueOrDefault("hastighet", "1"));
@@ -111,10 +111,10 @@ public partial class Vyprov : Node2D
     private static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>Spelar matchen och går genom en sparfil, som är det enda sättet att ge LocalMatch två datorer.</summary>
-    private static LocalMatch Play(ulong seed, int ticks, Difficulty difficulty, bool computers, int fighting, int eating)
+    private static LocalMatch Play(string mapId, ulong seed, int ticks, Difficulty difficulty, bool computers, int fighting, int eating)
     {
         var data = GameFiles.LoadData();
-        var map = GameFiles.LoadMap("grannarna");
+        var map = GameFiles.LoadMap(mapId);
         var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, computers, null, difficulty), new PlayerSetup(Faction.Storgarden, computers, null, difficulty));
         var state = GameState.NewMatch(setup);
         var replay = new SimReplay(seed, map, setup.Players, data.Fingerprint);
@@ -157,7 +157,7 @@ public partial class Vyprov : Node2D
     private void Show(int view)
     {
         _view = view;
-        _camera.Position = _views[view].At;
+        _camera.Position = Lay.Point(_views[view].At);
         _camera.Zoom = Vector2.One * _views[view].Zoom;
     }
 
@@ -186,7 +186,7 @@ public partial class Vyprov : Node2D
             if (_glides && _views.Count > 1)
             {
                 float t = Mathf.SmoothStep(0, 1, (float)(_played / _seconds));
-                _camera.Position = _views[0].At.Lerp(_views[1].At, t);
+                _camera.Position = Lay.Point(_views[0].At.Lerp(_views[1].At, t));
                 _camera.Zoom = Vector2.One * Mathf.Lerp(_views[0].Zoom, _views[1].Zoom, t);
             }
             else if (_scene == "" && Math.Min(_views.Count - 1, (int)(_played / _seconds * _views.Count)) is var shot && shot != _view) Show(shot);

@@ -31,10 +31,10 @@ public sealed partial class GameState
     /// Trängseln på en stigruta: tick som någon har fått vänta på att komma in på den, halverat varje minut. En ruta där
     /// det jämt står en och väntar kommer upp i runt 1 200.
     /// </summary>
-    public int CrowdingAt(TilePoint p) => _crowding is null ? 0 : _crowding[Map.Index(p)];
+    public int CrowdingAt(TilePoint p) => _crowding is null || !Map.Inside(p) ? 0 : _crowding[Map.Index(p)];
 
     /// <summary>Trafiken på en stigruta: så många som har gått in på den, halverat varje minut.</summary>
-    public int TrafficAt(TilePoint p) => _traffic is null ? 0 : _traffic[Map.Index(p)];
+    public int TrafficAt(TilePoint p) => _traffic is null || !Map.Inside(p) ? 0 : _traffic[Map.Index(p)];
 
     /// <summary>Går rutan att grusa? Den ska vara spelarens egen stig, planerad eller upptrampad.</summary>
     public bool CanPlanGravel(byte player, TilePoint tile) =>
@@ -124,7 +124,8 @@ public sealed partial class GameState
         for (; under < rules.Carriers && GravelRoom(owner) > 0; under++)
         {
             if (NextGravelSite(owner, null) is not { } site || FindOffer(owner, rules.Stone.Good, site.Tile, null) is not { } from) return true;
-            if (FindIdleCarrier(owner, from) is not { } carrier) return false;
+            // Ingen ledig når stenen. Är de slut får resten vänta; står någon ledig på andra sidan vattnet har hen annat att bära.
+            if (FindIdleCarrier(owner, from) is not { } carrier) return HasIdleCarrier(owner);
             int count = IntMath.Min(carrier.Load, IntMath.Min(GravelRoom(owner), Available(from, rules.Stone.Good)));
             var d = new Delivery(_nextDeliveryId++, rules.Stone.Good, count, from.Id, -1, carrier.Id) { Tile = site.Tile };
             _deliveries.Add(d);
