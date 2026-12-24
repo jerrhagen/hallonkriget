@@ -146,7 +146,7 @@ public sealed class Inspector
             if (!p.Inside && !TerrainRules.IsPassable(map.TerrainAt(p.Tile), move)) Say($"{Name(p)} står på {map.TerrainAt(p.Tile)}", $"terräng{p.Id}");
             if (p.Inside && p.Job is not (PersonJob.AtWork or PersonJob.InBarracks or PersonJob.Resting)) Say($"{Name(p)} är inne i ett hus med {p.Job}", $"inne{p.Id}");
             bool house = p.Job is PersonJob.AtWork or PersonJob.ToWorkplace or PersonJob.InBarracks or PersonJob.ToSite or PersonJob.Building or PersonJob.ToRepair or PersonJob.Repairing
-                or PersonJob.ToEat or PersonJob.ToField or PersonJob.Gathering or PersonJob.FromField;
+                or PersonJob.ToEat or PersonJob.Eating or PersonJob.ToField or PersonJob.Gathering or PersonJob.FromField;
             if (house && (p.Target < 0 || p.Target >= s.Buildings.Count)) Say($"{Name(p)} har {p.Job} mot hus {p.Target}", $"mål{p.Id}");
             if (p.Job is PersonJob.ToPickup or PersonJob.ToDropoff && s.Deliveries.All(d => d.Id != p.Target)) Say($"{Name(p)} har {p.Job} utan leverans", $"lev{p.Id}");
             if (p.Job == PersonJob.ToDropoff && s.Deliveries.FirstOrDefault(d => d.Id == p.Target) is { } carried && (p.Carrying != carried.Good || p.CarryingCount != carried.Count))
@@ -156,7 +156,17 @@ public sealed class Inspector
             if (p.Facing is < 0 or > 7) Say($"{Name(p)} är vänd åt håll {p.Facing}", $"håll{p.Id}");
             if (p.StormTicks < 0 || p.WindedTicks < 0 || (p.StormTicks > 0 && p.Role != PersonRole.Soldier)) Say($"{Name(p)} stormar i {p.StormTicks} tick och är andfådd i {p.WindedTicks}", $"storm{p.Id}");
             if (p.Mood < 0 || p.Mood > s.MaxMood(p)) Say($"{Name(p)} har humöret {p.Mood} av {s.MaxMood(p)}", $"humör{p.Id}");
+            // Måltiden: den som äter sitter vid ett bord som finns, med en portion framför sig, och har bara ätit det som finns att äta.
+            if (p.Job == PersonJob.Eating && p.Target >= 0 && p.Target < s.Buildings.Count)
+            {
+                var table = s.Buildings[p.Target];
+                if (table.Def.Table == 0 || p.Tile != table.Entrance || p.IsMoving) Say($"{Name(p)} äter vid {Name(table)} men står på {p.Tile}", $"äter{p.Id}");
+                if (p.Timer < 0 || p.Timer > s.Data.Mood.PortionTicks) Say($"{Name(p)} har {p.Timer} tick kvar av en portion på {s.Data.Mood.PortionTicks}", $"portion{p.Id}");
+            }
+            if (p.Plate >> s.Data.Foods.Count != 0) Say($"{Name(p)} har ätit mat som inte finns: {p.Plate}", $"tallrik{p.Id}");
         }
+        foreach (var b in s.Buildings)
+            if (b.Def.Seats > 0 && s.SeatsTaken(b) > b.Def.Seats) Say($"{s.SeatsTaken(b)} sitter vid {Name(b)}, som har {b.Def.Seats} platser", $"platser{b.Id}");
 
         // Grupper, leveranser, det som ligger på marken och spejarna.
         foreach (var g in s.Groups)
