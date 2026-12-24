@@ -137,3 +137,9 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 38:20 Jag skickade Holger och brigaden samtidigt. Holger gick före och var ensam mot åtta när han kom fram. Tolv mot elva i skymningen: tio hem.
 - 40:10 "Grannens soldat blev bjuden på kaffe av kaffepigan. Han tackade, och går ingenstans förrän det är gjort ordentligt." Hon stod i strid med 38 % humör och en bricka. Bra skratt mitt i en förlust.
 - 41:15 Major: "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod … Samtliga på en gång." Jag hade nyss förlorat fjorton man och hade två kvar. (Rättat: rådet väntar tills tolv står där på en gång.)
+- 45:40 Tredje försöket: arton mätta mot sjutton, på linje rakt över landsvägen. Mejeribilen kör igenom slaget utan att sakta in (bild mjolkbilen_i_slaget). Vi vinner: sju av våra hem, sexton av deras. "Vårt folk har ställt sig i hallonsnåret."
+- 46:30 Jag skickar de tio mitt in i snåret. De går hem och äter. Ingenting säger det utom en rad i deras panel. Tolv nya torpare ställer sig där, och deras klocka stod på två sekunder.
+- **47:17 Förlust.** Jag vann matchens största slag och förlorade matchen trettio sekunder senare. Det kändes orättvist på ett sätt som Grannarna inte gjorde: tio minuters klocka går inte att vinna tillbaka med ett slag, bara med tre minuter till i snåret.
+- Kameran åkte till snåret i avgörandet, och där stod de, med kaffepysslingen i mitten, Sixten på ena sidan och en hund som skällde på den andra (bild avgorandet_myrbacken).
+- "Majors rapport" i dagboken: "Hallonsnåret förlorat, enligt tidtagning. Deras sylt är räknad. Det var nog. … Läget: förlorat. Åtgärd: skällt en gång. Avslutat." Perfekt ton.
+- Om marken: jag byggde på tre lutningar utan att tänka på det. Murarna under husen är fina i den nya tonen, och ingenting stod i vägen. Berg och branter såg jag knappt: de ligger längs kanterna, och jag gick aldrig dit.
