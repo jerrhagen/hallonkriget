@@ -157,6 +157,7 @@ public partial class WorldView : Node2D
         AddChild(Effects = new Effects(marks));
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
+        marks.AddSibling(_undergrowth.Laid);
         Life = new FarmLife(this, _objects, _flat);
         Mascots = new Mascots(match, _objects);
 

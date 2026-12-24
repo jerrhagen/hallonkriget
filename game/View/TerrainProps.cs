@@ -22,6 +22,9 @@ public sealed class TerrainProps
 {
     public const int TreesPerTile = 4;
 
+    /// <summary>Så många rader säd eller potatis står på en åkerruta.</summary>
+    public const int RowsPerTile = 3;
+
     private readonly GameMap _map;
     private readonly MarkField _field;
 
@@ -174,7 +177,8 @@ public sealed class TerrainProps
                 {
                     FieldStage.Plowed => "aker_plojd",
                     FieldStage.Sown => "aker_sadd",
-                    FieldStage.Stubble => "aker_stubb",
+                    // Under den mogna säden ligger stubben redan, så att det inte är bar jord där någon har lagt ner den (Straw)
+                    FieldStage.RipeGrain or FieldStage.Stubble => "aker_stubb",
                     _ => null,
                 };
                 if (flat is not null) items.Add(new GroundItem(TerrainArt.Pick(flat, r.Next()), new Vector2(p.X + 0.5f, p.Y + 1) * Tile, 1, 1));
@@ -254,7 +258,7 @@ public sealed class TerrainProps
                     _ => null,
                 };
                 if (row is null) break;
-                for (int i = 0; i < 3; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / 3)));
+                for (int i = 0; i < RowsPerTile; i++) sprites.Add(TerrainArt.Stand(TerrainArt.Pick(row, r.Next()), At(p, 0.5f, (i + 0.85f) / RowsPerTile)));
                 break;
         }
         Reeds(p, sprites);
