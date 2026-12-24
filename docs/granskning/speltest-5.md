@@ -123,3 +123,17 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - **48:50 Förlust.** "61 man gick hem och lade sig. Grannen hade tretton man kvar, och hällde upp tretton koppar." Det känns rätt: jag visste i fem minuter att det var på väg, vad som krävdes och vad jag hade gjort fel. Jag ville trycka på Spela igen.
 - Dagboken efteråt minns rätt: elva som tog stugan på fredagen, sjutton mot tjugoen på lördagen, sexton hem.
 - Det jag undrar: jag följde vartenda råd i tur och ordning och låg ändå tio minuter efter. Min första räfsa kom vid 28 minuter. Grannens åtta stod i snåret vid 31:36.
+
+# Myrbäcken, Storgården, normal
+- 0:10 Morgonljuset och de långa skuggorna: man ser direkt var man är. Major är kortfattad och tydlig.
+- 1:35 "Kafferepet ställdes inte ut. Det går inte att bygga på ängen." Tre kryss visar vilka rutor. Men ängen är svår att se i skuggan av ett moln, så jag försökte två gånger till på fel ställe.
+- 3:55 Ängen ska stå bredvid ängsmarken: "Ställ huset bredvid", och ett streck runt marken som räknas. Bra.
+- 4:46 Major: "Utbilda tre bärare till." Lillstugan är inte byggd. (Rättat)
+- 17:40 Bygget stod still. Tre klick: Bagarstugan "Slut på brädor" (rött), Sågboden "Timmer 0", kojan "Skogshuggaren är ute". Då vet jag vad som fattas. Det här är mycket bättre än i Grannarna, där jag letade i förrådet.
+- 25:49 Snickarboden klar, första rekryterna inne. Tre minuter före Grannarna.
+- 26:00 "Grannens katt sitter på bordet i vårt kafferep. Folket står runt om och väntar." Major: "Detta är ett nytt lågvattenmärke." Och där sitter han, mitt på duken (bild katt_pa_bordet). Rundans roligaste ögonblick.
+- 30:40 Räfsorna väntar på en snickare, snickaren på ett verktyg, och Lanthandeln köper bara en sak i taget. Jag har bytt fram och tillbaka mellan kaffe och verktyg tre gånger. Major säger rätt sak varje gång ("Lillstugan väntar på verktyg. Beställ det i Lanthandeln."), men det är det här man glömmer.
+- 35:38 Det nya rådet: "Grannen håller redan hallonsnåret. Räkna dem … Fyra man räcker inte." Jag räknade till åtta och väntade tills jag hade tolv.
+- 38:20 Jag skickade Holger och brigaden samtidigt. Holger gick före och var ensam mot åtta när han kom fram. Tolv mot elva i skymningen: tio hem.
+- 40:10 "Grannens soldat blev bjuden på kaffe av kaffepigan. Han tackade, och går ingenstans förrän det är gjort ordentligt." Hon stod i strid med 38 % humör och en bricka. Bra skratt mitt i en förlust.
+- 41:15 Major: "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod … Samtliga på en gång." Jag hade nyss förlorat fjorton man och hade två kvar. (Rättat: rådet väntar tills tolv står där på en gång.)
