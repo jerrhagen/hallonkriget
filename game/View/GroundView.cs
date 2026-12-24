@@ -194,6 +194,8 @@ public partial class GroundView : Node2D
                 vertices[v + 2] = at + size;
                 vertices[v + 3] = at + new Vector2(0, size.Y);
             }
+            if (item.Turn != 0)
+                for (int k = v; k < v + 4; k++) vertices[k] = (vertices[k] - Lay.Point(item.Position)).Rotated(item.Turn) + Lay.Point(item.Position);
             uvs[v] = uv.Position;
             uvs[v + 1] = uv.Position + new Vector2(uv.Size.X, 0);
             uvs[v + 2] = uv.End;

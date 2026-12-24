@@ -143,7 +143,7 @@ public partial class WorldView : Node2D
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
-        _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
+        _props = new TerrainProps(map, _field, match.Replay.Map) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         AddChild(_relief = new Relief(map));
         _ground = new GroundView { Name = "Mark" };
         AddChild(_ground);
