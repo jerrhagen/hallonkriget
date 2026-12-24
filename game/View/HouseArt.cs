@@ -127,7 +127,7 @@ public sealed class HouseArt
     }
 
     /// <summary>Börjar läsa bilderna i bakgrunden. Ett hus är några megabyte, och det märks om de läses mitt i en bildruta.</summary>
-    private void Prepare()
+    public void Prepare()
     {
         foreach (var p in Pictures())
             if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));

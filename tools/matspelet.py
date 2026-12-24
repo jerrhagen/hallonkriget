@@ -16,8 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Matchen är densamma varje gång: frö 13 pågår i över två timmar, och efter en timme finns 391 personer och 224 hus.
-LONG = ["--karta=hallonbacken", "--dator", "--fro=13", "--bara-bodarna"]
+# Matchen är densamma varje gång: frö 6 pågår i över två timmar, och har då 435 personer och 278 hus. Ändras reglerna kan den ta slut
+# tidigare, och då syns slutscenen i stället (under hundra ritanrop): leta upp ett nytt frö.
+LONG = ["--karta=hallonbacken", "--dator", "--fro=6", "--bara-bodarna"]
 VIEWS = {
     "meny": (["--meny"], []),
     "ny": (LONG, [0.7]),
@@ -28,7 +29,7 @@ PARTS = {
     "första bilden": r"första bilden (\d+) ms",
     "kod": r" kod ([\d.]+)/", "omritning": r"omritning ([\d.]+)/",
     "ihop": r"ihop ([\d.]+)/", "ihop 99 %": r"ihop [\d.]+/([\d.]+)/", "ihop värst": r"ihop [\d.]+/[\d.]+/([\d.]+)",
-    "ritning": r"; ritning ([\d.]+)/", "ritanrop": r"ritanrop (\d+)", "noder": r"noder (\d+)",
+    "ritning": r"; ritning ([\d.]+)/", "ritanrop": r"ritanrop (\d+)", "ritade ting": r"föremål (\d+)", "noder": r"noder (\d+)",
     "skräp kB": r"skräp ([\d.]+) kB",
     "bilder MB": r"bilder (\d+) MB", "C# MB": r"C# (\d+) MB", "motorn MB": r"motorn (\d+) MB", "programmet MB": r"programmet (\d+) MB",
 }

@@ -123,9 +123,14 @@ public partial class WorldView : Node2D
         Crowd = new FidgetCrowd();
         Places = new Places();
         // Husens bilder läses på andra trådar medan marken läggs. Den egna gården syns först, så dess hus får gå före.
+        // Det som byggs hos de andra ber själv om sina när det finns tid (BuildingView.HasArt).
         foreach (bool mine in new[] { true, false })
         foreach (var b in match.State.Buildings)
-            if (b.Stage == BuildingStage.Done && b.Owner == match.LocalPlayer == mine) BuildingView.ArtOf(b, match.State)?.PrepareDone();
+        {
+            if (b.Owner == match.LocalPlayer != mine) continue;
+            if (b.Stage == BuildingStage.Done) BuildingView.ArtOf(b, match.State)?.PrepareDone();
+            else if (mine && !b.Demolished) BuildingView.ArtOf(b, match.State)?.Prepare();
+        }
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -187,6 +192,9 @@ public partial class WorldView : Node2D
     /// per bildruta (GroundView).
     /// </summary>
     private bool _placeWaits, _tickedNow;
+
+    /// <summary>Ställer dit det som syns, när kameran är på plats men ingenting har ritats än. Annars är den första bilden halvfärdig.</summary>
+    public void ShowFirst() => _Process(0);
 
     public override void _Process(double delta)
     {

@@ -173,6 +173,8 @@ public partial class Gard : Node2D
             _hud.Opening = opening;
             AddChild(opening);
         }
+        _camera.ForceUpdateScroll();
+        _world.ShowFirst();
         if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
     }
 

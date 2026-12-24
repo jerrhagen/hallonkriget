@@ -159,16 +159,25 @@ public partial class BuildingView : Node2D
     // ---- När matchen öppnas ----
 
     /// <summary>
-    /// Huset stod klart när matchen öppnades och är inte ditställt än. En stor match har över hundra megabyte bilder av hus, och
+    /// Huset fanns när matchen öppnades och är inte ditställt än. En stor match har över hundra megabyte bilder av hus, och
     /// bara de som syns behöver vara lästa innan gården visas. Gårdarnas första hus väntar aldrig: det gömda letar efter dem.
+    /// En tomt som just är utstakad behöver inga bilder (_waitsForArt).
     /// </summary>
-    public bool Waits => _firstSync && Building.Stage == BuildingStage.Done && !Building.Demolished && _art is not null && Building.Def.StartPeople.Length == 0;
+    public bool Waits => _firstSync && !Building.Demolished && _art is not null && Building.Def.StartPeople.Length == 0
+        && (Building.Stage != BuildingStage.Construction || Building.WorkDone > 0);
 
     /// <summary>Ska ett hus som väntar ställas dit nu? near är det som syns och lite till.</summary>
     public bool IsNear(Rect2 near) => near.Intersects(Bounds);
 
-    /// <summary>Är bilderna till ett hus som väntar lästa?</summary>
-    public bool HasArt => _art!.Ready;
+    /// <summary>Är bilderna till ett hus som väntar lästa? Ett bygge ber om sina första gången någon frågar.</summary>
+    public bool HasArt
+    {
+        get
+        {
+            if (Building.Stage != BuildingStage.Done) Borrow(true);
+            return _art!.Ready;
+        }
+    }
 
     // ---- Varje tick ----
 
