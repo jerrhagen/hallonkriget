@@ -129,9 +129,25 @@ public sealed class Crew
             b.Motion = there ? motion : "stampa";
         }
         else b.Motion = Go(b, at) ? motion : null;
+        if (b.Motion == motion && Swinging(motion) && Passed(b)) b.Motion = null;
         if (b.Lift > 0) site.Climbed(state.TickCount);
         if (b.Motion == motion && state.TickCount % 7 == p.Id % 7) site.WorkDust(b.At, b.Lift, motion, side);
         return b.At - sim;
+    }
+
+    private static bool Swinging(string? motion) => motion is "hamra" or "grava" or "kapa";
+
+    /// <summary>Går någon förbi alldeles framför? Då håller man inne med hammaren så länge.</summary>
+    private bool Passed(Builder b)
+    {
+        foreach (var o in _builders.Values)
+        {
+            if (o == b) continue;
+            var to = o.At - new Vector2(0, o.Lift) - (b.At - new Vector2(0, b.Lift));
+            // Snävare än BuildSite.Clear, så att två som har sina platser aldrig hindrar varandra
+            if (to.X * b.Side is > -36 and < 62 && Mathf.Abs(to.Y) < 42) return true;
+        }
+        return false;
     }
 
     // ---- För hand vid förrådet ----
@@ -163,6 +179,7 @@ public sealed class Crew
             _objects.AddChild(b.Stack = new GoodsPile(id, b.Aside + new Vector2(b.Side * (tall ? 31 : 25), 2)) { Scale = Vector2.One * (tall ? 1.1f : 0.75f) });
             b.Stack.SetCount(1);
         }
+        if (Passed(b)) return b.At;
         b.Motion = b.Stone ? "hamra" : "kapa";
         if (state.TickCount % 7 != p.Id % 7) return b.At;
         if (b.Stone) _world.Effects.Chips(b.At + new Vector2(b.Side * 20, 2), 12, -b.Side, 1);
@@ -250,7 +267,7 @@ public sealed class Crew
     public Vector2? Goal(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && (b.Waits >= 0 || b.Hand >= 0) ? b.Aside : null;
 
     /// <summary>Slår, gräver eller sågar hen just nu? Då ska ingen ställa sig intill.</summary>
-    public bool Swings(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && (b.Hand >= 0 || b.Motion is "hamra" or "grava" or "kapa");
+    public bool Swings(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && (b.Hand >= 0 || Swinging(b.Motion));
 
     /// <summary>Den som väntar på sin plats bredvid bygget: hur hen står (null är som vanligt) och åt vilket håll.</summary>
     public (string? Motion, int Side)? Waiting(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && b.Waits >= 0 ? (b.Motion, b.Side) : null;
