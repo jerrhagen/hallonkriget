@@ -8,7 +8,7 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Det man styr en repris med, längst ner på kartan: paus och fart, tiden som ett streck att klicka och dra i, och vems ögon
-/// man ser med. Bara i en repris (ReplayMatch). Bakåt räknas matchen om från början, vilket tar några sekunder.
+/// man ser med. Bara i en repris (ReplayMatch). Bakåt räknas matchen från närmaste bild (ReplayMatch.Moment).
 /// </summary>
 public partial class ReplayBar : PanelContainer
 {
@@ -61,7 +61,7 @@ public partial class ReplayBar : PanelContainer
         }
         _line.Draw += DrawLine;
         _line.GuiInput += OnLine;
-        _hud.Card.Explain(_line, c => c.Title("Hoppa i matchen").Line("Klicka eller dra. Bakåt räknas matchen om från början, och det tar några sekunder."));
+        _hud.Card.Explain(_line, c => c.Title("Hoppa i matchen").Line("Klicka eller dra."));
         _time.HorizontalAlignment = HorizontalAlignment.Right;
         _time.CustomMinimumSize = new Vector2(96, 0);
         play.With(new Control { CustomMinimumSize = new Vector2(4, 0) }, _line.Fill(), _time);

@@ -52,7 +52,7 @@ Målet är fyra kompisar på fyra olika uppkopplingar en kväll. **Ingen männis
 
 **Repriser.** Varje avgjord match läggs under Repriser i menyn, och en match mot andra också om den avbryts eller spelet kraschar. De 30 senaste ligger kvar. En match på 51 minuter mellan fyra datorspelare blev 8 kB.
 
-- *Att hoppa framåt är att räkna vidare, och bakåt att räkna om från början.* Det tar några sekunder i en lång match. Sparade mellanlägen hade gått fortare men krävt att hela tillståndet går att skriva ner, och det går det inte i dag.
+- *Att hoppa framåt är att räkna vidare, och bakåt att räkna från en ögonblicksbild.* En bild sparas i minnet var femte minut i matchen (samma bilder som i en sparfil). Uppmätt på fyra lagmatcher om 52 minuter med fyra gårdar: högst 2 sekunder bakåt, mot 13–17 när allt räknades om. En bild tar runt 10 ms och 1,2 MB.
 - *Byta ögon* visar den spelarens förråd, folk och besked. Kartan är densamma, för spelet har ingen dimma.
 
 ## 2026-12-24: Det gömda (F12)
