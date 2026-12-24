@@ -26,7 +26,7 @@ public enum SoundKind
 public readonly record struct SoundSource(string Name, Vector2 Position, SoundKind Kind);
 
 /// <summary>
-/// Läser händelserna i GameState efter varje tick: ett bygge blev klart, ett slag föll, någon gav upp. Söndagen
+/// Läser händelserna i GameState efter varje tick: ett bygge blev klart, ett slag föll, någon gav upp. Kyrktiden
 /// och rasten syns på klockan. Ändrar aldrig matchen.
 /// </summary>
 public sealed class MatchListener
@@ -44,7 +44,7 @@ public sealed class MatchListener
     private readonly List<BuildingStage> _stages = new();
     private readonly Queue<int> _strikes = new();
     private readonly HashSet<int> _inside = new();
-    private bool _sunday, _break, _fighting;
+    private bool _church, _break, _fighting;
     private int _hour = -1;
     private int _lastStrike;
 
@@ -81,11 +81,11 @@ public sealed class MatchListener
         if (!silent) HearEvents(s);
         bool army = HasArmy(s);
 
-        bool sunday = GameClock.IsSunday(s.TickCount), coffee = s.IsCoffeeBreak;
-        if (!silent && sunday && !_sunday) Announced?.Invoke("kyrkklocka");
+        bool church = s.IsChurchTime, coffee = s.IsCoffeeBreak;
+        if (!silent && church && !_church) Announced?.Invoke("kyrkklocka");
         if (!silent && coffee && !_break && HasCoffeeDrinkers(s)) Announced?.Invoke("kaffepanna");
-        (_sunday, _break) = (sunday, coffee);
-        int hour = GameClock.Hour(s.TickCount);
+        (_church, _break) = (church, coffee);
+        int hour = GameClock.Hour(s.Clock);
         if (!silent && hour != _hour && hour == CockcrowHour && HasHens(s)) Announced?.Invoke("tupp");
         _hour = hour;
         if (_advisor.Update(s) is { Warning: not null } && !silent) Announced?.Invoke("varning");

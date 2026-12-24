@@ -1,27 +1,41 @@
 namespace Hallonkriget.Sim;
 
 /// <summary>
-/// Spelets klocka: en vecka per speltimme (designdokumentet, Kaffeekonomin och lanthandeln).
-/// Matchen börjar en måndag klockan noll. En speldag är 1/7 timme, cirka 8 minuter och 34 sekunder.
+/// Spelets klocka: en vecka per speltimme (designdokumentet, Kaffeekonomin och lanthandeln). En speldag är 1/7 timme,
+/// cirka 8 minuter och 34 sekunder.
+///
+/// Alla räknar i tick sedan måndag klockan noll den första veckan (clock), inte sedan matchen började: en match börjar
+/// klockan sex på måndagsmorgonen, och ett uppdrag på sin egen veckodag. GameState.Clock är klockan just nu.
 /// </summary>
 public static class GameClock
 {
     public const int WeekTicks = 60 * 60 * GameState.TicksPerSecond;
 
-    /// <summary>0 är måndag, 6 är söndag.</summary>
-    public static int Weekday(int tick) => (int)((long)(tick % WeekTicks) * 7 / WeekTicks);
+    private const int WeekHours = 7 * 24;
 
-    /// <summary>Speldagen sedan matchens start: 0 är första måndagen, 7 nästa.</summary>
-    public static int Day(int tick) => (int)((long)tick * 7 / WeekTicks);
+    /// <summary>Timmen då en match börjar, och ett uppdrag som inte säger något annat.</summary>
+    public const int StartHour = 6;
+
+    /// <summary>Klockan på veckodagen (0 är måndag) och timmen, den första veckan: det första ticket i timmen.</summary>
+    public static int At(int weekday, int hour) => ((weekday * 24 + hour) * WeekTicks + WeekHours - 1) / WeekHours;
+
+    /// <summary>0 är måndag, 6 är söndag.</summary>
+    public static int Weekday(int clock) => (int)((long)(clock % WeekTicks) * 7 / WeekTicks);
+
+    /// <summary>Dagar sedan den första måndagen: 0 är den, 7 nästa.</summary>
+    public static int Day(int clock) => (int)((long)clock * 7 / WeekTicks);
 
     /// <summary>Timmen på dygnet, 0–23.</summary>
-    public static int Hour(int tick) => (int)((long)(tick % WeekTicks) * 7 * 24 / WeekTicks) % 24;
+    public static int Hour(int clock) => (int)((long)(clock % WeekTicks) * WeekHours / WeekTicks) % 24;
 
-    /// <summary>Mejeribilen kommer: det första ticket klockan sex, varje dag utom söndag.</summary>
-    public static bool IsDairyTime(int tick) => tick > 0 && Hour(tick) == DairyHour && Hour(tick - 1) != DairyHour && !IsSunday(tick);
+    /// <summary>Minuten på dygnet, 0–1439.</summary>
+    public static int MinuteOfDay(int clock) => (int)((long)(clock % WeekTicks) * 7 % WeekTicks * 24 * 60 / WeekTicks);
 
-    public const int DairyHour = 6;
+    /// <summary>Mejeribilen kommer: det första ticket klockan åtta, varje dag utom söndag.</summary>
+    public static bool IsDairyTime(int clock) => clock > 0 && Hour(clock) == DairyHour && Hour(clock - 1) != DairyHour && !IsSunday(clock);
+
+    public const int DairyHour = 8;
 
     /// <summary>Söndag: lanthandeln är stängd.</summary>
-    public static bool IsSunday(int tick) => Weekday(tick) == 6;
+    public static bool IsSunday(int clock) => Weekday(clock) == 6;
 }

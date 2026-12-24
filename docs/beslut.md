@@ -2,6 +2,115 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Balansen efter snåret, närstriden och lägrens starter (F7a)
+
+### Varför den rubbades
+
+Mätt på Grannarna, normal, frö 0–199, 200 matcher per rad, högst 120 minuter. Osäkerheten är ungefär ±3,5 procentenheter.
+
+| | Torpet / Storgården | Vid snåret (Torpet där / med förråden) | 45–75 min | Snåret bytte ägare | Första stora anfallet |
+| --- | --- | --- | --- | --- | --- |
+| Före F9, med snåret | 52,5 / 47,5 | 43 % (62 / 46) | 75,5 % | 10,4 ggr | i 94 %, 21,9 soldater |
+| Main | 59 / 41 | 73 % (61 / 54) | 70 % | 7,6 ggr | i 77 %, 26,8 soldater |
+| Main, `--bara-bodarna` | 56 / 44 av dem som avgjordes | – | 74,5 % | – | i 100 %, 24,9 soldater |
+| Main, `--snabb` | 62,5 / 37,5 | 65 % (60 / 67) | – | 7,9 ggr | i 78,5 %, 27,3 soldater |
+
+- **Snåret avgör så ofta för att den som vinner en skärmytsling behåller nästan alla.** Fem räfsor mot fyra lämnar nu 4,5 kvar, före F9 3,0. Den som håller snåret blir därför sällan av med det, klockan går ostört, och var fjärde match tar slut innan någon har anfallit en gård.
+- **Vakten kom fram i marschordning och slog inte först.** Fem mot fem med anfallsorder är nästan jämnt (58/42 för den som står där), men kommer de gående vinner den som står där 96 av 100. En man mer vinner alltid.
+- **Torpet leder också med förråden och i snabbstart**, så det är inte bara snåret. Att Torpet har fem i vakten och Storgården fyra är en del av det.
+- **Varslet var inte trasigt.** "Inget varsel: 98,5 %" var mätverktygets fel: det räknade skärmytslingar vid snåret och kaffedrängar på väg dit som ett anfall mot gården. Utkiken bortser från dem med flit. Med bara bodarna saknades varslet i 1,5 procent. Verktyget räknar nu bara slag på gården medan grannens armé är ute på anfall.
+- **Grusgatan** fick ett hål där folk genade över gräset i ett hörn utan stig. Datorn lägger nu stigen först.
+
+### Före och efter
+
+Dator mot dator, högst 120 minuter, normal om inget annat står. Före är main med regelversion 22. Frön från 20000 om inget annat står, samma före och efter, och inga av dem har använts för att välja siffrorna. T/S är Torpet/Storgården i procent. Osäkerheten är ungefär ±3,5 procentenheter på 200 matcher, ±2,5 på 400 och ±1,8 på 800.
+
+| | Matcher före / efter | T/S före | T/S efter | Vid snåret före → efter | 45–75 min före → efter |
+| --- | --- | --- | --- | --- | --- |
+| Grannarna | 400 / 800 | 57/43 | **45/55** | 72 → 35,5 % | 72 → 84,5 % |
+| Slätten | 200 / 200 | 64/36 | **55/45** | 77 → 39,5 % | 81,5 → 82 % |
+| Myrbäcken | 200 / 200 | 52/48 | **54,5/45,5** | 73 → 35,5 % | 84 → 89 % |
+| Skogstjärnen (efter: frön från 40000) | 200 / 400 | 67/33 | **56/44** | 62 → 25 % | 75,5 → 71,5 % |
+| Grannarna, snabbstart | 200 / 400 | 56,5/43,5 | **46/54** | 67,5 → 41 % | – |
+| Slätten, snabbstart | – / 200 | – | **47/53** | – → 43 % | – |
+| Myrbäcken, snabbstart | – / 200 | – | **58/42** | – → 45 % | – |
+| Skogstjärnen, snabbstart (frön från 40000) | – / 200 | – | **59/41** | – → 33,5 % | – |
+| Grannarna, `--bara-bodarna` (före: frö 0–199) | 200 / 200 | 56/44 | **54/45,5** | – | 74,5 → 91,5 % |
+| Hallonbacken, fyra gårdar, 180 min | – / 204 | 28/72 | **49,5/50,5** | – → 42 % | – |
+
+Raden för Hallonbacken före är den siffra steget började med, inte en egen mätning, och efteråt är fröna delvis de som `big_farm` valdes med.
+
+| Grannarna | Före | Efter | Mål |
+| --- | --- | --- | --- |
+| Första anfallet kommer | i 82 %, minut 54 | i 93 %, minut 50 | – |
+| Första anfallet med över 20 soldater | 97 % | 99 % (27 i snitt) | alla |
+| Anfall utan varsel | 97 % (mätfel) | 1,4 % | – |
+| Svår mot normal, 200 | svår 85,5 % | svår 89,5 % | klart |
+| Normal mot lätt, 200 (frön från 40000) | – | normal 99 % | – |
+| Svår mot svår, 200 | 61/39, 95 % vid snåret (100 matcher) | 47,5/52,5, 69 % vid snåret | – |
+| Lätt mot lätt, 200, 180 min (frön från 40000) | – | 49,5/50,5, alltid en vinnare | alltid en vinnare |
+| Sex räfsor minut 20 slår datorn, 128 | 100 % | 12 % | – |
+| Tio räfsor minut 30 | 100 % | 5 % | – |
+| Tolv räfsor minut 35 | 94 % | 27 % | – |
+
+Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
+
+**Det som inte nådde målet:**
+
+- *Skogstjärnen* är 56/44 i stället för högst 55/45, och 71,5 procent slutar i tid i stället för 75. Två tidigare omgångar på 200 med samma karta gav 50,5 och 52,5 procent, och 78 i tid.
+- *Snabbstarten på Myrbäcken och Skogstjärnen* är 58/42 och 59/41. Fyra försök med skogen en ruta närmare (200 matcher var) gav Torpet 56, 59, 54,5 och 60,5 procent, alltså ingen säker skillnad. På Grannarna och Slätten vinner Storgården lite oftare, så inget läger kan få mer utan att de två blir sämre. Det är kartan som skiljer, och jag har inte hittat vad.
+- *Svår mot svår* avgörs i 69 procent vid snåret. Målet på 25–50 gällde normal.
+- *Tolv räfsor vid minut 35* slår fortfarande en normal dator i var fjärde match.
+- *Mätt mellan två datorer.* De har olika många bärare. En människa på Storgården har långsammare drängar än förut och får själv skaffa de två extra.
+
+**Provat och bortvalt:** höns från första minuten på Torpet (ett järn i startförrådet flyttade Myrbäcken och Skogstjärnen lika mycket), högst tio höns, fler plommonträd och glesare skog på Skogstjärnen, gränsen 52 hus och högst sex extra bärare för `big_farm` (Torpet 35 procent på Hallonbacken), tio sekunder per portion och åtta platser vid bordet.
+
+### Vad som ändrades
+
+**Datorn försvarar sig med folk.** Ser den en färdig loge hos en granne bygger den sin egen före allt annat och beställer en trupp räfsor i logens kö: 4 på lätt, 8 på normal och 10 på svår (`squad` i `data/ai/dator.json`, `sim/Ai/GameState.ComputerAlarm.cs`). Förut stod den utan soldater till minut 40, och sex räfsor vid minut 20 vann matchen.
+
+**Armén håller ihop.** Datorn delar den inte mellan anfallet och snåret, blåser inte av ett anfall medan det börjar, och möter fienden vid snåret i anfallsordning i stället för i marschordning.
+
+**Snåret:** båda lägren har fem man i vakten (förut fem på Torpet och fyra på Storgården). När någon annan tar över snåret går klockan bakåt med halva farten i stället för 70 procent, så att det går att komma tillbaka till sitt.
+
+**Enheterna i tid.** Varje läger bygger det som är dess eget före det andra: Storgården gäss, grisar och traktor, Torpet syfingerborgar till hönsen. Maskinhallen kom först för sent: traktorn var med i 41 procent av matcherna, och är det nu i 47. Första anfallet kommer med 21 man på normal (förut 24, men då kom det ofta aldrig).
+
+**Drängen går 1,15 rutor per sekund igen**, som designdokumentet säger (förut 1,40). I gengäld har datorn på Storgården två bärare fler än på Torpet på normal, mot fyra färre förut. På lätt har Torpet två fler: med en fler vann Storgården 62 procent av 200 matcher, med två 52. En gård på Torpet med fler än 54 hus får en bärare till per hus, högst tolv (`big_farm`): vägarna är långa, och pysslingen går dem dubbelt så ofta som drängen.
+
+**Kartorna.** Skog nära stugan gynnar Storgården. På Myrbäcken började den fyra rutor från dörren och på Skogstjärnen åtta, och där vann Torpet 38 och 61 procent. Nu börjar den sex rutor bort på alla kartor för två, och närmaste skrothög ligger 15–21 rutor bort (på Skogstjärnen låg den på nio, och hönsen behöver järn). Det är små flyttningar: en eller två rutor på Myrbäcken och Slätten, en ny dunge och en flyttad skrothög på Skogstjärnen.
+
+**Kaffebrist** vaktas av elva i stället för femton vid mjölkpallen. Den nya spelaren vann alltid men tappade mer än hälften av sitt folk i 7 av 80 matcher, och nu i 2.
+
+**En speglad karta är speglad.** Dörren sitter inte mitt på huset, så vid en strand kunde ett hus stå på ena sidan men inte på den andra. Datorn väljer nu bara platser där också den spegelvända dörren går att nå.
+
+### Bärarna håller sig på stigen
+
+En ruta utan stig, grus eller landsväg räknas som 8 dyrare när en bärare letar väg (`off_path` i `data/professions.json`; gräs kostar 8, stig 4). Hen går inte långsammare där för det. Gäller inte soldater och hantlangare.
+
+- Det räckte inte: vart femte hus hos datorn saknade en hel stig hem. Stigen ritades över en äng, en åker eller en skrothög, där ingen stig får läggas, och hålet lagades aldrig. Datorn drar den nu runt, och lagar ett hus i taget.
+- Bärarna är på stig eller väg 92–94 procent av tiden de går (förut 80–82). Ekonomin mättes med regeln på och av: lika många hus, soldater och varor inom slumpen.
+- `sim.cli -- dator` skriver andelen i varje mätning.
+
+### Klockan
+
+En match börjar klockan sex på måndag morgon, ett uppdrag på sin veckodag och en rimlig timme (`weekday` och `hour` i uppdragets fil). Ett test räknar ut veckodagen ur uppdragets datum, så att de inte kan säga olika.
+
+- **Mejeribilen kommer klockan åtta** i stället för sex. Annars kom den i samma sekund som matchen började, innan någon hade hunnit bära ut en kanna.
+- **Den första söndagen** börjar efter 49 minuter (förut 51), så Storgården förlorar inget på det.
+- **Prästen kommer** började egentligen på en söndag och hade en lanthandel som måste vara öppen. Det börjar nu torsdagen den 26 juni och slutar på söndagen efter högmässan, när prästen kommer. Lanthandeln är öppen i tjugo minuter, och uppdraget säger att den stänger.
+- Berättarens rad om söndagen och kyrkklockorna kommer till högmässan klockan tio, inte vid midnatt.
+
+### Måltiden
+
+Att äta tar 15 sekunder per portion (`portion_seconds` i `data/food.json`), och kafferepet har sex platser (`seats` i `data/buildings.json`). En vanlig måltid är en eller två portioner, alltså 15–30 sekunder.
+
+- Är det fullt väntar man, eller går till ett annat bord när det går fortare. Kafferepets rad säger hur många som väntar.
+- De som sitter står inte i vägen för den som bär dit maten. Humöret sjunker inte under måltiden.
+- En soldat som blir slagen reser sig genast. Får gruppen en order reser hen sig efter portionen, om hen inte är riktigt hungrig.
+- Mätt på 24 matcher sitter två eller tre vid bordet i snitt från minut 40, med ett eller två kafferep och 80–100 personer. Någon väntar på en plats några procent av tiden, mest när armén ska äta. Tio sekunder och åtta platser provades först: då väntade ingen någonsin.
+- Vyn låtsades förut att de satt i två sekunder. Nu sitter de på bänken och stolarna så länge de äter. Platserna bakom bordet är tomma, för dit skulle man få gå genom kaffepannan.
+- Spelplanen för Kalla nätter utbildar en rekryt till. Den femte högaffeln stod annars utan man i tio minuter.
+
 ## Arons synpunkter 24 december 2026
 
 Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
@@ -88,10 +197,18 @@ Syftet är detsamma som förut: ingen som går eller slåss ska döljas av det s
 | Bilder per sekund | Före | Efter |
 | --- | --- | --- |
 | Snåret i 1280×720, två mätningar | 8 och 8 | 7 och 8 |
-| Snåret i 320×180, tre mätningar | 56, 56, 62 | 45, 45, 50 |
-| Säden i 320×180, tre mätningar | 62, 67, 70 | 46, 48, 52 |
+| Snåret i 320×180, tre mätningar | 52, 56, 60 | 47, 51, 51 |
+| Säden i 320×180, tre mätningar | 68, 69, 72 | 48, 50, 58 |
 
 I den lilla bilden är det spelets eget arbete och ritanropen som syns, och där är det nya dyrare. Det mesta är ritanropen: varje buske och rad som viker undan ritas för sig, för att folk ska kunna stå mellan dem (122 ritanrop i stället för 81 i snåret, 140 i stället för 53 i säden). C#-koden tar ungefär en millisekund per bildruta. Ett riktigt grafikkort är inte mätt.
+
+I vanligt spel märks det inte. Efter en timme med fyra gårdar (`tools/matspelet.py timme`, tre varv, mot main) är ritanropen desamma:
+
+| Inzoomning | Ritanrop före / efter | Spelets eget arbete per bildruta före / efter |
+| --- | --- | --- |
+| 1,7 | 180 / 180 | 3,0 / 3,0 ms |
+| 1,0 | 204 / 204 | 2,4 / 2,5 ms |
+| 0,2 | 1 622 / 1 624 | 3,2 / 3,4 ms |
 
 ## 2026-12-24: Det gömda (F12)
 

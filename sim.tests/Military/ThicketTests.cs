@@ -248,19 +248,27 @@ public class ThicketTests
 
     // ---- Datorn ----
 
-    /// <summary>Datorn kokar sylt, håller vakt vid snåret och har resten av armén till annat.</summary>
+    /// <summary>
+    /// Datorn kokar sylt, håller vakt vid snåret och har resten av armén till annat. Räknat över tre matcher: en som är slut minut 44
+    /// (frö 11) säger annars mer om anfallet än om snåret (F7a).
+    /// </summary>
     [Fact]
     public void TheComputerPlaysForTheThicket()
     {
-        var s = GameState.NewMatch(MatchSetup.OnMap(11, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)));
-        var held = new int[2];
-        while (s.TickCount < 60 * Minute && s.Winner < 0)
+        const int matches = 3;
+        int[] held = new int[2], jam = new int[2];
+        for (ulong seed = 11; seed < 11 + matches; seed++)
         {
-            s.Tick(Array.Empty<Command>());
-            if (s.TickCount % 10 == 0 && s.ThicketHolder != GameMap.NoOwner) held[s.ThicketHolder]++;
+            var s = GameState.NewMatch(MatchSetup.OnMap(seed, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)));
+            while (s.TickCount < 60 * Minute && s.Winner < 0)
+            {
+                s.Tick(Array.Empty<Command>());
+                if (s.TickCount % 10 == 0 && s.ThicketHolder != GameMap.NoOwner) held[s.ThicketHolder]++;
+            }
+            for (int p = 0; p < 2; p++) jam[p] += s.Players[p].Produced[Jam];
         }
-        Assert.All(held, h => Assert.True(h > 60, $"höll snåret i {string.Join(" och ", held)} sekunder"));
-        Assert.All(s.Players, p => Assert.True(p.Produced[Jam] >= 4, $"{p.Faction} kokade {p.Produced[Jam]} burkar"));
+        Assert.All(held, h => Assert.True(h > 60 * matches, $"höll snåret i {string.Join(" och ", held)} sekunder"));
+        Assert.All(jam, n => Assert.True(n >= 4 * matches, $"kokade {string.Join(" och ", jam)} burkar"));
     }
 
     /// <summary>
@@ -283,5 +291,21 @@ public class ThicketTests
         }
         Assert.True(answered, $"ingen kom på {Hold / Minute} minuter");
         Assert.Contains(s.Buildings, b => b.Owner == 1 && b.Def.Barracks);
+    }
+
+    /// <summary>Datorns vakt möter den som redan står där i anfallsordning. Gick den in i marsch fick den som stod still alla första slagen (F7a).</summary>
+    [Fact]
+    public void TheComputersGuardArrivesReadyToFight()
+    {
+        var s = Match(computer: true);
+        var foe = s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 3, new TilePoint(48, 19));
+        var home = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(home.X, home.Y + 4));
+        bool Near(Group a, Group b, int tiles) => a.Members.Any(m => b.Members.Any(n => Chebyshev(s.People.First(p => p.Id == m).Tile, s.People.First(p => p.Id == n).Tile) <= tiles));
+        static int Chebyshev(TilePoint a, TilePoint b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+        IEnumerable<Group> Guards() => s.Computer(1)!.Guard.Select(id => s.Groups[id]).Where(g => !g.IsEmpty);
+        for (int i = 0; i < 6 * Minute && !Guards().Any(g => Near(g, foe, 3)); i++) RunFed(s, 1);
+        var arriving = Guards().First(g => Near(g, foe, 3));
+        Assert.Equal((GroupOrder.AttackGroup, foe.Id), (arriving.Order, arriving.Target));
     }
 }

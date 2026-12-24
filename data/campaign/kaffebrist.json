@@ -2,6 +2,7 @@
   "id": "kaffebrist",
   "name": "Kaffebrist",
   "date": "Fredagen den 29 augusti 1958",
+  "weekday": "fredag", "hour": 6,
   "map": "kaffebrist",
   "seed": 1966,
   "pin": [790, 560],
@@ -121,8 +122,8 @@
       { "id": "vedtraven", "at": [67, 34], "in": { "ved": 5 } }
     ],
     "soldiers": [
-      { "unit": "rafsbrigaden", "count": 8, "at": [66, 36], "facing": 6 },
-      { "unit": "hogaffelgardet", "count": 5, "at": [66, 33], "facing": 6 },
+      { "unit": "rafsbrigaden", "count": 6, "at": [66, 36], "facing": 6 },
+      { "unit": "hogaffelgardet", "count": 3, "at": [66, 33], "facing": 6 },
       { "unit": "slangbellepojkarna", "count": 2, "at": [71, 36], "facing": 6 }
     ],
     "paths": [

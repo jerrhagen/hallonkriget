@@ -80,7 +80,7 @@ public partial class TopBar : PanelContainer
         _log.SetChosen(_news.Visible);
         // Mot andra går det inte att pausa eller byta fart.
         _speedRow.Visible = !_hud.Match.IsNetwork;
-        _clock.Text = Catalog.Clock(_hud.State.TickCount);
+        _clock.Text = Catalog.Clock(_hud.State.Clock);
         // Klockan är röd när den står still, så att den som har råkat pausa ser det.
         _clock.AddThemeColorOverride("font_color", _hud.Match.Speed == 0 && !_hud.Match.IsNetwork ? Style.Red : Style.Ink);
         foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);

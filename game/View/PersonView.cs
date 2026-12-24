@@ -48,7 +48,7 @@ public partial class PersonView : Node2D
     private Vector2 _from, _to, _drawn, _jolt;
     private float _pace, _lift;
     private int _carrying = -2, _carryingCount;
-    private int _unit = -1, _hopUntil, _strikes, _hits, _loadedAt, _eatUntil;
+    private int _unit = -1, _hopUntil, _strikes, _hits, _loadedAt;
     private bool _shuffling, _noCoffee, _caught, _sits, _swung, _settled;
     private int _stoodSince;
 
@@ -234,6 +234,7 @@ public partial class PersonView : Node2D
             return led;
         }
         if (_work is not null) return _work.At - sim;
+        if (Person.Job == PersonJob.Eating) return _world.Places.Seat(Person.Id, state.Buildings[Person.Target], Half, Height) - sim;
         if (Person.Role == PersonRole.Soldier && Person.Job == PersonJob.Soldiering)
         {
             // Rasten tar man där man är, också mitt på vägen.
@@ -389,18 +390,18 @@ public partial class PersonView : Node2D
         else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);
         if (_work?.Tick(state.TickCount) is { } once) _doll.PlayOnce(once);
         var wanted = WantedOffset(state, sim);
-        bool eating = (_eatUntil > state.TickCount || Quitting) && !snap;
+        bool quitting = Quitting && !snap;
         if (snap) _offset = wanted;
-        // Vid kafferepet: simuleringen har redan skickat hen vidare, men hen sitter kvar och äter en stund.
-        else if (eating) _offset = _to - sim;
+        // Simuleringen har redan skickat hem hen, men hen sjunker ihop där hen stod.
+        else if (quitting) _offset = _to - sim;
         else Shuffle(wanted, stepping);
         var move = snap ? Vector2.Zero : sim - _lastSim;
         _lastSim = sim;
         _from = snap ? sim + _offset : _to;
         _to = sim + _offset;
         if (snap) Position = _drawn = _to;
-        if (snap || (!eating && _offset.DistanceTo(wanted) < 12)) Late = false;
-        // Den som åt går hela vägen hem i bild, fast simuleringen redan har låtit hen gå in.
+        if (snap || (!quitting && _offset.DistanceTo(wanted) < 12)) Late = false;
+        // Den som gav upp går hela vägen hem i bild, fast simuleringen redan har låtit hen gå in.
         Visible = !Person.Inside || Late;
 
         UpdateFigure(state);
@@ -417,7 +418,7 @@ public partial class PersonView : Node2D
         SyncMood(state);
 
         // Att gå till sin plats på rutan är också att gå.
-        if (eating) (move, stepping) = (Vector2.Zero, false);
+        if (quitting) (move, stepping) = (Vector2.Zero, false);
         else if (move.LengthSquared() <= 0.01f && !snap) move = _offset - before;
         bool walking = move.LengthSquared() > 0.01f || stepping;
         // Den som slåss vänder inte ryggen till för att ta ett halvt steg åt sidan. Fåglarna gör som de vill.
@@ -425,7 +426,7 @@ public partial class PersonView : Node2D
         if (fighting) walking = move.Length() > 3;
         if (walking) _settled = false;
         // En älg går förbi. Den som inte är på väg någonstans stannar upp, mitt i slaget om det behövs.
-        var sight = snap || walking || eating || Quitting || !Visible || Person.PauseTicks > 0 ? null : _world.Secrets?.Sight(_to, Person.CombatTicks > 0);
+        var sight = snap || walking || Person.Job == PersonJob.Eating || Quitting || !Visible || Person.PauseTicks > 0 ? null : _world.Secrets?.Sight(_to, Person.CombatTicks > 0);
         _gapes = sight is not null;
         if (sight is { } seen)
         {
@@ -469,7 +470,8 @@ public partial class PersonView : Node2D
 
     private void SyncFlag(GameState state, Group? group)
     {
-        bool leads = group is not null && group.Members[0] == Person.Id && (group.Members.Count > 1 || _data.Units[group.Unit].GroupMax == 1 && !_data.Units[group.Unit].Hero);
+        // Vid bordet får flaggan stå utanför.
+        bool leads = group is not null && Person.Job != PersonJob.Eating && group.Members[0] == Person.Id && (group.Members.Count > 1 || _data.Units[group.Unit].GroupMax == 1 && !_data.Units[group.Unit].Hero);
         if (leads == _flag is not null) return;
         if (!leads)
         {
@@ -509,18 +511,7 @@ public partial class PersonView : Node2D
         if (Visible && _data.Goods[good].Id is "kaffe" or "surrogatkaffe") _world.Effects.Steam(_to + new Vector2(Heading * 12, 0), Tall * 0.5f);
     }
 
-    /// <summary>Så länge sitter någon och äter i vyn. I simuleringen tar måltiden ingen tid.</summary>
-    private const int MealTicks = 22;
-
-    /// <summary>Åt vid kafferepet. Hen är redan på väg därifrån, men sitter kvar i bild en stund och kommer ikapp sedan.</summary>
-    public void SitDownToEat()
-    {
-        if (!Visible) return;
-        _eatUntil = State.TickCount + MealTicks;
-        Late = true;
-    }
-
-    /// <summary>Satt kvar vid bordet och är på väg ikapp sin plats i simuleringen.</summary>
+    /// <summary>Gav upp och är på väg ikapp sin plats i simuleringen.</summary>
     public bool Late { get; private set; }
 
     // ---- Slagen och skotten ----
@@ -752,6 +743,12 @@ public partial class PersonView : Node2D
     private void FaceStanding(GameState state, Group? group)
     {
         if (_work is not null) _doll.Face(new Vector2(_work.Side, 0));
+        if (Person.Job == PersonJob.Eating)
+        {
+            _doll.Face(new Vector2(Places.TowardsTable(state.Buildings[Person.Target], _to), 0));
+            _settled = false;
+            return;
+        }
         if (IsHammering(Person)) _doll.Face(new Vector2(_world.Life.Doing(Person.Id)?.Side ?? -_offset.X, 0));
         bool admires = _world.Life.Admires(Person.Id);
         if (admires) _doll.Face(new Vector2(0, -1));
@@ -786,11 +783,14 @@ public partial class PersonView : Node2D
     private void ChooseMotion(GameState state, Group? group, bool walking, bool fighting)
     {
         _sits = false;
-        if (_eatUntil > state.TickCount && _doll.Can("fika") && Person.Job != PersonJob.ToHome)
+        // Framme på sin plats vid kafferepet.
+        if (Person.Job == PersonJob.Eating && !walking)
         {
-            _doll.Play("fika");
-            _sits = true;
-            if ((state.TickCount + Person.Id * 11) % 20 == 0) _world.Effects.Steam(_to + new Vector2(Heading * 11, 1), Tall * 0.42f);
+            if (_doll.Can("fika")) _doll.Play("fika");
+            else if (_doll.Can("ata")) _doll.Play("ata");
+            else _doll.Rest();
+            _sits = _doll.Motion == "fika";
+            if (_sits && (state.TickCount + Person.Id * 11) % 20 == 0) _world.Effects.Steam(_to + new Vector2(Heading * 11, 1), Tall * 0.42f);
             return;
         }
         if (Quitting) return;

@@ -287,7 +287,7 @@ public class GravelTests
     }
 
     /// <summary>Datorn grusar från stugan och utåt när den har sten över, och behåller några stenar till husen.</summary>
-    [Fact(Skip = "Väntar på balansen efter att snåret (F3) och den nya närstriden (F9) slogs ihop: se F7 i docs/implementationsplan.md")]
+    [Fact]
     public void TheComputerGravelsItsMainStreet()
     {
         var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)) with { Start = MatchStart.Quick });
