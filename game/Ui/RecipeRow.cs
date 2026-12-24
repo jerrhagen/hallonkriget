@@ -45,10 +45,10 @@ public partial class RecipeRow : HBoxContainer
             MouseFilter = MouseFilterEnum.Ignore;
         }
 
-        public override void _Draw() => Draw(this, new Vector2(0, Size.Y / 2));
+        public override void _Draw() => Paint(this, new Vector2(0, Size.Y / 2));
 
         /// <summary>from är pilens vänstra ände, med luften på båda sidor inräknad i Length.</summary>
-        public static void Draw(Control on, Vector2 from)
+        public static void Paint(Control on, Vector2 from)
         {
             var tip = from + new Vector2(Length - 5, 0);
             on.DrawPolyline(new[] { from + new Vector2(4, 0), tip }, Style.Faded, 1.8f, true);

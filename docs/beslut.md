@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons synpunkter 24 december 2026
+
+Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
+
+- *Klippet "vila"* (stridsprovets scen med folk som står och väntar): "där stod gubbar och i princip bankade på andra väntande gubbar, det såg lite tokigt ut". Det är småsakerna hos den som står stilla som läses fel. Det blir steg F29.
+- *Buskarna:* "buskarna som studsar/plattas ihop ser rätt konstiga ut, kan man få dom att skingras eller på något sätt se lite bättre ut?" Det blir steg F30.
+
+Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
+
 ## 2026-12-23: Flera spelare på riktigt (F20)
 
 Målet är fyra kompisar på fyra olika uppkopplingar en kväll. **Ingen människa har spelat en match mot en annan än.** Allt nedan är prövat i minnet, mellan processer på samma maskin och över ett låtsat internet på samma maskin. Ingenting är prövat mellan två riktiga hem.
