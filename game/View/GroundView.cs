@@ -15,7 +15,11 @@ namespace Hallonkriget.Game.View;
 public partial class GroundView : Node2D
 {
     private const int Chunk = 4;
-    private const int Margin = 2 * WorldView.Tile;
+
+    /// <summary>Så många rutor utanför kartan är marken målad innan färgen slutar ojämnt mot pappret. Mer än en halv ruta är skogsmark.</summary>
+    public float Painted { get; init; } = 0.45f;
+
+    private int Margin => Mathf.CeilToInt(Painted + 1);
 
     private GameMap _map = null!;
     private TerrainProps _props = null!;
@@ -44,6 +48,7 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("falt_stig", field.Paths);
         material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
         material.SetShaderParameter("forskjutning", field.Shift);
+        material.SetShaderParameter("malat", Painted);
         material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
         foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "berg", "jord" })
             material.SetShaderParameter(name, GD.Load<Texture2D>($"res://art/terrain/mark_{name}@2x.png"));
@@ -52,7 +57,7 @@ public partial class GroundView : Node2D
         _heights = ImageTexture.CreateFromImage(_relief.HeightImage());
         material.SetShaderParameter("hojd", _heights);
         Sun.Apply(material);
-        AddChild(_painting = new MeshInstance2D { Name = "Malning", Material = material, Mesh = _relief.Surface(Margin / WorldView.Tile) });
+        AddChild(_painting = new MeshInstance2D { Name = "Malning", Material = material, Mesh = _relief.Surface(Margin) });
 
         _cw = (map.Width + Chunk - 1) / Chunk;
         _ch = (map.Height + Chunk - 1) / Chunk;
@@ -63,7 +68,7 @@ public partial class GroundView : Node2D
     /// <summary>Höjderna har ändrats: ytan och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
     public void Reshape()
     {
-        _painting.Mesh = _relief.Surface(Margin / WorldView.Tile);
+        _painting.Mesh = _relief.Surface(Margin);
         _heights.Update(_relief.HeightImage());
     }
 

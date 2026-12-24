@@ -22,10 +22,14 @@ public sealed class Woods
     public TreeKind KindOf(TilePoint p, int slot, Vector2 foot)
     {
         var r = new TileRandom(p.X, p.Y, 60 + slot + TerrainProps.Salt);
-        float pick = r.Next(), kind = r.Next();
+        return KindAt(foot / WorldView.Tile, r.Next(), r.Next(), _first.Rims(p, Terrain.Forest));
+    }
+
+    /// <summary>Samma fråga för en punkt var som helst (i rutor). pick och kind är två slumptal, 0–1, och edge om det är i brynet.</summary>
+    public TreeKind KindAt(Vector2 at, float pick, float kind, bool edge)
+    {
         // Två lugna brus säger var löven och tallarna har sina bestånd
-        var stand = _field.Noise(foot / WorldView.Tile + new Vector2(41.3f, 17.9f), 15);
-        bool edge = _first.Rims(p, Terrain.Forest);
+        var stand = _field.Noise(at + new Vector2(41.3f, 17.9f), 15);
         float leafy = Mathf.SmoothStep(0.58f, 0.69f, stand.X) * 0.62f + (edge ? 0.28f : 0.04f);
         if (pick < leafy) return kind < 0.68f ? TreeKind.Birch : kind < 0.84f || !edge ? TreeKind.Aspen : TreeKind.Rowan;
         float dry = Mathf.SmoothStep(0.60f, 0.70f, stand.Y) * 0.6f + 0.015f;

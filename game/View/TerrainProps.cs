@@ -27,6 +27,7 @@ public sealed class TerrainProps
 
     private readonly GameMap _map;
     private readonly MarkField _field;
+    private readonly FirstMap _first;
     private readonly Woods _woods;
     private readonly Countryside _country;
 
@@ -35,10 +36,13 @@ public sealed class TerrainProps
     {
         _map = map;
         _field = field;
-        var first = new FirstMap(map, def);
-        _woods = new Woods(first, field);
-        _country = new Countryside(map, field, first);
+        _first = new FirstMap(map, def);
+        _woods = new Woods(_first, field);
+        _country = new Countryside(map, field, _first);
     }
+
+    /// <summary>Skogen utanför kartan, kring lagret med allt som står.</summary>
+    public ForestWall Surround(Node2D objects) => new(_map, _field, _first, _woods, objects);
 
     /// <summary>
     /// Kartans eget tal, ur dess id och matchens frö. Utan det låg vagnen, stenarna och blommorna på samma rutor på alla

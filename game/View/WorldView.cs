@@ -145,7 +145,7 @@ public partial class WorldView : Node2D
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field, match.Replay.Map) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         AddChild(_relief = new Relief(map));
-        _ground = new GroundView { Name = "Mark" };
+        _ground = new GroundView { Name = "Mark", Painted = ForestWall.Painted };
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
@@ -166,6 +166,7 @@ public partial class WorldView : Node2D
         }));
         // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
         // sina bilder själv, en gång.
+        _props.Surround(_objects);
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
