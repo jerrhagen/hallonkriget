@@ -2,9 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons synpunkter 24 december 2026
+
+Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
+
+- *Klippet "vila"* (stridsprovets scen med folk som står och väntar): "där stod gubbar och i princip bankade på andra väntande gubbar, det såg lite tokigt ut". Det är småsakerna hos den som står stilla som läses fel. Det blir steg F29.
+- *Buskarna:* "buskarna som studsar/plattas ihop ser rätt konstiga ut, kan man få dom att skingras eller på något sätt se lite bättre ut?" Det blir steg F30.
+
+Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
+
 ## 2026-12-24: Det gömda (F12)
 
-Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och ingen annanstans: ändringsloggen säger bara att det finns något.
+Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och bilderna heter `docs/stilprov/gomt-*`. Ändringsloggen säger bara att det finns något.
 
 **Bara vy och ljud.** Inget av det finns i reglerna, kontrollsumman, reprisen eller nätspelet. Matchens frö bestämmer vad som händer och när, så samma match har samma saker gömda, men mot andra får var och en sina egna. Ett klick på något gömt gör också det som klicket annars skulle ha gjort.
 
@@ -15,9 +24,9 @@ Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de �
 - *Tröttnar gör man på riktigt.* Den som har klickat bort Sixten eller Major får klara sig utan honom en dryg minut, också när rådgivaren varnar för något. Bara riktig fara går före.
 - *De gamla tomtarna* är figurerna som spelet hade innan de ritades om (F10), med bollnäsa och toppluva. De kommer på julafton, ställer ner gröten och går hem. Resten av året är de borta, som bestämt.
 
-**Radion står i fönstret** på båda gårdarna, också för den som inte lyssnar. Det som bara finns som text är ingen upptäckt.
+**Radion står i fönstret** på det egna huset, vilken gård man än spelar, också för den som inte lyssnar. Det som bara finns som text är ingen upptäckt.
 
-**Årets dagar följer datorns klocka**, inte spelets. Kriget pågår i juli, men den som spelar på julafton är den som ska få besök.
+**Årets dagar följer datorns klocka**, inte spelets. Kriget pågår i juli, men den som spelar på julafton är den som ska få besök. Matcher som startas från kommandoraden har alltid en vanlig måndag: annars hade handbokens bilder och trailern fått tomtar när de togs om i dag.
 
 **Natten är förberedd men inte byggd.** Det som ska lysa har ett sken som är osynligt tills någon säger att det är mörkt. Vad F15 behöver göra står under På natten i `docs/gomt.md`.
 

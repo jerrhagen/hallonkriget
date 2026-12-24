@@ -52,4 +52,12 @@ public class AlmanacTests
         Assert.True(Almanac.Parse("pask", 2027)!.IsEaster);
         foreach (string wrong in new[] { "", "24", "1324", "0230", "jul", "12241" }) Assert.Null(Almanac.Parse(wrong, 2027));
     }
+
+    /// <summary>Den som filmar och provar har den här dagen, och då ska ingenting stå på gården.</summary>
+    [Fact]
+    public void NothingIsCelebratedOnAnOrdinaryDay()
+    {
+        var day = Almanac.Ordinary;
+        Assert.False(day.IsMidsummer || day.IsChristmas || day.IsLucia || day.IsCrayfishTime || day.IsDayOfWar || day.IsEaster || day.IsAprilFools);
+    }
 }

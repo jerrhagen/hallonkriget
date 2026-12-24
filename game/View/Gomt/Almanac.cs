@@ -12,6 +12,9 @@ public sealed record Almanac(int Year, int Month, int Day)
 {
     public static Almanac Today => Of(DateTime.Today);
 
+    /// <summary>En vanlig måndag, när ingenting firas. Det är den för den som filmar och provar, så att bilderna inte beror på när de togs.</summary>
+    public static readonly Almanac Ordinary = new(1958, 3, 3);
+
     private static Almanac Of(DateTime d) => new(d.Year, d.Month, d.Day);
 
     /// <summary>"1224" är julafton i år. "midsommar" och "pask" flyttar sig och har därför namn. Null när det inte är en dag.</summary>

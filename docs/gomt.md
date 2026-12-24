@@ -4,7 +4,7 @@ Varning: här står allt som är gömt i spelet. Den som hellre hittar det själ
 
 Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontrollsumman, reprisen eller nätspelet, och ett klick på dem gör också det som klicket annars skulle ha gjort. Var i matchen de händer bestäms av matchens frö, så samma match har samma saker gömda. Mot andra spelare får var och en sina egna.
 
-**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag, och `--morker=0.7` att det är natt. I en följd för `Regi.cs` heter det `gomt:<namn>`.
+**Prova:** `-- --gomt=<namn>` får en sak att hända en sekund efter start, mitt i bilden (flera med komma mellan; början av namnet räcker). `--datum=1224`, `--datum=midsommar` och `--datum=pask` låtsas att det är en annan dag, och `--morker=0.7` att det är natt. I en följd för `Regi.cs` heter det `gomt:<namn>`. Utan `--datum` är det en vanlig måndag i allt som startas från kommandoraden, så att skärmbilderna och trailern inte beror på när de togs. Bara den som spelar får årets dagar av sig själv.
 
 ## Det man klickar på
 
@@ -24,7 +24,7 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 
 | Vad | `--gomt=` | Hur det hittas |
 | --- | --- | --- |
-| **Radion i köksfönstret** | `radion` | Radion står alltid i fönstret längst till vänster, på båda gårdarna. Zooma in på det egna huset när det är lugnt och vänta två sekunder. Tjugo rader ur sändningen, efterdyningar av finalen den 29 juni, och gårdens vals genom en liten högtalare när musiken har paus. Pausen mellan raderna växer för den som sitter kvar, från sex sekunder till fyrtiofem |
+| **Radion i köksfönstret** | `radion` | Radion står alltid i det egna husets fönster längst till vänster. Zooma in på huset när det är lugnt och vänta två sekunder. Tjugo rader ur sändningen, efterdyningar av finalen den 29 juni, och gårdens vals genom en liten högtalare när musiken har paus. Pausen mellan raderna växer för den som sitter kvar, från sex sekunder till fyrtiofem |
 | **Sputnik 3** | `sputnik` | En gång per match, klockan tio på kvällen någon av dag ett till fyra. Den säger pip. De som står still tittar upp, och loggen noterar ett föremål |
 | **Mejeribilen** | `bilen` | Går längs landsvägen varje morgon utom söndag och är halvvägs klockan sex. Väntar på den som står i vägen och tutar, också på den som klickar |
 | **Annonserna** | `annonsen` | I loggen, varannan dag. Ingen läser upp dem |

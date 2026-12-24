@@ -33,7 +33,10 @@ public sealed partial class Secrets : Node2D
     public GameState State => Match.State;
     public SecretTexts Texts { get; }
 
-    /// <summary>Dagens datum på datorn, eller det som kommandoraden låtsas.</summary>
+    /// <summary>
+    /// Dagens datum på datorn för den som spelar. En match från kommandoraden har en vanlig måndag, eller den dag som den låtsas:
+    /// annars står det tomtar på bilderna i handboken om de tas på julafton.
+    /// </summary>
     public Almanac Today { get; }
 
     /// <summary>Kortaste vägen på kartan, för det som ska gå runt husen och sjön.</summary>
@@ -72,7 +75,7 @@ public sealed partial class Secrets : Node2D
         Name = "Gomt";
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         Texts = SecretTexts.Parse(GameFiles.ReadText("gomt.json"));
-        Today = args.TryGetValue("datum", out var date) && Almanac.Parse(date, Almanac.Today.Year) is { } pretended ? pretended : Almanac.Today;
+        Today = args.TryGetValue("datum", out var date) && Almanac.Parse(date, Almanac.Today.Year) is { } pretended ? pretended : args.Count == 0 && !Regi.Active ? Almanac.Today : Almanac.Ordinary;
         Paths = new Pathfinder(State.Map);
         _wanted = args.TryGetValue("gomt", out var names) ? names.Split(',', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
         _all = new List<Secret>
