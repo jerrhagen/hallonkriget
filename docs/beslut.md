@@ -33,9 +33,9 @@ Mätt på Grannarna, normal, frö 0–199, 200 matcher per rad, högst 120 minut
 
 **Enheterna i tid.** Varje läger bygger det som är dess eget före det andra: Storgården gäss, grisar och traktor, Torpet syfingerborgar till hönsen. Maskinhallen kom först för sent: traktorn var med i 41 procent av matcherna, och är det nu i 47. Första anfallet kommer med 21 man på normal (förut 24, men då kom det ofta aldrig).
 
-**Drängen går 1,15 rutor per sekund igen**, som designdokumentet säger (förut 1,40). I gengäld har datorn på Storgården två bärare fler än på Torpet på normal, mot fyra färre förut. En gård på Torpet med fler än 54 hus får en bärare till per hus, högst tolv (`big_farm`): vägarna är långa, och pysslingen går dem dubbelt så ofta som drängen.
+**Drängen går 1,15 rutor per sekund igen**, som designdokumentet säger (förut 1,40). I gengäld har datorn på Storgården två bärare fler än på Torpet på normal, mot fyra färre förut. På lätt har Torpet två fler: med en fler vann Storgården 62 procent av 200 matcher, med två 52. En gård på Torpet med fler än 54 hus får en bärare till per hus, högst tolv (`big_farm`): vägarna är långa, och pysslingen går dem dubbelt så ofta som drängen.
 
-**Kartorna.** Skog nära stugan gynnar Storgården. På Myrbäcken började den fyra rutor från dörren och på Skogstjärnen åtta, och där vann Torpet 38 och 61 procent. Nu börjar den sex rutor bort på alla kartor för två, och närmaste skrothög ligger 15–18 rutor bort (på Skogstjärnen låg den på nio, och hönsen behöver järn). Det är små flyttningar: en eller två rutor på Myrbäcken och Slätten, en ny dunge och en flyttad skrothög på Skogstjärnen.
+**Kartorna.** Skog nära stugan gynnar Storgården. På Myrbäcken började den fyra rutor från dörren och på Skogstjärnen åtta, och där vann Torpet 38 och 61 procent. Nu börjar den sex rutor bort på alla kartor för två, och närmaste skrothög ligger 15–21 rutor bort (på Skogstjärnen låg den på nio, och hönsen behöver järn). Det är små flyttningar: en eller två rutor på Myrbäcken och Slätten, en ny dunge och en flyttad skrothög på Skogstjärnen.
 
 **Kaffebrist** vaktas av elva i stället för femton vid mjölkpallen. Den nya spelaren vann alltid men tappade mer än hälften av sitt folk i 7 av 80 matcher, och nu i 2.
 
