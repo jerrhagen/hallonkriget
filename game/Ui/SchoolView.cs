@@ -11,14 +11,14 @@ using Hallonkriget.Sim.People;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Utbildningen: kön med sex platser och ett rutnät med alla yrken. Används både i folkfliken, för alla
+/// Utbildningen: kön med sex platser och alla yrken under samma rubriker som husen i byggfliken. Används både i folkfliken, för alla
 /// Lillstugor tillsammans, och när en Lillstuga är vald. Trettio små figurer i mössa går inte att skilja åt, så knappen är
-/// huset där den arbetar, med figuren i hörnet, i samma ordning som husen i byggfliken. Namnet står på en lapp när man pekar.
+/// huset där den arbetar, med figuren i hörnet, i samma ordning som husen. Namnet står på en lapp när man pekar.
 /// </summary>
 public partial class SchoolView : VBoxContainer
 {
     private const int Places = 6, Columns = 5;
-    private const float Place = 39.5f, Cell = 48, CellHeight = 40, FigureSize = 34, ButtonFigure = 36, HouseSize = 34, HeadSize = 25;
+    private const float Place = 39.5f, Cell = 48, CellHeight = 38, FigureSize = 34, ButtonFigure = 35, HouseSize = 33, HeadSize = 25;
 
     private readonly Hud _hud;
     private readonly Building? _only;
@@ -32,15 +32,38 @@ public partial class SchoolView : VBoxContainer
         _hud = hud;
         _only = only;
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        AddThemeConstantOverride("separation", 6);
+        AddThemeConstantOverride("separation", 4);
         _queue.AddThemeConstantOverride("separation", 3);
         _queue.CustomMinimumSize = new Vector2(0, Place);
         AddChild(_queue);
         AddChild(_progress);
 
+        var groups = new VBoxContainer();
+        groups.AddThemeConstantOverride("separation", 1);
+        var shown = Catalog.ProfessionGroups(hud.Data, hud.Faction).Select(g => (g.Name, Here: g.Professions.Where(HasUse).ToList())).Where(g => g.Here.Count > 0).ToList();
+        for (int i = 0; i < shown.Count; i++)
+        {
+            // Två små grupper delar rad, som i byggfliken.
+            if (i > 0 && i + 1 < shown.Count && shown[i].Here.Count + shown[i + 1].Here.Count <= Columns - 1)
+            {
+                var row = new HBoxContainer();
+                row.AddThemeConstantOverride("separation", 12);
+                groups.AddChild(row.With(Group(shown[i].Name, shown[i].Here).Fill(), Group(shown[i + 1].Name, shown[i + 1].Here).Fill()));
+                i++;
+            }
+            else groups.AddChild(Group(shown[i].Name, shown[i].Here));
+        }
+        AddChild(groups);
+    }
+
+    private VBoxContainer Group(string name, List<ProfessionDef> professions)
+    {
         var grid = new GridContainer { Columns = Columns };
-        foreach (var p in Catalog.Professions(hud.Data, hud.Faction).Where(HasUse)) grid.AddChild(ProfessionButton(p));
-        AddChild(grid);
+        grid.AddThemeConstantOverride("v_separation", 2);
+        foreach (var p in professions) grid.AddChild(ProfessionButton(p));
+        var group = new VBoxContainer();
+        group.AddThemeConstantOverride("separation", 0);
+        return group.With(new SectionTitle(name), grid);
     }
 
     /// <summary>Finns det något hus för yrket i den här matchen? I ett uppdrag är en del av dem låsta.</summary>
