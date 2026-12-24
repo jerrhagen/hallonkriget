@@ -34,7 +34,7 @@ Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, o
 
 **I dygnets ljus.** Skogen utanför kartan lyses som träden, spåren som marken, buskar och enar kastar skugga också på ängen, och fåglarnas skugga faller så långt bort som höjden och solen säger. De vilda djuren har en egen ton (`vilt.gdshader`), mellan folkets och trädens: med folkets lyste rådjuren orange i skymningen.
 
-**Prestandan.** Allt nytt ligger i bitarna i `Standing.cs` och i nät, så ritanropen står kvar: 97 i menyn och 297 i en ny match, lika före och efter, och 193, 217 och 1 129 efter en timme på hallonbacken i zoom 1,7, 1,0 och 0,2 (före: 193, 216 och 1 129). En bildruta tar upp till 0,4 ms mer på processorn, och arken 34 MB mer bildminne. Vid kartans hörn, där skogen utanför syns, är det 30 ritanrop mot 22. Mätt med `tools/matspelet.py` och `--matt` utan grafikkort: där tog hörnet 187 ms att rita mot 136, och det säger bara något om förhållandet.
+**Prestandan.** Allt nytt ligger i bitarna i `Standing.cs` och i nät, så ritanropen står kvar: 97 i menyn och 297 i en ny match, lika före och efter, och 193, 217 och 1 129 efter en timme på hallonbacken i zoom 1,7, 1,0 och 0,2 (före: 193, 216 och 1 129). Antalet ritade föremål efter en timme är 18 340, 17 859, 18 749 och 21 270 i zoom 1,7, 1,0, 0,5 och 0,2, mot 18 341, 17 854, 18 733 och 21 198 före. En bildruta tar 0,1–0,8 ms mer på processorn, och arken 34 MB mer bildminne. Vid kartans hörn, där skogen utanför syns, är det 30 ritanrop mot 22. Mätt med `tools/matspelet.py` och `--matt` utan grafikkort: där tog hörnet 187 ms att rita mot 136, och det säger bara något om förhållandet.
 
 ## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
 
