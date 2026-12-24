@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hallonkriget.Sim.Buildings;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// Slagskuggorna: husens, murarnas, trädens och folkets, ritade på ljuskartan (LightMap). Skuggan är inte målad i bilderna
+/// utan räknas ur hur högt något är och var solen står (Sun.Cast), så den vrider sig och växer under dagen.
+///
+/// Lampornas sken läggs på samma karta (HouseLight). Fyra ritanrop i allt: husen och murarna är ett nät som byggs om när
+/// något byggs eller rivs, träden och folket två samlingar av fyrkanter (Stamps), och lamporna en. Trädens räknas bara om
+/// när kameran når nya träd eller något har fällts.
+/// </summary>
+public sealed class Shadows
+{
+    private readonly WorldView _world;
+    private readonly Standing _standing;
+    private readonly ShaderMaterial _solid = new() { Shader = GD.Load<Shader>("res://Shaders/skuggkast.gdshader") };
+    private readonly ShaderMaterial _figures = new() { Shader = GD.Load<Shader>("res://Shaders/skuggbild.gdshader") };
+    private readonly MeshInstance2D _houses;
+    private readonly Stamps _trees, _people, _lamps;
+    private int _light = -1, _built = -1, _grown = -1;
+
+    public Shadows(WorldView world, Standing standing, LightMap map)
+    {
+        (_world, _standing) = (world, standing);
+        map.Ground.AddChild(_houses = new MeshInstance2D { Name = "Hus", Material = _solid });
+        map.Ground.AddChild(_trees = new Stamps(_figures, TerrainArt.Tall) { Name = "Trad" });
+        map.Ground.AddChild(_people = new Stamps(_figures) { Name = "Folk" });
+        map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/lampsken.gdshader") }) { Name = "Lampor" });
+        RenderingServer.CanvasItemSetCustomRect(_houses.GetCanvasItem(), true, new Rect2(-1e6f, -1e6f, 2e6f, 2e6f));
+        map.Drawing += Draw;
+    }
+
+    /// <summary>area är det som ryms på ljuskartan, på marken.</summary>
+    private void Draw(Rect2 area)
+    {
+        if (_light != Sun.Version)
+        {
+            _light = Sun.Version;
+            _solid.SetShaderParameter("langd", Sun.Cast);
+            _figures.SetShaderParameter("langd", Sun.Cast);
+        }
+        // Det som står utanför bilden kan kasta sin skugga in i den.
+        var near = area.Grow(2 * WorldView.Tile);
+        DrawHouses();
+        int grown = _standing.CastVersion(near);
+        if (grown != _grown)
+        {
+            _grown = grown;
+            _trees.Begin();
+            _standing.AddCasts(near, _trees);
+            _trees.End();
+        }
+        _people.Begin();
+        // Vårdträdet över kaffebordet
+        foreach (var h in _world.Houses)
+            if (h.Risen >= 1 && h.Building.Def.Id == "kafferepet") _people.Add(h.Position + new Vector2(84, -128), Vector2.One, new Color(150, 190, 4, 0));
+        foreach (var doll in Klippdocka.OnMap)
+        {
+            if (!doll.OnScreen || !doll.IsVisibleInTree()) continue;
+            var at = doll.GlobalPosition;
+            if (doll.Aloft > 0)
+            {
+                // Det som flyger: en liten fläck på marken, så långt bort som höjden gör den
+                var below = at + new Vector2(0, doll.Aloft) + Sun.Cast * doll.Aloft;
+                if (near.HasPoint(below)) _people.Add(below, Vector2.One, new Color(doll.Figure.ShadowWidth * doll.Scale.Y * 0.8f, 9, 3, 0));
+                continue;
+            }
+            if (!near.HasPoint(at)) continue;
+            var figure = doll.Figure;
+            float size = doll.Scale.Y, height = figure.Height * size;
+            bool upright = figure.IsPerson;
+            _people.Add(at, Vector2.One, new Color(upright ? height * 0.5f : figure.ShadowWidth * size * 1.25f, height, upright ? 1 : 2, doll.StepPhase));
+        }
+        _people.End();
+        _lamps.Begin();
+        if (Daylight.Darkness > 0)
+            foreach (var h in _world.Houses)
+                if (near.Intersects(new Rect2(h.Position - new Vector2(256, 512), new Vector2(896, 768)))) h.Light?.AddPools(_lamps);
+        _lamps.End();
+    }
+
+    // ---- Husen ----
+
+    private readonly List<Vector2> _corners = new(), _heights = new();
+    private readonly List<int> _indices = new();
+
+    private void DrawHouses()
+    {
+        var hash = new HashCode();
+        foreach (var h in _world.Houses) hash.Add((h.Building.Id, (int)h.Building.Stage, (int)(h.Risen * 24)));
+        foreach (var w in _world.Walls) hash.Add((w.Building.Id, w.Height));
+        int built = hash.ToHashCode();
+        if (built == _built) return;
+        _built = built;
+        _corners.Clear();
+        _heights.Clear();
+        _indices.Clear();
+        foreach (var h in _world.Houses)
+        {
+            float risen = h.Risen;
+            if (risen <= 0) continue;
+            if (h.Art is { Shapes.Length: > 0 } art)
+                foreach (var shape in art.Shapes) AddShape(shape, h.Position, risen);
+            else
+                foreach (var (left, right, front, depth, height) in Plainly(h.Building.Def.Id)) AddBox(h.Position + new Vector2(left, -front), right - left, depth, height * risen);
+        }
+        foreach (var w in _world.Walls)
+            foreach (var (from, to) in w.Runs) AddFence(from, to, w.Height);
+        _houses.Mesh = LightMap.MeshOf(_corners.ToArray(), _heights.ToArray(), _indices.ToArray());
+    }
+
+    /// <summary>Det som inte är ett hus med väggar och tak: vänster, höger, framkant, djup och höjd i världspixlar från fotavtryckets hörn.</summary>
+    private static (float Left, float Right, float Front, float Depth, float Height)[] Plainly(string id) => id switch
+    {
+        "brunnen" => new (float, float, float, float, float)[] { (40, 108, 26, 36, 24), (24, 32, 68, 6, 72) },
+        "kafferepet" => new (float, float, float, float, float)[] { (38, 196, 66, 58, 24) },
+        "maskinhallen" => new (float, float, float, float, float)[] { (44, 306, 82, 118, 78), (80, 270, 82, 118, 118), (124, 226, 82, 118, 138) },
+        "mjolkpallen" => new (float, float, float, float, float)[] { (12, 98, 33, 46, 46) },
+        "vedtraven" => new (float, float, float, float, float)[] { (24, 106, 22, 48, 108) },
+        _ => Array.Empty<(float, float, float, float, float)>(),
+    };
+
+    /// <summary>
+    /// Ett hus. Bilden är ritad så att marken bakom framväggen ligger på samma plats som på kartan, och höjder rakt upp, så
+    /// husets hörn på marken och dess höjder går att läsa rakt ur måtten (HouseShape).
+    /// </summary>
+    private void AddShape(HouseShape s, Vector2 at, float risen)
+    {
+        Vector2 a = at + s.Left, b = at + s.Right, c = b + s.Back, d = a + s.Back;
+        float left = (s.Left.Y - s.EaveLeft.Y) * risen, right = (s.Right.Y - s.EaveRight.Y) * risen;
+        float foot = (s.Left.Y + s.Right.Y) / 2;
+        switch (s.Form)
+        {
+            case "langsida":
+            {
+                // Nocken går från vänster till höger mitt över huset
+                float top = (foot + s.Back.Y / 2 - s.Ridge.Y) * risen;
+                Vector2 e = a + s.Back / 2, f = b + s.Back / 2;
+                Face((a, 0), (b, 0), (b, right), (a, left));
+                Face((d, 0), (c, 0), (c, right), (d, left));
+                Face((a, 0), (d, 0), (d, left), (a, left));
+                Face((b, 0), (c, 0), (c, right), (b, right));
+                Face((a, left), (b, right), (f, top), (e, top));
+                Face((d, left), (c, right), (f, top), (e, top));
+                Side((a, left), (d, left), (e, top));
+                Side((b, right), (c, right), (f, top));
+                break;
+            }
+            case "gavel":
+            {
+                float top = (foot + s.Back.Y / 2 - s.Ridge.Y) * risen;
+                Vector2 e = (a + b) / 2, f = e + s.Back;
+                Face((a, 0), (b, 0), (b, right), (a, left));
+                Face((d, 0), (c, 0), (c, right), (d, left));
+                Face((a, 0), (d, 0), (d, left), (a, left));
+                Face((b, 0), (c, 0), (c, right), (b, right));
+                Face((a, left), (d, left), (f, top), (e, top));
+                Face((b, right), (c, right), (f, top), (e, top));
+                Side((a, left), (b, right), (e, top));
+                Side((d, left), (c, right), (f, top));
+                break;
+            }
+            default:
+            {
+                // Ett enda fall: högst bak (pulpet) eller högst åt ena sidan (halvtak)
+                float back = s.Form == "pulpet" ? (foot + s.Back.Y - s.Ridge.Y) * risen : 0;
+                float backLeft = Mathf.Max(back, left), backRight = Mathf.Max(back, right);
+                Face((a, 0), (b, 0), (b, right), (a, left));
+                Face((d, 0), (c, 0), (c, backRight), (d, backLeft));
+                Face((a, 0), (d, 0), (d, backLeft), (a, left));
+                Face((b, 0), (c, 0), (c, backRight), (b, right));
+                Face((a, left), (b, right), (c, backRight), (d, backLeft));
+                break;
+            }
+        }
+        if (s.Chimney is not { } pipe || risen < 1) return;
+        // Skorstenen står på nocken
+        var on = a + s.Back / 2 + new Vector2(pipe.X - s.Left.X - s.Back.X / 2, 0);
+        AddBox(new Vector2(on.X - 8, on.Y + 6), 16, 12, on.Y - at.Y - pipe.Y);
+    }
+
+    /// <summary>En låda med framkantens vänstra hörn i at.</summary>
+    private void AddBox(Vector2 at, float width, float depth, float height)
+    {
+        var back = new Vector2(depth * 0.36f, -depth);
+        Vector2 a = at, b = at + new Vector2(width, 0), c = b + back, d = a + back;
+        Face((a, 0), (b, 0), (b, height), (a, height));
+        Face((d, 0), (c, 0), (c, height), (d, height));
+        Face((a, 0), (d, 0), (d, height), (a, height));
+        Face((b, 0), (c, 0), (c, height), (b, height));
+        Face((a, height), (b, height), (c, height), (d, height));
+    }
+
+    /// <summary>En mur eller gärdsgård mellan två punkter, några pixlar tjock så att den syns också när solen lyser längs den.</summary>
+    private void AddFence(Vector2 from, Vector2 to, float height)
+    {
+        var across = (to - from).Orthogonal().Normalized() * 5;
+        Face((from - across, 0), (to - across, 0), (to - across, height), (from - across, height));
+        Face((from + across, 0), (to + across, 0), (to + across, height), (from + across, height));
+        Face((from - across, height), (to - across, height), (to + across, height), (from + across, height));
+    }
+
+    private void Face((Vector2 At, float Up) a, (Vector2 At, float Up) b, (Vector2 At, float Up) c, (Vector2 At, float Up) d)
+    {
+        int i = _corners.Count;
+        foreach (var (at, up) in new[] { a, b, c, d })
+        {
+            _corners.Add(at);
+            _heights.Add(new Vector2(up, 0));
+        }
+        _indices.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+    }
+
+    private void Side((Vector2 At, float Up) a, (Vector2 At, float Up) b, (Vector2 At, float Up) c) => Face(a, b, c, c);
+}

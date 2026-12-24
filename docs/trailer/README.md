@@ -67,7 +67,7 @@ Utkastet är inspelat med spelet som det såg ut den 24 december 2026, efter nä
 | Steg | Tagningar | Det som ska göras |
 | --- | --- | --- |
 | **F7a Balansen** | `slaget`, `narstrid`, `rasten`, `vaxer`, `bygget` | Reglerna ändrar vem som vinner och när husen byggs. Spela in om och titta på alla fem. `narstrid` tittar på en fast ruta, så leta upp var det slåss med `--prov narstrid`. Kontrollera att leden i `rasten` fortfarande sätter sig, och att kvarnen hinner bli klar i `bygget` (annars höj `hastighet`) |
-| **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka |
+| **F15 Ljuset** | `snaret`, `tvisten`, `rasten`, `slutet` | Lägg `snaret` i gryningen och `slutet` i kvällsljus: välj `spola` efter spelets klocka, eller lås ljuset med `--timme=20.5` och vädret med `--regn=0` (`game/View/Daylight.cs`) |
 | **F16 Kullarna** | `snaret`, `vaxer`, `bygget`, `slaget` | Lägg slaget mot en kulle. Kontrollera att kameran inte skär i sluttningar |
 | **F26 Måltiden** | ny | När det sitter folk vid kafferepet är det värt ett klipp i idyllen, mellan `bararen` och `vaxer` |
 | **F23 Utgåvorna** | slutskylten | Skriv adressen i `adress` i båda filmerna, eller ge den med `--adress` |

@@ -82,10 +82,28 @@ public partial class Klippdocka : Node2D
     /// <summary>Ett vilt djur: ingen ytterkontur på långt håll, så att det inte ser ut som någon att räkna med.</summary>
     public bool Quiet { get; init; }
 
-    /// <summary>I luften: skuggan ligger på marken och ritas av den som lyfter dockan.</summary>
-    public bool Aloft { get; set; }
+    /// <summary>Så högt över marken den flyger, i världspixlar. Den som är i luften har ingen skugga vid fötterna: den faller på marken (Shadows).</summary>
+    public float Aloft { get; set; }
 
     private bool Edged => !Plain && !Quiet && WorldZoom < EdgeBelow;
+
+    /// <summary>Alla dockor på kartan, för den som ritar deras slagskuggor (Shadows).</summary>
+    public static IReadOnlyList<Klippdocka> OnMap => Everyone;
+
+    private static readonly List<Klippdocka> Everyone = new();
+
+    /// <summary>Var i steget hen är, 0 till 1. Noll för den som står still.</summary>
+    public float StepPhase => _motion.Length > 0 ? _phase : 0;
+
+    public override void _EnterTree()
+    {
+        if (Plain) return;
+        Everyone.Add(this);
+        // Folket lyses för sig, så att det syns lika bra på natten (folk.gdshader).
+        Material = Daylight.PeopleMaterial;
+    }
+
+    public override void _ExitTree() => Everyone.Remove(this);
 
     /// <summary>Rörelsen som visas just nu.</summary>
     public string Motion => (_once ?? _motion).Name;
@@ -401,7 +419,7 @@ public partial class Klippdocka : Node2D
         _drawnOver = _over is null ? -1 : _overFrame;
         var shadow = new Vector2(_figure.ShadowWidth / 100, _figure.ShadowWidth / 100);
         DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
-        if (!Aloft) DrawPart(_figure.Shadow, Colors.White);
+        if (Aloft <= 0) DrawPart(_figure.Shadow, Colors.White);
         var root = new Transform2D(0, new Vector2(_mirrored ? -1 : 1, 1), 0, Vector2.Zero);
         _drawnEdge = Edged;
         if (_drawnEdge)

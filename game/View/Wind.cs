@@ -41,21 +41,20 @@ public static class Wind
     private static readonly Dictionary<string, ShaderMaterial> Plants = new();
 
     /// <summary>
-    /// Materialet för en växt som står på sin fot, eller null för det som inte rör sig. Alla granar delar ett, så
-    /// att de går att rita i ett svep.
+    /// Materialet för något som står på sin fot. Alla granar delar ett, så att de går att rita i ett svep. Det som inte rör
+    /// sig, som stenar och stubbar, får ett eget, så att de lyses som träden.
     /// </summary>
-    public static ShaderMaterial? PlantMaterial(string sprite)
+    public static ShaderMaterial PlantMaterial(string sprite)
     {
-        (float Bends, float Pace, float Leaves)? how =
-            sprite.Contains("_stubbe") ? null
+        (float Bends, float Pace, float Leaves) h =
+            sprite.Contains("_stubbe") ? default
             : IsTree(sprite) ? (0.050f, 1.7f, 0.9f)
             : sprite.StartsWith("torrtall") ? (0.026f, 1.5f, 0)
             : sprite.StartsWith("plommon") || sprite.StartsWith("hallon") ? (0.055f, 2.1f, 2.0f)
             : sprite.StartsWith("aker_sad") || sprite.StartsWith("aker_vaxande") ? (0.30f, 2.6f, 0)
             : sprite.StartsWith("aker_potatis") ? (0.09f, 2.6f, 0)
             : sprite.StartsWith("hogt_gras") || sprite.StartsWith("vass") || sprite.StartsWith("hundkex") || sprite.StartsWith("lupin") ? (0.21f, 2.5f, 0)
-            : null;
-        if (how is not { } h) return null;
+            : default;
         string key = $"{h.Bends}|{h.Pace}|{h.Leaves}";
         if (Plants.TryGetValue(key, out var known) && GodotObject.IsInstanceValid(known)) return known;
         var material = new ShaderMaterial { Shader = GD.Load<Shader>(h.Leaves > 0 ? "res://Shaders/vaxt_lov.gdshader" : "res://Shaders/vaxt.gdshader") };
@@ -69,6 +68,11 @@ public static class Wind
     private static bool IsTree(string sprite) =>
         sprite.StartsWith("gran_") || sprite.StartsWith("bjork_") || sprite.StartsWith("asp_") || sprite.StartsWith("ronn_") || sprite.StartsWith("tall_")
         || sprite.StartsWith("buske_") || sprite.StartsWith("en_") || sprite.StartsWith("ek_");
+
+    /// <summary>Är det något som inte växer: en sten, en stubbe, en skrothög?</summary>
+    public static bool IsStill(Material? material) => material is null || material == (_still ??= PlantMaterial("block"));
+
+    private static ShaderMaterial? _still;
 
     /// <summary>Samma växt, men så att bara tuschen kan bli kvar (Undergrowth).</summary>
     public static ShaderMaterial Sketched(ShaderMaterial plant)

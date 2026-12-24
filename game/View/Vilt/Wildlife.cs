@@ -246,10 +246,9 @@ public abstract class WildAnimal
     }
 }
 
-/// <summary>Dockan och dess skugga. Den som flyger lyfts från sin plats på marken, och skuggan ligger kvar.</summary>
+/// <summary>Dockan på sin plats på marken. Den som flyger lyfts, och skuggan ligger kvar (Shadows).</summary>
 public partial class Flyer : Node2D
 {
-    private readonly Sprite2D _shadow;
     private Vector2? _drawn;
 
     public Klippdocka Doll { get; }
@@ -257,7 +256,6 @@ public partial class Flyer : Node2D
     public Flyer(string figure, float scale)
     {
         Doll = new Klippdocka(figure) { Scale = Vector2.One * scale, Quiet = true };
-        AddChild(_shadow = TerrainArt.Stand(TerrainArt.Get("skugga_1"), Vector2.Zero, 0.42f));
         AddChild(Doll);
     }
 
@@ -269,8 +267,7 @@ public partial class Flyer : Node2D
         Doll.Rotation = Doll.Mirrored ? pitch : -pitch;
         // Den som är i luften ligger framför husen den flyger över
         ZIndex = height > 12 ? 1 : 0;
-        _shadow.Visible = Doll.Aloft = height > 2;
-        _shadow.Modulate = new Color(1, 1, 1, Mathf.Clamp(0.75f - height / 320, 0.2f, 0.75f));
+        Doll.Aloft = height > 2 ? height : 0;
         if (Doll.Can(motion)) Doll.Play(motion);
         else Doll.Rest();
         Doll.Advance(seconds, moves ? moved / Doll.Scale.X : 0);

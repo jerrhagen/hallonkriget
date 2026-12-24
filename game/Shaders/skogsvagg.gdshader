@@ -3,19 +3,23 @@
 // Hörnets färg: rött är hur många världspixlar hörnet sitter över foten (av 256), grönt hur omålat trädet är, blått hur
 // varm tonen är och alfa hur mycket som syns.
 shader_type canvas_item;
+render_mode unshaded;
 
 #include "vind.gdshaderinc"
+#include "dygn.gdshaderinc"
 
 uniform float bojer = 0.05;
 uniform float takt = 1.7;
 
 varying vec4 hur;
+varying float moln;
 
 void vertex() {
 	hur = COLOR;
 	float upp = COLOR.r * 256.0;
 	float g = gung(VERTEX + vec2(0.0, upp), takt) * bojer;
 	VERTEX.x += upp * g;
+	moln = moln_i(VERTEX + vec2(0.0, upp));
 	COLOR = vec4(1.0);
 }
 
@@ -31,6 +35,8 @@ void fragment() {
 	float tusch = max(kontur, streck);
 	vec4 skiss = vec4(mix(mix(col.rgb, vec3(0.86, 0.85, 0.74), 0.70), vec3(0.20, 0.15, 0.11), tusch), max(col.a * 0.42, tusch * 0.80));
 	col = mix(col, skiss, hur.g);
+	// Samma ljus som träden på kartan. Solsidan syns inte: hörnen vet inte var i trädet de är
+	col.rgb = staende(col.rgb, 0.0, hur.r * 256.0, moln);
 	col.a *= hur.a;
 	COLOR = col;
 }

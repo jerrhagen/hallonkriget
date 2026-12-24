@@ -40,6 +40,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
     {
         (_match, _field) = (match, field);
         Name = "Spar_efter";
+        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/spar.gdshader") };
         var map = match.State.Map;
         _wide = (map.Width + Chunk - 1) / Chunk;
         _patches = new Patch?[_wide * ((map.Height + Chunk - 1) / Chunk)];
@@ -184,6 +185,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
         public Patch(Traces all)
         {
             _all = all;
+            UseParentMaterial = true;
             TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         }
 
@@ -244,7 +246,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
                 float turn = g.Way.Angle() + r.Range(-0.2f, 0.2f);
                 // Marken ses snett uppifrån: fläcken är lägre än den är bred, hur den än är vriden
                 var lay = new Transform2D(0, new Vector2(1, 0.72f), 0, Lay.Point(at)) * new Transform2D(turn, Vector2.One * r.Range(0.9f, 1.2f), 0, Vector2.Zero);
-                Put(s, lay, Mathf.Min(0.92f, Mathf.Sqrt(left)));
+                Put(s, lay, Lay.Height(at), Mathf.Min(0.92f, Mathf.Sqrt(left)));
             }
             foreach (var p in _pieces)
             {
@@ -257,14 +259,15 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
                 // På en stig eller landsvägen är marken redan hård
                 bool hard = _all.State.Map.IsTrodden(tile) || _all.State.Map.TerrainAt(tile) == Terrain.Road;
                 int pick = (int)Mathf.PosMod(middle.X * 0.37f + middle.Y * 0.61f, 3);
-                Put(TerrainArt.Get((p.Narrow ? "dack_smal_" : "dack_") + pick), new Transform2D(way.Angle(), new Vector2(way.Length() / PieceLength, 1), 0, (from + to) / 2), Mathf.Sqrt(Mathf.Max(0, left)) * (hard ? 0.55f : 0.9f));
+                Put(TerrainArt.Get((p.Narrow ? "dack_smal_" : "dack_") + pick), new Transform2D(way.Angle(), new Vector2(way.Length() / PieceLength, 1), 0, (from + to) / 2), Lay.Height(middle), Mathf.Sqrt(Mathf.Max(0, left)) * (hard ? 0.55f : 0.9f));
             }
         }
 
-        private void Put(TerrainSprite s, Transform2D at, float alpha)
+        /// <summary>lift är hur högt marken ligger där, så att skuggaren hittar rätt på ljuskartan.</summary>
+        private void Put(TerrainSprite s, Transform2D at, float lift, float alpha)
         {
             DrawSetTransformMatrix(at);
-            DrawTextureRectRegion(s.Texture, new Rect2(-s.Foot, s.Size), s.Region, new Color(1, 1, 1, alpha));
+            DrawTextureRectRegion(s.Texture, new Rect2(-s.Foot, s.Size), s.Region, new Color(0, lift / 255, 0, alpha));
         }
     }
 }

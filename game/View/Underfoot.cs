@@ -21,6 +21,7 @@ public partial class Underfoot : Node2D
     public Underfoot()
     {
         Name = "Underfot";
+        Material = Daylight.Untouched;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 

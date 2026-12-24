@@ -100,7 +100,7 @@ public sealed class ForestWall
                 if (!Clear(look, scale)) continue;
             }
             trees.Add(new Tree(look, at * Tile, scale, bare, warmth * 0.6f + _field.Noise(at, 9).Y * 0.4f, shown));
-            if (bare < 0.6f) low.Add(new GroundItem(TerrainArt.Get("skugga_0"), at * Tile + new Vector2(14, 2) * scale, Mathf.Clamp(look.Size.X * scale / 110, 0.35f, 1), 0));
+            if (bare < 0.6f) low.Add(new GroundItem(TerrainArt.Get("skugga_0"), at * Tile + new Vector2(2, 1) * scale, Mathf.Clamp(look.Size.X * scale / 130, 0.3f, 0.8f), 0));
             if (d < 1.9f && !bog) low.Add(new GroundItem(TerrainArt.Pick(thin < 0.3f ? "blabar" : thin < 0.55f ? "braken" : "ris", pick), at * Tile + new Vector2((size - 0.5f) * 70, 20), 0.8f + 0.3f * warmth, 1));
 
             bool Clear(TerrainSprite s, float by)
@@ -154,8 +154,9 @@ public sealed class ForestWall
         var quads = new Quads(items.Count);
         foreach (var i in items)
         {
-            var top = new Color(i.Sprite.Bend * Mathf.Min(1, i.Sprite.Size.Y * i.Scale / 40), 0, 0);
-            quads.Add(i.Sprite, Lay.Point(i.Position) - i.Sprite.Foot * i.Scale, i.Scale, top, Colors.Black);
+            // Grönt är lyftet, som i markens bitar (GroundView)
+            var low = new Color(0, Lay.Height(i.Position) / 255, 0);
+            quads.Add(i.Sprite, Lay.Point(i.Position) - i.Sprite.Foot * i.Scale, i.Scale, low with { R = i.Sprite.Bend * Mathf.Min(1, i.Sprite.Size.Y * i.Scale / 40) }, low);
         }
         return quads.ToMesh(items[0].Sprite.Texture, _low);
     }

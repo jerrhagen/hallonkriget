@@ -316,7 +316,7 @@ public sealed class ChristmasSecret : Secret
     public ChristmasSecret(Secrets all) : base(all)
     {
         _today = all.Today.IsChristmas;
-        // Strax efter att man har kommit hem, och sedan en gång om dagen.
+        // När det har skymt, en gång om dagen. Den som laddar mitt i natten hinner komma hem först.
         _next = Now + 12 * Second;
     }
 
@@ -324,7 +324,7 @@ public sealed class ChristmasSecret : Secret
 
     public override void Tick()
     {
-        if (!_today || Now < _next) return;
+        if (!_today || Now < _next || !Glow.IsNight) return;
         _next = Now + GameClock.WeekTicks / 7;
         foreach (var p in State.Players) Come(p.Id);
     }
@@ -466,7 +466,7 @@ public sealed class LuciaSecret : Secret
 
     public override void Tick()
     {
-        if (!_today || Now < _next) return;
+        if (!_today || Now < _next || !Glow.IsNight) return;
         _next = Now + GameClock.WeekTicks / 7;
         foreach (var p in State.Players) Come(p.Id);
     }

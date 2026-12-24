@@ -75,11 +75,11 @@ public sealed class Countryside
     /// <summary>Skuggan under det som står på rutan. Träden i skogen har redan sin (TerrainProps).</summary>
     private void Shadows(TilePoint p, List<GroundItem> items)
     {
-        if (IsOak(p)) items.Add(new GroundItem(TerrainArt.Get("skugga_2"), OakFoot(p) + new Vector2(38, -4), 1.7f, 0));
+        if (IsOak(p)) items.Add(new GroundItem(TerrainArt.Get("skugga_2"), OakFoot(p) + new Vector2(5, 0), 1.2f, 0));
         foreach (var g in Growing(p))
         {
             float wide = g.Look.Size.X * g.Scale;
-            items.Add(new GroundItem(TerrainArt.Get("skugga_1"), g.At * Tile + new Vector2(wide * 0.10f, 0), Mathf.Clamp(wide / 92, 0.4f, 1.5f), 0));
+            items.Add(new GroundItem(TerrainArt.Get("skugga_1"), g.At * Tile + new Vector2(wide * 0.02f, 0), Mathf.Clamp(wide / 118, 0.3f, 1.2f), 0));
         }
     }
 

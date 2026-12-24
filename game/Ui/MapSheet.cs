@@ -29,18 +29,18 @@ public partial class MapSheet : Control
 
     /// <summary>
     /// Skuggar bladet efter höjderna, en bildpunkt per ruta. heightAt svarar höjden i ett hörn i rutnätet. Ljuset
-    /// kommer från samma håll som över gården (Sun).
+    /// står stilla på bladet (Sun.Standing), fast solen går över gården.
     /// </summary>
     public void Shade(Func<int, int, int> heightAt)
     {
-        var light = new Vector2(Sun.Direction.X, Sun.Direction.Y).Normalized();
+        var light = new Vector2(Sun.Standing.X, Sun.Standing.Y).Normalized();
         var data = new byte[_w * _h * 4];
         bool any = false;
         for (int y = 0; y < _h; y++)
         for (int x = 0; x < _w; x++)
         {
             int a = heightAt(x, y), b = heightAt(x + 1, y), c = heightAt(x, y + 1), d = heightAt(x + 1, y + 1);
-            // Marken är ljus där den sluttar ner mot det håll ljuset kommer ifrån (Sun.Direction).
+            // Marken är ljus där den sluttar ner mot det håll ljuset kommer ifrån (Sun.Standing).
             float lit = -(((b + d) - (a + c)) * light.X + ((c + d) - (a + b)) * light.Y) * 0.5f / 10;
             any |= lit != 0;
             int i = (y * _w + x) * 4;
