@@ -154,7 +154,7 @@ public sealed class HouseArt
     {
         if (Wholes.TryGetValue(path, out var known)) return known;
         if (Wholes.Count >= 8) Wholes.Clear();
-        var image = GD.Load<Texture2D>(path).GetImage();
+        var image = HousePictures.Look(path);
         if (image.IsCompressed()) image.Decompress();
         image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);

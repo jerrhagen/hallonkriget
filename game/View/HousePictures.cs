@@ -21,10 +21,14 @@ public static class HousePictures
     /// <summary>Det ingen behöver, men som kanske fortfarande sitter i en nod som är på väg bort.</summary>
     private static readonly HashSet<string> Unwanted = new();
 
+    /// <summary>Det som bara Look har bett om. Det släpps så fort någon har tittat.</summary>
+    private static readonly HashSet<string> OnlyToLook = new();
+
     /// <summary>Börjar läsa filen i bakgrunden.</summary>
     public static void Ask(string path)
     {
         Unwanted.Remove(path);
+        OnlyToLook.Remove(path);
         if (!Loaded.ContainsKey(path) && Asked.Add(path)) ResourceLoader.LoadThreadedRequest(path);
     }
 
@@ -35,8 +39,26 @@ public static class HousePictures
     public static Texture2D Get(string path)
     {
         Unwanted.Remove(path);
+        OnlyToLook.Remove(path);
         if (Loaded.TryGetValue(path, out var known)) return known;
         return Loaded[path] = Asked.Contains(path) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
+    }
+
+    /// <summary>Börjar läsa filen i bakgrunden, för Look.</summary>
+    public static void AskToLook(string path)
+    {
+        if (Loaded.ContainsKey(path) || Asked.Contains(path)) return;
+        Ask(path);
+        OnlyToLook.Add(path);
+    }
+
+    /// <summary>Det som är målat på bilden, för den som ska räkna om den. Behöver ingen annan bilden släpps den.</summary>
+    public static Image Look(string path)
+    {
+        bool wanted = (Loaded.ContainsKey(path) || Asked.Contains(path)) && !Unwanted.Contains(path) && !OnlyToLook.Contains(path);
+        var image = Get(path).GetImage();
+        if (!wanted) Unwanted.Add(path);
+        return image;
     }
 
     /// <summary>Filen ligger kvar tills lika många har lämnat tillbaka den som har lånat den.</summary>

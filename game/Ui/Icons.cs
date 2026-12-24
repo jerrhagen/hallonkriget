@@ -44,7 +44,7 @@ public static class Icons
     /// <summary>Det som måste hämtas på huvudtråden: bilden, och för ett hus delarna som rör sig.</summary>
     private static (string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts) Read(string path)
     {
-        var image = (Asked.Remove(path) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path)).GetImage();
+        var image = IsHouse(path) ? HousePictures.Look(path) : Pictures.Get(path).GetImage();
         return (path, image, HouseArt.PartsOn(path, image.GetWidth()));
     }
 
@@ -59,13 +59,11 @@ public static class Icons
         return IsHouse(from.Path) && image.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used ? image.GetRegion(used) : image;
     }
 
-    private static readonly HashSet<string> Asked = new();
-
     /// <summary>Börjar läsa husens bilder i bakgrunden, för Prepare.</summary>
     public static void Begin(IEnumerable<string> houses)
     {
         foreach (string path in houses)
-            if (!Prepared.Contains(path) && Asked.Add(path)) ResourceLoader.LoadThreadedRequest(path);
+            if (!Prepared.Contains(path)) HousePictures.AskToLook(path);
     }
 
     private static readonly HashSet<string> Prepared = new();
