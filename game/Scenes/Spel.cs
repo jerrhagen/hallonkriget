@@ -24,6 +24,7 @@ namespace Hallonkriget.Game;
 /// --utgavor=http://127.0.0.1:8000/svar.json frågar någon annan än GitHub om det finns en nyare version (NewVersion.cs).
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958.
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
+/// --matare=5 mäter fem sekunder, skriver vad en bildruta kostar och avslutar (Matare.cs).
 /// </summary>
 public partial class Spel : Node
 {
@@ -40,6 +41,7 @@ public partial class Spel : Node
         var args = Arguments.Parse();
         // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
         GD.Print($"Hallonkriget {GameVersion.Current}");
+        View.WarmStart.Begin();
         bool staged = Regi.IsWanted(args);
         // På en skärmbild bestämmer kommandoraden fönstrets storlek, inte spelarens inställningar. Den som provspelar
         // med --spela har egna inställningar, och de ska gå att prova.
@@ -58,8 +60,9 @@ public partial class Spel : Node
         if (args.TryGetValue("berattelse", out var story)) ShowStaged(story, args);
         else if (args.GetValueOrDefault("meny") == "kampanj") ShowTable(args.GetValueOrDefault("efter", ""));
         else if (args.Count == 0 || args.ContainsKey("meny") || args.ContainsKey("lobby")) ShowMenu(args.GetValueOrDefault("meny", args.ContainsKey("lobby") ? "flera" : ""));
-        else ShowFarm(new Gard { Name = "Gard", Args = args });
+        else ShowFarm(new Gard { Name = "Gard", Data = _data, Args = args });
         if (staged) AddChild(new Regi(args) { Name = "Regi" });
+        if (args.ContainsKey("matare")) AddChild(new Matare(args));
     }
 
     public override void _ExitTree()
@@ -85,7 +88,7 @@ public partial class Spel : Node
     private void ShowMenu(string page = "")
     {
         var menu = new MainMenu(_data, page) { Name = "Huvudmeny", BookTopicWanted = Arguments.Parse().TryGetValue("bok", out var topic) ? BookTopic.Named(_data, BookPage.Read(_data), topic) : null };
-        menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
+        menu.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = choice });
         menu.LoadRequested += Load;
         menu.CampaignRequested += () => ShowTable();
         // Lobbyn har lagt matchen i NetGame, där gården hämtar den.
@@ -97,7 +100,7 @@ public partial class Spel : Node
     private void ShowTable(string after = "", string at = "")
     {
         var table = new CampaignTable(_data, after, at) { Name = "Kartbord" };
-        table.StartRequested += m => ShowStory(new[] { Storybook.Before(m) }, "Till gården", () => ShowFarm(new Gard { Name = "Gard", Choice = MatchChoice.ForMission(m.Id) }));
+        table.StartRequested += m => ShowStory(new[] { Storybook.Before(m) }, "Till gården", () => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = MatchChoice.ForMission(m.Id) }));
         table.ReadRequested += (m, pages) => ShowStory(pages, "Till kartbordet", () => ShowTable(at: m.Id));
         table.MenuRequested += () => ShowMenu();
         Show(table);
@@ -153,14 +156,15 @@ public partial class Spel : Node
         farm.TableRequested += id => ShowTable(id);
         farm.StoryRequested += id => ShowStory(Storybook.Following(_data, _data.Campaign.Find(id)!), "Till kartbordet", () => ShowTable(id));
         farm.MenuRequested += () => ShowMenu();
-        farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Choice = choice });
+        farm.StartRequested += choice => ShowFarm(new Gard { Name = "Gard", Data = _data, Choice = choice });
         farm.LoadRequested += Load;
         Show(farm);
     }
 
     /// <summary>
-    /// Att ladda är att spela upp matchen från början, vilket tar några sekunder för en lång match. Det görs
-    /// vid sidan av, så att fönstret inte fryser. Det man kom ifrån ligger kvar tills matchen är klar.
+    /// Oftast läses ögonblicksbilden i sparfilen, på mindre än en tiondels sekund. Är den från en annan version av spelet
+    /// spelas matchen upp från början i stället, och det kan ta många sekunder. Därför görs det vid sidan av, så att
+    /// fönstret inte fryser. Det man kom ifrån ligger kvar tills matchen är klar.
     /// </summary>
     private void Load(string path)
     {

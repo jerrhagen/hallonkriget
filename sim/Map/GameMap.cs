@@ -45,7 +45,9 @@ public sealed class GameMap
         _taken = new byte[width * height];
         _trees = new byte[width * height];
         _crop = new byte[width * height];
+        _steps = new[] { new byte[width * height], new byte[width * height] };
         Array.Fill(_owner, NoOwner);
+        foreach (var steps in _steps) Array.Fill(steps, (byte)TerrainRules.StepCost(Terrain.Clearing, MoveClass.Foot));
     }
 
     public bool Inside(TilePoint p) => p.X >= 0 && p.Y >= 0 && p.X < Width && p.Y < Height;
@@ -84,7 +86,7 @@ public sealed class GameMap
         _crop[i] = 0;
         _trees[i] = terrain == Terrain.Forest ? MixedForest(i) : (byte)0;
         if (!TerrainRules.IsBuildable(terrain)) _path[i] = PathState.None;
-        Version++;
+        NoteStep(i);
     }
 
     // ---- Granar ----
@@ -195,7 +197,7 @@ public sealed class GameMap
             throw new InvalidOperationException($"Stig kan inte läggas på {p}");
         if (_path[i] == state) return;
         _path[i] = state;
-        Version++;
+        NoteStep(i);
     }
 
     public void SetOwner(TilePoint p, byte owner) => _owner[Index(p)] = owner;
@@ -206,7 +208,7 @@ public sealed class GameMap
         if (_occupant[i] == occupant) return;
         NoteWalkable(_occupant[i] == 0 || occupant == 0);
         _occupant[i] = occupant;
-        Version++;
+        NoteStep(i);
     }
 
     /// <summary>Stigar läggs bara på glänta, och inte där något står.</summary>
@@ -222,6 +224,20 @@ public sealed class GameMap
     /// <summary>Står huset (id + 1) på rutan, och vore den annars öppen?</summary>
     internal bool IsOccupiedBy(int index, int occupant, MoveClass move) =>
         _occupant[index] == occupant && TerrainRules.IsPassable(_terrain[index], move);
+
+    /// <summary>
+    /// Per sätt att ta sig fram: vad det kostar att gå in på varje ruta (StepCost), eller noll där det inte går. Det är det
+    /// enda Pathfinder behöver veta om en ruta, och den frågar om hundratals per sökväg. Följer av de andra lagren.
+    /// </summary>
+    private readonly byte[][] _steps;
+
+    internal byte[] Steps(MoveClass move) => _steps[(int)move];
+
+    private void NoteStep(int i)
+    {
+        for (int m = 0; m < _steps.Length; m++) _steps[m][i] = IsWalkable(i, (MoveClass)m) ? (byte)StepCost(i, (MoveClass)m) : (byte)0;
+        Version++;
+    }
 
     // ---- Vad som hänger ihop ----
 

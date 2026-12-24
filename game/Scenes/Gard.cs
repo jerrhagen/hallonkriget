@@ -47,6 +47,9 @@ public partial class Gard : Node2D
     /// <summary>Hur matchen börjar: valet i menyn, en laddad match, eller argumenten om inget av dem finns.</summary>
     public MatchChoice? Choice { get; init; }
     public LocalMatch? Loaded { get; init; }
+
+    /// <summary>Speldatan som redan är läst. Den ändras aldrig, så alla matcher kan dela på den.</summary>
+    public Hallonkriget.Sim.Data.GameData? Data { get; init; }
     public Dictionary<string, string> Args { get; set; } = new();
 
     public event System.Action? MenuRequested;
@@ -74,9 +77,11 @@ public partial class Gard : Node2D
         // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
         var net = NetGame.TakeNext();
         if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
-        var data = net?.Data ?? Loaded?.Data ?? GameFiles.LoadData();
+        var data = net?.Data ?? Loaded?.Data ?? Data ?? GameFiles.LoadData();
         var local = net is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
         _match = (IMatch?)net ?? local!;
+        Icons.Begin(BuildPage.Pictures(data, _match.State, _match.LocalPlayer));
+
         if (local is not null && Args.TryGetValue("byggordning", out var order))
         {
             if (local.State.Mission is { } mission) local.MissionPilot = new Hallonkriget.Sim.Campaign.MissionPlanPlayer(GameFiles.LoadMissionPlan(mission.Mission.Id, data));
@@ -337,7 +342,7 @@ public partial class Gard : Node2D
         double seconds = (now - _lastFrame) / 1000.0;
         _lastFrame = now;
         if (_autoSaves is null) return;
-        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : seconds, _match.Replay.ToBytes, TakePicture);
+        if (Going) _autoSaves.Update(_match.Speed == 0 ? 0 : seconds, _match.Pack, TakePicture);
         else
         {
             _autoSaves.Finish();

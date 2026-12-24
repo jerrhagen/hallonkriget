@@ -234,9 +234,9 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var q in _people)
         {
-            if (q.Owner != p.Owner || q.Id == p.Id || q.Role != PersonRole.Soldier || !wants(q)) continue;
+            if (q.Owner != p.Owner || q.Role != PersonRole.Soldier || q.Id == p.Id) continue;
             int d = Chebyshev(p.Tile, q.Tile);
-            if (d <= radius && d < bestDistance) (bestDistance, best) = (d, q);
+            if (d <= radius && d < bestDistance && wants(q)) (bestDistance, best) = (d, q);
         }
         return best;
     }

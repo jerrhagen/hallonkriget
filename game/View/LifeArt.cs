@@ -23,10 +23,14 @@ public static class LifeArt
         }
     }
 
+    /// <summary>Arkets mått.</summary>
+    public static Vector2 Sheet { get; private set; }
+
     private static void Load()
     {
         if (_texture is not null) return;
         _texture = GD.Load<Texture2D>("res://art/liv/liv@2x.png");
+        Sheet = _texture.GetSize();
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/liv/liv.json"));
         foreach (var e in doc.RootElement.EnumerateObject())
         {
