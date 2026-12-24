@@ -39,10 +39,17 @@ public partial class Vanes : Node2D
         Turn();
     }
 
+    /// <summary>En knuff. Svarar hur fort de går, i gånger det vanliga.</summary>
+    public float Push()
+    {
+        _speed = Mathf.Min(_speed + Full * 1.5f, Full * 9);
+        return _speed / Full;
+    }
+
     public void Advance(float seconds)
     {
-        // I en by går den nästan dubbelt så fort som i lä
-        _speed = Mathf.MoveToward(_speed, Turning ? Full * (0.7f + 0.9f * Wind.At(At)) : 0, seconds * Full / 4);
+        // I en by går den nästan dubbelt så fort som i lä. Efter en knuff rullar den länge.
+        _speed = Mathf.MoveToward(_speed, Turning ? Full * (0.7f + 0.9f * Wind.At(At)) : 0, seconds * Mathf.Max(Full, _speed * 0.8f) / 4);
         if (_speed <= 0) return;
         _angle = Mathf.PosMod(_angle + _speed * seconds, Mathf.Tau);
         _clock += seconds * Klippdocka.Fps;

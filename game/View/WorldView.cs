@@ -65,6 +65,12 @@ public partial class WorldView : Node2D
     /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
     public Mascots Mascots { get; private set; } = null!;
 
+    /// <summary>Det gömda (Gomt/). Null där ingen spelar, som i provscenerna.</summary>
+    public Secrets? Secrets { get; set; }
+
+    /// <summary>Lagret där allt som står på marken sorteras efter sina fötter.</summary>
+    public Node2D Objects => _objects;
+
     /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
     public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
 
@@ -96,6 +102,7 @@ public partial class WorldView : Node2D
     {
         _match = match;
         foreach (var child in GetChildren()) child.QueueFree();
+        Secrets = null;
         _buildings.Clear();
         _walls.Clear();
         _people.Clear();

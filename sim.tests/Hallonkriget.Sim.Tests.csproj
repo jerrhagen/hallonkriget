@@ -29,6 +29,8 @@
     <Compile Include="..\game\Ui\PersonNames.cs;..\game\Ui\PersonTexts.cs" LinkBase="Diary\Ui" />
     <!-- Likadant med det spelet säger när två versioner möts, och det som sparas av sig självt, i Release/. -->
     <Compile Include="..\game\Ui\VersionTexts.cs;..\game\Ui\AutoSaves.cs" LinkBase="Release\Ui" />
+    <!-- Och almanackan och texterna till det gömda i vyn, i Gomt/. -->
+    <Compile Include="..\game\View\Gomt\Almanac.cs;..\game\View\Gomt\SecretTexts.cs" LinkBase="Gomt\View" />
   </ItemGroup>
 
   <ItemGroup>

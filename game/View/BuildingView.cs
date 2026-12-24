@@ -97,6 +97,55 @@ public partial class BuildingView : Node2D
         return HouseArt.Find(building.Def.Id, faction, building.Def.Width, number);
     }
 
+    // ---- Det gömda (Gomt/) frågar ----
+
+    /// <summary>Djuren på gården. Deras läge är räknat från husets.</summary>
+    public IReadOnlyList<YardAnimal> Animals => _animals;
+
+    /// <summary>Den rörliga delen med namnet under punkten i världen, med så många pixlars marginal, eller null.</summary>
+    public HousePart? PartAt(string name, Vector2 world, float reach = 6) => _life?.PartAt(name, world - Position, reach);
+
+    /// <summary>Den rörliga delen med namnet, eller null. Fästet är räknat från husets läge.</summary>
+    public HousePart? Part(string name) => _life?.Part(name);
+
+    /// <summary>Fönstren i huset, i världen. Tomt medan det byggs.</summary>
+    public IEnumerable<Rect2> Windows
+    {
+        get
+        {
+            if (_life is null || _art is null) yield break;
+            foreach (var shape in _art.Shapes)
+            foreach (var w in shape.Windows) yield return new Rect2(w.Position + Position, w.Size);
+        }
+    }
+
+    /// <summary>Väggens nedre vänstra hörn, i världen, eller null för det som inte är ett hus.</summary>
+    public Vector2? LeftCorner
+    {
+        get
+        {
+            Vector2? corner = null;
+            foreach (var s in _art?.Shapes ?? Array.Empty<HouseShape>())
+                if (corner is null || s.Left.X < corner.Value.X) corner = s.Left;
+            return corner + Position;
+        }
+    }
+
+    /// <summary>Skorstenarnas mynningar, i världen.</summary>
+    public IEnumerable<Vector2> Chimneys
+    {
+        get
+        {
+            foreach (var s in _smoke.Length == 0 ? Array.Empty<Vector2>() : _art!.Smoke) yield return s + Position;
+        }
+    }
+
+    /// <summary>Någon knuffar till kvarnens vingar. Svarar hur fort de går, i gånger det vanliga, eller noll när det inte är en kvarn.</summary>
+    public float PushVanes() => _vanes?.Push() ?? 0;
+
+    /// <summary>Framväggens fot, i världen.</summary>
+    public float Front => Position.Y - _foot;
+
     public bool Selected
     {
         get => _ring.Visible;

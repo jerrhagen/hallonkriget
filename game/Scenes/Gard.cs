@@ -25,7 +25,7 @@ namespace Hallonkriget.Game;
 /// rymmer, --dator låter datorn spela alla gårdarna, --snabbstart ger alla en färdig gård, --bara-bodarna stänger av snåret som ett sätt att vinna, --spola=minuter spolar fram, --zoom=0.5 och --kamera=x,y (rutor) ställer kameran, --hastighet=2, --utan-papper, --provspara.
 /// För skärmbilder: --flik=bygg|forrad|folk|arme öppnar en flik, --valj=lillstugan (eller byggnadsnummer) öppnar
 /// en byggnad, --folj=sixten|major låter kameran följa den och skriver ut vad den gör (--gor=ved väljer åt den, se Mascots.Wish), --grupp=0 väljer en grupp i armén och tittar på den, --bygga=id och --mus=x,y (rutor) visar en byggnad som ska
-/// placeras, --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
+/// placeras, --gomt=alg får något gömt att hända och --datum=1224 låtsas att det är julafton (se View/Gomt/Secrets.cs), --verktyg=stig|grus|riv väljer verktyget, --slut=vinst|forlust|ute visar slutscenen och --dagbok statistiken. Resten står i Regi.cs.
 /// --autospar=10 sparar av sig självt var tionde sekund, också när Regi spelar.
 /// </summary>
 public partial class Gard : Node2D
@@ -127,6 +127,7 @@ public partial class Gard : Node2D
         _hud.Warns = () => _advisor.Warning;
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         _world.Mascots.Wish = Args.GetValueOrDefault("gor");
+        AddSecrets();
         AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         _hud.Spoken += line => Spoken?.Invoke(line);
@@ -209,6 +210,14 @@ public partial class Gard : Node2D
         _hud.Attach(match, _world, _camera);
         _advisor.Attach(match);
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
+        AddSecrets();
+    }
+
+    /// <summary>Det gömda (View/Gomt/). Läggs på när gränssnittet finns, som det lånar loggen och raden vid musen av.</summary>
+    private void AddSecrets()
+    {
+        _world.Secrets = new Secrets(_world, _hud, Args);
+        _world.AddChild(_world.Secrets);
     }
 
     /// <summary>Öppnar ett hus efter namn eller nummer, för skärmbilder och Regi.cs. Finns det flera är det egna först.</summary>
@@ -391,7 +400,7 @@ public partial class Gard : Node2D
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
-            if (mb.ButtonIndex == MouseButton.Left) _hud.Tools.Left(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
+            if (mb.ButtonIndex == MouseButton.Left) LeftClick(mb);
             if (mb.ButtonIndex == MouseButton.Right) _hud.Tools.Right(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
         }
         if (e is InputEventMouseMotion motion)
@@ -401,6 +410,17 @@ public partial class Gard : Node2D
             _hud.Tools.MouseMoved(ToWorld(motion), motion.ButtonMask);
         }
     }
+
+    /// <summary>Ett klick utan verktyg och utan drag når också det gömda.</summary>
+    private void LeftClick(InputEventMouseButton mb)
+    {
+        bool free = _hud.Tools.Current == MapTools.Tool.None && !_hud.Blocked;
+        if (mb.Pressed) _pressedAt = free ? mb.Position : null;
+        else if (_pressedAt is { } from && free && from.DistanceTo(mb.Position) < 10) _world.Secrets?.Click(ToWorld(mb));
+        _hud.Tools.Left(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
+    }
+
+    private Vector2? _pressedAt;
 
     private Vector2 ToWorld(InputEventMouse e) => GetCanvasTransform().AffineInverse() * e.Position;
 
