@@ -41,10 +41,18 @@ Syftet är detsamma som förut: ingen som går eller slåss ska döljas av det s
 | Bilder per sekund | Före | Efter |
 | --- | --- | --- |
 | Snåret i 1280×720, två mätningar | 8 och 8 | 7 och 8 |
-| Snåret i 320×180, tre mätningar | 56, 56, 62 | 45, 45, 50 |
-| Säden i 320×180, tre mätningar | 62, 67, 70 | 46, 48, 52 |
+| Snåret i 320×180, tre mätningar | 52, 56, 60 | 47, 51, 51 |
+| Säden i 320×180, tre mätningar | 68, 69, 72 | 48, 50, 58 |
 
 I den lilla bilden är det spelets eget arbete och ritanropen som syns, och där är det nya dyrare. Det mesta är ritanropen: varje buske och rad som viker undan ritas för sig, för att folk ska kunna stå mellan dem (122 ritanrop i stället för 81 i snåret, 140 i stället för 53 i säden). C#-koden tar ungefär en millisekund per bildruta. Ett riktigt grafikkort är inte mätt.
+
+I vanligt spel märks det inte. Efter en timme med fyra gårdar (`tools/matspelet.py timme`, tre varv, mot main) är ritanropen desamma:
+
+| Inzoomning | Ritanrop före / efter | Spelets eget arbete per bildruta före / efter |
+| --- | --- | --- |
+| 1,7 | 180 / 180 | 3,0 / 3,0 ms |
+| 1,0 | 204 / 204 | 2,4 / 2,5 ms |
+| 0,2 | 1 622 / 1 624 | 3,2 / 3,4 ms |
 
 ## 2026-12-24: Det gömda (F12)
 
