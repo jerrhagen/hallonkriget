@@ -38,4 +38,7 @@ void fragment() {
 	}
 #endif
 	COLOR = vec4(ton.rgb, 1.0) * col;
+#ifndef SKISS
+	COLOR.a *= ton.a;
+#endif
 }
