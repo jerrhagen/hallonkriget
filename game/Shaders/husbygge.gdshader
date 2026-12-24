@@ -33,6 +33,7 @@ void fragment() {
 	vec4 t = floor(texture(tid, UV) * 255.0 + 0.5);
 	vec4 stomme = texture(TEXTURE, UV);
 	vec4 hus = texture(fardig, UV);
+	hus.a = dorrjord(hus.a, UV.x * 0.5 / TEXTURE_PIXEL_SIZE.x, (1.0 - UV.y) * 0.5 / TEXTURE_PIXEL_SIZE.y);
 	vec4 col = vec4(0.0);
 	float mark = smoothstep(0.0, 0.35, skeden[0]);
 	if (t.a < 230.0) {

@@ -294,8 +294,7 @@ void fragment() {
 	}
 
 	// Grusvägen: krattat, ljust grus med rak kant och en smal rand jord utanför. Kantstenen strös ut av TerrainProps.
-	// Där en stig fortsätter ur gruset dras gruset ut över den i flikar. Annars slutade det i ett rakt streck framför varje trappa.
-	d = vagar.g - 0.585 + e * mix(0.035, 0.22, smoothstep(0.60, 0.74, stig));
+	d = vagar.g - 0.585 + e * 0.035;
 	if (max(d, d + 0.055 + e * 0.03) > -max(smal, 0.05)) {
 		m = inside(d, 0.008, px);
 		vec3 singel = mix(pigment(grus, har, k, n), vec3(0.87, 0.84, 0.76), 0.52);

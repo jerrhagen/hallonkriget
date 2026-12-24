@@ -54,3 +54,10 @@ vec3 pa_marken(vec3 col, vec2 ruta) {
 	vec3 ton = mix((dag_mark.rgb + dag_mark2.rgb) * 0.5, dag_lampa.rgb, clamp(k.g, 0.0, 1.0) * dag_lampa.a * 0.8);
 	return skumt(col, 0.42) * ton * (1.0 - 0.14 * dag_sak.a);
 }
+
+// Den nötta jorden framför en dörr är halvgenomskinlig och slutar tvärt i husbildens underkant, som ett rakt streck över stigen.
+// Här tonas den ut i en ojämn kant. x och kvar är världspixlar i bilden: från vänster, och upp från underkanten.
+float dorrjord(float alfa, float x, float kvar) {
+	float tunn = smoothstep(2.0, 24.0, kvar + 4.0 * sin(x * 0.19) + 3.0 * sin(x * 0.47 + 1.3));
+	return alfa * mix(tunn, 1.0, smoothstep(0.60, 0.80, alfa));
+}
