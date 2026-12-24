@@ -248,16 +248,19 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
                 var lay = new Transform2D(0, new Vector2(1, 0.72f), 0, Lay.Point(at)) * new Transform2D(turn, Vector2.One * r.Range(0.9f, 1.2f), 0, Vector2.Zero);
                 Put(s, lay, Lay.Height(at), Mathf.Min(0.92f, Mathf.Sqrt(left)));
             }
+            var map = _all.State.Map;
             foreach (var p in _pieces)
             {
                 var middle = (p.From + p.To) / 2;
                 var tile = TileAt(middle);
-                if (_all.State.Map.OccupantAt(tile) != 0) continue;
+                // Landsvägen fortsätter ut ur kartan, och bilen med den: det ena hjulet kan gå utanför kanten
+                bool outside = !map.Inside(tile);
+                if (!outside && map.OccupantAt(tile) != 0) continue;
                 var (from, to) = (Lay.Point(p.From), Lay.Point(p.To));
                 var way = to - from;
                 float left = 1 - (float)(now - p.Born) / TrackLife;
                 // På en stig eller landsvägen är marken redan hård
-                bool hard = _all.State.Map.IsTrodden(tile) || _all.State.Map.TerrainAt(tile) == Terrain.Road;
+                bool hard = outside || map.IsTrodden(tile) || map.TerrainAt(tile) == Terrain.Road;
                 int pick = (int)Mathf.PosMod(middle.X * 0.37f + middle.Y * 0.61f, 3);
                 Put(TerrainArt.Get((p.Narrow ? "dack_smal_" : "dack_") + pick), new Transform2D(way.Angle(), new Vector2(way.Length() / PieceLength, 1), 0, (from + to) / 2), Lay.Height(middle), Mathf.Sqrt(Mathf.Max(0, left)) * (hard ? 0.55f : 0.9f));
             }

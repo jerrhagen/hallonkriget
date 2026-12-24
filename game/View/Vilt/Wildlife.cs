@@ -119,6 +119,9 @@ public sealed class Wildlife
     internal bool Walkable(TilePoint p) =>
         Map.Inside(p) && Map.OccupantAt(p) == 0 && Map.TerrainAt(p) is Terrain.Clearing or Terrain.Meadow or Terrain.Forest or Terrain.Road or Terrain.Stony;
 
+    /// <summary>Ligger rutan på kartan, och är den obebyggd?</summary>
+    internal bool Free(TilePoint p) => Map.Inside(p) && Map.OccupantAt(p) == 0;
+
     /// <summary>Är punkten fri, också från det målade vattnet, som slingrar sig utanför rutorna?</summary>
     internal bool Dry(Vector2 at) => Field.Sample(at / Tile, Ground.Water) < 0.25f && Field.Sample(at / Tile, Ground.Cliff) < 0.25f;
 

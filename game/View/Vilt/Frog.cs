@@ -95,7 +95,7 @@ internal sealed class Frog : WildAnimal
         }
         Motion = "vila";
         Seen = 1;
-        if (Land.Map.OccupantAt(TileAt(At)) != 0 || Land.Nearest(At, Jumps, out _) is not null)
+        if (!Land.Free(TileAt(At)) || Land.Nearest(At, Jumps, out _) is not null)
         {
             _dives = true;
             Jump(At, _water, now);
@@ -108,7 +108,7 @@ internal sealed class Frog : WildAnimal
             var way = _spots[next] - At;
             if (way.Length() < 62) _spot = next;
             var to = At + way.LimitLength(56);
-            if (Land.Field.Sample(to / Tile, Ground.Water) < 0.40f && Land.Map.OccupantAt(TileAt(to)) == 0) Jump(At, to, now);
+            if (Land.Field.Sample(to / Tile, Ground.Water) < 0.40f && Land.Free(TileAt(to))) Jump(At, to, now);
         }
     }
 
