@@ -96,7 +96,7 @@ internal sealed class Deer
             if (!_land.Grass(p) || Forest(_land, p) is not { } way || _land.HouseWithin(p, 9) || !_land.Calm(TileCenter(p), Hears + 2)) continue;
             (_edge, _in, _visit) = (p, new Vector2(way.X, way.Y), visit);
             _leaves = now;
-            foreach (var a in _herd) a.ComeOut(r, now);
+            foreach (var a in _herd) a.ComeOut(_land.Random(a.Id, 5000 + visit * 32 + 31), now);
             return;
         }
         // Inget lugnt bryn just nu
@@ -134,14 +134,14 @@ internal sealed class Deer
         public void ComeOut(TileRandom r, int now)
         {
             var side = new Vector2(_herd._in.Y, _herd._in.X);
-            var edge = TileCenter(_herd._edge) + side * (_place - 0.5f) * 58;
+            var edge = TileCenter(_herd._edge) + side * ((_place - 0.5f) * 66 + r.Range(-14, 14));
             // Dörren in i skogen är en och en halv ruta in under träden
             _door = edge + _herd._in * Tile * 1.45f;
             _stops.Clear();
             var from = _door;
             for (int i = 0; i < 4; i++)
             {
-                var at = edge - _herd._in * Tile * (0.5f + 0.75f * i + r.Range(-0.2f, 0.3f)) + side * r.Range(-0.9f, 0.9f) * Tile * Mathf.Min(1, i);
+                var at = edge - _herd._in * Tile * (0.5f + 0.75f * i + r.Range(-0.25f, 0.55f)) + side * r.Range(-0.9f, 0.9f) * Tile * (i == 0 ? 0.15f : 1);
                 if (!Land.Grass(TileAt(at)) || !Land.Clear(from, at)) break;
                 _stops.Add(at);
                 from = at;

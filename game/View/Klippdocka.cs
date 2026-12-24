@@ -100,7 +100,7 @@ public partial class Klippdocka : Node2D
         if (Plain) return;
         Everyone.Add(this);
         // Folket lyses för sig, så att det syns lika bra på natten (folk.gdshader).
-        Material = Daylight.PeopleMaterial;
+        Material = Quiet ? Daylight.WildMaterial : Daylight.PeopleMaterial;
     }
 
     public override void _ExitTree() => Everyone.Remove(this);
