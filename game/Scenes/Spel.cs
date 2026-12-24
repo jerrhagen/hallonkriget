@@ -79,6 +79,8 @@ public partial class Spel : Node
     {
         // På en skärmbild ska det nya synas direkt.
         if (_shown is not null && !Regi.Active && PageTurn.Of(GetViewport()) is { } page) AddChild(page);
+        // En hel match är skräp, och dess bilder ligger kvar tills det är samlat. Motorn släpper dem när noderna är borta.
+        if (_shown is Gard) GetTree().CreateTimer(0.5).Timeout += () => GC.Collect(2, GCCollectionMode.Forced, blocking: false);
         _shown?.QueueFree();
         _shown = node;
         AddChild(node);

@@ -164,7 +164,7 @@ public partial class BuildingView : Node2D
         if (Building.Demolished) return;
         bool newStage = Building.Stage != _stage;
         if (newStage) SetStage();
-        if (_waitsForArt && (Building.WorkDone > 0 || _art!.Ready))
+        if (_waitsForArt && (_stage == BuildingStage.Construction && Building.WorkDone > 0 || _art!.Ready))
         {
             _waitsForArt = false;
             _house.QueueFree();
@@ -186,6 +186,8 @@ public partial class BuildingView : Node2D
             SyncWork();
             if (turn) SyncAnimals();
             SyncDog();
+            // Någon håller på att bryta sig in: bilderna av hur huset rasar ska vara lästa när det gör det
+            if (Building.Damage > 0) Borrow(true);
         }
         _firstSync = false;
     }
@@ -194,6 +196,7 @@ public partial class BuildingView : Node2D
     {
         bool justBuilt = _stage == BuildingStage.Construction && Building.Stage == BuildingStage.Done;
         _stage = Building.Stage;
+        Borrow(_stage is BuildingStage.Construction or BuildingStage.Demolishing);
         _life?.QueueFree();
         _life = null;
         Site = null;
@@ -217,10 +220,11 @@ public partial class BuildingView : Node2D
                     _site.Position = Position;
                     _flat.AddChild(_site);
                 }
-                // Innan någon har börjat bygga syns bara tomten, så bilderna hinner läsas i bakgrunden.
-                _art?.Prepare();
-                _waitsForArt = _art is not null && Building.WorkDone == 0 && !_art.Ready;
-                _house = _waitsForArt ? new Node2D { Position = new Vector2(0, -_foot) } : Frame();
+                // Innan någon har börjat bygga syns bara tomten, så bilderna hinner läsas i bakgrunden. Ett hus som ska rivas
+                // står kvar som det är så länge.
+                bool falls = _stage == BuildingStage.Demolishing;
+                _waitsForArt = _art is not null && (falls || Building.WorkDone == 0) && !_art.Ready;
+                _house = !_waitsForArt ? Frame() : falls ? Picture(_art!.Done, _foot) : new Node2D { Position = new Vector2(0, -_foot) };
                 break;
             case BuildingStage.Done when _art is not null:
                 _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
@@ -241,7 +245,20 @@ public partial class BuildingView : Node2D
     }
 
     /// <summary>Huset medan det byggs eller rivs.</summary>
-    private Node2D Frame() => _art?.Frame is null ? new UnpaintedHouse(Building.Def.Width, _foot) : Site = new BuildSite(Building, _data, _world, _art);
+    private Node2D Frame() => _art?.HasFrame != true ? new UnpaintedHouse(Building.Def.Width, _foot) : Site = new BuildSite(Building, _data, _world, _art);
+
+    private bool _borrows;
+
+    /// <summary>Lånar stommen så länge huset byggs eller faller (HouseArt.Borrow).</summary>
+    private void Borrow(bool wants)
+    {
+        if (_art is null || wants == _borrows) return;
+        _borrows = wants;
+        if (wants) _art.Borrow();
+        else _art.Return();
+    }
+
+    public override void _ExitTree() => Borrow(false);
 
     /// <summary>Bygget, medan det pågår.</summary>
     public BuildSite? Site { get; private set; }
@@ -297,7 +314,8 @@ public partial class BuildingView : Node2D
     /// </summary>
     public bool BeginCollapse()
     {
-        if (_stage == BuildingStage.Demolishing || _art?.Frame is null || !_onScreen) return false;
+        if (_stage == BuildingStage.Demolishing || _art?.HasFrame != true || !_onScreen) return false;
+        Borrow(true);
         SendEveryoneAway();
         _life?.QueueFree();
         _life = null;

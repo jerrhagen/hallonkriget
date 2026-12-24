@@ -22,7 +22,6 @@ public sealed partial class MapOverlay : Node2D
     private const float FlagTop = 84;
 
     private readonly Hud _hud;
-    private readonly Dictionary<string, Texture2D?> _houses = new();
     private readonly HashSet<TilePoint> _planned = new(), _gravel = new();
     private int _seen = -1;
 
@@ -346,7 +345,7 @@ public sealed partial class MapOverlay : Node2D
             return;
         }
         string art = Icons.House(def, _hud.Faction) ?? $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png";
-        if (!_houses.TryGetValue(art, out var texture)) _houses[art] = texture = ResourceLoader.Exists(art) ? HouseArt.Whole(art) : null;
+        var texture = ResourceLoader.Exists(art) ? HouseArt.Whole(art) : null;
         if (texture is null) return;
         float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
         DrawTextureRect(texture, new Rect2(origin.X * T, (origin.Y + def.Height) * T - height, width, height), false, tone);

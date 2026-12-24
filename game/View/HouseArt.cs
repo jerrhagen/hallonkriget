@@ -71,8 +71,63 @@ public sealed class HouseArt
         if (_isMill) yield return "_vingar";
     }
 
+    // ---- Hur länge bilderna ligger i minnet ----
+
+    private static readonly string[] BuildingOnly = { "_stomme", "_tid" };
+
+    private int _sites;
+
+    /// <summary>Har huset en stomme, så att det syns hur det byggs och rivs?</summary>
+    public bool HasFrame => _hasFrame;
+
+    /// <summary>
+    /// Ett hus byggs, rivs eller håller på att brytas sönder: stommen och tidkartan läses i bakgrunden och ligger kvar tills alla
+    /// som har lånat dem har svarat med Return. Annars tar varje hus dubbelt så mycket minne så länge spelet är igång.
+    /// </summary>
+    public void Borrow()
+    {
+        _sites++;
+        Prepare();
+    }
+
+    public void Return()
+    {
+        if (--_sites > 0) return;
+        foreach (string p in BuildingOnly)
+            if (Forget(p)) _litter++;
+        // C# håller i en bild tills skräpet samlas, och det skräp som är gammalt samlas sällan. Dispose går inte: så länge någon
+        // annan har bilden ger Godot 4.4 tillbaka samma avslutade objekt till den som laddar den igen.
+        if (_litter < 16) return;
+        _litter = 0;
+        GC.Collect(2, GCCollectionMode.Forced, blocking: false);
+    }
+
+    /// <summary>Matchen är slut: inget hus behöver sina bilder. Det som menyn eller nästa match visar läses igen.</summary>
+    public static void ForgetAll()
+    {
+        foreach (var art in Cache.Values)
+            if (art is not null)
+                foreach (string p in art.Pictures()) art.Forget(p);
+        Wholes.Clear();
+    }
+
+    private static int _litter;
+
+    private bool Forget(string part)
+    {
+        if (_asked.Contains(part) && !_loaded.ContainsKey(part))
+        {
+            // Det som är bett om måste hämtas, annars behåller motorn det. Är det inte läst än får det ligga till nästa gång.
+            string path = PathOf(FileOf(part));
+            if (ResourceLoader.LoadThreadedGetStatus(path) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
+            _loaded[part] = (Texture2D)ResourceLoader.LoadThreadedGet(path);
+        }
+        _asked.Remove(part);
+        return _loaded.Remove(part);
+    }
+
     /// <summary>Börjar läsa bilderna i bakgrunden. Ett hus är några megabyte, och det märks om de läses mitt i en bildruta.</summary>
-    public void Prepare()
+    private void Prepare()
     {
         foreach (var p in Pictures())
             if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));
@@ -133,10 +188,11 @@ public sealed class HouseArt
 
     private static readonly Dictionary<string, Texture2D> Wholes = new();
 
-    /// <summary>Hela huset i en bild, med delarna på plats.</summary>
+    /// <summary>Hela huset i en bild, med delarna på plats, för det som ska placeras. De senaste ligger kvar.</summary>
     public static Texture2D Whole(string path)
     {
         if (Wholes.TryGetValue(path, out var known)) return known;
+        if (Wholes.Count >= 8) Wholes.Clear();
         var image = GD.Load<Texture2D>(path).GetImage();
         if (image.IsCompressed()) image.Decompress();
         image.ClearMipmaps();

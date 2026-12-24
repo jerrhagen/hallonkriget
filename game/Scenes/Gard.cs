@@ -183,6 +183,8 @@ public partial class Gard : Node2D
         if (!_lost) _autoSaves?.Finish();
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
+        // Efter en lång match är husens bilder 180 MB, och menyn behöver dem inte. Spel.Show samlar skräpet.
+        View.HouseArt.ForgetAll();
     }
 
     private MatchChoice FromArgs() => new(
