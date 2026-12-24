@@ -18,6 +18,9 @@ public sealed partial class Straw : YieldingPlant
     private readonly bool _tuft;
     private readonly LaidStraw? _ground;
     private readonly Color _tone;
+
+    /// <summary>Lägre än så här trycks den aldrig, som del av höjden. Blast och brodd når bara till knäna och behöver inte ligga platt.</summary>
+    private readonly float _least = 0.26f;
     private Rect2 _drawn;
 
     /// <summary>tuft är en ensam tuva, som lutar som en enda sak i stället för spalt för spalt.</summary>
@@ -38,7 +41,9 @@ public sealed partial class Straw : YieldingPlant
         Strips(_columns);
         _tone = plant.Modulate;
         // Bara den mogna säden är så lång att det blir strån kvar på marken
-        if (!tuft && plant.RegionRect.Size.Y > 130) (_ground = ground).Add(this);
+        if (tuft) return;
+        if (plant.RegionRect.Size.Y > 130) (_ground = ground).Add(this);
+        else _least = 0.62f;
     }
 
     // När raden har rest sig, och när rutan ritas om eller skördas med någon i sig
@@ -67,7 +72,7 @@ public sealed partial class Straw : YieldingPlant
                 float away = (_tuft ? 0 : At(i)) - Local(o.X), half = o.Half / Size.X;
                 float near = 1 - Mathf.SmoothStep(half, half + (_tuft ? 44 : 38), Mathf.Abs(away));
                 if (near <= 0) continue;
-                float down = near * (1 - Mathf.Clamp(o.Knee / Size.Y / height, 0.26f, 0.85f)) * _ragged[i];
+                float down = near * (1 - Mathf.Clamp(o.Knee / Size.Y / height, _least, 0.85f)) * _ragged[i];
                 if (down <= low) continue;
                 low = down;
                 float side = Mathf.Clamp(away / half, -1, 1);
