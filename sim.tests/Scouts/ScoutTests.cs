@@ -317,6 +317,28 @@ public class ScoutTests
         Assert.Contains(n.Seen, e => e.Kind == GameEventKind.BroughtHome && e.Good == n.G("korv"));
     }
 
+    /// <summary>
+    /// Sixten bär en sak i taget. Skickades han vidare till grannens hus med något i munnen tog han en sak till, och den
+    /// första var borta ur världen. Varuräkningen såg det i en lång match (grannarna 5 med HALLON_LANGKORNING: en potatis).
+    /// </summary>
+    [Fact]
+    public void TheCatCarriesOneThingAtATime()
+    {
+        var n = new Neighbours();
+        n.SendEveryoneToBed();
+        var coop = n.House(1, "honshuset", 40, 18, "agg", 3);
+        n.State.Drop(new TilePoint(35, 20), n.G("korv"), 1);
+        n.Send(0, 35, 20);
+        n.RunUntil(() => n.Cat.Carrying == n.G("korv"));
+        int sausages = n.Home(0).OutputCount(n.G("korv"));
+        n.Send(0, coop);
+        Assert.Equal(ScoutState.Going, n.Cat.State);
+        n.RunUntil(() => n.Cat.State == ScoutState.Home);
+        Assert.Equal(3, coop.OutputCount(n.G("agg")));
+        Assert.Equal(sausages + 1, n.Home(0).OutputCount(n.G("korv")));
+        Assert.DoesNotContain(n.Seen, e => e.Kind == GameEventKind.Stole);
+    }
+
     /// <summary>Datorn skickar sina före det första anfallet, och ofta nog för att det ska märkas.</summary>
     [Fact]
     public void TheComputerSendsItsCatAndDogEarly()

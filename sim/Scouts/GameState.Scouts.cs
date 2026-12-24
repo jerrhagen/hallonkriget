@@ -260,7 +260,8 @@ public sealed partial class GameState
             GoBack(s);
             return;
         }
-        if (s.House < 0 || !CanStealFrom(s, _buildings[s.House]))
+        // En sak i taget. Den som skickades vidare med något i munnen tog förut en sak till, och den första var borta.
+        if (s.Carrying >= 0 || s.House < 0 || !CanStealFrom(s, _buildings[s.House]))
         {
             GoBack(s);
             return;

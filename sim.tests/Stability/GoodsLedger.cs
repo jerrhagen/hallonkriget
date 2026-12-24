@@ -154,6 +154,11 @@ public sealed class GoodsLedger
             bool taken = old.TakenBy == GameMap.NoOwner && h.TakenBy != GameMap.NoOwner;
             if (taken || (!old.Demolished && h.Demolished))
                 for (int g = 0; g < _goods; g++) Allow(g, old.Holds[g], taken ? "ett hus togs" : "ett hus revs");
+            // Bäraren kommer fram före striden i samma tick: det hen ställde in i huset togs med resten.
+            if (taken)
+                foreach (var (carrier, held) in was.Hands)
+                    if (held.Count > 0 && held.Job == PersonJob.ToDropoff && s.People.FirstOrDefault(p => p.Id == carrier) is { CarryingCount: 0 } p && p.Tile == b.Entrance)
+                        Allow(held.Good, held.Count, "ett hus togs i samma tick som varan bars in");
         }
         for (int p = 0; p < s.Players.Count; p++)
         for (int u = 0; u < s.Data.Units.Count; u++)
