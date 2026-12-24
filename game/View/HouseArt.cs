@@ -134,7 +134,7 @@ public sealed class HouseArt
         string name = path.GetFile().GetBaseName();
         int split = name.LastIndexOf('_');
         if (split < 0 || !path.StartsWith("res://art/buildings/") || Find(name[..split], name[(split + 1)..], width / 256) is not { Parts.Length: > 0 } art) return null;
-        return (art.PartSheet.GetImage(), art.Parts);
+        return art.PartSheet.GetImage() is { } sheet ? (sheet, art.Parts) : null; // null: se HousePictures.Look
     }
 
     /// <summary>Rör bara de två bilderna, så det går att göra på vilken tråd som helst.</summary>
@@ -154,7 +154,7 @@ public sealed class HouseArt
     {
         if (Wholes.TryGetValue(path, out var known)) return known;
         if (Wholes.Count >= 8) Wholes.Clear();
-        var image = HousePictures.Look(path);
+        if (HousePictures.Look(path) is not { } image) return HousePictures.Get(path);
         if (image.IsCompressed()) image.Decompress();
         image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);

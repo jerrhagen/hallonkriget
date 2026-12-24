@@ -54,8 +54,11 @@ public static class HousePictures
         OnlyToLook.Add(path);
     }
 
-    /// <summary>Det som är målat på bilden, för den som ska räkna om den. Behöver ingen annan bilden släpps den.</summary>
-    public static Image Look(string path)
+    /// <summary>
+    /// Det som är målat på bilden, för den som ska räkna om den. Behöver ingen annan bilden släpps den. Utan fönster kan svaret
+    /// vara null: Godots låtsasritare tappar bort en bild ibland, när en annan läses på en annan tråd samtidigt.
+    /// </summary>
+    public static Image? Look(string path)
     {
         bool wanted = (Loaded.ContainsKey(path) || Asked.Contains(path)) && !Unwanted.Contains(path) && !OnlyToLook.Contains(path);
         var image = Get(path).GetImage();
