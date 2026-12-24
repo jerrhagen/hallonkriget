@@ -63,6 +63,17 @@ public sealed class Seat
     public RandomPlayer? Player { get; set; }
     public Dictionary<int, ulong> Hashes { get; } = new();
     public Dictionary<int, int> TakenOverAt { get; } = new();
+    public Dictionary<int, int> ReturnedAt { get; } = new();
+
+    /// <summary>Hur många gånger spelaren har fått börja om från början av matchen.</summary>
+    public int Restarts { get; private set; }
+    public List<Say> Heard { get; } = new();
+    public List<Mark> Marks { get; } = new();
+
+    /// <summary>Hur länge matchen har stått och väntat här, i millisekunder, och hur många gånger.</summary>
+    public int WaitedMs { get; private set; }
+    public int Waits { get; private set; }
+    private bool _waiting;
     public List<int> Desyncs { get; } = new();
 
     /// <summary>Körs efter varje tick, till exempel för att plantera ett fel.</summary>
@@ -78,6 +89,18 @@ public sealed class Seat
         Listen(session);
     }
 
+    public void Update(long now, int ms)
+    {
+        Session.Update(now * ClockRate / 1000);
+        bool waits = Session.StalledMs > 0;
+        if (waits) WaitedMs += ms;
+        if (waits && !_waiting) Waits++;
+        _waiting = waits;
+    }
+
+    /// <summary>Börjar räkna väntan från nu.</summary>
+    public void ForgetWaits() => (WaitedMs, Waits) = (0, 0);
+
     private void Listen(NetSession session)
     {
         session.Ticked += () =>
@@ -87,11 +110,19 @@ public sealed class Seat
             Player?.Play(State, Session.Submit);
         };
         session.TakenOver += p => TakenOverAt[p] = State.TickCount;
-        session.Desynced += Desyncs.Add;
-        session.BecameHost += host =>
+        session.Returned += p => ReturnedAt[p] = State.TickCount;
+        session.Said += Heard.Add;
+        session.Marked += Marks.Add;
+        session.Restarted += () =>
         {
-            Session = host;
-            Listen(host);
+            Restarts++;
+            Hashes.Clear();
+        };
+        session.Desynced += Desyncs.Add;
+        session.MovedTo += next =>
+        {
+            Session = next;
+            Listen(next);
         };
     }
 }
@@ -118,21 +149,21 @@ public sealed class Table
     }
 
     /// <summary>En startad match där alla klickar på måfå.</summary>
-    public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40)
+    public static Table Playing(int players, ulong seed, MapDef? map = null, bool reorder = false, int minDelay = 10, int maxDelay = 40, int loss = 0)
     {
         var table = new Table(seed, map ?? TestData.FourFarms)
         {
-            Network = { Reorder = reorder, MinDelayMs = minDelay, MaxDelayMs = maxDelay },
+            Network = { Reorder = reorder, MinDelayMs = minDelay, MaxDelayMs = maxDelay, LossPercent = loss },
         };
         // Klockorna går lite olika fort, som på riktiga datorer.
         // En i taget, så att spelarens nummer är platsens nummer.
         for (int i = 1; i < players; i++)
         {
             table.Join($"Spelare {i}", clockRate: 1000 + (i % 2 == 0 ? -i : i));
-            table.Run(1000);
+            table.Run(1000 + 4 * maxDelay);
         }
         foreach (var seat in table.Seats.Skip(1)) ((ClientSession)seat.Session).Choose((Faction)(table.Seats.IndexOf(seat) % 2), ready: true);
-        table.Run(1000);
+        table.RunUntil(() => table.Host.CanStart, 20_000, "alla klara");
         Assert.True(table.Host.Start(seed));
         for (int i = 0; i < players; i++) table.Seats[i].Player = new RandomPlayer((byte)i, seed * 31 + (ulong)i);
         return table;
@@ -158,7 +189,7 @@ public sealed class Table
     {
         Network.Now += 16;
         foreach (var seat in Seats)
-            if (!seat.Frozen) seat.Session.Update(Network.Now * seat.ClockRate / 1000);
+            if (!seat.Frozen) seat.Update(Network.Now, 16);
     }
 
     /// <summary>Alla har samma kontrollsumma i varje tionde tick de har gemensamt, till och med until.</summary>

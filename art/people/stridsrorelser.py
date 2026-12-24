@@ -280,18 +280,6 @@ def vila_vapen(p: Pose, t: float):
         p.vrid("andra", -p.global_vridning("armB_u"))
 
 
-def otalig(p: Pose, t: float):
-    """Stöter räfsan i marken ett par gånger."""
-    vila_vapen(p, 0)
-    a = max(0.0, math.sin(TAU * t * 3)) if 0.05 < t < 0.95 else 0
-    x, y = p.punkt("verktyg")
-    boj = 1 if p.vy == "sida" else -_ut(p)
-    na(p, "F", x, y - 9 * a, boj=boj)
-    rikta(p, 3 if p.vy == "sida" else 2 * _ut(p))
-    p.vrid("huvud", 4 * a if p.vy == "sida" else 0)
-    p.lagg("huvud", 0, 0, 1.2 * a)
-
-
 VAPEN = ("vapen",)
 
 
@@ -305,5 +293,4 @@ def strid(m) -> dict[str, Rorelse]:
     rita, n = slanga(False)
     ut["slanga"] = Rorelse(rita, n, om=False, humor="arg", slag=7, tappar=7, hallen=("vapen", "hand", "hang", "bar", "bricka", "gevar"))
     ut["vila_vapen"] = Rorelse(vila_vapen, 24, fart=8)
-    ut["otalig"] = Rorelse(otalig, 24, om=False, ben=("armF_o", "armF_u", "verktyg", "huvud"), hallen=VAPEN)
     return ut

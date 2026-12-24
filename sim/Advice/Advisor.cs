@@ -386,7 +386,7 @@ public sealed class Advisor
         }
         if (falls is not null) found[(int)WarningKind.HouseFalls] = (true, 1, falls.Id, -1);
         // Grannen håller snåret och har snart vunnit. Det gäller hela matchen, så det går före det mesta.
-        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.ThicketHolder != _player && s.ThicketTicksLeft(s.ThicketHolder) is var left && left <= ThicketLate)
+        if (s.HasThicketVictory && s.ThicketHolder != Map.GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, _player) && s.ThicketTicksLeft(s.ThicketHolder) is var left && left <= ThicketLate)
             found[(int)WarningKind.ThicketFalls] = (true, (left + 60 * GameState.TicksPerSecond - 1) / (60 * GameState.TicksPerSecond), -1, -1);
         if (coming.Count > 0 || falls is not null || IsFighting(s)) _lastWar = s.TickCount;
         _war = s.TickCount - _lastWar < WarMemory;
@@ -626,7 +626,7 @@ public sealed class Advisor
     private bool IsAttacked(GameState s)
     {
         foreach (var p in s.People)
-            if (p.Owner != _player && p.Role == PersonRole.Soldier && (p.Foe >= 0 || p.CombatTicks > 0)) return true;
+            if (s.AreEnemies(_player, p.Owner) && p.Role == PersonRole.Soldier && (p.Foe >= 0 || p.CombatTicks > 0)) return true;
         return false;
     }
 

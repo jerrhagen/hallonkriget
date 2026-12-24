@@ -65,7 +65,7 @@ public partial class GroundView : Node2D
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
     }
 
-    /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne.</summary>
+    /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne. Är de många syns de först när Show har räknat dem.</summary>
     public void Rebuild(IEnumerable<TilePoint> changed)
     {
         var dirty = new bool[_chunks.Length];

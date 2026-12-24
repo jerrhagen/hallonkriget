@@ -18,7 +18,7 @@ namespace Hallonkriget.Game;
 /// hjulet zoomar mot muspekaren. H visar den egna gården. Vänsterklick väljer och bygger, ett drag väljer
 /// alla grupper i rutan, och högerklick ger de valda grupperna order eller avbryter. Escape avbryter och
 /// öppnar menyn när inget är valt. Q är stigverktyget, G grusvägen och F1–F4 flikarna. Mellanslag pausar, 1 och 2 väljer
-/// hastighet. F5 sparar och F9 laddar snabbsparet.
+/// hastighet. F5 sparar och F9 laddar snabbsparet. Mot andra: Enter skriver, och E (eller Alt och ett klick) pekar på kartan.
 ///
 /// Från kommandoraden, efter "--": --karta=hemmanet (grannarna: mot datorn), --svarighet=latt|normal|svar,
 /// --uppdrag=midsommar spelar ett uppdrag i kampanjen (och då spelar --byggordning dess spelplan), --lager=storgarden, --fro=1958, --byggordning=namn spelar en byggordning åt spelaren, --grannar=1 ger färre grannar än kartan
@@ -48,13 +48,23 @@ public partial class Gard : Node2D
     public MatchChoice? Choice { get; init; }
     public LocalMatch? Loaded { get; init; }
 
+    /// <summary>En repris att titta på, och var kameran stod, om vi redan höll på.</summary>
+    public ReplayMatch? Watched { get; init; }
+    public (Vector2 At, float Zoom, Hud.Tab Tab)? View { get; init; }
+
     /// <summary>Speldatan som redan är läst. Den ändras aldrig, så alla matcher kan dela på den.</summary>
     public Hallonkriget.Sim.Data.GameData? Data { get; init; }
     public Dictionary<string, string> Args { get; set; } = new();
 
-    public event System.Action? MenuRequested;
+    public event System.Action? MenuRequested, ReplaysRequested;
+
+    /// <summary>Samma repris vid ett annat tick, eller med någon annans ögon.</summary>
+    public event System.Action<int, byte>? JumpRequested;
     public event System.Action<MatchChoice>? StartRequested;
     public event System.Action<string>? LoadRequested;
+
+    /// <summary>Till lobbyn igen, med samma grupp. Den ligger då i NetGame.</summary>
+    public event System.Action? LobbyRequested;
 
     /// <summary>Till kampanjens kartbord, från uppdraget med det här id:t.</summary>
     public event System.Action<string>? TableRequested;
@@ -69,6 +79,15 @@ public partial class Gard : Node2D
     public WorldView World => _world;
     public Camera2D Camera => _camera;
 
+    /// <summary>Det som syns just nu, för den som ska se samma ställe i en annan del av reprisen.</summary>
+    public (Vector2 At, float Zoom, Hud.Tab Tab) Seen => (_camera.Position, _camera.Zoom.X, _hud.Current);
+
+    // Filen där matchen ligger som repris, eller tomt när den var för kort.
+    private string? _replay;
+
+    // Och där den hamnar, redan medan den spelas i en match mot andra.
+    private readonly string _replayFile = ReplayFiles.Fresh;
+
     /// <summary>Matchen är just avgjord och kameran är på väg dit.</summary>
     public bool IsDeciding => _hud.IsDeciding;
 
@@ -76,10 +95,10 @@ public partial class Gard : Node2D
     {
         // Kommer vi från lobbyn ligger matchen färdig. Byggordning och spolning finns bara i en egen match.
         var net = NetGame.TakeNext();
-        if (net is null && Loaded is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
-        var data = net?.Data ?? Loaded?.Data ?? Data ?? GameFiles.LoadData();
-        var local = net is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
-        _match = (IMatch?)net ?? local!;
+        if (net is null && Loaded is null && Watched is null && Choice is null && Args.Count == 0) Args = Arguments.Parse();
+        var data = net?.Data ?? Loaded?.Data ?? Watched?.Data ?? Data ?? GameFiles.LoadData();
+        var local = net is not null || Watched is not null ? null : Loaded ?? Choice?.Begin(data) ?? (Args.ContainsKey("dator") ? FromArgs().StartWithComputer(data) : FromArgs().Begin(data));
+        _match = (IMatch?)net ?? (IMatch?)Watched ?? local!;
         Icons.Begin(BuildPage.Pictures(data, _match.State, _match.LocalPlayer));
 
         if (local is not null && Args.TryGetValue("byggordning", out var order))
@@ -87,7 +106,8 @@ public partial class Gard : Node2D
             if (local.State.Mission is { } mission) local.MissionPilot = new Hallonkriget.Sim.Campaign.MissionPlanPlayer(GameFiles.LoadMissionPlan(mission.Mission.Id, data));
             else local.Autopilot = new Hallonkriget.Sim.Ai.BuildOrderPlayer(GameFiles.LoadBuildOrder(order, data), 0);
         }
-        _advisor.Attach(_match);
+        // Råd om vad man borde bygga hör inte hemma i en repris.
+        if (Watched is null) _advisor.Attach(_match);
         if (local is not null && Args.TryGetValue("spola", out var minutes))
             local.FastForward((int)(float.Parse(minutes, CultureInfo.InvariantCulture) * 60 * GameState.TicksPerSecond));
         if (local is not null) Motiv.From(Args)?.Await(local);
@@ -98,8 +118,9 @@ public partial class Gard : Node2D
 
         _camera = new Camera2D { Name = "Kamera" };
         AddChild(_camera);
-        _camera.Zoom = Vector2.One * 0.5f;
+        _camera.Zoom = Vector2.One * (View?.Zoom ?? 0.5f);
         ShowHome();
+        if (View is { } view) _camera.Position = view.At;
         if (Args.TryGetValue("kamera", out var cam))
         {
             var xy = cam.Split(',');
@@ -115,6 +136,7 @@ public partial class Gard : Node2D
         _hud = new Hud { Name = "Hud" };
         AddChild(_hud);
         _hud.Attach(_match, _world, _camera);
+        if (View is { } shown) _hud.ShowTab(shown.Tab);
         _advisor.Card = _hud.Card;
         _advisor.Covered = () => _hud.Blocked;
         _advisor.Away = () => _hud.Reading;
@@ -128,13 +150,16 @@ public partial class Gard : Node2D
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         _world.Mascots.Wish = Args.GetValueOrDefault("gor");
         AddSecrets();
-        AddChild(_advisor);
+        if (Watched is null) AddChild(_advisor);
         _advisor.Spoken += line => Spoken?.Invoke(line);
         _hud.Spoken += line => Spoken?.Invoke(line);
         _hud.SaveRequested = path => Save(path);
         _hud.LoadRequested = path => LoadRequested?.Invoke(path);
-        _hud.LeaveRequested = () => { SaveOnLeaving(); MenuRequested?.Invoke(); };
+        _hud.JumpRequested = tick => JumpRequested?.Invoke(tick, _match.LocalPlayer);
+        _hud.EyesRequested = player => JumpRequested?.Invoke(_match.State.TickCount, player);
+        _hud.LeaveRequested = () => { SaveOnLeaving(); if (Watched is null) MenuRequested?.Invoke(); else ReplaysRequested?.Invoke(); };
         _hud.QuitRequested = () => { SaveOnLeaving(); GetTree().Quit(); };
+        _hud.LobbyRequested = () => LobbyRequested?.Invoke();
         _hud.TableRequested = () => { SaveOnLeaving(); TableRequested?.Invoke(_match.Replay.MissionId); };
         _hud.StoryRequested = () => { SaveOnLeaving(); StoryRequested?.Invoke(_match.Replay.MissionId); };
         _hud.AgainRequested = () => StartRequested?.Invoke(MatchChoice.Again(_match.Replay));
@@ -183,10 +208,12 @@ public partial class Gard : Node2D
         if (Open == this) (Open, SaveFiles.Photograph) = (null, null);
         // Gick det inte att spara när man lämnade ska det som sparades av sig självt erbjudas i stället.
         if (!_lost) _autoSaves?.Finish();
+        // En match mot andra går att titta på också om den inte blev avgjord.
+        if (_replay is null && _match.IsNetwork && !Regi.Posed) ReplayFiles.Keep(_match, _replayFile);
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
         // Efter en lång match är husens bilder 180 MB, och menyn behöver dem inte. Spel.Show samlar skräpet.
-        View.HouseArt.ForgetAll();
+        HouseArt.ForgetAll();
     }
 
     private MatchChoice FromArgs() => new(
@@ -215,6 +242,7 @@ public partial class Gard : Node2D
         _advisor.Attach(match);
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         AddSecrets();
+        _world.ShowFirst();
     }
 
     /// <summary>Det gömda (View/Gomt/). Läggs på när gränssnittet finns, som det lånar loggen och raden vid musen av.</summary>
@@ -246,7 +274,7 @@ public partial class Gard : Node2D
 
     private void StartAutoSaves(double seconds)
     {
-        _autoSaves = new AutoSaves(GameFiles.SaveDir, seconds, replayOnly: _match.IsNetwork);
+        _autoSaves = new AutoSaves(GameFiles.SaveDir, seconds, _match.IsNetwork ? _replayFile : null);
         _autoSaves.Failed += why =>
         {
             GD.PrintErr($"Kunde inte spara av sig självt: {why}");
@@ -304,7 +332,7 @@ public partial class Gard : Node2D
     /// </summary>
     private void SaveOnLeaving()
     {
-        if (!_match.IsNetwork && Going) _lost = !Save(SaveFiles.Left);
+        if (_match is LocalMatch && Going) _lost = !Save(SaveFiles.Left);
     }
 
     /// <summary>Den laddade filen gick inte att spela upp.</summary>
@@ -325,14 +353,21 @@ public partial class Gard : Node2D
     public override void _Process(double delta)
     {
         _match.Update(delta);
+        // Vi har varit borta så länge att matchen räknas om från början.
+        if (_match is NetMatch { Next: { } again }) Replace(again);
         SaveByItself();
-        _advisor.Visible = !_hud.IsDeciding;
+        if (Watched is null) _advisor.Visible = !_hud.IsDeciding;
+        if (_replay is null && _match.State.Winner >= 0 && !Regi.Posed) _replay = ReplayFiles.Keep(_match, _replayFile) ?? "";
 
         var pan = Vector2.Zero;
-        if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;
-        if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
-        if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
-        if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
+        // Den som skriver till de andra flyttar inte kartan.
+        if (GetViewport().GuiGetFocusOwner() is not LineEdit)
+        {
+            if (Input.IsKeyPressed(Key.Left) || Input.IsKeyPressed(Key.A)) pan.X -= 1;
+            if (Input.IsKeyPressed(Key.Right) || Input.IsKeyPressed(Key.D)) pan.X += 1;
+            if (Input.IsKeyPressed(Key.Up) || Input.IsKeyPressed(Key.W)) pan.Y -= 1;
+            if (Input.IsKeyPressed(Key.Down) || Input.IsKeyPressed(Key.S)) pan.Y += 1;
+        }
         if (!Regi.Active && Settings.EdgeScroll) pan += EdgePan();
         FollowMascot();
         // Den som flyttar kartan själv har slutat följa.
@@ -384,9 +419,10 @@ public partial class Gard : Node2D
                 if (key.Keycode == Key.Escape) _hud.Escape();
                 return;
             }
-            if (key.Keycode == Key.Space) _match.Speed = _match.Speed == 0 ? 1 : 0;
+            if (key.Keycode == Key.Space) _hud.TogglePause();
             if (key.Keycode == Key.Key1) _match.Speed = 1;
             if (key.Keycode == Key.Key2) _match.Speed = 2;
+            if (_match is ReplayMatch && key.Keycode is Key.Key3 or Key.Key4) _match.Speed = key.Keycode == Key.Key3 ? 4 : 8;
             if (key.Keycode is Key.Plus or Key.KpAdd or Key.Equal) ZoomBy(1.25f);
             if (key.Keycode is Key.Minus or Key.KpSubtract) ZoomBy(0.8f);
             if (key.Keycode == Key.F12) _paper.Visible = !_paper.Visible;
@@ -396,14 +432,17 @@ public partial class Gard : Node2D
             if (key.Keycode == Key.Q) _hud.Tools.Toggle(MapTools.Tool.Path);
             if (key.Keycode == Key.G && _match.State.IsGravelUnlocked(_match.LocalPlayer)) _hud.Tools.Toggle(MapTools.Tool.Gravel);
             if (key.Keycode is >= Key.F1 and <= Key.F4) _hud.ShowTab((Hud.Tab)(key.Keycode - Key.F1));
-            if (key.Keycode == Key.F5 && !_match.IsNetwork) Save(SaveFiles.Quick);
-            if (key.Keycode == Key.F9 && !_match.IsNetwork && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
+            if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
+            if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
+            if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);
+            if (key.Keycode == Key.F9 && _match is LocalMatch && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
         }
         if (e is InputEventMouseButton mb)
         {
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
             if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
+            if (mb is { ButtonIndex: MouseButton.Left, Pressed: true, AltPressed: true } && _match.IsNetwork) _hud.Tools.Use(MapTools.Tool.Point);
             if (mb.ButtonIndex == MouseButton.Left) LeftClick(mb);
             if (mb.ButtonIndex == MouseButton.Right) _hud.Tools.Right(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
         }

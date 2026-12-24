@@ -22,6 +22,8 @@ namespace Hallonkriget.Game.Ui;
 ///
 /// Medan man håller i ett hus som måste stå vid något (skog, sten, vatten, landsvägen) är det närmaste stället inringat.
 ///
+/// En lagkamrats hus är nålar som de egna, och det någon pekar på (MapMarks) får en ring i hens färg.
+///
 /// En rödpennering slår runt det som är bråttom (Alarms): striderna, och husen som någon håller på att ta.
 ///
 /// Fem lager, så att bara det som ändrats ritas om: marken, husen, soldaterna, ringarna och kamerans ram.
@@ -56,7 +58,7 @@ public partial class Minimap : Control
 
     /// <summary>En gårds färg på kartorna och i dagboken.</summary>
     public static Color ColorOf(int player, int me, int players) =>
-        players > 2 ? PersonView.PlayerColors[player % PersonView.PlayerColors.Length] : player == me ? Own : Enemy;
+        players > 2 || Paint.Chosen ? PersonView.PlayerColors[player % PersonView.PlayerColors.Length] : player == me ? Own : Enemy;
 
     public Minimap(Hud hud)
     {
@@ -139,9 +141,10 @@ public partial class Minimap : Control
             _drawnTick = State.TickCount;
             _soldiers.QueueRedraw();
         }
-        if (_places.Count > 0 || _pulse > 0)
+        bool busy = _places.Count > 0 || _hud.Marks?.Places.Any() == true;
+        if (busy || _pulse > 0)
         {
-            _pulse = _places.Count > 0 ? _pulse + delta : 0;
+            _pulse = busy ? _pulse + delta : 0;
             _alarms.QueueRedraw();
         }
         var view = View();
@@ -171,7 +174,7 @@ public partial class Minimap : Control
                 continue;
             }
             float size = b.Def.Width >= 3 ? 2.2f : b.Def.Width == 2 ? 1.7f : 1.35f;
-            if (b.Owner != _hud.Me) MapSheet.Cross(_ink, at, players > 2 ? color.Darkened(0.15f) : Pencil, size);
+            if (State.AreEnemies(b.Owner, _hud.Me)) MapSheet.Cross(_ink, at, players > 2 ? color.Darkened(0.15f) : Pencil, size);
             // En byggplats är nålen som inte är satt än.
             else if (b.Stage == BuildingStage.Construction) _ink.Ring(at, size, 12, color, 1);
             else MapSheet.Pin(_ink, at, color, size);
@@ -250,6 +253,13 @@ public partial class Minimap : Control
             on.DrawArc(at, 13 - 5 * turn, 0, Mathf.Tau, 28, new Color(Style.PaperLight, 0.8f), 4, true);
             on.DrawArc(at, 13 - 5 * turn, 0, Mathf.Tau, 28, Style.Pencil, 2, true);
         }
+        foreach (var (tile, color, age) in _hud.Marks?.Places ?? Enumerable.Empty<(TilePoint, Color, float)>())
+        {
+            var at = OnPaper(tile.X + 0.5f, tile.Y + 0.5f);
+            float radius = 15 - 9 * (age % 1);
+            on.DrawArc(at, radius, 0, Mathf.Tau, 28, new Color(Style.PaperLight, 0.9f), 5, true);
+            on.DrawArc(at, radius, 0, Mathf.Tau, 28, color, 3, true);
+        }
     }
 
     /// <summary>Den del av kartan som syns bredvid panelen.</summary>
@@ -276,6 +286,13 @@ public partial class Minimap : Control
         bool drag = e is InputEventMouseMotion m && (m.ButtonMask & MouseButtonMask.Left) != 0;
         if (!click && !drag) return;
         var at = ((InputEventMouse)e).Position.Clamp(_paper.Position, _paper.End);
+        if (_hud.Tools.Current == MapTools.Tool.Point)
+        {
+            var world = (at - _paper.Position) / _tile * WorldView.Tile;
+            if (click) _hud.Tools.Left(true, world, false);
+            AcceptEvent();
+            return;
+        }
         _hud.LookAt((at - _paper.Position) / _tile * WorldView.Tile);
         AcceptEvent();
     }

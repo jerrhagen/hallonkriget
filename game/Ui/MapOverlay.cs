@@ -74,6 +74,9 @@ public sealed partial class MapOverlay : Node2D
             case MapTools.Tool.March:
                 Mark(hover, true);
                 break;
+            case MapTools.Tool.Point:
+                Ring(WorldView.TileCenter(hover), Style.PaperLight);
+                break;
             case MapTools.Tool.Attack:
                 Mark(hover, false);
                 DrawTarget();
@@ -188,7 +191,7 @@ public sealed partial class MapOverlay : Node2D
     private void DrawPlace(Rect2 box, byte holder)
     {
         var (from, to) = (box.Position * T, box.End * T);
-        var color = new Color(holder == _hud.Me ? Chalk.Green : holder != GameMap.NoOwner ? Chalk.Red : Chalk.White, 0.9f);
+        var color = new Color(_hud.IsOurSide(holder) ? Chalk.Green : holder != GameMap.NoOwner ? Chalk.Red : Chalk.White, 0.9f);
         foreach (var (a, b) in new[] { (from, new Vector2(to.X, from.Y)), (new Vector2(to.X, from.Y), to), (to, new Vector2(from.X, to.Y)), (new Vector2(from.X, to.Y), from) })
             Chalk.Line(this, a, b, color, Mathf.Max(5, Pen(3)), dashed: true);
     }

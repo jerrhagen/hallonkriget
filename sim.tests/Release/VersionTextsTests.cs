@@ -12,6 +12,8 @@ public class VersionTextsTests
         Assert.Contains("Hämta den nya", VersionTexts.ForGuest("0.10.0", "0.9.0"));
         Assert.Contains("Värden behöver hämta", VersionTexts.ForGuest("0.8.0", "0.9.0"));
         Assert.Contains("(0.9.0)", VersionTexts.ForGuest("", "0.9.0"));
+        Assert.Contains("båda två", VersionTexts.ForGuest("0.9.0", "0.9.0"));
+        Assert.Contains("båda två", VersionTexts.ForHost("0.9.0", "0.9.0"));
         Assert.Equal("Någon med 0.10.0 försökte ansluta. Du har 0.9.0.", VersionTexts.ForHost("0.10.0", "0.9.0"));
         Assert.Equal("Någon med en annan version försökte ansluta.", VersionTexts.ForHost("", "0.9.0"));
     }

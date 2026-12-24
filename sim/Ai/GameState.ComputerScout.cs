@@ -25,7 +25,7 @@ public sealed partial class GameState
 
         var neighbours = new List<byte>();
         foreach (var p in _players)
-            if (p.Id != player.Id && !p.Defeated && HomeOf(p.Id) is not null) neighbours.Add(p.Id);
+            if (AreEnemies(player.Id, p.Id) && !p.Defeated && HomeOf(p.Id) is not null) neighbours.Add(p.Id);
         if (neighbours.Count == 0) return;
         byte victim = neighbours[Rng.Next(neighbours.Count)];
         bool sent = s.IsCat ? GoStealing(s, victim, rules.TableOneIn) : GoScaring(s, victim, gathered);

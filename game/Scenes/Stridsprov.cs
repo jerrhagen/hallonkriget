@@ -21,11 +21,12 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
-/// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna.
+/// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna,
+/// --smasaker skriver ut varje småsak den som väntar gör, med ticket och var i fönstret (Fidgets).
 /// </summary>
 public partial class Stridsprov : Node2D
 {
@@ -70,6 +71,7 @@ public partial class Stridsprov : Node2D
             case "hund": Dog(); break;
             case "matt": Crowd(); break;
             case "vila": Waiting(); break;
+            case "klunga": Cluster(); break;
             case "storma": Storm(); break;
             case var trailer when FilmScene(trailer): break;
             case var growth when GrowthScene(growth): break;
@@ -99,6 +101,12 @@ public partial class Stridsprov : Node2D
         float zoom = Number(args.GetValueOrDefault("zoom", "1"));
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
+        if (args.ContainsKey("smasaker"))
+            Fidgets.Watch = (doll, motion, at) =>
+            {
+                var seen = (at - _camera.Position) * zoom + new Vector2(640, 360);
+                if (new Rect2(0, 0, 1280, 720).HasPoint(seen)) GD.Print($"småsak {State.TickCount} {doll.Figure.Name} {motion} {seen.X:F0},{seen.Y:F0} {(doll.Mirrored ? "vänster" : "höger")} {doll.View}");
+            };
         AddPaper();
         if (args.ContainsKey("akning")) PlanRide();
         if (args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
@@ -253,6 +261,15 @@ public partial class Stridsprov : Node2D
         Stand(1, PersonRole.Carrier, 4, 1, 14);
         Squad(0, "rafsbrigaden", 8, At(-2, 3), East, 4);
         Squad(0, "hogaffelgardet", 4, At(2, 3), South, 4);
+    }
+
+    /// <summary>Tätt med folk, som utanför stugan när matchen börjar: tio från Torpet och tio från Storgården på var sin ruta, och en grupp från varje gård.</summary>
+    private void Cluster()
+    {
+        foreach (int i in Enumerable.Range(0, 20))
+            Set((Person)Call(State, "SpawnPerson", (byte)(i / 10), i % 5 == 4 ? PersonRole.Laborer : PersonRole.Carrier, At(i < 10 ? -3 : 2, -1))!, nameof(Person.Mood), 90);
+        Squad(0, "rafsbrigaden", 6, At(-4, 2), East, 3);
+        Squad(1, "hogaffelgardet", 6, At(4, 2), South, 3);
     }
 
     private void March()
