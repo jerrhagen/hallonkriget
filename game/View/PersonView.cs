@@ -40,6 +40,8 @@ public partial class PersonView : Node2D
     private readonly GameData _data;
     private readonly WorldView _world;
     private readonly Klippdocka _doll;
+    private float _size = 1;
+    private Vector2 _dollAt;
     private readonly Vector2 _spread;
     private GroupFlag? _flag;
     private Vector2 _offset, _lastSim;
@@ -80,6 +82,53 @@ public partial class PersonView : Node2D
 
     private GameState State => _world.Match.State;
 
+    private bool _visible = true, _near = true, _moved;
+    private Vector2 _position;
+
+    /// <summary>
+    /// Är hen ute på kartan? Motorns egen Visible är falsk också för den som är långt utanför bilden: då slipper den sortera och
+    /// gå igenom hen. Det och Position frågas flera gånger per person i varje bildruta, och ett anrop till motorn är dyrt mot ett fält.
+    /// </summary>
+    public new bool Visible
+    {
+        get => _visible;
+        private set
+        {
+            if (_visible == value) return;
+            _visible = value;
+            base.Visible = value && _near;
+        }
+    }
+
+    /// <summary>Var fötterna ritas. Motorn får veta det när hen syns.</summary>
+    public new Vector2 Position
+    {
+        get => _position;
+        private set
+        {
+            if (_position == value) return;
+            _position = value;
+            if (_near) base.Position = value;
+            else _moved = true;
+        }
+    }
+
+    /// <summary>Kan någon del av hen synas i bild?</summary>
+    private bool Near
+    {
+        set
+        {
+            if (_near == value) return;
+            _near = value;
+            if (value && _moved) base.Position = _position;
+            _moved = false;
+            base.Visible = _visible && value;
+        }
+    }
+
+    /// <summary>Så långt utanför bilden kan fötterna vara när flaggan, som växer på håll, eller maskinen ändå når in.</summary>
+    private const float Reach = 260;
+
     /// <summary>Hur surt molnet över huvudet är: 0 är inget moln alls, 1 är den som just har gett upp.</summary>
     public float Gloom { get; private set; }
 
@@ -87,9 +136,9 @@ public partial class PersonView : Node2D
     private bool Quitting => _quitUntil > State.TickCount;
 
     /// <summary>Den ritade figurens höjd i världen.</summary>
-    public float Tall => _doll.Figure.Height * _doll.Scale.Y * (_sits ? 0.82f : 1);
+    public float Tall => _doll.Figure.Height * _size * (_sits ? 0.82f : 1);
 
-    public float FootWidth => _doll.Figure.ShadowWidth * _doll.Scale.X * 0.62f + 6;
+    public float FootWidth => _doll.Figure.ShadowWidth * _size * 0.62f + 6;
     public string Figure => _doll.Figure.Name;
     private float Heading => _doll.Mirrored ? -1 : 1;
 
@@ -107,7 +156,8 @@ public partial class PersonView : Node2D
         _figureKey = key;
         string figure = FigureFor(prefix);
         _doll.SetFigure(figure);
-        _doll.Scale = Vector2.One * ScaleOf(figure);
+        _size = ScaleOf(figure);
+        _doll.Scale = Vector2.One * _size;
         _doll.Team = PlayerColors[Person.Owner % PlayerColors.Length];
         if (_unit >= 0 && Person.Unit < 0) LeaveGear(_data.Units[_unit]);
         _unit = Person.Unit;
@@ -248,8 +298,8 @@ public partial class PersonView : Node2D
     private const int Second = GameState.TicksPerSecond;
 
     /// <summary>Halva bredden och höjden i bild, för den som står bredvid.</summary>
-    private float Half => Mathf.Max(15, _doll.Figure.ShadowWidth * _doll.Scale.X * 0.46f);
-    private float Height => _doll.Figure.Height * _doll.Scale.Y;
+    private float Half => Mathf.Max(15, _doll.Figure.ShadowWidth * _size * 0.46f);
+    private float Height => _doll.Figure.Height * _size;
 
     /// <summary>Hur länge hen har stått på rutan.</summary>
     private int Stood(GameState state) => state.TickCount - _stoodSince;
@@ -367,7 +417,7 @@ public partial class PersonView : Node2D
         _pace = snap || _pace <= 0 ? pace : Mathf.Lerp(_pace, pace, 0.4f);
         if (!snap) SwingInTime();
         ChooseMotion(state, group, walking, fighting);
-        _doll.KeepPace(_pace / _doll.Scale.X);
+        _doll.KeepPace(_pace / _size);
         Fidget(state, group, walking);
 
         if (!snap && Visible && Person.Unit >= 0) MakeNoise(state, stepping);
@@ -749,7 +799,7 @@ public partial class PersonView : Node2D
                 return;
             }
             _doll.Shouldered = Person.Foe < 0 && Person.CombatTicks == 0;
-            _doll.Walk(_pace / _doll.Scale.X);
+            _doll.Walk(_pace / _size);
             return;
         }
         if (Person.Unit >= 0 && _data.Units[Person.Unit].BreaksWalls && _data.Units[Person.Unit].IsRanged)
@@ -886,14 +936,16 @@ public partial class PersonView : Node2D
         if (!Visible) return;
         Position = _from.Lerp(_to, alpha);
         _doll.OnScreen = view.HasPoint(Position);
-        _doll.Advance(seconds, Position.DistanceTo(_drawn) / _doll.Scale.X);
+        Near = _doll.OnScreen || view.Grow(Reach).HasPoint(Position);
+        _doll.Advance(seconds, Position.DistanceTo(_drawn) / _size);
         _drawn = Position;
         if (Person.Unit >= 0 && _data.Units[Person.Unit].Vehicle) _world.Life.Rolled(Person.Id, Position);
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);
-        _doll.Position = _jolt + Lunge() - new Vector2(0, _lift);
-        if (_flag is null) return;
+        var at = _jolt + Lunge() - new Vector2(0, _lift);
+        if (at != _dollAt) _doll.Position = _dollAt = at;
+        if (_flag is null || !_near) return;
         _flag.Position = new Vector2(-Heading * Mathf.Max(11, FootWidth * 0.55f), -2);
         _flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
         _flag.Advance(seconds);
