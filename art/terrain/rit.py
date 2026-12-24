@@ -11,6 +11,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from PIL import Image
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from svglib import Canvas, Point, col, densify, ellipse_points, smooth_path, wobble  # noqa: E402,F401
@@ -185,8 +187,9 @@ class Sheet:
 
     PAD = 6
 
-    def __init__(self, width: int = 2000):
-        self.width = width
+    def __init__(self, trim: bool = False):
+        """trim: skär bort det tomma runt varje bild. Då ligger foten på olika ställen i bilder som ritades på samma yta."""
+        self.trim = trim
         self.sprites: list[Sprite] = []
 
     def new(self, name: str, w: int, h: int, foot: Point, seed: int, fx: float = 0.6) -> Canvas:
@@ -194,21 +197,36 @@ class Sheet:
         self.sprites.append(Sprite(name, c, foot))
         return c
 
-    def pack(self) -> tuple[list[tuple[Sprite, int, int]], int]:
-        placed, x, y, row = [], 0, 0, 0
-        for s in sorted(self.sprites, key=lambda s: (-s.canvas.height, s.name)):
-            w, h = s.canvas.width + self.PAD, s.canvas.height + self.PAD
-            if x + w > self.width:
-                x, y, row = 0, y + row, 0
-            placed.append((s, x, y))
-            x += w
-            row = max(row, h)
-        return placed, y + row
+    def assemble(self, images: dict) -> tuple[Image.Image, dict]:
+        """Klistrar in bilderna (2×) i ett ark, och säger var de ligger (terrang.json, i 1×-pixlar). Arket är hela tiden i
+        grafikminnet, också det som är tomt, så bredden är den som ger det minsta arket."""
+        cut = {}
+        for s in self.sprites:
+            box = (0, 0, s.canvas.width, s.canvas.height)
+            if self.trim:
+                x0, y0, x1, y1 = images[s.name].getchannel("A").getbbox()
+                box = (x0 // 2, y0 // 2, (x1 + 1) // 2, (y1 + 1) // 2)
+            cut[s.name] = box
+        order = sorted(self.sprites, key=lambda s: (cut[s.name][1] - cut[s.name][3], s.name))
+        widest = max(b[2] - b[0] for b in cut.values()) + self.PAD
+        size, placed = min((self._shelves(order, cut, w) for w in range(widest, 2049, 2)), key=lambda p: (p[0][0] * p[0][1], p[0]))
+        sheet = Image.new("RGBA", (size[0] * 2, size[1] * 2))
+        for name, (x, y) in placed.items():
+            sheet.paste(images[name].crop([v * 2 for v in cut[name]]), (x * 2, y * 2))
+        sprites = {s.name: {"rect": [*placed[s.name], cut[s.name][2] - cut[s.name][0], cut[s.name][3] - cut[s.name][1]],
+                            "foot": [s.foot[0] - cut[s.name][0], s.foot[1] - cut[s.name][1]]}
+                   for s in sorted(self.sprites, key=lambda s: s.name)}
+        return sheet, {"size": list(size), "sprites": sprites}
 
-    def meta(self) -> dict:
-        placed, height = self.pack()
-        return {
-            "size": [self.width, height],
-            "sprites": {s.name: {"rect": [x, y, s.canvas.width, s.canvas.height], "foot": [s.foot[0], s.foot[1]]}
-                        for s, x, y in sorted(placed, key=lambda p: p[0].name)},
-        }
+    def _shelves(self, order: list, cut: dict, width: int) -> tuple[tuple[int, int], dict]:
+        """Bilderna i rader, de högsta först."""
+        placed, x, y, row, right = {}, 0, 0, 0, 0
+        for s in order:
+            x0, y0, x1, y1 = cut[s.name]
+            w, h = x1 - x0 + self.PAD, y1 - y0 + self.PAD
+            if x + w > width:
+                x, y, row = 0, y + row, 0
+            placed[s.name] = (x, y)
+            x += w
+            row, right = max(row, h), max(right, x)
+        return (right, y + row), placed

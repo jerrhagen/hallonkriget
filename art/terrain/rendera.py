@@ -3,6 +3,7 @@ Renderar terrängens bilder till game/art/terrain/.
 
     python art/terrain/rendera.py        # allt som har ändrats
     python art/render.py terrang         # samma sak, tillsammans med resten av grafiken
+    python art/terrain/rendera.py --packa   # lägger om bilderna i arken utan att rita om dem
 
 Varje liten bild renderas för sig, i flera processer, och klistras sedan in i sitt ark. Ett helt ark
 som en enda SVG tar många minuter, eftersom varje akvarellfilter då räknas över hela arkets yta.
@@ -64,15 +65,35 @@ def main() -> None:
     for name in textures:
         suffix = "" if name == "mark_brus" else "@2x"
         images[name].convert("RGB").save(OUT / f"{name}{suffix}.png", optimize=True)
+    pack(images)
+
+
+def pack(images: dict[str, Image.Image]) -> None:
+    """Arken och terrang.json."""
+    from terrain import terrang
+
+    where = {}
     for name, sheet in terrang.sheets().items():
-        placed, height = sheet.pack()
-        ark = Image.new("RGBA", (sheet.width * 2, height * 2))
-        for s, x, y in placed:
-            ark.paste(images[s.name], (x * 2, y * 2))
+        ark, where[name] = sheet.assemble(images)
         ark.save(OUT / f"{name}@2x.png", optimize=True)
-        print(f"  terrain/{name}: {len(placed)} bilder, {ark.width}×{ark.height}")
-    (OUT / "terrang.json").write_text(json.dumps(terrang.meta(), indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        print(f"  terrain/{name}: {len(sheet.sprites)} bilder, {ark.width}×{ark.height}, {ark.width * ark.height * 16 / 3 / 1e6:.1f} MB i spelet")
+    (OUT / "terrang.json").write_text(json.dumps(where, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+def packed() -> dict[str, Image.Image]:
+    """Bilderna ur arken som de ligger nu, var och en på sin egen yta igen."""
+    from terrain import terrang
+
+    where = json.loads((OUT / "terrang.json").read_text(encoding="utf-8"))
+    images = {}
+    for name, sheet in terrang.sheets().items():
+        ark = Image.open(OUT / f"{name}@2x.png").convert("RGBA")
+        for s in sheet.sprites:
+            (x, y, w, h), foot = where[name]["sprites"][s.name]["rect"], where[name]["sprites"][s.name]["foot"]
+            images[s.name] = Image.new("RGBA", (s.canvas.width * 2, s.canvas.height * 2))
+            images[s.name].paste(ark.crop((x * 2, y * 2, (x + w) * 2, (y + h) * 2)), (round(s.foot[0] - foot[0]) * 2, round(s.foot[1] - foot[1]) * 2))
+    return images
 
 
 if __name__ == "__main__":
-    main()
+    pack(packed()) if "--packa" in sys.argv else main()

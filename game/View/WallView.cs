@@ -137,13 +137,17 @@ public partial class WallView : Node2D
         }
     }
 
+    // Ytan som alla bitarna är ritade på (H och CY i art/terrain/murar.py), räknad från rutans mitt. I arket är det tomma bortskuret.
+    private const float Top = -116, Tall = 196;
+
     /// <summary>En bit av muren. share är hur stor del av den som syns, räknat nerifrån.</summary>
     private void Piece(string name, float share = 1)
     {
         if (share <= 0.02f) return;
         var s = TerrainArt.Get(name);
-        float hidden = 1 - share;
-        DrawTextureRectRegion(s.Texture, new Rect2(-s.Foot + new Vector2(0, s.Size.Y * hidden), new Vector2(s.Size.X, s.Size.Y * share)),
-            new Rect2(s.Region.Position + new Vector2(0, s.Region.Size.Y * hidden), new Vector2(s.Region.Size.X, s.Region.Size.Y * share)));
+        float hidden = Mathf.Max(0, Top + Tall * (1 - share) + s.Foot.Y), left = s.Size.Y - hidden;
+        if (left <= 0) return;
+        DrawTextureRectRegion(s.Texture, new Rect2(-s.Foot + new Vector2(0, hidden), new Vector2(s.Size.X, left)),
+            new Rect2(s.Region.Position + new Vector2(0, hidden * 2), new Vector2(s.Region.Size.X, left * 2)));
     }
 }
