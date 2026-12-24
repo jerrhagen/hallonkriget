@@ -204,7 +204,7 @@
     ],
     "deras_hem": [
       ["Varm mjölk", "Serveras på Storgården. {Antal} har kommit hem i förtid och vill inte säga varför."],
-      ["Hemkomst", "{Antal} från Storgården är tillbaka tidigare än väntat. De säger att det blev regn. Det blev inte regn."]
+      ["Hemkomst", "{Antal} från Storgården är tillbaka tidigare än väntat. De skyller på vädret. Vädret har inte velat kommentera saken."]
     ],
     "tog": [
       ["Upplysning", "{Huset} på Storgården har bytt ägare. Förfrågningar ställs till Torpet."],
