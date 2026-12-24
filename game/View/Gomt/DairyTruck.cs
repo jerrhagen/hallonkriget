@@ -7,7 +7,7 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Mejeribilen, som rådgivarna alltid har talat om: varje morgon utom söndag går den längs landsvägen, så att den är halvvägs när
-/// klockan är sex. Den väntar på den som står i vägen och tutar. Den tutar också på den som klickar.
+/// klockan är åtta. Den väntar på den som står i vägen och tutar. Den tutar också på den som klickar.
 /// </summary>
 public sealed partial class DairyTruckSecret : Secret
 {
@@ -67,7 +67,7 @@ public sealed partial class DairyTruckSecret : Secret
     public override void Tick()
     {
         if (_road is null || Drives) return;
-        // Halvvägs klockan sex: alltså ger den sig av så långt innan.
+        // Halvvägs klockan åtta: alltså ger den sig av så långt innan.
         int early = (int)(_road.Length / 2 / Speed * Second), then = Now + early;
         if (!GameClock.IsDairyTime(then) || GameClock.Day(then) == _day) return;
         _day = GameClock.Day(then);

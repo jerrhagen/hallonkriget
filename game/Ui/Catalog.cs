@@ -58,7 +58,7 @@ public static class Catalog
         ["lanthandeln"] = "Byter det gården gör mot kaffe och verktyg. Stängt på söndagar.",
         ["rosteriet"] = "Rostar säd till surrogatkaffe.",
         ["mjolkpallen"] = "Mejeribilen hämtar mjölken klockan åtta varje morgon utom på söndagen, och betalar med kaffe.",
-        ["skogshuggarkojan"] = "Fäller granar i närheten och planterar nya.",
+        ["skogshuggarkojan"] = "Fäller träd i närheten och planterar nya.",
         ["sagboden"] = "Sågar timmer till brädor.",
         ["vedboden"] = "Klyver timmer till ved.",
         ["stenrojarboden"] = "Röjer sten ur marken i närheten.",
@@ -98,7 +98,7 @@ public static class Catalog
 
     /// <summary>Vad som skiljer lägren: bara det som finns i spelet.</summary>
     public static string Describe(Faction faction) => faction == Faction.Torpet
-        ? "Börjar med höns och ett rosteri, och gör eget kaffe. Har en vedkatapult och en ko att rida på."
+        ? "Börjar med höns, och gör eget kaffe av säd. Har vedkatapult och en sadlad ko."
         : "Börjar med en ko, och får kaffe för mjölken. Har fläskkavalleri och traktor.";
 
     public static string Describe(BuildingDef def) => Lines.GetValueOrDefault(def.Id, "");
@@ -187,16 +187,21 @@ public static class Catalog
         row.Select(data.Building).Where(d => d.Buildable && d.AllowedFor(faction));
 
     /// <summary>
-    /// Yrkena lägret har användning för: bärare, hantlangare och rekryter först, sedan arbetarna i samma
-    /// ordning som husen står i byggfliken.
+    /// Yrkena under samma rubriker som husen i byggfliken, så att man letar på samma ställe i båda. De tre utan egen syssla i
+    /// ett hus står allra först: bäraren, hantlangaren och rekryten är de man lär upp flest av.
     /// </summary>
-    public static List<ProfessionDef> Professions(GameData data, Faction faction)
+    public static List<(string Name, List<ProfessionDef> Professions)> ProfessionGroups(GameData data, Faction faction)
     {
-        var list = data.Professions.Where(p => p.Role != PersonRole.Worker).ToList();
-        foreach (var (_, row) in BuildingGroups)
-        foreach (var def in Buildable(data, row, faction))
-            if (def.Worker is { } w && data.Professions[data.ProfessionIndex(w)] is var p && !list.Contains(p)) list.Add(p);
-        return list;
+        var groups = new List<(string Name, List<ProfessionDef> Professions)>();
+        foreach (var (name, houses) in BuildingGroups)
+        {
+            var list = new List<ProfessionDef>();
+            if (groups.Count == 0) list.AddRange(data.Professions.Where(p => p.Role != PersonRole.Worker));
+            foreach (var def in Buildable(data, houses, faction))
+                if (def.Worker is { } w && data.Professions[data.ProfessionIndex(w)] is var p && !list.Contains(p) && !groups.Any(g => g.Professions.Contains(p))) list.Add(p);
+            if (list.Count > 0) groups.Add((name, list));
+        }
+        return groups;
     }
 
     /// <summary>Kan varan komma till den här gården? Det andra lägrets maskiner och bensin visas inte.</summary>

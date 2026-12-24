@@ -197,6 +197,7 @@ public partial class Gard : Node2D
         if (Args.TryGetValue("bok", out var page)) _hud.OpenBook(BookTopic.Named(data, BookPage.Read(data), page));
         Open = this;
         SaveFiles.Photograph = TakePicture;
+        // Bara en match som just börjar från menyn: inte en laddad, inte en repris och inte ett prov.
         if ((Choice is not null || Args.ContainsKey("oppning")) && OpeningView.For(_match, _camera, GetViewportRect().Size) is { } opening)
         {
             _hud.Opening = opening;

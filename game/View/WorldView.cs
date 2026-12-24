@@ -312,6 +312,7 @@ public partial class WorldView : Node2D
     public void SetSelected(int buildingId)
     {
         foreach (var b in _buildings) b.Selected = b.Building.Id == buildingId;
+        _undergrowth.Chosen = buildingId < 0 ? null : _match.State.Buildings[buildingId];
         foreach (var w in _walls) w.Selected = w.Building.Id == buildingId;
     }
 
@@ -350,7 +351,7 @@ public partial class WorldView : Node2D
             if (!snap && person.Unit < 0 && (outside != was || view.DroppedOff)) Life.AtDoor(view, was && !outside, outside && !was);
         }
         Life.Tick();
-        _undergrowth.Tick(_people.Values, _view);
+        _undergrowth.Tick(_people.Values, _buildings, _view);
         // Efter att alla har flyttat sig men innan de som är borta plockas bort: den slagne ska gå att träffa.
         if (!snap) ShowEvents(state);
         SyncTraps();
