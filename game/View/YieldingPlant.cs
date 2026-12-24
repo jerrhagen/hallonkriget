@@ -14,7 +14,7 @@ public readonly record struct Opening(float X, float Half, float Knee, float Hea
 /// </summary>
 public abstract partial class YieldingPlant : Node2D
 {
-    protected const int Steps = 4;
+    protected const int Steps = 3;
 
     protected readonly Sprite2D Plant;
 
@@ -25,10 +25,19 @@ public abstract partial class YieldingPlant : Node2D
     private Color[] _colors = Array.Empty<Color>();
     private int[] _indices = Array.Empty<int>();
     private int _strip;
+    private float _unseen = Visibly;
+
+    /// <summary>Så långt, i punkter på kartan, ska något ha rört sig innan nätet ritas om. Mindre än så syns inte.</summary>
+    private const float Visibly = 0.35f;
+
+    /// <summary>Bildens skala och var foten står på kartan. Växten står still, så det läses en gång.</summary>
+    protected readonly Vector2 Size;
+    private readonly float _foot;
 
     protected YieldingPlant(Sprite2D plant)
     {
         Plant = plant;
+        (Size, _foot) = (plant.Scale, plant.Position.X);
         UseParentMaterial = true;
         plant.AddChild(this);
         // Utan ark ritar bilden inget själv, men allt annat på den gäller fortfarande
@@ -36,8 +45,8 @@ public abstract partial class YieldingPlant : Node2D
         plant.Texture = null;
     }
 
-    /// <summary>Foten på kartan och bildens skala: det som ligger i en öppning räknas om till bildens punkter.</summary>
-    protected float Local(float x) => (x - Plant.GlobalPosition.X) / Plant.Scale.X;
+    /// <summary>En plats på kartan i bildens punkter, åt sidan från foten.</summary>
+    protected float Local(float x) => (x - _foot) / Size.X;
 
     /// <summary>Flyttar växten en bit mot det läge öppningarna vill ha. Falskt när den har rest sig helt.</summary>
     public abstract bool Move(float seconds, List<Opening> openings);
@@ -62,6 +71,16 @@ public abstract partial class YieldingPlant : Node2D
         float away = at - to, push = (speed + pace * away) * seconds, fade = Mathf.Exp(-pace * seconds);
         at = to + (away + push) * fade;
         speed = (speed - pace * push) * fade;
+    }
+
+    /// <summary>Det som rörde sig mest flyttade sig så här långt. Sant när det är dags att rita om.</summary>
+    protected bool Stirred(float points)
+    {
+        _unseen += points;
+        if (_unseen < Visibly) return false;
+        _unseen = 0;
+        QueueRedraw();
+        return true;
     }
 
     // ---- Nätet: remsor av bilden, var och en Steps bitar hög ----

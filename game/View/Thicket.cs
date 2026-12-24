@@ -81,10 +81,14 @@ public sealed partial class Thicket : YieldingPlant
     /// <summary>Halva bredden på en revas blad, och hur långt en reva går att böja.</summary>
     private const float Leaves = 27, Furthest = 1.25f;
 
+    /// <summary>Så långt från roten är bladen ungefär, i punkter på kartan.</summary>
+    private const float Reach = 55;
+
     public override bool Move(float seconds, List<Opening> openings)
     {
         Gather(openings);
-        bool bent = false, moved = false;
+        bool bent = false;
+        float most = 0;
         for (int i = 0; i < _bush.Canes.Length; i++)
         {
             var (angle, fold) = Wanted(i);
@@ -94,9 +98,9 @@ public sealed partial class Thicket : YieldingPlant
             Ease(ref _angle[i], ref _speed[i], angle, pace, seconds);
             Ease(ref _fold[i], ref _foldSpeed[i], fold, fold > folded ? pace * 1.6f : pace * 0.7f, seconds);
             bent |= Mathf.Abs(_angle[i]) > 0.004f || _fold[i] > 0.004f;
-            moved |= Mathf.Abs(_angle[i] - before) > 0.0005f || Mathf.Abs(_fold[i] - folded) > 0.0005f;
+            most = Mathf.Max(most, Mathf.Abs(_angle[i] - before) + Mathf.Abs(_fold[i] - folded));
         }
-        if (moved) QueueRedraw();
+        Stirred(most * Reach);
         return bent || _gaps.Count > 0;
     }
 
@@ -104,7 +108,7 @@ public sealed partial class Thicket : YieldingPlant
     private void Gather(List<Opening> openings)
     {
         _gaps.Clear();
-        foreach (var o in openings) _gaps.Add((Local(o.X) - o.Half / Plant.Scale.X, Local(o.X) + o.Half / Plant.Scale.X, o.Knee / Plant.Scale.Y));
+        foreach (var o in openings) _gaps.Add((Local(o.X) - o.Half / Size.X, Local(o.X) + o.Half / Size.X, o.Knee / Size.Y));
         _gaps.Sort((a, b) => a.From.CompareTo(b.From));
         for (int i = _gaps.Count - 1; i > 0; i--)
         {

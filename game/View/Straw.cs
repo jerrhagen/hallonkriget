@@ -63,17 +63,17 @@ public sealed partial class Straw : YieldingPlant
 
     public override bool Move(float seconds, List<Opening> openings)
     {
-        bool bent = false, moved = Plant.RegionRect != _drawn;
-        float height = -Plant.Offset.Y;
+        bool bent = false;
+        float height = -Plant.Offset.Y, most = Plant.RegionRect != _drawn ? height : 0;
         for (int i = 0; i <= _columns; i++)
         {
             float low = 0, lean = 0;
             foreach (var o in openings)
             {
-                float away = (_tuft ? 0 : At(i)) - Local(o.X), half = o.Half / Plant.Scale.X;
+                float away = (_tuft ? 0 : At(i)) - Local(o.X), half = o.Half / Size.X;
                 float near = 1 - Mathf.SmoothStep(half, half + (_tuft ? 44 : 38), Mathf.Abs(away));
                 if (near <= 0) continue;
-                float down = near * (1 - Mathf.Clamp(o.Knee / Plant.Scale.Y / height, 0.26f, 0.85f)) * _ragged[i];
+                float down = near * (1 - Mathf.Clamp(o.Knee / Size.Y / height, 0.26f, 0.85f)) * _ragged[i];
                 if (down <= low) continue;
                 low = down;
                 float side = Mathf.Clamp(away / half, -1, 1);
@@ -85,12 +85,10 @@ public sealed partial class Straw : YieldingPlant
             Ease(ref _low[i], ref _lowSpeed[i], low, !rises ? 17 : _low[i] > Furrow ? 8 : 1.9f, seconds);
             Ease(ref _lean[i], ref _leanSpeed[i], lean, low > 0 ? 9 : 1.9f, seconds);
             bent |= _low[i] > 0.004f || low > 0 || Mathf.Abs(_lean[i]) > 0.1f;
-            moved |= Mathf.Abs(_low[i] - before) > 0.0005f || Mathf.Abs(_lean[i] - leaned) > 0.02f;
+            most = Mathf.Max(most, Mathf.Max(Mathf.Abs(_low[i] - before) * height, Mathf.Abs(_lean[i] - leaned)));
         }
         if (_laid is not null) _laid.Visible = Plant.Visible;
-        if (!moved) return bent;
-        QueueRedraw();
-        _laid?.QueueRedraw();
+        if (Stirred(most * Size.Y)) _laid?.QueueRedraw();
         return bent;
     }
 
@@ -144,7 +142,7 @@ public sealed partial class Straw : YieldingPlant
         {
             if (!IsInstanceValid(_row.Plant)) return;
             var (region, sheet) = (_row.Plant.RegionRect, _row.Sheet);
-            float ground = Behind / _row.Plant.Scale.Y, length = region.Size.Y * 0.8f;
+            float ground = Behind / _row.Size.Y, length = region.Size.Y * 0.8f;
             for (int i = 1; i < _row._columns; i += Every)
             {
                 float there = Mathf.SmoothStep(0.30f, 0.46f, _row._low[i]), x = _row.At(i);
