@@ -46,10 +46,10 @@
     { "tagning": "grannen", "slag": 8,
       "texter": [ { "text": "Grannen svarar med suggor." } ] },
 
-    { "tagning": "slaget", "slag": 6,
-      "texter": [ { "text": "14.10. Norra ängen. Utgången är oviss.", "till": 5 } ] },
-    { "tagning": "narstrid", "slag": 6, "stillbild": "5-slaget", "stillbild_vid": 0.6,
-      "texter": [ { "text": "Ingen skadas. Den som blir för sur går hem.", "fran": 1, "till": 5.75 } ] },
+    { "tagning": "slaget", "slag": 4,
+      "texter": [ { "text": "14.10. Norra ängen. Utgången är oviss.", "till": 3.75 } ] },
+    { "tagning": "narstrid", "slag": 8, "stillbild": "5-slaget", "stillbild_vid": 0.45,
+      "texter": [ { "text": "Ingen skadas. Den som blir för sur går hem.", "fran": 1.5, "till": 7.5 } ] },
     { "tagning": "rasten", "slag": 14, "stillbild": "6-rasten", "stillbild_vid": 0.42,
       "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 5, "till": 13.5 } ] },
 

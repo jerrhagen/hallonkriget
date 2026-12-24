@@ -24,8 +24,8 @@
     { "tagning": "honorna", "slag": 4, "texter": [ { "text": "Tio höns får syfingerborgar.", "fran": 0, "till": 4 } ] },
     { "tagning": "grannen", "slag": 4, "texter": [ { "text": "Grannen svarar med suggor.", "fran": 0, "till": 4 } ] },
     { "tagning": "slaget", "slag": 4, "texter": [ { "text": "14.10. Utgången är oviss.", "fran": 0.25 } ] },
-    { "tagning": "narstrid", "slag": 3 },
-    { "tagning": "rasten", "slag": 3, "ur": 2.6, "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 1.25, "till": 2.9 } ] },
+    { "tagning": "narstrid", "slag": 4 },
+    { "tagning": "rasten", "slag": 2, "ur": 3.0, "texter": [ { "text": "Klockan 15.00. Kaffe.", "fran": 0.25, "till": 1.9 } ] },
     { "tagning": "slutet", "slag": 8, "ur": 3,
       "texter": [
         { "namn": true, "fran": 0.25, "till": "slut" },

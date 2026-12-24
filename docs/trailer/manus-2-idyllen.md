@@ -19,8 +19,8 @@
 | 9 | 35,9–40,4 s | `honorna` | Höns-chocktruppen på nära håll, i sina fingerborgar | Jämn åkning | Tio höns får syfingerborgar. Frivilligt, uppges det. | Marschen, höns |
 | 10 | 40,4–45 s | `rafsorna` | Krattkompaniet på led: krattor av grenar, kaffekoppar och tesilar på huvudet | Åkning längs ledet, på nära håll | Krattkompaniet rycker in. Hjälm medtages hemifrån. | Marschen |
 | 11 | 45–49,5 s | `grannen` | Storgården rycker ut förbi mangårdsbyggnaden och grisstian: suggor med ryttare, och gässen efter | Går med suggorna | Grannen svarar med suggor. | Marschen, grisar och gäss |
-| 12 | 49,5–54,7 s | `slaget` | Suggorna stormar Torpets led med fällda lansar | Från ovan, sakta in | 14.10. Norra ängen. Utgången är oviss. | **Stridslåten börjar på klippet**, skott och räfsor |
-| 13 | 54,7–59,9 s | `narstrid` | Mitt i slaget, man mot man. De sura lommar redan hemåt | Jämn | Ingen skadas. Den som blir för sur går hem. | Stridslåten |
+| 12 | 49,5–53 s | `slaget` | Suggorna stormar Torpets led med fällda lansar | Från ovan, sakta in | 14.10. Norra ängen. Utgången är oviss. | **Stridslåten börjar på klippet**, skott och räfsor |
+| 13 | 53–59,9 s | `narstrid` | Mitt i slaget, man mot man. De sura lommar redan hemåt | Jämn | Ingen skadas. Den som blir för sur går hem. | Stridslåten |
 | 14 | 59,9–72,1 s | `rasten` | Två led går fram och ställer sig öga mot öga. Klockan slår. Alla sätter sig, på båda sidor, och Sixten sätter sig med | Stilla, sedan sakta in mot Torpets led. På höjden åker kameran från det ena ledet till det andra | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt vid 63,4 s.** Kyrkklockan, fåglar, kaffepannan. Sedan visan på ensam nyckelharpa |
 | 15 | 72,1–85 s | `slutet` | Båda gårdarna med snåret emellan, bilden bakom huvudmenyn | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. *(adressen)* | Gånglåtens fyra sista takter med hela kapellet, och efterklangen |
 

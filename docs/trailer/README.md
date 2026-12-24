@@ -21,6 +21,7 @@ export GODOT=/sökväg/till/Godot_v4.4.1-stable_mono_...
 python tools/trailer.py                          # båda filmerna i 1920×1080, till bygge/film/
 python tools/trailer.py --staende                # samma, 1080×1920 för mobilen
 python tools/trailer.py huvudfilm --utkast --stillbilder     # 1280×720, högst 25 MB, och de sex bilderna
+python tools/trailer.py kort --utkast --hogst 10            # den korta, och samma rad med --staende för mobilen
 python tools/trailer.py --adress "github.com/..."            # adressen på slutskylten
 ```
 
@@ -39,7 +40,7 @@ På en dator utan grafikkort tar huvudfilmen omkring fem minuter i 1280×720 med
 
 ## En film (`tools/film/*.json`)
 
-Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klippen måste vara lika många slag som musiken, annars säger verktyget ifrån.
+Allt räknas i **taktslag**, så att varje klipp sitter på ett slag. Klipp helst på taktens etta (slag 0, 4, 8 i en låt i fyrtakt): där finns nästan alltid ett anslag att klippa på, mitt i takten kan låten vara tyst. Klippen måste vara lika många slag som musiken, annars säger verktyget ifrån.
 
 - `musik`: styckena i ordning. `lat` är ett namn i `musik.json`, `fran_takt` och `takter` säger var i låten. `"slut": "tvart"` klipper av tvärt. `{ "tyst": 2.2, "slag": 2 }` är tystnad i 2,2 sekunder, räknad som två slag.
 - `klipp`: `tagning` och `slag`. `in` är sekunder av mjuk övertoning från klippet före (utan den är klippet hårt). `ur` hoppar över sekunder i början av tagningen. `svartvit: [4, 6]` är svartvitt med korn till slag 4 och färg från slag 6. `hus_varje: 1` låter matchen hoppa fram till nästa färdiga hus på varje slag, och `hus_per_gang: 2` två hus i taget. `stillbild` sparar en bild ur klippet, `stillbild_vid` är hur långt in (0–1).
