@@ -135,7 +135,8 @@ Aron såg det på klippet av huset som byggs: några stod och bankade med hammar
 - *Fasta platser.* Den ena bygger det som växer fram, den andra hjälper till från motsatt håll. Var och en står kvar ett par sekunder på varje plats, vänd mot huset. Finns ingen plats utom räckhåll för hammaren sågar den andra vid bocken eller hämtar virke (`BuildSite.Place`). Den som var där först behåller sin plats.
 - *Den som slår håller inne* medan en annan byggare går förbi framför.
 - *Den som väntar går åt sidan*, bredvid tomten, vänd mot bygget. Efter en stund lutar hen sig mot spaden, och varannan sätter sig till slut (`Crew.Wait`).
-- *För hand vid förrådet* har var och en sin egen plats på gräset, på var sin sida om gången, med en bunt framför sig. De sågar brädor med en bågsåg, förut med spaden, eller hugger sten.
+- *För hand vid förrådet* har var och en sin egen plats på gräset, på var sin sida om gången, med en bunt framför sig. De sågar brädor eller hugger sten.
+- *Hantlangaren sågar med en bågsåg*, också vid bocken på bygget. Förut var det med spaden.
 - *Grävarna syns.* På stora hus stod de förut bakom den nya marken de första sekunderna.
 
 **Mätt.** `--hammare` i Vyprov räknar hur ofta någon står inom räckhåll framför den som slår, gräver eller sågar:
