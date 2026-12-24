@@ -11,6 +11,33 @@ Aron har gått igenom det som har visats för honom till och med den 23 december
 
 Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
 
+## 2026-12-24: De som väntar slår inte på varandra (F29)
+
+Arons synpunkt på klippet "vila". Bara vyn; reglerna och `Replay.RulesVersion` är desamma. Före och efter står i `docs/stilprov/vantan-*.jpg` och `vantan-fore-efter.mp4`, och varje småsak i `vantan-smasaker.jpg`.
+
+**Varför det såg ut som slag.** I spelets vanliga avstånd är en dräng 50 bildpunkter hög och handen fyra. Då syns inte vad handen gör, bara att den rör sig, åt vilket håll och hur fort. Den som står bredvid är 30–60 bildpunkter bort.
+
+| Småsak | Vad man såg |
+| --- | --- |
+| Prata (dräng, pyssling) | Underarmen pumpade tre gånger mot den andre, som ofta stod med ryggen till. Det är slaget i Arons klipp |
+| Prata med spade (hantlangare) | Handen pumpade längs skaftet, och skaftet pekade 28 bildpunkter fram i midjehöjd, nästan fram till grannen |
+| Nicka | Ett ryck i huvudet strax efter att den andre hade pumpat: han fick ett slag |
+| Räfsan i backen (soldat) | Tre dunk på två sekunder |
+| Vinka | 171 bildpunkter i sekunden och elva vändningar. Ett riktigt slag med räfsan går i 181 för en pyssling |
+| Torka pannan, rätta mössan, skugga ögonen | Handen for fram i en båge på en knapp halv sekund. Framifrån låg armen över ansiktet |
+| Vända sig om | Den som bar spaden på axeln svängde runt och svepte skaftet förbi grannen |
+
+**Så är det nu:**
+
+- *Två som pratar har vänt sig mot varandra först.* En berättar med en öppen hand vid magen, den andre lyssnar, och sedan byter de. Två eller tre repliker, så tystnar de. Den som har något i händerna pratar med huvudet.
+- *Den som håller ett verktyg eller ett vapen rör det inte.* Soldaten lutar sig mot räfsan, och skaftet står still i backen. Ingen med skaft på axeln vänder sig om när någon står intill, och skaftet hålls brantare när man står still.
+- *Handen går upp intill kroppen* och stannar där en stund: i nacken, vid mössan, över ögonen. Ingen hand rör sig mot en granne som står tätt framför.
+- *Färre och lugnare.* I samma tio sekunder av samma klunga är det ungefär en tredjedel färre småsaker (23 mot 35), och grannar gör inte samma sak samtidigt. Borta är att gnugga händerna, stampa, nicka, titta upp med handen för ögonen och dunka räfsan i backen.
+- *Gränserna är mätta* och står i `art/people/vantark.py`: en hand går högst 95 bildpunkter i sekunden, når högst 24 fram och byter håll högst fyra gånger. Vinkningen får sju, för den är ovanför mössan. Prata gick från 83 till 27 bildpunkter i sekunden.
+- *Stridsprovet har fått `--visa=klunga`*, tjugo man och två grupper som väntar tätt, och `--smasaker`, som skriver ut vem som gör vad.
+
+**På andra ställen:** folket utanför stugan när matchen börjar hade samma fel och är det tydligaste före och efter. Kafferasten och gruppen som väntar hemma på gården sitter med sina koppar, och där fanns inget att ändra. Rekryterna väntar inne i logen och eleverna i Lillstugan, så där syns ingen kö.
+
 ## 2026-12-24: Det gömda (F12)
 
 Ett tjugotal små saker belönar den som klickar, väntar och tittar. Vilka de är och hur de hittas står i `docs/gomt.md`, med en varning överst, och bilderna heter `docs/stilprov/gomt-*`. Ändringsloggen säger bara att det finns något.

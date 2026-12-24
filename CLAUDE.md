@@ -59,6 +59,8 @@ python3 art/byggprov.py smedjan_torpet   # bygget av ett hus i tolv bilder, i ar
 python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)
 dotnet run --project sim.cli -c Release -- uppdrag gassen     # ett uppdrag i kampanjen med sin spelplan (--karta, --passiv; utan namn: alla)
 python3 art/render.py               # SVG -> PNG (kräver: pip install resvg-py pillow numpy)
+python3 art/people/vantark.py       # mäter småsakerna hos den som väntar: ingen får se ut som ett slag (--ark ut.png ritar dem)
+python3 art/people/bara_rorelser.py # folkets rörelser i folk_rig.json ur källorna, utan att arken ritas om
 python tools/trailer.py             # spelar in filmen om spelet: tagningar, skyltar, klipp, musik -> bygge/film/ (docs/trailer/README.md)
 python tools/exportera.py           # exporterar till Windows, Mac och Linux i bygge/ (kräver Godots exportmallar)
 python tools/provstart.py bygge/Hallonkriget-0.9.0-windows.zip --namn=windows   # startar ett färdigt paket som en kompis gör

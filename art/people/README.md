@@ -27,7 +27,9 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
 | `rorelser.py` | Folkets skelett, gång, vila, arbete, skytte och kafferast |
 | `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
-| `gester.py` | Småsakerna i väntan (klia sig, dra upp byxorna, gäspa, armarna i kors) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
+| `gester.py` | Småsakerna i väntan (prata och lyssna, klia sig, gäspa, titta på molnen, luta sig mot räfsan) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
+| `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
+| `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
@@ -47,7 +49,10 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 - **Ett slag**: en rad i `SLAG` i `stridsrorelser.py`. Tabellerna anger bildrutor: ansats, träff (`slag`) och återgång. Heter det som ett annat med `_2`, `_3`
   på slutet blir det en variant av det, och vyn växlar mellan dem. Framifrån och bakifrån svänger vapnet i djupled genom skaftets skala.
 - **En gest**: en funktion i `gester.py` som börjar och slutar i vila, in i `gester()` med benen den rör (`ben`). `_f` och `_b` är vilken hand; `framfor` säger vilka
-  armar som ritas framför ansiktet. Vilka gester som passar vem står i `game/View/Fidgets.cs`. Titta med `Stridsprov.tscn -- --visa=vila`.
+  armar som ritas framför ansiktet. Vilka gester som passar vem står i `game/View/Fidgets.cs`.
+  Handen är fyra bildpunkter i spelets vanliga avstånd, och den som står bredvid är trettio bort. Därför: handen går upp intill kroppen och stannar där, den rör sig inte
+  fram och tillbaka framför någon, och den som håller ett verktyg rör bara huvudet och kroppen. `python3 art/people/vantark.py` mäter det.
+  Titta med `Stridsprov.tscn -- --visa=klunga --smasaker` (tätt med folk, och vad var och en gör skrivs ut) och `--visa=vila`.
 
 - **En gångart**: `Takt` i `rorelser.py`. Foten som är nere flyttas rakt bakåt i markens fart, så att den står still när figuren går.
   `ga_`, `lunka_` och `spring_` finns för varje sätt att hålla händerna; `Klippdocka.Walk(fart)` väljer.

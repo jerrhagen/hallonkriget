@@ -267,8 +267,8 @@ public partial class Stridsprov : Node2D
     {
         foreach (int i in Enumerable.Range(0, 20))
             Set((Person)Call(State, "SpawnPerson", (byte)(i / 10), i % 5 == 4 ? PersonRole.Laborer : PersonRole.Carrier, At(i < 10 ? -3 : 2, -1))!, nameof(Person.Mood), 90);
-        Squad(0, "rafsbrigaden", 6, At(-5, 2), East, 3);
-        Squad(1, "hogaffelgardet", 6, At(5, 2), South, 3);
+        Squad(0, "rafsbrigaden", 6, At(-4, 2), East, 3);
+        Squad(1, "hogaffelgardet", 6, At(4, 2), South, 3);
     }
 
     private void March()
