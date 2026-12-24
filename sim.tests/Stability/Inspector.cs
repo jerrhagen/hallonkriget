@@ -165,6 +165,13 @@ public sealed class Inspector
             }
             if (p.Plate >> s.Data.Foods.Count != 0) Say($"{Name(p)} har ätit mat som inte finns: {p.Plate}", $"tallrik{p.Id}");
         }
+        // Lassen mellan lagkamrater.
+        foreach (var parcel in s.Parcels)
+        {
+            if (parcel.From >= s.Players.Count || parcel.To >= s.Players.Count || !s.AreTeammates(parcel.From, parcel.To)) Say($"ett lass går från gård {parcel.From} till gård {parcel.To}, som inte är lagkamrater", $"lass{parcel.From}/{parcel.To}");
+            if (parcel.Good < 0 || parcel.Good >= s.Data.Goods.Count || parcel.Count < 1 || parcel.Count > GameState.ParcelMax) Say($"ett lass med {parcel.Count} av vara {parcel.Good}", $"lassvara{parcel.From}/{parcel.ArrivesAt}");
+            if (parcel.ArrivesAt < s.TickCount || parcel.ArrivesAt > s.TickCount + GameState.ParcelTicks) Say($"ett lass som ska vara framme vid tick {parcel.ArrivesAt}", $"lasstid{parcel.From}/{parcel.ArrivesAt}");
+        }
         foreach (var b in s.Buildings)
             if (b.Def.Seats > 0 && s.SeatsTaken(b) > b.Def.Seats) Say($"{s.SeatsTaken(b)} sitter vid {Name(b)}, som har {b.Def.Seats} platser", $"platser{b.Id}");
 

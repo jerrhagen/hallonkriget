@@ -64,6 +64,7 @@ public sealed class GoodsLedger
         public Dictionary<TilePoint, int> Gravel = new();
         public Dictionary<int, (int Good, int Count, PersonJob Job)> Hands = new();
         public Dictionary<int, (int Good, int Count)[]> Trays = new();
+        public List<Parcel> Parcels = new();
     }
 
     private Snapshot Take()
@@ -109,6 +110,12 @@ public sealed class GoodsLedger
         for (int i = 0; i < s.Players.Count; i++)
             if (s.ScoutOf(i) is { Carrying: >= 0 } scout) snap.World[scout.Carrying]++;
         foreach (var d in s.Dropped) snap.World[d.Good] += d.Count;
+        // Lassen som är på väg mellan lagkamrater: borta ur förrådet på en gång, framme efter en halv minut.
+        foreach (var parcel in s.Parcels)
+        {
+            snap.World[parcel.Good] += parcel.Count;
+            snap.Parcels.Add(parcel);
+        }
         foreach (var site in s.GravelSites)
         {
             snap.Gravel[site.Tile] = site.Stone;
@@ -177,6 +184,9 @@ public sealed class GoodsLedger
         foreach (var (id, tray) in was.Trays)
             if (!now.Hands.ContainsKey(id))
                 foreach (var (good, count) in tray) Allow(good, count, "en rekryt med en gammal bricka gick upp i en katapult");
+        // Ett lass som är framme när varken mottagaren eller avsändaren har ett förråd kvar har ingenstans att ta vägen.
+        foreach (var parcel in was.Parcels)
+            if (!now.Parcels.Contains(parcel) && !HasStore(parcel.To) && !HasStore(parcel.From)) Allow(parcel.Good, parcel.Count, "ett lass kom fram när ingen av de två hade ett förråd kvar");
         // Den som bär något till ett hus som är rivet, eller ett grus som är avbeställt, och inte har något förråd kvar att gå till.
         foreach (var (id, held) in was.Hands)
             if (held.Count > 0 && held.Job == PersonJob.ToDropoff && s.People.FirstOrDefault(p => p.Id == id) is { CarryingCount: 0 } p && !HasStore(p.Owner))

@@ -29,6 +29,31 @@ public class GoodsLedgerTests(ITestOutputHelper output)
         });
     }
 
+    /// <summary>
+    /// Två lag på Hallonbacken som skickar lass till varandra en gång i minuten, och en spelare som trycker på allt. Lasset är
+    /// borta ur förrådet på en gång och framme efter en halv minut: under tiden finns det i GameState.Parcels.
+    /// </summary>
+    [Fact]
+    public void NothingAppearsOrVanishesBetweenTeammates()
+    {
+        int rounds = LongMatchTests.Rounds, minutes = rounds > 0 ? 120 : 40, sent = 0;
+        Run(Enumerable.Range(0, Math.Max(1, rounds)).ToList(), i =>
+        {
+            var state = LongMatchTests.TeamMatch(TestData.Map("hallonbacken"), i, (Difficulty)((i + 1) % 3));
+            var random = new RandomCommands((ulong)(500 + i), percent: 6);
+            var loads = new Determinism.Rng((ulong)(40 + i));
+            return ($"lag {i}", state, () =>
+            {
+                Interlocked.Add(ref sent, state.Events.Count(e => e.Kind == Hallonkriget.Sim.Events.GameEventKind.ParcelSent));
+                var commands = random.Next(state, _ => true);
+                LongMatchTests.SendLoads(state, commands, loads);
+                return commands;
+            }, minutes * 600);
+        });
+        output.WriteLine($"{sent} lass");
+        Assert.True(sent > 50, $"Bara {sent} lass skickades, så lassen prövades knappt");
+    }
+
     [Fact]
     public void NothingAppearsOrVanishesInAMission()
     {

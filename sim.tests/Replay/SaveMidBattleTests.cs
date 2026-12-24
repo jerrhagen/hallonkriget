@@ -16,7 +16,11 @@ namespace Hallonkriget.Sim.Tests.Replay;
 public class SaveMidBattleTests(ITestOutputHelper output)
 {
     /// <summary>Matcher att leta i. Balansen ändras, så vilka som hamnar där är inte givet: två räcker.</summary>
-    private static readonly (string Map, int Index)[] Candidates = { ("myrbacken", 9), ("slatten", 5), ("myrbacken", 3), ("grannarna", 7), ("myrbacken", 11), ("slatten", 3), ("grannarna", 1) };
+    private static readonly (string Map, int Index)[] Candidates =
+    {
+        ("slatten", 14), ("myrbacken", 9), ("skogstjarnen", 6), ("grannarna", 6), ("myrbacken", 6), ("slatten", 13), ("grannarna", 13), ("slatten", 5), ("myrbacken", 11),
+        ("slatten", 12), ("grannarna", 3), ("skogstjarnen", 5),
+    };
 
     [Fact]
     public void ASaveWhileTheThicketIsHeldAndAGroupStormsLoadsToTheSameMatch()
@@ -101,13 +105,14 @@ public class SaveMidBattleTests(ITestOutputHelper output)
     /// under de första fjorton minuterna; här laddas det sent också, när arméerna möts.
     /// </summary>
     [Theory]
-    [InlineData("grannarna", 7)]
-    [InlineData("skogstjarnen", 9)]
-    [InlineData("hallonbacken", 5)]
-    public void AMatchLoadedFromItsSnapshotAgainAndAgainIsTheSameMatch(string mapId, int index)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AMatchLoadedFromItsSnapshotAgainAndAgainIsTheSameMatch(int which)
     {
-        if (LongMatchTests.Rounds == 0 && mapId == "hallonbacken") return;
+        if (LongMatchTests.Rounds == 0 && which == 2) return;
         int minutes = LongMatchTests.Rounds > 0 ? 90 : 40;
+        var (mapId, index) = which == 2 ? ("hallonbacken", 5) : LongMatchTests.MatchesWithFighting(minutes, 2000)[which];
         var map = TestData.Map(mapId);
         var alone = LongMatchTests.Match(map, index, Difficulty.Hard);
         var loaded = LongMatchTests.Match(map, index, Difficulty.Hard);
@@ -125,6 +130,6 @@ public class SaveMidBattleTests(ITestOutputHelper output)
             loads++;
         }
         output.WriteLine($"{mapId} {index}: {loads} laddningar, strid i {fights} tick");
-        Assert.True(loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite. Välj en annan match: balansen har ändrats");
+        Assert.True(loads > 100 && fights > 1000, $"{loads} laddningar och strid i {fights} tick: provet prövade för lite");
     }
 }

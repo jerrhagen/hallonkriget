@@ -25,14 +25,16 @@ public class ScratchTests(ITestOutputHelper output)
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
     [Theory]
-    [InlineData("grannarna", 7)]
-    [InlineData("skogstjarnen", 9)]
-    [InlineData("hallonbacken", 5)]
-    public void WhatIsCountedAgainInEveryTickCarriesNothingOver(string mapId, int index)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void WhatIsCountedAgainInEveryTickCarriesNothingOver(int which)
     {
-        // Matcher där det slåss, stormas och hålls ett snår. Med HALLON_LANGKORNING också den stora kartan, och längre.
-        if (LongMatchTests.Rounds == 0 && mapId == "hallonbacken") return;
+        // Två matcher där det slåss, stormas och hålls ett snår. Med HALLON_LANGKORNING också den stora kartan, och längre.
+        if (LongMatchTests.Rounds == 0 && which == 2) return;
         int minutes = LongMatchTests.Rounds > 0 ? 90 : 40;
+        var (mapId, index) = which == 2 ? ("hallonbacken", 5) : LongMatchTests.MatchesWithFighting(minutes, 2000)[which];
+        output.WriteLine($"{mapId} {index}");
         var (differs, fights, why) = Play(mapId, index, minutes, Fields);
         output.WriteLine($"strid i {fights} tick");
         if (differs >= 0)
@@ -41,7 +43,7 @@ public class ScratchTests(ITestOutputHelper output)
                 .Select(r => $"{r.Field} (tick {r.Run.Differs}{r.Run.Why})").ToList();
             Assert.Fail($"Olika tillstånd vid tick {differs}{why}: arbetsminne lästes innan det räknades om. Var för sig: {(guilty.Count > 0 ? string.Join(", ", guilty) : "inget ensamt")}");
         }
-        Assert.True(fights > 2000, $"Det slogs bara i {fights} tick, så stridens arbetsminne prövades knappt. Välj en annan match: balansen har ändrats");
+        Assert.True(fights > 2000, $"Det slogs bara i {fights} tick, så stridens arbetsminne prövades knappt");
     }
 
     /// <summary>Första ticket där matchen med skräp i fälten skiljer sig från den utan, eller -1.</summary>

@@ -29,6 +29,25 @@ public class InspectionTests(ITestOutputHelper output)
         });
     }
 
+    /// <summary>Två lag som skickar lass till varandra, och en spelare som trycker på allt: också det HumanReturns och SendGoods gör.</summary>
+    [Fact]
+    public void TheStateHoldsTogetherWithTeams()
+    {
+        int rounds = LongMatchTests.Rounds, minutes = rounds > 0 ? 120 : 25;
+        Run(Enumerable.Range(0, Math.Max(1, rounds)).ToList(), i =>
+        {
+            var state = LongMatchTests.TeamMatch(TestData.Map(i % 2 == 0 ? "hallonbacken" : "grannarna"), i + 1, (Difficulty)(i % 3));
+            var random = new RandomCommands((ulong)(900 + i), percent: 6);
+            var loads = new Determinism.Rng((ulong)(60 + i));
+            return ($"lag {i}", state, () =>
+            {
+                var commands = random.Next(state, _ => true);
+                LongMatchTests.SendLoads(state, commands, loads);
+                return commands;
+            }, minutes * 600);
+        });
+    }
+
     [Fact]
     public void TheStateHoldsTogetherInAMission()
     {
