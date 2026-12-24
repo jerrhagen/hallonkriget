@@ -6,27 +6,28 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 Första delen (23 december, längre ner) gällde simuleringen, sparfilen och vyn. Den här gäller det en kompis märker: hur stort paketet är, hur fort det startar, hur mycket minne det tar, och om det håller hela vägen. `sim/` och `data/` är inte rörda, så reglerna och de två GoldenHash är desamma som på main.
 
-**En lång match kraschade.** Godot 4.4 går sönder när en bildruta ritar precis så många ting som motorns buffert rymmer, 16 384 eller en jämn multipel: partierna blir kvar och ritas ur nästa bildrutas buffert. Det går att visa i ett projekt med en enda nod (16 383 och 16 385 går bra, 16 384 kraschar varje gång). På `hallonbacken` med fyra gårdar låg spelet på 18 000 till 22 000 efter en timme och passerade gränsen på vägen dit, och båda långa körningarna, med och utan grenens ändringar, föll efter 40 till 60 minuter. Nästan allt var minikartans stigar: motorns egna mjuka streck blir tre ting var. Nu ritas de i ett svep (`InkBatch`), en bildruta har som mest haft 6 800 ting, och bufferten rymmer 32 768 (`item_buffer_size` i `project.godot`). `tools/matspelet.py` säger till om det närmar sig hälften.
+**En lång match kraschade.** Godot 4.4 går sönder när en bildruta ritar precis så många ting som motorns buffert rymmer, 16 384 eller en jämn multipel: partierna blir kvar och ritas ur nästa bildrutas buffert. Det går att visa i ett projekt med en enda nod (16 383 och 16 385 går bra, 16 384 kraschar varje gång). På `hallonbacken` med fyra gårdar låg spelet på 18 000 till 22 000 efter en timme och passerade gränsen på vägen dit, och båda långa körningarna, med och utan grenens ändringar, föll efter 40 till 60 minuter. Nästan allt var minikartans stigar: motorns egna mjuka streck blir tre ting var. Nu ritas de i ett svep (`InkBatch`), en bildruta har som mest haft 7 200 ting, och bufferten rymmer 32 768 (`item_buffer_size` i `project.godot`). `tools/matspelet.py` säger till om det närmar sig hälften.
 
-Före är main (`ee42cfe7`, med första delen, kullarna och felsökningen), efter är grenen, mätt med samma verktyg på samma dator: Linux, fyra kärnor, inget grafikkort. Matchen är fyra datorer på `hallonbacken`, frö 6. En bildruta får ta 16,7 ms.
+Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter är grenen, mätt med samma verktyg på samma dator: Linux, fyra kärnor, inget grafikkort. Matchen är fyra datorer på `hallonbacken`, frö 6.
 
 | | Före | Efter |
 | --- | --- | --- |
-| Paketet att hämta, Windows / Mac / Linux | 226 / 276 / 218 MB | 169 / 210 / 162 MB |
+| Paketet att hämta, Windows / Mac / Linux | 226 / 276 / 218 MB | 170 / 211 / 163 MB |
 | Från start till menyns första bild, i det färdiga spelet | 2 378 ms | 2 061 ms |
-| Från Fortsätt till att gården syns, en timme in, medel av nio | 2 043 ms | 1 562 ms |
-| Eget arbete i en bildruta, ny match: medel / 99 % / sämsta | 2,8 / 7,9 / 12,3 ms | 2,8 / 8,3 / 18,8 ms |
-| Efter två timmar, nära (1,7) | 3,0 / 7,8 / 9,9 ms | 3,3 / 7,8 / 11,8 ms |
-| Efter två timmar, helt utzoomat (0,2) | 4,8 / 9,0 / 10,5 ms | 4,7 / 8,8 / 13,8 ms |
-| Ritningen av en bildruta utan grafikkort: ny match / nära / utzoomat | 218 / 190 / 300 ms | 107 / 103 / 153 ms |
-| Ritade ting i en bildruta efter två timmar: nära / utzoomat | 24 076 / 30 187 | 677 / 6 788 |
-| Bilder i minnet: menyn / ny match / två timmar | 243 / 309 / 424 MB | 205 / 271 / 385 MB |
+| Från Fortsätt till att gården syns, en timme in, medel av åtta | 3 810 ms | 2 748 ms |
+| Eget arbete i en bildruta, ny match: medel / 99 % / sämsta | 4,2 / 14,8 / 22,0 ms | 4,2 / 14,0 / 20,0 ms |
+| Efter två timmar, nära (1,7) | 5,8 / 11,2 / 19,0 ms | 6,5 / 12,2 / 13,4 ms |
+| Efter två timmar, helt utzoomat (0,2) | 8,8 / 16,4 / 18,2 ms | 9,1 / 14,8 / 15,8 ms |
+| Ritningen av en bildruta utan grafikkort: ny match / nära / utzoomat | 530 / 450 / 782 ms | 271 / 285 / 455 ms |
+| Ritade ting i en bildruta efter två timmar: nära / utzoomat | 23 912 / 30 147 | 513 / 6 730 |
+| Bilder i minnet: menyn / ny match / två timmar | 243 / 266 / 441 MB | 205 / 229 / 404 MB |
 | Bilder i menyn efter en spelad match | 310 MB | 217 MB |
 
-- Det egna arbetet i en bildruta är alltså detsamma, inom vad mätningen klarar. Den sämsta bildrutan i en ny match har legat mellan 10 och 19 ms i alla mätningar, i main och på grenen. Ritningen är det som har blivit billigare: minikartans streck och markens shader.
-- Paketens "före" är `0702a28`, före F19. Tiden till menyn och minnet i menyn är mätta innan kullarna kom in.
+- *Det egna arbetet i en bildruta är inte bättre än förut.* Det är 3 till 12 procent dyrare i medel efter två timmar, och det sämsta är lägre. Ritningen är det som har blivit billigare: minikartans streck och markens shader.
+- *Datorn i molnet byttes under arbetet, mot en som är ungefär hälften så snabb.* Jämför därför bara inom en rad. På den första var Fortsätt 2 043 ms före och 1 562 efter, och det egna arbetet 99 bildrutor av 100 under 9 ms; då var dygnets ljus inte med. På den långsamma klaras inte målen för Fortsätt (2 s) och för det egna arbetet (12 ms). Hur en vanlig bärbar dator ligger till vet vi först när någon provar.
+- Paketens "före" är `0702a28`, före F19. Tiden till menyn och minnet i menyn är mätta på den första datorn, innan kullarna kom in.
 - Före F19 spelades reprisen upp när man tryckte på Fortsätt, och då tog samma sak 15–16 sekunder.
-- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna: inga fel i loggen. C# ligger på 49–52 MB från minut 10. Bilderna växer med husen, från 251 MB till 406 efter 70 minuter.
+- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna men före dygnets ljus: inga fel i loggen. C# ligger på 49–52 MB från minut 10. Bilderna växer med husen, från 251 MB till 406 efter 70 minuter.
 
 **Storleken.**
 
@@ -43,6 +44,7 @@ Före är main (`ee42cfe7`, med första delen, kullarna och felsökningen), efte
 - *Husens stomme och tidkarta* behövs bara medan ett hus byggs, rivs eller rasar. De låg kvar för alltid; nu släpps de när ingen behöver dem, och resten av husen när man lämnar gården. Bilderna hör till filen (`game/View/HousePictures.cs`), för två varianter kan ha samma stomme.
 - *Husens varianter (frågan från F27):* de delar stommen och kvarnens vingar med grundhuset, och en variant läses först när det står ett sådant hus på kartan. Alla på en gång är som mest 106 MB varianter till 110 MB grundhus. Två varianter är exakt lika sitt grundhus och kan ritas om eller tas bort: `kafferepet_storgarden_b` och `maskinhallen_storgarden_b`.
 - *Två fällor i Godot 4.4.* Efter `Dispose()` på en resurs som någon fortfarande har ger `GD.Load` tillbaka samma döda objekt. Och samlas en bild som skräp i samma stund som filen läses in igen kommer felet `Handle is not initialized`, i ett litet prov också en krasch. Grenen tvingade först fram en samling när bilderna skulle bort, och slumpklicken fångade felet. Nu avslutas en husbild på huvudtråden när ingen annan har den. Efter det: 56 000 slumpade klick utan ett fel, med samma frön.
+- *Felet kom tillbaka en gång,* när det färdiga paketet provades på Mac med Intel (körning 51656325769): `Handle is not initialized` i loggen vid den andra starten. Spelet gick vidare och slutade som det skulle. Det gick inte att få fram här, varken på grenen (162 starter) eller på main (30), också när skräpsamlingen var inställd att gå mycket oftare än vanligt. Orsaken är alltså inte bevisad. Men byggflikens ikoner läste husens filer, släppte dem till skräpsamlaren och lät dem läsas igen när husen byggdes, och det är just vad som utlöser felet. Nu går de genom `HousePictures.Look`, och varor, symboler, pekare och markens brus hålls kvar av `Pictures`. Paketet har sedan startat utan fel på alla fyra systemen, två gånger på vart och ett. Kommer det igen skriver `tools/provstart.py` nu när varje rad kom.
 
 **Vad kullarna (F16) kostar.** Mätt på grenen strax före och strax efter sammanslagningen, på samma dator.
 
@@ -51,7 +53,11 @@ Före är main (`ee42cfe7`, med första delen, kullarna och felsökningen), efte
 - *Ritningen* blev 45–76 procent dyrare utan grafikkort. Markens shader slog upp höjden tjugo gånger i varje bildpunkt för att räkna ut lutningen. Nu ligger lutningen färdig i höjdbilden och det räcker med fyra. Kvar är 14–41 procent, troligen mest nätets punkter, som ett grafikkort ritar nästan gratis.
 - *Varje gång ett bygge jämnade marken* gjordes nätet för hela kartan om, och bildrutan tog 10 ms extra. Nu flyttas bara punkterna som ändrats, och det tar 2–4. 21 omgrävningar på tre kartor gav exakt samma nät som ett nybyggt.
 - *Ticket* är oförändrat på regelversion 25: 32, 184, 265 och 308 µs per halvtimme i två timmar, det dyraste 7,6 ms.
+- *Avsatserna och berget (andra delen)* kostar 0–5 procent i ritningen och 5–20 procent i det egna arbetet efter en timme.
+- *Höjdbilden åt markens shader* har bytt innehåll: rött och grönt är lutningen, blått krökningen och alfa höjden (`Relief.HeightImage`).
 - *En sammanslagning kan ta sönder en shader utan att git, bygget eller testerna märker det.* Båda grenarna hade ändrat `mark.gdshader`, och marken försvann. Titta på en bild efter varje sammanslagning som rör en shader. `tools/slumpklick.py` och `tools/provstart.py` säger också till.
+
+**Vad dygnets ljus (F15) kostar,** mätt på samma sätt: 19–30 procent i ritningen och 0,7–1,6 ms av det egna arbetet i en bildruta, 4 ritanrop och 3–7 MB bilder. Markens shader frågar ljuskartan nio gånger i varje bildpunkt. Känns spelet trögt på en dator med svagt grafikkort är det där man ska börja. Mätaren såg inte heller det här, för ljuskartan görs strax före ritningen; nu skickar `Matare.cs` motorns egen signal.
 
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 
@@ -70,7 +76,7 @@ Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,
 
 **Provat och förkastat:** att skära bort tomrummet kring träd och småsaker (10 MB, men lövens shader läser utanför kanten), bilder i grafikkortets eget format (sämre utseende, större filer och osäkert stöd på Mac), och att skära husens bilder (12 procent). Buskarna som viker undan (F30) är inte rörda: ritanropen är desamma efter två timmar, och de kostar bara där någon står i snåret.
 
-**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen för Windows, Linux och Mac med Intel startade i GitHub Actions med kullarna (körning 51641408496, `d430d3ff`), och Mac med Apple-processor strax innan (51619707864, `cd20e19`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
+**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen startade i GitHub Actions på Windows, Linux, Mac med Intel och Mac med Apple-processor (körning 51662055707, `5da3fc18`), men ingen har spelat en lång match i dem på ett riktigt grafikkort. Långkörningen är inte omkörd med dygnets ljus.
 
 ## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
 

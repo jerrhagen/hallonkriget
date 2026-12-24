@@ -111,7 +111,7 @@ Kartfilernas format (mjuka former, symmetri, höjder, namn) står i `sim/Map/REA
 
 Efter `art/render.py`: nya 2×-bilder ska ha `mipmaps/generate=true` i sin `.import`-fil. Kör `python tools/bildformat.py` när en ny bild har importerats: husen, marken och de stora menybilderna packas med hög kvalitet i stället för förlustfritt (`--kontrollera` säger om något är fel, och exporten varnar).
 
-Det som ritas i hundratal (streck, prickar, tecken) läggs i ett svep med `game/Ui/InkBatch.cs`. Motorn kraschar när en bildruta ritar precis så många ting som bufferten rymmer (`item_buffer_size` i `game/project.godot`, 32 768); spelet ligger på högst en femtedel, och `tools/matspelet.py` säger till om det blir för många. En resurs som kan läsas in igen får aldrig `Dispose()` (Godot ger tillbaka samma döda objekt), och tvinga aldrig fram en skräpsamling medan bilder läses. Husens bilder släpps av `game/View/HousePictures.cs`; spara dem inte i ett fält.
+Det som ritas i hundratal (streck, prickar, tecken) läggs i ett svep med `game/Ui/InkBatch.cs`. Motorn kraschar när en bildruta ritar precis så många ting som bufferten rymmer (`item_buffer_size` i `game/project.godot`, 32 768); spelet ligger på ungefär en femtedel, och `tools/matspelet.py` säger till om det blir för många. En resurs som kan läsas in igen får aldrig `Dispose()` (Godot ger tillbaka samma döda objekt), och tvinga aldrig fram en skräpsamling medan bilder läses. Husens bilder släpps av `game/View/HousePictures.cs`; spara dem inte i ett fält.
 
 Bara det av .NET som spelets kod når följer med i det färdiga spelet (`game/Ramverket.targets`, räknas ut vid varje export). Hämtas något ur ramverket bara med ett namn i en text, så att ingen referens syns, måste det stå där.
 
