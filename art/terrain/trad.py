@@ -367,7 +367,7 @@ def _torrtall(c: Canvas, cx: float, foot: float, h: float, v: int) -> None:
 
 
 def sheet() -> Sheet:
-    s = Sheet(1900)
+    s = Sheet()
     # Fullvuxna granar: hög och smal, bred och tät, sned, gles med torra kvistar, dubbeltoppens granne.
     full = [(236, 104, 11, 0, 0.0, 2), (212, 120, 9, 3, 0.0, 1), (222, 100, 10, -11, 0.12, 3), (196, 96, 9, 5, 0.35, 5), (246, 114, 11, 6, 0.06, 2), (186, 108, 8, -4, 0.0, 1)]
     for i, (h, w, tiers, lean, thin, dead) in enumerate(full):

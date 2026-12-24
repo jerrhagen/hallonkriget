@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Map;
@@ -7,8 +8,8 @@ using static Hallonkriget.Game.View.WorldView;
 
 namespace Hallonkriget.Game.View;
 
-/// <summary>En bild som ligger platt på marken. Layer 0 är skuggor och pölar, 1 resten.</summary>
-public readonly record struct GroundItem(TerrainSprite Sprite, Vector2 Position, float Scale, int Layer);
+/// <summary>En bild som ligger platt på marken. Layer 0 är skuggor och pölar, 1 resten. Turn vrider den kring foten, i radianer.</summary>
+public readonly record struct GroundItem(TerrainSprite Sprite, Vector2 Position, float Scale, int Layer, float Turn = 0);
 
 /// <summary>Åkerrutans steg. Bilderna heter aker_plojd, aker_sadd, aker_vaxande, aker_sad, aker_potatis och aker_stubb.</summary>
 public enum FieldStage { Plowed, Sown, Growing, RipeGrain, GrowingPotato, RipePotato, Stubble }
@@ -27,11 +28,39 @@ public sealed class TerrainProps
 
     private readonly GameMap _map;
     private readonly MarkField _field;
+    private readonly FirstMap _first;
+    private readonly Woods _woods;
+    private readonly Countryside _country;
 
-    public TerrainProps(GameMap map, MarkField field)
+    /// <summary>def är kartan matchen började på, för det som är gammalt i naturen (FirstMap).</summary>
+    public TerrainProps(GameMap map, MarkField field, MapDef? def = null)
     {
         _map = map;
         _field = field;
+        _first = new FirstMap(map, def);
+        _woods = new Woods(_first, field);
+        _country = new Countryside(map, field, _first);
+    }
+
+    private ForestWall? _wall;
+    private Task? _survey;
+
+    /// <summary>Lägger skogen utanför kartan kring lagret med allt som står. Den syns efter Finish.</summary>
+    public void Surround(Node2D objects) => _wall = new ForestWall(_map, _field, _first, _woods, objects);
+
+    /// <summary>
+    /// Börjar räkna ut det som gäller hela kartan, på andra trådar: skogen utanför, dikena och eken. Det tar en tiondels sekund,
+    /// och huvudtråden har annat att göra innan gården visas. Marken ska vara läst, och får inte läsas igen före Finish.
+    /// </summary>
+    public void Survey() => _survey = Task.WhenAll(Task.Run(_country.Survey), Task.Run(() => _wall?.Plan()));
+
+    /// <summary>Väntar på Survey och ställer dit skogen. Gör ingenting andra gången.</summary>
+    public void Finish()
+    {
+        if (_survey is null) return;
+        _survey.Wait();
+        _survey = null;
+        _wall?.Stand();
     }
 
     /// <summary>
@@ -58,8 +87,8 @@ public sealed class TerrainProps
     // ---- Steg ur simuleringen ----
 
     /// <summary>
-    /// Vilket steg ett av rutans fyra träd är i (Hallonkriget.Sim.Map.TreeStage). Bilderna heter
-    /// gran_planta, gran_ung, gran_full och gran_stubbe.
+    /// Vilket steg ett av rutans fyra träd är i (Hallonkriget.Sim.Map.TreeStage). Vilket slags träd det är och vad bilderna
+    /// heter står i Woods.
     /// </summary>
     private TreeStage TreeAt(TilePoint p, int slot) => _map.TreeAt(p, slot);
 
@@ -186,6 +215,7 @@ public sealed class TerrainProps
                 if (flat is not null) items.Add(new GroundItem(TerrainArt.Pick(flat, r.Next()), new Vector2(p.X + 0.5f, p.Y + 1) * Tile, 1, 1));
                 break;
         }
+        _country.AddGround(p, items);
     }
 
     // ---- Det som står upp ----
@@ -204,24 +234,10 @@ public sealed class TerrainProps
                 {
                     var (foot, scale) = TreeSpot(p, i);
                     var stage = TreeAt(p, i);
-                    string? name = stage switch
-                    {
-                        TreeStage.Seedling => "gran_planta",
-                        TreeStage.Young => "gran_ung",
-                        TreeStage.Grown => "gran_full",
-                        TreeStage.Stump => "gran_stubbe",
-                        _ => null,
-                    };
-                    if (name is null) continue;
+                    var kind = _woods.KindOf(p, i, foot);
                     var random = Random(p.X, p.Y, 40 + i);
-                    var look = TerrainArt.Pick(name, random.Next());
-                    Color? tone = null;
-                    // Bestånd i olika ton: några ljusa och gulgröna, några mörka och blå.
-                    if (stage != TreeStage.Stump)
-                    {
-                        float t = Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1);
-                        tone = new Color(0.78f, 0.86f, 0.92f).Lerp(new Color(1.28f, 1.17f, 0.92f), t);
-                    }
+                    var look = Woods.Picture(kind, stage, random.Next());
+                    Color? tone = stage == TreeStage.Stump ? null : Woods.Tone(kind, Mathf.Clamp(random.Next() * 0.55f + _field.Noise(foot / Tile, 9).Y * 1.3f - 0.4f, 0, 1));
                     sprites.Add(TerrainArt.Stand(look, foot, scale, tone));
                 }
                 break;
@@ -264,6 +280,8 @@ public sealed class TerrainProps
                 break;
         }
         Reeds(p, sprites);
+        // Sist: det som har en plats i ordningen (träden, raderna, blocket) ska ha kvar den
+        _country.AddStanding(p, sprites);
     }
 
     // ---- Platser ----
@@ -544,23 +562,13 @@ public sealed class TerrainProps
     private void Wall(TilePoint a, TilePoint b, bool vertical, List<GroundItem> items)
     {
         if (!Holds(a) || !Holds(b)) return;
-        var r = Random(a.X, a.Y, vertical ? 6 : 7);
-        const int n = 9;
-        for (int i = 0; i < n; i++)
-        for (int side = 0; side < 2; side++)
+        for (int i = 0; i < 2; i++)
         {
-            float t = (i + 0.5f + r.Range(-0.3f, 0.3f)) / n, off = (side - 0.5f) * 0.13f + r.Range(-0.03f, 0.03f);
-            var q = vertical ? new Vector2(b.X + off, a.Y + t) : new Vector2(a.X + t, b.Y + off);
-            // Muren slingrar sig lite, och är sämst där bruset är lågt.
-            var n2 = _field.Noise(q, 9);
-            float wave = (n2.X - 0.5f) * 0.3f, state = n2.Y;
-            q += vertical ? new Vector2(wave, 0) : new Vector2(0, wave);
-            float pick = r.Next(), scale = 0.75f + 0.6f * r.Next() * r.Next() + 0.1f;
-            bool stone = r.Next() < (state < 0.36f ? 0.15f : state < 0.44f ? 0.6f : 0.97f);
-            if (stone) items.Add(new GroundItem(TerrainArt.Pick("sten", 0.26f + pick * 0.74f), q * Tile, scale, 1));
-            if (i % 3 == side) items.Add(new GroundItem(TerrainArt.Pick(r.Chance(0.35f) ? "hogt_gras" : "tuva", pick), q * Tile + new Vector2(side == 0 ? -14 : 16, 10), scale, 1));
+            float t = 0.25f + 0.5f * i;
+            var q = vertical ? new Vector2(b.X, a.Y + t) : new Vector2(a.X + t, b.Y);
+            // Här och var har den rasat, och är sämst där bruset är lågt.
+            _country.WallPiece(q, vertical, Ground.Road, items, holes: _field.Noise(q, 9).Y < 0.36f ? 0.6f : 0.05f, scale: 1.12f);
         }
-        if (r.Chance(0.25f)) items.Add(new GroundItem(TerrainArt.Pick("braken", r.Next()), (vertical ? new Vector2(b.X + 0.2f, a.Y + r.Next()) : new Vector2(a.X + r.Next(), b.Y + 0.15f)) * Tile, 0.8f, 1));
     }
 
     private bool Holds(TilePoint p) =>

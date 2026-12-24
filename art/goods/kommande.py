@@ -1,6 +1,6 @@
 """
-Ikonerna till varorna som är avstängda i data/goods.json ("off"): det som Rosa, ångpiskan, höskrindan och cykelkåren
-kostar. De ligger för sig så att fröna till de andra ikonerna i varor.py inte ändras.
+Ikonerna till det som bara ett av lägren behöver: kon, ångpiskan, hästen, skrindan och cykeln, åt Rosa, ångpiskan,
+höskrindan och cykelkåren. De ligger för sig så att fröna till de andra ikonerna i varor.py inte ändras.
 """
 from __future__ import annotations
 

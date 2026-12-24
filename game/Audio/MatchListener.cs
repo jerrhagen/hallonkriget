@@ -170,8 +170,8 @@ public sealed class MatchListener
                 case GameEventKind.Frightened:
                     Hear("suck", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;
-                case GameEventKind.AtePotato:
-                    Hear("gris", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                case GameEventKind.AteTreat:
+                    Hear(s.Data.Units[e.Unit].Id == "rosa" ? "ko" : "gris", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;
                 case GameEventKind.ChurchBegan when own:
                     Announced?.Invoke("kyrkklocka");
@@ -202,7 +202,7 @@ public sealed class MatchListener
 
     private static string StrikeSound(string unit, bool building) => unit switch
     {
-        "slangbellepojkarna" => "slangbella",
+        "slangbellepojkarna" or "hoskrindan" => "slangbella",
         "vedkatapulten" => "vedtra",
         "gubben" => "salthagel",
         "honschocktruppen" => "hona",
@@ -257,6 +257,7 @@ public sealed class MatchListener
                 into.Add(new SoundSource("steg", WorldView.TileCenter(p.Tile), SoundKind.Work));
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
+            if (p.Role == PersonRole.Soldier && p.Unit >= 0 && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
             if (p.Job is PersonJob.Building or PersonJob.Repairing) into.Add(new SoundSource("hammare", at, SoundKind.Work));
             else if (p.Job == PersonJob.Gathering && GatherSound(s, p) is { } work) into.Add(new SoundSource(work, at, SoundKind.Work));
             else if (p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is var u && u.Recruits == 0 && !u.Hero)
@@ -265,12 +266,20 @@ public sealed class MatchListener
         }
     }
 
+    /// <summary>Kon som någon rider på, och ångpiskans kuggar när det är eld i pannan. Traktorn har en motor för sig.</summary>
+    private static SoundSource? MachineSound(string unit, Person p) => unit switch
+    {
+        "rosa" => new SoundSource("ko", Vector2.Zero, SoundKind.Animal),
+        "angpiskan" when p.Fuel > 0 => new SoundSource("kvarn", Vector2.Zero, SoundKind.Work),
+        _ => null,
+    };
+
     /// <summary>Traktorerna i fält som har bensin.</summary>
     public void CollectTractors(List<Vector2> into)
     {
         var s = _match.State;
         foreach (var p in s.People)
-            if (p.Unit >= 0 && p.Role == PersonRole.Soldier && p.Fuel > 0 && s.Data.Units[p.Unit].Fuel is not null)
+            if (p.Unit >= 0 && p.Role == PersonRole.Soldier && p.Fuel > 0 && s.Data.Units[p.Unit].Id == "traktorn")
                 into.Add(WorldView.TileCenter(p.Tile));
     }
 

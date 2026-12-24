@@ -75,6 +75,12 @@ public partial class WorldView : Node2D
     /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
     public Mascots Mascots { get; private set; } = null!;
 
+    /// <summary>Nedtrampat gräs och hjulspår.</summary>
+    public Traces Traces { get; private set; } = null!;
+
+    /// <summary>De vilda djuren (Vilt/).</summary>
+    public Vilt.Wildlife Wild { get; private set; } = null!;
+
     /// <summary>Det gömda (Gomt/). Null där ingen spelar, som i provscenerna.</summary>
     public Secrets? Secrets { get; set; }
 
@@ -133,9 +139,15 @@ public partial class WorldView : Node2D
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
         Places = new Places();
-        // Husens bilder läses på andra trådar medan marken läggs, och ska visas först när den är klar.
+        // Husens bilder läses på andra trådar medan marken läggs. Den egna gården syns först, så dess hus får gå före.
+        // Det som byggs hos de andra ber själv om sina när det finns tid (BuildingView.HasArt).
+        foreach (bool mine in new[] { true, false })
         foreach (var b in match.State.Buildings)
+        {
+            if (b.Owner == match.LocalPlayer != mine) continue;
             if (b.Stage == BuildingStage.Done) BuildingView.ArtOf(b, match.State)?.PrepareDone();
+            else if (mine && !b.Demolished) BuildingView.ArtOf(b, match.State)?.Prepare();
+        }
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -147,17 +159,18 @@ public partial class WorldView : Node2D
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
-        _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
+        _props = new TerrainProps(map, _field, match.Replay.Map) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         AddChild(_relief = new Relief(map));
         // Klockans ljus: tonen på allt som ritas utan egen skuggare, och kartan med det som faller på marken.
         Daylight.Follow(match);
         AddChild(_tone = new CanvasModulate { Name = "Ton", Color = Daylight.Things });
         AddChild(_light = new LightMap(() => Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect())));
-        _ground = new GroundView { Name = "Mark" };
+        _ground = new GroundView { Name = "Mark", Painted = ForestWall.Painted };
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
         AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnGround(Vector2.Zero) });
+        AddChild(Traces = new Traces(match, _field));
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
@@ -175,6 +188,7 @@ public partial class WorldView : Node2D
         _ = new Shadows(this, _standing, _light);
         // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
         // sina bilder själv, en gång.
+        _props.Surround(_objects);
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
@@ -188,7 +202,10 @@ public partial class WorldView : Node2D
 
         _match.Ticked += OnTicked;
         SyncMap(everything: true);
+        _props.Survey();
         SyncAll(snap: true);
+        // Djuren frågar det målade fältet var vattnet går, så marken måste vara läst.
+        Wild = new Vilt.Wildlife(match, this, _field, _objects);
     }
 
     public override void _ExitTree()
@@ -198,10 +215,13 @@ public partial class WorldView : Node2D
 
     private void OnTicked()
     {
+        _props.Finish();
         // Hann inte platsen med i en egen bildruta efter förra ticket får den göra det nu.
         if (_placeWaits) SyncPlace(snap: false);
         SyncAll(snap: false);
         Mascots.Tick();
+        Wild.Tick();
+        Traces.Tick();
         _placeWaits = true;
         _tickedNow = true;
     }
@@ -213,15 +233,19 @@ public partial class WorldView : Node2D
     /// </summary>
     private bool _placeWaits, _tickedNow;
 
+    /// <summary>Ställer dit det som syns, när kameran är på plats men ingenting har ritats än. Annars är den första bilden halvfärdig.</summary>
+    public void ShowFirst() => _Process(0);
+
     public override void _Process(double delta)
     {
         if (_match is null) return;
+        _props.Finish();
         if (_placeWaits && !_tickedNow)
         {
             _placeWaits = false;
             SyncPlace(snap: false);
         }
-        _ground.Busy = _tickedNow;
+        bool ticked = _ground.Busy = _tickedNow;
         _tickedNow = false;
         Daylight.Follow(_match);
         if (_tone.Color != Daylight.Things) _tone.Color = Daylight.Things;
@@ -236,6 +260,8 @@ public partial class WorldView : Node2D
         var near = view.Grow(Tile);
         _standing.Show(view);
         _standing.Fill(FillTime);
+        _ground.Show(view);
+        if (!ticked) _ground.Fill();
         _view = near;
         Life.Advance(seconds, view, zoom);
         _rain.Advance(seconds, GetViewportRect().Size, view.GetCenter(), zoom);
@@ -257,13 +283,24 @@ public partial class WorldView : Node2D
         _slopes.Show(zoom, near);
         Terrace.Zoom = zoom;
         Mascots.Show(alpha, seconds, near);
+        Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
             if (_runaways[i].Advance(seconds)) continue;
             _runaways[i].QueueFree();
             _runaways.RemoveAt(i);
         }
-        foreach (var b in _buildings) b.Animate(seconds, view);
+        bool placed = false;
+        foreach (var b in _buildings)
+        {
+            // De som syns ställs dit på en gång när matchen öppnas, och sedan ett i varje bildruta när bilderna är lästa.
+            if (b.Waits && (b.IsNear(near) || !placed && b.HasArt))
+            {
+                placed = true;
+                b.Sync();
+            }
+            b.Animate(seconds, view);
+        }
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);
@@ -354,7 +391,8 @@ public partial class WorldView : Node2D
             _objects.AddChild(view);
         }
         StandUpAgain();
-        foreach (var b in _buildings) b.Sync();
+        foreach (var b in _buildings)
+            if (!b.Waits) b.Sync();
         foreach (var w in _walls) w.Sync();
         ClearDemolished(snap);
     }

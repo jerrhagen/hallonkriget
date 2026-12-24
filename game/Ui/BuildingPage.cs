@@ -385,8 +385,14 @@ public partial class BuildingPage : Page
     private bool HasEnough(Building b, Recipe r) => Hud.State.HasEnough(b, Array.IndexOf(b.Def.Recipes, r));
 
     /// <summary>Varför ett hus som gör utrustning väntar, för rutan om det den gör.</summary>
-    private string EnoughText(Building b, Recipe r) =>
-        HasEnough(b, r) ? $"{NarratorLines.Capital(NarratorLines.Word(Hud.State.GearLimit(Hud.Me, r.Out[0].Good)))} ligger färdiga eller är på gång. Fler görs när någon har använts." : "";
+    private string EnoughText(Building b, Recipe r)
+    {
+        if (!HasEnough(b, r)) return "";
+        int good = r.Out[0].Good;
+        if (Hud.State.OnlyOneFor(Hud.Me, good) is { } unit) return $"{unit.NameIn(Hud.Faction)} är redan ute. En till görs när den har gått hem.";
+        return Hud.State.GearLimit(Hud.Me, good) is > 1 and var limit ? $"{NarratorLines.Capital(NarratorLines.Word(limit))} ligger färdiga eller är på gång. Fler görs när någon har använts."
+            : $"{NarratorLines.Capital(PersonTexts.Goods(Data, good, 1))} står färdig eller är på gång. En till görs när den har använts.";
+    }
 
     /// <summary>Receptet som är valt, eller alla som huset turas om mellan.</summary>
     private static IEnumerable<Recipe> Turns(Building b) => b.Def.Recipes.Where((_, i) => b.TakesTurn(i));
@@ -729,11 +735,12 @@ public partial class BuildingPage : Page
         AddChild(Style.Divider());
         AddOrders(b);
         var list = new VBoxContainer();
-        list.AddThemeConstantOverride("separation", 3);
+        list.AddThemeConstantOverride("separation", 1);
         var recruit = Data.Professions[Data.ProfessionIndex("rekryt")];
         foreach (var unit in Data.Units.Where(u => u.AllowedFor(Hud.Faction) && !u.Hero && u.Fixed is null && Hud.State.IsUnlocked(Hud.Me, u)))
         {
-            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 41);
+            // Nio enheter ska få plats utan att rulla.
+            var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 32), 37);
             button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, unit.Index, Input.IsKeyPressed(Key.Shift) ? ManyAtOnce : 1));
             Live(() =>
             {
@@ -809,6 +816,7 @@ public partial class BuildingPage : Page
     /// <summary>Vad logen väntar på innan enheten går ut, eller en tom rad.</summary>
     private string Missing(Building b, UnitDef unit)
     {
+        if (Hud.State.HasMost(Hud.Me, unit)) return $"{unit.NameIn(Hud.Faction)} är redan ute, och gården får bara ha {NarratorLines.Word(unit.MostPerFarm)}.";
         var lacks = unit.Gear.Where(g => Hud.Waiting.Gear(b, g.Good) < g.Count * unit.Squad).Select(g => Named(g.Good)).ToList();
         if (Hud.Waiting.Recruits(b) < unit.Recruits) lacks.Insert(0, unit.Recruits > 1 ? "rekryter" : "en rekryt");
         if (lacks.Count == 0) return "";

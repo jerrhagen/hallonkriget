@@ -502,10 +502,12 @@ public sealed partial class GameState
         foreach (var barn in _buildings)
         {
             if (barn.Owner != player.Id || !barn.Def.Barracks || barn.Stage != BuildingStage.Done || barn.IsTaken) continue;
-            foreach (var (unit, max) in plan.Army)
+            // Står maskinen klar och väntar på sin besättning tar ingen räfsa rekryterna från den: höskrindan kräver tre på en gång.
+            bool saving = false;
+            foreach (var (unit, max, after) in plan.Army)
             {
                 var u = Data.Units[unit];
-                if (!u.AllowedFor(player.Faction)) continue;
+                if (!u.AllowedFor(player.Faction) || (saving && u.Recruits > 0) || (after > 0 && ArmySize(player.Id) < after)) continue;
                 // Taket gäller inte när rekryterna blir stående: hellre en räfsa än en tomhänt.
                 // Vakten vid snåret räknas inte: armén ska bli lika stor ändå.
                 if (UnitCount(player.Id, unit) - Guards(player.Id, unit) >= max && (u.Recruits == 0 || RecruitsIn(barn).Count < IdleRecruits)) continue;
@@ -514,6 +516,7 @@ public sealed partial class GameState
                 // Ingen med avståndsvapen utan ammunition, utom den vars ammunition logen börjar ta emot först då.
                 if (u.Ammo is { } ammo && !barn.IsBlocked(ammo.Good) && barn.InputCount(ammo.Good) == 0) continue;
                 if (EquipOne(barn, u) && u.Server) servers++;
+                else if (u.Recruits > 1 && !HasMost(player.Id, u) && HasGear(barn, u) && RecruitsIn(barn).Count < u.Recruits) saving = true;
             }
         }
 

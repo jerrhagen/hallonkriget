@@ -48,6 +48,7 @@ public partial class MenuPicture : Node2D
         LightMap.Clear();
         ground.Attach(_map, field, props);
         ground.Rebuild(_map.AllTiles());
+        ground.Show(new Rect2(0, 0, Width * Tile, Height * Tile));
 
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);

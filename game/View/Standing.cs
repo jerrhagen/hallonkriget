@@ -171,7 +171,7 @@ public partial class Standing : Node2D, Lay.IDrawsWholeMap
         {
             var tile = new TilePoint(x, y);
             var terrain = _map.TerrainAt(tile);
-            if (terrain is Terrain.Field or Terrain.Meadow or Terrain.Water || _tiles[_map.Index(tile)] is not { } sprites) continue;
+            if (terrain is Terrain.Field or Terrain.Water || _tiles[_map.Index(tile)] is not { } sprites) continue;
             foreach (var s in sprites)
             {
                 var region = s.RegionRect;

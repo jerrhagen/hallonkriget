@@ -7,16 +7,17 @@ Vad som är nytt i varje version, för den som spelar. Nyast överst. Texten fö
 Den första versionen att dela ut. Hela spelet finns, men få har spelat det än: säg gärna till om det som är konstigt.
 
 - **Kampanjen Grannfejden 1958**, tio uppdrag på Torpet från midsommar till skördefest. Börja här. De första uppdragen lär ut hur gården fungerar. Mellan dem går berättelsen vidare i bilder, i Sixtens dagbok, i brev från Norrköping och i Tre Socknars Allehanda, som skriver om hur det gick. Allt går att klicka förbi, och att läsa om från kartbordet.
-- **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär trekvart. Datorn ser när du rustar och bygger logen genast, så det lönar sig inte längre att bara komma först med några räfsor.
+- **Match mot datorn** på fem kartor, som Torpet eller Storgården, i tre svårighetsgrader. En vanlig match tar en dryg timme. Med snabbstart står gården redan färdig, och då tar den ungefär trekvart. Datorn ser när du rustar och bygger logen genast, så en handfull räfsor räcker sällan.
 - **Två sätt att vinna:** ta grannens förråd, eller koka tio burkar sylt och håll hallonsnåret mitt emellan gårdarna i tio minuter. Det andra går att stänga av när du väljer match.
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
 - **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark jämnar hantlangarna tomten först, och där det är för brant går det inte att bygga. Huset i backen står sedan på en avsats, med en stödmur av gråsten på nedsidan, en skuren slänt på uppsidan och en trappa vid dörren.
 - **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, så att det går att spela också då. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
+- **Skog, äng och djur.** Björk, asp, rönn och tall växer bland granarna, det ligger stengärdsgårdar i brynen och näckrosor i tjärnen, och runt kartan står skogen i stället för ett tomt papper. I ängen betar en hare som sätter av när någon kommer för nära, kråkorna lyfter från åkern när bonden kommer, och i skymningen kommer rådjuren ut. Där en armé har gått ligger gräset ner en stund.
 - **Kartan rullar mjukt.** Den tar fart och bromsar in, och zoomen glider dit man pekar.
 - **Folk sitter ner och äter.** Vid kafferepet ryms sex åt gången, och en portion tar en stund. Är det fullt får man vänta eller gå till nästa bord.
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
 - **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.
-- **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel.
+- **Två arméer.** Torpet kommer med Krattkompaniet, Dörrvakten och Gummibandet, i det som fanns i köket. Storgården har kallat ut folket från granngårdarna, med armbindel. Torpet har dessutom kon Rosa och Ångpiskan, Storgården Höskrindan och Cykelkåren. Rosa går inte förbi hö.
 - **Spela tillsammans** över nätet, två till fyra gårdar, var för sig eller i lag. Värden skickar en rad i chatten och de andra klistrar in den. Spelet försöker öppna vägen genom routern själv. Tappar någon kontakten väntar matchen, och den som kommer tillbaka får sin gård åter. Alla ska ha samma version av spelet.
 - **Repriser:** varje match går att titta på efteråt, med vems ögon man vill.
 - **Katten Sixten och hunden Major** går att skicka på ärenden. Sixten stjäl fisk, Major skrämmer pysslingar.
@@ -27,5 +28,5 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **På bygget** har var och en sin plats, och ingen står i vägen för hammaren. Den som väntar på virke lutar sig mot spaden bredvid tomten.
 - **Den som väntar** har något för sig: två som står intill varandra pratar, någon rättar till mössan, och soldaten lutar sig mot räfsan.
 - **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.
-- **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn. En sparad match öppnas på ett par sekunder, hur lång den än är.
+- **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn. En sparad match öppnas på någon sekund, hur lång den än är.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.

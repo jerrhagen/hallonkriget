@@ -40,8 +40,11 @@ public sealed record ComputerStep(int Building, int Recipe, int Count, Difficult
 /// </summary>
 public sealed record ComputerThicket(int ReliefPercent, int AgainstPercent, int MostPercent);
 
-/// <summary>En enhet datorn gör i logen, och högst så många figurer av den på en gång.</summary>
-public sealed record ComputerUnit(int Unit, int Max);
+/// <summary>
+/// En enhet datorn gör i logen, och högst så många figurer av den på en gång. After: så många soldater ska gården ha
+/// innan den gör någon. Det är för dem som är snabba men inte orkar försvara en gård, som cykelkåren.
+/// </summary>
+public sealed record ComputerUnit(int Unit, int Max, int After);
 
 /// <summary>
 /// När datorn grusar: med minst From stenar i förråden och en stigruta där trafiken (GameState.TrafficAt) är minst
@@ -128,7 +131,7 @@ public sealed class ComputerPlan
             int unit = -1;
             foreach (var u in units) if (u.Id == id) unit = u.Index;
             if (unit < 0) throw new GameDataException($"ai/dator.json: okänd enhet {id}");
-            army.Add(new ComputerUnit(unit, a.GetProperty("max").GetInt32()));
+            army.Add(new ComputerUnit(unit, a.GetProperty("max").GetInt32(), a.TryGetProperty("after", out var after) ? after.GetInt32() : 0));
         }
 
         var steps = new List<ComputerStep>();
@@ -253,6 +256,7 @@ public sealed class ComputerPlan
         {
             h.Add(a.Unit);
             h.Add(a.Max);
+            h.Add(a.After);
         }
         h.Add(Steps.Length);
         foreach (var s in Steps)

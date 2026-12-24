@@ -340,7 +340,11 @@ public sealed class Advisor
             .Replace("{burkar}", count == 1 ? "en burk" : $"{many} burkar")
             .Replace("{minuter}", count == 1 ? "en minut" : $"{many} minuter")
             .Replace("{utrustning}", extra >= 0 && extra < Words.Length ? Words[extra] : extra.ToString());
-        if (_news is { Army: var army }) text = text.Replace("{vilka}", Force(s, army)).Replace("{tid}", When(army.Seconds));
+        if (_news is { Army: var army })
+        {
+            string force = Force(s, army);
+            text = text.Replace("{vilka}", force).Replace("{Vilka}", char.ToUpperInvariant(force[0]) + force[1..]).Replace("{tid}", When(army.Seconds));
+        }
         text = char.ToUpperInvariant(text[0]) + text[1..];
         if (subject >= 0) text = text.Replace("{byggnad}", s.Buildings[subject].Def.Name);
         if (extra >= 0 && kind == WarningKind.NoWorker)

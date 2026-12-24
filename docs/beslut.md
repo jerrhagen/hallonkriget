@@ -2,6 +2,209 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
+
+Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, och det som har hänt syns i marken en stund. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Hash()` är orörda. Allt nytt räknas ur kartans id, matchens frö och rutan (`TileRandom`), och djuren och spåren dessutom ur ticket och var folk är. Därför ser samma match likadan ut varje gång och hos alla i en nätmatch.
+
+**Skogen (`Woods.cs`).** Björk, asp, rönn och tall växer bland granarna, i dungar efter ett lugnt brus: björkar mest i brynen och vid vattnet, tallar där det är torrt och på myren. Granen är fortfarande vanligast, så att skogen läses som skog på långt håll. Varje träd behåller sina fyra stadier, så skogshuggaren fäller och planterar som förut.
+
+**Det som ligger och står i landskapet (`Countryside.cs`).** Hällar, blåbärsris, mossiga stockar och myrstackar, enbuskar i den steniga marken, stenrösen i åkerhörnen, kabbleka och älgört vid stränderna, vass i ruggar och näckrosor i flak. En gammal ek står på en kulle, en på varje karta. Stengärdsgården går i brynet mellan skog och äng.
+
+- *Inget av det är ett hinder, och inget får se ut som ett.* Det mesta ligger platt. Det som står är sådant som viker undan för folk (`Undergrowth.cs`), och där någon bygger, plöjer eller går upp en stig försvinner det. Röset ligger på åkerns runda hörn, som aldrig plöjs.
+- *Diket* följer landsvägen. Första försöket var en bit per ruta, och på nära håll syntes varje skarv. Nu följs linjen genom hela kartan en gång, slätas ut och delas i lika långa bitar som ligger omlott och tonar ut mot ändarna. Det är glipor där en stig går ut på vägen.
+
+**Kartans kant (`ForestWall.cs`)** är skog i stället för ett slut. Gården ligger i en glänta: skogen börjar precis där kartan slutar, så att det syns vart man kan gå, och två rutor ut tar målningen slut. Först är träden bara tusch, sedan är det tomt papper. Landsvägen, vattnet och myren fortsätter ut. Inget träd utanför når in över kartan i söder: de närmaste är buskar och ungskog, och kameran når nu 2,4 rutor utanför kanten. Den räknas i nät om sexton rutor, så hela skogen är ett par ritanrop.
+
+**Djuren (`game/View/Vilt/`)** är vardagen; överraskningarna finns i `docs/gomt.md`.
+
+| Djur | Vad det gör | När någon kommer |
+| --- | --- | --- |
+| Haren | Betar i ängen, två skutt och en paus. Tre till tolv på en karta, två av tre nära en gård | Lyssnar på fem rutor, trycker på fyra, sätter av i sicksack på knappt tre, gärna in i skogen |
+| Rådjuren | Kommer ut ur brynet i gryningen och skymningen och betar, minst nio rutor från husen | Lyfter huvudet på nio rutor, är borta i några språng på sex |
+| Kråkorna | En flock på tre till fem går på åkern när jorden är öppen, eller i gräset intill | Lyfter en efter en när bonden kommer, och slår sig ner någon annanstans |
+| Svalorna | Tre jagar kring varje färdig ladugård och loge, från fyra på morgonen till nio på kvällen | Bryr sig inte |
+| Grodan | Sitter i strandkanten | Två rutor ifrån: ett hopp och ett plums, och upp igen efter en halv minut |
+
+- *De räknas en gång per tick*, ur simuleringens platser, och ritas däremellan. En sparad match som laddas börjar om från det djuren brukar göra vid den tiden.
+- *De kan aldrig stå fel.* Varje steg frågar om rutan är fri från vatten, berg och hus. `res://Scenes/Viltprov.tscn -- --kontroll=10` spelar tio minuter och kontrollerar varje djur i varje tick.
+- *De liknar ingen enhet.* På långt håll saknar de den mörka ytterkontur som folket har, de har inga lägerfärger, och de håller sig undan folk och ännu längre undan strid.
+- *Inga ljud.* Det är F31.
+
+**Spåren (`Traces.cs`).** Gräset ligger ner där soldater har gått och där det var slagsmål. En ensam man syns knappt, trettio i rad gör en bred gata, och gräset reser sig på drygt fyra minuter. De tunga ekipagen lämnar hjulspår som bleknar på knappt tre, och mejeribilen två rader i landsvägens grus. Förut låg hjulspåren i sexton sekunder, och bara där kameran råkade titta. De nya räknas ur simuleringens steg. Första försökets nedtrampade gräs var avgränsade fläckar och såg ut som löv; nu är kanterna mjuka så att de flyter ihop. Spåren sparas inte: den som laddar en match börjar med rent gräs.
+
+**I dygnets ljus.** Skogen utanför kartan lyses som träden, spåren som marken, buskar och enar kastar skugga också på ängen, och fåglarnas skugga faller så långt bort som höjden och solen säger. De vilda djuren har en egen ton (`vilt.gdshader`), mellan folkets och trädens: med folkets lyste rådjuren orange i skymningen.
+
+**Prestandan**, mätt mot main med F19:s andra del, utan grafikkort. Matchen efter två timmar är fyra datorer på hallonbacken, frö 6.
+
+| | Main | Med naturen |
+| --- | --- | --- |
+| Ritanrop: menyn / ny match | 97 / 290 | 97 / 290 |
+| Ritanrop efter två timmar, zoom 1,7 / 1,0 / 0,5 / 0,2 | 193 / 230 / 477 / 1 598 | 193 / 230 / 478 / 1 609 |
+| Ritade ting efter två timmar, samma zoom | 695 / 1 405 / 2 498 / 6 682 | 696 / 1 405 / 2 505 / 6 927 |
+| Ritningen av kartans hörn, zoom 0,4 / 0,7 | 54 / 82 ms | 76 / 94 ms |
+| Första bilden i en ny match, mitten av sex starter | 2 975 ms | 2 994 ms |
+| Bilder i minnet: menyn / ny match / två timmar | 209 / 236 / 404 MB | 242 / 269 / 438 MB |
+
+- *Allt nytt ligger i bitarna i `Standing.cs` och i nät,* så ritanropen står kvar.
+- *Kartans hörn* är det enda ställe där ritningen märks. Skogens skuggare hoppar över det tomma i trädens rutor, som är ungefär två tredjedelar, och räknar tuschen bara där träden är tusch. Det halverade skogens del.
+- *Starten* tog först 0,2–0,3 sekunder längre: dikena följs genom hela kartan (80 ms), och utanför den ska några tusen träd få sin plats (60 ms). Nu räknas det på andra trådar medan huset och folket ställs dit (`TerrainProps.Survey`).
+- *Bildminnet* är nära målet på 450 MB efter två timmar. Trädens ark är det största, 33 MB.
+
+## 2026-12-24: Rosa, Ångpiskan, Höskrindan och Cykelkåren är med (F7a, andra delen)
+
+De fyra som ritades i F13 är påslagna. `"off": true` finns kvar i koden för nästa gång, men ingenting i speldatan använder det nu. `Replay.RulesVersion` är 26.
+
+| | Strid | Kostar | Ändrat sedan F13 |
+| --- | --- | --- | --- |
+| **Rosa** | anfall 8, försvar 5, humör 220 | rekryt och ko. Kon: 4 hö och 3 vatten | Höet är borta ur utrustningen: det ligger i kons recept, och Logen skulle annars hämta foder. En per gård |
+| **Ångpiskan** | anfall 12, försvar 5, humör 110 | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn och 2 brädor | Inget läder: Torpet får sitt garveri så sent att den aldrig hann bli av |
+| **Höskrindan** | anfall 20 på sex rutor, försvar 3, humör 130 | 2 rekryter, häst och skrinda, kårt | 2 rekryter i stället för 3, anfall 20 i stället för 16, inga slangbellor (Storgården gör inga i tid). En per gård |
+| **Cykelkåren** | anfall 4, storm +10, humör 50 | rekryt, räfsa och cykel | Cykeln kostar 3 mjölk eller 2 korv i stället för 5 eller 3 |
+
+- **En per gård** (`most_per_farm` i `units.json`): det går att ställa en till i kö, och hon kommer när den första har gått hem. Ladugården gör ingen ko till så länge en står i logen eller Rosa är ute.
+- **Ladugården visar bara lägrets egna recept.** Båda gör mjölk, Torpet kon och Storgården hästen.
+- **Rosa stannar för hö** som suggan för potatis. Regeln är en lista nu (`treats` i `humor.json`), och händelsen heter `AteTreat`.
+- **Ett hus som väljer recept själv** gör klart en maskin åt gången, och `gear_enough` säger hur många av varje som får ligga på lager: en katapult (förut två), en traktor, en av varje ny maskin och fyra cyklar.
+- **I vyn:** kon och hästen bärs i en kont, maskinerna står parkerade vid huset, cykeln gör ett spår i gräset, och Rosa äter och vägrar som hon ritades. Ljuden är de inspelningar som finns: kons råmande till Rosa, kvarnen till Ångpiskan och slangbellan till Höskrindan. Egna ljud hör till F31.
+- **Häftet** är fortfarande 32 sidor. Det som bara den ena gården har och Sixten och Major delar sida 25.
+
+### Datorn
+
+- **Beställer och bygger** dem i `army`, `stock` och `steps` i `dator.json`. Torpets uppfinnarverkstad och ladugård, och Storgårdens hönshus, kommer tidigare än förut.
+- **En maskin går före.** Huset som samlar till en maskin får hög prioritet hos bärarna tills allt är där, och rekryter sparas till dess besättning.
+- **Bensinen köps i tid.** Datorn valde bensin också när den inte hade ägg eller korv att betala med, och då stod handlaren stilla över hela söndagen. Nu väljer den bara byten den har råd med, och köper den första dunken medan traktorn byggs. Traktorn är med i 61 procent av matcherna på Grannarna, mot 45 förut.
+- **Cyklisterna väntar.** Storgårdens dator gjorde först cyklister av sina första rekryter. De har anfall 4 och inget försvar, och tolv räfsor vid minut 35 slog ut den i 47 procent av 1024 matcher mot 30 på main. Nu gör den räfsor tills gården har åtta soldater, lika många som i den första truppen (`after` i `army`). Cyklarna köps tidigt som förut: hindrades också köpet var cykelkåren med i var tionde match i stället för sex av tio.
+- **Snabbstarten:** Torpet börjar med tolv bärare i stället för fjorton. Med fjorton vann Torpet 60,5 procent på Grannarna och Myrbäcken och 61,5 på Slätten: Rosa och räfsorna var framme innan Storgården hade sina maskiner. Elva gav samma sak som tolv (52,9 mot 53,6 procent, 800 matcher var).
+- **Lätt** gör 47 steg i stället för 48, så att Torpet inte får någon gåshage, och Torpet har arton bärare i stället för fjorton. Utan det vann Torpet 86 procent av lätt mot lätt.
+
+### Före och efter
+
+Dator mot dator, högst 120 minuter. Före är main med kullarna (324e915, regelversion 25) och efter är den här grenen, mätta parvis med samma frön från 80000. Inget tal i datan är valt med de fröna. Osäkerheten är ungefär ±3,5 procentenheter på 200 matcher och ±2,5 på 400.
+
+| | Matcher | T/S före | T/S efter | Vid snåret före → efter | 45–75 min före → efter |
+| --- | --- | --- | --- | --- | --- |
+| Grannarna | 400 | 48,5/51,5 | **50/50** | 39 → 30 % | 78 → 81 % |
+| Slätten | 200 | 44/56 | **53/47** | 42 → 42 % | 86,5 → 84 % |
+| Myrbäcken | 200 | 56/44 | **58,5/41,5** | 38,5 → 34,5 % | 87 → 91 % |
+| Skogstjärnen | 200 | 54,5/45,5 | **57,5/42,5** | 27 → 29 % | 73,5 → 77 % |
+| Hallonbacken, fyra gårdar | 200 | 47,5/52,5 | **48,5/51,5** | 44 → 37 % | 81 → 81,5 % |
+| Grannarna, snabbstart | 200 | 55/45 | **57/43** | 34 → 30 % | – |
+| Slätten, snabbstart | 200 | 51,5/48,5 | **52,5/47,5** | 35 → 37 % | – |
+| Myrbäcken, snabbstart | 200 | 49,5/50,5 | **59,5/40,5** | 38,5 → 35,5 % | – |
+| Skogstjärnen, snabbstart | 200 | 55/45 | **57/43** | 29,5 → 34 % | – |
+| Grannarna, `--bara-bodarna` | 200 | 48/52 | **53/47** | – | 85 → 85,5 % |
+
+Grenen fick 800 matcher till från 100000 på varje start: Grannarna 50,5, Slätten 61,5, Myrbäcken 46 och Skogstjärnen 53 procent till Torpet, och med snabbstart 47, 52,5, 60,5 och 54,5. Med allt ihop vinner Torpet **53,4 procent** på kartorna för två (1800 matcher) och **55,1** med snabbstart (1600).
+
+| Grannarna | Före | Efter | Mål |
+| --- | --- | --- | --- |
+| Första anfallet med över 20 soldater | 99 % | 99 % (26 i snitt) | alla |
+| Svår mot normal, 400 (frön från 80000 och 100000) | svår 85 % | svår 80 % | klart |
+| Normal mot lätt, 200 | normal 98,5 % | normal 88 % | fyra av fem |
+| Svår mot svår, 200 | 47/53, 66 % vid snåret | 49,5/50,5, 60,5 % vid snåret | – |
+| Lätt mot lätt, 200 | 61,5/36,5, 2 % oavgjort | 47/52, 1 % oavgjort | alltid en vinnare |
+
+Så ofta är de med på Grannarna: Rosa i 65 procent av matcherna, Ångpiskan i 83, Höskrindan i 85 och Cykelkåren i 64. Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
+
+**Ett tidigt anfall med räfsor**, 512 matcher per ruta med samma frön i alla tre, hälften mot varje läger. "Försprång" är hur länge människans loge har stått färdig när räfsorna kommer. Siffran är hur ofta datorn slås ut:
+
+| Räfsor | Minut | Försprång | Balansen (#83) | Main | Nu |
+| --- | --- | --- | --- | --- | --- |
+| 6 | 20 | 8 min | 15 % | 15 % | 11 % |
+| 8 | 25 | 8 min | 3 % | 4 % | 5 % |
+| 10 | 30 | 8 min | 53 % | 56 % | 56 % |
+| 10 | 30 | 12 min | 8 % | 11 % | 9 % |
+| 12 | 35 | 8 min | 26 % | 25 % | 24 % |
+
+**Rättelse av tabellen från balansens första del.** Raden "Tio räfsor minut 30: 5 %" gällde tolv minuters försprång, medan de andra raderna och siffran före hade åtta. Det stod inte där. Med åtta minuter slog tio räfsor datorn i ungefär hälften av matcherna redan då.
+
+**Det som inte nådde målet:**
+
+- *Tio räfsor vid minut 30* slår en normal dator i 56 procent, om logen byggs åtta minuter innan. Datorns egen loge står klar minut 26, och då hinner den ha fem soldater. Så var det också före de nya enheterna. Det är det största hålet som är kvar i datorns försvar, och hör till F7.
+- *Torpet har ett litet övertag* på alla kartorna för två, ungefär tre procentenheter mer än på main. Myrbäcken med snabbstart är utanför 45–55 i båda omgångarna (59,5 och 60,5). Slätten, Myrbäcken och Skogstjärnen, och Grannarna och Skogstjärnen med snabbstart, är utanför i den ena omgången och innanför i den andra.
+- *Gässen på Torpet* är med i 56 procent av matcherna mot 94 på main: ladugården byggs före gåshagen, och armén har Rosa och Ångpiskan i stället.
+- *Lätt mot lätt* saknar vinnare efter två timmar i en match av hundra (två på main).
+- *Slangbellepojkarna på Storgården* är med i en procent av matcherna eller färre. Så var det förut också.
+- *Mätt mellan två datorer.* Ingen människa har spelat med eller mot de nya enheterna.
+
+**Provat och bortvalt:** svagare Rosa (humör 100–180, försvar 3–5, anfall 6, fart 8) flyttade snabbstarten högst sex procentenheter av de arton som behövdes: det var tiden som avgjorde, inte styrkan. Ladugården tre steg senare än nu gav Rosa i bara hälften av matcherna. Tre rekryter i höskrindan med anfall 26 och humör 150 hjälpte inte Storgården på någon av starterna. En bärare till för Storgården på normal slog över: Torpet vann då 39 procent på Grannarna.
+
+## 2026-12-24: Prestanda, storlek och minne (F19), andra delen
+
+Första delen (23 december, längre ner) gällde simuleringen, sparfilen och vyn. Den här gäller det en kompis märker: hur stort paketet är, hur fort det startar, hur mycket minne det tar, och om det håller hela vägen. `sim/` och `data/` är inte rörda, så reglerna och de två GoldenHash är desamma som på main.
+
+**En lång match kraschade.** Godot 4.4 går sönder när en bildruta ritar precis så många ting som motorns buffert rymmer, 16 384 eller en jämn multipel: partierna blir kvar och ritas ur nästa bildrutas buffert. Det går att visa i ett projekt med en enda nod (16 383 och 16 385 går bra, 16 384 kraschar varje gång). På `hallonbacken` med fyra gårdar låg spelet på 18 000 till 22 000 efter en timme och passerade gränsen på vägen dit, och båda långa körningarna, med och utan grenens ändringar, föll efter 40 till 60 minuter. Nästan allt var minikartans stigar: motorns egna mjuka streck blir tre ting var. Nu ritas de i ett svep (`InkBatch`), en bildruta har som mest haft 7 200 ting, och bufferten rymmer 32 768 (`item_buffer_size` i `project.godot`). `tools/matspelet.py` säger till om det närmar sig hälften.
+
+Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter är grenen, mätt med samma verktyg på samma dator: Linux, fyra kärnor, inget grafikkort. Matchen är fyra datorer på `hallonbacken`, frö 6.
+
+| | Före | Efter |
+| --- | --- | --- |
+| Paketet att hämta, Windows / Mac / Linux | 226 / 276 / 218 MB | 170 / 211 / 163 MB |
+| Från start till menyns första bild, i det färdiga spelet | 2 378 ms | 2 061 ms |
+| Från Fortsätt till att gården syns, en timme in, medel av åtta | 3 810 ms | 2 748 ms |
+| Eget arbete i en bildruta, ny match: medel / 99 % / sämsta | 4,2 / 14,8 / 22,0 ms | 4,2 / 14,0 / 20,0 ms |
+| Efter två timmar, nära (1,7) | 5,8 / 11,2 / 19,0 ms | 6,5 / 12,2 / 13,4 ms |
+| Efter två timmar, helt utzoomat (0,2) | 8,8 / 16,4 / 18,2 ms | 9,1 / 14,8 / 15,8 ms |
+| Ritningen av en bildruta utan grafikkort: ny match / nära / utzoomat | 530 / 450 / 782 ms | 271 / 285 / 455 ms |
+| Ritade ting i en bildruta efter två timmar: nära / utzoomat | 23 912 / 30 147 | 513 / 6 730 |
+| Bilder i minnet: menyn / ny match / två timmar | 243 / 266 / 441 MB | 205 / 229 / 404 MB |
+| Bilder i menyn efter en spelad match | 310 MB | 217 MB |
+
+- *Det egna arbetet i en bildruta är inte bättre än förut.* Det är 3 till 12 procent dyrare i medel efter två timmar, och det sämsta är lägre. Ritningen är det som har blivit billigare: minikartans streck och markens shader.
+- *Datorn i molnet byttes under arbetet, mot en som är ungefär hälften så snabb.* Jämför därför bara inom en rad. På den första var Fortsätt 2 043 ms före och 1 562 efter, och det egna arbetet 99 bildrutor av 100 under 9 ms; då var dygnets ljus inte med. På den långsamma klaras inte målen för Fortsätt (2 s) och för det egna arbetet (12 ms). Hur en vanlig bärbar dator ligger till vet vi först när någon provar.
+- Paketens "före" är `0702a28`, före F19. Tiden till menyn och minnet i menyn är mätta på den första datorn, innan kullarna kom in.
+- Före F19 spelades reprisen upp när man tryckte på Fortsätt, och då tog samma sak 15–16 sekunder.
+- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna men före dygnets ljus: inga fel i loggen. C# ligger på 49–52 MB från minut 10. Bilderna växer med husen, från 251 MB till 406 efter 70 minuter.
+
+**Storleken.**
+
+- *Bilderna* var två tredjedelar av paketet. Husen, marken och de stora menybilderna packas nu med hög kvalitet i stället för förlustfritt (`tools/bildformat.py`): 143 blev 91 MB. Skillnaden syns inte ens tre gånger förstorad (`docs/stilprov/f19-packning.jpg`). Figurernas ark är kvar förlustfritt (19 MB). Med samma packning skulle det bli hälften så stort, men felet i de tunna tuschlinjerna är två till tre gånger så stort som i husen, och arket tar 150 ms längre att läsa.
+- *Ramverket:* bara det av .NET som spelets kod når följer med (`game/Ramverket.targets`), 60–63 filer i stället för 188. Koden är i gengäld översatt i förväg (ReadyToRun). Det kostar 5–9 MB per paket och är skälet till att menyn kommer 0,3 s tidigare.
+- *Ljudet* är inte rört. Det är 18,4 MB i paketet: 16,4 MB ogg och 2,0 MB korta ljud.
+- `tools/exportera.py` varnar när ett paket blir större än 200 MB (Mac 250) eller när en bild är packad på fel sätt.
+
+**Vad som händer när en match öppnas.** Bara det som är i bild räknas innan gården visas: marken, det som står på den och husen. Resten kommer i bildrutorna efter, och den egna gårdens hus läses först. De första fyra sekunderna kostar en bildruta därför 7 ms i medel i stället för 5.
+
+**Minnet.**
+
+- *Murarnas ark* var till 94 procent tomt och tog 39 MB. Det är ihoplagt på nytt, bild för bild detsamma, och tar 5.
+- *Husens stomme och tidkarta* behövs bara medan ett hus byggs, rivs eller rasar. De låg kvar för alltid; nu släpps de när ingen behöver dem, och resten av husen när man lämnar gården. Bilderna hör till filen (`game/View/HousePictures.cs`), för två varianter kan ha samma stomme.
+- *Husens varianter (frågan från F27):* de delar stommen och kvarnens vingar med grundhuset, och en variant läses först när det står ett sådant hus på kartan. Alla på en gång är som mest 106 MB varianter till 110 MB grundhus. Två varianter är exakt lika sitt grundhus och kan ritas om eller tas bort: `kafferepet_storgarden_b` och `maskinhallen_storgarden_b`.
+- *Två fällor i Godot 4.4.* Efter `Dispose()` på en resurs som någon fortfarande har ger `GD.Load` tillbaka samma döda objekt. Och samlas en bild som skräp i samma stund som filen läses in igen kommer felet `Handle is not initialized`, i ett litet prov också en krasch. Grenen tvingade först fram en samling när bilderna skulle bort, och slumpklicken fångade felet. Nu avslutas en husbild på huvudtråden när ingen annan har den. Efter det: 56 000 slumpade klick utan ett fel, med samma frön.
+- *Felet kom tillbaka en gång,* när det färdiga paketet provades på Mac med Intel (körning 51656325769): `Handle is not initialized` i loggen vid den andra starten. Spelet gick vidare och slutade som det skulle. Det gick inte att få fram här, varken på grenen (162 starter) eller på main (30), också när skräpsamlingen var inställd att gå mycket oftare än vanligt. Orsaken är alltså inte bevisad. Men byggflikens ikoner läste husens filer, släppte dem till skräpsamlaren och lät dem läsas igen när husen byggdes, och det är just vad som utlöser felet. Nu går de genom `HousePictures.Look`, och varor, symboler, pekare och markens brus hålls kvar av `Pictures`. Paketet har sedan startat utan fel på alla fyra systemen, två gånger på vart och ett. Kommer det igen skriver `tools/provstart.py` nu när varje rad kom.
+
+**Vad kullarna (F16) kostar.** Mätt på grenen strax före och strax efter sammanslagningen, på samma dator.
+
+- *Mätaren såg dem inte.* Noderna lyfts efter marken strax innan bilden ritas, och `Matare.cs` ritar inte medan den räknar. Nu gör den lyftet själv. Det kostar 0,06 ms i en ny match och 0,28 ms med 860 noder efter en timme.
+- *Ritanropen* är nästan desamma: 415, 167, 186 och 1 072 blev 416, 172, 194 och 1 191.
+- *Ritningen* blev 45–76 procent dyrare utan grafikkort. Markens shader slog upp höjden tjugo gånger i varje bildpunkt för att räkna ut lutningen. Nu ligger lutningen färdig i höjdbilden och det räcker med fyra. Kvar är 14–41 procent, troligen mest nätets punkter, som ett grafikkort ritar nästan gratis.
+- *Varje gång ett bygge jämnade marken* gjordes nätet för hela kartan om, och bildrutan tog 10 ms extra. Nu flyttas bara punkterna som ändrats, och det tar 2–4. 21 omgrävningar på tre kartor gav exakt samma nät som ett nybyggt.
+- *Ticket* är oförändrat på regelversion 25: 32, 184, 265 och 308 µs per halvtimme i två timmar, det dyraste 7,6 ms.
+- *Avsatserna och berget (andra delen)* kostar 0–5 procent i ritningen och 5–20 procent i det egna arbetet efter en timme.
+- *Höjdbilden åt markens shader* har bytt innehåll: rött och grönt är lutningen, blått krökningen och alfa höjden (`Relief.HeightImage`).
+- *En sammanslagning kan ta sönder en shader utan att git, bygget eller testerna märker det.* Båda grenarna hade ändrat `mark.gdshader`, och marken försvann. Titta på en bild efter varje sammanslagning som rör en shader. `tools/slumpklick.py` och `tools/provstart.py` säger också till.
+
+**Vad dygnets ljus (F15) kostar,** mätt på samma sätt: 19–30 procent i ritningen och 0,7–1,6 ms av det egna arbetet i en bildruta, 4 ritanrop och 3–7 MB bilder. Markens shader frågar ljuskartan nio gånger i varje bildpunkt. Känns spelet trögt på en dator med svagt grafikkort är det där man ska börja. Mätaren såg inte heller det här, för ljuskartan görs strax före ritningen; nu skickar `Matare.cs` motorns egen signal.
+
+**Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
+
+| | Mål | Var det kontrolleras |
+| --- | --- | --- |
+| Ett tick sent i en stor match | under 2 ms i medel, det värsta under 16 | `SpeedTests` |
+| Matchen står still när den sparas | under 60 ms | `SpeedTests` |
+| Öppna en sparad match | under 200 ms utan vyn | `SpeedTests` |
+| Från Fortsätt till att gården syns | under 2 s | `--meny --ladda=fil.hkr` skriver tiden |
+| Spelets eget arbete i en bildruta | 99 av 100 under 12 ms | `tools/matspelet.py` |
+| Ritade ting i en bildruta | under 16 000 | `tools/matspelet.py` säger till |
+| Bilder i minnet | under 300 MB i en ny match, 450 MB efter två timmar | `tools/matspelet.py` |
+| Paketet | under 200 MB, Mac 250 | `tools/exportera.py` varnar |
+
+Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,8, 12 och 13 ms), och den bästa av fem omgångar räknas: de ska bli röda när något har blivit en annan storleksordning, inte när datorn är långsam.
+
+**Provat och förkastat:** att skära bort tomrummet kring träd och småsaker (10 MB, men lövens shader läser utanför kanten), bilder i grafikkortets eget format (sämre utseende, större filer och osäkert stöd på Mac), och att skära husens bilder (12 procent). Buskarna som viker undan (F30) är inte rörda: ritanropen är desamma efter två timmar, och de kostar bara där någon står i snåret.
+
+**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen startade i GitHub Actions på Windows, Linux, Mac med Intel och Mac med Apple-processor (körning 51662055707, `5da3fc18`), men ingen har spelat en lång match i dem på ett riktigt grafikkort. Långkörningen är inte omkörd med dygnets ljus.
+
 ## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
 
 Solen går över gården, och natten kommer var åttonde minut. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Replay.RulesVersion` är desamma. Naturen och de vilda djuren är den andra delen.
@@ -70,12 +273,13 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 - *Inget mot grannen.* Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting, så två hus intill varandra står på samma avsats med en mur runt båda.
 - *Marken under är densamma.* Simuleringen jämnar ut slänten över två rutor, och muren ritas ovanpå den. Nätet har alltså inget steg vid muren. Att ge marken ett riktigt steg hade krävt att höjderna runt huset inte följde med, och det är en regeländring som fick vänta.
 
-**Backens form (`game/View/SlopeMarks.cs`).** Skraffering, som en tecknare skuggar en slänt och som på en gammal ekonomisk karta: grupper av två till sex korta, lätt böjda tuschstreck nedför backen, bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Mest ritas de på den sida som vetter från ljuset; solsidan får ett streck här och där. Vid en del grupper står en grästuva vars strån lutar nedför backen. Strecken ligger på marken, under allt som står, och tonas bort under zoom 0,85 och är borta vid 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
+**Backens form (`game/View/SlopeMarks.cs`).** Skraffering, som en tecknare skuggar en slänt och som på en gammal ekonomisk karta: grupper av två till sex korta, lätt böjda tuschstreck nedför backen, bredvid varandra längs höjdkurvan, tjocka upptill där pennan sätts an och tunna nedtill. Brantare mark får fler, längre och mörkare streck, och mark som lutar mindre än tre steg per ruta inga. Mest ritas de på den sida som vetter från ljuset; solsidan får ett streck här och där. Vid en del grupper står en grästuva vars strån lutar nedför backen. Strecken ligger på marken, under allt som står, glesas ut på längre håll och är borta vid zoom 0,5: på långt håll säger laveringen redan allt. Där en backe bryter mot plan mark ligger sten och högt gräs (`TerrainProps.SlopeFoot`).
 
 - *Nedför backen och inte längs höjdkurvan.* Först följde strecken höjdkurvan, med små hack under. Det gav form åt en backe som faller mot eller från betraktaren, men en höjdkurva ser likadan ut i bild som på plan mark, eftersom hela kurvan lyfts lika mycket. I en sidobacke, som åsens sidor vid snåret på Grannarna, syntes då inte åt vilket håll det bar. Ett streck nedför backen lutar i bild, eftersom dess nedre ände lyfts mindre än den övre, och på åsen faller strecken nu åt var sitt håll på de två sidorna.
 - *Också mellan buskarna.* Aron frågade om buskarna i snåret alls följer marken. Det gör de, men det syntes inte. Strecken ritas därför också i hallonsnåret, bland plommonträden och på stenig mark, inte bara på gläntan och ängen.
 - *Inga långa linjer.* De första strecken lästes som sprickor i torr jord. Ett streck är nu högst 38 världspixlar, inget grenar sig, och inga två i en grupp är lika långa eller går åt precis samma håll.
-- *Skuggsidan är den som vetter från ljuset som husen är målade i* (`Sun.Standing`), inte från dygnets sol. Strecken står alltså kvar på samma sida hela dagen, som i en teckning.
+- *Skuggsidan följer solen.* Med dygnets ljus (F15) byter backens skugga sida under dagen. Först stod strecken kvar på den sida som vetter från ljuset som husen är målade i, och då låg de på solsidan på eftermiddagen. Nu räknas skuggsidan ur `Sun.Direction` i fyrtioåtta lägen runt horisonten, och eftersom varje grupp har sin egen tröskel byter de sida några i taget: ett dygn är åtta och en halv minut, och med sexton lägen bytte upp till var sjätte grupp sida på en gång. Åsen klockan 7, 12, 18 och 23 står i `docs/stilprov/kullar2-dygn.jpg`.
+- *Glesare på håll, inte svagare.* Från zoom 0,85 ritas alla grupper, under den sex av tio och under 0,7 var tredje, lika mörka. Först alldeles innan de är borta vid 0,5 tonas de bort. Solsidan har färre streck men lika mörka.
 - *Ingen storleksändring med höjden.* Det som står högre är inte större. Det är marken omkring som säger var det står.
 - *Ett nät per bit om sex gånger sex rutor*, ritat om bara där marken eller det som står på den har ändrats.
 
@@ -90,6 +294,22 @@ Aron frågade om kullarna ser bra ut, om husen påverkas och vad som händer med
 
 - *Första mätningen visade två fel.* Med hela kartan i bild var ritanropen hälften fler (1689 mot 1124), och vid kullen dubbelt så många (369 mot 178): varje liten yta i en avsats var ett eget ritanrop. Nu ritas en avsats som sex nät, ett per lager (skuggan på gårdsplanen, slänten, muren, tusch och skuggor, gräskanten, småsakerna), och under zoom 0,3 ritas den inte alls.
 - *Streckens nät finns bara för det som är i bild.* Först hade hela kartan sina nät hela tiden, och programmet tog 55–90 MB mer. Bitarna ritas nu när de kommer in i bilden, högst sex per bildruta, och släpps när de har lämnat den.
+
+**Mätt mot main före kullarna** (`639ab58` mot `b5bf367`: alla tre delarna, före dygnets ljus och före prestandans andra del; bästa av två varv, mjukvarurendering). Prestandasteget (F19) har mätt samma sak och rättat det som gick att rätta; det står under F19, *Vad kullarna (F16) kostar*. Det här är vad den här mätningen lade till.
+
+- *Timmen gick inte att jämföra över kullarna.* I bygget före dem var mätverktygets match (frö 13) avgjord efter en timme, så där mättes slutscenen, där ingenting rör sig. De 0,6 ms mot 1,8 och 84 ritanrop mot 189 som den jämförelsen gav var alltså inte en skillnad mellan byggena. Efter kullarna var samma match avgjord efter två timmar. F19 har bytt till frö 6.
+- *I lägen som är lika i båda var ritanropen och tiden i koden desamma.* En ny match, och en färdig gård ur snabbstarten, på Hallonbacken. Lyftet av noderna efter marken är inte med i tiden: mätaren körde det inte då (F19 mätte det till 0,06–0,28 ms).
+
+| Före och efter | zoom 1,7 | zoom 1,0 | zoom 0,2 |
+| --- | --- | --- | --- |
+| Ritanrop, ny match | 159 och 160 | 175 och 176 | 765 och 761 |
+| Ritanrop, snabbstart | 163 och 164 | 189 och 188 | 829 och 833 |
+| Kod och omritning i ms, ny match | 2,2 och 2,2 | 1,8 och 1,7 | 1,8 och 1,8 |
+| Kod och omritning i ms, snabbstart | 2,2 och 2,3 | 1,6 och 1,7 | 2,5 och 2,4 |
+| Ritning i ms utan grafikkort, ny match | 118 och 160 | 116 och 164 | 136 och 248 |
+| Ritning i ms utan grafikkort, snabbstart | 120 och 157 | 114 och 155 | 133 och 250 |
+
+- *Ritningen utan grafikkort tog längre tid:* 1,3–1,4 gånger på nära håll och 1,8–1,9 gånger med hela kartan i bild. Det kom ur första delen; den andra och tredje ändrade inte den tiden. I ett prov med två trianglar per ruta i markens nät i stället för åtta försvann ungefär hälften av ökningen (151, 153 och 201 ms i de tre zoomerna), så nätet och skuggaren stod för ungefär hälften var. Skuggarens del har F19 sedan tagit bort. Nätets del är kvar, och vad den betyder med ett grafikkort är inte mätt.
 
 **Kvar.** Marken har inget riktigt steg vid muren (se ovan). Avsatsen försvinner när huset rivs, fast marken är jämnad. Buskarna på åsens krön står alla lika högt, så där är det strecken på åsens sidor som visar formen. På plan mark syns ingenting av det här, och på Slätten nästan ingenting.
 
@@ -247,7 +467,7 @@ Raden för Hallonbacken före är den siffra steget började med, inte en egen m
 | Svår mot svår, 200 | 61/39, 95 % vid snåret (100 matcher) | 47,5/52,5, 69 % vid snåret | – |
 | Lätt mot lätt, 200, 180 min (frön från 40000) | – | 49,5/50,5, alltid en vinnare | alltid en vinnare |
 | Sex räfsor minut 20 slår datorn, 128 | 100 % | 12 % | – |
-| Tio räfsor minut 30 | 100 % | 5 % | – |
+| Tio räfsor minut 30 (rättat, stod 5 %: det gällde tolv minuters försprång, se delen överst) | 100 % | 53 % | – |
 | Tolv räfsor minut 35 | 94 % | 27 % | – |
 
 Kampanjens tio spelplaner vinner med tre frön var, 30 av 30, och Brödgården svarar ja.
@@ -512,7 +732,7 @@ Före är main (vyn mot `0702a28`, resten mot `8604479`; `sim/` skiljer inte i d
 - **Personerna i vyn minns sin plats själva**, och den som är långt utanför bilden är gömd i motorn. En fråga till motorn kostar mycket mer än ett fält.
 - Ett nytt fält i tillståndet följer med i bilden av sig självt. `SaveFileTests` sparar mitt i en stormning, i närstriden och vid snåret, laddar, och jämför `Hash()` i varje tick i 100 tick.
 
-**Kvar till nästa del:** tiden det tar att bygga upp vyn när en match öppnas (1,7 s, nu när själva laddningen är borta), figurerna på långt håll, storleken på det exporterade spelet, minnet, och målen som tester.
+Resten står under andra delen, den 24 december.
 
 ## 2026-12-23: Trailern (F22)
 
@@ -680,7 +900,7 @@ Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, h
 - *Det som blir kvar i gräset* när någon ger upp är det hen bar: krattan, dörren, kaffepannan.
 - Slutscenens folk och gäss är också olika per läger.
 
-**Fyra nya enheter, avstängda.** Varje läger saknade något. De är ritade med rörelser och ikoner, och ligger i datan med `"off": true`. Då finns de inte: varken i `GameData.Units`, hos datorspelaren, i Logen eller i kontrollsumman. Detsamma gäller deras varor (`goods.json`), recept (`buildings.json`) och byte (`trade.json`).
+**Fyra nya enheter, avstängda.** (Påslagna i F7a den 24 december, med ändrade siffror: se överst.) Varje läger saknade något. De är ritade med rörelser och ikoner, och ligger i datan med `"off": true`. Då finns de inte: varken i `GameData.Units`, hos datorspelaren, i Logen eller i kontrollsumman. Detsamma gäller deras varor (`goods.json`), recept (`buildings.json`) och byte (`trade.json`).
 
 | | Vad de gör i strid | Kostar | Kommer från |
 | --- | --- | --- | --- |

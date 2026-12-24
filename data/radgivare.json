@@ -8,6 +8,7 @@
       "pannkakor": "Någon bär pannkakor. Då går det långsammare och det är ingen idé att säga till. Titta på ansiktet.",
       "somnat": "En höna har somnat på stående fot. Det gör de när humöret är lågt. Hon vaknar gladare, om hon får vara i fred.",
       "stulet": "Något saknas. Jag känner igen arbetet. Ställ en soldat eller en hund där, så kommer han inte tillbaka på en stund.",
+      "ho": "Rosa har hittat hö och stannat. Hon går inte förbi hö, vems det än är. Lägg vägen runt ängen och ladugården nästa gång.",
       "bordet": "Det sitter en katt på bordet i vårt kafferep. Det är inte jag. Ingen äter förrän han har gått.",
       "bortjagad": "Jag blev inte bortjagad. Jag drog mig tillbaka, och jag är under stugan en minut till. Soldater och hundar ska man hålla sig ifrån.",
       "kyrktid": "Klockorna ringer. Folk slår inte på varandra i kyrktid, och de tar inga hus. Gäss är inte troende. Det kan vara bra att veta.",
@@ -244,7 +245,7 @@
       ],
       "anfall_pa_vag": [
         "Fiende på marsch: {vilka}. Framme {tid}. Samla hela styrkan på ett ställe.",
-        "Rapport från gränsen. {vilka} på väg hit. Framme {tid}."
+        "Rapport från gränsen. {Vilka} på väg hit. Framme {tid}."
       ],
       "anfall_mot_hus": [
         "Deras anfallsmål är {byggnad}. Styrka: {vilka}. Framme {tid}.",

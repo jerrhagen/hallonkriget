@@ -180,7 +180,7 @@ public sealed class GoodsLedger
         foreach (var p in s.People)
             if (p.Job == PersonJob.Resting && was.Hands.TryGetValue(p.Id, out var held) && held.Job != PersonJob.Resting) Allow(held.Good, held.Count, "någon gav upp och stugan var full eller tagen");
         foreach (var e in s.Events)
-            if (e.Kind == GameEventKind.AtePotato) Allow(e.Good, 1, "suggan åt");
+            if (e.Kind == GameEventKind.AteTreat) Allow(e.Good, 1, "suggan eller Rosa åt");
         foreach (var (id, tray) in was.Trays)
             if (!now.Hands.ContainsKey(id))
                 foreach (var (good, count) in tray) Allow(good, count, "en rekryt med en gammal bricka gick upp i en katapult");

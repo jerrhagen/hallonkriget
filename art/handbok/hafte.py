@@ -49,6 +49,10 @@ UPPSTALLNING = {
     "flaskkavalleriet": [("flaskkavalleriet", "ga", 2, False), ("flaskkavalleriet", "sla", 5, False)],
     "traktorn": [("traktorn", "ga", 0, False)],
     "gubben": [("t_gubben", "skjut_bossa", 6, False), ("s_gubben", "skjut_bossa", 6, False)],
+    "rosa": [("rosa", "ga", 2, False)],
+    "angpiskan": [("angpiskan", "sla", 5, False)],
+    "hoskrindan": [("hoskrindan", "sla", 9, False)],
+    "cykelkaren": [("cykelkaren", "ga", 3, False), ("cykelkaren_2", "storma", 10, False)],
 }
 
 PIL = '<svg viewBox="0 0 34 22"><path d="M1 11H28M19 3l10 8-10 8" fill="none" stroke="#a3341f" stroke-width="4"/></svg>'
@@ -405,31 +409,8 @@ class Hafte:
     def armen2(self) -> str:
         return self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt">' + "".join(self.en_trupp(u) for u in self.d["units"][4:10]) + "</div>"
 
-    def slagen(self) -> str:
-        fotfolk = [u for u in self.d["units"]]
-        kol = [u for u in fotfolk if not u["fixed"]]
-        def huvud(u, stil=""):
-            if u["id"] not in UPPSTALLNING:
-                return self.husbild(u["id"], 8.4, 9.4, stil)
-            figur = u["names"][0]["figure"]
-            return self.bild("huvud-" + u["id"], lambda: klipp(figur, _hall(figur), 0), 8.4, 9.4, stil, u["name"])
-        n = self.d["numbers"]
-        def ruta(a, b):
-            v = f'slag.{a["id"]}.{b["id"]}'
-            klass = "fa" if n[v] <= 6 else "manga" if n[v] >= 25 else ""
-            return f'<td class="{klass}">{self.tal(v, n[v])}</td>'
-        tabell = ('<table class="slag"><thead><tr><th></th>' + "".join(f"<th>{huvud(u)}</th>" for u in kol) + "</tr></thead><tbody>" +
-                  "".join(f'<tr><th><div class="med-bild">{huvud(u, "width:6mm;height:5.3mm")}<span>{self.enhetens_namn(u)}</span></div></th>' + ("".join(ruta(u, b) for b in kol) if u["attack"] else f'<td colspan="{len(kol)}">Slåss inte</td>') + "</tr>" for u in fotfolk) + "</tbody></table>")
-        k = self.kap["forsvaret"]
-        return (self.rubrik("Vad som slår vad", "Så många slag eller träffar tar det innan den i kolumnen ger upp. Från sidan eller bakifrån räcker hälften.") + tabell +
-                f'<h1 style="font-size:17.6pt;line-height:17pt;margin-top:6mm">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.35pt;margin-bottom:2mm">{self.text(k["lead"])}</p>'
-                f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div>')
-
-    def striden(self) -> str:
-        return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
-                f'<figure style="margin-top:5mm">{self.foto("strid", "height:29mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
-
-    def spejarna(self) -> str:
+    def armen3(self) -> str:
+        """Det som bara den ena gården har kom sist, och under det Sixten och Major."""
         delar, nu = {"": []}, ""
         for r in self.kap["spejarna"]["lines"]:
             if r.startswith("# "):
@@ -437,14 +418,37 @@ class Hafte:
                 delar[nu] = []
             else:
                 delar[nu].append(r)
-        sixten = self.bild("sixten-gar", lambda: klipp("sixten", "ga", 2), 62, 46, "width:56mm;height:44mm", "Sixten")
-        major = self.bild("major-springer", lambda: klipp("major", "spring", 2, spegel=True), 66, 48, "width:62mm;height:46mm", "Major")
-        def stor(namn): return f'<div><h2 style="font-size:16.5pt;line-height:17pt;margin-bottom:1mm">{namn}</h2>{self.stycken(delar.pop(namn))}</div>'
-        forst = self.stycken(delar.pop(""))
-        ut = (f'<div style="max-width:112mm">{forst}</div><div class="spejare" style="grid-template-columns:56mm 1fr">{sixten}{stor("Sixten")}</div>'
-              f'<div class="spejare" style="grid-template-columns:1fr 62mm">{stor("Major")}{major}</div>')
-        rest = "".join(self.stycken([f"# {k}", *v]) for k, v in delar.items())
-        return self.kapitel("spejarna") + ut + f'<div class="spejare" style="display:block">{rest}</div>'
+        sixten = self.bild("sixten-gar", lambda: klipp("sixten", "ga", 2), 20, 13, "right:23mm;width:18mm;height:13mm", "Sixten")
+        major = self.bild("major-springer", lambda: klipp("major", "spring", 2, spegel=True), 22, 13, "right:0;width:21mm;height:13mm", "Major")
+        def spejare(namn): return f'<div><h2>{namn}</h2>{self.stycken(delar.pop(namn))}</div>'
+        forst, tva = self.stycken(delar.pop("")), spejare("Sixten") + spejare("Major")
+        rest = "".join(self.stycken(v) for v in delar.values())
+        return (self.fortsatt(self.kap["armen"]["title"]) + '<div class="trupper tatt lagre">' + "".join(self.en_trupp(u) for u in self.d["units"][10:14]) + "</div>"
+                f'<div class="sist">{sixten}{major}{self.kapitel("spejarna")}{forst}<div class="spejare">{tva}</div>{rest}</div>')
+
+    def slagen(self) -> str:
+        fotfolk = [u for u in self.d["units"]]
+        kol = [u for u in fotfolk if not u["fixed"]]
+        def huvud(u, stil=""):
+            if u["id"] not in UPPSTALLNING:
+                return self.husbild(u["id"], 6.6, 8.2, stil)
+            figur = u["names"][0]["figure"]
+            return self.bild("huvud-" + u["id"], lambda: klipp(figur, _hall(figur), 0), 6.6, 8.2, stil, u["name"])
+        n = self.d["numbers"]
+        def ruta(a, b):
+            v = f'slag.{a["id"]}.{b["id"]}'
+            klass = "fa" if n[v] <= 6 else "manga" if n[v] >= 25 else ""
+            return f'<td class="{klass}">{self.tal(v, n[v])}</td>'
+        tabell = ('<table class="slag"><thead><tr><th></th>' + "".join(f"<th>{huvud(u)}</th>" for u in kol) + "</tr></thead><tbody>" +
+                  "".join(f'<tr><th><div class="med-bild">{huvud(u, "width:5.6mm;height:5mm")}<span>{self.enhetens_namn(u)}</span></div></th>' + ("".join(ruta(u, b) for b in kol) if u["attack"] else f'<td colspan="{len(kol)}">Slåss inte</td>') + "</tr>" for u in fotfolk) + "</tbody></table>")
+        k = self.kap["forsvaret"]
+        return (self.rubrik("Vad som slår vad", "Så många slag eller träffar tar det innan den i kolumnen ger upp. Från sidan eller bakifrån räcker hälften.") + tabell +
+                f'<h1 style="font-size:17.6pt;line-height:17pt;margin-top:4mm">{self.text(k["title"])}</h1><p class="ingress" style="font-size:10.35pt;margin-bottom:2mm">{self.text(k["lead"])}</p>'
+                f'<div class="spalter" style="font-size:8.8pt;line-height:11pt">{self.stycken(k["lines"])}</div>')
+
+    def striden(self) -> str:
+        return (self.kapitel("striden") + f'<div class="spalter">{self.stycken(self.kap["striden"]["lines"])}</div>'
+                f'<figure style="margin-top:5mm">{self.foto("strid", "height:29mm", ruta=(0, 28, 100, 67))}<figcaption>Fläskkavalleriet stormar. Krattkompaniet står kvar.</figcaption></figure>')
 
     def lagren(self) -> str:
         """En spalt per gård: vad som skiljer den från den andra, en bild, och vilka som går ut i dess armé (berättelserna i units.json)."""
@@ -457,7 +461,7 @@ class Hafte:
                         figur = self.bild("vem-" + n["figure"], lambda f=n["figure"]: klipp(f, _hall(f), 0), 10, 10, "", n["name"])
                         yield f'<div>{figur}<p><b>{self.text(n["name"])}.</b> {self.text(n["story"])}</p></div>'
         def gard(lager, a, b):
-            return (f'<div>{self.stycken(rader[a:b])}{self.foto(lager, "height:22mm", ruta=(8, 14, 84, 58))}<div class="uppbad">{"".join(folk_(lager))}</div></div>')
+            return (f'<div>{self.stycken(rader[a:b])}{self.foto(lager, "height:13mm", ruta=(8, 22, 84, 48))}<div class="uppbad">{"".join(folk_(lager))}</div></div>')
         return self.kapitel("lagren") + f'<div class="gardar">{gard("torpet", *delar[:2])}{gard("storgarden", *delar[1:3])}</div>'
 
     def kartorna(self) -> str:
@@ -544,9 +548,9 @@ SIDOR = [
     Sida(Hafte.kaffet, _kap("kaffet"), 4),
     Sida(Hafte.armen1, _kap("armen"), 5),
     Sida(Hafte.armen2, None, 5),
+    Sida(Hafte.armen3, _kap("spejarna"), 5),
     Sida(Hafte.slagen, "Vad som slår vad, och försvaret", 5),
     Sida(Hafte.striden, _kap("striden"), 5),
-    Sida(Hafte.spejarna, _kap("spejarna"), 5),
     Sida(Hafte.lagren, _kap("lagren"), 6),
     Sida(Hafte.kartorna, _kap("kartorna"), 6),
     Sida(Hafte.kampanjen, "Kampanjen, och att spela tillsammans", 6),
@@ -569,12 +573,13 @@ def _mur(id_: str, rutor: int = 3) -> Image.Image:
     skala = im.width / arket["size"][0]
     slag = {"gardsgard": "mur"}.get(id_, id_)
     ruta = round(128 * skala)
-    x, y, b, h = arket["sprites"][f"{slag}_mitt_hel_0"]["rect"]
-    ut = Image.new("RGBA", (ruta * (rutor - 1) + round(b * skala), round(h * skala)))
+    from terrain import murar
+    ut = Image.new("RGBA", (ruta * (rutor - 1) + round(murar.W * skala), round(murar.H * skala)))
     for i in range(rutor):
         for del_ in ("v", "o", "mitt"):
             if (del_ == "v" and i == 0) or (del_ == "o" and i == rutor - 1):
                 continue
-            x, y, b, h = arket["sprites"][f"{slag}_{del_}_hel_{i % 2}"]["rect"]
-            ut.alpha_composite(im.crop([round(v * skala) for v in (x, y, x + b, y + h)]), (i * ruta, 0))
+            bit = arket["sprites"][f"{slag}_{del_}_hel_{i % 2}"]
+            (x, y, b, h), fot = bit["rect"], bit["foot"]
+            ut.alpha_composite(im.crop([round(v * skala) for v in (x, y, x + b, y + h)]), (i * ruta + round((murar.CX - fot[0]) * skala), round((murar.CY - fot[1]) * skala)))
     return ut.crop(ut.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
