@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Map;
 
 namespace Hallonkriget.Game.View;
@@ -8,7 +9,7 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Det som växer framför folk ska inte dölja dem. Den som går eller slåss bakom ett hallonsnår får revorna att böjas undan åt
 /// sidorna (Thicket), säd och högt gräs läggs ner i en fåra (Straw), och av ett träd blir bara tuschen kvar, som en bild
-/// ingen har hunnit måla (vaxt_skiss.gdshader). Bara utseende.
+/// ingen har hunnit måla (vaxt_skiss.gdshader). Träden framför det hus spelaren har valt gör likadant. Bara utseende.
 /// </summary>
 public sealed class Undergrowth
 {
@@ -37,6 +38,9 @@ public sealed class Undergrowth
         public YieldingPlant? Yielding;
         public ShaderMaterial? Painted;
         public float Sketched;
+
+        /// <summary>Så länge till står den framför det valda huset.</summary>
+        public float Front;
         public readonly List<Someone> Behind = new();
     }
 
@@ -48,6 +52,9 @@ public sealed class Undergrowth
     private readonly Dictionary<(TilePoint Tile, int Index), Plant> _plants = new();
     private readonly List<(TilePoint, int)> _over = new();
     private readonly List<Opening> _openings = new();
+
+    /// <summary>Huset som är valt. Träden framför det blir tusch, så att dörren och skylten syns.</summary>
+    public Building? Chosen { get; set; }
 
     /// <summary>standing ger det som står på en ruta, i ordning, eller null när det inte finns fler.</summary>
     public Undergrowth(GameMap map, Func<TilePoint, int, Sprite2D?> standing) => (_map, _standing) = (map, standing);
@@ -76,7 +83,31 @@ public sealed class Undergrowth
                     if (!Wind.IsStill(sprite.Material) && Lay.Point(sprite.Position) is var foot && foot.Y > feet.Y && Covers(sprite, foot, body, terrain == Terrain.RaspberryThicket)) Note((at, i), p);
             }
         }
+        if (Chosen is { Demolished: false } house) Uncover(house);
     }
+
+    private void Uncover(Building house)
+    {
+        const float T = WorldView.Tile;
+        var (from, wide, high) = (house.Origin, house.Def.Width, house.Def.Height);
+        var foot = Lay.Point(new Vector2(from.X, from.Y + high) * T);
+        var front = new Rect2(foot - new Vector2(0, high * T * 0.9f), wide * T, high * T * 0.9f);
+        for (int y = from.Y + high; y <= from.Y + high + Reach; y++)
+        for (int x = from.X - 1; x <= from.X + wide; x++)
+        {
+            var at = new TilePoint(x, y);
+            if (!_map.Inside(at) || !Grows(_map.TerrainAt(at))) continue;
+            for (int i = 0; _standing(at, i) is { } sprite; i++)
+            {
+                if (Wind.IsStill(sprite.Material) || !IsTree(sprite) || !Covers(sprite, Lay.Point(sprite.Position), front, thicket: false)) continue;
+                if (!_plants.TryGetValue((at, i), out var plant)) _plants[(at, i)] = plant = new Plant();
+                plant.Front = Patience;
+            }
+        }
+    }
+
+    /// <summary>Träden ligger i samma ark som snåren.</summary>
+    private static bool IsTree(Sprite2D sprite) => !Thicket.Is(sprite) && sprite.Texture == TerrainArt.Get("gran_full_0").Texture;
 
     private static bool Grows(Terrain t) =>
         t is Terrain.Forest or Terrain.RaspberryThicket or Terrain.PlumTree or Terrain.Field or Terrain.Meadow or Terrain.Bog or Terrain.Water or Terrain.Stony or Terrain.Clearing;
@@ -148,16 +179,16 @@ public sealed class Undergrowth
     {
         var before = plant.Yielding;
         (plant.Sprite, plant.Painted) = (sprite, null);
-        // Träden ligger i samma ark som snåren
         plant.Yielding = Thicket.Is(sprite) ? new Thicket(sprite)
-            : sprite.Texture == TerrainArt.Get("gran_full_0").Texture ? null
+            : IsTree(sprite) ? null
             : new Straw(sprite, tuft: !inRow, Laid);
         if (before is not null) plant.Yielding?.Inherit(before);
     }
 
     private bool Sketch(Plant plant, Sprite2D sprite, float seconds)
     {
-        bool hides = _openings.Count > 0;
+        bool hides = _openings.Count > 0 || plant.Front > 0;
+        plant.Front -= seconds;
         plant.Sketched = Mathf.MoveToward(plant.Sketched, hides ? 1 : 0, seconds * (hides ? 4 : 1.2f));
         // Alfa är signalen till shadern: färgen lyfts bort och tuschen stannar
         if (plant.Painted is null && sprite.Material is ShaderMaterial own) (plant.Painted, sprite.Material) = (own, Wind.Sketched(own));

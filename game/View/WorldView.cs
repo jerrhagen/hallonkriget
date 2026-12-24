@@ -312,6 +312,7 @@ public partial class WorldView : Node2D
     public void SetSelected(int buildingId)
     {
         foreach (var b in _buildings) b.Selected = b.Building.Id == buildingId;
+        _undergrowth.Chosen = buildingId < 0 ? null : _match.State.Buildings[buildingId];
         foreach (var w in _walls) w.Selected = w.Building.Id == buildingId;
     }
 

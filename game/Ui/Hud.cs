@@ -264,7 +264,7 @@ public partial class Hud : CanvasLayer
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _overMap.With(new MapHint(this) { Name = "Varfor" }, new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat, new ReplayBar(this) { Name = "Repris" }, _narrator, _news, _bar, _notice);
+        _overMap.With(new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat, new ReplayBar(this) { Name = "Repris" }, _narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
         root.With(_overMap, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
