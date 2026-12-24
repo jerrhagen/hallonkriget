@@ -24,6 +24,7 @@ public partial class WorldView : Node2D
     private MarkField _field = null!;
     private TerrainProps _props = null!;
     private GroundView _ground = null!;
+    private SlopeMarks _slopes = null!;
     private Node2D _flat = null!;
     private Node2D _trapLayer = null!;
     private Node2D _objects = null!;
@@ -147,6 +148,8 @@ public partial class WorldView : Node2D
         _ground = new GroundView { Name = "Mark" };
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
+        // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
+        AddChild(_slopes = new SlopeMarks(map));
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
@@ -238,6 +241,7 @@ public partial class WorldView : Node2D
         foreach (var m in Mascots.All)
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
+        _slopes.Show(zoom);
         Mascots.Show(alpha, seconds, near);
         for (int i = _runaways.Count - 1; i >= 0; i--)
         {
@@ -564,6 +568,7 @@ public partial class WorldView : Node2D
 
         _field.Read(map, HasHouse, IsUnderDoor);
         _ground.Rebuild(_changed);
+        _slopes.Rebuild(_changed);
         // Det som står på en ruta beror också på grannarna: vassen på vattnet, bråten på husen.
         _stale.Clear();
         foreach (var p in _changed)

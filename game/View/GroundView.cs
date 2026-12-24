@@ -45,7 +45,7 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
         material.SetShaderParameter("forskjutning", field.Shift);
         material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
-        foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "jord" })
+        foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "berg", "jord" })
             material.SetShaderParameter(name, GD.Load<Texture2D>($"res://art/terrain/mark_{name}@2x.png"));
         // Ytan som shadern målar på: ett nät som följer höjderna, lite större än kartan så att färgen kan sluta ojämnt.
         _material = material;
