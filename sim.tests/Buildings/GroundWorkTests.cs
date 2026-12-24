@@ -159,6 +159,38 @@ public class GroundWorkTests
         Assert.All(Corners(second), c => Assert.Equal(first.GroundLevel, map.HeightAt(c.X, c.Y)));
     }
 
+    /// <summary>
+    /// Ett hus som jämnas in i en backe gör slänten intill brantare än backen var. Tomten bredvid går ändå att bygga
+    /// på, som innan: det är marken som den låg från början som avgör vad som är för brant. Annars hade varje hus
+    /// i en backe stängt platsen bredvid sig, för spelaren och för datorn.
+    /// </summary>
+    [Fact]
+    public void LevellingAHouseDoesNotMakeThePlotBesideItTooSteep()
+    {
+        var farm = Sloping(TerrainRules.MaxBuildSlope - 2);
+        var map = farm.State.Map;
+        var def = farm.Data.Building("sagboden");
+        var beside = new TilePoint(16 + def.Width, 12);
+        Assert.True(farm.State.CanPlace(0, def, beside));
+
+        var first = farm.Place("sagboden", 16, 12);
+        farm.RunUntil(() => first.GroundWork == 0, 3000, "marken");
+        // Slänten upp från avsatsen är nu brantare än ett hus tål, mätt som marken ligger.
+        Assert.True(map.SlopeAt(beside) > TerrainRules.MaxBuildSlope, $"slänten lutar bara {map.SlopeAt(beside)}");
+        Assert.Equal(TerrainRules.MaxBuildSlope - 2, map.NaturalSlopeAt(beside));
+        Assert.False(farm.State.IsTooSteep(def, beside));
+        Assert.True(farm.State.CanPlace(0, def, beside));
+
+        // Huset bredvid ställer sig på samma avsats.
+        var second = farm.Place("sagboden", beside.X, beside.Y);
+        Assert.Equal(first.GroundLevel, second.GroundLevel);
+        farm.RunUntil(() => second.GroundWork == 0, 3000, "marken");
+        Assert.All(Corners(second), c => Assert.Equal(first.GroundLevel, map.HeightAt(c.X, c.Y)));
+        // Det som var för brant från början är det fortfarande, hur det än grävs.
+        var steep = Sloping(TerrainRules.MaxBuildSlope + 1);
+        Assert.True(steep.State.IsTooSteep(def, beside));
+    }
+
     [Fact]
     public void WaterAndCliffsStayWhereTheyAre()
     {

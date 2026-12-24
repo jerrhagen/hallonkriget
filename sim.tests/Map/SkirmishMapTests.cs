@@ -164,6 +164,28 @@ public class SkirmishMapTests
             Assert.True(paths.CanReach(Home(s, 0).Entrance, Home(s, i).Entrance, move), $"{id}: gård {i} går inte att nå");
     }
 
+    /// <summary>
+    /// Där gården byggs går varje glänta att jämna och bygga på, och där står inget berg. Annars får datorn ställa husen
+    /// på andra ställen än på en platt karta, vägarna blir längre och balansen en annan: en för brant kulle elva rutor
+    /// från stugan på Grannarna flyttade Lillstugan, och datorn klarade ett tidigt anfall i 78 procent av 256 matcher
+    /// mot 86.
+    /// </summary>
+    [Theory, MemberData(nameof(Maps))]
+    public void WhereTheFarmIsBuiltTheGroundCanAlwaysBeLevelled(string id, int farms)
+    {
+        var s = Start(id);
+        var map = s.Map;
+        for (int i = 0; i < farms; i++)
+        {
+            var home = HomeMiddle(s, i);
+            foreach (var p in map.AllTiles().Where(p => (p.X - home.X) * (p.X - home.X) + (p.Y - home.Y) * (p.Y - home.Y) <= 20 * 20))
+            {
+                if (map.TerrainAt(p) == Terrain.Clearing) Assert.True(map.SlopeAt(p) <= TerrainRules.MaxBuildSlope, $"{id}: {p} vid gård {i} lutar {map.SlopeAt(p)} och går inte att bygga på");
+                if ((p.X - home.X) * (p.X - home.X) + (p.Y - home.Y) * (p.Y - home.Y) <= 16 * 16) Assert.True(map.TerrainAt(p) != Terrain.Cliff, $"{id}: berg i dagen på {p}, mitt i gård {i}");
+            }
+        }
+    }
+
     /// <summary>Längre bort behöver marken inte vara lika, men ingen ska ha mycket mer än en annan av det som en gård lever av.</summary>
     [Theory, MemberData(nameof(Maps))]
     public void NoFarmHasMuchMoreThanAnother(string id, int farms)

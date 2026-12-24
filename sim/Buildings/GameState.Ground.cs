@@ -28,7 +28,11 @@ public sealed partial class GameState
     /// <summary>Så många ringar av hörn runt huset följer med, allt mindre ju längre ut: slänten blir mjuk i stället för en kant.</summary>
     public const int GroundReach = 2;
 
-    /// <summary>Lutar någon ruta under huset för mycket? Murar och åkerns odlingsrutor står var som helst.</summary>
+    /// <summary>
+    /// Lutar någon ruta under huset för mycket? Det är marken som den låg innan någon grävde som räknas: slänten runt
+    /// ett hus som har jämnats in i en backe är brantare än backen var, men där går det att bygga vidare på avsatsen.
+    /// Murar och åkerns odlingsrutor står var som helst.
+    /// </summary>
     public bool IsTooSteep(BuildingDef def, TilePoint origin)
     {
         if (def.IsWall) return false;
@@ -36,7 +40,7 @@ public sealed partial class GameState
         for (int x = origin.X; x < origin.X + def.Width; x++)
         {
             var p = new TilePoint(x, y);
-            if (Map.Inside(p) && Map.SlopeAt(p) > TerrainRules.MaxBuildSlope) return true;
+            if (Map.Inside(p) && Map.NaturalSlopeAt(p) > TerrainRules.MaxBuildSlope) return true;
         }
         return false;
     }
@@ -126,8 +130,8 @@ public sealed partial class GameState
             int move = plan[(y - y0 + GroundReach) * w + x - x0 + GroundReach];
             if (move == 0 || IsFixedCorner(x, y, b)) continue;
             bool under = x >= x0 && x <= x1 && y >= y0 && y <= y1;
-            if (under && to == GroundStages) Map.SetHeight(x, y, b.GroundLevel);
-            else Map.SetHeight(x, y, Map.HeightAt(x, y) + RoundedShare(move * to, GroundStages) - RoundedShare(move * from, GroundStages));
+            if (under && to == GroundStages) Map.Dig(x, y, b.GroundLevel);
+            else Map.Dig(x, y, Map.HeightAt(x, y) + RoundedShare(move * to, GroundStages) - RoundedShare(move * from, GroundStages));
         }
     }
 

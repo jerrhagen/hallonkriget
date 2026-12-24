@@ -217,6 +217,36 @@ public class HeightTests
             Assert.True(Math.Abs(Height(x, y) - Height(96 - x, y)) <= 1, $"hörnet {x},{y} är {Height(x, y)}, men {Height(96 - x, y)} hos den andra gården");
     }
 
+    /// <summary>
+    /// Där gården byggs går varje glänta att jämna: en kulle som är för brant mjukas upp inom tjugo rutor från stugan,
+    /// men är kvar som kulle. Längre bort får den vara så brant den är, och en speglad karta är fortfarande speglad.
+    /// </summary>
+    [Fact]
+    public void WhereTheFarmIsBuiltNoGroundIsTooSteepToLevel()
+    {
+        const string hills = """ "features": [ { "hill": [22, 30, 4, 4], "height": 46 }, { "hill": [48, 14, 4, 4], "height": 46, "symmetry": "none" } ] """;
+        var def = MapDef.Parse($$"""
+            { "id": "prov", "size": [96, 64], "symmetry": "mirror", "starts": [[12, 30]], "territories": [[0, 0, 47, 63]],
+              "terrain": [ { "terrain": "water", "ellipse": [14, 40, 2, 2] } ],
+              "heights": { "base": 30, {{hills}} } }
+            """);
+        var map = MapOf(def);
+        var near = map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Clearing && Math.Min(Far(p, 13, 31), Far(p, 82, 31)) <= 20 * 20).ToList();
+        Assert.All(near, p => Assert.True(map.SlopeAt(p) <= TerrainRules.MaxBuildSlope, $"{p} lutar {map.SlopeAt(p)}"));
+        // Kullen vid gården är kvar, och marken på den måste jämnas.
+        Assert.True(map.HeightAt(22, 30) - map.HeightAt(30, 30) >= 24, $"kullen är bara {map.HeightAt(22, 30) - map.HeightAt(30, 30)} steg hög");
+        Assert.Contains(near, p => map.SlopeAt(p) > TerrainRules.EvenEnough);
+        // Samma kulle mitt på kartan, långt från båda gårdarna, är lika brant som den ritades.
+        Assert.Contains(map.AllTiles(), p => Far(p, 48, 14) <= 25 && (map.SlopeAt(p) > TerrainRules.MaxBuildSlope || map.TerrainAt(p) == Terrain.Cliff));
+        // Speglad som förut, och tjärnen ligger plant.
+        for (int y = 0; y <= 64; y++)
+        for (int x = 0; x <= 48; x++)
+            if (Math.Max(Math.Abs(x - 13), Math.Abs(y - 31)) <= 14) Assert.Equal(def.Heights[y * 97 + x], def.Heights[y * 97 + 96 - x]);
+        Assert.All(map.AllTiles().Where(p => map.TerrainAt(p) == Terrain.Water), p => Assert.Equal(0, map.SlopeAt(p)));
+
+        static int Far(TilePoint p, int x, int y) => (p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y);
+    }
+
     [Fact]
     public void TheYardAroundTheCottageIsFlat()
     {

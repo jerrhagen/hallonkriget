@@ -123,7 +123,7 @@ public sealed class MapTools
 
     /// <summary>Lutar rutan för mycket för att ett hus ska kunna stå på den? Murar och åkerns odlingsrutor följer marken.</summary>
     public bool IsTooSteep(BuildingDef def, TilePoint p) =>
-        !def.IsWall && State.Map.Inside(p) && State.Map.SlopeAt(p) > TerrainRules.MaxBuildSlope;
+        !def.IsWall && State.Map.Inside(p) && State.Map.NaturalSlopeAt(p) > TerrainRules.MaxBuildSlope;
 
     /// <summary>Kommer någon fram till dörren?</summary>
     public bool IsDoorFree(BuildingDef def, TilePoint origin)

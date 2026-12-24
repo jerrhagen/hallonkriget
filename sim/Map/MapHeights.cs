@@ -35,6 +35,13 @@ internal static class MapHeights
     /// <summary>Så många steg under sin lägsta punkt ligger en sjö eller en bäck. Brinken ner till vattnet blir då tre rutor bred.</summary>
     private const int WaterDrop = 8;
 
+    /// <summary>
+    /// Bygglandet: inom så här många rutor från en stuga går varje glänta att jämna och bygga på. Datorn lägger nio hus
+    /// av tio inom sexton rutor och nästan inget längre bort än tjugo, och en gård ska kunna växa lika på en kuperad
+    /// karta som på en platt. Det som är för brant att bygga på hör till landskapet längre ut.
+    /// </summary>
+    private const int BuildLand = 20;
+
     public static byte[] Build(JsonElement spec, string id, MapSymmetry symmetry, int width, int height, IReadOnlyList<TilePoint> starts, Terrain[] tiles)
     {
         // Höjderna kan vara speglade fast kartans former inte är det: Grannarna är speglad för hand, rektangel för rektangel.
@@ -125,10 +132,61 @@ internal static class MapHeights
         if (copies > 1) ShareHollows(before, steps, tiles, symmetry, width, height, starts);
         Sink(steps, tiles, width, height, Terrain.Bog, rim: false);
         Sink(steps, tiles, width, height, Terrain.Water, rim: true);
+        Soften(steps, tiles, width, height, starts);
 
         var result = new byte[steps.Length];
         for (int i = 0; i < steps.Length; i++) result[i] = (byte)IntMath.Clamp(steps[i], 0, GameMap.MaxHeight);
         return result;
+    }
+
+    /// <summary>
+    /// Där gården byggs ska marken alltid gå att jämna. En glänta i bygglandet som lutar mer än ett hus tål mjukas upp:
+    /// dess hörn går en bit mot sina grannars medel, om och om igen, tills ingen glänta där är för brant. Kullen finns
+    /// kvar, bara dess brantaste sida blir flackare. Hörn vid vatten och myr rörs inte, för de ytorna ska ligga plant.
+    /// Varje omgång räknas ur läget före den, så att en speglad karta förblir speglad.
+    /// </summary>
+    private static void Soften(int[] steps, Terrain[] tiles, int width, int height, IReadOnlyList<TilePoint> starts)
+    {
+        if (starts.Count == 0) return;
+        int cw = width + 1, ch = height + 1;
+        var land = new List<int>();
+        var still = new bool[steps.Length];
+        for (int t = 0; t < tiles.Length; t++)
+        {
+            int x = t % width, y = t / width;
+            if (tiles[t] is Terrain.Water or Terrain.Bog)
+                for (int k = 0; k < 4; k++) still[(y + k / 2) * cw + x + k % 2] = true;
+            else if (tiles[t] == Terrain.Clearing && ToNearest(starts, x * 256L, y * 256L) <= BuildLand * 256) land.Add(t);
+        }
+        var moves = new bool[steps.Length];
+        var next = new int[steps.Length];
+        for (int round = 0; round < 400; round++)
+        {
+            bool any = false;
+            Array.Clear(moves);
+            foreach (int t in land)
+            {
+                int i = t / width * cw + t % width;
+                int a = steps[i], b = steps[i + 1], c = steps[i + cw], d = steps[i + cw + 1];
+                if (IntMath.Max(IntMath.Max(a, b), IntMath.Max(c, d)) - IntMath.Min(IntMath.Min(a, b), IntMath.Min(c, d)) <= TerrainRules.MaxBuildSlope) continue;
+                moves[i] = moves[i + 1] = moves[i + cw] = moves[i + cw + 1] = any = true;
+            }
+            if (!any) return;
+            for (int i = 0; i < steps.Length; i++)
+            {
+                next[i] = steps[i];
+                if (!moves[i] || still[i]) continue;
+                int cx = i % cw, cy = i / cw, sum = 0, n = 0;
+                if (cx > 0) { sum += steps[i - 1]; n++; }
+                if (cx < cw - 1) { sum += steps[i + 1]; n++; }
+                if (cy > 0) { sum += steps[i - cw]; n++; }
+                if (cy < ch - 1) { sum += steps[i + cw]; n++; }
+                // Halva vägen mot grannarnas medel, och alltid minst ett steg när det skiljer något.
+                int to = (2 * sum + n) / (2 * n) - steps[i];
+                next[i] += to > 0 ? (to + 1) / 2 : -((-to + 1) / 2);
+            }
+            Array.Copy(next, steps, steps.Length);
+        }
     }
 
     /// <summary>
