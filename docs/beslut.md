@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Femte speltestet
+
+Hela spelet spelat genom gränssnittet efter att balansen, måltiderna, klockan, kullarna och ljuset landat: sex uppdrag och tre matcher. Listan, tiderna och det som inte är spelat står i `docs/speltest.md` (Femte omgången), dagboken i `docs/granskning/speltest-5.md`. Bara text, råd och vy är ändrat. Det som kräver en regeländring står som förslag där, med vad som sågs.
+
+- **Ett klick på en grupp i arméfliken flyttar inte kameran.** Förut gick kameran till gruppen om den var utanför bilden, med skälet att en grupp man inte ser inte går att ge order. Men man tittar oftast redan på platsen dit den ska, och då hamnade ordern fel, tre gånger på en kvart. Nu visar ett klick till var den är, och minikartan ringar in den valda gruppen.
+- **Högerklick på minikartan ger order**, samma som på kartan. Rådet om snåret säger "mitt i ringen", och ringen finns bara där.
+- **Råd om armén räknar dem som finns nu** (`under_vapen` i `data/radgivare.json`). `rustade` räknar alla som någonsin har rustats och används kvar i uppdragen, där råden följer en plan.
+- **Raden efter ett slag vid snåret** följer vems klocka som går (`ThicketHolder`), inte vem som vann slaget. Den som vinner och jagar vidare står inte i snåret.
+- **Yrken nämns först när skolan står.** En varning som inte går att följa är värre än ingen.
+- **Ett råd står minst tolv sekunder** innan nästa kommer, förut åtta.
+- **Dimman är tunnare över vatten.** Sjön speglar redan himlen i samma ton, och båda på en gång blev en platt grå yta.
+
 ## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
 
 Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, och det som har hänt syns i marken en stund. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Hash()` är orörda. Allt nytt räknas ur kartans id, matchens frö och rutan (`TileRandom`), och djuren och spåren dessutom ur ticket och var folk är. Därför ser samma match likadan ut varje gång och hos alla i en nätmatch.
