@@ -40,6 +40,12 @@ public sealed class MapTools
 
     private readonly Hud _hud;
     private Vector2? _leftFrom, _rightFrom;
+
+    /// <summary>
+    /// Verktyget sattes i marken med ett tryck på kartan och hålls fortfarande nere. Utan det drog ett klick på minikartan en
+    /// stig, eller rev en, från rutan där musen lämnade kartan till den som hamnade där när kameran hoppade.
+    /// </summary>
+    private bool _working;
     private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
@@ -87,6 +93,7 @@ public sealed class MapTools
         Current = tool;
         if (tool != Tool.Build) Placing = null;
         _leftFrom = null;
+        _working = false;
         Changed?.Invoke();
     }
 
@@ -230,13 +237,13 @@ public sealed class MapTools
     {
         Mouse = world;
         // Knappen kan ha släppts utanför kartan, över panelen.
-        if ((held & MouseButtonMask.Left) == 0) _leftFrom = null;
+        if ((held & MouseButtonMask.Left) == 0) (_leftFrom, _working) = (null, false);
         if ((held & MouseButtonMask.Right) == 0) _rightFrom = null;
         var tile = WorldView.TileAt(world);
         if (tile == Hover) return;
         var from = Hover;
         Hover = tile;
-        if ((held & MouseButtonMask.Left) == 0) return;
+        if (!_working) return;
         // Musen kan hoppa över rutor. Stigen och muren ska ändå bli hela.
         while (from != tile)
         {
@@ -261,6 +268,7 @@ public sealed class MapTools
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
+        _working = pressed && Current != Tool.None;
         if (Current != Tool.None)
         {
             if (pressed) UseTool(Hover, world, shift);
