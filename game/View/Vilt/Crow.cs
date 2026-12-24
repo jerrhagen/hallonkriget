@@ -150,7 +150,7 @@ internal sealed class Crow
 
         public Animal(Crow flock, int id, int number) : base(flock._land, id, "kraka", 0.42f) => (_flock, Number, Seen) = (flock, number, 0);
 
-        public override string Doing => _flies ? "flyger" : base.Doing;
+        public override string Doing => !_flies ? base.Doing : _high == 0 && Land.Now < _start + 6 ? "lyfter" : "flyger";
 
         public void FlyTo(Vector2 to, int now, bool stays)
         {

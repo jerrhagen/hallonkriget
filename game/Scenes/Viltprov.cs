@@ -23,7 +23,8 @@ namespace Hallonkriget.Game;
 /// --kontroll=20 spelar så många minuter och kontrollerar i varje tick att djuren står där de kan stå. Sist skrivs hur ofta de var
 /// framme, hur nära folk de kom och en summa av alla platser: två körningar ska ge samma summa.
 /// --visa=hare|radjur|kraka|svala|groda ställer kameran vid ett sådant djur, och med --nar=flyr (eller flyger, plumsar, spring) spelas matchen
-/// till det händer och börjar om --fore=4 sekunder innan, så att filmen får med det. --skarmbild tar en bild i sekunden (--bilder=3 i sekunden).
+/// till det händer och börjar om --fore=4 sekunder innan, så att filmen får med det. --aker tar bara djur på en åker, --folj=2 låter kameran
+/// följa efter (högre är snabbare), --djur=105 väljer vilket och --lugn=6 kräver att det har varit i fred så många sekunder innan. --visa=trampat|hjulspar letar upp spår i stället (--mycket=40 --sen=20). --skarmbild tar en bild i sekunden (--bilder=3 i sekunden).
 /// För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// </summary>
 public partial class Viltprov : Node2D
@@ -36,7 +37,7 @@ public partial class Viltprov : Node2D
     private bool _searching, _shows;
     private string _kind = "", _when = "";
     private double _played, _shot;
-    private int _shots;
+    private int _shots, _followed;
 
     public override void _Ready()
     {
@@ -49,6 +50,7 @@ public partial class Viltprov : Node2D
         (_kind, _when) = (_args.GetValueOrDefault("visa", ""), _args.GetValueOrDefault("nar", ""));
         Open();
         _searching = _kind != "";
+        Daylight.Read(_args);
         // Letandet ska inte vänta på bilder som ingen ser
         _world.Visible = !_searching;
         if (_kind == "" && !_args.ContainsKey("kontroll")) GetTree().Quit();
@@ -102,7 +104,7 @@ public partial class Viltprov : Node2D
     private void Check()
     {
         int wanted = (int)(Number("kontroll", 10) * 600);
-        for (int i = 0; i < 400 && _checked < wanted; i++, _checked++)
+        for (int i = 0; i < (int)Number("klump", 400) && _checked < wanted; i++, _checked++)
         {
             _match.FastForward(1);
             foreach (var a in _world.Wild.Out()) Look(a);
@@ -174,12 +176,10 @@ public partial class Viltprov : Node2D
                 var at = it.At;
                 Open();
                 _match.FastForward(Math.Max(0, tick - before - _match.State.TickCount));
-                // Var den satt innan den gav sig av
-                if (_world.Wild.Out().FirstOrDefault(a => a.Id == it.Id) is { } then) at = then.At;
                 _world.Visible = true;
                 _camera.Position = Lay.Point(at + new Vector2(Number("dx", 0), Number("dy", 0)) * WorldView.Tile) - new Vector2(0, 30);
                 _camera.Zoom = Vector2.One * Number("zoom", 1.7f);
-                (_searching, _shows) = (false, true);
+                (_searching, _shows, _followed) = (false, true, it.Id);
                 return;
             }
             _match.FastForward(1);
@@ -190,13 +190,28 @@ public partial class Viltprov : Node2D
         }
     }
 
-    private WildAnimal? Found() => _world.Wild.Out().FirstOrDefault(a => a.Figure.StartsWith(_kind) && (_when == "" || a.Doing == _when) && _match.State.TickCount - _from > 50
-        && (!_args.TryGetValue("djur", out var id) || a.Id.ToString() == id));
+    /// <summary>När varje djur senast flydde eller flög: --lugn=6 tar bara den som har varit i fred så många sekunder.</summary>
+    private readonly Dictionary<int, int> _stirred = new();
+
+    private WildAnimal? Found()
+    {
+        int now = _match.State.TickCount;
+        var it = Wanted(now - (int)(Number("lugn", 0) * 10));
+        foreach (var a in _world.Wild.Out())
+            if (a.Doing is "flyr" or "flyger" or "lyfter" or "spring" or "plumsar") _stirred[a.Id] = now;
+        return it;
+    }
+
+    private WildAnimal? Wanted(int since) => _world.Wild.Out().FirstOrDefault(a => a.Figure.StartsWith(_kind) && (_when == "" || a.Doing == _when) && _match.State.TickCount - _from > 50 && _stirred.GetValueOrDefault(a.Id, _from) <= since
+        && (!_args.TryGetValue("djur", out var id) || a.Id.ToString() == id)
+        && (!_args.ContainsKey("aker") || _match.State.Map.TerrainAt(WorldView.TileAt(a.At)) == Terrain.Field));
 
     private void Film(double delta)
     {
         _match.Update(delta);
         _played += delta;
+        if (_args.ContainsKey("folj") && _world.Wild.Out().FirstOrDefault(a => a.Id == _followed) is { } it)
+            _camera.Position = _camera.Position.Lerp(Lay.Point(it.At) - new Vector2(0, 30), 1 - Mathf.Exp(-(float)delta * Number("folj", 2)));
         if (_args.TryGetValue("skarmbild", out var file) && _played >= _shot)
         {
             GetViewport().GetTexture().GetImage().SavePng(file.Replace(".png", $"_{_shots++}.png"));
