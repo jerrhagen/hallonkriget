@@ -34,12 +34,14 @@ def main():
         game = Game(room, ["--meny"], opts.fonster)
         show(game, "menyn")
         for i in range(opts.byten):
-            # Nytt spel, Starta, tio sekunder, menyn, Till huvudmenyn.
-            answer = game.play(["143,199", "v10", "995,630", "v30", "t10", "Escape", "v5"])
+            # Nytt spel, Hallonbacken, Snabbstart, Starta, tio sekunder, menyn, Till huvudmenyn.
+            answer = game.play(["143,199", "v10", "590,265", "658,447", "v5", "995,630", "v30", "t10", "Escape", "v5"])
             if "menyn" not in answer.splitlines()[0]:
                 print("  matchen kom inte igång: " + answer.splitlines()[0])
             show(game, f"match {i + 1}")
-            game.play(["784,434", "v10"])
+            answer = game.play(["784,456", "v60"])
+            if "I huvudmenyn" not in answer:
+                print("  matchen lämnades inte: " + answer.splitlines()[0])
             show(game, f"menyn {i + 1}")
     else:
         game = Game(room, ["--dator", f"--karta={opts.karta}", "--svarighet=svar"], opts.fonster)

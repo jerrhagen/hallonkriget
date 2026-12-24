@@ -103,7 +103,7 @@ def _potatis(c: Canvas, w: float, foot: float, h: float, n: int, ripe: bool) -> 
 
 
 def sheet() -> Sheet:
-    s = Sheet(1400)
+    s = Sheet()
     for v in range(2):
         for kind in ("plojd", "sadd", "stubb"):
             c = s.new(f"aker_{kind}_{v}", TILE + 2 * OVER, TILE + 12, (TILE / 2 + OVER, TILE + 6), seed=9400 + v * 10 + len(kind))

@@ -573,12 +573,13 @@ def _mur(id_: str, rutor: int = 3) -> Image.Image:
     skala = im.width / arket["size"][0]
     slag = {"gardsgard": "mur"}.get(id_, id_)
     ruta = round(128 * skala)
-    x, y, b, h = arket["sprites"][f"{slag}_mitt_hel_0"]["rect"]
-    ut = Image.new("RGBA", (ruta * (rutor - 1) + round(b * skala), round(h * skala)))
+    from terrain import murar
+    ut = Image.new("RGBA", (ruta * (rutor - 1) + round(murar.W * skala), round(murar.H * skala)))
     for i in range(rutor):
         for del_ in ("v", "o", "mitt"):
             if (del_ == "v" and i == 0) or (del_ == "o" and i == rutor - 1):
                 continue
-            x, y, b, h = arket["sprites"][f"{slag}_{del_}_hel_{i % 2}"]["rect"]
-            ut.alpha_composite(im.crop([round(v * skala) for v in (x, y, x + b, y + h)]), (i * ruta, 0))
+            bit = arket["sprites"][f"{slag}_{del_}_hel_{i % 2}"]
+            (x, y, b, h), fot = bit["rect"], bit["foot"]
+            ut.alpha_composite(im.crop([round(v * skala) for v in (x, y, x + b, y + h)]), (i * ruta + round((murar.CX - fot[0]) * skala), round((murar.CY - fot[1]) * skala)))
     return ut.crop(ut.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())

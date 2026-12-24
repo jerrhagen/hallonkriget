@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/koket_torpet_b.png-701668f5c8f53a7695d674e105
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
