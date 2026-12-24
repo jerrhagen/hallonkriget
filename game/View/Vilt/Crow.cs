@@ -12,7 +12,7 @@ namespace Hallonkriget.Game.View.Vilt;
 /// </summary>
 internal sealed class Crow
 {
-    private const float Lifts = 3.4f, Lands = 5.5f;
+    private const float Lifts = 2.8f, Lands = 4.2f;
 
     private readonly Wildlife _land;
     private readonly int _id;
@@ -54,7 +54,7 @@ internal sealed class Crow
             {
                 // Den som är på väg ner ser efter var den ska landa
                 var at = b.IsFlying ? b.To : b.At;
-                if (IsBare(TileAt(at)) && _land.Nearest(at, Lifts, out _) is null) continue;
+                if (IsOpen(TileAt(at)) && _land.Nearest(at, Lifts, out _) is null) continue;
                 var from = _land.Nearest(at, Lifts + 1, out _) ?? at + new Vector2(0, 60);
                 Rise(from, now);
                 return;
@@ -67,7 +67,13 @@ internal sealed class Crow
         else _next = now + 6 * Wildlife.Second;
     }
 
-    /// <summary>En åker som är tom på folk, eller null. Finns det flera väljer de den som är långt från where.</summary>
+    /// <summary>Får en kråka gå här? På öppen jord, och annars i gräset.</summary>
+    private bool IsOpen(TilePoint p) => IsBare(p) || _land.Grass(p) && _land.Dry(TileCenter(p));
+
+    /// <summary>
+    /// En åker som är tom på folk, eller null. Finns det flera väljer de den som är långt från where. Går det folk på alla åkrar
+    /// väntar de i gräset en bit bort.
+    /// </summary>
     private TilePoint? Place(int now, Vector2? where)
     {
         _fields.Clear();
@@ -75,10 +81,15 @@ internal sealed class Crow
             if (IsBare(p)) _fields.Add(p);
         if (_fields.Count < 3) return null;
         var r = _land.Random(_id, 7000 + now);
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 16; i++)
         {
             var p = _fields[(int)(r.Next() * _fields.Count)];
-            if (where is { } w && w.DistanceTo(TileCenter(p)) < 8 * Tile) continue;
+            if (i >= 10)
+            {
+                p = new TilePoint(p.X + (int)r.Range(-9, 9), p.Y + (int)r.Range(-7, 7));
+                if (!IsOpen(p)) continue;
+            }
+            if (where is { } w && w.DistanceTo(TileCenter(p)) < 7 * Tile) continue;
             if (_land.Calm(TileCenter(p), Lands)) return p;
         }
         return null;
@@ -94,7 +105,7 @@ internal sealed class Crow
             for (int i = 0; i < 6; i++)
             {
                 var near = TileCenter(p) + new Vector2(r.Range(-1.5f, 1.5f), r.Range(-1.1f, 1.1f)) * Tile;
-                if (!IsBare(TileAt(near)) || _birds.Exists(o => o != b && o.To.DistanceTo(near) < 34)) continue;
+                if (!IsOpen(TileAt(near)) || _birds.Exists(o => o != b && o.To.DistanceTo(near) < 34)) continue;
                 at = near;
                 break;
             }
@@ -137,7 +148,7 @@ internal sealed class Crow
         /// <summary>Tick innan den lyfter: de nyper inte av i samma ögonblick.</summary>
         public int Wait { get; set; }
 
-        public Animal(Crow flock, int id, int number) : base(flock._land, id, "kraka", 0.50f) => (_flock, Number, Seen) = (flock, number, 0);
+        public Animal(Crow flock, int id, int number) : base(flock._land, id, "kraka", 0.42f) => (_flock, Number, Seen) = (flock, number, 0);
 
         public override string Doing => _flies ? "flyger" : base.Doing;
 
@@ -208,7 +219,7 @@ internal sealed class Crow
             {
                 var r = Land.Random(Id, 15000 + now);
                 var to = At + new Vector2(r.Range(-46, 46), r.Range(-16, 16));
-                if (_flock.IsBare(TileAt(to)) && to.DistanceTo(_from) > 0) To = to;
+                if (_flock.IsOpen(TileAt(to)) && to.DistanceTo(_from) > 0) To = to;
             }
             if (beat < 14 && At.DistanceTo(To) > 1)
             {

@@ -123,7 +123,7 @@ internal sealed class Deer
         private int _stop, _wait;
         private bool _hurry;
 
-        public Animal(Deer herd, int id, string figure, int place) : base(herd._land, id, figure, 0.44f)
+        public Animal(Deer herd, int id, string figure, int place) : base(herd._land, id, figure, 0.37f)
         {
             (_herd, _place) = (herd, place);
             Seen = 0;

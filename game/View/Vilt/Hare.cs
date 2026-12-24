@@ -23,7 +23,7 @@ internal sealed class Hare : WildAnimal
     private int _until, _epoch = -1, _run;
     private TileRandom _luck;
 
-    private Hare(Wildlife land, int id, TilePoint home) : base(land, id, "hare", 0.46f)
+    private Hare(Wildlife land, int id, TilePoint home) : base(land, id, "hare", 0.42f)
     {
         (_home, _place) = (home, home);
         At = _goal = Spot(home, land.Random(id, 0));
@@ -44,13 +44,13 @@ internal sealed class Hare : WildAnimal
             for (int i = land.First.At(p) == Terrain.Meadow ? 4 : 1; i > 0; i--) places.Add(p);
         }
         int wanted = Math.Clamp(land.Map.TileCount / 1200, 3, 12);
-        for (int i = 0; i < wanted * 18 && homes.Count < wanted && places.Count > 0; i++)
+        for (int i = 0; i < wanted * 30 && homes.Count < wanted && places.Count > 0; i++)
         {
             var r = land.Random(1000 + i, 1);
             var p = places[(int)(r.Next() * places.Count)];
-            if (land.HouseWithin(p, 6) || homes.Exists(h => Math.Abs(h.X - p.X) + Math.Abs(h.Y - p.Y) < 9)) continue;
-            // Varannan bor nära en gård, där spelaren ser den och där folk går förbi
-            if (homes.Count % 2 == 0 && i < wanted * 14 && !land.HouseWithin(p, 13)) continue;
+            if (land.HouseWithin(p, 5) || homes.Exists(h => Math.Abs(h.X - p.X) + Math.Abs(h.Y - p.Y) < 9)) continue;
+            // Två av tre bor nära en gård, där spelaren ser dem och där folk går förbi
+            if (homes.Count % 3 != 2 && i < wanted * 24 && !land.HouseWithin(p, 9)) continue;
             homes.Add(p);
             land.Add(new Hare(land, 100 + homes.Count, p));
         }

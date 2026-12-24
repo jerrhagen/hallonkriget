@@ -82,6 +82,9 @@ public partial class Klippdocka : Node2D
     /// <summary>Ett vilt djur: ingen ytterkontur på långt håll, så att det inte ser ut som någon att räkna med.</summary>
     public bool Quiet { get; init; }
 
+    /// <summary>I luften: skuggan ligger på marken och ritas av den som lyfter dockan.</summary>
+    public bool Aloft { get; set; }
+
     private bool Edged => !Plain && !Quiet && WorldZoom < EdgeBelow;
 
     /// <summary>Rörelsen som visas just nu.</summary>
@@ -398,7 +401,7 @@ public partial class Klippdocka : Node2D
         _drawnOver = _over is null ? -1 : _overFrame;
         var shadow = new Vector2(_figure.ShadowWidth / 100, _figure.ShadowWidth / 100);
         DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
-        DrawPart(_figure.Shadow, Colors.White);
+        if (!Aloft) DrawPart(_figure.Shadow, Colors.White);
         var root = new Transform2D(0, new Vector2(_mirrored ? -1 : 1, 1), 0, Vector2.Zero);
         _drawnEdge = Edged;
         if (_drawnEdge)

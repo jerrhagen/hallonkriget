@@ -351,6 +351,44 @@ def _myrstack(c: Canvas, cx: float, foot: float, w: float, h: float) -> None:
         tuft(c, cx + x * w, foot + 4, r.uniform(8, 12), GRAS, n=5)
 
 
+def _ojamn(r, cx, cy, rx, ry, n) -> list:
+    """En rund fläck med ojämn kant."""
+    return [(cx + math.cos(a) * rx * k, cy + math.sin(a) * ry * k) for a, k in ((math.tau * i / n, r.uniform(0.78, 1.04)) for i in range(n))]
+
+
+def _trampat(c, cx, cy, rx, ry, i) -> None:
+    """Gräs som många har gått över: strån som ligger ner åt höger, ljusare än det som står. Vyn vrider bilden dit de gick."""
+    r = c.rng
+    # Mjuka kanter, så att fläckarna bredvid varandra flyter ihop till en gata
+    c.glaze(_ojamn(r, cx, cy, rx * 0.74, ry * 0.70, 14), "#b9ad68", opacity=0.42, blur=10)
+    c.glaze(_ojamn(r, cx + r.uniform(-8, 8), cy + 2, rx * 0.46, ry * 0.42, 10), "#8f7b4b", opacity=0.30, blur=8)
+    for _ in range(58):
+        x, y = cx + max(-1, min(1, r.gauss(0, 0.42))) * rx, cy + max(-1, min(1, r.gauss(0, 0.42))) * ry
+        ut = math.hypot((x - cx) / rx, (y - cy) / ry)
+        l, lean = r.uniform(7, 15), r.gauss(0, 0.42)
+        farg = r.choice(["#c9c17c", "#d6cd8b", "#a9a55c", "#6d7840", "#57643a"])
+        stroke(c, [(x - l / 2, y - math.sin(lean) * l / 2), (x, y - 1.0), (x + l / 2, y + math.sin(lean) * l / 2)], r.uniform(0.7, 1.3), farg, max(0.12, 0.72 * (1 - ut * 0.75)), amp=0.3)
+    for _ in range(5):
+        x, y = cx + r.uniform(-0.45, 0.45) * rx, cy + r.uniform(-0.4, 0.4) * ry
+        stroke(c, [(x - 4, y), (x + 5, y + r.uniform(-2, 2))], 0.9, "#4a4a2c", 0.36, amp=0.4)
+
+
+def _dack(c, x0, x1, y, w, klackar) -> None:
+    """Ett stycke hjulspår, 32 långt med lite till för skarven: nedtryckt jord med märken efter däcket."""
+    r = c.rng
+    group_wash(c, [([(x0, y - w), (x1, y - w), (x1, y + w), (x0, y + w)], "#7b6440", 0.62)], wet=1.1, grain=1.2, amp=0.5)
+    if klackar:
+        for k in range(5):
+            x = x0 + 3 + k * 6.4
+            c.ink([(x, y - w + 0.6), (x + 2.6, y), (x, y + w - 0.6)], width=1.3, opacity=0.42, amp=0.25)
+    else:
+        for s in (-1, 1):
+            c.ink([(x0 + 1, y + s * w * 0.8), (x1 - 1, y + s * w * 0.8)], width=0.7, opacity=0.34, amp=0.4)
+    for _ in range(4):
+        x = r.uniform(x0 + 3, x1 - 5)
+        stroke(c, [(x, y + r.choice([-1, 1]) * (w + 0.8)), (x + r.uniform(3, 6), y + r.choice([-1, 1]) * (w + 1.6))], 0.8, r.choice(["#a7a65a", "#6f7b3f"]), 0.6, amp=0.2)
+
+
 def sheet() -> Sheet:
     s = Sheet(1400)
     for i, (rx, ry) in enumerate([(58, 24), (42, 19), (72, 31), (34, 14), (52, 27)]):
@@ -394,4 +432,14 @@ def sheet() -> Sheet:
     for i, (w, h) in enumerate([(62, 38), (48, 30)]):
         c = s.new(f"myrstack_{i}", w + 34, h + 26, (w / 2 + 15, h + 14), seed=9405 + i)
         _myrstack(c, w / 2 + 15, h + 14, w, h)
+    # Spåren efter det som har hänt (game/View/Traces.cs)
+    for i, (rx, ry) in enumerate([(66, 40), (60, 44), (70, 37), (62, 41)]):
+        c = s.new(f"trampat_{i}", rx * 2 + 26, ry * 2 + 24, (rx + 13, ry + 12), seed=9420 + i)
+        _trampat(c, rx + 13, ry + 12, rx, ry, i)
+    for i in range(3):
+        c = s.new(f"dack_{i}", 40, 18, (20, 9), seed=9430 + i)
+        _dack(c, 3, 37, 9, 3.6, True)
+    for i in range(3):
+        c = s.new(f"dack_smal_{i}", 40, 14, (20, 7), seed=9435 + i)
+        _dack(c, 3, 37, 7, 2.2, False)
     return s

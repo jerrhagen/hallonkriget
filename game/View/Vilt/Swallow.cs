@@ -15,7 +15,7 @@ internal sealed class Swallow : WildAnimal
     private readonly Vector2 _middle;
     private readonly float _a, _b, _c, _wide, _phase;
 
-    private Swallow(Wildlife land, Building barn, int number) : base(land, 4000 + barn.Id * 4 + number, "svala", 0.40f)
+    private Swallow(Wildlife land, Building barn, int number) : base(land, 4000 + barn.Id * 4 + number, "svala", 0.36f)
     {
         _barn = barn;
         _middle = new Vector2(barn.Origin.X + barn.Def.Width / 2f, barn.Origin.Y + barn.Def.Height * 0.8f) * Tile;

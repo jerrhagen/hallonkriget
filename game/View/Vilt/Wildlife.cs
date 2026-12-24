@@ -269,7 +269,7 @@ public partial class Flyer : Node2D
         Doll.Rotation = Doll.Mirrored ? pitch : -pitch;
         // Den som är i luften ligger framför husen den flyger över
         ZIndex = height > 12 ? 1 : 0;
-        _shadow.Visible = height > 2;
+        _shadow.Visible = Doll.Aloft = height > 2;
         _shadow.Modulate = new Color(1, 1, 1, Mathf.Clamp(0.75f - height / 320, 0.2f, 0.75f));
         if (Doll.Can(motion)) Doll.Play(motion);
         else Doll.Rest();

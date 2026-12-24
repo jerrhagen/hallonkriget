@@ -49,6 +49,8 @@ public partial class Viltprov : Node2D
         (_kind, _when) = (_args.GetValueOrDefault("visa", ""), _args.GetValueOrDefault("nar", ""));
         Open();
         _searching = _kind != "";
+        // Letandet ska inte vänta på bilder som ingen ser
+        _world.Visible = !_searching;
         if (_kind == "" && !_args.ContainsKey("kontroll")) GetTree().Quit();
     }
 
@@ -136,8 +138,33 @@ public partial class Viltprov : Node2D
 
     // ---- Filmen ----
 
+    /// <summary>--visa=trampat|hjulspar: spelar tills det finns så mycket spår på ett ställe (--mycket=40), och sedan --sen=20 sekunder till.</summary>
+    private void SearchTraces()
+    {
+        bool wheels = _kind == "hjulspar";
+        for (int i = 0; i < 300; i++)
+        {
+            _match.FastForward(1);
+            var (at, much) = _world.Traces.Busiest(wheels);
+            bool late = _match.State.TickCount - _from > Number("hogst", 40) * 600;
+            if (much < Number("mycket", 40) && !late) continue;
+            _match.FastForward((int)(Number("sen", 0) * 10));
+            GD.Print($"{_kind} {much:F0} vid {at.X / WorldView.Tile:F1},{at.Y / WorldView.Tile:F1} tick {_match.State.TickCount}");
+            _world.Visible = true;
+            _camera.Position = Lay.Point(at);
+            _camera.Zoom = Vector2.One * Number("zoom", 1);
+            (_searching, _shows) = (false, true);
+            return;
+        }
+    }
+
     private void Search()
     {
+        if (_kind is "trampat" or "hjulspar")
+        {
+            SearchTraces();
+            return;
+        }
         for (int i = 0; i < 300; i++)
         {
             if (Found() is { } it)
@@ -149,6 +176,7 @@ public partial class Viltprov : Node2D
                 _match.FastForward(Math.Max(0, tick - before - _match.State.TickCount));
                 // Var den satt innan den gav sig av
                 if (_world.Wild.Out().FirstOrDefault(a => a.Id == it.Id) is { } then) at = then.At;
+                _world.Visible = true;
                 _camera.Position = Lay.Point(at + new Vector2(Number("dx", 0), Number("dy", 0)) * WorldView.Tile) - new Vector2(0, 30);
                 _camera.Zoom = Vector2.One * Number("zoom", 1.7f);
                 (_searching, _shows) = (false, true);

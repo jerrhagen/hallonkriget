@@ -21,7 +21,6 @@ public sealed class FarmLife
     private readonly Crew _crew;
     private readonly Debris _debris;
     private readonly WayWork _ways;
-    private readonly Dictionary<int, Vector2> _tracks = new();
     private readonly Dictionary<TilePoint, BuildingView> _doors = new();
     private readonly List<(Sprite2D Sprite, float Age, Vector2 Size)> _heaps = new();
     private readonly List<DoorWalk> _entering = new();
@@ -90,19 +89,6 @@ public sealed class FarmLife
 
     /// <summary>Krattas gruset på rutan ut just nu?</summary>
     public bool IsSpreading(TilePoint tile) => _ways.IsSpreading(tile);
-
-    /// <summary>Traktorn och katapulten är tunga: hjulen gör spår i gräset som ligger kvar en stund.</summary>
-    public void Rolled(int person, Vector2 at)
-    {
-        if (!_tracks.TryGetValue(person, out var last))
-        {
-            _tracks[person] = at;
-            return;
-        }
-        if (at.DistanceTo(last) < 26) return;
-        _world.Effects.Marks.AddTrack(last, at, 16);
-        _tracks[person] = at;
-    }
 
     // ---- Folket ----
 

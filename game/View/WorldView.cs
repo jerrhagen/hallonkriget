@@ -71,6 +71,9 @@ public partial class WorldView : Node2D
     /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
     public Mascots Mascots { get; private set; } = null!;
 
+    /// <summary>Nedtrampat gräs och hjulspår.</summary>
+    public Traces Traces { get; private set; } = null!;
+
     /// <summary>De vilda djuren (Vilt/).</summary>
     public Vilt.Wildlife Wild { get; private set; } = null!;
 
@@ -153,6 +156,7 @@ public partial class WorldView : Node2D
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
         AddChild(_slopes = new SlopeMarks(map));
+        AddChild(Traces = new Traces(match, _field));
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
         _trapLayer = new Node2D { Name = "Rattfallor" };
@@ -199,6 +203,7 @@ public partial class WorldView : Node2D
         SyncAll(snap: false);
         Mascots.Tick();
         Wild.Tick();
+        Traces.Tick();
         _placeWaits = true;
         _tickedNow = true;
     }

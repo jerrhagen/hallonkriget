@@ -43,8 +43,8 @@ internal sealed class Frog : WildAnimal
                 // Där den målade stranden går, på den torra sidan
                 var way = new Vector2(x, y) * Tile;
                 var at = TileCenter(p) - way * 0.4f;
-                for (int i = 0; i < 24 && land.Field.Sample(at / Tile, Ground.Water) < 0.24f; i++) at += way * 0.07f;
-                if (land.Field.Sample(at / Tile, Ground.Water) is > 0.20f and < 0.33f) shore.Add((at, at + way * 0.55f));
+                for (int i = 0; i < 24 && land.Field.Sample(at / Tile, Ground.Water) < 0.34f; i++) at += way * 0.07f;
+                if (land.Field.Sample(at / Tile, Ground.Water) is > 0.30f and < 0.40f) shore.Add((at, at + way * 0.45f));
             }
         }
         int wanted = Math.Clamp(shore.Count / 22, shore.Count > 5 ? 1 : 0, 8);
@@ -108,7 +108,7 @@ internal sealed class Frog : WildAnimal
             var way = _spots[next] - At;
             if (way.Length() < 62) _spot = next;
             var to = At + way.LimitLength(56);
-            if (Land.Field.Sample(to / Tile, Ground.Water) < 0.36f && Land.Map.OccupantAt(TileAt(to)) == 0) Jump(At, to, now);
+            if (Land.Field.Sample(to / Tile, Ground.Water) < 0.40f && Land.Map.OccupantAt(TileAt(to)) == 0) Jump(At, to, now);
         }
     }
 
