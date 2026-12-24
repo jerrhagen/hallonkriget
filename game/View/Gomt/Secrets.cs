@@ -84,7 +84,14 @@ public sealed partial class Secrets : Node2D
     }
 
     public override void _Ready() => Match.Ticked += OnTick;
-    public override void _ExitTree() => Match.Ticked -= OnTick;
+    public override void _ExitTree()
+    {
+        Match.Ticked -= OnTick;
+        // Ljuden bor i GameAudio, som är kvar i huvudmenyn.
+        if (Audio.GameAudio.Instance is not { } audio) return;
+        audio.Aeroplane = null;
+        audio.Radio(null, float.MaxValue);
+    }
 
     private void OnTick()
     {

@@ -26,23 +26,29 @@ public sealed class SkvaderSecret : Secret
 
     public override string Name => "skvader";
 
-    /// <summary>Gräs strax nedanför skogen, mitt i bilden och inte under musen.</summary>
+    /// <summary>Gräs intill skogen, nedanför eller vid sidan av den, mitt i bilden och inte under musen.</summary>
     private Vector2? Edge(float fromMouse)
     {
         var spots = new List<Vector2>();
-        var view = All.View.Grow(-T);
+        var view = All.View.Grow(-0.8f * T);
         var (a, b) = (WorldView.TileAt(view.Position), WorldView.TileAt(view.End));
         for (int y = a.Y; y <= b.Y; y++)
         for (int x = a.X; x <= b.X; x++)
         {
             var p = new TilePoint(x, y);
-            var above = new TilePoint(x, y - 1);
-            if (!Map.Inside(p) || !Map.Inside(above) || Map.TerrainAt(above) != Terrain.Forest || !All.IsLawn(p, 1, 1)) continue;
-            var at = WorldView.TileCenter(p) - new Vector2(0, T * 0.22f);
+            if (!Map.Inside(p) || !All.IsLawn(p, 1, 1)) continue;
+            Vector2 toward;
+            if (IsForest(x, y - 1)) toward = new Vector2(0, -0.22f);
+            else if (IsForest(x - 1, y)) toward = new Vector2(-0.12f, 0);
+            else if (IsForest(x + 1, y)) toward = new Vector2(0.12f, 0);
+            else continue;
+            var at = WorldView.TileCenter(p) + toward * T;
             if (at.DistanceTo(All.Mouse) > fromMouse && !SomeoneNear(at, 2 * Shy)) spots.Add(at);
         }
         return spots.Count == 0 ? null : spots[(int)(_random.Next() * spots.Count)];
     }
+
+    private bool IsForest(int x, int y) => new TilePoint(x, y) is var p && Map.Inside(p) && Map.TerrainAt(p) == Terrain.Forest;
 
     private bool SomeoneNear(Vector2 at, float within)
     {
@@ -58,7 +64,7 @@ public sealed class SkvaderSecret : Secret
             _calm = All.Zoom >= 0.8f && All.IsCalm && All.Still > 1 ? _calm + seconds : 0;
             if (_calm < Waits) return;
             _calm = 0;
-            Sit(Edge(2.2f * Shy));
+            if (Edge(2.2f * Shy) is { } spot) Sit(spot);
             return;
         }
         if (seconds <= 0) return;
@@ -97,9 +103,8 @@ public sealed class SkvaderSecret : Secret
         _doll = null;
     }
 
-    private void Sit(Vector2? at)
+    private void Sit(Vector2 spot)
     {
-        if (at is not { } spot) return;
         (_done, _age, _hop, _fled, _ground) = (true, 0, 0, -1, spot);
         _way = new Vector2(_random.Chance(0.5f) ? 1 : -1, 0);
         World.Objects.AddChild(_doll = new SecretDoll("skvader", Size) { Position = spot });
@@ -108,5 +113,9 @@ public sealed class SkvaderSecret : Secret
 
     public override string? HintAt(Vector2 at) => _doll is { } d && d.Middle.DistanceTo(at) < 1.45f * Shy ? "skvader" : null;
 
-    public override void Force() => Sit(Edge(0));
+    public override void Force()
+    {
+        if (Edge(0) is { } at) Sit(at);
+        else GD.PrintErr("--gomt=skvader: det finns inget skogsbryn i bilden.");
+    }
 }

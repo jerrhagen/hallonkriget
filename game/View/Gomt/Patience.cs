@@ -66,11 +66,13 @@ public sealed class PetSecret : Secret
         p.Last = now;
         var rounds = pet.IsCat ? texts.Cat : texts.Dog;
         var lines = rounds[Mathf.Min(p.Round, rounds.Length - 1)];
-        pet.Say(lines[Mathf.Min(p.Clicks, lines.Length - 1)], 4);
-        if (++p.Clicks < lines.Length) return;
-        // På ett ärende går han inte ifrån: det är tjänst.
+        // På ett ärende går han inte ifrån: det är tjänst. Då kommer han aldrig till den raden heller.
+        int last = lines.Length - (pet.IsLed ? 2 : 1);
+        pet.Say(lines[Mathf.Min(p.Clicks, last)], 4);
+        if (pet.IsLed) p.Clicks = Mathf.Min(p.Clicks + 1, last);
+        else p.Clicks++;
+        if (p.Clicks < lines.Length) return;
         (p.Clicks, p.Round) = (0, p.Round + 1);
-        if (pet.IsLed) return;
         p.BackAt = Now + (int)(Away * Second);
         World.Mascots.Offend(pet, Now + Lingers, p.BackAt, texts.Say(who + "_gor", 0), texts.Say(who + "_gor", 1));
     }

@@ -50,8 +50,11 @@ public sealed class ElkSecret : Secret
         if (_done || Now < _from || Now % Second != 0) return;
         var fight = FightNow();
         if (fight is null && Now < _from + Waits) return;
-        _done = Walk(fight ?? WorldView.TileAt(All.View.GetCenter()), fight is not null);
+        _done = Walk(fight ?? Clear, fight is not null);
     }
+
+    /// <summary>En bit nedanför bildens mitt: där skymmer varken topplisten eller stugan man tittar på.</summary>
+    private TilePoint Clear => WorldView.TileAt(All.View.GetCenter() + new Vector2(0, All.View.Size.Y * 0.14f));
 
     /// <summary>Där det slåss som mest, helst mitt i bild, eller null.</summary>
     private TilePoint? FightNow()
@@ -150,7 +153,7 @@ public sealed class ElkSecret : Secret
         _elk?.QueueFree();
         _elk = null;
         var fight = FightNow();
-        if (!Walk(fight ?? WorldView.TileAt(All.View.GetCenter()), fight is not null)) GD.PrintErr("--gomt=algen: det finns ingen väg för den här.");
+        if (!Walk(fight ?? Clear, fight is not null)) GD.PrintErr("--gomt=algen: det finns ingen väg för den här.");
         // Redan vid bildens kant
         else (_at, _age) = (Mathf.Max(0, _middle - All.View.Size.X * 0.5f), 2);
     }

@@ -93,7 +93,7 @@ public sealed class CrabSecret : Secret
     /// <summary>En bit strand i bilden att gå på, sedd ovanifrån: där vattnet börjar nedanför eller ovanför gräset.</summary>
     private List<Vector2> FindBeach()
     {
-        var view = All.View.Grow(-0.8f * T);
+        var view = All.View.Grow(-0.4f * T);
         List<Vector2> best = new();
         if (!SeesWater(view)) return best;
         for (int side = -1; side <= 1; side += 2)
@@ -203,5 +203,9 @@ public sealed class CrabSecret : Secret
 
     public override string? HintAt(Vector2 at) => IsUnder(at) ? "krabba" : null;
 
-    public override void Force() => Emerge();
+    public override void Force()
+    {
+        Emerge();
+        if (_crab is null) GD.PrintErr("--gomt=krabban: det finns ingen strand i bilden.");
+    }
 }

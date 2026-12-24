@@ -23,9 +23,9 @@ namespace Hallonkriget.Game.View;
 ///     förlusten     de två sitter bredvid varandra hos den som har förlorat
 ///     skammen       den som blev bortjagad håller sig undan en stund
 ///     faran         Sixten kikar fram under stugan, Major står och skäller
+///     tröttnat      någon har klickat för många gånger (Gomt/Patience.cs)
 ///     varningen     hen går till huset som rådgivaren just har varnat för
 ///     kafferasten   hen sitter med hos soldaterna
-///     tröttnat      någon har klickat för många gånger (Gomt/Patience.cs)
 ///     snåret        de sitter på var sin sida och ser på varandra
 ///     rådet         hen sitter vid huset som rådet i ett uppdrag gäller tills det är gjort
 ///     livet         trappan, veden, hönsen, bordet, stigen; dörren, gränsen, drängarna, grannen (Life)
@@ -153,7 +153,7 @@ public sealed partial class Mascots
     }
 
     private MascotPost? Choose(Keeper k) =>
-        Aftermath(k) ?? InHiding(k) ?? Danger(k) ?? Called(k, warning: true) ?? CoffeeBreak(k) ?? Offended(k) ?? Stare(k) ?? Called(k, warning: false) ?? Life(k);
+        Aftermath(k) ?? InHiding(k) ?? Danger(k) ?? Offended(k) ?? Called(k, warning: true) ?? CoffeeBreak(k) ?? Stare(k) ?? Called(k, warning: false) ?? Life(k);
 
     // ---- När det är över ----
 
