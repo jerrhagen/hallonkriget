@@ -96,7 +96,7 @@ public sealed partial class Straw : YieldingPlant
 
     public override void _Draw()
     {
-        var (region, sheet) = (Plant.RegionRect, Plant.Texture.GetSize());
+        var (region, sheet) = (Plant.RegionRect, Sheet.GetSize());
         _drawn = region;
         float from = Plant.Offset.X, height = -Plant.Offset.Y, foot = region.Size.Y - height;
         Begin();
@@ -110,7 +110,7 @@ public sealed partial class Straw : YieldingPlant
                     new Vector2(region.Position.X + x0 - from, v) / sheet, new Vector2(region.Position.X + x1 - from, v) / sheet);
             }
         }
-        Put(Plant.Texture);
+        Put(Sheet);
     }
 
     private Vector2 Bent(int column, float x, float y, float height)
@@ -143,7 +143,7 @@ public sealed partial class Straw : YieldingPlant
         public override void _Draw()
         {
             if (!IsInstanceValid(_row.Plant)) return;
-            var (region, sheet) = (_row.Plant.RegionRect, _row.Plant.Texture);
+            var (region, sheet) = (_row.Plant.RegionRect, _row.Sheet);
             float ground = Behind / _row.Plant.Scale.Y, length = region.Size.Y * 0.8f;
             for (int i = 1; i < _row._columns; i += Every)
             {

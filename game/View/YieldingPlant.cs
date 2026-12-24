@@ -9,7 +9,7 @@ public readonly record struct Opening(float X, float Half, float Knee, float Hea
 
 /// <summary>
 /// En växt som viker undan (Undergrowth). Ligger som barn till växtens egen bild, med samma material och samma origo, så
-/// att vinden och skakningarna är desamma, och ritar växten som ett nät medan bilden själv är genomskinlig.
+/// att vinden och skakningarna är desamma, och ritar växten som ett nät i stället för bilden.
 /// Allt mäts i bildens egna punkter: två per punkt på kartan, med foten i noll och uppåt minus.
 /// </summary>
 public abstract partial class YieldingPlant : Node2D
@@ -17,6 +17,10 @@ public abstract partial class YieldingPlant : Node2D
     protected const int Steps = 4;
 
     protected readonly Sprite2D Plant;
+
+    /// <summary>Arket växtens egen bild ligger i.</summary>
+    protected readonly Texture2D Sheet;
+
     private Vector2[] _points = Array.Empty<Vector2>(), _uvs = Array.Empty<Vector2>();
     private Color[] _colors = Array.Empty<Color>();
     private int[] _indices = Array.Empty<int>();
@@ -27,8 +31,9 @@ public abstract partial class YieldingPlant : Node2D
         Plant = plant;
         UseParentMaterial = true;
         plant.AddChild(this);
-        // Shadern läser alfa, och bilden själv syns inte så länge nätet ritas
-        plant.SelfModulate = new Color(1, 1, 1, 0);
+        // Utan ark ritar bilden inget själv, men allt annat på den gäller fortfarande
+        Sheet = plant.Texture;
+        plant.Texture = null;
     }
 
     /// <summary>Foten på kartan och bildens skala: det som ligger i en öppning räknas om till bildens punkter.</summary>
@@ -46,7 +51,7 @@ public abstract partial class YieldingPlant : Node2D
     /// <summary>Bilden står som förut igen.</summary>
     public virtual void Close()
     {
-        if (IsInstanceValid(Plant)) Plant.SelfModulate = Colors.White;
+        if (IsInstanceValid(Plant)) Plant.Texture = Sheet;
         QueueFree();
     }
 
