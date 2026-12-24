@@ -19,16 +19,19 @@ public abstract partial class YieldingPlant : Node2D
     protected readonly Sprite2D Plant;
 
     /// <summary>Arket växtens egen bild ligger i.</summary>
-    protected readonly Texture2D Sheet;
+    public readonly Texture2D Sheet;
 
     private Vector2[] _points = Array.Empty<Vector2>(), _uvs = Array.Empty<Vector2>();
     private Color[] _colors = Array.Empty<Color>();
     private int[] _indices = Array.Empty<int>();
     private int _strip;
-    private float _unseen = Visibly;
+    private float _unseen = Visibly, _since = Pace;
 
     /// <summary>Så långt, i punkter på kartan, ska något ha rört sig innan nätet ritas om. Mindre än så syns inte.</summary>
     private const float Visibly = 0.35f;
+
+    /// <summary>Och högst så här ofta, i sekunder. Att skicka ett nät till motorn kostar, och vinden går i samma takt (Wind).</summary>
+    private const float Pace = 1 / 31f;
 
     /// <summary>Bildens skala och var foten står på kartan. Växten står still, så det läses en gång.</summary>
     protected readonly Vector2 Size;
@@ -74,11 +77,12 @@ public abstract partial class YieldingPlant : Node2D
     }
 
     /// <summary>Det som rörde sig mest flyttade sig så här långt. Sant när det är dags att rita om.</summary>
-    protected bool Stirred(float points)
+    protected bool Stirred(float points, float seconds)
     {
         _unseen += points;
-        if (_unseen < Visibly) return false;
-        _unseen = 0;
+        _since += seconds;
+        if (_unseen < Visibly || _since < Pace) return false;
+        (_unseen, _since) = (0, 0);
         QueueRedraw();
         return true;
     }

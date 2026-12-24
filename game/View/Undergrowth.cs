@@ -40,6 +40,9 @@ public sealed class Undergrowth
         public readonly List<Someone> Behind = new();
     }
 
+    /// <summary>Stråna som ligger kvar på marken där någon har gått i säden. Ska ligga under allt som står.</summary>
+    public LaidStraw Laid { get; } = new();
+
     private readonly GameMap _map;
     private readonly Func<TilePoint, int, Sprite2D?> _standing;
     private readonly Dictionary<(TilePoint Tile, int Index), Plant> _plants = new();
@@ -92,6 +95,7 @@ public sealed class Undergrowth
 
     public void Advance(float seconds)
     {
+        Laid.Advance(seconds);
         if (_plants.Count == 0) return;
         foreach (var (key, plant) in _plants)
             if (!Advance(plant, key.Tile, key.Index, seconds)) _over.Add(key);
@@ -135,14 +139,14 @@ public sealed class Undergrowth
     }
 
     /// <summary>Växten är ny här, eller så har rutan ritats om och den har fått en ny bild.</summary>
-    private static void Meet(Plant plant, Sprite2D sprite, bool inRow)
+    private void Meet(Plant plant, Sprite2D sprite, bool inRow)
     {
         var before = plant.Yielding;
         (plant.Sprite, plant.Painted) = (sprite, null);
         // Träden ligger i samma ark som snåren
         plant.Yielding = Thicket.Is(sprite) ? new Thicket(sprite)
             : sprite.Texture == TerrainArt.Get("gran_full_0").Texture ? null
-            : new Straw(sprite, tuft: !inRow);
+            : new Straw(sprite, tuft: !inRow, Laid);
         if (before is not null) plant.Yielding?.Inherit(before);
     }
 

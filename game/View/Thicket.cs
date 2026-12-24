@@ -100,7 +100,7 @@ public sealed partial class Thicket : YieldingPlant
             bent |= Mathf.Abs(_angle[i]) > 0.004f || _fold[i] > 0.004f;
             most = Mathf.Max(most, Mathf.Abs(_angle[i] - before) + Mathf.Abs(_fold[i] - folded));
         }
-        Stirred(most * Reach);
+        Stirred(most * Reach, seconds);
         return bent || _gaps.Count > 0;
     }
 

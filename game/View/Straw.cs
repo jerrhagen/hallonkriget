@@ -16,11 +16,12 @@ public sealed partial class Straw : YieldingPlant
     private readonly float _width, _start;
     private readonly float[] _low, _lowSpeed, _lean, _leanSpeed, _ragged;
     private readonly bool _tuft;
-    private readonly Laid? _laid;
+    private readonly LaidStraw? _ground;
+    private readonly Color _tone;
     private Rect2 _drawn;
 
     /// <summary>tuft är en ensam tuva, som lutar som en enda sak i stället för spalt för spalt.</summary>
-    public Straw(Sprite2D plant, bool tuft) : base(plant)
+    public Straw(Sprite2D plant, bool tuft, LaidStraw ground) : base(plant)
     {
         _tuft = tuft;
         // En rad som skördas kortas från vänster (WorldView.Reap): spalterna räknas på hela raden
@@ -35,20 +36,13 @@ public sealed partial class Straw : YieldingPlant
         var random = new TileRandom((int)plant.Position.X, (int)plant.Position.Y, 77);
         for (int i = 0; i <= _columns; i++) _ragged[i] = random.Range(0.92f, 1.12f);
         Strips(_columns);
-        if (!tuft && plant.RegionRect.Size.Y > 130) plant.GetParent().AddChild(_laid = new Laid(this));
+        _tone = plant.Modulate;
+        // Bara den mogna säden är så lång att det blir strån kvar på marken
+        if (!tuft && plant.RegionRect.Size.Y > 130) (_ground = ground).Add(this);
     }
 
-    public override void Close()
-    {
-        _laid?.QueueFree();
-        base.Close();
-    }
-
-    // Raden kan ritas om med någon i sig, och då ska stråna på marken bort med den
-    public override void _ExitTree()
-    {
-        if (_laid is not null && IsInstanceValid(_laid)) _laid.QueueFree();
-    }
+    // När raden har rest sig, och när rutan ritas om eller skördas med någon i sig
+    public override void _ExitTree() => _ground?.Remove(this);
 
     public override void Inherit(YieldingPlant before)
     {
@@ -87,8 +81,7 @@ public sealed partial class Straw : YieldingPlant
             bent |= _low[i] > 0.004f || low > 0 || Mathf.Abs(_lean[i]) > 0.1f;
             most = Mathf.Max(most, Mathf.Max(Mathf.Abs(_low[i] - before) * height, Mathf.Abs(_lean[i] - leaned)));
         }
-        if (_laid is not null) _laid.Visible = Plant.Visible;
-        if (Stirred(most * Size.Y)) _laid?.QueueRedraw();
+        if (Stirred(most * Size.Y, seconds)) _ground?.Stir();
         return bent;
     }
 
@@ -120,43 +113,23 @@ public sealed partial class Straw : YieldingPlant
         return new Vector2(x + _lean[column] * t * Mathf.Sqrt(t), -Mathf.Max(tall, t * 0.08f) * height);
     }
 
-    /// <summary>
-    /// Stråna som ligger på marken i fåran, knippe för knippe. En egen nod, för de ligger bakom den som går medan raden står
-    /// framför. Samma bild som raden, lagd på sidan.
-    /// </summary>
-    private sealed partial class Laid : Node2D
+    /// <summary>Lägger ut stråna på marken i fåran: vartannat knippe i ett lager längre bort.</summary>
+    public void LayOut(LaidStraw ground)
     {
-        private const int Every = 2, Sway = 34;
-        private const float Behind = 41;
-
-        private readonly Straw _row;
-
-        public Laid(Straw row)
+        const int every = 2, wide = 34;
+        var (region, sheet, foot) = (Plant.RegionRect, Sheet.GetSize(), Plant.Position);
+        float length = region.Size.Y * 0.8f;
+        for (int i = 1; i < _columns; i += every)
         {
-            _row = row;
-            var plant = row.Plant;
-            (Position, Scale, Modulate) = (plant.Position - new Vector2(0, Behind), plant.Scale, plant.Modulate);
-        }
-
-        public override void _Draw()
-        {
-            if (!IsInstanceValid(_row.Plant)) return;
-            var (region, sheet) = (_row.Plant.RegionRect, _row.Sheet);
-            float ground = Behind / _row.Size.Y, length = region.Size.Y * 0.8f;
-            for (int i = 1; i < _row._columns; i += Every)
-            {
-                float there = Mathf.SmoothStep(0.30f, 0.46f, _row._low[i]), x = _row.At(i);
-                if (there <= 0 || x < _row.Plant.Offset.X) continue;
-                int way = _row._lean[i] < 0 ? -1 : 1;
-                float loose = _row._ragged[i] * 50 % 1;
-                // Liggande åt det håll raden lutar, i två lager
-                var at = new Vector2(x - way * length * 0.5f, ground - 38 - (i / Every % 2) * 26 - loose * 8);
-                DrawSetTransform(at, way * (Mathf.Pi / 2 - 0.10f - 0.16f * loose), new Vector2(0.62f, 0.8f));
-                float left = Mathf.Clamp(x - Sway / 2f - _row._start, 0, _row._width - Sway) - (_row._width - region.Size.X);
-                if (left < 0) continue;
-                DrawTextureRectRegion(sheet, new Rect2(-Sway / 2f, -region.Size.Y, Sway, region.Size.Y), new Rect2(region.Position.X + left, region.Position.Y, Sway, region.Size.Y), new Color(0.93f, 0.9f, 0.84f, there));
-            }
-            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            float there = Mathf.SmoothStep(0.30f, 0.46f, _low[i]), x = At(i);
+            float left = Mathf.Clamp(x - wide / 2f - _start, 0, _width - wide) - (_width - region.Size.X);
+            if (there <= 0 || x < Plant.Offset.X || left < 0) continue;
+            // Liggande åt det håll raden lutar
+            int way = _lean[i] < 0 ? -1 : 1;
+            float loose = _ragged[i] * 50 % 1;
+            var at = new Vector2(x - way * length * 0.5f, -38 - (i / every % 2) * 26 - loose * 8);
+            ground.Bundle(foot + at * Size, way * (Mathf.Pi / 2 - 0.10f - 0.16f * loose), wide * 0.31f * Size.X, length * Size.Y,
+                new Rect2((region.Position + new Vector2(left, 0)) / sheet, new Vector2(wide, region.Size.Y) / sheet), new Color(0.93f, 0.9f, 0.84f, there) * _tone);
         }
     }
 }
