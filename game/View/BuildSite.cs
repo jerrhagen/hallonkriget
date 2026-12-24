@@ -394,8 +394,8 @@ public partial class BuildSite : Node2D
     private Spot Sawing() => _building.Def.Width switch
     {
         1 => new(Width * 0.90f, -7, 0, "plocka", 1),
-        2 => new(Width * 0.86f - 26, -13, 0, "saga", 1),
-        _ => new(Width * 0.80f - 30, -13, 0, "saga", 1),
+        2 => new(Width * 0.86f - 26, -13, 0, "kapa", 1),
+        _ => new(Width * 0.80f - 30, -13, 0, "kapa", 1),
     };
 
     /// <summary>Ingen av platserna går: står på andra sidan av tomten.</summary>
@@ -426,7 +426,7 @@ public partial class BuildSite : Node2D
             case "hamra":
                 if (_progress.Now is BuildStep.Roof or BuildStep.Openings || _random.Randf() < 0.4f) _world.Effects.Chips(at + new Vector2(side * 13, 0), lift + 14, -side, 1);
                 break;
-            case "saga":
+            case "kapa":
                 _world.Effects.Sawdust(at + new Vector2(side * 24, 2), 15, side, 3);
                 break;
             case "grava" or "stampa":

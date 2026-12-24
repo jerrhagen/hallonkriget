@@ -25,6 +25,7 @@ public sealed class Crew
         public string? Motion;
         public int Side = 1, SeenAt, Admires;
         public int Site;
+        public bool Fresh;
 
         /// <summary>Bygget hen väntar vid, eller -1, sedan när, och platsen bredvid tomten.</summary>
         public int Waits = -1, Since, Turn;
@@ -65,7 +66,9 @@ public sealed class Crew
         if (b is null)
         {
             if (!works && !byHand && waits is null) return null;
-            _builders[p.Id] = b = new Builder { At = now };
+            // När en match laddas finns ingen plats att komma från: då står hen redan där hen ska.
+            bool fresh = now.DistanceTo(sim) > 4 * WorldView.Tile;
+            _builders[p.Id] = b = new Builder { At = fresh ? sim : now, Fresh = fresh };
         }
         b.SeenAt = state.TickCount;
         b.Before = b.Lift;
@@ -128,7 +131,7 @@ public sealed class Crew
     // ---- För hand vid förrådet ----
 
     /// <summary>Halva platsen den behöver som sågar eller hugger: ingen ska stå inom räckhåll.</summary>
-    private const float Elbows = 46;
+    private const float Elbows = 36;
 
     /// <summary>Sågar brädor eller hugger sten på sin egen plats framför förrådet. Mellan två brädor står hen kvar.</summary>
     private Vector2 MakeByHand(Person p, Builder b, GameState state)
@@ -150,11 +153,11 @@ public sealed class Crew
             int good = state.MissingMaterial(p.Owner);
             string id = good >= 0 ? state.Data.Goods[good].Id : "brador";
             b.Stone = id == "sten";
-            float before = state.Players[p.Owner].Faction == Faction.Storgarden ? 27 : 21;
-            _objects.AddChild(b.Stack = new GoodsPile(id, b.At + new Vector2(b.Side * before, 1)));
-            b.Stack.SetCount(b.Stone ? 1 : 3);
+            bool tall = state.Players[p.Owner].Faction == Faction.Storgarden;
+            _objects.AddChild(b.Stack = new GoodsPile(id, b.Aside + new Vector2(b.Side * (tall ? 31 : 25), 2)) { Scale = Vector2.One * (tall ? 1.1f : 0.75f) });
+            b.Stack.SetCount(1);
         }
-        b.Motion = b.Stone ? "hamra" : "saga";
+        b.Motion = b.Stone ? "hamra" : "kapa";
         if (state.TickCount % 7 != p.Id % 7) return b.At;
         if (b.Stone) _world.Effects.Chips(b.At + new Vector2(b.Side * 20, 2), 12, -b.Side, 1);
         else _world.Effects.Sawdust(b.At + new Vector2(b.Side * 24, 2), 13, b.Side, 2);
@@ -226,7 +229,8 @@ public sealed class Crew
 
     private static bool Go(Builder b, Vector2 to)
     {
-        b.At = b.At.MoveToward(to, Walk);
+        b.At = b.Fresh ? to : b.At.MoveToward(to, Walk);
+        b.Fresh = false;
         return b.At.DistanceTo(to) < 5;
     }
 
@@ -236,8 +240,11 @@ public sealed class Crew
     /// <summary>Rörelsen och åt vilket håll hen tittar, eller null för det vanliga.</summary>
     public (string? Motion, int Side)? Doing(int person) => _builders.TryGetValue(person, out var b) && b.Waits < 0 ? (b.Motion, b.Side) : null;
 
+    /// <summary>Platsen hen har valt bredvid bygget eller vid förrådet, och kanske är på väg till: den är upptagen redan nu.</summary>
+    public Vector2? Goal(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && (b.Waits >= 0 || b.Hand >= 0) ? b.Aside : null;
+
     /// <summary>Slår, gräver eller sågar hen just nu? Då ska ingen ställa sig intill.</summary>
-    public bool Swings(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && b.Motion is "hamra" or "grava" or "saga";
+    public bool Swings(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && (b.Hand >= 0 || b.Motion is "hamra" or "grava" or "kapa");
 
     /// <summary>Den som väntar på sin plats bredvid bygget: hur hen står (null är som vanligt) och åt vilket håll.</summary>
     public (string? Motion, int Side)? Waiting(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && b.Waits >= 0 ? (b.Motion, b.Side) : null;

@@ -120,6 +120,7 @@ public sealed class FarmLife
     public float LiftOf(int person, float alpha) => _crew.LiftOf(person, alpha);
     public (string? Motion, int Side)? Doing(int person) => _crew.Doing(person);
     public (string? Motion, int Side)? Waiting(int person) => _crew.Waiting(person);
+    public Vector2? Goal(int person) => _crew.Goal(person);
     public bool Swings(int person) => _crew.Swings(person);
     public bool Admires(int person) => _crew.Admires(person, State.TickCount);
 

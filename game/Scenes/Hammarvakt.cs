@@ -32,7 +32,7 @@ internal sealed class Hammarvakt
             var p = v.Person;
             if (p.Job is not (PersonJob.Building or PersonJob.Repairing) || p.IsMoving) continue;
             var (motion, side) = (v.Motion, v.Heading);
-            if (motion is not ("hamra" or "grava" or "saga")) continue;
+            if (motion is not ("hamra" or "grava" or "saga" or "kapa")) continue;
             _swings++;
             if (_first < 0) _first = _tick;
             _last = _tick;

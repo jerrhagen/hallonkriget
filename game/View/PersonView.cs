@@ -230,7 +230,7 @@ public partial class PersonView : Node2D
         {
             if (Person.Inside) return led;
             if (Person.IsMoving) return led + InCompany(state);
-            _world.Places.Reserve(Person.Id, sim + led, _world.Life.Swings(Person.Id) ? Half + 30 : Half, Height);
+            _world.Places.Reserve(Person.Id, _world.Life.Goal(Person.Id) ?? sim + led, _world.Life.Swings(Person.Id) ? Half + 30 : Half, Height);
             return led;
         }
         if (_work is not null) return _work.At - sim;
