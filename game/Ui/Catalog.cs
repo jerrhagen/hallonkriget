@@ -161,23 +161,12 @@ public static class Catalog
         _ => "åker",
     };
 
-    /// <summary>Vad enheten är bra på, och vad den ska akta sig för.</summary>
-    private static readonly Dictionary<string, string> UnitLines = new()
-    {
-        ["rafsbrigaden"] = "Snabb att utrusta. Bra när de är många.",
-        ["hogaffelgardet"] = "Tål mest och slår hårt. Ställ dem främst: står de still stoppar högafflarna den som stormar.",
-        ["slangbellepojkarna"] = "Skjuter kårt på långt håll. Ställ dem bakom de andra.",
-        ["gasskvadronen"] = "Snabba. Fiender inom två rutor tappar humöret av dem.",
-        ["kaffedrangen"] = "Slåss inte. Bär ut kaffe till tio man på rasten, och mat till den som är hungrig.",
-        ["honschocktruppen"] = "Kastar ägg på nära håll. Rädda för hunden och traktorn.",
-        ["vedkatapulten"] = "Kastar ved långt och slår sönder murar. Bryter sig igenom ett hus som stänger enda vägen. Långsam, och hjälplös på nära håll.",
-        ["flaskkavalleriet"] = "Snabba. Stormar hårdast av alla och knuffar tillbaka den de träffar. Rider sönder gärdsgårdar, och hus som stänger enda vägen.",
-        ["traktorn"] = "Tål mycket, kör sönder gärdsgårdar, och hus som stänger enda vägen, och skrämmer höns. Går på bensin från Lanthandeln.",
-        ["gubben"] = "Salthagelbössan träffar var tredje gång, men då går den som träffas hem.",
-    };
+    /// <summary>Vad enheten är bra på, och vad den ska akta sig för. Texten står i data/units.json, en per gård.</summary>
+    /// <summary>Vad enheten heter på gården: samma räfsa är Räfsbrigaden på Storgården och Krattkompaniet på Torpet.</summary>
+    public static string UnitName(UnitDef unit, Faction faction) => unit.NameIn(faction);
 
-    public static string Describe(UnitDef unit) => UnitLines.GetValueOrDefault(unit.Id, "") +
-        (unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men det krävs en människa för att ta ett hus.");
+    public static string Describe(UnitDef unit, Faction faction) => unit.LookOf(faction).Line +
+        (unit.TakesHouses || unit.Fixed is not null ? "" : " Skrämmer ut folk, men för att ta ett hus krävs det händer.");
 
     public static string Strength(UnitDef u) => u.Server ? "" :
         $"Anfall {u.Attack}, försvar {u.Defence}, humör {u.Mood}." + (u.IsRanged ? $" Räckvidd {u.Range} rutor." : "");

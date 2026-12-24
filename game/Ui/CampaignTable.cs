@@ -9,26 +9,32 @@ using Hallonkriget.Sim.Data;
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Kartbordet, kampanjens meny: kartan på köksbordet med en knappnål för varje klarat uppdrag och ett snöre mellan
-/// dem, och träfigurerna vid det som står på tur. Till höger ligger bladet med det valda uppdraget: läget, målen och
-/// vad som är nytt. Bilderna kommer från art/ui/kartbord.py, texterna ur uppdragens filer.
+/// Kartbordet, kampanjens meny: kartan på köksbordet med sommarens väg i blyerts, en knappnål för varje klarat uppdrag
+/// och ett rött snöre mellan dem, och träpjäserna där kriget har ställt dem. Till höger ligger bladet med det valda
+/// uppdraget: uppgiften, målen, vad som är nytt, och för det som är klarat sidorna att läsa om. Bilderna kommer från
+/// art/ui/kartbord.py och art/berattelse/pjaser.py, texterna ur uppdragens filer och pjäsernas platser ur kampanj.json.
 /// </summary>
 public partial class CampaignTable : Node
 {
     private const float SheetWidth = 412, Margin = 14;
 
     private readonly GameData _data;
-    private readonly string _after;
+    private readonly string _after, _at;
     private readonly VBoxContainer _rows = new();
-    private readonly CenterContainer _over = new() { Visible = false };
     private TableView _view = null!;
     private Mission _chosen = null!;
 
-    public event Action<string>? StartRequested;
+    public event Action<Mission>? StartRequested;
     public event Action? MenuRequested;
 
-    /// <summary>after är uppdraget man kommer från. Är det klarat går träfigurerna därifrån till nästa.</summary>
-    public CampaignTable(GameData data, string after = "") => (_data, _after) = (data, after);
+    /// <summary>Sidor ur berättelsen att läsa om, och uppdraget de hör till.</summary>
+    public event Action<Mission, IEnumerable<Func<Control>>>? ReadRequested;
+
+    /// <summary>
+    /// after är uppdraget man kommer från. Var det just det som klarades flyttas pjäserna dit de ska stå inför nästa.
+    /// at är uppdraget bladet ska visa, om man bara har varit borta och läst.
+    /// </summary>
+    public CampaignTable(GameData data, string after = "", string at = "") => (_data, _after, _at) = (data, after, at);
 
     public override void _Ready()
     {
@@ -41,7 +47,7 @@ public partial class CampaignTable : Node
         var came = _data.Campaign.Find(_after);
         var next = CampaignProgress.Next(_data);
         // Den som inte klarade uppdraget står kvar vid det.
-        _chosen = came is not null && !CampaignProgress.IsDone(came) ? came : next ?? _data.Campaign.Missions[^1];
+        _chosen = _data.Campaign.Find(_at) ?? (came is not null && !CampaignProgress.IsDone(came) ? came : next ?? _data.Campaign.Missions[^1]);
         _view = new TableView(_data, came is not null && CampaignProgress.IsDone(came) ? came : null) { Name = "Bord", RightEdge = SheetWidth + Margin };
         _view.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _view.Chosen = _chosen;
@@ -57,14 +63,8 @@ public partial class CampaignTable : Node
         _rows.AddThemeConstantOverride("separation", 10);
         sheet.AddChild(_rows);
 
-        _over.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _over.MouseFilter = Control.MouseFilterEnum.Stop;
-        root.AddChild(_over);
         ShowMission();
         GetTree().Root.SizeChanged += ForgetIcons;
-
-        // Efter det sista uppdraget kommer skördefesten av sig själv.
-        if (came is not null && next is null && came == _data.Campaign.Missions[^1]) ShowEpilogue();
     }
 
     public override void _ExitTree() => GetTree().Root.SizeChanged -= ForgetIcons;
@@ -87,7 +87,7 @@ public partial class CampaignTable : Node
 
         var body = new VBoxContainer().Fill();
         body.AddThemeConstantOverride("separation", 12);
-        body.AddChild(Style.Wrapped(Style.Text(m.Before), width));
+        body.AddChild(Style.Wrapped(Style.Text(m.Order), width));
         body.AddChild(Style.Divider());
         var goals = new VBoxContainer();
         goals.AddThemeConstantOverride("separation", 3);
@@ -105,22 +105,32 @@ public partial class CampaignTable : Node
             news.AddChild(New(new IconView((def.IsWall ? null : Icons.House(def, Faction.Torpet)) ?? Icons.Symbol(def.Id), 38), def.Name, width));
         }
         if (m.Gravel && !_data.Campaign.Missions.Any(o => o.Number < m.Number && o.Gravel)) news.AddChild(New(new IconView(Icons.Symbol("grusvag"), 38), "Grusväg", width));
-        foreach (int u in m.NewUnits) news.AddChild(New(Icons.Unit(_data, _data.Units[u], Faction.Torpet, 38), _data.Units[u].Name, width));
+        foreach (int u in m.NewUnits) news.AddChild(New(Icons.Unit(_data, _data.Units[u], Faction.Torpet, 38), Catalog.UnitName(_data.Units[u], Faction.Torpet), width));
         body.AddChild(news);
 
         var scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _rows.AddChild(scroll.Rolling(body));
 
-        var extra = new HBoxContainer();
-        extra.AddThemeConstantOverride("separation", 8);
-        if (done) extra.AddChild(Wide("Vad som hände sedan", () => ShowPaper(m)));
-        if (done && m == _data.Campaign.Missions[^1]) extra.AddChild(Wide("Skördefesten", ShowEpilogue));
-        if (done) _rows.AddChild(extra);
+        if (done) _rows.AddChild(ReadAgain(m));
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
-        var go = Wide(done ? "Spela igen" : "Börja", () => StartRequested?.Invoke(m.Id), 44);
+        var go = Wide(done ? "Spela igen" : "Börja", () => StartRequested?.Invoke(m), 44);
         go.AddThemeFontSizeOverride("font_size", 16);
         _rows.AddChild(buttons.With(Wide("Till huvudmenyn", () => MenuRequested?.Invoke(), 44), go));
+    }
+
+    /// <summary>Det som är klarat går att läsa om: bilden före, bilden efter och tidningen, och efter det sista slutet.</summary>
+    private VBoxContainer ReadAgain(Mission m)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        void Add(string text, Func<IEnumerable<Func<Control>>> pages) => row.AddChild(Wide(text, () => ReadRequested?.Invoke(m, pages())));
+        Add("Före", () => new[] { Storybook.Before(m) });
+        Add("Efter", () => new[] { Storybook.After(m) });
+        Add("Tidningen", () => new[] { Storybook.Paper(m) });
+        if (m == _data.Campaign.Missions[^1]) Add("Slutet", () => Storybook.Epilogue(_data.Campaign));
+        var rows = new VBoxContainer();
+        return rows.With(Style.Small("Läs igen"), row);
     }
 
     private static Button Wide(string text, Action press, float height = 36) => MenuParts.Button(text, height).Fill().OnPress(press);
@@ -139,67 +149,30 @@ public partial class CampaignTable : Node
         return row;
     }
 
-    // ---- Det som läggs ovanpå bordet ----
-
-    private void Lay(Control what)
-    {
-        _over.Clear();
-        _over.Visible = true;
-        var rows = new VBoxContainer();
-        rows.AddThemeConstantOverride("separation", 12);
-        var back = MenuParts.Button("Till kartbordet");
-        back.CustomMinimumSize = new Vector2(168, 40);
-        back.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        _over.AddChild(new PanelContainer().With(rows.With(what, back.OnPress(LiftOff))));
-    }
-
-    private void LiftOff()
-    {
-        _over.Visible = false;
-        _over.Clear();
-    }
-
-    private void ShowPaper(Mission m) => Lay(new MissionPaper(m.After));
-
-    /// <summary>Epilogen: båda gårdarna vid samma bord.</summary>
-    public void ShowEpilogue()
-    {
-        // Med stort gränssnitt i ett lågt fönster får bilden vara mindre, så att texten och knappen syns.
-        float wide = GetViewport().GetVisibleRect().Size.Y < 680 ? 640 : 800;
-        var epilogue = _data.Campaign.Epilogue;
-        var picture = new TextureRect
-        {
-            Texture = TableArt.Load("skordefest"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, CustomMinimumSize = new Vector2(wide, wide / 2),
-            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
-        };
-        var frame = new Panel { MouseFilter = Control.MouseFilterEnum.Ignore };
-        frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        frame.AddThemeStyleboxOverride("panel", new StyleBoxFlat { DrawCenter = false, BorderColor = Style.Ink, BorderWidthBottom = 2, BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2 });
-        picture.AddChild(frame);
-        var text = Style.Wrapped(Style.Text(epilogue.Text.Replace("\n\n", "\n")), wide);
-        var rows = new VBoxContainer();
-        rows.AddThemeConstantOverride("separation", 8);
-        Lay(rows.With(picture, Style.Title(epilogue.Title), text));
-    }
-
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Keycode: Key.Escape }) return;
-        if (_over.Visible) LiftOff();
-        else MenuRequested?.Invoke();
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape }) MenuRequested?.Invoke();
     }
 }
 
-/// <summary>Bordet med kartan, nålarna, snöret och träfigurerna. Ett klick på en nål väljer uppdraget.</summary>
+/// <summary>Bordet med kartan, sommarens väg, nålarna, snöret och träpjäserna. Ett klick på en nål väljer uppdraget.</summary>
 public partial class TableView : Control
 {
-    private const float PinReach = 26, WalkSeconds = 1.6f, Pause = 0.7f;
+    private const float PinReach = 26;
+
+    /// <summary>När pjäserna börjar flyttas, hur länge en flytt varar och hur långt efter varandra de börjar, i sekunder.</summary>
+    private const float Pause = 0.7f, Move = 1.1f, Apart = 0.22f;
 
     private readonly GameData _data;
     private readonly IReadOnlyList<Mission> _missions;
     private readonly Texture2D _board = TableArt.Load("kartbord_bord"), _map = TableArt.Load("kartbord_karta"), _cup = TableArt.Load("kartbord_kopp"),
-        _pencil = TableArt.Load("kartbord_penna"), _pin = TableArt.Load("kartbord_nal"), _torp = TableArt.Load("kartbord_torpet"), _stor = TableArt.Load("kartbord_storgarden");
-    private readonly Mission? _from;
+        _pencil = TableArt.Load("kartbord_penna"), _pin = TableArt.Load("kartbord_nal");
+
+    /// <summary>En pjäs på väg: From är null om den just ställs dit, To om den tas bort.</summary>
+    private sealed record Moving(Texture2D Picture, Vector2? From, Vector2? To, int Turn);
+
+    private readonly List<Moving> _pieces;
+    private readonly bool _moves;
     private Mission? _hover;
     private Mission _chosen = null!;
     private float _clock;
@@ -211,8 +184,28 @@ public partial class TableView : Control
 
     public TableView(GameData data, Mission? from)
     {
-        (_data, _missions, _from) = (data, data.Campaign.Missions, from);
+        (_data, _missions) = (data, data.Campaign.Missions);
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+
+        // Pjäserna står som inför uppdraget på tur. De flyttas bara när det var det senaste som just klarades:
+        // den som spelar om ett gammalt ändrar inte kriget.
+        int step = CampaignProgress.Next(data)?.Number - 1 ?? _missions.Count;
+        _moves = from is not null && from.Number == step;
+        _pieces = Moves(data.Campaign.Table[_moves ? step - 1 : step], data.Campaign.Table[step]);
+    }
+
+    private static List<Moving> Moves(TablePiece[] before, TablePiece[] now)
+    {
+        static Vector2? At(TablePiece[] pieces, string name) => Array.Find(pieces, p => p.Name == name) is { } p ? new Vector2(p.At.X, p.At.Y) / 1000 : null;
+        var moves = new List<Moving>();
+        int turn = 0;
+        // Först tas det bort som ska bort, sedan flyttas resten och det nya ställs ner.
+        foreach (string name in before.Select(p => p.Name).Union(now.Select(p => p.Name)).OrderBy(n => At(now, n) is not null).ThenBy(n => At(before, n) is null))
+        {
+            var (from, to) = (At(before, name), At(now, name));
+            moves.Add(new Moving(TableArt.Piece(name), from, to, from == to ? 0 : turn++));
+        }
+        return moves;
     }
 
     public Mission Chosen
@@ -224,16 +217,16 @@ public partial class TableView : Control
         }
     }
 
-    /// <summary>Uppdraget träfigurerna står vid: det som är på tur, eller det sista.</summary>
-    private Mission Stands => CampaignProgress.Next(_data) ?? _missions[^1];
-
     // ---- Var allt ligger ----
 
     private float Fit => Mathf.Min((Size.X - RightEdge - 24) / TableArt.Map.X, (Size.Y - 30) / TableArt.Map.Y);
 
     private Vector2 Corner => new Vector2(Size.X - RightEdge, Size.Y) / 2 - TableArt.Map * Fit / 2;
 
-    private Vector2 PinAt(Mission m) => Corner + (TableArt.Paper.Position + TableArt.Paper.Size * new Vector2(m.Pin.X, m.Pin.Y) / 1000) * Fit;
+    /// <summary>En plats på pappret, från 0 till 1 åt båda hållen.</summary>
+    private Vector2 OnPaper(Vector2 at) => Corner + (TableArt.Paper.Position + TableArt.Paper.Size * at) * Fit;
+
+    private Vector2 PinAt(Mission m) => OnPaper(new Vector2(m.Pin.X, m.Pin.Y) / 1000);
 
     private bool IsOpen(Mission m) => CampaignProgress.IsOpen(_data, m);
 
@@ -255,7 +248,7 @@ public partial class TableView : Control
 
     public override void _Process(double delta)
     {
-        if (_from is null || _clock > WalkSeconds + Pause) return;
+        if (!_moves || _clock > Pause + Move + Apart * _pieces.Count) return;
         _clock += Math.Min((float)delta, 0.05f);
         QueueRedraw();
     }
@@ -273,10 +266,12 @@ public partial class TableView : Control
         Place(_cup, Corner + new Vector2(652, 478) * Fit, new Vector2(170, 170));
 
         var done = _missions.Where(CampaignProgress.IsDone).ToList();
+        DrawSummer(done.Count);
         foreach (var m in _missions) if (!CampaignProgress.IsDone(m)) DrawRing(m);
         for (int i = 1; i < done.Count; i++) DrawThread(PinAt(done[i - 1]), PinAt(done[i]));
         foreach (var m in done) Place(_pin, PinAt(m) - TableArt.Needle * Fit, new Vector2(40, 44));
-        DrawFigures();
+        foreach (var m in _missions) DrawDate(m);
+        DrawPieces();
         if (_hover is { } h) DrawTag(h);
     }
 
@@ -320,18 +315,82 @@ public partial class TableView : Control
         DrawPolyline(line, new Color("b4473a"), 2 * Fit, true);
     }
 
-    private void DrawFigures()
+    /// <summary>Vägen genom resten av sommaren: ett streckat blyertsstreck från den sista nålen genom platserna som är kvar.</summary>
+    private void DrawSummer(int done)
     {
-        var to = PinAt(Stands);
-        float walked = _from is null ? 1 : Mathf.SmoothStep(0, 1, Mathf.Clamp((_clock - Pause) / WalkSeconds, 0, 1));
-        var at = _from is null ? to : PinAt(_from).Lerp(to, walked);
-        // De lyfts och ställs ner i små steg, som när någon flyttar dem med handen.
-        float hop = walked is > 0 and < 1 ? Mathf.Abs(Mathf.Sin(walked * Mathf.Pi * 3)) * 12 * Fit : 0;
-        // Grannen är med från det femte uppdraget, på andra sidan om ringen.
-        var size = new Vector2(54, 76);
-        var lift = new Vector2(0, hop);
-        if (Stands.Neighbour is not null) Place(_stor, at + new Vector2(36, 6) * Fit - TableArt.Foot * Fit - lift, size);
-        Place(_torp, at + new Vector2(-33, 9) * Fit - TableArt.Foot * Fit - lift, size);
+        if (done >= _missions.Count) return;
+        var at = _missions.Select(PinAt).ToArray();
+        var line = new List<Vector2>();
+        for (int i = Math.Max(1, done); i < at.Length; i++)
+            for (int k = 0; k < 24; k++)
+                line.Add(at[i - 1].CubicInterpolate(at[i], at[Math.Max(0, i - 2)], at[Math.Min(at.Length - 1, i + 1)], k / 24f));
+        line.Add(at[^1]);
+
+        // Strecken mäts längs kurvan, så att de är lika långa överallt.
+        float dash = 9 * Fit, gap = 6 * Fit, left = dash;
+        bool on = true;
+        var stroke = new List<Vector2> { line[0] };
+        for (int i = 1; i < line.Count; i++)
+        {
+            var from = line[i - 1];
+            while (from.DistanceTo(line[i]) is var far && far > left)
+            {
+                from = from.MoveToward(line[i], left);
+                stroke.Add(from);
+                if (on) DrawPolyline(stroke.ToArray(), new Color(Style.Ink, 0.5f), 1.7f * Fit, true);
+                stroke = new List<Vector2> { from };
+                on = !on;
+                left = on ? dash : gap;
+            }
+            left -= from.DistanceTo(line[i]);
+            stroke.Add(line[i]);
+        }
+    }
+
+    /// <summary>Datumet, på en liten lapp under nålen.</summary>
+    private void DrawDate(Mission m)
+    {
+        const int size = 18;
+        var font = Typeface.Font(Typeface.Cut.Hand);
+        string text = ShortDate(m.Date);
+        float width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+        var at = PinAt(m) + new Vector2(-width / 2 - 5, 17 * Fit);
+        var slip = new Rect2(at.Round(), new Vector2(width + 10, 18));
+        bool open = IsOpen(m);
+        DrawRect(slip, open ? Style.PaperLight : new Color("ecdfbf"));
+        // Den valda är inringad i rött, eller har en röd lapp när ringen är utbytt mot en nål.
+        if (m == _chosen && CampaignProgress.IsDone(m)) DrawRect(slip.Grow(1), Style.Red, false, 2);
+        else DrawRect(slip, new Color(Style.Ink, open ? 0.7f : 0.35f), false, 1);
+        DrawString(font, slip.Position + new Vector2(5, 14), text, HorizontalAlignment.Left, -1, size, new Color(Style.Ink, open ? 1 : 0.7f));
+    }
+
+    /// <summary>"Lördagen den 9 augusti 1958" blir "9/8".</summary>
+    private static string ShortDate(string date)
+    {
+        string[] months = { "januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december" };
+        var words = date.Split(' ');
+        int month = Array.FindIndex(words, w => months.Contains(w));
+        return month < 1 ? "" : $"{words[month - 1]}/{Array.IndexOf(months, words[month]) + 1}";
+    }
+
+    private void DrawPieces()
+    {
+        // De som står närmast ritas sist.
+        foreach (var (picture, at, lift, alpha) in _pieces.Select(Now).OrderBy(p => p.At.Y))
+            if (alpha > 0) DrawTextureRect(picture, new Rect2(at - (TableArt.Foot + new Vector2(0, lift)) * Fit, new Vector2(54, 76) * Fit), false, new Color(1, 1, 1, alpha));
+    }
+
+    /// <summary>
+    /// Var en pjäs är just nu. De flyttas i små hopp, en efter en, som när någon ställer om dem med handen. En ny
+    /// sätts ner uppifrån och en gammal lyfts bort.
+    /// </summary>
+    private (Texture2D Picture, Vector2 At, float Lift, float Alpha) Now(Moving p)
+    {
+        float t = _moves ? Mathf.SmoothStep(0, 1, Mathf.Clamp((_clock - Pause - p.Turn * Apart) / Move, 0, 1)) : 1;
+        if (p.To is not { } to) return (p.Picture, OnPaper(p.From!.Value), t * 46, 1 - t);
+        if (p.From is not { } from) return (p.Picture, OnPaper(to), (1 - t) * 46, t);
+        int hops = Math.Max(1, Mathf.RoundToInt(from.DistanceTo(to) * 9));
+        return (p.Picture, OnPaper(from.Lerp(to, t)), from == to ? 0 : Mathf.Abs(Mathf.Sin(t * Mathf.Pi * hops)) * 12, 1);
     }
 
     /// <summary>En lapp med namnet vid den nål man pekar på.</summary>

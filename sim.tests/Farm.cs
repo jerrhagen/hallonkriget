@@ -11,7 +11,7 @@ public sealed class Farm
     public GameState State { get; }
     public GameData Data => State.Data;
 
-    public Farm(int width = 40, int height = 30, TilePoint? start = null)
+    public Farm(int width = 40, int height = 30, TilePoint? start = null, GameData? data = null)
     {
         State = GameState.NewMatch(new MatchSetup(
             Seed: 7, MapWidth: width, MapHeight: height,
@@ -20,7 +20,7 @@ public sealed class Farm
                 new PlayerSetup(Faction.Torpet, IsComputer: false, start),
                 new PlayerSetup(Faction.Storgarden, IsComputer: false),
             },
-            Data: TestData.Game));
+            Data: data ?? TestData.Game));
     }
 
     private Farm(GameState state) => State = state;

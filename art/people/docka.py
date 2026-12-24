@@ -449,7 +449,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
             spec = (r.verktyg, spec[1] if spec else 1, 0, 0) if r.verktyg else None
         if plats == "andra" and r.andra is not None:
             spec = (r.andra, spec[1] if spec else 1 if getattr(sk.matt, "namn", "") == "pyssling" else 1.28, 0, 0) if r.andra else None
-        if plats == "verktyg" and 0 <= r.tappar <= bild % r.bilder:
+        if plats in ("verktyg", "andra", "rygg" if f.hall == "bar" else "") and 0 <= r.tappar <= bild % r.bilder:
             spec = None
         if plats == "vara" and vara:
             spec = (vara, 1.0, 0, 0)

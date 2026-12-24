@@ -149,7 +149,7 @@ public partial class Figurprov : Node2D
             Add("t_slangbellepojkarna", 590 - row % 2 * 30, y, strikeEvery: 2.4f);
             Add(row % 2 == 0 ? "s_slangbellepojkarna" : "s_rafsbrigaden", 1140, y, strikeEvery: 2.4f, left: true);
             Add(row % 2 == 0 ? "honschocktruppen" : "honschocktruppen_2", 700 + row * 60, 880 + row % 2 * 40, strikeEvery: 1.6f);
-            Add("gasskvadronen", 1080 + row * 70, 890 + row % 2 * 40, strikeEvery: 1.8f, left: true);
+            Add("gas_parad", 1080 + row * 70, 890 + row % 2 * 40, strikeEvery: 1.8f, left: true);
         }
         Add("vedkatapulten", 330, 420, strikeEvery: 3.5f);
         Add("t_gubben", 420, 640, strikeEvery: 3);

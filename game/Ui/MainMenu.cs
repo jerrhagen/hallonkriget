@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Replay;
 
@@ -20,6 +21,9 @@ public partial class MainMenu : Node
     private readonly VBoxContainer _news = new();
     private string _open = "";
 
+    /// <summary>Sidan boken slås upp på, för --bok, eller null för den som var framme sist.</summary>
+    public BookTopic? BookTopicWanted { get; init; }
+
     public event Action<MatchChoice>? StartRequested;
     public event Action<string>? LoadRequested;
     public event Action? CampaignRequested;
@@ -27,7 +31,7 @@ public partial class MainMenu : Node
     /// <summary>En match mot andra har börjat och ligger i NetGame.</summary>
     public event Action? NetMatchStarted;
 
-    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera eller installningar.</summary>
+    /// <summary>first är sidan som ska vara öppen från början: nytt, ladda, flera, boken eller installningar.</summary>
     public MainMenu(GameData data, string first)
     {
         (_data, _first) = (data, first);
@@ -61,7 +65,8 @@ public partial class MainMenu : Node
 
         Add(rows, "kampanj", "Kampanj", () => CampaignRequested?.Invoke());
         Add(rows, "nytt", "Nytt spel", () => Toggle("nytt"));
-        var latest = SaveFiles.Latest(_data);
+        bool interrupted = AutoSaves.WasInterrupted(GameFiles.SaveDir);
+        var latest = SaveFiles.Latest(_data, interrupted);
         var go = Add(rows, "fortsatt", "Fortsätt", () => LoadRequested?.Invoke(latest!.Path));
         go.Disabled = latest is null;
         if (latest is not null)
@@ -70,9 +75,17 @@ public partial class MainMenu : Node
             var what = Style.Wrapped(Style.Small($"{latest.Title}, {latest.Progress.ToLowerInvariant()}"), Hud.InnerWidth);
             what.HorizontalAlignment = HorizontalAlignment.Center;
             rows.With(what);
+            if (interrupted)
+            {
+                string when = latest.Saved.ToString(latest.Saved.Date == DateTime.Today ? "HH:mm" : "yyyy-MM-dd HH:mm");
+                var why = Style.Wrapped(Style.Text($"Spelet stängdes oväntat. Det sparades senast {when}.", 13, Style.Red), Hud.InnerWidth);
+                why.HorizontalAlignment = HorizontalAlignment.Center;
+                rows.With(why);
+            }
         }
         Add(rows, "ladda", "Ladda", () => Toggle("ladda"));
         Add(rows, "flera", "Flera spelare", () => Toggle("flera"));
+        Add(rows, "boken", "Gårdsboken", () => Toggle("boken"));
         Add(rows, "installningar", "Inställningar", () => Toggle("installningar"));
         rows.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         rows.AddChild(_note);
@@ -126,6 +139,7 @@ public partial class MainMenu : Node
             "nytt" => new NewGamePage(_data, choice => StartRequested?.Invoke(choice), Close),
             "ladda" => new LoadPage(_data, path => LoadRequested?.Invoke(path), Close),
             "flera" => new LobbyPage(_data, () => NetMatchStarted?.Invoke(), Close),
+            "boken" => new BookPage(_data, null, BookTopicWanted, Close),
             "installningar" => new SettingsPage(Close),
             _ => null,
         };

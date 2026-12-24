@@ -4,3 +4,5 @@
 *.ogg binary
 *.wav binary
 *.hkr binary
+*.pdf binary
+*.woff2 binary

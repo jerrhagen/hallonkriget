@@ -33,7 +33,8 @@ public sealed partial class GameState
         {
             if (SideOf(player) is not { } side) continue;
             foreach (var b in side.Buildings) AddStartBuilding(player, b);
-            foreach (var (from, to) in side.Paths) AddStartPath(from, to);
+            foreach (var path in side.Paths)
+                for (int i = 1; i < path.Length; i++) AddStartPath(path[i - 1], path[i]);
             foreach (var s in side.Soldiers) SpawnGroup(player, Data.Units[s.Unit], s.Count, s.At, s.Facing);
             if (_computers[player] is { } ai) _computers[player] = new ComputerState { Inherited = CountBuildings(player), Grudges = ai.Grudges, Taste = ai.Taste };
         }
@@ -63,9 +64,9 @@ public sealed partial class GameState
         {
             var p = new TilePoint(x, y);
             if (Map.CanLayPath(p)) Map.SetPath(p, PathState.Trodden);
-            if (x != to.X) x += IntMath.Sign(to.X - x);
-            else if (y != to.Y) y += IntMath.Sign(to.Y - y);
-            else return;
+            if (p == to) return;
+            x += IntMath.Sign(to.X - x);
+            y += IntMath.Sign(to.Y - y);
         }
     }
 

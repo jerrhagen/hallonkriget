@@ -2,6 +2,129 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-23: Snåret, kritan, kartorna och husens varianter (F14, andra delen)
+
+**Det som växer döljer ingen.** Hallonbuskar, säd och högt gräs trycks ner framför den som går eller slåss bakom dem, precis så mycket att hen syns från knäna, och reser sig på en dryg sekund. Ett träd går inte att trycka ner. Av det blir bara tuschen kvar, som en bild ingen har hunnit måla. Reglerna är desamma.
+
+**Varje karta har sitt eget småkrafs.** Stenar, blommor, vagnar och markens fläckar räknas nu ur kartans id och matchens frö tillsammans med rutan. Samma match ser likadan ut på alla datorer, men en ny match på samma karta får nya blommor.
+
+**Hjälpen på marken är krita, pinnar och snöre** i stället för genomskinliga fyrkanter. En planerad stig är ett snöre mellan pinnar, en planerad grusväg streckad krita längs kanterna, och ett hus som ska ställas ut får sin tomt kritad. Där det inte går står ett rött kryss, så att den som inte ser skillnad på rött och grönt också förstår.
+
+**Husen har två eller tre utseenden** ur samma källa och med samma mått. Vilket ett hus får följer ordningen det byggdes i på gården, inte platsen som granskningen föreslog: då står aldrig två likadana kojor i rad, och huset ser ändå likadant ut hela matchen. Bilderna av husen växte från 40 till 62 megabyte. Vill vi ha tillbaka dem är `looks` stället.
+
+**Hantlangaren målar med pensel,** och stegen står kvar tills alla är nere.
+
+**Gässen i gåshagen är gårdens egna.** På Torpet är de grå och bruna lantgäss, samma fåglar som Mårtensgässen men utan halsduk, och på Storgården vita med sidenband.
+
+## 2026-12-23: Handboken och Gårdsboken (F21)
+
+Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **handboken**, ett häfte på 32 sidor i A5 (`docs/handbok/hallonkriget-handbok.pdf`, och samma sak som en enda html-fil), och **Gårdsboken** inne i spelet.
+
+**Ett innehåll, en källa.** Texterna står i `data/handboken.json` och läses av `sim/Handbook`. Var varorna kommer ifrån, vart de går och hur hela kedjan ser ut räknas ur recepten, så det går inte att rita en kedja som inte stämmer. Ett tal ur spelet får inte skrivas för hand i en text: där står vägen till talet, `{units.rafsbrigaden.attack}`, och ett test faller på den siffra eller det räkneord som är skrivet rakt ut. Ett hus utan text faller också.
+
+**Häftet** byggs med `python tools/handbok.py`, som en webbsida som Chrome trycker till pdf. Satt för hand i ett layoutprogram hade siffrorna glidit ifrån spelet samma vecka. Tonen är en instruktionsbok från 1958, skriven med fullt allvar.
+
+- *Häftet checkas in.* Då kan Aron skicka det utan att bygga något, och utgåvan har det med. Priset är 14 MB per gång det ändras, så bygg om det när ett steg har landat, inte vid varje ändring.
+- *En stämpel* i filen säger vilken data det byggdes av. Är den gammal säger `--kontrollera`, testerna och exporten till, men inget stoppas: en balansändring ska inte kräva att den som gör den har Chrome.
+- *Ett test* läser det färdiga häftet och jämför varje tal i tabellerna och varje pil i kedjorna med JSON-filerna, utan att gå genom samma kod som byggde det.
+- *Kampanjen* beskrivs utan att slutet avslöjas.
+
+**Gårdsboken** är ett blad bredvid panelen, med fem flikar: Hus, Varor, Folk, Armé och Råd. Bilderna till vänster, sidan till höger. Allt som har en egen sida är en knapp, så att mjölet går att följa från bagarstugan till åkern och tillbaka.
+
+| Så öppnas den | |
+| --- | --- |
+| B | på sidan om det musen pekar på: ett hus, en person eller en vara på marken, eller en bild i panelen. Annars där man var sist |
+| Skift och klick på ett hus i byggfliken | på husets sida |
+| Boken i topplisten, Gårdsboken i menyn och i huvudmenyn | där man var sist |
+
+- *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
+- *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda.
+- *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
+- *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
+
+**Typsnitten** är desamma som i resten av gränssnittet (F25): Alegreya till det som berättas och till rubrikerna, Alegreya Sans till korta texter, tabeller och tal, Courier Prime till bildtexterna i häftet och Caveat till Sixtens råd. Spelets filer ligger i `game/Ui/typsnitt`, och bara `BookText.cs` väljer typsnitt i Gårdsboken. Häftet har mindre filer med bara de tecken det behöver, i `art/handbok/typsnitt`.
+
+**Handboken i paketen.** Windows och Linux får `Handboken.pdf` bredvid programmet. På Mac får det inte plats i ett signerat program på ett sätt som någon hittar, så där ligger den bredvid i utgåvan.
+
+**När reglerna ändras.** Siffror, kostnader och kedjor följer med av sig själva. Det som är skrivet i ord gör det inte: striden (`avsnitt` striden, armen och forsvaret), hur kriget tar slut (regler), de första minuterna (`steg`), Två gårdar, Kartorna och Spela tillsammans. Den som ändrar de reglerna läser de avsnitten. Bilderna ur spelet tas om med `python tools/handbok.py --bilder`.
+
+## 2026-12-23: Kampanjen som berättelse (F18)
+
+Kampanjen är en bilderbok mellan uppdragen: en bild före, uppdraget, en bild efter, bygdens tidning, och tillbaka till kartbordet. Efter det tionde kommer tre sidor till och eftertexterna. Uppdragens mål, siffror, terräng och frön är orörda; det som har flyttats är husen på Torpet, se nedan.
+
+**Bågen** hänger på ett brev. Holger skriver den 18 juni *"Algot. Vi har sill över till midsommar. Det finns stolar. Holger."* och får det aldrig ur handen. Kuvertet syns i bilderna hela sommaren, utan att texten säger det.
+
+| Del | Uppdrag | Vad som händer mellan gubbarna |
+| --- | --- | --- |
+| Början | 1–4, 20 juni–12 juli | Holger har dukat för två, letar ärenden, och köper verktyg i stället för att fråga |
+| Kriget | 5–8, 14 juli–17 augusti | Major biter Sixten i svansen, utan order. Båda går längre än de tänkt, och till slut rider suggorna ner det de slåss om |
+| Vändpunkten | 9, 29 augusti | Hönsen tar mjölkpallen, och på den ligger brevet |
+| Slutet | 10, 6 september | Kriget är för sent att ställa in, så Algot packar termosen |
+
+- *Algot var Holgers lärare.* Det står i designdokumentet att Algot har varit småskollärare; resten är nytt, och det sägs bara i förbifarten, av systern Elsa.
+- *Major skäms över bettet*, Sixten sparar allt han läser, och ingen av dem säger något till husbonden. Därför är det de två som ser snåret flytta sig i sista bilden.
+- *Bygden har egna röster:* prosten (inte prästen, för han heter så i texterna sedan förut), Elsa i Norrköping, handlaren och Evert Blom med mejeribilen.
+- *En text är högst omkring 60 ord*, och det prövas av testerna. Uppgiften står för sig på kartbordets blad (`task`), så att berättelsen (`before`) slipper förklara vad man ska göra.
+
+**Torpet står inte längre på hyllor** (punkt 3 i `docs/granskning/toppklass.md`). Gården är densamma i alla tio uppdragen och växer, så den är ritad en gång: en gårdsplan nedanför trappan med bod, brunn och kafferep omkring, hönshuset bakom stugan, veden och sågen mot skogen, hantverkarna i söder och åkrarna utåt. Stigarna svänger. De får ha flera punkter och gå snett i uppdragets fil (`paths`).
+
+- *Storgården behåller sina raka rader.* Holger har räta gångar och Algot slingriga.
+- *Spelplanerna vinner alla tio med tre frön*, på ungefär samma tid som förut. Det första uppdraget tar 7,8 minuter i stället för 6,5, för det är lite längre att gå.
+- *Den som har sparat mitt i ett uppdrag* får börja om det uppdraget, för husen står på andra platser. Vilka uppdrag som är klarade påverkas inte.
+
+**Tidningen** heter *Tre Socknars Allehanda* och kommer ut måndag, onsdag och fredag. Notisen, insändaren och vädret är skrivna för varje nummer; de två sista av fyra småannonser byts efter hur det gick: tiden, hur många som gick hem på var sida, hus som togs och förlorades. Den påstår aldrig något som inte har hänt, och det prövas.
+
+- *Resultatet sparas i en egen fil*, `user://tidningen.json`. `kampanj.json` har samma format som förut, så den som är mitt i kampanjen fortsätter där. För uppdrag som klarades innan tidningen fanns trycks bara numrets egna annonser.
+- *Texterna räknas inte i uppdragets kontrollsumma*, inte de nya fälten heller.
+
+**Kartbordet:** ett streckat blyertsstreck visar resten av sommaren med datumen, och det röda snöret det som är gjort. Träpjäserna har en ställning inför varje uppdrag (`table` i `kampanj.json`) och flyttas en i taget när man kommer från ett klarat uppdrag. Den som spelar om ett gammalt uppdrag ändrar inte kriget. Det klarade går att läsa om från bladet.
+
+**Boken:** ett klick, mellanslag eller Enter vänder blad, vänsterpilen går tillbaka, Escape eller *Hoppa över* går direkt till det som kommer sedan. Texten står i en sidfot och bilden skjuts upp, så att ingen tappar fötterna. Den som försöker igen eller börjar om hamnar direkt i gården, utan bilden.
+
+- *Typsnitten är de fyra som granskningen valde*, i samma filer som resten av gränssnittet får i F25 (`game/Ui/typsnitt/`), och en kursiv Alegreya till. Berättaren, tidningen och eftertexterna är Alegreya. Dagboken, breven, almanackan och datumen på kartbordet är skrivna för hand (Caveat), Majors rapporter och vädertelegrammet på maskin (Courier Prime). Tidningens notiser är tryckta och inte maskinskrivna: i den smala spalten blev det för glest.
+- *Bilderna är WebP i 1920 × 1080*: tjugotre stycken på 6 megabyte, mot omkring 45 som PNG. De ritas av `python3 art/render.py berattelse`, på drygt två minuter.
+- *Bort:* papperen på kartbordet, den gamla skördefesten och midsommarbordet. Bilderna i boken har tagit över.
+
+## 2026-12-23: Lägrens arméer skiljs åt (F13)
+
+Aron: gubben på torpet är en enstöring, så hans armé borde vara småfolk, höns och uppfinningar. Grannen har samlat alla från granngårdarna. Så var det bara delvis: fem enheter var gemensamma och såg likadana ut i båda lägren.
+
+**Tanken.** Torpet slåss med det som blev över, och inga två har likadan hjälm. Storgården är ett uppbåd: folk från fem gårdar i sina egna kläder, men med samma mössa, samma vita armbindel och samma räfsa. På håll skiljer storlek och färg (små i rött, senap och brunt mot långa i blått och grått), och på nära håll skiljer oordningen från ordningen.
+
+| Reglernas enhet | Torpet | Storgården |
+| --- | --- | --- |
+| `rafsbrigaden` | **Krattkompaniet.** Krattan är en krokig gren, en bit linjal och tre matgafflar. Kaffekopp, tesil eller sockerskålens lock på huvudet | **Räfsbrigaden.** Drängar med båtmössa, armbindel och riktig räfsa |
+| `hogaffelgardet` | **Dörrvakten.** Var och en bakom sin dörr, den ena från hemlighuset med hjärta i, den andra från skafferiet. Kastrullocket sitter mitt på dörren | **Högaffelgardet.** Kommunens brandhjälmar ovanpå den stickade mössan, och sållet ur tröskverket på bröstet |
+| `slangbellepojkarna` | **Gummibandet.** Slangbellan har blivit ett armborst: en klyka, en stekspade och en klädnypa till avtryckare | **Slangbellepojkarna.** Grannarnas pojkar, med armbindlar sydda åt vuxna |
+| `gasskvadronen` | **Mårtensgässen.** Bruna och grå lantgäss som skulle ha blivit middag i november. En del har såssnipan på huvudet | **Gåsskvadronen.** Vita prydnadsgäss med sidenband och rosett från lantbruksutställningen |
+| `kaffedrangen` | **Kaffepysslingen.** Pannan på ryggen är större än han, och han häller genom att buga | **Kaffepigan.** Bricka, panna och koppar. Hon niger |
+| `gubben` | **Algot** | **Holger** |
+
+- *Reglerna är desamma.* Namn, figur, antal utseenden och text per läger står under `camps` i `data/units.json` och läses till `UnitLook`. De ingår inte i `Fingerprint`, så `Hash()`, repriserna och `RulesVersion` är orörda. Enhetens id är kvar: det är det som reglerna, datorn och uppdragen använder.
+- *Flera utseenden per enhet* (`looks`): tre för räfsorna, två för gardet och skyttarna, tre för Torpets gäss. Vem som ser ut hur räknas ur personens nummer.
+- *Texterna följer med:* raden vid musen, arméfliken, Logen, berättaren ("Krattkompaniet mötte räfsbrigaden"), dagboken, Sixtens och Majors råd och målen i kampanjen. Beskrivningarna flyttade från `Catalog.cs` till datan, så att handboken kan läsa dem.
+- *Ikonerna* är klippdockorna. De som bär räfsa eller högaffel visas framifrån, för då syns redskapet, dörren och bröstplåten.
+- *Det som blir kvar i gräset* när någon ger upp är det hen bar: krattan, dörren, kaffepannan.
+- Slutscenens folk och gäss är också olika per läger.
+
+**Fyra nya enheter, avstängda.** Varje läger saknade något. De är ritade med rörelser och ikoner, och ligger i datan med `"off": true`. Då finns de inte: varken i `GameData.Units`, hos datorspelaren, i Logen eller i kontrollsumman. Detsamma gäller deras varor (`goods.json`), recept (`buildings.json`) och byte (`trade.json`).
+
+| | Vad de gör i strid | Kostar | Kommer från |
+| --- | --- | --- | --- |
+| **Rosa** (Torpet) | En ko. Går långsamt rakt igenom gärdsgårdar och tål mest i spelet. En pyssling på ryggen styr med en hötapp på ett metspö | rekryt, ko, 2 hö. Kon: 4 hö och 3 vatten | Ladugården |
+| **Ångpiskan** (Torpet) | Fyra mattpiskor drivna av brygghuspannan. Den som stormar rakt på den får det dubbelt tillbaka: Torpets svar på suggorna. Långsam, eldas med ved | 2 rekryter, ångpiska, 2 ved. Ångpiskan: 3 järn, 2 brädor, läder | Uppfinnarverkstan |
+| **Höskrindan** (Storgården) | Hästen Brunte drar två pojkar med slangbella uppe på lasset. En skytt som tål stryk och kan flytta sig | 3 rekryter, häst, skrinda, 2 slangbellor, kårt. Hästen: 4 hö och 3 säd. Skrindan: 4 brädor och järn | Ladugården och Maskinhallen |
+| **Cykelkåren** (Storgården) | Prästens cyklar med räfsan längs ramen. Fortast av allt folk och kan ta hus, men tål nästan inget | rekryt, räfsa, cykel | Lanthandeln, mot 5 mjölk eller 3 korv |
+
+- *Valda bort:* en bikupa på hjul (gör samma sak som gässen) och en oxe (gör samma sak som Rosa).
+- *Slås på* genom att ta bort `"off"` på enheten, varorna, recepten och bytet. `GameData.FromFiles(…, everything: true)` läser allt, och ett test låter de fyra slåss. Siffrorna är en första gissning och ska mätas.
+- *Behövs då också:* `RulesVersion` och nya inspelningar, platser i `army` och byggordningen i `dator.json`, `gear_enough` för de nya varorna (annars gör Ladugården kor tills höet är slut), att Ladugården bara visar lägrets eget recept, en gräns på en Rosa per gård, att Rosa stannar vid hö som suggorna vid potatis (`potato` i `humor.json`, rörelsen `vagra` är ritad), platser för varorna i Förråd-fliken, ljud, och ett spår i gräset i stället för två efter en cykel.
+
+**Titta på:** `docs/stilprov/armeer-torpet.jpg`, `armeer-storgarden.jpg`, `armeer-rorelser.jpg`, `armeer-uppstallda.jpg`, `armeer-strid.jpg` och `armeer-snaret.jpg` (ur en vanlig match). Scenen är `Stridsprov.tscn -- --visa=armeer|moter|tjugo|nya` (`Armeprov.cs`), och arken görs om med `python art/people/armeark.py`.
+
+**Kvar:** gässen i Gåshagen är vita också på Torpet, och varan i Logen heter räfsa, högaffel och slangbella i båda lägren.
+
 ## 2026-12-23: Folk som samlas, och hur striden gick
 
 Punkterna 1 och 10 i `docs/granskning/toppklass.md`. Bara vyn och texterna; reglerna och `Replay.RulesVersion` är desamma.
@@ -180,6 +303,7 @@ Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md
 - *En sparfil prövas på reglerna och speldatan, inte på versionen.* Versionen står i filen (reprisformat 5), så att Ladda kan säga "Sparad i version 0.8.0" i stället för att filen försvinner ur listan. Början av filen är fryst: den ska gå att läsa i alla kommande versioner.
 - *Mappen för sparade spel är Godots vanliga* (`app_userdata/Hallonkriget`). Den hänger på spelets namn och inte på var programmet ligger, så den överlever en uppdatering. Den ska aldrig byta namn.
 - *En utgåva är ett utkast* tills Aron trycker på Publish release. Flödet vägrar om ett paket inte har startat på sitt system, eller om filen inte är exakt den som startades.
+- *Paketen ligger som de är under en körning*, inte i en zip till (`archive: false`). Den som hämtar från Actions får alltså exakt samma fil som i utgåvan. Artefakten måste heta som filen, annars går det inte att köra om ett jobb; `tools/utgava_prov.py` ser till det.
 - *Mac med Apple-processor får saknas i beviset*, men då står det i utgåvans text. GitHub har inte alltid en sådan maskin. Tre försök görs.
 - *Ingen installerare.* Den hade gett samma varning från Windows, och bara lagt till en genväg och en avinstallation.
 - *Ingen köpt signatur.* 99 dollar om året till Apple och en månadsavgift till Microsoft är inte värt det för fem kompisar. Guiden visar i stället vad man klickar på.
@@ -187,6 +311,10 @@ Hur det görs står i `docs/utgavor.md`, och för kompisen i `docs/installera.md
 - *Linux följer med*, för det kostade ingenting: samma maskin bygger det, och Steam Deck kan köra det.
 - *Ikonen är hallonet*, ritat av samma kod som varan. Den och versionen läggs i Windowsprogrammet av `tools/exe.py`, i stället för rcedit som kräver wine. Därför ligger speldatan i en egen fil bredvid programmet.
 - *Frågan om en ny version* går till GitHub en gång per start, utan något om spelaren. Svaret väntas aldrig in, knappen öppnar alltid samma sida, och det går att stänga av.
+- *Spelet sparar av sig självt var femte minut* och behåller de tre senaste, bredvid dem man sparar själv. Matchen packas mellan två bildrutor (högst 9 ms för tre timmars match) och skrivs vid sidan av. Tiden tas från klockan och inte från spelet, för på en långsam dator går spelets tid långsammare.
+- *Fortsätt erbjuder det bara efter en krasch.* Ett märke (`pagar.txt`) ligger i mappen så länge matchen pågår. Annars skulle en match man just har vunnit ligga under Fortsätt, fem minuter före slutet. Två spel samtidigt på samma dator räknas inte som en krasch.
+- *Mot andra blir det en repris* (`repris_*.hkr`, tre stycken) som inte syns under Ladda, för den matchen går inte att fortsätta. Den duger till felsökning.
+- *Startbilden* är skylten, muren med hallonsnåret, och Sixten och Major på var sin sida. Den ritas av `art/ui/startbild.py` av samma delar som menyn och slutscenen, och pappersfärgen runt om fyller fönstret vilken form det än har. Den får inte ligga kvar längre än spelet behöver.
 - *`CHANGELOG.md` är för den som spelar.* Den som ändrar något som märks skriver en rad under den översta rubriken.
 
 ## 2026-12-23: Sixten, Major och humorn i reglerna (F4b, F5)

@@ -57,6 +57,9 @@ public sealed class MarkField
         _noiseSize = noise.GetWidth();
     }
 
+    /// <summary>Kartans förskjutning av bruset, i rutor. Samma tal som forskjutning i mark.gdshader.</summary>
+    public Vector2 Shift { get; } = TerrainProps.NoiseShift;
+
     public Texture2D Texture(int i) => _textures[i];
 
     /// <summary>Stigarna, PathNet.Fine bildpunkter per ruta.</summary>
@@ -124,7 +127,7 @@ public sealed class MarkField
     /// <summary>Hur mycket av markslaget som finns i punkten (i rutor), 0..1 som i shadern.</summary>
     public float Sample(Vector2 p, Ground kind)
     {
-        var n = Noise(p / 16);
+        var n = Noise(p, 16);
         float warp = WarpOf(kind);
         var q = p + new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp;
         if (kind is Ground.Path or Ground.Gravel) return _net.Sample(q, kind == Ground.Gravel);
@@ -157,7 +160,7 @@ public sealed class MarkField
         // Bruset ändras sakta, så två varv räcker för att hitta punkten som förskjuts hit.
         for (int i = 0; i < 2; i++)
         {
-            var n = Noise(p / 16);
+            var n = Noise(p, 16);
             p = inField - new Vector2(n.X - 0.5f, n.Y - 0.5f) * warp;
         }
         return p;
@@ -174,9 +177,13 @@ public sealed class MarkField
         w[3] = f3 / 6;
     }
 
-    /// <summary>Formbruset i en punkt i texturen (0..1 är ett varv), bilinjärt som på grafikkortet.</summary>
-    public Vector3 Noise(Vector2 uv)
+    /// <summary>
+    /// Markens brus i en punkt (i rutor), där ett varv av texturen är size rutor. Bilinjärt som på grafikkortet, och
+    /// förskjutet lika mycket som i shadern, så att varje karta får sina egna former och fläckar.
+    /// </summary>
+    public Vector3 Noise(Vector2 at, float size)
     {
+        var uv = (at + Shift) / size;
         float x = uv.X * _noiseSize - 0.5f, y = uv.Y * _noiseSize - 0.5f;
         int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y);
         float fx = x - ix, fy = y - iy;

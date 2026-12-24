@@ -13,7 +13,7 @@ namespace Hallonkriget.Game;
 
 /// <summary>
 /// Uppspelade händelser för filmer och granskning, i Vyprov. bygge ställer ut ett hus vid Torpet, och bärarna och
-/// hantlangarna bygger det efter spelets regler. rivning (med --hastighet=2) river ett hus, slår sönder en mur och tar ett hus; där
+/// hantlangarna bygger det efter spelets regler. ras låter någon bryta sig igenom ett hus. rivning (med --hastighet=2) river ett hus, slår sönder en mur och tar ett hus; där
 /// ändras tillståndet med reflektion, som i Uppvisning, så matchen är inget värd efteråt.
 /// </summary>
 internal static class Filmscen
@@ -59,7 +59,7 @@ internal static class Filmscen
         GD.Print($"river {_house.Origin}, tar {_taken.Origin}, muren {row}");
     }
 
-    public static void Play(LocalMatch match, string scene, double seconds, Camera2D camera)
+    public static void Play(LocalMatch match, string scene, double seconds, Camera2D camera, WorldView world)
     {
         if (scene.StartsWith("bygge"))
         {
@@ -79,6 +79,13 @@ internal static class Filmscen
             what();
         }
         At(0, 0, () => camera.Position = Middle(_house!));
+        if (scene == "ras")
+        {
+            // Tre slag, och sedan ger huset sig
+            for (int i = 0; i < 3; i++) At(1 + i, 1 + i * 0.9, () => world.HouseOf(_house!.Id)?.Shake());
+            At(4, 3.7, () => Call(match.State, "Vanish", _house!));
+            return;
+        }
         At(1, 0.8, () => match.Submit(CommandType.Demolish, _house!.Id));
         At(2, 16.3, () => camera.Position = Lay.Point(WorldView.TileCenter(_walls[1].Origin) + new Vector2(64, 0)));
         for (int i = 0; i < 6; i++)

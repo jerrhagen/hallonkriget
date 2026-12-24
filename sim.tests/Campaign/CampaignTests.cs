@@ -34,18 +34,35 @@ public class CampaignTests
     {
         Assert.Equal(Ids, Campaign.Missions.Select(m => m.Id));
         Assert.Equal(Enumerable.Range(1, 10), Campaign.Missions.Select(m => m.Number));
-        Assert.NotEmpty(Campaign.Epilogue.Text);
+    }
+
+    [Fact]
+    public void TheCampaignHasAnEndingAndFiguresOnTheTableForEveryStep()
+    {
+        Assert.Equal(new[] { "epilog_kaffet", "epilog_festen", "epilog_varen" }, Campaign.Epilogue.Select(d => d.Kind));
+        Assert.All(Campaign.Epilogue, d => Assert.InRange(d.Text.Split(' ', '\n').Length, 20, 60));
+        Assert.Contains(Campaign.Credits, c => c.Title == "Hallonsnåret");
+
+        // En ställning inför varje uppdrag, och en när allt är över. Båda gårdarna är med hela sommaren.
+        Assert.Equal(Campaign.Missions.Count + 1, Campaign.Table.Count);
+        foreach (var step in Campaign.Table)
+        {
+            foreach (var who in new[] { "algot", "holger", "sixten", "major" }) Assert.Single(step, p => p.Name == who);
+            Assert.Equal(step.Length, step.Select(p => p.Name).Distinct().Count());
+            Assert.All(step, p => Assert.True(p.At.X is >= 30 and <= 970 && p.At.Y is >= 100 and <= 970, $"{p.Name} står utanför kartan"));
+        }
     }
 
     [Theory, MemberData(nameof(All))]
     public void EveryMissionCanBeReadAndStarted(string id)
     {
         var m = Campaign.Find(id)!;
-        foreach (var text in new[] { m.Name, m.Date, m.Before, m.After.Title, m.After.Text }.Concat(m.Goals.Select(g => g.Text))) Assert.False(string.IsNullOrWhiteSpace(text));
-        Assert.Contains(m.After.Kind, new[] { "dagbok", "insandare", "brev", "notis" });
+        foreach (var text in new[] { m.Name, m.Date, m.BeforeDate, m.Before, m.Order, m.After.Title, m.After.Text }.Concat(m.Goals.Select(g => g.Text))) Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.Contains(m.After.Kind, new[] { "dagbok", "brev", "rapport", "almanacka" });
         // Texten före läses på en halv minut.
-        Assert.InRange(m.Before.Split(' ', '\n').Length, 25, 90);
-        Assert.InRange(m.After.Text.Split(' ', '\n').Length, 20, 90);
+        Assert.InRange(m.Before.Split(' ', '\n').Length, 25, 60);
+        Assert.InRange(m.Order.Split(' ', '\n').Length, 15, 50);
+        Assert.InRange(m.After.Text.Split(' ', '\n').Length, 20, 65);
         Assert.True(m.NewBuildings.Length + m.NewUnits.Length > 0, "varje uppdrag inför något nytt");
         Assert.InRange(m.Pin.X, 0, 1000);
 

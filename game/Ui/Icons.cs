@@ -87,14 +87,14 @@ public static class Icons
     {
         foreach (var a in unit.Gear)
             if (unit.GroupMax == 1 && unit.Id.StartsWith(data.Goods[a.Good].Id)) return new IconView(Good(data, a.Good), size);
-        return new DollIcon(Figure(unit, faction), size);
+        return new DollIcon(Figure(unit, faction), size, front: UnitArt.ShowsFront(unit, faction));
     }
 
     /// <summary>Folket i allmänhet: pysslingarna på Torpet, en dräng på Storgården.</summary>
     public static Control Folk(Faction faction, float size) => faction == Faction.Torpet ? new IconView(Symbol("folk"), size) : new DollIcon("s_barare", size);
 
-    private static string Figure(UnitDef unit, Faction faction) =>
-        DollLibrary.Has(Prefix(faction) + unit.Id) ? Prefix(faction) + unit.Id : Existing(unit.Id, faction);
+    public static string Figure(UnitDef unit, Faction faction) =>
+        UnitArt.FigureOf(unit, faction);
 
     private static string Prefix(Faction faction) => faction == Faction.Torpet ? "t_" : "s_";
 
@@ -149,13 +149,14 @@ public partial class DollIcon : Control
     private readonly string _figure;
     private readonly float _size;
     private Klippdocka? _doll;
-    private readonly bool _whole;
-    private bool _bust;
+    private readonly bool _whole, _front;
+    private bool _bust, _broad;
 
-    /// <summary>whole visar folk från topp till tå, för stora bilder.</summary>
-    public DollIcon(string figure, float size, bool whole = false)
+    /// <summary>whole visar folk från topp till tå, för stora bilder. front visar dem framifrån.</summary>
+    public DollIcon(string figure, float size, bool whole = false, bool front = false)
     {
         _whole = whole;
+        _front = front;
         _figure = figure;
         _size = size;
         CustomMinimumSize = new Vector2(size, size);
@@ -170,8 +171,11 @@ public partial class DollIcon : Control
         // Folk har axlar att bära på och skelettets skugga är smal; allt annat är ett djur eller en maskin.
         _bust = !_whole && (_figure.StartsWith("t_") || _figure.StartsWith("s_"));
         float height = _doll.Figure.Height, wide = _doll.Figure.ShadowWidth * 1.3f;
-        float scale = _bust ? _size / (height * 0.8f) : _size / Mathf.Max(height * 1.22f, wide);
+        // Räfsan och pannan är bredare än den som bär dem.
+        _broad = _bust && (_front || _doll.Figure.Hold == "bar");
+        float scale = _bust ? _size / (height * (_broad ? 0.9f : 0.8f)) : _size / Mathf.Max(height * 1.22f, wide);
         _doll.Scale = new Vector2(scale, scale);
+        if (_front) _doll.Face(new Vector2(0, 1));
         AddChild(_doll);
         Place();
         Resized += Place;
@@ -181,6 +185,8 @@ public partial class DollIcon : Control
     {
         if (_doll is null) return;
         float feet = _bust ? _doll.Figure.Height * 1.12f * _doll.Scale.Y - _size / 2 : _size * 0.46f;
-        _doll.Position = new Vector2(Size.X / 2, Size.Y / 2 + feet);
+        // De står lite till höger, så att det de bär får plats till vänster.
+        float aside = _broad ? _size * (_front ? 0.1f : 0.2f) : 0;
+        _doll.Position = new Vector2(Size.X / 2 + aside, Size.Y / 2 + feet);
     }
 }

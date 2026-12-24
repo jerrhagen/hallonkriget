@@ -43,6 +43,7 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("falt_c", field.Texture(2));
         material.SetShaderParameter("falt_stig", field.Paths);
         material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
+        material.SetShaderParameter("forskjutning", field.Shift);
         material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
         foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "jord" })
             material.SetShaderParameter(name, GD.Load<Texture2D>($"res://art/terrain/mark_{name}@2x.png"));
