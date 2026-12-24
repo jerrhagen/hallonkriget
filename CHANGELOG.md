@@ -11,7 +11,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Två sätt att vinna:** ta grannens förråd, eller koka tio burkar sylt och håll hallonsnåret mitt emellan gårdarna i tio minuter. Det andra går att stänga av när du väljer match.
 - **Gårdarna börjar olika.** Torpet har höns och eget rosteri, Storgården ko och mjölkpall.
 - **Kullar.** Landskapet är kuperat: stigar, åkrar och gärdsgårdar går över kullarna, tjärnen ligger i sin sänka och berg i dagen stänger vägen. Ett hus vill stå plant, så på ojämn mark jämnar hantlangarna tomten först, och där det är för brant går det inte att bygga. Huset i backen står sedan på en avsats, med en stödmur av gråsten på nedsidan, en skuren slänt på uppsidan och en trappa vid dörren.
-- **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, och folket syns lika bra som på dagen. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
+- **Dygnet syns.** Morgonen kommer med dis över ängarna, skuggorna vrider sig och blir långa på kvällen, och när det skymmer tänds fönstren och lyktorna. Sommarnatten är blå och ljus, så att det går att spela också då. Ibland kommer en skur. Den som hellre har samma dagsljus hela tiden väljer det under Inställningar.
 - **Kartan rullar mjukt.** Den tar fart och bromsar in, och zoomen glider dit man pekar.
 - **Folk sitter ner och äter.** Vid kafferepet ryms sex åt gången, och en portion tar en stund. Är det fullt får man vänta eller gå till nästa bord.
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.

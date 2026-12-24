@@ -34,23 +34,23 @@ Solen går över gården, och natten kommer var åttonde minut. Bara vyn är än
 | --- | --- | --- | --- |
 | Klockan 12 | 27,8 | 100 % | 23,2 |
 | 6 | 28,8 | 104 % | 22,2 |
-| 19.30 | 26,5 | 95 % | 17,7 |
-| 21 | 24,2 | 87 % | 16,7 |
+| 19.30 | 26,6 | 96 % | 17,7 |
+| 21 | 24,3 | 87 % | 16,7 |
 | 23 | 28,6 | 103 % | 16,2 |
-| 15 i regn | 26,5 | 95 % | 20,5 |
-| 23 i regn | 30,0 | 108 % | 16,0 |
+| 15 i regn | 26,5 | 95 % | 20,6 |
+| 23 i regn | 29,9 | 108 % | 16,0 |
 
 I det första försöket var det 66 procent klockan nio och 74 på natten: Storgårdens grå och blå kläder sjönk in i den blå marken. Marken blev ljusare och folkets tyger lyftes. Skymningen är fortfarande den svåraste stunden, och de som syns sämst på natten har ungefär 70 procent av dagens kontrast.
 
-**Mätt** mot main (`tools/matspelet.py timme`, en timslång match på Hallonbacken, bästa av tre, utan grafikkort, så tiden för ritningen säger bara något om förhållandet):
+**Mätt** mot main med kullarnas andra del inne (`tools/matspelet.py timme`, en timslång match på Hallonbacken, bästa av två, utan grafikkort, så tiden för ritningen säger bara något om förhållandet):
 
 | Inzoomning | Ritanrop, main och nu | Ritning | Kod per bildruta |
 | --- | --- | --- | --- |
-| 1,7 | 189 och 193 | +15 % | 1,6 och 1,9 ms |
-| 1,0 | 211 och 215 | +12 % | 1,1 och 1,5 ms |
-| 0,2 | 1 105 och 1 109 | +8 % | 1,2 och 1,6 ms |
+| 1,7 | 189 och 193 | +14 % | 1,7 och 2,3 ms |
+| 1,0 | 212 och 216 | +11 % | 1,1 och 1,6 ms |
+| 0,2 | 1 185 och 1 190 | +9 % | 1,3 och 1,8 ms |
 
-Skuggorna själva tar 0,2 ms. Natten med alla lyktor och regnet kostar inga fler ritanrop än dagen (Vyprov på Grannarna: 96 på dagen, 96 på natten, 89 i regn).
+Bilderna tar 5–7 MB mer på grafikkortet, och hela programmet ungefär 75 MB mer (1 574 mot 1 648). Skuggorna själva tar 0,2 ms. Natten med alla lyktor och regnet kostar inga fler ritanrop än dagen (Vyprov på Grannarna, före sammanslagningen med kullarna: 96 på dagen, 96 på natten, 89 i regn). Inget är provat på ett riktigt grafikkort.
 
 **Titta på:** `docs/stilprov/f15-dygnet.jpg` (sex klockslag), `f15-dygnet.mp4` (ett dygn på Myrbacken), `f15-skymning.mp4` och `f15-regn.mp4` (strid vid snåret).
 
