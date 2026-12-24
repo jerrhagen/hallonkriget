@@ -1,0 +1,18 @@
+# Manus 3: Den korta
+
+30 sekunder, för den som får en länk i en chatt och tittar på mobilen. Klipplistan står i `tools/film/kort.json`. Det är huvudfilmen nedklippt till sin vändning: tvisten, upprustningen, slaget, kaffet. Idyllen är borta, för den behöver tid.
+
+**Musiken** är schottisen, för den är snabbast (138 slag i minuten) och låter som en dansbana mitt i ett krig. Ett taktslag är 0,43 sekunder, så klippen kan vara korta och ändå sitta.
+
+| Tid | Tagning | Bild | Kameran | Text i bild (berättaren) | Musik och ljud |
+| --- | --- | --- | --- | --- | --- |
+| 0–3,5 s | `tvisten` | Algot och Holger på var sin sida om snåret, Sixten och Major öga mot öga | Sakta in | Den 14 juli plockas det på fel sida om snåret. *(uppe)* | Schottisen från första bildrutan |
+| 3,5–5,2 s | `tidningen` | *Krig utbrutet vid hallonsnår* | In mot rubriken | | Schottisen |
+| 5,2–8,7 s | `vaxer` | Torpet växer, tre hus på varje slag | Sakta ut | Gården byggs ut. | Schottisen |
+| 8,7–10,4 s | `bygget` | Väderkvarnen reser sig på en och en halv sekund | Nästan stilla | | Schottisen |
+| 10,4–12,2 s | `honorna` | Hönsen i fingerborgar | Jämn åkning | Tio höns får syfingerborgar. | Schottisen, höns |
+| 12,2–13,9 s | `grannen` | Suggorna rycker ut | Går med dem | Grannen svarar med suggor. | Schottisen |
+| 13,9–17,4 s | `slaget` | Arméerna möts | Från ovan, sakta in | 14.10. Utgången är oviss. | Stridslåten |
+| 17,4–20,9 s | `narstrid` | Mitt i slaget | Jämn | | Stridslåten |
+| 20,9–25,1 s | `rasten` | De två leden, klockan slår, alla sätter sig | Stilla. På höjden: från det ena ledet till det andra | Klockan 15.00. Kaffe. | **Musiken tystnar tvärt på klippet.** Kyrkklockan, kaffepannan, fåglar |
+| 25,1–30 s | `slutet` | Gårdarna och snåret | Sakta ut | Namnet. Sommaren 1958. Gratis. För Windows, Mac och Linux. *(adressen)* | Schottisens två sista takter |

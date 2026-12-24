@@ -2,6 +2,24 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons synpunkter 24 december 2026
+
+Aron har gått igenom det som har visats för honom till och med den 23 december. Två saker ville han ha ändrade:
+
+- *Klippet "vila"* (stridsprovets scen med folk som står och väntar): "där stod gubbar och i princip bankade på andra väntande gubbar, det såg lite tokigt ut". Det är småsakerna hos den som står stilla som läses fel. Det blir steg F29.
+- *Buskarna:* "buskarna som studsar/plattas ihop ser rätt konstiga ut, kan man få dom att skingras eller på något sätt se lite bättre ut?" Det blir steg F30.
+
+Det var det enda konkreta han hade att invända mot. Båda stegen är bara vy: reglerna rörs inte.
+
+## 2026-12-24: Styrningen flyttar till molnet
+
+Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
+
+- En molnsession styr nu, med samma uppdrag och samma regler som förut. Reglerna står i `docs/styrning.md`, så att de inte ligger i en enda session igen.
+- Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
+- Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
+- Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+
 ## 2026-12-23: Prestanda och laddtider (F19), första delen
 
 Mål: spelet ska ladda fort och aldrig hacka på en vanlig bärbar dator som är några år gammal. Reglerna är orörda: de två GoldenHash är desamma som på main, och `sim.cli prestanda summor` ger samma kontrollsummor som main i 20 matcher och uppdrag.
@@ -36,14 +54,21 @@ Före är main (vyn mot `0702a28`, resten mot `8604479`; `sim/` skiljer inte i d
 
 **Kvar till nästa del:** tiden det tar att bygga upp vyn när en match öppnas (1,7 s, nu när själva laddningen är borta), figurerna på långt håll, storleken på det exporterade spelet, minnet, och målen som tester.
 
-## 2026-12-24: Styrningen flyttar till molnet
+## 2026-12-23: Trailern (F22)
 
-Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
+Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett skript: `python tools/trailer.py` spelar in den om när spelet har blivit snyggare.
 
-- En molnsession styr nu, med samma uppdrag och samma regler som förut. Reglerna står i `docs/styrning.md`, så att de inte ligger i en enda session igen.
-- Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
-- Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
-- Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+- *Huvudfilmen är idyllen som glider över i mobilisering* (85 sekunder), inte det rena reportaget. Den visar gården växa, som är det en van KaM-spelare vill se, och vändningen gör skämtet starkare. Reportagets titelkort och ton följde med. Den korta (30 sekunder) är nedklippt till vändningen.
+- *Toppen är kaffet, inte slaget.* Musiken tystnar tvärt, klockan slår och två arméer sätter sig.
+- *Musiken bär klippningen.* Klippens längd räknas i taktslag, så varje hårt klipp sitter på ett slag. Huvudfilmen går från gånglåten på ensamt dragspel till samma låt som marsch, i moll, tystnad, visan på nyckelharpa och gånglåten med hela kapellet. Den korta har schottisen.
+- *Tagningarna söker upp sitt motiv* i stället för att stå på en ruta: "smedjan när någon arbetar där", "logen medan den byggs". Då överlever de att regler och byggordningar ändras.
+- *Mönstringen, slaget och kafferasten är uppställda* (`game/Scenes/Stridsprov.Film.cs`), men det som händer sedan är spelets egna regler. Soldater med en fiende inom sex rutor sätter sig inte på rasten, så leden i filmen stannar sju rutor isär.
+- *Inget gränssnitt i bild.* Det säljer ingen på 85 sekunder.
+- *Den 14 juli står utan veckodag.* Designdokumentet säger tisdag, men 1958 var det en måndag.
+- *Skyltarna* är husens papper och satta med Alegreya som berättaren, och namnet är huvudmenyns skylt. De ritas av `art/film/skyltar.py`.
+- *Tvisten och krigsförklaringen är hämtade ur kampanjens bilderbok:* bilden av Algot och Holger på var sin sida om snåret, och tidningens förstasida. Det är enda gången figurerna syns stort, och de är spelets egna bilder.
+- *Bygget spolas* sexton gånger så fort (`--hastighet`), så att väderkvarnen reser sig från pinnar till vingar på åtta taktslag.
+- *Adressen* på slutskylten står öppen (`(adressen kommer här)`) tills Aron har bestämt var filmen ska peka.
 
 ## 2026-12-23: Gränssnittets finish (F25)
 

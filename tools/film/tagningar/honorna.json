@@ -1,0 +1,18 @@
+{
+  "om": "Höns-chocktruppen i sina fingerborgar, på nära håll",
+  "scen": "strid",
+  "match": {
+    "visa": "film_monstring"
+  },
+  "motiv": "enhet:honschocktruppen",
+  "kamera": {
+    "jamn": true,
+    "bana": [
+      [0, -0.4, 0.25, 2.2],
+      [5, 0.9, 0.2, 2.5]
+    ]
+  },
+  "staende": {
+    "zoom": 1.2
+  }
+}
