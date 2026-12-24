@@ -55,6 +55,9 @@ public sealed class BuildProgress
     /// <summary>Hur långt skedet har kommit, 0 till 1. Ett skede som huset inte har är klart från början.</summary>
     public float this[int step] => _size[step] <= 0 ? 1 : Math.Min(1, _spent[step] / _size[step]);
 
+    /// <summary>Så många sekunder tar skedet när två hjälps åt.</summary>
+    public float Seconds(BuildStep step) => _size[(int)step] * _building.Def.BuildTicks / (2f * Hallonkriget.Sim.GameState.TicksPerSecond);
+
     /// <summary>Skedet som senast fick arbete.</summary>
     public BuildStep Now { get; private set; }
 
