@@ -888,7 +888,7 @@ public partial class PersonView : Node2D
         _doll.OnScreen = view.HasPoint(Position);
         _doll.Advance(seconds, Position.DistanceTo(_drawn) / _doll.Scale.X);
         _drawn = Position;
-        if (Person.Unit >= 0 && _data.Units[Person.Unit].Vehicle) _world.Life.Rolled(Person.Id, Position);
+        if (Person.Unit >= 0 && _data.Units[Person.Unit].Id is "traktorn" or "vedkatapulten" or "angpiskan" or "hoskrindan" or "cykelkaren") _world.Life.Rolled(Person.Id, Position);
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);

@@ -191,7 +191,7 @@ public sealed class FieldWork
             for (float down = 0; down < 0.5f; down += 0.12f)
             {
                 var q = p + new Vector2(0, down);
-                if (_world.Field.Sample(q, Ground.Water) is > 0.42f and < 0.62f && _world.Field.Noise(q / 11).X > 0.49f) return true;
+                if (_world.Field.Sample(q, Ground.Water) is > 0.42f and < 0.62f && _world.Field.Noise(q, 11).X > 0.49f) return true;
             }
             return false;
         }
