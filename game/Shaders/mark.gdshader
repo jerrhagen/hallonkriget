@@ -21,6 +21,7 @@ uniform sampler2D myr : repeat_enable, filter_linear_mipmap;
 uniform sampler2D vatten : repeat_enable, filter_linear_mipmap;
 uniform sampler2D grus : repeat_enable, filter_linear_mipmap;
 uniform sampler2D sten : repeat_enable, filter_linear_mipmap;
+uniform sampler2D berg : repeat_enable, filter_linear_mipmap;
 uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
 uniform vec2 karta = vec2(64.0, 48.0);
 uniform vec2 forskjutning = vec2(0.0); // kartans egen plats i bruset, i rutor (TerrainProps.NoiseShift)
@@ -181,18 +182,20 @@ void fragment() {
 	col = mix(col, torv, m * smoothstep(-0.06, 0.16, d) * 0.55 + m * 0.40);
 	col *= 1.0 - 0.10 * rim(d, 0.09) * m;
 
-	// Branten: berg i dagen, grått och kantigt, med mörka skrevor och mossa längs kanten
+	// Branten: berg i dagen. Hällarna, sprickorna och laven är ritade i mark_berg; här läggs mossan som kryper in
+	// från gräset, torkranden och tuschkonturen där berget möter marken.
 	d = b.b - 0.42 + e * 0.34;
 	m = inside(d, 0.02, px);
-	vec3 berg = pigment(sten, ruta * 0.7, k) * vec3(0.78, 0.78, 0.82);
-	float skreva = smoothstep(0.52, 0.66, texture(brus, ruta / vec2(1.9, 4.6) + 0.37).b + e * 0.2);
-	berg *= 1.0 - 0.26 * skreva;
-	berg = mix(berg, berg * vec3(0.80, 0.92, 0.70), smoothstep(0.55, 0.75, texture(brus, ruta / 7.0 + 0.61).g) * 0.6);
+	// Hällarna ligger i bildens plan och inte i markens: en brant sida drar annars ut dem till långa skivor.
+	// Sex världspixlar per steg höjd och 128 per ruta, som Relief lyfter nätet.
+	float bergm = m;
+	vec2 bild = vec2(ruta.x, ruta.y - hojd_i(ruta).x * (6.0 / 128.0));
+	vec3 hall = texture(berg, bild / 3.2).rgb;
+	hall = mix(hall, hall * vec3(0.78, 0.92, 0.66), (1.0 - smoothstep(0.02, 0.22, d)) * smoothstep(0.40, 0.62, texture(brus, ruta / 3.1 + 0.61).g) * 0.7);
 	col = mix(col, col * vec3(0.82, 0.80, 0.72), inside(d + 0.12 + e * 0.1, 0.07, px) * 0.75);
-	col = mix(col, berg, m * 0.94);
-	col *= 1.0 - 0.20 * rim(d, 0.08) * m;
-	col = mix(col, BLACK, ink(d, px, 1.6) * smoothstep(0.30, 0.52, tork) * 0.62);
-	col = mix(col, BLACK, m * smoothstep(0.71, 0.76, texture(brus, ruta / vec2(1.3, 3.4) + 0.83).r + e * 0.08) * 0.45);
+	col = mix(col, hall, m * 0.97);
+	col *= 1.0 - 0.22 * rim(d, 0.08) * m;
+	col = mix(col, BLACK, ink(d, px, 2.0) * smoothstep(0.26, 0.50, tork) * 0.78);
 
 	// Bar jord: gårdsplanen kring husen, skrothögen och åkern
 	vec3 mark = pigment(jord, har, k);
@@ -275,7 +278,7 @@ void fragment() {
 	vec2 form = lutning(ruta);
 	float sta = 0.0;
 	if (blot > 0.0) {
-		float bart = max(max(smoothstep(0.52, 0.64, stig), smoothstep(0.36, 0.46, landsvag)), smoothstep(0.30, 0.42, c.b));
+		float bart = max(max(smoothstep(0.52, 0.64, max(stig, vagar.g)), smoothstep(0.36, 0.46, landsvag)), 0.42 * smoothstep(0.30, 0.75, c.b + e * 0.40)); // gårdsplanen är mest gräs
 		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.76, 0.75, 0.78), bart) - 0.02, blot * (1.0 - m));
 		float pol = texture(brus, har / vec2(8.4, 4.4) + 0.19).r * 0.82 + texture(brus, har / vec2(2.9, 1.7) + 0.57).g * 0.18;
 		float d2 = pol - mix(0.90, mix(0.76, 0.655, bart), blot) - clamp(form.y * 0.02, -0.04, 0.10);
@@ -313,14 +316,15 @@ void fragment() {
 	float moln = smoothstep(0.15, 0.70, k1.b + e * 0.35) * (0.75 + 0.25 * k1.b);
 	sol *= (1.0 - slag * skarpt) * (1.0 - 0.8 * moln * dag_sol.w);
 	float morkt = max(skugga, max(slag * skarpt * 0.92, moln * dag_sol.w * 0.46));
-	col *= mix(vec3(1.0), ljus_farg, sol);
+	// Sten tar ljuset blekare än gräs: annars blir berget sandgult i solen.
+	col *= mix(vec3(1.0), mix(ljus_farg, vec3(1.13, 1.11, 1.03), bergm), sol);
 	col *= mix(vec3(1.0), skugg_farg, morkt);
 	// Pigmentet samlas i skuggans kant, där laveringen torkade.
 	col *= 1.0 - 0.07 * rim(-form.x - 0.09 + e * 0.05, 0.16);
 	col *= 1.0 - 0.13 * slag * skarpt * smoothstep(0.02, 0.45, 1.0 - vid);
 	col *= 1.0 - 0.05 * dag_sol.w * rim(k1.b + e * 0.45 - 0.25, 0.5);
 	// Krönen torkar och bleks i solen, och i sänkorna står gräset saftigt och mörkt.
-	col *= mix(vec3(1.0), vec3(1.10, 1.07, 0.90), smoothstep(0.4, 5.0, form.y));
+	col *= mix(vec3(1.0), mix(vec3(1.10, 1.07, 0.90), vec3(1.05, 1.04, 1.00), bergm), smoothstep(0.4, 5.0, form.y));
 	col *= mix(vec3(1.0), vec3(0.86, 0.92, 0.88), smoothstep(0.4, 5.0, -form.y));
 
 	// Klockans färger: två laveringar som flyter i varandra i stora fläckar, och varmt där en lampa lyser.

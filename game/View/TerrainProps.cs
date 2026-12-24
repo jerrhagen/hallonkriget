@@ -93,6 +93,8 @@ public sealed class TerrainProps
         // Blommorna kommer i drivor: samma lugna brus som markens skiftningar säger var.
         float lush = _field.Noise(new Vector2(p.X + 0.5f, p.Y + 0.5f), 13).X;
 
+        if (free && !path && _map.TerrainAt(p) is Terrain.Clearing or Terrain.Meadow) SlopeFoot(p, items);
+
         switch (_map.TerrainAt(p))
         {
             case Terrain.Clearing:
@@ -358,6 +360,29 @@ public sealed class TerrainProps
         _field.Sample(q, Ground.Water) < 0.30f && _field.Sample(q, Ground.Path) < 0.50f && _field.Sample(q, Ground.Road) < 0.30f
         && _field.Sample(q, Ground.Field) < 0.16f && _field.Sample(q, Ground.Yard) < 0.38f
         && q.X > 0 && q.Y > 0 && q.X < _map.Width && q.Y < _map.Height;
+
+    /// <summary>
+    /// Där en backe bryter mot plan mark samlas det som har rullat ner och det som slåttern inte kom åt: några stenar
+    /// och högt gräs längs backens fot. Det ger backen en kant att stå på. Egen slump, så att inget annat på rutan flyttar sig.
+    /// </summary>
+    private void SlopeFoot(TilePoint p, List<GroundItem> items)
+    {
+        int own = _map.SlopeAt(p);
+        if (own > 4) return;
+        int level = _map.HeightOf(p), steepest = 0;
+        foreach (var (dx, dy) in Around)
+        {
+            var q = new TilePoint(p.X + dx, p.Y + dy);
+            if (_map.Inside(q) && _map.HeightOf(q) > level + 2) steepest = Mathf.Max(steepest, _map.SlopeAt(q));
+        }
+        if (steepest - own < 5) return;
+        var r = Random(p.X, p.Y, 31);
+        if (r.Chance(0.7f)) Put(p, ref r, items, TerrainArt.Pick("sten", r.Next() * 0.6f), 0.7f, 1.0f);
+        if (r.Chance(0.35f)) Put(p, ref r, items, TerrainArt.Pick("sten", r.Next() * 0.4f), 0.6f, 0.85f);
+        Scatter(p, ref r, items, "hogt_gras", 1 + (int)(r.Next() * 2), 0.7f, 1.0f);
+    }
+
+    private static readonly (int, int)[] Around = { (1, 0), (-1, 0), (0, 1), (0, -1) };
 
     private void Scatter(TilePoint p, ref TileRandom r, List<GroundItem> items, string name, int count, float min, float max, int layer = 1, float upTo = 1)
     {
