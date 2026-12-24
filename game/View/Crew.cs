@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.View;
@@ -9,6 +10,8 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Hantlangarna på ett bygge. Simuleringen säger bara att de bygger, och har dem stående vid dörren hela tiden. Här går
 /// de runt på tomten till det som BuildSite säger att de gör, klättrar uppför stegen och kliver ner igen när de är klara.
+/// Den som väntar på virke, eller på att få plats, går åt sidan: bredvid tomten, vänd mot bygget, med stöd av spaden.
+/// Är virket slut på gården tillverkar de det för hand vid förrådet (GameState.HandWork), var och en vid sin egen trave.
 /// </summary>
 public sealed class Crew
 {
@@ -22,13 +25,25 @@ public sealed class Crew
         public string? Motion;
         public int Side = 1, SeenAt, Admires;
         public int Site;
+
+        /// <summary>Bygget hen väntar vid, eller -1, sedan när, och platsen bredvid tomten.</summary>
+        public int Waits = -1, Since, Turn;
+        public Vector2 Aside;
+
+        /// <summary>Förrådet där hen tillverkar något för hand, eller -1, när hen gjorde det senast, och traven framför sig.</summary>
+        public int Hand = -1, HandAt;
+        public GoodsPile? Stack;
+        public bool Stone;
     }
 
     private readonly WorldView _world;
     private readonly Dictionary<int, Builder> _builders = new();
     private readonly List<int> _gone = new();
 
-    public Crew(WorldView world) => _world = world;
+    private readonly Node2D _objects;
+
+    /// <summary>objects är lagret där folk och hus sorteras efter hur långt fram de står.</summary>
+    public Crew(WorldView world, Node2D objects) => (_world, _objects) = (world, objects);
 
     /// <summary>Det här bygget blev klart: de som arbetade där tittar på det en stund.</summary>
     public void Finished(int building, int tick)
@@ -43,13 +58,19 @@ public sealed class Crew
     public Vector2? Step(Person p, GameState state, Vector2 sim, Vector2 now)
     {
         bool works = p.Job == PersonJob.Building && !p.IsMoving && _world.HouseOf(p.Target)?.Site is not null;
-        if (!_builders.TryGetValue(p.Id, out var b))
+        _builders.TryGetValue(p.Id, out var b);
+        bool byHand = !p.IsMoving && (p.Job == PersonJob.Repairing && state.Buildings[p.Target].Def.IsStorage
+            || b is { Hand: >= 0 } && p.Job is PersonJob.Idle or PersonJob.ToRepair && state.TickCount - b.HandAt < 2 * GameState.TicksPerSecond);
+        var waits = works || byHand ? null : WaitsAt(p, state, b);
+        if (b is null)
         {
-            if (!works) return null;
+            if (!works && !byHand && waits is null) return null;
             _builders[p.Id] = b = new Builder { At = now };
         }
         b.SeenAt = state.TickCount;
         b.Before = b.Lift;
+        if (byHand && b.Lift <= 0) return MakeByHand(p, b, state) - sim;
+        PutAway(b);
         if (!works)
         {
             // Klar, eller på väg till något annat: först ner från taket
@@ -61,10 +82,14 @@ public sealed class Crew
                 return b.At - sim;
             }
             if (state.TickCount < b.Admires && p.Job == PersonJob.Idle) return b.At - sim;
+            // Virket kom: tar i på nästa tick, och går inte till dörren först.
+            if (p.Job == PersonJob.ToSite && !p.IsMoving) return b.At - sim;
+            if (waits is not null) return Wait(p, b, waits, state) - sim;
             _builders.Remove(p.Id);
             return null;
         }
 
+        b.Waits = -1;
         var site = _world.HouseOf(p.Target)!.Site!;
         b.Site = p.Target;
         int index = 0;
@@ -100,6 +125,105 @@ public sealed class Crew
         return b.At - sim;
     }
 
+    // ---- För hand vid förrådet ----
+
+    /// <summary>Halva platsen den behöver som sågar eller hugger: ingen ska stå inom räckhåll.</summary>
+    private const float Elbows = 46;
+
+    /// <summary>Sågar brädor eller hugger sten på sin egen plats framför förrådet. Mellan två brädor står hen kvar.</summary>
+    private Vector2 MakeByHand(Person p, Builder b, GameState state)
+    {
+        bool works = p.Job == PersonJob.Repairing;
+        if (works) b.HandAt = state.TickCount;
+        if (b.Hand < 0)
+        {
+            (b.Hand, b.Waits) = (p.Target, -1);
+            var store = state.Buildings[p.Target];
+            var middle = store.Origin.CornerOf(store.Def.Height) + new Vector2(store.Def.Width * WorldView.Tile / 2f, 0);
+            b.Aside = _world.Places.Stand(p.Id, middle + new Vector2(0, WorldView.Tile), Elbows, 56, inRank: false);
+            b.Side = b.Aside.X < middle.X ? 1 : -1;
+        }
+        b.Motion = null;
+        if (!Go(b, b.Aside) || !works) return b.At;
+        if (b.Stack is null)
+        {
+            int good = state.MissingMaterial(p.Owner);
+            string id = good >= 0 ? state.Data.Goods[good].Id : "brador";
+            b.Stone = id == "sten";
+            float before = state.Players[p.Owner].Faction == Faction.Storgarden ? 27 : 21;
+            _objects.AddChild(b.Stack = new GoodsPile(id, b.At + new Vector2(b.Side * before, 1)));
+            b.Stack.SetCount(b.Stone ? 1 : 3);
+        }
+        b.Motion = b.Stone ? "hamra" : "saga";
+        if (state.TickCount % 7 != p.Id % 7) return b.At;
+        if (b.Stone) _world.Effects.Chips(b.At + new Vector2(b.Side * 20, 2), 12, -b.Side, 1);
+        else _world.Effects.Sawdust(b.At + new Vector2(b.Side * 24, 2), 13, b.Side, 2);
+        return b.At;
+    }
+
+    private static void PutAway(Builder b)
+    {
+        b.Hand = -1;
+        b.Stack?.QueueFree();
+        b.Stack = null;
+    }
+
+    // ---- Väntan ----
+
+    /// <summary>Bygget som en ledig hantlangare hör till: hen står vid dess dörr, och det är inte klart. Null när hen inte väntar vid något.</summary>
+    private static Building? WaitsAt(Person p, GameState state, Builder? b)
+    {
+        if (p.Job != PersonJob.Idle || p.IsMoving || p.Inside || p.Carrying >= 0) return null;
+        if (b is { Waits: >= 0 } && IsBy(state.Buildings[b.Waits])) return state.Buildings[b.Waits];
+        foreach (var site in state.Buildings)
+            if (IsBy(site)) return site;
+        return null;
+
+        bool IsBy(Building s) => s.Owner == p.Owner && s.Stage == BuildingStage.Construction && !s.Def.IsWall
+            && Mathf.Max(Mathf.Abs(s.Entrance.X - p.Tile.X), Mathf.Abs(s.Entrance.Y - p.Tile.Y)) <= 1;
+    }
+
+    /// <summary>Så många tick står man kvar innan man går åt sidan, stöder sig på spaden och sätter sig: ofta är nästa planka på väg.</summary>
+    private const int Lingers = 12, Leans = 30, Sits = 150;
+
+    private Vector2 Wait(Person p, Builder b, Building site, GameState state)
+    {
+        if (b.Waits != site.Id)
+        {
+            b.Turn = 0;
+            while (Taken(b.Turn)) b.Turn++;
+            (b.Waits, b.Since) = (site.Id, state.TickCount);
+            b.Aside = FindAside(p, site, b.Turn);
+        }
+        int waited = state.TickCount - b.Since;
+        b.Motion = null;
+        if (waited < Lingers || !Go(b, b.Aside)) return b.At;
+        b.Side = b.At.X < WorldView.Tile * (site.Origin.X + site.Def.Width / 2f) ? 1 : -1;
+        // Den ena sätter sig till slut, den andra står kvar och spanar efter virket.
+        b.Motion = waited < Leans ? null : b.Turn % 2 == 1 && waited > Sits ? "sitta" : "stodja";
+        return b.At;
+
+        bool Taken(int turn)
+        {
+            foreach (var o in _builders.Values) if (o != b && o.Waits == site.Id && o.Turn == turn) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Två och två bredvid tomten, först till vänster där virket ligger. Är det upptaget där, av ett hus eller en stig, provas andra sidan.</summary>
+    private Vector2 FindAside(Person p, Building site, int turn)
+    {
+        var corner = site.Origin.CornerOf(site.Def.Height);
+        float width = site.Def.Width * WorldView.Tile, away = 52 + turn / 2 * 46;
+        var left = corner + new Vector2(-away, -26 + turn / 2 * 30);
+        var right = corner + new Vector2(width + away, -26 + turn / 2 * 30);
+        var (wish, other) = turn % 2 == 0 ? (left, right) : (right, left);
+        var at = _world.Places.Stand(p.Id, wish, 17, 52, inRank: false);
+        if (at.DistanceTo(wish) < 70) return at;
+        var second = _world.Places.Stand(p.Id, other, 17, 52, inRank: false);
+        return second.DistanceTo(other) < at.DistanceTo(wish) ? second : at;
+    }
+
     private static bool Go(Builder b, Vector2 to)
     {
         b.At = b.At.MoveToward(to, Walk);
@@ -110,7 +234,13 @@ public sealed class Crew
     public float LiftOf(int person, float alpha) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) ? Mathf.Lerp(b.Before, b.Lift, alpha) : 0;
 
     /// <summary>Rörelsen och åt vilket håll hen tittar, eller null för det vanliga.</summary>
-    public (string? Motion, int Side)? Doing(int person) => _builders.TryGetValue(person, out var b) ? (b.Motion, b.Side) : null;
+    public (string? Motion, int Side)? Doing(int person) => _builders.TryGetValue(person, out var b) && b.Waits < 0 ? (b.Motion, b.Side) : null;
+
+    /// <summary>Slår, gräver eller sågar hen just nu? Då ska ingen ställa sig intill.</summary>
+    public bool Swings(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && b.Motion is "hamra" or "grava" or "saga";
+
+    /// <summary>Den som väntar på sin plats bredvid bygget: hur hen står (null är som vanligt) och åt vilket håll.</summary>
+    public (string? Motion, int Side)? Waiting(int person) => _builders.Count > 0 && _builders.TryGetValue(person, out var b) && b.Waits >= 0 ? (b.Motion, b.Side) : null;
 
     /// <summary>Står hen och ser på sitt färdiga bygge?</summary>
     public bool Admires(int person, int tick) => _builders.TryGetValue(person, out var b) && tick < b.Admires && b.Lift <= 0;
@@ -121,6 +251,10 @@ public sealed class Crew
         if (_builders.Count == 0 || tick % 50 != 0) return;
         _gone.Clear();
         foreach (var (id, b) in _builders) if (tick - b.SeenAt > 20) _gone.Add(id);
-        foreach (int id in _gone) _builders.Remove(id);
+        foreach (int id in _gone)
+        {
+            PutAway(_builders[id]);
+            _builders.Remove(id);
+        }
     }
 }

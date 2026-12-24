@@ -726,6 +726,33 @@ def stampa(p: Pose, t: float):
     _hall(p, "axel", fas * 2, 14)
 
 
+def stodja(p: Pose, t: float):
+    """
+    Väntar på virke: bladet i backen, händerna på varandra på skaftet och vikten på ena benet. Spaden står still, och
+    det är hen som andas, suckar och tittar efter bäraren en gång per varv.
+    """
+    m = p.sk.matt
+    liten = m_liten(p)
+    andas = 0.5 - 0.5 * math.cos(TAU * t * 2)
+    titt = nyckla(t, (0.0, 0.0), (0.28, 0.0), (0.38, 1.0), (0.6, 1.0), (0.72, 0.0), (1.0, 0.0))
+    # Händernas plats, och hur långt ner på spaden de håller: drängen i handtaget, pysslingen mitt på skaftet för han är kortare än så.
+    x, topp, ner = (31, 50, -1) if liten else (32, 81, 27)
+    sta(p, 6)
+    p.lagg("benF_o", -10)
+    p.lagg("benF_u", 18)
+    marken(p)
+    p.vrid("kropp", (7 if liten else 11) - 1.5 * andas)
+    p.vrid("huvud", -5 - 9 * titt)
+    p.vrid("hatt", -2 * titt)
+    p.lagg("kropp", 0, 0, 1.0 * andas)
+    na(p, "F", x, -topp)
+    na(p, "B", x + 1, -topp - 3)
+    # Verktyget flyttas så långt längs skaftet, räknat i handens rum.
+    rikta(p, 176)
+    g = math.radians(p.global_vridning("armF_u"))
+    p.lagg("verktyg", 0, ner * math.sin(g), ner * math.cos(g))
+
+
 def m_liten(p):
     return p.sk.matt.namn == "pyssling"
 
@@ -1099,6 +1126,8 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "knuffa_still": Rorelse(knuffa_still, 12, vyer=SIDA, fart=8),
         "heja": Rorelse(heja, 8, vyer=SIDA),
     }
+    if m.typ in ("manniska", "p_rund"):     # hantlangarnas kroppar
+        ut["stodja"] = Rorelse(stodja, 36, vyer=SIDA, fart=8)
     if m.typ in ("pojke", "manniska"):
         ut |= {"cykla": Rorelse(cykla(13, True), 24, vyer=SIDA), "cykla_storma": Rorelse(cykla(29, True), 24, humor="arg", vyer=SIDA),
                "cykla_still": Rorelse(cykla(6, False), 24, vyer=SIDA, fart=8), "cykla_sla": Rorelse(cykla(16, False, True), 12, om=False, humor="arg", slag=6, vyer=SIDA)}

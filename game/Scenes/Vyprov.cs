@@ -43,6 +43,8 @@ public partial class Vyprov : Node2D
     private bool _glides, _measuresPaths;
     private WorldView _world = null!;
     private long _onTiles, _onPaint;
+    private Hammarvakt? _hammers;
+    private bool _tellsHammers;
 
     private void MeasurePaths()
     {
@@ -72,7 +74,9 @@ public partial class Vyprov : Node2D
         _match.Speed = int.Parse(args.GetValueOrDefault("hastighet", "1"));
         _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
         _glides = args.ContainsKey("folj");
-        if (_scene != "") Filmscen.Prepare(_match, _scene);
+        if (_scene != "") Filmscen.Prepare(_match, _scene, args);
+        if (args.TryGetValue("hoppa", out var skipped)) _match.FastForward((int)(Number(skipped) * GameState.TicksPerSecond));
+        if (args.TryGetValue("hammare", out var tells)) (_hammers, _tellsHammers) = (new Hammarvakt(), tells != "tyst");
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         var world = new WorldView();
         AddChild(world);
@@ -167,6 +171,7 @@ public partial class Vyprov : Node2D
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
         if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera, _world);
         if (_measuresPaths) MeasurePaths();
+        _hammers?.Look(_world, _match.State, _tellsHammers);
         if (_seconds > 0)
         {
             _played += delta;
@@ -180,6 +185,7 @@ public partial class Vyprov : Node2D
             if (_played >= _seconds)
             {
                 if (_measuresPaths) GD.Print($"På den målade stigen: {100.0 * _onPaint / Math.Max(1, _onTiles):F1} % av {_onTiles} mätningar");
+                _hammers?.Report();
                 GetTree().Quit();
             }
             return;
