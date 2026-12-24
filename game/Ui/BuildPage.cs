@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Hallonkriget.Sim;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
 
@@ -22,6 +23,15 @@ public partial class BuildPage : Page
     public BuildPage(Hud hud) : base(hud)
     {
     }
+
+    /// <summary>Husen som spelaren får bygga, under sina rubriker.</summary>
+    private static List<(string Name, List<BuildingDef> Houses)> Groups(GameData data, GameState state, byte player) =>
+        Catalog.BuildingGroups.Select(g => (g.Name, Houses: Catalog.Buildable(data, g.Houses, state.Players[player].Faction).Where(def => state.IsUnlocked(player, def)).ToList()))
+            .Where(g => g.Houses.Count > 0).ToList();
+
+    /// <summary>Husens bilder, för den som vill börja läsa dem innan fliken byggs.</summary>
+    public static IEnumerable<string> Pictures(GameData data, GameState state, byte player) =>
+        Groups(data, state, player).SelectMany(g => g.Houses).Select(def => Icons.House(def, state.Players[player].Faction)).OfType<string>();
 
     protected override string Shape() => Hud.Faction.ToString();
 
@@ -61,8 +71,8 @@ public partial class BuildPage : Page
         AddChild(tools);
 
         // Ett uppdrag i kampanjen låser upp husen efter hand. De som är låsta syns inte.
-        var groups = Catalog.BuildingGroups.Select(g => (g.Name, Houses: Catalog.Buildable(Hud.Data, g.Houses, Hud.Faction).Where(def => Hud.State.IsUnlocked(Hud.Me, def)).ToList()))
-            .Where(g => g.Houses.Count > 0).ToList();
+        var groups = Groups(Hud.Data, Hud.State, Hud.Me);
+        Icons.Prepare(this, Pictures(Hud.Data, Hud.State, Hud.Me).ToList(), IconSize);
         for (int i = 0; i < groups.Count; i++)
         {
             // Två små grupper får plats bredvid varandra, när rubrikerna ryms över sina egna hus.
@@ -85,7 +95,7 @@ public partial class BuildPage : Page
     private Control Group(string name, List<BuildingDef> houses, float width, bool first)
     {
         var line = new SectionTitle(name);
-        if (first) line.AddChild(Material());
+        if (first) line.AddChild(InStock());
         var row = Grid(Columns);
         foreach (var def in houses) row.AddChild(House(def, Icons.House(def, Hud.Faction)));
         var group = new VBoxContainer { CustomMinimumSize = new Vector2(width, 0) };
@@ -95,7 +105,7 @@ public partial class BuildPage : Page
     }
 
     /// <summary>Bräderna och stenen som inte är lovade till något bygge.</summary>
-    private Control Material()
+    private Control InStock()
     {
         var row = Row(8);
         row.MouseFilter = MouseFilterEnum.Stop;

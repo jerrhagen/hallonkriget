@@ -57,7 +57,7 @@ public partial class TradeButton : Button
         }
         Text(pay);
         Good(_trade.In[0].Good);
-        RecipeRow.Arrow.Draw(this, new Vector2(x, middle));
+        RecipeRow.Arrow.Paint(this, new Vector2(x, middle));
         x += arrow;
         Text(get);
         Good(_trade.Out[0].Good);

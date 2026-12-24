@@ -16,19 +16,20 @@ RIGG = Rigg("djur", "djur@2x.png")
 
 
 def docka(namn: str, delar: dict, ordning: list[str], rorelser: dict[str, Rorelse], hojd: float, figurer: dict | None = None, barn=None, hall="", arbete="ata",
-          slag="sla", skugga: float = 60, skugga_x: float = 0) -> None:
+          slag="sla", skugga: float = 60, skugga_x: float = 0, rigg: Rigg | None = None) -> None:
     """
     delar: del -> (förälder, vridpunkt, ritfunktion eller None). figurer: fler figurer på samma skelett,
-    namn -> {del: ritfunktion} med det som skiljer.
+    namn -> {del: ritfunktion} med det som skiljer. rigg: en annan atlas än djurens (art/gomt/figurer.py).
     """
+    rigg = rigg or RIGG
     ben, prev = {}, {}
     for k, (far, pivot, _) in delar.items():
         fx, fy = delar[far][1] if far else (0, 0)
         ben[k] = (far, pivot[0] - fx, pivot[1] - fy)
         prev[k] = pivot
     sk = Skelett(namn, {"sida": ben}, {"sida": ordning}, matt=prev)
-    RIGG.skelett[namn] = sk
-    RIGG.rorelser[namn] = rorelser
+    rigg.skelett[namn] = sk
+    rigg.rorelser[namn] = rorelser
     for fn, byt in (figurer or {namn: {}}).items():
         d = {}
         for k, (_, pivot, rita) in delar.items():
@@ -36,9 +37,9 @@ def docka(namn: str, delar: dict, ordning: list[str], rorelser: dict[str, Rorels
             if f is None:
                 continue
             eget = k in byt or namn == fn
-            dn = RIGG.del_(f"{fn if eget else namn}_{k}", f, 60)
+            dn = rigg.del_(f"{fn if eget else namn}_{k}", f, 60)
             d[k] = (dn, 1, -pivot[0], -pivot[1])
-        RIGG.figurer[fn] = Figur(fn, namn, {"sida": d}, hall, arbete, slag, hojd, barn or [], skugga=skugga, skugga_x=skugga_x)
+        rigg.figurer[fn] = Figur(fn, namn, {"sida": d}, hall, arbete, slag, hojd, barn or [], skugga=skugga, skugga_x=skugga_x)
 
 
 def _piv(p: Pose, k):

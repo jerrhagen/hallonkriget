@@ -30,7 +30,7 @@ public partial class WorldView : Node2D
 
     /// <summary>Hur varje ruta såg ut när den ritades senast, så att bara det som ändrats ritas om.</summary>
     private ulong[] _drawn = System.Array.Empty<ulong>();
-    private List<Sprite2D>?[] _standing = System.Array.Empty<List<Sprite2D>?>();
+    private Standing _standing = null!;
     private readonly List<TilePoint> _changed = new();
 
     /// <summary>Hur många av tillståndets byggnader som har fått en vy: antingen ett hus eller en mur.</summary>
@@ -65,6 +65,12 @@ public partial class WorldView : Node2D
     /// <summary>Sixten och Major, som går omkring på gårdarna.</summary>
     public Mascots Mascots { get; private set; } = null!;
 
+    /// <summary>Det gömda (Gomt/). Null där ingen spelar, som i provscenerna.</summary>
+    public Secrets? Secrets { get; set; }
+
+    /// <summary>Lagret där allt som står på marken sorteras efter sina fötter.</summary>
+    public Node2D Objects => _objects;
+
     /// <summary>De valda grupperna, som får kritringar under fötterna.</summary>
     public IReadOnlyList<int> SelectedGroups { get; set; } = System.Array.Empty<int>();
 
@@ -96,6 +102,7 @@ public partial class WorldView : Node2D
     {
         _match = match;
         foreach (var child in GetChildren()) child.QueueFree();
+        Secrets = null;
         _buildings.Clear();
         _walls.Clear();
         _people.Clear();
@@ -115,6 +122,9 @@ public partial class WorldView : Node2D
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
         Places = new Places();
+        // Husens bilder läses på andra trådar medan marken läggs, och ska visas först när den är klar.
+        foreach (var b in match.State.Buildings)
+            if (b.Stage == BuildingStage.Done) BuildingView.ArtOf(b, match.State)?.PrepareDone();
         Klippdocka.Prepare(match.Data.Goods.Select(g => g.Id));
         GoodsPile.Prepare(match.Data.Goods.Select(g => g.Id));
         _ = EffectArt.Texture;
@@ -122,7 +132,7 @@ public partial class WorldView : Node2D
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
-        _standing = new List<Sprite2D>?[map.TileCount];
+        _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
@@ -138,6 +148,11 @@ public partial class WorldView : Node2D
         AddChild(_underfoot = new Underfoot());
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
+        _objects.AddChild(_standing = new Standing(map, (p, sprites) =>
+        {
+            _reaped.Remove(p);
+            _props.AddStanding(p, sprites);
+        }));
         AddChild(Effects = new Effects(marks));
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
@@ -189,6 +204,8 @@ public partial class WorldView : Node2D
         var view = GetCanvasTransform().AffineInverse() * GetViewportRect();
         // Lite utanför kanten, så att den som är på väg in redan är ritad.
         var near = view.Grow(Tile);
+        _standing.Show(view);
+        _standing.Fill(FillTime);
         _view = near;
         Life.Advance(seconds, view, zoom);
         _undergrowth.Advance(seconds);
@@ -523,25 +540,33 @@ public partial class WorldView : Node2D
         _field.Read(map, HasHouse, IsUnderDoor);
         _ground.Rebuild(_changed);
         // Det som står på en ruta beror också på grannarna: vassen på vattnet, bråten på husen.
-        var stale = new SortedSet<int>();
+        _stale.Clear();
         foreach (var p in _changed)
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++)
         {
             var q = new TilePoint(p.X + dx, p.Y + dy);
-            if (map.Inside(q)) stale.Add(map.Index(q));
+            if (!map.Inside(q) || _isStale[map.Index(q)]) continue;
+            _isStale[map.Index(q)] = true;
+            _stale.Add(map.Index(q));
         }
-        foreach (int i in stale)
+        _stale.Sort();
+        // När matchen öppnas är det hela kartan. Då ställs bara det som syns dit nu, och resten efterhand.
+        bool all = _stale.Count > map.TileCount / 2;
+        foreach (int i in _stale)
         {
-            if (_standing[i] is { } old)
-                foreach (var sprite in old) sprite.QueueFree();
-            var sprites = new List<Sprite2D>();
-            _reaped.Remove(map.PointOf(i));
-            _props.AddStanding(map.PointOf(i), sprites);
-            foreach (var sprite in sprites) _objects.AddChild(sprite);
-            _standing[i] = sprites.Count > 0 ? sprites : null;
+            _isStale[i] = false;
+            if (all) _standing.SetLater(map.PointOf(i));
+            else _standing.Set(map.PointOf(i));
         }
     }
+
+    /// <summary>Rutorna vars stående saker ska ställas om, i ordning, och vilka som redan är med.</summary>
+    private readonly List<int> _stale = new();
+    private bool[] _isStale = System.Array.Empty<bool>();
+
+    /// <summary>Så många millisekunder av en bildruta får gå till det som står utanför bilden, tills allt är på plats.</summary>
+    private const float FillTime = 1.5f;
 
     /// <summary>Stigrutorna som väntar på grus: 1 beställd, 2 stenen ligger där, 3 den krattas ut (WayWork).</summary>
     private Dictionary<TilePoint, int> _gravelling = new(), _gravelled = new();
@@ -557,7 +582,7 @@ public partial class WorldView : Node2D
     /// <summary>Rader som är tagna på en ruta som skördas just nu: raden som är på gång och hur långt den är tagen.</summary>
     private readonly Dictionary<TilePoint, (int Row, float Cut)> _reaped = new(), _reaping = new();
 
-    private Sprite2D? StandingAt(TilePoint p, int index) => _standing[_match.State.Map.Index(p)] is { } s && index >= 0 && index < s.Count && IsInstanceValid(s[index]) ? s[index] : null;
+    private Sprite2D? StandingAt(TilePoint p, int index) => _standing.At(p, index);
 
     /// <summary>Det som står på rutan (trädet på platsen index, eller blocket) darrar av ett slag från sidan.</summary>
     public void Tremble(TilePoint p, int index, float size, int side)
