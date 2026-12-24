@@ -144,6 +144,14 @@ Spelet bygger huset bit för bit ur två bilder, stommen och det färdiga huset,
 
 Stegen, ställningen, kransen, luckorna, högarna efter en rivning och fjärilarna finns i `art/liv/bilder.py`.
 
+## Varianter
+
+Ett hus man bygger flera av ska inte vara samma stämpel. `looks` i `kit/building.py` säger hur många utseenden huset har: ett för stugan och mangårdsbyggnaden, tre för dem man har flest av, två för resten. Varianterna heter `<hus>_b` och `<hus>_c` och ritas av samma modul med samma mått och samma stomme. Kitet ändrar takets ton, brädor och pannor, var lapparna sitter, dörrarnas färg och Torpets skorstenar, flyttar och byter kryddorna på gården (`KRYDDOR` i `props.py`) och ställer dit en eller två saker till. Det som säger vad huset är till för står kvar.
+
+Husen spegelvänds inte: ljuset kommer uppifrån vänster i hela bilden, och på 2×2 sitter dörren i högra halvan.
+
+I egen kod ger `c.annan("nyckel")` slumpen för varianten, eller `None` i grundutförandet. Använd aldrig husets vanliga slump till något som bara finns i en variant: då ändras grundbilden.
+
 ## Undvik
 
 - Raka linjer, räta vinklar, spegelsymmetri och jämna mellanrum.

@@ -134,7 +134,12 @@ public partial class BuildSite : Node2D
 
     // ---- Läget ----
 
-    private bool WantsScaffold => _shape is not null && !_breaking && _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1) && _building.Stage == BuildingStage.Construction;
+    private int _climbedAt = -10;
+
+    /// <summary>Någon är uppe på ställningen, taket eller stegen just nu. Så länge står de kvar.</summary>
+    public void Climbed(int tick) => _climbedAt = tick;
+
+    private bool WantsScaffold => _shape is not null && !_breaking && (_world.Match.State.TickCount - _climbedAt < 3 || _steps[(int)BuildStep.Frame] >= 0.75f && (_steps[(int)BuildStep.Roof] < 1 || _steps[(int)BuildStep.Chimney] < 1)) && _building.Stage == BuildingStage.Construction;
 
     /// <summary>Varje tick: hur långt varje skede har kommit.</summary>
     public void Sync()
@@ -319,7 +324,7 @@ public partial class BuildSite : Node2D
             {
                 float u = t < 0.22f ? 1.02f : Mathf.Clamp((t - 0.22f) / 0.40f, 0, 0.97f);
                 if (t > 0.70f) return (World(new Vector2(left + room * Mathf.PosMod(t * 5 + index * 0.4f, 1), foot + 30)), 0, "plocka", index % 2 == 0 ? 1 : -1);
-                return (World(new Vector2(left + room * u - 12, ground)), 0, "kratta", 1);
+                return (World(new Vector2(left + room * u - 12, ground)), 0, _art.StoneWalls ? "plocka" : "mala", 1);
             }
             default:
                 return (World(new Vector2(left + room * Mathf.Clamp(t, 0.05f, 0.95f), ground)), 0, "hamra", 1);

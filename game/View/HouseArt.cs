@@ -14,15 +14,20 @@ namespace Hallonkriget.Game.View;
 public sealed class HouseArt
 {
     private readonly string _name;
+
+    /// <summary>Grundutförandets namn: stommen och kvarnens vingar är desamma i alla varianter.</summary>
+    private readonly string _base;
     private readonly bool _hasFrame, _isMill;
     private readonly Vector2 _hub;
     private readonly Dictionary<string, Texture2D> _loaded = new();
     private readonly HashSet<string> _asked = new();
 
-    private HouseArt(string name, bool hasFrame, Vector2? hub)
+    private HouseArt(string name, string plain, bool hasFrame, Vector2? hub)
     {
-        (_name, _hasFrame, _isMill, _hub) = (name, hasFrame, hub is not null && Exists(name + "_vingar"), hub ?? default);
+        (_name, _base, _hasFrame, _isMill, _hub) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default);
     }
+
+    private string FileOf(string part) => (part is "_stomme" or "_vingar" ? _base : _name) + part;
 
     public float Foot { get; private init; }
     public Vector2[] Smoke { get; private init; } = Array.Empty<Vector2>();
@@ -70,7 +75,7 @@ public sealed class HouseArt
     public void Prepare()
     {
         foreach (var p in Pictures())
-            if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(_name + p));
+            if (!_loaded.ContainsKey(p) && _asked.Add(p)) ResourceLoader.LoadThreadedRequest(PathOf(FileOf(p)));
     }
 
     /// <summary>Är allt som Prepare bad om läst?</summary>
@@ -79,7 +84,7 @@ public sealed class HouseArt
         get
         {
             foreach (var p in _asked)
-                if (!_loaded.ContainsKey(p) && ResourceLoader.LoadThreadedGetStatus(PathOf(_name + p)) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
+                if (!_loaded.ContainsKey(p) && ResourceLoader.LoadThreadedGetStatus(PathOf(FileOf(p))) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
             return true;
         }
     }
@@ -87,7 +92,7 @@ public sealed class HouseArt
     private Texture2D Picture(string part)
     {
         if (_loaded.TryGetValue(part, out var known)) return known;
-        string path = PathOf(_name + part);
+        string path = PathOf(FileOf(part));
         return _loaded[part] = _asked.Contains(part) ? (Texture2D)ResourceLoader.LoadThreadedGet(path) : GD.Load<Texture2D>(path);
     }
 
@@ -130,11 +135,25 @@ public sealed class HouseArt
     public static float UsualFoot(int tiles) => tiles switch { 1 => 42, 2 => 60, _ => 90 };
 
     /// <summary>Husets bild i lägrets färger, eller null när den inte är ritad än.</summary>
-    public static HouseArt? Find(string id, string faction, int tiles)
+    public static HouseArt? Find(string id, string faction, int tiles) => InLook($"{id}_{faction}", "", tiles);
+
+    /// <summary>
+    /// Huset i ett av sina utseenden (looks i art/kit/building.py): andra fläckar, lappar och dörrar och annat krafs runt
+    /// knuten, men samma mått. number räknar gårdens hus av samma slag, så att två likadana inte står bredvid varandra.
+    /// </summary>
+    public static HouseArt? Find(string id, string faction, int tiles, int number)
     {
         string name = $"{id}_{faction}";
-        if (Cache.TryGetValue(name, out var known)) return known;
-        return Cache[name] = Load(name, tiles);
+        int looks = !Exists(name + "_b") ? 1 : !Exists(name + "_c") ? 2 : 3;
+        return InLook(name, Looks[Mathf.PosMod(number, looks)], tiles);
+    }
+
+    private static readonly string[] Looks = { "", "_b", "_c" };
+
+    private static HouseArt? InLook(string plain, string look, int tiles)
+    {
+        if (Cache.TryGetValue(plain + look, out var known)) return known;
+        return Cache[plain + look] = Load(plain + look, plain, tiles);
     }
 
     /// <summary>De utstakade tomterna visas i samma ögonblick som någon ställer ut ett hus, så de läses när matchen börjar.</summary>
@@ -150,7 +169,7 @@ public sealed class HouseArt
     private static string PathOf(string name) => $"res://art/buildings/{name}.png";
     private static bool Exists(string name) => ResourceLoader.Exists(PathOf(name));
 
-    private static HouseArt? Load(string name, int tiles)
+    private static HouseArt? Load(string name, string plain, int tiles)
     {
         if (!Exists(name)) return null;
         float foot = UsualFoot(tiles);
@@ -175,7 +194,7 @@ public sealed class HouseArt
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
-        return new HouseArt(name, Exists(name + "_stomme") && Exists(name + "_tid"), hub)
+        return new HouseArt(name, plain, Exists(plain + "_stomme") && Exists(name + "_tid"), hub)
         {
             Foot = foot, Smoke = smoke, Pen = pen, Work = work, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
         };

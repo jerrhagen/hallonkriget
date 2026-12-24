@@ -8,19 +8,43 @@ from kit.house import ribbon
 from kit.sheet import TILE, Sheet
 
 
+# Husen man har ett av per gård behöver bara ett utseende, och de man har flest av får tre.
+ENSTAKA = ("stugan", "mangardsbyggnaden")
+MANGA = ("skogshuggarkojan", "vedboden", "sagboden", "stenrojarboden", "akern", "brunnen")
+
+
+def looks(name: str) -> list[str]:
+    """Ändelserna på husets utseenden: "" är huset som modulen ritar det, "_b" och "_c" varianter av det."""
+    return [""] if name in ENSTAKA else ["", "_b", "_c"] if name in MANGA else ["", "_b"]
+
+
+def dressed(draw, faction: str, look: int, frame: bool = False) -> Sheet:
+    """Huset i ett av sina utseenden: 0, 1, 2. Stommen är densamma i alla."""
+    Sheet.VARIANT = look
+    try:
+        c = draw(faction, frame)
+        if not frame:
+            props.krafs(c)
+        return c
+    finally:
+        Sheet.VARIANT = 0
+
+
 def variants(name: str, draw, factions: tuple[str, ...] = ("torpet", "storgarden")) -> dict:
     """
     {filnamn: bild} för varje läger. draw(faction, frame) ger ett Sheet. Ett hus blir fyra bilder: det färdiga
     huset, stommen, arket med de delar som rör sig (_delar) och tidkartan över bygget (_tid). Se kit/liv.py.
+    Varianterna (looks) har samma mått och samma stomme, men andra fläckar, lappar och saker runt knuten.
     """
     out: dict = {}
     for f in factions:
-        c = finished(draw(f, False))
-        out[f"{name}_{f}"] = c.to_svg()
-        if sheet := liv.ark(c):
-            out[f"{name}_{f}_delar"] = sheet
+        for i, look in enumerate(looks(name)):
+            c = finished(dressed(draw, f, i))
+            out[f"{name}_{f}{look}"] = c.to_svg()
+            if sheet := liv.ark(c):
+                out[f"{name}_{f}{look}_delar"] = sheet
+            out[f"{name}_{f}{look}_tid"] = timemap(draw, f, i)
         out[f"{name}_{f}_stomme"] = draw(f, True).to_svg()
-        out[f"{name}_{f}_tid"] = timemap(draw, f)
     return out
 
 
@@ -35,11 +59,11 @@ def finished(c: Sheet) -> Sheet:
     return c
 
 
-def timemap(draw, faction: str) -> liv.Tidkarta:
+def timemap(draw, faction: str, look: int = 0) -> liv.Tidkarta:
     """Ritar huset och stommen en gång till som tidkarta."""
     Sheet.KARTA = True
     try:
-        c = draw(faction, False)
+        c = dressed(draw, faction, look)
         return liv.Tidkarta(*c.tidlager(), *draw(faction, True).tidlager(), eget=not c.houses)
     finally:
         Sheet.KARTA = False
