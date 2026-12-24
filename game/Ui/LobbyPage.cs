@@ -183,7 +183,7 @@ public partial class LobbyPage : CenterContainer
     {
         var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
-        var invite = Field(Settings.HostAddress, 300, "HALLON-… eller en adress").Fill();
+        var invite = Field(Settings.HostAddress, 300, "Raden från värden, eller en adress").Fill();
         var host = Big("Bli värd");
         var join = Big("Anslut");
         var paste = MenuParts.Button("Klistra in", 34);

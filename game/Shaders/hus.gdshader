@@ -45,5 +45,5 @@ void fragment() {
 		ute = mix(ute, lyst, inne);
 	}
 	ute += malad * vec3(0.95, 0.62, 0.26) * min(sken, 1.0) * 0.55;
-	COLOR = vec4(ute, col.a * ton.a);
+	COLOR = vec4(ute, dorrjord(col.a, har.x, matt.y - har.y) * ton.a);
 }
