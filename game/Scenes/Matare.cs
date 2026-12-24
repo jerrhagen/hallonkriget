@@ -51,8 +51,9 @@ public partial class Matare : Node
     {
         AddChild(new Last { ProcessPriority = int.MaxValue, Seen = () =>
         {
-            // Kullarna lyfter noderna strax innan bilden ritas. Ritas den inte görs det här, annars syns inte vad det kostar.
-            if (!RenderingServer.RenderLoopEnabled) View.Relief.Current?.PlaceAll();
+            // Kullarna lyfter noderna och skuggorna läggs ut strax innan bilden ritas. Ritas den inte får de signalen härifrån,
+            // annars syns inte vad det kostar.
+            if (!RenderingServer.RenderLoopEnabled) RenderingServer.Singleton.EmitSignal(RenderingServer.SignalName.FramePreDraw);
             _ends = Stopwatch.GetTimestamp();
         } });
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);

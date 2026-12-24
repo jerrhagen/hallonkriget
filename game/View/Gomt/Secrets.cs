@@ -17,7 +17,7 @@ namespace Hallonkriget.Game.View;
 /// står i docs/gomt.md.
 ///
 /// Från kommandoraden, efter "--": --gomt=alg får älgen att komma med en gång (flera med komma mellan), och --datum=1224,
-/// --datum=midsommar eller --datum=pask låtsas att det är en annan dag. --morker=0.7 gör det natt, tills F15 gör det på riktigt.
+/// --datum=midsommar eller --datum=pask låtsas att det är en annan dag. --timme=23 gör det natt.
 /// I en följd för Regi.cs: gomt:alg.
 /// </summary>
 public sealed partial class Secrets : Node2D
@@ -97,8 +97,6 @@ public sealed partial class Secrets : Node2D
             // Årets dagar
             new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
         };
-        Glow.Darkness = args.TryGetValue("morker", out var dark) ? Mathf.Clamp(dark.ToFloat(), 0, 1) : 0;
-        if (Glow.Darkness > 0) AddChild(new Dusk(this));
         foreach (string name in _wanted)
             if (Find(name) is null) GD.PrintErr($"--gomt={name} finns inte. Det finns {string.Join(", ", _all.Select(s => s.Name))}.");
     }

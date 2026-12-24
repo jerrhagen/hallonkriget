@@ -51,11 +51,15 @@ public partial class WorldView : Node2D
     private readonly HashSet<int> _outside = new();
     private Undergrowth _undergrowth = null!;
     private Rect2 _view;
+    private CanvasModulate _tone = null!;
+    private Rain _rain = null!;
+    private LightMap _light = null!;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
     public FarmLife Life { get; private set; } = null!;
 
     public IReadOnlyList<BuildingView> Houses => _buildings;
+    public IReadOnlyList<WallView> Walls => _walls;
 
     /// <summary>Ändras varje gång ett hus har kommit till eller försvunnit.</summary>
     public int HouseCount => _seenBuildings * 1000 + _buildings.Count;
@@ -151,6 +155,10 @@ public partial class WorldView : Node2D
         _field = new MarkField(map.Width, map.Height);
         _props = new TerrainProps(map, _field) { GravelSite = p => _gravelling.GetValueOrDefault(p) };
         AddChild(_relief = new Relief(map));
+        // Klockans ljus: tonen på allt som ritas utan egen skuggare, och kartan med det som faller på marken.
+        Daylight.Follow(match);
+        AddChild(_tone = new CanvasModulate { Name = "Ton", Color = Daylight.Things });
+        AddChild(_light = new LightMap(() => Lay.Reach(GetCanvasTransform().AffineInverse() * GetViewportRect())));
         _ground = new GroundView { Name = "Mark" };
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
@@ -170,12 +178,14 @@ public partial class WorldView : Node2D
             _reaped.Remove(p);
             _props.AddStanding(p, sprites);
         }));
+        _ = new Shadows(this, _standing, _light);
         // Allt som läggs i lagren följer marken upp och ner för kullarna (Relief). Det som står still (Standing) ställer
         // sina bilder själv, en gång.
         _relief.FollowChildrenOf(_objects);
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
         AddChild(Effects = new Effects(marks));
+        AddChild(_rain = new Rain());
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
         marks.AddSibling(_undergrowth.Laid);
@@ -222,6 +232,8 @@ public partial class WorldView : Node2D
         }
         bool ticked = _ground.Busy = _tickedNow;
         _tickedNow = false;
+        Daylight.Follow(_match);
+        if (_tone.Color != Daylight.Things) _tone.Color = Daylight.Things;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
         float zoom = GetCanvasTransform().X.Length();
@@ -242,6 +254,7 @@ public partial class WorldView : Node2D
         }
         _view = near;
         Life.Advance(seconds, view, zoom);
+        _rain.Advance(seconds, GetViewportRect().Size, view.GetCenter(), zoom);
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();

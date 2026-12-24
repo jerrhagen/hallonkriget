@@ -4,6 +4,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+#include "dygn.gdshaderinc"
+
 uniform sampler2D fardig : filter_linear_mipmap;
 uniform sampler2D tid : filter_nearest;
 uniform float skeden[8];
@@ -61,4 +63,5 @@ void fragment() {
 		col = over(col, vec4(hus.rgb, hus.a * smoothstep(0.75, 1.0, skeden[7])));
 	}
 	COLOR = col * ton;
+	COLOR.rgb *= dag_sak.rgb;
 }

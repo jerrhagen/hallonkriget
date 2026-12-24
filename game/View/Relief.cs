@@ -155,7 +155,7 @@ public sealed partial class Relief : Node
     }
 
     /// <summary>Strax innan bilden ritas, när alla har flyttat sig färdigt. Mätaren anropar den själv när den inte ritar.</summary>
-    internal void PlaceAll()
+    private void PlaceAll()
     {
         for (int i = _following.Count - 1; i >= 0; i--)
         {
