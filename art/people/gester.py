@@ -101,19 +101,19 @@ def kli(s, n):
     """Kliar sig i nacken och tittar i backen."""
     def rita(p: Pose, t: float):
         a = _strack(t, n)
-        k = math.sin(TAU * t * 4) * (a > 0.97)
+        k = math.sin(TAU * t * 3) * (a > 0.97)
         _luta(p, 4 * a, 15 * a + 1.5 * k, 5 * a)
         u = 1 if p.vy == "sida" else _ut(p, s)
         if p.vy != "sida":
             p.vrid("huvud", -u * 9 * a)
-        hand(p, s, pa_huvudet(p, -0.82 if p.vy == "sida" else u * 0.78, 0.36 + 0.10 * k), a, bage=0.0 if p.vy == "sida" else 0.25)
+        hand(p, s, pa_huvudet(p, -0.82 if p.vy == "sida" else u * 0.78, 0.36 + 0.09 * k), a, bage=0.0 if p.vy == "sida" else 0.25)
     return rita
 
 
 def panna(s, n):
     """Torkar svetten ur pannan med armen: ett långt drag, och sedan ner."""
     def rita(p: Pose, t: float):
-        a = _strack(t, n)
+        a = _strack(t, n, 11, 11)
         drag = nyckla(t, (0, 0.0), (0.32, 0.0), (0.66, 1.0), (1.0, 1.0))
         _luta(p, -3 * a, -7 * a, -8 * a)
         u = 1 if p.vy == "sida" else _ut(p, s)
@@ -162,10 +162,10 @@ def skugga(s, n):
 
 
 def vinka(s, n):
-    """Hälsar på den som går förbi: armen rakt upp över mössan, och två långa svep."""
+    """Hälsar på den som går förbi: armen rakt upp över mössan, och ett par långa svep."""
     def rita(p: Pose, t: float):
-        a = _strack(t, n, 10, 10)
-        v = math.sin(TAU * (t - 0.28) / 0.22) * (0.28 < t < 0.72)
+        a = _strack(t, n, 13, 13)
+        v = math.sin(TAU * 1.5 * (t - 0.30) / 0.40) * (0.30 < t < 0.70)
         _luta(p, -3 * a, -7 * a)
         L = armlangd(p.sk.matt)
         x, y = axel(p, s)
@@ -446,8 +446,8 @@ def gester() -> dict[str, Rorelse]:
     def med(rita, n):
         return lambda p, t: rita(p, t, n)
 
-    en = {"kli": (kli, 36), "panna": (panna, 34), "mossa": (mossa, 36), "gaspa": (gaspa, 36), "skugga": (skugga, 46),
-          "vinka": (vinka, 40), "mage": (mage, 40), "hoft": (hoft, 46), "prata": (prata, 44)}
+    en = {"kli": (kli, 36), "panna": (panna, 38), "mossa": (mossa, 36), "gaspa": (gaspa, 36), "skugga": (skugga, 46),
+          "vinka": (vinka, 46), "mage": (mage, 40), "hoft": (hoft, 46), "prata": (prata, 44)}
     for namn, (rita, n) in en.items():
         # Den som har något i ena handen pratar utan att röra den andra (samtal).
         for s in "F" if namn == "prata" else "FB":
