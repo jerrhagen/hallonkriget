@@ -60,6 +60,9 @@ public class GroundWorkTests
         farm.RunUntil(() => site.GroundWork == 0, 3000, "marken");
         Assert.All(Corners(site), c => Assert.Equal(site.GroundLevel, map.HeightAt(c.X, c.Y)));
         Assert.Equal(0, farm.State.Unevenness(site.Def, site.Origin));
+        // Kartan minns hur marken låg: vyn ritar stödmuren och slänten efter skillnaden.
+        Assert.Equal(before, map.NaturalHeightAt(16, 12));
+        Assert.Equal(20 + 3 * (16 + site.Def.Width - 14), map.NaturalHeightAt(16 + site.Def.Width, 12));
         // Sedan byggs huset som vanligt.
         farm.RunUntil(() => site.Stage == BuildingStage.Done, 6000, "marken");
     }

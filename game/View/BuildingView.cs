@@ -42,6 +42,7 @@ public partial class BuildingView : Node2D
 
     private readonly Node2D _flat;
     private readonly ChalkRing _ring;
+    private readonly Terrace? _terrace;
     private Sprite2D? _site;
     private Node2D _house = null!;
     private HouseLife? _life;
@@ -84,6 +85,12 @@ public partial class BuildingView : Node2D
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
         _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
         _flat.AddChild(_ring);
+        // Ett hus i en backe står på en avsats: stödmur där marken föll undan, skuren slänt där den reste sig.
+        if (Terrace.Wanted(building))
+        {
+            _terrace = new Terrace(building, state) { Position = Position };
+            _flat.AddChild(_terrace);
+        }
     }
 
     /// <summary>Husets bilder. De ligger i en egen metod för att WorldView ska kunna börja läsa dem innan vyn finns.</summary>
@@ -164,6 +171,7 @@ public partial class BuildingView : Node2D
         if (Building.Demolished) return;
         bool newStage = Building.Stage != _stage;
         if (newStage) SetStage();
+        _terrace?.Sync();
         if (_waitsForArt && (Building.WorkDone > 0 || _art!.Ready))
         {
             _waitsForArt = false;
@@ -345,6 +353,7 @@ public partial class BuildingView : Node2D
     {
         _site?.QueueFree();
         _ring.QueueFree();
+        _terrace?.QueueFree();
         QueueFree();
     }
 
