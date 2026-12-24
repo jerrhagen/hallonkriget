@@ -36,12 +36,12 @@ public partial class ChatLog : VBoxContainer
     }
 
     /// <summary>Det de andra skriver ska gå att läsa i farten.</summary>
-    public const int Size = Style.TextSize;
+    public const int LineSize = Style.TextSize;
 
     public static void Dress(RichTextLabel label)
     {
-        label.AddThemeFontSizeOverride("normal_font_size", Size);
-        label.AddThemeFontSizeOverride("bold_font_size", Size);
+        label.AddThemeFontSizeOverride("normal_font_size", LineSize);
+        label.AddThemeFontSizeOverride("bold_font_size", LineSize);
         label.AddThemeColorOverride("default_color", Style.Ink);
         label.AddThemeConstantOverride("line_separation", 2);
     }
