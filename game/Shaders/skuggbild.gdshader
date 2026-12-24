@@ -14,7 +14,15 @@ void vertex() {
 	plats = INSTANCE_CUSTOM;
 	slag = COLOR.ba;
 	vec2 bort = length(langd) > 0.001 ? normalize(langd) : vec2(0.0, -1.0);
-	VERTEX = vec2(-bort.y, bort.x) * (UV.x - 0.5) * COLOR.r + langd * COLOR.g * (1.0 - UV.y);
+	vec2 bred = vec2(-bort.y, bort.x) * COLOR.r;
+	vec2 fot = vec2(0.0);
+	if (slag.x > 1.5 && slag.x < 3.5) {
+		// Ett djur, en maskin och ett stenblock är bredare än djupa. Annars stack halva skuggan ut nedanför dem när solen
+		// stod i sidan, och de såg ut att sväva.
+		bred.y *= 0.42;
+		fot.y = -COLOR.r * (slag.x > 2.5 ? 0.16 : 0.06);
+	}
+	VERTEX = fot + bred * (UV.x - 0.5) + langd * COLOR.g * (1.0 - UV.y);
 }
 
 float kapsel(vec2 p, vec2 a, vec2 b, float ra, float rb) {
