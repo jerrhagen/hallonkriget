@@ -306,9 +306,9 @@ def _lucia() -> None:
         """En krans av lingonris och fyra ljus. Den sitter bra."""
         for i, x in enumerate((9.5, 14.5, 20, 25.5)):
             y = -52 - (1.6 if i in (1, 2) else 0)
-            c.form([(x - 1.7, y, 1), (x + 1.7, y, 1), (x + 1.7, y - 12, 1), (x - 1.7, y - 12, 1)], "#f7f1df", 1.0, skugga=0.1)
-            c.form([(x - 2, y - 13.4), (x, y - 20.5, 1), (x + 2, y - 13.4), (x, y - 11.6)], "#f6c04a", 0.7, skugga=0)
-            c.dot(x, y - 14.2, 0.9, "#fff3c4", 1)
+            c.form([(x - 1.9, y, 1), (x + 1.9, y, 1), (x + 1.9, y - 15, 1), (x - 1.9, y - 15, 1)], "#fbf6e6", 1.0, skugga=0.08)
+            c.form([(x - 2.7, y - 17.6), (x, y - 27, 1), (x + 2.7, y - 17.6), (x, y - 15)], "#f9b934", 0.7, skugga=0)
+            c.dot(x, y - 18.4, 1.4, "#fff3c4", 1)
         c.band([(7, -49.5), (17, -52.5), (28, -49)], 5.0, "#4f6b3a", 1.0)
         for i in range(7):
             c.dot(8.5 + i * 3.2, -50.6 - 1.4 * math.sin(i * 1.1), 1.2, "#c8392b", 1)

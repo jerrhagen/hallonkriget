@@ -17,7 +17,8 @@ namespace Hallonkriget.Game.View;
 /// står i docs/gomt.md.
 ///
 /// Från kommandoraden, efter "--": --gomt=alg får älgen att komma med en gång (flera med komma mellan), och --datum=1224,
-/// --datum=midsommar eller --datum=pask låtsas att det är en annan dag. I en följd för Regi.cs: gomt:alg.
+/// --datum=midsommar eller --datum=pask låtsas att det är en annan dag. --morker=0.7 gör det natt, tills F15 gör det på riktigt.
+/// I en följd för Regi.cs: gomt:alg.
 /// </summary>
 public sealed partial class Secrets : Node2D
 {
@@ -44,6 +45,14 @@ public sealed partial class Secrets : Node2D
     /// <summary>Det som syns av världen bredvid panelen, och hur inzoomad den är.</summary>
     public Rect2 View { get; private set; }
     public float Zoom { get; private set; } = 0.5f;
+
+    /// <summary>Syns punkten, utan att topplisten, ställningen eller rådgivarens bubbla ligger över den? Måtten är i skärmens enheter.</summary>
+    public bool InTheClear(Vector2 at)
+    {
+        var (p, size) = ((at - View.Position) * Zoom, View.Size * Zoom);
+        if (p.X < 40 || p.X > size.X - 40 || p.Y < 90 || p.Y > size.Y - 40) return false;
+        return p.X < size.X - 300 || p.Y > 120 && p.Y < size.Y - 250;
+    }
 
     /// <summary>Hur länge kameran har stått still, i sekunder.</summary>
     public float Still { get; private set; }
@@ -79,6 +88,8 @@ public sealed partial class Secrets : Node2D
             // Årets dagar
             new MidsummerSecret(this), new ChristmasSecret(this), new CrayfishSecret(this), new DayOfWarSecret(this), new LuciaSecret(this),
         };
+        Glow.Darkness = args.TryGetValue("morker", out var dark) ? Mathf.Clamp(dark.ToFloat(), 0, 1) : 0;
+        if (Glow.Darkness > 0) AddChild(new Dusk(this));
         foreach (string name in _wanted)
             if (Find(name) is null) GD.PrintErr($"--gomt={name} finns inte. Det finns {string.Join(", ", _all.Select(s => s.Name))}.");
     }

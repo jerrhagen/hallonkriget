@@ -63,6 +63,9 @@ public partial class HouseLife : Node2D
     /// <summary>Delen med namnet under punkten, räknad från husets nedre vänstra hörn.</summary>
     public HousePart? PartAt(string name, Vector2 at, float reach) => _taken ? null : _parts.Find(p => p.Spec.Name == name && p.Spec.Place.Grow(reach).HasPoint(at));
 
+    /// <summary>Delen med namnet, var den än sitter på huset.</summary>
+    public HousePart? Part(string name) => _taken ? null : _parts.Find(p => p.Spec.Name == name);
+
     /// <summary>Någon går in eller ut. Svarar om dörren var stängd.</summary>
     public bool OpenDoor()
     {

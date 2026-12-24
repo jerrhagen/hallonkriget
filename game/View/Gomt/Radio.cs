@@ -7,20 +7,23 @@ using Hallonkriget.Sim;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Radion i köksfönstret. Den som zoomar in på den egna stugan medan det är lugnt hör vad de säger på den sommaren 1958, en
-/// rad i taget, och en vals genom en högtalare stor som ett tefat. Raderna blandas av matchens frö och alla kommer innan
-/// någon kommer igen.
+/// Radion i köksfönstret. Den står alltid där, men den som zoomar in på den egna stugan medan det är lugnt hör också vad de
+/// säger på den sommaren 1958, en rad i taget, och en vals genom en högtalare stor som ett tefat. Raderna blandas av matchens
+/// frö och alla kommer innan någon kommer igen. Ju längre man sitter kvar, desto mer vals mellan raderna: ingen ska få en skylt
+/// framför huset var tionde sekund för att hen bygger nära.
 /// </summary>
 public sealed class RadioSecret : Secret
 {
-    private const float SeenFrom = 1.15f, Listens = 2, Reads = 7.5f, Pauses = 3.5f;
+    private const float SeenFrom = 1.15f, Listens = 2, Reads = 7.5f, Pauses = 6, LongerEach = 7, LongestPause = 45;
 
     private readonly PanelContainer _paper;
     private readonly Label _text;
     private readonly int[] _order;
-    private int _next;
-    private float _clock;
+    private int _next, _heard;
+    private float _clock, _away;
     private bool _saying, _forced;
+    private Node2D? _set;
+    private int _house = -1;
 
     public RadioSecret(Secrets all) : base(all)
     {
@@ -40,32 +43,64 @@ public sealed class RadioSecret : Secret
 
     public override string Name => "radion";
 
-    /// <summary>Ett fönster på den egna stugan mitt i bilden, eller null.</summary>
-    private Rect2? Window()
+    private BuildingView? House => All.HomeOf(All.Match.LocalPlayer) is { } home ? World.HouseOf(home.Id) : null;
+
+    /// <summary>Köksfönstret: det längst till vänster på nedre våningen. Där är det fritt bredvid huset för papperet.</summary>
+    private static Rect2? Kitchen(BuildingView house)
     {
-        if (All.Zoom < SeenFrom || All.HasVisitors || !_forced && !All.IsCalm || All.HomeOf(All.Match.LocalPlayer) is not { } home || World.HouseOf(home.Id) is not { } house) return null;
-        var middle = All.View.Grow(-Mathf.Min(All.View.Size.X, All.View.Size.Y) * 0.12f);
-        // Det längst till vänster: där är det fritt bredvid huset för papperet.
         Rect2? best = null;
         foreach (var w in house.Windows)
-            if (middle.HasPoint(w.GetCenter()) && (best is null || w.Position.X < best.Value.Position.X)) best = w;
+            if (best is not { } b || w.End.Y > b.End.Y + 20 || w.End.Y > b.End.Y - 20 && w.Position.X < b.Position.X) best = w;
         return best;
     }
 
+    /// <summary>Köksfönstret, om någon lyssnar: inzoomat, mitt i bilden och lugnt.</summary>
+    private Rect2? Window()
+    {
+        if (All.Zoom < SeenFrom || All.HasVisitors || !_forced && !All.IsCalm || House is not { } house || Kitchen(house) is not { } window) return null;
+        return All.View.Grow(-Mathf.Min(All.View.Size.X, All.View.Size.Y) * 0.12f).HasPoint(window.GetCenter()) ? window : null;
+    }
+
+    /// <summary>Radion på fönsterbrädan, så länge huset står.</summary>
+    private void Place()
+    {
+        var house = House;
+        if ((house?.Building.Id ?? -1) == _house) return;
+        _set?.QueueFree();
+        (_set, _house) = (null, house?.Building.Id ?? -1);
+        if (house is null || Kitchen(house) is not { } w) return;
+        // Noden står vid väggens fot, så att det som går framför huset också går framför radion.
+        World.Objects.AddChild(_set = new Node2D { Position = new Vector2(w.GetCenter().X - 2, house.Front + 0.5f) });
+        float up = w.End.Y - 1 - _set.Position.Y;
+        var radio = SecretArt.Node("radio");
+        radio.Position = new Vector2(0, up);
+        _set.AddChild(radio);
+        _set.AddChild(new Glow(new Vector2(6, up - 10), 26, Glow.Flame, 0.8f, 0));
+    }
+
+    private Vector2? Set => _set is { } s ? s.Position + s.GetChild<Node2D>(0).Position : null;
+
+    public override string? HintAt(Vector2 at) => Set is { } set && new Rect2(set - new Vector2(12, 15), new Vector2(24, 16)).HasPoint(at) ? "radio" : null;
+
     public override void Show(float seconds)
     {
+        Place();
         var window = Window();
         GameAudio.Instance?.Radio(window is not null && All.Match.Speed > 0 ? window.Value.GetCenter() : null, (float)World.GetProcessDeltaTime());
         if (window is not { } w)
         {
             _paper.Visible = _saying = false;
             _clock = 0;
+            // Den som har varit borta en stund får höra nästa rad med en gång.
+            if ((_away += seconds) > 30) _heard = 0;
             return;
         }
+        _away = 0;
         _clock += seconds;
-        if (!_saying && _clock > (_next == 0 ? Listens : Pauses))
+        if (!_saying && _clock > (_heard == 0 ? Listens : Mathf.Min(Pauses + (_heard - 1) * LongerEach, LongestPause)))
         {
             (_saying, _clock) = (true, 0);
+            _heard++;
             _text.Text = All.Texts.Radio[_order[_next++ % _order.Length]];
             _paper.Size = Vector2.Zero;
             _paper.Visible = true;

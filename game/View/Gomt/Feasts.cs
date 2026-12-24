@@ -35,6 +35,9 @@ public abstract class Feast : Secret
     /// <summary>Hur mycket gräs det tar, i rutor.</summary>
     protected abstract (int Width, int Height) Room { get; }
 
+    /// <summary>En plats som redan finns vid huset, så att det inte behövs något gräs. Null när det ska stå på gräset.</summary>
+    protected virtual Vector2? Ready(Building home) => null;
+
     /// <summary>Det som ställs dit. Nodens läge är mitten av gräset.</summary>
     protected abstract Node2D Build(Building home);
 
@@ -61,11 +64,11 @@ public abstract class Feast : Secret
             if (_places.TryGetValue(player.Id, out var place))
             {
                 var corner = place.At / T - new Vector2(Room.Width, Room.Height) / 2;
-                if (home is not null && All.IsLawn(new(Mathf.RoundToInt(corner.X), Mathf.RoundToInt(corner.Y)), Room.Width, Room.Height)) continue;
+                if (home is not null && (Ready(home) is not null || All.IsLawn(new(Mathf.RoundToInt(corner.X), Mathf.RoundToInt(corner.Y)), Room.Width, Room.Height))) continue;
                 place.Node.QueueFree();
                 _places.Remove(player.Id);
             }
-            if (home is null || All.Lawn(home.Entrance, Within, Room.Width, Room.Height) is not { } at) continue;
+            if (home is null || (Ready(home) ?? All.Lawn(home.Entrance, Within, Room.Width, Room.Height)) is not { } at) continue;
             var node = Build(home);
             node.Position = Lay.Point(at);
             World.Objects.AddChild(node);
@@ -168,7 +171,12 @@ public sealed partial class CrayfishSecret : Feast
         node.AddChild(new Lanterns());
         Put(node, "stor", new Vector2(-Wide, -22));
         Put(node, "stor", new Vector2(Wide, -22));
-        for (int i = 0; i < 5; i++) Put(node, i == 2 ? "mane" : $"lykta_{(i < 2 ? i : i - 1)}", Rope((i + 0.8f) / 5.6f));
+        for (int i = 0; i < 5; i++)
+        {
+            var lamp = Put(node, i == 2 ? "mane" : $"lykta_{(i < 2 ? i : i - 1)}", Rope((i + 0.8f) / 5.6f));
+            // Bilden är nedräknad, så skenet i den får räknas upp.
+            lamp.AddChild(new Glow(new Vector2(0, i == 2 ? 24 : 17) / lamp.Scale, (i == 2 ? 84 : 46) / lamp.Scale.X, Glow.Flame, 0.55f));
+        }
         Put(node, "kraftbord", new Vector2(0, 12));
         return node;
     }
@@ -214,11 +222,11 @@ public sealed partial class CrayfishSecret : Feast
 
 /// <summary>
 /// Den fjortonde juli: flaggan hissas på båda gårdarna när matchen börjar. På Torpet är det för att Sixten fyller år, och det står
-/// en pannkakstårta vid trappan. På Storgården är det för att Torpet flaggar.
+/// en pannkakstårta vid trappan. På Storgården är det för att Torpet flaggar, och där har huset redan en stång: vimpeln tas ner.
 /// </summary>
 public sealed partial class DayOfWarSecret : Feast
 {
-    private const float Hoists = 16, Top = -171 * 1.25f, Low = -74;
+    private const float Hoists = 16, Top = 171 * 1.25f, HouseTop = 242, Low = 74;
 
     private readonly Dictionary<Building, Sprite2D> _cakes = new();
 
@@ -230,8 +238,10 @@ public sealed partial class DayOfWarSecret : Feast
     protected override Node2D Build(Building home)
     {
         var node = new Node2D { Name = "Flaggstang" };
-        node.AddChild(new Flag());
-        Put(node, "flaggstang", Vector2.Zero);
+        bool own = Ready(home) is null;
+        node.AddChild(new Flag { Top = own ? Top : HouseTop });
+        if (own) Put(node, "flaggstang", Vector2.Zero);
+        else World.HouseOf(home.Id)!.Part("vimpel")!.Visible = false;
         if (State.Players[home.Owner].Faction == Faction.Torpet && !_cakes.ContainsKey(home) && World.HouseOf(home.Id) is { } house)
         {
             _cakes[home] = SecretArt.Node("tarta");
@@ -241,13 +251,16 @@ public sealed partial class DayOfWarSecret : Feast
         return node;
     }
 
+    /// <summary>Foten på husets egen flaggstång. Vimpeln sitter 234 pixlar upp på den (art/buildings/mangardsbyggnaden.py).</summary>
+    protected override Vector2? Ready(Building home) => World.HouseOf(home.Id) is { } house && house.Part("vimpel") is { } pennant ? house.Position + pennant.Spec.Pivot + new Vector2(2.5f, 234) : null;
+
     private static Vector2 CakeAt(BuildingView house) => house.Position + new Vector2(238, -34);
 
     protected override void Move(Place place, float seconds)
     {
         var flag = place.Node.GetChild<Flag>(0);
         float up = Mathf.SmoothStep(0, 1, Mathf.Clamp((place.Age - 2) / Hoists, 0, 1));
-        flag.Position = new Vector2(3, Mathf.Lerp(Low, Top, up));
+        flag.Position = new Vector2(3, -Mathf.Lerp(Low, flag.Top, up));
         flag.Wind = Wind.At(place.At);
         flag.Age += seconds;
         flag.QueueRedraw();
@@ -261,13 +274,17 @@ public sealed partial class DayOfWarSecret : Feast
     public override string? HintAt(Vector2 at)
     {
         foreach (var cake in _cakes.Values) if ((cake.Position - new Vector2(0, 18)).DistanceTo(at) < 24) return "tarta";
-        foreach (var p in Places) if (new Rect2(p.At + new Vector2(-8, -226), new Vector2(104, 230)).HasPoint(at) && (at.X < p.At.X + 10 || at.Y < p.At.Y - 140)) return "flagga";
+        foreach (var p in Places)
+        {
+            float top = p.Node.GetChild<Flag>(0).Top;
+            if (new Rect2(p.At + new Vector2(-8, -top - 12), new Vector2(104, top + 16)).HasPoint(at) && (at.X < p.At.X + 10 || at.Y < p.At.Y - top + 74)) return "flagga";
+        }
         return null;
     }
 
     private sealed partial class Flag : Node2D
     {
-        public float Age, Wind;
+        public float Age, Wind, Top;
         public override void _Draw() => SecretArt.DrawCloth(this, "flagga", new Transform2D(0.10f - 0.10f * Wind, Vector2.Zero), Age, 4 + 6 * Wind, home: 0);
     }
 }
@@ -329,6 +346,7 @@ public sealed class ChristmasSecret : Secret
         {
             dolls[i] = new SecretDoll(Order[i]) { Position = way.At(0), Modulate = new Color(1, 1, 1, 0) };
             dolls[i].Doll.SetPhase(i * 0.3f);
+            if (i == 0) dolls[i].AddChild(new Glow(dolls[i].Middle - dolls[i].Position + new Vector2(0, 8), 74, Glow.Flame, 0.7f));
             World.Objects.AddChild(dolls[i]);
         }
         _visits.Add(new Visit { House = house, Way = way, Dolls = dolls });
@@ -464,6 +482,7 @@ public sealed class LuciaSecret : Secret
         for (int i = 0; i < hens.Length; i++)
         {
             hens[i].Doll.SetPhase(i * 0.37f);
+            if (i == 0) hens[i].AddChild(new Glow(2 * (hens[i].Middle - hens[i].Position), 62, Glow.Flame, 0.75f));
             World.Objects.AddChild(hens[i]);
         }
         _trains.Add((new Trail(line), hens, 0));

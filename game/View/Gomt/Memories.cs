@@ -93,7 +93,7 @@ public sealed class CrabSecret : Secret
     /// <summary>En bit strand i bilden att gå på, sedd ovanifrån: där vattnet börjar nedanför eller ovanför gräset.</summary>
     private List<Vector2> FindBeach()
     {
-        var view = All.View.Grow(-0.4f * T);
+        var view = All.View;
         List<Vector2> best = new();
         if (!SeesWater(view)) return best;
         for (int side = -1; side <= 1; side += 2)
@@ -111,7 +111,7 @@ public sealed class CrabSecret : Secret
                     break;
                 }
                 var tile = WorldView.TileAt(new Vector2(x, y ?? 0));
-                if (y is { } shore && Map.Inside(tile) && Map.TerrainAt(tile) is Terrain.Clearing or Terrain.Meadow or Terrain.Water) run.Add(new Vector2(x, shore));
+                if (y is { } shore && All.InTheClear(new Vector2(x, shore)) && Map.Inside(tile) && Map.TerrainAt(tile) is Terrain.Clearing or Terrain.Meadow or Terrain.Water) run.Add(new Vector2(x, shore));
                 else
                 {
                     if (run.Count > best.Count) best = run;

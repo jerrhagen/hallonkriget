@@ -30,8 +30,7 @@ public sealed class SkvaderSecret : Secret
     private Vector2? Edge(float fromMouse)
     {
         var spots = new List<Vector2>();
-        var view = All.View.Grow(-0.8f * T);
-        var (a, b) = (WorldView.TileAt(view.Position), WorldView.TileAt(view.End));
+        var (a, b) = (WorldView.TileAt(All.View.Position), WorldView.TileAt(All.View.End));
         for (int y = a.Y; y <= b.Y; y++)
         for (int x = a.X; x <= b.X; x++)
         {
@@ -43,7 +42,7 @@ public sealed class SkvaderSecret : Secret
             else if (IsForest(x + 1, y)) toward = new Vector2(0.12f, 0);
             else continue;
             var at = WorldView.TileCenter(p) + toward * T;
-            if (at.DistanceTo(All.Mouse) > fromMouse && !SomeoneNear(at, 2 * Shy)) spots.Add(at);
+            if (All.InTheClear(at) && at.DistanceTo(All.Mouse) > fromMouse && !SomeoneNear(at, 2 * Shy)) spots.Add(at);
         }
         return spots.Count == 0 ? null : spots[(int)(_random.Next() * spots.Count)];
     }

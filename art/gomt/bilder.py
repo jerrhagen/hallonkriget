@@ -74,6 +74,26 @@ def skal(c: Duk):
         c.form([(x - 5.6, -3), (x - 3, -5 - v, 1), (x - 1, -2.6, 1), (x + 1.4, -5.4, 1), (x + 3.4, -2.8, 1), (x + 5.6, -4.4, 1), (x + 4, 0.6), (x, 1.6), (x - 4, 0.8)], "agg", 1.1, skugga=0.15)
 
 
+@bild("radio", 0.5)
+def radio(c: Duk):
+    """Bakelitradion på fönsterbrädan: tyg över högtalaren, en skala som lyser och två rattar. Origo är mitten av undersidan."""
+    lada = [(-23, 0, 1), (-23, -20), (-19, -28), (19, -28), (23, -20), (23, 0, 1)]
+    q = c.form(lada, "#6e3f28", 1.8, skugga=0.25)
+    with c.klipp(q):
+        c.glaze([(-23, -29), (23, -29), (21, -25), (-21, -25)], "#c58a5c", 0.8, 0.8)
+    tyg = c.form([(-19, -4, 1), (-19, -22), (-16, -25), (2, -25, 1), (2, -4, 1)], "#dcc48e", 1.1, skugga=0.1)
+    with c.klipp(tyg):
+        for x in range(-17, 2, 3):
+            c.strek([(x, -26), (x, -3)], 0.6, "#a8854c", 0.8, spets=False)
+        for y in range(-23, -3, 4):
+            c.strek([(-20, y), (3, y)], 0.5, "#a8854c", 0.55, spets=False)
+    c.form([(5, -15, 1), (5, -25, 1), (19, -25, 1), (19, -15, 1)], "#ffe08a", 1.1, skugga=0)
+    c.strek([(6.5, -20), (17.5, -20)], 0.6, "#7a4c2c", 0.8, spets=False)
+    c.strek([(13.6, -24), (13.6, -16)], 1.1, "#c8392b", 1, spets=False)
+    for x in (8, 16.4):
+        c.form(oval(x, -8, 3.1, 3.1), "#f0e4c6", 1.0, skugga=0.12)
+
+
 # ---------------------------------------------------------------------------
 # Det som blåser
 

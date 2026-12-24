@@ -98,6 +98,9 @@ public partial class BuildingView : Node2D
     /// <summary>Den rörliga delen med namnet under punkten i världen, med så många pixlars marginal, eller null.</summary>
     public HousePart? PartAt(string name, Vector2 world, float reach = 6) => _life?.PartAt(name, world - Position, reach);
 
+    /// <summary>Den rörliga delen med namnet, eller null. Fästet är räknat från husets läge.</summary>
+    public HousePart? Part(string name) => _life?.Part(name);
+
     /// <summary>Fönstren i huset, i världen. Tomt medan det byggs.</summary>
     public IEnumerable<Rect2> Windows
     {

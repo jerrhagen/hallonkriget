@@ -25,6 +25,8 @@ public sealed partial class SatelliteSecret : Secret
         _at = GameClock.WeekTicks / 7 * day - GameClock.WeekTicks / 7 / 12;
         _done = Now > _at;
         all.Sky.AddChild(_node = new Flyer { Visible = false });
+        // På natten är det en prick som solen fortfarande lyser på.
+        _node.AddChild(new Glow(Vector2.Zero, 46, Glow.Sun, 0.9f, 0.35f));
     }
 
     public override string Name => "sputnik";
