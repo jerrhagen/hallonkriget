@@ -15,7 +15,7 @@ public partial class GroupFlag : Node2D
     private readonly Color _color;
     private float _clock, _raised = 1;
     private int _frame;
-    private float _pace = 5;
+    private float _pace = 5, _dip;
 
     public GroupFlag(Faction faction, Color color, float phase)
     {
@@ -37,8 +37,16 @@ public partial class GroupFlag : Node2D
         }
     }
 
+    /// <summary>Vimpeln går ner en bit och upp igen: ordern är hörd.</summary>
+    public void Dip() => _dip = 1;
+
     public void Advance(float seconds)
     {
+        if (_dip > 0)
+        {
+            _dip = Mathf.Max(0, _dip - seconds * 2.5f);
+            QueueRedraw();
+        }
         _clock += seconds * _pace;
         int frame = (int)_clock % _cloth.Length;
         if (frame == _frame) return;
@@ -50,7 +58,7 @@ public partial class GroupFlag : Node2D
     public override void _Draw()
     {
         EffectArt.Draw(this, EffectArt.Get("stang"), Colors.White);
-        DrawSetTransform(new Vector2(1, -Cloth - 2 - (Pole - Cloth - 4) * _raised));
+        DrawSetTransform(new Vector2(1, -Cloth - 2 - (Pole - Cloth - 4) * _raised + 26 * Mathf.Sin(_dip * _dip * Mathf.Pi)));
         EffectArt.Draw(this, _cloth[_frame], _color);
     }
 }

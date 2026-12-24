@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Hallonkriget.Game.Audio;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
@@ -27,7 +28,9 @@ namespace Hallonkriget.Game.Ui;
 ///     MapTools, MapOverlay                          det man gör på kartan
 ///     GroupStatus, Alarms                           vad en grupp gör och varför den står still, och var det är bråttom
 ///     Waiting                                       kommandon som är givna men inte körda, så att de syns i paus
-///     NoticeSign                                    beskedet om förbindelsen i en match mot andra
+///     ReplayBar                                     i en repris: farten, tiden och vems ögon man ser med
+///     NetSign, PlayersNote, GiftBox, ChatBox        mot andra: förbindelsen, vilka som är med, varor till en lagkamrat, pratet
+///     MapMarks, Farms                               namnen vid arméerna och det någon pekar på, och vad gårdarna kallas
 ///     EndMoment                                     ögonblicket före slutet: kameran går till platsen där det avgjordes
 ///     EndScene, DiaryPage                           slutscenen, och uppslaget i dagboken
 ///     MatchMemory, DiaryWriter                      det som hände under matchen, och raderna om det (data/dagboken.json)
@@ -53,7 +56,7 @@ public partial class Hud : CanvasLayer
     public const float PanelWidth = 288;
 
     /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
-    public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : 0;
+    public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : _players is { Visible: true } names ? names.Size.X + 12 : 0;
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>
     public float CornerTop(float width) =>
@@ -79,7 +82,10 @@ public partial class Hud : CanvasLayer
     private GameMenu _menu = null!;
     private Narrator _narrator = null!;
     private NewsPanel _news = null!;
-    private NoticeSign _notice = null!;
+    private NetSign _notice = null!;
+    private PlayersNote _players = null!;
+    private GiftBox _gift = null!;
+    private ChatBox _chat = null!;
     private GoalNote _goals = null!;
     private ThicketNote _thicket = null!;
     private MapOverlay? _overlay;
@@ -96,6 +102,9 @@ public partial class Hud : CanvasLayer
     public MapTools Tools { get; }
     public Card Card { get; }
     public Waiting Waiting { get; } = new();
+
+    /// <summary>Namnen och pekningarna på kartan, när flera spelar.</summary>
+    public MapMarks? Marks { get; private set; }
 
     public GameState State => Match.State;
     public GameData Data => Match.Data;
@@ -123,7 +132,14 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Spara till och ladda från en fil; sätts av scenen, liksom det som lämnar matchen.</summary>
     public Action<string>? SaveRequested, LoadRequested;
-    public Action? LeaveRequested, QuitRequested, AgainRequested;
+    /// <summary>I en repris: hoppa till ett tick, och se med någon annans ögon. Scenen byter då gården mot en ny.</summary>
+    public Action<int>? JumpRequested;
+    public Action<byte>? EyesRequested;
+
+    /// <summary>En repris: allt går att titta på och inget går att ändra.</summary>
+    public bool IsReplay => Match is ReplayMatch;
+
+    public Action? LeaveRequested, QuitRequested, AgainRequested, LobbyRequested;
 
     /// <summary>Det berättaren säger, för den som spelar genom Regi.cs.</summary>
     public event Action<string>? Spoken;
@@ -189,7 +205,11 @@ public partial class Hud : CanvasLayer
         if (_overlay is not null && IsInstanceValid(_overlay)) _overlay.QueueFree();
         _overlay = new MapOverlay(this);
         World.AddChild(_overlay);
+        if (Marks is not null && IsInstanceValid(Marks)) Marks.QueueFree();
+        World.AddChild(Marks = new MapMarks(this));
         if (_minimap is null) BuildLayout();
+        if (IsReplay && Current == Tab.Build) Current = Tab.Stock;
+        _gift.Close();
         _minimap!.Attach();
         _narrator.Attach();
         foreach (var page in _pages.Values) page.Reset();
@@ -237,11 +257,14 @@ public partial class Hud : CanvasLayer
         _narrator.Spoken += line => Spoken?.Invoke(line);
         _news = new NewsPanel(this, _narrator) { Name = "Logg" };
         _bar = new TopBar(this, _menu, _news) { Name = "Overst", Position = new Vector2(PanelWidth, 0) };
-        _notice = new NoticeSign(this) { Name = "Besked" };
+        _notice = new NetSign(this) { Name = "Besked" };
+        _gift = new GiftBox(this) { Name = "Lass" };
+        _players = new PlayersNote(this, _gift) { Name = "Spelare" };
+        _chat = new ChatBox(this) { Name = "Prat" };
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _overMap.With(new MapHint(this) { Name = "Varfor" }, new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _narrator, _news, _bar, _notice);
+        _overMap.With(new MapHint(this) { Name = "Varfor" }, new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat, new ReplayBar(this) { Name = "Repris" }, _narrator, _news, _bar, _notice);
         root.With(_overMap, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
@@ -256,6 +279,8 @@ public partial class Hud : CanvasLayer
         Card.Explain(b, c => c.Title($"{name} ({key})"));
         tabs.AddChild(b);
         _tabButtons[tab] = b;
+        // Byggfliken är bara till för den som spelar.
+        b.Visible = tab != Tab.Build || !IsReplay;
         _pages[tab] = page;
     }
 
@@ -313,6 +338,8 @@ public partial class Hud : CanvasLayer
         _notice.Refresh();
         _goals.Refresh();
         _thicket.Refresh();
+        _players.Refresh();
+        _gift.Refresh();
         Approaching = Lookout.Approaching(State, Me);
         _minimap.Refresh();
         SeesFight = Alarms.Fighters(this).Any(p => World.PositionOf(p) is { } at && Sees(at));
@@ -325,6 +352,8 @@ public partial class Hud : CanvasLayer
         if (SelectedPerson is not null) _personPage.Refresh();
         else if (SelectedBuilding >= 0) _buildingPage.Refresh();
         else _pages[Current].Refresh();
+        // En repris stannar där den slutar, och raden längst ner säger hur det gick.
+        if (IsReplay) return;
         if (State.Mission is { } mission)
         {
             // I ett uppdrag är det målen som avgör, inte vem som har förråd kvar.
@@ -347,8 +376,8 @@ public partial class Hud : CanvasLayer
         if (_end is null && State.WonAtThicket && State.Thicket is { } a)
         {
             // Kameran går till dem som står kvar i snåret.
-            var last = State.People.FirstOrDefault(p => p.Owner == State.Winner && p.Unit >= 0 && !p.Inside && State.IsAtThicket(p.Tile))?.Tile ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
-            string said = _narrator.Lines.Say(State.Winner == Me ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.')));
+            var last = State.People.FirstOrDefault(p => State.HasWon(p.Owner) && p.Unit >= 0 && !p.Inside && State.IsAtThicket(p.Tile))?.Tile ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
+            string said = _narrator.Lines.Say(State.HasWon(Me) ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.')));
             Decide(last, Show);
             _narrator.Announce(State.TickCount, said, last);
             return;
@@ -360,7 +389,7 @@ public partial class Hud : CanvasLayer
             Show();
             return;
         }
-        string key = loser.Id == Me ? "avgorandet_forlust" : State.Winner == Me ? "avgorandet_vinst" : "avgorandet_andra";
+        string key = !State.AreEnemies(loser.Id, Me) ? "avgorandet_forlust" : State.HasWon(Me) ? "avgorandet_vinst" : "avgorandet_andra";
         if (key != "avgorandet_andra" && blow.House is null) key += "_man";
         string line = _narrator.Lines.Say(key, blow.Tick / GameState.TicksPerSecond, ("tid", Catalog.Clock(State.ClockAt(blow.Tick)).Split(' ')[1].Replace(':', '.')), ("plats", blow.Place),
             ("vilka", blow.House is { } house ? _narrator.Lines.Units(State, house.Unit, house.Count, house.By) : ""));
@@ -455,6 +484,32 @@ public partial class Hud : CanvasLayer
     {
         ShowEnd(Math.Max(0, State.Winner));
         _end!.ShowDiary();
+    }
+
+    /// <summary>Mellanslag och pausknappen. Mot andra gäller pausen alla, och det syns vem som tryckte.</summary>
+    public void TogglePause()
+    {
+        if (Match is NetMatch net) net.TogglePause();
+        else Match.Speed = Match.Speed == 0 ? 1 : 0;
+    }
+
+    /// <summary>Till lobbyn igen med samma grupp. Värden öppnar den, och de andra följer efter när det är gjort.</summary>
+    public void ToLobby()
+    {
+        if (Match is NetMatch net && net.GoToLobby()) LobbyRequested?.Invoke();
+    }
+
+    /// <summary>Enter: fältet att skriva i, mot andra.</summary>
+    public void OpenChat() => _chat.Open();
+
+    /// <summary>
+    /// En order är given. Den körs lite senare, mot andra när försprånget har gått, men svaret kommer genast: ett klick hörs och
+    /// gruppens vimpel doppar.
+    /// </summary>
+    public void Answered(int group)
+    {
+        GameAudio.Instance?.Play("klick");
+        if (group >= 0) World.Answer(State.Groups[group]);
     }
 
     /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
@@ -643,6 +698,7 @@ public partial class Hud : CanvasLayer
     {
         if (IsDeciding || _end is not null || _missionEnd is not null) return;
         if (_menu.Visible) _menu.Back();
+        else if (_gift.Close()) return;
         else if (_news.Visible) _news.Toggle();
         else if (!Cancel()) _menu.Open();
     }
@@ -717,7 +773,7 @@ public partial class Hud : CanvasLayer
     /// Ska platserna ritas på marken? I ett uppdrag alltid. Snåret i en vanlig match först när det händer något där, när det
     /// finns soldater att skicka dit eller när man pekar på lappen: innan dess är det bara ett streck i gräset.
     /// </summary>
-    public bool ShowsPlacesToHold => Mission is not null || State.ThicketHolder != GameMap.NoOwner || _thicket.IsPointedAt || _selectedGroups.Count > 0 || State.Players.Any(p => p.ThicketTicks > 0);
+    public bool ShowsPlacesToHold => Mission is not null || State.ThicketHolder != GameMap.NoOwner || _thicket.IsPointedAt || _players.IsPointedAt || _selectedGroups.Count > 0 || State.Players.Any(p => p.ThicketTicks > 0);
 
     /// <summary>Grannarnas arméer som är på väg hit just nu.</summary>
     public IReadOnlyList<Approach> Approaching { get; private set; } = Array.Empty<Approach>();
@@ -735,7 +791,7 @@ public partial class Hud : CanvasLayer
             var g = State.Groups[soldier.Group];
             string who = Catalog.UnitName(Data.Units[g.Unit], State.Players[g.Owner].Faction) + (g.Members.Count > 1 ? $", {g.Members.Count}" : "");
             string? odd = PersonTexts.Odd(State, soldier);
-            if (g.Owner != Me) return (who, odd is null ? "Grannens" : $"Grannens. {odd}", Style.Faded);
+            if (g.Owner != Me) return (who, odd is null ? this.Whose(g.Owner) : $"{this.Whose(g.Owner)}. {odd}", Style.Faded);
             var now = GroupStatus.Of(this, g);
             return (who, odd ?? now.Text, now.Color);
         }
@@ -744,7 +800,7 @@ public partial class Hud : CanvasLayer
         if (person is { Unit: < 0 })
         {
             string who = $"{NameOf(person)}, {NarratorLines.Small(PersonTexts.Trade(State, person))}";
-            return (who, person.Owner == Me ? PersonTexts.Doing(State, person) : PersonTexts.Odd(State, person) is { } odd ? $"Grannens. {odd}" : "Grannens", Style.Faded);
+            return (who, person.Owner == Me ? PersonTexts.Doing(State, person) : PersonTexts.Odd(State, person) is { } odd ? $"{this.Whose(person.Owner)}. {odd}" : this.Whose(person.Owner), Style.Faded);
         }
         if (World.DroppedAt(Tools.Mouse) is { } lost) return (Data.Goods[lost.Good].Name, "Ligger på marken. Den som kommer först tar det.", Style.Faded);
         if (Tools.HoveredHouse is not { Def.IsWall: false } b || b.Id == SelectedBuilding) return null;
@@ -788,6 +844,11 @@ public partial class Hud : CanvasLayer
 
     public void Submit(CommandType type, int a = 0, int b = 0, int c = 0)
     {
+        if (IsReplay)
+        {
+            Notify("Det här är en repris. Den går bara att titta på.");
+            return;
+        }
         Match.Submit(type, a, b, c);
         Waiting.Add(type, a, b, c);
         RefreshSoon();

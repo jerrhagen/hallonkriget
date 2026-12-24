@@ -78,9 +78,9 @@ public sealed partial class GameState
     private bool IsQuietAt(byte owner, TilePoint tile, HumorRules rules)
     {
         foreach (var q in _people)
-            if (q.Owner != owner && q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && Chebyshev(q.Tile, tile) <= Data.Combat.Sight + 2) return false;
+            if (AreEnemies(owner, q.Owner) && q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering && Chebyshev(q.Tile, tile) <= Data.Combat.Sight + 2) return false;
         foreach (var s in _scouts)
-            if (s is { IsCat: false, IsOut: true } && s.Owner != owner && Chebyshev(s.Tile, tile) <= rules.Scouts.FearRadius + 2) return false;
+            if (s is { IsCat: false, IsOut: true } && AreEnemies(owner, s.Owner) && Chebyshev(s.Tile, tile) <= rules.Scouts.FearRadius + 2) return false;
         return true;
     }
 

@@ -35,7 +35,7 @@ public sealed partial class GameState
         // Den som inte anfaller först ställer sig inte där först heller.
         if (!level.Attacks && rival == 0 && !ai.WasAttacked && ai.Guard.Count == 0 && (level.AttacksAfter == 0 || TickCount < level.AttacksAfter)) return;
         bool worried = rival * 100 >= need * WorriedPercent, desperate = rival * 100 >= need * DesperatePercent;
-        if (worried && ThicketHolder != player.Id) CallToArms(player, ai, level, home);
+        if (worried && (ThicketHolder == GameMap.NoOwner || AreEnemies(ThicketHolder, player.Id))) CallToArms(player, ai, level, home);
 
         // De som är där, vems de än är, räknat i räfsor.
         int foes = 0;
@@ -43,7 +43,7 @@ public sealed partial class GameState
         var middle = ThicketMiddle(home);
         foreach (var g in _groups)
         {
-            if (g.Owner == player.Id || g.IsEmpty || Data.Units[g.Unit].Server || !IsAtThicket(GroupCenter(g))) continue;
+            if (!AreEnemies(g.Owner, player.Id) || g.IsEmpty || Data.Units[g.Unit].Server || !IsAtThicket(GroupCenter(g))) continue;
             foes += Worth(g);
             if (enemy is null || Distance(GroupCenter(g), middle) < Distance(GroupCenter(enemy), middle)) enemy = g;
         }
@@ -127,7 +127,7 @@ public sealed partial class GameState
     private int RivalClock(byte player)
     {
         int most = 0;
-        foreach (var p in _players) if (p.Id != player && !p.Defeated) most = IntMath.Max(most, p.ThicketTicks);
+        foreach (var p in _players) if (AreEnemies(p.Id, player) && !p.Defeated) most = IntMath.Max(most, p.ThicketTicks);
         return most;
     }
 

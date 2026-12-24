@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.Net;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -42,8 +43,9 @@ public partial class TopBar : PanelContainer
         foreach (var (speed, symbol, name) in new[] { (0, "paus", "Paus (mellanslag)"), (1, "hastighet_1", "Vanlig fart (1)"), (2, "hastighet_2", "Dubbel fart (2)") })
         {
             var b = new IconButton(Icons.Symbol(symbol), 32) { IconSize = 20 };
-            b.OnPress(() => _hud.Match.Speed = speed);
-            _hud.Card.Explain(b, c => c.Title(name));
+            // Mot andra gäller pausen alla, och det finns bara en fart.
+            b.OnPress(() => { if (_hud.Match.IsNetwork) _hud.TogglePause(); else _hud.Match.Speed = speed; });
+            _hud.Card.Explain(b, c => { c.Title(name); if (_hud.Match.IsNetwork) c.Line("Gäller alla. Vem som helst kan pausa, och sätta igång spelet igen."); });
             _speeds[speed] = b;
             speeds.AddChild(b);
         }
@@ -78,12 +80,15 @@ public partial class TopBar : PanelContainer
     public void Refresh()
     {
         _log.SetChosen(_news.Visible);
-        // Mot andra går det inte att pausa eller byta fart.
-        _speedRow.Visible = !_hud.Match.IsNetwork;
         _clock.Text = Catalog.Clock(_hud.State.Clock);
         // Klockan är röd när den står still, så att den som har råkat pausa ser det.
-        _clock.AddThemeColorOverride("font_color", _hud.Match.Speed == 0 && !_hud.Match.IsNetwork ? Style.Red : Style.Ink);
-        foreach (var (speed, b) in _speeds) b.SetChosen(_hud.Match.Speed == speed);
+        _clock.AddThemeColorOverride("font_color", (_hud.Match is NetMatch waits ? waits.Paused : _hud.Match.Speed == 0) ? Style.Red : Style.Ink);
+        foreach (var (speed, b) in _speeds)
+        {
+            // I en repris finns farterna i raden längst ner.
+            b.Visible = !_hud.IsReplay && (!_hud.Match.IsNetwork || speed == 0);
+            b.SetChosen(_hud.Match is NetMatch net ? net.Paused : _hud.Match.Speed == speed);
+        }
         int people = _hud.State.Population(_hud.Me), beds = _hud.State.Beds(_hud.Me);
         _people.Set(people.ToString());
         // Rött först när det hindrar något: fler än sängarna, eller fullt medan någon väntar i Lillstugans kö.

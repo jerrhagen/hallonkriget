@@ -207,7 +207,7 @@ public sealed partial class GameState
     {
         if (OwnGroup(player, id) is not { } g || target < 0 || target >= _groups.Count) return;
         var t = _groups[target];
-        if (t.IsEmpty || t.Owner == player) return;
+        if (t.IsEmpty || !AreEnemies(player, t.Owner)) return;
         g.Order = GroupOrder.AttackGroup;
         g.Target = target;
         JoinMarch(g);
@@ -218,7 +218,7 @@ public sealed partial class GameState
     {
         if (OwnGroup(player, id) is not { } g || building < 0 || building >= _buildings.Count) return;
         var b = _buildings[building];
-        if (b.Owner == player) return;
+        if (!AreEnemies(player, b.Owner)) return;
         g.Order = GroupOrder.AttackBuilding;
         g.Target = building;
         JoinMarch(g);
@@ -776,7 +776,7 @@ public sealed partial class GameState
 
     /// <summary>En fiende som går att slå: ute på kartan, inte på väg hem för att lägga sig, och inte för nära för den som skjuter i båge.</summary>
     private bool IsTarget(Person p, Person q) =>
-        q.Owner != p.Owner && (p.Unit < 0 || Data.Units[p.Unit].MinRange <= Chebyshev(p.Tile, q.Tile)) && !q.Inside && q.Job is not (PersonJob.Resting or PersonJob.ToHome) && q.Mood > 0;
+        AreEnemies(p.Owner, q.Owner) && (p.Unit < 0 || Data.Units[p.Unit].MinRange <= Chebyshev(p.Tile, q.Tile)) && !q.Inside && q.Job is not (PersonJob.Resting or PersonJob.ToHome) && q.Mood > 0;
 
     /// <summary>Folk som arbetar jagas inte, bara den som står i vägen: annars springer armén runt på gården i stället för att ta den.</summary>
     private const int CivilianReach = 1;

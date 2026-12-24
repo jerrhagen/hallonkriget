@@ -9,17 +9,24 @@ namespace Hallonkriget.Net;
 
 /// <summary>
 /// Värden: tar emot spelare i lobbyn, startar matchen och skickar vidare allas kommandon. Värden kör
-/// samma simulering som alla andra och bestämmer inget över spelet, bara över anslutningarna: vem som
-/// är med, vem som får komma tillbaka, och när datorn ska ta över en försvunnen spelares gård.
+/// samma simulering som alla andra och bestämmer inget över spelet, bara över anslutningarna och takten: vem som
+/// är med, vem som får komma tillbaka, när datorn ska ta över en försvunnen spelares gård, hur långt försprånget är
+/// (HostSession.Pace.cs), och pausen.
 ///
 /// Därför kan vem som helst bli värd mitt i matchen. Den nya värden samlar först in de andra: var och en skickar
 /// de listor den har fått, så att alla har kört och kommer att köra samma steg. Sedan tar datorn över gårdarna för den
 /// gamla värden och för dem som inte kom.
+///
+/// Den som har blivit av med sin gård får komma tillbaka. Hen räknar om matchen från början medan de andra spelar vidare, och
+/// när hen är ikapp får hen gården igen, på samma tick hos alla (HumanReturns).
 /// </summary>
-public sealed class HostSession : NetSession
+public sealed partial class HostSession : NetSession
 {
-    /// <summary>En klient får inte skicka listor för steg längre fram än så.</summary>
-    private const int MaxStepsAhead = 64;
+    /// <summary>Så många färger finns att välja på.</summary>
+    public const int ColorCount = 6;
+
+    /// <summary>Så många lag kan det finnas.</summary>
+    public const int TeamCount = 2;
 
     private MapDef _map;
     private MatchStart _start;
@@ -43,6 +50,19 @@ public sealed class HostSession : NetSession
 
         /// <summary>Har spelaren kommit till den nya värden och skickat sina listor?</summary>
         public bool Gathered { get; set; }
+
+        /// <summary>Det spelaren senast sa om sig själv: rundresan, hur långt hen har räknat, och försprånget hen behöver.</summary>
+        public int Rtt { get; set; }
+        public int Position { get; set; }
+        public int Need { get; set; }
+
+        /// <summary>
+        /// För den som är på väg tillbaka: har hen räknat fram samma match som vi, hur många gånger har det inte stämt, och har
+        /// vi lagt kommandot som ger gården åter?
+        /// </summary>
+        public bool Verified { get; set; }
+        public int Mismatches { get; set; }
+        public bool ReturnGiven { get; set; }
         public bool IsComputer => Slot.Kind == SlotKind.Computer;
     }
 
@@ -57,9 +77,12 @@ public sealed class HostSession : NetSession
     /// </summary>
     public string? RefusedVersion { get; private set; }
 
-    /// <summary>Kan matchen börja? Minst två spelare, alla får plats på kartan och alla människor är klara.</summary>
+    /// <summary>Kan matchen börja? Minst två spelare som inte är i samma lag, alla får plats på kartan och alla människor är klara.</summary>
     public bool CanStart => Phase == SessionPhase.Lobby && _seats.Count >= 2 && _seats.Count <= _map.Starts.Length
-        && _seats.All(s => s.Slot.Ready || s.IsComputer);
+        && _seats.All(s => s.Slot.Ready || s.IsComputer) && HasEnemies;
+
+    /// <summary>Finns det minst två sidor?</summary>
+    public bool HasEnemies => _seats.Any(s => s.Slot.Team == 0 || s.Slot.Team != _seats[0].Slot.Team);
 
     public HostSession(ITransport transport, GameData data, string name, MapDef map, Faction faction = Faction.Torpet)
         : base(transport, data)
@@ -72,32 +95,43 @@ public sealed class HostSession : NetSession
 
     /// <summary>
     /// Tar över som värd i en match som pågår. gone: spelarna som inte väntas hit, den gamla värden och de som
-    /// inte heller svarade.
+    /// inte heller svarade. search: letandet efter den gamla värden, om den bara tystnade.
     /// </summary>
-    internal HostSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, IReadOnlyCollection<int> gone)
-        : base(transport, data)
+    internal HostSession(ITransport transport, GameData data, Lockstep game, IReadOnlyList<string> names, IReadOnlyCollection<int> gone, byte round, Status status, Search? search, long now)
+        : base(transport, data, now)
     {
         _map = game.Replay.Map;
-        _setup = Replay.For(game.Replay.Setup(data)).ToBytes();
+        _start = game.Replay.Start;
+        _setup = EmptySetup(game.Replay).ToBytes();
         for (int p = 0; p < game.PlayerCount; p++)
         {
             var setup = game.Replay.Players[p];
+            byte color = p < game.Replay.Colors.Count ? game.Replay.Colors[p] : (byte)p;
             _seats.Add(new Seat
             {
-                Slot = new LobbySlot(names[p], setup.IsComputer ? SlotKind.Computer : SlotKind.Human, setup.Faction, setup.Difficulty, Ready: true),
+                Slot = new LobbySlot(names[p], setup.IsComputer ? SlotKind.Computer : SlotKind.Human, setup.Faction, setup.Difficulty, Ready: true, setup.Team, color),
                 Token = NewToken(),
             });
         }
         HostPlayer = game.LocalPlayer;
+        Round = round;
         _gatheringFor = Enumerable.Range(0, game.PlayerCount).Where(p => p != HostPlayer && game.IsHuman(p) && !gone.Contains(p)).ToList();
         _gathering = true;
+        _search = search?.ForAll(game.LocalPlayer);
         game.ForgetEarlyChecksums();
         AdoptMatch(game, names);
+        SetStatus(status with { ResumeInMs = -1, PatienceMs = -1 });
     }
+
+    private static Replay EmptySetup(Replay r) =>
+        new(r.Seed, r.Map, r.Players, r.DataFingerprint) { Start = r.Start, Names = r.Names, Colors = r.Colors, MissionId = r.MissionId };
 
     private static ulong NewToken() => BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8)) | 1;
 
     // ---- Lobbyn ----
+
+    /// <summary>En karta med plats för så många, när en till ansluter och den valda är full. Utan den nekas den som kommer.</summary>
+    public Func<int, MapDef?>? RoomFor { get; set; }
 
     /// <summary>Byter karta. Går inte om fler redan är med än kartan rymmer.</summary>
     public bool SetMap(MapDef map)
@@ -124,17 +158,19 @@ public sealed class HostSession : NetSession
         PublishLobby();
     }
 
-    public void SetFaction(Faction faction)
+    public void SetFaction(Faction faction) => SetOwn(faction, _seats[0].Slot.Team, _seats[0].Slot.Color);
+
+    /// <summary>Värdens eget läger, lag och färg.</summary>
+    public void SetOwn(Faction faction, byte team, byte color)
     {
         if (Phase != SessionPhase.Lobby) return;
-        _seats[0].Slot = _seats[0].Slot with { Faction = faction };
-        PublishLobby();
+        ChangeSlot(0, _seats[0].Slot with { Faction = faction }, team, color);
     }
 
-    public bool AddComputer(Faction faction, Difficulty difficulty = Difficulty.Normal)
+    public bool AddComputer(Faction faction, Difficulty difficulty = Difficulty.Normal, byte team = 0)
     {
         if (Phase != SessionPhase.Lobby || _seats.Count >= _map.Starts.Length) return false;
-        _seats.Add(new Seat { Slot = new LobbySlot("Datorn", SlotKind.Computer, faction, difficulty, Ready: true) });
+        _seats.Add(new Seat { Slot = new LobbySlot("Datorn", SlotKind.Computer, faction, difficulty, Ready: true, team, FreeColor()) });
         PublishLobby();
         return true;
     }
@@ -142,10 +178,24 @@ public sealed class HostSession : NetSession
     /// <summary>Ändrar en datorspelare i lobbyn.</summary>
     public void SetComputer(int slot, Faction faction, Difficulty difficulty)
     {
+        if (slot >= 0 && slot < _seats.Count) SetComputer(slot, faction, difficulty, _seats[slot].Slot.Team, _seats[slot].Slot.Color);
+    }
+
+    public void SetComputer(int slot, Faction faction, Difficulty difficulty, byte team, byte color)
+    {
         if (Phase != SessionPhase.Lobby || slot < 0 || slot >= _seats.Count || !_seats[slot].IsComputer) return;
-        _seats[slot].Slot = _seats[slot].Slot with { Faction = faction, Difficulty = difficulty };
+        ChangeSlot(slot, _seats[slot].Slot with { Faction = faction, Difficulty = difficulty }, team, color);
+    }
+
+    /// <summary>En färg som någon annan har går inte att ta: då behåller man sin.</summary>
+    private void ChangeSlot(int slot, LobbySlot to, byte team, byte color)
+    {
+        if (color >= ColorCount || _seats.Where((_, i) => i != slot).Any(s => s.Slot.Color == color)) color = _seats[slot].Slot.Color;
+        _seats[slot].Slot = to with { Team = Math.Min(team, (byte)TeamCount), Color = color };
         PublishLobby();
     }
+
+    private byte FreeColor() => (byte)Enumerable.Range(0, ColorCount).First(c => _seats.All(s => s.Slot.Color != c));
 
     /// <summary>Tar bort en datorspelare, eller skickar ut en spelare ur lobbyn.</summary>
     public void Remove(int slot)
@@ -159,14 +209,54 @@ public sealed class HostSession : NetSession
     public bool Start(ulong seed)
     {
         if (!CanStart) return false;
-        var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty)).ToArray();
-        var replay = Replay.For(MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory });
+        SeatTeamsTogether();
+        var players = _seats.Select(s => new PlayerSetup(s.Slot.Faction, s.IsComputer, null, s.Slot.Difficulty, s.Slot.Team)).ToArray();
+        var setup = MatchSetup.OnMap(seed, _map, Data, players) with { Start = _start, Victory = _victory };
+        var names = _seats.Select(s => s.Slot.Name).ToArray();
+        var replay = new Replay(seed, _map, setup.Players, Data.Fingerprint)
+        {
+            Start = _start, Victory = _victory, Names = names, Colors = _seats.Select(s => s.Slot.Color).ToArray(),
+        };
         _setup = replay.ToBytes();
-        foreach (var seat in _seats) seat.Token = NewToken();
-        BeginMatch(new Lockstep(Data, replay, 0), _seats.Select(s => s.Slot.Name).ToArray());
+        foreach (var seat in _seats) (seat.Token, seat.Position, seat.Need, seat.Gathered) = (NewToken(), 0, 0, false);
+        SetStatus(Status with { LeadMs = FirstLead(), PausedBy = -1, ResumeInMs = -1, PatienceMs = -1 });
+        BeginMatch(new Lockstep(Data, replay, 0), names);
         for (int p = 1; p < _seats.Count; p++)
-            if (_seats[p].Peer >= 0) SendStart(p);
+            if (_seats[p].Peer >= 0) SendStart(p, fresh: false);
+        PublishStatus();
         SendHeirs();
+        return true;
+    }
+
+    /// <summary>
+    /// Startplatserna följer spelarnas nummer, och på kartorna är grannar i nummer grannar på marken. Lagkamrater får därför
+    /// nummer efter varandra. Värden är alltid först.
+    /// </summary>
+    private void SeatTeamsTogether()
+    {
+        var order = LobbyUpdate.Seating(_seats.Select(s => s.Slot).ToList()).Select(i => _seats[i]).ToList();
+        _seats.Clear();
+        _seats.AddRange(order);
+    }
+
+    /// <summary>
+    /// Öppnar lobbyn igen efter en match, med dem som är kvar. Var och en stannar i den gamla matchen tills hen själv går till
+    /// lobbyn.
+    /// </summary>
+    public bool BackToLobby()
+    {
+        if (Phase is not (SessionPhase.Playing or SessionPhase.Desynced)) return false;
+        var host = _seats[HostPlayer];
+        var left = _seats.Where(s => s != host && (s.IsComputer || s.Peer >= 0)).ToList();
+        _seats.Clear();
+        _seats.Add(host);
+        _seats.AddRange(left);
+        foreach (var seat in _seats) seat.Slot = seat.Slot with { Ready = seat == host || seat.IsComputer };
+        HostPlayer = 0;
+        _gathering = false;
+        StopSearch();
+        EnterLobbyAgain((byte)(Round + 1));
+        PublishLobby();
         return true;
     }
 
@@ -176,10 +266,11 @@ public sealed class HostSession : NetSession
         var slots = _seats.Select(s => s.Slot).ToArray();
         for (int i = 0; i < _seats.Count; i++)
         {
-            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory);
+            var update = new LobbyUpdate(_revision, i, _map.Id, _map.Starts.Length, slots, _start, _victory, _seats[i].LastChoice) { Round = Round };
             if (i == 0) Lobby = update;
             else if (_seats[i].Peer >= 0) Send(_seats[i].Peer, update);
         }
+        _statusDue = true;
         RaiseLobbyChanged();
     }
 
@@ -189,12 +280,7 @@ public sealed class HostSession : NetSession
         PublishLobby();
     }
 
-    private static string CleanName(string name)
-    {
-        var clean = new string(name.Where(c => !char.IsControl(c)).ToArray()).Trim();
-        if (clean.Length > NetCodec.MaxNameLength) clean = clean[..NetCodec.MaxNameLength].Trim();
-        return clean.Length == 0 ? "Spelare" : clean;
-    }
+    private static string CleanName(string name) => Clean(name, NetCodec.MaxNameLength) is { Length: > 0 } clean ? clean : "Spelare";
 
     /// <summary>Två spelare får inte heta lika: den andra blir "Kalle 2".</summary>
     private string UniqueName(string name)
@@ -216,6 +302,7 @@ public sealed class HostSession : NetSession
         int seat = SeatOf(peer);
         if (seat < 0) return;
         _seats[seat].Peer = -1;
+        _statusDue = true;
         if (Phase == SessionPhase.Lobby) RemoveSeat(seat);
     }
 
@@ -239,31 +326,52 @@ public sealed class HostSession : NetSession
         if (player < 0) return;
         var seat = _seats[player];
         seat.LastHeard = Now;
+        // Det som är kvar på vägen från förra matchen.
+        if (BelongsToMatch(message) && message.Round != Round) return;
 
         switch (message)
         {
             case Choose m when Phase == SessionPhase.Lobby && m.Revision > seat.LastChoice:
                 seat.LastChoice = m.Revision;
-                seat.Slot = seat.Slot with { Faction = m.Faction, Ready = m.Ready };
-                PublishLobby();
+                ChangeSlot(player, seat.Slot with { Faction = m.Faction, Ready = m.Ready }, m.Team, m.Color);
                 break;
             case Choose:
                 break;
-            case StepBatch m when Game is { } game:
-                if (m.Player != player || m.Step > game.NextStep + MaxStepsAhead) throw new InvalidDataException("Fel spelare eller steg");
-                if (game.AddBatch(player, m.Step, m.Commands)) SendToOthers(m, except: peer);
+            case Ping m:
+                (seat.Rtt, seat.Position, seat.Need) = (Math.Clamp(m.Rtt, 0, 10_000), m.Position, m.Need);
+                SendFast(peer, new Pong(m.Time, Position) { Round = Round });
                 break;
-            case Checksum m when Game is { } game:
+            case StepBatch m:
                 if (m.Player != player) throw new InvalidDataException("Fel spelare");
-                if (!game.IsHuman(player)) break;
-                game.AddChecksum(m);
-                SendToOthers(m, except: peer);
+                Accept(player, m.Step, m.Commands);
+                break;
+            case Recent m:
+                foreach (var lists in m.Players)
+                {
+                    if (lists.Player != player) throw new InvalidDataException("Fel spelare");
+                    for (int i = 0; i < lists.Lists.Length; i++)
+                        if (lists.Lists[i] is { } commands) Accept(player, lists.First + i, commands);
+                }
+                break;
+            case Checksum m:
+                if (m.Player != player) throw new InvalidDataException("Fel spelare");
+                OnChecksum(player, m);
                 break;
             case DesyncFound m:
-                StopAt(m.Tick);
+                // Den som är på väg tillbaka kan ha räknat vidare en bit på egen hand. Det rör ingen annan.
+                if (Game?.IsHuman(player) == true) StopAt(m.Tick);
                 break;
             case History m:
                 Gather(player, m);
+                break;
+            case Ask m:
+                Carry(player, m.Wish);
+                break;
+            case Say m:
+                OnSay(player, m);
+                break;
+            case Mark m:
+                OnMark(player, m);
                 break;
             case Hallonkriget.Net.Leave:
                 Transport.Disconnect(peer);
@@ -273,6 +381,18 @@ public sealed class HostSession : NetSession
             default:
                 throw new InvalidDataException($"Värden väntar sig inte {message.GetType().Name}");
         }
+    }
+
+    /// <summary>En lista från en gäst: den ska vidare till de andra, både den pålitliga och den snabba vägen.</summary>
+    private void Accept(int player, int step, Command[] commands)
+    {
+        if (Game is not { } game || Phase != SessionPhase.Playing) return;
+        if (step > game.NextStep + Lockstep.MaxStepsAhead) throw new InvalidDataException("Listan är för långt fram");
+        // Bara värden ger tillbaka en gård, och bara i sin egen lista.
+        if (commands.Any(c => c.Type == CommandType.HumanReturns)) throw new InvalidDataException("Det bestämmer värden");
+        if (!game.Needed(player, step) || !game.AddBatch(player, step, commands)) return;
+        RecentIsDue();
+        SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round }, except: _seats[player].Peer);
     }
 
     private void OnHello(int peer, Hello hello)
@@ -289,6 +409,8 @@ public sealed class HostSession : NetSession
         else if (hello.DataFingerprint != Data.Fingerprint) Refuse(peer, GoodbyeReason.OtherData);
         else if (Phase == SessionPhase.Lobby)
         {
+            // Är kartan för liten byter vi till en där alla får plats, om det finns någon.
+            if (_seats.Count >= _map.Starts.Length && RoomFor?.Invoke(_seats.Count + 1) is { } bigger && bigger.Starts.Length > _seats.Count) _map = bigger;
             if (_seats.Count >= _map.Starts.Length)
             {
                 Refuse(peer, GoodbyeReason.LobbyFull);
@@ -296,7 +418,10 @@ public sealed class HostSession : NetSession
             }
             // Den nya får lägret som färst har valt.
             var faction = _seats.Count(s => s.Slot.Faction == Faction.Torpet) * 2 > _seats.Count ? Faction.Storgarden : Faction.Torpet;
-            _seats.Add(new Seat { Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, faction, Difficulty.Normal, Ready: false), Peer = peer });
+            _seats.Add(new Seat
+            {
+                Slot = new LobbySlot(UniqueName(hello.Name), SlotKind.Human, faction, Difficulty.Normal, Ready: false, 0, FreeColor()), Peer = peer, LastHeard = Now,
+            });
             RefusedVersion = null;
             PublishLobby();
         }
@@ -310,22 +435,15 @@ public sealed class HostSession : NetSession
     /// </summary>
     private void Rejoin(int peer, Hello hello)
     {
-        var game = Game!;
         int player = hello.Token == 0 ? -1 : _seats.FindIndex(s => s.Token == hello.Token);
         if (player < 0)
         {
             string name = CleanName(hello.Name);
-            var waiting = WaitingFor;
-            player = _seats.FindIndex(s => s != _seats[HostPlayer] && !s.IsComputer && s.Slot.Name == name && (s.Peer < 0 || waiting.Contains(_seats.IndexOf(s))));
+            player = _seats.FindIndex(s => !s.IsComputer && s.Slot.Name == name && (s.Peer < 0 || Now - s.LastHeard > QuietMs));
         }
         if (player < 0 || player == HostPlayer || _seats[player].IsComputer)
         {
             Refuse(peer, GoodbyeReason.MatchRunning);
-            return;
-        }
-        if (!game.IsHuman(player))
-        {
-            Refuse(peer, GoodbyeReason.TakenOver);
             return;
         }
 
@@ -334,27 +452,57 @@ public sealed class HostSession : NetSession
         if (seat.Peer >= 0) Transport.Disconnect(seat.Peer);
         seat.Peer = peer;
         seat.LastHeard = Now;
-        SendStart(player);
-        foreach (var part in game.HistoryFrom(hello.NextStep)) Send(peer, part);
+        _statusDue = true;
+        if (!Game!.IsHuman(player))
+        {
+            StartOver(player);
+            return;
+        }
+        seat.Position = hello.NextStep * TickMs;
+        SendStart(player, fresh: false);
+        foreach (var part in Game.HistoryFrom(hello.NextStep)) Send(peer, part with { Round = Round });
         SendHeirs();
     }
 
-    private void SendStart(int player) =>
-        Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, Game!.FirstMissing(player), Names, _setup, (byte)HostPlayer, Game.NextStep));
+    /// <summary>
+    /// Datorn sköter spelarens gård. Det spelaren själv har räknat fram kan vara fel: hen kan ha kört steg med egna listor som
+    /// aldrig kom fram. Därför börjar hen om från början och räknar ikapp medan vi andra spelar.
+    /// </summary>
+    private void StartOver(int player)
+    {
+        var seat = _seats[player];
+        (seat.Position, seat.Need, seat.Verified, seat.Mismatches, seat.ReturnGiven) = (0, 0, false, 0, false);
+        SendStart(player, fresh: true);
+        foreach (var part in Game!.HistoryFrom(0)) Send(seat.Peer, part with { Round = Round });
+        SendHeirs();
+    }
+
+    private void SendStart(int player, bool fresh) =>
+        Send(_seats[player].Peer, new StartMatch((byte)player, _seats[player].Token, Game!.FirstMissing(player), Names, _setup, (byte)HostPlayer, Game.NextStep, fresh) { Round = Round });
+
+    /// <summary>
+    /// Adressen hit utifrån, om någon vet den. De som sitter i samma hem som vi har samma, och behöver den av de andra om vi
+    /// försvinner och en av dem blir värd.
+    /// </summary>
+    public string PublicAddress { get; set; } = "";
 
     /// <summary>
     /// Berättar för var och en var de andra finns, om vi försvinner. En adress som bara gäller på den här datorn
-    /// är till ingen nytta för den som sitter vid en annan.
+    /// är till ingen nytta för den som sitter vid en annan, och en i hemnätet är det inte för den som sitter utanför.
     /// </summary>
     private void SendHeirs()
     {
         var addresses = _seats.Select(s => s.Peer >= 0 ? Transport.AddressOf(s.Peer) : "").ToArray();
-        static bool IsLocal(string address) => address.StartsWith("127.") || address == "::1";
         for (int i = 0; i < _seats.Count; i++)
         {
             if (_seats[i].Peer < 0) continue;
-            bool local = IsLocal(addresses[i]);
-            Send(_seats[i].Peer, new Heirs(addresses.Select(a => IsLocal(a) && !local ? "" : a).ToArray()));
+            var reader = Addresses.KindOf(addresses[i]);
+            Send(_seats[i].Peer, new Heirs(addresses.Select(a => Addresses.KindOf(a) switch
+            {
+                AddressKind.Self when reader != AddressKind.Self => "",
+                AddressKind.Home when reader == AddressKind.Public => PublicAddress,
+                _ => a,
+            }).ToArray()));
         }
     }
 
@@ -367,11 +515,48 @@ public sealed class HostSession : NetSession
             if (seat.Peer >= 0 && seat.Peer != except) Transport.Send(seat.Peer, bytes ??= NetCodec.Encode(message));
     }
 
+    protected override void SendRecent()
+    {
+        for (int i = 0; i < _seats.Count; i++)
+        {
+            if (_seats[i].Peer < 0) continue;
+            int to = i;
+            if (EncodeRecent(Enumerable.Range(0, _seats.Count).Where(p => p != to)) is { } bytes) Transport.SendFast(_seats[i].Peer, bytes);
+        }
+    }
+
     // ---- Den nya värden ----
 
     private bool _gathering;
     private long _gatheringSince = -1;
     private readonly List<int> _gatheringFor = new();
+
+    /// <summary>Letandet efter de andra, tills någon har kommit hit eller spelaren har bestämt sig för att gå vidare.</summary>
+    private Search? _search;
+
+    /// <summary>
+    /// Ingen har kommit hit, och den gamla värden bara tystnade. Då är det troligen vi som har tappat nätet. Matchen står still
+    /// och vi letar efter de andra, tills någon hörs av eller spelaren ber datorn ta över (Wish.LetComputer).
+    /// </summary>
+    public bool Alone => _gathering && _search is not null;
+
+    private void StopSearch()
+    {
+        _search?.Dispose();
+        _search = null;
+    }
+
+    /// <summary>Svarar den gamla värden, eller någon som har blivit värd efter den, går vi dit som gäst.</summary>
+    private void LookForTheOthers()
+    {
+        if (!CanMove || _search!.Look(Now) is not { } transport) return;
+        var (game, search) = (Game!, _search);
+        _search = null;
+        search.Dispose();
+        var (names, status) = (Names, Status);
+        DropMatch();
+        HandOver(new ClientSession(transport, Data, game, names, search, Round, status, Now));
+    }
 
     /// <summary>Spelarna som en ny värd fortfarande väntar på, eller ingen.</summary>
     public IReadOnlyList<int> GatheringFor => _gathering ? _gatheringFor.Where(p => !_seats[p].Gathered).ToList() : Array.Empty<int>();
@@ -384,49 +569,36 @@ public sealed class HostSession : NetSession
     {
         if (!_gathering || _seats[player].Gathered) return;
         var game = Game!;
-        if (history.Players != game.PlayerCount || history.FirstStep + history.Steps.Count > game.NextStep + MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
+        if (history.Players != game.PlayerCount || history.FirstStep + history.Steps.Count > game.NextStep + 2 * Lockstep.MaxStepsAhead) throw new InvalidDataException("Historien är från en annan match");
         for (int i = 0; i < history.Steps.Count; i++)
             for (int p = 0; p < game.PlayerCount; p++)
                 if (history.Steps[i][p] is { } commands && game.AddBatch(p, history.FirstStep + i, commands))
-                    SendToOthers(new StepBatch((byte)p, history.FirstStep + i, commands), except: _seats[player].Peer);
+                    SendToOthers(new StepBatch((byte)p, history.FirstStep + i, commands) { Round = Round }, except: _seats[player].Peer);
         _seats[player].Gathered = true;
+        StopSearch();
+        // Har vi suttit ensamma länge ska de andra ändå hinna hit.
+        _gatheringSince = Math.Max(_gatheringSince, Now - PatienceMs + 10_000);
     }
 
     /// <summary>
     /// Alla har kommit, eller så har vi väntat länge nog. Först nu vet vi vilka steg som kan ha körts av någon, så först nu
-    /// får datorn ta över. Den som inte har kommit får inte komma senare: hen kan ha kört något vi inte känner till.
+    /// får datorn ta över. Den som kommer senare får börja om från början: hen kan ha kört något vi inte känner till.
     /// </summary>
     private void FinishGathering()
     {
         if (_gatheringSince < 0) _gatheringSince = Now;
-        if (GatheringFor.Count > 0 && Now - _gatheringSince < PatienceMs) return;
+        if (Alone)
+        {
+            LookForTheOthers();
+            return;
+        }
+        if (GatheringFor.Count > 0 && Now - _gatheringSince < PatienceMs + _extraPatience) return;
         _gathering = false;
         for (int p = 0; p < _seats.Count; p++)
-        {
-            if (p == HostPlayer || _seats[p].IsComputer || (_seats[p].Gathered && Game!.IsHuman(p))) continue;
-            if (_seats[p].Peer >= 0) Refuse(_seats[p].Peer, GoodbyeReason.TakenOver);
-            TakeOver(p);
-        }
+            if (p != HostPlayer && !_seats[p].IsComputer && !_seats[p].Gathered) TakeOver(p);
     }
 
     // ---- Den som försvinner ----
-
-    /// <summary>
-    /// Väntar matchen på någon som inte har hörts av på 30 sekunder tar datorn över. Den som har
-    /// återanslutit och räknar ikapp hörs av hela tiden, med sina kontrollsummor.
-    /// </summary>
-    protected override void OnUpdate()
-    {
-        if (Phase != SessionPhase.Playing) return;
-        if (_gathering) FinishGathering();
-        if (_gathering || StalledSince < 0) return;
-        foreach (int player in Game!.Missing())
-        {
-            if (player == Game.LocalPlayer || Now - Math.Max(StalledSince, _seats[player].LastHeard) < PatienceMs) continue;
-            if (_seats[player].Peer >= 0) Refuse(_seats[player].Peer, GoodbyeReason.TakenOver);
-            TakeOver(player);
-        }
-    }
 
     /// <summary>
     /// Datorn tar över gården. Det är ett kommando i den försvunna spelarens namn, i det första steget ingen
@@ -438,15 +610,19 @@ public sealed class HostSession : NetSession
         int step = Game.FirstMissing(player);
         var commands = new[]
         {
-            new Command(step * Lockstep.TicksPerStep, (byte)player, CommandType.ComputerTakeover, (int)Difficulty.Normal),
+            new Command(step, (byte)player, CommandType.ComputerTakeover, (int)Difficulty.Normal),
         };
         Game.AddBatch(player, step, commands);
-        SendToOthers(new StepBatch((byte)player, step, commands));
+        SendToOthers(new StepBatch((byte)player, step, commands) { Round = Round });
+        _statusDue = true;
+        // Står förbindelsen kvar är det spelet som har hängt sig. Vaknar det får hen börja om direkt.
+        if (_seats[player].Peer >= 0) StartOver(player);
     }
 
     public override void Leave()
     {
         if (Phase == SessionPhase.Ended) return;
+        StopSearch();
         SendToOthers(new Goodbye(GoodbyeReason.HostLeft));
         foreach (var seat in _seats)
             if (seat.Peer >= 0) Transport.Disconnect(seat.Peer);

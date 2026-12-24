@@ -33,7 +33,7 @@ public partial class DiaryPage : Control
     public DiaryPage(Hud hud, NarratorLines lines, byte winner)
     {
         _hud = hud;
-        _writer = new DiaryWriter(hud.State, hud.Match.Memory, GameFiles.ReadText("dagboken.json"), lines, winner == EndScene.Undecided ? -1 : winner, hud.Match.IsNetwork);
+        _writer = new DiaryWriter(hud.State, hud.Match.Memory, GameFiles.ReadText("dagboken.json"), lines, winner == EndScene.Undecided ? -1 : winner, hud.NameOf(0) is not null);
         using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/dagbok.json"));
         var root = doc.RootElement;
         Vector2 Pair(string name) => new(root.GetProperty(name)[0].GetSingle(), root.GetProperty(name)[1].GetSingle());
@@ -77,16 +77,17 @@ public partial class DiaryPage : Control
         _row = -1;
         var state = _hud.State;
         var me = _hud.Player;
-        var farms = state.Players.OrderBy(p => p.Id == me.Id ? -1 : p.Id).ToList();
+        // Mot andra står det egna laget först, och namnen över kolumnerna.
+        var farms = PlayersNote.InOrder(_hud).ToList();
         (_last, _apart) = farms.Count > 2 ? (_page.Y, 64) : (_page.Y - 20, 110);
 
-        if (farms.Count > 2)
+        if (farms.Count > 2 || _hud.NameOf(0) is not null)
             for (int i = 0; i < farms.Count; i++) AddChild(new ColorRect
             {
                 Color = Minimap.ColorOf(farms[i].Id, me.Id, farms.Count), MouseFilter = MouseFilterEnum.Ignore,
-                Position = new Vector2(ColumnAt(i, farms.Count) - 40, Baseline - 28), Size = new Vector2(40, 7),
+                Position = new Vector2(ColumnAt(i, farms.Count) - (farms.Count > 2 ? 40 : 60), Baseline - 28), Size = new Vector2(farms.Count > 2 ? 40 : 60, 7),
             });
-        Row(null, "", farms.Select(p => Catalog.Name(p.Faction)).ToArray());
+        Row(null, "", farms.Select(p => _hud.NameOf(p.Id) is { } name ? Shortened(name, _apart - 8, farms.Count > 2 ? 11 : 13) : Catalog.Name(p.Faction)).ToArray());
         void Line(string? icon, string name, Func<Player, int> of)
         {
             if (farms.Any(p => of(p) > 0)) Row(icon, name, farms.Select(p => of(p).ToString()).ToArray());
@@ -104,6 +105,15 @@ public partial class DiaryPage : Control
         _row++;
         Say(_writer.Length());
         if (_writer.Moral() is { Length: > 0 } moral) Say(moral);
+    }
+
+    /// <summary>Ett långt namn får inte gå in i kolumnen bredvid.</summary>
+    private string Shortened(string name, float room, int size)
+    {
+        var font = GetThemeDefaultFont();
+        string text = name;
+        while (text.Length > 1 && font.GetStringSize(text == name ? text : text + "…", HorizontalAlignment.Left, -1, size).X > room) text = text[..^1].TrimEnd();
+        return text == name ? name : text + "…";
     }
 
     private float Baseline => _first + _row * _step;

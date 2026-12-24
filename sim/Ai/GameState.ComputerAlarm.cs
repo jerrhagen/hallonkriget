@@ -57,7 +57,7 @@ public sealed partial class GameState
     {
         foreach (var rival in _players)
         {
-            if (rival.Id == player || rival.Defeated) continue;
+            if (!AreEnemies(player, rival.Id) || rival.Defeated) continue;
             if (ArmySize(rival.Id) > 0 || (level.Attacks && NearestOwn(rival.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done) is not null)) return true;
         }
         return false;
@@ -104,7 +104,7 @@ public sealed partial class GameState
         {
             if (g.IsEmpty || Data.Units[g.Unit].Server) continue;
             if (g.Owner == player) ours += Worth(g);
-            else if (NearOwnBuilding(player, GroupCenter(g), ThreatRadius)) theirs += Worth(g);
+            else if (AreEnemies(player, g.Owner) && NearOwnBuilding(player, GroupCenter(g), ThreatRadius)) theirs += Worth(g);
         }
         if (ours > theirs) return null;
         var door = (NearestOwn(player, b => b.Def.Barracks && b.Stage == BuildingStage.Done) ?? home).Entrance;

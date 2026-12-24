@@ -47,8 +47,8 @@ public sealed partial class GameState
 
     private bool IsBreakable(Person p, int tile) => Map.OccupantAt(Map.PointOf(tile)) is > 0 and var occupant && CanBreak(p.Owner, _buildings[occupant - 1]);
 
-    private static bool CanBreak(byte player, Building b) =>
-        b.Owner != player && (b.Def.Buildable || b.Def.IsWall) && b.Stage is not BuildingStage.Ruined;
+    private bool CanBreak(byte player, Building b) =>
+        AreEnemies(player, b.Owner) && (b.Def.Buildable || b.Def.IsWall) && b.Stage is not BuildingStage.Ruined;
 
     /// <summary>Avståndet till husets närmaste ruta.</summary>
     private static int DistanceTo(Building b, TilePoint t) => IntMath.Max(

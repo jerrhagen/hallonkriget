@@ -5,35 +5,45 @@ Multiplayer i låsteg, rent C# utan Godot. Alla kör samma simulering och skicka
 | Fil | Vad |
 |---|---|
 | `Lockstep.cs` | En spelares simulering: allas listor per steg, när nästa tick får köras, vem som saknas, kontrollsummorna. Vet inget om nätet |
-| `NetSession.cs` | Klockan, faserna (lobby, spelar, isär, slut) och det gemensamma. Allt sker i `Update(nowMs)` |
-| `HostSession.cs` | Värden: lobbyn, skickar vidare, återanslutning, när datorn tar över |
-| `ClientSession.cs` | Gästen: handskakning, återansluter i 30 sekunder, och hittar eller blir en ny värd när den gamla är borta |
+| `NetSession.cs` | Klockan, faserna (lobby, spelar, isär, slut) och det gemensamma: takten, prat, pekningar och önskemål. Allt sker i `Update(nowMs)` |
+| `HostSession.cs` | Värden: lobbyn, skickar vidare, den som kommer tillbaka, när datorn tar över, och lobbyn igen efter matchen |
+| `HostSession.Pace.cs` | Försprånget, pausen, tålamodet och det alla får veta om varandra (`Status`) |
+| `ClientSession.cs` | Gästen: handskakning, ansluter igen, och hittar eller blir en ny värd när den gamla är borta |
 | `Messages.cs` | Meddelandena och deras byte |
-| `ITransport.cs`, `MemoryNetwork.cs` | Det sessionen behöver av nätet, och ett nät i minnet för testerna |
+| `Invite.cs` | Inbjudan: adresser och port som en kort rad, och vad för slags adress något är |
+| `ITransport.cs`, `MemoryNetwork.cs` | Det sessionen behöver av nätet, och ett nät i minnet för testerna: fördröjning, jitter, oordning, förluster och avbrott |
 | `RandomPlayer.cs` | En spelare som klickar på måfå, för proven |
 
 ## Reglerna
 
-- Ett steg är 2 tick. Det som ges medan steg N pågår körs i steg N+2. När steg N är kört skickas spelarens lista för N+2, även tom. Den har då 300 ms på sig att komma fram.
+- Ett steg är ett tick. Ett klick körs när **försprånget** har gått, hos alla samtidigt (`Status.LeadMs`, 30–1000 ms, ett för hela matchen). Värden mäter hur sent listorna brukar komma och håller det så kort som de tål. Det växer genast när någon får det sämre, och krymper långsamt när det har varit lugnt i 8 sekunder.
+- När ett tick är kört skickas spelarens lista för det tick som ligger ett försprång bort, även tom. Den skickas en gång på den pålitliga kanalen, och de sex senaste om igen var 50:e ms på den opålitliga (`Recent`). Därför stannar ingen av att ett paket försvinner.
 - Ett steg körs när alla människors listor finns. Annars står allt still, och `WaitingFor` säger vem som saknas.
 - Den första listan för en spelare och ett steg gäller. Ordningen meddelanden kommer i spelar ingen roll.
 - Var 10:e tick skickar alla sin kontrollsumma. Skiljer den sig stannar alla (`Phase == Desynced`), och `DesyncTick` är första ticket som skiljer sig.
-- Värden väntar 30 sekunder på den som saknas, vare sig förbindelsen är bruten eller bara tyst. Sedan lägger den kommandot `ComputerTakeover` i spelarens namn i det första steget där hens lista saknas. Ingen kan ha kört det steget, så alla kör det på samma tick. Den som lämnar med flit tas över genast.
-- Den som återansluter visar sitt nummer från starten, eller sitt namn om spelet har startats om, och får alla listor den saknar. Den räknar ikapp så fort den hinner.
+- Värden väntar 30 sekunder på den som saknas, och en minut på den som är tillbaka och räknar ikapp. Vem som helst kan be om en minut till (`Wish.WaitLonger`) eller att datorn tar över genast (`Wish.LetComputer`). Sedan lägger värden kommandot `ComputerTakeover` i spelarens namn i det första steget där hens lista saknas. Ingen kan ha kört det steget, så alla kör det på samma tick. Den som lämnar med flit tas över genast.
+- Den som ansluter igen visar sitt nummer från starten, eller sitt namn om spelet har startats om, och får alla listor den saknar. Den räknar ikapp så fort den hinner.
+- Har datorn redan tagit över får hen börja om från början: hela matchen räknas ikapp, medan de andra spelar vidare, och sedan ger `HumanReturns` tillbaka gården på samma tick hos alla. Bara värden får skicka det.
+- Pausen är ett tick där värden slutar ge listor, så alla stannar på samma ställe. Vem som helst kan pausa och sätta igång (`Wish.Pause`, `Wish.Resume`); då räknas tre sekunder ner.
+- Prat och pekningar (`Say`, `Mark`) går vid sidan av stegen och är inte tillstånd. Värden skickar det som är till laget bara till laget.
 
 ## När värden försvinner
 
 Värden har ingen makt över spelet, så vem som helst kan ta över anslutningarna (`SuccessionTests`):
 
-1. Värden skickar `Heirs` till alla: spelarnas adresser, som värden ser dem.
-2. Säger värden `Goodbye(HostLeft)`, eller är den tyst i 30 sekunder, går var och en igenom spelarna i nummerordning. Den provar att ansluta till var och en, och blir själv värd när turen kommer till den (`BecameHost`, med en ny `HostSession` på samma `Lockstep`).
+1. Värden skickar `Heirs` till alla: spelarnas adresser, som värden ser dem, och den yttre adressen för den som sitter i värdens hem.
+2. Säger värden `Goodbye(HostLeft)`, eller är den tyst i 30 sekunder, går var och en igenom spelarna i nummerordning. Den provar att ansluta till var och en, och blir själv värd när turen kommer till den (en ny `HostSession` på samma `Lockstep`, `MovedTo`).
 3. Den nya värden väntar in de andra i högst 30 sekunder. Var och en får `StartMatch` med den nya värdens nummer och svarar med `History`: alla listor den har, från alla. Den gamla värden kan ha hunnit skicka en lista till en av dem, som redan har kört steget, och då måste alla köra det.
-4. Först när alla är samlade tar datorn över gårdarna för den gamla värden och för dem som inte kom. Den som kommer senare får `TakenOver`.
+4. Först när alla är samlade tar datorn över gårdarna för den gamla värden och för dem som inte kom. Den som kommer senare får sin gård åter.
 
-När ingen når någon annan blir var och en värd för sig själv och spelar vidare mot datorn. Har någon redan vunnit, eller lyssnar ingen på `BecameHost`, är matchen slut som förut.
+Når ingen någon annan spelar datorn inte de andras gårdar utan att någon har sagt ja: `HostSession.Alone` är sann, och matchen står still tills spelaren svarar (`Wish.LetComputer`) eller en av de andra hör av sig. Annars skulle en kväll med dåligt nät ge fyra olika fortsättningar.
 
 ## Meddelandena
 
-Första byten är slaget. `Hello` har protokollversion (`NetCodec.ProtocolVersion`), spelets version (`GameVersion.Current`), regelversion (`Replay.RulesVersion`) och speldatans kontrollsumma, och värden svarar `Goodbye` med orsaken om något inte är lika. Är det versionen skickar värden först sin egen i `HostVersion`, så att gästen får veta vem som ska uppdatera, och värden kan läsa gästens i `HostSession.RefusedVersion`. `LobbyUpdate` har också hur matchen börjar (vanlig start eller snabbstart, `HostSession.SetStart`) och hur den går att vinna (`SetVictory`). Höj `ProtocolVersion` när ett meddelande eller en regel ovan ändras. `Hello` ska alltid börja med "HKNET", protokollversionen och spelets version, och `HostVersion` och `Goodbye` ska aldrig ändras (`WhatEveryVersionCanReadNeverChanges`).
+Första byten är slaget. `Hello` har protokollversion (`NetCodec.ProtocolVersion`), spelets version (`GameVersion.Current`), regelversion (`Replay.RulesVersion`) och speldatans kontrollsumma, och värden svarar `Goodbye` med orsaken om något inte är lika. Är det versionen skickar värden först sin egen i `HostVersion`, så att gästen får veta vem som ska uppdatera, och värden kan läsa gästens i `HostSession.RefusedVersion`. `LobbyUpdate` har lägen, lag, färger, hur matchen börjar och hur den går att vinna. Höj `ProtocolVersion` när ett meddelande eller en regel ovan ändras. `Hello` ska alltid börja med "HKNET", protokollversionen och spelets version, och `HostVersion` och `Goodbye` ska aldrig ändras (`WhatEveryVersionCanReadNeverChanges`).
 
 Ett tomt steg är 4–6 byte, och ett kommando 5–10.
+
+## Proven
+
+`EveningTests` är kvällen med fyra kompisar: 100–300 ms åt vart håll i oordning med förluster, en hackig dator, tio sekunders avbrott, den som stänger spelet, värden som försvinner, två som ansluter samtidigt och en lång match. `ChaosTests` blandar allt på måfå, efter frö: fröna som har hittat fel ligger kvar som fasta fall. `HALLON_LANGKORNING=250` ger 3000 matcher i stället för 12, och två timmars match i stället för tio minuter.

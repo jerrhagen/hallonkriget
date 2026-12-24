@@ -51,6 +51,24 @@ public class ComputerAlarmTests
         Assert.Empty(Barn(s, 1)!.Orders);
     }
 
+    /// <summary>En lagkamrat som bygger en loge är inget hot, och hens soldater på besök är inga fiender.</summary>
+    [Fact]
+    public void ATeammateWhoArmsIsNoAlarm()
+    {
+        foreach (bool friend in new[] { true, false })
+        {
+            // Datorn är spelare 1. Den som rustar är spelare 0, i samma lag eller i det andra.
+            var s = GameState.NewMatch(MatchSetup.OnMap(500, TestData.Map("hallonbacken"), TestData.Game, Enumerable.Range(0, 4)
+                .Select(i => new PlayerSetup(i % 2 == 0 ? Faction.Torpet : Faction.Storgarden, i == 1, Team: (byte)(i == 1 || (i == 0) == friend ? 1 : 2))).ToArray()));
+            Assert.Equal(friend, s.AreTeammates(0, 1));
+            BuildABarnAt(s, 12 * Minute);
+            var door = s.Buildings.First(b => b.Owner == 1).Entrance;
+            if (friend) s.SpawnGroupForTest(0, s.Data.Unit("rafsbrigaden"), 6, new TilePoint(door.X, door.Y + 4));
+            s.Run(3 * Minute);
+            Assert.Equal(!friend, Barn(s, 1) is not null);
+        }
+    }
+
     /// <summary>Lätt märker det först när grannen har soldater.</summary>
     [Fact]
     public void AnEasyComputerWaitsUntilItSeesSoldiers()
