@@ -56,3 +56,43 @@ vind_tid={
 "type": "float",
 "value": 0.0
 }
+dag_mark={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+dag_mark2={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+dag_sak={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+dag_folk={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 0)
+}
+dag_sol={
+"type": "vec4",
+"value": Vector4(-0.67, 0.32, 0.67, 1)
+}
+dag_skugga={
+"type": "vec4",
+"value": Vector4(0.66, 0.72, 0.86, 0)
+}
+dag_himmel={
+"type": "vec4",
+"value": Vector4(0.9, 0.93, 0.92, 0)
+}
+dag_lampa={
+"type": "vec4",
+"value": Vector4(1.25, 1.02, 0.66, 0)
+}
+kastkarta={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+kast={
+"type": "sampler2D",
+"value": ""
+}

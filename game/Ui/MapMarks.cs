@@ -39,6 +39,7 @@ public sealed partial class MapMarks : Node2D
         _match = hud.Match as NetMatch;
         Name = "Marken";
         ZIndex = 51;
+        Material = Daylight.Untouched;
         if (_match is not null) _match.Marked += Add;
     }
 

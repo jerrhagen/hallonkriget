@@ -45,6 +45,9 @@ public static class TerrainArt
             if (name.EndsWith("_0", StringComparison.Ordinal)) Groups[name[..^2]] = Group(name[..^2]);
     }
 
+    /// <summary>Arket med träden och buskarna. Deras slagskuggor lånar bilderna som schabloner.</summary>
+    public static Texture2D Tall => Get("gran_full_0").Texture;
+
     private static TerrainSprite[] Group(string name)
     {
         var list = new List<TerrainSprite>();

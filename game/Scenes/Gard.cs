@@ -33,13 +33,15 @@ public partial class Gard : Node2D
     private IMatch _match = null!;
     private WorldView _world = null!;
     private Camera2D _camera = null!;
+    private CameraGlide _glide = null!;
     private Hud _hud = null!;
     private AdvisorCorner _advisor = new() { Name = "Radgivare" };
     private CanvasLayer _paper = null!;
     private AutoSaves? _autoSaves;
     private ulong _lastFrame = Time.GetTicksMsec();
     private bool _dragging, _mouseInside = true, _lost;
-    private Vector2 _mouseAt, _cameraAt;
+    private Vector2 _mouseAt;
+    private (Vector2 At, Vector2 Zoom) _cameraAt;
 
     /// <summary>Gården som visas just nu, eller null i huvudmenyn. Ljudet lyssnar på dess match.</summary>
     public static Gard? Open { get; private set; }
@@ -132,6 +134,8 @@ public partial class Gard : Node2D
             _camera.Zoom = Vector2.One * float.Parse(z, CultureInfo.InvariantCulture);
             if (cam is null) ShowHome();
         }
+
+        _glide = new CameraGlide(_camera) { AtOnce = Regi.Active };
 
         _hud = new Hud { Name = "Hud" };
         AddChild(_hud);
@@ -377,11 +381,13 @@ public partial class Gard : Node2D
         // Den som flyttar kartan själv har slutat följa.
         if (pan != Vector2.Zero || _dragging) _hud.Follow(null);
         _hud.KeepUp(delta);
-        _camera.Position += pan.LimitLength(1) * 7 * Settings.MapSpeed * (float)delta / _camera.Zoom.X;
+        _glide.Advance((float)delta, pan, 7 * Settings.MapSpeed);
+        var free = _camera.Position;
         ClampCamera();
+        _glide.Settle(_camera.Position - free);
         // Rullar kartan under en stilla mus pekar den på en ny ruta: huset som ska placeras följer med.
-        if (_camera.Position != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(Lay.Ground(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X), Input.GetMouseButtonMask());
-        _cameraAt = _camera.Position;
+        if ((_camera.Position, _camera.Zoom) != _cameraAt && _mouseAt != Vector2.Zero) _hud.Tools.MouseMoved(Lay.Ground(_camera.Position + (_mouseAt - GetViewportRect().Size / 2) / _camera.Zoom.X), Input.GetMouseButtonMask());
+        _cameraAt = (_camera.Position, _camera.Zoom);
     }
 
     /// <summary>
@@ -445,14 +451,14 @@ public partial class Gard : Node2D
         {
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelUp) ZoomBy(1.1f, mb.Position);
             if (mb.Pressed && mb.ButtonIndex == MouseButton.WheelDown) ZoomBy(1 / 1.1f, mb.Position);
-            if (mb.ButtonIndex == MouseButton.Middle) _dragging = mb.Pressed;
+            if (mb.ButtonIndex == MouseButton.Middle) _glide.Hold(_dragging = mb.Pressed);
             if (mb is { ButtonIndex: MouseButton.Left, Pressed: true, AltPressed: true } && _match.IsNetwork) _hud.Tools.Use(MapTools.Tool.Point);
             if (mb.ButtonIndex == MouseButton.Left) LeftClick(mb);
             if (mb.ButtonIndex == MouseButton.Right) _hud.Tools.Right(mb.Pressed, ToWorld(mb), mb.ShiftPressed);
         }
         if (e is InputEventMouseMotion motion)
         {
-            if (_dragging) _camera.Position -= motion.Relative / _camera.Zoom.X;
+            if (_dragging) _glide.Drag(motion.Relative);
             _mouseAt = motion.Position;
             _hud.Tools.MouseMoved(ToWorld(motion), motion.ButtonMask);
         }
@@ -520,18 +526,7 @@ public partial class Gard : Node2D
         if (what == NotificationWMMouseExit) _mouseInside = false;
     }
 
-    private void ZoomBy(float factor, Vector2? mouse = null)
-    {
-        // 0,5 är normal zoom (64 px per ruta på skärmen), 2 är närmast.
-        float z = Mathf.Clamp(_camera.Zoom.X * factor, 0.2f, 2.0f);
-        if (mouse is { } at)
-        {
-            // Punkten under muspekaren ska ligga kvar under den.
-            var fromCenter = at - GetViewportRect().Size / 2;
-            _camera.Position += fromCenter / _camera.Zoom.X - fromCenter / z;
-        }
-        _camera.Zoom = new Vector2(z, z);
-    }
+    private void ZoomBy(float factor, Vector2? mouse = null) => _glide.ZoomBy(factor, mouse is { } at ? at - GetViewportRect().Size / 2 : Vector2.Zero);
 
     /// <summary>
     /// Kartan fyller det som syns bredvid panelen, med högst en rutas tomt papper utanför kanten. Är

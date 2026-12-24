@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
@@ -41,6 +42,21 @@ public partial class WallView : Node2D
         Name = $"{building.Def.Id}_{building.Id}";
         Position = WorldView.TileCenter(building.Origin);
         _ring = ChalkRing.Line(new Rect2(-WorldView.Tile / 2f, -WorldView.Tile / 2f, WorldView.Tile, WorldView.Tile), building.Id);
+    }
+
+    /// <summary>Hur hög muren står, i världspixlar, för slagskuggan (Shadows).</summary>
+    public float Height => (_stage switch { BuildingStage.Ruined => 0, BuildingStage.Done => Broken switch { 0 => 1, 1 => 0.75f, 2 => 0.45f, _ => 0.25f }, _ => Built }) * (_kind == "staket" ? 34 : 26);
+
+    /// <summary>Bitarna som muren består av, på marken: från rutans mitt ut till varje granne som också är mur.</summary>
+    public IEnumerable<(Vector2 From, Vector2 To)> Runs
+    {
+        get
+        {
+            var at = WorldView.TileCenter(Building.Origin);
+            yield return (at - new Vector2(12, 0), at + new Vector2(12, 0));
+            for (int i = 0; i < Order.Length; i++)
+                if (Order[i].Part != "mitt" && _look >= 0 && (_look & 1 << i) != 0) yield return (at, at + new Vector2(Order[i].Dx, Order[i].Dy) * WorldView.Tile / 2);
+        }
     }
 
     public bool Selected

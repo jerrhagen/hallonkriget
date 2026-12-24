@@ -55,7 +55,8 @@ def ta(namn: str) -> str:
         kommando = [os.environ["GODOT"], "--path", str(GAME), "--rendering-driver", "opengl3", "--audio-driver", "Dummy", "--resolution", f"{bredd}x{hojd}"]
         if scen != "Gard":
             kommando.append(f"res://Scenes/{scen}.tscn")
-        kommando += ["--", f"--skarmbild={fil}", *argument.split()]
+        # Samma dagsljus i alla bilder, vad klockan än är i matchen
+        kommando += ["--", f"--skarmbild={fil}", "--timme=dag", *argument.split()]
         if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
             kommando = ["xvfb-run", "-a", "-s", f"-screen 0 {bredd}x{hojd}x24", *kommando]
         svar = subprocess.run(kommando, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300,

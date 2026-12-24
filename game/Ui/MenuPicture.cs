@@ -43,6 +43,9 @@ public partial class MenuPicture : Node2D
         var props = new TerrainProps(_map, field);
         var ground = new GroundView { Name = "Mark" };
         AddChild(ground);
+        // Menyns gård står alltid i samma dagsljus
+        Daylight.Follow(null);
+        LightMap.Clear();
         ground.Attach(_map, field, props);
         ground.Rebuild(_map.AllTiles());
 
