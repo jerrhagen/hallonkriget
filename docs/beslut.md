@@ -2,6 +2,15 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-24: Styrningen flyttar till molnet
+
+Arons dator kraschade natten mot den 24 december medan han var bortrest. Sessionen som styrde gick på den datorn, liksom tre agenter (påskäggen, ljudet för det nya och det femte speltestet). Sju molnsessioner hade stannat på användningstaket kvällen före och blev aldrig väckta.
+
+- En molnsession styr nu, med samma uppdrag och samma regler som förut. Reglerna står i `docs/styrning.md`, så att de inte ligger i en enda session igen.
+- Alla sessioner arbetar i molnet, på Linux. Därför kör flödet Tester på GitHub Windows igen, tillsammans med macOS och Linux: ingen kör längre testerna på en Windows-dator före en sammanslagning, och kontrollsummorna ska stämma där också.
+- Det som låg opushat på datorn räknas som borta tills datorn är igång. Påskäggen fortsätter från det som är pushat (`claude/f12-paskagg`). Ljudet för det nya och det femte speltestet börjar om när en plats blir ledig.
+- Pulsen går en gång i timmen i stället för var femtonde minut. En molnsession kan inte läsa av användningen, så taket märks på att sessionerna stannar.
+
 ## 2026-12-23: Trailern (F22)
 
 Manusen, bruksanvisningen och utkastet ligger i `docs/trailer/`. Filmen är ett skript: `python tools/trailer.py` spelar in den om när spelet har blivit snyggare.
@@ -55,7 +64,7 @@ Aron frågade om det fanns någon manual. Nu finns två, med samma innehåll: **
 
 - *Spelet står still* medan boken är uppe, som för menyn. I en match mot andra går det vidare.
 - *Topplisten och rådgivaren går undan* medan man läser. De låg annars halvt bakom bladet.
-- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda.
+- *Båda gårdarnas hus och enheter* finns i boken, också det man själv inte kan bygga: den som blir anfallen av en traktor ska kunna slå upp vad den tål. Bilderna, recepten och enheternas namn är den egna gårdens, med grannens namn intill. Häftet visar båda, och vilka de är står på sidan Två gårdar (`story` i `units.json`).
 - *Hela kedjan* står på varans sida och på husets om det gör högst två saker. Smedjan hade annars fått fyra under varandra.
 - *Ingen sökruta och inget bokmärke.* Alla 39 husen syns på en gång, och B hittar det man undrar över.
 

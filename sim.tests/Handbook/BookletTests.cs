@@ -58,6 +58,28 @@ public class BookletTests
     }
 
     [Fact]
+    public void TheBookletHasTheNamesAndStoriesOfBothArmies()
+    {
+        if (IsOld()) return;
+        var off = Files["units"].GetProperty("units").EnumerateArray().Where(IsOff).Select(u => u.GetProperty("id").GetString()).ToHashSet();
+        string text = System.Net.WebUtility.HtmlDecode(Html);
+        var missing = new List<string>();
+        int looked = 0;
+        foreach (var camp in Files["units"].GetProperty("camps").EnumerateObject())
+            foreach (var unit in camp.Value.EnumerateObject())
+                foreach (string field in new[] { "name", "story" })
+                {
+                    if (!unit.Value.TryGetProperty(field, out var value)) continue;
+                    looked++;
+                    // Ett kort namn som Rosa kan stå i filen av andra skäl. Berättelsen gör det inte.
+                    if (field == "name" && off.Contains(unit.Name)) continue;
+                    if (text.Contains(value.GetString()!) == off.Contains(unit.Name)) missing.Add($"{camp.Name}, {unit.Name}: {value.GetString()}");
+                }
+        Assert.True(missing.Count == 0, "Fattas i häftet, eller står där fast enheten är avstängd:\n" + string.Join("\n", missing));
+        Assert.True(looked > 20);
+    }
+
+    [Fact]
     public void EveryArrowInTheChainsIsARecipe()
     {
         if (IsOld()) return;
