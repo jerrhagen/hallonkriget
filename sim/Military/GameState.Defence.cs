@@ -184,9 +184,10 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         foreach (var q in _people)
         {
-            if (q.Owner == owner || q.Inside || q.Job is PersonJob.Resting or PersonJob.ToHome || q.Mood <= 0) continue;
             int d = Chebyshev(at, q.Tile);
-            if (d <= radius && d < bestDistance) (bestDistance, best) = (d, q);
+            if (d > radius || d >= bestDistance) continue;
+            if (q.Owner == owner || q.Inside || q.Job is PersonJob.Resting or PersonJob.ToHome || q.Mood <= 0) continue;
+            (bestDistance, best) = (d, q);
         }
         return best;
     }
@@ -198,9 +199,9 @@ public sealed partial class GameState
     {
         Building? best = null;
         int bestDistance = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(p.Owner))
         {
-            if (b.Owner != p.Owner || b.Stage != BuildingStage.Done || b.Damage == 0) continue;
+            if (b.Stage != BuildingStage.Done || b.Damage == 0) continue;
             if (!b.Def.IsWall && (b.Def.FixedUnit < 0 || Data.Units[b.Def.FixedUnit].Eats >= 0)) continue;
             if (CountWithTarget(PersonJob.ToRepair, PersonJob.Repairing, b.Id) > 0) continue;
             int d = Distance(p.Tile, b.Origin);
@@ -299,6 +300,8 @@ public sealed partial class GameState
 
     // ---- Att ta en byggnad, och segern ----
 
+    private readonly List<Person> _inTheField = new();
+
     /// <summary>
     /// Var sekund: en fiendesoldat vid dörren och ingen försvarare inom fyra rutor räknar upp mot 20
     /// sekunder, och då är byggnaden tagen. En tagen byggnad blir ägarens igen när en egen soldat har
@@ -309,17 +312,20 @@ public sealed partial class GameState
     /// </summary>
     private void Captures()
     {
+        // Soldaterna letas upp en gång, inte en gång per hus. Ingen blir soldat medan husen gås igenom.
+        _inTheField.Clear();
+        foreach (var q in _people)
+            if (q.Role == PersonRole.Soldier && q.Job == PersonJob.Soldiering) _inTheField.Add(q);
         foreach (var b in _buildings)
         {
             if (b.Def.IsWall || b.Stage != BuildingStage.Done) continue;
             byte attacker = GameMap.NoOwner, herd = GameMap.NoOwner;
             int animal = -1;
             bool defended = false, enemyNear = false, ownNear = false;
-            foreach (var q in _people)
+            foreach (var q in _inTheField)
             {
-                if (q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering) continue;
                 int d = Chebyshev(q.Tile, b.Entrance);
-                if (d > CaptureRadius) continue;
+                if (d > CaptureRadius || q.Role != PersonRole.Soldier || q.Job != PersonJob.Soldiering) continue;
                 bool takes = Data.Units[q.Unit].TakesHouses;
                 if (q.Owner == b.Owner)
                 {
@@ -366,6 +372,7 @@ public sealed partial class GameState
             if (!IsChurchTime) b.CaptureTicks += TicksPerSecond;
             if (b.CaptureTicks >= Data.Combat.CaptureTicks) TakeBuilding(b, attacker);
         }
+        _inTheField.Clear();
     }
 
     /// <summary>

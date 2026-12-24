@@ -143,7 +143,14 @@ public sealed class NetMatch : IMatch, IDisposable
         Ticked?.Invoke();
     }
 
-    public void Save(string path) => File.WriteAllBytes(path, Replay.ToBytes());
+    /// <summary>Bara reprisen: en match mot andra går inte att fortsätta ensam.</summary>
+    public Func<byte[]> Pack()
+    {
+        byte[] bytes = Replay.ToBytes();
+        return () => bytes;
+    }
+
+    private void Save(string path) => File.WriteAllBytes(path, Pack()());
 
     private void SaveDesync(int tick)
     {

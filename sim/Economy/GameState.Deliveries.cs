@@ -73,9 +73,9 @@ public sealed partial class GameState
     /// <summary>Kaffet och verktyget till den som står först i Lillstugans kö, före de vanliga byggplatserna.</summary>
     private bool MatchFees(byte owner)
     {
-        foreach (var school in _buildings)
+        foreach (var school in OwnBuildings(owner))
         {
-            if (school.Owner != owner || school.Def.School is null || school.Stage != BuildingStage.Done || school.IsTaken) continue;
+            if (school.Def.School is null || school.Stage != BuildingStage.Done || school.IsTaken) continue;
             for (int good = 0; good < Data.Goods.Count; good++)
                 while (school.FeeSpace(good) > 0)
                 {
@@ -97,9 +97,9 @@ public sealed partial class GameState
     /// </summary>
     private bool MatchSites(byte owner, int turn, List<int> goods)
     {
-        foreach (var site in _buildings)
+        foreach (var site in OwnBuildings(owner))
         {
-            if (site.Owner != owner || site.Turn != turn || site.Stage != BuildingStage.Construction) continue;
+            if (site.Turn != turn || site.Stage != BuildingStage.Construction) continue;
             RequestedGoods(site, goods);
             foreach (int good in goods)
             {
@@ -126,17 +126,20 @@ public sealed partial class GameState
     /// </summary>
     private bool MatchHouses(byte owner, int turn, List<int> goods)
     {
-        int n = _buildings.Count;
+        var own = OwnBuildings(owner);
+        int n = own.Count;
         if (n == 0) return true;
-        int start = (TickCount / DeliveryInterval) % n;
+        // Turen går runt bland allas hus: den börjar med det första egna från och med det som står på tur.
+        int turnOf = (TickCount / DeliveryInterval) % _buildings.Count, start = 0;
+        while (start < n && own[start].Id < turnOf) start++;
         bool progress = true;
         while (progress)
         {
             progress = false;
             for (int k = 0; k < n; k++)
             {
-                var to = _buildings[(start + k) % n];
-                if (to.Owner != owner || to.Turn != turn || to.Stage != BuildingStage.Done) continue;
+                var to = own[(start + k) % n];
+                if (to.Turn != turn || to.Stage != BuildingStage.Done) continue;
                 RequestedGoods(to, goods);
                 foreach (int good in goods)
                 {
@@ -162,9 +165,10 @@ public sealed partial class GameState
     private bool MoveSurplusToStorage(byte owner, System.Func<int, bool>? only)
     {
         // Bara de egna räknas i turordningen, annars får den som står efter grannens hus i listan fler turer.
-        var houses = new List<Building>();
-        foreach (var b in _buildings)
-            if (b.Owner == owner && b.Stage == BuildingStage.Done && !b.Def.IsStorage) houses.Add(b);
+        var houses = _sending;
+        houses.Clear();
+        foreach (var b in OwnBuildings(owner))
+            if (b.Stage == BuildingStage.Done && !b.Def.IsStorage) houses.Add(b);
         for (int k = 0; k < houses.Count; k++)
         {
             var from = houses[(TickCount / DeliveryInterval + k) % houses.Count];
@@ -186,6 +190,8 @@ public sealed partial class GameState
         }
         return true;
     }
+
+    private readonly List<Building> _sending = new();
 
     private void RequestedGoods(Building b, List<int> goods)
     {
@@ -221,9 +227,9 @@ public sealed partial class GameState
     {
         Building? producer = null, storage = null;
         int bestProducer = int.MaxValue, bestStorage = int.MaxValue;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(owner))
         {
-            if (b.Owner != owner || b == to || Available(b, good) <= 0 || !Connected(b.Entrance, near)) continue;
+            if (b == to || Available(b, good) <= 0 || !Connected(b.Entrance, near)) continue;
             int d = Distance(b.Entrance, near);
             if (b.Def.IsStorage)
             {
@@ -244,9 +250,9 @@ public sealed partial class GameState
         int bestDistance = int.MaxValue;
         // Det ett uppdrag räknar får ta sin fjärdedel, hur stort förrådet än är.
         int most = surplus && HasWantedGoods(owner) && IsWantedGood(good) ? int.MaxValue : SurplusMax;
-        foreach (var b in _buildings)
+        foreach (var b in OwnBuildings(owner))
         {
-            if (b.Owner != owner || b.Id == except || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken || (StorageFree(b) <= 0 && !evenIfFull)) continue;
+            if (b.Id == except || !b.Def.IsStorage || b.Stage != BuildingStage.Done || b.IsTaken || (StorageFree(b) <= 0 && !evenIfFull)) continue;
             if (b.IsBlocked(good) && !evenIfBlocked) continue;
             if (surplus && b.OutputCount(good) + b.Incoming[good] >= IntMath.Min(most, b.Def.Storage / SurplusShareDivisor)) continue;
             int d = Distance(near, b.Entrance);

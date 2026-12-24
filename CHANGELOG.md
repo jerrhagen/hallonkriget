@@ -16,5 +16,6 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Handboken:** ett häfte som pdf, och samma innehåll i spelet som Gårdsboken. Tryck B, eller peka på ett hus först.
 - **Slutet:** när kriget är över skriver Sixten eller Major om det i sin dagbok.
 - **Folket har namn.** Klicka på en person för att se vem det är, vad hen gör och hur hen mår, och låt kameran följa med.
-- **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn.
+- **En del händer bara ibland.** Den som väntar, klickar och tittar efter får se. Var det är står inte här.
+- **Spelet sparar av sig självt** var femte minut. Stängs det oväntat går det att fortsätta därifrån med Fortsätt i menyn. En sparad match öppnas på ett par sekunder, hur lång den än är.
 - **Windows, Mac och Linux** (också Steam Deck). Spelet säger till i menyn när det finns en ny version. Det går att stänga av under Inställningar.
