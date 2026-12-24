@@ -34,8 +34,11 @@ public partial class Terrace : Node2D
     /// <summary>Så bred syns muren och slänten där de följer tomtens sida inåt.</summary>
     private const float Side = 20;
 
-    /// <summary>Lägre än så här är det ingen mur, bara en gräskant som redan finns.</summary>
-    private const float Least = 5;
+    /// <summary>
+    /// Lägre än så här (drygt två steg) är det ingen mur och ingen slänt: en så liten skillnad tar gräset hand om, och
+    /// på håll blev de låga kanterna tunna mörka ramar runt varje tomt. Kilarna längs sidorna kräver lite mer.
+    /// </summary>
+    private const float Least = 13, LeastWedge = 19;
 
     /// <summary>Trappans steg är ungefär så här höga, och så här långt in från rutans kanter börjar den.</summary>
     private const float Tread = 15, Inset = 26;
@@ -164,8 +167,8 @@ public partial class Terrace : Node2D
         var points = new[] { new Vector2(xa, y), new Vector2(xb, y), new Vector2(xb, y + yb), new Vector2(xa, y + ya) };
         Paint(texture, points, tint);
         // Tusch längs kanten där ytan möter avsatsen, och tunnare längs den andra.
-        DrawLine(points[0], points[1], Ink with { A = 0.55f }, 1.3f, true);
-        DrawLine(points[3], points[2], Ink with { A = 0.45f }, 1.1f, true);
+        DrawLine(points[0], points[1], Ink with { A = 0.42f }, 1.2f, true);
+        DrawLine(points[3], points[2], Ink with { A = 0.38f }, 1.1f, true);
     }
 
     private void Paint(Texture2D texture, Vector2[] points, Color tint)
@@ -189,8 +192,10 @@ public partial class Terrace : Node2D
         // Stödmuren är högst där framme och slänten där bak. Kilen går från det hörnet tills höjden är slut.
         int from = down ? tiles : 0, step = down ? -1 : 1;
         float first = heightAt(from);
-        if (first < Least) return;
+        if (first < LeastWedge) return;
         if (Kind(outward < 0 ? -1 : _building.Def.Width, down ? tiles - 1 : 0) != 0) return;
+        // En låg kil är smal: bredden följer höjden.
+        float wide = Mathf.Clamp(first * 0.45f, 8, Side);
         float reach = 0;
         for (int j = from + step; j >= 0 && j <= tiles; j += step)
         {
@@ -200,10 +205,9 @@ public partial class Terrace : Node2D
         float corner = down ? 0 : -tiles * T;                 // hörnets y
         float far = corner + (down ? -reach : reach);         // där kilen tar slut längs sidan
         float edge = corner + (down ? first : -first);        // murens fot eller släntens krön i hörnet
-        var points = new[] { new Vector2(x, far), new Vector2(x, edge), new Vector2(x + outward * Side, edge) };
+        var points = new[] { new Vector2(x, far), new Vector2(x, edge), new Vector2(x + outward * wide, edge) };
         Paint(texture, points, tint);
-        DrawLine(points[0], points[2], Ink with { A = 0.5f }, 1.2f, true);
-        DrawLine(new Vector2(x, far), new Vector2(x, corner), Ink with { A = 0.35f }, 1.1f, true);
+        DrawLine(points[0], points[2], Ink with { A = 0.4f }, 1.1f, true);
         Grass(new Vector2(Mathf.Min(points[1].X, points[2].X), edge), new Vector2(Mathf.Max(points[1].X, points[2].X), edge));
     }
 
