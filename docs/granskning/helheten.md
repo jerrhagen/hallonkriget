@@ -117,9 +117,10 @@ Raden som säger varför ett hus inte går att ställa på en plats låg under p
 
 - **Skärmar:** huvudmenyn, Nytt spel, Flera spelare och lobbyn, Repriser, Inställningar, kartbordet, alla fyra flikarna, sidorna för hus, person, grupp och grannens hus, menyn i spelet, Gårdsboken, bilderboken, tidningen, epilogen, dagboken och de tre slutscenerna. Menyerna mest i 1280 × 720, gårdarna mest i 1920 × 1080.
 - **Gårdar:** alla fem kartorna vid start och efter 40 minuter. Myrbäcken klockan 04, 07, 12, 15 i regn, 20.30 och 23.30, efter sista ändringen. Slagsmål klockan 07, 12, 20.30 och 23.30, och ett i regn på Slätten.
-- **Storleken 130 procent:** spelet erbjuder bara 85, 100 och 115. Jag provade 130 med `--storlek=130`. Allt gick att läsa, men fem av Gårdsbokens 151 sidor blev 4 till 11 enheter för breda. I 100 procent är ingen för bred.
+- **Storleken 130 procent:** spelet erbjuder bara 85, 100 och 115. Jag provade 130 med `--storlek=130`. Allt gick att läsa, men fem av Gårdsbokens 151 sidor blev 4 till 11 enheter för breda. I 100 och 115 procent är ingen för bred.
 - **Det som inte var fel:** flaggor och markeringar syns om natten, skuggor över vatten ser rätt ut, och inget djur stod på fel plats i fem minuter på Slätten och Myrbäcken (`Viltprov --kontroll=5`).
 - **En repris** med en riktig fil (`sim.tests/Replays/brodgarden.hkr`), på slutet av matchen.
+- **Prestandan:** Myrbäcken efter 40 minuter, två vyer klockan 12 och 23.30, två varv var före och efter. Ritningen tog i snitt 87,0 ms före och 86,5 ms efter, alltså ingen skillnad utöver bruset. Datorn saknar grafikkort, så talen säger inget om hur fort spelet går på riktigt.
 - **Inte granskat:** kampanjens texter rad för rad. Bara ett av de tio uppdragen, Stenbacken, har jag sett i spel. Slagsmål har jag inte sett på alla fem kartorna.
 
 Reglerna i `sim/` och `net/` är orörda.
