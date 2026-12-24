@@ -319,7 +319,9 @@ void fragment() {
 		m = vatten_har = inside(d, 0.008, px);
 		vec3 sjo = pigment(vatten, har, k, n);
 		float djup = smoothstep(0.0, 0.50, d + e * 0.15);
-		sjo = mix(sjo * vec3(1.10, 1.10, 0.96) + vec3(0.03, 0.05, 0.0), sjo * vec3(0.76, 0.84, 0.88), djup);
+		sjo = mix(sjo * vec3(1.10, 1.10, 0.96) + vec3(0.03, 0.05, 0.0), sjo * vec3(0.84, 0.87, 0.83), djup);
+		// Gråare och grönare än bilden: skogsvatten, och inte det starkaste på kartan
+		sjo = mix(sjo, dot(sjo, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 1.03, 1.00), 0.28);
 		float ring = smoothstep(0.016, 0.004, abs(d - 0.075 + e * 0.06)) * smoothstep(0.42, 0.62, tork)
 			+ smoothstep(0.012, 0.003, abs(d - 0.150 + e * 0.05)) * smoothstep(0.58, 0.70, l.b + tork * 0.35);
 		sjo = mix(sjo, vec3(0.90, 0.94, 0.90), clamp(ring, 0.0, 1.0) * 0.55);
@@ -393,7 +395,9 @@ void fragment() {
 	// Ljust grus och bar jord blir inte blå om natten som gräset. Då såg vägen ut som en å genom gården.
 	grusat *= 1.0 - vatten_har;
 	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 0.96, 1.03), grusat * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
-	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0)) * (1.0 - 0.5 * grusat)) * ton;
+	// Vattnet är blått från början. Med nattens blå ovanpå blev det ultramarint.
+	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.89, 0.99, 1.07), vatten_har * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
+	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0)) * (1.0 - 0.5 * grusat) * (1.0 - 0.75 * vatten_har)) * ton;
 
 	// Morgondiset ligger lågt: över vattnet, myren och ängarna och i sänkorna, i slöjor som driver.
 	if (dag_himmel.a > 0.0) {
