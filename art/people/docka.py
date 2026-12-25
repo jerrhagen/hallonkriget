@@ -258,6 +258,7 @@ class Rorelse:
     ben: tuple = ()           # bara de här benen: läggs ovanpå den rörelse som pågår (gesterna)
     hallen: tuple = ()        # bara kroppar med någon som håller sitt verktyg så behöver rörelsen
     framfor: dict = field(default_factory=dict)  # vy -> armarna ("F", "B", "FB") som ritas framför allt annat
+    ordning: dict = field(default_factory=dict)  # vy -> platserna i ritordning, när rörelsen behöver en annan än skelettets
 
 
 class Rigg:
@@ -344,6 +345,8 @@ class Rigg:
                     q["ben"] = [b for b in r.ben if b in sk.ben[r.vyer[0]]]
                 if r.framfor:
                     q["framfor"] = r.framfor
+                if r.ordning:
+                    q["ordning"] = r.ordning
                 for vy in r.vyer:
                     if vy in sk.ben:
                         q[vy] = [[_kort(p.v[k]) for k in q.get("ben", sk.ben[vy])] for p in self.poser(n, rn, vy)]
@@ -426,7 +429,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
     if vy not in r.vyer:
         vy = "sida"
     p = rigg.poser(f.skelett, over or under, vy)[bild % r.bilder]
-    ordning = sk.ordning[vy]
+    ordning = r.ordning.get(vy) or sk.ordning[vy]
     if over:
         gest, p = p, copy.deepcopy(rigg.poser(f.skelett, under, vy)[0])
         for b in r.ben:
