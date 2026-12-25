@@ -30,6 +30,9 @@ namespace Hallonkriget.Game;
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
 /// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
 ///
+/// Medan någon spelar så ritas bara de bilder som tas: utan grafikkort tar en bildruta en kvarts sekund, och ett klick är tio.
+/// --rita ritar allt. --stilla låter spelet stå stilla mellan följderna, så att den som tänker länge inte förlorar på det.
+///
 /// --skrap=40 låter skräpsamlaren gå hela tiden och städa långsamt (så många millisekunder i taget), så att det som annars
 /// händer en gång på tusen starter händer genast: en fil som släpps och läses igen medan den gamla städas bort. Se Files.cs.
 ///
@@ -51,6 +54,8 @@ public partial class Regi : Node
     private readonly Pekare? _pointer;
     private readonly int _every = 5;
     private int _wait = 30, _pause, _filmed, _frame, _filmFrame, _until;
+    private readonly bool _rests, _sparing;
+    private bool _drawing;
 
     /// <summary>Så mycket fortare än vanligt går spelet medan ett steg väntar på speltid.</summary>
     private const double Hurry = 20;
@@ -78,6 +83,9 @@ public partial class Regi : Node
         if (args.ContainsKey("tatt")) _every = 1;
         if (args.TryGetValue("skrap", out var hold)) SlowCleaner.Start(int.Parse(hold));
         _live = args.GetValueOrDefault("spela");
+        _rests = _live is not null && args.ContainsKey("stilla");
+        _sparing = _live is not null && !args.ContainsKey("rita");
+        if (_rests) ProcessMode = ProcessModeEnum.Always;
         _picture = args.GetValueOrDefault("skarmbild");
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);
@@ -96,6 +104,13 @@ public partial class Regi : Node
     {
         if (_live is not null) Listen();
         PlayMouse();
+        // Spel väntar på att den första bilden har ritats efter en laddning.
+        if (_sparing)
+        {
+            RenderingServer.RenderLoopEnabled = _drawing || Spel.Loading;
+            Engine.MaxFps = _until > 0 ? 0 : _playing ? 60 : 20;
+        }
+        if (_rests) GetTree().Paused = !_playing && Gard.Open is not null && !Spel.Loading;
         if (_picture is null || Spel.Loading || --_wait > 0) return;
         if (_film == 0)
         {
@@ -234,7 +249,9 @@ public partial class Regi : Node
         }
         if (step.StartsWith("bild:"))
         {
-            _steps.Enqueue(() => Save(step[5..]));
+            // Kullarna, ljuset och skuggorna ligger en bildruta efter, så några ritas före den som sparas.
+            _steps.Enqueue(() => { _drawing = true; _pause = _sparing ? 4 : 0; });
+            _steps.Enqueue(() => { Save(step[5..]); _drawing = false; });
             return;
         }
         if (step.StartsWith("gomt:"))
