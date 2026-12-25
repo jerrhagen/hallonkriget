@@ -174,7 +174,8 @@ public partial class Filmning : Node
 
     private Vector2? Followed(Gard farm)
     {
-        if (_motif is { Pet: { } cat }) return farm.World.Mascots.All.FirstOrDefault(m => m.IsCat == cat)?.Position / WorldView.Tile;
+        // Där den syns, också i en backe: den som går runt huset går upp och ner.
+        if (_motif is { Pet: { } cat }) return farm.World.Mascots.All.FirstOrDefault(m => m.IsCat == cat) is { } pet ? Lay.Point(pet.Position) / WorldView.Tile : null;
         return farm.Match.State.People.FirstOrDefault(p => p.Id == _followed) is { } person ? farm.World.PositionOf(person) / WorldView.Tile : null;
     }
 

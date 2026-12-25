@@ -31,9 +31,13 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
 | `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
+| `pa_ekipage.py` | Den som rider, cyklar, kör eller knuffar, framifrån och bakifrån. Kopplas till sidans rörelser av `koppla` |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
 | `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren |
+| `../animals/vyer.py` | Det som djurens vyer framifrån och bakifrån delar på: benen som går mot och från en, `Rakt`, `haller` och `lagg_till` |
+| `../animals/katt_hund.py`, `faglar.py`, `boskap.py`, `ekipage.py` | Vyerna framifrån och bakifrån: Sixten och Major och vakthunden; höns och gäss; gris, sugga, ko, Rosa och får; allt på hjul |
+| `../animals/vyark.py` | Ritar en figur från alla håll i en rörelse, utan Godot: `python3 art/animals/vyark.py rosa --ror=ga,stanga --vyer=fram,bak` |
 
 ## Lägga till
 
@@ -55,6 +59,11 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
   Handen är fyra bildpunkter i spelets vanliga avstånd, och den som står bredvid är trettio bort. Därför: handen går upp intill kroppen och stannar där, den rör sig inte
   fram och tillbaka framför någon, och den som håller ett verktyg rör bara huvudet och kroppen. `python3 art/people/vantark.py` mäter det.
   Titta med `Stridsprov.tscn -- --visa=klunga --smasaker` (tätt med folk, och vad var och en gör skrivs ut) och `--visa=vila`.
+
+- **Ett djur framifrån och bakifrån**: delarna och ordningen för varje vy i en `Rakt`, som skickas med som `rakt=` till `djur.docka`. Rörelserna får en hälft till med `haller(sidan, rakt)`;
+  den som inte får någon spelas bara från sidan, och då vänder sig figuren dit medan den varar. `gang`, `sprang`, `sta` och `beta` i `vyer.py` sköter benen. Ett plagg eller en sadel som ska synas i alla vyer
+  läggs på med `pa_sig`. Ekipagen i `maskiner.py` och `armedjur.py` får sina vyer av `lagg_till`. Spelet behöver ingenting: `Klippdocka` vänder sig när vyerna finns (`Turns`).
+  Titta med `Figurprov.tscn -- --visa=hall` (allt som rör sig, i spelets skala) och `--visa=varv:rosa,traktorn` (ett varv runt, med vändningarna).
 
 - **En gångart**: `Takt` i `rorelser.py`. Foten som är nere flyttas rakt bakåt i markens fart, så att den står still när figuren går.
   `ga_`, `lunka_` och `spring_` finns för varje sätt att hålla händerna; `Klippdocka.Walk(fart)` väljer.

@@ -135,7 +135,7 @@ public sealed partial class Mascots
                 bool walks = pack.From[i].DistanceTo(pack.To[i]) > 0.5f;
                 dog.Position = at;
                 dog.Visible = dog.OnScreen = near.HasPoint(at);
-                if (walks) dog.Face(new Vector2(pack.To[i].X - pack.From[i].X, 0));
+                if (walks) dog.Face(pack.To[i] - pack.From[i]);
                 dog.Play(walks ? "lunka" : ScoutPet(player)?.Post?.Pose == MascotPose.Bark ? "skalla" : "vila");
                 dog.Advance(seconds, moved / dog.Scale.X);
             }

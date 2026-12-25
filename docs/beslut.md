@@ -2,6 +2,21 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Djur och fordon från alla håll (F33)
+
+Aron frågade varför katten och hunden alltid syns från sidan, och om det gällde fler. Det gjorde det: allt som inte var folk hade bara en sidovy. Förteckningen före och efter: `docs/stilprov/f33-fore.jpg` och `f33-efter.jpg`.
+
+- **Vyer framifrån och bakifrån har nu** Sixten, Major och vakthunden, höns, gäss, grisar, suggor, kor och får, Rosa och fläskkavalleriet med ryttare, cykelkåren, traktorn, vedkatapulten, ångpiskan och höskrindan med folket på, och rådjuren. De är ritade för sig och går, springer, står, äter, skjuter och slåss från alla tre hållen.
+- **Vändningen är mjuk.** Djur och fordon trycks ihop, byter vy när de är som smalast och går ut igen, medan stegen går vidare. Folket byter vy som förut. En figur byter först när den går tydligt mer åt det nya hållet, så att den som går snett inte fladdrar. Sixten och Major börjar svänga strax före hörnet.
+- **Det som bara har sin form från sidan stannar där:** Sixten och Major när de sitter, ligger och sover, hönans hugg och hundens skall. Figuren vänder sig dit medan det varar och sedan tillbaka.
+- **Den som skjuter vänder sig mot målet** när skottet finns framifrån. Annars vänder den sidan till, som förut.
+- **Bortvalt.** Haren, kråkan, svalan och grodan är små och snabba, och det gömda (skvadern, luciahönan, älgen) går tvärs över bilden. Mejeribilen kör på en väg som aldrig lutar mer än 31 grader, så den syns från sidan hela vägen.
+- **Bara vy och bilder.** Kontrollsummorna ur 20 matcher (`prestanda summor`) och de vilda djurens (`Viltprov --kontroll=10`) är desamma före och efter.
+
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 139 och 7 169 ritade ting på långt håll, 1 698 ritanrop båda gångerna, bilderna 432 och 444 MB. Folket syns lika bra i alla sju ljusen, på tiondelen (`tools/lasbarhet.py`; det mäter folket, inte djuren).
+
+**Det som skaver.** Bara fyra vyer finns: sida åt två håll, fram och bak. Den som går snett visas från sidan, och ett ekipage som svänger vrider sig alltså inte gradvis utan byter bild mitt i svängen. I Sixtens och Majors sittande bilder finns ingen vy bakifrån. Vimpeln på ett förband står kvar på sin sida när ekipaget syns framifrån.
+
 ## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
 
 Aron frågade om fågelkvittret är konstant: "Det borde variera lite med tid och väder, eller?" Styrkan varierade redan, men det var samma slinga från gryning till kväll. Nu byts innehållet:

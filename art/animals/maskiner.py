@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 
+from animals import ekipage
+from animals.vyer import Rakt, lagg_till
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, oval, randigt, tvarrandigt
 from people.rorelser import nyckla
@@ -108,6 +110,8 @@ def _katapult(rigg) -> None:
     rigg.figurer["vedkatapulten"] = Figur("vedkatapulten", "katapult", {"sida": delar}, "", "vila", "sla", 130, [
         {"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": -8, "y": 4, "rorelser": ror},
         {"plats": "barn2", "ben": "sits2", "figur": "t_skytt_2", "x": -8, "y": -8, "rorelser": ror}], skugga=205, skugga_x=-34)
+    lagg_till(rigg, "katapult", Rakt(ekipage.katapult(), ekipage.SKUGGA["vedkatapulten"]),
+              {"ga": ekipage.katapult_ga, "vila": ekipage.katapult_vilar, "sla": ekipage.katapult_skjuter, "ladda": ekipage.katapult_laddas}, {"vedkatapulten": {}})
 
 
 def _traktor(rigg) -> None:
@@ -187,6 +191,7 @@ def _traktor(rigg) -> None:
              "hjul1": (liten, 1, 0, 0), "hjul3": (liten, 1, 0, 0), "hjul2": (stor, 1, 0, 0), "hjul4": (stor, 1, 0, 0)}
     rigg.figurer["traktorn"] = Figur("traktorn", "traktor", {"sida": delar}, "", "vila", "sla", 175, [
         {"plats": "barn1", "ben": "sits", "figur": "s_forare", "x": 0, "y": 0, "rorelser": {"*": "kora"}}], skugga=170)
+    lagg_till(rigg, "traktor", Rakt(ekipage.traktor(), ekipage.SKUGGA["traktorn"]), {"ga": ekipage.traktor_kor, "vila": ekipage.traktor_vilar, "sla": ekipage.traktor_rammar}, {"traktorn": {}})
 
 
 def samla(rigg) -> None:
