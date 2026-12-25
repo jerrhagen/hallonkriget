@@ -18,7 +18,7 @@ namespace Hallonkriget.Game;
 /// Provscen för klippdockorna, utan simulering: alla arbeten på rad, gångarter åt alla håll, djuren,
 /// och två grupper som slåss. Körs med
 ///
-///     godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid
+///     godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|hall|varv:sixten
 ///
 /// --visa=match spelar dator mot dator på grannarna (--fro=1), spolar till strax före den första
 /// sammandrabbningen med minst --slagna=4 soldater i strid och visar den genom spelets WorldView.
@@ -39,6 +39,7 @@ public partial class Figurprov : Node2D
     private LocalMatch? _match;
     private string? _screenshot;
     private int _wait = 30, _film, _filmed, _counter;
+    private float _zoom = 1;
 
     private static readonly string[] Workers =
     {
@@ -64,8 +65,19 @@ public partial class Figurprov : Node2D
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
         if (args.TryGetValue("vanta", out var wait)) _wait = int.Parse(wait);
 
+        if (args.GetValueOrDefault("visa", "").StartsWith("hall") || args.GetValueOrDefault("visa", "").StartsWith("varv")) GetWindow().ContentScaleMode = Window.ContentScaleModeEnum.Disabled;
+        float width = GetWindow().Size.X;
         switch (args.GetValueOrDefault("visa", "arbete"))
         {
+            case "hall": ShowViews(width); break;
+            case var some when some.StartsWith("hall:"):
+                _camera.Zoom = Vector2.One;
+                ShowClose(some[5..].Split(','), zoom, width);
+                break;
+            case var some when some.StartsWith("varv:"):
+                _camera.Zoom = Vector2.One;
+                ShowRounds(some[5..].Split(','), _zoom = zoom, width, args.GetValueOrDefault("gang", ""));
+                break;
             case "gang": ShowWalking(); break;
             case "djur": ShowAnimals(); break;
             case "strid": ShowBattle(); break;
@@ -200,6 +212,7 @@ public partial class Figurprov : Node2D
     public override void _Process(double delta)
     {
         _match?.Update(delta);
+        WalkRounds((float)delta, _zoom);
         foreach (var a in _actors)
         {
             // På stället marsch: figurerna går som i spelet men flyttas inte.

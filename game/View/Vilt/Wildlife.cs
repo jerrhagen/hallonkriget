@@ -230,7 +230,8 @@ public abstract class WildAnimal
         _node.Visible = true;
         _node.Modulate = new Color(1, 1, 1, seen);
         _node.Doll.SetFigure(Figure);
-        _node.Doll.Face(new Vector2(Facing.X == 0 ? 0.1f : Facing.X, 0));
+        // Rådjuren går sakta och syns länge, så de vänder sig. De andra är små eller snabba, och ritas bara från sidan.
+        _node.Doll.Face(_node.Doll.Turns ? Facing : new Vector2(Facing.X == 0 ? 0.1f : Facing.X, 0));
         _node.Show(at, height, Pitch, seconds, Motion, Moves);
     }
 

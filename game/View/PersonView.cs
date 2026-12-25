@@ -146,10 +146,13 @@ public partial class PersonView : Node2D
     /// <summary>Den ritade figurens höjd i världen.</summary>
     public float Tall => _doll.Figure.Height * _size * (_sits ? 0.82f : 1);
 
-    public float FootWidth => _doll.Figure.ShadowWidth * _size * 0.62f + 6;
+    public float FootWidth => _doll.Breadth * _size * 0.62f + 6;
     public string Figure => _doll.Figure.Name;
     public string Motion => _doll.Motion;
     public float Heading => _doll.Mirrored ? -1 : 1;
+
+    /// <summary>En punkt framför figuren, så många pixlar bort. Framför en ko som kommer rakt mot oss är nedåt i bilden, och det syns kortare.</summary>
+    private Vector2 Ahead(float far) => _doll.Straight ? new Vector2(0, _doll.View == DollView.Front ? far * 0.4f : -far * 0.4f) : new Vector2(Heading * far, 0);
 
     private void UpdateFigure(GameState state)
     {
@@ -237,6 +240,13 @@ public partial class PersonView : Node2D
     {
         if (_wagon is null) _doll.Face(way);
         else _wagon.Look(way, now: Person.Foe >= 0 || Person.FoeBuilding >= 0);
+    }
+
+    /// <summary>Mot den hen ska slå eller skjuta på.</summary>
+    private void FaceTarget(Vector2 way)
+    {
+        if (_wagon is null) _doll.FaceTarget(way);
+        else _wagon.Look(way, now: true);
     }
 
     private string FigureFor(string prefix)
@@ -364,7 +374,7 @@ public partial class PersonView : Node2D
         Person.Job == PersonJob.Idle && Person.Carrying < 0 && Stood(state) > 2 * Second ? _world.Secrets?.PastimeOf(Person.Id) : null;
 
     /// <summary>Halva bredden och höjden i bild, för den som står bredvid.</summary>
-    private float Half => Mathf.Max(15, _doll.Figure.ShadowWidth * _size * 0.46f);
+    private float Half => Mathf.Max(15, _doll.Breadth * _size * 0.46f);
     private float Height => _doll.Figure.Height * _size;
 
     /// <summary>Hur länge hen har stått på rutan.</summary>
@@ -670,7 +680,7 @@ public partial class PersonView : Node2D
             // Bommen slår ner någonstans på sin ruta, inte mitt i den.
             var miss = WorldView.TileCenter(e.At) + Scatter(state.TickCount) * WorldView.Tile * 0.3f;
             Vector2 Aim() => victim is not null && IsInstanceValid(victim) ? victim.Position : victim is not null ? WorldView.TileCenter(e.At) : miss;
-            if (e.Kind == GameEventKind.Shot || victim is null) Face(new Vector2((victim?._to ?? miss).X - _to.X, 0));
+            if (e.Kind == GameEventKind.Shot || victim is null) FaceTarget((victim?._to ?? miss) - _to);
             if (e.Kind == GameEventKind.Strike) _onHit = () => victim?.Struck(this);
             else if (u.HitOneIn > 0)
                 _onHit = () =>
@@ -685,7 +695,7 @@ public partial class PersonView : Node2D
         var house = _world.HouseOf(b.Id);
         // Hunden slår man på där den är, i sin kedja; annat mitt på rutan.
         var at = house?.DogAt ?? WorldView.TileCenter(b.Origin) + new Vector2(0, 12);
-        Face(new Vector2(at.X - _to.X, 0));
+        FaceTarget(at - _to);
         var wall = _world.WallOf(b.Id);
         var (damage, stage) = (b.Damage, b.Stage);
         wall?.Hold(state.TickCount + 40);
@@ -708,7 +718,7 @@ public partial class PersonView : Node2D
             return;
         }
         var kind = MissileOf(u);
-        _onHit = () => _world.Effects.Shoot(kind, Position + new Vector2(Heading * 16, 0), Tall * (kind == Missile.Wood ? 1.05f : 0.65f), at, house?.DogAt is null ? 26 : 14, () =>
+        _onHit = () => _world.Effects.Shoot(kind, Position + Ahead(16), Tall * (kind == Missile.Wood ? 1.05f : 0.65f), at, house?.DogAt is null ? 26 : 14, () =>
         {
             Thud();
             if (kind == Missile.Wood) _world.Effects.Marks.Add(EffectArt.Pick("vedspill", Person.Id % 2 * 0.6f), at + new Vector2(-Heading * 46, 26), 14);
@@ -728,7 +738,7 @@ public partial class PersonView : Node2D
     {
         var victim = victims.Count > 0 && IsInstanceValid(victims[0]) ? victims[0] : null;
         var kind = MissileOf(u);
-        var hand = Position + new Vector2(Heading * (kind == Missile.Kart ? 14 : 9), 0);
+        var hand = Position + Ahead(kind == Missile.Kart ? 14 : 9);
         _world.Effects.Shoot(kind, hand, Tall * (kind == Missile.Kart ? 0.68f : kind == Missile.Egg ? 0.6f : 1.05f), at, victim is null ? 0 : victim.Tall * 0.55f, () =>
             _world.MissileLanded(kind, at, victims));
     }
@@ -823,7 +833,7 @@ public partial class PersonView : Node2D
         if (u.Fuel is not null)
         {
             if (Person.Fuel > 0 && (state.TickCount + Person.Id) % (stepping ? 4 : 9) == 0)
-                _world.Effects.Puff(_to + new Vector2(Heading * 14, 0), Tall * 0.72f, stepping ? 0.42f : 0.3f, exhaust: true);
+                _world.Effects.Puff(_to + new Vector2(_doll.Straight ? 13 : Heading * 14, 0), Tall * 0.72f, stepping ? 0.42f : 0.3f, exhaust: true);
             return;
         }
         if (u.Scare is not { TimidOnly: false } scare || (state.TickCount + Person.Id * 7) % 13 != 0) return;
@@ -1046,7 +1056,7 @@ public partial class PersonView : Node2D
                 break;
             case PauseKind.Treat:
                 _doll.Play(_doll.Can("ata") ? "ata" : "vagra");
-                if (beat % 8 == 0) _world.Effects.Seeds(_to + new Vector2(Heading * 26, 0), 6, Heading);
+                if (beat % 8 == 0) _world.Effects.Seeds(_to + Ahead(26), 6, Heading);
                 break;
             case PauseKind.Nap:
                 _doll.Play("sova");

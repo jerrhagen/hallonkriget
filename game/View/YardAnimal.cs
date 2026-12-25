@@ -79,7 +79,8 @@ public partial class YardAnimal : Node2D
         var reach = _area.Grow(WorldView.Tile * 1.6f);
         _goal = prey.Clamp(reach.Position, reach.End);
         _wait = 0.4f;
-        _doll.Face(new Vector2(_goal.X - _at.X, 0));
+        // På håll springer den dit den ska, och när den är framme nyper den från sidan
+        _doll.Face(_at.DistanceTo(_goal) > 60 ? _goal - _at : new Vector2(_goal.X - _at.X, 0));
         float step = Mathf.Min(150 * seconds, Mathf.Max(0, _at.DistanceTo(_goal) - 24));
         if (step > 0.2f) _doll.Walk();
         else _doll.Play("vila");
@@ -97,7 +98,8 @@ public partial class YardAnimal : Node2D
     private void Stop()
     {
         _wait = _random.Range(1.5f, 7);
-        _doll.Face(new Vector2(_random.Chance(0.5f) ? 1 : -1, 0));
+        // Oftast stannar den som den gick, och ibland vänder den sig om efter något
+        if (_random.Chance(0.35f)) _doll.Face(new Vector2(_random.Chance(0.5f) ? 1 : -1, 0));
         _doll.Play(_random.Chance(0.6f) ? "ata" : "vila");
     }
 
