@@ -108,6 +108,9 @@ public partial class WorldView : Node2D
     /// <summary>De som står och väntar, så att två bredvid varandra inte gör samma småsak samtidigt.</summary>
     public FidgetCrowd Crowd { get; private set; } = new();
 
+    /// <summary>Stridens egna rörelser: vilka man nyss har sett, så att de roliga är sällsynta.</summary>
+    public Flourishes Flourishes { get; private set; } = new(0);
+
     /// <summary>Var de som står stilla står, så att ingen står ovanpå någon annan.</summary>
     public Places Places { get; private set; } = new();
 
@@ -138,6 +141,7 @@ public partial class WorldView : Node2D
         _seenBuildings = 0;
         Order = new BattleOrder(match.Data);
         Crowd = new FidgetCrowd();
+        Flourishes = new Flourishes(match.Replay.Seed);
         Places = new Places();
         // Husens bilder läses på andra trådar medan marken läggs. Den egna gården syns först, så dess hus får gå före.
         // Det som byggs hos de andra ber själv om sina när det finns tid (BuildingView.HasArt).
@@ -327,6 +331,7 @@ public partial class WorldView : Node2D
         Order.Update(state, PersonById, ViewOf, _runaways.Where(r => r.Waits).Select(r => r.Position));
 
         Crowd.NextTick(state.TickCount);
+        Flourishes.NextTick(state);
         Places.NextTick(state, Mascots?.All.Where(m => m.Visible).Select(m => m.Position) ?? Enumerable.Empty<Vector2>());
         foreach (var person in state.People)
         {

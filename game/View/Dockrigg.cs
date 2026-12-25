@@ -221,6 +221,9 @@ public static class DollLibrary
             Hit = e.TryGetProperty("slag", out var s) ? s.GetInt32() : -1,
             Beat = Audio.GameAudio.BeatOf(name),
             Fps = e.TryGetProperty("fart", out var f) ? f.GetSingle() : 12,
+            Turns = e.TryGetProperty("varv", out var turns) ? System.Array.ConvertAll(System.Linq.Enumerable.ToArray(turns.EnumerateArray()), k => k.GetInt32()) : null,
+            Pivot = e.TryGetProperty("stang", out var pole) ? pole.GetSingle() : 0,
+            Cues = e.TryGetProperty("tecken", out var cues) ? System.Array.ConvertAll(System.Linq.Enumerable.ToArray(cues.EnumerateArray()), c => (c[0].GetInt32(), c[1].GetString()!)) : System.Array.Empty<(int, string)>(),
         };
         for (int view = 0; view < DollViews.Count; view++)
         {
@@ -375,6 +378,15 @@ public sealed class DollMotion
     /// <summary>Bildrutan där slaget träffar eller skottet går, eller -1.</summary>
     public int Hit { get; init; }
     public float Fps { get; init; }
+
+    /// <summary>Så många åttondels varv hen är vriden i var bildruta: den som snurrar runt i slaget. Null för alla andra.</summary>
+    public int[]? Turns { get; init; }
+
+    /// <summary>Snurrar runt något som står så långt framför hen (skaftet i marken) i stället för på fläcken.</summary>
+    public float Pivot { get; init; }
+
+    /// <summary>Det som ska höras eller synas i en viss bildruta: mössan landar, tänderna fastnar i marken (PersonView.Konster.cs).</summary>
+    public (int Frame, string Name)[] Cues { get; init; } = System.Array.Empty<(int, string)>();
     public DollBone[]?[]?[] Poses { get; } = new DollBone[]?[]?[DollViews.Count];
 
     /// <summary>För en gest: benen den rör, per vy. Null för en hel rörelse.</summary>

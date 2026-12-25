@@ -87,6 +87,7 @@ public partial class Stridsprov : Node2D
             case var growth when GrowthScene(growth): break;
             case var wheels when WheelScene(wheels): break;
             case var fight when FightScene(fight): break;
+            case var tricks when FlourishScene(tricks, args): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
@@ -124,14 +125,16 @@ public partial class Stridsprov : Node2D
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
         // Provet med riktningarna ska stå mitt i bild, hur högt ängen än ligger
-        if (scene.StartsWith("riktningar")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
+        if (scene.StartsWith("riktningar") || scene.StartsWith("konster")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
         if (args.ContainsKey("smasaker"))
             Fidgets.Watch = (doll, motion, at) =>
             {
                 var seen = (at - _camera.Position) * zoom + new Vector2(640, 360);
                 if (new Rect2(0, 0, 1280, 720).HasPoint(seen)) GD.Print($"småsak {State.TickCount} {doll.Figure.Name} {motion} {seen.X:F0},{seen.Y:F0} {(doll.Mirrored ? "vänster" : "höger")} {doll.View}");
             };
+        CountFlourishes(args, zoom);
         AddPaper();
+        AddSign();
         if (args.ContainsKey("akning")) PlanRide();
         if (args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
@@ -448,6 +451,7 @@ public partial class Stridsprov : Node2D
         OrderHome();
         if (_ridden is not null && Ridden(_ridden, _rideTo)) GetTree().Quit();
         if (_bouncing is not null && Bounced(_bouncing)) GetTree().Quit();
+        if (Perform() || Counted()) GetTree().Quit();
         OrderLaps();
         WalkOn((float)delta);
         // --folj=traktorn: kameran sitter på den första av den enheten

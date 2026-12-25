@@ -84,6 +84,7 @@ public partial class PersonView : Node2D
         _doll.Hit += TakeEffect;
         _doll.Dropped += DropTool;
         _doll.Took += TakeTool;
+        _doll.Cue += Cued;
         _doll.Beat += () => { if (Visible) Audio.GameAudio.Beat(Person.Id, _doll.Motion, Position, _doll.Tempo); };
         _doll.Worked += () => { if (_doll.OnScreen && Visible) _work?.Hit(); };
         AddChild(_doll);
@@ -616,7 +617,12 @@ public partial class PersonView : Node2D
         // Farten över några tick: en ryckig gång ska inte byta gångart hela tiden.
         float pace = _from.DistanceTo(_to) * GameState.TicksPerSecond;
         _pace = snap || _pace <= 0 ? pace : Mathf.Lerp(_pace, pace, 0.4f);
-        if (!snap) SwingInTime();
+        if (!snap)
+        {
+            CutShort(stepping || walking && !fighting);
+            SwingInTime();
+            Celebrate(state, group, walking);
+        }
         ChooseMotion(state, group, walking, fighting);
         _doll.KeepPace(_pace / _size);
         Fidget(state, group, walking);
@@ -705,6 +711,7 @@ public partial class PersonView : Node2D
         Land(e, victims, state, u);
         _strikes++;
         _struckAt = state.TickCount;
+        _struckFrame = Engine.GetProcessFrames();
         if (WaitsToStrike(state)) return;
         // Ansatsen började i tid (SwingInTime), så nu träffar det. Annars börjar slaget först nu.
         if (_swung && _doll.Striking)
@@ -718,14 +725,17 @@ public partial class PersonView : Node2D
     /// <summary>Hönan som har slut på ägg nyps i stället.</summary>
     private void StrikeOut(UnitDef u)
     {
+        _art = null;
         if (Hen && Person.Shots == 0 && _doll.Can("nyps")) _doll.PlayOnce("nyps");
         else _doll.Strike(Variant);
+        Busy(_doll.Motion);
     }
 
     private void TakeEffect()
     {
         var hit = _onHit;
         _onHit = null;
+        TimeTheHit(hit is not null);
         if (hit is not null && LaunchSound(_data.Units[Person.Unit].Id) is { } launch) Audio.GameAudio.Hear(launch, Position, Audio.SoundKind.Combat);
         hit?.Invoke();
     }
@@ -750,14 +760,23 @@ public partial class PersonView : Node2D
     /// </summary>
     private void SwingInTime()
     {
-        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || _doll.Striking || Quitting || Bestrides || _wagon is { IsBike: true }) return;
+        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || _doll.Striking && !MayCut || Quitting || Bestrides || _wagon is { IsBike: true }) return;
         if (Person.Foe < 0 && Person.FoeBuilding < 0 || Person.StepProgress < Person.StepTotal) return;
         var u = _data.Units[Person.Unit];
-        if (u.IsRanged && u.BreaksWalls || Person.StrikeTimer * Klippdocka.Fps > _doll.WindUp * GameState.TicksPerSecond) return;
+        if (u.IsRanged && u.BreaksWalls) return;
+        var art = Plan(u);
+        if (Person.StrikeTimer * Klippdocka.Fps > (art?.Motion.Hit ?? _doll.WindUp) * GameState.TicksPerSecond) return;
         bool shoots = u.IsRanged && Person.Shots > 0;
         var at = Person.Foe >= 0 ? _world.PersonById(Person.Foe)?.Tile : State.Buildings[Person.FoeBuilding].Origin;
         int reach = shoots ? u.Range : u.Reach;
         if (at is not { } tile || Mathf.Max(Mathf.Abs(tile.X - Person.Tile.X), Mathf.Abs(tile.Y - Person.Tile.Y)) > reach) return;
+        if (art is { } own)
+        {
+            if (Perform(own.What, own.Motion)) _swung = true;
+            _plan = null;
+            // Gick det inte får det bli det vanliga slaget, när det är dags för det
+            if (_swung || Person.StrikeTimer * Klippdocka.Fps > _doll.WindUp * GameState.TicksPerSecond) return;
+        }
         _swung = true;
         StrikeOut(u);
     }
@@ -783,7 +802,12 @@ public partial class PersonView : Node2D
             var miss = WorldView.TileCenter(e.At) + Scatter(state.TickCount) * WorldView.Tile * 0.3f;
             Vector2 Aim() => victim is not null && IsInstanceValid(victim) ? victim.Position : victim is not null ? WorldView.TileCenter(e.At) : miss;
             if (e.Kind == GameEventKind.Shot || victim is null) FaceTarget((victim?._to ?? miss) - _to);
-            if (e.Kind == GameEventKind.Strike) _onHit = () => victim?.Struck(this);
+            if (e.Kind == GameEventKind.Strike)
+            {
+                // Hur den slagne värjer sig bestäms när simuleringen slår, inte när det syns: då blir det likadant hos alla
+                string? guard = victim?.ChooseParry(state.TickCount, Person.Id);
+                _onHit = () => victim?.Struck(this, guard);
+            }
             else if (u.HitOneIn > 0)
                 _onHit = () =>
                 {
@@ -849,7 +873,7 @@ public partial class PersonView : Node2D
     /// Fick ett slag: strecken där det tog och ett steg tillbaka. Den som är beredd parerar ungefär varannan gång, annars rycker
     /// hen till. Den som själv är mitt i ett slag fullföljer det.
     /// </summary>
-    public void Struck(PersonView? by)
+    public void Struck(PersonView? by, string? guard = null)
     {
         if (!IsInstanceValid(this)) return;
         var from = by is null || !IsInstanceValid(by) ? new Vector2(0, -1) : (Position - by.Position).Normalized();
@@ -857,19 +881,20 @@ public partial class PersonView : Node2D
         var r = new TileRandom(Person.Id, _hits, 75);
         // Framför den slagne i bild, där vapnet möter kroppen.
         _world.Effects.Smack(Position - new Vector2(from.X * 11, from.Y * 6), Tall * r.Range(0.45f, 0.75f));
-        if (Quitting || Person.Unit < 0 || _doll.WindingUp) HearBlow(by, null);
+        if (Quitting || Person.Unit < 0 || _doll.Swinging) HearBlow(by, null);
         if (Quitting) return;
         // Den som får en ko eller en traktor på sig far längre
         bool rammed = by is not null && IsInstanceValid(by) && (by.Heavy || by._wagon is { IsBike: false });
         Flinch(from * (rammed ? r.Range(14, 18) : r.Range(6, 11)) * Sway);
-        if (Person.Unit < 0 || _doll.WindingUp) return;
+        if (Person.Unit < 0 || _doll.Swinging) return;
         var facing = Group.Directions[Person.Facing];
         bool sees = by is not null && new Vector2(facing.X, facing.Y).Dot(-from) > 0.3f;
         string parry = _doll.HasShield ? "parera_lock" : "parera";
         if (sees && !_doll.Striking && _doll.Figure.Hold == "vapen" && _doll.Can(parry) && r.Chance(0.5f))
         {
-            _doll.PlayOnce(parry);
-            HearBlow(by, _doll.HasShield ? "lock" : "parad");
+            _art = guard;
+            _doll.PlayOnce(guard ?? parry);
+            HearBlow(by, _doll.HasShield || guard is not null && guard.StartsWith("parera_duckar") && WearsPan ? "lock" : "parad");
             return;
         }
         _doll.Gesture(r.Chance(0.5f) ? "rycka" : "rycka_2", atOnce: true);
