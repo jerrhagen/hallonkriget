@@ -18,7 +18,7 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from animals import djur
+from animals import djur, djursnett
 from animals.vyer import SKRITT, Rakt, fot as fotrakt, gang, hall, haller, par, sprang
 from people.docka import Rigg, Rorelse
 from people.dockstil import ljusare, morkare, oval
@@ -615,6 +615,7 @@ def bygg(mapp) -> None:
 
 for _rita in (_hare, _hare_spring, _radjur, _kraka, _kraka_flyger, _svala, _groda):
     _rita()
+djursnett.radjuren(RIGG)
 
 
 def ark(ut: Path) -> None:

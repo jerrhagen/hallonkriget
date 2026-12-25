@@ -164,11 +164,12 @@ PA_EKIPAGE = ("cykla", "kora", "knuffa")
 EKIPAGET = (0.55, 1.3, 0.25)
 
 
-def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: bool = False, utat: bool = False):
+def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: bool = False, utat: bool = False, rider: bool = False):
     """
     Rörelsen snett. Hur långt fram och hur högt tas från sidovyn, hur långt ut åt sidan framifrån. gar: benen går, och då
     räknas de bara från sidan (framifrån vaggar figuren). ekipage: håller i något som vrids mer än hen själv.
     lock: B-handen bär en sköld och håller aldrig om skaftet. utat: armarna är sträckta åt var sitt håll, i sidovyn framåt och bakåt.
+    rider: den resta lansen lutar ut från ryttaren, som framifrån. Annars står den mitt i ansiktet.
     """
     def snett(p: Pose, t: float) -> None:
         q, r = Pose(p.sk, "sida"), Pose(p.sk, "fram")
@@ -209,8 +210,10 @@ def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: b
         # Skaftet i rummet: sidovyn säger hur det lutar framåt, framvyn hur det lutar åt sidan
         fx, fy = _riktning(q, "verktyg")
         at = LUTAR[hall][0 if s > 0 else 1] if hall in LUTAR else -_riktning(r, "verktyg")[0] / max(0.3, math.hypot(*_riktning(r, "verktyg")))
+        rest = min(1.0, max(0.0, (-fy / (math.hypot(fx, fy) or 1.0) - 0.55) / 0.3)) if rider and s > 0 else 0.0
+        at += 0.9 * rest
         skaft = (fx, at * math.sqrt(max(0.0, 1.0 - min(1.0, fx * fx + fy * fy) * (0 if hall in LUTAR else 0.75))), fy)
-        n = _langd(skaft) or 1.0
+        n = (_langd(skaft) or 1.0) ** (1 - rest)
         skaft = tuple(k / n for k in skaft) if hall not in LUTAR else skaft
         grepp = None
         for sida, d in (("F", 1), ("B", -1)):
@@ -238,6 +241,8 @@ def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: b
                 hand, tips = (axel[0] + 2, hand[1] * 1.2, hand[2]), (axel[0], tips[1] * 1.2, tips[2])
             if ekipage:
                 hand = (hand[0] * EKIPAGET[0], hand[1] * EKIPAGET[1], hand[2] + s * EKIPAGET[2] * hand[0])
+            if sida == "F" and rest:
+                hand, tips = (hand[0] - 3 * rest, hand[1] + 4 * rest, hand[2] - 5 * rest), (tips[0] - 3 * rest, tips[1] + 5 * rest, tips[2] - 2 * rest)
             armbage, hand = _armbage(axel, hand, tips, m.arm[0], m.arm[1] + m.hand * 0.55)
             if sida == "F":
                 grepp = hand
@@ -267,7 +272,7 @@ def koppla(sk, rorelser: dict[str, Rorelse], m: Matt) -> None:
         takt, _, hall = namn.partition("_")
         lock = namn.endswith("_lock") or takt == "stota"
         hall = hall.removesuffix("_lock") if takt in (*TAKTER, "vila") else ""
-        rita, snett = r.rita, ur_sidan(r.rita, m, hall, takt in (*TAKTER, "vila") or namn == "ge_upp", lock and not hall, takt in PA_EKIPAGE, namn == "heja")
+        rita, snett = r.rita, ur_sidan(r.rita, m, hall, takt in (*TAKTER, "vila") or namn == "ge_upp", lock and not hall, takt in PA_EKIPAGE, namn == "heja", takt == "rida")
         r.rita = lambda p, t, rita=rita, snett=snett: (snett if p.vy in SNETT else rita)(p, t)
         r.vyer = (*r.vyer, *SNETT)
         if r.ben:
