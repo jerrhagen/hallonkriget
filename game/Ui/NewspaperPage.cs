@@ -57,7 +57,7 @@ public partial class NewspaperPage : Control
     /// <summary>Den läggs på köksbordet när bladet före har vänts halvvägs.</summary>
     public void Lay()
     {
-        if (_paper is { } paper) PaperLay.On(paper, new Vector2(46, 90), -0.07f, wait: 0.12);
+        if (_paper is { } paper) PaperLay.On(paper, new Vector2(46, 90), -0.07f, wait: 0.20);
     }
 
     private static TextureRect Picture(Texture2D texture, Rect2 at) => new()

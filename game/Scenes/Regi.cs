@@ -56,9 +56,6 @@ public partial class Regi : Node
     /// <summary>Spelet körs för en bild: musen på riktigt ska inte rulla kartan.</summary>
     public static bool Active { get; private set; }
 
-    /// <summary>Bladen vänds och pappren läggs på bordet fast någon styr spelet, för en film om menyerna (--overgangar).</summary>
-    public static bool Turns { get; private set; }
-
     /// <summary>En enda bild eller en film ska tas. Då sparas ingenting.</summary>
     public static bool Posed { get; private set; }
 
@@ -74,7 +71,6 @@ public partial class Regi : Node
         // En trailer är ingen match att spara en repris av.
         Posed = args.ContainsKey("skarmbild") || args.ContainsKey("film");
         Active = Posed || args.ContainsKey("spela");
-        Turns = args.ContainsKey("overgangar");
         if (args.TryGetValue("router", out var router))
             Router = router switch { "delad" => Net.RouterPort.Reply.Shared, "tyst" => Net.RouterPort.Reply.Silent, "nej" => Net.RouterPort.Reply.Refused, "fragar" => Net.RouterPort.Reply.Asking, _ => Net.RouterPort.Reply.Open };
         if (args.ContainsKey("tatt")) _every = 1;
@@ -193,7 +189,10 @@ public partial class Regi : Node
     {
         if (IsHurrying()) return;
         if (_pause > 0 && --_pause > 0) return;
-        if (++_frame % _every != 0) return;
+        bool now = ++_frame % _every == 0;
+        // Bladet som vänds är en bild av skärmen strax innan knappen släpps. Den ritade musen ska inte följa med på det.
+        if (_pointer is not null) _pointer.Visible = _steps.Count != 1 || !now && (_frame + 1) % _every != 0;
+        if (!now) return;
         if (_steps.Count == 0 && _script.Count > 0) Prepare(_script.Dequeue());
         if (_steps.Count > 0) _steps.Dequeue()();
         else if (_point is { } point) Move(point);

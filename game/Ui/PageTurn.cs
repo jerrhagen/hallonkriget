@@ -27,8 +27,8 @@ public partial class PageTurn : CanvasLayer
         (Layer, Name) = (60, "Blad");
     }
 
-    /// <summary>Ska det röra sig? Inte på en skärmbild eller i ett prov: där ska det nya synas direkt. --overgangar visar dem ändå, för en film.</summary>
-    public static bool Wanted => !Regi.Active || Regi.Turns;
+    /// <summary>Ska det röra sig? Inte på en skärmbild eller i ett prov: där ska det nya synas direkt. Med bara --klicka rör det sig, för en film.</summary>
+    public static bool Wanted => !Regi.Active;
 
     /// <summary>Vänder bort det som syns nu. Anropas innan det nya läggs dit. Gör ingenting utan fönster.</summary>
     public static void Away(Node from, bool back = false)
