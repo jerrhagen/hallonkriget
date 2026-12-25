@@ -43,7 +43,7 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen, 
 - Slutets kamera stod snett: snåret i vänsterkanten och tom äng i mitten.
 - DOM G1: vann på normal på första försöket, 48 minuter. Det var spännande på riktigt: 0:02 kvar och ändå förlorat snåret, sedan tillbaka. Jag förstod hela tiden varför.
 
-## Match 2: Skogstjärnen, Storgården, lätt (förlust 69:32)
+## Match 2: Skogstjärnen, Storgården, lätt (förlust 69:28)
 
 - 0:05 Skogshuggarkojan på en skogsruta: "ställdes inte ut. Skogen står i vägen. Ställ huset bredvid." Bra.
 - 4:44 Sågboden väntar på timmer. Skogshuggarkojan har haft alla sina tre brädor länge, men ingen bygger den: hantlangaren tar det bygge som ligger närmast, inte det äldsta. Vedboden, kafferepet och Lillstugan kom före, och hela gården väntade på timret i fyra minuter. (Regel: `FindLaborerJob`.)

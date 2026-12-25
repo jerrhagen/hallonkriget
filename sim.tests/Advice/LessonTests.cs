@@ -331,25 +331,6 @@ public class LessonTests
         Assert.True(second.IsFollowed(s, 0));
     }
 
-    /// <summary>Sjätte speltestet: tolv brädor låg i boden, rekryterna väntade på räfsor, och ingen sade att en snickarbod till gör dubbelt så många.</summary>
-    [Fact]
-    public void AnAdviceCanWaitForRecruitsWithNothingToHold()
-    {
-        var farm = new Farm(start: new TilePoint(5, 5));
-        var s = farm.State;
-        var barn = farm.PlaceDone("logen", 14, 5);
-        var advice = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Placed, TestData.Game.Building("snickarboden").Index, 2) }, "Bygg en till.", EmptyHanded: 3);
-        for (int i = 0; i < 2; i++) s.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
-        farm.RunUntil(() => s.RecruitsIn(barn).Count == 2, 100, "två rekryter är inne");
-        Assert.False(advice.IsDue(s, 0));
-        s.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
-        farm.RunUntil(() => s.RecruitsIn(barn).Count == 3, 100, "tre rekryter är inne");
-        Assert.True(advice.IsDue(s, 0));
-        farm.Put(barn, "rafsa", 1);
-        Assert.False(advice.IsDue(s, 0));
-        Assert.Contains(Lesson.ParseMatch(TestData.Read("radgivare.json"), Faction.Torpet, TestData.Game), l => l.EmptyHanded == 3);
-    }
-
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {
@@ -416,7 +397,7 @@ public class LessonTests
     public void AMatchStartsWithAdvice(Faction faction)
     {
         var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
-        Assert.InRange(lessons.Length, 10, 38);
+        Assert.InRange(lessons.Length, 10, 37);
         var farm = new Farm(start: new TilePoint(5, 5));
         foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
         foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))

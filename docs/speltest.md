@@ -376,7 +376,9 @@ Femte omgången slutade med att den som följer rådgivaren förlorar på normal
 | Hallonbacken, två mot två mot datorn, normal, snabbstart | Torpet | förlorad, ute 28:27 | omkring 40 min |
 | Grannarna, lätt, snabbstart: Rosa och Ångpiskan | Torpet | avbruten | 18 min |
 | Slätten, lätt, snabbstart: Höskrindan och Cykelkåren | Storgården | avbruten | 29 min |
-| Nio matcher förlorade med flit, för skälen på slutets bild | båda | förlorade | 24 till 79 min |
+| Nio matcher förlorade med flit, för skälen på slutets bild | båda | förlorade | 22 till 79 min |
+
+Allt är spelat på regelversion 28. Rättningarna gjordes efter hand: de tre första matcherna är spelade före de flesta av dem, uppdragen, två mot två och den sista matchen efter.
 
 ## Vinner nybörjaren?
 
@@ -389,7 +391,7 @@ Femte omgången slutade med att den som följer rådgivaren förlorar på normal
 
 Med de två rättningarna vann jag Skogstjärnen på lätt med samma gård, 25 minuter fortare.
 
-@@MATT@@
+Det var fem matcher. En låtsad nybörjare som gör som rådgivaren säger har spelat 800 med de nya råden, på normal: 52,5 procent vunna på Grannarna och 35,3 på Skogstjärnen (46,8 och 33,3 före rättningarna; skillnaden är inte större än att den kan vara tur). Skogstjärnen ligger alltså just över målet en tredjedel, men **olika för lägren: Torpet vinner 47,5 procent där och Storgården 23**.
 
 ## Är det roligt vid minut 20?
 
@@ -448,7 +450,7 @@ Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag h
 
 | Vad som skavde | Vad som gäller nu |
 |---|---|
-| Stigen slutade en ruta från dörren, tredje omgången i rad, och inget sade det | Verktyget går fram till dörren själv om det fattas en eller två rutor |
+| Stigen slutade en ruta från dörren, tredje omgången i rad, och inget sade det | Verktyget går de sista rutorna fram till dörren själv |
 | Högerklick på en granne i snåret jagade honom hem | Gruppen går till platsen och håller den. Anfall jagar |
 | Ingen sade att klockan vid snåret började gå | Berättaren säger det, för den det gäller |
 | "Med lite sylt till" med tio burkar av tio | Raden vet om sylten är klar |
@@ -480,9 +482,9 @@ Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag h
 
 | Vad jag såg | Var |
 |---|---|
-| Hantlangaren tar det bygge som ligger närmast, inte det äldsta. Första skogshuggarkojan stod med alla brädor framme i över tre minuter medan vedboden och kafferepet byggdes, och hela gården väntade på timmer | `FindLaborerJob`. Skogstjärnen, det vanliga fröet (Storgården) och frö 611 (Torpet), omkring 4:50 i båda |
+| Hantlangaren tar det bygge som ligger närmast, inte det äldsta. Första skogshuggarkojan stod med alla brädor framme i över tre minuter medan vedboden och kafferepet byggdes, och hela gården väntade på timmer | `FindLaborerJob`. Skogstjärnen, frö 19580714 (Storgården) och frö 611 (Torpet), omkring 4:50 i båda |
 | En grupp som har order att anfalla följer den som flyr hela vägen hem. Den låtsade nybörjaren på normal, 200 matcher: marsch till ringen 32 % på Skogstjärnen och 47,5 % på Grannarna, anfall på grannen i ringen 6,5 % och 13,5 % | `AttackGroup`. Gränssnittet undviker det nu i snåret, men inte på andra platser |
-| Köket fylls med mjöl till pannkakor innan man har valt sylt, och bagaren blir utan | Skogstjärnen, det vanliga fröet, Storgården |
+| Köket fylls med mjöl till pannkakor innan man har valt sylt, och bagaren blir utan | Skogstjärnen, frö 19580714, Storgården |
 | På lätt kan grannen låta bli att gå till snåret hela matchen, fast han har tio burkar från minut 28, och sedan komma med hela armén minut 78 | Grannarna, lätt, snabbstart, frö 903 |
 
 ## Inte spelat
