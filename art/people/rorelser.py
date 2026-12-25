@@ -15,7 +15,7 @@ from people.attribut import FISKEVINKEL, NAPPVINKEL
 from people.kroppsdelar import Matt
 
 TAU = math.tau
-HALL = ("fri", "axel", "hang", "hand", "stav", "fram", "bar", "ok", "vapen", "bricka", "gevar")
+HALL = ("fri", "axel", "hang", "hand", "stav", "fram", "bar", "ok", "vapen", "vapen_lock", "bricka", "gevar")
 
 
 def skelett(m: Matt) -> Skelett:
@@ -228,6 +228,8 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             x, y = axel(p, "F")
             na(p, "F", x - ut * 1.5, y + (0.28 + 0.02 * gung) * L, boj=ut)
             rikta(p, -ut * (15 - 2 * gung))
+            # Skaftet ligger bakåt över axeln som från sidan, alltså från oss eller mot oss: huvudet på det sitter vid örat, inte över hatten
+            p.skala("verktyg", 1, 0.72)
     elif hall == "hang":
         # Lite böjda armar, så att hinken går fri från marken
         dra = 0.05 * math.cos(fas) * min(1, sving / 30)
@@ -310,7 +312,7 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
             na(p, "F", x + ut * 0.16 * L, y + (0.62 + 0.02 * gung) * L, boj=ut)
             rikta(p, ut * 34)
             na(p, "B", *langs(p, -0.5 * L), boj=-ut)
-    elif hall == "vapen":
+    elif hall in ("vapen", "vapen_lock"):
         # Räfsa, högaffel och lans snett framför sig, beredd
         if side:
             na_rel(p, "F", 0.32, 0.62 + 0.02 * gung)
@@ -319,8 +321,12 @@ def _hall(p: Pose, hall: str, fas: float, sving: float) -> None:
         else:
             x, y = axel(p, "F")
             na(p, "F", x + ut * 0.15 * L, y + (0.55 + 0.02 * gung) * L, boj=ut)
-            rikta(p, -ut * 14)
-            _armar_fria(p, fas, sving, sidor="B")
+            rikta(p, -ut * 16)
+            p.skala("verktyg", 1, 0.9)
+            if hall == "vapen":
+                na(p, "B", *langs(p, -0.42 * L), boj=-ut)
+            else:
+                na(p, "B", ut * 0.02 * L, y + 0.42 * L, boj=-ut)      # skölden mitt för bröstet
 
 
 def _bar_bricka(p: Pose, fx: float, fy: float, lut: float = 0.0) -> None:
@@ -479,7 +485,7 @@ def ga(hall: str, takt: str = "ga"):
         p.vrid("kjol", 3.5 * math.sin(fas + 0.5))
         _pa_marken(p, t, k)
         _hall(p, hall, fas, k.armar)
-        if hall in ("vapen", "axel"):
+        if hall in ("vapen", "vapen_lock", "axel"):
             ratt_upp(p)
         p.vrid("rygg", 2.6 * math.sin(fas * 2 + 1.7))
         if not liten:
@@ -1082,7 +1088,8 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     for h in HALL:
         for namn, takt in takter(m).items():
             ut[f"{namn}_{h}"] = Rorelse(ga(h, namn), 12, takt.varv(m))
-        ut[f"vila_{h}"] = Rorelse(vila(h), 24, fart=8)
+        if h != "vapen_lock":           # står som de andra, med skaftet i backen
+            ut[f"vila_{h}"] = Rorelse(vila(h), 24, fart=8)
     ut |= {
         "hugga": Rorelse(HUGG, 14, slag=9, vyer=SIDA),
         "hamra": Rorelse(HAMMARE, 9, slag=6, verktyg="hammare", vyer=SIDA),
