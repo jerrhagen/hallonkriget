@@ -14,7 +14,7 @@ namespace Hallonkriget.Sim;
 /// när den är hungrig. Vakten hör inte till anfallen: de andra soldaterna gör som förut.
 ///
 /// Står en granne vid snåret skickas så många som behövs, om de finns. Annars väntar vakten hemma tills de är fler, utom när
-/// grannens klocka har gått långt: då skickar svår alla som finns, och till sist gubben själv. Blir gården anfallen går vakten hem och
+/// grannens klocka har gått långt: då går alla som finns, och till sist gubben själv. Blir gården anfallen går vakten hem och
 /// hjälper till, om den inte själv har kommit långt. En dator som inte har någon loge när
 /// grannen har hållit snåret en stund bygger den genast, i stället för när byggordningen säger det.
 /// </summary>
