@@ -20,7 +20,7 @@ namespace Hallonkriget.Game;
 ///     --visa=hjul_marsch     trettio man med räfsa över ängen, för det nedtrampade gräset
 ///
 /// --jamnhet=30 kör så många sekunder och säger hur jämnt var och en rullade i bild: hur mycket riktningen och farten som mest ändrades
-/// från en bildruta till nästa. Kör Godot med --headless --fixed-fps 30.
+/// från en bildruta till nästa. Kör Godot med --headless --fixed-fps 30. Sist kommer spårens summa, som ska bli lika vart kameran än tittar.
 /// </summary>
 public partial class Stridsprov
 {
@@ -115,6 +115,7 @@ public partial class Stridsprov
             int n = units.Sum(r => r.Value.Frames);
             GD.Print(FormattableString.Invariant($"jämnhet {units.Key}: riktningen ändras högst {units.Max(r => r.Value.Turn):F1} grader på en bildruta (i snitt {Math.Sqrt(units.Sum(r => r.Value.Turns) / n):F2}), farten högst {units.Max(r => r.Value.Jerk):F0} pixlar/s (i snitt {Math.Sqrt(units.Sum(r => r.Value.Jerks) / n):F1})"));
         }
+        GD.Print($"spåren {world.Traces.Sum():x16} vid tick {State.TickCount}");
         return true;
     }
 }

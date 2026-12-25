@@ -170,7 +170,13 @@ public partial class PersonView : Node2D
         _doll.Team = PlayerColors[Person.Owner % PlayerColors.Length];
         if (_unit >= 0 && Person.Unit < 0) LeaveGear(_data.Units[_unit]);
         _unit = Person.Unit;
-        _rut?.Lift(done: true);
+        if (_wagon is not null)
+        {
+            // Ända fram till där den syntes sist
+            var (one, other, ahead) = _wagon.BackWheels(_wagon.Now);
+            if (_rut!.Down) _rut.Roll(one, other, ahead);
+            _rut.Lift(done: true);
+        }
         (_wagon, _rut) = (null, null);
         if (_unit < 0 || Wagon.Of(_data.Units[_unit].Id) is not { } axles) return;
         (_wagon, _rut) = (new Wagon(axles, _size), _world.Traces.Open(axles.Narrow, axles.One));

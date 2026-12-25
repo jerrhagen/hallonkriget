@@ -126,7 +126,10 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
     {
         private readonly Traces _all;
         private readonly bool _narrow, _one;
-        private Stop _near, _far, _nearTip, _farTip;
+        private Stop _near, _far;
+
+        /// <summary>Var hjulen var i det senaste ticket, lika hos alla, och var de ritas just nu.</summary>
+        private Stop _nearNow, _farNow, _nearTip, _farTip;
         private Vector2 _way;
         private int _stood;
 
@@ -146,31 +149,36 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
             {
                 Down = true;
                 (_near, _far, _way, _stood) = (_all.StopAt(near, way, 0, now), _all.StopAt(far, way, 0, now), way, 0);
-                (_nearTip, _farTip) = (_near, _far);
+                (_nearNow, _farNow, _nearTip, _farTip) = (_near, _far, _near, _far);
                 return;
             }
             float gone = (near + far).DistanceTo(_near.At + _far.At) / 2;
-            _stood = _nearTip.At == near ? _stood + 1 : 0;
+            _stood = _nearNow.At == near ? _stood + 1 : 0;
             bool turns = Mathf.Abs(_way.AngleTo(way)) > Bend;
             if (gone >= LongPiece || gone >= ShortPiece && turns || gone > 1 && _stood > 5) Put(near, far, way, gone, now);
-            Reach(near, far, way);
+            (_nearNow, _farNow) = (_nearTip, _farTip) = Tip(near, far, way);
+            _all._tips.QueueRedraw();
         }
 
-        /// <summary>Hjulen ritas här just nu.</summary>
+        /// <summary>Hjulen ritas här just nu. Det syns bara, och ändrar inte spåret som blir kvar.</summary>
         public void Reach(Vector2 near, Vector2 far, Vector2 way)
         {
             if (!Down || _nearTip.At == near && _farTip.At == far) return;
-            float gone = _near.Along + (near + far).DistanceTo(_near.At + _far.At) / 2;
-            int now = _all.State.TickCount;
-            way = way.Normalized();
-            (_nearTip, _farTip) = (_all.StopAt(near, way, gone, now), _one ? default : _all.StopAt(far, way, gone, now));
+            (_nearTip, _farTip) = Tip(near, far, way.Normalized());
             _all._tips.QueueRedraw();
+        }
+
+        private (Stop, Stop) Tip(Vector2 near, Vector2 far, Vector2 way)
+        {
+            float along = _near.Along + (near + far).DistanceTo(_near.At + _far.At) / 2;
+            int now = _all.State.TickCount;
+            return (_all.StopAt(near, way, along, now), _one ? default : _all.StopAt(far, way, along, now));
         }
 
         /// <summary>Hjulen lyfts: det som kommer sedan hänger inte ihop med det här. done är sant när ekipaget är borta.</summary>
         public void Lift(bool done = false)
         {
-            if (Down && _nearTip.At != _near.At) Put(_nearTip.At, _one ? _nearTip.At : _farTip.At, _way, _nearTip.Along - _near.Along, _all.State.TickCount);
+            if (Down && _nearNow.At != _near.At) Put(_nearNow.At, _one ? _nearNow.At : _farNow.At, _way, _nearNow.Along - _near.Along, _all.State.TickCount);
             if (Down) _all._tips.QueueRedraw();
             Down = false;
             if (done) _all._ruts.Remove(this);
