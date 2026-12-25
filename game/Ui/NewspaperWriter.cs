@@ -83,9 +83,9 @@ public sealed class NewspaperWriter
         string time = r.Minutes == 1 ? "en minut" : $"{NarratorLines.Word(r.Minutes)} minuter";
         Advert Pick(string kind, int count = 0, string house = "")
         {
-            // Numren går tre åt gången, så de delas med tre för att inte alltid ge samma rad.
+            // De turas om från nummer till nummer, så att samma skämt aldrig står i två tidningar i rad.
             var lines = _about[kind];
-            var ad = lines[(issue.Number / 3 + r.Minutes) % lines.Length];
+            var ad = lines[_issues.Values.Count(i => i.Number < issue.Number) % lines.Length];
             string text = ad.Text;
             foreach (var (name, value) in new[] { ("tid", time), ("antal", NarratorLines.Word(count)), ("huset", house) })
                 text = text.Replace($"{{{name}}}", value).Replace($"{{{NarratorLines.Capital(name)}}}", NarratorLines.Capital(value));

@@ -248,7 +248,7 @@ public partial class BookPage : Sheet
     /// <summary>Namnet på en lapp ovanför det man pekar på, för bilder som saknar text.</summary>
     public T Pointed<T>(T control, string name) where T : Control
     {
-        control.MouseEntered += () => _tag.Show(name, System.Array.Empty<(string, int, bool)>(), control.GetGlobalRect(), GetViewportRect().Size.X);
+        control.MouseEntered += () => _tag.Show(name, control.GetGlobalRect(), GetViewportRect().Size.X);
         control.MouseExited += () => _tag.Visible = false;
         return control;
     }

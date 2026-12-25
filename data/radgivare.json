@@ -19,6 +19,10 @@
         "Vi vann. De som gick hem behöver sova innan de slåss igen. Vill du ta något av grannen är det nu.",
         "Det där gick bra. Grannen är färre en stund. Det är oftast då man går dit."
       ],
+      "vunnet_utan_gard": [
+        "Vi vann. De gick hem till sitt, och dit är det långt. Låt folket äta innan nästa kommer på samma idé.",
+        "Det där gick bra. Gå tillbaka till platsen ni hade och ät i tur och ordning. Jag håller utkik, vilket syns på att jag ligger ner."
+      ],
       "dyrt": [
         "Vi står kvar, men {antal} gick hem. Den som har sovit ut är rekryt igen och vill ha nya redskap. Gå inte vidare innan dess.",
         "Vi vann, sägs det. {Antal} av oss ligger och sover. Rusta om innan grannen räknar oss."
@@ -55,6 +59,15 @@
         "Ingen vann. Den som rustar först vinner nästa gång. Jag säger bara det.",
         "Det blev inget av med det. Ge dem mat, så är de gladare än grannens."
       ]
+    },
+    "snaret_forlorat": {
+      "sylten": "Vi hade stått där länge nog. Det var sylten som fattades. Nästa gång: Bärplockarstugan och Köket innan någon ställer sig i hallonen.",
+      "gick": "Vi vann det sista slaget vid snåret, och sedan gick vi därifrån. Nästa gång: ett kafferep strax intill, så behöver ingen gå hem och äta.",
+      "inga_man": "När de ställde sig i snåret hade vi inte en enda soldat. Nästa gång: Logen och räfsorna tidigare, och resten av gården sedan.",
+      "aldrig_dar": "Vi hade folk, men de gick aldrig till snåret. Det gjorde grannens. Nästa gång: skicka dit alla, och låt några stanna.",
+      "fa_man": "När de ställde sig i snåret var de {de}, och vi var {vi} på hela gården. Nästa gång: räfsorna tidigare, och alla dit på en gång.",
+      "farre": "I det största slaget vid snåret var de {de_slaget} och vi {vi_slaget}. Nästa gång: samla alla först. En i taget hjälper inte.",
+      "langst": "De stod i snåret längre än vi. Det är hela regeln. Nästa gång: gå dit först och lämna några kvar."
     },
     "varningar": {
       "hus_faller": [
@@ -156,7 +169,29 @@
       "ingen_handlare": [
         "Slut på {vara}, och ingen handlare som köper mer. Ställ en handlare i kön. Hen kommer ändå, handlare har eget kaffe med sig.",
         "Kön till Lillstugan står still, för det finns inget mer av {vara}. En handlare kommer utan betalning, den första i alla fall."
-      ]
+      ],
+      "bygget_vantar": {
+        "racker_inte": [
+          "Bygget väntar på {material}, för {byggnad} står utan {vara}. {kalla} hinner inte med. Det behövs en till."
+        ],
+        "delas": [
+          "Bygget väntar på {material}, för {byggnad} står utan {vara}. {annat} tar av samma, och {kalla} räcker inte till båda. Bygg en till.",
+          "{annat} och {byggnad} vill ha samma {vara}, och bygget får vänta på {material}. Spärra {vara} i {annat} en stund, eller bygg fler som gör det."
+        ],
+        "slut_i_marken": [
+          "{byggnad} hittar inget mer att hämta där den står, och bygget väntar på {material}. Bygg en ny där det finns."
+        ],
+        "sparrat": [
+          "Bygget väntar på {material}, men {vara} är spärrat i {byggnad}. Klicka på huset och sedan på låset."
+        ],
+        "ligger_kvar": [
+          "Bygget väntar på {material}. Det ligger {vara} i {byggnad}, men den lämnar inte ut något. Någon har spärrat det, och det var inte jag."
+        ],
+        "ingen_hamtar": [
+          "Bygget väntar på {material}, fast det ligger {vara} klart vid {byggnad}. Ingen hinner hämta det. Vi behöver fler bärare.",
+          "Alla bärare har något i famnen, och ändå ligger det {vara} kvar vid {byggnad} som bygget behöver. Fler bärare."
+        ]
+      }
     },
     "prat": [
       "Det blir regn i morgon. Eller inte.",
@@ -192,6 +227,10 @@
       "vunnet": [
         "Fienden har vikit. Han är försvagad tills de som gick hem har rustats på nytt. Gå på nu, medan det varar.",
         "Seger. Rekommendation: ta närmaste hus innan de hinner tillbaka."
+      ],
+      "vunnet_utan_gard": [
+        "Fienden har vikit och lämnat trakten. Låt manskapet äta och inta samma ställning igen.",
+        "Seger. Rekommendation: mat, och sedan tillbaka till posten. De brukar inte nöja sig med en gång."
       ],
       "dyrt": [
         "Platsen är vår. Priset: {antal} man hemma. Den som gått hem är rekryt igen och behöver ny utrustning. Håll ställningen så länge.",
@@ -229,6 +268,15 @@
         "Oavgjort. Den som rustar snabbast avgör nästa. Det bör vara vi.",
         "Inget avgörande. Se till att manskapet får mat före nästa drabbning."
       ]
+    },
+    "snaret_forlorat": {
+      "sylten": "Tiden var vår. Sylten fattades. Rekommendation: bärplockare och kök i drift innan vakten ställs ut.",
+      "gick": "Vi vann det sista slaget vid snåret och lämnade sedan posten. Rekommendation: ett kafferep strax intill, så att vakten äter på plats.",
+      "inga_man": "När fienden intog snåret var vår styrka noll man. Rekommendation: logen och räfsorna tidigare.",
+      "aldrig_dar": "Styrkan fanns, men kommenderades aldrig till snåret. Rekommendation: skicka dit alla och lämna en vakt.",
+      "fa_man": "När fienden intog snåret var de {de} och vår styrka {vi}. Rekommendation: räfsorna tidigare, och hela styrkan dit på en gång.",
+      "farre": "Största slaget vid snåret: fienden {de_slaget}, vi {vi_slaget}. Rekommendation: samla hela styrkan före avmarsch.",
+      "langst": "Fienden stod i snåret längre än vi. Annat finns inte att anföra. Rekommendation: gå dit först och lämna en vakt."
     },
     "varningar": {
       "hus_faller": [
@@ -330,7 +378,29 @@
       "ingen_handlare": [
         "Slut på {vara}, och ingen handlare. Ställ en handlare i kön till Lillstugan. Den första tjänstgör utan betalning.",
         "Utbildningen står still. Saknas: {vara}. Utbilda en handlare, det kostar ingenting nu."
-      ]
+      ],
+      "bygget_vantar": {
+        "racker_inte": [
+          "Bygget väntar på {material}. Orsak: {byggnad} saknar {vara}. {kalla} hinner inte med, det behövs en till."
+        ],
+        "delas": [
+          "Bygget väntar på {material}. {byggnad} saknar {vara}, för {annat} tar av samma. {kalla} räcker inte till båda. Bygg en till.",
+          "{annat} och {byggnad} vill ha samma {vara}. Bygget väntar på {material}. Spärra {vara} i {annat}, eller bygg fler som gör det."
+        ],
+        "slut_i_marken": [
+          "{byggnad} har inget kvar att hämta inom räckhåll, och bygget väntar på {material}. Flytta verksamheten."
+        ],
+        "sparrat": [
+          "Bygget väntar på {material}, men {vara} är spärrat i {byggnad}. Vem gav den ordern? Klicka på huset och häv den."
+        ],
+        "ligger_kvar": [
+          "Bygget väntar på {material}. {byggnad} har {vara} men lämnar inte ut något. Order är order, men den här är er."
+        ],
+        "ingen_hamtar": [
+          "Bygget väntar på {material}. Vid {byggnad} ligger {vara} klart, och ingen hämtar det. Utbilda fler bärare.",
+          "{byggnad} har {vara} liggande, men samtliga bärare är upptagna. Bygget väntar. Förstärkning behövs."
+        ]
+      }
     },
     "prat": [
       "Ordning och reda. Det är det enda som gäller.",
@@ -533,6 +603,7 @@
     ],
     "mobilisering": [
       { "tills": { "placed": "uppfinnarverkstan", "profession": "uppfinnare" }, "text": "Uppfinnarverkstan bygger vedkatapulten, som slår sönder vedtravar från åtta rutors håll. Lär upp en uppfinnare också. Det är mest håret." },
+      { "efter": { "minute": 4 }, "text": "Det är lördag. I morgon är lanthandeln stängd, och då kallar vi in folk som kostar en kopp var och dricker en till på rasten. Byt till dig kaffe medan det går." },
       { "efter": { "placed": "uppfinnarverkstan" }, "tills": { "placed": "gashagen", "profession": "gasvaktare" }, "text": "Gåshagen, och en gåsvaktare. Vi har haft gäss emot oss. Det vore intressant att ha dem med oss." },
       { "rekryter": 12, "text": "Utbilda rekryter i Lillstugan, tolv till att börja med. Mat till folket, räfsor till folket, i den ordningen och hela tiden." },
       { "tills": { "trades": "kaffe" }, "text": "Klicka på Lanthandeln och byt ved mot kaffe. Varje rekryt kostar en kopp, och sedan vill de ha en till var tionde minut." },

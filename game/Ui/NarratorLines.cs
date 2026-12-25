@@ -27,12 +27,13 @@ public sealed class NarratorLines
     {
         var result = new NarratorLines();
         using var doc = JsonDocument.Parse(json);
-        foreach (var p in (voice is null ? doc.RootElement : doc.RootElement.GetProperty(voice)).EnumerateObject())
+        void Read(JsonElement e, string prefix)
         {
-            if (p.Value.ValueKind is JsonValueKind.Array or JsonValueKind.String) result._lines[p.Name] = Texts(p.Value);
-            if (p.Value.ValueKind == JsonValueKind.Object)
-                foreach (var form in p.Value.EnumerateObject()) result._lines[$"{p.Name}.{form.Name}"] = Texts(form.Value);
+            foreach (var p in e.EnumerateObject())
+                if (p.Value.ValueKind is JsonValueKind.Array or JsonValueKind.String) result._lines[prefix + p.Name] = Texts(p.Value);
+                else if (p.Value.ValueKind == JsonValueKind.Object) Read(p.Value, $"{prefix}{p.Name}.");
         }
+        Read(voice is null ? doc.RootElement : doc.RootElement.GetProperty(voice), "");
         return result;
     }
 

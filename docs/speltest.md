@@ -217,17 +217,20 @@ Alla tio uppdragen och epilogen är lästa i ett svep. Tonen håller, datumen st
 
 Hela spelet som det blev när balansen, måltiderna, klockan, kullarna, ljuset, det klickbara folket och bygget landade på en gång. Spelat klick för klick med `tools/spela.py` av någon som bara ser skärmen: följer rådgivaren, slår i Gårdsboken, bestämmer själv, och tittar i koden först när hen har skrivit upp att hen har fastnat. Dagboken, med allt i den ordning det hände, är `docs/granskning/speltest-5.md`, och bilderna är `docs/granskning/bilder/s5-*.jpg`.
 
-| Vad | Som | Slut | Tid |
-|---|---|---|---|
-| Uppdrag 1, 2 och 3 i följd | Torpet | vunna | 8:52, 13:30, 7:36 |
-| Uppdrag 7 Hallonsnåret | Torpet | vunnet | 19:12 |
-| Uppdrag 9 Kaffebrist | Torpet | vunnet | 25:50 |
-| Uppdrag 10 Total mobilisering | Torpet | vunnet | 36:01 |
-| Grannarna, normal, med hallonsnåret | Torpet | förlorad vid snåret | 48:50 |
-| Myrbäcken, normal, med hallonsnåret | Storgården | förlorad vid snåret | 47:17 |
-| Grannarna, snabbstart, svår | Torpet | vunnen vid snåret | 24:42 |
+| Vad | Som | Slut | Tid | Regler | Commit |
+|---|---|---|---|---|---|
+| Uppdrag 1, 2 och 3 i följd | Torpet | vunna | 8:52, 13:30, 7:36 | 25 | `ee42cfe` och de första rättningarna |
+| Uppdrag 7 Hallonsnåret | Torpet | vunnet | 19:12 | 25 | samma |
+| Uppdrag 9 Kaffebrist | Torpet | vunnet | 25:50 | 25 | `94233d0` |
+| Uppdrag 10 Total mobilisering | Torpet | vunnet | 36:01 | 25 | `94233d0` |
+| Grannarna, normal, med hallonsnåret | Torpet | förlorad vid snåret | 48:50 | 25 | `61be484`, från 20:47 med `8e6ba15` |
+| Myrbäcken, normal, med hallonsnåret | Storgården | förlorad vid snåret | 47:17 | 25 | omkring `ac39a8b` |
+| Grannarna, snabbstart, svår | Torpet | vunnen vid snåret | 24:42 | 25 | `d755f27` |
+| Slätten, snabbstart, normal | Storgården | förlorad vid snåret | 19:27 | 26 | `c88e178` |
+| Slätten, snabbstart, normal, från 24:15 i natt och regn | Torpet | vunnen vid snåret | 40:10 | 26 | `c88e178` och egna rättningar i vyn |
+| Hallonbacken, fyra datorer (tittat på) | – | avbruten | 2 h 17 min | 26 | `c88e178` |
 
-Allt är spelat med reglerna i version 25. Rosa, Ångpiskan, Höskrindan och Cykelkåren kom till main efteråt (version 26). Rättningarna gjordes efter hand, så uppdragen är spelade före de flesta av dem och snabbstarten efter nästan alla.
+Rättningarna gjordes efter hand, så uppdragen är spelade före de flesta av dem och snabbstarterna efter nästan alla. Rosa, Ångpiskan, Höskrindan och Cykelkåren kom med version 26, så dem har bara matcherna på Slätten.
 
 ## Det viktigaste, efter hur mycket det stör
 
@@ -238,9 +241,9 @@ Allt är spelat med reglerna i version 25. Rosa, Ångpiskan, Höskrindan och Cyk
 5. **Varningen för ett anfall syntes i tre sekunder** innan något om utrustning skrevs över den, och den räknade en grupp och inte anfallet: fem man blev över tjugo. *Rättat.*
 6. **Lanthandeln köper kaffe tills all ved är slut**, och bara en sak i taget. 23 koppar i förrådet och ett kök utan ved, eller verktyg som fattas för att man glömde byta tillbaka. Tre gånger på Myrbäcken. *Kräver en regeländring.*
 7. **Låset på en vara gäller bara husen som redan står.** I uppdrag 7 åt det nya kafferepet upp tio burkar spärrad sylt medan jag tittade på muren. *Kräver en regeländring.*
-8. **Brädorna är noll i fem minuter och ingen säger varför.** På Grannarna minut 20 blev allt timmer ved och all ved kaffe. Husen säger sitt när man klickar på dem, men ingen säger vilket man ska klicka på. *Kvar.*
+8. **Brädorna är noll i fem minuter och ingen säger varför.** På Grannarna minut 20 låg tio stockar färdiga hos skogshuggarna i tre minuter medan sågen stod tom: alla åtta bärarna gick med var sin fisk eller sitt vedträ. Detsamma på Myrbäcken minut 14:30 till 17:00. Husen säger sitt när man klickar på dem, men ingen sade vilket man skulle klicka på. *Rättat.* (Här stod först att allt timmer blev ved. Det var en gissning, och den var fel: jag spelade upp reprisen och tittade.)
 9. **Kaffepysslingen hamnar sist i logens kö**, bakom räfsorna man redan har beställt, och går inte att flytta fram. Kafferasten kommer ändå. *Kräver en regeländring.*
-10. **Pratbubblan ligger över det den talar om** när huset som är inringat står nere till höger (`s5-bubblan_over_logen.jpg`). *Kvar.*
+10. **Pratbubblan ligger över det den talar om** när huset som är inringat står nere till höger (`s5-bubblan_over_logen.jpg`). *Rättat.*
 
 ## Frågorna
 
@@ -251,6 +254,28 @@ Allt är spelat med reglerna i version 25. Rosa, Ångpiskan, Höskrindan och Cyk
 - **Ser man anfallet komma?** Ja i uppdrag 9, som är förebilden: "Fyra man går mot Rosteriet. De är där om en minut", med huset inringat. I de andra först efter rättningen av punkt 5.
 - **Känns slutet rätt?** Ja. Kameran går till platsen, en rad på skrivmaskin, sedan muren med kopparna. Dagboken minns rätt slag. Förlusten på Grannarna kändes rättvis, för jag hade sett den komma i fem minuter. Den på Myrbäcken gjorde det inte (punkt 2).
 
+## Tre frågor till
+
+**Går det att spela på natten och i regn?** Ja. På Slätten låste jag klockan till midnatt och regnet till det värsta (`--timme=0 --regn=1`) efter 24 minuter och spelade sexton minuter till vinst så. Folket är det ljusaste i bilden, dörrarna har lyktor, ringarna under grupperna syns, och jag räknade till elva av grannens i snåret innan jag anföll. Elva var det. Ingenting jag missade berodde på mörkret. `tools/lasbarhet.py` kördes inte, det här är bara ett par ögon.
+
+**Går det att förstå de nya enheterna?** Ja, utan att fråga någon. Kortet i Logen säger vad de är till för och i rött vad som fattas, och B på raden slår upp vägen dit: Höskrindan, hästen, Ladugården, tre klick. Första cykeln stod klar vid 11:40, Rosa vid 10:00 och Ångpiskan vid 12:50. Tre saker störde:
+
+- **De som tar två rekryter kommer aldrig ut om det finns räfsor i samma kö.** Rekryterna kommer en i taget, och räfsan bakom tar var och en. Brunte väntade i tio minuter med häst, skrinda och elva man på gården. Tog jag bort räfsorna ur kön kom han ut så fort två var inne. Kortet i Logen säger det nu. *Regeln är ett förslag nedan.*
+- **Höskrindan kommer ut utan ett enda skott** om gården inte plockar kårt. Raden säger varför, men först när den redan står där.
+- **"Alla på en gång" är inte samtidigt framme.** Cyklarna tog landsvägen och var två mot ett dussin långt före räfsorna.
+
+Och Rosa stannar vid höet, vems det än är. Det är hela hon, och det stod på kortet.
+
+**Klarar det fyra gårdar i två timmar?** Ja. Hallonbacken med fyra datorer gick i 2 timmar och 17 minuter utan krasch, och minnet stod still på omkring 1 575 MB från minut 80. Hacken mätte jag med `tools/matspelet.py`, i millisekunder per bildruta (hela bilden ihop, det 99 av 100 klarar, den värsta):
+
+| | Vanlig bild | 99 av 100 under | Den värsta |
+|---|---|---|---|
+| Ny match, zoom 0,7 | 3,6 | 10,1 | 12,1 |
+| Efter två timmar, nära (1,7) | 5,9 | 14,1 | 85,0 |
+| Efter två timmar, långt håll (0,2) | 6,8 | 16,6 | 19,5 |
+
+Den enda långa bildrutan är skräpsamlaren, var trettioandra sekund. Den kommer av datorn det mättes på och inte av spelet: .NET låter skräpet växa efter hur stort processorns cacheminne är, och servern har 260 MB. Med samma gräns som en bärbar dator har (8 MB, `DOTNET_GCgen0size=0x800000`) är den värsta 21,2. Inget är ändrat för det.
+
 ## Det roligaste
 
 - **Snabbstarten mot svår**, från 46 sekunder kvar till vinst. En lång rad räfsor kommer söderifrån, nio nya krattor står hemma och vägrar gå ("Inget kaffe kom. Står still en stund."), och snåret byter händer två gånger. Det är den match man ska visa en kompis först (`s5-fyrtiosex_sekunder.jpg`, `s5-inget_kaffe_kom.jpg`, `s5-vinst_svar.jpg`).
@@ -258,6 +283,8 @@ Allt är spelat med reglerna i version 25. Rosa, Ångpiskan, Höskrindan och Cyk
 - **Katten på bordet**: "Kurt Jonsson, slåtterkarl. Väntar. Det sitter en katt på bordet." Major: "Detta är ett nytt lågvattenmärke." (`s5-katt_pa_bordet.jpg`)
 - **"Det är så ägande uppstår."** Sixtens dagbok om hallonen (`s5-dagboken_vinst.jpg`).
 - Älgen som gick genom slaget, planet med FEL HATT, mejeribilen som inte saktar in (`s5-mjolkbilen_i_slaget.jpg`), kyrktiden, och epilogen.
+- **Klockan på Slätten** gick fram och tillbaka fem gånger på en kvart: 4:14, 5:31, 2:47, 3:18, 0:22. Rosa och Ångpiskan stod ensamma kvar när alla andra hade gått hem.
+- Bruntes hatt, cyklarna som ligger kvar i buskarna när de som åkte dem har gått hem, och Majors "Allt enligt plan, fast ingen har visat mig planen."
 
 ## Rättat
 
@@ -285,16 +312,27 @@ Allt är spelat med reglerna i version 25. Rosa, Ångpiskan, Höskrindan och Cyk
 | "Bärplockaren har gått ut" innan någon var utbildad, "Folket har gått till kafferepet" när ingen satt där, "arton återstår" av tjugo pannkakor när tre var klara, "när kvällen kommer" i ett uppdrag som tar slut nästa morgon | Raderna säger det som är sant |
 | Rådet om brunn, kvarn och bagarstuga stod framme i åtta sekunder | Tolv, minst |
 | I gryningen såg sjön ut som ett betonggolv (`s5-dimma_som_betong.jpg`) | Dimman är tunnare över öppet vatten |
+| Brädorna är noll och ingen säger varför | Har ett bygge väntat länge på en vara följer rådgivaren kedjan bakåt, högst två led, säger vilket hus det hänger på och varför, och ringar in det: spärrat, slut i marken, delas med ett annat hus, hinner inte, eller ligger färdigt och ingen hämtar (`sim/Advice/Shortage.cs`, `s5-varningen_i_kedjan.jpg`) |
+| Pratbubblan låg över det den talar om | Den ställer sig ovanför, bredvid, högre upp eller längre åt vänster, där det inringade är fritt. Ringarna från rådet och varningen räknas båda |
+| Två rutor på en gång när man pekade på en knapp i Lillstugan och byggfliken, den ena över ikonerna | En ruta. Namnet och kostnaden står i den |
+| Ett hus gick att ställa på en utstakad stig utan ett ord. I uppdrag 1 skar bagarstugan av vägen till kvarnen | "Det går bra, men stigen som ska trampas här bryts." Och: "stigen under huset försvinner", när den redan är trampad |
+| Ängen nekade ett hus fyra matcher i rad, för kanten syns bara när man håller i Ängen | Kanten ritas också när man håller i ett annat hus |
+| Uppdrag 3: "0 av 3" i fem minuter medan stenbackarna röjs | Målet räknar turerna: "36 turer kvar". Rutan säger hur många rutor som är röjda |
+| Uppdrag 10: kaffet tog slut på söndagen, och ingen hade sagt något på lördagen. Varningen kommer vid två koppar, och uppdraget börjar med 38 | Ett råd på lördagen: i morgon är lanthandeln stängd |
+| Samma annons om kyrkklockan i två tidningar i rad | Annonserna om hur det gick turas om från nummer till nummer |
+| Efter en förlust i snåret stod det "Spela igen", men inget om vad som avgjorde | Sixten eller Major säger en sak på slutets bild, ur det som hände: ingen soldat när de kom, färre, aldrig där, ingen sylt, eller att vi vann det sista slaget och gick därifrån |
+| "Vill du ta något av grannen är det nu" i uppdrag 5 och 7, där han inte har ett enda hus | Raderna sägs bara när han har hus på kartan. Annars: ät, och tillbaka till platsen |
+| F9 gjorde ingenting på slutets bild, där man helst vill tillbaka till snabbsparet | Den laddar |
+| Logen sade inte varför höskrindan aldrig kom | "Den tar två rekryter på en gång. Krattkompaniet i samma kö tar dem en och en." |
+| Mata skickade hem tolv man ur snåret | Kortet säger om kaffepysslingen kommer till dem eller om de går hem |
+| "16 vilar hemma" utan att säga hur länge | "Den första är tillbaka om 39 s." |
+| "Posta fyra man i hallonsnåret" medan tjugo av grannens stod där | Rådet är tyst när någon annan är i snåret |
 
 ## Kvar
 
-- **Punkt 8 och 10** i listan. En rådgivare som följer kedjan bakåt till det som fattas (brädor, timmer, skogshuggare) är ett eget steg. Bubblan flyttar sig redan i vissa lägen, men inte alltid.
-- **Två verktygstips på en gång** över Lillstugans knappar, det ena över ikonerna.
-- **Ett hus går att ställa på en planerad stig** utan att något säger till. I uppdrag 1 skar bagarstugan av vägen till kvarnen.
-- **Uppdrag 3** visar "0 av 3" i fem minuter medan stenbackarna röjs. Gårdsboken vet hur mycket som är kvar, målet gör det inte.
-- **Uppdrag 10** varnar inte för att kaffet tar slut över söndagen, som uppdrag 7 gör.
-- **Samma annons om kyrkklockan** i två tidningar i rad.
-- **Efter en förlust i snåret** står det "Spela igen", men inget om vad som avgjorde. Sixten kunde säga en sak: "Nästa gång: räfsor före bagarstugan."
+- **Råttfällan ser ut som ett knäckebröd** längst ner i arméfliken. Jag klickade på den och trodde att det var mat.
+- **Höskrindan utan kårt:** rådgivaren kunde säga det när den beställs, inte när den står still i snåret.
+- **Cyklarna kommer fram före alla andra** när man skickar allt på en gång. Rutan på cyklisterna kunde säga det.
 
 ## Det som kräver en regeländring
 
@@ -308,14 +346,16 @@ Ingenting av det här är ändrat. Det hör till balansen.
 | Låset på en vara är per hus. Nya hus är olåsta | Ett nytt hus ärver låset när alla andra hus på gården som tar varan har det |
 | Lanthandeln köper kaffe för all ved | Den stannar när förrådet har tillräckligt, som smedjan gör med `gear_enough`, eller lämnar några vedträn. Och "turas om", som i smedjan, mellan kaffe och verktyg |
 | Logens kö går strikt i ordning, så kaffepysslingen väntar bakom sex räfsor som saknar rekryter | Klick på en plats i kön flyttar den först, eller så går den som redan har allt förbi |
+| En enhet som tar två rekryter får aldrig två, för räfsorna bakom i kön tar dem en och en (Slätten, höskrindan i tio minuter) | Logen sparar rekryterna åt den som står först och bara saknar folk, som datorns loge redan gör (`FillOrders` i `sim/Military/GameState.Orders.cs`, `Arm` i `GameState.Computer.cs`). Då kan raden om det i kortet tas bort |
 | "Turas om" i smedjan gjorde tio syfingerborgar till av det sista järnet (uppdrag 9) | Hoppa över det som ingen i logens kö väntar på |
 
 ## Inte spelat
 
 - Uppdrag 4, 5, 6 och 8, och uppdragen med rättningarna på plats. De är provade av testerna, inte av mig.
 - Flera spelare, lag, lobby och repriser.
-- Skogstjärnen, Slätten och Hallonbacken, svårighet lätt, och svår utan snabbstart.
+- Skogstjärnen, svårighet lätt, och svår utan snabbstart. Hallonbacken har jag bara tittat på.
 - En hel vanlig match till vinst, eller en match som avgörs vid grannens bod.
-- De fyra nya enheterna. Och Storgården i mer än en match.
+- Slätten från början: båda matcherna där var snabbstarter.
+- Rättningarna i slutet av listan med regler nyare än version 26. Varningen om kedjan och rutorna är provade på skärmen, resten av testerna.
 - Ljudet: spelet är tyst när det körs så här.
 - Ingen människa har spelat. Jag läser fortare än en ny spelare och är aldrig otålig, men jag ser sämre och klickar i mörkret mellan bilderna.

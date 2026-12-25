@@ -153,6 +153,16 @@ public sealed class MatchMemory
         }
     }
 
+    /// <summary>
+    /// Första gången grannen stod ensam i hallonsnåret: när, hur många han var där och hur många vi hade sammanlagt. Bara de som kan
+    /// hålla snåret räknas, inte djuren, gubben eller den som bär kaffet.
+    /// </summary>
+    public (int Tick, int Theirs, int Ours)? TheyTookThicket { get; private set; }
+
+    /// <summary>Har vi stått ensamma där någon gång, och så länge att bara sylten fattades?</summary>
+    public bool HeldThicket { get; private set; }
+    public bool HadTheTime { get; private set; }
+
     /// <summary>Så många gånger spelaren har klickat på den egna Sixten eller Major. Räknas av vyn (Secrets), och finns inte i reprisen.</summary>
     public int Pokes { get; set; }
 
@@ -225,6 +235,7 @@ public sealed class MatchMemory
                 FirstSoldier = (s.TickCount, p.Unit);
                 break;
             }
+        if (s.TickCount % GameState.TicksPerSecond == 0) WatchThicket(s);
         if (s.TickCount % GameState.TicksPerSecond == 0 && _battles.Exists(b => !b.IsTold))
         {
             foreach (var b in _battles)
@@ -233,6 +244,21 @@ public sealed class MatchMemory
         }
         // Ett uppdrag slutar på sina mål. Grannens förråd kan vara tagna långt innan dess, och det som händer sedan hör till uppdraget.
         if (s.Mission is { } mission ? mission.Outcome != Sim.Campaign.MissionOutcome.Ongoing : s.Winner >= 0) OverAt = s.TickCount;
+    }
+
+    private void WatchThicket(GameState s)
+    {
+        if (s.ThicketHolder == Sim.Map.GameMap.NoOwner) return;
+        if (!s.AreEnemies(s.ThicketHolder, _me))
+        {
+            HeldThicket = true;
+            HadTheTime |= s.ThicketTicksLeft(_me) == 0;
+        }
+        else if (TheyTookThicket is null)
+        {
+            int Holding(Func<Person, bool> who) => s.People.Count(p => p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is { Recruits: > 0, Hero: false, Server: false } && who(p));
+            TheyTookThicket = (s.TickCount, Holding(p => p.Owner == s.ThicketHolder && s.IsAtThicket(p.Tile)), Holding(p => p.Owner == _me));
+        }
     }
 
     /// <summary>När matchen fick en vinnare, eller -1. Det som händer sedan hör inte till den.</summary>
