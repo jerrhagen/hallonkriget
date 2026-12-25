@@ -192,6 +192,8 @@ class Mouse:
     """En mus med tre knappar och hjul, som Android tror är en riktig med Bluetooth."""
 
     LEFT, RIGHT = 1, 2
+    SPEED = -7             # pekarens fart i Androids inställningar, -7 till 7. Så långsam tar den inga skutt
+    GAIN = 2 ** (SPEED / 4)  # så många punkter flyttas pilen för varje steg musen säger (VelocityControl i Android)
     SHAPE = [0x05, 1, 0x09, 2, 0xA1, 1, 0x09, 1, 0xA1, 0, 0x05, 9, 0x19, 1, 0x29, 3, 0x15, 0, 0x25, 1, 0x95, 3, 0x75, 1, 0x81, 2, 0x95, 1, 0x75, 5, 0x81, 3,
              0x05, 1, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 8, 0x95, 3, 0x81, 6, 0xC0, 0xC0]
 
@@ -207,23 +209,39 @@ class Mouse:
 
     def report(self, x: int = 0, y: int = 0, wheel: int = 0, rest: float = 0.03) -> None:
         self.say(command="report", report=[self.held, x & 255, y & 255, wheel & 255])
-        time.sleep(rest * patience)
+        # Väntan räknas inne i Android: stegen kommer i klump dit, och utan den ser det ut som en mus som rörs mycket fort.
+        self.say(command="delay", duration=round(rest * 1000))
+        time.sleep(rest)
 
-    def corner(self) -> None:
-        """Upp i hörnet, där man vet var den är. Den som rör en mus fort får den att gå längre (Android), så den går sakta."""
-        for _ in range(60):
-            self.report(-60, -60, rest=0.01)
+    @staticmethod
+    def place() -> tuple[float, float] | None:
+        """Var pilen är, enligt den senaste händelsen som Android skickade till spelet."""
+        seen = [(float(m[3]), float(m[1]), float(m[2]))
+                for m in re.finditer(r"xCursorPosition=([\d.]+), yCursorPosition=([\d.]+),.*age=([\d.]+)ms", shell("dumpsys input"))]
+        return min(seen)[1:] if seen else None
 
-    def move(self, x: int, y: int, step: int = 4) -> None:
-        count = max(1, max(abs(x), abs(y)) // step)
+    def go(self, x: int, y: int) -> None:
+        """Flyttar pilen dit. Den som rör en mus fort får pilen att gå längre, så hur långt ett steg räcker vet man först efteråt."""
+        self.push(8, 8)
+        for _ in range(12):
+            time.sleep(0.6 * patience)
+            here = self.place()
+            if here and abs(here[0] - x) <= 5 and abs(here[1] - y) <= 5:
+                return
+            if here:
+                self.push((x - here[0]) / self.GAIN * 0.9, (y - here[1]) / self.GAIN * 0.9)
+        raise Failure(f"musens pil kom inte fram till {x}, {y}: den är vid {here}")
+
+    def push(self, x: float, y: float) -> None:
+        count = max(1, round(max(abs(x), abs(y)) / 8))
         for i in range(1, count + 1):
-            self.report(x * i // count - x * (i - 1) // count, y * i // count - y * (i - 1) // count, rest=0.008)
+            self.report(round(x * i / count) - round(x * (i - 1) / count), round(y * i / count) - round(y * (i - 1) / count), rest=0.012)
 
-    def press(self, button: int, x: int = 0, y: int = 0) -> None:
+    def press(self, button: int, to: tuple[int, int] | None = None) -> None:
         self.held = button
         self.report(rest=0.2)
-        if x or y:
-            self.move(x, y)
+        if to:
+            self.go(*to)
         self.held = 0
         self.report(rest=0.3)
 
@@ -247,7 +265,7 @@ def try_out(apk: Path, folder: Path) -> list[str]:
         raise Failure("apk:n gick inte att installera: " + said.strip()[-400:])
     adb("root")
     time.sleep(3)
-    shell(f"run-as {APP} true; rm -rf {FILES}/spara; settings put system pointer_speed -7; settings put secure immersive_mode_confirmations confirmed")
+    shell(f"run-as {APP} true; rm -rf {FILES}/spara; settings put system pointer_speed {Mouse.SPEED}; settings put secure immersive_mode_confirmations confirmed")
     game.tell(f"Android {shell('getprop ro.build.version.release').strip()}, {shell('wm size').split()[-1]} punkter, {os.path.getsize(apk) / 1e6:.0f} MB apk")
 
     game.start("--meny")
@@ -314,12 +332,9 @@ def try_mouse(game: Game) -> None:
     shell("input keyevent BACK")
     mouse = Mouse()
     try:
-        mouse.corner()
-        before = game.picture("mus-hornet")
         x, y = spot(*COTTAGE)
-        mouse.move(x, y)
-        time.sleep(patience)
-        game.picture("mus-over-stugan")
+        mouse.go(x, y)
+        before = game.picture("mus-over-stugan")
         mouse.press(Mouse.LEFT)
         game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
         mouse.press(Mouse.RIGHT)
@@ -328,7 +343,7 @@ def try_mouse(game: Game) -> None:
         near = game.picture("mus-fore-hjulet")
         mouse.wheel(-4)
         game.answers("mus-hjulet", near, MAP, 12, "musens hjul zoomade inte")
-        mouse.press(Mouse.LEFT, 260, 160)
+        mouse.press(Mouse.LEFT, (x + 260, y + 160))
         game.picture("mus-drag")
         game.sound()
         game.tell("En mus väljer med vänster knapp, avbryter med höger, zoomar med hjulet och drar")
