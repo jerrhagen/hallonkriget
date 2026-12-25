@@ -79,6 +79,7 @@ class Gate:
     color: object = None
     inside: Callable | None = None   # inside(c, surface, u0, u1, v0, v1): det som syns i öppningen
     wall: str = "front"
+    infart: bool = False             # man kör rakt in, så porten ligger i marknivå som i ett öppet skjul
 
 
 @dataclass
@@ -1020,9 +1021,12 @@ def door_step(c: Sheet, s: Surface, u: float, w: float, v: float = 0) -> None:
 
 def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
     color = dorrfarg(c, pick(c, o.color) or c.f.door)
-    # Ett öppet skjul behöver ingen trappa, men en port gör det
-    if o.wall == "front" and o.v < 4 and (o.leaves or o.w > 70) and (b := c.i_hus()):
-        b.steg.append((s.at(o.u, 0), o.w / 2, 1))
+    # En port får en trappa när huset står högt. Ett öppet skjul står med öppningen i marknivå (HouseStand.cs)
+    if o.wall == "front" and o.v < 4 and (b := c.i_hus()):
+        if o.leaves and not o.infart:
+            b.steg.append((s.at(o.u, 0), o.w / 2, 1))
+        else:
+            b.oppen += [s.at(o.u - o.w / 2, 0), s.at(o.u + o.w / 2, 0)]
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     c.fill(_jig(c, s, u0 - 4, v0, u1 + 4, v1 + 5.5, 1.0), trim if o.leaves else c.f.raw, width=1.2)

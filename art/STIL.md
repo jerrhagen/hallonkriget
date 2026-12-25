@@ -120,7 +120,7 @@ with c.hus("bord", fot=ben, lutar=True): ...  # byggs som ett hus men har ingen 
 ```
 
 - `python art/bitprov.py kvarnen` visar bitarna i var sin färg. Titta på den när du har ritat ett hus: det som hör till väggen (en stege, en hylla, en skylt) ska ha husets färg, annars blir det kvar på marken när huset står högre.
-- Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och högst två trappstenar vid dörren läggs dit av spelet där de behövs.
+- Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och trappstenarna vid dörren läggs dit av spelet där de behövs. Ett öppet skjul (`Gate(leaves=0)`) får ingen trappa: det står med öppningen i marknivå. En port man kör in genom gör detsamma med `infart=True`.
 - I spelet, i den brantaste backen: `Vyprov --backe=kvarnen` (`CLAUDE.md`).
 
 ### Vad som ligger framför vad

@@ -19,7 +19,7 @@ public sealed partial class Doorway : Node2D
     private const float Beside = 26, Above = 44, Air = 7;
 
     private readonly Node2D _inside = new();
-    private readonly MeshInstance2D? _wall;
+    private readonly MeshInstance2D _wall;
     private readonly HouseStand _stand;
     private readonly PartSpec _door;
     private readonly Vector2 _corner, _holder;
@@ -40,12 +40,13 @@ public sealed partial class Doorway : Node2D
             new Rect2(right, top, Beside, sill - top),
         };
         var pieces = around.Select(r => r.Intersection(bit.Place)).Where(r => r.HasArea()).Select(r => bit with { Sheet = new Rect2(bit.Sheet.Position + r.Position - bit.At, r.Size), At = r.Position });
-        AddChild(_wall = new MeshInstance2D { Texture = art.Done, Mesh = stand.Picture(art.Look, pieces, art.Done.GetSize()), Position = new Vector2(0, stand.Front) - holder });
+        AddChild(_wall = new MeshInstance2D { Texture = art.Done, Position = new Vector2(0, stand.Front) - holder });
+        HouseStand.Give(_wall, stand.Picture(art.Look, pieces, art.Done.GetSize()));
         Visible = false;
     }
 
     /// <summary>Samma material som huset, så att fönstren intill är lika tända.</summary>
-    public Material? Wall { set => _wall!.Material = value; }
+    public Material? Wall { set => _wall.Material = value; }
 
     /// <summary>Tar emot någon på tröskeln.</summary>
     public void Take(Node2D walker)
@@ -88,7 +89,9 @@ public sealed partial class Doorway : Node2D
         MeshInstance2D Sorted(Texture2D sheet, HouseBit[] bits, float y)
         {
             y = Mathf.Max(y, stand.Front + 0.6f);
-            return new MeshInstance2D { Texture = sheet, Mesh = stand.Picture(art.Look, bits, sheet.GetSize(), y), Position = new Vector2(0, y) };
+            var node = new MeshInstance2D { Texture = sheet, Position = new Vector2(0, y) };
+            HouseStand.Give(node, stand.Picture(art.Look, bits, sheet.GetSize(), y));
+            return node;
         }
     }
 

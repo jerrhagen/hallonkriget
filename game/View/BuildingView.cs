@@ -311,20 +311,27 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     {
         var texture = art.Done;
         var bits = art.Look.Bits.Where((_, i) => Array.IndexOf(without, i) < 0);
-        var house = new MeshInstance2D { Texture = texture, Mesh = stand.Picture(art.Look, bits, texture.GetSize()), Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
+        var house = new MeshInstance2D { Texture = texture, Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
+        HouseStand.Give(house, stand.Picture(art.Look, bits, texture.GetSize()));
         if (stand.Foot() is { } foot) house.AddChild(Foot(foot));
         return house;
     }
 
     /// <summary>Foten under huset, bakom dess bild men i samma ordning bland det som står på kartan.</summary>
-    internal static MeshInstance2D Foot(Mesh? mesh) => new()
+    internal static MeshInstance2D Foot(Mesh? mesh)
     {
-        Mesh = mesh, Texture = HouseStand.Stone.Texture, TextureRepeat = TextureRepeatEnum.Enabled, Material = HouseLight.Unlit, ShowBehindParent = true,
-    };
+        var foot = new MeshInstance2D { Texture = HouseStand.Stone.Texture, TextureRepeat = TextureRepeatEnum.Enabled, Material = HouseLight.Unlit, ShowBehindParent = true };
+        HouseStand.Give(foot, mesh);
+        return foot;
+    }
 
     /// <summary>Något som ligger på marken på tomten: det tar samma skuggor och lampsken som gräset intill.</summary>
-    private static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades) =>
-        new Laid { Mesh = HouseStand.Laid(corner, place, fades), Texture = texture, Material = Daylight.OnGround, Position = corner };
+    private static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades)
+    {
+        var laid = new Laid { Texture = texture, Material = Daylight.OnGround, Position = corner };
+        HouseStand.Give(laid, HouseStand.Laid(corner, place, fades));
+        return laid;
+    }
 
     private sealed partial class Laid : MeshInstance2D, Lay.ILiftsItself
     {
