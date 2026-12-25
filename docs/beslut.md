@@ -57,6 +57,18 @@ Hela spelet spelat genom gränssnittet efter att balansen, måltiderna, klockan,
 - **Ett råd står minst tolv sekunder** innan nästa kommer, förut åtta.
 - **Dimman är tunnare över vatten.** Sjön speglar redan himlen i samma ton, och båda på en gång blev en platt grå yta.
 
+## 2026-12-25: Det som var kvar efter femte speltestet
+
+Listan under Kvar i `docs/speltest.md`, utom det som är regler. Bara vy, text och rådgivare.
+
+- **Rådgivaren följer kedjan bakåt högst två led** (`sim/Advice/Shortage.cs`). Han säger ett hus, det som det hänger på, och varför: spärrat, slut i marken, delas, hinner inte eller ligger färdigt utan att någon hämtar. Längre bak än så blir det en föreläsning. Varningen väntar tills orsaken själv har hållit i sig i 45 sekunder. Att räkna tiden sedan den senaste leveransen gick inte, för hantlangarna gör brädor för hand under tiden och då såg allt ut att röra sig. I tolv datormatcher på 40 minuter sade han det aldrig i onödan.
+- **Bubblan står aldrig på det han talar om.** Den prövar ovanför porträttet, bredvid, högre upp och längre åt vänster, och tar den första platsen där det inringade är fritt.
+- **En ruta när man pekar i panelen.** Lappen med namnet ovanför knappen är borta i Lillstugan och byggfliken, och namnet och kostnaden står i rutan. I Gårdsboken finns lappen kvar, för där visas ingen ruta.
+- **Målet som röjer mark räknas i turer** ("36 turer kvar"). En ruta är tolv turer, och i rutor stod talet still i flera minuter.
+- **Uppdrag 10 har ett råd på lördagen** i stället för en ny gräns i varningen. Uppdraget börjar med 38 koppar och dricker upp dem på söndagen, så inget rimligt tal hade varnat i tid.
+- **Efter en förlust vid snåret säger rådgivaren en enda sak** (`BattleReport.WhyLost`, raderna i `snaret_forlorat`). Det är alltid något som har hänt, med ett råd till nästa gång. Efter andra förluster står det som förut: där är det tydligt vad som togs.
+- **Skräpsamlarens långa bildruta är inte rättad.** Den värsta på 85 ms efter två timmar kommer av serverns stora cacheminne, som .NET går efter. Med en bärbar dators gräns är den 21 ms. `System.GC.Gen0Size` i `runtimeconfig` gör ingen skillnad i .NET 8; det gör bara miljövariabeln `DOTNET_GCgen0size`, och den bör användas när hack mäts på en server.
+
 ## 2026-12-24: Helheten (F7)
 
 Hela spelet granskat med färska ögon, med före och efter i bild: `docs/granskning/helheten.md`. Bara vy och text är ändrade. `sim/` och `net/` är orörda.

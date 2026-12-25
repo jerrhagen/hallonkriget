@@ -17,7 +17,7 @@ namespace Hallonkriget.Sim.Advice;
 /// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord. Men är så många soldater som ska ha
 /// rustats innan rådet är aktuellt, vilket slag de än är av. Turns är ett hus som ska turas om mellan recepten i stället för
 /// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart. NeighbourInThicket är
-/// vem hallonsnåret är hos när rådet är aktuellt: hos en granne, eller inte hos en granne. Utan det spelar det ingen roll.
+/// om en granne har folk i hallonsnåret när rådet är aktuellt, eller inte har det. Utan det spelar det ingen roll.
 /// UnderArms är så många soldater som ska finnas just nu, till skillnad från Men som räknar alla som någonsin har rustats.
 /// </summary>
 public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0)
@@ -27,7 +27,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
 
     /// <summary>Är det dags för rådet?</summary>
     public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) && (UnderArms == 0 || Soldiers(s, player) >= UnderArms) &&
-        (NeighbourInThicket is not { } taken || taken == (s.ThicketHolder != GameMap.NoOwner && s.AreEnemies(s.ThicketHolder, player)));
+        (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
         (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
@@ -79,6 +79,19 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         foreach (var p in s.People)
             if (p.Owner == player && p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false, Recruits: > 0 }) n++;
         return n;
+    }
+
+    /// <summary>
+    /// Håller en granne snåret, eller står grannens folk kvar i det medan någon annan också är där? I femte speltestet kom två
+    /// cyklister dit, ingen höll snåret så länge, och Major sade "posta fyra man" fast tjugo av grannens stod i ringen.
+    /// </summary>
+    private static bool IsNeighbourInThicket(GameState s, byte player)
+    {
+        if (s.ThicketHolder != GameMap.NoOwner) return s.AreEnemies(s.ThicketHolder, player);
+        if (!s.HasThicketVictory) return false;
+        foreach (var p in s.People)
+            if (p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, player)) return true;
+        return false;
     }
 
     private static int CalledUp(GameState s, byte player)

@@ -153,6 +153,12 @@ public partial class Hud : CanvasLayer
     /// <summary>Det rådgivaren just har varnat för, eller null.</summary>
     public Func<WarningKind?>? Warns;
 
+    /// <summary>Huset som varningen gäller, eller -1.</summary>
+    public Func<int>? WarnsAbout;
+
+    /// <summary>Huset i kedjan som ett bygge hänger på, medan rådgivaren talar om det.</summary>
+    public Building? WarnedHouse => Warns?.Invoke() == WarningKind.SiteWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
+
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -731,6 +737,7 @@ public partial class Hud : CanvasLayer
         if (Warns?.Invoke() is WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear)
             foreach (var b in MyBuildings)
                 if (b.Id != SelectedBuilding && b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken) yield return b;
+        if (WarnedHouse is { } waits && waits.Id != SelectedBuilding) yield return waits;
         if (Advice?.Invoke() is not { } advice) yield break;
         foreach (var b in MyBuildings)
             if (b.Id != SelectedBuilding && b.Stage == BuildingStage.Done && !b.IsTaken && ShouldTakeTurns(b)) yield return b;

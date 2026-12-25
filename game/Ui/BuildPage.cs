@@ -138,7 +138,7 @@ public partial class BuildPage : Page
         });
         Hud.Card.Explain(b, c =>
         {
-            c.Title(def.Name).About(BookTopic.Of(def)).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
+            c.Title(def.Name).About(BookTopic.Of(def)).Cost(def.Cost, toSpare: true).Line(Catalog.Describe(Hud.Data, def, Hud.IsUseful)).Line(Catalog.Needs(def));
             if (def.MorningTrades > 0) c.Recipe(def.Recipes[0]).Line($"Högst {def.MorningTrades} om dagen.");
             if (Hud.Tools.IsOneTooMany(def)) c.Line(def.MaxFor(Hud.Faction) == 1 ? "Det finns redan ett. Fler får man inte ha." : $"Det finns redan {NarratorLines.Word(def.MaxFor(Hud.Faction))}. Fler får man inte ha.", Style.Red);
             else
@@ -146,7 +146,7 @@ public partial class BuildPage : Page
                 if (def.MaxFor(Hud.Faction) is > 0 and var most) c.Line($"{Hud.MyBuildings.Count(x => x.Def == def)} av högst {most}.");
                 c.Line(Lacks(def) is { Length: > 0 } lacks ? $"Det fattas {lacks}. Ställs huset ut väntar bygget på det." : "", Style.Red);
             }
-        }, def.Name, def.Cost);
+        });
         return b;
     }
 

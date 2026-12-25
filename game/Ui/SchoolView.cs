@@ -133,7 +133,7 @@ public partial class SchoolView : VBoxContainer
             b.Dim = lacksTool;
             b.OnPress(() => _hud.Submit(CommandType.CancelTraining, place.School.Id, place.Index + 1));
             _hud.Card.Explain(b, c => c.Title(place.Profession.Name).Line(place.Taught ? "Lärs upp just nu." : "Klicka för att ta bort ur kön.")
-                .Line(lacksTool ? "Väntar på ett verktyg. De som inte behöver något går före." : "", Style.Red), place.Profession.Name);
+                .Line(lacksTool ? "Väntar på ett verktyg. De som inte behöver något går före." : "", Style.Red));
             _queue.AddChild(b);
         }
     }
@@ -175,7 +175,7 @@ public partial class SchoolView : VBoxContainer
             c.Line(Task(profession)).Line(profession.Role == PersonRole.Worker ? "" : "Skift ger fem.");
             if (Schools().Count > 0 && WithRoom(_hud, Schools()) is null) c.Line("Kön är full. Den blir kortare när någon är utlärd.", Style.Red);
             if (Schools().Count > 0 && _hud.State.Population(_hud.Me) >= _hud.State.Beds(_hud.Me)) c.Line("Ingen ledig säng. Bygg en bod.", Style.Red);
-        }, profession.Name);
+        });
         return b;
     }
 
