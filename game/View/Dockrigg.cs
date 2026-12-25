@@ -280,17 +280,16 @@ public static class DollLibrary
         for (int view = 0; view < DollViews.Count; view++)
         {
             if (!e.TryGetProperty(ViewNames[view], out var frames)) continue;
-            var all = new DollBone[frames.GetArrayLength()][];
-            int i = 0;
+            int i = 0, bonesEach = bones[view]!.Index.Count;
             var index = bones[view]!.Index;
+            var all = new DollBone[frames.GetArrayLength() * bonesEach];
             foreach (var frame in frames.EnumerateArray())
             {
-                var pose = new DollBone[only is null ? frame.GetArrayLength() : index.Count];
                 int j = 0;
-                foreach (var b in frame.EnumerateArray()) pose[only is null ? j++ : index[only[j++]]] = ReadBone(b);
-                all[i++] = pose;
+                foreach (var b in frame.EnumerateArray()) all[i + (only is null ? j++ : index[only[j++]])] = ReadBone(b);
+                i += bonesEach;
             }
-            m.Poses[view] = all;
+            m.Poses[view] = new DollPoses(all, bonesEach);
             if (only is not null)
             {
                 m.Moves[view] = new bool[index.Count];
@@ -386,6 +385,20 @@ public readonly record struct DollPiece(DollPart Part, float Scale, Vector2 Offs
 
 public readonly record struct DollBone(float Rotation, Vector2 Offset, Vector2 Scale);
 
+/// <summary>
+/// En rörelses bildrutor i en vy, efter varandra i en enda lista. Med en lista per bildruta blev det tvåhundratusen ting för
+/// skräpsamlaren att gå igenom.
+/// </summary>
+public sealed class DollPoses
+{
+    private readonly DollBone[] _all;
+    private readonly int _bones;
+
+    public DollPoses(DollBone[] all, int bones) => (_all, _bones) = (all, bones);
+
+    public System.ReadOnlySpan<DollBone> this[int frame] => new(_all, frame * _bones, _bones);
+}
+
 /// <summary>En plats i ritordningen. Far är armen och benet på bortre sidan, som ritas mörkare.</summary>
 public readonly record struct DollSlot(string Name, int Bone, bool Far);
 
@@ -439,7 +452,7 @@ public sealed class DollMotion
 
     /// <summary>Det som ska höras eller synas i en viss bildruta: mössan landar, tänderna fastnar i marken (PersonView.Konster.cs).</summary>
     public (int Frame, string Name)[] Cues { get; init; } = System.Array.Empty<(int, string)>();
-    public DollBone[]?[]?[] Poses { get; } = new DollBone[]?[]?[DollViews.Count];
+    public DollPoses?[] Poses { get; } = new DollPoses?[DollViews.Count];
 
     /// <summary>För en gest: benen den rör, per vy. Null för en hel rörelse.</summary>
     public bool[]?[] Moves { get; } = new bool[]?[DollViews.Count];

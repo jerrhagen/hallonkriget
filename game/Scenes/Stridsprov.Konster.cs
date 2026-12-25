@@ -15,6 +15,7 @@ namespace Hallonkriget.Game;
 ///
 ///     --visa=konster                 alla efter varandra, från sidan till vänster och snett framifrån till höger (ekipagen ensamma i mitten)
 ///     --visa=konster:rafsslag        bara dem som börjar så, eller flera med komma emellan
+///     --visa=konster --ett           ett par i taget, varannan från sidan och varannan på snedden, för en film som ses på en telefon (--zoom=2.8)
 ///     --visa=konster_strid           sexton mot sexton, åtta mot åtta med högafflar, skyttar och båda gubbarna (spelets egen fart och urval)
 ///
 /// --konster skriver ut varje konst i vilken strid som helst, med ticket och platsen i fönstret. --konster=60 spelar så många sekunder
@@ -63,6 +64,7 @@ public partial class Stridsprov
 
     private List<Act>? _acts;
     private int _act = -1, _actAt, _actTicks = 45;
+    private bool _onePair;
     private Label? _sign;
     private readonly List<(Group Star, Group Foil)> _pairs = new();
 
@@ -79,6 +81,7 @@ public partial class Stridsprov
         Ground(Terrain.Meadow, -14, -9, 14, 9);
         var wanted = name.Contains(':') ? name[(name.IndexOf(':') + 1)..].Split(',') : new[] { "" };
         _acts = Program.Where(a => wanted.Any(w => a.Motion.StartsWith(w))).ToList();
+        _onePair = args.ContainsKey("ett");
         if (args.TryGetValue("varje", out var each)) _actTicks = (int)(Number(each) * GameState.TicksPerSecond);
         Flourishes.Staged = v => _act >= 0 && _act < _acts.Count && _pairs.Any(p => p.Star.Members.Contains(v.Person.Id)) ? _acts[_act].Motion : null;
         return true;
@@ -118,6 +121,12 @@ public partial class Stridsprov
                 // De är stora och får stå ensamma i mitten
                 bool shoots = act.Unit is "vedkatapulten" or "hoskrindan";
                 Pair(act, At(shoots ? -2 : -1, 0), At(shoots ? 2 : 0, 0), East, wins, answers: !shoots);
+            }
+            else if (_onePair)
+            {
+                int wide = far ? 3 : 1;
+                bool side = _act % 2 == 0;
+                Pair(act, At(0, 0), At(wide, side ? 0 : wide), side ? East : SouthEast, wins);
             }
             else
             {
