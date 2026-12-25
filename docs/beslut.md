@@ -259,6 +259,16 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## 2026-12-25: Ett prov på Android (F42)
+
+Aron skrev att familjen är fyra men har två datorer, och frågade hur mycket arbete det är att få spelet att gå på en platta (en Lenovo Tab P11 Plus), om gränssnittet och styrningen behöver anpassas, om det går att bygga och installera, och om flerspelarläget fungerar mellan enheter. Svaret från den styrande sessionen, och det som görs:
+
+- **Först ett prov, inte en utgåva.** En apk som startar och går att spela med en Bluetooth-mus, så att vi vet om plattan orkar innan något läggs på pekstyrning. Den första utgåvan för Windows, Mac och Linux väntar inte på det.
+- **Det som är osäkert** är C# på Android (experimentellt i Godot 4.4), bildminnet (omkring 535 MB i en dator) och farten. Ingen kan prova på en riktig platta från en molnsession: Aron installerar och berättar.
+- **Datorn ändras inte.** Allt som är för plattan ligger bakom plattformen eller en inställning, och kontrollsummorna är desamma.
+- **Flerspelarläget** ska gå mellan platta och dator: plattan som gäst hos en värd på en dator i samma hem. Testerna körs också på en ARM-maskin, så att kontrollsummorna är bevisat lika där.
+- Miljön `hallonkriget` har fått `dl.google.com` tillagt, där Androids byggverktyg hämtas. Aron godkände det.
+
 ## Arons beslut 25 december 2026: liv i bilden och ljudet (F38–F41)
 
 Aron frågade efter idéer som gör grafiken, upplevelsen, effekterna, animationerna och ljudet bättre utan att ändra något i hur spelet fungerar. Av den styrande sessionens förslag ville han ha alla utom ett: "Angående dina idéer så vill jag ha alla, utom den med ceremonier som jag tycker verkar onödig." Taklagskransen görs alltså inte. Han lade till två egna:
