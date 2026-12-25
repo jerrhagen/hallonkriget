@@ -461,7 +461,7 @@ public sealed partial class GameState
     // ---- För nedskrivna byggordningar ----
 
     /// <summary>Platsen datorspelaren skulle välja för huset.</summary>
-    internal TilePoint? FindSpot(byte player, BuildingDef def) => HomeOf(player) is { } home ? FindSpot(player, def, home) : null;
+    internal TilePoint? FindSpot(byte player, BuildingDef def, int recipe = -1) => HomeOf(player) is { } home ? FindSpot(player, def, home, recipe) : null;
 
     /// <summary>Rutorna utan stig på vägen från husets dörr till stugan.</summary>
     internal List<TilePoint> PathHome(Building b)

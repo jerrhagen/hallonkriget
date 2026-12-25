@@ -221,6 +221,9 @@ public sealed class Advisor
     /// <summary>Huset som varningen gäller, eller -1.</summary>
     public int SubjectOf(WarningKind kind) => _subject[(int)kind];
 
+    /// <summary>Det som ett bygge hänger på när varningen om det gäller, annars null.</summary>
+    public Shortage? Shortage => Active.Contains(WarningKind.SiteWaits) ? _shortage : null;
+
     /// <summary>Lägena som gäller just nu, viktigast först, oavsett om de har varnats för.</summary>
     public List<WarningKind> Active { get; } = new();
 
