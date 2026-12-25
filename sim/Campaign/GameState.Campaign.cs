@@ -429,7 +429,7 @@ public sealed partial class GameState
                 break;
             case ConditionKind.Trades:
                 foreach (var b in _buildings)
-                    if (b.Owner == player && b.Def.IsTrade && b.SelectedRecipe >= 0 && b.Def.Recipes[b.SelectedRecipe].Out[0].Good == c.Index) n++;
+                    if (b.Owner == player && b.Def.IsTrade && Buys(b, c.Index)) n++;
                 break;
             case ConditionKind.Blocked:
                 foreach (var b in _buildings) if (b.Owner == player && b.IsBlocked(c.Index)) n++;
@@ -441,8 +441,8 @@ public sealed partial class GameState
             case ConditionKind.Gone: n = Mission is null ? 0 : WavesGone(Mission); break;
             // Mål nummer Count, räknat från ett.
             case ConditionKind.Goal: return Mission is not null && Progress(c.Count - 1).Met;
-            // Sekunder som spelaren har hållit hallonsnåret i en vanlig match.
-            case ConditionKind.Thicket: n = _players[player].ThicketTicks / TicksPerSecond; break;
+            // Sekunder på spelarens klocka vid hallonsnåret. Den som håller det nu har gjort som rådet säger, också om klockan väntar på sylten.
+            case ConditionKind.Thicket: n = ThicketHolder != GameMap.NoOwner && !AreEnemies(ThicketHolder, player) ? c.Count : _players[player].ThicketTicks / TicksPerSecond; break;
             case ConditionKind.Minute: n = TickCount / (60 * TicksPerSecond); break;
             // Rutor grusväg, lagda och beställda, och trängseln på den värsta av spelarens stigrutor.
             case ConditionKind.Gravel:
@@ -461,7 +461,7 @@ public sealed partial class GameState
     // ---- För nedskrivna byggordningar ----
 
     /// <summary>Platsen datorspelaren skulle välja för huset.</summary>
-    internal TilePoint? FindSpot(byte player, BuildingDef def) => HomeOf(player) is { } home ? FindSpot(player, def, home) : null;
+    internal TilePoint? FindSpot(byte player, BuildingDef def, int recipe = -1) => HomeOf(player) is { } home ? FindSpot(player, def, home, recipe) : null;
 
     /// <summary>Rutorna utan stig på vägen från husets dörr till stugan.</summary>
     internal List<TilePoint> PathHome(Building b)

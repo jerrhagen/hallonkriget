@@ -37,7 +37,7 @@
         "# Så tar kriget slut",
         "Det finns {=två} sätt att vinna.",
         "- Ta grannens alla förråd, det vill säga bodarna och boningshuset. Den som inte har något förråd kvar, och ingen soldat, har förlorat.",
-        "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden går medan bara dina soldater står där, och bakåt medan bara grannens gör det.",
+        "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden går från den första burken, medan bara dina soldater står där, och bakåt medan bara grannens gör det.",
         "Efteråt dricks det kaffe på gärdsgården. Vill man lämna hallonen utanför väljer man Bara bodarna innan matchen börjar."
       ]
     },
@@ -90,7 +90,7 @@
       "titel": "Kaffet och lanthandeln",
       "ingress": "Utan kaffe kommer inget nytt folk och ingen armé. Det går inte att odla i Småland.",
       "text": [
-        "Lanthandeln ska stå intill landsvägen och ha en handlare. Klicka på huset och välj vad som ska köpas och vad det ska betalas med. Sedan fortsätter handlaren tills du säger något annat. Lanthandeln har stängt på söndagar, så köp på lördagen.",
+        "Lanthandeln ska stå intill landsvägen och ha en handlare. Klicka på huset och välj vad som ska köpas och vad det ska betalas med, eller låt handlaren turas om mellan verktyg och kaffe. Handlaren slutar köpa när gården har nog, och lämnar {ord:trade.leave.ved} vedträn åt köket. Lanthandeln har stängt på söndagar, så köp på lördagen.",
         "# Torpets utväg",
         "Rosteriet står på gården från början och gör {ord:buildings.rosteriet.recipes.0.out.surrogatkaffe} koppar surrogat av säd. I Lillstugan går det åt {ord:buildings.lillstugan.school.pay.1.surrogatkaffe} koppar i stället för en. På rasten är det bättre än ingenting.",
         "# Storgårdens utväg",
@@ -102,7 +102,7 @@
       "titel": "Armén",
       "ingress": "Soldaten är en rekryt som har fått något att hålla i.",
       "text": [
-        "Rekryterna lärs upp i Lillstugan och går till logen. Utrustningen bärs dit från verkstäderna. Klicka på logen och beställ, ett klick för varje man. Håller du skift blir det {=fem}. Kön går ut när rekryterna och sakerna finns på plats.",
+        "Rekryterna lärs upp i Lillstugan och går till logen. Utrustningen bärs dit från verkstäderna. Klicka på logen och beställ, ett klick för varje man. Håller du skift blir det {=fem}. Kön går ut när rekryterna och sakerna finns på plats, en av varje i tur och ordning. En maskin som bara saknar folk går före.",
         "En grupp är högst {units.rules.group_max} man. Välj den med vänster musknapp och ge order med höger. Drar du ut en ruta väljer du alla grupper i den. Grupper som får samma order går i den långsammastes takt."
       ]
     },
@@ -170,7 +170,15 @@
       "titel": "Kartorna",
       "ingress": "{Ord:antal.kartor} ställen att vara osams på.",
       "text": [
-        "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=tre} kvart. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas. Kullarna står likadant vid alla gårdar, och över berg i dagen går ingen."
+        "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas. Kullarna står likadant vid alla gårdar, och över berg i dagen går ingen.",
+        "# Hur jämnt är det?",
+        "Datorn har spelat mot sig själv {=tusen} gånger på varje karta, och {=fyrahundra} på Hallonbacken. Så många av {=hundra} vann Torpet:",
+        "- Grannarna {=52}, med snabbstart {=50}",
+        "- Slätten {=54}, med snabbstart {=49}",
+        "- Skogstjärnen {=49}, med snabbstart {=52}",
+        "- Myrbäcken {=52}, med snabbstart {=49}",
+        "- Hallonbacken {=56}, med snabbstart {=49}",
+        "En svår dator vinner {=fyra} gånger av {=fem} mot en normal, och en normal {=sex} av {=sju} mot en lätt. Den som gör som rådgivaren säger vinner ungefär {=två} matcher av {=fem} på normal och {=fyra} av {=fem} på lätt."
       ]
     },
     {

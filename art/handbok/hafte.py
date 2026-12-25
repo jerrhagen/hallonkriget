@@ -469,13 +469,21 @@ class Hafte:
             k = self.bilder.lagg("karta-" + m["id"], lambda: kartor.rita(m["rows"], m["starts"], round(b * PUNKTER), m.get("thicket"), m.get("heights")), b, 90, 90)
             gardar = f'{len(m["starts"])} gårdar'
             return (f'<div class="karta"><span class="bild {k}" role="img" aria-label="{m["name"]}" style="width:{b}mm;height:{b * m["height"] / m["width"]:.1f}mm"></span>'
-                    f'<h2>{self.text(m["name"])} <span class="matt">{gardar}, {m["width"]} × {m["height"]} rutor</span></h2><p>{self.text(m["about"])}</p></div>')
+                    f'<h2>{self.text(m["name"])} <span class="matt">{gardar}, {m["width"]} × {m["height"]}</span></h2><p>{self.text(m["about"])}</p></div>')
         ordning = sorted(self.d["maps"], key=lambda k: k["height"] / k["width"])
         hoger = [k for k in ordning if k["height"] >= k["width"]]
         vanster = [k for k in ordning if k["height"] < k["width"]]
-        return (self.kapitel("kartorna") + f'<div style="font-size:8.8pt;line-height:11pt;margin-bottom:3mm">{self.stycken(self.kap["kartorna"]["lines"])}</div>'
-                f'<div style="display:grid;grid-template-columns:54mm 59mm;column-gap:11mm"><div style="display:grid;gap:3mm;align-content:start">{"".join(karta(k, 54) for k in vanster)}</div>'
-                f'<div style="display:grid;gap:3mm;align-content:start">{"".join(karta(k, 59) for k in hoger)}</div></div>')
+        # Först det om kartorna, sedan de fem, och till höger hur jämna de är: punkterna blir en tabell med vanlig start och snabbstart.
+        rader = self.kap["kartorna"]["lines"]
+        jamnt = next(i for i, r in enumerate(rader) if r.startswith("# "))
+        tal = [re.fullmatch(r"- (\S+) (\d+), med snabbstart (\d+)", r) for r in rader]
+        tabell = "".join(f'<tr><td>{self.text(t[1])}</td><td class="tal">{t[2]}</td><td class="tal">{t[3]}</td></tr>' for t in tal if t)
+        text = [r for r, t in zip(rader, tal) if not t]
+        fore, efter = self.stycken(text[jamnt:-1]), self.stycken(text[-1:])
+        return (self.kapitel("kartorna") + f'<div style="font-size:8.8pt;line-height:11pt;margin-bottom:3mm">{self.stycken(rader[:jamnt])}</div>'
+                f'<div style="display:grid;grid-template-columns:42mm 42mm 31mm;column-gap:4.5mm"><div style="display:grid;gap:3mm;align-content:start">{"".join(karta(k, 42) for k in vanster)}</div>'
+                f'<div style="display:grid;gap:3mm;align-content:start">{"".join(karta(k, 42) for k in hoger)}</div>'
+                f'<div style="font-size:8.6pt;line-height:10.8pt">{fore}<table class="smal" style="margin:1.5mm 0 2.5mm"><tr><th></th><th class="tal">Vanlig</th><th class="tal">Snabb</th></tr>{tabell}</table>{efter}</div></div>')
 
     def kampanjen(self) -> str:
         k = self.kap["tillsammans"]

@@ -105,4 +105,48 @@ public class OrderTests
         farm.RunUntil(() => barn.IsTaken, 1200, "logen är tagen");
         Assert.Empty(barn.Orders);
     }
+
+    /// <summary>Kaffedrängen vill bara ha en rekryt. Förut väntade han bakom sex räfsor som tog dem en i taget.</summary>
+    [Fact]
+    public void TheQueueGoesRoundWhenTheMenComeOneAtATime()
+    {
+        var (farm, barn) = Start();
+        int server = TestData.Game.Unit("kaffedrangen").Index;
+        farm.Put(barn, "rafsa", 6);
+        farm.Command(CommandType.OrderUnits, barn.Id, Rake, 6);
+        farm.Command(CommandType.OrderUnits, barn.Id, server, 1);
+        Recruits(farm, barn, 1);
+        farm.Run(20);
+        Assert.Equal((1, 0), (Count(farm, Rake), Count(farm, server)));
+        farm.State.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
+        farm.RunUntil(() => Count(farm, server) == 1, 200, "kaffedrängen");
+        Assert.Equal(new[] { new UnitOrder(Rake, 5) }, barn.Orders);
+    }
+
+    /// <summary>Femte speltestet: hästen och skrindan stod klara i tre minuter medan räfsorna bakom tog rekryterna en i taget.</summary>
+    [Fact]
+    public void RecruitsAreSavedForTheMachineThatOnlyLacksMen()
+    {
+        var (farm, barn) = Start();
+        int machine = TestData.Game.Unit("vedkatapulten").Index;
+        farm.Put(barn, "rafsa", 3);
+        farm.Command(CommandType.OrderUnits, barn.Id, Rake, 3);
+        farm.Command(CommandType.OrderUnits, barn.Id, machine, 1);
+        // Utan katapulten går räfsorna först.
+        Assert.Equal(-1, farm.State.SavingFor(barn));
+        Recruits(farm, barn, 1);
+        farm.Run(20);
+        Assert.Equal(1, Count(farm, Rake));
+
+        farm.Put(barn, "vedkatapult", 1);
+        Assert.Equal(machine, farm.State.SavingFor(barn));
+        Recruits(farm, barn, 1);
+        farm.Run(50);
+        Assert.Equal((1, 0), (Count(farm, Rake), Count(farm, machine)));
+        farm.State.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
+        farm.RunUntil(() => Count(farm, machine) == 1, 200, "katapulten");
+        Assert.Equal(new[] { new UnitOrder(Rake, 2) }, barn.Orders);
+        farm.State.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
+        farm.RunUntil(() => Count(farm, Rake) == 2, 200, "räfsorna fortsätter");
+    }
 }

@@ -20,8 +20,8 @@ namespace Hallonkriget.Sim;
 /// </summary>
 public sealed partial class GameState
 {
-    /// <summary>Så stor del av tiden, i procent, får en granne ha hållit snåret innan datorn släpper det andra.</summary>
-    private const int WorriedPercent = 30, DesperatePercent = 60;
+    /// <summary>Den som har hållit snåret så stor del av tiden, i procent, biter sig fast.</summary>
+    private const int NearlyPercent = 60;
 
     /// <summary>Så nära den som står vid snåret går vakten över från marsch till anfall.</summary>
     private const int ReadyTiles = 8;
@@ -34,7 +34,7 @@ public sealed partial class GameState
         int rival = RivalClock(player.Id), need = Data.Thicket!.HoldTicks;
         // Den som inte anfaller först ställer sig inte där först heller.
         if (!level.Attacks && rival == 0 && !ai.WasAttacked && ai.Guard.Count == 0 && (level.AttacksAfter == 0 || TickCount < level.AttacksAfter)) return;
-        bool worried = rival * 100 >= need * WorriedPercent, desperate = rival * 100 >= need * DesperatePercent;
+        bool worried = rival * 100 >= need * level.WorriedPercent, desperate = level.DesperatePercent > 0 && rival * 100 >= need * level.DesperatePercent;
         if (worried && (ThicketHolder == GameMap.NoOwner || AreEnemies(ThicketHolder, player.Id))) CallToArms(player, ai, level, home);
 
         // De som är där, vems de än är, räknat i räfsor.
@@ -71,7 +71,10 @@ public sealed partial class GameState
         // där och har blivit för få går hem och kommer tillbaka när de är fler, i stället för att gå åt en och en.
         bool enough = guards + atHome >= wanted && (worried || ending || wanted <= guard * Rake * plan.Thicket.MostPercent / 100);
         // Under ett anfall håller armén ihop. Delad i två räcker den varken till grannens loge eller till snåret.
-        bool goes = (enough && !ai.Attacking && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
+        // Den som är överrumplad behåller sin första trupp hemma tills den är fulltalig: annars stod sex av de nio första räfsorna vid
+        // snåret när grannens tio kom till logen, och de var hemma igen först när gården var slagen.
+        bool atHomeFirst = ai.Behind && !ai.StoodReady && !worried;
+        bool goes = (enough && !ai.Attacking && !atHomeFirst && TickCount - ai.AttackedAt >= CalmTicks) || desperate;
         if (goes && guards < wanted) SendGuards(player.Id, ai, home, wanted - guards, middle);
         else if (!goes && foes > guards && guards > 0 && !worried && !ending)
         {
@@ -112,7 +115,7 @@ public sealed partial class GameState
     private const int CalmTicks = 30 * TicksPerSecond;
 
     /// <summary>Har gården hållit snåret så länge att det lönar sig att bita sig fast?</summary>
-    private bool IsNearlyOurs(byte player) => HasThicketVictory && _players[player].ThicketTicks * 100 >= Data.Thicket!.HoldTicks * DesperatePercent;
+    private bool IsNearlyOurs(byte player) => HasThicketVictory && _players[player].ThicketTicks * 100 >= Data.Thicket!.HoldTicks * NearlyPercent;
 
     /// <summary>Gården är anfallen: vakten går hem, och slåss sedan som de andra. Den som snart har vunnit står kvar.</summary>
     private void CallGuardsHome(byte player, ComputerState ai)

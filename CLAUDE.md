@@ -56,6 +56,8 @@ dotnet run --project sim.cli -c Release -- dator 1000 normal   # dator mot dator
 dotnet run --project sim.cli -c Release -- dator 400 svar normal   # svår mot normal
 dotnet run --project sim.cli -- hojder myrbacken --bild=/tmp/myrbacken.ppm   # kartans höjder i siffror och som skuggad bild (utan namn: alla kartor)
 dotnet run --project sim.cli -c Release -- startplatser alla 200   # är kartorna rättvisa? Vinstandel per startplats och per läger (slatten 400 för en karta, --snabb för snabbstart; mät om när reglerna eller datorn ändras; --karta skriver bara ut kartan som text)
+dotnet run --project sim.cli -c Release -- startplatser hallonbacken --marscher   # hur långt det är mellan gårdarna och till snåret, utan matcher
+dotnet run --project sim.cli -c Release -- nyborjare 200 normal --karta=slatten   # en låtsad nybörjare som gör som rådgivaren säger, mot datorn: ska vinna minst en av tre på normal och två av tre på lätt
 dotnet run --project sim.cli -c Release -- prestanda tick   # vad ett tick kostar, del för del, i en lång match (strid: 60 mot 60, ladda: spara och ladda, start; summor: kontrollsummor ur 20 matcher, lika före och efter betyder att reglerna är desamma)
 python tools/matspelet.py --mot ../main/game   # bildrutor och minne i menyn, en ny match och på långt håll, före och efter (se docs/beslut.md, Prestanda; --natt mäter klockan elva på kvällen i regn)
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
