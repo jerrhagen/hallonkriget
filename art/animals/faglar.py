@@ -158,7 +158,15 @@ def honans(ror: dict) -> None:
         k, s = ("vinge", 1) if p.vy == "fram" else ("vinge2", -1)
         p.vrid(k, s * (60 - 95 * a))
 
-    for k, r in {"ga": _vagga(), "vila": vila, "ata": pickar, "sova": sover, "sla": kastar}.items():
+    def hotar(p, t):
+        """I närstrid: uppburrad, med vingarna ut, och hon trampar."""
+        p.lagg("huvud", 2 * math.sin(TAU * t * 2), 0, hall(p) * 3 * nyckla((t * 2) % 1, (0, 0), (0.2, 1), (0.5, 0), (1, 0)))
+        for k, d in (("ben1", 0.0), ("ben2", 0.5)):
+            p.skala(k, 1, 1 - 0.22 * max(0, math.sin(TAU * (t * 3 + d))))
+        for k, s in (("vinge", 1), ("vinge2", -1)):
+            p.lagg(k, s * (30 + 13 * math.sin(TAU * t * 4)))
+
+    for k, r in {"ga": _vagga(), "vila": vila, "ata": pickar, "sova": sover, "sla": kastar, "hotar": hotar}.items():
         ror[k].rita = haller(ror[k].rita, r)
 
 
@@ -318,5 +326,16 @@ def gasens(ror: dict) -> None:
             p.lagg(k, s * (24 + 62 * a + slag))
             p.skala(k, 1, 1 + 0.35 * a)
 
-    for k, r in {"ga": _vagga(0.2, 0.3, 6.5, 1.6, 1.6, 0.8), "vila": vila, "ata": betar, "sla": vaser}.items():
+    def hotar(p, t):
+        """Mellan huggen: halsen lågt, vingarna ut, och hon trampar."""
+        orm, h = math.sin(TAU * t * 2), hall(p)
+        nicka(p, 5 * orm, 2.5 * orm, (10 if h > 0 else 6))
+        p.skala("huvud", 1 + (0.09 if h > 0 else -0.03), 1 + (0.09 if h > 0 else -0.03))
+        for k, f in (("ben1", 0.0), ("ben2", 0.5)):
+            p.skala(k, 1, 1 - 0.2 * max(0, math.sin(TAU * (t * 3 + f))))
+        for k, s in (("vinge", 1), ("vinge2", -1)):
+            p.lagg(k, s * (58 + 11 * math.sin(TAU * t * 4)))
+            p.skala(k, 1, 1.2)
+
+    for k, r in {"ga": _vagga(0.2, 0.3, 6.5, 1.6, 1.6, 0.8), "vila": vila, "ata": betar, "sla": vaser, "hotar": hotar}.items():
         ror[k].rita = haller(ror[k].rita, r)

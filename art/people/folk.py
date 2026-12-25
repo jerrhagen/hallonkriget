@@ -496,12 +496,12 @@ def _samla() -> None:
     _folk("t_skytt", Sida(_t("#a5894f", lapp="#5f7c96", balte="#4a3424", snore=False), "kork", PYSSLING), "fri", "knuffa", "heja")
     _folk("t_skytt_2", Sida(_t("#a5553f"), "notskal", PYSSLING), "fri", "knuffa", "heja")
 
-    # De som följer med på kon, mattpiskaren, skrindan och cyklarna (art/animals/armedjur.py)
+    # De som följer med på kon, mattpiskaren, skrindan och cyklarna (art/animals/armedjur.py). Cyklisterna slåss också till fots.
     _folk("t_kodrivare", Sida(_t("#6d9484", rutigt("#d9e0cc", 7, 1.4), byxor="#6b4a3a", lapp="#d8ab4e"), "duk_gul", P_LITEN), "fri", "rida_locka", "rida_locka", verktyg="hospo")
     _folk("t_eldare", Sida(_t("#7b6a58", byxor="#3f3b39", flott=True, flottfarg="#2b2826", scarf="#a5553f", bar_arm=True), "vedskiva", PYSSLING), "fri", "mata", "heja", verktyg="vedtra")
     _folk("s_kusk", Sida(_k(BLUS, farg="#d9d3c4", byxor="#6a655c", vast="#4a5a70", bindel=True, scarf="#3f66a0"), "filthatt_gra", RUND), "fri", "kora", "kora")
-    _folk("s_cyklist", Sida(Drakt("#3a3d46", byxor="#3a3d46", krage="#fbf7ec", knappar="#d6c9a4", sko="#26241f", bindel=True), "batmossa", POJKE), "fri", "cykla", "cykla_sla")
-    _folk("s_cyklist_2", Sida(_k(BLUS, farg="#7f93a8", skor="kanga", strumpa="#c9c2b2"), "batmossa", MANNISKA), "fri", "cykla", "cykla_sla")
+    _folk("s_cyklist", Sida(Drakt("#3a3d46", byxor="#3a3d46", krage="#fbf7ec", knappar="#d6c9a4", sko="#26241f", bindel=True), "batmossa", POJKE), "vapen", "rafsslag", "rafsslag", verktyg="rafsa")
+    _folk("s_cyklist_2", Sida(_k(BLUS, farg="#7f93a8", skor="kanga", strumpa="#c9c2b2"), "batmossa", MANNISKA), "vapen", "rafsslag", "rafsslag", verktyg="rafsa")
 
     # Lösa delar som spelet sätter dit
     RIGG.del_("vara_agg", A.stort_agg, 100)

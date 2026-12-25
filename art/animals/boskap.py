@@ -144,10 +144,10 @@ def _svansen(s=9.0, fart=2):
     return rita
 
 
-def _stoter(langd=7.0, nick=4.0):
+def _stoter(langd=7.0, nick=4.0, sats=0.6):
     """På med huvudet före."""
     def rita(p: Pose, t: float):
-        a = nyckla(t, (0, 0.0), (0.28, -0.6), (0.5, 1.0), (0.7, 0.8), (1, 0))
+        a = nyckla(t, (0, 0.0), (0.28, -sats), (0.5, 1.0), (0.7, 0.8), (1, 0))
         h = hall(p)
         p.lagg("kropp", 0, 0, h * langd * a)
         for k in ("ben1", "ben2", "ben3", "ben4"):
@@ -156,9 +156,17 @@ def _stoter(langd=7.0, nick=4.0):
     return rita
 
 
+def _bokar(p: Pose, t: float) -> None:
+    """Suggan mellan stötarna: trynet i backen och ena klöven som krafsar."""
+    skrap = nyckla((t * 3) % 1, (0, 0.0), (0.3, 1.0), (0.75, -1.0), (1, 0.0))
+    p.lagg("huvud", 2 * math.sin(TAU * t * 2), 0, 8 + 1.5 * math.sin(TAU * t * 4))
+    fot(p, "ben1", 0.12 * skrap, 0.08 + 0.06 * skrap)
+    _svansen(14, 3)(p, t)
+
+
 def grisens(ror: dict, stor=False) -> None:
     rakt = {"ga": gang(0.15, 0.3, 2.4, 1.2, 1.0, inat=2, nick=1.1, mer=_svansen()), "vila": sta(1.0, 0.6, mer=_svansen()), "ata": beta(13 if not stor else 17, 1.0, mer=_svansen()),
-            "sla": _stoter(7 if not stor else 11), "galopp": gang(0.2, 0.4, 3.0, 1.6, 4.0, inat=2, nick=2.0, mer=_svansen(14)), "storma": sprang(0.28, 10, 0.4, 0.05, mer=_svansen(16))}
+            "sla": _stoter(7) if not stor else _stoter(8, 6, 0.2), "hotar": _bokar, "galopp": gang(0.2, 0.4, 3.0, 1.6, 4.0, inat=2, nick=2.0, mer=_svansen(14)), "storma": sprang(0.28, 10, 0.4, 0.05, mer=_svansen(16))}
     for k, r in rakt.items():
         if k in ror:
             ror[k].rita = haller(ror[k].rita, r)
@@ -295,8 +303,8 @@ def kons(ror: dict) -> None:
 
 def stangar(p: Pose, t: float) -> None:
     """Sänker hornen, tar ett kliv och lyfter."""
-    a = nyckla(t, (0, 0.0), (0.26, -0.5), (0.48, 1.0), (0.66, 0.8), (1, 0.0))
-    ner = nyckla(t, (0, 0.0), (0.3, 1.0), (0.42, 1.0), (0.56, -0.8), (0.74, -0.6), (1, 0.0))
+    a = nyckla(t, (0, 0.0), (0.26, -0.3), (0.48, 1.0), (0.66, 0.9), (1, 0.0))
+    ner = nyckla(t, (0, 0.6), (0.26, 1.0), (0.42, 1.0), (0.56, -0.9), (0.74, -0.7), (1, 0.6))
     h = hall(p)
     p.lagg("kropp", 0, 0, h * 8 * a)
     for k in ("ben1", "ben2"):
@@ -305,6 +313,15 @@ def stangar(p: Pose, t: float) -> None:
         fot(p, k, -0.09 * a)
     p.lagg("huvud", 0, 0, (17 if h > 0 else 9) * ner + (4 if h > 0 else -2) * a)
     p.lagg("svans", 24 * a)
+
+
+def krafsar(p: Pose, t: float) -> None:
+    """Mellan stötarna: hornen lågt, och ena framklöven krafsar i backen."""
+    skrap = nyckla((t * 3) % 1, (0, 0.0), (0.3, 1.0), (0.75, -1.0), (1, 0.0))
+    h = hall(p)
+    p.lagg("huvud", 1.5 * math.sin(TAU * t), 0, 12 if h > 0 else 6)
+    fot(p, "ben1", 0.12 * skrap, 0.08 + 0.06 * skrap)
+    p.lagg("svans", 20 * math.sin(TAU * t * 2))
 
 
 def vagrar(p: Pose, t: float) -> None:

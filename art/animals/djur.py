@@ -143,6 +143,17 @@ def _hona_pick(p: Pose, t: float):
     p.vrid("huvud", 48 * n)
 
 
+def _hona_hotar(p: Pose, t: float):
+    """I närstrid: uppburrad, med vingarna ut och näbben före, och hon trampar."""
+    f = math.sin(TAU * t * 2)
+    p.vrid("kropp", 7 + 2 * f)
+    for k, d in (("ben1", 0.0), ("ben2", 0.5)):
+        p.vrid(k, -7 - 2 * f)
+        p.skala(k, 1, 1 - 0.22 * max(0, math.sin(TAU * (t * 3 + d))))
+    p.lagg("huvud", 10 + 9 * nyckla((t * 2) % 1, (0, 0), (0.2, 1), (0.5, 0), (1, 0)), 2, 1)
+    p.vrid("vinge", 34 + 14 * math.sin(TAU * t * 4))
+
+
 def _hona_kast(p: Pose, t: float):
     a = nyckla(t, (0, 0.0), (0.3, -1.0), (0.42, -1.0), (0.58, 1.2), (0.8, 0.6), (1, 0))
     p.vrid("kropp", 9 * a)
@@ -166,7 +177,7 @@ def _hona():
         "vinge": ("kropp", (4, -20), _hona_vinge(v)),
         "verktyg": ("vinge", (-16, -15), None),
     }
-    ror = {"ga": Rorelse(_fagel_ga(), 6, 26), "vila": Rorelse(_hona_vila, 24, fart=8), "ata": Rorelse(_hona_pick, 14), "sova": Rorelse(_hona_sova, 40, fart=8),
+    ror = {"ga": Rorelse(_fagel_ga(), 6, 26), "vila": Rorelse(_hona_vila, 24, fart=8), "ata": Rorelse(_hona_pick, 14), "sova": Rorelse(_hona_sova, 40, fart=8), "hotar": Rorelse(_hona_hotar, 24),
            "sla": Rorelse(_hona_kast, 10, om=False, verktyg="agg", verktyg_till=5, slag=5)}
     brun = "hona_brun"
     byt = {"kropp": _hona_kropp(brun), "huvud": _hona_huvud(brun), "vinge": _hona_vinge(brun)}
@@ -284,6 +295,16 @@ def _gas():
         p.lagg("huvud", 22 + 48 * a, 7 * a, 2 * a)
         p.vrid("vinge", 25 + 55 * a + 10 * math.sin(TAU * t * 3))
 
+    def hotar(p, t):
+        """Mellan huggen: halsen lågt och framåt som en orm, vingarna ut, och hon trampar."""
+        orm = math.sin(TAU * t * 2)
+        p.vrid("kropp", -2 + 1.5 * orm)
+        for k, f in (("ben1", 0.0), ("ben2", 0.5)):
+            p.vrid(k, 2 - 1.5 * orm)
+            p.skala(k, 1, 1 - 0.2 * max(0, math.sin(TAU * (t * 3 + f))))
+        p.lagg("huvud", 46 + 7 * orm, 5 + 2 * orm, 1)
+        p.vrid("vinge", 54 + 12 * math.sin(TAU * t * 4))
+
     delar = {
         "kropp": (None, (0, -14), _gaskropp(GAS)),
         "ben1": ("kropp", (3, -14), _fagelben(3, "#e08a3a", -14, 1.4)),
@@ -297,7 +318,7 @@ def _gas():
     marten = {"kropp": _gaskropp(GAS, BRUNGAS), "vinge": _gasvinge("#7d6b55"), "huvud": _gashuvud(GAS, BRUNGAS), "band": band} | faglar.gasbyten(GAS, BRUNGAS, BRUNGAS, "#7d6b55") | faglar.HALSDUK
     gra = {"kropp": _gaskropp(GRAGAS), "vinge": _gasvinge("#857c6e"), "huvud": _gashuvud(GRAGAS), "band": band} | faglar.gasbyten(GRAGAS, None, None, "#857c6e") | faglar.HALSDUK
     utan = ("band", *faglar.HALSDUK)
-    ror = {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}
+    ror = {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "hotar": Rorelse(hotar, 24), "sla": Rorelse(vas, 10, om=False, slag=5)}
     faglar.gasens(ror)
     docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "band", "rosett", "vinge"], ror, 72,
           {"gas": {}, "gas_marten": marten | {"hatt": sassnipa} | faglar.SASSNIPA, "gas_marten_2": gra, "gas_marten_3": marten, "gas_gra": _utan(gra, *utan), "gas_brun": _utan(marten, *utan),
@@ -364,10 +385,10 @@ def _beta(vinkel, ned=0, tugg=5):
     return rita
 
 
-def _buffa(langd=12, vinkel=10):
-    """Springer på med huvudet först."""
+def _buffa(langd=12, vinkel=10, sats=0.6):
+    """Springer på med huvudet först. sats: hur långt bakåt det tar sats, mot utfallet."""
     def rita(p: Pose, t: float):
-        a = nyckla(t, (0, 0.0), (0.28, -0.6), (0.5, 1.0), (0.7, 0.8), (1, 0))
+        a = nyckla(t, (0, 0.0), (0.28, -sats), (0.5, 1.0), (0.7, 0.8), (1, 0))
         p.v["kropp"][1] = langd * a
         p.v["kropp"][0] = 5 * a
         p.vrid("huvud", vinkel * a)
@@ -489,8 +510,18 @@ def _suggor():
     d["sits"] = ("kropp", (-15, -76), None)
     fot = [(k, x * s, 0) for k, x, _ in GRISFOT]
     galopp = _gangart(fot, 34, gung=4.5, nick=7, hopp=4)
+
+    def bokar(p: Pose, t: float):
+        """Mellan stötarna: trynet i backen, och framklöven krafsar. Ryttaren har lansen fälld."""
+        skrap = nyckla((t * 3) % 1, (0, 0.0), (0.3, 1.0), (0.75, -1.0), (1, 0.0))
+        p.vrid("huvud", 17 + 3 * math.sin(TAU * t * 4))
+        p.v["huvud"][2] = 4
+        p.vrid("ben1", -22 * skrap)
+        p.skala("ben1", 1, 0.9 - 0.08 * skrap)
+        p.vrid("svans", 14 * math.sin(TAU * t * 3))
+
     ror = {"ga": Rorelse(_gangart(fot, 27, nick=5), 8, 58), "vila": Rorelse(_sta(), 24, fart=8), "ata": Rorelse(_beta(30, 8), 20),
-           "sla": Rorelse(_buffa(20, 12), 10, om=False, slag=5), "galopp": Rorelse(galopp, 8, 78),
+           "sla": Rorelse(_buffa(13, 14, 0.2), 10, om=False, slag=5), "hotar": Rorelse(bokar, 24), "galopp": Rorelse(galopp, 8, 78),
            "storma": Rorelse(_sprang(fot, 46, 10), 8, 124)}
     ordn = ["svans", "ben2", "ben4", "kropp", "ben1", "ben3", "sadel", "huvud", "grimma", "barn1"]
     boskap.grisens(ror, stor=True)
@@ -498,7 +529,7 @@ def _suggor():
     f = RIGG.figurer["sugga"]
     delar = pa_sig(f, {"sida": {"sadel": sadel, "grimma": grimma}, "fram": boskap.suggans_sele("fram"), "bak": boskap.suggans_sele("bak")}, "sugga")
     RIGG.figurer["flaskkavalleriet"] = Figur("flaskkavalleriet", "sugga", delar, "", "vila", "sla", 170, [
-        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "vila": "rida_still", "storma": "rida_storma"}}], gang="galopp", skugga=138, skugga_rakt=f.skugga_rakt)
+        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "hotar": "rida_falld", "vila": "rida_still", "storma": "rida_storma"}}], gang="galopp", skugga=138, skugga_rakt=f.skugga_rakt)
 
 
 def _ko():
