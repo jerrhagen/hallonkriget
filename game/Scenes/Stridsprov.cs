@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), hjul_cyklar|... (Stridsprov.Hjul.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten, --flytta=x,y rutor från
@@ -60,6 +60,7 @@ public partial class Stridsprov : Node2D
         if (IsArmyScene(scene)) Middle = new(31, 24);
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         _match = Empty(ShowsPlanned(scene));
+        if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
         if (!Armies(scene)) switch (scene)
@@ -81,6 +82,7 @@ public partial class Stridsprov : Node2D
             case "klunga": Cluster(); break;
             case "storma": Storm(); break;
             case var around when Around(around): break;
+            case var ways when Directions(ways): break;
             case var trailer when FilmScene(trailer): break;
             case var growth when GrowthScene(growth): break;
             case var wheels when WheelScene(wheels): break;
@@ -107,6 +109,7 @@ public partial class Stridsprov : Node2D
         AddChild(world);
         world.Attach(_match);
         _world = world;
+        if (scene.StartsWith("riktningar")) SetOut(scene, world);
         _followed = args.GetValueOrDefault("folj");
         if (args.TryGetValue("jamnhet", out var ride)) (_ridden, _rideTo) = (world, (int)(Number(ride) * 30));
         Audio.GameAudio.Staged = _match;
@@ -118,6 +121,8 @@ public partial class Stridsprov : Node2D
         float zoom = Number(args.GetValueOrDefault("zoom", "1"));
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
+        // Provet med riktningarna ska stå mitt i bild, hur högt ängen än ligger
+        if (scene.StartsWith("riktningar")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
         if (args.ContainsKey("smasaker"))
             Fidgets.Watch = (doll, motion, at) =>
             {
@@ -439,6 +444,7 @@ public partial class Stridsprov : Node2D
         OrderRounds();
         if (_ridden is not null && Ridden(_ridden, _rideTo)) GetTree().Quit();
         OrderLaps();
+        WalkOn((float)delta);
         // --folj=traktorn: kameran sitter på den första av den enheten
         if (_followed is not null && State.People.FirstOrDefault(p => p.Unit >= 0 && Data.Units[p.Unit].Id == _followed) is { } followed && _world!.ViewOf(followed.Id) is { } it)
             _camera.Position = Lay.Point(it.Position) - new Vector2(0, it.Tall * 0.4f);

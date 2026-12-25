@@ -179,7 +179,8 @@ def _hoppar(p: Pose, t: float) -> None:
 def katapult(rigg) -> None:
     HALV, R, NAV, SKED = 27, 20, (14, 74), 76
 
-    def delar(vy):
+    def delar(vy, s=1):
+        # s är -1 för den spegelvända bilden: folket har bytt sida
         m, rita = Vinkel(vy, HALV), ritare(vy, HALV)
 
         def stolpe(r: Rit, z):
@@ -233,8 +234,8 @@ def katapult(rigg) -> None:
             c.form(oval(x + dx, y + dy, ned * (0.35 + 0.65 * r.cos), ned), "#e0bd86", 1.1, skugga=0)
         k, nav = m.p(0, 0, 26)[:2], m.p(NAV[0], 0, NAV[1])[:2]
         d = {"kropp": (None, k, rita(ram)), "narmast": ("kropp", k, rita(narmast)), "arm": ("kropp", nav, rita(arm)), "sten": ("kropp", nav, rita(sten)), "verktyg": ("kropp", nav, rita(ved)),
-             "sits1": (None, m.p(-96, 21, 0)[:2], None), "sits2": (None, m.p(-80, -21, 0)[:2], None)}
-        plats = {"kropp,sten,arm,verktyg,narmast": (0, 0), "barn1": (-96, 21), "barn2": (-80, -21)}
+             "sits1": (None, m.p(-96, 21 * s, 0)[:2], None), "sits2": (None, m.p(-80, -21 * s, 0)[:2], None)}
+        plats = {"kropp,sten,arm,verktyg,narmast": (0, 0), "barn1": (-96, 21 * s), "barn2": (-80, -21 * s)}
         for h, x, z in (("hjul1", 32, HALV), ("hjul3", 32, -HALV), ("hjul2", -38, HALV), ("hjul4", -38, -HALV)):
             plats[",".join(_trahjul(d, m, rita, h, x, z, R, "katapult_hjul"))] = (x * 0.3, z)
         return d, m.ordna(plats)
@@ -269,7 +270,8 @@ def katapult(rigg) -> None:
     def ladda(p, t, m):
         armen(p, m, nyckla(t, (0, 0.96), (0.1, 0.96), (0.34, 0.5), (0.42, 0.55), (0.72, 0.0), (0.8, 0.04), (0.88, 0.0)))
         p.v["verktyg"][2] -= 24 * nyckla(t, (0.74, 1.0), (0.94, 0.0))
-    lagg_till_modell(rigg, "katapult", HALV, 92, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla, "ladda": ladda}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-57, 0, 32)), {"vedkatapulten": {}})
+    lagg_till_modell(rigg, "katapult", HALV, 92, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla, "ladda": ladda}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-57, 0, 32)), {"vedkatapulten": {}},
+                    {vy: delar(vy, -1) for vy in VINKLAR}, ({"sits1": -12, "sits2": 12}, ["barn1", "kropp", "verktyg", "arm", "hjul2", "hjul1", "barn2"]))
 
 
 # ---------------------------------------------------------------------------
@@ -280,7 +282,7 @@ def angpiska(rigg, mattpiska) -> None:
     HALV, R, NAV, PLAT = 34, 17, (64, 54), "#5f6064"
     piska = rigg.del_("angpiskan_mattpiska", lambda c: mattpiska(c, 46), 60)
 
-    def delar(vy):
+    def delar(vy, s=1):
         m, rita = Vinkel(vy, HALV), ritare(vy, HALV)
 
         def arm(r: Rit, z):
@@ -374,13 +376,13 @@ def angpiska(rigg, mattpiska) -> None:
             c.form(oval(x - 6, y - 12, 11, 8.6), "#f6f2e8", 1.1, skugga=0.14)
         k = m.p(0, 0, 26)[:2]
         d = {"kropp": (None, k, rita(ram)), "panna": ("kropp", k, rita(panna)), "rok": ("kropp", m.p(-28, 0, 141)[:2], rita(rok)), "axel": ("kropp", k, rita(axel)), "narmast": ("kropp", k, rita(narmast)),
-             "baktill": ("kropp", k, rita(baktill)), "sits1": (None, m.p(-110, 16, 0)[:2], None), "sits2": ("kropp", m.p(-54, -8, 32)[:2], None)}
+             "baktill": ("kropp", k, rita(baktill)), "sits1": (None, m.p(-110, 16 * s, 0)[:2], None), "sits2": ("kropp", m.p(-54, -8 * s, 32)[:2], None)}
         hjulben(d, m, "svang", 30, 29, 64, "angpiskan_svang")
         d["svang"] = ("kropp", *d["svang"][1:])
         for i, z in ((1, -13), (2, -13), (3, 13), (4, 13)):
             x, y = m.p(NAV[0], z, NAV[1])[:2]
             d[f"piska{i}"] = ("kropp", (x, y), piska)
-        plats = {"kropp": (-200 if not m.mot else -99, -20), "panna": (-8, 0), "barn1": (-110, 16), "barn2": (-54, -8), "piska1,piska2": (64, -13), "axel": (64, 0), "piska3,piska4": (64, 13), "narmast": (50, 26), "svangs": (30, 29),
+        plats = {"kropp": (-200 if not m.mot else -99, -20), "panna": (-8, 0), "barn1": (-110, 16 * s), "barn2": (-54, -8 * s), "piska1,piska2": (64, -13), "axel": (64, 0), "piska3,piska4": (64, 13), "narmast": (50, 26), "svangs": (30, 29),
                  "baktill": (-75, 0)}
         for h, x, z in (("hjul1", 26, HALV), ("hjul3", 26, -HALV), ("hjul2", -62, HALV), ("hjul4", -62, -HALV)):
             plats[",".join(_trahjul(d, m, rita, h, x, z, R, "angpiskan_hjul"))] = (x, z)
@@ -424,7 +426,8 @@ def angpiska(rigg, mattpiska) -> None:
         a = nyckla(t, (0, 0.0), (0.2, -0.4), (0.45, 1.0), (0.7, 0.8), (1, 0.0))
         for k in ("kropp", *(f"{d}{i}" for d in ("hjul", "dack") for i in range(1, 5))):
             flytta(p, m, k, 13 * a)
-    lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-81, -23, 32)))
+    lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-81, -23, 32)),
+                    speglade={vy: delar(vy, -1) for vy in VINKLAR}, speglad_sida=({"sits1": -13}, ["rok", "barn1", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor"]))
 
 
 # ---------------------------------------------------------------------------
@@ -560,7 +563,7 @@ def skrinda(rigg, blomma) -> None:
             ordning = ["bogtra", "huvud", "hatt", "skakel2", *(ben("ben2", "ben4") if m.cos > 0.3 else ben(*BEN)), "hast", *(ben("ben1", "ben3") if m.cos > 0.3 else []), "svans", "skakel", "tom2", "tom"]
         return d, ordning
 
-    def vagnen(vy):
+    def vagnen(vy, s=1):
         m, rita = Vinkel(vy, HALV), ritare(vy, HALV, (VX, 0))
         spjala, reling = "#b9a27e", "#c4ad88"
 
@@ -610,19 +613,19 @@ def skrinda(rigg, blomma) -> None:
         k = m.p(VX, 0, 42)[:2]
         d = {"vagn": (None, k, rita(flak)), "ho_bak": ("vagn", k, rita(lambda r, c: ho(r, c, 104, -999, 0.12))), "ho_fram": ("vagn", k, rita(lambda r, c: ho(r, c, 88, 4 if r.cos > 0.6 else 14, 0))),
              "hack_bort": ("vagn", k, rita(hack(False))), "hack": ("vagn", k, rita(hack(True))),
-             "sits1": ("vagn", m.p(VX - 38, 12, 56)[:2], None), "sits2": ("vagn", m.p(VX + 14, -12, 56)[:2], None), "sits3": ("vagn", m.p(VX + 62, 0, 86)[:2], None)}
+             "sits1": ("vagn", m.p(VX - 38, 12 * s, 56)[:2], None), "sits2": ("vagn", m.p(VX + 14, -12 * s, 56)[:2], None), "sits3": ("vagn", m.p(VX + 62, 0, 86)[:2], None)}
         plats = {}
         for q, x, z in (("hjul1", 52, HALV), ("hjul3", 52, -HALV), ("hjul2", -50, HALV), ("hjul4", -50, -HALV)):
             plats[q] = _trahjul(d, m, rita, q, VX + x, z, R, "hoskrindan_hjul")
-        pojkar = ["barn2", "barn1"] if m.djup(-38, 12) > m.djup(14, -12) else ["barn1", "barn2"]
+        pojkar = ["barn2", "barn1"] if m.djup(-38, 12 * s) > m.djup(14, -12 * s) else ["barn1", "barn2"]
         bort = [q for w in sorted(("hjul3", "hjul4"), key=lambda w: m.djup(52 if w == "hjul3" else -50, 0)) for q in plats[w]]
         nara = [q for w in sorted(("hjul1", "hjul2"), key=lambda w: m.djup(52 if w == "hjul1" else -50, 0)) for q in plats[w]]
         # Framifrån är också de bortre hjulen framför flaket
         hjulen = ([], [*bort, *nara]) if m.cos < 0.3 else (bort, nara)
         return d, [*hjulen[0], "vagn", "hack_bort", "ho_bak", *([] if m.mot else ["barn3"]), *pojkar, "ho_fram", "hack", *hjulen[1], *(["barn3"] if m.mot else [])]
 
-    def delar(vy):
-        (hd, ho_), (vd, vo) = hasten(vy), vagnen(vy)
+    def delar(vy, s=1):
+        (hd, ho_), (vd, vo) = hasten(vy), vagnen(vy, s)
         return {**vd, **hd}, [*vo, *ho_] if Vinkel(vy, HALV).mot else [*ho_, *vo]
 
     def ben(p, m, k, alfa, beta):
@@ -672,7 +675,8 @@ def skrinda(rigg, blomma) -> None:
         p.vrid("hatt", -10 * small)
         p.vrid("svans", 16 * small)
     folk = {"barn1": _folkvy(), "barn2": _folkvy(), "barn3": _folkvy()}
-    lagg_till_modell(rigg, "hoskrindan", HALV, 118, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, folk, ("vagn", (VX - 74, -34, 47)))
+    lagg_till_modell(rigg, "hoskrindan", HALV, 118, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, folk, ("vagn", (VX - 74, -34, 47)),
+                    speglade={vy: delar(vy, -1) for vy in VINKLAR})
 
 
 # ---------------------------------------------------------------------------

@@ -31,6 +31,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
 | `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
+| `halvprofil.py`, `attariktningar.py` | Provet med åtta riktningar: folket snett framifrån och snett bakifrån (`f45`, `b45`). Rörelserna räknas ut ur sidovyns av `ur_sidan`, kroppen ur sidan och framifrån av `Bal`. `python3 art/render.py attariktningar` skriver en egen liten atlas, `prov8`, som spelet bara läser med `--riktningar=8` |
 | `pa_ekipage.py` | Den som rider, cyklar, kör eller knuffar, framifrån och bakifrån. Kopplas till sidans rörelser av `koppla` |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |

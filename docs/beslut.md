@@ -2,6 +2,46 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Åtta riktningar för folket, ett prov (F33, tredje delen)
+
+Aron frågade: "Skulle vi tjäna på att till och med ha 8 riktningar på alla enheter? Är det konventionellt i denna typen av spel?" Ja, det är det vanliga i äldre strategispel, och Knights and Merchants ritar sina figurer åt åtta håll. Hos oss har reglerna redan åtta riktningar, men folket är ritat i tre vyer (sidan, framifrån och bakifrån), och den som går snett visas från sidan.
+
+**Provet.** Bäraren på Torpet och räfsan på Storgården är också ritade snett framifrån och snett bakifrån, för att gå, stå, springa och bära (`art/people/halvprofil.py`). Det ligger bakom en växel och syns inte i spelet: `--riktningar=8` visar provet och `--riktningar=4` samma två figurer med dagens vyer. Bild: `docs/stilprov/f33-atta-hall.jpg`.
+
+**Hur ofta går någon snett?** Mätt i 16 matcher, dator mot dator, på de fyra kartorna för två:
+
+| Vem | Del av tiden som är snett |
+|---|---|
+| Bärare på väg | 25 % |
+| Annat folk på väg | 28 % |
+| Soldater på väg | 35 % |
+| Soldater i strid | 47 % |
+| Soldater som står stilla | 16 % |
+
+**Blir det bättre?** Ja, men olika mycket för olika folk.
+
+- **Soldaterna: tydligt.** En kolonn i en sväng vrids ett led i taget i stället för att slå om från sidan till ryggen. I strid är nästan varannan soldat vänd snett. Det är dessutom inte bara utseende: ett slag i flanken eller ryggen gör dubbel skada, och gruppen ställs upp åt ett av åtta håll, men idag ser den som står snett likadan ut som den som står åt sidan.
+- **Bärarna: lite.** De går snett i korta bitar mellan raka, och på gården får man leta efter skillnaden. Det syns i filmens sista bit.
+- **Folk i arbete: inte alls.** De arbetar vända mot sitt hus, och 35 av folkets 136 rörelser finns ändå bara från sidan.
+
+**Vad det kostar.** Det som ritas om är kroppen, ansiktet, hatten, skorna och det på ryggen. Rörelserna räknas ut ur sidovyns och behöver inte göras om, men i strid måste vapnets vinkel ställas in och granskas för hand i de tjugo rörelserna. Antalet ritade ting per figur är detsamma. De två nya vyerna tar lika stor plats som fram och bak gör idag, så resten går att räkna ut. Arbetet är tid för en session som den här, räknat från provets två figurer, som tog en dryg halvtimme:
+
+| Vilka | Figurer | Nya delar | Bildminne | Arbete |
+|---|---|---|---|---|
+| Soldater till fots, båda lägren | 16 | ca 180 | 6 MB | ungefär en timme, med striden och granskningen |
+| Bärare, båda lägren | 8 | ca 100 | 3 MB | en kvart till |
+| Allt annat folk | 70 | ca 740 | 25 MB | två till tre timmar, mest hattar: 49 slag i två nya vyer |
+
+För allt folk blir det alltså ungefär 35 MB till de 67 som folkets ark tar nu, och rörelsefilen växer från 6 till knappt 9 MB. Minnet avgör inte frågan.
+
+**Min dom: gör soldaterna, i gång, stillastående och strid, och ta bärarna på köpet.** Låt resten av folket och allt arbete vara. Djuren har kvar sina tre vyer, och ekipagen har redan tio.
+
+**Det som inte är bra i provet.** Räfsan ligger på axeln från sidan och snett, men hålls upprätt rakt framifrån och bakifrån, så den hoppar till när någon svänger förbi de hållen. Det är de gamla vyerna som ska ändras, och det hör till steget om det blir av.
+
+Aron ser filmen först. Till dess är ingenting ändrat för den som spelar.
+
+**Rättat i samma veva.** På ett ekipage som svängde förbi rakt framifrån bytte de två på vedkatapulten plats med varandra, för att bilden spegelvänds där. Nu har folket och flaggan egna platser i den spegelvända bilden och sitter kvar på sin sida (`speglat` i riggen). Det som är målat på själva ekipaget, som luckan på ångpiskan, byter fortfarande sida.
+
 ## 2026-12-25: Dörrar, fönster och tak i rätt ordning (F35)
 
 Alla 37 hus i båda lägren och alla utseenden (146 bilder) är genomgångna, stängda, öppna, med någon på väg in, om natten, som tagna, under bygget och rivningen, på plan mark och i backe. Felen hade sju orsaker, och de är rättade där de uppstod:
