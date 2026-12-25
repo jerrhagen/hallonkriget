@@ -12,15 +12,16 @@ name: Export
 on:
   workflow_dispatch:
     inputs:
-      surfplatta:
-        description: Gör också apk:n till en surfplatta med Android
-        type: boolean
-        default: true
+      vad:
+        description: Vad som ska byggas. Den som ska spela på en platta mot en dator behöver bägge ur samma körning
+        type: choice
+        options: [allt, datorerna, surfplattan]
+        default: allt
   workflow_call:
     inputs:
-      surfplatta:
-        type: boolean
-        default: false
+      vad:
+        type: string
+        default: datorerna
 
 permissions:
   contents: read
@@ -30,6 +31,7 @@ env:
 
 jobs:
   bygg:
+    if: ${{ inputs.vad != 'surfplattan' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -69,7 +71,7 @@ jobs:
           if-no-files-found: error
 
   surfplatta:
-    if: ${{ inputs.surfplatta }}
+    if: ${{ inputs.vad != 'datorerna' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

@@ -164,7 +164,9 @@ def drag(x: float, y: float, to_x: float, to_y: float, ms: int) -> None:
 def differs(a: Image.Image, b: Image.Image, box: tuple[float, float, float, float]) -> float:
     """Hur olika en ruta (i gränssnittets enheter) är i två bilder, i medel, 0 till 255."""
     area = (*spot(*box[:2]), *spot(*box[2:]))
-    return sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
+    how = sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
+    print(f"    skillnad {how:.1f}", flush=True)
+    return how
 
 
 class Mouse:
@@ -235,11 +237,11 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     tap(*NEW_GAME)
     time.sleep(3 * patience)
     page = game.picture("nytt-spel")
-    if differs(menu, page, PANEL) < 2:
+    if differs(menu, page, MAP) < 15:
         raise Failure("ett tryck på Nytt spel gjorde ingenting")
     shell("input keyevent BACK")
     time.sleep(3 * patience)
-    if differs(menu, game.picture("bakat"), PANEL) > 1:
+    if differs(menu, game.picture("bakat"), MAP) > 8:
         raise Failure("bakåtknappen gick inte tillbaka till menyn")
     game.tell("Ett finger öppnar Nytt spel, och bakåtknappen går tillbaka")
 
