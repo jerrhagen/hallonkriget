@@ -15,8 +15,8 @@ namespace Hallonkriget.Game.Audio;
 /// Ett eget ljud från gränssnittet: GameAudio.Instance?.Play("klick"). Knappar klickar av sig själva.
 ///
 /// Från kommandoraden, efter "--": --ljudprov=fil.wav spelar in det som hörs i --ljudsekunder=60,
-/// skriver vad som spelades och avslutar. --ljudlista skriver varje ljud när det kommer, och --utan-roster stänger av folkets
-/// röster för den gången. Spelet är tyst när det tar skärmbilder.
+/// skriver vad som spelades och avslutar. --ljudlista skriver varje ljud när det kommer, --utan-roster stänger av folkets
+/// röster för den gången, och --musikprov=14 spelar bara så många sekunder av varje låt, utan pauserna. Spelet är tyst när det tar skärmbilder.
 /// </summary>
 public partial class GameAudio : Node
 {
@@ -263,6 +263,8 @@ public partial class GameAudio : Node
         AddChild(_music);
         _music.Setup(_bank, _random, MusicBus);
         _music.Started += name => Count($"musik/{name}");
+        foreach (string arg in OS.GetCmdlineUserArgs())
+            if (arg.StartsWith("--musikprov=")) _music.Excerpt = double.Parse(arg["--musikprov=".Length..], CultureInfo.InvariantCulture);
 
         foreach (var name in _bank.Missing) GD.PushWarning($"Ljudet {name} saknas i res://Audio/");
         ReadArguments();

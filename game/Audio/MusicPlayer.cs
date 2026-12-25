@@ -54,6 +54,9 @@ public partial class MusicPlayer : Node
     /// <summary>Timmen på dygnet som syns, 0 till 24.</summary>
     public float Hour { get; set; } = 10;
 
+    /// <summary>--musikprov=14: bara början av varje låt, så många sekunder, och nästan ingen paus. Null i spelet.</summary>
+    public double? Excerpt { get; set; }
+
     /// <summary>En låt började, med namnet i art/ljud/catalog.py.</summary>
     public event Action<string>? Started;
 
@@ -155,11 +158,11 @@ public partial class MusicPlayer : Node
             // Marschen är en slinga: den tonar ut när varvet är slut. Gårdens låtar slutar själva.
             var deck = _decks[_deck];
             _playedFor += delta;
-            bool done = !deck.Playing || _playedFor >= deck.Stream.GetLength() - 0.1;
+            bool done = !deck.Playing || _playedFor >= Math.Min(Excerpt ?? double.MaxValue, deck.Stream.GetLength() - 0.1);
             if (!done) return;
             if (deck.Playing) Stop(2.5);
             Playing = null;
-            _pause = ShortestPause + _random.NextDouble() * (LongestPause - ShortestPause);
+            _pause = Excerpt is null ? ShortestPause + _random.NextDouble() * (LongestPause - ShortestPause) : 2;
             return;
         }
 
