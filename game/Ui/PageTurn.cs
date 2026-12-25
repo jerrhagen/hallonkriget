@@ -1,30 +1,43 @@
 using Godot;
+using Hallonkriget.Game.Audio;
 
 namespace Hallonkriget.Game.Ui;
 
 /// <summary>
-/// Sidan som vänds mellan menyn, kartbordet och gården. Det som syntes nyss är en bild som viks undan åt vänster, och det
-/// nya ligger under. Tar en halv sekund, och musen gäller hela tiden det nya.
+/// Sidan som vänds: mellan menyn, kartbordet och gården, och i bilderboken. Det som syntes nyss är en bild som viks undan, åt
+/// vänster framåt och åt höger tillbaka, och det nya ligger under. Det nya är på plats och tar emot klick och tangenter från första
+/// bildrutan, så den som har bråttom behöver aldrig vänta: ett nytt blad ersätter det som är på väg.
 /// </summary>
 public partial class PageTurn : CanvasLayer
 {
-    private const double Seconds = 0.5;
+    private const double Seconds = 0.40;
     private const int Strips = 24;
+
+    private static PageTurn? _running;
 
     private readonly ImageTexture _page;
     private readonly Control _sheet = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly bool _back;
     private double _time;
     private int _frames;
 
-    private PageTurn(Image page)
+    private PageTurn(Image page, bool back)
     {
-        _page = ImageTexture.CreateFromImage(page);
+        (_page, _back) = (ImageTexture.CreateFromImage(page), back);
         (Layer, Name) = (60, "Blad");
     }
 
-    /// <summary>Tar bilden av det som syns nu. Null utan fönster.</summary>
-    public static PageTurn? Of(Viewport viewport) =>
-        DisplayServer.GetName() != "headless" && viewport.GetTexture()?.GetImage() is { } image && !image.IsEmpty() ? new PageTurn(image) : null;
+    /// <summary>Ska det röra sig? Inte på en skärmbild eller i ett prov: där ska det nya synas direkt. Med bara --klicka rör det sig, för en film.</summary>
+    public static bool Wanted => !Regi.Active;
+
+    /// <summary>Vänder bort det som syns nu. Anropas innan det nya läggs dit. Gör ingenting utan fönster.</summary>
+    public static void Away(Node from, bool back = false)
+    {
+        if (!Wanted || DisplayServer.GetName() == "headless" || from.GetViewport().GetTexture()?.GetImage() is not { } image || image.IsEmpty()) return;
+        if (_running is not null && IsInstanceValid(_running)) _running.QueueFree();
+        (from.GetTree().CurrentScene ?? from).AddChild(_running = new PageTurn(image, back));
+        GameAudio.Instance?.Play("blad");
+    }
 
     public override void _Ready()
     {
@@ -42,11 +55,18 @@ public partial class PageTurn : CanvasLayer
         _sheet.QueueRedraw();
     }
 
+    public override void _ExitTree()
+    {
+        if (_running == this) _running = null;
+    }
+
     private void Draw()
     {
         var size = _sheet.Size;
         float t = (float)Mathf.SmoothStep(0, 1, _time / Seconds), angle = t * Mathf.Pi / 2;
         float lift = Mathf.Sin(angle) * size.Y * 0.09f;
+        // Bakåt är samma rörelse i spegeln, med ryggen till höger.
+        if (_back) _sheet.DrawSetTransform(new Vector2(size.X, 0), 0, new Vector2(-1, 1));
         // Bladet är lite böjt: ytterkanten kommer efter.
         float X(float u) => size.X * u * Mathf.Cos(angle * (1.15f - 0.15f * u));
         float edge = X(1);
@@ -57,11 +77,11 @@ public partial class PageTurn : CanvasLayer
         }
         for (int i = 0; i < Strips; i++)
         {
-            float a = i / (float)Strips, b = (i + 1) / (float)Strips;
+            float a = i / (float)Strips, b = (i + 1) / (float)Strips, from = _back ? 1 - a : a, to = _back ? 1 - b : b;
             float light = 1 - Mathf.Sin(angle) * (0.18f + 0.3f * a);
             var color = new Color(light, light, light);
             _sheet.DrawPolygon(new[] { new Vector2(X(a), -lift * a), new Vector2(X(b), -lift * b), new Vector2(X(b), size.Y + lift * b), new Vector2(X(a), size.Y + lift * a) },
-                new[] { color, color, color, color }, new[] { new Vector2(a, 0), new Vector2(b, 0), new Vector2(b, 1), new Vector2(a, 1) }, _page);
+                new[] { color, color, color, color }, new[] { new Vector2(from, 0), new Vector2(to, 0), new Vector2(to, 1), new Vector2(from, 1) }, _page);
         }
     }
 }

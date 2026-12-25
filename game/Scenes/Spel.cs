@@ -107,10 +107,10 @@ public partial class Spel : Node
     /// <summary>Materialen i gränssnittet räknas om till skärmens punkter när fönstret eller gränssnittet byter storlek.</summary>
     private void OnScale() => Style.Fit(GetTree().Root);
 
-    private void Show(Node node)
+    /// <summary>back: bladet vänds åt andra hållet, för den som går tillbaka till menyn.</summary>
+    private void Show(Node node, bool back = false)
     {
-        // På en skärmbild ska det nya synas direkt.
-        if (_shown is not null && !Regi.Active && PageTurn.Of(GetViewport()) is { } page) AddChild(page);
+        if (_shown is not null) PageTurn.Away(this, back);
         // Efter en lång match är husens bilder 180 MB, och menyn behöver dem inte. De släpps när gårdens noder är borta (Sweep).
         if (_shown is Gard) HouseArt.ForgetAll();
         _shown?.QueueFree();
@@ -128,7 +128,7 @@ public partial class Spel : Node
         menu.CampaignRequested += () => ShowTable();
         // Lobbyn har lagt matchen i NetGame, där gården hämtar den.
         menu.NetMatchStarted += () => ShowFarm(new Gard { Name = "Gard" });
-        Show(menu);
+        Show(menu, back: true);
     }
 
     /// <summary>Kampanjens kartbord. after är uppdraget man just har spelat, och at det man har läst om.</summary>

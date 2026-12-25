@@ -11,11 +11,12 @@ global uniform vec4 dag_sol;     // xyz riktningen mot ljuset (x höger, y nedå
 global uniform vec4 dag_skugga;  // rgb vad skuggan gör med färgen, a hur mycket moln
 global uniform vec4 dag_himmel;  // rgb himlens färg i vattnet och diset, a hur mycket dis
 global uniform vec4 dag_lampa;   // rgb färgen där en lampa lyser, a hur starkt lamporna lyser
+global uniform float dag_blixt;  // en blixt just nu (Storm.cs), 0 till 1: molnen skymmer inget då
 global uniform vec4 kastkarta;   // ljuskartans övre vänstra hörn i rutor, och ett genom hur många rutor den är bred och hög
 global uniform sampler2D kast : repeat_disable, filter_linear; // r slagskugga, g lampsken, b molnskugga, a dis
 
 vec4 kast_i(vec2 ruta) {
-	return textureLod(kast, (ruta - kastkarta.xy) * kastkarta.zw, 0.0);
+	return textureLod(kast, (ruta - kastkarta.xy) * kastkarta.zw, 0.0) * vec4(1.0, 1.0, 1.0 - dag_blixt, 1.0);
 }
 
 // I skymningen går färgerna ur det gröna och det drar åt blått, som ögat ser det. Folket behåller sina.

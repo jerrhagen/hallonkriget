@@ -41,8 +41,19 @@ public partial class SheetPlace : Control
     public SheetPlace()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        ChildEnteredTree += _ => CallDeferred(MethodName.Fit);
+        ChildEnteredTree += node =>
+        {
+            CallDeferred(MethodName.Fit);
+            if (_open && node is Control sheet) PaperLay.On(sheet, new Vector2(-18, 30), 0.014f);
+        };
     }
+
+    /// <summary>Det som ligger framme redan när menyn visas första gången läggs inte dit. Det kommer med menyn.</summary>
+    private bool _open;
+
+    public override void _Ready() => CallDeferred(MethodName.Open);
+
+    private void Open() => _open = true;
 
     public override void _Process(double delta) => Fit();
 

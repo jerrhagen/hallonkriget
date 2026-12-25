@@ -191,7 +191,10 @@ public partial class Regi : Node
     {
         if (IsHurrying()) return;
         if (_pause > 0 && --_pause > 0) return;
-        if (++_frame % _every != 0) return;
+        bool now = ++_frame % _every == 0;
+        // Bladet som vänds är en bild av skärmen strax innan knappen släpps. Den ritade musen ska inte följa med på det.
+        if (_pointer is not null) _pointer.Visible = _steps.Count != 1 || !now && (_frame + 1) % _every != 0;
+        if (!now) return;
         if (_steps.Count == 0 && _script.Count > 0) Prepare(_script.Dequeue());
         if (_steps.Count > 0) _steps.Dequeue()();
         else if (_point is { } point) Move(point);
