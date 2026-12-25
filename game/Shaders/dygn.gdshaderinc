@@ -51,6 +51,17 @@ vec3 pa_marken(vec3 col, vec2 ruta) {
 	vec4 k = kast_i(ruta);
 	float skugga = max(smoothstep(0.3, 0.7, k.r) * min(1.0, dag_sol.w * 1.1) * 0.9, k.b * 0.42 * dag_sol.w);
 	col *= mix(vec3(1.0), dag_skugga.rgb, skugga);
-	vec3 ton = mix((dag_mark.rgb + dag_mark2.rgb) * 0.5, dag_lampa.rgb, clamp(k.g, 0.0, 1.0) * dag_lampa.a * 0.8);
-	return skumt(col, 0.42) * ton * (1.0 - 0.14 * dag_sak.a);
+	vec3 ton = (dag_mark.rgb + dag_mark2.rgb) * 0.5;
+	// Det som är grått eller vitt på dagen är det om natten också. Annars lyste stenar och prästkragar klarblå.
+	float gratt = (1.0 - smoothstep(0.08, 0.26, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)))) * dag_mark.a;
+	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 0.97, 1.03), gratt * 0.75);
+	ton = mix(ton, dag_lampa.rgb, clamp(k.g, 0.0, 1.0) * dag_lampa.a * 0.8);
+	return skumt(col, 0.42 * (1.0 - 0.6 * gratt)) * ton * (1.0 - 0.14 * dag_sak.a);
+}
+
+// Den nötta jorden framför en dörr är halvgenomskinlig och slutar tvärt i husbildens underkant, som ett rakt streck över stigen.
+// Här tonas den ut i en ojämn kant. x och kvar är världspixlar i bilden: från vänster, och upp från underkanten.
+float dorrjord(float alfa, float x, float kvar) {
+	float tunn = smoothstep(2.0, 24.0, kvar + 4.0 * sin(x * 0.19) + 3.0 * sin(x * 0.47 + 1.3));
+	return alfa * mix(tunn, 1.0, smoothstep(0.60, 0.80, alfa));
 }

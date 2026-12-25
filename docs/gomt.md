@@ -26,7 +26,7 @@ Sakerna finns bara i vyn (`game/View/Gomt/`). De ändrar inte reglerna, kontroll
 | --- | --- | --- |
 | **Radion i köksfönstret** | `radion` | Radion står alltid i det egna husets fönster längst till vänster. Zooma in på huset när det är lugnt och vänta två sekunder. Tjugo rader ur sändningen, efterdyningar av finalen den 29 juni, och gårdens vals genom en liten högtalare när musiken har paus. Pausen mellan raderna växer för den som sitter kvar, från sex sekunder till fyrtiofem |
 | **Sputnik 3** | `sputnik` | En gång per match, klockan tio på kvällen någon av dag ett till fyra. Den säger pip. De som står still tittar upp, och loggen noterar ett föremål |
-| **Mejeribilen** | `bilen` | Går längs landsvägen varje morgon utom söndag och är halvvägs klockan sex. Väntar på den som står i vägen och tutar, också på den som klickar |
+| **Mejeribilen** | `bilen` | Går längs landsvägen varje morgon utom söndag och är halvvägs klockan åtta. Väntar på den som står i vägen och tutar, också på den som klickar |
 | **Annonserna** | `annonsen` | I loggen, varannan dag. Ingen läser upp dem |
 | **Flygplanet med släp** | `planet` | Kommer mellan minut 13 och 24, och svaret några minuter senare, och svaret på svaret. Fyra olika samtal, ett per match |
 

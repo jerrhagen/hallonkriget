@@ -14,8 +14,9 @@ namespace Hallonkriget.Game.View;
 ///
 /// Allt räknas ur höjdskillnaden på tomten före jämningen (GameMap.NaturalHeightAt mot husets nivå), så det är
 /// samma kod för alla hus och ingen bild per hus. Muren växer fram i takt med att hantlangarna jämnar marken.
-/// Slänten är en enda mjuk form med runda hörn (Bank), och muren viker runt hörnen i en kort stenhög (Corner):
-/// raka kanter och kilar längs sidorna såg ut som ett lock över tomten.
+/// Slänten är en enda mjuk form med runda hörn (Bank), och muren slutar i en kort stenhög vid hörnen (Corner):
+/// raka kanter och kilar längs sidorna såg ut som ett lock över tomten. Där skillnaden är lägre än ett skift sten är det
+/// ingen mur utan en rad lösa stenar (Row): ett snitt genom muren syntes bara som en svart remsa med avhuggna ändar.
 /// Där tomten gränsar till ett annat hus, till vatten eller till berg ritas ingenting: där finns ingen slänt.
 /// En mur bakom huset, där marken faller bort från den som tittar, syns inte heller: den står vänd åt andra hållet.
 ///
@@ -33,14 +34,17 @@ public partial class Terrace : Node2D
     /// <summary>Gräskantens remsa: så hög är den, och så långt ner i den går kanten som gräset står på.</summary>
     private const float EdgeHeight = 48, EdgeLine = 30;
 
-    /// <summary>Så bred syns muren och slänten där de följer tomtens sida inåt.</summary>
-    private const float Side = 20;
-
     /// <summary>
     /// Lägre än så här (drygt två steg) är det ingen mur och ingen slänt: en så liten skillnad tar gräset hand om, och
     /// på håll blev de låga kanterna tunna mörka ramar runt varje tomt. Det som följer tomtens sidor kräver lite mer.
     /// </summary>
     private const float Least = 13, LeastWedge = 19;
+
+    /// <summary>Så högt är ett skift sten i murens bild. Under det ligger stenarna för sig på marken.</summary>
+    private const float Course = 27;
+
+    /// <summary>Så många världspixlar tonar släntens kant ut på, så att den inte blir en trappa av bildpunkter.</summary>
+    private const float Feather = 2.5f;
 
     /// <summary>Där slänten slutar utan att gå runt ett hörn rundas krönet av över så här många världspixlar.</summary>
     private const float Rounding = 26;
@@ -212,8 +216,6 @@ public partial class Terrace : Node2D
             Bank(from, i, w, h, at => Cut(x0 + at, y0), j => Cut(x0, y0 + j), j => Cut(x0 + w, y0 + j));
         }
 
-        Corner(0, -1, Fill(x0, y0 + h), Kind(-1, h - 1) == 0, Lit);
-        Corner(w * T, 1, Fill(x0 + w, y0 + h), Kind(w, h - 1) == 0, Shaded);
         int door = w / 2;
         for (int i = 0; i < w; i++)
         {
@@ -223,7 +225,7 @@ public partial class Terrace : Node2D
             if (i != door && Mathf.Min(Cut(x0 + i, y0 + h), Cut(x0 + i + 1, y0 + h)) >= Least)
                 Grass(new Vector2(i * T, 6), new Vector2((i + 1) * T, 6));
             if (Mathf.Max(a, b) < Least) continue;
-            if (i == door && Mathf.Min(a, b) >= Least)
+            if (i == door && Mathf.Min(a, b) >= Course)
             {
                 // Mitt för dörren: murens kinder på var sida, och trappan emellan.
                 float l = i * T, r = (i + 1) * T;
@@ -234,9 +236,69 @@ public partial class Terrace : Node2D
                 Grass(new Vector2(r - Inset, Mathf.Lerp(a, b, 1 - Inset / T)), new Vector2(r, b));
                 continue;
             }
-            Face(_wall!, i * T, (i + 1) * T, 0, a, b, Lit);
-            Grass(new Vector2(i * T, a), new Vector2((i + 1) * T, b));
+            if (i == door)
+            {
+                // Är det för lågt för en trappa går stigen rakt igenom, i en lucka mellan stenarna.
+                Row(i * T, i * T + Inset, a, Mathf.Lerp(a, b, Inset / T));
+                Row((i + 1) * T - Inset, (i + 1) * T, Mathf.Lerp(a, b, 1 - Inset / T), b);
+                continue;
+            }
+            Front(i * T, (i + 1) * T, a, b);
         }
+        Corner(0, -1, Fill(x0, y0 + h), Kind(-1, h - 1) == 0);
+        Corner(w * T, 1, Fill(x0 + w, y0 + h), Kind(w, h - 1) == 0);
+    }
+
+    /// <summary>Framkanten mellan xa och xb, ya och yb hög: mur där den är minst ett skift, och lösa stenar där den är lägre.</summary>
+    private void Front(float xa, float xb, float ya, float yb)
+    {
+        if (Mathf.Max(ya, yb) < Course)
+        {
+            Row(xa, xb, ya, yb);
+            return;
+        }
+        if (Mathf.Min(ya, yb) < Course)
+        {
+            float t = (Course - ya) / (yb - ya), x = Mathf.Lerp(xa, xb, t);
+            if (ya < yb) { Row(xa, x, ya, Course); (xa, ya) = (x, Course); }
+            else { Row(x, xb, Course, yb); (xb, yb) = (x, Course); }
+        }
+        Face(_wall!, xa, xb, 0, ya, yb, Lit);
+        Grass(new Vector2(xa, ya), new Vector2(xb, yb));
+        // Och längs murens krön, där gården slutar: annars syns snittet genom muren som ett svart streck.
+        Grass(new Vector2(xa, 5), new Vector2(xb, 5));
+        End(xa, ya, 1);
+        End(xb, yb, -1);
+    }
+
+    /// <summary>Ett par stenar över murens ände, så att den inte slutar i ett snitt. Mitt i en mur läggs de inte.</summary>
+    private void End(float x, float high, int inward)
+    {
+        int tile = Mathf.RoundToInt(x / T), door = _building.Def.Width / 2;
+        if (Mathf.Abs(x - tile * T) < 1 && tile != door && tile != door + 1) return;
+        var r = new TileRandom(_building.Id, (int)x, 5079);
+        Stone(new Vector2(x + inward * 5, high * 0.55f + 4), high * 0.6f, ref r);
+        Stone(new Vector2(x - inward * 1, high + 3), high * 0.68f, ref r);
+    }
+
+    /// <summary>En rad lösa stenar längs en låg kant, mindre ju lägre den är och borta där marken är nästan jämn, med tuvor emellan.</summary>
+    private void Row(float xa, float xb, float ya, float yb)
+    {
+        var r = new TileRandom(_building.Id, (int)xa, 5077);
+        for (float x = xa + r.Range(2, 9); x < xb + 4;)
+        {
+            float high = Mathf.Lerp(ya, yb, Mathf.Clamp((x - xa) / Mathf.Max(1, xb - xa), 0, 1));
+            if (high >= 7 && !r.Chance(0.12f)) Stone(new Vector2(x, high * r.Range(0.75f, 0.95f)), high * r.Range(0.85f, 1.1f), ref r);
+            if (r.Chance(0.4f)) Put(TerrainArt.Pick("tuva", r.Next()), new Vector2(x + r.Range(6, 14), high + r.Range(0, 4)), r.Range(0.6f, 0.9f));
+            x += r.Range(0.95f, 1.35f) * Mathf.Max(13, high * 1.25f);
+        }
+    }
+
+    /// <summary>En sten ur terrängens ark med foten i punkten, ungefär så hög som sagt.</summary>
+    private void Stone(Vector2 foot, float high, ref TileRandom r)
+    {
+        var stone = TerrainArt.Pick("sten", r.Next());
+        Put(stone, foot, Mathf.Clamp(high / (stone.Foot.Y * 0.85f), 0.45f, 1.25f));
     }
 
     // ---- Slänten ----
@@ -280,6 +342,8 @@ public partial class Terrace : Node2D
                 if (at(j) <= 0) { reach += T * 0.6f; break; }
                 reach += T;
             }
+            // En kort flik runt hörnet. Hela vägen längs sidan blev den en smal brun spik.
+            reach = Mathf.Min(reach, width * 2.6f);
             var side = new List<(Vector2 Out, Vector2 In)>();
             if (wraps)
             {
@@ -341,7 +405,10 @@ public partial class Terrace : Node2D
         for (int i = 0; i + 1 < outer.Count; i++)
         {
             if (outer[i].DistanceSquaredTo(inner[i]) < 1 && outer[i + 1].DistanceSquaredTo(inner[i + 1]) < 1) continue;
-            Paint(_bank!, new[] { outer[i], outer[i + 1], inner[i + 1], inner[i] }, i >= rightStart ? Shaded : Lit);
+            var tint = i >= rightStart ? Shaded : Lit;
+            Paint(_bank!, new[] { outer[i], outer[i + 1], inner[i + 1], inner[i] }, tint);
+            Soften(outer[i], outer[i + 1], inner[i], inner[i + 1], tint);
+            Soften(inner[i], inner[i + 1], outer[i], outer[i + 1], tint);
         }
         // Skuggan under gräskanten.
         for (int i = 0; i + 1 < outer.Count; i++)
@@ -379,6 +446,14 @@ public partial class Terrace : Node2D
             if (onCrest[i] && r.Chance(0.09f))
                 Put(TerrainArt.Pick("hogt_gras", r.Next()), a + new Vector2(r.Range(-3, 3), 3), r.Range(0.6f, 0.85f));
         }
+    }
+
+    /// <summary>Släntens kant från a till b tonas ut bort från andra sidan (c och d).</summary>
+    private void Soften(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color tint)
+    {
+        var points = new[] { a, b, b + (b - d).LimitLength(1) * Feather, a + (a - c).LimitLength(1) * Feather };
+        var uvs = Array.ConvertAll(points, p => new Vector2((p.X + _shift) / Strip, p.Y / Strip));
+        _earth.Fan(points, new[] { tint, tint, tint with { A = 0 }, tint with { A = 0 } }, uvs);
     }
 
     /// <summary>En mjuk våg mellan -1 och 1: två sinusar som aldrig går i takt.</summary>
@@ -439,21 +514,25 @@ public partial class Terrace : Node2D
     }
 
     /// <summary>
-    /// Muren viker runt tomtens hörn och slutar i en kort, avrundad stenhög en bit in längs sidan. Förut smalnade den av
-    /// till en kil längs hela sidan, och de två kilarna drog en rak linje runt gårdsplanen. foot är murens höjd i hörnet.
+    /// Vid tomtens hörn slutar muren i en kort hög av samma stenar, som trappar ner en bit in längs sidan. Den döljer murens
+    /// ände. Förut var högen en form klippt ur murens bild, och den slutade i ett rakt, svart snitt. foot är murens höjd i hörnet.
     /// </summary>
-    private void Corner(float x, int outward, float foot, bool open, Color tint)
+    private void Corner(float x, int outward, float foot, bool open)
     {
-        if (foot < LeastWedge || !open) return;
-        float wide = Mathf.Clamp(foot * 0.5f, 10, Side), back = Mathf.Min(foot * 1.1f + 12, 0.45f * T);
-        var points = new[]
+        if (foot < Course || !open) return;
+        var r = new TileRandom(_building.Id, outward, 5081);
+        float back = Mathf.Min(foot * 0.8f, 0.35f * T);
+        // Bakifrån och fram, så att den som ligger närmast ligger överst: små längs sidan, två och två framme vid muren.
+        int side = -1;
+        for (float y = -back; y < foot - 8; y += r.Range(15, 20), side = -side)
         {
-            new Vector2(x, -back), new Vector2(x + outward * wide * 0.55f, -back * 0.86f), new Vector2(x + outward * wide * 0.92f, -back * 0.5f),
-            new Vector2(x + outward * wide, 0), new Vector2(x + outward * wide, foot), new Vector2(x, foot),
-        };
-        Paint(_wall!, points, tint);
-        Stroke(new[] { points[0], points[1], points[2], points[3], points[4] }, Ink with { A = 0.45f }, 1.2f);
-        Grass(new Vector2(Mathf.Min(x, x + outward * wide), foot), new Vector2(Mathf.Max(x, x + outward * wide), foot));
+            float near = Mathf.Clamp((y + back) / (foot + back), 0, 1);
+            Stone(new Vector2(x + outward * (2 + 7 * near + side * r.Range(3, 7)), y + 12), Mathf.Lerp(12, 24, near) * r.Range(0.9f, 1.15f), ref r);
+        }
+        Stone(new Vector2(x - outward * r.Range(5, 9), foot + 1), r.Range(20, 25), ref r);
+        Stone(new Vector2(x + outward * r.Range(12, 17), foot + 3), r.Range(17, 23), ref r);
+        Put(TerrainArt.Pick("tuva", r.Next()), new Vector2(x + outward * 16, foot + 5), 0.9f);
+        Put(TerrainArt.Pick("tuva", r.Next()), new Vector2(x - outward * 6, foot + 6), 0.8f);
     }
 
     /// <summary>Gräs längs en linje: remsan skjuvas efter linjen, så att stråna står rakt.</summary>
