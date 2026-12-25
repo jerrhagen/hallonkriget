@@ -429,7 +429,7 @@ public sealed partial class GameState
                 break;
             case ConditionKind.Trades:
                 foreach (var b in _buildings)
-                    if (b.Owner == player && b.Def.IsTrade && b.SelectedRecipe >= 0 && b.Def.Recipes[b.SelectedRecipe].Out[0].Good == c.Index) n++;
+                    if (b.Owner == player && b.Def.IsTrade && Buys(b, c.Index)) n++;
                 break;
             case ConditionKind.Blocked:
                 foreach (var b in _buildings) if (b.Owner == player && b.IsBlocked(c.Index)) n++;

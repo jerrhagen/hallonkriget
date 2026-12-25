@@ -687,7 +687,7 @@ public sealed class Advisor
         {
             if (b.Owner != _player || b.Stage != BuildingStage.Done || b.IsTaken) continue;
             if (b.OutputCount(good) > 0) return true;
-            if (b.Def.IsTrade && b.WorkerId >= 0 && b.SelectedRecipe >= 0 && b.Def.Recipes[b.SelectedRecipe].Out[0].Good == good) return true;
+            if (b.Def.IsTrade && b.WorkerId >= 0 && s.Buys(b, good)) return true;
         }
         return false;
     }

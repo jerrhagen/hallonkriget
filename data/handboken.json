@@ -37,7 +37,7 @@
         "# Så tar kriget slut",
         "Det finns {=två} sätt att vinna.",
         "- Ta grannens alla förråd, det vill säga bodarna och boningshuset. Den som inte har något förråd kvar, och ingen soldat, har förlorat.",
-        "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden går medan bara dina soldater står där, och bakåt medan bara grannens gör det.",
+        "- Koka {ord:snaret.jars} burkar sylt och håll hallonsnåret i {ord:snaret.hold_minutes} minuter. Tiden går från den första burken, medan bara dina soldater står där, och bakåt medan bara grannens gör det.",
         "Efteråt dricks det kaffe på gärdsgården. Vill man lämna hallonen utanför väljer man Bara bodarna innan matchen börjar."
       ]
     },
