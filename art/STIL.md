@@ -249,7 +249,7 @@ Det som går på kartan syns från sidan, framifrån och bakifrån. En vy framif
 - **Ben som kommer mot en** flyttar sig ner och blir längre, inte åt sidan. Ett steg syns som att foten går upp och ner.
 - **Personligheten är densamma.** Sixten har svansen rakt upp från alla håll. Majors bakdel går åt sidorna, och det syns bäst bakifrån.
 - **Den som sitter på eller kör** hör till ekipaget och har samma vy. Armar som pekar mot en förkortas; annars ser de ut att stå rakt ut.
-- **Bara från sidan** är det som är för litet eller för snabbt för att hinna synas (haren, kråkan, svalan, grodan), och slag och skutt som har sin form från sidan.
+- **Bara från sidan** är det som är för litet eller för snabbt för att hinna synas (haren, kråkan, svalan, grodan), och det som har sin form från sidan: sittandet, sömnen, hönans hugg och hundens skall.
 
 ## Den lilla skalan
 

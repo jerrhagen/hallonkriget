@@ -8,7 +8,7 @@ Aron frågade varför katten och hunden alltid syns från sidan, och om det gäl
 
 - **Vyer framifrån och bakifrån har nu** Sixten, Major och vakthunden, höns, gäss, grisar, suggor, kor och får, Rosa och fläskkavalleriet med ryttare, cykelkåren, traktorn, vedkatapulten, ångpiskan och höskrindan med folket på, och rådjuren. De är ritade för sig och går, springer, står, äter, skjuter och slåss från alla tre hållen.
 - **Vändningen är mjuk.** Djur och fordon trycks ihop, byter vy när de är som smalast och går ut igen, medan stegen går vidare. Folket byter vy som förut. En figur byter först när den går tydligt mer åt det nya hållet, så att den som går snett inte fladdrar. Sixten och Major börjar svänga strax före hörnet.
-- **Det som bara har sin form från sidan stannar där:** sittandet, sömnen, smådjurens skutt och en del slag. Figuren vänder sig dit medan det varar och sedan tillbaka.
+- **Det som bara har sin form från sidan stannar där:** Sixten och Major när de sitter, ligger och sover, hönans hugg och hundens skall. Figuren vänder sig dit medan det varar och sedan tillbaka.
 - **Den som skjuter vänder sig mot målet** när skottet finns framifrån. Annars vänder den sidan till, som förut.
 - **Bortvalt.** Haren, kråkan, svalan och grodan är små och snabba, och det gömda (skvadern, luciahönan, älgen) går tvärs över bilden. Mejeribilen kör på en väg som aldrig lutar mer än 31 grader, så den syns från sidan hela vägen.
 - **Bara vy och bilder.** Kontrollsummorna ur 20 matcher (`prestanda summor`) och de vilda djurens (`Viltprov --kontroll=10`) är desamma före och efter.
