@@ -308,19 +308,25 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.tell(f"En gård syns efter {game.shown():.0f} s")
     empty = game.picture("gard")
     tap(*COTTAGE)
-    game.answers("finger-stugan", empty, PANEL, 5, "ett tryck på stugan valde den inte")
+    chosen = game.answers("finger-stugan", empty, PANEL, 5, "ett tryck på stugan valde den inte")
     drag(*FIELD, *FIELD, 1200)
-    time.sleep(patience)
-    game.picture("finger-haller")
+    page = game.answers("finger-haller", chosen, PANEL, 5, "ett finger som höll kvar på marken släppte inte stugan, som ett högerklick gör")
+    tap(*STOCK_TAB)
+    page = game.answers("finger-forradsfliken", page, PANEL, 5, "ett tryck på förrådsfliken öppnade den inte")
     tap(*BUILD_TAB)
-    time.sleep(patience)
+    page = game.answers("finger-byggfliken", page, PANEL, 5, "ett tryck på byggfliken öppnade den inte")
     tap(*FIRST_HOUSE)
-    time.sleep(patience)
-    drag(*FIELD, *PLOT, 900)
-    time.sleep(patience)
-    game.picture("finger-staller-ett-hus")
+    game.answers("finger-valjer-ett-hus", page, PANEL, 1, "ett tryck på ett hus i byggfliken valde det inte")
+    drag(*FIELD, *PLOT, 1500)
+    time.sleep(3 * patience)
+    placed = game.picture("finger-staller-ett-hus")
+    # Står huset där är verktyget borta, och då öppnar bakåtknappen menyn. Annars hade den bara lagt undan verktyget.
+    shell("input keyevent BACK")
+    menu = game.answers("bakat-oppnar-menyn", placed, GAME_MENU, 15, "ett finger ställde inte ut huset")
+    shell("input keyevent BACK")
+    game.answers("bakat-stanger-menyn", menu, GAME_MENU, 15, "bakåtknappen stängde inte menyn")
     game.sound()
-    game.tell("Ett finger väljer stugan och ställer ut ett hus")
+    game.tell("Ett finger väljer stugan, släpper den, byter flik och ställer ut ett hus, och bakåtknappen öppnar och stänger menyn")
 
     try_mouse(game)
 
@@ -336,18 +342,15 @@ def try_out(apk: Path, folder: Path) -> list[str]:
 
 def try_mouse(game: Game) -> None:
     """Vänster, höger, hjul och drag med en mus."""
-    shell("input keyevent BACK")
     mouse = Mouse()
     try:
         x, y = spot(*COTTAGE)
         mouse.go(x, y)
         before = game.picture("mus-over-stugan")
         mouse.press(Mouse.LEFT)
-        game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
+        chosen = game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
         mouse.press(Mouse.RIGHT)
-        time.sleep(patience)
-        game.picture("mus-hoger")
-        near = game.picture("mus-fore-hjulet")
+        near = game.answers("mus-hoger", chosen, PANEL, 5, "musens högerknapp släppte inte stugan")
         mouse.wheel(-4)
         game.answers("mus-hjulet", near, MAP, 12, "musens hjul zoomade inte")
         mouse.press(Mouse.LEFT, (x + 260, y + 160))
@@ -359,10 +362,10 @@ def try_mouse(game: Game) -> None:
 
 
 # Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
-PANEL, MAP = (11, 184, 267, 652), (334, 67, 824, 390)
+PANEL, MAP, GAME_MENU = (11, 184, 267, 652), (334, 67, 824, 390), (590, 200, 775, 470)
 NEW_GAME = (144, 198)
 COTTAGE, FIELD, PLOT = (701, 323), (928, 122), (868, 191)
-BUILD_TAB, FIRST_HOUSE = (48, 217), (40, 331)
+BUILD_TAB, STOCK_TAB, FIRST_HOUSE = (48, 217), (111, 217), (40, 331)
 NAME_FIELD, INVITE_FIELD = (646, 258), (700, 401)
 
 
