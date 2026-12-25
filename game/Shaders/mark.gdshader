@@ -359,9 +359,11 @@ void fragment() {
 		vat = mix(mix(blot, vat, 0.35), max(vat, blot * 0.30), trampat) * (1.0 - vatten_har); // i gräset syns fläckarna knappt
 		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.74, 0.73, 0.77), trampat) - 0.02, vat);
 		col *= 1.0 - 0.07 * rim(-torr + 0.04, 0.12) * smoothstep(1.0, 0.86, blot) * smoothstep(0.0, 0.25, blot) * trampat * (1.0 - vatten_har);
-		// Det blöta gruset och den blöta jorden är blanka: himlen ligger på dem i tunna, vågräta penseldrag.
-		float glans = smoothstep(0.53, 0.70, texture(brus, har / vec2(2.3, 0.62) + 0.83).g * 0.75 + l.b * 0.25) * vat * mix(0.10, 1.0, trampat);
-		col = mix(col, dag_himmel.rgb * vec3(0.90, 0.93, 0.95), glans * (0.30 - 0.09 * dag_blixt));
+		// Det blöta gruset och den blöta jorden är blanka: himlen ligger på dem i tunna, vågräta penseldrag. Gräset är inte det.
+		if (vat * trampat > 0.03) {
+			float glans = smoothstep(0.53, 0.70, textureLod(brus, har / vec2(2.3, 0.62) + 0.83, grov + 0.2).g * 0.75 + l.b * 0.25) * vat * trampat;
+			col = mix(col, dag_himmel.rgb * vec3(0.90, 0.93, 0.95), glans * (0.30 - 0.09 * dag_blixt));
+		}
 		float d2 = lagt - grans;
 		sta = inside(d2, 0.008, px) * (1.0 - vatten_har) * smoothstep(0.55, 0.30, a.b);
 		vec3 spegel = mix(dag_himmel.rgb, col, 0.42) * vec3(0.82, 0.89, 0.94) * mix(0.80, 1.05, smoothstep(0.0, 0.07, d2 + e * 0.02));
@@ -371,8 +373,9 @@ void fragment() {
 	}
 	// Vattnet tar himlens färg, och i regnet slår dropparna ringar i det och i pölarna.
 	col = mix(col, col * mix(vec3(1.0), dag_himmel.rgb * 1.12, 0.6), vatten_har);
-	if (dag_mark2.a > 0.0) {
-		float slar = max(vatten_har, sta) * (droppringar(ruta, 0.0) + droppringar(ruta * 1.31 + 7.3, 0.41));
+	float yta = max(vatten_har, sta);
+	if (dag_mark2.a > 0.0 && yta > 0.0) {
+		float slar = yta * (droppringar(ruta, 0.0) + droppringar(ruta * 1.31 + 7.3, 0.41));
 		col = mix(col, vec3(0.93, 0.96, 0.95), clamp(slar, 0.0, 1.0) * 0.50);
 	}
 
