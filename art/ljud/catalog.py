@@ -40,7 +40,7 @@ EFFECTS = {
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
 }
 # Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under arbetet: man hör dem för att man just har klickat.
-VOICES = {"val": -31, "svar": -31, "mutter": -32}
+VOICES = {"val": -29, "svar": -29, "mutter": -30}
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)

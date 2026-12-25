@@ -10,8 +10,9 @@ Varje röst har tre sorters svar: "val" när någon klickar på hen, "svar" när
 """
 import numpy as np
 from scipy import ndimage
+from scipy.signal import butter, sosfiltfilt
 
-from dsp import fade, highpass, mix_in, room
+from dsp import fade, highpass, loudness, mix_in, room
 from recordings import cleaned, load, resampled, unit
 
 SR = 44100
@@ -165,6 +166,21 @@ def variants():
     return {f"rost_{voice}_{mood}": lines for voice, moods in VOICES.items() for mood, lines in moods.items()}
 
 
+# Så mycket svagare än hela lätet får det ligga som en telefon eller en bärbar dator klarar att spela, och så mycket lyfts det som mest.
+SMALL_SPEAKER, MOST_LIFT = 6, 14
+
+
+def clear(x):
+    """Ett hummande med stängd mun ligger nästan helt under 400 Hz, och där är en liten högtalare tyst. Övertonerna lyfts."""
+    band = butter(2, (420, 4500), "bandpass", fs=SR, output="sos")
+    x = x / np.max(np.abs(x))
+    # En aning överstyrning ger övertoner också där det knappt fanns några.
+    warm = np.tanh(2.2 * x) / np.tanh(2.2)
+    high = sosfiltfilt(band, .6 * x + .4 * warm)
+    lift = np.clip(loudness(x, SR, .1) - SMALL_SPEAKER - loudness(high, SR, .1), 0, MOST_LIFT)
+    return unit(highpass(x, 90, SR) + (10 ** (lift / 20) - 1) * high)
+
+
 def make(name, rng, v):
     """Lite gårdsplan runt, som för allt annat som är inspelat inomhus och tätt inpå."""
-    return room(variants()[name][v](), SR, .28, .13, rng, bright=2600, stereo=False)
+    return room(clear(variants()[name][v]()), SR, .28, .13, rng, bright=2600, stereo=False)
