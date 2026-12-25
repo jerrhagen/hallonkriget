@@ -149,10 +149,12 @@ class Licences(unittest.TestCase):
         self.assertNotIn("{", text)
         sounds = json.loads((utgava.ROOT / "art/ljud/inspelningar/kallor.json").read_text(encoding="utf-8"))
         # CC0 och public domain kräver ingenting. Kommer det en annan licens ska någon läsa den först.
-        self.assertLessEqual({s["licens"] for s in sounds}, {"CC0 1.0", "Public domain", "CC BY 3.0"})
+        named = {"CC BY 3.0", "CC BY 4.0"}
+        self.assertLessEqual({s["licens"] for s in sounds}, {"CC0 1.0", "Public domain"} | named)
         for sound in sounds:
-            if sound["licens"] == "CC BY 3.0":
-                self.assertIn(f"{sound['upphov']}: {sound['titel']}\n", text)
+            if sound["licens"] in named:
+                # Vem som gjorde den, vad den heter, var den finns och licensen med sin adress.
+                self.assertIn(f"{sound['upphov']}: {sound['titel']}\n    {sound['sida']}\n    {sound['licens']}, {sound['licensadress']}\n", text)
         # Varje typsnitt har sin licensfil bredvid sig, och den är med i texten.
         fonts = utgava.ROOT / "game/Ui/typsnitt"
         for font in fonts.glob("*.ttf"):
