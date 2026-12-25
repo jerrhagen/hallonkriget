@@ -204,3 +204,28 @@ def regn():
     shower = swell(rng, n, (1, 2, 3))
     out = endless("regn_2", .3, 28, secs, rng, 220, 7500, piece=7) * (.65 + .35 * shower)
     return out + endless("regn_1", .4, 17, secs, rng, 160, 3800, piece=6) * (.45 - .2 * shower)
+
+
+def regn_bort():
+    """Regnet på andra sidan skogen, innan det når hit och när det har dragit bort: ett dovt brus utan droppar."""
+    rng = seeded_rng("regn_bort")
+    secs = 41
+    n = int(secs * SR)
+    shower = swell(rng, n, (1, 2, 5))
+    return lowpass(endless("regn_1", .4, 12.5, secs, rng, 180, 1300, piece=6), 1100, SR, 1) * (.7 + .3 * shower)
+
+
+def takdropp():
+    """Det droppar från takfoten i tunnan och i pölarna efter regnet: glest, i olika tonhöjd och på var sin plats i bredd."""
+    rng = seeded_rng("takdropp")
+    secs = 37
+    out = np.zeros((int(secs * SR), 2))
+    drops = [clip("plums", a, b, SR, hp=500, lp=lp, fade_in=.001, fade_out=.08, speed=speed)
+             for a, b, lp, speed in ((.0, .16, 6500, 1.9), (.37, .52, 7000, 2.2), (.0, .16, 5000, 1.5), (.37, .52, 8000, 2.7))]
+    # Fyra ställen vid takfoten som droppar var för sig, i nästan jämn takt
+    for k, (side, distance, every) in enumerate(((-.6, .25, 1.9), (-.1, .45, 1.3), (.35, .3, 2.6), (.7, .6, 1.05))):
+        at = rng.uniform(0, every)
+        while at < secs - .05:
+            mix_wrapped(out, placed(unit(drops[k]), side + rng.uniform(-.05, .05), distance, rng), at, SR, rng.uniform(.35, 1.0) * (1 - .4 * distance))
+            at += every * rng.uniform(.75, 1.35)
+    return out
