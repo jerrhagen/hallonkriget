@@ -19,7 +19,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 - **Mössan kastas inte upp.** I listan stod en mössa som kastas och fångas, men i rörelsen håller hen i den hela tiden och svingar den. Ljudet följer det som syns.
 - **De hörs i bildrutan där det syns.** Rörelserna har tecken med bildrutans nummer (`tecken` i `art/people/konster.py` och `art/animals/egna.py`), och `PersonView.Cued` säger vad som låter.
-- **Sällan och lågt.** Tre strider med 38 personer i 80 sekunder gav två, sju och sex av dem, mot ungefär 255 slag i var och en. Bara näsan och baktändningen är nästan så starka som ett slag. Ett "oj" kommer högst var femte sekund, och högst två jublar på tjugo sekunder: först några stycken om det är en grupp som har vunnit, och sedan en ensam, svagare.
+- **Sällan och lågt.** Tre strider med 38 personer i 80 sekunder gav två, sju och sex av dem, mot ungefär 255 slag i var och en. Bara näsan och baktändningen är nästan så starka som ett slag. Ett "oj" kommer högst var femte sekund, och högst två jublar på tjugo sekunder: först några stycken om minst tre av de egna står inom två rutor, annars en ensam, och sedan en ensam till, svagare.
 - **"Oj" och hurra hör till rösterna** och stängs av med dem i inställningarna. De går vid sidan av den mun som svarar på order, så ett svar försvinner inte.
 - **Oj är vokaler ur The Montreal Affective Voices** (CC BY 4.0), sju personer, en för varje röst. Hurraropen är grupper och en ensam som ropar, klippta inne i vokalen så att det inte är något ord. Ett hurra byggt av samma sju personer blev ett stön, så de som jublar är andra än de som säger oj.
 
