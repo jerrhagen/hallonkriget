@@ -25,6 +25,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from kit.packa import packa
+
 GRUND, STOMME, TAKSTOL = 0, 1, 2
 VAGG, TAK, SKORSTEN, DORR, FARG = 0, 1, 2, 3, 4
 
@@ -126,20 +128,11 @@ class Tidlapp(list):
         self.balkar.append((tal, f'<path d="{d}" fill="rgb({tal},0,0)"{rule}/>'))
 
 
-def packa(delar: list[Del], width: int, height: int) -> tuple[tuple[int, int], list[tuple[int, int, tuple[int, int, int, int]]]]:
-    """Var delarna ligger i husets ark: hyllor uppifrån och ner, den högsta först. Lika varje gång."""
-    ramar = [(i, d.bounds(width, height)) for i, d in enumerate(delar)]
-    order = sorted(ramar, key=lambda q: (-(q[1][3] - q[1][1]), q[0]))
-    full = max(128, *(b[2] - b[0] for _, b in ramar))
-    x = y = rad = 0
-    ut: dict[int, tuple[int, int, tuple]] = {}
-    for i, b in order:
-        w, h = b[2] - b[0], b[3] - b[1]
-        if x + w > full:
-            x, y, rad = 0, y + rad, 0
-        ut[i] = (x, y, b)
-        x, rad = x + w + 2, max(rad, h + 2)
-    return (full, y + rad), [ut[i] for i in range(len(delar))]
+def lagg(delar: list[Del], width: int, height: int) -> tuple[tuple[int, int], list[tuple[int, int, tuple[int, int, int, int]]]]:
+    """Var delarna ligger i sitt ark: bildens storlek, och för varje del läget och ramen i husets bild."""
+    ramar = [d.bounds(width, height) for d in delar]
+    matt, lagen = packa([(b[2] - b[0], b[3] - b[1]) for b in ramar], 2)
+    return matt, [(x, y, b) for (x, y), b in zip(lagen, ramar)]
 
 
 def _behovda(defs: list[str], body: list[str]) -> str:
@@ -157,7 +150,7 @@ class Ark:
 def ark(c) -> Ark | None:
     if not c.parts:
         return None
-    (w, h), platser = packa(c.parts, c.width, c.height)
+    (w, h), platser = lagg(c.parts, c.width, c.height)
     ut = []
     for i, (p, (x, y, b)) in enumerate(zip(c.parts, platser)):
         ut.append(f'<svg x="{x}" y="{y}" width="{b[2] - b[0]}" height="{b[3] - b[1]}" viewBox="{b[0]} {b[1]} {b[2] - b[0]} {b[3] - b[1]}">'
@@ -169,7 +162,7 @@ def delmatt(c) -> list[dict]:
     """Delarnas mått till husmatt.json: läge i arket, i huset och rörelsen. y uppåt från husets nederkant."""
     if not c.parts:
         return []
-    _, platser = packa(c.parts, c.width, c.height)
+    _, platser = lagg(c.parts, c.width, c.height)
     ut = []
     for p, (x, y, b) in zip(c.parts, platser):
         ut.append({"namn": p.name, "ror": p.motion, "nar": p.when, "ark": [x, y, b[2] - b[0], b[3] - b[1]],
