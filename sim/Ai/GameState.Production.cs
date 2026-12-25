@@ -72,7 +72,7 @@ public sealed partial class GameState
         good < Data.Combat.GearEnough.Length && Data.Combat.GearEnough[good] > 0 && !Data.Combat.GearPerRecruit[good];
 
     /// <summary>
-    /// Ammunition som inte går till något annat, innan gården har någon som skjuter den eller något att skjuta med. På Myrbäcken
+    /// Ammunition som inte går till något annat, innan gården har någon som skjuter den, eller allt som behövs för att göra en. På Myrbäcken
     /// växer plommonen intill snåret, och där plockade Storgården kårt till en skrinda som inte var byggd. Hallonen fick vänta, och
     /// de tio burkarna var klara i varannan match, mot två av tre på Slätten.
     /// </summary>
@@ -85,7 +85,8 @@ public sealed partial class GameState
             if (u.Ammo?.Good != good) continue;
             ammunition = true;
             if (UnitCount(player, u.Index) > 0) return false;
-            foreach (var a in u.Gear) if (Data.IsOnlyGear(a.Good) && OnHand(player, a.Good) > 0) return false;
+            // Hästen står i stallet en kvart innan skrindan är spikad: allt ska finnas.
+            if (System.Array.TrueForAll(u.Gear, a => OnHand(player, a.Good) >= a.Count)) return false;
         }
         return ammunition;
     }

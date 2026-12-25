@@ -37,7 +37,7 @@ public class ComputerTests
     {
         var s = GameState.NewMatch(MatchSetup.OnMap(4, TestData.Map("myrbacken"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)));
         int plums = s.Data.GoodIndex("kart"), jam = s.Data.GoodIndex("sylt");
-        int[] guns = { s.Data.GoodIndex("slangbella"), s.Data.GoodIndex("skrinda"), s.Data.GoodIndex("hast") };
+        int[] guns = { s.Data.GoodIndex("slangbella"), s.Data.GoodIndex("skrinda") };
         var none = Array.Empty<Command>();
         while (s.TickCount < 50 * 60 * GameState.TicksPerSecond && s.Winner < 0)
         {
