@@ -114,6 +114,54 @@ public class ShortageTests
         Assert.Equal(cutter.Id, said[0].House);
     }
 
+    /// <summary>Timmer på hög i stugan och brädor som tar slut så fort de är sågade: sågen är det som är för litet.</summary>
+    private static void Swamp(Farm farm)
+    {
+        Empty(farm, "brador");
+        if (farm.Home.OutputCount(farm.G("timmer")) < 8) farm.Home.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("timmer"), 8) });
+    }
+
+    [Theory]
+    [InlineData(Faction.Torpet)]
+    [InlineData(Faction.Storgarden)]
+    public void ASawThatCannotKeepUpNeedsAnother(Faction faction)
+    {
+        // Sjätte speltestet: sågen gick för fullt med timret på hög bakom sig, och sju byggen väntade på brädor i sju minuter.
+        // Spelaren hittade felet genom att klicka på huset. Ingen sade att det behövdes en såg till.
+        var (farm, saw, _, _) = Stuck();
+        var advisor = new Advisor(Lines(faction), 0);
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm));
+        Assert.Contains("en till", said[0].Text);
+        Assert.Contains("brädor", said[0].Text);
+        Assert.Contains("timmer", said[0].Text);
+        Assert.Contains(saw.Def.Name, said[0].Text);
+        Assert.Equal(saw.Id, said[0].House);
+        Assert.Equal(ShortageKind.Overloaded, advisor.Shortage?.Kind);
+    }
+
+    [Fact]
+    public void ASecondSawOnItsWayIsEnough()
+    {
+        // Den är utstakad, eller står klar och väntar på sin sågare. Då är rådet redan följt.
+        var (farm, _, _, _) = Stuck();
+        farm.Place("sagboden", 32, 5);
+        Assert.Empty(Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm)));
+    }
+
+    [Fact]
+    public void ASawWithLittleTimberLeftIsNotTheProblem()
+    {
+        // Allt timmer som finns ligger i sågen. En såg till hade delat på det.
+        var (farm, saw, _, _) = Stuck();
+        var said = Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () =>
+        {
+            Empty(farm, "brador");
+            Empty(farm, "timmer");
+            if (saw.InputCount(farm.G("timmer")) == 0) saw.PutInput(farm.G("timmer"));
+        });
+        Assert.DoesNotContain(said, r => r.Text.Contains("hög"));
+    }
+
     [Fact]
     public void AChainThatWorksSaysNothing()
     {

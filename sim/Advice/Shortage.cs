@@ -20,6 +20,8 @@ public enum ShortageKind : byte
     HeldBack,
     /// <summary>Varan ligger färdig, och alla bärare är upptagna med annat.</summary>
     NotFetched,
+    /// <summary>Huset går för fullt med råvaran på hög, och det räcker ändå inte. Det behövs ett till.</summary>
+    Overloaded,
 }
 
 /// <summary>
@@ -44,14 +46,39 @@ public sealed record Shortage(ShortageKind Kind, int Material, Building House, i
         // Ligger det i förrådet syns det däruppe att det finns, och då är det bara att vänta på sin tur.
         if (Lies(s, owner, material) is { } lies) return lies.Def.IsStorage && !lies.IsHeld(material) ? null : Unmoved(s, owner, material, lies, material);
         var makers = Makers(s, owner, material);
-        Shortage? found = null;
+        Shortage? found = null, swamped = null;
         foreach (var (maker, recipe) in makers)
         {
-            // En som arbetar räcker: då kommer det, och det är bara att vänta.
-            if (maker.CurrentRecipe >= 0) return null;
-            found ??= Idle(s, owner, material, maker, recipe);
+            if (maker.CurrentRecipe >= 0)
+            {
+                // En som arbetar räcker: då kommer det, och det är bara att vänta. Utom när råvaran växer på hög bakom den.
+                if (PiledUp(s, owner, maker, recipe) is not { } good) return null;
+                swamped ??= new(ShortageKind.Overloaded, material, maker, good);
+            }
+            else found ??= Idle(s, owner, material, maker, recipe);
         }
-        return found;
+        if (swamped is null) return found;
+        return found is null && CanHaveAnother(s, swamped.House) ? swamped : null;
+    }
+
+    /// <summary>
+    /// Råvaran som huset har fullt av, och som det ändå ligger mer av på gården, eller null. Ligger det inget mer är det råvaran
+    /// som är knapp, och ett hus till hade bara delat på den. En plats får vara tom: den som arbetar tog nyss därifrån.
+    /// </summary>
+    private static int? PiledUp(GameState s, byte owner, Building maker, Recipe recipe)
+    {
+        foreach (var a in recipe.In)
+            if (maker.InputCount(a.Good) + maker.Incoming[a.Good] < maker.Def.StockLimit - 1 || Lies(s, owner, a.Good) is not { } lies || lies.IsHeld(a.Good)) return null;
+        return recipe.In.Length > 0 ? recipe.In[0].Good : null;
+    }
+
+    /// <summary>Går det att bygga ett till, och är inget redan på väg eller står och väntar på sin arbetare?</summary>
+    private static bool CanHaveAnother(GameState s, Building house)
+    {
+        if (!house.Def.Buildable || !s.IsUnlocked(house.Owner, house.Def)) return false;
+        foreach (var b in s.Buildings)
+            if (b.Owner == house.Owner && b.Def == house.Def && !b.IsTaken && b.Stage != BuildingStage.Ruined && (b.Stage != BuildingStage.Done || b.WorkerId < 0)) return false;
+        return true;
     }
 
     /// <summary>Varför står huset still?</summary>

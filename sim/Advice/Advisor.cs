@@ -55,7 +55,7 @@ public sealed class AdvisorLines
     };
 
     /// <summary>Raderna om vad ett bygge hänger på, en per ShortageKind i den ordningen.</summary>
-    public static readonly string[] ShortageIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar" };
+    public static readonly string[] ShortageIds = { "racker_inte", "delas", "slut_i_marken", "sparrat", "ligger_kvar", "ingen_hamtar", "hinner_inte" };
 
     public string Name { get; }
     public IReadOnlyList<string[]> Warnings { get; }
