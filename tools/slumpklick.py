@@ -210,8 +210,9 @@ def main():
                     break
                 if game.errors()[0]:
                     break
-                # I en repris väntar rådgivaren utanför trädet tills gården stängs.
-                if (left := orphans(game)) > 1:
+                # I en repris väntar rådgivaren utanför trädet tills gården stängs. En panel som ritas om lyfter ut det gamla och
+                # frigör det när bildrutan är slut, så bara det som finns kvar när man frågar igen är glömt.
+                if orphans(game) > 1 and (left := orphans(game)) > 1:
                     trouble = f"{left} noder ligger kvar i minnet utan att vara med i trädet. Node.PrintOrphanNodes() säger vilka"
                     break
         except Stuck as e:
