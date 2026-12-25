@@ -21,7 +21,7 @@ public partial class Smoke : Node2D
     /// <summary>front är husväggens fot: röken sorteras med huset, inte där den stiger.</summary>
     public Smoke(Vector2 mouth, float front, float phase)
     {
-        _textures ??= new[] { 0, 1, 2, 3 }.Select(i => GD.Load<Texture2D>($"res://art/effects/rok_{i}.png")).ToArray();
+        _textures ??= new[] { 0, 1, 2, 3 }.Select(i => Pictures.Get($"res://art/effects/rok_{i}.png")).ToArray();
         Position = new Vector2(mouth.X, front + 1);
         _mouth = new Vector2(0, mouth.Y - Position.Y);
         _next = phase * Life / Puffs;

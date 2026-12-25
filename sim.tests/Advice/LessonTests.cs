@@ -1,6 +1,7 @@
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.Tests.Campaign;
 
 namespace Hallonkriget.Sim.Tests.Advice;
@@ -181,7 +182,59 @@ public class LessonTests
         Assert.True(advice.IsDue(farm.State, 0));
     }
 
-    /// <summary>Ett råd som bara ber om ett val är följt när varan är vald, och inte förr.</summary>
+    /// <summary>Femte speltestet: "ställ fyra man i hallonsnåret" sades när åtta av grannens stod där. Ingen av de fem jag skickade blev kvar.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void FourMenAreNotSentToAThicketTheNeighbourHolds(Faction me)
+    {
+        var other = me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet;
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (other, false)));
+        var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game);
+        var free = lessons.Single(l => l.NeighbourInThicket == false);
+        var taken = lessons.Single(l => l.NeighbourInThicket == true);
+        int rakes = TestData.Game.Unit("rafsbrigaden").Index;
+        s.Players[0].Equipped[rakes] = 4;
+        Assert.True(free.IsDue(s, 0));
+        Assert.False(taken.IsDue(s, 0));
+
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 8, new TilePoint(47, 19));
+        s.Run(20);
+        Assert.Equal(1, s.ThicketHolder);
+        Assert.False(free.IsDue(s, 0));
+        Assert.True(taken.IsDue(s, 0));
+
+        // Två av våra i samma ring: då håller ingen den, men grannens åtta står kvar.
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, new TilePoint(47, 23));
+        s.Run(10);
+        Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        Assert.False(free.IsDue(s, 0));
+        Assert.True(taken.IsDue(s, 0));
+    }
+
+    /// <summary>Femte speltestet: Major bad om tre bärare till innan Lillstugan var byggd, för mejeribilen hade redan kommit med kaffet.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void NobodyIsToBeTaughtBeforeThereIsASchool(Faction me)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var carriers = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Text.Contains("tre bärare till"));
+        s.Players[0].Produced[TestData.Game.GoodIndex("kaffe")] = 1;
+        Assert.False(carriers.IsDue(s, 0));
+        s.PlaceForTest(0, TestData.Game.Building("lillstugan"), new TilePoint(20, 32)).CompleteAtOnce([]);
+        Assert.True(carriers.IsDue(s, 0));
+    }
+
+    /// <summary>Femte speltestet: rådet att ta grannens bod kom när tolv hade rustats, och då var två kvar.</summary>
+    [Theory, InlineData(Faction.Torpet), InlineData(Faction.Storgarden)]
+    public void NobodyIsToldToTakeTheStoreWithTwoMen(Faction me)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (me, false), (me == Faction.Torpet ? Faction.Storgarden : Faction.Torpet, false)));
+        var attack = Lesson.ParseMatch(TestData.Read("radgivare.json"), me, TestData.Game).Single(l => l.Text.Contains("har förlorat"));
+        s.Players[0].Equipped[TestData.Game.Unit("rafsbrigaden").Index] = 14;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, new TilePoint(24, 30));
+        Assert.False(attack.IsDue(s, 0));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 10, new TilePoint(24, 32));
+        Assert.True(attack.IsDue(s, 0));
+    }
+
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {
@@ -256,6 +309,25 @@ public class LessonTests
         Assert.Equal(lessons[0].Text, Listen(farm.State, Teacher(lessons), 100)[0].Text);
     }
 
+    /// <summary>
+    /// Femte speltestet: i uppdrag 10 tog kaffet slut på söndagen, när lanthandeln är stängd. Varningen för lite kaffe på lördagen
+    /// kommer vid två koppar, och uppdraget börjar med 38. Då är det ett råd som säger till.
+    /// </summary>
+    [Fact]
+    public void TheLastMissionWarnsOfSundayWhileTheShopIsOpen()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("mobilisering")!, TestData.Game));
+        var plan = new MissionPlanPlayer(MissionPlan.Parse(TestData.Read("ai/uppdrag/mobilisering.json"), TestData.Game));
+        var advisor = Teacher(Of("mobilisering"));
+        int said = 0;
+        while (!GameClock.IsSunday(s.Clock))
+        {
+            s.Tick(plan.Next(s));
+            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är lanthandeln stängd")) said++;
+        }
+        Assert.Equal(1, said);
+    }
+
     /// <summary>Varje uppdrag börjar med ett råd om något som inte är gjort, och råden handlar bara om det som är upplåst.</summary>
     [Theory, MemberData(nameof(CampaignTests.All), MemberType = typeof(CampaignTests))]
     public void EveryMissionHasATeacher(string id)
@@ -263,7 +335,7 @@ public class LessonTests
         var mission = TestData.Game.Campaign.Find(id)!;
         var lessons = Of(id);
         // De sista uppdragen är långa, och striden där har råd om både det som ska rustas och var alla ska stå.
-        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 16);
+        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 17);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
         foreach (var l in lessons.Where(l => l.IsDue(s, 0))) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))

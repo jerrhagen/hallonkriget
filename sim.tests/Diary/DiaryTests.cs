@@ -149,7 +149,7 @@ public class DiaryTests
         var lost = Assert.Single(toldThem);
         Assert.Equal((BattleEnd.Theirs, 4, 4), (lost.End, lost.OursHome, lost.OurMenHome));
         Assert.Contains("Av våra gick fyra hem, av deras ingen.", BattleReport.Tell(Narrator, lost, "14.10"));
-        Assert.Contains(BattleReport.Meaning(farm.State, lost, 1), new[] { "hemma", "borta" });
+        Assert.Equal("emellan", BattleReport.Meaning(farm.State, lost, 1));
         Assert.Contains("Platsen hölls av de andra", All(Write(farm.State, theirs, -1)));
         Assert.Contains("Vi stod kvar", All(Write(farm.State, ours, -1)));
     }
@@ -196,10 +196,119 @@ public class DiaryTests
         Assert.True(s.HasThicketVictory);
         var t = s.Thicket!.Value;
         var there = new TilePoint((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2);
-        string At(TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, 0);
-        Assert.Equal(("snaret_vi", "snaret_de"), (At(there, BattleEnd.Ours), At(there, BattleEnd.Theirs)));
+        string For(byte me, TilePoint at, BattleEnd end) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = (byte)(1 - me), At = at, End = end, OursHome = 2, OurMenHome = 2, TheirsHome = 3 }, me);
+        string At(TilePoint at, BattleEnd end) => For(0, at, end);
+        // Femte speltestet: "vi står i hallonen", när de som vann hade jagat ut ur snåret eller gått hem och ätit och klockan stod.
+        foreach (var end in new[] { BattleEnd.Ours, BattleEnd.Theirs, BattleEnd.Neither, BattleEnd.Both }) Assert.Equal("snaret_tomt", At(there, end));
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, there);
+        for (int i = 0; i < 20; i++) s.Tick([]);
+        Assert.Equal(("snaret_vi", "snaret_de"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
         Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
         Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
+        Assert.Equal("borta", At(s.Buildings.First(b => b.Owner == 1).Entrance, BattleEnd.Theirs));
+    }
+
+    /// <summary>Uppdrag 7: en förlorad strid vid snåret, långt från båda gårdarna, hette "det var deras gård och de var hemma".</summary>
+    [Fact]
+    public void ALostBattleBetweenTheFarmsIsNotAtTheirFarm()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("hallonsnaret")!, TestData.Game));
+        string At(TilePoint at) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = at, End = BattleEnd.Theirs, OursHome = 5, OurMenHome = 5, TheirsHome = 2 }, 0);
+        var hold = s.Mission!.Mission.Goals.Single(g => g.Kind == Sim.Campaign.GoalKind.Hold).At;
+        Assert.Equal("emellan", At(hold));
+        Assert.Equal("hemma", At(s.Buildings.First(b => b.Owner == 0).Entrance));
+    }
+
+    /// <summary>
+    /// Uppdrag 5 och 7: "vill du ta något av grannen är det nu", fast hans drängar kommer utifrån och han inte har ett enda hus på
+    /// kartan. Detsamma när det sista av dem är taget eller rivet.
+    /// </summary>
+    [Fact]
+    public void NobodyIsSentToANeighbourWithoutHouses()
+    {
+        string Won(GameState s) => BattleReport.Meaning(s, new Battle { Tick = 0, Place = "", Foe = 1, At = s.Buildings[0].Entrance, End = BattleEnd.Ours, OursHome = 1, OurMenHome = 1, TheirsHome = 4 }, 0);
+        foreach (string id in new[] { "kalla_natter", "hallonsnaret" })
+            Assert.Equal("vunnet_utan_gard", Won(GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find(id)!, TestData.Game))));
+        Assert.Equal("vunnet", Won(GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("mobilisering")!, TestData.Game))));
+
+        var farm = new Farm();
+        var shed = House(farm, 1, "boden", 20, 10);
+        Assert.Equal("vunnet", Won(farm.State));
+        farm.Command(CommandType.Demolish, shed.Id, player: 1);
+        farm.Run(GameState.TicksPerSecond * 60);
+        Assert.Equal("vunnet_utan_gard", Won(farm.State));
+    }
+
+    /// <summary>
+    /// Femte speltestet: två matcher förlorades vid snåret, och på slutet stod bara "Spela igen". Rådgivaren säger en sak om vad som
+    /// avgjorde, och bara det som har hänt.
+    /// </summary>
+    [Fact]
+    public void AfterALossAtTheThicketTheAdvisorSaysWhatDecidedIt()
+    {
+        TilePoint here = new(48, 19), away = new(20, 30);
+        string Lost(Action<GameState, Action<int>> play)
+        {
+            var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, (Faction.Torpet, false), (Faction.Storgarden, false)) with { Victory = VictoryRule.ThicketOrStores });
+            var memory = new MatchMemory(s, 0);
+            void Play(int ticks)
+            {
+                for (int i = 0; i < ticks && s.Winner < 0; i++)
+                {
+                    foreach (var p in s.People) if (p.Role == PersonRole.Soldier && p.Mood > 20) p.Mood = s.MaxMood(p);
+                    s.Tick(Array.Empty<Command>());
+                    memory.Update(s);
+                }
+            }
+            play(s, Play);
+            // Resten av matchen: grannen ensam i snåret med sylten kokad.
+            s.Tick(s.Groups.Where(g => g.Owner == 0 && g.Members.Count > 0).Select(g => new Command(s.TickCount, 0, CommandType.MoveGroup, g.Id, away.X, away.Y)).ToArray());
+            // Rasten börjar efter tio minuter, och då står alla still en minut.
+            Play(1500);
+            Men(s, 1, 9, here);
+            s.Players[1].Produced[s.Data.GoodIndex("sylt")] = s.Data.Thicket!.Jars;
+            Play(4 * s.Data.Thicket.HoldTicks);
+            Assert.True(s.WonAtThicket && s.Winner == 1);
+            string why = BattleReport.WhyLost(s, memory);
+            foreach (string voice in new[] { "sixten", "major" })
+                Assert.DoesNotMatch(@"^$|[{}]", BattleReport.LastWord(NarratorLines.Parse(TestData.Read("radgivare.json"), voice), s, memory));
+            return why;
+        }
+        void Men(GameState s, byte owner, int count, TilePoint at) => s.SpawnGroupForTest(owner, s.Data.Unit("rafsbrigaden"), count, at);
+
+        Assert.Equal("inga_man", Lost((s, play) => play(20)));
+        Assert.Equal("fa_man", Lost((s, play) =>
+        {
+            Men(s, 0, 3, away);
+            Men(s, 1, 6, here);
+            play(20);
+        }));
+        Assert.Equal("aldrig_dar", Lost((s, play) =>
+        {
+            Men(s, 0, 12, away);
+            play(20);
+        }));
+        Assert.Equal("sylten", Lost((s, play) =>
+        {
+            Men(s, 0, 12, here);
+            play(s.Data.Thicket!.HoldTicks + 20);
+        }));
+        Assert.Equal("gick", Lost((s, play) =>
+        {
+            Men(s, 0, 12, here);
+            play(20);
+            Men(s, 1, 3, new(48, 21));
+            foreach (var p in s.People) if (p.Owner == 1 && p.Role == PersonRole.Soldier) p.Mood = 15;
+            play(600);
+        }));
+        Assert.Equal("farre", Lost((s, play) =>
+        {
+            Men(s, 0, 4, here);
+            play(20);
+            foreach (var p in s.People) if (p.Owner == 0 && p.Role == PersonRole.Soldier) p.Mood = 15;
+            Men(s, 1, 10, new(48, 21));
+            play(600);
+        }));
     }
 
     /// <summary>Varje utgång har en hel rad hos berättaren och hos båda rådgivarna.</summary>
@@ -212,7 +321,7 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "dyrt", "hemma", "borta", "djuren", "jamnt", "snaret_vi", "snaret_de" })
+            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt" })
                 for (int pick = 0; pick < 2; pick++)
                     Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
         }

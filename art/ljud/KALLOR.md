@@ -3,7 +3,7 @@
 Alla inspelningar som spelets ljud och musik är gjorda av. Filen skrivs av
 `python art/ljud/sources.py` ur `inspelningar/kallor.json`.
 
-- **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0, som får användas fritt om
+- **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0 och 4.0, som får användas fritt om
   upphovspersonen nämns. De som ska nämnas står i spelet under Inställningar (`GameAudio.Credits`).
 - **Ändringar:** allt är klippt, tvättat från brus, omstämt eller blandat med annat. Hur står i `effects.py`,
   `background.py` och `instruments.py`.
@@ -11,7 +11,8 @@ Alla inspelningar som spelets ljud och musik är gjorda av. Filen skrivs av
   Freesound (Fonseca m.fl., CC BY 4.0 för samlingen). Varje klipp har sin egen licens, angiven i arkivets
   metadata, och det är den som står här. Klippen är hämtade från Zenodo, utan inloggning. Sidan i tabellen är
   originalets.
-- **Storleken** är filens storlek när den hämtades. Här ligger WAV-filerna packade som FLAC, utan förlust.
+- **Storleken** är filens storlek när den hämtades. Här ligger WAV-filerna packade som FLAC, utan förlust. Står det
+  sekunder efter originalet ligger bara det stycket här.
 
 ## Ljud ur FSD50K
 
@@ -92,6 +93,46 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `grashoppa.flac` | luft | [grasshopper.wav](https://freesound.org/people/martats/sounds/128044/) | martats | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 2130 kB |
 | `natt_1.flac` | kvall | [nightsummer.wav](https://freesound.org/people/raoul_slayer/sounds/203597/) | raoul_slayer | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1116 kB |
 | `syrsa.flac` | kvall | [Cricket.wav](https://freesound.org/people/cydon/sounds/268866/) | cydon | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 940 kB |
+| `regn_1.flac` | regn | [rain - garage - back door.wav](https://freesound.org/people/Anthousai/sounds/398739/), 1–14 s | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1539 kB |
+| `regn_2.flac` | regn | [Rain in Discovery Park Seattle WA USA Nov 2015.ogg](https://freesound.org/people/davenatale/sounds/328995/), 2–15 s | davenatale | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2525 kB |
+| `trabit_3.flac` | parad 1 | [hit - wooden 06.wav](https://freesound.org/people/Anthousai/sounds/406276/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
+| `trabit_4.flac` | parad 2, skaft | [hit - wooden 04.wav](https://freesound.org/people/Anthousai/sounds/406270/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 58 kB |
+| `trabit_5.flac` | parad 3 | [hit - wooden 03.wav](https://freesound.org/people/Anthousai/sounds/406271/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 68 kB |
+| `gryta_1.flac` | lock 1 | [lid05.wav](https://freesound.org/people/Necrosensual/sounds/33922/) | Necrosensual | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 243 kB |
+| `gryta_2.flac` | lock 2, mjölkkannorna | [lid09.wav](https://freesound.org/people/Necrosensual/sounds/33926/) | Necrosensual | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 186 kB |
+| `duns_4.flac` | traff 4 | [Body fall_02.wav](https://freesound.org/people/Adam_N/sounds/346694/), 0.3–1.3 s | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 143 kB |
+| `duns_5.flac` | traff 5 | [Body fall_03.wav](https://freesound.org/people/Adam_N/sounds/346693/), 0.5–1.4 s | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 173 kB |
+| `fjader.flac` | fallan | [Spring loaded release](https://freesound.org/people/KieranKeegan/sounds/418229/) | KieranKeegan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 109 kB |
+| `stam.flac` | brak, trad_faller | [Tree stump breaks and falls.wav](https://freesound.org/people/speedygonzo/sounds/257650/), 2.5–5.4 s | speedygonzo | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 555 kB |
+| `splitter.flac` | bryta | [Breaking wood](https://freesound.org/people/jorickhoofd/sounds/178658/) | jorickhoofd | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 289 kB |
+| `smull.flac` | agg | [shell crunch - wide 01.wav](https://freesound.org/people/Anthousai/sounds/336619/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 110 kB |
+| `skvatt.flac` | agg | [splatter.wav](https://freesound.org/people/MattLeschuck/sounds/402402/) | MattLeschuck | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 53 kB |
+| `krakor.flac` | kraka | [Carrion Crows.wav](https://freesound.org/people/Benboncan/sounds/96950/), 1.5–11.2 s | Benboncan | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1443 kB |
+| `plums.flac` | groda | [small splash](https://freesound.org/people/ssierra1202/sounds/391948/) | ssierra1202 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 55 kB |
+| `kopp_1.flac` | koppar 1 | [teasounds_trans.03.wav](https://freesound.org/people/thumpmonk/sounds/60476/) | thumpmonk | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 132 kB |
+| `kopp_2.flac` | koppar 2 | [teasounds_click.03.wav](https://freesound.org/people/thumpmonk/sounds/60469/) | thumpmonk | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
+| `kopp_3.flac` | koppar 3 | [Tea Cup Clank.wav](https://freesound.org/people/RossBell/sounds/389432/) | RossBell | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 91 kB |
+| `sked.flac` | koppar | [Cup Stir Making Tea.wav](https://freesound.org/people/Glitchedtones/sounds/322393/), 4.3–6.9 s | Glitchedtones | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 612 kB |
+| `ringklocka_1.flac` | cykelklocka 1 | [timbre de bicicleta.wav](https://freesound.org/people/davilcol/sounds/404100/) | davilcol | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 294 kB |
+| `ringklocka_2.flac` | cykelklocka 2 | [Bell Ring](https://freesound.org/people/qubodup/sounds/168709/), 0–1.6 s | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 265 kB |
+| `frustning.flac` | frusta | [Horse Snort.wav](https://freesound.org/people/black_trillium/sounds/397236/) | black_trillium | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 267 kB |
+| `katt_1.flac` | jama 1 | [S cat meowing and purr.wav](https://freesound.org/people/14FPanskaZummer_Jakub/sounds/418159/), 1.8–3.4 s | 14FPanskaZummer_Jakub | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 918 kB |
+| `katt_2.flac` | jama 2 | [catwhirr.wav](https://freesound.org/people/steffcaffrey/sounds/415107/) | steffcaffrey | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 74 kB |
+| `traskor.flac` | trasko | [JK Clogs on Concrete.wav](https://freesound.org/people/cmusounddesign/sounds/85110/) | cmusounddesign | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 806 kB |
+| `gardsklocka.flac` | vallingklocka | [church bells small rung vigorously nearby short Saravena, Colombia 2016.flac](https://freesound.org/people/kyles/sounds/405029/), 1–8 s | kyles | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1520 kB |
+| `vaggur_1.flac` | snarklocka | [Delft chimes 1](https://freesound.org/people/jmdh/sounds/388310/), 1.9–9 s | jmdh | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2349 kB |
+| `vaggur_2.flac` | snarklocka_granne | [20100327.clock.01.wav](https://freesound.org/people/dobroide/sounds/93662/), 0–9 s | dobroide | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1337 kB |
+| `port.flac` | port | [Door Open Close Heavy Wooden Medium Creak Seal Theatre](https://freesound.org/people/LampEight/sounds/402464/), 5.2–6.8 s | LampEight | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 602 kB |
+| `katt_3.flac` | kattilska | [Cats Fighting Amplified](https://freesound.org/people/Rudmer_Rotteveel/sounds/316915/), 5.8–7.3 s | Rudmer_Rotteveel | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1531 kB |
+| `uggla.flac` | uggla | [Owl Hooting.mp3](https://freesound.org/people/howebzar/sounds/415153/), 0.2–5.865 s | howebzar | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 517 kB |
+| `skyffel.flac` | spade | [Forge - Adding coal shortest](https://freesound.org/people/ldezem/sounds/386145/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
+| `stock.flac` | ett hus som rasar | [Falling logs 01](https://freesound.org/people/Jagadamba/sounds/258042/), 0–2.4 s | Jagadamba | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 274 kB |
+| `anglok.flac` | angmaskin | [steam train 02.wav](https://freesound.org/people/klankbeeld/sounds/174203/), 11.8–22.5 s | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1993 kB |
+| `hastskjuts.flac` | skrinda | [Horse-drawn carriage - On board.wav](https://freesound.org/people/Sirderf/sounds/333679/), 7.9–14.4 s | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1270 kB |
+| `lastbil.flac` | bil | [engine_idle_loop_1.wav](https://freesound.org/people/RichieMcMullen/sounds/386793/) | RichieMcMullen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 777 kB |
+| `bordsur.flac` | tick | [mantelclock.wav](https://freesound.org/people/photog123/sounds/198965/), 0–6 s | photog123 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1614 kB |
+| `madrass.flac` | piska | [found matress hit.wav](https://freesound.org/people/apinasaundi/sounds/405705/) | apinasaundi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 92 kB |
+| `kapp.flac` | piska | [Clean Whoosh Sound](https://freesound.org/people/qubodup/sounds/60013/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 38 kB |
 
 ## Ljud ur Wikimedia Commons
 

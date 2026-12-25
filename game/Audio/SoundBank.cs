@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Audio;
 
@@ -13,12 +14,13 @@ public sealed class SoundBank
 {
     public static readonly string[] EffectNames =
     {
-        "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor",
-        "dorr", "steg",
-        "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok",
-        "klick", "placera", "klart", "varning",
-        "traff", "vedtra", "slangbella", "salthagel", "vas", "traktor", "suck",
-        "kyrkklocka", "kaffepanna",
+        "yxa", "sag", "hammare", "sten", "lie", "plask", "kvarn", "stad", "stickor", "spade", "bryta", "brak", "trad_faller",
+        "dorr", "steg", "koppar", "prassel", "port",
+        "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok", "uggla", "kraka", "groda", "jama", "kattilska", "frusta",
+        "klick", "placera", "klart", "varning", "trasko", "skaft",
+        "traff", "parad", "lock", "tung", "piska", "agg", "fallan", "vedtra", "slangbella", "katapult", "salthagel", "vas", "suck", "cykelklocka",
+        "traktor", "angmaskin", "skrinda", "bil",
+        "kyrkklocka", "kaffepanna", "vallingklocka", "snarklocka", "snarklocka_granne", "tick",
     };
 
     private readonly Dictionary<string, AudioStream[]> _effects = new();
@@ -67,7 +69,7 @@ public sealed class SoundBank
     {
         path = $"res://Audio/{path}";
         if (!ResourceLoader.Exists(path)) return null;
-        if (GD.Load<AudioStream>(path) is not { } stream) return null;
+        if (Pictures.Keep<AudioStream>(path) is not { } stream) return null;
         FileCount++;
         return stream;
     }

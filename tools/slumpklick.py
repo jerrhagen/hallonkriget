@@ -35,6 +35,7 @@ class Game:
 
     def __init__(self, room, args, window):
         self.room = room
+        self.window = window
         room.mkdir(parents=True, exist_ok=True)
         for name in ("in.txt", "ut.txt", "lever.txt"):
             (room / name).unlink(missing_ok=True)
@@ -74,10 +75,20 @@ class Game:
         text = self.log.read_text(encoding="utf-8", errors="replace")
         # Godots låtsasritare utan fönster klagar ibland på en bild som redan är borta. Det händer inte med fönster.
         real = re.sub(r"ERROR: Parameter \"t\" is null\.\s+at: texture_\w+ \(servers/rendering/dummy[^\n]*\n", "", text)
+        # Samma sak när två trådar läser var sin fil: låtsasritarens register har inget lås, och båda får samma plats. Den riktiga
+        # ritarens register har det (docs/granskning/stabilitet.md).
+        if not self.window:
+            real = re.sub(r"ERROR: (Initializing already initialized RID|Attempting to initialize the wrong RID|Parameter \"mem\" is null\.)\n\s+at: \w+ \(\./core/templates/rid_owner\.h:\d+\)\n", "", real)
         # Det som alltid ligger kvar när spelet stängs: teckensnitt, stilar och bilder som hålls i minnet hela tiden.
         real = re.sub(r"(WARNING: ObjectDB instances leaked|ERROR: \d+ resources still in use) at exit.*\n\s+at: .*\n", "", real)
         real = re.sub(r"ERROR: \d+ RID allocations of type .* were leaked at exit\.\n", "", real)
         return [m.start() for m in WRONG.finditer(real)], real
+
+
+def orphans(game):
+    """Så många noder som är skapade men aldrig utlagda. De städas aldrig bort med det de hör till."""
+    found = re.search(r"losa (\d+)", game.play(["matt"]) or "")
+    return int(found[1]) if found else 0
 
 
 def step(rng, mode):
@@ -153,6 +164,11 @@ def start_args(mode, rng, turn):
             f"--svarighet={rng.choice(['latt', 'normal', 'svar'])}", f"--spola={rng.choice([0, 5, 25, 45])}", "--byggordning=brodgarden"] + rng.choice([["--snabbstart"], []])
 
 
+def weather(rng, turn):
+    """Var tredje gång spelets eget dygn, och annars en låst timme, för det mesta mörk, med eller utan regn."""
+    return [] if turn % 3 == 0 else [f"--timme={rng.choice([5, 13, 21.5, 23, 2])}", f"--regn={rng.choice([0, 0.5, 1])}"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("lage", choices=["match", "uppdrag", "meny", "slut"])
@@ -160,6 +176,8 @@ def main():
     parser.add_argument("--fro", type=int, default=1)
     parser.add_argument("--per-spel", type=int, default=2500, help="så många steg innan spelet startas om")
     parser.add_argument("--fonster", action="store_true")
+    parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
+    parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
     parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -169,6 +187,9 @@ def main():
     seen = Counter()
     while done < opts.klick:
         args = start_args(opts.lage, rng, turn + opts.fro - 1)
+        if opts.lag:
+            args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else [])
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
@@ -188,6 +209,10 @@ def main():
                         trouble = f"spelet dog med {game.process.returncode}"
                     break
                 if game.errors()[0]:
+                    break
+                # I en repris väntar rådgivaren utanför trädet tills gården stängs.
+                if (left := orphans(game)) > 1:
+                    trouble = f"{left} noder ligger kvar i minnet utan att vara med i trädet. Node.PrintOrphanNodes() säger vilka"
                     break
         except Stuck as e:
             trouble = str(e)

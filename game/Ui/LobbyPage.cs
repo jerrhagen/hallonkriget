@@ -31,7 +31,7 @@ public partial class LobbyPage : CenterContainer
     private bool _reached, _handedOver, _changed = true, _helping, _fetch;
 
     // Lobbyns delar som finns kvar medan bordet byggs om.
-    private VBoxContainer _left = new(), _bottom = new();
+    private VBoxContainer _left = null!, _bottom = null!;
     private bool _laidOut;
     private LobbyTable? _table;
     private double _refresh;
@@ -183,7 +183,7 @@ public partial class LobbyPage : CenterContainer
     {
         var sheet = new Sheet("Flera spelare", Narrow, _close, $"Version {GameVersion.Current}");
         var name = Field(Settings.PlayerName, NetCodec.MaxNameLength, "");
-        var invite = Field(Settings.HostAddress, 300, "HALLON-… eller en adress").Fill();
+        var invite = Field(Settings.HostAddress, 300, "Raden från värden, eller en adress").Fill();
         var host = Big("Bli värd");
         var join = Big("Anslut");
         var paste = MenuParts.Button("Klistra in", 34);

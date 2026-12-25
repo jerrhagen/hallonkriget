@@ -1,0 +1,62 @@
+# Håller spelet i längden? (F7, 24 december 2026)
+
+Långa och hårda körningar av allt på en gång, innan Aron och hans kompisar sätter sig. Frågan var om spelet kraschar, hänger sig eller tappar en sparad match. Utgångspunkten var main vid `2c5a078`.
+
+Svaret: på den här maskinen gör det inget av det. Körningarna hittade sex fel på vägen, och de är rättade. Det som inte gick att köra står sist, och det är inte lite: inget här har gått på ett riktigt grafikkort.
+
+## Det som var fel
+
+| Fel | Hur det syntes | Rättning | Prov |
+|---|---|---|---|
+| **Sixten och Major fastnade för alltid i ett hus som ställdes ut där de satt.** Vägen ut går genom huset, men spejaren släpptes bara fram till öppna rutor. Han räknade ut samma väg igen i varje tick och satt kvar resten av matchen, och ingen kunde skicka honom någonstans. Folket hade redan undantaget | Inspektionen, lång variant: "spejaren hos 3 har varit ute i en kvart med Fleeing", Hallonbacken | `UpdateScout` släpper ut honom genom huset han står i | `AHouseBuiltOnTheScoutDoesNotKeepHim` |
+| **En kaffedräng som hade fått ett slag spärrade vägen för alla.** Hon slår aldrig tillbaka, men mindes den som slog så länge fienden levde, också på andra sidan kartan. Då räknades hon som i strid: ingen av de egna fick gå in på hennes ruta, och hon inte på någon annans | Vakthunden, lång variant: tre grupper stod fast vid en bod på Hallonbacken. Fienden kaffedrängen mindes var 57 rutor bort | `Hurt` ger henne ingen fiende att minnas | `TheCoffeeHandForgetsTheOneWhoHitHer` |
+| **Höns utan skott gick fram och tillbaka mellan två rutor i evighet.** De går till logen när den är inom 25 rutor fågelvägen. Leder vägen dit först bort från logen är den utom räckhåll efter ett steg, och då vände de, och så om igen. Gruppen kom aldrig fram | Vakthunden, lång variant, Hallonbacken | Den som är på väg till en loge går klart, och byter inte till en annan på vägen | `AHenOnHerWayToTheEggsDoesNotTurnBack` |
+| **Gick snabbsparet inte att ladda sade F9 bara "Det gick inte att ladda."** Listan i menyn sade varför, men inte F9 | Provet med gamla och trasiga sparfiler | Samma besked på båda ställena: "Sparad med andra regler. Går inte att öppna.", "Filen är trasig" | För hand, i spelet |
+| **Flera på samma gård hette likadant.** Namnet räknas ur personens nummer, och namnen tog slut för fort: med fyra gårdar delade 9 till 32 personer namn med någon annan på gården | Ett befintligt prov föll när de rättade reglerna gav en lite annan match. Sedan mätt i 18 matcher | Fler förled i `data/namn.json`: ingen i samma 18 matcher | `NobodySharesANameOnTheirFarmInAMatchWithFourFarms` |
+| **Små bitar av gränssnittet blev kvar i minnet.** Tre noder för varje match (kontrollraden för repriser), en för varje klick på grannens hus, ett taget hus eller Lillstugan (en mätare), två för varje besök på sidan Flera spelare, en för varje hopp i en repris och 17 om man bläddrade igenom hela Gårdsboken. Några kilobyte åt gången, så ingen hade märkt det | Långkörningen med byten mellan meny och match, räknaren "losa" | De skapas bara när de visas, eller släpps med det de hör till | `slumpklick.py` och `langkorning.py --byten` faller eller säger till när en nod blir kvar. Slumpklicken föll före rättningen och går efter |
+
+De tre första ändrar reglerna. `Replay.RulesVersion` är 27 (28 är den sista balansen, som kommer ovanpå), och reprisen i `sim.tests/Replays` är inspelad igen.
+
+## De två oförklarade felen
+
+**"Handle is not initialized"** (sett en gång, på en Mac med Intel). Orsaken är bevisad i ett eget litet Godotprojekt: när bara C# håller i en bild, en skuggare eller ett ljud är omslaget svagt. Städar skräpsamlaren bort det samtidigt som samma fil läses in igen på en annan tråd tappar Godot 4.4 bort handtaget, och nästa som rör filen får felet. Med en städare som med flit var långsam gav provet 315 sådana fel. I själva spelet har jag däremot inte lyckats framkalla det, varken i den nuvarande versionen eller i den före prestandasessionens rättning (26 matchbyten med samma långsamma städare). Prestandasessionen tog bort det farligaste stället, husens bilder. Kvar fanns ett fyrtiotal ställen som läste in filer själva med `GD.Load`, och vart och ett kunde i princip göra om det. Nu går alla genom `Pictures` och `HousePictures`, som håller i det de har läst tills ingen behöver det. `LoadingTests` faller om någon läser in en fil på egen hand igen.
+
+**Undantaget i `HouseArt.AddParts`** (sett en gång, under slumpklick). Slumpklicken kör spelet utan fönster, och då har Godot en låtsasritare vars bildregister inte har något skydd mellan trådar. Läses en bild på en tråd medan en annan frågar efter sin kan svaret bli tomt. I det lilla provet hände det i varje körning utan fönster och ingen gång med: den riktiga ritaren har ett lås. Det kan alltså inte hända den som spelar. Ikonerna tål nu ett tomt svar, så att proven inte faller på det. Samma krock dök upp en gång till under slumpklicken, då som "Initializing already initialized RID". Den gick att framkalla i det lilla provet utan fönster (tre krockar på fyra körningar) men inte med (ingen på tre), och de 40 stegen före felet gav inget fel när de spelades upp i fönster. `slumpklick.py` räknar den därför inte som ett fel när det kör utan fönster.
+
+## Vad som kördes
+
+Allt på en Linuxdator i molnet med fyra kärnor och utan grafikkort. Grenen är mains `2c5a078` med rättningarna, om inget annat sägs. Sammanslagningarna med main efteråt (femte speltestet och helheten) ändrade inte reglerna: `prestanda summor` ger samma kontrollsummor ur 20 matcher före och efter det första, och det andra rörde inte `sim/`.
+
+| Körning | Hur länge | Vad den gav |
+|---|---|---|
+| `HALLON_LANGKORNING=14`, NothingGetsStuck: 210 datormatcher på alla kartor, i alla svårigheter | 15 min | **Föll på main** i 2 matcher av 210 (kaffedrängen och hönsen). Grön efter rättningarna. Sex matcher har ingen vinnare efter 240 minuter. Alla är mot en lätt dator, och ingen i dem står fast |
+| `HALLON_LANGKORNING=4`, de sex vakterna (varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet, ögonblicksbild mitt i striden) | 20 min | **Föll på main** (spejaren; där hann ScratchTests och SaveMidBattleTests inte köras). Alla 20 prov gröna efter rättningen |
+| `HALLON_LANGKORNING=40`, ChaosTests: avbrott och värdbyten | 3,5 min | 9 av 9 gröna |
+| `tools/slumpklick.py`: match, uppdrag (alla tio), meny och slut, från dygnets alla timmar, i sol och regn, med snabbstart och två mot två | 129 000 steg i 159 spel, varav 66 000 efter sammanslagningarna med main | Inget undantag och ingen krasch i spelet. Ett fel i loggen kom från Godots ritare utan fönster (se nedan), och de sista omgångarna hittade noderna som blev kvar. 8 000 av stegen gick med en skräpsamlare som med flit var långsam (`--skrap 30`) |
+| Spelet i fönster: fyra gårdar på Hallonbacken i 150 minuter speltid, med dygnets ljus, vädret och naturen (`tools/langkorning.py --fonster --fro 13`) | 44 min | Inga fel i loggen. Från minut 80 står allt still: C# 55–56 MB, bilder 446–448 MB, 23 000 noder |
+| Spelet i fönster: 20 byten mellan menyn och en snabbstartad match | 27 min | Inga fel. Menyn efter byte 1 och efter byte 20: bilder 266 och 266 MB, C# 39,6 och 40,0 MB, 792 och 792 noder |
+| `tools/matspelet.py sent`: två timmar in, på dagen och klockan elva på kvällen i hällregn | | 7 030 ritade ting utzoomat på dagen, 7 160 på natten. Gränsen är 32 768. Bilderna tar 446 MB |
+| `game/Net/natprov.py --fall alla --takt 4`: elva fall på samma dator, också hackig dator, dåliga ledningar och en värd som dör | 21 min | Alla elva gröna, samma kontrollsummor hos alla |
+| Samma, `--fall fyra --minuter 120 --takt 8`: fyra spelare i två timmar, varav en på en dator som med flit hackar | 26 min | 7 200 kontrollsummor lika hos alla fyra, repriserna lika, 22 428 kommandon. Ingen gård togs över av datorn. De andra väntar ofta in den som hackar, för i åttadubbel fart står den still två femtedelar av tiden |
+| `sudo python3 tools/internetprov.py`: två hem med var sin router, med nätverk som byggs upp i datorn | 7 min | Alla åtta fallen som väntat. När routern inte går att öppna får både värden och gästen veta varför |
+| Spara och ladda i proven: strid, hallonsnår, storm, och nytt en lagmatch på natten i backarna, med halvt jämnad tomt, strid och lass på väg mellan lagkamrater | | Gröna |
+| Spara och ladda i spelet (`--provspara`): två mot två efter 70 minuter klockan 23 i regn, Myrbäcken efter 46 minuter på natten, snabbstart i regn | | Samma tillstånd efter laddningen i alla tre |
+| Stänga fönstret eller döda spelet medan det sparar av sig självt varannan sekund | 12 varv | Stängt: slut på 1–2 sekunder, matchen finns under Fortsätt. Dödat: den senaste automatiska sparningen är hel. Alla 27 filer gick att läsa och gav samma kontrollsumma när de spelades upp från början |
+| En sparfil från förra regelversionen (26) | | Listan säger "Sparad med andra regler. Går inte att öppna." En kort match där reglerna inte hann göra skillnad öppnas ändå med F9 |
+| Paketen (flödet Export, körning 51682834741, `59971c3`) | | Byggda och startade utan fönster på Windows, Linux, Mac med Intel och Mac med Apple-processor. De är gjorda före sammanslagningen med femte speltestet. Körningen står som misslyckad på GitHub, för att det första försöket på Apple-processorn aldrig fick någon maskin. Det andra gick, och kontrollen "Startade alla?" är grön |
+| Linuxpaketet exporterat och startat här med `tools/provstart.py` | 1 min | Startar två gånger av två |
+
+## Det som inte gick att köra här
+
+- **Ett riktigt grafikkort.** Allt i fönster ritades av processorn, i 2–3 bilder i sekunden. Det säger att inget undantag kastas, hur många ting som ritas och hur stora bilderna är. Det säger inget om drivrutiner, om hur det flyter, eller om bildminnet räcker på ett svagt kort.
+- **Windows och Mac i fönster.** Paketen startar på alla systemen i GitHub Actions, men utan fönster och bara i några minuter. Ingen har spelat en lång match på någon av dem.
+- **Riktiga routrar och ett riktigt internet.** De låtsade routrarna är av de vanligaste slagen. En hemrouter som svarar konstigt på UPnP, eller en brandvägg i Windows som frågar i fel ögonblick, syns först hos en kompis.
+- **Dvala, byte av skärm och hörlurar som dras ur** under en match.
+- **En människa som spelar.** Slumpade klick hittar krascher, inte det som är obegripligt.
+
+## Kvar att veta om
+
+- "Handle is not initialized" är inte framkallat i själva spelet. Orsaken är bevisad i ett litet prov, och alla ställen där den kunde uppstå är borta, men helt säkert blir det först när det inte har synts på länge.
+- När spelet avslutas skriver motorn några rader om bilder och typsnitt som inte släpptes ("leaked at exit"). De finns på main också, kommer efter att allt är sparat, och felkoden är 0.
+- Med den konstgjort långsamma städaren kraschade den gamla versionen när den avslutades. Den nya har inte gjort det i någon körning, men de var få.
+- En lätt dator avgör inte alltid en match mot en annan lätt dator på fyra timmar. Så är det i 6 av 210. Det är inget som har fastnat, bara två som inte får tummen ur.

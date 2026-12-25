@@ -59,7 +59,7 @@ public partial class MainMenu : Node
         _panel.AddChild(rows);
         var sign = new TextureRect
         {
-            Texture = GD.Load<Texture2D>(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Texture = Pictures.Get(Icons.Symbol("skylt")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(Hud.InnerWidth, 78),
         };
         rows.With(sign, new Control { CustomMinimumSize = new Vector2(0, 14) });
@@ -182,7 +182,7 @@ public partial class MainMenu : Node
         if (_open != "") Toggle(_open);
     }
 
-    public void LoadFailed() => _note.Text = "Det gick inte att ladda.";
+    public void LoadFailed(string? why) => _note.Text = why ?? "Det gick inte att ladda.";
 
     public override void _UnhandledInput(InputEvent e)
     {

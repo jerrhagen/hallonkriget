@@ -151,13 +151,14 @@ public partial class BuildingPage : Page
         }
         AddChild(header.With(close));
 
-        var meter = new Meter("gul");
+        // Bara när den visas: en nod som aldrig läggs ut blir kvar i minnet.
+        Meter? meter = null;
         if (b.Owner == Hud.Me && !b.IsTaken)
         {
             var row = Row(3);
             // Lillstugans mätare står under kön, och här står kaffet och verktygen i stället, så att alla yrken får plats under.
             bool school = b.Stage == BuildingStage.Done && b.Def.School is not null;
-            Control first = school ? InputGrid(b, InputsOf(b)) : meter;
+            Control first = school ? InputGrid(b, InputsOf(b)) : meter = new Meter("gul");
             row.With(Row(0).Fill().With(first), new Control { CustomMinimumSize = new Vector2(4, 0) });
             if (b.Stage == BuildingStage.Done && b.WorkerId < 0 && Worker(b) is { } missing) row.AddChild(TrainButton(missing));
             if (b.Stage != BuildingStage.Demolishing)
@@ -173,6 +174,7 @@ public partial class BuildingPage : Page
             var (text, color) = Status(b);
             status.Text = text;
             status.AddThemeColorOverride("font_color", color);
+            if (meter is null) return;
             var (percent, kind) = Progress(b);
             meter.Visible = percent >= 0;
             meter.SetColor(kind);
@@ -294,7 +296,9 @@ public partial class BuildingPage : Page
         if (b.Def.Barracks)
         {
             int recruits = Hud.Waiting.Recruits(b);
-            return (recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
+            var (away, resting) = Hud.Waiting.RecruitsAway(b);
+            if (resting > 0) return ($"{recruits} inne, {resting} vilar hemma", Style.Faded);
+            return (away > 0 ? $"{recruits} av {recruits + away} rekryter inne" : recruits == 1 ? "1 rekryt väntar" : $"{recruits} rekryter väntar", Style.Faded);
         }
         if (b.Def.School is not null) return (b.Training >= 0 ? "Lär upp en " + Data.Professions[b.Training].Name.ToLowerInvariant() : SchoolStatus(b), b.Training < 0 && SchoolStatus(b).StartsWith("Slut") ? Style.Red : Style.Faded);
         if (b.Def.IsWall) return (b.Damage > 0 ? "Skadad" : "Hel", Style.Faded);
@@ -749,7 +753,7 @@ public partial class BuildingPage : Page
             });
             Hud.Card.Explain(button, c => c.Title(unit.NameIn(Hud.Faction)).About(BookTopic.Of(unit)).Line(Catalog.Describe(unit, Hud.Faction))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
-                .Line(Missing(b, unit), Style.Red)
+                .Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line(Resting(b, unit))
                 .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
                 .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
@@ -805,7 +809,7 @@ public partial class BuildingPage : Page
                 var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
-                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(Starved(b, unit)).Line(Resting(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
                 row.AddChild(button);
             }
         });
@@ -821,6 +825,24 @@ public partial class BuildingPage : Page
         return "Väntar på " + (lacks.Count == 1 ? lacks[0] : string.Join(", ", lacks.SkipLast(1)) + " och " + lacks[^1]) + ".";
     }
 
+    /// <summary>
+    /// Den som vill ha två rekryter på en gång får dem inte medan något annat i kön tar dem en och en: rekryterna kommer en
+    /// i taget. I femte speltestet stod hästen och skrindan klara i tre minuter medan räfsorna bakom gick före.
+    /// </summary>
+    private string Starved(Building b, UnitDef unit)
+    {
+        if (unit.Recruits < 2 || Hud.Waiting.Recruits(b) >= unit.Recruits || Ordered(b, unit.Index) == 0 || Hud.State.HasMost(Hud.Me, unit)) return "";
+        var first = Hud.Waiting.Orders(b).Select(o => Data.Units[o.Unit]).FirstOrDefault(u => u.Index != unit.Index && u.Recruits > 0 && u.Recruits < unit.Recruits);
+        return first is null ? "" : $"Den tar {NarratorLines.Word(unit.Recruits)} rekryter på en gång. {first.NameIn(Hud.Faction)} i samma kö tar dem en och en.";
+    }
+
+    /// <summary>När rekryterna fattas för att de vilar efter en strid: när den första är tillbaka.</summary>
+    private string Resting(Building b, UnitDef unit)
+    {
+        if (Hud.Waiting.Recruits(b) >= unit.Recruits || Hud.Waiting.RecruitsAway(b).Resting is not (> 0 and var resting)) return "";
+        return $"{(resting == 1 ? "En" : resting.ToString())} vilar hemma efter striden. {(resting == 1 ? "Tillbaka" : "Den första är tillbaka")} om {RecipeRow.Time(Hud.Waiting.BackIn(Hud.Me))}.";
+    }
+
     private static GoodCell UnitCell(string? path, bool pressable, int need, bool narrow) => new(path, pressable)
     {
         // I den smala raden ska två siffror få plats bredvid ikonen.
@@ -833,7 +855,7 @@ public partial class BuildingPage : Page
         var cell = UnitCell(Icons.Good(Data, good), true, need, narrow);
         cell.OnPress(() => ToggleBlock(b, good));
         Live(() => cell.SetNeed(Hud.Waiting.Gear(b, good), need, Hud.Waiting.IsBlocked(b, good) && !Hud.Waiting.OpensByItself(b, good)));
-        Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name)
+        Hud.Card.Explain(cell, c => c.Title(Data.Goods[good].Name).About(BookTopic.Of(Data.Goods[good]))
             .Line(need == 0 ? "Ammunition. Hämtas här." : need > 1 ? $"Det går åt {need}." : "")
             .Line(Hud.Waiting.OpensByItself(b, good) ? "Bärs hit när den första som skjuter med den är på plats. Klicka för att hämta redan nu." : BlockText(b, good)));
         return cell;

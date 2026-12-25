@@ -89,6 +89,7 @@ internal sealed class Frog : WildAnimal
             if (_dives)
             {
                 Land.World.Effects.Ripple(At, 0.7f);
+                Audio.GameAudio.Hear("groda", At);
                 (_dives, _under, Seen, _until) = (false, true, 0, now + (int)(Land.Random(Id, now).Range(22, 48) * Wildlife.Second));
                 return;
             }

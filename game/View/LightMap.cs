@@ -19,7 +19,7 @@ public sealed partial class LightMap : SubViewport
     /// <summary>Bildpunkter per ruta. Hela tal, så att en ruta alltid hamnar lika i bilden.</summary>
     private static readonly int[] Densities = { 6, 8, 11, 16, 23, 32, 45, 64, 90, 128, 181 };
 
-    private readonly MeshInstance2D _sky = new() { Name = "Himmel" };
+    private readonly MeshInstance2D _sky = new() { Name = "Himmel", Mesh = new ArrayMesh() };
     private readonly Func<Rect2> _seen;
     private Rect2 _shown;
 
@@ -39,8 +39,8 @@ public sealed partial class LightMap : SubViewport
         RenderTargetClearMode = ClearMode.Always;
         CanvasItemDefaultTextureFilter = DefaultCanvasItemTextureFilter.Linear;
         Size = new Vector2I(896, 576);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/ljuskarta.gdshader") };
-        material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
+        var material = new ShaderMaterial { Shader = Pictures.Shader("ljuskarta") };
+        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
         _sky.Material = material;
         AddChild(_sky);
         AddChild(Ground);
@@ -92,29 +92,32 @@ public sealed partial class LightMap : SubViewport
             var canvas = new Transform2D(new Vector2(density / tile, 0), new Vector2(0, density / tile), -area.Position * density);
             RenderingServer.ViewportSetCanvasTransform(GetViewportRid(), GetWorld2DCanvas(), canvas);
             RenderingServer.GlobalShaderParameterSet("kastkarta", new Vector4(area.Position.X, area.Position.Y, 1 / area.Size.X, 1 / area.Size.Y));
-            _sky.Mesh = Quad(area);
+            Cover((ArrayMesh)_sky.Mesh, area);
         }
         Drawing?.Invoke(new Rect2(area.Position * tile, area.Size * tile));
     }
 
     private Rid GetWorld2DCanvas() => World2D is { } own ? own.Canvas : FindWorld2D().Canvas;
 
-    private static ArrayMesh Quad(Rect2 tiles)
+    private static void Cover(ArrayMesh mesh, Rect2 tiles)
     {
         var uvs = new[] { tiles.Position, new Vector2(tiles.End.X, tiles.Position.Y), tiles.End, new Vector2(tiles.Position.X, tiles.End.Y) };
-        return MeshOf(Array.ConvertAll(uvs, p => p * WorldView.Tile), uvs, new[] { 0, 1, 2, 0, 2, 3 });
+        Reshape(mesh, Array.ConvertAll(uvs, p => p * WorldView.Tile), uvs, new[] { 0, 1, 2, 0, 2, 3 });
     }
 
-    internal static ArrayMesh MeshOf(Vector2[] corners, Vector2[] uvs, int[] indices)
+    /// <summary>
+    /// Ger nätet ett nytt innehåll. Kartan ställs i ordning strax före ritningen, när noderna redan är ritade: får noden ett
+    /// nytt nät här pekar den på det gamla en bildruta till, och då kan skräpsamlaren redan ha tagit det.
+    /// </summary>
+    internal static void Reshape(ArrayMesh mesh, Vector2[] corners, Vector2[] uvs, int[] indices)
     {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = corners;
         arrays[(int)Mesh.ArrayType.TexUV] = uvs;
         arrays[(int)Mesh.ArrayType.Index] = indices;
-        var mesh = new ArrayMesh();
+        mesh.ClearSurfaces();
         if (corners.Length > 0) mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        return mesh;
     }
 }
 
@@ -135,7 +138,8 @@ public sealed partial class Stamps : Node2D
     public Stamps(ShaderMaterial material, Texture2D? texture = null)
     {
         var uvs = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-        var mesh = LightMap.MeshOf(Array.ConvertAll(uvs, p => p - Vector2.One * 0.5f), uvs, new[] { 0, 1, 2, 0, 2, 3 });
+        var mesh = new ArrayMesh();
+        LightMap.Reshape(mesh, Array.ConvertAll(uvs, p => p - Vector2.One * 0.5f), uvs, new[] { 0, 1, 2, 0, 2, 3 });
         _many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform2D, UseColors = true, UseCustomData = true, Mesh = mesh, InstanceCount = 64, VisibleInstanceCount = 0 };
         _many.CustomAabb = new Aabb(new Vector3(-1e6f, -1e6f, -1), new Vector3(2e6f, 2e6f, 2));
         var node = new MultiMeshInstance2D { Multimesh = _many, Material = material, Texture = texture };

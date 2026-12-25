@@ -620,8 +620,9 @@ public sealed partial class GameState
     /// <summary>Så långt bort hämtar en soldat nya skott mitt i ett anfall. Längre bort slåss hen vidare utan.</summary>
     private const int AmmoReach = 25;
 
+    /// <summary>Den som redan är på väg till logen går klart, också när vägen dit först leder längre bort än räckvidden.</summary>
     private bool AmmoNearby(Person p, UnitDef u) =>
-        u.Ammo is { } ammo && NearestBarracks(p) is { } barn && barn.InputCount(ammo.Good) > 0 && Chebyshev(barn.Entrance, p.Tile) <= AmmoReach;
+        u.Ammo is { } ammo && NearestBarracks(p) is { } barn && barn.InputCount(ammo.Good) > 0 && (Chebyshev(barn.Entrance, p.Tile) <= AmmoReach || PathGoal(p) == barn.Entrance);
 
     /// <summary>
     /// Slut på skott: den som inte kan slåss utan (katapulten, gubben) går hem, de andra bara om logen
@@ -751,6 +752,7 @@ public sealed partial class GameState
         FollowPath(p, u);
     }
 
+    /// <summary>Logen soldaten redan går till, annars den närmaste. Mitt emellan två byter hen alltså inte i varje steg.</summary>
     private Building? NearestBarracks(Person p)
     {
         Building? best = null;
@@ -758,6 +760,7 @@ public sealed partial class GameState
         foreach (var b in OwnBuildings(p.Owner))
         {
             if (!b.Def.Barracks || b.Stage != BuildingStage.Done) continue;
+            if (PathGoal(p) == b.Entrance) return b;
             int d = Distance(p.Tile, b.Entrance);
             if (d < bestDistance) (bestDistance, best) = (d, b);
         }

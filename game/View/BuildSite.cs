@@ -64,7 +64,7 @@ public partial class BuildSite : Node2D
         _random.Seed = (ulong)building.Id;
 
         var frame = art.Frame!;
-        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
+        _material = new ShaderMaterial { Shader = Pictures.Shader("husbygge") };
         _material.SetShaderParameter("fardig", art.Done);
         _material.SetShaderParameter("tid", art.Timemap!);
         if (art.StoneWalls) _material.SetShaderParameter("vagg", new Vector3(0.66f, 0.63f, 0.59f));
@@ -277,6 +277,8 @@ public partial class BuildSite : Node2D
         for (int i = 0; i < 5; i++) Fall();
         var (ground, _) = Loose();
         _world.Effects.Thud(World(ground), 1.4f);
+        // Raset har sitt eget brak, en gång. Det som rivs knakar för varje stycke som ger sig.
+        if (_building.Stage == BuildingStage.Demolishing) Audio.GameAudio.Hear("bryta", World(ground));
         _house.Position = new Vector2(_random.RandfRange(-2, 2), _house.Position.Y);
     }
 

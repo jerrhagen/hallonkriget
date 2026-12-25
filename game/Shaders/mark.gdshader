@@ -254,6 +254,7 @@ void fragment() {
 	col *= 1.0 - 0.25 * rim(d, 0.06) * m;
 
 	// Landsvägen: grus med två hjulspår och en grässträng i mitten
+	float grusat = 0.0; // hur mycket grus eller bar jord som syns här, för nattens färg
 	d = landsvag - 0.40 + e * 0.12;
 	if (max(d, d + 0.09 + e * 0.1) > -max(smal, 0.05)) {
 		m = inside(d, 0.012, px);
@@ -264,6 +265,7 @@ void fragment() {
 		vag = mix(vag, gront * 0.94, strang * 0.62);
 		col = mix(col, col * vec3(0.90, 0.85, 0.72), inside(d + 0.09 + e * 0.1, 0.05, px) * 0.7);
 		col = mix(col, vag, m * 0.95);
+		grusat = m * (1.0 - 0.3 * strang) * 0.85;
 		col *= 1.0 - 0.16 * rim(d, 0.05) * m;
 	}
 
@@ -289,6 +291,7 @@ void fragment() {
 		float mm = inside(mitt, 0.010, px);
 		col = mix(col, mix(mark, vec3(0.88, 0.78, 0.54), 0.70), mm * 0.68);
 		col *= 1.0 - 0.09 * rim(mitt, 0.04) * mm;
+		grusat = max(grusat, mm * 0.7);
 		col = mix(col, gront * 0.86, smoothstep(0.25, 0.95, flik + e * 0.35) * m * 0.50);
 		col = mix(col, BLACK, ink(d, px, 1.3) * smoothstep(0.57, 0.70, tork) * 0.42 * (1.0 - smoothstep(0.80, 0.95, landsvag + stig)));
 	}
@@ -302,6 +305,7 @@ void fragment() {
 		singel *= 1.0 - 0.07 * smoothstep(0.52, 0.70, korn(har, 1.7, vec2(0.13), grov).b);
 		col = mix(col, mark * vec3(0.80, 0.78, 0.70), inside(d + 0.055 + e * 0.03, 0.03, px) * 0.62);
 		col = mix(col, singel, m);
+		grusat = max(grusat, m);
 		col *= 1.0 - 0.12 * rim(d, 0.045) * m;
 		col = mix(col, BLACK, ink(d, px, 1.5) * smoothstep(0.42, 0.58, tork) * 0.50);
 	}
@@ -315,7 +319,9 @@ void fragment() {
 		m = vatten_har = inside(d, 0.008, px);
 		vec3 sjo = pigment(vatten, har, k, n);
 		float djup = smoothstep(0.0, 0.50, d + e * 0.15);
-		sjo = mix(sjo * vec3(1.10, 1.10, 0.96) + vec3(0.03, 0.05, 0.0), sjo * vec3(0.76, 0.84, 0.88), djup);
+		sjo = mix(sjo * vec3(1.10, 1.10, 0.96) + vec3(0.03, 0.05, 0.0), sjo * vec3(0.84, 0.87, 0.83), djup);
+		// Gråare och grönare än bilden: skogsvatten, och inte det starkaste på kartan
+		sjo = mix(sjo, dot(sjo, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 1.03, 1.00), 0.28);
 		float ring = smoothstep(0.016, 0.004, abs(d - 0.075 + e * 0.06)) * smoothstep(0.42, 0.62, tork)
 			+ smoothstep(0.012, 0.003, abs(d - 0.150 + e * 0.05)) * smoothstep(0.58, 0.70, l.b + tork * 0.35);
 		sjo = mix(sjo, vec3(0.90, 0.94, 0.90), clamp(ring, 0.0, 1.0) * 0.55);
@@ -386,12 +392,19 @@ void fragment() {
 		float lampa = smoothstep(0.05, 0.16, k1.g + e * 0.05) * 0.26 + smoothstep(0.26, 0.42, k1.g + e * 0.07) * 0.28 + k1.g * 0.42;
 		ton = mix(ton, dag_lampa.rgb, clamp(lampa, 0.0, 1.0) * dag_lampa.a);
 	}
-	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0))) * ton;
+	// Ljust grus och bar jord blir inte blå om natten som gräset. Då såg vägen ut som en å genom gården.
+	grusat *= 1.0 - vatten_har;
+	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 0.96, 1.03), grusat * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
+	// Vattnet är blått från början. Med nattens blå ovanpå blev det ultramarint.
+	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.89, 0.99, 1.07), vatten_har * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
+	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0)) * (1.0 - 0.5 * grusat) * (1.0 - 0.75 * vatten_har)) * ton;
 
 	// Morgondiset ligger lågt: över vattnet, myren och ängarna och i sänkorna, i slöjor som driver.
 	if (dag_himmel.a > 0.0) {
 		float lagt = 0.30 + 0.50 * smoothstep(0.2, 0.7, a.r) + 0.75 * smoothstep(0.1, 0.6, b.a) + 0.55 * smoothstep(0.2, 0.7, a.a) - 0.10 * form.y;
 		float sloja = smoothstep(0.36, 0.74, k0.a + lagt * 0.20 - 0.08) * clamp(lagt, 0.0, 1.0);
+		// Över öppet vatten är slöjan tunnare: det speglar redan samma himmel, och en hel sjö i dis såg ut som betong.
+		sloja *= 1.0 - 0.55 * smoothstep(0.1, 0.6, b.a);
 		col = mix(col, dag_himmel.rgb, sloja * dag_himmel.a * 0.66);
 	}
 

@@ -69,11 +69,11 @@ public partial class MapSheet : Control
         _textureA = ImageTexture.CreateFromImage(ToImage(_washA));
         _textureB = ImageTexture.CreateFromImage(ToImage(_washB));
 
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/skifteskarta.gdshader") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader("skifteskarta") };
         material.SetShaderParameter("falt_a", _textureA);
         material.SetShaderParameter("falt_b", _textureB);
-        material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
-        material.SetShaderParameter("papper", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
+        material.SetShaderParameter("papper", Pictures.Get("res://art/ui/papper.png"));
         material.SetShaderParameter("karta", new Vector2(width, height));
         material.SetShaderParameter("storlek", Size);
         AddChild(new ColorRect { Material = material, Size = Size, MouseFilter = MouseFilterEnum.Ignore });

@@ -15,7 +15,7 @@ public static class SecretArt
         get
         {
             if (_texture is not null) return _texture;
-            _texture = GD.Load<Texture2D>("res://art/gomt/gomt@2x.png");
+            _texture = Pictures.Get("res://art/gomt/gomt@2x.png");
             using var doc = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/gomt/gomt.json"));
             foreach (var e in doc.RootElement.EnumerateObject())
             {

@@ -33,7 +33,7 @@ public partial class GroundView : Node2D
     private ShaderMaterial _material = null!;
     private int _cw, _ch;
     private Node2D[] _chunks = Array.Empty<Node2D>();
-    private readonly ShaderMaterial _swaying = new() { Shader = GD.Load<Shader>("res://Shaders/markvaxt.gdshader") };
+    private readonly ShaderMaterial _swaying = new() { Shader = Pictures.Shader("markvaxt") };
 
     /// <summary>Bitar som ska räknas om, en per bildruta.</summary>
     private readonly Queue<int> _waiting = new();
@@ -50,7 +50,7 @@ public partial class GroundView : Node2D
         _props = props;
         if (relief is null) AddChild(relief = new Relief(map));
         _relief = relief;
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/mark.gdshader") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader("mark") };
         material.SetShaderParameter("falt_a", field.Texture(0));
         material.SetShaderParameter("falt_b", field.Texture(1));
         material.SetShaderParameter("falt_c", field.Texture(2));
@@ -58,9 +58,9 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("karta", new Vector2(map.Width, map.Height));
         material.SetShaderParameter("forskjutning", field.Shift);
         material.SetShaderParameter("malat", Painted);
-        material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
+        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
         foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "berg", "jord" })
-            material.SetShaderParameter(name, GD.Load<Texture2D>($"res://art/terrain/mark_{name}@2x.png"));
+            material.SetShaderParameter(name, Pictures.Get($"res://art/terrain/mark_{name}@2x.png"));
         // Ytan som shadern målar på: ett nät som följer höjderna, lite större än kartan så att färgen kan sluta ojämnt.
         _material = material;
         _heights = ImageTexture.CreateFromImage(_relief.HeightImage());

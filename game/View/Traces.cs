@@ -40,7 +40,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
     {
         (_match, _field) = (match, field);
         Name = "Spar_efter";
-        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/spar.gdshader") };
+        Material = new ShaderMaterial { Shader = Pictures.Shader("spar") };
         var map = match.State.Map;
         _wide = (map.Width + Chunk - 1) / Chunk;
         _patches = new Patch?[_wide * ((map.Height + Chunk - 1) / Chunk)];

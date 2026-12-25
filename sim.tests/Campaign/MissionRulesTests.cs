@@ -124,8 +124,16 @@ public class MissionRulesTests
         s.Buildings[1].CompleteAtOnce(Array.Empty<GoodAmount>());
         Assert.True(s.Progress(0).Met);
         Assert.Equal((0, 2), (s.Progress(1).Done, s.Progress(1).Need));
+        // Femte speltestet: "0 av 3" stod still i flera minuter. Turerna räknas ned, och de rutor som är närmast klara räknas först.
+        Assert.Equal(24, s.TripsLeft(1));
+        s.Map.SetTaken(new TilePoint(20, 5), 5);
+        s.Map.SetTaken(new TilePoint(21, 6), 2);
+        Assert.Equal(17, s.TripsLeft(1));
+        s.Map.SetTerrain(new TilePoint(20, 5), Terrain.Clearing);
+        Assert.Equal(10, s.TripsLeft(1));
         for (int x = 20; x <= 22; x++) s.Map.SetTerrain(new TilePoint(x, 5), Terrain.Clearing);
         Assert.Equal((2, 2), (s.Progress(1).Done, s.Progress(1).Need));
+        Assert.Equal(0, s.TripsLeft(1));
     }
 
     [Fact]

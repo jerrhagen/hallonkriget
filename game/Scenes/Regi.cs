@@ -28,6 +28,9 @@ namespace Hallonkriget.Game;
 /// mapp/in.txt. När den är spelad försvinner filen, och mapp/ut.txt säger var i matchen vi är, hur det är med den egna
 /// armén (det som arméfliken visar) och vad rådgivaren och berättaren har sagt under tiden. Spelet avslutas med steget slut. tools/spela.py gör det bekvämt.
 ///
+/// --skrap=40 låter skräpsamlaren gå hela tiden och städa långsamt (så många millisekunder i taget), så att det som annars
+/// händer en gång på tusen starter händer genast: en fil som släpps och läses igen medan den gamla städas bort. Se Files.cs.
+///
 /// --film är en tagning till trailern, med kamerans väg och motivet i Filmning.cs. tools/trailer.py sköter den.
 /// </summary>
 public partial class Regi : Node
@@ -56,7 +59,7 @@ public partial class Regi : Node
     /// <summary>--router=oppen|delad|tyst|nej|fragar: vad värdens router svarar på en skärmbild.</summary>
     public static Net.RouterPort.Reply Router { get; private set; } = Net.RouterPort.Reply.Open;
 
-    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela", "film" }.Any(args.ContainsKey);
+    public static bool IsWanted(Dictionary<string, string> args) => new[] { "skarmbild", "klicka", "peka", "spela", "film", "skrap" }.Any(args.ContainsKey);
 
     public Regi(Dictionary<string, string> args)
     {
@@ -67,6 +70,7 @@ public partial class Regi : Node
         if (args.TryGetValue("router", out var router))
             Router = router switch { "delad" => Net.RouterPort.Reply.Shared, "tyst" => Net.RouterPort.Reply.Silent, "nej" => Net.RouterPort.Reply.Refused, "fragar" => Net.RouterPort.Reply.Asking, _ => Net.RouterPort.Reply.Open };
         if (args.ContainsKey("tatt")) _every = 1;
+        if (args.TryGetValue("skrap", out var hold)) SlowCleaner.Start(int.Parse(hold));
         _live = args.GetValueOrDefault("spela");
         _picture = args.GetValueOrDefault("skarmbild");
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);

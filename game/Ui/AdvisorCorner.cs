@@ -63,6 +63,9 @@ public partial class AdvisorCorner : CanvasLayer
     /// <summary>Varningen som nyss sades och fortfarande gäller, eller null.</summary>
     public WarningKind? Warning => _last?.Warning is { } kind && _match!.State.TickCount - _last.Tick < 60 * GameState.TicksPerSecond && _advisor!.Active.Contains(kind) ? kind : null;
 
+    /// <summary>Huset som varningen gäller, eller -1.</summary>
+    public int WarnedHouse => Warning is { } kind ? _advisor!.SubjectOf(kind) : -1;
+
     /// <summary>Ett klick på porträttet väljer också honom på kartan.</summary>
     public System.Action? Picked { get; set; }
 
@@ -208,40 +211,65 @@ public partial class AdvisorCorner : CanvasLayer
     }
 
     private double _look;
-    private bool _beside;
+
+    /// <summary>Var bubblan står: dess nedre högra hörn räknat från skärmens, och om den står till vänster om porträttet.</summary>
+    private (Vector2 Corner, bool Beside) _place = (Above, false);
+
+    private static readonly Vector2 Above = new(-8, -PortraitSize - 22), Beside = new(-PortraitSize - 22, -10);
+
+    /// <summary>Så nära det inringade får bubblan stå, och så mycket längre bort ska det vara för att den ska gå tillbaka.</summary>
+    private const float Air = 6, Slack = 24;
+
+    /// <summary>Så högt upp når bubblan: där uppe ligger lappen med målen eller klockan i snåret.</summary>
+    private const float Ceiling = 104;
 
     /// <summary>
-    /// Bubblan står ovanför porträttet. Ligger huset den handlar om under den flyttar den sig till vänster om porträttet
-    /// i stället, och går tillbaka när det är gott om plats igen. Täcks något på båda ställena tar den det som täcker minst.
+    /// Bubblan står ovanför porträttet, eller till vänster om det. Ligger det inringade under den på båda ställena går den
+    /// högre upp, ovanför ringen, eller längre åt vänster. Den står kvar så länge inget är i vägen, så att den inte hoppar
+    /// medan kartan rullar. Finns det ingen plats alls tar den den där minst täcks.
     /// </summary>
     private void StepAside()
     {
         if (Pointed is null) return;
         var screen = _root.Size;
         var size = _bubble.Size;
-        var above = new Rect2(screen + new Vector2(-8 - BubbleWidth, -PortraitSize - 22 - size.Y), size);
-        var beside = new Rect2(screen + new Vector2(-PortraitSize - 22 - BubbleWidth, -10 - size.Y), size);
-        // Lite marginal när den redan har flyttat sig, så att den inte hoppar fram och tillbaka medan kartan rullar.
-        float over = 0, left = 0;
-        foreach (var house in Pointed())
+        var pointed = Pointed().Where(r => r.Intersects(new Rect2(Vector2.Zero, screen))).ToList();
+        float Covers((Vector2 Corner, bool Beside) at, float air) => pointed.Sum(r => new Rect2(screen + at.Corner - size, size).Grow(air).Intersection(r).Area);
+
+        var first = new[] { (Above, false), (Beside, true) };
+        foreach (var at in first)
         {
-            over += above.Grow(_beside ? 24 : 0).Intersection(house).Area;
-            left += beside.Intersection(house).Area;
+            if (Covers(at, at == _place ? Air : Slack) > 0) continue;
+            Move(at);
+            return;
         }
-        bool wanted = over > left;
-        if (wanted == _beside) return;
-        _beside = wanted;
+        if (Covers(_place, Air) == 0) return;
+        var places = first.ToList();
+        foreach (var r in pointed)
+        {
+            var over = new Vector2(Above.X, r.Position.Y - screen.Y - Slack);
+            if (over.Y < Above.Y && screen.Y + over.Y - size.Y > Ceiling) places.Add((over, false));
+            var left = new Vector2(r.Position.X - screen.X - Slack, Beside.Y);
+            if (left.X < Beside.X && screen.X + left.X - size.X > Hud.PanelWidth + 8) places.Add((left, true));
+        }
+        Move(places.MinBy(at => Covers(at, Air)));
+    }
+
+    private void Move((Vector2 Corner, bool Beside) at)
+    {
+        if (at == _place) return;
+        _place = at;
         Place();
     }
 
-    /// <summary>Bubblan och dess pil, ovanför porträttet eller till vänster om det.</summary>
+    /// <summary>Bubblan och dess pil. Pilen sitter under den eller på dess högra sida, åt porträttet till.</summary>
     private void Place()
     {
-        float right = _beside ? -PortraitSize - 22 : -8, bottom = _beside ? -10 : -PortraitSize - 22;
-        (_bubble.OffsetLeft, _bubble.OffsetRight, _bubble.OffsetBottom, _bubble.OffsetTop) = (right - BubbleWidth, right, bottom, bottom);
-        var tail = _beside ? new Vector2(-PortraitSize - 26, -58) : new Vector2(-PortraitSize / 2 - 14, -PortraitSize - 26);
+        var (corner, beside) = _place;
+        (_bubble.OffsetLeft, _bubble.OffsetRight, _bubble.OffsetBottom, _bubble.OffsetTop) = (corner.X - BubbleWidth, corner.X, corner.Y, corner.Y);
+        var tail = corner + (beside ? new Vector2(-4, -48) : new Vector2(-PortraitSize / 2 - 6, -4));
         (_tail.OffsetLeft, _tail.OffsetTop, _tail.OffsetRight, _tail.OffsetBottom) = (tail.X, tail.Y, tail.X + 28, tail.Y + 28);
-        _tail.RotationDegrees = _beside ? -90 : 0;
+        _tail.RotationDegrees = beside ? -90 : 0;
     }
 
     /// <summary>Det som ska stå i bubblan just nu, eller null.</summary>

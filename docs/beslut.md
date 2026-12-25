@@ -2,6 +2,102 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Ljudet för det nya (F31)
+
+Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är tyst. Vad som hördes före och efter står rad för rad i `docs/ljud/forteckning.md`, och hörprovet är `docs/ljud/horprov.mp3`. Reglerna är inte rörda. Ingen människa har lyssnat än.
+
+- **Ljudet hör till bilden, inte till uträkningen.** Simuleringen räknar ett slag en stund innan det syns ta. Därför säger vyn till själv, på platsen och i den bildruta där slaget tar, fällan slår igen, plankan landar eller kråkan lyfter (`GameAudio.Hear` i `game/Audio/GameAudio.Vyn.cs`). `MatchListener` hör det som bara simuleringen vet: ett färdigt hus, ett hus som tas, snårets klocka, vem som arbetar.
+- **Tre larm, och de går att skilja åt utan att titta.** Vällingklockan ringer ivrigt när någon står vid dörren till ditt hus. En väggklocka slår ett ljust slag när snårets klocka börjar gå för dig och två mörka när den går för grannen, och den tickar den sista minuten. Koskällan är som förut rådgivarens varning. Den väntar sex sekunder om vällingklockan just har ringt, och Rosa har därför ingen skälla.
+- **En stor strid blir tät, inte hög.** Slagen delar ett utrymme: med många som slåss hörs fyra eller fem i sekunden, upp till sju dB svagare.
+- **Ingen talar.** Den man klickar på tar ett par steg i träskor, och en grupp som får order svarar med skaften i marken eller sitt eget läte. En röst är rolig två gånger och hörs två hundra.
+- **Bakgrunden följer ljuset i bilden,** inte spelets klocka, så den som har valt dagsljus jämt hör dagen jämt. Regnet tystar fåglar, syrsor och gök.
+- **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
+- **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
+- **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
+## Arons synpunkter 25 december 2026: husen i backe (F32)
+
+Aron såg avsatserna kring husen i backe (stödmuren, den skurna slänten och trappan från kullarnas andra och tredje del) och skrev:
+
+> Husen i backe, tycker inte kalllmur och trappa såg bra ut heller, och man bygger ju sällan så för en hel tomt (en ruta med helt plant) utan bara för själva faktiska huset. Så antingen att allt annat på en byggnad (alltså prylar och verktyg etc, separata amåbyggnader, bara sprids ut. Själva byggnaden eller eventuellt byggnaderna får individuella grunder med varierande höjd. Är detta krångligt att få till var det nog bättre innan där dom grävde till marken och sen stod det plant, som det är nu ser vädligt rörigt ut visuellt.
+
+Det gäller alltså före det som bestämdes i kullarnas andra del. Ordningen är hans:
+
+1. **Helst:** tomten jämnas inte. Bara själva huset, eller husen om tomten har flera, står på en egen grund, och grunden är olika hög beroende på hur marken faller under just det huset. Det som hör till huset men inte är huset (vedtravar, verktyg, tunnor, hagar, små uthus) står direkt på backen, var för sig.
+2. **Blir det krångligt eller rörigt:** tillbaka till hur det var efter kullarnas första del, där marken är grävd plan och huset står på den, utan mur och trappa.
+
+Måttet är hans sista mening: det får inte se rörigt ut. Steget är F32 i planen, och det går före den nya tagningen av trailern och utkastet till utgåva.
+
+## 2026-12-25: Slutrundan (F7), vad som bestämdes
+
+Allt bygge i planen är inne utom ljudet för det nya (F31). Aron kan inte spela på några veckor och sade den 24 december att det som återstår är upp till den styrande sessionen. Efter planen byggs inget nytt förrän han har spelat. Slutrundan har fyra delar: femte speltestet, en granskning av helheten, långa och hårda körningar, och den sista balansen. Det här bestämde den styrande sessionen under rundan:
+
+- **Regelversionerna i ordning.** 27 är de riktiga fel som de långa körningarna hittar. De tre första: spejaren som fastnar när ett hus byggs på hans ruta, kaffedrängen som behåller sin fiende så att grupper står fast, och höns utan skott som vänder vid gränsen till logens räckvidd. 28 är den sista balansen, som mäts ovanpå dem.
+- **Den som följer rådgivaren ska kunna vinna på normal.** Femte speltestet förlorade båda matcherna på normal vid snåret: grannens åtta man stod där strax efter 31:20, nybörjaren hade högst fem, och grannens klocka gick fast han inte hade en enda burk. Målet för balansen är att nybörjaren vinner minst en match av tre på normal och två av tre på lätt. Förstahandsvalet är att klockan går för en gård först när den har kokat sin första burk. Balanssessionen väljer medlet efter mätning och skriver utfallet i ett eget avsnitt.
+- **En grupp som står på en plats stannar där.** Den släpper en fiende som är mer än ungefär åtta rutor från platsen, och vid snåret äter högst hälften åt gången. En grupp som har fått order att anfalla jagar som förut.
+- **Småsaker i reglerna ur speltestet.** Ett nytt hus ärver låset på en vara, Lanthandeln lämnar ved kvar, den som har allt går förbi i logens kö, och smedjans "turas om" hoppar över det ingen väntar på.
+- **Matchens första bild.** Helhetsgranskningen fann att alla fem kartorna börjar med samma bild av samma stuga. En vanlig match som startas från menyn börjar med kameran vid hallonsnåret och glider hem till stugan, som uppdragen redan gör. Det är inte pynt: speltestet visar att en ny spelare inte vet var snåret ligger. Landmärken i kartfilerna görs inte, eftersom startplatserna då måste mätas om.
+- **Dörren till ett hus ska alltid synas.** Träd som skymmer en dörr ritas som bara tusch. Ingen regel om var man får bygga.
+- **Rådgivaren följer kedjan bakåt.** När ett bygge har väntat länge på en vara säger han vilket hus det hänger på, ett eller två led bakåt.
+- **Efter rundan** spelar en ny session om som nybörjare, med de nya enheterna och de uppdrag som inte hanns med. Sedan kommer en ny tagning av trailern, ett utkast till utgåva (bara Aron publicerar) och en provlista till Aron med det bara en människa kan avgöra.
+
+Mac: main gick grönt på macOS den 25 december med kullarna och de nya enheterna inne (`aaab5fd`). Femte speltestet slogs ihop på Windows och Linux sedan GitHub hade avbrutit Mac-jobbet två gånger, och körs om på main.
+
+## 2026-12-24: Stabiliteten (F7)
+
+Långa och hårda körningar av allt på en gång. Vad som kördes och vad det gav står i `docs/granskning/stabilitet.md`; här står bara det som ändrar hur vi gör.
+
+**Reglerna (`Replay.RulesVersion` 27).** Tre fel som gjorde att någon stod fast resten av matchen, och inget annat:
+
+- Sixten och Major går ut genom ett hus som ställs ut där de sitter, precis som folket redan gjorde.
+- En kaffedräng minns inte den som slog henne. Hon slår aldrig tillbaka, men räknades som i strid så länge fienden levde, och då kom ingen av de egna förbi henne.
+- Höns som är på väg till en loge efter skott går hela vägen. Förut vände de när vägen först ledde bort från logen, och så om igen.
+
+**Filer läses på ett enda sätt.** `GD.Load` finns bara i `Pictures`, som behåller det den läser, och i `HousePictures`, som släpper de stora bilderna på huvudtråden när ingen visar dem. Skälet är ett fel i Godot 4.4: samlar skräpsamlaren en resurs medan samma fil läses in igen tappar motorn bort handtaget. `LoadingTests` faller om någon läser på egen hand.
+
+**En nod som skapas ska läggas ut eller släppas.** Den som aldrig hamnar i trädet städas inte bort med sidan den hör till. Skapa den bara när den ska visas. `tools/slumpklick.py` räknar dem efter varje omgång och säger till.
+
+**Samma besked överallt när en sparad match inte går att öppna.** F9 och Fortsätt säger nu samma sak som listan i menyn: andra regler, en nyare version eller en trasig fil.
+## 2026-12-24: Femte speltestet
+
+Hela spelet spelat genom gränssnittet efter att balansen, måltiderna, klockan, kullarna och ljuset landat: sex uppdrag och tre matcher. Listan, tiderna och det som inte är spelat står i `docs/speltest.md` (Femte omgången), dagboken i `docs/granskning/speltest-5.md`. Bara text, råd och vy är ändrat. Det som kräver en regeländring står som förslag där, med vad som sågs.
+
+- **Ett klick på en grupp i arméfliken flyttar inte kameran.** Förut gick kameran till gruppen om den var utanför bilden, med skälet att en grupp man inte ser inte går att ge order. Men man tittar oftast redan på platsen dit den ska, och då hamnade ordern fel, tre gånger på en kvart. Nu visar ett klick till var den är, och minikartan ringar in den valda gruppen.
+- **Högerklick på minikartan ger order**, samma som på kartan. Rådet om snåret säger "mitt i ringen", och ringen finns bara där.
+- **Råd om armén räknar dem som finns nu** (`under_vapen` i `data/radgivare.json`). `rustade` räknar alla som någonsin har rustats och används kvar i uppdragen, där råden följer en plan.
+- **Raden efter ett slag vid snåret** följer vems klocka som går (`ThicketHolder`), inte vem som vann slaget. Den som vinner och jagar vidare står inte i snåret.
+- **Yrken nämns först när skolan står.** En varning som inte går att följa är värre än ingen.
+- **Ett råd står minst tolv sekunder** innan nästa kommer, förut åtta.
+- **Dimman är tunnare över vatten.** Sjön speglar redan himlen i samma ton, och båda på en gång blev en platt grå yta.
+
+## 2026-12-25: Det som var kvar efter femte speltestet
+
+Listan under Kvar i `docs/speltest.md`, utom det som är regler. Bara vy, text och rådgivare.
+
+- **Rådgivaren följer kedjan bakåt högst två led** (`sim/Advice/Shortage.cs`). Han säger ett hus, det som det hänger på, och varför: spärrat, slut i marken, delas, hinner inte eller ligger färdigt utan att någon hämtar. Längre bak än så blir det en föreläsning. Varningen väntar tills orsaken själv har hållit i sig i 45 sekunder. Att räkna tiden sedan den senaste leveransen gick inte, för hantlangarna gör brädor för hand under tiden och då såg allt ut att röra sig. I tolv datormatcher på 40 minuter sade han det aldrig i onödan.
+- **Bubblan står aldrig på det han talar om.** Den prövar ovanför porträttet, bredvid, högre upp och längre åt vänster, och tar den första platsen där det inringade är fritt.
+- **En ruta när man pekar i panelen.** Lappen med namnet ovanför knappen är borta i Lillstugan och byggfliken, och namnet och kostnaden står i rutan. I Gårdsboken finns lappen kvar, för där visas ingen ruta.
+- **Målet som röjer mark räknas i turer** ("36 turer kvar"). En ruta är tolv turer, och i rutor stod talet still i flera minuter.
+- **Uppdrag 10 har ett råd på lördagen** i stället för en ny gräns i varningen. Uppdraget börjar med 38 koppar och dricker upp dem på söndagen, så inget rimligt tal hade varnat i tid.
+- **Efter en förlust vid snåret säger rådgivaren en enda sak** (`BattleReport.WhyLost`, raderna i `snaret_forlorat`). Det är alltid något som har hänt, med ett råd till nästa gång. Efter andra förluster står det som förut: där är det tydligt vad som togs.
+- **Skräpsamlarens långa bildruta är inte rättad.** Den värsta på 85 ms efter två timmar kommer av serverns stora cacheminne, som .NET går efter. Med en bärbar dators gräns är den 21 ms. `System.GC.Gen0Size` i `runtimeconfig` gör ingen skillnad i .NET 8; det gör bara miljövariabeln `DOTNET_GCgen0size`, och den bör användas när hack mäts på en server.
+
+## 2026-12-24: Helheten (F7)
+
+Hela spelet granskat med färska ögon, med före och efter i bild: `docs/granskning/helheten.md`. Bara vy och text är ändrade. `sim/` och `net/` är orörda.
+
+- **En stödmur bara där den behövs.** Är fallet lägre än ett stenskift ligger det lösa stenar där i stället, och framför dörren går stigen fri. Trappan finns kvar där det är högt på båda sidor om den (`Terrace.cs`).
+- **Grått, vitt och bar jord håller sin färg om natten.** Bara det gröna blir blått. En ny skuggare som använder `pa_marken` får det med sig (`dygn.gdshaderinc`).
+- **Skuggor av låga ting ligger ner.** Stenar, djur och maskiner får en ihoptryckt skugga från foten. Hus, träd och folk är som förut (`skuggbild.gdshader`).
+- **Träden framför dörren till varje hus blir tusch,** på samma sätt som framför folk, och framför hela det hus som är valt (`Undergrowth.Uncover`, `Undergrowth.Chosen`).
+- **Raden vid musen ritas överst** av det som ligger över kartan.
+- **En match från menyn börjar vid hallonsnåret** och kameran glider hem på drygt fyra sekunder (`OpeningView`). Tiden står stilla så länge, och ett klick går hem direkt. Mot andra finns ingen öppning: där går tiden, och den som startar långsammare ser den ändå inte. `--oppning` visar den när spelet startas med argument.
+- **Folkfliken har samma rubriker som byggfliken** (`Catalog.ProfessionGroups`). Bäraren, hantlangaren och rekryten står först under Grunden.
+- **Vattnet är gråare och grönare** än den målade förlagan (`mark.gdshader`), så att det inte är starkare än gräset.
+- **De sex första timmarna är torra i varje match och uppdrag** (`Weather.Shower`). Regeln fanns, men räknades från måndag, och uppdragen börjar på andra veckodagar.
+- **Texter som visas medan man spelar stämmer med klockan. Sidorna mellan uppdragen följer almanackan 1958,** även om klockan i uppdraget har hunnit längre. Tidningen och nästa uppdrag hänger på de dagarna.
+- **Kaffebrist säger som det är:** kaffet räcker till sex koppar, och mejeribilen kommer klockan åtta varje morgon och inte om femtio minuter. Designdokumentets enda böna är kvar som den sista.
+
 ## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
 
 Landskapet är Småland 1958 och inte bara gräs och gran, det bor djur i det, och det som har hänt syns i marken en stund. Bara vyn är ändrad: `sim/`, `net/`, `data/` och `Hash()` är orörda. Allt nytt räknas ur kartans id, matchens frö och rutan (`TileRandom`), och djuren och spåren dessutom ur ticket och var folk är. Därför ser samma match likadan ut varje gång och hos alla i en nätmatch.
@@ -154,7 +250,7 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 - *Datorn i molnet byttes under arbetet, mot en som är ungefär hälften så snabb.* Jämför därför bara inom en rad. På den första var Fortsätt 2 043 ms före och 1 562 efter, och det egna arbetet 99 bildrutor av 100 under 9 ms; då var dygnets ljus inte med. På den långsamma klaras inte målen för Fortsätt (2 s) och för det egna arbetet (12 ms). Hur en vanlig bärbar dator ligger till vet vi först när någon provar.
 - Paketens "före" är `0702a28`, före F19. Tiden till menyn och minnet i menyn är mätta på den första datorn, innan kullarna kom in.
 - Före F19 spelades reprisen upp när man tryckte på Fortsätt, och då tog samma sak 15–16 sekunder.
-- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna men före dygnets ljus: inga fel i loggen. C# ligger på 49–52 MB från minut 10. Bilderna växer med husen, från 251 MB till 406 efter 70 minuter.
+- 75 minuters match i ett fönster, fyra datorer på `hallonbacken`, med kullarna och dygnets ljus: inga fel i loggen. C# ligger på 48–53 MB från minut 10. Bilderna växer med husen, från 236 MB till 422 efter 70 minuter.
 
 **Storleken.**
 
@@ -186,6 +282,18 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 
 **Vad dygnets ljus (F15) kostar,** mätt på samma sätt: 19–30 procent i ritningen och 0,7–1,6 ms av det egna arbetet i en bildruta, 4 ritanrop och 3–7 MB bilder. Markens shader frågar ljuskartan nio gånger i varje bildpunkt. Känns spelet trögt på en dator med svagt grafikkort är det där man ska börja. Mätaren såg inte heller det här, för ljuskartan görs strax före ritningen; nu skickar `Matare.cs` motorns egen signal.
 
+*Ett fel som långkörningen fångade:* `Parameter "mesh" is null` en gång på 75 minuter. Husens skuggor och himlens yta fick ett nytt nät strax före ritningen, när noderna redan var ritade. Noden pekade då på det gamla en bildruta till, och hann skräpsamlaren ta det ritades ett nät som inte fanns. Med en skräpsamling efter varje byte gav 25 byten 23 fel. Nu behåller noden sitt nät och får nytt innehåll (`LightMap.Reshape`), och samma prov ger inget. Regeln: byt aldrig ut en resurs på en nod i `FramePreDraw`, ändra i den.
+
+**Efter de nya enheterna och naturen** (main `2c5a0786`, regelversion 26, den långsamma datorn). Fröt som mättes, 6, är nu avgjort före två timmar, och då mäts slutscenen. Mätaren säger till när det händer, och `tools/matspelet.py` har bytt till frö 24. Talen går därför inte att jämföra med tabellen ovanför:
+
+| Frö 24 | Ny match | Två timmar, nära | Två timmar, utzoomat |
+| --- | --- | --- | --- |
+| Eget arbete i en bildruta: medel / 99 % / sämsta | 3,7 / 10,8 / 16,0 ms | 6,1 / 11,9 / 18,3 ms | 9,8 / 19,2 / 21,1 ms |
+| Ritanrop / ritade ting | 400 / 1 010 | 172 / 556 | 1 514 / 5 863 |
+| Bilder i minnet | 263 MB | 439 MB | 444 MB |
+
+Ett tick kostar i medel 54, 288, 440 och 478 µs per halvtimme, och det dyraste 9,1 ms. Bilderna är 6 MB under målet efter två timmar: nästa stora ark tar det över. Att rita marken med färre trianglar på långt håll är inte gjort. Det gav kullsteget halva den extra tiden när processorn ritar, men för ett grafikkort är nätet litet.
+
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 
 | | Mål | Var det kontrolleras |
@@ -203,7 +311,7 @@ Testernas gränser är fem till tjugo gånger högre än det som mäts (0,22, 0,
 
 **Provat och förkastat:** att skära bort tomrummet kring träd och småsaker (10 MB, men lövens shader läser utanför kanten), bilder i grafikkortets eget format (sämre utseende, större filer och osäkert stöd på Mac), och att skära husens bilder (12 procent). Buskarna som viker undan (F30) är inte rörda: ritanropen är desamma efter två timmar, och de kostar bara där någon står i snåret.
 
-**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen startade i GitHub Actions på Windows, Linux, Mac med Intel och Mac med Apple-processor (körning 51662055707, `5da3fc18`), men ingen har spelat en lång match i dem på ett riktigt grafikkort. Långkörningen är inte omkörd med dygnets ljus.
+**Det som inte gick att mäta här:** det finns inget grafikkort och ingen bärbar dator. Ritningens tal säger bara förhållandet mellan före och efter, inte hur många bilder per sekund en kompis får. Hela programmets minne är 0,8 GB i menyn och 1,1–1,6 GB i en match här, men då ritar processorn och har alla bilder och hela grafikdrivrutinen hos sig. Utan ritning är det 0,5 GB i menyn, 0,75 i en ny match och 0,95 efter två timmar, och bilderna i tabellen kommer till på grafikkortet. Det ryms på 8 GB. Paketen startade i GitHub Actions på Windows, Linux, Mac med Intel och Mac med Apple-processor (körning 51662055707, `5da3fc18`), men ingen har spelat en lång match i dem på ett riktigt grafikkort.
 
 ## 2026-12-24: Dygnets ljus och vädret (F15, första delen)
 

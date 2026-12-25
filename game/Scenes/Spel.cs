@@ -36,6 +36,9 @@ public partial class Spel : Node
 
     // Svarar null så länge matchen räknas.
     private Func<Gard?>? _loading;
+
+    /// <summary>Säger varför filen inte gick att öppna, när det gick fel.</summary>
+    private Func<string?>? _whyNot;
     private LoadingSign? _sign;
 
     /// <summary>Ett sparat spel spelas upp, och det som visas står still så länge.</summary>
@@ -212,14 +215,15 @@ public partial class Spel : Node
         // Man får se var man är innan det fortsätter.
         match.Speed = 0;
         return match;
-    }, match => new Gard { Name = "Gard", Loaded = match });
+    }, match => new Gard { Name = "Gard", Loaded = match }, () => SaveFiles.ProblemWith(path, _data));
 
     /// <summary>En repris från början, eller samma repris någon annanstans i matchen.</summary>
     private void Watch(Func<ReplayMatch> open, (Vector2, float, Hud.Tab)? view) => Prepare(open, match => new Gard { Name = "Gard", Watched = match, View = view });
 
-    private void Prepare<T>(Func<T> count, Func<T, Gard> show)
+    private void Prepare<T>(Func<T> count, Func<T, Gard> show, Func<string?>? whyNot = null)
     {
         if (_loading is not null) return;
+        _whyNot = whyNot;
         Loading = true;
         AddChild(_sign = new LoadingSign());
         var counting = Task.Run(count);
@@ -256,8 +260,9 @@ public partial class Spel : Node
         GD.PrintErr($"Kunde inte ladda: {wrong}");
         // Direkt från kommandoraden finns ingen sida att säga det på.
         if (_shown is null) ShowMenu("repriser");
-        (_shown as MainMenu)?.LoadFailed();
-        (_shown as Gard)?.LoadFailed();
+        string? why = _whyNot?.Invoke();
+        (_shown as MainMenu)?.LoadFailed(why);
+        (_shown as Gard)?.LoadFailed(why);
     }
 }
 

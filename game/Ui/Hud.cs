@@ -37,7 +37,7 @@ namespace Hallonkriget.Game.Ui;
 ///     BookPage, BookArticle, ChainView              Gårdsboken: bladet, sidorna och kedjorna (sim/Handbook)
 ///     GoalNote, MissionEnd                          kampanjen: målen under spelet och beskedet efter ett uppdrag
 ///     ThicketNote                                   läget vid hallonsnåret i en vanlig match
-///     PauseSign, Pointer, KeyFocus, OpeningView     skylten i paus, muspekaren, rödpennans ring i menyerna, och början på ett uppdrag
+///     PauseSign, Pointer, KeyFocus, OpeningView     skylten i paus, muspekaren, rödpennans ring i menyerna, och början på en match
 ///     RecipeRow, TradeButton                        ett recept på en rad, och ett byte i handeln
 ///     Style, Icons, Widgets, Catalog                utseende, ikoner, byggstenar, namn och ordning
 ///
@@ -153,6 +153,12 @@ public partial class Hud : CanvasLayer
     /// <summary>Det rådgivaren just har varnat för, eller null.</summary>
     public Func<WarningKind?>? Warns;
 
+    /// <summary>Huset som varningen gäller, eller -1.</summary>
+    public Func<int>? WarnsAbout;
+
+    /// <summary>Huset i kedjan som ett bygge hänger på, medan rådgivaren talar om det.</summary>
+    public Building? WarnedHouse => Warns?.Invoke() == WarningKind.SiteWaits && WarnsAbout?.Invoke() is >= 0 and var id ? State.Buildings[id] : null;
+
     /// <summary>Till kampanjens kartbord. Bara i ett uppdrag.</summary>
     public Action? TableRequested;
 
@@ -264,7 +270,10 @@ public partial class Hud : CanvasLayer
         _goals = new GoalNote(this) { Name = "Mal" };
         _thicket = new ThicketNote(this) { Name = "Snaret" };
         _overMap.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _overMap.With(new MapHint(this) { Name = "Varfor" }, new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat, new ReplayBar(this) { Name = "Repris" }, _narrator, _news, _bar, _notice);
+        _overMap.With(new PauseSign(this) { Name = "Paus" }, _goals, _thicket, _players, _gift, _chat);
+        // Bara i en repris: annars blir delarna som den aldrig lägger ut kvar i minnet efter varje match.
+        if (Match is ReplayMatch) _overMap.AddChild(new ReplayBar(this) { Name = "Repris" });
+        _overMap.With(_narrator, _news, _bar, _notice, new MapHint(this) { Name = "Varfor" });
         root.With(_overMap, _menu, Card);
 
         GetTree().Root.SizeChanged += OnWindowResized;
@@ -580,6 +589,7 @@ public partial class Hud : CanvasLayer
         World.SetSelected(-1);
         DropGroup();
         World.SelectedPerson = SelectedPerson = p;
+        GameAudio.Hear(GameAudio.VoiceOf(Match.Data, p), World.PositionOf(p) ?? WorldView.TileCenter(p.Tile), own: true);
         ShowPages();
     }
 
@@ -636,6 +646,7 @@ public partial class Hud : CanvasLayer
         CloseBuilding();
         Tools.Use(MapTools.Tool.None);
         World.ScoutSelected = ScoutSelected = true;
+        GameAudio.Instance?.Play(State.ScoutOf(Me)!.IsCat ? "jama" : "hund");
     }
 
     public void DropScout() => World.ScoutSelected = ScoutSelected = false;
@@ -726,6 +737,7 @@ public partial class Hud : CanvasLayer
         if (Warns?.Invoke() is WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear)
             foreach (var b in MyBuildings)
                 if (b.Id != SelectedBuilding && b.Def.Barracks && b.Stage == BuildingStage.Done && !b.IsTaken) yield return b;
+        if (WarnedHouse is { } waits && waits.Id != SelectedBuilding) yield return waits;
         if (Advice?.Invoke() is not { } advice) yield break;
         foreach (var b in MyBuildings)
             if (b.Id != SelectedBuilding && b.Stage == BuildingStage.Done && !b.IsTaken && ShouldTakeTurns(b)) yield return b;

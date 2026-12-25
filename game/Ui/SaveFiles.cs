@@ -82,21 +82,29 @@ public static class SaveFiles
         {
             // Nätspelet lägger sina repriser här. De är inga sparade spel.
             if (Path.GetFileName(path) is var file && (file.StartsWith("avvikelse_") || file.StartsWith("avbruten_"))) continue;
-            var bytes = Array.Empty<byte>();
-            try
-            {
-                bytes = File.ReadAllBytes(path);
-                var replay = SimReplay.FromBytes(bytes);
-                var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), title(replay), at(replay), VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current)));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
-            {
-                Godot.GD.PrintErr($"Sparfilen {path} går inte att läsa: {ex.Message}");
-                list.Add(new SaveFile(path, File.GetLastWriteTime(path), "Ett sparat spel", 0, WhyUnreadable(bytes)));
-            }
+            list.Add(Look(path, data, title, at));
         }
         return list.OrderByDescending(f => f.Saved).ToList();
+    }
+
+    /// <summary>Varför filen inte går att öppna, för den som just försökte (F9). Null när det inte syns på filen.</summary>
+    public static string? ProblemWith(string path, GameData data) => Look(path, data, _ => "", _ => 0).Problem;
+
+    private static SaveFile Look(string path, GameData data, Func<SimReplay, string> title, Func<SimReplay, int> at)
+    {
+        var bytes = Array.Empty<byte>();
+        try
+        {
+            bytes = File.ReadAllBytes(path);
+            var replay = SimReplay.FromBytes(bytes);
+            var header = new ReplayHeader(SimReplay.FormatVersion, replay.Rules, replay.Version);
+            return new SaveFile(path, File.GetLastWriteTime(path), title(replay), at(replay), VersionTexts.SaveProblem(header, replay.Fits(data), GameVersion.Current));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or OverflowException)
+        {
+            Godot.GD.PrintErr($"Sparfilen {path} går inte att läsa: {ex.Message}");
+            return new SaveFile(path, File.GetLastWriteTime(path), "Ett sparat spel", 0, WhyUnreadable(bytes));
+        }
     }
 
     /// <summary>En nyare version av spelet kan skriva filen på ett sätt som den här inte förstår, men början går att läsa. Annars är filen trasig.</summary>

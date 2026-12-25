@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.View;
 using Hallonkriget.Game.Net;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
@@ -62,7 +63,22 @@ public partial class EndScene : CanvasLayer
         rows.AddThemeConstantOverride("separation", 12);
         _place.Clear();
         _place.AddChild(new PanelContainer().With(rows));
-        rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text, Buttons(("Dagboken", ShowDiary)));
+        rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text);
+        if (WhatDecided() is { } word) rows.AddChild(word);
+        rows.AddChild(Buttons(("Dagboken", ShowDiary)));
+    }
+
+    /// <summary>
+    /// Efter en förlust vid hallonsnåret säger Sixten eller Major en sak om vad som avgjorde, ur det matchens minne vet. Under
+    /// femte speltestet stod där bara "Spela igen", och ingen visste vad man skulle göra annorlunda.
+    /// </summary>
+    private Label? WhatDecided()
+    {
+        if (!Decided || Won || !_hud.State.WonAtThicket) return null;
+        var voice = NarratorLines.Parse(GameFiles.ReadText("radgivare.json"), _hud.Faction == Faction.Torpet ? "sixten" : "major");
+        var said = Style.Wrapped(Style.Text($"{voice.Say("namn", 0)}: ”{BattleReport.LastWord(voice, _hud.State, _hud.Match.Memory)}”"), EndPicture.Wide - 120);
+        said.HorizontalAlignment = HorizontalAlignment.Center;
+        return said;
     }
 
     public void ShowDiary()
@@ -176,7 +192,7 @@ public partial class EndPicture : Control
     private static readonly Color Dusk = new(1, 0.94f, 0.86f);
 
     private readonly JsonDocument _json = JsonDocument.Parse(FileAccess.GetFileAsString("res://art/ui/slutscen.json"));
-    private readonly Texture2D _back, _wall = Load("mur"), _cup = Load("kopp"), _stream = Load("strale"), _animals = Load("djur"), _thermos = Load("termos"), _sitter, _server;
+    private readonly Texture2D _back, _wall, _cup, _stream, _animals, _thermos, _sitter, _server;
     private readonly Texture2D? _folk;
     private readonly bool? _won;
 
@@ -190,7 +206,7 @@ public partial class EndPicture : Control
     private double _clock;
     private (int, int, int) _drawn = (-1, -1, -1);
 
-    private static Texture2D Load(string name) => GD.Load<Texture2D>(Icons.Symbol("slutscen_" + name));
+    private Texture2D Load(string name) => HousePictures.For(this, Icons.Symbol("slutscen_" + name));
 
     private JsonElement At(string name) => _json.RootElement.GetProperty(name);
     private static Vector2 Pair(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle());
@@ -207,6 +223,7 @@ public partial class EndPicture : Control
         _serverIsLeft = !_mineIsLeft;
         _size = Pair(At("storlek"));
         _back = Load(won == true ? "dag" : "kvall");
+        (_wall, _cup, _stream, _animals, _thermos) = (Load("mur"), Load("kopp"), Load("strale"), Load("djur"), Load("termos"));
         _light = won == true ? Colors.White : Dusk;
         _sitter = Load(Man(_mineIsLeft));
         _server = Load(Man(_serverIsLeft) + "_haller");

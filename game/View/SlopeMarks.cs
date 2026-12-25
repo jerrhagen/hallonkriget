@@ -42,6 +42,9 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     /// <summary>Så många lägen har ljuset runt horisonten, när skuggsidan räknas ut.</summary>
     private const int LightSteps = 48;
 
+    /// <summary>Så många världspixlar tonar ett strecks kant ut på. Utan det blev varje streck en trappa av bildpunkter.</summary>
+    private const float Feather = 1.1f;
+
     private static readonly Color Ink = new(0.17f, 0.13f, 0.10f);
     private static readonly Color Grass = new(0.34f, 0.43f, 0.19f), LightGrass = new(0.54f, 0.60f, 0.30f);
 
@@ -240,16 +243,29 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
             // En båge: mest ut på mitten.
             var on = top + dir * t + across * (bend * Mathf.Sin(t * Mathf.Pi));
             var along = dir + across * (bend * Mathf.Pi * Mathf.Cos(t * Mathf.Pi));
-            var side = new Vector2(-along.Y, along.X).Normalized() * (width * 0.5f * (1 - 0.85f * t));
-            _points.Add(on + side);
-            _points.Add(on - side);
+            var normal = new Vector2(-along.Y, along.X).Normalized();
+            float half = width * 0.5f * (1 - 0.85f * t);
             ink.A = alpha * (1 - 0.65f * t);
-            _colors.Add(ink);
-            _colors.Add(ink);
-            if (k == 0) continue;
-            int a = first + (k - 1) * 2;
-            _corners.Add(a); _corners.Add(a + 1); _corners.Add(a + 2);
-            _corners.Add(a + 1); _corners.Add(a + 3); _corners.Add(a + 2);
+            Across(on, normal * Mathf.Max(0.1f, half - Feather * 0.5f), normal * (half + Feather * 0.5f), ink);
+            if (k > 0) Join(first + (k - 1) * 4);
+        }
+    }
+
+    /// <summary>Fyra hörn tvärs över ett streck: full färg inom core och ingen vid edge.</summary>
+    private void Across(Vector2 on, Vector2 core, Vector2 edge, Color ink)
+    {
+        _points.Add(on + edge); _points.Add(on + core); _points.Add(on - core); _points.Add(on - edge);
+        var none = ink with { A = 0 };
+        _colors.Add(none); _colors.Add(ink); _colors.Add(ink); _colors.Add(none);
+    }
+
+    /// <summary>Tre remsor mellan de fyra hörnen från a och de fyra efter dem.</summary>
+    private void Join(int a)
+    {
+        for (int i = a; i < a + 3; i++)
+        {
+            _corners.Add(i); _corners.Add(i + 1); _corners.Add(i + 4);
+            _corners.Add(i + 1); _corners.Add(i + 5); _corners.Add(i + 4);
         }
     }
 
@@ -273,14 +289,9 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
             var blade = r.Chance(0.3f) ? LightGrass : Grass;
             blade.A = r.Range(0.7f, 0.9f);
             int a = _points.Count;
-            _points.Add(root + new Vector2(-1.1f, 0));
-            _points.Add(root + new Vector2(1.1f, 0));
-            _points.Add(tip);
-            _colors.Add(blade);
-            _colors.Add(blade);
-            blade.A *= 0.75f;
-            _colors.Add(blade);
-            _corners.Add(a); _corners.Add(a + 1); _corners.Add(a + 2);
+            Across(root, new Vector2(0.7f, 0), new Vector2(1.6f, 0), blade);
+            Across(tip, new Vector2(0.1f, 0), new Vector2(0.6f, 0), blade with { A = blade.A * 0.75f });
+            Join(a);
         }
     }
 

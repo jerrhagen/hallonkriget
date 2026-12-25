@@ -20,14 +20,17 @@ public static class AdvisedPlace
         return advisor.Advice is { } lesson && OfLesson(hud, lesson) is { } house ? (house, false) : null;
     }
 
-    /// <summary>Husen som det han säger handlar om, som de ligger på skärmen, med taket och en bit framför dörren.</summary>
+    /// <summary>Husen som det han säger handlar om, som de ligger på skärmen, med ringen som MapOverlay.Circle ritar runt dem.</summary>
     public static IEnumerable<Rect2> OnScreen(Hud hud, AdvisorCorner advisor)
     {
         var toScreen = hud.GetViewport().GetCanvasTransform();
-        var houses = advisor.Advice is null ? new List<Building>() : hud.AdvisedHouses().ToList();
+        var houses = hud.AdvisedHouses().ToList();
         if (Of(hud, advisor) is { } place) houses.Add(place.House);
         foreach (var b in houses.Distinct())
-            yield return toScreen * new Rect2(b.Origin.X * WorldView.Tile, (b.Origin.Y - 1) * WorldView.Tile, b.Def.Width * WorldView.Tile, (b.Def.Height + 1.7f) * WorldView.Tile);
+        {
+            var (middle, reach) = MapOverlay.RingAround(b);
+            yield return toScreen * new Rect2(middle - reach, reach * 2);
+        }
     }
 
     private static Building? OfLesson(Hud hud, Lesson lesson)
@@ -65,7 +68,7 @@ public static class AdvisedPlace
         return kind switch
         {
             WarningKind.HouseFalls => Alarms.Threatened(hud).FirstOrDefault() ?? Home(),
-            WarningKind.ThicketFalls => mine.FirstOrDefault(b => b.Def.Recipes.Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) ?? Home(),
+            WarningKind.ThicketFalls or WarningKind.ThicketJam or WarningKind.ArmyToThicket => mine.FirstOrDefault(b => b.Def.Recipes.Any(r => r.Gather?.Terrain == Hallonkriget.Sim.Map.Terrain.RaspberryThicket)) ?? Home(),
             WarningKind.ArmyTakes => hud.Approaching.FirstOrDefault(a => a.House >= 0) is { } army ? hud.State.Buildings[army.House] : Home(),
             WarningKind.RecruitsReady or WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits => mine.FirstOrDefault(b => b.Def.Barracks) ?? Home(),
             WarningKind.ShutInHouse => hud.State.ShutIn(hud.Me) is { Building: >= 0 } shut ? hud.State.Buildings[shut.Building] : Home(),
@@ -80,6 +83,8 @@ public static class AdvisedPlace
             WarningKind.LowCoffeeSaturday or WarningKind.NoTrader => Trade() ?? School(),
             // Bygget som väntar på det som görs för hand.
             WarningKind.HandWork => Mine(hud).FirstOrDefault(b => b.Stage == BuildingStage.Construction),
+            // Huset i kedjan som bygget hänger på.
+            WarningKind.SiteWaits => hud.WarnedHouse,
             _ => Home(),
         };
     }

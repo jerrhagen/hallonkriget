@@ -1,0 +1,130 @@
+using Hallonkriget.Sim.Advice;
+using Hallonkriget.Sim.Buildings;
+using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Sim.Tests.Advice;
+
+/// <summary>Femte speltestet: brädorna var noll i fem minuter och ingen sade varför. Rådgivaren följer kedjan bakåt.</summary>
+public class ShortageTests
+{
+    private static AdvisorLines Lines(Faction f = Faction.Torpet) => AdvisorLines.Parse(TestData.Read("radgivare.json"), f);
+
+    /// <summary>En sågbod med sågare, en skogshuggare och ett bygge som väntar på brädor.</summary>
+    private static (Farm Farm, Building Saw, Building Cutter, Building Site) Stuck(bool trees = true)
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        if (trees) foreach (var t in Around(9, 14)) farm.State.Map.SetTerrain(t, Terrain.Forest);
+        var saw = Staffed(farm, "sagboden", 20, 5);
+        var cutter = Staffed(farm, "skogshuggarkojan", 9, 11);
+        while (farm.Home.TakeOutput(farm.G("brador"))) { }
+        while (farm.Home.TakeOutput(farm.G("timmer"))) { }
+        return (farm, saw, cutter, farm.Place("lillstugan", 26, 12));
+    }
+
+    private static IEnumerable<TilePoint> Around(int x, int y)
+    {
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) yield return new TilePoint(x + i, y + j);
+    }
+
+    private static Building Staffed(Farm farm, string id, int x, int y)
+    {
+        var b = farm.PlaceDone(id, x, y);
+        Assert.NotNull(farm.State.StaffAtOnce(b));
+        return b;
+    }
+
+    /// <summary>Kör och samlar det som sägs om bygget som väntar.</summary>
+    private static List<(string Text, int House)> Run(Farm farm, Advisor advisor, int ticks, Action? everyTick = null)
+    {
+        var said = new List<(string Text, int House)>();
+        for (int i = 0; i < ticks; i++)
+        {
+            foreach (var p in farm.State.People) if (p.Owner == 0) p.Mood = 100;
+            everyTick?.Invoke();
+            farm.Run(1);
+            if (advisor.Update(farm.State) is { } r && r.Warning == WarningKind.SiteWaits) said.Add((r.Text, advisor.SubjectOf(WarningKind.SiteWaits)));
+        }
+        return said;
+    }
+
+    [Fact]
+    public void TheHouseThatTakesTheTimberIsNamed()
+    {
+        var (farm, saw, _, _) = Stuck();
+        var shed = Staffed(farm, "vedboden", 14, 11);
+        var advisor = new Advisor(Lines(), 0);
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 200, () => Empty(farm, "timmer"));
+        var first = Assert.Single(said);
+        Assert.Contains(saw.Def.Name, first.Text);
+        Assert.Contains(shed.Def.Name, first.Text);
+        Assert.Contains("timmer", first.Text);
+        // Skogshuggaren gör det hen ska. Det är inte dit man ska titta.
+        Assert.Equal(saw.Id, first.House);
+    }
+
+    [Fact]
+    public void AHouseWithNothingLeftToFetchIsTheOneToLookAt()
+    {
+        var (farm, _, cutter, _) = Stuck(trees: false);
+        var advisor = new Advisor(Lines(Faction.Storgarden), 0);
+        // Hantlangarna sågar för hand så länge: det är bra, men det säger inte varför det går så sakta.
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 200, () => Empty(farm, "brador"));
+        Assert.Contains(cutter.Def.Name, Assert.Single(said).Text);
+        Assert.Equal(cutter.Id, said[0].House);
+    }
+
+    [Fact]
+    public void ALockThatStopsTheChainIsPointedOut()
+    {
+        var (farm, saw, _, _) = Stuck();
+        saw.SetBlocked(farm.G("timmer"), true);
+        var advisor = new Advisor(Lines(), 0);
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 200);
+        Assert.Contains("spärr", Assert.Single(said).Text);
+        Assert.Equal(saw.Id, said[0].House);
+    }
+
+    [Fact]
+    public void MaterialLockedInTheStoreIsPointedOut()
+    {
+        var (farm, _, _, _) = Stuck();
+        farm.Home.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("brador"), 6) });
+        farm.Home.SetHeld(farm.G("brador"), true);
+        var advisor = new Advisor(Lines(), 0);
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 200);
+        Assert.Contains("brädor", Assert.Single(said).Text);
+        Assert.Equal(farm.Home.Id, said[0].House);
+    }
+
+    [Fact]
+    public void TimberThatNobodyHasTimeToFetchIsPointedOut()
+    {
+        // Så var det i speltestet, på båda kartorna: tio stockar låg klara vid kojorna, sågen stod tom, och alla bärare bar fisk och ved.
+        var (farm, _, cutter, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
+        var advisor = new Advisor(Lines(), 0);
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 800, () =>
+        {
+            Empty(farm, "brador"); // det som var på väg till Lillstugan bärs tillbaka
+            foreach (var p in farm.State.People) if (p.Role == PersonRole.Carrier && p.Job == PersonJob.Idle) p.Job = PersonJob.InBarracks; // de gör något annat
+        });
+        Assert.Contains("bärare", said[0].Text);
+        Assert.Contains("timmer", said[0].Text);
+        Assert.Equal(cutter.Id, said[0].House);
+    }
+
+    [Fact]
+    public void AChainThatWorksSaysNothing()
+    {
+        var (farm, _, _, site) = Stuck();
+        var advisor = new Advisor(Lines(), 0);
+        Assert.Empty(Run(farm, advisor, 3000));
+        Assert.NotEqual(BuildingStage.Construction, site.Stage);
+    }
+
+    private static void Empty(Farm farm, string good)
+    {
+        foreach (var b in farm.State.Buildings) while (b.Owner == 0 && b.TakeOutput(farm.G(good))) { }
+    }
+}

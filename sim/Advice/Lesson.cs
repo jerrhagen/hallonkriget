@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim.Advice;
@@ -14,18 +16,32 @@ namespace Hallonkriget.Sim.Advice;
 /// som ska ha kallats in: soldaterna räknas, rekryterna och de som står i kö i Lillstugan. Choose är en vara som ett hus
 /// ska ställas på: rådet är följt redan när den är vald, inte först när den är gjord. Men är så många soldater som ska ha
 /// rustats innan rådet är aktuellt, vilket slag de än är av. Turns är ett hus som ska turas om mellan recepten i stället för
-/// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart.
+/// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart. NeighbourInThicket är
+/// om en granne har folk i hallonsnåret när rådet är aktuellt, eller inte har det. Utan det spelar det ingen roll.
+/// UnderArms är så många soldater som ska finnas just nu, till skillnad från Men som räknar alla som någonsin har rustats.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
     public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
 
     /// <summary>Är det dags för rådet?</summary>
-    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men;
+    public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) && (UnderArms == 0 || Soldiers(s, player) >= UnderArms) &&
+        (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
         (PathTo < 0 || Roads.Reaches(s, player, PathTo)) && CalledUp(s, player) >= Recruits && (Turns < 0 || TakesTurns(s, player));
+
+    /// <summary>
+    /// Ett råd om att utbilda någon väntar på Lillstugan. I femte speltestet sade Major "utbilda tre bärare till" två gånger
+    /// innan den var byggd, och sedan inte mer.
+    /// </summary>
+    private bool CanBeTaught(GameState s, byte player)
+    {
+        if (!Array.Exists(Until, c => c.Kind == ConditionKind.Profession)) return true;
+        foreach (var b in s.Buildings) if (b.Owner == player && b.Def.School is not null && b.Stage == BuildingStage.Done && !b.IsTaken) return true;
+        return false;
+    }
 
     private bool TakesTurns(GameState s, byte player)
     {
@@ -51,6 +67,31 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         for (int u = 0; u < s.Data.Units.Count; u++)
             if (!s.Data.Units[u].Server && s.Data.Units[u].Recruits > 0) n += s.Players[player].Equipped[u];
         return n;
+    }
+
+    /// <summary>
+    /// De som kan slåss just nu. I femte speltestet sade Major "anfallsmål: grannens bod, samtliga på en gång" när tolv hade
+    /// rustats och två var kvar: slaget var nyss förlorat.
+    /// </summary>
+    private static int Soldiers(GameState s, byte player)
+    {
+        int n = 0;
+        foreach (var p in s.People)
+            if (p.Owner == player && p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false, Recruits: > 0 }) n++;
+        return n;
+    }
+
+    /// <summary>
+    /// Håller en granne snåret, eller står grannens folk kvar i det medan någon annan också är där? I femte speltestet kom två
+    /// cyklister dit, ingen höll snåret så länge, och Major sade "posta fyra man" fast tjugo av grannens stod i ringen.
+    /// </summary>
+    private static bool IsNeighbourInThicket(GameState s, byte player)
+    {
+        if (s.ThicketHolder != GameMap.NoOwner) return s.AreEnemies(s.ThicketHolder, player);
+        if (!s.HasThicketVictory) return false;
+        foreach (var p in s.People)
+            if (p.Role == PersonRole.Soldier && p.Job == PersonJob.Soldiering && p.Unit >= 0 && s.Data.Units[p.Unit] is { TakesHouses: true, Hero: false } && s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, player)) return true;
+        return false;
     }
 
     private static int CalledUp(GameState s, byte player)
@@ -111,8 +152,9 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             int path = e.TryGetProperty("stig_till", out var house) ? data.Building(house.GetString()!).Index : -1;
             int choose = e.TryGetProperty("valt", out var good) ? data.GoodIndex(good.GetString()!) : -1;
             int turns = e.TryGetProperty("turas_om", out var shop) ? data.Building(shop.GetString()!).Index : -1;
+            bool? neighbour = !e.TryGetProperty("snaret_hos_grannen", out var holder) ? null : holder.GetBoolean();
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen")));
         }
         return lessons.ToArray();
     }

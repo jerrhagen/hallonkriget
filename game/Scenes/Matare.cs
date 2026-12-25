@@ -129,6 +129,9 @@ public partial class Matare : Node
         // Ett bygge som inte är optimerat är ungefär hälften så fort, och det syns inte på talen att det är därför.
         if (typeof(Sim.GameState).Assembly.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == true)
             GD.Print("OOPTIMERAT: bygg med dotnet build --no-incremental -p:Optimize=true");
+        // Då syns slutscenen, där nästan ingenting rör sig.
+        if (GetParent().GetChildren().OfType<Gard>().Any(g => g.Match.State.Winner >= 0))
+            GD.Print("MATCHEN ÄR AVGJORD: det är slutscenen som mäts. Välj ett annat frö i tools/matspelet.py.");
         // Når en bildruta precis buffertens storlek kraschar Godot 4.4 (docs/beslut.md, Prestanda). Det ska vara långt dit.
         if (_objects > ProjectSettings.GetSetting("rendering/gl_compatibility/item_buffer_size").AsInt32() / 2)
             GD.Print($"FÖR MÅNGA TING: {_objects} i en bildruta. Rita det som är många i ett svep, som InkBatch.");

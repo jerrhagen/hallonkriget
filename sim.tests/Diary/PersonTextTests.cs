@@ -49,6 +49,22 @@ public class PersonTextTests
         Assert.DoesNotContain(heard, h => h is "Är ute och bär." or "Arbetar." or "Arbetar ute." or "Går ut och arbetar.");
     }
 
+    /// <summary>Med fyra gårdar blir det över sexhundra personer, och då räckte förleden inte.</summary>
+    [Fact]
+    public void NobodySharesANameOnTheirFarmInAMatchWithFourFarms()
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("hallonbacken"), TestData.Game,
+            Enumerable.Range(0, 4).Select(i => new PlayerSetup(i % 2 == 0 ? Faction.Torpet : Faction.Storgarden, true)).ToArray()));
+        var none = Array.Empty<Command>();
+        while (s.TickCount < 70 * 600 && s.Winner < 0)
+        {
+            s.Tick(none);
+            if (s.TickCount % 600 != 0) continue;
+            foreach (var farm in s.People.GroupBy(p => p.Owner))
+                Assert.Empty(farm.GroupBy(p => Names.Of(s, p)).Where(g => g.Count() > 1).Select(g => g.Key));
+        }
+    }
+
     [Fact]
     public void ASoldierIsCalledWhatTheCompanyIsCalledOnThatFarm()
     {

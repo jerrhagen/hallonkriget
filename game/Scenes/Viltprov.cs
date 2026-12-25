@@ -79,6 +79,7 @@ public partial class Viltprov : Node2D
         File.Delete(path);
         AddChild(_world = new WorldView());
         _world.Attach(_match);
+        Audio.GameAudio.Staged = _match;
     }
 
     public override void _Process(double delta)

@@ -42,7 +42,7 @@ public partial class Putsprov : Node2D
         }
         var data = GameFiles.LoadData();
         var faction = Arg("lager", "torpet") == "storgarden" ? Faction.Storgarden : Faction.Torpet;
-        _match = new MatchChoice(Arg("karta", "grannarna"), faction, Difficulty.Normal, ulong.Parse(Arg("fro", "1")), MatchChoice.Everyone).StartWithComputer(data);
+        _match = new MatchChoice(Arg("karta", "grannarna"), faction, Difficulty.Normal, ulong.Parse(Arg("fro", "1")), MatchChoice.Everyone).StartPosed(data, computer: true, System.Array.Empty<byte>());
         _match.FastForward((int)(float.Parse(Arg("spola", "40"), CultureInfo.InvariantCulture) * 600));
         AddChild(_world = new WorldView());
         _world.Attach(_match);

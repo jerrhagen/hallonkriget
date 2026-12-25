@@ -90,6 +90,7 @@ public partial class Vyprov : Node2D
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);
+        Audio.GameAudio.Staged = _match;
         if (args.TryGetValue("valj", out var chosen)) world.SetSelected(int.Parse(chosen));
         if (args.ContainsKey("lista")) GD.Print($"står i varandra: {world.Places.Overlaps} par");
         if (args.ContainsKey("lista"))
@@ -194,8 +195,8 @@ public partial class Vyprov : Node2D
     {
         var layer = new CanvasLayer { Layer = 10 };
         AddChild(layer);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/papper.gdshader") };
-        material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        var material = new ShaderMaterial { Shader = Pictures.Shader("papper") };
+        material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(rect);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -19,13 +20,14 @@ public static class TableArt
         Paper = new Rect2(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle(), p[3].GetSingle());
     }
 
-    public static Texture2D Load(string name) => GD.Load<Texture2D>(Icons.Symbol(name));
+    /// <summary>En av bordets bilder, så länge owner visar den.</summary>
+    public static Texture2D Load(Node owner, string name) => HousePictures.For(owner, Icons.Symbol(name));
 
     /// <summary>En av träpjäserna, med namnet den har i kampanj.json.</summary>
     public static Texture2D Piece(string name) => name switch
     {
-        "algot" => Load("kartbord_torpet"),
-        "holger" => Load("kartbord_storgarden"),
-        _ => GD.Load<Texture2D>($"res://art/berattelse/pjas_{name}.png"),
+        "algot" => Pictures.Get(Icons.Symbol("kartbord_torpet")),
+        "holger" => Pictures.Get(Icons.Symbol("kartbord_storgarden")),
+        _ => Pictures.Get($"res://art/berattelse/pjas_{name}.png"),
     };
 }

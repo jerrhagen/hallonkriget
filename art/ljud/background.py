@@ -1,6 +1,6 @@
 """
-Sommar på landet, i tre slingor med olika längd: luften (vind och gräshoppor), fåglarna och kvällen
-(syrsor och en näktergal). Luften går jämt; fåglarna tystnar om kvällen och syrsorna tar vid. Slingorna
+Sommar på landet, i fyra slingor med olika längd: luften (vind och gräshoppor), fåglarna, kvällen
+(syrsor och en näktergal) och regnet. Luften går jämt; fåglarna tystnar om kvällen och syrsorna tar vid. Slingorna
 går i otakt med varandra, så blandningen upprepar sig sällan. Allt läggs runt slutet, så att skarven
 inte hörs.
 
@@ -110,3 +110,13 @@ def kvall():
     scatter(out, [(cricket, (2, 21, 44), -.7, .3, .5), (cricket, (12, 33, 53), .6, .7, .3),
                   (nightingale, (6, 13.5, 20, 36, 42.5, 50), .25, .6, 2.6)], rng)
     return out
+
+
+def regn():
+    """Regn i löven nära och på gårdsplanen längre bort. Skurarna drar fram och tillbaka, och det mesta av bruset i diskanten är borta."""
+    rng = seeded_rng("regn")
+    secs = 53
+    n = int(secs * SR)
+    shower = swell(rng, n, (1, 2, 3))
+    out = endless("regn_2", .3, 28, secs, rng, 220, 7500, piece=7) * (.65 + .35 * shower)
+    return out + endless("regn_1", .4, 17, secs, rng, 160, 3800, piece=6) * (.45 - .2 * shower)
