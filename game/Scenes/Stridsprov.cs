@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), hjul_cyklar|... (Stridsprov.Hjul.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
@@ -39,6 +39,8 @@ public partial class Stridsprov : Node2D
     private string? _screenshot;
     private int _wait = 5, _film, _filmed, _counter, _frames, _slow;
     private double _measure, _measured, _worst;
+    private WorldView? _ridden;
+    private int _rideTo;
 
     private GameState State => _match.State;
     private GameData Data => _match.Data;
@@ -76,8 +78,10 @@ public partial class Stridsprov : Node2D
             case "vila": Waiting(); break;
             case "klunga": Cluster(); break;
             case "storma": Storm(); break;
+            case var around when Around(around): break;
             case var trailer when FilmScene(trailer): break;
             case var growth when GrowthScene(growth): break;
+            case var wheels when WheelScene(wheels): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
@@ -96,6 +100,7 @@ public partial class Stridsprov : Node2D
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);
+        if (args.TryGetValue("jamnhet", out var ride)) (_ridden, _rideTo) = (world, (int)(Number(ride) * 30));
         Audio.GameAudio.Staged = _match;
         if (args.TryGetValue("valj", out var chosen)) world.SelectedGroup = int.Parse(chosen);
         if (args.ContainsKey("lista"))
@@ -404,11 +409,15 @@ public partial class Stridsprov : Node2D
         {
             // Gården sköter matchen.
             OrderStorms();
+            OrderRounds();
             return;
         }
         _match.Update(delta);
         Play(delta);
         OrderStorms();
+        OrderRounds();
+        if (_ridden is not null && Ridden(_ridden, _rideTo)) GetTree().Quit();
+        OrderLaps();
         if (--_wait > 0) return;
         if (_measure > 0)
         {

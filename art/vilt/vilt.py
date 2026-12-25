@@ -19,6 +19,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from animals import djur
+from animals.vyer import SKRITT, Rakt, fot as fotrakt, gang, hall, haller, par, sprang
 from people.docka import Rigg, Rorelse
 from people.dockstil import ljusare, morkare, oval
 from people.rorelser import nyckla
@@ -216,6 +217,108 @@ def _hare_spring() -> None:
 RA, RA_MORK, RA_LJUS = "#b2723f", "#7f4e2c", "#ecdcbd"
 
 
+def _radjurshorn(c):
+    for s in (-1, 1):
+        c.band([(s * 3.4, -103), (s * 5.4, -112), (s * 4, -121), (s * 6, -128)], 2.2, "#8a6d4e", 0.9)
+        c.band([(s * 4.6, -117), (s * 9, -121)], 1.8, "#8a6d4e", 0.8)
+
+
+def _radjur_rakt():
+    """Rådjuret framifrån och bakifrån: smalt, med stora öron åt sidorna, och bakifrån den vita spegeln."""
+    def kropp(bak):
+        def med(prickar):
+            def rita(c):
+                q = c.form(par([(0, -75), (7, -74), (12, -67), (12.6, -57), (9, -46), (0, -41)]), RA, 1.7, skugga=0.18)
+                with c.klipp(q):
+                    if not bak:
+                        c.glaze([(-7, -56), (7, -56), (6, -40), (-6, -40)], RA_LJUS, 0.75, 2.5)
+                    c.glaze([(-14, -70), (0, -80), (14, -70), (6, -66), (-6, -66)], RA_MORK, 0.4, 3)
+                c.kontur(q, 1.6)
+                for x, y in ((-7, -67), (-9, -60), (7, -67), (9, -60), (-4, -71), (4, -71)) if prickar else ():
+                    c.dot(x, y, 1.6, "#f3ead4", 0.95)
+            return rita
+        return med
+
+    def bakdel(c):
+        c.form(par([(0, -77), (8, -76), (13.6, -68), (14, -56), (10, -47), (0, -44)]), morkare(RA, 0.2), 1.6, skugga=0.16)
+
+    def ben(x, y1, f):
+        def rita(c):
+            c.lem(x, -54, y1 - 26, 9.4, 5.6, f, topp=False, skugga=0.12)
+            c.lem(x, y1 - 27, y1 - 5, 5.4, 3.8, f, topp=False, skugga=0.12)
+            c.form([(x - 2.8, y1 - 5.4, 1), (x + 2.8, y1 - 5.4, 1), (x + 3.4, y1, 1), (x, y1 - 1), (x - 3.4, y1, 1)], "#2f2620", 1.0, skugga=0)
+        return rita
+
+    def ora(s, dy, inre):
+        def rita(c):
+            c.form([(s * 4, -100 + dy), (s * 8, -109 + dy), (s * 16, -115 + dy), (s * 19.6, -113 + dy), (s * 17, -104 + dy), (s * 8, -96 + dy)], RA, 1.4, skugga=0.08)
+            if inre:
+                c.form([(s * 7, -101 + dy), (s * 10.6, -107 + dy), (s * 16.6, -112 + dy), (s * 14.6, -104.6 + dy), (s * 9, -99 + dy)], RA_LJUS, 0, skugga=0)
+        return rita
+
+    def hals(c):
+        c.form(par([(0, -92), (6, -90), (7.4, -72), (9, -60), (0, -54)]), RA, 1.6, skugga=0.16)
+
+    def huvud(c):
+        c.form(par([(0, -105), (6, -103), (8.6, -96), (6.4, -87), (4.6, -80), (0, -77.6)]), RA, 1.6, skugga=0.14)
+        c.form(par([(0, -85), (3.6, -84), (4.4, -80.4), (0, -78.4)]), RA_LJUS, 0, skugga=0)
+        c.form([(-2.8, -85), (2.8, -85), (1.8, -81.8), (0, -80.8), (-1.8, -81.8)], "#2f2620", 0.7, skugga=0)
+        for s in (-1, 1):
+            c.dot(s * 5.6, -94, 2.6)
+            c.dot(s * 5.6 + 0.7, -95, 0.8, "#ffffff")
+            c.strek([(s * 2.8, -97.4), (s * 5.8, -98.4), (s * 8, -96.4)], 0.9, opacity=0.8)
+
+    def nacke(c):
+        c.form(par([(0, -107), (6, -105), (8, -98), (6, -88), (8.6, -66), (0, -60)]), RA, 1.6, skugga=0.14)
+
+    def spegel(c):
+        c.form(par([(0, -70), (6, -69), (8.4, -61), (5.6, -51), (0, -48)]), "#f3ead4", 1.3, skugga=0.05)
+        c.strek([(0, -64), (0.4, -56)], 1.0, opacity=0.5)
+
+    def delar(h):
+        b = h < 0
+        d = {"kropp": (None, (0, -58), kropp(b)), "bakdel": ("kropp", (0, -60), None if b else bakdel), "huvud": ("kropp", (0, -66), nacke if b else huvud), "hals": ("kropp", (0, -62), None if b else hals)}
+        for k, s in (("ora1", -h), ("ora2", h)):
+            d[k] = ("huvud", (s * 5, -100 if not b else -102), ora(s, 0 if not b else -2, not b))
+        d |= {"horn": ("huvud", (0, -102), None), "spegel": ("kropp", (0, -60), spegel if b else None)}
+        for k, x in (("ben1", -6), ("ben2", 6), ("ben3", -8), ("ben4", 8)):
+            nara = (k in ("ben1", "ben2")) != b
+            d[k] = ("kropp", (h * x, -52), ben(h * x, 0 if nara else -7, RA if nara else morkare(RA, 0.26)))
+        return d
+
+    def oron(p, t, a=0.3, b=0.6):
+        for k, s, q in (("ora1", -hall(p), a), ("ora2", hall(p), b)):
+            p.vrid(k, s * 18 * nyckla(t, (0, 0), (q, 0), (q + 0.05, 1), (q + 0.16, 1), (q + 0.2, 0)))
+
+    def vila(p, t):
+        a = nyckla(t, (0, 0), (0.2, 0), (0.28, 1), (0.6, 1), (0.68, 0))
+        p.lagg("huvud", 4 * a, 1.6 * a, 0)
+        oron(p, t)
+
+    def ata(p, t):
+        n = nyckla(t, (0, 1), (0.55, 1), (0.65, 0.12), (0.88, 0.12), (0.98, 1), (1, 1))
+        p.lagg("huvud", 1.6 * math.sin(TAU * t * 8) * n, 0, (52 if p.vy == "fram" else 34) * n)
+        p.skala("huvud", 1, 1 - 0.2 * n)
+        p.skala("hals", 1, 1 - 1.55 * n)        # halsen pekar nedåt framför bringan, med huvudet längst ner
+        for k, u in (("ben1", 5), ("ben2", 3)):
+            fotrakt(p, k, 0.03 * n, 0, u * n)
+        oron(p, t, 0.7, 0.75)
+
+    def lyssna(p, t):
+        p.lagg("huvud", 0, 0, -3)
+        p.vrid("ora1", hall(p) * 10)
+        p.vrid("ora2", -hall(p) * 4)
+        p.v["kropp"][2] = 0.4 * math.sin(TAU * t * 3)
+
+    def flyr(p, t):
+        p.vrid("ora1", -hall(p) * 24)
+        p.vrid("ora2", hall(p) * 24)
+        p.skala("spegel", 1.3, 1.15)
+    rakt = Rakt({"fram": (delar(1), ["ben3", "ben4", "bakdel", "ben1", "ben2", "kropp", "hals", "ora1", "ora2", "horn", "huvud"]),
+                 "bak": (delar(-1), ["ora1", "ora2", "horn", "huvud", "ben1", "ben2", "ben3", "ben4", "kropp", "spegel"])}, (42, 17, -3))
+    return rakt, {"ga": gang(0.1, 0.2, 1.4, 1.0, 0, faser=SKRITT, inat=2, nick=1.4, mer=oron), "vila": vila, "ata": ata, "lyssna": lyssna, "spring": sprang(0.3, 17, 0.42, 0.05, mer=flyr)}
+
+
 def _radjur() -> None:
     def kropp(c):
         q = c.form([(-38, -52), (-39, -64), (-31, -73), (-14, -75), (4, -73), (20, -75), (32, -70), (35, -58), (28, -47), (12, -42), (-6, -42), (-22, -45), (-32, -46)], RA, 1.7, skugga=0.18)
@@ -320,9 +423,16 @@ def _radjur() -> None:
         for x, y in ((-28, -66), (-20, -69), (-11, -69), (-2, -68), (8, -69), (-24, -60), (-15, -62), (-5, -61), (4, -62), (12, -62)):
             c.dot(x, y, 1.7, "#f3ead4", 0.95)
 
+    rakt, rorelserna = _radjur_rakt()
+    prickar_rakt = {f"{vy}:kropp": rakt.vyer[vy][0]["kropp"][2](True) for vy in rakt.vyer}
+    for vy in rakt.vyer:
+        d = rakt.vyer[vy][0]
+        d["kropp"] = (*d["kropp"][:2], d["kropp"][2](False))
+    ga, vila, ata, lyssna, spring = (haller(f, rorelserna[k]) for k, f in (("ga", ga), ("vila", vila), ("ata", ata), ("lyssna", lyssna), ("spring", spring)))
+
     _docka("radjur", delar, ["ora2", "ben2", "ben2u", "ben4", "ben4u", "spegel", "kropp", "ben1", "ben1u", "ben3", "ben3u", "horn", "ora1", "huvud"],
            {"ga": Rorelse(ga, 14, 70), "vila": Rorelse(vila, 36, fart=8), "ata": Rorelse(ata, 48, fart=8), "lyssna": Rorelse(lyssna, 12, fart=8), "spring": Rorelse(spring, 10, 150)}, 116,
-           {"radjur": {}, "radjur_bock": {"horn": horn}, "radjur_kid": {"kropp": prickar}}, skugga=84)
+           {"radjur": {}, "radjur_bock": {"horn": horn, "fram:horn": _radjurshorn, "bak:horn": _radjurshorn}, "radjur_kid": {"kropp": prickar} | prickar_rakt}, skugga=84, rakt=rakt)
 
 
 # ---------------------------------------------------------------------------

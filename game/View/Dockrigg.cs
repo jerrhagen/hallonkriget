@@ -226,6 +226,7 @@ public static class DollLibrary
             Shadow = parts["skugga"],
             ShadowWidth = e.GetProperty("skugga").GetSingle(),
             ShadowX = e.GetProperty("skugga_x").GetSingle(),
+            StraightShadow = e.TryGetProperty("skugga_rakt", out var straight) ? new Vector3(straight[0].GetSingle(), straight[1].GetSingle(), straight[2].GetSingle()) : null,
         };
         for (int view = 0; view < 3; view++)
         {
@@ -340,6 +341,9 @@ public sealed class DollFigure
     public DollPart Shadow { get; init; } = null!;
     public float ShadowWidth { get; init; }
     public float ShadowX { get; init; }
+
+    /// <summary>Skuggan framifrån och bakifrån när den är en annan än från sidan: bredd, höjd och mitt i höjdled. Null för folket.</summary>
+    public Vector3? StraightShadow { get; init; }
 
     /// <summary>Står på två ben, som folk och tomtar. Djur och maskiner är breda.</summary>
     public bool IsPerson => Height > ShadowWidth * 1.6f;
