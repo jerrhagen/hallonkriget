@@ -34,9 +34,13 @@ public sealed class PersonNames
         if (unit is { Hero: true }) return unit.NameIn(state.Players[p.Owner].Faction);
         if (unit?.Id == "honschocktruppen") return Lap("hons", "forled", p.Id);
         if (unit?.Id == "gasskvadronen") return Lap("gass", "gass_forled", p.Id);
-        if (!torpet) return $"{Pick(Women.Contains(p.Profession) || unit is { Server: true } ? "kvinnor" : "man", p.Id)} {Pick("efternamn", p.Id)}";
+        if (!torpet) return $"{Pick(IsWoman(state, p) ? "kvinnor" : "man", p.Id)} {Pick("efternamn", p.Id)}";
         return Lap("pysslingar", "forled", p.Id);
     }
+
+    /// <summary>Är det en kvinna på bilden? Gäller Storgården; Torpets folk är pysslingar.</summary>
+    public static bool IsWoman(GameState state, Person p) =>
+        state.Players[p.Owner].Faction != Faction.Torpet && (Women.Contains(p.Profession) || p.Unit >= 0 && state.Data.Units[p.Unit].Server);
 
     /// <summary>När alla namn är upptagna kommer Lill-Kotte.</summary>
     private string Lap(string list, string before, int number) => Pick(before, number / _lists[list].Length) + Pick(list, number);

@@ -519,7 +519,7 @@ public partial class Hud : CanvasLayer
     public void Answered(int group)
     {
         GameAudio.Instance?.Play("klick");
-        if (group >= 0) World.Answer(State.Groups[group]);
+        if (group >= 0) World.Answer(State.Groups[group], VoiceMood.Ordered);
     }
 
     /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
@@ -589,7 +589,7 @@ public partial class Hud : CanvasLayer
         World.SetSelected(-1);
         DropGroup();
         World.SelectedPerson = SelectedPerson = p;
-        GameAudio.Hear(GameAudio.VoiceOf(Match.Data, p), World.PositionOf(p) ?? WorldView.TileCenter(p.Tile), own: true);
+        GameAudio.Answer(p, World.PositionOf(p) ?? WorldView.TileCenter(p.Tile), VoiceMood.Picked);
         ShowPages();
     }
 
@@ -628,6 +628,7 @@ public partial class Hud : CanvasLayer
         ShowTab(Tab.Army);
         // Med Sixten också vald gick varje högerklick till honom, och gruppen fick aldrig sin order.
         if (wanted.Count > 0) DropScout();
+        if (wanted.Count > 0 && !wanted.SequenceEqual(_selectedGroups)) World.Answer(State.Groups[wanted[^1]], VoiceMood.Picked);
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
         RefreshSoon();

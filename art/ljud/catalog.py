@@ -11,6 +11,7 @@ import background
 import effects
 import music
 import variations
+import voices
 from dsp import seeded_rng
 
 FOLDER = Path(__file__).resolve().parents[2] / "game" / "Audio"
@@ -38,6 +39,8 @@ EFFECTS = {
     # Stunderna
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
 }
+# Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under arbetet: man hör dem för att man just har klickat.
+VOICES = {"val": -31, "svar": -31, "mutter": -32}
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)
@@ -63,6 +66,10 @@ def files():
         for v in range(count):
             yield (FOLDER / "effects" / f"{name}_{v + 1}.wav", lambda f=getattr(effects, name), n=f"{name}{v}", v=v: f(seeded_rng(n), v),
                    effects.SR, target, False, name in LOOPS)
+    for name, lines in voices.variants().items():
+        for v in range(len(lines)):
+            yield (FOLDER / "effects" / f"{name}_{v + 1}.wav", lambda name=name, v=v: voices.make(name, seeded_rng(f"{name}{v}"), v), voices.SR,
+                   VOICES[name.rsplit("_", 1)[1]], False, False)
     for folder, module, entries in (("background", background, BACKGROUND), ("music", music, MUSIC)):
         for name, (target, loop) in entries.items():
             yield FOLDER / folder / f"{name}.ogg", getattr(module, name), module.SR, target, True, loop

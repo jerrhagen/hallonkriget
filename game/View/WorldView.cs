@@ -585,12 +585,12 @@ public partial class WorldView : Node2D
     /// <summary>Personen som bild i panelen: samma figur som går på kartan.</summary>
     public Ui.DollIcon Portrait(Person p, float size) => new(_people.TryGetValue(p.Id, out var view) ? view.Figure : "t_barare", size);
 
-    /// <summary>Gruppen har hört ordern: vimpeln doppar, och de svarar på sitt sätt.</summary>
-    public void Answer(Hallonkriget.Sim.Military.Group g)
+    /// <summary>Gruppen har blivit vald eller hört ordern: ledaren svarar på sitt sätt, och på en order doppar vimpeln.</summary>
+    public void Answer(Hallonkriget.Sim.Military.Group g, Audio.VoiceMood mood)
     {
         if (g.IsEmpty || !_people.TryGetValue(g.Members[0], out var leader)) return;
-        leader.Dip();
-        Audio.GameAudio.Hear(Audio.GameAudio.VoiceOf(_match.Data, leader.Person), leader.Position, own: true);
+        if (mood == Audio.VoiceMood.Ordered) leader.Dip();
+        Audio.GameAudio.Answer(leader.Person, leader.Position, mood);
     }
 
     /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
