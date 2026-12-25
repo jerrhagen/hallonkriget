@@ -52,6 +52,7 @@ Ingen människa har lyssnat. Vad ljuden liknar är prövat med ett nät som kän
 | Snåret och säden viker undan (F30) | `--visa=vaxt_snaret`, `vaxt_saden` | tyst | prassel 13 och 18, svagt. Gräset är tyst, annars prasslade det jämt |
 | Regnet (F15) | `--regn=1` | tyst, och fåglarna sjöng | En slinga som följer hur mycket det regnar. Fåglarna och syrsorna tystnar, vinden tar i, göken håller tyst |
 | Natt, gryning och kväll (F15) | `--timme=23.5`, `4.8` | Gick efter spelets klocka och slog om på en gång klockan fyra och tjugoett | Följer ljuset i bilden, med mjuka övergångar. Starkast fågelsång mellan fem och sju |
+| Dygnet och vädret (Arons fråga 25 december) | `--dygnsfart=8 --timme=2` | samma fåglar från gryning till kväll, bara olika starka | Fem stunder med var sin slinga: gryning, faglar (förmiddagen), eftermiddag, skymning och kvall (natten). Fåglarna tystnar och vinden tar i innan regnet kommer |
 | Ugglan | `--timme=23.5` | fanns inte | uggla, ungefär lika sällan som göken, mitt i natten |
 | Kråkorna som lyfter | `Viltprov --visa=kraka` | tyst | kraka 1 per flock som lyfter |
 | Grodan vid tjärnen | `Viltprov --visa=groda --karta=skogstjarnen` | tyst | groda 1 när den plumsar |

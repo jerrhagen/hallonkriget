@@ -133,6 +133,20 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `bordsur.flac` | tick | [mantelclock.wav](https://freesound.org/people/photog123/sounds/198965/), 0–6 s | photog123 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1614 kB |
 | `madrass.flac` | piska | [found matress hit.wav](https://freesound.org/people/apinasaundi/sounds/405705/) | apinasaundi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 92 kB |
 | `kapp.flac` | piska | [Clean Whoosh Sound](https://freesound.org/people/qubodup/sounds/60013/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 38 kB |
+| `koltrast_6.flac` | gryning, skymning | [Turdus_merula_31.wav](https://freesound.org/people/tinga/sounds/189551/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 221 kB |
+| `koltrast_7.flac` | gryning, skymning | [Turdus_merula_21.wav](https://freesound.org/people/tinga/sounds/189536/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 149 kB |
+| `koltrast_8.flac` | gryning, skymning | [Turdus_merula_32.wav](https://freesound.org/people/tinga/sounds/189553/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 165 kB |
+| `koltrast_9.flac` | gryning, skymning | [Turdus_merula_25.wav](https://freesound.org/people/tinga/sounds/189540/) | tinga | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 176 kB |
+| `rodhake.flac` | gryning, skymning (rödhaken) | [robin 10.wav](https://freesound.org/people/ERH/sounds/32331/), 0–20.5 s | ERH | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 2392 kB |
+| `ringduva.flac` | gryning, faglar, eftermiddag (ringduvan och lövsångaren) | [woodpigeon.wav](https://freesound.org/people/soundbytez/sounds/108776/) | soundbytez | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 2015 kB |
+| `trana.flac` | gryning (tranorna långt borta) | [Cranes 2.wav](https://freesound.org/people/straget/sounds/424137/), 1–11.8 s | straget | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1042 kB |
+| `morgon.flac` | gryning (kören längre bort) | [bird_2.wav](https://freesound.org/people/0b111/sounds/431748/), 0–27.5 s | 0b111 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2453 kB |
+| `humla_1.flac` | eftermiddag | [humlor i trädgården](https://freesound.org/people/straget/sounds/401194/) | straget | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2468 kB |
+| `humla_2.flac` | eftermiddag | [Bumble bee short.wav](https://freesound.org/people/CGEffex/sounds/99956/) | CGEffex | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 374 kB |
+| `svala.flac` | eftermiddag | [20090531.swallow.00.wav](https://freesound.org/people/dobroide/sounds/74317/), 0.8–7 s | dobroide | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 794 kB |
+| `nattskarra.flac` | kvall | [Nightjar short.aif](https://freesound.org/people/surrey_film/sounds/86343/) | surrey_film | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 665 kB |
+| `lov.flac` | eftermiddag (vind i löven) | [WIND CROSSING REEDS - 2](https://freesound.org/people/SamuelGremaud/sounds/411846/), 2.2–10 s | SamuelGremaud | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 894 kB |
+| `fluga.flac` | eftermiddag | [Flies_Fighting.wav](https://freesound.org/people/Department64/sounds/103048/), 2.2–7.4 s | Department64 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1434 kB |
 
 ## Ljud ur Wikimedia Commons
 

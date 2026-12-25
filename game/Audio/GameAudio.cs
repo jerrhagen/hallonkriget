@@ -54,7 +54,7 @@ public partial class GameAudio : Node
         ["sten"] = 0.35, ["brak"] = 1.2, ["trad_faller"] = 14, ["skaft"] = 0.4, ["trasko"] = 0.4, ["port"] = 1,
     };
 
-    /// <summary>Göken ropar någon gång då och då om dagen, inte om kvällen och inte i strid.</summary>
+    /// <summary>Göken ropar någon gång då och då på morgonen och framåt kvällen, och aldrig i strid. Ugglan har samma mellanrum.</summary>
     private const double ShortestCuckoo = 80, LongestCuckoo = 240;
 
     /// <summary>
@@ -62,8 +62,8 @@ public partial class GameAudio : Node
     /// utan att nämna någon, står i art/ljud/KALLOR.md, och art/ljud/check.py ser till att ingen fattas här.
     /// </summary>
     public const string Credits =
-        "Fåglarna, gräshopporna, stenen, kråkorna, hästen, träskorna, klockan, ångan och virket är inspelade av Benboncan, CGEffex, cmusounddesign, dobroide, "
-        + "inchadney, Jagadamba, Jonn Leffmann, jorickhoofd, klankbeeld, martats, Mattix145, reinsamba, Sirderf, speedygonzo "
+        "Fåglarna, gräshopporna, humlan, stenen, kråkorna, hästen, träskorna, klockan, ångan och virket är inspelade av Benboncan, CGEffex, cmusounddesign, dobroide, ERH, "
+        + "inchadney, Jagadamba, Jonn Leffmann, jorickhoofd, klankbeeld, martats, Mattix145, reinsamba, Sirderf, soundbytez, speedygonzo "
         + "och Σ64 (CC BY 3.0, klippta och blandade). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
 
     /// <summary>Det som faller vid en rivning hör till arbetet och får inte ta platserna från den som river.</summary>
@@ -99,7 +99,6 @@ public partial class GameAudio : Node
     private readonly SortedDictionary<string, List<double>> _played = new(StringComparer.Ordinal);
     private SoundBank _bank = null!;
     private MusicPlayer _music = null!;
-    private AudioStreamPlayer _birds = null!, _crickets = null!, _wind = null!, _rain = null!;
     private MatchListener? _listener;
     private double _clock, _untilWork, _untilSave, _untilCuckoo = ShortestCuckoo;
     private bool _dirty;
@@ -251,14 +250,7 @@ public partial class GameAudio : Node
         }
         AddEngines();
 
-        // Bakgrunden är slingor med olika längd, så att den inte upprepar sig.
-        _wind = AddLoop("luft");
-        _birds = AddLoop("faglar");
-        _crickets = AddLoop("kvall");
-        _crickets.VolumeDb = Quiet;
-        _rain = AddLoop("regn");
-        _rain.VolumeDb = Quiet;
-        _rain.Stop();
+        AddBackground();
 
         _music = new MusicPlayer { Name = "Musik" };
         AddChild(_music);
@@ -266,17 +258,6 @@ public partial class GameAudio : Node
 
         foreach (var name in _bank.Missing) GD.PushWarning($"Ljudet {name} saknas i res://Audio/");
         ReadArguments();
-    }
-
-    /// <summary>Så svagt är det som inte har sin tid på dygnet.</summary>
-    private const float Quiet = -50;
-
-    private AudioStreamPlayer AddLoop(string name)
-    {
-        var player = new AudioStreamPlayer { Bus = BackgroundBus, Stream = _bank.Track($"background/{name}", loop: true) };
-        AddChild(player);
-        player.Play();
-        return player;
     }
 
     private void ReadArguments()
