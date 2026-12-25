@@ -23,6 +23,8 @@ ROOT = ART.parent
 sys.path.insert(0, str(ART))
 IMAGES = ROOT / "game" / "art"
 
+from husmatt import hel  # noqa: E402
+
 
 def meadow(w: int, h: int, tile: int) -> Image.Image:
     atlas = Image.open(IMAGES / "terrain" / "ang_atlas@2x.png").convert("RGB")
@@ -55,7 +57,9 @@ def entries(only: list[str]) -> list[tuple[str, Path, int, int]]:
         base = name.split("_")[0]
         if only and base not in only and name not in only:
             continue
-        n = Image.open(p).width // 256
+        if name.endswith(("_mark", "_tid", "_delar", "_vingar")):
+            continue                       # spelets egna delar av ett hus
+        n = hel(name).width // 256
         w, h = known.get(base, (n, n))
         out.append((name, p, w, h))
     # Stommen direkt efter sitt färdiga hus, Torpet före Storgården
@@ -70,7 +74,7 @@ def place(sheet: Image.Image, items, tile: int, x0: int, y0: int, width: int) ->
     pyssling = 102 / 256
     rows, row, x = [], [], x0
     for name, path, w, h in items:
-        im = Image.open(path).convert("RGBA")
+        im = hel(path.stem)
         k = tile / (im.width / w)
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         if x + im.width + tile * 0.6 > width and row:

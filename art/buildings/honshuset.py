@@ -25,16 +25,18 @@ def draw(faction: str, frame: bool):
         site_clutter(c)
         # Hönsen har redan flyttat in
         rx, ry = house.ridge(0.36)
-        draw_hen(c, rx, ry + 1, scale=1.1, facing=1, color="hona_brun")
+        with c.pa(house.front()):
+            draw_hen(c, rx, ry + 1, scale=1.1, facing=1, color="hona_brun")
         draw_hen(c, 116, b - 30, scale=1.25, facing=-1, pecking=True)
         return c
     # Vindflöjeln: en tupp av plåt längst bak på nocken
-    vx, vy = house.ridge(0.93)
-    c.line((vx, vy), (vx + 1, vy - 34), width=1.5)
-    with c.part("flojel", (vx, vy - 18), "flojel"):
-        c.line((vx - 11, vy - 21), (vx + 12, vy - 22), width=1.1)
-        for part in (BODY, COMB):
-            c.fill([(vx + a * 0.8, vy - 18 + q * 0.8) for a, q in part], "blck_ljus", width=0.8)
+    with c.pa(house.front()):
+        vx, vy = house.ridge(0.93)
+        c.line((vx, vy), (vx + 1, vy - 34), width=1.5)
+        with c.part("flojel", (vx, vy - 18), "flojel"):
+            c.line((vx - 11, vy - 21), (vx + 12, vy - 22), width=1.1)
+            for part in (BODY, COMB):
+                c.fill([(vx + a * 0.8, vy - 18 + q * 0.8) for a, q in part], "blck_ljus", width=0.8)
     front = house.front()
     if c.torpet:
         props.patch(c, house.slopes()[0][1], 46, 30, 26, 20, "takpapp", 0.15)
@@ -55,7 +57,7 @@ def draw(faction: str, frame: bool):
     props.basket(c, 112, y + 18, fill_color="agg", s=0.95)
     props.sack(c, 38, y + 6, s=0.9)
     # Säd på marken och höns som letar
-    with c.own_rng("sad"):
+    with c.bit("mark"), c.own_rng("sad"):
         for _ in range(26):
             c.dot(c.rng.gauss(126, 22), c.rng.gauss(b - 14, 4), 0.9, color="halmgult_ljus", opacity=1)
     with c.own_rng("hons"):
@@ -64,7 +66,8 @@ def draw(faction: str, frame: bool):
         draw_hen(c, 222, b - 18, scale=1.3, facing=-1)
         draw_hen(c, 24, b - 14, scale=1.15, facing=1)
         rx, ry = house.ridge(0.36)
-        draw_hen(c, rx, ry + 1, scale=1.0, facing=1, color="hona_brun")
+        with c.pa(house.front()):
+            draw_hen(c, rx, ry + 1, scale=1.0, facing=1, color="hona_brun")
     return c
 
 

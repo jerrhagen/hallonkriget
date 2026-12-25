@@ -25,7 +25,7 @@ public sealed class ScarecrowSecret : Secret
     public static HousePart? At(WorldView world, string part, Vector2 at)
     {
         foreach (var h in world.Houses)
-            if (h.Building.Stage == BuildingStage.Done && h.PartAt(part, at) is { } found) return found;
+            if (h.Building.Stage == BuildingStage.Done && h.PartAt(part, Lay.Point(at)) is { } found) return found;
         return null;
     }
 
@@ -40,7 +40,7 @@ public sealed class ScarecrowSecret : Secret
         {
             bool there = GodotObject.IsInstanceValid(c.Part);
             if (!there) _clicked = null;
-            else if (All.Mouse.DistanceTo(c.Part.GlobalPosition - new Vector2(0, 45)) > 95 && (c.Wait -= seconds) <= 0)
+            else if (Lay.Point(All.Mouse).DistanceTo(c.Part.GlobalPosition - new Vector2(0, 45)) > 95 && (c.Wait -= seconds) <= 0)
             {
                 c.Part.Turned = !c.Part.Turned;
                 _clicked = null;
@@ -59,7 +59,7 @@ public sealed class ScarecrowSecret : Secret
     }
 
     /// <summary>Skrämman på åkern, var den än står i bilden.</summary>
-    private static HousePart? Pole(BuildingView h) => h.PartAt(Part, h.Position, 1000);
+    private static HousePart? Pole(BuildingView h) => h.Part(Part);
 
     public override void Force()
     {
@@ -81,7 +81,8 @@ public sealed class WeathercockSecret : Secret
         if (ScarecrowSecret.At(World, Part, at) is not { } cock) return;
         cock.Whirl();
         Secrets.Sound("tupp", at, 3);
-        World.Effects.Sound("vas", cock.GlobalPosition, 0, 1);
+        // Delen sitter där den syns, och ljudets streck räknar från marken framför huset
+        if (World.Houses.FirstOrDefault(h => h.Part(Part) == cock) is { } house && house.InAir(cock.GlobalPosition) is var (ground, height)) World.Effects.Sound("vas", ground, height, 1);
         foreach (var h in World.Houses.Where(h => h.Position.DistanceTo(at) < 4 * T))
         foreach (var a in h.Animals)
             if (a.Figure.StartsWith("hon")) a.Poke(at - h.Position);
@@ -89,7 +90,7 @@ public sealed class WeathercockSecret : Secret
 
     public override void Force()
     {
-        foreach (var h in World.Houses) if (h.PartAt(Part, h.Position, 1000) is { } cock) cock.Whirl();
+        foreach (var h in World.Houses) h.Part(Part)?.Whirl();
     }
 }
 
@@ -205,8 +206,8 @@ public sealed class LaundrySecret : Secret
     {
         line.Visible = false;
         _lines.Add((line, 55));
-        // Delens fäste är linans mitt. Plaggen hänger på rad under den.
-        var middle = line.GlobalPosition;
+        // Delens fäste är linans mitt, i bild. Plaggen hänger på rad under den.
+        var middle = Lay.Ground(line.GlobalPosition);
         bool hung = _garments.Exists(g => g.Perch is not null);
         Secrets.Sound("lie", middle);
         for (int i = 0; i < 4; i++)
@@ -215,7 +216,7 @@ public sealed class LaundrySecret : Secret
             var sprite = SecretArt.Node($"plagg_{i}");
             var from = middle + new Vector2(-33 + i * 22, 16);
             var perch = i == Drawers ? FindPerch(from) : null;
-            var to = perch is not null ? perch.Top : from + new Vector2(_random.Range(3.5f, 7.5f), _random.Range(0.2f, 2.4f)) * T;
+            var to = perch is not null ? Lay.Ground(perch.Top) : from + new Vector2(_random.Range(3.5f, 7.5f), _random.Range(0.2f, 2.4f)) * T;
             sprite.Position = Lay.Point(from);
             All.Sky.AddChild(sprite);
             _garments.Add(new Garment
@@ -300,7 +301,7 @@ public sealed class LaundrySecret : Secret
 
     public override void Force()
     {
-        foreach (var h in World.Houses) if (h.PartAt(Part, h.Position, 1000) is { Visible: true } line) Blow(line);
+        foreach (var h in World.Houses) if (h.Part(Part) is { Visible: true } line) Blow(line);
     }
 }
 
@@ -320,7 +321,7 @@ public sealed class MillSecret : Secret
             float speed = h.PushVanes();
             Secrets.Sound("kvarn", at, 4, Mathf.Min(1.5f, 0.9f + speed * 0.07f));
             if (speed < 7 || h.DoorSill is not { } door) return;
-            for (int i = 0; i < 9; i++) World.Effects.Dust(door + new Vector2(-14 + i * 4, 4), 14 + i % 3 * 12, 1.5f);
+            for (int i = 0; i < 9; i++) World.Effects.Dust(door.At + new Vector2(-14 + i * 4, 4), Mathf.Max(0, door.Up) + 14 + i % 3 * 12, 1.5f);
         }
     }
 

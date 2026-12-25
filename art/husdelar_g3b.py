@@ -35,7 +35,7 @@ def lerp(a: Point, b: Point, t: float) -> Point:
 
 def risflata(c: Sheet, a: Point, b: Point, h: float = 24) -> None:
     """Flätad risgård: störar med grenar i vågor runt dem. Tät nog för en gås."""
-    with c.own_rng("ris", *a, *b):
+    with c.bit("sak", a, b), c.own_rng("ris", *a, *b):
         r = c.rng
         ln = math.dist(a, b)
         n = max(2, round(ln / 11))
@@ -66,7 +66,7 @@ def risflata(c: Sheet, a: Point, b: Point, h: float = 24) -> None:
 
 def trosgard(c: Sheet, a: Point, b: Point, h: float = 27) -> None:
     """Småländsk gärdsgård: par av störar och långa, sneda slanor mellan dem."""
-    with c.own_rng("tro", *a, *b):
+    with c.bit("sak", a, b), c.own_rng("tro", *a, *b):
         r = c.rng
         ln = math.dist(a, b)
         at = lambda t, v: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - v)  # noqa: E731
@@ -94,7 +94,7 @@ def trosgard(c: Sheet, a: Point, b: Point, h: float = 27) -> None:
 def plankstaket(c: Sheet, a: Point, b: Point, h: float = 25, rows: int = 3) -> None:
     """Kraftigt plank av liggande bräder mellan grova stolpar: håller en gris."""
     white = not c.torpet
-    with c.own_rng("plank", *a, *b):
+    with c.bit("sak", a, b), c.own_rng("plank", *a, *b):
         r = c.rng
         ln = math.dist(a, b)
         at = lambda t, v: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - v)  # noqa: E731
@@ -143,7 +143,7 @@ def spjalstaket(c: Sheet, a: Point, b: Point, h: float) -> None:
 
 def ribbstaket(c: Sheet, a: Point, b: Point, h: float = 25) -> None:
     """Storgårdens fårstängsel: vita stolpar, två liggande ribbor och ett kryss i varje fack."""
-    with c.own_rng("ribb", *a, *b):
+    with c.bit("sak", a, b), c.own_rng("ribb", *a, *b):
         ln = math.dist(a, b)
         n = max(1, round(ln / 36))
         at = lambda t, v: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - v)  # noqa: E731
@@ -161,7 +161,7 @@ def ribbstaket(c: Sheet, a: Point, b: Point, h: float = 25) -> None:
 
 def stomstaket(c: Sheet, a: Point, b: Point, h: float = 25) -> None:
     """Hagen under bygge: nya stolpar, och en ribba som har kommit halvvägs."""
-    with c.own_rng("stomstaket", *a, *b):
+    with c.bit("sak", a, b), c.own_rng("stomstaket", *a, *b):
         r = c.rng
         ln = math.dist(a, b)
         n = max(1, round(ln / 34))
@@ -178,7 +178,7 @@ def grind(c: Sheet, hinge: Point, w: float = 34, h: float = 24, sgn: int = 1) ->
     """Öppen grind som svängt ut mot betraktaren. hinge är stolpen, sgn=1 pekar åt höger."""
     f = lambda u, v: (hinge[0] + sgn * u * 0.55, hinge[1] + u * 0.62 - v)  # noqa: E731
     color = "nytt_tra" if c.frame else ("gratt_tra" if c.torpet else "vitt_tra")
-    with c.own_rng("grind", *hinge):
+    with c.bit("sak", hinge), c.own_rng("grind", *hinge):
         c.glaze([f(0, 0), f(w, 0), (f(w, 0)[0] + 8, f(w, 0)[1] + 3), (hinge[0] + 8, hinge[1] + 3)], "skugga", opacity=0.35, blur=1.6)
         ribbon(c, [f(1, 4), f(w, h * 0.86)], 2.6, color, ink=0.75)
         for v in (0.16, 0.5, 0.88):
@@ -191,7 +191,7 @@ def stolpe(c: Sheet, p: Point, h: float = 34, color: str | None = None) -> None:
     """Grindstolpe, grövre än de andra."""
     color = color or ("nytt_tra" if c.frame else "#8a7a63" if c.torpet else "vitt_tra")
     x, y = p
-    with c.own_rng("stolpe", *p):
+    with c.bit("sak", p), c.own_rng("stolpe", *p):
         c.glaze(ellipse_points(x + 5, y + 1, 9, 3, n=12), "skugga", opacity=0.4, blur=1.5)
         c.fill([(x - 3.8, y + 2), (x + 3.8, y + 2), (x + 3.4, y - h), (x, y - h - 3), (x - 3.4, y - h)], color, width=1.2)
 
@@ -201,14 +201,14 @@ def stolpe(c: Sheet, p: Point, h: float = 34, color: str | None = None) -> None:
 
 
 def matta(c: Sheet, pts: list[Point], color: str, opacity: float = 0.6, amp: float = 5, key: str = "m", wet: float = 1.2) -> None:
-    with c.own_rng("matta", key):
+    with c.bit("mark"), c.own_rng("matta", key):
         q = wobble(pts, c.rng, True, amp=amp, step=8, freq=0.06)
         c.wash(q, color, opacity=opacity, wet=wet, grain=1.3, solid=False)
 
 
 def gyttja(c: Sheet, x: float, y: float, rx: float, ry: float) -> None:
     """Lerpöl: mörk, blöt gyttja med blank vattenspegel, vallar och klövspår."""
-    with c.own_rng("gyttja", x, y):
+    with c.bit("mark"), c.own_rng("gyttja", x, y):
         r = c.rng
         yttre = wobble(ellipse_points(x, y, rx, ry, n=30), r, True, amp=5, step=8, freq=0.07)
         c.wash(yttre, "jord_mork", opacity=0.8, wet=1.2, grain=1.3, solid=False)
@@ -241,7 +241,7 @@ def gyttja(c: Sheet, x: float, y: float, rx: float, ry: float) -> None:
 def tuvor(c: Sheet, pts: list[Point], n: int, key: str, h: float = 7) -> None:
     """Betade grästuvor inom en fyrhörning (FL, FR, BR, BL)."""
     fl, fr, br, bl = pts
-    with c.own_rng("tuvor", key):
+    with c.bit("mark"), c.own_rng("tuvor", key):
         r = c.rng
         spots = sorted((lerp(lerp(fl, fr, u), lerp(bl, br, u), v) for u, v in ((r.uniform(0.04, 0.96), r.uniform(0.04, 0.95)) for _ in range(n))), key=lambda p: p[1])
         for x, y in spots:
@@ -252,7 +252,7 @@ def tuvor(c: Sheet, pts: list[Point], n: int, key: str, h: float = 7) -> None:
 
 def fjadrar(c: Sheet, spots, color: str = "hona_vit") -> None:
     for i, (x, y) in enumerate(spots):
-        with c.own_rng("fjader", x, y):
+        with c.bit("mark"), c.own_rng("fjader", x, y):
             t = c.rng.uniform(-0.7, 0.7)
             q = rotate([(-4.5, 0.6), (-1, -1.7), (4, -1.3), (6, 0), (3, 1.4), (-1, 1.7)], 0, 0, t)
             c.path([(x + a, y + b) for a, b in q], color, 1.0)

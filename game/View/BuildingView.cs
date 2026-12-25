@@ -14,11 +14,12 @@ namespace Hallonkriget.Game.View;
 /// rörliga delar i HouseLife), högarna av varor vid dörren, den som arbetar, djuren, röken och flaggan som fienden
 /// hissar när hen tar det.
 ///
-/// Nodens läge är fotavtryckets nedre vänstra hörn, så att bildernas mått (HouseArt) går att använda
-/// rakt av. Noden är Y-sorterad och ritar inget själv: huset sorteras där framväggen står, och högar,
-/// folk och djur var för sig efter sina fötter. Det som ligger platt ritas i lagret under.
+/// Nodens läge är fotavtryckets nedre vänstra hörn på marken, och bildernas mått (HouseArt) är räknade därifrån. Noden följer
+/// inte marken själv, för i en backe står bitarna olika högt: huset på sin grund och allt annat på marken där det står
+/// (HouseStand). Den är Y-sorterad och ritar inget själv: huset sorteras där framväggen står, och högar, folk och djur
+/// var för sig efter sina fötter. Det som ligger platt ritas i lagret under.
 /// </summary>
-public partial class BuildingView : Node2D
+public partial class BuildingView : Node2D, Lay.ILiftsItself
 {
     private const int T = WorldView.Tile;
 
@@ -37,13 +38,13 @@ public partial class BuildingView : Node2D
     private readonly WorldView _world;
     private readonly string _faction;
     private readonly HouseArt? _art;
-    private readonly float _foot;
+    private readonly HouseStand? _stand;
+    private readonly float _foot, _front;
     private readonly int _seed;
 
     private readonly Node2D _flat;
     private readonly ChalkRing _ring;
-    private readonly Terrace? _terrace;
-    private Sprite2D? _site;
+    private MeshInstance2D? _site, _yard;
     private Node2D _house = null!;
     private HouseLife? _life;
     private Sprite2D? _wreath;
@@ -83,15 +84,14 @@ public partial class BuildingView : Node2D
         Position = building.Origin.CornerOf(def.Height);
         _art = ArtOf(building, state);
         _foot = _art?.Foot ?? HouseArt.UsualFoot(def.Width);
-        _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed) { Position = Position, Visible = false };
+        _stand = _art is null ? null : new HouseStand(_art, Position);
+        _front = _stand?.Front ?? OnGround(new Vector2(def.Width * T / 2, -_foot)).Y;
+        _ring = new ChalkRing(new Vector2(def.Width, def.Height) * T, _seed, OnGround) { Position = Position, Visible = false };
         _flat.AddChild(_ring);
-        // Ett hus i en backe står på en avsats: stödmur där marken föll undan, skuren slänt där den reste sig.
-        if (Terrace.Wanted(building))
-        {
-            _terrace = new Terrace(building, state) { Position = Position, Material = Daylight.OnGround(Position) };
-            _flat.AddChild(_terrace);
-        }
     }
+
+    /// <summary>En punkt på marken på tomten, räknad från husets hörn, som den syns.</summary>
+    private Vector2 OnGround(Vector2 at) => new(at.X, at.Y - Lay.Height(Position + at));
 
     /// <summary>Husets bilder. De ligger i en egen metod för att WorldView ska kunna börja läsa dem innan vyn finns.</summary>
     public static HouseArt? ArtOf(Building building, GameState state)
@@ -109,6 +109,9 @@ public partial class BuildingView : Node2D
     /// <summary>Husets bilder och mått, eller null när det inte är ritat.</summary>
     public HouseArt? Art => _art;
 
+    /// <summary>Hur huset står i backen, eller null när det inte är ritat.</summary>
+    public HouseStand? Stand => _stand;
+
     /// <summary>Hur mycket av huset som står, 0 till 1, för slagskuggan (Shadows).</summary>
     public float Risen => _stage switch
     {
@@ -120,20 +123,20 @@ public partial class BuildingView : Node2D
     /// <summary>Djuren på gården. Deras läge är räknat från husets.</summary>
     public IReadOnlyList<YardAnimal> Animals => _animals;
 
-    /// <summary>Den rörliga delen med namnet under punkten i världen, med så många pixlars marginal, eller null.</summary>
+    /// <summary>Den rörliga delen med namnet under punkten i bild, med så många pixlars marginal, eller null.</summary>
     public HousePart? PartAt(string name, Vector2 world, float reach = 6) => _life?.PartAt(name, world - Position, reach);
 
-    /// <summary>Den rörliga delen med namnet, eller null. Fästet är räknat från husets läge.</summary>
+    /// <summary>Den rörliga delen med namnet, eller null. Fästet är räknat från husets läge, på plan mark.</summary>
     public HousePart? Part(string name) => _life?.Part(name);
 
-    /// <summary>Fönstren i huset, i världen. Tomt medan det byggs.</summary>
+    /// <summary>Fönstren i huset, i bild. Tomt medan det byggs.</summary>
     public IEnumerable<Rect2> Windows
     {
         get
         {
             if (_life is null || _art is null) yield break;
             foreach (var shape in _art.Shapes)
-            foreach (var w in shape.Windows) yield return new Rect2(w.Position + Position, w.Size);
+            foreach (var w in shape.Windows) yield return new Rect2(_stand!.Seen(shape.Bit, w.Position) + Position, w.Size);
         }
     }
 
@@ -149,12 +152,12 @@ public partial class BuildingView : Node2D
         }
     }
 
-    /// <summary>Skorstenarnas mynningar, i världen.</summary>
+    /// <summary>Skorstenarnas mynningar, i bild.</summary>
     public IEnumerable<Vector2> Chimneys
     {
         get
         {
-            foreach (var s in _smoke.Length == 0 ? Array.Empty<Vector2>() : _art!.Smoke) yield return s + Position;
+            foreach (var s in _smoke.Length == 0 ? Array.Empty<HouseArt.OnBit>() : _art!.Smoke) yield return _stand!.Seen(s.Bit, s.At) + Position;
         }
     }
 
@@ -163,6 +166,16 @@ public partial class BuildingView : Node2D
 
     /// <summary>Framväggens fot, i världen.</summary>
     public float Front => Position.Y - _foot;
+
+    /// <summary>
+    /// En punkt på huset som den syns, för den som räknar på marken framför och uppåt (Effects, Sound): var på marken framför
+    /// väggen, och hur högt över den.
+    /// </summary>
+    public (Vector2 Ground, float Height) InAir(Vector2 seen)
+    {
+        var ground = new Vector2(seen.X, Front + 4);
+        return (ground, Lay.Point(ground).Y - seen.Y);
+    }
 
     public bool Selected
     {
@@ -205,7 +218,6 @@ public partial class BuildingView : Node2D
         if (Building.Demolished) return;
         bool newStage = Building.Stage != _stage;
         if (newStage) SetStage();
-        _terrace?.Sync();
         if (_waitsForArt && (_stage == BuildingStage.Construction && Building.WorkDone > 0 || _art!.Ready))
         {
             _waitsForArt = false;
@@ -259,38 +271,71 @@ public partial class BuildingView : Node2D
                 // Den som river stakar inte ut något
                 if (_stage == BuildingStage.Construction && HouseArt.Site(Building.Def.Width) is { } site)
                 {
-                    _site = Picture(site, 0);
-                    _site.Position = Position;
-                    _flat.AddChild(_site);
+                    var size = site.GetSize() / 2;
+                    _flat.AddChild(_site = Ground(Position, site, new Rect2(0, -size.Y, size), fades: false));
                 }
                 // Innan någon har börjat bygga syns bara tomten, så bilderna hinner läsas i bakgrunden. Ett hus som ska rivas
                 // står kvar som det är så länge.
                 bool falls = _stage == BuildingStage.Demolishing;
                 _waitsForArt = _art is not null && (falls || Building.WorkDone == 0) && !_art.Ready;
-                _house = !_waitsForArt ? Frame() : falls ? Picture(_art!.Done, _foot) : new Node2D { Position = new Vector2(0, -_foot) };
+                _house = !_waitsForArt ? Frame() : falls ? Whole(_art!, _stand!) : new Node2D { Position = new Vector2(0, _front) };
                 break;
             case BuildingStage.Done when _art is not null:
-                _house = Picture(_art.Mill?.House ?? _art.Done, _foot);
-                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, mill.Hub, -_foot) { At = Position });
-                _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(at, -_foot, new TileRandom(_seed, 1, 61).Next()));
+                _house = Whole(_art, _stand!);
+                if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
+                _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(_stand!.Seen(at.Bit, at.At), _front, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
-                AddChild(_life = new HouseLife(_art, _world, Position, _faction, _seed));
-                Light = new HouseLight(_art, _life, Position, _seed);
+                AddChild(_life = new HouseLife(_art, _stand!, _world, Position, _faction, _seed));
+                Light = new HouseLight(_art, _stand!, _life, Position, _seed);
                 _house.Material = Light.Material;
                 if (justBuilt && !_firstSync) Celebrate();
                 break;
             case BuildingStage.Done:
-                _house = new UnpaintedHouse(Building.Def.Width, _foot);
+                _house = new UnpaintedHouse(Building.Def.Width, -_front);
                 break;
             default:
-                _house = new Node2D { Position = new Vector2(0, -_foot) };
+                _house = new Node2D { Position = new Vector2(0, _front) };
                 break;
         }
         AddChild(_house);
+        LayYard();
+    }
+
+    /// <summary>Det färdiga huset med sakerna på tomten, och foten som det står på i en backe.</summary>
+    internal static MeshInstance2D Whole(HouseArt art, HouseStand stand)
+    {
+        var texture = art.Done;
+        var house = new MeshInstance2D { Texture = texture, Mesh = stand.Picture(art.Look, texture.GetSize()), Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
+        if (stand.Foot() is { } foot) house.AddChild(Foot(foot));
+        return house;
+    }
+
+    /// <summary>Foten under huset, bakom dess bild men i samma ordning bland det som står på kartan.</summary>
+    internal static MeshInstance2D Foot(Mesh? mesh) => new()
+    {
+        Mesh = mesh, Texture = HouseStand.Stone.Texture, TextureRepeat = TextureRepeatEnum.Enabled, Material = HouseLight.Unlit, ShowBehindParent = true,
+    };
+
+    /// <summary>Något som ligger på marken på tomten: det tar samma skuggor och lampsken som gräset intill.</summary>
+    private static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades) =>
+        new Laid { Mesh = HouseStand.Laid(corner, place, fades), Texture = texture, Material = Daylight.OnGround, Position = corner };
+
+    private sealed partial class Laid : MeshInstance2D, Lay.ILiftsItself
+    {
+    }
+
+    /// <summary>Den nötta marken på tomten till ett hus.</summary>
+    internal static MeshInstance2D? Yard(HouseArt art, Vector2 corner) => art.Ground is { } picture ? Ground(corner, picture, art.Look.Ground, fades: true) : null;
+
+    /// <summary>Den nötta marken på tomten. Den kommer när någon har börjat bygga, och ligger kvar tills huset är borta.</summary>
+    private void LayYard()
+    {
+        bool shown = _stage == BuildingStage.Done || Site is not null;
+        if (shown && _yard is null && _art is not null && (_yard = Yard(_art, Position)) is not null) _flat.AddChild(_yard);
     }
 
     /// <summary>Huset medan det byggs eller rivs.</summary>
-    private Node2D Frame() => _art?.HasFrame != true ? new UnpaintedHouse(Building.Def.Width, _foot) : Site = new BuildSite(Building, _data, _world, _art);
+    private Node2D Frame() => _art?.HasFrame != true ? new UnpaintedHouse(Building.Def.Width, -_front) : Site = new BuildSite(Building, _data, _world, _art, _stand!, _flat);
 
     private bool _borrows;
 
@@ -317,8 +362,8 @@ public partial class BuildingView : Node2D
         _world.Life.Finished(Building);
         if (_art!.Shapes.Length == 0) return;
         AddChild(_wreath = LifeArt.Node(LifeArt.Get("krans")));
-        var top = _art.Shapes[0].Ridge;
-        _wreath.Position = new Vector2(top.X, -_foot + 0.8f);
+        var top = _stand!.Seen(_art.Shapes[0].Bit, _art.Shapes[0].Ridge);
+        _wreath.Position = new Vector2(top.X, _front + 0.8f);
         _wreath.Offset += new Vector2(0, (top.Y + 2 - _wreath.Position.Y) / _wreath.Scale.Y);
         _feast = 9;
     }
@@ -332,20 +377,10 @@ public partial class BuildingView : Node2D
                 if (a.Figure.StartsWith("hon")) a.Hurry();
     }
 
-    /// <summary>Dörrens tröskel i världen, om huset har en dörr som går att öppna.</summary>
-    public Vector2? DoorSill => _life?.Door;
+    /// <summary>Marken vid dörren i världen och hur högt upp tröskeln är, om huset har en dörr som går att öppna.</summary>
+    public (Vector2 At, float Up)? DoorSill => _life?.Door;
 
-    /// <summary>En av husets bilder. Den sorteras där framväggen står, foot pixlar upp från bildens underkant.</summary>
-    internal static Sprite2D Picture(Texture2D texture, float foot) => new()
-    {
-        Texture = texture,
-        Centered = false,
-        Scale = new Vector2(0.5f, 0.5f),
-        Position = new Vector2(0, -foot),
-        Offset = new Vector2(0, foot * 2 - texture.GetHeight()),
-    };
-
-    /// <summary>Tomten är utstakad tills någon börjar bygga. Pinnarna och snöret tas bort när marken är jämnad.</summary>
+    /// <summary>Tomten är utstakad tills någon börjar bygga. Pinnarna och snöret tas bort när grunden ligger.</summary>
     private void SetProgress()
     {
         (_work, _groundWork) = (Building.WorkDone, Building.GroundWork);
@@ -353,6 +388,7 @@ public partial class BuildingView : Node2D
         // Jorden syns så fort första spadtaget är taget: antingen jämnas marken först, eller så börjar bygget direkt.
         _house.Visible = _work > 0 || Building.GroundWork < Building.GroundWorkTotal;
         if (_site is not null && Site is not null) _site.Modulate = new Color(1, 1, 1, Mathf.Clamp(1.3f - done * 14, 0, 1));
+        if (_yard is not null) _yard.Modulate = new Color(1, 1, 1, Site is null ? 1 : _house.Visible ? Mathf.SmoothStep(0, 0.35f, Site.Begun) : 0);
         if (_house is UnpaintedHouse plain) plain.SetProgress(done);
     }
 
@@ -380,7 +416,7 @@ public partial class BuildingView : Node2D
         _house.QueueFree();
         _site?.QueueFree();
         _site = null;
-        AddChild(_house = Site = new BuildSite(Building, _data, _world, _art, collapses: true));
+        AddChild(_house = Site = new BuildSite(Building, _data, _world, _art, _stand!, _flat, collapses: true));
         _falling = 0;
         Audio.GameAudio.Hear("brak", Audio.MatchListener.Center(Building), own: true);
         return true;
@@ -412,8 +448,8 @@ public partial class BuildingView : Node2D
     public void Remove()
     {
         _site?.QueueFree();
+        _yard?.QueueFree();
         _ring.QueueFree();
-        _terrace?.QueueFree();
         QueueFree();
     }
 
@@ -440,7 +476,7 @@ public partial class BuildingView : Node2D
         if (by >= _world.Match.State.Players.Count) return;
         _flag = new GroupFlag(_world.Match.State.Players[by].Faction, PersonView.PlayerColors[by % PersonView.PlayerColors.Length], Building.Id * 0.3f)
         {
-            Position = new Vector2(DoorX + 34, -_foot + 14), Scale = new Vector2(1.45f, 1.45f), Raised = _firstSync ? _raise : 0,
+            Position = OnGround(new Vector2(DoorX + 34, -_foot + 14)), Scale = new Vector2(1.45f, 1.45f), Raised = _firstSync ? _raise : 0,
         };
         AddChild(_flag);
     }
@@ -541,7 +577,7 @@ public partial class BuildingView : Node2D
         }
         slots[slot] = good;
         if (slot >= places.Length) return;
-        pile = new GoodsPile(_data.Goods[good].Id, places[slot]);
+        pile = new GoodsPile(_data.Goods[good].Id, OnGround(places[slot]));
         pile.SetCount(count);
         piles[good] = pile;
         AddChild(pile);
@@ -576,12 +612,14 @@ public partial class BuildingView : Node2D
             // Hållaren sorteras framför huset också när arbetaren står uppe på något, som vedkastaren.
             var at = WorkPlace();
             var holder = new Node2D { Position = new Vector2(at.X, Mathf.Max(at.Y, -_foot + 1)) };
-            _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y) };
+            _worker = new Klippdocka(figure) { Scale = Vector2.One * PersonView.FigureScale, Position = at - new Vector2(at.X, holder.Position.Y + Raised(at)) };
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
             _worker.SetManner(1, 0, new TileRandom(_seed, 4, 61).Range(0.85f, 1.15f));
             _worker.Hit += () => _onThrow?.Invoke();
+            _worker.Beat += () => { if (_worker.Visible) Audio.GameAudio.Beat(Building.WorkerId, _worker.Motion, Position + WorkPlace(), _worker.Tempo); };
             holder.AddChild(_worker);
             AddChild(holder);
+            Lay.Follow(holder, Position);
         }
         if (_worker is not null)
         {
@@ -611,6 +649,9 @@ public partial class BuildingView : Node2D
         if (_firstSync) _life?.StartAtOnce(_working, _fire);
     }
 
+    /// <summary>Det arbetaren utanför huset syns göra, eller null när ingen syns där.</summary>
+    public string? WorkerMotion => _worker is { Visible: true } && Building.CurrentRecipe >= 0 ? _worker.Motion : null;
+
     private bool _working, _fire, _table;
 
     /// <summary>Vid dörren, på den sida där inte utlagret ligger.</summary>
@@ -620,6 +661,9 @@ public partial class BuildingView : Node2D
         2 => new Vector2(158, -18),
         _ => new Vector2(164, -22),
     };
+
+    /// <summary>Så mycket högre än marken framför står den som arbetar uppe på huset. Noll för den som står på marken.</summary>
+    private float Raised(Vector2 at) => at.Y < -_foot && _stand is not null ? _stand.Under(new Vector2(at.X, -_foot + 1)) : 0;
 
     /// <summary>
     /// Djuren på gården. Ett djurhus har en egen flock: hela när arbetet är i gång, ett djur när det
@@ -655,6 +699,7 @@ public partial class BuildingView : Node2D
             var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
+            Lay.Follow(animal, Position);
         }
     }
 
@@ -667,6 +712,7 @@ public partial class BuildingView : Node2D
         {
             var seat = new Vector2(30, Mathf.Max(-22, -_foot + 14));
             AddChild(_dog = new ChainDog("vakthund", new Vector2(56, -_foot - 4), seat));
+            Lay.Follow(_dog, Position);
             _dog.Bitten += () =>
             {
                 if (_prey is not null && GodotObject.IsInstanceValid(_prey)) _prey.Struck(null);
@@ -728,7 +774,7 @@ public partial class BuildingView : Node2D
         {
             // Handen är uppe på traven; höjden räknas från marken framför.
             var ground = new Vector2(Position.X + WorkPlace().X, Position.Y - _foot + 8);
-            float height = ground.Y - (Position.Y + WorkPlace().Y) + 34;
+            float height = ground.Y - (Position.Y + WorkPlace().Y) + Raised(WorkPlace()) + 34;
             var to = GodotObject.IsInstanceValid(target) ? target.Position : at;
             _world.Effects.Shoot(Missile.Wood, ground, height, to, 14, () => _world.MissileLanded(Missile.Wood, to, new[] { target }));
         };

@@ -249,7 +249,8 @@ class Scen:
 
     def hus(self, namn: str, x: float, y: float, bredd: float, **kw) -> None:
         """Ett av spelets hus. x är mitten och y där det står."""
-        bild = Image.open(ROT / "buildings" / f"{namn}.png").convert("RGBA")
+        from husmatt import hel
+        bild = hel(namn)
         bild = bild.crop(bild.getbbox())
         kw.setdefault("skugga", (0, 0, 0))
         self._stall(bild, (bild.width / 2, bild.height), x, y, bredd * ZOOM / bild.width, **kw)

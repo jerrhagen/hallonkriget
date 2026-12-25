@@ -79,6 +79,7 @@ public partial class PersonView : Node2D
         _fidgets = new Fidgets(person.Id);
         _doll.Hit += TakeEffect;
         _doll.Dropped += DropTool;
+        _doll.Beat += () => { if (Visible) Audio.GameAudio.Beat(Person.Id, _doll.Motion, Position, _doll.Tempo); };
         _doll.Worked += () => { if (_doll.OnScreen && Visible) _work?.Hit(); };
         AddChild(_doll);
     }
@@ -363,9 +364,15 @@ public partial class PersonView : Node2D
             : stepping ? Mathf.Clamp(off * 0.35f, 5, 16) : 6);
     }
 
-    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats.</summary>
-    public void ComeFrom(Vector2 sill)
+    private (Vector2 At, float Up)? _sill;
+
+    /// <summary>Så långt från tröskeln slutar farstutrappan. Uppe på den är man lika högt som dörren.</summary>
+    internal const float Stairs = 26;
+
+    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter.</summary>
+    public void ComeFrom(Vector2 sill, float up)
     {
+        _sill = up > 0 ? (sill, up) : null;
         _offset = sill - _lastSim;
         _from = _to = Position = _drawn = sill;
     }
@@ -388,7 +395,11 @@ public partial class PersonView : Node2D
             _work = null;
         }
         else _work ??= new FieldWork(Person, _world, big: state.Players[Person.Owner].Faction == Faction.Storgarden);
-        if (_work?.Tick(state.TickCount) is { } once) _doll.PlayOnce(once);
+        if (_work?.Tick(state.TickCount) is { } once)
+        {
+            _doll.PlayOnce(once);
+            if (once == "napp") Audio.GameAudio.Hear("plask", Position, Audio.SoundKind.Work);
+        }
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
         if (snap) _offset = wanted;
@@ -543,8 +554,20 @@ public partial class PersonView : Node2D
     {
         var hit = _onHit;
         _onHit = null;
+        if (hit is not null && LaunchSound(_data.Units[Person.Unit].Id) is { } launch) Audio.GameAudio.Hear(launch, Position, Audio.SoundKind.Combat);
         hit?.Invoke();
     }
+
+    /// <summary>Det som hörs när handen släpper, eller när djuren går till anfall. Träffen hörs där den tar.</summary>
+    private static string? LaunchSound(string unit) => unit switch
+    {
+        "slangbellepojkarna" or "hoskrindan" => "slangbella",
+        "vedkatapulten" => "katapult",
+        "gubben" => "salthagel",
+        "honschocktruppen" => "hona",
+        "gasskvadronen" => "gas",
+        _ => null,
+    };
 
     /// <summary>Vilket av vapnets slag det blir nästa gång.</summary>
     private int Variant => (int)(new TileRandom(Person.Id, _strikes, 74).Next() * 6);
@@ -1010,6 +1033,12 @@ public partial class PersonView : Node2D
         _drawn = Position;
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
+        if (_sill is { } sill)
+        {
+            float down = Position.DistanceTo(sill.At) / Stairs;
+            if (down < 1) _lift += sill.Up * (1 - down);
+            else _sill = null;
+        }
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);
         var at = _jolt + Lunge() - new Vector2(0, _lift);
         if (at != _dollAt) _doll.Position = _dollAt = at;

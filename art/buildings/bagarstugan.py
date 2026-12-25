@@ -24,12 +24,14 @@ def draw(faction: str, frame: bool):
     b = c.height
     y = b - 62
     c.ground(130, y + 14, 120, 40)
-    with c.mura(liv.SKORSTEN, y + 3, y - 209):
-        murstock(c, 14, y + 3, 62, 212, w_top=36)
     house = House(x=74, y=y, w=134, d=84, wall=68, rise=60, form="langsida", walls="puts", roof="tegel",
                   openings=[Window(31, 27, 24, 26, curtain="#efe6d2", panes=(2, 2)), Gate(100, 42, 53, leaves=3, inside=_bak),
                             Window(42, 30, 36, 24, panes=(2, 2), wall="side")])
-    house.render(c)
+    house._bind(c)
+    with c.hus("bak", fot=[((14, y + 3), (76, y + 3)), *house.foten()]):
+        with c.mura(liv.SKORSTEN, y + 3, y - 209):
+            murstock(c, 14, y + 3, 62, 212, w_top=36)
+        house.render(c)
     if frame:
         site_clutter(c)
         return c

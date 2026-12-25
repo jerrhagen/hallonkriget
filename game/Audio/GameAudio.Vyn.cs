@@ -130,68 +130,6 @@ public partial class GameAudio
         }
     }
 
-    // ---- Dygnet och vädret ----
-
-    /// <summary>Hur starkt det hörs vid ett klockslag: timme och dB, rakt emellan punkterna.</summary>
-    private static readonly (float Hour, float Gain)[] BirdsByHour = { (0, Quiet), (2.8f, Quiet), (3.8f, -8), (4.6f, 2), (6.5f, 2), (8.5f, 0), (18.5f, -1), (20.5f, -8), (22, Quiet), (24, Quiet) };
-    private static readonly (float Hour, float Gain)[] CricketsByHour = { (0, -1), (2.8f, -4), (4.2f, Quiet), (19.5f, Quiet), (21, -6), (22, 0), (24, -1) };
-
-    /// <summary>I ösregn: så mycket tystare är fåglarna och syrsorna, och så mycket mer blåser det.</summary>
-    private const float RainQuiets = 16, RainBlows = 3;
-
-    /// <summary>Ugglan ropar någon gång då och då mitt i natten.</summary>
-    private const float OwlFrom = 22.5f, OwlUntil = 2.7f;
-
-    private double _untilOwl = 25;
-
-    private static float ByHour((float Hour, float Gain)[] curve, float hour)
-    {
-        for (int i = 1; i < curve.Length; i++)
-            if (hour <= curve[i].Hour)
-                return Mathf.Lerp(curve[i - 1].Gain, curve[i].Gain, (hour - curve[i - 1].Hour) / (curve[i].Hour - curve[i - 1].Hour));
-        return curve[^1].Gain;
-    }
-
-    /// <summary>
-    /// Fåglarna om dagen och starkast i gryningen, syrsorna om kvällen, regnet när det regnar, och göken eller ugglan ibland. Timmen och
-    /// vädret är de som syns: den som har valt dagsljus jämt hör fåglarna jämt.
-    /// </summary>
-    private void UpdateTimeOfDay(bool running, double delta)
-    {
-        float hour = Mathf.PosMod(Daylight.Hour, 24), rain = Mathf.Clamp(Daylight.Rain, 0, 1), step = 6 * (float)delta;
-        void Towards(AudioStreamPlayer player, float gain) => player.VolumeDb = Mathf.MoveToward(player.VolumeDb, Mathf.Max(gain, Quiet), player.VolumeDb < -30 ? step * 3 : step);
-        Towards(_birds, ByHour(BirdsByHour, hour) - RainQuiets * rain);
-        Towards(_crickets, ByHour(CricketsByHour, hour) - RainQuiets * rain);
-        Towards(_wind, RainBlows * rain);
-        // Från några droppar till ösregn är det femton dB.
-        Towards(_rain, rain <= 0.02f ? Quiet : -15 * (1 - Mathf.Sqrt(rain)));
-        if (_rain.VolumeDb <= Quiet) _rain.Stop();
-        else if (!_rain.Playing)
-        {
-            _rain.Play();
-            Count("regn");
-        }
-
-        if (!running || rain > 0.3f || _listener!.Mode == MusicMode.Battle) return;
-        if (hour is > 4 and < 20.5f && (_untilCuckoo -= delta) <= 0)
-        {
-            _untilCuckoo = ShortestCuckoo + _random.NextDouble() * (LongestCuckoo - ShortestCuckoo);
-            Play("gok");
-        }
-        else if (hour is > OwlFrom or < OwlUntil && (_untilOwl -= delta) <= 0)
-        {
-            _untilOwl = ShortestCuckoo + _random.NextDouble() * (LongestCuckoo - ShortestCuckoo);
-            Play("uggla");
-        }
-    }
-
-    /// <summary>Matchen är slut och menyn tar vid: dag och uppehåll igen, för där är det ingen som sänker regnet.</summary>
-    private void ClearSky()
-    {
-        (_birds.VolumeDb, _crickets.VolumeDb, _wind.VolumeDb, _rain.VolumeDb) = (0, Quiet, 0, Quiet);
-        _rain.Stop();
-    }
-
     // ---- Öppningen ----
 
     private double? _musicIn;

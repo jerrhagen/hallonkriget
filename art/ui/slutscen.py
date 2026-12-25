@@ -32,12 +32,12 @@ if __name__ == "__main__":
 
 from PIL import Image
 
+from husmatt import hel
 from goods.pensel import Ikon, blanda, ljus, oval
 from svglib import Canvas, densify, ellipse_points, smooth_path
 
 W, H = 800, 400
 ZOOM = 2
-HUS = Path(__file__).resolve().parents[2] / "game" / "art" / "buildings"
 
 MUR = 292            # murens ovansida, där kopparna står
 FOT = 352            # där muren möter gräset
@@ -193,7 +193,7 @@ def bakgrund(ljus_: dict) -> Image.Image:
 
     for namn, x, y, bredd in (("stugan_torpet", 60, 226, 104), ("honshuset_torpet", 2, 236, 52), ("mangardsbyggnaden_storgarden", 664, 226, 128),
                               ("kvarnen_storgarden", 588, 218, 54)):
-        hus = Image.open(HUS / f"{namn}.png").convert("RGBA")
+        hus = hel(namn)
         hus = hus.crop(hus.getbbox())
         hus = hus.resize((bredd * ZOOM, round(hus.height * bredd * ZOOM / hus.width)), Image.Resampling.LANCZOS)
         # Luften emellan bleker dem lite.

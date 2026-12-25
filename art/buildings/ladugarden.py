@@ -1,4 +1,6 @@
 """Ladugården, 3×3: stenfot med stallfönster, panel ovanför, tornsilo, gödselstack och mjölkpall."""
+import math
+
 from husdelar_g3b import godselstack, hotapp, huv, mjolkpall, silo, vattenho
 from kit import *
 
@@ -22,7 +24,8 @@ def draw(faction: str, frame: bool):
     b = c.height
     y = b - 92
     c.ground(188, y + 24, 172, 58)
-    with c.mura(liv.VAGG, y - 26, y - 194):
+    bage = [(50 - 31 * math.cos(math.pi * i / 6), y - 26 + 10.5 * math.sin(math.pi * i / 6)) for i in range(7)]
+    with c.hus("silo", fot=[(a, q, "sida" if i > 3 else "fram") for i, (a, q) in enumerate(zip(bage, bage[1:]))]), c.mura(liv.VAGG, y - 26, y - 194):
         silo(c, 50, y - 26, w=62, h=168)
     house = House(x=88, y=y, w=226, d=130, wall=96, rise=78, form="langsida", walls="g3b_sten_och_panel",
                   roof={"torpet": "plat", "storgarden": "tegel"}, base=6, overhang=10, corners=False,
@@ -34,7 +37,7 @@ def draw(faction: str, frame: bool):
     if frame:
         site_clutter(c)
         return c
-    with c.skede(liv.SKORSTEN, 0.6):
+    with c.pa(house.front()), c.skede(liv.SKORSTEN, 0.6):
         huv(c, house.ridge(0.28), s=1.0)
         huv(c, house.ridge(0.70), s=1.0)
     if c.torpet:

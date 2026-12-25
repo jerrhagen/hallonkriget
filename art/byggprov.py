@@ -1,5 +1,6 @@
 """
-Visar bygget av ett hus som en serie, ur samma bilder och tidkarta som spelet använder (husbygge.gdshader).
+Visar bygget av ett hus som en serie, ur samma bilder och tidkarta som spelet använder (husbygge.gdshader),
+som på plan mark. I spelet och i en backe: Vyprov --scen=bygge:smedjan --lutar=framat --steg=12.
 
     python art/byggprov.py stugan_torpet smedjan_torpet     # -> art/out/byggprov.jpg
 """
@@ -12,14 +13,16 @@ import numpy as np
 from PIL import Image
 
 ART = Path(__file__).resolve().parent
-HUS = ART.parent / "game" / "art" / "buildings"
+sys.path.insert(0, str(ART))
+
+from husmatt import hel, hel_tid  # noqa: E402
 STEG = [(0, .6), (1, .5), (2, .35), (2, .95), (3, .3), (3, .8), (4, .4), (4, .9), (5, .5), (6, .6), (7, .35), (7, .85)]
 
 
 def bild(namn: str, skede: int, t: float) -> Image.Image:
     p = [1.0 if i < skede else t if i == skede else 0.0 for i in range(8)]
-    klar, stomme = (np.array(Image.open(HUS / f"{namn}{s}.png").convert("RGBA").resize(Image.open(HUS / f"{namn}_tid.png").size)).astype(float) for s in ("", "_stomme"))
-    tid = np.array(Image.open(HUS / f"{namn}_tid.png").convert("RGBA")).astype(float)
+    klar, stomme = (np.array(hel(namn + s).resize(hel_tid(namn).size)).astype(float) for s in ("", "_stomme"))
+    tid = np.array(hel_tid(namn)).astype(float)
 
     def framme(kanal, forsta, langd, mask):
         k = np.clip(np.floor((kanal - 1) / langd), 0, 7).astype(int)

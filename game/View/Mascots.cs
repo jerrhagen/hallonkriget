@@ -60,6 +60,7 @@ public sealed partial class Mascots
     private readonly List<Mascot> _all = new();
     private readonly List<Keeper> _keepers = new();
     private readonly List<Person> _soldiers = new();
+    private readonly Func<int, HouseStand?> _stands;
     private bool _placed;
 
     /// <summary>Det Mascots minns om var och en: vem den stirrar på, och hur dagen ser ut just nu.</summary>
@@ -80,8 +81,10 @@ public sealed partial class Mascots
     /// <summary>Huset som rådgivaren hos spelaren vid den här datorn talar om, och om det är en varning.</summary>
     public Func<(Building House, bool Warning)?>? Advice { get; set; }
 
-    public Mascots(IMatch match, Node2D layer)
+    /// <summary>stands: hur ett hus står i backen, eller null när det inte finns i bild.</summary>
+    public Mascots(IMatch match, Node2D layer, Func<int, HouseStand?> stands)
     {
+        _stands = stands;
         _match = match;
         _map = match.State.Map;
         _layer = layer;
@@ -495,13 +498,18 @@ public sealed partial class Mascots
     private static MascotPost Yardside(Building b, string key, float fromDoor, float down, MascotPose pose, string doing, int look = 0) =>
         Spot(b, key, new Vector2(WorldView.TileCenter(b.Entrance).X - b.Origin.X * T + fromDoor, down), 0, pose, doing, look);
 
-    /// <summary>Trappan till stugan eller boden, som den är ritad.</summary>
-    private static MascotPost Steps(Building b, string doing) => b.Def.Id switch
+    /// <summary>Trappan till stugan eller boden, som den är ritad. Den hör till huset och är på dess höjd.</summary>
+    private MascotPost Steps(Building b, string doing)
     {
-        "stugan" => Spot(b, "trapp", new Vector2(180, -78), 2, MascotPose.SitFront, doing),
-        "boden" => Spot(b, "trapp", new Vector2(150, -58), 6, MascotPose.SitFront, doing),
-        _ => Yardside(b, "trapp", 40, 10, MascotPose.SitFront, doing),
-    };
+        return b.Def.Id switch
+        {
+            "stugan" => On(new Vector2(180, -78), 2),
+            "boden" => On(new Vector2(150, -58), 6),
+            _ => Yardside(b, "trapp", 40, 10, MascotPose.SitFront, doing),
+        };
+
+        MascotPost On(Vector2 at, float up) => Spot(b, "trapp", at, up + Mathf.Max(0, _stands(b.Id)?.Under(at) ?? 0), MascotPose.SitFront, doing);
+    }
 
     /// <summary>Hålet i stenfoten, bredvid farstun.</summary>
     private static Vector2 HidingPlace(Building b)

@@ -81,7 +81,26 @@ public static class Daylight
     public static float? FixedHour { get; set; }
     public static float? FixedRain { get; set; }
 
-    /// <summary>--timme=21.5 låser klockan för ljuset, --timme=dag ger samma ljus jämt, och --regn=0 till 1 bestämmer vädret.</summary>
+    /// <summary>
+    /// Så många gånger fortare dygnet går än matchen (--dygnsfart=5). Folket arbetar i sin vanliga takt medan ljuset, vädret och
+    /// bakgrundsljudet hinner runt på ett par minuter: för en film, eller för att höra ett helt dygn. Med --timme=2 börjar det då.
+    /// </summary>
+    public static float Pace { get; set; } = 1;
+
+    private static double? _pacedFrom;
+    private static double _pacedStart;
+
+    private static double Paced(double hours)
+    {
+        if (_pacedFrom is null)
+        {
+            (_pacedFrom, _pacedStart) = (hours, FixedHour is { } first ? Math.Floor(hours / 24) * 24 + first : hours);
+            FixedHour = null;
+        }
+        return _pacedStart + (hours - _pacedFrom.Value) * Pace;
+    }
+
+    /// <summary>--timme=21.5 låser klockan för ljuset, --timme=dag ger samma ljus jämt, --regn=0 till 1 bestämmer vädret och --dygnsfart=5 låter dygnet gå fortare.</summary>
     public static void Read(IReadOnlyDictionary<string, string> args)
     {
         if (args.TryGetValue("timme", out var hour))
@@ -90,11 +109,12 @@ public static class Daylight
             else FixedHour = Number(hour);
         }
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
+        if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
 
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }
 
-    private static ShaderMaterial? _people, _wild;
+    private static ShaderMaterial? _people, _wild, _ground, _slopes;
 
     /// <summary>Det folk, djur, vimplar och det som flyger ritas med. Alla delar det, så att en armé ritas i ett svep.</summary>
     public static ShaderMaterial PeopleMaterial => _people is not null && GodotObject.IsInstanceValid(_people) ? _people : _people = new ShaderMaterial { Shader = Pictures.Shader("folk") };
@@ -102,13 +122,11 @@ public static class Daylight
     /// <summary>De vilda djuren: de lyses mer som landskapet än som folket.</summary>
     public static ShaderMaterial WildMaterial => _wild is not null && GodotObject.IsInstanceValid(_wild) ? _wild : _wild = new ShaderMaterial { Shader = Pictures.Shader("vilt") };
 
-    /// <summary>Murar och slänter kring en tomt, som ska ta samma skuggor och lampsken som marken. corner är nodens läge på marken.</summary>
-    public static ShaderMaterial OnGround(Vector2 corner)
-    {
-        var material = new ShaderMaterial { Shader = Pictures.Shader("avsats") };
-        material.SetShaderParameter("horn", corner);
-        return material;
-    }
+    /// <summary>Det som ligger på marken på en tomt och är gjort av HouseStand.Laid: samma skuggor och lampsken som gräset intill.</summary>
+    public static ShaderMaterial OnGround => _ground is not null && GodotObject.IsInstanceValid(_ground) ? _ground : _ground = new ShaderMaterial { Shader = Pictures.Shader("tomt") };
+
+    /// <summary>Tuschstrecken i backarna (SlopeMarks), som ritas av en nod över hela kartan.</summary>
+    public static ShaderMaterial OnSlopes => _slopes is not null && GodotObject.IsInstanceValid(_slopes) ? _slopes : _slopes = new ShaderMaterial { Shader = Pictures.Shader("backe") };
 
     /// <summary>Markeringar och skyltar på kartan, som ska se likadana ut hela dygnet: utan ljus och utan nattens ton.</summary>
     public static readonly CanvasItemMaterial Untouched = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
@@ -128,6 +146,7 @@ public static class Daylight
             return;
         }
         double hours = Weather.HoursOf(match.State.Clock, Mathf.Clamp(match.Alpha, 0, 1));
+        if (Pace != 1) hours = Paced(hours);
         // En tiondels sekund är en halv minut på dygnet. Oftare än så syns det inte.
         if (Math.Abs(hours - _shown) < 0.004 && _shownStill == Still && FixedHour is null && FixedRain is null) return;
         (_shown, _shownStill) = (hours, Still);
@@ -137,7 +156,7 @@ public static class Daylight
             return;
         }
         var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours, (int)Weather.HoursOf(match.State.ClockStart, 0.5f)) : Weather.Fair;
-        if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain);
+        if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain, rain);
         Show(LookAt(FixedHour ?? (float)(hours % 24)), SunAt(FixedHour ?? (float)(hours % 24)), sky, hours);
     }
 

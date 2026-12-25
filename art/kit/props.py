@@ -83,7 +83,7 @@ def prop(fn):
                 x, y = min(c.width - 14, max(14, x + r.uniform(-9, 9))), min(c.height - 5, y + r.uniform(-3, 4))
                 flip = flip if r.random() < 0.5 else -flip
             c.ground_props.append((x, y))
-        with c.own_rng(name, round(x, 1), round(y, 1)), c.sak():
+        with c.sakbit(name, x, y), c.own_rng(name, round(x, 1), round(y, 1)), c.sak():
             return do(Pen(c, x, y, s, flip, rot), **kw)
     return wrapped
 
@@ -712,7 +712,7 @@ def fence_line(c: Sheet, a: Point, b: Point, h: float = 17, kind: str | None = N
     sidorna före det som står i hagen och de främre efter. kind som i fence.
     """
     slats = kind == "spjalor" or (kind is None and not c.torpet)
-    with c.own_rng("staket", *a, *b):
+    with c.bit("sak", a, b), c.own_rng("staket", *a, *b):
         r = c.rng
         ln = math.dist(a, b)
         n = max(1, round(ln / (step if not slats else 6.5)))
@@ -748,7 +748,7 @@ def patch(c: Sheet, s: Surface, u: float, v: float, w: float = 22, h: float = 16
         u = min(s.w - w * 0.7, max(w * 0.7, u + annan.choice((-1, 1)) * s.w * annan.uniform(0.18, 0.42)))
         v = min(s.h - h * 0.8, max(h * 0.8, v + s.h * annan.uniform(-0.25, 0.25)))
         color, rot = annan.choice(("rost", "takpapp", "gratt_tra", color)), -rot * annan.uniform(0.6, 1.5)
-    with c.own_rng("patch", u, v):
+    with c.pa(s), c.own_rng("patch", u, v):
         r = c.rng
         q = rotate([(-w / 2, -h / 2), (w / 2, -h / 2 + r.uniform(-1.5, 1.5)), (w / 2 + r.uniform(-1.5, 1.5), h / 2), (-w / 2, h / 2)], 0, 0, rot)
         pts = s.path([(u + a, v + b) for a, b in q], step=6)
@@ -772,7 +772,7 @@ def roof_ladder(c: Sheet, s: Surface, u: float, v0: float = 0, v1: float | None 
     """Takstege för sotaren, från takfoten (v0) upp till v1 vid skorstenen."""
     v1 = s.h * 0.94 if v1 is None else v1
     color = "gratt_tra" if c.torpet else "#c9a878"
-    with c.own_rng("takstege", u):
+    with c.pa(s), c.own_rng("takstege", u):
         c.shade([s.at(u + 3, v0), s.at(u + w + 5, v0), s.at(u + w + 5, v1), s.at(u + 3, v1)], opacity=0.28, blur=1.5)
         v = v0 + 5
         while v < v1 - 3:
@@ -785,7 +785,7 @@ def roof_ladder(c: Sheet, s: Surface, u: float, v0: float = 0, v1: float | None 
 
 def climber(c: Sheet, s: Surface, u: float, h: float, w: float = 24, color: str = "mossgront", bloom: str | None = None) -> None:
     """Humle, kaprifol eller vinbär som klättrar på väggen från (u, 0) upp till höjden h."""
-    with c.own_rng("climber", u, h), c.part("klattervaxt", s.at(u, 0), "topp", styrka=0.35):
+    with c.pa(s), c.own_rng("climber", u, h), c.part("klattervaxt", s.at(u, 0), "topp", styrka=0.35):
         r = c.rng
         for k in range(3):
             pts, a = [], u + r.uniform(-3, 3)

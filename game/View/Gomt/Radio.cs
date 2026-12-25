@@ -71,16 +71,17 @@ public sealed class RadioSecret : Secret
         if (house is null || Kitchen(house) is not { } w) return;
         // Noden står vid väggens fot, så att det som går framför huset också går framför radion.
         World.Objects.AddChild(_set = new Node2D { Position = new Vector2(w.GetCenter().X - 2, house.Front + 0.5f) });
-        float up = w.End.Y - 1 - _set.Position.Y;
+        float up = w.End.Y - 1 - Lay.Point(_set.Position).Y;
         var radio = SecretArt.Node("radio");
         radio.Position = new Vector2(0, up);
         _set.AddChild(radio);
         _set.AddChild(new Glow(new Vector2(6, up - 10), 26, Glow.Flame, 0.8f, 0));
     }
 
-    private Vector2? Set => _set is { } s ? s.Position + s.GetChild<Node2D>(0).Position : null;
+    /// <summary>Var radion syns, i bild.</summary>
+    private Vector2? Set => _set is { } s ? Lay.Point(s.Position) + s.GetChild<Node2D>(0).Position : null;
 
-    public override string? HintAt(Vector2 at) => Set is { } set && new Rect2(set - new Vector2(12, 15), new Vector2(24, 16)).HasPoint(at) ? "radio" : null;
+    public override string? HintAt(Vector2 at) => Set is { } set && new Rect2(set - new Vector2(12, 15), new Vector2(24, 16)).HasPoint(Lay.Point(at)) ? "radio" : null;
 
     public override void Show(float seconds)
     {
@@ -118,7 +119,7 @@ public sealed class RadioSecret : Secret
         var free = new Vector2(w.Position.X - (_paper.Size.X + 16) * size, w.GetCenter().Y - _paper.Size.Y * size * 0.7f);
         _paper.Position = new Vector2(Mathf.Max(free.X, All.View.Position.X + 10 * size), free.Y);
         _paper.Modulate = new Color(1, 1, 1, Mathf.Clamp(Mathf.Min(_clock * 4, (Reads - _clock) * 3), 0, 1));
-        if (seconds > 0 && Now % 14 == 0 && _beat != Now) World.Effects.Float("not", new Vector2(w.End.X + 4, World.HouseOf(All.HomeOf(All.Match.LocalPlayer)!.Id)!.Front + 4), World.HouseOf(All.HomeOf(All.Match.LocalPlayer)!.Id)!.Front + 4 - w.GetCenter().Y);
+        if (seconds > 0 && Now % 14 == 0 && _beat != Now && House?.InAir(new Vector2(w.End.X + 4, w.GetCenter().Y)) is { } note) World.Effects.Float("not", note.Ground, note.Height);
         _beat = Now;
     }
 

@@ -2,6 +2,50 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
+
+Aron frågade om fågelkvittret är konstant: "Det borde variera lite med tid och väder, eller?" Styrkan varierade redan, men det var samma slinga från gryning till kväll. Nu byts innehållet:
+
+- **Gryningen** (halv fyra till halv åtta): alla fåglar på en gång, med koltrasten närmast och tranorna borta vid sjön. **Förmiddagen:** bofink, lövsångare, lärka och ringduva, en i taget. **Eftermiddagen** (från ett): vinden i löven, gräshoppor, en humla, en fluga och svalorna, medan fåglarna nästan är tysta. **Kvällen** (från sju): en ensam koltrast med tystnad mellan stroferna. **Natten** (från tio): syrsor, näktergalen en gång per varv, och nattskärran långt borta. Mot morgonen är också syrsorna nästan tysta.
+- **Regnet hörs innan det kommer.** Fåglarna tystnar och vinden tar i under timmen före de första dropparna, ungefär tjugo sekunder i vanlig fart. När det har slutat börjar koltrasten medan det ännu droppar. Vädret vet när skuren kommer (`Weather.Sky.Near`), så inget behöver gissas.
+- **Tre nya slingor** (`gryning`, `eftermiddag`, `skymning`), och förmiddagen och natten är glesare än förut. Gräshopporna har flyttat från vinden till eftermiddagen, för vinden går hela dygnet. Slingorna tonas över i varandra under en till tre timmar på spelets klocka och börjar på ett nytt ställe varje gång, så att två morgnar inte låter likadant. Det som inte hörs spelas inte alls.
+- **Göken** ropar på morgonen och framåt kvällen, inte mitt på dagen.
+- **Den som har valt dagsljus jämt** hör dagen gå mellan förmiddag och eftermiddag, men aldrig natten: den syns inte.
+- Tiderna och styrkorna står i `game/Audio/GameAudio.Dygnet.cs`, slingorna i `art/ljud/background.py`. `--dygnsfart=5` låter ljuset, vädret och bakgrundsljudet gå fem gånger så fort medan folket arbetar i sin vanliga takt.
+
+## 2026-12-25: Ljudet i takt med rörelsen (efter F31)
+
+Aron ville se bilden till ljuden, och när hörprovet blev film syntes det att en del låg fel i tiden. Slagen i en strid satt redan i rätt bildruta. Det här gjorde det inte:
+
+- **Arbetet gick i sin egen takt.** Hammaren lät när det var dags för en hammare, inte när någon slog. Nu säger figuren till i den bildruta där yxan tar, bladet går i jorden eller koppen sänks, och ljudet är ett slag långt (`game/Audio/GameAudio.Strokes.cs`). Nära (zoom 0,8 och uppåt) hörs varje slag av högst två av samma sort. Längre ut hörs några slag från en, sedan en paus, och sedan någon annan.
+- **Ljudet följer det som syns, inte yrket.** Skogshuggaren som planterar är tyst, och snickaren som sågar låter såg. Stenröjaren har fått en hacka och den som krattar en kratta. Fiskaren plaskar när hen drar upp fisken, inte annars. Den som arbetar inne i ett hus hörs som förut.
+- **Skotten hörs när handen släpper.** Förut hördes slangbellan, katapulten, hagelbössan, hönsen och gässen när simuleringen räknade skottet.
+- **Smällen ligger först i filen.** Mattpiskan slog 0,15 sekunder in i sitt ljud och vedkatapulten 0,3. En duns, en träff och ett vedträ hade ett svagt anslag före det riktiga. Raset har fått ett första brak när väggen släpper; förut kom kraften en halv sekund efter dammet.
+- **Filmer till Aron** görs med `--write-movie`. `--ljudlista` skriver varje ljud med bildrutan och platsen i bild, så att det går att lägga dem bredvid varandra och se efter. `--pekare` ritar musen, som annars inte kommer med.
+
+## 2026-12-25: Husen står på egen grund i backen (F32)
+
+Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` (foten utan och med taket), `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
+
+- **Marken i bild ändras aldrig.** Vyn läser marken som den låg från början (`GameMap.NaturalHeightAt`), också under tomten och på minikartan. Backen går alltså rakt genom gården, och det finns ingen kant att rita: ingen mur, ingen skuren slänt och ingen trappa i backen. `Terrace.cs`, `terrass.py` och remsorna är borttagna.
+- **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Husets nivå är marken där den är högst runt väggarna, så foten är låg på ena sidan och hög där backen faller undan. Dörren får sitta högst 24 världspixlar över marken.
+- **Foten blir högst en tredjedel av väggens höjd** (uppföljningen samma dag). I en brantare backe sitter huset i stället lite ner i den på den höga sidan, som en souterräng, och gräset går upp på väggen där. Dörren går före: gräset får aldrig kapa den. Mätt på åtta slags hus i de tre brantaste lägena på Myrbacken, 60 fötter: 48 är inom en tredjedel, och i de andra 12 håller dörren emot. Högst är Torpets ladugård, 65 procent av väggen mot 77 utan taket, och smedjan gick från 57 till 45. Vedbodens fot, som var högre än själva väggen, är nu en tredjedel. Ett lägre tak provades och såg sämre ut: gräset gick snett över tröskeln och kapade stugans trappa.
+- **Varje hus för sig.** Ladugården och silon, kvarnen och dess bod, stugan och skjulet, logen, snickarboden, slakteriet och uppfinnarverkstan med sina utbyggnader har var sin grund på var sin höjd. Boden, kvarnen och mjölkpallen står på plintar i stället för en hel fot.
+- **Allt annat står på marken just där det står:** travar, kärror, tunnor, djur, varor. Det som är brett (staket, bänkar, virke) följer marken i sidled. Långbordet vid kafferepet gör också det. På plintar såg det ut som ett hus utan väggar.
+- **Vid dörren högst två stenar.** De ligger bara där dörren sitter högre än marken.
+- **Bilderna är inte fler att rita, bara delade.** Ett hus är hus, saker och mark, av samma ritkod som förut (`art/kit/bitar.py`, avsnittet Bitarna i `art/STIL.md`). Kitet vet själv vad som är vad i nästan alla fall. Husen och sakerna packas i en bild, och marken är en liten bild för sig som husets alla utseenden delar på.
+- **Bygget börjar med grunden.** Simuleringen jämnar marken på samma tid som förut, men i bild är det foten som muras från det lägsta hörnet tills den är plan. Texten vid musen säger "Hantlangarna lägger grunden först". Ställningen, stegen och högarna står på marken. Rivningen och raset går samma väg baklänges.
+- **Det som hör till huset följer huset:** skuggan blir längre där foten är hög, lyktan och ljuset i fönstren sitter kvar, röken kommer ur skorstenen, och den som går in går uppför stenarna. Kritstrecket kring ett valt hus, den röda ramen när ett hus är på väg att tas och huset man håller på att placera följer marken.
+- **Bilden och reglerna är överens.** Var det är för brant att bygga har alltid avgjorts av marken som den låg från början (`NaturalSlopeAt`), och det är nu den man ser. Förut kunde man se en brant slänt intill ett hus där det gick att bygga.
+- **Reglerna är orörda.** Kontrollsummorna ur 20 matcher (`prestanda summor`) är desamma före och efter. I `data/` har bara två meningar i handboken ändrats: hantlangarna lägger en grund, de jämnar inte tomten.
+- *På köpet:* trädets krona vid kafferepet försvann i bygget strax innan det var klart. Det gör den inte längre.
+
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: en bildruta på långt håll 4,8 och 4,9 ms utan ritandet, 6 986 och 7 095 ritade ting, 1 588 och 1 697 ritanrop, bilderna 446 och 449 MB, hela programmet 1 622 och 1 615 MB. I uppföljningen packades husens ark tätare (`art/kit/packa.py`), och bilderna är nu 432 MB. Bitarna är desamma, bildpunkt för bildpunkt; det som försvann var tom yta, mest i arken med de rörliga delarna.
+
+**Det som skaver.**
+
+- Där dörren sitter på den höga sidan av en mycket brant tomt är foten fortfarande hög i andra änden (Storgårdens kök och smedja, Torpets ladugård). Lägre går inte utan att gräva ner dörren eller spegelvända huset. I en vanlig match är de flesta tomter så plana att foten knappt syns.
+
 ## 2026-12-25: Ljudet för det nya (F31)
 
 Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är tyst. Vad som hördes före och efter står rad för rad i `docs/ljud/forteckning.md`, och hörprovet är `docs/ljud/horprov.mp3`. Reglerna är inte rörda. Ingen människa har lyssnat än.
@@ -14,6 +58,29 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
+## Arons synpunkter 25 december 2026: det som rör sig (F33, F34), fåglarna och foten
+
+Aron såg de tretton filmerna med ljud och skrev att ljuden är bra, och att det han störde sig på mest var sådant som syns:
+
+- **Katten och hunden syns alltid från sidan.** "Katten och hunden syns alltid från sidan, även när dom går 'uppåt eller nedåt', det ser lite knasigt ut? Är det så för några andra enheter?" Det stämmer: Sixten och Major har bara en sidovy när de går (`Mascot.cs`), och detsamma gäller gårdens djur (`YardAnimal.cs`) och de vilda (`Vilt/Wildlife.cs`). Folket och soldaterna har tre vyer: sida, fram och bak (`Dockrigg.cs`). Steg F33: allt som går på kartan ska gå att se framifrån och bakifrån, de viktigaste först.
+- **Mejeribilen och hjulspåren.** "Mjölkbilen rörde sig lite fult på vägen men kanske är svårt när animationer bara har fyra riktningar, men inte så bra flyt där. Och att hjulspåren hackar fram ruta för ruta bakom såg inte heller så snyggt ut? Samma med spår efter cyklarna, måste bli mer flytande och följsamt." Steg F34.
+- **Fågelsången.** "Är bakgrundsljud med fågelkvitter konstant? Det borde variera lite med tid och väder, eller?" Den varierar i styrka: tyst om natten, starkast i gryningen, svagare på kvällen, och regnet dämpar den (`BirdsByHour` i `GameAudio.Vyn.cs`). Men det är samma slinga hela dagen, så på en kort film låter den likadan. Ljudsessionen får låta innehållet skifta också, inte bara styrkan.
+- **Husens fot.** Aron tyckte också att den höga foten (före taket) såg bäst ut: "lite löjligt höga grunder kan nästan passa vår stil". Undersökningen med tre varianter bredvid varandra går vidare som planerat, och han avgör när han har sett dem.
+
+## 2026-12-25: Bildminnets mål är 600 MB, och det är en vakt, inte ett krav
+
+Aron såg husen på egen grund (F32) och skrev "Blev riktigt snyggt!". Han frågade sedan om målet 450 MB för bilderna i minnet är ett viktigt krav, eftersom F32 landade på 449.
+
+Det är det inte. Talet sattes i prestandasteget (F19) som en vakt för en bärbar dator med 8 GB minne som är några år gammal, så att någon märker när bilderna växer. Ingenting går sönder vid 451. Det som finns bakom är detta: bilderna ligger opackade i grafikkortets minne, och på en dator utan eget grafikkort är det samma minne som resten av datorn använder. Spelet tar ungefär 0,95 GB utan bilderna efter två timmar med fyra gårdar, så med 450 MB bilder är det 1,4 GB och med 600 MB är det 1,55 GB, långt under 8. Ett eget grafikkort med 2 GB rymmer det också. Trångt blir det först på ett kort med 1 GB, och ett så gammalt kort har svårare saker att klara än minnet.
+
+Målet höjs därför till **600 MB efter två timmar** (400 i en ny match). Mätningen i `tools/matspelet.py` står kvar, så att ett steg som lägger till mycket märks och får säga varför. Men ingen session ska lägga arbete på att skala bort enstaka megabyte, och ingen ska avstå från något som gör bilden bättre för den sakens skull. Hur det går på ett riktigt grafikkort står på provlistan till Aron: det går inte att mäta i molnet.
+
+## Arons synpunkter 25 december 2026: filmer med ljud, och sten för grunden
+
+**Filmer med ljud.** Aron fick hörprovet för F31 som en ljudfil och skrev: "föredrar mycket om jag kan få videos med ljud istället, så jag kan se på bild och animationer vad ljudet ska matcha. Överlag får videor du skickar gärna spelas in med ljud." Det gäller från och med nu och står i `docs/arbetssatt.md`.
+
+**Ska ett hus i backe kosta mer sten?** Aron frågade om det ger värde: det kunde göra placeringen till ett val, men kanske rubbar det balansen. Den styrande sessionens svar, som gäller tills Aron säger annat: inte i den första utgåvan. I dag kostar en backe ingenting (jämningen räknas av från husets eget arbete, se Kuperad terräng, F16), och det är för brant först där det står ett rött kryss. Bygglandet inom tjugo rutor från stugan är redan uppmjukat, så en avgift på bara de brantaste lägena skulle sällan märkas, och en avgift på alla backar skulle träffa nybörjaren, som har nio stenar från början och som femte speltestet visade är för långsam redan nu. Den skulle också göra startplatserna olika goda efter hur kuperat det är intill dem, och datorn måste lära sig väga den. Frågan står på provlistan till Aron: har han spelat och saknar valet, är det ett tal i `data/` (sten per höjdsteg över en gräns) som balansen mäter på de två mest kuperade kartorna.
 
 ## Arons synpunkter 25 december 2026: husen i backe (F32)
 

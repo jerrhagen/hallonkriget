@@ -14,6 +14,11 @@ public sealed class HouseLight
     /// <summary>Materialet för husets bild. Eget för varje hus, eftersom olika fönster är tända.</summary>
     public ShaderMaterial Material { get; } = new() { Shader = Pictures.Shader("hus") };
 
+    private static ShaderMaterial? _unlit;
+
+    /// <summary>Samma ljus på det som inte har några fönster: stenfoten, och huset innan någon har flyttat in. Alla delar det.</summary>
+    public static ShaderMaterial Unlit => _unlit is not null && GodotObject.IsInstanceValid(_unlit) ? _unlit : _unlit = new ShaderMaterial { Shader = Pictures.Shader("hus") };
+
     private readonly Rect2[] _windows;
     private readonly float[] _lit;
     private readonly (float Dusk, float Bed)[] _habits;
@@ -26,12 +31,12 @@ public sealed class HouseLight
     private bool _dark = true, _settled;
     private float _hour;
 
-    /// <summary>corner är husets nedre vänstra hörn på marken, foot framväggens fot. Lyktan hängs i holder, vars läge är framväggens fot.</summary>
-    public HouseLight(HouseArt art, Node2D holder, Vector2 corner, int seed)
+    /// <summary>corner är husets nedre vänstra hörn på marken. Lyktan hängs i holder, som är nodens barn med samma mått.</summary>
+    public HouseLight(HouseArt art, HouseStand stand, Node2D holder, Vector2 corner, int seed)
     {
         (_corner, _foot) = (corner, art.Foot);
         var random = new TileRandom(seed, 7, 1958);
-        float height = art.Done.GetHeight() / 2f;
+        float height = art.Look.Size.Y;
         var windows = new System.Collections.Generic.List<Rect2>();
         foreach (var shape in art.Shapes) windows.AddRange(shape.Windows);
         if (windows.Count > Most) windows.RemoveRange(Most, windows.Count - Most);
@@ -48,8 +53,9 @@ public sealed class HouseLight
         }
         Material.SetShaderParameter("fonster", rects);
         Material.SetShaderParameter("tant", new float[Most]);
-        _hook = HookOf(art);
-        if (_hook is not { } hook) return;
+        if (HookOf(art) is not { } on) return;
+        _hook = on.At;
+        var hook = stand.Seen(on.Bit, on.At);
         if (Array.Exists(art.Parts, p => p.Name == "lykta"))
         {
             // Kaffebordets lykta är en del av bilden och lyser där den hänger
@@ -63,15 +69,15 @@ public sealed class HouseLight
     }
 
     /// <summary>Var lyktan hänger, från husets hörn: vid dörren på den sida där den inte slår, annars under takfoten i högra hörnet.</summary>
-    private static Vector2? HookOf(HouseArt art)
+    private static HouseArt.OnBit? HookOf(HouseArt art)
     {
         foreach (var p in art.Parts)
-            if (p.Name == "lykta") return p.Pivot;
+            if (p.Name == "lykta") return new HouseArt.OnBit(p.Pivot, p.Bit);
         foreach (var p in art.Parts)
-            if (p.IsDoor) return p.Pivot + new Vector2(p.Width + Mathf.Sign(p.Width) * 11, -58);
+            if (p.IsDoor) return new HouseArt.OnBit(p.Pivot + new Vector2(p.Width + Mathf.Sign(p.Width) * 11, -58), p.Bit);
         if (art.Shapes.Length == 0) return null;
         var s = art.Shapes[0];
-        return new Vector2(s.Right.X - 9, Mathf.Max(s.EaveRight.Y + 12, s.Right.Y - 62));
+        return new HouseArt.OnBit(new Vector2(s.Right.X - 9, Mathf.Max(s.EaveRight.Y + 12, s.Right.Y - 62)), s.Bit);
     }
 
     /// <summary>Tänder och släcker. empty: huset är taget och ingen är hemma.</summary>

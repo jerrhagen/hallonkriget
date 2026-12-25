@@ -39,7 +39,8 @@ def draw(faction: str = "torpet", frame: bool = False):
     x, py = roof.at(50, roof.h * 0.72)
     g.catapult_arm(c, x, py, ln=104, tilt=0.30)
     front = house.front()
-    g.small_door(c, *shed.front().at(25, 0), s=0.95, color="mossa_rod")
+    with c.pa(shed.front()):
+        g.small_door(c, *shed.front().at(25, 0), s=0.95, color="mossa_rod")
     props.ladder(c, 84, y + 6, h=40, w=9, lean=3, s=0.85)
     g.bench_grinder(c, 52, b - 16, s=1.05)
     g.gear(c, 224, y + 10, r=14, color="#8b9496")
