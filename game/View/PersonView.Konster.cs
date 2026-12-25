@@ -31,7 +31,7 @@ public partial class PersonView
     private const int Losing = 40;
 
     private (Flourish What, DollMotion Motion)? _plan;
-    private int _plannedFor = -1, _busyUntil;
+    private int _plannedFor = -1, _busyUntil, _doneFrom, _guardsUntil, _reservedFor = -1;
 
     /// <summary>Den egna rörelsen som spelas, eller den senaste.</summary>
     private string? _art;
@@ -41,9 +41,28 @@ public partial class PersonView
     /// <summary>Resten av en konst efter träffen får vika för nästa slag, och för den som ska gå.</summary>
     private bool MayCut => _art is not null && _doll.Motion == _art && !_doll.WindingUp;
 
-    /// <summary>Räknar i tick hur länge rörelsen håller på: figurens egen klocka går olika fort hos olika spelare.</summary>
-    private void Busy(string motion, int from = 0) =>
-        _busyUntil = State.TickCount + Mathf.CeilToInt(((_doll.Find(motion)?.Frames ?? 0) - from) * GameState.TicksPerSecond / Klippdocka.Fps);
+    private static int Ticks(int frames) => Mathf.CeilToInt(frames * GameState.TicksPerSecond / Klippdocka.Fps);
+
+    /// <summary>
+    /// Räknar i tick hur länge rörelsen håller på, och när träffen är gjord. Figurens egen klocka går i bildrutor och är inte likadan hos
+    /// två spelare, så om nästa slag blir en konst får aldrig bero på den.
+    /// </summary>
+    private void Busy(string motion, int from = 0)
+    {
+        if (_doll.Find(motion) is not { } m) return;
+        _doneFrom = State.TickCount + Ticks(Math.Max(0, m.Hit - from));
+        _busyUntil = State.TickCount + Ticks(m.Frames - from);
+    }
+
+    /// <summary>
+    /// Det vanliga slaget är på väg. Figuren kan vara upptagen av en parering och börja någon bildruta senare, så tiden räknas från när
+    /// simuleringen slår.
+    /// </summary>
+    private void Reserve(int lands)
+    {
+        if (_reservedFor == lands || _doll.Find(_doll.Figure.Strike) is not { } m) return;
+        (_reservedFor, _doneFrom, _busyUntil) = (lands, lands, lands + Ticks(m.Frames - m.Hit));
+    }
 
     /// <summary>
     /// Slaget som är på väg: null för det vanliga. Bestäms en gång per slag, när det är så långt kvar som den längsta ansatsen tar.
@@ -90,14 +109,12 @@ public partial class PersonView
         if (Heavy || _wagon is { IsBike: false }) return true;
         if (windUp > plain && _world.Flourishes.ExpectsBlow(Person.Id, left - windUp, left - plain)) return false;
         return after <= 7 || !_world.Flourishes.ExpectsBlow(Person.Id, left + 1, left + after - 3);
-
-        static int Ticks(int frames) => Mathf.CeilToInt(frames * GameState.TicksPerSecond / Klippdocka.Fps);
     }
 
     /// <summary>Börjar konsten, om ingen i närheten nyss gjorde något liknande. Så långt in i den att träffen kommer när simuleringen räknar slaget.</summary>
     private bool Perform(Flourish what, DollMotion motion)
     {
-        if (State.TickCount < _busyUntil || !_world.Flourishes.Take(what, _to)) return false;
+        if (State.TickCount < Math.Max(_busyUntil, _guardsUntil) || _doll.WindingUp || !_world.Flourishes.Take(what, _to)) return false;
         int from = Mathf.Max(0, motion.Hit - Mathf.RoundToInt(Person.StrikeTimer * Klippdocka.Fps / GameState.TicksPerSecond));
         // Så långt in ser det ut som ett ryck
         if (from > 2) return false;
@@ -142,9 +159,9 @@ public partial class PersonView
     /// <summary>Den som ska gå vidare låter bli resten: ingen glider fram medan hen torkar sig om pannan.</summary>
     private void CutShort(bool leaves)
     {
-        if (!leaves || !_doll.Striking || !MayCut) return;
-        _doll.EndOnce();
-        _busyUntil = State.TickCount;
+        if (!leaves || _art is null) return;
+        _busyUntil = Math.Min(_busyUntil, Math.Max(State.TickCount, _doneFrom));
+        if (_doll.Striking && MayCut) _doll.EndOnce();
     }
 
     /// <summary>
@@ -153,6 +170,7 @@ public partial class PersonView
     /// </summary>
     private string? ChooseParry(int tick, int by)
     {
+        _guardsUntil = tick + 4;
         if (Person.Unit < 0 || _doll.Figure.Hold != "vapen" || Person.Mood * 100 < State.MaxMood(Person) * Losing) return null;
         if (Flourishes.Staged?.Invoke(this) is { } staged && staged.StartsWith("parera")) return staged;
         var r = new TileRandom(Person.Id + _world.Flourishes.Seed * 31, tick, 79);

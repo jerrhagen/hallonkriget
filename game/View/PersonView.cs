@@ -719,6 +719,7 @@ public partial class PersonView : Node2D
         _struckAt = state.TickCount;
         _struckFrame = Engine.GetProcessFrames();
         if (WaitsToStrike(state)) return;
+        if (_swung && _art is null) Reserve(state.TickCount);
         // Ansatsen började i tid (SwingInTime), så nu träffar det. Annars börjar slaget först nu.
         if (_swung && _doll.Striking)
         {
@@ -735,7 +736,8 @@ public partial class PersonView : Node2D
         _art = null;
         if (Hen && Person.Shots == 0 && _doll.Can("nyps")) _doll.PlayOnce("nyps");
         else _doll.Strike(Variant);
-        Busy(_doll.Motion);
+        // Slaget som började i tid har redan fått sin plats (Reserve)
+        if (!_swung) Busy(_doll.Motion);
     }
 
     private void TakeEffect()
@@ -767,7 +769,7 @@ public partial class PersonView : Node2D
     /// </summary>
     private void SwingInTime()
     {
-        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || _doll.Striking && !MayCut || Quitting || Bestrides || _wagon is { IsBike: true }) return;
+        if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || Quitting || Bestrides || _wagon is { IsBike: true }) return;
         if (Person.Foe < 0 && Person.FoeBuilding < 0 || Person.StepProgress < Person.StepTotal) return;
         var u = _data.Units[Person.Unit];
         var art = Plan(u);
@@ -784,6 +786,8 @@ public partial class PersonView : Node2D
             // Gick det inte får det bli det vanliga slaget, när det är dags för det
             if (_swung || Person.StrikeTimer * Klippdocka.Fps > _doll.WindUp * GameState.TicksPerSecond) return;
         }
+        Reserve(State.TickCount + Person.StrikeTimer);
+        if (_doll.Striking && !MayCut) return;
         _swung = true;
         StrikeOut(u);
     }
