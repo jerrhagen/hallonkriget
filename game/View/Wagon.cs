@@ -18,18 +18,18 @@ public sealed class Wagon
 {
     /// <summary>
     /// Ett ekipage på hjul, i figurens egna mått från sidan: var hjulen står framåt från fötterna räknat, halva spårvidden, om hjulen är
-    /// smala, och om det gör ett enda spår (cykeln).
+    /// smala, och om det gör ett enda spår (cykeln). Toward och Away är hur långt under fötterna bakhjulen är ritade framifrån och bakifrån.
     /// </summary>
-    public sealed record Axles(float Rear, float Front, float Half, bool Narrow, bool One = false);
+    public sealed record Axles(float Rear, float Front, float Half, bool Narrow, float Toward, float Away, bool One = false);
 
-    /// <summary>Hjulens plats i figurerna i art/animals.</summary>
+    /// <summary>Hjulens plats i figurerna i art/animals. Framifrån och bakifrån är de ritade i ekipage.py.</summary>
     private static readonly Dictionary<string, Axles> Kinds = new()
     {
-        ["traktorn"] = new(-34, 56, 30, false),
-        ["angpiskan"] = new(-62, 26, 30, false),
-        ["vedkatapulten"] = new(-38, 32, 28, true),
-        ["hoskrindan"] = new(-128, -26, 30, true),
-        ["cykelkaren"] = new(-38, 42, 0, true, One: true),
+        ["traktorn"] = new(-34, 56, 33, false, -9, 5),
+        ["angpiskan"] = new(-62, 26, 34, false, -9, 3),
+        ["vedkatapulten"] = new(-38, 32, 28, true, -9, 3),
+        ["hoskrindan"] = new(-128, -26, 41, true, -42, 20),
+        ["cykelkaren"] = new(-38, 42, 0, true, -7, 3, One: true),
     };
 
     /// <summary>Hjulen på enheten, eller null för den som går på fötter, klövar eller hovar.</summary>
@@ -177,9 +177,9 @@ public sealed class Wagon
             Skids = true;
         }
         _look = null;
-        // Rakt upp eller ner är den vänd som den var
+        // Rakt upp eller ner är den vänd som den var. Framifrån och bakifrån syns det bara på vimpeln, och den ska inte hoppa fram och tillbaka
         float x = Mathf.Cos(heading);
-        if (Mathf.Abs(x) > 0.12f) _side = Mathf.Sign(x);
+        if (Mathf.Abs(x) > (_straight ? 0.45f : 0.12f)) _side = Mathf.Sign(x);
         // Snett syns den alltid från sidan, hur den än kom dit: annars kör grannarna i ledet åt samma håll i var sin vy
         _straight = _allRound && Mathf.Abs(Mathf.Sin(heading)) > Mathf.Abs(x) * (_straight ? 1.25f : 1.7f);
         _third = new Pose(at, heading, Mathf.MoveToward(_second.Side, _side, _hurries && Skids ? 1 : 0.5f), Mathf.MoveToward(_second.Straight, _straight ? 1 : 0, 0.35f));
@@ -297,11 +297,11 @@ public sealed class Wagon
         var way = pose.Way;
         var along = way / Mathf.Sqrt(way.X * way.X + way.Y * way.Y / (Depth * Depth));
         var across = new Vector2(-along.Y / Depth, along.X * Depth) * (_axles.Half * _size);
-        // Från sidan står figuren på de närmaste hjulen, så mitten mellan spåren är lite längre in. Rakt uppåt går spåren ut mitt under den.
-        float shown = (1 - pose.Straight) * Mathf.SmoothStep(1, 0.7f, Mathf.Abs(way.Y));
-        // Figuren som syns bakifrån står på bakhjulen
-        float rear = _axles.Rear * _size * (1 - pose.Straight * Mathf.Max(0, -way.Y));
-        var middle = pose.At + along.Lerp(Axis(pose with { Straight = 0 }), shown) * rear - new Vector2(0, Mathf.Abs(across.Y) * shown);
+        // Från sidan står figuren på de närmaste hjulen, så mitten mellan spåren är lite längre in. Snett uppåt går spåren ut mitt under den.
+        float shown = Mathf.SmoothStep(1, 0.7f, Mathf.Abs(way.Y));
+        var side = along.Lerp(Axis(pose with { Straight = 0 }), shown) * (_axles.Rear * _size) - new Vector2(0, Mathf.Abs(across.Y) * shown);
+        var straight = new Vector2(0, (way.Y > 0 ? _axles.Toward : _axles.Away) * _size);
+        var middle = pose.At + side.Lerp(straight, pose.Straight);
         return (middle + across, middle - across, way);
     }
 }

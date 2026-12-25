@@ -1125,8 +1125,8 @@ public partial class PersonView : Node2D
         else if (at != _dollAt) _doll.Position = _dollAt = at;
         if (_flag is null || !_near) return;
         float behind = Mathf.Max(11, FootWidth * 0.55f);
-        // På ett ekipage sitter den fast baktill och följer med runt
-        _flag.Position = pose is null ? new Vector2(-Heading * behind, -2) : _doll.Transform * new Vector2(-Heading * behind / _size, -2);
+        // På ett ekipage sitter den fast baktill och följer med runt. Framifrån och bakifrån står den på sidan dit duken blåser, så att den syns
+        _flag.Position = pose is { } p ? _doll.Transform * new Vector2(Mathf.Lerp(-Heading, 1, p.Straight) * behind / _size, -2) : new Vector2(-Heading * behind, -2);
         _flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
         _flag.Advance(seconds);
     }
