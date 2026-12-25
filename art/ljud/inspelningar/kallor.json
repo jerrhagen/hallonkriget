@@ -514,7 +514,7 @@
   "sida": "https://freesound.org/people/mickyman5000/sounds/340583/",
   "hamtad": "FSD50K, klipp 340583: https://zenodo.org/records/4060432",
   "byte": 469352,
-  "till": "salthagel"
+  "till": "salthagel, cykelstod, rafsa_ur"
  },
  {
   "fil": "salt.flac",
@@ -879,7 +879,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406276/",
   "hamtad": "FSD50K, klipp 406276: https://zenodo.org/records/4060432",
   "byte": 65862,
-  "till": "parad 1"
+  "till": "parad 1, rafsa_ur 2"
  },
  {
   "fil": "trabit_4.flac",
@@ -890,7 +890,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/406270/",
   "hamtad": "FSD50K, klipp 406270: https://zenodo.org/records/4060432",
   "byte": 58330,
-  "till": "parad 2, skaft"
+  "till": "parad 2, skaft, rafsa_ur 1"
  },
  {
   "fil": "trabit_5.flac",
@@ -958,7 +958,7 @@
   "sida": "https://freesound.org/people/KieranKeegan/sounds/418229/",
   "hamtad": "FSD50K, klipp 418229: https://zenodo.org/records/4060432",
   "byte": 108646,
-  "till": "fallan"
+  "till": "fallan, cykelstod"
  },
  {
   "fil": "stam.flac",
@@ -1082,7 +1082,7 @@
   "sida": "https://freesound.org/people/davilcol/sounds/404100/",
   "hamtad": "FSD50K, klipp 404100: https://zenodo.org/records/4060432",
   "byte": 293734,
-  "till": "cykelklocka 1"
+  "till": "cykelklocka 1, cykelstod"
  },
  {
   "fil": "ringklocka_2.flac",

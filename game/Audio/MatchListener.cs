@@ -303,7 +303,7 @@ public sealed class MatchListener
                 into.Add(new SoundSource("steg", WorldView.TileCenter(p.Tile), SoundKind.Work));
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
-            if (p.Role == PersonRole.Soldier && p.Unit >= 0 && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
+            if (p.Role == PersonRole.Soldier && p.Unit >= 0 && GameAudio.World?.ViewOf(p.Id)?.Afoot != true && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
             if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.LayingGravel or PersonJob.Eating or PersonJob.Gathering || p.Role == PersonRole.Soldier && s.IsCoffeeBreak)
             {
                 if (Seen(s, p) is { } motion) into.Add(new SoundSource(GameAudio.StrokeOf(motion)!, at, SoundKind.Work, p.Id, motion));
