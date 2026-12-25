@@ -59,6 +59,17 @@ def shell(line: str, **more) -> str:
     return adb("shell", line, **more)
 
 
+def root() -> None:
+    """Emulatorn låter en läsa spelets egen mapp. En riktig platta gör det inte."""
+    adb("root")
+    adb("wait-for-device")
+    end = time.monotonic() + 30 * patience
+    while "uid=0" not in (said := shell("id")):
+        if time.monotonic() > end:
+            raise Failure("adb root gick inte: " + said)
+        time.sleep(1)
+
+
 # ---- Emulatorn ----
 
 def emulator() -> None:
@@ -263,9 +274,8 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     said = adb("install", "-r", str(apk), seconds=300)
     if "Success" not in said:
         raise Failure("apk:n gick inte att installera: " + said.strip()[-400:])
-    adb("root")
-    time.sleep(3)
-    shell(f"run-as {APP} true; rm -rf {FILES}/spara; settings put system pointer_speed {Mouse.SPEED}; settings put secure immersive_mode_confirmations confirmed")
+    root()
+    shell(f"rm -rf {FILES}/spara; settings put system pointer_speed {Mouse.SPEED}; settings put secure immersive_mode_confirmations confirmed")
     game.tell(f"Android {shell('getprop ro.build.version.release').strip()}, {shell('wm size').split()[-1]} punkter, {os.path.getsize(apk) / 1e6:.0f} MB apk")
 
     game.start("--meny")
@@ -315,14 +325,11 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     try_mouse(game)
 
     shell("input keyevent HOME")
-    time.sleep(5 * patience)
-    saved = shell(f"ls {FILES}/spara").split()
+    game.until("att matchen ska sparas när spelet läggs i bakgrunden", lambda: "/spara/lamnad.hkr" in game.log(), 60)
     shell(f"am start -n {APP}/com.godot.game.GodotApp")
     time.sleep(6 * patience)
     game.sound()
     game.picture("tillbaka-efter-hemknappen")
-    if "lamnad.hkr" not in saved:
-        raise Failure(f"matchen sparades inte när spelet lades i bakgrunden: {saved}")
     game.tell("Hemknappen sparar matchen, och spelet finns kvar när man kommer tillbaka")
     return game.told
 
@@ -436,8 +443,7 @@ def main() -> int:
         try:
             if given.vad == "prova":
                 told += try_out(Path(given.rest[0]), folder)
-            adb("root")
-            time.sleep(3)
+            root()
             told += try_net(folder / "natet", given.minuter)
             print(told[-1])
         finally:
