@@ -206,7 +206,7 @@ public partial class Gard : Node2D
         }
         _camera.ForceUpdateScroll();
         _world.ShowFirst();
-        if (Loaded is not null) _hud.Notify("Spelet står still. Mellanslag startar det igen.");
+        if (Loaded is not null) _hud.Notify($"Spelet står still. {Tablet.Say("Mellanslag", "Pilen överst")} startar det igen.");
     }
 
     /// <summary>
@@ -517,6 +517,37 @@ public partial class Gard : Node2D
         return $"Armén: {s.ArmySize(me)} kvar, {s.Players[me].SoldiersLost} förlorade, {waiting} rekryter. " + string.Join("; ", groups);
     }
 
+    // ---- Fingrarna (Fingers.cs) ----
+
+    /// <summary>Är ett verktyg valt? Då är fingret verktyget och ger inga order.</summary>
+    public bool HasTool => _hud.Tools.Current != MapTools.Tool.None;
+
+    /// <summary>Är det något som ställs ner på en ruta, och inte något som dras över flera?</summary>
+    public bool Carries => _hud.Tools.Current is MapTools.Tool.Trap or MapTools.Tool.March or MapTools.Tool.Attack or MapTools.Tool.Point || _hud.Tools.Placing is { IsWall: false };
+
+    /// <summary>Två fingrar tar tag i kartan, eller släpper den så att den rullar ut.</summary>
+    public void HoldMap(bool held) => _glide.Hold(_dragging = held && !_hud.Blocked);
+
+    /// <summary>Fingrarna har flyttat sig: middle är mitten mellan dem, by hur långt den gick och factor hur mycket längre isär de är.</summary>
+    public void PinchMap(Vector2 middle, Vector2 by, float factor)
+    {
+        if (!_dragging) return;
+        _glide.Drag(by);
+        _glide.Pinch(factor, middle - GetViewportRect().Size / 2);
+    }
+
+    /// <summary>
+    /// Plattan visar något annat, eller skärmen släcktes. Systemet kan stänga spelet sedan utan att säga till, så matchen sparas
+    /// nu, och den står still när man kommer tillbaka. En match mot andra väntar inte: de andra får vänta en stund på oss
+    /// (NetMatch), och vi räknar ikapp när vi är tillbaka.
+    /// </summary>
+    private void PutAside()
+    {
+        if (_match is not LocalMatch || !Going || Regi.Active) return;
+        SaveOnLeaving();
+        _match.Speed = 0;
+    }
+
     /// <summary>Den egna gården mitt i det som syns bredvid panelen.</summary>
     private void ShowHome()
     {
@@ -530,7 +561,7 @@ public partial class Gard : Node2D
     {
         const float edge = 3;
         var window = GetWindow();
-        if (_dragging || !window.HasFocus() || !_mouseInside) return Vector2.Zero;
+        if (_dragging || !window.HasFocus() || !_mouseInside || (Tablet.IsOn && !Tablet.HasMouse)) return Vector2.Zero;
         var at = window.GetMousePosition();
         var size = GetViewportRect().Size;
         return new Vector2(at.X >= size.X - edge ? 1 : at.X <= edge ? -1 : 0, at.Y >= size.Y - edge ? 1 : at.Y <= edge ? -1 : 0);
@@ -539,6 +570,7 @@ public partial class Gard : Node2D
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest && !Regi.Active) SaveOnLeaving();
+        if (what == NotificationApplicationPaused) PutAside();
         if (what == NotificationWMMouseEnter) _mouseInside = true;
         if (what == NotificationWMMouseExit) _mouseInside = false;
     }

@@ -24,7 +24,7 @@ public static class Settings
     public static bool Chatter { get; private set; } = true;
 
     /// <summary>[spel] nya_versioner: fråga GitHub om det finns en nyare version när spelet startar.</summary>
-    public static bool NewVersions { get; private set; } = true;
+    public static bool NewVersions { get; private set; } = !Tablet.IsOn;
 
     /// <summary>[karta] fart i procent och rulla: hur fort kartan flyttas, och om musen mot fönstrets kant flyttar den.</summary>
     public static readonly int[] MapSpeeds = { 60, 100, 160 };
@@ -38,8 +38,15 @@ public static class Settings
     public static bool DayAndNight { get; private set; } = true;
 
     /// <summary>[skarm] helskarm och storlek.</summary>
-    public static bool Fullscreen { get; private set; }
-    public static int Scale { get; private set; } = 100;
+    public static bool Fullscreen { get; private set; } = Tablet.IsOn;
+    public static int Scale { get; private set; } = Tablet.IsOn ? 115 : 100;
+
+    /// <summary>
+    /// [platta] latta_bilder och matare finns bara på en surfplatta: bilderna i halva upplösningen (LightPictures) och raden som
+    /// säger hur fort det går (FrameMeter). På en dator är båda av.
+    /// </summary>
+    public static bool LightPictures { get; private set; } = Tablet.IsOn;
+    public static bool Meter { get; private set; }
 
     /// <summary>[flera] namn och adress, som lobbyn fyller i nästa gång.</summary>
     public static string PlayerName { get; private set; } = "";
@@ -49,6 +56,13 @@ public static class Settings
 
     /// <summary>Fönstret inställningarna gäller. Null när spelet tar skärmbilder: då bestämmer kommandoraden storleken.</summary>
     private static Window? _window;
+
+    /// <summary>Plattans val av bilder, läst för sig: det måste vara känt innan den första bilden läses, och då finns inget fönster än.</summary>
+    public static bool ReadLightPictures()
+    {
+        var file = new ConfigFile();
+        return Tablet.IsOn && (file.Load(Path) != Error.Ok || file.GetValue("platta", "latta_bilder", true).AsBool());
+    }
 
     public static void Load(Window? window)
     {
@@ -68,6 +82,13 @@ public static class Settings
             EdgeScroll = file.GetValue("karta", "rulla", EdgeScroll).AsBool();
             PlayerName = file.GetValue("flera", "namn", "").AsString();
             HostAddress = file.GetValue("flera", "adress", "").AsString();
+            if (Tablet.IsOn)
+            {
+                LightPictures = file.GetValue("platta", "latta_bilder", LightPictures).AsBool();
+                Meter = file.GetValue("platta", "matare", Meter).AsBool();
+                // En platta har inget fönster att gå ur, och ingen utgåva att fråga efter.
+                (Fullscreen, NewVersions) = (true, false);
+            }
         }
         Daylight.Still = !DayAndNight;
         ApplyWindow();
@@ -101,6 +122,9 @@ public static class Settings
     public static void SetPlayerName(string name) => Store(() => PlayerName = name);
     public static void SetHostAddress(string address) => Store(() => HostAddress = address);
 
+    public static void SetLightPictures(bool on) => Store(() => LightPictures = on);
+    public static void SetMeter(bool on) => Store(() => Meter = on);
+
     private static void Store(Action change, bool window = false)
     {
         change();
@@ -115,6 +139,11 @@ public static class Settings
         file.SetValue("karta", "rulla", EdgeScroll);
         file.SetValue("flera", "namn", PlayerName);
         file.SetValue("flera", "adress", HostAddress);
+        if (Tablet.IsOn)
+        {
+            file.SetValue("platta", "latta_bilder", LightPictures);
+            file.SetValue("platta", "matare", Meter);
+        }
         file.Save(Path);
         if (window) ApplyWindow();
         Changed?.Invoke();

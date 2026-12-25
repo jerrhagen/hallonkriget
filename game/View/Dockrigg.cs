@@ -60,7 +60,7 @@ public static class DollLibrary
         if (_reading is not null) return;
         _reading = Task.Run(Load);
         // Arken är det som tar längst tid. Heter de något annat i riggen läses de när det syns.
-        foreach (var rig in Rigs) ResourceLoader.LoadThreadedRequest($"{rig}@2x.png");
+        foreach (var rig in Rigs) Pictures.Begin($"{rig}@2x.png");
     }
 
     /// <summary>Väntar på riggen och hämtar arken. Bilderna rörs bara på huvudtråden.</summary>

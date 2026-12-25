@@ -97,6 +97,14 @@ public sealed class CameraGlide
         _zoomTo = null;
     }
 
+    /// <summary>Nyper kartan med två fingrar: den följer dem exakt, kring punkten mellan dem (räknat från skärmens mitt).</summary>
+    public void Pinch(float factor, Vector2 around)
+    {
+        (_zoomTo, _around) = (null, around);
+        SetZoom(Mathf.Clamp(_camera.Zoom.X * factor, Farthest, Nearest));
+        _left = _camera.Position;
+    }
+
     /// <summary>Sist i bildrutan. bumped är hur långt kartans kant sköt tillbaka kameran: åt det hållet är farten slut.</summary>
     public void Settle(Vector2 bumped)
     {
