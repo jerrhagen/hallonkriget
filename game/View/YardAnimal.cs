@@ -101,8 +101,7 @@ public partial class YardAnimal : Node2D
         var reach = _area.Grow(WorldView.Tile * 1.6f);
         _goal = prey.Clamp(reach.Position, reach.End);
         _wait = 0.4f;
-        // På håll springer den dit den ska, och när den är framme nyper den från sidan
-        _doll.Face(_at.DistanceTo(_goal) > 60 ? _goal - _at : new Vector2(_goal.X - _at.X, 0));
+        _doll.Face(_goal - _at);
         float step = Mathf.Min(150 * seconds, Mathf.Max(0, _at.DistanceTo(_goal) - 24));
         if (step > 0.2f) _doll.Walk();
         else _doll.Play("vila");
