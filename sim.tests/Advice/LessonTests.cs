@@ -309,6 +309,25 @@ public class LessonTests
         Assert.Equal(lessons[0].Text, Listen(farm.State, Teacher(lessons), 100)[0].Text);
     }
 
+    /// <summary>
+    /// Femte speltestet: i uppdrag 10 tog kaffet slut på söndagen, när lanthandeln är stängd. Varningen för lite kaffe på lördagen
+    /// kommer vid två koppar, och uppdraget börjar med 38. Då är det ett råd som säger till.
+    /// </summary>
+    [Fact]
+    public void TheLastMissionWarnsOfSundayWhileTheShopIsOpen()
+    {
+        var s = GameState.NewMatch(MatchSetup.ForMission(TestData.Game.Campaign.Find("mobilisering")!, TestData.Game));
+        var plan = new MissionPlanPlayer(MissionPlan.Parse(TestData.Read("ai/uppdrag/mobilisering.json"), TestData.Game));
+        var advisor = Teacher(Of("mobilisering"));
+        int said = 0;
+        while (!GameClock.IsSunday(s.Clock))
+        {
+            s.Tick(plan.Next(s));
+            if (advisor.Update(s) is { } r && r.Text.Contains("I morgon är lanthandeln stängd")) said++;
+        }
+        Assert.Equal(1, said);
+    }
+
     /// <summary>Varje uppdrag börjar med ett råd om något som inte är gjort, och råden handlar bara om det som är upplåst.</summary>
     [Theory, MemberData(nameof(CampaignTests.All), MemberType = typeof(CampaignTests))]
     public void EveryMissionHasATeacher(string id)
@@ -316,7 +335,7 @@ public class LessonTests
         var mission = TestData.Game.Campaign.Find(id)!;
         var lessons = Of(id);
         // De sista uppdragen är långa, och striden där har råd om både det som ska rustas och var alla ska stå.
-        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 16);
+        Assert.InRange(lessons.Length, 5, mission.Number < 9 ? 13 : 17);
         var s = GameState.NewMatch(MatchSetup.ForMission(mission, TestData.Game));
         foreach (var l in lessons.Where(l => l.IsDue(s, 0))) Assert.False(l.IsFollowed(s, 0), $"redan gjort från början: {l.Text}");
         foreach (var c in lessons.SelectMany(l => l.Until))

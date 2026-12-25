@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using Hallonkriget.Game.Net;
+using Hallonkriget.Game.View;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.People;
@@ -62,7 +63,22 @@ public partial class EndScene : CanvasLayer
         rows.AddThemeConstantOverride("separation", 12);
         _place.Clear();
         _place.AddChild(new PanelContainer().With(rows));
-        rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text, Buttons(("Dagboken", ShowDiary)));
+        rows.With(new EndPicture(_hud.Faction, !Decided ? null : Won, left), text);
+        if (WhatDecided() is { } word) rows.AddChild(word);
+        rows.AddChild(Buttons(("Dagboken", ShowDiary)));
+    }
+
+    /// <summary>
+    /// Efter en förlust vid hallonsnåret säger Sixten eller Major en sak om vad som avgjorde, ur det matchens minne vet. Under
+    /// femte speltestet stod där bara "Spela igen", och ingen visste vad man skulle göra annorlunda.
+    /// </summary>
+    private Label? WhatDecided()
+    {
+        if (!Decided || Won || !_hud.State.WonAtThicket) return null;
+        var voice = NarratorLines.Parse(GameFiles.ReadText("radgivare.json"), _hud.Faction == Faction.Torpet ? "sixten" : "major");
+        var said = Style.Wrapped(Style.Text($"{voice.Say("namn", 0)}: ”{BattleReport.LastWord(voice, _hud.State, _hud.Match.Memory)}”"), EndPicture.Wide);
+        said.HorizontalAlignment = HorizontalAlignment.Center;
+        return said;
     }
 
     public void ShowDiary()

@@ -286,6 +286,27 @@ public sealed partial class GameState
         return n;
     }
 
+    /// <summary>
+    /// En fråga från vyn: så många turer till som målet om röjd mark kostar, om de rutor som är närmast klara blir klara
+    /// först. En ruta är många turer, så räknat i rutor står målet still i flera minuter.
+    /// </summary>
+    public int TripsLeft(int goal)
+    {
+        var g = Mission!.Mission.Goals[goal];
+        var (done, need, _, _) = Progress(goal);
+        int perTile = 0;
+        foreach (var b in Data.Buildings)
+            if (b.Gather is { } gather && gather.Terrain == (Terrain)g.Index) perTile = gather.PerTile;
+        var left = new List<int>();
+        for (int y = g.Area.Y0; y <= g.Area.Y1; y++)
+        for (int x = g.Area.X0; x <= g.Area.X1; x++)
+            if (Map.TerrainAt(new TilePoint(x, y)) == (Terrain)g.Index) left.Add(perTile - Map.TakenAt(new TilePoint(x, y)));
+        left.Sort();
+        int trips = 0;
+        for (int i = 0; i < need - done && i < left.Count; i++) trips += left[i];
+        return trips;
+    }
+
     /// <summary>En sekund till för varje plats där spelaren har en soldat och ingen fiende är.</summary>
     private void CountHeldPlaces(MissionState state)
     {
