@@ -19,7 +19,7 @@ if __name__ == "__main__":
 
 from gomt.bokstaver import bredd, skriv
 from people.docka import packa, rendera_delar
-from people.dockstil import Duk, ljusare, morkare, oval, randigt, tvarrandigt
+from people.dockstil import Duk, morkare, oval, randigt, tvarrandigt
 
 TAU = math.tau
 NAMN = "gomt"

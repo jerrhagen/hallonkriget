@@ -193,6 +193,9 @@ public sealed partial class DairyTruckSecret : Secret
         /// <summary>Så många punkter per ruta, och så många rutor fortsätter vägen utanför kartan åt varje håll.</summary>
         private const int Fine = 8, Outside = 2;
 
+        /// <summary>Linjen jämnas över så många punkter åt varje håll. Då går den som mest en sjättedels ruta från den målade vägens mitt.</summary>
+        private const int Slack = 14;
+
         /// <summary>Så många pixlar innan en kurva lättar han på gasen, och så mycket långsammare kör han i den tvärare.</summary>
         private const int Ahead = 260;
         private const float Easing = 0.32f, SharpBend = 0.24f;
@@ -221,7 +224,16 @@ public sealed partial class DairyTruckSecret : Secret
                 float row = (g * g * g * Even(at - 1) + (3 * f * f * f - 6 * f * f + 4) * Even(at) + (3 * g * g * g - 6 * g * g + 4) * Even(at + 1) + f * f * f * Even(at + 2)) / 6;
                 points.Add(field.Shown(new Vector2(x + 0.5f, row + 0.5f), Ground.Road) * T);
             }
-            _line = new Trail(points);
+            // Vägkanten slingrar sig mer än någon rattar: linjen genar lite i de tväraste krökarna
+            var even = new List<Vector2>(points.Count);
+            for (int i = 0; i < points.Count; i++)
+            {
+                int reach = Math.Min(Slack, Math.Min(i, points.Count - 1 - i));
+                var (sum, weights) = (Vector2.Zero, 0);
+                for (int k = -reach; k <= reach; k++) (sum, weights) = (sum + points[i + k] * (reach + 1 - Math.Abs(k)), weights + reach + 1 - Math.Abs(k));
+                even.Add(sum / weights);
+            }
+            _line = new Trail(even);
             _ease = new float[(int)(_line.Length / 32) + 2];
             for (int i = 0; i < _ease.Length; i++)
             {
