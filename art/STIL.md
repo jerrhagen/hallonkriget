@@ -240,6 +240,17 @@ Torpets folk bor under golvtiljorna och klär sig i det som ramlat ner. De är n
 - Färgen glider mot skuggan, så att en ljus kant blir kvar mot ljuset. I lederna går färgen ända ut, annars syns skarvarna.
 - Hår, skägg och ull ritas med `lurv`, som gör kanten tofsig.
 
+## Djur och fordon från alla håll
+
+Det som går på kartan syns från sidan, framifrån och bakifrån. En vy framifrån är inte sidovyn hoptryckt.
+
+- **Rita det som syns därifrån:** framifrån huvudet och bringan, bakifrån bakdelen och svansen. Kroppen är smal, ungefär en tredjedel av längden från sidan, och figuren är lika hög i alla vyer.
+- **Djupet ligger i höjdled.** Kartan ses snett uppifrån, så det som är längre bort står några enheter högre upp: bakbenen framifrån, frambenen bakifrån. De är också lite mörkare.
+- **Ben som kommer mot en** flyttar sig ner och blir längre, inte åt sidan. Ett steg syns som att foten går upp och ner.
+- **Personligheten är densamma.** Sixten har svansen rakt upp från alla håll. Majors bakdel går åt sidorna, och det syns bäst bakifrån.
+- **Den som sitter på eller kör** hör till ekipaget och har samma vy. Armar som pekar mot en förkortas; annars ser de ut att stå rakt ut.
+- **Bara från sidan** är det som är för litet eller för snabbt för att hinna synas (haren, kråkan, svalan, grodan), och slag och skutt som har sin form från sidan.
+
 ## Den lilla skalan
 
 Spelet börjar i zoom 0,5, där en pyssling är ett tjugotal punkter hög. Yrket ska synas på huvudbonaden och verktyget i zoom 1, lägret på storlek och färg i zoom 0,5. Under zoom 0,85 ritar `Klippdocka` figurens siluett i bläck bakom den (`folk_kant.png` och `djur_kant.png`), så att den syns mot grus och gräs. Prova alltid i zoom 0,5, 1 och 2.
