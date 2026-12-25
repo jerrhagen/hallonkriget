@@ -21,7 +21,7 @@ from people.kroppsdelar import HUD, HUDROD, Ansikte, Drakt, Matt
 SNETT = ("f45", "b45")
 C = math.sqrt(0.5)
 # Så mycket lägre i bild är det som är närmare: marken ses snett uppifrån, axlarna nästan rakt framifrån.
-MARK, KNA, HOFT, AXEL, SAK = 0.42, 0.3, 0.16, 0.14, 0.24
+MARK, KNA, HOFT, AXEL, SAK = 0.55, 0.36, 0.16, 0.14, 0.24
 
 
 def bild(vy: str, fram: float, hoger: float, y: float, lut: float = 0.0) -> tuple[float, float]:

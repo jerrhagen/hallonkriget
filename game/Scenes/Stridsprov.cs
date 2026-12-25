@@ -60,6 +60,7 @@ public partial class Stridsprov : Node2D
         if (IsArmyScene(scene)) Middle = new(31, 24);
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
         _match = Empty(ShowsPlanned(scene));
+        if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
         if (!Armies(scene)) switch (scene)
@@ -108,7 +109,7 @@ public partial class Stridsprov : Node2D
         AddChild(world);
         world.Attach(_match);
         _world = world;
-        if (scene == "riktningar_slinga") SetOut(world);
+        if (scene.StartsWith("riktningar")) SetOut(scene, world);
         _followed = args.GetValueOrDefault("folj");
         if (args.TryGetValue("jamnhet", out var ride)) (_ridden, _rideTo) = (world, (int)(Number(ride) * 30));
         Audio.GameAudio.Staged = _match;
@@ -120,7 +121,7 @@ public partial class Stridsprov : Node2D
         float zoom = Number(args.GetValueOrDefault("zoom", "1"));
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
-        // Ängen ligger högre än havet: provet med riktningarna ska stå mitt i bild
+        // Provet med riktningarna ska stå mitt i bild, hur högt ängen än ligger
         if (scene.StartsWith("riktningar")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
         if (args.ContainsKey("smasaker"))
             Fidgets.Watch = (doll, motion, at) =>
