@@ -13,19 +13,10 @@ from __future__ import annotations
 import math
 
 from people.docka import Pose, Rorelse
-from people.rorelser import TAU, Takt, _armar_fria, _ben_i_takt, _pa_marken, armlangd, axel, langs, m_liten, marken, na, na_rel, nyckla, ratt_upp, rikta, sta
+from people.rorelser import TAU, Takt, _armar_fria, _ben_i_takt, _pa_marken, armlangd, axel, djup, hall_djupt, langs, m_liten, marken, na, na_rel, nyckla, ratt_upp, rikta, sta, ut_f
 
 GARD = (0.40, 0.46, 58, 5, 10, 0)       # F-handen i armlängder från axeln, verktygets vinkel, ryggen, knäna, huvudet
 GARD_D = (0.46, 0.38, 0.74, 17, 9)      # handen i sidled och höjdled, v, vridning, knäna
-
-
-def _ut(p):
-    """Åt vilket håll i bilden F-handen är, framifrån och bakifrån."""
-    return -1 if p.vy == "fram" else 1
-
-
-def _djup(v):
-    return math.copysign(max(0.16, abs(v)), v if v else 1)
 
 
 def _andra_handen(p: Pose, grepp, lock):
@@ -35,12 +26,12 @@ def _andra_handen(p: Pose, grepp, lock):
         if p.vy == "sida":
             na_rel(p, "B", *lock)
         else:
-            na(p, "B", x + _ut(p) * 0.16 * L, y + (lock[1] + 0.12) * L, boj=_ut(p))
+            na(p, "B", x + ut_f(p) * 0.16 * L, y + (lock[1] + 0.12) * L, boj=ut_f(p))
         p.vrid("andra", -p.global_vridning("armB_u"))
     elif grepp is None:
         _armar_fria(p, TAU * 0.25, 0, sidor="B")
     else:
-        na(p, "B", *langs(p, grepp * L), boj=1 if p.vy == "sida" else _ut(p))
+        na(p, "B", *langs(p, grepp * L), boj=1 if p.vy == "sida" else ut_f(p))
 
 
 def stall(p: Pose, hx, hy, vinkel, lut, kna, huv, grepp=0.6, lock=None, brett=17, sv=1.0):
@@ -52,22 +43,13 @@ def stall(p: Pose, hx, hy, vinkel, lut, kna, huv, grepp=0.6, lock=None, brett=17
     p.vrid("kjol", lut * 0.3)
     na_rel(p, "F", hx, hy)
     rikta(p, vinkel)
-    p.skala("verktyg", 1, _djup(sv))
+    p.skala("verktyg", 1, djup(sv))
     _andra_handen(p, grepp, lock)
 
 
 def stall_djup(p: Pose, hx, hy, v, vrid, kna, grepp=0.6, lock=None):
     """Samma sak framifrån eller bakifrån. Positivt v är alltid uppåt i bilden."""
-    u = _ut(p)
-    sta(p, 0, kna)
-    p.vrid("rot", max(-9, min(9, vrid * 0.3)))
-    p.vrid("huvud", -vrid * 0.2)
-    p.lagg("huvud", 0, 0, (1.5 if p.vy == "fram" else -1.0) * (1 - max(0, v)))
-    L = armlangd(p.sk.matt)
-    y = axel(p, "F")[1]
-    na(p, "F", (-u * 0.10 + hx * u) * L, y + hy * L, boj=u)
-    rikta(p, vrid * u)
-    p.skala("verktyg", 1, _djup(v))
+    hall_djupt(p, hx, hy, v, vrid, kna)
     _andra_handen(p, grepp * (1 if v >= 0 else -1) if grepp is not None else None, lock)
 
 
@@ -78,14 +60,14 @@ def _rutor(n, tabell):
 def slag(n, sida, fram, bak, grepp=0.6, lock=None, brett=18):
     """Tabellerna anger bildrutor. sida: (hx, hy, vinkel, rygg, knän, huvud, förkortning)."""
     sida = _rutor(n, [(f, v if len(v) == 7 else (*v, 1.0)) for f, v in sida])
-    djup = {"fram": _rutor(n, fram), "bak": _rutor(n, bak)}
+    rakt = {"fram": _rutor(n, fram), "bak": _rutor(n, bak)}
 
     def rita(p: Pose, t: float):
         if p.vy == "sida":
             hx, hy, vi, lut, kna, huv, sv = nyckla(t, *sida)
             stall(p, hx, hy, vi, lut, kna, huv, grepp, lock, brett, sv)
         else:
-            stall_djup(p, *nyckla(t, *djup[p.vy]), grepp=grepp, lock=lock)
+            stall_djup(p, *nyckla(t, *rakt[p.vy]), grepp=grepp, lock=lock)
     return rita
 
 
@@ -152,7 +134,7 @@ def storma(lock: bool):
             rikta(p, 84 + 5 * g)
             _andra_handen(p, None if lock else 0.6, LOCK if lock else None)
         else:
-            u = _ut(p)
+            u = ut_f(p)
             p.vrid("rot", 3.5 * math.sin(fas))
             p.vrid("hatt", 5 * math.sin(fas + 1))
             p.lagg("huvud", 0, 0, 2.5 if p.vy == "fram" else -1.5)
@@ -183,7 +165,7 @@ def andfadd(p: Pose, t: float):
         knax, knay = p.punkt("benB_u")
         na(p, "B", knax + 3, knay - 4)
     else:
-        u = _ut(p)
+        u = ut_f(p)
         p.lagg("huvud", 0, 0, (7 if p.vy == "fram" else 5) - 3.5 * a)
         p.lagg("kropp", 0, 0, 2 - 1.5 * a)
         x = axel(p, "F")[0] + u * 0.45 * L
@@ -234,7 +216,7 @@ def slanga(lock: bool):
             na_rel(p, "B", *nyckla(f, (0, (0.6, 0.2)), (3, (0.2, -0.62)), (5, (0.15, -0.66)), (7, (0.7, 0.66)), (9, (0.4, 0.8)), (11.5, (-0.72, 0.2)), (14.5, (-0.72, 0.26)), (18.5, (0.1, 0.95))))
             rikta(p, nyckla(f, (0, 58), (3, -30), (5, -40), (7, 120)))
         else:
-            u = _ut(p)
+            u = ut_f(p)
             p.skala("benF_o", 1, 1 - 0.3 * stamp)
             p.lagg("huvud", 0, 0, -2 * upp + 5 * ner + (5 if p.vy == "fram" else 2) * hang)
             for s, d in (("F", u), ("B", -u)):
@@ -242,7 +224,7 @@ def slanga(lock: bool):
                 x, y = axel(p, s)
                 na(p, s, x + d * hx * L, y + hy * L, boj=-d)
             rikta(p, -12 * u * upp)
-            p.skala("verktyg", 1, _djup(nyckla(f, (0, 0.72), (3, 0.95), (5, 0.8), (7, -0.9))))
+            p.skala("verktyg", 1, djup(nyckla(f, (0, 0.72), (3, 0.95), (5, 0.8), (7, -0.9))))
         p.vrid("hatt", -10 * upp + 14 * ner - 6 * ut)
         marken(p)
     return rita, N
@@ -269,7 +251,7 @@ def vila_vapen(p: Pose, t: float):
         p.vrid("armB_o", 5)
         p.vrid("armB_u", -14 - 4 * andas)
     else:
-        u = _ut(p)
+        u = ut_f(p)
         p.lagg("huvud", 3 * titt, 1.8 * titt, 0)
         x = axel(p, "F")[0] + u * 0.42 * L
         na(p, "F", x, grepp, boj=-u)

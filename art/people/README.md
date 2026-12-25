@@ -31,7 +31,9 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
 | `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
-| `halvprofil.py`, `attariktningar.py` | Provet med åtta riktningar: folket snett framifrån och snett bakifrån (`f45`, `b45`). Rörelserna räknas ut ur sidovyns av `ur_sidan`, kroppen ur sidan och framifrån av `Bal`. `python3 art/render.py attariktningar` skriver en egen liten atlas, `prov8`, som spelet bara läser med `--riktningar=8` |
+| `vinklar.py` | De fem hållen (`sida`, `f45`, `fram`, `b45`, `bak`), och hur en punkt framåt, åt höger och i höjdled hamnar i bild (`bild`, `runt`) |
+| `halvkropp.py` | Kropparna, kjolarna, skorna och ansiktena snett framifrån och snett bakifrån. Bålen är rund (`Bal`): så djup som från sidan och så bred som framifrån |
+| `halvprofil.py` | Skelettet och rörelserna snett. `ur_sidan` tar hur långt fram och hur högt ur sidovyn och hur långt åt sidan ur framvyn, och `koppla` ger de två vyerna till varje rörelse som finns både från sidan och framifrån |
 | `pa_ekipage.py` | Den som rider, cyklar, kör eller knuffar, framifrån och bakifrån. Kopplas till sidans rörelser av `koppla` |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
@@ -51,16 +53,20 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 - **En enhet**: en rad i `SOLDATER` per läger, `t_<enhetens id>` och `s_<enhetens id>`, med ett eller flera utseenden (`Soldat`). De heter `t_<id>`, `t_<id>_2` och så vidare, och antalet
   står i `looks` under `camps` i `data/units.json`, där också namnet på enheten står. Heter figuren något annat, som gässen, står det i `figure`. Ett test ser till att alla är ritade.
 - **En rörelse**: en funktion `(Pose, t)` i `rorelser.py`, in i `rorelser()`. `na` lägger handen på en punkt, `rikta` vrider
-  verktyget i världen och `marken` ställer fötterna på marken. Arbete och skott ritas bara från sidan.
+  verktyget i världen och `marken` ställer fötterna på marken. Arbete ritas bara från sidan: då vänder sig figuren dit medan den varar. Allt annat ritas från sidan, framifrån och bakifrån, och de två sneda vyerna räknas ut av `halvprofil.koppla`.
   Ett annat verktyg än figurens eget lånas med `verktyg=`: hantlangaren bär på en spade men sågar (`kapa`) med bågsågen.
   Den som väntar vid ett bygge lutar sig mot spaden (`stodja`). Båda finns bara för de två kroppar som hantlangarna har.
 - **Ett slag**: en rad i `SLAG` i `stridsrorelser.py`. Tabellerna anger bildrutor: ansats, träff (`slag`) och återgång. Heter det som ett annat med `_2`, `_3`
-  på slutet blir det en variant av det, och vyn växlar mellan dem. Framifrån och bakifrån svänger vapnet i djupled genom skaftets skala.
+  på slutet blir det en variant av det, och vyn växlar mellan dem. Framifrån och bakifrån svänger vapnet i djupled genom skaftets skala (`hall_djupt`), och snett räknas det ut ur de två. Den som bär sköld håller aldrig om skaftet med båda händerna (`_lock`).
 - **En gest**: en funktion i `gester.py` som börjar och slutar i vila, in i `gester()` med benen den rör (`ben`). `_f` och `_b` är vilken hand; `framfor` säger vilka
   armar som ritas framför ansiktet. Vilka gester som passar vem står i `game/View/Fidgets.cs`.
   Handen är fyra bildpunkter i spelets vanliga avstånd, och den som står bredvid är trettio bort. Därför: handen går upp intill kroppen och stannar där, den rör sig inte
   fram och tillbaka framför någon, och den som håller ett verktyg rör bara huvudet och kroppen. `python3 art/people/vantark.py` mäter det.
   Titta med `Stridsprov.tscn -- --visa=klunga --smasaker` (tätt med folk, och vad var och en gör skrivs ut) och `--visa=vila`.
+
+- **Folket åt åtta håll**: en hatt, en börda, ett verktyg eller ett plagg som inte är likadant runt om behöver en gren för `f45` och en för `b45` (näsan pekar snett åt höger i båda; åt vänster speglas bilden).
+  Det som sitter på en punkt runt kroppen får den av `vinklar.bild`. `Klippdocka` vrider figuren ett åttondels varv i taget, 0,055 sekunder per steg.
+  Titta med `Stridsprov.tscn -- --visa=riktningar_slinga --figurer=t_barare,s_rafsbrigaden,t_kokerska,s_bagare` (vilka som helst i `folk.py`).
 
 - **Ett djur framifrån och bakifrån**: delarna och ordningen för varje vy i en `Rakt`, som skickas med som `rakt=` till `djur.docka`. Rörelserna får en hälft till med `haller(sidan, rakt)`;
   den som inte får någon spelas bara från sidan, och då vänder sig figuren dit medan den varar. `gang`, `sprang`, `sta` och `beta` i `vyer.py` sköter benen. Ett plagg eller en sadel som ska synas i alla vyer

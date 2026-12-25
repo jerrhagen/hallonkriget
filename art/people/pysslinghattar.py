@@ -2,19 +2,20 @@
 Pysslingarnas huvudbonader: det som har ramlat ner mellan golvtiljorna, och som hör till yrket. Äggkoppen
 sitter på hönsvakterskan, konservburken på skrotsamlaren och muttern på smeden. Ingen har toppluva.
 
-Som i hattar.py: origo är huvudets mitt med radien 17, sedd från sidan, framifrån och bakifrån. Mössan ska gå
+Som i hattar.py: origo är huvudets mitt med radien 17, sedd från sidan, framifrån, bakifrån och snett. Mössan ska gå
 att känna igen på siluetten i zoom 1, så varje sak har en egen form och inte bara en egen färg.
 """
 from __future__ import annotations
 
 import math
 
-from people.dockstil import (Duk, blanda, flera, lapp, ljusare, lurv, morkare, oval, prickigt, randigt, rutigt, spegla, stickat, tvarrandigt)
+from people.hattar import hakband, ner
+from people.dockstil import Duk, flera, lurv, oval, prickigt, randigt, rutigt, stickat, tvarrandigt
 
 
 def _ner(vy: str) -> float:
     """Bakifrån går kanten längre ner över håret."""
-    return 4 if vy == "bak" else 0
+    return ner(vy, 4)
 
 
 def _v(p, vy):
@@ -29,6 +30,7 @@ def _snodd(c, vy, farg="#cdb27a"):
     elif vy == "fram":
         for s in (-1, 1):
             c.strek([(s * 13, -6), (s * 11.4, 8), (0, 18)], 1.1, farg)
+    hakband(c, vy, farg, ner=18)
 
 
 def ask(c: Duk, vy: str):
@@ -72,7 +74,8 @@ def naver(c: Duk, vy: str):
     def mon(k, p):
         for x, yy, w in ((-9, -13, 5), (4, -18, 7), (-6, -24, 5), (9, -27, 4), (10, -12, 4), (-2, -30, 6)):
             k.strek([(x - w / 2, yy), (x + w / 2, yy + .5)], 1.5, "#4a3c32")
-    c.form(_v([(15, -30, 1), (24, -28), (23, -16), (16, -14, 1)], vy), "#d9b58a", 1.2)
+    if vy != "b45":         # då är fliken på andra sidan
+        c.form(_v([(15, -30, 1), (24, -28), (23, -16), (16, -14, 1)], vy), "#d9b58a", 1.2)
     c.form(_v([(-15.6, -5 + y, 1), (-14, -33, 1), (-2, -35), (15.6, -31, 1), (16, -7 + y, 1), (0, -8 + y)], vy), "#efe8da", 1.5, monster=mon, skugga=0.25)
     c.form(_v([(-14, -33, 1), (0, -36.4), (15.6, -31, 1), (2, -29.6)], vy), "#c99a6a", 1.0, skugga=0)
 
@@ -160,9 +163,8 @@ def aggkopp(c: Duk, vy: str):
 def artskida(c: Duk, vy: str):
     """Gåsvaktaren: en öppen ärtskida, och en gåsfjäder som är längre än han själv är bred."""
     y = _ner(vy) * .7
-    s = -1 if vy == "bak" else 1
-    x = -6 if vy == "sida" else 8 * s
-    k = -1 if vy == "sida" else s
+    # Fjädern lutar bakåt och åt vänster hand: snett framifrån står den rakt upp
+    x, k = {"sida": (-6, -1), "fram": (8, 1), "bak": (-8, -1), "f45": (2, 0.5), "b45": (-9, -1)}[vy]
     c.form([(x, -14), (x + k * 3, -28), (x + k * 11, -42), (x + k * 19, -47), (x + k * 18, -35), (x + k * 11, -23), (x + k * 3, -13)], "#f6f1e4", 1.2, skugga=0.15)
     c.strek([(x, -13), (x + k * 8, -30), (x + k * 18, -46)], 0.8)
     for t in (0.35, 0.55, 0.75):
@@ -178,7 +180,7 @@ def potatis(c: Duk, vy: str):
     c.form([(-17, -4 + y * .6, 1), (-19, -13), (-14, -22), (-4, -26), (8, -24), (17, -17), (17.6, -6 + y * .6, 1), (0, -8 + y)], "#b98f5a", 1.5, skugga=0.28)
     for x, yy in ((-10, -14), (4, -19), (11, -12), (-3, -12)):
         c.strek([(x - 1.8, yy), (x, yy + .9), (x + 1.8, yy - .2)], 0.95, "#5f4326")
-    s = -1 if vy == "bak" else 1
+    s = {"bak": -1, "b45": -0.5}.get(vy, 1)
     c.band([(s * 5, -23), (s * 7, -28), (s * 5.6, -33)], 2.1, "#c9d08a", 0.8)
     for x, yy, r in ((0.6, -35, .5), (10.6, -35.6, -.4), (6, -38.6, 1.5)):
         c.form(oval(s * x, yy, 5, 2.7, s * r), "#7e9a4a", 0.9, skugga=0.1)
@@ -219,12 +221,15 @@ def korvskiva(c: Duk, vy: str):
 def konservburk(c: Duk, vy: str):
     """Skrotsamlaren: en konservburk, med locket uppfläkt."""
     y = _ner(vy)
-    c.form(_v([(-12, -31, 1), (-19, -36), (-22, -45), (-14, -49), (-3, -44), (4, -33, 1)], vy), "#c3c8ca", 1.3, skugga=0.2)
+    if vy != "b45":
+        c.form(_v([(-12, -31, 1), (-19, -36), (-22, -45), (-14, -49), (-3, -44), (4, -33, 1)], vy), "#c3c8ca", 1.3, skugga=0.2)
     c.form([(-15.8, -5 + y, 1), (-15, -30, 1), (0, -32.4), (15.4, -31, 1), (16, -7 + y, 1), (0, -8 + y)], "#aeb4b6", 1.5, skugga=0.32)
     c.form([(-15.6, -11 + y * .6, 1), (-15.2, -24, 1), (0, -25.6), (15.4, -25, 1), (15.8, -12.6 + y * .6, 1), (0, -13 + y * .8)], "#c9563f", 1.0, skugga=0.12)
     c.form(oval(0, -19 + y * .3, 5.4, 4), "#efe2c4", 0.8, skugga=0)
     for yy in (-28, -8 + y):
         c.strek([(-15, yy), (0, yy - 1.4), (15.4, yy - .6)], 0.8, opacity=0.6)
+    if vy == "b45":         # locket är uppfläkt rakt mot oss
+        c.form([(-8, -31, 1), (-11.6, -37), (-9.6, -45), (0, -48.6), (10, -45), (11.8, -37), (8.4, -31.4, 1)], "#c3c8ca", 1.3, skugga=0.2)
 
 
 def mutter(c: Duk, vy: str):
@@ -257,7 +262,7 @@ def laderlapp(c: Duk, vy: str):
     c.strek([(-16, -11 + y * .4), (0, -14 + y * .7), (16.4, -12 + y * .4)], 1.7, "#d9bc8a", spets=False)
     for x in (-10, -4, 3, 9):
         c.strek([(x, -15.4 + y * .5), (x + .6, -10.6 + y * .5)], 1.0)
-    s = -1 if vy == "bak" else 1
+    s = {"bak": -1, "b45": 0.14}.get(vy, 1)
     for d in (0, 4):
         c.strek([(-s * 15, -11), (-s * (20 + d * .4), -6 + d), (-s * (19 + d), 1 + d)], 1.5, "#d9bc8a")
 
@@ -268,6 +273,8 @@ def tradrulle(c: Duk, vy: str):
     c.form([(-11.6, -11, 1), (-11, -30, 1), (0, -31), (11.4, -30.6, 1), (12, -12, 1)], "#4f6f96", 1.4, monster=tvarrandigt("#2f4a70", 2.9, 0.7, 0.8), skugga=0.3)
     c.form([(-15.6, -30), (-13, -34.6), (0, -36), (13.6, -35), (16, -31), (8, -28.4), (-8, -28)], "#d9b27a", 1.4, skugga=0.2)
     c.form([(-20.6, -8 + y * .6), (-16, -13), (0, -15), (16, -13.6), (21, -9 + y * .6), (13, -5.4 + y * .8), (0, -5.6 + y), (-13, -4.6 + y * .8)], "#d9b27a", 1.5, skugga=0.2)
+    if vy == "b45":
+        return
     s = -1 if vy == "bak" else 1
     c.strek([(s * 11.6, -17), (s * 18, -20), (s * 21, -14), (s * 25, -17)], 1.2, "#4f6f96")
 
@@ -280,6 +287,8 @@ def kaffematt(c: Duk, vy: str):
         c.dot(-32.6, -20, 1.0)
     elif vy == "fram":
         c.band([(14, -16), (22, -21), (29, -27)], 3.4, "#b9713f", 1.1)
+    elif vy == "f45":
+        c.band([(2, -22), (5, -28), (7, -34)], 3.4, "#b9713f", 1.1)
     else:
         c.band([(-14, -16), (-22, -21), (-29, -27)], 3.4, "#b9713f", 1.1)
     c.form([(-16.6, -5 + y * .8, 1), (-15, -24, 1), (0, -26), (15.4, -24.6, 1), (17, -7 + y * .8, 1), (0, -8 + y)], "#c9814a", 1.5, skugga=0.3)
@@ -305,6 +314,15 @@ def strumpa(c: Duk, vy: str):
         c.form([(-34.6, -2), (-34, 5), (-28, 7.6), (-24.6, 1), (-29, -2)], "#b4473a", 1.1, skugga=0.12)
         c.form([(-15.6, -9, 1), (-19, -21), (-12, -28), (0, -28), (11, -22), (15.6, -11, 1)], "#9b958a", 1.4, monster=stickat(), skugga=0.2)
         c.form([(-19, -18), (-21, -25), (-13, -29), (-8, -27)], "#b4473a", 1.1, skugga=0.12)
+    elif vy == "f45":
+        # Hälen är rakt bakom huvudet, och tån dinglar fram bredvid örat
+        c.form([(12, -20), (20, -19), (24.6, -10), (25, 2), (20.4, 6.4), (16.4, 1), (17, -9), (12, -13)], "#9b958a", 1.4, monster=stickat(), skugga=0.24)
+        c.form([(24.8, -3), (24.6, 3), (20.2, 6.8), (16.2, 1), (20, -2)], "#b4473a", 1.1, skugga=0.12)
+        c.form([(-15.6, -9, 1), (-16, -20), (-9, -27.4), (0, -28.6), (10, -26.4), (16, -19), (15.6, -10, 1)], "#9b958a", 1.4, monster=stickat(), skugga=0.2)
+    elif vy == "b45":
+        c.form([(-15.6, -9, 1), (-19, -20.6), (-12, -28), (0, -28.4), (11, -23), (15.6, -11, 1)], "#9b958a", 1.4, monster=stickat(), skugga=0.2)
+        c.form([(-8, -21), (-16, -25), (-25, -20), (-28.6, -8), (-28, 4), (-22, 7.4), (-17.6, 1.4), (-18.4, -8), (-13, -13)], "#9b958a", 1.4, monster=stickat(), skugga=0.24)
+        c.form([(-28.6, -2), (-28, 5), (-22, 7.8), (-18, 1.4), (-23, -2)], "#b4473a", 1.1, skugga=0.12)
     else:
         s = -1 if vy == "bak" else 1
 

@@ -9,6 +9,8 @@ from __future__ import annotations
 import math
 
 from people.dockstil import (Duk, flera, ljusare, morkare, oval, prickigt, randigt, tvarrandigt)
+from people.halvkropp import Bal
+from people.vinklar import SAK, SNETT, bild
 
 JARN = "#8d9096"
 JARN_MORK = "#5c5f66"
@@ -415,7 +417,9 @@ def mes(vy):
         c.form(oval(b[0], b[1] - 1, 2.7, 3.8), "#a8382c", 1.0, skugga=0.15)
 
     def rita(c: Duk):
-        if vy == "sida":
+        if vy in SNETT:
+            _mes_snett(c, vy, sticka)
+        elif vy == "sida":
             sticka(c, (-3, 19), (-1.5, -23))
             c.form([(-1, 13, 1), (-27, 14.6, 1), (-27, 21, 1), (-1, 20, 1)], "#d9b55a", 1.2, skugga=0.12)
             c.form([(-2, 16, 1), (-26, 17.4, 1), (-26, 19.8, 1), (-2, 18.8, 1)], "#6d4a38", 0.7, skugga=0)
@@ -432,9 +436,41 @@ def mes(vy):
     return rita
 
 
+def _mes_snett(c, vy, sticka):
+    """Asken är en låda: man ser gaveln mot oss och den ena långsidan."""
+    def p(fram, hoger, y):
+        return bild(vy, fram, hoger, y, SAK)
+    for s in (-1, 1) if vy == "f45" else (1, -1):
+        sticka(c, p(-3, s * 9, 18), p(-1.5, s * 9.4, -22))
+    for y in (-11, -1):
+        c.strek([p(-2, 9, y), p(-2, -9, y)], 1.6, "#cdb27a", spets=False)
+    gul, brun, fram, bak, w, y0, y1 = "#d9b55a", "#6d4a38", -2, -24, 13, 11, 18.4
+
+    def sida(q, t0=0.0, t1=1.0):
+        a, b = q
+        return [(*p(*a, y0 + (y1 - y0) * t0), 1), (*p(*b, y0 + (y1 - y0) * t0), 1), (*p(*b, y0 + (y1 - y0) * t1), 1), (*p(*a, y0 + (y1 - y0) * t1), 1)]
+    c.form([(*p(fram, -w, y0), 1), (*p(fram, w, y0), 1), (*p(bak, w, y0), 1), (*p(bak, -w, y0), 1)], ljusare(gul, 0.2), 1.0, skugga=0)
+    hoger = ((bak, w), (fram, w))
+    rakt = ((fram, w), (fram, -w)) if vy == "f45" else ((bak, -w), (bak, w))
+    for q in (hoger, rakt):
+        c.form(sida(q), gul, 1.25, skugga=0.1)
+    c.form(sida(hoger, 0.42, 0.88), brun, 0.7, skugga=0)
+    if vy == "b45":
+        c.form(sida(rakt, 0.66, 1.0), brun, 0.8, skugga=0)
+        x, y = p(bak, 0, y0 + 2.6)
+        c.form(oval(x, y, 2.3, 2.3), "hallon", 0.7, skugga=0)
+    c.strek([p(-3, 9, 2), p(bak + 2, w - 1, y0)], 1.1, "#8a6f42")
+
+
 def rem(vy, m):
     """Bärremmarna över bröstet."""
     def rita(c: Duk):
+        if vy == "f45":
+            bal, h = Bal(m), m.fall - m.topp
+            for s in (-1, 1):
+                topp = bild(vy, 0, s * m.axelbredd * 0.62, m.topp + 1.4)
+                c.band([topp, bal.punkt(vy, s * 38, m.topp + h * 0.3), bal.punkt(vy, s * 62, m.topp + h * 0.48), bal.punkt(vy, s * (92 if s > 0 else 125), m.topp + h * 0.62)], 1.9, "#cdb27a", 0.8)
+            return
         y0, y1 = m.topp, m.topp + (m.fall - m.topp) * 0.6
         if vy == "sida":
             c.band([(-m.bak * 0.8, y0 + 4), (m.fram * 0.1, y0 + 0.6), (m.fram * 0.6, y0 + 9), (m.fram * 0.2, y1), (-m.bak * 0.85, y1 + 2)], 1.9, "#cdb27a", 0.8)
@@ -449,7 +485,7 @@ def rem(vy, m):
 def hallonkorg(vy):
     """Bärplockarens näverkont, full av hallon."""
     def rita(c: Duk):
-        dx = -15 if vy == "sida" else 0
+        dx = -15 if vy == "sida" else -11 if vy in SNETT else 0
         for x, y in ((-9, -15), (-3, -18), (4, -18), (10, -15), (-6, -12), (1, -13), (7, -12)):
             c.form(oval(dx + x, y, 4.6, 4.3), "hallon", 1.0, skugga=0.15)
         c.form([(dx - 15, -11, 1), (dx + 15, -11, 1), (dx + 12, 17), (dx, 19), (dx - 12, 17)], "#d8b77e", 1.6,
@@ -466,6 +502,18 @@ def vedknippe(vy):
                 c.form(oval(x, y, 5.8, 5.4), "#e0bd86", 1.4, skugga=0.12)
                 c.ink(oval(x, y, 2.6, 2.4), closed=True, width=0.7, opacity=0.6)
             c.strek([(-1, 12), (-26, 10)], 1.6, "#6b4a2c")
+        elif vy in SNETT:
+            # Vedträna ligger på tvären, med kapändan på figurens högra sida mot oss
+            for fram in (-17, -6) if vy == "f45" else (-6, -17):
+                for y, w in ((8, 21), (-1.4, 23), (-10.8, 20)):
+                    a, b = bild(vy, fram, -w, y, SAK), bild(vy, fram, w, y, SAK)
+                    k = 1 if b[0] > a[0] else -1
+                    c.form([(a[0], a[1] - 5, 1), (b[0], b[1] - 5.2, 1), (b[0], b[1] + 5, 1), (a[0], a[1] + 4.6, 1)], "#8c6844", 1.4, monster=tvarrandigt("#5a4028", 3.4, 0.8, 0.5))
+                    c.form(oval(b[0] + k * 0.4, b[1], 4.0, 5.2), "#e0bd86", 1.2, skugga=0.08)
+                    c.ink(oval(b[0] + k * 0.4, b[1], 1.8, 2.4), closed=True, width=0.7, opacity=0.6)
+            for hoger in (-9, 9):
+                x, y = bild(vy, -6 if vy == "f45" else -17, hoger, 0, SAK)
+                c.band([(x, y - 17), (x + 0.6, y), (x, y + 13)], 2, "#cdb27a", 0.8)
         else:
             for y, w in ((8, 22), (-1, 24), (-10, 21)):
                 c.form([(-w, y - 5, 1), (w, y - 5.5, 1), (w, y + 4.5, 1), (-w, y + 5, 1)], "#8c6844", 1.5, monster=tvarrandigt("#5a4028", 3.4, 0.8, 0.5))
@@ -478,7 +526,7 @@ def vedknippe(vy):
 def skrotsack(vy):
     """Säck med rör och ett kugghjul som sticker upp."""
     def rita(c: Duk):
-        dx = -14 if vy == "sida" else 0
+        dx = -14 if vy == "sida" else -10 if vy in SNETT else 0
         c.band([(dx + 5, -8), (dx + 9, -31)], 4.4, JARN, 1.1)
         c.form(oval(dx + 9.4, -32, 4, 2.4), "#3a3d42", 1.0, skugga=0)
         kugg = []
@@ -496,6 +544,18 @@ def skrotsack(vy):
 def ok(vy):
     """Oket med två vattenhinkar. Origo är där det vilar på axlarna."""
     def rita(c: Duk):
+        if vy in SNETT:
+            # Den vänstra hinken är längre bort från oss än den högra
+            nara = -1 if vy == "f45" else 1
+            w, d = 27, 5
+            for s, y in ((-nara, -d), (nara, d)):
+                x = s * w
+                if s == nara:
+                    c.form([(-nara * (w + 3), -d - 1), (-nara * w * 0.5, -d * .5 - 4.6), (0, -2.6), (nara * w * 0.5, d * .5 - 4.6), (nara * (w + 3), d - 1), (nara * w * 0.5, d * .5 + 1.4), (0, 3), (-nara * w * 0.5, -d * .5 + 0.6)], TRA, 1.5)
+                c.strek([(x, y), (x, y + 12)], 1.3, spets=False)
+                with c.group(f"translate({x},{y + 11})"):
+                    _hink(c, "#a98458", "vatten", w=9.5, h=17)
+            return
         w = 30 if vy == "sida" else 33
         for s in (-1, 1):
             x = s * w
@@ -512,6 +572,8 @@ def korvband(vy, m):
         y = m.topp
         pts = {"sida": [(-9, y + 4), (-2, y + 11), (6, y + 15), (12, y + 10)],
                "fram": [(-12, y + 3), (-9, y + 12), (0, y + 16.5), (9, y + 12), (12, y + 3)],
+               "f45": [(-11, y + 2.6), (-6.6, y + 10.6), (2.4, y + 15.6), (10.4, y + 12), (13, y + 4)],
+               "b45": [(-6.6, y + 3), (0.6, y + 5.2), (7.6, y + 4.4)],
                "bak": [(-7, y + 3), (0, y + 5), (7, y + 3)]}[vy]
         for i in range(len(pts)):
             a = pts[max(0, i - 1)]
@@ -526,14 +588,18 @@ def korvband(vy, m):
 def grytlapp(c: Duk, m, vy: str):
     """Gardets bröstplåt på Torpet: en virkad grytlapp i ett snöre."""
     y = m.topp + (m.fall - m.topp) * 0.44
-    x = {"sida": m.fram * 0.62 + m.mage * 0.6, "fram": 0, "bak": 0}[vy]
-    b, h = (6.5, 11) if vy == "sida" else (11.5, 11.5)
-    if vy == "bak":
-        c.strek([(-m.axelbredd * .6, m.topp + 4), (0, y - 2), (m.axelbredd * .6, m.topp + 4)], 1.4, "#cdb27a", spets=False)
+    if vy in ("bak", "b45"):
+        x = 0 if vy == "bak" else Bal(m).punkt(vy, 180, y)[0]
+        c.strek([(-m.axelbredd * .6, m.topp + 4), (x, y - 2), (m.axelbredd * .6, m.topp + 4)], 1.4, "#cdb27a", spets=False)
         return
+    x = {"sida": m.fram * 0.62 + m.mage * 0.6, "fram": 0, "f45": 0}[vy]
+    b, h = (6.5, 11) if vy == "sida" else (11.5, 11.5)
+    if vy == "f45":
+        x, b = Bal(m).punkt(vy, 0, y)[0] - 4, 8.6
     c.strek([(x - b * .7, m.topp + 1), (x - b * .5, y - h)], 1.4, "#cdb27a", spets=False)
     c.strek([(x + b * .6, m.topp + 1), (x + b * .5, y - h)], 1.4, "#cdb27a", spets=False)
-    c.form([(x - b, y - h, 1), (x + b, y - h - .6, 1), (x + b + .6, y + h, 1), (x - b + .4, y + h + .5, 1)], "#efe3c8", 1.4, monster=flera(randigt("#b4473a", 5.4, 1.7, 0.8), tvarrandigt("#b4473a", 5.4, 1.7, 0.8)), skugga=0.2)
+    lut = 1.2 if vy == "f45" else 0         # den närmaste kanten hänger lite lägre
+    c.form([(x - b, y - h + lut, 1), (x + b, y - h - .6 - lut, 1), (x + b + .6, y + h - lut, 1), (x - b + .4, y + h + .5 + lut, 1)], "#efe3c8", 1.4, monster=flera(randigt("#b4473a", 5.4, 1.7, 0.8), tvarrandigt("#b4473a", 5.4, 1.7, 0.8)), skugga=0.2)
 
 
 def brodplat(c: Duk, m, vy: str):

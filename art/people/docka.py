@@ -319,6 +319,8 @@ class Rigg:
             behovs = {f.hall for f in self.figurer.values() if f.skelett == n} | {"fri", "bar"}
             if "vapen" in behovs:
                 behovs.add("axel")      # på marsch bärs räfsan på axeln
+                if any("andra" in f.delar["sida"] for f in self.figurer.values() if f.skelett == n and f.hall == "vapen"):
+                    behovs.add("vapen_lock")
             for rn, r in self.rorelser[n].items():
                 if r.hallen and not behovs & set(r.hallen):
                     continue

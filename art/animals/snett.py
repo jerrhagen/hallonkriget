@@ -19,9 +19,9 @@ JARN, KOPPAR, HO = "#5c5f66", "#c27a4a", "#d8bb62"
 GUMMI, KLACK = "#3d3a39", "#6d6863"
 
 
-def _folkvy(sida: float = 30) -> dict:
-    """Vilken vy den som sitter eller går där visas i: från sidan upp till så många grader, annars framifrån eller bakifrån."""
-    return {vy: "sida" if abs(v) < sida else "fram" if v > 0 else "bak" for vy, v in VINKLAR.items()}
+def _folkvy(sida: float = 30, rakt: float = 60) -> dict:
+    """Vilken vy den som sitter eller går där visas i: från sidan upp till så många grader, sedan snett, och rakt framifrån eller bakifrån därefter."""
+    return {vy: "sida" if abs(v) < sida else ("f45" if v > 0 else "b45") if abs(v) < rakt else "fram" if v > 0 else "bak" for vy, v in VINKLAR.items()}
 
 
 # ---------------------------------------------------------------------------

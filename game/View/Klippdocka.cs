@@ -206,20 +206,28 @@ public partial class Klippdocka : Node2D
     {
         float turn = Mathf.Wrap(way.Angle() * 4 / Mathf.Pi - _bound, -4, 4);
         if (Mathf.Abs(turn) > 0.6f) _bound = Mathf.PosMod(_bound + Mathf.RoundToInt(turn), 8);
-        if (Plain || !OnScreen || _drawnFrame < 0) Show(_bound);
+        if ((Plain || !OnScreen || _drawnFrame < 0) && _heading != _bound) Show(_bound);
     }
 
     private void TurnABit(float seconds)
     {
-        if (_heading == _bound) return;
+        if (!_figure.EightWays) return;
+        int goal = SideOnly(_once ?? _motion) ? _bound is 2 or 6 ? _mirrored ? 4 : 0 : _bound is > 2 and < 6 ? 4 : 0 : _bound;
+        if (_heading == goal) return;
         _turned += seconds;
         if (_turned < EighthTurn && OnScreen) return;
         _turned = 0;
-        int left = Mathf.PosMod(_bound - _heading, 8);
+        int left = Mathf.PosMod(goal - _heading, 8);
         // Rakt om går hen med ansiktet mot oss.
         int step = left < 4 || left == 4 && _heading < 4 ? 1 : -1;
-        Show(OnScreen ? Mathf.PosMod(_heading + step, 8) : _bound);
+        Show(OnScreen ? Mathf.PosMod(_heading + step, 8) : goal);
     }
+
+    /// <summary>
+    /// Arbetet vid huset är ritat från sidan. Den som kommer gående snett eller rakt uppifrån vänder sig dit först, står medan hen gör
+    /// det och börjar sedan.
+    /// </summary>
+    private bool SideOnly(DollMotion motion) => _figure.EightWays && motion.Poses[(int)DollView.F45] is null;
 
     private void Show(int heading)
     {
@@ -243,7 +251,7 @@ public partial class Klippdocka : Node2D
     public float Shown => _mirrored ? Mathf.Pi - DollViews.Angle(_view) : DollViews.Angle(_view);
 
     /// <summary>En längdenhet framåt från figuren, i bild. Djupet är kortare än bredden (LUTNING i art/animals/modell.py).</summary>
-    public Vector2 Nose => _view != DollView.Side && !Turns && !_figure.AllRound ? new Vector2(_mirrored ? -1 : 1, 0) : Wagon.Along(Vector2.FromAngle(Shown));
+    public Vector2 Nose => _view != DollView.Side && !Turns && !_figure.AllRound && !_figure.EightWays ? new Vector2(_mirrored ? -1 : 1, 0) : Wagon.Along(Vector2.FromAngle(Shown));
 
     /// <summary>
     /// Var ett ben är just nu, i dockans egna mått: vimpelns fäste, avgasröret. Null om figuren inte har det.
@@ -331,7 +339,7 @@ public partial class Klippdocka : Node2D
     /// Vänder figuren mot det den ska slå eller skjuta på. Den som bara kan slå åt sidan vänder sig åt sidan.
     /// </summary>
     public void FaceTarget(Vector2 way) =>
-        Face((Turns || _figure.AllRound) && _figure.Skeleton.Motions.TryGetValue(_figure.Strike, out var m) && m.Poses[(int)DollView.Front] is not null ? way : new Vector2(way.X, 0));
+        Face(_figure.Skeleton.Motions.TryGetValue(_figure.Strike, out var m) && m.Poses[(int)DollView.Front] is not null ? way : new Vector2(way.X, 0));
 
     public void Walk() => Play(WalkName());
 
@@ -567,7 +575,7 @@ public partial class Klippdocka : Node2D
     }
 
     /// <summary>Hur händerna är upptagna medan figuren går: av bördan, annars av verktyget.</summary>
-    private string Holding() => _good is not null && _figure.Skeleton.Motions.ContainsKey("ga_bar") ? "bar" : Shouldered && _figure.Hold == "vapen" ? "axel" : _figure.Hold;
+    private string Holding() => _good is not null && _figure.Skeleton.Motions.ContainsKey("ga_bar") ? "bar" : _figure.Hold != "vapen" ? _figure.Hold : Shouldered ? "axel" : HasShield ? "vapen_lock" : "vapen";
 
     /// <summary>Bär räfsan på axeln, som på marsch. Annars hålls den framför kroppen, beredd.</summary>
     public bool Shouldered { get; set; }
@@ -603,7 +611,9 @@ public partial class Klippdocka : Node2D
     {
         var motion = _once ?? _motion;
         _drawnMotion = motion;
-        _drawnFrame = Frame();
+        int frame = _drawnFrame = Frame();
+        // På väg att vända sig till ett arbete som bara syns från sidan.
+        if (_view != DollView.Side && SideOnly(motion)) (motion, frame) = (_figure.Skeleton.Motions[RestName()], 0);
         _drawnOver = _over is null ? -1 : _overFrame;
         var facing = Now(out float breadth);
         int view = ViewOf(_figure, motion, facing.View);
@@ -622,10 +632,10 @@ public partial class Klippdocka : Node2D
         if (_drawnEdge)
         {
             _edgePass = true;
-            DrawFigure(_figure, motion, _drawnFrame, view, root, _good is not null);
+            DrawFigure(_figure, motion, frame, view, root, _good is not null);
             _edgePass = false;
         }
-        DrawFigure(_figure, motion, _drawnFrame, view, root, _good is not null);
+        DrawFigure(_figure, motion, frame, view, root, _good is not null);
         if (flag && view != (int)DollView.Front) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.45f)), _flag!.Value);
         DrawSetTransformMatrix(Transform2D.Identity);
     }
@@ -650,14 +660,15 @@ public partial class Klippdocka : Node2D
         var gesture = over?.Poses[view]![Mathf.Min(_overFrame, over.Frames - 1)];
         float weight = over is null ? 0 : Mathf.Min(1, Mathf.Min(_overAtOnce ? 1 : (_overFrame + 1f) / Fade, _overLeft / (float)(_overLeft < over.Frames - _overFrame ? Fade + 2 : Fade)));
         string inFront = over is null || weight < 0.5f ? "" : over.InFront[view];
-        // Hållningen syns bara från sidan, och inte i arbetet, där verktyget ska träffa.
-        float posture = figure == _figure && view == 0 && motion.Hit < 0 ? Mathf.DegToRad(_posture) : 0;
+        // Hållningen syns från sidan och halvt om halvt snett, och inte i arbetet, där verktyget ska träffa.
+        float sideways = view == 0 ? 1 : Mathf.Abs(Mathf.Cos(DollViews.Angle((DollView)view)));
+        float posture = figure == _figure && sideways > 0.1f && motion.Hit < 0 ? Mathf.DegToRad(_posture) * sideways : 0;
 
         System.Span<Transform2D> world = stackalloc Transform2D[bones.Rest.Length];
         foreach (int i in bones.Order)
         {
             var b = moves is not null && moves[i] ? Mix(pose[i], gesture![i], weight) : pose[i];
-            float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(view == 0 ? _slump : _slump * 0.4f) : 0;
+            float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(_slump * Mathf.Max(0.4f, sideways)) : 0;
             var joint = bones.Rest[i] + b.Offset;
             if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
             if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };

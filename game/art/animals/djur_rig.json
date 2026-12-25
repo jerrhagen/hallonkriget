@@ -3394,7 +3394,7 @@
     "b68": [104,76,-32.6,-6,12],
     "bak": [92,86,-0.0,0,13]
    },
-   "barn": [{"plats":"barn1","ben":"sits1","figur":"t_skytt","x":-8,"y":4,"rorelser":{"*":"knuffa_still","ga":"knuffa","sla":"heja","ladda":"veva"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}},{"plats":"barn2","ben":"sits2","figur":"t_skytt_2","x":-8,"y":-8,"rorelser":{"*":"knuffa_still","ga":"knuffa","sla":"heja","ladda":"veva"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}}]
+   "barn": [{"plats":"barn1","ben":"sits1","figur":"t_skytt","x":-8,"y":4,"rorelser":{"*":"knuffa_still","ga":"knuffa","sla":"heja","ladda":"veva"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}},{"plats":"barn2","ben":"sits2","figur":"t_skytt_2","x":-8,"y":-8,"rorelser":{"*":"knuffa_still","ga":"knuffa","sla":"heja","ladda":"veva"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}}]
   },
   "traktorn": {
    "skelett": "traktor",
@@ -3609,7 +3609,7 @@
     "b68": [108,69,-10.8,0,-2],
     "bak": [104,71,-0.0,0,-1]
    },
-   "barn": [{"plats":"barn1","ben":"sits","figur":"s_forare","x":0,"y":0,"rorelser":{"*":"kora"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}}]
+   "barn": [{"plats":"barn1","ben":"sits","figur":"s_forare","x":0,"y":0,"rorelser":{"*":"kora"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}}]
   },
   "rosa": {
    "skelett": "ko",
@@ -3906,7 +3906,7 @@
     "b68": [114,83,-37.1,-1,0],
     "bak": [98,97,-0.0,0,2]
    },
-   "barn": [{"plats":"barn1","ben":"sits1","figur":"t_skytt","x":4,"y":2,"rorelser":{"*":"knuffa_still","ga":"knuffa","sla":"knuffa"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}},{"plats":"barn2","ben":"sits2","figur":"t_eldare","x":0,"y":0,"rorelser":{"*":"mata","sla":"heja"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}}]
+   "barn": [{"plats":"barn1","ben":"sits1","figur":"t_skytt","x":4,"y":2,"rorelser":{"*":"knuffa_still","ga":"knuffa","sla":"knuffa"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}},{"plats":"barn2","ben":"sits2","figur":"t_eldare","x":0,"y":0,"rorelser":{"*":"mata","sla":"heja"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}}]
   },
   "hoskrindan": {
    "skelett": "hoskrindan",
@@ -4271,7 +4271,7 @@
     "b68": [156,105,-49.7,0,-2],
     "bak": [139,118,-90.0,0,-1]
    },
-   "barn": [{"plats":"barn1","ben":"sits1","figur":"s_slangbellepojkarna","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_lass"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}},{"plats":"barn2","ben":"sits2","figur":"s_slangbellepojkarna_2","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_lass"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}},{"plats":"barn3","ben":"sits3","figur":"s_kusk","x":0,"y":0,"rorelser":{"*":"kora"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}}]
+   "barn": [{"plats":"barn1","ben":"sits1","figur":"s_slangbellepojkarna","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_lass"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}},{"plats":"barn2","ben":"sits2","figur":"s_slangbellepojkarna_2","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_lass"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}},{"plats":"barn3","ben":"sits3","figur":"s_kusk","x":0,"y":0,"rorelser":{"*":"kora"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}}]
   },
   "cykelkaren": {
    "skelett": "cykelkaren",
@@ -4422,7 +4422,7 @@
     "b68": [62,44,-44.0,0,-2],
     "bak": [54,50,-90.0,0,-2]
    },
-   "barn": [{"plats":"barn1","ben":"sits","figur":"s_cyklist","x":0,"y":0,"rorelser":{"*":"cykla_still","ga":"cykla","storma":"cykla_storma","sla":"cykla_sla"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}}]
+   "barn": [{"plats":"barn1","ben":"sits","figur":"s_cyklist","x":0,"y":0,"rorelser":{"*":"cykla_still","ga":"cykla","storma":"cykla_storma","sla":"cykla_sla"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}}]
   },
   "cykelkaren_2": {
    "skelett": "cykelkaren",
@@ -4573,7 +4573,7 @@
     "b68": [62,44,-44.0,0,-2],
     "bak": [54,50,-90.0,0,-2]
    },
-   "barn": [{"plats":"barn1","ben":"sits","figur":"s_cyklist_2","x":0,"y":0,"rorelser":{"*":"cykla_still","ga":"cykla","storma":"cykla_storma","sla":"cykla_sla"},"vyer":{"f10":"sida","f22":"sida","f45":"fram","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"bak","b68":"bak","bak":"bak"}}]
+   "barn": [{"plats":"barn1","ben":"sits","figur":"s_cyklist_2","x":0,"y":0,"rorelser":{"*":"cykla_still","ga":"cykla","storma":"cykla_storma","sla":"cykla_sla"},"vyer":{"f10":"sida","f22":"sida","f45":"f45","f68":"fram","fram":"fram","b10":"sida","b22":"sida","b45":"b45","b68":"bak","bak":"bak"}}]
   }
  },
  "kant": {

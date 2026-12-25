@@ -109,7 +109,7 @@ public partial class Stridsprov : Node2D
         AddChild(world);
         world.Attach(_match);
         _world = world;
-        if (scene.StartsWith("riktningar")) SetOut(scene, world);
+        if (scene.StartsWith("riktningar")) SetOut(scene, world, args);
         _followed = args.GetValueOrDefault("folj");
         if (args.TryGetValue("jamnhet", out var ride)) (_ridden, _rideTo) = (world, (int)(Number(ride) * 30));
         Audio.GameAudio.Staged = _match;

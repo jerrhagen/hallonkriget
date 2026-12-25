@@ -44,25 +44,8 @@ public static class DollViews
 /// </summary>
 public static class DollLibrary
 {
-    /// <summary>
-    /// Provet med åtta riktningar (docs/beslut.md): --riktningar=8 läser riggen med bäraren och räfsan som också är ritade snett
-    /// framifrån och snett bakifrån (art/people/attariktningar.py), och --riktningar=4 visar samma två med vyerna de har. Noll annars.
-    /// </summary>
-    public static int Directions { get; } = Array.IndexOf(OS.GetCmdlineUserArgs(), "--riktningar=8") >= 0 ? 8 : Array.IndexOf(OS.GetCmdlineUserArgs(), "--riktningar=4") >= 0 ? 4 : 0;
-
-    // Läser Directions, som därför ska stå före.
-    private static readonly string[] Rigs = Directions == 8
-        ? new[] { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer", "res://art/vilt/vilt", "res://art/people/prov8" }
-        : new[] { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer", "res://art/vilt/vilt" };
+    private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer", "res://art/vilt/vilt" };
     private static readonly string[] ViewNames = DollViews.Names;
-
-    /// <summary>Figuren som visas i provet. Utseendena är ett av varje, så att det som jämförs är vyerna och inget annat.</summary>
-    public static string InTrial(string figure)
-    {
-        if (Directions == 0) return figure;
-        string look = figure.StartsWith("t_barare") ? "t_barare" : figure.StartsWith("s_rafsbrigaden") ? "s_rafsbrigaden" : "";
-        return look == "" ? figure : Directions == 8 ? look + "_8" : look;
-    }
 
     private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets);
 
@@ -441,7 +424,7 @@ public sealed class DollFigure
     /// <summary>Ritad i så många vinklar att den vrids genom en sväng: ekipagen (art/animals/snett.py).</summary>
     public bool AllRound => Pieces[(int)DollView.F22] is not null;
 
-    /// <summary>Ritad också snett framifrån och snett bakifrån: åtta riktningar (provet i art/people/attariktningar.py).</summary>
+    /// <summary>Ritad från sidan, framifrån, bakifrån och snett däremellan: folket vänder sig ett åttondels varv i taget.</summary>
     public bool EightWays => Pieces[(int)DollView.F45] is not null && !AllRound;
 
     /// <summary>Står på två ben, som folk och tomtar. Djur och maskiner är breda.</summary>
