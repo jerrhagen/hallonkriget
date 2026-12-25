@@ -6,6 +6,8 @@ Allt är inspelat ur spelet med `--ljudprov=fil.wav` i tio till sextio sekunder 
 
 Ingen människa har lyssnat. Vad ljuden liknar är prövat med ett nät som känner igen 527 slags ljud (Cnn10, tränat på AudioSet). Det säger om en kråka låter som en kråka, men inte om den är fin att höra på.
 
+**Efter förteckningen (25 december 2026): ljudet i takt med rörelsen.** Arbetets ljud (hammaren, sågen, yxan, spaden, hackan, lien, krattan, stenarna och kopparna) spelas slag för slag, i den bildruta där figuren slår, i stället för i en egen takt. Bygget har fått `hammarslag` och `sagdrag`, ett slag och ett drag i taget, och `hammare` och `sag` hörs bara från den som arbetar inne i ett hus. Skotten hörs när handen släpper. Antalen i tabellerna är från före den ändringen. `--ljudlista` skriver varje ljud med bildruta, plats och tick.
+
 ## Det viktigaste: striden och larmen
 
 | Sak | Prov | Före | Efter |
