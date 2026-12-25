@@ -39,6 +39,9 @@ public static class LightPictures
     /// <summary>Börjar läsa filen på en annan tråd.</summary>
     public static Task<Half?> Begin(string path) => Task.Run(() => Read(path, 1));
 
+    /// <summary>Ett lager i en bildstapel (GroundPatterns), lätt eller fullt.</summary>
+    public static Task<Half?> BeginLayer(string path) => Task.Run(() => Read(path, On ? 1 : 0));
+
     /// <summary>Hela bilden utan de mindre storlekarna, för den som ska räkna om den till en ikon.</summary>
     public static Task<Half?> BeginWhole(string path) => Task.Run(() => Read(path, 0, only: true));
 

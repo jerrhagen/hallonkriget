@@ -31,8 +31,13 @@ public static class WarmStart
         for (int i = 0; i < Pictures.Length; i++)
         {
             // Figurernas ark är det största av alla, och ska börja läsas medan det finns en ledig kärna.
-            if (i == 5) DollLibrary.Begin();
-            View.Pictures.Begin($"res://art/{Pictures[i]}.png");
+            if (i == 5)
+            {
+                DollLibrary.Begin();
+                GroundPatterns.Begin();
+            }
+            string path = $"res://art/{Pictures[i]}.png";
+            if (!GroundPatterns.Holds(path)) View.Pictures.Begin(path);
         }
     }
 }
