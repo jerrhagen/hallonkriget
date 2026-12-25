@@ -166,6 +166,16 @@ public sealed class HouseStand
     // ---- Näten ----
 
     /// <summary>
+    /// Ger en nod sitt nät, som bara den har sedan. En gård har hundratals, och ligger de hos skräpsamlaren när spelet avslutas
+    /// kan motorn krascha i det sista. Därför släpper C# dem redan här.
+    /// </summary>
+    internal static void Give(MeshInstance2D node, Mesh? mesh)
+    {
+        node.Mesh = mesh;
+        mesh?.Dispose();
+    }
+
+    /// <summary>
     /// Huset och sakerna i ett nät, ur arket med storleken size (2×). CUSTOM0 är var i bilden punkten satt innan den lyftes, hur
     /// högt över foten den är och var i sidled: det husets skuggare behöver för fönstren och solen.
     /// </summary>
