@@ -49,7 +49,7 @@ public partial class Stridsprov
             case "nya_ring" or "nya_ring_storgarden":
                 bool theirs = scene != "nya_ring";
                 (string Unit, int Count)[] four = theirs
-                    ? new[] { ("flaskkavalleriet", 2), ("traktorn", 1), ("cykelkaren", 2), ("hoskrindan", 1) }
+                    ? new[] { ("flaskkavalleriet", 1), ("traktorn", 1), ("cykelkaren", 1), ("hoskrindan", 1) }
                     : new[] { ("rosa", 1), ("vedkatapulten", 1), ("honschocktruppen", 4), ("angpiskan", 1) };
                 var ring = new[] { At(-2, -1), At(2, -1), At(2, 2), At(-2, 2) };
                 for (int i = 0; i < 4; i++) _laps.Add(new Lap(Squad((byte)(theirs ? 1 : 0), four[i].Unit, four[i].Count, ring[i], (i * 2 + 2) % 8, Math.Min(four[i].Count, 2)), ring) { Next = i });
@@ -87,5 +87,5 @@ public partial class Stridsprov
         }
     }
 
-    private bool IsThere(Lap lap) => State.People.FirstOrDefault(p => p.Group == lap.Group.Id) is not { } first || first.Tile.Equals(lap.Corners[lap.Next]);
+    private bool IsThere(Lap lap) => State.People.FirstOrDefault(p => p.Group == lap.Group.Id) is not { } first || first.Tile.Equals(lap.Corners[lap.Next]) || _together && lap.Group.Order == GroupOrder.Idle && State.TickCount > 20;
 }
