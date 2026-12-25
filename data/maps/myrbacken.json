@@ -53,7 +53,7 @@
     { "terrain": "scrap_heap", "ellipse": [90, 51, 1, 1], "symmetry": "none" },
     { "terrain": "plum_tree", "ellipse": [36, 53, 2, 1], "rough": 1, "symmetry": "none" },
     { "terrain": "plum_tree", "ellipse": [59, 47, 2, 1], "rough": 1, "symmetry": "none" },
-    { "terrain": "road", "band": [[30, 40], [38, 37], [46, 35], [54, 37], [65, 40]], "symmetry": "none" },
+    { "terrain": "road", "band": [[30, 40], [32, 48], [36, 57], [42, 58], [49, 57], [53, 58], [59, 57], [63, 48], [65, 40]], "symmetry": "none" },
     { "terrain": "meadow", "ellipse": [21, 34, 6, 4], "rough": 3 },
     { "terrain": "forest", "ellipse": [4, 25, 4, 5], "rough": 3 },
     { "terrain": "forest", "ellipse": [4, 37, 4, 4], "rough": 2 },
