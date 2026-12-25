@@ -27,6 +27,7 @@ namespace Hallonkriget.Game;
 /// --lobby=vard och --lobby=adress blir värd eller ansluter genast, med --namn=Kalle och --port=7958. --takt=8 låter
 /// matchen gå åtta gånger fortare (samma i alla fönster).
 /// Argumenten för skärmbilder (Regi.cs) fungerar på båda ställena.
+/// --surfplatta låtsas att datorn är en surfplatta (Tablet.cs), och --latta-bilder läser kartans bilder i halva upplösningen.
 /// --matare=5 mäter fem sekunder, skriver vad en bildruta kostar och avslutar (Matare.cs).
 /// </summary>
 public partial class Spel : Node
@@ -49,6 +50,7 @@ public partial class Spel : Node
         var args = Arguments.Parse();
         // Först i loggen, för den som letar efter ett fel och för tools/provstart.py.
         GD.Print($"Hallonkriget {GameVersion.Current}");
+        LightPictures.Decide(args, Settings.ReadLightPictures());
         View.WarmStart.Begin();
         bool staged = Regi.IsWanted(args);
         if (args.TryGetValue("takt", out var pace)) NetGame.Pace = int.Parse(pace);
@@ -63,6 +65,14 @@ public partial class Spel : Node
         GetTree().Root.SizeChanged += OnScale;
         Settings.Changed += OnScale;
         _data = GameFiles.LoadData();
+        if (Tablet.IsOn)
+        {
+            // Plattans bakåtknapp är Escape (_Notification) och stänger inte spelet.
+            GetTree().QuitOnGoBack = false;
+            AddChild(new Fingers());
+            AddChild(new FrameMeter());
+            AddChild(new ScreenKeyboard());
+        }
 
         // Bara när någon spelar på riktigt: skärmbilder, prov och matcher från kommandoraden frågar inte.
         if (args.TryGetValue("utgavor", out var question)) AddChild(new NewVersion(question));
@@ -102,6 +112,12 @@ public partial class Spel : Node
         Pointer.Forget();
         GetTree().Root.SizeChanged -= OnScale;
         Settings.Changed -= OnScale;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what != NotificationWMGoBackRequest || !Tablet.IsOn) return;
+        foreach (bool down in new[] { true, false }) Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = down });
     }
 
     /// <summary>Materialen i gränssnittet räknas om till skärmens punkter när fönstret eller gränssnittet byter storlek.</summary>

@@ -187,8 +187,10 @@ class Workflows(unittest.TestCase):
 
     def test_a_package_is_uploaded_as_it_is_and_named_as_the_file(self):
         whole = [s for s in self.steps("upload-artifact") if "archive: false" in s]
-        self.assertEqual(len(whole), len(utgava.PACKAGES))
-        for (ending, _), step in zip(sorted(utgava.PACKAGES), sorted(whole, key=lambda s: re.search(r"-(\w+)\.[\w.]+$", s, re.M).group(1))):
+        # Surfplattans apk ligger likadant, men hör inte till utgåvan.
+        endings = sorted([ending for ending, _ in utgava.PACKAGES] + ["android.apk"])
+        self.assertEqual(len(whole), len(endings))
+        for ending, step in zip(endings, sorted(whole, key=lambda s: re.search(r"-(\w+)\.[\w.]+$", s, re.M).group(1))):
             name, path = (re.search(rf"^ *{key}: (.+)$", step, re.M).group(1) for key in ("name", "path"))
             self.assertTrue(path.endswith("-" + ending), path)
             # overwrite tar bort den som heter name, men den nya heter som filen. Annars går det inte att köra om ett jobb.

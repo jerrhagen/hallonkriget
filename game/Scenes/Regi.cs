@@ -20,6 +20,9 @@ namespace Hallonkriget.Game;
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// Fingrar, med --surfplatta (Fingers.cs): f300,400 är ett tryck, f300,400-500,400 ett drag, och ~40 efter den första punkten
+/// håller fingret stilla i 40 bildrutor först (f300,400~40 är alltså ett högerklick). nyp:640,360*2 är två fingrar som går isär
+/// till dubbla avståndet, och nyp:640,360-500,300*1 två som flyttar kartan.
 /// folk:kokerska för musen till någon i bild med det yrket eller den enheten och klickar (grannens med ! före, som --valj). Finns
 /// ingen i bild flyttar sig kameran först.
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
@@ -308,10 +311,20 @@ public partial class Regi : Node
             _steps.Enqueue(() => GetTree().Quit());
             return;
         }
+        if (step.StartsWith("nyp:"))
+        {
+            Pinch(step[4..]);
+            return;
+        }
         bool isPoint = step.Length > 1 && (char.IsDigit(step[1]) || step[1] == '@');
         if (step[0] == 'p' && isPoint)
         {
             _steps.Enqueue(() => Move(Point(step[1..])));
+            return;
+        }
+        if (step[0] == 'f' && isPoint)
+        {
+            Finger(step[1..]);
             return;
         }
         // Tangenterna 1 och 2 är inga punkter: de saknar komma.
@@ -337,6 +350,43 @@ public partial class Regi : Node
         }
         _steps.Enqueue(() => Press(points[^1], button, false, shift));
     }
+
+    /// <summary>Ett finger: 300,400~40-500,400 trycker ner, håller 40 bildrutor och drar.</summary>
+    private void Finger(string step)
+    {
+        var ends = step.Split('-');
+        var start = ends[0].Split('~');
+        var from = Vector2.Zero;
+        _steps.Enqueue(() => { from = Point(start[0]); Touch(0, from, true); });
+        if (start.Length > 1) _steps.Enqueue(() => _pause = int.Parse(start[1]));
+        if (ends.Length > 1)
+            for (int i = 1; i <= 4; i++)
+            {
+                float part = i / 4f;
+                _steps.Enqueue(() => Slide(0, from.Lerp(Point(ends[1]), part)));
+            }
+        _steps.Enqueue(() => Touch(0, ends.Length > 1 ? Point(ends[1]) : from, false));
+    }
+
+    /// <summary>Två fingrar: 640,360-500,300*2 flyttar mitten dit och gör det dubbelt så långt mellan dem.</summary>
+    private void Pinch(string step)
+    {
+        var parts = step.Split('*');
+        var ends = parts[0].Split('-');
+        Vector2 from = Numbers(ends[0]), to = Numbers(ends[^1]), apart = new(90, 40);
+        float wider = float.Parse(parts[1], CultureInfo.InvariantCulture);
+        foreach (int finger in new[] { 0, 1 }) _steps.Enqueue(() => Touch(finger, from + (finger == 0 ? -apart : apart), true));
+        for (int i = 1; i <= 6; i++)
+        {
+            float part = i / 6f;
+            foreach (int finger in new[] { 0, 1 }) _steps.Enqueue(() => Slide(finger, from.Lerp(to, part) + (finger == 0 ? -apart : apart) * Mathf.Lerp(1, wider, part)));
+        }
+        foreach (int finger in new[] { 1, 0 }) _steps.Enqueue(() => Touch(finger, to, false));
+    }
+
+    private void Touch(int finger, Vector2 at, bool down) => Input.ParseInputEvent(new InputEventScreenTouch { Index = finger, Position = ToWindow(at), Pressed = down });
+
+    private void Slide(int finger, Vector2 at) => Input.ParseInputEvent(new InputEventScreenDrag { Index = finger, Position = ToWindow(at) });
 
     private void Press(Vector2 at, MouseButton button, bool down, bool shift = false)
     {

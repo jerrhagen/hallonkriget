@@ -2,6 +2,94 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Stridens egna rörelser, och folk som märker vad som händer (F39)
+
+Aron ville ha "lite mer speciella 'moves' i striderna", bara för synens skull och gärna lite humoristiska. Folket skulle också märka vad som händer runt omkring. Bara vyn är ändrad: `sim/`, `net/` och `data/` är orörda och alla summor lika.
+
+**Hur ofta.** Det vanliga slaget är det vanliga. I en strid med 24 på var sida är ungefär vart sjätte slag något annat, i tre sorter (`game/View/Flourishes.cs`):
+
+| Sort | Av slagen i den striden | Exempel |
+|---|---|---|
+| Ett annat slag | 13 av 100 | bakhand, med skaftet, biljardstöten, med locket, på knä, suggan slänger med trynet, två hugg av gåsen |
+| En konst | ett eller två av 100 | snurrar räfsan, fintar, piruetten, trummar på locket, tittut bakom locket, "tog den?", Rosas svans, föraren hytter med näven |
+| Något roligt | knappt ett av 100: några gånger per strid | volten, runt majstången, ett varv för mycket, tappar mössan, trampar på räfsan, fastnar i marken, hjälmen över ögonen, snodden på tummen, ett nytt ägg, traktorn baktänder, Brunte har fått nog |
+
+Två roliga kommer aldrig inom åtta sekunder i samma strid, och den som står bredvid någon som gör en konst gör ingen själv. Chansen växer medan inget händer, så en liten strid får ofta också sin.
+
+**Reglerna som gäller för den som lägger till en:**
+
+- **Träffen flyttar sig aldrig.** Konsten börjar så mycket tidigare att den träffar när simuleringen räknar slaget. Räcker inte tiden, eller väntar sig hen själv ett slag mitt i, blir det det vanliga. Det roliga ligger helst efter träffen, i pausen, och klipps om hen ska vidare.
+- **Valet räknas ur tick, person och matchens frö,** aldrig ur kameran, klockan eller figurens egen animation, och simuleringens slump rörs inte. Samma strid i 23, 30 och 60 bildrutor i sekunden och med kameran långt bort ger samma konster på samma tick.
+- **Den som håller på att förlora gör inga konster.** Under 40 procents humör slår man bara som vanligt, så att det syns vem det är.
+- **Ingen lämnar sin ruta,** och ansiktet, vapnet och färgen är desamma. Volten görs på stället.
+
+**Pareringar och seger.** Ibland går pareringen nästan fel, någon duckar, och locket darrar eller snurrar. När de andra har gett upp jublar ungefär varannan av segrarna: räfsan i vädret, en snurr till, mössan. Den som är slut som artist pustar ut som förut.
+
+**Djuren och ekipagen** har fått varsin egen sak eller två. Pojkarna på vedkatapulten håller för öronen, och ibland glömmer den ene att släppa armen och åker med upp.
+
+**Det folket märker** (`game/View/Notices.cs` läser händelserna och vädret, `PersonView.Marker.cs` säger vad var och en gör):
+
+- **Regnet:** någon känner efter med handen, någon drar upp kragen, och den som går håller i mössan. När det slutar skakar de av sig.
+- **Ett färdigt hus:** hantlangarna rätar på ryggen med en hand i korsryggen och nickar åt det. De står kvar två sekunder längre än förut, om de inget annat har att göra.
+- **En strid intill:** den som inget har för sig vänder sig dit och tittar, och rycker till när det smäller. Vinner det egna lägret åker mössan upp, annars skakar hen på huvudet. Den som går förbi sneglar.
+- **Ett taget hus:** den som såg det tar sig för munnen. De som tog det jublar.
+- **Den slagne på väg hem** ser sig om en gång och skakar på huvudet. De som står bredvid lyfter på mössan i stället för att vinka.
+- **Den som kör förbi på vägen** får en vink, eller en nick av den som har händerna fulla.
+
+Ingen syssla tar längre tid: allt görs i väntan, eller med bara huvudet och en ledig hand ovanpå gången. `art/people/vantark.py` mäter alla på alla kroppar, och ingen är så stor eller snabb att den ser ut som ett slag.
+
+**Riggen läses rörelse för rörelse.** Med de nya rörelserna växte `folk_rig.json` från 15 till 23 MB, och C#-minnet gick från 203 till 355 MB i menyn. Rörelserna själva var bara en tiondel av det: resten var arbetsminnet för att läsa filen som ett enda dokument, och det blev kvar. Nu läses en rörelse i taget, och en rörelses bildrutor ligger i en enda lista i stället för en var. C#-minnet efteråt, före och efter steget:
+
+| | Menyn | En ny match | Efter två timmar |
+|---|---|---|---|
+| Före | 203 MB | 213 MB | 85 MB |
+| Efter | 102 MB | 112 MB | 114 MB |
+
+Efter två timmar har .NET själv lämnat tillbaka det gamla arbetsminnet, och då syns vad rörelserna kostar: 29 MB. Bildminnet är detsamma på megabytet (346, 368 och 533 MB), och det längsta stoppet för skräpsamlaren också.
+
+**Läsbarheten mäts nu också i rörelse.** `tools/lasbarhet.py` tog bilder av en stillastående strid, och där syns ingen ny rörelse. Med `--bilder=16 --mot=…/game` går striden, och samma ögonblick mäts i två versioner:
+
+| | Folk mot mark | Svagast | Yta | Minst yta |
+|---|---|---|---|---|
+| Före | 26,9 | 20,5 | 63 % | 44 % |
+| Efter | 26,9 | 20,4 | 63 % | 45 % |
+| Om nästan varje slag vore en konst: före | 25,2 | 20,6 | 66 % | 52 % |
+| Om nästan varje slag vore en konst: efter | 25,2 | 20,3 | 65 % | 47 % |
+
+**Det som inte är perfekt:** på långt håll ser man att någon gör något annat, men inte vad. Mössan som åker av och hötjugan som fastnar behöver man vara ganska nära för att uppfatta. I en trång strid täcker folk varandra, och då kan en volt gömma sig bakom ryggen på någon.
+
+Ark: `docs/stilprov/f39-rorelser.jpg` och `docs/stilprov/f39-marker.jpg`.
+
+## 2026-12-25: Surfplattan, vad provet blev (F42)
+
+Spelet går att bygga till Android och startar där. **Ingen har kört det på en riktig platta:** det är provat i Androids emulator, som har en vanlig datorprocessor, och på en dator med `--surfplatta`. Farten på plattan vet vi alltså inget om. Vad som är gjort var, och hur man provar, står i `docs/surfplatta.md`. Hur man installerar står i `docs/installera.md`.
+
+**C# på Android** körs i Mono och inte i samma .NET som på datorn.
+
+- **Reglerna blir desamma.** Samma matcher i Mono och i .NET på samma dator, alla uppdrag och alla kartor, gav samma kontrollsummor. Testerna går nu också på en ARM-maskin i flödet Tester, med samma jämförelse där.
+- **Det går långsammare.** Ett tick tar 2,7 gånger så lång tid i Mono: 0,53 ms i medel och 14 ms som sämst, i en match med fyra gårdar i två timmar på byggdatorn. Taket är 100 ms, så också en mycket långsammare platta hinner med reglerna. Det som kan bli för mycket är bilden.
+- **Bara arm64.** Plattor från före ungefär 2017 går bort. Det finns ingen förkompilering (ReadyToRun) för Mono, så den är avstängd för Android och bara där.
+
+**Minnet** var det farligaste, för Android stänger den app som tar för mycket.
+
+- **Kartans bilder läses i halva upplösningen** på plattan. Ingen egen uppsättning bilder: Godots bildfiler har redan de mindre storlekarna i sig, och den största packas aldrig upp. Bildminnet efter en halvtimme på Hallonbacken gick från 464 till 154 MB, och i menyn från 354 till 103. Hela spelet från 1610 till 1416 MB på datorn; i emulatorn tar en gård ungefär 700.
+- På kartan syns det knappt. En skärm på elva tum med 2000 punkter visar ett hus i ungefär den storleken. Texten, gränssnittet, porträtten och berättelsen är i full upplösning.
+- **Det går att ändra** på plattan under Inställningar, Kartans bilder, och gäller nästa gång spelet startar. På datorn finns raden inte: där är det alltid fulla (`--latta-bilder` provar de lätta).
+
+**Marken var osynlig på Android.** Dess skuggare läste sjutton bilder, och en platta lovar bara sexton. På plattan ligger de nio mönstren i lager i en enda bild, och samma skuggare läser dem därifrån (`GroundPatterns.cs`). På datorn är den oförändrad, eftersom bilden ska vara lika på punkten.
+
+**Musen först.** Den fungerar som på en dator, och allt som har en tangent går att klicka på. Undantagen är genvägar: fem på en gång med skift, och H. Gränssnittet är Stort från början på plattan, så att en knapp är 8 till 10 mm.
+
+**Fingrarna blir en mus** på ett enda ställe (`Fingers.cs`): tryck, håll, dra, två fingrar, nyp. Resten av spelet vet inget om fingrar. Det är med flit det minsta: en riktig pekstyrning är ett eget gränssnitt, och listan över den står i `docs/surfplatta.md`. Jag skulle inte börja på den förrän provet har visat att plattan orkar.
+
+**Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
+
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+
+**Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
+
+**Datorn är oförändrad.** `sim/`, `net/` och `data/` är inte rörda. Skärmbilder från main och från grenen är lika på varje punkt.
+
 ## 2026-12-25: Den sista balansen (F7a, tredje delen), regelversion 28
 
 Fyra saker bestämdes i slutrundan (nedan): den som följer rådgivaren ska kunna vinna, en grupp ska stanna där den ställts, småreglerna ur femte speltestet, och Hallonbackens svaga plats. Här står vad det blev och vad mätningarna gav.

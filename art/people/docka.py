@@ -260,6 +260,16 @@ class Rorelse:
     hallen: tuple = ()        # bara kroppar med någon som håller sitt verktyg så behöver rörelsen
     framfor: dict = field(default_factory=dict)  # vy -> armarna ("F", "B", "FB") som ritas framför allt annat
     ordning: dict = field(default_factory=dict)  # vy -> platserna i ritordning, när rörelsen behöver en annan än skelettets
+    varv: tuple = ()          # så många åttondels varv är hen vriden i var bildruta: den som snurrar runt (konster.py)
+    tecken: tuple = ()        # (bildruta, namn): något hörs eller syns just då (PersonView.Konster.cs)
+    stang: float = 0          # snurrar runt något som står så långt framför hen, i stället för på fläcken
+    efter: object = None      # efter(pose, t) när posen är klar, i alla vyer: det som lossnat (mössan i backen) och hela figurens volt
+    sist: tuple = ()          # platserna som ritas framför allt annat när man inte ser hen bakifrån: mössan i handen
+    slagen: tuple = ()        # bara kroppar med någon som slår så behöver rörelsen
+
+    def i_ordning(self, sk: "Skelett", vy: str) -> list:
+        o = self.ordning.get(vy) or sk.ordning[vy]
+        return [x for x in o if x not in self.sist] + [x for x in o if x in self.sist] if self.sist and vy not in ("bak", "b45") else o
 
 
 class Rigg:
@@ -299,7 +309,10 @@ class Rigg:
             ut = []
             for i in range(r.bilder):
                 p = Pose(self.skelett[skelett], vy)
-                r.rita(p, i / r.bilder if r.om else i / max(1, r.bilder - 1))
+                t = i / r.bilder if r.om else i / max(1, r.bilder - 1)
+                r.rita(p, t)
+                if r.efter:
+                    r.efter(p, t)
                 ut.append(p)
             self._poser[nyckel] = ut
         return self._poser[nyckel]
@@ -322,7 +335,7 @@ class Rigg:
                 if any("andra" in f.delar["sida"] for f in self.figurer.values() if f.skelett == n and f.hall == "vapen"):
                     behovs.add("vapen_lock")
             for rn, r in self.rorelser[n].items():
-                if r.hallen and not behovs & set(r.hallen):
+                if r.hallen and not behovs & set(r.hallen) or r.slagen and not any(f.slag in r.slagen for f in self.figurer.values() if f.skelett == n):
                     continue
                 takt, _, hall = rn.partition("_")
                 if takt in ("ga", "lunka", "spring", "vila") and hall and hall not in behovs:
@@ -350,8 +363,14 @@ class Rigg:
                     q["ben"] = [b for b in r.ben if b in sk.ben[r.vyer[0]]]
                 if r.framfor:
                     q["framfor"] = r.framfor
-                if r.ordning:
-                    q["ordning"] = r.ordning
+                if r.ordning or r.sist:
+                    q["ordning"] = {vy: r.i_ordning(sk, vy) for vy in r.vyer if vy in sk.ben and (r.sist or vy in r.ordning)}
+                if r.varv:
+                    q["varv"] = list(r.varv)
+                if r.stang:
+                    q["stang"] = round(r.stang, 1)
+                if r.tecken:
+                    q["tecken"] = [list(t) for t in r.tecken]
                 for vy in r.vyer:
                     if vy in sk.ben:
                         q[vy] = [[_kort(p.v[k]) for k in q.get("ben", sk.ben[vy])] for p in self.poser(n, rn, vy)]
@@ -434,7 +453,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
     if vy not in r.vyer:
         vy = "sida"
     p = rigg.poser(f.skelett, over or under, vy)[bild % r.bilder]
-    ordning = r.ordning.get(vy) or sk.ordning[vy]
+    ordning = r.i_ordning(sk, vy)
     if over:
         gest, p = p, copy.deepcopy(rigg.poser(f.skelett, under, vy)[0])
         for b in r.ben:

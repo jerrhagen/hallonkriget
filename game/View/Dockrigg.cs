@@ -60,7 +60,7 @@ public static class DollLibrary
         if (_reading is not null) return;
         _reading = Task.Run(Load);
         // Arken är det som tar längst tid. Heter de något annat i riggen läses de när det syns.
-        foreach (var rig in Rigs) ResourceLoader.LoadThreadedRequest($"{rig}@2x.png");
+        foreach (var rig in Rigs) Pictures.Begin($"{rig}@2x.png");
     }
 
     /// <summary>Väntar på riggen och hämtar arken. Bilderna rörs bara på huvudtråden.</summary>
@@ -90,8 +90,10 @@ public static class DollLibrary
         var sheets = new List<DollSheet>();
         foreach (var rig in Rigs)
         {
-            // Som bytes: att göra text av sex megabyte tar lika lång tid som att tolka dem.
-            using var doc = JsonDocument.Parse(FileAccess.GetFileAsBytes(rig + "_rig.json"));
+            // Som bytes: att göra text av tjugo megabyte tar lika lång tid som att tolka dem. Rörelserna är nästan allt, och de tolkas
+            // en i taget (ReadSkeleton): som ett enda dokument tog filen över hundra megabyte till, och de blev kvar i .NET:s förråd.
+            var file = Split(FileAccess.GetFileAsBytes(rig + "_rig.json"));
+            using var doc = JsonDocument.Parse(Join(file, except: "skelett"));
             var root = doc.RootElement;
             var sheet = new DollSheet($"{rig[..rig.LastIndexOf('/')]}/{root.GetProperty("atlas").GetString()}");
             sheets.Add(sheet);
@@ -110,11 +112,57 @@ public static class DollLibrary
             }
 
             var skeletons = new Dictionary<string, DollSkeleton>();
-            foreach (var s in root.GetProperty("skelett").EnumerateObject()) skeletons[s.Name] = ReadSkeleton(s.Value);
+            foreach (var (name, json) in Split(file.Find(p => p.Name == "skelett").Json)) skeletons[name] = ReadSkeleton(json);
             foreach (var f in root.GetProperty("figurer").EnumerateObject())
                 figures[f.Name] = ReadFigure(f.Name, f.Value, skeletons, own);
         }
         return new Library(figures, parts, sheets);
+    }
+
+    /// <summary>
+    /// Ett objekts namn, och var i filen vart och ett av dess värden står. Räknar bara klamrar: att läsa alla tal för att hitta var nästa
+    /// rörelse börjar tog en halv sekund. Riggarnas namn är id:n, så det finns aldrig ett citattecken i en text.
+    /// </summary>
+    private static List<(string Name, ReadOnlyMemory<byte> Json)> Split(ReadOnlyMemory<byte> json)
+    {
+        var values = new List<(string, ReadOnlyMemory<byte>)>();
+        var s = json.Span;
+        int depth = 0, start = 0;
+        string? name = null;
+        for (int i = 0; i < s.Length; i++)
+        {
+            byte c = s[i];
+            if (c == '"')
+            {
+                int end = i + 1 + s[(i + 1)..].IndexOf((byte)'"');
+                if (depth == 1) name ??= System.Text.Encoding.UTF8.GetString(s[(i + 1)..end]);
+                i = end;
+            }
+            else if (c is (byte)'{' or (byte)'[') depth++;
+            else if (c is (byte)'}' or (byte)']') depth--;
+            else if (c == ':' && depth == 1) start = i + 1;
+            if (name is null || c == '"' || !(c == ',' && depth == 1 || depth == 0)) continue;
+            values.Add((name, json[start..i]));
+            name = null;
+        }
+        return values;
+    }
+
+    /// <summary>Objektet igen, utan ett av värdena.</summary>
+    private static ReadOnlyMemory<byte> Join(List<(string Name, ReadOnlyMemory<byte> Json)> values, string except)
+    {
+        var json = new System.Buffers.ArrayBufferWriter<byte>();
+        using var writer = new Utf8JsonWriter(json);
+        writer.WriteStartObject();
+        foreach (var (name, value) in values)
+        {
+            if (name == except) continue;
+            writer.WritePropertyName(name);
+            writer.WriteRawValue(value.Span, skipInputValidation: true);
+        }
+        writer.WriteEndObject();
+        writer.Flush();
+        return json.WrittenMemory;
     }
 
     /// <summary>Delarnas mörka kanter, för vyn på håll: egna bilder i en egen liten atlas (se kanter i docka.py).</summary>
@@ -134,8 +182,11 @@ public static class DollLibrary
         return edges;
     }
 
-    private static DollSkeleton ReadSkeleton(JsonElement e)
+    private static DollSkeleton ReadSkeleton(ReadOnlyMemory<byte> json)
     {
+        var values = Split(json);
+        using var doc = JsonDocument.Parse(Join(values, except: "rorelser"));
+        var e = doc.RootElement;
         var sk = new DollSkeleton();
         var slotBone = new Dictionary<string, string>();
         foreach (var p in e.GetProperty("plats").EnumerateObject()) slotBone[p.Name] = p.Value.GetString()!;
@@ -164,10 +215,11 @@ public static class DollLibrary
             foreach (var b in other.GetProperty("ben").EnumerateObject()) moved[index[b.Name]] = new Vector2(b.Value[0].GetSingle(), b.Value[1].GetSingle());
             sk.Mirrors[view] = whole with { Rest = moved, Slots = ReadSlots(other.GetProperty("ordning"), slotBone, index, view == 0) };
         }
-        foreach (var m in e.GetProperty("rorelser").EnumerateObject())
+        foreach (var (name, value) in Split(values.Find(v => v.Name == "rorelser").Json))
         {
-            var motion = sk.Motions[m.Name] = ReadMotion(m.Name, m.Value, sk.Views);
-            if (!m.Value.TryGetProperty("ordning", out var own)) continue;
+            using var one = JsonDocument.Parse(value);
+            var motion = sk.Motions[name] = ReadMotion(name, one.RootElement, sk.Views);
+            if (!one.RootElement.TryGetProperty("ordning", out var own)) continue;
             for (int view = 0; view < DollViews.Count; view++)
                 if (own.TryGetProperty(ViewNames[view], out var order)) motion.Slots[view] = ReadSlots(order, slotBone, sk.Views[view]!.Index, view == 0);
         }
@@ -221,21 +273,23 @@ public static class DollLibrary
             Hit = e.TryGetProperty("slag", out var s) ? s.GetInt32() : -1,
             Beat = Audio.GameAudio.BeatOf(name),
             Fps = e.TryGetProperty("fart", out var f) ? f.GetSingle() : 12,
+            Turns = e.TryGetProperty("varv", out var turns) ? System.Array.ConvertAll(System.Linq.Enumerable.ToArray(turns.EnumerateArray()), k => k.GetInt32()) : null,
+            Pivot = e.TryGetProperty("stang", out var pole) ? pole.GetSingle() : 0,
+            Cues = e.TryGetProperty("tecken", out var cues) ? System.Array.ConvertAll(System.Linq.Enumerable.ToArray(cues.EnumerateArray()), c => (c[0].GetInt32(), c[1].GetString()!)) : System.Array.Empty<(int, string)>(),
         };
         for (int view = 0; view < DollViews.Count; view++)
         {
             if (!e.TryGetProperty(ViewNames[view], out var frames)) continue;
-            var all = new DollBone[frames.GetArrayLength()][];
-            int i = 0;
+            int i = 0, bonesEach = bones[view]!.Index.Count;
             var index = bones[view]!.Index;
+            var all = new DollBone[frames.GetArrayLength() * bonesEach];
             foreach (var frame in frames.EnumerateArray())
             {
-                var pose = new DollBone[only is null ? frame.GetArrayLength() : index.Count];
                 int j = 0;
-                foreach (var b in frame.EnumerateArray()) pose[only is null ? j++ : index[only[j++]]] = ReadBone(b);
-                all[i++] = pose;
+                foreach (var b in frame.EnumerateArray()) all[i + (only is null ? j++ : index[only[j++]])] = ReadBone(b);
+                i += bonesEach;
             }
-            m.Poses[view] = all;
+            m.Poses[view] = new DollPoses(all, bonesEach);
             if (only is not null)
             {
                 m.Moves[view] = new bool[index.Count];
@@ -331,6 +385,20 @@ public readonly record struct DollPiece(DollPart Part, float Scale, Vector2 Offs
 
 public readonly record struct DollBone(float Rotation, Vector2 Offset, Vector2 Scale);
 
+/// <summary>
+/// En rörelses bildrutor i en vy, efter varandra i en enda lista. Med en lista per bildruta blev det tvåhundratusen ting för
+/// skräpsamlaren att gå igenom.
+/// </summary>
+public sealed class DollPoses
+{
+    private readonly DollBone[] _all;
+    private readonly int _bones;
+
+    public DollPoses(DollBone[] all, int bones) => (_all, _bones) = (all, bones);
+
+    public System.ReadOnlySpan<DollBone> this[int frame] => new(_all, frame * _bones, _bones);
+}
+
 /// <summary>En plats i ritordningen. Far är armen och benet på bortre sidan, som ritas mörkare.</summary>
 public readonly record struct DollSlot(string Name, int Bone, bool Far);
 
@@ -375,7 +443,16 @@ public sealed class DollMotion
     /// <summary>Bildrutan där slaget träffar eller skottet går, eller -1.</summary>
     public int Hit { get; init; }
     public float Fps { get; init; }
-    public DollBone[]?[]?[] Poses { get; } = new DollBone[]?[]?[DollViews.Count];
+
+    /// <summary>Så många åttondels varv hen är vriden i var bildruta: den som snurrar runt i slaget. Null för alla andra.</summary>
+    public int[]? Turns { get; init; }
+
+    /// <summary>Snurrar runt något som står så långt framför hen (skaftet i marken) i stället för på fläcken.</summary>
+    public float Pivot { get; init; }
+
+    /// <summary>Det som ska höras eller synas i en viss bildruta: mössan landar, tänderna fastnar i marken (PersonView.Konster.cs).</summary>
+    public (int Frame, string Name)[] Cues { get; init; } = System.Array.Empty<(int, string)>();
+    public DollPoses?[] Poses { get; } = new DollPoses?[DollViews.Count];
 
     /// <summary>För en gest: benen den rör, per vy. Null för en hel rörelse.</summary>
     public bool[]?[] Moves { get; } = new bool[]?[DollViews.Count];

@@ -20,7 +20,7 @@ public partial class PauseSign : PanelContainer
         AddThemeStyleboxOverride("panel", Style.Nine("pratbubbla"));
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         row.AddThemeConstantOverride("separation", 8);
-        AddChild(row.With(Style.Text("Paus", Style.HeadSize, Style.Red, Style.Head), Style.Small("Mellanslag fortsätter")));
+        AddChild(row.With(Style.Text("Paus", Style.HeadSize, Style.Red, Style.Head), Style.Small(Tablet.Say("Mellanslag fortsätter", "Pilen här ovanför fortsätter"))));
     }
 
     public override void _Process(double delta) => Visible = _hud.Match is { Speed: 0, IsNetwork: false } && !_hud.IsReplay && !_hud.Blocked && !_hud.NewsOpen && !_hud.IsOpening;
