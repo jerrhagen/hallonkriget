@@ -200,8 +200,8 @@
           "Alla bärare har något i famnen, och ändå ligger det {vara} kvar vid {byggnad} som bygget behöver. Fler bärare."
         ],
         "hinner_inte": [
-          "{byggnad} gör {material} så fort den hinner, och bygget får vänta ändå. Det ligger {vara} på hög. Bygg en till.",
-          "Det finns gott om {vara}, men {material} fattas. {byggnad} hinner inte mer än så här, det hörs ända ut. Bygg en till."
+          "{byggnad} gör {material} så fort den hinner, och bygget får vänta ändå. Det ligger {vara} på hög. Bygg en till och utbilda en {yrke}.",
+          "Det finns gott om {vara}, men {material} fattas. {byggnad} hinner inte mer än så här. Det behövs en till, och en {yrke} som står i den."
         ]
       }
     },
@@ -421,8 +421,8 @@
           "{byggnad} har {vara} liggande, men samtliga bärare är upptagna. Bygget väntar. Förstärkning behövs."
         ],
         "hinner_inte": [
-          "Bygget väntar på {material}. {byggnad} går för fullt, och ändå ligger det {vara} på hög. Bygg en till. Det är en order.",
-          "Det ligger {vara} på hög, och {material} fattas. {byggnad} räcker inte till. Bygg en till. Jag har räknat."
+          "Bygget väntar på {material}. {byggnad} går för fullt, och ändå ligger det {vara} på hög. Bygg en till och utbilda en {yrke}.",
+          "Det ligger {vara} på hög, och {material} fattas. {byggnad} räcker inte till. Det behövs en till, med en {yrke} på sin post. Jag har räknat."
         ]
       }
     },

@@ -129,14 +129,26 @@ public class ShortageTests
         // Sjätte speltestet: sågen gick för fullt med timret på hög bakom sig, och sju byggen väntade på brädor i sju minuter.
         // Spelaren hittade felet genom att klicka på huset. Ingen sade att det behövdes en såg till.
         var (farm, saw, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
         var advisor = new Advisor(Lines(faction), 0);
         var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm));
         Assert.Contains("en till", said[0].Text);
         Assert.Contains("brädor", said[0].Text);
         Assert.Contains("timmer", said[0].Text);
         Assert.Contains(saw.Def.Name, said[0].Text);
+        // En såg till utan sågare är sex brädor och tre sten till ingen nytta.
+        Assert.Contains("sågare", said[0].Text);
         Assert.Equal(saw.Id, said[0].House);
         Assert.Equal(ShortageKind.Overloaded, advisor.Shortage?.Kind);
+    }
+
+    [Fact]
+    public void NobodyIsAskedForASecondSawBeforeAnyoneCanBeTaughtToUseIt()
+    {
+        // Den låtsade nybörjaren fick rådet i femte minuten på Grannarna, byggde en såg som stod tom hela matchen, och vann 36
+        // procent i stället för 52.
+        var (farm, _, _, _) = Stuck();
+        Assert.Empty(Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm)));
     }
 
     [Fact]
@@ -156,7 +168,7 @@ public class ShortageTests
             if (tick++ / 50 % 4 == 0) saw.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("brador"), 2) });
         });
         Assert.NotEmpty(said);
-        Assert.All(said, r => Assert.Contains("en till", r.Text));
+        Assert.All(said, r => Assert.Contains("sågare", r.Text));
     }
 
     [Fact]
@@ -164,8 +176,10 @@ public class ShortageTests
     {
         // Den är utstakad, eller står klar och väntar på sin sågare. Då är rådet redan följt.
         var (farm, _, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
         farm.Place("sagboden", 32, 5);
-        Assert.Empty(Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm)));
+        var said = Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () => Swamp(farm));
+        Assert.DoesNotContain(said, r => r.Text.Contains("sågare"));
     }
 
     [Fact]
@@ -173,13 +187,14 @@ public class ShortageTests
     {
         // Allt timmer som finns ligger i sågen. En såg till hade delat på det.
         var (farm, saw, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
         var said = Run(farm, new Advisor(Lines(), 0), Advisor.SitePatience + Advisor.Grace + 800, () =>
         {
             Empty(farm, "brador");
             Empty(farm, "timmer");
             if (saw.InputCount(farm.G("timmer")) == 0) saw.PutInput(farm.G("timmer"));
         });
-        Assert.DoesNotContain(said, r => r.Text.Contains("hög"));
+        Assert.DoesNotContain(said, r => r.Text.Contains("sågare"));
     }
 
     [Fact]

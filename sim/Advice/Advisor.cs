@@ -381,7 +381,8 @@ public sealed class Advisor
             text = text.Replace("{vara}", s.Data.Goods[extra].Name.ToLowerInvariant()).Replace("{hus}", MissingMaker(s, extra)!.Name);
         if (kind == WarningKind.SiteWaits)
             text = text.Replace("{vara}", s.Data.Goods[_shortage!.Good].Name.ToLowerInvariant()).Replace("{material}", s.Data.Goods[_shortage.Material].Name.ToLowerInvariant())
-                .Replace("{kalla}", _shortage.Source?.Def.Name).Replace("{annat}", _shortage.Other?.Def.Name);
+                .Replace("{kalla}", _shortage.Source?.Def.Name).Replace("{annat}", _shortage.Other?.Def.Name)
+                .Replace("{yrke}", _shortage.House.Def.Worker is { } worker ? s.Data.Professions[s.Data.ProfessionIndex(worker)].Name.ToLowerInvariant() : null);
         if (IsNews(kind)) (_news, _newsSaid) = (null, s.TickCount);
         return new Remark(s.TickCount, text, kind);
     }
@@ -635,6 +636,8 @@ public sealed class Advisor
         _shortage = _chain.Update(s, _player, SitePatience);
         // Hinner bärarna inte med behövs det fler, och de kommer ur Lillstugan. Säger CarriersBusy det redan räcker det.
         if (_shortage is { Kind: ShortageKind.NotFetched } && (!more || !school || found[(int)WarningKind.CarriersBusy].On)) _shortage = null;
+        // Ett hus till behöver en arbetare till, och hen kommer också därifrån. Innan dess kostar huset bara brädor.
+        if (_shortage is { Kind: ShortageKind.Overloaded } && !school) _shortage = null;
         if (_shortage is { } shortage) found[(int)WarningKind.SiteWaits] = (true, 1, shortage.House.Id, -1);
     }
 
