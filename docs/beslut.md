@@ -2,7 +2,23 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Allt folk och alla soldater åt åtta håll (F36, första delen)
+
+Aron såg provet och gick längre än domen: "Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" och "bry dig inte om kostnaden utan gör det som blir bäst." Alla 94 figurer i båda lägren har nu fem vyer, och speglade blir det åtta håll. Växeln `--riktningar` och provets egen lilla atlas är borta: det finns ett sätt. Bild: `docs/stilprov/f36-folket.jpg`.
+
+- **Var och en vrids ett åttondels varv i taget** när hen svänger, från den vy hen är i till nästa, så att ingen byter bild i ett hopp. Rörelserna räknas ut ur sidovyn och framvyn ihop (`art/people/halvprofil.py`), så en ny rörelse får sina sneda vyer av sig själv.
+- **Soldaterna vrids också i strid:** ansats, slag, träff och parering, och slangbellan siktar åt det håll stenen flyger.
+- **Räfsan hoppar inte längre.** Rakt framifrån och bakifrån ligger den på axeln när soldaten går och hålls i båda händerna när hen slåss, som från sidan. Det var de gamla vyerna som ritades om.
+- **Arbetet vid huset är kvar i sidovy.** Den som kommer gående snett vrider sig ett steg i taget till sidan och börjar arbeta först när hen står rätt, i stället för att slå om mitt i steget.
+- **De som sitter på ett ekipage** (förare, ryttare, cyklister) vrids snett med det. Händerna följer styret och ratten. Tomtarna på julafton och mannen som jagar sin hatt har också fått vyerna.
+
+**Vad det kostar.** Bilderna tar 524 MB mot 486 i en stor match, och rörelserna 24 MB till i minnet. Ritade ting per bildruta är desamma, och första bilden kommer lika fort.
+
+**Kvar:** djuren har fortfarande tre vyer. De kommer i andra delen.
+
 ## 2026-12-25: Åtta riktningar för folket, ett prov (F33, tredje delen)
+
+*Provets växel och atlas är borta sedan F36 (avsnittet ovanför).*
 
 Aron frågade: "Skulle vi tjäna på att till och med ha 8 riktningar på alla enheter? Är det konventionellt i denna typen av spel?" Ja, det är det vanliga i äldre strategispel, och Knights and Merchants ritar sina figurer åt åtta håll. Hos oss har reglerna redan åtta riktningar, men folket är ritat i tre vyer (sidan, framifrån och bakifrån), och den som går snett visas från sidan.
 
