@@ -111,7 +111,7 @@ public partial class GameAudio : Node
     private double _recordLeft;
     private ulong _recordFrom;
 
-    /// <summary>--ljudlista skriver varje ljud med bildrutan och platsen i bild, för att jämföra en film med det som hörs.</summary>
+    /// <summary>--ljudlista skriver varje ljud med bildrutan, platsen i bild och matchens tick, för att jämföra en film med det som hörs.</summary>
     private bool _lists;
 
     /// <summary>Så många sekunder skrivs ut per ljud i slutet av ett ljudprov.</summary>
@@ -501,7 +501,7 @@ public partial class GameAudio : Node
         if (_lists)
         {
             var on = at is { } p ? GetViewport().CanvasTransform * View.Lay.Point(p) : Vector2.Zero;
-            GD.Print(string.Create(CultureInfo.InvariantCulture, $"Ljud {Godot.Engine.GetFramesDrawn()} {name} {on.X:F0},{on.Y:F0}"));
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"Ljud {Godot.Engine.GetFramesDrawn()} {name} {on.X:F0},{on.Y:F0} tick {_listener?.Match.State.TickCount ?? 0}"));
         }
         if (_recorder is null) return;
         if (!_played.TryGetValue(name, out var times)) _played[name] = times = new List<double>();
