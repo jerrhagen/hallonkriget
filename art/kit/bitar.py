@@ -22,13 +22,13 @@ delar på. Måtten till spelet hamnar i husmatt.json (husmatt.py).
 from __future__ import annotations
 
 import io
-import math
 from dataclasses import dataclass, field
 
 import numpy as np
 from PIL import Image
 
 from kit import liv
+from kit.packa import packa
 
 MARK, HUS, SAK = "mark", "hus", "sak"
 
@@ -182,54 +182,6 @@ def synlig(im: Image.Image, minst: int = 5) -> tuple[int, int, int, int] | None:
         return None
     x0, y0 = max(0, kolumner[0] - 1), max(0, rader[0] - 1)
     return int(x0), int(y0), int(min(a.shape[1], kolumner[-1] + 2) - x0), int(min(a.shape[0], rader[-1] + 2) - y0)
-
-
-def packa(rutor: list[tuple[int, int]], luft: int = 4) -> tuple[tuple[int, int], list[tuple[int, int]]]:
-    """Lägger rutorna så tätt det går i en bild med jämna fyrtal till sidor. Lika varje gång."""
-    if not rutor:
-        return (4, 4), []
-    ordning = sorted(range(len(rutor)), key=lambda i: (-rutor[i][1], -rutor[i][0], i))
-    bred = max(w for w, _ in rutor) + 2 * luft
-    yta = sum((w + luft) * (h + luft) for w, h in rutor)
-    bast = None
-    for full in sorted({max(bred, 4 * math.ceil(math.sqrt(yta) * k / 4)) for k in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.45, 1.6)} | {4 * math.ceil(bred / 4)}):
-        kant = [(0, full, luft)]                  # (x, bredd, hur långt ner det är fullt)
-        lagen: dict[int, tuple[int, int]] = {}
-        for i in ordning:
-            w, h = rutor[i][0] + luft, rutor[i][1] + luft
-            val = None
-            for k in range(len(kant)):
-                x, kvar, y, j = kant[k][0], w, 0, k
-                if x + w + luft > full + luft:
-                    break
-                while kvar > 0 and j < len(kant):
-                    y = max(y, kant[j][2])
-                    kvar -= kant[j][1]
-                    j += 1
-                if kvar <= 0 and (val is None or (y + h, x) < val[:2]):
-                    val = (y + h, x, y)
-            if val is None:
-                break
-            _, x, y = val
-            lagen[i] = (x + luft // 2, y)
-            ny = []
-            for kx, kw, ky in kant:
-                if kx + kw <= x or kx >= x + w:
-                    ny.append((kx, kw, ky))
-                    continue
-                if kx < x:
-                    ny.append((kx, x - kx, ky))
-                if kx + kw > x + w:
-                    ny.append((x + w, kx + kw - x - w, ky))
-            ny.append((x, w, y + h))
-            kant = sorted(ny)
-        if len(lagen) < len(rutor):
-            continue
-        hog = 4 * math.ceil(max(y for *_, y in kant) / 4)
-        if bast is None or full * hog < bast[0]:
-            bast = (full * hog, (full, hog), lagen)
-    _, matt, lagen = bast
-    return matt, [lagen[i] for i in range(len(rutor))]
 
 
 @dataclass

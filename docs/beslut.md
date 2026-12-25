@@ -4,10 +4,11 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-25: Husen står på egen grund i backen (F32)
 
-Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
+Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` (foten utan och med taket), `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
 
 - **Marken i bild ändras aldrig.** Vyn läser marken som den låg från början (`GameMap.NaturalHeightAt`), också under tomten och på minikartan. Backen går alltså rakt genom gården, och det finns ingen kant att rita: ingen mur, ingen skuren slänt och ingen trappa i backen. `Terrace.cs`, `terrass.py` och remsorna är borttagna.
-- **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Husets nivå är marken där den är högst runt väggarna, så foten är låg på ena sidan och hög där backen faller undan. Dörren får sitta högst 24 världspixlar över marken. Är backen brantare än så är huset i stället lite ingrävt på uppsidan, och gräset går då upp över väggens nederkant.
+- **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Husets nivå är marken där den är högst runt väggarna, så foten är låg på ena sidan och hög där backen faller undan. Dörren får sitta högst 24 världspixlar över marken.
+- **Foten blir högst en tredjedel av väggens höjd** (uppföljningen samma dag). I en brantare backe sitter huset i stället lite ner i den på den höga sidan, som en souterräng, och gräset går upp på väggen där. Dörren går före: gräset får aldrig kapa den. Mätt på åtta slags hus i de tre brantaste lägena på Myrbacken, 60 fötter: 48 är inom en tredjedel, och i de andra 12 håller dörren emot. Högst är Torpets ladugård, 65 procent av väggen mot 77 utan taket, och smedjan gick från 57 till 45. Vedbodens fot, som var högre än själva väggen, är nu en tredjedel. Ett lägre tak provades och såg sämre ut: gräset gick snett över tröskeln och kapade stugans trappa.
 - **Varje hus för sig.** Ladugården och silon, kvarnen och dess bod, stugan och skjulet, logen, snickarboden, slakteriet och uppfinnarverkstan med sina utbyggnader har var sin grund på var sin höjd. Boden, kvarnen och mjölkpallen står på plintar i stället för en hel fot.
 - **Allt annat står på marken just där det står:** travar, kärror, tunnor, djur, varor. Det som är brett (staket, bänkar, virke) följer marken i sidled. Långbordet vid kafferepet gör också det. På plintar såg det ut som ett hus utan väggar.
 - **Vid dörren högst två stenar.** De ligger bara där dörren sitter högre än marken.
@@ -15,15 +16,14 @@ Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligg
 - **Bygget börjar med grunden.** Simuleringen jämnar marken på samma tid som förut, men i bild är det foten som muras från det lägsta hörnet tills den är plan. Texten vid musen säger "Hantlangarna lägger grunden först". Ställningen, stegen och högarna står på marken. Rivningen och raset går samma väg baklänges.
 - **Det som hör till huset följer huset:** skuggan blir längre där foten är hög, lyktan och ljuset i fönstren sitter kvar, röken kommer ur skorstenen, och den som går in går uppför stenarna. Kritstrecket kring ett valt hus, den röda ramen när ett hus är på väg att tas och huset man håller på att placera följer marken.
 - **Bilden och reglerna är överens.** Var det är för brant att bygga har alltid avgjorts av marken som den låg från början (`NaturalSlopeAt`), och det är nu den man ser. Förut kunde man se en brant slänt intill ett hus där det gick att bygga.
-- **Reglerna är orörda.** `sim/`, `net/` och `data/` har inte ändrats, och kontrollsummorna ur 20 matcher (`prestanda summor`) är desamma före och efter.
+- **Reglerna är orörda.** Kontrollsummorna ur 20 matcher (`prestanda summor`) är desamma före och efter. I `data/` har bara två meningar i handboken ändrats: hantlangarna lägger en grund, de jämnar inte tomten.
 - *På köpet:* trädets krona vid kafferepet försvann i bygget strax innan det var klart. Det gör den inte längre.
 
-**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: en bildruta på långt håll 4,8 och 4,9 ms utan ritandet, 6 986 och 7 095 ritade ting, 1 588 och 1 697 ritanrop, bilderna 446 och 449 MB (målet är 450), hela programmet 1 622 och 1 615 MB. Bilderna är alltså precis under målet, och nästa steg som lägger till bilder behöver ta bort lika mycket.
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: en bildruta på långt håll 4,8 och 4,9 ms utan ritandet, 6 986 och 7 095 ritade ting, 1 588 och 1 697 ritanrop, bilderna 446 och 449 MB, hela programmet 1 622 och 1 615 MB. I uppföljningen packades husens ark tätare (`art/kit/packa.py`), och bilderna är nu 432 MB. Bitarna är desamma, bildpunkt för bildpunkt; det som försvann var tom yta, mest i arken med de rörliga delarna.
 
 **Det som skaver.**
 
-- I de allra brantaste lägena är foten nästan en halv våning hög på ena sidan. Det är rätt så som ett hus står, men det syns att huset står på sten. I en vanlig match är de flesta tomter så plana att foten knappt syns.
-- Handboken säger att hantlangarna jämnar tomten (`data/handboken.json`). Det stämmer med reglerna men inte riktigt med bilden. `data/` skulle vara orört här, så meningen är kvar.
+- Där dörren sitter på den höga sidan av en mycket brant tomt är foten fortfarande hög i andra änden (Storgårdens kök och smedja, Torpets ladugård). Lägre går inte utan att gräva ner dörren eller spegelvända huset. I en vanlig match är de flesta tomter så plana att foten knappt syns.
 
 ## 2026-12-25: Ljudet för det nya (F31)
 

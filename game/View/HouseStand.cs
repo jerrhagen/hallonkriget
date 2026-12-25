@@ -25,11 +25,20 @@ public sealed class HouseStand
     /// <summary>Så högt över marken får dörren sitta, i världspixlar: en farstutrappa på två stenar. Ligger marken bakom huset ännu högre är huset lite ingrävt där.</summary>
     private const float DoorUp = 24;
 
+    /// <summary>
+    /// Så stor del av väggens höjd får foten bli där den är som högst. I en brantare backe sitter huset i stället lite ner i den
+    /// på den höga sidan, som en souterräng, och gräset går upp på väggen där.
+    /// </summary>
+    private const float FootShare = 0.33f;
+
     /// <summary>Lägre fot än så här syns inte: husets egen bild har redan en låg stenfot.</summary>
     private const float Least = 1.5f;
 
     /// <summary>Så breda är spalterna som ett nät delas i där det ska följa marken, i världspixlar.</summary>
     private const float Fine = 8, Coarse = 32;
+
+    /// <summary>Så långt utanför väggens hörn hör det målade fortfarande till foten, i världspixlar.</summary>
+    private const float Past = 14;
 
     private static readonly Color Lit = Colors.White, Shade = new(0.74f, 0.72f, 0.76f), Eave = new(0.80f, 0.79f, 0.81f);
 
@@ -56,6 +65,7 @@ public sealed class HouseStand
                 if (!isSide) front = Mathf.Max(front, up);
             }
             if (houses[i].Step is { } step && !houses[i].Leans) top = Mathf.Min(top, Ground(step.At) + DoorUp);
+            if (!houses[i].Leans) top = Mathf.Min(top, Mathf.Max(SeenAround(houses[i]).Min(Ground) + FootShare * WallHeight(houses[i]), Doorway(houses[i])));
             _level[i] = top;
             _low = Mathf.Min(_low, low);
             highest = Mathf.Max(highest, Mathf.Max(top, front));
@@ -109,6 +119,35 @@ public sealed class HouseStand
             for (int i = 0; i <= n; i++) yield return (from.Lerp(to, i / (float)n), side);
         }
         if (b.Walls.Length == 2 && b.Walls[1].Side) yield return (b.Walls[0].From + b.Walls[1].To - b.Walls[1].From, true);
+    }
+
+    /// <summary>Punkter längs de väggar som syns.</summary>
+    private static IEnumerable<Vector2> SeenAround(HouseBit b, float apart = Coarse)
+    {
+        foreach (var (from, to, _) in b.Walls)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(from.DistanceTo(to) / apart));
+            for (int i = 0; i <= n; i++) yield return from.Lerp(to, i / (float)n);
+        }
+    }
+
+    /// <summary>Marken där den är högst längs dörrens bredd, vid väggen och där trappan slutar. Lägre sitter inte golvet: gräset ska inte kapa dörren.</summary>
+    private float Doorway(HouseBit b)
+    {
+        if (b.Step is not { } step) return float.MinValue;
+        float reach = step.Half + 6, high = Mathf.Max(Ground(step.At - new Vector2(reach, 0)), Ground(step.At + new Vector2(reach, 0)));
+        foreach (var at in SeenAround(b, Fine))
+            if (Mathf.Abs(at.X - step.At.X) <= reach) high = Mathf.Max(high, Ground(at));
+        return high;
+    }
+
+    /// <summary>Från foten till takfoten på framväggen.</summary>
+    private float WallHeight(HouseBit b)
+    {
+        float high = 0;
+        foreach (var s in _art.Shapes)
+            if (_art.Look.HouseOf(s.Bit) == b.House) high = Mathf.Max(high, Mathf.Max(s.Left.Y - s.EaveLeft.Y, s.Right.Y - s.EaveRight.Y));
+        return high > 0 ? high : 75;
     }
 
     // ---- Näten ----
@@ -178,6 +217,9 @@ public sealed class HouseStand
     /// <summary>Så långt ner i husets bild som det syns i den här kolumnen, där marken går upp över foten.</summary>
     private float Buried(HouseBit b, float x, float up)
     {
+        // Den målade stenfoten sticker ut lite utanför hörnen
+        float left = b.Walls.Min(w => w.From.X), right = b.Walls.Max(w => w.To.X);
+        if (x >= left - Past && x <= right + Past) x = Mathf.Clamp(x, left, right);
         float lowest = float.MaxValue;
         foreach (var (from, to, _) in b.Walls)
         {
