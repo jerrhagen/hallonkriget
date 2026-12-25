@@ -368,13 +368,16 @@ public partial class PersonView : Node2D
     }
 
     private (Vector2 At, float Up)? _sill;
+    private float _inside;
 
     /// <summary>Så långt från tröskeln slutar farstutrappan. Uppe på den är man lika högt som dörren.</summary>
     internal const float Stairs = 26;
 
-    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter.</summary>
-    public void ComeFrom(Vector2 sill, float up)
+    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter. inside: så många sekunder är hen kvar innanför dörren, där DoorWalk ritar hen.</summary>
+    public void ComeFrom(Vector2 sill, float up, float inside)
     {
+        _inside = inside;
+        Modulate = new Color(1, 1, 1, inside > 0 ? 0 : 1);
         _sill = up > 0 ? (sill, up) : null;
         _offset = sill - _lastSim;
         _from = _to = Position = _drawn = sill;
@@ -1029,6 +1032,7 @@ public partial class PersonView : Node2D
     {
         // Speltiden i vyn: i dubbel fart går figurerna dubbelt så fort, i paus står de still.
         if (!Visible) return;
+        if (_inside > 0 && (_inside -= seconds) <= 0) Modulate = Colors.White;
         Position = _from.Lerp(_to, alpha);
         _doll.OnScreen = view.HasPoint(Position);
         Near = _doll.OnScreen || view.Grow(Reach).HasPoint(Position);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
@@ -284,13 +285,14 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 _house = !_waitsForArt ? Frame() : falls ? Whole(_art!, _stand!) : new Node2D { Position = new Vector2(0, _front) };
                 break;
             case BuildingStage.Done when _art is not null:
-                _house = Whole(_art, _stand!);
+                _house = Whole(_art, _stand!, Doorway.Apart(_art));
                 if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(_stand!.Seen(at.Bit, at.At), _front, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
                 AddChild(_life = new HouseLife(_art, _stand!, _world, Position, _faction, _seed));
                 Light = new HouseLight(_art, _stand!, _life, Position, _seed);
                 _house.Material = Light.Material;
+                _life.Stand(this, Light.Material);
                 if (justBuilt && !_firstSync) Celebrate();
                 break;
             case BuildingStage.Done:
@@ -304,11 +306,12 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         LayYard();
     }
 
-    /// <summary>Det färdiga huset med sakerna på tomten, och foten som det står på i en backe.</summary>
-    internal static MeshInstance2D Whole(HouseArt art, HouseStand stand)
+    /// <summary>Det färdiga huset med sakerna på tomten, och foten som det står på i en backe. without är de bitar som sorteras för sig (Doorway.Apart).</summary>
+    internal static MeshInstance2D Whole(HouseArt art, HouseStand stand, params int[] without)
     {
         var texture = art.Done;
-        var house = new MeshInstance2D { Texture = texture, Mesh = stand.Picture(art.Look, texture.GetSize()), Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
+        var bits = art.Look.Bits.Where((_, i) => Array.IndexOf(without, i) < 0);
+        var house = new MeshInstance2D { Texture = texture, Mesh = stand.Picture(art.Look, bits, texture.GetSize()), Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
         if (stand.Foot() is { } foot) house.AddChild(Foot(foot));
         return house;
     }
@@ -832,7 +835,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             _shake = Mathf.Max(0, _shake - seconds);
             _house.Position = new Vector2(Mathf.Sin(_shake * 70) * 8 * _shake, _house.Position.Y);
             // Dörren och det andra som rör sig sitter på huset
-            if (_life is not null) _life.Position = new Vector2(_house.Position.X, _life.Position.Y);
+            if (_life is not null) _life.Shaken = _house.Position.X;
         }
         _dog?.Advance(seconds);
         if (_worker is { Visible: true }) _worker.Advance(seconds, 0);

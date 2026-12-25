@@ -23,10 +23,10 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-LAGEN = {"stangd": "stängd", "halv": "på glänt", "oppen": "öppen", "in": "någon går in", "natt": "natt", "tagen": "taget", "bygge55": "bygge 55 %",
+LAGEN = {"stangd": "stängd", "halv": "på glänt", "oppen": "öppen", "in": "någon går in", "trosk": "på tröskeln", "natt": "natt", "tagen": "taget", "bygge55": "bygge 55 %",
          "bygge80": "bygge 80 %", "bygge97": "bygge 97 %", "rivning60": "rivning"}
 MARK = {"plan": "plan mark", "sidled": "backe i sidled", "framat": "backe framåt", "bakat": "backe bakåt"}
-I_BACKE = ["stangd", "oppen", "in"]
+I_BACKE = ["stangd", "oppen", "in", "trosk"]
 
 
 def husen(only):

@@ -30,7 +30,7 @@ public partial class Husprov : Node2D
     private const float Zoom = 1.5f;
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    private static readonly string[] Lagen = { "stangd", "halv", "oppen", "in", "natt", "tagen", "bygge55", "bygge80", "bygge97", "rivning60" };
+    private static readonly string[] Lagen = { "stangd", "halv", "oppen", "in", "trosk", "natt", "tagen", "bygge55", "bygge80", "bygge97", "rivning60" };
 
     private readonly List<Building> _houses = new();
     private LocalMatch _match = null!;
@@ -153,21 +153,20 @@ public partial class Husprov : Node2D
     private bool Show(Building b, BuildingView view, string state)
     {
         bool builds = state.StartsWith("bygge") || state.StartsWith("rivning");
-        if (state is "halv" or "oppen" or "in" && !view.Art!.Parts.Any(p => p.IsDoor) || builds && !view.Art!.HasFrame) return false;
+        if (state is "halv" or "oppen" or "in" or "trosk" && !view.Art!.Parts.Any(p => p.IsDoor) || builds && !view.Art!.HasFrame) return false;
         Set(b, nameof(Building.Stage), !builds ? BuildingStage.Done : state.StartsWith("bygge") ? BuildingStage.Construction : BuildingStage.Demolishing);
         Set(b, nameof(Building.WorkDone), builds ? b.Def.BuildTicks * int.Parse(state[^2..]) / 100 : b.Def.BuildTicks);
         Set(b, nameof(Building.TakenBy), state == "tagen" ? (byte)(1 - b.Owner) : GameMap.NoOwner);
         Daylight.FixedHour = state == "natt" ? 22 : 12;
         view.Sync();
         view.Light?.Settle();
-        if (state == "in" && view.DoorSill is { } sill)
+        if (state is "in" or "trosk" && view.DoorSill is { } sill)
         {
-            Vector2 to = sill.At + new Vector2(0, 4);
-            _world.Objects.AddChild(_walk = new DoorWalk(view.Art!.IsBigFarm ? "s_barare" : "t_barare", WorldView.TileCenter(b.Entrance), to, sill.Up, view));
-            // Tills det är sexton världspixlar kvar till tröskeln
-            for (int i = 0; i < 200 && _walk.Position.DistanceTo(to) > 16; i++) _walk.Advance(1 / 60f);
+            _world.Objects.AddChild(_walk = new DoorWalk(view.Art!.IsBigFarm ? "s_barare" : "t_barare", WorldView.TileCenter(b.Entrance), sill.At, sill.Up, view));
+            // Tills det är sexton världspixlar kvar till tröskeln, eller tills hen är fyra innanför den
+            for (int i = 0; i < 200 && _walk.Left > (state == "in" ? 16 : -4); i++) _walk.Advance(1 / 60f);
         }
-        view.Life?.HoldDoor(state switch { "halv" => 0.5f, "oppen" or "in" => 1, _ => 0 });
+        view.Life?.HoldDoor(state switch { "halv" => 0.5f, "oppen" or "in" or "trosk" => 1, _ => 0 });
         // Luckorna hinner slå igen och ställningen resas
         var all = new Rect2(-1e6f, -1e6f, 2e6f, 2e6f);
         for (int i = 0; i < 4; i++) view.Animate(0.6f, all);
