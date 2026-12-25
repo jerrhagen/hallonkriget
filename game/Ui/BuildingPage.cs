@@ -784,7 +784,7 @@ public partial class BuildingPage : Page
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit))
                 .Line((Missing(b, unit) == "" ? "Klicka för att beställa." : "Klicka för att beställa ändå: den ställer sig i kö.") + (unit.MostPerFarm == 1 ? "" : " Skift ger fem."))
-                .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
+                .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : NoShots(b, unit), Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
             bool narrow = unit.Gear.Length + unit.Recruits >= 5;
             var row = Row(0).With(button, new Control { CustomMinimumSize = new Vector2(3, 0) });
@@ -838,11 +838,15 @@ public partial class BuildingPage : Page
                 var button = IconButton.WithPicture(Icons.Unit(Data, unit, Hud.Faction, 34), 40);
                 (button.Mark, button.Bright) = (count.ToString(), true);
                 button.OnPress(() => Hud.Submit(CommandType.OrderUnits, b.Id, index, Input.IsKeyPressed(Key.Shift) ? -ManyAtOnce : -1));
-                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
+                Hud.Card.Explain(button, c => c.Title($"{unit.NameIn(Hud.Faction)}, {count} i kö").Line(Missing(b, unit), Style.Red).Line(NoShots(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit)).Line("Klicka för att ta bort en ur kön. Skift tar fem."));
                 row.AddChild(button);
             }
         });
     }
+
+    /// <summary>Den som skjuter går ut också utan ammunition, och det sades först när skrindan stod i snåret utan ett enda kårt.</summary>
+    private string NoShots(Building b, UnitDef unit) =>
+        unit.Ammo is { } ammo && b.InputCount(ammo.Good) == 0 ? $"Går ut utan ett enda skott. Saknas i logen: {Named(ammo.Good)}." : "";
 
     /// <summary>Vad logen väntar på innan enheten går ut, eller en tom rad.</summary>
     private string Missing(Building b, UnitDef unit)
