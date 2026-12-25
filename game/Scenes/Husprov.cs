@@ -37,7 +37,8 @@ public partial class Husprov : Node2D
     private WorldView _world = null!;
     private Camera2D _camera = null!;
     private string _to = "", _states = "";
-    private int _next = -1, _wait;
+    private int _next = -1, _wait, _frames;
+    private long _ms;
     private string _shown = "";
     private int _steep;
     private DoorWalk? _walk;
@@ -108,7 +109,7 @@ public partial class Husprov : Node2D
         if (++_next >= _houses.Count)
         {
             Task.WaitAll(_saving.ToArray());
-            GD.Print($"{_saving.Count} bilder av {_houses.Count} hus, {Time.GetTicksMsec() / 1000} s");
+            GD.Print($"{_saving.Count} bilder av {_houses.Count} hus, {Time.GetTicksMsec() / 1000} s, {_frames} bildrutor, sparat {_ms} ms");
             GetTree().Quit();
             return;
         }
@@ -123,6 +124,7 @@ public partial class Husprov : Node2D
 
     public override void _Process(double delta)
     {
+        _frames++;
         if (--_wait > 0 || _next >= _houses.Count) return;
         var b = _houses[_next];
         var view = _world.HouseOf(b.Id)!;
@@ -130,8 +132,8 @@ public partial class Husprov : Node2D
         {
             // Bilden av läget ritades i förra bildrutan
             var image = GetViewport().GetTexture().GetImage();
-            string file = $"{_to}/{view.Art!.Name}_{_shown}.png";
-            _saving.Add(Task.Run(() => image.SavePng(file)));
+            string file = $"{_to}/{view.Art!.Name}_{_shown}.jpg";
+            _saving.Add(Task.Run(() => { ulong t = Time.GetTicksMsec(); image.SaveJpg(file, 0.96f); System.Threading.Interlocked.Add(ref _ms, (long)(Time.GetTicksMsec() - t)); }));
             view.Life?.HoldDoor(null);
             _walk?.QueueFree();
             // Flaggan ska vara nere innan nästa läge
@@ -141,7 +143,7 @@ public partial class Husprov : Node2D
         while (_coming.TryDequeue(out var state))
         {
             if (!Show(b, view, state)) continue;
-            (_shown, _wait) = (state, 3);
+            (_shown, _wait) = (state, 2);
             return;
         }
         LookAtNext();
