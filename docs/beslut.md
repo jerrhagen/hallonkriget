@@ -2,6 +2,33 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Röster utan ord, och musikens varianter (F40)
+
+Bara ljud: `sim/`, `net/` och `data/` är orörda. Rösterna är ett prov som Aron ska lyssna på. De är på från början och stängs av med Röster i inställningarna, och då låter det som förut.
+
+**Rösterna**
+
+- **De är inspelade människor.** Hummandena är ur MoTT, ett forskningsmaterial med det man säger medan någon annan pratar ("mm", "mhm", "hm", en suck), CC BY 4.0. Frustningarna, harklingarna och ett brummande är ur FSD50K, CC0. Visslingarna är ur ett försök på Zenodo där folk härmade melodier, CC0. Ingenting är talsyntes.
+- **De är omstämda:** en mindre kropp för Torpets pysslingar, en större för Storgårdens bönder. Storgårdens två män är samma person i två storlekar, och alla frustningar är en och samma man. Hur står i `art/ljud/voices.py`.
+- **Torpet har tre röster, Storgården fyra** (två män och två kvinnor). Torpets är låga, korta och frustande. Storgårdens är bredare och hummar i två toner. Algot har den lägsta rösten på Torpet och Holger den bredaste på Storgården.
+- **Var och en har samma röst hela matchen.** Den räknas ur personens nummer, som namnet, och tonen ligger lite olika för två som delar röst.
+- **Tre slags svar:** vald, en order, och muttrande. Den muttrar som är hungrig, väntar på en plats vid bordet, går hem för dagen eller har slut på det hen arbetar med, och den som blir klickad på en femte gång i rad.
+- **Någon muttrar av sig själv** när något just har tagit slut i ett hus i bild, svagt och högst var fyrtionde sekund, aldrig under en strid.
+- **Bara en mun åt gången.** Medan någon svarar, och en tredjedels sekund till, hörs träskorna eller skaften i stället, som förut. Alla varianter av ett svar hörs innan något kommer igen.
+- **En grupp svarar när den väljs,** inte bara när den får en order. Den soldat man klickar på är den som svarar.
+- **Djuren är som förut:** Sixten, Major, hönsen, gässen, suggorna, Rosa och Brunte. Cykelkåren plingar på en order och hummar när den väljs.
+- **"Ingen talar" i F31** gäller inte längre. Orden står fortfarande bara i panelen.
+
+**Musiken**
+
+- **Gårdens fem låtar har fått två dräkter till var, och natten en egen uppsättning av fyra.** Gitarr, flöjt och klarinett är nya bredvid fiolen, dragspelet och de andra. Samma melodier och tonarter, repriserna i annan ordning (`art/ljud/variations.py`).
+- **Alla fem låtarna spelas innan någon kommer igen,** och då i nästa dräkt (`game/Audio/TuneOrder.cs`). Med pauserna går det nästan en timme innan samma inspelning hörs igen, mot en knapp tjugo minuter förut.
+- **Natten** räknas från kvart över åtta på kvällen till halv tre på spelets klocka. Då är låtarna långsammare och glesare, 4 dB svagare och med längre pauser. Den som har valt dagsljus jämt hör dagens musik jämt.
+- **Marschen** kom tillbaka som enda låt så fort det fanns en armé, resten av matchen. Nu spelas den när armén samlas och sedan var fjärde gång.
+- **Stridens och snårets musik** är orörd.
+
+**Vad det kostar:** musiken går från 12 till 27 MB och rösterna tar 7,5 MB.
+
 ## 2026-12-25: Cyklarna, ekipagen och djuren i strid (F37)
 
 Aron såg att cyklisterna slogs från sadeln genom att studsa fram och tillbaka, och att spåren tog slut där striden började. Båda hade samma orsak: på sin plats i striden sköts alla figurer fram och tillbaka av samma kod, som är gjord för folk som tar ett steg i slaget. Ett hjul kan inte det, och därför ritades inga spår då. Bara vyn är ändrad.
@@ -231,7 +258,7 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Ljudet hör till bilden, inte till uträkningen.** Simuleringen räknar ett slag en stund innan det syns ta. Därför säger vyn till själv, på platsen och i den bildruta där slaget tar, fällan slår igen, plankan landar eller kråkan lyfter (`GameAudio.Hear` i `game/Audio/GameAudio.Vyn.cs`). `MatchListener` hör det som bara simuleringen vet: ett färdigt hus, ett hus som tas, snårets klocka, vem som arbetar.
 - **Tre larm, och de går att skilja åt utan att titta.** Vällingklockan ringer ivrigt när någon står vid dörren till ditt hus. En väggklocka slår ett ljust slag när snårets klocka börjar gå för dig och två mörka när den går för grannen, och den tickar den sista minuten. Koskällan är som förut rådgivarens varning. Den väntar sex sekunder om vällingklockan just har ringt, och Rosa har därför ingen skälla.
 - **En stor strid blir tät, inte hög.** Slagen delar ett utrymme: med många som slåss hörs fyra eller fem i sekunden, upp till sju dB svagare.
-- **Ingen talar.** Den man klickar på tar ett par steg i träskor, och en grupp som får order svarar med skaften i marken eller sitt eget läte. En röst är rolig två gånger och hörs två hundra.
+- **Ingen talar.** (Ändrat i F40: de hummar nu, fortfarande utan ord.) Den man klickar på tar ett par steg i träskor, och en grupp som får order svarar med skaften i marken eller sitt eget läte. En röst är rolig två gånger och hörs två hundra.
 - **Bakgrunden följer ljuset i bilden,** inte spelets klocka, så den som har valt dagsljus jämt hör dagen jämt. Regnet tystar fåglar, syrsor och gök.
 - **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
