@@ -180,8 +180,8 @@ public sealed class Wagon
         // Rakt upp eller ner är den vänd som den var
         float x = Mathf.Cos(heading);
         if (Mathf.Abs(x) > 0.12f) _side = Mathf.Sign(x);
-        // Samma gränser som när dockan byter vy (Klippdocka.Face), men räknat här: spåren får inte bero på vad som har ritats
-        _straight = _allRound && Mathf.Abs(Mathf.Sin(heading)) > Mathf.Abs(x) * (_straight ? 0.9f : 1.3f);
+        // Snett syns den alltid från sidan, hur den än kom dit: annars kör grannarna i ledet åt samma håll i var sin vy
+        _straight = _allRound && Mathf.Abs(Mathf.Sin(heading)) > Mathf.Abs(x) * (_straight ? 1.25f : 1.7f);
         _third = new Pose(at, heading, Mathf.MoveToward(_second.Side, _side, _hurries && Skids ? 1 : 0.5f), Mathf.MoveToward(_second.Straight, _straight ? 1 : 0, 0.35f));
     }
 
@@ -275,6 +275,12 @@ public sealed class Wagon
         float side = pose.Mirrored ? -1 : 1, shown = 1 - pose.Straight;
         return new Transform2D(new Vector2(Mathf.Abs(axis.X), side * (axis.Y - climb * shown)) * _size, new Vector2(0, _size), new Vector2(0, (Lay.Height(pose.At) + climb * rear - under) * shown));
     }
+
+    /// <summary>
+    /// Åt vilket håll dockan ska vändas, om den ska vara speglad eller inte. Vyn väljs här och inte av dockan: spåren rättar sig efter
+    /// den, och de får inte bero på vad som har ritats.
+    /// </summary>
+    public Vector2 Faces(in Pose pose, bool mirrored) => new((mirrored ? -1 : 1) * (_straight ? 0.02f : 1), pose.Way.Y * (_straight ? 1 : 0.5f));
 
     /// <summary>En längdenhet framåt på figuren, i bild. Lite mindre snett än den rullar: en bild från sidan tål inte mer.</summary>
     private static Vector2 Axis(in Pose pose)

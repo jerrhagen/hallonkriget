@@ -198,8 +198,7 @@ public partial class PersonView : Node2D
         _wagon.Tick(Person, wanted, _world.Order.InClash(Person.Id) is not null);
         _offset = _wagon.Now.At - sim;
         _shuffling = _wagon.Rolls;
-        var way = _wagon.Now.Way;
-        _doll.Face(new Vector2((_doll.Mirrored ? -1 : 1) * Mathf.Max(0.02f, Mathf.Abs(way.X)), way.Y));
+        _doll.Face(_wagon.Faces(_wagon.Now, _doll.Mirrored));
         if (Person.Inside || _wagon.Skids && skidded)
         {
             _rut!.Lift();
@@ -1120,7 +1119,7 @@ public partial class PersonView : Node2D
         if (pose is { } stands && _near)
         {
             _dollAt = at;
-            if (stands.Mirrored != _doll.Mirrored) _doll.Face(new Vector2((stands.Mirrored ? -1 : 1) * Mathf.Max(0.02f, Mathf.Abs(stands.Way.X)), stands.Way.Y));
+            if (stands.Mirrored != _doll.Mirrored) _doll.Face(_wagon!.Faces(stands, stands.Mirrored));
             _doll.Transform = _wagon!.Stand(stands).Translated(at);
         }
         else if (at != _dollAt) _doll.Position = _dollAt = at;
