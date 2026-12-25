@@ -48,6 +48,15 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## Arons synpunkter 25 december 2026: det som rör sig (F33, F34), fåglarna och foten
+
+Aron såg de tretton filmerna med ljud och skrev att ljuden är bra, och att det han störde sig på mest var sådant som syns:
+
+- **Katten och hunden syns alltid från sidan.** "Katten och hunden syns alltid från sidan, även när dom går 'uppåt eller nedåt', det ser lite knasigt ut? Är det så för några andra enheter?" Det stämmer: Sixten och Major har bara en sidovy när de går (`Mascot.cs`), och detsamma gäller gårdens djur (`YardAnimal.cs`) och de vilda (`Vilt/Wildlife.cs`). Folket och soldaterna har tre vyer: sida, fram och bak (`Dockrigg.cs`). Steg F33: allt som går på kartan ska gå att se framifrån och bakifrån, de viktigaste först.
+- **Mejeribilen och hjulspåren.** "Mjölkbilen rörde sig lite fult på vägen men kanske är svårt när animationer bara har fyra riktningar, men inte så bra flyt där. Och att hjulspåren hackar fram ruta för ruta bakom såg inte heller så snyggt ut? Samma med spår efter cyklarna, måste bli mer flytande och följsamt." Steg F34.
+- **Fågelsången.** "Är bakgrundsljud med fågelkvitter konstant? Det borde variera lite med tid och väder, eller?" Den varierar i styrka: tyst om natten, starkast i gryningen, svagare på kvällen, och regnet dämpar den (`BirdsByHour` i `GameAudio.Vyn.cs`). Men det är samma slinga hela dagen, så på en kort film låter den likadan. Ljudsessionen får låta innehållet skifta också, inte bara styrkan.
+- **Husens fot.** Aron tyckte också att den höga foten (före taket) såg bäst ut: "lite löjligt höga grunder kan nästan passa vår stil". Undersökningen med tre varianter bredvid varandra går vidare som planerat, och han avgör när han har sett dem.
+
 ## 2026-12-25: Bildminnets mål är 600 MB, och det är en vakt, inte ett krav
 
 Aron såg husen på egen grund (F32) och skrev "Blev riktigt snyggt!". Han frågade sedan om målet 450 MB för bilderna i minnet är ett viktigt krav, eftersom F32 landade på 449.
