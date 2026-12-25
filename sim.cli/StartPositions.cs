@@ -13,6 +13,7 @@ using Hallonkriget.Sim.Map;
 ///   dotnet run --project sim.cli -c Release -- startplatser [karta|alla] [matcher] [svårighet] [--minuter=120] [--fro=0]
 ///   dotnet run --project sim.cli -c Release -- startplatser slatten 400
 ///   … --forlopp                     hur matcherna går: anfall, utslagningar, förluster och arméer (Course.cs)
+///   … --marscher                    bara hur långt det är mellan platserna och till snåret, utan matcher
 ///   … --uppstallning=TTSS,TSTS      bara de uppställningarna, T för Torpet och S för Storgården i startplatsernas ordning
 ///   … --platser=1,3                 bara de startplatserna, som en karta för två
 ///   … 1 --uppstallning=TTSS --visa=5 en enda match, var femte minut från minut 40 (10s: var tionde sekund)
@@ -48,6 +49,11 @@ public static class StartPositions
             foreach (var map in maps)
                 Missions.Draw(GameState.NewMatch(MatchSetup.OnMap(1, map, data, map.Starts.Select((_, i) => new PlayerSetup((Faction)(i % 2), true)).ToArray())
                     with { Start = args.Contains("--snabb") ? MatchStart.Quick : MatchStart.Normal }));
+            return 0;
+        }
+        if (args.Contains("--marscher"))
+        {
+            foreach (var map in maps) Console.WriteLine($"{map.Id}: " + Marches(data, map));
             return 0;
         }
         foreach (var map in maps) Measure(data, map, matches, level, maxMinutes, seedFrom, args);
@@ -105,7 +111,21 @@ public static class StartPositions
         for (int b = a + 1; b < map.Starts.Length; b++)
             list.Add(paths.FindPath(s.Buildings[a].Entrance, s.Buildings[b].Entrance, MoveClass.Foot, way)
                 ? $"{a + 1}–{b + 1} {paths.LastCost * 10 / data.Unit("rafsbrigaden").Speed / GameState.TicksPerSecond} s ({way.Count} rutor)" : $"{a + 1}–{b + 1} ingen väg");
-        return string.Join(", ", list) + ".";
+        string all = string.Join(", ", list) + ".";
+        if (s.Thicket is not { } t) return all;
+        // Till mitten av snåret, dit vakten går, och till den närmaste hallonrutan, dit plockaren går.
+        var middle = new TilePoint((t.X0 + t.X1) / 2, (t.Y0 + t.Y1) / 2);
+        string Seconds(int cost) => $"{cost * 10 / data.Unit("rafsbrigaden").Speed / GameState.TicksPerSecond}";
+        var there = new List<string>();
+        for (int a = 0; a < map.Starts.Length; a++)
+        {
+            int nearest = int.MaxValue;
+            for (int y = t.Y0; y <= t.Y1; y++)
+            for (int x = t.X0; x <= t.X1; x++)
+                if (s.Map.TerrainAt(new TilePoint(x, y)) == Terrain.RaspberryThicket && paths.FindPath(s.Buildings[a].Entrance, new TilePoint(x, y), MoveClass.Foot, way)) nearest = Math.Min(nearest, paths.LastCost);
+            there.Add(paths.FindPath(s.Buildings[a].Entrance, middle, MoveClass.Foot, way) ? $"{a + 1} {Seconds(paths.LastCost)} s ({way.Count} rutor, närmaste hallonen {Seconds(nearest)} s)" : $"{a + 1} ingen väg");
+        }
+        return all + "\n  Till hallonsnåret: " + string.Join(", ", there) + ".";
     }
 
     private static Faction[] Lineup(string letters, MapDef map)

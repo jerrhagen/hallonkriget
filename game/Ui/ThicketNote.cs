@@ -56,7 +56,7 @@ public partial class ThicketNote : PanelContainer
         if (hud.Data.Thicket is not { } rules || !state.HasThicketVictory) return;
         c.Title("Hallonsnåret");
         c.Line($"Den som har kokat {NarratorLines.Word(rules.Jars)} burkar sylt och hållit snåret i {NarratorLines.Word(rules.HoldTicks / (60 * GameState.TicksPerSecond))} minuter har vunnit.");
-        c.Line("Tiden går medan bara våra soldater är där, och bakåt medan grannens är det. Djur, Algot och Holger kan stå i vägen, men inte hålla det.");
+        c.Line($"Tiden går medan bara våra soldater är där, från den första burken, och bakåt medan grannens är det. Djur, Algot och Holger kan stå i vägen, men inte hålla det.");
         if (state.Players[hud.Me].Team > 0) c.Line("Laget har burkarna och tiden gemensamt.");
         c.Line(Now(hud), hud.IsOurSide(state.ThicketHolder) ? Style.Green : state.ThicketHolder != GameMap.NoOwner ? Style.Red : null);
     }
@@ -65,8 +65,10 @@ public partial class ThicketNote : PanelContainer
     {
         var state = hud.State;
         if (hud.IsOurSide(state.ThicketHolder))
-            return state.ThicketTicksLeft(hud.Me) == 0 ? "Tiden är inne. Nu fattas bara sylten." : "Vi håller snåret. Vår tid går.";
-        if (state.ThicketHolder != GameMap.NoOwner) return $"{hud.Called(state.ThicketHolder)} håller snåret. Våra plockare kommer inte åt hallonen.";
+            return state.ThicketTicksLeft(hud.Me) == 0 ? "Tiden är inne. Nu fattas bara sylten."
+                : state.HasStartedJam(hud.Me) ? "Vi håller snåret. Vår tid går." : "Vi håller snåret. Vår tid går när den första burken är kokt.";
+        if (state.ThicketHolder != GameMap.NoOwner)
+            return $"{hud.Called(state.ThicketHolder)} håller snåret{(state.HasStartedJam(state.ThicketHolder) ? "" : ", men har ingen sylt än")}. Våra plockare kommer inte åt hallonen.";
         bool ours = false, theirs = false;
         foreach (var p in state.People)
         {
@@ -134,11 +136,13 @@ public partial class ThicketNote : PanelContainer
         var (state, rules) = (hud.State, hud.Data.Thicket!);
         int made = state.JarsMade(player), left = state.ThicketTicksLeft(player);
         bool holds = state.ThicketHolder != GameMap.NoOwner && !state.AreEnemies(state.ThicketHolder, player), ours = hud.IsOurSide(player);
+        // Före den första burken står tiden, också för den som håller snåret.
+        bool runs = holds && state.HasStartedJam(player);
         jars.Text = $"{Mathf.Min(made, rules.Jars)}/{rules.Jars}";
         jars.AddThemeColorOverride("font_color", made >= rules.Jars ? ours ? Style.Green : Style.Red : Style.Ink);
         time.Text = Goals.Clock(left);
-        time.AddThemeColorOverride("font_color", ours ? holds ? Style.Green : Style.Ink : left <= Late ? Style.Red : Style.Ink);
-        line.Show(state.Players[player].ThicketTicks / (float)rules.HoldTicks, holds);
+        time.AddThemeColorOverride("font_color", ours ? runs ? Style.Green : Style.Ink : left <= Late ? Style.Red : Style.Ink);
+        line.Show(state.Players[player].ThicketTicks / (float)rules.HoldTicks, runs);
     }
 
     public override void _GuiInput(InputEvent e)

@@ -51,6 +51,14 @@
         "De står i snåret nu, och då går klockan för dem. Vi behöver dit igen, och vara fler.",
         "Hallonen är grannens så länge vi inte gör något åt det. Samla alla först. En i taget hjälper inte."
       ],
+      "snaret_vi_utan_sylt": [
+        "Vi står där, men klockan väntar på den första burken. Köket.",
+        "Snåret är vårt. Det räknas från den första burken sylt, och den är inte kokt."
+      ],
+      "snaret_de_utan_sylt": [
+        "De står i hallonen men har ingen sylt, så klockan står. Vi hinner dit igen. Var fler än de är.",
+        "Snåret är deras, men det räknas inte förrän de har kokat en burk. Samla alla och gå dit innan dess."
+      ],
       "snaret_tomt": [
         "Slaget är slut och klockan står. Den går bara när vi är ensamma i snåret. Skicka in några och låt dem stanna.",
         "Ingen är ensam i hallonen nu, och då räknas det inte åt någon. Gå in med några man. De som jagar får gå tillbaka."
@@ -260,6 +268,14 @@
         "Snåret är förlorat, och klockan går för fienden. Samla styrkan och ta tillbaka det.",
         "Fienden håller hallonen. Varje minut räknas honom till godo. Gå dit med alla på en gång."
       ],
+      "snaret_vi_utan_sylt": [
+        "Ställningen är vår. Tiden börjar räknas med den första burken sylt. Köket har ordet.",
+        "Snåret är säkrat, men klockan står. Den väntar på en burk sylt ur vårt eget kök. Order till köket."
+      ],
+      "snaret_de_utan_sylt": [
+        "Fienden håller snåret utan en enda burk sylt. Klockan står. Ta tillbaka det innan de har kokat.",
+        "Snåret är förlorat. Det räknas dem inte till godo förrän de har kokat sylt. Det ger oss tid. Använd den."
+      ],
       "snaret_tomt": [
         "Klockan vid hallonen står. Den går bara när vårt folk är ensamt där. Skicka in en vakt och låt den stanna.",
         "Snåret är inte säkrat, och klockan står. Samla dem som har lämnat det och ställ dem där igen."
@@ -450,7 +466,7 @@
       { "snaret": true, "efter": { "made": { "hallon": 2 } }, "tills": { "placed": "koket" }, "text": "Hallon ensamma är bara hallon. Bygg Köket, så blir de sylt. Den är god på bröd också." },
       { "snaret": true, "efter": { "built": "koket", "made": { "hallon": 2 } }, "tills": { "made": { "sylt": 2 } }, "valt": "sylt", "text": "Klicka på Köket och välj sylt. Tio burkar och tio minuter vid snåret, så har vi vunnit utan att ta ett enda hus." },
       { "snaret": true, "snaret_hos_grannen": true, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Grannen står redan i hallonsnåret. Räkna dem, rusta fler än så och gå dit alla på en gång: välj dem, högerklicka mitt i ringen. Fyra man räcker inte." },
-      { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Nu ställer vi fyra man i hallonsnåret. Välj dem, högerklicka mitt i ringen. Så länge bara vi står där går klockan åt vårt håll. Uppe till höger syns det." },
+      { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Nu ställer vi fyra man i hallonsnåret. Välj dem, högerklicka mitt i ringen. Från den första burken sylt går klockan åt vårt håll, så länge bara vi står där. Uppe till höger syns det." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut tar soldaterna rast och vill ha kaffe. Beställ en kaffepyssling i Logen, så bär han ut det till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Det är en början. Grannen kommer med över tjugo. Utbilda rekryter tills vi är lika många, och mer bröd åt dem." },
       { "under_vapen": 12, "text": "Den som inte har något förråd kvar har förlorat. Vill du ta grannens: dra en ruta runt hela armén och högerklicka på hans bod. Alla på en gång." }
@@ -489,7 +505,7 @@
       { "snaret": true, "efter": { "made": { "hallon": 2 } }, "tills": { "placed": "koket" }, "text": "Bygg Köket. Av hallonen blir det sylt. Tio burkar krävs, enligt vad som är brukligt." },
       { "snaret": true, "efter": { "built": "koket", "made": { "hallon": 2 } }, "tills": { "made": { "sylt": 2 } }, "valt": "sylt", "text": "Klicka på Köket och välj sylt. Tio burkar, och snåret bevakat i tio minuter, avgör saken utan att ett hus behöver tas." },
       { "snaret": true, "snaret_hos_grannen": true, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Grannen håller redan hallonsnåret. Räkna dem, utrusta fler än så och skicka samtliga på en gång: välj dem och högerklicka mitt i ringen. Fyra man räcker inte." },
-      { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Posta fyra man i hallonsnåret. Välj gruppen och högerklicka mitt i ringen. Tiden räknas så länge bara vi är på plats. Den står uppe till höger." },
+      { "snaret": true, "snaret_hos_grannen": false, "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "thicket": 20 }, "text": "Posta fyra man i hallonsnåret. Välj gruppen och högerklicka mitt i ringen. Från den första burken sylt räknas tiden, så länge bara vi är på plats. Den står uppe till höger." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "tills": { "equipped": { "kaffedrangen": 1 } }, "text": "Var tionde minut har manskapet rast och ska ha kaffe. Beställ en kaffepiga i Logen. Hon räcker till tio man. Den som blir utan tappar humöret." },
       { "efter": { "equipped": { "rafsbrigaden": 4 } }, "rekryter": 20, "text": "Grannen kommer med över tjugo man. Utbilda rekryter tills vi är lika många. Och mer bröd." },
       { "under_vapen": 12, "text": "Den som inte har något förråd kvar har förlorat. Anfallsmål: grannens bod. Dra en ruta runt hela styrkan och högerklicka på den. Samtliga på en gång." },

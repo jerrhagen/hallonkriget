@@ -135,6 +135,7 @@ table { border-collapse: collapse; width: 100%; font: 500 8.8pt/11pt "Alegreya S
 th { text-align: left; font-weight: 700; font-size: 7.9pt; border-bottom: .5mm solid var(--rott); padding: 0 1.5mm 1mm 0; vertical-align: bottom; }
 td { border-bottom: .25mm solid var(--linje); padding: .7mm 1.5mm .7mm 0; vertical-align: middle; }
 td.tal, th.tal { text-align: right; font-variant-numeric: tabular-nums; }
+table.smal { font-size: 8.2pt; } .smal th { font-size: 7.4pt; } .smal td, .smal th { padding-right: 0; padding-left: 1.2mm; } .smal td:first-child { padding-left: 0; }
 td .bild { width: 7mm; height: 7mm; }
 .med-bild { display: flex; align-items: center; gap: 2mm; font-weight: 700; }
 

@@ -752,7 +752,7 @@ public partial class Hud : CanvasLayer
         foreach (var b in MyBuildings)
         {
             if (b.Id == SelectedBuilding || b.Stage != BuildingStage.Done || b.IsTaken) continue;
-            bool Chosen() => Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index);
+            bool Chosen() => (Waiting.TradesInTurn(b) && Data.Trade.Turns.Contains(c.Index)) || (Waiting.Recipe(b) is >= 0 and var i && b.Def.Recipes[i].Out.Any(a => a.Good == c.Index));
             bool here = c.Kind switch
             {
                 // Det som köps görs också, men bara i Lanthandeln när inget eget hus gör det.

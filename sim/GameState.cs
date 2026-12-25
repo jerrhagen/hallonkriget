@@ -435,6 +435,7 @@ public sealed partial class GameState
         UpdateOrders();
         UpdateDemolitions();
         CountGear();
+        UpdateTrades();
         foreach (var b in _buildings)
         {
             if (b.IsTaken) continue;
@@ -444,6 +445,7 @@ public sealed partial class GameState
             if (before < 0 && b.CurrentRecipe >= 0) NoteGear(b, b.CurrentRecipe);
             if (done is null) continue;
             foreach (var a in done.Out) _players[b.Owner].Produced[a.Good] += a.Count * b.Times;
+            ChooseTrade(b);
         }
     }
 

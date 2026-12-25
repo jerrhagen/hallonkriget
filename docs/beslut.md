@@ -32,6 +32,117 @@ Spelet går att bygga till Android och startar där. **Ingen har kört det på e
 
 **Datorn är oförändrad.** `sim/`, `net/` och `data/` är inte rörda. Skärmbilder från main och från grenen är lika på varje punkt.
 
+## 2026-12-25: Den sista balansen (F7a, tredje delen), regelversion 28
+
+Fyra saker bestämdes i slutrundan (nedan): den som följer rådgivaren ska kunna vinna, en grupp ska stanna där den ställts, småreglerna ur femte speltestet, och Hallonbackens svaga plats. Här står vad det blev och vad mätningarna gav.
+
+### Den som följer rådgivaren
+
+`sim.cli -- nyborjare` spelar en gård som gör det rådgivaren säger, ett råd i taget, med en nybörjares takt (`sim/Ai/AdvicePlayer.cs`). Det är inte en människa, men den gör samma misstag som femte speltestet: fem man vid minut 31.
+
+- **Klockan vid snåret går för en gård först när den har kokat sin första burk** (`jars_to_start` i `data/snaret.json`). Den som står där utan sylt vrider ändå tillbaka grannens klocka och bestämmer vem som plockar.
+- **Datorns första trupp är en man större än grannens** och inte alltid åtta: minst fyra och högst åtta på normal, fyra på lätt, minst tio på svår. Åtta man stod i snåret strax efter att en ny spelare hade byggt sin loge.
+- **Normal kastar in hela armén vid snåret först när en minut återstår** (`desperate_percent` 90, förut 60). Lätt och svår gör det som förut efter sex minuter.
+- Rådgivaren, tidningen, handboken, rutan uppe till höger och ringen på kartan säger nu när klockan väntar på den första burken.
+- I vilken ordning råden kommer spelade nästan ingen roll: sju olika ordningar gav samma vinst inom fem procentenheter.
+
+| Nybörjaren vinner, % | Normal, förut | Normal, nu | Lätt, förut | Lätt, nu |
+| --- | --- | --- | --- | --- |
+| Grannarna | 17 | 47 | 71,5 | 85 |
+| Slätten | 17 | 35,5 | 70 | 82,5 |
+| Myrbäcken | 17 | 38 | 78 | 83,5 |
+| Skogstjärnen | 13,5 | 32 | 53 | 65 |
+
+Två hundra matcher per karta och svårighet, frön från 880000. Efter den mätningen ändrades bara Hallonbacken och Torpets bärare på gårdar med fler än 54 hus.
+
+Minuten är vald efter nybörjaren. Med en vakt på 200 procent och 150 matcher per karta vann hen på Grannarna och Skogstjärnen 59 och 52 procent när normal aldrig kastade in allt, 52 och 35 när den gjorde det vid 90 procent av tiden, 37 och 35 vid 80, och 25 och 34 vid 70. Utan den sista stöten blev Myrbäcken för lätt (74 procent).
+
+### En grupp stannar där den ställts
+
+- Utan order att anfalla släpper gruppen en fiende som är mer än åtta rutor från platsen (`hold_radius` i `data/units.json`) och går tillbaka. Den som har fått ett anfall jagar som förut.
+- Vid snåret går högst hälften och äter åt gången. Hur långt man går till ett kafferep är oförändrat, trettio rutor: kortare gjorde att vakten svalt på de kartor där bordet står långt bort.
+
+### Småreglerna
+
+- **Låset ärvs.** En vara som spelaren har spärrat i alla hus som tar den är spärrad också i ett nytt hus. Förfining: bara om minst ett av dem är av samma slag, och förråden räknas inte. Annars ärver ett nytt kafferep att kaffet är spärrat i köket.
+- **Handlaren har nog** vid 40 koppar kaffe och en till per man, 5 verktyg och 12 dunkar bensin, och lämnar 4 vedträn åt husen som eldar. Han kan turas om mellan verktyg och kaffe. Med 20 koppar vann Torpet ungefär tio procentenheter oftare, för Storgården köper allt sitt kaffe.
+- **Logens kö går runt**: en av varje i tur och ordning. Det som inte kostar en rekryt går först, och rekryterna sparas till en maskin som har allt annat klart.
+- **"Turas om" hoppar över** den utrustning som ingen i logens kö väntar på, medan någon väntar på något annat som huset kan göra.
+
+### Ett tidigt anfall
+
+Förr byggde datorn sin loge efter grannens, men beställde lika många räfsor som vanligt och lärde upp folk först när den stod klar.
+
+- **Är det minst tre steg kvar till den egna logen när grannens står är gården överrumplad.** Då är första truppen större (`squad_behind`: fyra på lätt, tolv på normal och svår), rekryterna lärs upp medan logen byggs, och ingen går till snåret förrän truppen är fulltalig. Två datorer överrumplar i praktiken aldrig varandra, så vanliga matcher är som förut.
+- **De som är svagare väntar vid logen** med gubben i stället för att gå emot en och en.
+
+Tio räfsor mot en gård på Grannarna, med logen byggd åtta minuter före (frön från 61000):
+
+| Datorn slagen, % av 256 | minut 26 | minut 28 | minut 29 | minut 31 | minut 32 | minut 34 | minut 31, tolv minuters försprång |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Normal, förut | 26 | 11 | 9 | 41 | 27 | 7 | 5 |
+| Normal, nu | 1 | 1 | 0 | 2 | 2 | 0 | 2 |
+| Svår, förut | 47 | 29 | 3 | 29 | 23 | 3 | 5 |
+| Svår, nu | 3 | 4 | 1 | 1 | 1 | 2 | 9 |
+
+**Rättelse av ett äldre tal.** "Tio räfsor vid minut 30 slår en normal dator i 56 procent" (nedan) mättes på minut 30 jämnt, när kafferasten börjar. Provet ställde ut räfsorna ett ögonblick efter att rasten hade börjat, så de slapp den och gick rakt mot en gård där soldaterna satt med sitt kaffe. Dessutom rustade ingen före anfallet, så datorn såg en tom loge. Nu växer truppen fram vid logen, som i en riktig match, och provet går minuterna före och efter rasten.
+
+### Snabbstarten och vakten vid snåret
+
+Med reglerna ovan hade snabbstarten blivit en kapplöpning: den som kom först till snåret vann oftast, matcherna tog 34 minuter i stället för 44, och två av tre avgjordes där. Förut tappade den som höll snåret det när vakten gick hem och åt. Nu gör den inte det, och den andra gården skickade aldrig mer än sex räfsor mot fem.
+
+- **Vakten får vara en och en halv gång så stor** när någon redan står där (`most_percent` 150 i `data/ai/dator.json`, förut 120). Snåret byter ägare fyra till fem gånger i en snabbstart (med de gamla reglerna fem till sex). På vanlig start märks det inte. Med 200 procent avgjorde snåret mer än varannan vanlig match, för då räckte armén inte till något anfall.
+- **Storgården har fyra gäss i boden** i en snabbstart (`data/snabbstart.json`), förut inga. Hönsen i Torpets hönshus blir soldater, men det blir inte kon. Gässen går fem och fem, så skvadronen väntar på den första ungen. Med fem stod den klar med logen, och Torpet vann bara 35 och 38 av hundra (Grannarna och Slätten).
+
+### Kartorna
+
+Startplatserna mäts också med snabbstart, och där syntes skillnader som en vanlig match gömmer.
+
+- **Hallonbacken.** Dörren sitter mitt under huset. På en karta som är speglad också uppifrån och ned har de två i söder därför längre från dörren till mitten: 38 och 40 sekunder mot 31 och 34. Snåret ligger nu två rutor åt öster och sex åt söder, och vägen är 34–37 sekunder för alla (`startplatser --marscher`). Kartans prov kräver det i stället för att snåret ligger mitt på kartan. Äng, skog, sten och sjöar mellan gårdarna ligger också lika långt bort från alla fyra; förut hade de i norr sin äng betydligt närmare.
+- **Plommonträden på Hallonbacken** står nu lika långt från snåret för alla fyra. Tre av gårdarna nådde sina träd från hallonkanten, och bärplockarna lade halva tiden på kart: 9 hallon mot 14 för plats 1 vid minut 48. Nu plockar alla 12 till 15.
+- **Torpets extra bärare på en stor gård** är tre i stället för tolv (`big_farm`). Tolv valdes när Torpet var svagt på Hallonbacken. Med de nya reglerna gav tolv Torpet 64 procent där, och tre ger 55 (408 matcher, frön från 900000).
+- **Myrbäcken.** Landsvägen går över södra vadet i stället för rakt igenom hallonsnåret. Torpet vann 61 procent med den gamla vägen och lika många utan väg, men 54 med den nya (600 matcher var). Varför vägen spelar så stor roll vet jag inte. Plommonträden på östra sidan har flyttats: bärplockarna från plats 2 nådde dem från snåret och plockade kart halva tiden.
+- **Skogstjärnen.** Tjärnen ligger mitt emellan gårdarna. Den bredde ut sig åt öster och skyddade plats 2, som vann 57 av hundra. En skogsudde väster om snåret är borta, så att vägen dit är lika lång för båda.
+
+**Prövat och förkastat:**
+
+- Att datorn plockar kart bara när logen behöver det. Det gjorde ingen nytta på Myrbäcken och gav Torpet sex procentenheter till på Skogstjärnen.
+- Att flytta plommonträden på Skogstjärnen också. Där plockar båda gårdarna lika mycket kart. Utan den kokar de tolv burkar i stället för åtta till minut 48, men snåret avgjorde ändå bara 22 procent av matcherna och Torpet vann 58.
+- Att flytta en hallonkant på Hallonbacken närmare plats 4. En ruta gav antingen ingen skillnad eller dubbelt så många hallon som de andra.
+
+### Slutmätningen
+
+Dator mot dator, `main` med regelversion 27 → nu. Tusen matcher per karta för två, 408 på Hallonbacken och 400 för svårighetsgraderna, frön från 200000 som inget tal är valt med.
+
+| Karta | Torpet vinner, % | Plats 1 vinner, % | Avgjort vid snåret, % | Minuter | Inom 45–75 minuter, % |
+| --- | --- | --- | --- | --- | --- |
+| Grannarna | 47,5 → 51,5 | 45,3 → 47,9 | 33 → 36,1 | 64 → 61 | 83,3 → 88 |
+| Grannarna, snabbstart | 54,5 → 50,2 | 48,1 → 47,2 | 35,5 → 45,4 | 44 → 38 | – |
+| Slätten | 52,7 → 53,8 | 47,2 → 51,2 | 38,5 → 35,1 | 62 → 60 | 85,6 → 88,6 |
+| Slätten, snabbstart | 56,9 → 48,7 | 52,7 → 47,5 | 37,4 → 49,2 | 44 → 38 | – |
+| Myrbäcken | 52,3 → 51,8 | 47,1 → 47,7 | 35,7 → 33,7 | 61 → 60 | 87,6 → 89,3 |
+| Myrbäcken, snabbstart | 56,7 → 49,4 | 48,7 → 49,4 | 38,8 → 48,8 | 41 → 38 | – |
+| Skogstjärnen | 54,5 → 49,3 | 46,7 → 47,9 | 29,2 → 20,6 | 67 → 62 | 73,4 → 85,7 |
+| Skogstjärnen, snabbstart | 54 → 52,3 | 43,4 → 44,7 | 28,6 → 30,5 | 46 → 40 | – |
+
+| Hallonbacken | Plats 1 | Plats 2 | Plats 3 | Plats 4 | Torpet vinner | Avgjort vid snåret | Minuter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Vanlig start, förut | 33,1 | 27,5 | 18,6 | 20,8 | 59,3 | 39,7 | 92 |
+| Vanlig start, nu | 23,8 | 27,2 | 27,7 | 21,1 | 55,6 | 44,4 | 92 |
+| Snabbstart, förut | 37,5 | 28,4 | 20,1 | 14 | 58,8 | 43,9 | 74 |
+| Snabbstart, nu | 27,7 | 27,9 | 23 | 21,3 | 48,5 | 45,8 | 70 |
+
+Svår mot normal: 78,5 → 82,8. Normal mot lätt: 87 → 86.
+
+### Det som inte nådde målet
+
+- **Skogstjärnen avgörs vid snåret i var femte match**, inte var tredje. Målet är minst en fjärdedel. Båda gårdarna plockar mycket kart där, och att flytta träden hjälpte inte.
+- **Nybörjaren på Skogstjärnen** vinner 32 procent på normal och 65 på lätt. Målen är en tredjedel och två tredjedelar, så det är på gränsen.
+- **En snabbstart avgörs vid snåret nästan varannan gång** och tar 38 till 40 minuter i stället för 41 till 46. Den som står kvar i snåret håller det. Det finns inget mål för den siffran, men det är värt att känna efter när Aron spelar.
+- **Plats 1 på Skogstjärnen med snabbstart** vinner 45 procent. Med vanlig start är det 48.
+- **Hallonbacken tar en och en halv timme.** Så var det förut också.
+- **Lätt mot lätt** slutar oavgjort efter två timmar i 3,5 procent av matcherna (200 matcher). Målet är att någon alltid vinner. På `main` var det 3 procent.
+
 ## 2026-12-25: Vädrets ögonblick, natten, vattnet och menyerna (F41)
 
 Aron ville ha mer liv i bilden och ljudet. Det här är det som händer sällan eller syns i ögonvrån. Bara vyn är ändrad: summorna är desamma.
