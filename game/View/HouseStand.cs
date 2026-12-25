@@ -22,20 +22,26 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public sealed class HouseStand
 {
-    /// <summary>Så högt över marken får dörren sitta, i världspixlar: en farstutrappa på två stenar. Ligger marken bakom huset ännu högre är huset lite ingrävt där.</summary>
-    private const float DoorUp = 24;
+    /// <summary>
+    /// Så stor del av väggens höjd får foten bli där den är som högst. Lutar marken mer än så sitter huset ner i backen på den höga
+    /// sidan med det som är över, och där följer stenen marken upp längs väggen (Above).
+    /// </summary>
+    private const float FootShare = 0.5f;
 
     /// <summary>
-    /// Så stor del av väggens höjd får foten bli där den är som högst. I en brantare backe sitter huset i stället lite ner i den
-    /// på den höga sidan, som en souterräng, och gräset går upp på väggen där.
+    /// Så hög får foten alltid bli, i världspixlar: ungefär en mans längd. En vedbod eller en svinstia har så låga väggar att öppningen
+    /// skulle försvinna i backen annars.
     /// </summary>
-    private const float FootShare = 0.33f;
+    private const float FootAlways = 40;
+
+    /// <summary>Så mycket sten syns alltid mellan väggen och marken på den höga sidan av ett hus i en backe, i världspixlar: ett skift.</summary>
+    private const float Dry = 9;
 
     /// <summary>Lägre fot än så här syns inte: husets egen bild har redan en låg stenfot.</summary>
     private const float Least = 1.5f;
 
     /// <summary>Så breda är spalterna som ett nät delas i där det ska följa marken, i världspixlar.</summary>
-    private const float Fine = 8, Coarse = 32;
+    private const float Fine = 10, Coarse = 32;
 
     /// <summary>Så långt utanför väggens hörn hör det målade fortfarande till foten, i världspixlar.</summary>
     private const float Past = 14;
@@ -64,8 +70,12 @@ public sealed class HouseStand
                 (top, low) = (Mathf.Max(top, up), Mathf.Min(low, up));
                 if (!isSide) front = Mathf.Max(front, up);
             }
-            if (houses[i].Step is { } step && !houses[i].Leans) top = Mathf.Min(top, Ground(step.At) + DoorUp);
-            if (!houses[i].Leans) top = Mathf.Min(top, Mathf.Max(SeenAround(houses[i]).Min(Ground) + FootShare * WallHeight(houses[i]), Doorway(houses[i])));
+            if (!houses[i].Leans)
+            {
+                float seen = SeenAround(houses[i]).Min(Ground);
+                top += Mathf.Clamp((top - seen) / 2, 0, Mathf.Max(0, Dry - houses[i].Plinth));
+                if (!OnPosts(houses[i])) top = Mathf.Min(top, Mathf.Max(seen + Mathf.Max(FootShare * WallHeight(houses[i]), FootAlways), Doorway(houses[i])));
+            }
             _level[i] = top;
             _low = Mathf.Min(_low, low);
             highest = Mathf.Max(highest, Mathf.Max(top, front));
@@ -141,6 +151,9 @@ public sealed class HouseStand
         return high;
     }
 
+    /// <summary>Står huset på stolpstenar med luft emellan, som boden? Då blir stenarna så höga som backen kräver, och huset grävs aldrig ner.</summary>
+    private static bool OnPosts(HouseBit b) => b.Walls.Length > 1 && b.Walls.Zip(b.Walls.Skip(1)).All(p => p.First.To.DistanceTo(p.Second.From) > 1);
+
     /// <summary>Från foten till takfoten på framväggen.</summary>
     private float WallHeight(HouseBit b)
     {
@@ -198,37 +211,79 @@ public sealed class HouseStand
         net.Add(new Vector2(at.X, at.Y - up), (sheet + at - b.At) * 2 / size, new Vector4(at.X, look.Size.Y + at.Y, foot - at.Y, (at.X / look.Size.X - 0.5f) * 1.5f));
     }
 
-    /// <summary>Huset är styvt och vågrätt. Där marken går högre än dess golv är det ingrävt, och det som är under jorden syns inte.</summary>
+    /// <summary>
+    /// Huset är styvt och vågrätt. Där marken går högre än dess golv slutar bilden av det ovanför stenen som följer marken längs väggen.
+    /// </summary>
     private void Rigid(Net net, HouseLook look, HouseBit b, Rect2 place, Vector2 sheet, Vector2 size)
     {
-        float up = Level(b.House);
-        bool dug = !b.Leans && Around(b).Any(p => Ground(p.At) > up + 0.5f);
-        int n = dug || b.Leans ? Mathf.Max(1, Mathf.CeilToInt(place.Size.X / (dug ? Fine : Coarse))) : 1;
-        for (int i = 0; i <= n; i++)
+        float left = place.Position.X, right = place.End.X, up = Level(b.House);
+        if (!b.Leans && !Around(b).Any(p => Ground(p.At) > up + 0.5f))
         {
-            float x = place.Position.X + place.Size.X * i / n;
-            if (b.Leans) up = Level(b.House, x);
-            Corner(net, look, b, new Vector2(x, place.Position.Y), up, sheet, size);
-            Corner(net, look, b, new Vector2(x, dug ? Mathf.Min(place.End.Y, Buried(b, x, up)) : place.End.Y), up, sheet, size);
-            if (i > 0) net.Join();
+            Piece(left, right, place.End.Y, place.End.Y);
+            return;
+        }
+        var edges = new List<float> { left, right };
+        if (b.Leans)
+            for (float x = left + Coarse; x < right; x += Coarse) edges.Add(x);
+        else
+            foreach (var (from, to, _) in b.Walls)
+            {
+                int n = Parts(from, to);
+                edges.Add(from.X - Past);
+                edges.Add(to.X + Past);
+                for (int i = 0; i <= n; i++) edges.Add(Mathf.Lerp(from.X, to.X, i / (float)n));
+            }
+        var xs = edges.Select(x => Mathf.Clamp(x, left, right)).Distinct().Order().ToList();
+        for (int i = 1; i < xs.Count; i++)
+        {
+            float x0 = xs[i - 1], x1 = xs[i], low0 = place.End.Y, low1 = place.End.Y;
+            if (!b.Leans && WallAt(b, (x0 + x1) / 2) is { } wall)
+            {
+                Vector2 p0 = FootAt(wall, x0), p1 = FootAt(wall, x1);
+                float above0 = Above(b, p0), above1 = Above(b, p1);
+                // Där marken är lägre än golvet är allt kvar, också trappan som är målad nedanför dörren
+                if (above0 > 0 || above1 > 0) (low0, low1) = (Mathf.Min(low0, p0.Y - above0), Mathf.Min(low1, p1.Y - above1));
+            }
+            Piece(x0, x1, low0, low1);
+        }
+
+        void Piece(float x0, float x1, float low0, float low1)
+        {
+            foreach (var (x, low) in new[] { (x0, low0), (x1, low1) })
+            {
+                float lift = b.Leans ? Level(b.House, x) : up;
+                Corner(net, look, b, new Vector2(x, place.Position.Y), lift, sheet, size);
+                Corner(net, look, b, new Vector2(x, low), lift, sheet, size);
+            }
+            net.Join();
         }
     }
 
-    /// <summary>Så långt ner i husets bild som det syns i den här kolumnen, där marken går upp över foten.</summary>
-    private float Buried(HouseBit b, float x, float up)
+    /// <summary>Väggen som möter marken i en kolumn av husets bild. Står två väggar där är det den främre. Null utanför huset.</summary>
+    private static (Vector2 From, Vector2 To, bool Side)? WallAt(HouseBit b, float x)
     {
         // Den målade stenfoten sticker ut lite utanför hörnen
         float left = b.Walls.Min(w => w.From.X), right = b.Walls.Max(w => w.To.X);
-        if (x >= left - Past && x <= right + Past) x = Mathf.Clamp(x, left, right);
-        float lowest = float.MaxValue;
-        foreach (var (from, to, _) in b.Walls)
-        {
-            if (x < from.X - 1 || x > to.X + 1 || to.X - from.X < 0.5f) continue;
-            var foot = from.Lerp(to, Mathf.Clamp((x - from.X) / (to.X - from.X), 0, 1));
-            float ground = Ground(foot);
-            if (ground > up + 0.5f) lowest = Mathf.Min(lowest, foot.Y - (ground - up));
-        }
-        return lowest;
+        if (x < left - Past || x > right + Past) return null;
+        x = Mathf.Clamp(x, left + 0.01f, right - 0.01f);
+        var front = b.Walls.Where(w => w.From.X <= x && w.To.X >= x).OrderBy(w => FootAt(w, x).Y).LastOrDefault();
+        return front.To.X - front.From.X < 0.5f ? null : front;
+    }
+
+    private static Vector2 FootAt((Vector2 From, Vector2 To, bool Side) wall, float x) =>
+        wall.From.Lerp(wall.To, Mathf.Clamp((x - wall.From.X) / (wall.To.X - wall.From.X), 0, 1));
+
+    /// <summary>Så många bitar delas en vägg i där marken möter den.</summary>
+    private static int Parts(Vector2 from, Vector2 to) => Mathf.Max(1, Mathf.CeilToInt(from.DistanceTo(to) / Fine));
+
+    /// <summary>
+    /// Så högt över husets golv går stenen i en punkt längs väggen. 0 där marken är lägre än golvet: där räcker den målade foten.
+    /// Annars är det marken och ett skift till, så att backen aldrig ligger mot trä.
+    /// </summary>
+    private float Above(HouseBit b, Vector2 at)
+    {
+        float ground = Ground(at) - Level(b.House);
+        return ground <= 0 ? 0 : ground + b.Plinth + Mathf.Clamp(ground, 0, Mathf.Max(0, Dry - b.Plinth));
     }
 
     /// <summary>
@@ -290,48 +345,71 @@ public sealed class HouseStand
 
     private void Foot(Net net, HouseBit b, float share)
     {
-        float level = Level(b.House), top = Mathf.Lerp(_low, level, share), along = Mathf.PosMod(_corner.X * 0.37f + _corner.Y * 0.61f, Stone.Period);
+        float level = Level(b.House), along = Mathf.PosMod(_corner.X * 0.37f + _corner.Y * 0.61f, Stone.Period);
+        float laid = Mathf.Lerp(_low, Mathf.Max(level, SeenAround(b, Fine).Max(at => level + Above(b, at))), share);
         var stone = Stone.Rows[_art.IsBigFarm ? "storgarden" : "torpet"];
-        for (int k = 0; k < b.Walls.Length; k++)
+        foreach (var (from, to, side) in b.Walls)
         {
-            var (from, to, side) = b.Walls[k];
             float length = from.DistanceTo(to);
             if (length < 0.5f) continue;
-            int n = Mathf.Max(1, Mathf.CeilToInt(length / Fine));
-            float Depth(float t) => Mathf.Max(0, top - Ground(from.Lerp(to, t)));
+            int n = Parts(from, to);
             var tone = side ? Shade : Lit;
-            for (int i = 0; i < n; i++)
+            Vector2 at = from, before = from;
+            float deep = 0, top = 0, above = 0, u = along;
+            for (int i = 0; i <= n; i++)
             {
-                float t0 = i / (float)n, t1 = (i + 1f) / n, d0 = Depth(t0), d1 = Depth(t1);
-                if (Mathf.Max(d0, d1) <= Least) continue;
+                var (deepBefore, topBefore, aboveBefore, uBefore) = (deep, top, above, u);
+                (before, at) = (at, from.Lerp(to, i / (float)n));
+                above = Above(b, at);
+                top = Mathf.Min(laid, level + above);
+                (deep, u) = (Mathf.Max(0, top - Ground(at)), along + length * i / n);
+                if (i == 0 || Mathf.Max(deepBefore, deep) <= Least) continue;
+                bool dug = Mathf.Max(above, aboveBefore) > 0;
+                if (dug)
+                {
+                    // Ett skift som följer marken längs väggen, med en tuschkant överst
+                    Across(0, 0, deepBefore + 1, deep + 1, tone, tone, Stone.Course(stone));
+                    Ink(net, before, topBefore - 1.3f, at, top - 1.3f);
+                    continue;
+                }
                 // Skuggan av huset överst, och sedan stenen ner till marken
-                Span(t0, t1, Mathf.Min(d0, -1), Mathf.Min(d1, -1), Mathf.Min(d0, 7), Mathf.Min(d1, 7), tone * Eave, tone);
-                Span(t0, t1, Mathf.Min(d0, 7), Mathf.Min(d1, 7), d0 + 1, d1 + 1, tone, tone);
+                Across(Mathf.Min(deepBefore, -1), Mathf.Min(deep, -1), Mathf.Min(deepBefore, 7), Mathf.Min(deep, 7), tone * Eave, tone);
+                Across(Mathf.Min(deepBefore, 7), Mathf.Min(deep, 7), deepBefore + 1, deep + 1, tone, tone);
+
+                // En yta mellan två djup under det som är lagt. course drar ut ett enda skift över hela ytan, så högt som det är i bilden.
+                void Across(float upBefore, float up, float downBefore, float down, Color upper, Color lower, float course = 0)
+                {
+                    At(before, uBefore, topBefore, upBefore, upper, 0);
+                    At(before, uBefore, topBefore, downBefore, lower, course);
+                    At(at, u, top, up, upper, 0);
+                    At(at, u, top, down, lower, course);
+                    net.Join();
+                    void At(Vector2 on, float along, float top, float down, Color c, float v) =>
+                        net.Add(new Vector2(on.X, on.Y - top + down), Stone.Uv(stone, along, course > 0 ? v : level - top + down), About(on, down), c with { A = 1 });
+                }
             }
             along += length;
-
-            // En yta mellan två höjder under husets golv, räknat från det som är lagt
-            void Span(float t0, float t1, float a0, float a1, float b0, float b1, Color above, Color below)
-            {
-                Vector2 p = from.Lerp(to, t0), q = from.Lerp(to, t1);
-                float u0 = along + length * t0, u1 = along + length * t1, gone = level - top;
-                At(p, u0, a0, above);
-                At(p, u0, b0, below);
-                At(q, u1, a1, above);
-                At(q, u1, b1, below);
-                net.Join();
-                void At(Vector2 on, float u, float down, Color c) => net.Add(new Vector2(on.X, on.Y - top + down), Stone.Uv(stone, u, gone + down), About(on, down), c with { A = 1 });
-            }
         }
-        Corners(net, b, top);
-        foreach (var (from, to, side) in b.Walls) Grass(net, from, to, side, top);
+        Corners(net, b, at => Mathf.Min(laid, level + Above(b, at)));
+        foreach (var (from, to, side) in b.Walls) Grass(net, from, to, side, Mathf.Min(laid, level));
         if (share >= 1 && b.Step is { } step) Steps(net, step.At, step.Half, level);
+    }
+
+    /// <summary>Ett tuschstreck på foten mellan två punkter på väggens linje, var och en på sin höjd.</summary>
+    private void Ink(Net net, Vector2 from, float up, Vector2 to, float upTo)
+    {
+        var ink = Stone.Rows["blick"].GetCenter() / Stone.Size;
+        Vector2 a = new(from.X, from.Y - up), b = new(to.X, to.Y - upTo), across = (b - a).Normalized().Orthogonal();
+        foreach (var at in new[] { a, b })
+        foreach (var d in new[] { across, -across })
+            net.Add(at + d, ink, About(from, 0), Lit);
+        net.Join();
     }
 
     private Vector4 About(Vector2 on, float down) => new(-1000, -1000, -down, (on.X / _art.Look.Size.X - 0.5f) * 1.5f);
 
     /// <summary>Tuschstrecken i hörnen, där en vägg börjar, slutar eller viker av mot gaveln.</summary>
-    private void Corners(Net net, HouseBit b, float top)
+    private void Corners(Net net, HouseBit b, Func<Vector2, float> topOf)
     {
         for (int k = 0; k <= b.Walls.Length; k++)
         {
@@ -345,7 +423,7 @@ public sealed class HouseStand
 
         void Line(Vector2 at)
         {
-            float deep = top - Ground(at);
+            float top = topOf(at), deep = top - Ground(at);
             if (deep <= Least) return;
             var ink = Stone.Rows["blick"].GetCenter() / Stone.Size;
             foreach (float x in new[] { -0.6f, 0.6f })
@@ -358,7 +436,7 @@ public sealed class HouseStand
     }
 
     /// <summary>
-    /// En eller två stenar nedanför dörren eller husets egen trappa, när den sitter högre än marken. Bilden har en hög sten: mitten
+    /// Farstutrappan: så många stenar som behövs nedanför dörren eller husets egen trappa, när den sitter högre än marken. Bilden har en hög sten: mitten
     /// av framsidan tas bort för en lägre, och mitten i sidled dras ut för en bred port.
     /// </summary>
     private void Steps(Net net, Vector2 at, float half, float level)
@@ -366,7 +444,7 @@ public sealed class HouseStand
         const float tread = 11, end = 14, bottom = 6;
         float high = level - Ground(at);
         if (high < 5) return;
-        int n = high > 14 ? 2 : 1;
+        int n = Mathf.Max(1, Mathf.CeilToInt((high - 1) / 11));
         var row = Stone.Rows[_art.IsBigFarm ? "trappa_storgarden" : "trappa_torpet"];
         var last = at + new Vector2(0, tread * n);
         float from = at.Y - level, to = last.Y - Ground(last);
@@ -411,7 +489,7 @@ public sealed class HouseStand
         for (float s = length - 6; s > 0; s -= 15)
         {
             var at = from.Lerp(to, s / length);
-            float ground = Ground(at), here = Mathf.SmoothStep(3, 9, top - ground), u = (_corner.X + at.X + s * 5.3f) * 1.13f;
+            float ground = Ground(at), here = Mathf.SmoothStep(3, 9, Mathf.Abs(top - ground)), u = (_corner.X + at.X + s * 5.3f) * 1.13f;
             if (here <= 0) continue;
             foreach (float x in new[] { -8f, 8f })
             foreach (float y in new[] { 0f, row.Size.Y })
@@ -446,6 +524,9 @@ public sealed class HouseStand
                 return _rows = rows;
             }
         }
+
+        /// <summary>Höjden på det översta skiftet i en rad, i husfot.py.</summary>
+        internal static float Course(Rect2 row) => row == Rows["storgarden"] ? 18 : 13;
 
         internal static Vector2 Uv(Rect2 row, float along, float down) => new(along / Period, (row.Position.Y + Mathf.Clamp(down, 0.5f, row.Size.Y - 0.5f)) / Size.Y);
     }

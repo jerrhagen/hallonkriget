@@ -228,6 +228,8 @@ def atlas(c) -> tuple[Atlas, list[dict]]:
         elif b.slag == HUS:
             m["namn"] = b.namn
             m["fot"] = [[*_uppat(c, p), *_uppat(c, q), int(vad == "sida")] for p, q, vad in b.sten]
+            if sockel := max((getattr(h, "base", 0) for h in b.hus), default=0):
+                m["sockel"] = sockel              # höjden på stenfoten som är målad på huset
             if b.lutar:
                 m["lutar"] = 1
             steg = min(b.steg, key=lambda q: (q[2], abs(q[0][0] - c.door_x)), default=None)

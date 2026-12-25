@@ -17,7 +17,7 @@ namespace Hallonkriget.Game.View;
 /// <param name="Time">När saken ställs dit i slutet av bygget, 0 till 1.</param>
 /// <param name="Leans">Byggs som ett hus men har ingen grund: ett långbord följer marken i sidled.</param>
 /// <param name="Step">Där trappan vid dörren slutar, och halva dess bredd.</param>
-public sealed record HouseBit(int House, Rect2 Sheet, Vector2 At, (Vector2 From, Vector2 To, bool Side)[] Walls, Vector2[] Feet, float Time, bool Leans, (Vector2 At, float Half)? Step, Rect2 TimeSheet, Vector2 TimeAt)
+public sealed record HouseBit(int House, Rect2 Sheet, Vector2 At, (Vector2 From, Vector2 To, bool Side)[] Walls, Vector2[] Feet, float Time, bool Leans, float Plinth, (Vector2 At, float Half)? Step, Rect2 TimeSheet, Vector2 TimeAt)
 {
     public bool IsHouse => House >= 0;
     public bool IsGround => Sheet.Size == Vector2.Zero;
@@ -61,7 +61,7 @@ public sealed class HouseLook
             else walls = f.EnumerateArray().Select(w => (HouseArt.Spot(w), new Vector2(w[2].GetSingle(), -w[3].GetSingle()), w[4].GetInt32() == 1)).ToArray();
         }
         return new HouseBit(house, e.TryGetProperty("ark", out var a) ? Box(a) : default, e.TryGetProperty("vid", out var v) ? HouseArt.Spot(v) : default, walls, feet,
-            e.TryGetProperty("tid", out var t) ? t.GetSingle() : 0, e.TryGetProperty("lutar", out _), e.TryGetProperty("steg", out var s) ? (HouseArt.Spot(s), s[2].GetSingle()) : null,
+            e.TryGetProperty("tid", out var t) ? t.GetSingle() : 0, e.TryGetProperty("lutar", out _), e.TryGetProperty("sockel", out var p) ? p.GetSingle() : 0, e.TryGetProperty("steg", out var s) ? (HouseArt.Spot(s), s[2].GetSingle()) : null,
             e.TryGetProperty("tidark", out var ta) ? Box(ta) : default, e.TryGetProperty("tidvid", out var tv) ? HouseArt.Spot(tv) : default);
     }
 }
