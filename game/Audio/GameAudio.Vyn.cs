@@ -67,13 +67,12 @@ public partial class GameAudio
 
     // ---- Motorer och hjul: det som låter hela tiden så länge det går ----
 
-    /// <summary>En slinga som följer den som är starkast i bild. Name är ljudet, Quieter hur mycket svagare det är än i filen.</summary>
+    /// <summary>En slinga som följer den som är starkast i bild. Name är ljudet, och At är alla som kör just nu.</summary>
     private sealed class Engine
     {
         public required string Name;
         public required AudioStreamPlayer2D Player;
         public readonly List<Vector2> At = new();
-        public float Quieter;
     }
 
     private static readonly string[] EngineNames = { "traktor", "angmaskin", "skrinda", "bil" };
