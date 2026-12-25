@@ -28,7 +28,7 @@ EFFECTS = {
     "hona": (3, -26), "gas": (3, -26), "gris": (3, -26), "ko": (2, -25), "far": (2, -26), "hund": (3, -24),
     "tupp": (1, -30), "gok": (2, -33), "kraka": (3, -30), "groda": (2, -30), "jama": (2, -28), "kattilska": (1, -27), "uggla": (1, -36), "frusta": (2, -28),
     # Gränssnittet
-    "klick": (1, -34), "placera": (1, -23), "klart": (1, -22), "varning": (1, -23), "trasko": (2, -32), "skaft": (2, -30),
+    "klick": (1, -34), "placera": (1, -23), "klart": (1, -22), "varning": (1, -23), "trasko": (2, -28), "skaft": (2, -30),
     # Striden
     "traff": (5, -22), "parad": (3, -24), "lock": (2, -24), "tung": (2, -20), "piska": (3, -22), "fallan": (1, -22), "katapult": (2, -22), "agg": (3, -26),
     "cykelklocka": (2, -28), "vedtra": (3, -21), "slangbella": (3, -24), "salthagel": (1, -17), "vas": (3, -26),

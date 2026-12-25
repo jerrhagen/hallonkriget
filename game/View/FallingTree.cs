@@ -30,8 +30,9 @@ public partial class FallingTree : Node2D
     /// <summary>Svarar false när den är borta.</summary>
     public bool Advance(float seconds)
     {
-        // Ljudet börjar när trädet ger sig: det knakar, och dunsen ligger 1,15 sekunder in, när kronan slår i.
-        if (_age == 0) Audio.GameAudio.Hear("trad_faller", Position);
+        // Ljudet börjar när trädet ger sig: det knakar, och dunsen ligger 1,15 sekunder in, när kronan slår i. Går spelet fortare faller
+        // trädet fortare, och då börjar ljudet längre in, så att dunsen ändå kommer rätt.
+        if (_age == 0 && seconds > 0) Audio.GameAudio.Hear("trad_faller", Position, from: Fall - Fall / _world.Match.Speed);
         _age += seconds;
         _clock += seconds * Klippdocka.Fps;
         if (_age > Fall + Lie + Fade) return false;

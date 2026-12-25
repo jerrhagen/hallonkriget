@@ -16,9 +16,10 @@ public partial class GameAudio
 
     /// <summary>
     /// Något lät på en plats på kartan. own: det gäller spelaren själv, och ett ljud av slaget Event hörs då svagt också utanför bilden.
+    /// from: så många sekunder in i ljudet det börjar.
     /// </summary>
-    public static void Hear(string name, Vector2 at, SoundKind kind = SoundKind.Event, bool own = false, float quieter = 0) =>
-        Instance?.OnHappened(new SoundSource(name, at, kind), own, quieter);
+    public static void Hear(string name, Vector2 at, SoundKind kind = SoundKind.Event, bool own = false, float quieter = 0, float from = 0) =>
+        Instance?.OnHappened(new SoundSource(name, at, kind), own, quieter, from);
 
     /// <summary>
     /// Hur någon svarar när man klickar på hen eller ger en order: djuren med sitt läte, cyklarna med klockan, en armé med skaften i

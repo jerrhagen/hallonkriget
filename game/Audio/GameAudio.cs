@@ -355,7 +355,7 @@ public partial class GameAudio : Node
         _listener.Announced += name => Play(name);
     }
 
-    private void OnHappened(SoundSource source, bool own, float quieter = 0)
+    private void OnHappened(SoundSource source, bool own, float quieter = 0, float from = 0)
     {
         double gap = Math.Max(LongerGap.GetValueOrDefault(source.Name, EventGap), source.Kind == SoundKind.Work ? WorkGap : 0);
         if (_lastEvent.TryGetValue(source.Name, out double last) && _clock - last < gap) return;
@@ -363,7 +363,7 @@ public partial class GameAudio : Node
         float gain = GainAt(source.Position) - quieter;
         if (own && source.Kind == SoundKind.Event) gain = Mathf.Max(gain, OwnFloor);
         if (gain <= Inaudible) return;
-        if (!PlayAt(source, gain - crowded)) return;
+        if (!PlayAt(source, gain - crowded, from: from)) return;
         _lastEvent[source.Name] = _clock;
         CountBlow(source.Name);
     }
@@ -426,7 +426,7 @@ public partial class GameAudio : Node
         Count(name);
     }
 
-    private bool PlayAt(SoundSource source, float gain, float pitch = 1)
+    private bool PlayAt(SoundSource source, float gain, float pitch = 1, float from = 0)
     {
         bool quiet = source.Kind is SoundKind.Work or SoundKind.Animal;
         Voice? free = null, replace = null;
@@ -449,7 +449,7 @@ public partial class GameAudio : Node
         voice.Player.VolumeDb = gain + (float)(_random.NextDouble() * 3 - 2);
         voice.Player.PitchScale = pitch * (1 + (float)(_random.NextDouble() - 0.5) * 0.12f);
         voice.Player.GlobalPosition = PanPosition(source.Position);
-        voice.Player.Play();
+        voice.Player.Play(from);
         Count(source.Name);
         return true;
     }
