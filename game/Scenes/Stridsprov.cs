@@ -59,7 +59,7 @@ public partial class Stridsprov : Node2D
         // Arméerna behöver mer plats än de små slagen, och ingen gränsmur tvärs igenom.
         if (IsArmyScene(scene)) Middle = new(31, 24);
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
-        _match = Empty(ShowsPlanned(scene));
+        _match = Empty(ShowsPlanned(scene), args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1);
         if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
@@ -355,13 +355,13 @@ public partial class Stridsprov : Node2D
     private static TilePoint At(int dx, int dy) => new(Middle.X + dx, Middle.Y + dy);
 
     /// <summary>En match utan datorspelare. En sparfil är det enda sättet att få en sådan.</summary>
-    private static LocalMatch Empty(bool everything)
+    private static LocalMatch Empty(bool everything, ulong seed = 1)
     {
         var data = GameFiles.LoadData(everything);
         var map = GameFiles.LoadMap("grannarna");
-        var setup = MatchSetup.OnMap(1, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false));
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false));
         var path = Path.Combine(OS.GetUserDataDir(), $"stridsprov_{OS.GetProcessId()}.sparat");
-        File.WriteAllBytes(path, new SimReplay(1, map, setup.Players, data.Fingerprint).ToBytes());
+        File.WriteAllBytes(path, new SimReplay(seed, map, setup.Players, data.Fingerprint).ToBytes());
         var match = LocalMatch.Load(path, data);
         File.Delete(path);
         return match;

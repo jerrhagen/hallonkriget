@@ -17,6 +17,7 @@ namespace Hallonkriget.Game;
 ///     --visa=konster:rafsslag        bara dem som börjar så, eller flera med komma emellan
 ///     --visa=konster --ett           ett par i taget, varannan från sidan och varannan på snedden, för en film som ses på en telefon (--zoom=2.8)
 ///     --visa=konster_strid           sexton mot sexton, åtta mot åtta med högafflar, skyttar och båda gubbarna (spelets egen fart och urval)
+///     --visa=konster_liten           nio mot nio, så att allt får plats i bild på nära håll (--zoom=1.6). --fro=7 ger en annan strid
 ///
 /// --konster skriver ut varje konst i vilken strid som helst, med ticket och platsen i fönstret. --konster=60 spelar så många sekunder
 /// och räknar sedan ihop hur ofta de kom, och hur många bildrutor från simuleringens slag träffarna syntes: vanliga och egna
@@ -75,6 +76,17 @@ public partial class Stridsprov
             Ground(Terrain.Meadow, -14, -9, 14, 9);
             Meet(new() { Squad(0, "rafsbrigaden", 12, At(-3, -2), East, 6), Squad(0, "hogaffelgardet", 6, At(-3, 3), East, 6), Squad(0, "slangbellepojkarna", 5, At(-6, 0), East, 5), Squad(0, "gubben", 1, At(-7, 2), East, 1) },
                 new() { Squad(1, "rafsbrigaden", 12, At(3, -2), West, 6), Squad(1, "hogaffelgardet", 6, At(3, 3), West, 6), Squad(1, "slangbellepojkarna", 5, At(6, 0), West, 5), Squad(1, "gubben", 1, At(7, 2), West, 1) });
+            return true;
+        }
+        if (name == "konster_liten")
+        {
+            Ground(Terrain.Meadow, -14, -9, 14, 9);
+            Group[] Side(byte owner, int x, int facing) => new[]
+            {
+                Squad(owner, "rafsbrigaden", 4, At(x, -1), facing, 2), Squad(owner, "hogaffelgardet", 2, At(x, 1), facing, 1),
+                Squad(owner, "slangbellepojkarna", 2, At(2 * x, 0), facing, 2), Squad(owner, "gubben", 1, At(2 * x, 1), facing, 1),
+            };
+            Meet(Side(0, -2, East).ToList(), Side(1, 2, West).ToList());
             return true;
         }
         if (name != "konster" && !name.StartsWith("konster:")) return false;
