@@ -4,7 +4,7 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-25: Husen står på egen grund i backen (F32)
 
-Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
+Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` (foten utan och med taket), `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
 
 - **Marken i bild ändras aldrig.** Vyn läser marken som den låg från början (`GameMap.NaturalHeightAt`), också under tomten och på minikartan. Backen går alltså rakt genom gården, och det finns ingen kant att rita: ingen mur, ingen skuren slänt och ingen trappa i backen. `Terrace.cs`, `terrass.py` och remsorna är borttagna.
 - **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Husets nivå är marken där den är högst runt väggarna, så foten är låg på ena sidan och hög där backen faller undan. Dörren får sitta högst 24 världspixlar över marken.

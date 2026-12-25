@@ -37,6 +37,9 @@ public sealed class HouseStand
     /// <summary>Så breda är spalterna som ett nät delas i där det ska följa marken, i världspixlar.</summary>
     private const float Fine = 8, Coarse = 32;
 
+    /// <summary>Så långt utanför väggens hörn hör det målade fortfarande till foten, i världspixlar.</summary>
+    private const float Past = 14;
+
     private static readonly Color Lit = Colors.White, Shade = new(0.74f, 0.72f, 0.76f), Eave = new(0.80f, 0.79f, 0.81f);
 
     private readonly HouseArt _art;
@@ -214,6 +217,9 @@ public sealed class HouseStand
     /// <summary>Så långt ner i husets bild som det syns i den här kolumnen, där marken går upp över foten.</summary>
     private float Buried(HouseBit b, float x, float up)
     {
+        // Den målade stenfoten sticker ut lite utanför hörnen
+        float left = b.Walls.Min(w => w.From.X), right = b.Walls.Max(w => w.To.X);
+        if (x >= left - Past && x <= right + Past) x = Mathf.Clamp(x, left, right);
         float lowest = float.MaxValue;
         foreach (var (from, to, _) in b.Walls)
         {
