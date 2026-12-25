@@ -123,6 +123,16 @@ with c.hus("bord", fot=ben, lutar=True): ...  # byggs som ett hus men har ingen 
 - Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och trappstenarna vid dörren läggs dit av spelet där de behövs. Ett öppet skjul (`Gate(leaves=0)`) får ingen trappa: det står med öppningen i marknivå. En port man kör in genom gör detsamma med `infart=True`.
 - I spelet, i den brantaste backen: `Vyprov --backe=kvarnen` (`CLAUDE.md`).
 
+### Vad som ligger framför vad
+
+Ordningen du ritar i är ordningen i spelet. Varje drag får ett nummer när det läggs på (`Drag` i `art/kit/bitar.py`), och bitarna och de rörliga delarna behåller den ordningen. Det som ritas efter en dörr ligger framför dörren, också när den svänger ut.
+
+- **En öppen dörr** ligger framför väggen och fönstren bredvid, men bakom takfoten, farstutaket och markisen. Rita taket efter väggen, så blir det så av sig självt.
+- **Portblad som står öppna** (`Gate` med `leaves`) läggs på sist på väggen (`c.sist()`), efter alla fönster.
+- **Lappen.** Det som är målat framför en rörlig del, i samma bit, räknas ut av `art/kit/framfor.py`: delen förs genom hela sin rörelse, och det som då skymmer den blir en liten bild bredvid delen i `_delar.png` (`lapp` i `husmatt.json`). Är det en annan bit står dess nummer i `bakom`. Spelet gömmer delen där (`game/Shaders/bakom.gdshaderinc`). Golvet i en farstu räknas aldrig som framför.
+- **`python3 art/ordning.py`** säger till när något ligger fel: drag i fel ordning, ett fönster på ett portblad, en sak i luften eller ett ark som inte är omritat. Kör den när ett hus har ändrats. `--ark ut.png` visar varje del som har något framför sig.
+- **`python3 tools/husark.py`** fotar alla hus i spelet, med dörren stängd, på glänt och öppen, medan någon går in, om natten, taget och under bygget.
+
 ## Det som rör sig
 
 Ett hus i spelet står inte still. Det som ska röra sig ritas i husets modul, på sin plats, men i ett block:

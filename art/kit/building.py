@@ -55,7 +55,7 @@ def finished(c: Sheet) -> Sheet:
     """Bara dörren vid dörrutan går att öppna. De andra blir en del av huset igen."""
     doors = [p for p in c.parts if p.motion == "dorr"]
     # Närmast dörrutan, och av flera i samma läge den nedersta och främsta
-    used = min((p for p in doors if p.when == "dorr"), key=lambda p: (abs(p.extra["mitt"] - c.door_x), -p.at[1], -p.slot), default=None)
+    used = min((p for p in doors if p.when == "dorr"), key=lambda p: (abs(p.extra["mitt"] - c.door_x), -p.at[1], -p.nr), default=None)
     for p in reversed(doors):
         if p is not used and not (p.name.startswith("port") and p.when == "dorr" and used.name.startswith("port") and p.extra["mitt"] == used.extra["mitt"]):
             c.fast(p)

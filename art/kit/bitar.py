@@ -22,6 +22,7 @@ delar på. Måtten till spelet hamnar i husmatt.json (husmatt.py).
 from __future__ import annotations
 
 import io
+from itertools import count
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -39,11 +40,40 @@ VAGRATA = {"balja", "jattetunna", "kar", "vat", "cooker", "boulder", "bush", "bo
            "bicycle", "wheelbarrow", "straw_dummy", "skramma", "chopping_block", "stump", "flagpole", "birdhouse", "trad", "lyktor"}
 
 
+_nr = count()
+
+
+class Drag(str):
+    """Ett penseldrag, och när det målades. Bitarna slås ihop i en annan ordning än de ritades i."""
+    nr: int = -1
+
+
+class Foljd(list):
+    """En bits penseldrag i ordning, numrerade när de läggs dit."""
+
+    def append(self, item: str) -> None:
+        if not isinstance(item, Drag):
+            item = Drag(item)
+            item.nr = next(_nr)
+        super().append(item)
+
+    def byt(self, nr: int, item: str) -> None:
+        """Lägger något annat där drag nummer nr ligger."""
+        i = next(i for i, d in enumerate(self) if d.nr == nr)
+        self[i] = Drag(item)
+        self[i].nr = nr
+
+    def __iadd__(self, items):
+        for item in items:
+            self.append(item)
+        return self
+
+
 @dataclass(eq=False)
 class Bit:
     slag: str | None                                  # None: ritat för hand, avgörs av ordna
     fot: list = field(default_factory=list)           # sak: där den står, från vänster till höger
-    body: list = field(default_factory=list)
+    body: list = field(default_factory=Foljd)
     tid: float = 0.0                                  # när i det sista skedet saken ställs dit
     namn: str = ""
     hus: list = field(default_factory=list)           # husen i biten
@@ -52,6 +82,7 @@ class Bit:
     oppen: list = field(default_factory=list)         # hus: hörnen på öppningarna i ett öppet skjul, där framväggen möter marken
     lutar: bool = False                               # hus: står utan grund och följer marken
     fast: bool = False                                # foten är angiven och ska inte räknas om
+    krafs: bool = False                               # ställd vid väggen av props.krafs, sist av allt
 
     def punkter(self) -> tuple[list[float], list[float]]:
         xs, ys = [], []
@@ -120,13 +151,17 @@ def ordna(c, som=None) -> list[Bit]:
             ut.append(b)
             continue
         till = alla[hemma]
-        till.body += b.body
-        if c.karta:
-            for lista in ("balkar", "golv", "saker"):
-                getattr(till.body, lista).extend(getattr(b.body, lista))
         for d in c.parts:
             if d.bit is b:
                 d.bit = till
+        till.body += b.body                    # dragen behåller sina nummer
+        if c.karta:
+            for lista in ("balkar", "golv", "saker"):
+                getattr(till.body, lista).extend(getattr(b.body, lista))
+    if not c.karta:
+        # Det handritade läggs in där det målades. En grupp ritas alltid färdigt i en bit, så den hålls ihop
+        for b in ut:
+            b.body.sort(key=lambda drag: drag.nr)
     for b in ut:
         if b.slag != SAK or b.fast or c.karta:
             continue
@@ -139,6 +174,14 @@ def ordna(c, som=None) -> list[Bit]:
         elif not b.fot:
             b.fot = [((r[0] + r[2]) / 2, y)]
     ut.sort(key=lambda b: b.slag != MARK)
+    for b in [b for b in ut if b.krafs and b.slag == SAK and not c.karta]:
+        # Det som ställdes vid väggen sist står bakom det som redan stod längre fram
+        r, y = b.ram(), max(p[1] for p in b.fot)
+        for i, q in enumerate(ut[:ut.index(b)]):
+            if q.slag == SAK and q.fot and max(p[1] for p in q.fot) > y + 4 and (k := q.ram()) and k[0] < r[2] and k[2] > r[0] and k[1] < r[3] and k[3] > r[1]:
+                ut.remove(b)
+                ut.insert(i, b)
+                break
     c.bitar = ut
     return ut
 

@@ -76,15 +76,7 @@ def snar(bredd: int, hojd: int, bar: int, fro: int) -> Image.Image:
 def hus(namn: str) -> Image.Image:
     """Husets bild med sina rörliga delar på plats: kronan, hinken och flaggan ligger i en egen bild (art/kit/liv.py)."""
     from husmatt import hel
-    mapp = ART.parent / "game" / "art" / "buildings"
-    im = hel(namn)
-    delar = json.loads((mapp / "husmatt.json").read_text(encoding="utf-8")).get(namn, {}).get("delar", [])
-    if delar:
-        ark = Image.open(mapp / f"{namn}_delar.png").convert("RGBA")
-        for d in delar:
-            # Måtten är i spelets enheter och bilderna i dubbel storlek.
-            x, y, b, h = (2 * v for v in d["ark"])
-            im.alpha_composite(ark.crop((x, y, x + b, y + h)), (2 * d["vid"][0], im.height - 2 * d["vid"][1]))
+    im = hel(namn, delar=True)
     return im.crop(im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
 
 
