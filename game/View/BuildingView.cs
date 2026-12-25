@@ -703,7 +703,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
             Lay.Follow(animal, Position);
@@ -717,8 +717,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         bool home = Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0 && !Building.IsTaken;
         if (home && _dog is null)
         {
-            var seat = new Vector2(30, Mathf.Max(-22, -_foot + 14));
-            AddChild(_dog = new ChainDog("vakthund", new Vector2(56, -_foot - 4), seat));
+            // På den nötta fläcken vid sidan om korven. Bildens kedja (art/buildings/hundkojan.py) ligger från stolpen och hit, och slutar i en ring.
+            AddChild(_dog = new ChainDog("vakthund", new Vector2(84, -31), new Vector2(70, -23)));
             Lay.Follow(_dog, Position);
             _dog.Bitten += () =>
             {

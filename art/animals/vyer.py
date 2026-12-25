@@ -71,6 +71,68 @@ def lagg_till(rigg, skelett: str, rakt: Rakt, rorelser: dict, figurer: dict | No
                     d[k] = (rigg.del_(f"{fn if eget else skelett}_{vy}_{k}", rita, 60), 1, -x, -y)
 
 
+def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, grund, rorelser: dict, folk: dict, flagga: tuple, figurer: dict | None = None) -> None:
+    """
+    Alla vyer utom den från sidan, ur en modell (modell.py). bredd: skuggans bredd framifrån. vyer: vy -> (delar, ordning). grund(p, m) ställer in det som är likadant i alla bildrutor (hjulens
+    ovaler), och rorelser: namn -> f(p, t, m). folk: plats -> {vy: vilken vy den som sitter där visas i}. flagga: (ben, (x, z, y)), där gruppens
+    flagga sitter fast. figurer: som i lagg_till.
+    """
+    from animals.modell import LUTNING, Vinkel
+    sk = rigg.skelett[skelett]
+    vinklar = {vy: Vinkel(vy, halv) for vy in vyer}
+
+    def snett(gammal, ny):
+        def rita(p: Pose, t: float):
+            if p.vy not in vinklar:
+                return gammal(p, t)
+            grund(p, vinklar[p.vy])
+            ny(p, t, vinklar[p.vy])
+        rita.rakt = True
+        return rita
+    for k, r in rorelser.items():
+        q = rigg.rorelser[skelett][k]
+        q.rita, q.vyer = snett(q.rita, r), ("sida", *vyer)
+    rorelserna_rakt(rigg.rorelser[skelett])
+    fast, faste = flagga
+    x0, y0, b = 0, 0, fast
+    while b:
+        b, x, y = sk.ben["sida"][b]
+        x0, y0 = x0 + x, y0 + y
+    sk.ben["sida"]["flaggstang"] = (fast, faste[0] - x0, -faste[2] - y0)
+    for vy, (delar, ordning) in vyer.items():
+        m = vinklar[vy]
+        delar["flaggstang"] = (fast, m.p(*faste)[:2], None)
+        sk.ben[vy], sk.ordning[vy] = ledat(delar), ordning
+        for fn, byt in (figurer or {skelett: {}}).items():
+            f = rigg.figurer[fn]
+            d = f.delar[vy] = {}
+            for k, (_far, (x, y), rita) in delar.items():
+                eget = f"{vy}:{k}" in byt
+                rita = byt.get(f"{vy}:{k}", rita)
+                if isinstance(rita, str):
+                    rita = (rita, 0, 0)
+                if isinstance(rita, tuple):
+                    d[k] = (rita[0], 1, *rita[1:])  # finns redan, ritad kring sin egen vridpunkt eller så långt ifrån den
+                elif rita:
+                    fx, fy = getattr(rita, "flytt", (0, 0))
+                    d[k] = (rigg.del_(f"{fn if eget else skelett}_{vy}_{k}", rita, 60), 1, fx - x, fy - y)
+            # Skuggan är en oval på marken, lika lång som från sidan och lika bred som framifrån
+            a, b = f.skugga / 2, bredd / 2
+            v, s1, s2 = _oval_i_bild(a * m.cos, -b * m.sin, LUTNING * a * m.sin, LUTNING * b * m.cos)
+            x, y = m.p(f.skugga_x, 0, 0)[:2]
+            f.skugga_snett[vy] = (round(2 * s1), round(2 * s2), round(v, 1), round(x), round(y - 1))
+            for b_ in f.barn:
+                b_.setdefault("vyer", {})[vy] = folk[b_["plats"]][vy]
+
+
+def _oval_i_bild(a, b, c, d) -> tuple[float, float, float]:
+    """Enhetscirkeln genom [[a, b], [c, d]]: vridningen i grader och de två halvaxlarna."""
+    xx, yy, xy = a * a + b * b, c * c + d * d, a * c + b * d
+    v = 0.5 * math.atan2(2 * xy, xx - yy)
+    m, r = (xx + yy) / 2, math.hypot((xx - yy) / 2, xy)
+    return math.degrees(v), math.sqrt(m + r), math.sqrt(max(0.0, m - r))
+
+
 def hall(p: Pose) -> int:
     """1 framifrån, -1 bakifrån: det som går framåt går neråt i bilden, eller uppåt."""
     return 1 if p.vy == "fram" else -1

@@ -509,9 +509,9 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>Maskinen som föraren har gått ifrån.</summary>
-    public void LeaveStanding(string figure, Vector2 at, Transform2D stands, bool mirrored)
+    public void LeaveStanding(string figure, Vector2 at, Klippdocka stood)
     {
-        AddRunaway(new Runaway(figure, at, null, 0, 14) { Stands = (stands, mirrored) });
+        AddRunaway(new Runaway(figure, at, null, 0, 14) { Stands = stood });
         Effects.Puff(at, 40, 0.8f, exhaust: true);
     }
 
