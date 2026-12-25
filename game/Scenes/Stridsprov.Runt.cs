@@ -11,6 +11,7 @@ namespace Hallonkriget.Game;
 /// Förbanden med djur och hjul från alla håll, i den riktiga simuleringen:
 ///
 ///     res://Scenes/Stridsprov.tscn -- --visa=nya_runt      vart och ett går varv på varv i en fyrkant, så att de syns åt alla håll och i svängarna
+///                                     --visa=nya_ring      Torpets fyra går efter varandra i en ring, närmare kameran (nya_ring_storgarden: grannens fyra)
 ///                                     --visa=nya_lodrat    Torpet nerifrån mot Storgården uppifrån, så att de slår och skjuter rakt upp och rakt ner
 /// </summary>
 public partial class Stridsprov
@@ -21,6 +22,9 @@ public partial class Stridsprov
     }
 
     private readonly List<Lap> _laps = new();
+
+    /// <summary>I ringen väntar alla in den sista i varje hörn, så att de inte går ikapp varandra.</summary>
+    private bool _together;
 
     private bool Around(string scene)
     {
@@ -40,6 +44,16 @@ public partial class Stridsprov
                     var (unit, count) = units[i];
                     _laps.Add(new Lap(Squad(0, unit, count, corners[first], (first * 2 + 2) % 8, Math.Min(count, 2)), corners) { Next = (first + 1) % 4 });
                 }
+                Fuel();
+                return true;
+            case "nya_ring" or "nya_ring_storgarden":
+                bool theirs = scene != "nya_ring";
+                (string Unit, int Count)[] four = theirs
+                    ? new[] { ("flaskkavalleriet", 2), ("traktorn", 1), ("cykelkaren", 2), ("hoskrindan", 1) }
+                    : new[] { ("rosa", 1), ("vedkatapulten", 1), ("honschocktruppen", 4), ("angpiskan", 1) };
+                var ring = new[] { At(-2, -1), At(2, -1), At(2, 2), At(-2, 2) };
+                for (int i = 0; i < 4; i++) _laps.Add(new Lap(Squad((byte)(theirs ? 1 : 0), four[i].Unit, four[i].Count, ring[i], (i * 2 + 2) % 8, Math.Min(four[i].Count, 2)), ring) { Next = i });
+                _together = true;
                 Fuel();
                 return true;
             case "nya_lodrat":
@@ -64,14 +78,14 @@ public partial class Stridsprov
     /// <summary>Den som är framme i ett hörn får gå till nästa.</summary>
     private void OrderLaps()
     {
+        if (_together && !_laps.All(IsThere)) return;
         foreach (var lap in _laps)
         {
-            var goal = lap.Corners[lap.Next];
-            var first = State.People.FirstOrDefault(p => p.Group == lap.Group.Id);
-            if (first is null) continue;
-            if (Math.Abs(first.Tile.X - goal.X) + Math.Abs(first.Tile.Y - goal.Y) <= 0) lap.Next = (lap.Next + 1) % 4;
+            if (IsThere(lap)) lap.Next = (lap.Next + 1) % 4;
             else if (lap.Group.Order == GroupOrder.Move) continue;
             Call(State, "MoveGroup", lap.Group.Owner, lap.Group.Id, lap.Corners[lap.Next]);
         }
     }
+
+    private bool IsThere(Lap lap) => State.People.FirstOrDefault(p => p.Group == lap.Group.Id) is not { } first || first.Tile.Equals(lap.Corners[lap.Next]);
 }
