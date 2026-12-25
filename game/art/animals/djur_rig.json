@@ -2508,7 +2508,7 @@
     }
    },
    "skugga_rakt": [122,84,-14],
-   "barn": [{"plats":"barn1","ben":"sits1","figur":"s_slangbellepojkarna","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_slang"}},{"plats":"barn2","ben":"sits2","figur":"s_slangbellepojkarna_2","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_slang"}},{"plats":"barn3","ben":"sits3","figur":"s_kusk","x":0,"y":0,"rorelser":{"*":"kora"}}]
+   "barn": [{"plats":"barn1","ben":"sits1","figur":"s_slangbellepojkarna","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_lass"}},{"plats":"barn2","ben":"sits2","figur":"s_slangbellepojkarna_2","x":0,"y":0,"rorelser":{"*":"vila_hand","ga":"vila_hand","sla":"skjut_lass"}},{"plats":"barn3","ben":"sits3","figur":"s_kusk","x":0,"y":0,"rorelser":{"*":"kora"}}]
   },
   "cykelkaren": {
    "skelett": "cykelkaren",

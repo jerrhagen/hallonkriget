@@ -374,7 +374,7 @@ def skrinda(rigg) -> None:
         p.vrid("hatt", -10 * small)
         p.vrid("svans", 16 * small)
 
-    pojkar = {"*": "vila_hand", "ga": "vila_hand", "sla": "skjut_slang"}
+    pojkar = {"*": "vila_hand", "ga": "vila_hand", "sla": "skjut_lass"}
     folket = [{"plats": "barn1", "ben": "sits1", "figur": "s_slangbellepojkarna", "x": 0, "y": 0, "rorelser": pojkar},
               {"plats": "barn2", "ben": "sits2", "figur": "s_slangbellepojkarna_2", "x": 0, "y": 0, "rorelser": pojkar},
               {"plats": "barn3", "ben": "sits3", "figur": "s_kusk", "x": 0, "y": 0, "rorelser": {"*": "kora"}}]

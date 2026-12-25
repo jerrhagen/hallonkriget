@@ -1130,6 +1130,8 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     if m.typ in ("manniska", "p_rund"):     # hantlangarnas kroppar
         ut["stodja"] = Rorelse(stodja, 36, vyer=SIDA, fart=8)
         ut["kapa"] = Rorelse(SAGA, 8, verktyg="bagsag", vyer=SIDA)      # såga, men de bär på en spade
+    if m.typ == "pojke":        # från höskrindans lass, åt det håll skrindan står
+        ut["skjut_lass"] = Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8)
     if m.typ in ("pojke", "manniska"):
         ut |= {"cykla": Rorelse(cykla(13, True), 24, vyer=SIDA), "cykla_storma": Rorelse(cykla(29, True), 24, humor="arg", vyer=SIDA),
                "cykla_still": Rorelse(cykla(6, False), 24, vyer=SIDA, fart=8), "cykla_sla": Rorelse(cykla(16, False, True), 12, om=False, humor="arg", slag=6, vyer=SIDA)}

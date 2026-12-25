@@ -177,7 +177,7 @@ public partial class Klippdocka : Node2D
     private float _turn = 1;
 
     /// <summary>Har figuren egna vyer framifrån och bakifrån och är något annat än folk?</summary>
-    private bool Turns => !_figure.IsPerson && _figure.Skeleton.Views[(int)DollView.Front] is not null;
+    public bool Turns => !_figure.IsPerson && _figure.Skeleton.Views[(int)DollView.Front] is not null;
 
     private void TurnTo(Vector2 direction)
     {
@@ -215,8 +215,26 @@ public partial class Klippdocka : Node2D
         return now;
     }
 
-    /// <summary>Hur bred figuren är som den syns nu: en ko är smal framifrån. För slagskuggan.</summary>
-    public float Breadth => _figure.StraightShadow is { } s && Now(out _).View != DollView.Side ? s.X : _figure.ShadowWidth;
+    /// <summary>Hur bred figuren är som den syns nu, i egna pixlar: en ko är smal framifrån. För slagskuggan, ringen och det som viker undan.</summary>
+    public float Breadth
+    {
+        get
+        {
+            if (_figure.StraightShadow is not { } straight || !Turns) return _figure.ShadowWidth;
+            return Mathf.Lerp(Of(_from), Of(_goal), Mathf.SmoothStep(0, 1, _turn));
+
+            float Of(Facing f) => f.View == DollView.Side ? _figure.ShadowWidth : straight.X;
+        }
+    }
+
+    /// <summary>Ett djur eller en maskin som syns rakt framifrån eller bakifrån: framför den är nedåt eller uppåt i bilden.</summary>
+    public bool Straight => Turns && _view != DollView.Side;
+
+    /// <summary>
+    /// Vänder figuren mot det den ska slå eller skjuta på. Den som bara kan slå åt sidan vänder sig åt sidan.
+    /// </summary>
+    public void FaceTarget(Vector2 way) =>
+        Face(Turns && _figure.Skeleton.Motions.TryGetValue(_figure.Strike, out var m) && m.Poses[(int)DollView.Front] is not null ? way : new Vector2(way.X, 0));
 
     public void Walk() => Play(WalkName());
 

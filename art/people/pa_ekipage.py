@@ -215,10 +215,25 @@ def mata(p: Pose, t: float) -> None:
     _hand(p, "B", 0.02 + 0.25 * a, 0.86 - 0.24 * a)
 
 
+def skjut_lass(p: Pose, t: float) -> None:
+    """Siktar rakt mot oss eller rakt bort: slangbellan framför näsan och andra handen vid kinden. Gummit pekar bakåt och syns nästan inte."""
+    spand = nyckla(t, (0, 0.0), (0.26, 1.0), (0.56, 1.0), (0.6, 0.0))
+    small = nyckla(t, (0.56, 0.0), (0.66, 1.0), (1, 0.0))
+    sta(p, 8, 3)
+    u, L = ut(p), armlangd(p.sk.matt)
+    x, y = axel(p, "F")
+    _strack(p, "F", x + u * 0.17 * L, y + (0.16 + 0.5 * (1 - spand) - 0.1 * small) * L, 34)
+    p.skala("verktyg", 0.3 if t < 0.57 else 1, 1)
+    rikta(p, -u * 5 * small)
+    x, y = axel(p, "B")
+    _strack(p, "B", x + u * -(0.08 - 0.12 * small) * L, y + (0.1 + 0.5 * (1 - spand) + 0.2 * small) * L, 40)
+    p.lagg("huvud", 3 * spand * u, 0, 1.5 * spand)
+
+
 def koppla(rorelser: dict) -> None:
     """Lägger till vyerna fram och bak i rörelserna som är från sidan i rorelser.py."""
     rakt = {"rida": rida, "rida_still": rida_still, "rida_storma": rida_storma, "rida_sla": rida_sla, "rida_locka": rida_locka, "kora": kora, "knuffa": knuffa, "knuffa_still": knuffa_still,
-            "heja": heja, "veva": veva, "mata": mata, "cykla": cykla(13, True), "cykla_storma": cykla(29, True), "cykla_still": cykla(6, False), "cykla_sla": cykla(16, False, True)}
+            "heja": heja, "veva": veva, "mata": mata, "skjut_lass": skjut_lass, "cykla": cykla(13, True), "cykla_storma": cykla(29, True), "cykla_still": cykla(6, False), "cykla_sla": cykla(16, False, True)}
 
     def halla(sida, r):
         return lambda p, t: (sida if p.vy == "sida" else r)(p, t)
