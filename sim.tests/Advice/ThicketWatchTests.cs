@@ -52,6 +52,8 @@ public class ThicketWatchTests
     {
         var s = Match();
         Guard(s, 0);
+        // En burk räcker för att klockan ska gå, men inte för att vinna.
+        s.Players[0].Produced[Jam] = 1;
         var said = Watch(s, new ThicketWatch(0), Hold + Minute);
         Assert.Equal(-1, s.Winner);
         Assert.Equal(ThicketNews.JamMissing, said[^1].Report.News);
