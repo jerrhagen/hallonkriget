@@ -2,6 +2,19 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## Arons synpunkter 25 december 2026: husen i backe (F32)
+
+Aron såg avsatserna kring husen i backe (stödmuren, den skurna slänten och trappan från kullarnas andra och tredje del) och skrev:
+
+> Husen i backe, tycker inte kalllmur och trappa såg bra ut heller, och man bygger ju sällan så för en hel tomt (en ruta med helt plant) utan bara för själva faktiska huset. Så antingen att allt annat på en byggnad (alltså prylar och verktyg etc, separata amåbyggnader, bara sprids ut. Själva byggnaden eller eventuellt byggnaderna får individuella grunder med varierande höjd. Är detta krångligt att få till var det nog bättre innan där dom grävde till marken och sen stod det plant, som det är nu ser vädligt rörigt ut visuellt.
+
+Det gäller alltså före det som bestämdes i kullarnas andra del. Ordningen är hans:
+
+1. **Helst:** tomten jämnas inte. Bara själva huset, eller husen om tomten har flera, står på en egen grund, och grunden är olika hög beroende på hur marken faller under just det huset. Det som hör till huset men inte är huset (vedtravar, verktyg, tunnor, hagar, små uthus) står direkt på backen, var för sig.
+2. **Blir det krångligt eller rörigt:** tillbaka till hur det var efter kullarnas första del, där marken är grävd plan och huset står på den, utan mur och trappa.
+
+Måttet är hans sista mening: det får inte se rörigt ut. Steget är F32 i planen, och det går före den nya tagningen av trailern och utkastet till utgåva.
+
 ## 2026-12-25: Slutrundan (F7), vad som bestämdes
 
 Allt bygge i planen är inne utom ljudet för det nya (F31). Aron kan inte spela på några veckor och sade den 24 december att det som återstår är upp till den styrande sessionen. Efter planen byggs inget nytt förrän han har spelat. Slutrundan har fyra delar: femte speltestet, en granskning av helheten, långa och hårda körningar, och den sista balansen. Det här bestämde den styrande sessionen under rundan:
