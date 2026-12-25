@@ -35,7 +35,7 @@ public sealed partial class GameState
             {
                 var recipe = b.Def.Recipes[r];
                 int good = recipe.Out[0].Good;
-                if (stock[good] <= 0 || NobodyShoots(player.Id, good)) continue;
+                if (stock[good] <= 0) continue;
                 planned = true;
                 int share = (OnHand(player.Id, good) + OutInTheField(player.Id, good) + coming[good]) * 100 / stock[good];
                 wanted |= share < 100;
@@ -70,26 +70,6 @@ public sealed partial class GameState
     /// <summary>En maskin eller ett stort djur: något gården behöver några få av, hur många rekryter den än har.</summary>
     private bool IsMachine(int good) =>
         good < Data.Combat.GearEnough.Length && Data.Combat.GearEnough[good] > 0 && !Data.Combat.GearPerRecruit[good];
-
-    /// <summary>
-    /// Ammunition som inte går till något annat, innan gården har någon som skjuter den, eller allt som behövs för att göra en. På Myrbäcken
-    /// växer plommonen intill snåret, och där plockade Storgården kårt till en skrinda som inte var byggd. Hallonen fick vänta, och
-    /// de tio burkarna var klara i varannan match, mot två av tre på Slätten.
-    /// </summary>
-    private bool NobodyShoots(byte player, int good)
-    {
-        if (!Data.IsOnlyGear(good)) return false;
-        bool ammunition = false;
-        foreach (var u in Data.Units)
-        {
-            if (u.Ammo?.Good != good) continue;
-            ammunition = true;
-            if (UnitCount(player, u.Index) > 0) return false;
-            // Hästen står i stallet en kvart innan skrindan är spikad: allt ska finnas.
-            if (System.Array.TrueForAll(u.Gear, a => OnHand(player, a.Good) >= a.Count)) return false;
-        }
-        return ammunition;
-    }
 
     /// <summary>
     /// Maskinerna och de stora djuren som redan är ute. De räknas som om de låg i logen: annars gör verkstan en katapult till

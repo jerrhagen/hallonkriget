@@ -29,26 +29,6 @@ public class ComputerTests
         s.Buildings.Any(b => b.Owner == player && b.Def.Id == building && b.Stage == BuildingStage.Done);
 
     /// <summary>
-    /// Kårten är bara ammunition. På Myrbäcken växer plommonen intill snåret, och Storgården plockade kårt till en skrinda som inte var
-    /// byggd medan sylten väntade på hallon.
-    /// </summary>
-    [Fact]
-    public void NobodyPicksAmmunitionBeforeThereIsSomethingToShootItWith()
-    {
-        var s = GameState.NewMatch(MatchSetup.OnMap(4, TestData.Map("myrbacken"), TestData.Game, (Faction.Torpet, true), (Faction.Storgarden, true)));
-        int plums = s.Data.GoodIndex("kart"), jam = s.Data.GoodIndex("sylt");
-        int[] guns = { s.Data.GoodIndex("slangbella"), s.Data.GoodIndex("skrinda") };
-        var none = Array.Empty<Command>();
-        while (s.TickCount < 50 * 60 * GameState.TicksPerSecond && s.Winner < 0)
-        {
-            s.Tick(none);
-            foreach (var p in s.Players)
-                Assert.True(p.Produced[plums] == 0 || guns.Any(g => p.Produced[g] > 0), $"{p.Faction} plockade kårt minut {s.TickCount / 600}");
-        }
-        Assert.All(s.Players, p => Assert.True(p.Produced[jam] > 0, $"{p.Faction} har ingen sylt"));
-    }
-
-    /// <summary>
     /// På en stor gård är vägarna långa, och pysslingen bär en vara i taget: där får Torpet fler bärare. Utan dem räckte inte bärarna när
     /// kriget blev långt (F7a). En gård som är mindre får inga extra, för då avgör de också den första striden.
     /// </summary>
