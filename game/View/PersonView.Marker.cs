@@ -126,15 +126,20 @@ public partial class PersonView
             _takenSeen = taken.Tick;
             if (taken.From == Person.Owner && FreeHand is { } hand && _world.Crowd.Take("oj", true, _to, tick) && Do("oj" + hand)) return;
         }
-        if (_watches is not null || tick - _watchedAt is < 5 or > 60) return;
-        int since = _watchedAt;
+        int since = tick - _watchedAt;
+        if (_watches is not null || since > 60) return;
+        var r = new TileRandom(Person.Id, _watchedAt, 94);
+        if (since < 12 + (int)(r.Next() * 12)) return;
+        if (_world.Flourishes.Won(state, Person.Tile, Person.Owner) is { } won && r.Chance(0.75f))
+        {
+            string cheer = "seger_mossa_" + _doll.Figure.Hold;
+            if (!won) Do("skaka_pa_huvudet");
+            else if (since > 45 || !_doll.HandFree('B') || !_doll.Can(cheer)) Do("nicka");
+            // Den bredvid får gärna klia sig samtidigt, men två som jublar tätt ihop gör det var för sig
+            else if (_world.Crowd.Take("jubel", false, _to, tick)) Show(cheer);
+            else return;
+        }
         _watchedAt = -10000;
-        var r = new TileRandom(Person.Id, since, 94);
-        bool won = _world.Flourishes.Beat(state, Person.Tile, Person.Owner), lost = _world.Flourishes.Beaten(Person.Tile, Person.Owner);
-        if (won == lost || !r.Chance(0.7f)) return;
-        if (lost) Do("skaka_pa_huvudet");
-        else if ("seger_mossa_" + _doll.Figure.Hold is var cheer && _doll.HandFree('B') && _doll.Can(cheer) && _world.Crowd.Take("jubel", true, _to, tick)) Show(cheer);
-        else Do("nicka");
     }
 
     /// <summary>Den som går förbi en strid tittar åt det hållet, om den inte är rakt fram.</summary>

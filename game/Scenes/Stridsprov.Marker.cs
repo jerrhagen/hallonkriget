@@ -52,9 +52,10 @@ public partial class Stridsprov
                 break;
             case "marker_taget":
                 Capture(taker: 1);
-                Bystander(0, -1, 0, "kokerska");
-                Bystander(0, 4, -1, "smed");
-                Bystander(0, -4, 0);
+                // Ett par rutor bort: den som står i vägen för soldaterna blir hemjagad
+                Bystander(0, 4, -3, "kokerska");
+                Bystander(0, 5, -2);
+                Bystander(0, -5, -2, "smed");
                 break;
             default: return false;
         }

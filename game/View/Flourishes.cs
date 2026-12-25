@@ -164,12 +164,13 @@ public sealed class Flourishes
         return false;
     }
 
-    /// <summary>Har någon av de egna gett upp nära här på sistone?</summary>
-    public bool Beaten(TilePoint near, byte owner)
+    /// <summary>Hur gick striden här? Den vars folk gav upp sist har förlorat: sant om det var de andras, falskt om det var de egna.</summary>
+    public bool? Won(GameState state, TilePoint near, byte owner)
     {
-        foreach (var b in _beaten)
-            if (b.Owner == owner && Math.Max(Math.Abs(b.At.X - near.X), Math.Abs(b.At.Y - near.Y)) <= 7) return true;
-        return false;
+        for (int i = _beaten.Count - 1; i >= 0; i--)
+            if (Math.Max(Math.Abs(_beaten[i].At.X - near.X), Math.Abs(_beaten[i].At.Y - near.Y)) <= 7)
+                return _beaten[i].Owner == owner ? false : state.AreEnemies(_beaten[i].Owner, owner) ? true : null;
+        return null;
     }
 
     /// <summary>Lottar en av dem som går, efter vikt. Null om ingen gör det.</summary>

@@ -89,11 +89,11 @@ public sealed class Notices
         return best;
     }
 
-    /// <summary>Ett hus i närheten som någon just tog: när, vem som tog det och vems det var (-1 när ägaren tog tillbaka det).</summary>
+    /// <summary>Det senaste huset i närheten som någon just tog: när, vem som tog det och vems det var (-1 när ägaren tog tillbaka det).</summary>
     public (int Tick, byte By, int From)? TakenNear(Vector2 at)
     {
-        foreach (var t in _taken)
-            if (t.At.DistanceTo(at) < Sees) return (t.Tick, t.By, t.From);
+        for (int i = _taken.Count - 1; i >= 0; i--)
+            if (_taken[i].At.DistanceTo(at) < Sees) return (_taken[i].Tick, _taken[i].By, _taken[i].From);
         return null;
     }
 }
