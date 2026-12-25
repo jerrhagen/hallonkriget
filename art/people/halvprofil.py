@@ -189,6 +189,9 @@ def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: b
         _satt(p, "kjol", *bild(vy, q.punkt("kjol")[0], hoger, q.punkt("kjol")[1]), C * q.global_vridning("kjol") * 0.5)
         for ben in ("huvud", "hatt", "rygg", "vara", "over"):
             p.v[ben][0] = C * q.v[ben][0] + (0 if gar else s * C * r.v[ben][0])
+        # Mössan som lättar eller åker ner över ögonen gör det från alla håll
+        p.v["hatt"][1] += C * q.v["hatt"][1]
+        p.v["hatt"][2] += q.v["hatt"][2]
         p.v["huvud"][1] += s * C * r.v["huvud"][1]
         p.v["huvud"][2] += 0.5 * r.v["huvud"][2] * (0 if gar else 1)
 

@@ -7,6 +7,8 @@
     använda en ny del följer den med av sig själv. Filerna som är kvar är orörda (till skillnad från PublishTrimmed, som
     skär i dem och inte ser det som hämtas med reflektion, som ögonblicksbilden i sim/Replay).
     Felsökarens filer behövs bara av den som kopplar en avlusare till det färdiga spelet.
+    Samma räkning gäller på Android, men där är ramverket ett annat (Mono). Med det följer också statiska bibliotek (*.a) för
+    den som länkar ihop allt själv, 60 MB som Godot annars lägger i paketet bland programmets egna bibliotek.
   -->
   <UsingTask TaskName="FindUnreached" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
@@ -72,6 +74,7 @@
     </FindUnreached>
     <ItemGroup>
       <_LeftOut Include="@(RuntimePackAsset)" Condition="$([System.String]::new('%(Filename)').StartsWith('mscordaccore')) or '%(Filename)' == 'mscordbi' or '%(Filename)' == 'libmscordaccore' or '%(Filename)' == 'libmscordbi' or '%(Filename)' == 'createdump' or $([System.String]::new('%(Filename)').StartsWith('Microsoft.DiaSymReader.Native'))" />
+      <_LeftOut Include="@(RuntimePackAsset)" Condition="'$(GodotTargetPlatform)' == 'android' and ('%(Extension)' == '.a' or '%(Filename)' == 'libmono-component-debugger' or '%(Filename)' == 'libmono-component-diagnostics_tracing' or '%(Filename)' == 'libmono-component-hot_reload')" />
       <RuntimePackAsset Remove="@(_LeftOut)" />
       <ReferenceCopyLocalPaths Remove="@(_LeftOut)" />
     </ItemGroup>

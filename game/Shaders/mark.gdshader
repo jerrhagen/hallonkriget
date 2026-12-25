@@ -14,6 +14,23 @@ uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g land
 uniform sampler2D falt_c : repeat_disable, filter_linear; // r hallonsnår och plommon, g åker, b hus, a slitet gräs
 uniform sampler2D falt_stig : repeat_disable, filter_linear; // r stigen, g grusvägen, åtta punkter per ruta (PathNet.cs)
 uniform sampler2D brus : repeat_enable, filter_linear_mipmap;
+// Markens nio mönster är var sin bild. En surfplatta får läsa sexton bilder i en skuggare, och här blir det sjutton: där slår
+// GroundPatterns.cs på STAPEL, och då är de nio lager i en enda.
+#ifdef STAPEL
+uniform sampler2DArray monster : repeat_enable, filter_linear_mipmap;
+const int gras = 0;
+const int ang = 1;
+const int skog = 2;
+const int myr = 3;
+const int vatten = 4;
+const int grus = 5;
+const int sten = 6;
+const int berg = 7;
+const int jord = 8;
+#define MONSTER int
+#define MONSTRET(t, p, niva) textureLod(monster, vec3(p, float(t)), niva)
+#define MONSTRETS_SIDA(t) float(textureSize(monster, 0).x)
+#else
 uniform sampler2D gras : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ang : repeat_enable, filter_linear_mipmap;
 uniform sampler2D skog : repeat_enable, filter_linear_mipmap;
@@ -23,6 +40,10 @@ uniform sampler2D grus : repeat_enable, filter_linear_mipmap;
 uniform sampler2D sten : repeat_enable, filter_linear_mipmap;
 uniform sampler2D berg : repeat_enable, filter_linear_mipmap;
 uniform sampler2D jord : repeat_enable, filter_linear_mipmap;
+#define MONSTER sampler2D
+#define MONSTRET(t, p, niva) textureLod(t, p, niva)
+#define MONSTRETS_SIDA(t) float(textureSize(t, 0).x)
+#endif
 uniform vec2 karta = vec2(64.0, 48.0);
 uniform float malat = 0.45; // så många rutor utanför kartan är målade; mer än en halv är skogsmark (ForestWall.cs)
 uniform vec2 forskjutning = vec2(0.0); // kartans egen plats i bruset, i rutor (TerrainProps.NoiseShift)
@@ -97,10 +118,10 @@ vec4 falt(sampler2D t, vec4 h, vec4 g) {
 // Två prov ur samma textur, olika stora och förskjutna, blandade i stora fläckar: då syns ingen upprepning.
 // n är texturens nivå för de två. Den räknas ut en gång, för de flesta lagren slås bara upp där de syns, och inne i ett
 // villkor vet grafikkortet inte hur stor en skärmpunkt är.
-vec3 pigment(sampler2D t, vec2 p, float k, vec2 n) {
-	if (k <= 0.0) return textureLod(t, p / 4.0, n.x).rgb;
-	if (k >= 1.0) return textureLod(t, p / 5.3 + vec2(0.37, 0.61), n.y).rgb;
-	return mix(textureLod(t, p / 4.0, n.x).rgb, textureLod(t, p / 5.3 + vec2(0.37, 0.61), n.y).rgb, k);
+vec3 pigment(MONSTER t, vec2 p, float k, vec2 n) {
+	if (k <= 0.0) return MONSTRET(t, p / 4.0, n.x).rgb;
+	if (k >= 1.0) return MONSTRET(t, p / 5.3 + vec2(0.37, 0.61), n.y).rgb;
+	return mix(MONSTRET(t, p / 4.0, n.x).rgb, MONSTRET(t, p / 5.3 + vec2(0.37, 0.61), n.y).rgb, k);
 }
 
 // Bruset i en storlek där kartan har en våg på s rutor. grov är nivån när s är 1.
@@ -147,7 +168,7 @@ float droppringar(vec2 q, float fas) {
 void fragment() {
 	float punkt = max(fwidth(ruta.x), 0.000001); // rutor per skärmpixel
 	float px = 1.0 / (punkt * 128.0); // skärmpixlar per världspixel
-	vec2 n = log2(punkt * float(textureSize(gras, 0).x) / vec2(4.0, 5.3)); // pigmentens nivå
+	vec2 n = log2(punkt * MONSTRETS_SIDA(gras) / vec2(4.0, 5.3)); // pigmentens nivå
 	float grov = log2(punkt * float(textureSize(brus, 0).x));
 	float smal = SLOPE * 0.75 / px; // en kants minsta bredd, som i inside()
 	vec2 har = ruta + forskjutning; // allt som är slump räknas härifrån
@@ -232,7 +253,7 @@ void fragment() {
 		// Hällarna ligger i bildens plan och inte i markens: en brant sida drar annars ut dem till långa skivor.
 		// Sex världspixlar per steg höjd och 128 per ruta, som Relief lyfter nätet.
 		vec2 bild = vec2(ruta.x, ruta.y - hojd_i(ruta).w * (6.0 / 128.0));
-		vec3 hall = textureLod(berg, bild / 3.2, log2(punkt * float(textureSize(berg, 0).x) / 3.2)).rgb;
+		vec3 hall = MONSTRET(berg, bild / 3.2, log2(punkt * MONSTRETS_SIDA(berg) / 3.2)).rgb;
 		hall = mix(hall, hall * vec3(0.78, 0.92, 0.66), (1.0 - smoothstep(0.02, 0.22, d)) * smoothstep(0.40, 0.62, korn(ruta, 3.1, vec2(0.61), grov).g) * 0.7);
 		col = mix(col, col * vec3(0.82, 0.80, 0.72), inside(d + 0.12 + e * 0.1, 0.07, px) * 0.75);
 		col = mix(col, hall, m * 0.97);

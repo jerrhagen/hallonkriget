@@ -87,6 +87,8 @@ public partial class Vyprov : Node2D
         _steps = int.Parse(args.GetValueOrDefault("steg", "0"));
         _glides = args.ContainsKey("folj");
         if (_scene != "") Filmscen.Prepare(_match, _scene, args);
+        if (args.ContainsKey("smasaker"))
+            Fidgets.Watch = (doll, motion, at) => GD.Print($"småsak {_match.State.TickCount} {doll.Figure.Name} {motion} {(int)(at.X / WorldView.Tile)},{(int)(at.Y / WorldView.Tile)}");
         if (args.TryGetValue("hoppa", out var skipped)) _match.FastForward((int)(Number(skipped) * GameState.TicksPerSecond));
         if (args.TryGetValue("hammare", out var tells)) (_hammers, _tellsHammers) = (new Hammarvakt(), tells != "tyst");
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
@@ -171,6 +173,7 @@ public partial class Vyprov : Node2D
     private void ListPeople()
     {
         var view = _world.GetCanvasTransform();
+        GD.Print($"BILD {_view}");
         foreach (var p in _world.People)
         {
             var foot = view * Lay.Point(p.Position);

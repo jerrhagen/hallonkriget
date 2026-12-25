@@ -1,6 +1,7 @@
 // Ett hus som byggs eller rivs. Stommen, det färdiga huset och tidkartan ligger i var sitt ark, och för varje ark säger _ark var
-// huset ligger (vänster, överkant, bredd, höjd) och _vid var det hör hemma i husets hela bild, i världspixlar. CUSTOM0 är var i
-// den bilden punkten sitter (HouseStand). Tidkartan (art/kit/liv.py):
+// huset ligger (vänster, överkant, bredd, höjd) och _vid var det hör hemma i husets hela bild, i världspixlar. _matt är
+// arkets mått, som inte är bildens när bilderna är lätta (LightPictures). CUSTOM0 är var i den bilden punkten sitter (HouseStand).
+// Tidkartan (art/kit/liv.py):
 // rött när bjälken reses, grönt när det råa huset syns, blått när bildpunkten är färdig, alfa under ett är golvet.
 // skeden[0..7] är hur långt vart och ett av skedena har kommit, 0 till 1.
 shader_type canvas_item;
@@ -9,12 +10,15 @@ render_mode unshaded;
 #include "dygn.gdshaderinc"
 
 uniform sampler2D stomme : filter_linear_mipmap;
+uniform vec2 stomme_matt = vec2(1.0);
 uniform vec4 stomme_ark;
 uniform vec2 stomme_vid;
 uniform sampler2D fardig : filter_linear_mipmap;
+uniform vec2 fardig_matt = vec2(1.0);
 uniform vec4 fardig_ark;
 uniform vec2 fardig_vid;
 uniform sampler2D tid : filter_nearest;
+uniform vec2 tid_matt = vec2(1.0);
 uniform vec4 tid_ark;
 uniform vec2 tid_vid;
 uniform float golv = 1.0; // marken innanför väggarna, som läggs när grunden är klar
@@ -48,9 +52,9 @@ vec4 over(vec4 under, vec4 pa) {
 }
 
 void fragment() {
-	vec3 var_t = hitta(tid_ark, tid_vid, 1.0, vec2(textureSize(tid, 0)));
-	vec3 var_b = hitta(stomme_ark, stomme_vid, 2.0, vec2(textureSize(stomme, 0)));
-	vec3 var_h = hitta(fardig_ark, fardig_vid, 2.0, vec2(textureSize(fardig, 0)));
+	vec3 var_t = hitta(tid_ark, tid_vid, 1.0, tid_matt);
+	vec3 var_b = hitta(stomme_ark, stomme_vid, 2.0, stomme_matt);
+	vec3 var_h = hitta(fardig_ark, fardig_vid, 2.0, fardig_matt);
 	vec4 t = floor(texture(tid, var_t.xy) * var_t.z * 255.0 + 0.5);
 	vec4 bar = texture(stomme, var_b.xy) * var_b.z;
 	vec4 hus = texture(fardig, var_h.xy) * var_h.z;

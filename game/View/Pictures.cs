@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 
 namespace Hallonkriget.Game.View;
@@ -15,7 +16,27 @@ public static class Pictures
 {
     private static readonly Dictionary<string, Resource> Kept = new();
 
-    public static Texture2D Get(string path) => Keep<Texture2D>(path);
+    /// <summary>De lätta bilderna som är på väg in (LightPictures).</summary>
+    private static readonly Dictionary<string, Task<LightPictures.Half?>> Reading = new();
+
+    public static Texture2D Get(string path) => LightPictures.Covers(path) ? Light(path) : Keep<Texture2D>(path);
+
+    /// <summary>Börjar läsa bilden på en annan tråd. Den som frågar efter den innan den är klar väntar på den.</summary>
+    public static void Begin(string path)
+    {
+        if (!LightPictures.Covers(path)) ResourceLoader.LoadThreadedRequest(path);
+        else if (!Kept.ContainsKey(path) && !Reading.ContainsKey(path)) Reading[path] = LightPictures.Begin(path);
+    }
+
+    private static Texture2D Light(string path)
+    {
+        if (Kept.TryGetValue(path, out var known)) return (Texture2D)known;
+        Begin(path);
+        if (LightPictures.Finish(Reading[path]) is not { } light) return Keep<Texture2D>(path);
+        Kept[path] = light;
+        Reading.Remove(path);
+        return light;
+    }
 
     /// <summary>En skuggare ur Shaders/, utan ändelse. Materialet är ens eget, skuggaren delas.</summary>
     public static Shader Shader(string name) => Keep<Shader>($"res://Shaders/{name}.gdshader");

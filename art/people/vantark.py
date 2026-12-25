@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import math
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ART = Path(__file__).resolve().parent.parent
@@ -111,6 +112,20 @@ def ark(ut: str) -> None:
     bild.save(ut, quality=86)
 
 
+def _mat_figur(figur: str) -> tuple[int, list[str]]:
+    """Alla gester på en kropp, från alla håll: hur många som mättes, och vilka som går över gränsen."""
+    f, matta, over = folk.RIGG.figurer[figur], 0, []
+    for r in gester(figur):
+        for vy in VYER:
+            if vy not in folk.RIGG.rorelser[f.skelett][r.partition("+")[2]].vyer or vy not in f.delar:
+                continue
+            m = mat(figur, r, vy)
+            matta += 1
+            if m[0] > FART or m[1] > FRAMFOR or m[2] > (VINKNING if "vinka" in r else VANDNINGAR):
+                over.append(f"{figur} {r} {vy}: {m[0]:.0f} px/s, {m[1]:.0f} px ut, {m[2]} vändningar")
+    return matta, over
+
+
 def main() -> int:
     if "--ark" in sys.argv:
         ark(sys.argv[sys.argv.index("--ark") + 1])
@@ -121,19 +136,14 @@ def main() -> int:
         visa("s_rafsbrigaden", ["rafsslag"])
         visa("t_rafsbrigaden", ["rafsslag"])
         return 0
-    over, matta, sedda = [], 0, set()
+    kroppar = {}
     for figur, f in folk.RIGG.figurer.items():
-        if (f.skelett, f.hall, "andra" in f.delar["sida"]) in sedda:
-            continue
-        sedda.add((f.skelett, f.hall, "andra" in f.delar["sida"]))
-        for r in gester(figur):
-            for vy in VYER:
-                if vy not in folk.RIGG.rorelser[f.skelett][r.partition("+")[2]].vyer or vy not in f.delar:
-                    continue
-                m = mat(figur, r, vy)
-                matta += 1
-                if m[0] > FART or m[1] > FRAMFOR or m[2] > (VINKNING if "vinka" in r else VANDNINGAR):
-                    over.append(f"{figur} {r} {vy}: {m[0]:.0f} px/s, {m[1]:.0f} px ut, {m[2]} vändningar")
+        kroppar.setdefault((f.skelett, f.hall, "andra" in f.delar["sida"]), figur)
+    over, matta = [], 0
+    with ProcessPoolExecutor() as alla:
+        for n, o in alla.map(_mat_figur, kroppar.values()):
+            matta += n
+            over += o
     print("\n".join(over))
     print(f"{matta} mätta, {len(over)} över gränsen ({FART} px/s, {FRAMFOR} px ut, {VANDNINGAR} vändningar)")
     return 1 if over else 0

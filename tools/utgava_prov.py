@@ -149,10 +149,12 @@ class Licences(unittest.TestCase):
         self.assertNotIn("{", text)
         sounds = json.loads((utgava.ROOT / "art/ljud/inspelningar/kallor.json").read_text(encoding="utf-8"))
         # CC0 och public domain kräver ingenting. Kommer det en annan licens ska någon läsa den först.
-        self.assertLessEqual({s["licens"] for s in sounds}, {"CC0 1.0", "Public domain", "CC BY 3.0"})
+        named = {"CC BY 3.0", "CC BY 4.0"}
+        self.assertLessEqual({s["licens"] for s in sounds}, {"CC0 1.0", "Public domain"} | named)
         for sound in sounds:
-            if sound["licens"] == "CC BY 3.0":
-                self.assertIn(f"{sound['upphov']}: {sound['titel']}\n", text)
+            if sound["licens"] in named:
+                # Vem som gjorde den, vad den heter, var den finns och licensen med sin adress.
+                self.assertIn(f"{sound['upphov']}: {sound['titel']}\n    {sound['sida']}\n    {sound['licens']}, {sound['licensadress']}\n", text)
         # Varje typsnitt har sin licensfil bredvid sig, och den är med i texten.
         fonts = utgava.ROOT / "game/Ui/typsnitt"
         for font in fonts.glob("*.ttf"):
@@ -185,8 +187,10 @@ class Workflows(unittest.TestCase):
 
     def test_a_package_is_uploaded_as_it_is_and_named_as_the_file(self):
         whole = [s for s in self.steps("upload-artifact") if "archive: false" in s]
-        self.assertEqual(len(whole), len(utgava.PACKAGES))
-        for (ending, _), step in zip(sorted(utgava.PACKAGES), sorted(whole, key=lambda s: re.search(r"-(\w+)\.[\w.]+$", s, re.M).group(1))):
+        # Surfplattans apk ligger likadant, men hör inte till utgåvan.
+        endings = sorted([ending for ending, _ in utgava.PACKAGES] + ["android.apk"])
+        self.assertEqual(len(whole), len(endings))
+        for ending, step in zip(endings, sorted(whole, key=lambda s: re.search(r"-(\w+)\.[\w.]+$", s, re.M).group(1))):
             name, path = (re.search(rf"^ *{key}: (.+)$", step, re.M).group(1) for key in ("name", "path"))
             self.assertTrue(path.endswith("-" + ending), path)
             # overwrite tar bort den som heter name, men den nya heter som filen. Annars går det inte att köra om ett jobb.

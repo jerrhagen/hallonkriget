@@ -4,6 +4,7 @@
     python tools/slumpklick.py uppdrag --klick 20000 --fro 2  uppdragen i kampanjen, ett nytt för varje omstart
     python tools/slumpklick.py meny                           huvudmenyn, och det man hamnar i därifrån
     python tools/slumpklick.py slut                           slutscenerna och sidorna efter uppdragen
+    python tools/slumpklick.py match --surfplatta             som på en surfplatta, med fingrar i hälften av stegen
 
 Spelet körs utan fönster och går så fort datorn hinner (--fonster visar det). Klicken går genom Regi (tools/spela.py),
 så riktiga sparfiler rörs inte. Efter varje omgång provas att spelet går att få igång igen med Escape. Svarar med 0 om
@@ -44,7 +45,8 @@ class Game:
         env = os.environ | {"APPDATA": str(home), "XDG_DATA_HOME": str(home), "XDG_CONFIG_HOME": str(home)}
         project = Path(__file__).resolve().parent.parent / "game"
         command = [os.environ["GODOT"], "--path", str(project), "--resolution", "1280x720", "--audio-driver", "Dummy", "--disable-vsync"]
-        command += ([] if window else ["--headless"]) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
+        # Fingrarna räknar tiden de ligger stilla, så där ska en bildruta vara lika lång hur fort det än går.
+        command += ([] if window else ["--headless"]) + (["--fixed-fps", "60"] if "--surfplatta" in args else []) + ["--", f"--spela={room}"] + ([] if window else ["--tatt"]) + args
         self.log = room / "logg.txt"
         self.out = open(self.log, "w", encoding="utf-8")
         self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=self.out, stdin=subprocess.DEVNULL)
@@ -122,6 +124,21 @@ def step(rng, mode):
     return rng.choice(KEYS)
 
 
+def finger(rng, plain):
+    """Samma steg på en surfplatta: gränssnittet är 15 procent större, och hälften av stegen görs med fingrarna."""
+    smaller = re.sub(r"\d+(?=[,-]|$)", lambda m: str(round(int(m[0]) / 1.15)), plain) if re.match(r"[hsp]?\d+,", plain) else plain
+    if rng.random() < 0.5:
+        return smaller
+    if rng.random() < 0.06:
+        x, y = rng.randint(260, 1100), rng.randint(40, 600)
+        return f"nyp:{x},{y}-{max(0, x + rng.randint(-200, 200))},{max(0, y + rng.randint(-150, 150))}*{rng.choice([0.4, 0.8, 1, 1.5, 2.5])}"
+    if not (found := re.match(r"([hs]?)(\d+,\d+)(-\d+,\d+)?$", smaller)):
+        return smaller
+    # Ett högerklick är ett finger som ligger kvar, ibland så kort att det blir ett tryck i stället.
+    held = f"~{rng.choice([10, 26, 28, 40])}" if found[1] == "h" else ""
+    return "f" + found[2] + held + (found[3] or "")
+
+
 def place(answer):
     if answer is None:
         return "avslutat"
@@ -178,6 +195,7 @@ def main():
     parser.add_argument("--fonster", action="store_true")
     parser.add_argument("--lag", action="store_true", help="två mot två på Hallonbacken, i match")
     parser.add_argument("--skrap", type=int, metavar="MS", help="skräpsamlaren går hela tiden och städar långsamt (se SlowCleaner.cs)")
+    parser.add_argument("--surfplatta", action="store_true", help="fingrar, större gränssnitt och lätta bilder")
     parser.add_argument("--mapp", default=str(Path(tempfile.gettempdir()) / "hallonkriget-slump"))
     opts = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -189,13 +207,15 @@ def main():
         args = start_args(opts.lage, rng, turn + opts.fro - 1)
         if opts.lag:
             args = ["--karta=hallonbacken", f"--lag={rng.choice(['1,1,2,2', '1,2,1,2', '1,2,2,1'])}"] + [a for a in args if not a.startswith("--karta")]
-        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else [])
+        args += weather(rng, turn) + ([f"--skrap={opts.skrap}"] if opts.skrap else []) + (["--surfplatta"] if opts.surfplatta else [])
         game = Game(room, args, opts.fonster)
         history, trouble, here = [], None, 0
         try:
             game.play(["v5"])
             while here < opts.per_spel and done < opts.klick:
                 steps = [step(rng, opts.lage) for _ in range(40)]
+                if opts.surfplatta:
+                    steps = [finger(rng, s) for s in steps]
                 history = (history + steps)[-400:]
                 here += len(steps)
                 done += len(steps)

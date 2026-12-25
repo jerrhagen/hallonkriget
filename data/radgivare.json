@@ -32,11 +32,11 @@
         "Det gick inte. Nu tar de det hus som ingen står vid. Ställ någon vid dörren."
       ],
       "borta": [
-        "Vi gick dit och {antal} gick hem. Nästa gång behöver vi vara fler, eller komma från sidan.",
+        "Vi gick dit och {antal} gick hem. De sover ut och är rekryter igen. Nästa gång behöver vi vara fler, eller komma från sidan.",
         "Det var deras gård och de var hemma. Vila, ät, rusta om. Sedan kan man tänka på det igen."
       ],
       "emellan": [
-        "Vi förlorade, och {antal} gick hem. Samla alla innan ni går igen. En i taget hjälper inte.",
+        "Vi förlorade, och {antal} gick hem. När de har sovit är de rekryter igen. Samla alla innan ni går, en i taget hjälper inte.",
         "Det gick inte. {Antal} av oss ligger och sover. Rusta om, och gå allihop på en gång."
       ],
       "djuren": [
@@ -249,11 +249,11 @@
         "Förlust på egen mark. Nu tar fienden det hus som är obevakat. Bevaka det."
       ],
       "borta": [
-        "Anfallet är tillbakaslaget. {Antal} man hemma. Rusta om, bli fler, gå runt till flanken.",
+        "Anfallet är tillbakaslaget. {Antal} man hemma, som är rekryter igen när de har sovit. Rusta om, bli fler, gå runt till flanken.",
         "Vi var för få. Det är inte modet det är fel på, det är antalet."
       ],
       "emellan": [
-        "Platsen är förlorad. {Antal} man hemma. Samla hela styrkan innan vi går ut igen.",
+        "Platsen är förlorad. {Antal} man hemma, som är rekryter igen när de har sovit. Samla hela styrkan innan vi går ut.",
         "Fältet är inte vårt. Rusta om och anfall med alla på en gång. Inte en grupp i taget."
       ],
       "djuren": [

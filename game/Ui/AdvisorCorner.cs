@@ -139,7 +139,7 @@ public partial class AdvisorCorner : CanvasLayer
         });
         Card?.Explain(_portrait, c => c.Title(_advisor?.Name ?? "")
             .Line(_bubble.Visible ? "Klicka för att vika undan det han säger." : _last is not null ? "Klicka för att höra det igen." : "")
-            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? "Han är vald så länge. Högerklicka på kartan för att skicka honom." : "")
+            .Line(_match?.State.ScoutOf(_match.LocalPlayer) is not null ? Tablet.Say("Han är vald så länge. Högerklicka på kartan för att skicka honom.", "Han är vald så länge. Högerklicka eller håll fingret på kartan för att skicka honom.") : "")
             .Line(_advisor?.Chatter == false ? "Säger bara till när något är fel. Pratet är avslaget i inställningarna." : ""));
         _root.AddChild(_portrait);
 

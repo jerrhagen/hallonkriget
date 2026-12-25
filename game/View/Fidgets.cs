@@ -4,7 +4,7 @@ using Godot;
 namespace Hallonkriget.Game.View;
 
 /// <summary>Hur det är med den som står och väntar. Avgör vilka småsaker hen gör.</summary>
-public enum Mind { Calm, Hungry, Sour, Waiting, InRank, SeesFoe }
+public enum Mind { Calm, Hungry, Sour, Waiting, InRank, SeesFoe, SeesFight, Rain }
 
 /// <summary>
 /// Småsakerna någon gör när hen står still: kliar sig, drar upp byxorna, tittar upp mot himlen, pratar med den bredvid.
@@ -14,6 +14,8 @@ public enum Mind { Calm, Hungry, Sour, Waiting, InRank, SeesFoe }
 /// En hand i luften bredvid någon annan läses lätt som ett slag (F29). Därför rör sig få åt gången och sällan, ingen lyfter
 /// handen mot den som står tätt framför, den som har något i handen vänder sig inte om i onödan, och två som pratar vänder
 /// sig mot varandra innan någon av dem lyfter handen.
+///
+/// Det någon gör just när något händer (regnet kommer, huset är färdigt) väljs i PersonView.Marker.cs, och går genom samma Take.
 /// </summary>
 public sealed class Fidgets
 {
@@ -25,6 +27,9 @@ public sealed class Fidgets
         [Mind.Sour] = new[] { ("+kors", 7), ("-grus", 3), ("-vikt", 3), ("*hoft", 3) },
         [Mind.Waiting] = new[] { ("-vikt", 5), ("-om_axeln", 4), ("*skugga", 4), ("*hoft", 3), ("-molnen", 2), ("*mossa", 2), ("+rygg", 1), ("*panna", 1) },
         [Mind.InRank] = new[] { ("-vikt", 6), ("/luta", 6), ("*mossa", 2), ("-molnen", 2), ("-om_axeln", 1), ("*kli", 1), ("*gaspa", 1) },
+        // Står och ser på när andra slåss, vänd dit
+        [Mind.SeesFight] = new[] { ("*oj", 4), ("*skugga", 4), ("-haja", 4), ("-vikt", 3), ("-skaka_pa_huvudet", 2) },
+        [Mind.Rain] = new[] { ("*regn_hatt", 5), ("*regn_krage", 5), ("-regn_duck", 2), ("-vikt", 4), ("*regn_kolla", 2), ("-om_axeln", 1), ("-molnen", 1) },
         [Mind.SeesFoe] = new[] { ("-vikt", 5), ("*skugga", 3), ("*mossa", 1) },
     };
 
@@ -74,8 +79,10 @@ public sealed class Fidgets
         bool holds = !doll.HandFree('F');
         if (Free)
         {
-            if (r.Chance(0.25f) && crowd.Passer(at) is { } passer && Hand(doll, "vinka") is { } wave && Turn(doll, passer.X - at.X, at, crowd)
-                && Start(doll, wave, at, tick, crowd)) return;
+            // Den som går förbi får en vinkning, och den som har fått stryk en lyftad mössa
+            float greets = r.Next();
+            if (crowd.Passer(at) is var (passer, beaten) && greets < (beaten ? 0.7f : 0.25f) && Hand(doll, beaten ? "mossa" : "vinka") is { } hail && Turn(doll, passer.X - at.X, at, crowd)
+                && Start(doll, hail, at, tick, crowd)) return;
             if (r.Chance(0.35f) && crowd.Neighbour(this, at) is var (other, there) && Turn(doll, there.X - at.X, at, crowd))
             {
                 Chat(other, at, there, tick, lines: r.Chance(0.5f) ? 2 : 3);
@@ -177,10 +184,13 @@ public sealed class Fidgets
         return true;
     }
 
-    private static void Do(Klippdocka doll, string motion, Vector2 at)
+    /// <summary>Gör gesten, om figuren kan den.</summary>
+    public static bool Do(Klippdocka doll, string motion, Vector2 at)
     {
+        if (!doll.Can(motion)) return false;
         doll.Gesture(motion);
         Watch?.Invoke(doll, motion, at);
+        return true;
     }
 }
 
@@ -197,7 +207,7 @@ public sealed class FidgetCrowd
 
     private readonly List<(string Name, bool Hand, Vector2 At, int Tick)> _recent = new();
     private List<(Fidgets Who, Vector2 At, bool MaySwing)> _standing = new(), _stood = new();
-    private List<Vector2> _walking = new(), _walked = new();
+    private List<(Vector2 At, bool Beaten)> _walking = new(), _walked = new();
 
     /// <summary>Ett nytt tick: de som stod förra gången är de man kan prata med nu.</summary>
     public void NextTick(int tick)
@@ -210,7 +220,7 @@ public sealed class FidgetCrowd
     }
 
     public void Stand(Fidgets who, Vector2 at, bool maySwing) => _standing.Add((who, at, maySwing));
-    public void Walk(Vector2 at) => _walking.Add(at);
+    public void Walk(Vector2 at, bool beaten = false) => _walking.Add((at, beaten));
 
     /// <summary>
     /// Får gesten göras här? Inte om någon i närheten nyss gjorde den, inte i samma ögonblick som grannens, och inte med handen
@@ -253,10 +263,10 @@ public sealed class FidgetCrowd
     }
 
     /// <summary>Någon som går förbi, en bit bort. Den som är alldeles intill hälsar man inte på med hela armen.</summary>
-    public Vector2? Passer(Vector2 at)
+    public (Vector2 At, bool Beaten)? Passer(Vector2 at)
     {
-        foreach (var there in _walked)
-            if (at.DistanceTo(there) is > 95 and < WorldView.Tile * 2.4f && Mathf.Abs(there.X - at.X) > 60) return there;
+        foreach (var (there, beaten) in _walked)
+            if (at.DistanceTo(there) is > 95 and < WorldView.Tile * 2.4f && Mathf.Abs(there.X - at.X) > 60) return (there, beaten);
         return null;
     }
 }
