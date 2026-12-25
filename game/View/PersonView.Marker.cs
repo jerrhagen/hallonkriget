@@ -108,14 +108,14 @@ public partial class PersonView
         Do("nicka");
     }
 
-    /// <summary>Vinkar åt den som kör förbi på vägen.</summary>
+    /// <summary>Vinkar åt den som kör förbi på vägen, eller nickar med händerna fulla.</summary>
     private bool Greet(int tick, bool stands)
     {
         if (tick - _greeted < 600 || _world.Notices.Truck is not { } truck || _to.DistanceTo(truck) > Notices.Greets) return false;
         _greeted = tick;
-        if (FreeHand is not { } hand || !new TileRandom(Person.Id, tick, 93).Chance(stands ? 0.8f : 0.4f)) return false;
+        if (!new TileRandom(Person.Id, tick, 93).Chance(stands ? 0.8f : 0.4f)) return false;
         if (stands) Face(truck - _to);
-        return Do("vinka" + hand);
+        return Do(FreeHand is { } hand ? "vinka" + hand : "nicka");
     }
 
     /// <summary>Den som har stått och sett på: hajar till när det börjar, och jublar eller skakar på huvudet när det är över.</summary>
