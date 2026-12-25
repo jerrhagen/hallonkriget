@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
@@ -46,6 +47,10 @@ public sealed class MapTools
     /// stig, eller rev en, från rutan där musen lämnade kartan till den som hamnade där när kameran hoppade.
     /// </summary>
     private bool _working;
+
+    /// <summary>Rutorna som det pågående draget har gett en stig, eller där det redan gick en, i den ordning musen kom till dem. Och var det började.</summary>
+    private readonly List<TilePoint> _stroke = new();
+    private TilePoint _strokeFrom;
     private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
@@ -240,7 +245,12 @@ public sealed class MapTools
     public IEnumerable<TilePoint> Harvest(BuildingDef def, TilePoint origin)
     {
         var door = Building.EntranceFor(def, origin);
-        foreach (var g in Gathers(def))
+        return Gathers(def).SelectMany(g => TilesToGather(g, door));
+    }
+
+    /// <summary>Rutorna med den marken inom räckhåll från en dörr.</summary>
+    public IEnumerable<TilePoint> TilesToGather(GatherDef g, TilePoint door)
+    {
         for (int dy = -g.Radius; dy <= g.Radius; dy++)
         for (int dx = -g.Radius; dx <= g.Radius; dx++)
         {
@@ -299,7 +309,11 @@ public sealed class MapTools
 
     private void Drag(TilePoint tile)
     {
-        if (Current == Tool.Path && CanLayPath(tile)) _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        if (Current == Tool.Path)
+        {
+            if (CanLayPath(tile)) LayPath(tile);
+            else if (State.Map.Inside(tile) && State.Map.PathAt(tile) != PathState.None) _stroke.Add(tile);
+        }
         if (Current == Tool.Gravel && CanLayGravel(tile)) _hud.Submit(CommandType.PlanGravel, tile.X, tile.Y);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
@@ -308,10 +322,35 @@ public sealed class MapTools
         else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
     }
 
+    private void LayPath(TilePoint tile)
+    {
+        _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        _stroke.Add(tile);
+    }
+
+    /// <summary>
+    /// Draget är slut. Började eller slutade det vid ett eget hus utan att nå dörren läggs de sista rutorna dit. Ett ensamt klick är inget drag:
+    /// då är det precis den rutan man vill ha.
+    /// </summary>
+    private void ReachTheDoors()
+    {
+        if (Current == Tool.Path && _stroke.Count > 0 && _strokeFrom != Hover)
+            foreach (var end in new[] { _strokeFrom, Hover })
+            foreach (var step in Roads.LastStepsToDoor(State, _hud.Me, end, _stroke))
+                if (CanLayPath(step)) LayPath(step);
+        _stroke.Clear();
+    }
+
     public void Left(bool pressed, Vector2 world, bool shift)
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
+        if (!pressed && _working) ReachTheDoors();
+        if (pressed)
+        {
+            _strokeFrom = Hover;
+            _stroke.Clear();
+        }
         _working = pressed && Current != Tool.None;
         if (Current != Tool.None)
         {
@@ -400,7 +439,7 @@ public sealed class MapTools
                 Use(Tool.None);
                 return;
             case Tool.Attack:
-                if (Attack(tile, world)) Use(Tool.None);
+                if (Attack(tile, world, chase: true)) Use(Tool.None);
                 return;
             case Tool.Point when State.Map.Inside(tile):
                 _hud.Marks?.Point(tile, world);
@@ -507,6 +546,13 @@ public sealed class MapTools
     {
         var groups = _hud.SelectedGroups.Select(id => State.Groups[id]).ToList();
         if (groups.Count == 0) return;
+        LineUp(groups, to, facing);
+        _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
+        foreach (var g in groups) _hud.Answered(g.Id);
+    }
+
+    private void LineUp(List<Group> groups, TilePoint to, int facing)
+    {
         var middle = new TilePoint((int)groups.Average(g => State.GroupCenter(g).X), (int)groups.Average(g => State.GroupCenter(g).Y));
         int toward = facing >= 0 ? facing : Group.DirectionTo(middle, to, groups[0].Facing);
         var (fx, fy) = Group.Directions[toward];
@@ -529,16 +575,23 @@ public sealed class MapTools
             // Utan ett utpekat håll ställer sig en ensam grupp som den går. Flera ska stå på linje.
             if (facing >= 0 || groups.Count > 1) _hud.Submit(CommandType.TurnGroup, groups[i].Id, toward);
         }
-        _marks.Add(new OrderMark { Tile = to, Attack = false, Facing = facing });
-        foreach (var g in groups) _hud.Answered(g.Id);
     }
 
-    /// <summary>Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där.</summary>
-    private bool Attack(TilePoint tile, Vector2 world)
+    /// <summary>
+    /// Anfaller fienden eller fiendehuset på rutan med alla valda grupper. Svarar false om det inte står någon där. Den som
+    /// högerklickar på grannen i hallonsnåret vill ha snåret: de går dit och stannar, i stället för att jaga hem hen
+    /// (sim/Advice/ThicketOrders.cs). Chase är knappen Anfall, och då jagar de.
+    /// </summary>
+    private bool Attack(TilePoint tile, Vector2 world, bool chase = false)
     {
         if (TargetAt(tile, world) is not { } target) return false;
+        var stays = new List<Group>();
         foreach (int id in _hud.SelectedGroups)
-            _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+        {
+            if (!chase && target.Group >= 0 && ThicketOrders.TakesThePlace(State, State.Groups[id], State.Groups[target.Group])) stays.Add(State.Groups[id]);
+            else _hud.Submit(target.Group >= 0 ? CommandType.AttackGroup : CommandType.AttackBuilding, id, target.Group >= 0 ? target.Group : target.Building);
+        }
+        if (stays.Count > 0) LineUp(stays, State.IsAtThicket(tile) ? tile : State.GroupCenter(State.Groups[target.Group]), -1);
         _marks.Add(new OrderMark { Tile = target.Group >= 0 ? State.GroupCenter(State.Groups[target.Group]) : State.Buildings[target.Building].Entrance, Attack = true });
         foreach (int id in _hud.SelectedGroups) _hud.Answered(id);
         return true;

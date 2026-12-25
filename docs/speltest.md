@@ -359,3 +359,140 @@ Allt det här är ändrat i regelversion 28, ungefär som förslagen säger. Det
 - Rättningarna i slutet av listan med regler nyare än version 26. Varningen om kedjan och rutorna är provade på skärmen, resten av testerna.
 - Ljudet: spelet är tyst när det körs så här.
 - Ingen människa har spelat. Jag läser fortare än en ny spelare och är aldrig otålig, men jag ser sämre och klickar i mörkret mellan bilderna.
+
+# Sjätte omgången, 25 december 2026
+
+Femte omgången slutade med att den som följer rådgivaren förlorar på normal. Sedan dess har balansen gjorts om (regelversion 28), och en dag av ändringar i bild och ljud har kommit in. Den här gången är frågan: vinner man nu, och är det roligt på vägen dit? Spelat som förut, klick för klick med `tools/spela.py` och med bilder jag själv tittar på. Dagboken är `docs/granskning/speltest-6.md` och bilderna `docs/granskning/bilder/s6-*.jpg`.
+
+| Vad | Som | Slut | Tid |
+|---|---|---|---|
+| Grannarna, normal | Torpet | **vunnen** vid snåret | 48:20 |
+| Myrbäcken, normal | Torpet | **vunnen** vid snåret | 46:45 |
+| Skogstjärnen, normal | Torpet | förlorad vid snåret | 56:29 |
+| Skogstjärnen, lätt | Storgården | förlorad vid snåret | 69:28 |
+| Skogstjärnen, lätt, samma gård en gång till med rättningarna | Storgården | **vunnen** vid snåret | 44:01 |
+| Uppdrag 4, 5, 6 och 8 | Torpet | vunna på första försöket | 6:38, 15:00, 14:12, 26:42 |
+| Uppdrag 7 och 10, spelplanen spelade och jag läste | Torpet | vunna | 17 och 34 min |
+| Hallonbacken, två mot två mot datorn, normal, snabbstart | Torpet | förlorad, ute 28:27 | omkring 40 min |
+| Grannarna, lätt, snabbstart: Rosa och Ångpiskan | Torpet | avbruten | 18 min |
+| Slätten, lätt, snabbstart: Höskrindan och Cykelkåren | Storgården | avbruten | 29 min |
+| Nio matcher förlorade med flit, för skälen på slutets bild | båda | förlorade | 22 till 79 min |
+
+Allt är spelat på regelversion 28. Rättningarna gjordes efter hand: de tre första matcherna är spelade före de flesta av dem, uppdragen, två mot två och den sista matchen efter.
+
+## Vinner nybörjaren?
+
+**Ja, två av tre på normal.** Den första räfsan kommer mellan 23:30 och 27:50 (28:00 förra gången), snåret är tomt när man kommer dit eller hålls av åtta som ännu inte har kokat något, och klockan går bara för den som har sylt. Alla fem matcherna avgjordes mellan minut 44 och 69, och i de tre jag vann stod min klocka på under två minuter när det sista slaget började. På Grannarna hade jag två sekunder kvar, förlorade snåret och tog tillbaka det (`s6-tva_sekunder.jpg`).
+
+**Jag förstod varje gång varför.** Berättaren säger när klockan börjar gå, för vem, och räknar ner. Båda förlusterna på Skogstjärnen var mina egna fel, men det ena hade spelet hjälpt till med:
+
+- **Högerklick på en granne som står i ringen blev ett anfall**, och min grupp sprang efter honom hela vägen hem till hans gård. Två gånger i samma match, på lätt. Rådet säger "högerklicka mitt i ringen", och mitt i ringen står grannen. *Rättat:* i snåret betyder högerklicket att gå dit och stanna, och knappen Anfall jagar.
+- **En kaffepyssling räcker till tio man**, och det fick jag veta när tjugofyra redan hade blivit utan. Humöret går från 82 till 37 procent på två minuter, och då räcker det inte att vara lika många. Samma sak i match 1, 6 och 7. *Rättat:* rådgivaren ber om en till när man är fler än tio.
+
+Med de två rättningarna vann jag Skogstjärnen på lätt med samma gård, 25 minuter fortare.
+
+Det var fem matcher. En låtsad nybörjare som gör som rådgivaren säger har spelat 1 400 med de nya råden, på normal: 52,5 procent vunna på Grannarna (400 matcher) och 35,6 på Skogstjärnen (1 000). Före rättningarna var det 46,8 och 35,8, så råden har inte ändrat hur ofta den låtsade nybörjaren vinner mer än att det kan vara tur. Skogstjärnen ligger alltså just över målet en tredjedel, men **olika för lägren: Torpet vinner 45,8 procent där och Storgården 25,4**.
+
+## Är det roligt vid minut 20?
+
+Nästan. **Minut 5 till 12 och minut 19 till 22 väntar man på brädor.** Fem till sju hus är utstakade, förrådet står på noll och det finns ingenting att göra utom att titta. Det är det finaste på hela dagen att titta på (första natten kommer 6:25), men det är inte att spela. Från första räfsan, omkring minut 24, finns det alltid något att göra, och från minut 32 är det spännande på riktigt. Den som själv kommer på att bygga en sågbod till vid minut 17 slipper den andra väntan: det gjorde jag i match 1 och 3, och ingen sade det. Det är en fråga om reglerna eller om ett råd, och jag har inte rört den.
+
+## Femte omgången, punkt för punkt
+
+| Femte omgången | Nu |
+|---|---|
+| 1. Den som följer råden är tio minuter sen och förlorar | **Löst.** Två av tre på normal |
+| 2. Folket lämnar snåret av sig självt | **Löst.** Grupperna står kvar, och högst hälften går och äter. Mitt eget högerklick kunde fortfarande skicka iväg dem; rättat nu |
+| 3. Ordern hamnar på fel ställe | **Löst** |
+| 4. Rådgivaren säger emot det man ser | **Nästan.** Ett nytt i uppdrag 6: "beställ" när rekryterna redan var tingade. Rättat |
+| 5. Varningen för ett anfall syns i tre sekunder och räknar fel | **Löst.** "Nitton man och tio höns är på väg hit. De är framme strax." Det var nitton och tio |
+| 6. Lanthandeln köper kaffe tills all ved är slut | **Löst.** "Sparar ved åt de andra" står under namnet |
+| 7. Låset gäller bara husen som redan står | Inte provat av mig den här gången |
+| 8. Brädorna är noll och ingen säger varför | **Till hälften.** Man får veta vilket hus det hänger på, men inte att en sågbod till hjälper |
+| 9. Kaffepysslingen hamnar sist i kön | **Löst.** Kom ut före räfsorna varje gång |
+| 10. Bubblan ligger över det den talar om | **Löst** |
+| Kvar: råttfällan ser ut som ett knäckebröd | Kvar |
+| Kvar: skrindan kommer ut utan kårt | Rättat: det står i rött i Logen innan man beställer |
+| Kvar: cyklarna kommer fram före alla andra | Kvar |
+
+## De nya enheterna
+
+Alla fyra går att beställa utan att fråga någon, och kortet säger vad som fattas. Rosa och Ångpiskan är värda sitt: de stod kvar i en halv minut mot fyra man var när krattorna hade gått hem. Cyklisterna hoppar av, ställer cyklarna i gräset och slåss till fots, och det förstår man direkt. Höskrindan såg jag knappt slåss: den är långsammast och kom fram när resten gick hem.
+
+**Vad händer när de ger upp?** Logen säger det tydligt: "1 inne, 8 vilar hemma", maskinen står kvar (1/1) och kon är borta (0/1 i rött). På kartan ser en Ångpiskan som gått hem ut som vilken som helst. Jag tycker att det räcker.
+
+## Det nya i bild och ljud, i en vanlig match
+
+Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag hör ingenting**, så det som står om ljud är vad som spelades och när.
+
+- **Husen på stenfot** (Myrbäcken): jag tänkte på det först när jag letade. Bästa betyget.
+- **Åtta håll, dörrar och fönster, vattnet, natten:** inget stör och inget skymmer. Natten är spelets finaste stund, och folket syns som lyktor (`s6-natt_vid_snaret.jpg`).
+- **Regnbågen** kom i tre av de fem vanliga matcherna, och den ligger bakom allt man behöver se (`s6-regnbagen.jpg`). Behåll den. En gång stod den över snåret mitt i nederlaget, och det var roligt.
+- **Regnet** med pölar på stigarna är tydligt utan att dölja någon (`s6-regnet.jpg`). Åskan hördes tre gånger i den sista matchen, och ingenting annat försvann för den. Lagom.
+- **Röken** är fin i stiltje. När det blåser blir den på långt håll en rad vita bollar efter skorstenen. Den skulle må bra av att vara tunnare och glesare där.
+- **Rösterna** är få: arton på 44 minuter, tolv när jag valde någon och sex muttranden.
+- **Musiken** spelar rätt sak vid rätt tillfälle i alla fem listorna: marschen när de första soldaterna rycker in, stridslåten när ett slag börjar och gårdens låtar när det är över, nattens dräkter bara på natten. Ingen av gårdens låtar kom i samma dräkt två gånger på en match, utom nattvalsen.
+- **Gräset** hade neongula fläckar med skarp kant i morgon- och kvällssolen, som en utritad åker. *Dämpat.* Det är fortfarande lite gulgrönt i solfläckarna.
+- **Bladen som vänds** i menyn tar en halv sekund. Det är lagom: man ser det och hinner inte vänta på det.
+- **Hjulspåren** är fina på vägen, men i gräset svänger de i räta vinklar när ett ekipage går runt något (`s6-hjulspar_med_horn.jpg`). Det ser ut som en utstakad tomt.
+- **Stridens egna rörelser** (F39) kom in medan jag spelade och finns i match 6 och framåt. De syns på nära håll och stör inte på långt.
+
+## Det roligaste
+
+- **Två sekunder.** Klockan på Grannarna, och Algot som skickas ensam, skjuter sitt enda salt och går hem för att ladda.
+- Kaffepigan som blir ensam kvar bland grannens folk efter ett förlorat slag och bjuder på kaffe. Berättaren skriver det som en stridsrapport.
+- Kyrktid mitt i kriget: nio man med böjt huvud i hallonbuskarna medan klockan går. "Djuren har inte fått ordern."
+- Major och Sixten som sitter i varsin ände av snåret på natten och tittar på varandra.
+- "Vi har en kaffe kvar och det är lördag. Jag säger inget mer."
+- "Grannens folk har ställt sig i hallonsnåret. De säger att de väntar på bussen."
+- "Hallon tagna i förvar: 51. Bevismaterial."
+
+## Rättat
+
+| Vad som skavde | Vad som gäller nu |
+|---|---|
+| Stigen slutade en ruta från dörren, tredje omgången i rad, och inget sade det | Verktyget går de sista rutorna fram till dörren själv |
+| Högerklick på en granne i snåret jagade honom hem | Gruppen går till platsen och håller den. Anfall jagar |
+| Ingen sade att klockan vid snåret började gå | Berättaren säger det, för den det gäller |
+| "Med lite sylt till" med tio burkar av tio | Raden vet om sylten är klar |
+| Strider mitt i snåret hette "på grannens gård" om grannen hade en bärplockarstuga där | "Vid hallonsnåret" |
+| Slutets kamera visade en tom äng | Den visar dem som står kvar i snåret |
+| "Välj verktyg mot ved" till den som valt Turas om | Turas om räknas |
+| "Inget kvar i närheten" om kårt, som växer på plommonträd | "Behöver plommonträd inom 10 rutor" |
+| "Skift ger fem" på Rosa, som man bara får ha en av | Borta |
+| Kaffet räcker inte, och man får veta det efteråt | Rådgivaren ber om en kaffepyssling till när man är fler än tio, och säger att de ska med när folket går långt |
+| "Klicka på Logen och beställ", med rekryter som redan är tingade | Tyst om dem som väntar på sin utrustning |
+| En order under rasten såg ut att inte gå fram | "Rast. Väntar på kaffe. Går sedan." |
+| Skrindan och slangbellan gick ut utan skott, och det stod först när de var i snåret | "Går ut utan ett enda skott. Saknas i logen: kårt", i Logen, innan man beställer |
+| "Vi vann. De gick hem till sitt …" tre strider i rad | Raderna går i tur och ordning |
+| Efter en förlust stod det inte att folket kommer tillbaka | "Den som har sovit ut är rekryt igen och vill ha nya redskap" |
+| "Du har pausat" låg över berättarens rad i en match mot andra | Den ligger under |
+| Det gömda visades i matcher från menyn också med `--utan-gomt` (bara för filmer) | Gäller överallt |
+
+## Kvar
+
+- **En sågbod till** när sågboden är flaskhalsen: ingen säger det. (Att säga det om Snickarboden provade jag, se `docs/beslut.md`.)
+- **Lag** finns bara i Flera spelare, och Nytt spel säger inget om det. Den som vill spela två mot två mot datorn hittar det inte.
+- Alla datorer heter **"Datorn"**, också lagkamraten.
+- **Hjulspårens räta vinklar** och **röken på långt håll**, se ovan.
+- Uppdrag 8: inget att göra mellan minut 19 och 26.
+- "Grannen väntar bara på sylten. Det kokar." är inte alltid sant: hans kök kan laga pannkakor.
+- Råttfällans bild, och cyklarna som kommer fram först, sedan förra gången.
+
+## Det som kräver en regeländring
+
+| Vad jag såg | Var |
+|---|---|
+| Hantlangaren tar det bygge som ligger närmast, inte det äldsta. Första skogshuggarkojan stod med alla brädor framme i över tre minuter medan vedboden och kafferepet byggdes, och hela gården väntade på timmer | `FindLaborerJob`. Skogstjärnen, frö 19580714 (Storgården) och frö 611 (Torpet), omkring 4:50 i båda |
+| En grupp som har order att anfalla följer den som flyr hela vägen hem. Den låtsade nybörjaren på normal, 200 matcher: marsch till ringen 32 % på Skogstjärnen och 47,5 % på Grannarna, anfall på grannen i ringen 6,5 % och 13,5 % | `AttackGroup`. Gränssnittet undviker det nu i snåret, men inte på andra platser |
+| Köket fylls med mjöl till pannkakor innan man har valt sylt, och bagaren blir utan | Skogstjärnen, frö 19580714, Storgården |
+| På lätt kan grannen låta bli att gå till snåret hela matchen, fast han har tio burkar från minut 28, och sedan komma med hela armén minut 78 | Grannarna, lätt, snabbstart, frö 903 |
+
+## Inte spelat
+
+- Uppdrag 7 och 10 med egna händer. Raderna är lästa, men spelplanen spelade.
+- Storgården på normal från början, svår från början, och en match som jag vinner vid grannens bod.
+- Uppdrag 1, 2, 3 och 9 sedan femte omgången.
+- Surfplattan (F42).
+- Ljudet med öron.
+- Ingen människa har spelat. Jag läser varje rad och är aldrig otålig.

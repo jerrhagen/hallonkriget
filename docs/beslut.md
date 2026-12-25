@@ -2,6 +2,39 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Sjätte speltestet: råd, order och stigar
+
+Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/granskning/speltest-6.md`. Bara råd, text, vy och gränssnitt är ändrat: reglerna är orörda, och `prestanda summor` ger samma summor.
+
+- **Högerklick på en granne som står i hallonsnåret är en marsch, inte ett anfall** (`sim/Advice/ThicketOrders.cs`). Rådet säger "högerklicka mitt i ringen", och mitt i ringen står grannen. Ett anfall följer den som flyr hela vägen hem. Den låtsade nybörjaren på normal, 200 matcher per ruta, andel vunna:
+
+| | Marsch till ringen | Anfall på grannen i ringen | Anfall, och ropas tillbaka |
+|---|---|---|---|
+| Skogstjärnen | 32 % | 6,5 % | 20,5 % |
+| Grannarna | 47,5 % | 13,5 % | 32,5 % |
+
+  Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut.
+- **Rådgivaren ber om en kaffepyssling till när man är fler än tio** (`under_vapen` i `data/radgivare.json`). En räcker till tio, och det fick man veta när rasten redan var slut. Samma nybörjare:
+
+| Normal | Förut | Med rådet |
+|---|---|---|
+| Grannarna, 400 matcher | 46,8 % | 52,5 % |
+| Skogstjärnen, 1 000 matcher | 35,8 % | 35,6 % |
+
+  Det syns alltså knappt i siffrorna: ingenting på Skogstjärnen (Torpet 43 till 45,8 procent, Storgården 28,6 till 25,4), och på Grannarna kan det vara tur. Rådet får stå kvar för att det svarar på något som hände mig i tre av fem matcher och inte skadar, inte för siffrornas skull.
+
+- **Ett råd om en snickarbod till är prövat och borttaget.** Rekryter väntade på räfsor medan brädorna låg i hög i tre av mina matcher, men nybörjaren vann lika ofta med rådet som utan (46,8 mot 46,8 och 33,8 mot 33,3 procent, 400 matcher per karta). Ett råd som kostar brädor och inte ger något ska inte ges.
+- **Logen tjatar inte om rekryter som är tingade.** Står det redan så många beställningar att högst en rekryt är ledig säger rådgivaren inget om att beställa.
+- **Stigverktyget går fram till dörren** när det fattas några få rutor, högst sex (`sim/Advice/Roads.cs`). Tre omgångar i rad har stigen slutat en ruta för kort.
+- **Berättaren säger när klockan vid snåret börjar gå**, åt vilket håll den går, och slutets kamera visar dem som står kvar i snåret i stället för mitten av ringen.
+- **En order under rasten syns:** "Rast. Väntar på kaffe. Går sedan." Regeln är densamma, ordern gäller när rasten är slut.
+- **Den som går ut utan skott säger det i Logen**, i rött innan man beställer. Antalet är grått som förut, för det hindrar ingen beställning.
+- **Ett hus som aldrig har haft det det plockar i närheten säger vad det behöver** ("Behöver plommonträd inom 10 rutor") i stället för att det är slut.
+- **Raderna efter en strid går i tur och ordning** i stället för att väljas av klockan.
+- **Gräset i solen** är dämpat: det gulaste dras mot grönt i markens skuggare. Morgonens och kvällens ljus är orört.
+- **Efter en förlust vid förråden** står det fortfarande ingen rad om varför på slutets bild. Jag prövade det beslutet genom att förlora så en gång (lätt, snabbstart, frö 903), och det går att förstå ändå: man har sett husen tas ett i taget.
+- **`tools/spela.py`** kan låta matchen stå still mellan följderna (`--stilla`) och ritar bara bilderna som tas (`--rita` ritar allt). `--utan-gomt` gäller också matcher från menyn, lobbyn och repriserna.
+
 ## 2026-12-25: Ljuden till stridens egna rörelser (efter F39)
 
 Åtta ljud fattades när rörelserna kom. Bara ljud och tecken i rörelserna: `sim/`, `net/` och `data/` är orörda, och samma strid ger samma rörelser som förut.

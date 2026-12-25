@@ -446,6 +446,10 @@ void fragment() {
 	// Krönen torkar och bleks i solen, och i sänkorna står gräset saftigt och mörkt.
 	col *= mix(vec3(1.0), mix(vec3(1.10, 1.07, 0.90), vec3(1.05, 1.04, 1.00), bergm), smoothstep(0.4, 5.0, form.y));
 	col *= mix(vec3(1.0), vec3(0.86, 0.92, 0.88), smoothstep(0.4, 5.0, -form.y));
+	// Gläntans solfläckar är gula redan i målningen. Med låg sol och ett torrt krön ovanpå blev de neongula, och i sjätte speltestet
+	// såg de ut som utritade åkrar. Det som redan är gult får därför mindre av solens värme. Formen och ljusheten är desamma.
+	float solgult = sol * (1.0 - bergm) * (1.0 - vatten_har) * smoothstep(0.42, 0.66, 1.0 - col.b / max(col.g, 0.001));
+	col *= mix(vec3(1.0), vec3(0.91, 0.985, 1.24), solgult);
 
 	// Klockans färger: två laveringar som flyter i varandra i stora fläckar, och varmt där en lampa lyser.
 	vec3 ton = mix(dag_mark.rgb, dag_mark2.rgb, smoothstep(0.36, 0.64, texture(brus, har / 23.0 + 0.09).g + e * 0.10));
