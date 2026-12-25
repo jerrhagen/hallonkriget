@@ -28,6 +28,16 @@ public partial class Runaway : Node2D
         _doll.Walk();
     }
 
+    /// <summary>Det på hjul står kvar som det stod: lutat efter backen och vänt åt samma håll.</summary>
+    public (Transform2D At, bool Mirrored) Stands
+    {
+        init
+        {
+            _doll.Transform = value.At;
+            _doll.Face(new Vector2(value.Mirrored ? -1 : 1, 0));
+        }
+    }
+
     /// <summary>Svarar false när den är borta.</summary>
     public bool Advance(float seconds)
     {
