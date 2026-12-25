@@ -96,7 +96,9 @@ public static class Newcomer
             }
             if (show && (minute + 1) % 2 == 0)
                 Console.WriteLine($"{minute + 1,3} | hus {s.Buildings.Count(b => b.Owner == me && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done)} folk {s.People.Count(p => p.Owner == me)} armé {s.ArmySize(me)} mot {s.ArmySize(other)}, burkar {s.JarsMade(me)} mot {s.JarsMade(other)}, " +
-                    $"klockor {s.Players[me].ThicketTicks / 600.0:F1} mot {s.Players[other].ThicketTicks / 600.0:F1}, brädor {s.Stored(me, data.GoodIndex("brador"))} kaffe {s.Stored(me, data.GoodIndex("kaffe"))} verktyg {s.Stored(me, data.GoodIndex("verktyg"))}");
+                    $"klockor {s.Players[me].ThicketTicks / 600.0:F1} mot {s.Players[other].ThicketTicks / 600.0:F1}, brädor {s.Stored(me, data.GoodIndex("brador"))} kaffe {s.Stored(me, data.GoodIndex("kaffe"))} verktyg {s.Stored(me, data.GoodIndex("verktyg"))}, sängar {s.Beds(me)}, sten {s.Stored(me, data.GoodIndex("sten"))}, " +
+                    $"rekryter {s.People.Count(p => p.Owner == me && p.Role == PersonRole.Recruit)}, i logen {string.Join(" ", s.Buildings.Where(b => b.Owner == me && b.Def.Barracks).Select(b => $"{b.InputCount(data.GoodIndex("rafsa"))} räfsor kö {string.Join("+", b.Orders.Select(o => $"{o.Count} {data.Units[o.Unit].Id}"))}"))}, " +
+                    $"skolan {string.Join(",", s.Buildings.Where(b => b.Owner == me && b.Def.School is not null).SelectMany(b => b.TrainingQueue).Select(q => q.Id))}. {newcomer.Doing}");
             notes.Minutes = minute + 1;
             if (minute >= 24 && (minute + 1) % 5 == 0) notes.Curve.Add((s.ArmySize(me), s.ArmySize(other), s.Buildings.Count(b => b.Owner == me && b.Stage == Hallonkriget.Sim.Buildings.BuildingStage.Done)));
         }

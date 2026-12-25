@@ -66,6 +66,9 @@ public sealed class AdvicePlayer
         return commands;
     }
 
+    /// <summary>Rådet och varningarna som gäller just nu, för den som undrar vad hen väntar på.</summary>
+    public string Doing => $"Råd: {(_advisor.Current is { } l ? l.Text[..System.Math.Min(40, l.Text.Length)] : "inget")}. Varningar: {string.Join(", ", _advisor.Active)}";
+
     // ---- Råden ----
 
     /// <summary>Gör nästa sak som rådet ber om. Svarar nej när det bara är att vänta.</summary>
@@ -88,7 +91,16 @@ public sealed class AdvicePlayer
                     _armed |= !_data.Units[c.Index].Server;
                     if (Order(s, _data.Units[c.Index], c.Count - s.Players[_player].Equipped[c.Index], commands)) return true;
                     break;
+                // "Grusa den där det är som trängst."
+                case ConditionKind.Gravel when s.Busiest(_player, 1) is { } tile && s.CanPlanGravel(_player, tile):
+                    return Do(s, commands, CommandType.PlanGravel, tile.X, tile.Y);
             }
+        }
+        // "Räkna dem, utrusta fler än så och skicka samtliga på en gång."
+        if (lesson.NeighbourInThicket == true && CountMen(s) is var (ours, foes) && ours < foes + MoreThanThem)
+        {
+            _armed = true;
+            if (Recruits(s) + ours < foes + MoreThanThem && TrainRecruit(s, commands)) return true;
         }
         return lesson.Recruits > 0 && !lesson.IsFollowed(s, _player) && TrainRecruit(s, commands);
     }
@@ -241,6 +253,29 @@ public sealed class AdvicePlayer
 
     // ---- Armén ----
 
+    /// <summary>Så många fler än de som står i snåret ska hen vara innan hen går dit.</summary>
+    private const int MoreThanThem = 2;
+
+    /// <summary>De egna som slåss, och hur många av grannens som står i snåret.</summary>
+    private (int Ours, int Foes) CountMen(GameState s)
+    {
+        int foes = 0, ours = 0;
+        foreach (var p in s.People)
+        {
+            if (p.Role != PersonRole.Soldier || p.Unit < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
+            if (p.Owner == _player) ours++;
+            else if (s.IsAtThicket(p.Tile) && s.AreEnemies(p.Owner, _player)) foes++;
+        }
+        return (ours, foes);
+    }
+
+    private int Recruits(GameState s)
+    {
+        int n = 0;
+        foreach (var p in s.People) if (p.Owner == _player && p.Role == PersonRole.Recruit) n++;
+        return n;
+    }
+
     /// <summary>
     /// "Välj dem, högerklicka mitt i ringen." Står grannens folk där räknar hen dem först och går inte förrän de egna är fler.
     /// </summary>
@@ -248,16 +283,8 @@ public sealed class AdvicePlayer
     {
         if (!_toThicket || s.Thicket is not { } place) return;
         var middle = new TilePoint((place.X0 + place.X1) / 2, (place.Y0 + place.Y1) / 2);
-        int foes = 0, ours = 0, there = 0;
-        foreach (var p in s.People)
-        {
-            if (p.Role != PersonRole.Soldier || p.Unit < 0 || _data.Units[p.Unit] is { Hero: true } or { Server: true }) continue;
-            if (p.Owner == _player) ours++;
-            if (!s.IsAtThicket(p.Tile)) continue;
-            if (p.Owner == _player) there++;
-            else if (s.AreEnemies(p.Owner, _player)) foes++;
-        }
-        if (foes > 0 ? ours < foes + 2 : ours < 4) return;
+        var (ours, foes) = CountMen(s);
+        if (foes > 0 ? ours < foes + MoreThanThem : ours < 4) return;
         var going = new List<Group>();
         foreach (var g in s.Groups)
         {

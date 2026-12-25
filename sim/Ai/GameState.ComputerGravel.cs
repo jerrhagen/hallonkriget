@@ -36,7 +36,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Spelarens stigruta där flest går, om de är minst så många. Lika många: den första i radordning, från gårdens egen sida.</summary>
-    private TilePoint? Busiest(byte player, int least)
+    internal TilePoint? Busiest(byte player, int least)
     {
         if (_traffic is null) return null;
         bool mirrored = IsInTheEast(player);
