@@ -127,6 +127,12 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `uggla.flac` | uggla | [Owl Hooting.mp3](https://freesound.org/people/howebzar/sounds/415153/), 0.2–5.865 s | howebzar | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 517 kB |
 | `skyffel.flac` | spade | [Forge - Adding coal shortest](https://freesound.org/people/ldezem/sounds/386145/) | ldezem | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 | `stock.flac` | ett hus som rasar | [Falling logs 01](https://freesound.org/people/Jagadamba/sounds/258042/), 0–2.4 s | Jagadamba | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 274 kB |
+| `anglok.flac` | angmaskin | [steam train 02.wav](https://freesound.org/people/klankbeeld/sounds/174203/), 11.8–22.5 s | klankbeeld | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1993 kB |
+| `hastskjuts.flac` | skrinda | [Horse-drawn carriage - On board.wav](https://freesound.org/people/Sirderf/sounds/333679/), 7.9–14.4 s | Sirderf | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 1270 kB |
+| `lastbil.flac` | bil | [engine_idle_loop_1.wav](https://freesound.org/people/RichieMcMullen/sounds/386793/) | RichieMcMullen | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 777 kB |
+| `bordsur.flac` | tick | [mantelclock.wav](https://freesound.org/people/photog123/sounds/198965/), 0–6 s | photog123 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1614 kB |
+| `madrass.flac` | piska | [found matress hit.wav](https://freesound.org/people/apinasaundi/sounds/405705/) | apinasaundi | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 92 kB |
+| `kapp.flac` | piska | [Clean Whoosh Sound](https://freesound.org/people/qubodup/sounds/60013/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 38 kB |
 
 ## Ljud ur Wikimedia Commons
 

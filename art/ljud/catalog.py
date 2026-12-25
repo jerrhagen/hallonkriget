@@ -30,13 +30,13 @@ EFFECTS = {
     # Gränssnittet
     "klick": (1, -34), "placera": (1, -23), "klart": (1, -22), "varning": (1, -23), "trasko": (2, -32), "skaft": (2, -30),
     # Striden
-    "traff": (5, -22), "parad": (3, -24), "lock": (2, -24), "tung": (2, -20), "fallan": (1, -22), "katapult": (2, -22), "agg": (3, -26),
+    "traff": (5, -22), "parad": (3, -24), "lock": (2, -24), "tung": (2, -20), "piska": (3, -22), "fallan": (1, -22), "katapult": (2, -22), "agg": (3, -26),
     "cykelklocka": (2, -28), "vedtra": (3, -21), "slangbella": (3, -24), "salthagel": (1, -17), "vas": (3, -26),
-    "traktor": (1, -26), "suck": (3, -25),
+    "traktor": (1, -26), "angmaskin": (1, -28), "skrinda": (1, -28), "bil": (1, -29), "suck": (3, -25),
     # Stunderna
-    "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23),
+    "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
 }
-LOOPS = {"traktor"}
+LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)
 BACKGROUND = {"luft": (-41, True), "faglar": (-43, True), "kvall": (-43, True), "regn": (-37, True)}

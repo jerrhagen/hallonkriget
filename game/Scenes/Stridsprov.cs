@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|fallor|traktor|hund|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --flytta=x,y rutor från
@@ -66,6 +66,8 @@ public partial class Stridsprov : Node2D
             case "katapult": Catapult(); break;
             case "kaffe": Coffee(); break;
             case "hus": Capture(); break;
+            case "inbrott": Capture(taker: 1); break;
+            case "klockan": LastMinute(); break;
             case "fallor": Traps(); break;
             case "marsch": March(); break;
             case "traktor": Tractor(); break;
@@ -188,14 +190,23 @@ public partial class Stridsprov : Node2D
         Set(State, nameof(GameState.TickCount), Data.Combat.BreakEveryTicks - 20);
     }
 
-    private void Capture()
+    /// <summary>taker är gården som tar husen: 0 vi, 1 grannen (inbrott).</summary>
+    private void Capture(byte taker = 0)
     {
-        var bakery = House(1, "bagarstugan", At(-3, -3), staffed: true);
-        var store = House(1, "boden", At(1, -3));
-        var a = Squad(0, "rafsbrigaden", 8, At(-2, 2), North, 4);
-        var b = Squad(0, "hogaffelgardet", 4, At(2, 2), North, 4);
-        Call(State, "AttackBuilding", (byte)0, a.Id, bakery.Id);
-        Call(State, "AttackBuilding", (byte)0, b.Id, store.Id);
+        byte owner = (byte)(1 - taker);
+        var bakery = House(owner, "bagarstugan", At(-3, -3), staffed: true);
+        var store = House(owner, "boden", At(1, -3));
+        var a = Squad(taker, "rafsbrigaden", 8, At(-2, 2), North, 4);
+        var b = Squad(taker, "hogaffelgardet", 4, At(2, 2), North, 4);
+        Call(State, "AttackBuilding", taker, a.Id, bakery.Id);
+        Call(State, "AttackBuilding", taker, b.Id, store.Id);
+    }
+
+    /// <summary>Fyra räfsor vid hallonsnåret, och sex sekunder innan den sista minuten på klockan börjar.</summary>
+    private void LastMinute()
+    {
+        Squad(0, "rafsbrigaden", 4, At(4, -2), South, 4);
+        Set(State.Players[0], nameof(Player.ThicketTicks), Data.Thicket!.HoldTicks - 66 * GameState.TicksPerSecond);
     }
 
     private void Traps()

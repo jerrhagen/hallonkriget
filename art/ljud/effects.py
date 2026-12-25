@@ -5,7 +5,7 @@ tystnaden närmast, så att klippet börjar och slutar rätt.
 """
 import numpy as np
 
-from dsp import bandpass, fade, hz, lowpass, mix_in, room
+from dsp import bandpass, fade, hz, lowpass, mix_in, mix_wrapped, room
 from instruments import Accordion
 from recordings import clip, envelope, gap, hit, unit
 
@@ -352,6 +352,14 @@ def lock(rng, v):
     return dry(fade(out, SR), rng, .1)
 
 
+def piska(rng, v):
+    """Ångpiskans mattpiskor: vinandet och smällen, som när mattorna piskas till jul."""
+    out = silence(.6)
+    mix_in(out, unit(clip("kapp", .02, .3, SR, hp=250, fade_in=.03, fade_out=.1, speed=(.8, .72, .88)[v])), 0, SR, .3)
+    mix_in(out, unit(lifted(clip("madrass", .01, .5, SR, hp=90, fade_in=.001, fade_out=.25, speed=(1, .9, 1.12)[v]), 400, 4000, 2.5)), .13, SR, 1)
+    return dry(fade(out, SR, .004, .1), rng, .15)
+
+
 def tung(rng, v):
     """Något stort som springer rakt in i något: en so, en ko eller en karl i full fart."""
     out = silence(.75)
@@ -435,13 +443,12 @@ def vas(rng, v):
     return bandpass(clip("vasning", a, b, SR, hp=500, fade_in=.05, fade_out=.25), 900, 9000, SR, 1)
 
 
-def traktor(rng, v):
-    """En motor på tomgång i lägre varv. Slingan är ett helt antal slag, funnet genom att jämföra ljudet med sig självt."""
-    x = lifted(clip("tomgang", .5, 13.5, SR, hp=50, speed=.82, fade_out=.01), 250, 2800, 2)
+def running(x, shortest, longest):
+    """En slinga av något som går jämnt: ett helt antal slag, funnet genom att jämföra ljudet med sig självt."""
     w = int(.5 * SR)
     e = envelope(x, SR, .015)
     start = int(.4 * SR)
-    length = max(range(int(3.6 * SR), int(6.5 * SR), 40),
+    length = max(range(int(shortest * SR), int(longest * SR), 40),
                  key=lambda n: np.corrcoef(e[start:start + 4 * w:20], e[start + n:start + n + 4 * w:20])[0, 1])
     fine = max(range(length - 400, length + 400, 2),
                key=lambda n: np.corrcoef(x[start:start + w], x[start + n:start + n + w])[0, 1])
@@ -450,6 +457,49 @@ def traktor(rng, v):
     loop = x[start:start + fine].copy()
     ramp = np.linspace(0, 1, m)
     loop[-m:] = loop[-m:] * np.sqrt(1 - ramp) + x[start - m:start] * np.sqrt(ramp)
+    return loop
+
+
+def traktor(rng, v):
+    """En motor på tomgång i lägre varv."""
+    return running(lifted(clip("tomgang", .5, 13.5, SR, hp=50, speed=.82, fade_out=.01), 250, 2800, 2), 3.6, 6.5)
+
+
+def angmaskin(rng, v):
+    """
+    Brygghuspannan på hjul: små snabba pustar, varannan starkare, ett sus av ånga och kuggarna som går med. Pustarna är ett
+    ånglok i sakta mak, var och en kortad till en liten maskins.
+    """
+    beat, count = .39, 10
+    out = silence(beat * count)
+    puffs = [hit("anglok", near, SR, .25) for near in (.32, 1.95, 3.27, 4.92, 6.27, 7.95)]
+    for i in range(count):
+        a = puffs[i % len(puffs)]
+        puff = decay(clip("anglok", a, a + .7, SR, hp=170, lp=6000, fade_in=.045, fade_out=.2, speed=1.12), .15)
+        mix_wrapped(out, unit(lifted(puff, 250, 1200, 1)), i * beat + rng.uniform(-.008, .008), SR, (1, .62)[i % 2] * rng.uniform(.9, 1.08))
+    n = len(out)
+    for i in range(3):
+        a = 1 + 2.2 * i
+        hiss = clip("anglok", a, a + 2 * n / SR / 3, SR, hp=1200, lp=6500, fade_in=.6, fade_out=.6)
+        mix_wrapped(out, unit(hiss), i * n / SR / 3, SR, .3)
+        cogs = clip("kugghjul", .42 + .2 * i, .42 + .2 * i + 2 * n / SR / 3 * .9, SR, hp=200, lp=3500, fade_in=.6, fade_out=.6, speed=.9)
+        mix_wrapped(out, unit(cogs), i * n / SR / 3 + .3, SR, .07)
+    return out
+
+
+def skrinda(rng, v):
+    """Hästen i trav och skrindan efter: hovar, hjul och trä som knakar."""
+    return running(lifted(clip("hastskjuts", 0, 6.4, SR, hp=90, lp=8000, fade_out=.01), 300, 2500, .8), 2.2, 4)
+
+
+def bil(rng, v):
+    """Mejeribilen: motorn på väg, och kannorna som skallrar på flaket."""
+    loop = unit(running(lifted(clip("lastbil", 0, 8.7, SR, hp=60, lp=4500, fade_out=.01, speed=1.18), 200, 1800, 1.5), 2.5, 4.5))
+    for _ in range(int(len(loop) / SR * 3)):
+        name = f"gryta_{1 + int(rng.integers(0, 2))}"
+        a = hit(name, .02, SR, .02)
+        can = unit(decay(clip(name, a, a + .3, SR, hp=350, fade_in=.0005, speed=rng.uniform(.8, 1)), .035))
+        mix_wrapped(loop, can, rng.uniform(0, len(loop) / SR), SR, rng.uniform(.2, .55))
     return loop
 
 
@@ -483,6 +533,12 @@ def snarklocka_granne(rng, v):
     """Två slag ur en större och mörkare klocka: den går för grannen."""
     a = hit("vaggur_2", .02, SR, .02)
     return clip("vaggur_2", a, a + 2.9, SR, hp=90, clean=6, fade_in=.001, fade_out=1.2, speed=.8)
+
+
+def tick(rng, v):
+    """Ett tick eller ett tack ur ett bordsur."""
+    a = hit("bordsur", (.27, .69)[v], SR, .08)
+    return dry(clip("bordsur", a, a + .22, SR, hp=350, fade_in=.0005, fade_out=.1), rng, .1)
 
 
 def koppar(rng, v):

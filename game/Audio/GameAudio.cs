@@ -40,7 +40,7 @@ public partial class GameAudio : Node
         ["plask"] = (4, 8), ["kvarn"] = (4, 7), ["stad"] = (1.6, 3.4), ["stickor"] = (5, 10), ["kaffepanna"] = (12, 22),
         ["hona"] = (7, 16), ["gas"] = (14, 30), ["gris"] = (10, 22), ["ko"] = (22, 50), ["far"] = (16, 36), ["hund"] = (35, 80),
         ["vas"] = (1.4, 3.0), ["steg"] = (2.6, 5.5),
-        ["spade"] = (1.8, 3.6), ["bryta"] = (2.2, 4.4), ["koppar"] = (3.5, 8), ["frusta"] = (14, 34), ["cykelklocka"] = (9, 22),
+        ["spade"] = (1.8, 3.6), ["koppar"] = (3.5, 8), ["frusta"] = (14, 34), ["cykelklocka"] = (9, 22),
     };
 
     /// <summary>Kortaste tid mellan två likadana ljud av något som händer: tjugo slag i samma tick blir ett.</summary>
@@ -49,7 +49,7 @@ public partial class GameAudio : Node
     /// <summary>Det som händer så ofta att det blir tjatigt får längre mellanrum: folk går ut och in hela dagarna.</summary>
     private static readonly Dictionary<string, double> LongerGap = new()
     {
-        ["dorr"] = 5, ["suck"] = 2.2, ["hona"] = 0.7, ["gas"] = 0.9, ["hund"] = 2.4, ["jama"] = 2, ["kattilska"] = 3, ["kraka"] = 12, ["groda"] = 4, ["prassel"] = 1.3,
+        ["dorr"] = 5, ["suck"] = 2.2, ["hona"] = 0.7, ["gas"] = 0.9, ["hund"] = 3, ["jama"] = 2, ["kattilska"] = 3, ["kraka"] = 12, ["groda"] = 4, ["prassel"] = 1.3,
         ["sten"] = 0.35, ["brak"] = 1.2, ["trad_faller"] = 2.5, ["skaft"] = 0.4, ["trasko"] = 0.4, ["port"] = 1,
     };
 
@@ -61,7 +61,8 @@ public partial class GameAudio : Node
     /// utan att nämna någon, står i art/ljud/KALLOR.md, och art/ljud/check.py ser till att ingen fattas här.
     /// </summary>
     public const string Credits =
-        "Fåglarna, gräshopporna och stenen är inspelade av CGEffex, inchadney, Jonn Leffmann, martats, Mattix145, reinsamba "
+        "Fåglarna, gräshopporna, stenen, kråkorna, hästen, träskorna, klockan, ångan och virket är inspelade av Benboncan, CGEffex, cmusounddesign, dobroide, "
+        + "inchadney, Jagadamba, Jonn Leffmann, jorickhoofd, klankbeeld, martats, Mattix145, reinsamba, Sirderf, speedygonzo "
         + "och Σ64 (CC BY 3.0, klippta och blandade). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
 
     /// <summary>Det som faller vid en rivning hör till arbetet och får inte ta platserna från den som river.</summary>

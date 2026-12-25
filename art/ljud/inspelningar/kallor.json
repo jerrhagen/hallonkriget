@@ -1237,6 +1237,75 @@
   "utsnitt": "0–2.4 s"
  },
  {
+  "fil": "anglok.flac",
+  "titel": "steam train 02.wav",
+  "upphov": "klankbeeld",
+  "licens": "CC BY 3.0",
+  "licensadress": "http://creativecommons.org/licenses/by/3.0/",
+  "sida": "https://freesound.org/people/klankbeeld/sounds/174203/",
+  "hamtad": "FSD50K, klipp 174203: https://zenodo.org/records/4060432",
+  "byte": 1992822,
+  "till": "angmaskin",
+  "utsnitt": "11.8–22.5 s"
+ },
+ {
+  "fil": "hastskjuts.flac",
+  "titel": "Horse-drawn carriage - On board.wav",
+  "upphov": "Sirderf",
+  "licens": "CC BY 3.0",
+  "licensadress": "http://creativecommons.org/licenses/by/3.0/",
+  "sida": "https://freesound.org/people/Sirderf/sounds/333679/",
+  "hamtad": "FSD50K, klipp 333679: https://zenodo.org/records/4060432",
+  "byte": 1270158,
+  "till": "skrinda",
+  "utsnitt": "7.9–14.4 s"
+ },
+ {
+  "fil": "lastbil.flac",
+  "titel": "engine_idle_loop_1.wav",
+  "upphov": "RichieMcMullen",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/RichieMcMullen/sounds/386793/",
+  "hamtad": "FSD50K, klipp 386793: https://zenodo.org/records/4060432",
+  "byte": 777128,
+  "till": "bil"
+ },
+ {
+  "fil": "bordsur.flac",
+  "titel": "mantelclock.wav",
+  "upphov": "photog123",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/photog123/sounds/198965/",
+  "hamtad": "FSD50K, klipp 198965: https://zenodo.org/records/4060432",
+  "byte": 1613738,
+  "till": "tick",
+  "utsnitt": "0–6 s"
+ },
+ {
+  "fil": "madrass.flac",
+  "titel": "found matress hit.wav",
+  "upphov": "apinasaundi",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/apinasaundi/sounds/405705/",
+  "hamtad": "FSD50K, klipp 405705: https://zenodo.org/records/4060432",
+  "byte": 92282,
+  "till": "piska"
+ },
+ {
+  "fil": "kapp.flac",
+  "titel": "Clean Whoosh Sound",
+  "upphov": "qubodup",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/qubodup/sounds/60013/",
+  "hamtad": "FSD50K, klipp 60013: https://zenodo.org/records/4060432",
+  "byte": 37666,
+  "till": "piska"
+ },
+ {
   "fil": "instrument/dragspel_A4.flac",
   "titel": "Button Accordion HN A4",
   "upphov": "Jeff Stauffer (inspelning), michael02022 och FreePats (ljudbank)",

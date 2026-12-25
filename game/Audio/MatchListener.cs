@@ -333,10 +333,9 @@ public sealed class MatchListener
     {
         if (GameAudio.World?.ViewOf(p.Id) is not { Visible: true } view) return null;
         if (p.Job == PersonJob.Eating) return "koppar";
-        bool breaks = p.Job is PersonJob.Building or PersonJob.Repairing && p.Target >= 0 && s.Buildings[p.Target].Stage == BuildingStage.Demolishing;
         return view.Motion switch
         {
-            "hamra" => breaks ? "bryta" : "hammare",
+            "hamra" => "hammare",
             "kapa" => "sag",
             "grava" or "kratta" => "spade",
             // Den som lägger sten på en mur, eller trampar en stig.

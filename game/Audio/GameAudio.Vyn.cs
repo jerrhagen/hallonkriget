@@ -41,7 +41,7 @@ public partial class GameAudio
     /// Slagen delar på ett utrymme. Trettio man slår ungefär femton slag i sekunden: då hörs vart tredje, och vart och ett svagare,
     /// så att en stor strid låter tät och inte hög.
     /// </summary>
-    private static readonly HashSet<string> Blows = new() { "traff", "parad", "lock", "tung", "piska", "agg", "vedtra" };
+    private static readonly HashSet<string> Blows = new() { "traff", "parad", "lock", "tung", "piska", "agg", "vedtra", "slangbella", "katapult" };
 
     private const double CrowdFades = 1.6, FewestApart = 0.07, ApartPerBlow = 0.02;
     private const float CrowdFrom = 3, CrowdQuiets = 0.9f, QuietestCrowd = 7;
