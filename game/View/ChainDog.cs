@@ -51,7 +51,7 @@ public partial class ChainDog : Node2D
         float step = Mathf.Min(Position.DistanceTo(goal), (Prey is null ? Trot : Run) * seconds);
         if (step > 0.4f)
         {
-            _doll.Face(new Vector2(goal.X - Position.X, 0));
+            _doll.Face(goal - Position);
             _doll.Walk();
             Position = Position.MoveToward(goal, step);
         }
@@ -65,6 +65,8 @@ public partial class ChainDog : Node2D
         else
         {
             _bite = false;
+            // Hemma sitter den med sidan till, vart den än kom ifrån
+            _doll.Face(new Vector2(Heading, 0));
             _doll.Play("sitta");
         }
         _doll.Advance(seconds, step / _doll.Scale.X * 0.7f);
@@ -74,7 +76,7 @@ public partial class ChainDog : Node2D
     public override void _Draw()
     {
         // Kedjan hänger ner i gräset när hunden är nära och spänns när den rusar.
-        Vector2 a = _post - Position, b = new(_doll.Mirrored ? -9 : 9, -19);
+        Vector2 a = _post - Position, b = _doll.Straight ? new(0, -22) : new(Heading * 9, -19);
         float slack = Mathf.Clamp(1 - a.DistanceTo(b) / Chain, 0.03f, 1);
         var line = new Vector2[21];
         for (int i = 0; i < line.Length; i++)

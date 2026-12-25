@@ -21,6 +21,9 @@ namespace Hallonkriget.Game.View;
 /// lunka och springa. De är det enda som ritas oftare än tolv gånger i sekunden: en fot som stod still i
 /// bilden medan kroppen rörde sig skulle glida. Rörelser som bara finns i sidovy
 /// (arbete och skott) visas alltid från sidan.
+///
+/// Folket byter sida på en gång. Djur och maskiner är långa från sidan och smala framifrån, så de vänder sig: bilden trycks
+/// ihop, byts där den är smalast och går ut igen (Face och Turning). Steget går vidare genom svängen.
 /// </summary>
 public partial class Klippdocka : Node2D
 {
@@ -133,6 +136,7 @@ public partial class Klippdocka : Node2D
         _once = _over = null;
         _motion = _figure.Skeleton.Motions[RestName()];
         _drawnFrame = -1;
+        (_from, _goal, _via, _turn) = (new Facing(_view, _mirrored), new Facing(_view, _mirrored), null, 1);
         QueueRedraw();
     }
 
@@ -145,18 +149,92 @@ public partial class Klippdocka : Node2D
     /// </summary>
     public void SetManner(float stride, float posture, float tempo) => (_stride, _posture, _tempo) = (stride, posture, tempo);
 
-    /// <summary>Vänder figuren efter en riktning. Snett räknas som åt sidan.</summary>
+    /// <summary>
+    /// Vänder figuren efter en riktning. Snett räknas som åt sidan. Den som vänder sig (djur och maskiner) behöver gå tydligt
+    /// upp eller ner för att byta, och tydligt åt sidan för att byta tillbaka: snett behåller den vyn den har.
+    /// </summary>
     public void Face(Vector2 direction)
     {
         if (direction.LengthSquared() < 0.0001f) return;
-        bool vertical = Mathf.Abs(direction.Y) > Mathf.Abs(direction.X) * 1.2f;
+        float steep = !Turns ? 1.2f : _view == DollView.Side ? 1.3f : 0.9f;
+        bool vertical = Mathf.Abs(direction.Y) > Mathf.Abs(direction.X) * steep;
         var view = !vertical ? DollView.Side : direction.Y > 0 ? DollView.Front : DollView.Back;
         bool mirrored = Mathf.Abs(direction.X) > 0.01f ? direction.X < 0 : _mirrored;
         if (view == _view && mirrored == _mirrored) return;
         _view = view;
         _mirrored = mirrored;
+        if (Turns) TurnTo(direction);
         QueueRedraw();
     }
+
+    // ---- Vändningen ----
+
+    /// <summary>Hur figuren visas: från vilket håll, och speglad eller inte.</summary>
+    private readonly record struct Facing(DollView View, bool Mirrored);
+
+    private Facing _from, _goal;
+    private Facing? _via;
+    private float _turn = 1;
+
+    /// <summary>Har figuren egna vyer framifrån och bakifrån och är något annat än folk?</summary>
+    public bool Turns => !_figure.IsPerson && _figure.Skeleton.Views[(int)DollView.Front] is not null;
+
+    private void TurnTo(Vector2 direction)
+    {
+        // Framifrån är benen som är närmast från sidan kvar på sin sida, vart den än svänger sedan.
+        var to = new Facing(_view, _view == DollView.Side ? _mirrored : _goal.Mirrored);
+        if (to == _goal) return;
+        if (Plain || !OnScreen || _drawnFrame < 0)
+        {
+            (_from, _goal, _via, _turn) = (to, to, null, 1);
+            return;
+        }
+        if (_turn < 1 && to == _from) (_from, _goal, _turn) = (_goal, _from, 1 - _turn);
+        else
+        {
+            // Mitt i en vändning: vidare från den bredd den har
+            (_from, _turn) = _turn < 1 ? (Now(out _), Mathf.Min(_turn, 1 - _turn)) : (_goal, 0);
+            _goal = to;
+            _via = _from.View == to.View ? new Facing(direction.Y < 0 ? DollView.Back : DollView.Front, _from.Mirrored)
+                : _from.View != DollView.Side && to.View != DollView.Side ? new Facing(DollView.Side, _mirrored) : null;
+        }
+    }
+
+    /// <summary>Så lång tid tar det att vända sig, i sekunder. En höskrinda behöver mer än en katt, och ett helt varv mer än ett kvarts.</summary>
+    private float TurnTime => Mathf.Clamp(_figure.ShadowWidth / 420, 0.17f, 0.4f) * (_via is null ? 1 : 1.5f);
+
+    /// <summary>Hur figuren visas i det här ögonblicket. breadth är hur bred bilden är: hoptryckt från sidan, lite bredare framifrån, mitt i vändningen.</summary>
+    private Facing Now(out float breadth)
+    {
+        breadth = 1;
+        if (!Turns) return new Facing(_view, _mirrored);
+        if (_turn >= 1) return _goal;
+        float parts = _via is null ? 2 : 3, at = _turn * parts;
+        var (now, turned) = at < 1 ? (_from, at) : at >= parts - 1 ? (_goal, parts - at) : (_via!.Value, Mathf.Abs(at - 1.5f) * 2);
+        breadth = now.View == DollView.Side ? 1 - 0.36f * turned : 1 + 0.2f * turned;
+        return now;
+    }
+
+    /// <summary>Hur bred figuren är som den syns nu, i egna pixlar: en ko är smal framifrån. För slagskuggan, ringen och det som viker undan.</summary>
+    public float Breadth
+    {
+        get
+        {
+            if (_figure.StraightShadow is not { } straight || !Turns) return _figure.ShadowWidth;
+            return Mathf.Lerp(Of(_from), Of(_goal), Mathf.SmoothStep(0, 1, _turn));
+
+            float Of(Facing f) => f.View == DollView.Side ? _figure.ShadowWidth : straight.X;
+        }
+    }
+
+    /// <summary>Ett djur eller en maskin som syns rakt framifrån eller bakifrån: framför den är nedåt eller uppåt i bilden.</summary>
+    public bool Straight => Turns && _view != DollView.Side;
+
+    /// <summary>
+    /// Vänder figuren mot det den ska slå eller skjuta på. Den som bara kan slå åt sidan vänder sig åt sidan.
+    /// </summary>
+    public void FaceTarget(Vector2 way) =>
+        Face(Turns && _figure.Skeleton.Motions.TryGetValue(_figure.Strike, out var m) && m.Poses[(int)DollView.Front] is not null ? way : new Vector2(way.X, 0));
 
     public void Walk() => Play(WalkName());
 
@@ -335,6 +413,11 @@ public partial class Klippdocka : Node2D
     public void Advance(float seconds, float distance)
     {
         _clock += seconds * Fps;
+        if (_turn < 1)
+        {
+            _turn = OnScreen ? Mathf.Min(1, _turn + seconds / TurnTime) : 1;
+            if (OnScreen) QueueRedraw();
+        }
         if (_motion.Length > 0)
         {
             _phase += distance * _grip / (_motion.Length * _stride);
@@ -424,24 +507,32 @@ public partial class Klippdocka : Node2D
         _drawnMotion = motion;
         _drawnFrame = Frame();
         _drawnOver = _over is null ? -1 : _overFrame;
-        var shadow = new Vector2(_figure.ShadowWidth / 100, _figure.ShadowWidth / 100);
-        DrawSetTransform(new Vector2(_mirrored ? -_figure.ShadowX : _figure.ShadowX, -1), 0, shadow);
+        var facing = Now(out float breadth);
+        int view = ViewOf(_figure, motion, facing.View);
+        bool mirrored = view == 0 && facing.View != DollView.Side ? _mirrored : facing.Mirrored;
+        float side = mirrored ? -breadth : breadth;
+        if (view > 0 && _figure.StraightShadow is { } straight) DrawSetTransform(new Vector2(0, straight.Z), 0, new Vector2(straight.X / 100 * breadth, straight.Y / 26));
+        else DrawSetTransform(new Vector2(_figure.ShadowX * side, -1), 0, new Vector2(_figure.ShadowWidth / 100 * breadth, _figure.ShadowWidth / 100));
         if (Aloft <= 0) DrawPart(_figure.Shadow, Colors.White);
-        var root = new Transform2D(0, new Vector2(_mirrored ? -1 : 1, 1), 0, Vector2.Zero);
+        var root = new Transform2D(0, new Vector2(side, 1), 0, Vector2.Zero);
+        // Djur och maskiner har ingen plats på ryggen för vimpeln: den sticker upp bakom dem.
+        bool flag = _flag is not null && !_figure.Skeleton.Views[0]!.Index.ContainsKey("vimpel");
+        if (flag && view == (int)DollView.Front) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.55f)), _flag!.Value);
         _drawnEdge = Edged;
         if (_drawnEdge)
         {
             _edgePass = true;
-            DrawFigure(_figure, motion, _drawnFrame, _view, root, _good is not null);
+            DrawFigure(_figure, motion, _drawnFrame, view, root, _good is not null);
             _edgePass = false;
         }
-        DrawFigure(_figure, motion, _drawnFrame, _view, root, _good is not null);
-
-        // Djur och maskiner har ingen plats på ryggen för vimpeln: den sticker upp bakom dem.
-        if (_flag is { } color && !_figure.Skeleton.Views[0]!.Index.ContainsKey("vimpel"))
-            DrawFlag(root * new Transform2D(-0.12f, new Vector2(-_figure.ShadowWidth * 0.3f, -_figure.Height * 0.45f)), color);
+        DrawFigure(_figure, motion, _drawnFrame, view, root, _good is not null);
+        if (flag && view != (int)DollView.Front) DrawFlag(root * new Transform2D(-0.12f, new Vector2(-Breadth * 0.3f, -_figure.Height * 0.45f)), _flag!.Value);
         DrawSetTransformMatrix(Transform2D.Identity);
     }
+
+    /// <summary>Vyn som går att visa: saknar figuren eller rörelsen den som önskas visas den från sidan.</summary>
+    private static int ViewOf(DollFigure figure, DollMotion motion, DollView wanted) =>
+        figure.Skeleton.Views[(int)wanted] is null || motion.Poses[(int)wanted] is null || figure.Pieces[(int)wanted] is null ? 0 : (int)wanted;
 
     /// <summary>Så många bildrutor tar en gest på sig att börja och sluta.</summary>
     private const int Fade = 3;
@@ -449,10 +540,8 @@ public partial class Klippdocka : Node2D
     private static DollBone Mix(in DollBone a, in DollBone b, float t) =>
         t >= 1 ? b : new DollBone(Mathf.LerpAngle(a.Rotation, b.Rotation, t), a.Offset.Lerp(b.Offset, t), a.Scale.Lerp(b.Scale, t));
 
-    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, DollView wanted, Transform2D root, bool carrying)
+    private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying)
     {
-        int view = (int)wanted;
-        if (figure.Skeleton.Views[view] is null || motion.Poses[view] is null || figure.Pieces[view] is null) view = 0;
         var bones = figure.Skeleton.Views[view]!;
         var pose = motion.Poses[view]![frame]!;
         var pieces = figure.Pieces[view]!;
@@ -469,8 +558,10 @@ public partial class Klippdocka : Node2D
         {
             var b = moves is not null && moves[i] ? Mix(pose[i], gesture![i], weight) : pose[i];
             float hang = _slump > 0 && figure == _figure && motion.Mood == "" && bones.Names[i] == "huvud" ? Mathf.DegToRad(view == 0 ? _slump : _slump * 0.4f) : 0;
+            var joint = bones.Rest[i] + b.Offset;
+            if (hang != 0 && view > 0 && !figure.IsPerson) (hang, joint) = (0, joint + new Vector2(0, _slump * 0.25f));
             if (posture != 0) hang += bones.Names[i] switch { "kropp" => posture, "huvud" => -posture * 0.7f, _ => 0 };
-            var local = new Transform2D(b.Rotation + hang, b.Scale, 0, bones.Rest[i] + b.Offset);
+            var local = new Transform2D(b.Rotation + hang, b.Scale, 0, joint);
             world[i] = (bones.Parents[i] < 0 ? root : world[bones.Parents[i]]) * local;
         }
 
@@ -481,7 +572,7 @@ public partial class Klippdocka : Node2D
             if (inFront != "" && slot.Name.StartsWith("arm") && inFront.Contains(slot.Name[3])) continue;
             if (slot.Name.StartsWith("barn"))
             {
-                DrawChildren(figure, slot.Name, motion, frame, bones, world);
+                DrawChildren(figure, slot.Name, motion, frame, view, bones, world);
                 continue;
             }
             if (slot.Bone < 0) continue;
@@ -533,13 +624,13 @@ public partial class Klippdocka : Node2D
         // Korken på snöret ritas sist och stor, annars försvinner den bakom skägg och skaft. Djuren har den om halsen.
         if (!_medal || figure != _figure || view == (int)DollView.Back || DollLibrary.Part("medalj") is not { } cork) return;
         if (bones.Index.TryGetValue("medalj", out int chest)) DrawPiece(world[chest], new DollPiece(cork, 2.1f, new Vector2(0, 6)), Colors.White);
-        else if (bones.Index.TryGetValue("huvud", out int neck)) DrawPiece(world[neck], new DollPiece(cork, 1.6f, new Vector2(3, 4)), Colors.White);
+        else if (bones.Index.TryGetValue("huvud", out int neck)) DrawPiece(world[neck], new DollPiece(cork, 1.6f, new Vector2(view == 0 ? 3 : 0, 4)), Colors.White);
     }
 
     /// <summary>Verktygen är ritade för pysslingar. Människornas är större, som i folk.py.</summary>
     private static float ToolScale(DollFigure figure) => figure.Height > 110 ? 1.28f : 1;
 
-    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, DollBones bones, System.Span<Transform2D> world)
+    private void DrawChildren(DollFigure figure, string slot, DollMotion motion, int frame, int view, DollBones bones, System.Span<Transform2D> world)
     {
         if (_crewless) return;
         foreach (var c in figure.Children)
@@ -549,7 +640,9 @@ public partial class Klippdocka : Node2D
             string name = c.Motions.TryGetValue(motion.Name, out var n) ? n : c.Motions["*"];
             var childMotion = child.Skeleton.Motions[name];
             int childFrame = Mathf.Min(frame * childMotion.Frames / motion.Frames, childMotion.Frames - 1);
-            DrawFigure(child, childMotion, childFrame, DollView.Side, world[bones.Index[c.Bone]] * new Transform2D(0, c.Offset), false);
+            // Framifrån och bakifrån säger benet precis var den sitter.
+            var seat = view == 0 ? world[bones.Index[c.Bone]] * new Transform2D(0, c.Offset) : world[bones.Index[c.Bone]];
+            DrawFigure(child, childMotion, childFrame, ViewOf(child, childMotion, (DollView)view), seat, false);
         }
     }
 
