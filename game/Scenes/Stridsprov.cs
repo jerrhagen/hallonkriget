@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), hjul_cyklar|... (Stridsprov.Hjul.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), hjul_cyklar|... (Stridsprov.Hjul.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten, --flytta=x,y rutor från
@@ -75,6 +75,7 @@ public partial class Stridsprov : Node2D
             case "marsch": March(); break;
             case "traktor": Tractor(); break;
             case "hund": Dog(); break;
+            case "hund_runt": DogAround(); break;
             case "matt": Crowd(); break;
             case "vila": Waiting(); break;
             case "klunga": Cluster(); break;
@@ -241,6 +242,19 @@ public partial class Stridsprov : Node2D
         var g = Squad(0, "rafsbrigaden", 6, At(-4, 0), East, 3);
         Call(State, "MoveGroup", (byte)0, g.Id, At(-1, 0));
         Squad(0, "slangbellepojkarna", 4, At(-4, 2), East, 4);
+    }
+
+    /// <summary>Hunden ensam: en i taget kommer för nära, från vart sitt håll, så att den rusar uppåt, nedåt och åt sidorna.</summary>
+    private void DogAround()
+    {
+        House(1, "hundkojan", At(0, 0));
+        (int X, int Y, int From)[] way = { (0, 1, South), (0, -1, North), (1, 0, East), (-1, 0, West) };
+        for (int i = 0; i < way.Length; i++)
+        {
+            var (x, y, from) = way[i];
+            var g = Squad(0, "hogaffelgardet", 1, At(x * (4 + i * 3), y * (4 + i * 3)), (from + 4) % 8, 1);
+            Call(State, "MoveGroup", (byte)0, g.Id, At(x * 2, y * 2));
+        }
     }
 
     /// <summary>Kavalleriet och en räfsbrigad stormar ett led räfsor. Längre ner springer några rakt på ett garde som väntar.</summary>

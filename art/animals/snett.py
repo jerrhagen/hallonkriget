@@ -1,7 +1,7 @@
 """
 Ekipagen snett framifrån och snett bakifrån, i de vinklar som modell.VINKLAR säger, så att de vrids genom en sväng i stället för att
-byta bild mitt i den. Från sidan står de i armedjur.py och maskiner.py, rakt framifrån och bakifrån i ekipage.py, och måtten och
-färgerna är desamma. Här är varje ekipage en modell: samma kod ritar alla vinklarna.
+byta bild mitt i den. Från sidan står de i armedjur.py och maskiner.py, och måtten och färgerna är desamma. Här är varje ekipage en
+modell: samma kod ritar alla vinklarna, också rakt framifrån och bakifrån.
 """
 from __future__ import annotations
 

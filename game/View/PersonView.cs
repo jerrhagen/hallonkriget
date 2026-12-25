@@ -832,7 +832,9 @@ public partial class PersonView : Node2D
             if (Person.Fuel > 0 && (state.TickCount + Person.Id) % (stepping ? 4 : 9) == 0)
             {
                 var pipe = (_doll.Joint("rok") ?? new Vector2(0, -Tall / _size)) * _size;
-                _world.Effects.Puff(_to + new Vector2(pipe.X, 0), -pipe.Y, stepping ? 0.42f : 0.3f, exhaust: true);
+                // Röken har farten med sig ur röret, annars kör föraren rakt in i den
+                var speed = _wagon is null ? Vector2.Zero : (_wagon.Now.At - _wagon.Was.At) * GameState.TicksPerSecond;
+                _world.Effects.Puff(_to + new Vector2(pipe.X, 0), -pipe.Y + 4, stepping ? 0.42f : 0.3f, exhaust: true, speed * 0.7f);
             }
             return;
         }
