@@ -202,6 +202,9 @@ public class DiaryTests
         foreach (var end in new[] { BattleEnd.Ours, BattleEnd.Theirs, BattleEnd.Neither, BattleEnd.Both }) Assert.Equal("snaret_tomt", At(there, end));
         s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 2, there);
         for (int i = 0; i < 20; i++) s.Tick([]);
+        // Klockan går först när den som står där har kokat en burk.
+        Assert.Equal(("snaret_vi_utan_sylt", "snaret_de_utan_sylt"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
+        s.Players[0].Produced[TestData.Game.GoodIndex("sylt")]++;
         Assert.Equal(("snaret_vi", "snaret_de"), (For(0, there, BattleEnd.Ours), For(1, there, BattleEnd.Theirs)));
         Assert.Equal("vunnet", At(s.Buildings[0].Entrance, BattleEnd.Ours));
         Assert.Equal("hemma", At(s.Buildings[0].Entrance, BattleEnd.Theirs));
@@ -321,7 +324,7 @@ public class DiaryTests
         foreach (string voice in new[] { "sixten", "major" })
         {
             var lines = NarratorLines.Parse(TestData.Read("radgivare.json"), voice);
-            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt" })
+            foreach (string meaning in new[] { "vunnet", "vunnet_utan_gard", "dyrt", "hemma", "borta", "emellan", "djuren", "jamnt", "snaret_vi", "snaret_de", "snaret_tomt", "snaret_vi_utan_sylt", "snaret_de_utan_sylt" })
                 for (int pick = 0; pick < 2; pick++)
                     Assert.DoesNotMatch(@"^$|[{}]", lines.Say("slaget." + meaning, pick, ("antal", "tre")));
         }
