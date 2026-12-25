@@ -93,15 +93,15 @@ def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, 
         q = rigg.rorelser[skelett][k]
         q.rita, q.vyer = snett(q.rita, r), ("sida", *vyer)
     rorelserna_rakt(rigg.rorelser[skelett])
-    fast, (fx, fz, fy) = flagga
+    fast, faste = flagga
     x0, y0, b = 0, 0, fast
     while b:
         b, x, y = sk.ben["sida"][b]
         x0, y0 = x0 + x, y0 + y
-    sk.ben["sida"]["flaggstang"] = (fast, fx - x0, -fy - y0)
+    sk.ben["sida"]["flaggstang"] = (fast, faste[0] - x0, -faste[2] - y0)
     for vy, (delar, ordning) in vyer.items():
         m = vinklar[vy]
-        delar["flaggstang"] = (fast, m.p(fx, fz, fy)[:2], None)
+        delar["flaggstang"] = (fast, m.p(*faste)[:2], None)
         sk.ben[vy], sk.ordning[vy] = ledat(delar), ordning
         for fn, byt in (figurer or {skelett: {}}).items():
             f = rigg.figurer[fn]
