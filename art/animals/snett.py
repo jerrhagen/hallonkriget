@@ -486,6 +486,9 @@ def skrinda(rigg, blomma) -> None:
             c.form(hals, BRUN, 1.8, skugga=0.26)
             if r.mot or r.cos > 0.5:
                 man()
+            mule = lambda: c.form(r.klot((HX + 84, 0, 111.5, 7, 7.2, 7.6)), "#c9a08a", 1.3, skugga=0.1)  # noqa: E731
+            if not r.mot and r.cos <= 0.5:
+                mule()
             skalle = r.klot((HX + 64, 0, 141, 10.5, 8.8, 11), (HX + 82, 0, 114, 7.4, 6.6, 8.4))
             c.form(skalle, BRUN, 1.9, skugga=0.2)
             if not r.mot and r.cos <= 0.5:
@@ -495,7 +498,8 @@ def skrinda(rigg, blomma) -> None:
                 with c.klipp(skalle):
                     c.yta([r.p(HX + x, z, y) for x, z, y in ((72, 3.4, 150), (76, 2.6, 138), (83, 2.2, 126), (89, 3.6, 116), (89, -3.6, 116), (83, -2.2, 126), (76, -2.6, 138), (72, -3.4, 150))], "#f1e9da")
                 c.kontur(skalle, 1.6)
-            c.form(r.klot((HX + 84, 0, 111.5, 7, 7.2, 7.6)), "#c9a08a", 1.3, skugga=0.1)
+            if r.mot or r.cos > 0.5:
+                mule()
             for s in (1, -1):
                 # Ögat, näsborren och tränset på var sida: den bortre syns bara framifrån
                 if s < 0 and r.sin * 0.5 - r.cos * 0.86 < 0.1:
