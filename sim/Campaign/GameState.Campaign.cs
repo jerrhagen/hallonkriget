@@ -292,7 +292,7 @@ public sealed partial class GameState
     /// </summary>
     public int TripsLeft(int goal)
     {
-        var g = Mission!.Mission.Goals[goal];
+        if (Mission is null || goal < 0 || goal >= Mission.Mission.Goals.Length || Mission.Mission.Goals[goal] is not { Kind: GoalKind.Clear } g) return 0;
         var (done, need, _, _) = Progress(goal);
         int perTile = 0;
         foreach (var b in Data.Buildings)

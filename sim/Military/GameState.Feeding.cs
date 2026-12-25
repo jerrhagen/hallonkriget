@@ -33,7 +33,7 @@ public sealed partial class GameState
     /// <summary>En dräng i fält med mat på brickan, eller med mat att hämta. Djuren äter inte ur handen.</summary>
     public bool ServerCanFeed(Person guest)
     {
-        if (Data.Units[guest.Unit] is { Recruits: 0 } or { Server: true }) return false;
+        if (guest.Unit < 0 || Data.Units[guest.Unit] is { Recruits: 0 } or { Server: true }) return false;
         foreach (var p in _people)
         {
             if (p.Owner != guest.Owner || p.Role != PersonRole.Soldier || p.Job != PersonJob.Soldiering || !Data.Units[p.Unit].Server) continue;
