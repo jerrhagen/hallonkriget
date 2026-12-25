@@ -385,7 +385,7 @@ public partial class Hud : CanvasLayer
         if (_end is null && State.WonAtThicket && State.Thicket is { } a)
         {
             // Kameran går till dem som står kvar i snåret.
-            var last = State.People.FirstOrDefault(p => State.HasWon(p.Owner) && p.Unit >= 0 && !p.Inside && State.IsAtThicket(p.Tile))?.Tile ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
+            var last = Sim.Advice.ThicketWatch.Crowd(State) ?? new TilePoint((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
             string said = _narrator.Lines.Say(State.HasWon(Me) ? "avgorandet_snaret_vinst" : "avgorandet_snaret_forlust", 0, ("tid", Catalog.Clock(State.Clock).Split(' ')[1].Replace(':', '.')));
             Decide(last, Show);
             _narrator.Announce(State.TickCount, said, last);
