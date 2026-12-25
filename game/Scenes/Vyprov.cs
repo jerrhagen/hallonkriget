@@ -90,6 +90,7 @@ public partial class Vyprov : Node2D
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);
+        Audio.GameAudio.Staged = _match;
         if (args.TryGetValue("valj", out var chosen)) world.SetSelected(int.Parse(chosen));
         if (args.ContainsKey("lista")) GD.Print($"står i varandra: {world.Places.Overlaps} par");
         if (args.ContainsKey("lista"))

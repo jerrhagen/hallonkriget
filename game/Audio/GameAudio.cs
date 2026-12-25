@@ -74,6 +74,9 @@ public partial class GameAudio : Node
 
     public static GameAudio? Instance { get; private set; }
 
+    /// <summary>Matchen i en provscen (Vyprov, Stridsprov, Viltprov), så att den hörs där också. I spelet är det gården som är öppen.</summary>
+    public static IMatch? Staged { get; set; }
+
     private readonly Random _random = new();
     private readonly List<Voice> _voices = new();
     private readonly List<AudioStreamPlayer> _plain = new();
@@ -296,7 +299,7 @@ public partial class GameAudio : Node
         _clock += delta;
         if (_dirty && (_untilSave -= delta) <= 0) SaveSettings();
 
-        var match = Gard.Open?.Match;
+        var match = Gard.Open?.Match ?? Staged;
         if (match != _listener?.Match) Follow(match);
         if (_listener is not null)
         {

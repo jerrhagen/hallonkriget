@@ -94,6 +94,7 @@ public partial class Stridsprov : Node2D
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);
+        Audio.GameAudio.Staged = _match;
         if (args.TryGetValue("valj", out var chosen)) world.SelectedGroup = int.Parse(chosen);
         if (args.ContainsKey("lista"))
             foreach (var p in State.People.Where(p => p.Unit >= 0))
