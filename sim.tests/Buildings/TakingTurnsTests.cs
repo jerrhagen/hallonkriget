@@ -135,4 +135,44 @@ public class TakingTurnsTests
         var made = Make(farm, smithy, 1500, "jarn", "brador");
         Assert.True(made[G("kastrullock")] > 0 && made[G("hogaffel")] > 0 && made[G("syfingerborgar")] > 0);
     }
+
+    /// <summary>Uppdrag 9 i femte speltestet: högafflar i kön, och det sista järnet blev tio syfingerborgar till.</summary>
+    [Fact]
+    public void WhatNoOneInTheLogeWaitsForIsPassedOver()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var smithy = Working(farm, "smedjan", 12, 12);
+        var barn = farm.PlaceDone("logen", 20, 12);
+        int fork = Array.FindIndex(smithy.Def.Recipes, r => r.Out[0].Good == G("hogaffel"));
+        int thimbles = Array.FindIndex(smithy.Def.Recipes, r => r.Out[0].Good == G("syfingerborgar"));
+        Assert.False(farm.State.IsPassedOver(smithy, thimbles));
+        farm.Command(CommandType.OrderUnits, barn.Id, Data.Unit("hogaffelgardet").Index, 2);
+        Assert.True(farm.State.IsPassedOver(smithy, thimbles));
+        Assert.False(farm.State.IsPassedOver(smithy, fork));
+
+        // Inga brädor på gården: järnet ligger kvar tills de kommer.
+        while (farm.Home.TakeOutput(G("brador"))) { }
+        while (barn.InputSpace(G("kastrullock")) > 0) barn.PutInput(G("kastrullock"));
+        while (smithy.InputSpace(G("jarn")) > 0) smithy.PutInput(G("jarn"));
+        farm.Run(5);
+        Assert.Equal(-1, smithy.CurrentRecipe);
+        smithy.PutInput(G("brador"));
+        farm.Run(1);
+        Assert.Equal(fork, smithy.CurrentRecipe);
+
+        // Den som har valt syfingerborgarna får dem.
+        farm.Command(CommandType.SelectRecipe, smithy.Id, thimbles);
+        Assert.False(farm.State.IsPassedOver(smithy, thimbles));
+    }
+
+    /// <summary>Väntar kön bara på folk, eller på det huset inte gör, turas det om som vanligt.</summary>
+    [Fact]
+    public void AQueueThatOnlyWaitsForMenPassesNothingOver()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var smithy = Working(farm, "smedjan", 12, 12);
+        var barn = farm.PlaceDone("logen", 20, 12);
+        farm.Command(CommandType.OrderUnits, barn.Id, Data.Unit("rafsbrigaden").Index, 5);
+        for (int r = 0; r < smithy.Def.Recipes.Length; r++) Assert.False(farm.State.IsPassedOver(smithy, r));
+    }
 }

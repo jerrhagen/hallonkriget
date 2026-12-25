@@ -234,15 +234,15 @@ Rättningarna gjordes efter hand, så uppdragen är spelade före de flesta av d
 
 ## Det viktigaste, efter hur mycket det stör
 
-1. **Den som följer alla råd är tio minuter sen till snåret och förlorar.** På normal står grannens åtta man i hallonen strax efter 31:20 på båda kartorna. Min första räfsa kom vid 28:00, och vid 31 minuter hade jag högst fem man. Sedan går grannens klocka, fast han inte har en enda burk sylt. *Kräver en regeländring, se nedan.*
-2. **Folket lämnar snåret av sig självt.** Mätta grupper jagar en ensam fiende ända hem till hans gård, hungriga går hem och äter, och klockan stannar. På Myrbäcken vann jag matchens största slag på 45:40, tio man gick hem till bordet, och jag förlorade på 47:17. *Kräver en regeländring. Rådgivaren säger nu till när klockan står.*
+1. **Den som följer alla råd är tio minuter sen till snåret och förlorar.** På normal står grannens åtta man i hallonen strax efter 31:20 på båda kartorna. Min första räfsa kom vid 28:00, och vid 31 minuter hade jag högst fem man. Sedan går grannens klocka, fast han inte har en enda burk sylt. *Rättat i regelversion 28 (`docs/beslut.md`).*
+2. **Folket lämnar snåret av sig självt.** Mätta grupper jagar en ensam fiende ända hem till hans gård, hungriga går hem och äter, och klockan stannar. På Myrbäcken vann jag matchens största slag på 45:40, tio man gick hem till bordet, och jag förlorade på 47:17. *Rättat i regelversion 28 (`docs/beslut.md`).*
 3. **Ordern hamnade på fel ställe.** Ett klick på gruppens rad flyttade kameran till gruppen, så högerklicket "i snåret" blev en mosse. Och rådet sade "högerklicka mitt i ringen", men ringen finns bara på minikartan, där högerklick inte gjorde något. *Rättat.*
 4. **Rådgivaren sade emot det man såg:** fyra man mot åtta, anfall mot grannens bod med två man kvar, "de står nästan på trappan" om ett slag på andra sidan kartan, "om fyra minuter är det avgjort" när grannen hade noll burkar. *Rättat.*
 5. **Varningen för ett anfall syntes i tre sekunder** innan något om utrustning skrevs över den, och den räknade en grupp och inte anfallet: fem man blev över tjugo. *Rättat.*
-6. **Lanthandeln köper kaffe tills all ved är slut**, och bara en sak i taget. 23 koppar i förrådet och ett kök utan ved, eller verktyg som fattas för att man glömde byta tillbaka. Tre gånger på Myrbäcken. *Kräver en regeländring.*
-7. **Låset på en vara gäller bara husen som redan står.** I uppdrag 7 åt det nya kafferepet upp tio burkar spärrad sylt medan jag tittade på muren. *Kräver en regeländring.*
+6. **Lanthandeln köper kaffe tills all ved är slut**, och bara en sak i taget. 23 koppar i förrådet och ett kök utan ved, eller verktyg som fattas för att man glömde byta tillbaka. Tre gånger på Myrbäcken. *Rättat i regelversion 28 (`docs/beslut.md`).*
+7. **Låset på en vara gäller bara husen som redan står.** I uppdrag 7 åt det nya kafferepet upp tio burkar spärrad sylt medan jag tittade på muren. *Rättat i regelversion 28 (`docs/beslut.md`).*
 8. **Brädorna är noll i fem minuter och ingen säger varför.** På Grannarna minut 20 låg tio stockar färdiga hos skogshuggarna i tre minuter medan sågen stod tom: alla åtta bärarna gick med var sin fisk eller sitt vedträ. Detsamma på Myrbäcken minut 14:30 till 17:00. Husen säger sitt när man klickar på dem, men ingen sade vilket man skulle klicka på. *Rättat.* (Här stod först att allt timmer blev ved. Det var en gissning, och den var fel: jag spelade upp reprisen och tittade.)
-9. **Kaffepysslingen hamnar sist i logens kö**, bakom räfsorna man redan har beställt, och går inte att flytta fram. Kafferasten kommer ändå. *Kräver en regeländring.*
+9. **Kaffepysslingen hamnar sist i logens kö**, bakom räfsorna man redan har beställt, och går inte att flytta fram. Kafferasten kommer ändå. *Rättat i regelversion 28 (`docs/beslut.md`).*
 10. **Pratbubblan ligger över det den talar om** när huset som är inringat står nere till höger (`s5-bubblan_over_logen.jpg`). *Rättat.*
 
 ## Frågorna
@@ -260,7 +260,7 @@ Rättningarna gjordes efter hand, så uppdragen är spelade före de flesta av d
 
 **Går det att förstå de nya enheterna?** Ja, utan att fråga någon. Kortet i Logen säger vad de är till för och i rött vad som fattas, och B på raden slår upp vägen dit: Höskrindan, hästen, Ladugården, tre klick. Första cykeln stod klar vid 11:40, Rosa vid 10:00 och Ångpiskan vid 12:50. Tre saker störde:
 
-- **De som tar två rekryter kommer aldrig ut om det finns räfsor i samma kö.** Rekryterna kommer en i taget, och räfsan bakom tar var och en. Brunte väntade i tio minuter med häst, skrinda och elva man på gården. Tog jag bort räfsorna ur kön kom han ut så fort två var inne. Kortet i Logen säger det nu. *Regeln är ett förslag nedan.*
+- **De som tar två rekryter kommer aldrig ut om det finns räfsor i samma kö.** Rekryterna kommer en i taget, och räfsan bakom tar var och en. Brunte väntade i tio minuter med häst, skrinda och elva man på gården. Tog jag bort räfsorna ur kön kom han ut så fort två var inne. Kortet i Logen säger det nu. *Logen sparar dem sedan regelversion 28.*
 - **Höskrindan kommer ut utan ett enda skott** om gården inte plockar kårt. Raden säger varför, men först när den redan står där.
 - **"Alla på en gång" är inte samtidigt framme.** Cyklarna tog landsvägen och var två mot ett dussin långt före räfsorna.
 
@@ -336,7 +336,7 @@ Den enda långa bildrutan är skräpsamlaren, var trettioandra sekund. Den komme
 
 ## Det som kräver en regeländring
 
-Ingenting av det här är ändrat. Det hör till balansen.
+Allt det här är ändrat i regelversion 28, ungefär som förslagen säger. Det som skiljer: vägen till bordet är fortfarande trettio rutor, men högst hälften går åt gången, och logens kö går runt i stället för strikt i ordning. Mätningarna och skälen står i `docs/beslut.md`, Den sista balansen.
 
 | Vad jag såg | Förslag |
 |---|---|

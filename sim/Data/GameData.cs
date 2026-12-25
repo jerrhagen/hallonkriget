@@ -89,6 +89,30 @@ public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole
 }
 
 /// <summary>
+/// Lanthandelns regler utöver priserna (data/trade.json). Enough: per vara, så många får ligga på gården innan handlaren slutar
+/// köpa, noll utan gräns. PerSoldier: så många till för varje man i armén. Leave: per vara, så mycket av betalningen lämnar han åt de andra husen. Turns: det han turas om att köpa.
+/// </summary>
+public sealed record TradeRules(int[] Enough, int[] PerSoldier, int[] Leave, int[] Turns)
+{
+    public static readonly TradeRules Default = new(System.Array.Empty<int>(), System.Array.Empty<int>(), System.Array.Empty<int>(), System.Array.Empty<int>());
+
+    public int EnoughOf(int good) => good < Enough.Length ? Enough[good] : 0;
+
+    public int PerSoldierOf(int good) => good < PerSoldier.Length ? PerSoldier[good] : 0;
+
+    public int LeaveOf(int good) => good < Leave.Length ? Leave[good] : 0;
+
+    internal void AddToHash(ref StateHasher h)
+    {
+        foreach (var table in new[] { Enough, PerSoldier, Leave, Turns })
+        {
+            h.Add(table.Length);
+            foreach (int n in table) h.Add(n);
+        }
+    }
+}
+
+/// <summary>
 /// Grusvägen: stenen per ruta, tiden det tar att lägga den, hur många som ryms på en ruta och hur många bärare som får bära
 /// sten till vägar på en gång.
 /// </summary>
@@ -113,7 +137,7 @@ public sealed record FuelDef(int Good, int Ticks);
 public sealed record CombatRules(int StrikeTicks, int Sight, int GroupMax, int MaxShots, int SoldierHungerPercent,
     int CombatHungerPercent, int MedalAfter, int CaptureTicks, int BarracksStock,
     int BreakEveryTicks = 6000, int BreakTicks = 600, int NoCoffeeMood = 20, int Tray = 4, int SoldierEatAt = 60,
-    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5, int HouseStrength = 150)
+    int TrayCoffee = 10, int ServeRadius = 2, int SurrogateMood = 5, int HouseStrength = 150, int HoldRadius = 8)
 {
     /// <summary>
     /// Per vara: ligger så många färdiga på gården gör husen inga fler, noll när det inte finns någon gräns. Raden GearPerRecruit
@@ -385,6 +409,9 @@ public sealed class GameData
     /// <summary>Vad som krävs för att vinna vid hallonsnåret, eller null när datan inte har något om det.</summary>
     public ThicketRules? Thicket { get; }
 
+    /// <summary>När handlaren slutar köpa och vad han lämnar kvar.</summary>
+    public TradeRules Trade { get; }
+
     /// <summary>Grusvägens regler, eller null när datan inte har någon.</summary>
     public GravelRules? Gravel { get; }
     public IReadOnlyList<ProfessionDef> Professions { get; }
@@ -404,12 +431,13 @@ public sealed class GameData
         Array.Empty<FoodDef>(), MoodRules.Default, Array.Empty<ProfessionDef>(), Array.Empty<UnitDef>(), CombatRules.Default);
 
     private GameData(GoodDef[] goods, BuildingDef[] buildings, FoodDef[] foods, MoodRules mood, ProfessionDef[] professions,
-        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null)
+        UnitDef[] units, CombatRules combat, Ai.ComputerPlan? computer = null, OutdoorRules? outdoor = null, GravelRules? gravel = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? quick = null, (QuickStartDef Torpet, QuickStartDef Storgarden)? start = null, ThicketRules? thicket = null, HumorRules? humor = null, TradeRules? trade = null)
     {
         Humor = humor;
         (_quickTorpet, _quickStorgarden) = (quick?.Torpet, quick?.Storgarden);
         (_startTorpet, _startStorgarden) = (start?.Torpet, start?.Storgarden);
         Thicket = thicket;
+        Trade = trade ?? TradeRules.Default;
         Gravel = gravel;
         Outdoor = outdoor ?? OutdoorRules.Default;
         Computer = computer;
@@ -421,7 +449,30 @@ public sealed class GameData
         foreach (var p in professions) if (p.Role == PersonRole.Carrier) CarrierOffPath = p.OffPath;
         Units = units;
         Combat = combat;
+        _onlyGear = OnlyGear();
         Fingerprint = ComputeFingerprint();
+    }
+
+    /// <summary>Utrustning och ammunition som inte går till något annat än logen: inget yrke, bygge, bord eller recept tar den.</summary>
+    public bool IsOnlyGear(int good) => _onlyGear[good];
+    private readonly bool[] _onlyGear;
+
+    private bool[] OnlyGear()
+    {
+        var only = new bool[Goods.Count];
+        foreach (var u in Units)
+        {
+            foreach (var a in u.Gear) only[a.Good] = true;
+            if (u.Ammo is { } ammo) only[ammo.Good] = true;
+        }
+        foreach (var p in Professions) if (p.Tool >= 0) only[p.Tool] = false;
+        foreach (var d in Buildings)
+        {
+            foreach (var c in d.Cost) only[c.Good] = false;
+            foreach (var r in d.Recipes) foreach (var a in r.In) only[a.Good] = false;
+            if (!d.Barracks) foreach (int g in d.Accepts) only[g] = false;
+        }
+        return only;
     }
 
     /// <summary>Läser alla datafiler med readFile("goods.json") och så vidare.</summary>
@@ -610,11 +661,25 @@ public sealed class GameData
             p.Value.GetInt32() is > 0 and var count ? count : throw new GameDataException($"{where}: {p.Name} måste kosta minst 1");
 
         var trade = new List<Recipe>();
+        TradeRules? tradeRules = null;
         if (tradeJson is not null)
         {
             using var doc = JsonDocument.Parse(tradeJson);
             int ticks = doc.RootElement.GetProperty("seconds").GetInt32() * GameState.TicksPerSecond;
             if (ticks < 1) throw new GameDataException("trade.json: ett byte måste ta tid");
+            int[] PerGood(string name)
+            {
+                var table = new int[goods.Count];
+                if (doc.RootElement.TryGetProperty(name, out var rows))
+                    foreach (var row in rows.EnumerateObject()) table[Good(row.Name, "trade.json")] = Price(row, "trade.json");
+                return table;
+            }
+            var turns = new List<int>();
+            if (doc.RootElement.TryGetProperty("turns", out var inTurn))
+                foreach (var g in inTurn.EnumerateArray()) turns.Add(Good(g.GetString()!, "trade.json"));
+            tradeRules = new TradeRules(PerGood("enough"), PerGood("per_soldier"), PerGood("leave"), turns.ToArray());
+            // Annars vet ingen vilken av dem som är knappast.
+            foreach (int g in turns) if (tradeRules.Enough[g] == 0) throw new GameDataException($"trade.json: {goods[g].Id} i turns måste ha en gräns i enough");
             foreach (var o in doc.RootElement.GetProperty("offers").EnumerateArray())
             {
                 if (IsOff(o)) continue;
@@ -838,7 +903,7 @@ public sealed class GameData
         return new GameData(goods.ToArray(), buildings.ToArray(), foods.ToArray(), mood, professions.ToArray(),
             units.ToArray(), combat, computer, outdoor, gravel,
             Farms(quickStartJson, "snabbstart.json"), Farms(startJson, "start.json"), thicketJson is null ? null : ThicketRules.Parse(thicketJson),
-            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units));
+            humorJson is null ? null : HumorRules.Parse(humorJson, Good, units), tradeRules);
     }
 
     private static (List<UnitDef>, CombatRules) ParseUnits(string json, int goodCount, Func<string, string, int> good,
@@ -852,7 +917,7 @@ public sealed class GameData
             Rule("soldier_hunger_percent"), Rule("combat_hunger_percent"), Rule("medal_after"),
             Rule("capture_seconds") * GameState.TicksPerSecond, Rule("logen_stock"),
             Rule("coffee_break_minutes") * 60 * GameState.TicksPerSecond, Rule("coffee_break_seconds") * GameState.TicksPerSecond,
-            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"));
+            Rule("no_coffee_mood"), Rule("tray"), Rule("soldier_eat_percent"), Rule("tray_coffee"), Rule("serve_radius"), Rule("surrogate_mood"), Rule("house_strength"), Rule("hold_radius"));
         if (r.TryGetProperty("storm", out var st))
         {
             int Of(string name) => st.GetProperty(name).GetInt32();
@@ -1096,6 +1161,7 @@ public sealed class GameData
         h.Add(Combat.NoCoffeeMood);
         h.Add(Combat.Tray);
         h.Add(Combat.SoldierEatAt);
+        h.Add(Combat.HoldRadius);
         h.Add(Combat.TrayCoffee);
         h.Add(Combat.ServeRadius);
         h.Add(Combat.SurrogateMood);
@@ -1103,6 +1169,7 @@ public sealed class GameData
         foreach (int n in new[] { Combat.Storm.Ticks, Combat.Storm.SpeedPercent, Combat.Storm.WindedTicks, Combat.Storm.WindedSpeedPercent, Combat.Storm.WindedDefence,
             Combat.Storm.Reach, Combat.Storm.RestTicks, Combat.Storm.CrashMood }) h.Add(n);
         foreach (int n in Combat.GearEnough) h.Add(n);
+        Trade.AddToHash(ref h);
         h.Add(Computer is not null);
         Computer?.AddToHash(ref h);
         h.Add(Units.Count);

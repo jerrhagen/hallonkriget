@@ -30,11 +30,12 @@ public static class BattleReport
     /// <summary>
     /// vunnet (vunnet_utan_gard när grannen inte har något hus att gå till), dyrt (vi höll platsen men förlorade fler), hemma, borta och emellan (vi förlorade, på vår mark, deras eller ingens), djuren (bara djur
     /// sprang hem, och de kommer inte tillbaka) eller jamnt. Vid hallonsnåret är det viktigaste vems klocka
-    /// som går: snaret_vi, snaret_de och snaret_tomt när den står. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
+    /// som går: snaret_vi, snaret_de och snaret_tomt när den står, och ..._utan_sylt när den som står där inte har kokat sin första burk. Den som vann slaget kan ha jagat ut ur snåret eller gått hem och ätit.
     /// </summary>
     public static string Meaning(GameState s, Battle b, byte me)
     {
-        if (IsAtThicket(s, b)) return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi";
+        if (IsAtThicket(s, b))
+            return s.ThicketHolder == Sim.Map.GameMap.NoOwner ? "snaret_tomt" : (s.AreEnemies(s.ThicketHolder, me) ? "snaret_de" : "snaret_vi") + (s.HasStartedJam(s.ThicketHolder) ? "" : "_utan_sylt");
         if (b.End == BattleEnd.Ours && b.OursHome <= b.TheirsHome)
             return s.Buildings.Any(h => s.AreEnemies(h.Owner, me) && !h.Def.IsWall && !h.IsTaken && h.Stage != BuildingStage.Ruined) ? "vunnet" : "vunnet_utan_gard";
         // Den som blir av med platsen har förlorat, också när lika många gick hem på båda sidor.

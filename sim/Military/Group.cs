@@ -6,7 +6,7 @@ namespace Hallonkriget.Sim.Military;
 
 public enum GroupOrder : byte
 {
-    /// <summary>Står i formation. Fiender inom synhåll anfalls.</summary>
+    /// <summary>Står i formation på sin plats. Fiender inom synhåll anfalls, men jagas inte längre bort än CombatRules.HoldRadius.</summary>
     Idle,
 
     /// <summary>Marscherar till Anchor och struntar i fiender som inte står intill.</summary>

@@ -162,6 +162,7 @@ public sealed class MatchMemory
     /// <summary>Har vi stått ensamma där någon gång, och så länge att bara sylten fattades?</summary>
     public bool HeldThicket { get; private set; }
     public bool HadTheTime { get; private set; }
+    private int _heldWithoutJam;
 
     /// <summary>Så många gånger spelaren har klickat på den egna Sixten eller Major. Räknas av vyn (Secrets), och finns inte i reprisen.</summary>
     public int Pokes { get; set; }
@@ -252,7 +253,9 @@ public sealed class MatchMemory
         if (!s.AreEnemies(s.ThicketHolder, _me))
         {
             HeldThicket = true;
-            HadTheTime |= s.ThicketTicksLeft(_me) == 0;
+            // Före den första burken går inte klockan, men den som har stått där lika länge har ändå bara sylten att skylla på.
+            if (!s.HasStartedJam(_me)) _heldWithoutJam += GameState.TicksPerSecond;
+            HadTheTime |= s.ThicketTicksLeft(_me) == 0 || _heldWithoutJam >= s.Data.Thicket!.HoldTicks;
         }
         else if (TheyTookThicket is null)
         {

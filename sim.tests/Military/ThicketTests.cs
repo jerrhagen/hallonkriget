@@ -12,6 +12,7 @@ public class ThicketTests
     private static readonly TilePoint Here = new(44, 19), There = new(51, 19), Outside = new(30, 19);
     private static int Hold => TestData.Game.Thicket!.HoldTicks;
     private static int Jars => TestData.Game.Thicket!.Jars;
+    private static int First => TestData.Game.Thicket!.JarsToStart;
     private static int Jam => TestData.Game.GoodIndex("sylt");
 
     private static GameState Match(VictoryRule victory = VictoryRule.ThicketOrStores, bool computer = false, ulong seed = 3) =>
@@ -45,6 +46,7 @@ public class ThicketTests
         var s = Match();
         Run(s, 100);
         Assert.Equal(GameMap.NoOwner, s.ThicketHolder);
+        s.Players[0].Produced[Jam] = First;
         Put(s, 0, "rafsbrigaden", Here);
         Run(s, 100);
         Assert.Equal(0, s.ThicketHolder);
@@ -89,12 +91,35 @@ public class ThicketTests
     {
         var s = Match();
         s.Players[0].ThicketTicks = 300;
+        s.Players[1].Produced[Jam] = First;
         Put(s, 1, "rafsbrigaden", There);
         Run(s, 100);
         Assert.Equal(300 - 100 * TestData.Game.Thicket!.UnwindPercent / 100, s.Players[0].ThicketTicks);
         Assert.Equal(100, s.Players[1].ThicketTicks);
         Run(s, 600);
         Assert.Equal(0, s.Players[0].ThicketTicks);
+    }
+
+    /// <summary>
+    /// Snåret hålls för syltens skull: den som inte har kokat sin första burk får ingen tid, men vrider tillbaka grannens som förut
+    /// och bestämmer vem som plockar. Utan det gick grannens klocka i sjutton minuter innan den hade kokat något.
+    /// </summary>
+    [Fact]
+    public void TheClockWaitsForTheFirstJar()
+    {
+        var s = Match();
+        s.Players[1].ThicketTicks = 300;
+        Put(s, 0, "rafsbrigaden", Here);
+        Run(s, 100);
+        Assert.Equal(0, s.ThicketHolder);
+        Assert.False(s.HasStartedJam(0));
+        Assert.Equal(0, s.Players[0].ThicketTicks);
+        Assert.True(s.Players[1].ThicketTicks < 300);
+        Assert.False(s.MayPickInThicket(1));
+        s.Players[0].Produced[Jam] = First;
+        Run(s, 100);
+        Assert.True(s.HasStartedJam(0));
+        Assert.Equal(100, s.Players[0].ThicketTicks);
     }
 
     /// <summary>Står ingen där står klockan still.</summary>
@@ -219,14 +244,17 @@ public class ThicketTests
 
     public static readonly TheoryData<string> Maps = new() { "grannarna", "slatten", "myrbacken", "skogstjarnen", "hallonbacken" };
 
-    /// <summary>Ett snår per karta, mitt emellan: platsen är sin egen spegelbild och ungefär lika lång väg bort för alla.</summary>
+    /// <summary>
+    /// Ett snår per karta, mitt emellan: platsen är sin egen spegelbild och ungefär lika lång väg bort för alla. Med fyra gårdar
+    /// är det vägen som räknas och inte kartans mitt: dörrarna sitter mitt under husen, så de två i söder hade sex till nio
+    /// sekunder längre från mitten på Hallonbacken, och den ena vann var sjunde match i stället för var fjärde.
+    /// </summary>
     [Theory, MemberData(nameof(Maps))]
     public void EveryMapHasOneThicketHalfway(string id)
     {
         var def = TestData.Map(id);
         var a = def.Thicket ?? throw new Exception($"{id} har inget snår");
-        Assert.Equal(def.Width - 1, a.X0 + a.X1);
-        if (def.Starts.Length > 2) Assert.Equal(def.Height - 1, a.Y0 + a.Y1);
+        if (def.Starts.Length == 2) Assert.Equal(def.Width - 1, a.X0 + a.X1);
         var s = GameState.NewMatch(MatchSetup.OnMap(1, def, TestData.Game, def.Starts.Select((_, i) => ((Faction)(i % 2), false)).ToArray()));
         var berries = s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.RaspberryThicket).ToList();
         Assert.All(berries, p => Assert.True(s.IsAtThicket(p), $"{p} ligger utanför snåret"));
@@ -243,7 +271,7 @@ public class ThicketTests
             Assert.True(paths.FindPath(door, goal, MoveClass.Foot, new List<TilePoint>()));
             ways.Add(paths.LastCost);
         }
-        Assert.True(ways.Min() * 100 >= ways.Max() * 80, $"vägen till snåret: {string.Join(", ", ways)}");
+        Assert.True(ways.Min() * 100 >= ways.Max() * 85, $"vägen till snåret: {string.Join(", ", ways)}");
     }
 
     // ---- Datorn ----
@@ -309,6 +337,29 @@ public class ThicketTests
         Assert.Equal((GroupOrder.AttackGroup, foe.Id), (arriving.Order, arriving.Target));
     }
 
+    /// <summary>
+    /// Har grannens klocka gått långt skickar svår också dem som är för få. Normal lämnar aldrig gården tom för snårets skull: den
+    /// som följde rådgivaren mötte annars allt grannen hade just när det såg ut att gå vägen, och vann fem matcher av hundra.
+    /// </summary>
+    [Theory, InlineData(Difficulty.Normal, false), InlineData(Difficulty.Hard, true)]
+    public void OnlyHardSendsThoseWhoAreTooFew(Difficulty level, bool goes)
+    {
+        var s = GameState.NewMatch(MatchSetup.OnMap(3, TestData.Map("grannarna"), TestData.Game, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, true, null, level)));
+        s.Computer(1)!.StoodReady = true;
+        var theirs = s.Buildings.First(b => b.Owner == 1).Entrance;
+        s.SpawnGroupForTest(0, TestData.Game.Unit("rafsbrigaden"), 6, Here);
+        s.SpawnGroupForTest(1, TestData.Game.Unit("rafsbrigaden"), 4, new TilePoint(theirs.X, theirs.Y + 4));
+        s.Players[0].Produced[Jam] = First;
+        s.Players[0].ThicketTicks = Hold * 65 / 100;
+        bool went = false;
+        for (int i = 0; i < 60; i++)
+        {
+            RunFed(s, 10);
+            went |= s.Computer(1)!.Guard.Count > 0;
+        }
+        Assert.Equal(goes, went);
+    }
+
     // ---- Lag ----
 
     /// <summary>Två mot två på hallonbacken: 0 och 1 är ett lag, 2 och 3 det andra.</summary>
@@ -325,7 +376,8 @@ public class ThicketTests
     public void ATeamHoldsItTogether()
     {
         var s = TwoAgainstTwo();
-        // Lagkamrater stör inte varandra, och bådas klockor går. Den första av dem står som hållare.
+        s.Players[0].Produced[Jam] = First;
+        // Lagkamrater stör inte varandra, och bådas klockor går, också om bara den ena har kokat. Den första av dem står som hållare.
         Put(s, 1, "rafsbrigaden", InTheThicket(s, -2));
         Run(s, 100);
         Assert.Equal(1, s.ThicketHolder);
