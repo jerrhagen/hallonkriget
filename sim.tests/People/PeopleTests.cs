@@ -127,6 +127,43 @@ public class PeopleTests
         Assert.All(new[] { a, b, c }, p => Assert.Equal(PersonJob.Idle, p.Job));
     }
 
+    /// <summary>
+    /// Sjätte speltestet: första skogshuggarkojan stod med alla brädor framme i över tre minuter medan husen närmare stugan
+    /// byggdes, och hela gården väntade på timmer. Det som har väntat går före, men ingen springer över gården för några sekunder.
+    /// </summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(60, false)]
+    [InlineData(240, true)]
+    public void ASiteThatHasWaitedGoesBeforeTheNearest(int seconds, bool farFirst)
+    {
+        var farm = new Farm();
+        var far = farm.Place("skogshuggarkojan", 18, 10);
+        foreach (var cost in far.Def.Cost)
+            for (int i = 0; i < cost.Count; i++) far.DeliverMaterial(cost.Good);
+        far.TimberSince = 0;
+        farm.Run(seconds * GameState.TicksPerSecond);
+        var near = farm.Place("vedboden", 10, 10);
+        foreach (var cost in near.Def.Cost)
+            for (int i = 0; i < cost.Count; i++) near.DeliverMaterial(cost.Good);
+        near.TimberSince = farm.State.TickCount;
+        var p = farm.State.SpawnPerson(0, PersonRole.Laborer, new TilePoint(10, 14));
+        farm.Run(2);
+        Assert.Equal((farFirst ? far : near).Id, p.Target);
+    }
+
+    /// <summary>Tiden räknas från den sista brädan, inte från den första.</summary>
+    [Fact]
+    public void ASiteWaitsFromTheLastBoard()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var site = farm.Place("sagboden", 14, 5);
+        farm.RunUntil(() => site.WorkAllowed > 0, 2000, "första brädan");
+        Assert.Equal(-1, site.TimberSince);
+        farm.RunUntil(() => site.WorkAllowed >= site.Def.BuildTicks, 4000, "sista brädan");
+        Assert.InRange(site.TimberSince, farm.State.TickCount - 1, farm.State.TickCount);
+    }
+
     [Fact]
     public void WorkerGoesToItsBuilding()
     {

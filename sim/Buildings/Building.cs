@@ -73,6 +73,9 @@ public sealed class Building
     /// <summary>Byggarbete i tick, utfört av hantlangare.</summary>
     public int WorkDone { get; private set; }
 
+    /// <summary>Ticket då det sista virket kom fram till bygget, eller -1. Hantlangarna tar hellre den som har väntat.</summary>
+    public int TimberSince { get; internal set; } = -1;
+
     /// <summary>
     /// Markarbete i tick som är kvar innan bygget kan börja: hantlangarna jämnar marken under huset i GroundStages
     /// omgångar (GameState.Ground.cs). Noll när marken är jämn nog.
@@ -886,6 +889,7 @@ public sealed class Building
         h.Add(Origin.Y);
         h.Add((byte)Stage);
         h.Add(WorkDone);
+        h.Add(TimberSince);
         h.Add(GroundWork);
         h.Add(GroundLevel);
         h.Add(GroundStageTicks);
