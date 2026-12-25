@@ -37,11 +37,11 @@ public partial class GameAudio : Node
     /// <summary>Kortaste och längsta tid mellan två ljud av samma slag, i sekunder, hur många som än arbetar.</summary>
     private static readonly Dictionary<string, (double Min, double Max)> Rhythm = new()
     {
-        ["yxa"] = (1.4, 3.0), ["sag"] = (3.2, 6.5), ["hammare"] = (2.0, 4.2), ["sten"] = (3.0, 5.5), ["lie"] = (1.5, 2.6),
+        ["yxa"] = (1.4, 3.0), ["sag"] = (2.8, 5.6), ["hammare"] = (1.7, 3.4), ["sten"] = (3.0, 5.5), ["lie"] = (1.5, 2.6),
         ["plask"] = (4, 8), ["kvarn"] = (4, 7), ["stad"] = (1.6, 3.4), ["stickor"] = (5, 10), ["kaffepanna"] = (12, 22),
         ["hona"] = (7, 16), ["gas"] = (14, 30), ["gris"] = (10, 22), ["ko"] = (22, 50), ["far"] = (16, 36), ["hund"] = (35, 80),
         ["vas"] = (1.4, 3.0), ["steg"] = (2.6, 5.5),
-        ["spade"] = (1.8, 3.6), ["koppar"] = (3.5, 8), ["frusta"] = (14, 34), ["cykelklocka"] = (9, 22),
+        ["spade"] = (1.3, 2.4), ["koppar"] = (3.5, 8), ["frusta"] = (14, 34), ["cykelklocka"] = (9, 22),
     };
 
     /// <summary>Kortaste tid mellan två likadana ljud av något som händer: tjugo slag i samma tick blir ett.</summary>
@@ -345,7 +345,11 @@ public partial class GameAudio : Node
         StopEngines();
         if (_musicIn is { } seconds) _music.StartsIn(seconds);
         _musicIn = null;
-        if (match is null) return;
+        if (match is null)
+        {
+            ClearSky();
+            return;
+        }
         _listener = new MatchListener(match);
         _listener.Happened += (source, own) => OnHappened(source, own);
         _listener.Announced += name => Play(name);

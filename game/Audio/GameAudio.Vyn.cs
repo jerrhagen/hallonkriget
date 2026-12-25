@@ -41,7 +41,7 @@ public partial class GameAudio
     /// Slagen delar på ett utrymme. Trettio man slår ungefär femton slag i sekunden: då hörs vart tredje, och vart och ett svagare,
     /// så att en stor strid låter tät och inte hög.
     /// </summary>
-    private static readonly HashSet<string> Blows = new() { "traff", "parad", "lock", "tung", "piska", "agg", "vedtra", "slangbella", "katapult" };
+    private static readonly HashSet<string> Blows = new() { "traff", "parad", "lock", "tung", "piska", "agg", "vedtra", "slangbella" };
 
     private const double CrowdFades = 1.6, FewestApart = 0.07, ApartPerBlow = 0.02;
     private const float CrowdFrom = 3, CrowdQuiets = 0.9f, QuietestCrowd = 7;
@@ -78,6 +78,7 @@ public partial class GameAudio
     private static readonly string[] EngineNames = { "traktor", "angmaskin", "skrinda", "bil" };
 
     private readonly Dictionary<string, Engine> _engines = new();
+    private Action<string, Vector2>? _addEngine;
 
     /// <summary>Var mejeribilen är, eller null när den inte är ute.</summary>
     public Vector2? DairyTruck { get; set; }
@@ -107,7 +108,7 @@ public partial class GameAudio
         foreach (var e in _engines.Values) e.At.Clear();
         if (running)
         {
-            _listener!.CollectEngines((name, at) => _engines[name].At.Add(at));
+            _listener!.CollectEngines(_addEngine ??= (name, at) => _engines[name].At.Add(at));
             if (DairyTruck is { } truck) _engines["bil"].At.Add(truck);
         }
         foreach (var e in _engines.Values)
@@ -181,6 +182,13 @@ public partial class GameAudio
             _untilOwl = ShortestCuckoo + _random.NextDouble() * (LongestCuckoo - ShortestCuckoo);
             Play("uggla");
         }
+    }
+
+    /// <summary>Matchen är slut och menyn tar vid: dag och uppehåll igen, för där är det ingen som sänker regnet.</summary>
+    private void ClearSky()
+    {
+        (_birds.VolumeDb, _crickets.VolumeDb, _wind.VolumeDb, _rain.VolumeDb) = (0, Quiet, 0, Quiet);
+        _rain.Stop();
     }
 
     // ---- Öppningen ----

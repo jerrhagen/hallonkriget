@@ -30,6 +30,8 @@ public partial class FallingTree : Node2D
     /// <summary>Svarar false när den är borta.</summary>
     public bool Advance(float seconds)
     {
+        // Ljudet börjar när trädet ger sig: det knakar, och dunsen ligger 1,15 sekunder in, när kronan slår i.
+        if (_age == 0) Audio.GameAudio.Hear("trad_faller", Position);
         _age += seconds;
         _clock += seconds * Klippdocka.Fps;
         if (_age > Fall + Lie + Fade) return false;
@@ -41,7 +43,6 @@ public partial class FallingTree : Node2D
         _tree.SelfModulate = new Color(1, 1, 1, Mathf.Clamp((Fall + Lie + Fade - _age) / Fade, 0, 1));
         if (_down || _age < Fall) return true;
         _down = true;
-        Audio.GameAudio.Hear("trad_faller", Position);
         foreach (float along in new[] { 0.3f, 0.55f, 0.72f, 0.95f }) _world.Effects.Puff(Position + new Vector2(_side * _tall * along, 8), 2, 0.55f, exhaust: false);
         return true;
     }

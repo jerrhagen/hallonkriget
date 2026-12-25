@@ -150,7 +150,7 @@ public sealed class MatchListener
         bool started = moved != _holder;
         (_holder, _heldAt) = (moved, s.TickCount);
         if (silent) return;
-        bool ours = moved == _match.LocalPlayer || !s.AreEnemies((byte)moved, (byte)_match.LocalPlayer);
+        bool ours = !s.AreEnemies(moved, _match.LocalPlayer);
         if (started) Announced?.Invoke(ours ? "snarklocka" : "snarklocka_granne");
         else if (s.ThicketTicksLeft(moved) <= LastMinute) Announced?.Invoke("tick");
     }
@@ -314,7 +314,7 @@ public sealed class MatchListener
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
             if (p.Role == PersonRole.Soldier && p.Unit >= 0 && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
-            if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.Treading or PersonJob.LayingGravel or PersonJob.Eating || p.CoffeeDue || s.IsCoffeeBreak)
+            if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.Treading or PersonJob.LayingGravel or PersonJob.Eating || p.Role == PersonRole.Soldier && s.IsCoffeeBreak)
             {
                 if (SeenSound(s, p) is { } seen) into.Add(new SoundSource(seen, at, SoundKind.Work));
             }
@@ -338,12 +338,17 @@ public sealed class MatchListener
             "hamra" => "hammare",
             "kapa" => "sag",
             "grava" or "kratta" => "spade",
-            // Den som lägger sten på en mur, eller trampar en stig.
-            "plocka" when p.Job == PersonJob.Building && p.Target >= 0 && s.Buildings[p.Target].Def.IsWall => "sten",
+            // Sten på en mur, eller i grunden till ett hus.
+            "plocka" when p.Job == PersonJob.Building && p.Target >= 0 && LaysStone(s.Buildings[p.Target]) => "sten",
             "fika" => "koppar",
             _ => null,
         };
     }
+
+    private static bool LaysStone(Building b) => b.Def.IsWall || b.WorkDone * GroundPart < b.Def.BuildTicks;
+
+    /// <summary>Den första sjättedelen av bygget är grunden.</summary>
+    private const int GroundPart = 6;
 
     /// <summary>Kon som någon rider på, suggorna, hästen och prästens cyklar. Det som har en motor eller hjul låter hela tiden (CollectEngines).</summary>
     private static SoundSource? MachineSound(string unit, Person p) => unit switch
