@@ -120,6 +120,12 @@ public partial class Klippdocka : Node2D
     /// <summary>Samma bildruta i en rörelse som går runt: yxan tar i stammen, lien går genom gräset.</summary>
     public event System.Action? Worked;
 
+    /// <summary>En rörelse som går runt är vid bildrutan där den hörs (DollMotion.Beat).</summary>
+    public event System.Action? Beat;
+
+    /// <summary>Hur mycket fortare än de andra just den här rör sig i sina lugna sysslor.</summary>
+    public float Tempo => _motion.Hit < 0 ? _tempo : 1;
+
     public void SetFigure(string figure)
     {
         if (_figure is not null && _figure.Name == figure) return;
@@ -343,6 +349,7 @@ public partial class Klippdocka : Node2D
         {
             float from = _phase * _motion.Frames, to = from + steps * _motion.Fps / Fps * (_motion.Hit < 0 ? _tempo : 1);
             if (_once is null && _motion.Hit >= 0 && ((from < _motion.Hit && to >= _motion.Hit) || to >= _motion.Frames + _motion.Hit)) Worked?.Invoke();
+            if (_once is null && _motion.Beat >= 0 && ((from < _motion.Beat && to >= _motion.Beat) || to >= _motion.Frames + _motion.Beat)) Beat?.Invoke();
             _phase = to / _motion.Frames;
         }
         _phase -= Mathf.Floor(_phase);

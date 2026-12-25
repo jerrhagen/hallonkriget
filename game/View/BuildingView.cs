@@ -580,6 +580,7 @@ public partial class BuildingView : Node2D
             _worker.SetPhase(new TileRandom(_seed, 2, 61).Next());
             _worker.SetManner(1, 0, new TileRandom(_seed, 4, 61).Range(0.85f, 1.15f));
             _worker.Hit += () => _onThrow?.Invoke();
+            _worker.Beat += () => { if (_worker.Visible) Audio.GameAudio.Beat(Building.WorkerId, _worker.Motion, Position + WorkPlace(), _worker.Tempo); };
             holder.AddChild(_worker);
             AddChild(holder);
         }
@@ -610,6 +611,9 @@ public partial class BuildingView : Node2D
         (_working, _fire, _table) = (busy && (here || Building.Def.Worker is null) && !Building.IsTaken, fire, Building.Def.Table > 0 && Building.InputTotal > 0 && !Building.IsTaken);
         if (_firstSync) _life?.StartAtOnce(_working, _fire);
     }
+
+    /// <summary>Det arbetaren utanför huset syns göra, eller null när ingen syns där.</summary>
+    public string? WorkerMotion => _worker is { Visible: true } && Building.CurrentRecipe >= 0 ? _worker.Motion : null;
 
     private bool _working, _fire, _table;
 
