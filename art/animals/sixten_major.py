@@ -16,6 +16,7 @@ import math
 from people.docka import Pose, Rorelse
 from people.dockstil import Duk, morkare, oval
 from people.rorelser import nyckla
+from animals.vyer import storre
 
 TAU = math.tau
 GRA, RAND, VIT, HALSDUK = "katt_gra", "katt_rand", "katt_vit", "mossgront"
@@ -96,29 +97,31 @@ def _sitter(docka, huvud):
           {"vila": Rorelse(se_sig_om, 40, fart=6), "stirra": Rorelse(stirra, 48, fart=6)}, 70, arbete="vila", slag="vila", skugga=58, skugga_x=-4)
 
 
-def _ansikte(c: Duk, halsduk=True):
-    """Sixten framifrån: samma ansikte som i porträttet. Hakan i (0, 0)."""
-    c.form([(-17, -22), (-17, -38, 1), (-6, -29)], GRA, 1.5, skugga=0)
-    c.form([(17, -22), (17, -38, 1), (6, -29)], GRA, 1.5, skugga=0)
+def ansikte(c: Duk, k=1.0):
+    """Sixten framifrån: samma ansikte som i porträttet. Hakan i (0, 0), k gånger så stort."""
+    def f(points, *arg, **kw):
+        return c.form(storre(points, k), *arg, **kw)
+    f([(-17, -22), (-17, -38, 1), (-6, -29)], GRA, 1.5, skugga=0)
+    f([(17, -22), (17, -38, 1), (6, -29)], GRA, 1.5, skugga=0)
     for s in (-1, 1):
-        c.form([(s * 14.6, -26), (s * 14.8, -33, 1), (s * 9, -28.4)], "hud_rod", 0.5, skugga=0)
-    q = c.form([(0, -30), (12, -28), (19, -18), (17, -7), (8, -1), (0, 0), (-8, -1), (-17, -7), (-19, -18), (-12, -28)], GRA, 1.7, skugga=0.16)
+        f([(s * 14.6, -26), (s * 14.8, -33, 1), (s * 9, -28.4)], "hud_rod", 0.5, skugga=0)
+    q = f([(0, -30), (12, -28), (19, -18), (17, -7), (8, -1), (0, 0), (-8, -1), (-17, -7), (-19, -18), (-12, -28)], GRA, 1.7, skugga=0.16)
     with c.klipp(q):
-        _rand(c, [(0, -31), (0, -22)], [(-5.5, -30), (-4.5, -23.5)], [(5.5, -30), (4.5, -23.5)], [(-20, -14), (-13, -13)], [(20, -14), (13, -13)], bredd=2.3)
-        c.yta(oval(0, -5, 8.5, 6), VIT)
+        _rand(c, *(storre(r, k) for r in ([(0, -31), (0, -22)], [(-5.5, -30), (-4.5, -23.5)], [(5.5, -30), (4.5, -23.5)], [(-20, -14), (-13, -13)], [(20, -14), (13, -13)])), bredd=2.3 * k ** 0.5)
+        c.yta(oval(0, -5 * k, 8.5 * k, 6 * k), VIT)
     c.ink(q, closed=True, width=1.4, amp=0.4)
 
 
-def _blick(c: Duk):
+def blick(c: Duk, k=1.0):
     for s in (-1, 1):
-        c.form([(s * 3.4, -15), (s * 7.6, -17.4), (s * 12.2, -15.4), (s * 8, -11.6)], "halmgult", 1.0, skugga=0)
-        c.band([(s * 7.8, -16.4), (s * 7.8, -12.8)], 1.5, "blck", 0.2)
-        c.strek([(s * 2.8, -15.4), (s * 7.6, -17.4), (s * 13, -15.8)], 1.9)
-    c.form([(-2.6, -9.4), (2.6, -9.4), (0, -6.6)], "hud_rod", 0.8, skugga=0)
-    c.strek([(-3.6, -3.2), (0, -5), (3.6, -3.2)], 1.0)
+        c.form(storre([(s * 3.4, -15), (s * 7.6, -17.4), (s * 12.2, -15.4), (s * 8, -11.6)], k), "halmgult", 1.0, skugga=0)
+        c.band(storre([(s * 7.8, -16.4), (s * 7.8, -12.8)], k), 1.5, "blck", 0.2)
+        c.strek(storre([(s * 2.8, -15.4), (s * 7.6, -17.4), (s * 13, -15.8)], k), 1.9 * k ** 0.5)
+    c.form(storre([(-2.6, -9.4), (2.6, -9.4), (0, -6.6)], k), "hud_rod", 0.8, skugga=0)
+    c.strek(storre([(-3.6, -3.2), (0, -5), (3.6, -3.2)], k), 1.0)
     for s in (-1, 1):
-        c.strek([(s * 8, -7), (s * 22, -9)], 0.6, opacity=0.6)
-        c.strek([(s * 8, -5), (s * 21, -4)], 0.6, opacity=0.6)
+        c.strek(storre([(s * 8, -7), (s * 22, -9)], k), 0.6, opacity=0.6)
+        c.strek(storre([(s * 8, -5), (s * 21, -4)], k), 0.6, opacity=0.6)
 
 
 def _blund(c: Duk):
@@ -148,8 +151,8 @@ def _fram(docka):
 
     def huvud(c):
         with c.group("translate(0 -34)"):
-            _ansikte(c)
-            _blick(c)
+            ansikte(c)
+            blick(c)
 
     def duk(c):
         c.form([(-13, -37), (0, -33), (13, -37), (13, -31), (0, -26.5), (-13, -31)], HALSDUK, 1.3)
@@ -216,8 +219,8 @@ def _kikar(docka):
 
     def huvud(c):
         c.form([(-12, -4), (0, -1), (12, -4), (13, 2), (0, 5), (-13, 2)], HALSDUK, 1.2)
-        _ansikte(c)
-        _blick(c)
+        ansikte(c)
+        blick(c)
 
     def kika(p, t):
         ut = nyckla(t, (0, 0.0), (0.42, 0.0), (0.5, 1.0), (0.86, 1.0), (0.9, 0.0), (1, 0.0))

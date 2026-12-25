@@ -238,7 +238,13 @@ public partial class Mascot : Node2D
 
     private bool Walkable(TilePoint p) => _map.Inside(p) && _map.IsWalkable(p, MoveClass.Foot);
 
-    private float Speed => (IsCat, _pace) switch
+    /// <summary>Det sista stycket fram till det hen smyger sig på.</summary>
+    private const float StalkFrom = WorldView.Tile * 1.7f;
+
+    /// <summary>Sixten smyger den sista biten till en plats där han ska huka.</summary>
+    private bool Stalks => IsCat && _scout is null && Post?.Pose == MascotPose.Crouch && !_stuck && _to.DistanceTo(Post.At) < StalkFrom;
+
+    private float Speed => Stalks ? 40 : (IsCat, _pace) switch
     {
         (true, MascotPace.Walk) => 72,
         (true, MascotPace.Trot) => 155,
@@ -248,8 +254,33 @@ public partial class Mascot : Node2D
         _ => 335,
     };
 
+    /// <summary>Åt vilket håll hen går: mot vägen en bit fram, så att svängen börjar strax före hörnet.</summary>
+    private Vector2 _way;
+
+    private Vector2 Ahead()
+    {
+        var moved = _to - _from;
+        // Simuleringen leder: bara det steg som togs är känt
+        if (_route.Count == 0) return _way == Vector2.Zero ? moved : _way.Lerp(moved, 0.6f);
+        float left = Mathf.Max(28, (_scout is null ? Speed : Hurry) * 0.24f);
+        var at = _to;
+        foreach (var p in _route)
+        {
+            float d = at.DistanceTo(p);
+            at = at.MoveToward(p, left);
+            if ((left -= d) <= 0) break;
+        }
+        return at - _from;
+    }
+
     /// <summary>Ett steg på vägen. Anropas en gång per tick.</summary>
     public void Step()
+    {
+        Move();
+        _way = _from == _to ? Vector2.Zero : Ahead();
+    }
+
+    private void Move()
     {
         _from = _to;
         _liftFrom = _lift;
@@ -302,8 +333,8 @@ public partial class Mascot : Node2D
         if (_from != _to)
         {
             Figure(IsCat ? "sixten" : "major");
-            _doll.Play(_pace switch { MascotPace.Run => "spring", MascotPace.Trot => "lunka", _ => "ga" });
-            _doll.Face(new Vector2(_to.X - _from.X, 0));
+            _doll.Play(Stalks ? "smyg" : _pace switch { MascotPace.Run => "spring", MascotPace.Trot => "lunka", _ => "ga" });
+            _doll.Face(_way);
         }
         else if (IsThere || IsLed) Pose();
         _doll.Advance(seconds, moved / _doll.Scale.X);

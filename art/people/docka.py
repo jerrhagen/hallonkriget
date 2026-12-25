@@ -113,6 +113,7 @@ class Figur:
     gang: str = ""               # egen gångart, annars ga_<hall> eller ga
     skugga: float = 40           # skuggans bredd på marken
     skugga_x: float = 0          # skuggans mitt i sidled
+    skugga_rakt: tuple = ()      # skuggan framifrån och bakifrån när den är en annan än från sidan: (bredd, höjd, mitt i höjdled)
     mes: bool = False            # har alltid bärmesen på ryggen, inte bara när hen bär
 
 
@@ -354,6 +355,8 @@ class Rigg:
                 d["gang"] = f.gang
             if f.mes:
                 d["mes"] = True
+            if f.skugga_rakt:
+                d["skugga_rakt"] = list(f.skugga_rakt)
             if f.barn:
                 d["barn"] = f.barn
             ut["figurer"][n] = d
@@ -431,17 +434,22 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
     if skugga:
         img, px, py = rigg.bild("skugga")
         k = f.skugga / 100 / ZOOM
-        _klistra(ut, img, _mul(_mul(bas, (k, 0, 0, k, f.skugga_x, -1)), (1, 0, 0, 1, -px, -py)), 1.0)
+        lage = (k, 0, 0, k, f.skugga_x, -1)
+        if vy != "sida" and f.skugga_rakt:
+            b, h, y = f.skugga_rakt
+            lage = (b / 100 / ZOOM, 0, 0, h / 26 / ZOOM, 0, y)
+        _klistra(ut, img, _mul(_mul(bas, lage), (1, 0, 0, 1, -px, -py)), 1.0)
     for plats in ordning:
         if plats.startswith("barn"):
             for b in f.barn:
                 if b["plats"] == plats:
                     ben = _mul(bas, p.matris(b["ben"]))
-                    m = _mul(ben, lokal(b["x"], b["y"], 0, 1, 1))
+                    # Framifrån och bakifrån säger benet precis var den sitter
+                    m = _mul(ben, lokal(b["x"], b["y"], 0, 1, 1)) if vy == "sida" else ben
                     br = _hitta(riggar, b["figur"])
                     barnror = b["rorelser"].get(rorelse, b["rorelser"]["*"])
                     barnsk = br.rorelser[br.figurer[b["figur"]].skelett][barnror]
-                    _rita(ut, br, b["figur"], "sida", barnror, int(bild / r.bilder * barnsk.bilder), m, None, riggar, skugga=False)
+                    _rita(ut, br, b["figur"], vy, barnror, int(bild / r.bilder * barnsk.bilder), m, None, riggar, skugga=False)
             continue
         spec = delar.get(f"{plats}:{r.humor}") if r.humor else None
         spec = spec or delar.get(plats)

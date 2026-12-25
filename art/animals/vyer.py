@@ -1,0 +1,149 @@
+"""
+Djuren och ekipagen framifrån och bakifrån: det som är gemensamt för dem alla.
+
+Sidovyn tittar åt höger. När djuret vänder sig nedåt i bilden är det sidan mot oss, ben1 och ben3, som hamnar till vänster
+(x < 0), och när det vänder sig uppåt hamnar de till höger. Då går samma ben fram i samma ögonblick före och efter en sväng.
+
+Kroppen är längre än den är bred. Det som är längre bort från oss ritas några enheter högre upp: DJUP för en katt, mer för en
+ko. Foten som sätts fram kommer mot oss och hamnar längre ner i bilden, så benet blir längre och kortare i stället för att
+svänga.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from people.docka import Pose, Rorelse
+from people.rorelser import nyckla
+
+TAU = math.tau
+
+
+@dataclass
+class Rakt:
+    """vyer: "fram" och "bak" -> (delar, ordning), som i djur.docka. skugga: (bredd, höjd, mitt i höjdled)."""
+    vyer: dict = field(default_factory=dict)
+    skugga: tuple = ()
+
+
+def ledat(delar: dict) -> dict:
+    """del -> (förälder, vridpunkt, ...) blir ben -> (förälder, x, y) räknat från förälderns vridpunkt."""
+    ut = {}
+    for k, (far, pivot, *_r) in delar.items():
+        fx, fy = delar[far][1] if far else (0, 0)
+        ut[k] = (far, pivot[0] - fx, pivot[1] - fy)
+    return ut
+
+
+def haller(sida, rakt):
+    """En rörelse från alla håll: sida(p, t) i sidovyn och rakt(p, t) framifrån och bakifrån (p.vy säger vilket)."""
+    def rita(p: Pose, t: float):
+        (sida if p.vy == "sida" else rakt)(p, t)
+    rita.rakt = True
+    return rita
+
+
+def rorelserna_rakt(rorelser: dict[str, Rorelse]) -> None:
+    """De rörelser som inte är ritade framifrån visas från sidan."""
+    for r in rorelser.values():
+        if not getattr(r.rita, "rakt", False):
+            r.vyer = ("sida",)
+
+
+def hall(p: Pose) -> int:
+    """1 framifrån, -1 bakifrån: det som går framåt går neråt i bilden, eller uppåt."""
+    return 1 if p.vy == "fram" else -1
+
+
+def vanster(p: Pose, ben: str) -> int:
+    """-1 för benen till vänster i bild, 1 för dem till höger."""
+    return -hall(p) if ben in ("ben1", "ben3") else hall(p)
+
+
+TRAV = {"ben1": 0, "ben4": 0, "ben2": 0.5, "ben3": 0.5}
+SKRITT = {"ben3": 0, "ben1": 0.25, "ben4": 0.5, "ben2": 0.75}
+
+
+def fot(p: Pose, ben: str, fram: float, upp: float = 0.0, ut: float = 0.0) -> None:
+    """fram: hur långt fram foten är, -1 till 1 gånger benets del. upp: hur mycket benet viks. ut: grader utåt."""
+    p.skala(ben, 1, max(0.05, 1 + hall(p) * fram - upp))
+    p.vrid(ben, -vanster(p, ben) * ut)
+
+
+def gang(U=0.16, lyft=0.24, vagg=2.0, sid=1.2, hopp=0.0, faser=None, inat=3.0, rump=0.0, nick=0.0, mer=None):
+    """
+    Gång och trav. U är hur mycket benet sträcks och kortas av steget, lyft hur mycket det viks, vagg hur kroppen vaggar
+    (grader), sid hur långt den går i sidled, inat hur mycket fötterna korsar in under kroppen, rump hur bakdelen vickar
+    mot resten och nick hur huvudet går upp och ner. mer(p, t) lägger till det som är djurets eget.
+    """
+    faser = faser or TRAV
+
+    def rita(p: Pose, t: float):
+        for k, f0 in faser.items():
+            f = TAU * (t + f0)
+            sving = max(0.0, -math.sin(f))
+            fot(p, k, U * math.cos(f), lyft * sving, -inat * (0.4 + 0.6 * sving))
+        # Tyngden ligger över det framben som är i marken
+        over = math.sin(TAU * (t + faser["ben1"])) * vanster(p, "ben1")
+        rot = next(iter(p.b))
+        p.lagg(rot, vagg * over * 0.5, sid * over, -hopp * abs(math.sin(TAU * t * 2)))
+        if "hoft" in p.b:
+            p.lagg("hoft", -rump * over, 0, 0)
+        p.lagg("huvud", -vagg * over * 0.6, -0.4 * sid * over, nick * math.sin(TAU * t * 2 + 1))
+        if mer:
+            mer(p, t)
+    return rita
+
+
+def sprang(U=0.3, hopp=8.0, lyft=0.42, gung=0.06, mer=None):
+    """Språng: frambenen parvis, bakbenen parvis, och kroppen i en båge emellan."""
+    def rita(p: Pose, t: float):
+        for k, d in (("ben1", 0.0), ("ben2", 0.09), ("ben3", 0.46), ("ben4", 0.55)):
+            g = TAU * (t + d)
+            fot(p, k, U * math.cos(g), lyft * max(0.0, -math.sin(g)), 5 if k in ("ben3", "ben4") else -2)
+        rot = next(iter(p.b))
+        luft = max(0.0, math.sin(TAU * t + 1.2))
+        p.lagg(rot, 0, 0, -hopp * luft)
+        # Ryggen gungar: bakdelen går upp när frambenen tar emot
+        a = math.sin(TAU * t + 0.6)
+        if "hoft" in p.b:
+            p.lagg("hoft", 0, 0, -3.5 * a)
+        p.skala(rot, 1 - gung * a * 0.5, 1 + gung * a)
+        p.lagg("huvud", 0, 0, 2.5 * a)
+        if mer:
+            mer(p, t)
+    return rita
+
+
+def sta(titt=1.0, andas=0.6, mer=None):
+    """Står och tittar åt ena hållet en gång per varv."""
+    def rita(p: Pose, t: float):
+        a = nyckla(t, (0, 0), (0.3, 0), (0.4, 1), (0.6, 1), (0.7, 0))
+        p.lagg("huvud", 3 * titt * a, 2.2 * titt * a, andas * math.sin(TAU * t))
+        if mer:
+            mer(p, t)
+    return rita
+
+
+def beta(ned: float, tugg=1.2, mer=None):
+    """Huvudet nere i gräset: rakt ner i bild, framför benen."""
+    def rita(p: Pose, t: float):
+        n = nyckla(t, (0, 0), (0.15, 1), (0.85, 1), (1, 0))
+        p.lagg("huvud", tugg * math.sin(TAU * t * 5) * n, 0, (ned + tugg * math.sin(TAU * t * 5 + 1)) * n)
+        if mer:
+            mer(p, t)
+    return rita
+
+
+def storre(points, k: float):
+    """Samma punkter, k gånger så stora, så att linjerna behåller sin tjocklek."""
+    return [(p[0] * k, p[1] * k, *p[2:]) for p in points]
+
+
+def flytta(points, dx: float, dy: float):
+    return [(p[0] + dx, p[1] + dy, *p[2:]) for p in points]
+
+
+def par(points):
+    """En halv form, uppifrån och ner på högra sidan: svaret är hela, med den vänstra sidan speglad."""
+    return [*points, *((-p[0], *p[1:]) for p in reversed(points) if abs(p[0]) > 0.01)]
