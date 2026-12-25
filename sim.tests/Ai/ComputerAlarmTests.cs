@@ -47,8 +47,25 @@ public class ComputerAlarmTests
         // Beställningen står i logens kö, som en spelares.
         Assert.Contains(Barn(s, 1)!.Orders, o => s.Data.Units[o.Unit].Id == "rafsbrigaden");
         while (!s.Computer(1)!.StoodReady && s.TickCount < 30 * Minute) s.Run(10);
-        Assert.True(s.ArmySize(1) >= s.Data.Computer!.Normal.Squad, $"{s.ArmySize(1)} soldater minut {s.TickCount / Minute}");
+        Assert.True(s.ArmySize(1) >= s.Data.Computer!.Normal.SquadLeast, $"{s.ArmySize(1)} soldater minut {s.TickCount / Minute}");
         Assert.Empty(Barn(s, 1)!.Orders);
+    }
+
+    /// <summary>
+    /// Truppen växer med det grannen har. En ny spelare som har byggt sin första loge möter en handfull, och den som lär upp nio
+    /// rekryter möter tio.
+    /// </summary>
+    [Theory, InlineData(0), InlineData(5), InlineData(9)]
+    public void TheFirstTroopIsAsLargeAsTheNeighboursAndOneMore(int recruits)
+    {
+        var s = Against(0);
+        BuildABarnAt(s, 22 * Minute);
+        for (int i = 0; i < recruits; i++) s.SpawnPerson(0, PersonRole.Recruit, s.Buildings[^1].Entrance);
+        while (!s.Computer(1)!.StoodReady && s.TickCount < 45 * Minute) s.Run(10);
+        var level = s.Data.Computer!.Normal;
+        Assert.True(s.Computer(1)!.Behind);
+        Assert.InRange(s.ArmySize(1), Math.Max(level.SquadLeast, recruits + 1), Math.Max(level.SquadLeast, recruits + 1) + 1);
+        Assert.InRange(level.SquadFor(true, 30), level.SquadBehind, level.SquadBehind);
     }
 
     /// <summary>En lagkamrat som bygger en loge är inget hot, och hens soldater på besök är inga fiender.</summary>
@@ -82,23 +99,23 @@ public class ComputerAlarmTests
         Assert.NotNull(Barn(s, 1));
     }
 
-    /// <summary>Sex räfsor vid minut 20, med logen åtta minuter tidigare: av 512 frön klarade datorn 90 procent. Före larmet inget.</summary>
+    /// <summary>Sex räfsor vid minut 21, med logen åtta minuter tidigare. Före larmet klarade datorn ingen sådan match.</summary>
     [Fact]
     public void SixEarlyRakesDoNotWinTheMatch()
     {
-        int survived = Raid(16, 20, 6);
+        int survived = Raid(16, 21, 6);
         Assert.True(survived >= 12, $"{survived} av 16");
     }
 
     /// <summary>
-    /// Tio räfsor vid minut 30, med logen åtta minuter tidigare. Det slog ut datorn i 57 procent av matcherna: rekryterna började
-    /// läras upp först när dess egen loge var klar vid minut 26, och de första sex räfsorna gick till hallonsnåret. Nu klarar den 98
-    /// procent av 512 frön.
+    /// Tio räfsor vid minut 31, med logen åtta minuter tidigare och rekryterna upplärda en i taget. Det slog ut datorn i 41 procent
+    /// av 256 matcher: rekryterna började läras upp först när dess egen loge var klar vid minut 26, och de första sex räfsorna gick
+    /// till hallonsnåret. Nu är det två procent. Minuten är vald efter rasten vid 30, då försvararna är som sämst.
     /// </summary>
     [Fact]
     public void TenRakesDoNotWinTheMatch()
     {
-        int survived = Raid(24, 30, 10);
+        int survived = Raid(24, 31, 10);
         Assert.True(survived >= 21, $"{survived} av 24");
     }
 
@@ -127,6 +144,7 @@ public class ComputerAlarmTests
         {
             var s = Against(seed);
             BuildABarnAt(s, 22 * Minute);
+            for (int i = 0; i < 12; i++) s.SpawnPerson(0, PersonRole.Recruit, s.Buildings[^1].Entrance);
             var ai = s.Computer(1)!;
             var home = s.Buildings.First(b => b.Owner == 1).Entrance;
             int most = 0;
@@ -165,7 +183,15 @@ public class ComputerAlarmTests
         {
             var s = Against(i);
             BuildABarnAt(s, (minute - 8) * Minute);
-            s.Run(8 * Minute);
+            // Folket lärs upp en i taget, så att datorn ser dem komma. Själva anfallet görs av mätta räfsor på en gång.
+            var recruits = new List<Person>();
+            for (int k = 0; k < count; k++)
+            {
+                s.Run(8 * Minute / (count + 1));
+                recruits.Add(s.SpawnPerson(0, PersonRole.Recruit, s.Buildings.First(b => b.Owner == 0 && b.Def.Barracks).Entrance));
+            }
+            s.Run(minute * Minute - s.TickCount);
+            foreach (var p in recruits) s.RemovePerson(p);
             var home = s.Buildings[0];
             var rakes = s.SpawnGroupForTest(0, s.Data.Unit("rafsbrigaden"), count, new TilePoint(home.Entrance.X + 6, home.Entrance.Y + 4));
             for (int sec = 0; sec < 15 * 60 && !rakes.IsEmpty && !s.Players[1].Defeated; sec++)

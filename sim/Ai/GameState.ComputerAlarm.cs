@@ -3,6 +3,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Data;
 using Hallonkriget.Sim.Determinism;
 using Hallonkriget.Sim.Map;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim;
 
@@ -23,7 +24,7 @@ public sealed partial class GameState
     private bool StandReady(Player player, ComputerState ai, ComputerPlan plan, DifficultyPlan level, Building home)
     {
         if (ai.StoodReady || level.Squad == 0) return false;
-        int own = ArmySize(player.Id), squad = level.SquadFor(ai.Behind);
+        int own = ArmySize(player.Id), squad = SquadWanted(player.Id, ai, level);
         var barn = NearestOwn(player.Id, b => b.Def.Barracks && b.Stage == BuildingStage.Done);
         if (own >= squad)
         {
@@ -34,8 +35,28 @@ public sealed partial class GameState
         if (!SeesArms(player.Id, level)) return false;
         if (NearestOwn(player.Id, b => b.Def.Barracks) is null && StepsToBarn(player, ai, plan) >= BehindSteps) ai.Behind = true;
         if (barn is null || !HasArmoury(player)) CallToArms(player, ai, level, home);
-        if (barn is not null) OrderSquad(barn, level.SquadFor(ai.Behind) - own);
+        if (barn is not null) OrderSquad(barn, SquadWanted(player.Id, ai, level) - own);
         return true;
+    }
+
+    /// <summary>
+    /// Truppen växer med det grannen har: soldaterna och de rekryter som väntar på något att hålla i. En nybörjare med fyra räfsor
+    /// möter en handfull, och den som samlar tio möter tolv. Förut var den lika stor mot båda, och då stod åtta man i hallonsnåret
+    /// strax efter det att en ny spelare hade byggt sin första loge.
+    /// </summary>
+    private int SquadWanted(byte player, ComputerState ai, DifficultyPlan level)
+    {
+        int most = 0;
+        foreach (var rival in _players)
+            if (AreEnemies(player, rival.Id) && !rival.Defeated) most = IntMath.Max(most, ArmySize(rival.Id) + RecruitsOf(rival.Id));
+        return level.SquadFor(ai.Behind, most);
+    }
+
+    private int RecruitsOf(byte player)
+    {
+        int n = 0;
+        foreach (var p in _people) if (p.Owner == player && p.Role == PersonRole.Recruit) n++;
+        return n;
     }
 
     /// <summary>Så många steg ska vara kvar till logen i byggordningen för att gården ska vara överrumplad, ungefär en minut per steg.</summary>
@@ -78,7 +99,7 @@ public sealed partial class GameState
     /// </summary>
     private bool WantsEarlyRecruits(Player player, ComputerState ai, DifficultyPlan level) =>
         ai.Behind && NearestOwn(player.Id, b => b.Def.Barracks) is { Stage: BuildingStage.Construction }
-        && MissingWorker(player.Id, _ => true) is null && RecruitsComing(player.Id) + ArmySize(player.Id) < level.SquadFor(true);
+        && MissingWorker(player.Id, _ => true) is null && RecruitsComing(player.Id) + ArmySize(player.Id) < SquadWanted(player.Id, ai, level);
 
     /// <summary>Så många portioner ska finnas på gården innan en rekryt till lärs upp när det är bråttom.</summary>
     private const int SquadFood = 5;

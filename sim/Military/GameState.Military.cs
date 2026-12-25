@@ -864,7 +864,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Tar bort personen ur spelet, i slutet av ticket så att ingen lista ändras medan den gås igenom.</summary>
-    private void RemovePerson(Person p)
+    internal void RemovePerson(Person p)
     {
         LeaveGroup(p);
         if (!_leaving.Contains(p.Id)) _leaving.Add(p.Id);
