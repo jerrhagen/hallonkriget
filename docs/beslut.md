@@ -15,6 +15,12 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## Arons synpunkter 25 december 2026: filmer med ljud, och sten för grunden
+
+**Filmer med ljud.** Aron fick hörprovet för F31 som en ljudfil och skrev: "föredrar mycket om jag kan få videos med ljud istället, så jag kan se på bild och animationer vad ljudet ska matcha. Överlag får videor du skickar gärna spelas in med ljud." Det gäller från och med nu och står i `docs/arbetssatt.md`.
+
+**Ska ett hus i backe kosta mer sten?** Aron frågade om det ger värde: det kunde göra placeringen till ett val, men kanske rubbar det balansen. Den styrande sessionens svar, som gäller tills Aron säger annat: inte i den första utgåvan. I dag kostar en backe ingenting (jämningen räknas av från husets eget arbete, se Kuperad terräng, F16), och det är för brant först där det står ett rött kryss. Bygglandet inom tjugo rutor från stugan är redan uppmjukat, så en avgift på bara de brantaste lägena skulle sällan märkas, och en avgift på alla backar skulle träffa nybörjaren, som har nio stenar från början och som femte speltestet visade är för långsam redan nu. Den skulle också göra startplatserna olika goda efter hur kuperat det är intill dem, och datorn måste lära sig väga den. Frågan står på provlistan till Aron: har han spelat och saknar valet, är det ett tal i `data/` (sten per höjdsteg över en gräns) som balansen mäter på de två mest kuperade kartorna.
+
 ## Arons synpunkter 25 december 2026: husen i backe (F32)
 
 Aron såg avsatserna kring husen i backe (stödmuren, den skurna slänten och trappan från kullarnas andra och tredje del) och skrev:
