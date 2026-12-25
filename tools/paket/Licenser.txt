@@ -3,7 +3,7 @@ En del av ljuden är inspelade av andra, och typsnitten är ritade av andra, som
 
 
 LJUDEN
-De här är klippta och blandade med annat, och får användas om den som gjorde dem nämns. Övriga inspelningar är fria.
+De här är klippta, omstämda eller blandade med annat, och får användas om den som gjorde dem nämns. Övriga inspelningar är fria.
 Alla källor: https://github.com/jerrhagen/hallonkriget/blob/main/art/ljud/KALLOR.md
 
 {ljud}
