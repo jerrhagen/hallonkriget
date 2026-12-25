@@ -621,7 +621,7 @@ def slagen_kolla(p: Pose, t: float, n: int):
     v = nyckla(t, (0, 0.0), (0.16, 1.0), (0.66, 1.0), (0.80, 0.0), (1.0, 0.0))
     if p.vy == "sida":
         b = 1 - 2 * v
-        p.skala("huvud", b if abs(b) > 0.35 else math.copysign(0.35, b), 1)
+        p.skala("huvud", b if abs(b) > 0.6 else math.copysign(0.6, b), 1)
         p.vrid("huvud", 27 - 19 * v)
         p.vrid("hatt", 7 - 7 * v)
     else:
@@ -634,7 +634,7 @@ def snegla(sida: int):
         v = nyckla(t, (0, 0.0), (0.16, 1.0), (0.74, 1.0), (0.88, 0.0), (1.0, 0.0))
         if p.vy == "sida":
             b = 1 - 2 * v
-            p.skala("huvud", b if abs(b) > 0.35 else math.copysign(0.35, b), 1)
+            p.skala("huvud", b if abs(b) > 0.6 else math.copysign(0.6, b), 1)
             p.vrid("huvud", 2 * v)
         else:
             p.lagg("huvud", 5 * sida * v, 4.0 * sida * v, 0)
