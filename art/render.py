@@ -60,6 +60,7 @@ ASSETS = [
     ("vilt", "vilt.vilt"),
     ("gomt", "gomt.figurer"),
     ("gomt", "gomt.bilder"),
+    ("gomt", "gomt.mejeribil"),
     ("ui", "ui.symboler"),
     ("ui", "ui.pekare"),
     ("ui", "ui.material"),
