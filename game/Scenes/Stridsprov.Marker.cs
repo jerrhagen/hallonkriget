@@ -12,8 +12,8 @@ namespace Hallonkriget.Game;
 /// Folk som märker vad som händer (Notices och PersonView.Marker.cs):
 ///
 ///     --visa=marker_regn       en skur drar över folket från båda gårdarna: några står, och några går förbi
-///     --visa=marker_strid      tre mot tre (--flytta=1.5,0) med folk från båda gårdarna runt omkring, tills den ena sidan går hem
-///     --visa=marker_taget      grannen tar boden medan folket ser på
+///     --visa=marker_strid      tre mot tre (--zoom=1.55 --flytta=1.5,0) med folk från båda gårdarna runt omkring, tills den ena sidan går hem
+///     --visa=marker_taget      grannen tar boden medan folket ser på (--zoom=1.4 --flytta=3,-2.2)
 ///
 /// --smasaker skriver ut varje gest. Bygget som blir färdigt finns i Vyprov (--scen=bygge).
 /// </summary>
@@ -42,6 +42,7 @@ public partial class Stridsprov
                 break;
             case "marker_strid":
                 Duel(("rafsbrigaden", 3, 3), ("rafsbrigaden", 3, 3), mood: 45);
+                // Närmare än så, och den som vinner ger sig på dem också
                 Bystander(0, -1, -1, "kokerska");
                 Bystander(0, -1, 1);
                 Bystander(0, -2, 0, "bagare");
