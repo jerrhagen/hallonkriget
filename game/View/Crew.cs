@@ -18,6 +18,9 @@ public sealed class Crew
     /// <summary>Världspixlar per tick: en hantlangare går lugnt mellan sysslorna och klättrar långsammare.</summary>
     private const float Walk = 7.5f, Climb = 5;
 
+    /// <summary>Så många tick står de kvar och ser på det färdiga huset, om de inte har något annat att göra: de hinner räta på ryggen.</summary>
+    private const int Proud = 46;
+
     private sealed class Builder
     {
         public Vector2 At;
@@ -55,7 +58,7 @@ public sealed class Crew
     public void Finished(int building, int tick)
     {
         foreach (var b in _builders.Values)
-            if (b.Site == building) b.Admires = tick + 26;
+            if (b.Site == building) b.Admires = tick + Proud;
     }
 
     /// <summary>

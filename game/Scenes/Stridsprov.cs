@@ -24,7 +24,7 @@ namespace Hallonkriget.Game;
 ///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
-/// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten, --flytta=x,y rutor från
+/// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten (striden: där flest slåss), --flytta=x,y rutor från
 /// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna,
 /// --smasaker skriver ut varje småsak den som väntar gör, med ticket och var i fönstret (Fidgets).
 /// </summary>
@@ -59,7 +59,7 @@ public partial class Stridsprov : Node2D
         // Arméerna behöver mer plats än de små slagen, och ingen gränsmur tvärs igenom.
         if (IsArmyScene(scene)) Middle = new(31, 24);
         if (args.TryGetValue("sekunder", out var playFor)) _playFor = Number(playFor);
-        _match = Empty(ShowsPlanned(scene));
+        _match = Empty(ShowsPlanned(scene), args.TryGetValue("fro", out var seed) ? ulong.Parse(seed) : 1);
         if (scene.StartsWith("riktningar")) Middle = Flattest();
         if (args.GetValueOrDefault("visa") == "matt") Uppvisning.Fill(_match, "klara");
         Clear(args.GetValueOrDefault("visa") == "matt" ? 9 : 14, 9);
@@ -87,6 +87,8 @@ public partial class Stridsprov : Node2D
             case var growth when GrowthScene(growth): break;
             case var wheels when WheelScene(wheels): break;
             case var fight when FightScene(fight): break;
+            case var tricks when FlourishScene(tricks, args): break;
+            case var noticed when NoticeScene(noticed): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
@@ -124,14 +126,16 @@ public partial class Stridsprov : Node2D
         var shift = args.GetValueOrDefault("flytta", "0,0").Split(',').Select(Number).ToArray();
         AddChild(_camera = new Camera2D { Zoom = new Vector2(zoom, zoom), Position = WorldView.TileCenter(Middle) + new Vector2(shift[0], shift[1]) * WorldView.Tile });
         // Provet med riktningarna ska stå mitt i bild, hur högt ängen än ligger
-        if (scene.StartsWith("riktningar")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
+        if (scene.StartsWith("riktningar") || scene.StartsWith("konster") || scene.StartsWith("marker")) _camera.Position = Lay.Point(WorldView.TileCenter(Middle)) + new Vector2(shift[0], shift[1] - 0.25f) * WorldView.Tile;
         if (args.ContainsKey("smasaker"))
             Fidgets.Watch = (doll, motion, at) =>
             {
-                var seen = (at - _camera.Position) * zoom + new Vector2(640, 360);
+                var seen = (Lay.Point(at) - _camera.Position) * zoom + new Vector2(640, 360);
                 if (new Rect2(0, 0, 1280, 720).HasPoint(seen)) GD.Print($"småsak {State.TickCount} {doll.Figure.Name} {motion} {seen.X:F0},{seen.Y:F0} {(doll.Mirrored ? "vänster" : "höger")} {doll.View}");
             };
+        CountFlourishes(args, zoom);
         AddPaper();
+        AddSign();
         if (args.ContainsKey("akning")) PlanRide();
         if (args.TryGetValue("skarmbild", out var shot)) _screenshot = shot;
         if (args.TryGetValue("filma", out var film)) _film = int.Parse(film);
@@ -346,18 +350,29 @@ public partial class Stridsprov : Node2D
         Attack(f, a);
     }
 
+    /// <summary>--folj=striden: kameran glider dit där flest slåss tätt ihop.</summary>
+    private void FollowFight(float delta)
+    {
+        var fighting = State.People.Where(p => p.Unit >= 0 && p.Foe >= 0 && p.CombatTicks > 0).Select(p => WorldView.TileCenter(p.Tile)).ToList();
+        if (fighting.Count == 0) return;
+        var clusters = fighting.Select(at => fighting.Where(o => o.DistanceTo(at) < WorldView.Tile * 2.2f).ToList());
+        var most = clusters.MaxBy(c => c.Count)!;
+        var middle = Lay.Point(most.Aggregate(Vector2.Zero, (a, b) => a + b) / most.Count) - new Vector2(0, WorldView.Tile * 0.25f);
+        _camera.Position = _camera.Position.Lerp(middle, 1 - Mathf.Exp(-delta * 0.8f));
+    }
+
     // ---- Uppställningen ----
 
     private static TilePoint At(int dx, int dy) => new(Middle.X + dx, Middle.Y + dy);
 
     /// <summary>En match utan datorspelare. En sparfil är det enda sättet att få en sådan.</summary>
-    private static LocalMatch Empty(bool everything)
+    private static LocalMatch Empty(bool everything, ulong seed = 1)
     {
         var data = GameFiles.LoadData(everything);
         var map = GameFiles.LoadMap("grannarna");
-        var setup = MatchSetup.OnMap(1, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false));
+        var setup = MatchSetup.OnMap(seed, map, data, new PlayerSetup(Faction.Torpet, false), new PlayerSetup(Faction.Storgarden, false));
         var path = Path.Combine(OS.GetUserDataDir(), $"stridsprov_{OS.GetProcessId()}.sparat");
-        File.WriteAllBytes(path, new SimReplay(1, map, setup.Players, data.Fingerprint).ToBytes());
+        File.WriteAllBytes(path, new SimReplay(seed, map, setup.Players, data.Fingerprint).ToBytes());
         var match = LocalMatch.Load(path, data);
         File.Delete(path);
         return match;
@@ -448,11 +463,14 @@ public partial class Stridsprov : Node2D
         OrderHome();
         if (_ridden is not null && Ridden(_ridden, _rideTo)) GetTree().Quit();
         if (_bouncing is not null && Bounced(_bouncing)) GetTree().Quit();
+        if (Perform() || Counted()) GetTree().Quit();
+        PlayNotices();
         OrderLaps();
         WalkOn((float)delta);
         // --folj=traktorn: kameran sitter på den första av den enheten
         if (_followed is not null && State.People.FirstOrDefault(p => p.Unit >= 0 && Data.Units[p.Unit].Id == _followed) is { } followed && _world!.ViewOf(followed.Id) is { } it)
             _camera.Position = Lay.Point(it.Position) - new Vector2(0, it.Tall * 0.4f);
+        if (_followed == "striden") FollowFight((float)delta);
         if (--_wait > 0) return;
         if (_measure > 0)
         {

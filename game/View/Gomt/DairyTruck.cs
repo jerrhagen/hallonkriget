@@ -156,6 +156,8 @@ public sealed partial class DairyTruckSecret : Secret
         return Mathf.Abs(to.X) < 94 && to.Y - to.X * _node.Slope is > -76 and < 8;
     }
 
+    public override Vector2? Greeted => Drives ? _road!.Stands(_at).Middle : null;
+
     public override void Click(Vector2 at)
     {
         if (IsUnder(at)) Honk();

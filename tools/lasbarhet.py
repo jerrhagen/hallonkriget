@@ -4,10 +4,14 @@
     python3 tools/lasbarhet.py                                  # striden, sju ljus
     python3 tools/lasbarhet.py --ljus=12,23,23r --zoom=0.5      # andra ljus (r är regn) och ett annat avstånd
     python3 tools/lasbarhet.py --mapp=bilder                    # sparar bilderna
+    python3 tools/lasbarhet.py --bilder=20                      # striden går, och mäts i tjugo ögonblick klockan tolv
 
 Talet är hur långt det är mellan figurens färg och marken bakom den, i CIELAB (delta E), räknat på samma bildpunkter i
 varje ljus. Första ljuset är måttstocken. "Svagast" är den tiondel av personerna som syns sämst: varje person räknas för
 sig, från hatten till stövlarna, där provscenen säger att den står.
+
+Utan --bilder står striden stilla, så en ny rörelse syns inte i talen. Med --bilder går den, och då är "yta" hur stor del av sin
+plats figuren täcker och "utanför" hur mycket den sticker ut åt sidorna. --mot=mapp kör samma ögonblick i en annan version.
 Kräver $GODOT och xvfb-run, och: pip install numpy pillow
 """
 import argparse
@@ -31,10 +35,33 @@ def lab(fil: Path) -> np.ndarray:
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def ta(mapp: Path, namn: str, a, *extra: str) -> subprocess.Popen:
-    return subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", os.environ.get("GODOT", "godot"), "--path", str(ROT / "game"), "--rendering-driver", "opengl3",
-        "--audio-driver", "Dummy", "--fixed-fps", "30", "--resolution", "1280x720", "res://Scenes/Vyprov.tscn", "--", f"--karta={a.karta}", f"--spola={a.spola}", f"--vyer=0,0,{a.zoom}", f"--strid={a.strid}",
-        "--hastighet=0", "--vanta=20", f"--dygn={a.ljus}", f"--skarmbild={mapp / namn}.png", *extra], stdout=open(mapp / f"{namn}.txt", "w"), stderr=subprocess.DEVNULL)
+def ta(mapp: Path, namn: str, a, *extra: str, spel: Path = ROT / "game", vyer: int = 1) -> subprocess.Popen:
+    return subprocess.Popen(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", os.environ.get("GODOT", "godot"), "--path", str(spel), "--rendering-driver", "opengl3",
+        "--audio-driver", "Dummy", "--fixed-fps", "30", "--resolution", "1280x720", "res://Scenes/Vyprov.tscn", "--", f"--karta={a.karta}", f"--spola={a.spola}", "--vyer=" + ";".join([f"0,0,{a.zoom}"] * vyer), f"--strid={a.strid}",
+        f"--hastighet={0 if vyer == 1 else 2}", "--vanta=20", f"--dygn={a.ljus}", f"--skarmbild={mapp / namn}.png", *extra], stdout=open(mapp / f"{namn}.txt", "w"), stderr=subprocess.DEVNULL)
+
+
+def striden_gar(mapp: Path, a) -> None:
+    """Samma ögonblick i striden, i den här versionen och i --mot: hur väl figurerna syns medan de rör sig."""
+    spel = {"nu": ROT / "game"} | ({"mot": Path(a.mot).resolve()} if a.mot else {})
+    a.ljus = a.ljus.split(",")[0]
+    if any([x.wait() for x in [ta(mapp, f"{v}_{namn}", a, *extra, spel=s, vyer=a.bilder) for v, s in spel.items() for namn, extra in (("med", []), ("utan", ["--utan-folk"]))]]):
+        raise SystemExit("Spelet gick inte att köra.")
+    print(f"{'':>4} {'personer':>9} {'folk mot mark':>14} {'svagast':>8} {'yta':>6} {'minst yta':>10} {'utanför':>8}")
+    for v in spel:
+        kontrast, ytor, utanfor, hela = [], [], [], []
+        for nr, text in re.findall(r"BILD (\d+)\n((?:PERSON.*\n?)*)", (mapp / f"{v}_med.txt").read_text()):
+            d = np.linalg.norm(lab(mapp / f"{v}_med_{nr}_kl{a.ljus}.png") - lab(mapp / f"{v}_utan_{nr}_kl{a.ljus}.png"), axis=-1)
+            figur = d > 6
+            hela.append(d[figur].mean())
+            for x, y, b, h in (map(int, m) for m in re.findall(r"PERSON (-?\d+) (-?\d+) (\d+) (\d+)", text)):
+                if x < b or y < 0 or x + 2 * b > 1280 or y + h > 720 or figur[y:y + h, x:x + b].mean() <= 0.2:
+                    continue
+                r = (slice(y, y + h), slice(x, x + b))
+                kontrast.append(d[r][figur[r]].mean())
+                ytor.append(figur[r].mean())
+                utanfor.append((figur[y:y + h, x - b:x].mean() + figur[y:y + h, x + b:x + 2 * b].mean()) / 2)
+        print(f"{v:>4} {len(ytor):9d} {np.mean(hela):14.1f} {np.percentile(kontrast, 10):8.1f} {100 * np.mean(ytor):4.0f} % {100 * np.percentile(ytor, 10):8.0f} % {100 * np.mean(utanfor):6.0f} %")
 
 
 def main() -> None:
@@ -45,10 +72,14 @@ def main() -> None:
     p.add_argument("--spola", default="30")
     p.add_argument("--strid", default="16")
     p.add_argument("--mapp")
+    p.add_argument("--bilder", type=int, default=0, help="låt striden gå och mät i så många ögonblick")
+    p.add_argument("--mot", help="game-mappen i en annan version, mätt i samma ögonblick (med --bilder)")
     a = p.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         mapp = Path(a.mapp or tmp).resolve()
         mapp.mkdir(parents=True, exist_ok=True)
+        if a.bilder:
+            return striden_gar(mapp, a)
         if any([x.wait() for x in (ta(mapp, "med", a), ta(mapp, "utan", a, "--utan-folk"))]):
             raise SystemExit("Spelet gick inte att köra.")
         timmar = a.ljus.split(",")

@@ -16,6 +16,9 @@ Därför gäller för alla gester, och `vantark.py` mäter det:
 - Den stannar i ett läge som går att känna igen på stillbild. Där är det huvudet som rör sig, inte handen.
 - Ingen hand når längre ut än halvvägs till den som står bredvid, och ingen går fram och tillbaka mer än två gånger.
 - Den som har något i handen håller det stilla.
+
+Sist i filen står det folk gör när något händer (game/View/Notices.cs): regnet kommer, huset är färdigt, någon slåss i närheten,
+hen går hem slagen. De som bara rör huvudet, och regn_hatt, går också att lägga ovanpå gången.
 """
 from __future__ import annotations
 
@@ -440,6 +443,205 @@ def rycka_2(p: Pose, t: float):
     p.lagg("hatt", 0, 0, -3 * k)
 
 
+# --- när något händer -------------------------------------------------------------
+
+def regn_hatt(s, n):
+    """Regnet kommer: handen på mössan, och huvudet ner mellan axlarna. Går lika bra i steget."""
+    def rita(p: Pose, t: float):
+        a = _strack(t, n, 11, 11)
+        r = p.sk.matt.r
+        ryck = nyckla(t, (0, 0.0), (0.42, 0.0), (0.5, 1.0), (0.6, 0.0), (1.0, 0.0))
+        u = 1 if p.vy == "sida" else _ut(p, s)
+        if p.vy == "sida":
+            p.vrid("huvud", 11 * a + 3 * ryck)
+        p.lagg("huvud", 0, 0, (2.2 if p.vy != "bak" else 1.4) * a)
+        p.vrid("hatt", (5 if p.vy == "sida" else -u * 4) * a)
+        p.lagg("hatt", 0, 0, 0.10 * r * a)
+        hand(p, s, pa_huvudet(p, 0.02 if p.vy == "sida" else u * 0.26, -1.02), a, bage=0.10 if p.vy == "sida" else 0.2)
+    return rita
+
+
+def regn_kolla(s, n):
+    """Kände jag en droppe? Handflatan ut framför magen, en blick på den och en mot himlen."""
+    def rita(p: Pose, t: float):
+        a = _strack(t, n, 8, 8)
+        upp = nyckla(t, (0, 0.0), (0.16, 0.5), (0.40, 0.5), (0.52, -1.0), (0.84, -1.0), (1.0, 0.0))
+        if p.vy == "sida":
+            p.vrid("kropp", 1.5 - 3 * max(0.0, -upp))
+            p.vrid("huvud", 14 * upp + 3 * min(0.0, upp))
+        else:
+            p.lagg("huvud", 0, 0, 2.6 * upp * (1 if p.vy == "fram" else -0.5))
+        L = armlangd(p.sk.matt)
+        x, y = axel(p, s)
+        u = 1 if p.vy == "sida" else _ut(p, s)
+        # Framifrån hänger överarmen och underarmen pekar ut: annars står armbågen rakt ut från axeln
+        hand(p, s, (x + u * 0.48 * L, y + 0.50 * L) if p.vy == "sida" else (x + u * 0.40 * L, y + 0.56 * L), a, boj=None if p.vy == "sida" else u)
+    return rita
+
+
+def regn_krage(s, n):
+    """Drar upp kragen: handen i halsen, axlarna upp till öronen, och en rysning."""
+    def rita(p: Pose, t: float):
+        m = p.sk.matt
+        a = _strack(t, n, 9, 9)
+        drag = nyckla(t, (0, 0.0), (0.24, 0.0), (0.36, 1.0), (0.80, 1.0), (1.0, 0.0))
+        rys = math.sin(TAU * t * 7) * (0.42 < t < 0.62)
+        if p.vy == "sida":
+            p.vrid("kropp", 1.5 + 6 * a)
+            p.vrid("huvud", 9 * drag + 2.2 * rys)
+        else:
+            p.vrid("huvud", 1.8 * rys)
+        # Axlarna kommer inte upp till huvudet, så huvudet sjunker ner i kragen
+        p.lagg("huvud", 0, 0, (4.2 if p.vy != "bak" else 3.0) * drag)
+        p.vrid("hatt", 3 * drag)
+        u = 1 if p.vy == "sida" else _ut(p, s)
+        if p.vy == "sida":
+            mal = p.punkt("kropp", m.fram * 0.75, m.topp - m.hoft_y + 5 - 5 * drag)
+        else:
+            mal = (p.punkt("kropp", u * m.axelbredd * 0.20, 0)[0], axel(p, s)[1] + 11 - 9 * drag)
+        hand(p, s, mal, a, bage=0.05 if p.vy == "sida" else 0.2)
+    return rita
+
+
+def regn_duck(p: Pose, t: float, n: int):
+    """Den som har händerna fulla drar ner huvudet mellan axlarna och kisar upp mot skuren en gång."""
+    a = _strack(t, n, 5, 7)
+    kis = nyckla(t, (0, 0.0), (0.45, 0.0), (0.58, 1.0), (0.70, 1.0), (0.82, 0.0), (1.0, 0.0))
+    if p.vy == "sida":
+        p.vrid("huvud", 15 * a - 21 * kis)
+    p.lagg("huvud", 0, 0, (4.0 * a - 3.2 * kis) * (1 if p.vy != "bak" else 0.6))
+    p.vrid("hatt", 4 * a)
+
+
+def regn_skaka(p: Pose, t: float, n: int):
+    """Skuren är över: fram med huvudet och skaka vattnet ur mössan, som hunden gör."""
+    a = _strack(t, n, 6, 8)
+    sk = math.sin(TAU * t * 3.4) * (0.24 < t < 0.70)
+    _luta(p, 12 * a, 13 * a, ner=3.0 * a)
+    if p.vy == "sida":
+        b = 1 - 0.16 * abs(sk)
+        p.skala("huvud", b, 1)
+    else:
+        p.vrid("huvud", 9 * sk)
+        p.lagg("huvud", 0, 1.6 * sk, 0)
+    p.vrid("hatt", 9 * sk * (0.6 if p.vy == "sida" else 1))
+
+
+def rata(s, n):
+    """Huset är färdigt: handen i korsryggen, magen fram och ansiktet uppåt. Den andra håller i verktyget."""
+    def rita(p: Pose, t: float):
+        m = p.sk.matt
+        a = _strack(t, n, 8, 8)
+        b = nyckla(t, (0, 0.0), (0.2, 0.0), (0.42, 1.0), (0.68, 1.0), (0.84, 0.0), (1.0, 0.0))
+        sta(p, 8, 5 * b)
+        if p.vy == "sida":
+            p.vrid("kropp", 1.5 + 7 * a - 19 * b)
+            p.vrid("huvud", 6 * a - 17 * b)
+            p.lagg("rot", 0, 2.5 * b, 0)
+        else:
+            f = 1 if p.vy == "fram" else -1
+            p.lagg("huvud", 0, 0, 2.0 * a * f - 3.4 * b)
+            p.lagg("kropp", 0, 0, 1.0 * a - 2.6 * b)
+            p.vrid("kropp", 2.5 * b * _ut(p, s))
+        y = m.topp + (m.fall - m.topp) * 0.64 - m.hoft_y
+        mal = p.punkt("kropp", -m.bak * 0.8, y) if p.vy == "sida" else p.punkt("kropp", _ut(p, s) * m.hoftbredd * 0.45, y)
+        hand(p, s, mal, a, bage=0.0 if p.vy == "sida" else 0.2)
+    return rita
+
+
+def nicka(p: Pose, t: float, n: int):
+    """Det där blev bra: två långsamma nickar."""
+    nick = nyckla(t, (0, 0.0), (0.18, -0.5), (0.34, 1.0), (0.48, -0.3), (0.66, 1.0), (0.84, 0.0), (1.0, 0.0))
+    _luta(p, 2 * nick, 13 * nick, 3 * nick, ner=2.8 * nick)
+
+
+def oj(s, n):
+    """Någon fick ett rapp: ett steg tillbaka med överkroppen, handen mot kinden och huvudet på sned."""
+    def rita(p: Pose, t: float):
+        a = _strack(t, n, 8, 9)
+        rygg_ = nyckla(t, (0, 0.0), (0.10, 1.0), (0.30, 0.6), (0.80, 0.5), (1.0, 0.0))
+        vagg = nyckla(t, (0, 0.0), (0.38, 0.0), (0.50, 1.0), (0.64, -0.7), (0.78, 0.0), (1.0, 0.0))
+        _luta(p, -8 * rygg_, -5 * rygg_ + 3 * vagg)
+        u = 1 if p.vy == "sida" else _ut(p, s)
+        if p.vy != "sida":
+            p.vrid("huvud", u * 5 * a + 3 * vagg)
+        hand(p, s, pa_huvudet(p, 0.62 if p.vy == "sida" else u * 0.66, 0.66), a, bage=0.05 if p.vy == "sida" else 0.2)
+    return rita
+
+
+def haja(p: Pose, t: float, n: int):
+    """Hajar till, och sträcker sedan på halsen för att se bättre."""
+    h = nyckla(t, (0, 0.0), (0.10, 1.0), (0.28, 0.8), (0.42, 0.0), (1.0, 0.0))
+    se = nyckla(t, (0, 0.0), (0.36, 0.0), (0.54, 1.0), (0.82, 1.0), (1.0, 0.0))
+    _luta(p, -8 * h + 7 * se, -5 * h - 6 * se, -5 * h, ner=2.0 * h - 2.8 * se)
+    if p.vy == "sida":
+        p.lagg("huvud", 0, 0, 2.5 * h - 2.0 * se)
+
+
+def _skakning(t, fran, till):
+    """Tre lugna vändningar med huvudet, mellan fran och till."""
+    return math.sin(TAU * 1.5 * (t - fran) / (till - fran)) * (fran < t < till)
+
+
+def skaka_pa_huvudet(p: Pose, t: float, n: int):
+    """Nej, nej, nej."""
+    a = _strack(t, n, 5, 6)
+    sk = _skakning(t, 0.2, 0.82)
+    if p.vy == "sida":
+        p.vrid("huvud", 9 * a)
+        p.skala("huvud", 1 - 0.14 * abs(sk), 1)
+    else:
+        p.lagg("huvud", 3.5 * sk, 2.4 * sk, 1.8 * a * (1 if p.vy == "fram" else 0.4))
+    p.vrid("hatt", 3 * a)
+
+
+def _hanger(p: Pose):
+    """Huvudet som det hänger i ge_upp (rorelser.py)."""
+    if p.vy == "sida":
+        p.vrid("huvud", 27)
+        p.vrid("hatt", 7)
+    else:
+        p.lagg("huvud", 5 * (1 if p.vy == "fram" else -1), 0, 5 if p.vy == "fram" else 7)
+
+
+def slagen_skaka(p: Pose, t: float, n: int):
+    """På väg hem: skakar på huvudet utan att lyfta det."""
+    _hanger(p)
+    sk = _skakning(t, 0.12, 0.9)
+    if p.vy == "sida":
+        p.vrid("huvud", 27 + 5 * abs(sk))
+        p.skala("huvud", 1 - 0.16 * abs(sk), 1)
+    else:
+        p.lagg("huvud", 4 * sk, 3.0 * sk, 0)
+
+
+def slagen_kolla(p: Pose, t: float, n: int):
+    """På väg hem: en blick över axeln, dit där de andra står och jublar, och ner med huvudet igen."""
+    _hanger(p)
+    v = nyckla(t, (0, 0.0), (0.16, 1.0), (0.66, 1.0), (0.80, 0.0), (1.0, 0.0))
+    if p.vy == "sida":
+        b = 1 - 2 * v
+        p.skala("huvud", b if abs(b) > 0.6 else math.copysign(0.6, b), 1)
+        p.vrid("huvud", 27 - 19 * v)
+        p.vrid("hatt", 7 - 7 * v)
+    else:
+        p.lagg("huvud", 6 * v, 4.0 * v, -3.0 * v)
+
+
+def snegla(sida: int):
+    """Tittar åt sidan i steget. Från sidan är det bakåt: där syns ingen annan sida."""
+    def rita(p: Pose, t: float, n: int):
+        v = nyckla(t, (0, 0.0), (0.16, 1.0), (0.74, 1.0), (0.88, 0.0), (1.0, 0.0))
+        if p.vy == "sida":
+            b = 1 - 2 * v
+            p.skala("huvud", b if abs(b) > 0.6 else math.copysign(0.6, b), 1)
+            p.vrid("huvud", 2 * v)
+        else:
+            p.lagg("huvud", 5 * sida * v, 4.0 * sida * v, 0)
+            p.vrid("hatt", -3 * sida * v)
+    return rita
+
+
 def gester() -> dict[str, Rorelse]:
     ut = {}
 
@@ -463,6 +665,17 @@ def gester() -> dict[str, Rorelse]:
         ut[namn] = Rorelse(med(rita, n), n, om=False, ben=(*KROPP, *BEN))
     for namn, (rita, n) in {"om_axeln": (om_axeln, 32), "samtal": (samtal, 44), "lyssna": (lyssna, 36), "molnen": (molnen, 44)}.items():
         ut[namn] = Rorelse(med(rita, n), n, om=False, ben=KROPP)
+    for namn, (rita, n, ben) in {"regn_hatt": (regn_hatt, 50, ("huvud", "hatt")), "regn_kolla": (regn_kolla, 46, KROPP), "regn_krage": (regn_krage, 48, KROPP),
+                                 "rata": (rata, 40, (*KROPP, *BEN)), "oj": (oj, 36, KROPP)}.items():
+        for s in "FB":
+            bak = s if namn in ("rata",) else ""
+            ut[f"{namn}_{s.lower()}"] = Rorelse(rita(s, n), n, om=False, ben=(*ben, *arm(s)), framfor={"sida": s, "fram": s, "bak": bak},
+                                               humor="ledsen" if namn == "oj" else "")
+    for namn, (rita, n, ben) in {"regn_duck": (regn_duck, 40, ("huvud", "hatt")), "regn_skaka": (regn_skaka, 24, KROPP), "nicka": (nicka, 34, KROPP),
+                                 "haja": (haja, 32, KROPP), "skaka_pa_huvudet": (skaka_pa_huvudet, 30, ("huvud", "hatt")),
+                                 "slagen_skaka": (slagen_skaka, 28, ("huvud", "hatt")), "slagen_kolla": (slagen_kolla, 30, ("huvud", "hatt")),
+                                 "snegla_h": (snegla(1), 26, ("huvud", "hatt")), "snegla_v": (snegla(-1), 26, ("huvud", "hatt"))}.items():
+        ut[namn] = Rorelse(med(rita, n), n, om=False, ben=ben, humor="ledsen" if namn.startswith("slagen") else "")
     ut["rycka"] = Rorelse(rycka, 8, om=False, ben=(*KROPP, *BEN), humor="ledsen")
     ut["rycka_2"] = Rorelse(rycka_2, 9, om=False, ben=(*KROPP, *BEN), humor="ledsen")
     return ut
