@@ -440,7 +440,8 @@ def main() -> int:
         if given.vad == "emulator":
             emulator()
             return 0
-        folder = Path(given.rest[-1])
+        # Hela sökvägen: Godot byter mapp till game/ när det startar.
+        folder = Path(given.rest[-1]).resolve()
         folder.mkdir(parents=True, exist_ok=True)
         WIDTH = int(shell("wm size").split()[-1].split("x")[0])
         told: list[str] = []

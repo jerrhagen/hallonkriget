@@ -16,7 +16,7 @@ Spelet går att bygga till Android och startar där. **Ingen har kört det på e
 
 - **Kartans bilder läses i halva upplösningen** på plattan. Ingen egen uppsättning bilder: Godots bildfiler har redan de mindre storlekarna i sig, och den största packas aldrig upp. Bildminnet efter en halvtimme på Hallonbacken gick från 464 till 154 MB, och i menyn från 354 till 103. Hela spelet från 1610 till 1416 MB på datorn; i emulatorn tar en gård ungefär 700.
 - På kartan syns det knappt. En skärm på elva tum med 2000 punkter visar ett hus i ungefär den storleken. Texten, gränssnittet, porträtten och berättelsen är i full upplösning.
-- **Det går att ändra** under Inställningar, Kartans bilder, både på plattan och på en gammal dator. Den gäller nästa gång spelet startar. På datorn är det fulla förvalt.
+- **Det går att ändra** på plattan under Inställningar, Kartans bilder, och gäller nästa gång spelet startar. På datorn finns raden inte: där är det alltid fulla (`--latta-bilder` provar de lätta).
 
 **Marken var osynlig på Android.** Dess skuggare läste sjutton bilder, och en platta lovar bara sexton. På plattan ligger de nio mönstren i lager i en enda bild, och samma skuggare läser dem därifrån (`GroundPatterns.cs`). På datorn är den oförändrad, eftersom bilden ska vara lika på punkten.
 
