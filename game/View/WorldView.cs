@@ -117,6 +117,7 @@ public partial class WorldView : Node2D
     public void Attach(IMatch match)
     {
         _match = match;
+        Audio.GameAudio.World = this;
         Paint.Use(match.Replay.Colors);
         foreach (var child in GetChildren()) child.QueueFree();
         Secrets = null;
@@ -211,6 +212,7 @@ public partial class WorldView : Node2D
     public override void _ExitTree()
     {
         if (_match is not null) _match.Ticked -= OnTicked;
+        if (Audio.GameAudio.World == this) Audio.GameAudio.World = null;
     }
 
     private void OnTicked()
@@ -535,13 +537,18 @@ public partial class WorldView : Node2D
         switch (kind)
         {
             case Missile.Egg:
+                Audio.GameAudio.Hear("agg", at, Audio.SoundKind.Combat);
                 Effects.Marks.Add(EffectArt.Pick("skvatt", at.X % 2 < 1 ? 0 : 0.6f), at + new Vector2(0, victim is null ? 0 : 7), 9);
                 break;
             case Missile.Wood:
+                Audio.GameAudio.Hear("vedtra", at, Audio.SoundKind.Combat);
                 Effects.Thud(at);
                 Effects.Marks.Add(EffectArt.Pick("vedspill", at.X % 2 < 1 ? 0 : 0.6f), at + new Vector2(0, 8), 14);
                 break;
-            case Missile.Kart when victim is null:
+            case Missile.Kart when victim is not null:
+                Audio.GameAudio.Hear("traff", at, Audio.SoundKind.Combat, quieter: 5);
+                break;
+            case Missile.Kart:
                 Effects.Puff(at, 2, 0.35f, exhaust: false);
                 break;
         }
@@ -567,12 +574,15 @@ public partial class WorldView : Node2D
     /// <summary>Personen som bild i panelen: samma figur som går på kartan.</summary>
     public Ui.DollIcon Portrait(Person p, float size) => new(_people.TryGetValue(p.Id, out var view) ? view.Figure : "t_barare", size);
 
-    /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
-    /// <summary>Gruppen har hört ordern: vimpeln doppar.</summary>
+    /// <summary>Gruppen har hört ordern: vimpeln doppar, och de svarar på sitt sätt.</summary>
     public void Answer(Hallonkriget.Sim.Military.Group g)
     {
-        if (!g.IsEmpty && _people.TryGetValue(g.Members[0], out var leader)) leader.Dip();
+        if (g.IsEmpty || !_people.TryGetValue(g.Members[0], out var leader)) return;
+        leader.Dip();
+        Audio.GameAudio.Hear(Audio.GameAudio.VoiceOf(_match.Data, leader.Person), leader.Position, own: true);
     }
+
+    /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
 
     public Vector2? PositionOf(int person) => _people.TryGetValue(person, out var view) && view.Visible ? view.Position : null;
 
@@ -811,6 +821,7 @@ public partial class WorldView : Node2D
             _springing.RemoveAt(i);
             sprite?.QueueFree();
             Effects.Marks.Add(EffectArt.Get("falla"), at, 16);
+            Audio.GameAudio.Hear("fallan", at);
             Effects.Smack(at, 12);
             Effects.Puff(at, 2, 0.6f, exhaust: false);
             if (caught is not null && IsInstanceValid(caught)) caught.Hop();

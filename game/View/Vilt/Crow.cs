@@ -115,6 +115,7 @@ internal sealed class Crow
 
     private void Rise(Vector2 from, int now)
     {
+        if (_birds.Count > 0) Audio.GameAudio.Hear("kraka", _birds[0].At);
         _birds.Sort((a, b) => a.At.DistanceSquaredTo(from).CompareTo(b.At.DistanceSquaredTo(from)));
         for (int i = 0; i < _birds.Count; i++) _birds[i].Wait = i * 2 + (_birds[i].Number * 7 & 3);
         if (Place(now, from) is { } other)

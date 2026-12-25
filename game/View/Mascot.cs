@@ -328,8 +328,14 @@ public partial class Mascot : Node2D
         };
         Figure(figure);
         _doll.Play(motion);
+        // Majors varning: det första skallet hörs över hela gården, resten bara för den som tittar dit.
+        bool barks = motion == "skalla";
+        if (barks) Audio.GameAudio.Hear("hund", Position, own: !_barks && Audio.GameAudio.World?.Match.LocalPlayer == Player);
+        _barks = barks;
         if (Post!.Look != 0) _doll.Face(new Vector2(Post.Look, 0));
     }
+
+    private bool _barks;
 
     private void Figure(string name) => _doll.SetFigure(name);
 }

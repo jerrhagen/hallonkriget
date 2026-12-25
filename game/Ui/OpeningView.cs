@@ -66,6 +66,8 @@ public partial class OpeningView : Node
     {
         _match.Speed = 0;
         Show(0);
+        // Gånglåten kommer när kameran börjar gå hem.
+        Audio.GameAudio.Instance?.MusicIn(Still);
     }
 
     public override void _Process(double delta)

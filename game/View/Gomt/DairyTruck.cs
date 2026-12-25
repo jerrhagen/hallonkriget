@@ -98,6 +98,7 @@ public sealed partial class DairyTruckSecret : Secret
         _node.Visible = All.View.Grow(2 * T).HasPoint(at);
         _node.Position = _road.At(_at);
         _node.Turn(_speed * seconds / Wheel, seconds, _speed > 20);
+        if (Audio.GameAudio.Instance is { } audio) audio.DairyTruck = _at < _road.Length ? at : null;
         if (_node.Visible && _speed > 120 && Now % 3 == 0 && _dust != Now) World.Effects.KickUp(_node.Position - new Vector2(86, 2), 0.7f);
         _dust = Now;
         if (_at < _road.Length) return;
