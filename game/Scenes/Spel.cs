@@ -71,6 +71,7 @@ public partial class Spel : Node
             GetTree().QuitOnGoBack = false;
             AddChild(new Fingers());
             AddChild(new FrameMeter());
+            AddChild(new ScreenKeyboard());
         }
 
         // Bara när någon spelar på riktigt: skärmbilder, prov och matcher från kommandoraden frågar inte.

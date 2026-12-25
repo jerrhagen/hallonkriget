@@ -1,0 +1,36 @@
+using Godot;
+
+namespace Hallonkriget.Game;
+
+/// <summary>
+/// Skärmtangentbordet på en surfplatta täcker den nedre halvan av skärmen, och där är både inbjudan i lobbyn och fältet man
+/// skriver till de andra i. Medan det är uppe flyttas hela bilden så långt att fältet syns ovanför det. Trycken följer med av sig
+/// själva, för Godot räknar om dem med samma flytt.
+///
+/// --skarmtangentbord=0.45 låtsas på en dator att ett tangentbord täcker så stor del av fönstret.
+/// </summary>
+public sealed partial class ScreenKeyboard : Node
+{
+    /// <summary>Så mycket under fältet ska synas ovanför tangentbordet: där sitter knappen som hör till, Anslut.</summary>
+    private const float Below = 62;
+
+    private readonly float _pretended = Arguments.Parse().TryGetValue("skarmtangentbord", out var part) ? float.Parse(part, System.Globalization.CultureInfo.InvariantCulture) : 0;
+    private float _lift;
+
+    public override void _Ready()
+    {
+        Name = "Skarmtangentbord";
+        ProcessMode = ProcessModeEnum.Always;
+    }
+
+    public override void _Process(double delta)
+    {
+        var root = GetTree().Root;
+        float covered = _pretended > 0 ? _pretended : (float)DisplayServer.VirtualKeyboardGetHeight() / root.Size.Y, lift = 0;
+        if (covered > 0 && root.GuiGetFocusOwner() is Control field and (LineEdit or TextEdit))
+            lift = Mathf.Max(0, field.GetGlobalRect().End.Y + Below - root.GetVisibleRect().Size.Y * (1 - covered));
+        if (Mathf.IsEqualApprox(lift, _lift)) return;
+        _lift = lift;
+        root.GlobalCanvasTransform = new Transform2D(0, new Vector2(0, -lift));
+    }
+}

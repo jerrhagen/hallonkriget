@@ -6,7 +6,7 @@ Provar apk:n i en Android-emulator: startar spelet, går det att spela med finge
     python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
     python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
 
-Fingret är Androids eget (input tap), och musen är en USB-mus som Android tror är riktig (hid), så det går samma väg som på en
+Fingret är Androids eget (input tap), och musen är en Bluetooth-mus som Android tror är riktig (hid), så det går samma väg som på en
 platta. Bilderna i mappen är till för att tittas på. Provet säger ifrån när spelet dör, när en skuggare inte går att bygga, när
 ett tryck inte gör något och när matchen mot datorn går isär.
 
@@ -65,16 +65,22 @@ def emulator() -> None:
     tools = next(p for p in sorted((SDK / "cmdline-tools").glob("*/bin"), reverse=True))
     if not (SDK / "emulator").is_dir() or not (SDK / IMAGE.replace(";", "/")).is_dir():
         subprocess.run([str(tools / "sdkmanager"), "--install", "emulator", "platform-tools", IMAGE], input=b"y\n" * 20, check=True, stdout=subprocess.DEVNULL)
-    subprocess.run([str(tools / "avdmanager"), "create", "avd", "--force", "--name", NAME, "--package", IMAGE], input=b"no\n", check=True)
-    home = Path(os.environ.get("ANDROID_AVD_HOME") or Path(os.environ.get("ANDROID_USER_HOME") or Path.home() / ".android") / "avd")
-    with open(home / f"{NAME}.avd" / "config.ini", "a", encoding="utf-8") as f:
-        f.write(f"hw.lcd.width={WIDTH}\nhw.lcd.height={HEIGHT}\nhw.lcd.density={DPI}\nhw.ramSize={MEMORY}\nhw.initialOrientation=landscape\nhw.keyboard=no\ndisk.dataPartition.size=6G\n")
+    # Sagt rakt ut var den ska ligga: annars väljer verktygen olika ställen på olika maskiner.
+    home = ROOT / "bygge" / "emulator"
+    home.mkdir(parents=True, exist_ok=True)
+    env = os.environ | {"ANDROID_AVD_HOME": str(home)}
+    subprocess.run([str(tools / "avdmanager"), "create", "avd", "--force", "--name", NAME, "--package", IMAGE], input=b"no\n", check=True, env=env)
+    config = home / f"{NAME}.avd" / "config.ini"
+    wanted = {"hw.lcd.width": WIDTH, "hw.lcd.height": HEIGHT, "hw.lcd.density": DPI, "hw.ramSize": MEMORY, "hw.initialOrientation": "landscape",
+              "hw.keyboard": "no", "disk.dataPartition.size": "6G"}
+    kept = [line for line in config.read_text(encoding="utf-8").splitlines() if line.split("=")[0].strip() not in wanted]
+    config.write_text("\n".join(kept + [f"{k}={v}" for k, v in wanted.items()]) + "\n", encoding="utf-8")
     fast = os.access("/dev/kvm", os.W_OK)
     print("Emulatorn startar" + ("." if fast else " utan /dev/kvm, så det här tar lång tid."), flush=True)
     log = open(home / f"{NAME}.log", "wb")
     subprocess.Popen([str(SDK / "emulator" / "emulator"), "-avd", NAME, "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot", "-gpu", "swangle",
                       "-memory", str(MEMORY), "-accel", "on" if fast else "off"], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True,
-                     env=os.environ | ({} if fast else {"ANDROID_I_WANT_MY_TCG": "yes"}))
+                     env=env | ({} if fast else {"ANDROID_I_WANT_MY_TCG": "yes"}))
     end = time.monotonic() + 600 * patience
     while "1" not in adb("shell", "getprop sys.boot_completed"):
         if time.monotonic() > end:
@@ -143,7 +149,7 @@ class Game:
 
 def spot(x: float, y: float) -> tuple[int, int]:
     """En punkt i gränssnittets enheter, som i Regi.cs, i skärmens punkter."""
-    one = HEIGHT / 720 * SCALE
+    one = WIDTH / 1280 * SCALE
     return round(x * one), round(y * one)
 
 
@@ -162,7 +168,7 @@ def differs(a: Image.Image, b: Image.Image, box: tuple[float, float, float, floa
 
 
 class Mouse:
-    """En mus med tre knappar och hjul, som Android har fått inkopplad i USB."""
+    """En mus med tre knappar och hjul, som Android tror är en riktig med Bluetooth."""
 
     LEFT, RIGHT = 1, 2
     SHAPE = [0x05, 1, 0x09, 2, 0xA1, 1, 0x09, 1, 0xA1, 0, 0x05, 9, 0x19, 1, 0x29, 3, 0x15, 0, 0x25, 1, 0x95, 3, 0x75, 1, 0x81, 2, 0x95, 1, 0x75, 5, 0x81, 3,
@@ -171,7 +177,7 @@ class Mouse:
     def __init__(self) -> None:
         self.hid = subprocess.Popen([str(SDK / "platform-tools" / "adb"), "shell", "hid -"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.held = 0
-        self.say(command="register", name="Provmus", vid=0x046D, pid=0xC077, descriptor=self.SHAPE)
+        self.say(command="register", name="Provmus", vid=0x046D, pid=0xC077, bus="bluetooth", descriptor=self.SHAPE)
         time.sleep(4 * patience)
 
     def say(self, **what) -> None:
@@ -236,6 +242,23 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     if differs(menu, game.picture("bakat"), PANEL) > 1:
         raise Failure("bakåtknappen gick inte tillbaka till menyn")
     game.tell("Ett finger öppnar Nytt spel, och bakåtknappen går tillbaka")
+
+    # Skärmtangentbordet täcker nedre halvan, och där är inbjudan: bilden ska flytta sig upp (ScreenKeyboard.cs).
+    game.start("--meny=flera")
+    game.shown()
+    tap(*NAME_FIELD)
+    time.sleep(2 * patience)
+    shell("input text Platta")
+    time.sleep(patience)
+    game.picture("tangentbord-namnet")
+    shell("input keyevent BACK")
+    time.sleep(2 * patience)
+    tap(*INVITE_FIELD)
+    time.sleep(3 * patience)
+    shell("input text 192.168.1.20")
+    time.sleep(2 * patience)
+    game.picture("tangentbord-inbjudan")
+    game.sound()
 
     game.start("--karta=grannarna", "--snabbstart", "--bara-bodarna", "--fro=13", "--timme=dag")
     game.tell(f"En gård syns efter {game.shown():.0f} s")
@@ -305,11 +328,12 @@ def try_mouse(game: Game) -> None:
         mouse.close()
 
 
-# Var saker är på gården i try_out, i gränssnittets enheter (fönstret är 626 högt med en plattas större gränssnitt).
-PANEL, MAP = (10, 172, 250, 612), (313, 63, 772, 365)
-NEW_GAME = (135, 186)
-COTTAGE, FIELD, PLOT = (657, 303), (870, 115), (814, 180)
-BUILD_TAB, FIRST_HOUSE = (45, 203), (38, 310)
+# Var saker är i try_out, i gränssnittets enheter: skärmen är 1113 gånger 668 med en plattas större gränssnitt.
+PANEL, MAP = (11, 184, 267, 652), (334, 67, 824, 390)
+NEW_GAME = (144, 198)
+COTTAGE, FIELD, PLOT = (701, 323), (928, 122), (868, 191)
+BUILD_TAB, FIRST_HOUSE = (48, 217), (40, 331)
+NAME_FIELD, INVITE_FIELD = (646, 258), (700, 401)
 
 
 def try_net(folder: Path, minutes: int) -> list[str]:
@@ -370,7 +394,7 @@ def try_net(folder: Path, minutes: int) -> list[str]:
 
 
 def main() -> int:
-    global patience, HEIGHT
+    global patience, WIDTH
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("vad", choices=["emulator", "prova", "natet"])
     args.add_argument("rest", nargs="*")
@@ -384,7 +408,7 @@ def main() -> int:
             return 0
         folder = Path(given.rest[-1])
         folder.mkdir(parents=True, exist_ok=True)
-        HEIGHT = int(shell("wm size").strip().split("x")[-1])
+        WIDTH = int(shell("wm size").split()[-1].split("x")[0])
         told: list[str] = []
         try:
             if given.vad == "prova":
