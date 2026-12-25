@@ -152,7 +152,7 @@ public partial class PersonView : Node2D
     public float Heading => _doll.Mirrored ? -1 : 1;
 
     /// <summary>En punkt framför figuren, så många pixlar bort. Framför en ko som kommer rakt mot oss är nedåt i bilden, och det syns kortare.</summary>
-    private Vector2 Ahead(float far) => _doll.Straight ? new Vector2(0, _doll.View == DollView.Front ? far * 0.4f : -far * 0.4f) : new Vector2(Heading * far, 0);
+    private Vector2 Ahead(float far) => _doll.Nose * far;
 
     private void UpdateFigure(GameState state)
     {
@@ -182,9 +182,7 @@ public partial class PersonView : Node2D
         }
         (_wagon, _rut) = (null, null);
         if (_unit < 0 || Wagon.Of(_data.Units[_unit].Id) is not { } axles) return;
-        const int front = (int)DollView.Front;
-        bool allRound = _doll.Figure.Skeleton.Views[front] is not null && _doll.Figure.Pieces[front] is not null;
-        (_wagon, _rut) = (new Wagon(axles, _size, allRound), _world.Traces.Open(axles.Narrow, axles.One));
+        (_wagon, _rut) = (new Wagon(axles, _size), _world.Traces.Open(axles.Narrow, axles.One));
         var (x, y) = Group.Directions[Person.Facing];
         _wagon.Place(StandsAt(Person) + _offset, new Vector2(x, y));
     }
@@ -198,7 +196,7 @@ public partial class PersonView : Node2D
         _wagon.Tick(Person, wanted, _world.Order.InClash(Person.Id) is not null);
         _offset = _wagon.Now.At - sim;
         _shuffling = _wagon.Rolls;
-        _doll.Face(_wagon.Faces(_wagon.Now, _doll.Mirrored));
+        _doll.Face(_wagon.Was.Way);
         if (Person.Inside || _wagon.Skids && skidded)
         {
             _rut!.Lift();
@@ -424,15 +422,38 @@ public partial class PersonView : Node2D
     }
 
     private (Vector2 At, float Up)? _sill;
+    private float _inside;
+    private Vector2 _door;
+    private List<Vector2>? _trail;
+
+    /// <summary>Ett tick framåt längs vägen från dörren, lite fortare än simuleringen, tills hen är ikapp.</summary>
+    private Vector2 AlongTrail(Vector2 at)
+    {
+        float left = 0;
+        for (int i = 0; i < _trail!.Count; i++) left += (i == 0 ? at : _trail[i - 1]).DistanceTo(_trail[i]);
+        float step = Mathf.Clamp(left * 0.2f, 17, 24);
+        while (_trail.Count > 0)
+        {
+            float next = at.DistanceTo(_trail[0]);
+            if (next > step) return at.MoveToward(_trail[0], step);
+            step -= next;
+            at = _trail[0];
+            _trail.RemoveAt(0);
+        }
+        return at;
+    }
 
     /// <summary>Så långt från tröskeln slutar farstutrappan. Uppe på den är man lika högt som dörren.</summary>
     internal const float Stairs = 26;
 
-    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter.</summary>
-    public void ComeFrom(Vector2 sill, float up)
+    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter. inside: så många sekunder är hen kvar innanför dörren, där DoorWalk ritar hen.</summary>
+    public void ComeFrom(Vector2 sill, float up, float inside)
     {
+        (_inside, _door) = (inside, sill);
+        Modulate = new Color(1, 1, 1, inside > 0 ? 0 : 1);
         _sill = up > 0 ? (sill, up) : null;
         _offset = sill - _lastSim;
+        _trail = _wagon is null ? new List<Vector2> { _lastSim } : null;
         _wagon?.Place(sill, Vector2.Down);
         _from = _to = Position = _drawn = sill;
     }
@@ -473,6 +494,15 @@ public partial class PersonView : Node2D
         else if (_wagon is not null) Roll(sim, wanted);
         else Shuffle(wanted, stepping);
         var move = snap ? Vector2.Zero : sim - _lastSim;
+        if (_trail is not null && !(snap || quitting || Person.Inside))
+        {
+            // Hen börjar gå från tröskeln först när hen har kommit ut på den, och sedan samma väg som simuleringen gick
+            _trail.Add(sim + wanted);
+            var at = _inside > 0 ? _door : AlongTrail(_to);
+            (_offset, move) = (at - sim, _inside > 0 ? Vector2.Down : at - _to);
+            if (_trail.Count == 0) _trail = null;
+        }
+        else _trail = null;
         _lastSim = sim;
         _from = snap ? sim + _offset : _to;
         _to = sim + _offset;
@@ -684,7 +714,7 @@ public partial class PersonView : Node2D
             else if (u.HitOneIn > 0)
                 _onHit = () =>
                 {
-                    _world.Effects.Blast(Position + new Vector2(Heading * 34, 0), Tall * 0.62f, Aim() + (victim is null ? new Vector2(0, 40) : Vector2.Zero));
+                    _world.Effects.Blast(Position + Ahead(34), Tall * 0.62f, Aim() + (victim is null ? new Vector2(0, 40) : Vector2.Zero));
                     victim?.Struck(this);
                 };
             else _onHit = () => Throw(u, victims, Aim());
@@ -813,7 +843,7 @@ public partial class PersonView : Node2D
                 _world.RunHome("ko", Position, Person.Owner, 60);
                 break;
             case "traktorn" or "vedkatapulten" or "angpiskan" or "hoskrindan" or "cykelkaren":
-                if (_wagon is not null) _world.LeaveStanding(u.Id, Position, _wagon.Stand(_wagon.Now), _doll.Mirrored);
+                if (_wagon is not null) _world.LeaveStanding(u.Id, Position, _doll);
                 return;
         }
         var at = thrown ?? Position + new Vector2(_doll.Mirrored ? 14 : -14, 6);
@@ -832,7 +862,14 @@ public partial class PersonView : Node2D
         if (u.Fuel is not null)
         {
             if (Person.Fuel > 0 && (state.TickCount + Person.Id) % (stepping ? 4 : 9) == 0)
-                _world.Effects.Puff(_to + new Vector2(_doll.Straight ? 13 : Heading * 14, 0), Tall * 0.72f, stepping ? 0.42f : 0.3f, exhaust: true);
+            {
+                var pipe = (_doll.Joint("rok") ?? new Vector2(0, -Tall / _size)) * _size;
+                // Röken har farten med sig ur röret, annars kör föraren rakt in i den. Framifrån sitter hen bakom röret, och då tar vinden den,
+                // åt samma håll som flaggan.
+                var drift = _wagon is null ? Vector2.Zero : (_wagon.Now.At - _wagon.Was.At) * GameState.TicksPerSecond * 0.7f;
+                drift.X += 34 * (1 - Mathf.Min(1, Mathf.Abs(_doll.Nose.X) * 1.4f));
+                _world.Effects.Puff(_to + new Vector2(pipe.X, 0), -pipe.Y + 4, stepping ? 0.42f : 0.3f, exhaust: true, drift);
+            }
             return;
         }
         if (u.Scare is not { TimidOnly: false } scare || (state.TickCount + Person.Id * 7) % 13 != 0) return;
@@ -1095,6 +1132,7 @@ public partial class PersonView : Node2D
     {
         // Speltiden i vyn: i dubbel fart går figurerna dubbelt så fort, i paus står de still.
         if (!Visible) return;
+        if (_inside > 0 && (_inside -= seconds) <= 0) Modulate = Colors.White;
         var pose = _wagon?.Between(alpha);
         Position = pose?.At ?? _from.Lerp(_to, alpha);
         _doll.OnScreen = view.HasPoint(Position);
@@ -1119,15 +1157,31 @@ public partial class PersonView : Node2D
         if (pose is { } stands && _near)
         {
             _dollAt = at;
-            if (stands.Mirrored != _doll.Mirrored) _doll.Face(_wagon!.Faces(stands, stands.Mirrored));
-            _doll.Transform = _wagon!.Stand(stands).Translated(at);
+            _doll.Face(stands.Way);
+            _doll.Transform = _wagon!.Stand(stands, _doll.Shown).Translated(at);
         }
         else if (at != _dollAt) _doll.Position = _dollAt = at;
-        if (_flag is null || !_near) return;
-        float behind = Mathf.Max(11, FootWidth * 0.55f);
-        // På ett ekipage sitter den fast baktill och följer med runt. Framifrån och bakifrån står den på sidan dit duken blåser, så att den syns
-        _flag.Position = pose is { } p ? _doll.Transform * new Vector2(Mathf.Lerp(-Heading, 1, p.Straight) * behind / _size, -2) : new Vector2(-Heading * behind, -2);
-        _flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
-        _flag.Advance(seconds);
+        if (_flag is not null && _near) PlaceFlag(_flag, seconds, zoom);
+    }
+
+    /// <summary>
+    /// Gruppens flagga står bakom ledaren. På ett ekipage sitter stången fast baktill och följer med runt. Bakom ett djur som kommer mot
+    /// oss sticker den upp bakom ryggen, och bakom ett som går ifrån oss står den närmast.
+    /// </summary>
+    private void PlaceFlag(GroupFlag flag, float seconds, float zoom)
+    {
+        if (_doll.Joint("flaggstang") is { } fixture) flag.Position = _doll.Transform * fixture;
+        else
+        {
+            var place = new Vector2(-Heading * Mathf.Max(11, FootWidth * 0.55f), -2);
+            // Ett djur som inte syns från sidan är långt på djupet och smalt på bredden
+            if (_doll.Foreshortened) place = new Vector2(-Heading * FootWidth * 0.3f, 0) - Ahead(_doll.Figure.ShadowWidth * _size * 0.42f);
+            flag.Position = flag.Position == Vector2.Zero ? place : flag.Position.Lerp(place, 1 - Mathf.Exp(-9 * seconds));
+        }
+        // Snett bakifrån står den bredvid, och då skulle vimpeln täcka ryttarens huvud om den låg framför.
+        bool last = _doll.FromBehind && (_wagon is not null || (_doll.Foreshortened && Mathf.Abs(_doll.Nose.X) < 0.3f));
+        if (last != flag.GetIndex() > _doll.GetIndex()) MoveChild(flag, last ? -1 : 0);
+        flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
+        flag.Advance(seconds);
     }
 }

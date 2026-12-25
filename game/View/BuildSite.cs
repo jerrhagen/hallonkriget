@@ -78,16 +78,7 @@ public partial class BuildSite : Node2D
         TreeExiting += _soil.QueueFree;
         AddPieces();
 
-        // Dörren hängs in när hålet är klart, och kvarnens vingar
-        foreach (var p in art.Parts)
-        {
-            if (!p.IsDoor) continue;
-            var holder = new Node2D { Position = new Vector2(0, stand.Front + 0.3f) };
-            var door = new HousePart(p, art.PartSheet, holder.Position + new Vector2(0, stand.Up(p.Bit, p.Pivot)), 0) { Visible = false };
-            holder.AddChild(door);
-            AddChild(holder);
-            _doors.Add(door);
-        }
+        // Kvarnens vingar kommer upp när dörren hängs in
         if (art.Mill is { } mill)
         {
             var vanes = new Vanes(mill.Vanes, stand.Seen(mill.Hub.Bit, mill.Hub.At), stand.Front) { Visible = false };
@@ -137,12 +128,7 @@ public partial class BuildSite : Node2D
                 _things.Add((Add(whole, _stand.Picture(done, new[] { thing }, whole.GetSize()), HouseLight.Unlit), when));
                 // Det som rör sig på saken kommer med den: trädets krona och tvätten på linan
                 foreach (var p in _art.Parts)
-                {
-                    if (p.IsDoor || p.Bit != Array.IndexOf(done.Bits, thing)) continue;
-                    var part = new HousePart(p, _art.PartSheet, _house.Position + new Vector2(0, _stand.Up(p.Bit, p.Pivot)), 0);
-                    _house.AddChild(part);
-                    _things.Add((part, when));
-                }
+                    if (!p.IsDoor && p.Bit == Array.IndexOf(done.Bits, thing)) _things.Add((Hang(p), when));
             }
             if (house == houses) break;
             HouseBit raw = Array.Find(frame.Bits, b => b.House == house) ?? frame.Bits[0], ready = Array.Find(done.Bits, b => b.House == house)!;
@@ -153,7 +139,17 @@ public partial class BuildSite : Node2D
             if (_art.StoneWalls) material.SetShaderParameter("vagg", new Vector3(0.66f, 0.63f, 0.59f));
             _materials.Add(material);
             Add(null, _stand.Blank(done, house, raw.IsHouse ? ready.Place.Merge(raw.Place) : ready.Place), material);
-            _soil.AddChild(new MeshInstance2D { Texture = HouseStand.Stone.Texture, Mesh = _stand.Soil(house), Material = Daylight.OnGround });
+            // Dörren hängs in när hålet är klart. Det som står framför huset ställs dit efteråt, framför den
+            foreach (var p in _art.Parts)
+            {
+                if (!p.IsDoor || p.Bit != Array.IndexOf(done.Bits, ready)) continue;
+                var door = Hang(p);
+                door.Visible = false;
+                _doors.Add(door);
+            }
+            var soil = new MeshInstance2D { Texture = HouseStand.Stone.Texture, Material = Daylight.OnGround };
+            HouseStand.Give(soil, _stand.Soil(house));
+            _soil.AddChild(soil);
 
             void Show(string name, Texture2D texture, Rect2 sheet, Vector2 at)
             {
@@ -165,9 +161,19 @@ public partial class BuildSite : Node2D
 
         MeshInstance2D Add(Texture2D? texture, Mesh mesh, Material material)
         {
-            var node = new MeshInstance2D { Texture = texture, Mesh = mesh, Material = material };
+            var node = new MeshInstance2D { Texture = texture, Material = material };
+            HouseStand.Give(node, mesh);
             _house.AddChild(node);
             return node;
+        }
+
+        // En rörlig del, som ligger framför det som redan är ditställt och bakom det som är målat framför den
+        HousePart Hang(PartSpec p)
+        {
+            var part = new HousePart(p, _art.PartSheet, _house.Position + new Vector2(0, _stand.Up(p.Bit, p.Pivot)), 0);
+            part.Behind(_art, _stand, _house.Position, bits: false);
+            _house.AddChild(part);
+            return part;
         }
 
         static List<HouseBit> Between(HouseLook look, int house)
@@ -277,7 +283,7 @@ public partial class BuildSite : Node2D
         if (_art.Smoke.Length == 0) _steps[5] = _steps[4];
         Begun = _steps[0];
         float foot = share == 0 ? 1 : Mathf.Clamp((Begun / share - 0.18f) / 0.82f, 0, 1), last = _steps[(int)BuildStep.Paint];
-        if (_foot is not null && (_seenFoot < 0 || Mathf.Abs(foot - _seenFoot) > 0.03f || foot is 0 or 1 && foot != _seenFoot)) _foot.Mesh = _stand.Foot(_seenFoot = foot);
+        if (_foot is not null && (_seenFoot < 0 || Mathf.Abs(foot - _seenFoot) > 0.03f || foot is 0 or 1 && foot != _seenFoot)) HouseStand.Give(_foot, _stand.Foot(_seenFoot = foot));
         _soil.Modulate = new Color(1, 1, 1, Mathf.SmoothStep(0, 0.12f, Begun) * (1 - Mathf.SmoothStep(0.3f, 0.7f, last)));
         var inside = (float[])_steps.Clone();
         inside[0] = Mathf.Clamp((Begun - share) / (1 - share), 0, 1);
@@ -288,7 +294,11 @@ public partial class BuildSite : Node2D
         }
         foreach (var c in _clutter) Fade(c, Mathf.SmoothStep(0, 0.35f, Begun) * (1 - Mathf.SmoothStep(0.62f, 0.76f, last)));
         foreach (var (node, from) in _things) Fade(node, Mathf.SmoothStep(from - 0.03f, from + 0.01f, last));
-        foreach (var d in _doors) d.Visible = _steps[(int)BuildStep.Openings] >= 0.9f;
+        foreach (var d in _doors)
+        {
+            d.Visible = _steps[(int)BuildStep.Openings] >= 0.9f;
+            if (d is HousePart door && d.Visible) door.BehindWhatStands(_art, inside);
+        }
         if (_wood is null || _stone is null) return;
         float gone = 1 - _progress.Done;
         Grow(_wood, Mathf.SmoothStep(0.10f, 0.75f, gone));

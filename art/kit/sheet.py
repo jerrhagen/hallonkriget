@@ -97,12 +97,16 @@ class Sheet(Canvas):
         self.parts: list[liv.Del] = []
         self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i)
         self.houses: list = []            # husen som ritats, i ordning (House.draw)
+        self.blad: list = []              # de öppna portbladen, som ytor i bilden (house.draw_gate)
+        self.fonster: dict[int, int] = {} # när varje fönster (id) målades: det som kommer efter kan ligga framför det
+        self.oppna_blad: list[str] = []   # det som väggen ritar sist (sist)
         self._clips: list[str] = []
         self._skede: tuple | None = None  # (skede, från, till, rått, råfrån)
         self._saker = 0
         self._mur: tuple | None = None
         self.variant = Sheet.VARIANT
         self.ground_props: list[Point] = []       # var det står saker på gården
+        self.krafs: list[tuple] = []      # det som en variant ställer vid väggen: (vad, x, y)
         self.karta = Sheet.KARTA
         # Bilden i bitar (kit/bitar.py): marken, husen och sakerna för sig
         self.bitar: list[bitar.Bit] = []
@@ -251,8 +255,8 @@ class Sheet(Canvas):
             if not self.karta and body:
                 if clip:
                     body = [f'<g clip-path="url(#{i})">' for i in self._clips] + body + ["</g>"] * len(self._clips)
-                self.parts.append(liv.Del(name, at, motion, when, extra, body, len(hos.body), hos))
-                hos.body.append("")
+                hos.body.append("")       # där delen skulle ha legat
+                self.parts.append(liv.Del(name, at, motion, when, extra, body, hos.body[-1].nr, hos))
 
     def kalla(self, kind: str, at: Point, when: str = "arbete") -> None:
         """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång. Spelet ritar dem (HouseLife.cs)."""
@@ -261,7 +265,7 @@ class Sheet(Canvas):
 
     def fast(self, part: "liv.Del") -> None:
         """Delen ska inte röra sig: lägg tillbaka den där den ritades."""
-        part.bit.body[part.slot] = "\n".join(part.body)
+        part.bit.body.byt(part.nr, "\n".join(part.body))
         self.parts.remove(part)
 
     @contextmanager
@@ -281,6 +285,19 @@ class Sheet(Canvas):
             yield self
         finally:
             self._skede = before
+
+    @contextmanager
+    def sist(self):
+        """
+        Det som ritas i blocket läggs överst på väggen när alla öppningar är ritade (House._openings). Slumpen går i samma ordning
+        som om det ritats här, så resten av huset ser likadant ut.
+        """
+        n = len(self.body)
+        yield self
+        if self.karta:                    # tidkartan har portbladen i ett eget lager
+            return
+        self.oppna_blad += [str(d) for d in self.body[n:]]
+        del self.body[n:]
 
     @contextmanager
     def mura(self, stage: int, low: float, high: float, t0: float = 0.0, t1: float = 1.0):

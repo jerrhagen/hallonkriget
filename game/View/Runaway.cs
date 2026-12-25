@@ -29,12 +29,12 @@ public partial class Runaway : Node2D
     }
 
     /// <summary>Det på hjul står kvar som det stod: lutat efter backen och vänt åt samma håll.</summary>
-    public (Transform2D At, bool Mirrored) Stands
+    public Klippdocka Stands
     {
         init
         {
-            _doll.Transform = value.At;
-            _doll.Face(new Vector2(value.Mirrored ? -1 : 1, 0));
+            _doll.Transform = value.Transform;
+            _doll.FaceLike(value);
         }
     }
 

@@ -11,7 +11,10 @@ from __future__ import annotations
 
 import math
 
-from people.dockstil import Duk, flera, lapp, ljusare, lurv, morkare, oval, prickigt, randigt, rutigt, spegla, tvarrandigt
+from people.hattar import hakband, ner
+from people.halvkropp import Bal
+from people.vinklar import SNETT, bild
+from people.dockstil import Duk, ljusare, lurv, morkare, oval, randigt, rutigt
 
 JARN, JARN_MORK = "#8d9096", "#5c5f66"
 SILVER = "#b9bdc0"
@@ -23,7 +26,7 @@ MASSING = "#d2a546"
 
 
 def _ner(vy):
-    return 4 if vy == "bak" else 0
+    return ner(vy, 4)
 
 
 def _snodd(c, vy, farg=SNORE):
@@ -32,6 +35,7 @@ def _snodd(c, vy, farg=SNORE):
     elif vy == "fram":
         for s in (-1, 1):
             c.strek([(s * 13, -6), (s * 11.4, 8), (0, 18)], 1.1, farg)
+    hakband(c, vy, farg, ner=18)
 
 
 # --- Torpets hjälmar ----------------------------------------------------------
@@ -62,18 +66,24 @@ def tesil(c: Duk, vy: str):
         c.ink(oval(-39.6, -17, 3, 2.6), closed=True, width=1.4)
     elif vy == "fram":
         c.band([(14, -14), (22, -20), (30, -27)], 2.8, JARN, 1.0)
+    elif vy == "f45":
+        c.band([(-11, -16), (-20, -21.4), (-29, -24)], 2.8, JARN, 1.0)
+        c.ink(oval(-31.2, -24.6, 2.4, 2.4), closed=True, width=1.3)
     c.form([(-17, -6 + y * .5, 1), (-16, -16), (-9, -25), (0, -28), (9, -25.4), (16, -17), (17, -8 + y * .5, 1), (0, -9 + y)], "#cfd3d4", 1.4, monster=nat, skugga=0.24)
     c.form([(-19, -8 + y * .5), (0, -12 + y * .9), (19, -10 + y * .5), (19, -5.6 + y * .6), (0, -8 + y), (-19, -3.8 + y * .6)], SILVER, 1.3, skugga=0.12)
     if vy == "bak":
         c.band([(-1, -13), (-3, -4), (-3, 7)], 2.8, JARN, 1.0)
+    elif vy == "b45":
+        c.band([(-10, -13), (-18, -9.6), (-27, -4)], 2.8, JARN, 1.0)
+        c.ink(oval(-29, -2.8, 2.6, 2.2), closed=True, width=1.4)
 
 
 def klypor(c: Duk, vy: str):
     """Gummibandet: håret uppsatt med klädnypor. Det är också reservdelarna."""
-    y = 8 if vy == "bak" else 0
+    y = ner(vy, 8)
     har = "#b8743e"
     c.form(lurv([(-15.6, -4 + y), (-18, -14), (-10, -22), (2, -23.6), (12, -20), (17, -12), (15, -6 + y), (6, -12 + y), (-6, -9 + y)], 2.4, c.rng), har, 1.35, skugga=0.2)
-    for x, yy, v in ((-15, -14, -62), (-7, -22, -24), (4, -24, 12), (13, -18, 48)) if vy != "bak" else ((-13, -18, -48), (-4, -24, -12), (7, -22, 24), (15, -14, 62)):
+    for x, yy, v in ((-15, -14, -62), (-7, -22, -24), (4, -24, 12), (13, -18, 48)) if vy not in ("bak", "b45") else ((-13, -18, -48), (-4, -24, -12), (7, -22, 24), (15, -14, 62)):
         with c.group(f"translate({x},{yy}) rotate({v})"):
             _klypa(c, 0, 0)
 
@@ -92,10 +102,10 @@ def snoddhatt(c: Duk, vy: str):
     ekollon(c, vy)
     y = _ner(vy)
     c.strek([(-17.6, -10.4 + y * .6), (0, -13 + y * .8), (17.6, -11.4 + y * .6)], 2.6, "#8a3326", spets=False)
-    if vy != "bak":
-        for x in ((4, 13) if vy == "sida" else (-6.6, 6.6)):
-            c.form(oval(x, -12.6, 5.0, 4.6), "#6f8a5a", 1.3, skugga=0)
-            c.form(oval(x, -12.6, 3.1, 2.8), "#bcd3a4", 0.7, skugga=0)
+    if vy not in ("bak", "b45"):
+        for x, k in {"sida": ((4, 1), (13, 1)), "fram": ((-6.6, 1), (6.6, 1)), "f45": ((14.6, 0.72), (5.8, 1))}[vy]:
+            c.form(oval(x, -12.6, 5.0 * k, 4.6), "#6f8a5a", 1.3, skugga=0)
+            c.form(oval(x, -12.6, 3.1 * k, 2.8), "#bcd3a4", 0.7, skugga=0)
             c.dot(x + 1, -13.8, 0.9, "#ffffff")
 
 
@@ -109,6 +119,16 @@ def batmossa(farg="#66788a"):
             c.form([(-18.4, -2.4, 1), (-19.6, -10), (-6, -14.6), (8, -18.6), (18.6, -19.4, 1), (20.4, -14), (18.8, -7.4, 1), (0, -6.6)], ljusare(farg, 0.14), 1.3, skugga=0.16)
             c.dot(13.6, -13.4, 2.8, "#3f66a0")
             c.dot(13.6, -13.4, 1.4, "#e6bf45")
+        elif vy == "f45":
+            c.form([(-16.8, -4, 1), (-17.8, -12), (-12, -22, 1), (0, -26.2), (12.2, -26.2, 1), (16.6, -16), (16.6, -7, 1), (2, -8)], farg, 1.5, skugga=0.28)
+            c.form([(12.4, -20.4, 1), (17.4, -13.6), (17.4, -6, 1), (11.8, -5.8, 1)], ljusare(farg, 0.06), 1.2, skugga=0.2)
+            c.form([(-17.8, -2.8, 1), (-18.8, -10.6), (-7, -14.4), (4, -18), (12.4, -20.4, 1), (12.8, -13), (11.8, -5.8, 1), (-2, -5.8)], ljusare(farg, 0.14), 1.3, skugga=0.16)
+            c.form(oval(12.2, -13.6, 2.1, 2.8), "#3f66a0", 0.5, skugga=0)
+            c.form(oval(12.2, -13.6, 1.0, 1.4), "#e6bf45", 0, skugga=0)
+        elif vy == "b45":
+            c.form([(-16.6, -4.6, 1), (-16.4, -14), (-11.6, -25.6, 1), (0, -26), (12.2, -23, 1), (17.6, -12), (17, -5, 1), (0, -5)], farg, 1.5, skugga=0.28)
+            c.form([(-11.8, -18.6, 1), (-17.2, -11), (-17.6, -2.8, 1), (-11.6, -0.8, 1)], ljusare(farg, 0.06), 1.2, skugga=0.2)
+            c.form([(-11.8, -18.6, 1), (-2, -15.6), (8, -16.6), (17, -18.4, 1), (18.6, -11), (17.4, -3.6, 1), (3, -1.4), (-11.6, -0.8, 1), (-11.4, -9)], ljusare(farg, 0.14), 1.3, skugga=0.16)
         else:
             y = 5 if vy == "bak" else 0
             c.form([(-15.4, -6 + y * .5, 1), (-13, -19), (-3, -27.6, 1), (3, -27.6, 1), (13, -19), (15.4, -7 + y * .5, 1), (0, -9 + y)], farg, 1.5, skugga=0.26)
@@ -124,7 +144,7 @@ def batmossa(farg="#66788a"):
 def brandhjalm(farg=MASSING, mossa="#48688f"):
     """Högaffelgardet: kommunens brandhjälmar, på lån. Den stickade mössan sitter under, annars skramlar den."""
     def rita(c: Duk, vy: str):
-        y = 5 if vy == "bak" else 0
+        y = ner(vy, 5)
         # Mössans uppvik sticker fram under hjälmen
         c.form([(-17.6, -7 + y * .4), (0, -10 + y), (17.6, -8.6 + y * .4), (17.4, -2.6 + y * .5), (0, -4.6 + y), (-17.6, -0.6 + y * .5)], ljusare(mossa, 0.1), 1.2, monster=randigt("blck", 3, 0.6, 0.4), skugga=0.12)
         if vy == "sida":
@@ -136,6 +156,24 @@ def brandhjalm(farg=MASSING, mossa="#48688f"):
             c.form([(8, -13, 1), (15.6, -13.6, 1), (15.4, -22), (11.4, -25.4, 1), (7.4, -21.4)], "#e9e2cf", 1.0, skugga=0.1)
             c.strek([(-9, -23), (-3, -26.4)], 2.0, "#fff6d6", 0.9)
             c.strek([(-3, -3), (1, 8), (7, 19)], 1.5, "#4a3424")
+        elif vy in ("f45", "b45"):
+            # Kammen går från pannan till nacken och syns lite på snedden, brättet är längst i nacken
+            hakband(c, vy, "#4a3424", 1.5, -3)
+            framme = vy == "f45"
+            if framme:
+                c.form([(-10, -10), (-17, -11.4), (-25, -6), (-25.6, 0), (-17, -2.4), (-10, -5)], morkare(farg, 0.06), 1.3, skugga=0.22)
+            else:
+                c.form([(8, -12), (16, -14.6), (24.6, -11.8), (25.4, -8), (16, -7), (8, -8)], morkare(farg, 0.06), 1.3, skugga=0.12)
+            c.form([(-17, -9 + y * .5, 1), (-17, -19), (-9.6, -27.8), (0, -30), (10, -27.6), (17, -18.6), (17.2, -10 + y * .4, 1), (0, -11 + y)], farg, 1.5, skugga=0.34)
+            k = 1 if framme else -1
+            c.form([(k * 14.6, -13), (k * 16.6, -22), (k * 10.6, -32.6), (0, -37.4), (k * -10.6, -34), (k * -15.6, -24), (k * -11.4, -27.4), (k * -3, -30), (k * 5, -28), (k * 10, -21.6), (k * 10.4, -13)], ljusare(farg, 0.13), 1.3, skugga=0.2)
+            if framme:
+                c.form([(-16, -9.6), (-4, -11.6), (8, -13), (18.6, -12), (24.4, -7), (24, -3.4, 1), (13, -5.4), (2, -7), (-10, -6), (-17.6, -5)], ljusare(farg, 0.16), 1.3, skugga=0.14)
+                c.form([(7, -13.4, 1), (15, -13.2, 1), (16.4, -20.4), (12.6, -26, 1), (7.6, -21.4)], "#e9e2cf", 1.0, skugga=0.1)
+                c.form([(12, -23), (13.8, -19.6), (13, -16.6), (10.4, -16.6), (10, -19.4)], "#b8402f", 0.5, skugga=0)
+            else:
+                c.form([(17.4, -9), (4, -9), (-8, -10.6), (-19, -8.4), (-26, 0), (-24.6, 4.4, 1), (-13, 0.6), (0, -2.6), (12, -4), (18.6, -5.4)], ljusare(farg, 0.12), 1.3, skugga=0.2)
+            c.strek([(-11, -21), (-7, -25)], 2.0, "#fff6d6", 0.9)
         else:
             c.form([(-17, -9 + y * .5, 1), (-16.4, -19), (-9, -28), (0, -30.4), (9, -28), (16.4, -19), (17, -10 + y * .5, 1), (0, -12 + y)], farg, 1.5, skugga=0.34)
             c.form([(-3.4, -14 + y, 1), (-3.8, -28), (0, -37.6), (3.8, -28), (3.4, -14 + y, 1)], ljusare(farg, 0.14), 1.2, skugga=0.2)
@@ -215,6 +253,13 @@ def dorr(farg: str, hal: str, vy: str):
     från skafferiet. Greppet sitter lågt, så att den når från vristen till näsan. Från sidan ser man den på snedden.
     """
     def rita(c: Duk):
+        if vy in SNETT:
+            # Dörren rakt framifrån, tryckt på snedden: kanten på figurens högra sida är närmast oss och visar hur tjock den är
+            k = -1 if vy == "f45" else 1
+            with c.group(f"matrix(0.76,{0.12 * k},0,1,0,0)"):
+                c.form([(k * 13, -28.4, 1), (k * 18, -27, 1), (k * 18, 17, 1), (k * 13, 18, 1)], morkare(farg, 0.3), 1.2, skugga=0)
+                dorr(farg, hal, "fram")(c)
+            return
         x0, x1 = (-6.6, 9) if vy == "sida" else (-14, 14)
         m, k = (x0 + x1) / 2, (x1 - x0) / 28
         if vy == "sida":
@@ -251,7 +296,14 @@ def troskplat(c: Duk, m, vy: str):
         for s in (-1, 1):
             c.band([(s * m.axelbredd * .55, m.topp + 3), (-s * m.axelbredd * .5, y + 14)], 2.8, "#6b4a30", 0.8)
         return
+    if vy == "b45":
+        bal = Bal(m)
+        for s in (-1, 1):
+            c.band([bild(vy, 0, s * m.axelbredd * .55, m.topp + 2), bal.punkt(vy, 180, y - 8), bal.punkt(vy, 180 + s * 40, y + 13)], 2.8, "#6b4a30", 0.8)
+        return
     x, b = (m.fram * 0.6 + m.mage * 0.5, 8) if vy == "sida" else (0, 16)
+    if vy == "f45":
+        x, b = Bal(m).punkt(vy, 0, y)[0] - 5, 11.6
     for s in (-1, 1):
         c.band([(x + s * b * .6, m.topp + 1), (x + s * b * .6, y - 14)], 2.8, "#6b4a30", 0.8)
     c.form([(x - b, y - 16, 1), (x + b, y - 16.6, 1), (x + b + 1, y + 9), (x + b * .5, y + 17.6), (x, y + 19), (x - b * .5, y + 17.6), (x - b + .3, y + 9)], "#9aa1a6", 1.5, skugga=0.32)
@@ -279,15 +331,18 @@ def bindel(c: Duk, ln: float, t: float, stor: bool = False):
 def storpanna(vy: str):
     """Kaffepysslingens panna, som är större än han själv. Origo är där den vilar mot ryggen."""
     def rita(c: Duk):
-        dx = -22 if vy == "sida" else 0
-        b = 21 if vy == "sida" else 25
+        dx = -22 if vy == "sida" else -15 if vy in SNETT else 0
+        b = 21 if vy == "sida" else 23 if vy in SNETT else 25
         # Pipen går över huvudet, så att han kan hälla genom att buga
-        pip = [(dx + b * .7, -26), (dx + b * .98, -48), (dx + b * 1.22, -64), (dx + b * 1.95, -71)] if vy == "sida" else [(b * .6, -30), (b * 1.0, -40), (b * 1.14, -52)] if vy == "fram" else [(-b * .6, -30), (-b * 1.0, -40), (-b * 1.14, -52)]
+        pip = {"sida": [(dx + b * .7, -26), (dx + b * .98, -48), (dx + b * 1.22, -64), (dx + b * 1.95, -71)], "fram": [(b * .6, -30), (b * 1.0, -40), (b * 1.14, -52)], "bak": [(-b * .6, -30), (-b * 1.0, -40), (-b * 1.14, -52)],
+               "f45": [(dx + b * .7, -28), (dx + b * 1.0, -46), (dx + b * 1.24, -60), (dx + b * 1.7, -67)], "b45": [(dx + b * .2, -40), (dx + b * .5, -56), (dx + b * .86, -67)]}[vy]
         c.band(pip, 7.4, EMALJ, 1.3)
         c.form(oval(pip[-1][0], pip[-1][1], 4.4, 3.0, 0.4 if vy == "sida" else 0), "#2f2620", 1.1, skugga=0)
         # Bygeln bakåt
         if vy == "sida":
             c.band([(dx - b * .72, -36), (dx - b * 1.36, -30), (dx - b * 1.36, -8), (dx - b * .9, 2)], 4.2, "#3c352f", 1.1)
+        elif vy == "f45":
+            c.band([(dx - b * .6, -37), (dx - b * 1.16, -33), (dx - b * 1.2, -13), (dx - b * .88, -2)], 4.2, "#3c352f", 1.1)
         c.form([(dx - b * .62, -44, 1), (dx + b * .62, -44, 1), (dx + b * .82, -24), (dx + b, 18), (dx + b * .94, 25, 1), (dx, 27.6), (dx - b * .94, 25, 1), (dx - b, 18), (dx - b * .82, -24)], EMALJ, 1.8, skugga=0.3)
         c.form([(dx - b * .66, -43), (dx - b * .44, -53), (dx, -56), (dx + b * .44, -53), (dx + b * .66, -43), (dx, -40)], ljusare(EMALJ, 0.16), 1.5, skugga=0.18)
         c.form(oval(dx, -58.6, 4, 3.6), "#3c352f", 1.2, skugga=0)
@@ -295,6 +350,8 @@ def storpanna(vy: str):
         c.strek([(dx - b * .52, -36), (dx - b * .72, -8), (dx - b * .74, 10)], 3.0, "#d9e4ea", 0.8)
         if vy == "bak":
             c.band([(-7, -36), (-11, -22), (-11, -4), (-6, 8)], 4.2, "#3c352f", 1.1)
+        elif vy == "b45":
+            c.band([(dx - b * .42, -35), (dx - b * .92, -25), (dx - b * .98, -5), (dx - b * .56, 7)], 4.2, "#3c352f", 1.1)
         c.strek([(pip[-1][0] + 4, pip[-1][1] - 5), (pip[-1][0] + 9, pip[-1][1] - 12), (pip[-1][0] + 5, pip[-1][1] - 18), (pip[-1][0] + 10, pip[-1][1] - 26)], 1.7, "#d6cec0", 0.9)
     return rita
 
@@ -302,7 +359,7 @@ def storpanna(vy: str):
 def bricka(vy: str):
     """Kaffepigans bricka: pannan, tre koppar och ett fat bullar. Origo är greppet i kanten."""
     def rita(c: Duk):
-        x0, x1 = (-7, 31) if vy == "sida" else (-3, 41) if vy == "fram" else (-41, 3)
+        x0, x1 = {"sida": (-7, 31), "f45": (-5, 36), "fram": (-3, 41), "bak": (-41, 3), "b45": (-23, 15)}[vy]
         m = (x0 + x1) / 2
         if vy != "sida":
             m += 0
@@ -313,7 +370,7 @@ def bricka(vy: str):
         c.form([(px - 7.6, -20.4), (px - 4.4, -25), (px + 4.4, -25), (px + 7.6, -20.4), (px, -19)], ljusare(EMALJ, 0.2), 1.1, skugga=0.1)
         c.strek([(px - 5, -17), (px - 6.6, -7)], 1.8, "#d9e4ea", 0.85)
         c.strek([(px + 18.6, -23), (px + 22, -29), (px + 18.4, -34), (px + 22, -40)], 1.4, "#d6cec0", 0.9)
-        for x in (x0 + 5.4, x1 - 4) if vy != "sida" else (x0 + 5,):
+        for x in (x0 + 5.4, x1 - 4) if vy not in ("sida", "b45") else (x0 + 5,):
             c.band([(x + 3.6, -7), (x + 7, -6.4), (x + 6.4, -3), (x + 3.4, -2.4)], 1.4, "#f7f1e2", 0.7)
             c.form([(x - 4.2, -9.4, 1), (x + 4.2, -9.4, 1), (x + 3.2, -1), (x - 3.2, -1)], "#f7f1e2", 1.1, skugga=0.14)
             c.strek([(x - 3.8, -6.8), (x + 3.8, -6.8)], 1.1, "#b8402f", spets=False)

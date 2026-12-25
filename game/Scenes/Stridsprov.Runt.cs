@@ -81,7 +81,7 @@ public partial class Stridsprov
         if (_together && !_laps.All(IsThere)) return;
         foreach (var lap in _laps)
         {
-            if (IsThere(lap)) lap.Next = (lap.Next + 1) % 4;
+            if (IsThere(lap)) lap.Next = (lap.Next + 1) % lap.Corners.Length;
             else if (lap.Group.Order == GroupOrder.Move) continue;
             Call(State, "MoveGroup", lap.Group.Owner, lap.Group.Id, lap.Corners[lap.Next]);
         }

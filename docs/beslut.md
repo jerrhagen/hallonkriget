@@ -2,12 +2,112 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Djuren åt åtta håll (F36, andra delen)
+
+Nu vrider sig allt som går på kartan på samma sätt. Sixten, Major och vakthunden, höns, gäss, grisar, suggor, kor och får, hönschocktruppen, gässen, fläskkavalleriet och Rosa med sina ryttare, och rådjuren har fått vyerna snett framifrån och snett bakifrån. Bild: `docs/stilprov/f36-djuren.jpg`.
+
+- **Ett sätt att vända sig.** Den gamla vändningen, där djuret trycktes ihop och bytte bild när det var som smalast, är borta ur spelet. Djuren vrids ett åttondels varv i taget som folket, och ett stort djur tar längre tid på sig än ett litet: en katt vänder om på en tredjedels sekund, en ko på det dubbla.
+- **De sneda bilderna är ritade ur en modell** (`art/animals/djurmodell.py`), så att fläckar, sadlar och täcken ligger på kroppen och går över ryggen. Rörelserna räknas ut ur sidovyn: gång, språng, bete, hugg och stångning stämmer steg för steg med bilden från sidan, och en ny rörelse får sina sneda vyer av sig själv.
+- **Hönorna kastar ägg åt alla håll.** Kastet fanns bara från sidan. Majors skall och det som görs sittande gör det fortfarande, och då vrider sig djuret dit först.
+- **Flaggan och lansen täcker ingen.** Vimpeln ligger bara framför när djuret syns rakt bakifrån, och fläskkavalleristens resta lans lutar ut från hen i stället för att stå mitt i ansiktet.
+- **Bara från sidan syns nu** haren, kråkan, svalan och grodan, som är för små eller för snabba, och skvadern, älgen och luciahönan, som bara dyker upp ibland.
+
+**Vad det kostar.** Bilderna tar 535 MB mot 529 i en stor match, och ritade ting och ritanrop är exakt desamma. Folket syns lika bra i alla sju ljusen, kontrollsummorna ur 20 matcher och de vilda djurens är oförändrade.
+
+## 2026-12-25: Allt folk och alla soldater åt åtta håll (F36, första delen)
+
+Aron såg provet och gick längre än domen: "Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" och "bry dig inte om kostnaden utan gör det som blir bäst." Alla 94 figurer i båda lägren har nu fem vyer, och speglade blir det åtta håll. Växeln `--riktningar` och provets egen lilla atlas är borta: det finns ett sätt. Bild: `docs/stilprov/f36-folket.jpg`.
+
+- **Var och en vrids ett åttondels varv i taget** när hen svänger, från den vy hen är i till nästa, så att ingen byter bild i ett hopp. Rörelserna räknas ut ur sidovyn och framvyn ihop (`art/people/halvprofil.py`), så en ny rörelse får sina sneda vyer av sig själv.
+- **Soldaterna vrids också i strid:** ansats, slag, träff och parering, och slangbellan siktar åt det håll stenen flyger.
+- **Räfsan hoppar inte längre.** Rakt framifrån och bakifrån ligger den på axeln när soldaten går och hålls i båda händerna när hen slåss, som från sidan. Det var de gamla vyerna som ritades om.
+- **Arbetet vid huset är kvar i sidovy.** Den som kommer gående snett vrider sig ett steg i taget till sidan och börjar arbeta först när hen står rätt, i stället för att slå om mitt i steget.
+- **De som sitter på ett ekipage** (förare, ryttare, cyklister) vrids snett med det. Händerna följer styret och ratten. Tomtarna på julafton och mannen som jagar sin hatt har också fått vyerna.
+
+**Vad det kostar.** Bilderna tar 524 MB mot 486 i en stor match, och rörelserna 24 MB till i minnet. Ritade ting per bildruta är desamma, och första bilden kommer lika fort.
+
+Djuren kom i andra delen, avsnittet ovanför.
+
+## 2026-12-25: Åtta riktningar för folket, ett prov (F33, tredje delen)
+
+*Provets växel och atlas är borta sedan F36 (avsnittet ovanför).*
+
+Aron frågade: "Skulle vi tjäna på att till och med ha 8 riktningar på alla enheter? Är det konventionellt i denna typen av spel?" Ja, det är det vanliga i äldre strategispel, och Knights and Merchants ritar sina figurer åt åtta håll. Hos oss har reglerna redan åtta riktningar, men folket är ritat i tre vyer (sidan, framifrån och bakifrån), och den som går snett visas från sidan.
+
+**Provet.** Bäraren på Torpet och räfsan på Storgården är också ritade snett framifrån och snett bakifrån, för att gå, stå, springa och bära (`art/people/halvprofil.py`). Det ligger bakom en växel och syns inte i spelet: `--riktningar=8` visar provet och `--riktningar=4` samma två figurer med dagens vyer. Bild: `docs/stilprov/f33-atta-hall.jpg`.
+
+**Hur ofta går någon snett?** Mätt i 16 matcher, dator mot dator, på de fyra kartorna för två:
+
+| Vem | Del av tiden som är snett |
+|---|---|
+| Bärare på väg | 25 % |
+| Annat folk på väg | 28 % |
+| Soldater på väg | 35 % |
+| Soldater i strid | 47 % |
+| Soldater som står stilla | 16 % |
+
+**Blir det bättre?** Ja, men olika mycket för olika folk.
+
+- **Soldaterna: tydligt.** En kolonn i en sväng vrids ett led i taget i stället för att slå om från sidan till ryggen. I strid är nästan varannan soldat vänd snett. Det är dessutom inte bara utseende: ett slag i flanken eller ryggen gör dubbel skada, och gruppen ställs upp åt ett av åtta håll, men idag ser den som står snett likadan ut som den som står åt sidan.
+- **Bärarna: lite.** De går snett i korta bitar mellan raka, och på gården får man leta efter skillnaden. Det syns i filmens sista bit.
+- **Folk i arbete: inte alls.** De arbetar vända mot sitt hus, och 35 av folkets 136 rörelser finns ändå bara från sidan.
+
+**Vad det kostar.** Det som ritas om är kroppen, ansiktet, hatten, skorna och det på ryggen. Rörelserna räknas ut ur sidovyns och behöver inte göras om, men i strid måste vapnets vinkel ställas in och granskas för hand i de tjugo rörelserna. Antalet ritade ting per figur är detsamma. De två nya vyerna tar lika stor plats som fram och bak gör idag, så resten går att räkna ut. Arbetet är tid för en session som den här, räknat från provets två figurer, som tog en dryg halvtimme:
+
+| Vilka | Figurer | Nya delar | Bildminne | Arbete |
+|---|---|---|---|---|
+| Soldater till fots, båda lägren | 16 | ca 180 | 6 MB | ungefär en timme, med striden och granskningen |
+| Bärare, båda lägren | 8 | ca 100 | 3 MB | en kvart till |
+| Allt annat folk | 70 | ca 740 | 25 MB | två till tre timmar, mest hattar: 49 slag i två nya vyer |
+
+För allt folk blir det alltså ungefär 35 MB till de 67 som folkets ark tar nu, och rörelsefilen växer från 6 till knappt 9 MB. Minnet avgör inte frågan.
+
+**Min dom: gör soldaterna, i gång, stillastående och strid, och ta bärarna på köpet.** Låt resten av folket och allt arbete vara. Djuren har kvar sina tre vyer, och ekipagen har redan tio.
+
+**Det som inte är bra i provet.** Räfsan ligger på axeln från sidan och snett, men hålls upprätt rakt framifrån och bakifrån, så den hoppar till när någon svänger förbi de hållen. Det är de gamla vyerna som ska ändras, och det hör till steget om det blir av.
+
+Aron ser filmen först. Till dess är ingenting ändrat för den som spelar.
+
+**Rättat i samma veva.** På ett ekipage som svängde förbi rakt framifrån bytte de två på vedkatapulten plats med varandra, för att bilden spegelvänds där. Nu har folket och flaggan egna platser i den spegelvända bilden och sitter kvar på sin sida (`speglat` i riggen). Det som är målat på själva ekipaget, som luckan på ångpiskan, byter fortfarande sida.
+
+## 2026-12-25: Dörrar, fönster och tak i rätt ordning (F35)
+
+Alla 37 hus i båda lägren och alla utseenden (146 bilder) är genomgångna, stängda, öppna, med någon på väg in, om natten, som tagna, under bygget och rivningen, på plan mark och i backe. Felen hade sju orsaker, och de är rättade där de uppstod:
+
+- **Spelet la det som rör sig överst på husets bild.** En öppen dörr låg därför utanpå farstutaket, balkongen, markisen och takfoten, sågklingan utanpå bänken och stenblocket utanpå trefoten. Så hade det varit sedan delarna började röra sig. Nu göms delen där något är målat framför den. Vad det är räknas ut ur ritkoden (`art/kit/framfor.py`), inte hus för hus.
+- **Öppna portblad ritades före fönstren bredvid**, så att fönstret låg på bladet: Ladugården, Bryggstugan, Uppfinnarverkstan och Logen. Bladen ritas nu sist på väggen.
+- **Saker vid väggen ställdes vid övervåningens fot** i ett av utseendena på Boden och Kvarnen och svävade.
+- **Uppdelningen i hus, saker och mark (F32) hade kastat om några drag.** Kökets tallrik och syltburkar låg bakom disken, och sågklingan bakom bänken i Sågbodens stomme. Dragen är nu numrerade, så att det inte kan hända igen.
+- **Den som gick in gick utanpå dörrposten** och tonade bort. Nu går hen in bakom dörrposterna och in i mörkret, och kommer ut samma väg. Slakteriets korvställning sorteras bland folket, så att den som ska till dörren går bakom den.
+- **Samma person syntes flera gånger i dörren.** Skogshuggare, fiskare, stenröjare och bärplockare lämnar av och är ute igen i nästa tick, hundratals gånger per match. I bild möttes den som gick in och den som kom ut, och husets arbetare blinkade till på tröskeln. Nu går en figur in, vänder innanför och kommer ut. Sedan följer hen samma väg som simuleringen gick och är ikapp efter ungefär två sekunder. Den som börjar arbeta syns vid arbetet först när hen har gått in, en knapp sekund senare.
+- **Fönstrens ruta gick upp under takfoten** på Åkern, Bagarstugan, Lillstugan, Stickstugan och Stugan, så att de lyste på taket om natten och luckorna låg på det när huset var taget. Rutan är nu det av fönstret som syns.
+
+Fyra saker som låg fel var för sig: Maskinhallens avgaser kom ur väggen och kommer nu ur taket, Lanthandelns lilla dörr för pysslingar svävade i den stora dörrens öppning, kastarmen på Uppfinnarverkstan stod ovanpå taket i stället för i hålet, och Mangårdsbyggnadens stallykta hängde utanpå balkongen och hänger nu under den.
+
+`python3 art/ordning.py` säger till om något hamnar fel igen, och `python3 tools/husark.py` fotar alla hus i spelet. Hus som bara har öppna portar har ingen dörr att gå in genom: där slutar den som går in vid porten, som förut.
+
+## 2026-12-25: Ekipagen vrids genom svängen (F33, andra delen)
+
+Det som inte blev bra i F33 är gjort. Ett ekipage i en sväng bytte bild mitt i den, från sidan till framifrån. Aron sade om mejeribilen att den saknade flyt just där.
+
+- **Traktorn, höskrindan, ångpiskan, vedkatapulten och cykelkåren är modeller i kod** (`art/animals/modell.py` och `snett.py`), på samma sätt som mejeribilen: varje del har en plats i tre led, och samma kod ritar tio vinklar runt om (10, 22, 45, 68 och 90 grader mot oss och ifrån oss) utöver bilden från sidan, som är den gamla. Speglat blir det tjugo håll. Spelet tar den närmaste vinkeln och skjuvar resten, som mest en femtedel. Hästen, föraren, hjulen, slagen och skuggan har varsin bild i varje vinkel.
+- **Bortvalt: att trycka ihop bilden i svängen**, som djuren gör. Det går fort nog för en katt. Ett ekipage svänger i en båge under en dryg sekund, och då syns det att det inte vrids.
+- **Den som kör snett syns snett.** I F34 syntes den från sidan, för att grannarna i ett led inte skulle visas i två vyer. Med så här många vinklar ser det ut som ett led som svänger.
+- **Flaggan sitter fast i ekipaget**, i ett eget fäste baktill, och följer med runt. På Rosa och de andra djuren står den bakom ryggen när de kommer mot oss och närmast oss när de går ifrån oss.
+- **Röken kommer ur röret** i alla vinklar och har farten med sig. Framifrån tar vinden den åt samma håll som flaggan, så att förarens ansikte är fritt.
+- **I en riktig match** höll grisen, suggan, fåret, kon och gässen från alla håll, men två saker gjorde det inte. Djuren i en hage ställde sig i varandra, så att fyra får såg ut som ett: nu väljer var och en en ledig fläck. Vakthunden satt bakom korven och syntes knappt: nu sitter den på sin nötta fläck, och kedjan fortsätter från ringen där bildens kedja slutar.
+- **Kvar från sidan** är sittandet, sömnen, hönans hugg och hundens skall. De har sin form därifrån, och i en match syns det inte att de andra hållen saknas.
+
+Bara vy och bilder. Kontrollsummorna ur 20 matcher och de vilda djurens är desamma, och ekipagen rullar precis lika jämnt som efter F34 (`--jamnhet`). Folket syns lika bra i alla sju ljusen.
+
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 170 ritade ting på långt håll båda gångerna, 1 699 och 1 706 ritanrop, bilderna 443 och 488 MB. Före och efter i bild: `docs/stilprov/f33-svangen.jpg`.
+
 ## 2026-12-25: Det som har hjul rullar (F34)
 
 Aron tyckte att mejeribilen saknade flyt och att hjulspåren hackade fram ruta för ruta. Simuleringen flyttar allt från rutmitt till rutmitt i åtta riktningar, och vyn ritade det rakt av. Nu räknar vyn ut hur ett ekipage på hjul skulle ha kört samma väg. Reglerna är orörda.
 
 - **Mejeribilen är ritad i nitton vinklar** ur en modell i kod (`art/gomt/mejeribil.py`), från 36 grader uppför bilden till 36 nedför, var fjärde grad. Spelet tar den närmaste och vrider resten, högst ett par grader. Körlinjen (`Highway` i `DairyTruck.cs`) är en mjuk kurva genom den målade vägens mitt. Den genar ungefär 20 pixlar (en ruta är 128) i de tväraste krökarna. Bilen saktar till två tredjedelar av farten i kurvorna, och båda axlarna står på marken i en backe.
-- **Traktorn, cyklarna, skrindan, ångpiskan och vedkatapulten** kör med framhjulen, och bakhjulen dras efter (`game/View/Wagon.cs`). Hörnen mellan rutorna jämnas till bågar, farten växer och avtar, och den som ska tillbaka svänger runt i stället för att spegelvändas. Snett uppför och nedför skjuvas bilden från sidan lite, och kör de brantare än så tar vyerna framifrån och bakifrån (F33) vid. Bytet går på en knapp halv sekund.
+- **Traktorn, cyklarna, skrindan, ångpiskan och vedkatapulten** kör med framhjulen, och bakhjulen dras efter (`game/View/Wagon.cs`). Hörnen mellan rutorna jämnas till bågar, farten växer och avtar, och den som ska tillbaka svänger runt i stället för att spegelvändas. Hur de ser ut i svängen står i avsnittet ovanför.
 - **De ligger lite efter simuleringen**, ungefär en tredjedels sekund. I strid får de tränga sig fram som förut, utan spår.
 - **Suggorna och Rosa har klövar** och rör sig som förut, fast de räknas som ekipage i `units.json`. **Skottkärran** finns bara i texterna: ingen kör en på kartan.
 - **Hjulspåren** är sammanhängande band med ett mönster som är målat för sig (`art/terrain/hjulspar.py`), inte frimärken på rad. Det som ligger kvar läggs en gång per tick ur simuleringen, och den sista biten fram till hjulet ritas i varje bildruta. De ligger därför lika hos alla spelare och bleknar som förut. `--jamnhet` i Stridsprov och `--kontroll` i Viltprov skriver en summa av spåren som ska bli densamma var kameran än står.
@@ -39,7 +139,7 @@ Aron frågade varför katten och hunden alltid syns från sidan, och om det gäl
 
 **Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 139 och 7 169 ritade ting på långt håll, 1 698 ritanrop båda gångerna, bilderna 432 och 444 MB. Folket syns lika bra i alla sju ljusen, på tiondelen (`tools/lasbarhet.py`; det mäter folket, inte djuren).
 
-**Det som skaver.** Bara fyra vyer finns: sida åt två håll, fram och bak. Den som går snett visas från sidan, och ett ekipage som svänger vrider sig alltså inte gradvis utan byter bild mitt i svängen. I Sixtens och Majors sittande bilder finns ingen vy bakifrån. Vimpeln på ett förband står kvar på sin sida när ekipaget syns framifrån.
+**Det som skaver.** Ett djur har fyra vyer: sida åt två håll, fram och bak. Den som går snett visas från sidan. I Sixtens och Majors sittande bilder finns ingen vy bakifrån. Ekipagen och vimpeln rättades i andra delen, se överst.
 
 ## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
 
@@ -64,26 +164,31 @@ Aron ville se bilden till ljuden, och när hörprovet blev film syntes det att e
 
 ## 2026-12-25: Husen står på egen grund i backen (F32)
 
-Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` (foten utan och med taket), `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
+Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` (fyra höjder på foten), `f32-oppna.jpg` (de öppna skjulen), `f32-sluttningen.jpg`, `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
 
 - **Marken i bild ändras aldrig.** Vyn läser marken som den låg från början (`GameMap.NaturalHeightAt`), också under tomten och på minikartan. Backen går alltså rakt genom gården, och det finns ingen kant att rita: ingen mur, ingen skuren slänt och ingen trappa i backen. `Terrace.cs`, `terrass.py` och remsorna är borttagna.
-- **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Husets nivå är marken där den är högst runt väggarna, så foten är låg på ena sidan och hög där backen faller undan. Dörren får sitta högst 24 världspixlar över marken.
-- **Foten blir högst en tredjedel av väggens höjd** (uppföljningen samma dag). I en brantare backe sitter huset i stället lite ner i den på den höga sidan, som en souterräng, och gräset går upp på väggen där. Dörren går före: gräset får aldrig kapa den. Mätt på åtta slags hus i de tre brantaste lägena på Myrbacken, 60 fötter: 48 är inom en tredjedel, och i de andra 12 håller dörren emot. Högst är Torpets ladugård, 65 procent av väggen mot 77 utan taket, och smedjan gick från 57 till 45. Vedbodens fot, som var högre än själva väggen, är nu en tredjedel. Ett lägre tak provades och såg sämre ut: gräset gick snett över tröskeln och kapade stugans trappa.
+- **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Foten är låg på ena sidan och hög där backen faller undan.
+- **Foten har inget tak** (Arons beslut samma dag, längre ner). Huset står på den högsta punkten under sig, plus ett skift sten i en backe, och grävs aldrig ner. Trä möter aldrig jord, gräset kapar aldrig en dörr, och ett hus bild klipps aldrig av marken. Högst en tredjedel, halva och två tredjedelar av väggen provades först (`docs/stilprov/f32-fot.jpg`): då låg backen snett upp på väggen.
+- **Öppna skjul står med öppningen i marknivå** (`f32-oppna.jpg`): vedboden, svinstian, gåshagen, fårhagen, skrotboden, ängens lada, sågboden, hundkojan, maskinhallen, logens port och skjulen intill logen och snickarboden. Golvet ligger där marken är högst längs öppningen, men högst två stenar över där den är lägst. Bakväggen och gavlarna får gå in i backen, och det syns inte som jord mot vägg, för huset ritas helt. I fem färdiga matcher efter en timme fanns 169 sådana (logens port inte räknad), och hos bara 3 skilde marken mer än två stenar längs öppningen. Måttet `oppen` i `husmatt.json` kommer ur ritkoden: en `Gate` utan dörrar, eller med `infart=True` som logens.
+- **Portar och dörrar man går in genom har trappa** (hönshuset, smedjan, snickarboden, slakteriet). Ladugården också, som i bilden Aron valde ur.
+- **Hus på stolpar.** Boden, kvarnen och mjölkpallen får så höga stolpstenar som backen kräver.
 - **Varje hus för sig.** Ladugården och silon, kvarnen och dess bod, stugan och skjulet, logen, snickarboden, slakteriet och uppfinnarverkstan med sina utbyggnader har var sin grund på var sin höjd. Boden, kvarnen och mjölkpallen står på plintar i stället för en hel fot.
 - **Allt annat står på marken just där det står:** travar, kärror, tunnor, djur, varor. Det som är brett (staket, bänkar, virke) följer marken i sidled. Långbordet vid kafferepet gör också det. På plintar såg det ut som ett hus utan väggar.
-- **Vid dörren högst två stenar.** De ligger bara där dörren sitter högre än marken.
+- **Farstutrappan är så lång som foten kräver,** ungefär en sten per elva världspixlar, och finns bara där dörren sitter högre än marken.
 - **Bilderna är inte fler att rita, bara delade.** Ett hus är hus, saker och mark, av samma ritkod som förut (`art/kit/bitar.py`, avsnittet Bitarna i `art/STIL.md`). Kitet vet själv vad som är vad i nästan alla fall. Husen och sakerna packas i en bild, och marken är en liten bild för sig som husets alla utseenden delar på.
 - **Bygget börjar med grunden.** Simuleringen jämnar marken på samma tid som förut, men i bild är det foten som muras från det lägsta hörnet tills den är plan. Texten vid musen säger "Hantlangarna lägger grunden först". Ställningen, stegen och högarna står på marken. Rivningen och raset går samma väg baklänges.
 - **Det som hör till huset följer huset:** skuggan blir längre där foten är hög, lyktan och ljuset i fönstren sitter kvar, röken kommer ur skorstenen, och den som går in går uppför stenarna. Kritstrecket kring ett valt hus, den röda ramen när ett hus är på väg att tas och huset man håller på att placera följer marken.
 - **Bilden och reglerna är överens.** Var det är för brant att bygga har alltid avgjorts av marken som den låg från början (`NaturalSlopeAt`), och det är nu den man ser. Förut kunde man se en brant slänt intill ett hus där det gick att bygga.
 - **Reglerna är orörda.** Kontrollsummorna ur 20 matcher (`prestanda summor`) är desamma före och efter. I `data/` har bara två meningar i handboken ändrats: hantlangarna lägger en grund, de jämnar inte tomten.
 - *På köpet:* trädets krona vid kafferepet försvann i bygget strax innan det var klart. Det gör den inte längre.
+- *Kraschen vid avslut med `--skrap 40`* hade inget med husen att göra, fast det först stod så här. Den kom i 10 av 16 körningar på `main` före F32 och i 13 av 16 efter, och att C# släpper husens nät direkt (`HouseStand.Give`) gjorde ingen skillnad (12 av 16 utan det). Det var provets egen städare (`SlowCleaner.cs`) som gick vidare medan motorn stängdes. Nu slutar den när spelet stängs: 0 av 16. Utan `--skrap` har kraschen aldrig setts. Provet säger därmed inget om vad skräpsamlaren gör i själva avslutet.
 
 **Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: en bildruta på långt håll 4,8 och 4,9 ms utan ritandet, 6 986 och 7 095 ritade ting, 1 588 och 1 697 ritanrop, bilderna 446 och 449 MB, hela programmet 1 622 och 1 615 MB. I uppföljningen packades husens ark tätare (`art/kit/packa.py`), och bilderna är nu 432 MB. Bitarna är desamma, bildpunkt för bildpunkt; det som försvann var tom yta, mest i arken med de rörliga delarna.
 
 **Det som skaver.**
 
-- Där dörren sitter på den höga sidan av en mycket brant tomt är foten fortfarande hög i andra änden (Storgårdens kök och smedja, Torpets ladugård). Lägre går inte utan att gräva ner dörren eller spegelvända huset. I en vanlig match är de flesta tomter så plana att foten knappt syns.
+- I de allra brantaste lägena, intill ett berg, är foten högre än väggen på ett litet hus. Det är valt, och i en vanlig match är de flesta tomter så plana att foten är låg.
+- Där backen faller framåt under ett öppet skjul står staketet och sakerna bakom högre än skjulet. Det syns bara om man letar.
 
 ## 2026-12-25: Ljudet för det nya (F31)
 
@@ -97,6 +202,29 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
+## Arons synpunkt 25 december 2026: cyklarna i strid (F37)
+
+Aron såg filmen av djurförbanden och ekipagen i strid och skrev: "Cyklarna i strid såg lite konstiga ut, av flera anledningar. Dels så ser det ut som att de upphör att ge spår efter sig, kanske när de engagerar sig i strid? Men också att de sitter på cykel och slåss genom att studsa fram och tillbaka ser ganska konstigt ut...?"
+
+Båda sakerna stämmer: i närstrid knuffas ekipagen fram och tillbaka som förut, och då ritas inga spår. Det gäller nu, bestämt av den styrande sessionen:
+
+- **Cykelkåren kliver av när den slåss.** Stormningen, det första anfallet i fart, görs på cykeln med räfsan fälld. Blir det närstrid ställer cyklisten ifrån sig cykeln, tar räfsan från ramen och slåss till fots med samma slag och pareringar som Räfsbrigaden. När striden är över sitter han upp igen. Det är bara vy: reglerna och enhetens tal är desamma.
+- **Hjul som rullar lämnar spår,** också på väg in i och ut ur en strid. Den som står still eller har klivit av lämnar inga.
+- **De andra ekipagen och djurförbanden i strid** ses över med samma ögon: ingen ska slåss genom att studsa på stället.
+
+## Arons beslut 25 december 2026: allt som går får sneda vyer (F36)
+
+Aron såg ekipagen vridas genom svängen ("Tycker nya svängarna ser bra ut") och provet där en bärare och en räfsa går med fem vyer i stället för tre. Den styrande sessionen föreslog först sneda vyer bara för soldater och bärare, där vinsten per figur är störst. Aron invände: "Resten av folket, lämnar dom ändå sina byggnader för att dricka kaffe, äta etc? Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" Det stämmer: det övriga folket är vänt snett 28 procent av tiden, och på en gårdsstig går bagaren bredvid bäraren. Om kostnaden sade han: "bry dig inte om kostnaden utan gör det som blir bäst."
+
+Det gäller nu:
+
+- **Allt som går vänder sig lika.** Allt folk och alla soldater i båda lägren får vyerna snett framifrån och snett bakifrån för att gå, bära och stå still. Soldaterna får dem också i strid, där hållet betyder något i reglerna (flank och rygg).
+- **Arbetet på en fast plats** vid huset lämnas med de vyer det har.
+- **Djuren** (Sixten, Major, förbanden med djur, gårdens djur) får samma sneda vyer, så att de inte är de enda som byter bild i ett hopp.
+- Växeln `--riktningar` från provet tas bort när det är klart: det finns bara ett sätt.
+
+Lärdomen för den som rekommenderar: när valet står mellan varianter ska den bästa föreslås, inte den billigaste. Steget är F36 i planen.
 
 ## Arons beslut 25 december 2026: foten har inget tak, och dörrar och fönster ses över (F35)
 

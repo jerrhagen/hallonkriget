@@ -107,7 +107,8 @@ def honan_i(farg, bak: bool) -> dict:
         x = sida * (1 if not bak else -1) * 4.4
         d[k] = ("kropp", (x, -10), _ben(x, -10, 0, "nabb", bak=bak))
     d |= {"stjart": ("kropp", (0, -20), lambda c: stjart(c, bak)), "huvud": ("kropp", (0, -26), nacke if bak else huvud), "hatt": ("huvud", (0, -45), None),
-          "vinge": ("kropp", (-9 if not bak else -7, -25), _hona_vinge(farg, -1, bak)), "vinge2": ("kropp", (9 if not bak else 7, -25), _hona_vinge(farg, 1, bak))}
+          "vinge": ("kropp", (-9 if not bak else -7, -25), _hona_vinge(farg, -1, bak)), "vinge2": ("kropp", (9 if not bak else 7, -25), _hona_vinge(farg, 1, bak)),
+          "verktyg": ("vinge2" if bak else "vinge", (13 if bak else -12, -11), None)}
     return d
 
 
@@ -118,8 +119,8 @@ def fingerborg(c: Duk):
 
 
 def honan() -> Rakt:
-    return Rakt({"fram": (honan_i("hona_vit", False), ["stjart", "ben2", "ben1", "kropp", "vinge", "vinge2", "huvud", "hatt"]),
-                 "bak": (honan_i("hona_vit", True), ["huvud", "hatt", "ben2", "ben1", "kropp", "vinge", "vinge2", "stjart"])}, (32, 13, -1))
+    return Rakt({"fram": (honan_i("hona_vit", False), ["stjart", "ben2", "ben1", "kropp", "vinge2", "huvud", "hatt", "verktyg", "vinge"]),
+                 "bak": (honan_i("hona_vit", True), ["huvud", "hatt", "verktyg", "ben2", "ben1", "kropp", "vinge", "vinge2", "stjart"])}, (32, 13, -1))
 
 
 def byten(rita, *farger) -> dict:
@@ -149,7 +150,15 @@ def honans(ror: dict) -> None:
             p.vrid(k, -5 * vaj)
         p.lagg("huvud", 6 * vaj, 0, 10)
 
-    for k, r in {"ga": _vagga(), "vila": vila, "ata": pickar, "sova": sover}.items():
+    def kastar(p, t):
+        """Vingen upp med ägget, och slungar det."""
+        a = nyckla(t, (0, 0.0), (0.3, -1.0), (0.42, -1.0), (0.58, 1.2), (0.8, 0.6), (1, 0))
+        p.lagg("kropp", 0, 0, -6 * max(0, a))
+        p.lagg("huvud", 0, 0, hall(p) * 2.5 * a)
+        k, s = ("vinge", 1) if p.vy == "fram" else ("vinge2", -1)
+        p.vrid(k, s * (60 - 95 * a))
+
+    for k, r in {"ga": _vagga(), "vila": vila, "ata": pickar, "sova": sover, "sla": kastar}.items():
         ror[k].rita = haller(ror[k].rita, r)
 
 

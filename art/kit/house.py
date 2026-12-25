@@ -79,6 +79,7 @@ class Gate:
     color: object = None
     inside: Callable | None = None   # inside(c, surface, u0, u1, v0, v1): det som syns i öppningen
     wall: str = "front"
+    infart: bool = False             # man kör rakt in, så porten ligger i marknivå som i ett öppet skjul
 
 
 @dataclass
@@ -234,6 +235,10 @@ class House:
         poly += [[s.at(0, 0), s.at(s.w, 0), s.at(s.w, s.h), s.at(0, s.h)] for _, s in self.slopes()]
         return any(bitar.inne(q, k) for q in prov for k in poly)
 
+    def uppe(self, husen: list["House"]) -> bool:
+        """Sitter huset på ett av dem som ritades före det, som ett loft eller en kupa? Då finns det ingen mark vid dess fot."""
+        return any(h.omfattar(self.P(self.w / 2, 0, 0), 10) for h in husen[:husen.index(self)])
+
     def draw(self, c: Sheet) -> "House":
         self._bind(c)
         c.houses.append(self)
@@ -380,6 +385,7 @@ class House:
 
     def _openings(self, c: Sheet, wall: str) -> None:
         s = self.surface(wall)
+        c.oppna_blad = []
         for o in self.openings:
             if o.wall != wall:
                 continue
@@ -388,6 +394,10 @@ class House:
             r = 0.34 * t if wall == "side" else 0.34 + 0.66 * t
             with c.skede(liv.DORR, 0.1 if wall == "side" else 0.2 + 0.8 * t, raw=liv.HAL, r=r):
                 {Window: draw_window, Door: draw_door, Gate: draw_gate, Hatch: draw_hatch}[type(o)](c, s, o)
+            if type(o) is Window and c.body:
+                c.fonster[id(o)] = getattr(c.body[-1], "nr", -1)
+        # Ett öppet portblad står ut från väggen, framför fönstren bredvid
+        c.body += c.oppna_blad
 
     # --- takets kanter --------------------------------------------------------------
 
@@ -1011,9 +1021,12 @@ def door_step(c: Sheet, s: Surface, u: float, w: float, v: float = 0) -> None:
 
 def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
     color = dorrfarg(c, pick(c, o.color) or c.f.door)
-    # Ett öppet skjul behöver ingen trappa, men en port gör det
-    if o.wall == "front" and o.v < 4 and (o.leaves or o.w > 70) and (b := c.i_hus()):
-        b.steg.append((s.at(o.u, 0), o.w / 2, 1))
+    # En port får en trappa när huset står högt. Ett öppet skjul står med öppningen i marknivå (HouseStand.cs)
+    if o.wall == "front" and o.v < 4 and (b := c.i_hus()):
+        if o.leaves and not o.infart:
+            b.steg.append((s.at(o.u, 0), o.w / 2, 1))
+        else:
+            b.oppen += [s.at(o.u - o.w / 2, 0), s.at(o.u + o.w / 2, 0)]
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     c.fill(_jig(c, s, u0 - 4, v0, u1 + 4, v1 + 5.5, 1.0), trim if o.leaves else c.f.raw, width=1.2)
@@ -1038,11 +1051,12 @@ def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
                 _braces(c, s, a, b, v0, v1, color, i == 0)
         elif o.leaves in (2, 3):
             # Öppen dörr: hänger i gångjärnen och pekar ut mot betraktaren
-            with c.utanfor():
+            with c.utanfor(), c.sist():
                 hinge = a if i == 0 else b
                 sgn = -1 if i == 0 else 1
                 lw = o.w / 2
                 leaf = Surface(lambda p, q, hinge=hinge, sgn=sgn: _swing(s, hinge, sgn, p, q), lw, o.h)
+                c.blad.append(leaf.path([(0, v0), (lw, v0), (lw, v1), (0, v1)]))
                 x, y = leaf.at(lw * 0.5, v0)
                 c.glaze(ellipse_points(x + 6, y + 3, lw * 0.5, 4), "skugga", opacity=0.35, blur=2)
                 _door_boards(c, leaf, 0, lw, v0, v1, color)

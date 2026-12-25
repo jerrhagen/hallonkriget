@@ -41,6 +41,7 @@ class Skelett:
     ordning: dict[str, list[str]]                               # vy -> platser i ritordning
     plats: dict[str, str] = field(default_factory=dict)         # plats -> ben, när namnen skiljer sig
     matt: object = None                                         # figurens mått, för rörelserna
+    speglat: dict[str, dict] = field(default_factory=dict)      # vy -> {"ben": {ben: (x, y)}, "ordning": [...]}: det som är annorlunda när bilden är spegelvänd
 
 
 def _mul(a, b):
@@ -114,6 +115,7 @@ class Figur:
     skugga: float = 40           # skuggans bredd på marken
     skugga_x: float = 0          # skuggans mitt i sidled
     skugga_rakt: tuple = ()      # skuggan framifrån och bakifrån när den är en annan än från sidan: (bredd, höjd, mitt i höjdled)
+    skugga_snett: dict = field(default_factory=dict)  # vy -> (längd, bredd, vridning, x, y) i vyerna däremellan (animals/modell.py)
     mes: bool = False            # har alltid bärmesen på ryggen, inte bara när hen bär
 
 
@@ -257,6 +259,7 @@ class Rorelse:
     ben: tuple = ()           # bara de här benen: läggs ovanpå den rörelse som pågår (gesterna)
     hallen: tuple = ()        # bara kroppar med någon som håller sitt verktyg så behöver rörelsen
     framfor: dict = field(default_factory=dict)  # vy -> armarna ("F", "B", "FB") som ritas framför allt annat
+    ordning: dict = field(default_factory=dict)  # vy -> platserna i ritordning, när rörelsen behöver en annan än skelettets
 
 
 class Rigg:
@@ -311,9 +314,13 @@ class Rigg:
                 "plats": sk.plats,
                 "rorelser": {},
             }
+            if sk.speglat:
+                ut["skelett"][n]["speglat"] = {v: {"ben": {k: [round(x, 2), round(y, 2)] for k, (x, y) in s["ben"].items()}, "ordning": s["ordning"]} for v, s in sk.speglat.items()}
             behovs = {f.hall for f in self.figurer.values() if f.skelett == n} | {"fri", "bar"}
             if "vapen" in behovs:
                 behovs.add("axel")      # på marsch bärs räfsan på axeln
+                if any("andra" in f.delar["sida"] for f in self.figurer.values() if f.skelett == n and f.hall == "vapen"):
+                    behovs.add("vapen_lock")
             for rn, r in self.rorelser[n].items():
                 if r.hallen and not behovs & set(r.hallen):
                     continue
@@ -343,6 +350,8 @@ class Rigg:
                     q["ben"] = [b for b in r.ben if b in sk.ben[r.vyer[0]]]
                 if r.framfor:
                     q["framfor"] = r.framfor
+                if r.ordning:
+                    q["ordning"] = r.ordning
                 for vy in r.vyer:
                     if vy in sk.ben:
                         q[vy] = [[_kort(p.v[k]) for k in q.get("ben", sk.ben[vy])] for p in self.poser(n, rn, vy)]
@@ -357,6 +366,8 @@ class Rigg:
                 d["mes"] = True
             if f.skugga_rakt:
                 d["skugga_rakt"] = list(f.skugga_rakt)
+            if f.skugga_snett:
+                d["skugga_snett"] = {k: list(v) for k, v in f.skugga_snett.items()}
             if f.barn:
                 d["barn"] = f.barn
             ut["figurer"][n] = d
@@ -423,7 +434,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
     if vy not in r.vyer:
         vy = "sida"
     p = rigg.poser(f.skelett, over or under, vy)[bild % r.bilder]
-    ordning = sk.ordning[vy]
+    ordning = r.ordning.get(vy) or sk.ordning[vy]
     if over:
         gest, p = p, copy.deepcopy(rigg.poser(f.skelett, under, vy)[0])
         for b in r.ben:
@@ -435,7 +446,10 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
         img, px, py = rigg.bild("skugga")
         k = f.skugga / 100 / ZOOM
         lage = (k, 0, 0, k, f.skugga_x, -1)
-        if vy != "sida" and f.skugga_rakt:
+        if vy in f.skugga_snett:
+            b, h, v, x, y = f.skugga_snett[vy]
+            lage = lokal(x, y, v, b / 100 / ZOOM, h / 26 / ZOOM)
+        elif vy != "sida" and f.skugga_rakt:
             b, h, y = f.skugga_rakt
             lage = (b / 100 / ZOOM, 0, 0, h / 26 / ZOOM, 0, y)
         _klistra(ut, img, _mul(_mul(bas, lage), (1, 0, 0, 1, -px, -py)), 1.0)
@@ -449,7 +463,7 @@ def _rita(ut, rigg, figur, vy, rorelse, bild, bas, vara, riggar, skugga=True):
                     br = _hitta(riggar, b["figur"])
                     barnror = b["rorelser"].get(rorelse, b["rorelser"]["*"])
                     barnsk = br.rorelser[br.figurer[b["figur"]].skelett][barnror]
-                    _rita(ut, br, b["figur"], vy, barnror, int(bild / r.bilder * barnsk.bilder), m, None, riggar, skugga=False)
+                    _rita(ut, br, b["figur"], b.get("vyer", {}).get(vy, vy), barnror, int(bild / r.bilder * barnsk.bilder), m, None, riggar, skugga=False)
             continue
         spec = delar.get(f"{plats}:{r.humor}") if r.humor else None
         spec = spec or delar.get(plats)

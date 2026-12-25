@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Buildings;
@@ -52,6 +53,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private Smoke[] _smoke = Array.Empty<Smoke>();
     private Vanes? _vanes;
     private Klippdocka? _worker;
+
+    /// <summary>Så många tick tar det att gå de sista stegen och in genom dörren. _cameIn är när arbetaren gick in, eller långt före vyn.</summary>
+    private const int ThroughDoor = 9;
+    private int _cameIn = -ThroughDoor - 1;
     private readonly Fidgets _fidgets;
     private GroupFlag? _flag;
     private float _raise, _shake;
@@ -119,6 +124,9 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         BuildingStage.Construction or BuildingStage.Demolishing => Site?.Shade ?? 0,
         _ => 0,
     };
+
+    /// <summary>Det som rör sig på huset. Null medan det byggs.</summary>
+    internal HouseLife? Life => _life;
 
     /// <summary>Djuren på gården. Deras läge är räknat från husets.</summary>
     public IReadOnlyList<YardAnimal> Animals => _animals;
@@ -281,13 +289,14 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
                 _house = !_waitsForArt ? Frame() : falls ? Whole(_art!, _stand!) : new Node2D { Position = new Vector2(0, _front) };
                 break;
             case BuildingStage.Done when _art is not null:
-                _house = Whole(_art, _stand!);
+                _house = Whole(_art, _stand!, Doorway.Apart(_art));
                 if (_art.Mill is { } mill) AddChild(_vanes = new Vanes(mill.Vanes, _stand!.Seen(mill.Hub.Bit, mill.Hub.At), _front) { At = Position });
                 _smoke = Array.ConvertAll(_art.Smoke, at => new Smoke(_stand!.Seen(at.Bit, at.At), _front, new TileRandom(_seed, 1, 61).Next()));
                 foreach (var s in _smoke) AddChild(s);
                 AddChild(_life = new HouseLife(_art, _stand!, _world, Position, _faction, _seed));
                 Light = new HouseLight(_art, _stand!, _life, Position, _seed);
                 _house.Material = Light.Material;
+                _life.Stand(this, Light.Material);
                 if (justBuilt && !_firstSync) Celebrate();
                 break;
             case BuildingStage.Done:
@@ -301,24 +310,32 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         LayYard();
     }
 
-    /// <summary>Det färdiga huset med sakerna på tomten, och foten som det står på i en backe.</summary>
-    internal static MeshInstance2D Whole(HouseArt art, HouseStand stand)
+    /// <summary>Det färdiga huset med sakerna på tomten, och foten som det står på i en backe. without är de bitar som sorteras för sig (Doorway.Apart).</summary>
+    internal static MeshInstance2D Whole(HouseArt art, HouseStand stand, params int[] without)
     {
         var texture = art.Done;
-        var house = new MeshInstance2D { Texture = texture, Mesh = stand.Picture(art.Look, texture.GetSize()), Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
+        var bits = art.Look.Bits.Where((_, i) => Array.IndexOf(without, i) < 0);
+        var house = new MeshInstance2D { Texture = texture, Position = new Vector2(0, stand.Front), Material = HouseLight.Unlit };
+        HouseStand.Give(house, stand.Picture(art.Look, bits, texture.GetSize()));
         if (stand.Foot() is { } foot) house.AddChild(Foot(foot));
         return house;
     }
 
     /// <summary>Foten under huset, bakom dess bild men i samma ordning bland det som står på kartan.</summary>
-    internal static MeshInstance2D Foot(Mesh? mesh) => new()
+    internal static MeshInstance2D Foot(Mesh? mesh)
     {
-        Mesh = mesh, Texture = HouseStand.Stone.Texture, TextureRepeat = TextureRepeatEnum.Enabled, Material = HouseLight.Unlit, ShowBehindParent = true,
-    };
+        var foot = new MeshInstance2D { Texture = HouseStand.Stone.Texture, TextureRepeat = TextureRepeatEnum.Enabled, Material = HouseLight.Unlit, ShowBehindParent = true };
+        HouseStand.Give(foot, mesh);
+        return foot;
+    }
 
     /// <summary>Något som ligger på marken på tomten: det tar samma skuggor och lampsken som gräset intill.</summary>
-    private static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades) =>
-        new Laid { Mesh = HouseStand.Laid(corner, place, fades), Texture = texture, Material = Daylight.OnGround, Position = corner };
+    private static MeshInstance2D Ground(Vector2 corner, Texture2D texture, Rect2 place, bool fades)
+    {
+        var laid = new Laid { Texture = texture, Material = Daylight.OnGround, Position = corner };
+        HouseStand.Give(laid, HouseStand.Laid(corner, place, fades));
+        return laid;
+    }
 
     private sealed partial class Laid : MeshInstance2D, Lay.ILiftsItself
     {
@@ -605,7 +622,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         bool busy = Building.CurrentRecipe >= 0 || Building.Training >= 0;
         var person = Building.WorkerId >= 0 ? _world.PersonById(Building.WorkerId) : null;
         bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken && _world.ViewOf(person.Id) is not { Late: true };
-        if (here && _worker is null)
+        // Den som just gick in syns vid arbetet först när hen har hunnit in genom dörren, och den som vänder i den syns inte alls
+        int now = _world.Match.State.TickCount;
+        if (!here) _cameIn = now;
+        bool shown = here && now - _cameIn > ThroughDoor;
+        if (shown && _worker is null)
         {
             string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
             if (!DollLibrary.Has(figure)) figure = figure[..2] + "barare";
@@ -623,11 +644,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         if (_worker is not null)
         {
-            _worker.Visible = here;
+            _worker.Visible = shown;
             if (busy) _worker.Work();
             else _worker.Rest();
             // Mellan två omgångar väntar arbetaren på varor och ser sig om efter bäraren.
-            if (here && !busy && _worker.Idle)
+            if (shown && !busy && _worker.Idle)
                 _fidgets.Tick(_worker, _world.Match.State.TickCount, Mind.Waiting, Position + WorkPlace(), _world.Crowd);
             else _fidgets.Leave(_worker);
         }
@@ -696,7 +717,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         foreach (var figure in _wanted)
         {
-            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
+            var animal = new YardAnimal(figure, AnimalArea(), -_foot, _seed + _animals.Count * 13, _animals) { Team = PersonView.PlayerColors[Building.Owner % PersonView.PlayerColors.Length] };
             _animals.Add(animal);
             AddChild(animal);
             Lay.Follow(animal, Position);
@@ -710,8 +731,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         bool home = Building.Def.FixedUnit >= 0 && Building.Def.Worker is null && Building.AwayUntil == 0 && !Building.IsTaken;
         if (home && _dog is null)
         {
-            var seat = new Vector2(30, Mathf.Max(-22, -_foot + 14));
-            AddChild(_dog = new ChainDog("vakthund", new Vector2(56, -_foot - 4), seat));
+            // På den nötta fläcken vid sidan om korven. Bildens kedja (art/buildings/hundkojan.py) ligger från stolpen och hit, och slutar i en ring.
+            AddChild(_dog = new ChainDog("vakthund", new Vector2(84, -31), new Vector2(70, -23)));
             Lay.Follow(_dog, Position);
             _dog.Bitten += () =>
             {
@@ -828,6 +849,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         {
             _shake = Mathf.Max(0, _shake - seconds);
             _house.Position = new Vector2(Mathf.Sin(_shake * 70) * 8 * _shake, _house.Position.Y);
+            // Dörren och det andra som rör sig sitter på huset
+            if (_life is not null) _life.Shaken = _house.Position.X;
         }
         _dog?.Advance(seconds);
         if (_worker is { Visible: true }) _worker.Advance(seconds, 0);

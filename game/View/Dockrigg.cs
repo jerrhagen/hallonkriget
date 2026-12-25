@@ -6,8 +6,37 @@ using Godot;
 
 namespace Hallonkriget.Game.View;
 
-/// <summary>Vilken sida figuren visar. Sidovyn tittar åt höger och speglas åt vänster.</summary>
-public enum DollView { Side, Front, Back }
+/// <summary>
+/// Vilken sida figuren visar. Sidovyn tittar åt höger och speglas åt vänster. Ekipagen är ritade också däremellan: F22 pekar snett mot
+/// oss, 22 grader nedåt i bilden, och B22 lika mycket uppåt.
+/// </summary>
+public enum DollView { Side, Front, Back, F10, F22, F45, F68, B10, B22, B45, B68 }
+
+/// <summary>Vyernas namn i riggarna och åt vilket håll nosen pekar i dem.</summary>
+public static class DollViews
+{
+    public static readonly string[] Names = { "sida", "fram", "bak", "f10", "f22", "f45", "f68", "b10", "b22", "b45", "b68" };
+
+    /// <summary>Nosens vinkel i bild, i radianer nedåt från höger (VINKLAR i art/animals/modell.py).</summary>
+    private static readonly float[] Angles = System.Array.ConvertAll(new float[] { 0, 90, -90, 10, 22, 45, 68, -10, -22, -45, -68 }, Mathf.DegToRad);
+
+    public static int Count => Names.Length;
+
+    public static float Angle(DollView view) => Angles[(int)view];
+
+    public static bool IsBack(int view) => Angles[view] < 0;
+
+    /// <summary>Vyn som är närmast vinkeln. Den som visas nu får vara lite längre bort, så att det inte växlar fram och tillbaka.</summary>
+    public static DollView Nearest(float angle, DollView now)
+    {
+        const float holds = 0.05f;
+        var best = now;
+        float least = Mathf.Abs(angle - Angle(now)) - holds;
+        for (int i = 0; i < Count; i++)
+            if (Mathf.Abs(angle - Angles[i]) < least) (best, least) = ((DollView)i, Mathf.Abs(angle - Angles[i]));
+        return best;
+    }
+}
 
 /// <summary>
 /// Riggarna från art/people/folk.py, art/animals/djur.py och art/gomt/figurer.py: atlasen med delar, skeletten med sina
@@ -16,7 +45,7 @@ public enum DollView { Side, Front, Back }
 public static class DollLibrary
 {
     private static readonly string[] Rigs = { "res://art/people/folk", "res://art/animals/djur", "res://art/gomt/figurer", "res://art/vilt/vilt" };
-    private static readonly string[] ViewNames = { "sida", "fram", "bak" };
+    private static readonly string[] ViewNames = DollViews.Names;
 
     private sealed record Library(Dictionary<string, DollFigure> Figures, Dictionary<string, DollPart> Parts, List<DollSheet> Sheets);
 
@@ -110,7 +139,7 @@ public static class DollLibrary
         var sk = new DollSkeleton();
         var slotBone = new Dictionary<string, string>();
         foreach (var p in e.GetProperty("plats").EnumerateObject()) slotBone[p.Name] = p.Value.GetString()!;
-        for (int view = 0; view < 3; view++)
+        for (int view = 0; view < DollViews.Count; view++)
         {
             if (!e.GetProperty("ben").TryGetProperty(ViewNames[view], out var bones)) continue;
             int n = bones.GetArrayLength();
@@ -129,18 +158,34 @@ public static class DollLibrary
                 var parent = bones[i][1].GetString()!;
                 parents[i] = parent == "" ? -1 : index[parent];
             }
-            var order = new List<DollSlot>();
-            foreach (var o in e.GetProperty("ordning").GetProperty(ViewNames[view]).EnumerateArray())
-            {
-                string slot = o.GetString()!;
-                string bone = slotBone.GetValueOrDefault(slot, slot);
-                bool far = view == 0 && (slot.StartsWith("armB") || slot.StartsWith("benB"));
-                order.Add(new DollSlot(slot, index.GetValueOrDefault(bone, -1), far));
-            }
-            sk.Views[view] = new DollBones(names, index, parents, rest, SortParentsFirst(parents), order.ToArray());
+            var whole = sk.Views[view] = new DollBones(names, index, parents, rest, SortParentsFirst(parents), ReadSlots(e.GetProperty("ordning").GetProperty(ViewNames[view]), slotBone, index, view == 0));
+            if (!e.TryGetProperty("speglat", out var mirrored) || !mirrored.TryGetProperty(ViewNames[view], out var other)) continue;
+            var moved = (Vector2[])rest.Clone();
+            foreach (var b in other.GetProperty("ben").EnumerateObject()) moved[index[b.Name]] = new Vector2(b.Value[0].GetSingle(), b.Value[1].GetSingle());
+            sk.Mirrors[view] = whole with { Rest = moved, Slots = ReadSlots(other.GetProperty("ordning"), slotBone, index, view == 0) };
         }
-        foreach (var m in e.GetProperty("rorelser").EnumerateObject()) sk.Motions[m.Name] = ReadMotion(m.Name, m.Value, sk.Views);
+        foreach (var m in e.GetProperty("rorelser").EnumerateObject())
+        {
+            var motion = sk.Motions[m.Name] = ReadMotion(m.Name, m.Value, sk.Views);
+            if (!m.Value.TryGetProperty("ordning", out var own)) continue;
+            for (int view = 0; view < DollViews.Count; view++)
+                if (own.TryGetProperty(ViewNames[view], out var order)) motion.Slots[view] = ReadSlots(order, slotBone, sk.Views[view]!.Index, view == 0);
+        }
         return sk;
+    }
+
+    /// <summary>Ritordningen i en vy, från det som är längst bort.</summary>
+    private static DollSlot[] ReadSlots(JsonElement slots, Dictionary<string, string> slotBone, Dictionary<string, int> index, bool side)
+    {
+        var order = new List<DollSlot>();
+        foreach (var o in slots.EnumerateArray())
+        {
+            string slot = o.GetString()!;
+            string bone = slotBone.GetValueOrDefault(slot, slot);
+            bool far = side && (slot.StartsWith("armB") || slot.StartsWith("benB"));
+            order.Add(new DollSlot(slot, index.GetValueOrDefault(bone, -1), far));
+        }
+        return order.ToArray();
     }
 
     /// <summary>Ordningen att räkna benen i: föräldern alltid före barnet.</summary>
@@ -177,7 +222,7 @@ public static class DollLibrary
             Beat = Audio.GameAudio.BeatOf(name),
             Fps = e.TryGetProperty("fart", out var f) ? f.GetSingle() : 12,
         };
-        for (int view = 0; view < 3; view++)
+        for (int view = 0; view < DollViews.Count; view++)
         {
             if (!e.TryGetProperty(ViewNames[view], out var frames)) continue;
             var all = new DollBone[frames.GetArrayLength()][];
@@ -228,7 +273,7 @@ public static class DollLibrary
             ShadowX = e.GetProperty("skugga_x").GetSingle(),
             StraightShadow = e.TryGetProperty("skugga_rakt", out var straight) ? new Vector3(straight[0].GetSingle(), straight[1].GetSingle(), straight[2].GetSingle()) : null,
         };
-        for (int view = 0; view < 3; view++)
+        for (int view = 0; view < DollViews.Count; view++)
         {
             if (!e.GetProperty("delar").TryGetProperty(ViewNames[view], out var slots)) continue;
             var d = new Dictionary<string, DollPiece>();
@@ -242,9 +287,22 @@ public static class DollLibrary
                 var motions = new Dictionary<string, string>();
                 foreach (var m in c.GetProperty("rorelser").EnumerateObject()) motions[m.Name] = m.Value.GetString()!;
                 f.Children.Add(new DollChild(c.GetProperty("plats").GetString()!, c.GetProperty("ben").GetString()!, c.GetProperty("figur").GetString()!,
-                    new Vector2(c.GetProperty("x").GetSingle(), c.GetProperty("y").GetSingle()), motions));
+                    new Vector2(c.GetProperty("x").GetSingle(), c.GetProperty("y").GetSingle()), motions, ChildViews(c)));
             }
+        if (e.TryGetProperty("skugga_snett", out var slanted))
+            for (int view = 0; view < DollViews.Count; view++)
+                if (slanted.TryGetProperty(ViewNames[view], out var s))
+                    f.SlantedShadows[view] = new DollShadow(new Vector2(s[0].GetSingle(), s[1].GetSingle()), Mathf.DegToRad(s[2].GetSingle()), new Vector2(s[3].GetSingle(), s[4].GetSingle()));
         return f;
+    }
+
+    /// <summary>Vyn som ryttaren visas i, för var och en av ekipagets. Folket är bara ritat från sidan, framifrån och bakifrån.</summary>
+    private static DollView[] ChildViews(JsonElement child)
+    {
+        var views = new DollView[DollViews.Count];
+        for (int view = 0; view < views.Length; view++)
+            views[view] = child.TryGetProperty("vyer", out var map) && map.TryGetProperty(ViewNames[view], out var name) ? (DollView)System.Array.IndexOf(ViewNames, name.GetString()) : (DollView)view;
+        return views;
     }
 }
 
@@ -280,7 +338,12 @@ public sealed record DollBones(string[] Names, Dictionary<string, int> Index, in
 
 public sealed class DollSkeleton
 {
-    public DollBones?[] Views { get; } = new DollBones?[3];
+    public DollBones?[] Views { get; } = new DollBones?[DollViews.Count];
+
+    /// <summary>Samma ben när bilden är spegelvänd, där något sitter annorlunda då: folket på ett ekipage byter inte sida (lagg_till_modell i vyer.py).</summary>
+    public DollBones?[] Mirrors { get; } = new DollBones?[DollViews.Count];
+
+    public DollBones Bones(int view, bool mirrored) => (mirrored ? Mirrors[view] : null) ?? Views[view]!;
     public Dictionary<string, DollMotion> Motions { get; } = new();
 }
 
@@ -312,17 +375,27 @@ public sealed class DollMotion
     /// <summary>Bildrutan där slaget träffar eller skottet går, eller -1.</summary>
     public int Hit { get; init; }
     public float Fps { get; init; }
-    public DollBone[]?[]?[] Poses { get; } = new DollBone[]?[]?[3];
+    public DollBone[]?[]?[] Poses { get; } = new DollBone[]?[]?[DollViews.Count];
 
     /// <summary>För en gest: benen den rör, per vy. Null för en hel rörelse.</summary>
-    public bool[]?[] Moves { get; } = new bool[]?[3];
+    public bool[]?[] Moves { get; } = new bool[]?[DollViews.Count];
 
     /// <summary>Armarna (F, B) som ritas framför allt annat, per vy: handen som torkar pannan.</summary>
-    public string[] InFront { get; } = { "", "", "" };
+    public string[] InFront { get; } = System.Array.ConvertAll(DollViews.Names, _ => "");
+
+    /// <summary>Ritordningen per vy när rörelsen behöver en annan än skelettets, annars null.</summary>
+    public DollSlot[]?[] Slots { get; } = new DollSlot[]?[DollViews.Count];
 }
 
 /// <summary>En figur som sitter på en annan: ryttaren på suggan, föraren på traktorn.</summary>
-public sealed record DollChild(string Slot, string Bone, string Figure, Vector2 Offset, Dictionary<string, string> Motions);
+public sealed record DollChild(string Slot, string Bone, string Figure, Vector2 Offset, Dictionary<string, string> Motions, DollView[] Views);
+
+/// <summary>Skuggan på marken i en vy snett ifrån: en vriden oval.</summary>
+public readonly record struct DollShadow(Vector2 Size, float Turn, Vector2 At)
+{
+    /// <summary>Hur bred den är i bild.</summary>
+    public float Breadth => new Vector2(Size.X * Mathf.Cos(Turn), Size.Y * Mathf.Sin(Turn)).Length();
+}
 
 public sealed class DollFigure
 {
@@ -345,8 +418,17 @@ public sealed class DollFigure
     /// <summary>Skuggan framifrån och bakifrån när den är en annan än från sidan: bredd, höjd och mitt i höjdled. Null för folket.</summary>
     public Vector3? StraightShadow { get; init; }
 
+    /// <summary>Skuggorna i vyerna som är ritade ur en modell. Null från sidan.</summary>
+    public DollShadow?[] SlantedShadows { get; } = new DollShadow?[DollViews.Count];
+
+    /// <summary>Ritad i så många vinklar att den vrids genom en sväng: ekipagen (art/animals/snett.py).</summary>
+    public bool AllRound => Pieces[(int)DollView.F22] is not null;
+
+    /// <summary>Ritad från sidan, framifrån, bakifrån och snett däremellan: folket vänder sig ett åttondels varv i taget.</summary>
+    public bool EightWays => Pieces[(int)DollView.F45] is not null && !AllRound;
+
     /// <summary>Står på två ben, som folk och tomtar. Djur och maskiner är breda.</summary>
     public bool IsPerson => Height > ShadowWidth * 1.6f;
-    public Dictionary<string, DollPiece>?[] Pieces { get; } = new Dictionary<string, DollPiece>?[3];
+    public Dictionary<string, DollPiece>?[] Pieces { get; } = new Dictionary<string, DollPiece>?[DollViews.Count];
     public List<DollChild> Children { get; } = new();
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 
 namespace Hallonkriget.Game.View;
@@ -10,6 +11,7 @@ public partial class YardAnimal : Node2D
 {
     private readonly Klippdocka _doll;
     private readonly float _front, _speed;
+    private readonly IReadOnlyList<YardAnimal>? _herd;
     private Rect2 _area;
     private TileRandom _random;
     private Vector2 _at, _goal;
@@ -20,10 +22,14 @@ public partial class YardAnimal : Node2D
     /// <summary>Gårdens färg, på det djuret har om halsen.</summary>
     public Color Team { init => _doll.Team = value; }
 
-    /// <summary>front är husväggens fot: djuret sorteras alltid framför den, också långt in i en hage.</summary>
-    public YardAnimal(string figure, Rect2 area, float front, int seed)
+    /// <summary>
+    /// front är husväggens fot: djuret sorteras alltid framför den, också långt in i en hage. herd är de andra i hagen, och det går bra
+    /// att de blir fler sedan.
+    /// </summary>
+    public YardAnimal(string figure, Rect2 area, float front, int seed, IReadOnlyList<YardAnimal>? herd = null)
     {
         Figure = figure;
+        _herd = herd;
         _area = area;
         _front = front;
         _random = new TileRandom(seed, figure.Length, 60);
@@ -31,12 +37,28 @@ public partial class YardAnimal : Node2D
         _doll.SetPhase(_random.Next());
         _speed = figure.StartsWith("hon") ? 30 : figure is "ko" or "sugga" ? 14 : 20;
         AddChild(_doll);
-        _at = Spot();
+        _at = _goal = Spot();
         Stop();
         Place();
     }
 
-    private Vector2 Spot() => _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
+    /// <summary>En ledig fläck i hagen, så att de inte ställer sig i varandra. Är det trångt blir det den som har mest plats.</summary>
+    private Vector2 Spot()
+    {
+        var (best, room) = (_area.Position, -1f);
+        for (int i = 0; i < 10 && room < Elbow; i++)
+        {
+            var spot = _area.Position + new Vector2(_random.Next() * _area.Size.X, _random.Next() * _area.Size.Y);
+            float free = float.MaxValue;
+            foreach (var other in _herd ?? System.Array.Empty<YardAnimal>())
+                if (other != this) free = Mathf.Min(free, ((other._goal - spot) * new Vector2(1, Behind)).Length());
+            if (free > room) (best, room) = (spot, free);
+        }
+        return best;
+    }
+
+    /// <summary>Så långt håller de ifrån varandra, i världspixlar. Den som står lite bakom en annan syns ändå, så djupet räknas mer.</summary>
+    private const float Elbow = 46, Behind = 2.2f;
 
     /// <summary>Dörren gick upp, eller någon kom för nära: djuret springer iväg med en gång.</summary>
     public void Hurry()
@@ -79,8 +101,7 @@ public partial class YardAnimal : Node2D
         var reach = _area.Grow(WorldView.Tile * 1.6f);
         _goal = prey.Clamp(reach.Position, reach.End);
         _wait = 0.4f;
-        // På håll springer den dit den ska, och när den är framme nyper den från sidan
-        _doll.Face(_at.DistanceTo(_goal) > 60 ? _goal - _at : new Vector2(_goal.X - _at.X, 0));
+        _doll.Face(_goal - _at);
         float step = Mathf.Min(150 * seconds, Mathf.Max(0, _at.DistanceTo(_goal) - 24));
         if (step > 0.2f) _doll.Walk();
         else _doll.Play("vila");
