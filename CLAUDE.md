@@ -45,7 +45,7 @@ dotnet test -c Release              # alla tester, ska alltid vara gröna (Relea
 HALLON_LANGKORNING=14 dotnet test sim.tests -c Release --filter NothingGetsStuck   # långa datormatcher med en vakthund som letar efter det som fastnar
 HALLON_LANGKORNING=4 dotnet test sim.tests -c Release --filter "GoodsLedgerTests|InspectionTests|LookingTests|BrokenSaveTests|ScratchTests|SaveMidBattleTests"   # varuräkning, inspektion, frågor, trasiga sparfiler, arbetsminnet och ögonblicksbilden över långa matcher (docs/granskning/felsokning.md)
 python tools/slumpklick.py match    # tusentals slumpade klick i spelet, utan fönster (även uppdrag, meny, slut; --lag spelar två mot två, --skrap 40 städar minnet långsamt med flit, --surfplatta med fingrar)
-python tools/langkorning.py         # lång körning som mäter minne (--fonster ritar också; --fro 13 --minuter 150 --med --svarighet=normal --bara-bodarna är en match som räcker i tre timmar)
+python tools/langkorning.py         # lång körning som mäter minne (--fonster ritar också; --fro 28 --minuter 140 --med --svarighet=normal --bara-bodarna är en match som räcker i nästan två och en halv timme)
 python3 tools/lasbarhet.py          # syns folket lika bra i varje ljus? En strid på dagen, kvällen, natten och i regn (kräver: pip install numpy pillow; --bilder=16 --mot=../main/game låter striden gå och jämför två versioner)
 python game/Net/natprov.py --fall alla   # flera spelare på riktigt, elva fall, mellan processer på samma dator (--mot mapp: mot en annan version av spelet)
 sudo python3 tools/internetprov.py  # anslutningen över ett låtsat internet: två hem med var sin router (Linux, root, nftables, miniupnpd)

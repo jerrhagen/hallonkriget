@@ -885,6 +885,18 @@ Före är main (`8e6ba153`, med första delen, kullarna och dygnets ljus), efter
 
 Ett tick kostar i medel 54, 288, 440 och 478 µs per halvtimme, och det dyraste 9,1 ms. Bilderna är 6 MB under målet efter två timmar: nästa stora ark tar det över. Att rita marken med färre trianglar på långt håll är inte gjort. Det gav kullsteget halva den extra tiden när processorn ritar, men för ett grafikkort är nätet litet.
 
+**Efter den sista balansen** (main `52ef149e`, regelversion 28, molnets dator utan grafikkort). Matcherna på Hallonbacken avgörs fortare: fröt som mättes, 13, är slut efter 79 minuter i stället för över tre timmar, och av frö 1 till 48 räcker sju förbi två timmar. `tools/matspelet.py` har bytt till frö 28, som pågår i 149 minuter och har 435 personer och 260 hus efter två timmar. Det är färre än förut (466 och 310), så talen går inte att jämföra med de äldre:
+
+| Frö 28 | Ny match | En timme, nära | En timme, utzoomat | Två timmar, nära | Två timmar, utzoomat |
+| --- | --- | --- | --- | --- | --- |
+| Eget arbete i en bildruta: medel / 99 % / sämsta | 3,2 / 8,8 / 10,9 ms | 4,8 / 12,7 / 22,6 ms | 4,5 / 12,4 / 14,1 ms | 5,9 / 13,9 / 70,7 ms | 5,1 / 12,8 / 16,0 ms |
+| Ritanrop / ritade ting | 289 / 951 | 175 / 561 | 1 546 / 5 554 | 191 / 683 | 1 712 / 5 647 |
+| Bilder i minnet | 368 MB | 519 MB | 519 MB | 532 MB | 532 MB |
+| C# i minnet | 112 MB | 117 MB | 118 MB | 114 MB | 115 MB |
+| Hela programmet | 1 293 MB | 1 795 MB | 1 797 MB | 1 851 MB | 1 816 MB |
+
+I menyn är bilderna 346 MB, C# 102 och hela programmet 1 035. Bilderna är under vakten på 600 MB. Från en timme och framåt tar en bildruta av hundra 12 till 14 ms eller mer, alltså strax över målet 12 ms, på den här datorn. Det längsta stoppet (70,7 ms) kommer en enda gång; vad det är har inte undersökts den här gången. Långkörningens exempel i `CLAUDE.md` har bytt till samma frö.
+
 **Målen**, på en bärbar dator med 8 GB minne som är några år gammal:
 
 | | Mål | Var det kontrolleras |
