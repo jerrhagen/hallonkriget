@@ -418,6 +418,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         _site = null;
         AddChild(_house = Site = new BuildSite(Building, _data, _world, _art, _stand!, _flat, collapses: true));
         _falling = 0;
+        Audio.GameAudio.Hear("brak", Audio.MatchListener.Center(Building), own: true);
         return true;
     }
 
@@ -712,6 +713,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             {
                 if (_prey is not null && GodotObject.IsInstanceValid(_prey)) _prey.Struck(null);
                 _world.Effects.Sound("skall", Position + _dog.Position + new Vector2(_dog.Heading * 24, 0), 24, _dog.Heading);
+                Audio.GameAudio.Hear("hund", Position + _dog.Position, Audio.SoundKind.Combat);
             };
         }
         if (!home && _dog is not null)
@@ -733,6 +735,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         {
             if (v.Person.Owner == Building.Owner || !v.Visible || v.Person.Job is PersonJob.ToHome or PersonJob.Resting || Away(v) > scare.Radius) continue;
             _world.Effects.Sound("skall", Position + _dog.Position + new Vector2(_dog.Heading * 24, 0), 26, _dog.Heading);
+            Audio.GameAudio.Hear("hund", Position + _dog.Position);
             return;
         }
     }

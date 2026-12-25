@@ -87,6 +87,9 @@ public partial class MusicPlayer : Node
         _pause = FirstPause;
     }
 
+    /// <summary>Första låten kommer så här snart. Räknas från tystnaden efter Reset.</summary>
+    public void StartsIn(double seconds) => _pause = seconds;
+
     /// <summary>Gånglåten först, sedan alla i slumpad ordning, och aldrig samma två gånger i rad.</summary>
     private AudioStream? NextFarmTune()
     {

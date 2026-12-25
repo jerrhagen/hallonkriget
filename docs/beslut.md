@@ -25,6 +25,19 @@ Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligg
 - I de allra brantaste lägena är foten nästan en halv våning hög på ena sidan. Det är rätt så som ett hus står, men det syns att huset står på sten. I en vanlig match är de flesta tomter så plana att foten knappt syns.
 - Handboken säger att hantlangarna jämnar tomten (`data/handboken.json`). Det stämmer med reglerna men inte riktigt med bilden. `data/` skulle vara orört här, så meningen är kvar.
 
+## 2026-12-25: Ljudet för det nya (F31)
+
+Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är tyst. Vad som hördes före och efter står rad för rad i `docs/ljud/forteckning.md`, och hörprovet är `docs/ljud/horprov.mp3`. Reglerna är inte rörda. Ingen människa har lyssnat än.
+
+- **Ljudet hör till bilden, inte till uträkningen.** Simuleringen räknar ett slag en stund innan det syns ta. Därför säger vyn till själv, på platsen och i den bildruta där slaget tar, fällan slår igen, plankan landar eller kråkan lyfter (`GameAudio.Hear` i `game/Audio/GameAudio.Vyn.cs`). `MatchListener` hör det som bara simuleringen vet: ett färdigt hus, ett hus som tas, snårets klocka, vem som arbetar.
+- **Tre larm, och de går att skilja åt utan att titta.** Vällingklockan ringer ivrigt när någon står vid dörren till ditt hus. En väggklocka slår ett ljust slag när snårets klocka börjar gå för dig och två mörka när den går för grannen, och den tickar den sista minuten. Koskällan är som förut rådgivarens varning. Den väntar sex sekunder om vällingklockan just har ringt, och Rosa har därför ingen skälla.
+- **En stor strid blir tät, inte hög.** Slagen delar ett utrymme: med många som slåss hörs fyra eller fem i sekunden, upp till sju dB svagare.
+- **Ingen talar.** Den man klickar på tar ett par steg i träskor, och en grupp som får order svarar med skaften i marken eller sitt eget läte. En röst är rolig två gånger och hörs två hundra.
+- **Bakgrunden följer ljuset i bilden,** inte spelets klocka, så den som har valt dagsljus jämt hör dagen jämt. Regnet tystar fåglar, syrsor och gök.
+- **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
+- **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
+- **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
 ## Arons synpunkter 25 december 2026: husen i backe (F32)
 
 Aron såg avsatserna kring husen i backe (stödmuren, den skurna slänten och trappan från kullarnas andra och tredje del) och skrev:

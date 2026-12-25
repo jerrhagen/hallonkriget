@@ -395,6 +395,8 @@ public partial class BuildSite : Node2D
         for (int i = 0; i < 5; i++) Fall();
         var (ground, _) = Loose();
         _world.Effects.Thud(World(ground), 1.4f);
+        // Raset har sitt eget brak, en gång. Det som rivs knakar för varje stycke som ger sig.
+        if (_building.Stage == BuildingStage.Demolishing) Audio.GameAudio.Hear("bryta", World(ground));
         _house.Position = new Vector2(_random.RandfRange(-2, 2), _house.Position.Y);
     }
 

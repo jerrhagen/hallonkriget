@@ -617,9 +617,11 @@ public partial class PersonView : Node2D
             if (house?.DogAt is not null)
             {
                 _world.Effects.Smack(at, 16);
+                Audio.GameAudio.Hear("traff", at, Audio.SoundKind.Combat);
                 return;
             }
             _world.Effects.Thud(at, 1.2f);
+            Audio.GameAudio.Hear("vedtra", at, Audio.SoundKind.Combat);
             wall?.Land(damage, stage);
             house?.Shake();
         }
@@ -666,14 +668,35 @@ public partial class PersonView : Node2D
         var r = new TileRandom(Person.Id, _hits, 75);
         // Framför den slagne i bild, där vapnet möter kroppen.
         _world.Effects.Smack(Position - new Vector2(from.X * 11, from.Y * 6), Tall * r.Range(0.45f, 0.75f));
+        if (Quitting || Person.Unit < 0 || _doll.WindingUp) HearBlow(by, null);
         if (Quitting) return;
         Flinch(from * r.Range(6, 11));
         if (Person.Unit < 0 || _doll.WindingUp) return;
         var facing = Group.Directions[Person.Facing];
         bool sees = by is not null && new Vector2(facing.X, facing.Y).Dot(-from) > 0.3f;
         string parry = _doll.HasShield ? "parera_lock" : "parera";
-        if (sees && !_doll.Striking && _doll.Figure.Hold == "vapen" && _doll.Can(parry) && r.Chance(0.5f)) _doll.PlayOnce(parry);
-        else _doll.Gesture(r.Chance(0.5f) ? "rycka" : "rycka_2", atOnce: true);
+        if (sees && !_doll.Striking && _doll.Figure.Hold == "vapen" && _doll.Can(parry) && r.Chance(0.5f))
+        {
+            _doll.PlayOnce(parry);
+            HearBlow(by, _doll.HasShield ? "lock" : "parad");
+            return;
+        }
+        _doll.Gesture(r.Chance(0.5f) ? "rycka" : "rycka_2", atOnce: true);
+        HearBlow(by, null);
+    }
+
+    /// <summary>Slaget hörs när det tar: skaft mot skaft eller i grytlocket när hen fick upp sin gard, annars det som träffade.</summary>
+    private void HearBlow(PersonView? by, string? parried)
+    {
+        // Ett skott och ett bett hörs från den som landade och den som bet.
+        if (by is null || !IsInstanceValid(by) || by.Person.Unit < 0) return;
+        string name = _data.Units[by.Person.Unit].Id switch
+        {
+            "angpiskan" => "piska",
+            "flaskkavalleriet" or "rosa" or "traktorn" => "tung",
+            _ => parried ?? "traff",
+        };
+        Audio.GameAudio.Hear(name, Position, Audio.SoundKind.Combat);
     }
 
     public void Flinch(Vector2 push) => _jolt = push;
@@ -914,6 +937,7 @@ public partial class PersonView : Node2D
     public void Shocked(PersonView by)
     {
         _world.Effects.Thud(Position, _data.Units[by.Person.Unit].Vehicle ? 1.3f : 0.8f, splinters: false);
+        Audio.GameAudio.Hear("tung", Position, Audio.SoundKind.Combat);
         Flinch((Position - by.Position).Normalized() * 20);
         if (Person.Unit >= 0) _doll.Gesture("rycka", atOnce: true);
     }
@@ -925,6 +949,7 @@ public partial class PersonView : Node2D
         var ahead = new Vector2(facing.X, facing.Y).Normalized();
         _world.Effects.Smack(Position + ahead * 16, Tall * 0.7f);
         _world.Effects.Thud(Position + ahead * 18, 0.9f);
+        Audio.GameAudio.Hear("tung", Position, Audio.SoundKind.Combat);
         Flinch(-ahead * 24);
         _doll.Gesture("rycka", atOnce: true);
     }

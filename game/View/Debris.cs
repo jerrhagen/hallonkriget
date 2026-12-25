@@ -56,7 +56,11 @@ public partial class Debris : Node2D
                 if (p.Height <= 0)
                 {
                     // Studsar en gång och lägger sig
-                    if (p.Rise < -110) _effects.Puff(p.At, 3, p.Heavy ? 0.5f : 0.65f, exhaust: false);
+                    if (p.Rise < -110)
+                    {
+                        _effects.Puff(p.At, 3, p.Heavy ? 0.5f : 0.65f, exhaust: false);
+                        Audio.GameAudio.Hear(p.Heavy ? "sten" : "vedtra", p.At, Audio.SoundKind.Work, quieter: 6);
+                    }
                     bool bounces = p.Rise < -90;
                     p.Height = bounces ? 0.01f : 0;
                     p.Rise = bounces ? -p.Rise * 0.24f : 0;
