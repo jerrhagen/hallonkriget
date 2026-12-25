@@ -244,14 +244,17 @@ public class ThicketTests
 
     public static readonly TheoryData<string> Maps = new() { "grannarna", "slatten", "myrbacken", "skogstjarnen", "hallonbacken" };
 
-    /// <summary>Ett snår per karta, mitt emellan: platsen är sin egen spegelbild och ungefär lika lång väg bort för alla.</summary>
+    /// <summary>
+    /// Ett snår per karta, mitt emellan: platsen är sin egen spegelbild och ungefär lika lång väg bort för alla. Med fyra gårdar
+    /// är det vägen som räknas och inte kartans mitt: dörrarna sitter mitt under husen, så de två i söder hade sex till nio
+    /// sekunder längre från mitten på Hallonbacken, och den ena vann var sjunde match i stället för var fjärde.
+    /// </summary>
     [Theory, MemberData(nameof(Maps))]
     public void EveryMapHasOneThicketHalfway(string id)
     {
         var def = TestData.Map(id);
         var a = def.Thicket ?? throw new Exception($"{id} har inget snår");
-        Assert.Equal(def.Width - 1, a.X0 + a.X1);
-        if (def.Starts.Length > 2) Assert.Equal(def.Height - 1, a.Y0 + a.Y1);
+        if (def.Starts.Length == 2) Assert.Equal(def.Width - 1, a.X0 + a.X1);
         var s = GameState.NewMatch(MatchSetup.OnMap(1, def, TestData.Game, def.Starts.Select((_, i) => ((Faction)(i % 2), false)).ToArray()));
         var berries = s.Map.AllTiles().Where(p => s.Map.TerrainAt(p) == Terrain.RaspberryThicket).ToList();
         Assert.All(berries, p => Assert.True(s.IsAtThicket(p), $"{p} ligger utanför snåret"));
@@ -268,7 +271,7 @@ public class ThicketTests
             Assert.True(paths.FindPath(door, goal, MoveClass.Foot, new List<TilePoint>()));
             ways.Add(paths.LastCost);
         }
-        Assert.True(ways.Min() * 100 >= ways.Max() * 80, $"vägen till snåret: {string.Join(", ", ways)}");
+        Assert.True(ways.Min() * 100 >= ways.Max() * 85, $"vägen till snåret: {string.Join(", ", ways)}");
     }
 
     // ---- Datorn ----
