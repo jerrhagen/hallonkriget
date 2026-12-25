@@ -153,7 +153,9 @@ public partial class BuildSite : Node2D
             if (_art.StoneWalls) material.SetShaderParameter("vagg", new Vector3(0.66f, 0.63f, 0.59f));
             _materials.Add(material);
             Add(null, _stand.Blank(done, house, raw.IsHouse ? ready.Place.Merge(raw.Place) : ready.Place), material);
-            _soil.AddChild(new MeshInstance2D { Texture = HouseStand.Stone.Texture, Mesh = _stand.Soil(house), Material = Daylight.OnGround });
+            var soil = new MeshInstance2D { Texture = HouseStand.Stone.Texture, Material = Daylight.OnGround };
+            HouseStand.Give(soil, _stand.Soil(house));
+            _soil.AddChild(soil);
 
             void Show(string name, Texture2D texture, Rect2 sheet, Vector2 at)
             {
@@ -165,7 +167,8 @@ public partial class BuildSite : Node2D
 
         MeshInstance2D Add(Texture2D? texture, Mesh mesh, Material material)
         {
-            var node = new MeshInstance2D { Texture = texture, Mesh = mesh, Material = material };
+            var node = new MeshInstance2D { Texture = texture, Material = material };
+            HouseStand.Give(node, mesh);
             _house.AddChild(node);
             return node;
         }
@@ -277,7 +280,7 @@ public partial class BuildSite : Node2D
         if (_art.Smoke.Length == 0) _steps[5] = _steps[4];
         Begun = _steps[0];
         float foot = share == 0 ? 1 : Mathf.Clamp((Begun / share - 0.18f) / 0.82f, 0, 1), last = _steps[(int)BuildStep.Paint];
-        if (_foot is not null && (_seenFoot < 0 || Mathf.Abs(foot - _seenFoot) > 0.03f || foot is 0 or 1 && foot != _seenFoot)) _foot.Mesh = _stand.Foot(_seenFoot = foot);
+        if (_foot is not null && (_seenFoot < 0 || Mathf.Abs(foot - _seenFoot) > 0.03f || foot is 0 or 1 && foot != _seenFoot)) HouseStand.Give(_foot, _stand.Foot(_seenFoot = foot));
         _soil.Modulate = new Color(1, 1, 1, Mathf.SmoothStep(0, 0.12f, Begun) * (1 - Mathf.SmoothStep(0.3f, 0.7f, last)));
         var inside = (float[])_steps.Clone();
         inside[0] = Mathf.Clamp((Begun - share) / (1 - share), 0, 1);
