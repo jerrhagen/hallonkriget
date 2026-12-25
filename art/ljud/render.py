@@ -31,7 +31,7 @@ def main(name):
         file.parent.mkdir(parents=True, exist_ok=True)
         x = level(x, sr, target, mean)
         if file.suffix == ".ogg":
-            write_ogg(file, x, sr)
+            write_ogg(file, x, sr, **({"quality": catalog.VARIATION_QUALITY} if file.stem in catalog.VARIATIONS else {}))
         else:
             write_wav(file, x, sr, loop)
         print(file.relative_to(catalog.FOLDER).as_posix(), f"{len(x) / sr:.2f} s")

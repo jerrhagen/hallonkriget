@@ -1,0 +1,86 @@
+using Godot;
+using Hallonkriget.Game.View;
+using Hallonkriget.Sim.People;
+
+namespace Hallonkriget.Game.Audio;
+
+/// <summary>
+/// Folkets svar när man klickar på dem eller ger en order, och muttrandet när något har tagit slut. Vem som låter hur står i
+/// Voices, och vad de säger i art/ljud/voices.py.
+///
+/// Det finns bara en mun: medan någon svarar, och en liten stund till, svarar ingen annan. Då hörs i stället träskorna eller
+/// skaften, som när rösterna är avstängda i inställningarna.
+/// </summary>
+public partial class GameAudio
+{
+    private const string VoiceBus = "Röster";
+
+    /// <summary>Så här länge är det tyst efter ett svar, i sekunder.</summary>
+    private const double Breath = 0.35;
+
+    /// <summary>Kortaste tid mellan två som muttrar av sig själva, och så långt från mitten av bilden som det hörs (1 är kanten).</summary>
+    private const double MutterGap = 40;
+    private const float MutterWithin = 1;
+
+    /// <summary>Den som muttrar för sig själv är så här mycket svagare än den som svarar.</summary>
+    private const float MutterQuieter = 4;
+
+    private AudioStreamPlayer2D _mouth = null!;
+    private double _silentUntil, _lastMutter = -MutterGap, _lastClick;
+    private int _clicked = -1, _clicks;
+    private bool _voicesOn = true;
+
+    /// <summary>Folkets röster på eller av. De följer ljudets volym.</summary>
+    public bool VoicesOn
+    {
+        get => _voicesOn;
+        set => Change(ref _voicesOn, value);
+    }
+
+    private void AddVoices() => AddChild(_mouth = new AudioStreamPlayer2D { Bus = VoiceBus, Attenuation = 0.0001f, MaxDistance = 100000, AreaMask = 0 });
+
+    /// <summary>Någon har klickat på p, eller gett hen en order. Djuren, hästen och cykeln svarar på sitt sätt, och folket med sin röst.</summary>
+    public static void Answer(Person p, Vector2 at, VoiceMood mood)
+    {
+        if (Instance is not { } audio || World is not { } world) return;
+        var state = world.Match.State;
+        string body = BodyOf(state.Data, p);
+        if (Speaks(body, mood) && audio.Say(p, at, audio.MoodOf(p, mood))) return;
+        // En grupp som bara väljs är tyst när rösterna är avstängda.
+        if (audio._voicesOn || p.Group < 0 || mood == VoiceMood.Ordered) Hear(body, at, own: true);
+    }
+
+    /// <summary>Den som har något att klaga på gör det, och det gör den som blir petad på för femte gången också.</summary>
+    private VoiceMood MoodOf(Person p, VoiceMood mood)
+    {
+        if (mood != VoiceMood.Picked) return mood;
+        _clicks = p.Id == _clicked && _clock - _lastClick < Voices.Forgets ? _clicks + 1 : 1;
+        (_clicked, _lastClick) = (p.Id, _clock);
+        return _clicks > Voices.Patience || Voices.IsCross(World!.Match.State, p) ? VoiceMood.Grumbling : mood;
+    }
+
+    /// <summary>Någon har just fått slut på det hen arbetar med. Hörs bara för den som har hen i bild, och inte ofta.</summary>
+    private void Mutter(Person p, Vector2 at)
+    {
+        if (_clock - _lastMutter < MutterGap || MusicMode == MusicMode.Battle || GainAt(at) < -4 * MutterWithin - 3) return;
+        if (Say(p, at, VoiceMood.Grumbling, MutterQuieter)) _lastMutter = _clock;
+    }
+
+    private bool Say(Person p, Vector2 at, VoiceMood mood, float quieter = 0)
+    {
+        if (!_voicesOn || _mouth.Playing || _clock < _silentUntil) return false;
+        string name = Voices.Sound(World!.Match.State, p, mood);
+        if (_bank.PickFresh(name) is not { } stream) return false;
+        _mouth.Stream = stream;
+        _mouth.VolumeDb = Mathf.Max(GainAt(at), OwnFloor) - quieter + (float)_random.NextDouble() - 0.5f;
+        _mouth.PitchScale = Voices.PitchOf(p) * (1 + (float)(_random.NextDouble() - 0.5) * 0.03f);
+        _mouth.GlobalPosition = PanPosition(at);
+        _mouth.Play();
+        _silentUntil = _clock + stream.GetLength() / _mouth.PitchScale + Breath;
+        Count(name, at);
+        return true;
+    }
+
+    /// <summary>Hönsen, gässen, suggorna, Rosa och Brunte har redan läten, och på en order plingar cyklisten.</summary>
+    private static bool Speaks(string body, VoiceMood mood) => body is "trasko" or "skaft" || body == "cykelklocka" && mood != VoiceMood.Ordered;
+}
