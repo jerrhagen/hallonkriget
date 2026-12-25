@@ -32,7 +32,7 @@ public sealed class Countryside
     /// <summary>Räknar ut det som gäller hela kartan: dikena och ekens plats. Går på vilken tråd som helst när marken är läst.</summary>
     public void Survey() => _ = (_oak.Value, _ditches.Value);
 
-    // Egna salt, så att inget som fanns förut flyttar sig (TerrainProps har dem till och med 50, Woods 60–63).
+    // Egna salt, så att inget som fanns förut flyttar sig (TerrainProps har dem till och med 50, Woods 60–63, folket 62 och 70–77, stridens egna rörelser 78–81 och det folk märker 90–96).
     private static TileRandom Random(TilePoint p, int salt) => new(p.X, p.Y, salt + TerrainProps.Salt);
 
     private bool Empty(TilePoint p) => _map.OccupantAt(p) == 0 && _map.PathAt(p) == PathState.None;

@@ -27,7 +27,10 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `docka.py` | `Skelett`, `Pose`, `Rorelse`, `Figur` och `Rigg`: cache, packning och export. `satt_ihop` ritar en figur utan Godot |
 | `rorelser.py` | Folkets skelett, gång, vila, arbete, skytte och kafferast |
 | `stridsrorelser.py` | Närstriden: gard, slagen i tre varianter per vapen, parering, språnget när man stormar (`storma`, `storma_lock`) och att hämta andan efteråt (`andfadd`), uppställd vila och att slänga räfsan och ge upp. Från sidan, framifrån och bakifrån |
-| `gester.py` | Småsakerna i väntan (prata och lyssna, klia sig, gäspa, titta på molnen, luta sig mot räfsan) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
+| `konster.py` | Stridens egna rörelser: de andra slagen, finterna, snurrarna och de roliga, pareringarna som nästan går fel, det skyttarna gör efter skottet och det vinnaren gör. I alla fem vyerna |
+| `konstark.py` | Arken över stridens egna rörelser, bildruta för bildruta och vy för vy, utan Godot |
+| `pa_ekipage_egna.py` | De egna rörelserna hos dem som sitter på eller sköter ett ekipage |
+| `gester.py` | Småsakerna i väntan (prata och lyssna, klia sig, gäspa, titta på molnen, luta sig mot räfsan), det folk gör när de märker något (regnet, en strid, ett taget hus, ett färdigt) och ryckningen när man får ett slag. Läggs ovanpå viloläget |
 | `vantark.py` | Mäter småsakerna på alla kroppar, så att ingen av dem ser ut som ett slag, och ritar dem på ark |
 | `bara_rorelser.py` | Skriver om rörelserna i `folk_rig.json` utan att röra arken. Räcker när ingen del är omritad. `bara_rorelser.py djur` gör detsamma med djurens och ekipagens `djur_rig.json` |
 | `folk.py` | Alla figurer: `t_` Torpet (pysslingar och Algot), `s_` Storgården (människor) |
@@ -38,6 +41,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `pa_cykeln.py` | Cykelkåren: att cykla, storma med räfsan fälld, stöta från sadeln, kliva av (`kliver_av`), hoppa av med räfsan i handen (`hoppar_av`) och sitta upp (`kliver_pa`). Till fots har cyklisten Räfsbrigadens rörelser |
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
+| `../animals/egna.py` | Det Rosa, suggorna, hönsen, gässen och ekipagen gör ibland i stället för det vanliga slaget |
 | `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren |
 | `../animals/djurmodell.py`, `../animals/djursnett.py` | Djuren snett framifrån och snett bakifrån: verktygen, och djuren |
 | `../animals/vyer.py` | Det som djurens vyer framifrån och bakifrån delar på: benen som går mot och från en, `Rakt`, `haller` och `lagg_till` |
@@ -60,10 +64,17 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
   Den som väntar vid ett bygge lutar sig mot spaden (`stodja`). Båda finns bara för de två kroppar som hantlangarna har.
 - **Ett slag**: en rad i `SLAG` i `stridsrorelser.py`. Tabellerna anger bildrutor: ansats, träff (`slag`) och återgång. Heter det som ett annat med `_2`, `_3`
   på slutet blir det en variant av det, och vyn växlar mellan dem. Framifrån och bakifrån svänger vapnet i djupled genom skaftets skala (`hall_djupt`), och snett räknas det ut ur de två. Den som bär sköld håller aldrig om skaftet med båda händerna (`_lock`).
+- **En egen rörelse i striden** (F39): en funktion i `konster.py` (folket) eller `../animals/egna.py` (djuren och ekipagen), och en rad i `game/View/Flourishes.cs` med hur sällsynt den är: `Other` är ett annat slag, `Trick` en konst
+  och `Comic` något som är roligt på riktigt. Simuleringen bestämmer när slaget tar. Rörelsens `slag` är bildrutan som ska hamna där, och vyn börjar så mycket tidigare; finns inte tiden, eller väntar sig hen ett slag mitt i,
+  blir det det vanliga. Det roliga ligger därför helst *efter* träffen, i pausen, och får klippas när hen ska vidare. `varv` vrider figuren ett åttondels varv i taget i spelet i stället för att rita varvet, och `tecken` är det som ska
+  höras eller synas i en viss bildruta (`Cue` i `PersonView.Konster.cs`). Kroppen håller sig på sin ruta och vapnet i handen: på håll ska det fortfarande synas vem som slår vem.
+  Titta med `python3 art/people/konstark.py`, `Stridsprov.tscn -- --visa=konster:rafsslag` (en och en, med skylt) och `--visa=konster_strid --konster=60` med `--headless --fixed-fps 30`, som räknar hur ofta de kommer och hur många
+  bildrutor från simuleringens slag träffarna syns.
 - **En gest**: en funktion i `gester.py` som börjar och slutar i vila, in i `gester()` med benen den rör (`ben`). `_f` och `_b` är vilken hand; `framfor` säger vilka
   armar som ritas framför ansiktet. Vilka gester som passar vem står i `game/View/Fidgets.cs`.
   Handen är fyra bildpunkter i spelets vanliga avstånd, och den som står bredvid är trettio bort. Därför: handen går upp intill kroppen och stannar där, den rör sig inte
-  fram och tillbaka framför någon, och den som håller ett verktyg rör bara huvudet och kroppen. `python3 art/people/vantark.py` mäter det.
+  fram och tillbaka framför någon, och den som håller ett verktyg rör bara huvudet och kroppen. `python3 art/people/vantark.py` mäter det (en halv minut).
+  En gest som bara rör `huvud` och `hatt` (och en arm) går att lägga ovanpå gången också. Det folk märker läses ur `game/View/Notices.cs`, och vad de gör då står i `PersonView.Marker.cs`; titta med `--visa=marker_regn`, `marker_strid` och `marker_taget`.
   Titta med `Stridsprov.tscn -- --visa=klunga --smasaker` (tätt med folk, och vad var och en gör skrivs ut) och `--visa=vila`.
 
 - **Folket åt åtta håll**: en hatt, en börda, ett verktyg eller ett plagg som inte är likadant runt om behöver en gren för `f45` och en för `b45` (näsan pekar snett åt höger i båda; åt vänster speglas bilden).

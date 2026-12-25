@@ -124,9 +124,9 @@ public partial class PersonView
         const string plain = "ladda";
         var hangs = Flourishes.Hangs;
         if (!_doll.Can(hangs.Name) || _doll.Mirrored && _doll.View != DollView.Side) return plain;
-        if (Flourishes.Staged?.Invoke(this) is { } staged) return staged == hangs.Name ? staged : plain;
+        if (Flourishes.Staged?.Invoke(this) is { } staged && staged != hangs.Name) return plain;
         var r = new TileRandom(Person.Id + _world.Flourishes.Seed * 31, State.TickCount + Person.StrikeTimer, 81);
-        if (!r.Chance(_world.Flourishes.ComicChance(_to)) || !_world.Flourishes.Take(hangs, _to)) return plain;
+        if (Flourishes.Staged is null && (!r.Chance(_world.Flourishes.ComicChance(_to)) || !_world.Flourishes.Take(hangs, _to))) return plain;
         Flourishes.Watch?.Invoke(this, hangs.Name, _to);
         return hangs.Name;
     }

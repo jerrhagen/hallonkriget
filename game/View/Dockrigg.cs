@@ -90,8 +90,10 @@ public static class DollLibrary
         var sheets = new List<DollSheet>();
         foreach (var rig in Rigs)
         {
-            // Som bytes: att göra text av sex megabyte tar lika lång tid som att tolka dem.
-            using var doc = JsonDocument.Parse(FileAccess.GetFileAsBytes(rig + "_rig.json"));
+            // Som bytes: att göra text av tjugo megabyte tar lika lång tid som att tolka dem. Rörelserna är nästan allt, och de tolkas
+            // en i taget (ReadSkeleton): som ett enda dokument tog filen över hundra megabyte till, och de blev kvar i .NET:s förråd.
+            var file = Split(FileAccess.GetFileAsBytes(rig + "_rig.json"));
+            using var doc = JsonDocument.Parse(Join(file, except: "skelett"));
             var root = doc.RootElement;
             var sheet = new DollSheet($"{rig[..rig.LastIndexOf('/')]}/{root.GetProperty("atlas").GetString()}");
             sheets.Add(sheet);
@@ -110,11 +112,57 @@ public static class DollLibrary
             }
 
             var skeletons = new Dictionary<string, DollSkeleton>();
-            foreach (var s in root.GetProperty("skelett").EnumerateObject()) skeletons[s.Name] = ReadSkeleton(s.Value);
+            foreach (var (name, json) in Split(file.Find(p => p.Name == "skelett").Json)) skeletons[name] = ReadSkeleton(json);
             foreach (var f in root.GetProperty("figurer").EnumerateObject())
                 figures[f.Name] = ReadFigure(f.Name, f.Value, skeletons, own);
         }
         return new Library(figures, parts, sheets);
+    }
+
+    /// <summary>
+    /// Ett objekts namn, och var i filen vart och ett av dess värden står. Räknar bara klamrar: att läsa alla tal för att hitta var nästa
+    /// rörelse börjar tog en halv sekund. Riggarnas namn är id:n, så det finns aldrig ett citattecken i en text.
+    /// </summary>
+    private static List<(string Name, ReadOnlyMemory<byte> Json)> Split(ReadOnlyMemory<byte> json)
+    {
+        var values = new List<(string, ReadOnlyMemory<byte>)>();
+        var s = json.Span;
+        int depth = 0, start = 0;
+        string? name = null;
+        for (int i = 0; i < s.Length; i++)
+        {
+            byte c = s[i];
+            if (c == '"')
+            {
+                int end = i + 1 + s[(i + 1)..].IndexOf((byte)'"');
+                if (depth == 1) name ??= System.Text.Encoding.UTF8.GetString(s[(i + 1)..end]);
+                i = end;
+            }
+            else if (c is (byte)'{' or (byte)'[') depth++;
+            else if (c is (byte)'}' or (byte)']') depth--;
+            else if (c == ':' && depth == 1) start = i + 1;
+            if (name is null || c == '"' || !(c == ',' && depth == 1 || depth == 0)) continue;
+            values.Add((name, json[start..i]));
+            name = null;
+        }
+        return values;
+    }
+
+    /// <summary>Objektet igen, utan ett av värdena.</summary>
+    private static ReadOnlyMemory<byte> Join(List<(string Name, ReadOnlyMemory<byte> Json)> values, string except)
+    {
+        var json = new System.Buffers.ArrayBufferWriter<byte>();
+        using var writer = new Utf8JsonWriter(json);
+        writer.WriteStartObject();
+        foreach (var (name, value) in values)
+        {
+            if (name == except) continue;
+            writer.WritePropertyName(name);
+            writer.WriteRawValue(value.Span, skipInputValidation: true);
+        }
+        writer.WriteEndObject();
+        writer.Flush();
+        return json.WrittenMemory;
     }
 
     /// <summary>Delarnas mörka kanter, för vyn på håll: egna bilder i en egen liten atlas (se kanter i docka.py).</summary>
@@ -134,8 +182,11 @@ public static class DollLibrary
         return edges;
     }
 
-    private static DollSkeleton ReadSkeleton(JsonElement e)
+    private static DollSkeleton ReadSkeleton(ReadOnlyMemory<byte> json)
     {
+        var values = Split(json);
+        using var doc = JsonDocument.Parse(Join(values, except: "rorelser"));
+        var e = doc.RootElement;
         var sk = new DollSkeleton();
         var slotBone = new Dictionary<string, string>();
         foreach (var p in e.GetProperty("plats").EnumerateObject()) slotBone[p.Name] = p.Value.GetString()!;
@@ -164,10 +215,11 @@ public static class DollLibrary
             foreach (var b in other.GetProperty("ben").EnumerateObject()) moved[index[b.Name]] = new Vector2(b.Value[0].GetSingle(), b.Value[1].GetSingle());
             sk.Mirrors[view] = whole with { Rest = moved, Slots = ReadSlots(other.GetProperty("ordning"), slotBone, index, view == 0) };
         }
-        foreach (var m in e.GetProperty("rorelser").EnumerateObject())
+        foreach (var (name, value) in Split(values.Find(v => v.Name == "rorelser").Json))
         {
-            var motion = sk.Motions[m.Name] = ReadMotion(m.Name, m.Value, sk.Views);
-            if (!m.Value.TryGetProperty("ordning", out var own)) continue;
+            using var one = JsonDocument.Parse(value);
+            var motion = sk.Motions[name] = ReadMotion(name, one.RootElement, sk.Views);
+            if (!one.RootElement.TryGetProperty("ordning", out var own)) continue;
             for (int view = 0; view < DollViews.Count; view++)
                 if (own.TryGetProperty(ViewNames[view], out var order)) motion.Slots[view] = ReadSlots(order, slotBone, sk.Views[view]!.Index, view == 0);
         }

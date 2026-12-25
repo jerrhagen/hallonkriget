@@ -13,7 +13,7 @@ namespace Hallonkriget.Game;
 /// <summary>
 /// Stridens egna rörelser (Flourishes): en och en med skylt, och räknade i en vanlig strid.
 ///
-///     --visa=konster                 alla efter varandra, från sidan till vänster och snett framifrån till höger
+///     --visa=konster                 alla efter varandra, från sidan till vänster och snett framifrån till höger (ekipagen ensamma i mitten)
 ///     --visa=konster:rafsslag        bara dem som börjar så, eller flera med komma emellan
 ///     --visa=konster_strid           sexton mot sexton, åtta mot åtta med högafflar, skyttar och båda gubbarna (spelets egen fart och urval)
 ///
@@ -113,9 +113,18 @@ public partial class Stridsprov
             var act = _acts[_act];
             if (_sign is not null) _sign.Text = act.Sign;
             bool wins = act.Motion.StartsWith("seger"), far = Data.Units.First(u => u.Id == act.Unit) is { IsRanged: true } && act.Unit != "honschocktruppen";
-            int wide = act.Unit is "vedkatapulten" ? 6 : far ? 3 : 1;
-            Pair(act, At(far ? -3 : -2, 0), At((far ? -3 : -2) + wide, 0), East, wins);
-            Pair(act, At(1, far ? -1 : 0), At(1 + Math.Max(1, wide - 1), (far ? -1 : 0) + Math.Max(1, wide - 1)), SouthEast, wins);
+            if (act.Unit is "vedkatapulten" or "hoskrindan" or "traktorn" or "angpiskan")
+            {
+                // De är stora och får stå ensamma i mitten
+                bool shoots = act.Unit is "vedkatapulten" or "hoskrindan";
+                Pair(act, At(shoots ? -2 : -1, 0), At(shoots ? 2 : 0, 0), East, wins, answers: !shoots);
+            }
+            else
+            {
+                int wide = far ? 3 : 1;
+                Pair(act, At(far ? -3 : -2, 0), At((far ? -3 : -2) + wide, 0), East, wins);
+                Pair(act, At(1, far ? -1 : 0), At(1 + Math.Max(1, wide - 1), (far ? -1 : 0) + Math.Max(1, wide - 1)), SouthEast, wins);
+            }
         }
         // Motståndarna står där och tar emot, utom när det är de som ska slå
         foreach (var (star, foil) in _pairs)
@@ -133,14 +142,14 @@ public partial class Stridsprov
         return false;
     }
 
-    private void Pair(Act act, TilePoint at, TilePoint foe, int facing, bool wins)
+    private void Pair(Act act, TilePoint at, TilePoint foe, int facing, bool wins, bool answers = true)
     {
         var star = Squad(act.Owner, act.Unit, 1, at, facing, 1);
         var foil = Squad((byte)(1 - act.Owner), act.Against, 1, foe, (facing + 4) % 8, 1);
         // Rätt figur ur enhetens två eller tre: den väljs av personens nummer
         if (wins) foreach (var p in State.People.Where(p => foil.Members.Contains(p.Id))) Set(p, nameof(Person.Mood), 1);
         Attack(star, foil);
-        Attack(foil, star);
+        if (answers) Attack(foil, star);
         _pairs.Add((star, foil));
     }
 
