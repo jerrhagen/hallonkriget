@@ -440,9 +440,11 @@ GRISORDNING = ["svans", "ben2", "ben4", "kropp", "ben1", "ben3", "huvud"]
 
 
 def _grisar():
+    from animals import boskap
     ror = {"ga": Rorelse(_gangart(GRISFOT, 27, nick=5, hopp=1), 8, 44), "vila": Rorelse(_sta(), 24, fart=8), "ata": Rorelse(_beta(30, 6), 20),
            "sla": Rorelse(_buffa(), 10, om=False, slag=5)}
-    docka("gris", _grisdelar(SKAR), GRISORDNING, ror, 60, {"gris": {}, "gris_flackig": {"kropp": _grisdelar(SKAR, "#8d6a5c")["kropp"][2]}}, skugga=104)
+    boskap.grisens(ror)
+    docka("gris", _grisdelar(SKAR), GRISORDNING, ror, 60, {"gris": {}, "gris_flackig": {"kropp": _grisdelar(SKAR, "#8d6a5c")["kropp"][2]} | boskap.grisbyten(SKAR, "#8d6a5c")}, skugga=104, rakt=boskap.grisen())
 
 
 def _forstora(delar: dict, s: float) -> dict:
@@ -456,7 +458,19 @@ def _forstora(delar: dict, s: float) -> dict:
     return ut
 
 
+def pa_sig(figur: Figur, plagg: dict, namn: str) -> dict:
+    """Samma djur med något på sig: vy -> {del: ritfunktion}. Svaret är den nya figurens delar."""
+    sk, delar = RIGG.skelett[figur.skelett], {}
+    for vy, d in figur.delar.items():
+        delar[vy] = dict(d)
+        for k, r in plagg.get(vy, {}).items():
+            x, y = sk.matt[k] if vy == "sida" else sk.matt[vy][k]
+            delar[vy][k] = (RIGG.del_(f"{namn}_{k}" if vy == "sida" else f"{namn}_{vy}_{k}", r, 60), 1, -x, -y)
+    return delar
+
+
 def _suggor():
+    from animals import boskap
     s = 1.32
     d = _grisdelar("#dfa593", "#7d5a4c", sugga=True)
     d = _forstora(d, s)
@@ -479,17 +493,16 @@ def _suggor():
            "sla": Rorelse(_buffa(20, 12), 10, om=False, slag=5), "galopp": Rorelse(galopp, 8, 78),
            "storma": Rorelse(_sprang(fot, 46, 10), 8, 124)}
     ordn = ["svans", "ben2", "ben4", "kropp", "ben1", "ben3", "sadel", "huvud", "grimma", "barn1"]
-    docka("sugga", d, ordn, ror, 80, skugga=138)
+    boskap.grisens(ror, stor=True)
+    docka("sugga", d, ordn, ror, 80, skugga=138, rakt=boskap.suggan("#dfa593", "#7d5a4c", lambda delar: _forstora(delar, s)))
     f = RIGG.figurer["sugga"]
-    delar = {"sida": dict(f.delar["sida"])}
-    for k, r in (("sadel", sadel), ("grimma", grimma)):
-        piv = d[k][1]
-        delar["sida"][k] = (RIGG.del_(f"sugga_{k}", r, 60), 1, -piv[0], -piv[1])
+    delar = pa_sig(f, {"sida": {"sadel": sadel, "grimma": grimma}, "fram": boskap.suggans_sele("fram"), "bak": boskap.suggans_sele("bak")}, "sugga")
     RIGG.figurer["flaskkavalleriet"] = Figur("flaskkavalleriet", "sugga", delar, "", "vila", "sla", 170, [
-        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "vila": "rida_still", "storma": "rida_storma"}}], gang="galopp", skugga=138)
+        {"plats": "barn1", "ben": "sits", "figur": "s_ryttare", "x": 0, "y": 0, "rorelser": {"*": "rida", "sla": "rida_sla", "vila": "rida_still", "storma": "rida_storma"}}], gang="galopp", skugga=138, skugga_rakt=f.skugga_rakt)
 
 
 def _ko():
+    from animals import boskap
     BRUN, VIT = "#a5593a", "#f1e9da"
 
     def kropp(c):
@@ -543,12 +556,14 @@ def _ko():
     # Det som bara Rosa har (armedjur.py): mattan, kransen och någon på ryggen
     delar |= {"tacke": ("kropp", (0, -94), None), "sits": ("kropp", (-6, -95), None), "krans": ("huvud", (60, -112), None)}
     fot = [("ben1u", 39, 0), ("ben2u", 29, 0), ("ben3u", -45, 0), ("ben4u", -54, 0)]
-    docka("ko", delar, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "tacke", "barn1", "huvud", "krans"],
-          {"ga": Rorelse(_gangart(fot, 19, lyft=0.06, gung=0.8, nick=3, trav=False), 12, 76), "vila": Rorelse(_sta(5, 14), 24, fart=8),
-           "ata": Rorelse(_beta(72, 14, 3), 28, fart=8), "sla": Rorelse(_buffa(8, 14), 10, om=False)}, 125, skugga=150)
+    ror = {"ga": Rorelse(_gangart(fot, 19, lyft=0.06, gung=0.8, nick=3, trav=False), 12, 76), "vila": Rorelse(_sta(5, 14), 24, fart=8),
+           "ata": Rorelse(_beta(72, 14, 3), 28, fart=8), "sla": Rorelse(_buffa(8, 14), 10, om=False)}
+    boskap.kons(ror)
+    docka("ko", delar, ["svans", "ben2", "ben2u", "ben4", "ben4u", "kropp", "ben1", "ben1u", "ben3", "ben3u", "tacke", "barn1", "huvud", "krans"], ror, 125, skugga=150, rakt=boskap.kon())
 
 
 def _far():
+    from animals import boskap
     ULL, MORK = "#ddd5c2", "#51473f"
 
     def lockar(c, pts):
@@ -579,9 +594,9 @@ def _far():
     for k, x in (("ben1", 16), ("ben2", 9), ("ben3", -19), ("ben4", -26)):
         delar[k] = ("kropp", (x, -22), _klovben(x, -24, 8.5, MORK if k in ("ben1", "ben3") else morkare(MORK, 0.3), "#2e2722", 4))
     fot = [("ben1", 16, 0), ("ben2", 9, 0), ("ben3", -19, 0), ("ben4", -26, 0)]
-    docka("far", delar, ["svans", "ben2", "ben4", "ben1", "ben3", "kropp", "huvud"],
-          {"ga": Rorelse(_gangart(fot, 27, hopp=1.2), 8, 42), "vila": Rorelse(_sta(), 24, fart=8), "ata": Rorelse(_beta(48, 9, 4), 24),
-           "sla": Rorelse(_buffa(14, 20), 10, om=False)}, 66, skugga=86)
+    ror = {"ga": Rorelse(_gangart(fot, 27, hopp=1.2), 8, 42), "vila": Rorelse(_sta(), 24, fart=8), "ata": Rorelse(_beta(48, 9, 4), 24), "sla": Rorelse(_buffa(14, 20), 10, om=False)}
+    boskap.farets(ror)
+    docka("far", delar, ["svans", "ben2", "ben4", "ben1", "ben3", "kropp", "huvud"], ror, 66, skugga=86, rakt=boskap.faret())
 
 
 # ---------------------------------------------------------------------------

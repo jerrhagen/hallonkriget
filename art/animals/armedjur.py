@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 
+from animals.vyer import haller
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, lurv, morkare, oval, prickigt, randigt, tvarrandigt
 from people.rorelser import nyckla
@@ -59,7 +60,9 @@ def _blomma(c: Duk, x, y, farg, r=2.6, mitt="#e6bf45"):
 
 def rosa(rigg) -> None:
     """Kon Rosa: trasmatta till sadel, midsommarkrans om hornen, och en pyssling med en hötapp på ett metspö."""
-    ko, sk = rigg.figurer["ko"], rigg.skelett["ko"]
+    from animals import boskap
+    from animals.djur import pa_sig
+    ko = rigg.figurer["ko"]
     fot = [("ben1u", 39, 0), ("ben2u", 29, 0), ("ben3u", -45, 0), ("ben4u", -54, 0)]
 
     def matta(c: Duk):
@@ -105,13 +108,10 @@ def rosa(rigg) -> None:
         p.vrid("svans", 14 * math.sin(TAU * t * 2))
         _mark(p, fot)
 
-    rigg.rorelser["ko"] |= {"stanga": Rorelse(stanga, 12, om=False, slag=6), "vagra": Rorelse(vagra, 28, fart=8)}
-    d = dict(ko.delar["sida"])
-    for k, r in (("tacke", matta), ("krans", krans)):
-        piv = sk.matt[k]
-        d[k] = (rigg.del_(f"rosa_{k}", r, 60), 1, -piv[0], -piv[1])
-    rigg.figurer["rosa"] = Figur("rosa", "ko", {"sida": d}, "", "vila", "stanga", 165, [
-        {"plats": "barn1", "ben": "sits", "figur": "t_kodrivare", "x": 0, "y": 0, "rorelser": {"*": "rida_locka"}}], skugga=150)
+    rigg.rorelser["ko"] |= {"stanga": Rorelse(haller(stanga, boskap.stangar), 12, om=False, slag=6), "vagra": Rorelse(haller(vagra, boskap.vagrar), 28, fart=8)}
+    d = pa_sig(ko, {"sida": {"tacke": matta, "krans": krans}, "fram": boskap.rosas("fram", _blomma), "bak": boskap.rosas("bak", _blomma)}, "rosa")
+    rigg.figurer["rosa"] = Figur("rosa", "ko", d, "", "vila", "stanga", 165, [
+        {"plats": "barn1", "ben": "sits", "figur": "t_kodrivare", "x": 0, "y": 0, "rorelser": {"*": "rida_locka"}}], skugga=150, skugga_rakt=ko.skugga_rakt)
 
 
 def _mark(p: Pose, fotter):
