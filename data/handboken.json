@@ -29,7 +29,7 @@
       "ingress": "Reglerna gäller båda gårdarna. De har aldrig skrivits ner förut, eftersom alla känner till dem.",
       "text": [
         "# Ingen skadas",
-        "Man slår med räfsa, och den som blir slagen blir på sämre humör. Den som tappar allt sitt humör ger upp, lägger ifrån sig verktyget och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar hen igen.",
+        "Man slår med räfsa, och den som blir slagen blir på sämre humör. Den som tappar allt sitt humör ger upp, lägger ifrån sig verktyget och går hem. Efter {ord:minuter:food.mood.rest_seconds} minuters vila arbetar hen igen. En soldat kommer tillbaka som rekryt, utan sina saker och utan medalj, och får rustas på nytt i logen. Djuren går hem till sitt hus och stannar där.",
         "# Allt görs på gården",
         "Räfsan är en gran som har sågats och snickrats. Mössan har varit ett får. Bara kaffe, verktyg, bensin och cyklar får köpas, och det görs i lanthandeln.",
         "# Kaffet är heligt",
@@ -53,7 +53,7 @@
         "# Grusvägen",
         "Tryck G och dra över en stig. Varje ruta kostar {en:buildings.gravel.cost.sten} sten. På grus går det fortare än på stig, och {ord:buildings.gravel.people_per_tile} ryms i bredd. Grusa där folk står och väntar.",
         "# Marken",
-        "Ett hus vill stå plant. I en backe lägger hantlangarna först en grund av sten, på högst {ord:regel.jamning_hogst} sekunder, och sedan börjar bygget. Marken runt om ligger som den låg. Där det är för brant står ett rött kryss, och där går det inte att bygga. Åkrar, gärdsgårdar och stigar följer marken som den är.",
+        "Ett hus vill stå plant. I en backe lägger hantlangarna först en grund av sten, på högst {ord:regel.jamning_hogst} sekunder, och sedan börjar bygget. Där det är för brant står ett rött kryss, och där går det inte att bygga. Åkrar, gärdsgårdar och stigar följer marken som den är.",
         "# Vad som går först",
         "Byggplatserna får sina varor i den ordning de ställdes ut, före de hus som redan står. Klickar du på staplarna i ett hus ruta går det huset före allt annat, eller efter. Låset vid en vara stänger den ute från huset.",
         "# När något fattas",
