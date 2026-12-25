@@ -1,6 +1,7 @@
 """
 Djuren som klippdockor i sidovy: höna, hönan med syfingerborg, gås, gris, sugga, ko, får, hundarna och
-Sixten. Sittande och liggande står de två i sixten_major.py. Allt ritas i djurets eget rum med fötterna på y = 0 och nosen åt höger; varje del har en
+Sixten. Sittande och liggande står de två i sixten_major.py. Framifrån och bakifrån är de ritade i katt_hund.py, faglar.py och
+boskap.py. Allt ritas i djurets eget rum med fötterna på y = 0 och nosen åt höger; varje del har en
 vridpunkt i samma rum. Maskinerna ligger i maskiner.py och delar atlas med djuren.
 """
 from __future__ import annotations
@@ -154,6 +155,7 @@ def _hona_kast(p: Pose, t: float):
 
 
 def _hona():
+    from animals import faglar
     v = "hona_vit"
     delar = {
         "kropp": (None, (0, -10), _hona_kropp(v)),
@@ -168,8 +170,11 @@ def _hona():
            "sla": Rorelse(_hona_kast, 10, om=False, verktyg="agg", verktyg_till=5, slag=5)}
     brun = "hona_brun"
     byt = {"kropp": _hona_kropp(brun), "huvud": _hona_huvud(brun), "vinge": _hona_vinge(brun)}
+    faglar.honans(ror)
+    byt |= faglar.byten(faglar.honan_i, brun)
+    borg = {"hatt": fingerborg} | faglar.plagg("hatt", lambda _: faglar.fingerborg)
     docka("hona", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "verktyg", "vinge"], ror, 55,
-          {"hona": {}, "hona_brun": byt, "honschocktruppen": {"hatt": fingerborg}, "honschocktruppen_2": {**byt, "hatt": fingerborg}}, skugga=52)
+          {"hona": {}, "hona_brun": byt, "honschocktruppen": borg, "honschocktruppen_2": byt | borg}, skugga=52, rakt=faglar.honan())
     from people.attribut import agg
     RIGG.del_("agg", agg, 60)
 
@@ -243,6 +248,8 @@ def _utan(delar, *namn):
 
 
 def _gas():
+    from animals import faglar
+
     def band(c):
         """Halsduken som stridsgässen har: vit här, färgas i spelet så att man ser vems de är."""
         c.form([(10, -44, 1), (18, -41), (26, -45, 1), (26, -38, 1), (18, -34), (11, -37, 1)], "#ffffff", 1.5, skugga=0.12)
@@ -287,12 +294,14 @@ def _gas():
         "band": ("huvud", (18, -40), None),
         "rosett": ("kropp", (18, -26), None),
     }
-    marten = {"kropp": _gaskropp(GAS, BRUNGAS), "vinge": _gasvinge("#7d6b55"), "huvud": _gashuvud(GAS, BRUNGAS), "band": band}
-    gra = {"kropp": _gaskropp(GRAGAS), "vinge": _gasvinge("#857c6e"), "huvud": _gashuvud(GRAGAS), "band": band}
-    docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "band", "rosett", "vinge"],
-          {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}, 72,
-          {"gas": {}, "gas_marten": marten | {"hatt": sassnipa}, "gas_marten_2": gra, "gas_marten_3": marten, "gas_gra": _utan(gra, "band"), "gas_brun": _utan(marten, "band"),
-           "gas_parad": {"band": halsband, "rosett": rosett}}, skugga=66)
+    marten = {"kropp": _gaskropp(GAS, BRUNGAS), "vinge": _gasvinge("#7d6b55"), "huvud": _gashuvud(GAS, BRUNGAS), "band": band} | faglar.gasbyten(GAS, BRUNGAS, BRUNGAS, "#7d6b55") | faglar.HALSDUK
+    gra = {"kropp": _gaskropp(GRAGAS), "vinge": _gasvinge("#857c6e"), "huvud": _gashuvud(GRAGAS), "band": band} | faglar.gasbyten(GRAGAS, None, None, "#857c6e") | faglar.HALSDUK
+    utan = ("band", *faglar.HALSDUK)
+    ror = {"ga": Rorelse(ga, 6, 34), "vila": Rorelse(vila, 24, fart=8), "ata": Rorelse(beta, 20), "sla": Rorelse(vas, 10, om=False, slag=5)}
+    faglar.gasens(ror)
+    docka("gas", delar, ["ben2", "kropp", "ben1", "huvud", "hatt", "band", "rosett", "vinge"], ror, 72,
+          {"gas": {}, "gas_marten": marten | {"hatt": sassnipa} | faglar.SASSNIPA, "gas_marten_2": gra, "gas_marten_3": marten, "gas_gra": _utan(gra, *utan), "gas_brun": _utan(marten, *utan),
+           "gas_parad": {"band": halsband, "rosett": rosett} | faglar.SIDENBAND | faglar.ROSETT}, skugga=66, rakt=faglar.gasen(GAS))
     RIGG.figurer["gas_marten"].hojd = 88        # med såssnipan
 
 
