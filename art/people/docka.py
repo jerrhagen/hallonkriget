@@ -41,6 +41,7 @@ class Skelett:
     ordning: dict[str, list[str]]                               # vy -> platser i ritordning
     plats: dict[str, str] = field(default_factory=dict)         # plats -> ben, när namnen skiljer sig
     matt: object = None                                         # figurens mått, för rörelserna
+    speglat: dict[str, dict] = field(default_factory=dict)      # vy -> {"ben": {ben: (x, y)}, "ordning": [...]}: det som är annorlunda när bilden är spegelvänd
 
 
 def _mul(a, b):
@@ -313,6 +314,8 @@ class Rigg:
                 "plats": sk.plats,
                 "rorelser": {},
             }
+            if sk.speglat:
+                ut["skelett"][n]["speglat"] = {v: {"ben": {k: [round(x, 2), round(y, 2)] for k, (x, y) in s["ben"].items()}, "ordning": s["ordning"]} for v, s in sk.speglat.items()}
             behovs = {f.hall for f in self.figurer.values() if f.skelett == n} | {"fri", "bar"}
             if "vapen" in behovs:
                 behovs.add("axel")      # på marsch bärs räfsan på axeln

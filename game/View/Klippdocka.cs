@@ -252,7 +252,7 @@ public partial class Klippdocka : Node2D
     {
         var motion = _once ?? _motion;
         int view = ViewOf(_figure, motion, _view);
-        var bones = _figure.Skeleton.Views[view]!;
+        var bones = _figure.Skeleton.Bones(view, _mirrored);
         if (!bones.Index.TryGetValue(bone, out int i)) return null;
         var pose = motion.Poses[view]![Frame()]!;
         var at = Vector2.Zero;
@@ -642,7 +642,7 @@ public partial class Klippdocka : Node2D
 
     private void DrawFigure(DollFigure figure, DollMotion motion, int frame, int view, Transform2D root, bool carrying)
     {
-        var bones = figure.Skeleton.Views[view]!;
+        var bones = figure.Skeleton.Bones(view, root.Determinant() < 0);
         var pose = motion.Poses[view]![frame]!;
         var pieces = figure.Pieces[view]!;
         var over = figure == _figure && _over?.Poses[view] is not null ? _over : null;

@@ -175,27 +175,31 @@ public static class DollLibrary
                 var parent = bones[i][1].GetString()!;
                 parents[i] = parent == "" ? -1 : index[parent];
             }
-            sk.Views[view] = new DollBones(names, index, parents, rest, SortParentsFirst(parents), ReadSlots(e.GetProperty("ordning"), view, slotBone, index));
+            var whole = sk.Views[view] = new DollBones(names, index, parents, rest, SortParentsFirst(parents), ReadSlots(e.GetProperty("ordning").GetProperty(ViewNames[view]), slotBone, index, view == 0));
+            if (!e.TryGetProperty("speglat", out var mirrored) || !mirrored.TryGetProperty(ViewNames[view], out var other)) continue;
+            var moved = (Vector2[])rest.Clone();
+            foreach (var b in other.GetProperty("ben").EnumerateObject()) moved[index[b.Name]] = new Vector2(b.Value[0].GetSingle(), b.Value[1].GetSingle());
+            sk.Mirrors[view] = whole with { Rest = moved, Slots = ReadSlots(other.GetProperty("ordning"), slotBone, index, view == 0) };
         }
         foreach (var m in e.GetProperty("rorelser").EnumerateObject())
         {
             var motion = sk.Motions[m.Name] = ReadMotion(m.Name, m.Value, sk.Views);
             if (!m.Value.TryGetProperty("ordning", out var own)) continue;
             for (int view = 0; view < DollViews.Count; view++)
-                if (own.TryGetProperty(ViewNames[view], out _)) motion.Slots[view] = ReadSlots(own, view, slotBone, sk.Views[view]!.Index);
+                if (own.TryGetProperty(ViewNames[view], out var order)) motion.Slots[view] = ReadSlots(order, slotBone, sk.Views[view]!.Index, view == 0);
         }
         return sk;
     }
 
     /// <summary>Ritordningen i en vy, från det som är längst bort.</summary>
-    private static DollSlot[] ReadSlots(JsonElement orders, int view, Dictionary<string, string> slotBone, Dictionary<string, int> index)
+    private static DollSlot[] ReadSlots(JsonElement slots, Dictionary<string, string> slotBone, Dictionary<string, int> index, bool side)
     {
         var order = new List<DollSlot>();
-        foreach (var o in orders.GetProperty(ViewNames[view]).EnumerateArray())
+        foreach (var o in slots.EnumerateArray())
         {
             string slot = o.GetString()!;
             string bone = slotBone.GetValueOrDefault(slot, slot);
-            bool far = view == 0 && (slot.StartsWith("armB") || slot.StartsWith("benB"));
+            bool far = side && (slot.StartsWith("armB") || slot.StartsWith("benB"));
             order.Add(new DollSlot(slot, index.GetValueOrDefault(bone, -1), far));
         }
         return order.ToArray();
@@ -352,6 +356,11 @@ public sealed record DollBones(string[] Names, Dictionary<string, int> Index, in
 public sealed class DollSkeleton
 {
     public DollBones?[] Views { get; } = new DollBones?[DollViews.Count];
+
+    /// <summary>Samma ben när bilden är spegelvänd, där något sitter annorlunda då: folket på ett ekipage byter inte sida (lagg_till_modell i vyer.py).</summary>
+    public DollBones?[] Mirrors { get; } = new DollBones?[DollViews.Count];
+
+    public DollBones Bones(int view, bool mirrored) => (mirrored ? Mirrors[view] : null) ?? Views[view]!;
     public Dictionary<string, DollMotion> Motions { get; } = new();
 }
 

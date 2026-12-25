@@ -71,11 +71,16 @@ def lagg_till(rigg, skelett: str, rakt: Rakt, rorelser: dict, figurer: dict | No
                     d[k] = (rigg.del_(f"{fn if eget else skelett}_{vy}_{k}", rita, 60), 1, -x, -y)
 
 
-def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, grund, rorelser: dict, folk: dict, flagga: tuple, figurer: dict | None = None) -> None:
+def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, grund, rorelser: dict, folk: dict, flagga: tuple, figurer: dict | None = None,
+                     speglade: dict | None = None, speglad_sida: tuple | None = None) -> None:
     """
     Alla vyer utom den från sidan, ur en modell (modell.py). bredd: skuggans bredd framifrån. vyer: vy -> (delar, ordning). grund(p, m) ställer in det som är likadant i alla bildrutor (hjulens
     ovaler), och rorelser: namn -> f(p, t, m). folk: plats -> {vy: vilken vy den som sitter där visas i}. flagga: (ben, (x, z, y)), där gruppens
     flagga sitter fast. figurer: som i lagg_till.
+
+    En spegelvänd bild byter också sida på dem som sitter på ekipaget, och på flaggan: den till höger om kusken hamnade till vänster
+    när vagnen svängde förbi rakt framifrån. Därför har de sina platser en gång till för den spegelvända bilden. speglade är vyer med folket på
+    andra sidan, och speglad_sida samma sak från sidan: ({ben: hur mycket längre ner i bild}, ordningen).
     """
     from animals.modell import LUTNING, Vinkel
     sk = rigg.skelett[skelett]
@@ -99,10 +104,18 @@ def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, 
         b, x, y = sk.ben["sida"][b]
         x0, y0 = x0 + x, y0 + y
     sk.ben["sida"]["flaggstang"] = (fast, faste[0] - x0, -faste[2] - y0)
+    if speglad_sida:
+        ner, ordning = speglad_sida
+        sk.speglat["sida"] = {"ben": {k: (sk.ben["sida"][k][1], sk.ben["sida"][k][2] + dy) for k, dy in ner.items()}, "ordning": ordning}
     for vy, (delar, ordning) in vyer.items():
         m = vinklar[vy]
         delar["flaggstang"] = (fast, m.p(*faste)[:2], None)
         sk.ben[vy], sk.ordning[vy] = ledat(delar), ordning
+        d2, o2 = speglade[vy] if speglade else (delar, ordning)
+        andra = ledat({**d2, "flaggstang": (fast, m.p(faste[0], -faste[1], faste[2])[:2], None)})
+        flyttade = {k: b[1:] for k, b in andra.items() if max(abs(b[1] - sk.ben[vy][k][1]), abs(b[2] - sk.ben[vy][k][2])) > 0.01}
+        if flyttade or o2 != ordning:
+            sk.speglat[vy] = {"ben": flyttade, "ordning": o2}
         for fn, byt in (figurer or {skelett: {}}).items():
             f = rigg.figurer[fn]
             d = f.delar[vy] = {}
