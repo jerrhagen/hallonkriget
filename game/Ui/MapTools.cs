@@ -245,7 +245,12 @@ public sealed class MapTools
     public IEnumerable<TilePoint> Harvest(BuildingDef def, TilePoint origin)
     {
         var door = Building.EntranceFor(def, origin);
-        foreach (var g in Gathers(def))
+        return Gathers(def).SelectMany(g => TilesToGather(g, door));
+    }
+
+    /// <summary>Rutorna med den marken inom räckhåll från en dörr.</summary>
+    public IEnumerable<TilePoint> TilesToGather(GatherDef g, TilePoint door)
+    {
         for (int dy = -g.Radius; dy <= g.Radius; dy++)
         for (int dx = -g.Radius; dx <= g.Radius; dx++)
         {

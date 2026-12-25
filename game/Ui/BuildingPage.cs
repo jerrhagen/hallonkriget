@@ -8,6 +8,7 @@ using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
+using Hallonkriget.Sim.Map;
 using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Game.Ui;
@@ -383,7 +384,10 @@ public partial class BuildingPage : Page
         if (missing.Count > 0)
             return Hud.State.LeftForOthers(b, missing[0].Good) > 0 && Hud.InStorage(missing[0].Good) > 0 ? $"Sparar {Named(missing[0].Good)} åt de andra" : $"Väntar på {Named(missing[0].Good)}";
         if (b.Def.FieldWidth > 0) return "Grödan växer";
-        return (roomy[0].Gather ?? b.Def.Gather) is null ? $"{who} är på plats" : "Inget kvar i närheten";
+        if ((roomy[0].Gather ?? b.Def.Gather) is not { } gather) return $"{who} är på plats";
+        // Kårten växer på plommonträden, inte i hallonsnåret där stugan står: då är ingenting slut, det har aldrig funnits.
+        if (!Hud.Tools.TilesToGather(gather, b.Entrance).Any()) return Catalog.NoneNear(gather);
+        return gather.Terrain == Terrain.RaspberryThicket && !Hud.State.MayPickInThicket(b.Owner) ? "Grannens folk står i snåret" : "Inget kvar i närheten";
     }
 
     private bool HasEnough(Building b, Recipe r) => Hud.State.HasEnough(b, Array.IndexOf(b.Def.Recipes, r));
@@ -779,7 +783,7 @@ public partial class BuildingPage : Page
             Hud.Card.Explain(button, c => c.Title(unit.NameIn(Hud.Faction)).About(BookTopic.Of(unit)).Line(Catalog.Describe(unit, Hud.Faction))
                 .Line(Catalog.Strength(unit)).Line(unit.Squad > 1 ? $"{unit.Squad} stycken på en gång." : "")
                 .Line(Missing(b, unit), Style.Red).Line(Saved(b, unit)).Line(Resting(b, unit))
-                .Line(Missing(b, unit) == "" ? "Klicka för att beställa. Skift ger fem." : "Klicka för att beställa ändå: den ställer sig i kö. Skift ger fem.")
+                .Line((Missing(b, unit) == "" ? "Klicka för att beställa." : "Klicka för att beställa ändå: den ställer sig i kö.") + (unit.MostPerFarm == 1 ? "" : " Skift ger fem."))
                 .Line(GroupStatus.IsAmmoLocked(Hud, unit) ? $"Spärrat: {Named(unit.Ammo!.Good)}. Klicka på låset till höger, annars finns inget att skjuta med." : "", Style.Red));
             // Fläskkavalleriet tar fyra saker utöver rekryten. Då får cellerna stå tätare.
             bool narrow = unit.Gear.Length + unit.Recruits >= 5;

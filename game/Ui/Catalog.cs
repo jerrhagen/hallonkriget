@@ -137,6 +137,9 @@ public static class Catalog
         return $"Behöver {string.Join(" eller ", gathers.Select(x => TerrainName(x.Terrain)))} inom {gathers.Max(x => x.Radius)} rutor.";
     }
 
+    /// <summary>Huset står där det inte finns något att hämta, eller är ställt på en vara som växer någon annanstans.</summary>
+    public static string NoneNear(GatherDef g) => $"Behöver {TerrainName(g.Terrain)} inom {g.Radius} rutor";
+
     /// <summary>Marken går inte att bygga på.</summary>
     public static string InTheWay(Terrain t) => t switch
     {
