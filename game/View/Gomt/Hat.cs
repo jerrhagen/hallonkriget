@@ -83,7 +83,7 @@ public sealed class HatSecret : Secret
         man.Visible = runs;
         if (runs)
         {
-            man.Doll.Face(new Vector2(way.Heading(chase).X, 0));
+            man.Doll.Face(way.Heading(chase));
             man.MoveTo(way.At(chase) + new Vector2(0, -3), seconds, "spring_fri");
             if (Now % 5 == 0 && _dust != Now) World.Effects.KickUp(man.Position, 0.45f);
             _dust = Now;

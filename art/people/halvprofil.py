@@ -164,10 +164,11 @@ PA_EKIPAGE = ("cykla", "kora", "knuffa")
 EKIPAGET = (0.55, 1.3, 0.25)
 
 
-def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: bool = False):
+def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: bool = False, utat: bool = False):
     """
     Rörelsen snett. Hur långt fram och hur högt tas från sidovyn, hur långt ut åt sidan framifrån. gar: benen går, och då
-    räknas de bara från sidan (framifrån vaggar figuren). ekipage: håller i något som vrids mer än hen själv. lock: B-handen bär en sköld och håller aldrig om skaftet.
+    räknas de bara från sidan (framifrån vaggar figuren). ekipage: håller i något som vrids mer än hen själv.
+    lock: B-handen bär en sköld och håller aldrig om skaftet. utat: armarna är sträckta åt var sitt håll, i sidovyn framåt och bakåt.
     """
     def snett(p: Pose, t: float) -> None:
         q, r = Pose(p.sk, "sida"), Pose(p.sk, "fram")
@@ -233,6 +234,8 @@ def ur_sidan(rita, m: Matt, hall: str, gar: bool, lock: bool = False, ekipage: b
                 bredvid = abs((bx - gx) * fy - (by - gy) * fx)
                 if bredvid < 3.5 * math.hypot(fx, fy) + 0.5 and abs(langs) > 4 and hall != "bricka":
                     hand = _plus(grepp, skaft, langs / max(0.2, fx * fx + fy * fy))
+            if utat:
+                hand, tips = (axel[0] + 2, hand[1] * 1.2, hand[2]), (axel[0], tips[1] * 1.2, tips[2])
             if ekipage:
                 hand = (hand[0] * EKIPAGET[0], hand[1] * EKIPAGET[1], hand[2] + s * EKIPAGET[2] * hand[0])
             armbage, hand = _armbage(axel, hand, tips, m.arm[0], m.arm[1] + m.hand * 0.55)
@@ -264,7 +267,7 @@ def koppla(sk, rorelser: dict[str, Rorelse], m: Matt) -> None:
         takt, _, hall = namn.partition("_")
         lock = namn.endswith("_lock") or takt == "stota"
         hall = hall.removesuffix("_lock") if takt in (*TAKTER, "vila") else ""
-        rita, snett = r.rita, ur_sidan(r.rita, m, hall, takt in (*TAKTER, "vila") or namn == "ge_upp", lock and not hall, takt in PA_EKIPAGE)
+        rita, snett = r.rita, ur_sidan(r.rita, m, hall, takt in (*TAKTER, "vila") or namn == "ge_upp", lock and not hall, takt in PA_EKIPAGE, namn == "heja")
         r.rita = lambda p, t, rita=rita, snett=snett: (snett if p.vy in SNETT else rita)(p, t)
         r.vyer = (*r.vyer, *SNETT)
         if r.ben:
