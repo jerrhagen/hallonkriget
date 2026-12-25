@@ -171,6 +171,7 @@ public partial class Vyprov : Node2D
     private void ListPeople()
     {
         var view = _world.GetCanvasTransform();
+        GD.Print($"BILD {_view}");
         foreach (var p in _world.People)
         {
             var foot = view * Lay.Point(p.Position);
