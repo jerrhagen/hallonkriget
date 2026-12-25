@@ -136,6 +136,33 @@ def langs(p: Pose, d: float):
     return p.punkt("verktyg", 0, d)
 
 
+def ut_f(p: Pose) -> int:
+    """Åt vilket håll i bilden F-handen är, framifrån och bakifrån."""
+    return -1 if p.vy == "fram" else 1
+
+
+def djup(v: float) -> float:
+    """Skalan för ett skaft som pekar mot oss eller från oss: aldrig så kort att det försvinner."""
+    return math.copysign(max(0.16, abs(v)), v if v else 1)
+
+
+def hall_djupt(p: Pose, hx: float, hy: float, v: float, vrid: float, kna: float) -> None:
+    """
+    Verktyget framför kroppen, framifrån eller bakifrån. Handen räknas i armlängder från kroppens mitt och axelns höjd, och v är hur
+    långt skaftet står upp i bilden (stridsrorelser.py).
+    """
+    u = ut_f(p)
+    sta(p, 0, kna)
+    p.vrid("rot", max(-9, min(9, vrid * 0.3)))
+    p.vrid("huvud", -vrid * 0.2)
+    p.lagg("huvud", 0, 0, (1.5 if p.vy == "fram" else -1.0) * (1 - max(0, v)))
+    L = armlangd(p.sk.matt)
+    y = axel(p, "F")[1]
+    na(p, "F", (-u * 0.10 + hx * u) * L, y + hy * L, boj=u)
+    rikta(p, vrid * u)
+    p.skala("verktyg", 1, djup(v))
+
+
 def _fotpunkter(p, sida):
     m = p.sk.matt
     y = m.ben[1]
@@ -768,6 +795,14 @@ def m_liten(p):
 def sikta(p: Pose, t: float):
     """Slangbellan: spänner, siktar, släpper vid 0,6."""
     spann = nyckla(t, (0, 0.2), (0.35, 1.0), (0.58, 1.0), (0.62, 0.0), (0.8, 0.0), (1.0, 0.2))
+    if p.vy != "sida":
+        # Rakt mot oss eller från oss: klykan mitt för bröstet, och handen med stenen upp till kinden
+        u, k = ut_f(p), 1 if m_liten(p) else 1.28
+        hall_djupt(p, *((0.16, 0.30) if p.vy == "fram" else (0.50, 0.04)), 1, 6, 5)
+        p.skala("verktyg", u * 0.55, 1)         # gummibandet går från klykan till kinden på andra sidan
+        hx, hy = p.punkt("verktyg", 0, -13 if m_liten(p) else -16)
+        na(p, "B", hx - u * 0.55 * (30 * spann + 6 * (1 - spann)) * k, hy + 1, boj=u)
+        return
     sta(p, 15, 5)
     p.vrid("kropp", -4 - 4 * spann)
     p.vrid("huvud", 2)
@@ -780,10 +815,25 @@ def sikta(p: Pose, t: float):
     na(p, "B", hx - (30 * spann + 6 * (1 - spann)) * k, hy + 1)
 
 
+def _skjut_djupt(p: Pose, upp: float, rekyl: float, grepp: float) -> None:
+    """Bössan eller klykan läggs an mot oss eller från oss. Framifrån ser man in i pipan, bakifrån pekar den upp i bilden förbi axeln."""
+    fram = p.vy == "fram"
+    if fram:
+        hall_djupt(p, 0.24 - 0.04 * upp, 0.46 - 0.24 * upp - 0.10 * rekyl, 0.86 - 1.34 * upp, 24 - 18 * upp, 6 + 4 * rekyl)
+    else:
+        hall_djupt(p, 0.34 + 0.12 * upp, 0.46 - 0.50 * upp + 0.10 * rekyl, 0.86 - 0.06 * upp + 0.1 * rekyl, 24 - 10 * upp, 6 + 4 * rekyl)
+    p.lagg("huvud", 0, 0, (-2.5 if fram else 2.0) * rekyl)
+    p.vrid("hatt", -5 * rekyl)
+    na(p, "B", *langs(p, -grepp * armlangd(p.sk.matt)), boj=ut_f(p))
+
+
 def klyka(p: Pose, t: float):
     """Gummibandets uppfinning: laddar, lägger an, klämmer på klädnypan vid 0,6 och får stocken i axeln."""
     upp = nyckla(t, (0, 0.0), (0.12, 0.0), (0.38, 1.0), (0.82, 1.0), (1.0, 0.0))
     rekyl = nyckla(t, (0, 0.0), (0.58, 0.0), (0.66, 1.0), (0.86, 0.0), (1.0, 0.0))
+    if p.vy != "sida":
+        _skjut_djupt(p, upp, rekyl, 0.46)
+        return
     sta(p, 17, 6 + 4 * rekyl)
     p.vrid("kropp", 2 + 5 * upp - 15 * rekyl)
     p.vrid("huvud", 7 * upp + 5 * rekyl)
@@ -798,6 +848,9 @@ def bosskott(p: Pose, t: float):
     """Salthagelbössan: upp till axeln, smäll vid 0,5, rekyl."""
     upp = nyckla(t, (0, 0.35), (0.25, 1.0), (0.8, 1.0), (1.0, 0.35))
     rekyl = nyckla(t, (0, 0.0), (0.49, 0.0), (0.56, 1.0), (0.8, 0.0), (1.0, 0.0))
+    if p.vy != "sida":
+        _skjut_djupt(p, upp, rekyl, 0.55)
+        return
     sta(p, 17, 6 + 3 * rekyl)
     p.vrid("kropp", 3 * upp - 13 * rekyl)
     p.vrid("huvud", 5 * upp + 6 * rekyl)
@@ -1115,8 +1168,8 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "bjud": Rorelse(bjud, 16, vyer=SIDA),
         "bjud_bricka": Rorelse(bjud_bricka, 18, vyer=SIDA, hallen=("bricka",)),
         "stampa": Rorelse(stampa, 8, vyer=SIDA),
-        "skjut_slang": Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8, vyer=SIDA),
-        "skjut_bossa": Rorelse(bosskott, 16, om=False, humor="arg", slag=8, vyer=SIDA),
+        "skjut_slang": Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8),
+        "skjut_bossa": Rorelse(bosskott, 16, om=False, humor="arg", slag=8),
         "kasta": Rorelse(kasta, 12, om=False, humor="arg", slag=7, tappar=7, vyer=SIDA),
         "ge_upp": Rorelse(ge_upp, 12, HEMVAG["pyssling" if liten else "manniska"].varv(m), humor="ledsen", verktyg=""),
         "sur": Rorelse(sur, 24, humor="ledsen", verktyg="", vyer=SIDA, fart=8),
@@ -1146,6 +1199,6 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         ut["rida_locka"] = Rorelse(rida_locka, 12, vyer=SIDA)
         ut["bjud_panna"] = Rorelse(bjud_panna, 18, vyer=SIDA, verktyg="kopp")
     if liten:
-        ut["skjut_klyka"] = Rorelse(klyka, 14, om=False, humor="arg", verktyg="armborst_spand", verktyg_till=8, slag=8, vyer=SIDA, hallen=("gevar",))
+        ut["skjut_klyka"] = Rorelse(klyka, 14, om=False, humor="arg", verktyg="armborst_spand", verktyg_till=8, slag=8, hallen=("gevar",))
     koppla(ut)
     return ut | strid(m) | gester()
