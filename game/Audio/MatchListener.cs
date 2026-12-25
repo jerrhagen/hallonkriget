@@ -48,6 +48,10 @@ public sealed class MatchListener
     private int _hour = -1;
     private int _lastStrike;
 
+    /// <summary>Snårets klocka: vad varje gård hade i förra ticket, vems som går, och när den senast rörde sig.</summary>
+    private readonly int[] _held;
+    private int _holder = -1, _heldAt;
+
     public IMatch Match => _match;
 
     /// <summary>Något hände på en plats. Det sista säger om det är spelarens eget.</summary>
@@ -64,6 +68,7 @@ public sealed class MatchListener
         var faction = match.State.Players[match.LocalPlayer].Faction;
         var lines = AdvisorLines.Parse(File.ReadAllText(Path.Combine(GameFiles.DataDir, "radgivare.json")), faction);
         // En egen rådgivare som bara läser. Den säger samma sak i samma tick som den i hörnet.
+        _held = new int[match.State.Players.Count];
         _advisor = new Advisor(lines, match.LocalPlayer) { Chatter = false };
         Observe(silent: true);
         match.Ticked += OnTick;
@@ -79,6 +84,7 @@ public sealed class MatchListener
         WatchBuildings(s, silent);
         WatchDoors(s, silent);
         if (!silent) HearEvents(s);
+        WatchThicket(s, silent);
         bool army = HasArmy(s);
 
         bool church = s.IsChurchTime, coffee = s.IsCoffeeBreak;
@@ -111,8 +117,42 @@ public sealed class MatchListener
             }
             if (_stages[i] == b.Stage) continue;
             _stages[i] = b.Stage;
-            if (b.Stage == BuildingStage.Ruined && !b.Demolished) Emit(silent, "vedtra", Center(b), SoundKind.Combat, own);
+            // Raset hörs när det syns (BuildingView.BeginCollapse). Muren som slås i bitar har bara sina bitar.
+            if (b.Stage == BuildingStage.Ruined && !b.Demolished) Emit(silent, b.Def.IsWall ? "vedtra" : "brak", Center(b), SoundKind.Combat, own);
         }
+    }
+
+    /// <summary>Så länge efter att snårets klocka stannade räknas den som avbruten, och börjar den igen slår den ett nytt slag.</summary>
+    private const int ClockForgets = 4 * GameState.TicksPerSecond;
+
+    /// <summary>Den sista minuten tickar klockan, vems den än är.</summary>
+    private const int LastMinute = 60 * GameState.TicksPerSecond;
+
+    /// <summary>
+    /// Hallonsnårets klocka: ett ljust slag när ens egen (eller lagets) börjar gå, två mörka när grannens gör det, och ett tickande den
+    /// sista minuten. Den räknas som i gång när tiden faktiskt går framåt, inte när någon bara står där.
+    /// </summary>
+    private void WatchThicket(GameState s, bool silent)
+    {
+        if (!s.HasThicketVictory) return;
+        int moved = -1;
+        for (int i = 0; i < _held.Length; i++)
+        {
+            int now = s.Players[i].ThicketTicks;
+            if (now > _held[i] && (moved < 0 || i == s.ThicketHolder)) moved = i;
+            _held[i] = now;
+        }
+        if (moved < 0)
+        {
+            if (s.TickCount - _heldAt > ClockForgets) _holder = -1;
+            return;
+        }
+        bool started = moved != _holder;
+        (_holder, _heldAt) = (moved, s.TickCount);
+        if (silent) return;
+        bool ours = moved == _match.LocalPlayer || !s.AreEnemies((byte)moved, (byte)_match.LocalPlayer);
+        if (started) Announced?.Invoke(ours ? "snarklocka" : "snarklocka_granne");
+        else if (s.ThicketTicksLeft(moved) <= LastMinute) Announced?.Invoke("tick");
     }
 
     /// <summary>Den som går in i ett hus eller ut ur det går genom en dörr.</summary>
@@ -142,8 +182,16 @@ public sealed class MatchListener
                     // Gärdsgården byggs ruta för ruta: bara hammaren hörs.
                     Hear(s.Buildings[e.Building].Def.IsWall ? "hammare" : "klart", Center(s.Buildings[e.Building]), SoundKind.Event, own);
                     break;
+                // De sista bitarna läggs på högen.
                 case GameEventKind.Demolished:
-                    Hear("hammare", Center(s.Buildings[e.Building]), SoundKind.Event, own);
+                    Hear("vedtra", Center(s.Buildings[e.Building]), SoundKind.Event, own);
+                    break;
+                // Någon står vid dörren till ett hus som är vårt: det enda ljudet som betyder skynda dig.
+                case GameEventKind.CaptureStarted when s.Buildings[e.Building].Owner == _match.LocalPlayer && !own:
+                    Announced?.Invoke("vallingklocka");
+                    break;
+                case GameEventKind.Taken or GameEventKind.Retaken:
+                    Hear("port", Center(s.Buildings[e.Building]), SoundKind.Event, own || s.Buildings[e.Building].Owner == _match.LocalPlayer);
                     break;
                 case GameEventKind.Strike or GameEventKind.Shot:
                     if (own || AimsAtLocal(s, e)) CountStrike(s.TickCount);
@@ -151,12 +199,11 @@ public sealed class MatchListener
                     if (e.Kind == GameEventKind.Shot && e.Person == shooter) break;
                     shooter = e.Kind == GameEventKind.Shot ? e.Person : -1;
                     if (Find(s, e.Person) is { Unit: >= 0 } p)
-                        Hear(StrikeSound(s.Data.Units[p.Unit].Id, e.Building >= 0), WorldView.TileCenter(p.Tile), SoundKind.Combat, own);
+                        if (LaunchSound(s.Data.Units[p.Unit].Id) is { } launch) Hear(launch, WorldView.TileCenter(p.Tile), SoundKind.Combat, own);
                     break;
-                // Vedtraven och hunden i kojan slår själva.
+                // Vedtraven och hunden i kojan slår själva. Det hörs när det syns (BuildingView).
                 case GameEventKind.HouseStrike:
                     if (own || AimsAtLocal(s, e)) CountStrike(s.TickCount);
-                    Hear(s.Buildings[e.Building].Def.Id == "hundkojan" ? "hund" : "vedtra", Center(s.Buildings[e.Building]), SoundKind.Combat, own);
                     break;
                 case GameEventKind.GaveUp when e.Unit >= 0 && s.Data.Units[e.Unit] is { Recruits: 0, Hero: false } animal:
                     Hear(animal.Timid ? "hona" : "gas", WorldView.TileCenter(e.At), SoundKind.Combat, own);
@@ -164,11 +211,19 @@ public sealed class MatchListener
                 case GameEventKind.Barked or GameEventKind.Bit or GameEventKind.DogJoined:
                     Hear("hund", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;
-                case GameEventKind.ChasedOff when e.Building >= 0 || (e.Target >= 0 && !(s.ScoutOf(e.Target)?.IsCat ?? true)):
-                    Hear("hund", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                case GameEventKind.ScoutSent when own:
+                    Announced?.Invoke(s.ScoutOf(e.Player) is { IsCat: true } ? "jama" : "hund");
                     break;
-                case GameEventKind.Frightened:
-                    Hear("suck", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                case GameEventKind.BroughtHome or GameEventKind.CatOnTable:
+                    Hear("jama", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
+                case GameEventKind.ChasedOff:
+                    if (e.Building >= 0 || (e.Target >= 0 && !(s.ScoutOf(e.Target)?.IsCat ?? true))) Hear("hund", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    if (s.ScoutOf(e.Player) is { IsCat: true }) Hear("kattilska", WorldView.TileCenter(e.At), SoundKind.Event, own);
+                    break;
+                // Skrämd: det hen bar hamnar i backen. En suck är det bara när någon ger upp.
+                case GameEventKind.Frightened when e.Good >= 0:
+                    Hear("vedtra", WorldView.TileCenter(e.At), SoundKind.Event, own);
                     break;
                 case GameEventKind.AteTreat:
                     Hear(s.Data.Units[e.Unit].Id == "rosa" ? "ko" : "gris", WorldView.TileCenter(e.At), SoundKind.Event, own);
@@ -200,14 +255,15 @@ public sealed class MatchListener
         return false;
     }
 
-    private static string StrikeSound(string unit, bool building) => unit switch
+    /// <summary>Det som hörs när någon slår till eller skjuter. Träffen hörs när den syns (PersonView.Struck, WorldView.MissileLanded).</summary>
+    private static string? LaunchSound(string unit) => unit switch
     {
         "slangbellepojkarna" or "hoskrindan" => "slangbella",
-        "vedkatapulten" => "vedtra",
+        "vedkatapulten" => "katapult",
         "gubben" => "salthagel",
         "honschocktruppen" => "hona",
         "gasskvadronen" => "gas",
-        _ => building ? "vedtra" : "traff",
+        _ => null,
     };
 
     private bool AimsAtLocal(GameState s, GameEvent e) =>
@@ -258,7 +314,10 @@ public sealed class MatchListener
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
             if (p.Role == PersonRole.Soldier && p.Unit >= 0 && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
-            if (p.Job is PersonJob.Building or PersonJob.Repairing) into.Add(new SoundSource("hammare", at, SoundKind.Work));
+            if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.Treading or PersonJob.LayingGravel or PersonJob.Eating || p.CoffeeDue || s.IsCoffeeBreak)
+            {
+                if (SeenSound(s, p) is { } seen) into.Add(new SoundSource(seen, at, SoundKind.Work));
+            }
             else if (p.Job == PersonJob.Gathering && GatherSound(s, p) is { } work) into.Add(new SoundSource(work, at, SoundKind.Work));
             else if (p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is var u && u.Recruits == 0 && !u.Hero)
                 into.Add(u.Timid ? new SoundSource("hona", at, SoundKind.Animal)
@@ -266,21 +325,53 @@ public sealed class MatchListener
         }
     }
 
-    /// <summary>Kon som någon rider på, och ångpiskans kuggar när det är eld i pannan. Traktorn har en motor för sig.</summary>
+    /// <summary>
+    /// Det personen syns göra, ur bilden: på ett bygge går hantlangarna mellan spaden, sågen och hammaren, och simuleringen vet bara att
+    /// de bygger. Den som rastar sitter med en kopp.
+    /// </summary>
+    private static string? SeenSound(GameState s, Person p)
+    {
+        if (GameAudio.World?.ViewOf(p.Id) is not { Visible: true } view) return null;
+        if (p.Job == PersonJob.Eating) return "koppar";
+        bool breaks = p.Job is PersonJob.Building or PersonJob.Repairing && p.Target >= 0 && s.Buildings[p.Target].Stage == BuildingStage.Demolishing;
+        return view.Motion switch
+        {
+            "hamra" => breaks ? "bryta" : "hammare",
+            "kapa" => "sag",
+            "grava" or "kratta" => "spade",
+            // Den som lägger sten på en mur, eller trampar en stig.
+            "plocka" when p.Job == PersonJob.Building && p.Target >= 0 && s.Buildings[p.Target].Def.IsWall => "sten",
+            "fika" => "koppar",
+            _ => null,
+        };
+    }
+
+    /// <summary>Kon som någon rider på, suggorna, hästen och prästens cyklar. Det som har en motor eller hjul låter hela tiden (CollectEngines).</summary>
     private static SoundSource? MachineSound(string unit, Person p) => unit switch
     {
         "rosa" => new SoundSource("ko", Vector2.Zero, SoundKind.Animal),
-        "angpiskan" when p.Fuel > 0 => new SoundSource("kvarn", Vector2.Zero, SoundKind.Work),
+        "flaskkavalleriet" => new SoundSource("gris", Vector2.Zero, SoundKind.Animal),
+        "hoskrindan" => new SoundSource("frusta", Vector2.Zero, SoundKind.Animal),
+        "cykelkaren" => new SoundSource("cykelklocka", Vector2.Zero, SoundKind.Work),
         _ => null,
     };
 
-    /// <summary>Traktorerna i fält som har bensin.</summary>
-    public void CollectTractors(List<Vector2> into)
+    /// <summary>Det i fält som låter hela tiden: traktorn, ångpiskan med eld i pannan och höskrindan när den rullar.</summary>
+    public void CollectEngines(Action<string, Vector2> add)
     {
         var s = _match.State;
         foreach (var p in s.People)
-            if (p.Unit >= 0 && p.Role == PersonRole.Soldier && p.Fuel > 0 && s.Data.Units[p.Unit].Id == "traktorn")
-                into.Add(WorldView.TileCenter(p.Tile));
+        {
+            if (p.Unit < 0 || p.Role != PersonRole.Soldier) continue;
+            string? engine = s.Data.Units[p.Unit].Id switch
+            {
+                "traktorn" when p.Fuel > 0 => "traktor",
+                "angpiskan" when p.Fuel > 0 => "angmaskin",
+                "hoskrindan" when p.IsMoving => "skrinda",
+                _ => null,
+            };
+            if (engine is not null) add(engine, WorldView.TileCenter(p.Tile));
+        }
     }
 
     private static (string Name, SoundKind Kind)? BuildingSound(Building b)

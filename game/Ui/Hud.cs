@@ -583,6 +583,7 @@ public partial class Hud : CanvasLayer
         World.SetSelected(-1);
         DropGroup();
         World.SelectedPerson = SelectedPerson = p;
+        GameAudio.Hear(GameAudio.VoiceOf(Match.Data, p), World.PositionOf(p) ?? WorldView.TileCenter(p.Tile), own: true);
         ShowPages();
     }
 
@@ -639,6 +640,7 @@ public partial class Hud : CanvasLayer
         CloseBuilding();
         Tools.Use(MapTools.Tool.None);
         World.ScoutSelected = ScoutSelected = true;
+        GameAudio.Instance?.Play(State.ScoutOf(Me)!.IsCat ? "jama" : "hund");
     }
 
     public void DropScout() => World.ScoutSelected = ScoutSelected = false;

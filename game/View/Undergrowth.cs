@@ -139,7 +139,13 @@ public sealed class Undergrowth
     {
         if (!_plants.TryGetValue(key, out var plant)) _plants[key] = plant = new Plant();
         var one = plant.Behind.Find(s => s.Who == who);
-        if (one is null) plant.Behind.Add(one = new Someone { Who = who, X = who.Position.X });
+        if (one is null)
+        {
+            plant.Behind.Add(one = new Someone { Who = who, X = who.Position.X });
+            // Snåret och säden prasslar när någon går in i dem. Gräset gör det inte: då skulle det prassla jämt.
+            if (who.Person.IsMoving && _map.TerrainAt(key.Item1) is Terrain.RaspberryThicket or Terrain.Field)
+                Audio.GameAudio.Hear("prassel", who.Position, Audio.SoundKind.Work);
+        }
         (one.Behind, one.Wait) = (true, Patience);
     }
 

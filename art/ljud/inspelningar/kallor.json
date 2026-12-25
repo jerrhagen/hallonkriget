@@ -1006,17 +1006,6 @@
   "till": "agg"
  },
  {
-  "fil": "lov.flac",
-  "titel": "Crumpling Leaves",
-  "upphov": "Hjkloom11",
-  "licens": "CC0 1.0",
-  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
-  "sida": "https://freesound.org/people/Hjkloom11/sounds/411070/",
-  "hamtad": "FSD50K, klipp 411070: https://zenodo.org/records/4060432",
-  "byte": 738638,
-  "till": "prassel, trad_faller"
- },
- {
   "fil": "krakor.flac",
   "titel": "Carrion Crows.wav",
   "upphov": "Benboncan",
@@ -1142,18 +1131,6 @@
   "till": "jama 2"
  },
  {
-  "fil": "katt_3.flac",
-  "titel": "Kitten Growl and Hiss",
-  "upphov": "FractalStudios",
-  "licens": "CC0 1.0",
-  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
-  "sida": "https://freesound.org/people/FractalStudios/sounds/363105/",
-  "hamtad": "FSD50K, klipp 363105: https://zenodo.org/records/4060432",
-  "byte": 1304782,
-  "till": "fras",
-  "utsnitt": "13.3–14.75 s"
- },
- {
   "fil": "traskor.flac",
   "titel": "JK Clogs on Concrete.wav",
   "upphov": "cmusounddesign",
@@ -1185,7 +1162,7 @@
   "sida": "https://freesound.org/people/jmdh/sounds/388310/",
   "hamtad": "FSD50K, klipp 388310: https://zenodo.org/records/4060432",
   "byte": 2349242,
-  "till": "klockslag 1",
+  "till": "snarklocka",
   "utsnitt": "1.9–9 s"
  },
  {
@@ -1197,7 +1174,7 @@
   "sida": "https://freesound.org/people/dobroide/sounds/93662/",
   "hamtad": "FSD50K, klipp 93662: https://zenodo.org/records/4060432",
   "byte": 1337062,
-  "till": "klockslag 2",
+  "till": "snarklocka_granne",
   "utsnitt": "0–9 s"
  },
  {
@@ -1211,6 +1188,53 @@
   "byte": 602258,
   "till": "port",
   "utsnitt": "5.2–6.8 s"
+ },
+ {
+  "fil": "katt_3.flac",
+  "titel": "Cats Fighting Amplified",
+  "upphov": "Rudmer_Rotteveel",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/Rudmer_Rotteveel/sounds/316915/",
+  "hamtad": "FSD50K, klipp 316915: https://zenodo.org/records/4060432",
+  "byte": 1530906,
+  "till": "kattilska",
+  "utsnitt": "5.8–7.3 s"
+ },
+ {
+  "fil": "uggla.flac",
+  "titel": "Owl Hooting.mp3",
+  "upphov": "howebzar",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/howebzar/sounds/415153/",
+  "hamtad": "FSD50K, klipp 415153: https://zenodo.org/records/4060432",
+  "byte": 517330,
+  "till": "uggla",
+  "utsnitt": "0.2–5.865 s"
+ },
+ {
+  "fil": "skyffel.flac",
+  "titel": "Forge - Adding coal shortest",
+  "upphov": "ldezem",
+  "licens": "CC0 1.0",
+  "licensadress": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "sida": "https://freesound.org/people/ldezem/sounds/386145/",
+  "hamtad": "FSD50K, klipp 386145: https://zenodo.org/records/4060432",
+  "byte": 66228,
+  "till": "spade"
+ },
+ {
+  "fil": "stock.flac",
+  "titel": "Falling logs 01",
+  "upphov": "Jagadamba",
+  "licens": "CC BY 3.0",
+  "licensadress": "http://creativecommons.org/licenses/by/3.0/",
+  "sida": "https://freesound.org/people/Jagadamba/sounds/258042/",
+  "hamtad": "FSD50K, klipp 258042: https://zenodo.org/records/4060432",
+  "byte": 274254,
+  "till": "ett hus som rasar",
+  "utsnitt": "0–2.4 s"
  },
  {
   "fil": "instrument/dragspel_A4.flac",

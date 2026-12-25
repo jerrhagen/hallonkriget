@@ -41,6 +41,7 @@ public partial class FallingTree : Node2D
         _tree.SelfModulate = new Color(1, 1, 1, Mathf.Clamp((Fall + Lie + Fade - _age) / Fade, 0, 1));
         if (_down || _age < Fall) return true;
         _down = true;
+        Audio.GameAudio.Hear("trad_faller", Position);
         foreach (float along in new[] { 0.3f, 0.55f, 0.72f, 0.95f }) _world.Effects.Puff(Position + new Vector2(_side * _tall * along, 8), 2, 0.55f, exhaust: false);
         return true;
     }

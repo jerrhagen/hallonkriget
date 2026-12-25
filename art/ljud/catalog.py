@@ -21,25 +21,25 @@ EFFECTS = {
     # Arbetet
     "yxa": (3, -23), "sag": (3, -26), "hammare": (3, -24), "sten": (3, -24), "lie": (3, -27),
     "plask": (3, -25), "kvarn": (1, -28), "stad": (3, -26), "stickor": (1, -32),
-    "bryta": (3, -24), "brak": (2, -19), "trad_faller": (1, -23),
+    "spade": (3, -27), "bryta": (3, -25), "brak": (2, -19), "trad_faller": (1, -23),
     # Folket
     "dorr": (2, -31), "steg": (3, -33), "koppar": (3, -31), "prassel": (3, -34), "port": (1, -23),
     # Djuren
     "hona": (3, -26), "gas": (3, -26), "gris": (3, -26), "ko": (2, -25), "far": (2, -26), "hund": (3, -24),
-    "tupp": (1, -30), "gok": (2, -33), "kraka": (3, -30), "groda": (2, -30), "jama": (2, -28), "fras": (1, -27), "frusta": (2, -28),
+    "tupp": (1, -30), "gok": (2, -33), "kraka": (3, -30), "groda": (2, -30), "jama": (2, -28), "kattilska": (1, -27), "uggla": (1, -36), "frusta": (2, -28),
     # Gränssnittet
     "klick": (1, -34), "placera": (1, -23), "klart": (1, -22), "varning": (1, -23), "trasko": (2, -32), "skaft": (2, -30),
     # Striden
-    "traff": (5, -22), "parad": (3, -24), "lock": (2, -24), "tung": (2, -20), "fallan": (1, -22), "agg": (3, -26),
+    "traff": (5, -22), "parad": (3, -24), "lock": (2, -24), "tung": (2, -20), "fallan": (1, -22), "katapult": (2, -22), "agg": (3, -26),
     "cykelklocka": (2, -28), "vedtra": (3, -21), "slangbella": (3, -24), "salthagel": (1, -17), "vas": (3, -26),
     "traktor": (1, -26), "suck": (3, -25),
     # Stunderna
-    "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "klockslag": (2, -24),
+    "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23),
 }
 LOOPS = {"traktor"}
 
 # namn: (mål i medelnivå, slinga)
-BACKGROUND = {"luft": (-41, True), "faglar": (-43, True), "kvall": (-43, True)}
+BACKGROUND = {"luft": (-41, True), "faglar": (-43, True), "kvall": (-43, True), "regn": (-37, True)}
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
     "mobilisering": (-25, True), "strid": (-24, True),

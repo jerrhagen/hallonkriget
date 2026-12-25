@@ -17,7 +17,7 @@ INTRO = """# Källor till ljuden
 Alla inspelningar som spelets ljud och musik är gjorda av. Filen skrivs av
 `python art/ljud/sources.py` ur `inspelningar/kallor.json`.
 
-- **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0, som får användas fritt om
+- **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0 och 4.0, som får användas fritt om
   upphovspersonen nämns. De som ska nämnas står i spelet under Inställningar (`GameAudio.Credits`).
 - **Ändringar:** allt är klippt, tvättat från brus, omstämt eller blandat med annat. Hur står i `effects.py`,
   `background.py` och `instruments.py`.
@@ -25,7 +25,8 @@ Alla inspelningar som spelets ljud och musik är gjorda av. Filen skrivs av
   Freesound (Fonseca m.fl., CC BY 4.0 för samlingen). Varje klipp har sin egen licens, angiven i arkivets
   metadata, och det är den som står här. Klippen är hämtade från Zenodo, utan inloggning. Sidan i tabellen är
   originalets.
-- **Storleken** är filens storlek när den hämtades. Här ligger WAV-filerna packade som FLAC, utan förlust.
+- **Storleken** är filens storlek när den hämtades. Här ligger WAV-filerna packade som FLAC, utan förlust. Står det
+  sekunder efter originalet ligger bara det stycket här.
 """
 
 
@@ -37,8 +38,9 @@ def table(entries, link):
     rows = ["| Fil | Används till | Original | Upphov | Licens | Storlek |", "| --- | --- | --- | --- | --- | --- |"]
     for e in entries:
         title = e["titel"].replace("|", "/")
+        cut = f", {e['utsnitt']}" if e.get("utsnitt") else ""
         licence = f"[{e['licens']}]({e['licensadress']})" if e["licensadress"] else e["licens"]
-        rows.append(f"| `{e['fil']}` | {e['till']} | {f'[{title}]({e['sida']})' if link else title} | {e['upphov']} | {licence} | {round(e['byte'] / 1000)} kB |")
+        rows.append(f"| `{e['fil']}` | {e['till']} | {f'[{title}]({e['sida']})' if link else title}{cut} | {e['upphov']} | {licence} | {round(e['byte'] / 1000)} kB |")
     return "\n".join(rows)
 
 

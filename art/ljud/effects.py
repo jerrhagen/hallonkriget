@@ -101,6 +101,19 @@ def stad(rng, v):
     return dry(decay(x, .55), rng, .15)
 
 
+def spade(rng, v):
+    """Ett tag med spaden: bladet i jorden, och jorden som landar bredvid."""
+    out = silence(1.25)
+    a = (.0, .22, .1)[v]
+    mix_in(out, unit(clip("skyffel", a, a + .42, SR, hp=160, lp=7000, fade_in=.02, fade_out=.14, speed=(.85, .78, .92)[v])), 0, SR, .8)
+    b = gap("grussteg", (1.45, 3.75, 6.05)[v], SR, .15)
+    lands = clip("grussteg", b + .1, b + .55, SR, hp=150, lp=5500, fade_in=.01, fade_out=.25, speed=.8)
+    mix_in(out, unit(lands), .62, SR, .55)
+    d = hit("duns_2", .47, SR)
+    mix_in(out, unit(clip("duns_2", d, d + .3, SR, hp=80, fade_in=.001, fade_out=.18, speed=.8)), .63, SR, .3)
+    return dry(fade(out, SR, .004, .1), rng, .12)
+
+
 def bryta(rng, v):
     """Kofoten: en bräda som ger sig, spikarna som släpper."""
     a, b = ((1.12, 1.75), (2.2, 2.95), (.02, .62))[v]
@@ -115,27 +128,28 @@ def bryta(rng, v):
 def brak(rng, v):
     """Ett hus som rasar: stommen knäcks, virket faller i högar och de sista plankorna lägger sig."""
     out = silence(3.2)
-    mix_in(out, unit(clip("stam", (.55, .85)[v], 2.6, SR, hp=55, fade_in=.01, fade_out=.8, speed=(.8, .72)[v])), 0, SR, .8)
-    for at, level, speed in ((.45, .9, .62), (.72, 1, .55), (.95, .8, .7), (1.2, .7, .6), (1.55, .5, .8), (1.95, .3, .9)):
+    mix_in(out, unit(clip("stam", (.55, .85)[v], 2.2, SR, hp=70, fade_in=.01, fade_out=.8, speed=(.92, .84)[v])), 0, SR, .5)
+    mix_in(out, unit(clip("stock", 0, 2.4, SR, hp=60, fade_in=.02, fade_out=.8, speed=(.85, .78)[v])), .25, SR, 1)
+    for at, level, speed in ((.5, .7, .85), (.85, .8, .75), (1.2, .6, .9), (1.6, .45, .8), (2.05, .28, 1)):
         k = int(rng.integers(1, 4))
         s = hit(f"vedtra_{k}", (.3, .36, .49)[k - 1], SR)
-        mix_in(out, unit(clip(f"vedtra_{k}", s, s + .8, SR, hp=50, fade_in=.001, fade_out=.3, speed=speed * rng.uniform(.95, 1.05))),
+        mix_in(out, unit(clip(f"vedtra_{k}", s, s + .8, SR, hp=60, fade_in=.001, fade_out=.3, speed=speed * rng.uniform(.95, 1.05))),
                at + rng.uniform(-.05, .05), SR, level)
-    s = hit("stenfall", 4.85, SR)
-    boom = unit(clip("stenfall", s, s + .7, SR, hp=45, fade_in=.001, fade_out=.3, speed=.6))
-    mix_in(out, boom, .74, SR, .8)
-    return dry(fade(out, SR, .004, .5), rng, .3, .7)
+    return dry(fade(out, SR, .004, .5), rng, .22, .5)
 
 
 def trad_faller(rng, v):
-    """Trädet knakar, lutar sig och slår i marken med kronan före."""
-    out = silence(3.0)
-    mix_in(out, unit(clip("stam", 0, 2.7, SR, hp=70, fade_in=.03, fade_out=.6, speed=.95)), 0, SR)
-    crown = clip("lov", .6, 2.4, SR, hp=700, fade_in=.5, fade_out=.5)
-    mix_in(out, unit(crown), .7, SR, .5)
+    """Trädet knakar och lutar sig, och efter 1,15 sekunder (FallingTree.Fall) slår det i marken med kronan före."""
+    out = silence(2.6)
+    crack = unit(clip("stam", .3, 1.6, SR, hp=90, fade_in=.02, fade_out=.5))
+    mix_in(out, crack, 0, SR, .7)
+    crown = unit(clip("gras", 6.1, 7.5, SR, hp=350, fade_in=.35, fade_out=.6, speed=.75))
+    mix_in(out, crown, .55, SR, .55)
     a = hit("duns_1", .62, SR)
-    mix_in(out, unit(clip("duns_1", a, a + .5, SR, hp=45, fade_in=.001, fade_out=.25, speed=.5)), 1.62, SR, .7)
-    return dry(fade(out, SR, .01, .4), rng, .3, .7)
+    mix_in(out, unit(lifted(clip("duns_1", a, a + .5, SR, hp=45, fade_in=.001, fade_out=.25, speed=.55), 150, 900, 2)), 1.12, SR, 1)
+    b = hit("vedtra_2", .36, SR)
+    mix_in(out, unit(clip("vedtra_2", b, b + .7, SR, hp=80, fade_in=.001, fade_out=.3, speed=.7)), 1.14, SR, .5)
+    return dry(fade(out, SR, .01, .4), rng, .2, .5)
 
 
 def stickor(rng, v):
@@ -204,15 +218,20 @@ def groda(rng, v):
 
 def jama(rng, v):
     """Sixten svarar: ett kort jamande eller ett kurr."""
-    x = clip("katt_1", .1, 1.3, SR, hp=250, clean=9, fade_in=.02, fade_out=.25) if v == 0 else \
+    x = clip("katt_1", .2, 1.3, SR, hp=250, clean=9, fade_in=.02, fade_out=.25) if v == 0 else \
         clip("katt_2", .03, .8, SR, hp=150, clean=12, fade_in=.03, fade_out=.15)
     return dry(x, rng, .12)
 
 
-def fras(rng, v):
-    """Sixten fräser åt den som jagar honom."""
-    a = hit("katt_3", .25, SR, .2)
-    return dry(clip("katt_3", max(0, a - .03), a + .8, SR, hp=400, clean=6, fade_in=.02, fade_out=.3), rng, .12)
+def kattilska(rng, v):
+    """Sixten är jagad och tycker inte om det."""
+    return dry(clip("katt_3", .35, 1.45, SR, hp=300, clean=6, fade_in=.12, fade_out=.3), rng, .12)
+
+
+def uggla(rng, v):
+    """Kattugglan i skogsbrynet: ett långt rop, tyst, och så det darrande svaret."""
+    x = clip("uggla", 0, 5.6, SR, hp=350, lp=5000, clean=9, fade_in=.1, fade_out=.3)
+    return fade(room(x, SR, 1.8, .4, rng, bright=2600, stereo=False), SR, .05, .8)
 
 
 def gok(rng, v):
@@ -296,6 +315,18 @@ def traff(rng, v):
     b = hit(wood, .006, SR, .006)
     mix_in(out, unit(decay(clip(wood, b, b + .15, SR, hp=150, fade_in=.0005, speed=(.8, .9, .7, .85, .75)[v]), .03)), .004, SR, .3)
     return dry(fade(out, SR), rng, .1)
+
+
+def katapult(rng, v):
+    """Vedkatapultens arm: repet knarrar, armen slår i stoppet och veden susar iväg."""
+    out = silence(1.0)
+    mix_in(out, unit(clip("stam", .3, .75, SR, hp=150, fade_in=.03, fade_out=.12, speed=(1.1, 1)[v])), 0, SR, .22)
+    a = hit("trabit_5", .01, SR, .01)
+    mix_in(out, unit(lifted(clip("trabit_5", a, a + .25, SR, hp=80, fade_in=.0005, fade_out=.1, speed=(.42, .38)[v]), 250, 1800, 2)), .3, SR, 1)
+    d = hit("duns_1", .62, SR)
+    mix_in(out, unit(clip("duns_1", d, d + .35, SR, hp=60, fade_in=.001, fade_out=.2, speed=.7)), .3, SR, .6)
+    mix_in(out, unit(clip("kvist", (3.77, 4.77)[v], (4.06, 5.06)[v], SR, hp=180, fade_in=.05, fade_out=.2, speed=.45)), .32, SR, .5)
+    return dry(fade(out, SR, .004, .1), rng, .12)
 
 
 def parad(rng, v):
@@ -442,11 +473,14 @@ def vallingklocka(rng, v):
     return dry(lowpass(x, 6500, SR, 1), rng, .2, .5)
 
 
-def klockslag(rng, v):
-    """Ett slag ur en väggklocka: snårets klocka har börjat gå. Ens egen är ljus, grannens mörk och slår två."""
-    if v == 0:
-        a = hit("vaggur_1", .27, SR, .2)
-        return clip("vaggur_1", a, a + 2.6, SR, hp=120, clean=6, fade_in=.001, fade_out=1.4, speed=1.12)
+def snarklocka(rng, v):
+    """Ett slag ur en väggklocka: snårets klocka har börjat gå, och den går för oss."""
+    a = hit("vaggur_1", 1.12, SR, .15)
+    return clip("vaggur_1", a, a + 2.4, SR, hp=120, clean=6, fade_in=.001, fade_out=1.3, speed=1.12)
+
+
+def snarklocka_granne(rng, v):
+    """Två slag ur en större och mörkare klocka: den går för grannen."""
     a = hit("vaggur_2", .02, SR, .02)
     return clip("vaggur_2", a, a + 2.9, SR, hp=90, clean=6, fade_in=.001, fade_out=1.2, speed=.8)
 
@@ -464,9 +498,9 @@ def koppar(rng, v):
 
 
 def prassel(rng, v):
-    """Någon går genom snåret eller säden: blad som viker undan och slår tillbaka."""
-    a = (.3, 2.55, 5.6)[v]
-    x = clip("lov", a, a + .85, SR, hp=900, lp=9000, fade_in=.18, fade_out=.4, speed=(1, .92, 1.06)[v])
+    """Någon går genom snåret eller säden: grenar som viker undan och slår tillbaka."""
+    a, b = ((1.3, 2.35), (2.65, 3.75), (6.1, 7.4))[v]
+    x = clip("gras", a, b, SR, hp=500, lp=8500, fade_in=.15, fade_out=.4, speed=.85)
     return x * np.sin(np.pi * np.linspace(0, 1, len(x)) ** .8)
 
 
