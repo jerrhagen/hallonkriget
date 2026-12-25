@@ -173,12 +173,12 @@
         "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas. Kullarna står likadant vid alla gårdar, och över berg i dagen går ingen.",
         "# Hur jämnt är det?",
         "Datorn har spelat mot sig själv {=tusen} gånger på varje karta, och {=fyrahundra} på Hallonbacken. Så många av {=hundra} vann Torpet:",
-        "- Grannarna {=46}, med snabbstart {=50}",
-        "- Slätten {=52}, med snabbstart {=50}",
-        "- Skogstjärnen {=54}, med snabbstart {=50}",
-        "- Myrbäcken {=54}, med snabbstart {=50}",
-        "- Hallonbacken {=55}, med snabbstart {=50}",
-        "En svår dator vinner {=fyra} gånger av {=fem} mot en normal, och en normal {=sex} av {=sju} mot en lätt. Den som gör som rådgivaren säger vinner varannan match på normal och {=fyra} av {=fem} på lätt."
+        "- Grannarna {=52}, med snabbstart {=50}",
+        "- Slätten {=54}, med snabbstart {=49}",
+        "- Skogstjärnen {=49}, med snabbstart {=52}",
+        "- Myrbäcken {=52}, med snabbstart {=49}",
+        "- Hallonbacken {=56}, med snabbstart {=49}",
+        "En svår dator vinner {=fyra} gånger av {=fem} mot en normal, och en normal {=sex} av {=sju} mot en lätt. Den som gör som rådgivaren säger vinner ungefär {=två} matcher av {=fem} på normal och {=fyra} av {=fem} på lätt."
       ]
     },
     {
