@@ -164,6 +164,14 @@ public sealed class Flourishes
         return false;
     }
 
+    /// <summary>Har någon av de egna gett upp nära här på sistone?</summary>
+    public bool Beaten(TilePoint near, byte owner)
+    {
+        foreach (var b in _beaten)
+            if (b.Owner == owner && Math.Max(Math.Abs(b.At.X - near.X), Math.Abs(b.At.Y - near.Y)) <= 7) return true;
+        return false;
+    }
+
     /// <summary>Lottar en av dem som går, efter vikt. Null om ingen gör det.</summary>
     public static Flourish? Pick(IReadOnlyList<Flourish> from, Flair flair, float draw, Func<Flourish, bool> fits)
     {

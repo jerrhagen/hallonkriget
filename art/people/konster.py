@@ -1225,7 +1225,8 @@ def konster(m) -> dict[str, Rorelse]:
     ny("seger_snurr", seger_snurr, 30, -1, RAFSA, humor="", tecken=((25, "duns"),))
     ny("seger_tappar", seger_tappar, TAPPAR_N, -1, RAFSA, efter=_tappar_efter, humor="ledsen", tecken=((18, "tan"),))
     ny("seger_trumma_lock", seger_trumma, 28, -1, TJUGA, humor="", tecken=tuple((round(s), "lock") for s in TRUM))
-    for hall, hor in (("vapen", RAFSA), ("hand", slang), ("gevar", klyk)):
+    # Mössan i vädret går också för den som stod bredvid och såg på
+    for hall, hor in (("vapen", RAFSA), ("hand", slang), ("gevar", klyk), ("fri", ()), ("axel", ())):
         ny(f"seger_mossa_{hall}", over_gang(seger_mossa, _vilan(hall)), 34, -1, hor, humor="", efter=_seger_mossa_efter, sist=("hatt",))
     return ut
 
@@ -1242,5 +1243,5 @@ def ark(rigg) -> list[tuple[str, str]]:
              "skjut_klyka": ("t_slangbellepojkarna", "t_slangbellepojkarna_2"), "skjut_bossa": ("t_gubben", "s_gubben")}
     ut = []
     for namn, r in konster(rigg.skelett["manniska"].matt).items():
-        ut.append(("s_cyklist" if namn == "rafsslag_klamma" else visar[r.slagen[0]][len(ut) % 2], namn))
+        ut.append(("s_cyklist" if namn == "rafsslag_klamma" else visar.get("".join(r.slagen[:1]), ("s_barare", "t_barare_2") if namn.endswith("fri") else ("t_hantlangare", "s_hantlangare"))[len(ut) % 2], namn))
     return ut

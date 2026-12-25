@@ -158,6 +158,17 @@ public sealed partial class Secrets : Node2D
         return null;
     }
 
+    /// <summary>Den som kör förbi och ska ha en vinkning, eller null.</summary>
+    public Vector2? Greeted
+    {
+        get
+        {
+            foreach (var s in _all)
+                if (s.Greeted is { } at) return at;
+            return null;
+        }
+    }
+
     // ---- Det sakerna behöver ----
 
     /// <summary>En tärning som bara beror på matchens frö, så att samma match har samma saker gömda. Mot andra ser alla inte samma.</summary>

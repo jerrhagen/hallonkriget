@@ -175,6 +175,7 @@ public partial class PersonView
     private void Celebrate(GameState state, Group? group, bool walking)
     {
         if (Person.Unit < 0 || Person.Role != PersonRole.Soldier) return;
+        CheerForHouse(state.TickCount);
         if (Person.Foe >= 0 || Person.FoeBuilding >= 0)
         {
             (_foughtAt, _celebrateAt) = (state.TickCount, -1);

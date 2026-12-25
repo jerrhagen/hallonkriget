@@ -649,7 +649,7 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
             else _worker.Rest();
             // Mellan två omgångar väntar arbetaren på varor och ser sig om efter bäraren.
             if (shown && !busy && _worker.Idle)
-                _fidgets.Tick(_worker, _world.Match.State.TickCount, Mind.Waiting, Position + WorkPlace(), _world.Crowd);
+                _fidgets.Tick(_worker, _world.Match.State.TickCount, _world.Notices.IsRaining ? Mind.Rain : Mind.Waiting, Position + WorkPlace(), _world.Crowd);
             else _fidgets.Leave(_worker);
         }
 

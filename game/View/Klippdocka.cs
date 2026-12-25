@@ -434,6 +434,8 @@ public partial class Klippdocka : Node2D
 
     /// <summary>Står still utan att göra något annat än att andas.</summary>
     public bool Idle => _once is null && _motion.Name.StartsWith("vila");
+    /// <summary>Går, och gör inget annat. Den som bara går kan titta åt sidan eller hålla i mössan.</summary>
+    public bool Steps => _once is null && _motion.Length > 0;
     public bool HasShield => _figure.Hold == "vapen" && _figure.Pieces[0]!.ContainsKey("andra");
     public bool HasSkirt => _figure.Pieces[0]!.ContainsKey("kjol");
 

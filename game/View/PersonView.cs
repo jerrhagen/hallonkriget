@@ -570,6 +570,7 @@ public partial class PersonView : Node2D
         // Den som gav upp går hela vägen hem i bild, fast simuleringen redan har låtit hen gå in.
         Visible = !Person.Inside || Late;
 
+        _watches = null;
         UpdateFigure(state);
         if (Person.Carrying != _carrying || Person.CarryingCount != _carryingCount)
         {
@@ -625,25 +626,30 @@ public partial class PersonView : Node2D
         }
         ChooseMotion(state, group, walking, fighting);
         _doll.KeepPace(_pace / _size);
-        Fidget(state, group, walking);
+        Fidget(state, group, walking, snap);
 
         if (!snap && Visible && Person.Unit >= 0) MakeNoise(state, stepping);
     }
 
     /// <summary>Den som står still gör småsaker (Fidgets). Den som går kan bli vinkad åt.</summary>
-    private void Fidget(GameState state, Group? group, bool walking)
+    private void Fidget(GameState state, Group? group, bool walking, bool snap)
     {
         bool person = _doll.Figure.Skeleton.Views[0]!.Index.ContainsKey("armF_o");
+        if (Visible && person && !snap && !Quitting) React(state, walking);
         if (!Visible || !person || walking || !_doll.Idle || Person.Foe >= 0 && Person.CombatTicks > 0)
         {
             _fidgets.Leave(_doll);
-            if (walking && person && Visible && Person.Role != PersonRole.Soldier) _world.Crowd.Walk(_to);
+            bool beaten = Person.Job == PersonJob.ToHome;
+            if (walking && person && Visible && (Person.Role != PersonRole.Soldier || beaten)) _world.Crowd.Walk(_to, beaten);
             return;
         }
         int mood = Person.Mood * 100 / Math.Max(1, state.MaxMood(Person)), hungry = _data.Mood.EatAt * 100 / _data.Mood.Max;
         bool soldier = Person.Role == PersonRole.Soldier;
         var mind = _noCoffee || mood < hungry / 2 ? Mind.Sour : mood <= hungry + 6 ? Mind.Hungry
-            : soldier ? Person.Foe >= 0 ? Mind.SeesFoe : Mind.InRank
+            : _watches is not null ? Mind.SeesFight
+            : soldier && (Person.Foe >= 0 || _world.Notices.FightNear(_to) is not null) ? Mind.SeesFoe
+            : _world.Notices.IsRaining ? Mind.Rain
+            : soldier ? Mind.InRank
             : Person.Job == PersonJob.Idle ? Mind.Calm : Mind.Waiting;
         _fidgets.Tick(_doll, state.TickCount, mind, _to, _world.Crowd, maySwing: !soldier);
     }
@@ -1013,6 +1019,13 @@ public partial class PersonView : Node2D
         if (admires) Face(new Vector2(0, -1));
         if (Person.Role != PersonRole.Soldier)
         {
+            if (FightToWatch() is { } fight)
+            {
+                _watches = fight;
+                _settled = false;
+                Face(fight - _to);
+                return;
+            }
             if (!_settled && _world.Life.Waiting(Person.Id) is { } waits) Face(new Vector2(waits.Side, 0));
             else if (!_settled && !admires && Person.Job == PersonJob.Idle) LookAround();
             _settled = true;
@@ -1147,7 +1160,7 @@ public partial class PersonView : Node2D
                 else _doll.Rest();
                 _sits = waits.Motion == "sitta";
                 break;
-            case PersonJob.Idle when SitsInGrass(state):
+            case PersonJob.Idle when _watches is null && SitsInGrass(state):
                 _doll.Play("sitta");
                 Face(new Vector2(Heading, 0));
                 _sits = true;
