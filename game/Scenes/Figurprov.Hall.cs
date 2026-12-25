@@ -7,9 +7,10 @@ using Hallonkriget.Game.View;
 namespace Hallonkriget.Game;
 
 /// <summary>
-/// Förteckningen (F33): allt som rör sig på kartan, på väg åt höger, rakt nedåt och rakt uppåt, med vilka vyer det har.
+/// Förteckningen (F33): allt som rör sig på kartan, på väg åt höger, snett nedåt, rakt nedåt, snett uppåt och rakt uppåt, med vilka
+/// vyer det har.
 ///
-///     godot --path game --resolution 1500x2560 res://Scenes/Figurprov.tscn -- --visa=hall --skarmbild=ark.png
+///     godot --path game --resolution 1900x2700 res://Scenes/Figurprov.tscn -- --visa=hall --skarmbild=ark.png
 ///
 /// Figurerna vänds av samma kod som i spelet (Klippdocka.Face), så det som saknar en vy visas från sidan här också.
 /// --visa=hall:sixten,major visar bara dem, i --zoom=3 och med alla rörelser de har framifrån. --visa=varv:sixten,major låter dem gå i
@@ -55,11 +56,14 @@ public partial class Figurprov
         }),
     };
 
+    /// <summary>Hållen på arket: som vyerna, från sidan och runt nedåt och sedan uppåt.</summary>
+    private static readonly Vector2[] Ways = { new(1, 0), new(0.707f, 0.707f), new(0, 1), new(0.707f, -0.707f), new(0, -1) };
+
     private static string ViewsOf(string figure)
     {
         var f = DollLibrary.Get(figure);
-        var names = new[] { "sida", "fram", "bak" };
-        var has = names.Where((_, i) => f.Pieces[i] is not null && f.Skeleton.Views[i] is not null).ToArray();
+        var names = new[] { ("sida", DollView.Side), ("snett fram", DollView.F45), ("fram", DollView.Front), ("snett bak", DollView.B45), ("bak", DollView.Back) };
+        var has = names.Where(n => f.Pieces[(int)n.Item2] is not null && f.Skeleton.Views[(int)n.Item2] is not null).Select(n => n.Item1).ToArray();
         return has.Length == 1 ? "bara från sidan" : string.Join(", ", has);
     }
 
@@ -74,7 +78,7 @@ public partial class Figurprov
     {
         const float zoom = 1.7f, left = 34;
         float x = left, y = 78;
-        Write("Allt som rör sig på kartan: på väg åt höger, rakt nedåt och rakt uppåt", left, 18, 30, Style.Ink, Style.Head);
+        Write("Allt som rör sig på kartan: på väg åt höger, nedåt och uppåt, rakt och snett", left, 18, 30, Style.Ink, Style.Head);
         foreach (var (title, movers) in Everything)
         {
             Write(title, left, y, 22, Style.Ink, Style.Head);
@@ -84,7 +88,7 @@ public partial class Figurprov
             foreach (var m in movers)
             {
                 var f = DollLibrary.Get(m.Figure);
-                float s = m.Scale * zoom, wide = Mathf.Max(66, (f.ShadowWidth + 24) * s), room = Mathf.Max(wide * 3 + 24, 210);
+                float s = m.Scale * zoom, wide = Mathf.Max(66, (f.ShadowWidth + 24) * s), room = Mathf.Max(wide * Ways.Length + 24, 260);
                 if (x + room > width - left + 30)
                 {
                     x = left;
@@ -95,10 +99,10 @@ public partial class Figurprov
                 string views = ViewsOf(m.Figure);
                 Write(m.Name, x, y - 2, 18, Style.Ink);
                 Write(views, x, y + 19, 15, views.StartsWith("bara") ? Style.Red : Style.Green);
-                for (int d = 0; d < 3; d++)
+                for (int d = 0; d < Ways.Length; d++)
                 {
                     var at = new Vector2(x + wide * (d + 0.5f), y + tall + 48);
-                    var way = d switch { 0 => new Vector2(1, 0), 1 => new Vector2(0, 1), _ => new Vector2(0, -1) };
+                    var way = Ways[d];
                     _stage.AddChild(new Way { Position = at + new Vector2(0, 14), Heading = way });
                     var doll = Add(m.Figure, at.X, at.Y, velocity: way * 90);
                     doll.Scale = Vector2.One * s;
@@ -112,7 +116,7 @@ public partial class Figurprov
         GD.Print($"Arket är {y} högt.");
     }
 
-    /// <summary>Några figurer stora, i alla sina rörelser och från de tre hållen.</summary>
+    /// <summary>Några figurer stora, i alla sina rörelser och från de fem hållen.</summary>
     private void ShowClose(string[] figures, float zoom, float width)
     {
         float x = 30, y = 20;
@@ -123,19 +127,19 @@ public partial class Figurprov
             foreach (var (motion, m) in f.Skeleton.Motions)
             {
                 if (m.Moves[0] is not null || m.Poses[1] is null) continue;
-                if (x + wide * 3 > width)
+                if (x + wide * Ways.Length > width)
                 {
                     x = 30;
                     y += tall + 20;
                 }
                 Write(motion, x, y - 6, 16, Style.Ink);
-                for (int d = 0; d < 3; d++)
+                for (int d = 0; d < Ways.Length; d++)
                 {
-                    var doll = Add(name, x + wide * (d + 0.5f), y + tall - 14, motion, d switch { 0 => new Vector2(120, 0), 1 => new Vector2(0, 120), _ => new Vector2(0, -120) });
+                    var doll = Add(name, x + wide * (d + 0.5f), y + tall - 14, motion, Ways[d] * 120);
                     doll.Play(motion);
                     doll.Scale = Vector2.One * zoom;
                 }
-                x += wide * 3 + 10;
+                x += wide * Ways.Length + 10;
             }
             x = 30;
             y += tall + 26;

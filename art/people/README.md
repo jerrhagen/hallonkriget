@@ -38,6 +38,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `../animals/sixten_major.py` | Sixten och Major när de sitter, ligger, sover och kikar: egna figurer på samma rigg. Gången, smygandet och skallet står i `djur.py` |
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
 | `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren |
+| `../animals/djurmodell.py`, `../animals/djursnett.py` | Djuren snett framifrån och snett bakifrån: verktygen, och djuren |
 | `../animals/vyer.py` | Det som djurens vyer framifrån och bakifrån delar på: benen som går mot och från en, `Rakt`, `haller` och `lagg_till` |
 | `../animals/katt_hund.py`, `faglar.py`, `boskap.py` | Vyerna framifrån och bakifrån: Sixten och Major och vakthunden; höns och gäss; gris, sugga, ko, Rosa och får |
 | `../animals/modell.py`, `snett.py` | Allt på hjul i tio vinklar runt om. `modell.py` är vinklarna och det som ritar i tre led, `snett.py` är de fem ekipagen och deras rörelser |
@@ -68,9 +69,13 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
   Det som sitter på en punkt runt kroppen får den av `vinklar.bild`. `Klippdocka` vrider figuren ett åttondels varv i taget, 0,055 sekunder per steg.
   Titta med `Stridsprov.tscn -- --visa=riktningar_slinga --figurer=t_barare,s_rafsbrigaden,t_kokerska,s_bagare` (vilka som helst i `folk.py`).
 
-- **Ett djur framifrån och bakifrån**: delarna och ordningen för varje vy i en `Rakt`, som skickas med som `rakt=` till `djur.docka`. Rörelserna får en hälft till med `haller(sidan, rakt)`;
+- **Ett djur framifrån och bakifrån** (`katt_hund.py`, `boskap.py`, `faglar.py`): delarna och ordningen för varje vy i en `Rakt`, som skickas med som `rakt=` till `djur.docka`. Rörelserna får en hälft till med `haller(sidan, rakt)`;
   den som inte får någon spelas bara från sidan, och då vänder sig figuren dit medan den varar. `gang`, `sprang`, `sta` och `beta` i `vyer.py` sköter benen. Ett plagg eller en sadel som ska synas i alla vyer
-  läggs på med `pa_sig`. Spelet behöver ingenting: `Klippdocka` vänder sig när vyerna finns (`Turns`).
+  läggs på med `pa_sig`.
+- **Ett djur snett framifrån och snett bakifrån** (`djursnett.py`): en `Sort` med varje dels plats i sidled (`z`), delarna och ordningen. Delarna ritas som en liten modell med verktygen i `djurmodell.py`: `Kropp` är en rad
+  snitt längs ryggen, `yta` lägger sidovyns fläckar på den, och `benet` är sidovyns eget ben. Rörelserna räknas ut ur sidovyn (`ur_sidan`), för varje rörelse som också finns framifrån; den som bara finns från sidan spelas därifrån.
+  Det som är långt och smalt (ben, svans, hals) står i `pinnar` och kortas när det pekar mot oss. Spelet behöver ingenting: `Klippdocka` vrider figuren ett åttondels varv i taget när vyerna finns (`EightWays`), och ett stort djur
+  tar längre tid på sig än ett litet.
   Titta med `Figurprov.tscn -- --visa=hall` (allt som rör sig, i spelets skala) och `--visa=varv:rosa,traktorn` (ett varv runt, med vändningarna).
 - **Ett ekipage på hjul**: sidan i `maskiner.py` eller `armedjur.py`, och alla vinklarna i `snett.py`: en funktion som för varje vinkel ger delarna, benen och ordningen, och rörelserna till dem. `vyer.lagg_till_modell`
   lägger in dem, med fästet för flaggan (`flaggstang`) och skuggan i varje vinkel. Figuren blir då `AllRound` i spelet: den vrids i stället för att vändas. Hjulens plats ska också stå i `Kinds` i `game/View/Wagon.cs`, och
