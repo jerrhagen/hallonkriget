@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.Net;
 
@@ -36,7 +37,7 @@ public partial class GameAudio : Node
     /// <summary>Kortaste och längsta tid mellan två ljud av samma slag, i sekunder, hur många som än arbetar.</summary>
     private static readonly Dictionary<string, (double Min, double Max)> Rhythm = new()
     {
-        ["yxa"] = (1.4, 3.0), ["sag"] = (3.2, 6.5), ["hammare"] = (2.4, 5.0), ["sten"] = (3.0, 5.5), ["lie"] = (1.5, 2.6),
+        ["yxa"] = (1.4, 3.0), ["sag"] = (3.2, 6.5), ["hammare"] = (2.0, 4.2), ["sten"] = (3.0, 5.5), ["lie"] = (1.5, 2.6),
         ["plask"] = (4, 8), ["kvarn"] = (4, 7), ["stad"] = (1.6, 3.4), ["stickor"] = (5, 10), ["kaffepanna"] = (12, 22),
         ["hona"] = (7, 16), ["gas"] = (14, 30), ["gris"] = (10, 22), ["ko"] = (22, 50), ["far"] = (16, 36), ["hund"] = (35, 80),
         ["vas"] = (1.4, 3.0), ["steg"] = (2.6, 5.5),
@@ -50,7 +51,7 @@ public partial class GameAudio : Node
     private static readonly Dictionary<string, double> LongerGap = new()
     {
         ["dorr"] = 5, ["suck"] = 2.2, ["hona"] = 0.7, ["gas"] = 0.9, ["hund"] = 3, ["jama"] = 2, ["kattilska"] = 3, ["kraka"] = 12, ["groda"] = 4, ["prassel"] = 1.3,
-        ["sten"] = 0.35, ["brak"] = 1.2, ["trad_faller"] = 2.5, ["skaft"] = 0.4, ["trasko"] = 0.4, ["port"] = 1,
+        ["sten"] = 0.35, ["brak"] = 1.2, ["trad_faller"] = 14, ["skaft"] = 0.4, ["trasko"] = 0.4, ["port"] = 1,
     };
 
     /// <summary>Göken ropar någon gång då och då om dagen, inte om kvällen och inte i strid.</summary>
@@ -95,7 +96,7 @@ public partial class GameAudio : Node
     private readonly Dictionary<string, double> _lastEvent = new();
     private readonly List<SoundSource> _sources = new();
     private readonly HashSet<string> _audible = new();
-    private readonly SortedDictionary<string, int> _played = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, List<double>> _played = new(StringComparer.Ordinal);
     private SoundBank _bank = null!;
     private MusicPlayer _music = null!;
     private AudioStreamPlayer _birds = null!, _crickets = null!, _wind = null!, _rain = null!;
@@ -108,6 +109,10 @@ public partial class GameAudio : Node
 
     private string? _recordPath;
     private double _recordLeft;
+    private ulong _recordFrom;
+
+    /// <summary>Så många sekunder skrivs ut per ljud i slutet av ett ljudprov.</summary>
+    private const int TimesShown = 12;
     private AudioEffectRecord? _recorder;
 
     // ---- Inställningarna ----
@@ -280,6 +285,7 @@ public partial class GameAudio : Node
             if (arg.StartsWith("--ljudprov=")) _recordPath = arg["--ljudprov=".Length..];
             if (arg.StartsWith("--ljudsekunder=")) seconds = double.Parse(arg["--ljudsekunder=".Length..], CultureInfo.InvariantCulture);
             if (arg.StartsWith("--skarmbild")) still = true;
+            if (arg == "--utan-musik") AudioServer.SetBusMute(AudioServer.GetBusIndex(MusicBus), true);
         }
         if (_recordPath is null)
         {
@@ -290,6 +296,7 @@ public partial class GameAudio : Node
         _recorder = new AudioEffectRecord();
         AudioServer.AddBusEffect(0, _recorder);
         _recorder.SetRecordingActive(true);
+        _recordFrom = Time.GetTicksMsec();
         GD.Print($"Ljudprov: {_bank.FileCount} filer laddade, {_bank.Missing.Count} saknas");
     }
 
@@ -478,7 +485,8 @@ public partial class GameAudio : Node
     private void Count(string name)
     {
         if (_recorder is null) return;
-        _played[name] = _played.GetValueOrDefault(name) + 1;
+        if (!_played.TryGetValue(name, out var times)) _played[name] = times = new List<double>();
+        times.Add((Time.GetTicksMsec() - _recordFrom) / 1000.0);
     }
 
     private void FinishRecording()
@@ -486,7 +494,8 @@ public partial class GameAudio : Node
         _recorder!.SetRecordingActive(false);
         _recorder.GetRecording()?.SaveToWav(_recordPath);
         _recorder = null;
-        foreach (var (name, count) in _played) GD.Print($"Ljudprov: {name} {count}");
+        foreach (var (name, times) in _played)
+            GD.Print(string.Create(CultureInfo.InvariantCulture, $"Ljudprov: {name} {times.Count} vid {string.Join(" ", times.Take(TimesShown).Select(t => t.ToString("F1", CultureInfo.InvariantCulture)))}{(times.Count > TimesShown ? " ..." : "")}"));
         GD.Print($"Ljudprov: musikens läge {_music.Mode}, spelar {_music.Playing?.ToString() ?? "inget"}");
         GD.Print($"Ljudprov sparat: {_recordPath}");
         GetTree().Quit();
