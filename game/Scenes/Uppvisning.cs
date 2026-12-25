@@ -57,28 +57,36 @@ internal static class Uppvisning
             if (!def.AllowedFor(state.Players[owner].Faction)) owner = 0;
             for (int way = 0; way < 3; way++)
             {
-                TilePoint? best = null;
-                int most = 0;
-                for (int y = 3; y < map.Height - def.Height - 3; y++)
-                for (int x = 3; x < map.Width - def.Width - 3; x++)
-                {
-                    var at = new TilePoint(x, y);
-                    int H(int cx, int cy) => map.NaturalHeightAt(x + cx, y + cy);
-                    int aside = Math.Abs(H(0, 0) + H(0, def.Height) - H(def.Width, 0) - H(def.Width, def.Height)), down = H(0, 0) + H(def.Width, 0) - H(0, def.Height) - H(def.Width, def.Height);
-                    int steep = way switch { 0 => aside - Math.Abs(down), 1 => down - aside, _ => -down - aside };
-                    if (steep <= most || placed.Any(b => Math.Abs(b.Origin.X - x) < 7 && Math.Abs(b.Origin.Y - y) < 6) || !state.CanPlace(owner, def, at, ignoreBuildable: true)) continue;
-                    (best, most) = (at, steep);
-                }
-                if (best is not { } spot) continue;
+                if (Steepest(state, owner, def, way, placed) is not { } spot) continue;
                 Call(state, "AddBuilding", owner, def, spot);
                 var b = state.Buildings[^1];
                 if (show == "byggen") Build(b, placed.Count + 1, match.Data);
                 else Finish(state, b, placed.Count, match.Data, show == "tagna");
                 placed.Add(b);
-                Godot.GD.Print($"i backe: {id} {(way == 0 ? "i sidled" : way == 1 ? "faller framåt" : "faller bakåt")} ruta {spot.X},{spot.Y} lutning {most / 2f}");
+                Godot.GD.Print($"i backe: {id} {(way == 0 ? "i sidled" : way == 1 ? "faller framåt" : "faller bakåt")} ruta {spot.X},{spot.Y}");
             }
         }
         return placed;
+    }
+
+    /// <summary>Den brantaste platsen för huset, i sidled (0), fallande framåt (1) eller bakåt (2), en bit från de som redan står. near: högst 30 rutor därifrån.</summary>
+    internal static TilePoint? Steepest(GameState state, byte owner, BuildingDef def, int way, IReadOnlyList<Building> placed, TilePoint? near = null)
+    {
+        var map = state.Map;
+        TilePoint? best = null;
+        int most = 0;
+        for (int y = 3; y < map.Height - def.Height - 3; y++)
+        for (int x = 3; x < map.Width - def.Width - 3; x++)
+        {
+            var at = new TilePoint(x, y);
+            int H(int cx, int cy) => map.NaturalHeightAt(x + cx, y + cy);
+            int aside = Math.Abs(H(0, 0) + H(0, def.Height) - H(def.Width, 0) - H(def.Width, def.Height)), down = H(0, 0) + H(def.Width, 0) - H(0, def.Height) - H(def.Width, def.Height);
+            int steep = way switch { 0 => aside - Math.Abs(down), 1 => down - aside, _ => -down - aside };
+            if (steep <= most || near is { } n && Math.Abs(n.X - x) + Math.Abs(n.Y - y) > 30) continue;
+            if (placed.Any(b => Math.Abs(b.Origin.X - x) < 7 && Math.Abs(b.Origin.Y - y) < 6) || !state.CanPlace(owner, def, at, ignoreBuildable: near is null)) continue;
+            (best, most) = (at, steep);
+        }
+        return best;
     }
 
     private static readonly string[] Farm = { "stugan", "ladugarden", "boden", "smedjan", "kvarnen", "bagarstugan", "sagboden", "honshuset", "grisstian", "vedboden" };

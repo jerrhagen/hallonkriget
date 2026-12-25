@@ -23,6 +23,9 @@ internal static class Filmscen
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
     private static int _step;
+
+    /// <summary>Hur långt bygget har kommit, med marken, 0 till 1.</summary>
+    public static float Progress => _house is not { } b ? 0 : b.Stage != BuildingStage.Construction ? 1 : (b.GroundWorkTotal - b.GroundWork + b.WorkDone) / (float)Math.Max(1, b.GroundWorkTotal + b.Def.BuildTicks);
     private static Building? _house, _taken, _looksAt;
     private static Building[] _walls = Array.Empty<Building>();
 
@@ -39,7 +42,8 @@ internal static class Filmscen
         if (scene.StartsWith("bygge"))
         {
             var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "koket"));
-            var at = Near(state, home.Origin, def, 1);
+            int way = Array.IndexOf(new[] { "sidled", "framat", "bakat" }, args.GetValueOrDefault("lutar"));
+            var at = way >= 0 && Uppvisning.Steepest(state, owner, def, way, Array.Empty<Building>(), home.Origin) is { } slope ? slope : Near(state, home.Origin, def, 1);
             if (owner == 0) match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
             else Call(state, "AddBuilding", owner, def, at);
             match.Step();

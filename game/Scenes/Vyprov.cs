@@ -23,6 +23,7 @@ namespace Hallonkriget.Game;
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --karta=slatten, --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
 /// --scen=bygge|rivning|ras spelar upp ett bygge, en rivning eller ett hus som någon bryter sig igenom vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
+/// --steg=12 tar så många bilder av bygget medan det går (--scen=bygge:smedjan --lutar=sidled|framat|bakat ställer det i en backe),
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
@@ -48,6 +49,7 @@ public partial class Vyprov : Node2D
     private long _onTiles, _onPaint;
     private Hammarvakt? _hammers;
     private bool _tellsHammers;
+    private int _steps, _stepsSeen;
 
     private void MeasurePaths()
     {
@@ -82,6 +84,7 @@ public partial class Vyprov : Node2D
             fighting: int.Parse(args.GetValueOrDefault("strid", "0")), eating: int.Parse(args.GetValueOrDefault("bord", "0")));
         _match.Speed = int.Parse(args.GetValueOrDefault("hastighet", "1"));
         _seconds = Number(args.GetValueOrDefault("sekunder", "0"));
+        _steps = int.Parse(args.GetValueOrDefault("steg", "0"));
         _glides = args.ContainsKey("folj");
         if (_scene != "") Filmscen.Prepare(_match, _scene, args);
         if (args.TryGetValue("hoppa", out var skipped)) _match.FastForward((int)(Number(skipped) * GameState.TicksPerSecond));
@@ -89,7 +92,7 @@ public partial class Vyprov : Node2D
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         if (args.TryGetValue("backe", out var houses))
             foreach (var b in Uppvisning.OnSlopes(_match, houses, args.GetValueOrDefault("visa", "klara")))
-                if (!args.ContainsKey("vyer")) _views.Add((Lay.Point(new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height * 0.65f) * WorldView.Tile), Number(args.GetValueOrDefault("zoom", "1.4"))));
+                if (!args.ContainsKey("vyer")) _views.Add((new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height * 0.4f) * WorldView.Tile, Number(args.GetValueOrDefault("zoom", "1.4"))));
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);
@@ -210,6 +213,11 @@ public partial class Vyprov : Node2D
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
         if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera, _world);
+        if (_steps > 0 && _screenshot != "" && Filmscen.Progress * _steps >= _stepsSeen && --_wait <= 0)
+        {
+            GetViewport().GetTexture().GetImage().SavePng(_screenshot.Replace(".png", $"_{_stepsSeen:00}.png"));
+            if (++_stepsSeen > _steps) GetTree().Quit();
+        }
         if (_measuresPaths) MeasurePaths();
         _hammers?.Look(_world, _match.State, _tellsHammers);
         if (_seconds > 0)
