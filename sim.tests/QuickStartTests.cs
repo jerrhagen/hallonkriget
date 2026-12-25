@@ -119,18 +119,19 @@ public class QuickStartTests
         }
     }
 
-    /// <summary>Storgårdens gäss ligger i boden från början och blir de första soldaterna som inte kräver någon rekryt, så snart logen står.</summary>
+    /// <summary>
+    /// Storgårdens gäss ligger i boden från början. De går fem och fem, så de fyra väntar på den första ungen ur hagen. Med fem i boden
+    /// stod skvadronen klar med logen, och då vann Torpet bara 35 av hundra.
+    /// </summary>
     [Fact]
     public void TheGeeseInTheStoreBecomeSoldiers()
     {
         var s = Quick("grannarna", computer: true);
         int farm = s.Players.Single(p => p.Faction == Faction.Storgarden).Id, geese = s.Data.Unit("gasskvadronen").Index;
         int waiting = Def(Faction.Storgarden).Houses.SelectMany(h => h.Stock).Where(a => a.Good == s.Data.GoodIndex("gas")).Sum(a => a.Count);
-        Assert.True(waiting > 0);
-        while (s.Players[farm].Equipped[geese] < waiting && s.TickCount < 20 * 60 * GameState.TicksPerSecond) s.Tick(Array.Empty<Command>());
-        Assert.True(s.Players[farm].Equipped[geese] >= waiting, $"{s.Players[farm].Equipped[geese]} gäss har rustat efter tjugo minuter");
-        // Hagen är inte byggd än: det är gässen ur boden.
-        Assert.DoesNotContain(s.Buildings, b => b.Owner == farm && b.Def.Id == "gashagen" && b.Stage == BuildingStage.Done);
+        Assert.InRange(waiting, 1, s.Data.Units[geese].Squad - 1);
+        while (s.Players[farm].Equipped[geese] < waiting && s.TickCount < 25 * 60 * GameState.TicksPerSecond) s.Tick(Array.Empty<Command>());
+        Assert.True(s.Players[farm].Equipped[geese] >= waiting, $"{s.Players[farm].Equipped[geese]} gäss har rustat efter tjugofem minuter");
     }
 
     [Fact]
