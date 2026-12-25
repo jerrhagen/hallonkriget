@@ -15,9 +15,9 @@ namespace Hallonkriget.Game;
 ///
 ///     --visa=konster                 alla efter varandra, från sidan till vänster och snett framifrån till höger (ekipagen ensamma i mitten)
 ///     --visa=konster:rafsslag        bara dem som börjar så, eller flera med komma emellan
-///     --visa=konster --ett           ett par i taget, varannan från sidan och varannan på snedden, för en film som ses på en telefon (--zoom=2.8)
+///     --visa=konster --ett           ett par i taget med kameran på den som visar upp sig, varannan från sidan och varannan på snedden (--zoom=3.4)
 ///     --visa=konster_strid           sexton mot sexton, åtta mot åtta med högafflar, skyttar och båda gubbarna (spelets egen fart och urval)
-///     --visa=konster_liten           nio mot nio, så att allt får plats i bild på nära håll (--zoom=1.6). --fro=7 ger en annan strid
+///     --visa=konster_liten           fjorton mot fjorton, för en film (--zoom=1.7 --folj=striden). --fro=7 ger en annan strid
 ///
 /// --konster skriver ut varje konst i vilken strid som helst, med ticket och platsen i fönstret. --konster=60 spelar så många sekunder
 /// och räknar sedan ihop hur ofta de kom, och hur många bildrutor från simuleringens slag träffarna syntes: vanliga och egna
@@ -65,7 +65,7 @@ public partial class Stridsprov
 
     private List<Act>? _acts;
     private int _act = -1, _actAt, _actTicks = 45;
-    private bool _onePair;
+    private bool _onePair, _aimed;
     private Label? _sign;
     private readonly List<(Group Star, Group Foil)> _pairs = new();
 
@@ -83,7 +83,7 @@ public partial class Stridsprov
             Ground(Terrain.Meadow, -14, -9, 14, 9);
             Group[] Side(byte owner, int x, int facing) => new[]
             {
-                Squad(owner, "rafsbrigaden", 4, At(x, -1), facing, 2), Squad(owner, "hogaffelgardet", 2, At(x, 1), facing, 1),
+                Squad(owner, "rafsbrigaden", 8, At(x, -1), facing, 3), Squad(owner, "hogaffelgardet", 3, At(x, 1), facing, 1),
                 Squad(owner, "slangbellepojkarna", 2, At(2 * x, 0), facing, 2), Squad(owner, "gubben", 1, At(2 * x, 1), facing, 1),
             };
             Meet(Side(0, -2, East).ToList(), Side(1, 2, West).ToList());
@@ -138,7 +138,8 @@ public partial class Stridsprov
             {
                 int wide = far ? 3 : 1;
                 bool side = _act % 2 == 0;
-                Pair(act, At(0, 0), At(wide, side ? 0 : wide), side ? East : SouthEast, wins);
+                Pair(act, At(0, 0), At(wide, side ? 0 : wide), side ? East : SouthEast, wins, answers: !far);
+                _aimed = false;
             }
             else
             {
@@ -147,6 +148,7 @@ public partial class Stridsprov
                 Pair(act, At(1, far ? -1 : 0), At(1 + Math.Max(1, wide - 1), (far ? -1 : 0) + Math.Max(1, wide - 1)), SouthEast, wins);
             }
         }
+        if (_onePair && _pairs.Count == 1) AimAtStar();
         // Motståndarna står där och tar emot, utom när det är de som ska slå
         foreach (var (star, foil) in _pairs)
         {
@@ -161,6 +163,18 @@ public partial class Stridsprov
             }
         }
         return false;
+    }
+
+    /// <summary>--ett: kameran sitter på den som visar upp sig, med plats för den som tar emot.</summary>
+    private void AimAtStar()
+    {
+        var (star, foil) = _pairs[0];
+        if (State.People.FirstOrDefault(p => star.Members.Contains(p.Id)) is not { } who || _world!.ViewOf(who.Id) is not { } view) return;
+        var other = State.People.FirstOrDefault(p => foil.Members.Contains(p.Id));
+        var beside = other is null ? Vector2.Zero : (WorldView.TileCenter(other.Tile) - view.Position).LimitLength(WorldView.Tile * 0.9f) * 0.45f;
+        var wanted = Lay.Point(view.Position + beside) - new Vector2(0, WorldView.Tile * 0.2f);
+        _camera.Position = _aimed ? _camera.Position.Lerp(wanted, 0.08f) : wanted;
+        _aimed = true;
     }
 
     private void Pair(Act act, TilePoint at, TilePoint foe, int facing, bool wins, bool answers = true)

@@ -24,7 +24,7 @@ namespace Hallonkriget.Game;
 ///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
-/// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten, --flytta=x,y rutor från
+/// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten (striden: där flest slåss), --flytta=x,y rutor från
 /// scenens mitt, --humor=55 procent humör från början, --valj=0 markerar en grupp, --matt=5 mäter bilder per sekund, --lista skriver ut soldaterna,
 /// --smasaker skriver ut varje småsak den som väntar gör, med ticket och var i fönstret (Fidgets).
 /// </summary>
@@ -350,6 +350,17 @@ public partial class Stridsprov : Node2D
         Attack(f, a);
     }
 
+    /// <summary>--folj=striden: kameran glider dit där flest slåss tätt ihop.</summary>
+    private void FollowFight(float delta)
+    {
+        var fighting = State.People.Where(p => p.Unit >= 0 && p.Foe >= 0 && p.CombatTicks > 0).Select(p => WorldView.TileCenter(p.Tile)).ToList();
+        if (fighting.Count == 0) return;
+        var clusters = fighting.Select(at => fighting.Where(o => o.DistanceTo(at) < WorldView.Tile * 2.2f).ToList());
+        var most = clusters.MaxBy(c => c.Count)!;
+        var middle = Lay.Point(most.Aggregate(Vector2.Zero, (a, b) => a + b) / most.Count) - new Vector2(0, WorldView.Tile * 0.25f);
+        _camera.Position = _camera.Position.Lerp(middle, 1 - Mathf.Exp(-delta * 0.8f));
+    }
+
     // ---- Uppställningen ----
 
     private static TilePoint At(int dx, int dy) => new(Middle.X + dx, Middle.Y + dy);
@@ -459,6 +470,7 @@ public partial class Stridsprov : Node2D
         // --folj=traktorn: kameran sitter på den första av den enheten
         if (_followed is not null && State.People.FirstOrDefault(p => p.Unit >= 0 && Data.Units[p.Unit].Id == _followed) is { } followed && _world!.ViewOf(followed.Id) is { } it)
             _camera.Position = Lay.Point(it.Position) - new Vector2(0, it.Tall * 0.4f);
+        if (_followed == "striden") FollowFight((float)delta);
         if (--_wait > 0) return;
         if (_measure > 0)
         {
