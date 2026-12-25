@@ -43,7 +43,7 @@ Allt på en Linuxdator i molnet med fyra kärnor och utan grafikkort. Grenen är
 | Spara och ladda i spelet (`--provspara`): två mot två efter 70 minuter klockan 23 i regn, Myrbäcken efter 46 minuter på natten, snabbstart i regn | | Samma tillstånd efter laddningen i alla tre |
 | Stänga fönstret eller döda spelet medan det sparar av sig självt varannan sekund | 12 varv | Stängt: slut på 1–2 sekunder, matchen finns under Fortsätt. Dödat: den senaste automatiska sparningen är hel. Alla 27 filer gick att läsa och gav samma kontrollsumma när de spelades upp från början |
 | En sparfil från förra regelversionen (26) | | Listan säger "Sparad med andra regler. Går inte att öppna." En kort match där reglerna inte hann göra skillnad öppnas ändå med F9 |
-| Paketen (flödet Export, körning 51682834741, `59971c3`) | | Byggda och startade utan fönster på Windows, Linux, Mac med Intel och Mac med Apple-processor. De är gjorda före sammanslagningen med femte speltestet |
+| Paketen (flödet Export, körning 51682834741, `59971c3`) | | Byggda och startade utan fönster på Windows, Linux, Mac med Intel och Mac med Apple-processor. De är gjorda före sammanslagningen med femte speltestet. Körningen står som misslyckad på GitHub, för att det första försöket på Apple-processorn aldrig fick någon maskin. Det andra gick, och kontrollen "Startade alla?" är grön |
 | Linuxpaketet exporterat och startat här med `tools/provstart.py` | 1 min | Startar två gånger av två |
 
 ## Det som inte gick att köra här
