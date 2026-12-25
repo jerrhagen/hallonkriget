@@ -2,6 +2,57 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Stridens egna rörelser, och folk som märker vad som händer (F39)
+
+Aron ville ha "lite mer speciella 'moves' i striderna", bara för synens skull och gärna lite humoristiska. Folket skulle också märka vad som händer runt omkring. Bara vyn är ändrad: `sim/`, `net/` och `data/` är orörda och alla summor lika.
+
+**Hur ofta.** Det vanliga slaget är det vanliga. I en strid med 24 på var sida är ungefär vart sjätte slag något annat, i tre sorter (`game/View/Flourishes.cs`):
+
+| Sort | Av slagen i den striden | Exempel |
+|---|---|---|
+| Ett annat slag | 13 av 100 | bakhand, med skaftet, biljardstöten, med locket, på knä, suggan slänger med trynet, två hugg av gåsen |
+| En konst | ett eller två av 100 | snurrar räfsan, fintar, piruetten, trummar på locket, tittut bakom locket, "tog den?", Rosas svans, föraren hytter med näven |
+| Något roligt | knappt ett av 100: några gånger per strid | volten, runt majstången, ett varv för mycket, tappar mössan, trampar på räfsan, fastnar i marken, hjälmen över ögonen, snodden på tummen, ett nytt ägg, traktorn baktänder, Brunte har fått nog |
+
+Två roliga kommer aldrig inom åtta sekunder i samma strid, och den som står bredvid någon som gör en konst gör ingen själv. Chansen växer medan inget händer, så en liten strid får ofta också sin.
+
+**Reglerna som gäller för den som lägger till en:**
+
+- **Träffen flyttar sig aldrig.** Konsten börjar så mycket tidigare att den träffar när simuleringen räknar slaget. Räcker inte tiden, eller väntar sig hen själv ett slag mitt i, blir det det vanliga. Det roliga ligger helst efter träffen, i pausen, och klipps om hen ska vidare.
+- **Valet räknas ur tick, person och matchens frö,** aldrig ur kameran, klockan eller figurens egen animation, och simuleringens slump rörs inte. Samma strid i 23, 30 och 60 bildrutor i sekunden och med kameran långt bort ger samma konster på samma tick.
+- **Den som håller på att förlora gör inga konster.** Under 40 procents humör slår man bara som vanligt, så att det syns vem det är.
+- **Ingen lämnar sin ruta,** och ansiktet, vapnet och färgen är desamma. Volten görs på stället.
+
+**Pareringar och seger.** Ibland går pareringen nästan fel, någon duckar, och locket darrar eller snurrar. När de andra har gett upp jublar ungefär varannan i segrargruppen: räfsan i vädret, en snurr till, mössan. Den som är slut som artist pustar ut som förut.
+
+**Djuren och ekipagen** har fått varsin egen sak eller två. Pojkarna på vedkatapulten håller för öronen, och ibland glömmer den ene att släppa armen och åker med upp.
+
+**Det folket märker** (`game/View/Notices.cs` läser händelserna och vädret, `PersonView.Marker.cs` säger vad var och en gör):
+
+- **Regnet:** någon känner efter med handen, någon drar upp kragen, och den som går håller i mössan. När det slutar skakar de av sig.
+- **Ett färdigt hus:** hantlangarna rätar på ryggen med en hand i korsryggen och nickar åt det. De står kvar två sekunder längre än förut, om de inget annat har att göra.
+- **En strid intill:** den som inget har för sig vänder sig dit och tittar, och rycker till när det smäller. Vinner det egna lägret åker mössan upp, annars skakar hen på huvudet. Den som går förbi sneglar.
+- **Ett taget hus:** den som såg det tar sig för munnen. De som tog det jublar.
+- **Den slagne på väg hem** ser sig om en gång och skakar på huvudet. De som står bredvid lyfter på mössan i stället för att vinka.
+- **Den som kör förbi på vägen** får en vink, eller en nick av den som har händerna fulla.
+
+Ingen syssla tar längre tid: allt görs i väntan, eller med bara huvudet och en ledig hand ovanpå gången. `art/people/vantark.py` mäter alla på alla kroppar, och ingen är så stor eller snabb att den ser ut som ett slag.
+
+**Riggen läses rörelse för rörelse.** Med de nya rörelserna växte `folk_rig.json` från 15 till 23 MB, och C#-minnet gick från 203 till 355 MB i menyn. Rörelserna själva var bara en tiondel av det: resten var arbetsminnet för att läsa filen som ett enda dokument, och det blev kvar. Läst en rörelse i taget är det 109 MB, alltså hälften av vad det var före steget.
+
+**Läsbarheten mäts nu också i rörelse.** `tools/lasbarhet.py` tog bilder av en stillastående strid, och där syns ingen ny rörelse. Med `--bilder=16 --mot=…/game` går striden, och samma ögonblick mäts i två versioner:
+
+| | Folk mot mark | Svagast | Yta | Minst yta |
+|---|---|---|---|---|
+| Före | 26,9 | 20,5 | 63 % | 44 % |
+| Efter | 26,9 | 20,4 | 63 % | 45 % |
+| Om nästan varje slag vore en konst: före | 25,2 | 20,6 | 66 % | 52 % |
+| Om nästan varje slag vore en konst: efter | 25,2 | 20,3 | 65 % | 47 % |
+
+**Det som inte är perfekt:** på långt håll ser man att någon gör något annat, men inte vad. Mössan som åker av och hötjugan som fastnar behöver man vara ganska nära för att uppfatta. I en trång strid täcker folk varandra, och då kan en volt gömma sig bakom ryggen på någon.
+
+Ark: `docs/stilprov/f39-rorelser.jpg` och `docs/stilprov/f39-marker.jpg`.
+
 ## 2026-12-25: Vinden och röken (F38)
 
 Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom alltid från vänster. Nu har den ett väder, och mer följer den (`game/View/Wind.cs`, `game/Shaders/vind.gdshaderinc`). Bara vy: `sim/`, `net/` och `data/` är orörda.
