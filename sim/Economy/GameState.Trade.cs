@@ -1,5 +1,6 @@
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Determinism;
+using Hallonkriget.Sim.People;
 
 namespace Hallonkriget.Sim;
 
@@ -10,7 +11,15 @@ namespace Hallonkriget.Sim;
 public sealed partial class GameState
 {
     /// <summary>Så många av varan får ligga på gården innan handlaren slutar köpa, eller noll utan gräns. Det ett uppdrags mål räknar har ingen.</summary>
-    public int TradeLimit(byte player, int good) => HasWantedGoods(player) && IsWantedGood(good) ? 0 : Data.Trade.EnoughOf(good);
+    public int TradeLimit(byte player, int good)
+    {
+        int limit = HasWantedGoods(player) && IsWantedGood(good) ? 0 : Data.Trade.EnoughOf(good), each = Data.Trade.PerSoldierOf(good);
+        if (limit == 0 || each == 0) return limit;
+        // De som sitter ner på rasten: folket under vapen och rekryterna, inte djuren.
+        foreach (var p in _people)
+            if (p.Owner == player && (p.Role == PersonRole.Recruit || (p.Role == PersonRole.Soldier && p.Unit >= 0 && Data.Units[p.Unit].Recruits > 0))) limit += each;
+        return limit;
+    }
 
     /// <summary>Köper handlaren varan, som sitt valda byte eller när han turas om?</summary>
     public bool Buys(Building shop, int good) => shop.TradesInTurn ? System.Array.IndexOf(Data.Trade.Turns, good) >= 0

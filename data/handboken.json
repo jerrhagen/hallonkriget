@@ -90,7 +90,7 @@
       "titel": "Kaffet och lanthandeln",
       "ingress": "Utan kaffe kommer inget nytt folk och ingen armé. Det går inte att odla i Småland.",
       "text": [
-        "Lanthandeln ska stå intill landsvägen och ha en handlare. Klicka på huset och välj vad som ska köpas och vad det ska betalas med. Sedan fortsätter handlaren tills du säger något annat. Lanthandeln har stängt på söndagar, så köp på lördagen.",
+        "Lanthandeln ska stå intill landsvägen och ha en handlare. Klicka på huset och välj vad som ska köpas och vad det ska betalas med, eller låt handlaren turas om mellan verktyg och kaffe. Handlaren slutar köpa när gården har nog, och lämnar {ord:trade.leave.ved} vedträn åt köket. Lanthandeln har stängt på söndagar, så köp på lördagen.",
         "# Torpets utväg",
         "Rosteriet står på gården från början och gör {ord:buildings.rosteriet.recipes.0.out.surrogatkaffe} koppar surrogat av säd. I Lillstugan går det åt {ord:buildings.lillstugan.school.pay.1.surrogatkaffe} koppar i stället för en. På rasten är det bättre än ingenting.",
         "# Storgårdens utväg",
@@ -102,7 +102,7 @@
       "titel": "Armén",
       "ingress": "Soldaten är en rekryt som har fått något att hålla i.",
       "text": [
-        "Rekryterna lärs upp i Lillstugan och går till logen. Utrustningen bärs dit från verkstäderna. Klicka på logen och beställ, ett klick för varje man. Håller du skift blir det {=fem}. Kön går ut när rekryterna och sakerna finns på plats.",
+        "Rekryterna lärs upp i Lillstugan och går till logen. Utrustningen bärs dit från verkstäderna. Klicka på logen och beställ, ett klick för varje man. Håller du skift blir det {=fem}. Kön går ut när rekryterna och sakerna finns på plats, en av varje i tur och ordning. En maskin som bara saknar folk går före.",
         "En grupp är högst {units.rules.group_max} man. Välj den med vänster musknapp och ge order med höger. Drar du ut en ruta väljer du alla grupper i den. Grupper som får samma order går i den långsammastes takt."
       ]
     },

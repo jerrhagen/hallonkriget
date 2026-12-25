@@ -90,19 +90,21 @@ public sealed record ProfessionDef(int Index, string Id, string Name, PersonRole
 
 /// <summary>
 /// Lanthandelns regler utöver priserna (data/trade.json). Enough: per vara, så många får ligga på gården innan handlaren slutar
-/// köpa, noll utan gräns. Leave: per vara, så mycket av betalningen lämnar han åt de andra husen. Turns: det han turas om att köpa.
+/// köpa, noll utan gräns. PerSoldier: så många till för varje man i armén. Leave: per vara, så mycket av betalningen lämnar han åt de andra husen. Turns: det han turas om att köpa.
 /// </summary>
-public sealed record TradeRules(int[] Enough, int[] Leave, int[] Turns)
+public sealed record TradeRules(int[] Enough, int[] PerSoldier, int[] Leave, int[] Turns)
 {
-    public static readonly TradeRules Default = new(System.Array.Empty<int>(), System.Array.Empty<int>(), System.Array.Empty<int>());
+    public static readonly TradeRules Default = new(System.Array.Empty<int>(), System.Array.Empty<int>(), System.Array.Empty<int>(), System.Array.Empty<int>());
 
     public int EnoughOf(int good) => good < Enough.Length ? Enough[good] : 0;
+
+    public int PerSoldierOf(int good) => good < PerSoldier.Length ? PerSoldier[good] : 0;
 
     public int LeaveOf(int good) => good < Leave.Length ? Leave[good] : 0;
 
     internal void AddToHash(ref StateHasher h)
     {
-        foreach (var table in new[] { Enough, Leave, Turns })
+        foreach (var table in new[] { Enough, PerSoldier, Leave, Turns })
         {
             h.Add(table.Length);
             foreach (int n in table) h.Add(n);
@@ -675,7 +677,7 @@ public sealed class GameData
             var turns = new List<int>();
             if (doc.RootElement.TryGetProperty("turns", out var inTurn))
                 foreach (var g in inTurn.EnumerateArray()) turns.Add(Good(g.GetString()!, "trade.json"));
-            tradeRules = new TradeRules(PerGood("enough"), PerGood("leave"), turns.ToArray());
+            tradeRules = new TradeRules(PerGood("enough"), PerGood("per_soldier"), PerGood("leave"), turns.ToArray());
             // Annars vet ingen vilken av dem som är knappast.
             foreach (int g in turns) if (tradeRules.Enough[g] == 0) throw new GameDataException($"trade.json: {goods[g].Id} i turns måste ha en gräns i enough");
             foreach (var o in doc.RootElement.GetProperty("offers").EnumerateArray())

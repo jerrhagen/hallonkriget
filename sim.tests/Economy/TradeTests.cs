@@ -159,6 +159,19 @@ public class TradeTests
         Assert.Equal(wood - 2 * Math.Max(2, limit - before - (limit - 2 - before)), OnTheFarm(farm, "ved"));
     }
 
+    /// <summary>En stor armé dricker mer: en kopp till för varje man och rekryt. Utan det stod Storgårdens dator utan kaffe till rasten.</summary>
+    [Fact]
+    public void EnoughCoffeeGrowsWithTheArmy()
+    {
+        var farm = WithRoad();
+        int coffee = farm.G("kaffe"), before = farm.State.TradeLimit(0, coffee), tools = farm.State.TradeLimit(0, farm.G("verktyg"));
+        farm.State.SpawnGroupForTest(0, farm.Data.Unit("rafsbrigaden"), 5, new TilePoint(15, 15));
+        farm.State.SpawnGroupForTest(0, farm.Data.Unit("gasskvadronen"), 5, new TilePoint(20, 15));
+        farm.State.SpawnPerson(0, PersonRole.Recruit, new TilePoint(12, 12));
+        Assert.Equal(before + 6, farm.State.TradeLimit(0, coffee));
+        Assert.Equal(tools, farm.State.TradeLimit(0, farm.G("verktyg")));
+    }
+
     [Theory, InlineData(true), InlineData(false)]
     public void TheTraderLeavesWoodForTheHousesThatBurnIt(bool kitchen)
     {
