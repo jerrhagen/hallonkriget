@@ -579,19 +579,25 @@ public partial class WorldView : Node2D
         return best;
     }
 
+    /// <summary>Mitt på personen i kartans punkter, där PersonAt hittar hen, eller null när hen är inomhus.</summary>
+    public Vector2? PersonPoint(Person p) => ViewOf(p.Id) is { Visible: true } view ? Lay.Point(view.Position - new Vector2(0, view.Tall * 0.45f)) : null;
+
     /// <summary>Den som är vald i panelen och har en kritring under sig, eller null.</summary>
     public Person? SelectedPerson { get; set; }
 
     /// <summary>Personen som bild i panelen: samma figur som går på kartan.</summary>
     public Ui.DollIcon Portrait(Person p, float size) => new(_people.TryGetValue(p.Id, out var view) ? view.Figure : "t_barare", size);
 
-    /// <summary>Gruppen har hört ordern: vimpeln doppar, och de svarar på sitt sätt.</summary>
-    public void Answer(Hallonkriget.Sim.Military.Group g)
+    /// <summary>Gruppen har blivit vald eller hört ordern: ledaren svarar på sitt sätt, och på en order doppar vimpeln.</summary>
+    public void Answer(Hallonkriget.Sim.Military.Group g, Audio.VoiceMood mood)
     {
         if (g.IsEmpty || !_people.TryGetValue(g.Members[0], out var leader)) return;
-        leader.Dip();
-        Audio.GameAudio.Hear(Audio.GameAudio.VoiceOf(_match.Data, leader.Person), leader.Position, own: true);
+        if (mood == Audio.VoiceMood.Ordered) leader.Dip();
+        Answer(leader.Person, mood);
     }
+
+    /// <summary>Den man klickade på svarar.</summary>
+    public void Answer(Person p, Audio.VoiceMood mood) => Audio.GameAudio.Answer(p, PositionOf(p) ?? TileCenter(p.Tile), mood);
 
     /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
 

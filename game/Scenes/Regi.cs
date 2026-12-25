@@ -23,6 +23,8 @@ namespace Hallonkriget.Game;
 /// Fingrar, med --surfplatta (Fingers.cs): f300,400 är ett tryck, f300,400-500,400 ett drag, och ~40 efter den första punkten
 /// håller fingret stilla i 40 bildrutor först (f300,400~40 är alltså ett högerklick). nyp:640,360*2 är två fingrar som går isär
 /// till dubbla avståndet, och nyp:640,360-500,300*1 två som flyttar kartan.
+/// folk:kokerska för musen till någon i bild med det yrket eller den enheten och klickar (grannens med ! före, som --valj). Finns
+/// ingen i bild flyttar sig kameran först.
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
@@ -263,6 +265,31 @@ public partial class Regi : Node
         if (step.StartsWith("titta@"))
         {
             _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
+            return;
+        }
+        if (step.StartsWith("folk:"))
+        {
+            // Folk går medan musen är på väg: den följer med tills den är framme.
+            Sim.People.Person? who = null;
+            var at = Vector2.Zero;
+            void Follow()
+            {
+                if (Gard.Open is not { } farm) return;
+                var view = GetViewport().GetCanvasTransform();
+                // Panelen täcker vänster kant, och raden med varor överkanten.
+                who ??= farm.Everyone(step).FirstOrDefault(p => farm.World.PersonPoint(p) is { } spot && new Rect2(420, 110, 780, 520).HasPoint(view * spot));
+                // Är ingen i bild tittar vi dit någon är, och musen hittar fram i nästa steg.
+                if (who is null && farm.Everyone(step).Select(farm.World.PositionOf).FirstOrDefault(p => p is not null) is { } away) farm.LookAt(away);
+                if (who is not null && farm.World.PersonPoint(who) is { } now) Move(at = view * now);
+            }
+            for (int i = 0; i < 5; i++) _steps.Enqueue(Follow);
+            _steps.Enqueue(() =>
+            {
+                Follow();
+                if (who is null) GD.Print($"Regi: ingen {step} i bild");
+                else Press(at, MouseButton.Left, true);
+            });
+            _steps.Enqueue(() => { if (who is not null) Press(at, MouseButton.Left, false); });
             return;
         }
         if (step == "matt")

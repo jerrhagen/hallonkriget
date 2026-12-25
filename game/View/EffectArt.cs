@@ -4,8 +4,8 @@ using Godot;
 
 namespace Hallonkriget.Game.View;
 
-/// <summary>En bild i effekternas atlas: var den ligger och var den ritas kring sitt fäste, i världspixlar.</summary>
-public sealed record EffectSprite(Rect2 Region, Rect2 Target);
+/// <summary>En bild i effekternas atlas: var den ligger och var den ritas kring sitt fäste, i världspixlar. Sheet är ett eget ark (röken).</summary>
+public sealed record EffectSprite(Rect2 Region, Rect2 Target, Texture2D? Sheet = null);
 
 /// <summary>Stridens effekter (art/effekter/effekter.py). Allt ligger i en atlas, så att ett lager ritas i ett svep.</summary>
 public static class EffectArt
@@ -61,5 +61,5 @@ public static class EffectArt
         return all[Mathf.Clamp((int)(t * all.Length), 0, all.Length - 1)];
     }
 
-    public static void Draw(CanvasItem on, EffectSprite s, Color color) => on.DrawTextureRectRegion(Texture, s.Target, s.Region, color);
+    public static void Draw(CanvasItem on, EffectSprite s, Color color) => on.DrawTextureRectRegion(s.Sheet ?? Texture, s.Target, s.Region, color);
 }

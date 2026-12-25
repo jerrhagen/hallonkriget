@@ -12,7 +12,7 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public static class GroundPatterns
 {
-    /// <summary>I den ordning som mark.gdshaderinc numrerar lagren.</summary>
+    /// <summary>I den ordning som mark.gdshader numrerar lagren.</summary>
     private static readonly string[] Names = { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "berg", "jord" };
 
     private static Task<LightPictures.Half?>[]? _reading;
@@ -32,7 +32,9 @@ public static class GroundPatterns
     /// <summary>Markens material, med mönstren.</summary>
     public static ShaderMaterial Material()
     {
-        var material = new ShaderMaterial { Shader = Pictures.Shader(Tablet.IsOn ? "mark_platta" : "mark") };
+        var shader = Pictures.Shader("mark");
+        if (Tablet.IsOn) shader = new Shader { Code = shader.Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\n#define STAPEL") };
+        var material = new ShaderMaterial { Shader = shader };
         if (Tablet.IsOn) material.SetShaderParameter("monster", _stack ??= Stack());
         else foreach (string name in Names) material.SetShaderParameter(name, Pictures.Get(PathOf(name)));
         return material;

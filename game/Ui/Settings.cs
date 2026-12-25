@@ -20,6 +20,9 @@ public static class Settings
     public static int Sound => Mathf.RoundToInt((GameAudio.Instance?.SoundVolume ?? 0) * 100);
     public static int Music => Mathf.RoundToInt((GameAudio.Instance?.MusicVolume ?? 0) * 100);
 
+    /// <summary>Folkets röster när man klickar på dem. Också de är ljudnodens.</summary>
+    public static bool Voices => GameAudio.Instance?.VoicesOn ?? true;
+
     /// <summary>[spel] prat: rådgivarens prat. Varningarna går inte att slå av.</summary>
     public static bool Chatter { get; private set; } = true;
 
@@ -104,6 +107,11 @@ public static class Settings
     {
         if (GameAudio.Instance is not { } audio) return;
         (audio.MusicVolume, audio.MusicOn) = (percent / 100f, percent > 0);
+    }
+
+    public static void SetVoices(bool on)
+    {
+        if (GameAudio.Instance is { } audio) audio.VoicesOn = on;
     }
 
     public static void SetChatter(bool on) => Store(() => Chatter = on);
