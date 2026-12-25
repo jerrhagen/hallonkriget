@@ -14,7 +14,9 @@ Det som inte blev bra i F33 är gjort. Ett ekipage i en sväng bytte bild mitt i
 - **I en riktig match** höll grisen, suggan, fåret, kon och gässen från alla håll, men två saker gjorde det inte. Djuren i en hage ställde sig i varandra, så att fyra får såg ut som ett: nu väljer var och en en ledig fläck. Vakthunden satt bakom korven och syntes knappt: nu sitter den på sin nötta fläck, och kedjan fortsätter från ringen där bildens kedja slutar.
 - **Kvar från sidan** är sittandet, sömnen, hönans hugg och hundens skall. De har sin form därifrån, och i en match syns det inte att de andra hållen saknas.
 
-Bara vy och bilder. Kontrollsummorna ur 20 matcher och de vilda djurens är desamma, och ekipagen rullar precis lika jämnt som efter F34 (`--jamnhet`). @@MATT@@ Bilden: `docs/stilprov/f33-svangen.jpg`.
+Bara vy och bilder. Kontrollsummorna ur 20 matcher och de vilda djurens är desamma, och ekipagen rullar precis lika jämnt som efter F34 (`--jamnhet`). Folket syns lika bra i alla sju ljusen.
+
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 170 ritade ting på långt håll båda gångerna, 1 699 och 1 706 ritanrop, bilderna 443 och 488 MB. Före och efter i bild: `docs/stilprov/f33-svangen.jpg`.
 
 ## 2026-12-25: Det som har hjul rullar (F34)
 
