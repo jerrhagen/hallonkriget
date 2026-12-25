@@ -566,7 +566,8 @@ public partial class Klippdocka : Node2D
         int view = ViewOf(_figure, motion, facing.View);
         bool mirrored = view == 0 && facing.View != DollView.Side ? _mirrored : facing.Mirrored;
         float side = mirrored ? -breadth : breadth;
-        if (_figure.SlantedShadows[view] is { } slanted) DrawSetTransform(new Vector2(slanted.At.X * side, slanted.At.Y), slanted.Turn * side, new Vector2(slanted.Size.X / 100, slanted.Size.Y / 26));
+        // Ovalen ska först få sin form och sedan vridas. DrawSetTransform gör tvärtom.
+        if (_figure.SlantedShadows[view] is { } slanted) DrawSetTransformMatrix(new Transform2D(slanted.Turn * side, new Vector2(slanted.Size.X / 100, slanted.Size.Y / 26), 0, new Vector2(slanted.At.X * side, slanted.At.Y)));
         else if (view > 0 && _figure.StraightShadow is { } straight) DrawSetTransform(new Vector2(0, straight.Z), 0, new Vector2(straight.X / 100 * breadth, straight.Y / 26));
         else DrawSetTransform(new Vector2(_figure.ShadowX * side, -1), 0, new Vector2(_figure.ShadowWidth / 100 * breadth, _figure.ShadowWidth / 100));
         if (Aloft <= 0) DrawPart(_figure.Shadow, Colors.White);
