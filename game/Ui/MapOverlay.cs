@@ -222,9 +222,13 @@ public sealed partial class MapOverlay : Node2D
     /// <summary>Huset rådgivaren säger att man ska klicka på, inringat som i byggfliken.</summary>
     private void Circle(Building b)
     {
-        var middle = new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f - 0.15f) * T;
-        DrawPolyline(Style.PencilRing(Lay.Point(middle), new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
+        var (middle, reach) = RingAround(b);
+        DrawPolyline(Style.PencilRing(middle, reach), new Color(Style.Pencil, 0.9f), Pen(3.5f), true);
     }
+
+    /// <summary>Rödpennans ring runt ett hus, i bild: mitten och hur långt den når.</summary>
+    public static (Vector2 Middle, Vector2 Reach) RingAround(Building b) =>
+        (Lay.Point(new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height / 2f - 0.15f) * T), new Vector2(b.Def.Width, b.Def.Height) * T * 0.72f);
 
     /// <summary>Någon håller på att ta vårt hus: en röd ram som blir hel när det är förlorat.</summary>
     private void DrawThreat(Building b)

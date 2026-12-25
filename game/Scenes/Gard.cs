@@ -151,6 +151,7 @@ public partial class Gard : Node2D
         _advisor.Picked = _hud.SelectScout;
         _advisor.IsPicked = () => _hud.ScoutSelected;
         _hud.Warns = () => _advisor.Warning;
+        _hud.WarnsAbout = () => _advisor.WarnedHouse;
         _world.Mascots.Advice = () => AdvisedPlace.Of(_hud, _advisor);
         _world.Mascots.Wish = Args.GetValueOrDefault("gor");
         AddSecrets();

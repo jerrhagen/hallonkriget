@@ -156,7 +156,29 @@
       "ingen_handlare": [
         "Slut på {vara}, och ingen handlare som köper mer. Ställ en handlare i kön. Hen kommer ändå, handlare har eget kaffe med sig.",
         "Kön till Lillstugan står still, för det finns inget mer av {vara}. En handlare kommer utan betalning, den första i alla fall."
-      ]
+      ],
+      "bygget_vantar": {
+        "racker_inte": [
+          "Bygget väntar på {material}, för {byggnad} står utan {vara}. {kalla} hinner inte med. Det behövs en till."
+        ],
+        "delas": [
+          "Bygget väntar på {material}, för {byggnad} står utan {vara}. {annat} tar av samma, och {kalla} räcker inte till båda. Bygg en till.",
+          "{annat} och {byggnad} vill ha samma {vara}, och bygget får vänta på {material}. Spärra {vara} i {annat} en stund, eller bygg fler som gör det."
+        ],
+        "slut_i_marken": [
+          "{byggnad} hittar inget mer att hämta där den står, och bygget väntar på {material}. Bygg en ny där det finns."
+        ],
+        "sparrat": [
+          "Bygget väntar på {material}, men {vara} är spärrat i {byggnad}. Klicka på huset och sedan på låset."
+        ],
+        "ligger_kvar": [
+          "Bygget väntar på {material}. Det ligger {vara} i {byggnad}, men den lämnar inte ut något. Någon har spärrat det, och det var inte jag."
+        ],
+        "ingen_hamtar": [
+          "Bygget väntar på {material}, fast det ligger {vara} klart vid {byggnad}. Ingen hinner hämta det. Vi behöver fler bärare.",
+          "Alla bärare har något i famnen, och ändå ligger det {vara} kvar vid {byggnad} som bygget behöver. Fler bärare."
+        ]
+      }
     },
     "prat": [
       "Det blir regn i morgon. Eller inte.",
@@ -330,7 +352,29 @@
       "ingen_handlare": [
         "Slut på {vara}, och ingen handlare. Ställ en handlare i kön till Lillstugan. Den första tjänstgör utan betalning.",
         "Utbildningen står still. Saknas: {vara}. Utbilda en handlare, det kostar ingenting nu."
-      ]
+      ],
+      "bygget_vantar": {
+        "racker_inte": [
+          "Bygget väntar på {material}. Orsak: {byggnad} saknar {vara}. {kalla} hinner inte med, det behövs en till."
+        ],
+        "delas": [
+          "Bygget väntar på {material}. {byggnad} saknar {vara}, för {annat} tar av samma. {kalla} räcker inte till båda. Bygg en till.",
+          "{annat} och {byggnad} vill ha samma {vara}. Bygget väntar på {material}. Spärra {vara} i {annat}, eller bygg fler som gör det."
+        ],
+        "slut_i_marken": [
+          "{byggnad} har inget kvar att hämta inom räckhåll, och bygget väntar på {material}. Flytta verksamheten."
+        ],
+        "sparrat": [
+          "Bygget väntar på {material}, men {vara} är spärrat i {byggnad}. Vem gav den ordern? Klicka på huset och häv den."
+        ],
+        "ligger_kvar": [
+          "Bygget väntar på {material}. {byggnad} har {vara} men lämnar inte ut något. Order är order, men den här är er."
+        ],
+        "ingen_hamtar": [
+          "Bygget väntar på {material}. Vid {byggnad} ligger {vara} klart, och ingen hämtar det. Utbilda fler bärare.",
+          "{byggnad} har {vara} liggande, men samtliga bärare är upptagna. Bygget väntar. Förstärkning behövs."
+        ]
+      }
     },
     "prat": [
       "Ordning och reda. Det är det enda som gäller.",
