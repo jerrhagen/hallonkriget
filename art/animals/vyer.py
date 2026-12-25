@@ -50,6 +50,27 @@ def rorelserna_rakt(rorelser: dict[str, Rorelse]) -> None:
             r.vyer = ("sida",)
 
 
+def lagg_till(rigg, skelett: str, rakt: Rakt, rorelser: dict, figurer: dict | None = None) -> None:
+    """
+    Vyerna fram och bak till ett skelett som bara har sidan (ekipagen). rorelser: namn -> hur rörelsen ser ut rakt framifrån
+    och bakifrån. figurer: figurerna på skelettet -> {"fram:kropp": ritfunktion} med det som skiljer dem åt.
+    """
+    sk = rigg.skelett[skelett]
+    for k, r in rorelser.items():
+        rigg.rorelser[skelett][k].rita = haller(rigg.rorelser[skelett][k].rita, r)
+    rorelserna_rakt(rigg.rorelser[skelett])
+    for vy, (delar, ordning) in rakt.vyer.items():
+        sk.ben[vy], sk.ordning[vy] = ledat(delar), ordning
+        for fn, byt in (figurer or {skelett: {}}).items():
+            d = rigg.figurer[fn].delar[vy] = {}
+            rigg.figurer[fn].skugga_rakt = rakt.skugga
+            for k, (_far, (x, y), rita) in delar.items():
+                eget = f"{vy}:{k}" in byt
+                rita = byt.get(f"{vy}:{k}", rita)
+                if rita:
+                    d[k] = (rigg.del_(f"{fn if eget else skelett}_{vy}_{k}", rita, 60), 1, -x, -y)
+
+
 def hall(p: Pose) -> int:
     """1 framifrån, -1 bakifrån: det som går framåt går neråt i bilden, eller uppåt."""
     return 1 if p.vy == "fram" else -1

@@ -31,6 +31,19 @@ def _hand(p: Pose, sida: str, inat: float, ner: float, boj: int | None = None) -
     na(p, sida, x + u * inat * L, y + ner * L, boj=u if boj is None else u * boj)
 
 
+def _strack(p: Pose, sida: str, x: float, y: float, vinkel: float = 14) -> None:
+    """Handen till (x, y) framför kroppen: överarmen nästan rakt ner, och underarmen mot oss (eller från oss), så den ser kort ut."""
+    m, u = p.sk.matt, dict(sidor(p))[sida]
+    o, w = f"arm{sida}_o", f"arm{sida}_u"
+    p.skala(w, 1, 1)
+    p.vrid(w, 0)
+    p.vrid(o, u * vinkel - p.global_vridning("kropp"))
+    ax, ay = p.punkt(w)
+    dx, dy = x - ax, y - ay
+    p.vrid(w, math.degrees(math.atan2(-dx, dy)) - p.global_vridning(o))
+    p.skala(w, 1, max(0.35, min(1.15, math.hypot(dx, dy) / (m.arm[1] + m.hand * 0.55))))
+
+
 def _sitt(p: Pose) -> None:
     p.v["rot"][2] = -p.sk.matt.hoft_y
 
@@ -134,7 +147,7 @@ def cykla(lut: float, trampar: bool, ringer: bool = False):
             p.lagg("huvud", 3 * tit, 1.8 * tit, 0)
         p.vrid("hatt", 1.6 * math.sin(fas + 1))
         for s, u in sidor(p):
-            na(p, s, -u * (15 - (2 if ringer and s == "F" and int(t * 12) % 2 else 0)), -10, boj=u)
+            _strack(p, s, -u * (16 - (2 if ringer and s == "F" and int(t * 12) % 2 else 0)), -5, 17)
     return rita
 
 
@@ -142,12 +155,20 @@ def kora(p: Pose, t: float) -> None:
     """Vid ratten, eller med tömmarna i händerna."""
     fas = TAU * t
     _sitt(p)
-    _benen_mot_oss(p, 0.52)
+    _benen_mot_oss(p, 0.52 if p.vy == "fram" else 0.3)
     p.lagg("kropp", 0.8 * math.sin(fas), 0, 1.2 * math.sin(fas * 2))
     p.lagg("huvud", 1.4 * math.sin(fas + 1), 0, 0)
     p.vrid("hatt", 2 * math.sin(fas * 2 + 2))
-    for (s, _u), d in zip(sidor(p), (0.03, -0.03)):
-        _hand(p, s, 0.12, 0.5 + d * math.sin(fas))
+    for (s, u), d in zip(sidor(p), (1.4, -1.4)):
+        x, y = axel(p, s)
+        _strack(p, s, -u * 9, y + 0.62 * armlangd(p.sk.matt) + d * math.sin(fas), 15)
+
+
+def _mot_vagnen(p: Pose) -> None:
+    """Händerna mot handtaget framför bröstet. Bakifrån syns bara överarmarna."""
+    for s, u in sidor(p):
+        x, y = axel(p, s)
+        _strack(p, s, x + u * 1.5, y + (0.62 if p.vy == "fram" else 0.4) * armlangd(p.sk.matt), 24)
 
 
 def knuffa(p: Pose, t: float) -> None:
@@ -157,15 +178,13 @@ def knuffa(p: Pose, t: float) -> None:
     _framat(p, 1.0)
     p.lagg("kropp", 2.5 * math.sin(fas))
     p.lagg("huvud", -1.5 * math.sin(fas), 0, 0)
-    for s, _u in sidor(p):
-        _hand(p, s, 0.06, 0.12 if p.vy == "bak" else 0.4)
+    _mot_vagnen(p)
 
 
 def knuffa_still(p: Pose, t: float) -> None:
     sta(p, 14, 3)
     _framat(p, 0.45 + 0.06 * math.sin(TAU * t))
-    for s, _u in sidor(p):
-        _hand(p, s, 0.04, 0.3 if p.vy == "bak" else 0.46)
+    _mot_vagnen(p)
 
 
 def heja(p: Pose, t: float) -> None:

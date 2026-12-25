@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import math
 
-from animals.vyer import haller
+from animals import ekipage
+from animals.vyer import Rakt, haller, lagg_till
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, lurv, morkare, oval, prickigt, randigt, tvarrandigt
 from people.rorelser import nyckla
@@ -222,6 +223,7 @@ def angpiska(rigg) -> None:
     _satt(rigg, "angpiskan", delar,
           ["rok", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor", "barn1"],
           {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
+    lagg_till(rigg, "angpiskan", Rakt(ekipage.angpiska(_mattpiska), ekipage.SKUGGA["angpiskan"]), {"ga": ekipage.angpiska_ga, "vila": ekipage.angpiska_vilar, "sla": ekipage.angpiska_slar})
 
 
 # ---------------------------------------------------------------------------
@@ -379,6 +381,7 @@ def skrinda(rigg) -> None:
     _satt(rigg, "hoskrindan", delar,
           ["ben2", "ben2u", "ben4", "ben4u", "svans", "ho_bak", "barn1", "barn2", "ho_fram", "vagn", "hack", "barn3", "hast", "ben1", "ben1u", "ben3", "ben3u", "huvud", "hatt", "tom", "hjul2", "hjul1"],
           {"ga": Rorelse(ga, 16, TAU * r / 4), "vila": Rorelse(vila, 28, fart=8), "sla": Rorelse(sla, 14, om=False, slag=8)}, 190, 330, 0, folket)
+    lagg_till(rigg, "hoskrindan", Rakt(ekipage.skrinda(_blomma), ekipage.SKUGGA["hoskrindan"]), {"ga": ekipage.skrinda_ga, "vila": ekipage.skrinda_vilar, "sla": ekipage.skrinda_skjuter})
 
 
 # ---------------------------------------------------------------------------
@@ -477,6 +480,10 @@ def cykel(rigg) -> None:
     _satt(rigg, "cykelkaren", delar, ["hjul2", "hjul1", "kropp", "vev", "rafsa", "barn1"],
           {"ga": Rorelse(ga, 24, varv), "storma": Rorelse(ga, 24, varv), "vila": Rorelse(vila, 24, fart=8), "sla": Rorelse(sla, 12, om=False, slag=6)}, 175, 128, 2,
           varianter={"cykelkaren": ({}, barn("s_cyklist")), "cykelkaren_2": ({"kropp": ram("#5f7f6e", True)}, barn("s_cyklist_2"))})
+    dam = ekipage.cykel("#5f7f6e", True)
+    lagg_till(rigg, "cykelkaren", Rakt(ekipage.cykel("#33333a", False), ekipage.SKUGGA["cykelkaren"]),
+              {"ga": ekipage.cyklar, "storma": ekipage.cyklar, "vila": ekipage.cykel_star, "sla": ekipage.cykel_kor_pa},
+              {"cykelkaren": {}, "cykelkaren_2": {f"{vy}:kropp": dam[vy][0]["kropp"][2] for vy in dam}})
 
 
 def samla(rigg) -> None:

@@ -88,8 +88,7 @@ def _gris(farg, flackar, sugga: bool, bak: bool) -> dict:
 
     def svans(c):
         pts = [(0, -45), (-4, -48), (-6.4, -43.6), (-2, -40), (2.6, -43), (1.4, -49), (-3, -52.6), (-7, -51)]
-        c.strek(pts, 2.6, morkare(farg, 0.25))
-        c.strek(pts, 1.1, ljusare(farg, 0.1))
+        c.band(pts, 2.2, ljusare(farg, 0.06), 0.9)
 
     h = -1 if bak else 1
     d = {"kropp": (None, (0, -20), kropp)}
