@@ -13,18 +13,22 @@ uniform float takt = 1.7;
 
 varying vec4 hur;
 varying float moln;
+varying vec2 bojd; // som i vaxt_lov.gdshaderinc
 
 void vertex() {
 	hur = COLOR;
 	float upp = COLOR.r * 256.0;
+	// Höjden är i världspixlar här, och krona() räknar i halva
 	float g = gung(VERTEX + vec2(0.0, upp), takt) * bojer;
-	VERTEX.x += upp * g;
+	bojd = vec2(g, krona(upp * 2.0) * g);
+	VERTEX.x += bojd.y * 0.5;
 	moln = moln_i(VERTEX + vec2(0.0, upp));
 	COLOR = vec4(1.0);
 }
 
 void fragment() {
-	vec4 col = texture(TEXTURE, UV);
+	vec2 uv = UV - vec2((krona(hur.r * 512.0) * bojd.x - bojd.y) * TEXTURE_PIXEL_SIZE.x, 0.0);
+	vec4 col = texture(TEXTURE, uv);
 	// Skärmpunktens storlek i arket, för uppslagen inne i villkoret: där vet grafikkortet inte hur stor en skärmpunkt är
 	vec2 d = max(abs(dFdx(UV)), abs(dFdy(UV))) / TEXTURE_PIXEL_SIZE;
 	float niva = log2(max(max(d.x, d.y), 0.0001));
@@ -34,8 +38,8 @@ void fragment() {
 	if (hur.g > 0.0) {
 		// Samma tusch som när ett träd viker undan för någon (vaxt_lov.gdshaderinc): konturen och de mörkaste strecken
 		vec2 ut = 3.0 * TEXTURE_PIXEL_SIZE;
-		float runt = min(min(textureLod(TEXTURE, UV + vec2(ut.x, 0.0), niva).a, textureLod(TEXTURE, UV - vec2(ut.x, 0.0), niva).a),
-			min(textureLod(TEXTURE, UV + vec2(0.0, ut.y), niva).a, textureLod(TEXTURE, UV - vec2(0.0, ut.y), niva).a));
+		float runt = min(min(textureLod(TEXTURE, uv + vec2(ut.x, 0.0), niva).a, textureLod(TEXTURE, uv - vec2(ut.x, 0.0), niva).a),
+			min(textureLod(TEXTURE, uv + vec2(0.0, ut.y), niva).a, textureLod(TEXTURE, uv - vec2(0.0, ut.y), niva).a));
 		float kontur = clamp((col.a - runt) * 1.6, 0.0, 1.0);
 		float streck = (1.0 - smoothstep(0.08, 0.20, dot(col.rgb, vec3(0.30, 0.59, 0.11)))) * col.a * 0.45;
 		float tusch = max(kontur, streck);

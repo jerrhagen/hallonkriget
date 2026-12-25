@@ -140,7 +140,7 @@ public partial class Effects : Node2D
     /// <summary>En liten puff: avgaserna från traktorn, dammet när någon hoppar undan. drift är farten den har med sig, i punkter per sekund.</summary>
     public void Puff(Vector2 at, float height, float size, bool exhaust, Vector2 drift = default)
     {
-        Add(exhaust ? "krut" : "damm", at, height, drift + new Vector2(R(-10, 4), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, 0.8f);
+        Add(exhaust ? "krut" : "damm", at, height, drift + new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, 0.8f);
     }
 
     /// <summary>Strecken där räfsan eller kårten träffar.</summary>
@@ -154,7 +154,7 @@ public partial class Effects : Node2D
     public void Float(string name, Vector2 at, float height, float life = 1.5f, float rise = 14) =>
         Add(name, at + new Vector2(R(-4, 4), 0), height, new Vector2(rise > 0 ? R(-5, 5) : 0, 0), rise, 0, 0.55f, 0.95f, life, 0.95f);
 
-    public void Steam(Vector2 at, float height) => Add("anga", at, height, Vector2.Zero, 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
+    public void Steam(Vector2 at, float height) => Add("anga", at, height, new Vector2(16 * Wind.Push(at), 0), 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
 
     private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false)
     {

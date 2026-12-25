@@ -45,6 +45,7 @@ public partial class MenuPicture : Node2D
         AddChild(ground);
         // Menyns gård står alltid i samma dagsljus
         Daylight.Follow(null);
+        Wind.Follow(null);
         LightMap.Clear();
         ground.Attach(_map, field, props);
         ground.Rebuild(_map.AllTiles());

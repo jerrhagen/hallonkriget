@@ -219,7 +219,7 @@ public partial class HouseLife : Node2D
             var (kind, at, when, bit) = _art.Sources[i];
             if ((_next[i] -= seconds) > 0) continue;
             bool on = when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
-            _next[i] = on ? Emit(kind, at, bit, wind) : 0.4f;
+            _next[i] = on ? Emit(kind, at, bit) : 0.4f;
         }
     }
 
@@ -247,7 +247,7 @@ public partial class HouseLife : Node2D
     }
 
     /// <summary>Släpper iväg det källan ger och svarar hur länge det är till nästa gång.</summary>
-    private float Emit(string kind, Vector2 at, int bit, float wind)
+    private float Emit(string kind, Vector2 at, int bit)
     {
         // Effekterna räknar från marken framför huset och uppåt
         var ground = new Vector2(_corner.X + at.X, Mathf.Max(_corner.Y + at.Y, _corner.Y - _art.Foot + 6));
@@ -273,10 +273,10 @@ public partial class HouseLife : Node2D
                 _world.Effects.Dust(ground, height, 1.1f);
                 return _random.RandfRange(0.7f, 1.4f);
             case "avgas":
-                _world.Effects.Wisp(ground, height, wind);
+                _world.Effects.Wisp(ground, height);
                 return 0.35f;
             case "rok":
-                _world.Effects.Wisp(ground, height, wind);
+                _world.Effects.Wisp(ground, height);
                 return 0.8f;
             case "bubblor":
                 _world.Effects.Ripple(new Vector2(_corner.X + at.X + _random.RandfRange(-14, 14), _corner.Y + at.Y + _random.RandfRange(-4, 4)), 0.34f);

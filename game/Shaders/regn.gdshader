@@ -19,7 +19,6 @@ float hash(vec2 p) {
 
 // Ett lager droppar: rutor med högst ett streck i var, som faller.
 float lager(vec2 p, vec2 ruta, float fart, float andel, float tjock, float fro) {
-	p.x -= p.y * -lutar;
 	float kolumn = floor(p.x / ruta.x);
 	p.y -= tid * fart * (0.85 + 0.3 * hash(vec2(kolumn, fro)));
 	p.y += hash(vec2(kolumn, fro + 3.0)) * ruta.y;
@@ -36,6 +35,7 @@ float lager(vec2 p, vec2 ruta, float fart, float andel, float tjock, float fro) 
 
 void fragment() {
 	vec2 p = UV * matt + plats;
+	p.x -= UV.y * matt.y * lutar; // räknat från bildens överkant: annars far allt åt sidan när vinden ändrar sig
 	float nara = lager(p, vec2(46.0, 210.0), 980.0, 0.50 * regn, 0.75, 1.0);
 	float langre = lager(p * 1.0 + 300.0, vec2(27.0, 130.0), 720.0, 0.55 * regn, 0.45, 5.0);
 	vec3 farg = mix(vec3(0.93, 0.96, 0.97), dag_himmel.rgb * 1.15, 0.35);

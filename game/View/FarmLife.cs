@@ -44,6 +44,7 @@ public sealed class FarmLife
 
     public void Advance(float seconds, Rect2 view, float zoom)
     {
+        Wind.Follow(_world.Match);
         Wind.Advance(seconds);
         _ways.Advance(seconds, State.TickCount);
         _debris.Advance(seconds);
