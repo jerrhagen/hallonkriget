@@ -40,7 +40,10 @@ EFFECTS = {
 LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 
 # namn: (mål i medelnivå, slinga)
-BACKGROUND = {"luft": (-41, True), "faglar": (-43, True), "kvall": (-43, True), "regn": (-37, True)}
+BACKGROUND = {
+    "luft": (-41, True), "gryning": (-42, True), "faglar": (-44, True), "eftermiddag": (-45, True), "skymning": (-46, True), "kvall": (-44, True),
+    "regn": (-37, True),
+}
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),
     "mobilisering": (-25, True), "strid": (-24, True),

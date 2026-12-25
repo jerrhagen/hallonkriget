@@ -81,7 +81,26 @@ public static class Daylight
     public static float? FixedHour { get; set; }
     public static float? FixedRain { get; set; }
 
-    /// <summary>--timme=21.5 låser klockan för ljuset, --timme=dag ger samma ljus jämt, och --regn=0 till 1 bestämmer vädret.</summary>
+    /// <summary>
+    /// Så många gånger fortare dygnet går än matchen (--dygnsfart=5). Folket arbetar i sin vanliga takt medan ljuset, vädret och
+    /// bakgrundsljudet hinner runt på ett par minuter: för en film, eller för att höra ett helt dygn. Med --timme=2 börjar det då.
+    /// </summary>
+    public static float Pace { get; set; } = 1;
+
+    private static double? _pacedFrom;
+    private static double _pacedStart;
+
+    private static double Paced(double hours)
+    {
+        if (_pacedFrom is null)
+        {
+            (_pacedFrom, _pacedStart) = (hours, FixedHour is { } first ? Math.Floor(hours / 24) * 24 + first : hours);
+            FixedHour = null;
+        }
+        return _pacedStart + (hours - _pacedFrom.Value) * Pace;
+    }
+
+    /// <summary>--timme=21.5 låser klockan för ljuset, --timme=dag ger samma ljus jämt, --regn=0 till 1 bestämmer vädret och --dygnsfart=5 låter dygnet gå fortare.</summary>
     public static void Read(IReadOnlyDictionary<string, string> args)
     {
         if (args.TryGetValue("timme", out var hour))
@@ -90,6 +109,7 @@ public static class Daylight
             else FixedHour = Number(hour);
         }
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
+        if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
 
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }
@@ -126,6 +146,7 @@ public static class Daylight
             return;
         }
         double hours = Weather.HoursOf(match.State.Clock, Mathf.Clamp(match.Alpha, 0, 1));
+        if (Pace != 1) hours = Paced(hours);
         // En tiondels sekund är en halv minut på dygnet. Oftare än så syns det inte.
         if (Math.Abs(hours - _shown) < 0.004 && _shownStill == Still && FixedHour is null && FixedRain is null) return;
         (_shown, _shownStill) = (hours, Still);
@@ -135,7 +156,7 @@ public static class Daylight
             return;
         }
         var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours, (int)Weather.HoursOf(match.State.ClockStart, 0.5f)) : Weather.Fair;
-        if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain);
+        if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain, rain);
         Show(LookAt(FixedHour ?? (float)(hours % 24)), SunAt(FixedHour ?? (float)(hours % 24)), sky, hours);
     }
 
