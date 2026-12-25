@@ -178,9 +178,17 @@ public sealed class MapTools
         if (Current != Tool.Build || Placing is not { IsWall: false } def || OriginFor(def, Hover) is var origin && !CanPlace(def, origin)) return "";
         for (int y = 0; y < def.Height; y++)
         for (int x = 0; x < def.Width; x++)
-            if (State.Map.IsTrodden(new TilePoint(origin.X + x, origin.Y + y))) return "Det går bra, men stigen under huset försvinner.";
+        {
+            var tile = new TilePoint(origin.X + x, origin.Y + y);
+            if (State.Map.IsTrodden(tile)) return "Det går bra, men stigen under huset försvinner.";
+            if (IsStaked(tile)) return "Det går bra, men stigen som ska trampas här bryts.";
+        }
         return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna jämnar marken först." : "";
     }
+
+    /// <summary>Är rutan utstakad för en stig, också en som är dragen i paus?</summary>
+    private bool IsStaked(TilePoint p) =>
+        (State.Map.PathAt(p) == PathState.Planned && State.Map.OwnerAt(p) == _hud.Me) || _hud.Waiting.Paths.Contains(p);
 
     private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
 
