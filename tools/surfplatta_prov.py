@@ -306,10 +306,10 @@ def try_mouse(game: Game) -> None:
 
 
 # Var saker är på gården i try_out, i gränssnittets enheter (fönstret är 626 högt med en plattas större gränssnitt).
-PANEL, MAP = (10, 157, 224, 616), (313, 63, 793, 397)
+PANEL, MAP = (10, 172, 250, 612), (313, 63, 772, 365)
 NEW_GAME = (135, 186)
-COTTAGE, FIELD, PLOT = (647, 303), (918, 136), (814, 188)
-BUILD_TAB, FIRST_HOUSE = (40, 177), (34, 274)
+COTTAGE, FIELD, PLOT = (657, 303), (870, 115), (814, 180)
+BUILD_TAB, FIRST_HOUSE = (45, 203), (38, 310)
 
 
 def try_net(folder: Path, minutes: int) -> list[str]:
