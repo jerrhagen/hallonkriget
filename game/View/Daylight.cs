@@ -164,12 +164,12 @@ public static class Daylight
         double hours = Weather.HoursOf(match.State.Clock, Mathf.Clamp(match.Alpha, 0, 1));
         if (Pace != 1) hours = Paced(hours);
         int start = (int)Weather.HoursOf(match.State.ClockStart, 0.5f);
-        if (Still || FixedHour is not null && Storm.FixedLight is null) Storm.Rest();
+        if (Still || (FixedHour ?? FixedRain) is not null && Storm.FixedLight is null) Storm.Rest();
         else Storm.Follow(match.Replay.Seed, hours, start, delta);
         // En tiondels sekund är en halv minut på dygnet. Oftare än så syns det inte, utom när det blixtrar.
         if (Math.Abs(hours - _shown) < 0.004 && _shownStill == Still && _shownBolt == Storm.Light && FixedHour is null && FixedRain is null) return;
         (_shown, _shownStill, _shownBolt) = (hours, Still, Storm.Light);
-        Bow = Still || FixedHour is not null ? default : Storm.Bow(match.Replay.Seed, hours, start);
+        Bow = Still || (FixedHour ?? FixedRain) is not null ? default : Storm.Bow(match.Replay.Seed, hours, start);
         if (Still)
         {
             Show(Plain, Sun.Standing, default, 0);
