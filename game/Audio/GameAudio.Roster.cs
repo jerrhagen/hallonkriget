@@ -81,6 +81,46 @@ public partial class GameAudio
         return true;
     }
 
+    // ---- Mitt i striden ----
+
+    /// <summary>
+    /// Ett "oj" i taget och sedan en paus, så att en stor strid inte jämrar sig. Den första som jublar hörs, en till får fylla i,
+    /// och sedan är det klart: resten av gruppen gör gesten utan ljud.
+    /// </summary>
+    private const double CryGap = 5, CheerApart = 0.9, CheersFor = 20;
+    private const int MostCheers = 2, Several = 4;
+    private const float SecondCheer = 4;
+
+    private double _lastCry = -CryGap, _lastCheer = -CheersFor, _cheersFrom = -CheersFor;
+    private int _cheers;
+
+    /// <summary>Någon gjorde illa sig, eller hajade till. Går vid sidan av munnen, så att den som svarar på en order inte tystas.</summary>
+    public static void Cry(Person p, Vector2 at)
+    {
+        if (Instance is not { _voicesOn: true } audio || World is not { } world || audio._clock - audio._lastCry < CryGap) return;
+        if (audio.Shout(Voices.Sound(world.Match.State, p, VoiceMood.Startled), at, 0, Voices.PitchOf(p))) audio._lastCry = audio._clock;
+    }
+
+    /// <summary>Någon har vunnit och jublar: några stycken om det är en grupp som gör det, och annars en ensam.</summary>
+    public static void Cheer(Person p, Vector2 at)
+    {
+        if (Instance is not { _voicesOn: true } audio || World is not { } world) return;
+        if (audio._clock - audio._cheersFrom >= CheersFor) audio._cheers = 0;
+        if (audio._cheers >= MostCheers || audio._clock - audio._lastCheer < CheerApart) return;
+        int with = 0;
+        foreach (var g in world.Match.State.Groups)
+            if (g.Id == p.Group) with = g.Members.Count;
+        if (!audio.Shout(with >= Several && audio._cheers == 0 ? "hurra" : "hurra_ensam", at, audio._cheers * SecondCheer, Voices.PitchOf(p))) return;
+        if (audio._cheers++ == 0) audio._cheersFrom = audio._clock;
+        audio._lastCheer = audio._clock;
+    }
+
+    private bool Shout(string name, Vector2 at, float quieter, float pitch)
+    {
+        float gain = GainAt(at) - quieter;
+        return gain > Inaudible && PlayAt(new SoundSource(name, at, SoundKind.Combat), gain, pitch);
+    }
+
     /// <summary>Hönsen, gässen, suggorna, Rosa och Brunte har redan läten, och på en order plingar cyklisten.</summary>
     private static bool Speaks(string body, VoiceMood mood) => body is "trasko" or "skaft" || body == "cykelklocka" && mood != VoiceMood.Ordered;
 }

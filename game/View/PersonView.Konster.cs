@@ -285,10 +285,32 @@ public partial class PersonView
                 _world.Effects.KickUp(Position + Ahead(14), 0.7f);
                 GameAudio.Hear("spade", Position, SoundKind.Combat, quieter: 6);
                 break;
-            // Räfsans skaft mot näsan, och räfsan på tårna
+            // Räfsans skaft mot näsan, och räfsan på tårna. Sedan faller den omkull
             case "nasan" or "tan":
                 _world.Effects.Smack(Position + Ahead(5), Tall * (name == "nasan" ? 0.8f : 0.12f));
-                GameAudio.Hear("traff", Position, SoundKind.Combat, quieter: 4);
+                GameAudio.Hear("nasan", Position, SoundKind.Combat, quieter: name == "nasan" ? 0 : 3);
+                break;
+            case "faller":
+                GameAudio.Hear("rafsa_faller", Position, SoundKind.Combat);
+                break;
+            case "oj":
+                GameAudio.Cry(Person, Position);
+                break;
+            case "hurra":
+                GameAudio.Cheer(Person, Position);
+                break;
+            case "spott":
+                GameAudio.Hear("spott", Position, SoundKind.Combat);
+                break;
+            // Mössan far av, dammas mot låret och svingas av den som har vunnit
+            case "mossan_ner":
+                GameAudio.Hear("mossa_ner", Position, SoundKind.Combat);
+                break;
+            case "mossan_damm" or "mossan_pa":
+                GameAudio.Hear("mossa_damm", Position, SoundKind.Combat, quieter: name == "mossan_pa" ? 4 : 0);
+                break;
+            case "mossan_svep":
+                GameAudio.Hear("mossa_svep", Position, SoundKind.Combat);
                 break;
             case "lock":
                 GameAudio.Hear("lock", Position, SoundKind.Combat, quieter: 3);
@@ -300,15 +322,19 @@ public partial class PersonView
                 break;
             // Tänderna släpper till slut, med en tuva
             case "lossnar":
-                GameAudio.Hear("bryta", Position, SoundKind.Combat, quieter: 5);
+                GameAudio.Hear("tjuga_ur", Position, SoundKind.Combat);
                 _world.Effects.KickUp(Position + Ahead(24), 1);
+                break;
+            // Byxbenet ger sig, och gåsen sätter sig
+            case "river":
+                GameAudio.Hear("riv", Position, SoundKind.Combat);
                 break;
             // Traktorn baktänder, ångpiskans ventil pyser, Brunte frustar, hönan har värpt och gåsen slår med vingarna
             case "smaller":
-                GameAudio.Hear("salthagel", Position, SoundKind.Combat, quieter: 5);
+                GameAudio.Hear("baktandning", Position, SoundKind.Combat);
                 break;
             case "pyser":
-                GameAudio.Hear("vas", Position, SoundKind.Combat, quieter: 2);
+                GameAudio.Hear("ventil", Position, SoundKind.Combat);
                 break;
             case "frustar":
                 GameAudio.Hear("frusta", Position, SoundKind.Combat);

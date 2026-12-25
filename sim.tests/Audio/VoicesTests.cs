@@ -42,6 +42,16 @@ public class VoicesTests
         Assert.Equal(7, heard.Count);
     }
 
+    /// <summary>Varje röst har ett eget läte för varje humör, och inget läte är listat två gånger.</summary>
+    [Fact]
+    public void EveryVoiceHasASoundForEveryMood()
+    {
+        var names = Voices.EffectNames.ToList();
+        Assert.Equal(names.Count, names.Distinct().Count());
+        Assert.Equal(7 * Enum.GetValues<VoiceMood>().Length, names.Count);
+        Assert.Equal(7, names.Count(n => n.EndsWith("_oj")));
+    }
+
     [Fact]
     public void TheHeadsOfTheFarmsHaveTheirOwnVoices()
     {

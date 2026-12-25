@@ -21,6 +21,7 @@ public sealed class SoundBank
         "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok", "uggla", "kraka", "groda", "jama", "kattilska", "frusta",
         "klick", "placera", "klart", "varning", "trasko", "skaft",
         "traff", "parad", "lock", "tung", "piska", "agg", "fallan", "vedtra", "slangbella", "katapult", "salthagel", "vas", "suck", "cykelklocka", "cykelstod", "rafsa_ur",
+        "spott", "mossa_ner", "mossa_damm", "mossa_svep", "rafsa_faller", "nasan", "riv", "tjuga_ur", "baktandning", "ventil", "hurra", "hurra_ensam",
         "traktor", "angmaskin", "skrinda", "bil",
         "kyrkklocka", "kaffepanna", "vallingklocka", "snarklocka", "snarklocka_granne", "tick",
         "aska", "blad", "papper",
