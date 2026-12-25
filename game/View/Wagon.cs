@@ -18,9 +18,9 @@ public sealed class Wagon
 {
     /// <summary>
     /// Ett ekipage på hjul, i figurens egna mått från sidan: var hjulen står framåt från fötterna räknat, halva spårvidden, om hjulen är
-    /// smala, och om det gör ett enda spår (cykeln). Toward och Away är hur långt under fötterna bakhjulen är ritade framifrån och bakifrån.
+    /// smala, och om det gör ett enda spår (cykeln).
     /// </summary>
-    public sealed record Axles(float Rear, float Front, float Half, bool Narrow, float Toward, float Away, bool One = false);
+    public sealed record Axles(float Rear, float Front, float Half, bool Narrow, bool One = false);
 
     /// <summary>Hjulens plats i figurerna: samma mått som i art/animals/snett.py.</summary>
     private static readonly Dictionary<string, Axles> Kinds = new()
