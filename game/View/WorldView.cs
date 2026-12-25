@@ -324,7 +324,7 @@ public partial class WorldView : Node2D
     {
         var state = _match.State;
         if (snap) SyncMap(everything: true);
-        Order.Update(state, PersonById);
+        Order.Update(state, PersonById, ViewOf, _runaways.Where(r => r.Waits).Select(r => r.Position));
 
         Crowd.NextTick(state.TickCount);
         Places.NextTick(state, Mascots?.All.Where(m => m.Visible).Select(m => m.Position) ?? Enumerable.Empty<Vector2>());
@@ -513,6 +513,20 @@ public partial class WorldView : Node2D
     {
         AddRunaway(new Runaway(figure, at, null, 0, 14) { Stands = stood });
         Effects.Puff(at, 40, 0.8f, exhaust: true);
+    }
+
+    /// <summary>Cykeln som ställs på stödet medan cyklisten slåss.</summary>
+    public Runaway Park(string figure, Vector2 at, Klippdocka stood)
+    {
+        var bike = new Runaway(figure, at, null, 0, 14) { Stands = stood, Waits = true };
+        AddRunaway(bike);
+        return bike;
+    }
+
+    public void PickUp(Runaway bike)
+    {
+        _runaways.Remove(bike);
+        bike.QueueFree();
     }
 
     private void AddRunaway(Runaway r)

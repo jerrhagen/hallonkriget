@@ -121,6 +121,9 @@ public partial class Klippdocka : Node2D
     /// <summary>Handen har släppt det den höll (rörelsens "tappar"): räfsan ligger i gräset.</summary>
     public event System.Action? Dropped;
 
+    /// <summary>Handen som var tom har tagit det den ska hålla (rörelsens "verktyg_till"): räfsan från cykelns ram.</summary>
+    public event System.Action? Took;
+
     /// <summary>Samma bildruta i en rörelse som går runt: yxan tar i stammen, lien går genom gräset.</summary>
     public event System.Action? Worked;
 
@@ -230,6 +233,28 @@ public partial class Klippdocka : Node2D
         (_view, _mirrored) = (other._view, other._mirrored);
         _breadth = 0;
         QueueRedraw();
+    }
+
+    /// <summary>Blir den som sitter på den: cyklisten som ska kliva av, vänd som cykeln.</summary>
+    public void BecomeRider()
+    {
+        var child = _figure.Children[0];
+        var view = child.Views[(int)_view];
+        SetFigure(child.Figure);
+        TurnTo(view);
+    }
+
+    /// <summary>Vänder sig som den som sitter på en annan docka: cyklisten som ska upp på sin cykel.</summary>
+    public void TurnLikeRider(Klippdocka mount)
+    {
+        _mirrored = mount._mirrored;
+        TurnTo(mount._figure.Children[0].Views[(int)mount._view]);
+    }
+
+    private void TurnTo(DollView view)
+    {
+        Show(view switch { DollView.Side => _mirrored ? 4 : 0, DollView.F45 => _mirrored ? 3 : 1, DollView.Front => 2, DollView.Back => 6, _ => _mirrored ? 5 : 7 });
+        (_bound, _turned) = (_heading, 0);
     }
 
     /// <summary>Åt vilket håll nosen pekar i bilden som visas, i radianer.</summary>
@@ -420,7 +445,7 @@ public partial class Klippdocka : Node2D
     }
     private bool _happy;
 
-    /// <summary>Har inget kvar att skjuta: skeden på katapulten är tom.</summary>
+    /// <summary>Har inget kvar att skjuta: skeden på katapulten är tom. Eller så är räfsan tagen från cykelns ram.</summary>
     public bool EmptyHanded
     {
         get => _emptyHanded;
@@ -478,6 +503,7 @@ public partial class Klippdocka : Node2D
             _onceFrame += steps;
             if (_once.Hit > before && _once.Hit <= _onceFrame) EmitSignal(SignalName.Hit);
             if (_once.Drops > before && _once.Drops <= _onceFrame) Dropped?.Invoke();
+            if (_once.Tool == "" && _once.ToolUntil > before && _once.ToolUntil <= _onceFrame) Took?.Invoke();
             if (_onceFrame >= _once.Frames) _once = null;
         }
         if (_over is not null)
@@ -639,6 +665,7 @@ public partial class Klippdocka : Node2D
             DollPiece piece;
             if (mood == "" || !pieces.TryGetValue($"{slot.Name}:{mood}", out piece))
                 pieces.TryGetValue(slot.Name, out piece);
+            if (slot.Name == "rafsa" && _emptyHanded && figure == _figure) continue;
             if (slot.Name == "verktyg")
             {
                 if (frame >= motion.Drops) continue;

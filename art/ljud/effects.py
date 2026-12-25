@@ -447,6 +447,31 @@ def cykelklocka(rng, v):
     return dry(lowpass(x, 9000, SR, 1), rng, .15, .4)
 
 
+def cykelstod(rng, v):
+    """Cykeln ställs på stödet: fjädern, järnet som slår i ramen, och klockan som skallrar till av stöten."""
+    out = silence(.6)
+    a = hit("fjader", .1, SR, .1)
+    mix_in(out, unit(decay(clip("fjader", a, a + .3, SR, hp=400, fade_in=.0005, fade_out=.15, speed=(1.1, 1.25)[v]), .06)), 0, SR, .5)
+    b = hit("platslag", .3, SR, .3)
+    mix_in(out, unit(decay(clip("platslag", b, b + .3, SR, hp=350, lp=5200, fade_in=.0005, fade_out=.15, speed=(1.5, 1.7)[v]), .035)), .05, SR, .6)
+    c = hit("ringklocka_1", 1.0, SR, .1)
+    mix_in(out, unit(decay(clip("ringklocka_1", c, c + .5, SR, hp=900, fade_in=.001, fade_out=.3), .09)), .06, SR, .2)
+    return dry(fade(out, SR), rng, .12)
+
+
+def rafsa_ur(rng, v):
+    """Räfsans skaft mot cykelns ram, när den tas därifrån eller läggs tillbaka: trä mot järn, och ett litet skrap."""
+    name, speed = (("trabit_4", .95), ("trabit_3", .9))[v]
+    out = silence(.4)
+    a = hit(name, .01, SR, .01)
+    knock = unit(decay(clip(name, a, a + .2, SR, hp=180, fade_in=.0005, speed=speed), .04))
+    mix_in(out, knock, 0, SR, .8)
+    mix_in(out, knock, .075 + .02 * v, SR, .4)
+    b = hit("platslag", .3, SR, .3)
+    mix_in(out, unit(decay(clip("platslag", b, b + .2, SR, hp=500, lp=4500, fade_in=.0005, fade_out=.1, speed=1.9), .02)), .002, SR, .25)
+    return dry(fade(out, SR), rng, .1)
+
+
 def vedtra(rng, v):
     """Vedträn som dunsar i marken och rullar."""
     name, near, length = (("vedtra_1", .3, .85), ("vedtra_2", .36, .75), ("vedtra_3", .49, .85))[v]

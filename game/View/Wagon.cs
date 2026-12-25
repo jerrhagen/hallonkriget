@@ -11,6 +11,9 @@ namespace Hallonkriget.Game.View;
 /// tvära hörn, och en kärra kan inte gå åt sidan eller byta håll på fläcken. Här rundas vägen, farten växer och avtar mjukt, och
 /// bakhjulen följer efter framvagnen, så att ekipaget pekar dit det rullar.
 ///
+/// I en strid rangerar den: framåt och bakåt längs sin egen riktning, med hjulen i marken (Shunt). Den som måste vända sig på fläcken
+/// svänger runt bakhjulen, sakta.
+///
 /// Räknas en gång per tick, bara ur simuleringen, så att hjulspåren (Traces) ligger lika hos alla. PersonView ritar mitt emellan två tick.
 /// Alla punkter är på marken, som om den vore platt (Lay).
 /// </summary>
@@ -58,10 +61,27 @@ public sealed class Wagon
     private TilePoint _tile;
     private Vector2 _offset, _speed;
     private Vector2? _look;
-    private int _stood;
-    private bool _hurries, _swings;
+    private int _stood, _halted;
+    private bool _hurries, _swings, _pivots;
+
+    /// <summary>Var den har stannat, och vart den skulle när den stannade: den som har vänt sig på stället rullar inte tillbaka för det.</summary>
+    private (Vector2 At, Vector2 Goal)? _rest;
 
     public Wagon(Axles axles, float size) => (_axles, _size) = (axles, size);
+
+    public bool IsBike => _axles.One;
+
+    /// <summary>Farten just nu (pixlar per sekund).</summary>
+    public float Speed => _speed.Length();
+
+    /// <summary>Bromsar, vart den än skulle.</summary>
+    public bool Brakes { get; set; }
+
+    /// <summary>Var den står och slåss, eller null när den inte är framme.</summary>
+    public Vector2? Post { get; private set; }
+
+    /// <summary>Så långt bakom platsen ska den vara just nu: den tar sats. Noll är på den.</summary>
+    public float Backs { get; set; }
 
     /// <summary>Hur den står: var på marken, och åt vilket håll den pekar (radianer).</summary>
     public readonly record struct Pose(Vector2 At, float Heading)
@@ -97,7 +117,7 @@ public sealed class Wagon
     public void Place(Vector2 at, Vector2 way)
     {
         _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle());
-        (_speed, _offset, _swings, _look) = (Vector2.Zero, Vector2.Zero, false, null);
+        (_speed, _offset, _swings, _pivots, _look, _rest, Post) = (Vector2.Zero, Vector2.Zero, false, false, null, null, null);
         _behind.Clear();
     }
 
@@ -113,7 +133,9 @@ public sealed class Wagon
         (_first, _second) = (_second, _third);
         var (at, heading) = (_third.At, _third.Heading);
         var sim = PersonView.StandsAt(p);
-        bool goes = p.StepProgress < p.StepTotal || p.IsMoving;
+        // Den som har hejdats av en strid har ofta en väg kvar att gå, men den står still så länge
+        _halted = p.StepProgress < p.StepTotal ? 0 : _halted + 1;
+        bool goes = p.StepProgress < p.StepTotal || p.IsMoving && !(fights && _halted > 2);
         if (p.Tile != _tile)
         {
             _behind.Add(WorldView.TileCenter(p.From));
@@ -125,49 +147,90 @@ public sealed class Wagon
         // Platsen i ledet byts medan man rullar, inte med ett kliv åt sidan
         _offset = _offset.MoveToward(offset, fights ? 14 : 3 + 0.3f * _speed.Length() * Dt);
         var goal = Even(p, sim) + _offset;
+        if (_rest is { } rest && !goes && goal.DistanceTo(rest.Goal) < Slack * 2) goal = at;
+        else _rest = null;
+        if (Brakes) goal = at + _speed * 0.12f;
         var left = goal - at;
-        if (!goes && !fights && left.Length() < Slack && _speed.Length() < 12) (goal, _speed) = (at, Vector2.Zero);
+        if (!goes && !fights && left.Length() < Slack && _speed.Length() < 12)
+        {
+            _rest ??= (at, goal);
+            (goal, _speed) = (at, Vector2.Zero);
+        }
+        // Framme i striden: härifrån flyttar den sig bara dit hjulen bär. Har den kommit helt fel kör den dit. Den som har sin plats bakom
+        // sig eller åt sidan stannar där den är i stället för att köra runt i trängseln: de andra ställer sig efter den
+        bool before = left.Dot(Vector2.FromAngle(heading)) > 0.5f * left.Length();
+        if (!fights || goes || Post is { } post && post.DistanceTo(goal) > 1.2f * T) Post = null;
+        else if (Post is null && (left.Length() < 26 || left.Length() < 0.7f * T && _stood > 12 || left.Length() < 0.9f * T && !before)) Post = at;
+        if (Post is not null || _hurries && !IsBike && !goes && _rest is not null)
+        {
+            Shunt(at, heading);
+            return;
+        }
 
         float off = left.Length() > 20 ? Mathf.Abs(Mathf.AngleDifference(heading, left.Angle())) : 0;
         // Framhjulen styr och bakhjulen dras efter. Räknat från fötterna: så långt fram är de ena, och så långt är det mellan dem.
         float ahead = Mathf.Max(8, _axles.Front * _size), wheelbase = Mathf.Max(24, ahead - _axles.Rear * _size);
-        _swings = !fights && off > (_swings ? 1.0f : 1.8f);
+        _swings = off > (_swings ? 1.0f : 1.8f);
         var way = Vector2.FromAngle(heading);
-        if (fights)
+        // Målet ligger bakom: runt i en snäv sväng, inte baklänges
+        var had = _speed.Length();
+        if (_swings) _speed = Vector2.FromAngle(Turned(heading, left.Angle(), Sharpest)) * Mathf.MoveToward(had, 60, 20);
+        var moved = _swings ? _speed * Dt : Glide(at, goal) - at;
+        // Den som har kommit efter tar igen det efter hand
+        float most = had + Gathers;
+        if (_speed.Length() > most) (moved, _speed) = (moved.LimitLength(most * Dt), _speed.LimitLength(most));
+        // Hjulen går inte att vrida hur mycket som helst, men den som ska flytta sig en tvärhand får rätta till sig
+        float steer = Mathf.AngleDifference(heading, moved.Angle()), turns = Mathf.Lerp(Mathf.Pi, Sharpest, Mathf.SmoothStep(8, 28, left.Length()));
+        if (Mathf.Abs(steer) > turns)
         {
-            var moved = Glide(at, goal) - at;
-            at += moved;
-            if (moved.Length() > 0.3f && _look is null) heading = (moved + way * wheelbase).Angle();
+            float back = Mathf.Sign(steer) * turns - steer;
+            (moved, _speed) = (moved.Rotated(back), _speed.Rotated(back));
         }
-        else
-        {
-            // Målet ligger bakom: runt i en snäv sväng, inte baklänges
-            var had = _speed.Length();
-            if (_swings) _speed = Vector2.FromAngle(Turned(heading, left.Angle(), Sharpest)) * Mathf.MoveToward(had, 60, 20);
-            var moved = _swings ? _speed * Dt : Glide(at, goal) - at;
-            // Den som har kommit efter tar igen det efter hand
-            float most = had + Gathers;
-            if (_speed.Length() > most) (moved, _speed) = (moved.LimitLength(most * Dt), _speed.LimitLength(most));
-            // Hjulen går inte att vrida hur mycket som helst, men den som ska flytta sig en tvärhand får rätta till sig
-            float steer = Mathf.AngleDifference(heading, moved.Angle()), turns = Mathf.Lerp(Mathf.Pi, Sharpest, Mathf.SmoothStep(8, 28, left.Length()));
-            if (Mathf.Abs(steer) > turns)
-            {
-                float back = Mathf.Sign(steer) * turns - steer;
-                (moved, _speed) = (moved.Rotated(back), _speed.Rotated(back));
-            }
-            heading = (moved + way * wheelbase).Angle();
-            at += moved + (way - Vector2.FromAngle(heading)) * ahead;
-        }
+        heading = (moved + way * wheelbase).Angle();
+        at += moved + (way - Vector2.FromAngle(heading)) * ahead;
         Rolls = at.DistanceTo(_second.At) > 0.4f;
-        Skids = fights;
-        // Den som slåss vänder sig mot fienden, den som har stannat åt det håll gruppen ska titta
-        if (_look is { } look && (!Rolls || fights) && Mathf.Abs(Mathf.AngleDifference(heading, look.Angle())) > (_hurries ? 0.3f : 1.5f))
+        Skids = _pivots = false;
+        // Den som har stannat vänder sig åt det håll gruppen ska titta
+        if (_look is { } look && !Rolls && Mathf.Abs(Mathf.AngleDifference(heading, look.Angle())) > 1.5f)
         {
-            heading = Turned(heading, look.Angle(), _hurries && fights ? 0.8f : 0.3f);
+            heading = Turned(heading, look.Angle(), 0.3f);
             Skids = true;
         }
         _look = null;
         _third = new Pose(at, heading);
+    }
+
+    /// <summary>Så fort svänger den runt bakhjulen på fläcken (radianer per tick), och så fort kör den när den tar sats och när den kör på (pixlar per sekund).</summary>
+    private const float Pivot = 0.11f, Backward = 62, Charge = 135;
+
+    /// <summary>
+    /// På sin plats i en strid. Den rullar bara längs sin egen riktning: bakåt för att ta sats (Backs) och fram igen med full fart, och
+    /// svänger mot fienden medan den rullar. Är fienden för långt åt sidan svänger den runt bakhjulen.
+    /// </summary>
+    private void Shunt(Vector2 at, float heading)
+    {
+        var way = Vector2.FromAngle(heading);
+        float had = _speed.Dot(way), left = Post is { } post ? (post - at).Dot(way) - Backs : 0;
+        // Den bromsar mjukt när den backar, men kör på med farten uppe och stannar mot den som står i vägen
+        float wish = Mathf.Abs(left) < 3 ? 0 : left > 0 ? Charge : -Mathf.Min(Backward, Mathf.Sqrt(2 * 200 * -left));
+        float speed = Mathf.MoveToward(had, wish, wish > 0 ? 34 : had > 0 ? 90 : 16);
+        float rolled = speed * Dt;
+        if (left > 0 && rolled > left) rolled = left;
+        float off = _look is { } look ? Mathf.AngleDifference(heading, look.Angle()) : 0;
+        // Så mycket hinner framhjulen svänga den på den biten
+        float bends = Mathf.Abs(rolled) / Mathf.Max(24, (_axles.Front - _axles.Rear) * _size);
+        _pivots = Mathf.Abs(off) > (_pivots ? 0.12f : 0.5f);
+        float turned = Turned(heading, heading + off, bends + (_pivots ? Pivot : 0));
+        Skids = _pivots && Pivot > bends;
+        // Bakhjulen rullar rakt fram, och resten svänger runt dem
+        var next = Vector2.FromAngle(turned);
+        at += way * rolled + (way - next) * (_axles.Rear * _size);
+        // Den som vände sig på fläcken står rätt där den hamnade
+        if (Skids && Post is not null && Backs == 0) Post = at;
+        _speed = next * speed;
+        Rolls = Mathf.Abs(rolled) > 0.4f || _pivots;
+        _look = null;
+        _third = new Pose(at, turned);
     }
 
     /// <summary>Ett stycke mot vinkeln. Rakt om går den över framsidan, mot oss.</summary>
