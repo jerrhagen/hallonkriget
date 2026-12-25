@@ -319,7 +319,7 @@ public partial class ArmyPage : Page
             foreach (var g in chosen) Hud.Submit(type, g.Id, a?.Invoke(g) ?? 0);
         }
 
-        var attack = Add("anfall", "Anfall", "Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", () => Hud.Tools.Toggle(MapTools.Tool.Attack));
+        var attack = Add("anfall", "Anfall", Tablet.Say("Högerklicka på en fiende eller ett fiendehus, eller klicka här först.", "Högerklicka eller håll fingret på en fiende eller ett fiendehus, eller tryck här först."), () => Hud.Tools.Toggle(MapTools.Tool.Attack));
         var storm = Add("storma", "Storma", "", () =>
         {
             foreach (var g in chosen.Where(g => Hud.State.CanStorm(Hud.Me, g.Id))) Hud.Submit(CommandType.StormGroup, g.Id);
@@ -329,7 +329,7 @@ public partial class ArmyPage : Page
             c.Title("Storma").Line("Springer sista biten och slår mycket hårt en gång. Sedan är de andfådda.");
             if (storm.Disabled) c.Line(WhyNoStorm(chosen), Style.Red);
         });
-        var march = Add("ga", "Gå", "Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", () => Hud.Tools.Toggle(MapTools.Tool.March));
+        var march = Add("ga", "Gå", Tablet.Say("Högerklicka på marken. Dra för att välja åt vilket håll de ska stå.", "Högerklicka eller håll fingret på marken. Dra sedan för att välja åt vilket håll de ska stå."), () => Hud.Tools.Toggle(MapTools.Tool.March));
         Add("vand_vanster", "Vänster om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 7) % 8));
         Add("vand_hoger", "Höger om", "", () => Order(CommandType.TurnGroup, g => (Hud.Waiting.Facing(g) + 1) % 8));
         Add("halt", "Halt", "Stannar på stället.", () => Order(CommandType.HaltGroup));

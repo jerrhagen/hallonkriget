@@ -6,9 +6,22 @@ name: Export
 #
 # Jobbet svar säger hur det gick. Körningen kan bli röd fast det är grönt: GitHub har inte alltid en Mac med
 # Apple-processor ledig, och avbryter då provet efter en kvart. Därför görs tre försök, och det räcker att ett får en maskin.
+#
+# Körs det för hand görs också apk:n till en surfplatta (docs/installera.md, På en surfplatta), och den provas i en Android-emulator.
+# Den ingår inte i en utgåva, och går något fel där märks det inte på programmen.
 on:
   workflow_dispatch:
+    inputs:
+      vad:
+        description: Vad som ska byggas. Den som ska spela på en platta mot en dator behöver bägge ur samma körning
+        type: choice
+        options: [allt, datorerna, surfplattan]
+        default: allt
   workflow_call:
+    inputs:
+      vad:
+        type: string
+        default: datorerna
 
 permissions:
   contents: read
@@ -18,32 +31,14 @@ env:
 
 jobs:
   bygg:
+    if: ${{ inputs.vad != 'surfplattan' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: ./.github/actions/godot
         with:
-          dotnet-version: 8.0.x
-      - name: Hämta Godot och exportmallarna
-        run: |
-          set -e
-          bas=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION
-          curl -sSL --fail --retry 3 -o godot.zip "$bas/Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip"
-          curl -sSL --fail --retry 3 -o mallar.tpz "$bas/Godot_v${GODOT_VERSION}_mono_export_templates.tpz"
-          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
-          unzip -q mallar.tpz -d "$RUNNER_TEMP/mallar"
-          mallmapp="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}.mono"
-          mkdir -p "$mallmapp"
-          mv "$RUNNER_TEMP"/mallar/templates/* "$mallmapp/"
-          godot=$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v*_mono_linux.x86_64' | head -1)
-          chmod +x "$godot"
-          echo "GODOT=$godot" >> "$GITHUB_ENV"
-          rm godot.zip mallar.tpz
-      - name: Bygg spelets C#-kod
-        run: dotnet build game/Hallonkriget.csproj --configuration Debug
-      - name: Importera bilder och ljud
-        run: timeout 1500 "$GODOT" --headless --path game --import || true
+          version: ${{ env.GODOT_VERSION }}
       - name: Exportera
         id: exportera
         run: |
@@ -74,6 +69,46 @@ jobs:
           compression-level: 0
           overwrite: true
           if-no-files-found: error
+
+  surfplatta:
+    if: ${{ inputs.vad != 'datorerna' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+      - name: Exportera
+        id: exportera
+        # ANDROID_HOME och JAVA_HOME finns redan på GitHubs maskiner. Nyckeln görs vid bygget och kastas.
+        run: |
+          python3 tools/exportera.py android emulator
+          echo "version=$(python3 tools/utgava.py version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Hallonkriget-${{ steps.exportera.outputs.version }}-android.apk
+          path: bygge/Hallonkriget-${{ steps.exportera.outputs.version }}-android.apk
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      # GitHubs maskiner kan köra en Android-emulator i full fart (/dev/kvm), och det kan inte en molnsession. Den har en vanlig
+      # datorprocessor och ritar utan grafikkort, så provet svarar på om spelet startar och går att spela, inte på hur fort det går.
+      - name: Starta emulatorn
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --break-system-packages pillow
+          python3 tools/surfplatta_prov.py emulator
+      - name: Prova spelet
+        run: python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-*-emulator.apk prov
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: surfplatta-prov
+          path: prov/
+          overwrite: true
+          if-no-files-found: warn
 
   windows:
     needs: bygg

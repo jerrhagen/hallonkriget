@@ -8,6 +8,8 @@ name: Tester
 # - på pull requests, och på main efter en sammanslagning (två ändringar kan vara gröna var för sig
 #   men inte tillsammans)
 # - Windows är med igen: ingen kör längre testerna på en Windows-dator före en sammanslagning
+# - Linux på ARM är med för surfplattans skull: den har en sådan processor. Den kör dessutom spelets kod i Mono och inte i
+#   datorernas .NET, så där jämförs summorna ur hela matcher mellan de två
 # - en ny push avbryter en körning som inte hunnit klart på samma gren
 on:
   pull_request:
@@ -26,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +36,10 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet test --configuration Release
+      - name: Räknar Mono likadant som .NET?
+        if: ${{ matrix.os == 'ubuntu-24.04-arm' }}
+        run: |
+          dotnet publish sim.cli -c Release -r linux-arm64 --self-contained -p:UseMonoRuntime=true -o mono
+          dotnet run --project sim.cli -c Release -- prestanda summor 1 60 | tee dotnet.txt
+          ./mono/Hallonkriget.Sim.Cli prestanda summor 1 60 | tee mono.txt
+          diff dotnet.txt mono.txt

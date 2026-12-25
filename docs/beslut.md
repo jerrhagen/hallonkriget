@@ -2,6 +2,36 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Surfplattan, vad provet blev (F42)
+
+Spelet går att bygga till Android och startar där. **Ingen har kört det på en riktig platta:** det är provat i Androids emulator, som har en vanlig datorprocessor, och på en dator med `--surfplatta`. Farten på plattan vet vi alltså inget om. Vad som är gjort var, och hur man provar, står i `docs/surfplatta.md`. Hur man installerar står i `docs/installera.md`.
+
+**C# på Android** körs i Mono och inte i samma .NET som på datorn.
+
+- **Reglerna blir desamma.** Samma matcher i Mono och i .NET på samma dator, alla uppdrag och alla kartor, gav samma kontrollsummor. Testerna går nu också på en ARM-maskin i flödet Tester, med samma jämförelse där.
+- **Det går långsammare.** Ett tick tar 2,7 gånger så lång tid i Mono: 0,53 ms i medel och 14 ms som sämst, i en match med fyra gårdar i två timmar på byggdatorn. Taket är 100 ms, så också en mycket långsammare platta hinner med reglerna. Det som kan bli för mycket är bilden.
+- **Bara arm64.** Plattor från före ungefär 2017 går bort. Det finns ingen förkompilering (ReadyToRun) för Mono, så den är avstängd för Android och bara där.
+
+**Minnet** var det farligaste, för Android stänger den app som tar för mycket.
+
+- **Kartans bilder läses i halva upplösningen** på plattan. Ingen egen uppsättning bilder: Godots bildfiler har redan de mindre storlekarna i sig, och den största packas aldrig upp. Bildminnet efter en halvtimme på Hallonbacken gick från 464 till 154 MB, och i menyn från 354 till 103. Hela spelet från 1610 till 1416 MB på datorn; i emulatorn tar en gård ungefär 700.
+- På kartan syns det knappt. En skärm på elva tum med 2000 punkter visar ett hus i ungefär den storleken. Texten, gränssnittet, porträtten och berättelsen är i full upplösning.
+- **Det går att ändra** på plattan under Inställningar, Kartans bilder, och gäller nästa gång spelet startar. På datorn finns raden inte: där är det alltid fulla (`--latta-bilder` provar de lätta).
+
+**Marken var osynlig på Android.** Dess skuggare läste sjutton bilder, och en platta lovar bara sexton. På plattan ligger de nio mönstren i lager i en enda bild, och samma skuggare läser dem därifrån (`GroundPatterns.cs`). På datorn är den oförändrad, eftersom bilden ska vara lika på punkten.
+
+**Musen först.** Den fungerar som på en dator, och allt som har en tangent går att klicka på. Undantagen är genvägar: fem på en gång med skift, och H. Gränssnittet är Stort från början på plattan, så att en knapp är 8 till 10 mm.
+
+**Fingrarna blir en mus** på ett enda ställe (`Fingers.cs`): tryck, håll, dra, två fingrar, nyp. Resten av spelet vet inget om fingrar. Det är med flit det minsta: en riktig pekstyrning är ett eget gränssnitt, och listan över den står i `docs/surfplatta.md`. Jag skulle inte börja på den förrän provet har visat att plattan orkar.
+
+**Hemknappen.** Android stannar den som inte syns, också nätet. I en match mot datorn sparas spelet och står i paus. I en match mot andra gäller det som redan fanns för den som tappar nätet: de andra väntar i trettio sekunder, sedan tar datorn över gården, och den som kommer tillbaka får den igen. Provat med hemknappen mitt i en match, i tolv sekunder: samma kontrollsummor hos bägge efteråt. En platta som är **värd** och läggs undan lämnar över värdskapet på samma sätt, men låt datorn vara värd. Skärmen slocknar inte av sig själv.
+
+**Nyckeln** som apk:n är signerad med görs vid varje bygge och kastas. Repot är publikt, så den får aldrig ligga där. Priset är att en ny apk inte går att lägga över en gammal: den gamla ska bort först, och då försvinner sparade spel. Det går att slippa med en fast nyckel som ligger utanför repot (`docs/utgavor.md`). Det är Arons sak att bestämma, så inget sådant är gjort.
+
+**Utgåvan är orörd.** Flödet Export gör apk:n när någon kör det för hand. Utgåva frågar inte efter den.
+
+**Datorn är oförändrad.** `sim/`, `net/` och `data/` är inte rörda. Skärmbilder från main och från grenen är lika på varje punkt.
+
 ## 2026-12-25: Den sista balansen (F7a, tredje delen), regelversion 28
 
 Fyra saker bestämdes i slutrundan (nedan): den som följer rådgivaren ska kunna vinna, en grupp ska stanna där den ställts, småreglerna ur femte speltestet, och Hallonbackens svaga plats. Här står vad det blev och vad mätningarna gav.

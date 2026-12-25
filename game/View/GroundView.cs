@@ -50,7 +50,7 @@ public partial class GroundView : Node2D
         _props = props;
         if (relief is null) AddChild(relief = new Relief(map));
         _relief = relief;
-        var material = new ShaderMaterial { Shader = Pictures.Shader("mark") };
+        var material = GroundPatterns.Material();
         material.SetShaderParameter("falt_a", field.Texture(0));
         material.SetShaderParameter("falt_b", field.Texture(1));
         material.SetShaderParameter("falt_c", field.Texture(2));
@@ -59,8 +59,6 @@ public partial class GroundView : Node2D
         material.SetShaderParameter("forskjutning", field.Shift);
         material.SetShaderParameter("malat", Painted);
         material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
-        foreach (var name in new[] { "gras", "ang", "skog", "myr", "vatten", "grus", "sten", "berg", "jord" })
-            material.SetShaderParameter(name, Pictures.Get($"res://art/terrain/mark_{name}@2x.png"));
         // Ytan som shadern målar på: ett nät som följer höjderna, lite större än kartan så att färgen kan sluta ojämnt.
         _material = material;
         _heights = ImageTexture.CreateFromImage(_relief.HeightImage());
