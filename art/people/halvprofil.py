@@ -69,7 +69,6 @@ ORDNING = {
     "f45": {
         "": [*STANG, "armB_o", "armB_u", *BAKTILL, *BENEN, *KROPPEN, "huvud", "hatt", "andra", "over", "verktyg", "armF_o", "armF_u"],
         "bar": [*STANG, "armB_o", *BAKTILL, *BENEN, *KROPPEN, "armB_u", "huvud", "hatt", "andra", "over", "verktyg", "armF_o", "armF_u"],
-        "vapen": [*STANG, *BAKTILL, *BENEN, *KROPPEN, "armB_o", "huvud", "hatt", "over", "verktyg", "armB_u", "andra", "armF_o", "armF_u"],
     },
     "b45": {
         "": ["andra", "verktyg", "armB_o", "armB_u", *BENEN, *KROPPEN, "huvud", "hatt", "armF_o", "armF_u", "over", *BAKTILL, *STANG],
@@ -80,12 +79,12 @@ ORDNING = {
 }
 
 
-def _handens_plats(m: Matt, hall: str, s: str) -> float:
+def _handens_plats(m: Matt, hall: str, s: str, vy: str) -> float:
     """Hur långt ut från kroppens mitt handen är, åt sin egen sida."""
     if hall == "bar" and m.namn == "pyssling":
         return m.axelbredd * 0.5            # i remmarna
     if hall == "vapen":
-        return 7 if s == "F" else -3        # båda om samma skaft
+        return 7 if s == "F" else -3 if vy == "f45" else -9        # båda om samma skaft, som lutar olika (sida här nedanför)
     if hall == "axel" and s == "F":
         return m.axel_dx * 0.75
     return m.axel_dx + 1.5
@@ -125,7 +124,7 @@ def ur_sidan(rita, m: Matt, hall: str):
             bort = q.b[f"arm{s}_o"][1] - m.axel[0]
             verktyg = "verktyg" if s == "F" else "andra"
             (ax, ay), (bx, by), (gx, gy) = q.punkt(f"arm{s}_o"), q.punkt(f"arm{s}_u"), q.punkt(verktyg)
-            ut = _handens_plats(m, hall, s)
+            ut = _handens_plats(m, hall, s, vy)
             fast = hall == "vapen"
             axel = bild(vy, ax - bort, d * m.axel_dx, ay, AXEL)
             arm = bild(vy, bx - (bort / 2 if fast else bort), d * ((m.axel_dx + ut) / 2 + 2), by, AXEL)
@@ -134,7 +133,7 @@ def ur_sidan(rita, m: Matt, hall: str):
             _lem(p, f"arm{s}_u", arm, hand, m.arm[1] + m.hand * 0.55)
             # Skaftet pekar dit det pekar från sidan, och lite åt den sida handen är
             v = math.radians(q.global_vridning(verktyg))
-            sida = {"vapen": 0.17, "axel": 0.10}.get(hall, 0) if s == "F" else 0
+            sida = {"vapen": -0.34 if vy == "f45" else 0.12, "axel": 0.10}.get(hall, 0) if s == "F" else 0
             x, y = bild(vy, math.sin(v), sida, -math.cos(v), AXEL)
             _satt(p, verktyg, *hand, math.degrees(math.atan2(x, -y)), 0.92, min(1, math.hypot(x, y) + 0.04))
     return snett
@@ -264,7 +263,7 @@ def kropp(c: Duk, m: Matt, d: Drakt, vy: str, hud: str = HUD) -> None:
                 c.strek([(x, y), (x + s * 3.4, y - 3), (x + s * 3.8, y + 0.6), (x, y + 0.6)], 1.2, "#8a6f42")
     if d.knappar and framme:
         for q in (0.18, 0.33, 0.48):
-            c.dot(bal.punkt(vy, 4, t + h * q)[0] - 0.6, t + h * q + 0.8, 1.15, color=d.knappar)
+            c.dot(bal.punkt(vy, 4, t + h * q)[0] - 1.4, t + h * q + 0.8, 1.15, color=d.knappar)
     if d.lapp:
         x, y = (bal.punkt(vy, 52, t + h * 0.82)[0], t + h * 0.82) if framme else (bal.punkt(vy, 150, t + h * 0.78)[0], t + h * 0.78)
         s = 0.8 if m.namn == "pyssling" and m.r <= 14.8 else 1.0

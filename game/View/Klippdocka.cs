@@ -162,6 +162,11 @@ public partial class Klippdocka : Node2D
             Aim(direction);
             return;
         }
+        if (_figure.EightWays)
+        {
+            Head(direction);
+            return;
+        }
         float steep = !Turns ? 1.2f : _view == DollView.Side ? 1.3f : 0.9f;
         bool vertical = Mathf.Abs(direction.Y) > Mathf.Abs(direction.X) * steep;
         var view = !vertical ? DollView.Side : direction.Y > 0 ? DollView.Front : DollView.Back;
@@ -189,9 +194,46 @@ public partial class Klippdocka : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Hållen i kompassen, medurs från höger: höger, snett ner åt höger, ner, och så vidare. _heading är det som syns och _bound det hen vänder sig till.</summary>
+    private int _heading, _bound;
+    private float _turned;
+
+    /// <summary>Så lång tid ett åttondels varv tar, i sekunder: en vändning syns som en vändning och inte som ett byte.</summary>
+    private const float EighthTurn = 0.055f;
+
+    /// <summary>Det av de åtta hållen som är närmast riktningen. Hen byter först när det är tydligt närmare ett annat.</summary>
+    private void Head(Vector2 way)
+    {
+        float turn = Mathf.Wrap(way.Angle() * 4 / Mathf.Pi - _bound, -4, 4);
+        if (Mathf.Abs(turn) > 0.6f) _bound = Mathf.PosMod(_bound + Mathf.RoundToInt(turn), 8);
+        if (Plain || !OnScreen || _drawnFrame < 0) Show(_bound);
+    }
+
+    private void TurnABit(float seconds)
+    {
+        if (_heading == _bound) return;
+        _turned += seconds;
+        if (_turned < EighthTurn && OnScreen) return;
+        _turned = 0;
+        int left = Mathf.PosMod(_bound - _heading, 8);
+        // Rakt om går hen med ansiktet mot oss.
+        int step = left < 4 || left == 4 && _heading < 4 ? 1 : -1;
+        Show(OnScreen ? Mathf.PosMod(_heading + step, 8) : _bound);
+    }
+
+    private void Show(int heading)
+    {
+        _heading = heading;
+        _view = heading switch { 0 or 4 => DollView.Side, 1 or 3 => DollView.F45, 2 => DollView.Front, 6 => DollView.Back, _ => DollView.B45 };
+        // Rakt mot oss och rakt ifrån oss är hen vänd som hen var.
+        if (heading is not (2 or 6)) _mirrored = heading is > 2 and < 6;
+        QueueRedraw();
+    }
+
     /// <summary>Visar samma sida som en annan docka av samma figur.</summary>
     public void FaceLike(Klippdocka other)
     {
+        (_heading, _bound) = (other._heading, other._bound);
         (_view, _mirrored) = (other._view, other._mirrored);
         (_from, _goal, _via, _turn) = (new Facing(_view, _mirrored), new Facing(_view, _mirrored), null, 1);
         QueueRedraw();
@@ -468,6 +510,7 @@ public partial class Klippdocka : Node2D
     public void Advance(float seconds, float distance)
     {
         _clock += seconds * Fps;
+        TurnABit(seconds);
         if (_turn < 1)
         {
             _turn = OnScreen ? Mathf.Min(1, _turn + seconds / TurnTime) : 1;
@@ -623,7 +666,7 @@ public partial class Klippdocka : Node2D
         }
 
         string mood = over is { Mood: not "" } && weight > 0.5f ? over.Mood : motion.Mood != "" ? motion.Mood : _slump > 0 ? "ledsen" : _happy && figure == _figure ? "lycklig" : "";
-        foreach (var slot in bones.Slots)
+        foreach (var slot in motion.Slots[view] ?? bones.Slots)
         {
             // Armen i en gest framför ansiktet ritas sist.
             if (inFront != "" && slot.Name.StartsWith("arm") && inFront.Contains(slot.Name[3])) continue;
