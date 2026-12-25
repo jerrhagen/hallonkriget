@@ -1,5 +1,5 @@
 {
-  "_kommentar": "Snabbstart: gården som står färdig från första sekunden, ungefär det en van spelare har vid minut 20 i en vanlig match, med mer i förråden. Ett läger per nyckel. people: folket från start i stället för start_people i buildings.json; arbetarna till husen kommer med husen och räknas inte här. stock: förrådet i stugan. houses: husen i den ordning de ställs ut, av samma kod som datorn använder, med en upptrampad stig till stugan. stock i ett hus är det som ligger färdigt där (i boden förrådet), in det som ligger inne. recipe: receptets nummer. buy och pay: bytet som Lanthandeln börjar med. Sist står det som skiljer lägren åt, som i en vanlig match (start.json): Torpets höns och rosteri, Storgårdens ko och mjölkpall. Husen räknas av mot datorns byggordning (ai/dator.json). Lägren får lika mycket, men Torpet har två bärare färre: pysslingarna går fortare, och med lika många var gården klar för anfall så tidigt att den vann sex matcher av tio.",
+  "_kommentar": "Snabbstart: gården som står färdig från första sekunden, ungefär det en van spelare har vid minut 20 i en vanlig match, med mer i förråden. Ett läger per nyckel. people: folket från start i stället för start_people i buildings.json; arbetarna till husen kommer med husen och räknas inte här. stock: förrådet i stugan. houses: husen i den ordning de ställs ut, av samma kod som datorn använder, med en upptrampad stig till stugan. stock i ett hus är det som ligger färdigt där (i boden förrådet), in det som ligger inne. recipe: receptets nummer. buy och pay: bytet som Lanthandeln börjar med. Sist står det som skiljer lägren åt, som i en vanlig match (start.json): Torpets höns och rosteri, Storgårdens ko och mjölkpall. Husen räknas av mot datorns byggordning (ai/dator.json). Lägren får lika mycket, utom på två ställen. Torpet har två bärare färre: pysslingarna går fortare, och med lika många var gården klar för anfall så tidigt att den vann sex matcher av tio. Storgården har fyra gäss i boden: hönsen i Torpets hönshus blir soldater, men det blir inte kon, och utan gässen vann Torpet 57 av hundra.",
   "torpet": {
     "people": { "barare": 12, "hantlangare": 4 },
     "stock": { "brador": 12, "sten": 10, "ved": 6, "kaffe": 6, "verktyg": 5 },
@@ -36,7 +36,7 @@
       { "build": "stenrojarboden", "stock": { "sten": 2 } },
       { "build": "vedboden", "in": { "timmer": 3 }, "stock": { "ved": 2 } },
       { "build": "skogshuggarkojan", "stock": { "timmer": 2 } },
-      { "build": "boden", "stock": { "brador": 30, "sten": 20, "ved": 15, "timmer": 5, "knackebrod": 10, "abborre": 5, "kaffe": 12, "verktyg": 10 } },
+      { "build": "boden", "stock": { "brador": 30, "sten": 20, "ved": 15, "timmer": 5, "knackebrod": 10, "abborre": 5, "kaffe": 12, "verktyg": 10, "gas": 4 } },
       { "build": "lanthandeln", "in": { "ved": 4 }, "buy": "kaffe", "pay": "ved" },
       { "build": "lillstugan" },
       { "build": "akern", "stock": { "sad": 2 } },
