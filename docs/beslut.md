@@ -16,14 +16,14 @@ Speltestet står i `docs/speltest.md` (sjätte omgången) och dagboken i `docs/g
   Den som vill jaga använder knappen Anfall. Utanför snåret är högerklicket som förut.
 - **Rådgivaren ber om en kaffepyssling till när man är fler än tio** (`under_vapen` i `data/radgivare.json`). En räcker till tio, och det fick man veta när rasten redan var slut. Samma nybörjare:
 
-| 400 matcher per ruta, normal | Förut | Med rådet |
+| Normal | Förut | Med rådet |
 |---|---|---|
-| Grannarna | 46,8 % | 52,5 % |
-| Skogstjärnen | 33,3 % | 35,3 % |
+| Grannarna, 400 matcher | 46,8 % | 52,5 % |
+| Skogstjärnen, 1 000 matcher | 35,8 % | 35,6 % |
 
-  Skillnaden kan vara tur, och den finns bara hos Torpet (39 till 47,5 procent på Skogstjärnen; Storgården 27,5 till 23). Rådet får stå kvar för att det svarar på något som hände mig i tre av fem matcher, inte för siffrornas skull.
+  Det syns alltså knappt i siffrorna: ingenting på Skogstjärnen (Torpet 43 till 45,8 procent, Storgården 28,6 till 25,4), och på Grannarna kan det vara tur. Rådet får stå kvar för att det svarar på något som hände mig i tre av fem matcher och inte skadar, inte för siffrornas skull.
 
-- **Ett råd om en snickarbod till är prövat och borttaget.** Rekryter väntade på räfsor medan brädorna låg i hög i tre av mina matcher, men nybörjaren vann lika ofta med rådet som utan (46,8 mot 46,8 och 33,8 mot 33,3 procent, 400 matcher per karta). Ett råd som inte hjälper är bara prat.
+- **Ett råd om en snickarbod till är prövat och borttaget.** Rekryter väntade på räfsor medan brädorna låg i hög i tre av mina matcher, men nybörjaren vann lika ofta med rådet som utan (46,8 mot 46,8 och 33,8 mot 33,3 procent, 400 matcher per karta). Ett råd som kostar brädor och inte ger något ska inte ges.
 - **Logen tjatar inte om rekryter som är tingade.** Står det redan så många beställningar att högst en rekryt är ledig säger rådgivaren inget om att beställa.
 - **Stigverktyget går fram till dörren** när det fattas några få rutor, högst sex (`sim/Advice/Roads.cs`). Tre omgångar i rad har stigen slutat en ruta för kort.
 - **Berättaren säger när klockan vid snåret börjar gå**, åt vilket håll den går, och slutets kamera visar dem som står kvar i snåret i stället för mitten av ringen.

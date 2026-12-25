@@ -391,7 +391,7 @@ Allt är spelat på regelversion 28. Rättningarna gjordes efter hand: de tre f�
 
 Med de två rättningarna vann jag Skogstjärnen på lätt med samma gård, 25 minuter fortare.
 
-Det var fem matcher. En låtsad nybörjare som gör som rådgivaren säger har spelat 800 med de nya råden, på normal: 52,5 procent vunna på Grannarna och 35,3 på Skogstjärnen (46,8 och 33,3 före rättningarna; skillnaden är inte större än att den kan vara tur). Skogstjärnen ligger alltså just över målet en tredjedel, men **olika för lägren: Torpet vinner 47,5 procent där och Storgården 23**.
+Det var fem matcher. En låtsad nybörjare som gör som rådgivaren säger har spelat 1 400 med de nya råden, på normal: 52,5 procent vunna på Grannarna (400 matcher) och 35,6 på Skogstjärnen (1 000). Före rättningarna var det 46,8 och 35,8, så råden har inte ändrat hur ofta den låtsade nybörjaren vinner mer än att det kan vara tur. Skogstjärnen ligger alltså just över målet en tredjedel, men **olika för lägren: Torpet vinner 45,8 procent där och Storgården 25,4**.
 
 ## Är det roligt vid minut 20?
 
