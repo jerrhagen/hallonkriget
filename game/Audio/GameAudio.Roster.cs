@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim.People;
@@ -88,7 +89,7 @@ public partial class GameAudio
     /// och sedan är det klart: resten av gruppen gör gesten utan ljud.
     /// </summary>
     private const double CryGap = 5, CheerApart = 0.9, CheersFor = 20;
-    private const int MostCheers = 2, Several = 4;
+    private const int MostCheers = 2, Several = 3, Beside = 2;
     private const float SecondCheer = 4;
 
     private double _lastCry = -CryGap, _lastCheer = -CheersFor, _cheersFrom = -CheersFor;
@@ -101,15 +102,15 @@ public partial class GameAudio
         if (audio.Shout(Voices.Sound(world.Match.State, p, VoiceMood.Startled), at, 0, Voices.PitchOf(p))) audio._lastCry = audio._clock;
     }
 
-    /// <summary>Någon har vunnit och jublar: några stycken om det är en grupp som gör det, och annars en ensam.</summary>
+    /// <summary>Någon har vunnit och jublar: några stycken om det står flera av de egna just där, och annars en ensam.</summary>
     public static void Cheer(Person p, Vector2 at)
     {
         if (Instance is not { _voicesOn: true } audio || World is not { } world) return;
         if (audio._clock - audio._cheersFrom >= CheersFor) audio._cheers = 0;
         if (audio._cheers >= MostCheers || audio._clock - audio._lastCheer < CheerApart) return;
         int with = 0;
-        foreach (var g in world.Match.State.Groups)
-            if (g.Id == p.Group) with = g.Members.Count;
+        foreach (var o in world.Match.State.People)
+            if (o.Owner == p.Owner && o.Unit >= 0 && Math.Max(Math.Abs(o.Tile.X - p.Tile.X), Math.Abs(o.Tile.Y - p.Tile.Y)) <= Beside) with++;
         if (!audio.Shout(with >= Several && audio._cheers == 0 ? "hurra" : "hurra_ensam", at, audio._cheers * SecondCheer, Voices.PitchOf(p))) return;
         if (audio._cheers++ == 0) audio._cheersFrom = audio._clock;
         audio._lastCheer = audio._clock;
