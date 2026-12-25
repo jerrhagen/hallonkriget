@@ -2,7 +2,7 @@
   "_kommentar": "Lanthandelns priser, designdokumentet (Kaffeekonomin och lanthandeln). Varje rad i pay är ett sätt att betala för en av varan. Spelaren väljer vad som köps och med vad.",
   "seconds": 12,
   "_enough": "Ligger så många färdiga på gården köper handlaren inga fler. per_soldier: så många till för varje man i armén och varje rekryt, som ska ha kaffe på rasten. leave: så mycket av betalningen lämnar han kvar åt de andra husen som använder den. turns: det han turas om att köpa, det som är knappast mot enough först.",
-  "enough": { "kaffe": 20, "verktyg": 5, "bensin": 12 },
+  "enough": { "kaffe": 40, "verktyg": 5, "bensin": 12 },
   "per_soldier": { "kaffe": 1 },
   "leave": { "ved": 4 },
   "turns": ["verktyg", "kaffe"],
