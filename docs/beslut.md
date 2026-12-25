@@ -2,6 +2,89 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Vinden och röken (F38)
+
+Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom alltid från vänster. Nu har den ett väder, och mer följer den (`game/View/Wind.cs`, `game/Shaders/vind.gdshaderinc`). Bara vy: `sim/`, `net/` och `data/` är orörda.
+
+**Vinden.**
+
+- **Styrkan** följer klockan (mest mitt på eftermiddagen, nästan inget efter nio på kvällen), dagen (en dag blåser det mer än en annan) och vädret. Under timmen före en skur går den från omkring 0,6 till 1, i takt med att fåglarna tystnar, och i regnet lägger den sig lite. Allt räknas ur matchens frö och klocka, så alla i samma match har samma vind och inget sparas.
+- **Hållet** är från vänster två dagar av tre och från höger den tredje, lite snett, aldrig rakt mot den som tittar: då syns det inte i en bild från sidan. Den vänder på natten, när den är för svag för att det ska märkas.
+- **Byarna** är fyra långa vågor som driver med vinden, sju till tjugo rutor. Genom säden och det höga gräset går dessutom en kortare krusning, så att vågorna syns vandra över fältet. I den låga ängen målar byn ljusa drag i gräset. Marken själv flyttas aldrig: rör sig den ser det ut som att gården gungar.
+- **Träden** står med stammen och rör sig i kronan. Tvätten och flaggorna blåser åt rätt håll, och en flagga hänger i lä och svänger runt sin stång när vinden vänder. Tuppen på hönshuset pekar mot vinden. Regnet lutar med den, och molnen driver åt samma håll.
+- **Folk, hus och markeringar rör sig inte i vinden.** Gruppernas fanor hänger aldrig, för dem ska man kunna läsa.
+- **Ljudet** har samma styrka som det som syns, och en by som går genom bildens mitt hörs.
+
+**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Avgaserna och krutröken ritas i samma stil. Fyra utföranden finns, bakom `--rok=`:
+
+- **a, puffarna:** de gamla, men täta vid skorstenen och spruckna i flagor högst upp i stället för genomskinliga.
+- **b, bolmarna:** en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut.
+- **c, laveringen:** en fläck som har fått flyta ut i papperet, med mörkare kant där den torkat.
+- **d, penseldragen:** två ljusa drag som slingrar kring varandra och ett smalt streck bläck.
+
+**b är förvalet** tills Aron har valt. Allt annat på kartan har tuschkontur och täckande färg: med b ser röken ut att vara ritad av samma hand, och röken på traktorn och Ångpiskan är redan målad så. Den syns bäst på det avstånd man spelar på, i alla ljus, och den har ingen genomskinlighet i lager, som är det som får rök att se ut som en effekt. När han har valt tas de andra bort ur `Smoke.cs` och `art/effects/rok.py`, och `--rok` med dem.
+
+## 2026-12-25: Röster utan ord, och musikens varianter (F40)
+
+Bara ljud: `sim/`, `net/` och `data/` är orörda. Rösterna är ett prov som Aron ska lyssna på. De är på från början och stängs av med Röster i inställningarna, och då låter det som förut.
+
+**Rösterna**
+
+- **De är inspelade människor.** Hummandena är ur MoTT, ett forskningsmaterial med det man säger medan någon annan pratar ("mm", "mhm", "hm", en suck), CC BY 4.0. Frustningarna, harklingarna och ett brummande är ur FSD50K, CC0. Visslingarna är ur ett försök på Zenodo där folk härmade melodier, CC0. Ingenting är talsyntes.
+- **De är omstämda:** en mindre kropp för Torpets pysslingar, en större för Storgårdens bönder. Storgårdens två män är samma person i två storlekar, och alla frustningar är en och samma man. Hur står i `art/ljud/voices.py`.
+- **Torpet har tre röster, Storgården fyra** (två män och två kvinnor). Torpets är låga, korta och frustande. Storgårdens är bredare och hummar i två toner. Algot har den lägsta rösten på Torpet och Holger den bredaste på Storgården.
+- **Var och en har samma röst hela matchen.** Den räknas ur personens nummer, som namnet, och tonen ligger lite olika för två som delar röst.
+- **Tre slags svar:** vald, en order, och muttrande. Den muttrar som är hungrig, väntar på en plats vid bordet, går hem för dagen eller har slut på det hen arbetar med, och den som blir klickad på en femte gång i rad.
+- **Någon muttrar av sig själv** när något just har tagit slut i ett hus i bild, svagt och högst var fyrtionde sekund, aldrig under en strid.
+- **Bara en mun åt gången.** Medan någon svarar, och en tredjedels sekund till, hörs träskorna eller skaften i stället, som förut. Alla varianter av ett svar hörs innan något kommer igen.
+- **En grupp svarar när den väljs,** inte bara när den får en order. Den soldat man klickar på är den som svarar.
+- **Djuren är som förut:** Sixten, Major, hönsen, gässen, suggorna, Rosa och Brunte. Cykelkåren plingar på en order och hummar när den väljs.
+- **"Ingen talar" i F31** gäller inte längre. Orden står fortfarande bara i panelen.
+
+**Musiken**
+
+- **Gårdens fem låtar har fått två dräkter till var, och natten en egen uppsättning av fyra.** Gitarr, flöjt och klarinett är nya bredvid fiolen, dragspelet och de andra. Samma melodier och tonarter, repriserna i annan ordning (`art/ljud/variations.py`).
+- **Alla fem låtarna spelas innan någon kommer igen,** och då i nästa dräkt (`game/Audio/TuneOrder.cs`). Med pauserna går det nästan en timme innan samma inspelning hörs igen, mot en knapp tjugo minuter förut.
+- **Natten** räknas från kvart över åtta på kvällen till halv tre på spelets klocka. Då är låtarna långsammare och glesare, 4 dB svagare och med längre pauser. Den som har valt dagsljus jämt hör dagens musik jämt.
+- **Marschen** kom tillbaka som enda låt så fort det fanns en armé, resten av matchen. Nu spelas den när armén samlas och sedan var fjärde gång.
+- **Stridens och snårets musik** är orörd.
+
+**Vad det kostar:** musiken går från 12 till 27 MB och rösterna tar 7,5 MB.
+
+## 2026-12-25: Cyklarna, ekipagen och djuren i strid (F37)
+
+Aron såg att cyklisterna slogs från sadeln genom att studsa fram och tillbaka, och att spåren tog slut där striden började. Båda hade samma orsak: på sin plats i striden sköts alla figurer fram och tillbaka av samma kod, som är gjord för folk som tar ett steg i slaget. Ett hjul kan inte det, och därför ritades inga spår då. Bara vyn är ändrad.
+
+**Cykelkåren.** Räfsan fälls när stormningen börjar, och den första stöten görs från sadeln i full fart. Sedan kliver cyklisten av (`game/View/PersonView.Cykel.cs`):
+
+- Den som har räfsan fälld hoppar av med den i handen. Den som kom cyklande utan att storma ställer cykeln på stödet och tar räfsan från ramen. Det tar en knapp sekund respektive drygt en.
+- Till fots är hen en räfsa bland de andra: samma ansats, slag, träff och parering, i alla fem vyerna. Slår reglerna medan hen kliver av kommer slaget när hen står på marken.
+- Cykeln står kvar på stödet där den lämnades, och ingen ställer sig i den. När ingen fiende är inom tre rutor och det har varit lugnt i ett par sekunder, eller när gruppen får order att gå, springer hen till cykeln, lägger räfsan på ramen och sitter upp.
+- Den som blir slagen slänger räfsan och går hem till fots. Cykeln står kvar en stund och bleknar bort, som traktorn och katapulten gör. Den som ger upp i sadeln kliver av först. Den lämnas hellre än leds hem: den som går hem ser likadan ut som alla andra slagna, och det läses på håll.
+
+**Spåren** följer hjulen ända in i striden och ut igen. Den som står still, svänger runt på fläcken eller har klivit av lämnar inga. De räknas som förut en gång per tick ur simuleringen, och provet ger samma summa med kameran nära, långt borta och i 60 bilder i sekunden.
+
+**De andra.** Provet `--studs` räknar hur ofta någon byter håll medan hen slåss, i vändningar per sekund:
+
+| | Förut | Nu | Före | Efter |
+|---|---|---|---|---|
+| Traktorn | Knuffades fram och tillbaka i varje slag | Står emot med bakhjulen spinnande och nosen som lyfter. Var tredje stöt backar den, om det är fritt bakom, och kör på med fart | 1,26 | 0,23 |
+| Höskrindan | Gled fram och tillbaka medan pojkarna sköt | Står still. Pojkarna skjuter, och hästen står | 0,80 | 0,04 |
+| Ångpiskan | Gled fram i varje slag | Står still med pannan i gång. Piskan gör arbetet, och mellan slagen snurrar den sakta | 1,10 | 0,05 |
+| Vedkatapulten | Gled åt sidan i trängseln | Står där den hejdades, vänd mot dem som kommer | – | – |
+| Rosa | Gled mot fienden i varje stöt | Står på sina fyra ben, stångas med huvudet och krafsar i marken mellan stötarna | 1,00 | 0,00 |
+| Fläskkavalleriet | Gled som Rosa | Suggan buffar med trynet och bökar emellan, och ryttaren har lansen fälld | 0,56 | 0,18 |
+| Hönsen | For rakt in och ut | Springer runt den de retar, kastar ägg och nyper när äggen är slut | 0,68 | 0,38 |
+| Gässen | Tog språng fram och tillbaka | Står med sträckt hals och väser, och hugger med näbben | 0,96 | 0,28 |
+
+Cykelkåren går från 0,80 till ungefär detsamma, för nu tar de fotfolkets steg i slaget, och fotfolket ligger på 0,8–1,0. Vedkatapulten byter inte håll så ofta att provet säger något.
+
+**Ljudet:** stödet som fälls ut med en liten skräll i ringklockan, och räfsans skaft mot ramen när den tas och läggs tillbaka. Den som slåss till fots ringer inte i klockan.
+
+Bild: `docs/stilprov/f37-strid.jpg`.
+
+**Det som inte är perfekt:** i en trång strid står cyklar och folk ibland framför varandra. Hönsen är så många på så liten yta att de fortfarande täcker varandra.
+
 ## 2026-12-25: Djuren åt åtta håll (F36, andra delen)
 
 Nu vrider sig allt som går på kartan på samma sätt. Sixten, Major och vakthunden, höns, gäss, grisar, suggor, kor och får, hönschocktruppen, gässen, fläskkavalleriet och Rosa med sina ryttare, och rådjuren har fått vyerna snett framifrån och snett bakifrån. Bild: `docs/stilprov/f36-djuren.jpg`.
@@ -197,11 +280,37 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Ljudet hör till bilden, inte till uträkningen.** Simuleringen räknar ett slag en stund innan det syns ta. Därför säger vyn till själv, på platsen och i den bildruta där slaget tar, fällan slår igen, plankan landar eller kråkan lyfter (`GameAudio.Hear` i `game/Audio/GameAudio.Vyn.cs`). `MatchListener` hör det som bara simuleringen vet: ett färdigt hus, ett hus som tas, snårets klocka, vem som arbetar.
 - **Tre larm, och de går att skilja åt utan att titta.** Vällingklockan ringer ivrigt när någon står vid dörren till ditt hus. En väggklocka slår ett ljust slag när snårets klocka börjar gå för dig och två mörka när den går för grannen, och den tickar den sista minuten. Koskällan är som förut rådgivarens varning. Den väntar sex sekunder om vällingklockan just har ringt, och Rosa har därför ingen skälla.
 - **En stor strid blir tät, inte hög.** Slagen delar ett utrymme: med många som slåss hörs fyra eller fem i sekunden, upp till sju dB svagare.
-- **Ingen talar.** Den man klickar på tar ett par steg i träskor, och en grupp som får order svarar med skaften i marken eller sitt eget läte. En röst är rolig två gånger och hörs två hundra.
+- **Ingen talar.** (Ändrat i F40: de hummar nu, fortfarande utan ord.) Den man klickar på tar ett par steg i träskor, och en grupp som får order svarar med skaften i marken eller sitt eget läte. En röst är rolig två gånger och hörs två hundra.
 - **Bakgrunden följer ljuset i bilden,** inte spelets klocka, så den som har valt dagsljus jämt hör dagen jämt. Regnet tystar fåglar, syrsor och gök.
 - **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
+## 2026-12-25: Ett prov på Android (F42)
+
+Aron skrev att familjen är fyra men har två datorer, och frågade hur mycket arbete det är att få spelet att gå på en platta (en Lenovo Tab P11 Plus), om gränssnittet och styrningen behöver anpassas, om det går att bygga och installera, och om flerspelarläget fungerar mellan enheter. Svaret från den styrande sessionen, och det som görs:
+
+- **Först ett prov, inte en utgåva.** En apk som startar och går att spela med en Bluetooth-mus, så att vi vet om plattan orkar innan något läggs på pekstyrning. Den första utgåvan för Windows, Mac och Linux väntar inte på det.
+- **Det som är osäkert** är C# på Android (experimentellt i Godot 4.4), bildminnet (omkring 535 MB i en dator) och farten. Ingen kan prova på en riktig platta från en molnsession: Aron installerar och berättar.
+- **Datorn ändras inte.** Allt som är för plattan ligger bakom plattformen eller en inställning, och kontrollsummorna är desamma.
+- **Flerspelarläget** ska gå mellan platta och dator: plattan som gäst hos en värd på en dator i samma hem. Testerna körs också på en ARM-maskin, så att kontrollsummorna är bevisat lika där.
+- Miljön `hallonkriget` har fått `dl.google.com` tillagt, där Androids byggverktyg hämtas. Aron godkände det.
+
+## Arons beslut 25 december 2026: liv i bilden och ljudet (F38–F41)
+
+Aron frågade efter idéer som gör grafiken, upplevelsen, effekterna, animationerna och ljudet bättre utan att ändra något i hur spelet fungerar. Av den styrande sessionens förslag ville han ha alla utom ett: "Angående dina idéer så vill jag ha alla, utom den med ceremonier som jag tycker verkar onödig." Taklagskransen görs alltså inte. Han lade till två egna:
+
+- **Stridens egna rörelser.** "om man kan få in lite mer speciella 'moves' i striderna? Inte som gör något annorlunda rent funktionellt, utan bara rent estetiskt, att någon ibland svingar sina vapen på ett annat sätt, gör en volt, snurrar runt sin räfsa, fintar lite etc, gärna lite humoristiskt, så att det ser mer levande ut."
+- **Röken.** "röken ur skorstenar, den är ganska bra, men skulle den gå att få ännu bättre? Den ska ju dels se ut som rök, men också passa in i stilen så jag vet inte riktigt hur jag själv tänker mig att den ska se ut för att vara perfekt." Han får därför välja mellan varianter i film.
+
+Allt är bara vy och ljud: reglerna, kontrollsummorna och det som spelaren kan göra är orört. Stegen:
+
+- **F38 Vinden och röken.** En vind som går över kartan i byar: gräset, säden, träden, tvätten, flaggorna och röken följer den, och den tar i före regnet som ljudet redan gör. Röken i tre eller fyra utföranden att välja mellan.
+- **F39 Stridens egna rörelser, och folk som märker vad som händer.** Ibland ett annat slag, en snurr med räfsan, en fint eller ett snubblande, sällan nog att vara en överraskning och aldrig så att ett slag syns på fel ställe. Och folket reagerar på regnet, ett färdigt hus, en strid intill och en seger.
+- **F40 Röster utan ord, och musikens varianter.** Korta läten när man väljer någon eller ger en order, olika för Torpet och Storgården, först som ett prov i film. Fler varianter av den lugna musiken.
+- **F41 Vädrets ögonblick, natten, vattnet och menyerna.** Åska, regnbåge och mark som torkar; nattfjärilar och fladdrande fönsterljus; vass, ringar och himlens ton i vattnet; sidor som bläddras mellan meny, match och tidning.
+
+Det som ska undvikas står kvar: glöd, partiklar och skakande kamera av det slag som bryter tusch och akvarell eller skymmer det spelaren behöver se.
 
 ## Arons synpunkt 25 december 2026: cyklarna i strid (F37)
 

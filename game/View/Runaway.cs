@@ -5,6 +5,7 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Någon som simuleringen redan har tagit bort: gåsen eller hönan som springer hem, suggan utan ryttare,
 /// och traktorn eller katapulten som blir stående. Bara ett efterspel; bleknar bort efter några sekunder.
+/// Och cykeln som står på stödet medan cyklisten slåss (Waits): den står kvar tills hen tar den eller lämnar den.
 /// </summary>
 public partial class Runaway : Node2D
 {
@@ -38,9 +39,24 @@ public partial class Runaway : Node2D
         }
     }
 
+    /// <summary>Någon kommer tillbaka till den.</summary>
+    public bool Waits { get; set; }
+
+    /// <summary>Ingen kommer tillbaka: den bleknar som allt annat som blir stående.</summary>
+    public void Leave() => Waits = false;
+
+    /// <summary>Sitter räfsan på ramen?</summary>
+    public bool HasTool
+    {
+        set => _doll.EmptyHanded = !value;
+    }
+
+    public Klippdocka Doll => _doll;
+
     /// <summary>Svarar false när den är borta.</summary>
     public bool Advance(float seconds)
     {
+        if (Waits) return true;
         _left -= seconds;
         Position += _velocity * seconds;
         _doll.Advance(seconds, _velocity.Length() * seconds / _doll.Scale.X * 0.6f);

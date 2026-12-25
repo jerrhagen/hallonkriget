@@ -21,7 +21,7 @@ namespace Hallonkriget.Game;
 /// Provscen för striden i vyn: små uppställda slag på en röjd äng mitt på grannarna, utan gränssnitt.
 /// Tillståndet ställs upp med reflektion, förbi spelets regler, och spelas sedan av den vanliga simuleringen.
 ///
-///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
+///     godot --path game res://Scenes/Stridsprov.tscn -- --visa=rafsor|lodrat|blandad|katapult|kaffe|hus|inbrott|klockan|fallor|traktor|hund|hund_runt|marsch|vila|klunga|storma|matt, armeer|moter|tjugo|nya (Armeprov.cs), nya_runt|nya_ring|nya_lodrat (Stridsprov.Runt.cs), riktningar_slinga|riktningar_kolonn (Stridsprov.Riktningar.cs), hjul_cyklar|... (Stridsprov.Hjul.cs), strid_cyklar|... (Stridsprov.Strid.cs) och vaxt_snaret|vaxt_ga|vaxt_saden|vaxt_graset|vaxt_ovrigt (Stridsprov.Vaxt.cs)
 ///
 /// --tick=120 spolar innan första bilden, --skarmbild=fil.png tar en bild och --filma=60 en bild var tredje
 /// bildruta (kör Godot med --fixed-fps 30). --vanta=5 bildrutor före bilden, --zoom=1, --folj=traktorn följer den enheten, --flytta=x,y rutor från
@@ -39,7 +39,7 @@ public partial class Stridsprov : Node2D
     private string? _screenshot;
     private int _wait = 5, _film, _filmed, _counter, _frames, _slow;
     private double _measure, _measured, _worst;
-    private WorldView? _ridden, _world;
+    private WorldView? _ridden, _bouncing, _world;
     private string? _followed;
     private int _rideTo;
 
@@ -86,6 +86,7 @@ public partial class Stridsprov : Node2D
             case var trailer when FilmScene(trailer): break;
             case var growth when GrowthScene(growth): break;
             case var wheels when WheelScene(wheels): break;
+            case var fight when FightScene(fight): break;
             default: Rakes(); break;
         }
         // --humor=55: alla börjar med så många procent, så att man hinner se någon ge upp i ett kort klipp.
@@ -112,6 +113,7 @@ public partial class Stridsprov : Node2D
         if (scene.StartsWith("riktningar")) SetOut(scene, world, args);
         _followed = args.GetValueOrDefault("folj");
         if (args.TryGetValue("jamnhet", out var ride)) (_ridden, _rideTo) = (world, (int)(Number(ride) * 30));
+        if (args.TryGetValue("studs", out var bounce)) (_bouncing, _bounceTo) = (world, (int)(Number(bounce) * 30));
         Audio.GameAudio.Staged = _match;
         if (args.TryGetValue("valj", out var chosen)) world.SelectedGroup = int.Parse(chosen);
         if (args.ContainsKey("lista"))
@@ -436,13 +438,16 @@ public partial class Stridsprov : Node2D
             // Gården sköter matchen.
             OrderStorms();
             OrderRounds();
+            OrderHome();
             return;
         }
         _match.Update(delta);
         Play(delta);
         OrderStorms();
         OrderRounds();
+        OrderHome();
         if (_ridden is not null && Ridden(_ridden, _rideTo)) GetTree().Quit();
+        if (_bouncing is not null && Bounced(_bouncing)) GetTree().Quit();
         OrderLaps();
         WalkOn((float)delta);
         // --folj=traktorn: kameran sitter på den första av den enheten

@@ -200,7 +200,7 @@ public partial class HousePart : Node2D
                 break;
             case "pendel":
                 Rotation = Mathf.DegToRad(_spec.Degrees) * (_spec.When is "arbete" or "eld" ? wave * _power
-                    : -0.55f * wind + (0.15f + 0.5f * wind) * Mathf.Sin(Wind.Time * 2.1f + _phase * 6));
+                    : -0.8f * wind * Wind.Heading.X + (0.05f + 0.6f * wind) * Mathf.Sin(Wind.Time * 2.1f + _phase * 6));
                 break;
             case "gung":
                 Rotation = Mathf.DegToRad(_spec.Degrees) * half * _power;
@@ -232,7 +232,8 @@ public partial class HousePart : Node2D
                 Modulate = new Color(1, 1, 1, _power * flicker);
                 break;
             case "flojel":
-                // Tuppen söker vinden: den svänger mest när en by kommer eller går
+                // Tuppen söker vinden och är ritad med näbben åt höger: den svänger mest när en by kommer eller går, och när det är stilla
+                // står den där den blev stående
                 if (_whirl > 0)
                 {
                     _whirl -= seconds;
@@ -241,7 +242,7 @@ public partial class HousePart : Node2D
                     Scale = new Vector2(_turn, 1);
                     break;
                 }
-                float aim = Mathf.Cos(0.35f + 0.75f * Mathf.Sin(Wind.Time * 0.5f + _phase) * (1.25f - wind));
+                float aim = -Wind.Side * Mathf.Cos(0.35f + 0.75f * Mathf.Sin(Wind.Time * 0.5f + _phase) * Mathf.Min(1, 4 * wind) * (1.25f - wind));
                 _turn = Mathf.MoveToward(_turn, aim, seconds * 1.4f);
                 Scale = new Vector2(_turn, 1);
                 break;

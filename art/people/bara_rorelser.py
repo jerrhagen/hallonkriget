@@ -1,9 +1,10 @@
-"""Skriver om folkets rörelser i folk_rig.json ur källorna och låter bilderna vara.
+"""Skriver om folkets (eller djurens och ekipagens) rörelser i folk_rig.json ur källorna och låter bilderna vara.
 
     python3 art/people/bara_rorelser.py          # skriver filen (tio sekunder)
+    python3 art/people/bara_rorelser.py djur     # djur_rig.json: djuren, maskinerna och cyklarna
     python3 art/people/bara_rorelser.py --prov   # säger bara om den är gammal
 
-För den som har ändrat i gester.py, rorelser.py eller stridsrorelser.py men inte har ritat om någon del. render.py folk
+För den som har ändrat en rörelse, eller vem som håller vad, men inte har ritat om någon del. render.py folk (eller djur)
 gör detsamma och ritar dessutom om arken, och på en annan dator kan delarna då packas på andra platser: femton megabyte
 bilder ändras fast ingenting syns. Här behålls delarnas platser, så arken som är incheckade stämmer fortfarande.
 """
@@ -17,26 +18,28 @@ sys.path.insert(0, str(ROT / "art"))
 from people import folk  # noqa: E402
 from people.docka import _json  # noqa: E402
 
-FIL = ROT / "game/art/people/folk_rig.json"
-
 
 def main():
-    fore = FIL.read_text(encoding="utf-8")
-    rigg = json.loads(fore)
-    if set(folk.RIGG.delar) != set(rigg["delar"]):
-        sys.exit("Delarna är inte desamma som i arket. Kör python3 art/render.py folk i stället.")
-    ny = folk.RIGG.data(dict(rigg["delar"]))
-    if ny["figurer"] != rigg["figurer"]:
-        sys.exit("Figurerna är ändrade, inte bara rörelserna. Kör python3 art/render.py folk i stället.")
-    rigg["skelett"] = ny["skelett"]
-    efter = _json(rigg)
+    vilka = "djur" if "djur" in sys.argv else "folk"
+    if vilka == "djur":
+        from animals import djur
+        rigg, fil = djur.RIGG, ROT / "game/art/animals/djur_rig.json"
+    else:
+        rigg, fil = folk.RIGG, ROT / "game/art/people/folk_rig.json"
+    fore = fil.read_text(encoding="utf-8")
+    data = json.loads(fore)
+    if set(rigg.delar) != set(data["delar"]):
+        sys.exit(f"Delarna är inte desamma som i arket. Kör python3 art/render.py {vilka} i stället.")
+    ny = rigg.data(dict(data["delar"]))
+    data["skelett"], data["figurer"] = ny["skelett"], ny["figurer"]
+    efter = _json(data)
     if efter == fore:
-        print("folk_rig.json stämmer med källorna")
+        print(f"{fil.name} stämmer med källorna")
         return
     if "--prov" in sys.argv:
-        sys.exit("folk_rig.json är gammal. Kör python3 art/people/bara_rorelser.py")
-    FIL.write_text(efter, encoding="utf-8")
-    print("folk_rig.json är omskriven")
+        sys.exit(f"{fil.name} är gammal. Kör python3 art/people/bara_rorelser.py {vilka}")
+    fil.write_text(efter, encoding="utf-8")
+    print(f"{fil.name} är omskriven")
 
 
 if __name__ == "__main__":

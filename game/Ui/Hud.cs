@@ -519,7 +519,7 @@ public partial class Hud : CanvasLayer
     public void Answered(int group)
     {
         GameAudio.Instance?.Play("klick");
-        if (group >= 0) World.Answer(State.Groups[group]);
+        if (group >= 0) World.Answer(State.Groups[group], VoiceMood.Ordered);
     }
 
     /// <summary>En rad som bara står i loggen. aloud: berättaren säger den också.</summary>
@@ -581,7 +581,7 @@ public partial class Hud : CanvasLayer
         if (State.People.FirstOrDefault(p => p.Id == id) is not { } p) return;
         if (p.Owner == Me && p.Group >= 0)
         {
-            SelectGroup(p.Group);
+            SelectGroups(new[] { p.Group }, p);
             SelectedSoldier = p;
             return;
         }
@@ -589,7 +589,7 @@ public partial class Hud : CanvasLayer
         World.SetSelected(-1);
         DropGroup();
         World.SelectedPerson = SelectedPerson = p;
-        GameAudio.Hear(GameAudio.VoiceOf(Match.Data, p), World.PositionOf(p) ?? WorldView.TileCenter(p.Tile), own: true);
+        World.Answer(p, VoiceMood.Picked);
         ShowPages();
     }
 
@@ -621,13 +621,18 @@ public partial class Hud : CanvasLayer
     /// <summary>Väljer en grupp och öppnar arméfliken.</summary>
     public void SelectGroup(int id) => SelectGroups(new[] { id });
 
-    /// <summary>Väljer grupperna och öppnar arméfliken, eller släpper alla när det inte är någon.</summary>
-    public void SelectGroups(IEnumerable<int> ids)
+    /// <summary>
+    /// Väljer grupperna och öppnar arméfliken, eller släpper alla när det inte är någon. Den man klickade på svarar, annars
+    /// ledaren för den grupp som kom till sist.
+    /// </summary>
+    public void SelectGroups(IEnumerable<int> ids, Sim.People.Person? clicked = null)
     {
         var wanted = ids.Where(id => id >= 0 && id < State.Groups.Count && !State.Groups[id].IsEmpty).Distinct().ToList();
         ShowTab(Tab.Army);
         // Med Sixten också vald gick varje högerklick till honom, och gruppen fick aldrig sin order.
         if (wanted.Count > 0) DropScout();
+        if (clicked is not null) World.Answer(clicked, VoiceMood.Picked);
+        else if (wanted.Except(_selectedGroups).Any()) World.Answer(State.Groups[wanted[^1]], VoiceMood.Picked);
         _selectedGroups.Clear();
         _selectedGroups.AddRange(wanted);
         RefreshSoon();

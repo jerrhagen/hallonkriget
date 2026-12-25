@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 
@@ -19,13 +20,14 @@ public sealed class SoundBank
         "dorr", "steg", "koppar", "prassel", "port",
         "hona", "gas", "gris", "ko", "far", "hund", "tupp", "gok", "uggla", "kraka", "groda", "jama", "kattilska", "frusta",
         "klick", "placera", "klart", "varning", "trasko", "skaft",
-        "traff", "parad", "lock", "tung", "piska", "agg", "fallan", "vedtra", "slangbella", "katapult", "salthagel", "vas", "suck", "cykelklocka",
+        "traff", "parad", "lock", "tung", "piska", "agg", "fallan", "vedtra", "slangbella", "katapult", "salthagel", "vas", "suck", "cykelklocka", "cykelstod", "rafsa_ur",
         "traktor", "angmaskin", "skrinda", "bil",
         "kyrkklocka", "kaffepanna", "vallingklocka", "snarklocka", "snarklocka_granne", "tick",
     };
 
     private readonly Dictionary<string, AudioStream[]> _effects = new();
     private readonly Dictionary<string, int> _last = new();
+    private readonly Dictionary<string, List<int>> _unheard = new();
     private readonly Random _random;
 
     public int FileCount { get; private set; }
@@ -36,7 +38,7 @@ public sealed class SoundBank
     public SoundBank(Random random)
     {
         _random = random;
-        foreach (var name in EffectNames)
+        foreach (var name in EffectNames.Concat(Voices.EffectNames))
         {
             var variants = new List<AudioStream>();
             for (int i = 1; Load($"effects/{name}_{i}.wav") is { } stream; i++) variants.Add(stream);
@@ -55,6 +57,20 @@ public sealed class SoundBank
         if (last >= 0 && i >= last) i++;
         _last[name] = i;
         return variants[i];
+    }
+
+    /// <summary>En röst säger allt den kan, i slumpad ordning, innan den säger något igen, och aldrig samma sak två gånger i rad.</summary>
+    public AudioStream? PickFresh(string name)
+    {
+        if (!_effects.TryGetValue(name, out var variants)) return null;
+        if (!_unheard.TryGetValue(name, out var left)) _unheard[name] = left = new List<int>();
+        int last = _last.GetValueOrDefault(name, -1);
+        if (left.Count == 0) left.AddRange(Enumerable.Range(0, variants.Length));
+        var open = left.Count > 1 ? left.Where(i => i != last).ToList() : left;
+        int pick = open[_random.Next(open.Count)];
+        left.Remove(pick);
+        _last[name] = pick;
+        return variants[pick];
     }
 
     /// <summary>Musiken och bakgrunden: en fil var.</summary>

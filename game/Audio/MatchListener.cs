@@ -62,6 +62,9 @@ public sealed class MatchListener
     /// <summary>Något hände som gäller spelaren och inte hör till en plats.</summary>
     public event Action<string>? Announced;
 
+    /// <summary>En av de egna har fått slut på det hen arbetar med. Platsen är huset.</summary>
+    public event Action<Person, Vector2>? RanOut;
+
     public MusicMode Mode { get; private set; }
 
     public MatchListener(IMatch match)
@@ -87,6 +90,7 @@ public sealed class MatchListener
         WatchDoors(s, silent);
         if (!silent) HearEvents(s);
         WatchThicket(s, silent);
+        WatchShortages(s, silent);
         bool army = HasArmy(s);
 
         bool church = s.IsChurchTime, coffee = s.IsCoffeeBreak;
@@ -156,6 +160,23 @@ public sealed class MatchListener
         bool ours = !s.AreEnemies(moved, _match.LocalPlayer);
         if (started) Announced?.Invoke(ours ? "snarklocka" : "snarklocka_granne");
         else if (s.ThicketTicksLeft(moved) <= LastMinute) Announced?.Invoke("tick");
+    }
+
+    /// <summary>Den som får vänta kortare än så här hinner inte klaga.</summary>
+    private const int Patience = 4 * GameState.TicksPerSecond;
+
+    private readonly Dictionary<int, int> _waits = new();
+
+    /// <summary>Ett hus där det som behövs tog slut medan någon arbetade.</summary>
+    private void WatchShortages(GameState s, bool silent)
+    {
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != _match.LocalPlayer) continue;
+            if (!Voices.HasRunOut(b)) _waits.Remove(b.Id);
+            else if (!_waits.TryGetValue(b.Id, out int since)) _waits[b.Id] = silent ? s.TickCount - Patience - 1 : s.TickCount;
+            else if (s.TickCount - since == Patience && Find(s, b.WorkerId) is { Job: PersonJob.AtWork } p) RanOut?.Invoke(p, Center(b));
+        }
     }
 
     /// <summary>Den som går in i ett hus eller ut ur det går genom en dörr.</summary>
@@ -303,7 +324,7 @@ public sealed class MatchListener
                 into.Add(new SoundSource("steg", WorldView.TileCenter(p.Tile), SoundKind.Work));
             if (p.Inside || p.StepProgress < p.StepTotal && p.Role != PersonRole.Soldier) continue;
             var at = WorldView.TileCenter(p.Tile);
-            if (p.Role == PersonRole.Soldier && p.Unit >= 0 && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
+            if (p.Role == PersonRole.Soldier && p.Unit >= 0 && GameAudio.World?.ViewOf(p.Id)?.Afoot != true && MachineSound(s.Data.Units[p.Unit].Id, p) is { } own) into.Add(own with { Position = at });
             if (p.Job is PersonJob.Building or PersonJob.Repairing or PersonJob.LayingGravel or PersonJob.Eating or PersonJob.Gathering || p.Role == PersonRole.Soldier && s.IsCoffeeBreak)
             {
                 if (Seen(s, p) is { } motion) into.Add(new SoundSource(GameAudio.StrokeOf(motion)!, at, SoundKind.Work, p.Id, motion));

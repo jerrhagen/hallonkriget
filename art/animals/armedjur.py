@@ -13,6 +13,7 @@ from animals import snett
 from animals.vyer import haller
 from people.docka import Figur, Pose, Rorelse, Skelett
 from people.dockstil import Duk, ljusare, lurv, morkare, oval, prickigt, randigt, tvarrandigt
+from people.pa_cykeln import stot
 from people.rorelser import nyckla
 
 TAU = math.tau
@@ -88,16 +89,26 @@ def rosa(rigg) -> None:
 
     def stanga(p: Pose, t: float):
         """Sänker hornen, tar ett kliv och lyfter. Hon ser inte arg ut."""
-        a = nyckla(t, (0, 0.0), (0.26, -0.5), (0.48, 1.0), (0.66, 0.8), (1, 0.0))
-        lyft = nyckla(t, (0, 0.0), (0.3, 1.0), (0.42, 1.0), (0.56, -0.8), (0.74, -0.6), (1, 0.0))
-        p.v["kropp"][1], p.v["kropp"][0] = 15 * a, 2.5 * lyft
-        p.lagg("huvud", 34 * lyft, 4 * max(0, lyft), 5 * max(0, lyft))
+        a = nyckla(t, (0, 0.0), (0.26, -0.3), (0.48, 1.0), (0.66, 0.9), (1, 0.0))
+        lyft = nyckla(t, (0, 0.6), (0.26, 1.0), (0.42, 1.0), (0.56, -0.9), (0.74, -0.7), (1, 0.6))
+        p.v["kropp"][1], p.v["kropp"][0] = 15 * a, 3.5 * lyft
+        p.lagg("huvud", 40 * lyft, 4 * max(0, lyft), 6 * max(0, lyft))
         for k in ("ben1", "ben2"):
             p.vrid(k, -14 * a)
         for k in ("ben3", "ben4"):
             p.vrid(k, 13 * a)
         p.vrid("svans", 26 * a)
         _mark(p, fot)
+
+    def krafsar(p: Pose, t: float):
+        """Mellan stötarna: hornen lågt och framklöven i backen, så att jorden yr. De andra tre står."""
+        skrap = nyckla((t * 3) % 1, (0, 0.0), (0.3, 1.0), (0.75, -1.0), (1, 0.0))
+        p.lagg("huvud", 24 + 3 * math.sin(TAU * t), 2, 5)
+        p.v["kropp"][0] = 1.6
+        p.vrid("ben1", -20 * skrap)
+        p.vrid("ben1u", 26 + 10 * skrap)
+        p.vrid("svans", 26 * math.sin(TAU * t * 2))
+        _mark(p, fot[1:])
 
     def vagra(p: Pose, t: float):
         """Tvärvägrar: spjärnar emot med alla fyra och tuggar vidare."""
@@ -109,7 +120,8 @@ def rosa(rigg) -> None:
         p.vrid("svans", 14 * math.sin(TAU * t * 2))
         _mark(p, fot)
 
-    rigg.rorelser["ko"] |= {"stanga": Rorelse(haller(stanga, boskap.stangar), 12, om=False, slag=6), "vagra": Rorelse(haller(vagra, boskap.vagrar), 28, fart=8)}
+    rigg.rorelser["ko"] |= {"stanga": Rorelse(haller(stanga, boskap.stangar), 12, om=False, slag=6), "vagra": Rorelse(haller(vagra, boskap.vagrar), 28, fart=8),
+                             "hotar": Rorelse(haller(krafsar, boskap.krafsar), 24)}
     d = pa_sig(ko, {"sida": {"tacke": matta, "krans": krans}, "fram": boskap.rosas("fram", _blomma), "bak": boskap.rosas("bak", _blomma)}, "rosa")
     rigg.figurer["rosa"] = Figur("rosa", "ko", d, "", "vila", "stanga", 165, [
         {"plats": "barn1", "ben": "sits", "figur": "t_kodrivare", "x": 0, "y": 0, "rorelser": {"*": "rida_locka"}}], skugga=150, skugga_rakt=ko.skugga_rakt)
@@ -211,18 +223,14 @@ def angpiska(rigg) -> None:
             p.vrid(k, 60 * 2 * t)
 
     def sla(p: Pose, t: float):
-        """Ventilen öppnas: piskorna går två varv och hela vagnen hoppar framåt."""
+        """Ventilen öppnas: piskorna går två varv och hela vagnen skakar. Hjulen står."""
         gang(8, 1.8)(p, t)
-        a = nyckla(t, (0, 0.0), (0.2, -0.4), (0.45, 1.0), (0.7, 0.8), (1, 0.0))
-        for k in ("kropp", "hjul1", "hjul2"):
-            p.v[k][1] = 13 * a
-        p.v["kropp"][0] -= 3 * max(0, a)
 
-    folket = [{"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": 4, "y": 2, "rorelser": {"*": "knuffa_still", "ga": "knuffa", "sla": "knuffa"}},
+    folket = [{"plats": "barn1", "ben": "sits1", "figur": "t_skytt", "x": 4, "y": 2, "rorelser": {"*": "knuffa_still", "ga": "knuffa"}},
               {"plats": "barn2", "ben": "sits2", "figur": "t_eldare", "x": 0, "y": 0, "rorelser": {"*": "mata", "sla": "heja"}}]
     _satt(rigg, "angpiskan", delar,
           ["rok", "barn2", "kropp", "svang", "hjul2", "hjul1", "piskor", "barn1"],
-          {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
+          {"ga": Rorelse(ga, 12, TAU * r / 3), "vila": Rorelse(gang(1, 0.4), 16), "hotar": Rorelse(gang(4, 0.9), 16), "sla": Rorelse(sla, 12, om=False, slag=5)}, 150, 230, -6, folket)
     snett.angpiska(rigg, _mattpiska)
 
 
@@ -465,20 +473,21 @@ def cykel(rigg) -> None:
     def vila(p: Pose, t: float):
         p.vrid("vev", 90)
 
+    def storma(p: Pose, t: float):
+        """Räfsan har hen under armen, så ramen är tom."""
+        ga(p, t)
+        p.skala("rafsa", 0.01, 0.01)
+
     def sla(p: Pose, t: float):
-        """Kör på: framhjulet lyfter, räfsan tar och klockan ringer."""
-        a = nyckla(t, (0, 0.0), (0.26, -0.5), (0.5, 1.0), (0.68, 0.6), (1, 0.0))
-        p.v["kropp"][1] = 20 * a
-        p.v["kropp"][0] = -9 * max(0, a)
-        p.v["kropp"][2] = -5 * max(0, a)
-        p.vrid("vev", 90 + 40 * a)
-        for k in ("hjul1", "hjul2"):
-            p.vrid(k, 50 * a)
+        """Slutet på stormningen: räfsan stöts fram, och cykeln bromsar och niger."""
+        p.vrid("vev", 90)
+        p.vrid("kropp", 2.5 * stot(t))
+        p.skala("rafsa", 0.01, 0.01)
 
     def barn(figur):
         return [{"plats": "barn1", "ben": "sits", "figur": figur, "x": 0, "y": 0, "rorelser": {"*": "cykla_still", "ga": "cykla", "storma": "cykla_storma", "sla": "cykla_sla"}}]
     _satt(rigg, "cykelkaren", delar, ["hjul2", "hjul1", "kropp", "vev", "rafsa", "barn1"],
-          {"ga": Rorelse(ga, 24, varv), "storma": Rorelse(ga, 24, varv), "vila": Rorelse(vila, 24, fart=8), "sla": Rorelse(sla, 12, om=False, slag=6)}, 175, 128, 2,
+          {"ga": Rorelse(ga, 24, varv), "storma": Rorelse(storma, 24, varv), "vila": Rorelse(vila, 24, fart=8), "sla": Rorelse(sla, 8, om=False, slag=2)}, 175, 128, 2,
           varianter={"cykelkaren": ({}, barn("s_cyklist")), "cykelkaren_2": ({"kropp": ram("#5f7f6e", True)}, barn("s_cyklist_2"))})
     snett.cykel(rigg)
 

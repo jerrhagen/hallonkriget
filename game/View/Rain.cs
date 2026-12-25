@@ -31,11 +31,14 @@ public partial class Rain : CanvasLayer
         _material.SetShaderParameter("regn", rain);
         _material.SetShaderParameter("tid", (float)_time);
         _material.SetShaderParameter("matt", screen);
+        // Så mycket vinden för med sig dropparna åt sidan. Byarna räknas inte: hela skuren vrider sig med vinden, långsamt.
+        float lean = 0.05f + 0.24f * Wind.Strength;
+        lean *= Wind.Heading.X;
         // Dropparna följer kartan när den flyttas, men rusar inte när man zoomar eller hoppar till en annan gård.
         var moved = (middle - _middle) * zoom;
         _middle = middle;
-        if (moved.Length() < 300) _shift = (_shift + moved).PosMod(20000);
+        if (moved.Length() < 300) _shift = (_shift + moved + new Vector2(-lean * moved.Y, 0)).PosMod(20000);
         _material.SetShaderParameter("plats", _shift);
-        _material.SetShaderParameter("lutar", 0.10f + 0.16f * Mathf.Abs(Wind.At(middle)));
+        _material.SetShaderParameter("lutar", lean);
     }
 }

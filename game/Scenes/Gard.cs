@@ -275,19 +275,23 @@ public partial class Gard : Node2D
     {
         if (house.StartsWith("person:") || house.StartsWith("folk:"))
         {
-            // Ett nummer, eller den första med yrket eller enheten: folk:barare, folk:rafsbrigaden. Grannens med ! före.
-            string who = house.Split(':')[1].TrimStart('!');
-            bool ours = !house.Contains('!');
-            var found = _match.State.People.FirstOrDefault(p => int.TryParse(who, out int number) ? p.Id == number
-                : (p.Owner == _match.LocalPlayer) == ours && (p.Unit >= 0 ? _match.Data.Units[p.Unit].Id == who
-                    : p.Profession == who || who == (p.Role switch { Sim.People.PersonRole.Carrier => "barare", Sim.People.PersonRole.Laborer => "hantlangare", Sim.People.PersonRole.Recruit => "rekryt", _ => "" })));
-            if (found is not null) _hud.SelectPerson(found.Id);
+            if (Everyone(house).FirstOrDefault() is { } found) _hud.SelectPerson(found.Id);
             return;
         }
         // Helst vårt eget. Med ! före grannens.
         bool mine = !house.StartsWith('!');
         if (int.TryParse(house, out int id)) _hud.SelectBuilding(id);
         else if (_match.State.Buildings.Where(b => b.Def.Id == house.TrimStart('!') && !b.Demolished).OrderBy(b => b.Owner == _match.LocalPlayer == mine ? 0 : 1).FirstOrDefault() is { } found) _hud.SelectBuilding(found.Id);
+    }
+
+    /// <summary>Den med numret, eller alla med yrket eller enheten: person:12, folk:barare, folk:rafsbrigaden. Grannens med ! före.</summary>
+    public IEnumerable<Sim.People.Person> Everyone(string wanted)
+    {
+        string who = wanted.Split(':')[1].TrimStart('!');
+        bool ours = !wanted.Contains('!');
+        return _match.State.People.Where(p => int.TryParse(who, out int number) ? p.Id == number
+            : (p.Owner == _match.LocalPlayer) == ours && (p.Unit >= 0 ? _match.Data.Units[p.Unit].Id == who
+                : p.Profession == who || who == (p.Role switch { Sim.People.PersonRole.Carrier => "barare", Sim.People.PersonRole.Laborer => "hantlangare", Sim.People.PersonRole.Recruit => "rekryt", _ => "" })));
     }
 
     private void StartAutoSaves(double seconds)

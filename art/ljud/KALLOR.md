@@ -6,7 +6,7 @@ Alla inspelningar som spelets ljud och musik är gjorda av. Filen skrivs av
 - **Licenserna** är CC0 och public domain, som får användas fritt, och CC BY 3.0 och 4.0, som får användas fritt om
   upphovspersonen nämns. De som ska nämnas står i spelet under Inställningar (`GameAudio.Credits`).
 - **Ändringar:** allt är klippt, tvättat från brus, omstämt eller blandat med annat. Hur står i `effects.py`,
-  `background.py` och `instruments.py`.
+  `background.py`, `voices.py` och `instruments.py`.
 - **FSD50K** är ett öppet forskningsarkiv på Zenodo med klipp från Freesound, utgivet av dem som driver
   Freesound (Fonseca m.fl., CC BY 4.0 för samlingen). Varje klipp har sin egen licens, angiven i arkivets
   metadata, och det är den som står här. Klippen är hämtade från Zenodo, utan inloggning. Sidan i tabellen är
@@ -66,7 +66,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `gummiband.flac` | slangbella | [toy_guitar_elastic_11.wav](https://freesound.org/people/sergeeo/sounds/173054/) | sergeeo | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 181 kB |
 | `vinande.flac` | slangbella | [Air Cutting 14](https://freesound.org/people/qubodup/sounds/60001/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 36 kB |
 | `hagelbossa.flac` | salthagel | [Mossberg 500A - 1  shot and echo](https://freesound.org/people/AnthonyChan0/sounds/159706/) | AnthonyChan0 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 279 kB |
-| `platslag.flac` | salthagel | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
+| `platslag.flac` | salthagel, cykelstod, rafsa_ur | [Steel_Disk_Bang_Multiple.wav](https://freesound.org/people/mickyman5000/sounds/340583/) | mickyman5000 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 469 kB |
 | `salt.flac` | salthagel | [salt shaking.wav](https://freesound.org/people/simosco/sounds/235561/) | simosco | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 929 kB |
 | `vasning.flac` | vas | [Hiss.flac](https://freesound.org/people/qubodup/sounds/160350/) | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2169 kB |
 | `tomgang.flac` | traktor | [tractor idling](https://freesound.org/people/videog/sounds/149193/) | videog | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1260 kB |
@@ -95,14 +95,14 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `syrsa.flac` | kvall | [Cricket.wav](https://freesound.org/people/cydon/sounds/268866/) | cydon | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 940 kB |
 | `regn_1.flac` | regn | [rain - garage - back door.wav](https://freesound.org/people/Anthousai/sounds/398739/), 1–14 s | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1539 kB |
 | `regn_2.flac` | regn | [Rain in Discovery Park Seattle WA USA Nov 2015.ogg](https://freesound.org/people/davenatale/sounds/328995/), 2–15 s | davenatale | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 2525 kB |
-| `trabit_3.flac` | parad 1 | [hit - wooden 06.wav](https://freesound.org/people/Anthousai/sounds/406276/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
-| `trabit_4.flac` | parad 2, skaft | [hit - wooden 04.wav](https://freesound.org/people/Anthousai/sounds/406270/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 58 kB |
+| `trabit_3.flac` | parad 1, rafsa_ur 2 | [hit - wooden 06.wav](https://freesound.org/people/Anthousai/sounds/406276/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
+| `trabit_4.flac` | parad 2, skaft, rafsa_ur 1 | [hit - wooden 04.wav](https://freesound.org/people/Anthousai/sounds/406270/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 58 kB |
 | `trabit_5.flac` | parad 3 | [hit - wooden 03.wav](https://freesound.org/people/Anthousai/sounds/406271/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 68 kB |
 | `gryta_1.flac` | lock 1 | [lid05.wav](https://freesound.org/people/Necrosensual/sounds/33922/) | Necrosensual | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 243 kB |
 | `gryta_2.flac` | lock 2, mjölkkannorna | [lid09.wav](https://freesound.org/people/Necrosensual/sounds/33926/) | Necrosensual | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 186 kB |
 | `duns_4.flac` | traff 4 | [Body fall_02.wav](https://freesound.org/people/Adam_N/sounds/346694/), 0.3–1.3 s | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 143 kB |
 | `duns_5.flac` | traff 5 | [Body fall_03.wav](https://freesound.org/people/Adam_N/sounds/346693/), 0.5–1.4 s | Adam_N | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 173 kB |
-| `fjader.flac` | fallan | [Spring loaded release](https://freesound.org/people/KieranKeegan/sounds/418229/) | KieranKeegan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 109 kB |
+| `fjader.flac` | fallan, cykelstod | [Spring loaded release](https://freesound.org/people/KieranKeegan/sounds/418229/) | KieranKeegan | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 109 kB |
 | `stam.flac` | brak, trad_faller | [Tree stump breaks and falls.wav](https://freesound.org/people/speedygonzo/sounds/257650/), 2.5–5.4 s | speedygonzo | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 555 kB |
 | `splitter.flac` | bryta | [Breaking wood](https://freesound.org/people/jorickhoofd/sounds/178658/) | jorickhoofd | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) | 289 kB |
 | `smull.flac` | agg | [shell crunch - wide 01.wav](https://freesound.org/people/Anthousai/sounds/336619/) | Anthousai | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 110 kB |
@@ -113,7 +113,7 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `kopp_2.flac` | koppar 2 | [teasounds_click.03.wav](https://freesound.org/people/thumpmonk/sounds/60469/) | thumpmonk | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 66 kB |
 | `kopp_3.flac` | koppar 3 | [Tea Cup Clank.wav](https://freesound.org/people/RossBell/sounds/389432/) | RossBell | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 91 kB |
 | `sked.flac` | koppar | [Cup Stir Making Tea.wav](https://freesound.org/people/Glitchedtones/sounds/322393/), 4.3–6.9 s | Glitchedtones | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 612 kB |
-| `ringklocka_1.flac` | cykelklocka 1 | [timbre de bicicleta.wav](https://freesound.org/people/davilcol/sounds/404100/) | davilcol | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 294 kB |
+| `ringklocka_1.flac` | cykelklocka 1, cykelstod | [timbre de bicicleta.wav](https://freesound.org/people/davilcol/sounds/404100/) | davilcol | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 294 kB |
 | `ringklocka_2.flac` | cykelklocka 2 | [Bell Ring](https://freesound.org/people/qubodup/sounds/168709/), 0–1.6 s | qubodup | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 265 kB |
 | `frustning.flac` | frusta | [Horse Snort.wav](https://freesound.org/people/black_trillium/sounds/397236/) | black_trillium | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 267 kB |
 | `katt_1.flac` | jama 1 | [S cat meowing and purr.wav](https://freesound.org/people/14FPanskaZummer_Jakub/sounds/418159/), 1.8–3.4 s | 14FPanskaZummer_Jakub | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 918 kB |
@@ -156,6 +156,62 @@ Hämtade från <https://zenodo.org/records/4060432>. Klippets nummer är det sis
 | `gransangare.ogg` | faglar | [Gransångare i södra Finland, med koltrast, bofink och lövsångare längre bort](https://commons.wikimedia.org/wiki/File:Phylloscopus_collybita.ogg) | Oona Räisänen (Mysid) | Public domain | 149 kB |
 | `taltrast.ogg` | faglar | [Sång av taltrast](https://commons.wikimedia.org/wiki/File:Taltrast.ogg) | Jonn Leffmann | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 160 kB |
 | `koltrast_5.ogg` | faglar | [Koltrast i en skog i södra Finland](https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg) | Oona Räisänen (Mysid) | Public domain | 314 kB |
+
+## Rösterna
+
+Folkets hummanden är ur MoTT (Modular Turn-Taking), där åtta personer spelade in det man säger medan någon annan pratar,
+för att det skulle kunna sättas ihop till nya samtal: G. Salada, D. Fantini, F. Avanzini och G. Presti, *MoTT: A speech dataset
+for modular composition of turn-taking conversations*, I3DA 2025. Visslingarna är ur ett försök där folk härmade melodier.
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `rost/00m_b02.flac` | rösterna | [MoTT, Speech/00/00M_B02.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 157 kB |
+| `rost/00m_b04.flac` | rösterna | [MoTT, Speech/00/00M_B04.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 147 kB |
+| `rost/00m_b06.flac` | rösterna | [MoTT, Speech/00/00M_B06.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 133 kB |
+| `rost/00m_b07.flac` | rösterna | [MoTT, Speech/00/00M_B07.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 147 kB |
+| `rost/00m_b08.flac` | rösterna | [MoTT, Speech/00/00M_B08.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 266 kB |
+| `rost/01f_b00.flac` | rösterna | [MoTT, Speech/01/01F_B00.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 316 kB |
+| `rost/01f_b01.flac` | rösterna | [MoTT, Speech/01/01F_B01.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 198 kB |
+| `rost/01f_b02.flac` | rösterna | [MoTT, Speech/01/01F_B02.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 198 kB |
+| `rost/01f_b03.flac` | rösterna | [MoTT, Speech/01/01F_B03.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 183 kB |
+| `rost/01f_b05.flac` | rösterna | [MoTT, Speech/01/01F_B05.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 251 kB |
+| `rost/01f_b07.flac` | rösterna | [MoTT, Speech/01/01F_B07.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 367 kB |
+| `rost/02m_b00.flac` | rösterna | [MoTT, Speech/02/02M_B00.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 181 kB |
+| `rost/02m_b01.flac` | rösterna | [MoTT, Speech/02/02M_B01.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 179 kB |
+| `rost/02m_b02.flac` | rösterna | [MoTT, Speech/02/02M_B02.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 303 kB |
+| `rost/02m_b03.flac` | rösterna | [MoTT, Speech/02/02M_B03.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 159 kB |
+| `rost/02m_b04.flac` | rösterna | [MoTT, Speech/02/02M_B04.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 185 kB |
+| `rost/02m_b05.flac` | rösterna | [MoTT, Speech/02/02M_B05.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 356 kB |
+| `rost/02m_b06.flac` | rösterna | [MoTT, Speech/02/02M_B06.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 187 kB |
+| `rost/02m_b07.flac` | rösterna | [MoTT, Speech/02/02M_B07.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 251 kB |
+| `rost/03m_b02.flac` | rösterna | [MoTT, Speech/03/03M_B02.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 419 kB |
+| `rost/03m_b04.flac` | rösterna | [MoTT, Speech/03/03M_B04.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 227 kB |
+| `rost/03m_b06.flac` | rösterna | [MoTT, Speech/03/03M_B06.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 290 kB |
+| `rost/03m_b07.flac` | rösterna | [MoTT, Speech/03/03M_B07.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 236 kB |
+| `rost/03m_b08.flac` | rösterna | [MoTT, Speech/03/03M_B08.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 303 kB |
+| `rost/03m_b09.flac` | rösterna | [MoTT, Speech/03/03M_B09.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 317 kB |
+| `rost/03m_b10.flac` | rösterna | [MoTT, Speech/03/03M_B10.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 276 kB |
+| `rost/04f_b02.flac` | rösterna | [MoTT, Speech/04/04F_B02.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 386 kB |
+| `rost/04f_b03.flac` | rösterna | [MoTT, Speech/04/04F_B03.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 350 kB |
+| `rost/06f_b00.flac` | rösterna | [MoTT, Speech/06/06F_B00.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 178 kB |
+| `rost/06f_b01.flac` | rösterna | [MoTT, Speech/06/06F_B01.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 362 kB |
+| `rost/06f_b03.flac` | rösterna | [MoTT, Speech/06/06F_B03.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 436 kB |
+| `rost/06f_b06.flac` | rösterna | [MoTT, Speech/06/06F_B06.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 298 kB |
+| `rost/06f_b08.flac` | rösterna | [MoTT, Speech/06/06F_B08.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 160 kB |
+| `rost/07m_b00.flac` | rösterna | [MoTT, Speech/07/07M_B00.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 284 kB |
+| `rost/07m_b01.flac` | rösterna | [MoTT, Speech/07/07M_B01.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 334 kB |
+| `rost/07m_b04.flac` | rösterna | [MoTT, Speech/07/07M_B04.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 391 kB |
+| `rost/07m_b06.flac` | rösterna | [MoTT, Speech/07/07M_B06.wav, främre mikrofonen](https://zenodo.org/records/14929531) | Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 349 kB |
+| `rost/hmf.flac` | rösterna | [male grunt.wav](https://freesound.org/people/lipalearning/sounds/427972/) | lipalearning | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 1439 kB |
+| `rost/hmm.flac` | rösterna | [Hmmmm! (Male)](https://freesound.org/people/GotSka81/sounds/275808/) | GotSka81 | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 108 kB |
+| `rost/harkel_1.flac` | rösterna | [Throat clear 2.mp3](https://freesound.org/people/fattirewhitey/sounds/259513/) | fattirewhitey | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 267 kB |
+| `rost/harkel_2.flac` | rösterna | [Clearing throat #2.MP3](https://freesound.org/people/SoundsForHim/sounds/399618/) | SoundsForHim | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 277 kB |
+| `rost/harkel_3.flac` | rösterna | [Clearing throat #1.MP3](https://freesound.org/people/SoundsForHim/sounds/399619/) | SoundsForHim | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | 230 kB |
+| `rost/vissling_1.flac` | rösterna | [whistle_recordings/s08_trial36_F6_D6sharp_C6_A5_A5sharp.wav](https://zenodo.org/records/5001716), 4,7–7,3 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
+| `rost/vissling_2.flac` | rösterna | [whistle_recordings/s27_trial29_A5sharp_B5_D6sharp_F6sharp_F6sharp.wav](https://zenodo.org/records/5001716), 5,3–8 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
+| `rost/vissling_3.flac` | rösterna | [whistle_recordings/s26_trial16_D6_F6sharp_F6_A6_F6sharp.wav](https://zenodo.org/records/5001716), 6,7–9,9 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
+| `rost/vissling_4.flac` | rösterna | [whistle_recordings/s16_trial32_E6_C6sharp_D6_A5sharp_C6.wav](https://zenodo.org/records/5001716), 5,4–8,7 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2155 kB |
+| `rost/vissling_5.flac` | rösterna | [whistle_recordings/s12_trial22_E6_G6sharp_F6_C6sharp_A5sharp.wav](https://zenodo.org/records/5001716), 6–9,6 s | Michel Belyk, Joseph F. Johnson och Sonja A. Kotz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 2163 kB |
 
 ## Instrumenten
 
@@ -235,3 +291,49 @@ Från <https://github.com/sgossner/VCSL> (github.com/sgossner/VCSL):
 | `instrument/virvel_vl3_rr3.flac` | musiken | RopeSnare_low_sn_Main_vl3_rr3 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 652 kB |
 | `instrument/bastrumma_f.flac` | musiken | bassdrum_hit_f | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 1934 kB |
 | `instrument/bastrumma_mf1.flac` | musiken | bassdrum_hit_mf1 | Versilian Studios (Sam Gossner, Simon Dalzell m.fl.) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 1889 kB |
+
+Från <https://freepats.zenvoid.org/Guitar/acoustic-guitar.html> (SpanishClassicalGuitar-SFZ+FLAC-20190618.7z):
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `instrument/gitarr_D2.flac` | musiken | Spanish classical guitar D2 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 172 kB |
+| `instrument/gitarr_E2.flac` | musiken | Spanish classical guitar E2 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 123 kB |
+| `instrument/gitarr_G2.flac` | musiken | Spanish classical guitar G2 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 122 kB |
+| `instrument/gitarr_A2.flac` | musiken | Spanish classical guitar A2 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 122 kB |
+| `instrument/gitarr_B2.flac` | musiken | Spanish classical guitar B2 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 94 kB |
+| `instrument/gitarr_D3.flac` | musiken | Spanish classical guitar D3 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 121 kB |
+| `instrument/gitarr_Fs3.flac` | musiken | Spanish classical guitar F#3 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 101 kB |
+| `instrument/gitarr_A3.flac` | musiken | Spanish classical guitar A3 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 64 kB |
+| `instrument/gitarr_Cs4.flac` | musiken | Spanish classical guitar C#4 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 77 kB |
+| `instrument/gitarr_E4.flac` | musiken | Spanish classical guitar E4 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 98 kB |
+| `instrument/gitarr_G4.flac` | musiken | Spanish classical guitar G4 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 72 kB |
+| `instrument/gitarr_A4.flac` | musiken | Spanish classical guitar A4 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 105 kB |
+| `instrument/gitarr_B4.flac` | musiken | Spanish classical guitar B4 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 58 kB |
+| `instrument/gitarr_D5.flac` | musiken | Spanish classical guitar D5 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 47 kB |
+| `instrument/gitarr_E5.flac` | musiken | Spanish classical guitar E5 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 48 kB |
+| `instrument/gitarr_G5.flac` | musiken | Spanish classical guitar G5 | Roberto, FreePats | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 50 kB |
+
+Från <https://freepats.zenvoid.org/Wind/recorder.html> (Recorder-SFZ+FLAC-20201205.7z):
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `instrument/flojt_C5.flac` | musiken | Wooden recorder C5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 224 kB |
+| `instrument/flojt_D5.flac` | musiken | Wooden recorder D5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 186 kB |
+| `instrument/flojt_E5.flac` | musiken | Wooden recorder E5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 274 kB |
+| `instrument/flojt_Fs5.flac` | musiken | Wooden recorder F#5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 259 kB |
+| `instrument/flojt_G5.flac` | musiken | Wooden recorder G5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 241 kB |
+| `instrument/flojt_A5.flac` | musiken | Wooden recorder A5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 275 kB |
+| `instrument/flojt_B5.flac` | musiken | Wooden recorder B5 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 264 kB |
+| `instrument/flojt_D6.flac` | musiken | Wooden recorder D6 | Eugene Vlaskin (inspelning), Roberto och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 192 kB |
+
+Från <https://freepats.zenvoid.org/Reed/clarinet.html> (Clarinet-SFZ-20190818.tar.xz):
+
+| Fil | Används till | Original | Upphov | Licens | Storlek |
+| --- | --- | --- | --- | --- | --- |
+| `instrument/klarinett_D3.flac` | musiken | Clarinet D3, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 805 kB |
+| `instrument/klarinett_F3.flac` | musiken | Clarinet F3, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 956 kB |
+| `instrument/klarinett_Bb3.flac` | musiken | Clarinet Bb3, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 844 kB |
+| `instrument/klarinett_D4.flac` | musiken | Clarinet D4, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 906 kB |
+| `instrument/klarinett_F4.flac` | musiken | Clarinet F4, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 904 kB |
+| `instrument/klarinett_Bb4.flac` | musiken | Clarinet Bb4, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 637 kB |
+| `instrument/klarinett_D5.flac` | musiken | Clarinet D5, 0–5 s | Tyler Dence (inspelning), Kaili Dence (klarinett) och FreePats (ljudbank) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 808 kB |

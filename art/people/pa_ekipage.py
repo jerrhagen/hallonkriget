@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 
 from people.docka import Pose
+from people.pa_cykeln import stot
 from people.rorelser import _ben, armlangd, axel, marken, na, nyckla, rikta, sta
 
 TAU = math.tau
@@ -115,6 +116,11 @@ def rida_sla(p: Pose, t: float) -> None:
     _hand(p, "B", 0.42, 0.6)
 
 
+def rida_falld(p: Pose, t: float) -> None:
+    rida_sla(p, 0.0)
+    p.lagg("kropp", 1.2 * math.sin(TAU * t * 2))
+
+
 def rida_locka(p: Pose, t: float) -> None:
     """På Rosas rygg. Metspöet och hötappen ritas av Rosa (boskap.py), för de hänger framför hennes mule."""
     fas = TAU * t
@@ -128,26 +134,30 @@ def rida_locka(p: Pose, t: float) -> None:
         _hand(p, s, 0.3, 0.34)
 
 
-def cykla(lut: float, trampar: bool, ringer: bool = False):
-    """Höften på sadeln, händerna på styret 11 upp och 15 ut, fötterna på tramporna 50 ner."""
+def cykla(lut: float, trampar: bool, falld: bool = False, stoter: bool = False):
+    """Höften på sadeln, händerna på styret 11 upp och 15 ut, fötterna på tramporna 50 ner. falld: räfsan under armen, som en lans."""
     def rita(p: Pose, t: float) -> None:
         m = p.sk.matt
         _sitt(p)
         fas = TAU * t if trampar else math.pi / 2
-        a = nyckla(t, (0, 0.0), (0.26, -0.5), (0.5, 1.0), (0.68, 0.6), (1, 0.0)) if ringer else 0
+        a = stot(t) if stoter else 0
         for (s, u), f in zip(sidor(p), (fas, fas + math.pi)):
             ner = 50 - 9.6 * math.cos(f) + (3 if p.vy == "fram" else -3) * math.sin(f)
             p.skala(f"ben{s}_o", 1, (ner + 2) / sum(m.ben))
             p.vrid(f"ben{s}_o", u * 3)
-        _framat(p, min(1.1, lut / 24) + 0.4 * a)
+        _framat(p, min(1.1, lut / 24) + 0.3 * a)
         p.lagg("kropp", 1.6 * math.sin(fas) * trampar)
         p.lagg("huvud", -1.2 * math.sin(fas) * trampar, 0, 0)
-        if not trampar and not ringer:
+        if not trampar and not stoter and not falld:
             tit = nyckla(t, (0, 0), (0.3, 0), (0.4, 1), (0.6, 1), (0.7, 0))
             p.lagg("huvud", 3 * tit, 1.8 * tit, 0)
         p.vrid("hatt", 1.6 * math.sin(fas + 1))
         for s, u in sidor(p):
-            _strack(p, s, -u * (16 - (2 if ringer and s == "F" and int(t * 12) % 2 else 0)), -5, 17)
+            if s == "F" and falld:
+                _hand(p, s, -0.3 + 0.06 * a, 0.42 + 0.16 * a * ut(p))
+                _falld(p, 0.62 + 0.16 * a, 10 - 4 * a)
+            else:
+                _strack(p, s, -u * 16, -5, 17)
     return rita
 
 
@@ -232,8 +242,9 @@ def skjut_lass(p: Pose, t: float) -> None:
 
 def koppla(rorelser: dict) -> None:
     """Lägger till vyerna fram och bak i rörelserna som är från sidan i rorelser.py."""
-    rakt = {"rida": rida, "rida_still": rida_still, "rida_storma": rida_storma, "rida_sla": rida_sla, "rida_locka": rida_locka, "kora": kora, "knuffa": knuffa, "knuffa_still": knuffa_still,
-            "heja": heja, "veva": veva, "mata": mata, "skjut_lass": skjut_lass, "cykla": cykla(13, True), "cykla_storma": cykla(29, True), "cykla_still": cykla(6, False), "cykla_sla": cykla(16, False, True)}
+    rakt = {"rida": rida, "rida_still": rida_still, "rida_storma": rida_storma, "rida_sla": rida_sla, "rida_falld": rida_falld, "rida_locka": rida_locka, "kora": kora, "knuffa": knuffa, "knuffa_still": knuffa_still,
+            "heja": heja, "veva": veva, "mata": mata, "skjut_lass": skjut_lass, "cykla": cykla(13, True), "cykla_storma": cykla(27, True, falld=True), "cykla_still": cykla(6, False),
+            "cykla_sla": cykla(27, False, falld=True, stoter=True)}
 
     def halla(sida, r):
         return lambda p, t: (sida if p.vy == "sida" else r)(p, t)

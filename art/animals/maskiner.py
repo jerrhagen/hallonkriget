@@ -168,17 +168,14 @@ def _traktor(rigg) -> None:
         rok_(p, t)
 
     def ramma(p: Pose, t: float):
-        a = nyckla(t, (0, 0.0), (0.3, -0.5), (0.52, 1.0), (0.66, 0.7), (1, 0.0))
-        for k in ("kropp", "hjul1", "hjul2", "hjul3", "hjul4"):
-            p.v[k][1] = 18 * a
+        """Stöter emot: nosen hoppar till, och bakhjulen slirar. Satsen tar den genom att backa på riktigt (game/View/Wagon.cs)."""
+        a = nyckla(t, (0, 0.0), (0.16, 1.0), (0.4, 0.35), (0.6, 0.6), (1, 0.0))
         for k in ("hjul2", "hjul4"):
-            p.vrid(k, 30 * a)
-        for k in ("hjul1", "hjul3"):
-            p.vrid(k, 60 * a)
-        p.vrid("kropp", -5 * max(0, a))
+            p.vrid(k, 240 * nyckla(t, (0, 0.0), (0.7, 1.0), (1, 1.0)))
+        p.vrid("kropp", -5 * a)
         rok_(p, t)
 
-    rigg.rorelser["traktor"] = {"ga": Rorelse(kor, 12, TAU * r / 3), "vila": Rorelse(vila, 12), "sla": Rorelse(ramma, 12, om=False, slag=6)}
+    rigg.rorelser["traktor"] = {"ga": Rorelse(kor, 12, TAU * r / 3), "vila": Rorelse(vila, 12), "sla": Rorelse(ramma, 10, om=False, slag=1)}
 
     def d(namn, rita, pv):
         return (rigg.del_(f"traktor_{namn}", rita, 60), 1, -pv[0], -pv[1])

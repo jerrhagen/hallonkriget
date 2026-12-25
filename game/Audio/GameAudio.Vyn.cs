@@ -22,10 +22,10 @@ public partial class GameAudio
         Instance?.OnHappened(new SoundSource(name, at, kind), own, quieter, from);
 
     /// <summary>
-    /// Hur någon svarar när man klickar på hen eller ger en order: djuren med sitt läte, cyklarna med klockan, en armé med skaften i
-    /// marken och gårdens folk med träskorna. Ingen talar: orden står i panelen, och tjugo gånger om dagen blir en röst ett skämt för mycket.
+    /// Det som hörs av någon utom rösten: djurens läte, cykelns klocka, en armé med skaften i marken och gårdens folk med träskorna.
+    /// Rösterna är läten utan ord (GameAudio.Roster.cs). Orden står i panelen.
     /// </summary>
-    public static string VoiceOf(Sim.Data.GameData data, Sim.People.Person p) => p.Unit < 0 ? "trasko" : data.Units[p.Unit].Id switch
+    private static string BodyOf(Sim.Data.GameData data, Sim.People.Person p) => p.Unit < 0 ? "trasko" : data.Units[p.Unit].Id switch
     {
         "honschocktruppen" => "hona",
         "gasskvadronen" => "gas",

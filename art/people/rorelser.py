@@ -1034,6 +1034,16 @@ def rida_sla(p: Pose, t: float):
     na_rel(p, "B", 0.68, 0.52)
 
 
+def rida_falld(p: Pose, t: float):
+    """Mellan stötarna: lansen fälld mot den hen slåss med, och kroppen gungar med suggan."""
+    g = math.sin(TAU * t * 2)
+    rida_sla(p, 0.0)
+    p.lagg("kropp", 1.5 * g)
+    na_rel(p, "F", 0.3 + 0.03 * g, 0.42)
+    rikta(p, 78 + 2.5 * g)
+    na_rel(p, "B", 0.68, 0.52)
+
+
 def rida_locka(p: Pose, t: float):
     """På Rosas rygg, med hötappen på metspöet framför mulen."""
     fas = TAU * t
@@ -1063,22 +1073,28 @@ def _pedal(p: Pose, sida: str, x: float, y: float) -> None:
     p.vrid(u, al + be)
 
 
-def cykla(lut: float, trampar: bool, ringer: bool = False):
+def cykla(lut: float, trampar: bool, falld: bool = False, stoter: bool = False):
     """
     På prästens cykel. Höften är på sadeln, i (0, 0). Vevpartiet sitter 14 fram och 50 ner, och styret 40 fram och 8
-    upp (se cykel i armedjur.py).
+    upp (se cykel i armedjur.py). falld: räfsan under armen, rakt fram, och bara ena handen på styret.
     """
+    from people.pa_cykeln import stot
+
     def rita(p: Pose, t: float):
         m = p.sk.matt
         p.v["rot"][2] = -m.hoft_y
         fas = TAU * t if trampar else math.pi / 2
         for s, f in (("F", fas), ("B", fas + math.pi)):
             _pedal(p, s, 14 + 9.6 * math.sin(f) - 5, 50 - 9.6 * math.cos(f))
-        a = nyckla(t, (0, 0.0), (0.26, -0.5), (0.5, 1.0), (0.68, 0.6), (1, 0.0)) if ringer else 0
-        p.vrid("kropp", lut + 1.6 * math.sin(fas * 2) * trampar + 9 * a)
-        p.vrid("huvud", -lut * 0.7 - 6 * a + (6 * nyckla(t, (0, 0), (0.3, 0), (0.4, 1), (0.6, 1), (0.7, 0)) if not trampar and not ringer else 0))
+        a = stot(t) if stoter else 0
+        p.vrid("kropp", lut + 1.6 * math.sin(fas * 2) * trampar + 7 * a)
+        p.vrid("huvud", -lut * 0.7 - 5 * a + (6 * nyckla(t, (0, 0), (0.3, 0), (0.4, 1), (0.6, 1), (0.7, 0)) if not trampar and not stoter and not falld else 0))
         p.vrid("hatt", (-5 if lut > 20 else 0) + 2 * math.sin(fas * 2 + 1))
-        na(p, "F", 37 + (4 if ringer and int(t * 12) % 2 else 0), -11)
+        if falld:
+            na_rel(p, "F", 0.34 + 0.42 * a, 0.5 - 0.12 * a)
+            rikta(p, 86 + 1.5 * math.sin(fas * 2) * trampar + 3 * a)
+        else:
+            na(p, "F", 37, -11)
         na(p, "B", 41, -11)
     return rita
 
@@ -1129,6 +1145,7 @@ SIDA = ("sida",)
 
 def rorelser(m: Matt) -> dict[str, Rorelse]:
     """Allt folket kan: det som står här, närstriden (stridsrorelser.py) och småsakerna i väntan (gester.py)."""
+    from people import pa_cykeln
     from people.gester import gester
     from people.pa_ekipage import koppla
     from people.stridsrorelser import strid
@@ -1181,6 +1198,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
         "rida": Rorelse(rida, 8, vyer=SIDA),
         "rida_still": Rorelse(rida_still, 12, vyer=SIDA, fart=8),
         "rida_storma": Rorelse(rida_storma, 8, vyer=SIDA),
+        "rida_falld": Rorelse(rida_falld, 24, humor="arg", vyer=SIDA),
         "rida_sla": Rorelse(rida_sla, 10, om=False, humor="arg", slag=5, vyer=SIDA),
         "kora": Rorelse(kora, 8, vyer=SIDA),
         "knuffa": Rorelse(knuffa, n, varv * 0.8, vyer=SIDA),
@@ -1193,8 +1211,7 @@ def rorelser(m: Matt) -> dict[str, Rorelse]:
     if m.typ == "pojke":        # från höskrindans lass, åt det håll skrindan står
         ut["skjut_lass"] = Rorelse(sikta, 14, om=False, humor="arg", verktyg="slangbella_spand", verktyg_till=8, slag=8)
     if m.typ in ("pojke", "manniska"):
-        ut |= {"cykla": Rorelse(cykla(13, True), 24, vyer=SIDA), "cykla_storma": Rorelse(cykla(29, True), 24, humor="arg", vyer=SIDA),
-               "cykla_still": Rorelse(cykla(6, False), 24, vyer=SIDA, fart=8), "cykla_sla": Rorelse(cykla(16, False, True), 12, om=False, humor="arg", slag=6, vyer=SIDA)}
+        ut |= pa_cykeln.rorelser()
     if m.typ == "p_liten":
         ut["rida_locka"] = Rorelse(rida_locka, 12, vyer=SIDA)
         ut["bjud_panna"] = Rorelse(bjud_panna, 18, vyer=SIDA, verktyg="kopp")
