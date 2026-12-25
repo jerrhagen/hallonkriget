@@ -357,15 +357,15 @@ void fragment() {
 
 	// Vinden över gräset: där byn går fram vänder stråna den ljusa sidan upp, i drag som ligger stilla i marken medan byn
 	// vandrar över dem. Ingenting flyttar sig, det är bara ljuset som gör det, så marken gungar inte.
-	if (blast.x > 0.05) {
+	if (blast.x > 0.16) { // svagare än så syns inga drag, och då kostar det inget
 		float graset = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm) * (1.0 - vatten_har) * (1.0 - sta);
 		if (graset > 0.0) {
 			float drag = textureLod(brus, har / vec2(2.6, 0.9) + 0.37, grov - log2(0.9)).g;
 			float vag = sin(blast.y + e * 1.6);
 			float by_har = blast.x * (0.62 + 0.38 * vag);
 			float ljusa = smoothstep(0.02, 0.26, by_har * 0.95 - drag);
-			col *= mix(vec3(1.0), vec3(1.14, 1.12, 1.03), ljusa * graset);
-			col *= 1.0 - 0.07 * graset * blast.x * smoothstep(0.1, -0.9, vag);
+			col *= mix(vec3(1.0), vec3(1.11, 1.10, 1.03), ljusa * graset);
+			col *= 1.0 - 0.08 * graset * (blast.x - 0.16) * smoothstep(0.1, -0.9, vag);
 		}
 	}
 

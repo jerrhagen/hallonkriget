@@ -24,7 +24,7 @@ void vertex() {
 	if (slag == 0) {
 		float ner = max(0.0, VERTEX.y) / storlek.y;
 		float vag = sin(VERTEX.x * 0.07 * sida - vind_tid * 3.4 + har.x) * (0.05 + 0.95 * v);
-		VERTEX.x += styrka * ner * (v * vind_nu.x * 13.0 + vag * 3.0);
+		VERTEX.x += styrka * ner * (v * vind_nu.x * 18.0 + vag * 3.4);
 		VERTEX.y += styrka * ner * (vag * 2.6 - v * v * 6.0);
 		ljus = 1.0 - 0.10 * vag * ner;
 	} else if (slag == 1) {
