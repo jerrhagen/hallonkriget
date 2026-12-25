@@ -35,7 +35,7 @@ public partial class BuildSite : Node2D
 
     /// <summary>Det som ligger på tomten under bygget, och det färdiga husets saker, som ställs dit en och en i slutet.</summary>
     private readonly List<MeshInstance2D> _clutter = new();
-    private readonly List<(MeshInstance2D Node, float From)> _things = new();
+    private readonly List<(CanvasItem Node, float From)> _things = new();
     private readonly float[] _steps = new float[BuildProgress.Steps];
     private readonly List<Node2D> _doors = new();
     private readonly Node2D? _scaffold, _ladder;
@@ -131,7 +131,19 @@ public partial class BuildSite : Node2D
             // Det som ligger bakom hus nummer house, och framför det förra
             var clutter = Between(frame, house);
             if (clutter.Count > 0) _clutter.Add(Add(bare, _stand.Picture(frame, clutter, bare.GetSize()), HouseLight.Unlit));
-            foreach (var thing in Between(done, house)) _things.Add((Add(whole, _stand.Picture(done, new[] { thing }, whole.GetSize()), HouseLight.Unlit), 0.68f + 0.28f * thing.Time));
+            foreach (var thing in Between(done, house))
+            {
+                float when = 0.68f + 0.28f * thing.Time;
+                _things.Add((Add(whole, _stand.Picture(done, new[] { thing }, whole.GetSize()), HouseLight.Unlit), when));
+                // Det som rör sig på saken kommer med den: trädets krona och tvätten på linan
+                foreach (var p in _art.Parts)
+                {
+                    if (p.IsDoor || p.Bit != Array.IndexOf(done.Bits, thing)) continue;
+                    var part = new HousePart(p, _art.PartSheet, _house.Position + new Vector2(0, _stand.Up(p.Bit, p.Pivot)), 0);
+                    _house.AddChild(part);
+                    _things.Add((part, when));
+                }
+            }
             if (house == houses) break;
             HouseBit raw = Array.Find(frame.Bits, b => b.House == house) ?? frame.Bits[0], ready = Array.Find(done.Bits, b => b.House == house)!;
             var material = new ShaderMaterial { Shader = Pictures.Shader("husbygge") };
@@ -286,7 +298,7 @@ public partial class BuildSite : Node2D
     /// <summary>Hur långt det allra första skedet har kommit, 0 till 1: grunden och golvet.</summary>
     public float Begun { get; private set; }
 
-    private static void Fade(MeshInstance2D node, float alpha)
+    private static void Fade(CanvasItem node, float alpha)
     {
         node.Visible = alpha > 0;
         node.Modulate = new Color(1, 1, 1, alpha);
