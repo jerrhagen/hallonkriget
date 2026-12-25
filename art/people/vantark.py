@@ -24,7 +24,7 @@ FART = 95               # px/s. Handen i ett slag går i 180 till 300
 FRAMFOR = 24            # så långt fram från kroppens mitt når handen eller det den håller. Grannen börjar på 30
 VANDNINGAR = 4          # så många gånger byter handen håll: upp, ner och ett litet drag däremellan
 VINKNING = 7            # den får svepa ett par gånger, för då är handen ovanför mössan
-VYER = ("sida", "fram", "bak")
+VYER = ("sida", "f45", "fram", "b45", "bak")
 
 
 def rutor(figur: str, rorelse: str, vy: str):

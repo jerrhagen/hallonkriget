@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 from people.hattar import hakband, ner
-from people.dockstil import (Duk, blanda, flera, lapp, ljusare, lurv, morkare, oval, prickigt, randigt, rutigt, spegla, stickat, tvarrandigt)
+from people.dockstil import Duk, flera, lurv, oval, prickigt, randigt, rutigt, stickat, tvarrandigt
 
 
 def _ner(vy: str) -> float:
@@ -163,7 +163,6 @@ def aggkopp(c: Duk, vy: str):
 def artskida(c: Duk, vy: str):
     """Gåsvaktaren: en öppen ärtskida, och en gåsfjäder som är längre än han själv är bred."""
     y = _ner(vy) * .7
-    s = -1 if vy == "bak" else 1
     # Fjädern lutar bakåt och åt vänster hand: snett framifrån står den rakt upp
     x, k = {"sida": (-6, -1), "fram": (8, 1), "bak": (-8, -1), "f45": (2, 0.5), "b45": (-9, -1)}[vy]
     c.form([(x, -14), (x + k * 3, -28), (x + k * 11, -42), (x + k * 19, -47), (x + k * 18, -35), (x + k * 11, -23), (x + k * 3, -13)], "#f6f1e4", 1.2, skugga=0.15)

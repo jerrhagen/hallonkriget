@@ -10,7 +10,7 @@ import math
 
 from people.dockstil import (Duk, flera, ljusare, morkare, oval, prickigt, randigt, tvarrandigt)
 from people.halvkropp import Bal
-from people.vinklar import AXEL, C, SAK, SNETT, bild
+from people.vinklar import SAK, SNETT, bild
 
 JARN = "#8d9096"
 JARN_MORK = "#5c5f66"

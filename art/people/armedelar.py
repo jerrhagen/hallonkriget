@@ -14,7 +14,7 @@ import math
 from people.hattar import hakband, ner
 from people.halvkropp import Bal
 from people.vinklar import SNETT, bild
-from people.dockstil import Duk, flera, lapp, ljusare, lurv, morkare, oval, prickigt, randigt, rutigt, spegla, tvarrandigt
+from people.dockstil import Duk, ljusare, lurv, morkare, oval, randigt, rutigt
 
 JARN, JARN_MORK = "#8d9096", "#5c5f66"
 SILVER = "#b9bdc0"
