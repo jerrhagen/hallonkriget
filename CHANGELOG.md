@@ -20,6 +20,7 @@ Den första versionen att dela ut. Hela spelet finns, men få har spelat det än
 - **Grupper går att styra från minikartan:** högerklick skickar den valda gruppen dit. Ett klick på en grupp i arméfliken väljer den utan att kartan flyttar sig, ett klick till visar den.
 - **Matchen börjar vid hallonsnåret.** Kameran visar var det ligger och glider sedan hem till gården. Ett klick hoppar över.
 - **Kartan rullar mjukt.** Den tar fart och bromsar in, och zoomen glider dit man pekar.
+- **Dörrarna sitter rätt.** En öppen dörr ligger framför fönstret bredvid och under taket, inte tvärtom, och den som går in försvinner bakom dörrposten.
 - **Folk sitter ner och äter.** Vid kafferepet ryms sex åt gången, och en portion tar en stund. Är det fullt får man vänta eller gå till nästa bord.
 - **Bärarna går på stigen** när det finns en, även om det är en omväg.
 - **Matchen börjar en måndag klockan sex på morgonen**, och varje uppdrag i kampanjen på sin egen veckodag. Mejeribilen kommer klockan åtta.

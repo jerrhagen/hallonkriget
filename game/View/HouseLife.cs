@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Hallonkriget.Game.View;
@@ -23,6 +24,9 @@ public partial class HouseLife : Node2D
     private readonly RandomNumberGenerator _random = new();
     private readonly string _faction;
     private readonly float _phase;
+    private readonly (MeshInstance2D Node, int Bit)[] _before;
+    private Doorway? _doorway;
+    private Material? _wall;
     private Node2D? _closed;
     private Sprite2D? _spider;
     private float _waited, _clock, _doorLeft, _open, _shut;
@@ -37,11 +41,15 @@ public partial class HouseLife : Node2D
         _phase = _random.Randf();
         _clock = _phase * 10;
         _waited = -_phase / Klippdocka.Fps;
+        _before = Doorway.InFront(art, stand).ToArray();
         foreach (var p in art.Parts)
         {
-            var part = new HousePart(p, art.PartSheet, Position + new Vector2(0, stand.Up(p.Bit, p.Pivot)), _phase + _parts.Count * 0.37f);
+            // Det som hänger på en sak som sorteras för sig följer med den
+            Node2D holder = _before.FirstOrDefault(b => b.Bit >= 0 && b.Bit == p.Bit).Node ?? (Node2D)this;
+            var part = new HousePart(p, art.PartSheet, holder.Position + new Vector2(0, stand.Up(p.Bit, p.Pivot)), _phase + _parts.Count * 0.37f);
+            part.Behind(art, stand, holder.Position);
             _parts.Add(part);
-            AddChild(part);
+            holder.AddChild(part);
         }
         _next = new float[art.Sources.Length];
         for (int i = 0; i < _next.Length; i++) _next[i] = _random.Randf();
@@ -76,6 +84,57 @@ public partial class HouseLife : Node2D
         return shut;
     }
 
+    /// <summary>
+    /// Det som ligger framför folket vid dörren sorteras bland dem och får stå bredvid huset i house. wall är husets material, så att
+    /// det som ritas om har samma ljus.
+    /// </summary>
+    public void Stand(Node2D house, Material wall)
+    {
+        _wall = wall;
+        foreach (var (node, bit) in _before)
+        {
+            node.Material = wall;
+            node.Visible = bit >= 0;
+            house.AddChild(node);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        foreach (var (node, _) in _before)
+            if (IsInstanceValid(node)) node.QueueFree();
+    }
+
+    /// <summary>Öppningen som den som går in eller ut ritas i. Null när huset saknar dörr eller är igenbommat.</summary>
+    public Doorway? Doorway
+    {
+        get
+        {
+            if (_taken) return null;
+            if (_doorway is null && _art.Parts.FirstOrDefault(p => p.IsDoor) is { } door)
+            {
+                AddChild(_doorway = new Doorway(_art, _stand, door, _corner, new Vector2(0, _stand.Front + 0.3f)) { Wall = _wall });
+                MoveChild(_doorway, 0);
+            }
+            return _doorway;
+        }
+    }
+
+    /// <summary>Huset skakar: allt som sitter på det följer med.</summary>
+    public float Shaken
+    {
+        set
+        {
+            Position = new Vector2(value, Position.Y);
+            foreach (var (node, _) in _before) node.Position = new Vector2(value, node.Position.Y);
+        }
+    }
+
+    /// <summary>Håller dörren så här öppen, 0 till 1, tills någon säger null. För provscenen (Husprov).</summary>
+    internal void HoldDoor(float? open) => _held = open;
+
+    private float? _held;
+
     /// <summary>Marken vid dörren, i världen, och hur högt över den tröskeln är.</summary>
     public (Vector2 At, float Up)? Door
     {
@@ -93,6 +152,7 @@ public partial class HouseLife : Node2D
         {
             _taken = value;
             foreach (var p in _parts) p.Tone = value ? BuildingView.TakenTone : Colors.White;
+            foreach (var (node, _) in _before) node.SelfModulate = value ? BuildingView.TakenTone : Colors.White;
             if (value && _closed is null) AddChild(_closed = Shutters());
         }
     }
@@ -120,11 +180,13 @@ public partial class HouseLife : Node2D
                 half.SetMeta("full", new Vector2((w.Size.X / 2 + 1.2f) / 12 * (side == 0 ? 1 : -1), (w.Size.Y * 0.84f + 2) / 30) * half.Scale);
                 node.AddChild(half);
             }
-            if (sheet) continue;
+            // Inte ur en smal springa bredvid ett öppet portblad
+            if (sheet || w.Size.X < 10) continue;
             sheet = true;
             var hung = LifeArt.Node(LifeArt.Get("lakan"));
             hung.Position = _stand.Seen(shape.Bit, new Vector2(w.GetCenter().X, w.End.Y - 4)) - Position;
             hung.SetMeta("full", hung.Scale);
+            hung.SetMeta("lakan", true);
             node.AddChild(hung);
         }
         return node;
@@ -141,9 +203,14 @@ public partial class HouseLife : Node2D
         _clock += seconds;
         float wind = Wind.At(_corner);
         _doorLeft = Mathf.Max(0, _doorLeft - seconds);
-        _open = Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
+        bool wasOpen = _open > 0;
+        _open = _held ?? Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
         foreach (var p in _parts)
             p.Advance(seconds, _clock, p.Spec.When switch { "arbete" => working, "eld" => fire, _ => true }, _open, wind);
+        if (_open > 0 != wasOpen)
+            foreach (var (node, bit) in _before)
+                if (bit < 0) node.Visible = _open > 0;
+        _doorway?.Rest();
         foreach (var s in _swarms) s.Advance(seconds, !_taken);
         if (_spider is not null) _spider.Scale = new Vector2(_spider.Scale.X, _spider.Scale.X * (0.75f + 0.45f * Mathf.Sin(_clock * 0.31f)));
         SwingShutters(seconds);
@@ -171,7 +238,7 @@ public partial class HouseLife : Node2D
             // Slår igen med en liten studs
             float swing = t < 0.7f ? t / 0.7f : 1 - 0.12f * Mathf.Sin((t - 0.7f) / 0.3f * Mathf.Pi);
             piece.Visible = t > 0.02f;
-            bool sheet = i == 2 && n > 2;
+            bool sheet = piece.HasMeta("lakan");
             piece.Scale = sheet ? full * new Vector2(1, swing) : full * new Vector2(swing, 1);
         }
         if (_shut > 0) return;

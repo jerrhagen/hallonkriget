@@ -577,9 +577,9 @@ def bark_heap(p: Pen, r=16):
 # --- uppfinnarverkstan ------------------------------------------------------------------------
 
 
-def glass_roof(c: Sheet, s: Surface, cols: int, rows: int, hole: tuple[int, int] | None = None) -> None:
-    """Ett tak av gamla fönster, vart och ett från sitt hus. hole är rutan som står öppen."""
-    r = c.rng
+def glass_roof(c: Sheet, s: Surface, cols: int, rows: int, hole: tuple[int, int] | None = None) -> tuple[float, float, float] | None:
+    """Ett tak av gamla fönster, vart och ett från sitt hus. hole är rutan som står öppen; svarar dess vänstra, högra och nedre kant."""
+    r, kant = c.rng, None
     m = 7.0
     w, h = (s.w - 2 * m) / cols, (s.h - 2 * m) / rows
     frames = ["#f1e9d6", "gron_farg", "#f1e9d6", "bla_farg", "falurott", "#e3d3a8", "gratt_tra", "#f1e9d6"]
@@ -593,6 +593,7 @@ def glass_roof(c: Sheet, s: Surface, cols: int, rows: int, hole: tuple[int, int]
             a, b, e, f = u + 1, u + ww - 1, v + 1, v + h - 1
             u += ww
             if hole == (i, j):
+                kant = a, b, e
                 q = s.path([(a, e), (b, e), (b, f), (a, f)])
                 c.path(q, "morker")
                 c.ink(q, closed=True, width=1.2)
@@ -615,6 +616,7 @@ def glass_roof(c: Sheet, s: Surface, cols: int, rows: int, hole: tuple[int, int]
                         x0, y0 = g[0]
                         c.path(s.path([(x0, y0 + ph * 0.2), (x0 + pw * 0.5, y0 + ph), (x0 + pw * 0.9, y0 + ph), (x0 + pw * 0.2, y0)], step=6), "#dbe8ea", r.uniform(0.35, 0.75))
                     c.ink(pane, closed=True, width=0.6, amp=0.2, opacity=0.8)
+    return kant
 
 
 @prop

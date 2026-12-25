@@ -50,8 +50,10 @@ public sealed class FarmLife
         Critters.Advance(seconds, view, zoom);
         for (int i = _entering.Count - 1; i >= 0; i--)
         {
-            if (_entering[i].Advance(seconds)) continue;
-            _entering[i].QueueFree();
+            // Rivs huset medan någon står i dörren försvinner hen med det
+            bool here = GodotObject.IsInstanceValid(_entering[i]);
+            if (here && _entering[i].Advance(seconds)) continue;
+            if (here) _entering[i].QueueFree();
             _entering.RemoveAt(i);
         }
         for (int i = _heaps.Count - 1; i >= 0; i--)
@@ -120,11 +122,25 @@ public sealed class FarmLife
         if (entered)
         {
             // Simuleringen är klar med hen vid dörrutan. I bild går hen de sista stegen in.
-            var walk = new DoorWalk(v.Figure, v.Position, sill.At + new Vector2(0, 4), sill.Up, house);
+            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house) { Person = v.Person.Id };
             _entering.Add(walk);
             _objects.AddChild(walk);
         }
-        else if (left) v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up);
+        else if (left)
+        {
+            bool shows = house.Life?.Doorway is not null;
+            if (shows && _entering.Find(w => GodotObject.IsInstanceValid(w) && w.Person == v.Person.Id && !w.IsLeaving) is { } same)
+            {
+                // Den som bara lämnar av något är ute igen i nästa tick, medan hen ännu är på väg in i bild. Hen vänder innanför dörren.
+                v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, same.TurnBack());
+                return;
+            }
+            v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, shows ? DoorWalk.OutTime : 0);
+            if (!shows) return;
+            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house, isLeaving: true) { Person = v.Person.Id };
+            _entering.Add(walk);
+            _objects.AddChild(walk);
+        }
     }
 
     private BuildingView? HouseAt(TilePoint tile)
@@ -192,39 +208,101 @@ public sealed class FarmLife
 }
 
 /// <summary>
-/// De sista stegen in genom dörren. I simuleringen är den som går in inne redan på rutan framför huset; här går hen
-/// ända fram, och dörren hålls öppen så länge.
+/// Stegen över tröskeln, in eller ut. I simuleringen är den som går in inne redan på rutan framför huset; här går hen ända fram, och
+/// dörren hålls öppen så länge. Innanför tröskeln ritas hen i husets dörröppning (Doorway), bakom posterna, tills mörkret tar över.
+/// Den som går ut kommer samma väg, tills PersonView tar vid på trappan.
 /// </summary>
-public partial class DoorWalk : Node2D
+public partial class DoorWalk : Node2D, Lay.ILiftsItself
 {
-    private const float Speed = 120;
+    private const float Speed = 120, Slow = 62;
+
+    /// <summary>Mörkret innanför dörren.</summary>
+    private static readonly Color Dark = new(0.30f, 0.24f, 0.22f);
+
+    /// <summary>Så lång tid tar det att komma ut ur mörkret.</summary>
+    public const float OutTime = (Doorway.Deep + 4) / Slow;
 
     private readonly Klippdocka _doll;
-    private readonly Vector2 _to;
+    private readonly Vector2 _sill;
     private readonly float _up;
     private readonly BuildingView _house;
+    private bool _out, _turns;
+    private Vector2 _at;
+    private Doorway? _doorway;
 
-    /// <summary>up är hur högt över marken tröskeln sitter.</summary>
-    public DoorWalk(string figure, Vector2 from, Vector2 to, float up, BuildingView house)
+    /// <summary>sill är marken vid tröskeln, och up hur högt över den tröskeln sitter.</summary>
+    public DoorWalk(string figure, Vector2 from, Vector2 sill, float up, BuildingView house, bool isLeaving = false)
     {
-        (Position, _to, _up, _house) = (from, to, Mathf.Max(0, up), house);
+        (_at, _sill, _up, _house, _out) = (from, sill + new Vector2(0, 4), Mathf.Max(0, up), house, isLeaving);
+        if (_out) _at = _sill - new Vector2(0, Doorway.Deep + 4);
         _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure) };
-        _doll.Face(to - from);
+        _doll.Face(_out ? new Vector2(0, 1) : sill - from);
         _doll.Walk();
         AddChild(_doll);
+        Place();
     }
 
-    /// <summary>Svarar false när hen är inne.</summary>
+    /// <summary>Vem det är, så att samma person inte ritas två gånger i dörren.</summary>
+    public int Person { get; init; } = -1;
+
+    /// <summary>På väg ut, eller på väg in för att vända.</summary>
+    public bool IsLeaving => _out || _turns;
+
+    /// <summary>Hen ska ut igen så fort hen är inne. Svarar hur länge det dröjer tills hen står på tröskeln.</summary>
+    public float TurnBack()
+    {
+        _turns = true;
+        return Mathf.Max(0, Left) / Speed + (Doorway.Deep + 4 + Mathf.Min(0, Left)) / Slow + OutTime;
+    }
+
+    /// <summary>Så långt är det kvar till tröskeln, och mindre än noll innanför.</summary>
+    public float Left => _at.Y < _sill.Y ? _at.Y - _sill.Y : _at.DistanceTo(_sill);
+
+    /// <summary>Svarar false när hen är inne, eller ute.</summary>
     public bool Advance(float seconds)
     {
-        float left = Position.DistanceTo(_to), step = Mathf.Min(left, Speed * seconds);
-        Position = Position.MoveToward(_to, step);
+        if (!IsInstanceValid(_house)) return false;
+        var before = _at;
+        float step = Speed * seconds, left = Left;
+        if (_out) _at.Y += Slow * seconds;
+        else if (left > 0)
+        {
+            _at = _at.MoveToward(_sill, step);
+            if (step > left) _at = _sill - new Vector2(0, 0.01f + (step - left) * Slow / Speed);
+        }
+        else _at.Y -= Slow * seconds;
+        if (_turns && !_out && Left <= -Doorway.Deep - 4)
+        {
+            _out = true;
+            _doll.Face(new Vector2(0, 1));
+        }
+        if (_out ? Left >= 0 : Left <= -Doorway.Deep - 4) return false;
+        if (Left < 0 && _doorway is null)
+        {
+            // Ett hus som saknar öppning att gå in i: som förut är hen borta vid tröskeln
+            if ((_doorway = _house.Life?.Doorway) is null) return false;
+            _doorway.Take(this);
+            if (!_out) _doll.Face(new Vector2(0, -1));
+        }
+        Place();
+        _doll.Advance(seconds, _at.DistanceTo(before) / _doll.Scale.X);
+        _house.OpenDoor();
+        return true;
+    }
+
+    private void Place()
+    {
+        if (_doorway is not null)
+        {
+            // Mörkret innanför tar över steg för steg
+            float deep = Mathf.Clamp(-Left / (Doorway.Deep + 4), 0, 1);
+            Modulate = Colors.White.Lerp(Dark, Mathf.SmoothStep(0.1f, 0.8f, deep)) with { A = 1 - Mathf.SmoothStep(0.55f, 1, deep) };
+            Position = _doorway.Spot(_at);
+            _doll.Position = Vector2.Zero;
+            return;
+        }
+        Position = Lay.Point(_at);
         // Uppför trappan
-        _doll.Position = new Vector2(0, -_up * Mathf.Clamp(1 - Position.DistanceTo(_to) / PersonView.Stairs, 0, 1));
-        _doll.Advance(seconds, step / _doll.Scale.X);
-        if (IsInstanceValid(_house)) _house.OpenDoor();
-        // Mörkret innanför tar över på det sista steget
-        Modulate = new Color(1, 1, 1, Mathf.Clamp(left / 12, 0, 1));
-        return left > 1;
+        _doll.Position = new Vector2(0, -_up * Mathf.Clamp(1 - Left / PersonView.Stairs, 0, 1));
     }
 }

@@ -35,9 +35,11 @@ def draw(faction: str = "torpet", frame: bool = False):
         g.catapult_arm(c, *roof.at(50, roof.h * 0.72), ln=104, tilt=0.30)
         return c
     with c.own_rng("glastak"):
-        g.glass_roof(c, roof, 5, 3, hole=(1, 2))
-    x, py = roof.at(50, roof.h * 0.72)
-    g.catapult_arm(c, x, py, ln=104, tilt=0.30)
+        x0, x1, v0 = g.glass_roof(c, roof, 5, 3, hole=(1, 2))
+    g.catapult_arm(c, *roof.at(50, v0 + 1), ln=104, tilt=0.30)
+    # Karmen i hålets framkant: armen går ner innanför den
+    with c.own_rng("karm"):
+        ribbon(c, roof.line((x0 - 2, v0), (x1 + 2, v0)), 6, "gratt_tra", ink=1.1)
     front = house.front()
     with c.pa(shed.front()):
         g.small_door(c, *shed.front().at(25, 0), s=0.95, color="mossa_rod")

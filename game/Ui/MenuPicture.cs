@@ -135,6 +135,7 @@ public partial class MenuPicture : Node2D
         foreach (var spec in art.Parts)
         {
             var part = new HousePart(spec, art.PartSheet, new Vector2(0, -art.Foot + 0.3f), 0.31f * _parts.Count);
+            part.Behind(art, stand, new Vector2(0, -art.Foot + 0.3f));
             _parts.Add((part, corner));
             front.AddChild(part);
         }

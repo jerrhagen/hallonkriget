@@ -5,6 +5,7 @@ render_mode unshaded;
 
 #include "vind.gdshaderinc"
 #include "dygn.gdshaderinc"
+#include "bakom.gdshaderinc"
 
 uniform int slag = 0;       // 0 hänger i överkanten, 1 flagga i en stång, 2 står på sin fot
 uniform vec2 storlek = vec2(64.0);
@@ -12,6 +13,7 @@ uniform float styrka = 1.0;
 
 varying float ljus;
 varying vec4 ton;
+varying vec2 plats;
 
 void vertex() {
 	ton = COLOR;
@@ -37,9 +39,11 @@ void vertex() {
 		float g = gung(har, 2.0) * styrka;
 		VERTEX.x += upp * g * 0.075 + sin(VERTEX.y * 0.06 + vind_tid * 2.6) * upp * 0.012 * v;
 	}
+	plats = bakom_plats(VERTEX);
 }
 
 void fragment() {
 	COLOR = ton * texture(TEXTURE, UV);
 	COLOR.rgb *= ljus * dag_sak.rgb;
+	COLOR.a *= bakom_syns(plats);
 }

@@ -141,7 +141,7 @@ def draw(faction: str, frame: bool):
         _shop_window(c, s, 16, 98, 17, 62)
     awning(c, s, 6, 160, 82, out=19, drop=11, color="mossa_rod" if c.torpet else "emalj_bla")
     if c.torpet:
-        tiny_door(c, s, 137, w=11, h=17, color="falurott")
+        tiny_door(c, s, 113, w=11, h=17, color="falurott")
         props.patch(c, house.slopes()[0][1], 44, 40, 24, 18, "rost", 0.12)
     # Lådorna på trappan under fönstret
     props.crate(c, 58, y + 18, contents="pelargon", s=0.98)
