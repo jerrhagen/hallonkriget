@@ -2,6 +2,30 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Husen står på egen grund i backen (F32)
+
+Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
+
+- **Marken i bild ändras aldrig.** Vyn läser marken som den låg från början (`GameMap.NaturalHeightAt`), också under tomten och på minikartan. Backen går alltså rakt genom gården, och det finns ingen kant att rita: ingen mur, ingen skuren slänt och ingen trappa i backen. `Terrace.cs`, `terrass.py` och remsorna är borttagna.
+- **Huset står på en stenfot** (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`): huggen sten på Storgården, gråsten på Torpet. Husets nivå är marken där den är högst runt väggarna, så foten är låg på ena sidan och hög där backen faller undan. Dörren får sitta högst 24 världspixlar över marken. Är backen brantare än så är huset i stället lite ingrävt på uppsidan, och gräset går då upp över väggens nederkant.
+- **Varje hus för sig.** Ladugården och silon, kvarnen och boden, logen och dess skjul har var sin grund på var sin höjd. Boden, kvarnen och mjölkpallen står på plintar i stället för en hel fot.
+- **Allt annat står på marken just där det står:** travar, kärror, tunnor, djur, varor. Det som är brett (staket, bänkar, virke) följer marken i sidled. Långbordet vid kafferepet gör också det. På plintar såg det ut som ett hus utan väggar.
+- **Vid dörren högst två stenar.** De ligger bara där dörren sitter högre än marken.
+- **Ingen ny bild per hus.** Husens bilder är delade i bitar av tre slag, hus, sak och mark, av samma ritkod som förut (`art/kit/bitar.py`, avsnittet Bitarna i `art/STIL.md`). Kitet vet själv vad som är vad i nästan alla fall. Bitarna packas i en bild per hus, så ett hus är fortfarande ett par nät ur en bild.
+- **Bygget börjar med grunden.** Simuleringen jämnar marken på samma tid som förut, men i bild är det foten som muras från det lägsta hörnet tills den är plan. Texten vid musen säger "Hantlangarna lägger grunden först". Ställningen, stegen och högarna står på marken. Rivningen och raset går samma väg baklänges.
+- **Det som hör till huset följer huset:** skuggan blir längre där foten är hög, lyktan och ljuset i fönstren sitter kvar, röken kommer ur skorstenen, och den som går in går uppför stenarna. Kritstrecket kring ett valt hus, den röda ramen när ett hus är på väg att tas och huset man håller på att placera följer marken.
+- **Bilden och reglerna är överens.** Var det är för brant att bygga har alltid avgjorts av marken som den låg från början (`NaturalSlopeAt`), och det är nu den man ser. Förut kunde man se en brant slänt intill ett hus där det gick att bygga.
+- **Reglerna är orörda.** `sim/`, `net/` och `data/` har inte ändrats, och kontrollsummorna ur 20 matcher (`prestanda summor`) är desamma före och efter.
+- *På köpet:* trädets krona vid kafferepet försvann i bygget strax innan det var klart. Det gör den inte längre.
+
+**Kostnad.** MATNING
+
+**Det som skaver.**
+
+- I de allra brantaste lägena är foten nästan en halv våning hög på ena sidan. Det är rätt så som ett hus står, men det syns att huset står på sten. I en vanlig match är de flesta tomter så plana att foten knappt syns.
+- Handboken säger att hantlangarna jämnar tomten (`data/handboken.json`). Det stämmer med reglerna men inte riktigt med bilden. `data/` skulle vara orört här, så meningen är kvar.
+- Den som går framför ett hus i brant backe i sidled sorteras efter husets framvägg och inte efter sin egen ruta. Det syns inte i proven.
+
 ## Arons synpunkter 25 december 2026: husen i backe (F32)
 
 Aron såg avsatserna kring husen i backe (stödmuren, den skurna slänten och trappan från kullarnas andra och tredje del) och skrev:

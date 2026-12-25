@@ -175,7 +175,7 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     private void Tile(TilePoint p)
     {
         if (!IsOpen(p)) return;
-        int slope = _map.SlopeAt(p);
+        int slope = _map.NaturalSlopeAt(p);
         if (slope < Gentlest) return;
         // Tecknaren skuggar den sida som vetter från ljuset. Solsidan får bara ett streck här och där, men lika mörkt:
         // strecken glesas ut, de görs aldrig svagare.

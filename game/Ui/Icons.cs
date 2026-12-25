@@ -54,8 +54,9 @@ public static class Icons
         if (from.House is { } house)
         {
             // Husen har luft ovanför taket. Varorna och symbolerna behåller sin ruta, så att de är lika stora.
-            var whole = HouseArt.Compose(house);
-            return whole.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used ? whole.GetRegion(used) : whole;
+            using (house)
+            using (var whole = HouseArt.Compose(house))
+                return whole.GetRegion(whole.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used ? used : new Rect2I(Vector2I.Zero, whole.GetSize()));
         }
         var image = from.Image!;
         if (image.IsCompressed()) image.Decompress();
@@ -88,6 +89,7 @@ public static class Icons
         for (int i = 0; i < done.Length; i++)
         {
             Scaled[(read[i].Path, pixels)] = ImageTexture.CreateFromImage(done[i]);
+            done[i].Dispose();
             Prepared.Add(read[i].Path);
         }
     }

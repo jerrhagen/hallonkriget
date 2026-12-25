@@ -135,7 +135,14 @@ public sealed class HouseArt
     // ---- Hela huset i en bild ----
 
     /// <summary>Bilderna som ett helt hus sätts ihop av, hämtade på huvudtråden.</summary>
-    public sealed record Pieces(HouseArt Art, Image Sheet, Image? Ground, Image? Parts, Image? Vanes);
+    public sealed record Pieces(HouseArt Art, Image Sheet, Image? Ground, Image? Parts, Image? Vanes) : IDisposable
+    {
+        /// <summary>Bilderna är egna avdrag av filerna och stora: de släpps på en gång, och inte när skräpsamlaren hinner.</summary>
+        public void Dispose()
+        {
+            foreach (var image in new[] { Sheet, Ground, Parts, Vanes }) image?.Dispose();
+        }
+    }
 
     /// <summary>Huset som filen hör till, eller null när det inte är ett hus.</summary>
     private static HouseArt? Of(string path)
