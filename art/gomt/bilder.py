@@ -1,6 +1,6 @@
 """
 De gömda sakerna som inte är figurer: äggen, hatten, tvätten som blåste bort, satelliten, flygplanet och dess vimplar,
-mejeribilen, det som bor i tjärnen, majstången, kräftskivan, flaggan, tårtan, gröten och ropen ur brunnen.
+det som bor i tjärnen, majstången, kräftskivan, flaggan, tårtan, gröten och ropen ur brunnen.
 
     python art/render.py gomt        # game/art/gomt/gomt@2x.png och gomt.json
     python art/gomt/bilder.py        # art/out/gomt.jpg, alla bilder på gräs
@@ -19,7 +19,7 @@ if __name__ == "__main__":
 
 from gomt.bokstaver import bredd, skriv
 from people.docka import packa, rendera_delar
-from people.dockstil import Duk, ljusare, morkare, oval, randigt, tvarrandigt
+from people.dockstil import Duk, morkare, oval, randigt, tvarrandigt
 
 TAU = math.tau
 NAMN = "gomt"
@@ -213,64 +213,6 @@ def _vimpel(text: str):
                 c.ink([(x, y), (x + b, y)], width=1.6, color="#b4402e", taper=False, opacity=0.9)
         skriv(c, text, x + 13, h / 2 - 0.6, h, tjock=2.1)
     return rita
-
-
-# ---------------------------------------------------------------------------
-# Landsvägen
-
-
-@bild("bil")
-def bil(c: Duk):
-    """Mejeribilen: rundnäst, grön och gräddvit, med mjölkkannor på flaket. Nosen åt höger, foten på vägen. Hjulen är egna bilder."""
-    GRON, CREME = "#5f7f5a", "#efe6cf"
-    _skugga(c, 2, 0, 92, 9)
-    # Kannorna bakom lämmen
-    for x in (-76, -61, -46, -31, -16):
-        c.form([(x - 6.4, -34, 1), (x - 6.4, -50), (x - 3.4, -55), (x - 3.4, -59, 1), (x + 3.4, -59, 1), (x + 3.4, -55), (x + 6.4, -50), (x + 6.4, -34, 1)], "#b5babb", 1.3, skugga=0.25)
-        c.form([(x - 4.6, -59, 1), (x + 4.6, -59, 1), (x + 4.2, -62.4), (x - 4.2, -62.4)], "#c9cdcd", 1.1, skugga=0)
-        c.strek([(x - 3.6, -50), (x - 3.8, -38)], 1.2, "#ffffff", 0.7)
-    # Flaket
-    c.form([(-90, -42, 1), (0, -42, 1), (0, -20, 1), (-90, -20, 1)], TRA, 1.7, skugga=0.2)
-    for y in (-35, -28):
-        c.strek([(-89, y), (-1, y + 0.4)], 0.9, opacity=0.6, spets=False)
-    for x in (-88, -60, -31, -3):
-        c.band([(x, -43), (x, -19)], 2.6, TRA2, 0.9)
-    c.form([(-92, -20, 1), (30, -20, 1), (30, -14, 1), (-92, -14, 1)], "#4a4541", 1.3, skugga=0)
-    # Hytten
-    c.form([(3, -14, 1), (2, -52), (6, -68), (16, -73), (34, -72), (44, -64), (49, -47), (52, -14, 1)], GRON, 1.9, skugga=0.2)
-    c.form([(9, -48, 1), (10, -61), (16, -66), (31, -66), (38, -60), (42, -48, 1)], "#bcd0d4", 1.4, skugga=0)
-    # Chauffören: keps, cigarett och ingen åsikt
-    c.form([(17, -48, 1), (18, -53), (25, -54), (31, -52), (32, -48, 1)], "#6b7f94", 1.1, skugga=0.1)
-    c.form(oval(25.4, -57.4, 4.6, 5), "hud", 1.2, skugga=0.1)
-    c.form([(29.4, -58, 1), (33.4, -56.6), (29.4, -55.2, 1)], "hud", 0.9, skugga=0)
-    c.form([(20, -59.6, 1), (21, -64), (28, -64.4), (31, -61), (35, -59.8), (30, -59, 1)], "#4a4541", 1.1, skugga=0)
-    c.dot(27.6, -58, 0.9)
-    c.strek([(9, -48), (42, -48)], 1.3, spets=False)
-    c.form([(6, -44, 1), (46, -44, 1), (47, -30), (6, -30, 1)], CREME, 1.1, skugga=0.1)
-    c.strek([(34, -39.6), (40, -39.6)], 1.8, "#6f7476", spets=False)
-    c.strek([(5, -46), (4.4, -15)], 1.0, opacity=0.7, spets=False)
-    # Huven och nosen
-    c.form([(47, -46), (62, -45), (78, -40), (87, -30), (88, -14, 1), (50, -14, 1)], GRON, 1.8, skugga=0.2)
-    c.form([(82, -34), (89, -30), (90, -16, 1), (84, -16, 1)], "#c3c9cb", 1.3, skugga=0.1)
-    for y in (-28, -24, -20):
-        c.strek([(84.4, y), (89.4, y + 0.4)], 0.8, opacity=0.7)
-    c.strek([(54, -37), (68, -36)], 1.0, opacity=0.6)
-    c.strek([(54, -32), (69, -31)], 1.0, opacity=0.6)
-    # Skärmarna och lyktan
-    c.form([(46, -13, 1), (49, -24), (60, -30), (72, -28), (80, -18), (82, -12, 1), (76, -12, 1), (71, -20), (61, -22), (54, -18), (52, -12, 1)], morkare(GRON, 0.18), 1.5, skugga=0.12)
-    c.form([(-80, -13, 1), (-77, -22), (-66, -27), (-54, -23), (-48, -13, 1), (-54, -13, 1), (-60, -19), (-68, -20), (-73, -13, 1)], "#4a4541", 1.4, skugga=0)
-    c.form(oval(81, -33.6, 4.8, 5.2), "#f4e3a4", 1.4, skugga=0)
-    c.form([(84, -12, 1), (95, -13), (95, -8), (84, -8, 1)], "#c3c9cb", 1.2, skugga=0.1)
-
-
-@bild("hjul")
-def hjul(c: Duk):
-    """Origo i navet."""
-    c.form(oval(0, 0, 11, 11), "#38332f", 1.6, skugga=0.1)
-    c.form(oval(0, 0, 6, 6), "#efe6cf", 1.1, skugga=0)
-    c.dot(0, 0, 2.2, "#b4402e", 1)
-    for a in range(4):
-        c.dot(4 * math.cos(a * TAU / 4 + 0.4), 4 * math.sin(a * TAU / 4 + 0.4), 0.8)
 
 
 # ---------------------------------------------------------------------------

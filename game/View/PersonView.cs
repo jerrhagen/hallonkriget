@@ -61,6 +61,10 @@ public partial class PersonView : Node2D
     private readonly Fidgets _fidgets;
     private string _figureKey = "";
 
+    /// <summary>Det som har hjul rullar på ett eget sätt och lämnar spår. Null för alla andra.</summary>
+    private Wagon? _wagon;
+    private Traces.Rut? _rut;
+
     public PersonView(Person person, WorldView world, GameData data)
     {
         Person = person;
@@ -165,10 +169,44 @@ public partial class PersonView : Node2D
         string figure = FigureFor(prefix);
         _doll.SetFigure(figure);
         _size = ScaleOf(figure);
-        _doll.Scale = Vector2.One * _size;
+        _doll.Transform = new Transform2D(0, Vector2.One * _size, 0, _dollAt);
         _doll.Team = PlayerColors[Person.Owner % PlayerColors.Length];
         if (_unit >= 0 && Person.Unit < 0) LeaveGear(_data.Units[_unit]);
         _unit = Person.Unit;
+        if (_wagon is not null)
+        {
+            // Ända fram till där den syntes sist
+            var (one, other, ahead) = _wagon.BackWheels(_wagon.Now);
+            if (_rut!.Down) _rut.Roll(one, other, ahead);
+            _rut.Lift(done: true);
+        }
+        (_wagon, _rut) = (null, null);
+        if (_unit < 0 || Wagon.Of(_data.Units[_unit].Id) is not { } axles) return;
+        const int front = (int)DollView.Front;
+        bool allRound = _doll.Figure.Skeleton.Views[front] is not null && _doll.Figure.Pieces[front] is not null;
+        (_wagon, _rut) = (new Wagon(axles, _size, allRound), _world.Traces.Open(axles.Narrow, axles.One));
+        var (x, y) = Group.Directions[Person.Facing];
+        _wagon.Place(StandsAt(Person) + _offset, new Vector2(x, y));
+    }
+
+    public override void _ExitTree() => _rut?.Forget();
+
+    /// <summary>Ett tick på hjul: ekipaget rullar vidare, och spåren läggs dit hjulen står i bild när ticket börjar.</summary>
+    private void Roll(Vector2 sim, Vector2 wanted)
+    {
+        bool skidded = _wagon!.Skids;
+        _wagon.Tick(Person, wanted, _world.Order.InClash(Person.Id) is not null);
+        _offset = _wagon.Now.At - sim;
+        _shuffling = _wagon.Rolls;
+        _doll.Face(_wagon.Faces(_wagon.Now, _doll.Mirrored));
+        if (Person.Inside || _wagon.Skids && skidded)
+        {
+            _rut!.Lift();
+            return;
+        }
+        var (one, other, ahead) = _wagon.BackWheels(_wagon.Was);
+        _rut!.Roll(one, other, ahead);
+        if (_wagon.Skids) _rut.Lift();
     }
 
     private static bool GivesUpOnFoot(UnitDef u) => u.Recruits == 1 && !u.Vehicle;
@@ -196,6 +234,20 @@ public partial class PersonView : Node2D
         _unit = -1;
     }
 
+    /// <summary>Vänder sig. Det på hjul vänder sig genom att rulla, och på fläcken bara när det måste.</summary>
+    private void Face(Vector2 way)
+    {
+        if (_wagon is null) _doll.Face(way);
+        else _wagon.Look(way, now: Person.Foe >= 0 || Person.FoeBuilding >= 0);
+    }
+
+    /// <summary>Mot den hen ska slå eller skjuta på.</summary>
+    private void FaceTarget(Vector2 way)
+    {
+        if (_wagon is null) _doll.FaceTarget(way);
+        else _wagon.Look(way, now: true);
+    }
+
     private string FigureFor(string prefix)
     {
         int look = Person.Id % CarrierLooks;
@@ -212,13 +264,11 @@ public partial class PersonView : Node2D
         return DollLibrary.Has(figure) ? figure : carrier;
     }
 
-    /// <summary>Var personen står enligt simuleringen just nu, i världskoordinater (fötterna).</summary>
-    private Vector2 SimPosition()
+    /// <summary>Var någon står enligt simuleringen just nu, på väg mellan två rutor eller mitt på en, i världskoordinater (fötterna).</summary>
+    public static Vector2 StandsAt(Person p)
     {
-        var from = WorldView.TileCenter(Person.From);
-        var to = WorldView.TileCenter(Person.Tile);
-        if (Person.StepTotal <= 0 || Person.StepProgress >= Person.StepTotal) return to;
-        return from.Lerp(to, Person.StepProgress / (float)Person.StepTotal);
+        var to = WorldView.TileCenter(p.Tile);
+        return p.StepTotal <= 0 || p.StepProgress >= p.StepTotal ? to : WorldView.TileCenter(p.From).Lerp(to, p.StepProgress / (float)p.StepTotal);
     }
 
     private static bool IsHammering(Person p) =>
@@ -261,7 +311,13 @@ public partial class PersonView : Node2D
             var offset = _world.Order.Offset(state, Person, group, stands) + _spread * (animal ? 0.9f : 0.25f) + lean;
             return stands ? OnOwnSpot(offset) : offset;
 
-            Vector2 OnOwnSpot(Vector2 wish) => _world.Places.Stand(Person.Id, sim + wish, Half, Height, inRank: true) - sim;
+            Vector2 OnOwnSpot(Vector2 wish)
+            {
+                if (_wagon is null) return _world.Places.Stand(Person.Id, sim + wish, Half, Height, inRank: true) - sim;
+                // Hjulspåren ska ligga lika hos alla, och hunden kan ligga olika: det på hjul står där det ska, och andra flyttar på sig
+                _world.Places.Reserve(Person.Id, sim + wish, Half, Height);
+                return wish;
+            }
         }
         if (IsHammering(Person))
         {
@@ -333,7 +389,7 @@ public partial class PersonView : Node2D
     {
         var r = new TileRandom(Person.Id, Person.Tile.X + Person.Tile.Y * 131, 76);
         float x = r.Next();
-        _doll.Face(x < 0.42f ? new Vector2(0, 1) : x < 0.48f ? new Vector2(0, -1) : new Vector2(x < 0.74f ? 1 : -1, 0));
+        Face(x < 0.42f ? new Vector2(0, 1) : x < 0.48f ? new Vector2(0, -1) : new Vector2(x < 0.74f ? 1 : -1, 0));
     }
 
     private bool Birds => Person.Unit >= 0 && _data.Units[Person.Unit] is { Recruits: 0, Hero: false };
@@ -377,6 +433,7 @@ public partial class PersonView : Node2D
     {
         _sill = up > 0 ? (sill, up) : null;
         _offset = sill - _lastSim;
+        _wagon?.Place(sill, Vector2.Down);
         _from = _to = Position = _drawn = sill;
     }
 
@@ -387,7 +444,7 @@ public partial class PersonView : Node2D
     {
         DroppedOff = Person.Carrying < 0 && _carrying >= 0;
         var state = State;
-        var sim = SimPosition();
+        var sim = StandsAt(Person);
         var before = _offset;
         if (snap) UpdateFigure(state);
         if (Person.IsMoving || _stoodAt != Person.Tile) (_stoodSince, _stoodAt) = (snap ? state.TickCount - 60 * Second : state.TickCount, Person.Tile);
@@ -405,9 +462,15 @@ public partial class PersonView : Node2D
         }
         var wanted = WantedOffset(state, sim);
         bool quitting = Quitting && !snap;
-        if (snap) _offset = wanted;
+        if (snap)
+        {
+            _offset = wanted;
+            var (fx, fy) = Group.Directions[Person.Facing];
+            _wagon?.Place(sim + wanted, new Vector2(fx, fy));
+        }
         // Simuleringen har redan skickat hem hen, men hen sjunker ihop där hen stod.
         else if (quitting) _offset = _to - sim;
+        else if (_wagon is not null) Roll(sim, wanted);
         else Shuffle(wanted, stepping);
         var move = snap ? Vector2.Zero : sim - _lastSim;
         _lastSim = sim;
@@ -434,7 +497,7 @@ public partial class PersonView : Node2D
         // Att gå till sin plats på rutan är också att gå.
         if (quitting) (move, stepping) = (Vector2.Zero, false);
         else if (move.LengthSquared() <= 0.01f && !snap) move = _offset - before;
-        bool walking = move.LengthSquared() > 0.01f || stepping;
+        bool walking = _wagon?.Rolls ?? (move.LengthSquared() > 0.01f || stepping);
         // Den som slåss vänder inte ryggen till för att ta ett halvt steg åt sidan. Fåglarna gör som de vill.
         bool fighting = !stepping && !Birds && _world.Order.InClash(Person.Id) is not null && Person.Foe >= 0;
         if (fighting) walking = move.Length() > 3;
@@ -446,12 +509,15 @@ public partial class PersonView : Node2D
         {
             _settled = false;
             _pace = 0;
-            _doll.Face(seen.At - _to);
+            Face(seen.At - _to);
             _doll.Rest();
             if (seen.Up && _doll.Gesturing is null && _doll.Can("molnen")) _doll.Gesture("molnen");
             return;
         }
-        if (walking && !fighting) _doll.Face(move);
+        if (walking && !fighting)
+        {
+            if (_wagon is null) _doll.Face(move);
+        }
         else if (!Quitting) FaceStanding(state, group);
         // Farten över några tick: en ryckig gång ska inte byta gångart hela tiden.
         float pace = _from.DistanceTo(_to) * GameState.TicksPerSecond;
@@ -613,7 +679,7 @@ public partial class PersonView : Node2D
             // Bommen slår ner någonstans på sin ruta, inte mitt i den.
             var miss = WorldView.TileCenter(e.At) + Scatter(state.TickCount) * WorldView.Tile * 0.3f;
             Vector2 Aim() => victim is not null && IsInstanceValid(victim) ? victim.Position : victim is not null ? WorldView.TileCenter(e.At) : miss;
-            if (e.Kind == GameEventKind.Shot || victim is null) _doll.FaceTarget((victim?._to ?? miss) - _to);
+            if (e.Kind == GameEventKind.Shot || victim is null) FaceTarget((victim?._to ?? miss) - _to);
             if (e.Kind == GameEventKind.Strike) _onHit = () => victim?.Struck(this);
             else if (u.HitOneIn > 0)
                 _onHit = () =>
@@ -628,7 +694,7 @@ public partial class PersonView : Node2D
         var house = _world.HouseOf(b.Id);
         // Hunden slår man på där den är, i sin kedja; annat mitt på rutan.
         var at = house?.DogAt ?? WorldView.TileCenter(b.Origin) + new Vector2(0, 12);
-        _doll.FaceTarget(at - _to);
+        FaceTarget(at - _to);
         var wall = _world.WallOf(b.Id);
         var (damage, stage) = (b.Damage, b.Stage);
         wall?.Hold(state.TickCount + 40);
@@ -747,7 +813,7 @@ public partial class PersonView : Node2D
                 _world.RunHome("ko", Position, Person.Owner, 60);
                 break;
             case "traktorn" or "vedkatapulten" or "angpiskan" or "hoskrindan" or "cykelkaren":
-                _world.LeaveStanding(u.Id, Position);
+                if (_wagon is not null) _world.LeaveStanding(u.Id, Position, _wagon.Stand(_wagon.Now), _doll.Mirrored);
                 return;
         }
         var at = thrown ?? Position + new Vector2(_doll.Mirrored ? 14 : -14, 6);
@@ -775,7 +841,7 @@ public partial class PersonView : Node2D
             if (q.Person.Owner == Person.Owner || !q.Visible || q.Person.Job is PersonJob.ToHome or PersonJob.Resting) continue;
             if (Mathf.Max(Mathf.Abs(q.Person.Tile.X - Person.Tile.X), Mathf.Abs(q.Person.Tile.Y - Person.Tile.Y)) > scare.Radius) continue;
             float side = q._to.X >= _to.X ? 1 : -1;
-            if (!stepping) _doll.Face(new Vector2(side, 0));
+            if (!stepping) Face(new Vector2(side, 0));
             _world.Effects.Sound("vas", _to + new Vector2(side * 25, 0), Tall * 0.72f, side);
             return;
         }
@@ -784,7 +850,7 @@ public partial class PersonView : Node2D
     /// <summary>Kaffepigan niger och räcker fram brickan, och kaffepysslingen bugar så att pannan häller. Eller så tar de en smörgås själva.</summary>
     public void Serve(PersonView guest)
     {
-        if (guest != this) _doll.Face(new Vector2(guest._to.X - _to.X, 0));
+        if (guest != this) Face(new Vector2(guest._to.X - _to.X, 0));
         _doll.PlayOnce(_doll.Can(_doll.Figure.Work) ? _doll.Figure.Work : "bjud");
     }
 
@@ -794,42 +860,42 @@ public partial class PersonView : Node2D
     /// <summary>En soldat är vänd dit reglerna säger: mot sin fiende, annars dit gruppen är vänd.</summary>
     private void FaceStanding(GameState state, Group? group)
     {
-        if (_work is not null) _doll.Face(new Vector2(_work.Side, 0));
+        if (_work is not null) Face(new Vector2(_work.Side, 0));
         if (Person.Job == PersonJob.Eating)
         {
-            _doll.Face(new Vector2(Places.TowardsTable(state.Buildings[Person.Target], _to), 0));
+            Face(new Vector2(Places.TowardsTable(state.Buildings[Person.Target], _to), 0));
             _settled = false;
             return;
         }
-        if (IsHammering(Person)) _doll.Face(new Vector2(_world.Life.Doing(Person.Id)?.Side ?? -_offset.X, 0));
+        if (IsHammering(Person)) Face(new Vector2(_world.Life.Doing(Person.Id)?.Side ?? -_offset.X, 0));
         bool admires = _world.Life.Admires(Person.Id);
-        if (admires) _doll.Face(new Vector2(0, -1));
+        if (admires) Face(new Vector2(0, -1));
         if (Person.Role != PersonRole.Soldier)
         {
-            if (!_settled && _world.Life.Waiting(Person.Id) is { } waits) _doll.Face(new Vector2(waits.Side, 0));
+            if (!_settled && _world.Life.Waiting(Person.Id) is { } waits) Face(new Vector2(waits.Side, 0));
             else if (!_settled && !admires && Person.Job == PersonJob.Idle) LookAround();
             _settled = true;
             return;
         }
         if (Birds && Person.Foe >= 0 && _world.ViewOf(Person.Foe) is { } prey)
         {
-            _doll.Face(new Vector2(prey._to.X - _to.X, 0));
+            Face(new Vector2(prey._to.X - _to.X, 0));
             return;
         }
         if (Person.Foe < 0 && Person.FoeBuilding >= 0)
         {
-            _doll.Face(WorldView.TileCenter(state.Buildings[Person.FoeBuilding].Origin) - WorldView.TileCenter(Person.Tile));
+            Face(WorldView.TileCenter(state.Buildings[Person.FoeBuilding].Origin) - WorldView.TileCenter(Person.Tile));
             return;
         }
         if (Person.Foe < 0 && group is { Order: GroupOrder.AttackBuilding })
         {
             // Står vid ett hus som håller på att tas: tittar på det.
             var house = state.Buildings[group.Target];
-            _doll.Face(WorldView.TileCenter(house.Entrance) - new Vector2(0, WorldView.Tile) - _to);
+            Face(WorldView.TileCenter(house.Entrance) - new Vector2(0, WorldView.Tile) - _to);
             return;
         }
         var (x, y) = Group.Directions[Person.Facing];
-        _doll.Face(new Vector2(x, y));
+        Face(new Vector2(x, y));
     }
 
     private void ChooseMotion(GameState state, Group? group, bool walking, bool fighting)
@@ -849,7 +915,7 @@ public partial class PersonView : Node2D
         if (!walking && Pastime(state) is { Motion: { } motion } pastime && _doll.Can(motion))
         {
             _doll.Play(motion);
-            if (pastime.Look != 0) _doll.Face(new Vector2(pastime.Look, 0));
+            if (pastime.Look != 0) Face(new Vector2(pastime.Look, 0));
             _sits = motion is "sitta" or "fika";
             return;
         }
@@ -924,7 +990,7 @@ public partial class PersonView : Node2D
                 _doll.Play(!state.IsCoffeeBreak ? _noCoffee ? "sur" : "sitta" : Person.CoffeeDue ? "sitta" : "fika");
                 _sits = true;
                 // De sätter sig vända mot varandra och inte på led.
-                _doll.Face(new Vector2(Person.Id % 2 == 0 ? 1 : -1, 0));
+                Face(new Vector2(Person.Id % 2 == 0 ? 1 : -1, 0));
                 if (_doll.Motion == "fika" && (state.TickCount + Person.Id * 11) % 26 == 0) _world.Effects.Steam(_to + new Vector2(Heading * 11, 1), Tall * 0.42f);
                 break;
             case PersonJob.Idle when _world.Life.Waiting(Person.Id) is { } waits:
@@ -934,7 +1000,7 @@ public partial class PersonView : Node2D
                 break;
             case PersonJob.Idle when SitsInGrass(state):
                 _doll.Play("sitta");
-                _doll.Face(new Vector2(Heading, 0));
+                Face(new Vector2(Heading, 0));
                 _sits = true;
                 break;
             // Har stormat och hämtar andan, om ingen är inpå hen.
@@ -1029,9 +1095,15 @@ public partial class PersonView : Node2D
     {
         // Speltiden i vyn: i dubbel fart går figurerna dubbelt så fort, i paus står de still.
         if (!Visible) return;
-        Position = _from.Lerp(_to, alpha);
+        var pose = _wagon?.Between(alpha);
+        Position = pose?.At ?? _from.Lerp(_to, alpha);
         _doll.OnScreen = view.HasPoint(Position);
         Near = _doll.OnScreen || view.Grow(Reach).HasPoint(Position);
+        if (pose is { } rolls && _near)
+        {
+            var (one, other, ahead) = _wagon!.BackWheels(rolls);
+            _rut!.Reach(one, other, ahead);
+        }
         _doll.Advance(seconds, Position.DistanceTo(_drawn) / _size);
         _drawn = Position;
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
@@ -1044,9 +1116,17 @@ public partial class PersonView : Node2D
         }
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);
         var at = _jolt + Lunge() - new Vector2(0, _lift);
-        if (at != _dollAt) _doll.Position = _dollAt = at;
+        if (pose is { } stands && _near)
+        {
+            _dollAt = at;
+            if (stands.Mirrored != _doll.Mirrored) _doll.Face(_wagon!.Faces(stands, stands.Mirrored));
+            _doll.Transform = _wagon!.Stand(stands).Translated(at);
+        }
+        else if (at != _dollAt) _doll.Position = _dollAt = at;
         if (_flag is null || !_near) return;
-        _flag.Position = new Vector2(-Heading * Mathf.Max(11, FootWidth * 0.55f), -2);
+        float behind = Mathf.Max(11, FootWidth * 0.55f);
+        // På ett ekipage sitter den fast baktill och följer med runt
+        _flag.Position = pose is null ? new Vector2(-Heading * behind, -2) : _doll.Transform * new Vector2(-Heading * behind / _size, -2);
         _flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
         _flag.Advance(seconds);
     }
