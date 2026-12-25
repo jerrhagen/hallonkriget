@@ -288,7 +288,15 @@ public partial class ArmyPage : Page
         });
         Hud.Card.Explain(feed, c =>
         {
-            c.Title("Mata").Line($"{Hud.Data.Units.First(u => u.Server).NameIn(Hud.Faction)} går till dem med mat. Annars går de själva till kafferepet och kommer sedan tillbaka.");
+            // Det är två olika saker för den som håller hallonsnåret. I femte speltestet gick tolv man hem för att äta, och grannen kom.
+            var hungry = chosen.SelectMany(Members).Where(p => p.Mood < Hud.State.MaxMood(p) && !Hud.Data.Units[p.Unit].Hero).ToList();
+            int walks = hungry.Count(p => !Hud.State.ServerCanFeed(p));
+            string server = Hud.Data.Units.First(u => u.Server && u.AllowedFor(Hud.Faction)).NameIn(Hud.Faction);
+            c.Title("Mata");
+            if (feed.Disabled || hungry.Count == 0) c.Line($"{server} går till dem med mat. Annars går de själva till kafferepet och kommer sedan tillbaka.");
+            else if (walks == 0) c.Line($"{server} går till dem med mat, och de står kvar.");
+            else c.Line($"{(walks == hungry.Count ? "De" : walks == 1 ? "En av dem" : $"{walks} av dem")} går själva till kafferepet och kommer sedan tillbaka.{(walks == hungry.Count ? " Under tiden är platsen tom." : "")}")
+                .Line($"{server} kommer till dem när det finns mat att bära ut.");
             if (feed.Disabled) c.Line(chosen.SelectMany(Members).All(p => p.Mood >= Hud.State.MaxMood(p) || Hud.Data.Units[p.Unit].Hero) ? "Ingen är hungrig." : "Det finns ingen mat.", Style.Red);
         });
         return feed;
