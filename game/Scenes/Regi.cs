@@ -31,6 +31,8 @@ namespace Hallonkriget.Game;
 /// --skrap=40 låter skräpsamlaren gå hela tiden och städa långsamt (så många millisekunder i taget), så att det som annars
 /// händer en gång på tusen starter händer genast: en fil som släpps och läses igen medan den gamla städas bort. Se Files.cs.
 ///
+/// --pekare ritar musen, för en film där någon klickar (Pekare.cs).
+///
 /// --film är en tagning till trailern, med kamerans väg och motivet i Filmning.cs. tools/trailer.py sköter den.
 /// </summary>
 public partial class Regi : Node
@@ -44,6 +46,7 @@ public partial class Regi : Node
     private readonly List<string> _heard = new();
     private bool _playing;
     private Gard? _listening;
+    private readonly Pekare? _pointer;
     private readonly int _every = 5;
     private int _wait = 30, _pause, _filmed, _frame, _filmFrame, _until;
 
@@ -64,6 +67,7 @@ public partial class Regi : Node
     public Regi(Dictionary<string, string> args)
     {
         if (args.ContainsKey("film")) AddChild(new Filmning(args) { Name = "Filmning" });
+        if (args.ContainsKey("pekare")) AddChild(_pointer = new Pekare { Name = "Pekare" });
         // En trailer är ingen match att spara en repris av.
         Posed = args.ContainsKey("skarmbild") || args.ContainsKey("film");
         Active = Posed || args.ContainsKey("spela");
@@ -306,17 +310,22 @@ public partial class Regi : Node
 
     private void Press(Vector2 at, MouseButton button, bool down, bool shift = false)
     {
+        if (down) _pointer?.Click(at);
         // Panelens knappar frågar efter tangenten och inte efter klicket.
         if (shift && down) Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, Pressed = true });
         Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = down, ShiftPressed = shift, Position = ToWindow(at), GlobalPosition = ToWindow(at) });
         if (shift && !down) Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, Pressed = false });
     }
 
-    private void Move(Vector2 at, MouseButton held = MouseButton.None) => Input.ParseInputEvent(new InputEventMouseMotion
+    private void Move(Vector2 at, MouseButton held = MouseButton.None)
     {
-        Position = ToWindow(at), GlobalPosition = ToWindow(at),
-        ButtonMask = held switch { MouseButton.Left => MouseButtonMask.Left, MouseButton.Right => MouseButtonMask.Right, _ => 0 },
-    });
+        _pointer?.Goto(at);
+        Input.ParseInputEvent(new InputEventMouseMotion
+        {
+            Position = ToWindow(at), GlobalPosition = ToWindow(at),
+            ButtonMask = held switch { MouseButton.Left => MouseButtonMask.Left, MouseButton.Right => MouseButtonMask.Right, _ => 0 },
+        });
+    }
 
     private Vector2 ToWindow(Vector2 at) => GetViewport().GetFinalTransform() * at;
 

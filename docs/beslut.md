@@ -2,6 +2,27 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
+
+Aron frågade om fågelkvittret är konstant: "Det borde variera lite med tid och väder, eller?" Styrkan varierade redan, men det var samma slinga från gryning till kväll. Nu byts innehållet:
+
+- **Gryningen** (halv fyra till halv åtta): alla fåglar på en gång, med koltrasten närmast och tranorna borta vid sjön. **Förmiddagen:** bofink, lövsångare, lärka och ringduva, en i taget. **Eftermiddagen** (från ett): vinden i löven, gräshoppor, en humla, en fluga och svalorna, medan fåglarna nästan är tysta. **Kvällen** (från sju): en ensam koltrast med tystnad mellan stroferna. **Natten** (från tio): syrsor, näktergalen en gång per varv, och nattskärran långt borta. Mot morgonen är också syrsorna nästan tysta.
+- **Regnet hörs innan det kommer.** Fåglarna tystnar och vinden tar i under timmen före de första dropparna, ungefär tjugo sekunder i vanlig fart. När det har slutat börjar koltrasten medan det ännu droppar. Vädret vet när skuren kommer (`Weather.Sky.Near`), så inget behöver gissas.
+- **Tre nya slingor** (`gryning`, `eftermiddag`, `skymning`), och förmiddagen och natten är glesare än förut. Gräshopporna har flyttat från vinden till eftermiddagen, för vinden går hela dygnet. Slingorna tonas över i varandra under en till tre timmar på spelets klocka och börjar på ett nytt ställe varje gång, så att två morgnar inte låter likadant. Det som inte hörs spelas inte alls.
+- **Göken** ropar på morgonen och framåt kvällen, inte mitt på dagen.
+- **Den som har valt dagsljus jämt** hör dagen gå mellan förmiddag och eftermiddag, men aldrig natten: den syns inte.
+- Tiderna och styrkorna står i `game/Audio/GameAudio.Dygnet.cs`, slingorna i `art/ljud/background.py`. `--dygnsfart=5` låter ljuset, vädret och bakgrundsljudet gå fem gånger så fort medan folket arbetar i sin vanliga takt.
+
+## 2026-12-25: Ljudet i takt med rörelsen (efter F31)
+
+Aron ville se bilden till ljuden, och när hörprovet blev film syntes det att en del låg fel i tiden. Slagen i en strid satt redan i rätt bildruta. Det här gjorde det inte:
+
+- **Arbetet gick i sin egen takt.** Hammaren lät när det var dags för en hammare, inte när någon slog. Nu säger figuren till i den bildruta där yxan tar, bladet går i jorden eller koppen sänks, och ljudet är ett slag långt (`game/Audio/GameAudio.Strokes.cs`). Nära (zoom 0,8 och uppåt) hörs varje slag av högst två av samma sort. Längre ut hörs några slag från en, sedan en paus, och sedan någon annan.
+- **Ljudet följer det som syns, inte yrket.** Skogshuggaren som planterar är tyst, och snickaren som sågar låter såg. Stenröjaren har fått en hacka och den som krattar en kratta. Fiskaren plaskar när hen drar upp fisken, inte annars. Den som arbetar inne i ett hus hörs som förut.
+- **Skotten hörs när handen släpper.** Förut hördes slangbellan, katapulten, hagelbössan, hönsen och gässen när simuleringen räknade skottet.
+- **Smällen ligger först i filen.** Mattpiskan slog 0,15 sekunder in i sitt ljud och vedkatapulten 0,3. En duns, en träff och ett vedträ hade ett svagt anslag före det riktiga. Raset har fått ett första brak när väggen släpper; förut kom kraften en halv sekund efter dammet.
+- **Filmer till Aron** görs med `--write-movie`. `--ljudlista` skriver varje ljud med bildrutan och platsen i bild, så att det går att lägga dem bredvid varandra och se efter. `--pekare` ritar musen, som annars inte kommer med.
+
 ## 2026-12-25: Husen står på egen grund i backen (F32)
 
 Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligger som det låg. Provet på tre hus i Myrbackens brantaste backar höll på nära håll, på långt håll och på natten, så alternativ 2 (marken grävd plan) behövdes inte. Före och efter: `docs/stilprov/f32-nara.jpg`, `f32-fot.jpg` och `f32-sluttningen.jpg` (foten utan tak, med högst en tredjedel av väggen och med högst halva), `f32-gard.jpg`, `f32-natt.jpg`, `f32-bygget.jpg`, `f32-myrbacken.jpg` och `f32-skogstjarnen.jpg`. Det här går före det som står om avsatsen i kullarnas andra del (F16) och om stödmuren i Helheten (F7).
@@ -40,6 +61,15 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
+## Arons synpunkter 25 december 2026: det som rör sig (F33, F34), fåglarna och foten
+
+Aron såg de tretton filmerna med ljud och skrev att ljuden är bra, och att det han störde sig på mest var sådant som syns:
+
+- **Katten och hunden syns alltid från sidan.** "Katten och hunden syns alltid från sidan, även när dom går 'uppåt eller nedåt', det ser lite knasigt ut? Är det så för några andra enheter?" Det stämmer: Sixten och Major har bara en sidovy när de går (`Mascot.cs`), och detsamma gäller gårdens djur (`YardAnimal.cs`) och de vilda (`Vilt/Wildlife.cs`). Folket och soldaterna har tre vyer: sida, fram och bak (`Dockrigg.cs`). Steg F33: allt som går på kartan ska gå att se framifrån och bakifrån, de viktigaste först.
+- **Mejeribilen och hjulspåren.** "Mjölkbilen rörde sig lite fult på vägen men kanske är svårt när animationer bara har fyra riktningar, men inte så bra flyt där. Och att hjulspåren hackar fram ruta för ruta bakom såg inte heller så snyggt ut? Samma med spår efter cyklarna, måste bli mer flytande och följsamt." Steg F34.
+- **Fågelsången.** "Är bakgrundsljud med fågelkvitter konstant? Det borde variera lite med tid och väder, eller?" Den varierar i styrka: tyst om natten, starkast i gryningen, svagare på kvällen, och regnet dämpar den (`BirdsByHour` i `GameAudio.Vyn.cs`). Men det är samma slinga hela dagen, så på en kort film låter den likadan. Ljudsessionen får låta innehållet skifta också, inte bara styrkan.
+- **Husens fot.** Aron tyckte också att den höga foten (före taket) såg bäst ut: "lite löjligt höga grunder kan nästan passa vår stil". Undersökningen med tre varianter bredvid varandra går vidare som planerat, och han avgör när han har sett dem.
 
 ## 2026-12-25: Bildminnets mål är 600 MB, och det är en vakt, inte ett krav
 

@@ -174,6 +174,7 @@ public static class DollLibrary
             ToolUntil = e.TryGetProperty("verktyg_till", out var tt) ? tt.GetInt32() : int.MaxValue,
             Drops = e.TryGetProperty("tappar", out var d) ? d.GetInt32() : int.MaxValue,
             Hit = e.TryGetProperty("slag", out var s) ? s.GetInt32() : -1,
+            Beat = Audio.GameAudio.BeatOf(name),
             Fps = e.TryGetProperty("fart", out var f) ? f.GetSingle() : 12,
         };
         for (int view = 0; view < 3; view++)
@@ -303,6 +304,9 @@ public sealed class DollMotion
 
     /// <summary>Från den bildrutan är handen tom: det som hölls är kastat.</summary>
     public int Drops { get; init; }
+
+    /// <summary>Bildrutan där rörelsen hörs, eller -1 (GameAudio.Strokes.cs).</summary>
+    public int Beat { get; init; } = -1;
 
     /// <summary>Bildrutan där slaget träffar eller skottet går, eller -1.</summary>
     public int Hit { get; init; }
