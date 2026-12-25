@@ -831,6 +831,8 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         {
             _shake = Mathf.Max(0, _shake - seconds);
             _house.Position = new Vector2(Mathf.Sin(_shake * 70) * 8 * _shake, _house.Position.Y);
+            // Dörren och det andra som rör sig sitter på huset
+            if (_life is not null) _life.Position = new Vector2(_house.Position.X, _life.Position.Y);
         }
         _dog?.Advance(seconds);
         if (_worker is { Visible: true }) _worker.Advance(seconds, 0);

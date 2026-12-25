@@ -154,13 +154,11 @@ def _job(job) -> Image.Image:
             img.paste(_tidkarta(karta).crop((x0, y0, x0 + w, y0 + h)), (x, y))
         img.save(out, optimize=True)
         return img
-    if isinstance(svg, bitar.Atlas):
+    if isinstance(svg, (bitar.Atlas, liv.Ark)):
         img = svg.rita(zoom)
         img.save(out, optimize=True)
         _mipmaps(out)
         return img
-    if isinstance(svg, liv.Ark):
-        svg = svg.svg
     img = render(svg, zoom)
     if out is not None:
         img.save(out, optimize=True)

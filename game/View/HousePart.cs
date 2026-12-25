@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using Godot;
 
@@ -23,19 +24,33 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
     /// <summary>Flaggan är ritad åt det här hållet från stången.</summary>
     public int Way { get; private init; } = 1;
 
+    /// <summary>Det av samma bit som är målat framför delen, som ett farstutak: en ruta i arket med delarna. Null när inget är det.</summary>
+    public HouseBit? Cover { get; private init; }
+
+    /// <summary>Numren på de andra bitarna av huset som ligger framför delen, som en korvställning. Räknas ut av art/kit/framfor.py.</summary>
+    public int[] InFront { get; private init; } = Array.Empty<int>();
+
     public bool IsDoor => Motion == "dorr";
     public bool IsSoft => Motion is "hang" or "vaj" or "topp";
 
-    internal static PartSpec Read(JsonElement e)
+    internal static PartSpec Read(JsonElement e, HouseLook? look)
     {
         float N(string name, float usual) => e.TryGetProperty(name, out var v) ? v.GetSingle() : usual;
         var a = e.GetProperty("ark");
         var size = new Vector2(a[2].GetSingle(), a[3].GetSingle());
+        int bit = (int)N("bit", -1);
+        HouseBit? cover = null;
+        if (e.TryGetProperty("lapp", out var l) && look is not null && bit >= 0 && bit < look.Bits.Length)
+        {
+            float L(int i) => l[i].GetSingle();
+            cover = look.Bits[bit] with { Sheet = new Rect2(L(0), L(1), L(2), L(3)), At = new Vector2(L(4), -L(5)) };
+        }
         return new PartSpec(e.GetProperty("namn").GetString()!, e.GetProperty("ror").GetString()!, e.GetProperty("nar").GetString()!,
             new Rect2(a[0].GetSingle() * 2, a[1].GetSingle() * 2, size * 2), new Rect2(HouseArt.Spot(e.GetProperty("vid")), size), HouseArt.Spot(e.GetProperty("faste")))
         {
             Degrees = N("grader", 0), Pace = N("takt", N("varv", 2)), Strength = N("styrka", 1), Width = N("bredd", 0),
-            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = (int)N("bit", -1),
+            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = bit,
+            Cover = cover, InFront = e.TryGetProperty("bakom", out var f) ? f.EnumerateArray().Select(n => n.GetInt32()).ToArray() : Array.Empty<int>(),
         };
     }
 }
@@ -70,6 +85,69 @@ public partial class HousePart : Node2D
 
     public PartSpec Spec => _spec;
 
+    // ---- Det som ligger framför ----
+
+    /// <summary>Så många bitar av huset kan ligga framför en del (bakom.gdshaderinc).</summary>
+    private const int MostInFront = 4;
+
+    private ShaderMaterial? _behind;
+    private Vector2 _holder;
+
+    /// <summary>
+    /// Delen göms där något på huset ligger framför den (PartSpec.Cover och InFront). holder är var nodens förälder sitter, från
+    /// husets nedre vänstra hörn. bits: också bakom husets andra bitar. Bygget ställer dit dem efter delen, så där behövs det inte.
+    /// </summary>
+    public void Behind(HouseArt art, HouseStand stand, Vector2 holder, bool bits = true)
+    {
+        var front = bits ? _spec.InFront.Take(MostInFront).Select(i => art.Look.Bits[i]).ToArray() : Array.Empty<HouseBit>();
+        if (_spec.Cover is null && front.Length == 0) return;
+        _holder = holder;
+        _behind = _picture.Material as ShaderMaterial ?? new ShaderMaterial { Shader = Pictures.Shader("del") };
+        _picture.Material = _behind;
+        if (_spec.Cover is { } cover)
+        {
+            _behind.SetShaderParameter("bakom_delar", art.PartSheet);
+            _behind.SetShaderParameter("lapp_vid", Box(cover));
+            _behind.SetShaderParameter("lapp_ark", cover.Sheet.Position);
+            _behind.SetShaderParameter("lapp_lyft", Lifts(cover));
+        }
+        if (front.Length > 0)
+        {
+            Array.Resize(ref front, MostInFront);
+            _behind.SetShaderParameter("bakom_hus", art.Done);
+            _behind.SetShaderParameter("bakom_antal", Math.Min(_spec.InFront.Length, MostInFront));
+            _behind.SetShaderParameter("bit_vid", Array.ConvertAll(front, b => b is null ? Vector4.Zero : Box(b)));
+            _behind.SetShaderParameter("bit_ark", Array.ConvertAll(front, b => b?.Sheet.Position ?? Vector2.Zero));
+            _behind.SetShaderParameter("bit_lyft", Array.ConvertAll(front, b => b is null ? Vector2.Zero : Lifts(b)));
+        }
+        TellPlace();
+
+        static Vector4 Box(HouseBit b) => new(b.At.X, b.At.Y, b.Sheet.Size.X, b.Sheet.Size.Y);
+        Vector2 Lifts(HouseBit b) => new(stand.Up(b, b.At), stand.Up(b, b.At + new Vector2(b.Sheet.Size.X, 0)));
+    }
+
+    /// <summary>Dörren i ett hus som byggs: taket framför den gäller först när det sitter där. steps är hur långt bygget har kommit (BuildSite).</summary>
+    public void BehindWhatStands(HouseArt art, float[] steps)
+    {
+        if (_behind is null || _spec.Cover is null || art.Timemap is not { } time) return;
+        var bit = art.Look.Bits[_spec.Bit];
+        _behind.SetShaderParameter("bakom_byggs", true);
+        _behind.SetShaderParameter("bakom_tid", time);
+        _behind.SetShaderParameter("bakom_tid_ark", new Vector4(bit.TimeSheet.Position.X, bit.TimeSheet.Position.Y, bit.TimeSheet.Size.X, bit.TimeSheet.Size.Y));
+        _behind.SetShaderParameter("bakom_tid_vid", bit.TimeAt);
+        _behind.SetShaderParameter("bakom_skeden", steps);
+    }
+
+    /// <summary>Skuggaren får veta var delen är, så att det som ligger framför står still när delen rör sig.</summary>
+    private void TellPlace()
+    {
+        if (_behind is null) return;
+        var at = Transform * (_picture is Node2D picture ? picture.Transform : Transform2D.Identity);
+        _behind.SetShaderParameter("bakom_x", at.X);
+        _behind.SetShaderParameter("bakom_y", at.Y);
+        _behind.SetShaderParameter("bakom_o", at.Origin + _holder);
+    }
+
     /// <summary>Husets färg har gått ur det, eller tillbaka.</summary>
     public Color Tone { set => _picture.SelfModulate = value; }
 
@@ -80,7 +158,11 @@ public partial class HousePart : Node2D
     public bool Turned
     {
         get => Scale.X < 0;
-        set => Scale = new Vector2(value ? -1 : 1, 1);
+        set
+        {
+            Scale = new Vector2(value ? -1 : 1, 1);
+            TellPlace();
+        }
     }
 
     /// <summary>Någon har petat på vindflöjeln: den snurrar några varv innan den hittar vinden igen.</summary>
@@ -92,6 +174,13 @@ public partial class HousePart : Node2D
     public void Advance(float seconds, float clock, bool on, float open, float wind)
     {
         if (_spec.IsSoft) return;
+        var before = Transform;
+        Move(seconds, clock, on, open, wind);
+        if (_behind is not null && Transform != before) TellPlace();
+    }
+
+    private void Move(float seconds, float clock, bool on, float open, float wind)
+    {
         _power = Mathf.MoveToward(_power, on ? 1 : 0, seconds * 0.8f);
         float beat = clock / Mathf.Max(0.05f, _spec.Pace), wave = Mathf.Sin(beat * Mathf.Tau);
         float half = 0.5f - 0.5f * Mathf.Cos(beat * Mathf.Tau);          // 0 till 1 och tillbaka

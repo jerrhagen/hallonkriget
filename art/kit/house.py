@@ -234,6 +234,10 @@ class House:
         poly += [[s.at(0, 0), s.at(s.w, 0), s.at(s.w, s.h), s.at(0, s.h)] for _, s in self.slopes()]
         return any(bitar.inne(q, k) for q in prov for k in poly)
 
+    def uppe(self, husen: list["House"]) -> bool:
+        """Sitter huset på ett av dem som ritades före det, som ett loft eller en kupa? Då finns det ingen mark vid dess fot."""
+        return any(h.omfattar(self.P(self.w / 2, 0, 0), 10) for h in husen[:husen.index(self)])
+
     def draw(self, c: Sheet) -> "House":
         self._bind(c)
         c.houses.append(self)
@@ -380,6 +384,7 @@ class House:
 
     def _openings(self, c: Sheet, wall: str) -> None:
         s = self.surface(wall)
+        c.oppna_blad = []
         for o in self.openings:
             if o.wall != wall:
                 continue
@@ -388,6 +393,8 @@ class House:
             r = 0.34 * t if wall == "side" else 0.34 + 0.66 * t
             with c.skede(liv.DORR, 0.1 if wall == "side" else 0.2 + 0.8 * t, raw=liv.HAL, r=r):
                 {Window: draw_window, Door: draw_door, Gate: draw_gate, Hatch: draw_hatch}[type(o)](c, s, o)
+        # Ett öppet portblad står ut från väggen, framför fönstren bredvid
+        c.body += c.oppna_blad
 
     # --- takets kanter --------------------------------------------------------------
 
@@ -1038,11 +1045,12 @@ def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
                 _braces(c, s, a, b, v0, v1, color, i == 0)
         elif o.leaves in (2, 3):
             # Öppen dörr: hänger i gångjärnen och pekar ut mot betraktaren
-            with c.utanfor():
+            with c.utanfor(), c.sist():
                 hinge = a if i == 0 else b
                 sgn = -1 if i == 0 else 1
                 lw = o.w / 2
                 leaf = Surface(lambda p, q, hinge=hinge, sgn=sgn: _swing(s, hinge, sgn, p, q), lw, o.h)
+                c.blad.append(leaf.path([(0, v0), (lw, v0), (lw, v1), (0, v1)]))
                 x, y = leaf.at(lw * 0.5, v0)
                 c.glaze(ellipse_points(x + 6, y + 3, lw * 0.5, 4), "skugga", opacity=0.35, blur=2)
                 _door_boards(c, leaf, 0, lw, v0, v1, color)

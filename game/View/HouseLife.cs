@@ -40,6 +40,7 @@ public partial class HouseLife : Node2D
         foreach (var p in art.Parts)
         {
             var part = new HousePart(p, art.PartSheet, Position + new Vector2(0, stand.Up(p.Bit, p.Pivot)), _phase + _parts.Count * 0.37f);
+            part.Behind(art, stand, Position);
             _parts.Add(part);
             AddChild(part);
         }

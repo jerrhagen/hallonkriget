@@ -78,7 +78,7 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
             if c.kallor:
                 m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at)] for kind, at, when, b in c.kallor]
             if c.houses:
-                m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c.houses, c.height))]
+                m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c.houses, c.height, c.blad))]
                 walls = house.pick(c, max(c.houses, key=lambda h: h.w * h.wall).walls)
                 m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
             m |= EGNA.get(name, {})
@@ -110,18 +110,32 @@ def hel_tid(namn: str) -> Image.Image:
     return ut
 
 
-def hel(namn: str) -> Image.Image:
-    """Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder."""
+def hel(namn: str, delar: bool = False) -> Image.Image:
+    """
+    Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder. delar: också det som rör sig (dörren,
+    kronan, hinken), med det som är målat framför.
+    """
     m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
     ark = Image.open(HUS / f"{namn}.png").convert("RGBA")
     b, h = (2 * v for v in m["ark"])
     ut = Image.new("RGBA", (b, h))
     x, y, w, hojd = (2 * v for v in m["mark"])
     ut.alpha_composite(Image.open(HUS / f"{'_'.join(namn.split('_')[:2])}_mark.png").convert("RGBA").resize((w, hojd), Image.BICUBIC), (x, h - y))
-    for q in m["bitar"]:
+
+    def lagg(bild: Image.Image, ruta: list, vid: list) -> None:
+        x, y, w, hojd = (2 * v for v in ruta)
+        ut.alpha_composite(bild.crop((x, y, x + w, y + hojd)), (2 * vid[0], h - 2 * vid[1]))
+
+    rorligt = m.get("delar", []) if delar else []
+    dark = Image.open(HUS / f"{namn}_delar.png").convert("RGBA") if rorligt else None
+    for i, q in enumerate(m["bitar"]):
         if "ark" in q:
-            x, y, w, hojd = (2 * v for v in q["ark"])
-            ut.alpha_composite(ark.crop((x, y, x + w, y + hojd)), (2 * q["vid"][0], h - 2 * q["vid"][1]))
+            lagg(ark, q["ark"], q["vid"])
+        for d in rorligt:
+            if d["bit"] == i:
+                lagg(dark, d["ark"], d["vid"])
+                if "lapp" in d:
+                    lagg(dark, d["lapp"][:4], d["lapp"][4:])
     return ut
 
 

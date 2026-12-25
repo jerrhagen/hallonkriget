@@ -188,17 +188,30 @@ public sealed class HouseArt
             whole.BlendRect(ground, new Rect2I(Vector2I.Zero, ground.GetSize()), Spot(look.Ground.Position));
         }
         Plain(from.Sheet);
-        foreach (var b in look.Bits)
-            if (!b.IsGround) whole.BlendRect(from.Sheet, new Rect2I((Vector2I)(b.Sheet.Position * 2), (Vector2I)(b.Sheet.Size * 2)), Spot(b.At));
+        if (from.Parts is not null) Plain(from.Parts);
+        // Bit för bit, och på varje bit det som rör sig där och sedan det som ligger framför det (art/kit/framfor.py)
+        for (int i = 0; i < look.Bits.Length; i++)
+        {
+            Put(from.Sheet, look.Bits[i]);
+            if (from.Parts is null) continue;
+            foreach (var p in from.Art.Parts)
+            {
+                if (p.Bit != i) continue;
+                whole.BlendRect(from.Parts, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), Spot(p.Place.Position));
+                if (p.Cover is { } cover) Put(from.Parts, cover);
+            }
+        }
         if (from.Vanes is { } vanes && from.Art._isMill)
         {
             Plain(vanes);
             whole.BlendRect(vanes, new Rect2I(Vector2I.Zero, vanes.GetSize()), Spot(from.Art._hub.At) - vanes.GetSize() / 2);
         }
-        if (from.Parts is not { } parts) return whole;
-        Plain(parts);
-        foreach (var p in from.Art.Parts) whole.BlendRect(parts, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), Spot(p.Place.Position));
         return whole;
+
+        void Put(Image sheet, HouseBit b)
+        {
+            if (!b.IsGround) whole.BlendRect(sheet, new Rect2I((Vector2I)(b.Sheet.Position * 2), (Vector2I)(b.Sheet.Size * 2)), Spot(b.At));
+        }
 
         static void Plain(Image image)
         {
@@ -275,7 +288,7 @@ public sealed class HouseArt
             if (m.TryGetProperty("hage", out var p)) pen = Area(p);
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
             if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
-            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(PartSpec.Read).ToArray();
+            if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
             if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32())).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";

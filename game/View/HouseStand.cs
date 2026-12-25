@@ -100,7 +100,8 @@ public sealed class HouseStand
     /// <summary>Hur högt en punkt vid huset ligger under dess golv: så mycket längre upp är det till väggen och taket.</summary>
     public float Under(Vector2 at, int house = 0) => _level.Length == 0 ? 0 : Level(house, at.X) - Ground(at);
 
-    private float Up(HouseBit b, Vector2 at)
+    /// <summary>Hur mycket en punkt på en bit är lyft.</summary>
+    public float Up(HouseBit b, Vector2 at)
     {
         if (b.IsHouse) return Level(b.House, at.X);
         if (b.IsGround || b.Feet.Length == 0) return Ground(at);
