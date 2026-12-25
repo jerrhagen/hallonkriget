@@ -23,7 +23,7 @@ Två roliga kommer aldrig inom åtta sekunder i samma strid, och den som står b
 - **Den som håller på att förlora gör inga konster.** Under 40 procents humör slår man bara som vanligt, så att det syns vem det är.
 - **Ingen lämnar sin ruta,** och ansiktet, vapnet och färgen är desamma. Volten görs på stället.
 
-**Pareringar och seger.** Ibland går pareringen nästan fel, någon duckar, och locket darrar eller snurrar. När de andra har gett upp jublar ungefär varannan i segrargruppen: räfsan i vädret, en snurr till, mössan. Den som är slut som artist pustar ut som förut.
+**Pareringar och seger.** Ibland går pareringen nästan fel, någon duckar, och locket darrar eller snurrar. När de andra har gett upp jublar ungefär varannan av segrarna: räfsan i vädret, en snurr till, mössan. Den som är slut som artist pustar ut som förut.
 
 **Djuren och ekipagen** har fått varsin egen sak eller två. Pojkarna på vedkatapulten håller för öronen, och ibland glömmer den ene att släppa armen och åker med upp.
 
@@ -38,7 +38,14 @@ Två roliga kommer aldrig inom åtta sekunder i samma strid, och den som står b
 
 Ingen syssla tar längre tid: allt görs i väntan, eller med bara huvudet och en ledig hand ovanpå gången. `art/people/vantark.py` mäter alla på alla kroppar, och ingen är så stor eller snabb att den ser ut som ett slag.
 
-**Riggen läses rörelse för rörelse.** Med de nya rörelserna växte `folk_rig.json` från 15 till 23 MB, och C#-minnet gick från 203 till 355 MB i menyn. Rörelserna själva var bara en tiondel av det: resten var arbetsminnet för att läsa filen som ett enda dokument, och det blev kvar. Läst en rörelse i taget är det 109 MB, alltså hälften av vad det var före steget.
+**Riggen läses rörelse för rörelse.** Med de nya rörelserna växte `folk_rig.json` från 15 till 23 MB, och C#-minnet gick från 203 till 355 MB i menyn. Rörelserna själva var bara en tiondel av det: resten var arbetsminnet för att läsa filen som ett enda dokument, och det blev kvar. Nu läses en rörelse i taget, och en rörelses bildrutor ligger i en enda lista i stället för en var. C#-minnet efteråt, före och efter steget:
+
+| | Menyn | En ny match | Efter två timmar |
+|---|---|---|---|
+| Före | 203 MB | 213 MB | 85 MB |
+| Efter | 102 MB | 112 MB | 114 MB |
+
+Efter två timmar har .NET själv lämnat tillbaka det gamla arbetsminnet, och då syns vad rörelserna kostar: 29 MB. Bildminnet är detsamma på megabytet (346, 368 och 533 MB), och det längsta stoppet för skräpsamlaren också.
 
 **Läsbarheten mäts nu också i rörelse.** `tools/lasbarhet.py` tog bilder av en stillastående strid, och där syns ingen ny rörelse. Med `--bilder=16 --mot=…/game` går striden, och samma ögonblick mäts i två versioner:
 
