@@ -43,22 +43,27 @@ public sealed record Shortage(ShortageKind Kind, int Material, Building House, i
 
     private static Shortage? Cause(GameState s, byte owner, int material)
     {
-        // Ligger det i förrådet syns det däruppe att det finns, och då är det bara att vänta på sin tur.
-        if (Lies(s, owner, material) is { } lies) return lies.Def.IsStorage && !lies.IsHeld(material) ? null : Unmoved(s, owner, material, lies, material);
+        var lies = Lies(s, owner, material);
         var makers = Makers(s, owner, material);
+        // Det som just är färdigt är inte kvarglömt, när huset har arbete på hög och fortsätter. Då är det huset som är för litet.
+        foreach (var (maker, recipe) in makers)
+            if (maker == lies && !maker.IsHeld(material) && maker.OutputCount(material) < maker.Def.StockLimit - 1 && PiledUp(s, owner, maker, recipe) is not null)
+            {
+                lies = null;
+                break;
+            }
+        // Ligger det i förrådet syns det däruppe att det finns, och då är det bara att vänta på sin tur.
+        if (lies is not null) return lies.Def.IsStorage && !lies.IsHeld(material) ? null : Unmoved(s, owner, material, lies, material);
         Shortage? found = null, swamped = null;
         foreach (var (maker, recipe) in makers)
         {
-            if (maker.CurrentRecipe >= 0)
-            {
-                // En som arbetar räcker: då kommer det, och det är bara att vänta. Utom när råvaran växer på hög bakom den.
-                if (PiledUp(s, owner, maker, recipe) is not { } good) return null;
-                swamped ??= new(ShortageKind.Overloaded, material, maker, good);
-            }
+            var piled = PiledUp(s, owner, maker, recipe);
+            // En som arbetar räcker: då kommer det, och det är bara att vänta. Utom när råvaran växer på hög bakom den.
+            if (maker.CurrentRecipe >= 0 && piled is null) return null;
+            if (maker.CurrentRecipe >= 0) swamped ??= new(ShortageKind.Overloaded, material, maker, piled!.Value);
             else found ??= Idle(s, owner, material, maker, recipe);
         }
-        if (swamped is null) return found;
-        return found is null && CanHaveAnother(s, swamped.House) ? swamped : null;
+        return swamped is null ? found : NeedsAnother(s, swamped.House) ? swamped : null;
     }
 
     /// <summary>
@@ -72,12 +77,18 @@ public sealed record Shortage(ShortageKind Kind, int Material, Building House, i
         return recipe.In.Length > 0 ? recipe.In[0].Good : null;
     }
 
-    /// <summary>Går det att bygga ett till, och är inget redan på väg eller står och väntar på sin arbetare?</summary>
-    private static bool CanHaveAnother(GameState s, Building house)
+    /// <summary>
+    /// Går det att bygga ett till, och har alla som finns fullt upp? Är ett redan på väg, eller står det och väntar på sin arbetare
+    /// eller på råvaran, är det det som ska hinna komma igång först.
+    /// </summary>
+    private static bool NeedsAnother(GameState s, Building house)
     {
         if (!house.Def.Buildable || !s.IsUnlocked(house.Owner, house.Def)) return false;
         foreach (var b in s.Buildings)
-            if (b.Owner == house.Owner && b.Def == house.Def && !b.IsTaken && b.Stage != BuildingStage.Ruined && (b.Stage != BuildingStage.Done || b.WorkerId < 0)) return false;
+        {
+            if (b.Owner != house.Owner || b.Def != house.Def || b.IsTaken || b.Stage == BuildingStage.Ruined) continue;
+            if (b.Stage != BuildingStage.Done || b.WorkerId < 0 || PiledUp(s, b.Owner, b, b.Def.Recipes[0]) is null) return false;
+        }
         return true;
     }
 

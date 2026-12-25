@@ -140,6 +140,26 @@ public class ShortageTests
     }
 
     [Fact]
+    public void BoardsFreshFromTheSawAreNotForgottenOnes()
+    {
+        // I speltestet låg två nysågade brädor framme i några sekunder då och då, medan alla bärare gick. Då var det plötsligt
+        // bärarna det hängde på, och väntan började om från början varje gång.
+        var (farm, saw, _, _) = Stuck();
+        farm.PlaceDone("lillstugan", 30, 20);
+        var advisor = new Advisor(Lines(), 0);
+        int tick = 0;
+        var said = Run(farm, advisor, Advisor.SitePatience + Advisor.Grace + 800, () =>
+        {
+            Swamp(farm);
+            foreach (var p in farm.State.People) if (p.Role == PersonRole.Carrier && p.Job == PersonJob.Idle) p.Job = PersonJob.InBarracks;
+            while (saw.InputCount(farm.G("timmer")) < saw.Def.StockLimit && saw.PutInput(farm.G("timmer"))) { }
+            if (tick++ / 50 % 4 == 0) saw.CompleteAtOnce(new[] { new Hallonkriget.Sim.Data.GoodAmount(farm.G("brador"), 2) });
+        });
+        Assert.NotEmpty(said);
+        Assert.All(said, r => Assert.Contains("en till", r.Text));
+    }
+
+    [Fact]
     public void ASecondSawOnItsWayIsEnough()
     {
         // Den är utstakad, eller står klar och väntar på sin sågare. Då är rådet redan följt.
