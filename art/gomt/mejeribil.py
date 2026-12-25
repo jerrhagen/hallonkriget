@@ -25,7 +25,7 @@ from people.dockstil import Duk, ljusare, mjuk, morkare, oval
 TAU = math.tau
 NAMN = "mejeribil"
 LUTNING = 0.5                     # så mycket av djupet på marken som syns: 1 är rakt uppifrån, 0 rakt från sidan
-VINKLAR = range(-44, 45, 4)       # i bild, i grader
+VINKLAR = range(-36, 37, 4)       # i bild, i grader. Samma steg som i DairyTruck.cs
 HJUL = {"bak": -64, "fram": 66, "sida": 25, "radie": 11}
 
 GRON, CREME, SVART, PLAT = "#5f7f5a", "#efe6cf", "#4a4541", "#c3c9cb"

@@ -209,13 +209,11 @@ public partial class PersonView : Node2D
         return DollLibrary.Has(figure) ? figure : carrier;
     }
 
-    /// <summary>Var personen står enligt simuleringen just nu, i världskoordinater (fötterna).</summary>
-    private Vector2 SimPosition()
+    /// <summary>Var någon står enligt simuleringen just nu, på väg mellan två rutor eller mitt på en, i världskoordinater (fötterna).</summary>
+    public static Vector2 StandsAt(Person p)
     {
-        var from = WorldView.TileCenter(Person.From);
-        var to = WorldView.TileCenter(Person.Tile);
-        if (Person.StepTotal <= 0 || Person.StepProgress >= Person.StepTotal) return to;
-        return from.Lerp(to, Person.StepProgress / (float)Person.StepTotal);
+        var to = WorldView.TileCenter(p.Tile);
+        return p.StepTotal <= 0 || p.StepProgress >= p.StepTotal ? to : WorldView.TileCenter(p.From).Lerp(to, p.StepProgress / (float)p.StepTotal);
     }
 
     private static bool IsHammering(Person p) =>
@@ -384,7 +382,7 @@ public partial class PersonView : Node2D
     {
         DroppedOff = Person.Carrying < 0 && _carrying >= 0;
         var state = State;
-        var sim = SimPosition();
+        var sim = StandsAt(Person);
         var before = _offset;
         if (snap) UpdateFigure(state);
         if (Person.IsMoving || _stoodAt != Person.Tile) (_stoodSince, _stoodAt) = (snap ? state.TickCount - 60 * Second : state.TickCount, Person.Tile);
