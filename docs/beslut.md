@@ -203,6 +203,16 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## Arons synpunkt 25 december 2026: cyklarna i strid (F37)
+
+Aron såg filmen av djurförbanden och ekipagen i strid och skrev: "Cyklarna i strid såg lite konstiga ut, av flera anledningar. Dels så ser det ut som att de upphör att ge spår efter sig, kanske när de engagerar sig i strid? Men också att de sitter på cykel och slåss genom att studsa fram och tillbaka ser ganska konstigt ut...?"
+
+Båda sakerna stämmer: i närstrid knuffas ekipagen fram och tillbaka som förut, och då ritas inga spår. Det gäller nu, bestämt av den styrande sessionen:
+
+- **Cykelkåren kliver av när den slåss.** Stormningen, det första anfallet i fart, görs på cykeln med räfsan fälld. Blir det närstrid ställer cyklisten ifrån sig cykeln, tar räfsan från ramen och slåss till fots med samma slag och pareringar som Räfsbrigaden. När striden är över sitter han upp igen. Det är bara vy: reglerna och enhetens tal är desamma.
+- **Hjul som rullar lämnar spår,** också på väg in i och ut ur en strid. Den som står still eller har klivit av lämnar inga.
+- **De andra ekipagen och djurförbanden i strid** ses över med samma ögon: ingen ska slåss genom att studsa på stället.
+
 ## Arons beslut 25 december 2026: allt som går får sneda vyer (F36)
 
 Aron såg ekipagen vridas genom svängen ("Tycker nya svängarna ser bra ut") och provet där en bärare och en räfsa går med fem vyer i stället för tre. Den styrande sessionen föreslog först sneda vyer bara för soldater och bärare, där vinsten per figur är störst. Aron invände: "Resten av folket, lämnar dom ändå sina byggnader för att dricka kaffe, äta etc? Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" Det stämmer: det övriga folket är vänt snett 28 procent av tiden, och på en gårdsstig går bagaren bredvid bäraren. Om kostnaden sade han: "bry dig inte om kostnaden utan gör det som blir bäst."
