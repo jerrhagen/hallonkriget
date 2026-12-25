@@ -13,6 +13,10 @@ Aron frågade varför katten och hunden alltid syns från sidan, och om det gäl
 - **Bortvalt.** Haren, kråkan, svalan och grodan är små och snabba, och det gömda (skvadern, luciahönan, älgen) går tvärs över bilden. Mejeribilen kör på en väg som aldrig lutar mer än 31 grader, så den syns från sidan hela vägen.
 - **Bara vy och bilder.** Kontrollsummorna ur 20 matcher (`prestanda summor`) och de vilda djurens (`Viltprov --kontroll=10`) är desamma före och efter.
 
+**Kostnad.** Fyra gårdar efter två timmar (`tools/matspelet.py sent`), före och efter: 7 139 och 7 169 ritade ting på långt håll, 1 698 ritanrop båda gångerna, bilderna 432 och 444 MB. Folket syns lika bra i alla sju ljusen, på tiondelen (`tools/lasbarhet.py`; det mäter folket, inte djuren).
+
+**Det som skaver.** Bara fyra vyer finns: sida åt två håll, fram och bak. Den som går snett visas från sidan, och ett ekipage som svänger vrider sig alltså inte gradvis utan byter bild mitt i svängen. I Sixtens och Majors sittande bilder finns ingen vy bakifrån. Vimpeln på ett förband står kvar på sin sida när ekipaget syns framifrån.
+
 ## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
 
 Aron frågade om fågelkvittret är konstant: "Det borde variera lite med tid och väder, eller?" Styrkan varierade redan, men det var samma slinga från gryning till kväll. Nu byts innehållet:
