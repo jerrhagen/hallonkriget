@@ -143,10 +143,10 @@ public partial class MenuPicture : Node2D
         if (id is not ("stugan" or "mangardsbyggnaden")) return;
         foreach (var at in art.Smoke)
         {
-            var smoke = new Smoke(corner + at.At, corner.Y - art.Foot, 0.3f * _smoke.Count);
-            smoke.Set(true, already: true);
+            var smoke = new Smoke(corner + at.At, corner.Y - art.Foot, 0.3f * _smoke.Count, Fire.Hearth);
             _smoke.Add(smoke);
             _objects.AddChild(smoke);
+            smoke.Set(true, already: true);
         }
     }
 

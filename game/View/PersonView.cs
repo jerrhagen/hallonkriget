@@ -946,7 +946,7 @@ public partial class PersonView : Node2D
                 // åt samma håll som flaggan.
                 var drift = _wagon is null ? Vector2.Zero : (_wagon.Now.At - _wagon.Was.At) * GameState.TicksPerSecond * 0.7f;
                 drift.X += 34 * Wind.Side * (1 - Mathf.Min(1, Mathf.Abs(_doll.Nose.X) * 1.4f));
-                _world.Effects.Puff(_to + new Vector2(pipe.X, 0), -pipe.Y + 4, stepping ? 0.42f : 0.3f, exhaust: true, drift);
+                _world.Effects.Puff(_to + new Vector2(pipe.X, 0), -pipe.Y + 4, stepping ? 0.42f : 0.3f, exhaust: true, drift, soot: u.Id == "angpiskan" ? 0 : 0.55f);
             }
             return;
         }

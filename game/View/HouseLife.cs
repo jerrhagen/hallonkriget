@@ -273,10 +273,10 @@ public partial class HouseLife : Node2D
                 _world.Effects.Dust(ground, height, 1.1f);
                 return _random.RandfRange(0.7f, 1.4f);
             case "avgas":
-                _world.Effects.Wisp(ground, height);
+                _world.Effects.Wisp(ground, height, 0.55f);
                 return 0.35f;
             case "rok":
-                _world.Effects.Wisp(ground, height);
+                _world.Effects.Wisp(ground, height, 0.3f);
                 return 0.8f;
             case "bubblor":
                 _world.Effects.Ripple(new Vector2(_corner.X + at.X + _random.RandfRange(-14, 14), _corner.Y + at.Y + _random.RandfRange(-4, 4)), 0.34f);

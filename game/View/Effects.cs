@@ -16,12 +16,16 @@ public partial class Effects : Node2D
 {
     private const int MaxBits = 400;
 
+    /// <summary>Det som ryker ritas som röken ur skorstenarna (Smoke.Loose), och inte ur effekternas ark.</summary>
+    private const string Smoky = "rok";
+
     private struct Bit
     {
         public EffectSprite Sprite;
         public Vector2 At, Velocity;
         public float Height, Rise, Gravity, Rotation, Spin, From, To, Age, Life, Alpha;
         public bool Flip;
+        public Color Tone;
     }
 
     private sealed class Shot
@@ -81,7 +85,7 @@ public partial class Effects : Node2D
         var at = muzzle + new Vector2(0, -height);
         var ahead = (to - muzzle).Normalized();
         for (int i = 0; i < 5; i++)
-            Add("krut", muzzle + ahead * (6 + i * 9), height, new Vector2(ahead.X * (54 - i * 6), ahead.Y * 30) + new Vector2(R(-6, 6), R(-4, 4)), 14 + i * 2, 0, 0.35f + i * 0.06f, 1.1f + R(-0.1f, 0.15f), R(1.1f, 1.9f), 0.95f);
+            Add(Smoky, muzzle + ahead * (6 + i * 9), height, new Vector2(ahead.X * (54 - i * 6), ahead.Y * 30) + new Vector2(R(-6, 6), R(-4, 4)), 14 + i * 2, 0, 0.35f + i * 0.06f, 1.1f + R(-0.1f, 0.15f), R(1.1f, 1.9f), 0.95f);
         _sprays.Add((at, to + new Vector2(0, -18), 0));
     }
 
@@ -138,9 +142,9 @@ public partial class Effects : Node2D
     public void Ripple(Vector2 at, float size = 1) => Add("ring", at, 0, Vector2.Zero, 0, 0, 0.3f * size, 1 * size, 1.3f, 0.9f);
 
     /// <summary>En liten puff: avgaserna från traktorn, dammet när någon hoppar undan. drift är farten den har med sig, i punkter per sekund.</summary>
-    public void Puff(Vector2 at, float height, float size, bool exhaust, Vector2 drift = default)
+    public void Puff(Vector2 at, float height, float size, bool exhaust, Vector2 drift = default, float soot = 0)
     {
-        Add(exhaust ? "krut" : "damm", at, height, drift + new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, 0.8f);
+        Add(exhaust ? Smoky : "damm", at, height, drift + new Vector2(R(-7, 7) + (exhaust ? 44 : 14) * Wind.Push(at), 0), exhaust ? 26 : 10, 0, size * 0.4f, size, exhaust ? 1.3f : 0.6f, exhaust ? 0.95f : 0.8f, soot: soot);
     }
 
     /// <summary>Strecken där räfsan eller kårten träffar.</summary>
@@ -156,13 +160,14 @@ public partial class Effects : Node2D
 
     public void Steam(Vector2 at, float height) => Add("anga", at, height, new Vector2(16 * Wind.Push(at), 0), 9, 0, 0.6f, 0.95f, 1.6f, 0.9f);
 
-    private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false)
+    private void Add(string name, Vector2 at, float height, Vector2 velocity, float rise, float gravity, float from, float to, float life, float alpha, float spin = 0, float rotation = 0, bool flip = false, float soot = 0)
     {
         if (_bits.Count >= MaxBits) return;
+        bool smoke = name == Smoky;
         _bits.Add(new Bit
         {
-            Sprite = EffectArt.Pick(name, _random.Randf()), At = at, Height = height, Velocity = velocity, Rise = rise, Gravity = gravity, From = from, To = to,
-            Life = life, Alpha = alpha, Spin = spin, Rotation = rotation, Flip = flip,
+            Sprite = smoke ? Smoke.Loose(_random.Randf()) : EffectArt.Pick(name, _random.Randf()), At = at, Height = height, Velocity = velocity, Rise = rise, Gravity = gravity, From = from, To = to,
+            Life = life, Alpha = alpha, Spin = spin, Rotation = rotation, Flip = flip, Tone = smoke ? Smoke.Sooty(soot) : Colors.White,
         });
     }
 
@@ -222,7 +227,7 @@ public partial class Effects : Node2D
         {
             float t = b.Age / b.Life, size = Mathf.Lerp(b.From, b.To, Mathf.Sqrt(t));
             float alpha = b.Alpha * (1 - Mathf.SmoothStep(0.55f, 1, t));
-            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), new Color(1, 1, 1, alpha));
+            Put(b.Sprite, Lay.Point(b.At, b.Height), b.Rotation, new Vector2(b.Flip ? -size : size, size), b.Tone with { A = alpha });
         }
 
         foreach (var s in _shots)

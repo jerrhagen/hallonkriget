@@ -15,7 +15,7 @@ public static class WarmStart
     /// <summary>I den ordning de behövs. De små ligger först, så att gården inte får vänta på dem bakom de stora.</summary>
     private static readonly string[] Pictures =
     {
-        "effekter/effekter@2x", "liv/liv@2x", "buildings/byggplats_1x1", "buildings/byggplats_2x2", "buildings/byggplats_3x3",
+        "effekter/effekter@2x", "liv/liv@2x", "effects/rok@2x", "buildings/byggplats_1x1", "buildings/byggplats_2x2", "buildings/byggplats_3x3",
         "terrain/mark_gras@2x", "terrain/mark_ang@2x", "terrain/mark_skog@2x", "terrain/mark_myr@2x",
         "terrain/mark_vatten@2x", "terrain/mark_grus@2x", "terrain/mark_sten@2x", "terrain/mark_jord@2x", "terrain/mark_brus",
         "terrain/ark_trad@2x", "terrain/ark_smasaker@2x", "terrain/ark_murar@2x", "terrain/husfot@2x", "gomt/gomt@2x",
@@ -31,7 +31,7 @@ public static class WarmStart
         for (int i = 0; i < Pictures.Length; i++)
         {
             // Figurernas ark är det största av alla, och ska börja läsas medan det finns en ledig kärna.
-            if (i == 5) DollLibrary.Begin();
+            if (i == 6) DollLibrary.Begin();
             ResourceLoader.LoadThreadedRequest($"res://art/{Pictures[i]}.png");
         }
     }
