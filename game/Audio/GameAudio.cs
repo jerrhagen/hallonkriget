@@ -15,7 +15,8 @@ namespace Hallonkriget.Game.Audio;
 /// Ett eget ljud från gränssnittet: GameAudio.Instance?.Play("klick"). Knappar klickar av sig själva.
 ///
 /// Från kommandoraden, efter "--": --ljudprov=fil.wav spelar in det som hörs i --ljudsekunder=60,
-/// skriver vad som spelades och avslutar. --ljudlista skriver varje ljud när det kommer. Spelet är tyst när det tar skärmbilder.
+/// skriver vad som spelades och avslutar. --ljudlista skriver varje ljud när det kommer, --utan-roster stänger av folkets
+/// röster för den gången, och --musikprov=14 spelar bara så många sekunder av varje låt, utan pauserna. Spelet är tyst när det tar skärmbilder.
 /// </summary>
 public partial class GameAudio : Node
 {
@@ -58,13 +59,14 @@ public partial class GameAudio : Node
     private const double ShortestCuckoo = 80, LongestCuckoo = 240;
 
     /// <summary>
-    /// De som ska nämnas enligt sina licenser (CC BY 3.0). Alla inspelningar, även de som är fria att använda
+    /// De som ska nämnas enligt sina licenser (CC BY 3.0 och 4.0). Alla inspelningar, även de som är fria att använda
     /// utan att nämna någon, står i art/ljud/KALLOR.md, och art/ljud/check.py ser till att ingen fattas här.
     /// </summary>
     public const string Credits =
         "Fåglarna, gräshopporna, humlan, stenen, kråkorna, hästen, träskorna, klockan, ångan och virket är inspelade av Benboncan, CGEffex, cmusounddesign, dobroide, ERH, "
         + "inchadney, Jagadamba, Jonn Leffmann, jorickhoofd, klankbeeld, martats, Mattix145, reinsamba, Sirderf, soundbytez, speedygonzo "
-        + "och Σ64 (CC BY 3.0, klippta och blandade). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
+        + "och Σ64 (CC BY 3.0, klippta och blandade). Rösterna är ur MoTT av Giulio Salada, Davide Fantini, Federico Avanzini och Giorgio Presti "
+        + "(CC BY 4.0, klippta och omstämda). Alla källor: art/ljud/KALLOR.md på github.com/jerrhagen/hallonkriget.";
 
     /// <summary>Det som faller vid en rivning hör till arbetet och får inte ta platserna från den som river.</summary>
     private const double WorkGap = 0.9;
@@ -162,6 +164,7 @@ public partial class GameAudio : Node
     {
         SetBus(SoundBus, _soundVolume, _soundOn);
         SetBus(MusicBus, _musicVolume, _musicOn);
+        AudioServer.SetBusMute(AudioServer.GetBusIndex(VoiceBus), !_voicesOn);
     }
 
     private static void SetBus(string bus, float volume, bool on)
@@ -178,6 +181,7 @@ public partial class GameAudio : Node
         if (file.Load(SettingsPath) != Error.Ok) return;
         _soundVolume = Mathf.Clamp((float)file.GetValue("ljud", "volym", _soundVolume).AsDouble(), 0, 1);
         _soundOn = file.GetValue("ljud", "pa", _soundOn).AsBool();
+        _voicesOn = file.GetValue("roster", "pa", _voicesOn).AsBool();
         _musicVolume = Mathf.Clamp((float)file.GetValue("musik", "volym", _musicVolume).AsDouble(), 0, 1);
         _musicOn = file.GetValue("musik", "pa", _musicOn).AsBool();
     }
@@ -188,6 +192,7 @@ public partial class GameAudio : Node
         var file = new ConfigFile();
         file.SetValue("ljud", "volym", _soundVolume);
         file.SetValue("ljud", "pa", _soundOn);
+        file.SetValue("roster", "pa", _voicesOn);
         file.SetValue("musik", "volym", _musicVolume);
         file.SetValue("musik", "pa", _musicOn);
         if (file.Save(SettingsPath) != Error.Ok) GD.PrintErr($"Kunde inte spara {SettingsPath}");
@@ -201,6 +206,7 @@ public partial class GameAudio : Node
         ProcessMode = ProcessModeEnum.Always;
         AddBus(SoundBus, "Master");
         AddBus(BackgroundBus, SoundBus);
+        AddBus(VoiceBus, SoundBus);
         AddBus(MusicBus, "Master");
         // Skyddet om mycket händer samtidigt.
         AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { CeilingDb = -1 });
@@ -248,6 +254,7 @@ public partial class GameAudio : Node
             AddChild(player);
             _plain.Add(player);
         }
+        AddVoices();
         AddEngines();
 
         AddBackground();
@@ -255,6 +262,9 @@ public partial class GameAudio : Node
         _music = new MusicPlayer { Name = "Musik" };
         AddChild(_music);
         _music.Setup(_bank, _random, MusicBus);
+        _music.Started += name => Count($"musik/{name}");
+        foreach (string arg in OS.GetCmdlineUserArgs())
+            if (arg.StartsWith("--musikprov=")) _music.Excerpt = double.Parse(arg["--musikprov=".Length..], CultureInfo.InvariantCulture);
 
         foreach (var name in _bank.Missing) GD.PushWarning($"Ljudet {name} saknas i res://Audio/");
         ReadArguments();
@@ -271,6 +281,7 @@ public partial class GameAudio : Node
             if (arg.StartsWith("--skarmbild")) still = true;
             if (arg == "--ljudlista") _lists = true;
             if (arg == "--utan-musik") AudioServer.SetBusMute(AudioServer.GetBusIndex(MusicBus), true);
+            if (arg == "--utan-roster") _voicesOn = false;
         }
         if (_recordPath is null)
         {
@@ -341,6 +352,7 @@ public partial class GameAudio : Node
         _listener = new MatchListener(match);
         _listener.Happened += (source, own) => OnHappened(source, own);
         _listener.Announced += name => Play(name);
+        _listener.RanOut += Mutter;
     }
 
     private void OnHappened(SoundSource source, bool own, float quieter = 0, float from = 0)
