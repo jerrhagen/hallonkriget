@@ -1,0 +1,406 @@
+"""
+Provar apk:n i en Android-emulator: startar spelet, går det att spela med finger och mus, och räknar det likadant som en dator?
+
+    python3 tools/exportera.py emulator                                        # apk:n till emulatorns processor
+    python3 tools/surfplatta_prov.py emulator                                  # skapar och startar emulatorn (första gången hämtas den)
+    python3 tools/surfplatta_prov.py prova bygge/Hallonkriget-0.9.0-emulator.apk prov/
+    python3 tools/surfplatta_prov.py natet prov/                               # bara matchen mot en värd på den här datorn
+
+Fingret är Androids eget (input tap), och musen är en USB-mus som Android tror är riktig (hid), så det går samma väg som på en
+platta. Bilderna i mappen är till för att tittas på. Provet säger ifrån när spelet dör, när en skuggare inte går att bygga, när
+ett tryck inte gör något och när matchen mot datorn går isär.
+
+Matchen mot datorn är Natprov (game/Net/README.md): värden körs här med .NET, gästen i emulatorn med Mono, över riktig UDP. Mitt i
+läggs spelet i bakgrunden en stund, som när någon trycker på hemknappen. Kräver att game/ är byggt och importerat, och GODOT.
+
+Emulatorn har en vanlig datorprocessor och ritar utan grafikkort: hur fort spelet går på en platta säger den inget om. Utan
+/dev/kvm är den ungefär trettio gånger långsammare än annars. --tid=6 ger allt sex gånger så lång tid på sig då.
+
+Kräver Android SDK i ANDROID_HOME, och: pip install pillow
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageStat
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "game" / "Net"), str(ROOT / "tools")]
+SDK = Path(os.environ.get("ANDROID_HOME", ""))
+APP = "se.jerrhagen.hallonkriget"
+FILES = f"/data/data/{APP}/files"
+# Android 12, som Arons platta kan ha. Skärmen är plattans: 2000 gånger 1200 på elva tum, och 4 GB minne.
+IMAGE = "system-images;android-31;default;x86_64"
+NAME, WIDTH, HEIGHT, DPI, MEMORY = "hallonkriget", 2000, 1200, 240, 4096
+SCALE = 1.15  # gränssnittets storlek på en platta (Settings.cs)
+BAD = re.compile(r"SCRIPT ERROR|SHADER ERROR|shader failed|linking failed|Unhandled|FATAL EXCEPTION|Fatal signal|System\.\w*Exception", re.I)
+
+patience = 1.0
+
+
+class Failure(Exception):
+    pass
+
+
+def adb(*words: str, data: bytes | None = None, seconds: float = 60) -> str:
+    result = subprocess.run([str(SDK / "platform-tools" / "adb"), *words], input=data, capture_output=True, timeout=seconds * patience)
+    return (result.stdout + result.stderr).decode("utf-8", errors="replace")
+
+
+def shell(line: str, **more) -> str:
+    return adb("shell", line, **more)
+
+
+# ---- Emulatorn ----
+
+def emulator() -> None:
+    tools = next(p for p in sorted((SDK / "cmdline-tools").glob("*/bin"), reverse=True))
+    if not (SDK / "emulator").is_dir() or not (SDK / IMAGE.replace(";", "/")).is_dir():
+        subprocess.run([str(tools / "sdkmanager"), "--install", "emulator", "platform-tools", IMAGE], input=b"y\n" * 20, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([str(tools / "avdmanager"), "create", "avd", "--force", "--name", NAME, "--package", IMAGE], input=b"no\n", check=True)
+    home = Path(os.environ.get("ANDROID_AVD_HOME") or Path(os.environ.get("ANDROID_USER_HOME") or Path.home() / ".android") / "avd")
+    with open(home / f"{NAME}.avd" / "config.ini", "a", encoding="utf-8") as f:
+        f.write(f"hw.lcd.width={WIDTH}\nhw.lcd.height={HEIGHT}\nhw.lcd.density={DPI}\nhw.ramSize={MEMORY}\nhw.initialOrientation=landscape\nhw.keyboard=no\ndisk.dataPartition.size=6G\n")
+    fast = os.access("/dev/kvm", os.W_OK)
+    print("Emulatorn startar" + ("." if fast else " utan /dev/kvm, så det här tar lång tid."), flush=True)
+    log = open(home / f"{NAME}.log", "wb")
+    subprocess.Popen([str(SDK / "emulator" / "emulator"), "-avd", NAME, "-no-window", "-no-audio", "-no-boot-anim", "-no-snapshot", "-gpu", "swangle",
+                      "-memory", str(MEMORY), "-accel", "on" if fast else "off"], stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True,
+                     env=os.environ | ({} if fast else {"ANDROID_I_WANT_MY_TCG": "yes"}))
+    end = time.monotonic() + 600 * patience
+    while "1" not in adb("shell", "getprop sys.boot_completed"):
+        if time.monotonic() > end:
+            raise Failure("emulatorn startade aldrig:\n" + Path(log.name).read_text(errors="replace")[-3000:])
+        time.sleep(3)
+    print(shell("getprop ro.build.version.release; wm size").strip())
+
+
+# ---- Spelet i emulatorn ----
+
+class Game:
+    """Spelet i emulatorn, och det som hände med det."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.told: list[str] = []
+        self.number = 0
+
+    def start(self, *args: str, scene: str = "") -> None:
+        shell(f"am force-stop {APP}")
+        adb("logcat", "-c")
+        words = ",".join([*([scene] if scene else []), "--audio-driver", "Dummy", "--", *args])
+        shell(f"am start -n {APP}/com.godot.game.GodotApp --esa command_line_params '{words}'")
+
+    def log(self) -> str:
+        return "\n".join(line for line in adb("logcat", "-d", "-v", "brief").splitlines() if re.match(r"\w/(godot|DEBUG|AndroidRuntime|libc|DOTNET|mono)", line, re.I))
+
+    def until(self, what: str, done, seconds: float) -> float:
+        began = time.monotonic()
+        while not (found := done()):
+            if time.monotonic() - began > seconds * patience:
+                raise Failure(f"väntade {seconds * patience:.0f} sekunder på {what}\n{self.log()[-3000:]}")
+            time.sleep(1)
+        return found if isinstance(found, float) else time.monotonic() - began
+
+    def shown(self, seconds: float = 120) -> float:
+        """Väntar tills spelet har läst in sig och ritar, och svarar med hur lång tid det tog."""
+        took = self.until("att spelet ska börja rita", lambda: "OnGodotMainLoopStarted" in self.log(), seconds)
+        time.sleep(4 * patience)
+        self.sound()
+        return took
+
+    def sound(self) -> None:
+        """Lever det, och utan fel?"""
+        log = self.log()
+        if bad := BAD.search(log):
+            raise Failure(f"spelet skrev {bad[0]}\n" + log[max(0, bad.start() - 1500):bad.end() + 1500])
+        if not shell(f"pidof {APP}").strip():
+            raise Failure("spelet dog\n" + log[-3000:])
+
+    def picture(self, name: str) -> Image.Image:
+        self.number += 1
+        raw = subprocess.run([str(SDK / "platform-tools" / "adb"), "exec-out", "screencap", "-p"], capture_output=True, timeout=60 * patience).stdout
+        image = Image.open(io.BytesIO(raw)).convert("RGB")
+        image.save(self.folder / f"{self.number:02}-{name}.jpg", quality=88)
+        return image
+
+    def tell(self, line: str) -> None:
+        self.told.append(line)
+        print(line, flush=True)
+
+    def meter(self) -> str:
+        found = re.findall(r"Mätare: (.*)", self.log())
+        return found[-1] if found else ""
+
+
+def spot(x: float, y: float) -> tuple[int, int]:
+    """En punkt i gränssnittets enheter, som i Regi.cs, i skärmens punkter."""
+    one = HEIGHT / 720 * SCALE
+    return round(x * one), round(y * one)
+
+
+def tap(x: float, y: float) -> None:
+    shell("input tap {} {}".format(*spot(x, y)))
+
+
+def drag(x: float, y: float, to_x: float, to_y: float, ms: int) -> None:
+    shell("input swipe {} {} {} {} {}".format(*spot(x, y), *spot(to_x, to_y), ms))
+
+
+def differs(a: Image.Image, b: Image.Image, box: tuple[float, float, float, float]) -> float:
+    """Hur olika en ruta (i gränssnittets enheter) är i två bilder, i medel, 0 till 255."""
+    area = (*spot(*box[:2]), *spot(*box[2:]))
+    return sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
+
+
+class Mouse:
+    """En mus med tre knappar och hjul, som Android har fått inkopplad i USB."""
+
+    LEFT, RIGHT = 1, 2
+    SHAPE = [0x05, 1, 0x09, 2, 0xA1, 1, 0x09, 1, 0xA1, 0, 0x05, 9, 0x19, 1, 0x29, 3, 0x15, 0, 0x25, 1, 0x95, 3, 0x75, 1, 0x81, 2, 0x95, 1, 0x75, 5, 0x81, 3,
+             0x05, 1, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 8, 0x95, 3, 0x81, 6, 0xC0, 0xC0]
+
+    def __init__(self) -> None:
+        self.hid = subprocess.Popen([str(SDK / "platform-tools" / "adb"), "shell", "hid -"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.held = 0
+        self.say(command="register", name="Provmus", vid=0x046D, pid=0xC077, descriptor=self.SHAPE)
+        time.sleep(4 * patience)
+
+    def say(self, **what) -> None:
+        self.hid.stdin.write(json.dumps({"id": 1, **what}).encode())
+        self.hid.stdin.flush()
+
+    def report(self, x: int = 0, y: int = 0, wheel: int = 0, rest: float = 0.03) -> None:
+        self.say(command="report", report=[self.held, x & 255, y & 255, wheel & 255])
+        time.sleep(rest * patience)
+
+    def corner(self) -> None:
+        """Upp i hörnet, där man vet var den är. Den som rör en mus fort får den att gå längre (Android), så den går sakta."""
+        for _ in range(60):
+            self.report(-60, -60, rest=0.01)
+
+    def move(self, x: int, y: int, step: int = 4) -> None:
+        count = max(1, max(abs(x), abs(y)) // step)
+        for i in range(1, count + 1):
+            self.report(x * i // count - x * (i - 1) // count, y * i // count - y * (i - 1) // count, rest=0.008)
+
+    def press(self, button: int, x: int = 0, y: int = 0) -> None:
+        self.held = button
+        self.report(rest=0.2)
+        if x or y:
+            self.move(x, y)
+        self.held = 0
+        self.report(rest=0.3)
+
+    def wheel(self, steps: int) -> None:
+        for _ in range(abs(steps)):
+            self.report(wheel=1 if steps > 0 else -1, rest=0.15)
+
+    def close(self) -> None:
+        self.hid.stdin.close()
+        self.hid.wait(30)
+
+
+# ---- Proven ----
+
+def try_out(apk: Path, folder: Path) -> list[str]:
+    """Menyn, en gård, fingret, musen, bakåtknappen och hemknappen. Svarar med raderna till rapporten."""
+    folder.mkdir(parents=True, exist_ok=True)
+    game = Game(folder)
+    said = adb("install", "-r", str(apk), seconds=300)
+    if "Success" not in said:
+        raise Failure("apk:n gick inte att installera: " + said.strip()[-400:])
+    adb("root")
+    time.sleep(3)
+    shell(f"run-as {APP} true; rm -rf {FILES}/spara; settings put system pointer_speed -7; settings put secure immersive_mode_confirmations confirmed")
+    game.tell(f"Android {shell('getprop ro.build.version.release').strip()}, {shell('wm size').split()[-1]} punkter, {os.path.getsize(apk) / 1e6:.0f} MB apk")
+
+    game.start("--meny")
+    game.tell(f"Menyn syns efter {game.shown():.0f} s")
+    menu = game.picture("meny")
+    tap(*NEW_GAME)
+    time.sleep(3 * patience)
+    page = game.picture("nytt-spel")
+    if differs(menu, page, PANEL) < 2:
+        raise Failure("ett tryck på Nytt spel gjorde ingenting")
+    shell("input keyevent BACK")
+    time.sleep(3 * patience)
+    if differs(menu, game.picture("bakat"), PANEL) > 1:
+        raise Failure("bakåtknappen gick inte tillbaka till menyn")
+    game.tell("Ett finger öppnar Nytt spel, och bakåtknappen går tillbaka")
+
+    game.start("--karta=grannarna", "--snabbstart", "--bara-bodarna", "--fro=13", "--timme=dag")
+    game.tell(f"En gård syns efter {game.shown():.0f} s")
+    empty = game.picture("gard")
+    tap(*COTTAGE)
+    time.sleep(2 * patience)
+    chosen = game.picture("finger-stugan")
+    if differs(empty, chosen, PANEL) < 2:
+        raise Failure("ett tryck på stugan valde den inte")
+    drag(*FIELD, *FIELD, 1200)
+    time.sleep(patience)
+    game.picture("finger-haller")
+    tap(*BUILD_TAB)
+    time.sleep(patience)
+    tap(*FIRST_HOUSE)
+    time.sleep(patience)
+    drag(*FIELD, *PLOT, 900)
+    time.sleep(patience)
+    game.picture("finger-staller-ett-hus")
+    game.sound()
+    game.tell("Ett finger väljer stugan och ställer ut ett hus")
+
+    try_mouse(game)
+
+    shell("input keyevent HOME")
+    time.sleep(5 * patience)
+    saved = shell(f"ls {FILES}/spara").split()
+    shell(f"am start -n {APP}/com.godot.game.GodotApp")
+    time.sleep(6 * patience)
+    game.sound()
+    game.picture("tillbaka-efter-hemknappen")
+    if "lamnad.hkr" not in saved:
+        raise Failure(f"matchen sparades inte när spelet lades i bakgrunden: {saved}")
+    game.tell("Hemknappen sparar matchen, och spelet finns kvar när man kommer tillbaka")
+    return game.told
+
+
+def try_mouse(game: Game) -> None:
+    """Vänster, höger, hjul och drag med en mus."""
+    shell("input keyevent BACK")
+    mouse = Mouse()
+    try:
+        mouse.corner()
+        before = game.picture("mus-hornet")
+        x, y = spot(*COTTAGE)
+        mouse.move(x, y)
+        time.sleep(patience)
+        game.picture("mus-over-stugan")
+        mouse.press(Mouse.LEFT)
+        time.sleep(patience)
+        if differs(before, game.picture("mus-vanster"), PANEL) < 2:
+            raise Failure("musens vänsterknapp valde inte stugan")
+        mouse.press(Mouse.RIGHT)
+        time.sleep(patience)
+        game.picture("mus-hoger")
+        near = game.picture("mus-fore-hjulet")
+        mouse.wheel(-4)
+        time.sleep(2 * patience)
+        far = game.picture("mus-hjulet")
+        if differs(near, far, MAP) < 4:
+            raise Failure("musens hjul zoomade inte")
+        mouse.press(Mouse.LEFT, 260, 160)
+        game.picture("mus-drag")
+        game.sound()
+        game.tell("En mus väljer med vänster knapp, avbryter med höger, zoomar med hjulet och drar")
+    finally:
+        mouse.close()
+
+
+# Var saker är på gården i try_out, i gränssnittets enheter (fönstret är 626 högt med en plattas större gränssnitt).
+PANEL, MAP = (10, 157, 224, 616), (313, 63, 793, 397)
+NEW_GAME = (135, 186)
+COTTAGE, FIELD, PLOT = (647, 303), (918, 136), (814, 188)
+BUILD_TAB, FIRST_HOUSE = (40, 177), (34, 274)
+
+
+def try_net(folder: Path, minutes: int) -> list[str]:
+    """En match mellan en värd här, i datorns .NET, och en gäst i emulatorn, i Mono. Den som spelar på plattan byter program en stund."""
+    import natprov
+
+    class Guest(natprov.Peer):
+        """Natprov på plattan. Loggen hämtas därifrån varje gång någon frågar."""
+
+        def __init__(self, folder: Path, **args):
+            self.label, self.game, self.process = "platta", Game(folder), self
+            self.log, self.replay = folder / "platta.log", folder / "platta.hkr"
+            shell(f"rm -f {FILES}/platta.log {FILES}/platta.hkr")
+            self.game.start(*[f"--{k}={v}" for k, v in {**args, "logg": f"{FILES}/platta.log", "repris": f"{FILES}/platta.hkr"}.items()], scene="res://Net/Natprov.tscn")
+
+        def lines(self, word):
+            adb("pull", f"{FILES}/platta.log", str(self.log))
+            return super().lines(word)
+
+        def poll(self):
+            return None if shell(f"pidof {APP}").strip() else 0
+
+        def close(self):
+            shell(f"am force-stop {APP}")
+
+    folder.mkdir(parents=True, exist_ok=True)
+    opts = argparse.Namespace(godot=os.environ["GODOT"], port=7958, minuter=minutes, takt=1, karta="grannarna")
+    last = minutes * 600
+    host = natprov.Peer(opts, folder, "vard", "vard")
+    peers = [host]
+    try:
+        natprov.wait("att värden öppnar porten", lambda: host.lines("REDO"), 60, peers)
+        # 10.0.2.2 är datorn som emulatorn går på.
+        guest = Guest(folder, roll="gast", namn="platta", port=opts.port, adress="10.0.2.2", minuter=minutes)
+        peers.append(guest)
+        natprov.wait("att matchen börjar", lambda: all(p.lines("START") for p in peers), 120 * patience, [host])
+        natprov.wait("en tredjedel av matchen", lambda: guest.tick() >= last // 3, 60 * minutes * patience, peers)
+        shell("input keyevent HOME")
+        time.sleep(12)
+        stopped = guest.tick()
+        shell(f"am start -n {APP}/com.godot.game.GodotApp")
+        natprov.wait("att matchen är slut", lambda: all(p.lines("KLART") for p in peers), 60 * (2 * minutes + 2) * patience, [host])
+        for p in peers:
+            p.sums_cache = p.sums()
+        adb("pull", f"{FILES}/platta.hkr", str(guest.replay))
+        count = natprov.compare(peers, last)
+        code, text = natprov.compare_replays(host, guest)
+        if code != 0:
+            raise Failure("repriserna skiljer sig:\n" + text)
+        came = [" ".join(line[1:]) for line in host.lines("TILLBAKA") + guest.lines("BESKED")]
+        return [f"Matchen mot datorn: {count} kontrollsummor lika i .NET här och i Mono på Android, och repriserna lika. Vid tick {stopped} lades spelet i "
+                f"bakgrunden i tolv sekunder. Gästen fick veta: {'; '.join(came) or 'ingenting'}. Mätt av gästen: {guest.measured()}"]
+    except natprov.Failure as why:
+        raise Failure(f"matchen mot datorn: {why}") from why
+    finally:
+        for p in peers:
+            p.close()
+
+
+def main() -> int:
+    global patience, HEIGHT
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("vad", choices=["emulator", "prova", "natet"])
+    args.add_argument("rest", nargs="*")
+    args.add_argument("--tid", type=float, default=1, help="så många gånger längre tid får allt ta")
+    args.add_argument("--minuter", type=int, default=3, help="hur lång matchen mot datorn är")
+    given = args.parse_args()
+    patience = given.tid
+    try:
+        if given.vad == "emulator":
+            emulator()
+            return 0
+        folder = Path(given.rest[-1])
+        folder.mkdir(parents=True, exist_ok=True)
+        HEIGHT = int(shell("wm size").strip().split("x")[-1])
+        told: list[str] = []
+        try:
+            if given.vad == "prova":
+                told += try_out(Path(given.rest[0]), folder)
+            adb("root")
+            time.sleep(3)
+            told += try_net(folder / "natet", given.minuter)
+            print(told[-1])
+        finally:
+            (folder / "svar.txt").write_text("\n".join(told) + "\n", encoding="utf-8")
+            (folder / "logg.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
+    except Failure as why:
+        print(f"::error::{why}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
