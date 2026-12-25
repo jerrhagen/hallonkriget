@@ -19,6 +19,7 @@ namespace Hallonkriget.Game.View;
 ///   flanken i reglerna gör det också i bild.
 /// - Två som slåss med varandra ställer sig så nära att vapnet når. Flera mot en ställer sig runt hen, var och en på
 ///   den sida hen har i reglerna.
+/// - Den som är tung (Rosa, suggorna och allt på hjul) står kvar där den har ställt sig, och de andra ställer sig efter den.
 /// - Sist knuffas de som ändå skulle stå i varandra isär.
 /// </summary>
 public sealed class BattleOrder
@@ -41,6 +42,9 @@ public sealed class BattleOrder
         public Vector2 Home, At, Middle;
         public float Size;
         public bool Placed, Still;
+
+        /// <summary>Tung och framme: står där den står. Kan den flytta fötterna medan den slåss, som en soldat med räfsa?</summary>
+        public bool Fixed, Nimble;
         public int Clash = -1;
     }
 
@@ -64,14 +68,16 @@ public sealed class BattleOrder
         "honschocktruppen" => 14,
         "gasskvadronen" => 18,
         "flaskkavalleriet" => 36,
-        "traktorn" => 48,
+        "traktorn" => 34,
         "vedkatapulten" => 46,
-        "rosa" => 40,
-        "angpiskan" => 50,
+        "rosa" => 34,
+        "angpiskan" => 40,
         "hoskrindan" => 70,
         "cykelkaren" => 32,
-        _ => 23,
+        _ => OnFoot,
     };
+
+    private const float OnFoot = 23;
 
     /// <summary>Hur tätt en grupp ritas, som del av en ruta per plats.</summary>
     private static float Tightness(UnitDef u) => u.Id switch
@@ -83,7 +89,18 @@ public sealed class BattleOrder
         _ => 0.56f,
     };
 
-    public void Update(GameState state, Func<int, Person?> person)
+    /// <summary>Så långt från platsen den borde ha får den som är tung stå och ändå stå kvar.</summary>
+    private const float Stays = 80;
+
+    /// <summary>Är marken fri mellan två punkter, så att den som backar inte kör på någon?</summary>
+    public bool IsFree(int person, Vector2 from, Vector2 to)
+    {
+        foreach (var f in _fighters)
+            if (f.Person.Id != person && Geometry2D.GetClosestPointToSegment(f.At, from, to).DistanceTo(f.At) < f.Size + 6 && f.At.DistanceTo(to) < f.At.DistanceTo(from)) return false;
+        return true;
+    }
+
+    public void Update(GameState state, Func<int, Person?> person, Func<int, PersonView?> view)
     {
         _byId.Clear();
         _fighters.Clear();
@@ -98,7 +115,10 @@ public sealed class BattleOrder
             if (p.Foe >= 0 && person(p.Foe) is { Role: PersonRole.Soldier, Job: PersonJob.Soldiering } foe && Distance(p.Tile, foe.Tile) <= 3 && !_data.Units[p.Unit].IsRanged
                 || p.CombatTicks > 0 && NearFoe(p))
             {
-                var f = new Fighter { Person = p, Home = WorldView.TileCenter(p.Tile), Size = SizeOf(_data.Units[p.Unit]), Still = still };
+                var u = _data.Units[p.Unit];
+                bool afoot = view(p.Id)?.Afoot == true;
+                var f = new Fighter { Person = p, Home = WorldView.TileCenter(p.Tile), Size = afoot ? OnFoot : SizeOf(u), Still = still, Nimble = afoot || u is { Recruits: > 0, Vehicle: false, GroupMax: not 1 } };
+                if (still && view(p.Id)?.Planted is { } at) (f.At, f.Fixed) = (at, true);
                 _fighters.Add(f);
                 _byId[p.Id] = f;
                 continue;
@@ -219,7 +239,9 @@ public sealed class BattleOrder
         foreach (var f in all)
         {
             _middles[f.Person.Id] = f.Middle = middle;
-            f.At = Pressed(f.Home, middle);
+            var place = Pressed(f.Home, middle);
+            f.Fixed &= f.At.DistanceTo(place) < Stays;
+            if (!f.Fixed) f.At = place;
         }
 
         // Par om par: mitt emellan sina platser, precis så långt isär att vapnen når.
@@ -227,18 +249,25 @@ public sealed class BattleOrder
         {
             if (f.Placed || !f.Still || f.Foe is null || !_byId.TryGetValue(f.Foe.Id, out var g) || g.Placed || !g.Still || g.Foe != f.Person || Distance(f.Person.Tile, g.Person.Tile) > 1) continue;
             var half = Stance(f, g) / 2;
-            // Inget par står exakt i linje med nästa, och de rör sig fram och tillbaka medan de slåss.
+            if (f.Fixed || g.Fixed)
+            {
+                if (!g.Fixed) g.At = f.At + half * 2;
+                else if (!f.Fixed) f.At = g.At - half * 2;
+                f.Placed = g.Placed = true;
+                continue;
+            }
+            // Inget par står exakt i linje med nästa, och två soldater rör sig fram och tillbaka medan de slåss. Djur och hjul står.
             var r = new TileRandom(Math.Min(f.Person.Id, g.Person.Id), Math.Max(f.Person.Id, g.Person.Id), 76);
             float beat = state.TickCount * r.Range(0.05f, 0.09f) + r.Next() * Mathf.Tau;
-            var between = (f.At + g.At) / 2 + new Vector2(r.Range(-10, 10), r.Range(-7, 7)) + half.Normalized() * Mathf.Sin(beat) * 7;
+            var between = (f.At + g.At) / 2 + new Vector2(r.Range(-10, 10), r.Range(-7, 7)) + (f.Nimble && g.Nimble ? half.Normalized() * Mathf.Sin(beat) * 7 : Vector2.Zero);
             (f.At, g.At, f.Placed, g.Placed) = (between - half, between + half, true, true);
         }
         // De andra ställer sig runt den de slår på, var och en från sitt håll.
         for (int round = 0; round < 3; round++)
             foreach (var f in all)
             {
-                if (f.Placed || !f.Still || f.Foe is null || !_byId.TryGetValue(f.Foe.Id, out var g) || Distance(f.Person.Tile, g.Person.Tile) > 1) continue;
-                if (!g.Placed && round < 2) continue;
+                if (f.Placed || f.Fixed || !f.Still || f.Foe is null || !_byId.TryGetValue(f.Foe.Id, out var g) || Distance(f.Person.Tile, g.Person.Tile) > 1) continue;
+                if (!g.Placed && !g.Fixed && round < 2) continue;
                 var wanted = g.At - Stance(f, g);
                 f.At = f.At.MoveToward(wanted, T * 0.45f);
                 f.Placed = true;
@@ -257,8 +286,9 @@ public sealed class BattleOrder
             if (near >= 1) continue;
             // Samma punkt: isär i sidled, den med lägst nummer åt vänster.
             var push = near < 0.05f ? new Vector2(wide / 2, 0) : new Vector2(d.X, d.Y) / near * (1 - near) / 2;
-            a.At -= push;
-            b.At += push;
+            if (a.Fixed && b.Fixed) continue;
+            if (!a.Fixed) a.At -= b.Fixed ? push * 2 : push;
+            if (!b.Fixed) b.At += a.Fixed ? push * 2 : push;
         }
 
         foreach (var f in all)

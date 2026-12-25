@@ -154,6 +154,18 @@ def _hona_hotar(p: Pose, t: float):
     p.vrid("vinge", 34 + 14 * math.sin(TAU * t * 4))
 
 
+def _hona_nyps(p: Pose, t: float):
+    """Slut på ägg: ett skutt på stället med vingarna i vädret, och näbben fram."""
+    a = nyckla(t, (0, 0.0), (0.3, -0.5), (0.5, 1.0), (0.66, 0.8), (1, 0.0))
+    upp = max(0, nyckla(t, (0, 0.0), (0.3, 0.0), (0.5, 1.0), (0.75, 0.0), (1, 0.0)))
+    p.vrid("kropp", 7 + 15 * a)
+    p.lagg("kropp", 0, 0, -7 * upp)
+    for k in ("ben1", "ben2"):
+        p.vrid(k, -7 - 22 * a)
+    p.lagg("huvud", 10 + 26 * max(0, a), 6 * max(0, a), 3 * max(0, a))
+    p.vrid("vinge", 34 + 50 * upp + 12 * math.sin(TAU * t * 3))
+
+
 def _hona_kast(p: Pose, t: float):
     a = nyckla(t, (0, 0.0), (0.3, -1.0), (0.42, -1.0), (0.58, 1.2), (0.8, 0.6), (1, 0))
     p.vrid("kropp", 9 * a)
@@ -177,7 +189,7 @@ def _hona():
         "vinge": ("kropp", (4, -20), _hona_vinge(v)),
         "verktyg": ("vinge", (-16, -15), None),
     }
-    ror = {"ga": Rorelse(_fagel_ga(), 6, 26), "vila": Rorelse(_hona_vila, 24, fart=8), "ata": Rorelse(_hona_pick, 14), "sova": Rorelse(_hona_sova, 40, fart=8), "hotar": Rorelse(_hona_hotar, 24),
+    ror = {"ga": Rorelse(_fagel_ga(), 6, 26), "vila": Rorelse(_hona_vila, 24, fart=8), "ata": Rorelse(_hona_pick, 14), "sova": Rorelse(_hona_sova, 40, fart=8), "hotar": Rorelse(_hona_hotar, 24), "nyps": Rorelse(_hona_nyps, 10, om=False, slag=5),
            "sla": Rorelse(_hona_kast, 10, om=False, verktyg="agg", verktyg_till=5, slag=5)}
     brun = "hona_brun"
     byt = {"kropp": _hona_kropp(brun), "huvud": _hona_huvud(brun), "vinge": _hona_vinge(brun)}

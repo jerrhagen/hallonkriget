@@ -166,7 +166,16 @@ def honans(ror: dict) -> None:
         for k, s in (("vinge", 1), ("vinge2", -1)):
             p.lagg(k, s * (30 + 13 * math.sin(TAU * t * 4)))
 
-    for k, r in {"ga": _vagga(), "vila": vila, "ata": pickar, "sova": sover, "sla": kastar, "hotar": hotar}.items():
+    def nyps(p, t):
+        """Slut på ägg: ett skutt på stället med vingarna i vädret, och näbben fram."""
+        a, h = nyckla(t, (0, 0.0), (0.3, -0.5), (0.5, 1.0), (0.66, 0.8), (1, 0.0)), hall(p)
+        upp = nyckla(t, (0, 0.0), (0.3, 0.0), (0.5, 1.0), (0.75, 0.0), (1, 0.0))
+        p.lagg("kropp", 0, 0, -6 * upp + h * 2 * a)
+        p.lagg("huvud", 0, 0, (8 if h > 0 else 2) * a)
+        for k, s in (("vinge", 1), ("vinge2", -1)):
+            p.lagg(k, s * (30 + 55 * upp))
+
+    for k, r in {"ga": _vagga(), "vila": vila, "ata": pickar, "sova": sover, "sla": kastar, "hotar": hotar, "nyps": nyps}.items():
         ror[k].rita = haller(ror[k].rita, r)
 
 
