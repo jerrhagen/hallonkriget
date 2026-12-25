@@ -725,6 +725,7 @@ public partial class PersonView : Node2D
     /// <summary>Hönan som har slut på ägg nyps i stället.</summary>
     private void StrikeOut(UnitDef u)
     {
+        if (PerformNow()) return;
         _art = null;
         if (Hen && Person.Shots == 0 && _doll.Can("nyps")) _doll.PlayOnce("nyps");
         else _doll.Strike(Variant);
@@ -763,8 +764,8 @@ public partial class PersonView : Node2D
         if (Person.Unit < 0 || Person.StrikeTimer <= 0 || _swung || _doll.Striking && !MayCut || Quitting || Bestrides || _wagon is { IsBike: true }) return;
         if (Person.Foe < 0 && Person.FoeBuilding < 0 || Person.StepProgress < Person.StepTotal) return;
         var u = _data.Units[Person.Unit];
-        if (u.IsRanged && u.BreaksWalls) return;
         var art = Plan(u);
+        if (u.IsRanged && u.BreaksWalls) return;
         if (Person.StrikeTimer * Klippdocka.Fps > (art?.Motion.Hit ?? _doll.WindUp) * GameState.TicksPerSecond) return;
         bool shoots = u.IsRanged && Person.Shots > 0;
         var at = Person.Foe >= 0 ? _world.PersonById(Person.Foe)?.Tile : State.Buildings[Person.FoeBuilding].Origin;
@@ -1109,7 +1110,7 @@ public partial class PersonView : Node2D
             if (Person.StrikeTimer > 0 && _doll.Striking) return;
             if (Person.StrikeTimer > 0 && Person.StrikeTimer < _data.Combat.StrikeTicks - 7 && Person.Shots > 0)
             {
-                if (_loadedAt != _strikes) _doll.PlayOnce("ladda");
+                if (_loadedAt != _strikes) _doll.PlayOnce(Reload());
                 _loadedAt = _strikes;
                 return;
             }

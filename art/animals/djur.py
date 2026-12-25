@@ -875,10 +875,12 @@ def _samla():
     _ko()
     _far()
     _hundar()
-    from animals import armedjur, djursnett, maskiner
+    from animals import armedjur, djursnett, egna, maskiner
     maskiner.samla(RIGG)
     armedjur.samla(RIGG)
+    egna.djuren(RIGG)
     djursnett.samla(RIGG)
+    egna.maskinerna(RIGG)
 
 
 def bygg(mapp) -> None:

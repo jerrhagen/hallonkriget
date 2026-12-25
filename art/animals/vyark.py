@@ -3,6 +3,7 @@ Djuren och ekipagen från alla håll, i några bildrutor av varje rörelse, för
 
     python3 art/animals/vyark.py sixten                 # art/out/vyark.png: gångarterna och vilan
     python3 art/animals/vyark.py rosa --ror=ga,stanga --zoom=2 --bilder=8
+    python3 art/animals/vyark.py gas_marten --ror=sla_drar --vyer=sida,fram --bilder=11 --ut=/tmp/gas.png
     python3 art/animals/vyark.py traktorn hoskrindan --varv --ror=ga     # ett varv, håll för håll: så ska det se ut i en sväng
 """
 from __future__ import annotations
@@ -45,7 +46,7 @@ def main() -> None:
             satt_ihop(rigg, figur, vy, namn, i * r.bilder // n, zoom=zoom, fot=((90 / zoom) + w * (i + 0.5), y / zoom + h - 24), bakgrund=im, riggar=[folk.RIGG, djur.RIGG])
         d.text((6, y + h * zoom / 2), f"{figur}\n{namn}\n{vy}", font=ImageFont.load_default(14), fill="#3b342b")
         y += h * zoom
-    ut = ART / "out" / "vyark.png"
+    ut = Path(arg.get("ut", ART / "out" / "vyark.png"))
     ut.parent.mkdir(exist_ok=True)
     im.convert("RGB").save(ut)
     print(ut, im.size)

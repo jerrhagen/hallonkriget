@@ -14,8 +14,8 @@ public enum Flair { Other, Trick, Comic }
 public sealed record Flourish(string Name, Flair Flair, int Weight = 1);
 
 /// <summary>
-/// Stridens egna rörelser: vilka som finns, och minnet av vilka man nyss har sett. Rörelserna är ritade i art/people/konster.py och
-/// spelas av PersonView.Konster.cs.
+/// Stridens egna rörelser: vilka som finns, och minnet av vilka man nyss har sett. Rörelserna är ritade i art/people/konster.py,
+/// djurens i art/animals/egna.py, och de spelas av PersonView.Konster.cs.
 ///
 /// Allt här räknas i tick och ur simuleringen, aldrig ur bildrutor, kameran eller klockan. Därför ser två som spelar mot varandra samma
 /// konster, och en repris visar samma strid en gång till. Minnet räcker i fyrtio sekunder: den som hoppar i en repris ser dem precis som
@@ -42,9 +42,21 @@ public sealed class Flourishes
         ["skjut_slang"] = new Flourish[] { new("skjut_slang_kna", Flair.Other), new("skjut_slang_titt", Flair.Trick), new("skjut_slang_aj", Flair.Comic) },
         ["skjut_klyka"] = new Flourish[] { new("skjut_klyka_kna", Flair.Other), new("skjut_klyka_titt", Flair.Trick), new("skjut_klyka_andan", Flair.Comic) },
         ["skjut_bossa"] = new Flourish[] { new("skjut_bossa_blas", Flair.Trick), new("skjut_bossa_hatt", Flair.Comic) },
-        ["stanga"] = new Flourish[] { new("stanga_svans", Flair.Other), new("stanga_slick", Flair.Comic) },
-        ["rida_sla"] = new Flourish[] { new("rida_kast", Flair.Trick), new("rida_sitter", Flair.Comic) },
-        ["sla"] = new Flourish[] { new("sla_hopp", Flair.Other), new("sla_vingar", Flair.Trick) },
+        // Djuren och ekipagen (art/animals/egna.py)
+        ["stanga"] = new Flourish[] { new("stanga_svans", Flair.Trick), new("stanga_slick", Flair.Comic) },
+        ["nyps"] = new Flourish[] { new("nyps_tre", Flair.Other) },
+        ["sla"] = new Flourish[]
+        {
+            // Suggan, hönan och gåsen
+            new("sla_slangar", Flair.Other), new("sla_tryne", Flair.Trick), new("sla_sitter", Flair.Comic),
+            new("sla_hopp", Flair.Other), new("sla_snurr", Flair.Trick), new("sla_varper", Flair.Comic),
+            new("sla_dubbel", Flair.Other), new("sla_vingar", Flair.Trick), new("sla_drar", Flair.Comic),
+            // Traktorn, höskrindan, ångpiskan och vedkatapulten
+            new("sla_knyter", Flair.Trick), new("sla_smaller", Flair.Comic),
+            new("sla_titt", Flair.Other), new("sla_jubel", Flair.Trick), new("sla_ruskar", Flair.Comic),
+            new("sla_panna", Flair.Other), new("sla_pyser", Flair.Comic),
+            new("sla_duckar", Flair.Trick), new("sla_duckar_tva", Flair.Comic),
+        },
     };
 
     /// <summary>Pareringarna, utan och med grytlock.</summary>
@@ -60,6 +72,9 @@ public sealed class Flourishes
         new("seger_lyft", Flair.Other, 4), new("seger_lyft_lock", Flair.Other, 4), new("seger_snurr", Flair.Trick, 2), new("seger_trumma_lock", Flair.Trick, 2),
         new("seger_mossa_vapen", Flair.Trick, 2), new("seger_mossa_hand", Flair.Trick, 2), new("seger_mossa_gevar", Flair.Trick, 2), new("seger_tappar", Flair.Comic, 1),
     };
+
+    /// <summary>En av dem som laddar katapulten följer med armen upp.</summary>
+    public static readonly Flourish Hangs = new("ladda_hanger", Flair.Comic);
 
     /// <summary>Så långt bort märks en konst, och så länge är samma ett minne. I tick och världspixlar.</summary>
     private const int Remembered = 400, ComicsApart = 80;

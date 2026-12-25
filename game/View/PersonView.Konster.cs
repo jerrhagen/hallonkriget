@@ -55,9 +55,9 @@ public partial class PersonView
         if (_plannedFor == lands) return _plan;
         (_plannedFor, _plan) = (lands, null);
         if (Flourishes.Staged?.Invoke(this) is { } staged) return _plan = _doll.Find(staged) is { Hit: >= 0 } shown ? (new Flourish(staged, Flair.Other), shown) : null;
-        string strike = _doll.Figure.Strike;
-        var kinds = Flourishes.For(strike);
-        if (kinds.Count == 0 || u.IsRanged && Person.Shots == 0 && Hen) return null;
+        // Hönan som har slut på ägg nyps
+        var kinds = Flourishes.For(Hen && Person.Shots == 0 ? "nyps" : _doll.Figure.Strike);
+        if (kinds.Count == 0) return null;
         var r = new TileRandom(Person.Id + _world.Flourishes.Seed * 31, lands, 78);
         float draw = r.Next(), which = r.Next();
         bool loses = Person.Mood * 100 < State.MaxMood(Person) * Losing;
@@ -83,7 +83,11 @@ public partial class PersonView
     {
         var m = _doll.Find(f.Name)!;
         int left = Person.StrikeTimer, windUp = Ticks(m.Hit), plain = Ticks(_doll.WindUp), after = Ticks(m.Frames - m.Hit);
+        // Traktorn och katapulten börjar först när simuleringen räknar slaget (PerformNow)
+        if (_wagon is { IsBike: false } && (m.Hit <= 1 || _doll.Can("ladda"))) return true;
         if (windUp > left + 1 || State.TickCount + left - windUp < _busyUntil) return false;
+        // En ko, en sugga och det som har hjul bryr sig knappt om ett slag
+        if (Heavy || _wagon is { IsBike: false }) return true;
         if (windUp > plain && _world.Flourishes.ExpectsBlow(Person.Id, left - windUp, left - plain)) return false;
         return after <= 7 || !_world.Flourishes.ExpectsBlow(Person.Id, left + 1, left + after - 3);
 
@@ -99,6 +103,32 @@ public partial class PersonView
         if (from > 2) return false;
         Show(what.Name, from);
         return true;
+    }
+
+    /// <summary>
+    /// Traktorn stöter direkt när simuleringen räknar slaget, och katapulten skjuter först då. De har ingen ansats att börja i förväg, så
+    /// deras egna rörelser tar vid här.
+    /// </summary>
+    private bool PerformNow()
+    {
+        if (_plan is not { } own || State.TickCount - _plannedFor > 2 || own.Motion.Hit > _doll.WindUp) return false;
+        _plan = null;
+        if (!_world.Flourishes.Take(own.What, _to)) return false;
+        Show(own.What.Name);
+        return true;
+    }
+
+    /// <summary>Hur katapulten laddas den här gången. Den som hänger i armen har sin plats på vagnens ena sida, och den byts när bilden är spegelvänd.</summary>
+    private string Reload()
+    {
+        const string plain = "ladda";
+        var hangs = Flourishes.Hangs;
+        if (!_doll.Can(hangs.Name) || _doll.Mirrored && _doll.View != DollView.Side) return plain;
+        if (Flourishes.Staged?.Invoke(this) is { } staged) return staged == hangs.Name ? staged : plain;
+        var r = new TileRandom(Person.Id + _world.Flourishes.Seed * 31, State.TickCount + Person.StrikeTimer, 81);
+        if (!r.Chance(_world.Flourishes.ComicChance(_to)) || !_world.Flourishes.Take(hangs, _to)) return plain;
+        Flourishes.Watch?.Invoke(this, hangs.Name, _to);
+        return hangs.Name;
     }
 
     private void Show(string motion, int from = 0)
@@ -221,7 +251,7 @@ public partial class PersonView
 
     // ---- Det som hörs och syns i en konst ----
 
-    /// <summary>Något i rörelsen ska höras eller synas i den här bildrutan (tecken i art/people/konster.py).</summary>
+    /// <summary>Något i rörelsen ska höras eller synas i den här bildrutan (tecken i art/people/konster.py och art/animals/egna.py).</summary>
     private void Cued(string name)
     {
         if (!Visible) return;
@@ -253,6 +283,23 @@ public partial class PersonView
             case "lossnar":
                 GameAudio.Hear("bryta", Position, SoundKind.Combat, quieter: 5);
                 _world.Effects.KickUp(Position + Ahead(24), 1);
+                break;
+            // Traktorn baktänder, ångpiskans ventil pyser, Brunte frustar, hönan har värpt och gåsen slår med vingarna
+            case "smaller":
+                GameAudio.Hear("salthagel", Position, SoundKind.Combat, quieter: 5);
+                break;
+            case "pyser":
+                GameAudio.Hear("vas", Position, SoundKind.Combat, quieter: 2);
+                break;
+            case "frustar":
+                GameAudio.Hear("frusta", Position, SoundKind.Combat);
+                break;
+            case "agget":
+                GameAudio.Hear("hona", Position, SoundKind.Combat);
+                break;
+            case "flax":
+                GameAudio.Hear("prassel", Position, SoundKind.Combat);
+                _world.Effects.KickUp(Position, 0.8f);
                 break;
             // Röken ur pipan på bössan
             case "blas":

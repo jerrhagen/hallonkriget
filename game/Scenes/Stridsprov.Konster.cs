@@ -41,6 +41,17 @@ public partial class Stridsprov
         new("skjut_klyka_kna", "På knä", "slangbellepojkarna", 0), new("skjut_slang_titt", "Tog den?", "slangbellepojkarna", 0, 1),
         new("skjut_slang_aj", "Snodden på tummen", "slangbellepojkarna", 1, 1), new("skjut_klyka_andan", "Rekylen", "slangbellepojkarna", 1),
         new("skjut_bossa_blas", "Blåser i pipan", "gubben", 0), new("skjut_bossa_hatt", "Hatten i ögonen", "gubben", 0, 1),
+        new("stanga_svans", "Rosas svans", "rosa", 0), new("stanga_slick", "Rosa blir hungrig", "rosa", 0),
+        new("sla_slangar", "Suggan kastar med trynet", "flaskkavalleriet", 0, 1), new("sla_tryne", "Något gott i gräset", "flaskkavalleriet", 0, 1),
+        new("sla_sitter", "Suggan sätter sig", "flaskkavalleriet", 0, 1),
+        new("sla_hopp", "Kastar i språnget", "honschocktruppen", 0), new("sla_snurr", "Hönan snurrar", "honschocktruppen", 1),
+        new("sla_varper", "Ett nytt ägg", "honschocktruppen", 0), new("sla_dubbel", "Två hugg", "gasskvadronen", 0),
+        new("sla_vingar", "Vingarna", "gasskvadronen", 0), new("sla_drar", "Får tag i byxbenet", "gasskvadronen", 0),
+        new("sla_knyter", "Hytter med näven", "traktorn", 0, 1), new("sla_smaller", "Traktorn baktänder", "traktorn", 0, 1),
+        new("sla_titt", "Pojkarna tittar efter", "hoskrindan", 0, 1), new("sla_jubel", "Där satt den", "hoskrindan", 0, 1),
+        new("sla_ruskar", "Brunte har fått nog", "hoskrindan", 0, 1), new("sla_panna", "Eldaren torkar sig", "angpiskan", 0),
+        new("sla_pyser", "Ventilen pyser", "angpiskan", 0), new("sla_duckar", "Håller för öronen", "vedkatapulten", 0),
+        new("ladda_hanger", "Följer med upp", "vedkatapulten", 0),
         new("parera_nastan", "Pareringen som nästan gick fel", "rafsbrigaden", 2), new("parera_duckar", "Duckar", "rafsbrigaden", 0),
         new("parera_darrar_lock", "Locket darrar", "hogaffelgardet", 0), new("parera_snurrar_lock", "Locket snurrar", "hogaffelgardet", 1, 1),
         new("seger_lyft", "Hurra", "rafsbrigaden", 0), new("seger_snurr", "Snurrar en gång till", "rafsbrigaden", 1, 1),
@@ -101,9 +112,10 @@ public partial class Stridsprov
             _pairs.Clear();
             var act = _acts[_act];
             if (_sign is not null) _sign.Text = act.Sign;
-            bool wins = act.Motion.StartsWith("seger"), far = act.Motion.StartsWith("skjut") || act.Unit == "gubben";
-            Pair(act, At(far ? -3 : -2, 0), At(far ? 0 : -1, 0), East, wins);
-            Pair(act, At(1, far ? -1 : 0), At(far ? 3 : 2, 1), SouthEast, wins);
+            bool wins = act.Motion.StartsWith("seger"), far = Data.Units.First(u => u.Id == act.Unit) is { IsRanged: true } && act.Unit != "honschocktruppen";
+            int wide = act.Unit is "vedkatapulten" ? 6 : far ? 3 : 1;
+            Pair(act, At(far ? -3 : -2, 0), At((far ? -3 : -2) + wide, 0), East, wins);
+            Pair(act, At(1, far ? -1 : 0), At(1 + Math.Max(1, wide - 1), (far ? -1 : 0) + Math.Max(1, wide - 1)), SouthEast, wins);
         }
         // Motståndarna står där och tar emot, utom när det är de som ska slå
         foreach (var (star, foil) in _pairs)
@@ -114,7 +126,7 @@ public partial class Stridsprov
                 bool shows = star.Members.Contains(p.Id);
                 if (!shows && !foil.Members.Contains(p.Id) || p.StrikeTimer <= 0) continue;
                 if (shows == parries) Set(p, nameof(Person.StrikeTimer), 40);
-                if (p.Unit >= 0 && Data.Units[p.Unit].MaxShots + (Data.Units[p.Unit].Ammo is null ? 0 : 1) > 0 && p.Shots == 0) Set(p, nameof(Person.Shots), 1);
+                if (p.Unit >= 0 && Data.Units[p.Unit].IsRanged && p.Shots == 0) Set(p, nameof(Person.Shots), 1);
                 if (!wins) Set(p, nameof(Person.Mood), State.MaxMood(p));
             }
         }
