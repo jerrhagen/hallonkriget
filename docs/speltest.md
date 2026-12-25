@@ -426,13 +426,14 @@ Alla fyra går att beställa utan att fråga någon, och kortet säger vad som f
 Jag ser bilder och läser listan över det som spelades (`--ljudlista`). **Jag hör ingenting**, så det som står om ljud är vad som spelades och när.
 
 - **Husen på stenfot** (Myrbäcken): jag tänkte på det först när jag letade. Bästa betyget.
-- **Åtta håll, dörrar och fönster, vattnet, natten, bladen som vänds:** inget stör och inget skymmer. Natten är spelets finaste stund, och folket syns som lyktor (`s6-natt_vid_snaret.jpg`).
+- **Åtta håll, dörrar och fönster, vattnet, natten:** inget stör och inget skymmer. Natten är spelets finaste stund, och folket syns som lyktor (`s6-natt_vid_snaret.jpg`).
 - **Regnbågen** kom i tre av de fem vanliga matcherna, och den ligger bakom allt man behöver se (`s6-regnbagen.jpg`). Behåll den. En gång stod den över snåret mitt i nederlaget, och det var roligt.
 - **Regnet** med pölar på stigarna är tydligt utan att dölja någon (`s6-regnet.jpg`). Åskan hördes tre gånger i den sista matchen, och ingenting annat försvann för den. Lagom.
 - **Röken** är fin i stiltje. När det blåser blir den på långt håll en rad vita bollar efter skorstenen. Den skulle må bra av att vara tunnare och glesare där.
 - **Rösterna** är få: arton på 44 minuter, tolv när jag valde någon och sex muttranden.
 - **Musiken** spelar rätt sak vid rätt tillfälle i alla fem listorna: marschen när de första soldaterna rycker in, stridslåten när ett slag börjar och gårdens låtar när det är över, nattens dräkter bara på natten. Ingen av gårdens låtar kom i samma dräkt två gånger på en match, utom nattvalsen.
 - **Gräset** hade neongula fläckar med skarp kant i morgon- och kvällssolen, som en utritad åker. *Dämpat.* Det är fortfarande lite gulgrönt i solfläckarna.
+- **Bladen som vänds** i menyn tar en halv sekund. Det är lagom: man ser det och hinner inte vänta på det.
 - **Hjulspåren** är fina på vägen, men i gräset svänger de i räta vinklar när ett ekipage går runt något (`s6-hjulspar_med_horn.jpg`). Det ser ut som en utstakad tomt.
 - **Stridens egna rörelser** (F39) kom in medan jag spelade och finns i match 6 och framåt. De syns på nära håll och stör inte på långt.
 
