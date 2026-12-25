@@ -170,7 +170,7 @@
       "titel": "Kartorna",
       "ingress": "{Ord:antal.kartor} ställen att vara osams på.",
       "text": [
-        "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=tre} kvart. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas. Kullarna står likadant vid alla gårdar, och över berg i dagen går ingen.",
+        "Varje karta är rättvis: gårdarna har lika mycket skog, sten och äng. Från en stuga och {ord:start.torpet.stock.brador} brädor tar en match en dryg timme. Med snabbstart står gården redan färdig, och då räcker {=fyrtio} minuter. Hallonsnåret växer mitt emellan. Ringen visar platsen som ska hållas. Kullarna står likadant vid alla gårdar, och över berg i dagen går ingen.",
         "# Hur jämnt är det?",
         "Datorn har spelat mot sig själv {=tusen} gånger på varje karta, och {=fyrahundra} på Hallonbacken. Så många av {=hundra} vann Torpet:",
         "- Grannarna {=46}, med snabbstart {=50}",
