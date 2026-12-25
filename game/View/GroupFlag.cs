@@ -52,14 +52,19 @@ public partial class GroupFlag : Node2D
         int frame = (int)_clock % _cloth.Length;
         if (frame == _frame) return;
         _frame = frame;
-        _pace = 2.5f + 5 * Wind.At(GlobalPosition);
+        _pace = 2 + 7 * Wind.At(GlobalPosition);
         QueueRedraw();
     }
+
+    /// <summary>
+    /// Vimpeln flyger åt vindens håll men blir aldrig smal eller hängande: spelaren ska kunna läsa vems grupp det är också en stilla kväll.
+    /// </summary>
+    private static float Way => Wind.Heading.X < 0 ? -1 : 1;
 
     public override void _Draw()
     {
         EffectArt.Draw(this, EffectArt.Get("stang"), Colors.White);
-        DrawSetTransform(new Vector2(1, -Cloth - 2 - (Pole - Cloth - 4) * _raised + 26 * Mathf.Sin(_dip * _dip * Mathf.Pi)));
+        DrawSetTransform(new Vector2(1, -Cloth - 2 - (Pole - Cloth - 4) * _raised + 26 * Mathf.Sin(_dip * _dip * Mathf.Pi)), 0, new Vector2(Way, 1));
         EffectArt.Draw(this, _cloth[_frame], _color);
     }
 }

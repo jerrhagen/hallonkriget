@@ -39,14 +39,14 @@ public partial class GameAudio
         new("kvall", new (float, float)[] { (0, 0.65f), (2.4f, 0.35f), (3.8f, 0), (20.2f, 0), (22, 1.1f), (24, 0.65f) }),
     };
 
-    /// <summary>Vinden i dB: mest på eftermiddagen, och nästan stilla på natten.</summary>
-    private static readonly (float Hour, float Gain)[] WindByHour = { (0, -5), (4.5f, -5), (8, -1), (11, 0), (13.5f, 2), (17, 2), (20, -2.5f), (22, -5), (24, -5) };
-
     /// <summary>
-    /// dB när det drar ihop sig och regnar: så mycket tystare blir djuren, så mycket tar vinden i innan de första dropparna, och så
-    /// mycket mer än annars blåser det i ösregn.
+    /// Vinden i dB när det är alldeles stilla, och så mycket mer i full vind. Styrkan är den som syns (View.Wind): mest på
+    /// eftermiddagen, nästan inget på natten, och den tar i innan de första dropparna. En by som går genom bildens mitt hörs också.
     /// </summary>
-    private const float RainHushes = 24, WindRises = 4, RainBlows = 3;
+    private const float AirAtRest = -6.2f, AirInFullWind = 12.2f, AirInGust = 5;
+
+    /// <summary>Så många dB tystare blir djuren när det drar ihop sig.</summary>
+    private const float RainHushes = 24;
 
     /// <summary>När det har slutat regna är det koltrasten som börjar, medan det ännu droppar. Så stor del av slingan hörs mitt på dagen.</summary>
     private const float AfterRain = 0.8f, BlackbirdFrom = 5, BlackbirdUntil = 20;
@@ -98,7 +98,12 @@ public partial class GameAudio
         return share <= 0.0001f ? Quiet : 10 * Mathf.Log(share) / Mathf.Log(10) - RainHushes * sky.Near;
     }
 
-    private static float WindAt(float hour, Weather.Sky sky) => ByHour(WindByHour, hour) + Mathf.Max(WindRises * sky.Near * (1 - sky.Rain), 0) + RainBlows * sky.Rain;
+    private float WindGain()
+    {
+        // En by är drygt en gång vindens styrka och lä en tredjedel (Wind.At), och är det stilla finns det inga byar att höra.
+        float gust = _listener is null ? 0 : Wind.At(Visible().Center) / Mathf.Max(Wind.Strength, 0.01f) - 0.7f;
+        return AirAtRest + AirInFullWind * Wind.Strength + AirInGust * gust * Mathf.Min(1, 2 * Wind.Strength);
+    }
 
     /// <summary>Från några droppar till ösregn är det femton dB.</summary>
     private static float RainAt(Weather.Sky sky) => sky.Rain <= 0.02f ? Quiet : -15 * (1 - Mathf.Sqrt(sky.Rain));
@@ -107,7 +112,7 @@ public partial class GameAudio
     private void SetBackground(float hour, Weather.Sky sky, float step)
     {
         foreach (var loop in Loops) Towards(_byHour[loop.Name], loop.Name, GainOf(loop, hour, sky), step);
-        Towards(_wind, "luft", WindAt(hour, sky), step);
+        Towards(_wind, "luft", WindGain(), step);
         Towards(_rain, "regn", RainAt(sky), step);
         SetWeather(sky, step);
     }

@@ -14,11 +14,33 @@ Aron ville ha mer liv i bilden och ljudet. Det här är det som händer sällan 
 
 **Natten.** Fönstren fladdrar som fotogenlampor, och skuggaren och lampskenet på marken räknar med samma formel, så att de går i takt. Lampan skruvas ner innan den släcks, i stället för att fönstret slocknar på en gång. En fjärdedel av fönstren lyser hela natten (förut en tredjedel). Nattfjärilarna är en till fyra vid varje lykta och en vid vart tredje fönster, inte i regn och inte när man ser gården på långt håll. De ligger under pratbubblorna.
 
-**Vattnet** speglar himlen efter klockslag och väder, mest i gryningen och skymningen, och skogen mörknar i kanten. Stranden är mjuk: blöt sand, grunt vatten och ett litet svall. Vassen har en egen skuggare (`vass.gdshader`) där varje strå rör sig, och all vind kommer in på en enda rad. Fisken som vakar (`Fish.cs`) är som humlorna: den finns där kameran är och hör inte till matchens frö.
+**Vattnet** speglar himlen efter klockslag och väder, mest i gryningen och skymningen, och skogen mörknar i kanten. Stranden är mjuk: blöt sand, grunt vatten och ett litet svall. Vassen har en egen skuggare (`vass.gdshader`) där varje strå rör sig för sig. Vinden (F38) lutar den i vågor som i säden, och en stilla kväll rör den sig bara av krusningarna. Fisken som vakar (`Fish.cs`) är som humlorna: den finns där kameran är och hör inte till matchens frö.
 
 **Menyerna.** Ett blad vänds på 0,4 sekunder mellan menyn, kartbordet, bilderbokens sidor och tidningen, och bakåt när man går tillbaka. Papper läggs på bordet på 0,2. Det nya är på plats redan när bladet börjar vändas, och bara bilden rör sig: ett klick träffar det nya direkt, och den som klickar fort byter blad mitt i vändningen. Skärmbilder, `--spela` och spel utan fönster hoppar över alltihop.
 
 **Ljuden** är klippta ur inspelningar som redan fanns. Åskan är hagelbössan, stockarna och stenfallet i en femtedel av farten, bladet är torrt gräs, och regnet över skogen är regnet med ljusa toner borttagna.
+
+## 2026-12-25: Vinden och röken (F38)
+
+Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom alltid från vänster. Nu har den ett väder, och mer följer den (`game/View/Wind.cs`, `game/Shaders/vind.gdshaderinc`). Bara vy: `sim/`, `net/` och `data/` är orörda.
+
+**Vinden.**
+
+- **Styrkan** följer klockan (mest mitt på eftermiddagen, nästan inget efter nio på kvällen), dagen (en dag blåser det mer än en annan) och vädret. Under timmen före en skur går den från omkring 0,6 till 1, i takt med att fåglarna tystnar, och i regnet lägger den sig lite. Allt räknas ur matchens frö och klocka, så alla i samma match har samma vind och inget sparas.
+- **Hållet** är från vänster två dagar av tre och från höger den tredje, lite snett, aldrig rakt mot den som tittar: då syns det inte i en bild från sidan. Den vänder på natten, när den är för svag för att det ska märkas.
+- **Byarna** är fyra långa vågor som driver med vinden, sju till tjugo rutor. Genom säden och det höga gräset går dessutom en kortare krusning, så att vågorna syns vandra över fältet. I den låga ängen målar byn ljusa drag i gräset. Marken själv flyttas aldrig: rör sig den ser det ut som att gården gungar.
+- **Träden** står med stammen och rör sig i kronan. Tvätten och flaggorna blåser åt rätt håll, och en flagga hänger i lä och svänger runt sin stång när vinden vänder. Tuppen på hönshuset pekar mot vinden. Regnet lutar med den, och molnen driver åt samma håll.
+- **Folk, hus och markeringar rör sig inte i vinden.** Gruppernas fanor hänger aldrig, för dem ska man kunna läsa.
+- **Ljudet** har samma styrka som det som syns, och en by som går genom bildens mitt hörs.
+
+**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Avgaserna och krutröken ritas i samma stil. Fyra utföranden finns, bakom `--rok=`:
+
+- **a, puffarna:** de gamla, men täta vid skorstenen och spruckna i flagor högst upp i stället för genomskinliga.
+- **b, bolmarna:** en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut.
+- **c, laveringen:** en fläck som har fått flyta ut i papperet, med mörkare kant där den torkat.
+- **d, penseldragen:** två ljusa drag som slingrar kring varandra och ett smalt streck bläck.
+
+**b är förvalet** tills Aron har valt. Allt annat på kartan har tuschkontur och täckande färg: med b ser röken ut att vara ritad av samma hand, och röken på traktorn och Ångpiskan är redan målad så. Den syns bäst på det avstånd man spelar på, i alla ljus, och den har ingen genomskinlighet i lager, som är det som får rök att se ut som en effekt. När han har valt tas de andra bort ur `Smoke.cs` och `art/effects/rok.py`, och `--rok` med dem.
 
 ## 2026-12-25: Röster utan ord, och musikens varianter (F40)
 

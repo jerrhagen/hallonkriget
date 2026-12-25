@@ -10,6 +10,7 @@ varying float upp;
 varying vec4 ton;
 varying float moln;
 varying float vid;
+varying vec3 bojd; // hur långt trädet lutar i den här punkten, hur långt hörnet flyttades och hur mycket det blåser
 
 void vertex() {
 	ton = COLOR;
@@ -17,15 +18,18 @@ void vertex() {
 	upp = max(0.0, -VERTEX.y);
 	moln = moln_i(fot);
 	vid = VERTEX.x / 120.0;
+	// Stammen står och kronan rör sig. Bilden har bara fyra hörn, så skillnaden mellan dem rättas i fragment().
 	float g = gung(fot, takt) * bojer;
-	VERTEX.x += upp * g;
-	VERTEX.y += upp * g * g * 0.5;
+	bojd = vec3(g, krona(upp) * g, vind(fot));
+	VERTEX.x += bojd.y;
+	VERTEX.y += bojd.y * g * 0.5;
 }
 
 void fragment() {
 	vec2 uv = UV;
 	vec2 px = uv / TEXTURE_PIXEL_SIZE;
-	float v = lov * smoothstep(20.0, 160.0, upp);
+	uv.x -= (krona(upp) * bojd.x - bojd.y) * TEXTURE_PIXEL_SIZE.x;
+	float v = lov * smoothstep(20.0, 160.0, upp) * (0.12 + 1.15 * bojd.z);
 	uv += vec2(sin(px.y * 0.11 + vind_tid * 4.1), sin(px.x * 0.13 + vind_tid * 3.3)) * v * TEXTURE_PIXEL_SIZE;
 	vec4 col = texture(TEXTURE, uv);
 #ifdef SKISS

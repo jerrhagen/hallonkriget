@@ -57,6 +57,14 @@ vind_tid={
 "type": "float",
 "value": 0.0
 }
+vind_nu={
+"type": "vec4",
+"value": Vector4(0.943, 0.333, 0.5, 0)
+}
+vind_fas={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 dag_mark={
 "type": "vec4",
 "value": Vector4(1, 1, 1, 0)

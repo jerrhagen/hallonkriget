@@ -130,7 +130,7 @@ public sealed class HouseLight
         _lamp.Visible = _hung > 0;
         _lamp.Modulate = new Color(1, 1, 1, _hung);
         // Den gungar lite i vinden
-        _lamp.Rotation = 0.10f * Wind.At(_corner) * Mathf.Sin(Wind.Time * 2.3f + _corner.X);
+        _lamp.Rotation = -0.12f * Wind.Push(_corner) + (0.01f + 0.10f * Wind.At(_corner)) * Mathf.Sin(Wind.Time * 2.3f + _corner.X);
     }
 
     /// <summary>Nästa gång är ljuset som det ska med en gång: huset har inte synts på en stund.</summary>

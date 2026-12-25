@@ -120,6 +120,8 @@ public static class Daylight
             Storm.Forget();
         }
         if (args.TryGetValue("blixt", out var bolt)) Storm.FixedLight = Number(bolt);
+        Wind.Read(args);
+        Smoke.Read(args);
 
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }
