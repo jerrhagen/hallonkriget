@@ -17,6 +17,9 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
     public float Width { get; private init; }
     public Vector2 Shift { get; private init; }
 
+    /// <summary>Biten av huset som delen sitter på (HouseStand.Up).</summary>
+    public int Bit { get; private init; } = -1;
+
     /// <summary>Flaggan är ritad åt det här hållet från stången.</summary>
     public int Way { get; private init; } = 1;
 
@@ -32,7 +35,7 @@ public sealed record PartSpec(string Name, string Motion, string When, Rect2 Reg
             new Rect2(a[0].GetSingle() * 2, a[1].GetSingle() * 2, size * 2), new Rect2(HouseArt.Spot(e.GetProperty("vid")), size), HouseArt.Spot(e.GetProperty("faste")))
         {
             Degrees = N("grader", 0), Pace = N("takt", N("varv", 2)), Strength = N("styrka", 1), Width = N("bredd", 0),
-            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1),
+            Shift = new Vector2(N("dx", 0), N("dy", 0)), Way = (int)N("at_hall", 1), Bit = (int)N("bit", -1),
         };
     }
 }

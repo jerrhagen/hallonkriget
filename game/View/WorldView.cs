@@ -35,7 +35,6 @@ public partial class WorldView : Node2D
     private ulong[] _drawn = System.Array.Empty<ulong>();
 
     /// <summary>Höjden i rutans fyra hörn när den ritades senast.</summary>
-    private uint[] _drawnHeights = System.Array.Empty<uint>();
     private Standing _standing = null!;
     private readonly List<TilePoint> _changed = new();
 
@@ -155,7 +154,6 @@ public partial class WorldView : Node2D
 
         var map = match.State.Map;
         _drawn = new ulong[map.TileCount];
-        _drawnHeights = new uint[map.TileCount];
         _isStale = new bool[map.TileCount];
         TerrainProps.ChooseMap(match.Replay.Map.Id, match.Replay.Seed);
         _field = new MarkField(map.Width, map.Height);
@@ -169,7 +167,7 @@ public partial class WorldView : Node2D
         AddChild(_ground);
         _ground.Attach(map, _field, _props, _relief);
         // Tuschstrecken som ger backarna form: ovanpå gräset, under tomterna och allt som står.
-        AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnGround(Vector2.Zero) });
+        AddChild(_slopes = new SlopeMarks(map) { Material = Daylight.OnSlopes });
         AddChild(Traces = new Traces(match, _field));
         _flat = new Node2D { Name = "Tomter" };
         AddChild(_flat);
@@ -198,7 +196,7 @@ public partial class WorldView : Node2D
         _undergrowth = new Undergrowth(map, StandingAt);
         marks.AddSibling(_undergrowth.Laid);
         Life = new FarmLife(this, _objects, _flat);
-        Mascots = new Mascots(match, _objects);
+        Mascots = new Mascots(match, _objects, id => HouseOf(id)?.Stand);
 
         _match.Ticked += OnTicked;
         SyncMap(everything: true);
@@ -281,7 +279,6 @@ public partial class WorldView : Node2D
             if (m.Visible && ScoutSelected && m.Player == _match.LocalPlayer) _underfoot.Feet.Add((Lay.Point(m.Position), 30, PersonView.PlayerColors[m.Player % PersonView.PlayerColors.Length], true));
         _underfoot.Show(zoom);
         _slopes.Show(zoom, near);
-        Terrace.Zoom = zoom;
         Mascots.Show(alpha, seconds, near);
         Wild.Show(alpha, seconds, near, zoom);
         for (int i = _runaways.Count - 1; i >= 0; i--)
@@ -587,9 +584,7 @@ public partial class WorldView : Node2D
     {
         var map = _match.State.Map;
         _changed.Clear();
-        // Höjderna ändras när hantlangarna jämnar marken under ett bygge. Då ritas ytan om, och det som står på rutorna omkring.
-        bool reshaped = _relief.Read();
-        everything |= map.Version != _scanned || reshaped;
+        everything |= map.Version != _scanned;
         _scanned = map.Version;
         _turn = (_turn + 1) % ScanTurns;
         for (int y = everything ? 0 : _turn; y < map.Height; y += everything ? 1 : ScanTurns)
@@ -609,14 +604,11 @@ public partial class WorldView : Node2D
             ulong look = 1 + (ulong)map.TerrainAt(p) + ((ulong)map.PathAt(p) << 8) + ((ulong)_gravelling.GetValueOrDefault(p) << 12) + ((ulong)map.OwnerAt(p) << 16)
                 + ((ulong)map.TakenAt(p) << 24) + ((ulong)map.OccupantAt(p) << 32) + ((ulong)map.GrowthLook(p) << 48);
             int i = map.Index(p);
-            uint corners = (uint)(map.HeightAt(p.X, p.Y) | map.HeightAt(p.X + 1, p.Y) << 8 | map.HeightAt(p.X, p.Y + 1) << 16 | map.HeightAt(p.X + 1, p.Y + 1) << 24);
-            if (_drawn[i] == look && _drawnHeights[i] == corners) return;
-            if (_drawn[i] != 0 && _drawn[i] != look) FellTrees(p, _drawn[i] - 1);
+            if (_drawn[i] == look) return;
+            if (_drawn[i] != 0) FellTrees(p, _drawn[i] - 1);
             _drawn[i] = look;
-            _drawnHeights[i] = corners;
             _changed.Add(p);
         }
-        if (reshaped) _ground.Reshape();
         if (_changed.Count == 0) return;
 
         _field.Read(map, HasHouse, IsUnderDoor);

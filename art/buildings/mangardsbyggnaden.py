@@ -15,7 +15,7 @@ def _portico(c, house, u, w=78, d=32, h=70, frame=False):
     with c.bit("mark"):
         c.glaze([(a0[0] - 2, a0[1] - 3), (a1[0] + 14, a1[1] - 8), (a1[0] + 18, a1[1] + 6), (a0[0] + 2, a0[1] + 7)], "skugga", opacity=0.42, blur=3)
     c.i_hus().sten += [(P(-3, d + 3, 0), P(w + 3, d + 3, 0), "fram"), (P(w + 3, d + 3, 0), P(w + 3, 0, 0), "sida")]
-    c.i_hus().steg.append((P(w / 2, d + 28, -4), 27))
+    c.i_hus().steg.append((P(w / 2, d + 28, -4), 27, 0))
     f = 9
     if not frame:
         c.fill([P(w + 3, d + 3, 0), P(w + 3, 0, 0), P(w + 3, 0, f), P(w + 3, d + 3, f)], "granit_mork", width=1.0)

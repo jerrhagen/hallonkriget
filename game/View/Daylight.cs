@@ -94,7 +94,7 @@ public static class Daylight
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }
 
-    private static ShaderMaterial? _people, _wild;
+    private static ShaderMaterial? _people, _wild, _ground, _slopes;
 
     /// <summary>Det folk, djur, vimplar och det som flyger ritas med. Alla delar det, så att en armé ritas i ett svep.</summary>
     public static ShaderMaterial PeopleMaterial => _people is not null && GodotObject.IsInstanceValid(_people) ? _people : _people = new ShaderMaterial { Shader = Pictures.Shader("folk") };
@@ -102,13 +102,11 @@ public static class Daylight
     /// <summary>De vilda djuren: de lyses mer som landskapet än som folket.</summary>
     public static ShaderMaterial WildMaterial => _wild is not null && GodotObject.IsInstanceValid(_wild) ? _wild : _wild = new ShaderMaterial { Shader = Pictures.Shader("vilt") };
 
-    /// <summary>Murar och slänter kring en tomt, som ska ta samma skuggor och lampsken som marken. corner är nodens läge på marken.</summary>
-    public static ShaderMaterial OnGround(Vector2 corner)
-    {
-        var material = new ShaderMaterial { Shader = Pictures.Shader("avsats") };
-        material.SetShaderParameter("horn", corner);
-        return material;
-    }
+    /// <summary>Det som ligger på marken på en tomt och är gjort av HouseStand.Laid: samma skuggor och lampsken som gräset intill.</summary>
+    public static ShaderMaterial OnGround => _ground is not null && GodotObject.IsInstanceValid(_ground) ? _ground : _ground = new ShaderMaterial { Shader = Pictures.Shader("tomt") };
+
+    /// <summary>Tuschstrecken i backarna (SlopeMarks), som ritas av en nod över hela kartan.</summary>
+    public static ShaderMaterial OnSlopes => _slopes is not null && GodotObject.IsInstanceValid(_slopes) ? _slopes : _slopes = new ShaderMaterial { Shader = Pictures.Shader("backe") };
 
     /// <summary>Markeringar och skyltar på kartan, som ska se likadana ut hela dygnet: utan ljus och utan nattens ton.</summary>
     public static readonly CanvasItemMaterial Untouched = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };

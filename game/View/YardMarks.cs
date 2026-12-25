@@ -3,17 +3,18 @@ using Godot;
 
 namespace Hallonkriget.Game.View;
 
-/// <summary>Ett handdraget kritstreck runt fotavtrycket: huset som är valt. Läget är nedre vänstra hörnet.</summary>
-public partial class ChalkRing : Node2D
+/// <summary>Ett handdraget kritstreck runt fotavtrycket: huset som är valt. Läget är nedre vänstra hörnet, och strecket följer marken.</summary>
+public partial class ChalkRing : Node2D, Lay.ILiftsItself
 {
     private static readonly Color Chalk = new("f6efdc");
     private static readonly Color Ink = new(0.17f, 0.13f, 0.10f, 0.45f);
 
     private readonly Vector2[] _line;
 
-    public ChalkRing(Vector2 size, int seed)
+    /// <summary>onGround lyfter en punkt på tomten till där den syns.</summary>
+    public ChalkRing(Vector2 size, int seed, System.Func<Vector2, Vector2> onGround)
     {
-        _line = Line(new Rect2(0, -size.Y, size), seed);
+        _line = System.Array.ConvertAll(Line(new Rect2(0, -size.Y, size), seed), p => onGround(p));
         Material = Daylight.Untouched;
     }
 

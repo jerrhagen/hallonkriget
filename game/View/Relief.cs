@@ -12,7 +12,8 @@ namespace Hallonkriget.Game.View;
 /// behöver känna till den.
 ///
 /// Marken ritas förskjuten uppåt på skärmen med StepPixels världspixlar per steg, som kullarna i ett gammalt spel
-/// sett snett uppifrån. Ytan mellan hörnen är bilinjär, så marken under ett hus som har jämnats är precis plan.
+/// sett snett uppifrån. Ytan mellan hörnen är bilinjär. Det är marken som den låg innan någon grävde (NaturalHeightAt):
+/// simuleringen jämnar den under ett hus, men i bild är det huset som får en grund (HouseStand), så höjderna ändras aldrig.
 /// Det som står längre ner på skärmen ritas framför det som står högre upp, som förut: lagren sorteras på det
 /// lyfta läget.
 /// </summary>
@@ -25,19 +26,13 @@ public sealed partial class Relief : Node
 
     private readonly GameMap _map;
     private readonly int _cw, _ch;
-    private float[] _lift;
+    private readonly float[] _lift;
 
-    /// <summary>Från och till vilket hörn höjden har ändrats i varje rad sedan ytan ritades om. Från är större än till där inget har hänt.</summary>
-    private readonly int[] _from, _to;
-    private int _seen = -1;
-    private readonly List<Node2D> _following = new();
+    private readonly List<(Node2D Node, Vector2 From)> _following = new();
     private readonly HashSet<ulong> _known = new();
 
     /// <summary>Den högsta lyftningen på kartan, i världspixlar: så långt under bildens kant kan något stå och ändå synas.</summary>
-    public float Highest { get; private set; }
-
-    /// <summary>Kartans höjdversion när höjderna lästes senast. Ändras den ska marken ritas om.</summary>
-    public int Version => _seen;
+    public float Highest { get; }
 
     public Relief(GameMap map)
     {
@@ -45,10 +40,8 @@ public sealed partial class Relief : Node
         _map = map;
         (_cw, _ch) = (map.Width + 1, map.Height + 1);
         _lift = new float[_cw * _ch];
-        (_from, _to) = (new int[_ch], new int[_ch]);
-        Read();
-        Array.Fill(_from, _cw);
-        Array.Fill(_to, -1);
+        for (int y = 0; y < _ch; y++)
+        for (int x = 0; x < _cw; x++) Highest = Mathf.Max(Highest, _lift[y * _cw + x] = map.NaturalHeightAt(x, y) * StepPixels);
         _current = this;
     }
 
@@ -58,25 +51,6 @@ public sealed partial class Relief : Node
     {
         RenderingServer.FramePreDraw -= PlaceAll;
         if (_current == this) _current = null;
-    }
-
-    /// <summary>Läser höjderna på nytt om de har ändrats. Svarar om de hade det.</summary>
-    public bool Read()
-    {
-        if (_map.HeightVersion == _seen) return false;
-        _seen = _map.HeightVersion;
-        float highest = 0;
-        for (int y = 0; y < _ch; y++)
-        for (int x = 0; x < _cw; x++)
-        {
-            float lift = _map.HeightAt(x, y) * StepPixels;
-            highest = Mathf.Max(highest, lift);
-            if (_lift[y * _cw + x] == lift) continue;
-            _lift[y * _cw + x] = lift;
-            (_from[y], _to[y]) = (Math.Min(_from[y], x), Math.Max(_to[y], x));
-        }
-        Highest = highest;
-        return true;
     }
 
     // ---- Marken och skärmen ----
@@ -134,10 +108,13 @@ public sealed partial class Relief : Node
     }
 
     /// <summary>Håller noden lyft efter marken under dess Position, tills den tas bort. Den som ritar hela kartan själv lämnas ifred.</summary>
-    public void Follow(Node2D node)
+    public void Follow(Node2D node) => Follow(node, Vector2.Zero);
+
+    /// <summary>from är var nodens förälder står på marken.</summary>
+    internal void Follow(Node2D node, Vector2 from)
     {
-        if (node is Lay.IDrawsWholeMap) return;
-        if (_known.Add(node.GetInstanceId())) _following.Add(node);
+        if (node is Lay.ILiftsItself) return;
+        if (_known.Add(node.GetInstanceId())) _following.Add((node, from));
     }
 
     /// <summary>Ställer en nod som står still (Lay.Stand): lyft efter marken under dess Position, och skjuvad efter lutningen över bredden lean.</summary>
@@ -159,20 +136,20 @@ public sealed partial class Relief : Node
     {
         for (int i = _following.Count - 1; i >= 0; i--)
         {
-            var node = _following[i];
+            var (node, from) = _following[i];
             if (!IsInstanceValid(node) || node.IsQueuedForDeletion())
             {
                 _following.RemoveAt(i);
                 continue;
             }
             var t = node.Transform;
-            t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(t.Origin));
+            t.Origin = new Vector2(t.Origin.X, t.Origin.Y - LiftAt(from + t.Origin));
             RenderingServer.CanvasItemSetTransform(node.GetCanvasItem(), t);
         }
         if (_known.Count > _following.Count * 2 + 64)
         {
             _known.Clear();
-            foreach (var node in _following) _known.Add(node.GetInstanceId());
+            foreach (var (node, _) in _following) _known.Add(node.GetInstanceId());
         }
     }
 
@@ -218,34 +195,6 @@ public sealed partial class Relief : Node
 
     /// <summary>I så många delar delas varje ruta åt varje håll i nätet.</summary>
     private const int Split = 2;
-
-    /// <summary>
-    /// Flyttar de punkter i ytan som hör till hörnen som har ändrats. Ett bygge jämnar en handfull rutor fyra gånger, och
-    /// att göra om nätet för hela kartan tog tio millisekunder varje gång.
-    /// </summary>
-    public void Reshape(ArrayMesh surface, int margin)
-    {
-        int w = (_map.Width + 2 * margin) * Split + 1, h = (_map.Height + 2 * margin) * Split + 1;
-        for (int y = 0; y < h; y++)
-        {
-            // Punkten ligger mellan två rader av hörn. Utanför kartan fortsätter marken på kantens höjd.
-            float row = (float)y / Split - margin;
-            int above = Math.Clamp((int)MathF.Floor(row), 0, _ch - 1), below = Math.Clamp((int)MathF.Ceiling(row), 0, _ch - 1);
-            int from = Math.Min(_from[above], _from[below]), to = Math.Max(_to[above], _to[below]);
-            if (from > to) continue;
-            int x0 = from == 0 ? 0 : (from - 1 + margin) * Split, x1 = to == _cw - 1 ? w - 1 : (to + 1 + margin) * Split;
-            var points = new Vector2[x1 - x0 + 1];
-            for (int x = x0; x <= x1; x++)
-            {
-                var ground = new Vector2((float)x / Split - margin, row) * WorldView.Tile;
-                points[x - x0] = new Vector2(ground.X, ground.Y - LiftAt(ground));
-            }
-            var bytes = MemoryMarshal.AsBytes(points.AsSpan());
-            surface.SurfaceUpdateVertexRegion(0, (y * w + x0) * (bytes.Length / points.Length), bytes.ToArray());
-        }
-        Array.Fill(_from, _cw);
-        Array.Fill(_to, -1);
-    }
 
     /// <summary>
     /// Marken som en bild åt shadern, en bildpunkt per hörn. Rött och grönt är hur marken lutar åt höger och nedåt på

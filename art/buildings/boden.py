@@ -85,7 +85,7 @@ def draw(faction: str, frame: bool):
             q = [(dx - k, dy + v), (dx + k, dy + v), (dx + k + 1, dy + v + 7.5), (dx - k - 1, dy + v + 7.5)]
             c.shade([(a + 2, e + 4) for a, e in q], opacity=0.4, blur=2)
             c.fill(densify(q, True, 7), "#a08f74" if c.torpet else "#c9b48c", width=1.1)
-        c.i_hus().steg.append(((dx, dy + 18), 28))
+        c.i_hus().steg.append(((dx, dy + 18), 28, 0))
     # Varorna som inte får plats
     props.barrel(c, 36, y + 4, lid=True)
     props.barrel(c, 54, y + 13, lid=True, s=0.92)

@@ -88,6 +88,11 @@ public sealed class Shadows
     private readonly List<Vector2> _corners = new(), _heights = new();
     private readonly List<int> _indices = new();
 
+    /// <summary>Huset som läggs till just nu, och vilket på tomten: i en backe är det högre över marken där den faller undan (HouseStand).</summary>
+    private HouseStand? _stand;
+    private Vector2 _corner;
+    private int _on;
+
     private void DrawHouses()
     {
         var hash = new HashCode();
@@ -104,10 +109,19 @@ public sealed class Shadows
             float risen = h.Risen;
             if (risen <= 0) continue;
             if (h.Art is { Shapes.Length: > 0 } art)
-                foreach (var shape in art.Shapes) AddShape(shape, h.Position, risen);
+                foreach (var shape in art.Shapes)
+                {
+                    (_stand, _corner, _on) = (h.Stand, h.Position, art.Look.HouseOf(shape.Bit));
+                    AddShape(shape, h.Position, risen);
+                }
             else
-                foreach (var (left, right, front, depth, height) in Plainly(h.Building.Def.Id)) AddBox(h.Position + new Vector2(left, -front), right - left, depth, height * risen);
+                foreach (var (left, right, front, depth, height) in Plainly(h.Building.Def.Id))
+                {
+                    (_stand, _corner, _on) = (h.Stand, h.Position, 0);
+                    AddBox(h.Position + new Vector2(left, -front), right - left, depth, height * risen);
+                }
         }
+        _stand = null;
         foreach (var w in _world.Walls)
             foreach (var (from, to) in w.Runs) AddFence(from, to, w.Height);
         LightMap.Reshape((ArrayMesh)_houses.Mesh, _corners.ToArray(), _heights.ToArray(), _indices.ToArray());
@@ -210,7 +224,7 @@ public sealed class Shadows
         foreach (var (at, up) in new[] { a, b, c, d })
         {
             _corners.Add(at);
-            _heights.Add(new Vector2(up, 0));
+            _heights.Add(new Vector2(up > 0 && _stand is not null ? Mathf.Max(0, up + _stand.Under(at - _corner, _on)) : up, 0));
         }
         _indices.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
     }

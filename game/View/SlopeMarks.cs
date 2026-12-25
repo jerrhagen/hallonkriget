@@ -300,7 +300,7 @@ public partial class SlopeMarks : Node2D, Lay.IDrawsWholeMap
     {
         int x = Mathf.Clamp(Mathf.FloorToInt(at.X), 0, _map.Width - 1), y = Mathf.Clamp(Mathf.FloorToInt(at.Y), 0, _map.Height - 1);
         float u = Mathf.Clamp(at.X - x, 0, 1), v = Mathf.Clamp(at.Y - y, 0, 1);
-        float a = _map.HeightAt(x, y), b = _map.HeightAt(x + 1, y), c = _map.HeightAt(x, y + 1), d = _map.HeightAt(x + 1, y + 1);
+        float a = _map.NaturalHeightAt(x, y), b = _map.NaturalHeightAt(x + 1, y), c = _map.NaturalHeightAt(x, y + 1), d = _map.NaturalHeightAt(x + 1, y + 1);
         return new Vector2((b - a) * (1 - v) + (d - c) * v, (c - a) * (1 - u) + (d - b) * u);
     }
 }

@@ -7,9 +7,10 @@ using Godot;
 namespace Hallonkriget.Game.View;
 
 /// <summary>
-/// Ett hus bilder och mått. Bilden är 2× (256 px per ruta), dess underkant är fotavtryckets underkant.
+/// Ett hus bilder och mått. Bilden är ett ark i 2× (256 px per ruta) med huset och sakerna på tomten i bitar (HouseLook), så att
+/// var och en kan stå på marken för sig i en backe (HouseStand). Marken på tomten är en egen bild.
 /// Måtten kommer ur art/husmatt.py och är i världspixlar från fotavtryckets nedre vänstra hörn, med y
-/// uppåt som minus, så att de går att använda rakt av som lägen i BuildingView.
+/// uppåt som minus. Var de hamnar i en backe säger HouseStand.
 /// </summary>
 public sealed class HouseArt
 {
@@ -18,17 +19,27 @@ public sealed class HouseArt
     /// <summary>Grundutförandets namn: stommen och kvarnens vingar är desamma i alla varianter.</summary>
     private readonly string _base;
     private readonly bool _hasFrame, _isMill;
-    private readonly Vector2 _hub;
+    private readonly OnBit _hub;
 
-    private HouseArt(string name, string plain, bool hasFrame, Vector2? hub)
+    /// <summary>En punkt i bilden, och biten den sitter på (HouseStand.Up). -1 är marken.</summary>
+    public readonly record struct OnBit(Vector2 At, int Bit);
+
+    private HouseArt(string name, string plain, bool hasFrame, OnBit? hub, HouseLook look)
     {
-        (_name, _base, _hasFrame, _isMill, _hub) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default);
+        (_name, _base, _hasFrame, _isMill, _hub, Look) = (name, plain, hasFrame, hub is not null && Exists(plain + "_vingar"), hub ?? default, look);
     }
 
-    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" ? _base : _name) + part);
+    private string FileOf(string part) => PathOf((part is "_stomme" or "_vingar" or "_mark" ? _base : _name) + part);
+
+    /// <summary>Bitarna i det färdiga huset, och i stommen.</summary>
+    public HouseLook Look { get; }
+    public HouseLook? FrameLook { get; private init; }
+
+    /// <summary>Är det ett av Storgårdens hus? De står på huggen sten, och Torpets på gråsten ur backen.</summary>
+    public bool IsBigFarm => _base.EndsWith("storgarden");
 
     public float Foot { get; private init; }
-    public Vector2[] Smoke { get; private init; } = Array.Empty<Vector2>();
+    public OnBit[] Smoke { get; private init; } = Array.Empty<OnBit>();
     public Rect2? Pen { get; private init; }
     public Vector2? Work { get; private init; }
 
@@ -36,7 +47,7 @@ public sealed class HouseArt
     public PartSpec[] Parts { get; private init; } = Array.Empty<PartSpec>();
 
     /// <summary>Där det sprutar spån, stiger ånga eller surrar flugor, och när: "alltid", "arbete", "eld" eller "bord".</summary>
-    public (string Kind, Vector2 At, string When)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string)>();
+    public (string Kind, Vector2 At, string When, int Bit)[] Sources { get; private init; } = Array.Empty<(string, Vector2, string, int)>();
 
     /// <summary>Husets väggar och tak i bilden, det största huset först. Tomt för det som inte är ett hus, som brunnen.</summary>
     public HouseShape[] Shapes { get; private init; } = Array.Empty<HouseShape>();
@@ -50,22 +61,25 @@ public sealed class HouseArt
     /// <summary>Tidkartan: när varje bildpunkt blir klar under bygget (art/kit/liv.py).</summary>
     public Texture2D? Timemap => _hasFrame ? Picture("_tid") : null;
 
-    /// <summary>Det färdiga huset, utan de delar som rör sig.</summary>
+    /// <summary>Det färdiga huset och sakerna på tomten i ett ark (Look), utan de delar som rör sig.</summary>
     public Texture2D Done => Picture("");
 
-    /// <summary>Stommen, medan huset byggs.</summary>
+    /// <summary>Marken på tomten: nött jord, gyttja och gräs. Halva upplösningen, för den är mjuk.</summary>
+    public Texture2D? Ground => Look.Ground.Size == Vector2.Zero ? null : Picture("_mark");
+
+    /// <summary>Arket med stommen (FrameLook), medan huset byggs.</summary>
     public Texture2D? Frame => _hasFrame ? Picture("_stomme") : null;
 
-    /// <summary>Kvarnen utan vingar, vingarna och axeln de snurrar kring. Done har vingarna på, för bygget och menyn.</summary>
-    public (Texture2D House, Texture2D Vanes, Vector2 Hub)? Mill => _isMill ? (Picture("_hus"), Picture("_vingar"), _hub) : null;
+    /// <summary>Kvarnens vingar och axeln de snurrar kring.</summary>
+    public (Texture2D Vanes, OnBit Hub)? Mill => _isMill ? (Picture("_vingar"), _hub) : null;
 
     private IEnumerable<string> Pictures()
     {
         yield return "";
+        if (Look.Ground.Size != Vector2.Zero) yield return "_mark";
         if (_hasFrame) yield return "_stomme";
         if (_hasFrame) yield return "_tid";
         if (Parts.Length > 0) yield return "_delar";
-        if (_isMill) yield return "_hus";
         if (_isMill) yield return "_vingar";
     }
 
@@ -98,7 +112,6 @@ public sealed class HouseArt
     public static void ForgetAll()
     {
         HousePictures.ForgetAll();
-        Wholes.Clear();
     }
 
     /// <summary>Börjar läsa bilderna i bakgrunden. Ett hus är några megabyte, och det märks om de läses mitt i en bildruta.</summary>
@@ -111,7 +124,7 @@ public sealed class HouseArt
     public void PrepareDone()
     {
         foreach (var p in Pictures())
-            if (p is not "_stomme" and not "_tid" && !(p == "" && _isMill)) HousePictures.Ask(FileOf(p));
+            if (p is not "_stomme" and not "_tid") HousePictures.Ask(FileOf(p));
     }
 
     /// <summary>Är allt som Prepare bad om läst?</summary>
@@ -119,48 +132,66 @@ public sealed class HouseArt
 
     private Texture2D Picture(string part) => HousePictures.Get(FileOf(part));
 
-    /// <summary>
-    /// Lägger in de rörliga delarna i en bild av huset, för ikoner och annat som visar huset stilla. path är husets bild,
-    /// image samma bild i full storlek (Rgba8).
-    /// </summary>
-    public static void AddParts(string path, Image image)
-    {
-        if (PartsOn(path, image.GetWidth()) is { } parts) AddParts(image, parts.Sheet, parts.Parts);
-    }
+    // ---- Hela huset i en bild ----
 
-    /// <summary>De rörliga delarna till bilden av ett hus och arket de ligger i, eller null om huset inga har.</summary>
-    public static (Image Sheet, PartSpec[] Parts)? PartsOn(string path, int width)
+    /// <summary>Bilderna som ett helt hus sätts ihop av, hämtade på huvudtråden.</summary>
+    public sealed record Pieces(HouseArt Art, Image Sheet, Image? Ground, Image? Parts, Image? Vanes);
+
+    /// <summary>Huset som filen hör till, eller null när det inte är ett hus.</summary>
+    private static HouseArt? Of(string path)
     {
         string name = path.GetFile().GetBaseName();
         int split = name.LastIndexOf('_');
-        if (split < 0 || !path.StartsWith("res://art/buildings/") || Find(name[..split], name[(split + 1)..], width / 256) is not { Parts.Length: > 0 } art) return null;
-        return art.PartSheet.GetImage() is { } sheet ? (sheet, art.Parts) : null; // null: se HousePictures.Look
+        return split < 0 || !path.StartsWith("res://art/buildings/") ? null : Find(name[..split], name[(split + 1)..], 0);
     }
 
-    /// <summary>Rör bara de två bilderna, så det går att göra på vilken tråd som helst.</summary>
-    public static void AddParts(Image image, Image sheet, PartSpec[] parts)
+    private IEnumerable<string> Shown() => Pictures().Where(p => p is not "_stomme" and not "_tid").Select(FileOf);
+
+    /// <summary>Börjar läsa det som Collect behöver. path är husets ark.</summary>
+    public static void AskToLook(string path)
     {
-        if (sheet.IsCompressed()) sheet.Decompress();
-        sheet.ClearMipmaps();
-        sheet.Convert(Image.Format.Rgba8);
-        foreach (var p in parts)
-            image.BlendRect(sheet, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), (Vector2I)(p.Place.Position * 2 + new Vector2(0, image.GetHeight())));
+        foreach (string file in Of(path)?.Shown() ?? new[] { path }) HousePictures.AskToLook(file);
     }
 
-    private static readonly Dictionary<string, Texture2D> Wholes = new();
-
-    /// <summary>Hela huset i en bild, med delarna på plats, för det som ska placeras. De senaste ligger kvar.</summary>
-    public static Texture2D Whole(string path)
+    /// <summary>Bilderna till ett helt hus, för ikoner och annat som visar det stilla. Null när det inte är ett hus, eller när det inte går att läsa (HousePictures.Look).</summary>
+    public static Pieces? Collect(string path)
     {
-        if (Wholes.TryGetValue(path, out var known)) return known;
-        if (Wholes.Count >= 8) Wholes.Clear();
-        if (HousePictures.Look(path) is not { } image) return HousePictures.Get(path);
-        if (image.IsCompressed()) image.Decompress();
-        image.ClearMipmaps();
-        image.Convert(Image.Format.Rgba8);
-        AddParts(path, image);
-        image.GenerateMipmaps();
-        return Wholes[path] = ImageTexture.CreateFromImage(image);
+        if (Of(path) is not { } art || HousePictures.Look(path) is not { } sheet) return null;
+        Image? Part(string part) => art.Pictures().Contains(part) ? HousePictures.Look(art.FileOf(part)) : null;
+        return new Pieces(art, sheet, Part("_mark"), Part("_delar"), Part("_vingar"));
+    }
+
+    /// <summary>Sätter ihop huset som det ser ut på plan mark. Rör bara sina egna bilder, så det går att göra på vilken tråd som helst.</summary>
+    public static Image Compose(Pieces from)
+    {
+        var look = from.Art.Look;
+        var whole = Image.CreateEmpty((int)look.Size.X * 2, (int)look.Size.Y * 2, false, Image.Format.Rgba8);
+        Vector2I Spot(Vector2 at) => (Vector2I)((at + new Vector2(0, look.Size.Y)) * 2).Round();
+        if (from.Ground is { } ground)
+        {
+            Plain(ground);
+            ground.Resize((int)look.Ground.Size.X * 2, (int)look.Ground.Size.Y * 2, Image.Interpolation.Bilinear);
+            whole.BlendRect(ground, new Rect2I(Vector2I.Zero, ground.GetSize()), Spot(look.Ground.Position));
+        }
+        Plain(from.Sheet);
+        foreach (var b in look.Bits)
+            if (!b.IsGround) whole.BlendRect(from.Sheet, new Rect2I((Vector2I)(b.Sheet.Position * 2), (Vector2I)(b.Sheet.Size * 2)), Spot(b.At));
+        if (from.Vanes is { } vanes && from.Art._isMill)
+        {
+            Plain(vanes);
+            whole.BlendRect(vanes, new Rect2I(Vector2I.Zero, vanes.GetSize()), Spot(from.Art._hub.At) - vanes.GetSize() / 2);
+        }
+        if (from.Parts is not { } parts) return whole;
+        Plain(parts);
+        foreach (var p in from.Art.Parts) whole.BlendRect(parts, new Rect2I((Vector2I)p.Region.Position, (Vector2I)p.Region.Size), Spot(p.Place.Position));
+        return whole;
+
+        static void Plain(Image image)
+        {
+            if (image.IsCompressed()) image.Decompress();
+            image.ClearMipmaps();
+            image.Convert(Image.Format.Rgba8);
+        }
     }
 
     private static readonly Dictionary<string, HouseArt?> Cache = new();
@@ -208,32 +239,39 @@ public sealed class HouseArt
     {
         if (!Exists(name)) return null;
         float foot = UsualFoot(tiles);
-        var smoke = Array.Empty<Vector2>();
+        var smoke = Array.Empty<OnBit>();
         Rect2? pen = null;
-        Vector2? work = null, hub = null;
+        Vector2? work = null;
+        OnBit? hub = null;
         var parts = Array.Empty<PartSpec>();
-        var sources = Array.Empty<(string, Vector2, string)>();
+        var sources = Array.Empty<(string, Vector2, string, int)>();
         var shapes = Array.Empty<HouseShape>();
         bool stone = false;
         _measures ??= JsonDocument.Parse(FileAccess.FileExists("res://art/buildings/husmatt.json")
             ? FileAccess.GetFileAsString("res://art/buildings/husmatt.json") : "{}");
+        HouseLook? look = null, frame = null;
+        if (_measures.RootElement.TryGetProperty(plain + "_stomme", out var s)) frame = HouseLook.Read(s);
         if (_measures.RootElement.TryGetProperty(name, out var m))
         {
-            if (m.TryGetProperty("fot", out var f)) foot = f.GetSingle();
-            if (m.TryGetProperty("rok", out var r)) smoke = r.EnumerateArray().Select(Spot).ToArray();
+            look = HouseLook.Read(m);
+            foot = m.TryGetProperty("fot", out var f) ? f.GetSingle() : UsualFoot(look is null ? tiles : Mathf.RoundToInt(look.Size.X / WorldView.Tile));
+            if (m.TryGetProperty("rok", out var r)) smoke = r.EnumerateArray().Select(Bit).ToArray();
             if (m.TryGetProperty("hage", out var p)) pen = Area(p);
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
-            if (m.TryGetProperty("nav", out var n)) hub = Spot(n);
+            if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
             if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(PartSpec.Read).ToArray();
-            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!)).ToArray();
+            if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32())).ToArray();
             if (m.TryGetProperty("bygge", out var b)) shapes = b.EnumerateArray().Select(HouseShape.Read).OrderByDescending(s => s.Right.X - s.Left.X).ToArray();
             stone = m.TryGetProperty("vagg", out var v) && v.GetString() == "sten";
         }
-        return new HouseArt(name, plain, Exists(plain + "_stomme") && Exists(name + "_tid"), hub)
+        if (look is null) return null;
+        return new HouseArt(name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            Foot = foot, Smoke = smoke, Pen = pen, Work = work, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
         };
     }
+
+    private static OnBit Bit(JsonElement e) => new(Spot(e), e[2].GetInt32());
 
     internal static Vector2 Spot(JsonElement e) => new(e[0].GetSingle(), -e[1].GetSingle());
 
@@ -247,7 +285,7 @@ public sealed class HouseArt
 /// (takfoten från vänster till höger och sedan nocken från höger till vänster), mitten av nocken, som hänger lite, skorstenen och fönstren. Back är vägen från framväggen
 /// till bakväggen, på marken.
 /// </summary>
-public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form, Vector2 Back)
+public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, Vector2 EaveRight, Vector2[] Roof, Vector2 Ridge, Vector2? Chimney, Rect2[] Windows, string Form, Vector2 Back, int Bit)
 {
     /// <summary>När i takskedet det synliga fallet börjar läggas: baksidan kommer först (_tid_tak i art/kit/house.py).</summary>
     public float RoofFrom => Form switch { "langsida" => 0.35f, "gavel" => 0.45f, _ => 0 };
@@ -262,6 +300,6 @@ public sealed record HouseShape(Vector2 Left, Vector2 Right, Vector2 EaveLeft, V
             ? f.EnumerateArray().Select(w => (A: HouseArt.Spot(w[0]), B: HouseArt.Spot(w[1]))).Select(w => new Rect2(w.A.X, w.B.Y, w.B.X - w.A.X, w.A.Y - w.B.Y)).ToArray()
             : Array.Empty<Rect2>();
         return new HouseShape(At("fot", 0), At("fot", 1), At("takfot", 0), At("takfot", 1), Enumerable.Range(0, 4).Select(i => At("tak", i)).ToArray(), HouseArt.Spot(e.GetProperty("nock")),
-            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!, HouseArt.Spot(e.GetProperty("bak")) - At("fot", 1));
+            e.TryGetProperty("skorsten", out var c) ? HouseArt.Spot(c) : null, windows, e.GetProperty("form").GetString()!, HouseArt.Spot(e.GetProperty("bak")) - At("fot", 1), e.GetProperty("bit").GetInt32());
     }
 }

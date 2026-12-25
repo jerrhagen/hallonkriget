@@ -26,7 +26,7 @@ namespace Hallonkriget.Game;
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
-/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --lista skriver ut byggnaderna, --dygn=06,12,15r,20.5,23 tar varje vy vid de timmarna, och r är regn (--utan-folk gömmer alla, för tools/lasbarhet.py) (--timme=21.5 låser en, --timme=dag ger samma dagsljus jämt och --regn=1 regnar), --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
+/// i rutor och zoomen), --bord=6 likadant tills så många sitter och äter vid samma kafferep, --alla=klara|byggen|tagna ställer upp alla hus i båda lägren (ta --spola=0), --backe=gard ställer tio hus i den brantaste sluttningen, --backe=stugan,vedboden ställer de husen där kartan är som brantast, i sidled, framåt och bakåt, och tar en vy av vart och ett (--visa=klara|byggen|tagna, --zoom=1.4), --lista skriver ut byggnaderna, --dygn=06,12,15r,20.5,23 tar varje vy vid de timmarna, och r är regn (--utan-folk gömmer alla, för tools/lasbarhet.py) (--timme=21.5 låser en, --timme=dag ger samma dagsljus jämt och --regn=1 regnar), --matt=5 mäter bilder per sekund i varje vy i så många sekunder.
 /// </summary>
 public partial class Vyprov : Node2D
 {
@@ -87,6 +87,9 @@ public partial class Vyprov : Node2D
         if (args.TryGetValue("hoppa", out var skipped)) _match.FastForward((int)(Number(skipped) * GameState.TicksPerSecond));
         if (args.TryGetValue("hammare", out var tells)) (_hammers, _tellsHammers) = (new Hammarvakt(), tells != "tyst");
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
+        if (args.TryGetValue("backe", out var houses))
+            foreach (var b in Uppvisning.OnSlopes(_match, houses, args.GetValueOrDefault("visa", "klara")))
+                if (!args.ContainsKey("vyer")) _views.Add((Lay.Point(new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height * 0.65f) * WorldView.Tile), Number(args.GetValueOrDefault("zoom", "1.4"))));
         var world = new WorldView();
         AddChild(world);
         world.Attach(_match);
@@ -99,7 +102,7 @@ public partial class Vyprov : Node2D
             foreach (var b in _match.State.Buildings)
                 GD.Print($"{b.Id} {b.Def.Id} ägare {b.Owner} ruta {b.Origin.X},{b.Origin.Y} {b.Stage} recept {b.CurrentRecipe} arbete {b.WorkDone}/{b.Def.BuildTicks} tagen {b.IsTaken} skada {b.Damage}");
 
-        foreach (var v in args.GetValueOrDefault("vyer", "11,24,0.5").Split(';'))
+        foreach (var v in args.GetValueOrDefault("vyer", _views.Count > 0 ? "" : "11,24,0.5").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var n = v.Split(',').Select(Number).ToArray();
             _views.Add((new Vector2(n[0], n[1]) * WorldView.Tile + (args.ContainsKey("strid") ? Battle(_match.State) : args.ContainsKey("bord") ? Table(_match.State) : Vector2.Zero), n[2]));

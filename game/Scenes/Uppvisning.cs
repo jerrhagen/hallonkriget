@@ -42,6 +42,84 @@ internal static class Uppvisning
         }
     }
 
+    /// <summary>
+    /// Husen med de här namnen där kartan är som brantast, färdiga: vart och ett i en backe som lutar i sidled, en som faller mot
+    /// den som tittar och en som faller bort. "gard" ställer i stället tio hus intill varandra i kartans brantaste sluttning. Svarar var de står. visa som i Fill.
+    /// </summary>
+    public static List<Building> OnSlopes(LocalMatch match, string houses, string show)
+    {
+        var (state, map, placed) = (match.State, match.State.Map, new List<Building>());
+        if (houses == "gard") return FarmOnSlope(match, show);
+        foreach (string id in houses.Split(','))
+        {
+            var def = match.Data.Buildings.First(d => d.Id == id);
+            byte owner = (byte)(def.AllowedFor(state.Players[0].Faction) ? placed.Count % 2 : 1);
+            if (!def.AllowedFor(state.Players[owner].Faction)) owner = 0;
+            for (int way = 0; way < 3; way++)
+            {
+                TilePoint? best = null;
+                int most = 0;
+                for (int y = 3; y < map.Height - def.Height - 3; y++)
+                for (int x = 3; x < map.Width - def.Width - 3; x++)
+                {
+                    var at = new TilePoint(x, y);
+                    int H(int cx, int cy) => map.NaturalHeightAt(x + cx, y + cy);
+                    int aside = Math.Abs(H(0, 0) + H(0, def.Height) - H(def.Width, 0) - H(def.Width, def.Height)), down = H(0, 0) + H(def.Width, 0) - H(0, def.Height) - H(def.Width, def.Height);
+                    int steep = way switch { 0 => aside - Math.Abs(down), 1 => down - aside, _ => -down - aside };
+                    if (steep <= most || placed.Any(b => Math.Abs(b.Origin.X - x) < 7 && Math.Abs(b.Origin.Y - y) < 6) || !state.CanPlace(owner, def, at, ignoreBuildable: true)) continue;
+                    (best, most) = (at, steep);
+                }
+                if (best is not { } spot) continue;
+                Call(state, "AddBuilding", owner, def, spot);
+                var b = state.Buildings[^1];
+                if (show == "byggen") Build(b, placed.Count + 1, match.Data);
+                else Finish(state, b, placed.Count, match.Data, show == "tagna");
+                placed.Add(b);
+                Godot.GD.Print($"i backe: {id} {(way == 0 ? "i sidled" : way == 1 ? "faller framåt" : "faller bakåt")} ruta {spot.X},{spot.Y} lutning {most / 2f}");
+            }
+        }
+        return placed;
+    }
+
+    private static readonly string[] Farm = { "stugan", "ladugarden", "boden", "smedjan", "kvarnen", "bagarstugan", "sagboden", "honshuset", "grisstian", "vedboden" };
+
+    private static List<Building> FarmOnSlope(LocalMatch match, string show)
+    {
+        var (state, map, placed) = (match.State, match.State.Map, new List<Building>());
+        const int wide = 20, high = 13;
+        int Rough(int x0, int y0)
+        {
+            int sum = 0, other = 0;
+            for (int y = y0; y < y0 + high; y++)
+            for (int x = x0; x < x0 + wide; x++)
+            {
+                if (map.TerrainAt(new TilePoint(x, y)) is not (Terrain.Clearing or Terrain.Meadow) && ++other > 30) return 0;
+                sum += Math.Abs(map.NaturalHeightAt(x + 1, y) - map.NaturalHeightAt(x, y)) + Math.Abs(map.NaturalHeightAt(x, y + 1) - map.NaturalHeightAt(x, y));
+            }
+            return sum;
+        }
+        var best = (X: 0, Y: 0, Rough: 0);
+        for (int y = 3; y < map.Height - high - 3; y++)
+        for (int x = 3; x < map.Width - wide - 3; x++)
+            if (Rough(x, y) is var r && r > best.Rough) best = (x, y, r);
+        Godot.GD.Print($"gård i backe: mitt på ruta {best.X + wide / 2},{best.Y + high / 2}, i snitt {best.Rough / (float)(wide * high):0.0} steg per ruta");
+        foreach (string id in Farm)
+        {
+            var def = match.Data.Buildings.First(d => d.Id == id);
+            var spots = from y in Enumerable.Range(best.Y, high - def.Height) from x in Enumerable.Range(best.X, wide - def.Width) select new TilePoint(x, y);
+            foreach (var at in spots.OrderBy(p => Math.Abs(p.X - best.X - wide / 2) + Math.Abs(p.Y - best.Y - high / 2)))
+            {
+                if (placed.Any(b => at.X <= b.Origin.X + b.Def.Width && b.Origin.X <= at.X + def.Width && at.Y <= b.Origin.Y + b.Def.Height + 1 && b.Origin.Y <= at.Y + def.Height + 1) || !state.CanPlace(0, def, at, ignoreBuildable: true)) continue;
+                Call(state, "AddBuilding", (byte)0, def, at);
+                if (show == "byggen") Build(state.Buildings[^1], placed.Count + 1, match.Data);
+                else Finish(state, state.Buildings[^1], placed.Count, match.Data, show == "tagna");
+                placed.Add(state.Buildings[^1]);
+                break;
+            }
+        }
+        return placed;
+    }
+
     /// <summary>Första lediga platsen med en ruta luft omkring, rad för rad.</summary>
     private static TilePoint? Free(GameState state, byte owner, BuildingDef def)
     {

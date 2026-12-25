@@ -171,7 +171,7 @@ public sealed class MapTools
 
     /// <summary>Det som är bra att veta om platsen när inget hindrar. Det får inte se ut som ett nej.</summary>
     public string PlacingNote() => Current == Tool.Build && Placing is { IsWall: false } def && OriginFor(def, Hover) is var origin
-        && CanPlace(def, origin) && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna jämnar marken först." : "";
+        && CanPlace(def, origin) && State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
 
     private (BuildingDef Def, TilePoint Origin, int Version, string Text) _shut;
 

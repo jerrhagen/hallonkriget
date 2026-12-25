@@ -695,7 +695,7 @@ class Porch:
         if b := c.i_hus():
             b.hus.append(p)
             b.sten += p.foten()
-            b.steg.append((p.P(w / 2, -20, 0), 18))
+            b.steg.append((p.P(w / 2, -20, 0), 18, 0))
         with c.own_rng("kvist", self.u), c.skede(liv.DORR, 0.02, raw=liv.TRA, r=0.96):
             a, b = p.P(0, 0, 0), p.P(w, 0, 0)
             c.glaze([(a[0] - 4, a[1] - 3), (b[0] + 16, b[1] - 6), (b[0] + 18, b[1] + 5), (a[0], a[1] + 6)], "skugga", opacity=0.42, blur=3)
@@ -940,6 +940,8 @@ def dorrfarg(c: Sheet, color: str) -> str:
 
 def draw_door(c: Sheet, s: Surface, o: Door) -> None:
     color = dorrfarg(c, pick(c, o.color) or c.f.door)
+    if o.wall == "front" and o.v < 4 and (b := c.i_hus()):
+        b.steg.append((s.at(o.u, 0), o.w / 2, 1))
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     if o.step:
@@ -994,7 +996,7 @@ def door_step(c: Sheet, s: Surface, u: float, w: float, v: float = 0) -> None:
     n = max(1, round(v / 7))
     if b := c.i_hus():
         x, y = s.at(u, 0)
-        b.steg.append(((x, y + 9), w * 0.62 + 4))
+        b.steg.append(((x, y + 9), w * 0.62 + 4, 0))
     for i in range(n, -1, -1) if v > 4 else (0,):
         x, y = s.at(u, v - i * 7 if v > 4 else 0)
         ww = w * 0.62 + (i if v > 4 else 1) * 5
@@ -1009,6 +1011,9 @@ def door_step(c: Sheet, s: Surface, u: float, w: float, v: float = 0) -> None:
 
 def draw_gate(c: Sheet, s: Surface, o: Gate) -> None:
     color = dorrfarg(c, pick(c, o.color) or c.f.door)
+    # Ett öppet skjul behöver ingen trappa, men en port gör det
+    if o.wall == "front" and o.v < 4 and (o.leaves or o.w > 70) and (b := c.i_hus()):
+        b.steg.append((s.at(o.u, 0), o.w / 2, 1))
     u0, u1, v0, v1 = o.u - o.w / 2, o.u + o.w / 2, o.v, o.v + o.h
     trim = c.f.trim if c.torpet else "#fbf8f0"
     c.fill(_jig(c, s, u0 - 4, v0, u1 + 4, v1 + 5.5, 1.0), trim if o.leaves else c.f.raw, width=1.2)

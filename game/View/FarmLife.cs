@@ -120,11 +120,11 @@ public sealed class FarmLife
         if (entered)
         {
             // Simuleringen är klar med hen vid dörrutan. I bild går hen de sista stegen in.
-            var walk = new DoorWalk(v.Figure, v.Position, sill + new Vector2(0, 4), house);
+            var walk = new DoorWalk(v.Figure, v.Position, sill.At + new Vector2(0, 4), sill.Up, house);
             _entering.Add(walk);
             _objects.AddChild(walk);
         }
-        else if (left) v.ComeFrom(sill + new Vector2(0, 4));
+        else if (left) v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up);
     }
 
     private BuildingView? HouseAt(TilePoint tile)
@@ -201,11 +201,13 @@ public partial class DoorWalk : Node2D
 
     private readonly Klippdocka _doll;
     private readonly Vector2 _to;
+    private readonly float _up;
     private readonly BuildingView _house;
 
-    public DoorWalk(string figure, Vector2 from, Vector2 to, BuildingView house)
+    /// <summary>up är hur högt över marken tröskeln sitter.</summary>
+    public DoorWalk(string figure, Vector2 from, Vector2 to, float up, BuildingView house)
     {
-        (Position, _to, _house) = (from, to, house);
+        (Position, _to, _up, _house) = (from, to, Mathf.Max(0, up), house);
         _doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure) };
         _doll.Face(to - from);
         _doll.Walk();
@@ -217,6 +219,8 @@ public partial class DoorWalk : Node2D
     {
         float left = Position.DistanceTo(_to), step = Mathf.Min(left, Speed * seconds);
         Position = Position.MoveToward(_to, step);
+        // Uppför trappan
+        _doll.Position = new Vector2(0, -_up * Mathf.Clamp(1 - Position.DistanceTo(_to) / PersonView.Stairs, 0, 1));
         _doll.Advance(seconds, step / _doll.Scale.X);
         if (IsInstanceValid(_house)) _house.OpenDoor();
         // Mörkret innanför tar över på det sista steget

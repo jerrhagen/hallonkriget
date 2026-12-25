@@ -1,0 +1,66 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+using Godot;
+
+namespace Hallonkriget.Game.View;
+
+/// <summary>
+/// En bit av ett hus bild (art/kit/bitar.py): ett hus med egen grund, eller en sak som står på marken för sig, som en vedtrave,
+/// ett staket eller en kärra. Marken på tomten är en egen bild (_mark) och har bara sin plats i listan.
+/// Alla mått är i världspixlar. Sheet är var biten ligger i arket och At dess övre vänstra hörn på tomten, räknat från
+/// fotavtryckets nedre vänstra hörn med y nedåt, som överallt i HouseArt.
+/// </summary>
+/// <param name="House">Vilket i ordningen av tomtens hus det är, från noll, eller -1 för det som inte är ett hus.</param>
+/// <param name="Walls">Husets fot mot marken, framifrån från vänster till höger och sedan gaveln bakåt. Side är gaveln, som ligger i skugga.</param>
+/// <param name="Feet">En eller två punkter där saken står på marken.</param>
+/// <param name="Time">När saken ställs dit i slutet av bygget, 0 till 1.</param>
+/// <param name="Step">Där trappan vid dörren slutar, och halva dess bredd.</param>
+public sealed record HouseBit(int House, Rect2 Sheet, Vector2 At, (Vector2 From, Vector2 To, bool Side)[] Walls, Vector2[] Feet, float Time, (Vector2 At, float Half)? Step, Rect2 TimeSheet, Vector2 TimeAt)
+{
+    public bool IsHouse => House >= 0;
+    public bool IsGround => Sheet.Size == Vector2.Zero;
+    public Rect2 Place => new(At, Sheet.Size);
+}
+
+/// <summary>Bitarna i en bild av ett hus: det färdiga huset i ett av sina utseenden, eller stommen.</summary>
+public sealed class HouseLook
+{
+    /// <summary>Hela bilden som bitarna klipptes ur, i världspixlar. Underkanten är fotavtryckets underkant.</summary>
+    public Vector2 Size { get; private init; }
+
+    /// <summary>Var bilden av marken ligger på tomten.</summary>
+    public Rect2 Ground { get; private init; }
+
+    public HouseBit[] Bits { get; private init; } = Array.Empty<HouseBit>();
+
+    internal static HouseLook? Read(JsonElement e)
+    {
+        if (!e.TryGetProperty("bitar", out var bits)) return null;
+        int house = 0;
+        return new HouseLook
+        {
+            Size = new Vector2(e.GetProperty("ark")[0].GetSingle(), e.GetProperty("ark")[1].GetSingle()),
+            Ground = e.TryGetProperty("mark", out var m) ? new Rect2(HouseArt.Spot(m), m[2].GetSingle(), m[3].GetSingle()) : default,
+            Bits = bits.EnumerateArray().Select(b => Bit(b, b.GetProperty("slag").GetString() == "hus" ? house++ : -1)).ToArray(),
+        };
+    }
+
+    /// <summary>Vilket av tomtens hus en bit hör till. Det första, när biten inte är ett hus.</summary>
+    public int HouseOf(int bit) => bit >= 0 && bit < Bits.Length ? Mathf.Max(0, Bits[bit].House) : 0;
+
+    private static HouseBit Bit(JsonElement e, int house)
+    {
+        static Rect2 Box(JsonElement b) => new(b[0].GetSingle(), b[1].GetSingle(), b[2].GetSingle(), b[3].GetSingle());
+        var walls = Array.Empty<(Vector2, Vector2, bool)>();
+        var feet = Array.Empty<Vector2>();
+        if (e.TryGetProperty("fot", out var f))
+        {
+            if (house < 0) feet = f.EnumerateArray().Select(HouseArt.Spot).ToArray();
+            else walls = f.EnumerateArray().Select(w => (HouseArt.Spot(w), new Vector2(w[2].GetSingle(), -w[3].GetSingle()), w[4].GetInt32() == 1)).ToArray();
+        }
+        return new HouseBit(house, e.TryGetProperty("ark", out var a) ? Box(a) : default, e.TryGetProperty("vid", out var v) ? HouseArt.Spot(v) : default, walls, feet,
+            e.TryGetProperty("tid", out var t) ? t.GetSingle() : 0, e.TryGetProperty("steg", out var s) ? (HouseArt.Spot(s), s[2].GetSingle()) : null,
+            e.TryGetProperty("tidark", out var ta) ? Box(ta) : default, e.TryGetProperty("tidvid", out var tv) ? HouseArt.Spot(tv) : default);
+    }
+}
