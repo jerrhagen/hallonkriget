@@ -13,12 +13,14 @@ from dataclasses import dataclass, replace
 from people import armedelar as D
 from people import attribut as A
 from people import hattar as H
+from people import halvkropp, halvprofil
 from people import kroppsdelar as K
 from people import pysslinghattar as P
-from people.docka import VYER, Figur, Rigg
+from people.docka import Figur, Rigg
 from people.dockstil import prickigt, randigt, rutigt, stickat, tvarrandigt
 from people.kroppsdelar import (ALGOT, BRED, GUMMA, HOLGER, LANG, MANNISKA, P_LANG, P_LITEN, P_RUND, POJKE, PYSSLING, RUND, SMAL, STADIG, Ansikte, Drakt)
 from people.rorelser import rorelser, skelett
+from people.vinklar import SNETT, C, bakifran
 
 KROPPAR = (PYSSLING, P_RUND, P_LANG, P_LITEN, MANNISKA, LANG, BRED, RUND, POJKE, STADIG, SMAL, GUMMA, ALGOT, HOLGER)
 
@@ -403,22 +405,23 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
     for b, oppen in (("F", not verktyg and hall not in UPPTAGNA), ("B", hall not in UPPTAGNA)):
         ua[b] = RIGG.del_(f"{mn}_{_drakt_id(d, 'underarm', a.hud, oppen)}", lambda c, oppen=oppen: K.underarm(c, m, d, a.hud, oppen))
     lar = RIGG.del_(f"{mn}_{_drakt_id(d, 'lar')}", lambda c: K.lar(c, m, d))
-    for vy in VYER:
+    for vy in ("sida", "fram", "bak", *SNETT):
         s = {}
+        R = halvkropp if vy in SNETT else K
         axel = "sida" if vy == "sida" else "fram"
         oa = RIGG.del_(f"{mn}_{_drakt_id(d, 'overarm')}_{axel}", lambda c, axel=axel: K.overarm(c, m, d, axel))
-        vad = RIGG.del_(f"{mn}_{_drakt_id(d, 'vad', a.hud)}_{vy}", lambda c, vy=vy: K.vad(c, m, d, vy, a.hud))
+        vad = RIGG.del_(f"{mn}_{_drakt_id(d, 'vad', a.hud)}_{vy}", lambda c, vy=vy, R=R: R.vad(c, m, d, vy, a.hud))
         for b in "FB":
             s[f"arm{b}_o"], s[f"arm{b}_u"] = (oa, 1, 0, 0), (ua[b], 1, 0, 0)
             s[f"ben{b}_o"], s[f"ben{b}_u"] = (lar, 1, 0, 0), (vad, 1, 0, 0)
-        s["kropp"] = (RIGG.del_(f"{namn}_kropp_{vy}", lambda c, vy=vy: K.kropp(c, m, d, vy, a.hud)), 1, 0, -m.hoft_y)
+        s["kropp"] = (RIGG.del_(f"{namn}_kropp_{vy}", lambda c, vy=vy, R=R: R.kropp(c, m, d, vy, a.hud)), 1, 0, -m.hoft_y)
         if d.kjol:
-            s["kjol"] = (RIGG.del_(f"{namn}_kjol_{vy}", lambda c, vy=vy: K.kjol(c, m, d, vy)), 1, 0, -m.hoft_y)
-        hx = m.huvud[0] - m.hals[0] if vy == "sida" else 0
+            s["kjol"] = (RIGG.del_(f"{namn}_kjol_{vy}", lambda c, vy=vy, R=R: R.kjol(c, m, d, vy)), 1, 0, -m.hoft_y)
+        hx = {"sida": 1, "f45": C, "b45": C}.get(vy, 0) * (m.huvud[0] - m.hals[0])
         # Bara bärarna får någonsin bära pannkakor.
         humor_i_vyn = ("glad", "ledsen", "arg") + (("lycklig",) if "_barare" in namn else ())
-        for humor in humor_i_vyn if vy != "bak" else ("glad",):
-            del_ = RIGG.del_(f"huvud_{ansikte}_{vy}" + ("" if humor == "glad" else f"_{humor}"), lambda c, vy=vy, hu=humor: K.huvud(c, a, vy, hu))
+        for humor in humor_i_vyn if not bakifran(vy) else ("glad",):
+            del_ = RIGG.del_(f"huvud_{ansikte}_{vy}" + ("" if humor == "glad" else f"_{humor}"), lambda c, vy=vy, hu=humor, R=R: R.huvud(c, a, vy, hu))
             s["huvud" if humor == "glad" else f"huvud:{humor}"] = (del_, rs, hx, m.huvud[1] - m.hals[1])
         s["hatt"] = (RIGG.del_(f"hatt_{hatt}_{vy}", lambda c, vy=vy: HATTAR[hatt](c, vy)), rs * m.hatt, 0, hy)
         if vy == "sida" and hatt.startswith("vante"):
@@ -427,16 +430,16 @@ def _bygg(namn: str, m, d: Drakt, ansikte: str, hatt: str, verktyg=None, andra=N
             del_, rita = (f"{verktyg}_{vy}", D.bricka(vy)) if verktyg == "bricka" else (verktyg, VERKTYG[verktyg])
             s["verktyg"] = (RIGG.del_(del_, rita, 100), storlek * hangande.get(verktyg, 1), 0, 0)
         if andra:
-            v = "sida" if vy == "sida" else "fram"
+            v = "fram" if vy == "bak" else vy
             del_, rita = (f"{andra}_{v}", D.dorr(*D.DORRAR[andra[5:]], v)) if andra.startswith("dorr_") else (andra, VERKTYG[andra])
             s["andra"] = (RIGG.del_(del_, rita, 100), storlek * hangande.get(andra, 1), 0, 0)
         if rygg == "storpanna":
             s["rygg"] = (RIGG.del_(f"{rygg}_{vy}", D.storpanna(vy), 100), storlek, 0, 0)
         elif rygg:
-            v = "sida" if vy == "sida" else "bak"
+            v = "bak" if vy == "fram" else vy
             s["rygg"] = (RIGG.del_(f"{rygg}_{v}", getattr(A, rygg)(v), 100), storlek * (0.9 if liten else 1), 0, 0)
         if over:
-            v = "sida" if vy == "sida" else "fram"
+            v = "fram" if vy == "bak" else vy
             s["over"] = (RIGG.del_(f"{over}_{v}", getattr(A, over)(v), 100), storlek * 0.95, 0, 0)
         if hals:
             s["hals"] = (RIGG.del_(f"{mn}_{hals}_{vy}", getattr(A, hals)(vy, m)), 1, 0, -m.hoft_y)
@@ -465,6 +468,7 @@ def _samla() -> None:
         sk.namn = m.typ
         RIGG.skelett[m.typ] = sk
         RIGG.rorelser[m.typ] = rorelser(m)
+        halvprofil.koppla(sk, RIGG.rorelser[m.typ], m)
 
     for y, d in YRKEN.items():
         delat = dict(verktyg=d.verktyg, andra=d.andra, rygg=d.rygg, over=d.over, hals=d.hals, vara=d.vara)

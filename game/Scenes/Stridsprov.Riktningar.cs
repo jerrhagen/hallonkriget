@@ -8,13 +8,12 @@ using Hallonkriget.Sim.Map;
 namespace Hallonkriget.Game;
 
 /// <summary>
-/// Provet med åtta riktningar (docs/beslut.md): en bärare och en räfsa med vyerna de har, och samma två med vyerna snett framifrån
-/// och snett bakifrån till. Kräver --riktningar=8, som läser deras egen lilla atlas (art/people/attariktningar.py).
+/// Folket genom svängarna: alla är ritade snett framifrån och snett bakifrån också, och vänder sig ett åttondels varv i taget.
 ///
-///     res://Scenes/Stridsprov.tscn -- --riktningar=8 --visa=riktningar_slinga     dagens till vänster och provets till höger, samma slinga i takt: snett åt alla håll och sedan i en ring (--zoom=2)
-///                                     --riktningar=8 --visa=riktningar_kolonn     tio räfsor två och två i en kolonn som svänger, åt båda hållen (--zoom=1.4)
-///                                     --riktningar=8 --visa=riktningar_marsch     tio räfsor går runt i en åttkant på order, i den riktiga simuleringen
-/// Med --riktningar=4 går samma kolonn och samma marsch med dagens vyer.
+///     res://Scenes/Stridsprov.tscn -- --visa=riktningar_slinga     en bärare med säck och en räfsa till vänster, och till höger två till, samma slinga: snett åt alla håll och sedan i en ring (--zoom=2)
+///                                     --visa=riktningar_slinga --figurer=t_smed,s_smed,t_bagare,s_bagare     de här fyra i stället
+///                                     --visa=riktningar_kolonn     tio räfsor två och två i en kolonn som svänger, åt båda hållen (--zoom=1.4)
+///                                     --visa=riktningar_marsch     tio räfsor går runt i en åttkant på order, i den riktiga simuleringen
 /// </summary>
 public partial class Stridsprov
 {
@@ -87,7 +86,7 @@ public partial class Stridsprov
         return best;
     }
 
-    private void SetOut(string scene, WorldView world)
+    private void SetOut(string scene, WorldView world, Dictionary<string, string> args)
     {
         var ground = world.GetNode("Objekt");
         var middle = WorldView.TileCenter(Middle);
@@ -95,17 +94,19 @@ public partial class Stridsprov
         {
             var eight = Eight();
             for (int i = 0; i < 10; i++)
-                Send("s_rafsbrigaden" + (DollLibrary.Directions == 8 ? "_8" : ""), middle, eight, -(i / 2) * 58, i % 2 * 46 - 23, i * 0.13f);
+                Send("s_rafsbrigaden", middle, eight, -(i / 2) * 58, i % 2 * 46 - 23, i * 0.13f);
         }
         if (scene == "riktningar_slinga")
-            for (int half = 0; half < 2; half++)
-                for (int i = 0; i < 2; i++)
-                    Send((i == 0 ? "t_barare" : "s_rafsbrigaden") + (half == 0 ? "" : "_8"), middle + new Vector2(half == 0 ? -1 : 1, 0) * StrollApart, Stroll, i * LengthOf(Stroll) / 2, 0, 0);
+        {
+            string[] who = args.GetValueOrDefault("figurer", "t_barare,s_rafsbrigaden,s_barare_3,t_kokerska").Split(',');
+            for (int i = 0; i < who.Length; i++)
+                Send(who[i], middle + new Vector2(i % 4 < 2 ? -1 : 1, 0) * StrollApart, Stroll, (i % 2 + i / 4 * 0.5f) * LengthOf(Stroll) / 2, 0, 0);
+        }
 
         void Send(string figure, Vector2 at, Vector2[] path, float along, float beside, float phase)
         {
             var doll = new Klippdocka(figure) { Scale = Vector2.One * PersonView.ScaleOf(figure), Shouldered = true };
-            if (figure.StartsWith("t_")) doll.SetGood("mjol");
+            if (figure.Contains("barare") && !figure.EndsWith("vattenbarare")) doll.SetGood(figure.StartsWith("t_") ? "mjol" : "mjolk");
             doll.SetPhase(phase);
             var s = new Stroller { Doll = doll, Middle = at, Path = path, Along = along, Beside = beside };
             doll.Position = Place(s, out var way);

@@ -42,7 +42,6 @@ from kit import bitar, liv  # noqa: E402
 ASSETS = [
     *(("buildings", f"buildings.{p.stem}") for p in sorted((ART / "buildings").glob("*.py")) if p.stem != "__init__"),
     ("people", "people.folk"),
-    ("people", "people.attariktningar"),
     ("animals", "animals.djur"),
     ("terrain", "terrain.ang"),
     ("terrain", "terrain.ang_ton"),

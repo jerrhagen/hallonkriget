@@ -356,7 +356,7 @@ def _lucia() -> None:
 
 def _hattlos() -> None:
     from dataclasses import replace
-    from people import folk
+    from people import folk, halvprofil
     from people import kroppsdelar as K
     from people.rorelser import rorelser, skelett
     m = replace(K.STADIG, typ="hattman", barm=0, bak=12.5, fram=12, mage=8, axelbredd=15, hoftbredd=16, hoft_y=-60, ben=(28, 32), fall=-54, topp=-109, hals=(3, -109), huvud=(7, -126), axel=(-2, -100))
@@ -364,6 +364,7 @@ def _hattlos() -> None:
     sk.namn = m.typ
     RIGG.skelett[m.typ] = sk
     RIGG.rorelser[m.typ] = {k: v for k, v in rorelser(m).items() if k in ("ga_fri", "lunka_fri", "spring_fri", "vila_fri", "hoft_f", "skugga_f", "heja", "sitta")}
+    halvprofil.koppla(sk, RIGG.rorelser[m.typ], m)
     drakt = K.Drakt("#efe8d8", byxor="#4c5058", byxliv=True, vast="#4c5058", knappar="#c9b98a", krage="#f6f1e4", skor="kanga", sko="#2f2722", ficka="klocka", scarf=None)
     folk.HATTAR["ingen"] = lambda c, vy: c.strek([(-0.4, -17), (0.4, -17)], 0.4, "#6e6258", 0.4)
     gammal, folk.RIGG = folk.RIGG, RIGG
@@ -405,7 +406,7 @@ def ark(ut: Path) -> None:
         for i in range(n):
             bilder.append(satt_ihop(RIGG, figur, "sida", ror, i * r.bilder // n, zoom=1.0, ram=(230, 215), fot=(105, 200)))
         if figur.startswith("tomte") or figur == "hattlos":
-            for vy in ("fram", "bak"):
+            for vy in ("f45", "fram", "b45", "bak"):
                 bilder.append(satt_ihop(RIGG, figur, vy, ror, 2, zoom=1.0, ram=(230, 215), fot=(105, 200)))
     im = Image.new("RGBA", (8 * 230, (len(bilder) + 7) // 8 * 215), "#b3bf7c")
     for k, b in enumerate(bilder):

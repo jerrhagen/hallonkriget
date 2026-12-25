@@ -166,7 +166,7 @@ public partial class PersonView : Node2D
         }
         _quitUntil = 0;
         _figureKey = key;
-        string figure = DollLibrary.InTrial(FigureFor(prefix));
+        string figure = FigureFor(prefix);
         _doll.SetFigure(figure);
         _size = ScaleOf(figure);
         _doll.Transform = new Transform2D(0, Vector2.One * _size, 0, _dollAt);

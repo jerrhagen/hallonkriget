@@ -2,7 +2,23 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Allt folk och alla soldater åt åtta håll (F36, första delen)
+
+Aron såg provet och gick längre än domen: "Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" och "bry dig inte om kostnaden utan gör det som blir bäst." Alla 94 figurer i båda lägren har nu fem vyer, och speglade blir det åtta håll. Växeln `--riktningar` och provets egen lilla atlas är borta: det finns ett sätt. Bild: `docs/stilprov/f36-folket.jpg`.
+
+- **Var och en vrids ett åttondels varv i taget** när hen svänger, från den vy hen är i till nästa, så att ingen byter bild i ett hopp. Rörelserna räknas ut ur sidovyn och framvyn ihop (`art/people/halvprofil.py`), så en ny rörelse får sina sneda vyer av sig själv.
+- **Soldaterna vrids också i strid:** ansats, slag, träff och parering, och slangbellan siktar åt det håll stenen flyger.
+- **Räfsan hoppar inte längre.** Rakt framifrån och bakifrån ligger den på axeln när soldaten går och hålls i båda händerna när hen slåss, som från sidan. Det var de gamla vyerna som ritades om.
+- **Arbetet vid huset är kvar i sidovy.** Den som kommer gående snett vrider sig ett steg i taget till sidan och börjar arbeta först när hen står rätt, i stället för att slå om mitt i steget.
+- **De som sitter på ett ekipage** (förare, ryttare, cyklister) vrids snett med det. Händerna följer styret och ratten. Tomtarna på julafton och mannen som jagar sin hatt har också fått vyerna.
+
+**Vad det kostar.** Bilderna tar 524 MB mot 486 i en stor match, och rörelserna 24 MB till i minnet. Ritade ting per bildruta är desamma, och första bilden kommer lika fort.
+
+**Kvar:** djuren har fortfarande tre vyer. De kommer i andra delen.
+
 ## 2026-12-25: Åtta riktningar för folket, ett prov (F33, tredje delen)
+
+*Provets växel och atlas är borta sedan F36 (avsnittet ovanför).*
 
 Aron frågade: "Skulle vi tjäna på att till och med ha 8 riktningar på alla enheter? Är det konventionellt i denna typen av spel?" Ja, det är det vanliga i äldre strategispel, och Knights and Merchants ritar sina figurer åt åtta håll. Hos oss har reglerna redan åtta riktningar, men folket är ritat i tre vyer (sidan, framifrån och bakifrån), och den som går snett visas från sidan.
 
@@ -174,6 +190,19 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Tyst med flit:** gräset som viker undan, haren, rådjuren, svalorna, avsatser och stigar som trampas. De säger inget man har nytta av.
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
+
+## Arons beslut 25 december 2026: allt som går får sneda vyer (F36)
+
+Aron såg ekipagen vridas genom svängen ("Tycker nya svängarna ser bra ut") och provet där en bärare och en räfsa går med fem vyer i stället för tre. Den styrande sessionen föreslog först sneda vyer bara för soldater och bärare, där vinsten per figur är störst. Aron invände: "Resten av folket, lämnar dom ändå sina byggnader för att dricka kaffe, äta etc? Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" Det stämmer: det övriga folket är vänt snett 28 procent av tiden, och på en gårdsstig går bagaren bredvid bäraren. Om kostnaden sade han: "bry dig inte om kostnaden utan gör det som blir bäst."
+
+Det gäller nu:
+
+- **Allt som går vänder sig lika.** Allt folk och alla soldater i båda lägren får vyerna snett framifrån och snett bakifrån för att gå, bära och stå still. Soldaterna får dem också i strid, där hållet betyder något i reglerna (flank och rygg).
+- **Arbetet på en fast plats** vid huset lämnas med de vyer det har.
+- **Djuren** (Sixten, Major, förbanden med djur, gårdens djur) får samma sneda vyer, så att de inte är de enda som byter bild i ett hopp.
+- Växeln `--riktningar` från provet tas bort när det är klart: det finns bara ett sätt.
+
+Lärdomen för den som rekommenderar: när valet står mellan varianter ska den bästa föreslås, inte den billigaste. Steget är F36 i planen.
 
 ## Arons beslut 25 december 2026: foten har inget tak, och dörrar och fönster ses över (F35)
 
