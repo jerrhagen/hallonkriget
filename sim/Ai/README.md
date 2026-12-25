@@ -26,6 +26,8 @@ Datorspelaren (`GameState.Computer.cs`, `GameState.Production.cs`) tänker en g�
 
 Efter en ändring av siffrorna: kör `sim.cli -- dator 1000 normal` (också med `--bara-bodarna` och `--snabb`), `dator 400 svar normal`, `startplatser hallonbacken 400 --minuter=180 --forlopp` och `uppdrag`. Titta också på vad som händer sent: med fyra gårdar avgörs matchen efter minut 60, och ett läger som är jämnt vid minut 50 behöver inte vara det då.
 
+**Nybörjaren** (`AdvicePlayer`) är ingen motståndare utan ett mått: den gör det rådgivaren säger, ett råd i taget och i en nybörjares takt, och bara det. `sim.cli -- nyborjare 200 normal --karta=slatten` låter den möta datorn. Den ska vinna minst en match av tre på normal och två av tre på lätt, och folket ska stå i snåret innan grannens klocka har gått mer än ett par minuter. Ändras råden, svårighetsgraderna eller snåret: kör den på alla fyra kartorna.
+
 Kommandot `ComputerTakeover` lämnar över en människas gård till datorn mitt i matchen (multiplayer, när någon tappat kontakten). Husen som redan står räknas av mot byggordningen. Så görs det också i en snabbstartad match (`sim/GameState.QuickStart.cs`).
 
 Se docs/designdokument.md (Datorspelaren).
