@@ -1,3 +1,4 @@
+using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Campaign;
 using Hallonkriget.Sim.Commands;
@@ -207,6 +208,25 @@ public class LessonTests
         farm.State.Run(1);
         Assert.True(advice.IsFollowed(farm.State, 0));
         Assert.Contains(Of("gassen"), l => l.Choose == rake);
+    }
+
+    /// <summary>
+    /// Den som lät handlaren turas om har redan bett om verktyg och kaffe. I sjätte speltestet sade både Sixten och Major "välj
+    /// verktyg mot ved" två gånger till efter det.
+    /// </summary>
+    [Fact]
+    public void AShopThatTakesTurnsBuysWhatTheAdviceAsksFor()
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        Lesson Buy(string good) => new(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Köp.", Choose: TestData.Game.GoodIndex(good));
+        for (int x = 0; x < 30; x++) farm.State.Map.SetTerrain(new TilePoint(x, 2), Terrain.Road);
+        var shop = farm.PlaceDone("lanthandeln", 10, 3);
+        Assert.False(Buy("verktyg").IsFollowed(farm.State, 0));
+        farm.State.Give(CommandType.SelectRecipe, shop.Id, Building.InTurn);
+        farm.State.Run(1);
+        Assert.True(Buy("verktyg").IsFollowed(farm.State, 0));
+        Assert.True(Buy("kaffe").IsFollowed(farm.State, 0));
+        Assert.False(Buy("bensin").IsFollowed(farm.State, 0));
     }
 
     /// <summary>Den som har låtit smedjan turas om har gjort det rådet bad om, fast ingen högaffel är klar än.</summary>
