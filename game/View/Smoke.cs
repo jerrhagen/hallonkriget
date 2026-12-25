@@ -16,7 +16,7 @@ public readonly record struct Fire(float Size, float Soot)
 {
     public static readonly Fire Hearth = new(1, 0);
 
-    /// <summary>Kvarnar och kojor eldar lite, bagarugnen mycket med torr ved, och ur smedjan och rökeriet kommer det svart.</summary>
+    /// <summary>I kojorna eldas det lite, i bagarugnen mycket och med torr ved, och ur smedjan och rökeriet kommer det sotigt.</summary>
     public static Fire In(string building) => building switch
     {
         "skogshuggarkojan" or "stickstugan" => new(0.82f, 0.05f),
@@ -126,7 +126,8 @@ public partial class Smoke : Node2D
             p.At += new Vector2(push * Carries * Mathf.SmoothStep(-0.05f, 0.22f, p.Age) + idle, -Mathf.Lerp(Rises, Slows, Mathf.Sqrt(p.Age)) * (1 - 0.40f * blows) * (1 - 0.25f * rain)) * seconds;
             _puffs[i] = p;
         }
-        if (Burning && (_next += seconds / Life * Count) >= 1)
+        // Vinden drar isär pelaren. Då kommer puffarna tätare, så att den ändå hänger ihop.
+        if (Burning && (_next += seconds / Life * Count * (1 + 0.8f * blows)) >= 1)
         {
             _next %= 1;
             _puffs.Add(new Puff { Number = _number = (_number + 1) % 64 });
