@@ -50,14 +50,14 @@ def render(jobs: list[tuple[str, str, int]]) -> dict[str, Image.Image]:
 
 
 def main() -> None:
-    from terrain import mark, stigar, terrang, terrass
+    from terrain import husfot, mark, stigar, terrang
 
     SVG.mkdir(parents=True, exist_ok=True)
     textures = {**mark.build(), "mark_jord": stigar.jord()}
-    strips = terrass.build()
+    grund = husfot.build()
     # Texturerna behövs bara i den storlek shadern läser: bruset i 1×, pigmentet i 2×.
     jobs = [(n, svg, 1 if n == "mark_brus" else 2) for n, svg in textures.items()]
-    jobs += [(n, svg, 2) for n, svg in strips.items()]
+    jobs += [(n, svg, 2) for n, svg in grund.items()]
     for sheet in terrang.sheets().values():
         jobs += [(s.name, s.canvas.to_svg(), 2) for s in sheet.sprites]
     for name, svg, _ in jobs:
@@ -67,9 +67,9 @@ def main() -> None:
     for name in textures:
         suffix = "" if name == "mark_brus" else "@2x"
         images[name].convert("RGB").save(OUT / f"{name}{suffix}.png", optimize=True)
-    # Avsatsens remsor: muren och slänten täcker, gräskanten är genomskinlig.
-    for name in strips:
-        (images[name] if name == "terrass_kant" else images[name].convert("RGB")).save(OUT / f"{name}@2x.png", optimize=True)
+    for name in grund:
+        images[name].save(OUT / f"{name}@2x.png", optimize=True)
+    (OUT / "husfot.json").write_text(json.dumps(husfot.MATT, indent=1) + "\n", encoding="utf-8", newline="\n")
     pack(images)
 
 

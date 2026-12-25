@@ -78,13 +78,6 @@ public partial class GroundView : Node2D
         for (int i = 0; i < _chunks.Length; i++) AddChild(_chunks[i] = new Node2D { Name = $"Bit_{i % _cw}_{i / _cw}" });
     }
 
-    /// <summary>Höjderna har ändrats: ytan flyttas där, och skuggningen görs om. Bitarna ovanpå byggs om av Rebuild, för rutorna som rördes.</summary>
-    public void Reshape()
-    {
-        _relief.Reshape((ArrayMesh)_painting.Mesh, Margin);
-        _heights.Update(_relief.HeightImage());
-    }
-
     /// <summary>Bygger om de bitar som har en ändrad ruta, eller en ändrad granne. Är de många syns de först när Show har räknat dem.</summary>
     public void Rebuild(IEnumerable<TilePoint> changed)
     {

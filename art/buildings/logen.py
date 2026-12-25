@@ -35,7 +35,8 @@ def draw(faction: str, frame: bool):
     for i, (u, v) in enumerate(((20, 88), (42, 92), (196, 90))):
         props.pot_lid(c, *front.at(u, v), s=0.85 + 0.08 * (i % 2))
     ramp = [(156, y + 5), (228, y + 5), (238, y + 26), (146, y + 27)]
-    c.wash(ramp, "jord_mork", opacity=0.7, wet=0.9, solid=False)
+    with c.bit("mark"):
+        c.wash(ramp, "jord_mork", opacity=0.7, wet=0.9, solid=False)
     for x, dy in ((150, 10), (147, 22), (232, 9), (237, 21)):
         props.stone(c, x, y + dy, s=0.85)
     props.tool(c, 292, y + 8, kind="rafsa", h=62, lean=7)

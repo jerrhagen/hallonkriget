@@ -1,4 +1,5 @@
-// Ett färdigt hus. Fönstren målas om till tända när någon har ljus därinne: rutan, som är blå i bilden, lyser gult, och
+// Ett färdigt hus, sakerna på tomten och stenfoten (HouseStand). CUSTOM0 är var i husets hela bild punkten sitter, från övre
+// vänstra hörnet i världspixlar, hur högt över sin fot den är, och var i sidled den är, som i solsida. Fönstren målas om till tända när någon har ljus därinne: rutan, som är blå i bilden, lyser gult, och
 // gardinen och spröjsen får ljuset bakom sig. Skenet lägger sig på väggen runt om.
 shader_type canvas_item;
 render_mode unshaded;
@@ -11,20 +12,20 @@ uniform float tant[FLEST];   // hur tänt vart och ett är, 0 till 1
 uniform int antal = 0;
 
 varying vec4 ton;
-varying vec2 har;
+varying vec4 plats;
 varying float moln;
 
 void vertex() {
 	ton = COLOR;
-	har = UV / TEXTURE_PIXEL_SIZE * 0.5;
+	plats = CUSTOM0;
 	moln = moln_i((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy);
 }
 
 void fragment() {
 	vec4 col = texture(TEXTURE, UV);
-	vec2 matt = 0.5 / TEXTURE_PIXEL_SIZE;
+	vec2 har = plats.xy;
 	vec3 malad = col.rgb * ton.rgb;
-	vec3 ute = staende(malad, (har.x / matt.x - 0.5) * 1.5, matt.y - har.y - 40.0, moln);
+	vec3 ute = staende(malad, plats.w, plats.z, moln);
 	float sken = 0.0;
 	for (int i = 0; i < antal; i++) {
 		if (tant[i] <= 0.0) continue;
@@ -45,5 +46,5 @@ void fragment() {
 		ute = mix(ute, lyst, inne);
 	}
 	ute += malad * vec3(0.95, 0.62, 0.26) * min(sken, 1.0) * 0.55;
-	COLOR = vec4(ute, dorrjord(col.a, har.x, matt.y - har.y) * ton.a);
+	COLOR = vec4(ute, col.a * ton.a);
 }

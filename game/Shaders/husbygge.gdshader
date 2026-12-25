@@ -1,4 +1,6 @@
-// Ett hus som byggs eller rivs. TEXTURE är stommen, fardig det färdiga huset och tid tidkartan (art/kit/liv.py):
+// Ett hus som byggs eller rivs. Stommen, det färdiga huset och tidkartan ligger i var sitt ark, och för varje ark säger _ark var
+// huset ligger (vänster, överkant, bredd, höjd) och _vid var det hör hemma i husets hela bild, i världspixlar. CUSTOM0 är var i
+// den bilden punkten sitter (HouseStand). Tidkartan (art/kit/liv.py):
 // rött när bjälken reses, grönt när det råa huset syns, blått när bildpunkten är färdig, alfa under ett är golvet.
 // skeden[0..7] är hur långt vart och ett av skedena har kommit, 0 till 1.
 shader_type canvas_item;
@@ -6,16 +8,32 @@ render_mode unshaded;
 
 #include "dygn.gdshaderinc"
 
+uniform sampler2D stomme : filter_linear_mipmap;
+uniform vec4 stomme_ark;
+uniform vec2 stomme_vid;
 uniform sampler2D fardig : filter_linear_mipmap;
+uniform vec4 fardig_ark;
+uniform vec2 fardig_vid;
 uniform sampler2D tid : filter_nearest;
+uniform vec4 tid_ark;
+uniform vec2 tid_vid;
+uniform float golv = 1.0; // marken innanför väggarna, som läggs när grunden är klar
 uniform float skeden[8];
 uniform vec3 virke = vec3(0.90, 0.76, 0.55);
 uniform vec3 vagg = vec3(0.86, 0.72, 0.51); // slät vägg bakom en sak som inte har ställts dit än
 
 varying vec4 ton;
+varying vec4 plats;
 
 void vertex() {
 	ton = COLOR;
+	plats = CUSTOM0;
+}
+
+// Var i ett ark punkten ligger, och om den är inom husets del av det: i arket ligger andra saker intill.
+vec3 hitta(vec4 ark, vec2 vid, float skala, vec2 matt) {
+	vec2 q = plats.xy - vid;
+	return vec3((ark.xy + clamp(q, vec2(0.0), ark.zw)) * skala / matt, step(0.0, min(min(q.x, q.y), min(ark.z - q.x, ark.w - q.y))));
 }
 
 bool framme(float tal, int forsta, float langd) {
@@ -30,25 +48,26 @@ vec4 over(vec4 under, vec4 pa) {
 }
 
 void fragment() {
-	vec4 t = floor(texture(tid, UV) * 255.0 + 0.5);
-	vec4 stomme = texture(TEXTURE, UV);
-	vec4 hus = texture(fardig, UV);
-	hus.a = dorrjord(hus.a, UV.x * 0.5 / TEXTURE_PIXEL_SIZE.x, (1.0 - UV.y) * 0.5 / TEXTURE_PIXEL_SIZE.y);
+	vec3 var_t = hitta(tid_ark, tid_vid, 1.0, vec2(textureSize(tid, 0)));
+	vec3 var_b = hitta(stomme_ark, stomme_vid, 2.0, vec2(textureSize(stomme, 0)));
+	vec3 var_h = hitta(fardig_ark, fardig_vid, 2.0, vec2(textureSize(fardig, 0)));
+	vec4 t = floor(texture(tid, var_t.xy) * var_t.z * 255.0 + 0.5);
+	vec4 bar = texture(stomme, var_b.xy) * var_b.z;
+	vec4 hus = texture(fardig, var_h.xy) * var_h.z;
 	vec4 col = vec4(0.0);
-	float mark = smoothstep(0.0, 0.35, skeden[0]);
-	if (t.a < 230.0) {
+	if (t.a > 0.0 && t.a < 230.0) {
 		// Avbanad jord, lite fläckig
-		float flack = sin(UV.x * 61.0 + 3.0 * sin(UV.y * 47.0)) * sin(UV.y * 83.0 + UV.x * 19.0);
-		col = vec4(vec3(0.60, 0.49, 0.35) * (1.0 + 0.025 * flack), mark);
+		float flack = sin(plats.x * 0.22 + 3.0 * sin(plats.y * 0.17)) * sin(plats.y * 0.30 + plats.x * 0.07);
+		col = vec4(vec3(0.60, 0.49, 0.35) * (1.0 + 0.025 * flack), golv);
 	}
 	if (t.r > 0.0) {
 		// Takstolarna som sticker upp bakom nocken försvinner när taket är lagt
-		stomme.a *= t.r > 160.0 ? 1.0 - smoothstep(0.0, 0.5, skeden[6]) : 1.0;
-		if (framme(t.r, 0, 80.0)) col = over(col, stomme);
+		bar.a *= t.r > 160.0 ? 1.0 - smoothstep(0.0, 0.5, skeden[6]) : 1.0;
+		if (framme(t.r, 0, 80.0)) col = over(col, bar);
 	} else {
 		// Golvets egen färg kommer fram först när bjälkarna ligger där, annars syns deras avtryck
-		float fram = t.a < 230.0 ? smoothstep(0.1, 0.4, skeden[1]) : mark;
-		col = over(col, vec4(stomme.rgb, stomme.a * fram));
+		float fram = t.a < 230.0 ? smoothstep(0.1, 0.4, skeden[1]) : golv;
+		col = over(col, vec4(bar.rgb, bar.a * fram));
 	}
 	if (t.g > 0.0) {
 		float k = floor((t.g - 1.0) / 84.0);

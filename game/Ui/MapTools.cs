@@ -183,7 +183,7 @@ public sealed class MapTools
             if (State.Map.IsTrodden(tile)) return "Det går bra, men stigen under huset försvinner.";
             if (IsStaked(tile)) return "Det går bra, men stigen som ska trampas här bryts.";
         }
-        return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna jämnar marken först." : "";
+        return State.Unevenness(def, origin) > TerrainRules.EvenEnough ? "Det går bra. Hantlangarna lägger grunden först." : "";
     }
 
     /// <summary>Är rutan utstakad för en stig, också en som är dragen i paus?</summary>

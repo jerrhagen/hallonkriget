@@ -66,14 +66,15 @@ def draw(faction: str, frame: bool):
     house.render(c)
     if frame:
         # Klockans plats på nocken är redan byggd
-        nx, ny = house.ridge(0.3)
-        for a in (-11, 11):
-            ribbon(c, [(nx + a, ny + 4), (nx + a, ny - 27)], 4.2, "nytt_tra", ink=1.0)
-        ribbon(c, [(nx - 15, ny - 26), (nx + 1, ny - 43), (nx + 16, ny - 26)], 4.0, "nytt_tra", ink=1.0)
-        ribbon(c, [(nx - 14, ny - 26), (nx + 14, ny - 26)], 4.0, "nytt_tra", ink=1.0)
+        with c.pa(house.front()):
+            nx, ny = house.ridge(0.3)
+            for a in (-11, 11):
+                ribbon(c, [(nx + a, ny + 4), (nx + a, ny - 27)], 4.2, "nytt_tra", ink=1.0)
+            ribbon(c, [(nx - 15, ny - 26), (nx + 1, ny - 43), (nx + 16, ny - 26)], 4.0, "nytt_tra", ink=1.0)
+            ribbon(c, [(nx - 14, ny - 26), (nx + 14, ny - 26)], 4.0, "nytt_tra", ink=1.0)
         site_clutter(c)
         return c
-    with c.skede(liv.SKORSTEN, 0.9):
+    with c.pa(house.front()), c.skede(liv.SKORSTEN, 0.9):
         bell_turret(c, *house.ridge(0.3), w=27, h=31, roof="tegel" if c.torpet else "skiffer")
     front = house.front()
     _pegs(c, front, 53, 130, 55)

@@ -784,7 +784,7 @@ class ArchHall(House):
     def draw(self, c: Sheet) -> "ArchHall":
         self._bind(c)
         d, o = self.d, self.overhang
-        with c.own_rng(self.seed, self.x, self.y):
+        with c.husbit(self), c.own_rng(self.seed, self.x, self.y):
             r = c.rng
             self._shadow(c)
             self._foundation(c)

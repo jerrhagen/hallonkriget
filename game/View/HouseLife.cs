@@ -7,13 +7,14 @@ namespace Hallonkriget.Game.View;
 /// <summary>
 /// Livet i ett färdigt hus: de rörliga delarna (HousePart), det som sprutar, ångar och surrar, dörren som öppnas när
 /// någon går in eller ut, och luckorna och lakanet när huset är taget. Allt som hör till arbetet står still när ingen
-/// arbetar. Nodens läge är framväggens fot, strax framför husets bild.
+/// arbetar. Nodens läge är där huset sorteras (HouseStand.Front), strax framför husets bild.
 /// </summary>
 public partial class HouseLife : Node2D
 {
     private const float DoorTime = 0.9f;
 
     private readonly HouseArt _art;
+    private readonly HouseStand _stand;
     private readonly WorldView _world;
     private readonly Vector2 _corner;
     private readonly List<HousePart> _parts = new();
@@ -28,26 +29,26 @@ public partial class HouseLife : Node2D
     private bool _taken;
 
     /// <summary>corner är husets nedre vänstra hörn i världen.</summary>
-    public HouseLife(HouseArt art, WorldView world, Vector2 corner, string faction, int seed)
+    public HouseLife(HouseArt art, HouseStand stand, WorldView world, Vector2 corner, string faction, int seed)
     {
-        (_art, _world, _corner, _faction) = (art, world, corner, faction);
-        Position = new Vector2(0, -art.Foot + 0.3f);
+        (_art, _stand, _world, _corner, _faction) = (art, stand, world, corner, faction);
+        Position = new Vector2(0, stand.Front + 0.3f);
         _random.Seed = (ulong)seed;
         _phase = _random.Randf();
         _clock = _phase * 10;
         _waited = -_phase / Klippdocka.Fps;
         foreach (var p in art.Parts)
         {
-            var part = new HousePart(p, art.PartSheet, Position, _phase + _parts.Count * 0.37f);
+            var part = new HousePart(p, art.PartSheet, Position + new Vector2(0, stand.Up(p.Bit, p.Pivot)), _phase + _parts.Count * 0.37f);
             _parts.Add(part);
             AddChild(part);
         }
         _next = new float[art.Sources.Length];
         for (int i = 0; i < _next.Length; i++) _next[i] = _random.Randf();
-        foreach (var (kind, at, _) in art.Sources)
+        foreach (var (kind, at, _, bit) in art.Sources)
         {
             if (kind is not ("flugor" or "bin" or "fjaril")) continue;
-            var swarm = new Swarm(kind, seed) { Position = at - Position };
+            var swarm = new Swarm(kind, seed) { Position = stand.Seen(bit, at) - Position };
             _swarms.Add(swarm);
             AddChild(swarm);
         }
@@ -56,12 +57,12 @@ public partial class HouseLife : Node2D
         {
             var w = art.Shapes[0].Windows[^1];
             AddChild(_spider = LifeArt.Node(LifeArt.Get("spindel")));
-            _spider.Position = new Vector2(w.Position.X + w.Size.X * 0.74f, w.Position.Y) - Position;
+            _spider.Position = stand.Seen(art.Shapes[0].Bit, new Vector2(w.Position.X + w.Size.X * 0.74f, w.Position.Y)) - Position;
         }
     }
 
-    /// <summary>Delen med namnet under punkten, räknad från husets nedre vänstra hörn.</summary>
-    public HousePart? PartAt(string name, Vector2 at, float reach) => _taken ? null : _parts.Find(p => p.Spec.Name == name && p.Spec.Place.Grow(reach).HasPoint(at));
+    /// <summary>Delen med namnet under punkten i bild, räknad från husets nedre vänstra hörn.</summary>
+    public HousePart? PartAt(string name, Vector2 at, float reach) => _taken ? null : _parts.Find(p => p.Spec.Name == name && p.Spec.Place.Grow(reach).HasPoint(at + new Vector2(0, _stand.Up(p.Spec.Bit, p.Spec.Pivot))));
 
     /// <summary>Delen med namnet, var den än sitter på huset.</summary>
     public HousePart? Part(string name) => _taken ? null : _parts.Find(p => p.Spec.Name == name);
@@ -75,13 +76,13 @@ public partial class HouseLife : Node2D
         return shut;
     }
 
-    /// <summary>Var dörren är, i världen: tröskelns mitt.</summary>
-    public Vector2? Door
+    /// <summary>Marken vid dörren, i världen, och hur högt över den tröskeln är.</summary>
+    public (Vector2 At, float Up)? Door
     {
         get
         {
             foreach (var p in _art.Parts)
-                if (p.IsDoor) return _corner + new Vector2(p.Pivot.X + p.Width / 2, p.Pivot.Y);
+                if (p.IsDoor && new Vector2(p.Pivot.X + p.Width / 2, p.Pivot.Y) is var at) return (_corner + at, _stand.Up(p.Bit, at) - _stand.Ground(at));
             return null;
         }
     }
@@ -115,14 +116,14 @@ public partial class HouseLife : Node2D
             for (int side = 0; side < 2; side++)
             {
                 var half = LifeArt.Node(leaf);
-                half.Position = new Vector2(side == 0 ? w.Position.X - 1 : w.End.X + 1, w.End.Y + 1) - Position;
+                half.Position = _stand.Seen(shape.Bit, new Vector2(side == 0 ? w.Position.X - 1 : w.End.X + 1, w.End.Y + 1)) - Position;
                 half.SetMeta("full", new Vector2((w.Size.X / 2 + 1.2f) / 12 * (side == 0 ? 1 : -1), (w.Size.Y * 0.84f + 2) / 30) * half.Scale);
                 node.AddChild(half);
             }
             if (sheet) continue;
             sheet = true;
             var hung = LifeArt.Node(LifeArt.Get("lakan"));
-            hung.Position = new Vector2(w.GetCenter().X, w.End.Y - 4) - Position;
+            hung.Position = _stand.Seen(shape.Bit, new Vector2(w.GetCenter().X, w.End.Y - 4)) - Position;
             hung.SetMeta("full", hung.Scale);
             node.AddChild(hung);
         }
@@ -148,10 +149,10 @@ public partial class HouseLife : Node2D
         SwingShutters(seconds);
         for (int i = 0; i < _next.Length; i++)
         {
-            var (kind, at, when) = _art.Sources[i];
+            var (kind, at, when, bit) = _art.Sources[i];
             if ((_next[i] -= seconds) > 0) continue;
             bool on = when switch { "arbete" => working, "eld" => fire, "bord" => table, _ => !_taken };
-            _next[i] = on ? Emit(kind, at, wind) : 0.4f;
+            _next[i] = on ? Emit(kind, at, bit, wind) : 0.4f;
         }
     }
 
@@ -179,11 +180,11 @@ public partial class HouseLife : Node2D
     }
 
     /// <summary>Släpper iväg det källan ger och svarar hur länge det är till nästa gång.</summary>
-    private float Emit(string kind, Vector2 at, float wind)
+    private float Emit(string kind, Vector2 at, int bit, float wind)
     {
         // Effekterna räknar från marken framför huset och uppåt
         var ground = new Vector2(_corner.X + at.X, Mathf.Max(_corner.Y + at.Y, _corner.Y - _art.Foot + 6));
-        float height = ground.Y - (_corner.Y + at.Y);
+        float height = ground.Y - (_corner.Y + at.Y) + _stand.Up(bit, at) - _stand.Ground(ground - _corner);
         switch (kind)
         {
             case "span":
@@ -193,10 +194,10 @@ public partial class HouseLife : Node2D
                 _world.Effects.Chips(ground, height, _random.Randf() < 0.5f ? -1 : 1, 3);
                 return 1.17f;
             case "gnistor":
-                _world.Life.Critters.Sparks(_corner + at, 3 + (int)(_random.Randf() * 5));
+                _world.Life.Critters.Sparks(_corner + _stand.Seen(bit, at), 3 + (int)(_random.Randf() * 5));
                 return _random.RandfRange(0.7f, 1.6f);
             case "svets":
-                _world.Life.Critters.Sparks(_corner + at, 5);
+                _world.Life.Critters.Sparks(_corner + _stand.Seen(bit, at), 5);
                 return _random.Randf() < 0.75f ? 0.09f : _random.RandfRange(1.2f, 2.6f);
             case "anga":
                 _world.Effects.Steam(ground, height);

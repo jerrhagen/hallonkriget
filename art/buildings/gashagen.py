@@ -37,7 +37,7 @@ def draw(faction: str, frame: bool):
         props.sack(c, 148, y - 80, s=0.85)
         props.pan(c, 150, y - 40, r=6)
         fjadrar(c, ((140, y - 28), (38, y - 60), (158, y - 14), (196, y - 60), (132, y - 60)))
-        with c.own_rng("sad"):
+        with c.bit("mark"), c.own_rng("sad"):
             for _ in range(24):
                 c.dot(c.rng.gauss(172, 12), c.rng.gauss(y - 44, 5), 0.9, color="halmgult_ljus", opacity=1)
     stangsel(c, fr, br, "ris", 22)

@@ -32,6 +32,8 @@ public sealed partial class MapOverlay : Node2D
         ZIndex = 50;
         Material = Daylight.Untouched;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        // Stenen i husens grund är en rad som går runt
+        TextureRepeat = TextureRepeatEnum.Enabled;
     }
 
     // Gruppen går och spelet ändras under pekaren, så lagret ritas om varje bildruta när det behövs.
@@ -236,15 +238,26 @@ public sealed partial class MapOverlay : Node2D
         if (Alarms.Danger(_hud, b) is not { } danger) return;
         float share = Mathf.Min(1, danger.Ticks / (float)danger.Limit);
         var box = new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(6);
-        var corners = OnGround(box);
-        var around = new[] { corners[0], corners[1], corners[2], corners[3], corners[0] };
-        DrawPolyline(around, new Color(Bad, 0.35f), Pen(3));
-        float left = share * (box.Size.X + box.Size.Y) * 2;
-        for (int i = 0; i < 4 && left > 0; i++)
+        // Ruta för ruta, så att ramen följer marken i en backe
+        var around = new List<Vector2>();
+        void Side(Vector2 from, Vector2 to, int tiles)
         {
-            float side = around[i].DistanceTo(around[i + 1]);
-            DrawLine(around[i], around[i].MoveToward(around[i + 1], left), Bad, Pen(4.5f));
-            left -= side;
+            for (int i = 0; i < tiles; i++) around.Add(Lay.Point(from.Lerp(to, i / (float)tiles)));
+        }
+        var (left, right) = (new Vector2(box.Position.X, box.End.Y), new Vector2(box.End.X, box.Position.Y));
+        Side(box.Position, right, b.Def.Width);
+        Side(right, box.End, b.Def.Height);
+        Side(box.End, left, b.Def.Width);
+        Side(left, box.Position, b.Def.Height);
+        around.Add(around[0]);
+        DrawPolyline(around.ToArray(), new Color(Bad, 0.35f), Pen(3));
+        float whole = 0;
+        for (int i = 0; i + 1 < around.Count; i++) whole += around[i].DistanceTo(around[i + 1]);
+        float rest = share * whole;
+        for (int i = 0; i + 1 < around.Count && rest > 0; i++)
+        {
+            DrawLine(around[i], around[i].MoveToward(around[i + 1], rest), Bad, Pen(4.5f));
+            rest -= around[i].DistanceTo(around[i + 1]);
         }
     }
 
@@ -372,7 +385,17 @@ public sealed partial class MapOverlay : Node2D
             if (_hud.Tools.CanLayPath(door)) DrawDoor(Lay.Point(WorldView.TileCenter(door)));
     }
 
-    /// <summary>Husets bild, genomskinlig. Bredden och underkanten är fotavtryckets.</summary>
+    private readonly Dictionary<(int Def, TilePoint Origin), HouseGhost> _ghosts = new();
+
+    /// <summary>De senaste husen som visats ligger kvar: det som väntar i paus, och det man håller i.</summary>
+    private HouseGhost GhostOf(BuildingDef def, TilePoint origin, HouseArt art)
+    {
+        if (_ghosts.TryGetValue((def.Index, origin), out var known)) return known;
+        if (_ghosts.Count > _hud.Waiting.Houses.Count() + 8) _ghosts.Clear();
+        return _ghosts[(def.Index, origin)] = new HouseGhost(art, origin.CornerOf(def.Height));
+    }
+
+    /// <summary>Huset, genomskinligt, på sin grund som det kommer att stå.</summary>
     private void DrawHouse(BuildingDef def, TilePoint origin, Color tone)
     {
         if (def.IsWall)
@@ -381,12 +404,7 @@ public sealed partial class MapOverlay : Node2D
             DrawTextureRectRegion(s.Texture, new Rect2(Lay.Point(WorldView.TileCenter(origin)) - s.Foot, s.Size), s.Region, tone);
             return;
         }
-        string art = Icons.House(def, _hud.Faction) ?? $"res://art/buildings/byggplats_{def.Width}x{def.Height}.png";
-        var texture = ResourceLoader.Exists(art) ? HouseArt.Whole(art) : null;
-        if (texture is null) return;
-        float width = def.Width * T, height = width * texture.GetHeight() / texture.GetWidth();
-        // Som det färdiga huset: foten står på marken i fotavtryckets nedre vänstra hörn.
-        var foot = Lay.Point(origin.CornerOf(def.Height));
-        DrawTextureRect(texture, new Rect2(foot.X, foot.Y - height, width, height), false, tone);
+        if (HouseArt.Find(def.Id, _hud.Faction == Sim.Faction.Torpet ? "torpet" : "storgarden", def.Width) is { } art) GhostOf(def, origin, art).Draw(this, tone);
+        else if (HouseArt.Site(def.Width) is { } site) DrawTextureRect(site, new Rect2(Lay.Point(origin.CornerOf(def.Height)) - new Vector2(0, def.Height * T), new Vector2(def.Width, def.Height) * T), false, tone);
     }
 }

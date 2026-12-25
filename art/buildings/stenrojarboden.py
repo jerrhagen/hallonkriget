@@ -47,22 +47,25 @@ def draw(faction: str, frame: bool):
     hut.render(c)
     apex, feet = (97, 13), ((116, b - 54), (78, b - 27), (116, b - 24))
     wood = "nytt_tra" if frame else c.f.raw if c.torpet else "#c9a878"
+    stativ = (74, b - 27), (118, b - 24)
     if frame:
-        _legs(c, apex, feet, wood)
+        with c.bit("sak", *stativ, namn="stativ"):
+            _legs(c, apex, feet, wood)
         site_clutter(c)
         return c
-    _legs(c, apex, feet[:1], wood)
-    # Blocket hänger i kedjan, en bit över marken
-    c.glaze(ellipse_points(102, b - 31, 17, 5, n=14), "skugga", opacity=0.5, blur=2.5)
-    with c.part("block", (apex[0], apex[1] + 15), "pendel", grader=2.4):
-        _links(c, (apex[0], apex[1] + 15), (100, b - 81))
-        boulder(c, 100, b - 41, r=17.5, moss=c.torpet)
-        for q in ([(100, b - 82), (92, b - 62), (89, b - 43)], [(100, b - 82), (108, b - 62), (110, b - 43)]):
-            c.ink(q, width=1.9, color="#4a5154", opacity=1)
-    c.fill([(93, 20), (101, 20), (102, 31), (92, 31)], "#8d6f49", width=1.0)
-    c.ink(ellipse_points(97, 25.5, 2.4, 2.6, n=9), width=1.0, closed=True)
-    _legs(c, apex, feet[1:], wood)
-    c.ink([(91, 16), (97, 19), (103, 15)], width=2.8, color="#7d5c30", opacity=1)
+    with c.bit("sak", *stativ, namn="stativ"):
+        _legs(c, apex, feet[:1], wood)
+        # Blocket hänger i kedjan, en bit över marken
+        c.glaze(ellipse_points(102, b - 31, 17, 5, n=14), "skugga", opacity=0.5, blur=2.5)
+        with c.part("block", (apex[0], apex[1] + 15), "pendel", grader=2.4):
+            _links(c, (apex[0], apex[1] + 15), (100, b - 81))
+            boulder(c, 100, b - 41, r=17.5, moss=c.torpet)
+            for q in ([(100, b - 82), (92, b - 62), (89, b - 43)], [(100, b - 82), (108, b - 62), (110, b - 43)]):
+                c.ink(q, width=1.9, color="#4a5154", opacity=1)
+        c.fill([(93, 20), (101, 20), (102, 31), (92, 31)], "#8d6f49", width=1.0)
+        c.ink(ellipse_points(97, 25.5, 2.4, 2.6, n=9), width=1.0, closed=True)
+        _legs(c, apex, feet[1:], wood)
+        c.ink([(91, 16), (97, 19), (103, 15)], width=2.8, color="#7d5c30", opacity=1)
     # Stenen som redan är uppbruten
     pick(c, 13, y + 4, s=0.95, h=36)
     sledge(c, 36, b - 9, s=0.86)
