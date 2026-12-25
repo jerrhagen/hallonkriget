@@ -77,7 +77,7 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
                 var r = new TileRandom(p.Id, now, 120 + TerrainProps.Salt);
                 Tread(TileCenter(p.Tile) + new Vector2(r.Range(-50, 50), r.Range(-40, 40)), Vector2.Right.Rotated(r.Range(-1.4f, 1.4f)), Struggle * 6, now);
             }
-            if (State.Data.Units[p.Unit].Vehicle) continue;
+            if (Wagon.Of(State.Data.Units[p.Unit].Id) is not null) continue;
             var at = PersonView.StandsAt(p);
             // Den som inte har rört sig alls är de flesta
             if (_at.TryGetValue(p.Id, out var last) && last == at) continue;
@@ -175,6 +175,9 @@ public partial class Traces : Node2D, Lay.IDrawsWholeMap
             Down = false;
             if (done) _all._ruts.Remove(this);
         }
+
+        /// <summary>Ekipaget finns inte längre, och kanske inte marken heller.</summary>
+        public void Forget() => _all._ruts.Remove(this);
 
         private void Put(Vector2 near, Vector2 far, Vector2 way, float gone, int now)
         {
