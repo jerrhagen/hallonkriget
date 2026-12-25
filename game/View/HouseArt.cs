@@ -137,10 +137,14 @@ public sealed class HouseArt
     /// <summary>Bilderna som ett helt hus sätts ihop av, hämtade på huvudtråden.</summary>
     public sealed record Pieces(HouseArt Art, Image Sheet, Image? Ground, Image? Parts, Image? Vanes) : IDisposable
     {
-        /// <summary>Bilderna är egna avdrag av filerna och stora: de släpps på en gång, och inte när skräpsamlaren hinner.</summary>
+        /// <summary>
+        /// Bilderna är stora avdrag av filerna och släpps på en gång, inte när skräpsamlaren hinner. Utan fönster är de inga
+        /// avdrag: låtsasritaren lämnar ut sin egen bild, och den får vara kvar.
+        /// </summary>
         public void Dispose()
         {
-            foreach (var image in new[] { Sheet, Ground, Parts, Vanes }) image?.Dispose();
+            foreach (var image in new[] { Sheet, Ground, Parts, Vanes })
+                if (image?.GetReferenceCount() == 1) image.Dispose();
         }
     }
 

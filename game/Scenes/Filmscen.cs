@@ -43,6 +43,12 @@ internal static class Filmscen
         if (scene.StartsWith("bygge"))
         {
             var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "koket"));
+            if (!def.Buildable)
+            {
+                GD.PrintErr($"{def.Id} går inte att bygga");
+                ((SceneTree)Engine.GetMainLoop()).Quit(1);
+                return;
+            }
             var at = way >= 0 && Uppvisning.Steepest(state, owner, def, way, Array.Empty<Building>(), home.Origin) is { } slope ? slope : Near(state, home.Origin, def, 1);
             if (owner == 0) match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
             else Call(state, "AddBuilding", owner, def, at);
@@ -83,6 +89,7 @@ internal static class Filmscen
 
     public static void Play(LocalMatch match, string scene, double seconds, Camera2D camera, WorldView world)
     {
+        if (_house is null) return;
         if (scene.StartsWith("bygge"))
         {
             camera.Position = Middle(_looksAt!) + (_looksAt == _house ? Vector2.Zero : new Vector2(0, 150));
