@@ -49,6 +49,7 @@ class Bit:
     hus: list = field(default_factory=list)           # husen i biten
     sten: list = field(default_factory=list)          # hus: väggarnas fot, [(a, b, "fram" eller "sida")]
     steg: list = field(default_factory=list)          # hus: dörrarna och portarna i marknivå, [(framkantens mitt, halva bredden, 1 när det saknas trappsteg)]
+    lutar: bool = False                               # hus: står utan grund och följer marken
     fast: bool = False                                # foten är angiven och ska inte räknas om
 
     def punkter(self) -> tuple[list[float], list[float]]:
@@ -275,6 +276,8 @@ def atlas(c) -> tuple[Atlas, list[dict]]:
         elif b.slag == HUS:
             m["namn"] = b.namn
             m["fot"] = [[*_uppat(c, p), *_uppat(c, q), int(vad == "sida")] for p, q, vad in b.sten]
+            if b.lutar:
+                m["lutar"] = 1
             steg = min(b.steg, key=lambda q: (q[2], abs(q[0][0] - c.door_x)), default=None)
             if steg:
                 m["steg"] = [*_uppat(c, steg[0]), round(steg[1], 1)]

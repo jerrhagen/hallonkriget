@@ -35,13 +35,14 @@ public sealed class HouseStand
 
     private readonly HouseArt _art;
     private readonly Vector2 _corner;
+    private readonly HouseBit[] _houses;
     private readonly float[] _level;
     private readonly float _low;
 
     public HouseStand(HouseArt art, Vector2 corner)
     {
         (_art, _corner) = (art, corner);
-        var houses = art.Look.Bits.Where(b => b.IsHouse).ToArray();
+        var houses = _houses = art.Look.Bits.Where(b => b.IsHouse).ToArray();
         _level = new float[houses.Length];
         _low = float.MaxValue;
         float highest = float.MinValue;
@@ -54,7 +55,7 @@ public sealed class HouseStand
                 (top, low) = (Mathf.Max(top, up), Mathf.Min(low, up));
                 if (!isSide) front = Mathf.Max(front, up);
             }
-            if (houses[i].Step is { } step) top = Mathf.Min(top, Ground(step.At) + DoorUp);
+            if (houses[i].Step is { } step && !houses[i].Leans) top = Mathf.Min(top, Ground(step.At) + DoorUp);
             _level[i] = top;
             _low = Mathf.Min(_low, low);
             highest = Mathf.Max(highest, Mathf.Max(top, front));
@@ -75,15 +76,23 @@ public sealed class HouseStand
     /// <summary>En punkt i bilden där den syns när huset står i backen.</summary>
     public Vector2 Seen(int bit, Vector2 at) => new(at.X, at.Y - Up(bit, at));
 
-    /// <summary>Nivån som hus nummer house på tomten står på.</summary>
+    /// <summary>Nivån som hus nummer house på tomten står på, i kolumnen x. Den är densamma överallt, utom för det som lutar med marken.</summary>
+    public float Level(int house, float x)
+    {
+        if (_houses.Length == 0 || _houses[Mathf.Clamp(house, 0, _houses.Length - 1)] is not { Leans: true } b) return Level(house);
+        Vector2 from = b.Walls[0].From, to = b.Walls[^1].To;
+        return Ground(from.Lerp(to, Mathf.Clamp((x - from.X) / (to.X - from.X), 0, 1)));
+    }
+
+    /// <summary>Nivån som hus nummer house på tomten står på. För det som lutar är det där det är högst.</summary>
     public float Level(int house) => _level.Length == 0 ? 0 : _level[Mathf.Clamp(house, 0, _level.Length - 1)];
 
     /// <summary>Hur högt en punkt vid huset ligger under dess golv: så mycket längre upp är det till väggen och taket.</summary>
-    public float Under(Vector2 at, int house = 0) => _level.Length == 0 ? 0 : Level(house) - Ground(at);
+    public float Under(Vector2 at, int house = 0) => _level.Length == 0 ? 0 : Level(house, at.X) - Ground(at);
 
     private float Up(HouseBit b, Vector2 at)
     {
-        if (b.IsHouse) return Level(b.House);
+        if (b.IsHouse) return Level(b.House, at.X);
         if (b.IsGround || b.Feet.Length == 0) return Ground(at);
         if (b.Feet.Length == 1) return Ground(b.Feet[0]);
         Vector2 from = b.Feet[0], to = b.Feet[1];
@@ -154,11 +163,12 @@ public sealed class HouseStand
     private void Rigid(Net net, HouseLook look, HouseBit b, Rect2 place, Vector2 sheet, Vector2 size)
     {
         float up = Level(b.House);
-        bool dug = Around(b).Any(p => Ground(p.At) > up + 0.5f);
-        int n = dug ? Mathf.Max(1, Mathf.CeilToInt(place.Size.X / Fine)) : 1;
+        bool dug = !b.Leans && Around(b).Any(p => Ground(p.At) > up + 0.5f);
+        int n = dug || b.Leans ? Mathf.Max(1, Mathf.CeilToInt(place.Size.X / (dug ? Fine : Coarse))) : 1;
         for (int i = 0; i <= n; i++)
         {
             float x = place.Position.X + place.Size.X * i / n;
+            if (b.Leans) up = Level(b.House, x);
             Corner(net, look, b, new Vector2(x, place.Position.Y), up, sheet, size);
             Corner(net, look, b, new Vector2(x, dug ? Mathf.Min(place.End.Y, Buried(b, x, up)) : place.End.Y), up, sheet, size);
             if (i > 0) net.Join();
@@ -222,7 +232,7 @@ public sealed class HouseStand
     // ---- Foten ----
 
     /// <summary>Behövs någon fot alls? På plan mark räcker den som är målad på huset.</summary>
-    public bool HasFoot => _art.Look.Bits.Any(b => b.IsHouse && Around(b).Any(p => Mathf.Abs(Level(b.House) - Ground(p.At)) > Least));
+    public bool HasFoot => _art.Look.Bits.Any(b => b.IsHouse && !b.Leans && Around(b).Any(p => Mathf.Abs(Level(b.House) - Ground(p.At)) > Least));
 
     /// <summary>
     /// Stenfoten under tomtens hus, med gräset längs marken och trappstenarna vid dörren. share är hur mycket av den som är
@@ -232,7 +242,7 @@ public sealed class HouseStand
     {
         var net = new Net();
         foreach (var b in _art.Look.Bits)
-            if (b.IsHouse) Foot(net, b, share);
+            if (b.IsHouse && !b.Leans) Foot(net, b, share);
         return net.IsEmpty ? null : net.Mesh(Front);
     }
 

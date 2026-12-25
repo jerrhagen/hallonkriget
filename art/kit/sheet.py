@@ -158,11 +158,11 @@ class Sheet(Canvas):
             yield self
 
     @contextmanager
-    def hus(self, namn: str, fot: list | None = None):
-        """Allt i blocket är ett hus. fot är väggarnas fot, [(a, b)] eller [(a, b, "sida")]; annars tas den ur husen i blocket."""
+    def hus(self, namn: str, fot: list | None = None, lutar: bool = False):
+        """Allt i blocket är ett hus. fot är väggarnas fot, [(a, b)] eller [(a, b, "sida")]; annars tas den ur husen i blocket. lutar: det byggs som ett hus men följer marken, som ett bord."""
         b = next((q for q in self.bitar if q.namn == namn), None) or self._ny(bitar.Bit(bitar.HUS, namn=namn))
         if fot is not None:
-            b.fast = True
+            b.fast, b.lutar = True, lutar
             b.sten += [(f[0], f[1], f[2] if len(f) > 2 else "fram") for f in fot]
         with self._i(b):
             yield self

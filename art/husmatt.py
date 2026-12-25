@@ -97,6 +97,19 @@ def measure() -> dict[str, dict]:
     return out
 
 
+def hel_tid(namn: str) -> Image.Image:
+    """Tidkartan för bygget med alla bitar på plats, i 1×. Kanalerna är tal och inte färger, så inget blandas."""
+    m = json.loads(OUT.read_text(encoding="utf-8"))[namn]
+    ark = Image.open(HUS / f"{namn}_tid.png").convert("RGBA")
+    ut = Image.new("RGBA", tuple(m["ark"]))
+    for q in m["bitar"]:
+        if "tidark" in q:
+            x, y, w, h = q["tidark"]
+            bit = ark.crop((x, y, x + w, y + h))
+            ut.paste(bit, (q["tidvid"][0], m["ark"][1] - q["tidvid"][1]), Image.merge("RGB", bit.split()[:3]).convert("L").point(lambda v: 255 if v else 0))
+    return ut
+
+
 def hel(namn: str) -> Image.Image:
     """Husets bild med alla bitar på plats, som på plan mark. Läses ur spelets bilder."""
     m = json.loads(OUT.read_text(encoding="utf-8"))[namn]

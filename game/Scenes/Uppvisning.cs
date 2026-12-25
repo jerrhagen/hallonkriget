@@ -44,9 +44,9 @@ internal static class Uppvisning
 
     /// <summary>
     /// Husen med de här namnen där kartan är som brantast, färdiga: vart och ett i en backe som lutar i sidled, en som faller mot
-    /// den som tittar och en som faller bort. "gard" ställer i stället tio hus intill varandra i kartans brantaste sluttning. Svarar var de står. visa som i Fill.
+    /// den som tittar och en som faller bort. "gard" ställer i stället tio hus intill varandra i kartans brantaste sluttning. Svarar var de står. visa som i Fill, camp är den som ska äga dem.
     /// </summary>
-    public static List<Building> OnSlopes(LocalMatch match, string houses, string show)
+    public static List<Building> OnSlopes(LocalMatch match, string houses, string show, int camp = -1)
     {
         var (state, map, placed) = (match.State, match.State.Map, new List<Building>());
         if (houses == "gard") return FarmOnSlope(match, show);
@@ -54,7 +54,8 @@ internal static class Uppvisning
         {
             var def = match.Data.Buildings.First(d => d.Id == id);
             byte owner = (byte)(def.AllowedFor(state.Players[0].Faction) ? placed.Count % 2 : 1);
-            if (!def.AllowedFor(state.Players[owner].Faction)) owner = 0;
+            if (camp >= 0) owner = (byte)camp;
+            if (!def.AllowedFor(state.Players[owner].Faction)) continue;
             for (int way = 0; way < 3; way++)
             {
                 if (Steepest(state, owner, def, way, placed) is not { } spot) continue;

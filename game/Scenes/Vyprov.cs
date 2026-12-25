@@ -91,7 +91,7 @@ public partial class Vyprov : Node2D
         if (args.TryGetValue("hammare", out var tells)) (_hammers, _tellsHammers) = (new Hammarvakt(), tells != "tyst");
         if (args.TryGetValue("alla", out var show)) Uppvisning.Fill(_match, show);
         if (args.TryGetValue("backe", out var houses))
-            foreach (var b in Uppvisning.OnSlopes(_match, houses, args.GetValueOrDefault("visa", "klara")))
+            foreach (var b in Uppvisning.OnSlopes(_match, houses, args.GetValueOrDefault("visa", "klara"), int.Parse(args.GetValueOrDefault("agare", "-1"))))
                 if (!args.ContainsKey("vyer")) _views.Add((new Vector2(b.Origin.X + b.Def.Width / 2f, b.Origin.Y + b.Def.Height * 0.4f) * WorldView.Tile, Number(args.GetValueOrDefault("zoom", "1.4"))));
         var world = new WorldView();
         AddChild(world);

@@ -158,7 +158,7 @@ def draw(faction: str, frame: bool):
                     q = ellipse_points(x + c.rng.uniform(-0.8, 0.8) * rx, y + c.rng.uniform(-0.5, 0.9) * ry, 3.1, 3.1, n=9)
                     c.fill(q, c.rng.choice(["#c9543a", "#d0803e", "#c9b34a"]), width=0.7)
     if frame:
-        with c.hus("bord", fot=ben), c.own_rng("bord"):
+        with c.hus("bord", fot=ben, lutar=True), c.own_rng("bord"):
             _table(c, P, True)
         site_clutter(c)
         return c
@@ -173,7 +173,7 @@ def draw(faction: str, frame: bool):
         chair(c, *P(u, D + 10), back=False, color="gron_farg" if c.torpet and u == 40 else None)
     stool(c, *P(80, D + 13)) if c.torpet else chair(c, *P(82, D + 10), back=False)
     keg(c, 230, b - 92, s=0.98)
-    with c.hus("bord", fot=ben):
+    with c.hus("bord", fot=ben, lutar=True):
         with c.own_rng("bord"):
             _table(c, P)
         _spread(c, P)

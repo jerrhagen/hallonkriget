@@ -36,7 +36,7 @@ Känslan: en svensk bilderboksgård 1958. Bläck och akvarell, allt lite snett, 
        return variants("smedjan", draw)             # factions=("torpet",) om bara ett läger har huset
    ```
 
-2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png`, `…_stomme.png`, `…_tid.png` (tidkartan över bygget) och `…_delar.png` (det som rör sig).
+2. `python art/render.py buildings.smedjan` skriver `game/art/buildings/smedjan_<lager>.png` (huset och sakerna som ett ark av bitar), `…_mark.png` (det som ligger på marken), `…_stomme.png`, `…_tid.png` (tidkartan över bygget) och `…_delar.png` (det som rör sig).
 3. `python art/kontaktark.py smedjan` skriver `art/out/kontaktark.jpg` (incheckas inte). Läs bilden. Rita om. De flesta hus behöver tre–fem varv.
 4. Kör Godots import så att `.import`-filerna skapas (kommandot står i `CLAUDE.md`), och `python art/render.py buildings.smedjan` en gång till: den slår på mipmaps i dem. Bilderna får inte ändras av den andra körningen på samma dator.
 5. Checka in modulen, 2×-bilderna och deras `.import`-filer. Checka inte in andras bilder: olika datorer ger olika byte. `art/kontaktark.jpg` uppdateras bara av den som slår ihop, annars krockar den i varje gren.
@@ -101,6 +101,27 @@ Hus med samma form skiljs åt av takets färg och material, tillbygget och den s
 `draw(faction, True)` ger stommen. `House.draw_frame` ritar grund, stolpar, takstolar och läkt i husets egen form. Byggnader som inte är hus (brunnen, hundkojan, en hage) ritar sin egen stomme med `ribbon(c, [a, b], 5, "nytt_tra")` och `site_clutter(c)`. Rita gärna in en sak från det färdiga huset i stommen, på samma plats, så att man ser vad det ska bli. Innan stommen finns ligger `byggplats_<n>x<n>.png` på tomten.
 
 Hagar ritas med `props.fence_line(c, a, b)`: de bakre sidorna före djuren, de främre efter.
+
+## Bitarna
+
+Marken i spelet är kuperad, och tomten planas inte i bild. Huset står vågrätt på en egen stenfot (`game/View/HouseStand.cs`, stenen i `art/terrain/husfot.py`), och allt annat på tomten står på marken just där det står. Därför delas varje bild i bitar av tre slag (`art/kit/bitar.py`):
+
+- **hus**: ett hus med allt som sitter på det. Har tomten två hus får vart och ett sin egen grund på sin egen höjd.
+- **sak**: en tunna, en vedstapel, ett staket. En smal sak står på en punkt, en bred (över 34 px) följer marken i sidled.
+- **mark**: gårdsplanen, skuggorna, mattan i en hage. En mjuk bild för sig i 1×, som husets alla utseenden och stommen delar på.
+
+Kitets hus, `props` och stängslen vet själva vad de är. Det som en modul ritar för hand hör till huset när det hamnar på det, och är annars en sak för sig. Ska det vara något annat säger man det:
+
+```python
+with c.bit("mark"): ...                       # en ramp, spill, en fläck
+with c.bit("sak", (x0, y), (x1, y)): ...      # något brett som står från x0 till x1
+with c.hus("kvarn", fot=[(a, b)]): ...        # allt i blocket är ett hus, med väggens fot från a till b
+with c.hus("bord", fot=ben, lutar=True): ...  # byggs som ett hus men har ingen grund: långbordet
+```
+
+- `python art/bitprov.py kvarnen` visar bitarna i var sin färg. Titta på den när du har ritat ett hus: det som hör till väggen (en stege, en hylla, en skylt) ska ha husets färg, annars blir det kvar på marken när huset står högre.
+- Rita inte en trappa som slutar i luften, och ingen egen hög sockel: foten och högst två trappstenar vid dörren läggs dit av spelet där de behövs.
+- I spelet, i den brantaste backen: `Vyprov --backe=kvarnen` (`CLAUDE.md`).
 
 ## Det som rör sig
 
@@ -175,7 +196,8 @@ Läs kontaktarket och svara ärligt. Ett nej betyder ett varv till.
 6. Är något klippt mot bildkanten? Titta på vindskivor, skorsten, skugga och stolpar.
 7. Syns dörrar och fönster under takfoten, eller har kvisten skymt dem?
 8. Har stommen samma form och läge som det färdiga huset?
-9. Är proportionerna rimliga mot folket bredvid?
+9. Är bitarna rätt (`art/bitprov.py`), och står huset bra i en backe?
+10. Är proportionerna rimliga mot folket bredvid?
 
 ## Bra att veta om kitet
 
