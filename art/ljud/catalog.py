@@ -38,6 +38,8 @@ EFFECTS = {
     "traktor": (1, -26), "angmaskin": (1, -28), "skrinda": (1, -28), "bil": (1, -29), "suck": (3, -25),
     # Stunderna
     "kyrkklocka": (1, -25), "kaffepanna": (1, -26), "vallingklocka": (1, -22), "snarklocka": (1, -23), "snarklocka_granne": (1, -23), "tick": (2, -28),
+    # Vädret, och bladen i menyerna
+    "aska": (3, -20), "blad": (3, -33), "papper": (2, -32),
 }
 # Folkets röster, "rost_torp_1_val" och så vidare. De ska ligga under arbetet: man hör dem för att man just har klickat.
 VOICES = {"val": -29, "svar": -29, "mutter": -30}
@@ -46,7 +48,7 @@ LOOPS = {"traktor", "angmaskin", "skrinda", "bil"}
 # namn: (mål i medelnivå, slinga)
 BACKGROUND = {
     "luft": (-41, True), "gryning": (-42, True), "faglar": (-44, True), "eftermiddag": (-45, True), "skymning": (-46, True), "kvall": (-44, True),
-    "regn": (-37, True),
+    "regn": (-37, True), "regn_bort": (-43, True), "takdropp": (-48, True),
 }
 MUSIC = {
     "garden": (-26, False), "polska": (-26, False), "vals": (-26, False), "schottis": (-26, False), "visa": (-27, False),

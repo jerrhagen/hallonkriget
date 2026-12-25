@@ -114,6 +114,15 @@ public sealed class Waiting
         return recipe;
     }
 
+    /// <summary>Turas handlaren om, när det som är klickat har hunnit fram?</summary>
+    public bool TradesInTurn(Building b)
+    {
+        bool turns = b.TradesInTurn;
+        foreach (var g in Of(CommandType.SelectRecipe))
+            if (g.A == b.Id) turns = g.B == Building.InTurn;
+        return turns;
+    }
+
     public bool IsBlocked(Building b, int good)
     {
         bool blocked = b.IsBlocked(good);

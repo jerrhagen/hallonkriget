@@ -132,7 +132,7 @@ public sealed class MidsummerSecret : Feast
         float wind = Wind.At(place.At);
         for (int i = 0; i < 2; i++)
         {
-            place.Node.GetChild<Node2D>(i).Rotation = -0.5f * wind * (0.7f + 0.3f * i) + 0.12f * Mathf.Sin(Wind.Time * 2.6f + i);
+            place.Node.GetChild<Node2D>(i).Rotation = -0.5f * wind * Wind.Side * (0.7f + 0.3f * i) + 0.12f * Mathf.Sin(Wind.Time * 2.6f + i);
             place.Node.GetChild<Node2D>(3 + i).Rotation = 0.16f * wind * Mathf.Sin(Wind.Time * 1.9f + i * 0.7f);
         }
     }
@@ -285,7 +285,10 @@ public sealed partial class DayOfWarSecret : Feast
     private sealed partial class Flag : Node2D
     {
         public float Age, Wind, Top;
-        public override void _Draw() => SecretArt.DrawCloth(this, "flagga", new Transform2D(0.10f - 0.10f * Wind, Vector2.Zero), Age, 4 + 6 * Wind, home: 0);
+
+        /// <summary>Åt vilket håll duken står: 1 åt höger, -1 åt vänster.</summary>
+        private static float Way => View.Wind.Heading.X < 0 ? -1 : 1;
+        public override void _Draw() => SecretArt.DrawCloth(this, "flagga", new Transform2D((0.10f - 0.10f * Wind) * Way, new Vector2(Way, 1), 0, Vector2.Zero), Age, 4 + 6 * Wind, home: 0);
     }
 }
 

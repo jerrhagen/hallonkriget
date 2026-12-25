@@ -7,7 +7,7 @@ render_mode unshaded;
 
 #include "dygn.gdshaderinc"
 
-global uniform float vind_tid;
+#include "vind.gdshaderinc"
 
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
 uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b brant, a vatten
@@ -38,10 +38,12 @@ const float WARP = 1.25;
 const vec3 BLACK = vec3(0.17, 0.13, 0.10);
 
 varying vec2 ruta;
+varying vec2 blast; // vinden i gräset: hur mycket det blåser, och krusningens läge
 
 void vertex() {
 	// Nätets hörn är lyfta efter höjden; UV är läget på marken i rutor (Relief.Surface).
 	ruta = UV;
+	blast = vec2(vind(UV * 128.0), krusning(UV * 128.0));
 }
 
 // Marken i en punkt, mjukt mellan hörnen: lutningen åt höger och nedåt (xy, i steg per ruta), hur den kröker sig (z) och höjden
@@ -127,16 +129,19 @@ float ink(float d, float px, float thick) {
 	return (1.0 - smoothstep(thick * 0.5, thick * 0.5 + 0.9 / px, dist)) * smoothstep(0.15, 0.55, px);
 }
 
-// Ringen efter en droppe som slår i vattnet: en i varje liten ruta, på ett nytt ställe varje gång.
+// Ringen efter en droppe som slår i vattnet: högst en i varje liten ruta, på ett nytt ställe och olika stor varje gång. Raderna är
+// förskjutna mot varandra, så att rutorna inte syns på långt håll.
 float droppringar(vec2 q, float fas) {
 	vec2 p = q * vec2(2.1, 3.6);
+	p.x += fract(sin(floor(p.y) * 91.7) * 47.3);
 	vec2 cell = floor(p);
 	float t = vind_tid * 1.25 + fas + fract(sin(dot(cell, vec2(12.7, 78.2))) * 437.5);
 	float gang = floor(t);
-	vec3 h = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 71.9))) + gang * vec3(3.1, 5.7, 9.2)) * 4375.85);
+	vec4 h = fract(sin(vec4(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 71.9)), dot(cell, vec2(93.4, 227.1))) + gang * vec4(3.1, 5.7, 9.2, 4.3)) * 4375.85);
 	t -= gang;
-	float avst = length(p - cell - 0.34 - h.xy * 0.32);
-	return step(h.z, dag_mark2.a * 0.75) * smoothstep(0.045, 0.012, abs(avst - 0.05 - t * 0.27)) * (1.0 - t);
+	float stor = 0.12 + 0.20 * h.w;
+	float avst = length(p - cell - stor - 0.05 - h.xy * (0.90 - 2.0 * stor));
+	return step(h.z, dag_mark2.a * 0.62) * smoothstep(0.045, 0.012, abs(avst - 0.03 - t * stor)) * (1.0 - t);
 }
 
 void fragment() {
@@ -310,47 +315,82 @@ void fragment() {
 		col = mix(col, BLACK, ink(d, px, 1.5) * smoothstep(0.42, 0.58, tork) * 0.50);
 	}
 
-	// Vattnet: fuktig strand, grunt ljust vatten, djup och krusningar längs stranden
+	// Vattnet: fuktig strand, grunt vatten där bottnen syns, djup, och krusningar som andas mot stranden
 	float vatten_har = 0.0; // hur mycket vatten som syns här, för kullarnas ljus
+	float oppet = 0.0; // 0 vid stranden till 1 en bit ut, för det som speglar sig
 	d = b.a - 0.44 + e * 0.19;
 	if (max(d, d + 0.13 + e * 0.12) > -max(smal, 0.05)) {
+		float svall = sin(vind_tid * 0.75 + l.g * 23.0 + tork * 5.0); // -1 till 1, olika längs stranden
 		float strand = inside(d + 0.13 + e * 0.12, 0.05, px);
 		col = mix(col, mix(col, mark * vec3(0.72, 0.72, 0.62), 0.75), strand * 0.72);
-		m = vatten_har = inside(d, 0.008, px);
+		// Den som nyss har varit under vatten är mörkast
+		col *= 1.0 - 0.17 * strand * smoothstep(-0.055, -0.020, d + 0.012 * svall);
+		m = vatten_har = inside(d, 0.014, px);
 		vec3 sjo = pigment(vatten, har, k, n);
 		float djup = smoothstep(0.0, 0.50, d + e * 0.15);
 		sjo = mix(sjo * vec3(1.10, 1.10, 0.96) + vec3(0.03, 0.05, 0.0), sjo * vec3(0.84, 0.87, 0.83), djup);
 		// Gråare och grönare än bilden: skogsvatten, och inte det starkaste på kartan
 		sjo = mix(sjo, dot(sjo, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 1.03, 1.00), 0.28);
-		float ring = smoothstep(0.016, 0.004, abs(d - 0.075 + e * 0.06)) * smoothstep(0.42, 0.62, tork)
-			+ smoothstep(0.012, 0.003, abs(d - 0.150 + e * 0.05)) * smoothstep(0.58, 0.70, l.b + tork * 0.35);
-		sjo = mix(sjo, vec3(0.90, 0.94, 0.90), clamp(ring, 0.0, 1.0) * 0.55);
+		// Ytterst är vattnet så grunt att sanden lyser igenom, och laveringen tunnas ut mot land
+		sjo = mix(sjo, mark * vec3(0.66, 0.78, 0.68), 0.62 * (1.0 - smoothstep(-0.01, 0.105, d + e * 0.05 + 0.010 * svall)));
+		float ring = smoothstep(0.016, 0.004, abs(d - 0.072 + e * 0.06 + 0.016 * svall)) * smoothstep(0.42, 0.62, tork)
+			+ smoothstep(0.012, 0.003, abs(d - 0.150 + e * 0.05 + 0.011 * svall)) * smoothstep(0.58, 0.70, l.b + tork * 0.35);
+		sjo = mix(sjo, vec3(0.90, 0.94, 0.90), clamp(ring, 0.0, 1.0) * (0.42 - 0.14 * svall));
 		col = mix(col, sjo, m);
-		col *= 1.0 - 0.28 * rim(d, 0.035) * m;
-		col = mix(col, BLACK, ink(d, px, 2.0) * smoothstep(0.30, 0.50, tork) * 0.72);
+		col *= 1.0 - 0.17 * rim(d, 0.035) * m;
+		col = mix(col, BLACK, ink(d, px, 1.8) * smoothstep(0.34, 0.56, tork) * 0.56);
+		oppet = m * smoothstep(0.06, 0.34, d + e * 0.10);
 	}
 
-	// Blött efter regnet: gräset mättas och mörknar, stigar och jord blir bruna, och i sänkorna och på det upptrampade
-	// står vattnet kvar i pölar som speglar himlen.
+	// Blött efter regnet: gräset mättas och mörknar, stigar och jord blir bruna och blanka, och i sänkorna och på det upptrampade står
+	// vattnet kvar i pölar som speglar himlen. Sedan torkar det fläckvis: krönen och det ljusa gruset först, kring pölarna sist. Pölarna
+	// krymper inåt mot sin djupaste punkt.
 	float blot = dag_sak.a;
 	vec2 form = lutning(ruta);
 	float sta = 0.0;
 	if (blot > 0.0) {
 		float trampat = max(max(smoothstep(0.52, 0.64, max(stig, vagar.g)), smoothstep(0.36, 0.46, landsvag)), 0.42 * smoothstep(0.30, 0.75, c.b + e * 0.40)); // gårdsplanen är mest gräs
-		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.76, 0.75, 0.78), trampat) - 0.02, blot * (1.0 - vatten_har));
 		float pol = texture(brus, har / vec2(8.4, 4.4) + 0.19).r * 0.82 + texture(brus, har / vec2(2.9, 1.7) + 0.57).g * 0.18;
-		float d2 = pol - mix(0.90, mix(0.76, 0.655, trampat), blot) - clamp(form.y * 0.02, -0.04, 0.10);
+		float lagt = pol - clamp(form.y * 0.02, -0.04, 0.10); // högt där vattnet samlas
+		float grans = mix(0.90, mix(0.76, 0.655, trampat), mix(blot * blot, blot, trampat)); // gräset suger upp sina fortare
+		// Fuktigt överallt så länge det regnar. När det torkar drar sig det mörka tillbaka mot pölarna, i fläckar med kant.
+		float torr = (1.0 - blot) * 0.62 + 0.10 - (lagt - 0.30) * 0.85 + e * 0.10;
+		float vat = min(1.0, blot * 4.0) * (1.0 - smoothstep(-0.05, 0.09, torr) * smoothstep(1.0, 0.86, blot));
+		vat = mix(mix(blot, vat, 0.35), max(vat, blot * 0.30), trampat) * (1.0 - vatten_har); // i gräset syns fläckarna knappt
+		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.74, 0.73, 0.77), trampat) - 0.02, vat);
+		col *= 1.0 - 0.07 * rim(-torr + 0.04, 0.12) * smoothstep(1.0, 0.86, blot) * smoothstep(0.0, 0.25, blot) * trampat * (1.0 - vatten_har);
+		// Det blöta gruset och den blöta jorden är blanka: himlen ligger på dem i tunna, vågräta penseldrag. Gräset är inte det.
+		if (vat * trampat > 0.03) {
+			float glans = smoothstep(0.53, 0.70, textureLod(brus, har / vec2(2.3, 0.62) + 0.83, grov + 0.2).g * 0.75 + l.b * 0.25) * vat * trampat;
+			col = mix(col, dag_himmel.rgb * vec3(0.90, 0.93, 0.95), glans * (0.30 - 0.09 * dag_blixt));
+		}
+		float d2 = lagt - grans;
 		sta = inside(d2, 0.008, px) * (1.0 - vatten_har) * smoothstep(0.55, 0.30, a.b);
-		vec3 spegel = mix(dag_himmel.rgb, col, 0.52) * vec3(0.80, 0.88, 0.94);
+		vec3 spegel = mix(dag_himmel.rgb, col, 0.42) * vec3(0.82, 0.89, 0.94) * mix(0.80, 1.05, smoothstep(0.0, 0.07, d2 + e * 0.02));
 		spegel += 0.10 * smoothstep(0.010, 0.0, abs(d2 - 0.035));
-		col = mix(col, spegel, sta * 0.62);
+		col = mix(col, spegel, sta * 0.66);
 		col *= 1.0 - 0.16 * rim(d2, 0.02) * sta;
 	}
 	// Vattnet tar himlens färg, och i regnet slår dropparna ringar i det och i pölarna.
 	col = mix(col, col * mix(vec3(1.0), dag_himmel.rgb * 1.12, 0.6), vatten_har);
-	if (dag_mark2.a > 0.0) {
-		float slar = max(vatten_har, sta) * (droppringar(ruta, 0.0) + droppringar(ruta * 1.31 + 7.3, 0.41));
+	float yta = max(vatten_har, sta);
+	if (dag_mark2.a > 0.0 && yta > 0.0) {
+		float slar = yta * (droppringar(ruta, 0.0) + droppringar(ruta * 1.31 + 7.3, 0.41));
 		col = mix(col, vec3(0.93, 0.96, 0.95), clamp(slar, 0.0, 1.0) * 0.50);
+	}
+
+	// Vinden över gräset: där byn går fram vänder stråna den ljusa sidan upp, i drag som ligger stilla i marken medan byn
+	// vandrar över dem. Ingenting flyttar sig, det är bara ljuset som gör det, så marken gungar inte.
+	if (blast.x > 0.16) { // svagare än så syns inga drag, och då kostar det inget
+		float graset = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm) * (1.0 - vatten_har) * (1.0 - sta);
+		if (graset > 0.0) {
+			float drag = textureLod(brus, har / vec2(2.6, 0.9) + 0.37, grov - log2(0.9)).g;
+			float vag = sin(blast.y + e * 1.6);
+			float by_har = blast.x * (0.62 + 0.38 * vag);
+			float ljusa = smoothstep(0.02, 0.26, by_har * 0.95 - drag);
+			col *= mix(vec3(1.0), vec3(1.11, 1.10, 1.03), ljusa * graset);
+			col *= 1.0 - 0.08 * graset * (blast.x - 0.16) * smoothstep(0.1, -0.9, vag);
+		}
 	}
 
 	// Ljuset. Kullarna: den sida som vetter mot solen blir varm och ljus, den andra sval och mörk, som två laveringar.
@@ -374,6 +414,7 @@ void fragment() {
 	float moln = smoothstep(0.15, 0.70, k1.b + e * 0.35) * (0.75 + 0.25 * k1.b);
 	sol *= (1.0 - slag * skarpt) * (1.0 - 0.8 * moln * dag_sol.w);
 	float morkt = max(skugga, max(slag * skarpt * 0.92, moln * dag_sol.w * 0.46));
+	morkt *= 1.0 - 0.42 * vatten_har; // en skugga på vatten är tunn: mest av ljuset kommer från himlen i ytan
 	// Sten tar ljuset blekare än gräs: annars blir berget sandgult i solen.
 	col *= mix(vec3(1.0), mix(ljus_farg, vec3(1.13, 1.11, 1.03), bergm), sol);
 	col *= mix(vec3(1.0), skugg_farg, morkt);
@@ -395,9 +436,34 @@ void fragment() {
 	// Ljust grus och bar jord blir inte blå om natten som gräset. Då såg vägen ut som en å genom gården.
 	grusat *= 1.0 - vatten_har;
 	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.93, 0.96, 1.03), grusat * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
+	// Kvällens gula ljus på blått vatten blir olivgrönt. Färgen kommer i stället från himlen i ytan, längre ner.
+	float varm = clamp((dag_himmel.r - dag_himmel.b) * 3.2, 0.0, 1.0);
+	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.99, 0.985, 1.04), vatten_har * varm * 0.70 * (1.0 - clamp(k1.g, 0.0, 1.0)));
 	// Vattnet är blått från början. Med nattens blå ovanpå blev det ultramarint.
 	ton = mix(ton, dot(ton, vec3(0.30, 0.56, 0.14)) * vec3(0.89, 0.99, 1.07), vatten_har * dag_mark.a * 0.85 * (1.0 - clamp(k1.g, 0.0, 1.0)));
 	col = skumt(col, 0.42 * (1.0 - clamp(k1.g, 0.0, 1.0)) * (1.0 - 0.5 * grusat) * (1.0 - 0.75 * vatten_har)) * ton;
+
+	// Det som speglar sig: himlen i breda, vågräta laveringar som driver sakta, starkast i gryningen och skymningen, och mörkt av skogen
+	// som står ovanför. I regnet slås bilden sönder.
+	if (vatten_har > 0.0) {
+		float drift = vind_tid * 0.0055, hel = 1.0 - 0.60 * dag_mark2.a;
+		float skymning = 4.0 * dag_mark.a * (1.0 - dag_mark.a);
+		float lav = textureLod(brus, har / vec2(29.0, 9.5) + vec2(drift, 0.31), grov - 3.2).r * 0.80 + textureLod(brus, har / vec2(9.0, 1.7) + vec2(-1.8 * drift, 0.66), grov - 0.8).g * 0.20;
+		float krus = textureLod(brus, har / vec2(3.1, 0.75) + vec2(0.0, 2.5 * drift), grov + 0.4).b - 0.5;
+		vec2 upp = vec2(krus * 0.50, krus * 0.30);
+		float trad = max(smoothstep(0.34, 0.62, textureLod(falt_a, (q + upp - vec2(0.0, 0.9)) / karta, 0.0).b), 0.75 * smoothstep(0.34, 0.62, textureLod(falt_a, (q + upp * 1.6 - vec2(0.0, 1.8)) / karta, 0.0).b));
+		float himmel = smoothstep(0.34, 0.68, lav + e * 0.06) * (1.0 - 0.75 * trad);
+		col = mix(col, col * vec3(0.63, 0.73, 0.66), trad * 0.62 * hel * vatten_har);
+		// Kvällshimlen är rosa i kanterna och gul där den är som ljusast
+		vec3 sky = dag_himmel.rgb * mix(vec3(0.94, 0.95, 0.97), mix(vec3(0.96, 0.88, 0.87), vec3(1.02, 1.00, 0.84), smoothstep(0.46, 0.72, lav + e * 0.08)), varm);
+		col = mix(col, sky, himmel * oppet * hel * (0.15 + 0.20 * varm + 0.12 * skymning));
+		// Solen lågt över sjön: korta, ljusa penseldrag som kommer och går
+		float lag_sol = dag_sol.w * (1.0 - smoothstep(0.42, 0.72, dag_sol.z)) * (1.0 - slag) * hel;
+		if (lag_sol > 0.0) {
+			float g1 = textureLod(brus, har / vec2(2.1, 0.30) + vec2(9.0 * drift, 0.0), grov + 1.7).r, g2 = textureLod(brus, har / vec2(2.9, 0.37) + vec2(-7.0 * drift, 0.4), grov + 1.4).g;
+			col = mix(col, min(dag_himmel.rgb * vec3(1.06, 1.05, 1.02), vec3(1.0)), smoothstep(0.565, 0.60, (g1 + g2) * 0.5) * smoothstep(0.44, 0.60, lav) * oppet * lag_sol * (1.0 - trad) * 0.70);
+		}
+	}
 
 	// Morgondiset ligger lågt: över vattnet, myren och ängarna och i sänkorna, i slöjor som driver.
 	if (dag_himmel.a > 0.0) {

@@ -211,7 +211,7 @@ public sealed partial class GameState
     }
 
     internal int Wanted(Building b, int good) =>
-        b.Stage == BuildingStage.Construction ? b.MaterialNeeded(good) - b.Incoming[good] : IntMath.Min(b.RequestSpace(good), GearRoom(b, good));
+        b.Stage == BuildingStage.Construction ? b.MaterialNeeded(good) - b.Incoming[good] : IntMath.Min(IntMath.Min(b.RequestSpace(good), GearRoom(b, good)), TradeRoom(b, good));
 
     private static int Available(Building b, int good) => IntMath.Max(0, b.CanGive(good) - b.Outgoing[good]);
 

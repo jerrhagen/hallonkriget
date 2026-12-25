@@ -141,6 +141,12 @@ public sealed class Building
     /// <summary>Receptet spelaren valt, eller -1: turas om mellan de recept som går att göra.</summary>
     public int SelectedRecipe { get; private set; }
 
+    /// <summary>Lanthandeln väljer själv sitt byte (SelectedRecipe): det gården har minst av, betalat med det den har mest av.</summary>
+    public bool TradesInTurn { get; private set; }
+
+    /// <summary>I kommandot SelectRecipe: Lanthandeln ska turas om.</summary>
+    public const int InTurn = -2;
+
     /// <summary>
     /// Recepten som ägaren har nytta av, ett svar per recept. Räknas ut av GameState (UsefulRecipes) ur lägret,
     /// uppdraget och husen på gården, så det står inte i kontrollsumman. Null: alla.
@@ -542,12 +548,32 @@ public sealed class Building
         return false;
     }
 
+    /// <summary>Kan huset ta varan, spärrad eller inte och vad det än gör just nu? Verktyget i Lillstugan räknas för sig.</summary>
+    internal bool CanTake(int good, Faction faction)
+    {
+        foreach (int g in Accepts) if (g == good) return true;
+        foreach (var r in Def.Recipes)
+        {
+            if (!r.AllowedFor(faction)) continue;
+            foreach (var a in r.In) if (a.Good == good) return true;
+        }
+        return Def.School is { } school && IsSchoolPayment(school, good);
+    }
+
     // ---- Produktion ----
 
     public void SelectRecipe(int recipe)
     {
+        if (recipe == InTurn && Def.IsTrade) TradesInTurn = true;
         if (recipe < -1 || recipe >= Def.Recipes.Length) return;
+        TradesInTurn = false;
         SelectedRecipe = recipe;
+    }
+
+    /// <summary>Bytet handlaren kom fram till när hen turas om, eller -1.</summary>
+    internal void TradeNext(int recipe)
+    {
+        if (TradesInTurn) SelectedRecipe = recipe;
     }
 
     /// <summary>
@@ -831,6 +857,9 @@ public sealed class Building
     /// <summary>Det som är beställt i logen och väntar på rekryter eller utrustning, det första först.</summary>
     public IReadOnlyList<UnitOrder> Orders => _orders;
 
+    /// <summary>Enheten som senast fick rekryter ur kön, eller -1. Nästa rekryt går till den som står efter den.</summary>
+    public int LastOrder { get; internal set; } = -1;
+
     /// <summary>Högst så många beställningar av samma enhet får vänta på en gång.</summary>
     public const int MostOrdered = 40;
 
@@ -880,6 +909,8 @@ public sealed class Building
         h.Add(Demolished);
         h.Add(CaptureBy);
         h.Add(SelectedRecipe);
+        h.Add(TradesInTurn);
+        h.Add(LastOrder);
         h.Add(CurrentRecipe);
         h.Add(CycleTicksLeft);
         h.Add(_nextAutoRecipe);

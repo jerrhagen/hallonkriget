@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwgng1lwrxujn"
-path="res://.godot/imported/rok_1.png-43ba28819b50f72b42f3ea3737829474.ctex"
+uid="uid://ibf4ywfks57"
+path="res://.godot/imported/ogonblick@2x.png-a890d25a946dcf7c22ca0e72f8543d76.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/effects/rok_1.png"
-dest_files=["res://.godot/imported/rok_1.png-43ba28819b50f72b42f3ea3737829474.ctex"]
+source_file="res://art/liv/ogonblick@2x.png"
+dest_files=["res://.godot/imported/ogonblick@2x.png-a890d25a946dcf7c22ca0e72f8543d76.ctex"]
 
 [params]
 

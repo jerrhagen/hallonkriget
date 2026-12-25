@@ -10,7 +10,7 @@ namespace Hallonkriget.Game.Ui;
 
 /// <summary>
 /// Kampanjen som berättelse, sida för sida: bilden före ett uppdrag, bilden och tidningen efter det, och epilogen med
-/// eftertexterna. Ett klick, mellanslag eller Enter vänder blad och vänsterpilen går tillbaka; Escape eller Hoppa över
+/// eftertexterna. Varje sida vänds som ett blad (PageTurn), och tidningen läggs på bordet. Ett klick, mellanslag eller Enter vänder blad och vänsterpilen går tillbaka; Escape eller Hoppa över
 /// slår ihop boken. Vad som händer sedan bestämmer den som öppnade den (Spel.cs).
 /// </summary>
 public partial class Storybook : Node
@@ -32,9 +32,9 @@ public partial class Storybook : Node
 
     private readonly Button _next = MenuParts.Button("Vidare", 40), _skip = MenuParts.Button("Hoppa över", 40);
     private int _at;
-    private double _shown;
+    private double _open;
 
-    /// <summary>Den som just klickat sig hit ska inte råka klicka förbi sidan också.</summary>
+    /// <summary>Den som dubbelklickade sig hit ska inte råka klicka förbi första sidan också. Mellan sidorna väntar ingenting.</summary>
     private const double Settle = 0.3;
 
     public event Action? Finished;
@@ -84,7 +84,7 @@ public partial class Storybook : Node
             if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) Turn(1);
         };
         layer.AddChild(root);
-        // Papperet syns en kort stund medan nästa sida tonas in.
+        // Bakom sidorna
         var paper = new ColorRect { Color = Style.Paper, MouseFilter = Control.MouseFilterEnum.Ignore };
         paper.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(paper);
@@ -97,7 +97,6 @@ public partial class Storybook : Node
         _skip.CustomMinimumSize = new Vector2(112, 40);
         root.AddChild(_buttons.With(_skip.OnPress(() => Finished?.Invoke()), _next.OnPress(() => Turn(1))));
         ShowPage();
-        FadeIn();
         GetTree().Root.SizeChanged += ShowPage;
     }
 
@@ -105,25 +104,17 @@ public partial class Storybook : Node
 
     private void Turn(int by)
     {
-        if (_shown < Settle) return;
+        if (_open < Settle) return;
         if (_at + by >= _pages.Count)
         {
             Finished?.Invoke();
             return;
         }
         if (_at + by < 0) return;
+        PageTurn.Away(this, back: by < 0);
         _at += by;
-        _shown = 0;
         ShowPage();
-        FadeIn();
-    }
-
-    /// <summary>Den nya sidan tonas in över en halv sekund. Knapparna ligger still. En skärmbild väntar inte på det.</summary>
-    private void FadeIn()
-    {
-        if (Regi.Active) return;
-        _place.Modulate = new Color(1, 1, 1, 0);
-        CreateTween().TweenProperty(_place, "modulate:a", 1, 0.45);
+        (_place.GetChild(0) as NewspaperPage)?.Lay();
     }
 
     private void ShowPage()
@@ -136,7 +127,7 @@ public partial class Storybook : Node
         _skip.Visible = _at < _pages.Count - 1;
     }
 
-    public override void _Process(double delta) => _shown += delta;
+    public override void _Process(double delta) => _open += delta;
 
     public override void _UnhandledInput(InputEvent e)
     {

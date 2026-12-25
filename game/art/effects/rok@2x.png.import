@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clf150grxa0ao"
-path="res://.godot/imported/rok_0.png-c158dc30e4a736285e4bd2637c62f339.ctex"
+uid="uid://cqbsg07ybbuo6"
+path="res://.godot/imported/rok@2x.png-a7618b208d082754606c5ba4749d6fde.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/effects/rok_0.png"
-dest_files=["res://.godot/imported/rok_0.png-c158dc30e4a736285e4bd2637c62f339.ctex"]
+source_file="res://art/effects/rok@2x.png"
+dest_files=["res://.godot/imported/rok@2x.png-a7618b208d082754606c5ba4749d6fde.ctex"]
 
 [params]
 

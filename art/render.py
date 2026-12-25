@@ -58,6 +58,7 @@ ASSETS = [
     ("effects", "effects.rok"),
     ("effekter", "effekter.effekter"),
     ("liv", "liv.bilder"),
+    ("liv", "liv.ogonblick"),
     ("vilt", "vilt.vilt"),
     ("gomt", "gomt.figurer"),
     ("gomt", "gomt.bilder"),

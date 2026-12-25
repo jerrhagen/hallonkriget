@@ -63,7 +63,7 @@
   "sida": "https://freesound.org/people/CGEffex/sounds/93959/",
   "hamtad": "FSD50K, klipp 93959: https://zenodo.org/records/4060432",
   "byte": 1986716,
-  "till": "sten"
+  "till": "sten, aska"
  },
  {
   "fil": "stenar.flac",
@@ -85,7 +85,7 @@
   "sida": "https://freesound.org/people/blukotek/sounds/254866/",
   "hamtad": "FSD50K, klipp 254866: https://zenodo.org/records/4060432",
   "byte": 667726,
-  "till": "lie"
+  "till": "lie, blad"
  },
  {
   "fil": "gras.flac",
@@ -96,7 +96,7 @@
   "sida": "https://freesound.org/people/RyanPounders12/sounds/140776/",
   "hamtad": "FSD50K, klipp 140776: https://zenodo.org/records/4060432",
   "byte": 2297380,
-  "till": "lie"
+  "till": "lie, blad, papper"
  },
  {
   "fil": "plask_1.flac",
@@ -426,7 +426,7 @@
   "sida": "https://freesound.org/people/Adam_N/sounds/346692/",
   "hamtad": "FSD50K, klipp 346692: https://zenodo.org/records/4060432",
   "byte": 121128,
-  "till": "traff 2"
+  "till": "traff 2, papper"
  },
  {
   "fil": "duns_3.flac",
@@ -503,7 +503,7 @@
   "sida": "https://freesound.org/people/AnthonyChan0/sounds/159706/",
   "hamtad": "FSD50K, klipp 159706: https://zenodo.org/records/4060432",
   "byte": 279024,
-  "till": "salthagel"
+  "till": "salthagel, aska"
  },
  {
   "fil": "platslag.flac",
@@ -855,7 +855,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/398739/",
   "hamtad": "FSD50K, klipp 398739: https://zenodo.org/records/4060432",
   "byte": 1539088,
-  "till": "regn",
+  "till": "regn, regn_bort",
   "utsnitt": "1–14 s"
  },
  {
@@ -969,7 +969,7 @@
   "sida": "https://freesound.org/people/speedygonzo/sounds/257650/",
   "hamtad": "FSD50K, klipp 257650: https://zenodo.org/records/4060432",
   "byte": 555150,
-  "till": "brak, trad_faller",
+  "till": "brak, trad_faller, aska 1",
   "utsnitt": "2.5–5.4 s"
  },
  {
@@ -992,7 +992,7 @@
   "sida": "https://freesound.org/people/Anthousai/sounds/336619/",
   "hamtad": "FSD50K, klipp 336619: https://zenodo.org/records/4060432",
   "byte": 109532,
-  "till": "agg"
+  "till": "agg, blad"
  },
  {
   "fil": "skvatt.flac",
@@ -1026,7 +1026,7 @@
   "sida": "https://freesound.org/people/ssierra1202/sounds/391948/",
   "hamtad": "FSD50K, klipp 391948: https://zenodo.org/records/4060432",
   "byte": 54922,
-  "till": "groda"
+  "till": "groda, takdropp"
  },
  {
   "fil": "kopp_1.flac",
@@ -1233,7 +1233,7 @@
   "sida": "https://freesound.org/people/Jagadamba/sounds/258042/",
   "hamtad": "FSD50K, klipp 258042: https://zenodo.org/records/4060432",
   "byte": 274254,
-  "till": "ett hus som rasar",
+  "till": "ett hus som rasar, aska",
   "utsnitt": "0–2.4 s"
  },
  {

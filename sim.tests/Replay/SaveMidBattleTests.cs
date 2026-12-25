@@ -15,11 +15,14 @@ namespace Hallonkriget.Sim.Tests.Replay;
 [Collection(HeavyTests.Name)]
 public class SaveMidBattleTests(ITestOutputHelper output)
 {
-    /// <summary>Matcher att leta i. Balansen ändras, så vilka som hamnar där är inte givet: två räcker.</summary>
+    /// <summary>
+    /// Matcher att leta i. Balansen ändras, så vilka som hamnar där är inte givet: två räcker. Klockan vid snåret går först när någon har
+    /// kokat sylt, och det hinner sällan en gård där någon trycker på allt: ungefär en match av tolv duger.
+    /// </summary>
     private static readonly (string Map, int Index)[] Candidates =
     {
-        ("slatten", 14), ("myrbacken", 9), ("skogstjarnen", 6), ("grannarna", 6), ("myrbacken", 6), ("slatten", 13), ("grannarna", 13), ("slatten", 5), ("myrbacken", 11),
-        ("slatten", 12), ("grannarna", 3), ("skogstjarnen", 5),
+        ("grannarna", 39), ("skogstjarnen", 4), ("myrbacken", 34), ("grannarna", 2), ("grannarna", 32), ("myrbacken", 29), ("slatten", 19), ("skogstjarnen", 19),
+        ("grannarna", 34), ("grannarna", 10), ("slatten", 3), ("skogstjarnen", 18),
     };
 
     [Fact]
@@ -53,7 +56,7 @@ public class SaveMidBattleTests(ITestOutputHelper output)
 
         bool InTheMiddle() => state.ThicketHolder != GameMap.NoOwner && state.People.Any(p => p.StormTicks > 0) && state.People.Any(p => p.Foe >= 0)
             && state.Players.Any(p => p.ThicketTicks > 0);
-        while (state.TickCount < 40 * 600 && state.Winner < 0 && !InTheMiddle()) Step(state, replay, random.Next(state, _ => true));
+        while (state.TickCount < 60 * 600 && state.Winner < 0 && !InTheMiddle()) Step(state, replay, random.Next(state, _ => true));
         if (!InTheMiddle()) return false;
         output.WriteLine($"{mapId} {index}: sparar vid tick {state.TickCount}: snåret hålls av {state.ThicketHolder}, {state.People.Count(p => p.StormTicks > 0)} stormar, {state.People.Count(p => p.Foe >= 0)} slåss");
 

@@ -697,7 +697,30 @@ public sealed partial class GameState
     private bool SoldierWantsFood(Person p, Group g)
     {
         if (p.Mood * 100 > MaxMood(p) * Data.Combat.SoldierEatAt) return false;
+        if (IsGuarding(g) && TooFewWouldStay(g)) return false;
         return FindTable(p) is { } table && Chebyshev(table.Entrance, p.Tile) <= (g.Order == GroupOrder.Idle ? SoldierTableReach * 2 : SoldierTableReach);
+    }
+
+    /// <summary>Står gruppen på sin plats i hallonsnåret, där det går att vinna?</summary>
+    private bool IsGuarding(Group g) => HasThicketVictory && g.Order == GroupOrder.Idle && IsAtThicket(g.Anchor);
+
+    /// <summary>
+    /// I snåret går högst hälften och äter åt gången, räknat över alla gårdens grupper där, så att platsen aldrig står tom för en
+    /// måltid. Den som står där ensam får gå.
+    /// </summary>
+    private bool TooFewWouldStay(Group guard)
+    {
+        int all = 0, away = 0;
+        foreach (var g in _groups)
+        {
+            if (g.Owner != guard.Owner || g.IsEmpty || Data.Units[g.Unit].Server || !IsGuarding(g)) continue;
+            foreach (int id in g.Members)
+            {
+                all++;
+                if (FindPerson(id) is { Job: PersonJob.ToEat or PersonJob.Eating }) away++;
+            }
+        }
+        return all > 1 && (away + 1) * 2 > all;
     }
 
     /// <summary>Så långt går en soldat i fält till kafferepet. Den som står still går dubbelt så långt.</summary>
@@ -771,7 +794,7 @@ public sealed partial class GameState
     private Person? CurrentFoe(Person p, UnitDef u)
     {
         int sight = IntMath.Max(p.StormTicks > 0 ? Storming.Reach : Data.Combat.Sight, u.Range);
-        if (p.Foe >= 0 && FindPerson(p.Foe) is { } old && IsTarget(p, old)
+        if (p.Foe >= 0 && FindPerson(p.Foe) is { } old && IsTarget(p, old) && !LetsGo(p, u, old)
             && Chebyshev(p.Tile, old.Tile) <= (old.Role == PersonRole.Soldier ? sight + 2 : CivilianReach)) return old;
         if (p.Foe < 0)
         {
@@ -783,8 +806,17 @@ public sealed partial class GameState
             }
             p.Timer = 4;
         }
-        return FindFoe(p, sight);
+        return FindFoe(p, u, sight);
     }
+
+    /// <summary>
+    /// Den som står på sin plats stannar där: en fiende som är för långt från platsen får gå, om hen inte är inom räckhåll. Annars
+    /// drog tre grannar som sprang hem med sig hela vakten från hallonsnåret, som ingen då höll. Den som har fått order att anfalla
+    /// jagar som förut, och den som stormar gör det också.
+    /// </summary>
+    private bool LetsGo(Person p, UnitDef u, Person foe) =>
+        p.Group >= 0 && p.StormTicks == 0 && _groups[p.Group] is { Order: GroupOrder.Idle } g
+        && Chebyshev(g.Anchor, foe.Tile) > Data.Combat.HoldRadius && Chebyshev(p.Tile, foe.Tile) > IntMath.Max(u.Range, u.Reach);
 
     /// <summary>En fiende som går att slå: ute på kartan, inte på väg hem för att lägga sig, och inte för nära för den som skjuter i båge.</summary>
     private bool IsTarget(Person p, Person q) =>
@@ -797,14 +829,14 @@ public sealed partial class GameState
     /// Närmaste fiendesoldat inom radien, annars en fiende av annat slag alldeles intill. Den som slåss på nära håll tar hellre någon lite
     /// längre bort som ingen annan är på.
     /// </summary>
-    private Person? FindFoe(Person p, int radius)
+    private Person? FindFoe(Person p, UnitDef u, int radius)
     {
         Person? soldier = null, civilian = null;
         int bestSoldier = int.MaxValue, bestCivilian = int.MaxValue;
         foreach (var q in _people)
         {
             int d = Chebyshev(p.Tile, q.Tile);
-            if (d > radius || !IsTarget(p, q)) continue;
+            if (d > radius || !IsTarget(p, q) || LetsGo(p, u, q)) continue;
             if (q.Role == PersonRole.Soldier)
             {
                 int score = 2 * d + (p.Shots > 0 ? 0 : q.Pursuers);
@@ -864,7 +896,7 @@ public sealed partial class GameState
     }
 
     /// <summary>Tar bort personen ur spelet, i slutet av ticket så att ingen lista ändras medan den gås igenom.</summary>
-    private void RemovePerson(Person p)
+    internal void RemovePerson(Person p)
     {
         LeaveGroup(p);
         if (!_leaving.Contains(p.Id)) _leaving.Add(p.Id);

@@ -21,6 +21,7 @@ public sealed partial class LightMap : SubViewport
 
     private readonly MeshInstance2D _sky = new() { Name = "Himmel", Mesh = new ArrayMesh() };
     private readonly Func<Rect2> _seen;
+    private readonly ShaderMaterial _clouds;
     private Rect2 _shown;
 
     /// <summary>Det som kastar skugga och lyser, i världens mått på den platta marken.</summary>
@@ -41,7 +42,7 @@ public sealed partial class LightMap : SubViewport
         Size = new Vector2I(896, 576);
         var material = new ShaderMaterial { Shader = Pictures.Shader("ljuskarta") };
         material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
-        _sky.Material = material;
+        _sky.Material = _clouds = material;
         AddChild(_sky);
         AddChild(Ground);
     }
@@ -69,6 +70,8 @@ public sealed partial class LightMap : SubViewport
 
     public override void _Process(double delta)
     {
+        // Molnen går med vinden. Skuggaren varvar bilden efter 64 och 23 rutor.
+        _clouds.SetShaderParameter("drev", Wind.Drifted);
         // Knappt halva skärmens upplösning räcker: marken gör själv kanten skarp.
         var window = GetParent().GetViewport().GetVisibleRect().Size * GetParent().GetViewport().GetFinalTransform().X.X;
         var size = new Vector2I(Mathf.Clamp(Mathf.RoundToInt(window.X * 0.7f / 64) * 64, 640, 1408), Mathf.Clamp(Mathf.RoundToInt(window.Y * 0.8f / 64) * 64, 448, 1088));

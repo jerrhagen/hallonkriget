@@ -100,7 +100,11 @@ public static class Daylight
         return _pacedStart + (hours - _pacedFrom.Value) * Pace;
     }
 
-    /// <summary>--timme=21.5 låser klockan för ljuset, --timme=dag ger samma ljus jämt, --regn=0 till 1 bestämmer vädret och --dygnsfart=5 låter dygnet gå fortare.</summary>
+    /// <summary>
+    /// --timme=21.5 låser klockan för ljuset, --timme=dag ger samma ljus jämt, --regn=0 till 1 bestämmer vädret och --dygnsfart=5 låter dygnet gå
+    /// fortare. --skur=16,2,1 låter det regna från klockan fyra varje dag, i två timmar och så hårt det går: då åskar det, och regnbågen
+    /// kommer om solen står rätt. --blixt=0.8 håller kvar en blixt.
+    /// </summary>
     public static void Read(IReadOnlyDictionary<string, string> args)
     {
         if (args.TryGetValue("timme", out var hour))
@@ -110,6 +114,14 @@ public static class Daylight
         }
         if (args.TryGetValue("regn", out var rain)) FixedRain = Number(rain);
         if (args.TryGetValue("dygnsfart", out var pace)) Pace = Number(pace);
+        if (args.TryGetValue("skur", out var shower) && Array.ConvertAll(shower.Split(','), Number) is [var from, var length, var strength])
+        {
+            Weather.Fixed = (from, length, strength);
+            Storm.Forget();
+        }
+        if (args.TryGetValue("blixt", out var bolt)) Storm.FixedLight = Number(bolt);
+        Wind.Read(args);
+        Smoke.Read(args);
 
         static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
     }
@@ -135,28 +147,38 @@ public static class Daylight
 
     private static double _shown = double.NaN;
     private static bool _shownStill;
+    private static float _shownBolt;
+
+    /// <summary>Regnbågen just nu (Storm.Bow).</summary>
+    public static (float Strength, float Sun) Bow { get; private set; }
 
     /// <summary>Matchen som syns. Utan match (menyns bild) är det dag.</summary>
-    public static void Follow(IMatch? match)
+    public static void Follow(IMatch? match, double delta = 0)
     {
         if (match is null)
         {
+            Storm.Rest();
+            Bow = default;
             Show(Plain, Sun.Standing, default, 0);
             _shown = double.NaN;
             return;
         }
         double hours = Weather.HoursOf(match.State.Clock, Mathf.Clamp(match.Alpha, 0, 1));
         if (Pace != 1) hours = Paced(hours);
-        // En tiondels sekund är en halv minut på dygnet. Oftare än så syns det inte.
-        if (Math.Abs(hours - _shown) < 0.004 && _shownStill == Still && FixedHour is null && FixedRain is null) return;
-        (_shown, _shownStill) = (hours, Still);
+        int start = (int)Weather.HoursOf(match.State.ClockStart, 0.5f);
+        if (Still || (FixedHour ?? FixedRain) is not null && Storm.FixedLight is null) Storm.Rest();
+        else Storm.Follow(match.Replay.Seed, hours, start, delta);
+        // En tiondels sekund är en halv minut på dygnet. Oftare än så syns det inte, utom när det blixtrar.
+        if (Math.Abs(hours - _shown) < 0.004 && _shownStill == Still && _shownBolt == Storm.Light && FixedHour is null && FixedRain is null) return;
+        (_shown, _shownStill, _shownBolt) = (hours, Still, Storm.Light);
+        Bow = Still || (FixedHour ?? FixedRain) is not null ? default : Storm.Bow(match.Replay.Seed, hours, start);
         if (Still)
         {
             Show(Plain, Sun.Standing, default, 0);
             return;
         }
-        var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours, (int)Weather.HoursOf(match.State.ClockStart, 0.5f)) : Weather.Fair;
-        if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain, rain);
+        var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours, start) : Weather.Fair;
+        if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain, rain, rain);
         Show(LookAt(FixedHour ?? (float)(hours % 24)), SunAt(FixedHour ?? (float)(hours % 24)), sky, hours);
     }
 
@@ -178,7 +200,7 @@ public static class Daylight
     /// före nio. På natten går den under horisonten i norr, och det är därifrån det ljusnar: riktningen fortsätter runt, men
     /// ljuset är högt och svagt.
     /// </summary>
-    private static Vector3 SunAt(float hour)
+    internal static Vector3 SunAt(float hour)
     {
         const float latitude = 57 * Mathf.Pi / 180, declination = 22 * Mathf.Pi / 180;
         float h = (hour - 12.3f) * 15 * Mathf.Pi / 180;
@@ -196,20 +218,28 @@ public static class Daylight
         (Hour, Total, Darkness, Sky) = (look.Hour, hours, look.Dark, sky);
         // Under ett tätt molntäcke finns inga slagskuggor och ingen kvällssol: allt drar åt ett svalt grått, lite mörkare.
         float grey = Mathf.SmoothStep(0.45f, 1, sky.Clouds);
-        var dull = new Color(0.86f, 0.91f, 0.95f);
+        // Åskmolnen är tyngre än ett vanligt regn.
+        float heavy = 1 - 0.11f * Storm.Gloom, bolt = Storm.Light;
+        var dull = new Color(0.86f * heavy, 0.91f * heavy, 0.95f * heavy);
         Color Under(Color c, float how) => c.Lerp(new Color(Mathf.Min(c.R, c.B * 1.02f) * dull.R, c.G * dull.G, Mathf.Max(c.B, c.R * 0.94f) * dull.B), grey * how);
-        Things = Under(look.Things, 0.8f);
-        var people = Under(look.People, 0.35f);
+        Things = Lightning(Under(look.Things, 0.8f), 0.55f);
+        var people = Lightning(Under(look.People, 0.35f), 0.30f);
         float direct = look.Direct * (1 - 0.86f * grey);
-        Sun.Set(sun, look.Lit.Lerp(new Color(1.07f, 1.07f, 1.05f), grey), look.Shaded.Lerp(new Color(0.80f, 0.84f, 0.90f), grey), 1 - 0.35f * look.Dark);
-        Set("dag_mark", Under(look.Ground, 1), look.Dark);
-        Set("dag_mark2", Under(look.Ground2, 1), sky.Rain);
+        // Blixten ger ett ögonblick skarpa skuggor, från det håll den kom. Under molnen fanns det nästan inga, så bytet av håll syns inte.
+        if (bolt > 0.02f) (sun, direct) = (Storm.From, Mathf.Max(0.86f * direct, 0.80f * Mathf.Min(1, bolt * 1.3f)));
+        Sun.Set(sun, look.Lit.Lerp(new Color(1.07f, 1.07f, 1.05f), grey), look.Shaded.Lerp(new Color(0.80f, 0.84f, 0.90f), grey).Lerp(new Color(0.60f, 0.65f, 0.80f), bolt), 1 - 0.35f * look.Dark);
+        RenderingServer.GlobalShaderParameterSet("dag_blixt", bolt);
+        Set("dag_mark", Lightning(Under(look.Ground, 1), 0.60f), look.Dark * (1 - 0.45f * bolt));
+        Set("dag_mark2", Lightning(Under(look.Ground2, 1), 0.50f), sky.Rain);
         Set("dag_sak", Things, sky.Wet);
         Set("dag_folk", people, Mathf.Max(look.Dark, 0.65f * (1 - Mathf.SmoothStep(0.15f, 0.8f, sun.Z))));
         RenderingServer.GlobalShaderParameterSet("dag_sol", new Vector4(Sun.Direction.X, Sun.Direction.Y, Sun.Direction.Z, direct));
         Set("dag_skugga", Sun.Shaded, sky.Clouds);
-        Set("dag_himmel", Under(look.Sky, 1), Mathf.Max(look.Mist * (1 - 0.5f * grey), 0.35f * sky.Rain));
+        Set("dag_himmel", Lightning(Under(look.Sky, 1), 0.85f), Mathf.Max(look.Mist * (1 - 0.5f * grey), 0.35f * sky.Rain));
         Set("dag_lampa", Lamplight, look.Dark);
+
+        // Skenet är svalt och blekt, och drar bara färgen en bit åt sitt håll: det är pappret som lyser igenom, och aldrig en vit ruta.
+        Color Lightning(Color c, float how) => c.Lerp(new Color(Mathf.Max(c.R, 1.05f), Mathf.Max(c.G, 1.11f), Mathf.Max(c.B, 1.25f)), bolt * how);
 
         static void Set(string name, Color c, float a) => RenderingServer.GlobalShaderParameterSet(name, new Vector4(c.R, c.G, c.B, a));
     }
