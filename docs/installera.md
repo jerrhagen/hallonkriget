@@ -71,7 +71,7 @@ Om det inte går:
 Du behöver:
 
 - en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
-- filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på 190 MB
+- filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på drygt 200 MB
 - helst en **mus**. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går att spela med fingrarna, men det är krångligare
 
 ### Lägg in spelet
@@ -249,7 +249,7 @@ Blir körningen röd, vill du ångra något, eller vill du veta hur det hänger 
 
 Den ingår inte i utgåvan. Den görs när någon ber om den:
 
-1. Gå till [Actions, Export](https://github.com/jerrhagen/hallonkriget/actions/workflows/export.yml), tryck på **Run workflow** och låt det stå **allt**. Det tar ungefär tio minuter.
+1. Gå till [Actions, Export](https://github.com/jerrhagen/hallonkriget/actions/workflows/export.yml), tryck på **Run workflow** och låt det stå **allt**. Det tar ungefär en kvart.
 2. Öppna körningen när den är klar. Längst ner under **Artifacts** ligger `Hallonkriget-0.9.0-android.apk`. Tryck på den, så hämtas den. Du måste vara inloggad på GitHub, och filen ligger kvar i 90 dagar.
 3. Lägg den i Drive och öppna den på plattan, som ovan. Du kan också logga in på GitHub i plattans webbläsare och hämta den där direkt.
 
