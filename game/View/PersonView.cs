@@ -425,6 +425,25 @@ public partial class PersonView : Node2D
 
     private (Vector2 At, float Up)? _sill;
     private float _inside;
+    private Vector2 _door;
+    private List<Vector2>? _trail;
+
+    /// <summary>Ett tick framåt längs vägen från dörren, lite fortare än simuleringen, tills hen är ikapp.</summary>
+    private Vector2 AlongTrail(Vector2 at)
+    {
+        float left = 0;
+        for (int i = 0; i < _trail!.Count; i++) left += (i == 0 ? at : _trail[i - 1]).DistanceTo(_trail[i]);
+        float step = Mathf.Clamp(left * 0.2f, 17, 24);
+        while (_trail.Count > 0)
+        {
+            float next = at.DistanceTo(_trail[0]);
+            if (next > step) return at.MoveToward(_trail[0], step);
+            step -= next;
+            at = _trail[0];
+            _trail.RemoveAt(0);
+        }
+        return at;
+    }
 
     /// <summary>Så långt från tröskeln slutar farstutrappan. Uppe på den är man lika högt som dörren.</summary>
     internal const float Stairs = 26;
@@ -432,10 +451,11 @@ public partial class PersonView : Node2D
     /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter. inside: så många sekunder är hen kvar innanför dörren, där DoorWalk ritar hen.</summary>
     public void ComeFrom(Vector2 sill, float up, float inside)
     {
-        _inside = inside;
+        (_inside, _door) = (inside, sill);
         Modulate = new Color(1, 1, 1, inside > 0 ? 0 : 1);
         _sill = up > 0 ? (sill, up) : null;
         _offset = sill - _lastSim;
+        _trail = _wagon is null ? new List<Vector2> { _lastSim } : null;
         _wagon?.Place(sill, Vector2.Down);
         _from = _to = Position = _drawn = sill;
     }
@@ -476,6 +496,15 @@ public partial class PersonView : Node2D
         else if (_wagon is not null) Roll(sim, wanted);
         else Shuffle(wanted, stepping);
         var move = snap ? Vector2.Zero : sim - _lastSim;
+        if (_trail is not null && !(snap || quitting || Person.Inside))
+        {
+            // Hen börjar gå från tröskeln först när hen har kommit ut på den, och sedan samma väg som simuleringen gick
+            _trail.Add(sim + wanted);
+            var at = _inside > 0 ? _door : AlongTrail(_to);
+            (_offset, move) = (at - sim, _inside > 0 ? Vector2.Down : at - _to);
+            if (_trail.Count == 0) _trail = null;
+        }
+        else _trail = null;
         _lastSim = sim;
         _from = snap ? sim + _offset : _to;
         _to = sim + _offset;

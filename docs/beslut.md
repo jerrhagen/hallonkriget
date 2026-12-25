@@ -4,13 +4,14 @@ Beslut som tagits efter designdokumentet. Nyast överst.
 
 ## 2026-12-25: Dörrar, fönster och tak i rätt ordning (F35)
 
-Alla 37 hus i båda lägren och alla utseenden (146 bilder) är genomgångna, stängda, öppna, med någon på väg in, om natten, som tagna, under bygget och rivningen, på plan mark och i backe. Felen hade sex orsaker, och de är rättade där de uppstod:
+Alla 37 hus i båda lägren och alla utseenden (146 bilder) är genomgångna, stängda, öppna, med någon på väg in, om natten, som tagna, under bygget och rivningen, på plan mark och i backe. Felen hade sju orsaker, och de är rättade där de uppstod:
 
 - **Spelet la det som rör sig överst på husets bild.** En öppen dörr låg därför utanpå farstutaket, balkongen, markisen och takfoten, sågklingan utanpå bänken och stenblocket utanpå trefoten. Så hade det varit sedan delarna började röra sig. Nu göms delen där något är målat framför den. Vad det är räknas ut ur ritkoden (`art/kit/framfor.py`), inte hus för hus.
 - **Öppna portblad ritades före fönstren bredvid**, så att fönstret låg på bladet: Ladugården, Bryggstugan, Uppfinnarverkstan och Logen. Bladen ritas nu sist på väggen.
 - **Saker vid väggen ställdes vid övervåningens fot** i ett av utseendena på Boden och Kvarnen och svävade.
 - **Uppdelningen i hus, saker och mark (F32) hade kastat om några drag.** Kökets tallrik och syltburkar låg bakom disken, och sågklingan bakom bänken i Sågbodens stomme. Dragen är nu numrerade, så att det inte kan hända igen.
 - **Den som gick in gick utanpå dörrposten** och tonade bort. Nu går hen in bakom dörrposterna och in i mörkret, och kommer ut samma väg. Slakteriets korvställning sorteras bland folket, så att den som ska till dörren går bakom den.
+- **Samma person syntes flera gånger i dörren.** Skogshuggare, fiskare, stenröjare och bärplockare lämnar av och är ute igen i nästa tick, hundratals gånger per match. I bild möttes den som gick in och den som kom ut, och husets arbetare blinkade till på tröskeln. Nu går en figur in, vänder innanför och kommer ut. Sedan följer hen samma väg som simuleringen gick och är ikapp efter ungefär två sekunder. Den som börjar arbeta syns vid arbetet först när hen har gått in, en knapp sekund senare.
 - **Fönstrens ruta gick upp under takfoten** på Åkern, Bagarstugan, Lillstugan, Stickstugan och Stugan, så att de lyste på taket om natten och luckorna låg på det när huset var taget. Rutan är nu det av fönstret som syns.
 
 Fyra saker som låg fel var för sig: Maskinhallens avgaser kom ur väggen och kommer nu ur taket, Lanthandelns lilla dörr för pysslingar svävade i den stora dörrens öppning, kastarmen på Uppfinnarverkstan stod ovanpå taket i stället för i hålet, och Mangårdsbyggnadens stallykta hängde utanpå balkongen och hänger nu under den.

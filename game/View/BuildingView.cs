@@ -53,6 +53,10 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
     private Smoke[] _smoke = Array.Empty<Smoke>();
     private Vanes? _vanes;
     private Klippdocka? _worker;
+
+    /// <summary>Så många tick tar det att gå de sista stegen och in genom dörren. _cameIn är när arbetaren gick in, eller långt före vyn.</summary>
+    private const int ThroughDoor = 9;
+    private int _cameIn = -ThroughDoor - 1;
     private readonly Fidgets _fidgets;
     private GroupFlag? _flag;
     private float _raise, _shake;
@@ -618,7 +622,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         bool busy = Building.CurrentRecipe >= 0 || Building.Training >= 0;
         var person = Building.WorkerId >= 0 ? _world.PersonById(Building.WorkerId) : null;
         bool here = person is { Inside: true, Job: PersonJob.AtWork } && !Building.IsTaken && _world.ViewOf(person.Id) is not { Late: true };
-        if (here && _worker is null)
+        // Den som just gick in syns vid arbetet först när hen har hunnit in genom dörren, och den som vänder i den syns inte alls
+        int now = _world.Match.State.TickCount;
+        if (!here) _cameIn = now;
+        bool shown = here && now - _cameIn > ThroughDoor;
+        if (shown && _worker is null)
         {
             string figure = (_faction == "storgarden" ? "s_" : "t_") + person!.Profession;
             if (!DollLibrary.Has(figure)) figure = figure[..2] + "barare";
@@ -636,11 +644,11 @@ public partial class BuildingView : Node2D, Lay.ILiftsItself
         }
         if (_worker is not null)
         {
-            _worker.Visible = here;
+            _worker.Visible = shown;
             if (busy) _worker.Work();
             else _worker.Rest();
             // Mellan två omgångar väntar arbetaren på varor och ser sig om efter bäraren.
-            if (here && !busy && _worker.Idle)
+            if (shown && !busy && _worker.Idle)
                 _fidgets.Tick(_worker, _world.Match.State.TickCount, Mind.Waiting, Position + WorkPlace(), _world.Crowd);
             else _fidgets.Leave(_worker);
         }

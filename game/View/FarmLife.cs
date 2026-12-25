@@ -122,16 +122,22 @@ public sealed class FarmLife
         if (entered)
         {
             // Simuleringen är klar med hen vid dörrutan. I bild går hen de sista stegen in.
-            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house);
+            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house) { Person = v.Person.Id };
             _entering.Add(walk);
             _objects.AddChild(walk);
         }
         else if (left)
         {
             bool shows = house.Life?.Doorway is not null;
+            if (shows && _entering.Find(w => GodotObject.IsInstanceValid(w) && w.Person == v.Person.Id && !w.IsLeaving) is { } same)
+            {
+                // Den som bara lämnar av något är ute igen i nästa tick, medan hen ännu är på väg in i bild. Hen vänder innanför dörren.
+                v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, same.TurnBack());
+                return;
+            }
             v.ComeFrom(sill.At + new Vector2(0, 4), sill.Up, shows ? DoorWalk.OutTime : 0);
             if (!shows) return;
-            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house, isLeaving: true);
+            var walk = new DoorWalk(v.Figure, v.Position, sill.At, sill.Up, house, isLeaving: true) { Person = v.Person.Id };
             _entering.Add(walk);
             _objects.AddChild(walk);
         }
@@ -220,7 +226,7 @@ public partial class DoorWalk : Node2D, Lay.ILiftsItself
     private readonly Vector2 _sill;
     private readonly float _up;
     private readonly BuildingView _house;
-    private readonly bool _out;
+    private bool _out, _turns;
     private Vector2 _at;
     private Doorway? _doorway;
 
@@ -234,6 +240,19 @@ public partial class DoorWalk : Node2D, Lay.ILiftsItself
         _doll.Walk();
         AddChild(_doll);
         Place();
+    }
+
+    /// <summary>Vem det är, så att samma person inte ritas två gånger i dörren.</summary>
+    public int Person { get; init; } = -1;
+
+    /// <summary>På väg ut, eller på väg in för att vända.</summary>
+    public bool IsLeaving => _out || _turns;
+
+    /// <summary>Hen ska ut igen så fort hen är inne. Svarar hur länge det dröjer tills hen står på tröskeln.</summary>
+    public float TurnBack()
+    {
+        _turns = true;
+        return Mathf.Max(0, Left) / Speed + (Doorway.Deep + 4 + Mathf.Min(0, Left)) / Slow + OutTime;
     }
 
     /// <summary>Så långt är det kvar till tröskeln, och mindre än noll innanför.</summary>
@@ -252,6 +271,11 @@ public partial class DoorWalk : Node2D, Lay.ILiftsItself
             if (step > left) _at = _sill - new Vector2(0, 0.01f + (step - left) * Slow / Speed);
         }
         else _at.Y -= Slow * seconds;
+        if (_turns && !_out && Left <= -Doorway.Deep - 4)
+        {
+            _out = true;
+            _doll.Face(new Vector2(0, 1));
+        }
         if (_out ? Left >= 0 : Left <= -Doorway.Deep - 4) return false;
         if (Left < 0 && _doorway is null)
         {
