@@ -188,7 +188,7 @@ public partial class PersonView : Node2D
         _offset = _wagon.Now.At - sim;
         _shuffling = _wagon.Rolls;
         var way = _wagon.Now.Way;
-        _doll.Face(new Vector2((_wagon.Now.Mirrored ? -1 : 1) * Mathf.Max(0.02f, Mathf.Abs(way.X)), way.Y));
+        _doll.Face(new Vector2((_doll.Mirrored ? -1 : 1) * Mathf.Max(0.02f, Mathf.Abs(way.X)), way.Y));
         _wagon.Show(straight: _doll.View != DollView.Side && _doll.Figure.Skeleton.Views[(int)_doll.View] is not null && _doll.Figure.Pieces[(int)_doll.View] is not null);
         if (Person.Inside || _wagon.Skids && skidded)
         {
@@ -1103,11 +1103,14 @@ public partial class PersonView : Node2D
         if (pose is { } stands && _near)
         {
             _dollAt = at;
+            if (stands.Mirrored != _doll.Mirrored) _doll.Face(new Vector2((stands.Mirrored ? -1 : 1) * Mathf.Max(0.02f, Mathf.Abs(stands.Way.X)), stands.Way.Y));
             _doll.Transform = _wagon!.Stand(stands).Translated(at);
         }
         else if (at != _dollAt) _doll.Position = _dollAt = at;
         if (_flag is null || !_near) return;
-        _flag.Position = new Vector2(-Heading * Mathf.Max(11, FootWidth * 0.55f), -2);
+        float behind = Mathf.Max(11, FootWidth * 0.55f);
+        // På ett ekipage sitter den fast baktill och följer med runt
+        _flag.Position = pose is null ? new Vector2(-Heading * behind, -2) : _doll.Transform * new Vector2(-Heading * behind / _size, -2);
         _flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
         _flag.Advance(seconds);
     }

@@ -57,6 +57,7 @@ public sealed class Wagon
     private readonly List<Vector2> _behind = new();
     private TilePoint _tile;
     private Vector2 _offset, _speed;
+    private float _side;
     private Vector2? _look;
     private int _stood;
     private bool _hurries, _swings;
@@ -64,11 +65,13 @@ public sealed class Wagon
     public Wagon(Axles axles, float size) => (_axles, _size) = (axles, size);
 
     /// <summary>
-    /// Hur den står: var på marken, åt vilket håll den pekar (radianer), om figuren är speglad och hur mycket den visas framifrån eller
-    /// bakifrån i stället för från sidan, 0 till 1.
+    /// Hur den står: var på marken, åt vilket håll den pekar (radianer), vilken sida av figuren som syns (1 är åt höger, -1 speglad, och
+    /// mitt emellan är den på väg runt) och hur mycket den visas framifrån eller bakifrån i stället för från sidan, 0 till 1.
     /// </summary>
-    public readonly record struct Pose(Vector2 At, float Heading, bool Mirrored, float Straight)
+    public readonly record struct Pose(Vector2 At, float Heading, float Side, float Straight)
     {
+        public bool Mirrored => Side < 0;
+
         public Vector2 Way => Vector2.FromAngle(Heading);
     }
 
@@ -87,7 +90,7 @@ public sealed class Wagon
     {
         float a = (1 - part) * (1 - part) / 2, c = part * part / 2;
         float heading = _second.Heading + a * Mathf.AngleDifference(_second.Heading, _first.Heading) + c * Mathf.AngleDifference(_second.Heading, _third.Heading);
-        return new Pose(_first.At * a + _second.At * (1 - a - c) + _third.At * c, heading, _second.Mirrored, _first.Straight * a + _second.Straight * (1 - a - c) + _third.Straight * c);
+        return new Pose(_first.At * a + _second.At * (1 - a - c) + _third.At * c, heading, _first.Side * a + _second.Side * (1 - a - c) + _third.Side * c, _first.Straight * a + _second.Straight * (1 - a - c) + _third.Straight * c);
     }
 
     /// <summary>Rullar den?</summary>
@@ -99,8 +102,9 @@ public sealed class Wagon
     /// <summary>Ställer den på en plats, vänd åt ett håll.</summary>
     public void Place(Vector2 at, Vector2 way)
     {
-        _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle(), way.X < 0, 0);
+        _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle(), way.X < 0 ? -1 : 1, 0);
         (_speed, _offset, _swings, _look) = (Vector2.Zero, Vector2.Zero, false, null);
+        _side = _third.Side;
         _behind.Clear();
     }
 
@@ -173,7 +177,8 @@ public sealed class Wagon
         _look = null;
         // Rakt upp eller ner är den vänd som den var
         float x = Mathf.Cos(heading);
-        _third = new Pose(at, heading, Mathf.Abs(x) < 0.12f ? _second.Mirrored : x < 0, _second.Straight);
+        if (Mathf.Abs(x) > 0.12f) _side = Mathf.Sign(x);
+        _third = new Pose(at, heading, Mathf.MoveToward(_second.Side, _side, _hurries && Skids ? 1 : 0.5f), _second.Straight);
     }
 
     /// <summary>straight är att figuren har en vy framifrån eller bakifrån och visar den nu.</summary>
@@ -275,7 +280,8 @@ public sealed class Wagon
     {
         var way = pose.Way;
         float wide = 1 - Narrowing * way.Y * way.Y, steep = Mathf.Atan2(way.Y, Mathf.Abs(way.X)), side = pose.Mirrored ? -1 : 1;
-        return new Vector2(side * wide, wide * Mathf.Tan(Steepest * Mathf.Tanh(steep / Steepest))).Lerp(new Vector2(side, 0), pose.Straight);
+        // På väg runt syns den nästan rakt framifrån. En figur som har en sådan vy vänder sig själv.
+        return new Vector2(side * wide * Mathf.Max(0.12f, Mathf.Abs(pose.Side)), wide * Mathf.Tan(Steepest * Mathf.Tanh(steep / Steepest))).Lerp(new Vector2(side, 0), pose.Straight);
     }
 
     /// <summary>Var bakhjulen står på marken när figuren ritas så: ett på var sida, och åt vilket håll de rullar.</summary>

@@ -30,7 +30,7 @@ public partial class Stridsprov
     private bool WheelScene(string name)
     {
         if (!name.StartsWith("hjul_")) return false;
-        if (name == "hjul_backe") Middle = new(51, 34);
+        if (name == "hjul_backe") Middle = new(53, 29);
         Clear(14, 9);
         Ground(Terrain.Meadow, -14, -9, 14, 9);
         (int, int)[] bend = { (-3, 3), (2, 3), (4, -2), (9, -3), (9, 2), (2, 3), (-6, 2) };
@@ -44,9 +44,9 @@ public partial class Stridsprov
                 Round(0, "vedkatapulten", 1, 1, (-8, 2), bend);
                 break;
             case "hjul_backe":
-                Round(1, "traktorn", 1, 1, (-6, -1), (6, -1), (-6, -1));
-                Round(1, "hoskrindan", 1, 1, (-7, 1), (6, 1), (-6, 1));
-                Round(1, "cykelkaren", 2, 1, (-8, 3), (7, 3), (-6, 3));
+                Round(1, "traktorn", 1, 1, (-3, -2), (4, -2), (-3, -2));
+                Round(1, "hoskrindan", 1, 1, (-3, 0), (4, 0), (-3, 0));
+                Round(1, "cykelkaren", 2, 1, (-2, 2), (4, 2), (-2, 2));
                 break;
             case "hjul_vander": Turnabout(1, "traktorn", "hoskrindan", "cykelkaren"); break;
             case "hjul_vander_torpet": Turnabout(0, "angpiskan", "vedkatapulten"); break;
@@ -69,7 +69,7 @@ public partial class Stridsprov
         foreach (var (group, stops) in _rounds)
         {
             if (stops.Count == 0 || State.People.FirstOrDefault(p => p.Id == group.Members[0]) is not { } leader) continue;
-            if (group.Order == GroupOrder.Move && Math.Max(Math.Abs(leader.Tile.X - group.Anchor.X), Math.Abs(leader.Tile.Y - group.Anchor.Y)) > 1) continue;
+            if ((group.Order == GroupOrder.Move || leader.IsMoving) && Math.Max(Math.Abs(leader.Tile.X - group.Anchor.X), Math.Abs(leader.Tile.Y - group.Anchor.Y)) > 1) continue;
             var next = stops.Dequeue();
             Call(State, "MoveGroup", group.Owner, group.Id, next);
         }
