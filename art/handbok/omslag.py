@@ -75,8 +75,9 @@ def snar(bredd: int, hojd: int, bar: int, fro: int) -> Image.Image:
 
 def hus(namn: str) -> Image.Image:
     """Husets bild med sina rörliga delar på plats: kronan, hinken och flaggan ligger i en egen bild (art/kit/liv.py)."""
+    from husmatt import hel
     mapp = ART.parent / "game" / "art" / "buildings"
-    im = Image.open(mapp / f"{namn}.png").convert("RGBA")
+    im = hel(namn)
     delar = json.loads((mapp / "husmatt.json").read_text(encoding="utf-8")).get(namn, {}).get("delar", [])
     if delar:
         ark = Image.open(mapp / f"{namn}_delar.png").convert("RGBA")

@@ -32,7 +32,7 @@ public partial class MenuPicture : Node2D
     private readonly List<(HousePart Part, Vector2 At)> _parts = new();
     private readonly List<Stroller> _strollers = new();
     private readonly List<Klippdocka> _standing = new();
-    private Node2D _objects = null!;
+    private Node2D _yards = null!, _objects = null!;
 
     public override void _Ready()
     {
@@ -50,6 +50,7 @@ public partial class MenuPicture : Node2D
         ground.Rebuild(_map.AllTiles());
         ground.Show(new Rect2(0, 0, Width * Tile, Height * Tile));
 
+        AddChild(_yards = new Node2D { Name = "Tomter" });
         _objects = new Node2D { Name = "Objekt", YSortEnabled = true };
         AddChild(_objects);
         var sprites = new List<Sprite2D>();
@@ -123,11 +124,11 @@ public partial class MenuPicture : Node2D
         if (HouseArt.Find(id, faction, size) is not { } art) return;
         // Som BuildingView: noden är fotavtryckets nedre vänstra hörn och huset sorteras efter väggens fot.
         var corner = new Vector2(x, y + size) * Tile;
-        _objects.AddChild(new Sprite2D
-        {
-            Texture = art.Done, Centered = false, Scale = new Vector2(0.5f, 0.5f),
-            Offset = new Vector2(0, -art.Done.GetHeight() + art.Foot * 2), Position = corner - new Vector2(0, art.Foot),
-        });
+        var stand = new HouseStand(art, corner);
+        var house = BuildingView.Whole(art, stand);
+        house.Position += corner;
+        _objects.AddChild(house);
+        if (BuildingView.Yard(art, corner) is { } yard) _yards.AddChild(yard);
         // Flaggan, tvätten och de andra rörliga delarna hör till huset men ligger i ett eget ark
         var front = new Node2D { Position = corner - new Vector2(0, art.Foot - 0.3f) };
         _objects.AddChild(front);
@@ -140,7 +141,7 @@ public partial class MenuPicture : Node2D
         if (id is not ("stugan" or "mangardsbyggnaden")) return;
         foreach (var at in art.Smoke)
         {
-            var smoke = new Smoke(corner + at, corner.Y - art.Foot, 0.3f * _smoke.Count);
+            var smoke = new Smoke(corner + at.At, corner.Y - art.Foot, 0.3f * _smoke.Count);
             smoke.Set(true, already: true);
             _smoke.Add(smoke);
             _objects.AddChild(smoke);

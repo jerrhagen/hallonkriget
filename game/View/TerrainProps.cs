@@ -385,13 +385,13 @@ public sealed class TerrainProps
     /// </summary>
     private void SlopeFoot(TilePoint p, List<GroundItem> items)
     {
-        int own = _map.SlopeAt(p);
+        int own = _map.NaturalSlopeAt(p);
         if (own > 4) return;
-        int level = _map.HeightOf(p), steepest = 0;
+        int level = Level(p), steepest = 0;
         foreach (var (dx, dy) in Around)
         {
             var q = new TilePoint(p.X + dx, p.Y + dy);
-            if (_map.Inside(q) && _map.HeightOf(q) > level + 2) steepest = Mathf.Max(steepest, _map.SlopeAt(q));
+            if (_map.Inside(q) && Level(q) > level + 2) steepest = Mathf.Max(steepest, _map.NaturalSlopeAt(q));
         }
         if (steepest - own < 5) return;
         var r = Random(p.X, p.Y, 31);
@@ -399,6 +399,10 @@ public sealed class TerrainProps
         if (r.Chance(0.35f)) Put(p, ref r, items, TerrainArt.Pick("sten", r.Next() * 0.4f), 0.6f, 0.85f);
         Scatter(p, ref r, items, "hogt_gras", 1 + (int)(r.Next() * 2), 0.7f, 1.0f);
     }
+
+    /// <summary>Höjden mitt på rutan, på marken som den låg från början: det är den som syns.</summary>
+    private int Level(TilePoint p) =>
+        (_map.NaturalHeightAt(p.X, p.Y) + _map.NaturalHeightAt(p.X + 1, p.Y) + _map.NaturalHeightAt(p.X, p.Y + 1) + _map.NaturalHeightAt(p.X + 1, p.Y + 1) + 2) / 4;
 
     private static readonly (int, int)[] Around = { (1, 0), (-1, 0), (0, 1), (0, -1) };
 

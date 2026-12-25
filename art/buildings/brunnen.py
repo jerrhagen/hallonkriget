@@ -9,7 +9,8 @@ ONLY_2X = True
 
 def _ring(c, x, y, rx, ry, h):
     """Brunnskaret av sten: rundat, med mörker och en glimt av vatten."""
-    c.glaze(ellipse_points(x + 6, y + 3, rx + 9, ry + 5, n=20), "skugga", opacity=0.45, blur=3)
+    with c.bit("mark"):
+        c.glaze(ellipse_points(x + 6, y + 3, rx + 9, ry + 5, n=20), "skugga", opacity=0.45, blur=3)
     arc = [(x + rx * math.cos(t), y + ry * math.sin(t)) for t in [math.pi * i / 16 for i in range(17)]]
     top = [(a, q - h) for a, q in arc]
     face = arc + top[::-1]
@@ -52,39 +53,45 @@ def draw(faction: str, frame: bool):
     fork = (fork[0], lo[1] + (hi[1] - lo[1]) * k)
     wood = "nytt_tra" if frame else c.f.raw if c.torpet else "vitt_tra"
     pole = "nytt_tra" if frame else "#8c7a60" if c.torpet else "#c9a878"
-    c.glaze([(px + 2, py + 2), (px + 46, py - 8), (px + 48, py - 3), (px + 6, py + 6)], "skugga", opacity=0.35, blur=2.5)
-    ribbon(c, [(px, py + 2), (fork[0], fork[1] + 5)], 8, wood, ink=1.3)
-    ribbon(c, [(fork[0], fork[1] + 8), (fork[0] - 7, fork[1] - 11)], 5, wood, ink=1.1)
+    with c.bit("mark"):
+        c.glaze([(px + 2, py + 2), (px + 46, py - 8), (px + 48, py - 3), (px + 6, py + 6)], "skugga", opacity=0.35, blur=2.5)
+    bage = [(wx - 33 * math.cos(math.pi * i / 6), wy + 10 + 18 * math.sin(math.pi * i / 6)) for i in range(7)]
+    fot = [((px - 7, py + 2), (px + 7, py + 2))] + [(a, q, "sida" if i > 3 else "fram") for i, (a, q) in enumerate(zip(bage, bage[1:]))]
+    with c.hus("brunn", fot=fot):
+        ribbon(c, [(px, py + 2), (fork[0], fork[1] + 5)], 8, wood, ink=1.3)
+        ribbon(c, [(fork[0], fork[1] + 8), (fork[0] - 7, fork[1] - 11)], 5, wood, ink=1.1)
     if frame:
-        ribbon(c, [(fork[0], fork[1] + 8), (fork[0] + 7, fork[1] - 11)], 5, wood, ink=1.1)
-        # Gropen är grävd och stenarna halvvägs lagda
-        c.fill(ellipse_points(wx, wy, 33, 19, n=22), "jord_mork", width=1.2)
-        c.path(ellipse_points(wx + 1, wy + 1, 25, 13, n=20), "morker", 1.0)
-        with c.own_rng("ring"):
-            for i in range(17):
-                t = math.tau * i / 17 - 0.9
-                props.stone(c, wx + 32 * math.cos(t), wy + 4 + 18 * math.sin(t), s=0.95)
-                if i in (3, 4, 5, 6, 7, 8):
-                    props.stone(c, wx + 32 * math.cos(t + 0.18), wy - 3 + 18 * math.sin(t + 0.18), s=0.9)
+        with c.hus("brunn"):
+            ribbon(c, [(fork[0], fork[1] + 8), (fork[0] + 7, fork[1] - 11)], 5, wood, ink=1.1)
+            # Gropen är grävd och stenarna halvvägs lagda
+            c.fill(ellipse_points(wx, wy, 33, 19, n=22), "jord_mork", width=1.2)
+            c.path(ellipse_points(wx + 1, wy + 1, 25, 13, n=20), "morker", 1.0)
+            with c.own_rng("ring"):
+                for i in range(17):
+                    t = math.tau * i / 17 - 0.9
+                    props.stone(c, wx + 32 * math.cos(t), wy + 4 + 18 * math.sin(t), s=0.95)
+                    if i in (3, 4, 5, 6, 7, 8):
+                        props.stone(c, wx + 32 * math.cos(t + 0.18), wy - 3 + 18 * math.sin(t + 0.18), s=0.9)
         ribbon(c, [(20, b - 14), (118, b - 24)], 5, "nytt_tra", ink=1.0)
         props.bucket(c, 112, b - 9, s=0.8, water=False)
         props.lumber(c, 26, b - 7, s=0.5, w=62, n=2)
         return c
-    c.ink(ellipse_points(fork[0], fork[1], 2, 2, n=8), width=1.5, closed=True)
-    # Vippan går upp och ner i klykan när någon hämtar vatten. Stången och hinken följer med i samma takt.
-    with c.part("vippa", fork, "gung", "arbete", grader=9, takt=3.4):
-        ribbon(c, [lo, (fork[0], fork[1] - (0 if not c.torpet else 2)), hi], 5.4, pole, ink=1.2)
-        # Motvikten: en sten fastkedjad i vippans tunga ände
-        props.stone(c, lo[0] + 6, lo[1] + 13, s=1.15)
-        c.ink([(lo[0] + 2, lo[1] - 3), (lo[0] + 5, lo[1] + 9)], width=1.8, color="#7d5c30", opacity=1)
-        c.ink([(lo[0] + 8, lo[1] - 6), (lo[0] + 8, lo[1] + 9)], width=1.8, color="#7d5c30", opacity=1)
-    ribbon(c, [(fork[0], fork[1] + 8), (fork[0] + 7, fork[1] - 11)], 5, wood, ink=1.1)
-    _ring(c, wx, wy + 10, 33, 18, 20)
-    # Stången med hinken hänger rakt över mynningen
-    tip = (hi[0] - 3, hi[1] + 2)
-    with c.part("hink", tip, "folj", "arbete", dy=round(math.sin(math.radians(9)) * (hi[0] - fork[0]), 1), takt=3.4):
-        ribbon(c, [tip, (wx + 2, wy - 43)], 2.6, pole, ink=0.8)
-        props.bucket(c, wx + 2, wy - 18, s=1.12, color="#a5835a")
+    with c.hus("brunn"):
+        c.ink(ellipse_points(fork[0], fork[1], 2, 2, n=8), width=1.5, closed=True)
+        # Vippan går upp och ner i klykan när någon hämtar vatten. Stången och hinken följer med i samma takt.
+        with c.part("vippa", fork, "gung", "arbete", grader=9, takt=3.4):
+            ribbon(c, [lo, (fork[0], fork[1] - (0 if not c.torpet else 2)), hi], 5.4, pole, ink=1.2)
+            # Motvikten: en sten fastkedjad i vippans tunga ände
+            props.stone(c, lo[0] + 6, lo[1] + 13, s=1.15)
+            c.ink([(lo[0] + 2, lo[1] - 3), (lo[0] + 5, lo[1] + 9)], width=1.8, color="#7d5c30", opacity=1)
+            c.ink([(lo[0] + 8, lo[1] - 6), (lo[0] + 8, lo[1] + 9)], width=1.8, color="#7d5c30", opacity=1)
+        ribbon(c, [(fork[0], fork[1] + 8), (fork[0] + 7, fork[1] - 11)], 5, wood, ink=1.1)
+        _ring(c, wx, wy + 10, 33, 18, 20)
+        # Stången med hinken hänger rakt över mynningen
+        tip = (hi[0] - 3, hi[1] + 2)
+        with c.part("hink", tip, "folj", "arbete", dy=round(math.sin(math.radians(9)) * (hi[0] - fork[0]), 1), takt=3.4):
+            ribbon(c, [tip, (wx + 2, wy - 43)], 2.6, pole, ink=0.8)
+            props.bucket(c, wx + 2, wy - 18, s=1.12, color="#a5835a")
     if c.torpet:
         props.weeds(c, 111, y + 12, n=5, h=11)
         props.weeds(c, 17, py + 6, n=4, h=9)

@@ -65,7 +65,12 @@ class Del:
     when: str
     extra: dict
     body: list = field(default_factory=list)
-    slot: int = 0                 # var i husets bild delen skulle ha legat
+    slot: int = 0                 # var i bitens bild delen skulle ha legat
+    bit: object = None            # biten den hör till (kit/bitar.py)
+
+    def ram(self) -> tuple[float, float, float, float] | None:
+        x0, y0, x1, y1 = self.bounds(10**6, 10**6)
+        return (x0 + 5, y0 + 5, x1 - 5, y1 - 5)
 
     def bounds(self, width: int, height: int) -> tuple[int, int, int, int]:
         """Delens ram i husets bild, i hela pixlar vid 1×."""

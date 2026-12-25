@@ -18,7 +18,7 @@ from contextlib import contextmanager, nullcontext
 
 from svglib import Canvas, Point, col, densify, ellipse_points, smooth_path, translate, wobble
 
-from kit import liv
+from kit import bitar, liv
 from kit.factions import FACTIONS, Faction
 
 TILE = 128
@@ -95,7 +95,7 @@ class Sheet(Canvas):
         # Dörrutan är rutan under byggnaden, kolumn bredd/2 avrundat nedåt (se Building.EntranceFor).
         self.door_x = (tiles_w // 2 + 0.5) * TILE
         self.parts: list[liv.Del] = []
-        self.kallor: list[tuple[str, Point, str]] = []
+        self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i)
         self.houses: list = []            # husen som ritats, i ordning (House.draw)
         self._clips: list[str] = []
         self._skede: tuple | None = None  # (skede, från, till, rått, råfrån)
@@ -104,12 +104,121 @@ class Sheet(Canvas):
         self.variant = Sheet.VARIANT
         self.ground_props: list[Point] = []       # var det står saker på gården
         self.karta = Sheet.KARTA
-        if self.karta:
-            self.body = liv.Tidlapp(self)
+        # Bilden i bitar (kit/bitar.py): marken, husen och sakerna för sig
+        self.bitar: list[bitar.Bit] = []
+        self.val: list | None = None      # vad bitarna blev (bitar.ordna)
+        self.djup = 0                     # hur många öppna grupper det handritade ligger i
+        self._bit: bitar.Bit | None = None
+        self._lopande: bitar.Bit | None = None
+        self.body = bitar.Losa(self)
 
     @property
     def torpet(self) -> bool:
         return self.f.id == "torpet"
+
+    # --- bitar ------------------------------------------------------------------
+
+    def los(self) -> bitar.Bit:
+        """Biten som tar emot det som ritas utanför alla block."""
+        if self._lopande is None:
+            self._lopande = self._ny(bitar.Bit(None, tid=self._saker * 0.618 % 1))
+        return self._lopande
+
+    def _ny(self, b: bitar.Bit) -> bitar.Bit:
+        if self.karta:
+            b.body = liv.Tidlapp(self)
+        self.bitar.append(b)
+        return b
+
+    @contextmanager
+    def _i(self, b: bitar.Bit):
+        if self.djup:                     # mitt i en klippyta: det här hör ihop med det som redan ritas
+            yield b
+            return
+        kept, self._bit, self.body, self._lopande = (self._bit, self.body), b, b.body, None
+        try:
+            yield b
+        finally:
+            self._bit, self.body = kept
+
+    @contextmanager
+    def bit(self, slag: str, *fot: Point, namn: str = ""):
+        """Det som ritas i blocket är en bit för sig: "mark" eller "sak", med var saken står. Se kit/bitar.py."""
+        if slag == bitar.MARK:
+            if self._clips and self._bit:
+                yield self
+                return
+            b = next((q for q in self.bitar if q.slag == bitar.MARK), None) or self._ny(bitar.Bit(bitar.MARK))
+        elif self._bit is not None:
+            yield self
+            return
+        else:
+            b = self._ny(bitar.Bit(slag, sorted(fot), tid=self._saker * 0.618 % 1, namn=namn, fast=len(fot) > 1))
+        with self._i(b):
+            yield self
+
+    @contextmanager
+    def hus(self, namn: str, fot: list | None = None, lutar: bool = False):
+        """Allt i blocket är ett hus. fot är väggarnas fot, [(a, b)] eller [(a, b, "sida")]; annars tas den ur husen i blocket. lutar: det byggs som ett hus men följer marken, som ett bord."""
+        b = next((q for q in self.bitar if q.namn == namn), None) or self._ny(bitar.Bit(bitar.HUS, namn=namn))
+        if fot is not None:
+            b.fast, b.lutar = True, lutar
+            b.sten += [(f[0], f[1], f[2] if len(f) > 2 else "fram") for f in fot]
+        with self._i(b):
+            yield self
+
+    @contextmanager
+    def husbit(self, h):
+        """Ett House ritas: en bit för sig, eller en del av huset som det sitter på (ett loft, en kupa, en huv)."""
+        b = self._bit if self._bit is not None and self._bit.slag == bitar.HUS else None
+        if b is None:
+            a, q = h.P(0, 0, 0), h.P(h.w, 0, 0)
+            b = self.pa_hus(((a[0] + q[0]) / 2, (a[1] + q[1]) / 2))
+        if b is None:
+            b = self._ny(bitar.Bit(bitar.HUS, namn=f"{round(h.x)},{round(h.y)}"))
+        if not b.sten and not b.fast:
+            b.sten = h.foten()
+        b.hus.append(h)
+        with self._i(b):
+            yield self
+
+    def i_hus(self) -> "bitar.Bit | None":
+        """Huset som ritas just nu."""
+        return self._bit if self._bit is not None and self._bit.slag == bitar.HUS else None
+
+    def pa_hus(self, p: Point, marg: float = 4) -> "bitar.Bit | None":
+        """Huset som punkten sitter på: väggen eller taket, inte marken vid väggens fot."""
+        return next((b for b in reversed(self.bitar) if b.slag == bitar.HUS and any(h.omfattar(p, marg) for h in b.hus)), None)
+
+    @contextmanager
+    def sakbit(self, namn: str, x: float, y: float):
+        """En sak ställs i (x, y): på marken, på ett hus eller på en annan sak."""
+        if self._bit is not None or self.djup:
+            yield self
+            return
+        b = self.pa_hus((x, y))
+        if b is None:
+            b = self._ny(bitar.Bit(bitar.SAK, [(x, y)], tid=self._saker * 0.618 % 1, namn=namn))
+            for q in reversed(self.bitar[:-1]):
+                if q.slag == bitar.SAK and (r := q.ram()) and r[0] <= x <= r[2] and r[1] - 4 <= y < q.fot[0][1] - 8:
+                    b.fot, b.fast = q.fot, True      # den står på den andra
+                    break
+        with self._i(b):
+            yield self
+
+    @contextmanager
+    def pa(self, s: "Surface"):
+        """Det som ritas i blocket sitter på ytan s: en vägg eller ett takfall."""
+        b = None if self._bit is not None else self.pa_hus(s.at(s.w / 2, s.h / 2))
+        if b is None:
+            yield self
+            return
+        with self._i(b):
+            yield self
+
+    def to_svg(self) -> str:
+        """Hela bilden, med bitarna i den ordning de ritades."""
+        return bitar.svg_av(self, [d for b in self.bitar for d in b.body])
 
     # --- liv och bygge ---------------------------------------------------------
 
@@ -122,6 +231,18 @@ class Sheet(Canvas):
         if self.frame:
             yield self
             return
+        if self._bit is None and not self.djup:
+            b = self.pa_hus(at)
+            if b is None:                 # något som hänger för sig: den del av en sak som det sitter på
+                b = self._ny(bitar.Bit(bitar.SAK, tid=self._saker * 0.618 % 1, namn=name))
+                for q in reversed(self.bitar[:-1]):
+                    if q.slag == bitar.SAK and (r := q.ram()) and r[0] - 3 <= at[0] <= r[2] + 3 and r[1] - 6 <= at[1] <= r[3] + 2:
+                        b.fot, b.fast = q.fot, True
+                        break
+            with self._i(b), self.part(name, at, motion, when, clip, **extra):
+                yield self
+            return
+        hos = self._bit or self.los()
         kept, self.body = self.body, liv.Tidlapp(self) if self.karta else []
         try:
             yield self
@@ -130,17 +251,17 @@ class Sheet(Canvas):
             if not self.karta and body:
                 if clip:
                     body = [f'<g clip-path="url(#{i})">' for i in self._clips] + body + ["</g>"] * len(self._clips)
-                self.parts.append(liv.Del(name, at, motion, when, extra, body, len(self.body)))
-                self.body.append("")
+                self.parts.append(liv.Del(name, at, motion, when, extra, body, len(hos.body), hos))
+                hos.body.append("")
 
     def kalla(self, kind: str, at: Point, when: str = "arbete") -> None:
         """Här kommer det spån, gnistor, ånga, flugor ... när huset är i gång. Spelet ritar dem (HouseLife.cs)."""
         if not self.frame and not self.karta:
-            self.kallor.append((kind, at, when))
+            self.kallor.append((kind, at, when, self._bit))
 
     def fast(self, part: "liv.Del") -> None:
         """Delen ska inte röra sig: lägg tillbaka den där den ritades."""
-        self.body[part.slot] = "\n".join(part.body)
+        part.bit.body[part.slot] = "\n".join(part.body)
         self.parts.remove(part)
 
     @contextmanager
@@ -228,9 +349,9 @@ class Sheet(Canvas):
                 pts = [s.at(a, e), s.at(b, e), s.at(b, f), s.at(a, f)]
                 put(fn((i + 0.5) / nu, (j + 0.5) / nv), "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + "Z")
 
-    def tidlager(self) -> tuple[str, str]:
-        """Tidkartans två lager: (huset, sakerna) för det färdiga huset, (bjälkarna, golvet) för stommen."""
-        k = self.body
+    def tidlager(self, b: "bitar.Bit | None") -> tuple[str, str]:
+        """Tidkartans två lager för en bit: (huset, sakerna) för det färdiga huset, (bjälkarna, golvet) för stommen."""
+        k = b.body if b else liv.Tidlapp(self)
         if self.frame:
             # Det som byggs först ligger överst, så att ingen bjälke får hål där nästa ska sitta
             lager, clips = ([b for _, b in sorted(k.balkar, key=lambda q: -q[0])], k.golv), ""
@@ -336,7 +457,7 @@ class Sheet(Canvas):
         (cx, cy) ska ligga vid framväggens fot. path trampar upp en gång från planen till dörrutan.
         """
         r = self.rng
-        with self.own_rng("ground", cx, cy):
+        with self.bit("mark"), self.own_rng("ground", cx, cy):
             r = self.rng
             edge = wobble(ellipse_points(cx, cy, rx, ry, n=34), r, True, amp=min(9, ry * 0.16), step=9, freq=0.05)
             edge = [(min(self.width - 9, max(6, x)), min(self.height - 2, y)) for x, y in edge]

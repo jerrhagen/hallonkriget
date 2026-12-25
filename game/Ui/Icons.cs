@@ -41,29 +41,35 @@ public static class Icons
 
     private static bool IsHouse(string path) => path.Contains("/buildings/");
 
-    /// <summary>Det som måste hämtas på huvudtråden: bilden, och för ett hus delarna som rör sig. Null: se HousePictures.Look.</summary>
-    private static (string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts)? Read(string path)
+    /// <summary>Det som måste hämtas på huvudtråden: bilden, eller bilderna som ett hus sätts ihop av. Null: se HousePictures.Look.</summary>
+    private static (string Path, Image? Image, HouseArt.Pieces? House)? Read(string path)
     {
+        if (IsHouse(path) && HouseArt.Collect(path) is { } pieces) return (path, null, pieces);
         var image = IsHouse(path) ? HousePictures.Look(path) : Pictures.Get(path).GetImage();
-        return image is null ? null : (path, image, HouseArt.PartsOn(path, image.GetWidth()));
+        return image is null ? null : (path, image, null);
     }
 
-    private static Image Full((string Path, Image Image, (Image Sheet, PartSpec[] Parts)? Parts) from)
+    private static Image Full((string Path, Image? Image, HouseArt.Pieces? House) from)
     {
-        var image = from.Image;
+        if (from.House is { } house)
+        {
+            // Husen har luft ovanför taket. Varorna och symbolerna behåller sin ruta, så att de är lika stora.
+            using (house)
+            using (var whole = HouseArt.Compose(house))
+                return whole.GetRegion(whole.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used ? used : new Rect2I(Vector2I.Zero, whole.GetSize()));
+        }
+        var image = from.Image!;
         if (image.IsCompressed()) image.Decompress();
         image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);
-        if (from.Parts is { } parts) HouseArt.AddParts(image, parts.Sheet, parts.Parts);
-        // Husen har luft ovanför taket. Varorna och symbolerna behåller sin ruta, så att de är lika stora.
-        return IsHouse(from.Path) && image.GetUsedRect() is { Size: { X: > 0, Y: > 0 } } used ? image.GetRegion(used) : image;
+        return image;
     }
 
     /// <summary>Börjar läsa husens bilder i bakgrunden, för Prepare.</summary>
     public static void Begin(IEnumerable<string> houses)
     {
         foreach (string path in houses)
-            if (!Prepared.Contains(path)) HousePictures.AskToLook(path);
+            if (!Prepared.Contains(path)) HouseArt.AskToLook(path);
     }
 
     private static readonly HashSet<string> Prepared = new();
@@ -75,7 +81,7 @@ public static class Icons
     public static void Prepare(CanvasItem on, IReadOnlyCollection<string> houses, float size)
     {
         int pixels = Mathf.RoundToInt(size * PixelScale(on));
-        var read = new List<(string Path, Image Image, (Image, PartSpec[])? Parts)>();
+        var read = new List<(string Path, Image? Image, HouseArt.Pieces? House)>();
         foreach (string path in houses)
             if (!Scaled.ContainsKey((path, pixels)) && ResourceLoader.Exists(path) && Read(path) is { } picture) read.Add(picture);
         var done = new Image[read.Count];
@@ -83,6 +89,7 @@ public static class Icons
         for (int i = 0; i < done.Length; i++)
         {
             Scaled[(read[i].Path, pixels)] = ImageTexture.CreateFromImage(done[i]);
+            done[i].Dispose();
             Prepared.Add(read[i].Path);
         }
     }

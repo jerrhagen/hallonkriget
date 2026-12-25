@@ -7,7 +7,8 @@ till game/art/, där Godot läser dem.
     python3 art/render.py honshus      # bara moduler vars namn innehåller "honshus"
 
 Alla moduler i art/buildings/ kommer med av sig själva. En modul med ONLY_2X = True (allt som ritas
-med byggkitet) ger bara 2×-bilden, utan ändelse: game/art/buildings/<id>_<lager>.png.
+med byggkitet) ger bara 2×-bilden, utan ändelse: game/art/buildings/<id>_<lager>.png. Husen är delade i bitar
+(kit/bitar.py), och måtten till spelet skrivs av husmatt.py när ett hus har ritats om.
 
 1× är 128 px per ruta, alltså dubbla skärmstorleken vid normal zoom; 2× är för inzoomning.
 Samma skript ger exakt samma bilder varje gång, eftersom all slump styrs av frön.
@@ -33,7 +34,7 @@ GAME_ART = ROOT / "game" / "art"
 
 sys.path.insert(0, str(ART))
 
-from kit import liv  # noqa: E402
+from kit import bitar, liv  # noqa: E402
 
 # (kategori, modul). Varje modul har build() -> {namn: svg}. Klippdockorna, effekterna och det gömda har i stället bygg(mapp), som
 # skriver en atlas och en rigg (se art/people/README.md).
@@ -147,9 +148,16 @@ def _tidkarta(karta) -> Image.Image:
 
 def _job(job) -> Image.Image:
     svg, zoom, out = job
-    if isinstance(svg, liv.Tidkarta):
-        img = _tidkarta(svg)
+    if isinstance(svg, bitar.TidAtlas):
+        img = Image.new("RGBA", svg.storlek, (0, 0, 0, 255))
+        for karta, (x, y), (x0, y0, w, h) in svg.delar:
+            img.paste(_tidkarta(karta).crop((x0, y0, x0 + w, y0 + h)), (x, y))
         img.save(out, optimize=True)
+        return img
+    if isinstance(svg, bitar.Atlas):
+        img = svg.rita(zoom)
+        img.save(out, optimize=True)
+        _mipmaps(out)
         return img
     if isinstance(svg, liv.Ark):
         svg = svg.svg
@@ -158,6 +166,25 @@ def _job(job) -> Image.Image:
         img.save(out, optimize=True)
         _mipmaps(out)
     return img
+
+
+def _house(module_name: str) -> list[str]:
+    """Ritar och renderar alla bilder av ett hus. Med ONLY_2X i 2×, utom marken på tomten: den är mjuk och räcker i 1×."""
+    module = importlib.import_module(module_name)
+    only_2x = getattr(module, "ONLY_2X", False)
+    mapp = GAME_ART / "buildings"
+    mapp.mkdir(parents=True, exist_ok=True)
+    (OUT_SVG / "buildings").mkdir(parents=True, exist_ok=True)
+    pictures = module.build()
+    for name, picture in pictures.items():
+        if isinstance(picture, str):
+            (OUT_SVG / "buildings" / f"{name}.svg").write_text(picture, encoding="utf-8")
+        if not only_2x:
+            for z in (1, 2):
+                _job((picture, z, mapp / f"{name}{'' if z == 1 else '@2x'}.png"))
+        else:
+            _job((picture, 1 if name.endswith("_mark") else 2, mapp / f"{name}.png"))
+    return list(pictures)
 
 
 def _mipmaps(png: Path) -> None:
@@ -174,8 +201,12 @@ def main() -> None:
     rendered: dict[str, dict[int, Image.Image]] = {}
     keys: list[tuple[str, str, int]] = []
     jobs: list[tuple[str, int, Path | None]] = []
+    houses: list[str] = []
     for category, module_name in ASSETS:
         if only and not any(o in module_name for o in only):
+            continue
+        if category == "buildings":
+            houses.append(module_name)
             continue
         module = importlib.import_module(module_name)
         # Symbolerna har en ikon som heter bygg; den som har build() ritas på det vanliga sättet.
@@ -183,15 +214,14 @@ def main() -> None:
             module.bygg(GAME_ART / category)
             continue
         svgs = module.build()
-        only_2x = getattr(module, "ONLY_2X", False)
         (OUT_SVG / category).mkdir(parents=True, exist_ok=True)
         (GAME_ART / category).mkdir(parents=True, exist_ok=True)
         for name, svg in svgs.items():
             if isinstance(svg, str):
                 (OUT_SVG / category / f"{name}.svg").write_text(svg, encoding="utf-8")
-            zooms = (2,) if only_2x else (1,) if name in ONLY_1X else getattr(module, "ZOOMS", (1, 2))
+            zooms = (1,) if name in ONLY_1X else getattr(module, "ZOOMS", (1, 2))
             for z in zooms:
-                suffix = "" if z == 1 or only_2x else f"@{z}x"
+                suffix = "" if z == 1 else f"@{z}x"
                 keys.append((category, name, z))
                 jobs.append((svg, z, None if name in ATLAS_ONLY else GAME_ART / category / f"{name}{suffix}.png"))
         if hasattr(module, "meta"):
@@ -199,8 +229,10 @@ def main() -> None:
             (GAME_ART / category / f"{meta_name}.json").write_text(
                 json.dumps(module.meta(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    # Bilderna är oberoende av varandra, så de renderas i flera processer.
-    with ProcessPoolExecutor(max(1, min(8, (os.cpu_count() or 2) // 2, len(jobs) or 1))) as pool:
+    # Bilderna är oberoende av varandra, så de renderas i flera processer. Ett hus tar längst att rita, så varje hus är ett jobb.
+    with ProcessPoolExecutor(max(1, min(8, os.cpu_count() or 2, len(jobs) + len(houses) or 1))) as pool:
+        for names in pool.map(_house, houses):
+            print("\n".join(f"  buildings/{n}" for n in names), flush=True)
         for (category, name, z), img in zip(keys, pool.map(_job, jobs)):
             rendered.setdefault(name, {})[z] = img
             print(f"  {category}/{name} {z}x", flush=True)
@@ -218,7 +250,7 @@ def main() -> None:
             sheet.save(GAME_ART / category / f"{atlas}_atlas{suffix}.png", optimize=True)
         print(f"  {category}/{atlas}_atlas")
 
-    if any(category == "buildings" for category, _, _ in keys):
+    if houses:
         import husmatt
         husmatt.write()
 

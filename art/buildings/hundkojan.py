@@ -55,8 +55,9 @@ def draw(faction: str, frame: bool):
                    openings=[Gate(30, 27, 30, leaves=0)] if frame else [])
     if not frame:
         # Den nötta ringen: så långt kedjan räcker
-        c.wash(ellipse_points(80, b - 32, 40, 20, n=24), "jord_mork", opacity=0.42, wet=1.1, solid=False)
-        c.wash(ellipse_points(80, b - 32, 26, 11, n=20), "jord", opacity=0.55, wet=1.0, solid=False)
+        with c.bit("mark"):
+            c.wash(ellipse_points(80, b - 32, 40, 20, n=24), "jord_mork", opacity=0.42, wet=1.1, solid=False)
+            c.wash(ellipse_points(80, b - 32, 26, 11, n=20), "jord", opacity=0.55, wet=1.0, solid=False)
     kennel.render(c)
     if frame:
         site_clutter(c)

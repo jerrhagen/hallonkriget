@@ -14,7 +14,7 @@ Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsn
 
 | | Vad | Läge |
 |---|---|---|
-| 1 | Stödmurar och slänter kring husen var avklippta rakt av och låg tvärs över stigen | rättat |
+| 1 | Stödmurar och slänter kring husen var avklippta rakt av och låg tvärs över stigen | rättat, och sedan F32 finns de inte alls |
 | 2 | Vägar, stenar och vita blommor lyste klarblå om natten | rättat |
 | 3 | Alla fem kartorna börjar med samma bild | rättat, utom mot andra |
 | 4 | Träden döljer huset som står bakom dem | rättat för dörren, och för hela det hus man har valt |

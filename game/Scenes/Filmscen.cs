@@ -23,6 +23,9 @@ internal static class Filmscen
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
     private static int _step;
+
+    /// <summary>Hur långt bygget har kommit, med marken, 0 till 1.</summary>
+    public static float Progress => _house is not { } b ? 0 : b.Stage != BuildingStage.Construction ? 1 : (b.GroundWorkTotal - b.GroundWork + b.WorkDone) / (float)Math.Max(1, b.GroundWorkTotal + b.Def.BuildTicks);
     private static Building? _house, _taken, _looksAt;
     private static Building[] _walls = Array.Empty<Building>();
 
@@ -36,10 +39,17 @@ internal static class Filmscen
         var state = match.State;
         byte owner = byte.Parse(args.GetValueOrDefault("agare", "0"));
         var home = state.Buildings.First(b => b.Owner == owner);
+        int way = Array.IndexOf(new[] { "sidled", "framat", "bakat" }, args.GetValueOrDefault("lutar"));
         if (scene.StartsWith("bygge"))
         {
             var def = match.Data.Buildings.First(d => d.Id == (scene.Contains(':') ? scene.Split(':')[1] : "koket"));
-            var at = Near(state, home.Origin, def, 1);
+            if (!def.Buildable)
+            {
+                GD.PrintErr($"{def.Id} går inte att bygga");
+                ((SceneTree)Engine.GetMainLoop()).Quit(1);
+                return;
+            }
+            var at = way >= 0 && Uppvisning.Steepest(state, owner, def, way, Array.Empty<Building>(), home.Origin) is { } slope ? slope : Near(state, home.Origin, def, 1);
             if (owner == 0) match.Submit(CommandType.PlaceBuilding, def.Index, at.X, at.Y);
             else Call(state, "AddBuilding", owner, def, at);
             match.Step();
@@ -63,8 +73,8 @@ internal static class Filmscen
             return;
         }
         // Rivningen: ett hus, en bit gärdsgård och ett hus till, på rad
-        _house = Ready(match, "koket", home.Origin, 2);
-        _taken = Ready(match, "bagarstugan", home.Origin, 2);
+        _house = Ready(match, scene.Contains(':') ? scene.Split(':')[1] : "koket", home.Origin, 2, way);
+        _taken = Ready(match, "bagarstugan", home.Origin, 2, way);
         var wall = match.Data.Buildings.First(d => d.Id == "gardsgard");
         var row = Row(state, home.Origin);
         _walls = Enumerable.Range(0, 4).Select(i =>
@@ -79,6 +89,7 @@ internal static class Filmscen
 
     public static void Play(LocalMatch match, string scene, double seconds, Camera2D camera, WorldView world)
     {
+        if (_house is null) return;
         if (scene.StartsWith("bygge"))
         {
             camera.Position = Middle(_looksAt!) + (_looksAt == _house ? Vector2.Zero : new Vector2(0, 150));
@@ -97,7 +108,7 @@ internal static class Filmscen
             what();
         }
         At(0, 0, () => camera.Position = Middle(_house!));
-        if (scene == "ras")
+        if (scene.StartsWith("ras"))
         {
             // Tre slag, och sedan ger huset sig
             for (int i = 0; i < 3; i++) At(1 + i, 1 + i * 0.9, () => world.HouseOf(_house!.Id)?.Shake());
@@ -127,10 +138,10 @@ internal static class Filmscen
 
     private static Vector2 Middle(Building b) => Lay.Point(b.Origin.CornerOf(b.Def.Height) + new Vector2(b.Def.Width * 64, -b.Def.Height * 64)) - new Vector2(0, 10);
 
-    private static Building Ready(LocalMatch match, string id, TilePoint near, int air)
+    private static Building Ready(LocalMatch match, string id, TilePoint near, int air, int way)
     {
         var def = match.Data.Buildings.First(d => d.Id == id);
-        var at = Near(match.State, near, def, air);
+        var at = way >= 0 && Uppvisning.Steepest(match.State, 0, def, way, match.State.Buildings, near) is { } slope ? slope : Near(match.State, near, def, air);
         Call(match.State, "AddBuilding", (byte)0, def, at);
         var b = match.State.Buildings[^1];
         Uppvisning.Finish(match.State, b, 3, match.Data, taken: false);

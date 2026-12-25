@@ -5,7 +5,7 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Var en punkt på marken hamnar i bild, och det enda stället som vet att marken har höjd. Kartan har en höjd per hörn
-/// i rutnätet (GameMap.HeightAt), och marken ritas lyft uppåt på skärmen efter den (Relief håller talen).
+/// i rutnätet (GameMap.NaturalHeightAt), och marken ritas lyft uppåt på skärmen efter den (Relief håller talen).
 ///
 /// All annan kod i vyn räknar på marken, där kartan är platt: en person står på (x, y) och går till (x, y), rutans mitt
 /// är WorldView.TileCenter och husets hörn CornerOf, och avstånd och rutor räknas som förut. Tre saker korsar gränsen
@@ -23,10 +23,15 @@ namespace Hallonkriget.Game.View;
 public static class Lay
 {
     /// <summary>
-    /// En nod som täcker hela kartan och lyfter varje punkt den ritar med Point. Den ligger kvar där den är, också i
-    /// ett lager där allt annat följer marken.
+    /// En nod som ligger kvar där den är, också i ett lager där allt annat följer marken: den lyfter det den ritar själv.
+    /// Husen gör det (HouseStand), för deras bitar står olika högt.
     /// </summary>
-    public interface IDrawsWholeMap
+    public interface ILiftsItself
+    {
+    }
+
+    /// <summary>En nod som täcker hela kartan och lyfter varje punkt den ritar med Point.</summary>
+    public interface IDrawsWholeMap : ILiftsItself
     {
     }
 
@@ -61,6 +66,12 @@ public static class Lay
     /// Noder som rör sig läggs i stället i ett lager som följer marken (Relief.FollowChildrenOf).
     /// </summary>
     public static void Stand(Node2D node, float lean = 0) => Relief.Current?.Place(node, lean);
+
+    /// <summary>
+    /// Låter ett barn till en nod som lyfter sig själv (ILiftsItself) följa marken under sitt eget läge, tills det tas bort.
+    /// För det som rör sig: djuren på gården och den som arbetar vid huset.
+    /// </summary>
+    public static void Follow(Node2D child, Vector2 parent) => Relief.Current?.Follow(child, parent);
 
     /// <summary>Nedre vänstra hörnet av ett hus som är height rutor högt, på marken.</summary>
     public static Vector2 CornerOf(this TilePoint origin, int height) => new(origin.X * WorldView.Tile, (origin.Y + height) * WorldView.Tile);

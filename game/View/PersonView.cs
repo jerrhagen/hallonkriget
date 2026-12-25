@@ -363,9 +363,15 @@ public partial class PersonView : Node2D
             : stepping ? Mathf.Clamp(off * 0.35f, 5, 16) : 6);
     }
 
-    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats.</summary>
-    public void ComeFrom(Vector2 sill)
+    private (Vector2 At, float Up)? _sill;
+
+    /// <summary>Så långt från tröskeln slutar farstutrappan. Uppe på den är man lika högt som dörren.</summary>
+    internal const float Stairs = 26;
+
+    /// <summary>Kom ut genom dörren: ritas från tröskeln och går därifrån till sin plats. up är hur högt över marken tröskeln sitter.</summary>
+    public void ComeFrom(Vector2 sill, float up)
     {
+        _sill = up > 0 ? (sill, up) : null;
         _offset = sill - _lastSim;
         _from = _to = Position = _drawn = sill;
     }
@@ -1010,6 +1016,12 @@ public partial class PersonView : Node2D
         _drawn = Position;
         // Uppe på ställningen: fötterna sorteras på marken men ritas högre upp
         _lift = _world.Life.LiftOf(Person.Id, alpha);
+        if (_sill is { } sill)
+        {
+            float down = Position.DistanceTo(sill.At) / Stairs;
+            if (down < 1) _lift += sill.Up * (1 - down);
+            else _sill = null;
+        }
         _jolt = _jolt.MoveToward(Vector2.Zero, 34 * seconds);
         var at = _jolt + Lunge() - new Vector2(0, _lift);
         if (at != _dollAt) _doll.Position = _dollAt = at;
