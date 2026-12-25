@@ -58,6 +58,7 @@ public sealed class BookArticle
         // En säng i ett hörn har alla hus med en arbetare. Det som är värt att veta är förråden och logen.
         if (def.Beds > 1) inside.AddChild(new IconCount(Icons.Symbol("sang"), 26, $"{def.Beds} sängar", 13));
         if (inside.GetChildCount() > 0) lines.Add(inside);
+        else inside.Free();
         Head(new IconView(BookPage.Picture(def, _page.Side(def.Faction)), 112), def.Name, Only(def.Faction), text.Text, lines);
         Say(text.Advice, Style.Faded);
         // Det en samlare hämtar i terrängen står i receptet.
@@ -295,7 +296,9 @@ public sealed class BookArticle
 
     private Control Whole(UnitDef unit, Faction side)
     {
-        if (Icons.Unit(_data, unit, side, 112) is IconView machine) return machine;
+        var small = Icons.Unit(_data, unit, side, 112);
+        if (small is IconView machine) return machine;
+        small.Free();
         return new DollIcon(Icons.Figure(unit, side), 116, whole: true);
     }
 

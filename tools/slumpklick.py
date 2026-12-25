@@ -85,6 +85,12 @@ class Game:
         return [m.start() for m in WRONG.finditer(real)], real
 
 
+def orphans(game):
+    """Så många noder som är skapade men aldrig utlagda. De städas aldrig bort, så det ska vara noll."""
+    found = re.search(r"losa (\d+)", game.play(["matt"]) or "")
+    return int(found[1]) if found else 0
+
+
 def step(rng, mode):
     """Ett slumpat steg: mest klick där det finns något att klicka på."""
     def panel():
@@ -203,6 +209,9 @@ def main():
                         trouble = f"spelet dog med {game.process.returncode}"
                     break
                 if game.errors()[0]:
+                    break
+                if (left := orphans(game)) > 0:
+                    trouble = f"{left} noder ligger kvar i minnet utan att vara med i trädet. Node.PrintOrphanNodes() säger vilka"
                     break
         except Stuck as e:
             trouble = str(e)

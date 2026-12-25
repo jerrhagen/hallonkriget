@@ -38,8 +38,8 @@ def main():
         game = Game(room, ["--meny"], opts.fonster)
         before = show(game, "menyn")
         for i in range(opts.byten):
-            # Nytt spel, Hallonbacken, Snabbstart, Starta, tio sekunder, menyn, Till huvudmenyn.
-            answer = game.play(["143,199", "v10", "590,265", "658,447", "v5", "995,630", "v30", "t10", "Escape", "v5"])
+            # Nytt spel, Hallonbacken, Snabbstart, Starta, förbi öppningen vid snåret, tio sekunder, menyn, Till huvudmenyn.
+            answer = game.play(["143,199", "v10", "590,265", "658,447", "v5", "995,630", "v30", "Escape", "v30", "t10", "Escape", "v5"])
             if "menyn" not in answer.splitlines()[0]:
                 print("  matchen kom inte igång: " + answer.splitlines()[0])
             show(game, f"match {i + 1}")
