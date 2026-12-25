@@ -26,7 +26,7 @@ public sealed class HouseStand
     /// Så stor del av väggens höjd får foten bli där den är som högst. Lutar marken mer än så sitter huset ner i backen på den höga
     /// sidan med det som är över, och där följer stenen marken upp längs väggen (Above).
     /// </summary>
-    private const float FootShare = 0.5f;
+    private const float FootShare = 0.67f;
 
     /// <summary>
     /// Så hög får foten alltid bli, i världspixlar: ungefär en mans längd. En vedbod eller en svinstia har så låga väggar att öppningen
