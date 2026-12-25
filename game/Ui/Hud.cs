@@ -56,6 +56,9 @@ public partial class Hud : CanvasLayer
     public const float PanelWidth = 288;
 
     /// <summary>Så mycket av skärmens högra kant tar lappen om hallonsnåret, eller noll när den inte finns.</summary>
+    /// <summary>Hur långt ner berättarens papper når, eller 0 när det inte syns.</summary>
+    public float NarratorBottom => _narrator is { Visible: true } n ? n.Position.Y + n.Size.Y : 0;
+
     public float CornerWidth => _thicket is { Visible: true } note ? note.Size.X + 12 : _players is { Visible: true } names ? names.Size.X + 12 : 0;
 
     /// <summary>Hur långt ner en lapp i hörnet uppe till höger börjar: under raden överst när de inte ryms bredvid varandra.</summary>

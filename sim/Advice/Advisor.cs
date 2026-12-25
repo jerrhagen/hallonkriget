@@ -459,6 +459,11 @@ public sealed class Advisor
                 foreach (var a in u.Gear) stock[a.Good] -= sets * a.Count;
                 gear += sets;
             }
+            // Den som redan har beställt något och väntar på det ska inte få höra "beställ". I uppdrag 6 var rekryterna tingade av tre
+            // dörrvakter som väntade på lock, och den som följde rådet gav bort dem till räfsorna.
+            int free = recruits;
+            foreach (var order in b.Orders) free -= order.Count * s.Data.Units[order.Unit].Recruits;
+            if (recruits >= 2 && free < 2) continue;
             // En ensam rekryt är inget att avbryta en strid för.
             if (recruits >= 2 && gear > 0) found[(int)WarningKind.RecruitsReady] = (true, recruits, b.Id, gear);
             else if (recruits >= 2) found[(int)WarningKind.RecruitsWithoutGear] = (true, recruits, b.Id, 0);

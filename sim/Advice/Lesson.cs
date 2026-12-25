@@ -19,14 +19,16 @@ namespace Hallonkriget.Sim.Advice;
 /// att göra ett: rådet är följt när ett av husen gör det, inte först när det som kommer ur det är klart. NeighbourInThicket är
 /// om en granne har folk i hallonsnåret när rådet är aktuellt, eller inte har det. Utan det spelar det ingen roll.
 /// UnderArms är så många soldater som ska finnas just nu, till skillnad från Men som räknar alla som någonsin har rustats.
+/// EmptyHanded är så många rekryter som ska sitta i en loge där det inte finns utrustning till en enda av dem.
 /// </summary>
-public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0)
+public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, string Text, int PathTo = -1, int Recruits = 0, int Choose = -1, int Men = 0, int Turns = -1, bool? NeighbourInThicket = null, int UnderArms = 0, int EmptyHanded = 0)
 {
     /// <summary>Sägs rådet bara en gång, i stället för tills det är följt?</summary>
     public bool Once => Until.Length == 0 && PathTo < 0 && Recruits == 0 && Choose < 0 && Turns < 0;
 
     /// <summary>Är det dags för rådet?</summary>
     public bool IsDue(GameState s, byte player) => s.MeetsAll(player, After) && Equipped(s, player) >= Men && CanBeTaught(s, player) && (UnderArms == 0 || Soldiers(s, player) >= UnderArms) &&
+        (EmptyHanded == 0 || WaitingForGear(s, player) >= EmptyHanded) &&
         (NeighbourInThicket is not { } taken || taken == IsNeighbourInThicket(s, player));
 
     public bool IsFollowed(GameState s, byte player) => !Once && (IsChosen(s, player) || (Until.Length > 0 || Choose < 0) && s.MeetsAll(player, Until)) &&
@@ -81,6 +83,24 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
         int n = 0;
         foreach (var p in s.People)
             if (p.Owner == player && p.Role == PersonRole.Soldier && p.Unit >= 0 && s.Data.Units[p.Unit] is { Server: false, Hero: false, Recruits: > 0 }) n++;
+        return n;
+    }
+
+    /// <summary>
+    /// Rekryterna som sitter i en loge där ingenting ligger att ge dem. I sjätte speltestet väntade de på räfsor i minuter medan
+    /// brädorna låg i hög: en snickarbod räckte inte, och ingen sade det.
+    /// </summary>
+    private static int WaitingForGear(GameState s, byte player)
+    {
+        int n = 0;
+        foreach (var b in s.Buildings)
+        {
+            if (b.Owner != player || !b.Def.Barracks || b.Stage != BuildingStage.Done || b.IsTaken) continue;
+            bool any = false;
+            foreach (var u in s.Data.Units)
+                any |= u is { Recruits: > 0, Server: false, Gear.Length: > 0 } && u.AllowedFor(s.Players[player].Faction) && s.CanEquip(b, u);
+            if (!any) n += s.RecruitsIn(b).Count;
+        }
         return n;
     }
 
@@ -157,7 +177,7 @@ public sealed record Lesson(MissionCondition[] After, MissionCondition[] Until, 
             int turns = e.TryGetProperty("turas_om", out var shop) ? data.Building(shop.GetString()!).Index : -1;
             bool? neighbour = !e.TryGetProperty("snaret_hos_grannen", out var holder) ? null : holder.GetBoolean();
             int Number(string name) => e.TryGetProperty(name, out var n) ? n.GetInt32() : 0;
-            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen")));
+            lessons.Add(new Lesson(Conditions("efter"), Conditions("tills"), e.GetProperty("text").GetString()!, path, Number("rekryter"), choose, Number("rustade"), turns, neighbour, Number("under_vapen"), Number("tomhanta")));
         }
         return lessons.ToArray();
     }

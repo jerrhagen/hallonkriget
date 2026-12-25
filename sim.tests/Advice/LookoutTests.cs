@@ -170,6 +170,32 @@ public class LookoutTests
         Assert.Equal(never, advisor.Current);
     }
 
+    /// <summary>
+    /// Sjätte speltestet, uppdrag 6: tre dörrvakter var beställda och väntade på lock, och Sixten bad om att få rekryterna till räfsor.
+    /// </summary>
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(1, true)]
+    public void RecruitsWhoAreSpokenForAreLeftAlone(int ordered, bool speaks)
+    {
+        var farm = new Farm(start: new TilePoint(5, 5));
+        var s = farm.State;
+        var barn = farm.PlaceDone("logen", 14, 5);
+        for (int i = 0; i < 3; i++) s.SpawnPerson(0, PersonRole.Recruit, barn.Entrance);
+        farm.Put(barn, "rafsa", 8);
+        farm.RunUntil(() => s.RecruitsIn(barn).Count == 3, 100, "rekryterna är inne");
+        farm.Command(CommandType.OrderUnits, barn.Id, TestData.Game.Unit("hogaffelgardet").Index, ordered);
+        Assert.Equal(ordered, barn.Orders.Sum(o => o.Count));
+        var ourMen = s.SpawnGroupForTest(0, TestData.Game.Unit("hogaffelgardet"), 5, new TilePoint(26, 20));
+        var theirMen = s.SpawnGroupForTest(1, TestData.Game.Unit("hogaffelgardet"), 5, new TilePoint(30, 20));
+        var said = Listen(s, Sixten(), 900, () =>
+        {
+            foreach (var p in s.People) if (p.Group == ourMen.Id || p.Group == theirMen.Id) p.Mood = 90;
+        });
+        Assert.Equal(speaks, said.Any(r => r.Warning is WarningKind.RecruitsReady));
+        Assert.DoesNotContain(said, r => r.Warning is WarningKind.RecruitsWithoutGear or WarningKind.GearWithoutRecruits);
+    }
+
     [Fact]
     public void AHouseAboutToFallIsNamed()
     {
