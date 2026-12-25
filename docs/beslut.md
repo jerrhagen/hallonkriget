@@ -48,7 +48,7 @@ Det blev Arons första alternativ: bara huset är vågrätt, och allt annat ligg
 
 **Det som skaver.**
 
-- I kartans allra brantaste lägen, intill berget, sitter en vedbod fortfarande snett ner i backen på den höga sidan. I en vanlig match är de flesta tomter så plana att foten är låg.
+- I kartans allra brantaste lägen sitter en vedbod eller ett kök fortfarande snett ner i backen på den höga sidan. I en vanlig match är de flesta tomter så plana att foten är låg.
 
 ## 2026-12-25: Ljudet för det nya (F31)
 
