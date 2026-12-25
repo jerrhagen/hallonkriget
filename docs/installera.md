@@ -2,6 +2,8 @@
 
 Spelet är gratis, och det finns för Windows, Mac och Linux. Ingenting installeras: du hämtar en fil, packar upp den och startar.
 
+Har du en surfplatta med Android finns ett prov för den, [längre ner](#på-en-surfplatta-med-android).
+
 **[Hämta den senaste versionen här](https://github.com/jerrhagen/hallonkriget/releases/latest)**, och välj filen som slutar på:
 
 | Din dator | Filen |
@@ -61,6 +63,64 @@ Om det inte går:
 
 1. Packa upp filen, och starta `Hallonkriget.x86_64` i mappen som kom fram. I en terminal: `tar xf Hallonkriget-*-linux.tar.gz` och `./Hallonkriget/Hallonkriget.x86_64`.
 2. På Steam Deck: gör det i skrivbordsläget. Högerklicka sedan på filen och välj Add to Steam, så finns spelet i spelläget också. Spelet styrs med mus, så använd styrplattan, eller koppla in en mus.
+
+## På en surfplatta med Android
+
+**Det här är ett prov.** Spelet är gjort för datorer med mus. Det startar och går att spela på en låtsad platta, men när det här skrivs har ingen spelat det på en riktig. Det kan gå långsamt, och något kan vara galet. Säg gärna till hur det gick.
+
+Du behöver:
+
+- en surfplatta med Android, helst elva tum och med minst 4 GB minne. Det går inte på en iPad
+- filen som heter `Hallonkriget-` och ett nummer och slutar på **`-android.apk`**. Den ligger inte bland de andra filerna, utan du får den av Aron. Den är på 190 MB
+- helst en **mus**. Vilken mus som helst med Bluetooth duger, eller en med sladd eller liten mottagare om plattan har en passande kontakt. Det går att spela med fingrarna, men det är krångligare
+
+### Lägg in spelet
+
+1. **Få över filen till plattan.** Enklast är att lägga den i Google Drive på datorn, öppna appen Drive på plattan, trycka på de tre punkterna vid filen och välja **Ladda ned**. En USB-sladd mellan datorn och plattan går också: dra ner överst på plattans skärm, tryck på raden om USB och välj **Filöverföring**. Då syns plattan på datorn, och filen ska ligga i mappen Download.
+2. **Öppna appen Filer** på plattan (den kan också heta Files), gå till **Nedladdningar** och tryck på filen.
+3. Plattan säger att du **inte får installera okända appar** därifrån. Det säger den om allt som inte kommer från Play Butik. Tryck på **Inställningar** i rutan, slå på **Tillåt från den här källan** och tryck på bakåtpilen.
+4. Tryck på **Installera**. Kommer en varning från Play Protect: tryck på **Mer information** och sedan **Installera ändå**.
+5. Klart. Hallonkriget ligger bland apparna, med hallonet. Slå gärna av knappen från steg 3 igen: den behövs bara när något ska läggas in.
+
+### Koppla in musen
+
+1. Slå på musen och håll in knappen för parkoppling, oftast på undersidan, tills lampan blinkar.
+2. På plattan: **Inställningar**, **Anslutna enheter**, **Parkoppla en ny enhet**. Tryck på musen när den dyker upp i listan.
+3. En pil syns på skärmen när du rör musen. Nu fungerar allt som på en dator: vänster, höger, hjulet och att dra.
+
+### Spela tillsammans med en dator hemma
+
+Datorn är värd och plattan ansluter. Alla ska ha samma version. Numret står längst ner i menyn.
+
+1. Se till att plattan och datorn är på **samma wifi**.
+2. På datorn: **Flera spelare**, **Bli värd**. Till höger, under **Bjud in**, står en adress efter **I samma hem**, till exempel `192.168.1.20`.
+3. På plattan: **Flera spelare**. Skriv ditt namn i den översta rutan, och siffrorna från datorn i rutan **Inbjudan**. Tryck på **Anslut**.
+4. Välj läger och färg på plattan och tryck på **Klar**. Värden trycker på **Starta**.
+
+Med någon som sitter i ett annat hem gör ni som på en dator: få hela inbjudan i ett meddelande på plattan, kopiera den, och tryck på **Klistra in**.
+
+**Byt inte app mitt i matchen.** Går skärmen ner i vila eller öppnar någon en annan app slutar spelet på plattan att lyssna. De andra väntar i 30 sekunder, och sedan tar datorn över gården så länge. Öppna Hallonkriget igen, så kommer man tillbaka in i matchen och får sin gård åter. Plattans skärm slocknar inte av sig själv medan spelet är igång.
+
+### Med fingrarna
+
+- **Tryck** väljer, och förklarar det du tryckte på.
+- **Håll kvar** på marken skickar dit dem du har valt. En ring fylls runt fingret, och när den blir röd har det tagit.
+- **Dra** med ett finger ritar en ruta runt soldaterna, eller en stig när du bygger. Ett hus följer fingret och ställs där du släpper.
+- **Två fingrar** flyttar kartan. Nyp för att komma närmare eller längre bort.
+- **Bakåtknappen** är ett steg tillbaka, och öppnar menyn när inget är valt.
+
+### Om det inte går
+
+| Det händer | Gör så här |
+| --- | --- |
+| **Appen installerades inte** | Har du haft en äldre version på plattan måste den bort först: håll fingret på hallonet, Avinstallera. Då försvinner också sparade spel. Annars: är det minst 1 GB ledigt på plattan? |
+| Spelet hackar | Stäng andra appar, och starta om plattan. Se att **Kartans bilder** står på Lätta under Inställningar i spelet |
+| Spelet stänger sig självt | Oftast är minnet slut. Starta om plattan och försök igen. Under **Fortsätt** i menyn ligger matchen som den sparades senast |
+| Texten är för liten | Inställningar, Textens storlek, Större |
+| Ingen svarade hos värden | Är bägge på samma wifi? Gästnätet räknas inte dit. Svarade datorn Tillåt när den frågade om nätverket? |
+| Musen rör sig men inget händer | Stäng av och slå på musen, eller parkoppla om den |
+
+Vill du berätta hur det gick: slå på **Mätare** under Inställningar. Då står det längst ner hur många bilder i sekunden spelet ritar och hur mycket minne det tar. Ta en bild av skärmen när ni har spelat en halvtimme och skicka den till Aron.
 
 ## Handboken
 
@@ -184,3 +244,15 @@ Vill du ta bort spelet: släng mappen, eller programmet i Program. Släng också
 3. Gå till [Releases](https://github.com/jerrhagen/hallonkriget/releases), läs utkastet och tryck på **Publish release**. Då kan kompisarna hämta den, och deras spel säger till i menyn.
 
 Blir körningen röd, vill du ångra något, eller vill du veta hur det hänger ihop: [utgavor.md](utgavor.md).
+
+## För Aron: så får du filen till surfplattan
+
+Den ingår inte i utgåvan. Den görs när någon ber om den:
+
+1. Gå till [Actions, Export](https://github.com/jerrhagen/hallonkriget/actions/workflows/export.yml), tryck på **Run workflow** och låt det stå **allt**. Det tar ungefär tio minuter.
+2. Öppna körningen när den är klar. Längst ner under **Artifacts** ligger `Hallonkriget-0.9.0-android.apk`. Tryck på den, så hämtas den. Du måste vara inloggad på GitHub, och filen ligger kvar i 90 dagar.
+3. Lägg den i Drive och öppna den på plattan, som ovan. Du kan också logga in på GitHub i plattans webbläsare och hämta den där direkt.
+
+**Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Har du utgåvan 0.9.0 på datorerna: gör filen till plattan ur taggen `v0.9.0` (välj den i listan **Use workflow from**), om den innehåller plattan. Säkrast är att ta alla filerna ur samma körning.
+
+**En ny fil går inte att lägga in ovanpå en gammal.** Nyckeln som filen är signerad med skapas vid varje bygge och kastas, för repot är publikt. Android ser en ny nyckel som en annan utgivare. Ta bort den gamla appen först. Vill du slippa det kan en fast nyckel ligga som hemlighet i repot; hur står i [utgavor.md](utgavor.md).

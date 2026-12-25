@@ -15,6 +15,7 @@ public sealed partial class ScreenKeyboard : Node
     private const float Below = 62;
 
     private readonly float _pretended = Arguments.Parse().TryGetValue("skarmtangentbord", out var part) ? float.Parse(part, System.Globalization.CultureInfo.InvariantCulture) : 0;
+    private static readonly bool Exists = DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard);
     private float _lift;
 
     public override void _Ready()
@@ -26,7 +27,7 @@ public sealed partial class ScreenKeyboard : Node
     public override void _Process(double delta)
     {
         var root = GetTree().Root;
-        float covered = _pretended > 0 ? _pretended : (float)DisplayServer.VirtualKeyboardGetHeight() / root.Size.Y, lift = 0;
+        float covered = _pretended > 0 || !Exists ? _pretended : (float)DisplayServer.VirtualKeyboardGetHeight() / root.Size.Y, lift = 0;
         if (covered > 0 && root.GuiGetFocusOwner() is Control field and (LineEdit or TextEdit))
             lift = Mathf.Max(0, field.GetGlobalRect().End.Y + Below - root.GetVisibleRect().Size.Y * (1 - covered));
         if (Mathf.IsEqualApprox(lift, _lift)) return;

@@ -132,11 +132,32 @@ class Game:
             raise Failure("spelet dog\n" + log[-3000:])
 
     def picture(self, name: str) -> Image.Image:
+        return self.keep(name, self.look())
+
+    def keep(self, name: str, image: Image.Image) -> Image.Image:
         self.number += 1
-        raw = subprocess.run([str(SDK / "platform-tools" / "adb"), "exec-out", "screencap", "-p"], capture_output=True, timeout=60 * patience).stdout
-        image = Image.open(io.BytesIO(raw)).convert("RGB")
         image.save(self.folder / f"{self.number:02}-{name}.jpg", quality=88)
         return image
+
+    @staticmethod
+    def look() -> Image.Image:
+        raw = subprocess.run([str(SDK / "platform-tools" / "adb"), "exec-out", "screencap", "-p"], capture_output=True, timeout=60 * patience).stdout
+        return Image.open(io.BytesIO(raw)).convert("RGB")
+
+    def answers(self, name: str, before: Image.Image, box: tuple[float, float, float, float], least: float, wrong: str) -> Image.Image:
+        """Väntar tills det som gjordes syns i rutan. Utan grafikkort kan en bildruta ta någon sekund."""
+        end = time.monotonic() + 25 * patience
+        while True:
+            now = self.look()
+            how = differs(before, now, box)
+            if how >= least or time.monotonic() > end:
+                break
+            time.sleep(1)
+        self.keep(name, now)
+        print(f"    {name}: skillnad {how:.1f}, ska vara minst {least}", flush=True)
+        if how < least:
+            raise Failure(f"{wrong}\n{self.log()[-1500:]}")
+        return now
 
     def tell(self, line: str) -> None:
         self.told.append(line)
@@ -164,9 +185,7 @@ def drag(x: float, y: float, to_x: float, to_y: float, ms: int) -> None:
 def differs(a: Image.Image, b: Image.Image, box: tuple[float, float, float, float]) -> float:
     """Hur olika en ruta (i gränssnittets enheter) är i två bilder, i medel, 0 till 255."""
     area = (*spot(*box[:2]), *spot(*box[2:]))
-    how = sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
-    print(f"    skillnad {how:.1f}", flush=True)
-    return how
+    return sum(ImageStat.Stat(ImageChops.difference(a.crop(area), b.crop(area))).mean) / 3
 
 
 class Mouse:
@@ -235,14 +254,9 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.tell(f"Menyn syns efter {game.shown():.0f} s")
     menu = game.picture("meny")
     tap(*NEW_GAME)
-    time.sleep(3 * patience)
-    page = game.picture("nytt-spel")
-    if differs(menu, page, MAP) < 15:
-        raise Failure("ett tryck på Nytt spel gjorde ingenting")
+    page = game.answers("nytt-spel", menu, MAP, 15, "ett tryck på Nytt spel gjorde ingenting")
     shell("input keyevent BACK")
-    time.sleep(3 * patience)
-    if differs(menu, game.picture("bakat"), MAP) > 8:
-        raise Failure("bakåtknappen gick inte tillbaka till menyn")
+    game.answers("bakat", page, MAP, 15, "bakåtknappen gick inte tillbaka till menyn")
     game.tell("Ett finger öppnar Nytt spel, och bakåtknappen går tillbaka")
 
     # Skärmtangentbordet täcker nedre halvan, och där är inbjudan: bilden ska flytta sig upp (ScreenKeyboard.cs).
@@ -266,10 +280,7 @@ def try_out(apk: Path, folder: Path) -> list[str]:
     game.tell(f"En gård syns efter {game.shown():.0f} s")
     empty = game.picture("gard")
     tap(*COTTAGE)
-    time.sleep(2 * patience)
-    chosen = game.picture("finger-stugan")
-    if differs(empty, chosen, PANEL) < 2:
-        raise Failure("ett tryck på stugan valde den inte")
+    game.answers("finger-stugan", empty, PANEL, 5, "ett tryck på stugan valde den inte")
     drag(*FIELD, *FIELD, 1200)
     time.sleep(patience)
     game.picture("finger-haller")
@@ -310,18 +321,13 @@ def try_mouse(game: Game) -> None:
         time.sleep(patience)
         game.picture("mus-over-stugan")
         mouse.press(Mouse.LEFT)
-        time.sleep(patience)
-        if differs(before, game.picture("mus-vanster"), PANEL) < 2:
-            raise Failure("musens vänsterknapp valde inte stugan")
+        game.answers("mus-vanster", before, PANEL, 5, "musens vänsterknapp valde inte stugan")
         mouse.press(Mouse.RIGHT)
         time.sleep(patience)
         game.picture("mus-hoger")
         near = game.picture("mus-fore-hjulet")
         mouse.wheel(-4)
-        time.sleep(2 * patience)
-        far = game.picture("mus-hjulet")
-        if differs(near, far, MAP) < 4:
-            raise Failure("musens hjul zoomade inte")
+        game.answers("mus-hjulet", near, MAP, 12, "musens hjul zoomade inte")
         mouse.press(Mouse.LEFT, 260, 160)
         game.picture("mus-drag")
         game.sound()

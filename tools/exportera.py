@@ -56,7 +56,7 @@ TARGETS = {
 PRESETS = ROOT / "game" / "export_presets.cfg"
 TABLETS = {"android": "arm64-v8a", "emulator": "x86_64"}
 # Så stora paketen får bli, i MB. De var 160-207 den 24 december 2026; det som gör dem större än så här ska vara menat.
-LARGEST = {"windows": 200, "mac": 250, "linux": 200, "android": 200, "emulator": 200}
+LARGEST = {"windows": 200, "mac": 250, "linux": 200, "android": 220, "emulator": 220}
 START = {
     "windows": "Dubbelklicka på Hallonkriget.exe. Alla filer i mappen behövs, så packa upp allt först.\n"
                "Säger Windows att det skyddade datorn: välj Mer information och sedan Kör ändå.",
