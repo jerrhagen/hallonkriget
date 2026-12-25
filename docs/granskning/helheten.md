@@ -4,7 +4,7 @@ Granskning i slutrundan (F7), 24 december 2026, på grenen `claude/f7-helheten` 
 
 ## Kort svar
 
-Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsnitt, ramar och färger är desamma överallt, och figurerna, husen och ikonerna hör ihop. Det som skar sig låg nästan bara i det som kom in samma vecka och ritades var för sig: backarna, ljuset och naturen. Allt på listan nedan gick att rätta i vyn, och är rättat.
+Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsnitt, ramar och färger är desamma överallt, och figurerna, husen och ikonerna hör ihop. Det som skar sig låg nästan bara i det som kom in samma vecka och ritades var för sig: backarna, ljuset och naturen. Allt på listan nedan utom en rad från rådgivaren gick att rätta i vyn och texterna, och är rättat.
 
 **Bäst nu:** gården efter 40 minuter, när allt arbetar samtidigt på stigarna. Natten med tända fönster. Bilderboken, tidningen och kartbordet, och texterna: de låter som en och samma berättare.
 
@@ -28,6 +28,8 @@ Ja, det är en och samma bilderbok hela vägen, från menyn till dagboken. Typsn
 | 12 | Fältet för värdens rad i Flera spelare förklarade fel sak | rättat |
 | 13 | Folkfliken är ett rutnät utan rubriker | rättat |
 | 14 | Tjärnens blå är starkare än allt annat på kartan | rättat |
+| 15 | Det regnade på midsommarförmiddagen, och några rader i kampanjen sade emot klockan och vädret | rättat |
+| 16 | Efter ett vunnet slag råder Sixten en att ta något av grannen, också i uppdrag där grannen inte har någon gård | kvar |
 
 ## Rättat
 
@@ -119,6 +121,34 @@ Vattnet var kallare och starkare än allt annat på kartan. Nu är det gråare o
 
 ![Tjärnen, före och efter](helheten/14-vattnet.jpg)
 
+### 15. Kampanjen mot spelet som det är nu
+
+Jag har läst alla tio uppdragens texter, berättaren, tidningen och dagboken rad för rad. Berättelsen och datumen håller. Det som var fel kom av att klockan, vädret och balansen har ändrats sedan texterna skrevs:
+
+- **Regnet:** den första förmiddagen ska vara solig, men det räknades från måndag, och uppdragen börjar på andra veckodagar. På midsommarafton regnade det efter en och en halv minut. Nu är de sex första timmarna torra i varje match och uppdrag (`game/View/Weather.cs`).
+- **Gässen:** berättaren sade "Fred råder, tills vidare" när den första soldaten ryckte in, två dagar efter krigsutbrottet.
+- **Kaffebrist:** mejeribilen skulle komma "om femtio minuter", men den kör förbi varje morgon klockan åtta. På gården återstod "en böna", men i boden ligger sex koppar. Sixten räknade till femton man vid pallen, och de är elva.
+- **Stenbacken:** backen skulle vara röjd "när veckan är slut", men uppdraget börjar en lördag och tar slut på tisdagen.
+- **Tidningen:** en annons sade att det inte hade regnat. Ibland har det det.
+
+![Midsommarafton klockan 10.11, före och efter](helheten/15-midsommar.jpg)
+
+Uppdrag 1 har jag spelat för hand efter Sixtens råd: klart på tolv minuter, och varje råd kom i rätt ordning. Uppdrag 5, 7 och 10 har jag följt från början till slut, med uppdragets egen spelplan vid spakarna och en bild var tredje minut. De tog 15, 17 och 32 minuter enligt skylten på slutet. Varslen, berättaren, målens ruta och skylten på slutet sade samma sak som det som hände på kartan. Från uppdrag 10 klickade jag mig vidare genom rapporten, tidningen, epilogen och eftertexterna och tillbaka till kartbordet.
+
+![Uppdragen 5, 7 och 10 och epilogen](helheten/16-uppdragen.jpg)
+
+## Kvar
+
+### 16. Rådet efter ett vunnet slag
+
+- **Fel:** "Vill du ta något av grannen är det nu" och "Det är oftast då man går dit" sägs också i uppdrag 5 och 7, där Holgers folk kommer utifrån och det inte finns någon gård att gå till.
+- **Borde vara:** de två raderna sägs bara när grannen har hus på kartan.
+- **Storlek:** liten, men det är ett villkor i rådgivaren och hör till speltestets session.
+
+### Berättelsens dagar och klockans
+
+Sidorna efter ett uppdrag har fasta dagar ("Sixtens dagbok, söndag"), men klockan i spelet kan ha hunnit till måndag eller tisdag när uppdraget är klart. Jag har låtit det vara: berättelsen följer 1958 års almanacka, och tidningen och nästa uppdrag hänger på samma dagar. Texter som visas medan man spelar ska däremot stämma med klockan.
+
 ## Vad jag har tittat på
 
 - **Skärmar:** huvudmenyn, Nytt spel, Flera spelare och lobbyn, Repriser, Inställningar, kartbordet, alla fyra flikarna, sidorna för hus, person, grupp och grannens hus, menyn i spelet, Gårdsboken, bilderboken, tidningen, epilogen, dagboken och de tre slutscenerna. Menyerna mest i 1280 × 720, gårdarna mest i 1920 × 1080.
@@ -127,6 +157,6 @@ Vattnet var kallare och starkare än allt annat på kartan. Nu är det gråare o
 - **Det som inte var fel:** flaggor och markeringar syns om natten, skuggor över vatten ser rätt ut, och inget djur stod på fel plats i fem minuter på Slätten och Myrbäcken (`Viltprov --kontroll=5`).
 - **En repris** med en riktig fil (`sim.tests/Replays/brodgarden.hkr`), på slutet av matchen.
 - **Prestandan:** Myrbäcken efter 40 minuter, två vyer klockan 12 och 23.30, två varv var före och efter. Ritningen tog i snitt 87,0 ms före och 86,5 ms efter, alltså ingen skillnad utöver bruset. Datorn saknar grafikkort, så talen säger inget om hur fort spelet går på riktigt.
-- **Inte granskat:** kampanjens texter rad för rad. Bara ett av de tio uppdragen, Stenbacken, har jag sett i spel. Slagsmål har jag inte sett på alla fem kartorna.
+- **Inte granskat:** uppdrag 2, 4, 6, 8 och 9 i spel, bara deras texter. Slagsmål har jag inte sett på alla fem kartorna.
 
 Reglerna i `sim/` och `net/` är orörda.

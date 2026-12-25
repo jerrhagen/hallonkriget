@@ -136,7 +136,7 @@ public static class Daylight
             Show(Plain, Sun.Standing, default, 0);
             return;
         }
-        var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours) : Weather.Fair;
+        var sky = FixedHour is null ? Weather.At(match.Replay.Seed, hours, (int)Weather.HoursOf(match.State.ClockStart, 0.5f)) : Weather.Fair;
         if (FixedRain is { } rain) sky = new Weather.Sky(rain > 0 ? 1 : Weather.Fair.Clouds, rain, rain);
         Show(LookAt(FixedHour ?? (float)(hours % 24)), SunAt(FixedHour ?? (float)(hours % 24)), sky, hours);
     }

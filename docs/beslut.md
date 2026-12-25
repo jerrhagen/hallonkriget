@@ -54,6 +54,9 @@ Hela spelet granskat med färska ögon, med före och efter i bild: `docs/gransk
 - **En match från menyn börjar vid hallonsnåret** och kameran glider hem på drygt fyra sekunder (`OpeningView`). Tiden står stilla så länge, och ett klick går hem direkt. Mot andra finns ingen öppning: där går tiden, och den som startar långsammare ser den ändå inte. `--oppning` visar den när spelet startas med argument.
 - **Folkfliken har samma rubriker som byggfliken** (`Catalog.ProfessionGroups`). Bäraren, hantlangaren och rekryten står först under Grunden.
 - **Vattnet är gråare och grönare** än den målade förlagan (`mark.gdshader`), så att det inte är starkare än gräset.
+- **De sex första timmarna är torra i varje match och uppdrag** (`Weather.Shower`). Regeln fanns, men räknades från måndag, och uppdragen börjar på andra veckodagar.
+- **Texter som visas medan man spelar stämmer med klockan. Sidorna mellan uppdragen följer almanackan 1958,** även om klockan i uppdraget har hunnit längre. Tidningen och nästa uppdrag hänger på de dagarna.
+- **Kaffebrist säger som det är:** kaffet räcker till sex koppar, och mejeribilen kommer klockan åtta varje morgon och inte om femtio minuter. Designdokumentets enda böna är kvar som den sista.
 
 ## 2026-12-24: Naturen, de vilda djuren och spåren (F15, andra delen)
 
