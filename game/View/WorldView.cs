@@ -53,6 +53,8 @@ public partial class WorldView : Node2D
     private CanvasModulate _tone = null!;
     private Rain _rain = null!;
     private Rainbow _rainbow = null!;
+    private Moths _moths = null!;
+    private Fish _fish = null!;
     private LightMap _light = null!;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
@@ -193,6 +195,8 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
         AddChild(Effects = new Effects(marks));
+        AddChild(_fish = new Fish(this));
+        AddChild(_moths = new Moths(this));
         AddChild(_rain = new Rain());
         AddChild(_rainbow = new Rainbow());
         _outside.Clear();
@@ -303,6 +307,8 @@ public partial class WorldView : Node2D
             }
             b.Animate(seconds, view);
         }
+        _fish.Advance(seconds, view, zoom);
+        _moths.Advance(seconds, view, zoom);
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);

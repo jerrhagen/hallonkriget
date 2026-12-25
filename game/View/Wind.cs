@@ -53,11 +53,12 @@ public static class Wind
             : sprite.StartsWith("plommon") || sprite.StartsWith("hallon") ? (0.055f, 2.1f, 2.0f)
             : sprite.StartsWith("aker_sad") || sprite.StartsWith("aker_vaxande") ? (0.30f, 2.6f, 0)
             : sprite.StartsWith("aker_potatis") ? (0.09f, 2.6f, 0)
-            : sprite.StartsWith("hogt_gras") || sprite.StartsWith("vass") || sprite.StartsWith("hundkex") || sprite.StartsWith("lupin") ? (0.21f, 2.5f, 0)
+            : sprite.StartsWith("vass") ? (0.15f, 1.9f, 0)
+            : sprite.StartsWith("hogt_gras") || sprite.StartsWith("hundkex") || sprite.StartsWith("lupin") ? (0.21f, 2.5f, 0)
             : default;
         string key = $"{h.Bends}|{h.Pace}|{h.Leaves}";
         if (Plants.TryGetValue(key, out var known) && GodotObject.IsInstanceValid(known)) return known;
-        var material = new ShaderMaterial { Shader = Pictures.Shader(h.Leaves > 0 ? "vaxt_lov" : "vaxt") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader(h.Leaves > 0 ? "vaxt_lov" : sprite.StartsWith("vass") ? "vass" : "vaxt") };
         material.SetShaderParameter("bojer", h.Bends);
         material.SetShaderParameter("takt", h.Pace);
         if (h.Leaves > 0) material.SetShaderParameter("lov", h.Leaves);
