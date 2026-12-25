@@ -36,8 +36,9 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 | `../animals/djur.py`, `../animals/maskiner.py` | Djuren, katapulten och traktorn |
 | `../animals/armedjur.py` | Rosa, ångpiskan, höskrindan och cykelkåren |
 | `../animals/vyer.py` | Det som djurens vyer framifrån och bakifrån delar på: benen som går mot och från en, `Rakt`, `haller` och `lagg_till` |
-| `../animals/katt_hund.py`, `faglar.py`, `boskap.py`, `ekipage.py` | Vyerna framifrån och bakifrån: Sixten och Major och vakthunden; höns och gäss; gris, sugga, ko, Rosa och får; allt på hjul |
-| `../animals/vyark.py` | Ritar en figur från alla håll i en rörelse, utan Godot: `python3 art/animals/vyark.py rosa --ror=ga,stanga --vyer=fram,bak` |
+| `../animals/katt_hund.py`, `faglar.py`, `boskap.py` | Vyerna framifrån och bakifrån: Sixten och Major och vakthunden; höns och gäss; gris, sugga, ko, Rosa och får |
+| `../animals/modell.py`, `snett.py` | Allt på hjul i tio vinklar runt om. `modell.py` är vinklarna och det som ritar i tre led, `snett.py` är de fem ekipagen och deras rörelser |
+| `../animals/vyark.py` | Ritar en figur från alla håll i en rörelse, utan Godot: `python3 art/animals/vyark.py rosa --ror=ga,stanga --vyer=fram,bak`, eller ett ekipage varvet runt: `traktorn --varv --ror=ga` |
 
 ## Lägga till
 
@@ -62,8 +63,11 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 
 - **Ett djur framifrån och bakifrån**: delarna och ordningen för varje vy i en `Rakt`, som skickas med som `rakt=` till `djur.docka`. Rörelserna får en hälft till med `haller(sidan, rakt)`;
   den som inte får någon spelas bara från sidan, och då vänder sig figuren dit medan den varar. `gang`, `sprang`, `sta` och `beta` i `vyer.py` sköter benen. Ett plagg eller en sadel som ska synas i alla vyer
-  läggs på med `pa_sig`. Ekipagen i `maskiner.py` och `armedjur.py` får sina vyer av `lagg_till`. Spelet behöver ingenting: `Klippdocka` vänder sig när vyerna finns (`Turns`).
+  läggs på med `pa_sig`. Spelet behöver ingenting: `Klippdocka` vänder sig när vyerna finns (`Turns`).
   Titta med `Figurprov.tscn -- --visa=hall` (allt som rör sig, i spelets skala) och `--visa=varv:rosa,traktorn` (ett varv runt, med vändningarna).
+- **Ett ekipage på hjul**: sidan i `maskiner.py` eller `armedjur.py`, och alla vinklarna i `snett.py`: en funktion som för varje vinkel ger delarna, benen och ordningen, och rörelserna till dem. `vyer.lagg_till_modell`
+  lägger in dem, med fästet för flaggan (`flaggstang`) och skuggan i varje vinkel. Figuren blir då `AllRound` i spelet: den vrids i stället för att vändas. Hjulens plats ska också stå i `Kinds` i `game/View/Wagon.cs`, och
+  `LUTNING` i `modell.py` är `Depth` där. Titta med `Stridsprov.tscn -- --visa=hjul_vander --folj=traktorn --zoom=4.6`.
 
 - **En gångart**: `Takt` i `rorelser.py`. Foten som är nere flyttas rakt bakåt i markens fart, så att den står still när figuren går.
   `ga_`, `lunka_` och `spring_` finns för varje sätt att hålla händerna; `Klippdocka.Walk(fart)` väljer.
@@ -74,7 +78,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
 
 - `atlas`, `zoom` (2: atlasen är dubbelt så stor som världen) och `delar`: `{namn: [x, y, bredd, höjd, vridpunkt x, vridpunkt y]}` i atlasens pixlar.
 - `kant`: `atlas`, `zoom` och `delar` som ovan, för delarnas siluetter. De ritas bakom hela figuren när kartan är utzoomad (`Klippdocka.WorldZoom`).
-- `skelett`: per vy (`sida` tittar åt höger, `fram`, `bak`) `ben` `[namn, förälder, x, y]` och `ordning` (platserna bakifrån och fram). `plats` säger
+- `skelett`: per vy (`sida` tittar åt höger, `fram`, `bak`, och för ekipagen `f10` till `f68` mot oss och `b10` till `b68` ifrån oss, efter nosens vinkel i bild) `ben` `[namn, förälder, x, y]` och `ordning` (platserna bakifrån och fram). `plats` säger
   vilket ben en plats hänger på när namnen skiljer sig.
 - `rorelser`: `bilder`; `langd` = figurens pixlar per varv (gångarter räknas på sträckan, annat på klockan); `fart` (bilder per sekund, 12 om inget står);
   `om: false` spelas en gång; `slag` = bildrutan som träffar; `tappar` = från den är handen tom; `verktyg` byter det som hålls (`""` är tom hand), tills `verktyg_till`; `andra` byter det som hålls i den andra handen;
@@ -82,6 +86,7 @@ godot --path game res://Scenes/Figurprov.tscn -- --visa=arbete|gang|djur|strid|m
   `humor` väljer delar som slutar på `:ledsen` eller `:arg`. Sedan bildrutorna per vy: ett värde per ben, `0` eller `[grader, dx, dy, skala x, skala y]`.
 - Av gångarterna och vilan skrivs bara de som någon med skelettet behöver: `fri`, `bar` och figurernas egna `hall`.
 - `figurer`: `skelett`, `hojd`, `hall` (hur verktyget hålls: `ga_<hall>` och `vila_<hall>`), `arbete`, `slag`, `gang`, `mes`, `skugga` och `delar`
-  `{vy: {plats: [del, skala, x, y]}}`. `barn` är andra figurer som sitter på den här (ryttaren, föraren, katapultens två).
+  `{vy: {plats: [del, skala, x, y]}}`. `barn` är andra figurer som sitter på den här (ryttaren, föraren, katapultens två). Barnets `vyer` säger vilken av dess egna vyer som syns i var och en av ekipagets.
+  `skugga_snett` är skuggan under ett ekipage per vinkel: längd, bredd, vridning och mitt.
 
 Platserna `mes`, `rem` och `vara` syns när figuren bär något. Varan är `game/art/goods/<id>_bars.png`, annars `<id>.png`, annars säcken i atlasen.
