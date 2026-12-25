@@ -38,6 +38,14 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## 2026-12-25: Bildminnets mål är 600 MB, och det är en vakt, inte ett krav
+
+Aron såg husen på egen grund (F32) och skrev "Blev riktigt snyggt!". Han frågade sedan om målet 450 MB för bilderna i minnet är ett viktigt krav, eftersom F32 landade på 449.
+
+Det är det inte. Talet sattes i prestandasteget (F19) som en vakt för en bärbar dator med 8 GB minne som är några år gammal, så att någon märker när bilderna växer. Ingenting går sönder vid 451. Det som finns bakom är detta: bilderna ligger opackade i grafikkortets minne, och på en dator utan eget grafikkort är det samma minne som resten av datorn använder. Spelet tar ungefär 0,95 GB utan bilderna efter två timmar med fyra gårdar, så med 450 MB bilder är det 1,4 GB och med 600 MB är det 1,55 GB, långt under 8. Ett eget grafikkort med 2 GB rymmer det också. Trångt blir det först på ett kort med 1 GB, och ett så gammalt kort har svårare saker att klara än minnet.
+
+Målet höjs därför till **600 MB efter två timmar** (400 i en ny match). Mätningen i `tools/matspelet.py` står kvar, så att ett steg som lägger till mycket märks och får säga varför. Men ingen session ska lägga arbete på att skala bort enstaka megabyte, och ingen ska avstå från något som gör bilden bättre för den sakens skull. Hur det går på ett riktigt grafikkort står på provlistan till Aron: det går inte att mäta i molnet.
+
 ## Arons synpunkter 25 december 2026: filmer med ljud, och sten för grunden
 
 **Filmer med ljud.** Aron fick hörprovet för F31 som en ljudfil och skrev: "föredrar mycket om jag kan få videos med ljud istället, så jag kan se på bild och animationer vad ljudet ska matcha. Överlag får videor du skickar gärna spelas in med ljud." Det gäller från och med nu och står i `docs/arbetssatt.md`.
