@@ -19,16 +19,16 @@ VINKLAR = {"f10": 10, "f22": 22, "f45": 45, "f68": 68, "fram": 90, "b10": -10, "
 
 
 class Vinkel:
-    """Hur modellen är vriden i en vy. halv är halva spårvidden."""
+    """Hur modellen är vriden i en vy. halv är halva spårvidden. grader: vridningen på marken i stället för i bild (djuren, djursnett.py)."""
 
-    def __init__(self, vy: str, halv: float):
-        self.vy, self.halv = vy, halv
-        v = math.atan2(math.sin(math.radians(VINKLAR[vy])), math.cos(math.radians(VINKLAR[vy])) * LUTNING)
+    def __init__(self, vy: str, halv: float, grader: float | None = None, lut: float = LUTNING):
+        self.vy, self.halv, self.lut = vy, halv, lut
+        v = math.atan2(math.sin(math.radians(VINKLAR[vy])), math.cos(math.radians(VINKLAR[vy])) * lut) if grader is None else math.radians(grader)
         self.cos, self.sin = math.cos(v), math.sin(v)
         self.mot = self.sin > 0          # kommer emot oss: nosen syns
 
     def p(self, x: float, z: float, y: float, *horn) -> tuple:
-        return (x * self.cos - z * self.sin, LUTNING * (x * self.sin + (z - self.halv / 2) * self.cos) - y, *horn)
+        return (x * self.cos - z * self.sin, self.lut * (x * self.sin + (z - self.halv / 2) * self.cos) - y, *horn)
 
     def djup(self, x: float, z: float) -> float:
         """Hur nära oss en punkt är: det som är närmast ritas sist."""
@@ -40,14 +40,14 @@ class Vinkel:
 
     def fram(self, a: float) -> tuple[float, float]:
         """a steg framåt, i bild."""
-        return a * self.cos, LUTNING * a * self.sin
+        return a * self.cos, self.lut * a * self.sin
 
     def riktning(self, grader: float) -> tuple[float, float]:
         """
         Något som från sidan är vridet så många grader från lodrätt (medsols, som i en pose): vridningen i bild och hur långt det ser ut.
         """
         a = math.radians(grader)
-        x, y = math.sin(a) * self.cos, LUTNING * math.sin(a) * self.sin - math.cos(a)
+        x, y = math.sin(a) * self.cos, self.lut * math.sin(a) * self.sin - math.cos(a)
         return math.degrees(math.atan2(x, -y)), math.hypot(x, y)
 
     def skiva(self) -> tuple[float, float, float, float]:
@@ -55,7 +55,7 @@ class Vinkel:
         En rund skiva längs ekipaget (ett hjul) blir en oval i bild: vrid, skala x, skala y och vrid igen. Den sista vridningen är hjulets
         egen, så att ekrarna går runt i ovalen.
         """
-        a, b, d = self.cos, LUTNING * self.sin, 1.0
+        a, b, d = self.cos, self.lut * self.sin, 1.0
         # Matrisen [[a, 0], [b, d]] = R(t1) · diag(s1, s2) · R(t2)
         e, f, g, h = (a + d) / 2, (a - d) / 2, b / 2, b / 2
         q, r = math.hypot(e, h), math.hypot(f, g)
@@ -91,8 +91,8 @@ def rundad(w: float, y0: float, y1: float, r: float, r0: float | None = None) ->
 class Rit(Vinkel):
     """Modellen på en duk. flytt är den punkt i bild som dukens mitt står på, för det som är för stort för en duk (skrindan)."""
 
-    def __init__(self, vy: str, halv: float, c: Duk, flytt: tuple = (0, 0)):
-        super().__init__(vy, halv)
+    def __init__(self, vy: str, halv: float, c: Duk, flytt: tuple = (0, 0), grader: float | None = None, lut: float = LUTNING):
+        super().__init__(vy, halv, grader, lut)
         self.c, self.flytt = c, flytt
 
     def p(self, x: float, z: float, y: float, *horn) -> tuple:
@@ -147,7 +147,7 @@ class Rit(Vinkel):
         ut = []
         for x, z, y, rx, rz, ry in delar:
             cx, cy = self.p(x, z, y)[:2]
-            ax, ay = (rx * self.cos, -rz * self.sin, 0.0), (LUTNING * rx * self.sin, LUTNING * rz * self.cos, -ry)
+            ax, ay = (rx * self.cos, -rz * self.sin, 0.0), (self.lut * rx * self.sin, self.lut * rz * self.cos, -ry)
             xx, yy, xy = sum(a * a for a in ax), sum(a * a for a in ay), sum(a * b for a, b in zip(ax, ay))
             for i in range(28):
                 a = TAU * i / 28
@@ -188,7 +188,7 @@ class Rit(Vinkel):
             for i in range(klackar):
                 a = TAU * (i + 0.5) / klackar
                 # Bara de klackar som är på den sida av hjulet som vi ser: framåt eller bakåt, och lite uppåt
-                if math.cos(a) * self.sin + LUTNING * math.sin(a) <= 0.12:
+                if math.cos(a) * self.sin + self.lut * math.sin(a) <= 0.12:
                     continue
                 pp = [self.p(x + r * math.cos(a + d), zz, r + r * math.sin(a + d)) for zz, d in ((z0 + 0.6, 0.10), (z, -0.06), (z1 - 0.6, 0.10))]
                 c.strek(pp, 1.5, ran, spets=False)

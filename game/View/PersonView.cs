@@ -1174,11 +1174,12 @@ public partial class PersonView : Node2D
         else
         {
             var place = new Vector2(-Heading * Mathf.Max(11, FootWidth * 0.55f), -2);
-            // Ett djur som syns rakt framifrån är långt på djupet och smalt på bredden
-            if (_doll.Straight) place = new Vector2(-Heading * FootWidth * 0.3f, 0) - Ahead(_doll.Figure.ShadowWidth * _size * 0.42f);
+            // Ett djur som inte syns från sidan är långt på djupet och smalt på bredden
+            if (_doll.Foreshortened) place = new Vector2(-Heading * FootWidth * 0.3f, 0) - Ahead(_doll.Figure.ShadowWidth * _size * 0.42f);
             flag.Position = flag.Position == Vector2.Zero ? place : flag.Position.Lerp(place, 1 - Mathf.Exp(-9 * seconds));
         }
-        bool last = _doll.FromBehind && (_wagon is not null || _doll.Straight);
+        // Snett bakifrån står den bredvid, och då skulle vimpeln täcka ryttarens huvud om den låg framför.
+        bool last = _doll.FromBehind && (_wagon is not null || (_doll.Foreshortened && Mathf.Abs(_doll.Nose.X) < 0.3f));
         if (last != flag.GetIndex() > _doll.GetIndex()) MoveChild(flag, last ? -1 : 0);
         flag.Scale = Vector2.One * Mathf.Clamp(0.58f / zoom, 1, 2.6f);
         flag.Advance(seconds);

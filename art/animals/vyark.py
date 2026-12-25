@@ -1,5 +1,5 @@
 """
-Djuren och ekipagen från de tre hållen, i några bildrutor av varje rörelse, för den som ritar dem.
+Djuren och ekipagen från alla håll, i några bildrutor av varje rörelse, för den som ritar dem.
 
     python3 art/animals/vyark.py sixten                 # art/out/vyark.png: gångarterna och vilan
     python3 art/animals/vyark.py rosa --ror=ga,stanga --zoom=2 --bilder=8
@@ -34,9 +34,9 @@ def main() -> None:
         ror = rigg.rorelser[f.skelett]
         for namn in arg["ror"].split(",") if "ror" in arg else [r for r in ror if len(ror[r].vyer) > 1]:
             r = ror[namn]
-            for vy in arg.get("vyer", "sida,fram,bak").split(","):
+            for vy in arg.get("vyer", "sida,f45,fram,b45,bak").split(","):
                 if vy in f.delar and vy in r.vyer:
-                    bred = f.skugga + 40 if vy == "sida" or not f.skugga_rakt or vy in f.skugga_snett else f.skugga_rakt[0] + 50
+                    bred = f.skugga + 40 if vy == "sida" or not f.skugga_rakt or vy in f.skugga_snett else f.skugga_rakt[0] + 60
                     rader.append((rigg, figur, namn, vy, r, (bred, f.hojd + float(arg.get("luft", 40)) + 24)))
     im = Image.new("RGBA", (round(max(w for *_a, (w, _h) in rader) * zoom * n + 90), round(sum(h for *_a, (_w, h) in rader) * zoom)), GRAS)
     d, y = ImageDraw.Draw(im), 0

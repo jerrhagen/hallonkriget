@@ -2,6 +2,18 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Djuren åt åtta håll (F36, andra delen)
+
+Nu vrider sig allt som går på kartan på samma sätt. Sixten, Major och vakthunden, höns, gäss, grisar, suggor, kor och får, hönschocktruppen, gässen, fläskkavalleriet och Rosa med sina ryttare, och rådjuren har fått vyerna snett framifrån och snett bakifrån. Bild: `docs/stilprov/f36-djuren.jpg`.
+
+- **Ett sätt att vända sig.** Den gamla vändningen, där djuret trycktes ihop och bytte bild när det var som smalast, är borta ur spelet. Djuren vrids ett åttondels varv i taget som folket, och ett stort djur tar längre tid på sig än ett litet: en katt vänder om på en tredjedels sekund, en ko på det dubbla.
+- **De sneda bilderna är ritade ur en modell** (`art/animals/djurmodell.py`), så att fläckar, sadlar och täcken ligger på kroppen och går över ryggen. Rörelserna räknas ut ur sidovyn: gång, språng, bete, hugg och stångning stämmer steg för steg med bilden från sidan, och en ny rörelse får sina sneda vyer av sig själv.
+- **Hönorna kastar ägg åt alla håll.** Kastet fanns bara från sidan. Majors skall och det som görs sittande gör det fortfarande, och då vrider sig djuret dit först.
+- **Flaggan och lansen täcker ingen.** Vimpeln ligger bara framför när djuret syns rakt bakifrån, och fläskkavalleristens resta lans lutar ut från hen i stället för att stå mitt i ansiktet.
+- **Bara från sidan syns nu** haren, kråkan, svalan och grodan, som är för små eller för snabba, och skvadern, älgen och luciahönan, som bara dyker upp ibland.
+
+**Vad det kostar.** Bilderna tar 535 MB mot 529 i en stor match, och ritade ting och ritanrop är exakt desamma. Folket syns lika bra i alla sju ljusen, kontrollsummorna ur 20 matcher och de vilda djurens är oförändrade.
+
 ## 2026-12-25: Allt folk och alla soldater åt åtta håll (F36, första delen)
 
 Aron såg provet och gick längre än domen: "Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" och "bry dig inte om kostnaden utan gör det som blir bäst." Alla 94 figurer i båda lägren har nu fem vyer, och speglade blir det åtta håll. Växeln `--riktningar` och provets egen lilla atlas är borta: det finns ett sätt. Bild: `docs/stilprov/f36-folket.jpg`.
@@ -14,7 +26,7 @@ Aron såg provet och gick längre än domen: "Blir det inte konstigt att ha folk
 
 **Vad det kostar.** Bilderna tar 524 MB mot 486 i en stor match, och rörelserna 24 MB till i minnet. Ritade ting per bildruta är desamma, och första bilden kommer lika fort.
 
-**Kvar:** djuren har fortfarande tre vyer. De kommer i andra delen.
+Djuren kom i andra delen, avsnittet ovanför.
 
 ## 2026-12-25: Åtta riktningar för folket, ett prov (F33, tredje delen)
 

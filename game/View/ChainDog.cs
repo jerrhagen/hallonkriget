@@ -76,7 +76,7 @@ public partial class ChainDog : Node2D
     public override void _Draw()
     {
         // Kedjan hänger ner i gräset när hunden är nära och spänns när den rusar.
-        Vector2 a = _post - Position, b = _doll.Straight ? new(0, -22) : new(Heading * 9, -19);
+        Vector2 a = _post - Position, b = new(9 * _doll.Nose.X, _doll.Foreshortened ? -21 : -19);
         float slack = Mathf.Clamp(1 - a.DistanceTo(b) / Chain, 0.03f, 1), loose = Mathf.Min(1, 0.25f + a.DistanceTo(b) * 0.012f);
         var line = new Vector2[21];
         for (int i = 0; i < line.Length; i++)
