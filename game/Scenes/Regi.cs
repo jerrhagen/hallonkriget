@@ -20,6 +20,7 @@ namespace Hallonkriget.Game;
 /// punkten flyttar musen utan att klicka, t60 låter 60 sekunder speltid gå (fort, och högst tills matchen avgörs), titta@24,12 flyttar kameran,
 /// skriv:Aron skriver i det fält man har klickat i och bild:fil.png tar en bild mitt i följden. s före punkten håller
 /// skift nere, och hjul:-4 rullar hjulet fyra steg utåt mitt på kartan. Med --tatt går det ett steg i varje bildruta.
+/// folk:kokerska för musen till någon i bild med det yrket eller den enheten och klickar (grannens med ! före, som --valj).
 /// gomt:algen får något gömt att hända (View/Gomt/Secrets.cs).
 /// bokprov bläddrar igenom hela Gårdsboken, när den är uppslagen, och skriver vilka sidor som är för breda.
 /// valj:lillstugan öppnar ett hus som --valj. matt skriver hur mycket minne spelet använder och hur många saker som finns i det.
@@ -260,6 +261,29 @@ public partial class Regi : Node
         if (step.StartsWith("titta@"))
         {
             _steps.Enqueue(() => Gard.Open?.LookAt(Tile(step[6..])));
+            return;
+        }
+        if (step.StartsWith("folk:"))
+        {
+            // Folk går medan musen är på väg: den följer med tills den är framme.
+            Sim.People.Person? who = null;
+            var at = Vector2.Zero;
+            void Follow()
+            {
+                if (Gard.Open is not { } farm) return;
+                var view = GetViewport().GetCanvasTransform();
+                // Panelen täcker vänster kant, och raden med varor överkanten.
+                who ??= farm.Everyone(step).FirstOrDefault(p => farm.World.PersonPoint(p) is { } spot && new Rect2(420, 110, 780, 520).HasPoint(view * spot));
+                if (who is not null && farm.World.PersonPoint(who) is { } now) Move(at = view * now);
+            }
+            for (int i = 0; i < 5; i++) _steps.Enqueue(Follow);
+            _steps.Enqueue(() =>
+            {
+                Follow();
+                if (who is null) GD.Print($"Regi: ingen {step} i bild");
+                else Press(at, MouseButton.Left, true);
+            });
+            _steps.Enqueue(() => { if (who is not null) Press(at, MouseButton.Left, false); });
             return;
         }
         if (step == "matt")

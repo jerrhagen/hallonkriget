@@ -579,6 +579,9 @@ public partial class WorldView : Node2D
         return best;
     }
 
+    /// <summary>Mitt på personen i kartans punkter, där PersonAt hittar hen, eller null när hen är inomhus.</summary>
+    public Vector2? PersonPoint(Person p) => ViewOf(p.Id) is { Visible: true } view ? Lay.Point(view.Position - new Vector2(0, view.Tall * 0.45f)) : null;
+
     /// <summary>Den som är vald i panelen och har en kritring under sig, eller null.</summary>
     public Person? SelectedPerson { get; set; }
 
@@ -590,8 +593,11 @@ public partial class WorldView : Node2D
     {
         if (g.IsEmpty || !_people.TryGetValue(g.Members[0], out var leader)) return;
         if (mood == Audio.VoiceMood.Ordered) leader.Dip();
-        Audio.GameAudio.Answer(leader.Person, leader.Position, mood);
+        Answer(leader.Person, mood);
     }
+
+    /// <summary>Den man klickade på svarar.</summary>
+    public void Answer(Person p, Audio.VoiceMood mood) => Audio.GameAudio.Answer(p, PositionOf(p) ?? TileCenter(p.Tile), mood);
 
     /// <summary>Var personens fötter ritas just nu, eller null när hen är inomhus.</summary>
 
