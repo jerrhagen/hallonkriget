@@ -255,4 +255,4 @@ Den ingår inte i utgåvan. Den görs när någon ber om den:
 
 **Plattan och datorerna måste ha samma version, samma regler och samma speldata.** Har du utgåvan 0.9.0 på datorerna: gör filen till plattan ur taggen `v0.9.0` (välj den i listan **Use workflow from**), om den innehåller plattan. Säkrast är att ta alla filerna ur samma körning.
 
-**En ny fil går inte att lägga in ovanpå en gammal.** Nyckeln som filen är signerad med skapas vid varje bygge och kastas, för repot är publikt. Android ser en ny nyckel som en annan utgivare. Ta bort den gamla appen först. Vill du slippa det kan en fast nyckel ligga som hemlighet i repot; hur står i [utgavor.md](utgavor.md).
+**En ny fil går inte att lägga in ovanpå en gammal.** Nyckeln som filen är signerad med skapas vid varje bygge och kastas, för repot är publikt. Android ser en ny nyckel som en annan utgivare. Ta bort den gamla appen först. Vill du slippa det behövs en fast nyckel; hur står i [utgavor.md](utgavor.md).
