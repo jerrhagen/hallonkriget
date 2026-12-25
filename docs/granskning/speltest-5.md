@@ -108,6 +108,7 @@ Anteckningarna som de skrevs under spelet, i spelets ordning. Sammanfattningen o
 - 17:40 Rosteriet: "Väntar på säd". Åkern fyra rutor bort: "Utlagret är fullt". Då klickade jag på tre bärare. Två bar varsin abborre från sjön till kafferepet, den tredje gick efter kaffe till Lillstugan. Då förstod jag: för få bärare, inte ett fel. Att klicka på folk är det bästa som har hänt sedan förra rundan.
 - 21:15 En älg står och tittar på bygget av den tredje skogshuggarkojan. Alla stannar upp. (bild algen)
 - 20:20 Brädor: 0 i fem minuter. Allt timmer blev ved, och all ved blev kaffe i Lanthandeln, medan sex ägg låg orörda. Ingen sade till. Sixten har varit tyst om bygget sedan 16:00. Det är här en ny spelare undrar varför inget händer.
+  - *(Efteråt spelade jag upp reprisen, och det där om veden var fel. Tio stockar låg färdiga hos skogshuggarna i tre minuter, sågen var tom, och alla åtta bärarna gick med var sin fisk eller sitt vedträ.)*
 - 22:14 Flygplanet över gården: "UPPHITTAD: FEL HATT". Och älgen mitt på gårdsplanen. (bild fel_hatt) Bröd efter 22 minuter, och först nu säger Sixten "då kan vi tänka på Holger".
 - 26:00–30:00 "Ingen snickare", ringen runt Snickarboden, "Klicka på Logen": varje steg pekas ut på kartan. Men bubblan lägger sig över den ringade logen när den står nere till höger (bild bubblan_over_logen).
 - 29:00 Mina brädor är 0 hela tiden. Två sågbodar, fyra skogshuggare, ändå noll: allt går åt direkt. Det är bra: jag bygger så fort jag hinner. 
