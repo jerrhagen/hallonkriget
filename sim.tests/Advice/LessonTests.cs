@@ -33,6 +33,8 @@ public class LessonTests
 
     private static GameState Empty() => TestMission.Start(""" "start": { "stock": { "brador": 5, "sten": 5 }, "people": { "barare": 3 } }, "buildings": ["brunnen"], "goals": [ { "make": "agg" } ]""");
 
+    private static GameState Sawmill() => TestMission.Start(""" "start": { "stock": { "brador": 5, "sten": 5 }, "people": { "barare": 3 } }, "buildings": ["sagboden"], "goals": [ { "make": "agg" } ]""");
+
     [Fact]
     public void AnAdviceIsRepeatedUntilItIsFollowed()
     {
@@ -103,7 +105,7 @@ public class LessonTests
         var hut = TestData.Game.Building("skogshuggarkojan");
         var home = s.Buildings[0].Origin;
         for (int r = 4; r < 15; r++)
-            if (s.CanPlace(0, hut, new Hallonkriget.Sim.Map.TilePoint(home.X + r, home.Y))) return new Command(s.TickCount, 0, CommandType.PlaceBuilding, hut.Index, home.X + r, home.Y);
+            if (s.CanPlace(0, hut, new TilePoint(home.X + r, home.Y))) return new Command(s.TickCount, 0, CommandType.PlaceBuilding, hut.Index, home.X + r, home.Y);
         throw new InvalidOperationException("Ingen plats");
     }
 
@@ -126,15 +128,69 @@ public class LessonTests
         Assert.True(advice.IsFollowed(s, 0));
     }
 
+    /// <summary>
+    /// Den som drar en stig till huset menar dörren. I sjätte speltestet slutade tre stigar en ruta för tidigt: rutan under pilen,
+    /// eller på själva huset.
+    /// </summary>
+    [Theory, InlineData(0, 1), InlineData(-1, 1), InlineData(1, 1), InlineData(0, -1), InlineData(-1, 0)]
+    public void APathThatStopsAtTheHouseReachesTheDoor(int dx, int dy)
+    {
+        var s = Sawmill();
+        s.Give(CommandType.PlaceBuilding, TestData.Game.Building("sagboden").Index, 12, 12);
+        s.Run(1);
+        var b = s.Buildings.Single(x => x.Def.Id == "sagboden");
+        // En stig rakt österifrån som slutar vid huset. Det som går att lägga läggs, som när man drar med musen.
+        var end = new TilePoint(b.Entrance.X + dx, b.Entrance.Y + dy);
+        var drawn = new List<TilePoint>();
+        for (int x = b.Entrance.X + 7; x >= end.X; x--)
+            if (new TilePoint(x, end.Y) is var p && s.Map.CanLayPath(p)) drawn.Add(p);
+        foreach (var p in drawn) s.Give(CommandType.PlanPath, p.X, p.Y);
+        s.Run(1);
+        bool there = drawn.Contains(b.Entrance);
+        var steps = Roads.LastStepsToDoor(s, 0, end, drawn);
+        Assert.Equal(!there, steps.Count > 0);
+        Assert.InRange(steps.Count, 0, 6);
+        foreach (var p in steps) Assert.True(s.Map.CanLayPath(p));
+        foreach (var p in steps) s.Give(CommandType.PlanPath, p.X, p.Y);
+        s.Run(1);
+        Assert.True(Roads.IsPath(s.Map, b.Entrance));
+        // Stigen hänger ihop från dörren till där den började.
+        var seen = new HashSet<TilePoint> { b.Entrance };
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var p in drawn.Concat(steps))
+                if (!seen.Contains(p) && seen.Any(q => Math.Abs(q.X - p.X) <= 1 && Math.Abs(q.Y - p.Y) <= 1)) more = seen.Add(p);
+        }
+        Assert.Contains(drawn[0], seen);
+        // Dörren har sin stig, så nästa drag förbi huset får vara i fred.
+        Assert.Empty(Roads.LastStepsToDoor(s, 0, end, drawn));
+    }
+
+    /// <summary>En stig som slutar mitt på gården, eller vid grannens hus, fylls inte ut.</summary>
+    [Fact]
+    public void APathThatStopsElsewhereIsLeftAlone()
+    {
+        var s = Sawmill();
+        s.Give(CommandType.PlaceBuilding, TestData.Game.Building("sagboden").Index, 12, 12);
+        s.Run(1);
+        var b = s.Buildings.Single(x => x.Def.Id == "sagboden");
+        var away = new TilePoint(b.Entrance.X, b.Entrance.Y + 4);
+        Assert.Empty(Roads.LastStepsToDoor(s, 0, away, new[] { away }));
+        var near = new TilePoint(b.Entrance.X, b.Entrance.Y + 1);
+        Assert.Single(Roads.LastStepsToDoor(s, 0, near, new[] { near }));
+        Assert.Empty(Roads.LastStepsToDoor(s, 1, near, new[] { near }));
+    }
+
     [Fact]
     public void RecruitsAreCountedFromTheQueueToTheUnit()
     {
-        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, 5));
         var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Folk.", Recruits: 2);
         Assert.False(advice.Once);
         farm.State.SpawnPerson(0, Hallonkriget.Sim.People.PersonRole.Recruit, farm.Home.Entrance);
         Assert.False(advice.IsFollowed(farm.State, 0));
-        farm.State.SpawnSoldier(0, TestData.Game.Unit("rafsbrigaden"), new Hallonkriget.Sim.Map.TilePoint(12, 12));
+        farm.State.SpawnSoldier(0, TestData.Game.Unit("rafsbrigaden"), new TilePoint(12, 12));
         Assert.True(advice.IsFollowed(farm.State, 0));
     }
 
@@ -142,7 +198,7 @@ public class LessonTests
     [Fact]
     public void AChosenRecipeIsEnough()
     {
-        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, 5));
         int rake = TestData.Game.GoodIndex("rafsa");
         var advice = new Lesson(Array.Empty<MissionCondition>(), new[] { new MissionCondition(ConditionKind.Made, rake, 1) }, "Välj räfsor.", Choose: rake);
         var shop = farm.PlaceDone("snickarboden", 20, 20);
@@ -157,7 +213,7 @@ public class LessonTests
     [Fact]
     public void AnAdviceCanAskAHouseToTakeTurns()
     {
-        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, 5));
         var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Turas om.", Turns: TestData.Game.Building("smedjan").Index);
         var smithy = farm.PlaceDone("smedjan", 20, 20);
         Assert.False(advice.Once);
@@ -172,7 +228,7 @@ public class LessonTests
     [Fact]
     public void AnAdviceCanWaitForSoldiersOfAnyKind()
     {
-        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, 5));
         var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Anfall.", Men: 3);
         var equipped = farm.State.Players[0].Equipped;
         equipped[TestData.Game.Unit("rafsbrigaden").Index] = 1;
@@ -238,7 +294,7 @@ public class LessonTests
     [Fact]
     public void AnAdviceCanBeAboutTheChoiceAlone()
     {
-        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, 5));
         int hen = TestData.Game.GoodIndex("hona");
         var advice = new Lesson(Array.Empty<MissionCondition>(), Array.Empty<MissionCondition>(), "Välj höns.", Choose: hen);
         var coop = farm.PlaceDone("honshuset", 20, 20);
@@ -302,7 +358,7 @@ public class LessonTests
     {
         var lessons = Lesson.ParseMatch(TestData.Read("radgivare.json"), faction, TestData.Game);
         Assert.InRange(lessons.Length, 10, 36);
-        var farm = new Farm(start: new Hallonkriget.Sim.Map.TilePoint(5, 5));
+        var farm = new Farm(start: new TilePoint(5, 5));
         foreach (var l in lessons) Assert.False(l.IsFollowed(farm.State, 0), l.Text);
         foreach (var c in lessons.SelectMany(l => l.Until).Where(c => c.Kind == ConditionKind.Placed))
             Assert.True(TestData.Game.Buildings[c.Index].AllowedFor(faction), TestData.Game.Buildings[c.Index].Id);

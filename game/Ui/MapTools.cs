@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Sim;
+using Hallonkriget.Sim.Advice;
 using Hallonkriget.Sim.Buildings;
 using Hallonkriget.Sim.Commands;
 using Hallonkriget.Sim.Data;
@@ -46,6 +47,10 @@ public sealed class MapTools
     /// stig, eller rev en, från rutan där musen lämnade kartan till den som hamnade där när kameran hoppade.
     /// </summary>
     private bool _working;
+
+    /// <summary>Rutorna som det pågående draget har gett en stig, eller där det redan gick en, i den ordning musen kom till dem. Och var det började.</summary>
+    private readonly List<TilePoint> _stroke = new();
+    private TilePoint _strokeFrom;
     private readonly List<OrderMark> _marks = new();
 
     public MapTools(Hud hud) => _hud = hud;
@@ -299,7 +304,11 @@ public sealed class MapTools
 
     private void Drag(TilePoint tile)
     {
-        if (Current == Tool.Path && CanLayPath(tile)) _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        if (Current == Tool.Path)
+        {
+            if (CanLayPath(tile)) LayPath(tile);
+            else if (State.Map.Inside(tile) && State.Map.PathAt(tile) != PathState.None) _stroke.Add(tile);
+        }
         if (Current == Tool.Gravel && CanLayGravel(tile)) _hud.Submit(CommandType.PlanGravel, tile.X, tile.Y);
         if (Current == Tool.Build && Placing is { IsWall: true } wall && CanPlace(wall, tile))
             _hud.Submit(CommandType.PlaceBuilding, wall.Index, tile.X, tile.Y);
@@ -308,10 +317,35 @@ public sealed class MapTools
         else if (DemolishAt(tile) is { Def.IsWall: true } old) _hud.Submit(CommandType.Demolish, old.Id);
     }
 
+    private void LayPath(TilePoint tile)
+    {
+        _hud.Submit(CommandType.PlanPath, tile.X, tile.Y);
+        _stroke.Add(tile);
+    }
+
+    /// <summary>
+    /// Draget är slut. Började eller slutade det vid ett eget hus utan att nå dörren läggs de sista rutorna dit. Ett ensamt klick är inget drag:
+    /// då är det precis den rutan man vill ha.
+    /// </summary>
+    private void ReachTheDoors()
+    {
+        if (Current == Tool.Path && _stroke.Count > 0 && _strokeFrom != Hover)
+            foreach (var end in new[] { _strokeFrom, Hover })
+            foreach (var step in Roads.LastStepsToDoor(State, _hud.Me, end, _stroke))
+                if (CanLayPath(step)) LayPath(step);
+        _stroke.Clear();
+    }
+
     public void Left(bool pressed, Vector2 world, bool shift)
     {
         Mouse = world;
         Hover = WorldView.TileAt(world);
+        if (!pressed && _working) ReachTheDoors();
+        if (pressed)
+        {
+            _strokeFrom = Hover;
+            _stroke.Clear();
+        }
         _working = pressed && Current != Tool.None;
         if (Current != Tool.None)
         {
