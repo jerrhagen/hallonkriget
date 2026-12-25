@@ -169,9 +169,9 @@ public sealed class Wagon
         Rolls = at.DistanceTo(_second.At) > 0.4f;
         Skids = fights;
         // Den som slåss vänder sig mot fienden, den som har stannat åt det håll gruppen ska titta
-        if (_look is { } look && (!Rolls || fights) && Mathf.Cos(heading) * look.X < 0.05f)
+        if (_look is { } look && (!Rolls || fights) && (Mathf.Cos(heading) * look.X < 0.05f || _hurries && Mathf.Abs(Mathf.AngleDifference(heading, look.Angle())) > 0.3f))
         {
-            heading = Turned(heading, look.Angle(), _hurries ? 0.8f : 0.3f);
+            heading = Turned(heading, look.Angle(), _hurries && fights ? 0.8f : 0.3f);
             Skids = true;
         }
         _look = null;
