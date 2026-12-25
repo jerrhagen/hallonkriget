@@ -12,7 +12,9 @@ namespace Hallonkriget.Game;
 ///     godot --path game --resolution 1500x2560 res://Scenes/Figurprov.tscn -- --visa=hall --skarmbild=ark.png
 ///
 /// Figurerna vänds av samma kod som i spelet (Klippdocka.Face), så det som saknar en vy visas från sidan här också.
-/// --visa=hall:sixten,major visar bara dem, i --zoom=3 och med alla rörelser de har framifrån.
+/// --visa=hall:sixten,major visar bara dem, i --zoom=3 och med alla rörelser de har framifrån. --visa=varv:sixten,major låter dem gå i
+/// en fyrkant, tillbaka igen och snett, så att vändningen går att granska (--gang=spring för en annan gångart, --filma=100 --fixed-fps 90
+/// för var trettiondels sekund).
 /// </summary>
 public partial class Figurprov
 {
@@ -137,6 +139,55 @@ public partial class Figurprov
             }
             x = 30;
             y += tall + 26;
+        }
+    }
+
+    /// <summary>En rutt som varje figur går, runt och runt, i figurens egna pixlar från mitten.</summary>
+    private static readonly Vector2[] Rounds = { new(-90, -60), new(90, -60), new(90, 60), new(-90, 60), new(-90, -60), new(-90, 60), new(90, 60), new(-90, 60), new(0, -60), new(90, 60), new(90, -60) };
+
+    private sealed class Walker
+    {
+        public required Klippdocka Doll { get; init; }
+        public required Vector2 Middle { get; init; }
+        public required float Speed { get; init; }
+        public int Next { get; set; }
+    }
+
+    private readonly List<Walker> _walkers = new();
+
+    private void ShowRounds(string[] figures, float zoom, float width, string gait)
+    {
+        float wide = 0, x = 0, y = 0;
+        foreach (var name in figures)
+        {
+            var f = DollLibrary.Get(name);
+            wide = Mathf.Max(wide, (f.ShadowWidth + 200) * zoom);
+        }
+        foreach (var name in figures)
+        {
+            if (x + wide > width) (x, y) = (0, y + 300 * zoom);
+            var doll = new Klippdocka(name) { Scale = Vector2.One * zoom };
+            _stage.AddChild(doll);
+            if (gait != "") doll.Play(gait);
+            else doll.Walk();
+            var motion = DollLibrary.Get(name).Skeleton.Motions[doll.Motion];
+            var w = new Walker { Doll = doll, Middle = new Vector2(x + wide / 2, y + 190 * zoom), Speed = motion.Length * 1.7f * zoom };
+            doll.Position = w.Middle + Rounds[0] * zoom;
+            _walkers.Add(w);
+            x += wide;
+        }
+    }
+
+    private void WalkRounds(float seconds, float zoom)
+    {
+        foreach (var w in _walkers)
+        {
+            var goal = w.Middle + Rounds[w.Next] * zoom;
+            float step = w.Speed * seconds;
+            if (w.Doll.Position.DistanceTo(goal) <= step) w.Next = (w.Next + 1) % Rounds.Length;
+            else w.Doll.Face(goal - w.Doll.Position);
+            w.Doll.Position = w.Doll.Position.MoveToward(goal, step);
+            w.Doll.Advance(seconds, step / zoom);
         }
     }
 
