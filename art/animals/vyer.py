@@ -71,10 +71,11 @@ def lagg_till(rigg, skelett: str, rakt: Rakt, rorelser: dict, figurer: dict | No
                     d[k] = (rigg.del_(f"{fn if eget else skelett}_{vy}_{k}", rita, 60), 1, -x, -y)
 
 
-def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, grund, rorelser: dict, folk: dict, figurer: dict | None = None) -> None:
+def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, grund, rorelser: dict, folk: dict, flagga: tuple, figurer: dict | None = None) -> None:
     """
     Alla vyer utom den från sidan, ur en modell (modell.py). bredd: skuggans bredd framifrån. vyer: vy -> (delar, ordning). grund(p, m) ställer in det som är likadant i alla bildrutor (hjulens
-    ovaler), och rorelser: namn -> f(p, t, m). folk: plats -> {vy: vilken vy den som sitter där visas i}. figurer: som i lagg_till.
+    ovaler), och rorelser: namn -> f(p, t, m). folk: plats -> {vy: vilken vy den som sitter där visas i}. flagga: (ben, (x, z, y)), där gruppens
+    flagga sitter fast. figurer: som i lagg_till.
     """
     from animals.modell import LUTNING, Vinkel
     sk = rigg.skelett[skelett]
@@ -92,9 +93,16 @@ def lagg_till_modell(rigg, skelett: str, halv: float, bredd: float, vyer: dict, 
         q = rigg.rorelser[skelett][k]
         q.rita, q.vyer = snett(q.rita, r), ("sida", *vyer)
     rorelserna_rakt(rigg.rorelser[skelett])
+    fast, (fx, fz, fy) = flagga
+    x0, y0, b = 0, 0, fast
+    while b:
+        b, x, y = sk.ben["sida"][b]
+        x0, y0 = x0 + x, y0 + y
+    sk.ben["sida"]["flaggstang"] = (fast, fx - x0, -fy - y0)
     for vy, (delar, ordning) in vyer.items():
-        sk.ben[vy], sk.ordning[vy] = ledat(delar), ordning
         m = vinklar[vy]
+        delar["flaggstang"] = (fast, m.p(fx, fz, fy)[:2], None)
+        sk.ben[vy], sk.ordning[vy] = ledat(delar), ordning
         for fn, byt in (figurer or {skelett: {}}).items():
             f = rigg.figurer[fn]
             d = f.delar[vy] = {}

@@ -143,7 +143,7 @@ def traktor(rigg) -> None:
         p.v["kropp"][2] -= 3 * max(0, a) * abs(m.sin)
         bolmar(p, t)
     lagg_till_modell(rigg, "traktor", HALV, 104, {vy: delar(vy) for vy in VINKLAR}, lambda p, m: snurra(p, m, 0, 0), {"ga": ga, "vila": vila, "sla": sla},
-                    {"barn1": _folkvy()}, {"traktorn": {}})
+                    {"barn1": _folkvy()}, ("kropp", (-52, -16, 50)), {"traktorn": {}})
 
 
 # ---------------------------------------------------------------------------
@@ -269,7 +269,7 @@ def katapult(rigg) -> None:
     def ladda(p, t, m):
         armen(p, m, nyckla(t, (0, 0.96), (0.1, 0.96), (0.34, 0.5), (0.42, 0.55), (0.72, 0.0), (0.8, 0.04), (0.88, 0.0)))
         p.v["verktyg"][2] -= 24 * nyckla(t, (0.74, 1.0), (0.94, 0.0))
-    lagg_till_modell(rigg, "katapult", HALV, 92, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla, "ladda": ladda}, {"barn1": _folkvy(), "barn2": _folkvy()}, {"vedkatapulten": {}})
+    lagg_till_modell(rigg, "katapult", HALV, 92, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla, "ladda": ladda}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-57, 0, 32)), {"vedkatapulten": {}})
 
 
 # ---------------------------------------------------------------------------
@@ -424,7 +424,7 @@ def angpiska(rigg, mattpiska) -> None:
         a = nyckla(t, (0, 0.0), (0.2, -0.4), (0.45, 1.0), (0.7, 0.8), (1, 0.0))
         for k in ("kropp", *(f"{d}{i}" for d in ("hjul", "dack") for i in range(1, 5))):
             flytta(p, m, k, 13 * a)
-    lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()})
+    lagg_till_modell(rigg, "angpiskan", HALV, 98, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, {"barn1": _folkvy(), "barn2": _folkvy()}, ("kropp", (-81, -23, 32)))
 
 
 # ---------------------------------------------------------------------------
@@ -672,7 +672,7 @@ def skrinda(rigg, blomma) -> None:
         p.vrid("hatt", -10 * small)
         p.vrid("svans", 16 * small)
     folk = {"barn1": _folkvy(), "barn2": _folkvy(), "barn3": _folkvy()}
-    lagg_till_modell(rigg, "hoskrindan", HALV, 118, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, folk)
+    lagg_till_modell(rigg, "hoskrindan", HALV, 118, {vy: delar(vy) for vy in VINKLAR}, grund, {"ga": ga, "vila": vila, "sla": sla}, folk, ("vagn", (VX - 74, -34, 47)))
 
 
 # ---------------------------------------------------------------------------
@@ -818,5 +818,5 @@ def cykel(rigg) -> None:
         p.v["kropp"][0] = -9 * max(0, a) * m.cos
         p.v["kropp"][2] -= 5 * max(0, a)
     herr, dam = ({vy: delar(vy, *f) for vy in VINKLAR} for f in (("#33333a", False), ("#5f7f6e", True)))
-    lagg_till_modell(rigg, "cykelkaren", HALV, 50, herr, grund, {"ga": ga, "storma": ga, "vila": vila, "sla": sla}, {"barn1": _folkvy()},
+    lagg_till_modell(rigg, "cykelkaren", HALV, 50, herr, grund, {"ga": ga, "storma": ga, "vila": vila, "sla": sla}, {"barn1": _folkvy()}, ("kropp", (-56, 0, 58)),
                      {"cykelkaren": {}, "cykelkaren_2": {f"{vy}:{k}": dam[vy][0][k][2] for vy in dam for k in ("kropp", "styre")}})

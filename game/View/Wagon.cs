@@ -22,13 +22,13 @@ public sealed class Wagon
     /// </summary>
     public sealed record Axles(float Rear, float Front, float Half, bool Narrow, bool One = false);
 
-    /// <summary>Hjulens plats i figurerna i art/animals.</summary>
+    /// <summary>Hjulens plats i figurerna: samma mått som i art/animals/snett.py.</summary>
     private static readonly Dictionary<string, Axles> Kinds = new()
     {
-        ["traktorn"] = new(-34, 56, 30, false),
-        ["angpiskan"] = new(-62, 26, 30, false),
-        ["vedkatapulten"] = new(-38, 32, 28, true),
-        ["hoskrindan"] = new(-128, -26, 30, true),
+        ["traktorn"] = new(-34, 56, 33, false),
+        ["angpiskan"] = new(-62, 26, 34, false),
+        ["vedkatapulten"] = new(-38, 32, 27, true),
+        ["hoskrindan"] = new(-128, -26, 41, true),
         ["cykelkaren"] = new(-38, 42, 0, true, One: true),
     };
 
@@ -49,31 +49,23 @@ public sealed class Wagon
     /// <summary>Den som står rör sig inte för mindre än så.</summary>
     private const float Slack = 8;
 
-    /// <summary>Marken ses så snett att hälften av djupet syns, som i art/gomt/mejeribil.py.</summary>
-    private const float Depth = 0.5f;
+    /// <summary>Marken ses så snett att så mycket av djupet syns: LUTNING i art/animals/modell.py.</summary>
+    private const float Depth = 0.42f;
 
     private readonly Axles _axles;
     private readonly float _size;
     private readonly List<Vector2> _behind = new();
     private TilePoint _tile;
     private Vector2 _offset, _speed;
-    private float _side;
     private Vector2? _look;
     private int _stood;
-    private readonly bool _allRound;
-    private bool _hurries, _swings, _straight;
+    private bool _hurries, _swings;
 
-    /// <summary>allRound är att figuren också är ritad framifrån och bakifrån. Då lutar den inte när den kör rakt upp eller ner.</summary>
-    public Wagon(Axles axles, float size, bool allRound) => (_axles, _size, _allRound) = (axles, size, allRound);
+    public Wagon(Axles axles, float size) => (_axles, _size) = (axles, size);
 
-    /// <summary>
-    /// Hur den står: var på marken, åt vilket håll den pekar (radianer), vilken sida av figuren som syns (1 är åt höger, -1 speglad, och
-    /// mitt emellan är den på väg runt) och hur mycket den visas framifrån eller bakifrån i stället för från sidan, 0 till 1.
-    /// </summary>
-    public readonly record struct Pose(Vector2 At, float Heading, float Side, float Straight)
+    /// <summary>Hur den står: var på marken, och åt vilket håll den pekar (radianer).</summary>
+    public readonly record struct Pose(Vector2 At, float Heading)
     {
-        public bool Mirrored => Side < 0;
-
         public Vector2 Way => Vector2.FromAngle(Heading);
     }
 
@@ -92,7 +84,7 @@ public sealed class Wagon
     {
         float a = (1 - part) * (1 - part) / 2, c = part * part / 2;
         float heading = _second.Heading + a * Mathf.AngleDifference(_second.Heading, _first.Heading) + c * Mathf.AngleDifference(_second.Heading, _third.Heading);
-        return new Pose(_first.At * a + _second.At * (1 - a - c) + _third.At * c, heading, _first.Side * a + _second.Side * (1 - a - c) + _third.Side * c, _first.Straight * a + _second.Straight * (1 - a - c) + _third.Straight * c);
+        return new Pose(_first.At * a + _second.At * (1 - a - c) + _third.At * c, heading);
     }
 
     /// <summary>Rullar den?</summary>
@@ -104,16 +96,14 @@ public sealed class Wagon
     /// <summary>Ställer den på en plats, vänd åt ett håll.</summary>
     public void Place(Vector2 at, Vector2 way)
     {
-        _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle(), way.X < 0 ? -1 : 1, 0);
-        (_speed, _offset, _swings, _straight, _look) = (Vector2.Zero, Vector2.Zero, false, false, null);
-        _side = _third.Side;
+        _first = _second = _third = new Pose(at, way == Vector2.Zero ? 0 : way.Angle());
+        (_speed, _offset, _swings, _look) = (Vector2.Zero, Vector2.Zero, false, null);
         _behind.Clear();
     }
 
     /// <summary>Åt vilket håll den ska titta när den står. Den vänder bara om det är bakåt. now: en fiende väntar inte.</summary>
     public void Look(Vector2 way, bool now)
     {
-        if (!_allRound) way = new Vector2(Mathf.Abs(way.X) < 0.01f ? 0 : Mathf.Sign(way.X), 0);
         if (way != Vector2.Zero) (_look, _hurries) = (way.Normalized(), now);
     }
 
@@ -177,12 +167,7 @@ public sealed class Wagon
             Skids = true;
         }
         _look = null;
-        // Rakt upp eller ner är den vänd som den var
-        float x = Mathf.Cos(heading);
-        if (Mathf.Abs(x) > 0.12f) _side = Mathf.Sign(x);
-        // Samma gränser som när dockan byter vy (Klippdocka.Face), men räknat här: spåren får inte bero på vad som har ritats
-        _straight = _allRound && Mathf.Abs(Mathf.Sin(heading)) > Mathf.Abs(x) * (_straight ? 0.9f : 1.3f);
-        _third = new Pose(at, heading, Mathf.MoveToward(_second.Side, _side, _hurries && Skids ? 1 : 0.5f), Mathf.MoveToward(_second.Straight, _straight ? 1 : 0, 0.35f));
+        _third = new Pose(at, heading);
     }
 
     /// <summary>Ett stycke mot vinkeln. Rakt om går den över framsidan, mot oss.</summary>
@@ -259,43 +244,37 @@ public sealed class Wagon
 
     // ---- I bild ----
 
-    /// <summary>Det mesta en figur som är ritad från sidan lutar när den kör snett (radianer), och hur mycket smalare den är rakt uppåt.</summary>
-    private const float Steepest = 0.6f, Narrowing = 0.3f;
+    /// <summary>En längdenhet åt ett håll på marken, i bild: hel åt sidan och kortare mot oss och ifrån oss.</summary>
+    public static Vector2 Along(Vector2 way) => way / Mathf.Sqrt(way.X * way.X + way.Y * way.Y / (Depth * Depth));
 
     /// <summary>
-    /// Hur figuren, som är ritad från sidan, ligger i bild: skjuvad och lite hoptryckt när den är på väg snett uppåt eller nedåt, och lutad
-    /// efter marken under hjulen. Origo är fötterna, i nodens mått.
+    /// Hur figuren ligger i bild. Den är ritad i några vinklar, och shown är den som visas (Klippdocka.Shown, i radianer): resten av
+    /// vägen till riktningen den rullar åt skjuvas den, så att den vrids också mellan två bilder. Dessutom lutar den efter marken under
+    /// hjulen. Origo är fötterna, i nodens mått.
     /// </summary>
-    public Transform2D Stand(in Pose pose)
+    public Transform2D Stand(in Pose pose, float shown)
     {
-        var axis = Axis(pose);
+        Vector2 along = Along(pose.Way), drawn = Along(Vector2.FromAngle(shown));
         float rear = _axles.Rear * _size, front = _axles.Front * _size;
-        float under = Lay.Height(pose.At + axis * rear), climb = (Lay.Height(pose.At + axis * front) - under) / (front - rear);
-        // Framifrån syns en backe inte som en lutning
-        float side = pose.Mirrored ? -1 : 1, shown = 1 - pose.Straight;
-        return new Transform2D(new Vector2(Mathf.Abs(axis.X), side * (axis.Y - climb * shown)) * _size, new Vector2(0, _size), new Vector2(0, (Lay.Height(pose.At) + climb * rear - under) * shown));
+        float under = Lay.Height(pose.At + along * rear), climb = (Lay.Height(pose.At + along * front) - under) / (front - rear);
+        // Rakt framifrån går det inte att skjuva, och en backe syns inte som en lutning
+        float gives = drawn.X / Mathf.Max(0.12f, drawn.X * drawn.X), level = Mathf.Min(1, drawn.X * drawn.X / 0.12f);
+        float slant = (Mathf.Clamp(along.Y - drawn.Y, -Most, Most) - climb) * gives;
+        return new Transform2D(new Vector2(1, slant) * _size, new Vector2(0, _size), new Vector2(0, (Lay.Height(pose.At) + climb * rear - under) * level));
     }
 
-    /// <summary>En längdenhet framåt på figuren, i bild. Lite mindre snett än den rullar: en bild från sidan tål inte mer.</summary>
-    private static Vector2 Axis(in Pose pose)
-    {
-        var way = pose.Way;
-        float wide = 1 - Narrowing * way.Y * way.Y, steep = Mathf.Atan2(way.Y, Mathf.Abs(way.X)), side = pose.Mirrored ? -1 : 1;
-        // På väg runt syns den nästan rakt framifrån. En figur som har en sådan vy vänder sig själv.
-        return new Vector2(side * wide * Mathf.Max(0.12f, Mathf.Abs(pose.Side)), wide * Mathf.Tan(Steepest * Mathf.Tanh(steep / Steepest))).Lerp(new Vector2(side, 0), pose.Straight);
-    }
+    /// <summary>Så mycket skjuvas den som mest: den som slåss kan vända sig fortare än bilden hinner med.</summary>
+    private const float Most = 0.2f;
 
     /// <summary>Var bakhjulen står på marken när figuren ritas så: ett på var sida, och åt vilket håll de rullar.</summary>
     public (Vector2 One, Vector2 Other, Vector2 Way) BackWheels(in Pose pose)
     {
         var way = pose.Way;
-        var along = way / Mathf.Sqrt(way.X * way.X + way.Y * way.Y / (Depth * Depth));
+        var along = Along(way);
         var across = new Vector2(-along.Y / Depth, along.X * Depth) * (_axles.Half * _size);
-        // Från sidan står figuren på de närmaste hjulen, så mitten mellan spåren är lite längre in. Rakt uppåt går spåren ut mitt under den.
-        float shown = (1 - pose.Straight) * Mathf.SmoothStep(1, 0.7f, Mathf.Abs(way.Y));
-        // Figuren som syns bakifrån står på bakhjulen
-        float rear = _axles.Rear * _size * (1 - pose.Straight * Mathf.Max(0, -way.Y));
-        var middle = pose.At + along.Lerp(Axis(pose with { Straight = 0 }), shown) * rear - new Vector2(0, Mathf.Abs(across.Y) * shown);
+        // Från sidan står figuren på de närmaste hjulen, och snett framifrån halvvägs in mot mitten (halv i art/animals/modell.py)
+        float near = Mathf.Abs(across.Y) * (0.5f + 0.5f * Mathf.SmoothStep(0.96f, 1, Mathf.Abs(way.X)));
+        var middle = pose.At + along * (_axles.Rear * _size) - new Vector2(0, near);
         return (middle + across, middle - across, way);
     }
 }
