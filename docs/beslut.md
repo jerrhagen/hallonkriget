@@ -22,7 +22,7 @@ Aron såg att cyklisterna slogs från sadeln genom att studsa fram och tillbaka,
 | Traktorn | Knuffades fram och tillbaka i varje slag | Står emot med bakhjulen spinnande och nosen som lyfter. Var tredje stöt backar den, om det är fritt bakom, och kör på med fart | 1,26 | 0,23 |
 | Höskrindan | Gled fram och tillbaka medan pojkarna sköt | Står still. Pojkarna skjuter, och hästen står | 0,80 | 0,04 |
 | Ångpiskan | Gled fram i varje slag | Står still med pannan i gång. Piskan gör arbetet, och mellan slagen snurrar den sakta | 1,10 | 0,05 |
-| Vedkatapulten | Kunde rulla åt sidan i trängseln | Står där den står och vänder sig mot den fiende som syns | – | – |
+| Vedkatapulten | Gled åt sidan i trängseln | Står där den hejdades, vänd mot dem som kommer | – | – |
 | Rosa | Gled mot fienden i varje stöt | Står på sina fyra ben, stångas med huvudet och krafsar i marken mellan stötarna | 1,00 | 0,00 |
 | Fläskkavalleriet | Gled som Rosa | Suggan buffar med trynet och bökar emellan, och ryttaren har lansen fälld | 0,56 | 0,18 |
 | Hönsen | For rakt in och ut | Springer runt den de retar, kastar ägg och nyper när äggen är slut | 0,68 | 0,38 |
@@ -31,6 +31,8 @@ Aron såg att cyklisterna slogs från sadeln genom att studsa fram och tillbaka,
 Cykelkåren går från 0,80 till ungefär detsamma, för nu tar de fotfolkets steg i slaget, och fotfolket ligger på 0,8–1,0. Vedkatapulten byter inte håll så ofta att provet säger något.
 
 **Ljudet:** stödet som fälls ut med en liten skräll i ringklockan, och räfsans skaft mot ramen när den tas och läggs tillbaka. Den som slåss till fots ringer inte i klockan.
+
+Bild: `docs/stilprov/f37-strid.jpg`.
 
 **Det som inte är perfekt:** i en trång strid står cyklar och folk ibland framför varandra. Hönsen är så många på så liten yta att de fortfarande täcker varandra.
 
