@@ -7,7 +7,7 @@ render_mode unshaded;
 
 #include "dygn.gdshaderinc"
 
-global uniform float vind_tid;
+#include "vind.gdshaderinc"
 
 uniform sampler2D falt_a : repeat_disable, filter_linear; // r äng, g stenig mark, b skog, a myr
 uniform sampler2D falt_b : repeat_disable, filter_linear; // r skrothög, g landsväg, b brant, a vatten
@@ -38,10 +38,12 @@ const float WARP = 1.25;
 const vec3 BLACK = vec3(0.17, 0.13, 0.10);
 
 varying vec2 ruta;
+varying vec2 blast; // vinden i gräset: hur mycket det blåser, och krusningens läge
 
 void vertex() {
 	// Nätets hörn är lyfta efter höjden; UV är läget på marken i rutor (Relief.Surface).
 	ruta = UV;
+	blast = vec2(vind(UV * 128.0), krusning(UV * 128.0));
 }
 
 // Marken i en punkt, mjukt mellan hörnen: lutningen åt höger och nedåt (xy, i steg per ruta), hur den kröker sig (z) och höjden
@@ -351,6 +353,20 @@ void fragment() {
 	if (dag_mark2.a > 0.0) {
 		float slar = max(vatten_har, sta) * (droppringar(ruta, 0.0) + droppringar(ruta * 1.31 + 7.3, 0.41));
 		col = mix(col, vec3(0.93, 0.96, 0.95), clamp(slar, 0.0, 1.0) * 0.50);
+	}
+
+	// Vinden över gräset: där byn går fram vänder stråna den ljusa sidan upp, i drag som ligger stilla i marken medan byn
+	// vandrar över dem. Ingenting flyttar sig, det är bara ljuset som gör det, så marken gungar inte.
+	if (blast.x > 0.16) { // svagare än så syns inga drag, och då kostar det inget
+		float graset = smoothstep(0.02, -0.10, bart) * (1.0 - smoothstep(0.24, 0.42, a.b)) * (1.0 - bergm) * (1.0 - vatten_har) * (1.0 - sta);
+		if (graset > 0.0) {
+			float drag = textureLod(brus, har / vec2(2.6, 0.9) + 0.37, grov - log2(0.9)).g;
+			float vag = sin(blast.y + e * 1.6);
+			float by_har = blast.x * (0.62 + 0.38 * vag);
+			float ljusa = smoothstep(0.02, 0.26, by_har * 0.95 - drag);
+			col *= mix(vec3(1.0), vec3(1.11, 1.10, 1.03), ljusa * graset);
+			col *= 1.0 - 0.08 * graset * (blast.x - 0.16) * smoothstep(0.1, -0.9, vag);
+		}
 	}
 
 	// Ljuset. Kullarna: den sida som vetter mot solen blir varm och ljus, den andra sval och mörk, som två laveringar.

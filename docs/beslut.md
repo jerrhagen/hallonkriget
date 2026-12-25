@@ -2,6 +2,28 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Vinden och röken (F38)
+
+Vinden fanns, men den var lika stark dygnet runt, i sol och i regn, och kom alltid från vänster. Nu har den ett väder, och mer följer den (`game/View/Wind.cs`, `game/Shaders/vind.gdshaderinc`). Bara vy: `sim/`, `net/` och `data/` är orörda.
+
+**Vinden.**
+
+- **Styrkan** följer klockan (mest mitt på eftermiddagen, nästan inget efter nio på kvällen), dagen (en dag blåser det mer än en annan) och vädret. Under timmen före en skur går den från omkring 0,6 till 1, i takt med att fåglarna tystnar, och i regnet lägger den sig lite. Allt räknas ur matchens frö och klocka, så alla i samma match har samma vind och inget sparas.
+- **Hållet** är från vänster två dagar av tre och från höger den tredje, lite snett, aldrig rakt mot den som tittar: då syns det inte i en bild från sidan. Den vänder på natten, när den är för svag för att det ska märkas.
+- **Byarna** är fyra långa vågor som driver med vinden, sju till tjugo rutor. Genom säden och det höga gräset går dessutom en kortare krusning, så att vågorna syns vandra över fältet. I den låga ängen målar byn ljusa drag i gräset. Marken själv flyttas aldrig: rör sig den ser det ut som att gården gungar.
+- **Träden** står med stammen och rör sig i kronan. Tvätten och flaggorna blåser åt rätt håll, och en flagga hänger i lä och svänger runt sin stång när vinden vänder. Tuppen på hönshuset pekar mot vinden. Regnet lutar med den, och molnen driver åt samma håll.
+- **Folk, hus och markeringar rör sig inte i vinden.** Gruppernas fanor hänger aldrig, för dem ska man kunna läsa.
+- **Ljudet** har samma styrka som det som syns, och en by som går genom bildens mitt hörs.
+
+**Röken.** Varje puff bärs av vinden där huset står från det att den lämnar skorstenen: rakt upp en stilla kväll, böjd på mitten när en by går förbi, nertryckt och kortare i blåst och regn. Smedjan, rökeriet och uppfinnarens verkstad ryker mörkare, och bagarugnen störst. Avgaserna och krutröken ritas i samma stil. Fyra utföranden finns, bakom `--rok=`:
+
+- **a, puffarna:** de gamla, men täta vid skorstenen och spruckna i flagor högst upp i stället för genomskinliga.
+- **b, bolmarna:** en bilderboks rökmoln, med tuschkontur runt hela molnet och krumelurer inuti. Den krymper bort i stället för att tona ut.
+- **c, laveringen:** en fläck som har fått flyta ut i papperet, med mörkare kant där den torkat.
+- **d, penseldragen:** två ljusa drag som slingrar kring varandra och ett smalt streck bläck.
+
+**b är förvalet** tills Aron har valt. Allt annat på kartan har tuschkontur och täckande färg: med b ser röken ut att vara ritad av samma hand, och röken på traktorn och Ångpiskan är redan målad så. Den syns bäst på det avstånd man spelar på, i alla ljus, och den har ingen genomskinlighet i lager, som är det som får rök att se ut som en effekt. När han har valt tas de andra bort ur `Smoke.cs` och `art/effects/rok.py`, och `--rok` med dem.
+
 ## 2026-12-25: Röster utan ord, och musikens varianter (F40)
 
 Bara ljud: `sim/`, `net/` och `data/` är orörda. Rösterna är ett prov som Aron ska lyssna på. De är på från början och stängs av med Röster i inställningarna, och då låter det som förut.
