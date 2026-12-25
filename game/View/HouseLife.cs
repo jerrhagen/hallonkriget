@@ -180,11 +180,13 @@ public partial class HouseLife : Node2D
                 half.SetMeta("full", new Vector2((w.Size.X / 2 + 1.2f) / 12 * (side == 0 ? 1 : -1), (w.Size.Y * 0.84f + 2) / 30) * half.Scale);
                 node.AddChild(half);
             }
-            if (sheet) continue;
+            // Inte ur en smal springa bredvid ett öppet portblad
+            if (sheet || w.Size.X < 10) continue;
             sheet = true;
             var hung = LifeArt.Node(LifeArt.Get("lakan"));
             hung.Position = _stand.Seen(shape.Bit, new Vector2(w.GetCenter().X, w.End.Y - 4)) - Position;
             hung.SetMeta("full", hung.Scale);
+            hung.SetMeta("lakan", true);
             node.AddChild(hung);
         }
         return node;
@@ -234,7 +236,7 @@ public partial class HouseLife : Node2D
             // Slår igen med en liten studs
             float swing = t < 0.7f ? t / 0.7f : 1 - 0.12f * Mathf.Sin((t - 0.7f) / 0.3f * Mathf.Pi);
             piece.Visible = t > 0.02f;
-            bool sheet = i == 2 && n > 2;
+            bool sheet = piece.HasMeta("lakan");
             piece.Scale = sheet ? full * new Vector2(1, swing) : full * new Vector2(swing, 1);
         }
         if (_shut > 0) return;

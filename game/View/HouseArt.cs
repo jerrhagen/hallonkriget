@@ -46,6 +46,9 @@ public sealed class HouseArt
     public Rect2? Pen { get; private init; }
     public Vector2? Work { get; private init; }
 
+    /// <summary>Där stallyktan hänger om natten, när den inte får plats på sin vanliga plats vid dörren.</summary>
+    public Vector2? Hook { get; private init; }
+
     /// <summary>Delarna som rör sig: dörren, flaggan, sågklingan ... De ingår inte i Done.</summary>
     public PartSpec[] Parts { get; private init; } = Array.Empty<PartSpec>();
 
@@ -270,7 +273,7 @@ public sealed class HouseArt
         float foot = UsualFoot(tiles);
         var smoke = Array.Empty<OnBit>();
         Rect2? pen = null;
-        Vector2? work = null;
+        Vector2? work = null, hook = null;
         OnBit? hub = null;
         var parts = Array.Empty<PartSpec>();
         var sources = Array.Empty<(string, Vector2, string, int)>();
@@ -287,6 +290,7 @@ public sealed class HouseArt
             if (m.TryGetProperty("rok", out var r)) smoke = r.EnumerateArray().Select(Bit).ToArray();
             if (m.TryGetProperty("hage", out var p)) pen = Area(p);
             if (m.TryGetProperty("arbete", out var w)) work = Spot(w);
+            if (m.TryGetProperty("krok", out var h)) hook = Spot(h);
             if (m.TryGetProperty("nav", out var n)) hub = Bit(n);
             if (m.TryGetProperty("delar", out var d) && Exists(name + "_delar")) parts = d.EnumerateArray().Select(p => PartSpec.Read(p, look)).ToArray();
             if (m.TryGetProperty("kallor", out var k)) sources = k.EnumerateArray().Select(e => (e[0].GetString()!, new Vector2(e[1].GetSingle(), -e[2].GetSingle()), e[3].GetString()!, e[4].GetInt32())).ToArray();
@@ -296,7 +300,7 @@ public sealed class HouseArt
         if (look is null) return null;
         return new HouseArt(name, plain, frame is not null && Exists(plain + "_stomme") && Exists(name + "_tid"), hub, look)
         {
-            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
+            FrameLook = frame, Foot = foot, Smoke = smoke, Pen = pen, Work = work, Hook = hook, Parts = parts, Sources = sources, Shapes = shapes, StoneWalls = stone,
         };
     }
 

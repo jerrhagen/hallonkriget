@@ -2,6 +2,20 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Dörrar, fönster och tak i rätt ordning (F35)
+
+Alla 37 hus i båda lägren och alla utseenden (146 bilder) är genomgångna, stängda, öppna, med någon på väg in, om natten, som tagna, under bygget och rivningen, på plan mark och i backe. Felen hade fem orsaker, och de är rättade där de uppstod:
+
+- **Spelet la det som rör sig överst på husets bild.** En öppen dörr låg därför utanpå farstutaket, balkongen, markisen och takfoten, sågklingan utanpå bänken och stenblocket utanpå trefoten. Så hade det varit sedan delarna började röra sig. Nu göms delen där något är målat framför den. Vad det är räknas ut ur ritkoden (`art/kit/framfor.py`), inte hus för hus.
+- **Öppna portblad ritades före fönstren bredvid**, så att fönstret låg på bladet: Ladugården, Bryggstugan, Uppfinnarverkstan och Logen. Bladen ritas nu sist på väggen.
+- **Saker vid väggen ställdes vid övervåningens fot** i ett av utseendena på Boden och Kvarnen och svävade.
+- **Uppdelningen i hus, saker och mark (F32) hade kastat om några drag.** Kökets tallrik och syltburkar låg bakom disken, och sågklingan bakom bänken i Sågbodens stomme. Dragen är nu numrerade, så att det inte kan hända igen.
+- **Den som gick in gick utanpå dörrposten** och tonade bort. Nu går hen in bakom posterna och in i mörkret, och kommer ut samma väg. Slakteriets korvställning sorteras bland folket, så att den som ska till dörren går bakom den.
+
+Tre saker som låg fel var för sig: Maskinhallens avgaser kom ur väggen och kommer nu ur taket, Lanthandelns lilla dörr för pysslingar svävade i den stora dörrens öppning, och kastarmen på Uppfinnarverkstan stod ovanpå taket i stället för i hålet.
+
+`python3 art/ordning.py` säger till om något hamnar fel igen, och `python3 tools/husark.py` fotar alla hus i spelet. Hus som bara har öppna portar har ingen dörr att gå in genom: där slutar den som går in vid porten, som förut.
+
 ## 2026-12-25: Det som har hjul rullar (F34)
 
 Aron tyckte att mejeribilen saknade flyt och att hjulspåren hackade fram ruta för ruta. Simuleringen flyttar allt från rutmitt till rutmitt i åtta riktningar, och vyn ritade det rakt av. Nu räknar vyn ut hur ett ekipage på hjul skulle ha kört samma väg. Reglerna är orörda.

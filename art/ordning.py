@@ -80,7 +80,7 @@ def biten(c) -> list[str]:
 def fonstret(c) -> list[str]:
     """Rutorna som lyser på natten (husmatt.json) får inte gå in under ett öppet portblad."""
     ut = []
-    for m in liv.bygghus(c.houses, c.height, c.blad):
+    for m in liv.bygghus(c):
         for (x0, y0), (x1, y1) in m.get("fonster", []):
             for blad in c.blad:
                 n = sum(bitar.inne((x0 + (x1 - x0) * (i + 0.5) / 8, c.height - y0 - (y1 - y0) * (j + 0.5) / 8), blad) for i in range(8) for j in range(8))

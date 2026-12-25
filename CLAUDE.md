@@ -61,6 +61,8 @@ python tools/matspelet.py --mot ../main/game   # bildrutor och minne i menyn, en
 dotnet run --project sim.cli -- jamfor a.hkr b.hkr   # första tick där två repriser av samma match skiljer sig
 python game/Net/natprov.py          # två Godot-processer spelar mot varandra över localhost (game/Net/README.md)
 python3 art/byggprov.py smedjan_torpet   # bygget av ett hus i tolv bilder, i art/out/byggprov.jpg
+python3 art/ordning.py              # ligger allt på husen i rätt ordning? Dörrar bakom taket, portblad framför fönstren, inget i luften (sex sekunder; --ark ut.png visar delarna)
+python3 tools/husark.py             # arket över alla hus i spelet: dörren stängd och öppen, någon går in, natt, taget, bygge och rivning (stugan ladugarden, --mark plan, --mot ../main/game; kräver $GODOT, pillow och numpy)
 python3 art/bitprov.py kvarnen      # visar ett hus bitar i var sin färg: vad som är hus, saker och mark (art/STIL.md, Bitarna)
 python3 art/husmatt.py              # mäter husen åt vyn: väggens fot, skorstenar, hagar (render.py gör det efter varje hus)
 dotnet run --project sim.cli -c Release -- uppdrag gassen     # ett uppdrag i kampanjen med sin spelplan (--karta, --passiv; utan namn: alla)

@@ -393,6 +393,8 @@ class House:
             r = 0.34 * t if wall == "side" else 0.34 + 0.66 * t
             with c.skede(liv.DORR, 0.1 if wall == "side" else 0.2 + 0.8 * t, raw=liv.HAL, r=r):
                 {Window: draw_window, Door: draw_door, Gate: draw_gate, Hatch: draw_hatch}[type(o)](c, s, o)
+            if type(o) is Window and c.body:
+                c.fonster[id(o)] = getattr(c.body[-1], "nr", -1)
         # Ett öppet portblad står ut från väggen, framför fönstren bredvid
         c.body += c.oppna_blad
 

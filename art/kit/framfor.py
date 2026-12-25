@@ -26,6 +26,7 @@ from kit import bitar
 Z = 2                  # lappen är i 2×, som arket
 RAND = 2               # så många bildpunkter utanför det som delen sveper över
 MINST = 60             # en lapp som täcker färre bildpunkter än så här av delen syns inte
+TACKT = 0.55           # en rad eller kolumn av ett fönster är skymd när så stor del av den är täckt
 GLAPP = 8              # så mycket kan en sak på gården flytta sig mot huset i en backe, i 1×
 
 _KLAR = re.compile(r' opacity="([\d.]+)"')
@@ -87,6 +88,33 @@ def _golv(mask: np.ndarray, troskel: int) -> int:
     """
     hojd = np.cumprod(mask[:troskel][::-1], axis=0).sum(0)
     return troskel - int(np.median(hojd)) - Z
+
+
+def fri_ruta(c, hus, fonster, a, b) -> tuple | None:
+    """
+    Den del av ett fönster som syns, när takfoten, en markis eller en balkong ligger framför kanten av det. a är nedre vänstra och b övre
+    högra hörnet i bilden. En stege eller en ranka som går framför räknas inte. None när inget är kvar.
+    """
+    bit = next((q for q in c.bitar if any(h is hus for h in q.hus)), None)
+    if bit is None or (nr := c.fonster.get(id(fonster), -1)) < 0:
+        return a, b
+    x0, y0 = math.floor(a[0]), math.floor(b[1])
+    ram = (x0, y0, math.ceil(b[0]) - x0, math.ceil(a[1]) - y0)
+    tackt = np.array(bitar._rit(bitar.svg_av(c, _efter(bit.body, nr), ram), Z))[..., 3] > 128
+    v, u, h, n = 0, 0, tackt.shape[1], tackt.shape[0]
+    while u < n and tackt[u, v:h].mean() > TACKT:
+        u += 1
+    while n > u and tackt[n - 1, v:h].mean() > TACKT:
+        n -= 1
+    while v < h and u < n and tackt[u:n, v].mean() > TACKT:
+        v += 1
+    while h > v and u < n and tackt[u:n, h - 1].mean() > TACKT:
+        h -= 1
+    if (h - v) < 5 * Z or (n - u) < 5 * Z:
+        return None
+    if (v, u) == (0, 0) and (h, n) == tackt.shape[::-1]:
+        return a, b
+    return (x0 + v / Z if v else a[0], y0 + n / Z if n < tackt.shape[0] else a[1]), (x0 + h / Z if h < tackt.shape[1] else b[0], y0 + u / Z if u else b[1])
 
 
 def svep(c, d) -> tuple[np.ndarray, tuple[int, int, int, int]] | None:

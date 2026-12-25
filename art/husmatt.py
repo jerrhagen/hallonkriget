@@ -37,6 +37,7 @@ EGNA: dict[str, dict] = {
     "farhagen": {"hage": [106, 76, 200, 110]},
     "ladugarden": {"hage": [110, 12, 330, 64]},
     "vedtraven": {"arbete": [64, 111]},
+    "mangardsbyggnaden": {"krok": [213, 141]},         # lyktan hänger under balkongen
     "hundkojan": {"hage": [78, 34, 86, 38]},
 }
 
@@ -78,7 +79,7 @@ def _hus(name: str, draw, factions) -> dict[str, dict]:
             if c.kallor:
                 m["kallor"] = [[kind, *up(at), when, c.bitar.index(b) if b in c.bitar else bitar.vems(c, at)] for kind, at, when, b in c.kallor]
             if c.houses:
-                m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c.houses, c.height, c.blad))]
+                m["bygge"] = [d | {"bit": nr(h)} for h, d in zip(c.houses, liv.bygghus(c))]
                 walls = house.pick(c, max(c.houses, key=lambda h: h.w * h.wall).walls)
                 m["vagg"] = "sten" if walls in ("sten", "g3b_sten_och_panel") else "tra"
             m |= EGNA.get(name, {})

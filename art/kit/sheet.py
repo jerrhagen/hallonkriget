@@ -98,6 +98,7 @@ class Sheet(Canvas):
         self.kallor: list[tuple] = []     # (sort, var, när, biten den ritades i)
         self.houses: list = []            # husen som ritats, i ordning (House.draw)
         self.blad: list = []              # de öppna portbladen, som ytor i bilden (house.draw_gate)
+        self.fonster: dict[int, int] = {} # när varje fönster (id) målades: det som kommer efter kan ligga framför det
         self.oppna_blad: list[str] = []   # det som väggen ritar sist (sist)
         self._clips: list[str] = []
         self._skede: tuple | None = None  # (skede, från, till, rått, råfrån)

@@ -233,11 +233,13 @@ def _fritt(a, b, blad) -> tuple | None:
     return ((x0, a[1]), (x1, b[1])) if x1 - x0 > 4 else None
 
 
-def bygghus(houses, height: int, blad=()) -> list[dict]:
-    """Husens mått till ställningen, stegen och hantlangarna: hörnen i bilden, y uppåt från nederkanten. blad är de öppna portbladen (Sheet.blad)."""
-    up = lambda p: [round(p[0]), round(height - p[1])]  # noqa: E731
+def bygghus(c) -> list[dict]:
+    """Husens mått till ställningen, stegen och hantlangarna: hörnen i bilden, y uppåt från nederkanten. Fönstren är det som syns av dem."""
+    from kit import framfor
+
+    up = lambda p: [round(p[0]), round(c.height - p[1])]  # noqa: E731
     ut = []
-    for h in houses:
+    for h in c.houses:
         m = {"form": h.form, "fot": [up(h.P(0, 0, 0)), up(h.P(h.w, 0, 0))], "takfot": [up(h.P(0, 0, h.top(0, 0))), up(h.P(h.w, 0, h.top(h.w, 0)))],
              "bak": up(h.P(h.w, h.d, 0))}
         s = h.slopes()[-1][1]
@@ -247,7 +249,7 @@ def bygghus(houses, height: int, blad=()) -> list[dict]:
             m["skorsten"] = up(h.smoke)
         f = h.front()
         fon = [[up(q[0]), up(q[1])] for o in h.openings if type(o).__name__ == "Window" and o.wall == "front"
-               and (q := _fritt(f.at(o.u - o.w / 2, o.v), f.at(o.u + o.w / 2, o.v + o.h), blad))]
+               and (q := _fritt(f.at(o.u - o.w / 2, o.v), f.at(o.u + o.w / 2, o.v + o.h), c.blad)) and (q := framfor.fri_ruta(c, h, o, *q))]
         if fon:
             m["fonster"] = fon
         ut.append(m)
