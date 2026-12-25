@@ -70,6 +70,7 @@ public partial class GameAudio
         _wind = AddLoop("luft");
         foreach (var loop in Loops) _byHour[loop.Name] = AddLoop(loop.Name);
         _rain = AddLoop("regn");
+        AddWeather();
         ClearSky();
     }
 
@@ -108,6 +109,7 @@ public partial class GameAudio
         foreach (var loop in Loops) Towards(_byHour[loop.Name], loop.Name, GainOf(loop, hour, sky), step);
         Towards(_wind, "luft", WindAt(hour, sky), step);
         Towards(_rain, "regn", RainAt(sky), step);
+        SetWeather(sky, step);
     }
 
     private void Towards(AudioStreamPlayer player, string name, float gain, float step)
@@ -129,6 +131,7 @@ public partial class GameAudio
             : Mathf.PosMod(Daylight.Hour, 24);
         var sky = Daylight.Sky;
         SetBackground(hour, sky, 6 * (float)delta);
+        UpdateThunder(running, delta);
 
         if (!running || sky.Near > 0.3f || _listener!.Mode == MusicMode.Battle) return;
         if ((hour is > 4 and < 11.5f or > 18 and < 20.5f) && (_untilCuckoo -= delta) <= 0)

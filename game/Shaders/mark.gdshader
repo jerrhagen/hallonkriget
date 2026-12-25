@@ -127,16 +127,19 @@ float ink(float d, float px, float thick) {
 	return (1.0 - smoothstep(thick * 0.5, thick * 0.5 + 0.9 / px, dist)) * smoothstep(0.15, 0.55, px);
 }
 
-// Ringen efter en droppe som slår i vattnet: en i varje liten ruta, på ett nytt ställe varje gång.
+// Ringen efter en droppe som slår i vattnet: högst en i varje liten ruta, på ett nytt ställe och olika stor varje gång. Raderna är
+// förskjutna mot varandra, så att rutorna inte syns på långt håll.
 float droppringar(vec2 q, float fas) {
 	vec2 p = q * vec2(2.1, 3.6);
+	p.x += fract(sin(floor(p.y) * 91.7) * 47.3);
 	vec2 cell = floor(p);
 	float t = vind_tid * 1.25 + fas + fract(sin(dot(cell, vec2(12.7, 78.2))) * 437.5);
 	float gang = floor(t);
-	vec3 h = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 71.9))) + gang * vec3(3.1, 5.7, 9.2)) * 4375.85);
+	vec4 h = fract(sin(vec4(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 71.9)), dot(cell, vec2(93.4, 227.1))) + gang * vec4(3.1, 5.7, 9.2, 4.3)) * 4375.85);
 	t -= gang;
-	float avst = length(p - cell - 0.34 - h.xy * 0.32);
-	return step(h.z, dag_mark2.a * 0.75) * smoothstep(0.045, 0.012, abs(avst - 0.05 - t * 0.27)) * (1.0 - t);
+	float stor = 0.12 + 0.20 * h.w;
+	float avst = length(p - cell - stor - 0.05 - h.xy * (0.90 - 2.0 * stor));
+	return step(h.z, dag_mark2.a * 0.62) * smoothstep(0.045, 0.012, abs(avst - 0.03 - t * stor)) * (1.0 - t);
 }
 
 void fragment() {
@@ -330,20 +333,31 @@ void fragment() {
 		col = mix(col, BLACK, ink(d, px, 2.0) * smoothstep(0.30, 0.50, tork) * 0.72);
 	}
 
-	// Blött efter regnet: gräset mättas och mörknar, stigar och jord blir bruna, och i sänkorna och på det upptrampade
-	// står vattnet kvar i pölar som speglar himlen.
+	// Blött efter regnet: gräset mättas och mörknar, stigar och jord blir bruna och blanka, och i sänkorna och på det upptrampade står
+	// vattnet kvar i pölar som speglar himlen. Sedan torkar det fläckvis: krönen och det ljusa gruset först, kring pölarna sist. Pölarna
+	// krymper inåt mot sin djupaste punkt.
 	float blot = dag_sak.a;
 	vec2 form = lutning(ruta);
 	float sta = 0.0;
 	if (blot > 0.0) {
 		float trampat = max(max(smoothstep(0.52, 0.64, max(stig, vagar.g)), smoothstep(0.36, 0.46, landsvag)), 0.42 * smoothstep(0.30, 0.75, c.b + e * 0.40)); // gårdsplanen är mest gräs
-		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.76, 0.75, 0.78), trampat) - 0.02, blot * (1.0 - vatten_har));
 		float pol = texture(brus, har / vec2(8.4, 4.4) + 0.19).r * 0.82 + texture(brus, har / vec2(2.9, 1.7) + 0.57).g * 0.18;
-		float d2 = pol - mix(0.90, mix(0.76, 0.655, trampat), blot) - clamp(form.y * 0.02, -0.04, 0.10);
+		float lagt = pol - clamp(form.y * 0.02, -0.04, 0.10); // högt där vattnet samlas
+		float grans = mix(0.90, mix(0.76, 0.655, trampat), mix(blot * blot, blot, trampat)); // gräset suger upp sina fortare
+		// Fuktigt överallt så länge det regnar. När det torkar drar sig det mörka tillbaka mot pölarna, i fläckar med kant.
+		float torr = (1.0 - blot) * 0.62 + 0.10 - (lagt - 0.30) * 0.85 + e * 0.10;
+		float vat = min(1.0, blot * 4.0) * (1.0 - smoothstep(-0.05, 0.09, torr) * smoothstep(1.0, 0.86, blot));
+		vat = mix(mix(blot, vat, 0.35), max(vat, blot * 0.30), trampat) * (1.0 - vatten_har); // i gräset syns fläckarna knappt
+		col = mix(col, col * mix(vec3(0.90, 0.94, 0.90), vec3(0.74, 0.73, 0.77), trampat) - 0.02, vat);
+		col *= 1.0 - 0.07 * rim(-torr + 0.04, 0.12) * smoothstep(1.0, 0.86, blot) * smoothstep(0.0, 0.25, blot) * trampat * (1.0 - vatten_har);
+		// Det blöta gruset och den blöta jorden är blanka: himlen ligger på dem i tunna, vågräta penseldrag.
+		float glans = smoothstep(0.53, 0.70, texture(brus, har / vec2(2.3, 0.62) + 0.83).g * 0.75 + l.b * 0.25) * vat * mix(0.10, 1.0, trampat);
+		col = mix(col, dag_himmel.rgb * vec3(0.90, 0.93, 0.95), glans * (0.30 - 0.09 * dag_blixt));
+		float d2 = lagt - grans;
 		sta = inside(d2, 0.008, px) * (1.0 - vatten_har) * smoothstep(0.55, 0.30, a.b);
-		vec3 spegel = mix(dag_himmel.rgb, col, 0.52) * vec3(0.80, 0.88, 0.94);
+		vec3 spegel = mix(dag_himmel.rgb, col, 0.42) * vec3(0.82, 0.89, 0.94) * mix(0.80, 1.05, smoothstep(0.0, 0.07, d2 + e * 0.02));
 		spegel += 0.10 * smoothstep(0.010, 0.0, abs(d2 - 0.035));
-		col = mix(col, spegel, sta * 0.62);
+		col = mix(col, spegel, sta * 0.66);
 		col *= 1.0 - 0.16 * rim(d2, 0.02) * sta;
 	}
 	// Vattnet tar himlens färg, och i regnet slår dropparna ringar i det och i pölarna.
