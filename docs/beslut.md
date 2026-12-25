@@ -175,6 +175,19 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## Arons beslut 25 december 2026: allt som går får sneda vyer (F36)
+
+Aron såg ekipagen vridas genom svängen ("Tycker nya svängarna ser bra ut") och provet där en bärare och en räfsa går med fem vyer i stället för tre. Den styrande sessionen föreslog först sneda vyer bara för soldater och bärare, där vinsten per figur är störst. Aron invände: "Resten av folket, lämnar dom ändå sina byggnader för att dricka kaffe, äta etc? Blir det inte konstigt att ha folk som för sig olika om dom går bredvid varandra på en väg?" Det stämmer: det övriga folket är vänt snett 28 procent av tiden, och på en gårdsstig går bagaren bredvid bäraren. Om kostnaden sade han: "bry dig inte om kostnaden utan gör det som blir bäst."
+
+Det gäller nu:
+
+- **Allt som går vänder sig lika.** Allt folk och alla soldater i båda lägren får vyerna snett framifrån och snett bakifrån för att gå, bära och stå still. Soldaterna får dem också i strid, där hållet betyder något i reglerna (flank och rygg).
+- **Arbetet på en fast plats** vid huset lämnas med de vyer det har.
+- **Djuren** (Sixten, Major, förbanden med djur, gårdens djur) får samma sneda vyer, så att de inte är de enda som byter bild i ett hopp.
+- Växeln `--riktningar` från provet tas bort när det är klart: det finns bara ett sätt.
+
+Lärdomen för den som rekommenderar: när valet står mellan varianter ska den bästa föreslås, inte den billigaste. Steget är F36 i planen.
+
 ## Arons beslut 25 december 2026: foten har inget tak, och dörrar och fönster ses över (F35)
 
 Aron såg fyra varianter av husens fot bredvid varandra (utan tak, högst en tredjedel av väggen, halva, två tredjedelar) och skrev: "Utan tak blir nog bra, kör enligt din rekommendation." Det gäller nu:
