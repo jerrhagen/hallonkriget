@@ -2,6 +2,30 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Det som har hjul rullar (F34)
+
+Aron tyckte att mejeribilen saknade flyt och att hjulspåren hackade fram ruta för ruta. Simuleringen flyttar allt från rutmitt till rutmitt i åtta riktningar, och vyn ritade det rakt av. Nu räknar vyn ut hur ett ekipage på hjul skulle ha kört samma väg. Reglerna är orörda.
+
+- **Mejeribilen är ritad i nitton vinklar** ur en modell i kod (`art/gomt/mejeribil.py`), från 36 grader uppför bilden till 36 nedför, var fjärde grad. Spelet tar den närmaste och vrider resten, högst ett par grader. Körlinjen (`Highway` i `DairyTruck.cs`) är en mjuk kurva genom den målade vägens mitt. Den genar ungefär 20 pixlar (en ruta är 128) i de tväraste krökarna. Bilen saktar till två tredjedelar av farten i kurvorna, och båda axlarna står på marken i en backe.
+- **Traktorn, cyklarna, skrindan, ångpiskan och vedkatapulten** kör med framhjulen, och bakhjulen dras efter (`game/View/Wagon.cs`). Hörnen mellan rutorna jämnas till bågar, farten växer och avtar, och den som ska tillbaka svänger runt i stället för att spegelvändas. Snett uppför och nedför skjuvas bilden från sidan lite, och kör de brantare än så tar vyerna framifrån och bakifrån (F33) vid. Bytet går på en knapp halv sekund.
+- **De ligger lite efter simuleringen**, ungefär en tredjedels sekund. I strid får de tränga sig fram som förut, utan spår.
+- **Suggorna och Rosa har klövar** och rör sig som förut, fast de räknas som ekipage i `units.json`. **Skottkärran** finns bara i texterna: ingen kör en på kartan.
+- **Hjulspåren** är sammanhängande band med ett mönster som är målat för sig (`art/terrain/hjulspar.py`), inte frimärken på rad. Det som ligger kvar läggs en gång per tick ur simuleringen, och den sista biten fram till hjulet ritas i varje bildruta. De ligger därför lika hos alla spelare och bleknar som förut. `--jamnhet` i Stridsprov och `--kontroll` i Viltprov skriver en summa av spåren som ska bli densamma var kameran än står.
+- **Det nedtrampade gräset** läggs nu efter hur långt var och en har gått i varje tick, inte en gång per ruta. På film syns ingen skillnad efter trettio man: gräset ändrades för lite i taget redan förut.
+
+Hur jämnt det går mäts med `--jamnhet` (30 bilder i sekunden, samma körning före och efter): så mycket ändras rörelsens riktning som mest från en bildruta till nästa.
+
+| Körning | Före | Efter |
+|---|---|---|
+| Cykelkåren i en S-kurva | 174° | 22° |
+| Traktorn i samma kurva | 84° | 34° |
+| Höskrindan | 81° | 25° |
+| Ångpiskan | 72° | 19° |
+| Vedkatapulten | 40° | 16° |
+| Fram och tillbaka, det sämsta ekipaget | 180° | 25° |
+
+De värsta talen efteråt kommer när någon just sätter i gång och knappt rör sig.
+
 ## 2026-12-25: Djur och fordon från alla håll (F33)
 
 Aron frågade varför katten och hunden alltid syns från sidan, och om det gällde fler. Det gjorde det: allt som inte var folk hade bara en sidovy. Förteckningen före och efter: `docs/stilprov/f33-fore.jpg` och `f33-efter.jpg`.
