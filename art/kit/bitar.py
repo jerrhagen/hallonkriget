@@ -49,6 +49,7 @@ class Bit:
     hus: list = field(default_factory=list)           # husen i biten
     sten: list = field(default_factory=list)          # hus: väggarnas fot, [(a, b, "fram" eller "sida")]
     steg: list = field(default_factory=list)          # hus: dörrarna och portarna i marknivå, [(framkantens mitt, halva bredden, 1 när det saknas trappsteg)]
+    oppen: list = field(default_factory=list)         # hus: hörnen på öppningarna i ett öppet skjul, där framväggen möter marken
     lutar: bool = False                               # hus: står utan grund och följer marken
     fast: bool = False                                # foten är angiven och ska inte räknas om
 
@@ -232,6 +233,8 @@ def atlas(c) -> tuple[Atlas, list[dict]]:
                 m["sockel"] = sockel              # höjden på stenfoten som är målad på huset
             if b.lutar:
                 m["lutar"] = 1
+            if b.oppen:
+                m["oppen"] = [round(f(p[0] for p in b.oppen), 1) for f in (min, max)]   # från vänster till höger
             steg = min(b.steg, key=lambda q: (q[2], abs(q[0][0] - c.door_x)), default=None)
             if steg:
                 m["steg"] = [*_uppat(c, steg[0]), round(steg[1], 1)]

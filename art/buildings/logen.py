@@ -23,7 +23,7 @@ def draw(faction: str, frame: bool):
     shed.render(c)
     barn = House(x=86, y=y, w=226, d=128, wall=104, rise=98, form="gavel",
                  walls="panel", roof={"torpet": "halm", "storgarden": "tegel"}, base=8, overhang=11,
-                 openings=[Gate(106, 82, 84, leaves=2, inside=_barn), Hatch(113, 128, 36, 34, hay=True),
+                 openings=[Gate(106, 82, 84, leaves=2, inside=_barn, infart=True), Hatch(113, 128, 36, 34, hay=True),
                            Window(28, 52, 17, 19, panes=(2, 2)), Window(194, 52, 17, 19, panes=(2, 2)),
                            Window(70, 50, 34, 22, panes=(2, 2), wall="side")])
     barn.render(c)

@@ -34,6 +34,8 @@ def slipper(p):
 def _arch(c, s, u, w, h):
     """Den rundade öppningen, med halm som sticker ut."""
     r = w / 2
+    if b := c.pa_hus(s.at(u, h)):
+        b.oppen += [s.at(u - r, 0), s.at(u + r, 0)]
     hole = [(u - r, 0), (u + r, 0), (u + r, h - r)] + [(u + r * math.cos(t), h - r + r * math.sin(t)) for t in [math.pi * i / 8 for i in range(1, 8)]] + [(u - r, h - r)]
     edge = [(u + (a - u) * 1.24, v * 1.09) for a, v in hole]
     c.fill(s.path(edge, step=6), c.f.trim if c.torpet else "#fbf8f0", width=1.15)
