@@ -166,7 +166,7 @@ def brak(rng, v):
     out = silence(3.2)
     mix_in(out, unit(clip("stam", (.55, .85)[v], 2.2, SR, hp=70, fade_in=.01, fade_out=.8, speed=(.92, .84)[v])), 0, SR, .5)
     mix_in(out, unit(clip("stock", 0, 2.4, SR, hp=60, fade_in=.02, fade_out=.8, speed=(.85, .78)[v])), .25, SR, 1)
-    for at, level, speed in ((.5, .7, .85), (.85, .8, .75), (1.2, .6, .9), (1.6, .45, .8), (2.05, .28, 1)):
+    for at, level, speed in ((.05, .75, .8), (.5, .7, .85), (.85, .8, .75), (1.2, .6, .9), (1.6, .45, .8), (2.05, .28, 1)):
         k = int(rng.integers(1, 4))
         s = hit(f"vedtra_{k}", (.3, .36, .49)[k - 1], SR)
         mix_in(out, unit(clip(f"vedtra_{k}", s, s + .8, SR, hp=60, fade_in=.001, fade_out=.3, speed=speed * rng.uniform(.95, 1.05))),

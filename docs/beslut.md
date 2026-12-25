@@ -2,6 +2,16 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Ljudet i takt med rörelsen (efter F31)
+
+Aron ville se bilden till ljuden, och när hörprovet blev film syntes det att en del låg fel i tiden. Slagen i en strid satt redan i rätt bildruta. Det här gjorde det inte:
+
+- **Arbetet gick i sin egen takt.** Hammaren lät när det var dags för en hammare, inte när någon slog. Nu säger figuren till i den bildruta där yxan tar, bladet går i jorden eller koppen sänks, och ljudet är ett slag långt (`game/Audio/GameAudio.Strokes.cs`). Nära (zoom 0,8 och uppåt) hörs varje slag av högst två av samma sort. Längre ut hörs några slag från en, sedan en paus, och sedan någon annan.
+- **Ljudet följer det som syns, inte yrket.** Skogshuggaren som planterar är tyst, och snickaren som sågar låter såg. Stenröjaren har fått en hacka och den som krattar en kratta. Fiskaren plaskar när hen drar upp fisken, inte annars. Den som arbetar inne i ett hus hörs som förut.
+- **Skotten hörs när handen släpper.** Förut hördes slangbellan, katapulten, hagelbössan, hönsen och gässen när simuleringen räknade skottet.
+- **Smällen ligger först i filen.** Mattpiskan slog 0,15 sekunder in i sitt ljud och vedkatapulten 0,3. En duns, en träff och ett vedträ hade ett svagt anslag före det riktiga. Raset har fått ett första brak när väggen släpper; förut kom kraften en halv sekund efter dammet.
+- **Filmer till Aron** görs med `--write-movie`. `--ljudlista` skriver varje ljud med bildrutan och platsen i bild, så att det går att lägga dem bredvid varandra och se efter. `--pekare` ritar musen, som annars inte kommer med.
+
 ## 2026-12-25: Ljudet för det nya (F31)
 
 Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är tyst. Vad som hördes före och efter står rad för rad i `docs/ljud/forteckning.md`, och hörprovet är `docs/ljud/horprov.mp3`. Reglerna är inte rörda. Ingen människa har lyssnat än.
