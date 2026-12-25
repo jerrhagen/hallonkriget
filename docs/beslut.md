@@ -2,6 +2,27 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Ljuden till stridens egna rörelser (efter F39)
+
+Åtta ljud fattades när rörelserna kom. Bara ljud och tecken i rörelserna: `sim/`, `net/` och `data/` är orörda, och samma strid ger samma rörelser som förut.
+
+| Det som syns | Förut | Nu |
+|---|---|---|
+| Spottar i nävarna | tyst | ett spott, och handflatorna fyra tag mot varandra |
+| Mössan | tyst | landar i gräset, dammas två gånger mot låret, svischar när segraren svingar den och sätts på igen |
+| Räfsan på näsan | ett vanligt slag | ihåligt trä, ett "oj", och räfsan som faller omkull med en liten studs |
+| Gåsen i byxbenet | en duns | tyget som ger sig, och sedan dunsen |
+| Högaffeln som lossnar | något som bryts | rötter som slits av och jord som ramlar |
+| Traktorns baktändning | bössans skott | en smäll i avgasröret, ibland två, och ett eko |
+| Ångpiskans ventil | gåsens väsning | ånga som går ut med ett ryck och sinar i pustar |
+| Oj och hurra | tyst | varje röst har två "oj", och den som vinner jublar |
+
+- **Mössan kastas inte upp.** I listan stod en mössa som kastas och fångas, men i rörelsen håller hen i den hela tiden och svingar den. Ljudet följer det som syns.
+- **De hörs i bildrutan där det syns.** Rörelserna har tecken med bildrutans nummer (`tecken` i `art/people/konster.py` och `art/animals/egna.py`), och `PersonView.Cued` säger vad som låter.
+- **Sällan och lågt.** Tre strider med 38 personer i 80 sekunder gav två, sju och sex av dem, mot ungefär 255 slag i var och en. Bara näsan och baktändningen är nästan så starka som ett slag. Ett "oj" kommer högst var femte sekund, och högst två jublar på tjugo sekunder: först några stycken om minst tre av de egna står inom två rutor, annars en ensam, och sedan en ensam till, svagare.
+- **"Oj" och hurra hör till rösterna** och stängs av med dem i inställningarna. De går vid sidan av den mun som svarar på order, så ett svar försvinner inte.
+- **Oj är vokaler ur The Montreal Affective Voices** (CC BY 4.0), sju personer, en för varje röst. Hurraropen är grupper och en ensam som ropar, klippta inne i vokalen så att det inte är något ord. Ett hurra byggt av samma sju personer blev ett stön, så de som jublar är andra än de som säger oj.
+
 ## 2026-12-25: Stridens egna rörelser, och folk som märker vad som händer (F39)
 
 Aron ville ha "lite mer speciella 'moves' i striderna", bara för synens skull och gärna lite humoristiska. Folket skulle också märka vad som händer runt omkring. Bara vyn är ändrad: `sim/`, `net/` och `data/` är orörda och alla summor lika.

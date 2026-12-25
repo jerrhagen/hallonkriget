@@ -1,4 +1,5 @@
 using Godot;
+using Hallonkriget.Game.Audio;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.Military;
 using Hallonkriget.Sim.People;
@@ -124,7 +125,11 @@ public partial class PersonView
         if (_world.Notices.TakenNear(_to) is { } taken && taken.Tick != _takenSeen)
         {
             _takenSeen = taken.Tick;
-            if (taken.From == Person.Owner && FreeHand is { } hand && _world.Crowd.Take("oj", true, _to, tick) && Do("oj" + hand)) return;
+            if (taken.From == Person.Owner && FreeHand is { } hand && _world.Crowd.Take("oj", true, _to, tick) && Do("oj" + hand))
+            {
+                GameAudio.Cry(Person, Position);
+                return;
+            }
         }
         int since = tick - _watchedAt;
         if (_watches is not null || since > 60) return;

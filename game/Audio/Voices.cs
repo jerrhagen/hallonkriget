@@ -19,6 +19,9 @@ public enum VoiceMood
 
     /// <summary>Något fattas, eller någon har klickat för många gånger.</summary>
     Grumbling,
+
+    /// <summary>Räfsans skaft på näsan: "oj". Det svarar ingen med, det hörs när det syns (GameAudio.Cry).</summary>
+    Startled,
 }
 
 /// <summary>
@@ -32,7 +35,7 @@ public static class Voices
     /// <summary>Algot har den lägsta rösten och Holger den bredaste.</summary>
     private const string Algot = "torp_1", Holger = "stor_2";
 
-    private static readonly string[] Moods = { "val", "svar", "mutter" };
+    private static readonly string[] Moods = { "val", "svar", "mutter", "oj" };
 
     /// <summary>Så många klick i rad på samma person svarar hen vänligt på, om de kommer tätare än så här många sekunder.</summary>
     public const int Patience = 4;
