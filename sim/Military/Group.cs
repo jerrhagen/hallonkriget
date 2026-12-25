@@ -12,7 +12,7 @@ public enum GroupOrder : byte
     /// <summary>Marscherar till Anchor och struntar i fiender som inte står intill.</summary>
     Move,
 
-    /// <summary>Anfaller gruppen Target.</summary>
+    /// <summary>Anfaller gruppen Target, tills den är slagen eller har flytt mer än CombatRules.ChaseRadius.</summary>
     AttackGroup,
 
     /// <summary>Går till byggnaden Target och tar den.</summary>
@@ -44,6 +44,13 @@ public sealed class Group
 
     /// <summary>Gruppen eller byggnaden som anfalls, eller -1.</summary>
     public int Target { get; internal set; } = -1;
+
+    /// <summary>
+    /// Var gruppen stod när den fick order att anfalla en annan, och var den andra stod då. Den som har kommit för långt bort räknat
+    /// därifrån får gå, och gruppen ställer sig där fienden stod (GameState.HasFled).
+    /// </summary>
+    public TilePoint OrderedFrom { get; internal set; }
+    public TilePoint OrderedTo { get; internal set; }
 
     /// <summary>Gruppen står still till det här ticket (kafferasten).</summary>
     public int StillUntil { get; internal set; }
@@ -155,6 +162,10 @@ public sealed class Group
         h.Add(StormReadyAt);
         h.Add(March);
         h.Add(OrderedAt);
+        h.Add(OrderedFrom.X);
+        h.Add(OrderedFrom.Y);
+        h.Add(OrderedTo.X);
+        h.Add(OrderedTo.Y);
         h.Add(IsNewOrder);
         h.Add(Route.Count);
         foreach (var t in Route)

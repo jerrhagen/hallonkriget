@@ -217,10 +217,59 @@ public sealed partial class GameState
         if (OwnGroup(player, id) is not { } g || target < 0 || target >= _groups.Count) return;
         var t = _groups[target];
         if (t.IsEmpty || !AreEnemies(player, t.Owner)) return;
+        StartAttack(g, t);
+    }
+
+    private void StartAttack(Group g, Group target)
+    {
         g.Order = GroupOrder.AttackGroup;
-        g.Target = target;
+        g.Target = target.Id;
+        g.OrderedFrom = GroupMiddle(g);
+        g.OrderedTo = StandsAt(g, target, anywhere: true);
         JoinMarch(g);
         AimAtTarget(g);
+    }
+
+    /// <summary>
+    /// Var fienden står: hos ledaren, eller hos den första som är kvar om ledaren har gått hem för att äta. Annars följde anfallet
+    /// henne till bordet medan de andra stod kvar.
+    /// </summary>
+    private TilePoint StandsAt(Group g, Group target, bool anywhere = false)
+    {
+        foreach (int m in target.Members)
+            if (FindPerson(m) is { Job: PersonJob.Soldiering } p && (anywhere || !IsAway(g, p.Tile))) return p.Tile;
+        return GroupCenter(target);
+    }
+
+    /// <summary>
+    /// Har alla i gruppen som anfalls flytt? Den som är mer än ChaseRadius rutor längre bort än när ordern gavs, räknat från där den
+    /// som anfaller stod då, är på väg hem. Den som kommer emot eller går förbi räknas inte, och inte den som står kvar och slåss.
+    /// </summary>
+    private bool HasFled(Group g, Group target)
+    {
+        foreach (int m in target.Members)
+            if (FindPerson(m) is { } p && !IsAway(g, p.Tile)) return false;
+        return true;
+    }
+
+    private bool IsAway(Group g, TilePoint at) => Chebyshev(g.OrderedFrom, at) - Chebyshev(g.OrderedFrom, g.OrderedTo) > Data.Combat.ChaseRadius;
+
+    /// <summary>
+    /// Fienden har flytt: gruppen ställer sig där han stod när ordern gavs, med ansiktet dit han försvann. Är platsen nära håller hon
+    /// den på en gång och slåss med dem som är kvar där, annars marscherar hon dit.
+    /// </summary>
+    private void LetFlee(Group g)
+    {
+        int facing = g.Facing;
+        if (Chebyshev(GroupMiddle(g), g.OrderedTo) > 2 * Data.Combat.HoldRadius) MoveGroup(g.Owner, g.Id, g.OrderedTo);
+        else
+        {
+            g.Order = GroupOrder.Idle;
+            g.Target = -1;
+            g.Anchor = g.OrderedTo;
+            DropRoute(g);
+        }
+        g.Facing = facing;
     }
 
     private void AttackBuilding(byte player, int id, int building)
@@ -401,7 +450,7 @@ public sealed partial class GameState
     {
         var target = g.Order switch
         {
-            GroupOrder.AttackGroup => GroupCenter(_groups[g.Target]),
+            GroupOrder.AttackGroup => StandsAt(g, _groups[g.Target]),
             GroupOrder.AttackBuilding => _buildings[g.Target].Entrance,
             _ => g.Anchor,
         };
@@ -422,7 +471,9 @@ public sealed partial class GameState
             {
                 case GroupOrder.AttackGroup:
                     if (_groups[g.Target].IsEmpty) HaltAfterFight(g);
-                    else if ((TickCount + g.Id) % 10 == 0) AimAtTarget(g);
+                    else if ((TickCount + g.Id) % 10 != 0) break;
+                    else if (HasFled(g, _groups[g.Target])) LetFlee(g);
+                    else AimAtTarget(g);
                     break;
                 case GroupOrder.AttackBuilding:
                     // Med fler än två spelare kan någon annan ha hunnit före.
