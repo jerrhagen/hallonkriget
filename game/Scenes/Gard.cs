@@ -430,6 +430,11 @@ public partial class Gard : Node2D
 
     private string _followed = "";
 
+    private void LoadQuick()
+    {
+        if (_match is LocalMatch && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventKey { Pressed: true, Echo: false } key)
@@ -437,6 +442,8 @@ public partial class Gard : Node2D
             if (_hud.Blocked)
             {
                 if (key.Keycode == Key.Escape) _hud.Escape();
+                // Efter slutet är det här man vill tillbaka till snabbsparet.
+                if (key.Keycode == Key.F9 && _hud.Ended) LoadQuick();
                 return;
             }
             if (key.Keycode == Key.Space) _hud.TogglePause();
@@ -455,7 +462,7 @@ public partial class Gard : Node2D
             if (_match.IsNetwork && key.Keycode is Key.Enter or Key.KpEnter) _hud.OpenChat();
             if (_match.IsNetwork && key.Keycode == Key.E) _hud.Tools.Toggle(MapTools.Tool.Point);
             if (key.Keycode == Key.F5 && _match is LocalMatch) Save(SaveFiles.Quick);
-            if (key.Keycode == Key.F9 && _match is LocalMatch && System.IO.File.Exists(SaveFiles.Quick)) LoadRequested?.Invoke(SaveFiles.Quick);
+            if (key.Keycode == Key.F9) LoadQuick();
         }
         if (e is InputEventMouseButton mb)
         {

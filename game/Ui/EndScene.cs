@@ -5,7 +5,6 @@ using System.Text.Json;
 using Godot;
 using Hallonkriget.Game.View;
 using Hallonkriget.Game.Net;
-using Hallonkriget.Game.View;
 using Hallonkriget.Net;
 using Hallonkriget.Sim;
 using Hallonkriget.Sim.People;
@@ -77,7 +76,7 @@ public partial class EndScene : CanvasLayer
     {
         if (!Decided || Won || !_hud.State.WonAtThicket) return null;
         var voice = NarratorLines.Parse(GameFiles.ReadText("radgivare.json"), _hud.Faction == Faction.Torpet ? "sixten" : "major");
-        var said = Style.Wrapped(Style.Text($"{voice.Say("namn", 0)}: ”{BattleReport.LastWord(voice, _hud.State, _hud.Match.Memory)}”"), EndPicture.Wide);
+        var said = Style.Wrapped(Style.Text($"{voice.Say("namn", 0)}: ”{BattleReport.LastWord(voice, _hud.State, _hud.Match.Memory)}”"), EndPicture.Wide - 120);
         said.HorizontalAlignment = HorizontalAlignment.Center;
         return said;
     }
