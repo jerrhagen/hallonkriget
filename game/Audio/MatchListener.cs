@@ -354,7 +354,8 @@ public sealed class MatchListener
                 "hoskrindan" when p.IsMoving => "skrinda",
                 _ => null,
             };
-            if (engine is not null) add(engine, WorldView.TileCenter(p.Tile));
+            // Där ekipaget syns: det rullar mjukt genom rutorna (Wagon)
+            if (engine is not null) add(engine, GameAudio.World?.ViewOf(p.Id)?.Position ?? WorldView.TileCenter(p.Tile));
         }
     }
 

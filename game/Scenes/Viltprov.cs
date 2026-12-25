@@ -114,6 +114,7 @@ public partial class Viltprov : Node2D
         foreach (var (kind, t) in _tallies)
             GD.Print($"{kind,-13} framme {t.Ticks / 10.0 / wanted * 10:F2} i snitt, fel plats {t.Wrong}, närmast folk {t.Nearest:F1} rutor; {string.Join(", ", t.Doing.Select(d => $"{d.Key} {100.0 * d.Value / t.Ticks:F0} %"))}{t.Where}");
         GD.Print($"summa {_sum:x16} efter {wanted} tick");
+        GD.Print($"spåren {_world.Traces.Sum():x16}");
         GetTree().Quit();
     }
 
