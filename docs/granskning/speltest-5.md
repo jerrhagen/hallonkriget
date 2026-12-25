@@ -188,3 +188,23 @@ Förlorad vid 19:27: grannen höll snåret i tio minuter och kokade sina tio bur
 - **17:54** Och han står still: "Slut på skott. Saknas i logen: kårt." Skrindan kommer ut utan ett enda skott om gården inte plockar kårt. Raden säger varför, och skylten över huvudet visar kårten.
 - **18:10** De två cyklisterna skickade mitt i ringen: 25 sekunder, och klockan stod stilla så länge. Det är vad de är till för.
 - **18:06** Mitt i det sade Major "Posta fyra man i hallonsnåret", fast tjugo av grannens stod där. Tio sekunder senare: "Fienden håller hallonen." De två raderna säger emot varandra. *(Rättat.)*
+
+## Slätten, Torpet, snabbstart mot normal (main 7bc2232, reglerna i version 26)
+
+Vunnen vid 40:10. Från 24:15 var klockslaget låst till midnatt och regnet till det värsta (`--timme=0 --regn=1`), för att prova om det går att spela då.
+
+- **0:27** Raden om stigen, som jag skrev in efter förra matchen: "Det går bra, men stigen under huset försvinner." Den kom två gånger, och båda gångerna flyttade jag huset.
+- **2:38** Ängen nekade ett hus igen. *(Rättat: ängens kant syns nu också när man håller i ett annat hus.)*
+- **4:22** Logens två nya rader. Rosa: "Går rakt igenom gärdsgårdar och står pall för det mesta. Går dit höet går, och inte alltid dit man vill." Ångpiskan: "Fyra mattpiskor som går runt. Den som stormar rakt på den ångrar sig." Jag beställde båda innan jag hade läst klart.
+- **10:00** Rosa ute. Hon har en morot på ett spö framför sig. Jag behövde ladugård, äng och brunn, och ladugården valde kon själv när Rosa var beställd.
+- **11:06** Kortet på Ångpiskan i kön: "Den tar två rekryter på en gång. Krattkompaniet i samma kö tar dem en och en." Jag tog bort krattorna ur kön, och den kom ut vid 12:50. Verkstan valde själv att göra ångpiskan.
+- **14:44** Snåret var tomt och blev vårt, mitt i natten.
+- **18:22** Jag klickade på råttfällan och trodde att det var mat. Den ser ut som ett knäckebröd, och den ligger ensam längst ner i Armé-fliken.
+- **19:40** Jag tryckte på Mata för hela styrkan i snåret. Kaffepysslingen hade fyra koppar, så tolv man gick hem för att äta, och två stod kvar. Grannen kom medan de åt. Kortet säger att det blir så ("Annars går de själva till kafferepet"), men inte hur många som går. **Femton man borta på två minuter, och det var min knapp.**
+- **21:09** Och Rosa? "Rosa har gjort halt vid höet. Framryckningen fortsätter när hon är klar." Jag skrattade, och förlorade.
+- **24:15** "16 vilar hemma efter striden. Den första är tillbaka om 39 s." *(Ny rad, skriven medan matchen låg sparad.)*
+- **24:15–40:10** Midnatt och hällregn hela tiden. Folket är det ljusaste i bilden, dörrarna har lyktor, ringarna under grupperna syns, och hallonplockarna har röda hattar. Jag räknade grannens elva man i snåret rätt på första försöket. Det enda jag letade efter var stenar i skogskanten när jag skulle bygga.
+- **30:44** "Kaffepysslingen bjöd grannens soldat på kaffe. Nu måste han stanna och tacka. En armé som tackar anfaller ingen."
+- **30:44** Rosa och Ångpiskan stod ensamma kvar i snåret efter en strid där tretton av våra och elva av deras gick hem. De två är värda sitt pris.
+- **26–40** Klockan gick fram och tillbaka fem gånger: 4:14, 5:31, 2:47, 3:18, 0:22. Den bästa kvarten i hela speltestet.
+- **40:10** "Vårt folk står kvar, och ingen annan gör det. Sylten är inburen." 26 burkar kokta, 116 man gick hem och lade sig.
