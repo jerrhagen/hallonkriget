@@ -75,7 +75,8 @@ public partial class PersonView
                 break;
             case Ride.Foot:
                 _wished = WantsUp() ? _wished + 1 : 0;
-                if (_wished < 5 || _doll.Striking) break;
+                // Slaget görs färdigt först, räknat i tick: figurens egen klocka går olika fort hos olika spelare
+                if (_wished < 5 || state.TickCount - _struckAt < 8) break;
                 (_ride, _mounts, _wished) = (Ride.On, false, 0);
                 break;
             case Ride.On when _mounts:
