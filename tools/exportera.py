@@ -3,6 +3,8 @@ Exporterar spelet till Windows, Mac och Linux med Godot.
 
     python tools/exportera.py                # alla tre
     python tools/exportera.py windows        # bara Windows
+    python tools/exportera.py android        # till en surfplatta (docs/installera.md); aldrig med om man inte ber om den
+    python tools/exportera.py emulator       # samma, till en Android-emulator på en vanlig dator
 
 Paketen hamnar i bygge/ med versionen i namnet: Hallonkriget-0.9.0-windows.zip, -mac.zip och -linux.tar.gz. Mac-programmet
 måste signeras på en Mac innan det går att starta på alla, så på en annan dator heter det -mac-osignerad.zip.
@@ -14,16 +16,24 @@ Spelet packar upp den till användarmappen vid start, se game/View/GameFiles.cs.
 Handboken (docs/handbok) läggs bredvid programmet i paketen för Windows och Linux. Till Mac kommer den med utgåvan
 (tools/utgava.py). Är den äldre än speldatan säger exporten till: bygg om den med tools/handbok.py och checka in den.
 
+Till Android blir det en apk, Hallonkriget-0.9.0-android.apk. Den ska vara signerad med en nyckel, och finns ingen i
+GODOT_ANDROID_KEYSTORE_RELEASE_PATH (med _USER och _PASSWORD) görs en ny för varje bygge och kastas sedan. Android byter bara ut
+ett program mot ett med samma nyckel, så den som har en äldre apk måste ta bort den först. Kräver Java och Androids byggverktyg:
+ANDROID_HOME är mappen med platform-tools och build-tools.
+
 Kräver Godot 4.4.1 .NET och dess exportmallar (Editor > Hantera exportmallar). GODOT pekar ut Godot
 om den inte ligger på standardplatsen. I GitHub Actions görs allt detta av .github/workflows/export.yml.
 """
 import io
 import json
 import os
+import re
+import secrets
 import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -42,8 +52,11 @@ TARGETS = {
     "mac": ("macOS", OUT / "mac" / "Hallonkriget.zip"),
     "linux": ("Linux", OUT / "linux" / "Hallonkriget.x86_64"),
 }
+# Surfplattan är ett prov och ingår inte i en utgåva, så den görs bara när någon ber om den.
+PRESETS = ROOT / "game" / "export_presets.cfg"
+TABLETS = {"android": "arm64-v8a", "emulator": "x86_64"}
 # Så stora paketen får bli, i MB. De var 160-207 den 24 december 2026; det som gör dem större än så här ska vara menat.
-LARGEST = {"windows": 200, "mac": 250, "linux": 200}
+LARGEST = {"windows": 200, "mac": 250, "linux": 200, "android": 200, "emulator": 200}
 START = {
     "windows": "Dubbelklicka på Hallonkriget.exe. Alla filer i mappen behövs, så packa upp allt först.\n"
                "Säger Windows att det skyddade datorn: välj Mer information och sedan Kör ändå.",
@@ -86,6 +99,83 @@ def export(target: str) -> bool:
     if size > LARGEST[target]:
         print(f"::warning::{packed.name} är {size} MB och ska vara högst {LARGEST[target]} (docs/beslut.md, Prestanda). Är nya bilder packade och ligger inget extra i paketet?", flush=True)
     return True
+
+
+def export_tablet(target: str) -> bool:
+    """En apk för processorn i TABLETS. Den ligger färdig i bygge/, en enda fil."""
+    cpu = TABLETS[target]
+    sdk = os.environ.get("ANDROID_HOME", "")
+    if not (Path(sdk) / "build-tools").is_dir():
+        print("  Android: ANDROID_HOME ska vara mappen med Androids byggverktyg (platform-tools och build-tools).")
+        return False
+    out = OUT / f"Hallonkriget-{version()}-{target}.apk"
+    out.parent.mkdir(exist_ok=True)
+    out.unlink(missing_ok=True)
+    print(f"Exporterar Android ({cpu}) ...", flush=True)
+    before = PRESETS.read_text(encoding="utf-8")
+    # Mallen är plattans. Emulatorn har en annan processor.
+    for known in TABLETS.values():
+        assert f"architectures/{known}=" in before
+    presets = re.sub(r"architectures/(\S+?)=\w+", lambda m: f"architectures/{m[1]}={'true' if m[1] == cpu else 'false'}", before)
+    with tempfile.TemporaryDirectory() as room:
+        env = os.environ | signing_key(Path(room))
+        if sys.platform == "linux":
+            # Godot läser var Java och byggverktygen ligger ur redigerarens inställningar, och en ny inställningsfil får dem härifrån.
+            java = os.environ.get("JAVA_HOME") or str(Path(os.path.realpath(shutil.which("java") or "")).parent.parent)
+            env |= {"XDG_CONFIG_HOME": room, "ANDROID_HOME": sdk, "JAVA_HOME": java}
+        try:
+            PRESETS.write_text(presets, encoding="utf-8")
+            (PACKED_DATA / "licenser.json").write_text(json.dumps({"licenser": licences()}, ensure_ascii=False), encoding="utf-8")
+            result = subprocess.run([GODOT, "--headless", "--path", str(ROOT / "game"), "--export-release", "Android", str(out)],
+                                    env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        finally:
+            PRESETS.write_text(before, encoding="utf-8")
+            (PACKED_DATA / "licenser.json").unlink(missing_ok=True)
+    said = result.stdout + result.stderr
+    # Går inte C#-koden att bygga säger Godot det, och skriver ändå en apk som ser hel ut.
+    missing = "ingen fil skrevs" if not out.exists() else check_tablet(out, cpu, Path(sdk))
+    if missing:
+        tail = "\n".join(said.splitlines()[-15:])
+        print(f"  Android är inte helt: {missing}. Godot sade:\n{tail}")
+        out.unlink(missing_ok=True)
+        return False
+    for useless in out.parent.glob(out.name + ".idsig"):
+        useless.unlink()
+    size = out.stat().st_size // (1024 * 1024)
+    print(f"  {out} ({size} MB)")
+    if size > LARGEST[target]:
+        print(f"::warning::{out.name} är {size} MB och ska vara högst {LARGEST[target]} (docs/beslut.md, Prestanda).", flush=True)
+    return True
+
+
+def signing_key(room: Path) -> dict[str, str]:
+    """Nyckeln som apk:n signeras med: den som någon har gett, eller en ny som ligger i room och försvinner med den."""
+    name = "GODOT_ANDROID_KEYSTORE_RELEASE_"
+    if os.environ.get(name + "PATH"):
+        return {}
+    key, word = room / "nyckel.keystore", secrets.token_urlsafe(16)
+    subprocess.run(["keytool", "-genkeypair", "-keystore", str(key), "-alias", "hallonkriget", "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
+                    "-storepass", word, "-keypass", word, "-dname", "CN=Hallonkriget"], check=True, capture_output=True)
+    return {name + "PATH": str(key), name + "USER": "hallonkriget", name + "PASSWORD": word}
+
+
+def check_tablet(out: Path, cpu: str, sdk: Path) -> str:
+    """Vad som saknas i apk:n, eller en tom text: Mono, spelets kod och speldatan ska vara med, för en enda processor."""
+    code = {"arm64-v8a": "arm64", "x86_64": "x86_64"}[cpu]
+    with zipfile.ZipFile(out) as apk:
+        names = set(apk.namelist())
+        wanted = [f"lib/{cpu}/{f}" for f in ("libgodot_android.so", "libmonosgen-2.0.so", "libSystem.Native.so")]
+        wanted += [f"assets/.godot/mono/publish/{code}/{f}" for f in ("System.Private.CoreLib.dll", "Hallonkriget.dll", "Hallonkriget.Sim.dll", "Hallonkriget.Net.dll", "Hallonkriget.runtimeconfig.json")]
+        wanted += [f"assets/data/{f}" for f in ("buildings.json", "maps/hemmanet.json", "licenser.json")]
+        for file in wanted:
+            if file not in names:
+                return f"{file} saknas"
+    if others := {n.split("/")[1] for n in names if n.startswith("lib/")} - {cpu}:
+        return f"den har också kod för {', '.join(sorted(others))}"
+    signer = max((sdk / "build-tools").glob("*/apksigner*"), default=None, key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])
+    if signer and subprocess.run([str(signer), "verify", str(out)], capture_output=True).returncode != 0:
+        return "signaturen gäller inte"
+    return ""
 
 
 def check(target: str, out: Path) -> str:
@@ -180,7 +270,7 @@ def main() -> int:
         shutil.rmtree(PACKED_DATA)
     shutil.copytree(ROOT / "data", PACKED_DATA, ignore=shutil.ignore_patterns("*.md"))
     try:
-        ok = all([export(t) for t in wanted])
+        ok = all([export_tablet(t) if t in TABLETS else export(t) for t in wanted])
     finally:
         shutil.rmtree(PACKED_DATA, ignore_errors=True)
     return 0 if ok else 1
