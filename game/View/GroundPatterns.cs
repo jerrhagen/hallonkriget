@@ -33,7 +33,9 @@ public static class GroundPatterns
     public static ShaderMaterial Material()
     {
         var shader = Pictures.Shader("mark");
-        if (Tablet.IsOn) shader = new Shader { Code = shader.Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\n#define STAPEL") };
+        // Samma fil med STAPEL påslaget. Den nya skuggaren har ingen egen plats, så det den tar in måste få hela sökvägen.
+        if (Tablet.IsOn)
+            shader = new Shader { Code = shader.Code.Replace("shader_type canvas_item;", "shader_type canvas_item;\n#define STAPEL").Replace("#include \"", "#include \"res://Shaders/") };
         var material = new ShaderMaterial { Shader = shader };
         if (Tablet.IsOn) material.SetShaderParameter("monster", _stack ??= Stack());
         else foreach (string name in Names) material.SetShaderParameter(name, Pictures.Get(PathOf(name)));
