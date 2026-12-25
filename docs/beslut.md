@@ -63,6 +63,16 @@ Allt som har byggts sedan F11 har fått ljud, eller ett skäl till att det är t
 - **Sammansatta ljud.** Mattpiskan är en käpp genom luften och ett slag på en madrass. Ångpiskan är ett ånglok i sakta mak med pustarna kortade. Vedkatapulten är trä, en duns och en kvist genom luften. Raset är en stubbe som knäcks och stockar som faller. Spaden är en kolskyffel i en smedja. Mejeribilen är en lastbilsmotor och grytor som kannor.
 - **Licenserna** är som i F11. CC BY 4.0 är tillåtet men används inte än. Ligger bara ett stycke av originalet i repot står sekunderna i `KALLOR.md`.
 
+## Arons beslut 25 december 2026: foten har inget tak, och dörrar och fönster ses över (F35)
+
+Aron såg fyra varianter av husens fot bredvid varandra (utan tak, högst en tredjedel av väggen, halva, två tredjedelar) och skrev: "Utan tak blir nog bra, kör enligt din rekommendation." Det gäller nu:
+
+- **Foten har inget tak.** Huset står vågrätt på den högsta punkten under sig och grävs aldrig ner i backen. Då möter trä aldrig jord, och gräset kan aldrig skymma en dörr. Lite löjligt höga grunder hör till stilen, med Arons ord.
+- **Kvar från undersökningen:** boden, kvarnen och mjölkpallen står på stolpstenar i stället för en hel mur, och farstutrappan är så lång som foten kräver.
+- **Öppna bodar ska gå att nå.** Aron om vedboden vid ett berg: "där går det ju knappt att komma till timret med en så hög grund?" En bod som är öppen framåt och där någon arbetar i öppningen (vedboden, svinstian och liknande) står med öppningen i marknivå, och höjdskillnaden tas på de andra sidorna.
+
+Aron såg också fel i hur husens delar ligger på varandra: "det finns dörrar och fönster som överlappar på fel sätt på vissa av husen, kanske en session kan se över alla byggnader för att det inte ska vara fönster utanpå öppna dörrar, dörrar utanpå tak etc?" Det är steg F35: alla hus i båda lägren, i alla utföranden, med dörrarna öppna och stängda.
+
 ## Arons synpunkter 25 december 2026: det som rör sig (F33, F34), fåglarna och foten
 
 Aron såg de tretton filmerna med ljud och skrev att ljuden är bra, och att det han störde sig på mest var sådant som syns:
