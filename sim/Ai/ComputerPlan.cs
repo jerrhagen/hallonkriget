@@ -19,10 +19,11 @@ namespace Hallonkriget.Sim.Ai;
 /// SquadLeast är det minsta: däremellan rustar den en mer än grannen har soldater och rekryter.
 /// WorriedPercent och DesperatePercent: så stor del av tiden får en granne ha hållit snåret innan den skickar fler än vakten, och
 /// innan alla går, också de som är för få. Noll är att alla aldrig går: då är snåret inte värt hela gården.
+/// GuardWait: så länge efter sin sista burk sylt ställer den ut vakten, om den inte anfaller först och ingen annan har rört snåret.
 /// Reserve: grupper som stannar hemma. Columns: gruppernas bredd.
 /// </summary>
 public sealed record DifficultyPlan(int StepTicks, int AttackAt, bool Attacks, int Reserve, int Columns,
-    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int SquadLeast, int Squad, int SquadBehind, int WorriedPercent, int DesperatePercent)
+    int NotBefore, int Wave, int Sites, int Carriers, int Steps, int AgainAt, int EdgePercent, int WarSites, int CarriersTorpet, int AttacksAfter, int Guard, int SquadLeast, int Squad, int SquadBehind, int WorriedPercent, int DesperatePercent, int GuardWait)
 {
     /// <summary>Den första truppen mot en granne som har så många soldater och rekryter.</summary>
     public int SquadFor(bool behind, int arms) => IntMath.Max(SquadLeast, IntMath.Min(arms + 1, behind ? SquadBehind : Squad));
@@ -121,7 +122,8 @@ public sealed class ComputerPlan
             int Int(string property) => e.GetProperty(property).GetInt32();
             return new DifficultyPlan(Int("step_seconds") * GameState.TicksPerSecond, Int("attack_at"), e.GetProperty("attacks").GetBoolean(),
                 Int("reserve"), Int("columns"), Int("not_before_minute") * 60 * GameState.TicksPerSecond, Int("wave"), Int("sites"), Int("carriers"), Int("steps"), Int("again_at"), Int("edge_percent"), Int("war_sites"), Int("carriers_torpet"),
-                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("squad_least"), Int("squad"), Int("squad_behind"), Int("worried_percent"), Int("desperate_percent"));
+                (e.TryGetProperty("attacks_after_minute", out var after) ? after.GetInt32() : 0) * 60 * GameState.TicksPerSecond, Int("guard"), Int("squad_least"), Int("squad"), Int("squad_behind"), Int("worried_percent"), Int("desperate_percent"),
+                (e.TryGetProperty("guard_wait_minutes", out var wait) ? wait.GetInt32() : 0) * 60 * GameState.TicksPerSecond);
         }
 
         int Building(string id)
@@ -251,6 +253,7 @@ public sealed class ComputerPlan
             h.Add(d.SquadBehind);
             h.Add(d.WorriedPercent);
             h.Add(d.DesperatePercent);
+            h.Add(d.GuardWait);
         }
         h.Add(Laborers);
         h.Add(Servers);
