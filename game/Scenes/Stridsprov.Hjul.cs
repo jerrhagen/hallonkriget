@@ -17,6 +17,7 @@ namespace Hallonkriget.Game;
 ///     --visa=hjul_piska      ångpiskan, och vedkatapulten efter
 ///     --visa=hjul_backe      traktorn, skrindan och två cyklar upp och ner för den brantaste backen på grannarna
 ///     --visa=hjul_vander     Storgårdens ekipage fram och tillbaka: vändningen (hjul_vander_torpet: Torpets)
+///     --visa=hjul_lodrat     alla fem rakt mot kameran och rakt bort från den: spåren ska ligga under hjulen
 ///     --visa=hjul_marsch     trettio man med räfsa över ängen, för det nedtrampade gräset
 ///
 /// --jamnhet=30 kör så många sekunder och säger hur jämnt var och en rullade i bild: hur mycket riktningen och farten som mest ändrades
@@ -50,6 +51,11 @@ public partial class Stridsprov
                 break;
             case "hjul_vander": Turnabout(1, "traktorn", "hoskrindan", "cykelkaren"); break;
             case "hjul_vander_torpet": Turnabout(0, "angpiskan", "vedkatapulten"); break;
+            case "hjul_lodrat":
+                // Alla på samma sida, annars börjar de slåss
+                string[] five = { "traktorn", "hoskrindan", "angpiskan", "vedkatapulten", "cykelkaren" };
+                for (int i = 0; i < five.Length; i++) Round(0, five[i], 1, 1, (i * 2 - 4, -3), (i * 2 - 4, 3), (i * 2 - 4, -3));
+                break;
             default: Round(0, "rafsbrigaden", 30, 6, (-8, 2), bend); break;
         }
         return true;
