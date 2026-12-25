@@ -138,7 +138,7 @@ public partial class Stridsprov
             {
                 int wide = far ? 3 : 1;
                 bool side = _act % 2 == 0;
-                Pair(act, At(0, 0), At(wide, side ? 0 : wide), side ? East : SouthEast, wins, answers: !far);
+                Pair(act, At(0, 0), At(wide, side ? 0 : wide), side ? East : SouthEast, wins, answers: !far && act.Unit != "honschocktruppen");
                 _aimed = false;
             }
             else
