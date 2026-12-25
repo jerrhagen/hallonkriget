@@ -203,11 +203,13 @@ public partial class HouseLife : Node2D
         _clock += seconds;
         float wind = Wind.At(_corner);
         _doorLeft = Mathf.Max(0, _doorLeft - seconds);
+        bool wasOpen = _open > 0;
         _open = _held ?? Mathf.MoveToward(_open, _doorLeft > 0.25f ? 1 : 0, seconds * 5);
         foreach (var p in _parts)
             p.Advance(seconds, _clock, p.Spec.When switch { "arbete" => working, "eld" => fire, _ => true }, _open, wind);
-        foreach (var (node, bit) in _before)
-            if (bit < 0) node.Visible = _open > 0;
+        if (_open > 0 != wasOpen)
+            foreach (var (node, bit) in _before)
+                if (bit < 0) node.Visible = _open > 0;
         _doorway?.Rest();
         foreach (var s in _swarms) s.Advance(seconds, !_taken);
         if (_spider is not null) _spider.Scale = new Vector2(_spider.Scale.X, _spider.Scale.X * (0.75f + 0.45f * Mathf.Sin(_clock * 0.31f)));

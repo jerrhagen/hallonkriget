@@ -10,8 +10,7 @@ Alla 37 hus i båda lägren och alla utseenden (146 bilder) är genomgångna, st
 - **Öppna portblad ritades före fönstren bredvid**, så att fönstret låg på bladet: Ladugården, Bryggstugan, Uppfinnarverkstan och Logen. Bladen ritas nu sist på väggen.
 - **Saker vid väggen ställdes vid övervåningens fot** i ett av utseendena på Boden och Kvarnen och svävade.
 - **Uppdelningen i hus, saker och mark (F32) hade kastat om några drag.** Kökets tallrik och syltburkar låg bakom disken, och sågklingan bakom bänken i Sågbodens stomme. Dragen är nu numrerade, så att det inte kan hända igen.
-- **Den som gick in gick utanpå dörrposten** och tonade bort. Nu går hen in bakom posterna och in i mörkret, och kommer ut samma väg. Slakteriets korvställning sorteras bland folket, så att den som ska till dörren går bakom den.
-
+- **Den som gick in gick utanpå dörrposten** och tonade bort. Nu går hen in bakom dörrposterna och in i mörkret, och kommer ut samma väg. Slakteriets korvställning sorteras bland folket, så att den som ska till dörren går bakom den.
 - **Fönstrens ruta gick upp under takfoten** på Åkern, Bagarstugan, Lillstugan, Stickstugan och Stugan, så att de lyste på taket om natten och luckorna låg på det när huset var taget. Rutan är nu det av fönstret som syns.
 
 Fyra saker som låg fel var för sig: Maskinhallens avgaser kom ur väggen och kommer nu ur taket, Lanthandelns lilla dörr för pysslingar svävade i den stora dörrens öppning, kastarmen på Uppfinnarverkstan stod ovanpå taket i stället för i hålet, och Mangårdsbyggnadens stallykta hängde utanpå balkongen och hänger nu under den.

@@ -174,9 +174,14 @@ public partial class HousePart : Node2D
     public void Advance(float seconds, float clock, bool on, float open, float wind)
     {
         if (_spec.IsSoft) return;
+        if (_behind is null)
+        {
+            Move(seconds, clock, on, open, wind);
+            return;
+        }
         var before = Transform;
         Move(seconds, clock, on, open, wind);
-        if (_behind is not null && Transform != before) TellPlace();
+        if (Transform != before) TellPlace();
     }
 
     private void Move(float seconds, float clock, bool on, float open, float wind)
