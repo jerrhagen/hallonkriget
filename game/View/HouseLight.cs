@@ -5,11 +5,16 @@ namespace Hallonkriget.Game.View;
 
 /// <summary>
 /// Ljuset i ett hus när det skymmer: fönstren som tänds ett och ett, lyktan som hängs ut vid dörren, och skenet från dem på
-/// marken framför. Alla går inte och lägger sig samtidigt, och i några fönster lyser det hela natten. Ett taget hus är släckt.
+/// marken framför. Det är fotogen som brinner, så lågan rör sig lite hela tiden, var och en för sig. Alla går inte och lägger sig
+/// samtidigt: veken skruvas ner en stund innan det blir mörkt, och i några fönster lyser det hela natten. Ett taget hus är släckt.
 /// </summary>
 public sealed class HouseLight
 {
     private const int Most = 10;
+
+    /// <summary>Så många fönster av hundra lyser hela natten, och så länge är veken nerskruvad innan det släcks: timmar och hur mycket som är kvar.</summary>
+    private const int Awake = 24;
+    private const float Turned = 0.13f, Low = 0.42f;
 
     /// <summary>Materialet för husets bild. Eget för varje hus, eftersom olika fönster är tända.</summary>
     public ShaderMaterial Material { get; } = new() { Shader = Pictures.Shader("hus") };
@@ -26,6 +31,9 @@ public sealed class HouseLight
     private readonly Vector2 _corner;
     private readonly float _foot;
     private readonly Vector2? _hook;
+    private readonly Vector2 _hangs;
+    private readonly Vector2[] _panes;
+    private readonly float _flame;
     private readonly Sprite2D? _lamp;
     private float _hung;
     private bool _dark = true, _settled;
@@ -38,13 +46,21 @@ public sealed class HouseLight
         var random = new TileRandom(seed, 7, 1958);
         float height = art.Look.Size.Y;
         var windows = new System.Collections.Generic.List<Rect2>();
-        foreach (var shape in art.Shapes) windows.AddRange(shape.Windows);
-        if (windows.Count > Most) windows.RemoveRange(Most, windows.Count - Most);
-        _windows = windows.ToArray();
+        var panes = new System.Collections.Generic.List<Vector2>();
+        foreach (var shape in art.Shapes)
+            foreach (var w in shape.Windows)
+            {
+                if (windows.Count == Most) break;
+                windows.Add(w);
+                panes.Add(corner + stand.Seen(shape.Bit, w.GetCenter()));
+            }
+        (_windows, _panes) = (windows.ToArray(), panes.ToArray());
         _lit = new float[_windows.Length];
-        _habits = Array.ConvertAll(_windows, _ => (random.Range(0.20f, 0.62f), random.Chance(0.35f) ? 99 : random.Range(22.4f, 25.2f)));
+        _habits = Array.ConvertAll(_windows, _ => (random.Range(0.20f, 0.62f), random.Chance(Awake / 100f) ? 99 : random.Range(22.4f, 25.2f)));
         _lampAt = random.Range(0.28f, 0.60f);
+        _flame = random.Range(0, 60);
         Material.SetShaderParameter("antal", _windows.Length);
+        Material.SetShaderParameter("laga", _flame);
         var rects = new Vector4[Most];
         for (int i = 0; i < _windows.Length; i++)
         {
@@ -56,6 +72,7 @@ public sealed class HouseLight
         if (HookOf(art) is not { } on) return;
         _hook = on.At;
         var hook = stand.Seen(on.Bit, on.At);
+        _hangs = corner + hook + new Vector2(0, 10);
         if (Array.Exists(art.Parts, p => p.Name == "lykta"))
         {
             // Kaffebordets lykta är en del av bilden och lyser där den hänger
@@ -95,8 +112,8 @@ public sealed class HouseLight
         _dark = true;
         for (int i = 0; i < _lit.Length; i++)
         {
-            bool on = dark > _habits[i].Dusk && hour < _habits[i].Bed;
-            float now = Mathf.MoveToward(_lit[i], on ? 1 : 0, seconds * 1.6f);
+            float on = dark <= _habits[i].Dusk || hour >= _habits[i].Bed ? 0 : hour >= _habits[i].Bed - Turned ? Low : 1;
+            float now = Mathf.MoveToward(_lit[i], on, seconds * (on == Low ? 0.7f : 1.6f));
             changed |= now != _lit[i];
             _lit[i] = now;
             _dark &= now <= 0;
@@ -119,6 +136,25 @@ public sealed class HouseLight
     /// <summary>Nästa gång är ljuset som det ska med en gång: huset har inte synts på en stund.</summary>
     public void Settle() => _settled = false;
 
+    // ---- Lågan ----
+
+    /// <summary>
+    /// Hur starkt en fotogenlåga brinner just nu, från ungefär 0,75 till 1: den andas långsamt, darrar lite, och då och då drar det i den.
+    /// Samma formel som laga_nu i hus.gdshader, så att rutan och skenet på marken följs åt.
+    /// </summary>
+    private static float Flame(float phase)
+    {
+        float t = Wind.Time, draught = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(t * 0.43f + phase * 3.1f), 10);
+        return 0.955f + 0.03f * Mathf.Sin(t * 1.7f + phase) + (0.012f + 0.075f * draught) * Mathf.Sin(t * 9.1f + 1.5f * Mathf.Sin(t * 2.3f + phase)) - 0.08f * draught;
+    }
+
+    /// <summary>Lyktans låga i bilden, och hur långt den har tänts. Lit är 0 när det inte finns någon.</summary>
+    public (Vector2 At, float Lit) Lamp => (_hangs, _hook is null ? 0 : _hung);
+
+    /// <summary>Fönstren: mitten av rutan i bilden, och hur tänt det är.</summary>
+    public int Panes => _panes.Length;
+    public (Vector2 At, float Lit) Pane(int i) => (_panes[i], _lit[i]);
+
     /// <summary>Skenet på marken, i ljuskartans gröna kanal.</summary>
     public void AddPools(Stamps pools)
     {
@@ -127,8 +163,8 @@ public sealed class HouseLight
             if (_lit[i] > 0)
             {
                 var w = _windows[i];
-                pools.Add(_corner + new Vector2(w.GetCenter().X, -_foot + 34), new Vector2(118, 104), new Color(0.62f * _lit[i], 0, 0));
+                pools.Add(_corner + new Vector2(w.GetCenter().X, -_foot + 34), new Vector2(118, 104), new Color(0.62f * _lit[i] * Flame(_flame + i * 2.4f), 0, 0));
             }
-        if (_hung > 0 && _hook is { } hook) pools.Add(_corner + new Vector2(hook.X, Mathf.Max(-_foot, hook.Y) + 14), new Vector2(300, 250), new Color(0.95f * _hung, 0, 0));
+        if (_hung > 0 && _hook is { } hook) pools.Add(_corner + new Vector2(hook.X, Mathf.Max(-_foot, hook.Y) + 14), new Vector2(300, 250), new Color(0.95f * _hung * Flame(_flame - 5), 0, 0));
     }
 }
