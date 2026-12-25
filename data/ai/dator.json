@@ -22,7 +22,7 @@
     { "unit": "rafsbrigaden", "max": 10 }
   ],
   "servers": 2,
-  "thicket": { "relief_percent": 50, "against_percent": 130, "most_percent": 120 },
+  "thicket": { "relief_percent": 50, "against_percent": 130, "most_percent": 200 },
   "gravel": { "from": 16, "keep": 8, "traffic": 20 },
   "house": "boden",
   "first": ["fiskare", "mjolnare", "bagare", "bonde", "vattenbarare"],
