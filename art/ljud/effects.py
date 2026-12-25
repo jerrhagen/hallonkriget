@@ -658,3 +658,54 @@ def steg(rng, v):
     a = gap("grussteg", (1.45, 3.75, 6.05)[v], SR, .15)
     b = gap("grussteg", a + 1.15, SR, .15)
     return clip("grussteg", a, b, SR, hp=260, clean=9, fade_in=.03, fade_out=.1)
+
+
+# ---- Vädret och papperet ----
+
+def aska(rng, v):
+    """
+    Åskan, från den närmaste till den längst bort. Den nära knäcker till, och sedan rullar det bort över skogen. De andra är bara muller.
+    Rullandet är stockar och stenblock som faller, i en tiondel till en tredjedel av farten: då är varje stock ett eget dån.
+    """
+    secs, dark, first = ((6.5, 900, .0), (7.0, 380, .35), (7.5, 210, .7))[v]
+    out = silence(secs)
+    a = hit("hagelbossa", .22, SR)
+    blow = unit(clip("hagelbossa", a, a + 1.3, SR, hp=30, lp=(1500, 700, 400)[v], fade_in=(.002, .05, .1)[v], fade_out=.7, speed=(.30, .22, .20)[v]))
+    mix_in(out, blow, first, SR, (1, .7, .45)[v])
+    if v == 0:
+        # Sprickan innan dånet: torrt trä som ger sig, i halva farten
+        mix_in(out, unit(clip("stam", .55, 1.5, SR, hp=250, lp=3200, fade_in=.002, fade_out=.5, speed=.55)), 0, SR, .30)
+    for at, level, speed in ((.25, .85, .30), (1.1, 1.0, .22), (2.3, .75, .26), (3.4, .5, .19)):
+        rolling = unit(clip("stock", rng.uniform(0, .5), 2.3, SR, hp=30, lp=dark, fade_in=.25, fade_out=.6, speed=speed * (1, .9, .85)[v]))
+        mix_in(out, rolling, first + at + rng.uniform(-.1, .1), SR, level * (.55, .8, .8)[v])
+    for at, near in ((.7, 4.85), (1.9, 8.1), (3.1, 12.7)):
+        s = hit("stenfall", near, SR)
+        mix_in(out, unit(clip("stenfall", s, s + .7, SR, hp=30, lp=dark, fade_in=.04, fade_out=.4, speed=.17)), first + at, SR, (.5, .55, .4)[v])
+    out = lowpass(out, (2600, 700, 330)[v], SR, 1)
+    t = np.arange(len(out)) / SR
+    # En telefon kan inte spela det lägsta. Därför ligger det mesta mellan 80 och 250 Hz.
+    out = lifted(out, 80, 260, (1.5, 2.0, 2.2)[v]) * np.minimum(1, np.maximum(0, secs - t) / 2.6) ** 1.5
+    return fade(room(out, SR, 2.6, (.35, .55, .75)[v], rng, bright=(1500, 700, 400)[v], stereo=False)[:len(out)], SR, (.002, .15, .3)[v], .5)
+
+
+def blad(rng, v):
+    """En sida i bilderboken: papperet stryker mot nästa sida, lyfter och lägger sig. Torrt gräs i högre fart låter som papper."""
+    a, b = ((1.45, 1.97), (2.85, 3.4), (6.45, 7.0))[v]
+    out = silence(.46)
+    sweep = clip("gras", a, b, SR, hp=900, lp=5000, clean=9, fade_in=.10, fade_out=.16, speed=1.4)
+    mix_in(out, unit(sweep), 0, SR, .8)
+    whizz = clip("kvist", (3.77, 4.77, 6.63)[v], (4.06, 5.06, 6.92)[v], SR, hp=300, lp=3500, fade_in=.05, fade_out=.12, speed=1.15)
+    mix_in(out, unit(whizz), .05, SR, .28)
+    s = hit("smull", (.03, .24, .4)[v], SR, .06)
+    mix_in(out, unit(decay(clip("smull", s, s + .12, SR, hp=700, lp=7000, fade_in=.001, fade_out=.05, speed=.9), .03)), .29, SR, .22)
+    return dry(fade(out, SR, .01, .08), rng, .06)
+
+
+def papper(rng, v):
+    """Ett papper som läggs på bordet: det rasslar till, och luften under det går ut mot träet."""
+    out = silence(.40)
+    a = (3.05, 6.75)[v]
+    mix_in(out, unit(clip("gras", a, a + .42, SR, hp=1000, lp=5000, clean=9, fade_in=.03, fade_out=.12, speed=1.5)), 0, SR, .5)
+    d = hit("duns_2", .47, SR)
+    mix_in(out, unit(lifted(clip("duns_2", d, d + .22, SR, hp=160, lp=2600, fade_in=.003, fade_out=.14, speed=(1.35, 1.5)[v]), 300, 1600, 1.5)), .15, SR, .6)
+    return dry(fade(out, SR, .008, .08), rng, .08)

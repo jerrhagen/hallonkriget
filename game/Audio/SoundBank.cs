@@ -23,6 +23,7 @@ public sealed class SoundBank
         "traff", "parad", "lock", "tung", "piska", "agg", "fallan", "vedtra", "slangbella", "katapult", "salthagel", "vas", "suck", "cykelklocka", "cykelstod", "rafsa_ur",
         "traktor", "angmaskin", "skrinda", "bil",
         "kyrkklocka", "kaffepanna", "vallingklocka", "snarklocka", "snarklocka_granne", "tick",
+        "aska", "blad", "papper",
     };
 
     private readonly Dictionary<string, AudioStream[]> _effects = new();
@@ -58,6 +59,9 @@ public sealed class SoundBank
         _last[name] = i;
         return variants[i];
     }
+
+    /// <summary>En bestämd variant, eller den sista som finns. Null om ljudet saknas.</summary>
+    public AudioStream? Variant(string name, int i) => _effects.TryGetValue(name, out var variants) ? variants[Math.Min(i, variants.Length - 1)] : null;
 
     /// <summary>En röst säger allt den kan, i slumpad ordning, innan den säger något igen, och aldrig samma sak två gånger i rad.</summary>
     public AudioStream? PickFresh(string name)

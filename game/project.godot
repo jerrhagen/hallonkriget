@@ -97,6 +97,10 @@ dag_lampa={
 "type": "vec4",
 "value": Vector4(1.25, 1.02, 0.66, 0)
 }
+dag_blixt={
+"type": "float",
+"value": 0.0
+}
 kastkarta={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 1)

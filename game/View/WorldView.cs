@@ -52,6 +52,9 @@ public partial class WorldView : Node2D
     private Rect2 _view;
     private CanvasModulate _tone = null!;
     private Rain _rain = null!;
+    private Rainbow _rainbow = null!;
+    private Moths _moths = null!;
+    private Fish _fish = null!;
     private LightMap _light = null!;
 
     /// <summary>Vinden, dörrarna, byggarna på taket, stigen under fötterna och småkrypen.</summary>
@@ -200,7 +203,10 @@ public partial class WorldView : Node2D
         _relief.FollowChildrenOf(_flat);
         _relief.FollowChildrenOf(_trapLayer);
         AddChild(Effects = new Effects(marks));
+        AddChild(_fish = new Fish(this));
+        AddChild(_moths = new Moths(this));
         AddChild(_rain = new Rain());
+        AddChild(_rainbow = new Rainbow());
         _outside.Clear();
         _undergrowth = new Undergrowth(map, StandingAt);
         marks.AddSibling(_undergrowth.Laid);
@@ -255,7 +261,7 @@ public partial class WorldView : Node2D
         }
         bool ticked = _ground.Busy = _tickedNow;
         _tickedNow = false;
-        Daylight.Follow(_match);
+        Daylight.Follow(_match, delta);
         if (_tone.Color != Daylight.Things) _tone.Color = Daylight.Things;
         float alpha = Mathf.Clamp(_match.Alpha, 0, 1);
         float seconds = Mathf.Min((float)delta, 0.25f) * _match.Speed;
@@ -273,6 +279,7 @@ public partial class WorldView : Node2D
         _view = near;
         Life.Advance(seconds, view, zoom);
         _rain.Advance(seconds, GetViewportRect().Size, view.GetCenter(), zoom);
+        _rainbow.Show(GetViewportRect().Size, view.GetCenter(), zoom);
         _undergrowth.Advance(seconds);
         _clouds.Clear();
         _underfoot.Feet.Clear();
@@ -308,6 +315,8 @@ public partial class WorldView : Node2D
             }
             b.Animate(seconds, view);
         }
+        _fish.Advance(seconds, view, zoom);
+        _moths.Advance(seconds, view, zoom);
         foreach (var w in _walls) w.Advance(seconds);
         AdvanceTrees(seconds);
         Effects.SetClouds(_clouds);
