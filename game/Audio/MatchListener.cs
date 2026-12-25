@@ -93,7 +93,8 @@ public sealed class MatchListener
         if (!silent && church && !_church) Announced?.Invoke("kyrkklocka");
         if (!silent && coffee && !_break && HasCoffeeDrinkers(s)) Announced?.Invoke("kaffepanna");
         (_church, _break) = (church, coffee);
-        int hour = GameClock.Hour(s.Clock);
+        // Tuppen gal i gryningen, också när dygnet går fortare än matchen i en film.
+        int hour = View.Daylight.Pace == 1 ? GameClock.Hour(s.Clock) : (int)View.Daylight.Hour;
         if (!silent && hour != _hour && hour == CockcrowHour && HasHens(s)) Announced?.Invoke("tupp");
         _hour = hour;
         if (_advisor.Update(s) is { Warning: not null } && !silent) Announced?.Invoke("varning");

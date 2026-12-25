@@ -13,14 +13,20 @@ namespace Hallonkriget.Game.View;
 /// </summary>
 public static class Weather
 {
-    /// <summary>Hur det är just nu: hur mycket moln (0–1), hur det regnar (0–1) och hur blöt marken är (0–1).</summary>
-    public readonly record struct Sky(float Clouds, float Rain, float Wet);
+    /// <summary>
+    /// Hur det är just nu: hur mycket moln (0–1), hur det regnar (0–1), hur blöt marken är (0–1) och hur nära regnet är (0–1).
+    /// Near stiger innan de första dropparna och är 1 så länge det regnar. Den syns inte: det är den fåglarna känner av.
+    /// </summary>
+    public readonly record struct Sky(float Clouds, float Rain, float Wet, float Near = 0);
 
     /// <summary>Så ofta kommer en skur, i dagar av hundra.</summary>
     private const int RainyDays = 55;
 
-    /// <summary>Timmar: molnen drar ihop sig innan, regnet tilltar och avtar, och marken torkar efteråt.</summary>
-    private const float Gathers = 1.1f, Swells = 0.35f, Clears = 0.9f, Dries = 3.4f;
+    /// <summary>
+    /// Timmar: molnen drar ihop sig innan, regnet tilltar och avtar, och marken torkar efteråt. Det tystnar under timmen innan och
+    /// är tyst den sista biten.
+    /// </summary>
+    private const float Gathers = 1.1f, Swells = 0.35f, Clears = 0.9f, Dries = 3.4f, Hushes = 1.0f, Hushed = 0.35f;
 
     /// <summary>Klart väder, med några vita moln.</summary>
     public static readonly Sky Fair = new(0.32f, 0, 0);
@@ -38,7 +44,8 @@ public static class Weather
             float clouds = Mathf.SmoothStep(from - Gathers, from, t) * (1 - Mathf.SmoothStep(to, to + Clears, t));
             float rain = strength * Mathf.SmoothStep(from, from + Swells, t) * (1 - Mathf.SmoothStep(to - Swells, to, t));
             float wet = Mathf.SmoothStep(from, from + 3 * Swells, t) * (1 - Mathf.SmoothStep(to, to + Dries, t));
-            sky = new Sky(Mathf.Max(sky.Clouds, clouds), Mathf.Max(sky.Rain, rain), Mathf.Max(sky.Wet, wet));
+            float near = Mathf.SmoothStep(from - Hushes, from - Hushed, t) * (1 - Mathf.SmoothStep(to - Swells, to + Clears, t));
+            sky = new Sky(Mathf.Max(sky.Clouds, clouds), Mathf.Max(sky.Rain, rain), Mathf.Max(sky.Wet, wet), Mathf.Max(sky.Near, near));
         }
         return sky;
     }

@@ -2,6 +2,17 @@
 
 Beslut som tagits efter designdokumentet. Nyast överst.
 
+## 2026-12-25: Bakgrundsljudet följer dygnet och vädret (efter F31)
+
+Aron frågade om fågelkvittret är konstant: "Det borde variera lite med tid och väder, eller?" Styrkan varierade redan, men det var samma slinga från gryning till kväll. Nu byts innehållet:
+
+- **Gryningen** (halv fyra till halv åtta): alla fåglar på en gång, med koltrasten närmast och tranorna borta vid sjön. **Förmiddagen:** bofink, lövsångare, lärka och ringduva, en i taget. **Eftermiddagen** (från ett): vinden i löven, gräshoppor, en humla, en fluga och svalorna, medan fåglarna nästan är tysta. **Kvällen** (från sju): en ensam koltrast med tystnad mellan stroferna. **Natten** (från tio): syrsor, näktergalen en gång per varv, och nattskärran långt borta. Mot morgonen är också syrsorna nästan tysta.
+- **Regnet hörs innan det kommer.** Fåglarna tystnar och vinden tar i under timmen före de första dropparna, ungefär tjugo sekunder i vanlig fart. När det har slutat börjar koltrasten medan det ännu droppar. Vädret vet när skuren kommer (`Weather.Sky.Near`), så inget behöver gissas.
+- **Tre nya slingor** (`gryning`, `eftermiddag`, `skymning`), och förmiddagen och natten är glesare än förut. Gräshopporna har flyttat från vinden till eftermiddagen, för vinden går hela dygnet. Slingorna tonas över i varandra under en till tre timmar på spelets klocka och börjar på ett nytt ställe varje gång, så att två morgnar inte låter likadant. Det som inte hörs spelas inte alls.
+- **Göken** ropar på morgonen och framåt kvällen, inte mitt på dagen.
+- **Den som har valt dagsljus jämt** hör dagen gå mellan förmiddag och eftermiddag, men aldrig natten: den syns inte.
+- Tiderna och styrkorna står i `game/Audio/GameAudio.Dygnet.cs`, slingorna i `art/ljud/background.py`. `--dygnsfart=5` låter ljuset, vädret och bakgrundsljudet gå fem gånger så fort medan folket arbetar i sin vanliga takt.
+
 ## 2026-12-25: Ljudet i takt med rörelsen (efter F31)
 
 Aron ville se bilden till ljuden, och när hörprovet blev film syntes det att en del låg fel i tiden. Slagen i en strid satt redan i rätt bildruta. Det här gjorde det inte:
