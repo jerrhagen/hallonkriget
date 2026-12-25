@@ -234,15 +234,26 @@ public sealed partial class MapOverlay : Node2D
         if (Alarms.Danger(_hud, b) is not { } danger) return;
         float share = Mathf.Min(1, danger.Ticks / (float)danger.Limit);
         var box = new Rect2(b.Origin.X * T, b.Origin.Y * T, b.Def.Width * T, b.Def.Height * T).Grow(6);
-        var corners = OnGround(box);
-        var around = new[] { corners[0], corners[1], corners[2], corners[3], corners[0] };
-        DrawPolyline(around, new Color(Bad, 0.35f), Pen(3));
-        float left = share * (box.Size.X + box.Size.Y) * 2;
-        for (int i = 0; i < 4 && left > 0; i++)
+        // Ruta för ruta, så att ramen följer marken i en backe
+        var around = new List<Vector2>();
+        void Side(Vector2 from, Vector2 to, int tiles)
         {
-            float side = around[i].DistanceTo(around[i + 1]);
-            DrawLine(around[i], around[i].MoveToward(around[i + 1], left), Bad, Pen(4.5f));
-            left -= side;
+            for (int i = 0; i < tiles; i++) around.Add(Lay.Point(from.Lerp(to, i / (float)tiles)));
+        }
+        var (left, right) = (new Vector2(box.Position.X, box.End.Y), new Vector2(box.End.X, box.Position.Y));
+        Side(box.Position, right, b.Def.Width);
+        Side(right, box.End, b.Def.Height);
+        Side(box.End, left, b.Def.Width);
+        Side(left, box.Position, b.Def.Height);
+        around.Add(around[0]);
+        DrawPolyline(around.ToArray(), new Color(Bad, 0.35f), Pen(3));
+        float whole = 0;
+        for (int i = 0; i + 1 < around.Count; i++) whole += around[i].DistanceTo(around[i + 1]);
+        float rest = share * whole;
+        for (int i = 0; i + 1 < around.Count && rest > 0; i++)
+        {
+            DrawLine(around[i], around[i].MoveToward(around[i + 1], rest), Bad, Pen(4.5f));
+            rest -= around[i].DistanceTo(around[i + 1]);
         }
     }
 

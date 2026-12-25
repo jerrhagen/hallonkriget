@@ -23,7 +23,7 @@ namespace Hallonkriget.Game;
 /// --vyer=x,y,zoom;... är en bild per vy (rutor); med fler än en får filen ett nummer. --karta=slatten, --fro=1,
 /// --svarighet=latt|normal|svar, --vanta=90 bildrutor före första bilden, --valj=byggnadsnummer,
 /// --scen=bygge|rivning|ras spelar upp ett bygge, en rivning eller ett hus som någon bryter sig igenom vid Torpet (Filmscen.cs), --hastighet=2, --sekunder=20 avslutar efter så lång tid,
-/// --steg=12 tar så många bilder av bygget medan det går (--scen=bygge:smedjan --lutar=sidled|framat|bakat ställer det i en backe),
+/// --steg=12 tar så många bilder av bygget (eller scenen) medan det går, --lutar=sidled|framat|bakat ställer huset i en backe,
 /// --stigmatt skriver ut hur stor del av dem som går från stigruta till stigruta som också ritas på den målade stigen.
 /// Vyerna visas då lika länge var, och --folj låter i stället kameran glida från den första till den andra. För filmer: kör Godot med --write-movie fil.avi --fixed-fps 30.
 /// --strid=16 spelar vidare från --spola tills så många soldater slåss på nära håll och ställer kameran där (--vyer=0,0,1 ger då förskjutningen
@@ -213,7 +213,7 @@ public partial class Vyprov : Node2D
         _match.Update(delta);
         _slowestTick = Math.Max(_slowestTick, watch.Elapsed.TotalMilliseconds);
         if (_scene != "") Filmscen.Play(_match, _scene, _played, _camera, _world);
-        if (_steps > 0 && _screenshot != "" && Filmscen.Progress * _steps >= _stepsSeen && --_wait <= 0)
+        if (_steps > 0 && _screenshot != "" && (_scene.StartsWith("bygge") ? Filmscen.Progress : (float)(_played / _seconds)) * _steps >= _stepsSeen && --_wait <= 0)
         {
             GetViewport().GetTexture().GetImage().SavePng(_screenshot.Replace(".png", $"_{_stepsSeen:00}.png"));
             if (++_stepsSeen > _steps) GetTree().Quit();
