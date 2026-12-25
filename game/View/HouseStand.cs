@@ -136,8 +136,8 @@ public sealed class HouseStand
     // ---- Näten ----
 
     /// <summary>
-    /// Ger en nod sitt nät, som bara den har sedan. En gård har hundratals, och ligger de hos skräpsamlaren när spelet avslutas
-    /// kan motorn krascha i det sista. Därför släpper C# dem redan här.
+    /// Ger en nod sitt nät, som bara den har sedan. C# släpper det genast, så att nätet försvinner med noden och inte först när
+    /// skräpsamlaren går. En gård har hundratals.
     /// </summary>
     internal static void Give(MeshInstance2D node, Mesh? mesh)
     {
