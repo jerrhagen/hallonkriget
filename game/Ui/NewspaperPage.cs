@@ -17,6 +17,7 @@ public partial class NewspaperPage : Control
 
     private readonly string _mission;
     private readonly FrontPage _page;
+    private Control? _paper;
 
     // Spalterna: fotot och insändaren till vänster, notisen och vädret i mitten, annonserna till höger.
     private const float Left = 38, Right = 970, Top = 126, Bottom = 650;
@@ -48,9 +49,15 @@ public partial class NewspaperPage : Control
         float scale = Mathf.Min((window.Y - 24) / Sheet.Y, (window.X - 170) / Sheet.X);
         var sheet = new Control { Size = Sheet, Scale = Vector2.One * scale, MouseFilter = MouseFilterEnum.Ignore };
         sheet.Position = new Vector2(Mathf.Max(12, Mathf.Min((window.X - Sheet.X * scale) / 2, window.X - 158 - Sheet.X * scale)), (window.Y - Sheet.Y * scale) / 2);
-        AddChild(sheet);
+        AddChild(_paper = sheet);
         sheet.AddChild(Picture(HousePictures.For(this, "res://art/berattelse/tidning_ark.webp"), new Rect2(Vector2.Zero, Sheet)));
         Fill(sheet);
+    }
+
+    /// <summary>Den läggs på köksbordet när bladet före har vänts halvvägs.</summary>
+    public void Lay()
+    {
+        if (_paper is { } paper) PaperLay.On(paper, new Vector2(46, 90), -0.07f, wait: 0.12);
     }
 
     private static TextureRect Picture(Texture2D texture, Rect2 at) => new()
