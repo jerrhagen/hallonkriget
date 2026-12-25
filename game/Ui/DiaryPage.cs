@@ -50,7 +50,7 @@ public partial class DiaryPage : Control
     {
         AddChild(new TextureRect
         {
-            Texture = GD.Load<Texture2D>(Icons.Symbol("dagbok")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = CustomMinimumSize,
+            Texture = HousePictures.For(this, Icons.Symbol("dagbok")), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = CustomMinimumSize,
             MouseFilter = MouseFilterEnum.Ignore,
         });
         WriteStory();

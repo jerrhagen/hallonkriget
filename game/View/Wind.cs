@@ -57,7 +57,7 @@ public static class Wind
             : default;
         string key = $"{h.Bends}|{h.Pace}|{h.Leaves}";
         if (Plants.TryGetValue(key, out var known) && GodotObject.IsInstanceValid(known)) return known;
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>(h.Leaves > 0 ? "res://Shaders/vaxt_lov.gdshader" : "res://Shaders/vaxt.gdshader") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader(h.Leaves > 0 ? "vaxt_lov" : "vaxt") };
         material.SetShaderParameter("bojer", h.Bends);
         material.SetShaderParameter("takt", h.Pace);
         if (h.Leaves > 0) material.SetShaderParameter("lov", h.Leaves);
@@ -78,7 +78,7 @@ public static class Wind
     public static ShaderMaterial Sketched(ShaderMaterial plant)
     {
         if (Sketches.TryGetValue(plant, out var known) && GodotObject.IsInstanceValid(known)) return known;
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/vaxt_skiss.gdshader") };
+        var material = new ShaderMaterial { Shader = Pictures.Shader("vaxt_skiss") };
         foreach (string name in new[] { "bojer", "takt", "lov" })
             if (plant.GetShaderParameter(name) is { VariantType: not Variant.Type.Nil } value) material.SetShaderParameter(name, value);
         return Sketches[plant] = material;

@@ -188,8 +188,8 @@ public partial class MenuPicture : Node2D
     {
         var layer = new CanvasLayer { Name = "Papper", Layer = 1 };
         AddChild(layer);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/papper.gdshader") };
-        material.SetShaderParameter("paper_texture", GD.Load<Texture2D>("res://art/ui/papper.png"));
+        var material = new ShaderMaterial { Shader = Pictures.Shader("papper") };
+        material.SetShaderParameter("paper_texture", Pictures.Get("res://art/ui/papper.png"));
         var rect = new ColorRect { Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(rect);

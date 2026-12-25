@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using Hallonkriget.Game.View;
 
 namespace Hallonkriget.Game.Ui;
 
@@ -39,7 +40,7 @@ public partial class NewspaperPage : Control
     public override void _Ready()
     {
         var window = GetViewport().GetVisibleRect().Size;
-        var board = TableArt.Load("kartbord_bord");
+        var board = TableArt.Load(this, "kartbord_bord");
         for (float x = 0; x < window.X; x += TableArt.Board.X * window.Y / TableArt.Board.Y)
             AddChild(Picture(board, new Rect2(x, 0, TableArt.Board * window.Y / TableArt.Board.Y)));
 
@@ -48,7 +49,7 @@ public partial class NewspaperPage : Control
         var sheet = new Control { Size = Sheet, Scale = Vector2.One * scale, MouseFilter = MouseFilterEnum.Ignore };
         sheet.Position = new Vector2(Mathf.Max(12, Mathf.Min((window.X - Sheet.X * scale) / 2, window.X - 158 - Sheet.X * scale)), (window.Y - Sheet.Y * scale) / 2);
         AddChild(sheet);
-        sheet.AddChild(Picture(GD.Load<Texture2D>("res://art/berattelse/tidning_ark.webp"), new Rect2(Vector2.Zero, Sheet)));
+        sheet.AddChild(Picture(HousePictures.For(this, "res://art/berattelse/tidning_ark.webp"), new Rect2(Vector2.Zero, Sheet)));
         Fill(sheet);
     }
 
@@ -81,7 +82,7 @@ public partial class NewspaperPage : Control
         Put(_page.Headline, size, 50, new Rect2(Left, Top - 15 + (46 - size) / 2f, MiddleEnd - Left, 54), Typeface.Cut.Bold);
 
         const float photo = Top + 52;
-        sheet.AddChild(Picture(GD.Load<Texture2D>($"res://art/berattelse/tidning_{_mission}.webp"), new Rect2(new Vector2(Left, photo), Photo)));
+        sheet.AddChild(Picture(HousePictures.For(this, $"res://art/berattelse/tidning_{_mission}.webp"), new Rect2(new Vector2(Left, photo), Photo)));
         float under = photo + Photo.Y + 6;
         Put(_page.Caption, 15, 18, new Rect2(Left, under, Photo.X, 40), Typeface.Cut.Italic, color: Grey);
         // Notisens stycken dras in som i en tidning.

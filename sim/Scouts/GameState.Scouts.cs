@@ -189,7 +189,9 @@ public sealed partial class GameState
         if (s.PathIndex < s.Path.Count - 1)
         {
             var next = s.Path[s.PathIndex + 1];
-            if (!Map.IsWalkable(next, MoveClass.Foot) && next != s.Path[^1])
+            // Ställs ett hus ut där den sitter går vägen ut genom huset, som för folket (Step).
+            bool wayOut = Map.OccupantAt(s.Tile) != 0 && Map.OccupantAt(next) == Map.OccupantAt(s.Tile);
+            if (!Map.IsWalkable(next, MoveClass.Foot) && next != s.Path[^1] && !wayOut)
             {
                 // Någon har byggt i vägen.
                 if (!Lead(s, s.Path[^1])) s.PathIndex = 0;

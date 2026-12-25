@@ -64,7 +64,7 @@ public partial class BuildSite : Node2D
         _random.Seed = (ulong)building.Id;
 
         var frame = art.Frame!;
-        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/husbygge.gdshader") };
+        _material = new ShaderMaterial { Shader = Pictures.Shader("husbygge") };
         _material.SetShaderParameter("fardig", art.Done);
         _material.SetShaderParameter("tid", art.Timemap!);
         if (art.StoneWalls) _material.SetShaderParameter("vagg", new Vector3(0.66f, 0.63f, 0.59f));

@@ -39,8 +39,8 @@ public sealed partial class LightMap : SubViewport
         RenderTargetClearMode = ClearMode.Always;
         CanvasItemDefaultTextureFilter = DefaultCanvasItemTextureFilter.Linear;
         Size = new Vector2I(896, 576);
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/ljuskarta.gdshader") };
-        material.SetShaderParameter("brus", GD.Load<Texture2D>("res://art/terrain/mark_brus.png"));
+        var material = new ShaderMaterial { Shader = Pictures.Shader("ljuskarta") };
+        material.SetShaderParameter("brus", Pictures.Get("res://art/terrain/mark_brus.png"));
         _sky.Material = material;
         AddChild(_sky);
         AddChild(Ground);

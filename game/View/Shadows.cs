@@ -17,8 +17,8 @@ public sealed class Shadows
 {
     private readonly WorldView _world;
     private readonly Standing _standing;
-    private readonly ShaderMaterial _solid = new() { Shader = GD.Load<Shader>("res://Shaders/skuggkast.gdshader") };
-    private readonly ShaderMaterial _figures = new() { Shader = GD.Load<Shader>("res://Shaders/skuggbild.gdshader") };
+    private readonly ShaderMaterial _solid = new() { Shader = Pictures.Shader("skuggkast") };
+    private readonly ShaderMaterial _figures = new() { Shader = Pictures.Shader("skuggbild") };
     private readonly MeshInstance2D _houses;
     private readonly Stamps _trees, _people, _lamps;
     private int _light = -1, _built = -1, _grown = -1;
@@ -29,7 +29,7 @@ public sealed class Shadows
         map.Ground.AddChild(_houses = new MeshInstance2D { Name = "Hus", Material = _solid, Mesh = new ArrayMesh() });
         map.Ground.AddChild(_trees = new Stamps(_figures, TerrainArt.Tall) { Name = "Trad" });
         map.Ground.AddChild(_people = new Stamps(_figures) { Name = "Folk" });
-        map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = GD.Load<Shader>("res://Shaders/lampsken.gdshader") }) { Name = "Lampor" });
+        map.Ground.AddChild(_lamps = new Stamps(new ShaderMaterial { Shader = Pictures.Shader("lampsken") }) { Name = "Lampor" });
         RenderingServer.CanvasItemSetCustomRect(_houses.GetCanvasItem(), true, new Rect2(-1e6f, -1e6f, 2e6f, 2e6f));
         map.Drawing += Draw;
     }

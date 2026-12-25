@@ -161,7 +161,8 @@ public sealed partial class GameState
             if (target.Job == PersonJob.Eating || target is { Job: PersonJob.ToEat, IsMoving: false }) MakeIdle(target); // reser sig från bordet
             if (target.CombatTicks == 0) target.StrikeTimer = IntMath.Max(target.StrikeTimer, Rng.Range(SwingTicks, SwingTicks + 3));
             target.CombatTicks = CombatHold;
-            if (attacker is not null && target.Foe < 0) target.Foe = attacker.Id;
+            // Kaffedrängen slår inte tillbaka. Med en fiende hon aldrig släpper räknades hon som i strid för alltid, och spärrade sin ruta.
+            if (attacker is not null && target.Foe < 0 && !Data.Units[target.Unit].Server) target.Foe = attacker.Id;
         }
         if (target.Mood <= 0) GiveUp(target);
     }

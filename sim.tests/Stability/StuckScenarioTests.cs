@@ -151,4 +151,77 @@ public class StuckScenarioTests
         Assert.False(paths.CanReach(at, far, MoveClass.Foot));
         Assert.False(paths.FindPath(at, far, MoveClass.Foot, way));
     }
+
+    /// <summary>En rad vatten tvärs över kartan med en enda öppen ruta.</summary>
+    private static void DigCanal(GameState s, int x, int gap)
+    {
+        for (int y = 0; y < s.MapHeight; y++)
+            if (y != gap) s.Map.SetTerrain(new TilePoint(x, y), Terrain.Water);
+    }
+
+    /// <summary>En soldat i en egen grupp vars plats är rutan där hen står.</summary>
+    private static Person SoldierAt(Farm farm, byte owner, string unit, int x, int y)
+    {
+        var def = farm.Data.Unit(unit);
+        var group = farm.State.NewGroupForTest(owner, def, new TilePoint(x, y), facing: 0, columns: 1);
+        farm.State.SpawnSoldierIn(group, def);
+        var p = Assert.Single(farm.State.People, p => p.Group == group.Id);
+        Assert.Equal(new TilePoint(x, y), p.Tile);
+        p.MoodTimer = 100_000;
+        return p;
+    }
+
+    /// <summary>
+    /// Kaffedrängen slår aldrig tillbaka, men mindes den som hade slagit henne så länge fienden levde, också på andra sidan
+    /// kartan. Då räknades hon som i strid för alltid: ingen fick gå in på hennes ruta, och hon själv inte på någon annans.
+    /// Vakthunden hittade fem av datorns grupper som stod fast så kring en bod på Hallonbacken.
+    /// </summary>
+    [Fact]
+    public void TheCoffeeHandForgetsTheOneWhoHitHer()
+    {
+        var farm = new Farm(60, 24, new TilePoint(3, 3));
+        var s = farm.State;
+        DigCanal(s, 30, 12);
+        var hand = SoldierAt(farm, 0, "kaffedrangen", 30, 12);
+        var foe = SoldierAt(farm, 1, "rafsbrigaden", 32, 12);
+        hand.Mood = 1000;
+        // Finns det inget att fylla brickan med står hon kvar på sin plats.
+        for (int good = 0; good < farm.Data.Goods.Count; good++)
+            while (farm.Home.TakeOutput(good)) { }
+        farm.RunUntil(() => hand.CombatTicks > 0, 200, "räfsan har slagit till");
+        // Striden är över: räfsan är på andra sidan kartan, och har det bra.
+        s.Groups[foe.Group].Anchor = foe.Tile = foe.From = new TilePoint(48, 4);
+        farm.Run(100);
+        Assert.Equal((0, PersonRole.Soldier), (hand.CombatTicks, foe.Role));
+        Assert.Equal(new TilePoint(30, 12), hand.Tile);
+
+        // Hon står kvar i gluggen, och en av de egna går om henne.
+        var man = SoldierAt(farm, 0, "rafsbrigaden", 24, 12);
+        farm.Command(CommandType.MoveGroup, man.Group, 36, 8);
+        farm.RunUntil(() => man.Tile.X > 30, 600, "mannen har gått förbi kaffedrängen");
+    }
+
+    /// <summary>
+    /// Höns utan skott går till logen när den är inom räckhåll, fågelvägen. Gick vägen dit först bort från logen var den utom
+    /// räckhåll efter ett steg, och då vände de till sin plats, där den var inom räckhåll igen. Så gick de fram och tillbaka
+    /// för alltid, och gruppen kom aldrig fram.
+    /// </summary>
+    [Fact]
+    public void AHenOnHerWayToTheEggsDoesNotTurnBack()
+    {
+        var farm = new Farm(70, 40, new TilePoint(3, 3));
+        var s = farm.State;
+        var barn = s.PlaceForTest(0, farm.Data.Building("logen"), new TilePoint(14, 16));
+        barn.CompleteAtOnce(new[] { new GoodAmount(farm.G("agg"), 0) });
+        farm.Put(barn, "agg", 2);
+        // Hönan står längst in i en vik, precis inom räckhåll. Vägen ut går österut, längre bort.
+        var at = new TilePoint(barn.Entrance.X + 25, barn.Entrance.Y);
+        for (int x = at.X - 1; x <= at.X + 3; x++)
+            foreach (int dy in new[] { -1, 1 }) s.Map.SetTerrain(new TilePoint(x, at.Y + dy), Terrain.Water);
+        s.Map.SetTerrain(new TilePoint(at.X - 1, at.Y), Terrain.Water);
+
+        var hen = SoldierAt(farm, 0, "honschocktruppen", at.X, at.Y);
+        hen.Shots = 0;
+        farm.RunUntil(() => hen.Shots > 0, 1500, "hönan har hämtat ägg");
+    }
 }

@@ -31,7 +31,7 @@ public partial class LobbyPage : CenterContainer
     private bool _reached, _handedOver, _changed = true, _helping, _fetch;
 
     // Lobbyns delar som finns kvar medan bordet byggs om.
-    private VBoxContainer _left = new(), _bottom = new();
+    private VBoxContainer _left = null!, _bottom = null!;
     private bool _laidOut;
     private LobbyTable? _table;
     private double _refresh;
