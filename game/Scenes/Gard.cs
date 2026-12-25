@@ -226,6 +226,8 @@ public partial class Gard : Node2D
         if (_replay is null && _match.IsNetwork && !Regi.Posed) ReplayFiles.Keep(_match, _replayFile);
         // Så att de andra slipper vänta på den som har gått.
         (_match as NetMatch)?.Dispose();
+        // I en repris läggs rådgivaren aldrig ut, och då städas han inte bort med gården.
+        if (_advisor.GetParent() is null) _advisor.QueueFree();
     }
 
     /// <summary>--lag=1,2,1,2: laget för varje gård, i startplatsernas ordning.</summary>

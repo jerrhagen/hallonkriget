@@ -86,7 +86,7 @@ class Game:
 
 
 def orphans(game):
-    """Så många noder som är skapade men aldrig utlagda. De städas aldrig bort, så det ska vara noll."""
+    """Så många noder som är skapade men aldrig utlagda. De städas aldrig bort med det de hör till."""
     found = re.search(r"losa (\d+)", game.play(["matt"]) or "")
     return int(found[1]) if found else 0
 
@@ -210,7 +210,8 @@ def main():
                     break
                 if game.errors()[0]:
                     break
-                if (left := orphans(game)) > 0:
+                # I en repris väntar rådgivaren utanför trädet tills gården stängs.
+                if (left := orphans(game)) > 1:
                     trouble = f"{left} noder ligger kvar i minnet utan att vara med i trädet. Node.PrintOrphanNodes() säger vilka"
                     break
         except Stuck as e:
