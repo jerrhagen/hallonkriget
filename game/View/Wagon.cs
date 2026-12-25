@@ -61,7 +61,7 @@ public sealed class Wagon
     private TilePoint _tile;
     private Vector2 _offset, _speed;
     private Vector2? _look;
-    private int _stood;
+    private int _stood, _halted;
     private bool _hurries, _swings, _pivots;
 
     /// <summary>Var den har stannat, och vart den skulle när den stannade: den som har vänt sig på stället rullar inte tillbaka för det.</summary>
@@ -133,7 +133,9 @@ public sealed class Wagon
         (_first, _second) = (_second, _third);
         var (at, heading) = (_third.At, _third.Heading);
         var sim = PersonView.StandsAt(p);
-        bool goes = p.StepProgress < p.StepTotal || p.IsMoving;
+        // Den som har hejdats av en strid har ofta en väg kvar att gå, men den står still så länge
+        _halted = p.StepProgress < p.StepTotal ? 0 : _halted + 1;
+        bool goes = p.StepProgress < p.StepTotal || p.IsMoving && !(fights && _halted > 2);
         if (p.Tile != _tile)
         {
             _behind.Add(WorldView.TileCenter(p.From));
@@ -154,9 +156,11 @@ public sealed class Wagon
             _rest ??= (at, goal);
             (goal, _speed) = (at, Vector2.Zero);
         }
-        // Framme i striden: härifrån flyttar den sig bara dit hjulen bär. Har den kommit helt fel kör den dit
+        // Framme i striden: härifrån flyttar den sig bara dit hjulen bär. Har den kommit helt fel kör den dit. Den som har sin plats bakom
+        // sig eller åt sidan stannar där den är i stället för att köra runt i trängseln: de andra ställer sig efter den
+        bool before = left.Dot(Vector2.FromAngle(heading)) > 0.5f * left.Length();
         if (!fights || goes || Post is { } post && post.DistanceTo(goal) > 1.2f * T) Post = null;
-        else if (Post is null && (left.Length() < 26 || left.Length() < 0.7f * T && _stood > 12)) Post = at;
+        else if (Post is null && (left.Length() < 26 || left.Length() < 0.7f * T && _stood > 12 || left.Length() < 0.9f * T && !before)) Post = at;
         if (Post is not null || _hurries && !IsBike && !goes && _rest is not null)
         {
             Shunt(at, heading);
